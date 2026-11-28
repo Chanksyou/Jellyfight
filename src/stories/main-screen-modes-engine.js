@@ -23,6 +23,7 @@ import { bus, PLAYER } from '../events.js';
 import { FieldPerf, loadFacts } from '../field-perf.js';
 import { loadN8AO } from '../graphics.js';
 import { markMoved } from '../static-batch.js';
+import { Batcher } from '../batch.js';
 import { G, V, evolve, fresh, near, ok, setupFight, spawn, startVacuum, step, story, phone, stub, tp } from './kit.js';
 
 story('engine/field-numbers-ride-the-summary', {
@@ -1796,5 +1797,29 @@ story('engine/baked-light-skips-the-lamps-on-matte-surfaces', {
       const words = readExperiments('?shine=all').shine === 'all' && readExperiments('?shine=none').shine === 'none' && readExperiments('?shine=x').shine === null && readExperiments('').shine === null;
       return ok(glossy > 0.002 && matte < glossy * 0.4 && none < glossy * 0.4 && all > glossy * 0.5 && built === 0 && words && LOOK.num('baked-shine-roughness', -1) >= 0, { matte, glossy, none, all, built, words });
     } finally { MIST.uniforms.mistK.value = mist; u.value = at; for (const [m, r] of mats) m.roughness = r; gfx.setQuality(was); await gfx.ready; }
+  },
+});
+
+story('engine/instances-upload-only-when-changed', {
+  about: "A group of instanced things that holds still sends nothing to the graphics card from one frame to the next. Move one, and its new place is in the buffer and flagged for upload the same frame, so it is drawn there.",
+  setup() {},
+  play() {
+    const scene = new THREE.Scene(), b = new Batcher(scene), geo = new THREE.BoxGeometry(1, 1, 1);
+    const mat = new THREE.MeshBasicMaterial(); mat.userData.perInstance = true;
+    const root = new THREE.Group(), meshes = [];
+    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(geo, mat); m.position.set(i, 0, 0); m.userData.color = new THREE.Color(0.2, 0.4, 0.6); m.userData.opacity = 0.5; root.add(m); meshes.push(m); }
+    scene.add(root); b.track(root);
+    const frame = () => { root.updateMatrixWorld(true); b.sync(); };
+    frame();
+    const mesh = b.all[0].mesh, M = mesh.instanceMatrix, C = mesh.instanceColor, O = mesh.geometry.attributes.instanceOpacity;
+    const first = [M.version, C.version, O.version];
+    for (let i = 0; i < 10; i++) frame();
+    const still = M.version === first[0] && C.version === first[1] && O.version === first[2];
+    meshes[2].position.x = 9; frame();
+    const moved = M.version > first[0] && M.array[2 * 16 + 12] === 9 && M.updateRanges.length === 1 && M.updateRanges[0].count === 5 * 16 && C.version === first[1] && O.version === first[2];
+    const colourVersion = C.version;
+    meshes[4].userData.color = new THREE.Color(1, 0, 0); meshes[1].userData.opacity = 0.25; frame();
+    const tinted = C.version > colourVersion && C.array[4 * 3] === 1 && O.version > first[2] && O.array[1] === 0.25;
+    return ok(still && moved && tinted, { still, moved, tinted });
   },
 });
