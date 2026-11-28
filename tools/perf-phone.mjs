@@ -5,7 +5,16 @@
 // CPU slowdown, what the frames allocate (V8 sampling heap profiler, collected objects included),
 // how often a frame uploads to the GPU (texSubImage2D, texImage2D, bufferSubData, bufferData: median
 // calls a frame) and a count of the scene (materials by type, see-through ones, batches, lights,
-// textures). With --profile, a CDP CPU profile of the same frames: the 30 functions with the most
+// textures). Each moment also gets a census, taken on 8 separate frames after the timed ones so it never
+// distorts them: the draws by owner (which furniture batch, bug kind, effect, the jelly or a composer
+// pass; instanced groups are named for what they draw, so a bug kind's draws sum under `bug:<type>`;
+// a trailing * is an Elite), the scene walk (nodes the renderer visits, the ones it could draw, the
+// ones parked on the hidden layer as batched originals, against draws), and the bufferSubData /
+// bufferData uploads by owner (a typed array found in the scene's geometry or instance buffers;
+// the rest is `unknown`). The owners' draws add up to the frame's draws (it prints the check). Each
+// page and tier ends with the load stages: the loading screen's steps (JF_LOAD.steps, the page
+// load as it ran, unthrottled), and the bug floor map and climb map built again alone (CPU slowdown on).
+// With --profile, a CDP CPU profile of the same frames: the 30 functions with the most
 // self time and the time by file, in ms a frame.
 //
 //   node tools/perf-phone.mjs                       every act, Medium and Low
@@ -58,6 +67,106 @@ function census() {
   };
 }
 
+
+// Draws, scene walk and uploads by owner over N frames (run after the timed ones). Owner names: a bug is
+// `bug:<type>` (a trailing * for an Elite), the jelly `jelly`, an instanced group the owner of the meshes it
+// draws (else `inst:<name or material/vertices>`), a static batch its own name, a composer pass `pass:<material>`,
+// anything else its nearest named ancestor.
+function drawCensus(N) {
+  const R = APT.renderer, gl = R.getContext(), info = R.info, cam = APT.camera, scene = APT.scene;
+  const roots = new Map(), cache = new Map(), groupOf = new Map(), draws = {}, outside = {}, up = [];
+  for (const e of enemies.list) if (e.root && !e.dead) roots.set(e.root, `bug:${e.type}${e.elite ? '*' : ''}`);
+  if (player.avatar) roots.set(player.avatar.root, 'jelly');
+  for (const e of enemies.list) if (e.proxy?.holder && !e.dead) roots.set(e.proxy.holder, `elite:${e.proxy.kind || e.proxy.name || '?'}`);   // an Elite
+  if (run.boss?.holder) roots.set(run.boss.holder, 'boss');
+  for (const g of batcher.all) if (g.mesh) groupOf.set(g.mesh, g);
+  const top = (o) => { while (o.parent) o = o.parent; return o; };
+  const mat = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return m ? (m.name || m.type) : '-'; };
+  const verts = (o) => o.geometry?.attributes?.position?.count ?? 0;
+  const ownerOf = (o) => {
+    let t = cache.get(o);
+    if (t) return t;
+    for (let k = o; k && !t; k = k.parent) t = roots.get(k);
+    if (!t) for (let k = o; k && !t; k = k.parent) if (k.name) t = k.name;
+    t = t || `${o.type}:${mat(o)}/${verts(o)}v`;
+    cache.set(o, t);
+    return t;
+  };
+  const ownerOfDraw = (o) => {
+    if (o.isInstancedMesh && groupOf.has(o)) {
+      const g = groupOf.get(o), tags = new Set();
+      for (let i = 0; i < Math.min(g.n, 64) && tags.size < 3; i++) tags.add(ownerOf(g.list[i]));
+      const tag = [...tags].join('+') || `${g.src.name || g.src.type}/${g.geo.attributes.position.count}v`;
+      return /^(bug:|jelly)/.test(tag) ? tag : 'inst:' + tag;
+    }
+    if (!o.parent || top(o) !== scene) return `pass:${mat(o)}`;
+    if (o.isBatchedMesh) return `${o.name}/${o.instanceCount}p`;   // a furniture batch: its material's name (often none), how many pieces it holds
+    return ownerOf(o);
+  };
+  const rbd = R.renderBufferDirect, bs = gl.bufferSubData, bd = gl.bufferData;
+  let total = 0, inside = false;
+  const render = gfx.render;   // draws outside gfx.render (the frame's own count, gfx.frameInfo) are kept apart
+  gfx.render = function () { inside = true; try { return render.call(this); } finally { inside = false; } };
+  R.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
+    const before = info.render.calls;
+    rbd.call(this, camera, sc, geometry, material, object, group);
+    const d = info.render.calls - before;
+    if (d) { const k = ownerOfDraw(object), to = inside ? draws : outside; to[k] = (to[k] || 0) + d; if (inside) total += d; }
+  };
+  const bytesOf = (a, n) => (n === undefined ? a.byteLength : n * a.BYTES_PER_ELEMENT);
+  gl.bufferSubData = (t, off, a, so, n) => { if (a && a.buffer) up.push([a, bytesOf(a, n)]); return bs.call(gl, t, off, a, so, n); };
+  gl.bufferData = (t, a, u, so, n) => { if (a && a.buffer) up.push([a, bytesOf(a, n)]); return bd.call(gl, t, a, u, so, n); };
+  let frameCalls = 0;
+  const yaw0 = tpc.yaw;
+  try {
+    for (let i = 0; i < N; i++) { tpc.yaw = yaw0 + (i / N) * Math.PI * 2; GAME.step(1 / 60); GAME.render(); frameCalls += gfx.frameInfo.calls; }
+  } finally { R.renderBufferDirect = rbd; delete gfx.render; delete gl.bufferSubData; delete gl.bufferData; }
+  // what the renderer's scene walk reaches: every node whose chain of parents is visible, whatever its layers
+  const walk = { visited: 0, lights: 0, renderable: 0, onCameraLayers: 0, onHiddenLayer: 0 };
+  const seen = (o) => {
+    if (!o.visible) return;
+    walk.visited++;
+    if (o.isLight) walk.lights++;
+    else if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { walk.renderable++; if (o.layers.test(cam.layers)) walk.onCameraLayers++; else walk.onHiddenLayer++; }
+    for (let i = 0; i < o.children.length; i++) seen(o.children[i]);
+  };
+  seen(scene);
+  // uploads: the arrays that went up, named by the scene object holding them
+  const arrays = new Map();
+  scene.traverse((o) => {
+    const name = o.isInstancedMesh && groupOf.has(o) ? ownerOfDraw(o) : o.isBatchedMesh ? o.name : ownerOf(o);
+    for (const a of [o.geometry?.index, ...Object.values(o.geometry?.attributes || {}), o.instanceMatrix, o.instanceColor]) if (a?.array && !arrays.has(a.array)) arrays.set(a.array, name);
+  });
+  const uploads = {};
+  for (const [a, b] of up) { const k = arrays.get(a) || 'unknown', u = (uploads[k] ||= { calls: 0, kb: 0 }); u.calls++; u.kb += b / 1024; }
+  const per = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? +(v / N).toFixed(2) : { calls: +(v.calls / N).toFixed(2), kb: +(v.kb / N).toFixed(1) }]));
+  const kinds = {};
+  for (const e of enemies.list) if (!e.dead && e.type) kinds[e.type + (e.elite ? '*' : '')] = (kinds[e.type + (e.elite ? '*' : '')] || 0) + 1;
+  return { frames: N, drawsMean: +(frameCalls / N).toFixed(2), ownerDrawsMean: +(total / N).toFixed(2), draws: per(draws), drawsOutsideGfxRender: per(outside), walk, uploads: per(uploads), bugsPresent: kinds };
+}
+
+// The load stages: the loading screen's steps as the page's load ran them, then the floor map and the climb map built again alone with the CPU slowed
+async function loadStages(page, cdp) {
+  const steps = await page.evaluate(() => {
+    const s = JF_LOAD.steps, end = pacing.field.loadMs || s.at(-1)[2];
+    return s.map(([text, , t], i) => ({ step: text, sec: +(((s[i + 1]?.[2] ?? end) - t) / 1000).toFixed(2) }));
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
+  const maps = await page.evaluate(async () => {
+    const nav = enemies.nav;
+    if (!nav) return null;
+    let climb = 0;
+    const cb = nav.climb.build.bind(nav.climb);
+    nav.climb.build = async (p) => { const t = performance.now(); try { return await cb(p); } finally { climb = performance.now() - t; } };
+    const t = performance.now();
+    await nav.build(null);
+    const all = performance.now() - t;
+    return { floorMapSec: +((all - climb) / 1000).toFixed(3), climbMapSec: +(climb / 1000).toFixed(3) };
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  return { steps, maps };
+}
+
 // Runs a second sample of frames (the game has moved on a few seconds from the first, so uploads, profile and scene describe a slightly later state) with the GL upload calls wrapped (and the CPU profiler on, with --profile).
 async function uploadsAndProfile(page, cdp) {
   await page.evaluate(() => {
@@ -103,6 +212,21 @@ async function uploadsAndProfile(page, cdp) {
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   return { uploads, profile };
+}
+
+
+function printCensus(c) {
+  const top = (o, n, f) => Object.entries(o).sort((a, b) => f(b[1]) - f(a[1])).slice(0, n);
+  const w = c.walk;
+  console.log(`  census over ${c.frames} frames: draws ${c.drawsMean}/frame, owners sum ${c.ownerDrawsMean} (${c.ownerDrawsMean === c.drawsMean ? 'matches' : 'MISMATCH'}), bugs present ${JSON.stringify(c.bugsPresent)}`);
+  const out = Object.values(c.drawsOutsideGfxRender).reduce((a, b) => a + b, 0);
+  if (out) console.log(`  plus ${+out.toFixed(2)} draws/frame outside gfx.render (not in the frame's count): ` + top(c.drawsOutsideGfxRender, 5, (v) => v).map(([k, v]) => `${k} ${v}`).join(', '));
+  console.log('  draws by owner (top 15 of ' + Object.keys(c.draws).length + '): ' + top(c.draws, 15, (v) => v).map(([k, v]) => `${k} ${v}`).join(', '));
+  const bugs = Object.entries(c.draws).filter(([k]) => k.startsWith('bug:'));
+  if (bugs.length) console.log('  draws per bug kind: ' + bugs.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
+  console.log(`  scene walk: ${w.visited} nodes visited (${w.lights} lights, ${w.renderable} meshes/points/lines; ${w.onCameraLayers} on the camera's layers, ${w.onHiddenLayer} parked on the hidden layer as batched originals) for ${c.drawsMean} draws`);
+  const ut = Object.values(c.uploads).reduce((a, b) => ({ calls: a.calls + b.calls, kb: a.kb + b.kb }), { calls: 0, kb: 0 });
+  console.log(`  buffer uploads/frame: ${+ut.calls.toFixed(1)} calls, ${+ut.kb.toFixed(1)} KB; top 10 by KB: ` + top(c.uploads, 10, (v) => v.kb).map(([k, v]) => `${k} ${v.kb} KB (${v.calls})`).join(', '));
 }
 
 async function measure(env, pageKey, tier) {
@@ -179,16 +303,20 @@ async function measure(env, pageKey, tier) {
     m.uploadsPerFrame = extra.uploads;
     if (extra.profile) m.profile = extra.profile;
     m.scene = await page.evaluate(`(${census})()`);
+    m.census = await page.evaluate(`(${drawCensus})(8)`);
     out.moments[name] = m;
     console.log(`${pageKey} ${tier} | ${name}: draws ${m.calls.median}/${m.calls.max}, tris ${m.triangles.max}, step ${m.stepMs.median}/${m.stepMs.p95} ms, alloc ${m.allocKBPerFrame} KB/f, programs +${m.programsBuiltInSetup} setup +${m.programsBuiltDuring} during, lights ${m.lights}`);
     const u = m.uploadsPerFrame, sc = m.scene;
     console.log(`  uploads/frame (median): texSub ${u.texSubImage2D.median}, tex ${u.texImage2D.median}, bufSub ${u.bufferSubData.median}, buf ${u.bufferData.median} | scene: ${sc.shownObjects} shown, ${sc.uniqueMaterials} materials, ${sc.transparent} see-through (${sc.doubleSidedWithoutSinglePass} two-pass), ${sc.batches} batches/${sc.batchInstances} pieces, ~${sc.textureMBEstimate} MB textures`);
+    printCensus(m.census);
     if (m.profile) {
       console.log(`  CPU profile at ${THROTTLE}x, ms a frame: ${m.profile.totalMsPerFrame} of script and calls (${m.profile.nativeNonScriptMsPerFrame} of native non-script time, mostly software GL, left out). Top functions:`);
       for (const f of m.profile.topFunctions) console.log(`    ${String(f.msPerFrame).padStart(6)}  ${f.at}`);
       console.log('  By file: ' + m.profile.byFile.map((f) => `${f.at} ${f.msPerFrame}`).join(', '));
     }
   }
+  out.load = await loadStages(page, cdp);
+  console.log(`${pageKey} ${tier} load: ` + out.load.steps.map((x) => `${x.step} ${x.sec}s`).join(', ') + (out.load.maps ? ` | rebuilt alone at ${THROTTLE}x: floor map ${out.load.maps.floorMapSec}s, climb map ${out.load.maps.climbMapSec}s` : ''));
   await page.close();
   return out;
 }
