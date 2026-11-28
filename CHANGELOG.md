@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v765 sends bug, effect and shadow instance data to the graphics card only when it changes; nothing looks different.
+
 v764 words every Attack upgrade, jelly type blurb, level-up card, hint, achievement and toast by one formula (trigger, effect, cost, who it leaves out), with the numbers the code really uses (rings, zaps and cones now say `Nx Attack damage`, "nearby" says `within N cm`), the pick screen's bars read Attack damage and Fire rate, and a guard story names any paraphrase that creeps back.
 
 v763 rewrites every Treasure and evolution description in the one formula (trigger, effect, cost, who it leaves out): damage reads as Nx Attack damage worked out from the code (Bath Bomb, Fly Swatter, Cotton Ball, Pogo Stick and others now show their real numbers), areas read within N cm, Crit and Mark join the glossary, and a new guard story fails on the old paraphrases.
