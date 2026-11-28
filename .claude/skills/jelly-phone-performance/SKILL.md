@@ -56,6 +56,8 @@ Use the smallest relevant evidence source already available:
   `--only=act1,act3,night4,arena`, `--profile` (top 30 functions and time by file),
   `--overdraw` (layers per pixel and the heaviest see-through stacks), `--json=out.json`,
   `--frames=N`, `--throttle=N` (CPU slowdown, 4 by default). A full run takes several minutes per page and tier.
+  Each moment also prints a census (draws by owner, summing to the frame's draws; nodes the scene walk visits against draws;
+  buffer uploads by owner), and each page ends with its load stages (see the tool's top comment).
 - **Real play**: each act summary carries `details.perf` and `details.settings` (`src/field-perf.js`).
   Read them with the queries in `docs/agents/run-data.md` (D1 `jelly-fight-scores`, table `run_summaries`,
   `details.perf`). From the build that added them, `perf` also holds `work`, `workP95` (our script time),
