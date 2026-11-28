@@ -8,7 +8,7 @@
 //   menuOpen()   true while the pause menu, a pick, the creator or the layout editor is up
 import * as THREE from 'three';
 import { juice } from './juice.js';
-import { batcher, updateShown } from './batch.js';
+import { batcher, updateShown, upload } from './batch.js';
 import { hitSpot } from './collision.js';
 import { LOOK } from './look.js';
 import { ShadowShapes } from './shadow-shapes.js';
@@ -285,6 +285,7 @@ export class ShadowSystem {
     this.frame = 0;
     this._m = new THREE.Matrix4();
     this._s = new THREE.Vector3();
+    this.dirty = { m: false, c: false, l: false };
     scene.add(this.bugs);
     this.down = new THREE.Vector3(0, -1, 0);
     this.hit = hitSpot();
@@ -318,6 +319,7 @@ export class ShadowSystem {
   }
   update(dt = 0) {
     if (this.state.mode === 'layout') return;
+    this.dirty.m = this.dirty.c = this.dirty.l = false;
     const P = this.player.position, J = this.jelly, u = this.u;
     u.time.value += dt;
     u.jellyPos.value.copy(P);
@@ -338,10 +340,17 @@ export class ShadowSystem {
   }
   // instance i: `cell`'s shape at (x, y, z), turned to `yaw`, `half` wide each way, `dark` at its darkest, `h` above its surface
   place(i, cell, x, y, z, yaw, half, dark, h, jelly = 0, reach = Infinity) {
-    const cr = Math.min(cell.crop ?? 1, reach / half), m = this._m.makeRotationY(yaw).scale(this._s.set(half * cr, 1, half * cr)).setPosition(x, y, z), L = this.look.array, C = this.cast.array;
-    this.bugs.setMatrixAt(i, m);
-    C[i * 3] = h; C[i * 3 + 1] = jelly; C[i * 3 + 2] = cr;
-    L[i * 4] = cell.u; L[i * 4 + 1] = cell.v; L[i * 4 + 2] = dark; L[i * 4 + 3] = Math.min(1, h * this.softPerM);
+    const cr = Math.min(cell.crop ?? 1, reach / half), m = this._m.makeRotationY(yaw).scale(this._s.set(half * cr, 1, half * cr)).setPosition(x, y, z), L = this.look.array, C = this.cast.array, M = this.bugs.instanceMatrix.array, e = m.elements, d = this.dirty;
+    const c0 = i * 3, l0 = i * 4, sf = Math.min(1, h * this.softPerM);
+    let was;   // each buffer is sent only if a value differs from what it holds (float32 in the array, so compare after the write; bugShadows sends)
+    for (let k = i * 16, j = 0; j < 16; j++, k++) { was = M[k]; M[k] = e[j]; if (M[k] !== was) d.m = true; }
+    was = C[c0]; C[c0] = h; if (C[c0] !== was) d.c = true;
+    was = C[c0 + 1]; C[c0 + 1] = jelly; if (C[c0 + 1] !== was) d.c = true;
+    was = C[c0 + 2]; C[c0 + 2] = cr; if (C[c0 + 2] !== was) d.c = true;
+    was = L[l0]; L[l0] = cell.u; if (L[l0] !== was) d.l = true;
+    was = L[l0 + 1]; L[l0 + 1] = cell.v; if (L[l0 + 1] !== was) d.l = true;
+    was = L[l0 + 2]; L[l0 + 2] = dark; if (L[l0 + 2] !== was) d.l = true;
+    was = L[l0 + 3]; L[l0 + 3] = sf; if (L[l0 + 3] !== was) d.l = true;
     return i + 1;
   }
   // the surface straight below `e` (its y; null: none in reach). On the ground it is where it stands; in the air it is cast for, at most
@@ -400,9 +409,10 @@ export class ShadowSystem {
     inst.count = n;
     inst.visible = n > 0;
     if (n) {
-      inst.instanceMatrix.clearUpdateRanges(); inst.instanceMatrix.addUpdateRange(0, n * 16); inst.instanceMatrix.needsUpdate = true;
-      this.look.clearUpdateRanges(); this.look.addUpdateRange(0, n * 4); this.look.needsUpdate = true;
-      this.cast.clearUpdateRanges(); this.cast.addUpdateRange(0, n * 3); this.cast.needsUpdate = true;
+      const d = this.dirty;
+      if (d.m) upload(inst.instanceMatrix, n * 16);
+      if (d.l) upload(this.look, n * 4);
+      if (d.c) upload(this.cast, n * 3);
     }
   }
 }

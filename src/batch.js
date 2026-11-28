@@ -42,6 +42,16 @@ function withInstanceOpacity(src) {
   return m;
 }
 
+// Send `count` values of `attr` to the graphics card next render. A range three hasn't uploaded yet
+// (clearUpdateRanges runs after an upload) is kept, so a frame that wasn't drawn never loses its change.
+export function upload(attr, count) {
+  const r = attr.updateRanges;
+  for (let i = 0; i < r.length; i++) count = Math.max(count, r[i].start + r[i].count);
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, count);
+  attr.needsUpdate = true;
+}
+
 export class Batcher {
   constructor(scene = null) {
     this.scene = scene;
@@ -148,27 +158,24 @@ export class Batcher {
       m.visible = g.n > 0;
       if (!g.n) continue;
       const op = g.per ? m.geometry.attributes.instanceOpacity : null, ex = g.per ? m.geometry.attributes.instanceExtra : null;
+      const M = m.instanceMatrix.array, C = g.per ? m.instanceColor.array : null, O = op ? op.array : null, E = ex ? ex.array : null;
+      let dM = false, dC = false, dO = false, dE = false;   // each buffer goes up only if a value differs from what it holds (stored as float32, so compare after the write)
       for (let i = 0; i < g.n; i++) {
-        const o = g.list[i];
-        m.setMatrixAt(i, o.matrixWorld);
+        const o = g.list[i], el = o.matrixWorld.elements, b = i * 16;
+        for (let k = 0; k < 16; k++) { const was = M[b + k]; M[b + k] = el[k]; if (M[b + k] !== was) dM = true; }
         if (g.per) {
-          m.setColorAt(i, o.userData.color || WHITE);
-          op.array[i] = o.userData.opacity ?? 1;
-          if (ex) ex.array[i] = o.userData.extra || 0;
+          const c = o.userData.color || WHITE, c3 = i * 3;
+          let was = C[c3]; C[c3] = c.r; if (C[c3] !== was) dC = true;
+          was = C[c3 + 1]; C[c3 + 1] = c.g; if (C[c3 + 1] !== was) dC = true;
+          was = C[c3 + 2]; C[c3 + 2] = c.b; if (C[c3 + 2] !== was) dC = true;
+          was = O[i]; O[i] = o.userData.opacity ?? 1; if (O[i] !== was) dO = true;
+          if (E) { was = E[i]; E[i] = o.userData.extra || 0; if (E[i] !== was) dE = true; }
         }
       }
-      m.instanceMatrix.clearUpdateRanges();
-      m.instanceMatrix.addUpdateRange(0, g.n * 16);
-      m.instanceMatrix.needsUpdate = true;
-      if (g.per) {
-        m.instanceColor.clearUpdateRanges();
-        m.instanceColor.addUpdateRange(0, g.n * 3);
-        m.instanceColor.needsUpdate = true;
-        op.clearUpdateRanges();
-        op.addUpdateRange(0, g.n);
-        op.needsUpdate = true;
-        if (ex) { ex.clearUpdateRanges(); ex.addUpdateRange(0, g.n); ex.needsUpdate = true; }
-      }
+      if (dM) upload(m.instanceMatrix, g.n * 16);
+      if (dC) upload(m.instanceColor, g.n * 3);
+      if (dO) upload(op, g.n);
+      if (dE) upload(ex, g.n);
       drawn += g.n;
     }
     this.drawn = drawn;
