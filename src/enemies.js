@@ -67,6 +67,7 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
   const patch = (m) => {
     if (!m || m.userData.standOut || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.standOut = { base, rim, tint, sheen };
+    if (m.userData.instancedTwin) patch(m.userData.instancedTwin);   // the twin takes the same patch at the same moment, so the two draw alike
     const soVec = new THREE.Vector3(base, rim, sheen);
     m.onBeforeCompile = (sh) => {
       if (tint) tintShader(sh);
@@ -110,6 +111,13 @@ const EYE = {
   glow: new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffc23a, emissiveIntensity: 1.2 }),
   halo: new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb020, emissiveIntensity: 1.6, roughness: 0.3 }),
 };
+// Bugs draw their eyes instanced and Elites plain: one material doing both makes three re-check its shader (getParameters)
+// at every switch, so the instanced draw uses a twin (batch.js group). standOut patches both together.
+{
+  const roll = Math.random;   // a material's uuid is rolled from Math.random: a clone must not move the game's random numbers along
+  Math.random = () => 0.5;
+  try { for (const k of ['white', 'iris', 'pupil', 'brow']) EYE[k].userData.instancedTwin = EYE[k].clone(); } finally { Math.random = roll; }
+}
 export function angryEyes({ y = 0.2, z = 0.78, size = 0.34, gap = 0.36, glow = false } = {}) {
   const face = new THREE.Group();
   const white = glow ? new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffe28a, emissiveIntensity: 0.8 }) : EYE.white;

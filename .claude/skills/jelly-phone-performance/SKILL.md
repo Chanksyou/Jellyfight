@@ -98,7 +98,10 @@ Budgets and rules that the code now relies on:
   itself; a shader wrapped on top of the patch must not declare those names again (`src/rain.js`). Story
   `engine/room-numbers-upload-once-a-frame`.
 - A material drawn both instanced (`src/batch.js`) and plain has three re-check its shader (`getParameters`) at every
-  switch, each frame (today: the bugs' eye materials, shared with the Elites' faces, 6 a frame with an Elite on screen).
+  switch, each frame. The bugs' eye materials were this (shared with the Elites' faces): each `EYE` material now has an
+  `instancedTwin`, which `Batcher.group` draws in its place, and `standOut` patches both together. A twin made with `clone()`
+  must not move the game's random numbers (a material's uuid is rolled from `Math.random`; round 3's copy shifted the seeded
+  rolls and so the picture): make it with `Math.random` held still, as in `src/enemies.js`.
 
 For a measured comparison, report frame intervals (including slow frames),
 sample count, rendering counts, or a profiler trace appropriate to the question.
