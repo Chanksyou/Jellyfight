@@ -1,1 +1,1 @@
-puts the numbers every room material shares (corner shadows, baked light, the sun, mist, ambient sway, grain) in one block the graphics card reads once a frame, instead of setting them again on every draw; nothing looks or plays different.
+lets a short ray (a prism bolt's step, a foot probe) skip the furniture it can't reach before testing it, so a screen full of prism bolts costs much less; nothing looks or plays different.
