@@ -1521,14 +1521,17 @@ story('engine/lamps-glow-in-the-air', {
   },
 });
 story('engine/baked-light-maps-the-big-pieces', {
-  about: 'The big pieces of furniture (piece-light.js: the kitchen, the sofa, the cabinets) each read their own light map from the bake, and every one the bake mapped still matches its piece (another triangle count would leave it on the light grid). The maps cost no draws: everything of the same material carries a light map attribute, so the furniture batches still join them.',
+  about: 'The big pieces of furniture (piece-light.js: the kitchen, the sofa, the cabinets) each read their own light map from the bake, and every one the bake mapped still matches its piece (another triangle count would leave it on the light grid). The maps cost no draws: everything of the same material carries a light map attribute, so the furniture batches still join them. The shader reads the atlas\'s size from a shared number set at load.',
   setup() { fresh({ elites: false, lash: false, bubbles: false }); step(2); },
   async play() {
     const want = BAKED_LIGHT.meta?.pieces?.length || 0;
     let without = 0;
     // (a piece drawn by its own shader, like the floor light or the smoke (ambient A3/A4), never reads a light map)
     APT.root.traverse((o) => { if (o.isMesh && !o.material?.isShaderMaterial && !o.geometry.attributes.lightUv) without++; });
-    return ok(want > 20 && APT.lightMapped === want && without === 0, { want, mapped: APT.lightMapped, without });
+    // pieceLight works out its mip from lbAtlasSize, set when the atlas loads, in place of a size query per pixel
+    const U = BAKED_LIGHT.uniforms, img = U.lbAtlas.value.image, size = U.lbAtlasSize.value.toArray();
+    const sized = size[0] === img.width && size[1] === img.height && size[0] > 1;
+    return ok(want > 20 && APT.lightMapped === want && without === 0 && sized, { want, mapped: APT.lightMapped, without, size, atlas: [img.width, img.height] });
   },
 });
 story('engine/baked-light-lights-the-shell', {
