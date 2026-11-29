@@ -28,6 +28,7 @@ const RING = 256;                         // buckets (a power of two over the de
 const NONE = 0xffff;
 const CLIMB_WORK = 1200;                  // squares a flood settles in one frame
 const FLOOD_EVERY = 0.2;                  // seconds: at most 5 floods a second
+export const CLIMB_KNOBS = [TOP_MIN, TOP_MAX, PROBE, HEAD, SIDE];   // (the numbers the marking reads: nav-store.js keys the saved map by them)
 const UNDER = 0.08;                       // m: the top squares this close round the jelly start the flood
 
 export class Climb {
@@ -38,10 +39,10 @@ export class Climb {
     this.job = null; this.since = Infinity; this.key = -2;
   }
 
-  // Made with the floor map's levels (bug-nav.js build): marks every top, its edges and the links
-  async build(pause) {
-    const N = this.nav;
-    for (const L of N.levels) {
+  // The tops and their buffers, empty (a map restored from storage fills them: bug-nav.js restore)
+  make() {
+    this.tops.length = 0;
+    for (const L of this.nav.levels) {
       if (L.top !== Infinity) continue;   // a raised boss arena (the Clog's tub) has no furniture to climb
       const T = { y: L.y, x0: L.x0, z0: L.z0, nx: L.nx, nz: L.nz, n: L.n, region: L.region, floor: new Float32Array(L.n).fill(NaN), cover: new Uint8Array(L.n),
         pass: SIZES.map(() => new Uint8Array(L.n)), steps: SIZES.map(() => new Uint8Array(L.n)), up: SIZES.map(() => new Uint8Array(L.n)), down: SIZES.map(() => new Uint8Array(L.n)), base: L };
@@ -49,13 +50,22 @@ export class Climb {
       T.dist = SIZES.map(() => new Uint16Array(n2).fill(NONE)); T.next = SIZES.map(() => new Uint16Array(n2).fill(NONE));
       T.flooded = false;
       this.tops.push(T);
+    }
+    const most = Math.max(1, ...this.tops.map((T) => T.n * 2));
+    this.prev = new Int32Array(most); this.nextIn = new Int32Array(most); this.head = new Int32Array(RING); this.done = new Uint8Array(most);
+  }
+
+  // Made with the floor map's levels (bug-nav.js build): marks every top, its edges and the links
+  async build(pause) {
+    const N = this.nav;
+    this.make();
+    for (const T of this.tops) {
+      const L = T.base;
       for (let j = 0; j < L.nz; j++) { for (let i = 0; i < L.nx; i++) this.markTop(T, j * L.nx + i); await pause(); }
       for (let j = 0; j < L.nz; j++) { for (let i = 0; i < L.nx; i++) N.markEdges(T, i, j); await pause(); }
       N.markSteps(T, 0, 0, L.nx - 1, L.nz - 1);
       this.markLinks(T, 0, 0, L.nx - 1, L.nz - 1);
     }
-    const most = Math.max(1, ...this.tops.map((T) => T.n * 2));
-    this.prev = new Int32Array(most); this.nextIn = new Int32Array(most); this.head = new Int32Array(RING); this.done = new Uint8Array(most);
   }
 
   // the highest top over a square (between TOP_MIN and TOP_MAX over its floor, with HEAD clear over it)

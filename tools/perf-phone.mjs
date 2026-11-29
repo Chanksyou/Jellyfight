@@ -23,6 +23,7 @@
 //   node tools/perf-phone.mjs --profile             also profile the CPU (top 30 functions, time by file)
 //   node tools/perf-phone.mjs --overdraw            instead of the timings: layers drawn per pixel (src/overdraw.js) at each moment and the heaviest stacks of see-through marks (STACKS)
 //   node tools/perf-phone.mjs --json=out.json       also write everything as JSON (counts, uploads, scene, profile)
+//   node tools/perf-phone.mjs --second-load        also reload the page in the same profile and report how the maps came (marked or stored) and the load steps again
 //   node tools/perf-phone.mjs --query=shimmer=1     open the game with an experiment switch on (src/experiments.js)
 //
 // Headless Chromium draws with SwiftShader (software WebGL): counts are real, times are not a
@@ -34,7 +35,7 @@ import { PAGES, MOMENTS, STACKS } from '../src/bench-moments.js';
 
 const args = process.argv.slice(2), arg = (k, d) => (args.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const TIERS = arg('tiers', 'medium,low').split(','), ONLY = arg('only', '').split(',').filter(Boolean), JSON_OUT = arg('json', '');
-const FRAMES = +arg('frames', 240), THROTTLE = +arg('throttle', 4), PROFILE = args.includes('--profile'), OVERDRAW = args.includes('--overdraw');
+const FRAMES = +arg('frames', 240), THROTTLE = +arg('throttle', 4), PROFILE = args.includes('--profile'), OVERDRAW = args.includes('--overdraw'), SECOND = args.includes('--second-load');
 
 // The moments, and the pages they play in, are shared with the phone bench (src/bench-moments.js): each
 // sets its moment up in the page with the story kit; the frames after it are measured.
@@ -157,6 +158,7 @@ async function loadStages(page, cdp) {
   const maps = await page.evaluate(async () => {
     const nav = enemies.nav;
     if (!nav) return null;
+    nav.store = null;   // marked again, not read back (src/nav-store.js)
     let climb = 0;
     const cb = nav.climb.build.bind(nav.climb);
     nav.climb.build = async (p) => { const t = performance.now(); try { return await cb(p); } finally { climb = performance.now() - t; } };
@@ -319,6 +321,23 @@ async function measure(env, pageKey, tier) {
   }
   out.load = await loadStages(page, cdp);
   console.log(`${pageKey} ${tier} load: ` + out.load.steps.map((x) => `${x.step} ${x.sec}s`).join(', ') + (out.load.maps ? ` | rebuilt alone at ${THROTTLE}x: floor map ${out.load.maps.floorMapSec}s, climb map ${out.load.maps.climbMapSec}s` : ''));
+  if (SECOND) {   // the same browser profile again: IndexedDB now holds the maps (src/nav-store.js)
+    const made = () => page.evaluate(() => { const m = enemies.nav?.made; return m && { how: m.how, ms: Math.round(m.ms), key: Math.round(m.key), read: Math.round(m.read) }; });
+    const reload = async (rate) => {
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+      await page.reload({ waitUntil: 'commit' });
+      await page.waitForFunction(() => window.GAME && window.run && document.querySelector('#g-over .play') && !document.querySelector('#g-over .play').disabled, null, { timeout: 600000 });
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    };
+    const first = await made();
+    await reload(1);
+    const steps = await page.evaluate(() => JF_LOAD.steps.map(([text, , t], i, s) => ({ step: text, sec: +(((s[i + 1]?.[2] ?? pacing.field.loadMs) - t) / 1000).toFixed(2) })));
+    const again = await made();
+    await reload(THROTTLE);
+    const slowed = await made();
+    out.second = { first, again, slowed, steps };
+    console.log(`${pageKey} ${tier} map at load, unthrottled: first visit ${JSON.stringify(first)}, second visit ${JSON.stringify(again)}; at ${THROTTLE}x second visit ${JSON.stringify(slowed)} | second load: ` + steps.map((x) => `${x.step} ${x.sec}s`).join(', '));
+  }
   await page.close();
   return out;
 }

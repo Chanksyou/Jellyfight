@@ -2,11 +2,14 @@
 // stays off the frame clock, and moving a piece of furniture marks the floor again.
 import * as THREE from 'three';
 import { markMoved } from '../static-batch.js';
-import { CELL, SIZES } from '../bug-nav.js';
-import { G, V, act2, act3, fresh, holdJelly, night4, ok, setupFight, spawn, step, story } from './kit.js';
+import { BugNav, CELL, SIZES } from '../bug-nav.js';
+import { navStore } from '../nav-store.js';
+import { G, V, act2, act3, fresh, holdJelly, night4, ok, setupFight, spawn, step, story, stub } from './kit.js';
 
 const centre = (L, k) => [L.x0 + (k % L.nx + 0.5) * CELL, L.z0 + (((k / L.nx) | 0) + 0.5) * CELL];
 const reached = (L, s, k) => L.dist[s][k] !== 0xffff;
+const bytes = (list) => list.map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+const sameBytes = (a, b) => !!a && !!b && a.length === b.length && bytes(a).every((p, i) => { const q = bytes(b)[i]; return p.length === q.length && p.every((v, j) => v === q[j]); });
 const settle = () => { const N = G().enemies.nav, n = N.floods; step(60, () => N.floods > n && !N.job.L); };
 
 story('nav/floor-map-matches-the-room', {
@@ -122,5 +125,43 @@ act2('bug-map-covers-the-floor-and-the-tub', {
     settle();
     const P = G().player.position, l = N.levels.length > 1 ? N.levelAt(P.x, P.y, P.z) : -1, tub = l > 0 ? coverage(N.levels[l]) : null;
     return ok(floor.share > 0.5 && l === 1 && N.levels[1].flooded && tub.small > 100 && tub.share > 0.5, { floor, level: l, tub, y: +P.y.toFixed(3) });
+  },
+});
+
+story('nav/stored-map-equals-a-fresh-map', {
+  about: 'The floor map and climb map kept in IndexedDB (src/nav-store.js) come back byte for byte as they were marked, and a map built from them marks nothing again. Any change to what they are made from (a piece moved, a piece hidden, the build) gives another key, so a stale map is never loaded; with no working IndexedDB the map is marked as before.',
+  setup() {},
+  async play() {
+    const { world, run } = G(), mk = () => new BugNav(world, run.rooms, run.stage);
+    const fresh = mk();
+    await fresh.build(null);
+    const key = fresh.mapKey(), arrays = fresh.arrays();
+    const store = navStore('story');
+    const saved = await store.save(key, arrays);
+    const loaded = await store.load(key);
+    const stale = await store.load(key + 'x');
+    // a map built with the store restores instead of marking
+    const again = mk(); again.store = store;
+    let swept = 0;
+    const sweep = world.sweepSphere;   // (on the world itself: the key reads the prototype's text)
+    stub(world, 'sweepSphere', function (...a) { swept++; return sweep.apply(this, a); });
+    await again.build(null);
+    const sweptRestoring = swept;
+    const restored = again.ready && sameBytes(again.arrays(), arrays) && again.climb.tops.length === fresh.climb.tops.length && again.climb.count().tops === fresh.climb.count().tops;
+    // each input changes the key, and putting it back brings the key back
+    const m = world.colliders[world.colliders.length >> 1], e = m.matrixWorld.elements, was = e[13], shown = m.visible, build = window.JF_BUILD;
+    e[13] += 0.01; const moved = fresh.mapKey(); e[13] = was;
+    m.visible = !shown; const hidden = fresh.mapKey(); m.visible = shown;
+    window.JF_BUILD = 'other'; const rebuilt = fresh.mapKey(); window.JF_BUILD = build;
+    const keys = [key, moved, hidden, rebuilt];
+    const back = fresh.mapKey() === key;
+    // no IndexedDB: a miss and a failed save, and the map is swept as before
+    stub(indexedDB, 'open', () => { throw new Error('blocked'); });
+    const broken = mk(); broken.store = store;
+    await broken.build(null);
+    const noDb = [await store.load(key), await store.save(key, arrays)];
+    return ok(saved && sameBytes(loaded, arrays) && stale === null && restored && sweptRestoring === 0
+      && new Set(keys).size === 4 && back && broken.ready && swept > 0 && noDb[0] === null && noDb[1] === false && sameBytes(broken.arrays(), arrays),
+    { saved, loaded: !!loaded, stale, restored, sweptWhenRestoring: sweptRestoring, keys: new Set(keys).size, back, sweptWithoutDb: swept, noDb });
   },
 });
