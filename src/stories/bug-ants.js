@@ -1,5 +1,6 @@
 // Ants walk in a file, then fan out along the ring round the jelly to throw (the chase word's `file` and `fan`).
-import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub } from './kit.js';
+import * as THREE from 'three';
+import { G, V, holdJelly, near, ok, setupFight, spawn, step, story, stub } from './kit.js';
 
 // a clear spot on the jelly's floor `d` m off, in open floor (nothing between)
 function clearSpot(d, from = 0) {
@@ -56,5 +57,30 @@ story('bugs/ants-fan-out-to-throw', {
     const dists = bugs.map((e) => +Math.hypot(e.pos.x - P.x, e.pos.z - P.z).toFixed(2));
     for (const e of bugs) enemies.kill(e, true);
     return ok(span >= 0.3 && dists.every((d) => d > 0.2 && d < 0.45), { span: +span.toFixed(2), dists });
+  },
+});
+
+story('bugs/dead-ants-pin-stays-pin-sized', {
+  about: 'An Ant killed at any moment of its throw (pin in its jaws, just thrown, new pin swelling in) drops no pushpin bigger than the one it held.',
+  setup() {},
+  play() {
+    const { enemies, run } = G(), fx = run.elites.fx;
+    setupFight({ bubbles: false, lash: false }); holdJelly(); calm();
+    let max = 0, at = null;
+    for (let t = 0; t < 520; t += 9) {   // kill an ant every 9 frames across its throw cycle
+      const e = spawn('ants', near(0.4, 0), { hp: 1e7 });
+      step(t);
+      enemies.kill(e);
+      for (let f = 0; f < 40; f++) {
+        step(1);
+        for (const p of fx.deaths.detached) {
+          if (!p.mesh) continue;
+          p.mesh.updateMatrixWorld(true);
+          const s = new THREE.Vector3().setFromMatrixScale(p.mesh.matrixWorld).x;
+          if (s > max) { max = s; at = { t, f }; }
+        }
+      }
+    }
+    return ok(max < 0.05, { max: +max.toFixed(4), at });
   },
 });

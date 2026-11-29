@@ -139,6 +139,7 @@ export class DeathRemains {
   // Detach a single child mesh/group from a bug into the scene, tracked by Batcher (+0 draw calls).
   detachOne(piece, { owner = null, floor = 0, dir = null, r = 0.03, mode = 'pop', delay = 0, life = this.life, mat = null, boost = 1, index = 0, splatColor = null } = {}) {
     if (!piece || !piece.parent || piece.parent === this.scene) return null;
+    if (Math.min(Math.abs(piece.scale.x), Math.abs(piece.scale.y), Math.abs(piece.scale.z)) < 1e-6) return null;   // scaled to nothing (an Ant's pin the moment it is thrown): attach would turn that into full size, so there is nothing to drop
     const slot = this.takePartSlot();
     if (!slot) return null;
     if (mode === 'husk') piece.visible = true;
