@@ -14,7 +14,7 @@ story('treasure-companions/fairy-wire-trails-and-pop', {
     for (let i = 0; i < 6; i++) g.update(1 / 60, c);
     const bug = roachAt(run.mods.orbit.radius, 0);
     const wired = C.wire.visible && C.wire.geometry.drawRange.count === n * 2, onCircle = g.bulbs.slice(0, n).every((b) => Math.abs(Math.hypot(b.position.x - c.center.x, b.position.z - c.center.z) - run.mods.orbit.radius) < 1e-6);
-    const holds = fx.glow.holds.length;
+    const holds = fx.glow.held;
     let popped = 0, soft = false;
     for (let i = 0; i < 90; i++) { g.update(1 / 60, c); popped = Math.max(popped, ...g.bulbs.map((b) => b.scale.x)); }
     soft = log.some((d) => d.source === 'orbit-lights' && d.feedback?.soft);
@@ -23,7 +23,7 @@ story('treasure-companions/fairy-wire-trails-and-pop', {
     const settled = g.bulbs.every((b) => Math.abs(b.scale.x - 1) < 1e-6);
     stub(fx, 'low', () => true); g.update(1 / 60, c); const low = !C.wire.visible;
     stub(fx, 'low', () => false); stub(fx, 'reducedMotion', { matches: true });
-    fx.glow.holds.length = 0; g.update(1 / 60, c); const quietTrail = fx.glow.holds.length === 0;
+    fx.glow.held = 0; g.update(1 / 60, c); const quietTrail = fx.glow.held === 0;
     return ok(wired && onCircle && holds > 0 && popped > 1.5 && popped <= 1.6001 && soft && settled && low && quietTrail, { wired, onCircle, holds, popped, soft, settled, low, quietTrail });
   },
 });
@@ -55,16 +55,16 @@ story('treasure-companions/disco-steps-colour-on-the-beat', {
     g.t.spotlight = 0;
     g.update(1 / 60, ctx(0));
     const dip = H.ball.position.y < ctx().center.y + 0.07 - 0.004 && C.kick > 0.9, spun = H.ball.rotation.y > 0;
-    fx.glow.holds.length = 0; g.update(1 / 60, ctx(0));
-    const dots = fx.glow.holds.length / 8;   // 8 dots + the picked bug's rim
+    fx.glow.held = 0; g.update(1 / 60, ctx(0));
+    const dots = fx.glow.held / 8;   // 8 dots + the picked bug's rim
     const seen = [];
     for (let b = 0; b < 4; b++) { for (let i = 0; i < 40; i++) g.update(1 / 60, ctx(b + i / 40)); seen.push(H.cone.material.color.getHexString()); }
     const four = new Set(seen).size === 4, pool = H.spotPool.material.uniforms.uColor.value.getHexString() === seen[3];
-    stub(fx, 'low', () => true); fx.glow.holds.length = 0; g.update(1 / 60, ctx(1)); const low = fx.glow.holds.length <= 8 && fx.glow.holds.length >= 1;
+    stub(fx, 'low', () => true); fx.glow.held = 0; g.update(1 / 60, ctx(1)); const low = fx.glow.held <= 8 && fx.glow.held >= 1;
     stub(fx, 'low', () => false); stub(fx, 'reducedMotion', { matches: true });
     for (let i = 0; i < 40; i++) g.update(1 / 60, ctx(2));
-    fx.glow.holds.length = 0; g.update(1 / 60, ctx(3));
-    const steady = H.cone.material.color.getHexString() === C.palette[0].getHexString() && fx.glow.holds.length === 8, hn = fx.glow.holds.length / 8;
+    fx.glow.held = 0; g.update(1 / 60, ctx(3));
+    const steady = H.cone.material.color.getHexString() === C.palette[0].getHexString() && fx.glow.held === 8, hn = fx.glow.held / 8;
     return ok(dip && spun && dots >= 1 && four && pool && low && steady && !!H.spot && H.spot.e === bug, { dip, spun, dots, seen, pool, low, steady, hn, cone: H.cone.material.color.getHexString() });
   },
 });

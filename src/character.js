@@ -896,6 +896,20 @@ export function buildCharacter(look, heightMeters) {
       positions.needsUpdate = true;
     }
   }
+  // A blink wraps the face again, but only ever two ways (open, shut): the first time of each is kept
+  // and put back after (the wrap is the same every time, so nothing is rebuilt or allocated per blink).
+  const wraps = new Map();
+  function wrapFaceFor(key) {
+    let w = wraps.get(key);
+    if (!w) { wrapFace(); wraps.set(key, [...faceBent].map(([o, b]) => [o, b, o.geometry.attributes.normal.array.slice()])); return; }
+    for (const [o, b, n] of w) {
+      faceBent.set(o, b);
+      const g = o.geometry.attributes;
+      g.position.array.set(b.wrapped); g.position.needsUpdate = true;
+      g.normal.array.set(n); g.normal.needsUpdate = true;
+    }
+    faceFlat = true;
+  }
   wrapFace();
   for (let i = 0; !faceFits && i < 32; i++) {
     face.scale.multiplyScalar(0.97);
@@ -1777,7 +1791,7 @@ export function buildCharacter(look, heightMeters) {
     const eyeHeight = closing && blinks ? 0.12 : 1;
     if (eyes[0].scale.y !== eyeHeight) {
       eyes.forEach((e) => { e.scale.y = eyeHeight; });
-      wrapFace();
+      wrapFaceFor(eyeHeight);
     }
     bendFace(flex.value);
   }

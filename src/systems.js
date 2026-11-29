@@ -369,7 +369,7 @@ export class ShadowSystem {
   }
   bugShadows(n) {
     const list = this.enemies?.list || [], inst = this.bugs, max = inst.instanceMatrix.count, P = this.player.position, S = this.shapes;
-    const st = { left: this.casts };
+    const st = this._cast || (this._cast = { left: 0 }); st.left = this.casts;   // (kept: it counts this frame's casts)
     this.frame++;
     for (const e of list) {
       if (n >= max) break;
@@ -390,7 +390,7 @@ export class ShadowSystem {
         if (!e.root.visible) continue;
         const dx = x - P.x, dz = z - P.z;
         if (dx * dx + dz * dz > this.bugReach) continue;
-        cell = S.cell(`bug:${e.T.model || e.type}`);
+        cell = S.cell(e.shadowKey ||= `bug:${e.T.model || e.type}`);   // (its key made once)
         half = cell.half * e.r * this.bugSize * Math.min(1, e.mesh.scale.x / (e.baseScale || 1));   // grows in with the bug
         yaw = e.root.rotation.y; dark = this.bugDark;
         grounded = e.grounded;

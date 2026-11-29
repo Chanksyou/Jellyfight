@@ -42,6 +42,7 @@ const field = {
   quad: null,
 };
 
+const allQuiet = (list) => { for (let i = 0; i < list.length; i++) if (list[i].w !== 0) return false; return true; };   // (a loop: the uniform is read for every material, every frame)
 export const MIST = {
   uniforms: {
     mistK: { value: 0 },                       // thickness (0 = none)
@@ -67,7 +68,7 @@ export const MIST = {
     mistField: {
       get value() {
         const U = MIST.uniforms;
-        if (U.mistJk.value.x === 0 && U.mistTrail.value.every((t) => t.w === 0) && U.mistHoles.value.every((h) => h.w === 0)) {
+        if (U.mistJk.value.x === 0 && allQuiet(U.mistTrail.value) && allQuiet(U.mistHoles.value)) {
           return blankField;
         }
         return field.tex;

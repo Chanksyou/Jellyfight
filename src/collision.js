@@ -66,7 +66,8 @@ export class World {
     this.sweepCells = new Map();
     this.sweepCandidates = [];
     this.sweepSeen = [];
-    this.sweepQuery = 0;
+    this.sweepQuery = 0; this.sweepN = 0;
+    this._take = (i) => { if (this.sweepSeen[i] !== this._q) { this.sweepSeen[i] = this._q; this.sweepCandidates[this.sweepN++] = i; } };
     this.sweepBounds.forEach((_, i) => this.indexCollider(i));
     this.nearby = this.colliders;
     this.nearbySpheres = this.spheres;
@@ -108,15 +109,16 @@ export class World {
     if (this._focus.distanceToSquared(center) < 0.04 && this._focusAge < 0.25) return;
     this._focus.copy(center);
     this._focusAge = 0;
-    this.nearby = [];
-    this.nearbySpheres = [];
-    this.colliders.forEach((m, i) => {
-      const s = this.spheres[i].copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+    if (this.nearby === this.colliders) { this.nearby = []; this.nearbySpheres = []; }   // (they start as the whole list: never clear that)
+    this.nearby.length = 0;
+    this.nearbySpheres.length = 0;
+    for (let i = 0; i < this.colliders.length; i++) {
+      const m = this.colliders[i], s = this.spheres[i].copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
       if (s.center.distanceTo(center) - s.radius < radius) {
         this.nearby.push(m);
         this.nearbySpheres.push(s);
       }
-    });
+    }
   }
 
   indexCollider(i) {
@@ -151,27 +153,28 @@ export class World {
 
   sweepNearby(box) {
     for (const i of this.dynamicColliders) this.refreshCollider(i);
-    const out = this.sweepCandidates; out.length = 0;
+    const out = this.sweepCandidates;   // (kept at its longest: its first sweepN entries are the answer, so no sweep shrinks it and grows it back)
+    let n = this.sweepN = 0;
     const minX = Math.floor(box.min.x / CELL), maxX = Math.floor(box.max.x / CELL);
     const minZ = Math.floor(box.min.z / CELL), maxZ = Math.floor(box.max.z / CELL);
     // Very long shoves cost at most the old full scan, rather than millions of empty cells.
     if ((maxX-minX+1)*(maxZ-minZ+1) > this.colliders.length) {
-      for (let i = 0; i < this.colliders.length; i++) out.push(i);
+      for (let i = 0; i < this.colliders.length; i++) out[n++] = i;
+      this.sweepN = n;
       return out;
     }
-    const query = ++this.sweepQuery;
+    const query = this._q = ++this.sweepQuery;
     for (let x = minX; x <= maxX; x++) {
       const column = this.sweepCells.get(x);
       if (!column) continue;
       for (let z = minZ; z <= maxZ; z++) {
         const cell = column.get(z);
         if (!cell) continue;
-        for (const i of cell) if (this.sweepSeen[i] !== query) {
-          this.sweepSeen[i] = query; out.push(i);
-        }
+        cell.forEach(this._take);   // (not for...of: that makes an iterator for every cell, for every bug, every frame)
       }
     }
-    for (let i = 1; i < out.length; i++) { const v = out[i]; let j = i - 1; for (; j >= 0 && out[j] > v; j--) out[j + 1] = out[j]; out[j + 1] = v; }   // in index order, to keep contact tie-breaking at corners (an in-place insertion sort: Array sort allocates, and these lists are short)
+    n = this.sweepN;
+    for (let i = 1; i < n; i++) { const v = out[i]; let j = i - 1; for (; j >= 0 && out[j] > v; j--) out[j + 1] = out[j]; out[j + 1] = v; }   // in index order, to keep contact tie-breaking at corners (an in-place insertion sort: Array sort allocates, and these lists are short)
     return out;
   }
 
@@ -298,7 +301,9 @@ export class World {
     s.ray.set(center, this._p.copy(delta).divideScalar(s.length));
     s.box.makeEmpty().expandByPoint(s.line.start).expandByPoint(s.line.end).expandByScalar(radius);
     out.hit = false;
-    for (const mi of this.sweepNearby(s.box)) {
+    const near = this.sweepNearby(s.box), count = near === this.sweepCandidates ? this.sweepN : near.length;
+    for (let q = 0; q < count; q++) {
+      const mi = near[q];
       const m = this.colliders[mi], bounds = this.sweepBounds[mi];
       if (!s.box.intersectsBox(bounds.box) || !visibleChain(m)) continue;   // (the box first: it rejects most, and costs less than the walk up)
       s.localBox.copy(s.box).applyMatrix4(bounds.inv);
