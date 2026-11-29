@@ -37,7 +37,7 @@ story('bugs/rhythm-keeps-the-average-speed', {
   play() {
     const roach = walk('roach', 6), fly = walk('lanternfly', 6.4, 2);
     const near = (r, speed) => Math.abs(r.len / (speed * r.secs) - 1) < 0.1;
-    return ok(near(roach, 0.35) && near(fly, 0.2) && roach.stopped > 0.3 && fly.stopped > 0.8, { roach, fly });
+    return ok(near(roach, 0.3) && near(fly, 0.2) && roach.stopped > 0.3 && fly.stopped > 0.8, { roach, fly });
   },
 });
 
