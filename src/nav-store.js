@@ -9,6 +9,8 @@ import { World } from './collision.js';
 
 const DB = 'jelly-nav', TABLE = 'maps', SLOW = 1500;   // ms: slower than this is a miss
 
+const SCRATCH = new Float64Array(16);   // (nums of up to 16 numbers: a collider's matrices, hashed with no new array)
+
 // FNV-1a over 32-bit words in two lanes (64 bits all told: a change that cancels in one rarely does in both)
 class Hash {
   constructor() { this.a = 0x811c9dc5; this.b = 0x9747b28c; }
@@ -21,7 +23,7 @@ class Hash {
     for (let i = n * 4; i < u.length; i++) this.word(u[i]);
   }
   text(s) { for (let i = 0; i < s.length; i++) this.word(s.charCodeAt(i)); }
-  nums(list) { const f = new Float64Array(list); this.bytes(f); }
+  nums(list) { const f = list.length <= 16 ? SCRATCH : new Float64Array(list.length); for (let i = 0; i < list.length; i++) f[i] = list[i]; this.bytes(list.length <= 16 ? f.subarray(0, list.length) : f); }
   done() { return (this.a >>> 0).toString(16).padStart(8, '0') + (this.b >>> 0).toString(16).padStart(8, '0'); }
 }
 
@@ -64,6 +66,11 @@ const request = (db, mode, work) => new Promise((resolve, reject) => {
   t.onerror = t.onabort = () => reject(t.error);
 });
 const within = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), SLOW))]);
+// a database that opens after the wait is over is closed at once, never left open
+const openWithin = () => {
+  const p = openDb();
+  return within(p).catch((e) => { p.then((db) => db.close(), () => {}); throw e; });
+};
 
 // The storage for one act: load(key) gives the saved arrays when the saved key is this one (else null), save(key, arrays) replaces them
 export function navStore(act) {
@@ -71,7 +78,7 @@ export function navStore(act) {
   return {
     async load(key) {
       try {
-        const db = await within(openDb());
+        const db = await openWithin();
         try {
           const got = await within(request(db, 'readonly', (s) => s.get(name)));
           return got && got.key === key && Array.isArray(got.arrays) ? got.arrays : null;
@@ -80,7 +87,7 @@ export function navStore(act) {
     },
     async save(key, arrays) {
       try {
-        const db = await within(openDb());
+        const db = await openWithin();
         try { await within(request(db, 'readwrite', (s) => s.put({ key, arrays }, name))); } finally { db.close(); }
         return true;
       } catch { return false; }
