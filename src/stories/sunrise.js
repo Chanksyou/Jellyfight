@@ -30,7 +30,7 @@ night4('the-sun-line-advances-on-time', {
       patched++;
       const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <aomap_fragment>' };
       m.onBeforeCompile(sh);
-      lights4 ||= sh.uniforms.sunLine === U.sunLine && sh.fragmentShader.includes('sunLine - vAoPos.z');
+      lights4 ||= !!m.uniformsGroups?.[0]?.uniforms.includes(U.sunLine) && sh.fragmentShader.includes('sunLine - vAoPos.z');   // (the sun's numbers sit in the room block, baked-ao.js)
     });
     APT.scene.traverse((o) => { if (o.name === 'Sunlight') sheets++; });
     const shown = U.sunLine.value === S.line && U.sunFill.value > 0 && patched > 0 && lights4 && sheets === 0 && S.vol.visible && S.vol.parent === APT.scene;
