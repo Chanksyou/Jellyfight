@@ -27,6 +27,7 @@ const glowColor = new THREE.Color();
 let glow = null;
 const uniforms = {
   lbAtlas: { value: blank }, lbDay: { value: blank },
+  lbAtlasSize: { value: new THREE.Vector2(1, 1) },   // the atlas's width and height in texels (pieceLight), set when it loads
   lbGrid: { value: blank3 }, lbGridDay: { value: blank3 },   // the furniture's light grid (and act 4's daylight one)
   lbGridMin: { value: new THREE.Vector3() }, lbGridDims: { value: new THREE.Vector3(1, 1, 1) }, lbGridStep: { value: 0.1 },
   lbGridGain: { value: 0 },
@@ -93,6 +94,7 @@ export async function loadBakedLight(stageId) {
     ]);
     if (!atlas) return false;
     uniforms.lbAtlas.value = atlas;
+    uniforms.lbAtlasSize.value.set(atlas.image.width, atlas.image.height);
     if (day) uniforms.lbDay.value = day;
     if (grid) {
       uniforms.lbGrid.value = grid;
@@ -161,6 +163,7 @@ export const GRID_GLSL = /* glsl */`
 
 export const LIGHT_FRAGMENT = GRID_GLSL + /* glsl */`
   uniform sampler2D lbAtlas, lbDay;
+  uniform vec2 lbAtlasSize;
   uniform vec3 lbGlowPos, lbGlowColor;
   uniform float lbGain, lbGlowDist, lbGlowDecay;
   // shell planes and big furniture pieces' light maps (piece-light.js): texel in the atlas from lightUv,
@@ -168,8 +171,7 @@ export const LIGHT_FRAGMENT = GRID_GLSL + /* glsl */`
   varying vec2 vLightUv;
   vec4 pieceLight(vec2 uv) {
     if (lbGain <= 0.0) return vec4(0.0);
-    vec2 sz = vec2(textureSize(lbAtlas, 0));
-    vec2 dx = dFdx(uv) * sz, dy = dFdy(uv) * sz;
+    vec2 dx = dFdx(uv) * lbAtlasSize, dy = dFdy(uv) * lbAtlasSize;   // (a uniform, not textureSize: no size query per pixel)
     float lod = min(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0)), 2.0);
     vec3 L = textureLod(lbAtlas, uv, lod).rgb;
     if (lbDayK > 0.0) L += textureLod(lbDay, uv, lod).rgb * lbDayK;
