@@ -1,0 +1,1 @@
+tunes three bugs: the Cockroach runs at 0.3 (was 0.35) and has 20 Health (was 25), the Ant has 40 Health (was 45) and spits every 3 s (was 2.6), and the Mosquito bites every 3 s with a 1 s rest (was 1.6 s and 0.5 s).

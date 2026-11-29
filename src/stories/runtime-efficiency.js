@@ -353,12 +353,13 @@ function farWalk(fps, secs, lazy, at) {
   return r;
 }
 for (const fps of [30, 60]) story(`engine/far-bugs-walk-as-far-on-alternate-sweeps-${fps}fps`, {
-  about: `At ${fps} fps a Cockroach walking 2 m off sweeps on alternate frames with both frames' time, and covers the same distance in the same time (within 1%) as one that sweeps every frame.`,
+  about: `At ${fps} fps a Cockroach walking 2 m off sweeps on alternate frames with both frames' time, and covers the same distance over two seconds (within 1%) as one that sweeps every frame.`,
   setup() { setupFight({ bubbles: false, lash: false, waves: false }); steadyBugs(); step(5); },
   play() {
     const at = openFloor();
     if (!at) return ok(false, { error: 'no open floor 2.2 m off' });
-    const half = farWalk(fps, 1, true, at), every = farWalk(fps, 1, false, at);
+    // two seconds, not one: a Cockroach's dash-and-stop rhythm puts its pause at a different spot on each sweep pattern, a few mm apart, which is over 1% of a 0.3 m/s bug's first second
+    const half = farWalk(fps, 2, true, at), every = farWalk(fps, 2, false, at);
     const same = every.went > 0.2 && Math.abs(half.went - every.went) / every.went < 0.01;
     return ok(same && half.behind <= 1 / fps + 1e-6 && every.sweeps === every.frames && half.sweeps <= Math.ceil(half.frames / 2) + 3, { half, every });
   },
