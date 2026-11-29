@@ -165,3 +165,20 @@ story('nav/stored-map-equals-a-fresh-map', {
     { saved, loaded: !!loaded, stale, restored, sweptWhenRestoring: sweptRestoring, keys: new Set(keys).size, back, sweptWithoutDb: swept, noDb });
   },
 });
+
+story('nav/a-database-that-opens-late-is-closed', {
+  about: 'If IndexedDB takes longer than the wait to open, the map is a miss and the database is closed when it does arrive, never left open (src/nav-store.js).',
+  setup() {},
+  async play() {
+    let closed = 0, opened = 0;
+    stub(indexedDB, 'open', () => {
+      const r = {}, db = { close() { closed++; }, createObjectStore() {} };
+      setTimeout(() => { opened++; r.result = db; r.onsuccess?.(); }, 1800);   // later than the 1.5 s wait
+      return r;
+    });
+    const store = navStore('late'), got = await store.load('k');
+    const before = closed;
+    await new Promise((res) => setTimeout(res, 500));
+    return ok(got === null && before === 0 && opened === 1 && closed === 1, { got, before, opened, closed });
+  },
+});
