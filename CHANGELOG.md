@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v766 tunes three bugs: the Cockroach runs at 0.3 (was 0.35) and has 20 Health (was 25), the Ant has 40 Health (was 45) and spits every 3 s (was 2.6), and the Mosquito bites every 3 s with a 1 s rest (was 1.6 s and 0.5 s).
+
 v765 sends bug, effect and shadow instance data to the graphics card only when it changes; nothing looks different.
 
 v764 words every Attack upgrade, jelly type blurb, level-up card, hint, achievement and toast by one formula (trigger, effect, cost, who it leaves out), with the numbers the code really uses (rings, zaps and cones now say `Nx Attack damage`, "nearby" says `within N cm`), the pick screen's bars read Attack damage and Fire rate, and a guard story names any paraphrase that creeps back.
