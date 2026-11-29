@@ -97,6 +97,13 @@ Budgets and rules that the code now relies on:
   declares and a module's uniforms hold (`BAKED_AO`, `BAKED_LIGHT`, `AMBIENT`, `MIST`, the grain size) goes into it by
   itself; a shader wrapped on top of the patch must not declare those names again (`src/rain.js`). Story
   `engine/room-numbers-upload-once-a-frame`.
+- The bugs' and the jelly's tint (`tintShader` in `src/baked-light.js`) does the same with its own block (`TintShared`, made by
+  `uniformBlock` in `src/baked-ao.js` like `RoomShared`). `tintShader(sh, m)` takes the compiling material (`this` in an
+  `onBeforeCompile`, never an arrow's captured material) and gives it the block, so a copy compiling through the same patch gets
+  it too. three writes a member's place in its block on the uniform object, so a second block holding the same `{ value }`
+  objects as `RoomShared` moves the room's numbers: the tint's block holds its own (`uniformBlock(..., own = true)`).
+  No material takes both blocks: three 0.186 remembers one block binding per program. Story
+  `engine/tint-numbers-upload-once-a-frame`.
 - A material drawn both instanced (`src/batch.js`) and plain has three re-check its shader (`getParameters`) at every
   switch, each frame. The bugs' eye materials were this (shared with the Elites' faces): each `EYE` material now has an
   `instancedTwin`, which `Batcher.group` draws in its place, and `standOut` patches both together. A twin made with `clone()`

@@ -15,7 +15,7 @@
 // means baking again; the story engine/baked-light-is-current says so.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { fingerprint } from './baked-ao.js';
+import { fingerprint, uniformBlock } from './baked-ao.js';
 import { BAKE_LIGHTS } from './bake-lights.js';
 import { MIST, MIST_GLSL } from './mist.js';
 
@@ -189,10 +189,18 @@ export const LIGHT_FRAGMENT = GRID_GLSL + /* glsl */`
 // blue in act 3's moonlight, warm in act 4's sun, dim in a dark corner. The live lamps still light it; this adds
 // --baked-tint of the bake's light on top (indirect, so the corner of a dark room stays dark). Reads the fragment's
 // world position and normal back from view space, so it works on instanced and bent (bell-flex.js) meshes alike.
-export function tintShader(sh) {
-  Object.assign(sh.uniforms, uniforms, MIST.uniforms);
+// Its float and vector numbers sit in one uniform block (TintShared, made like the room's RoomShared in baked-ao.js),
+// uploaded once a render for every bug and the jelly instead of at each switch between their materials.
+// `m` is the material compiling (`this` in its onBeforeCompile), so a copy of it gets the block too.
+export const TINT_BLOCK = 'TintShared';
+let tint = null;
+export const tintBlock = () => tint;   // (null until a tinted material compiles; story engine/tint-numbers-upload-once-a-frame)
+export function tintShader(sh, m) {
+  tint ||= uniformBlock(TINT_BLOCK, { ...uniforms, ...MIST.uniforms }, [GRID_GLSL + MIST_GLSL + '\nuniform float lbTint, mistActors;'], true);   // (own: the room's block holds the same numbers)
+  Object.assign(sh.uniforms, tint.rest);   // the textures, and what the block doesn't hold
+  m.uniformsGroups = [...(m.uniformsGroups || []).filter((g) => g !== tint.group), tint.group];   // (once, though a material compiles again; clone() leaves it out)
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + GRID_GLSL + MIST_GLSL + '\nuniform float lbTint, mistActors;')
+    .replace('#include <common>', '#include <common>\n' + tint.block + tint.sources[0])
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       if (lbTint > 0.0) {
         mat3 tView = transpose(mat3(viewMatrix));
@@ -219,7 +227,7 @@ export function tintWithBake(root) {
       const own = key === THREE.Material.prototype.customProgramCacheKey ? base.toString() : null;   // (the default key is the patch's source: the wrapper's is the same for all)
       m.userData.tinted = true;
       TINT_BASE.set(m, base);
-      m.onBeforeCompile = function (sh, r) { base.call(this, sh, r); tintShader(sh); };
+      m.onBeforeCompile = function (sh, r) { base.call(this, sh, r); tintShader(sh, this); };
       m.customProgramCacheKey = function () { return (own ?? key.call(this)) + '+tint'; };
       m.needsUpdate = true;
     }
