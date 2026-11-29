@@ -400,7 +400,8 @@ export class GlowPoints {
     this.d = new Float64Array(cap * SPARK);
     this.cs = new Array(cap).fill(null);
     this.count = 0;           // how many are alive
-    this.holds = [];          // this frame's held glows: [x, y, z, r, g, b, size, alpha]
+    this.holds = [];          // this frame's held glows: [x, y, z, r, g, b, size, alpha], the first `held` numbers of it (never shortened: that would drop its room, to grow it back next frame)
+    this.held = 0;
     this.n = 0;
   }
 
@@ -413,7 +414,7 @@ export class GlowPoints {
     this.cs[this.count++] = color;
   }
   // a glow drawn this frame only (a bullet's halo): call it every frame while it should show
-  hold(p, color, size, a = 1) { this.holds.push(p.x, p.y, p.z, color.r, color.g, color.b, size, a); }
+  hold(p, color, size, a = 1) { const H = this.holds, o = this.held; H[o] = p.x; H[o + 1] = p.y; H[o + 2] = p.z; H[o + 3] = color.r; H[o + 4] = color.g; H[o + 5] = color.b; H[o + 6] = size; H[o + 7] = a; this.held = o + 8; }
 
   update(dt, camera, renderer) {
     let n = 0, w = 0;
@@ -438,12 +439,12 @@ export class GlowPoints {
     for (let i = w; i < count; i++) cs[i] = null;   // let go of the colours of the dead
     this.count = w;
     const H = this.holds;
-    for (let i = 0; i < H.length && n < this.cap; i += 8, n++) {
+    for (let i = 0; i < this.held && n < this.cap; i += 8, n++) {
       P[n * 3] = H[i]; P[n * 3 + 1] = H[i + 1]; P[n * 3 + 2] = H[i + 2];
       C[n * 3] = H[i + 3]; C[n * 3 + 1] = H[i + 4]; C[n * 3 + 2] = H[i + 5];
       S[n] = H[i + 6]; A[n] = H[i + 7];
     }
-    H.length = 0;
+    this.held = 0;
     this.n = n;
     this.points.visible = n > 0;
     const g = this.points.geometry;
@@ -459,6 +460,6 @@ export class GlowPoints {
     }
   }
 
-  clear() { this.cs.fill(null); this.count = 0; this.holds.length = 0; }
+  clear() { this.cs.fill(null); this.count = 0; this.held = 0; }
 }
 const _size = new THREE.Vector2();

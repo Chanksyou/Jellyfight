@@ -35,7 +35,7 @@ story('collision/scenery-grid-matches-full-sweep', {
     const query=world.sweepNearby, result=[]; let pruned=false;
     for(const [at,delta,r] of [[[-.33,.2,-.33],[.8,0,.7],.04],[[-2.2,.2,-2.2],[4.5,0,4.4],.08],[[.15,.2,.23],[-.6,0,0],.05],[[.15,1,.23],[0,-2,0],.05],[[-100,.2,-100],[200,0,200],.05]]) {
       const yes=world.sweepSphere(V(...at),V(...delta),r,hit), distance=hit.distance, normal=hit.normal.clone();
-      pruned ||= world.sweepCandidates.length < full.length/4;
+      pruned ||= world.sweepN < full.length/4;
       world.sweepNearby=()=>full;
       const all=world.sweepSphere(V(...at),V(...delta),r,hit); world.sweepNearby=query;
       result.push(yes===all && (!yes || Math.abs(distance-hit.distance)<1e-7 && normal.distanceTo(hit.normal)<1e-7));
@@ -437,6 +437,10 @@ story('engine/a-quiet-frame-allocates-little', {
     fx.number(player.position.clone(), '12', '#fff', 14);
     const n = fx.nums.find((x) => x.alive); fx.update(1 / 60);
     const len = n.len === n.glyph.textContent.length && n.len === 2, cached = typeof n.wrote.transform === 'string' && n.el.style.transform !== '';
-    return ok(sameRun && sameLists && markers && flat && alive && gone && len && cached, { sameRun, sameLists, markers, flat, alive, gone, len, cached });
+    const roach = roachAt(0.2, 0.1); step(3);
+    const key = roach.shadowKey === `bug:${roach.T.model || roach.type}` && (roach.shadowKey = 'bug:kept') === 'bug:kept';   // its shadow key is made once, then read back
+    const take = world._take; world.sweepNearby(new THREE.Box3(V(-1, 0, -1), V(1, 1, 1))); const out = world.sweepNearby(new THREE.Box3(V(-1, 0, -1), V(1, 1, 1)));
+    const sweeps = world._take === take && out === world.sweepCandidates && world.sweepN > 0 && out.slice(0, world.sweepN).every((i, k) => !k || out[k - 1] < i);   // one callback, one list, in index order
+    return ok(sameRun && sameLists && markers && flat && alive && gone && len && cached && key && sweeps, { sameRun, sameLists, markers, flat, alive, gone, len, cached, key, sweeps });
   },
 });
