@@ -1698,12 +1698,14 @@ story('engine/batched-originals-skip-the-scene-walk', {
     gfx.render = function () { during = walk(); return draw.call(this); };
     const render = () => GAME.render();
     try {
+      const before = walk();
       render();
       const after = walk(), pieces = statics.batches.flatMap((b) => b.pieces.filter((p) => p.inBatch).map((p) => p.mesh));
       const parts = batcher.all.flatMap((g) => g.list.slice(0, g.n));
       const piecesWalked = pieces.filter((o) => during.has(o)).length, partsWalked = parts.filter((o) => during.has(o)).length;
       const hiddenWalked = [...during].filter(hidden).length, hiddenInScene = [...after].filter(hidden).length;
-      const back = pieces.every((o) => after.has(o) && o.parent.children.includes(o)) && parts.every((o) => after.has(o));
+      // back as they were: a part under a hidden or detached root (left by an earlier story) was never walked
+      const back = pieces.every((o) => after.has(o) === before.has(o) && o.parent.children.includes(o)) && parts.every((o) => after.has(o) === before.has(o));
       // still solid: a ray from the jelly to a batched piece near it hits that piece
       const from = G().player.position.clone().setY(0.3), box = new THREE.Box3(), c = new THREE.Vector3();
       const solid = pieces.find((o) => {
