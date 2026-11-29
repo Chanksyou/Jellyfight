@@ -529,6 +529,7 @@ export class Graphics {
     const size = this.renderer.getSize(this._size ||= new THREE.Vector2());
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(size.x, size.y);
+    if (!this.ao) this.composer.writeBuffer.setSize(1, 1);   // no pass here swaps, so the second buffer is never drawn into
     if (this.dof) {
       const pr = this.renderer.getPixelRatio();
       this.dof.uniforms.resolution.value.set(size.x * pr, size.y * pr);
