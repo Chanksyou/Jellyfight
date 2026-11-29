@@ -5,10 +5,10 @@
 //   xp     XP it drops       model  which model to build (src/critters.js, src/enemies.js)
 
 // It has no wind-up: it leans in when you are close and jabs its head as its touch lands.
-enemy "roach" name="Cockroach" hp=25 r=0.034 dmg=1 xp=1 model="roach" {
+enemy "roach" name="Cockroach" hp=20 r=0.034 dmg=1 xp=1 model="roach" {
     death-motion "belly-up" weight="light"
     attack-motion "nip" tier="fodder"
-    chase 0.35 bursts=2 go=0.85 hug=0.4   // a little slower than you swim (0.42) on average, and never faster in a dash (0.35 / 0.85 = 0.41): it scurries and stops, antennae working
+    chase 0.3 bursts=2 go=0.85 hug=0.4   // a little slower than you swim (0.42) on average, and never faster in a dash (0.3 / 0.85 = 0.35): it scurries and stops, antennae working
     climbs 0.2                       // up on furniture is no rest from it: it runs to a side and up
 }
 
@@ -16,11 +16,11 @@ enemy "roach" name="Cockroach" hp=25 r=0.034 dmg=1 xp=1 model="roach" {
 // little off; then it stands, braces and coils back (its aim locks halfway through, and a dotted glow
 // line shows where the pin will fly), and throws it spinning at you. A new pin appears in its jaws. Step aside
 // as it coils. A pin that misses sticks in whatever it hits for a moment.
-enemy "ants" name="Ant" hp=45 r=0.029 dmg=1 xp=2 model="ants" {
+enemy "ants" name="Ant" hp=40 r=0.029 dmg=1 xp=2 model="ants" {
     death-motion "crumple" weight="light"
     attack-motion "throw" tier="light"
     chase 0.3 stop=0.3 file=0.5 fan=0.12   // follow each other in a file, then spread along the ring to throw
-    spit every=2.6 reach=0.55 speed=0.8 life=1 dmg=2 aim=0.7 shot="pin" height=0 still=true
+    spit every=3 reach=0.55 speed=0.8 life=1 dmg=2 aim=0.7 shot="pin" height=0 still=true
 }
 
 // The mosquito (from 1:30): it flits round you in quick jittery darts, faster than you swim, legs dangling. Up close it
@@ -30,7 +30,7 @@ enemy "mosquito" name="Mosquito" hp=40 r=0.05 dmg=1 xp=3 model="mosquito" {
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     zip distance=0.15 above=0.05 speed=0.9 length=0.07 pause=0.08
-    bite range=0.25 every=1.6 windup=0.35 speed=1.4 reach=0.35 dmg=1 rest=0.5
+    bite range=0.25 every=3 windup=0.35 speed=1.4 reach=0.35 dmg=1 rest=1
     bleeds 2 dps=1
 }
 
