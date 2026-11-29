@@ -57,7 +57,8 @@ import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
 import { UI } from './ui.js';
-import { Run, makeBoss, DEV_KEY } from './run.js';
+import { Run, makeBoss, DEV_KEY, devSession } from './run.js';
+import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
 import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
 import { TypePicker } from './pick-screen.js';
@@ -344,7 +345,11 @@ if (lightSlots) APT.lights.rescan();
 const air = ARENA ? null : new AirLight(scene, stage, { low: () => gfx.quality === 'low', calm: () => juice.calm });   // lamp halos and dust in the light (air-light.js)
 window.air = air;
 const enemies = new Enemies(scene, world, fx);
-if (!ARENA) enemies.nav = new BugNav(world, plan, stage);   // the bugs' floor map (bug-nav.js): built during the warm-up below
+if (!ARENA) {
+  enemies.nav = new BugNav(world, plan, stage);   // the bugs' floor map (bug-nav.js): built during the warm-up below
+  // kept in the browser between visits (nav-store.js), but not by stories and the bench (each starts from a built map), a dev tab or the layout editor
+  if (!['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
+}
 const lash = new Lash(scene, enemies, fx);
 lash.getRig = () => player.avatar?.tentacles || null;
 const xpDrops = new XpDrops(scene, world);
