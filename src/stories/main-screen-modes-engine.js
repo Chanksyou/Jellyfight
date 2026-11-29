@@ -24,7 +24,7 @@ import { FieldPerf, loadFacts } from '../field-perf.js';
 import { loadN8AO } from '../graphics.js';
 import { markMoved } from '../static-batch.js';
 import { Batcher } from '../batch.js';
-import { G, V, evolve, fresh, near, ok, setupFight, spawn, startVacuum, step, story, phone, stub, tp } from './kit.js';
+import { G, V, evolve, fresh, near, ok, setupFight, spawn, startController, startVacuum, step, story, phone, stub, tp } from './kit.js';
 
 story('engine/field-numbers-ride-the-summary', {
   about: 'A played act\'s summary carries the frame numbers (median and slowest-5% frame, share of slow frames, lowest pixel ratio, tier, cap, screen) and the Settings picks, only after enough frames to mean something, and a dev run sends none.',
@@ -1869,6 +1869,22 @@ story('engine/instances-upload-only-when-changed', {
     return ok(still && moved && tinted, { still, moved, tinted });
   },
 });
+story('engine/no-shader-rechecks-with-elite', {
+  about: 'A crowd of bugs and the Controller on screen: three does not re-check any material\'s shader (getParameters) on a quiet frame. The bugs\' eyes are drawn instanced as a twin of the eye materials the Elite\'s face draws plain, so no material is drawn both ways.',
+  setup() { startController(0); },
+  async play() {
+    const { APT, GAME, batcher } = G();
+    for (const t of ['roach', 'ants', 'hair', 'spider', 'beetle', 'wasp']) spawn(t, near((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2), { still: true, hp: 9999 });
+    for (let i = 0; i < 6; i++) { GAME.step(1 / 60); GAME.render(); }   // the first draws build the new bugs' shaders
+    const keys = new Map(), hits = new Map();
+    APT.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && !keys.has(m)) { const own = Object.hasOwn(m, 'customProgramCacheKey'), f = m.customProgramCacheKey; keys.set(m, [own, f]); m.customProgramCacheKey = function () { hits.set(m, (hits.get(m) || 0) + 1); return f.call(this); }; } });
+    try { for (let i = 0; i < 3; i++) { GAME.step(1 / 60); GAME.render(); } } finally { for (const [m, [own, f]] of keys) { if (own) m.customProgramCacheKey = f; else delete m.customProgramCacheKey; } }
+    const total = [...hits.values()].reduce((a, b) => a + b, 0);
+    const bugEyes = batcher.all.filter((g) => g.n > 0 && g.mat.color.getHex() === 0xfffdf6).length;
+    return ok(total === 0 && bugEyes > 0, { rechecks: total, byMaterial: [...hits].map(([m, n]) => `${m.type}:${m.color?.getHexString()}:${n}`), bugEyeGroups: bugEyes });
+  },
+});
+
 story('engine/room-numbers-upload-once-a-frame', {
   readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
   about: 'The numbers every room material shares (baked-ao.js: corner shadows, baked light, sun, mist, ambient, grain size) sit in one uniform block, on Medium and Low: three lays it out where the graphics card reads it, a change to one shows on the next frame and undoing it gives back the same picture, and a quiet frame re-checks no material\'s shader (three\'s getParameters).',

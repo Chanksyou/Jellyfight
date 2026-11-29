@@ -69,6 +69,7 @@ export class Batcher {
   track(root) { this.roots.add(root); return root; }
 
   group(geo, mat) {
+    mat = mat.userData.instancedTwin || mat;   // a material that is also drawn plain (the bugs' and Elites' eyes) is drawn instanced as its twin
     let byMat = this.groups.get(geo.id);
     if (!byMat) { byMat = new Map(); this.groups.set(geo.id, byMat); }
     let g = byMat.get(mat.id);
