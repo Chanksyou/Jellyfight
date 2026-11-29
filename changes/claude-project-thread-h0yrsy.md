@@ -1,1 +1,1 @@
-keeps the bugs' floor map and climb map in the browser between visits (one saved copy per act, used only when the furniture, the code and the build are exactly the same), so a game you have loaded before gets ready sooner; nothing plays differently.
+draws a mosquito's legs, a ladybug's front and its missile in fewer pieces, so a swarm of them costs fewer draw calls on phones; nothing looks or plays different.

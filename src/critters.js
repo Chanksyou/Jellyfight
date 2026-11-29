@@ -407,12 +407,12 @@ function mosquitoGeometry() {
   const eyesGeo = merge([-1, 1].map((s) => paintWithUV(new THREE.SphereGeometry(1, 12, 10).scale(0.1, 0.1, 0.075).translate(s * 0.105, 0.06, 0.51), '#8a1a1a', 0.1)));
 
   // six long legs, each jointed at the hip and the knee so they can dangle and swing in flight
-  const legs = [];
+  const legs = [], thighs = {};   // knee - hip is the same for every leg of a side, so a side's thighs share one geometry (one draw)
   for (const s of [-1, 1]) for (const z of [0.25, 0.1, -0.05]) {
     const hip = V(s * 0.12, -0.05, z), knee = V(s * 0.55, 0.2, z + 0.15), foot = V(s * 0.8, -1.0, z + 0.3 - (0.25 - z) * 1.8);
     const shin = foot.clone().sub(knee), bands = [];
     for (let b = 0; b < 4; b++) bands.push(paintWithUV(rodGeo(shin.clone().multiplyScalar(b / 4), shin.clone().multiplyScalar((b + 1) / 4), 0.02 - b * 0.003, 0.017 - b * 0.003, 6), b % 2 ? white : black, 0.15));
-    legs.push({ s, z, hip, knee: knee.clone().sub(hip), thigh: taperedLimb([V(0, 0, 0), knee.clone().sub(hip)], [0.03, 0.022], black, 6), shin: merge(bands) });
+    legs.push({ s, z, hip, knee: knee.clone().sub(hip), thigh: (thighs[s] ||= taperedLimb([V(0, 0, 0), knee.clone().sub(hip)], [0.03, 0.022], black, 6)), shin: merge(bands) });
   }
   const shape = new THREE.Shape().moveTo(0, 0).bezierCurveTo(0.3, 0.2, 1.1, 0.2, 1.3, 0).bezierCurveTo(1.1, -0.14, 0.3, -0.14, 0, 0);
   const wing = new THREE.ShapeGeometry(shape, 14);
@@ -1374,8 +1374,8 @@ function missileModel(L) {
   M.glass ||= new THREE.MeshStandardMaterial({ color: 0x1a0a0a, metalness: 0.2, roughness: 0.05, emissive: 0xff3a2a, emissiveIntensity: 1.4 });
   M.flame ||= new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   M.core ||= new THREE.MeshBasicMaterial({ color: 0xfff4c8, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const r = 0.085 * L, g = new THREE.Group();
-  const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
+  const r = 0.085 * L, g = new THREE.Group(), parts = new Map();
+  const add = (geo, mat) => { if (!parts.has(mat)) parts.set(mat, []); parts.get(mat).push(geo); };   // merged below: the missile is rigid, so one draw a material
   const alongZ = (geo) => geo.rotateX(Math.PI / 2);
   add(alongZ(new THREE.CylinderGeometry(r, r, 0.6 * L, 20)).translate(0, 0, -0.08 * L), M.body);                    // fuselage
   add(alongZ(new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.07 * L, 20)).translate(0, 0, 0.16 * L), M.band);       // red bands
@@ -1395,6 +1395,7 @@ function missileModel(L) {
     add(fin(0.2 * L, 0.17 * L, 0.06 * L, -0.2 * L).rotateZ(a), M.fin);                                                 // swept tail fins
     add(fin(0.07 * L, 0.07 * L, 0.02 * L, 0.13 * L).rotateZ(a), M.fin);                                                // canards
   }
+  for (const [mat, geos] of parts) g.add(new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat));
   const flame = new THREE.Group();
   flame.name = 'flame';
   flame.position.z = -0.44 * L;
@@ -1473,10 +1474,12 @@ export function buildLadybug() {
   };
   // pronotum and head
   const PC = V(0, -0.02, 0.74), PE = V(0.6, 0.4, 0.34);
-  add(body, G.pronotum ||= new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(PE.x, PE.y, PE.z).translate(PC.x, PC.y, PC.z), M.lbBlack);
-  for (const s of [-1, 1]) { onShell(body, PC, PE, V(s * 0.75, 0.42, 0.5), 0.16, M.lbCream); onShell(body, PC, PE, V(s * 0.25, 0.4, 0.88), 0.07, M.lbCream); }
   const HC = V(0, -0.1, 1.04), HE = V(0.32, 0.22, 0.2);
-  add(body, G.head ||= new THREE.SphereGeometry(1, 24, 14).scale(HE.x, HE.y, HE.z).translate(HC.x, HC.y, HC.z), M.lbBlack);
+  add(body, G.front ||= mergeGeometries([   // the pronotum and the head: rigid, one material, one draw
+    new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(PE.x, PE.y, PE.z).translate(PC.x, PC.y, PC.z),
+    new THREE.SphereGeometry(1, 24, 14).scale(HE.x, HE.y, HE.z).translate(HC.x, HC.y, HC.z),
+  ]), M.lbBlack);
+  for (const s of [-1, 1]) { onShell(body, PC, PE, V(s * 0.75, 0.42, 0.5), 0.16, M.lbCream); onShell(body, PC, PE, V(s * 0.25, 0.4, 0.88), 0.07, M.lbCream); }
   for (const s of [-1, 1]) onShell(body, HC, HE, V(s * 0.6, 0.35, 0.7), 0.07, M.lbCream);
   const antennae = [-1, 1].map((s) => { const a = add(body, G.antenna, M.lbLeg, V(s * 0.12, -0.04, 1.2)); a.scale.x = s; return a; });
   const face = angryEyes({ y: -0.06, z: 1.22, size: 0.1, gap: 0.12 });

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { World } from '../collision.js';
 import { hostile } from '../vfx.js';
 import { Batcher } from '../batch.js';
-import { G, V, act2, fresh, give, near, ok, roachAt, setupFight, spawn, steadyBugs, step, story, stub } from './kit.js';
+import { angryEyes } from '../enemies.js';
+import { G, V, act2, fresh, give, near, ok, roachAt, setupFight, spawn, steadyBugs, step, story, stub, tp } from './kit.js';
 
 story('collision/scenery-grid-refreshes-before-focus-early-return', {
   about: 'A static apartment prop crossing cells is reindexed on the next focus tick even while the jelly stands still; newly loaded scenery joins immediately.',
@@ -263,6 +264,34 @@ story('engine/ladybug-and-missile-batches-plateau', {
     } finally {
       for (const mats of b.groups.values()) for (const g of mats.values()) g.mesh?.dispose();
     }
+  },
+});
+
+// each kind's own draws at rest: its geometry and material pairs, the eyes every bug shares left out (before the merge: mosquito 15, ladybug 17)
+const OWN_DRAWS = { roach: 6, ants: 8, mosquito: 11, lanternfly: 6, ladybug: 16, spider: 16, housefly: 10, millipede: 4, cicada: 10, firefly: 6, butterfly: 4 };
+story('engine/bugs-merge-their-rigid-parts', {
+  about: 'A bug\'s rigid parts of one material draw as one: each kind has no more of its own instanced draws than OWN_DRAWS (the shared eyes left out), and a loaded missile is one draw a material (7, with its flame). What moves on its own still does: a mosquito\'s three thighs a side share one geometry but swing apart, and a ladybug\'s wing cases and legs move off its merged front.',
+  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const eye = new Set();
+    angryEyes().traverse((o) => { if (o.isMesh) eye.add(o.geometry); });
+    const pairs = (root, all = false) => { const p = new Set(); root[all ? 'traverse' : 'traverseVisible']((o) => { if (o.isMesh && !eye.has(o.geometry)) p.add(o.geometry.id + ':' + o.material.id); }); return p.size; };
+    const draws = {};
+    Object.keys(OWN_DRAWS).forEach((k, i) => { const e = spawn(k, near(-0.6 + (i % 4) * 0.4, 0.4 + Math.floor(i / 4) * 0.4), { still: true }); step(1); draws[k] = pairs(e.root); });
+    const missile = pairs(buildMissile(1.25).group, true);
+    // a flying mosquito's legs: the thighs sharing a geometry still swing apart, and on their own clocks
+    const m = spawn('mosquito', near(0.3, -0.3), { hp: 9999 }), byGeo = new Map();
+    m.root.traverse((o) => { if (o.isMesh) byGeo.set(o.geometry, [...(byGeo.get(o.geometry) || []), o]); });
+    const thighs = [...byGeo.values()].filter((l) => l.length === 3), q = () => thighs.flat().map((o) => o.parent.quaternion.clone());
+    step(10); const a = q(); step(20); const b = q();
+    const swing = thighs.length === 2 && a.every((x, i) => x.angleTo(b[i]) > 1e-4) && a.slice(0, 3).some((x, i) => i && x.angleTo(a[0]) > 1e-4);
+    // a ladybug opening up: the wing cases and legs move, the merged pronotum and head stay on the body
+    const L = buildLadybug(), lb = L.body, rot = () => { const r = []; lb.traverse((o) => { if (o.isGroup) r.push(o.quaternion.clone()); }); return r; };
+    const r0 = rot();
+    L.anim(0.1, { shellK: 1, flyK: 1, wingK: 1, phase: 0, state: 'aim' });
+    const moved = rot().filter((x, i) => x.angleTo(r0[i]) > 1e-4).length, elytra = lb.getObjectByName('elytron').rotation.x > 0.05;
+    const within = Object.entries(OWN_DRAWS).every(([k, n]) => draws[k] <= n);
+    return ok(within && missile <= 7 && swing && elytra && moved >= 8, { draws, missile, swing, elytra, moved });
   },
 });
 
