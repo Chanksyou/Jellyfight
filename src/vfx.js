@@ -24,6 +24,7 @@
 // it reads at full strength whatever the room's lighting.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { upload } from './batch.js';
 
 // The hostile palette (content/look.css), by the source of the attack
 export const HOSTILE = {};
@@ -417,7 +418,7 @@ export class GlowPoints {
   hold(p, color, size, a = 1) { const H = this.holds, o = this.held; H[o] = p.x; H[o + 1] = p.y; H[o + 2] = p.z; H[o + 3] = color.r; H[o + 4] = color.g; H[o + 5] = color.b; H[o + 6] = size; H[o + 7] = a; this.held = o + 8; }
 
   update(dt, camera, renderer) {
-    let n = 0, w = 0;
+    let n = 0, w = 0, dP = false, dC = false, dS = false, dA = false;   // what changed since last frame: an unchanged buffer isn't sent again
     const P = this.pos, C = this.col, S = this.size, A = this.alpha, d = this.d, cs = this.cs, count = this.count;
     for (let i = 0; i < count; i++) {
       let o = i * SPARK;
@@ -430,31 +431,44 @@ export class GlowPoints {
       d[o + 4] = vy;
       const x = d[o] += d[o + 3] * dt, y = d[o + 1] += vy * dt, z = d[o + 2] += d[o + 5] * dt;
       const k = tt / life, c = cs[w - 1];
-      P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z;
-      C[n * 3] = c.r; C[n * 3 + 1] = c.g; C[n * 3 + 2] = c.b;
+      const j = n * 3;
+      const px = P[j], py = P[j + 1], pz = P[j + 2], cr = C[j], cg = C[j + 1], cb = C[j + 2], sz = S[n], al = A[n];
+      P[j] = x; P[j + 1] = y; P[j + 2] = z;
+      C[j] = c.r; C[j + 1] = c.g; C[j + 2] = c.b;
       S[n] = d[o + 6] + (d[o + 7] - d[o + 6]) * k;
       A[n] = d[o + 8] * (1 - k) * (1 - k * 0.3);
+      if (P[j] !== px || P[j + 1] !== py || P[j + 2] !== pz) dP = true;
+      if (C[j] !== cr || C[j + 1] !== cg || C[j + 2] !== cb) dC = true;
+      if (S[n] !== sz) dS = true;
+      if (A[n] !== al) dA = true;
       n++;
     }
     for (let i = w; i < count; i++) cs[i] = null;   // let go of the colours of the dead
     this.count = w;
     const H = this.holds;
     for (let i = 0; i < this.held && n < this.cap; i += 8, n++) {
-      P[n * 3] = H[i]; P[n * 3 + 1] = H[i + 1]; P[n * 3 + 2] = H[i + 2];
-      C[n * 3] = H[i + 3]; C[n * 3 + 1] = H[i + 4]; C[n * 3 + 2] = H[i + 5];
+      const j = n * 3;
+      const px = P[j], py = P[j + 1], pz = P[j + 2], cr = C[j], cg = C[j + 1], cb = C[j + 2], sz = S[n], al = A[n];
+      P[j] = H[i]; P[j + 1] = H[i + 1]; P[j + 2] = H[i + 2];
+      C[j] = H[i + 3]; C[j + 1] = H[i + 4]; C[j + 2] = H[i + 5];
       S[n] = H[i + 6]; A[n] = H[i + 7];
+      if (P[j] !== px || P[j + 1] !== py || P[j + 2] !== pz) dP = true;
+      if (C[j] !== cr || C[j + 1] !== cg || C[j + 2] !== cb) dC = true;
+      if (S[n] !== sz) dS = true;
+      if (A[n] !== al) dA = true;
     }
     this.held = 0;
+    const grew = n > this.n;   // slots past last frame's count were never sent: send them whatever they hold
     this.n = n;
     this.points.visible = n > 0;
     const g = this.points.geometry;
     g.setDrawRange(0, n);
     if (n > 0) {
       const attrs = g.attributes;
-      attrs.position.clearUpdateRanges(); attrs.position.addUpdateRange(0, n * 3); attrs.position.needsUpdate = true;
-      attrs.color.clearUpdateRanges(); attrs.color.addUpdateRange(0, n * 3); attrs.color.needsUpdate = true;
-      attrs.size.clearUpdateRanges(); attrs.size.addUpdateRange(0, n); attrs.size.needsUpdate = true;
-      attrs.alpha.clearUpdateRanges(); attrs.alpha.addUpdateRange(0, n); attrs.alpha.needsUpdate = true;
+      if (dP || grew) upload(attrs.position, n * 3);
+      if (dC || grew) upload(attrs.color, n * 3);
+      if (dS || grew) upload(attrs.size, n);
+      if (dA || grew) upload(attrs.alpha, n);
       // sizes are in meters: pixels per meter at 1 m away
       if (renderer && camera) this.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(_size).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     }

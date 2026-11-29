@@ -495,3 +495,21 @@ story('engine/short-casts-skip-colliders-out-of-reach', {
     return ok(same === rays && hits > 40 && looked < nearby * 0.25, { rays, hits, same, nearby, looked });
   },
 });
+
+story('engine/a-steady-glow-uploads-nothing', {
+  about: 'A held glow that stays put and keeps its colour, size and alpha is sent to the graphics card once; the second identical frame sends no GlowPoints buffer, and a move sends position again at once.',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { fx } = G(), gl = fx.glow, a = gl.points.geometry.attributes, col = new THREE.Color(1, 0.4, 0.2);
+    const vers = () => [a.position.version, a.color.version, a.size.version, a.alpha.version];
+    const held = (x) => { gl.clear(); gl.hold(V(x, 1, 2), col, 0.05, 0.8); gl.update(1 / 60); return vers(); };
+    gl.clear(); gl.update(1 / 60);
+    const first = held(0), second = held(0), third = held(0);
+    const steady = second.every((v, i) => v === first[i]) && third.every((v, i) => v === first[i]);
+    const moved = held(0.5);
+    const moveSends = moved[0] > third[0] && moved[1] === third[1] && moved[2] === third[2] && moved[3] === third[3];
+    gl.clear(); gl.update(1 / 60);
+    const back = held(0.5), regrew = back[0] > moved[0];   // gone a frame and back: sent again
+    return ok(steady && moveSends && regrew, { first, second, third, moved, back });
+  },
+});

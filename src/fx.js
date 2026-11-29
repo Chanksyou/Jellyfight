@@ -184,7 +184,7 @@ export class Fx {
     n.glyph.textContent = text; n.len = text.length;
     n.tag.style.display = n.crit ? '' : 'none';
     n.accent.textContent = n.numeric ? NUMBER_ACCENTS[n.element] || '' : '';
-    n.el.style.color = this.numberColors[n.element] || n.color;
+    styleOnce(n, n.el, 'color', this.numberColors[n.element] || n.color);
     n.el.style.fontWeight = n.crit ? '900' : n.tick ? '650' : '800';
     n.el.style.fontStyle = n.crit ? 'italic' : '';
     n.size = n.numeric ? n.tick ? this.numberLook.size - 2 : Math.min(this.numberLook.maxSize, this.numberLook.size + Math.sqrt(Math.max(0, n.amount))) + (n.crit ? this.numberLook.critSize : 0) : n.baseSize;
@@ -478,7 +478,7 @@ export class Fx {
       const hot = n.crit && !calm && n.critT < 0.25;
       const shadow = hot ? '0 0 3px #fff,0 0 10px currentColor,0 2px 3px #000' : '0 1px 3px #000';
       if (n.shadow !== shadow) n.el.style.textShadow = n.shadow = shadow;   // only on a change: a number's frame writes are its transform and opacity
-      if (n.crit) n.el.style.color = hot && n.critT < 0.05 ? '#fff' : this.numberColors[n.element] || n.color;   // a white-hot frame, then its colour
+      if (n.crit) styleOnce(n, n.el, 'color', hot && n.critT < 0.05 ? '#fff' : this.numberColors[n.element] || n.color);   // a white-hot frame, then its colour
       const f = n.critT / this.numberLook.flare;
       if (n.crit && !calm && f < 1) {
         styleOnce(n, n.flare, 'display', '');
