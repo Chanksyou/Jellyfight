@@ -65,11 +65,13 @@ async function gridTexture(url, [W, H, D]) {
   const res = await fetch(url);
   if (!res.ok) return null;
   const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d', { willReadFrequently: true });
-  cx.drawImage(bmp, 0, 0);
-  const px = cx.getImageData(0, 0, bmp.width, bmp.height).data, out = new Uint8Array(W * H * D * 6 * 4);
+  const bw = bmp.width, bh = bmp.height;   // a closed bitmap reads 0
+  const cv = new OffscreenCanvas(bw, bh), cx = cv.getContext('2d', { willReadFrequently: true });
+  let px;
+  try { cx.drawImage(bmp, 0, 0); px = cx.getImageData(0, 0, bw, bh).data; } finally { bmp.close(); }
+  const out = new Uint8Array(W * H * D * 6 * 4);
   for (let z = 0; z < D; z++) for (let y = 0; y < H; y++) for (let f = 0; f < 6; f++) {
-    const from = ((z * H + y) * bmp.width + f * W) * 4, to = (W * (y + H * (f * D + z))) * 4;
+    const from = ((z * H + y) * bw + f * W) * 4, to = (W * (y + H * (f * D + z))) * 4;
     out.set(px.subarray(from, from + W * 4), to);
   }
   const tex = new THREE.Data3DTexture(out, W, H, D * 6);

@@ -161,6 +161,28 @@ story('engine/n8ao-loads-only-when-wanted', {
   },
 });
 
+story('engine/medium-keeps-no-unused-full-size-buffer', {
+  phone: true,
+  about: 'On Medium in a baked room no pass swaps, so the composer\'s second buffer is never drawn into and stays 1 pixel; the scene buffer keeps its full size. High (N8AO) keeps both full, and a tier switch, a resize and a graphics-reset rebuild each size them right.',
+  setup() {},
+  async play() {
+    await loadN8AO();
+    const gfx = G().gfx, was = gfx.choice, R = G().APT.renderer;
+    const full = () => { const c = gfx.composer; return c.renderTarget2.width === Math.floor(c._width * c._pixelRatio) && c.renderTarget2.width > 1; };   // the size the composer asked for
+    const spare = () => gfx.composer.writeBuffer.width === 1 && gfx.composer.writeBuffer.height === 1;
+    gfx.setQuality('medium'); await gfx.ready; gfx.render();
+    const medium = !gfx.ao && spare() && full() && gfx.composer.writeBuffer === gfx.composer.renderTarget1 && gfx.composer.readBuffer === gfx.composer.renderTarget2;
+    gfx.setQuality('high'); await gfx.ready; gfx.render();
+    const high = !!gfx.ao && !spare() && full() && gfx.composer.renderTarget1.width === gfx.composer.renderTarget2.width;
+    gfx.setQuality('medium'); await gfx.ready; gfx.resize(); gfx.render();
+    const back = !gfx.ao && spare() && full();
+    gfx.build(); gfx.render();   // what a graphics reset does (gpu-recovery.js)
+    const rebuilt = !gfx.ao && spare() && full();
+    gfx.setQuality(was); await gfx.ready;
+    return ok(medium && high && back && rebuilt, { medium, high, back, rebuilt });
+  },
+});
+
 act2('bench/act-2-has-its-own-page', {
   about: 'Act 2 has its own bench page (?bench&act=2): a quiet room, 14 bugs, Soap angry, the Clog and its acid, each measured in real frames; the bench link for act 2 is on the start card.',
   setup() {},
