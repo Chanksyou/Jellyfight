@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { AMBIENT } from './ambient.js';
+import { ROOM_BLOCK } from './baked-ao.js';
 
 const RAIN_FRAGMENT = /* glsl */`
-  uniform float ambientOn, ambientTime;
   uniform vec4 rainDrops;     // cell (m), share of cells with a drop, drop size (share of a cell), glint
   uniform vec4 rainStreaks;   // column (m), share of columns running, speed (m/s), trail (m)
   uniform vec4 rainTint;      // rgb, how opaque a drop is
@@ -67,12 +67,13 @@ export function addRain(root) {
     const before = m.onBeforeCompile;
     m.onBeforeCompile = (shader, r) => {
       before.call(m, shader, r);
-      Object.assign(shader.uniforms, uniforms, { ambientOn: AMBIENT.uniforms.ambientOn, ambientTime: AMBIENT.uniforms.ambientTime });
+      const clock = shader.fragmentShader.includes(ROOM_BLOCK) ? '' : 'uniform float ambientOn, ambientTime;\n';   // (the room's block, baked-ao.js, already holds the ambient clock)
+      Object.assign(shader.uniforms, uniforms, clock && { ambientOn: AMBIENT.uniforms.ambientOn, ambientTime: AMBIENT.uniforms.ambientTime });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vRainP, vRainN;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvRainP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRainN = mat3(modelMatrix) * objectNormal;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vRainP, vRainN;\n' + RAIN_FRAGMENT)
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRainP, vRainN;\n' + clock + RAIN_FRAGMENT)
         .replace('#include <colorspace_fragment>', `{
           vec3 rn = normalize(vRainN);
           vec2 rw = rainOn(vec2(abs(rn.x) > abs(rn.z) ? vRainP.z : vRainP.x, vRainP.y));

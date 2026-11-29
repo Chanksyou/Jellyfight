@@ -2,7 +2,7 @@
 import { G, V, r3, fresh, tp, step, spawn, near, ok, story, stub, offs } from './kit.js';
 import { bus } from '../events.js';
 import { juice } from '../juice.js';
-import { MIST, updateMist } from '../mist.js';
+import { MIST, updateMist, pickMistField } from '../mist.js';
 
 // how many pixels differ between two renders of the same frame, one after `change`
 function changedPixels(change, undo) {
@@ -75,9 +75,9 @@ function mistShown(points) {
 // the same with nothing parting it (the jelly, its trail, the vents, the hits), then put back
 function unparted(points) {
   const U = MIST.uniforms, keep = [U.mistJk.value.x, ...U.mistTrail.value.map((t) => t.w), ...U.mistHoles.value.map((h) => h.w)];
-  U.mistJk.value.x = 0; U.mistTrail.value.forEach((t) => { t.w = 0; }); U.mistHoles.value.forEach((h) => { h.w = 0; });
+  U.mistJk.value.x = 0; U.mistTrail.value.forEach((t) => { t.w = 0; }); U.mistHoles.value.forEach((h) => { h.w = 0; }); pickMistField();
   const n = mistShown(points);
-  U.mistJk.value.x = keep[0]; U.mistTrail.value.forEach((t, i) => { t.w = keep[1 + i]; }); U.mistHoles.value.forEach((h, i) => { h.w = keep[1 + U.mistTrail.value.length + i]; });
+  U.mistJk.value.x = keep[0]; U.mistTrail.value.forEach((t, i) => { t.w = keep[1 + i]; }); U.mistHoles.value.forEach((h, i) => { h.w = keep[1 + U.mistTrail.value.length + i]; }); pickMistField();
   return n;
 }
 // the jelly held still (or swum by `move`), and out of the picture so the floor under it shows

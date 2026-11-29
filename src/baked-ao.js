@@ -109,10 +109,42 @@ function lampLoops() {
   return loops;
 }
 
+// The numbers every room material shares (the patch's float and vector uniforms, all but a material's own grain mix)
+// sit in one uniform block, which three uploads once a render for all of them; as plain uniforms each was set again
+// on every draw. The block holds the very { value } objects the modules write (sunrise.js, main.js, mist.js,
+// ambient.js...), so no writer changes; their declarations move out of the GLSL below into the block.
+export const ROOM_BLOCK = 'RoomShared';
+const DECL = /uniform\s+(float|vec2|vec3|vec4)\s+([^;]+);/g, SIZE = { vec4: 4, vec3: 3, vec2: 2, float: 1 };
+let room = null;
+function roomShared(detailSize) {
+  if (room) return room;
+  const all = { ...uniforms, ...BAKED_LIGHT.uniforms, ...AMBIENT.uniforms, ...MIST.uniforms, detailSize }, members = [];
+  const strip = (src) => src.replace(DECL, (line, type, names) => {
+    const keep = names.split(',').map((n) => n.trim()).filter((n) => {
+      const id = n.replace(/\[.*$/, '');
+      if (!(id in all)) return true;
+      if (!members.some((m) => m.id === id)) members.push({ type, n, id });
+      return false;
+    });
+    return keep.length ? `uniform ${type} ${keep.join(', ')};` : '';
+  });
+  const vertex = strip('\nvarying vec3 vAoPos, vAoNormal;\nattribute vec2 lightUv;\nvarying vec2 vLightUv;' + AMBIENT_VERTEX);
+  const fragment = strip(AO_FRAGMENT + LIGHT_FRAGMENT + MIST_GLSL + DETAIL_FRAGMENT);
+  members.sort((a, b) => SIZE[b.type] - SIZE[a.type]);   // vec4s first, floats last: std140 packs them with no gaps, as three lays them out
+  const group = new THREE.UniformsGroup().setName(ROOM_BLOCK), ids = new Set(members.map((m) => m.id));
+  for (const m of members) group.add(Array.isArray(all[m.id].value) ? all[m.id].value.map((value) => ({ value })) : all[m.id]);   // (an array goes in element by element)
+  const block = `\nlayout(std140) uniform ${ROOM_BLOCK} {\n${members.map((m) => `  highp ${m.type} ${m.n};`).join('\n')}\n};\n`;
+  room = { group, names: members.map((m) => m.id), block, vertex, fragment, rest: Object.fromEntries(Object.entries(all).filter(([k]) => !ids.has(k))) };
+  return room;
+}
+export const roomBlock = () => room;   // (null until a room material compiles; story engine/room-numbers-upload-once-a-frame)
+
 function patch(shader) {
-  Object.assign(shader.uniforms, uniforms, BAKED_LIGHT.uniforms, AMBIENT.uniforms, MIST.uniforms, detailUniforms(this.userData.detail));   // (and this material's grain: surfaces.js)
+  const { detailSize, ...grain } = detailUniforms(this.userData.detail), R = roomShared(detailSize);   // (and this material's grain: surfaces.js)
+  Object.assign(shader.uniforms, R.rest, grain);   // the textures, and what the block doesn't hold
+  this.uniformsGroups = [R.group];   // set here, not when marked: a copy (Low's plain one, a camera fade) compiles through this too
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vAoPos, vAoNormal;\nattribute vec2 lightUv;\nvarying vec2 vLightUv;' + AMBIENT_VERTEX)
+    .replace('#include <common>', '#include <common>' + R.block + R.vertex)
     .replace('#include <project_vertex>', `#include <project_vertex>
       vec4 aoWorld = vec4(transformed, 1.0);
       vec3 aoNormal = objectNormal;
@@ -131,7 +163,7 @@ function patch(shader) {
       vLightUv = lightUv;
       vAoNormal = worldN;`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + AO_FRAGMENT + LIGHT_FRAGMENT + MIST_GLSL + DETAIL_FRAGMENT)
+    .replace('#include <common>', '#include <common>\n' + R.block + R.fragment)
     .replace('#include <color_fragment>', `#include <color_fragment>
       float sDet = 1.0;
       #ifndef LAMBERT

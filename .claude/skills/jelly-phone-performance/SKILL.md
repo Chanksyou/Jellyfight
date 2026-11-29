@@ -92,6 +92,13 @@ Budgets and rules that the code now relies on:
 - A hidden node that is shown has its `matrixWorld` read before the render: call `updateMatrixWorld`
   first (`batch.js` `updateShown`).
 - `LOOK.list` returns strings. Convert them before passing them to a number API.
+- Room materials (the patch in `src/baked-ao.js`) read the numbers they share from one uniform block (`RoomShared`,
+  three's `UniformsGroup`), uploaded once a render instead of on every draw. A float or vector uniform the patch's GLSL
+  declares and a module's uniforms hold (`BAKED_AO`, `BAKED_LIGHT`, `AMBIENT`, `MIST`, the grain size) goes into it by
+  itself; a shader wrapped on top of the patch must not declare those names again (`src/rain.js`). Story
+  `engine/room-numbers-upload-once-a-frame`.
+- A material drawn both instanced (`src/batch.js`) and plain has three re-check its shader (`getParameters`) at every
+  switch, each frame (today: the bugs' eye materials, shared with the Elites' faces, 6 a frame with an Elite on screen).
 
 For a measured comparison, report frame intervals (including slow frames),
 sample count, rendering counts, or a profiler trace appropriate to the question.
