@@ -119,6 +119,13 @@ export class World {
         this.nearbySpheres.push(s);
       }
     }
+    // each nearby sphere's box, a micrometre wider: cast() skips one its ray's reach can't touch before the sphere tests (which a short ray, a bolt's step, mostly fails)
+    const n = this.nearbySpheres.length;
+    if (!this.nearbyBox || this.nearbyBox.length < n * 6) this.nearbyBox = new Float64Array(n * 12);
+    for (let i = 0, b = this.nearbyBox; i < n; i++) {
+      const { center: c, radius: r } = this.nearbySpheres[i], k = r + 1e-6;
+      b[i * 6] = c.x - k; b[i * 6 + 1] = c.y - k; b[i * 6 + 2] = c.z - k; b[i * 6 + 3] = c.x + k; b[i * 6 + 4] = c.y + k; b[i * 6 + 5] = c.z + k;
+    }
   }
 
   indexCollider(i) {
@@ -211,7 +218,10 @@ export class World {
     this._best = far;
     this._hit = false;
     let mesh = null;
+    const box = this.nearby === this.colliders ? null : this.nearbyBox, ox = origin.x, oy = origin.y, oz = origin.z;
     for (let i = 0; i < this.nearby.length; i++) {
+      // (beyond `far` on an axis: the sphere test below fails too, so this only saves its cost)
+      if (box && (ox - far > box[i * 6 + 3] || ox + far < box[i * 6] || oy - far > box[i * 6 + 4] || oy + far < box[i * 6 + 1] || oz - far > box[i * 6 + 5] || oz + far < box[i * 6 + 2])) continue;
       const m = this.nearby[i], sp = this.nearbySpheres[i];
       if (structural && !m.userData.structural && !(structural === 2 && m.userData.noCameraFade)) continue;   // 2: the walls and the fixtures that never fade too (the kitchen)
       if (skip && skip.has(m)) continue;

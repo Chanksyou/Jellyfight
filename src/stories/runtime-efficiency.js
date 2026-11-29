@@ -444,3 +444,25 @@ story('engine/a-quiet-frame-allocates-little', {
     return ok(sameRun && sameLists && markers && flat && alive && gone && len && cached && key && sweeps, { sameRun, sameLists, markers, flat, alive, gone, len, cached, key, sweeps });
   },
 });
+
+story('engine/short-casts-skip-colliders-out-of-reach', {
+  about: "A ray only looks at the nearby colliders whose box its reach can touch (a prism bolt's step skips nearly all of them), and every hit is the one the full nearby list gives: distance, piece, point and normal.",
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { world, player } = G();
+    step(2); world.focus(player.position, 1);
+    const P = player.position, box = world.nearbyBox, hit = (h) => h && [h.distance, h.mesh?.uuid, h.point.x, h.point.y, h.point.z, h.normal.x, h.normal.y, h.normal.z].join();
+    let rays = 0, hits = 0, same = 0, reached = 0, shortRays = 0;
+    for (let i = 0; i < 400; i++) {   // fixed rays round the jelly: short ones (a bolt's step, a foot probe) and long ones, every way
+      const o = V(P.x + Math.sin(i * 1.3) * 0.5, P.y + 0.01 + (i % 7) * 0.04, P.z + Math.cos(i * 0.7) * 0.5);
+      const d = V(Math.sin(i * 2.1), Math.cos(i * 1.7) - (i % 3 ? 0.8 : 0), Math.sin(i * 0.9)).normalize(), far = i % 4 ? 0.01 + (i % 5) * 0.03 : 3;
+      const a = hit(world.cast(o, d, far));
+      world.nearbyBox = null; const b = hit(world.cast(o, d, far)); world.nearbyBox = box;
+      rays++; if (a) hits++; if (a === b) same++;
+      if (far === 0.01) shortRays++;
+      if (far === 0.01) for (let k = 0; k < world.nearby.length; k++) if (!(o.x - far > box[k * 6 + 3] || o.x + far < box[k * 6] || o.y - far > box[k * 6 + 4] || o.y + far < box[k * 6 + 1] || o.z - far > box[k * 6 + 5] || o.z + far < box[k * 6 + 2])) reached++;
+    }
+    const looked = +(reached / shortRays).toFixed(1), nearby = world.nearby.length;
+    return ok(same === rays && hits > 40 && looked < nearby * 0.25, { rays, hits, same, nearby, looked });
+  },
+});
