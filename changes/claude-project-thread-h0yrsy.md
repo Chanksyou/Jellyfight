@@ -1,0 +1,1 @@
+makes less garbage every frame (one gadget-options object, reused scratch points, in-place collider lists, flat spark arrays, damage numbers writing a style only when it changes); nothing looks or plays different.

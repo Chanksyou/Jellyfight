@@ -108,15 +108,16 @@ export class World {
     if (this._focus.distanceToSquared(center) < 0.04 && this._focusAge < 0.25) return;
     this._focus.copy(center);
     this._focusAge = 0;
-    this.nearby = [];
-    this.nearbySpheres = [];
-    this.colliders.forEach((m, i) => {
-      const s = this.spheres[i].copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+    if (this.nearby === this.colliders) { this.nearby = []; this.nearbySpheres = []; }   // (they start as the whole list: never clear that)
+    this.nearby.length = 0;
+    this.nearbySpheres.length = 0;
+    for (let i = 0; i < this.colliders.length; i++) {
+      const m = this.colliders[i], s = this.spheres[i].copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
       if (s.center.distanceTo(center) - s.radius < radius) {
         this.nearby.push(m);
         this.nearbySpheres.push(s);
       }
-    });
+    }
   }
 
   indexCollider(i) {

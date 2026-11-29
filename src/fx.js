@@ -16,6 +16,8 @@ import { GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRI
 const WHITE = new THREE.Color(1, 1, 1);
 const _ahead = new THREE.Vector3();   // scratch: which way a Shot is flying
 const NUMBER_ACCENTS = { fire: '· ˙', ice: '◇ ·', lightning: 'ϟ', acid: '•', wind: '〰', glitter: '✧ ·' };
+// write a style only when it differs from what this number last wrote there (nothing else writes these)
+const styleOnce = (n, el, prop, value) => { const k = el === n.el ? prop : (el === n.flare ? 'f-' : 'a-') + prop; if (n.wrote[k] !== value) el.style[prop] = n.wrote[k] = value; };
 
 export class Fx {
   constructor(scene, camera, { showcase = false } = {}) {
@@ -156,7 +158,7 @@ export class Fx {
       tag.textContent = 'CRIT';
       accent.setAttribute('aria-hidden', 'true'); flare.setAttribute('aria-hidden', 'true'); el.append(flare, tag, glyph, accent);
       this.layer.appendChild(el);
-      n = { el, glyph, accent, flare, tag, pos: new THREE.Vector3() };
+      n = { el, glyph, accent, flare, tag, pos: new THREE.Vector3(), len: 0, wrote: {} };   // len: its text's length; wrote: the last value each per-frame style got
       this.nums.push(n);
     }
     n.alive = false;   // don't count the reused slot when choosing a free trajectory
@@ -178,7 +180,8 @@ export class Fx {
 
   numberText(n) {
     const value = n.numeric ? n.amount > 0 && n.amount < 1 ? (n.amount < 0.1 ? '<0.1' : n.amount.toFixed(1)) : Math.round(n.amount) : n.amount;
-    n.glyph.textContent = `${n.slam && !n.crit ? '◆ ' : ''}${value}`;
+    const text = `${n.slam && !n.crit ? '◆ ' : ''}${value}`;
+    n.glyph.textContent = text; n.len = text.length;
     n.tag.style.display = n.crit ? '' : 'none';
     n.accent.textContent = n.numeric ? NUMBER_ACCENTS[n.element] || '' : '';
     n.el.style.color = this.numberColors[n.element] || n.color;
@@ -442,9 +445,9 @@ export class Fx {
       const t = n.t, k = t / n.life;
       if (!n.numeric) {
         const x = (v.x * 0.5 + 0.5) * w + n.drift, y = (-v.y * 0.5 + 0.5) * h - t * 40;
-        n.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${1 + Math.max(0, 0.12 - t) * 8})`;
-        n.el.style.opacity = String(Math.max(0, 1 - Math.max(0, t - 0.45) / 0.25));
-        n.accent.style.display = 'none'; continue;
+        styleOnce(n, n.el, 'transform', `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${1 + Math.max(0, 0.12 - t) * 8})`);
+        styleOnce(n, n.el, 'opacity', String(Math.max(0, 1 - Math.max(0, t - 0.45) / 0.25)));
+        styleOnce(n, n.accent, 'display', 'none'); continue;
       }
       let dx = calm ? 0 : n.drift * t, dy = calm ? 0 : -t * (n.tick ? 25 : 42) + t * t * 10;
       let sx = 1, sy = 1, rotate = 0;
@@ -468,27 +471,27 @@ export class Fx {
         }
       }
       let x = (v.x * 0.5 + 0.5) * w + n.dx + n.aimDx + dx, y = (-v.y * 0.5 + 0.5) * h + dy - Math.floor(n.lane / 5) * 22;
-      const margin = Math.min(w * 0.45, Math.max(28, n.size * n.glyph.textContent.length * 0.36 * sx));
+      const margin = Math.min(w * 0.45, Math.max(28, n.size * n.len * 0.36 * sx));
       x = Math.max(margin, Math.min(w - margin, x)); y = Math.max(24, Math.min(h - 24, y));
-      n.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rotate}deg) scale(${sx}, ${sy})`;
-      n.el.style.opacity = String(Math.max(0, Math.min(n.tick ? 0.8 : 1, (1 - k) / 0.3)));
+      styleOnce(n, n.el, 'transform', `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rotate}deg) scale(${sx}, ${sy})`);
+      styleOnce(n, n.el, 'opacity', String(Math.max(0, Math.min(n.tick ? 0.8 : 1, (1 - k) / 0.3))));
       const hot = n.crit && !calm && n.critT < 0.25;
       const shadow = hot ? '0 0 3px #fff,0 0 10px currentColor,0 2px 3px #000' : '0 1px 3px #000';
       if (n.shadow !== shadow) n.el.style.textShadow = n.shadow = shadow;   // only on a change: a number's frame writes are its transform and opacity
       if (n.crit) n.el.style.color = hot && n.critT < 0.05 ? '#fff' : this.numberColors[n.element] || n.color;   // a white-hot frame, then its colour
       const f = n.critT / this.numberLook.flare;
       if (n.crit && !calm && f < 1) {
-        n.flare.style.display = '';
-        n.flare.style.fontSize = (n.size * 2.6).toFixed(1) + 'px';
-        n.flare.style.transform = `translate(-50%, -50%) rotate(${(f * 70).toFixed(1)}deg) scale(${(0.35 + f * 1.25).toFixed(3)})`;
-        n.flare.style.opacity = ((1 - f) * 0.9).toFixed(3);
-      } else n.flare.style.display = 'none';
+        styleOnce(n, n.flare, 'display', '');
+        styleOnce(n, n.flare, 'fontSize', (n.size * 2.6).toFixed(1) + 'px');
+        styleOnce(n, n.flare, 'transform', `translate(-50%, -50%) rotate(${(f * 70).toFixed(1)}deg) scale(${(0.35 + f * 1.25).toFixed(3)})`);
+        styleOnce(n, n.flare, 'opacity', ((1 - f) * 0.9).toFixed(3));
+      } else styleOnce(n, n.flare, 'display', 'none');
       if (calm || crowded || n.tick || t > 0.35) {
-        n.accent.style.display = 'none';
+        styleOnce(n, n.accent, 'display', 'none');
       } else {
-        n.accent.style.display = '';
-        n.accent.style.transform = `translate(${t * 12}px, ${t * (n.element === 'fire' ? 25 : -10)}px) rotate(${t * 35}deg)`;
-        n.accent.style.opacity = String(Math.max(0, 1 - t / 0.35));
+        styleOnce(n, n.accent, 'display', '');
+        styleOnce(n, n.accent, 'transform', `translate(${t * 12}px, ${t * (n.element === 'fire' ? 25 : -10)}px) rotate(${t * 35}deg)`);
+        styleOnce(n, n.accent, 'opacity', String(Math.max(0, 1 - t / 0.35)));
       }
     }
     const so = LOOK.num('splat-opacity', 0.45);

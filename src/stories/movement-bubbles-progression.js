@@ -107,9 +107,9 @@ story('attack/sting-feel', {
     const shoves = record('knockback'), hits = record('damage_taken');
     let flashed = false, streak = 0, swell = 0, glows = 0;
     for (f = 0; f < 180 && !at.impact.length; f++) {
-      glows = fx.glow.parts.length;
+      glows = fx.glow.count;
       G().GAME.step(1 / 60); flashed ||= e.flashT > 0;
-      if (at.strike.length && !at.impact.length) streak = Math.max(streak, fx.glow.parts.length - glows);
+      if (at.strike.length && !at.impact.length) streak = Math.max(streak, fx.glow.count - glows);
     }
     const S = L.strikes[0], T = S?.rig?.list[S.tent], c = enemies.center(e, V(0, 0, 0)), b = L.contact(e, player.position, V(0, 0, 0));
     step(1); swell = T ? T.k : 0; flashed ||= e.flashT > 0;
@@ -131,7 +131,7 @@ story('attack/sting-ribbon-and-snap', {
       fx.showcase = show;
       fx.glow.clear();
       L.snap(V(0, 0.05, 0), V(0, 0.05, -0.1));
-      const parts = fx.glow.parts, life = parts.map((q) => q.life);
+      const parts = Array.from({ length: fx.glow.count }, (_, i) => ({ life: fx.glow.d[i * 12 + 10], g: fx.glow.d[i * 12 + 11] })), life = parts.map((q) => q.life);
       counts.push({ n: parts.length, falling: parts.filter((q) => q.g > 0).length, rootShorter: Math.min(...life.slice(0, 3)) < Math.max(...life) });
     }
     fx.showcase = false;

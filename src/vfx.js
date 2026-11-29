@@ -352,6 +352,7 @@ export function arcHits(centre, inner, reach, from, to, height, feet, body) {
 // Every soft light the combat makes, drawn as one THREE.Points: transient particles (trails,
 // sparks, flashes) that move and fade on their own, plus "holds" submitted each frame (the halo
 // around every bullet). Each has a colour, a size in meters and a strength.
+const SPARK = 12;   // numbers per spark in GlowPoints: x y z, vx vy vz, size from, size to, strength, age, life, gravity
 export class GlowPoints {
   constructor(scene, cap = 900) {
     this.cap = cap;
@@ -395,38 +396,47 @@ export class GlowPoints {
     this.points.frustumCulled = false;
     this.points.renderOrder = 4;
     scene.add(this.points);
-    this.parts = [];          // transient: { p, v, c, s0, s1, a, t, life, g }
+    // transient sparks, kept flat so a spark costs no object: 12 numbers each (doubles, as a plain object held them), its colour beside
+    this.d = new Float64Array(cap * SPARK);
+    this.cs = new Array(cap).fill(null);
+    this.count = 0;           // how many are alive
     this.holds = [];          // this frame's held glows: [x, y, z, r, g, b, size, alpha]
     this.n = 0;
   }
 
   // a particle that lives `life` s: grows/shrinks from size s0 to s1, fades out, drifts with v
   emit(p, color, s0, s1, life, a = 1, v = null, gravity = 0) {
-    if (this.parts.length > this.cap - 64) return;
-    this.parts.push({ x: p.x, y: p.y, z: p.z, vx: v?.x || 0, vy: v?.y || 0, vz: v?.z || 0, c: color, s0, s1, a, t: 0, life, g: gravity });
+    if (this.count > this.cap - 64) return;
+    const d = this.d, o = this.count * SPARK;
+    d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z; d[o + 3] = v?.x || 0; d[o + 4] = v?.y || 0; d[o + 5] = v?.z || 0;
+    d[o + 6] = s0; d[o + 7] = s1; d[o + 8] = a; d[o + 9] = 0; d[o + 10] = life; d[o + 11] = gravity;
+    this.cs[this.count++] = color;
   }
   // a glow drawn this frame only (a bullet's halo): call it every frame while it should show
   hold(p, color, size, a = 1) { this.holds.push(p.x, p.y, p.z, color.r, color.g, color.b, size, a); }
 
   update(dt, camera, renderer) {
     let n = 0, w = 0;
-    const P = this.pos, C = this.col, S = this.size, A = this.alpha, parts = this.parts;
-    for (let i = 0; i < parts.length; i++) {
-      const q = parts[i];
-      q.t += dt;
-      if (q.t >= q.life) continue;
-      if (w !== i) parts[w] = q;
+    const P = this.pos, C = this.col, S = this.size, A = this.alpha, d = this.d, cs = this.cs, count = this.count;
+    for (let i = 0; i < count; i++) {
+      let o = i * SPARK;
+      const life = d[o + 10], tt = d[o + 9] + dt;
+      d[o + 9] = tt;
+      if (tt >= life) continue;
+      if (w !== i) { d.copyWithin(w * SPARK, o, o + SPARK); cs[w] = cs[i]; o = w * SPARK; }
       w++;
-      q.vy -= q.g * dt;
-      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
-      const k = q.t / q.life;
-      P[n * 3] = q.x; P[n * 3 + 1] = q.y; P[n * 3 + 2] = q.z;
-      C[n * 3] = q.c.r; C[n * 3 + 1] = q.c.g; C[n * 3 + 2] = q.c.b;
-      S[n] = q.s0 + (q.s1 - q.s0) * k;
-      A[n] = q.a * (1 - k) * (1 - k * 0.3);
+      const vy = d[o + 4] - d[o + 11] * dt;
+      d[o + 4] = vy;
+      const x = d[o] += d[o + 3] * dt, y = d[o + 1] += vy * dt, z = d[o + 2] += d[o + 5] * dt;
+      const k = tt / life, c = cs[w - 1];
+      P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z;
+      C[n * 3] = c.r; C[n * 3 + 1] = c.g; C[n * 3 + 2] = c.b;
+      S[n] = d[o + 6] + (d[o + 7] - d[o + 6]) * k;
+      A[n] = d[o + 8] * (1 - k) * (1 - k * 0.3);
       n++;
     }
-    parts.length = w;
+    for (let i = w; i < count; i++) cs[i] = null;   // let go of the colours of the dead
+    this.count = w;
     const H = this.holds;
     for (let i = 0; i < H.length && n < this.cap; i += 8, n++) {
       P[n * 3] = H[i]; P[n * 3 + 1] = H[i + 1]; P[n * 3 + 2] = H[i + 2];
@@ -449,6 +459,6 @@ export class GlowPoints {
     }
   }
 
-  clear() { this.parts = []; this.holds.length = 0; }
+  clear() { this.cs.fill(null); this.count = 0; this.holds.length = 0; }
 }
 const _size = new THREE.Vector2();

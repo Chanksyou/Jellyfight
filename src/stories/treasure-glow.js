@@ -30,9 +30,9 @@ story('treasure-glow/soft-hits-same-damage', {
   play() {
     const { fx } = G(), a = roachAt(0.2, 0), b = roachAt(-0.2, 0), log = record('enemy_hit');
     for (const e of [a, b]) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: 2 });
-    const glows = fx.glow.parts.length;
+    const glows = fx.glow.count;
     bus.emit('damage_taken', { targetId: a.id, amount: 1, color: '#8aff9f', source: 'aura', feedback: { soft: true } });
-    const soft = { dmg: log[0]?.amount, flash: a.flashT || 0, glow: fx.glow.parts.length - glows };
+    const soft = { dmg: log[0]?.amount, flash: a.flashT || 0, glow: fx.glow.count - glows };
     bus.emit('damage_taken', { targetId: b.id, amount: 1, color: '#8aff9f', source: 'aura' });
     const plain = { dmg: log[1]?.amount, flash: b.flashT || 0 };
     return ok(soft.dmg === plain.dmg && soft.dmg > 2 && soft.flash === 0 && plain.flash > 0 && soft.glow === 1, { soft, plain });
@@ -46,11 +46,11 @@ story('treasure-glow/aura-sting-flashes-soft', {
     const { run, fx } = G(), g = run.gadgets, u = g.aura.material.uniforms, log = record('damage_taken'), bug = roachAt(0.05, 0);
     g.t.aura = 0; g.update(1 / 60, ctx()); bug.dead = true;   // (gone after the first sting: later glows are only the rim's sparks)
     const hit = log.find((d) => d.source === 'aura'), pulsed = u.uPulse.value >= 0 && u.uPulse.value < 0.2, still = u.uCharge.value;
-    const dim = g.stick.userData.opacity, sparks0 = fx.glow.parts.length;
+    const dim = g.stick.userData.opacity, sparks0 = fx.glow.count;
     for (let i = 0; i < 60; i++) g.update(1 / 60, ctx());
-    const settled = u.uPulse.value === -1, noSparks = fx.glow.parts.length <= sparks0;
+    const settled = u.uPulse.value === -1, noSparks = fx.glow.count <= sparks0;
     for (let i = 0; i < 200; i++) g.update(1 / 60, ctx(true));
-    const full = u.uCharge.value, bright = g.stick.userData.opacity > dim + 0.3, sparks = fx.glow.parts.length > sparks0;
+    const full = u.uCharge.value, bright = g.stick.userData.opacity > dim + 0.3, sparks = fx.glow.count > sparks0;
     return ok(hit?.feedback?.soft && pulsed && settled && still === 0 && full === 1 && g.stick.visible && bright && sparks && noSparks, { pulsed, settled, full, bright, sparks });
   },
 });
@@ -78,14 +78,14 @@ story('treasure-glow/quiet-holds-pools-still', {
     const { run, fx, player } = G(), g = run.gadgets, u = g.aura.material.uniforms;
     stub(fx, 'reducedMotion', { matches: true });
     g.plugIn(player.position.clone(), run.mods.nightLight);
-    const L = g.lamps[0], lu = L.g.userData.pool.material.uniforms, t0 = [u.uTime.value, lu.uTime.value], parts = fx.glow.parts.length;
+    const L = g.lamps[0], lu = L.g.userData.pool.material.uniforms, t0 = [u.uTime.value, lu.uTime.value], parts = fx.glow.count;
     let flicker = false;
     for (let i = 0; i < 240; i++) { g.update(1 / 60, ctx(true)); flicker ||= L.g.userData.dome.userData.color.r < g.lampColor.r * 0.5; }
-    const still = u.uTime.value === t0[0] && lu.uTime.value === t0[1], none = fx.glow.parts.length <= parts;
+    const still = u.uTime.value === t0[0] && lu.uTime.value === t0[1], none = fx.glow.count <= parts;
     roachAt(0.03, 0); g.t.aura = 0; g.update(1 / 60, ctx(true)); const flash = u.uPulse.value === -1;
     stub(fx, 'reducedMotion', { matches: false }); stub(fx, 'low', () => true);
-    const parts2 = fx.glow.parts.length; L.mote = 0; g.tickLights(1, run.mods, player.position);
-    const lowNone = fx.glow.parts.length === parts2;
+    const parts2 = fx.glow.count; L.mote = 0; g.tickLights(1, run.mods, player.position);
+    const lowNone = fx.glow.count === parts2;
     return ok(still && none && !flicker && flash && lowNone, { still, none, flicker, flash, lowNone });
   },
 });

@@ -288,12 +288,12 @@ story('engine/crowd-hits-keep-their-flash', {
   play() {
     const { fx } = G(), budget = fx.hitBudget, at = G().player.position.clone();
     fx.update(0);
-    const glow0 = fx.glow.parts.length, rings0 = fx.rings.filter((r) => r.alive).length;
+    const glow0 = fx.glow.count, rings0 = fx.rings.filter((r) => r.alive).length;
     for (let i = 0; i < budget + 4; i++) fx.impact(at, 0x9fe8ff, 0.02, 10);
-    const glow = fx.glow.parts.length - glow0, rings = fx.rings.filter((r) => r.alive).length - rings0;
+    const glow = fx.glow.count - glow0, rings = fx.rings.filter((r) => r.alive).length - rings0;
     fx.update(0);
-    const g1 = fx.glow.parts.length; fx.impact(at, 0x9fe8ff, 0.02, 10);
-    const fullAgain = fx.glow.parts.length - g1 === 11;
+    const g1 = fx.glow.count; fx.impact(at, 0x9fe8ff, 0.02, 10);
+    const fullAgain = fx.glow.count - g1 === 11;
     return ok(glow === budget * 11 + 4 && rings === 0 && fullAgain, { budget, glow, rings, fullAgain });
   },
 });
@@ -414,5 +414,29 @@ story('engine/hidden-pieces-wait-to-be-placed-until-they-show', {
     const placed = piece.matrixWorld.elements[12] === 1 && piece.matrixWorld.elements[13] === 2 && piece.matrixWorld.elements[14] === 3;
     scene.remove(piece); piece.geometry.dispose(); piece.material.dispose();
     return ok(bugPart === 1 && waited && placed, { bugPart, waited, placed });
+  },
+});
+
+story('engine/a-quiet-frame-allocates-little', {
+  about: 'A quiet frame makes no new garbage in the per-frame paths that used to: the gadget options and the jelly scratch points are one object frame to frame, the nearby-collider lists are refilled in place, sparks live in typed arrays, and a damage number keeps its text length and last-written styles.',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    // (a heap reading in headless Chromium is too coarse to cap, so this holds the reuse itself)
+    const { run, world, fx, player } = G();
+    step(5);
+    const ctx = run._gadgetCtx, origin = run._origin, mouth = run._mouth, near = world.nearby, spheres = world.nearbySpheres;
+    player.position.x += 3; world.focus(player.position, 1);   // far enough for the nearby lists to be rebuilt
+    step(5);
+    const sameRun = !!ctx && run._gadgetCtx === ctx && run._origin === origin && run._mouth === mouth;
+    const sameLists = world.nearby === near && world.nearbySpheres === spheres && near.length > 0 && near.length <= world.colliders.length;
+    const markers = run.markers() === run.markers();
+    fx.glow.clear(); fx.glow.emit(player.position, new THREE.Color(1, 0.5, 0.2), 0.01, 0, 0.5, 1, V(0, 1, 0), 2);
+    const flat = fx.glow.d instanceof Float64Array && fx.glow.count === 1, before = fx.glow.d;
+    fx.glow.update(0.1); const alive = fx.glow.count === 1 && fx.glow.d === before; fx.glow.update(1);
+    const gone = fx.glow.count === 0 && fx.glow.n === 0;
+    fx.number(player.position.clone(), '12', '#fff', 14);
+    const n = fx.nums.find((x) => x.alive); fx.update(1 / 60);
+    const len = n.len === n.glyph.textContent.length && n.len === 2, cached = typeof n.wrote.transform === 'string' && n.el.style.transform !== '';
+    return ok(sameRun && sameLists && markers && flat && alive && gone && len && cached, { sameRun, sameLists, markers, flat, alive, gone, len, cached });
   },
 });

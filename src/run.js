@@ -125,6 +125,7 @@ export class Run {
     this.turrets = new Turrets(this); // Jelly Mould's little jellies (turrets.js)
     this.bubbles.turrets = this.turrets;   // turret-relay: your shots passing one take its Element (bubbles.js)
     this.decoys = [];                 // what bugs can go for instead of you this frame (enemies.update)
+    this._origin = new THREE.Vector3(); this._mouth = new THREE.Vector3();   // scratch: the jelly's middle and the top of its bell, rewritten each frame
     this.onWalk = (from, dir, length) => { if (this.fireTrail.config) this.fireTrail.onWalk(from, dir, length); if (this.mods.wake) this.wake.onWalk(from, dir, length); };
     this.evolutionReveal = new EvolutionReveal(this);
     this.victory = new Victory(this);   // the ending, after the last act's boss (victory.js)
@@ -743,7 +744,7 @@ export class Run {
     }
 
     // --- attacks and enemies
-    const origin = P.position.clone().setY(P.position.y + this.cfg.height * 0.45);
+    const origin = this._origin.copy(P.position); origin.y = P.position.y + this.cfg.height * 0.45;   // scratch, reused every frame: nothing keeps it
     this.mirage.update(dt);
     if (this.phase === 'explore' || this.phase === 'boss') {
       const polyp = this.polypT > 0;     // rebirth: a polyp can't attack
@@ -757,27 +758,28 @@ export class Run {
         const a = Math.random() * Math.PI * 2, r = this.cfg.radius * 1.1;
         this.fx.wind.streaks(_drop.set(P.position.x + Math.cos(a) * r, P.position.y + this.cfg.height * 0.3, P.position.z + Math.sin(a) * r), UP_AIR, 1, 0.5, this.cfg.height * 0.9);
       }
-      this.bubbles.update(dt, P.position.clone().setY(P.position.y + this.cfg.height * 0.75), s, this.mods, polyp, A);
+      this.bubbles.update(dt, this._mouth.copy(P.position).setY(P.position.y + this.cfg.height * 0.75), s, this.mods, polyp, A);
       // close-range sting: tentacles, improved only by treasures (a jelly type: only the Tentacle jelly lashes)
       if (!polyp && (!A || A.kind === 'tentacle')) this.lash.update(dt, origin, this.tentacleStats, this.mods.hits.tentacles, { nth: this.mods.nth, stingCount: this.mods.stingCount, mods: this.mods });
       else this.lash.animate(dt, origin);
-      if (!polyp) this.gadgets.update(dt, { mods: this.mods, feet: P.position, center: origin, facing: P.facing, power: this.power, radius: this.cfg.radius, moving: P.fullSpeed,
-        stillT: this.stillT, maxHealth: s.health, heal: (n) => this.heal(n, true),
-        pulse: (k) => P.avatar?.pulse(k),
-        grab: (ef) => this.lash.grab(origin, this.tentacleStats, this.mods.hits.tentacles, ef),
-        flare: (mult) => { this.lash.flare = Math.max(this.lash.flare, mult); return this.tentacleStats.reach * mult; },
-        mirrorReady: this.t>=this.reflectAt, mirrorActive: this.t<this.mirrorUntil&&this.iFrames>0,
-        beat: this.beat, steaming: this.mods.whiles.some((c) => c.when === 'low-health' && this.health < this.S.health * c.under),
-        dropXp: (n) => this.xpDrops.drop(P.position.clone().setY(P.position.y + 0.01), 1, n), bubbleRing: (n, k) => this.bubbles.ring(origin, n, this.S.bubbleDamage * k, this.S, this.mods),
-        blob: (ef) => this.bubbles.rain(origin, ef.count, ef.range, this.S, this.mods),
-        nextAttack: (ef) => { if (!this.attack || this.attack.kind === 'bubble' || this.attack.kind === 'tentacle') return false; this.bubbles.next = ef; return true; },   // an Element shot only
-        dash: (k, time, ef) => this.dash(k, time, ef), turret: (ef) => this.turrets.place(P.position, ef) });
+      if (!polyp) {   // one options object for the whole run (its closures too): only the numbers that change are written
+        const g = this._gadgetCtx ||= this.gadgetCtx();
+        g.mods = this.mods; g.feet = P.position; g.center = origin; g.facing = P.facing; g.power = this.power; g.radius = this.cfg.radius; g.moving = P.fullSpeed;
+        g.stillT = this.stillT; g.maxHealth = s.health;
+        g.mirrorReady = this.t >= this.reflectAt; g.mirrorActive = this.t < this.mirrorUntil && this.iFrames > 0;
+        g.beat = this.beat; g.steaming = this.lowHealthWhile();
+        this.gadgets.update(dt, g);
+      }
       if (this.phase === 'explore') {
         this.elites.beat = this.beat; this.elites.bpm = this.bpm;   // the song's time (the Singing Bowl keeps it)
         this.elites.update(dt, P, this.cfg);
         // the elite fighting you (the closest awake one): its name and health on the HUD
-        const fe = this.elites.list.filter((e) => !e.dead && !e.decor && !e.beaten && (e.awake || e.state !== 'idle'))
-          .sort((a, b) => a.base.distanceTo(P.position) - b.base.distanceTo(P.position))[0];
+        let fe = null, fd = 0;   // the nearest one (the first of equals, as a sort would pick)
+        for (const e of this.elites.list) {
+          if (e.dead || e.decor || e.beaten || !(e.awake || e.state !== 'idle')) continue;
+          const d = e.base.distanceTo(P.position);
+          if (!fe || d < fd) { fe = e; fd = d; }
+        }
         this.hud.setElite(fe ? fe.name : null, fe ? fe.hp / fe.maxHp : 0);
       } else this.hud.setElite(null);
       this.enemies.pace = this.mods.bugSpeed;
@@ -841,6 +843,28 @@ export class Run {
     if (this.phase === 'intro') this.updateBossIntro(dt);
     if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
     this.refreshHud();
+  }
+
+  // The options gadgets.update reads, made once: the closures read the run, never a frame's values.
+  gadgetCtx() {
+    const P = () => this.player;
+    return {
+      heal: (n) => this.heal(n, true),
+      pulse: (k) => P().avatar?.pulse(k),
+      grab: (ef) => this.lash.grab(this._origin, this.tentacleStats, this.mods.hits.tentacles, ef),
+      flare: (mult) => { this.lash.flare = Math.max(this.lash.flare, mult); return this.tentacleStats.reach * mult; },
+      dropXp: (n) => this.xpDrops.drop(P().position.clone().setY(P().position.y + 0.01), 1, n),
+      bubbleRing: (n, k) => this.bubbles.ring(this._origin, n, this.S.bubbleDamage * k, this.S, this.mods),
+      blob: (ef) => this.bubbles.rain(this._origin, ef.count, ef.range, this.S, this.mods),
+      nextAttack: (ef) => { if (!this.attack || this.attack.kind === 'bubble' || this.attack.kind === 'tentacle') return false; this.bubbles.next = ef; return true; },   // an Element shot only
+      dash: (k, time, ef) => this.dash(k, time, ef),
+      turret: (ef) => this.turrets.place(P().position, ef),
+    };
+  }
+
+  lowHealthWhile() {
+    for (const c of this.mods.whiles) if (c.when === 'low-health' && this.health < this.S.health * c.under) return true;
+    return false;
   }
 
   // ------------------------------------------------------------ dev: one on one
@@ -2513,7 +2537,7 @@ export class Run {
   markers() {
     const out = this._markers || (this._markers = []), pool = this._markPool || (this._markPool = []);
     out.length = 0;
-    const add = (kind, x, y, z) => { const m = pool[out.length] || (pool[out.length] = {}); m.kind = kind; m.x = x; m.y = y; m.z = z; out.push(m); };
+    const add = this._markAdd ||= (kind, x, y, z) => { const m = pool[out.length] || (pool[out.length] = {}); m.kind = kind; m.x = x; m.y = y; m.z = z; out.push(m); };
     if (this.phase === 'explore') for (const t of this.roomTreasures) if (t.active) add('treasure', t.pos.x, t.pos.y, t.pos.z);
     if (this.phase === 'explore') for (const e of this.elites.alive) add('elite', e.base.x, e.base.y, e.base.z);
     if (this.doorOpen) { const { min, max } = this.stage.stageDoor; add('exit', (min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2); }
