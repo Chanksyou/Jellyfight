@@ -11,7 +11,7 @@ import { BAKED_LAYOUT } from '../layout-baked.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { BAKED_AO, fingerprint } from '../baked-ao.js';
+import { BAKED_AO, fingerprint, roomBlock } from '../baked-ao.js';
 import { BAKED_LIGHT, bakeFingerprint, setBakedLight } from '../baked-light.js';
 import { MIST } from '../mist.js';
 import { NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, lifetime, requirement, requirementText, unlocked, bank, pearlsFor, feats } from '../cosmetics.js';
@@ -1867,5 +1867,43 @@ story('engine/instances-upload-only-when-changed', {
     meshes[4].userData.color = new THREE.Color(1, 0, 0); meshes[1].userData.opacity = 0.25; frame();
     const tinted = C.version > colourVersion && C.array[4 * 3] === 1 && O.version > first[2] && O.array[1] === 0.25;
     return ok(still && moved && tinted, { still, moved, tinted });
+  },
+});
+story('engine/room-numbers-upload-once-a-frame', {
+  readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
+  about: 'The numbers every room material shares (baked-ao.js: corner shadows, baked light, sun, mist, ambient, grain size) sit in one uniform block, on Medium and Low: three lays it out where the graphics card reads it, a change to one shows on the next frame and undoing it gives back the same picture, and a quiet frame re-checks no material\'s shader (three\'s getParameters).',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx, APT, GAME, batcher } = G(), R = APT.renderer, gl = R.getContext(), was = gfx.choice, out = {};
+    const shot = () => { batcher.sync(); gfx.render(); const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+    const differ = (A, B) => { let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n; };
+    // three calls customProgramCacheKey from getParameters, when it re-checks a material's shader
+    const rechecked = () => {
+      let n = 0; const keys = new Map();
+      APT.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && !keys.has(m)) { const own = Object.hasOwn(m, 'customProgramCacheKey'), f = m.customProgramCacheKey; keys.set(m, [own, f]); m.customProgramCacheKey = function () { n++; return f.call(this); }; } });
+      try { for (let i = 0; i < 3; i++) { GAME.step(1 / 60); GAME.render(); } } finally { for (const [m, [own, f]] of keys) { if (own) m.customProgramCacheKey = f; else delete m.customProgramCacheKey; } }
+      return n;
+    };
+    try {
+      for (const tier of ['medium', 'low']) {
+        gfx.setQuality(tier); await gfx.ready;
+        for (let i = 0; i < 3; i++) { GAME.step(1 / 60); GAME.render(); }
+        const B = roomBlock(), progs = R.info.programs.map((p) => p.program).filter((p) => gl.getUniformBlockIndex(p, 'RoomShared') !== gl.INVALID_INDEX);
+        // the card's offsets for the block's members against three's
+        let layout = 0, members = 0;
+        const at = new Map(B.names.map((n, i) => [n, [].concat(B.group.uniforms[i])]));
+        for (const p of progs) {
+          const idx = gl.getActiveUniformBlockParameter(p, gl.getUniformBlockIndex(p, 'RoomShared'), gl.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES);
+          const offs = gl.getActiveUniforms(p, [...idx], gl.UNIFORM_OFFSET), strides = gl.getActiveUniforms(p, [...idx], gl.UNIFORM_ARRAY_STRIDE);
+          [...idx].forEach((u, k) => { const us = at.get(gl.getActiveUniform(p, u).name.replace(/\[0\]$/, '')) || []; members++; if (!us.length || us.some((x, j) => x.__offset !== offs[k] + j * Math.max(strides[k], 0))) layout++; });
+        }
+        const rechecks = rechecked();
+        // a change to a shared number shows, and undoing it is the same picture again
+        const U = BAKED_AO.uniforms.aoStrength, k = U.value, A = shot(); U.value = k * 4 + 1; const C = shot(); U.value = k; const D = shot();
+        out[tier] = { programs: progs.length, members, layout, rechecks, changed: differ(A, C), back: differ(A, D) };
+      }
+    } finally { gfx.setQuality(was); await gfx.ready; }
+    const pass = ['medium', 'low'].every((t) => { const o = out[t]; return o.programs > 5 && o.members > 30 && o.layout === 0 && o.rechecks === 0 && o.changed > 500 && o.back === 0; });
+    return ok(pass, out);
   },
 });

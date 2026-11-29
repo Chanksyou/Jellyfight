@@ -1,1 +1,1 @@
-takes what only a batch draws (the furniture pieces in their batches, the soft-shadow cards, the bugs' instanced parts) out of the renderer's scene walk while a frame draws, so it visits about half as many nodes; nothing looks or plays different.
+puts the numbers every room material shares (corner shadows, baked light, the sun, mist, ambient sway, grain) in one block the graphics card reads once a frame, instead of setting them again on every draw; nothing looks or plays different.
