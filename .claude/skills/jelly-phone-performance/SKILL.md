@@ -85,6 +85,10 @@ Budgets and rules that the code now relies on:
   the view every frame has to trigger a cull some other way.
 - Low (`src/lite-materials.js`) draws apartment pieces with plain Lambert copies and no spotlights.
   Bugs and the jelly keep their materials, which are made at spawn.
+- While the frame draws (`RenderSystem.draw` in `src/systems.js`), what only a batch draws is out of the
+  renderer's scene walk: leaves on the hidden layer under the furniture leave their parents' children
+  (`StaticBatches.park`), and tracked roots whose every part is instanced are hidden (`Batcher.park`).
+  Both are put back right after. After load, only `static-batch.js` changes an apartment mesh's layers (a change elsewhere would leave it out of the walk).
 - A hidden node that is shown has its `matrixWorld` read before the render: call `updateMatrixWorld`
   first (`batch.js` `updateShown`).
 - `LOOK.list` returns strings. Convert them before passing them to a number API.

@@ -59,6 +59,8 @@ export class Batcher {
     this.groups = new Map();     // geometry.id -> Map(material.id -> group): no arithmetic key, so no collision however large the ids grow (material clones mint new ids all session)
     this.all = [];               // every group in one list, so a frame walks an array, not two Maps' iterators
     this.drawn = 0;              // instances drawn last sync (for the debug readout)
+    this.whole = [];             // roots whose every visible part this sync gathered: nothing under them draws itself (park)
+    this.pure = true;
     this._visit = (o) => this.collect(o);
   }
 
@@ -102,7 +104,10 @@ export class Batcher {
   }
 
   collect(o) {
-    if (!o.isMesh || o.isInstancedMesh || o.userData.ownDraw) return;   // ownDraw: a mesh with uniforms of its own (a Treasure's floor glow) draws itself
+    if (!o.isMesh || o.isInstancedMesh || o.userData.ownDraw) {   // ownDraw: a mesh with uniforms of its own (a Treasure's floor glow) draws itself
+      if (o.isMesh || o.isPoints || o.isLine || o.isSprite || o.isLight || o.isLOD || o.isLightProbeGrid) this.pure = false;   // something the renderer must still reach
+      return;
+    }
     if (o.layers.mask !== 1 << HIDDEN) o.layers.set(HIDDEN);
     const g = this.group(o.geometry, o.material);
     g.list[g.n++] = o;
@@ -113,6 +118,7 @@ export class Batcher {
   // camera: when provided, off-screen roots (explicit cullRadius or single meshes with a boundingSphere) are skipped
   sync(current = false, camera = null) {
     for (let i = 0; i < this.all.length; i++) this.all[i].n = 0;
+    this.whole.length = 0;
     if (camera) {
       _projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       _frustum.setFromProjectionMatrix(_projScreen, camera.coordinateSystem, camera.reversedDepth);
@@ -145,7 +151,9 @@ export class Batcher {
           }
         }
       }
+      this.pure = true;
       root.traverseVisible(this._visit);
+      if (this.pure) this.whole.push(root);
     }
     let drawn = 0;
     for (let k = 0; k < this.all.length; k++) {
@@ -180,6 +188,12 @@ export class Batcher {
     }
     this.drawn = drawn;
   }
+
+  // Just before the render (systems.js RenderSystem), after sync: the renderer walks every node every frame, even
+  // the parts it can't draw, so the roots whose parts are all drawn instanced are hidden from it, and unpark()
+  // shows them again right after (in a finally): the rest of the frame sees them as they are.
+  park() { for (let i = 0; i < this.whole.length; i++) this.whole[i].visible = false; }
+  unpark() { for (let i = 0; i < this.whole.length; i++) this.whole[i].visible = true; }
 }
 
 const top = (o) => { while (o.parent) o = o.parent; return o; };

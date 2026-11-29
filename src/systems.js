@@ -455,10 +455,15 @@ export class RenderSystem {
   constructor({ gfx, statics }) { this.gfx = gfx; this.statics = statics; }
   update() {
     const scene = batcher.scene, cam = this.gfx.camera;
-    if (!scene) { cam?.updateMatrixWorld(); batcher.sync(false, cam); this.statics?.sync(); this.gfx.render(); return; }
+    if (!scene) { cam?.updateMatrixWorld(); batcher.sync(false, cam); this.statics?.sync(); this.draw(); return; }
     updateShown(scene);                       // the frame's matrices, once: the batches read them and the renderer doesn't walk the scene again
     cam?.updateMatrixWorld();                 // camera has no parent, so updateShown doesn't visit it; needed for matrixWorldInverse
     scene.matrixWorldAutoUpdate = false;
-    try { batcher.sync(true, cam); this.statics?.sync(); this.gfx.render(); } finally { scene.matrixWorldAutoUpdate = true; }
+    try { batcher.sync(true, cam); this.statics?.sync(); this.draw(); } finally { scene.matrixWorldAutoUpdate = true; }
+  }
+  // the render, with what only the batches draw out of its scene walk (batch.js, static-batch.js park)
+  draw() {
+    batcher.park(); this.statics?.park();
+    try { this.gfx.render(); } finally { this.statics?.unpark(); batcher.unpark(); }
   }
 }

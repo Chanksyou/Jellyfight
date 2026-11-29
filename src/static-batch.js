@@ -5,7 +5,9 @@
 // layout editor, faded by the camera. It's only moved to a camera layer nobody draws (batch.js's,
 // so raycasters that look at the apartment enable it), and sync() keeps the batch in step: a piece
 // the camera fades (its own see-through material) or hides drops out of the batch and is drawn
-// by itself; a piece that moves takes its place in the batch with it.
+// by itself; a piece that moves takes its place in the batch with it. While the frame draws, the
+// pieces on that layer are also out of their parents' children (park), so the renderer doesn't
+// walk them; after load a piece's layer is set here only, so the walk follows it the frame it changes.
 //
 // Left out: see-through lit pieces (glass, sheer fabric: drawn back to front among everything
 // else), instanced ones, pieces with several materials, and materials only one piece uses. The
@@ -25,6 +27,8 @@ const flatColorEligible = (m) => !!(
   && !(m.emissive && (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0))
 );
 const bucketKey = (m, g) => `flat|${Math.round(m.roughness * 10)}|${Math.round(m.metalness * 10)}|${m.side}|${m.flatShading}|${m.userData.detail || ''}|${m.envMapIntensity ?? 1}|${m.onBeforeCompile?.toString().length || 0}|${shape(g)}`;
+const PARKED = (1 << HIDDEN) >>> 0;   // (as three keeps a mask: unsigned)
+const parkable = (o) => o.isMesh && o.layers.mask === PARKED && !o.children.length;   // a leaf no camera draws (a piece its batch draws, a soft-shadow card)
 const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 const _v = new THREE.Vector3(), _sc = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Sphere(), _f = new THREE.Frustum();
 
@@ -52,6 +56,39 @@ export class StaticBatches {
     this.turn = LOOK.num('batch-cull-turn', 4) * Math.PI / 180;
     this.at = { pos: new THREE.Vector3(Infinity, 0, 0), quat: new THREE.Quaternion(), proj: new THREE.Matrix4() };   // the camera at the last cull
     this.culls = 0;   // (stories)
+    // The renderer walks every node every frame, even a leaf on the hidden layer it can't draw. park() takes those
+    // leaves out of their parents' children for the render (unpark() puts them back): everything else sees the scene as it is.
+    this.walk = new Map();   // parent -> { all: its children, draw: the ones the renderer must visit } (null: work it out again)
+    this.parked = [];
+    this.stale = (e) => this.walk.set(e.target, null);   // a child added or removed
+    this.parkUnder = (w, parent) => {   // (bound once: park() runs every frame)
+      let v = w;
+      if (!v || parent.children !== v.all || parent.children.length !== v.n) {
+        const all = parent.children, draw = [];
+        for (const o of all) {
+          if (!parkable(o)) draw.push(o);
+          else if (!o.hasEventListener('childadded', this.staleLeaf)) o.addEventListener('childadded', this.staleLeaf);
+        }
+        v = { all, n: all.length, draw: draw.length < all.length ? draw : null };
+        this.walk.set(parent, v);
+      }
+      if (v.draw) { parent.children = v.draw; this.parked.push(parent, v.all); }
+    };
+    this.staleLeaf = (e) => { if (e.target.parent) this.walk.set(e.target.parent, null); };   // a leaf given a child of its own
+  }
+
+  watch(parent) {
+    if (!parent || parent.isScene) return;   // (the scene's own children come and go all the time: bugs, effects)
+    if (!this.walk.has(parent)) { parent.addEventListener('childadded', this.stale); parent.addEventListener('childremoved', this.stale); }
+    this.walk.set(parent, null);
+  }
+
+  // just before the render: the parked leaves out of the walk (systems.js RenderSystem; unpark() right after, in a finally)
+  park() { this.walk.forEach(this.parkUnder); }
+  unpark() {
+    const p = this.parked;
+    for (let i = 0; i < p.length; i += 2) p[i].children = p[i + 1];
+    p.length = 0;
   }
 
   // batch the pieces under root (an act's rooms; called again for rooms loaded later, and for a
@@ -60,6 +97,7 @@ export class StaticBatches {
     const groups = new Map();
     root.updateMatrixWorld(true);
     root.traverse((o) => {
+      if (parkable(o)) this.watch(o.parent);
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || Array.isArray(o.material) || o.layers.mask !== 1) return;
       const m = o.material;
       if ((m.transparent && !m.isMeshBasicMaterial) || m.transmission > 0 || o.morphTargetInfluences || o.userData.noBatch) return;   // the see-through soft-shadow cards are fine: the batch sorts them
@@ -109,6 +147,7 @@ export class StaticBatches {
     batch.setVisibleAt(id, vis);
     pieces.push({ mesh: o, id, material: o.material, matrix: o.matrixWorld.clone(), inBatch: vis, inView: true });
     if (vis) o.layers.set(HIDDEN);
+    this.watch(o.parent);
     this.at.pos.x = Infinity;   // a new piece: cull on the next frame
   }
 
@@ -135,6 +174,7 @@ export class StaticBatches {
           p.inBatch = inBatch;
           batch.setVisibleAt(p.id, inBatch && p.inView);
           o.layers.set(inBatch ? HIDDEN : 0);   // faded (or hidden): drawn by itself
+          this.watch(o.parent);
           changed = true;
         }
         if ((check || back) && inBatch && !o.matrixWorld.equals(p.matrix)) {

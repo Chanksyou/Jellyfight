@@ -9,7 +9,7 @@
 // distorts them: the draws by owner (which furniture batch, bug kind, effect, the jelly or a composer
 // pass; instanced groups are named for what they draw, so a bug kind's draws sum under `bug:<type>`;
 // a trailing * is an Elite), the scene walk (nodes the renderer visits, the ones it could draw, the
-// ones parked on the hidden layer as batched originals, against draws), and the bufferSubData /
+// ones on the hidden layer it still walks, against draws: what only the batches draw is out of the walk, as in the render), and the bufferSubData /
 // bufferData uploads by owner (a typed array found in the scene's geometry or instance buffers;
 // the rest is `unknown`). The owners' draws add up to the frame's draws (it prints the check). Each
 // page and tier ends with the load stages: the loading screen's steps (JF_LOAD.steps, the page
@@ -121,7 +121,8 @@ function drawCensus(N) {
   try {
     for (let i = 0; i < N; i++) { tpc.yaw = yaw0 + (i / N) * Math.PI * 2; GAME.step(1 / 60); GAME.render(); frameCalls += gfx.frameInfo.calls; }
   } finally { R.renderBufferDirect = rbd; delete gfx.render; delete gl.bufferSubData; delete gl.bufferData; }
-  // what the renderer's scene walk reaches: every node whose chain of parents is visible, whatever its layers
+  // what the renderer's scene walk reaches: every node whose chain of parents is visible, whatever its layers,
+  // with what only the batches draw taken out of it as the render does (RenderSystem.draw: batch.js, static-batch.js park)
   const walk = { visited: 0, lights: 0, renderable: 0, onCameraLayers: 0, onHiddenLayer: 0 };
   const seen = (o) => {
     if (!o.visible) return;
@@ -130,7 +131,8 @@ function drawCensus(N) {
     else if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { walk.renderable++; if (o.layers.test(cam.layers)) walk.onCameraLayers++; else walk.onHiddenLayer++; }
     for (let i = 0; i < o.children.length; i++) seen(o.children[i]);
   };
-  seen(scene);
+  batcher.park(); statics.park();
+  try { seen(scene); } finally { statics.unpark(); batcher.unpark(); }
   // uploads: the arrays that went up, named by the scene object holding them
   const arrays = new Map();
   scene.traverse((o) => {
@@ -224,7 +226,7 @@ function printCensus(c) {
   console.log('  draws by owner (top 15 of ' + Object.keys(c.draws).length + '): ' + top(c.draws, 15, (v) => v).map(([k, v]) => `${k} ${v}`).join(', '));
   const bugs = Object.entries(c.draws).filter(([k]) => k.startsWith('bug:'));
   if (bugs.length) console.log('  draws per bug kind: ' + bugs.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
-  console.log(`  scene walk: ${w.visited} nodes visited (${w.lights} lights, ${w.renderable} meshes/points/lines; ${w.onCameraLayers} on the camera's layers, ${w.onHiddenLayer} parked on the hidden layer as batched originals) for ${c.drawsMean} draws`);
+  console.log(`  scene walk: ${w.visited} nodes visited (${w.lights} lights, ${w.renderable} meshes/points/lines; ${w.onCameraLayers} on the camera's layers, ${w.onHiddenLayer} on the hidden layer, still walked) for ${c.drawsMean} draws`);
   const ut = Object.values(c.uploads).reduce((a, b) => ({ calls: a.calls + b.calls, kb: a.kb + b.kb }), { calls: 0, kb: 0 });
   console.log(`  buffer uploads/frame: ${+ut.calls.toFixed(1)} calls, ${+ut.kb.toFixed(1)} KB; top 10 by KB: ` + top(c.uploads, 10, (v) => v.kb).map(([k, v]) => `${k} ${v.kb} KB (${v.calls})`).join(', '));
 }
