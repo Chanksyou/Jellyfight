@@ -115,10 +115,12 @@ function lampLoops() {
 // ambient.js...), so no writer changes; their declarations move out of the GLSL below into the block.
 export const ROOM_BLOCK = 'RoomShared';
 const DECL = /uniform\s+(float|vec2|vec3|vec4)\s+([^;]+);/g, SIZE = { vec4: 4, vec3: 3, vec2: 2, float: 1 };
-let room = null;
-function roomShared(detailSize) {
-  if (room) return room;
-  const all = { ...uniforms, ...BAKED_LIGHT.uniforms, ...AMBIENT.uniforms, ...MIST.uniforms, detailSize }, members = [];
+// The float and vector uniforms the GLSL sources declare and `all` holds, moved into one std140 block called `name`
+// (also the bugs' and the jelly's tint, baked-light.js tintShader): the sources come back without those declarations.
+// three keeps a member's place in its block on the uniform object itself: a block sharing another's objects passes
+// `own`, so it holds its own uniforms that read the same values (one read a member a frame)
+export function uniformBlock(name, all, sources, own = false) {
+  const members = [];
   const strip = (src) => src.replace(DECL, (line, type, names) => {
     const keep = names.split(',').map((n) => n.trim()).filter((n) => {
       const id = n.replace(/\[.*$/, '');
@@ -128,13 +130,22 @@ function roomShared(detailSize) {
     });
     return keep.length ? `uniform ${type} ${keep.join(', ')};` : '';
   });
-  const vertex = strip('\nvarying vec3 vAoPos, vAoNormal;\nattribute vec2 lightUv;\nvarying vec2 vLightUv;' + AMBIENT_VERTEX);
-  const fragment = strip(AO_FRAGMENT + LIGHT_FRAGMENT + MIST_GLSL + DETAIL_FRAGMENT);
+  const out = sources.map(strip);
   members.sort((a, b) => SIZE[b.type] - SIZE[a.type]);   // vec4s first, floats last: std140 packs them with no gaps, as three lays them out
-  const group = new THREE.UniformsGroup().setName(ROOM_BLOCK), ids = new Set(members.map((m) => m.id));
-  for (const m of members) group.add(Array.isArray(all[m.id].value) ? all[m.id].value.map((value) => ({ value })) : all[m.id]);   // (an array goes in element by element)
-  const block = `\nlayout(std140) uniform ${ROOM_BLOCK} {\n${members.map((m) => `  highp ${m.type} ${m.n};`).join('\n')}\n};\n`;
-  room = { group, names: members.map((m) => m.id), block, vertex, fragment, rest: Object.fromEntries(Object.entries(all).filter(([k]) => !ids.has(k))) };
+  const group = new THREE.UniformsGroup().setName(name), ids = new Set(members.map((m) => m.id));
+  for (const m of members) {
+    const u = all[m.id];
+    group.add(Array.isArray(u.value) ? u.value.map((value) => ({ value })) : own ? { get value() { return u.value; } } : u);
+  }   // (an array goes in element by element)
+  const block = `\nlayout(std140) uniform ${name} {\n${members.map((m) => `  highp ${m.type} ${m.n};`).join('\n')}\n};\n`;
+  return { group, names: members.map((m) => m.id), block, sources: out, rest: Object.fromEntries(Object.entries(all).filter(([k]) => !ids.has(k))) };
+}
+let room = null;
+function roomShared(detailSize) {
+  if (room) return room;
+  const all = { ...uniforms, ...BAKED_LIGHT.uniforms, ...AMBIENT.uniforms, ...MIST.uniforms, detailSize };
+  const B = uniformBlock(ROOM_BLOCK, all, ['\nvarying vec3 vAoPos, vAoNormal;\nattribute vec2 lightUv;\nvarying vec2 vLightUv;' + AMBIENT_VERTEX, AO_FRAGMENT + LIGHT_FRAGMENT + MIST_GLSL + DETAIL_FRAGMENT]);
+  room = { group: B.group, names: B.names, block: B.block, vertex: B.sources[0], fragment: B.sources[1], rest: B.rest };
   return room;
 }
 export const roomBlock = () => room;   // (null until a room material compiles; story engine/room-numbers-upload-once-a-frame)

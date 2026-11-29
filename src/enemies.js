@@ -69,8 +69,8 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
     m.userData.standOut = { base, rim, tint, sheen };
     if (m.userData.instancedTwin) patch(m.userData.instancedTwin);   // the twin takes the same patch at the same moment, so the two draw alike
     const soVec = new THREE.Vector3(base, rim, sheen);
-    m.onBeforeCompile = (sh) => {
-      if (tint) tintShader(sh);
+    m.onBeforeCompile = function (sh) {
+      if (tint) tintShader(sh, this);
       sh.uniforms.uStandOut = { value: soVec };
       sh.uniforms.uStandOutCol = { value: rc };
       sh.fragmentShader = sh.fragmentShader

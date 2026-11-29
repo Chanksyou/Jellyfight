@@ -80,8 +80,8 @@ function curl(R, a, d, len, thick, color, segs = 10, flex = 0) {
 // compose a vertex deformation patch on top of standOut's onBeforeCompile (keeps rim glow & baked tint)
 function patchClogMat(m, key, uniforms, vertBody, decls = '') {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
-  m.onBeforeCompile = (sh, r) => {
-    if (prev) prev.call(m, sh, r);
+  m.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nuniform float uClogTime;\nuniform vec3 uClogVel;\nuniform vec4 uClogFX;\n${decls}`)

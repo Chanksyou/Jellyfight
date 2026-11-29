@@ -12,7 +12,7 @@ import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
 import { BAKED_AO, fingerprint, roomBlock } from '../baked-ao.js';
-import { BAKED_LIGHT, bakeFingerprint, setBakedLight } from '../baked-light.js';
+import { BAKED_LIGHT, TINT_BLOCK, bakeFingerprint, setBakedLight, tintBlock } from '../baked-light.js';
 import { MIST } from '../mist.js';
 import { NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, lifetime, requirement, requirementText, unlocked, bank, pearlsFor, feats } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
@@ -1920,6 +1920,53 @@ story('engine/room-numbers-upload-once-a-frame', {
       }
     } finally { gfx.setQuality(was); await gfx.ready; }
     const pass = ['medium', 'low'].every((t) => { const o = out[t]; return o.programs > 5 && o.members > 30 && o.layout === 0 && o.rechecks === 0 && o.changed > 500 && o.back === 0; });
+    return ok(pass, out);
+  },
+});
+
+story('engine/tint-numbers-upload-once-a-frame', {
+  readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
+  about: 'The numbers the bugs\' and the jelly\'s tint shares (baked-light.js tintShader: the light grid\'s, the mist\'s, the tint\'s own) sit in one uniform block, on Medium and Low, with a crowd of bugs and the Controller on screen: three lays it out where the graphics card reads it, every tinted material drawn (the bugs\' eyes and their instanced twin too) holds it, a change to the tint shows on the next frame and undoing it gives back the same picture, and a quiet frame re-checks no material\'s shader.',
+  setup() { startController(0); },
+  async play() {
+    const { gfx, APT, GAME, batcher } = G(), R = APT.renderer, gl = R.getContext(), was = gfx.choice, out = {};
+    for (const t of ['roach', 'ants', 'spider', 'beetle']) spawn(t, near((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6), { still: true, hp: 9999 });
+    const shot = () => { batcher.sync(); gfx.render(); const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+    const differ = (A, B) => { let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n; };
+    const rechecked = () => {
+      let n = 0; const keys = new Map();
+      APT.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && !keys.has(m)) { const own = Object.hasOwn(m, 'customProgramCacheKey'), f = m.customProgramCacheKey; keys.set(m, [own, f]); m.customProgramCacheKey = function () { n++; return f.call(this); }; } });
+      try { for (let i = 0; i < 3; i++) { GAME.step(1 / 60); GAME.render(); } } finally { for (const [m, [own, f]] of keys) { if (own) m.customProgramCacheKey = f; else delete m.customProgramCacheKey; } }
+      return n;
+    };
+    try {
+      for (const tier of ['medium', 'low']) {
+        gfx.setQuality(tier); await gfx.ready;
+        for (let i = 0; i < 6; i++) { GAME.step(1 / 60); GAME.render(); }
+        const B = tintBlock(), progs = R.info.programs.map((p) => p.program).filter((p) => gl.getUniformBlockIndex(p, TINT_BLOCK) !== gl.INVALID_INDEX);
+        let layout = 0, members = 0;
+        const at = new Map(B.names.map((n, i) => [n, [].concat(B.group.uniforms[i])]));
+        for (const p of progs) {
+          const idx = gl.getActiveUniformBlockParameter(p, gl.getUniformBlockIndex(p, TINT_BLOCK), gl.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES);
+          const offs = gl.getActiveUniforms(p, [...idx], gl.UNIFORM_OFFSET), strides = gl.getActiveUniforms(p, [...idx], gl.UNIFORM_ARRAY_STRIDE);
+          [...idx].forEach((u, k) => { const us = at.get(gl.getActiveUniform(p, u).name.replace(/\[0\]$/, '')) || []; members++; if (!us.length || us.some((x, j) => x.__offset !== offs[k] + j * Math.max(strides[k], 0))) layout++; });
+        }
+        // every drawn material whose program reads the block holds it (a material without it would read zeros)
+        let tinted = 0, without = 0, twins = 0;
+        const seen = new Set(), check = (m) => {
+          if (!m || seen.has(m)) return; seen.add(m);
+          const p = R.properties.get(m).currentProgram?.program;
+          if (!p || gl.getUniformBlockIndex(p, TINT_BLOCK) === gl.INVALID_INDEX) return;
+          tinted++; if (!m.uniformsGroups?.includes(B.group)) without++;
+        };
+        APT.scene.traverse((o) => { for (const m of [].concat(o.material || [])) { check(m); const t = m?.userData.instancedTwin; if (t) { check(t); if (t.uniformsGroups?.includes(B.group) && m.uniformsGroups?.includes(B.group)) twins++; } } });
+        const rechecks = rechecked();
+        const t = performance.now(); stub(performance, 'now', () => t); stub(Date, 'now', () => 1700000000000);   // (the Elite's look runs on the clock: still, so two shots match)
+        const U = BAKED_LIGHT.uniforms.lbTint, k = U.value, A0 = shot(), A = shot(), same = differ(A0, A); U.value = k * 4 + 1; const C = shot(); U.value = k; const D = shot();
+        out[tier] = { same, programs: progs.length, members, layout, tinted, without, twins, rechecks, changed: differ(A, C), back: differ(A, D) };
+      }
+    } finally { gfx.setQuality(was); await gfx.ready; }
+    const pass = ['medium', 'low'].every((t) => { const o = out[t]; return o.same === 0 && o.programs > 2 && o.members > 10 && o.layout === 0 && o.tinted > 5 && o.without === 0 && o.twins > 0 && o.rechecks === 0 && o.changed > 200 && o.back === 0; });
     return ok(pass, out);
   },
 });
