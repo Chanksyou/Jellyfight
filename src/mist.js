@@ -42,7 +42,13 @@ const field = {
   quad: null,
 };
 
-const allQuiet = (list) => { for (let i = 0; i < list.length; i++) if (list[i].w !== 0) return false; return true; };   // (a loop: the uniform is read for every material, every frame)
+const allQuiet = (list) => { for (let i = 0; i < list.length; i++) if (list[i].w !== 0) return false; return true; };
+// Which wake the rooms and the bugs read: none while nothing parts the mist. Set once a frame (updateMist) and when the
+// parting changes outside it (a hit, a new act); a story that zeroes the parting by hand calls it too.
+export function pickMistField() {
+  const U = MIST.uniforms;
+  U.mistField.value = U.mistJk.value.x === 0 && allQuiet(U.mistTrail.value) && allQuiet(U.mistHoles.value) ? blankField : field.tex;
+}
 export const MIST = {
   uniforms: {
     mistK: { value: 0 },                       // thickness (0 = none)
@@ -65,15 +71,7 @@ export const MIST = {
     mistOrigin: { value: new THREE.Vector2() }, // center of the 2D wake window (world x, z)
     mistInvSpan: { value: FIELD_INV_SPAN },    // 1 / window span (m^-1)
     mistCurlAmp: { value: CURL_AMP },          // world-space UV bend amplitude for stored curl
-    mistField: {
-      get value() {
-        const U = MIST.uniforms;
-        if (U.mistJk.value.x === 0 && allQuiet(U.mistTrail.value) && allQuiet(U.mistHoles.value)) {
-          return blankField;
-        }
-        return field.tex;
-      },
-    },
+    mistField: { value: blankField },          // the wake the rooms read (pickMistField)
   },
   drift: 1,
   on: true,
@@ -251,6 +249,7 @@ export function resetMistField() {
   field.cur = 0;
   field.tex = blankField;
   field.needsClear = true;
+  pickMistField();
 }
 
 export function stepMistField(renderer, dt, calm) {
@@ -309,6 +308,7 @@ export function readMist(num, color, off) {
   S.at = null;
   field.needsClear = true;
   field.tex = blankField;
+  pickMistField();
 }
 
 // a big hit punches a hole in it that refills (the oldest of three)
@@ -317,6 +317,7 @@ bus.on('impact', ({ pos, size }) => {
   h.set(pos.x, pos.z, THREE.MathUtils.clamp(size * P.hitSize, 0.1, 0.4), P.hit * lift(pos.y));
   S.hits[S.next] = 0;
   S.next = (S.next + 1) % 3;
+  pickMistField();
 });
 
 // how much of the mist something at height y moves: all of it on the floor, none from a table top
@@ -335,7 +336,7 @@ export function updateMist(dt, calm, vents = [], air = null, renderer = null) {
   const U = MIST.uniforms, P = MIST.part;
   if (!calm) U.mistT.value = (U.mistT.value + dt * MIST.drift) % 600;
   U.mistCurl.value = calm ? 0 : P.curl;
-  if (U.mistK.value <= 0) return;
+  if (U.mistK.value <= 0) { pickMistField(); return; }
   const wake = AMBIENT.uniforms.ambientGust.value[0], trail = U.mistTrail.value, now = trail[TRAIL];
   const dx = wake.x - S.x, dz = wake.z - S.z, d = Math.hypot(dx, dz), k = lift(wake.y);
   if (!S.at || d > 1) {   // a first frame or a jump (a new act, a teleport): no trail across the room
@@ -384,6 +385,7 @@ export function updateMist(dt, calm, vents = [], air = null, renderer = null) {
     if (h.w > 0) h.w = S.hits[j] >= P.refill ? 0 : h.w * Math.max(0, 1 - dt / Math.max(1e-3, P.refill - S.hits[j] + dt));
   }
   if (renderer) stepMistField(renderer, dt, calm);
+  pickMistField();
 }
 
 // mistAt(pos, liteLight): rgb = the mist's colour there, a = how much of a pixel at pos it hides, seen from the camera.
