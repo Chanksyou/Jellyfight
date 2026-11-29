@@ -1,1 +1,1 @@
-makes less garbage every frame (one gadget-options object, reused scratch points, in-place collider and sweep lists, flat spark and glow arrays, a blink that puts back a kept face wrap, bug shadow keys made once, damage numbers writing a style only when it changes); nothing looks or plays different.
+takes what only a batch draws (the furniture pieces in their batches, the soft-shadow cards, the bugs' instanced parts) out of the renderer's scene walk while a frame draws, so it visits about half as many nodes; nothing looks or plays different.

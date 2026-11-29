@@ -1680,6 +1680,50 @@ story('engine/still-furniture-skips-matrix-updates', {
   },
 });
 
+story('engine/batched-originals-skip-the-scene-walk', {
+  about: "What only a batch draws (a furniture piece in its batch, a soft-shadow card, a bug's instanced parts) is out of the renderer's scene walk while it draws, and back in the scene straight after: it's still solid, and a piece the camera fades is walked and drawn by itself that frame.",
+  setup() {
+    fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0.8);
+    for (const [k, dx, dz] of [['roach', 0.2, 0.1], ['ants', -0.2, 0.15], ['ladybug', 0.1, -0.2]]) spawn(k, near(dx, dz), { still: true });
+    step(30);
+  },
+  play() {
+    const { APT, statics, batcher, tpc, world, gfx, GAME } = G(), scene = APT.scene, hidden = (o) => o.isMesh && !o.layers.test(APT.camera.layers);
+    const walk = () => {   // as three's projectObject goes: a hidden node and everything under it is skipped
+      const seen = new Set(), go = (o) => { if (!o.visible) return; seen.add(o); for (const c of o.children) go(c); };
+      go(scene); return seen;
+    };
+    let during = null;
+    const draw = gfx.render;
+    gfx.render = function () { during = walk(); return draw.call(this); };
+    const render = () => GAME.render();
+    try {
+      render();
+      const after = walk(), pieces = statics.batches.flatMap((b) => b.pieces.filter((p) => p.inBatch).map((p) => p.mesh));
+      const parts = batcher.all.flatMap((g) => g.list.slice(0, g.n));
+      const piecesWalked = pieces.filter((o) => during.has(o)).length, partsWalked = parts.filter((o) => during.has(o)).length;
+      const hiddenWalked = [...during].filter(hidden).length, hiddenInScene = [...after].filter(hidden).length;
+      const back = pieces.every((o) => after.has(o) && o.parent.children.includes(o)) && parts.every((o) => after.has(o));
+      // still solid: a ray from the jelly to a batched piece near it hits that piece
+      const from = G().player.position.clone().setY(0.3), box = new THREE.Box3(), c = new THREE.Vector3();
+      const solid = pieces.find((o) => {
+        box.setFromObject(o).getCenter(c);
+        if (c.distanceTo(from) > 1.2 || c.distanceTo(from) < 0.05) return false;
+        const d = c.clone().sub(from), h = world.cast(from, d.clone().normalize(), d.length() + 0.5);
+        return h?.mesh === o;
+      });
+      // a piece the camera fades leaves its batch and is walked (drawn by itself) that frame, then back out once solid again
+      const o = pieces.find((x) => !x.userData.structural && !x.userData.noCameraFade);
+      tpc.startFade(o); render();
+      const fadedWalked = during.has(o) && o.layers.mask === 1;
+      tpc.unfade(o, tpc._fades.get(o)); render();
+      const solidAgain = !during.has(o) && walk().has(o);
+      return ok(pieces.length > 300 && parts.length > 10 && piecesWalked === 0 && partsWalked === 0 && hiddenWalked < hiddenInScene / 4 && back && !!solid && fadedWalked && solidAgain,
+        { pieces: pieces.length, parts: parts.length, walked: during.size, inScene: after.size, piecesWalked, partsWalked, hiddenWalked, hiddenInScene, back, solid: solid?.name, faded: o?.name, fadedWalked, solidAgain });
+    } finally { delete gfx.render; }
+  },
+});
+
 // The furniture batches (static-batch.js) work out what's in view only when the camera has moved or
 // turned enough: three would cull and upload each batch's draw list every frame.
 const tinyTarget = {};
