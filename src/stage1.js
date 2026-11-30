@@ -24,6 +24,7 @@ export const STAGE1 = {
   duration: 260,                      // seconds until the boss comes (4:20)
   clock: [0, 120],                    // in-game minutes after midnight: 12:00 AM -> 2:00 AM
   music: 'drift',                     // the song while you explore (music.js SONGS): "Puddle Drift"
+  track: 'act1',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
 
   // Dendi asleep in his box by the cat scratcher all night (cat.js addDendi; he gets up only to finish the boss)
   cat: { at: [4.155, 0.006, 4.53], yaw: Math.PI + 0.06 },

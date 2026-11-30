@@ -93,6 +93,7 @@ export const STAGE4 = {
   clock: [360, 480],                  // in-game minutes after midnight: 6:00 AM -> 8:00 AM
   sky: 'dawn',                        // the look: content/look.css --dawn-* (blue hour at 6:00 warming to gold by 8:00; main.js)
   music: 'sunrise',                   // "Sunrise Set" (music.js)
+  track: 'act4',                      // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
   // regular bugs' Health is exactly what content/enemies.kdl says (Firefly 700, Monarch butterfly 1000, Cicada 1200), so no multiplier here; `bugs` is how many come at once: act 3's 0.7 left this room's
   // bugs costing a third of act 3's Health a second, 1 brings 43% more of them (the spawn rate and the most alive at once both rise with it)
   toughness: 1,

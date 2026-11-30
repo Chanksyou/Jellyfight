@@ -290,7 +290,22 @@ const SUNRISE = {
   },
 };
 
-export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, encore: ENCORE, sunrise: SUNRISE };
+// The drums alone, for an act that plays a recorded bed (song-track.js TRACKS: acts 1 to 4): the game's kick and
+// hats on the recording's own beat (Music.play's `at`), coming in with intensity like the audition: quiet
+// offbeat hats, then a kick on 1 and 3, then a kick on every beat with open hats and 16ths. No other voices.
+const kit = (bpm) => ({
+  name: 'Drums', bpm, steps: 16, kit: true,
+  layers: { hats: 0.22, kick: 0.32, full: 0.5 },
+  tick(m, s, bar, t, L) {
+    if (L.hats && s % 4 === 2) m.hat(t, 0.024 * L.hats, !!L.full);
+    if (L.full && s % 2 === 1) m.hat(t, 0.012 * L.full, false);
+    if (L.kick && (s === 0 || s === 8)) m.kick(t, 0.6 * L.kick);
+    if (L.full && (s === 4 || s === 12)) m.kick(t, 0.55 * L.full);
+    if (L.full && s === 0 && bar % 8 === 0) m.crash(t, 0.05 * L.full);
+  },
+});
+
+export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, encore: ENCORE, sunrise: SUNRISE, kit112: kit(112), kit124: kit(124), kit128: kit(128) };
 
 // --------------------------------------------------------------------------- the engine
 export class Music {
@@ -345,24 +360,26 @@ export class Music {
 
   get stepDur() { return 60 / this.song.bpm / 4; }
 
-  // start a song (or null for silence), fading over `fade` s; a new song starts on its first bar
-  play(name, fade = 1.5) {
+  // start a song (or null for silence), fading over `fade` s; a new song starts on its first bar, or, given `at`
+  // (when beat 0 of a recording sounds, on the audio clock: SongTrack.zero), on that recording's next 16th
+  play(name, fade = 1.5, at) {
     const now = this.ctx.currentTime, song = name ? SONGS[name] : null;
-    if (song === this.song) return;
+    if (song === this.song && (at == null || Math.abs(at - this.t0) < 1e-6)) return;
     this.out.gain.cancelScheduledValues(now);
     this.out.gain.setValueAtTime(this.out.gain.value, now);
     if (!song) { this.out.gain.linearRampToValueAtTime(0, now + fade); this.v?.stop(now + fade + 0.1); this.v = null; this.song = null; return; }
     const swap = !!this.song;
     if (swap) this.out.gain.linearRampToValueAtTime(0, now + 0.5);
     this.v?.stop(now + (swap ? 0.55 : 0.05));
-    this.v = this.voices(song);
+    this.v = song.kit ? null : this.voices(song);
     this.air = song.air || 18000;                   // the song's top end
     this.tone.frequency.setTargetAtTime(this.ducked ? 700 : this.air, now, 0.3);
     this.pump.gain.cancelScheduledValues(now);
     this.pump.gain.setValueAtTime(1, now);
     this.song = song;
-    this.step = 0;
-    this.nextT = this.t0 = now + (swap ? 0.55 : 0.08);
+    const first = now + (swap ? 0.55 : 0.08);
+    if (at == null) { this.step = 0; this.nextT = this.t0 = first; }
+    else { this.t0 = at; this.step = Math.max(0, Math.ceil((first - at) / this.stepDur - 1e-9)); this.nextT = at + this.step * this.stepDur; }
     this.out.gain.linearRampToValueAtTime(this.volume, this.nextT + (swap ? 0.3 : fade));
   }
 

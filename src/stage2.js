@@ -25,6 +25,7 @@ export const STAGE2 = {
   duration: 260,                      // seconds until the boss comes (4:20)
   clock: [120, 240],                  // in-game minutes after midnight: 2:00 AM -> 4:00 AM
   music: 'tide',                      // the song while you explore (music.js SONGS): "Ephyra Tide"
+  track: 'act2',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
   details: 'bathroom',                // the tub dressed after the real one (bathroom.js)
   // you arrive levelled up with act 1's treasures, so everything here is tougher and hits harder:
   // `toughness` the regular bugs' health (the same all act), `eliteHp` and

@@ -32,6 +32,7 @@ export const STAGE3 = {
   duration: 260,                      // seconds until the boss comes (4:20)
   clock: [240, 360],                  // in-game minutes after midnight: 4:00 AM -> 6:00 AM
   music: 'bloom',                     // the song while you explore (music.js SONGS): "Medusa Bloom"
+  track: 'act3',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
   // tougher again than act 2 (stage2.js says what each one is): 3x the bugs' health, 2x every hit
   // you take, 1.4x the XP
   toughness: 3,

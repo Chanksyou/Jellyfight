@@ -36,7 +36,7 @@ import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
 import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, audio, sfx } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
-import { SongTrack, TRACKS, fetchTrack } from './song-track.js';
+import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor } from './song-track.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard } from './leaderboard.js';
@@ -371,7 +371,7 @@ applyLook(state.look);
 // audio starts (silent if the file won't load: Chan wants no other track there); its beat is what a boss on
 // the beat reads (`song`)
 const tracks = {};
-if (stage.arena) for (const name in TRACKS) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads
+if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads (not the acts' beds)
 // It loads once sound is on: a phone reloaded into the arena makes its audio before the tap that turns it
 // on, and decoding into that silent context could hang (song-track.js `wait` tries it again).
 function trackFor(name) {
@@ -634,16 +634,18 @@ function updateMusic(dt) {
   const A = audio();
   if (!A) return;
   const st = musicOn ? run.musicState() : { song: null, intensity: 0 };
-  if (stage.arena) for (const name in TRACKS) trackFor(name);   // start decoding the act's recording early
-  const rec = st.song ? trackFor(st.song) : null;
+  if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) trackFor(name);   // start decoding the act's recording early
+  // the song's own recording (the Encore's), or the act's bed (acts 1 to 3: st.track), loaded the first time it's asked for
+  const recName = recordingOf(st);
+  const rec = recName ? trackFor(recName) : null, ready = rec?.state === 'ready', bed = !!(recName && TRACKS[recName].kit);
   for (const name in tracks) if (tracks[name] !== rec) tracks[name].track.stop();
-  song.playing = rec;
-  if (rec?.state === 'ready') rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
+  song.playing = bed && !ready ? null : rec;   // a bed keeps time once it plays; until then the act's synthesized song does
+  if (ready) rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
   rec?.track.duck(menuOpen() || run.paused);
-  const synthSong = TRACKS[st.song] ? null : st.song;
+  const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.master);
   if (music) {
-    music.play(synthSong);   // a recorded song is never swapped for a synthesized one
+    music.play(synthSong, undefined, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
     music.duck(menuOpen() || run.paused);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);
