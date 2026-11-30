@@ -290,7 +290,7 @@ const SUNRISE = {
   },
 };
 
-// The drums alone, for an act that plays a recorded bed (song-track.js TRACKS: acts 1 to 3): the game's kick and
+// The drums alone, for an act that plays a recorded bed (song-track.js TRACKS: acts 1 to 4): the game's kick and
 // hats on the recording's own beat (Music.play's `at`), coming in with intensity like the audition: quiet
 // offbeat hats, then a kick on 1 and 3, then a kick on every beat with open hats and 16ths. No other voices.
 const kit = (bpm) => ({
@@ -305,7 +305,7 @@ const kit = (bpm) => ({
   },
 });
 
-export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, encore: ENCORE, sunrise: SUNRISE, kit112: kit(112), kit124: kit(124) };
+export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, encore: ENCORE, sunrise: SUNRISE, kit112: kit(112), kit124: kit(124), kit128: kit(128) };
 
 // --------------------------------------------------------------------------- the engine
 export class Music {

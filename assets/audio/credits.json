@@ -389,5 +389,9 @@
  "act3-liquid-breaks.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 3: an ambient liquid breakbeat bed, 124 BPM, 12 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act3/wav/a3-liquid-breaks.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "act4-liquid-breaks.mp3": {
+  "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 4: an ambient liquid breakbeat bed, 128 BPM, 16 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act4/wav/a4-liquid-breaks.wav).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }

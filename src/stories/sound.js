@@ -465,8 +465,8 @@ story('sound/music-hits-reuse-their-noise-lanes', {
   },
 });
 
-// ---- acts 1 to 3: a recorded bed with the game's drums on its beat (song-track.js TRACKS, music.js `kit`)
-const BEDS = ['act1', 'act2', 'act3'];
+// ---- acts 1 to 4: a recorded bed with the game's drums on its beat (song-track.js TRACKS, music.js `kit`)
+const BEDS = ['act1', 'act2', 'act3', 'act4'];
 
 story('sound/act-drums-land-on-the-bed-beat', {
   about: 'Each act\'s drums (the game\'s kick and hats) start on the recorded bed\'s own beat, picked up mid-song: every kick lands on a whole beat of the bed and every hat on a 16th, the bar\'s first kick on its bar line, across the loop; Music.beatNow agrees with the bed\'s; quiet play has no kick.',
@@ -502,15 +502,15 @@ story('sound/act-drums-land-on-the-bed-beat', {
   },
 });
 
-story('sound/acts-1-to-3-explore-over-recorded-beds', {
-  about: 'Acts 1 to 3 explore over their own recorded bed (a whole number of bars, under 1.1 MB each) with the game\'s drums on it once it loads, and play the act\'s synthesized song while it loads or if it can\'t; act 4 and the bosses keep their songs, and the Encore its recording alone.',
+story('sound/acts-explore-over-recorded-beds', {
+  about: 'Acts 1 to 4 explore over their own recorded bed (a whole number of bars, under 1.1 MB each) with the game\'s drums on it once it loads, and play the act\'s synthesized song while it loads or if it can\'t; the bosses keep their songs, and the Encore its recording alone.',
   setup() { setupFight(); },
   async play() {
     const { TRACKS, recordingOf, synthFor } = await import('../song-track.js');
     const { run } = G(), real = run.stage, states = [];
     try { for (const S of STAGES) { run.stage = S; states.push(run.musicState()); } } finally { run.stage = real; }
-    const acts = states.slice(0, 3).map((st, i) => recordingOf(st) === `act${i + 1}` && synthFor(st, false) === st.song && synthFor(st, true) === TRACKS[`act${i + 1}`].kit);
-    const act4 = !states[3].track && synthFor(states[3], true) === states[3].song;
+    const acts = states.slice(0, 4).map((st, i) => recordingOf(st) === `act${i + 1}` && synthFor(st, false) === st.song && synthFor(st, true) === TRACKS[`act${i + 1}`].kit);
+    const act4 = states[3].song === 'sunrise' && TRACKS.act4.bpm === 128;   // whole beats on the beat stay whole: the same tempo as the Sunrise Set
     const others = synthFor({ song: 'machinery', intensity: 1 }, true) === 'machinery' && synthFor({ song: 'encore' }, true) === null && recordingOf({ song: 'encore' }) === 'encore';
     const files = {};
     for (const name of BEDS) {

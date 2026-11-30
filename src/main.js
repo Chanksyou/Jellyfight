@@ -371,7 +371,7 @@ applyLook(state.look);
 // audio starts (silent if the file won't load: Chan wants no other track there); its beat is what a boss on
 // the beat reads (`song`)
 const tracks = {};
-if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads (not acts 1 to 3's beds)
+if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads (not the acts' beds)
 // It loads once sound is on: a phone reloaded into the arena makes its audio before the tap that turns it
 // on, and decoding into that silent context could hang (song-track.js `wait` tries it again).
 function trackFor(name) {
