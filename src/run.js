@@ -1083,7 +1083,7 @@ export class Run {
       if (this.t < (this.touchAt.get(toucher) ?? -1)) return;
       this.touchAt.set(toucher, this.t + this.cfg.touchGap);
     } else if (this.iFrames > 0) return;
-    this.iFrames = this.grace = 0.25; this.graceFrom = toucher ?? from;
+    this.iFrames = this.grace = 0.4; this.graceFrom = toucher ?? from;
     const M = this.mods;
     amount *= M.damageTaken;
     if (M.hitLess && amount > M.hitLeast) { amount = Math.max(M.hitLeast, amount - M.hitLess); this.buffLooks.tink(); }   // hit-less (Thimble)
