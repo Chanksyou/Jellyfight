@@ -3,7 +3,8 @@ import { ModelPool } from '../model-pool.js';
 import * as THREE from 'three';
 import { World } from '../collision.js';
 import { hostile } from '../vfx.js';
-import { Batcher } from '../batch.js';
+import { Batcher, batcher } from '../batch.js';
+import { CONTENT } from '../content.js';
 import { angryEyes } from '../enemies.js';
 import { G, V, act2, fresh, give, near, ok, roachAt, setupFight, spawn, steadyBugs, step, story, stub, tp } from './kit.js';
 
@@ -292,6 +293,44 @@ story('engine/bugs-merge-their-rigid-parts', {
     const moved = rot().filter((x, i) => x.angleTo(r0[i]) > 1e-4).length, elytra = lb.getObjectByName('elytron').rotation.x > 0.05;
     const within = Object.entries(OWN_DRAWS).every(([k, n]) => draws[k] <= n);
     return ok(within && missile <= 7 && swing && elytra && moved >= 8, { draws, missile, swing, elytra, moved });
+  },
+});
+
+// Bug parts still mirrored with a negative scale, by kind (instances). Each draws inside out in the batcher's instanced draws; a
+// cambered or solid part can't turn over like a flat wing (FLAT_MIRROR in critters.js), and its own mirrored geometry would add
+// a draw a kind (OWN_DRAWS above), so they wait for the owner's call. Nothing may join this list, and a fixed kind leaves it.
+const STILL_MIRRORED = { lanternfly: 2, spider: 1, housefly: 4, ladybug: 2, dragonfly: 2, butterfly: 2, firefly: 1, mantis: 3, worm: 3, wasp: 5 };   // (the worm's are its Mantis host's)
+story('engine/no-mirrored-parts-in-batches', {
+  about: 'No bug part drawn through the batcher has a negative determinant (a mirror by scale), which its instanced draw would show inside out; the flat wings (the Mosquito\'s, the Cicada\'s) turn over instead, and only the parts listed in STILL_MIRRORED wait.',
+  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const mirrored = {}, m = new THREE.Matrix4(), turned = [];
+    let batched = 0, off = 0, twoSided = true;
+    Object.keys(CONTENT.enemies).forEach((k, i) => {
+      G().enemies.clear();
+      const e = spawn(k, near(-0.4 + (i % 5) * 0.2, 0.3 + Math.floor(i / 5) * 0.2), { still: true, hp: 9999 });
+      step(2);
+      batcher.sync();   // what the next frame draws: count the instances whose matrix mirrors
+      let n = 0;
+      for (const g of batcher.all) for (let j = 0; j < g.n; j++) if (m.fromArray(g.mesh.instanceMatrix.array, j * 16).determinant() < 0) n++;
+      batched += batcher.drawn > 0;
+      if (n) mirrored[k] = n;
+      // a wing turned over lands every corner where the mirror put it (it is flat), and shows both faces
+      e.root.traverse((o) => {
+        const h = !o.isMesh ? null : o.rotation.z === Math.PI ? o : o.parent.rotation.z === Math.PI ? o.parent : null;   // turned itself, or its holder
+        if (!h) return;
+        turned.push(k);
+        const mirror = h.parent.matrixWorld.clone().multiply(new THREE.Matrix4().compose(h.position, new THREE.Quaternion(), V(-h.scale.x, h.scale.y, h.scale.z)));
+        if (h !== o) mirror.multiply(o.matrix);
+        const p = o.geometry.attributes.position, a = V(), b = V();
+        for (let j = 0; j < p.count; j++) { a.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(p, j).applyMatrix4(mirror); off = Math.max(off, a.distanceTo(b)); }
+        twoSided &&= o.material.side === THREE.DoubleSide;
+      });
+    });
+    const extra = Object.entries(mirrored).filter(([k, n]) => n > (STILL_MIRRORED[k] || 0));
+    const stale = Object.entries(STILL_MIRRORED).filter(([k, n]) => (mirrored[k] || 0) < n);
+    return ok(batched > 10 && !extra.length && !stale.length && !mirrored.mosquito && !mirrored.cicada
+      && turned.filter((k) => k === 'mosquito').length === 1 && turned.filter((k) => k === 'cicada').length === 2 && off < 1e-6 && twoSided, { mirrored, extra, stale, batched, turned, off, twoSided });
   },
 });
 

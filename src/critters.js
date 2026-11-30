@@ -62,6 +62,10 @@ function mats() {
   return MAT;
 }
 
+// FLAT_MIRROR: never mirror a part with a negative scale. Bugs draw through the batcher's instanced draws (batch.js), which
+// can't flip face culling per instance, so a mirrored part draws inside out (its far side lit as its near side). A flat part
+// (a wing in one plane) turns over half a turn instead, which is the same as its mirror (story engine/no-mirrored-parts-in-batches).
+
 // ------------------------------------------------------------------ cockroach
 const GEO = {};
 function roachGeometry() {
@@ -460,7 +464,7 @@ export function buildMosquito() {
     pivot.position.set(s * 0.12, 0.2, 0.12);
     const w = new THREE.Group();
     w.add(new THREE.Mesh(G.wing, M.mosqWing));
-    w.scale.set(s * -1, 1, 1);
+    if (s > 0) w.rotation.z = Math.PI;   // the right wing is the left one turned over: it's flat, so that is its mirror, with no negative scale (FLAT_MIRROR)
     pivot.add(w);
     body.add(pivot);
     return { pivot, s };
@@ -2485,8 +2489,9 @@ export function buildCicada() {
     hinge.position.set(s * 0.22, 1.12, z);
     const m = new THREE.Group();   // wing lies back along -z, tilted down at its outer edge
     m.rotation.set(0, Math.PI, s * LOOK.num('cicada-wing-tent', 0.35));   // sloping down its sides like a tent
-    m.scale.x = -s;
-    m.add(new THREE.Mesh(geo, M.cicadaWing));
+    const w = new THREE.Mesh(geo, M.cicadaWing);
+    if (s > 0) w.rotation.z = Math.PI;   // the right wing: the left one turned over, flat, so the same as its mirror (FLAT_MIRROR)
+    m.add(w);
     hinge.add(m); body.add(hinge);
     return { hinge, s };
   }));
