@@ -1,6 +1,6 @@
 // Touch damage (run.js hit, contactDamage; turrets.js hurt, touches; cfg.touchGap in config.js): each bug (or
 // Boss) can hurt the jelly, or a Jelly Mould's little jelly, by touching it at most once a second, two bugs touching at once both land, and other hits keep
-// the shared 0.25 s no-hurt time.
+// the shared 0.4 s no-hurt time.
 import { PLAYER, bus } from '../events.js';
 import { G, V, holdJelly, near, ok, record, setupFight, spawn, step, story } from './kit.js';
 

@@ -99,8 +99,8 @@ story('events/iframes-and-drain', {
     return ok(m1 === m0 - 3 && m2 === m1 && run.health === m2 - 1, { m0, m1, m2, m3: run.health });
   },
 });
-story('events/hurt-window-is-a-quarter-second', {
-  about: 'After a hit the jelly can\'t be hurt for 0.25 s: a hit 0.13 s later does nothing, and one 0.3 s later lands.',
+story('events/hurt-window-is-0.4-seconds', {
+  about: 'After a hit the jelly can\'t be hurt for 0.4 s: a hit 0.13 s later does nothing, and one 0.43 s later lands.',
   setup() { fresh({ hurt: true, elites: false }); },
   play() {
     const { run } = G();
@@ -112,10 +112,10 @@ story('events/hurt-window-is-a-quarter-second', {
     const m1 = run.health;
     bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story' });
     const blocked = run.health === m1;
-    step(10);
+    step(18);
     const m2 = run.health;
     bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story' });
-    return ok(window0 === 0.25 && blocked && run.health === m2 - 3, { window0, m1, m2, m3: run.health });
+    return ok(window0 === 0.4 && blocked && run.health === m2 - 3, { window0, m1, m2, m3: run.health });
   },
 });
 story('events/elite-defeat-leaves-a-treasure', {
