@@ -1315,8 +1315,8 @@ export const ATTACK_WORDS = {
   },
 };
 
-// stack-buff's events: a kill, a hit by your attack, a lightning arc, a splash that kills 3 or more
-export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'crit', 'elite-kill'];
+// stack-buff's events: a kill, a hit by your attack, a lightning arc, a splash that kills 3 or more, a crit, an Elite kill, a level-up, or what you do with a little jelly
+export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'crit', 'elite-kill', 'turret-touch', 'turret-stayed', 'turret-absorb'];   // turret-*: your little jellies (turrets.js): touched (once each), out for `after` s (once each), stood on for 3 s and absorbed
 
 // When a `while` holds (Run.S checks it each time the stats are read)
 // the extra pieces adorn can add (src/adornments.js builds each)
@@ -1520,7 +1520,7 @@ export const TREASURE_WORDS = {
       return (m, copy = 0) => {
         const had = m.leaves.find((l) => l.look === p.look);
         if (had) had.chance += p.chance; else m.leaves.push({ chance: p.chance, last: p.last, health: p.health, look: p.look, event });
-        if (key && !had) m.buffs.push({ event, stat: key, amount: p.amount, percent: p.percent, time: p.time, stacks: p.stacks, key: `${where}#${copy}` });
+        if (key && !had) m.buffs.push({ event, stat: key, amount: p.amount, percent: p.percent, time: p.time, stacks: p.stacks, after: p.after, key: `${where}#${copy}` });
       };
     },
   },
@@ -1648,9 +1648,9 @@ export const TREASURE_WORDS = {
     },
   },
   'stack-buff': {
-    doc: 'On each `event` (kill, hit, arc, big-splash, level-up, crit or elite-kill), a stat rises by `amount` (a % of its starting value with percent=#true) for `time` s, up to `stacks` at once; each new one restarts the time. With `extra-stacks`, copies share one buff and raise its stack cap by `extra-stacks` each. Stat names as in `stat`.',
+    doc: 'On each `event` (kill, hit, arc, big-splash, level-up, crit, elite-kill, turret-touch, turret-stayed or turret-absorb), a stat rises by `amount` (a % of its starting value with percent=#true) for `time` s, up to `stacks` at once; each new one restarts the time. With `extra-stacks`, copies share one buff and raise its stack cap by `extra-stacks` each. Stat names as in `stat`. turret-stayed fires once for each little jelly that has been out `after` s.',
     args: ['event', 'name', 'amount'],
-    props: { time: 3, stacks: 5, percent: false, 'extra-stacks': 0 },
+    props: { time: 3, stacks: 5, percent: false, 'extra-stacks': 0, after: 0 },
     make: ([event, name, amount], p, where) => {
       if (!BUFF_EVENTS.includes(event)) throw new Error(`stack-buff: event must be one of ${BUFF_EVENTS.join(', ')}, not "${event}"`);
       const key = STAT_NAMES[name];
@@ -1661,10 +1661,10 @@ export const TREASURE_WORDS = {
         if (extra > 0) {
           const existing = m.buffs.find((b) => b.key === where);
           if (existing) { existing.stacks += extra; return; }
-          m.buffs.push({ event, stat: key, amount, percent: p.percent, time: p.time, stacks: p.stacks, key: where });
+          m.buffs.push({ event, stat: key, amount, percent: p.percent, time: p.time, stacks: p.stacks, after: p.after, key: where });
           return;
         }
-        m.buffs.push({ event, stat: key, amount, percent: p.percent, time: p.time, stacks: p.stacks, key: `${where}#${copy}` });
+        m.buffs.push({ event, stat: key, amount, percent: p.percent, time: p.time, stacks: p.stacks, after: p.after, key: `${where}#${copy}` });
       };
     },
   },

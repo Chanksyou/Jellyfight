@@ -377,7 +377,7 @@ upgrade "grounded" jelly="lightning" name="Grounded" icon="🌍" text="Arcs do 3
 
 // --- Summoner: the little jellies (docs/jelly-types/types/summoner.md). Numbers are starting values. Ring and zap
 // dmg= are x your power (1.8 x Attack damage): 1.1 is 2x Attack damage, 1.67 3x, 0.28 half.
-// The six Moulds give the little jellies an Element; with two or more, each one set down takes the next in turn.
+// The three Moulds (Fire, Ice, Poison) give the little jellies an Element; with two or more, each one set down takes the next in turn.
 upgrade "cinderMould" jelly="summoner" name="Cinder Mould" icon="🔥" text="Little jellies fire Fire shots. When a little jelly is gone: a ring hits bugs within 10 cm for 2x Attack damage. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-element "fire"
@@ -392,13 +392,6 @@ upgrade "frostMould" jelly="summoner" name="Frost Mould" icon="❄️" text="Lit
         ring 0.12 dmg=0 chill=1.2 color="#9cc4ff" show=0.3
     }
 }
-upgrade "teslaMould" jelly="summoner" name="Tesla Mould" icon="⚡" text="Little jellies fire Lightning shots. Every 2 s: each little jelly zaps the 2 nearest bugs within 15 cm for 0.5x Attack damage. Little jellies stay 8 s longer." {
-    turret-up more-time=8
-    turret-element "lightning"
-    turret-on "every" every=2 {
-        zap 2 range=0.15 dmg=0.28 look="bolt"
-    }
-}
 upgrade "sporeMould" jelly="summoner" name="Spore Mould" icon="🍄" text="Little jellies fire Poison blobs. When a little jelly is gone: a Poison cloud for 4 s Poisons bugs within 10 cm. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-element "poison"
@@ -406,17 +399,18 @@ upgrade "sporeMould" jelly="summoner" name="Spore Mould" icon="🍄" text="Littl
         cloud radius=0.1 time=4
     }
 }
-upgrade "galeMould" jelly="summoner" name="Gale Mould" icon="🌬️" text="Little jellies fire Gusts. When a little jelly is set down: shoves bugs within 12 cm 8 cm away. Little jellies stay 8 s longer." {
+upgrade "highFive" jelly="summoner" name="High Five" icon="🖐️" text="Touch a little jelly, once each: +15% Fire rate for 10 s, up to +60%. Little jellies stay 8 s longer." {
     turret-up more-time=8
-    turret-element "wind"
-    turret-on "place" {
-        ring 0.12 dmg=0 push=0.08 color="#c4f0e0"
-    }
+    stack-buff "turret-touch" "fire-rate" 15 percent=#true time=10 stacks=4
 }
-upgrade "prismMould" jelly="summoner" name="Prism Mould" icon="✨" text="Little jellies fire Glitter bombs. They have +20% Crit chance, and Crits do 2.5x damage. Little jellies stay 8 s longer." {
+upgrade "graduation" jelly="summoner" name="Graduation" icon="🎓" text="Each little jelly that stays out 8 s: +8% Attack damage for 20 s, up to +40%. Little jellies stay 8 s longer." {
     turret-up more-time=8
-    turret-element "glitter"
-    turret-up crit=0.2 crit-mult=2.5
+    stack-buff "turret-stayed" "bubble-damage" 8 percent=#true time=20 stacks=5 after=8
+}
+upgrade "secondHelping" jelly="summoner" name="Second Helping" icon="🍽️" text="Stand on a little jelly for 3 s: absorb it, +20% Attack damage and +25% Fire rate for 30 s, up to 3 times. Little jellies stay 8 s longer." {
+    turret-up more-time=8
+    stack-buff "turret-absorb" "bubble-damage" 20 percent=#true time=30 stacks=3
+    stack-buff "turret-absorb" "fire-rate" 25 percent=#true time=30 stacks=3
 }
 upgrade "budding" jelly="summoner" name="Budding" icon="🌱" text="Little jellies are set down 40% sooner, up to 6 at once, not 4. Little jellies stay 8 s longer." {
     turret-up more-time=8
