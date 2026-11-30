@@ -1,0 +1,1 @@
+draws the House spider's legs from one shared femur, tibia and tarsus stretched to each pair's length, so a spider on screen costs 9 fewer draws; every pair now has the same bristles, and they stretch with the leg.
