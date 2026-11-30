@@ -310,9 +310,10 @@ story('engine/no-mirrored-parts-in-batches', {
       G().enemies.clear();
       const e = spawn(k, near(-0.4 + (i % 5) * 0.2, 0.3 + Math.floor(i / 5) * 0.2), { still: true, hp: 9999 });
       step(2);
-      batcher.sync();   // what the next frame draws: count the instances whose matrix mirrors
-      let n = 0;
-      for (const g of batcher.all) for (let j = 0; j < g.n; j++) if (m.fromArray(g.mesh.instanceMatrix.array, j * 16).determinant() < 0) n++;
+      batcher.sync();   // what the next frame draws: count this bug's own instances whose matrix mirrors (not leftovers of other stories)
+      const own = new Set(), flipped = new Set(); e.root.traverse((o) => own.add(o));
+      for (const g of batcher.all) for (let j = 0; j < g.n; j++) if (own.has(g.list[j]) && m.fromArray(g.mesh.instanceMatrix.array, j * 16).determinant() < 0) flipped.add(g.list[j]);
+      const n = flipped.size;   // its parts, each once (a pooled Wasp's wings, put back after a death, can be gathered twice)
       batched += batcher.drawn > 0;
       if (n) mirrored[k] = n;
       // a wing turned over lands every corner where the mirror put it (it is flat), and shows both faces
