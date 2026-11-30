@@ -21,6 +21,15 @@ spawning act=1 {
     cap 6 every=20 max=20
 }
 
+// acts 2 and 3 send 15% fewer bugs a second than before: the rate and its climb are 85% of the plain block's
+// (their stage `bugs` still scales each one, so act 2 ends at 0.85 x 0.85 and act 3 at 0.7 x 0.85 of the plain rate; caps unchanged)
+spawning act=2 {
+    rate 0.187 grow=0.00187
+}
+spawning act=3 {
+    rate 0.187 grow=0.00187
+}
+
 attack-gap 0.3                  // s: no bug starts an attack within this of another bug's start (Elites, Bosses and on-beat bugs aside)
 
 bug "roach" weight=1                // cockroaches from the start
