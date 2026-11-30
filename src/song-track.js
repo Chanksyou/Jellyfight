@@ -7,9 +7,23 @@
 // breakdown), where the floor rests; bars 32 to 39 are its drop (64 beats into the fight), where the
 // waves come two at a time. It starts (and loops back to) `start` beats in, skipping the intro; bars
 // stay counted from the file's first beat.
+//
+// Acts 1 to 3 explore over a recorded bed (Soundza loops, AI-generated, assets/audio/credits.json) with the game's
+// own drums on its beat (music.js `kit`: the track's `kit` song, Music.play's `at`). Each file was turned round to
+// start on a downbeat, so `offset` is 0 and the whole file is `bars` bars; the act's synthesized song (its stage's
+// `music`) plays while the file loads or if it can't. `volume`: its level under the effects (the files sit at -16 LUFS).
 export const TRACKS = {
+  act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', volume: 0.6 },
+  act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6 },
+  act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6 },
   encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39] },
 };
+
+// For a music state (run.js musicState): the recording it plays (the song's own, the Encore's, or the act's bed),
+// and the synthesized song with it: none beside a song's own recording (never swapped for one), the bed's drums
+// once the bed plays, else the act's song (while the bed loads, or if it can't)
+export const recordingOf = (st) => (TRACKS[st.song] ? st.song : TRACKS[st.track] ? st.track : null);
+export const synthFor = (st, ready) => (TRACKS[st.song] ? null : ready && TRACKS[st.track] ? TRACKS[st.track].kit : st.song);
 
 // a track's file, fetched once (it needs no audio yet, so an act can start on it as it loads)
 const files = {};
@@ -21,7 +35,7 @@ export class SongTrack {
   constructor(ctx, dest, track) {
     Object.assign(this, { ctx, track });
     this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(dest);
-    this.buffer = null; this.src = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = 0.9;
+    this.buffer = null; this.src = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = track.volume ?? 0.9;
   }
   get bpm() { return this.track.bpm; }
   get loopBeats() { return this.track.bars * 4 - (this.track.start || 0); }   // from `start` to the end of its last whole bar
@@ -55,6 +69,8 @@ export class SongTrack {
   duck(on) { if (on === this.ducked) return; this.ducked = on; if (this.src) this.out.gain.setTargetAtTime(on ? this.volume * 0.3 : this.volume, this.ctx.currentTime, 0.2); }
   // beats since it started playing, as the speakers play it; counts on across loops (null until it plays)
   beatNow() { if (!this.src) return null; const c = this.ctx; return this.from + (c.currentTime - latency(c) - this.t0) * this.bpm / 60; }
+  // when its beat 0 sounds, on the audio clock (null until it plays): drums locked to it land on its beats
+  zero() { return this.src ? this.t0 - this.from * 60 / this.bpm : null; }
   // the file's bar at this beat (counting on across loops)
   bar(beat) { const L = this.loopBeats; return Math.floor(((this.track.start || 0) + (((beat % L) + L) % L)) / 4); }
   // is the kick out at this beat (a breakdown): the floor rests

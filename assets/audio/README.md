@@ -49,3 +49,10 @@ The bubble's blow, pop (small and big) and hit, a crit, a bug dying (small and l
 Chan picked each from an audition board; the Vacuum's Shield keeps its synthesized sound.
 Three takes (one each for the bubble's hit, its small pop and a small bug dying) are AI-made variations of the library sound beside them, from Soundza's `vary_sound`.
 Every take's Soundza id is in `credits.json`.
+
+# The act beds
+
+`act1-deep-house.mp3`, `act2-liquid-breaks.mp3` and `act3-liquid-breaks.mp3` are the beds acts 1 to 3 explore over (`TRACKS` in `src/song-track.js`), with the game's own kick and hats on their beat (`kit` in `src/music.js`).
+They are seamless loops from Soundza's music generator (AI-generated, free to use), picked by ear by the owner on Nov 30 2026.
+Each was turned round to start on a downbeat (so its `offset` is 0), levelled to -16 LUFS and encoded at 160 kbps; the WAV masters stay in the project's files (`act-soundtracks/`).
+The beat grids were measured from the audio, so if the drums sound off the beat, nudge the file's start, not the code.

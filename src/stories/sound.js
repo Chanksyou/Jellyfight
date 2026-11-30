@@ -464,3 +464,61 @@ story('sound/music-hits-reuse-their-noise-lanes', {
     return ok(Object.keys(want).every((k) => got[k] === want[k] && lanes[k] <= 4) && loud === 5, { got, lanes, loud });
   },
 });
+
+// ---- acts 1 to 3: a recorded bed with the game's drums on its beat (song-track.js TRACKS, music.js `kit`)
+const BEDS = ['act1', 'act2', 'act3'];
+
+story('sound/act-drums-land-on-the-bed-beat', {
+  about: 'Each act\'s drums (the game\'s kick and hats) start on the recorded bed\'s own beat, picked up mid-song: every kick lands on a whole beat of the bed and every hat on a 16th, the bar\'s first kick on its bar line, across the loop; Music.beatNow agrees with the bed\'s; quiet play has no kick.',
+  setup() {},
+  async play() {
+    const { Music } = await import(`../music.js?copy=${++copies}`);
+    const { SongTrack, TRACKS } = await import('../song-track.js');
+    const out = {};
+    for (const name of BEDS) {
+      const T = TRACKS[name], rate = 8000, ctx = new OfflineAudioContext(1, rate, rate), p = 60 / T.bpm;
+      const track = new SongTrack(ctx, ctx.destination, T);
+      track.buffer = ctx.createBuffer(1, Math.ceil(T.bars * 4 * p * rate) + 1, rate);
+      track.play(37.3);                                                     // a boss-style pick-up mid-bar
+      const m = new Music(ctx, ctx.destination), hits = [];
+      for (const kind of ['kick', 'hat']) { const real = m[kind].bind(m); m[kind] = (t, ...a) => { hits.push([kind, t]); return real(t, ...a); }; }
+      m.play(T.kit, 1.5, track.zero());
+      m.I = m.target = 0.25; m.schedule(ctx.currentTime + 4 * 4 * p);        // hats only
+      const quietKicks = hits.filter(([k]) => k === 'kick').length;
+      m.I = m.target = 1; m.schedule(ctx.currentTime + (track.loopBeats + 16) * p);   // round the loop at full intensity
+      const beatAt = (t) => track.from + (t - track.t0) / p;                // the bed's beat when this hit sounds
+      const kicks = hits.filter(([k]) => k === 'kick').map(([, t]) => beatAt(t)), hats = hits.filter(([k]) => k === 'hat').map(([, t]) => beatAt(t));
+      const on = (b, step) => Math.abs(b / step - Math.round(b / step)) < 1e-6;
+      out[name] = {
+        kicks: kicks.length, quietKicks,
+        onBeat: kicks.every((b) => on(b, 1)) && hats.every((b) => on(b, 0.25)),
+        barLines: kicks.filter((b) => on(b, 4)).length,
+        notBefore: hits.every(([, t]) => t >= ctx.currentTime),
+        agree: Math.abs(m.beatNow() - track.beatNow()) < 1e-6,
+      };
+    }
+    const good = BEDS.every((n) => { const r = out[n]; return r.kicks > 40 && r.quietKicks === 0 && r.onBeat && r.barLines > 8 && r.notBefore && r.agree; });
+    return ok(good, out);
+  },
+});
+
+story('sound/acts-1-to-3-explore-over-recorded-beds', {
+  about: 'Acts 1 to 3 explore over their own recorded bed (a whole number of bars, under 1.1 MB each) with the game\'s drums on it once it loads, and play the act\'s synthesized song while it loads or if it can\'t; act 4 and the bosses keep their songs, and the Encore its recording alone.',
+  setup() { setupFight(); },
+  async play() {
+    const { TRACKS, recordingOf, synthFor } = await import('../song-track.js');
+    const { run } = G(), real = run.stage, states = [];
+    try { for (const S of STAGES) { run.stage = S; states.push(run.musicState()); } } finally { run.stage = real; }
+    const acts = states.slice(0, 3).map((st, i) => recordingOf(st) === `act${i + 1}` && synthFor(st, false) === st.song && synthFor(st, true) === TRACKS[`act${i + 1}`].kit);
+    const act4 = !states[3].track && synthFor(states[3], true) === states[3].song;
+    const others = synthFor({ song: 'machinery', intensity: 1 }, true) === 'machinery' && synthFor({ song: 'encore' }, true) === null && recordingOf({ song: 'encore' }) === 'encore';
+    const files = {};
+    for (const name of BEDS) {
+      const T = TRACKS[name], bytes = await (await fetch(T.url)).arrayBuffer();
+      const buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes);
+      files[name] = { mb: +(bytes.byteLength / 1e6).toFixed(2), seconds: +buf.duration.toFixed(3), bars: +(buf.duration * T.bpm / 240).toFixed(3) };
+    }
+    const whole = BEDS.every((n) => files[n].mb < 1.1 && Math.abs(files[n].bars - TRACKS[n].bars) < 0.01);
+    return ok(acts.every(Boolean) && act4 && others && whole, { acts, act4, others, files });
+  },
+});
