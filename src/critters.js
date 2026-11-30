@@ -808,7 +808,12 @@ function spiderParts() {
   };
   // the four leg pairs: [angle from straight ahead, length scale]; front and back pairs longest
   const pairs = [[38, 1.18], [72, 1.0], [108, 0.92], [142, 1.12]];
-  const legs = pairs.map(([deg, sc]) => ({ deg, sc, femur: segment(0.75 * sc, 0.065, 0.05, 14), tibia: segment(0.85 * sc, 0.05, 0.035, 16), tarsus: segment(0.75 * sc, 0.034, 0.015, 10) }));
+  // every pair shares one femur, tibia and tarsus at length scale 1 (buildSpider stretches each along x by
+  // the pair's scale), so a spider's legs are 3 draws, not 12; then roll past the bristles the other three
+  // pairs once took from the stream, so the palps' bristles stay where they were
+  const seg = { femur: segment(0.75, 0.065, 0.05, 14), tibia: segment(0.85, 0.05, 0.035, 16), tarsus: segment(0.75, 0.034, 0.015, 10) };
+  for (let k = 0; k < (pairs.length - 1) * (14 + 16 + 10) * 3; k++) R();
+  const legs = pairs.map(([deg, sc]) => ({ deg, sc, ...seg }));
   const palp = merge([rod(V(0, 0, 0), V(0.18, 0.12, 0.2), 0.04, 0.035, leg), rod(V(0.18, 0.12, 0.2), V(0.2, -0.12, 0.38), 0.035, 0.03, legDark), ...hairs(8, V(0.18, 0.05, 0.25), V(0.04, 0.1, 0.06), 0.06)]);
   return {
     head: merge(head), palp, legs, carapace, abdomen,
@@ -857,11 +862,11 @@ export function buildSpider() {
       front.add(hip);
       const swing = new THREE.Group(); hip.add(swing);
       const femur = new THREE.Group(); swing.add(femur);
-      add(femur, P.femur, M.spLeg);
+      add(femur, P.femur, M.spLeg).scale.x = P.sc;
       const knee = new THREE.Group(); knee.position.x = 0.75 * P.sc; femur.add(knee);
-      add(knee, P.tibia, M.spLeg);
+      add(knee, P.tibia, M.spLeg).scale.x = P.sc;
       const ankle = new THREE.Group(); ankle.position.x = 0.85 * P.sc; knee.add(ankle);
-      add(ankle, P.tarsus, M.spLeg);
+      add(ankle, P.tarsus, M.spLeg).scale.x = P.sc;
       // rest foot position on the floor (y=0) in body-local radius units
       const reach = 1.42 * P.sc;
       const restX = hx + s * reach * Math.sin(a), restZ = hz + reach * Math.cos(a);
