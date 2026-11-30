@@ -122,13 +122,17 @@ story('spawn/a-first-run-shows-its-first-bugs', {
 });
 
 story('spawn/act-1-fills-more-slowly', {
-  about: 'Act 1\'s night grows its bug rate by 0.0015 a second (content/waves.kdl `spawning act=1`), not the plain 0.0022: at 3:00 it asks for 0.49 bugs a second, and an act with no block of its own still asks for 0.62.',
+  about: 'Act 1\'s night grows its bug rate by 0.0015 a second (content/waves.kdl `spawning act=1`), not the plain 0.0022: at 3:00 it asks for 0.49 bugs a second. Acts 2 and 3 ask for 85% of the plain rate and its climb (`spawning act=2` / `act=3`), and act 4 still asks for the plain rate.',
   setup() { fresh({ waves: true, elites: false, bubbles: false, lash: false }); calm(); },
   play() {
     const { run } = G(), W = CONTENT.waves, asks = () => { run.spawnAcc = 0; run.t = 180; run.spawnWaves(1); return run.spawnAcc; };
     const act1 = asks(), more = run.mods.moreBugs * (run.stage.bugs || 1);
     run.stage = { ...run.stage, id: 2 }; const act2 = asks();
-    return ok(Math.abs(act1 - (0.22 + 0.0015 * 180) * more) < 1e-6 && Math.abs(act2 - (W.rate + W.grow * 180) * more) < 1e-6 && act1 < act2 && W.byAct[1].capEvery === 20 && W.capEvery === 15,
-      { act1, act2, byAct: W.byAct });
+    run.stage = { ...run.stage, id: 3 }; const act3 = asks();
+    // acts 2 and 3 ask for 85% of the plain rate and its climb (content/waves.kdl `spawning act=2` / `act=3`), caps unchanged
+    const cut = (a) => Math.abs(W.byAct[a].rate - 0.22 * 0.85) < 1e-9 && Math.abs(W.byAct[a].grow - 0.0022 * 0.85) < 1e-9;
+    return ok(Math.abs(act1 - (0.22 + 0.0015 * 180) * more) < 1e-6 && Math.abs(act2 - (W.byAct[2].rate + W.byAct[2].grow * 180) * more) < 1e-6
+      && Math.abs(act3 - (W.byAct[3].rate + W.byAct[3].grow * 180) * more) < 1e-6 && act1 < act2 && W.byAct[1].capEvery === 20 && W.capEvery === 15 && cut(2) && cut(3),
+      { act1, act2, act3, byAct: W.byAct });
   },
 });
