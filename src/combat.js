@@ -106,12 +106,13 @@ export class Lash {
     this.animate(dt, origin);
   }
 
-  inReach(origin, reach, exclude) {
+  // aimed: only bugs in the open (enemies.sees); the reeling, chaining and echo callers leave it off
+  inReach(origin, reach, exclude, aimed = false) {
     const out = [];
     for (const e of this.enemies.list) {
       if (e.dead || exclude?.has(e) || e.proxy?.immune || e.under) continue;   // a boss that can't be hurt right now (shielded, rising, doomed) or a bug under the floor: don't spend a tentacle on it
       const d = this.enemies.center(e, this._a).distanceTo(origin) - e.r;
-      if (d <= reach) out.push([d, e]);
+      if (d <= reach && (!aimed || !this.enemies.sees || this.enemies.sees(origin, e))) out.push([d, e]);
     }
     // nearest first, but an armoured bug (a curled millipede: hits do 75% less) only once nothing
     // unarmoured is in reach — it's the fallback, not the target
@@ -122,7 +123,7 @@ export class Lash {
   fire(origin, stats, hits, opts = {}) {
     this.mods = opts.mods ?? null;   // for Lucky Cat's second roll
     const reach = this.reachNow = stats.reach * (this.flare || 1);
-    const all = this.inReach(origin, reach);
+    const all = this.inReach(origin, reach, undefined, true);
     const sweep = this.sweepFor(this.count + 1, opts);
     const targets = sweep ? all : all.slice(0, stats.tentacles);
     if (!targets.length) return false;
@@ -149,7 +150,7 @@ export class Lash {
   // Toaster Cord's lash back: every bug within reach is stung at k times the damage
   sweepNow(origin, stats, hits, k) {
     this.reachNow = stats.reach;
-    for (const e of this.inReach(origin, stats.reach)) this.strike(origin, e, stats.tentacleDamage * k, hits, { sweep: true });
+    for (const e of this.inReach(origin, stats.reach, undefined, true)) this.strike(origin, e, stats.tentacleDamage * k, hits, { sweep: true });
   }
 
   // Tape Measure's grab (words.js): the toughest bug in range is stung, then reeled in to the jelly and slammed
