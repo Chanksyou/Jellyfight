@@ -24,21 +24,25 @@ security, accessibility, and the project's required checks. End work reports wit
 what was skipped or not checked and any material risk. Follow a different mode
 when the owner requests it.
 
-## Working with Codex and Claude Code
+## Working with Claude Code, Antigravity and Codex
 
-These are the shared project instructions for both agents; `AGENTS.md` directs
-Codex here. Keep project rules in this file so the agents follow the same workflow.
+These are the shared project instructions for every agent; `AGENTS.md` directs
+Antigravity and Codex here. Keep project rules in this file so the agents follow
+the same workflow. Shared skills live in `.claude/skills/`; each one an agent other
+than Claude should find also gets a short entry in `.agents/skills/` pointing at it.
 
 1. Check `git status` and the current branch before editing. Preserve unfinished
    work. For a new task, fetch origin and create a descriptive feature branch from
    the latest `origin/main` on a clean checkout. For a handoff, continue the named
-   branch instead of starting over.
+   branch instead of starting over. **The branch prefix says who wrote it:**
+   `claude/` for Claude Code, `ag/` for Antigravity, `codex/` for Codex.
 2. Use one agent to implement and the other to review. If both edit concurrently,
    use separate worktrees and branches. Never switch branches or edit the same
    working folder while another agent is working there.
 3. Preview gameplay changes locally, run the checks in rule 2, and make focused
    commits. Hand off the branch name, commit, change summary, checks and results,
-   and any unfinished work; chat history is not shared between tools.
+   and any unfinished work; chat history is not shared between tools. The pull
+   request template (`.github/pull_request_template.md`) holds that hand-off.
 4. Push the feature branch and open a pull request for review. Merge into `main`
    only when the owner explicitly requests a release or approves the merge.
    Pushing or merging into `main` deploys the game to Cloudflare.
