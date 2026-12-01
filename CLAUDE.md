@@ -222,6 +222,9 @@ checks alone. The "Review gate" check labels the pull request `review:claude` or
 reviewer follows [cross-review](.claude/skills/cross-review/SKILL.md) and never pushes to
 the author's branch. A Claude author whose pull request has no review 2 hours after its
 label asks the coordinator for a fresh thread on another model to stand in.
+The gate's tiers are `tools/review-gate.mjs` (tested by `tests/review-gate.test.mjs`). It is
+advisory (a warning) until the owner sets the repository variable `REVIEW_GATE_REQUIRED` to
+`true` and adds "Review gate" to main's required checks; agents never change either.
 
 ### Game toolkit
 
