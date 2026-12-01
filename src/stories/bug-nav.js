@@ -52,32 +52,27 @@ story('nav/floor-map-matches-the-room', {
   },
 });
 
-story('nav/jelly-up-on-furniture-floods-the-open-floor', {
-  about: 'With the jelly up on the kitchen counter, or the sofa, the floor map floods from the open floor beside it and never from the sealed gap under the cabinets or the sofa: the squares in those gaps are not reached, the open floor is, and 200 arrivals (Cockroach and Ant) all come out on the open floor.',
-  setup() { setupFight({ waves: true, bubbles: false, lash: false }); },
-  play() {
-    const { run, enemies, player } = G();
-    const N = enemies.nav, L = N.levels[0], A = CONTENT.waves.arrive;
-    const cell = (x, z) => N.cellOf(L, x, z);
-    const out = [];
-    for (const [name, at, gap, home] of [['counter', [4.5, 0.96, 1.5], [[4.55, 2.2], [4.8, 3.9], [4.6, 1.2]], [4.0, 1.5]], ['sofa', [1.6, 0.52, 1.66], [[2.05, 1.28], [1.28, 1.19]], [2.4, 2.4]]]) {
-      tp(...at, 0); holdJelly();
-      N.reset(); settle(); N.label(L);
-      const bad = gap.filter(([x, z]) => reached(L, 0, cell(x, z)));
-      const open = reached(L, 0, cell(...home));
-      const into = [];
-      for (let i = 0; i < 100; i++) for (const type of ['roach', 'ants']) {
-        const p = run.arriveFrom(type, A);
-        if (p && L.comp[0][cell(p.x, p.z)] !== L.big[0]) into.push([+p.x.toFixed(2), +p.z.toFixed(2)]);
-      }
-      out.push({ name, bad, open, into: into.length });
+// With the jelly up on the kitchen counter, then on the sofa: the flood starts on the open floor beside it, never in the sealed gap
+// under the cabinets or the sofa, and 200 arrivals (Cockroach, Ant) all come out on the open floor
+function floodsOpenFloorUp() {
+  const { run, enemies } = G(), N = enemies.nav, L = N.levels[0], A = CONTENT.waves.arrive, cell = (x, z) => N.cellOf(L, x, z), out = [];
+  for (const [name, at, gap, home] of [['counter', [4.5, 0.96, 1.5], [[4.55, 2.2], [4.8, 3.9], [4.6, 1.2]], [4.0, 1.5]], ['sofa', [1.6, 0.52, 1.66], [[2.05, 1.28], [1.28, 1.19]], [2.4, 2.4]]]) {
+    tp(...at, 0); holdJelly();
+    N.reset(); settle(); N.label(L);
+    const bad = gap.filter(([x, z]) => reached(L, 0, cell(x, z)));
+    const open = reached(L, 0, cell(...home));
+    let into = 0;
+    for (let i = 0; i < 100; i++) for (const type of ['roach', 'ants']) {
+      const p = run.arriveFrom(type, A);
+      if (p && L.comp[0][cell(p.x, p.z)] !== L.big[0]) into++;
     }
-    return ok(out.every((r) => r.bad.length === 0 && r.open && r.into === 0), { out });
-  },
-});
+    out.push({ name, bad, open, into });
+  }
+  return { good: out.every((r) => r.bad.length === 0 && r.open && r.into === 0), out };
+}
 
 story('nav/flood-runs-off-the-frame-clock', {
-  about: 'The floor map floods from the jelly only when its square changes, at most 5 times a second, and a flood is spread over several frames: a still jelly costs no floods, and one crossing a square every frame for 2 s about 10.',
+  about: 'The floor map floods from the jelly only when its square changes, at most 5 times a second, and a flood is spread over several frames: a still jelly costs no floods, and one crossing a square every frame for 2 s about 10. With the jelly up on the kitchen counter or the sofa it floods from the open floor beside it, never the sealed gap under them, and arrivals all come out on the open floor.',
   setup() { setupFight({ bubbles: false, lash: false }); holdJelly(); },
   play() {
     const N = G().enemies.nav, P = G().player.position;
@@ -91,7 +86,8 @@ story('nav/flood-runs-off-the-frame-clock', {
     const c = N.floods, x0 = P.x;
     step(120, (i) => { P.x = x0 + ((i % 20) - 10) * CELL; });
     const moving = N.floods - c;
-    return ok(still === 0 && frames > 1 && frames < 30 && moving >= 4 && moving <= 11, { still, framesForOne: frames, movingFor2s: moving });
+    const up = floodsOpenFloorUp();
+    return ok(still === 0 && frames > 1 && frames < 30 && moving >= 4 && moving <= 11 && up.good, { still, framesForOne: frames, movingFor2s: moving, up: up.out });
   },
 });
 
