@@ -1,0 +1,87 @@
+name: Review gate
+
+# Decides from the changed files whether a pull request needs the other agent's review
+# (tools/review-gate.mjs, .claude/skills/cross-review/SKILL.md). Docs, notes, look values, bakes and
+# number-only content tunes pass at once. Anything else gets review:claude or review:antigravity
+# from the branch prefix, and passes once the pull request carries `reviewed`. A later push that
+# touches a reviewed path takes `reviewed` off again.
+#
+# Advisory until the owner sets the repository variable REVIEW_GATE_REQUIRED to true (and adds
+# "Review gate" to main's required checks): until then a missing review is a warning, not a failure.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Review gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.head_ref }}
+      ACTION: ${{ github.event.action }}
+      BEFORE: ${{ github.event.before }}
+      AFTER: ${{ github.event.after }}
+      REQUIRED: ${{ vars.REVIEW_GATE_REQUIRED == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: tools/review-gate.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Read the changed files
+        run: |
+          echo '[]' > files.json
+          for page in $(seq 1 30); do
+            gh api "repos/$GH_REPO/pulls/$PR/files?per_page=100&page=$page" > page.json
+            [ "$(jq length page.json)" = 0 ] && break
+            jq -s 'add' files.json page.json > all.json && mv all.json files.json
+          done
+          node tools/review-gate.mjs files.json "$BRANCH" > gate.json
+          cat gate.json
+      - name: A push after the review takes reviewed off
+        if: env.ACTION == 'synchronize'
+        run: |
+          labels="$(gh api "repos/$GH_REPO/issues/$PR/labels" --jq '.[].name')"
+          grep -qx reviewed <<<"$labels" || exit 0
+          gh api "repos/$GH_REPO/compare/$BEFORE...$AFTER" --jq '.files' > pushed.json 2>/dev/null || echo '[]' > pushed.json
+          [ "$(jq length pushed.json)" = 0 ] && echo '[{"filename":"unknown"}]' > pushed.json   # a force push: assume code changed
+          if [ "$(node tools/review-gate.mjs pushed.json "$BRANCH" | jq .review)" = true ]; then
+            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/reviewed" > /dev/null
+            echo "::notice::New commits touch reviewed code, so reviewed was taken off"
+          fi
+      - name: Label and decide
+        run: |
+          review="$(jq -r .review gate.json)"; label="$(jq -r .label gate.json)"
+          labels="$(gh api "repos/$GH_REPO/issues/$PR/labels" --jq '.[].name')"
+          # keep exactly the right review:* label
+          for old in review:claude review:antigravity; do
+            if [ "$old" != "$label" ] && grep -qx "$old" <<<"$labels"; then gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/$old" > /dev/null; fi
+          done
+          {
+            echo "## Review gate"
+            if [ "$review" != true ]; then echo "No review needed: docs, notes, look values, bakes or number tunes only."; exit 0; fi
+            grep -qx "$label" <<<"$labels" || gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
+            echo "Needs \`$label\` (cross-review skill) because:"
+            jq -r '.why[] | "- " + .' gate.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$review" != true ] && exit 0
+          if grep -qx reviewed <<<"$labels"; then echo "Reviewed."; exit 0; fi
+          msg="Waiting for the other agent's review ($label), then the label reviewed"
+          if [ "$REQUIRED" = true ]; then echo "::error::$msg"; exit 1; fi
+          echo "::warning::$msg (advisory: not blocking yet)"
