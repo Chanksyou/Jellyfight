@@ -134,6 +134,27 @@ for (const v of STAGE3.vents) {
   });
 }
 
+for (const v of STAGE3.vents) {
+  act3(`vent-ride-to-${v.to.replace('the ', '').replace(/ /g, '-')}-passes-through-nothing`, {
+    about: `The ride from the ${v.name.toLowerCase()} never carries the jelly through furniture on the way (only the last touch-down meets the surface).`,
+    setup() { fresh({ elites: false }); tp(v.at[0], 0.05, v.at[2], 0); },
+    play() {
+      const { player, world } = G();
+      const out = { hit: false, distance: 0, normal: V(0, 0, 0), point: V(0, 0, 0) }, prev = V(0, 0, 0), d = V(0, 0, 0), hits = [];
+      let flew = false;
+      for (let i = 0; i < 400; i++) {
+        prev.copy(player.position);
+        step(1);
+        const f = player.flight;
+        if (f) flew = true; else if (flew) break;
+        d.copy(player.position).sub(prev);
+        if (f && f.t / f.T < 0.8 && d.lengthSq() > 1e-10 && world.sweepSphere(prev, d, 0.02, out)) hits.push(r3(player.position));
+      }
+      return ok(flew && !hits.length, { flew, hits: hits.slice(0, 5) });
+    },
+  });
+}
+
 act3('shark-wakes-when-time-runs-out', {
   about:'The bed arena now spawns the rigged Great White One, clears the elites and shows its Health bar.',
   setup(){fresh({elites:false});},

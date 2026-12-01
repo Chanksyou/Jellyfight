@@ -79,13 +79,14 @@ export class Player {
   }
 
   // Ride the air from a vent to `to` (a surface point). The arc is scripted, not simulated,
-  // so it always lands: straight up first, then over and down onto the surface.
-  launch(to) {
+  // so it always lands: straight up first, then over and down onto the surface. `over` is the height
+  // of the highest edge between the vent and `to` (a rim): the arc climbs above it before moving across.
+  launch(to, over = 0) {
     const from = this.position.clone();
     to = new THREE.Vector3(...to);
-    const apex = Math.max(from.y, to.y) + 0.06;
+    const apex = Math.max(from.y, to.y, over) + 0.06;
     const T = 0.8 + (apex - from.y) * 0.35 + Math.hypot(to.x - from.x, to.z - from.z) * 0.8;
-    this.flight = { from, to, apex, T, t: 0 };
+    this.flight = { from, to, apex, T, t: 0, over };
     this.velocity.set(0, 0, 0);
     this.grounded = false;
     this.avatar?.pulse?.();
@@ -100,7 +101,7 @@ export class Player {
     const xz = sm(0.5, 1, u);                                    // move over only once clear of the edge
     const y = u < rise
       ? f.from.y + (f.apex - f.from.y) * (1 - (1 - u / rise) ** 2)
-      : f.apex + (f.to.y - f.apex) * ((u - rise) / (1 - rise)) ** 2;
+      : f.apex + (f.to.y - f.apex) * (f.over ? xz * xz : ((u - rise) / (1 - rise)) ** 2);   // over a rim: come down only as you cross it
     const prev = this.position.clone();
     this.position.set(f.from.x + (f.to.x - f.from.x) * xz, y, f.from.z + (f.to.z - f.from.z) * xz);
     this.velocity.copy(this.position).sub(prev).divideScalar(Math.max(dt, 1e-4));
@@ -124,7 +125,7 @@ export class Player {
     this.jumpMul = env.jumpMul ?? 1;
     this.gliding = false;
 
-    if (!this.flight && env.vent) this.launch(env.vent.land);
+    if (!this.flight && env.vent) this.launch(env.vent.land, env.vent.over);
     if (this.flight) {
       input.consumeJump();
       this.updateFlight(dt);
