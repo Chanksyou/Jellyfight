@@ -212,12 +212,23 @@ verification across all player attack families.
 
 ## Agent skills
 
+### Cross-review
+
+The other agent reviews any pull request that changes code (`src/`, `worker/`, `tests/`,
+`tools/`, `.github/`, `index.html`, `vendor/`, new `content/*.kdl` entries) before it
+merges; docs, notes, `look.css` numbers and number-only content tunes merge on green Game
+checks alone. The "Review gate" check labels the pull request `review:claude` or
+`review:antigravity` from its branch prefix and passes once it carries `reviewed`. The
+reviewer follows [cross-review](.claude/skills/cross-review/SKILL.md) and never pushes to
+the author's branch. A Claude author whose pull request has no review 2 hours after its
+label asks the coordinator for a fresh thread on another model to stand in.
+
 ### Game toolkit
 
 For combat design/feel reviews, phone performance investigations, and playtest
 analysis, use the focused [game toolkit](docs/agents/game-toolkit.md). Shared
 workflows live in `.claude/skills/jelly-*/SKILL.md`; `.agents/skills/` provides
-Codex discovery entries. Load only the workflow relevant to the request.
+discovery entries for Antigravity and Codex. Load only the workflow relevant to the request.
 
 ### Motion design
 
