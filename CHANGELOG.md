@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v790 makes the jelly's auto-attacks (tentacles, bubbles, Elements and the Light Beam) skip bugs hiding behind a wall or furniture and pick one in the open instead.
+
 v789 fixes bugs coming out of the sealed gap under the kitchen cabinets (and under the sofa) and getting stuck there: with the jelly up on the counters or the sofa, the floor map now starts from the open floor beside it.
 
 v788 makes a bug the Prism Jelly's Light Beam kills shatter into white, cyan and violet crystal shards along the beam, with a glassy crack, and keeps Crystal Web's crystals down when you take a Treasure or card.
