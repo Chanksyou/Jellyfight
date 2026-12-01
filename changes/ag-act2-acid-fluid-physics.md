@@ -1,1 +1,0 @@
-upgrades Act 2's Clog bathtub acid with interactive shallow-water fluid physics: rising spout/drain ripples, porcelain wall meniscus, wave-coupled ducks and bubbles, unified whirlpool funnel, and draining suction vortex.
