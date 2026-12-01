@@ -1004,6 +1004,34 @@ story('engine/sound-comes-back-on-the-first-tap-after-an-act-change', {
   },
 });
 
+story('engine/sound-comes-back-after-the-browser-stops-it', {
+  about: 'Mid-run the browser can stop sound by itself (another app takes the speakers, headphones change, the computer sleeps): the next click or key turns it back on, with nothing else asking.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const S = await import('../sfx.js');
+    unlockAudio();
+    const ctx = S.audio().ctx, wait = () => new Promise((r) => setTimeout(r, 100));
+    await ctx.resume();
+    await ctx.suspend();                          // the browser stopping it, not a reload
+    await wait();
+    const stopped = ctx.state;
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+    await wait();
+    return ok(stopped === 'suspended' && ctx.state === 'running', { stopped, after: ctx.state });
+  },
+});
+
+story('engine/the-m-key-says-it-turned-sound-off', {
+  about: 'M mutes everything: it says so on screen ("Sound off"), so a stray M never reads as the sound cutting out, and a second M says "Sound on".',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const S = await import('../sfx.js'), toast = document.querySelector('#hud .toast');
+    const press = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); return { muted: S.isMuted(), text: toast.textContent, on: toast.classList.contains('on') }; };
+    const off = press(), on = press();
+    return ok(off.muted && off.on && off.text.startsWith('Sound off') && !on.muted && on.text === 'Sound on', { off, on });
+  },
+});
+
 story('engine/each-act-has-its-own-music', {
   about: 'Exploring acts 1, 2 and 3 plays each act\'s own song (its stage\'s `music`): "Puddle Drift", "Ephyra Tide", "Medusa Bloom", three different songs that all exist.',
   setup() { fresh({ elites: false }); },

@@ -252,8 +252,11 @@ export function unlock() {
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // the browser can stop sound mid-run (another app takes the speakers, headphones change, the computer
+      // sleeps; Safari calls it 'interrupted'): the next tap, click or key turns it back on
+      ctx.addEventListener('statechange', () => { if (ctx.state === 'suspended' || ctx.state === 'interrupted') unlockOnGesture(); });
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
     if (!muted) loadFireFlight();
     loadWanted();
   } catch { /* no audio: the game still works */ }
@@ -263,11 +266,16 @@ export function unlock() {
 // game reloaded into (the next act): the reload lost the tap that allowed sound. Browsers only let
 // sound start on a pointerup, touchend, click or keydown, not on a finger's pointerdown.
 const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'];
+let listening = false;
 export function unlockOnGesture() {
-  const done = () => { if (ctx?.state === 'running') for (const g of GESTURES) removeEventListener(g, on, true); };
+  if (listening) return;
+  listening = true;
+  const done = () => { if (ctx?.state === 'running') { listening = false; for (const g of GESTURES) removeEventListener(g, on, true); } };
   const on = () => { unlock(); ctx?.resume().then(done, () => {}); };
   for (const g of GESTURES) addEventListener(g, on, true);
 }
+// coming back to the page: a context the browser stopped while it was away starts again if the browser lets it
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running' && ctx.state !== 'closed' && at === null) ctx.resume().catch(() => {}); });
 
 // the audio context and master volume, for the music (music.js); null until unlocked
 export const audio = () => (ctx ? { ctx, master } : null);
