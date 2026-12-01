@@ -122,7 +122,7 @@ story('treasures/touch-zap', {
 });
 
 story('treasures/charged-shot', {
-  about: 'charged-shot "rooted" 2 strike=0.2 (Storm Cell): standing still 2 s charges the next lightning shot, which also strikes every bug within 20 cm of where it lands for 2x its damage, then starts again from none; moving breaks the charge. "moving" 3 chain=3 (Static Charge) arcs the shot to 3 more bugs after 3 s at full speed. A charge needs strike= or chain=.',
+  about: 'charged-shot "rooted" 2 strike=0.2 (Storm Cell): standing still 2 s charges the next lightning shot, which also strikes every bug within 20 cm of where it lands for 2x its damage, then starts again from none; moving breaks the charge. "moving" 3 chain=3 (Static Charge) arcs the shot to 3 more bugs after 3 s at full speed. A charge needs a time above 0 (strike= and chain= may both be 0: a Light Beam\'s charge needs neither).',
   setup() { setupFight({ types: 'lightning' }); },
   play() {
     const { run, player } = G(), B = run.bubbles;
@@ -159,8 +159,8 @@ story('treasures/charged-shot', {
     jumps.length = 0;
     shoot(); land();
     const plain = jumps.length;
-    const bad = mistake('charged-shot "rooted" 2') || '';
-    return ok(early && ready && spent && strike && resting && notYet && moved && broken && charged === 6 && plain === 3 && /needs strike= or chain=/.test(bad), { early, ready, spent, struck: struck.map((d) => d.amount), strike, resting, notYet, moved, broken, charged, plain, bad });
+    const bad = mistake('charged-shot "rooted" 0 strike=0.2') || '';
+    return ok(early && ready && spent && strike && resting && notYet && moved && broken && charged === 6 && plain === 3 && /seconds must be above 0/.test(bad), { early, ready, spent, struck: struck.map((d) => d.amount), strike, resting, notYet, moved, broken, charged, plain, bad });
   },
 });
 

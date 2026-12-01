@@ -1130,6 +1130,7 @@ async function warmUp() {
   const warmBubbles = [run.bubbles.mesh(), run.bubbles.mesh(run.bubbles.tint.gold)];   // the soap film (one program, one batch)
   warmBubbles.forEach((m) => { m.position.copy(P).setY(P.y + 0.03); m.scale.setScalar(0.01); });
   const warmLooks = run.bubbles.looks.warm(P.clone().setY(P.y + 0.03));   // every element projectile
+  const warmBeam = run.bubbles.beams.warm(P.clone().setY(P.y + 0.03));   // the Prism Jelly's Light Beam (one program, one batch)
   const warmFx = [new THREE.Mesh(run.bubbles.puddleGeo, run.bubbles.acidMat)];
   warmFx.forEach((m) => { m.position.copy(P); scene.add(m); });
   temp[0].markT = temp[0].freezeT = 1;          // Sticky Note and Ice Cube looks (also warms enemies.frostMat instanced)
@@ -1176,6 +1177,7 @@ async function warmUp() {
   run.roomTreasures[0].hide();
   warmBubbles.forEach((m) => { m.visible = false; run.bubbles.pool.push(m); });
   warmLooks.forEach((m) => run.bubbles.looks.release(m));
+  if (warmBeam) run.bubbles.beams.drop(warmBeam);
   warmFx.forEach((m) => scene.remove(m));
   // (its materials stay: disposing them would throw away the shaders just built, and act 4's arena
   // starts its real Encore at once, which then built them mid-fight)

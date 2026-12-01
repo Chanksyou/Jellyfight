@@ -122,6 +122,8 @@ export class BubbleLooks {
       color: C(LOOK.color('signal-color', '#7fe0ff')), core: C(LOOK.color('signal-core', '#e6f8ff')), trail: C(LOOK.color('signal-trail', '#a98bff')),
       length: LOOK.num('signal-length', 2.8), trailLife: LOOK.num('signal-trail-life', 0.16),
     };
+    // the Prism Jelly's Light Beam (content/look.css --prism-*; the beam itself is prism-beam.js): its gather, launch and contact
+    this.prism = { color: C(LOOK.color('prism-color', '#a8f4ff')), core: C(LOOK.color('prism-core', '#ffffff')), violet: C(LOOK.color('prism-violet', '#b69cff')) };
     const ball = new THREE.IcosahedronGeometry(1, 2);
     const boil = (m, o) => (fx?.showcase ? fireLooks.churn(m, o) : m);
     const flake = new THREE.CircleGeometry(1, 6), crystal = new THREE.OctahedronGeometry(1, 0), iceMat = new THREE.MeshStandardMaterial({ color: 0xaee6ff, emissive: 0x1a8aff, emissiveIntensity: 1.3, roughness: 0.08, metalness: 0.3, flatShading: true });
@@ -260,7 +262,7 @@ export class BubbleLooks {
   // each element's own colours for its gather, launch and contact: [main, bright accent]
   tones(el) {
     const F = this.fire;
-    return { fire: [F.flame, F.core], lightning: [COL.bolt, COL.spark], ice: [COL.frost, COL.snow], acid: [COL.acid, COL.drip], poison: [this.pz.blob, this.pz.bright], glitter: [COL.glitter[0], COL.glitter[1]], signal: [this.sig.color, this.sig.core] }[el] || [COL.snow, COL.snow];
+    return { fire: [F.flame, F.core], lightning: [COL.bolt, COL.spark], ice: [COL.frost, COL.snow], acid: [COL.acid, COL.drip], poison: [this.pz.blob, this.pz.bright], glitter: [COL.glitter[0], COL.glitter[1]], signal: [this.sig.color, this.sig.core], prism: [this.prism.color, this.prism.core] }[el] || [COL.snow, COL.snow];
   }
 
   // anticipation: motes of the element drawn in to the bell, tighter and brighter as `k` nears 1
@@ -315,6 +317,9 @@ export class BubbleLooks {
     } else if (el === 'signal') {   // a crisp ping: a bright point, a cool ring of light opening round it
       glow.emit(pos, a, r * 6, r * 4, 0.14, 0.6);
       this.fx.ring(_p.copy(pos), this.sig.color.getHex(), r * 5, 0.25);
+    } else if (el === 'prism') {   // a crisp point of light (the 4-point star is the beam's: bubbles.js beam), cool cyan opening round it
+      glow.emit(pos, a, r * 5, r * 3, 0.12, 0.7);
+      glow.emit(pos, this.prism.violet, r * 3, r * 6, 0.18, 0.35);
     } else if (el === 'glitter') {
       glow.emit(pos, a, r * 5, r * 3, 0.16, 0.6);
       for (let k = 0; k < 8; k++) glow.emit(_p.copy(pos).add(_v.randomDirection().multiplyScalar(r * 2)), COL.glitter[k % 5], r * 0.5, 0, 0.9 + Math.random() * 0.6, 1, _a.set((Math.random() - 0.5) * 0.05, 0.03, (Math.random() - 0.5) * 0.05), 0.05);   // twinkles drifting down

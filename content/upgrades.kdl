@@ -438,3 +438,47 @@ upgrade "thickGlass" jelly="summoner" name="Thick Glass" icon="🔮" text="Littl
     turret-up health=2 time=1.5 more-time=8
     stat range 30 percent=#true
 }
+
+// --- Prism: the Light Beam (docs/jelly-types/types/prism.md). Numbers are starting values. Most are the beam's own
+// numbers (element-up "prism", ELEMENT_BASE.prism in src/words.js); Crystal Web and Afterimage are prism-node, Steady
+// Lens is charged-shot, Whiteout's sure Crits are next-crits
+upgrade "backboard" jelly="prism" name="Backboard" icon="🏀" text="Light Beams go on to the wall behind and bounce off it at the nearest bug within 25 cm for 30% more damage." {
+    element-up "prism" bounce=1
+}
+upgrade "crystalWeb" jelly="prism" name="Crystal Web" icon="🕸️" text="Every 5 s of moving: a crystal for 15 s, up to 3 at once. On each Light Beam: every crystal fires one at the nearest bug within 25 cm for 50% of the hit." {
+    prism-node every=5 time=15 most=3 range=0.25 dmg=0.5
+}
+upgrade "splitSpectrum" jelly="prism" name="Split Spectrum" icon="🌈" text="On a Crit: 4 rays, not 2, reaching 50% farther." {
+    element-up "prism" rays=2 rayReach=1.5
+}
+upgrade "farFocus" jelly="prism" name="Far Focus" icon="🔭" text="+25% Range. Light Beams aim at the farthest bug (Elites and the Boss first) and do up to 60% more damage at the end of Range, not 10%." {
+    stat range 25 percent=#true
+    element-up "prism" farthest=1 far=0.5
+}
+upgrade "steadyLens" jelly="prism" name="Steady Lens" icon="🔍" text="After 1 s standing still: your next Light Beam is a Crit, 2x as wide, and goes through every bug in its line." {
+    charged-shot "rooted" 1
+}
+upgrade "shatterLight" jelly="prism" name="Shatter Light" icon="💠" text="On a Crit kill: 4 more rays all round, each hitting a bug within 18 cm for 45% of the hit." {
+    element-up "prism" killRays=4
+}
+upgrade "ribbonBeam" jelly="prism" name="Ribbon Beam" icon="🎀" text="Light Beams hang for 0.6 s, hitting bugs that cross them for 0.8x Attack damage a second." {
+    element-up "prism" linger=0.6
+}
+upgrade "focusLock" jelly="prism" name="Focus Lock" icon="🎯" text="+15% damage per hit in a row on one bug, up to +120%." {
+    focus-ramp 0.15 most=1.2
+}
+upgrade "burstRay" jelly="prism" name="Burst Ray" icon="✴️" text="Every 3rd shot: 3 Light Beams 0.1 s apart, each for 60% of the hit." {
+    element-up "prism" burst=3 burstEvery=3
+}
+upgrade "dazzle" jelly="prism" name="Dazzle" icon="📸" text="On a Crit: Stuns bugs within 8 cm for 0.8 s. Elites and the Boss too, for 0.1 s." {
+    element-up "prism" dazzle=0.08
+}
+upgrade "afterimage" jelly="prism" name="Afterimage" icon="👻" text="Every 4 s of moving: a light node for 4 s. Your next Light Beam also fires from it at the nearest bug within 39 cm for 70% of the hit." {
+    prism-node every=4 time=4 most=1 range=0.39 dmg=0.7 once=#true
+}
+upgrade "whiteout" jelly="prism" name="Whiteout" icon="⚪" text="When hit: shoves bugs within 15 cm 8 cm away, and your next 2 Light Beams are Crits. 6 s cooldown." {
+    when-hit cooldown=6 {
+        ring 0.15 dmg=0 push=0.08 color="#e8ffff"
+        next-crits 2
+    }
+}

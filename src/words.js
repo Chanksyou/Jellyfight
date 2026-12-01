@@ -1037,6 +1037,7 @@ export function newMods() {
     turretOn: [],                    // turret-on: { when, every, effects } what goes off where one stands
     turretUp: { rate: 1, most: 0, health: 1, time: 1, perElement: 0, crit: 0, critMult: 2, addTime: 0 },   // turret-up (copies: multiply, add)
     turretRelay: null,               // turret-relay: { radius, dmg } your shots passing one take its Element
+    prismNodes: [],                  // prism-node: { every, time, most, range, dmg, once } light nodes that fire with your Light Beam (bubbles.js)
   };
 }
 
@@ -1045,7 +1046,7 @@ const scopes = (by, where) => {
   if (!BY.includes(by)) throw new Error(`${where}: by= must be one of ${BY.join(', ')}`);
   return by === 'all' ? ['bubbles', 'tentacles', 'splash'] : [by];
 };
-const ELEMENT_IDS = ['fire', 'lightning', 'ice', 'acid', 'wind', 'glitter', 'poison', 'signal'];   // poison: the Poison jelly type's attack only (it replaces acid there); signal: the Summoner Jelly's
+const ELEMENT_IDS = ['fire', 'lightning', 'ice', 'acid', 'wind', 'glitter', 'poison', 'signal', 'prism'];   // poison: the Poison jelly type's attack only (it replaces acid there); signal: the Summoner Jelly's; prism: the Prism Jelly's Light Beam
 const TURRET_ELEMENTS = ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter'];   // what turret-element can give a little jelly
 
 // The statuses a bug can have, as status-damage, status-taken and on-kill-of name them. Each has a
@@ -1080,9 +1081,18 @@ export const ELEMENT_BASE = {
   // the Summoner Jelly's Signal Shot (docs/jelly-types/types/summoner.md): a fast light dart that Signals the bug it
   // hits for `signal` s (one bug at a time); little jellies shoot a Signalled bug first and hit it `signalMore` harder
   signal: { signal: 3, signalMore: 0.25, speed: 1.4 },
+  // the Prism Jelly's Light Beam (docs/jelly-types/types/prism.md): beam=1 lands at once along a ray (bubbles.js beam), up to
+  // `far` more damage at the end of its Range; a Crit splits into `rays` rays `rayAngle` degrees either side, each hitting
+  // the first other bug within `rayReach` m for `rayDmg` of the hit
+  // Its Attack upgrades' numbers (content/upgrades.kdl, element-up "prism"): bounce off walls at the nearest bug within
+  // bounceReach m, bounceMore harder (Backboard); farthest=1 aims at the farthest bug (Far Focus); killRays more rays all
+  // round on a Crit kill (Shatter Light); linger s the beam hangs, hitting bugs that cross it for lingerDps x the hit a
+  // second (Ribbon Beam); every burstEvery-th volley is `burst` beams 0.1 s apart for burstDmg each (Burst Ray); a
+  // Crit Stuns bugs within dazzle m for dazzleStun s (Dazzle)
+  prism: { beam: 1, far: 0.1, rays: 2, rayDmg: 0.45, rayReach: 0.18, rayAngle: 28, bounce: 0, bounceReach: 0.25, bounceMore: 0.3, farthest: 0, killRays: 0, linger: 0, lingerDps: 0.8, burst: 0, burstEvery: 0, burstDmg: 0.6, dazzle: 0, dazzleStun: 0.8 },
 };
 // element-up numbers that add (the rest multiply)
-export const ELEMENT_ADD = new Set(['count', 'pierce', 'chain', 'burnTime', 'puddleTime', 'puddles', 'frost', 'slow', 'slowedMul', 'frostbite', 'chillPierce', 'grow', 'falloff', 'angle', 'revisit', 'stunFirst']);
+export const ELEMENT_ADD = new Set(['rays', 'far', 'bounce', 'farthest', 'killRays', 'linger', 'burst', 'burstEvery', 'dazzle', 'count', 'pierce', 'chain', 'burnTime', 'puddleTime', 'puddles', 'frost', 'slow', 'slowedMul', 'frostbite', 'chillPierce', 'grow', 'falloff', 'angle', 'revisit', 'stunFirst']);
 // What each of those numbers is, for the balance editor
 export const ELEMENT_HINTS = {
   rate: 'shots a second', dmg: 'damage per hit (× attack damage)', count: 'extra shots at once', pierce: 'enemies each shot goes through',
@@ -1096,6 +1106,9 @@ export const ELEMENT_HINTS = {
   width: 'splash width', splash: 'splash damage', slow: 'slow seconds',
   frostbite: 'Chill damage a second, as a share of the hit', chillPierce: 'shards fly through already Chilled bugs (1 = on)', grow: 'how much a shard grows with each bug it hits',
   poison: 'Poison damage a second', poisonTime: 'seconds a Poison stack lasts', poisonStacks: 'Poison stacks one bug can hold',
+  bounce: 'times a Light Beam bounces off a wall', bounceReach: 'how far from the wall it finds a bug (m)', bounceMore: 'extra damage after a bounce', farthest: 'aims at the farthest bug (1 = on)', killRays: 'rays all round on a Crit kill',
+  linger: 'seconds a beam hangs in the air', lingerDps: 'hanging beam damage a second (x the hit)', burst: 'beams in a burst', burstEvery: 'every Nth volley is a burst', burstDmg: 'each burst beam\'s share of the hit', dazzle: 'Crit Stun radius (m)', dazzleStun: 'Crit Stun seconds',
+  far: 'extra damage at the end of Range (0.1 = 10%)', rays: 'rays a Crit splits into', rayDmg: 'each ray\'s share of the hit', rayReach: 'how far a ray reaches (m)', rayAngle: 'degrees each ray turns off the beam',
   signal: 'seconds a Signal lasts', signalMore: 'extra damage little jellies do to the Signalled bug (0.25 = 25%)',
 };
 export const elementParams = (id) => ({ ...ELEMENT_BASE.common, ...ELEMENT_BASE[id] });
@@ -1242,6 +1255,15 @@ export const TIMED_WORDS = {
       return { kind: 'blob', ...p };
     },
   },
+  // --- the Prism Jelly's Attack upgrades
+  'next-crits': {
+    doc: 'Your next `count` Light Beams (the Prism Jelly\'s) are Crits. Copies add.',
+    args: ['count'],
+    make: ([n]) => {
+      if (!(Number.isInteger(n) && n > 0)) throw new Error('next-crits: count must be a whole number above 0');
+      return { kind: 'next-crits', count: n };
+    },
+  },
   // --- Glitter's Attack upgrades (P8e)
   'next-attack': {
     doc: 'Your next attack (an Element shot) is a bigger one: its splash or burst `width` times as wide, `size` times bigger and `dmg` times the damage. The bell glows while it waits.',
@@ -1320,7 +1342,7 @@ export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'cri
 
 // When a `while` holds (Run.S checks it each time the stats are read)
 // the extra pieces adorn can add (src/adornments.js builds each)
-export const ADORNMENTS = ['sail', 'halo', 'moon-ring', 'mane', 'fronds', 'rebound-bands', 'mirage-rim', 'flaming-feet', 'ember', 'barbs', 'toxin', 'frost', 'storm', 'gale', 'sparkle', 'beacon', 'fangs'];   // fangs: Bloody Fangs'; ember, barbs, toxin, frost, storm, gale, sparkle, beacon: the Fire, Tentacle, Poison, Ice, Lightning, Wind, Glitter and Summoner jelly types' looks (content/jellies.kdl adorn=)
+export const ADORNMENTS = ['sail', 'halo', 'moon-ring', 'mane', 'fronds', 'rebound-bands', 'mirage-rim', 'flaming-feet', 'ember', 'barbs', 'toxin', 'frost', 'storm', 'gale', 'sparkle', 'beacon', 'facets', 'fangs'];   // fangs: Bloody Fangs'; ember, barbs, toxin, frost, storm, gale, sparkle, beacon, facets: the Fire, Tentacle, Poison, Ice, Lightning, Wind, Glitter, Summoner and Prism jelly types' looks (content/jellies.kdl adorn=)
 
 export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 'unhurt', 'wet'];   // lit: inside a night-light's glow; unhurt: no hit taken for 4 s (run.js UNHURT); wet: on one of your puddles
 
@@ -1349,7 +1371,7 @@ export const TREASURE_WORDS = {
   'golden-bubble': { doc: 'Every `every`th attack (a bubble, an Element shot or a tentacle sting) is golden and does `mult` times damage; a bug a golden attack finishes off drops a big gold XP gem worth `coin` times its XP (0 for none).', props: { every: 10, mult: 5, coin: 0 }, make: (_, p) => (m) => { m.bubbles.golden = p; m.hits.tentacles.golden = p; } },
   'giant-bubble': { doc: 'Every `every`th bubble also blows a giant one: `size` times bigger, `dmg` times the damage, `speed` times as fast.', props: { every: 6, size: 2.5, dmg: 4, speed: 0.6 }, make: (_, p) => (m) => { m.bubbles.giant = p; } },
   'element-up': {
-    doc: 'Upgrades one element attack (its base treasure must be owned to be offered: needs="…" on the treasure). Any of its numbers (ELEMENT_BASE in words.js): count, pierce, chain, burnTime, puddleTime, puddles, frost, slow, slowedMul, frostbite, chillPierce, grow, revisit and stunFirst add; the rest multiply. E.g. element-up "fire" burn=1.5 burnTime=2.',
+    doc: 'Upgrades one element attack (its base treasure must be owned to be offered: needs="…" on the treasure). Any of its numbers (ELEMENT_BASE in words.js): count, pierce, chain, burnTime, puddleTime, puddles, frost, slow, slowedMul, frostbite, chillPierce, grow, revisit, stunFirst, and the Light Beam\'s rays, far, bounce, farthest, killRays, linger, burst, burstEvery and dazzle add; the rest multiply. E.g. element-up "fire" burn=1.5 burnTime=2.',
     args: ['name'],
     props: Object.fromEntries([...new Set(Object.values(ELEMENT_BASE).flatMap((o) => Object.keys(o)))].map((k) => [k, null])),
     make: ([name], p) => {
@@ -1591,6 +1613,14 @@ export const TREASURE_WORDS = {
     make: ([s], p) => { const st = status(s, 'status-taken'); return (m) => { m.statusTaken.push({ status: st, less: p.less }); }; },
   },
   // --- the little jellies (Jelly Mould, src/turrets.js): the Summoner Jelly's Attack upgrades
+  'prism-node': {
+    doc: 'Every `every` s you keep moving, a light node is set down where you are for `time` s, up to `most` at once (the oldest goes). Each time you fire a Light Beam (the Prism Jelly\'s), every node fires one too, at the nearest bug within `range` m of it, for `dmg` of the hit (0.5 = 50%); with once=#true the node is then gone. Copies are each their own.',
+    props: { every: 5, time: 10, most: 3, range: 0.25, dmg: 0.5, once: false },
+    make: (_, p) => {
+      if (!(p.every > 0 && p.time > 0 && Number.isInteger(p.most) && p.most > 0 && p.range > 0 && p.dmg > 0)) throw new Error('prism-node: every, time, range and dmg above 0, most a whole number above 0');
+      return (m) => { m.prismNodes.push({ ...p }); };
+    },
+  },
   'turret-element': {
     doc: 'Little jellies fire `element` (fire, lightning, ice, poison, wind or glitter: its starting numbers) in place of your jelly type\'s attack. With more than one, each little jelly set down takes the next in turn.',
     args: ['element'],
@@ -1915,12 +1945,12 @@ export const TREASURE_WORDS = {
     },
   },
   'charged-shot': {
-    doc: 'Hold `when` ("rooted": standing still on the ground, or "moving": swimming at full speed) for `seconds` and your next lightning shot is charged: it also strikes every bug within `strike` m of where it lands for `dmg` times its damage, and arcs to `chain` more bugs. Then it starts again from none.',
+    doc: 'Hold `when` ("rooted": standing still on the ground, or "moving": swimming at full speed) for `seconds` and your next lightning shot is charged: it also strikes every bug within `strike` m of where it lands for `dmg` times its damage, and arcs to `chain` more bugs. A charged Light Beam (the Prism Jelly\'s) is a Crit, 2x as wide, and goes through every bug in its line. Then it starts again from none.',
     args: ['when', 'seconds'],
     props: { strike: 0, chain: 0, dmg: 2 },
     make: ([when, seconds], p, where) => {
       if (!['rooted', 'moving'].includes(when)) throw new Error(`charged-shot: when must be rooted or moving, not "${when}"`);
-      if (!(seconds > 0 && p.strike >= 0 && Number.isInteger(p.chain) && p.chain >= 0 && p.dmg > 0 && (p.strike > 0 || p.chain > 0))) throw new Error('charged-shot: seconds must be above 0, and it needs strike= or chain=');
+      if (!(seconds > 0 && p.strike >= 0 && Number.isInteger(p.chain) && p.chain >= 0 && p.dmg > 0)) throw new Error('charged-shot: seconds must be above 0, strike 0 or more, chain a whole number');
       return (m, copy = 0) => { m.charged.push({ when, time: seconds, strike: p.strike, chain: p.chain, dmg: p.dmg, key: `${where}#${copy}` }); };
     },
   },

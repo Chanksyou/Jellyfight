@@ -42,6 +42,7 @@ import { elementParams, newMods } from './words.js';
 import { rollChance } from './chance.js';
 import { BubbleLooks, WIND_ARC, AcidMaterial } from './bubble-looks.js';
 import { bubbleFilm } from './bubble-film.js';
+import { PrismBeams } from './prism-beam.js';
 
 const SPEED = 0.57;          // m/s: faster than you swim (0.42), slow enough to see them in the air
 const RADIUS = 0.0065;       // m, at attack size 1
@@ -57,6 +58,8 @@ export const ELEMENTS = [
   { id: 'poison', color: 0x4ff0a0, text: '#9dffc8' },   // a cool friendly green, never the Clog's violet acid
   // the Summoner Jelly's Signal Shot (content/look.css --signal-*): a cool cyan-violet, friendly
   { id: 'signal', color: new THREE.Color(LOOK.color('signal-color', '#7fe0ff')).getHex(), text: LOOK.color('signal-core', '#e6f8ff') },
+  // the Prism Jelly's Light Beam (content/look.css --prism-*): white-hot and ice cyan, friendly, never the butterfly's hot rainbow
+  { id: 'prism', color: new THREE.Color(LOOK.color('prism-color', '#a8f4ff')).getHex(), text: LOOK.color('prism-crit', '#e8ffff') },
 ];
 const EL = Object.fromEntries(ELEMENTS.map((e) => [e.id, { ...e, glow: new THREE.Color(e.color) }]));
 const GOLD = new THREE.Color(0xffd86a);
@@ -125,6 +128,14 @@ export class Bubbles {
     this.shellLook = { time: LOOK.num('bubble-pop-time', 0.08), grow: LOOK.num('bubble-pop-grow', 0.2), miss: LOOK.num('bubble-pop-miss', 0.6), gap: LOOK.num('bubble-chain-gap', 0.04), wobble: LOOK.num('bubble-trap-wobble', 0.06) };
     this.shells = []; this.shellPool = [];   // popped bubbles' films, tearing open for a moment before they go back to the pool
     this.looks = new BubbleLooks(scene, fx);   // the element projectiles
+    this.beams = new PrismBeams(scene);        // the Prism Jelly's Light Beams (beam): one draw for all of them
+    this.beamWidth = LOOK.num('prism-width', 0.0035);
+    this.ribbons = [];                 // Ribbon Beam (linger): { a, b, t, dps, tick, skip, w } beams hanging in the air
+    this.nodes = [];                   // prism-node: { at, t, m } light nodes on the floor
+    this.nodeT = [];                   // seconds moved since each prism-node's last node
+    this.sureCrits = 0;                // next-crits: Light Beams still to come that are sure Crits
+    this.beamVolleys = 0;              // Light Beam volleys fired (Burst Ray counts them)
+    this.queued = [];                  // Burst Ray: { t, id, P } Light Beams still to fire, t s from now
     this.clock = 0;
     this.burning = new Map();          // enemy -> seconds of fire left
     this.frostbitten = new Map();      // enemy -> { dps, t }: Chill that hurts (element-up ice frostbite)
@@ -164,6 +175,9 @@ export class Bubbles {
     this.puddles.forEach((p) => { this.scene.remove(p.m); this.puddlePool.push(p.m); });
     this.puddles = [];
     this.signalled = null;
+    this.beams.clear();
+    for (const n of this.nodes) this.beams.unnode(n.m);
+    this.ribbons.length = 0; this.nodes.length = 0; this.queued.length = 0; this.nodeT.length = 0; this.sureCrits = 0; this.beamVolleys = 0;
     this.timer = 0;
     this.elTimers = {};
     this.volleys = 0;
@@ -222,6 +236,7 @@ export class Bubbles {
   // kind fires only that Element, as the main attack (mainParams); 'tentacle' fires nothing here.
   update(dt, origin, stats, mods, paused = false, attack = null) {
     this.origin = origin;              // where the polyps (adornments.js) circle
+    this._stats = stats;               // (a Light Beam pops with them: beam)
     const main = attack && EL[attack.kind] ? attack.kind : null;
     this.hit = attack?.hit ?? 1;
     this.main = main;
@@ -269,6 +284,15 @@ export class Bubbles {
         if (t >= 1) { if (this.elementVolley(id, P, origin, stats, mods)) { t -= 1; this.onAttack?.(); } else t = 1; }
       }
       this.elTimers[id] = Math.min(t, 1);
+    }
+    if (main && EL[main] && this.mainParams(main, mods).beam) {
+      this.tickNodes(dt, origin, mods.prismNodes);   // (a run with none clears what was down)
+      for (let i = this.queued.length - 1; i >= 0; i--) {   // Burst Ray's beams still to fire
+        const Q = this.queued[i];
+        if ((Q.t -= dt) > 0) continue;
+        this.queued.splice(i, 1);
+        this.elementVolley(Q.id, Q.P, origin, stats, mods);
+      }
     }
     this.fly(dt, stats, mods);
     this.effects(dt, stats, mods);
@@ -345,7 +369,7 @@ export class Bubbles {
     this.mods = mods;   // blow reads shot-speed from it
     const near = this.inRange(origin, stats.range * P.range);
     if (!near.length) return false;
-    const target = near[0];
+    const target = P.farthest ? this.farthest(near) : near[0];   // Far Focus: a Light Beam's aims at the farthest
     const n = Math.max(1, Math.round(stats.bubbles)), count = n + Math.round(P.count);
     let each = stats.bubbleDamage * this.share(n, mods);
     const dir = this.enemies.center(target).sub(origin).setY(0);
@@ -354,7 +378,7 @@ export class Bubbles {
     const spread = (Math.random() - 0.5) * 0.12;
     // a lightning shot can be a big bolt (nth-attack) and can spend a charge (charged-shot): it arcs
     // harder, farther or to more bugs, or strikes everything round where it lands
-    let ep = P, size = stats.bubbleSize, big = null, strike = null, speed = P.speed;
+    let ep = P, size = stats.bubbleSize, big = null, strike = null, speed = P.speed, charged = false;
     if (id === 'lightning') {
       big = this.nth(mods, ++this.bolts, 'bolt');
       const C = this.charge;
@@ -364,6 +388,15 @@ export class Bubbles {
       }
       if (C) { if (C.strike) strike = { strike: C.strike, dmg: C.dmg }; this.charge = null; this.onCharged?.(C); }   // (a copy: run.js reuses C)
     } else if (P.main) {
+      // a Light Beam can spend a charge (charged-shot: Steady Lens) and every Nth can be a burst (Burst Ray), not a burst's followers
+      if (P.beam && !P.burstOf) {
+        if (this.charge) { charged = true; this.onCharged?.(this.charge); this.charge = null; }
+        if (P.burstEvery > 0 && ++this.beamVolleys % P.burstEvery === 0 && P.burst > 1) {
+          const Q = { ...P, dmg: P.dmg * (P.burstDmg ?? 1), burstOf: true };
+          each *= P.burstDmg ?? 1;
+          for (let k = 1; k < P.burst; k++) this.queued.push({ t: k * 0.1, id, P: Q });
+        }
+      }
       // another main attack's big ones: nth-attack big (Party Popper) and next-attack (Disco Bomb)
       const N = this.nth(mods, ++this.volleys), X = this.next;
       if (N) { each *= N.dmg; size *= N.size; speed *= N.speed; big = N; }
@@ -377,15 +410,16 @@ export class Bubbles {
     for (let k = 0; k < count; k++) {
       if (angle && k > 0) {
         const turn = Math.ceil(k / 2) * angle * (k % 2 ? 1 : -1);
-        this.blow(origin.clone(), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread: spread + turn, straight: true, big: !!big, strike, golden });
+        this.shoot(origin.clone(), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread: spread + turn, straight: true, big: !!big, strike, golden, charged });
         continue;
       }
       const off = across.clone().multiplyScalar((k - (count - 1) / 2) * (angle ? 0 : gap));
-      this.blow(origin.clone().add(off), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread, off, big: !!big, strike, golden });
+      this.shoot(origin.clone().add(off), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread, off, big: !!big, strike, golden, charged });
     }
     const rear = mods.bubbles.rear || 0;   // rear-shot (Bubble Wand): more straight out behind you, each at full damage
-    for (let k = 0; k < rear; k++) this.blow(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg, pw: stats.bubbleDamage * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden });
-    this.forPolyps(mods, origin, stats.range * P.range, (from, t, k) => this.blow(from, t, { size: stats.bubbleSize * 0.75, dmg: each * P.dmg * k, pw: each * 4.5 * k, elems: [id], tint: id, ep: P, pierce: 1 + P.pierce, speed: P.speed, range: stats.range * P.range }));
+    for (let k = 0; k < rear; k++) this.shoot(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg, pw: stats.bubbleDamage * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden });
+    this.forPolyps(mods, origin, stats.range * P.range, (from, t, k) => this.shoot(from, t, { size: stats.bubbleSize * 0.75, dmg: each * P.dmg * k, pw: each * 4.5 * k, elems: [id], tint: id, ep: P, pierce: 1 + P.pierce, speed: P.speed, range: stats.range * P.range }));
+    if (P.beam && this.nodes.length) this.fromNodes({ size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce: 1, golden: 0 });   // light nodes fire too (prism-node)
     // release, on the frame the shots leave: the bell squeezes and a flash and launch sound in the
     // element's look (fire's own launch is per fireball, in blow; wind has its own windup and release)
     if (id !== 'wind') {
@@ -434,7 +468,7 @@ export class Bubbles {
     if (!target) return null;
     const keep = this.mods; this.mods = PLAIN;   // blow reads shot-speed from it
     const each = stats.bubbleDamage * k, size = stats.bubbleSize;
-    const b = id ? this.blow(origin, target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep: P, pierce: 1 + P.pierce, speed: P.speed, range })
+    const b = id ? this.shoot(origin, target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep: P, pierce: 1 + P.pierce, speed: P.speed, range, turret: true, crit })
       : this.blow(origin, target, { size, dmg: each * this.hit, pierce: 1 });
     this.mods = keep;
     b.turret = true; b.pushMul = 1; b.crit = crit;
@@ -442,6 +476,167 @@ export class Bubbles {
     else if (id && id !== 'fire') { this.looks.launch(id, origin, size * 0.6); sfx.elementLaunch(id); }
     else if (!id) sfx.blow();
     return target;
+  }
+
+  // An Element shot leaving `origin`: a projectile that flies (blow), or a Light Beam that lands at once (beam: the
+  // Prism Jelly's, an Element whose numbers have beam=1)
+  shoot(origin, target, o) { return o.ep?.beam ? this.beam(origin, target, o) : this.blow(origin, target, o); }
+
+  // The Prism Jelly's Light Beam (docs/jelly-types/types/prism.md): no flight. A ray from `origin` at the target (or
+  // along o.dir), out to its Range or the first wall, hits the bugs it passes through, nearest first, `o.pierce` of
+  // them. Each hit is an ordinary hit (strike: Crits, Marks, statuses and every on-hit Treasure) for up to `ep.far`
+  // more the further along its Range it lands. A Crit (not a ray's) splits into `ep.rays` rays fanned `ep.rayAngle`
+  // degrees either side of the beam from that bug, each hitting the first other bug within `ep.rayReach` m for
+  // `ep.rayDmg` of the hit. The last bug hit is where it pops (pop: the splash and on-pop Treasures). It returns a
+  // shot's state (never in this.list: it is done once it returns), so callers can treat it like blow's.
+  // Its Attack upgrades are more of its numbers (element-up "prism"): bounce (off a wall at the nearest bug within
+  // bounceReach, bounceMore harder), killRays (a Crit kill bursts into that many rays all round), linger and
+  // lingerDps (the beam hangs and hits bugs crossing it), dazzle and dazzleStun (a Crit Stuns bugs round the one hit);
+  // o.charged (charged-shot) and sureCrits (next-crits) make it a sure Crit, and charged goes through every bug, 2x wide
+  beam(origin, target, o) {
+    const E = this.enemies, ep = o.ep, c = this._c, mods = this.mods;
+    const dir = o.dir ? o.dir.clone().normalize() : E.center(target).add(o.off || _zero).sub(origin).normalize();
+    if (o.spread) dir.applyAxisAngle(_yAxis, o.spread);
+    const range = o.range || BASE_STATS.range, size = o.size || 1;
+    let len = range;
+    const wall = this.world.cast(V3.copy(origin).addScaledVector(dir, this.grace), dir, range);   // walls from the edge of the jelly's body, as a shot's
+    if (wall) len = Math.min(range, this.grace + wall.distance);
+    const sure = !o.ray && !o.turret && (!!o.charged || (this.sureCrits > 0 && this.sureCrits-- > 0));
+    const b = {
+      m: { position: new THREE.Vector3().copy(origin), userData: {} }, vel: dir.clone().multiplyScalar(SPEED), target, r: RADIUS * size,
+      dmg: o.dmg, pw: o.pw ?? o.dmg * 4.5, golden: o.golden, ep, range, pierce: o.charged ? 99 : o.pierce ?? 1, hit: new Set(o.skip || []), elems: new Set(o.elems || []), tint: o.tint,
+      splashed: false, travel: 0, t: 0, big: !!o.big, child: false, strike: o.strike || null, off: null, done: false, free: 0, side: 0,
+      turret: !!o.turret, crit: o.crit || null, relayed: null, split: !!o.split, small: false, pushMul: this.pushMul, speed: SPEED, beam: true, sure,
+    };
+    const skip = b.hit.size;   // (a split's or a ray's: the bugs already hit)
+    // what it passes through: each bug whose ball the ray crosses, nearest first
+    const along = [];
+    for (const e of E.list) {
+      if (e.dead || e.under || e.proxy?.immune || b.hit.has(e)) continue;
+      const t = E.center(e, c).sub(origin).dot(dir), R = (e.hitR || e.r) + b.r * (o.charged ? 2 : 1);
+      if (t < 0 || t > len + R) continue;
+      if (c.lengthSq() - t * t <= R * R) along.push({ e, t });
+    }
+    along.sort((x, y) => x.t - y.t);
+    const W = this.beamWidth * Math.sqrt(size) * (o.big ? 1.6 : 1) * (o.charged ? 2 : 1) * (o.ray ? LOOK.num('prism-ray-width', 0.6) : 1);
+    const color = o.golden ? this.beams.colors.gold : o.ray ? this.beams.colors.edge : sure ? this.beams.colors.crit : this.beams.colors.beam;
+    let end = len, last = null;
+    for (const { e, t } of along) {
+      if (b.hit.size - skip - b.free >= b.pierce) break;
+      const base = o.dmg * (1 + (ep.far || 0) * Math.min(1, Math.max(0, t / range)));   // further along its Range, harder
+      b.dmg = base;
+      b.m.position.copy(origin).addScaledVector(dir, t);
+      b.hit.add(e);
+      const crit = this.strike(b, e, mods);
+      last = e; end = t;
+      if (crit && ep.dazzle > 0) this.dazzle(e, ep);
+      if (crit && !o.ray && ep.rays > 0) this.refract(b, e, dir, base, o, Math.round(ep.rays));
+      if (crit && !o.ray && e.dead && ep.killRays > 0) this.refract(b, e, dir, base, o, Math.round(ep.killRays), true);
+      this.beams.star(E.center(e, c), e.r * (crit ? 2.6 : 1.6), dir, crit ? this.beams.colors.crit : color);
+    }
+    const spent = b.hit.size - skip - b.free >= b.pierce;
+    // Backboard (bounce): it goes on past the bugs it hit to the wall behind; otherwise it ends at the last bug it could hit
+    const bounce = !o.ray && (ep.bounce || 0) > (o.bounces || 0) && wall && wall.distance + this.grace < range;
+    if (last && spent && !bounce) end = Math.min(end, len); else end = len;
+    const to = V3.copy(origin).addScaledVector(dir, end).clone();
+    this.beams.add(origin, to, W, color, !o.ray && ep.linger > 0 && last ? ep.linger : undefined);
+    if (!o.ray && ep.linger > 0 && last) this.ribbons.push({ a: origin.clone(), b: to.clone(), t: ep.linger, dps: o.dmg * (ep.lingerDps || 0), tick: 0, skip: new Set(b.hit), w: W * 2 });
+    if (wall && end >= len - 1e-4 && len < range) {
+      this.fx.glow.emit(to, EL.prism.glow, b.r * 2.4, b.r * 0.6, 0.12, 0.8);   // it lands on a wall: a soft spot of light
+      if (bounce) {
+        const at = to.clone().addScaledVector(dir, -b.r * 2), next = this.inRange(at, ep.bounceReach ?? 0.25, b.hit)[0];
+        if (next) {
+          sfx.prismReflect(o.bounces || 0);
+          this.beam(at, next, { ...o, dir: null, off: null, spread: 0, dmg: o.dmg * (1 + (ep.bounceMore || 0)), pw: (o.pw ?? o.dmg * 4.5) * (1 + (ep.bounceMore || 0)), bounces: (o.bounces || 0) + 1, skip: b.hit, range: (ep.bounceReach ?? 0.25) * 1.5, charged: false });
+        }
+      }
+    }
+    if (last && !o.ray) {   // (a ray only hits: no splash, nothing on a pop)
+      b.dmg = o.dmg;
+      b.m.position.copy(E.center(last, c));
+      this.pop(b, last, this._stats || BASE_STATS, mods);
+    }
+    b.done = true;
+    return b;
+  }
+
+  // a Crit Light Beam splits: `n` rays fanned either side of it from the bug it hit (beam); `round`: all the way round (killRays)
+  refract(b, e, dir, base, o, n, round = false) {
+    const ep = b.ep, flat = dir.clone().setY(0).normalize(), ang = (ep.rayAngle ?? 28) * Math.PI / 180;   // rays run level, on to the bugs on the same floor
+    const from = this.enemies.center(e).addScaledVector(flat, round ? 0 : e.r);
+    for (let k = 0; k < n; k++) {
+      const side = k % 2 ? -1 : 1, step = Math.floor(k / 2) + 1;
+      const turn = round ? (k + 0.5) / n * Math.PI * 2 : side * ang * step / Math.max(1, Math.ceil(n / 2));
+      this.beam(from, null, { ...o, dir: flat.clone().applyAxisAngle(_yAxis, turn), dmg: base * ep.rayDmg, pw: (o.pw ?? o.dmg * 4.5) * ep.rayDmg, range: ep.rayReach, pierce: 1, ray: true, skip: b.hit, off: null, spread: 0, golden: 0, big: false, split: true, charged: false });
+    }
+    sfx.prismCrit();
+  }
+
+  // dazzle: a Crit's flash Stuns every bug within ep.dazzle of the one it hit (an Elite or the Boss: their own short stun, enemies.js)
+  dazzle(e, ep) {
+    const E = this.enemies, at = E.center(e).clone(), c = this._ic;
+    this.fx.glow.emit(at, this.beams.colors.crit, ep.dazzle, ep.dazzle * 0.4, 0.12, 1.1);
+    if (!juice.calm) this.fx.ring(at, EL.prism.color, ep.dazzle, 0.2);
+    for (const n of E.list) if (!n.dead && E.center(n, c).distanceTo(at) < ep.dazzle + n.r) bus.emit('status_applied', { targetId: n.id, status: 'stun', duration: ep.dazzleStun ?? 0.8 });
+    sfx.prismDazzle();
+  }
+
+  // Ribbon Beam (linger): each hanging beam hits every bug crossing it but the ones it hit, 5 times a second
+  tickRibbons(dt) {
+    const E = this.enemies, c = this._ic, ab = this._t;
+    for (let i = this.ribbons.length - 1; i >= 0; i--) {
+      const R = this.ribbons[i];
+      R.t -= dt; R.tick -= dt;
+      if (R.t <= 0) { this.ribbons[i] = this.ribbons[this.ribbons.length - 1]; this.ribbons.pop(); continue; }
+      if (R.tick > 0) continue;
+      R.tick = 0.2;
+      ab.copy(R.b).sub(R.a);
+      const L2 = Math.max(1e-8, ab.lengthSq());
+      for (const e of E.list) {
+        if (e.dead || e.under || e.proxy?.immune || R.skip.has(e)) continue;
+        E.center(e, c).sub(R.a);
+        const u = Math.max(0, Math.min(1, c.dot(ab) / L2));
+        if (c.addScaledVector(ab, -u).length() > e.r + R.w) continue;
+        bus.emit('damage_taken', { targetId: e.id, amount: R.dps * 0.2, color: EL.prism.text, source: 'ribbon', feedback: { soft: true, element: 'prism' } });
+      }
+    }
+  }
+
+  // light nodes (prism-node: Crystal Web, Afterimage): each kind sets one down where you are every `every` s you keep
+  // moving, up to `most` of it at once; when you fire a Light Beam each fires one of its own at the nearest bug within
+  // its range (a `once` node is then gone)
+  tickNodes(dt, origin, kinds) {
+    const L = this._lastAt, moved = !!L && (L.x - origin.x) ** 2 + (L.z - origin.z) ** 2 > 1e-8;   // across the floor (not the bell's bob)
+    (this._lastAt ||= new THREE.Vector3()).copy(origin);
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      const n = this.nodes[i];
+      if ((n.t -= dt) <= 0 || !kinds.includes(n.N)) { this.beams.unnode(n.m); this.nodes.splice(i, 1); continue; }
+      this.beams.spin(n.m, dt, n.t);
+    }
+    kinds.forEach((N, k) => {
+      const t = this.nodeT[k] = (this.nodeT[k] || 0) + (moved ? dt : 0);
+      if (t < N.every) return;
+      this.nodeT[k] = 0;
+      const mine = this.nodes.filter((n) => n.N === N);
+      if (mine.length >= N.most) { const old = mine[0]; this.beams.unnode(old.m); this.nodes.splice(this.nodes.indexOf(old), 1); }
+      const at = origin.clone();
+      this.nodes.push({ at, t: N.time, N, m: this.beams.node(at) });
+      sfx.prismNode();
+    });
+  }
+  fromNodes(o) {
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      const n = this.nodes[i], N = n.N, t = this.inRange(n.at, N.range)[0];
+      if (!t) continue;
+      this.beam(n.at, t, { ...o, dmg: o.dmg * N.dmg, pw: (o.pw ?? o.dmg * 4.5) * N.dmg, off: null, spread: 0, dir: null, range: N.range + 0.05, charged: false });
+      if (N.once) { this.beams.unnode(n.m); this.nodes.splice(i, 1); }
+    }
+  }
+
+  // the farthest bug in range (Far Focus, ep.farthest): an Elite or the Boss first
+  farthest(near) {
+    const big = near.filter((e) => e.elite || e.proxy);
+    return (big.length ? big : near.filter((e) => !e.armor).length ? near.filter((e) => !e.armor) : near).at(-1);
   }
 
   blow(origin, target, o) {
@@ -485,6 +680,7 @@ export class Bubbles {
     this.clock += dt;
     if (!juice.calm) this.mat.uniforms.uTime.value += dt;   // the film's bands drift (held still in Reduce effects)
     this.looks.frame();
+    this.beams.update(dt);
     if (this.shells.length) this.tickShells(dt);
     const E = this.enemies, c = this._c;
     const maxTravel = stats.range * 1.4;
@@ -732,8 +928,8 @@ export class Bubbles {
     let dmg = b.dmg * (b.golden || 1), color = b.golden ? '#ffd23a' : '#bfe8ff', crit = false;
     if (b.ep?.falloff > 0 && b.hit.size > 1) dmg *= (1 - Math.min(0.9, b.ep.falloff)) ** (b.hit.size - 1);   // Gale: each bug a gust goes through takes less
     if (b.turret && this.signalled?.e === e) dmg *= 1 + this.signalled.more;   // a little jelly's shot on the Signalled bug
-    if (C && rollChance(C.chance, mods)) {
-      dmg *= C.mult + (mods.critBonus || 0); color = '#e6fbff';
+    if ((C && rollChance(C.chance, mods)) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam)
+      dmg *= (C?.mult ?? 3) + (mods.critBonus || 0); color = '#e6fbff';
       crit = true;
       this.fx.crit(this.enemies.center(e), e.r); sfx.crit();
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
@@ -788,6 +984,7 @@ export class Bubbles {
       targetId: e.id, dir, force: (0.07 * (b.ep?.push ?? 1) + (!e.T.fly ? knockFor(dmg) : 0)) * (b.pushMul || 1),
       collisionDamage: dmg * (b.ep?.collision ?? 1), pushHits: mods.pushedHits ? dmg : 0,
     });
+    return crit;
   }
 
   // The Summoner Jelly's Signal: one bug at a time. A hit on another bug moves it there, a hit on the same bug
@@ -901,6 +1098,7 @@ export class Bubbles {
   effects(dt, stats, mods) {
     const E = this.enemies, c = this._c;
     if (this.signalled) this.signalTick(dt);
+    if (this.ribbons.length) this.tickRibbons(dt);
     if (this.traps.length) this.tickTraps(dt);
     for (const [e, f] of this.frostbitten) {   // Frostbite: a Chilled bug takes a share of the hit that chilled it, every half second
       if (e.dead) { this.frostbitten.delete(e); continue; }
@@ -1183,7 +1381,7 @@ export class Bubbles {
     const dir = this._dir.copy(b.vel).normalize(), rad = S.angle * Math.PI / 180;
     for (let k = 0; k < S.count; k++) {
       const a = S.count > 1 ? (k / (S.count - 1) - 0.5) * rad : 0;
-      const half = this.blow(b.m.position, null, { size: b.r / RADIUS * 0.75, dmg: b.dmg * S.dmg, pw: b.pw, golden: b.golden, elems: [...b.elems], tint: b.tint, ep: b.ep, pierce: 1, speed: b.speed / SPEED, range: b.range, dir: dir.clone().applyAxisAngle(_yAxis, a) });
+      const half = this.shoot(b.m.position, null, { size: b.r / RADIUS * 0.75, dmg: b.dmg * S.dmg, pw: b.pw, golden: b.golden, elems: [...b.elems], tint: b.tint, ep: b.ep, pierce: 1, speed: b.speed / SPEED, range: b.range, dir: dir.clone().applyAxisAngle(_yAxis, a), split: true, skip: b.hit });   // (a beam's halves land at once: split and skip say so first)
       half.split = true; half.homing = false;
       for (const e of b.hit) half.hit.add(e);
       half.pierce += b.hit.size;

@@ -1346,10 +1346,10 @@ export class Run {
       if (t < W.time) continue;
       C.chain += W.chain; C.strike = Math.max(C.strike, W.strike); C.dmg = Math.max(C.dmg, W.dmg); C.keys.push(W.key);
     }
-    const ready = C.keys.length > 0 && (A?.kind === 'lightning' );
-    if (ready && !this.bubbles.charge) { this.fx.number(P.position.clone().setY(P.position.y + this.cfg.height * 1.2), 'CHARGED', LOOK.color('number-lightning', '#fff27a'), 14); sfx.gadgetStatic(); }
+    const ready = C.keys.length > 0 && (A?.kind === 'lightning' || A?.kind === 'prism');   // a lightning shot or a Light Beam spends it
+    if (ready && !this.bubbles.charge) { this.fx.number(P.position.clone().setY(P.position.y + this.cfg.height * 1.2), 'CHARGED', A.kind === 'prism' ? LOOK.color('prism-crit', '#e8ffff') : LOOK.color('number-lightning', '#fff27a'), 14); sfx.gadgetStatic(); }
     this.bubbles.charge = ready ? C : null;
-    if (ready) this.bubbles.looks.gather('lightning', (this._chargeAt ||= new THREE.Vector3()).copy(P.position).setY(P.position.y + this.cfg.height * 0.75), 0.7, s.bubbleSize);
+    if (ready) this.bubbles.looks.gather(A.kind, (this._chargeAt ||= new THREE.Vector3()).copy(P.position).setY(P.position.y + this.cfg.height * 0.75), 0.7, s.bubbleSize);
   }
 
   onKill({ targetId, pos: c, r, xp: baseXp, elite, floor = c.y, by, statuses = {}, silent, golden }) {

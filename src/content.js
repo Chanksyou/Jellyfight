@@ -322,7 +322,7 @@ export function compileLevelups(nodes, file = 'content/levelups.kdl') {
 // stat line replaces Normal's value (BASE_STATS); Normal itself lists none. adorn= is the type's
 // look, a piece drawn on top of the player's own jelly (src/adornments.js); aura= the element the pick
 // screen draws round it (src/pick-aura.js)
-const JELLY_ATTACKS = ['bubble', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'signal', 'tentacle'];
+const JELLY_ATTACKS = ['bubble', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'signal', 'prism', 'tentacle'];
 export function compileJellies(nodes, file = 'content/jellies.kdl') {
   const out = {};
   for (const n of nodes) {
