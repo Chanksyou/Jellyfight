@@ -35,6 +35,8 @@ import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { CONTENT } from './content.js';
 import { stepChain } from './chain.js';
+import { IS_TOUCH } from './touch.js';
+import { ClogAcidSim, clogAcidMaterial, buildAcidStreamGeo, acidStreamMaterial, acidBubbleMaterial } from './clog-acid.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _rel = new THREE.Vector3();
@@ -324,51 +326,6 @@ function buildClog(r) {
   return { root, roll, face, maw, teeth, drips, ropes, eyes, eyeParts, props, uniforms };
 }
 
-// the acid's murk: mottled blotches and oily streaks, light on dark, tinted by the material's colour
-function murkTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d'), R = rng(77);
-  g.fillStyle = '#b8b8b8'; g.fillRect(0, 0, 256, 256);
-  for (let k = 0; k < 140; k++) {
-    const x = R() * 256, y = R() * 256, r = 6 + R() * 26, v = R();
-    g.fillStyle = v < 0.55 ? `rgba(30,30,30,${0.15 + R() * 0.3})` : v < 0.9 ? `rgba(225,225,225,${0.1 + R() * 0.2})` : `rgba(255,255,255,${0.25 + R() * 0.3})`;
-    g.beginPath(); g.ellipse(x, y, r, r * (0.4 + R() * 0.6), R() * 3, 0, Math.PI * 2); g.fill();
-  }
-  g.lineCap = 'round';
-  for (let k = 0; k < 40; k++) {                                      // oily sheen streaks
-    const x = R() * 256, y = R() * 256;
-    g.strokeStyle = `rgba(255,255,255,${0.12 + R() * 0.18})`; g.lineWidth = 1 + R() * 2;
-    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 20 - R() * 40, y + 20 - R() * 40, x + 40 - R() * 80, y + 30 - R() * 60); g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(4, 2);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-// the whirlpool's funnel: a disc of radius 1 sunk toward its middle
-function funnel() {
-  const geo = new THREE.RingGeometry(0.02, 1, 64, 10).rotateX(-Math.PI / 2), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, -0.09 * (1 - r) * (1 - r)); }
-  geo.computeVertexNormals();
-  return geo;
-}
-const WHIRL_VERT = `varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-// spiral arms of scum wound into the eye, turning faster the nearer the middle; fades out at its rim
-const WHIRL_FRAG = `uniform float uTime, uOpacity; uniform vec3 uDeep, uGoo, uScum; varying vec2 vP;
-void main() {
-  float r = length(vP), a = atan(vP.y, vP.x);
-  float sw = a - uTime * (0.7 + 0.5 / (r + 0.12)) + log(r + 0.04) * 2.6;
-  float arms = smoothstep(0.35, 1.0, sin(sw * 4.0) * 0.5 + 0.5);
-  float streaks = smoothstep(0.75, 1.0, sin(sw * 13.0 + r * 9.0) * 0.5 + 0.5);
-  vec3 c = mix(uGoo, uScum, arms * 0.55 + streaks * 0.35);
-  c = mix(c, uDeep, smoothstep(0.45, 0.0, r));
-  gl_FragColor = vec4(c, uOpacity * smoothstep(1.0, 0.7, r));
-  #include <colorspace_fragment>
-}`;
-
 // a rubber duck `L` m long (bill to tail), sat on y 0 facing +z: one merged mesh, coloured per vertex
 function buildDuck(L) {
   const Y = LOOK.color('clog-duck', '#ffd21a'), B = LOOK.color('clog-duck-bill', '#ff7a1a');
@@ -472,42 +429,49 @@ export class Clog {
     this.grate = new THREE.Mesh(new THREE.CircleGeometry(0.035, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, metalness: 0.7, roughness: 0.4 }));
     this.grate.position.copy(this.drain).setY(this.floor + 0.0015);
     scene.add(this.grate);
-    // the acid (acid phases): a sheet of murky violet goo across the tub that rises and drains, the
-    // stream from the spout, toxic bubbles swelling and popping on it, and a whirlpool over the middle
-    // while it swirls. Under the sheet, an unseen floor you float on, a little below its top so the
-    // jelly wades in it (added to the world on the first tick, so the shader warm-up's copy of the
-    // Clog never leaves one behind)
+    // the acid (acid phases): interactive 2D shallow-water wave simulation + unified bathroom-lit
+    // acid surface shader (handles rising swell, ripples, porcelain wall meniscus, phase-2 whirlpool
+    // funnel, and drain suction vortex in one draw), gravity-tapered spout stream, and iridescent
+    // bubbles. Under the sheet, an unseen floor you float on, a little below its top so the jelly
+    // wades in it (added to the world on the first tick, so the shader warm-up's copy never leaves one behind)
     const a = arena;
+    const tubW = a.arenaMax[0] - a.arenaMin[0], tubL = a.arenaMax[2] - a.arenaMin[2];
     this.mid = V((a.arenaMin[0] + a.arenaMax[0]) / 2, this.floor, (a.arenaMin[2] + a.arenaMax[2]) / 2);
     this.acidY = this.floor;
-    const sheet = () => new THREE.PlaneGeometry(a.arenaMax[0] - a.arenaMin[0], a.arenaMax[2] - a.arenaMin[2]).rotateX(-Math.PI / 2);
-    const ACID = new THREE.Color(LOOK.color('clog-acid', '#4b1d6b')), GLOW = new THREE.Color(LOOK.color('clog-acid-glow', '#2a0b40')), SCUM = new THREE.Color(LOOK.color('clog-acid-scum', '#a070d0'));
-    this.murk = murkTexture();
-    this.water = new THREE.Mesh(sheet(), new THREE.MeshStandardMaterial({ color: ACID, map: this.murk, transparent: true, opacity: 0.9, roughness: 0.18, metalness: 0.1, emissive: GLOW, emissiveMap: this.murk, emissiveIntensity: 0.9, depthWrite: false }));
+    this.acidSim = new ClogAcidSim(a.arenaMin[0], a.arenaMax[0], a.arenaMin[2], a.arenaMax[2]);
+    this._waveSample = { h: 0, sx: 0, sz: 0 };
+    this._prevAcidP = null;
+    this._prevAcidGrounded = true;
+    const segX = IS_TOUCH ? 38 : 52, segZ = IS_TOUCH ? 28 : 38;
+    const waterGeo = new THREE.PlaneGeometry(tubW, tubL, segX, segZ).rotateX(-Math.PI / 2);
+    this.water = new THREE.Mesh(waterGeo, clogAcidMaterial());
+    this.water.name = 'Clog tub acid';
+    this.water.userData.noCollide = true;
     this.water.position.copy(this.mid);
     this.water.renderOrder = 2;
     this.water.visible = false;
+    const wu = this.water.material.uniforms;
+    wu.uCenter.value.set(this.mid.x, this.mid.z);
+    wu.uExtent.value.set(tubW * 0.5, tubL * 0.5);
+    wu.uDrainPos.value.set(this.drain.x, this.drain.z);
+    wu.uSpoutPos.value.set(0.226 + 0.022, this.drain.z - 0.05);
+    wu.uWaveMap.value = this.acidSim.texture;
     scene.add(this.water);
-    this.acidFloor = new THREE.Mesh(sheet(), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, forceSinglePass: true }));   // one pass: never drawn, but its program must match the one the warm-up builds
+    this.acidFloor = new THREE.Mesh(new THREE.PlaneGeometry(tubW, tubL).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, forceSinglePass: true }));   // one pass: never drawn, but its program must match the one the warm-up builds
     this.acidFloor.name = 'Acid surface';
     this.acidFloor.position.copy(this.mid);
     this.acidFloor.visible = false;
     scene.add(this.acidFloor);
-    this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 1, 12, 1, true).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: ACID, transparent: true, opacity: 0.9, roughness: 0.15, emissive: GLOW, emissiveIntensity: 0.9, depthWrite: false }));
+    this.stream = new THREE.Mesh(buildAcidStreamGeo(), acidStreamMaterial());
+    this.stream.name = 'Acid spout stream';
+    this.stream.userData.noCollide = true;
     this.stream.position.set(0.226, this.floor, this.drain.z - 0.05);   // from the spout, just behind the drain (bathroom.js)
+    this.stream.renderOrder = 3;
     this.stream.visible = false;
     scene.add(this.stream);
-    // the whirlpool: a shallow funnel of goo whose scum streaks spiral in, faster toward its dark eye
-    this.whirl = new THREE.Mesh(funnel(), new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uDeep: { value: GLOW.clone().multiplyScalar(0.6) }, uGoo: { value: ACID.clone() }, uScum: { value: SCUM.clone() }, uOpacity: { value: 0.95 } },
-      vertexShader: WHIRL_VERT, fragmentShader: WHIRL_FRAG, transparent: true, depthWrite: false,
-    }));
-    this.whirl.renderOrder = 3;
-    this.whirl.visible = false;
-    scene.add(this.whirl);
-    // toxic bubbles: one instanced draw; each swells on the surface, then pops
+    // toxic bubbles: one instanced draw; each swells on the displaced surface, then pops with a ripple
     this.bubbleN = 36;
-    this.bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: SCUM, emissive: LOOK.color('clog-acid-fume', '#d8a8ff'), emissiveIntensity: 0.35, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 }), this.bubbleN);
+    this.bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), acidBubbleMaterial(), this.bubbleN);
     this.bubbles.name = 'Acid bubbles'; this.bubbles.userData.noCollide = true; this.bubbles.frustumCulled = false; this.bubbles.renderOrder = 3;
     this.bubbles.visible = false;
     this.bubbleList = Array.from({ length: this.bubbleN }, () => ({ x: this.mid.x, z: this.mid.z, t: 1, life: 1, size: 0 }));
@@ -526,7 +490,7 @@ export class Clog {
       back.name = 'Rubber duck';
       g.add(body, back);
       scene.add(g);
-      return { i, g, body, back, dip: 0, y: this.floor };
+      return { i, g, body, back, dip: 0, y: this.floor, floating: false };
     });
     this.placeDucks(0);
     // the hair chunks it lobs at them: a thick clump of curls each, with its Warning on the duck
@@ -545,24 +509,46 @@ export class Clog {
   }
 
   // the shader warm-up (main.js): show what only an acid phase shows, so it's built up front
-  warm(on) { for (const m of [this.water, this.stream, this.whirl, this.bubbles, ...this.chunks.map((c) => c.m)]) m.visible = on; }
+  warm(on) { for (const m of [this.water, this.stream, this.bubbles, ...this.chunks.map((c) => c.m)]) m.visible = on; }
 
   // where duck i sits on the ring (its middle on the water, or the floor), turned by duckAng
   duckAt(i, out, ang = this.duckAng) {
     const a = ang + i * Math.PI / 2;
     return out.set(this.mid.x + Math.cos(a) * this.duckR, 0, this.mid.z + Math.sin(a) * this.duckR);
   }
-  // the ducks: floating on the acid (half under), or sat on the tub floor; each bobs, and dips when hit
+  // the ducks: floating on the acid (half under), or sat on the tub floor; each bobs on the
+  // simulated waves, tilts with local wave slope, leaves wakes when orbiting, and dips when hit
   placeDucks(dt, spin = 0) {
+    const waveAmp = this.water.material.uniforms.uWaveAmp.value;
+    const ws = this._waveSample;
     for (const d of this.ducks) {
       const g = d.g;
       this.duckAt(d.i, g.position);
       d.y = Math.max(this.floor, this.acidY - this.duckL * 0.3);
       d.dip *= Math.exp(-6 * dt);
-      const bob = d.y > this.floor ? Math.sin(this.t * 2.2 + d.i * 1.6) * 0.003 : 0;
+      const floating = d.y > this.floor + 0.001;
+      if (floating && !d.floating) {
+        d.floating = true;
+        this.acidSim.splash(g.position.x, g.position.z, 0.085, 0.28, 0.32);   // buoyancy lift-off ripple
+      } else if (!floating) {
+        d.floating = false;
+      }
+      let bob = 0, roll = 0, pitch = 0;
+      if (floating) {
+        this.acidSim.sample(g.position.x, g.position.z, ws);
+        bob = ws.h * waveAmp * 0.75 + Math.sin(this.t * 2.2 + d.i * 1.6) * 0.0022;
+        roll = THREE.MathUtils.clamp(-ws.sx * 0.45 + bob * 4.5, -0.22, 0.22);
+        pitch = THREE.MathUtils.clamp(ws.sz * 0.45, -0.22, 0.22);
+        if (spin && dt > 0 && !juice.calm) {
+          const ang = this.duckAng + d.i * Math.PI / 2;
+          const speed = spin * this.duckR;
+          this.acidSim.wake(g.position.x, g.position.z, -Math.sin(ang) * speed, Math.cos(ang) * speed, 0.068, 0.16, 0.24);
+        }
+      }
       g.position.y = d.y + bob - d.dip * 0.02;
       g.rotation.y = spin ? -(this.duckAng + d.i * Math.PI / 2) : Math.atan2(this.drain.x - g.position.x, this.drain.z - g.position.z);   // circling: along the ring; still: it looks at the drain
-      g.rotation.z = bob * 6;
+      g.rotation.z = roll;
+      g.rotation.x = pitch;
       g.updateMatrixWorld(true);
     }
   }
@@ -1609,6 +1595,12 @@ export class Clog {
     this.acidDone++;
     this.state = 'acid'; this.stateT = 99; this.locked = false;
     this.head = V(a.arenaMin[0] + this.r + 0.04, this.floor, this.mid.z);
+    this.acidSim.reset();
+    this._prevAcidP = null;
+    for (const d of this.ducks) d.floating = false;
+    const wu = this.water.material.uniforms;
+    wu.uWhirlTime.value = 0; wu.uWhirl.value = 0; wu.uDrain.value = 0; wu.uRise.value = 0; wu.uPour.value = 1;
+    this.acidSim.splash(this.drain.x, this.drain.z, 0.13, -0.55, 0.7);
     this.water.visible = this.acidFloor.visible = this.stream.visible = this.bubbles.visible = true;
     for (const b of this.bubbleList) { b.size = 0; b.t = b.life = Math.random() * 1.5; }   // (each comes up after a moment of its own)
     sfx.clogRoar(); sfx.clogPour(AC.rise);
@@ -1623,9 +1615,12 @@ export class Clog {
   // the acid gone (drained, or the phase cut short): everything it showed hidden, the ducks back down
   endAcid() {
     if (!this.acid) return;
-    for (const m of [this.water, this.stream, this.whirl, this.bubbles, this.acidFloor]) m.visible = false;
+    for (const m of [this.water, this.stream, this.bubbles, this.acidFloor]) m.visible = false;
     for (const c of this.chunks) { c.on = false; c.m.visible = c.tele.visible = c.vol.visible = false; }
-    this.acid = null; this.acidY = this.floor; this.lift = 0;
+    this.acidSim.reset();
+    const wu = this.water.material.uniforms;
+    wu.uWhirl.value = 0; wu.uDrain.value = 0; wu.uRise.value = 0; wu.uPour.value = 0;
+    this.acid = null; this.acidY = this.floor; this.lift = 0; this._prevAcidP = null;
     this.placeDucks(0);
   }
 
@@ -1635,7 +1630,8 @@ export class Clog {
   // acid swirls: the ducks circle the middle (carrying you), and each chunk is aimed where its
   // duck will be when it lands. Returns how open its maw is.
   acidPhase(dt, P, player, out) {
-    const AC = this.def.skills.acid, A = this.acid, cfg = player.cfg;
+    const AC = this.def.skills.acid, A = this.acid, cfg = player.cfg, calm = juice.calm;
+    const wu = this.water.material.uniforms;
     A.t += dt;
     let mouth = 0.4;
     if (A.phase === 'rise') {
@@ -1644,12 +1640,23 @@ export class Clog {
       A.spin = A.whirl * u;
       this.stream.scale.y = Math.max(0.01, 0.633 - this.acidY);
       this.stream.position.y = this.acidY;
-      if (Math.random() < dt * 40) this.fx.puff(this._puff.set(this.stream.position.x, this.acidY + 0.005, this.stream.position.z + (Math.random() - 0.5) * 0.02), LOOK.color('clog-acid-fume', '#d8a8ff'), 0.012, 0.35);
+      this.stream.material.uniforms.uTime.value = this.t;
+      this.stream.material.uniforms.uCalm.value = calm ? 1 : 0;
+      if (!calm) {
+        this.acidSim.spoutPour(this.stream.position.x + 0.022, this.stream.position.z, this.t, u);
+        this.acidSim.drainUpwell(this.drain.x, this.drain.z, this.t, u);
+      }
+      wu.uRise.value = u;
+      wu.uPour.value = 1 - Math.max(0, (u - 0.88) / 0.12);
+      wu.uDrain.value = 0;
+      if (Math.random() < dt * 40) this.fx.puff(this._puff.set(this.stream.position.x + 0.022, this.acidY + 0.005, this.stream.position.z + (Math.random() - 0.5) * 0.02), LOOK.color('clog-acid-fume', '#d8a8ff'), 0.012, 0.35);
       this.drive(dt, this.head, Math.min(0.35, this.holder.position.distanceTo(this._at.copy(this.head).setY(this.holder.position.y)) * 4), 6);
       mouth = 0.8;
-      if (u >= 1) { A.phase = 'volley'; A.t = 0; this.stream.visible = false; }
+      if (u >= 1) { A.phase = 'volley'; A.t = 0; this.stream.visible = false; wu.uPour.value = 0; }
     } else if (A.phase === 'volley') {
+      wu.uRise.value = 1; wu.uPour.value = 0; wu.uDrain.value = 0;
       this.drive(dt, this.mid, 0, 4);                                   // facing the ducks
+      if (!calm) this.acidSim.splash(this.holder.position.x, this.holder.position.z, 0.13, Math.sin(this.t * 4.5) * 0.045, 0);
       if (A.next < 0.3 && A.round < AC.rounds) {                        // wind-back heave before lobbing
         this.tiltX += (-0.25 - this.tiltX) * Math.min(1, dt * 8);
         this.bristle = Math.max(this.bristle, 0.5);
@@ -1660,6 +1667,10 @@ export class Clog {
       const u = Math.min(1, A.t / AC.drain);
       this.acidY = this.floor + 0.004 + AC.level * (1 - u);
       A.spin = A.whirl * (1 - u);
+      wu.uRise.value = 1 - u;
+      wu.uPour.value = 0;
+      wu.uDrain.value = Math.sin(u * Math.PI);
+      if (!calm) this.acidSim.drainGlug(this.drain.x, this.drain.z, this.t, u);
       this.drive(dt, this.mid, 0.12, 2);
       mouth = 0.2;
       if (u >= 1) {
@@ -1675,22 +1686,35 @@ export class Clog {
     this.water.position.y = this.acidY;
     this.acidFloor.position.y = Math.max(this.floor - 0.01, this.acidY - 0.03);   // you wade in it, 3 cm deep
     this.acidFloor.updateMatrixWorld(true);
-    this.murk.offset.x += dt * 0.006;                                     // the goo creeps
-    this.whirl.visible = A.whirl > 0;
-    if (this.whirl.visible) {
-      const R = Math.min(this.duckR * 1.6, (this.arena.arenaMax[2] - this.arena.arenaMin[2]) / 2);
-      this.whirl.position.copy(this.mid).setY(this.acidY + 0.002);
-      this.whirl.scale.set(R, R, R);
-      this.whirl.material.uniforms.uTime.value += A.spin * dt;            // its spin: winding up, full, winding down
-      this.whirl.material.uniforms.uOpacity.value = 0.95 * Math.min(1, A.spin / (A.whirl * 0.3));
+
+    // Interactive jelly wading wakes & splash-in/jump-out ripples
+    const back = this.ducks.find((d) => Math.abs(P.y - (d.y + this.duckTop)) < 0.02 && Math.hypot(P.x - d.g.position.x, P.z - d.g.position.z) < this.duckL * 0.34 + cfg.radius);
+    if (!calm && dt > 1e-4 && this.acidY > this.floor + 0.01) {
+      const inAcid = !back && P.y < this.acidY + 0.035;
+      if (this._prevAcidP) {
+        const vx = (P.x - this._prevAcidP.x) / dt, vz = (P.z - this._prevAcidP.z) / dt, spd = Math.hypot(vx, vz);
+        if (inAcid && spd > 0.04) this.acidSim.wake(P.x, P.z, vx, vz, 0.068, THREE.MathUtils.clamp(spd * 0.65, 0.08, 0.38), THREE.MathUtils.clamp(spd * 0.55, 0.12, 0.42));
+        if (this._prevAcidGrounded && !player.grounded && P.y < this.acidY + 0.09) this.acidSim.splash(P.x, P.z, 0.085, 0.42, 0.50);
+        else if (!this._prevAcidGrounded && player.grounded && inAcid) this.acidSim.splash(P.x, P.z, 0.11, 0.62, 0.68);
+      }
+      this._prevAcidP = (this._prevAcidP || new THREE.Vector3()).copy(P);
+      this._prevAcidGrounded = !!player.grounded;
     }
+
+    // Step the 2D shallow-water solver and update unified surface shader uniforms
+    this.acidSim.step(dt, calm);
+    wu.uTime.value = this.t;
+    wu.uCalm.value = calm ? 1 : 0;
+    wu.uWhirl.value = A.whirl > 0 ? Math.min(1, A.spin / (A.whirl * 0.35)) : 0;
+    wu.uWhirlTime.value += A.spin * dt;
+    this.bubbles.material.uniforms.uTime.value = this.t;
+
     this.bubbling(dt, A);
 
     // the chunks in flight, and their Warnings riding on the ducks they're coming down on
     for (const c of this.chunks) if (c.on) this.chunkStep(c, dt, AC, P, player, out);
 
     // on a duck's back: carried round with it while it circles. In the acid: it hurts (and swirls you)
-    const back = this.ducks.find((d) => Math.abs(P.y - (d.y + this.duckTop)) < 0.02 && Math.hypot(P.x - d.g.position.x, P.z - d.g.position.z) < this.duckL * 0.34 + cfg.radius);
     const toMid = this._toDrain.copy(P).sub(this.mid).setY(0), tan = this._side.set(-toMid.z, 0, toMid.x);
     if (back && A.spin) out.push = tan.normalize().multiplyScalar(A.spin * this.duckR).clone();
     else if (!back && this.acidY > this.floor + 0.01 && P.y < this.acidY) {
@@ -1707,16 +1731,20 @@ export class Clog {
     return mouth;
   }
 
-  // the toxic bubbles: each swells on the goo for its life, then pops (a puff of fumes, now and then a
-  // hiss); in the whirlpool they're swept round with it, faster nearer the middle
+  // the toxic bubbles: each swells on the displaced acid surface for its life, then pops with a
+  // capillary ripple and fume puff; in the whirlpool they orbit, and while draining they pull toward the drain
   bubbling(dt, A) {
     const a = this.arena, hx = (a.arenaMax[0] - a.arenaMin[0]) / 2 - 0.03, hz = (a.arenaMax[2] - a.arenaMin[2]) / 2 - 0.03, m = this._m4 ||= new THREE.Matrix4();
+    const waveAmp = this.water.material.uniforms.uWaveAmp.value, ws = this._waveSample, draining = A.phase === 'drain';
     for (let i = 0; i < this.bubbleN; i++) {
       const b = this.bubbleList[i];
-      if ((b.t += dt) >= b.life) {
-        if (b.size && Math.random() < 0.35) {
-          this.fx.puff(this._puff.set(b.x, this.acidY + b.size, b.z), LOOK.color('clog-acid-fume', '#d8a8ff'), b.size * 1.6, 0.4);
-          if (Math.random() < 0.3) sfx.acidSizzle();
+      if ((b.t += dt * (draining ? 1.75 : 1)) >= b.life) {
+        if (b.size) {
+          if (!juice.calm) this.acidSim.splash(b.x, b.z, 0.030 + b.size * 1.4, 0.20, 0.26);
+          if (Math.random() < 0.35) {
+            this.fx.puff(this._puff.set(b.x, this.acidY + b.size, b.z), LOOK.color('clog-acid-fume', '#d8a8ff'), b.size * 1.6, 0.4);
+            if (Math.random() < 0.3) sfx.acidSizzle();
+          }
         }
         b.t = 0; b.life = 0.8 + Math.random() * 1.8; b.size = 0.004 + Math.random() * 0.01;
         b.x = this.mid.x + (Math.random() * 2 - 1) * hx; b.z = this.mid.z + (Math.random() * 2 - 1) * hz;
@@ -1726,8 +1754,14 @@ export class Clog {
         const c = Math.cos(w), s = Math.sin(w);
         b.x = this.mid.x + dx * c - dz * s; b.z = this.mid.z + dx * s + dz * c;
       }
+      if (draining) {                                                     // pulled inward toward the drain as it empties
+        const dx = this.drain.x - b.x, dz = this.drain.z - b.z, r = Math.hypot(dx, dz) + 0.04;
+        const pull = Math.min(0.35, 0.09 / r) * dt;
+        b.x += (dx / r) * pull; b.z += (dz / r) * pull;
+      }
+      this.acidSim.sample(b.x, b.z, ws);
       const u = b.t / b.life, k = b.size * (u < 0.85 ? Math.sqrt(u / 0.85) : 1 + (u - 0.85) * 4);   // swells, then bulges as it pops
-      m.makeScale(k, k * 0.75, k).setPosition(b.x, this.acidY + k * 0.2, b.z);
+      m.makeScale(k, k * 0.72, k).setPosition(b.x, this.acidY + ws.h * waveAmp + k * 0.2, b.z);
       this.bubbles.setMatrixAt(i, m);
     }
     this.bubbles.instanceMatrix.needsUpdate = true;
@@ -1776,10 +1810,11 @@ export class Clog {
       w.material.opacity = 0.75 + 0.25 * Math.abs(Math.sin(this.t * (u > 0.75 ? 30 : 14)));
     }
     if (u < 1) return;
-    // it lands: a wet slam on the duck's back, the duck dunked and squeaking, hair bits on the acid
+    // it lands: a wet slam on the duck's back, the duck dunked and squeaking, heavy ripple & hair bits on the acid
     c.on = false; m.visible = c.tele.visible = c.vol.visible = false;
     const d = this.ducks[c.duck];
     d.dip = 1;
+    this.acidSim.splash(c.to.x, c.to.z, 0.16, 1.05, 0.95);
     this.fx.impact(c.to, hostile('clog'), 0.04, 14);
     this.fx.burst(c.to, [...HAIR.slice(0, 6), '#8a9a5a'], 10, 0.0045, 0.45, this.acidY);
     this.fx.puff(this._puff.copy(c.to).setY(this.acidY + 0.01), LOOK.color('clog-acid-fume', '#d8a8ff'), 0.04, 0.5);
@@ -1823,7 +1858,10 @@ export class Clog {
 
   dispose() {
     this.scene.remove(this.holder);
-    for (const m of [...this.lines, ...this.snares, ...this.volumes(), this.pinTele, ...this.combTeles, this.waveMesh, this.grate, this.water, this.stream, this.whirl, this.bubbles, this.acidFloor, ...this.ducks.map((d) => d.g), ...this.chunks.flatMap((c) => [c.m, c.tele, c.vol])]) this.scene.remove(m);
+    for (const m of [...this.lines, ...this.snares, ...this.volumes(), this.pinTele, ...this.combTeles, this.waveMesh, this.grate, this.water, this.stream, this.bubbles, this.acidFloor, ...this.ducks.map((d) => d.g), ...this.chunks.flatMap((c) => [c.m, c.tele, c.vol])]) this.scene.remove(m);
+    this.water.geometry.dispose();
+    this.stream.geometry.dispose();
+    this.acidSim.dispose();
     // its stand-on surfaces stay in the world's list: hidden, they're never hit again
     this.acidFloor.visible = false; for (const d of this.ducks) d.back.visible = false;
     this.tufts.forEach((f) => this.scene.remove(f.m));

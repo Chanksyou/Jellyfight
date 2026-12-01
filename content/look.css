@@ -1397,9 +1397,13 @@
   --clog-gunk: #3a2a16;          /* the Clog's wet hair-and-gunk smears on the tub floor */
   --clog-scum: #8a9a7a;          /* the scum rings the drained acid leaves on the tub floor */
   --clog-acid: #4b1d6b;          /* the Clog's acid filling the tub (acid phases): toxic violet goo, the ducks' yellow's complement */
+  --clog-acid-deep: #1c062d;     /* Beer-Lambert deep absorption tint in troughs & funnel eyes */
   --clog-acid-glow: #2a0b40;     /* its murky glow, and the whirlpool's dark eye */
+  --clog-acid-sss: #9c3de0;      /* subsurface toxic scatter through raised wave crests & tub edges */
   --clog-acid-scum: #a070d0;     /* scum streaks in its whirlpool, and its toxic bubbles */
   --clog-acid-fume: #d8a8ff;     /* the fumes off it: popping bubbles, the jelly fizzing in it */
+  --clog-acid-wave-amp: 0.015;   /* m: max physical vertical displacement of interactive acid waves */
+  --clog-acid-glint: 0.42;       /* overhead bathroom specular strength on acid wave facets */
   --clog-duck: #ffd21a;          /* the four rubber ducks in the tub */
   --clog-duck-bill: #ff7a1a;
   --clog-trail-every: 0.1;       /* seconds between the gunk smears its roll leaves */

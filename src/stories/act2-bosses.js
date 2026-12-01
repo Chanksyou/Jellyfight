@@ -532,7 +532,7 @@ act2('clog-acid-whirlpool-leads-the-ducks', {
         else if (watch[k]) { const d = B.ducks[watch[k].duck].g.position; miss = Math.max(miss, Math.hypot(c.to.x - d.x, c.to.z - d.z)); landed++; watch[k] = null; }
       });
     });
-    const spun = +B.whirl.material.uniforms.uTime.value.toFixed(2), swirling = B.whirl.visible && spun > 2;
+    const wu = B.water.material.uniforms, spun = +wu.uWhirlTime.value.toFixed(2), swirling = B.water.visible && wu.uWhirl.value > 0.8 && spun > 2;
     const turned = B.duckAng - a0, even = Math.max(...gaps()) - Math.min(...gaps());
     // carried: real movement for a jelly on duck 0's back, its push
     B.chunks.forEach((c) => { c.on = false; }); A.next = 99;
@@ -542,6 +542,45 @@ act2('clog-acid-whirlpool-leads-the-ducks', {
     const stillOn = Math.hypot(P.position.x - B.ducks[0].g.position.x, P.position.z - B.ducks[0].g.position.z) < B.duckL * 0.34 + P.cfg.radius;
     return ok(A.whirl > 0 && swirling && turned > 3 && even < 0.005 && landed >= 3 && miss < 0.01 && carried > 0.02 && stillOn,
       { spun, turned: +turned.toFixed(2), even: +even.toFixed(4), landed, miss: +miss.toFixed(4), carried, stillOn, moved: +p0[0].distanceTo(B.ducks[0].g.position).toFixed(3) });
+  },
+});
+act2('clog-acid-fluid-physics', {
+  about: 'The tub acid runs a live 2D shallow-water wave simulation: rising pours and drain upwelling churn waves across the tub, wading jellies and slamming chunks send ripples that reflect off the porcelain walls, draining forms a suction funnel over the drain, Reduce effects dampens the waves, and no new shader builds mid-fight.',
+  setup() {},
+  play() {
+    const B = clogFight(), { APT } = G(), wu = B.water.material.uniforms;
+    G().GAME.compile();
+    const programsBefore = APT.renderer.info.programs.length;
+    B.hp = B.maxHp * 0.74;
+    step(45);   // mid-rise: spout pouring + drain upwelling
+    G().GAME.compile();
+    const newShaders = APT.renderer.info.programs.length - programsBefore;
+    const riseEnergy = B.acidSim.energy();
+    const pouring = B.stream.visible && wu.uPour.value > 0.5 && wu.uRise.value > 0.1;
+    step(60 * 4, () => B.acid?.phase === 'volley');
+    const P = holdJelly();
+    B.chunks.forEach((c) => { c.on = false; }); B.acid.next = 99;
+    B.acidSim.reset();
+    const still = B.acidSim.energy();
+    // Jelly wading creates a wake
+    P.position.set(B.mid.x - 0.2, B.acidFloor.position.y, B.mid.z); P.grounded = true;
+    B.acidPhase(1 / 60, P.position, P, {});
+    for (let i = 0; i < 10; i++) { P.position.x += 0.025; B.acidPhase(1 / 60, P.position, P, {}); }
+    const wadeEnergy = B.acidSim.energy();
+    // Heavy chunk splash creates a larger wave
+    B.acidSim.splash(B.mid.x, B.mid.z, 0.16, 1.05, 0.95);
+    for (let i = 0; i < 6; i++) B.acidSim.step(1 / 60, false);
+    const slamEnergy = B.acidSim.energy();
+    // Reduce effects dampens waves cleanly
+    for (let i = 0; i < 60; i++) B.acidSim.step(1 / 60, true);
+    const calmed = B.acidSim.energy();
+    // Drain phase forms a suction funnel over the drain and generates glug ripples
+    B.acid.phase = 'drain'; B.acid.t = 0;
+    step(60);
+    const drainFunnel = wu.uDrain.value;
+    const drainEnergy = B.acidSim.energy();
+    return ok(newShaders === 0 && pouring && riseEnergy > 0.01 && still < 1e-4 && wadeEnergy > 0.004 && slamEnergy > wadeEnergy && calmed < slamEnergy * 0.25 && drainFunnel > 0.5 && drainEnergy > 0.005,
+      { newShaders, pouring, riseEnergy: +riseEnergy.toFixed(4), still: +still.toFixed(4), wadeEnergy: +wadeEnergy.toFixed(4), slamEnergy: +slamEnergy.toFixed(4), calmed: +calmed.toFixed(4), drainFunnel: +drainFunnel.toFixed(3), drainEnergy: +drainEnergy.toFixed(4) });
   },
 });
 act2('clog-angry-spray', {
