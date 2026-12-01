@@ -120,9 +120,10 @@ story('events/hurt-window-is-0.4-seconds', {
 });
 story('events/elite-defeat-leaves-a-treasure', {
   about: 'Beating an elite leaves a treasure (a golden chest) on its high ground, not a pick right away.',
-  setup() { fresh(); },
+  setup() { fresh(); tp(0.62, 0.83, 2.95, 0); },   // on the desk: an asleep Elite takes no hits
   play() {
     const { run, enemies, menus } = G();
+    step(5);
     const mug = run.elites.list.find((e) => e.kind === 'mug'), entry = enemies.list.find((e) => e.proxy === mug);
     bus.emit('damage_taken', { targetId: entry.id, amount: 9999, source: 'story' });
     step(5);
