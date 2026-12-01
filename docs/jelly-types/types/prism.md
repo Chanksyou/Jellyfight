@@ -15,7 +15,8 @@ On a Crit it splits into 2 level rays at 28 degrees each way behind the bug, eac
 
 Look: a thin white-cored tube of light with a cyan edge, fading over 0.16 s as the core narrows and the edge turns violet, and a small star of light at each hit (`src/prism-beam.js`, one instanced draw, `--prism-*` in `content/look.css`).
 The jelly wears six small crystals in a ring over its bell that draw in before each shot (`facets`, `src/adornments.js`).
-Sound: a glassy ting on release, a bright tick on a hit, a rising shimmer on a Crit split (`sfx.elementLaunch('prism')`, `elementHit('prism')`, `prismCrit`).
+A bug a Light Beam kills shatters into crystal shards in white, cyan and violet thrown on along the beam, with a flash and a soft print of light on the floor; a Crit kill throws 1.5x the shards (`feedback.js` `lit`, borrowing the ice shards' draw; `--prism-death-*`, `--prism-shard-tints`).
+Sound: a glassy ting on release, a bright tick on a hit, a rising shimmer on a Crit split, a glassy crack and falling chord on a kill (`sfx.elementLaunch('prism')`, `elementHit('prism')`, `prismCrit`, `prismDeath`).
 
 ## Damage budget (spec-core.md: 9 to 12 a second on one bug at level 1)
 
@@ -47,6 +48,5 @@ Defeat 12 Elites across all runs.
 New words: `prism-node` (a crystal that fires the beam from where it stands) and `next-crits` (a timed effect: the next N Light Beams Crit).
 
 Name note: the Glitter jelly already has an Attack upgrade called Prism; this type is the Prism Jelly and its attack the Light Beam, so the two never share a card.
-Not built yet: a death shatter for bugs a Light Beam kills (a later change).
 
 Stories: `types/prism-*`, `treasures/prism-node`, `treasures/next-crits` (`src/stories/prism.js`).

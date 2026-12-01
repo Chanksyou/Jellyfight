@@ -1,10 +1,13 @@
 // Hit feedback: the numbers, bursts, shakes, hit-stop and sounds that make an enemy getting
 // hurt, frozen or killed land with weight. Nothing here changes the game; it only listens.
+import * as THREE from 'three';
 import { bus } from './events.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { GUTS } from './enemies.js';
 import { LOOK } from './look.js';
+
+let PRINT = null;   // the Prism kill's print of light (GlowPoints keep the colour object, so one shared)
 
 export function wireFeedback(fx, isBurning = () => false) {
   bus.on('enemy_hit', ({ targetId, amount, color, pos, sound, feedback }) => {
@@ -38,9 +41,10 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor, r, silent,
   const fire = isBurning(targetId);
   const ice = chilled && !fire;
   const sparkle = element === 'glitter' && !fire && !ice;
+  const lit = element === 'prism' && !fire && !ice;
   const melt = (element === 'acid' || element === 'poison' || source === 'venom') && !fire && !ice && !!body;
   const blown = element === 'wind' && !slam && !fire && !ice && !!body;
-  const own = fire || ice || sparkle || melt || blown;   // dies its element's own way, with its own sound
+  const own = fire || ice || sparkle || lit || melt || blown;   // dies its element's own way, with its own sound
   if (!own) fx.puff(pos, 0xe6ded0, r * 1.6);
   if (silent) return;
   if (fire && body) {
@@ -81,6 +85,16 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor, r, silent,
     fx.glitter.burst(pos, Math.round(LOOK.num('glitter-death-flakes', 34) * (big ? 1.4 : 1)), Math.max(0.025, r * 2), floor);
     if (remains) fx.deaths.ejectParts(remains, { mode: 'pinata', dir, count: big ? 3 : 2, splatColor: LOOK.color('glitter-pop', '#ff9ae8') });
     sfx.glitterBurst(big);
+  } else if (lit) {
+    // finished by a Light Beam: overexposed, it shatters into crystal shards in the spectrum's tints thrown on
+    // along the beam (the ice shards' own draw), leaving a soft print of light on the floor; a Crit kill throws more
+    const way = dir?.lengthSq() > 1e-8 ? dir.clone().setY(0).normalize() : null;
+    fx.impact(pos, LOOK.color('prism-crit', '#e8ffff'), r * (crit ? 1.8 : 1.3), crit ? 10 : 6);
+    fx.ice.shatter(pos, Math.round(LOOK.num('prism-death-shards', 8) * (big ? 1.4 : 1) * (crit ? 1.5 : 1)), r * 0.26, 0.55, floor,
+      LOOK.list('prism-shard-tints', ['#ffffff', '#a8f4ff', '#7fb8ff', '#b69cff']), way);
+    fx.glow.emit(pos.clone().setY(floor + 0.002), PRINT ||= new THREE.Color(LOOK.color('prism-color', '#a8f4ff')), r * 3, r * 1.5, LOOK.num('prism-death-print', 0.6), 0.7);
+    if (remains) fx.deaths.ejectParts(remains, { mode: 'pinata', dir: way, count: big ? 2 : 1, splatColor: LOOK.color('prism-color', '#a8f4ff') });
+    sfx.prismDeath(big, crit);
   } else if (!fire) {
     const cause = killCause({ element, source, slam, sliced, trapped, crit, overkill });
     const hasBody = remains && fx.deaths.add({ ...remains, cause, dir, crit, overkill, splatColor: gutsColor });

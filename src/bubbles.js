@@ -132,7 +132,7 @@ export class Bubbles {
     this.beamWidth = LOOK.num('prism-width', 0.0035);
     this.ribbons = [];                 // Ribbon Beam (linger): { a, b, t, dps, tick, skip, w } beams hanging in the air
     this.nodes = [];                   // prism-node: { at, t, m } light nodes on the floor
-    this.nodeT = [];                   // seconds moved since each prism-node's last node
+    this.nodeT = new Map();            // seconds moved since each prism-node's last node, by its key
     this.sureCrits = 0;                // next-crits: Light Beams still to come that are sure Crits
     this.beamVolleys = 0;              // Light Beam volleys fired (Burst Ray counts them)
     this.queued = [];                  // Burst Ray: { t, id, P } Light Beams still to fire, t s from now
@@ -177,7 +177,7 @@ export class Bubbles {
     this.signalled = null;
     this.beams.clear();
     for (const n of this.nodes) this.beams.unnode(n.m);
-    this.ribbons.length = 0; this.nodes.length = 0; this.queued.length = 0; this.nodeT.length = 0; this.sureCrits = 0; this.beamVolleys = 0;
+    this.ribbons.length = 0; this.nodes.length = 0; this.queued.length = 0; this.nodeT.clear(); this.sureCrits = 0; this.beamVolleys = 0;
     this.timer = 0;
     this.elTimers = {};
     this.volleys = 0;
@@ -394,7 +394,7 @@ export class Bubbles {
         if (P.burstEvery > 0 && ++this.beamVolleys % P.burstEvery === 0 && P.burst > 1) {
           const Q = { ...P, dmg: P.dmg * (P.burstDmg ?? 1), burstOf: true };
           each *= P.burstDmg ?? 1;
-          for (let k = 1; k < P.burst; k++) this.queued.push({ t: k * 0.1, id, P: Q });
+          for (let k = 1; k < P.burst; k++) this.queued.push({ t: k * (P.burstGap ?? 0.1), id, P: Q });
         }
       }
       // another main attack's big ones: nth-attack big (Party Popper) and next-attack (Disco Bomb)
@@ -540,7 +540,7 @@ export class Bubbles {
     if (last && spent && !bounce) end = Math.min(end, len); else end = len;
     const to = V3.copy(origin).addScaledVector(dir, end).clone();
     this.beams.add(origin, to, W, color, !o.ray && ep.linger > 0 && last ? ep.linger : undefined);
-    if (!o.ray && ep.linger > 0 && last) this.ribbons.push({ a: origin.clone(), b: to.clone(), t: ep.linger, dps: o.dmg * (ep.lingerDps || 0), tick: 0, skip: new Set(b.hit), w: W * 2 });
+    if (!o.ray && ep.linger > 0 && last) this.ribbons.push({ a: origin.clone(), b: to.clone(), t: ep.linger, dps: o.dmg * (ep.lingerDps || 0), every: ep.lingerTick || 0.2, tick: 0, skip: new Set(b.hit), w: W * 2 });
     if (wall && end >= len - 1e-4 && len < range) {
       this.fx.glow.emit(to, EL.prism.glow, b.r * 2.4, b.r * 0.6, 0.12, 0.8);   // it lands on a wall: a soft spot of light
       if (bounce) {
@@ -589,7 +589,7 @@ export class Bubbles {
       R.t -= dt; R.tick -= dt;
       if (R.t <= 0) { this.ribbons[i] = this.ribbons[this.ribbons.length - 1]; this.ribbons.pop(); continue; }
       if (R.tick > 0) continue;
-      R.tick = 0.2;
+      R.tick = R.every;
       ab.copy(R.b).sub(R.a);
       const L2 = Math.max(1e-8, ab.lengthSq());
       for (const e of E.list) {
@@ -597,7 +597,7 @@ export class Bubbles {
         E.center(e, c).sub(R.a);
         const u = Math.max(0, Math.min(1, c.dot(ab) / L2));
         if (c.addScaledVector(ab, -u).length() > e.r + R.w) continue;
-        bus.emit('damage_taken', { targetId: e.id, amount: R.dps * 0.2, color: EL.prism.text, source: 'ribbon', feedback: { soft: true, element: 'prism' } });
+        bus.emit('damage_taken', { targetId: e.id, amount: R.dps * R.every, color: EL.prism.text, source: 'ribbon', feedback: { soft: true, element: 'prism' } });
       }
     }
   }
@@ -610,19 +610,22 @@ export class Bubbles {
     (this._lastAt ||= new THREE.Vector3()).copy(origin);
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const n = this.nodes[i];
-      if ((n.t -= dt) <= 0 || !kinds.includes(n.N)) { this.beams.unnode(n.m); this.nodes.splice(i, 1); continue; }
+      const N = kinds.find((K) => K.key === n.N.key);   // (fresh mods make fresh kinds: match by key)
+      if ((n.t -= dt) <= 0 || !N) { this.beams.unnode(n.m); this.nodes.splice(i, 1); continue; }
+      n.N = N;
       this.beams.spin(n.m, dt, n.t);
     }
-    kinds.forEach((N, k) => {
-      const t = this.nodeT[k] = (this.nodeT[k] || 0) + (moved ? dt : 0);
-      if (t < N.every) return;
-      this.nodeT[k] = 0;
+    for (const N of kinds) {
+      const t = (this.nodeT.get(N.key) || 0) + (moved ? dt : 0);
+      this.nodeT.set(N.key, t);
+      if (t < N.every) continue;
+      this.nodeT.set(N.key, 0);
       const mine = this.nodes.filter((n) => n.N === N);
       if (mine.length >= N.most) { const old = mine[0]; this.beams.unnode(old.m); this.nodes.splice(this.nodes.indexOf(old), 1); }
       const at = origin.clone();
       this.nodes.push({ at, t: N.time, N, m: this.beams.node(at) });
       sfx.prismNode();
-    });
+    }
   }
   fromNodes(o) {
     for (let i = this.nodes.length - 1; i >= 0; i--) {

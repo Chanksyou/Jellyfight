@@ -1,6 +1,7 @@
 // The ice Element's own effects (Freezer Pack), pooled: no lights, two instanced draws in all.
-//   shatter(pos, n, size, speed, floor)  real 3D ice shards burst out, tumbling, glinting; they skip
-//                                        off the floor and melt away (a hit, and a chilled bug's death)
+//   shatter(pos, n, size, speed, floor, tints, dir)  real 3D ice shards burst out, tumbling, glinting; they skip
+//                                        off the floor and melt away (a hit, and a chilled bug's death; the
+//                                        Prism Jelly's kills borrow them in its own tints, thrown along `dir`)
 //   bloom(pos, r, life)                  a frost flower spreads on the floor where it struck and fades
 // Colours and sizes in content/look.css (--ice-*).
 import * as THREE from 'three';
@@ -75,11 +76,10 @@ export class IceLooks {
   }
 
   // n shards from pos, `size` m long-ish, out at about `speed` m/s (up and away), landing on `floor`
-  shatter(pos, n, size, speed, floor = pos.y - 0.05) {
-    const tints = LOOK.list('ice-shard-tints', ['#ffffff', '#cfefff', '#8fd8ff']);
+  shatter(pos, n, size, speed, floor = pos.y - 0.05, tints = LOOK.list('ice-shard-tints', ['#ffffff', '#cfefff', '#8fd8ff']), dir = null) {
     for (let k = 0; k < n; k++) {
       const s = this.list[this.nextShard], i = this.nextShard; this.nextShard = (this.nextShard + 1) % SHARDS;
-      s.p.copy(pos); s.v.randomDirection(); s.v.y = Math.abs(s.v.y) * 0.9 + 0.25; s.v.normalize().multiplyScalar(speed * (0.45 + Math.random() * 0.75));
+      s.p.copy(pos); s.v.randomDirection(); s.v.y = Math.abs(s.v.y) * 0.9 + 0.25; if (dir) s.v.addScaledVector(dir, 0.9); s.v.normalize().multiplyScalar(speed * (0.45 + Math.random() * 0.75));
       s.spin.set((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24);
       s.rot.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       s.size = size * (0.45 + Math.random() * 0.75); s.t = 0; s.life = 0.6 + Math.random() * 0.6; s.floor = floor;
