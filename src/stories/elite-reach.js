@@ -5,19 +5,19 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 for (const [kind, at] of [['kettle', [4.5, 0.96, 3.1]], ['controller', [2.0, 0.62, 4.55]]]) {
   story(`elites/${kind}-steps-up-to-a-far-jelly`, {
-    about: `A jelly on the ${kind}'s own ground but out of its close attacks' reach can't hurt it, and it walks up (step= in elites.kdl) until it can (or something on the way stops it: then you still can't); leave and it walks home.`,
+    about: `A jelly on the ${kind}'s own ground but out of its close attacks' reach can still hurt it (long Range), and it walks up (step= in elites.kdl) so its close attacks reach you; leave and it walks home.`,
     setup() { fresh({ bubbles: false, lash: false }); tp(...at, 0); holdJelly(); },
     play() {
       const { run, player } = G(), e = run.elites.list.find((x) => x.kind === kind), W = e.spec.wake;
       e.cool = 99;   // (no attack: only the walk)
       const before = flat(e.base, player.position), home = e.home.clone();
-      step(1); const farImmune = e.immune && e.outOfReach;
+      step(1); const farHurts = !e.immune;
       step(60 * 5);
       const near = flat(e.base, player.position), inBox = e.base.x >= W.min[0] && e.base.x <= W.max[0] && e.base.z >= W.min[2] && e.base.z <= W.max[2];
-      const reachable = near <= e.def.step + 0.25 ? !e.immune : e.immune, moved = flat(e.base, home) > 0.1, level = Math.abs(e.base.y - home.y) < 0.09;
+      const moved = flat(e.base, home) > 0.1, level = Math.abs(e.base.y - home.y) < 0.09;
       player.position.y = W.min[1] - 0.3; step(60 * 10);   // off its ground: asleep, it walks back
       const back = flat(e.base, home) < 0.01;
-      return ok(farImmune && before > e.def.step + 0.2 && reachable && inBox && moved && level && back, { reachable, farImmune, before: +before.toFixed(2), near: +near.toFixed(2), inBox, moved, level, back, at: r3(e.base) });
+      return ok(farHurts && before > e.def.step + 0.2 && near < before && inBox && moved && level && back, { farHurts, before: +before.toFixed(2), near: +near.toFixed(2), inBox, moved, level, back, at: r3(e.base) });
     },
   });
 }

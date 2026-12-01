@@ -597,7 +597,6 @@ const ONE = new THREE.Vector3(1, 1, 1);
 // high over the bench (jump them); the wreath is a Shot with this hit radius, flying out in this many s
 const CLOCK_HITS = { sweepH: 0.02, chimeH: 0.03, wreathRadius: 0.04, wreathFlight: 0.5 };
 const NOWHERE = new THREE.Vector3(0, -99, 0);
-const STEP_SLACK = 0.25;   // m past `step=` where a close fighter is out of reach: it can't be hurt there, so it walks up to you
 const ELITE_WALK = 0.35;   // m/s: how fast an Elite that moved walks back to its spot
 // the Headphones' sound waves: how many can roll at once, the arcs nested in each (m apart), and the
 // angle each arc spans (rad); the front arc is as wide as the wave's lane
@@ -696,10 +695,9 @@ class Elite {
     if (this.model.wreath) this.model.wreath.visible = true;
   }
 
-  // Asleep (you're off its ground, or past its aggro), or a close fighter (`step=`) with you well out of
-  // its reach: it can't hurt you, so you can't hurt it. Attacks skip it (enemies.js, combat.js), so a
-  // long Range can't plink an Elite from a spot its attacks can't reach
-  get immune() { return (!this.awake && this.state === 'idle') || !!this.outOfReach; }
+  // Asleep (you're off its ground, or past its aggro): it can't hurt you, so you can't hurt it.
+  // Attacks skip it (enemies.js, combat.js), so a long Range can't plink an Elite from a spot it can't reach
+  get immune() { return !this.awake && this.state === 'idle'; }
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
@@ -1394,7 +1392,6 @@ export class Elites {
       }
       e.wasAwake = awake;
       e.awake = awake;
-      e.outOfReach = awake && e.def.step != null && Math.hypot(to.x, to.z) > e.def.step + STEP_SLACK;
       const raining = e.kind === 'coffer' && e.attack === 2 && e.gems; // fixed landing spots for airborne jewels
       if (raining && !onIts) for (let i = e.gems.length - 1; i >= 0; i--) if (!e.gems[i].out) {
         e.gems.splice(i, 1); e.spots.splice(i, 1);
