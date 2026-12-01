@@ -245,13 +245,13 @@
   --prism-edge: #7fb8ff;         /* a refraction ray's colour */
   --prism-violet: #b69cff;       /* the edge shifts to this as a beam fades (the light splitting) */
   --prism-crit: #e8ffff;         /* a Crit's star and damage numbers */
-  --prism-width: 0.0052;         /* m, a beam's core radius at Attack size 1 */
-  --prism-sheath: 2.2;           /* outer prismatic dispersion sheath multiplier */
+  --prism-width: 0.0028;         /* m, a beam's core radius at Attack size 1 */
+  --prism-sheath: 1.7;           /* outer prismatic dispersion sheath multiplier */
   --prism-ray-width: 0.65;       /* a refraction ray, in a beam's width */
   --prism-life: 0.21;            /* s a beam takes to fade and split */
   --prism-beam-glow: 2.3;        /* how far over white the middle is pushed, for bloom (separate from butterfly's --prism-glow) */
   --prism-most: 64;              /* beams, sheaths, rays and stars drawn at once (the oldest goes) */
-  --prism-ring-radius: 0.026;    /* m, directional muzzle/impact optical iris ring */
+  --prism-ring-radius: 0.019;    /* m, directional muzzle/impact optical iris ring */
   --prism-recoil-slide: 2.4;     /* backward visual kick on the jelly when a Light Beam fires */
   --prism-recoil-tilt: 3.4;      /* pitch/roll recoil impulse on release */
   --prism-recoil-squash: 1.8;    /* bell squash impulse on release */
