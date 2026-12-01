@@ -53,12 +53,11 @@ npx http-server -c-1        # or: python -m http.server
 Open the printed localhost URL.
 The VS Code "Live Server" extension also works.
 
-## Working with Codex and Claude Code
+## Working with Claude Code, Antigravity and Codex
 
-Both agents follow `CLAUDE.md`; Codex discovers it through `AGENTS.md`.
-Start a
-task on a feature branch, implement and check the change, then ask the other agent
-to review it.
+Every agent follows `CLAUDE.md`; Antigravity and Codex discover it through `AGENTS.md`, and shared skills through `.agents/skills/`.
+Branches start with `claude/` for Claude Code, `ag/` for Antigravity and `codex/` for Codex.
+Start a task on a feature branch, implement and check the change, then ask the other agent to review it.
 Commit and push the branch, open a pull request, and merge only when
 you are ready to release: changes to `main` automatically deploy to Cloudflare.
 Use separate worktrees and branches if both agents are editing at the same time.
