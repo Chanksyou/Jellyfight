@@ -1,10 +1,13 @@
 // Hit feedback: the numbers, bursts, shakes, hit-stop and sounds that make an enemy getting
 // hurt, frozen or killed land with weight. Nothing here changes the game; it only listens.
+import * as THREE from 'three';
 import { bus } from './events.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { GUTS } from './enemies.js';
 import { LOOK } from './look.js';
+
+let PRINT = null;   // the Prism kill's print of light (GlowPoints keep the colour object, so one shared)
 
 export function wireFeedback(fx, isBurning = () => false) {
   bus.on('enemy_hit', ({ targetId, amount, color, pos, sound, feedback }) => {
@@ -89,7 +92,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor, r, silent,
     fx.impact(pos, LOOK.color('prism-crit', '#e8ffff'), r * (crit ? 1.8 : 1.3), crit ? 10 : 6);
     fx.ice.shatter(pos, Math.round(LOOK.num('prism-death-shards', 8) * (big ? 1.4 : 1) * (crit ? 1.5 : 1)), r * 0.26, 0.55, floor,
       LOOK.list('prism-shard-tints', ['#ffffff', '#a8f4ff', '#7fb8ff', '#b69cff']), way);
-    fx.glow.emit(pos.clone().setY(floor + 0.002), LOOK.color('prism-color', '#a8f4ff'), r * 3, r * 1.5, LOOK.num('prism-death-print', 0.6), 0.7);
+    fx.glow.emit(pos.clone().setY(floor + 0.002), PRINT ||= new THREE.Color(LOOK.color('prism-color', '#a8f4ff')), r * 3, r * 1.5, LOOK.num('prism-death-print', 0.6), 0.7);
     if (remains) fx.deaths.ejectParts(remains, { mode: 'pinata', dir: way, count: big ? 2 : 1, splatColor: LOOK.color('prism-color', '#a8f4ff') });
     sfx.prismDeath(big, crit);
   } else if (!fire) {
