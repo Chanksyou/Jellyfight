@@ -81,7 +81,7 @@ export class BugNav {
     const nx = Math.max(1, Math.ceil((x1 - x0) / CELL)), nz = Math.max(1, Math.ceil((z1 - z0) / CELL)), n = nx * nz;
     // region: 2 in a room, 1 in the band round it (doorways), 0 out
     const L = { y, x0, z0, nx, nz, n, top, region: new Uint8Array(n), floor: new Float32Array(n).fill(NaN), cover: new Uint8Array(n),
-      pass: SIZES.map(() => new Uint8Array(n)), steps: SIZES.map(() => new Uint8Array(n)), dist: SIZES.map(() => new Uint16Array(n).fill(NONE)), next: SIZES.map(() => new Uint16Array(n)), flooded: false };
+      pass: SIZES.map(() => new Uint8Array(n)), steps: SIZES.map(() => new Uint8Array(n)), comp: SIZES.map(() => new Int32Array(n)), big: SIZES.map(() => 0), compNow: false, dist: SIZES.map(() => new Uint16Array(n).fill(NONE)), next: SIZES.map(() => new Uint16Array(n)), flooded: false };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) L.region[j * nx + i] = inside(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL);
     this.levels.push(L);
   }
@@ -370,16 +370,42 @@ export class BugNav {
     this.floodOn(FLOOD_WORK);
   }
 
+  // Which squares walk to which (L.comp: a number for each set of squares that join up) and which set is
+  // the open floor (L.big: the largest). The rest are pockets: the gap under the kitchen's cabinets,
+  // under a sofa, the cat's box. A flood from the jelly up on furniture starts on the open floor only,
+  // never in the pocket under the piece (bugs would come out of it and never get out)
+  label(L) {
+    const q = this.queue && this.queue.length >= L.n ? this.queue : (this.queue = new Int32Array(L.n));
+    for (let s = 0; s < SIZES.length; s++) {
+      const S = L.steps[s], C = L.comp[s].fill(0), nx = L.nx;
+      let id = 0, most = 0;
+      L.big[s] = 0;
+      for (let k0 = 0; k0 < L.n; k0++) {
+        if (!S[k0] || C[k0]) continue;
+        let head = 0, tail = 0;
+        q[tail++] = k0; C[k0] = ++id;
+        while (head < tail) {
+          const k = q[head++];
+          for (let m = 0; m < 8; m++) if (S[k] & (1 << m)) { const t = k + DX[m] + DZ[m] * nx; if (!C[t]) { C[t] = id; q[tail++] = t; } }
+        }
+        if (tail > most) { most = tail; L.big[s] = id; }
+      }
+    }
+    L.compNow = true;
+  }
+
   // the square nearest (x, z) a body of size s can stand on and step from, within a metre: under the
   // jelly when it is on the floor, the floor beside the furniture it is on otherwise. -1 if none
-  nearestOpen(L, s, x, z) {
+  // (open: on the open floor only, not in a pocket)
+  nearestOpen(L, s, x, z, open = false) {
+    if (open && !L.compNow) this.label(L);
     const ci = Math.floor((x - L.x0) / CELL), cj = Math.floor((z - L.z0) / CELL), S = L.steps[s], nx = L.nx;
     let best = -1, bd = Infinity;
     for (let ring = 0; ring <= 20 && best < 0; ring++) {
       for (let j = cj - ring; j <= cj + ring; j++) for (let i = ci - ring; i <= ci + ring; i++) {
         if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== ring || i < 0 || j < 0 || i >= nx || j >= L.nz) continue;
         const k = j * nx + i;
-        if (!S[k]) continue;   // no way out of it
+        if (!S[k] || (open && L.comp[s][k] !== L.big[s])) continue;   // no way out of it
         const d = (i - ci) ** 2 + (j - cj) ** 2;
         if (d < bd) { bd = d; best = k; }
       }
@@ -395,15 +421,17 @@ export class BugNav {
     D.fill(NONE);
     this.blen.fill(0);
     if (J.up) {
-      // up on furniture: the whole floor under it starts the flood (its nearest square alone may be a pocket among a chair's legs)
+      // up on furniture: the open floor under it starts the flood (its nearest square alone may be a pocket among a chair's legs)
+      if (!L.compNow) this.label(L);
       const ci = Math.floor((J.x - L.x0) / CELL), cj = Math.floor((J.z - L.z0) / CELL), R = Math.ceil(UNDER / CELL);
       for (let j = Math.max(0, cj - R); j <= Math.min(L.nz - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(L.nx - 1, ci + R); i++) {
         const k = j * L.nx + i;
-        if (S[k] && (i - ci) ** 2 + (j - cj) ** 2 <= R * R) { D[k] = 0; B[this.blen[0]++] = k; J.left++; }
+        if (S[k] && L.comp[s][k] === L.big[s] && (i - ci) ** 2 + (j - cj) ** 2 <= R * R) { D[k] = 0; B[this.blen[0]++] = k; J.left++; }
       }
       if (J.left) return;
     }
-    const start = this.nearestOpen(L, s, J.x, J.z);
+    let start = J.up ? this.nearestOpen(L, s, J.x, J.z, true) : -1;   // (up on furniture with no open floor near: the nearest square at all)
+    if (start < 0) start = this.nearestOpen(L, s, J.x, J.z);
     if (start < 0) return;
     D[start] = 0; B[0] = start; this.blen[0] = 1; J.left = 1;
   }
@@ -450,6 +478,7 @@ export class BugNav {
     }
     this.snapshot();
     this.dirty = true;
+    for (const L of this.levels) L.compNow = false;
   }
 
   markBox(x0, z0, x1, z1) {
