@@ -210,6 +210,28 @@ story('main-menu/no-pause-menu-behind-the-end-screen', {
 });
 
 
+story('main-menu/mouse-lock-granted-during-a-pick-is-given-back', {
+  about: 'The browser can grant the mouse lock a moment after the run has already opened its first Attack upgrade pick; the mouse would then turn the camera and no card could be clicked. When a lock lands while a pick is open the game lets go of it at once.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), canvas = document.querySelector('canvas');
+    let released = 0, lockedBy = null;
+    stub(document, 'exitPointerLock', () => { released++; lockedBy = null; });
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => lockedBy });
+    try {
+      run.pickUpgrade(null, () => {});
+      const open = run.ui.open;
+      lockedBy = canvas;                                // the lock lands after the pick opened
+      document.dispatchEvent(new Event('pointerlockchange'));
+      return ok(open && released === 1, { open, released });
+    } finally {
+      delete document.pointerLockElement;
+      run.ui.modal.hidden = true;
+    }
+  },
+});
+
+
 story('menu/old-saves-move-to-the-new-name', {
   about: 'The game is called Jelly Run. Saves kept under its old name (jellyfight.*) move to jellyrun.* at startup, so a returning player keeps their best score and Pearls; a key already saved under the new name is kept.',
   setup() { fresh({ elites: false }); },
