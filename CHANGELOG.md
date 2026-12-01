@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v791 Prism Jelly's description now reads: fires a highly concentrated beam of light at bugs, +10% Crit chance, and Crits split into 2 rays that each hit a bug behind for 45% of the hit. Its six floating crystals are drawn three times bigger.
+
 v790 makes the jelly's auto-attacks (tentacles, bubbles, Elements and the Light Beam) skip bugs hiding behind a wall or furniture and pick one in the open instead.
 
 v789 fixes bugs coming out of the sealed gap under the kitchen cabinets (and under the sofa) and getting stuck there: with the jelly up on the counters or the sofa, the floor map now starts from the open floor beside it.
