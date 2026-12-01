@@ -1,1 +1,0 @@
-juices up the Prism Jelly's Light Beam (layered core and cyan-violet dispersion sheath, directional optical iris rings, 6-point stars, crystal impact sparks, directional bell recoil, facets flare and heavier launch/hit sound) and replaces its Crystal Web and Afterimage nodes with distinct multi-part faceted crystal astrolabes that kick on fire.
