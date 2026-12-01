@@ -217,12 +217,13 @@ export class Bubbles {
     return m;
   }
 
-  inRange(origin, range, exclude) {
+  // aimed: only bugs in the open (enemies.sees); a splash or chain from a bug leaves it off
+  inRange(origin, range, exclude, aimed = false) {
     const E = this.enemies, c = this._ic, es = [], ds = [];
     for (const e of E.list) {
       if (e.dead || exclude?.has(e) || e.proxy?.immune || e.under) continue;   // a boss that can't be hurt right now (or a bug under the floor) isn't worth a bubble
       const d = E.center(e, c).distanceTo(origin) - e.r;
-      if (d <= range) { es.push(e); ds.push(d); }
+      if (d <= range && (!aimed || !E.sees || E.sees(origin, e))) { es.push(e); ds.push(d); }
     }
     // nearest first, but an armoured bug (a curled millipede: hits do 75% less) only once nothing
     // unarmoured is in range — same rule as the tentacles (combat.js inReach)
@@ -257,7 +258,7 @@ export class Bubbles {
       const P = this.mainParams(id, mods);
       let t = (this.elTimers[id] ??= Math.random() * 0.5) + dt * P.rate * stats.fireRate / BASE_FIRE_RATE;
       if (id === 'wind') {
-        if (!this.windCharge && t >= 1 && this.inRange(origin, stats.range * P.range).length) {
+        if (!this.windCharge && t >= 1 && this.inRange(origin, stats.range * P.range, undefined, true).length) {
           const duration = Math.min(P.windup, 0.65 * BASE_FIRE_RATE / (P.rate * stats.fireRate));
           this.windCharge = { t: 0, duration, stop: sfx.windCharge(duration) };
           t -= 1;
@@ -280,7 +281,7 @@ export class Bubbles {
       } else {
         // anticipation: energy gathers at the bell over the last fifth of its timer, while it has
         // something to shoot at (no added delay: the shot leaves when the timer would fire it anyway)
-        if (t >= GATHER && this.inRange(origin, stats.range * P.range).length) this.looks.gather(id, origin, Math.min(1, (t - GATHER) / (1 - GATHER)), stats.bubbleSize);
+        if (t >= GATHER && this.inRange(origin, stats.range * P.range, undefined, true).length) this.looks.gather(id, origin, Math.min(1, (t - GATHER) / (1 - GATHER)), stats.bubbleSize);
         if (t >= 1) { if (this.elementVolley(id, P, origin, stats, mods)) { t -= 1; this.onAttack?.(); } else t = 1; }
       }
       this.elTimers[id] = Math.min(t, 1);
@@ -312,7 +313,7 @@ export class Bubbles {
 
   volley(origin, stats, mods) {
     this.mods = mods;   // blow reads shot-speed from it
-    const near = this.inRange(origin, stats.range);
+    const near = this.inRange(origin, stats.range, undefined, true);
     if (!near.length) return false;
     const target = near[0];
     this.volleys++;
@@ -367,7 +368,7 @@ export class Bubbles {
   // plus its own), at the nearest enemy in its range
   elementVolley(id, P, origin, stats, mods) {
     this.mods = mods;   // blow reads shot-speed from it
-    const near = this.inRange(origin, stats.range * P.range);
+    const near = this.inRange(origin, stats.range * P.range, undefined, true);
     if (!near.length) return false;
     const target = P.farthest ? this.farthest(near) : near[0];   // Far Focus: a Light Beam's aims at the farthest
     const n = Math.max(1, Math.round(stats.bubbles)), count = n + Math.round(P.count);
@@ -439,7 +440,7 @@ export class Bubbles {
     const Pl = mods.polyps;
     if (!Pl) return;
     for (let i = 0; i < Pl.count; i++) {
-      const from = this.polypPos(i, Pl.count, origin), t = this.inRange(from, range)[0];
+      const from = this.polypPos(i, Pl.count, origin), t = this.inRange(from, range, undefined, true)[0];
       if (t) shoot(from, t, Pl.dmg);
     }
   }
@@ -464,7 +465,7 @@ export class Bubbles {
   // `prefer`: a bug it shoots first while it is in range (the Signalled one); `crit`: { chance, mult } its shots roll (turret-up)
   turretShot(origin, kind, stats, k, prefer = null, crit = null) {
     const id = EL[kind] ? kind : null, P = id ? { ...elementParams(id), rate: BASE_FIRE_RATE, dmg: this.hit, main: true } : null;
-    const range = stats.range * (P?.range ?? 1), near = this.inRange(origin, range), target = prefer && near.includes(prefer) ? prefer : near[0];
+    const range = stats.range * (P?.range ?? 1), near = this.inRange(origin, range, undefined, true), target = prefer && near.includes(prefer) ? prefer : near[0];
     if (!target) return null;
     const keep = this.mods; this.mods = PLAIN;   // blow reads shot-speed from it
     const each = stats.bubbleDamage * k, size = stats.bubbleSize;
@@ -629,7 +630,7 @@ export class Bubbles {
   }
   fromNodes(o) {
     for (let i = this.nodes.length - 1; i >= 0; i--) {
-      const n = this.nodes[i], N = n.N, t = this.inRange(n.at, N.range)[0];
+      const n = this.nodes[i], N = n.N, t = this.inRange(n.at, N.range, undefined, true)[0];
       if (!t) continue;
       this.beam(n.at, t, { ...o, dmg: o.dmg * N.dmg, pw: (o.pw ?? o.dmg * 4.5) * N.dmg, off: null, spread: 0, dir: null, range: N.range + 0.05, charged: false });
       if (N.once) { this.beams.unnode(n.m); this.nodes.splice(i, 1); }
@@ -1368,7 +1369,7 @@ export class Bubbles {
   // Poison Rain (the blob word): `count` of your Poison blobs fall from above on as many bugs within `range` of you
   rain(origin, count, range, stats, mods) {
     const P = this.mainParams('poison', mods), n = Math.max(1, Math.round(stats.bubbles)), each = stats.bubbleDamage * this.share(n, mods);
-    const bugs = this.inRange(origin, range).slice(0, count);
+    const bugs = this.inRange(origin, range, undefined, true).slice(0, count);
     for (const e of bugs) {
       // from 10 cm above it, or under the furniture over it (a blob starting inside it would pop on it unburst)
       const c = this.enemies.center(e), hit = this.world.cast(c, _upDir, _up.y), r = RADIUS * stats.bubbleSize;

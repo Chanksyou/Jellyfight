@@ -65,6 +65,7 @@ import './stories/fire-trail.js';
 import './stories/tether.js';
 import './stories/turrets.js';
 import './stories/summoner.js';
+import './stories/line-of-sight.js';
 import './stories/prism.js';
 import './stories/wake.js';
 import './stories/looks.js';
