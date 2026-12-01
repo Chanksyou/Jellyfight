@@ -1,1 +1,0 @@
-closes two Elite safe spots beta testers found: an Elite that is asleep (you're off its ground or past its aggro) no longer takes hits, so a long Range can't shoot the Bull from behind the bookshelf or the jewelry box from the changing table, and the Controller and the Kettle now walk up to a jelly on their ground so their close attacks reach you.

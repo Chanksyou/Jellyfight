@@ -1,1 +1,0 @@
-lets go of the mouse at once if the browser grants its lock just after the run's first Attack upgrade pick has opened, so the mouse no longer turns the camera while you choose and a card can be clicked without pressing Esc.

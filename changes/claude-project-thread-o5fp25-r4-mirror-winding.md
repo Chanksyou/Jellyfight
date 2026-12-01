@@ -1,1 +1,0 @@
-draws the Mosquito's right wing and the Cicada's right wings the right way out: they were mirrored by a negative scale, which the bugs' shared instanced draw showed inside out (lit from behind); each is now its flat left wing turned over, with no new draw.
