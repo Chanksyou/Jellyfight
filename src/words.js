@@ -1089,7 +1089,7 @@ export const ELEMENT_BASE = {
   // round on a Crit kill (Shatter Light); linger s the beam hangs, hitting bugs that cross it for lingerDps x the hit a
   // second (Ribbon Beam); every burstEvery-th volley is `burst` beams 0.1 s apart for burstDmg each (Burst Ray); a
   // Crit Stuns bugs within dazzle m for dazzleStun s (Dazzle)
-  prism: { beam: 1, far: 0.1, rays: 2, rayDmg: 0.45, rayReach: 0.18, rayAngle: 28, bounce: 0, bounceReach: 0.25, bounceMore: 0.3, farthest: 0, killRays: 0, linger: 0, lingerDps: 0.8, burst: 0, burstEvery: 0, burstDmg: 0.6, dazzle: 0, dazzleStun: 0.8 },
+  prism: { beam: 1, far: 0.1, rays: 2, rayDmg: 0.45, rayReach: 0.18, rayAngle: 28, bounce: 0, bounceReach: 0.25, bounceMore: 0.3, farthest: 0, killRays: 0, linger: 0, lingerDps: 0.8, lingerTick: 0.2, burst: 0, burstEvery: 0, burstDmg: 0.6, burstGap: 0.1, dazzle: 0, dazzleStun: 0.8 },
 };
 // element-up numbers that add (the rest multiply)
 export const ELEMENT_ADD = new Set(['rays', 'far', 'bounce', 'farthest', 'killRays', 'linger', 'burst', 'burstEvery', 'dazzle', 'count', 'pierce', 'chain', 'burnTime', 'puddleTime', 'puddles', 'frost', 'slow', 'slowedMul', 'frostbite', 'chillPierce', 'grow', 'falloff', 'angle', 'revisit', 'stunFirst']);
@@ -1618,7 +1618,8 @@ export const TREASURE_WORDS = {
     props: { every: 5, time: 10, most: 3, range: 0.25, dmg: 0.5, once: false },
     make: (_, p) => {
       if (!(p.every > 0 && p.time > 0 && Number.isInteger(p.most) && p.most > 0 && p.range > 0 && p.dmg > 0)) throw new Error('prism-node: every, time, range and dmg above 0, most a whole number above 0');
-      return (m) => { m.prismNodes.push({ ...p }); };
+      const id = JSON.stringify(p);   // its key, so the nodes down outlast a recompile of the mods (a new Treasure or card)
+      return (m) => { m.prismNodes.push({ ...p, key: id + '#' + m.prismNodes.filter((N) => N.key.startsWith(id + '#')).length }); };
     },
   },
   'turret-element': {

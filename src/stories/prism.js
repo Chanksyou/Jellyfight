@@ -359,6 +359,21 @@ story('treasures/prism-node', {
   },
 });
 
+story('types/prism-crystals-outlast-a-new-pick', {
+  about: 'Crystal Web\'s crystals stay down when the run takes something new (a Treasure, a level-up card, another upgrade: the run\'s effects are worked out afresh), and its 5 s of moving carries on where it was.',
+  setup: () => setup(),
+  play() {
+    const { run, player } = G(), B = run.bubbles;
+    take('crystalWeb'); quiet(); noCrit();
+    for (let i = 0; i < 60 * 11; i++) { player.position.x += 0.0003; step(1); }
+    const before = B.nodes.length, moved = [...B.nodeT.values()][0];
+    take('crystalWeb', 'focusLock'); noCrit();
+    step(1);
+    const after = B.nodes.length, still = [...B.nodeT.values()][0];
+    return ok(before === 2 && after === 2 && B.nodes.every((n) => run.mods.prismNodes.includes(n.N)) && still >= moved, { before, after, moved, still });
+  },
+});
+
 story('types/prism-element-numbers', {
   about: 'The Light Beam\'s own numbers (ELEMENT_BASE.prism): a beam, 10% more at the end of Range, 2 rays at 45% of the hit reaching 18 cm, 28 degrees off the beam, and none of its upgrades\' numbers switched on.',
   setup() {},
