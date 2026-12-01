@@ -761,7 +761,7 @@
   --mist-hole: 0.9;            /* how much of it a big hit punches out (it refills over --mist-part-refill) */
   --mist-hole-size: 3;         /* the hole's radius, times the hit's size (between 0.1 and 0.4 m) */
   --mist-act2: 3.1;             --mist-color-act2: #232b30;   /* act 2: pale steam on the tile */
-  --mist-act3: 5.2;        --mist-color-act3: #1a2a52;   /* act 3: cold blue, the thickest */
+  --mist-act3: 3.6;        --mist-color-act3: #2a2f40;   /* act 3: a cool grey-blue, thinner so the wood reads as wood */
   --haze-act3: 0.2;            --haze-color-act3: #0d1730;   /* act 3: the bedroom's moonlit blue air */
   --grade-gain-act3: #e8efff;  --grade-lift-act3: #000000;   --grade-sat-act3: 0.94;
 
