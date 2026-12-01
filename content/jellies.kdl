@@ -114,7 +114,7 @@ jelly "summoner" name="Summoner Jelly" icon="📡" unlock-elites=9 start-treasur
 // bug up close: 12 x 1 x 0.75/s = 9 from hits, x 1.2 for its 10% Crit chance at 3x; at the end of its Range it is
 // 10% harder, 11.9 a second, inside the 9-12 budget either way (docs/jelly-types/types/prism.md). The refraction rays
 // (2 at 45% of the hit to bugs behind, on a Crit only) and the splash are for groups and aren't counted
-jelly "prism" name="Prism Jelly" icon="🔷" unlock-elites=12 about="+10% Crit chance. Light Beams hit at once, up to 10% harder at the end of Range. On a Crit: 2 rays each hit a bug within 18 cm behind for 45% of the hit." attack="prism" hit=1 adorn="facets" aura="rays" {
+jelly "prism" name="Prism Jelly" icon="🔷" unlock-elites=12 about="Fires a highly concentrated beam of light at bugs.  Starts with 5% Crit chance.  Crits pierce bugs." attack="prism" hit=1 adorn="facets" aura="rays" {
     crit chance=0.1 mult=3 by="all"
     stat bubble-damage 12
     stat fire-rate 0.75
