@@ -37,10 +37,10 @@ All of them work through the little jellies, with four words: `turret-element` (
 |---|---|---|
 | Cinder Mould | Fire shots; a 2x Blast within 10 cm when one is gone | `turret-element "fire"`, `turret-on "end" { ring }` |
 | Frost Mould | Ice shards; Chills bugs within 12 cm every 1 s | `turret-element "ice"`, `turret-on "every" { ring chill= }` |
-| Tesla Mould | Lightning shots; every 2 s zaps 2 bugs within 15 cm for 50% | `turret-element "lightning"`, `turret-on "every" { zap }` |
 | Spore Mould | Poison blobs; a 10 cm Poison cloud for 4 s when one is gone | `turret-element "poison"`, `turret-on "end" { cloud }` |
-| Gale Mould | Gusts; set down, shoves bugs within 12 cm away | `turret-element "wind"`, `turret-on "place" { ring push= }` |
-| Prism Mould | Glitter bombs; 1 in 5 hits Crit for 2.5x | `turret-element "glitter"`, `turret-up crit=` |
+| High Five | touch a little jelly, once each: +15% Fire rate 10 s, up to +60% | `stack-buff "turret-touch"` |
+| Graduation | each little jelly out 8 s: +8% Attack damage 20 s, up to +40% | `stack-buff "turret-stayed" after=8` |
+| Second Helping | stand on one 3 s to absorb it: +20% Attack damage and +25% Fire rate 30 s, up to 3 times | `stack-buff "turret-absorb"` (two lines) |
 | Budding | 40% sooner, +2 at once (6 at most) | `turret-up rate= most=` |
 | Relay | your Signals passing within 8 cm take its Element and +35% | `turret-relay` |
 | Cross-Pollination | +25% little jelly damage per different Element out | `turret-up per-element=` |
@@ -48,6 +48,8 @@ All of them work through the little jellies, with four words: `turret-element` (
 | Choir | +10% Fire rate per little jelly out, up to +60% (they fire at your Fire rate) | `per "fire-rate" of="little-jellies"` |
 | Thick Glass | 2x Health, 50% longer, +30% Range | `turret-up health= time=`, `stat range` |
 
-Changed from the plan: Martyr Pop and the Mould Blasts don't apply the little jelly's Element (the `ring` they use has none); Tesla Mould zaps bugs near each little jelly rather than arcing between them; the Signal has its own name so it isn't confused with Sticky Note's mark (which Elites and the Boss ignore). Turrets stay at 6 at once.
+Changed from the plan: Martyr Pop and the Mould Blasts don't apply the little jelly's Element (the `ring` they use has none); the Signal has its own name so it isn't confused with Sticky Note's mark (which Elites and the Boss ignore). Turrets stay at 6 at once.
 
 Stories: `src/stories/summoner.js` (`types/summoner-*`, `treasures/turret-*`, `treasures/per-little-jellies`, `content/start-treasure`).
+
+Nov 30: Tesla, Gale and Prism Mould were cut (Elements are Fire, Ice and Poison) and High Five, Graduation and Second Helping added: little jellies power the jelly itself. Graduation counts a fixed 8 s out rather than the whole time, because Summoner upgrades make little jellies last longer and fewer would reach a full-time mark.

@@ -1,5 +1,5 @@
 // Stories: the Summoner Jelly (content/jellies.kdl "summoner", docs/jelly-types/types/summoner.md): its Signal, the
-// Jelly Mould it starts with, and its 12 Attack upgrades, which all work through the little jellies (src/turrets.js)
+// Jelly Mould it starts with, and its 12 Attack upgrades (three Elements, three self-buffs, six more), which all work through the little jellies (src/turrets.js)
 // and the words turret-element, turret-up, turret-on and turret-relay (src/words.js). Shared helpers are in ./kit.js.
 import { CONTENT, compileJellies } from '../content.js';
 import { parse } from '../kdl.js';
@@ -113,12 +113,12 @@ story('treasures/turret-element', {
 });
 
 story('treasures/turret-on', {
-  about: 'turret-on: its block goes off round the little jelly. Cinder Mould\'s "end" Blast (2x Attack damage within 10 cm) when one melts away; Martyr Pop\'s "popped" Blast (3x within 12 cm) only when bugs pop one, never when it melts away; Frost Mould\'s "every" Chills bugs within 12 cm each second; Gale Mould\'s "place" shoves bugs within 12 cm away.',
+  about: 'turret-on: its block goes off round the little jelly. Cinder Mould\'s "end" Blast (2x Attack damage within 10 cm) when one melts away; Martyr Pop\'s "popped" Blast (3x within 12 cm) only when bugs pop one, never when it melts away; Frost Mould\'s "every" Chills bugs within 12 cm each second.',
   setup: () => setup(),
   play() {
     const { run } = G(); quiet();
     stub(run.bubbles, 'turretShot', () => null);   // their shots kept out of it
-    const log = record('damage_taken'), knocks = record('knockback'), power = run.power;
+    const log = record('damage_taken'), power = run.power;
     take('cinderMould');
     let T = place(0.2, 0); const a = roachAt(0.2, -0.06);
     run.turrets.end(T, false);
@@ -132,16 +132,13 @@ story('treasures/turret-on', {
     a.chillT = 0; T = place(0.2, 0);
     step(70);
     const chilled = a.chillT > 0;
-    only('galeMould');
-    const k0 = knocks.length; place(0.2, 0);
-    const shoved = knocks.slice(k0).some((k) => k.targetId === a.id);
-    return ok(cinder.length === 1 && near2(cinder[0], power * 1.1) && !melted && martyr.length === 1 && near2(martyr[0], power * 1.67) && chilled && shoved,
-      { cinder, power, melted, martyr, chilled, shoved });
+    return ok(cinder.length === 1 && near2(cinder[0], power * 1.1) && !melted && martyr.length === 1 && near2(martyr[0], power * 1.67) && chilled,
+      { cinder, power, melted, martyr, chilled });
   },
 });
 
 story('treasures/turret-up', {
-  about: 'turret-up: Thick Glass gives little jellies 2x Health and 1.5x time (Jelly Mould\'s 35 and 8 s, plus the 8 s every Mould gives: 70 and 24 s); Budding brings the first one 40% sooner (4.8 s, not 8) and lets 6 out at once, not 4; Cross-Pollination adds 40% damage for each different Element out (Fire and Ice: 1.8x); Prism Mould\'s Crit does 2.5x.',
+  about: 'turret-up: Thick Glass gives little jellies 2x Health and 1.5x time (Jelly Mould\'s 35 and 8 s, plus the 8 s every Mould gives: 70 and 24 s); Budding brings the first one 40% sooner (4.8 s, not 8) and lets 6 out at once, not 4; Cross-Pollination adds 40% damage for each different Element out (Fire and Ice: 1.8x); a Crit chance (turret-up crit=) does 2.5x.',
   setup: () => setup(),
   play() {
     const { run } = G(); quiet();
@@ -162,7 +159,8 @@ story('treasures/turret-up', {
     step(60 * 2);
     const both = onBug(log, bug, 'turret').filter((d) => !d.feedback?.crit).map((d) => d.amount);
     run.turrets.reset();
-    only('prismMould');
+    only('crossPollination');
+    run.mods.turretUp.critMult = 2.5;
     stub(run.gadgets, 'update', () => {});   // no Jelly Mould timer: only the one set down here
     stub(run.mods.turretUp, 'crit', 1);   // every hit a Crit
     const at = log.length; place(0.2, 0);
@@ -206,7 +204,7 @@ story('treasures/per-little-jellies', {
 });
 
 story('types/summoner-upgrades', {
-  about: 'The Summoner Jelly has exactly 12 Attack upgrades, each changing the little jellies or the Signal as its text says (an Element, a turret-on block, turret-up numbers, Relay, Choir), and nothing before it is taken; a Fire run is offered none of them.',
+  about: 'The Summoner Jelly has exactly 12 Attack upgrades, each changing the little jellies or the Signal as its text says (an Element, a turret-on block, turret-up numbers, a stack-buff, Relay, Choir), and nothing before it is taken; a Fire run is offered none of them.',
   setup: () => setup(),
   play() {
     const { run } = G();
@@ -216,7 +214,7 @@ story('types/summoner-upgrades', {
     for (const u of pool) {
       only(u.id);
       const m = run.mods, U = m.turretUp;
-      sets[u.id] = !!(m.turretElements.length || m.turretOn.length || m.turretRelay || m.per.some((p) => p.of === 'little-jellies') || U.rate !== 1 || U.most || U.health !== 1 || U.perElement || U.crit);
+      sets[u.id] = !!(m.turretElements.length || m.turretOn.length || m.turretRelay || m.per.some((p) => p.of === 'little-jellies') || U.rate !== 1 || U.most || U.health !== 1 || U.perElement || U.crit || m.buffs.length);
     }
     const all = Object.values(sets).every(Boolean);
     fresh({ types: 'fire' });
@@ -269,13 +267,74 @@ story('types/summoner-look', {
 });
 
 story('treasures/every-mould-adds-8-seconds', {
-  about: 'Every Summoner Attack upgrade (the six Moulds, Budding, Relay, Cross-Pollination, Martyr Pop, Choir, Thick Glass) makes little jellies last 8 s longer: one of them takes Jelly Mould\'s 8 s to 16 s, and Thick Glass adds 50% on top of that (24 s).',
+  about: 'Every Summoner Attack upgrade (the three Moulds, High Five, Graduation, Second Helping, Budding, Relay, Cross-Pollination, Martyr Pop, Choir, Thick Glass) makes little jellies last 8 s longer: one of them takes Jelly Mould\'s 8 s to 16 s, and Thick Glass adds 50% on top of that (24 s).',
   setup: () => setup(),
   play() {
     const { run } = G(); quiet();
-    const ids = ['cinderMould', 'frostMould', 'teslaMould', 'sporeMould', 'galeMould', 'prismMould', 'budding', 'relay', 'crossPollination', 'martyrPop', 'choir', 'thickGlass'];
+    const ids = ['cinderMould', 'frostMould', 'sporeMould', 'highFive', 'graduation', 'secondHelping', 'budding', 'relay', 'crossPollination', 'martyrPop', 'choir', 'thickGlass'];
     const adds = ids.map((id) => { only(id); return run.mods.turretUp.addTime; });
     const t = place(0, 0, { ...EF, time: 8 }).t;   // the last one taken is Thick Glass
     return ok(adds.every((a) => a === 8) && t === 24, { adds, t });
+  },
+});
+
+// the three self-buffs: little jellies power the jelly itself (stack-buff events turret-touch, turret-stayed, turret-absorb)
+story('treasures/high-five-once-per-little-jelly', {
+  about: 'High Five: touching a little jelly gives +15% Fire rate for 10 s, once for each little jelly: leaving and touching the same one again adds nothing, a second little jelly adds a second stack (+30%), and the stacks stop at 4 (+60%).',
+  setup: () => setup(),
+  play() {
+    const { run } = G(); quiet();
+    take('highFive');
+    stub(run.gadgets, 'update', () => {});   // no Jelly Mould timer: only the ones set down here
+    const far = place(0.5, 0), mine = place(0, 0.003);
+    step(2);
+    const one = run.S.fireRate;
+    mine.center.set(1, 0, 1); step(2); mine.center.copy(G().player.position); step(2);   // away and back
+    const again = run.S.fireRate;
+    far.center.copy(G().player.position); step(2);
+    const two = run.S.fireRate;
+    for (let k = 0; k < 4; k++) { const t = place(0, 0.002 * k); t.center.copy(G().player.position); step(2); }
+    return ok(near2(one, 1.15) && near2(again, 1.15) && near2(two, 1.3) && near2(run.S.fireRate, 1.6), { one, again, two, most: run.S.fireRate });
+  },
+});
+
+story('treasures/graduation-counts-time-out', {
+  about: 'Graduation: each little jelly gives +8% Attack damage for 20 s once it has been out 8 s, whether or not it lasts its whole time, once each; a jelly popped at 5 s gives nothing. Little jellies last longer as the run goes on, so it only gets easier.',
+  setup: () => setup(),
+  play() {
+    const { run } = G(); quiet();
+    take('graduation');
+    stub(run.gadgets, 'update', () => {});
+    const base = run.S.bubbleDamage;
+    const a = place(0.3, 0), b = place(-0.3, 0);
+    step(60 * 5);
+    const early = run.S.bubbleDamage;
+    run.turrets.end(b, true);
+    step(60 * 3.2);
+    const one = run.S.bubbleDamage, stillOut = run.turrets.list.includes(a);
+    step(60 * 4);
+    const still = run.S.bubbleDamage;
+    return ok(near2(early, base) && near2(one, base * 1.08) && still >= base * 1.08 - 1e-6 && stillOut && run.turrets.list.length <= 1, { base, early, one, still });
+  },
+});
+
+story('treasures/second-helping-absorbs-a-little-jelly', {
+  about: 'Second Helping: standing on a little jelly for 3 s absorbs it (it is gone) for +20% Attack damage and +25% Fire rate for 30 s, up to 3 times; stepping off before 3 s does not.',
+  setup: () => setup(),
+  play() {
+    const { run } = G(); quiet();
+    take('secondHelping');
+    stub(run.gadgets, 'update', () => {});
+    const base = run.S.bubbleDamage, rate = run.S.fireRate, P = G().player.position;
+    const t = place(0, 0.002); t.t = 99;
+    step(60 * 2);
+    const early = run.S.bubbleDamage, kept = run.turrets.list.includes(t);
+    t.center.set(5, 0, 5); step(60 * 2); t.center.copy(P);   // off, and back: the time started over
+    step(60 * 2);
+    const notYet = run.turrets.list.includes(t);
+    step(60 * 1.5);
+    const gone = !run.turrets.list.includes(t), dmg = run.S.bubbleDamage, fr = run.S.fireRate;
+    for (let k = 0; k < 4; k++) { const u = place(0, 0.002); u.t = 99; step(60 * 3.3); }
+    return ok(near2(early, base) && kept && notYet && gone && near2(dmg, base * 1.2) && near2(fr, rate * 1.25) && near2(run.S.bubbleDamage, base * 1.6) && near2(run.S.fireRate, rate * 1.75), { base, early, kept, notYet, gone, dmg, fr, top: [run.S.bubbleDamage, run.S.fireRate] });
   },
 });

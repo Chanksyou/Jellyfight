@@ -135,6 +135,7 @@ export class Turrets {
       health: ef.health * U.health, t: (ef.time + U.addTime) * U.time, dmg: ef.dmg, age: 0, timer: 0, noHurt: 0, touchAt: new Map(), flash: 0, kick: 0, face: R.player.facing ?? 0,
       element: els.length ? els[this.nextElement++ % els.length] : null,   // turret-element: each one set down takes the next in turn
       beats: R.mods.turretOn.map(() => 0),                                  // turret-on every=: its own clock for each
+      touched: false, stayed: new Set(), stand: 0,                           // High Five, Graduation, Second Helping (this.contact)
       hurt: (n) => this.hurt(T, n),
     };
     T.color = this.colorOf(T.element);
@@ -189,6 +190,19 @@ export class Turrets {
     }
   }
 
+  // stack-buff's turret events: you touching it (once each), it staying out `after` s (once each per buff), you standing on it
+  // for --turret-absorb s (it is gone, you are stronger)
+  contact(T, dt) {
+    const R = this.run, B = R.mods.buffs;
+    if (!B.length) return;
+    const on = _c.copy(R.player.position).sub(T.center).length() < LOOK.num('turret-touch', 0.06);
+    if (on && !T.touched) { T.touched = true; R.buff('turret-touch'); }
+    for (const b of B) if (b.event === 'turret-stayed' && T.age >= b.after && !T.stayed.has(b.key)) { T.stayed.add(b.key); R.buff('turret-stayed'); }
+    if (!B.some((b) => b.event === 'turret-absorb')) return;
+    T.stand = on ? T.stand + dt : Math.max(0, T.stand - dt);
+    if (T.stand >= LOOK.num('turret-absorb', 3)) { R.buff('turret-absorb'); this.end(T, false); }
+  }
+
   update(dt) {
     const R = this.run;
     if (!this.list.length) { this.mesh.count = 0; return; }
@@ -208,6 +222,8 @@ export class Turrets {
       if (T.t <= 0) { this.end(T, false); continue; }
       this.touches(T);
       if (T.health <= 0) continue;
+      this.contact(T, dt);
+      if (!this.list.includes(T)) continue;
       for (let i = 0; i < M.turretOn.length; i++) {   // turret-on every=: each on its own clock
         const O = M.turretOn[i];
         if (O.when === 'every' && (T.beats[i] = (T.beats[i] ?? 0) + dt) >= O.every) { T.beats[i] -= O.every; this.fire(O, T); }
