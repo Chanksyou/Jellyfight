@@ -519,9 +519,11 @@ export class Bubbles {
       if (c.lengthSq() - t * t <= R * R) along.push({ e, t });
     }
     along.sort((x, y) => x.t - y.t);
-    const W = this.beamWidth * Math.sqrt(size) * (o.big ? 1.6 : 1) * (o.charged ? 2 : 1) * (o.ray ? LOOK.num('prism-ray-width', 0.6) : 1);
+    const W = this.beamWidth * Math.sqrt(size) * (o.big ? 1.6 : 1) * (o.charged ? 2 : 1) * (o.ray ? LOOK.num('prism-ray-width', 0.65) : 1);
     const color = o.golden ? this.beams.colors.gold : o.ray ? this.beams.colors.edge : sure ? this.beams.colors.crit : this.beams.colors.beam;
-    let end = len, last = null;
+    const ringR = LOOK.num('prism-ring-radius', 0.026) * Math.sqrt(size) * (o.charged ? 1.5 : 1);
+    const sparkCols = [this.beams.colors.crit, this.beams.colors.beam, this.beams.colors.violet];
+    let end = len, last = null, anyCrit = false;
     for (const { e, t } of along) {
       if (b.hit.size - skip - b.free >= b.pierce) break;
       const base = o.dmg * (1 + (ep.far || 0) * Math.min(1, Math.max(0, t / range)));   // further along its Range, harder
@@ -529,21 +531,37 @@ export class Bubbles {
       b.m.position.copy(origin).addScaledVector(dir, t);
       b.hit.add(e);
       const crit = this.strike(b, e, mods);
+      if (crit) anyCrit = true;
       last = e; end = t;
       if (crit && ep.dazzle > 0) this.dazzle(e, ep);
       if (crit && !o.ray && ep.rays > 0) this.refract(b, e, dir, base, o, Math.round(ep.rays));
       if (crit && !o.ray && e.dead && ep.killRays > 0) this.refract(b, e, dir, base, o, Math.round(ep.killRays), true);
-      this.beams.star(E.center(e, c), e.r * (crit ? 1.3 : 0.8), dir, crit ? this.beams.colors.crit : color);
+      const hitAt = E.center(e, c);
+      this.beams.star(hitAt, e.r * (crit ? 1.65 : 1.05), dir, crit ? this.beams.colors.crit : color);
+      if (!o.ray) {
+        this.beams.ring(hitAt, Math.max(ringR, e.r * (crit ? 1.85 : 1.3)), dir, crit ? this.beams.colors.crit : color);
+        if (crit) this.beams.ring(hitAt, Math.max(ringR * 1.35, e.r * 2.3), dir, this.beams.colors.violet, this.beams.life * 0.95);
+        this.fx.burst(hitAt, sparkCols, crit ? 7 : 4, Math.max(0.0022, e.r * 0.14), crit ? 0.55 : 0.36, e.pos.y);
+      }
     }
     const spent = b.hit.size - skip - b.free >= b.pierce;
     // Backboard (bounce): it goes on past the bugs it hit to the wall behind; otherwise it ends at the last bug it could hit
     const bounce = !o.ray && (ep.bounce || 0) > (o.bounces || 0) && wall && wall.distance + this.grace < range;
     if (last && spent && !bounce) end = Math.min(end, len); else end = len;
     const to = V3.copy(origin).addScaledVector(dir, end).clone();
-    this.beams.add(origin, to, W, color, !o.ray && ep.linger > 0 && last ? ep.linger : undefined);
+    const beamLife = !o.ray && ep.linger > 0 && last ? ep.linger : undefined;
+    if (o.ray) this.beams.add(origin, to, W, color, beamLife);
+    else {
+      this.beams.addLayered(origin, to, W, anyCrit ? this.beams.colors.crit : color, beamLife, anyCrit || sure || o.charged);
+      if (!o.bounces && !o.fromNode) {
+        this.beams.ring(V3.copy(origin).addScaledVector(dir, 0.012), ringR * (anyCrit || sure || o.charged ? 1.35 : 1), dir, anyCrit || sure ? this.beams.colors.crit : color);
+        if (!o.turret) this.onPrismFire?.(dir, anyCrit || sure || o.charged);
+      }
+    }
     if (!o.ray && ep.linger > 0 && last) this.ribbons.push({ a: origin.clone(), b: to.clone(), t: ep.linger, dps: o.dmg * (ep.lingerDps || 0), every: ep.lingerTick || 0.2, tick: 0, skip: new Set(b.hit), w: W * 2 });
     if (wall && end >= len - 1e-4 && len < range) {
-      this.fx.glow.emit(to, EL.prism.glow, b.r * 2.4, b.r * 0.6, 0.12, 0.8);   // it lands on a wall: a soft spot of light
+      this.fx.glow.emit(to, EL.prism.glow, b.r * 2.8, b.r * 0.6, 0.14, 0.9);   // it lands on a wall: a crisp optical flare
+      if (!o.ray) this.beams.ring(to, ringR * 1.1, dir, bounce ? this.beams.colors.violet : color, this.beams.life * 0.65);
       if (bounce) {
         const at = to.clone().addScaledVector(dir, -b.r * 2), next = this.inRange(at, ep.bounceReach ?? 0.25, b.hit)[0];
         if (next) {
@@ -624,7 +642,7 @@ export class Bubbles {
       const mine = this.nodes.filter((n) => n.N === N);
       if (mine.length >= N.most) { const old = mine[0]; this.beams.unnode(old.m); this.nodes.splice(this.nodes.indexOf(old), 1); }
       const at = origin.clone();
-      this.nodes.push({ at, t: N.time, N, m: this.beams.node(at) });
+      this.nodes.push({ at, t: N.time, N, m: this.beams.node(at, !!N.once) });
       sfx.prismNode();
     }
   }
@@ -632,7 +650,9 @@ export class Bubbles {
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const n = this.nodes[i], N = n.N, t = this.inRange(n.at, N.range, undefined, true)[0];
       if (!t) continue;
-      this.beam(n.at, t, { ...o, dmg: o.dmg * N.dmg, pw: (o.pw ?? o.dmg * 4.5) * N.dmg, off: null, spread: 0, dir: null, range: N.range + 0.05, charged: false });
+      const aim = this.enemies.center(t, this._ic).sub(n.at).normalize();
+      this.beams.kickNode(n.m, aim);
+      this.beam(n.at, t, { ...o, dmg: o.dmg * N.dmg, pw: (o.pw ?? o.dmg * 4.5) * N.dmg, off: null, spread: 0, dir: null, range: N.range + 0.05, charged: false, fromNode: true });
       if (N.once) { this.beams.unnode(n.m); this.nodes.splice(i, 1); }
     }
   }

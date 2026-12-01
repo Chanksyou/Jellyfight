@@ -1127,10 +1127,11 @@ export const sfx = {
       for (let k = 0; k < 4; k++) tone('sine', [1568, 1976, 2349, 3136][k] * j, [1568, 1976, 2349, 3136][k] * j * 1.01, 0.07, 0.03, 0.02 + k * 0.03);
       noise(4200 * j, 1.4, 0.2, 0.035, 'bandpass', 0.03, 1600);
     }
-    else if (el === 'prism') {   // the Prism Jelly's Light Beam: a tight laser snap and a glassy harmonic ping ringing after it
-      noise(8000 * j, 2.5, 0.01, 0.09, 'highpass');
-      tone('square', 3200 * j, 900 * j, 0.05, 0.02);
-      tone('sine', 2093 * j, 2093 * j, 0.22, 0.045, 0.01); tone('sine', 3136 * j, 3136 * j, 0.18, 0.025, 0.012); tone('sine', 4186 * j, 4186 * j, 0.12, 0.012, 0.014);
+    else if (el === 'prism') {   // the Prism Jelly's Light Beam: a punchy optical rail thump, a razor laser snap and a glassy harmonic chord ringing after it
+      tone('sine', 190 * j, 52 * j, 0.14, 0.11); tone('triangle', 360 * j, 110 * j, 0.07, 0.05);
+      noise(8500 * j, 2.2, 0.016, 0.13, 'highpass');
+      tone('sawtooth', 3600 * j, 950 * j, 0.06, 0.028);
+      tone('sine', 2093 * j, 2093 * j, 0.26, 0.052, 0.008); tone('sine', 3136 * j, 3136 * j, 0.22, 0.032, 0.012); tone('sine', 4186 * j, 4186 * j, 0.16, 0.018, 0.015);
     }
     else if (el === 'signal') {   // the Summoner's Signal Shot: a crisp sonar ping, a soft tick in front of it, a thin whistle as it goes
       noise(7000 * j, 2, 0.012, 0.05, 'highpass');
@@ -1178,10 +1179,11 @@ export const sfx = {
       noise(7000 * j, 2, 0.4, 0.04, 'bandpass', 0.02, 4000);                           // flakes hissing through the air
       for (let k = 0; k < 10; k++) tone('sine', (2400 + Math.random() * 3600) * j, 2600, 0.05 + Math.random() * 0.06, 0.022 * (1 - k * 0.06), 0.05 + k * 0.05 + Math.random() * 0.03);   // the shimmer settling
     }
-    else if (el === 'prism') {   // the beam lands: a bright glass tick, a short sizzle and a soft thud under it
-      noise(7000 * j, 2, 0.012, 0.12, 'highpass');
-      noise(4500 * j, 3, 0.05, 0.04, 'bandpass', 0.008);
-      tone('sine', 2637 * j, 2400 * j, 0.06, 0.04); tone('sine', 150 * j, 85, 0.07, 0.06);
+    else if (el === 'prism') {   // the beam lands: a sharp crystal crack, optical sizzle, high glass ping and meaty thud under it
+      noise(7800 * j, 1.8, 0.016, 0.17, 'highpass');
+      noise(4800 * j, 2.5, 0.065, 0.055, 'bandpass', 0.008);
+      tone('sine', 2637 * j, 2400 * j, 0.08, 0.052); tone('triangle', 3951 * j, 3520 * j, 0.06, 0.022, 0.01);
+      tone('sine', 145 * j, 62, 0.11, 0.1);
     }
     else if (el === 'signal') {   // the dart lands: a tight tick, a short bright blip and a little thud under it
       noise(6000 * j, 1.5, 0.015, 0.12, 'highpass');

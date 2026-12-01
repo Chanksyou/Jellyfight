@@ -137,6 +137,7 @@ export class AttackPreview {
     const mouth = (k) => stage.flash(_at.copy(P.player.position).setY(H * 0.75), k);
     P.bubbles.onBlow = () => { P.avatar?.pulse?.(0.6); mouth(0.6); };
     P.bubbles.onElementRelease = () => { P.avatar?.pulse?.(0.75); mouth(1); };
+    P.bubbles.onPrismFire = (dir, big) => { P.avatar?.recoil?.(dir, big ? 1.45 : 1); mouth(big ? 1.5 : 1.15); };
     P.lash.onLash = () => { P.avatar?.pulse?.(0.3); mouth(0.5); };
     P.lash.getRig = () => P.avatar?.tentacles || null;
   }

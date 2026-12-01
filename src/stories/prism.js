@@ -400,3 +400,28 @@ story('types/prism-kill-shatters', {
     return ok(fine && puffs.every((p) => p[1] !== 0xe6ded0), { kills: kills.map((k) => [k.element, k.silent, k.crit]), dead: [a.dead, b.dead], shards: shards.map((s) => s[1]), tints, chord: chord.map((c) => c[1]), puffs: puffs.length });
   },
 });
+
+story('types/prism-recoil-and-unique-crystals', {
+  about: 'A Prism Light Beam draws a layered core + sheath with directional iris rings, kicks the jelly back along its firing axis (resetting cleanly in restPose), and Crystal Web / Afterimage nodes are distinct multi-part faceted crystals with halo rings that kick when they fire.',
+  setup: () => setup(),
+  play() {
+    quiet(); noCrit(); step(2);
+    const { run, player } = G(), B = run.bubbles;
+    const bug = roachAt(0, -0.18);
+    fire(bug);
+    const beamsNow = B.beams.live.length, ringsNow = B.beams.rings.length;
+    step(2);
+    const recOffset = Math.hypot(player.avatar.lean.position.x, player.avatar.lean.position.z);
+    player.avatar.restPose();
+    const restZero = player.avatar.lean.position.x === 0 && player.avatar.lean.position.z === 0;
+    const webNode = B.beams.node(player.position, false);
+    const onceNode = B.beams.node(player.position, true);
+    const webParts = webNode.children.length, onceParts = onceNode.children.length;
+    const hasColors = !!webNode.userData.parts?.spire?.geometry?.attributes?.color;
+    B.beams.kickNode(webNode, new THREE.Vector3(0, 0, -1));
+    const kicked = webNode.userData.kick === 1;
+    B.beams.unnode(webNode); B.beams.unnode(onceNode);
+    return ok(beamsNow >= 5 && ringsNow >= 2 && recOffset > 0.005 && restZero && webParts === 5 && onceParts === 3 && hasColors && kicked,
+      { beamsNow, ringsNow, recOffset: +recOffset.toFixed(4), restZero, webParts, onceParts, hasColors, kicked });
+  },
+});
