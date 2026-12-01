@@ -1675,7 +1675,7 @@ export function buildCharacter(look, heightMeters) {
   // body weight: lean (pitch) and roll are springs chasing a goal that speed sets, and every change
   // of speed kicks them (a start tips the jelly back, a stop rocks it on forward and through
   // upright, then it settles). A kick per change of velocity, not per second, so 30 and 60 fps match
-  const pitch = { x: 0, v: 0 }, roll = { x: 0, v: 0 }, dv = new THREE.Vector3();
+  const pitch = { x: 0, v: 0 }, roll = { x: 0, v: 0 }, recoilX = { x: 0, v: 0 }, recoilZ = { x: 0, v: 0 }, dv = new THREE.Vector3(), _rec = new THREE.Vector3();
   let pvx = 0, pvz = 0, haveV = false;
   const BODY = {
     pitchKick: LOOK.num('jelly-motion-lean-kick', 1.2), pitchHalf: LOOK.num('jelly-motion-lean-halflife', 0.15), pitchFreq: LOOK.num('jelly-motion-lean-freq', 2),
@@ -1693,7 +1693,8 @@ export function buildCharacter(look, heightMeters) {
   function update(dt, s) {
     if (s.rest) {
       t = phase = kick = impact = impactV = idleSwim = surge = 0;
-      pitch.x = pitch.v = roll.x = roll.v = 0; haveV = false;
+      pitch.x = pitch.v = roll.x = roll.v = recoilX.x = recoilX.v = recoilZ.x = recoilZ.v = 0; haveV = false;
+      lean.position.x = lean.position.z = 0;
       blinkIn = 1;   // eyes open
       spinners.forEach(([o, ax], i) => { o.rotation[ax] = baseSpin[i]; });
       scrollers.forEach(([tex], i) => { tex.offset.y = baseScroll[i]; });
@@ -1742,6 +1743,10 @@ export function buildCharacter(look, heightMeters) {
       lean.rotation.z = roll.x;
       pitch.v -= dv.z * BODY.pitchKick;
       spring(pitch, move * 0.16 * (s.grounded ? 1 : 0.4), BODY.pitchHalf, BODY.pitchFreq, dt);
+      spring(recoilX, 0, 0.08, 3.2, dt);
+      spring(recoilZ, 0, 0.08, 3.2, dt);
+      lean.position.x = s.rest ? 0 : C(recoilX.x, -0.26, 0.26);
+      lean.position.z = s.rest ? 0 : C(recoilZ.x, -0.26, 0.26);
       // the hat rides on the crown as the bell squeezes and relaxes (a soft one squeezes with it)
       bellFlex(crownH * 0.85, flex.value, flexAt);
       top.position.y = shape.topY + (bell.position.y - BELL_Y);   // (the crown itself barely moves)
@@ -1807,6 +1812,22 @@ export function buildCharacter(look, heightMeters) {
   }
 
   function pulse(k = 1) { kick = Math.max(kick, k); }
+  // directional kickback (Prism Jelly's Light Beam): slides and tilts the bell away from world `dir`, then springs back
+  function recoil(dir, strength = 1) {
+    if (!dir) { pulse(Math.min(1.2, strength)); return; }
+    root.getWorldQuaternion(q);
+    q.invert();
+    _rec.copy(dir).setY(0);
+    if (_rec.lengthSq() > 1e-8) _rec.normalize().applyQuaternion(q);
+    else _rec.set(0, 0, 1);
+    const k = Math.min(1.8, strength);
+    recoilX.v -= _rec.x * LOOK.num('prism-recoil-slide', 2.4) * k;
+    recoilZ.v -= _rec.z * LOOK.num('prism-recoil-slide', 2.4) * k;
+    pitch.v -= _rec.z * LOOK.num('prism-recoil-tilt', 3.4) * k;
+    roll.v += _rec.x * LOOK.num('prism-recoil-tilt', 3.4) * k;
+    impactV += LOOK.num('prism-recoil-squash', 1.8) * k;
+    pulse(Math.min(1.2, 0.9 * k));
+  }
   // thrown by a hit (run.js): squashed flat at once, in the hit's freeze too, then the landing spring lets it go
   function thrown(k) {
     impact = Math.max(impact, k); impactV = 0;
@@ -1840,5 +1861,5 @@ export function buildCharacter(look, heightMeters) {
     Object.values(M).forEach((m) => { if (!m) return; m.map?.dispose(); m.bumpMap?.dispose(); m.dispose(); });
   }
 
-  return { root, lean, update, restPose, land, takeoff, pulse, thrown, dry, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
+  return { root, lean, update, restPose, land, takeoff, pulse, recoil, thrown, dry, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
 }

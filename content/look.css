@@ -245,16 +245,22 @@
   --prism-edge: #7fb8ff;         /* a refraction ray's colour */
   --prism-violet: #b69cff;       /* the edge shifts to this as a beam fades (the light splitting) */
   --prism-crit: #e8ffff;         /* a Crit's star and damage numbers */
-  --prism-width: 0.0035;         /* m, a beam's radius at Attack size 1 */
-  --prism-ray-width: 0.6;        /* a refraction ray, in a beam's width */
-  --prism-life: 0.16;            /* s a beam takes to fade and narrow */
-  --prism-glow: 1.6;             /* how far over white the middle is pushed, for bloom */
-  --prism-most: 32;              /* beams, rays and stars drawn at once (the oldest goes) */
+  --prism-width: 0.0052;         /* m, a beam's core radius at Attack size 1 */
+  --prism-sheath: 2.2;           /* outer prismatic dispersion sheath multiplier */
+  --prism-ray-width: 0.65;       /* a refraction ray, in a beam's width */
+  --prism-life: 0.21;            /* s a beam takes to fade and split */
+  --prism-beam-glow: 2.3;        /* how far over white the middle is pushed, for bloom (separate from butterfly's --prism-glow) */
+  --prism-most: 64;              /* beams, sheaths, rays and stars drawn at once (the oldest goes) */
+  --prism-ring-radius: 0.026;    /* m, directional muzzle/impact optical iris ring */
+  --prism-recoil-slide: 2.4;     /* backward visual kick on the jelly when a Light Beam fires */
+  --prism-recoil-tilt: 3.4;      /* pitch/roll recoil impulse on release */
+  --prism-recoil-squash: 1.8;    /* bell squash impulse on release */
   --prism-death-shards: 8;       /* crystal shards a bug a Light Beam kills shatters into (x1.4 a big bug, x1.5 a Crit kill; the ice shards' draw) */
   --prism-shard-tints: #ffffff #a8f4ff #7fb8ff #b69cff;   /* their tints, white through cyan to violet */
   --prism-death-print: 0.6;      /* seconds the soft print of light it leaves on the floor lasts */
-  --prism-node-size: 0.006;      /* m, a light node's crystal (Crystal Web, Afterimage) */
-  --prism-node-height: 0.012;    /* m, how high over the floor it floats */
+  --prism-node-size: 0.0085;     /* m, a light node's crystal spire (Crystal Web, Afterimage) */
+  --prism-node-height: 0.017;    /* m, how high over the floor it floats */
+  --prism-node-ring: 1.45;       /* halo ring radius, in crystal radii */
   --wake-glow: 0.7;              /* how bright the trail glows (its plankton specks are brighter) */
   --tether-core: #f2fdff;        /* Tether Current: the beam's white-hot middle */
   --tether-edge: #4fd8ff;        /* its cyan glow, the sparks at both ends and the glow on a cut bug */

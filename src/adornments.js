@@ -306,17 +306,23 @@ export class Adornments {
     const gems = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(gem, mats[i % 2]); group.add(m); return m; });
     this.batch.track(group);
     const R = h * L('radius', 0.3), up = L('height', 0.95), size = h * L('size', 0.05);
+    let prevT = 0, flare = 0, spinPos = 0;
     return { group, free: true, tick: (dt, run) => {
       const rig = this.player.avatar?.tentacles, on = !!rig && !['dead', 'won'].includes(run.phase) && !(run.polypT > 0);
       for (const m of gems) m.visible = on;
       if (!on) return;
       rig.parent.localToWorld(_gale.set(0, up, 0));
-      const t = run.bubbles?.elTimers?.prism ?? 0, gather = t > 0.8 ? (t - 0.8) / 0.2 : 0, spin = juice.calm ? 0 : this.t * L('spin', 0.9);
+      const t = run.bubbles?.elTimers?.prism ?? 0, gather = t > 0.8 ? (t - 0.8) / 0.2 : 0;
+      if (prevT > 0.7 && t < 0.3) flare = 1;   // just fired: blast the crystal crown outward and spin it up
+      prevT = t;
+      flare = Math.max(0, flare - dt * 3.8);
+      if (!juice.calm) spinPos += dt * L('spin', 0.9) * (1 + gather * 1.4 + flare * 3.6);
+      const spin = juice.calm ? 0 : spinPos;
       gems.forEach((m, i) => {
-        const a = spin + i * Math.PI / 3, r = R * (1 - gather * 0.35);
+        const a = spin + i * Math.PI / 3, r = R * (1 - gather * 0.4 + flare * 0.65);
         m.position.set(_gale.x + Math.cos(a) * r, _gale.y + (i % 2 ? 1 : -1) * h * 0.02 + (juice.calm ? 0 : Math.sin(this.t * 2 + i) * h * 0.015), _gale.z + Math.sin(a) * r);
-        m.scale.set(size * 0.6, size * (1 + gather * 0.3), size * 0.6);
-        m.rotation.set(0, a + this.t * (juice.calm ? 0 : 1.5), 0);
+        m.scale.set(size * (0.6 + flare * 0.3), size * (1 + gather * 0.35 + flare * 0.55), size * (0.6 + flare * 0.3));
+        m.rotation.set(flare * 0.5, a + this.t * (juice.calm ? 0 : 1.5), 0);
       });
     } };
   }
