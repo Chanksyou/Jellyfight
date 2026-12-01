@@ -2,6 +2,44 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v785 closes two Elite safe spots beta testers found: an Elite that is asleep (you're off its ground or past its aggro) no longer takes hits, so a long Range can't shoot the Bull from behind the bookshelf or the jewelry box from the changing table, and the Controller and the Kettle now walk up to a jelly on their ground so their close attacks reach you.
+
+v784 makes Act 3's vent by the air purifier carry the jelly up and over the bassinet's side, instead of through it.
+
+v783 lets go of the mouse at once if the browser grants its lock just after the run's first Attack upgrade pick has opened, so the mouse no longer turns the camera while you choose and a card can be clicked without pressing Esc.
+
+v782 - Sound that the browser stops mid-run (another app taking the speakers, headphones changing, the computer sleeping) now comes back on the next click or key, and when you return to the tab. - Pressing M (mute everything) now says "Sound off" on screen, so a stray M no longer looks like the sound cutting out.
+
+v781 makes Act 3's floor less blue: the ground mist there is thinner and a greyer blue, so the wood reads as wood.
+
+v780 cuts the Summoner Jelly's Tesla, Gale and Prism Mould and adds High Five (touch a little jelly, once each, for Fire rate), Graduation (each little jelly out 8 s gives Attack damage) and Second Helping (stand on one for 3 s to absorb it for Attack damage and Fire rate).
+
+v779 gives acts 1 to 4 new music: each explores over a recorded bed (act 1 a deep house bed at 112 BPM, act 2 a liquid breakbeat at 112, act 3 a liquid breakbeat at 124, act 4 a liquid breakbeat at 128; AI-made loops from Soundza), with the game's own kick and hats locked to its beat and coming in as bugs close in and the night goes on. The old synthesized song plays for the few seconds the file loads, or if it can't. The Encore keeps its own track.
+
+v778 draws the Mosquito's right wing and the Cicada's right wings the right way out: they were mirrored by a negative scale, which the bugs' shared instanced draw showed inside out (lit from behind); each is now its flat left wing turned over, with no new draw.
+
+v777 draws the House spider's legs from one shared femur, tibia and tarsus stretched to each pair's length, so a spider on screen costs 9 fewer draws; every pair now has the same bristles, and they stretch with the leg.
+
+v776 lengthens the jelly's no-hurt time after a hit from 0.25 s to 0.4 s, so a second hit inside that window does nothing.
+
+v775 acts 2 and 3 send 15% fewer bugs: their spawn rate (and how fast it climbs over the night) is cut by 15%, caps and the rest of the wave unchanged.
+
+v774 moves the numbers the bugs' and the jelly's baked-light tint share into one uniform block, sent once a frame instead of checked again at every switch between their materials; nothing looks different.
+
+v773 has the big furniture's baked light read its picture's size from a shared number set at load, instead of asking the graphics card for it at every pixel; nothing looks or plays different.
+
+v772 frees a full-size screen buffer that Medium never drew into in baked rooms, and closes the light grid's decoded picture after loading; nothing looks or plays different.
+
+v771 draws the bugs' eyes with a twin of the eye materials, so a frame with an Elite on screen no longer makes three re-check the eyes' shader six times; nothing looks different.
+
+v770 stops resending the glow-point buffers (sparks, held bullet halos) to the graphics card on frames where they did not change, and writes a crit damage number's colour only when it changes.
+
+v769 makes the bugs' saved floor map hash its numbers without a new array each, and closes the map database if it opens after the wait.
+
+v768 fixes a giant pushpin that could appear when an Ant dies right after throwing: the empty jaws no longer drop a full-size pin.
+
+v767 draws a mosquito's legs, a ladybug's front and its missile in fewer pieces, so a swarm of them costs fewer draw calls on phones; nothing looks or plays different.
+
 v766 tunes three bugs: the Cockroach runs at 0.3 (was 0.35) and has 20 Health (was 25), the Ant has 40 Health (was 45) and spits every 3 s (was 2.6), and the Mosquito bites every 3 s with a 1 s rest (was 1.6 s and 0.5 s).
 
 v765 sends bug, effect and shadow instance data to the graphics card only when it changes; nothing looks different.

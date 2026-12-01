@@ -1,1 +1,0 @@
-cuts the Summoner Jelly's Tesla, Gale and Prism Mould and adds High Five (touch a little jelly, once each, for Fire rate), Graduation (each little jelly out 8 s gives Attack damage) and Second Helping (stand on one for 3 s to absorb it for Attack damage and Fire rate).
