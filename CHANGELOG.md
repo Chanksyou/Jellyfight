@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v794 narrows the Prism Jelly's Light Beam core, outer dispersion sheath, and optical iris rings so it reads as a crisp laser beam.
+
 v793 upgrades Act 2's Clog bathtub acid with interactive shallow-water fluid physics: rising spout/drain ripples, porcelain wall meniscus, wave-coupled ducks and bubbles, unified whirlpool funnel, and draining suction vortex.
 
 v792 juices up the Prism Jelly's Light Beam (layered core and cyan-violet dispersion sheath, directional optical iris rings, 6-point stars, crystal impact sparks, directional bell recoil, facets flare and heavier launch/hit sound) and replaces its Crystal Web and Afterimage nodes with distinct multi-part faceted crystal astrolabes that kick on fire.
