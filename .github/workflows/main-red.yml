@@ -1,0 +1,59 @@
+name: Main red alarm
+
+# When "Game checks" or "Number the build" fails on main, opens one issue labelled main-red for
+# that workflow (or comments on the one already open). When the same workflow next passes on main,
+# it closes the issue. Agents read open main-red issues before starting work (CLAUDE.md).
+on:
+  workflow_run:
+    workflows: ['Game checks', 'Number the build']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  issues: write
+  actions: read
+
+concurrency:
+  group: main-red-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  alarm:
+    # only runs on main itself (not a pull request from a branch named main), and only a real result
+    if: >-
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      TITLE_MSG: ${{ github.event.workflow_run.display_title }}
+    steps:
+      - name: Open, update or close the main-red issue
+        run: |
+          title="Main is red: $WORKFLOW"
+          open="$(gh issue list --label main-red --state open --limit 50 --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)"
+          short="${SHA:0:7}"
+          if [ "$CONCLUSION" = success ]; then
+            [ -z "$open" ] && { echo "Green, nothing open"; exit 0; }
+            gh issue close "$open" --comment "Green again on $short: $RUN_URL"
+            exit 0
+          fi
+          body="\`$WORKFLOW\` ended \`$CONCLUSION\` on main at $short ($TITLE_MSG).
+
+          Run: $RUN_URL
+
+          Fix this before merging anything else. It closes itself when \`$WORKFLOW\` next passes on main."
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh label create main-red --color B60205 --description "A workflow failed on main; fix first" --force
+            gh issue create --title "$title" --label main-red --body "$body"
+          fi

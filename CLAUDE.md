@@ -54,6 +54,11 @@ Codex here. Keep project rules in this file so the agents follow the same workfl
    failure screenshots/logs from the Actions artifact. The default seed's clean
    full run is what records `tests/.last-green` for the local push hook.
 
+**Red main comes first.** Before starting work, list open GitHub issues labelled `main-red`
+(`.github/workflows/main-red.yml` opens one when Game checks or Number the build fails on main,
+and closes it when that workflow next passes). While one is open, fix it first and merge nothing
+else. If it is a flake, say so on the issue and re-run the failed jobs.
+
 Enable the existing pre-push hook in each fresh clone with
 `git config --local core.hooksPath .githooks`. See README for test dependencies.
 
