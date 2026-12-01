@@ -822,6 +822,7 @@ export class Gadgets {
       this.heals.set(ef, times);
     } else if (ef.kind === 'blob') ctx.blob?.(ef);
     else if (ef.kind === 'splash') ctx.splash?.(ef.dmg);              // Confetti Pop
+    else if (ef.kind === 'next-crits') { if (this.bubbles) { this.bubbles.sureCrits += ef.count; sfx.prismCrit(); ctx.pulse?.(0.25); } }   // Whiteout
     else if (ef.kind === 'next-attack') { if (ctx.nextAttack?.(ef)) { sfx.elementLaunch('glitter'); ctx.pulse?.(0.25); } }   // Disco Bomb
     else if (ef.kind === 'whirl') this.whirl(ef, ctx);
     else if (ef.kind === 'swatter' || ef.kind === 'geyser' || ef.kind === 'puddle') this.house.fire(ef, ctx);

@@ -124,7 +124,7 @@ The one big enemy that ends each act, arriving when the countdown runs out (the 
 The kind of shot a Fire, Lightning, Ice, Poison, Wind or Glitter jelly type fires as its one attack. Not a Treasure any more.
 
 **Jelly type**:
-What a run starts as: its base stats and its one attack (bubbles, an Element shot, or tentacle lashes). Normal, Fire, Lightning, Ice, Poison, Wind, Glitter, Summoner or Tentacle (`content/jellies.kdl`). A first-time player has Normal only; each other type unlocks for good by finishing an act or defeating Elites across all runs (`unlock-act=`, `unlock-elites=`).
+What a run starts as: its base stats and its one attack (bubbles, an Element shot, or tentacle lashes). Normal, Fire, Lightning, Ice, Poison, Wind, Glitter, Summoner, Prism or Tentacle (`content/jellies.kdl`). A first-time player has Normal only; each other type unlocks for good by finishing an act or defeating Elites across all runs (`unlock-act=`, `unlock-elites=`).
 
 **Attack upgrade**:
 A change to the jelly type's attack, picked 1 of 3 from that type's own pool after each of the first three Bosses (after the Legendary pick). Never in a Treasure chest, and each one of a kind (`content/upgrades.kdl`).
@@ -172,6 +172,9 @@ _Avoid_: Wind blade
 
 **Signal**:
 The Summoner Jelly type's attack: a fast dart of light. The bug it hits is Signalled for 3 s, one bug at a time: little jellies shoot it first and do 25% more damage to it. Elites and the Boss can be Signalled. Not the same as Sticky Note's mark.
+
+**Light Beam**:
+The Prism Jelly type's attack: an instant line of light to the nearest bug, up to 10% harder at the end of Range. On a Crit it splits into 2 rays that each hit a bug just behind for 45% of the hit.
 
 **Little jelly**:
 What Jelly Mould sets down on the floor: it fires your jelly type's attack for a while and ordinary bugs nearer it than you go for it. The Summoner Jelly starts with Jelly Mould, and its Attack upgrades give little jellies Elements (Fire, Ice, Poison) or let you power yourself with them.

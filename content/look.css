@@ -239,6 +239,19 @@
   --signal-mark-color: #9fe8ff;  /* the glow and pulsing ring on the Signalled bug */
   --signal-mark-radius: 2.4;     /* that ring, in the bug's radii */
   --signal-mark-every: 0.6;      /* s between its pulses (held still in Reduce effects: the glow only) */
+  /* the Prism Jelly's Light Beam (src/prism-beam.js, bubbles.js beam): friendly white, ice cyan and pale violet, never the butterfly's hot rainbow (--prism-colors) */
+  --prism-core: #ffffff;         /* the white-hot middle of every beam */
+  --prism-color: #a8f4ff;        /* the beam's edge, its gather, launch and contact */
+  --prism-edge: #7fb8ff;         /* a refraction ray's colour */
+  --prism-violet: #b69cff;       /* the edge shifts to this as a beam fades (the light splitting) */
+  --prism-crit: #e8ffff;         /* a Crit's star and damage numbers */
+  --prism-width: 0.0035;         /* m, a beam's radius at Attack size 1 */
+  --prism-ray-width: 0.6;        /* a refraction ray, in a beam's width */
+  --prism-life: 0.16;            /* s a beam takes to fade and narrow */
+  --prism-glow: 1.6;             /* how far over white the middle is pushed, for bloom */
+  --prism-most: 32;              /* beams, rays and stars drawn at once (the oldest goes) */
+  --prism-node-size: 0.006;      /* m, a light node's crystal (Crystal Web, Afterimage) */
+  --prism-node-height: 0.012;    /* m, how high over the floor it floats */
   --wake-glow: 0.7;              /* how bright the trail glows (its plankton specks are brighter) */
   --tether-core: #f2fdff;        /* Tether Current: the beam's white-hot middle */
   --tether-edge: #4fd8ff;        /* its cyan glow, the sparks at both ends and the glow on a cut bug */
@@ -500,6 +513,7 @@
   --type-glitter: #ff9ae8;
   --type-tentacle: #c79bff;
   --type-summoner: #7fe0ff;
+  --type-prism: #e4f0ff;   /* (a pearl white: the bluer cyans are Normal's, Ice's and the Summoner's) */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
@@ -511,6 +525,7 @@
   --aura-frost-ramp: #ffffff #dcf6ff #86d3f4 #245f92;
   --aura-bubbles-ramp: #ffffff #d9f4ff #7fd0e8 #2a6f9a;   /* Normal: white glints, pale blue rim, the water's blue */
   --aura-signal-ramp: #ffffff #c8f4ff #7fe0ff #5a3fb0;   /* Summoner: white pings, pale cyan, its cyan, a deep violet */
+  --aura-rays-ramp: #ffffff #e8ffff #a8f4ff #6a5cd8;     /* Prism: white beams, pale ice, its cyan, a deep violet */
   --aura-gust-ramp: #f4fffb #c4f0e0 #6fbfae #1f5a5a;   /* Wind: white air, pale mint, sage teal, deep */
   --aura-gust-leaves: #9fc46a #d1a455;                  /* Wind: the two leaf colours riding its spiral */
   --aura-toxic-ramp: #f4ffd8 #c4ff6a #5fcf3c #0e3a1a;   /* Poison: the highlight, the sickly glow, the goo, its dark edge */
@@ -563,6 +578,7 @@
   --preview-grade-glitter: #ff5ce6;     /* Glitter: the water behind it, a pink-violet party */
   --preview-grade-poison: #a8e07c;     /* Poison: murky sickly green water */
   --preview-grade-summoner: #8fb8ff;   /* Summoner: the water behind it, cool cyan-violet */
+  --preview-grade-prism: #b8c4ff;      /* Prism: the water behind it, a cool lavender, so the white beams stand out */
   --preview-shafts: 0.5;               /* the slow shafts of light from the surface */
   --preview-specks: 0.22;              /* how bright the specks drifting through the water are */
 
@@ -1543,6 +1559,12 @@
   --beacon-mote-size: 0.035;      /* each mote, in shares of the jelly's height */
   --beacon-spin: 1.8;             /* radians a second the motes circle */
   --beacon-ping-every: 2.4;       /* s between the ring's pings (none in Reduce effects) */
+  --facets-color: #e8ffff;        /* Prism jelly: the six crystals floating round over its bell */
+  --facets-edge: #b69cff;         /* their violet half */
+  --facets-radius: 0.3;           /* the ring they float on, in shares of the jelly's height */
+  --facets-height: 0.95;          /* how high over the bell (the bell's own units, as --beacon-height) */
+  --facets-size: 0.05;            /* each crystal, in shares of the jelly's height */
+  --facets-spin: 0.9;             /* radians a second they circle (still in Reduce effects) */
   --gale-tentacle-stream: 0.3;    /* how far back its tentacles stream, in shares of their length */
   --glide-streak-every: 0.09;     /* seconds between the air streaks rising past you while you glide */
   /* the Poison jelly's attack (src/bubble-looks.js poison): a cool friendly green, never the Clog's violet acid */

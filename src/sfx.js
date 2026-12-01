@@ -1127,6 +1127,11 @@ export const sfx = {
       for (let k = 0; k < 4; k++) tone('sine', [1568, 1976, 2349, 3136][k] * j, [1568, 1976, 2349, 3136][k] * j * 1.01, 0.07, 0.03, 0.02 + k * 0.03);
       noise(4200 * j, 1.4, 0.2, 0.035, 'bandpass', 0.03, 1600);
     }
+    else if (el === 'prism') {   // the Prism Jelly's Light Beam: a tight laser snap and a glassy harmonic ping ringing after it
+      noise(8000 * j, 2.5, 0.01, 0.09, 'highpass');
+      tone('square', 3200 * j, 900 * j, 0.05, 0.02);
+      tone('sine', 2093 * j, 2093 * j, 0.22, 0.045, 0.01); tone('sine', 3136 * j, 3136 * j, 0.18, 0.025, 0.012); tone('sine', 4186 * j, 4186 * j, 0.12, 0.012, 0.014);
+    }
     else if (el === 'signal') {   // the Summoner's Signal Shot: a crisp sonar ping, a soft tick in front of it, a thin whistle as it goes
       noise(7000 * j, 2, 0.012, 0.05, 'highpass');
       tone('sine', 1760 * j, 1700 * j, 0.16, 0.05); tone('sine', 2640 * j, 2580 * j, 0.1, 0.018, 0.005);
@@ -1173,10 +1178,42 @@ export const sfx = {
       noise(7000 * j, 2, 0.4, 0.04, 'bandpass', 0.02, 4000);                           // flakes hissing through the air
       for (let k = 0; k < 10; k++) tone('sine', (2400 + Math.random() * 3600) * j, 2600, 0.05 + Math.random() * 0.06, 0.022 * (1 - k * 0.06), 0.05 + k * 0.05 + Math.random() * 0.03);   // the shimmer settling
     }
+    else if (el === 'prism') {   // the beam lands: a bright glass tick, a short sizzle and a soft thud under it
+      noise(7000 * j, 2, 0.012, 0.12, 'highpass');
+      noise(4500 * j, 3, 0.05, 0.04, 'bandpass', 0.008);
+      tone('sine', 2637 * j, 2400 * j, 0.06, 0.04); tone('sine', 150 * j, 85, 0.07, 0.06);
+    }
     else if (el === 'signal') {   // the dart lands: a tight tick, a short bright blip and a little thud under it
       noise(6000 * j, 1.5, 0.015, 0.12, 'highpass');
       tone('sine', 2200 * j, 1500 * j, 0.06, 0.05); tone('sine', 160 * j, 90, 0.07, 0.06);
     }
+  },
+  // a Light Beam's Crit splitting into rays: a high chime, a fifth and an octave over the launch's ping, pitch-varied
+  prismCrit() {
+    if (!ready() || !gap('prismCrit', 90)) return;
+    const j = jitter(0.05);
+    tone('sine', 3136 * j, 3136 * j, 0.25, 0.04); tone('sine', 4699 * j, 4699 * j, 0.22, 0.025, 0.02); tone('triangle', 6272 * j, 6272 * j, 0.15, 0.01, 0.04);
+    noise(9000 * j, 3, 0.15, 0.02, 'highpass', 0.02);
+  },
+  // a Light Beam bouncing off a wall (Backboard): a glassy ricochet ping, higher with each bounce
+  prismReflect(k = 0) {
+    if (!ready() || !gap('prismReflect' + k, 60)) return;
+    const j = jitter(0.06) * Math.pow(1.12, k);
+    noise(7500 * j, 3, 0.02, 0.05, 'highpass');
+    tone('sine', 2349 * j, 2794 * j, 0.12, 0.035); tone('sine', 3520 * j, 4186 * j, 0.09, 0.015, 0.01);
+  },
+  // a Crit's flash Stunning bugs round it (Dazzle): a bright pop of light, a fizz and a falling shimmer
+  prismDazzle() {
+    if (!ready() || !gap('prismDazzle', 120)) return;
+    const j = jitter(0.08);
+    noise(6000 * j, 1, 0.04, 0.12, 'highpass');
+    tone('sine', 4186 * j, 1568 * j, 0.2, 0.03, 0.01); tone('triangle', 5274 * j, 2093 * j, 0.18, 0.012, 0.03);
+  },
+  // a light node set down (Crystal Web, Afterimage): a soft crystal tink
+  prismNode() {
+    if (!ready() || !gap('prismNode', 150)) return;
+    const j = jitter(0.06);
+    tone('sine', 2637 * j, 2637 * j, 0.14, 0.02); tone('sine', 3951 * j, 3951 * j, 0.1, 0.01, 0.02);
   },
   // the Summoner's Signal moving to a new bug: a soft lock-on chime, two notes a fifth apart, pitch-varied
   signalMark() {

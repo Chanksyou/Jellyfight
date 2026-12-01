@@ -110,6 +110,19 @@ jelly "summoner" name="Summoner Jelly" icon="📡" unlock-elites=9 start-treasur
     stat move-speed 0.9
 }
 
+// Prism: the Light Beam at full Fire rate, landing at once (no flight). hit=1 lands it at 10.8 damage a second on one
+// bug up close: 12 x 1 x 0.75/s = 9 from hits, x 1.2 for its 10% Crit chance at 3x; at the end of its Range it is
+// 10% harder, 11.9 a second, inside the 9-12 budget either way (docs/jelly-types/types/prism.md). The refraction rays
+// (2 at 45% of the hit to bugs behind, on a Crit only) and the splash are for groups and aren't counted
+jelly "prism" name="Prism Jelly" icon="🔷" unlock-elites=12 about="+10% Crit chance. Light Beams hit at once, up to 10% harder at the end of Range. On a Crit: 2 rays each hit a bug within 18 cm behind for 45% of the hit." attack="prism" hit=1 adorn="facets" aura="rays" {
+    crit chance=0.1 mult=3 by="all"
+    stat bubble-damage 12
+    stat fire-rate 0.75
+    stat range 0.39
+    stat health 20
+    stat move-speed 0.82
+}
+
 // Tentacle: Attacks tentacles each sting a different bug for Attack damage, Fire rate times a
 // second: 9 x 1.76 = 15.8 a second on one bug, up to 47.5 on three in reach
 jelly "tentacle" name="Tentacle Jelly" icon="🐙" unlock-act=4 about="Lashes sting up to 3 different bugs within reach, with no ranged attack." attack="tentacle" hit=1 adorn="barbs" aura="sting" {

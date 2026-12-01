@@ -16,6 +16,8 @@
 //               running off the rim
 //   gale        the Wind jelly type: thin air streaks circling the bell, its tentacles streaming back
 //               as if in a breeze
+//   facets      the Prism jelly type: six small crystals floating round over the bell, drawn in as a Light Beam
+//               gathers
 //   beacon      the Summoner jelly type: a thin ring of light floating over the bell, pinging out now and
 //               then like its Signal, and three motes circling it
 //   fangs       Bloody Fangs (a Treasure): two fangs hanging under the front of the bell's rim
@@ -291,6 +293,30 @@ export class Adornments {
       motes.forEach((m, i) => {
         const a = this.t * L('spin', 1.8) + i * Math.PI * 2 / 3;
         m.position.set(ring.position.x + Math.cos(a) * R * 1.35, ring.position.y + Math.sin(this.t * 3 + i) * h * 0.04, ring.position.z + Math.sin(a) * R * 1.35);
+      });
+    } };
+  }
+
+  // Prism jelly: six small crystals floating round over the bell, white and violet in turn, turning slowly. They draw
+  // in toward the middle as a Light Beam gathers (its timer's last fifth) and spring back out when it fires. Still in Reduce effects
+  make_facets() {
+    const group = new THREE.Group(), h = this.h, L = (k, f) => LOOK.num('facets-' + k, f);
+    const mats = [LOOK.color('facets-color', '#e8ffff'), LOOK.color('facets-edge', '#b69cff')].map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+    const gem = new THREE.OctahedronGeometry(1, 0);
+    const gems = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(gem, mats[i % 2]); group.add(m); return m; });
+    this.batch.track(group);
+    const R = h * L('radius', 0.3), up = L('height', 0.95), size = h * L('size', 0.05);
+    return { group, free: true, tick: (dt, run) => {
+      const rig = this.player.avatar?.tentacles, on = !!rig && !['dead', 'won'].includes(run.phase) && !(run.polypT > 0);
+      for (const m of gems) m.visible = on;
+      if (!on) return;
+      rig.parent.localToWorld(_gale.set(0, up, 0));
+      const t = run.bubbles?.elTimers?.prism ?? 0, gather = t > 0.8 ? (t - 0.8) / 0.2 : 0, spin = juice.calm ? 0 : this.t * L('spin', 0.9);
+      gems.forEach((m, i) => {
+        const a = spin + i * Math.PI / 3, r = R * (1 - gather * 0.35);
+        m.position.set(_gale.x + Math.cos(a) * r, _gale.y + (i % 2 ? 1 : -1) * h * 0.02 + (juice.calm ? 0 : Math.sin(this.t * 2 + i) * h * 0.015), _gale.z + Math.sin(a) * r);
+        m.scale.set(size * 0.6, size * (1 + gather * 0.3), size * 0.6);
+        m.rotation.set(0, a + this.t * (juice.calm ? 0 : 1.5), 0);
       });
     } };
   }
