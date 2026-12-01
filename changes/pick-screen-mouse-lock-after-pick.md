@@ -1,0 +1,1 @@
+keeps the mouse locked to the camera after you take a Treasure or other pick on desktop: the last fix let go of the lock the game asks for as the pick fades out, so the cursor stayed and the mouse no longer looked around.
