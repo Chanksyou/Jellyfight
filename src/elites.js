@@ -597,6 +597,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 // high over the bench (jump them); the wreath is a Shot with this hit radius, flying out in this many s
 const CLOCK_HITS = { sweepH: 0.02, chimeH: 0.03, wreathRadius: 0.04, wreathFlight: 0.5 };
 const NOWHERE = new THREE.Vector3(0, -99, 0);
+const STEP_SLACK = 0.25;   // m past `step=` where a close fighter is out of reach: it can't be hurt there, so it walks up to you
 const ELITE_WALK = 0.35;   // m/s: how fast an Elite that moved walks back to its spot
 // the Headphones' sound waves: how many can roll at once, the arcs nested in each (m apart), and the
 // angle each arc spans (rad); the front arc is as wide as the wave's lane
@@ -695,8 +696,13 @@ class Elite {
     if (this.model.wreath) this.model.wreath.visible = true;
   }
 
+  // Asleep (you're off its ground, or past its aggro), or a close fighter (`step=`) with you well out of
+  // its reach: it can't hurt you, so you can't hurt it. Attacks skip it (enemies.js, combat.js), so a
+  // long Range can't plink an Elite from a spot its attacks can't reach
+  get immune() { return (!this.awake && this.state === 'idle') || !!this.outOfReach; }
+
   damage(amount, color = '#fff', feedback = {}) {
-    if (this.dead) return;
+    if (this.dead || this.immune) return;
     this.hp -= amount;
     this.hitPop = 1;
     const heavy = amount >= 15;
@@ -1388,6 +1394,7 @@ export class Elites {
       }
       e.wasAwake = awake;
       e.awake = awake;
+      e.outOfReach = awake && e.def.step != null && Math.hypot(to.x, to.z) > e.def.step + STEP_SLACK;
       const raining = e.kind === 'coffer' && e.attack === 2 && e.gems; // fixed landing spots for airborne jewels
       if (raining && !onIts) for (let i = e.gems.length - 1; i >= 0; i--) if (!e.gems[i].out) {
         e.gems.splice(i, 1); e.spots.splice(i, 1);
@@ -1586,6 +1593,22 @@ export class Elites {
         continue;
       }
       if (homeD <= 0.005 && e.stays !== undefined) { e.stays = undefined; e.base.copy(e.home); e.holder.position.copy(e.home); }   // back on its spot (as it was placed)
+
+      // an Elite with `step=` in elites.kdl (the Controller, the Kettle) walks up to you, on its own flat
+      // ground, until you're within that many m: its close attacks never whiff at a jelly out of their reach
+      if (e.state === 'idle' && awake && !e.wall && e.def.step != null) {
+        const far = Math.hypot(to.x, to.z) - e.def.step;
+        if (far > 0.002) {
+          const d = Math.min(far, dt * ELITE_WALK), ux = to.x / Math.hypot(to.x, to.z), uz = to.z / Math.hypot(to.x, to.z);
+          const org = this._from.copy(e.base).setY(e.base.y + 0.035), dir = this._dir.set(ux, 0, uz);
+          const wall = this.world.castAll(org, dir, d + e.r + 0.03);
+          const next = this.platformTarget(e, this._probe.set(e.base.x + ux * d, e.base.y + 0.05, e.base.z + uz * d), e.r + 0.02);
+          if (!wall && next.y > e.base.y - 0.08 && next.y < e.base.y + 0.03 && Math.hypot(next.x - e.base.x, next.z - e.base.z) > 1e-5) {
+            this.moveElite(e, next); e.stays = true;
+            g.position.y = Math.abs(Math.sin(e.t * 12)) * 0.005;
+          }
+        }
+      }
 
       // start the next attack
       if (e.state === 'idle') {
