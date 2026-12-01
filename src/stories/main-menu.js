@@ -210,8 +210,8 @@ story('main-menu/no-pause-menu-behind-the-end-screen', {
 });
 
 
-story('main-menu/mouse-lock-granted-during-a-pick-is-given-back', {
-  about: 'The browser can grant the mouse lock a moment after the run has already opened its first Attack upgrade pick; the mouse would then turn the camera and no card could be clicked. When a lock lands while a pick is open the game lets go of it at once.',
+story('main-menu/mouse-lock-granted-during-a-pick-is-given-back-but-kept-after-a-card', {
+  about: 'The browser can grant the mouse lock a moment after the run has already opened its first Attack upgrade pick; the mouse would then turn the camera and no card could be clicked. When a lock lands while a pick is open the game lets go of it at once; but once a card is taken, the lock the run asks for as the pick fades out is kept, so the mouse moves the camera again.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const { run } = G(), canvas = document.querySelector('canvas');
@@ -223,10 +223,17 @@ story('main-menu/mouse-lock-granted-during-a-pick-is-given-back', {
       const open = run.ui.open;
       lockedBy = canvas;                                // the lock lands after the pick opened
       document.dispatchEvent(new Event('pointerlockchange'));
-      return ok(open && released === 1, { open, released });
+      const first = released;
+      // a card taken: the pick fades out and the run asks for the lock back, which must stay
+      lockedBy = null; released = 0;
+      run.ui._outro = 1; run.ui._outroGen = run.ui._gen;
+      const closing = run.ui.closing;
+      lockedBy = canvas;
+      document.dispatchEvent(new Event('pointerlockchange'));
+      return ok(open && closing && released === 0 && first === 1, { open, closing, released, first });
     } finally {
       delete document.pointerLockElement;
-      run.ui.modal.hidden = true;
+      run.ui._outro = 0; run.ui.modal.hidden = true;
     }
   },
 });
