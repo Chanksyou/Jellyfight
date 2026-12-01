@@ -1195,6 +1195,16 @@ export const sfx = {
     tone('sine', 3136 * j, 3136 * j, 0.25, 0.04); tone('sine', 4699 * j, 4699 * j, 0.22, 0.025, 0.02); tone('triangle', 6272 * j, 6272 * j, 0.15, 0.01, 0.04);
     noise(9000 * j, 3, 0.15, 0.02, 'highpass', 0.02);
   },
+  // a bug a Light Beam kills shattering: a bright glassy crack and a falling chord of glass harmonics (a Crit kill, a
+  // higher sparkle on top; a bigger bug, a little lower)
+  prismDeath(big = false, crit = false) {
+    if (!ready() || !gap('prismDeath', 60)) return;
+    const j = jitter(0.08) * (big ? 0.85 : 1);
+    noise(9000 * j, 1, 0.025, 0.3, 'highpass');
+    [2093, 2637, 3136, 3951].forEach((f, k) => tone('sine', f * j, f * j * 0.94, 0.28 - k * 0.04, 0.05 - k * 0.008, 0.015 + k * 0.035));
+    if (crit) tone('triangle', 6272 * j, 5588 * j, 0.18, 0.02, 0.06);
+    for (let k = 0; k < (big ? 7 : 5); k++) tone('triangle', (3000 + Math.random() * 3500) * j, 2600, 0.03, 0.02, 0.08 + k * 0.045);
+  },
   // a Light Beam bouncing off a wall (Backboard): a glassy ricochet ping, higher with each bounce
   prismReflect(k = 0) {
     if (!ready() || !gap('prismReflect' + k, 60)) return;

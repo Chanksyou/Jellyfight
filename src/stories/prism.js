@@ -367,3 +367,21 @@ story('types/prism-element-numbers', {
     return ok(p.beam === 1 && p.far === 0.1 && p.rays === 2 && p.rayDmg === 0.45 && p.rayReach === 0.18 && p.rayAngle === 28 && !p.bounce && !p.linger && !p.dazzle && !p.burst && !p.killRays && !p.farthest, p);
   },
 });
+
+story('types/prism-kill-shatters', {
+  about: 'A bug a Light Beam kills shatters into crystal shards in the beam\'s tints (white through cyan to violet), thrown on along the beam, with a glassy crack and chord; it leaves no ordinary puff. A Crit kill throws 1.5x the shards. A bug killed by anything else dies as before.',
+  setup: () => setup(),
+  play() {
+    quiet(); noCrit(); step(2);
+    const { fx } = G(), kills = record('enemy_killed'), shards = spy(fx.ice, 'shatter'), chord = spy(sfx, 'prismDeath'), puffs = spy(fx, 'puff');
+    const a = roachAt(0, -0.12, { still: true, hp: 1 });
+    fire(a, 12); step(1);
+    const plain = shards[0], tints = plain?.[5] || [], way = plain?.[6];
+    G().run.bubbles.sureCrits = 1;
+    const b = roachAt(0.1, -0.12, { still: true, hp: 1 });
+    fire(b, 12); step(1);
+    const critN = shards[1]?.[1];
+    const fine = a.dead && b.dead && shards.length === 2 && tints.includes('#b69cff') && way && Math.abs(way.length() - 1) < 1e-6 && critN > plain[1] && chord.length >= 1 && chord[1]?.[1] === true;
+    return ok(fine && puffs.every((p) => p[1] !== 0xe6ded0), { kills: kills.map((k) => [k.element, k.silent, k.crit]), dead: [a.dead, b.dead], shards: shards.map((s) => s[1]), tints, chord: chord.map((c) => c[1]), puffs: puffs.length });
+  },
+});
