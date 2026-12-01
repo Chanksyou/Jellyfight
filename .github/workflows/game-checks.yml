@@ -11,8 +11,10 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run. Every run on main finishes (its group is
+# its own run), so a red run on main names the merge that caused it (main-red.yml raises the alarm).
 concurrency:
-  group: game-checks-${{ github.event.pull_request.number || github.ref }}
+  group: game-checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
