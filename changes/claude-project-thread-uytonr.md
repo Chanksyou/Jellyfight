@@ -1,0 +1,2 @@
+- Sound that the browser stops mid-run (another app taking the speakers, headphones changing, the computer sleeping) now comes back on the next click or key, and when you return to the tab.
+- Pressing M (mute everything) now says "Sound off" on screen, so a stray M no longer looks like the sound cutting out.

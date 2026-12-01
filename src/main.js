@@ -1076,7 +1076,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
   if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') { saveLook(state.look); closeCreator(); }
-  if (e.code === 'KeyM') { setMuted(!isMuted()); syncSettings(); }
+  if (e.code === 'KeyM') { setMuted(!isMuted()); syncSettings(); hud.toast(isMuted() ? 'Sound off (M turns it back on)' : 'Sound on'); }   // said, so a stray M never reads as the sound breaking
   if (e.code === 'F3') { e.preventDefault(); state.debug = !state.debug; hud.setDebug(''); }
 });
 
