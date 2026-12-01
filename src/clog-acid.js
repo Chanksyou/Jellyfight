@@ -84,29 +84,29 @@ export class ClogAcidSim {
     this.splash(wx - dx * radius * 0.35, wz - dz * radius * 0.35, radius, strength * 0.82, foamAmt);
   }
 
-  // Turbulent spout pour impact during the rise phase: continuous crater + concentric ripples & froth.
+  // Turbulent spout pour impact during the rise phase: gentle continuous crater + slow ripples & froth.
   spoutPour(wx, wz, t, fill) {
-    const jitter = Math.sin(t * 23.0) * 0.008;
-    const pulse = 0.65 + 0.35 * Math.sin(t * 17.5);
-    const fallBoost = 1.15 - fill * 0.35; // stronger impact when falling farther into the empty tub
-    this.splash(wx + jitter, wz + Math.cos(t * 19.0) * 0.008, 0.085, 0.34 * pulse * fallBoost, 0.42 * fallBoost);
+    const jitter = Math.sin(t * 7.0) * 0.006;
+    const pulse = 0.7 + 0.3 * Math.sin(t * 6.5);
+    const fallBoost = 1.1 - fill * 0.3;
+    this.splash(wx + jitter, wz + Math.cos(t * 6.0) * 0.006, 0.095, 0.14 * pulse * fallBoost, 0.22 * fallBoost);
   }
 
   // Bubbling-up upwelling pulse right over the bathtub drain as the acid surges into the tub.
   drainUpwell(wx, wz, t, fill) {
-    const boil = Math.sin(t * 11.5) * 0.5 + 0.5;
+    const boil = Math.sin(t * 4.5) * 0.5 + 0.5;
     const fade = 1.0 - fill * 0.45;
-    // Negative strength creates an upward boiling dome pushing waves outward across the tub
-    this.splash(wx, wz, 0.11 + fill * 0.04, -0.26 * boil * fade, 0.30 * fade);
+    // Negative strength creates a slow upward dome pushing viscous swells outward across the tub
+    this.splash(wx, wz, 0.12 + fill * 0.04, -0.11 * boil * fade, 0.16 * fade);
   }
 
   // Periodic suction / glug pulses over the drain as the acid bubbles back down the pipe.
   drainGlug(wx, wz, t, drainProgress) {
     const env = Math.sin(clamp(drainProgress, 0, 1) * Math.PI); // strongest mid-drain
     if (env < 0.02) return;
-    // Alternating downward gulp and air-bubble rebound pop
-    const glug = Math.sin(t * 13.0) + 0.45 * Math.sin(t * 27.0);
-    this.splash(wx, wz, 0.12 - drainProgress * 0.03, 0.32 * glug * env, 0.38 * env);
+    // Slow alternating downward gulp and gentle rebound
+    const glug = Math.sin(t * 4.8) + 0.3 * Math.sin(t * 9.5);
+    this.splash(wx, wz, 0.12 - drainProgress * 0.03, 0.13 * glug * env, 0.20 * env);
   }
 
   // Sample wave height and world-space slopes at (wx, wz) via bilinear interpolation (zero alloc).
@@ -131,10 +131,10 @@ export class ClogAcidSim {
   // Advance the 2D shallow-water wave equation at a fixed 60 Hz substep for CFL stability.
   step(dt, calm = false) {
     const W = this.w, H = this.h;
-    // Slightly denser & more viscous than clear water so acid sloshes heavily and holds froth
-    const c2 = calm ? 0.10 : 0.17;
-    const damp = calm ? 0.93 : 0.984;
-    const foamDecay = calm ? 0.90 : 0.974;
+    // Thick, viscous acid: slow wave propagation and strong damping so swells stay smooth and heavy
+    const c2 = calm ? 0.035 : 0.055;
+    const damp = calm ? 0.92 : 0.962;
+    const foamDecay = calm ? 0.88 : 0.96;
     this._acc = Math.min(this._acc + Math.min(dt, 0.05), 0.05);
     const fixed = 1 / 60;
     let stepped = false;
@@ -148,31 +148,31 @@ export class ClogAcidSim {
           const i = row + x;
           const lap = curr[i - 1] + curr[i + 1] + curr[i - W] + curr[i + W] - 4 * curr[i];
           let next = (2 * curr[i] - prev[i] + c2 * lap) * damp;
-          if (next > 1.45) next = 1.45; else if (next < -1.45) next = -1.45;
+          if (next > 0.85) next = 0.85; else if (next < -0.85) next = -0.85;
           prev[i] = next;
           const steep = Math.abs(lap);
-          foam[i] = Math.min(1, foam[i] * foamDecay + (steep > 0.14 ? (steep - 0.14) * 0.22 : 0));
+          foam[i] = Math.min(1, foam[i] * foamDecay + (steep > 0.22 ? (steep - 0.22) * 0.12 : 0));
         }
       }
-      // Neumann (reflective) porcelain tub walls + wall-slosh froth accumulation
+      // Softly absorbing porcelain tub walls so waves don't bounce endlessly into noisy chop
       for (let x = 0; x < W; x++) {
         const topIn = prev[W + x], botIn = prev[(H - 2) * W + x];
-        prev[x] = topIn * 0.96;
-        prev[(H - 1) * W + x] = botIn * 0.96;
-        const sloshTop = Math.abs(topIn) > 0.07 ? (Math.abs(topIn) - 0.07) * 0.18 : 0;
-        const sloshBot = Math.abs(botIn) > 0.07 ? (Math.abs(botIn) - 0.07) * 0.18 : 0;
-        foam[x] = Math.min(1, foam[W + x] * 0.93 + sloshTop);
-        foam[(H - 1) * W + x] = Math.min(1, foam[(H - 2) * W + x] * 0.93 + sloshBot);
+        prev[x] = topIn * 0.78;
+        prev[(H - 1) * W + x] = botIn * 0.78;
+        const sloshTop = Math.abs(topIn) > 0.12 ? (Math.abs(topIn) - 0.12) * 0.10 : 0;
+        const sloshBot = Math.abs(botIn) > 0.12 ? (Math.abs(botIn) - 0.12) * 0.10 : 0;
+        foam[x] = Math.min(1, foam[W + x] * 0.90 + sloshTop);
+        foam[(H - 1) * W + x] = Math.min(1, foam[(H - 2) * W + x] * 0.90 + sloshBot);
       }
       for (let z = 0; z < H; z++) {
         const r = z * W;
         const leftIn = prev[r + 1], rightIn = prev[r + W - 2];
-        prev[r] = leftIn * 0.96;
-        prev[r + W - 1] = rightIn * 0.96;
-        const sloshL = Math.abs(leftIn) > 0.07 ? (Math.abs(leftIn) - 0.07) * 0.18 : 0;
-        const sloshR = Math.abs(rightIn) > 0.07 ? (Math.abs(rightIn) - 0.07) * 0.18 : 0;
-        foam[r] = Math.min(1, foam[r + 1] * 0.93 + sloshL);
-        foam[r + W - 1] = Math.min(1, foam[r + W - 2] * 0.93 + sloshR);
+        prev[r] = leftIn * 0.78;
+        prev[r + W - 1] = rightIn * 0.78;
+        const sloshL = Math.abs(leftIn) > 0.12 ? (Math.abs(leftIn) - 0.12) * 0.10 : 0;
+        const sloshR = Math.abs(rightIn) > 0.12 ? (Math.abs(rightIn) - 0.12) * 0.10 : 0;
+        foam[r] = Math.min(1, foam[r + 1] * 0.90 + sloshL);
+        foam[r + W - 1] = Math.min(1, foam[r + W - 2] * 0.90 + sloshR);
       }
       this.curr = prev; this.prev = curr;
     }
@@ -190,8 +190,8 @@ export class ClogAcidSim {
         const sx = curr[row + xp] - curr[row + xm];
         const sz = curr[rowP + x] - curr[rowM + x];
         px[o]     = clamp(Math.round((hVal * 0.55 + 0.5) * 255), 0, 255);
-        px[o + 1] = clamp(Math.round((sx * 1.45 + 0.5) * 255), 0, 255);
-        px[o + 2] = clamp(Math.round((sz * 1.45 + 0.5) * 255), 0, 255);
+        px[o + 1] = clamp(Math.round((sx * 0.95 + 0.5) * 255), 0, 255);
+        px[o + 2] = clamp(Math.round((sz * 0.95 + 0.5) * 255), 0, 255);
         px[o + 3] = clamp(Math.round(foam[i] * 255), 0, 255);
       }
     }
@@ -256,17 +256,17 @@ export function clogAcidMaterial() {
 
         // Subtle viscous boiling undulation
         float motion = 1.0 - uCalm;
-        float boil = motion * (sin(w.x * 16.0 + uTime * 2.6) * cos(w.z * 14.0 - uTime * 2.1)) * 0.0020;
+        float boil = motion * (sin(w.x * 14.0 + uTime * 1.1) * cos(w.z * 12.0 - uTime * 0.9)) * 0.0010;
 
         // Porcelain wall meniscus: slight upward capillary cling right along all 4 tub walls
         float wallEdge = max(abs(local.x), abs(local.y));
-        float meniscus = smoothstep(0.88, 1.0, wallEdge) * (0.0045 + max(0.0, simH) * 0.003);
+        float meniscus = smoothstep(0.88, 1.0, wallEdge) * (0.0035 + max(0.0, simH) * 0.0018);
 
         // Rising upwelling swell over the drain/spout end as acid bubbles up into the tub
         float dDrain = distance(w.xz, uDrainPos);
         float dSpout = distance(w.xz, uSpoutPos);
-        float riseSwell = uPour * exp(-dDrain * dDrain / 0.09) * 0.009 * (0.7 + 0.3 * sin(uTime * 11.0 * motion));
-        float spoutDip = -uPour * exp(-dSpout * dSpout / 0.0045) * 0.010;
+        float riseSwell = uPour * exp(-dDrain * dDrain / 0.09) * 0.0045 * (0.75 + 0.25 * sin(uTime * 4.5 * motion));
+        float spoutDip = -uPour * exp(-dSpout * dSpout / 0.0045) * 0.006;
 
         // Phase-2 Rankine whirlpool funnel depression centered in the tub
         float dMid = length(w.xz - uCenter);
@@ -339,11 +339,11 @@ export function clogAcidMaterial() {
         vec2 simSlope = (sim.gb - 0.5) * 2.0;
         float simFoam = sim.a;
 
-        // Micro capillary ripples layered over macro simulated wave slopes
+        // Slow, viscous micro ripples layered gently over macro simulated wave slopes
         vec2 microSlope = vec2(0.0);
-        float h = wave(p, vec2(0.84, 0.54), 44.0, 1.5 * motion, 0.0017 * motion, microSlope)
-                + wave(p, vec2(-0.76, 0.65), 74.0, 1.2 * motion, 0.0011 * motion, microSlope)
-                + wave(p, vec2(0.24, -0.97), 116.0, 2.0 * motion, 0.0006 * motion, microSlope);
+        float h = wave(p, vec2(0.84, 0.54), 32.0, 0.55 * motion, 0.0008 * motion, microSlope)
+                + wave(p, vec2(-0.76, 0.65), 54.0, 0.45 * motion, 0.0005 * motion, microSlope)
+                + wave(p, vec2(0.24, -0.97), 84.0, 0.70 * motion, 0.0003 * motion, microSlope);
 
         // Phase-2 Rankine whirlpool spiral streaks + funnel normal tilt
         vec2 toMid = p - uCenter;
@@ -354,7 +354,7 @@ export function clogAcidMaterial() {
         float whirlEye = 0.0;
         if (uWhirl > 0.005) {
           float ang = atan(toMid.y, toMid.x);
-          float sw = ang - uWhirlTime * (0.75 + 0.55 / (whirlNorm + 0.14)) + log(whirlNorm + 0.05) * 2.8;
+          float sw = ang - uWhirlTime * (0.55 + 0.35 / (whirlNorm + 0.16)) + log(whirlNorm + 0.05) * 2.8;
           float arms = smoothstep(0.32, 1.0, 0.5 + 0.5 * sin(sw * 4.0));
           float streaks = smoothstep(0.72, 1.0, 0.5 + 0.5 * sin(sw * 12.0 + whirlNorm * 9.0));
           float fade = smoothstep(1.0, 0.65, whirlNorm) * uWhirl;
@@ -362,7 +362,7 @@ export function clogAcidMaterial() {
           whirlEye = smoothstep(0.42, 0.0, whirlNorm) * uWhirl;
           // Inward funnel slope toward the whirlpool eye
           vec2 dirMid = toMid / max(rMid, 1e-4);
-          microSlope += dirMid * (1.0 - whirlNorm) * 0.42 * uWhirl;
+          microSlope += dirMid * (1.0 - whirlNorm) * 0.32 * uWhirl;
         }
 
         // Drain suction vortex streaks & glug rings directly over the bathtub drain
@@ -373,18 +373,18 @@ export function clogAcidMaterial() {
         float drainEye = 0.0;
         if (uDrain > 0.005) {
           float dAng = atan(toDrain.y, toDrain.x);
-          float dSw = dAng - tM * (3.4 + 2.2 / (drainNorm + 0.12)) + log(drainNorm + 0.04) * 3.4;
+          float dSw = dAng - tM * (1.4 + 0.9 / (drainNorm + 0.14)) + log(drainNorm + 0.04) * 3.0;
           float dArms = smoothstep(0.38, 1.0, 0.5 + 0.5 * sin(dSw * 5.0));
-          float glugRing = smoothstep(0.65, 1.0, 0.5 + 0.5 * sin(rDrain * 42.0 + tM * 10.0));
+          float glugRing = smoothstep(0.68, 1.0, 0.5 + 0.5 * sin(rDrain * 34.0 + tM * 3.8));
           float dFade = smoothstep(1.0, 0.55, drainNorm) * uDrain;
-          drainSwirl = (dArms * 0.6 + glugRing * 0.45) * dFade;
+          drainSwirl = (dArms * 0.55 + glugRing * 0.35) * dFade;
           drainEye = smoothstep(0.36, 0.0, drainNorm) * uDrain;
           vec2 dirD = toDrain / max(rDrain, 1e-4);
-          microSlope += dirD * (1.0 - drainNorm) * 0.55 * uDrain;
+          microSlope += dirD * (1.0 - drainNorm) * 0.40 * uDrain;
         }
 
         // Combine macro interactive waves + capillary ripples + funnel slopes
-        vec2 slope = simSlope * 1.12 + microSlope;
+        vec2 slope = simSlope * 0.58 + microSlope;
         vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
         vec3 view = normalize(cameraPosition - vWorld);
         float NdotV = max(dot(n, view), 0.0);
@@ -400,46 +400,46 @@ export function clogAcidMaterial() {
         // Overhead bathroom ceiling light specular + crisp toxic facet glints
         vec3 lampDir = normalize(vec3(0.35, 0.90, -0.25));
         vec3 lampCol = vec3(1.0, 0.95, 0.92);
-        float lampSpec = pow(max(dot(reflect(-lampDir, n), view), 0.0), 96.0) * 2.2
-                       + pow(max(dot(reflect(-lampDir, n), view), 0.0), 18.0) * 0.30;
+        float lampSpec = pow(max(dot(reflect(-lampDir, n), view), 0.0), 96.0) * 1.6
+                       + pow(max(dot(reflect(-lampDir, n), view), 0.0), 18.0) * 0.24;
 
         // Live jelly bioluminescent glow glistening on the acid ripples
         vec3 gVec = lbGlowPos - vWorld;
         float gDist = length(gVec);
         vec3 gDir = gVec / max(gDist, 1e-4);
         float gAtt = (lbGlowDist > 0.0 && lbGlowDecay > 0.0) ? pow(clamp(1.0 - gDist / lbGlowDist, 0.0, 1.0), lbGlowDecay) : 0.0;
-        float gSpec = pow(max(dot(reflect(-gDir, n), view), 0.0), 36.0) * 1.15 + max(dot(n, gDir), 0.0) * 0.32;
+        float gSpec = pow(max(dot(reflect(-gDir, n), view), 0.0), 36.0) * 0.9 + max(dot(n, gDir), 0.0) * 0.28;
         vec3 jellyLight = lbGlowColor * gAtt * gSpec;
 
         // Viscous marbled acid body + refractive glowing veins + Beer-Lambert depth
-        vec2 swirlUv = p * 3.8 + simSlope * 0.55 + vec2(tM * 0.09, -tM * 0.05);
+        vec2 swirlUv = p * 3.8 + simSlope * 0.35 + vec2(tM * 0.06, -tM * 0.035);
         float veins = acidVeins(swirlUv, tM);
-        float opticalDepth = clamp((0.55 + uRise * 0.95 + max(0.0, -simH) * 0.45 + vFunnel * 0.9) / max(NdotV, 0.25), 0.0, 3.0);
+        float opticalDepth = clamp((0.55 + uRise * 0.95 + max(0.0, -simH) * 0.35 + vFunnel * 0.9) / max(NdotV, 0.25), 0.0, 3.0);
         vec3 body = mix(uDeep, uAcid, exp(-opticalDepth * 0.42));
         // Subsurface toxic glow in raised wave crests, thin wall edges, and glowing veins
-        float sss = clamp(max(0.0, simH) * 1.15 + length(simSlope) * 0.35 + smoothstep(0.90, 1.0, wallEdge) * 0.16, 0.0, 1.25);
-        body += uSss * sss * 0.55 + mix(uSss, uFume, 0.35) * veins * (0.28 + length(simSlope) * 0.35);
+        float sss = clamp(max(0.0, simH) * 0.75 + length(simSlope) * 0.22 + smoothstep(0.90, 1.0, wallEdge) * 0.14, 0.0, 1.0);
+        body += uSss * sss * 0.45 + mix(uSss, uFume, 0.35) * veins * (0.26 + length(simSlope) * 0.22);
         // Whirlpool & drain scum arms + dark funnel eye
-        body = mix(body, uScum, clamp(whirlArms * 0.62 + drainSwirl * 0.58, 0.0, 0.85));
+        body = mix(body, uScum, clamp(whirlArms * 0.55 + drainSwirl * 0.50, 0.0, 0.80));
         body = mix(body, uDeep * 0.45, clamp(whirlEye * 0.85 + drainEye * 0.90, 0.0, 0.92));
         body *= 0.82 + clamp(dot(gL.rgb, vec3(0.3, 0.59, 0.11)), 0.0, 0.85) * 0.38;
 
         vec3 col = mix(body, envRefl, clamp(fresnel * 0.72 + 0.05, 0.0, 0.82));
-        col += lampCol * lampSpec * uGlint + jellyLight * 0.95;
+        col += lampCol * lampSpec * uGlint + jellyLight * 0.85;
 
-        // Multi-layer lacy toxic froth: interactive splashes/wakes + wave crests + porcelain wall meniscus + spout/drain churn
-        float fn = foamNoise(p + simSlope * 0.18, tM);
-        float lace = smoothstep(0.40, 0.76, fn);
-        float wakeFoam = smoothstep(0.18, 0.82, simFoam) * (0.30 + 0.70 * lace);
-        float crestFoam = smoothstep(0.38, 0.95, simH + length(simSlope) * 0.55) * lace;
+        // Multi-layer lacy toxic froth: restrained splashes/wakes + gentle crests + porcelain wall meniscus + spout/drain churn
+        float fn = foamNoise(p + simSlope * 0.12, tM);
+        float lace = smoothstep(0.42, 0.78, fn);
+        float wakeFoam = smoothstep(0.24, 0.88, simFoam) * (0.28 + 0.72 * lace);
+        float crestFoam = smoothstep(0.50, 1.0, simH + length(simSlope) * 0.40) * lace;
         float wallBand = smoothstep(0.935, 0.996, wallEdge);
-        float meniscus = wallBand * (0.25 + 0.75 * smoothstep(0.36, 0.78, fn + simH * 0.55 + 0.15 * sin(h * 2.5)));
+        float meniscus = wallBand * (0.22 + 0.78 * smoothstep(0.38, 0.78, fn + simH * 0.40 + 0.12 * sin(h * 2.0)));
         float dSpout = distance(p, uSpoutPos);
-        float spoutFroth = uPour * exp(-dSpout * dSpout / 0.0055) * (0.45 + 0.55 * lace);
-        float drainFroth = (uPour * 0.55 + uDrain * 0.95) * exp(-rDrain * rDrain / 0.014) * (0.35 + 0.65 * lace);
-        float totalFoam = clamp(wakeFoam * 0.65 + crestFoam * 0.38 + meniscus * 0.42 + spoutFroth * 0.85 + drainFroth * 0.72, 0.0, 1.0);
+        float spoutFroth = uPour * exp(-dSpout * dSpout / 0.0055) * (0.40 + 0.60 * lace);
+        float drainFroth = (uPour * 0.45 + uDrain * 0.80) * exp(-rDrain * rDrain / 0.014) * (0.32 + 0.68 * lace);
+        float totalFoam = clamp(wakeFoam * 0.50 + crestFoam * 0.24 + meniscus * 0.36 + spoutFroth * 0.70 + drainFroth * 0.58, 0.0, 1.0);
         vec3 foamCol = mix(uScum, uFume, 0.58);
-        col = mix(col, foamCol, totalFoam * 0.82);
+        col = mix(col, foamCol, totalFoam * 0.76);
 
         // Rich murky-liquid alpha: translucent enough for depth & glow, solid enough to read as thick acid
         float alpha = clamp(0.76 + (1.0 - exp(-opticalDepth * 0.65)) * 0.14 + fresnel * 0.16 + totalFoam * 0.22, 0.72, 0.96);

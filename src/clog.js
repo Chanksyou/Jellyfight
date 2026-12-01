@@ -1656,7 +1656,7 @@ export class Clog {
     } else if (A.phase === 'volley') {
       wu.uRise.value = 1; wu.uPour.value = 0; wu.uDrain.value = 0;
       this.drive(dt, this.mid, 0, 4);                                   // facing the ducks
-      if (!calm) this.acidSim.splash(this.holder.position.x, this.holder.position.z, 0.13, Math.sin(this.t * 4.5) * 0.045, 0);
+      if (!calm) this.acidSim.splash(this.holder.position.x, this.holder.position.z, 0.13, Math.sin(this.t * 2.2) * 0.018, 0);
       if (A.next < 0.3 && A.round < AC.rounds) {                        // wind-back heave before lobbing
         this.tiltX += (-0.25 - this.tiltX) * Math.min(1, dt * 8);
         this.bristle = Math.max(this.bristle, 0.5);
@@ -1693,9 +1693,9 @@ export class Clog {
       const inAcid = !back && P.y < this.acidY + 0.035;
       if (this._prevAcidP) {
         const vx = (P.x - this._prevAcidP.x) / dt, vz = (P.z - this._prevAcidP.z) / dt, spd = Math.hypot(vx, vz);
-        if (inAcid && spd > 0.04) this.acidSim.wake(P.x, P.z, vx, vz, 0.068, THREE.MathUtils.clamp(spd * 0.65, 0.08, 0.38), THREE.MathUtils.clamp(spd * 0.55, 0.12, 0.42));
-        if (this._prevAcidGrounded && !player.grounded && P.y < this.acidY + 0.09) this.acidSim.splash(P.x, P.z, 0.085, 0.42, 0.50);
-        else if (!this._prevAcidGrounded && player.grounded && inAcid) this.acidSim.splash(P.x, P.z, 0.11, 0.62, 0.68);
+        if (inAcid && spd > 0.04) this.acidSim.wake(P.x, P.z, vx, vz, 0.072, THREE.MathUtils.clamp(spd * 0.38, 0.05, 0.20), THREE.MathUtils.clamp(spd * 0.35, 0.08, 0.26));
+        if (this._prevAcidGrounded && !player.grounded && P.y < this.acidY + 0.09) this.acidSim.splash(P.x, P.z, 0.085, 0.22, 0.30);
+        else if (!this._prevAcidGrounded && player.grounded && inAcid) this.acidSim.splash(P.x, P.z, 0.11, 0.34, 0.42);
       }
       this._prevAcidP = (this._prevAcidP || new THREE.Vector3()).copy(P);
       this._prevAcidGrounded = !!player.grounded;
@@ -1740,7 +1740,7 @@ export class Clog {
       const b = this.bubbleList[i];
       if ((b.t += dt * (draining ? 1.75 : 1)) >= b.life) {
         if (b.size) {
-          if (!juice.calm) this.acidSim.splash(b.x, b.z, 0.030 + b.size * 1.4, 0.20, 0.26);
+          if (!juice.calm) this.acidSim.splash(b.x, b.z, 0.030 + b.size * 1.4, 0.06, 0.10);
           if (Math.random() < 0.35) {
             this.fx.puff(this._puff.set(b.x, this.acidY + b.size, b.z), LOOK.color('clog-acid-fume', '#d8a8ff'), b.size * 1.6, 0.4);
             if (Math.random() < 0.3) sfx.acidSizzle();
@@ -1814,7 +1814,7 @@ export class Clog {
     c.on = false; m.visible = c.tele.visible = c.vol.visible = false;
     const d = this.ducks[c.duck];
     d.dip = 1;
-    this.acidSim.splash(c.to.x, c.to.z, 0.16, 1.05, 0.95);
+    this.acidSim.splash(c.to.x, c.to.z, 0.16, 0.55, 0.55);
     this.fx.impact(c.to, hostile('clog'), 0.04, 14);
     this.fx.burst(c.to, [...HAIR.slice(0, 6), '#8a9a5a'], 10, 0.0045, 0.45, this.acidY);
     this.fx.puff(this._puff.copy(c.to).setY(this.acidY + 0.01), LOOK.color('clog-acid-fume', '#d8a8ff'), 0.04, 0.5);
