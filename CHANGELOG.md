@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v795 calms Act 2's Clog bathtub acid waves so they move slower and slosh like thick, viscous fluid instead of fast choppy ripples.
+
 v794 narrows the Prism Jelly's Light Beam core, outer dispersion sheath, and optical iris rings so it reads as a crisp laser beam.
 
 v793 upgrades Act 2's Clog bathtub acid with interactive shallow-water fluid physics: rising spout/drain ripples, porcelain wall meniscus, wave-coupled ducks and bubbles, unified whirlpool funnel, and draining suction vortex.
