@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { markMoved } from '../static-batch.js';
 import { BugNav, CELL, SIZES } from '../bug-nav.js';
 import { navStore } from '../nav-store.js';
-import { G, V, act2, act3, fresh, holdJelly, night4, ok, setupFight, spawn, step, story, stub } from './kit.js';
+import { CONTENT } from '../content.js';
+import { G, V, act2, act3, fresh, holdJelly, night4, ok, setupFight, spawn, step, story, stub, tp } from './kit.js';
 
 const centre = (L, k) => [L.x0 + (k % L.nx + 0.5) * CELL, L.z0 + (((k / L.nx) | 0) + 0.5) * CELL];
 const reached = (L, s, k) => L.dist[s][k] !== 0xffff;
@@ -48,6 +49,30 @@ story('nav/floor-map-matches-the-room', {
     return ok(N.ready && small > floor * 0.5 && big < small && bigOnly === 0 && shorter === 0 && coverSmallOnly > 20
       && open.length === 40 && shut.length === 40 && openStopped === 0 && shutPassed <= 2,
     { floor, small, big, bigOnly, shorter, coverSmallOnly, openStopped, shutPassed, of: [open.length, shut.length] });
+  },
+});
+
+story('nav/jelly-up-on-furniture-floods-the-open-floor', {
+  about: 'With the jelly up on the kitchen counter, or the sofa, the floor map floods from the open floor beside it and never from the sealed gap under the cabinets or the sofa: the squares in those gaps are not reached, the open floor is, and 200 arrivals (Cockroach and Ant) all come out on the open floor.',
+  setup() { setupFight({ waves: true, bubbles: false, lash: false }); },
+  play() {
+    const { run, enemies, player } = G();
+    const N = enemies.nav, L = N.levels[0], A = CONTENT.waves.arrive;
+    const cell = (x, z) => N.cellOf(L, x, z);
+    const out = [];
+    for (const [name, at, gap, home] of [['counter', [4.5, 0.96, 1.5], [[4.55, 2.2], [4.8, 3.9], [4.6, 1.2]], [4.0, 1.5]], ['sofa', [1.6, 0.52, 1.66], [[2.05, 1.28], [1.28, 1.19]], [2.4, 2.4]]]) {
+      tp(...at, 0); holdJelly();
+      N.reset(); settle(); N.label(L);
+      const bad = gap.filter(([x, z]) => reached(L, 0, cell(x, z)));
+      const open = reached(L, 0, cell(...home));
+      const into = [];
+      for (let i = 0; i < 100; i++) for (const type of ['roach', 'ants']) {
+        const p = run.arriveFrom(type, A);
+        if (p && L.comp[0][cell(p.x, p.z)] !== L.big[0]) into.push([+p.x.toFixed(2), +p.z.toFixed(2)]);
+      }
+      out.push({ name, bad, open, into: into.length });
+    }
+    return ok(out.every((r) => r.bad.length === 0 && r.open && r.into === 0), { out });
   },
 });
 

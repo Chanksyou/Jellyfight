@@ -1,0 +1,1 @@
+fixes bugs coming out of the sealed gap under the kitchen cabinets (and under the sofa) and getting stuck there: with the jelly up on the counters or the sofa, the floor map now starts from the open floor beside it.
