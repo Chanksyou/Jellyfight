@@ -1,0 +1,1 @@
+Prism Jelly's description now reads: fires a highly concentrated beam of light at bugs, +10% Crit chance, and Crits split into 2 rays that each hit a bug behind for 45% of the hit. Its six floating crystals are drawn three times bigger.
