@@ -506,7 +506,7 @@ export class Bubbles {
       m: { position: new THREE.Vector3().copy(origin), userData: {} }, vel: dir.clone().multiplyScalar(SPEED), target, r: RADIUS * size,
       dmg: o.dmg, pw: o.pw ?? o.dmg * 4.5, golden: o.golden, ep, range, pierce: o.charged ? 99 : o.pierce ?? 1, hit: new Set(o.skip || []), elems: new Set(o.elems || []), tint: o.tint,
       splashed: false, travel: 0, t: 0, big: !!o.big, child: false, strike: o.strike || null, off: null, done: false, free: 0, side: 0,
-      turret: !!o.turret, crit: o.crit || null, relayed: null, split: !!o.split, small: false, pushMul: this.pushMul, speed: SPEED, beam: true, sure,
+      turret: !!o.turret, crit: o.crit || null, relayed: null, split: !!o.split, small: false, pushMul: this.pushMul, speed: SPEED, beam: true, sure, ray: !!o.ray,
     };
     const skip = b.hit.size;   // (a split's or a ray's: the bugs already hit)
     // what it passes through: each bug whose ball the ray crosses, nearest first
@@ -532,7 +532,7 @@ export class Bubbles {
       if (crit && ep.dazzle > 0) this.dazzle(e, ep);
       if (crit && !o.ray && ep.rays > 0) this.refract(b, e, dir, base, o, Math.round(ep.rays));
       if (crit && !o.ray && e.dead && ep.killRays > 0) this.refract(b, e, dir, base, o, Math.round(ep.killRays), true);
-      this.beams.star(E.center(e, c), e.r * (crit ? 2.6 : 1.6), dir, crit ? this.beams.colors.crit : color);
+      this.beams.star(E.center(e, c), e.r * (crit ? 1.3 : 0.8), dir, crit ? this.beams.colors.crit : color);
     }
     const spent = b.hit.size - skip - b.free >= b.pierce;
     // Backboard (bounce): it goes on past the bugs it hit to the wall behind; otherwise it ends at the last bug it could hit
@@ -928,7 +928,7 @@ export class Bubbles {
     let dmg = b.dmg * (b.golden || 1), color = b.golden ? '#ffd23a' : '#bfe8ff', crit = false;
     if (b.ep?.falloff > 0 && b.hit.size > 1) dmg *= (1 - Math.min(0.9, b.ep.falloff)) ** (b.hit.size - 1);   // Gale: each bug a gust goes through takes less
     if (b.turret && this.signalled?.e === e) dmg *= 1 + this.signalled.more;   // a little jelly's shot on the Signalled bug
-    if ((C && rollChance(C.chance, mods)) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam)
+    if ((!b.ray && C && rollChance(C.chance, mods)) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam); a Crit's ray never Crits
       dmg *= (C?.mult ?? 3) + (mods.critBonus || 0); color = '#e6fbff';
       crit = true;
       this.fx.crit(this.enemies.center(e), e.r); sfx.crit();

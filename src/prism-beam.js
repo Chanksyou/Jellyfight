@@ -9,7 +9,7 @@ import { LOOK } from './look.js';
 import { batcher } from './batch.js';
 import { juice } from './juice.js';
 
-const _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3();
+const _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3(), _s = new THREE.Vector3();
 
 export function beamMaterial() {
   const uniforms = {
@@ -101,14 +101,15 @@ export class PrismBeams {
     return B;
   }
 
-  // a 4-point star of light at `at`, `r` m across each arm, facing the camera's way across `dir` (a Crit: wider)
+  // a 4-point star of light at `at`, `r` m along each arm: one across `dir`, one along it, flat so it reads from above (a Crit: wider)
   star(at, r, dir, color = this.colors.crit, life = this.life * 1.2) {
-    const s = _d.set(-dir.z, 0, dir.x);
+    const s = _s.set(-dir.z, 0, dir.x);   // (not _d: add() reuses it)
     if (s.lengthSq() < 1e-8) s.set(1, 0, 0);
     s.normalize().multiplyScalar(r);
     const a = at.clone().sub(s), b = at.clone().add(s);
     this.add(a, b, r * 0.08, color, life);
-    this.add(a.set(at.x, at.y - r, at.z), b.set(at.x, at.y + r, at.z), r * 0.08, color, life);
+    s.set(s.z, 0, -s.x);   // the other arm, along dir
+    this.add(a.copy(at).sub(s), b.copy(at).add(s), r * 0.08, color, life);
   }
 
   drop(B) {
