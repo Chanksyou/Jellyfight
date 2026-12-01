@@ -1067,6 +1067,7 @@ try { if (sessionStorage.getItem(DEV_KEY)) overlay.classList.add('dev-open'); } 
 document.addEventListener('pointerlockchange', () => {
   if (state.mode !== 'play' || IS_TOUCH) return;
   const locked = document.pointerLockElement === renderer.domElement;
+  if (locked && menus.open) { document.exitPointerLock(); return; }   // a lock granted after a pick opened (the run's first Attack upgrade): give the mouse back to click with
   overlay.hidden = locked || menus.open || run.phase === 'dead' || run.phase === 'won';   // a finished run shows its end screen, not the pause menu
   if (locked) mainMenu.launch();
   else mainMenu.cancelLaunch();
