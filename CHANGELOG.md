@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v786 adds the Prism Jelly, unlocked at 12 Elites: an instant Light Beam that hits harder at the end of Range and splits into rays on a Crit, with 12 Attack upgrades of its own.
+
 v785 closes two Elite safe spots beta testers found: an Elite that is asleep (you're off its ground or past its aggro) no longer takes hits, so a long Range can't shoot the Bull from behind the bookshelf or the jewelry box from the changing table, and the Controller and the Kettle now walk up to a jelly on their ground so their close attacks reach you.
 
 v784 makes Act 3's vent by the air purifier carry the jelly up and over the bassinet's side, instead of through it.
