@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v807 fixes the jelly picker and the Treasure book on short landscape phones (iPhone Safari): the jelly art no longer covers the name and description, the Treasure book stays inside the screen, and its title, tabs and Close share one row so more tiles show.
+
 v806 makes the home-screen shortcut open without Safari bars on iPhone: the manifest asked for display "fullscreen", which iPhone doesn't know, so it is now "standalone" (Android still tries fullscreen first). Remove the old shortcut and add it again to pick this up.
 
 v805 makes the Plunder Jelly's Attack damage grow by a flat +0.5 per Treasure found (was +4%), and shortens its description.
