@@ -270,7 +270,7 @@
   --prism-death-shards: 8;       /* crystal shards a bug a Light Beam kills shatters into (x1.4 a big bug, x1.5 a Crit kill; the ice shards' draw) */
   --prism-shard-tints: #ffffff #a8f4ff #7fb8ff #b69cff;   /* their tints, white through cyan to violet */
   --prism-death-print: 0.6;      /* seconds the soft print of light it leaves on the floor lasts */
-  --prism-node-size: 0.0085;     /* m, a light node's crystal spire (Crystal Web, Afterimage) */
+  --prism-node-size: 0.0255;     /* m, a light node's crystal spire (Crystal Web, Afterimage; 3x the old 0.0085) */
   --prism-node-height: 0.017;    /* m, how high over the floor it floats */
   --prism-node-ring: 1.45;       /* halo ring radius, in crystal radii */
   --wake-glow: 0.7;              /* how bright the trail glows (its plankton specks are brighter) */
@@ -1597,7 +1597,7 @@
   --facets-edge: #b69cff;         /* their violet half */
   --facets-radius: 0.3;           /* the ring they float on, in shares of the jelly's height */
   --facets-height: 0.95;          /* how high over the bell (the bell's own units, as --beacon-height) */
-  --facets-size: 0.15;            /* each crystal, in shares of the jelly's height (3x: the drawn size only; no hit area) */
+  --facets-size: 0.05;            /* each crystal, in shares of the jelly's height */
   --facets-spin: 0.9;             /* radians a second they circle (still in Reduce effects) */
   --gale-tentacle-stream: 0.3;    /* how far back its tentacles stream, in shares of their length */
   --glide-streak-every: 0.09;     /* seconds between the air streaks rising past you while you glide */
