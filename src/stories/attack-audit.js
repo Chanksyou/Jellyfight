@@ -109,6 +109,8 @@ export const AUDIT = {
     'first-treasure-bonus', 'elite-jump',   // extra Treasure pick per act and temporary mid-air jump on Elite kill (not attacks of their own)
     'still-heal',   // Damp Sponge: standing-still healing floor zone (not an attack)
     'cooldown-scale',   // Pocket Watch: scales Treasure cooldowns and timer periods (not an attack)
+    'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure-stats', 'treasure-save',   // the Plunder Jelly's Treasure picks and hoard (not attacks)
+    'on-treasure',   // a block of timed effects done as you touch a Treasure (its ring is audited as ring)
   ],
   // bug behaviour words (ENEMY_WORDS) that attack the jelly, plus a bug simply touching it
   bugs: {

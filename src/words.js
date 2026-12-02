@@ -1038,6 +1038,16 @@ export function newMods() {
     turretUp: { rate: 1, most: 0, health: 1, time: 1, perElement: 0, crit: 0, critMult: 2, addTime: 0 },   // turret-up (copies: multiply, add)
     turretRelay: null,               // turret-relay: { radius, dmg } your shots passing one take its Element
     prismNodes: [],                  // prism-node: { every, time, most, range, dmg, once } light nodes that fire with your Light Beam (bubbles.js)
+    // the Plunder Jelly's Treasure picks and hoard (docs/jelly-types/types/plunder.md; run.js dealTreasures, ui.js choose)
+    treasureRespin: { count: 0, luck: 0 },   // treasure-respin: Re-spins each Treasure pick, and the Luck each one adds
+    spinMatch: 3,                    // spin-match: how many of one rarity on a Treasure Spin upgrade one of them (stats.js threeOfAKindTreasures)
+    spinOptions: {},                 // spin-option: { trade: { count }, gamble: { takes, speed, damage } } buttons on Treasure picks
+    chestRarityMult: {},             // chest-rarity-mult: rarity -> how much likelier in Treasure picks (run.js rollChest, spin.js tierOdds)
+    stackCap: 0,                     // stack-cap: stackable Treasures stack this high, not their stack= (run.js stackCap)
+    onStack: [],                     // on-stack: { stat, amount, percent } for the run on each copy stacked (run.js gain)
+    onTreasure: [],                  // on-treasure: { effects } done round you as you touch a Treasure in the room (run.js treasureOpened)
+    onTreasureStats: null,           // on-treasure-stats: { health, shield, shieldMost } for the act on each Treasure touched (run.js treasureOpened)
+    treasureSave: null,              // treasure-save: { health } once an act, a Treasure given up holds the last of your Health (run.js hurt)
   };
 }
 
@@ -1116,9 +1126,9 @@ export const elementParams = (id) => ({ ...ELEMENT_BASE.common, ...ELEMENT_BASE[
 // effects that fire on an `every N { … }` timer; each gets (gadgets, ctx) when it fires
 export const TIMED_WORDS = {
   ring: {
-    doc: 'A ring around you, `radius` m: stings everything inside for `dmg`, pushes it out by `push` m, freezes it for `freeze` s, slows it for `slow` s, Chills it for `chill` s. `elites=#false` spares elites and the boss; it shows for `show` s; `look` is "ring", "chord" (vibrating arcs) or "needles" (streaks to actual targets).',
+    doc: 'A ring around you, `radius` m: stings everything inside for `dmg`, pushes it out by `push` m, freezes it for `freeze` s, slows it for `slow` s, Chills it for `chill` s, Stuns it for `stun` s. `elites=#false` spares elites and the boss; it shows for `show` s; `look` is "ring", "chord" (vibrating arcs) or "needles" (streaks to actual targets).',
     args: ['radius'],
-    props: { dmg: 1, push: 0, freeze: 0, slow: 0, chill: 0, elites: true, color: '#ffffff', look: 'ring', show: 0.45 },
+    props: { dmg: 1, push: 0, freeze: 0, slow: 0, chill: 0, stun: 0, elites: true, color: '#ffffff', look: 'ring', show: 0.45 },
     make: ([radius], p) => ({ kind: 'ring', radius, ...p }),
   },
   zap: {
@@ -1347,7 +1357,7 @@ export const ADORNMENTS = ['sail', 'halo', 'moon-ring', 'mane', 'fronds', 'rebou
 export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 'unhurt', 'wet'];   // lit: inside a night-light's glow; unhurt: no hit taken for 4 s (run.js UNHURT); wet: on one of your puddles
 
 // What `per` can count (Run.S works each one out)
-export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js)
+export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies', 'epic-treasures', 'legendary-treasures'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js); epic-/legendary-treasures: copies owned of that rarity (Legendary counts evolutions too)
 
 // The stats a treasure can raise with `stat`, by the name content files use
 export const STAT_NAMES = { bubbles: 'bubbles', range: 'range', 'bubble-damage': 'bubbleDamage', 'fire-rate': 'fireRate', health: 'health', shield: 'shield', 'move-speed': 'moveSpeed', 'health-regen': 'regen', 'tentacle-damage': 'tentacleDamage', dodge: 'dodge', luck: 'luck', 'bubble-size': 'bubbleSize', 'jump-height': 'jumpHeight', tentacles: 'tentacles', 'tentacle-reach': 'reach', 'tentacle-speed': 'tentacleSpeed', pierce: 'pierce', 'burn-damage': 'burnDamage' };
@@ -1571,7 +1581,7 @@ export const TREASURE_WORDS = {
     },
   },
   per: {
-    doc: 'A stat grows by `amount` (a % of its starting value with percent=#true) for every `every` of `of`: max-health, move-speed-bonus (% above your starting Move speed), levels (gained this run), chests (treasures found this run), burning-nearby (Burning bugs within 30 cm) or little-jellies (Jelly Mould\'s, out now), counting at most `most` of them. Stat names as in `stat`, plus tentacle-damage. Recomputed live, so it follows the stat it reads.',
+    doc: 'A stat grows by `amount` (a % of its starting value with percent=#true) for every `every` of `of`: max-health, move-speed-bonus (% above your starting Move speed), levels (gained this run), chests (treasures found this run), burning-nearby (Burning bugs within 30 cm), little-jellies (Jelly Mould\'s, out now), epic-treasures (Epic Treasures owned, each copy) or legendary-treasures (Legendary Treasures and evolutions owned), counting at most `most` of them. Stat names as in `stat`, plus tentacle-damage. Recomputed live, so it follows the stat it reads.',
     args: ['name', 'amount'],
     props: { every: 1, of: null, percent: false, most: null },
     make: ([name, amount], p) => {
@@ -1745,6 +1755,87 @@ export const TREASURE_WORDS = {
   } },
   'elite-bonus': { doc: 'Every `every`th Elite you beat leaves a second treasure beside the first (the count runs from when you take it, across acts).', props: { every: 2 }, make: (_, p) => (m) => { m.eliteBonus = { every: p.every }; } },
   'more-treasures': { doc: 'Each treasure that turns up in the room on the schedule has a `percent`% chance to bring another one, a little after it goes (so about `percent`% more treasures). Copies add.', args: ['percent'], make: ([n]) => (m) => { m.moreTreasures += n / 100; } },
+  // the Plunder Jelly's Treasure picks and hoard (docs/jelly-types/types/plunder.md)
+  'treasure-respin': {
+    doc: 'Treasure picks (not the Boss\'s Legendary pick) get `count` Re-spins: a Re-spin rolls new Treasures and plays the Spin again, each one with `luck` more Luck than the last. Copies add.',
+    args: ['count'],
+    props: { luck: 0 },
+    make: ([n], p) => {
+      if (!(Number.isInteger(n) && n >= 1 && p.luck >= 0)) throw new Error('treasure-respin: count must be a whole number, 1 or more, and luck 0 or more');
+      return (m) => { m.treasureRespin = { count: m.treasureRespin.count + n, luck: m.treasureRespin.luck + p.luck }; };
+    },
+  },
+  'spin-match': {
+    doc: '`need` Treasures of the same rarity (below Legendary) on a Treasure Spin upgrade 1 of them a rarity, not only 3 of a kind. The lowest need wins.',
+    args: ['need'],
+    make: ([n]) => {
+      if (!(Number.isInteger(n) && n >= 2)) throw new Error('spin-match: need must be a whole number, 2 or more');
+      return (m) => { m.spinMatch = Math.min(m.spinMatch, n); };
+    },
+  },
+  'spin-option': {
+    doc: 'A button on Treasure picks (not the Boss\'s Legendary pick). "trade": skip the offer and level up `count` random Treasures you own (stacking counts). "gamble": a 1 in 2 chance of yours to take `takes` of the offered Treasures, else none and +`speed`% Move speed and +`damage`% Attack damage for the act. Copies: count, speed and damage add, takes takes the most.',
+    args: ['kind'],
+    props: { count: 0, takes: 0, speed: 0, damage: 0 },
+    make: ([kind], p) => {
+      if (kind === 'trade' && !(Number.isInteger(p.count) && p.count >= 1)) throw new Error('spin-option "trade": count must be a whole number, 1 or more');
+      if (kind === 'gamble' && !(Number.isInteger(p.takes) && p.takes >= 0 && p.speed >= 0 && p.damage >= 0)) throw new Error('spin-option "gamble": takes must be a whole number, speed and damage 0 or more');
+      if (kind !== 'trade' && kind !== 'gamble') throw new Error(`spin-option: kind must be trade or gamble, not "${kind}"`);
+      return (m) => {
+        const O = m.spinOptions[kind] ||= { count: 0, takes: 0, speed: 0, damage: 0 };
+        O.count += p.count; O.takes = Math.max(O.takes, p.takes); O.speed += p.speed; O.damage += p.damage;
+        if (kind === 'gamble') m.chancy = true;
+      };
+    },
+  },
+  'chest-rarity-mult': {
+    doc: 'Treasures of `rarity` (common, rare, epic or legendary) turn up `mult` times as often in Treasure picks (0.5: half as often); the Spin\'s Luck panel shows it. Copies multiply.',
+    args: ['rarity', 'mult'],
+    make: ([r, k]) => {
+      if (!['common', 'rare', 'epic', 'legendary'].includes(r)) throw new Error(`chest-rarity-mult: rarity must be common, rare, epic or legendary, not "${r}"`);
+      if (!(k > 0)) throw new Error('chest-rarity-mult: mult must be above 0');
+      return (m) => { m.chestRarityMult[r] = (m.chestRarityMult[r] ?? 1) * k; };
+    },
+  },
+  'stack-cap': {
+    doc: 'Stackable Treasures (not ones with levels, unique ones or Legendaries) stack up to `cap`, not their own stack=. The highest wins.',
+    args: ['cap'],
+    make: ([n]) => {
+      if (!(Number.isInteger(n) && n >= 5)) throw new Error('stack-cap: cap must be a whole number, 5 or more');
+      return (m) => { m.stackCap = Math.max(m.stackCap, n); };
+    },
+  },
+  'on-stack': {
+    doc: 'Each copy you take of a stackable Treasure you already have raises a stat by `amount` (a % of its starting value with percent=#true) for the rest of the run. Stat names as in `stat`.',
+    args: ['name', 'amount'],
+    props: { percent: false },
+    make: ([name, amount], p) => {
+      const key = STAT_NAMES[name];
+      if (!key) throw new Error(`on-stack: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
+      return (m) => { m.onStack.push({ stat: key, amount, percent: p.percent }); };
+    },
+  },
+  'on-treasure': {
+    doc: 'Touching a Treasure in the room (as it opens, before its pick) does the effects in its { block } round you: ring, zap, shards and the rest of the every words.',
+    block: TIMED_WORDS,
+    make: (_, p, where, effects) => (m) => { m.onTreasure.push({ effects }); },
+  },
+  'on-treasure-stats': {
+    doc: 'Touching a Treasure in the room gives +`health` Health and +`shield` Shield for the rest of the act; the Shield from it stops at `shield-most`. Copies add.',
+    props: { health: 0, shield: 0, 'shield-most': 0 },
+    make: (_, p) => {
+      if (!(p.health >= 0 && p.shield >= 0 && p['shield-most'] >= 0)) throw new Error('on-treasure-stats: health, shield and shield-most must be 0 or more');
+      return (m) => { const O = m.onTreasureStats ||= { health: 0, shield: 0, shieldMost: 0 }; O.health += p.health; O.shield += p.shield; O.shieldMost += p['shield-most']; };
+    },
+  },
+  'treasure-save': {
+    doc: 'Once per act, a hit that would take your last Health gives up 1 random Treasure you own (never a Legendary) and leaves you at `health` (a share of your max Health) instead. With no such Treasure, nothing saves you.',
+    props: { health: 0.5 },
+    make: (_, p) => {
+      if (!(p.health > 0 && p.health <= 1)) throw new Error('treasure-save: health must be in (0, 1]');
+      return (m) => { m.treasureSave = { health: p.health }; };
+    },
+  },
   'elite-damage': { doc: 'Everything you do hurts Elites and the boss `percent`% more. Copies add.', args: ['percent'], make: ([n]) => (m) => { m.eliteDamage += n / 100; } },
   'bug-speed': { doc: 'Bugs move at `times` their speed (not elites or the boss).', args: ['times'], make: ([k]) => (m) => { m.bugSpeed *= k; } },
   execute: { doc: 'A hit that leaves an ordinary bug under `under` (0.15 = 15%) of its max Health finishes it off; an Elite goes under `elites` (0 for never). Never the boss. Copies take the biggest.', props: { under: 0.15, elites: 0.08 }, make: (_, p) => (m) => { m.execute = { under: Math.max(m.execute?.under || 0, p.under), elites: Math.max(m.execute?.elites || 0, p.elites) }; } },

@@ -34,6 +34,15 @@ _Avoid_: Roulette, lottery
 **Reel**:
 One column of a Spin, one for each card offered (four with the Notebook).
 
+**Re-spin**:
+A button on a Treasure pick (the Plunder Jelly's, and Loaded Dice's): it rolls new Treasures and plays the Spin again. Not the level-up's Reroll.
+
+**Trade**:
+A button on a Treasure pick (Pawn Shop): skip the offer and level up Treasures you already own instead.
+
+**Gamble**:
+A button on a Treasure pick (the Plunder Jelly's): a 1 in 2 chance to take 2 of the offered Treasures, else none and +8% Move speed for the act. It never costs Health.
+
 **Attack damage**:
 How hard each of the jelly's attacks hits.
 _Avoid_: Pop damage, Bubble damage

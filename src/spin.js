@@ -13,10 +13,11 @@ const share = (w) => { const sum = w.reduce((a, b) => a + b, 0) || 1; return w.m
 // roll itself uses; before three of a kind.
 //   kind 'levelup': content/levelups.kdl rarities, then the Game Die's shift (bonus, capped at Epic).
 //     A card with no lower tiers (Attacks) rolls up on its own; that is per stat and left out here.
-//   kind 'treasure': CHEST_WEIGHTS[source], over the rarities in pool (what the chest can hold now).
+//   kind 'treasure': CHEST_WEIGHTS[source], over the rarities in pool (what the chest can hold now); rarityMult
+//     (chest-rarity-mult) scales a rarity's weight in `now` only, so the panel shows it beside Luck.
 //   kind 'legendary': the boss reward, always Legendary.
 // Returns [{ id, name, was, now }] in rarity order.
-export function tierOdds(kind, { luck = 0, bonus = 0, source = 'room', pool = [] } = {}) {
+export function tierOdds(kind, { luck = 0, bonus = 0, source = 'room', pool = [], rarityMult = {} } = {}) {
   if (kind === 'legendary') return [{ id: 'legendary', name: 'Legendary', was: 1, now: 1 }];
   if (kind === 'levelup') {
     const tiers = RARITY.map((r) => ({ ...r, weight: CONTENT.levelups.rarities[r.id] }));
@@ -25,7 +26,7 @@ export function tierOdds(kind, { luck = 0, bonus = 0, source = 'room', pool = []
     return RARITY.map((r, i) => ({ id: r.id, name: r.name, was: was[i], now: now[i] }));
   }
   const tiers = TREASURE_RARITY.map((r) => ({ ...r, weight: pool.some((t) => t.rarity === r.id) ? CHEST_WEIGHTS[source][r.id] : 0 }));
-  const was = share(luckWeights(tiers, 0)), now = share(luckWeights(tiers, luck));
+  const was = share(luckWeights(tiers, 0)), now = share(luckWeights(tiers.map((r) => ({ ...r, weight: r.weight * (rarityMult[r.id] ?? 1) })), luck));
   return TREASURE_RARITY.map((r, i) => ({ id: r.id, name: r.name, was: was[i], now: now[i] })).filter((r, i) => tiers[i].weight > 0);
 }
 
