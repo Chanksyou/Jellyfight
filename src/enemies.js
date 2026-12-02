@@ -535,6 +535,11 @@ export class Enemies {
         amount *= 1 + M.closeMore;
         if (!feedback.soft) this.bonusSign(e);
       }
+      const Hi = M?.highDamage, up = Hi && this.player?.position ? this.player.position.y - e.pos.y : 0;   // high-damage (Step Stool): every whole step your feet are above the bug's
+      if (Hi && up >= Hi.step) {
+        amount *= 1 + Math.min(Hi.most, Math.floor(up / Hi.step + 1e-6) * Hi.per);
+        if (!feedback.soft) this.bonusSign(e);
+      }
     }
     e.lastBy = feedback.by;               // what dealt the last hit: on-kill-of by=
     if (!feedback.tick) e.lastGolden = !!feedback.golden;   // golden-bubble coin: the last real hit was golden

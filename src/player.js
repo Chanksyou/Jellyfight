@@ -197,13 +197,17 @@ export class Player {
     } else {
       // a heavier fall than rise, a beat of hang at the top of a held jump, and a short hop if let go
       const vy = this.velocity.y;
-      const g = vy < -(c.apexBand ?? 0) ? c.fallGravity ?? 1
-        : Math.abs(vy) <= (c.apexBand ?? 0) && this.held ? c.apexHang ?? 1
+      // fall-slow (Feather, env.fallScale): coming down, the whole descent is the usual one slowed to that share: gravity
+      // scaled by its square and the hang's band by it, so at every height you fall that share as fast (v = sqrt(2 g s² h)
+      // = s v0) and the fastest fall is that share too; rising is untouched
+      const fs = vy < 0 ? env.fallScale ?? 1 : 1, band = (c.apexBand ?? 0) * fs;
+      const g = vy < -band ? c.fallGravity ?? 1
+        : Math.abs(vy) <= band && this.held ? c.apexHang ?? 1
         : vy > 0 && this.cut ? c.jumpCut ?? 1 : 1;
-      this.velocity.y = Math.max(-c.maxFall, vy - c.gravity * g * dt);
+      this.velocity.y = Math.max(-c.maxFall * fs, vy - c.gravity * g * fs * fs * dt);
       // glide (env.glide: the share of the fall speed left): holding jump in the air while falling drifts down slowly
       this.gliding = env.glide > 0 && input.jumpHeld && !this.grounded && this.velocity.y < 0;
-      if (this.gliding) this.velocity.y = Math.max(this.velocity.y, -c.maxFall * env.glide);
+      if (this.gliding) this.velocity.y = Math.max(this.velocity.y, -c.maxFall * Math.min(env.glide, fs));
     }
 
     // --- Move -------------------------------------------------------------

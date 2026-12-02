@@ -445,6 +445,11 @@
   --xp-glow: #e8a21b;
   --xp-big-color: #ffe27a;
   --xp-big-glow: #ffc43a;
+  --xp-ripe-color: #ffb347;        /* ripe XP (Cheese Wedge, ripen-xp): a deep amber, riper than a big drop */
+  --xp-ripe-glow: #ff6a00;
+  --xp-ripe-scale: 1.28;          /* a ripe drop grows this much */
+  --treasure-feather: #e6f7ff;     /* Feather (fall-slow): the pale motes that drift up past you as you fall */
+  --feather-mote-every: 0.08;      /* s between them */
   --xp-pull-bend: 0.008;
   --xp-pull-stretch: 0.8;
   --xp-feedback-gap: 0.075;

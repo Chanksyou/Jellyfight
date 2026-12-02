@@ -1,0 +1,1 @@
+adds four one-of-a-kind Epic Treasures: Feather (you fall 60% slower), Step Stool (+6% damage per 5 cm you are above a bug, up to +90%), Dartboard (+15% damage per hit in a row on one bug, up to +60%, now on tentacle stings too) and Cheese Wedge (XP left on the floor for 45 s ripens amber and gives 50% more XP).

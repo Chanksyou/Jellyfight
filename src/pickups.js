@@ -51,6 +51,9 @@ export class XpDrops {
     // a big drop (worth BIG): about twice as wide and brighter, so a 5-XP drop reads as one thing
     this.bigGeo = gem(this.r * 1.9);
     this.bigMat = new THREE.MeshStandardMaterial({ color: LOOK.color('xp-big-color', '#ffe27a'), emissive: LOOK.color('xp-big-glow', '#ffc43a'), emissiveIntensity: 0.9, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true });
+    // ripe XP (ripen-xp, Cheese Wedge): the big drop's material in a riper gold, made here with the rest (the same shader, so no stall when one ripens)
+    this.ripeMat = new THREE.MeshStandardMaterial({ color: LOOK.color('xp-ripe-color', '#ffb347'), emissive: LOOK.color('xp-ripe-glow', '#ff6a00'), emissiveIntensity: 1.25, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true });
+    this.ripeGot = 0;   // XP from ripe drops picked up on the last update
     this.magnetAll = false;
     this._to = new THREE.Vector3();
     this.xpLook = !look;
@@ -62,8 +65,9 @@ export class XpDrops {
     const total = value * count, bigs = Math.floor(total / BIG), smalls = total - bigs * BIG;
     for (let i = 0; i < bigs + smalls; i++) {
       const big = i < bigs, worth = big ? BIG : 1;
-      if (this.list.length >= 220) {           // too many: fold into the nearest one
-        const n = this.list.reduce((a, d) => (!a || d.pos.distanceToSquared(pos) < a.pos.distanceToSquared(pos) ? d : a), null);
+      if (this.list.length >= 220) {           // too many: fold into the nearest one (an unripe one if any, so fresh XP doesn't skip ripening)
+        const nearest = (ripe) => this.list.reduce((a, d) => (d.ripe !== ripe ? a : !a || d.pos.distanceToSquared(pos) < a.pos.distanceToSquared(pos) ? d : a), null);
+        const n = nearest(false) || nearest(true);
         n.value += worth;
         continue;
       }
@@ -72,7 +76,7 @@ export class XpDrops {
       this.scene.add(m);
       const a = Math.random() * Math.PI * 2, s = 0.04 + Math.random() * 0.05;
       const hit = this.world.cast(new THREE.Vector3(pos.x, pos.y + 0.01, pos.z), DOWN, 3);
-      this.list.push({ m, pos: pos.clone(), value: worth, big, vel: new THREE.Vector3(Math.cos(a) * s, 0.12, Math.sin(a) * s), floor: hit ? hit.point.y + this.r * (big ? 1.9 : 1) : pos.y, pull: false, pullT: 0, t: 0, spin: Math.random() * 6.28 });
+      this.list.push({ m, pos: pos.clone(), value: worth, big, vel: new THREE.Vector3(Math.cos(a) * s, 0.12, Math.sin(a) * s), floor: hit ? hit.point.y + this.r * (big ? 1.9 : 1) : pos.y, pull: false, pullT: 0, t: 0, ripe: false, spin: Math.random() * 6.28 });
     }
   }
 
@@ -90,9 +94,10 @@ export class XpDrops {
     this.list = [];
   }
 
-  // returns XP collected this frame
-  update(dt, target, magnetMul = 1) {
+  // returns XP collected this frame. ripen (ripen-xp): { time, bonus } a drop left that long on the floor ripens
+  update(dt, target, magnetMul = 1, ripen = null) {
     let got = 0;
+    this.ripeGot = 0;
     const quiet = juice.calm || this.reducedMotion.matches;
     for (const d of this.list) {
       d.t += dt;
@@ -103,7 +108,7 @@ export class XpDrops {
         d.pullT += dt;
         const sp = 0.25 + d.t * 0.4 + (this.magnetAll ? 1 : 0);
         p.addScaledVector(this._to.copy(target).sub(p).normalize(), Math.min(dist, sp * dt));
-        if (dist < 0.012) { got += d.value; d.done = true; this.scene.remove(d.m); }
+        if (dist < 0.012) { got += d.value; if (d.ripe) this.ripeGot += d.value; d.done = true; this.scene.remove(d.m); }
         // The bend and stretch are cosmetic; magnet range, speed and collection stay unchanged.
         d.m.position.copy(p);
         if (this.xpLook && !quiet) {
@@ -115,6 +120,12 @@ export class XpDrops {
         } else d.m.scale.setScalar(d.k || 1);
       } else {
         if (this.life && d.t > this.life) { d.done = true; this.scene.remove(d.m); continue; }
+        if (ripen && !d.ripe && this.xpLook && d.t >= ripen.time) {   // ripe: worth more, a bit bigger, a riper gold
+          d.ripe = true;
+          d.value *= 1 + ripen.bonus;
+          d.k = (d.k || 1) * LOOK.num('xp-ripe-scale', 1.28);
+          d.m.material = this.ripeMat;
+        }
         // pop out, fall, settle
         d.vel.y -= 1.2 * dt;
         p.addScaledVector(d.vel, dt);

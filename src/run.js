@@ -56,6 +56,7 @@ import { actParts, SEASON } from './score.js';
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
+const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
 const UP_AIR = new THREE.Vector3(0, 1, 0), _near = new THREE.Vector3(), NEARBY = 0.3;   // per of="burning-nearby": how close a Burning bug counts (m)
 const UNHURT = 4;   // while "unhurt": seconds without a hit before it holds
 const UPGRADE_TIER = { name: 'Attack upgrade', color: '#7ff6ee' };   // how an Attack upgrade's pick card reads (no rarity)
@@ -691,6 +692,7 @@ export class Run {
         speedMul: s.moveSpeed, jumpMul: s.jumpHeight, vent: this.phase === 'explore' ? tr.vent : null, climb: !!tr.climb,
         airJumps: this.mods.extraJumps + (this.eliteJumpT > 0 && this.mods.eliteJump ? this.mods.eliteJump.jumps : 0),       // no mid-air jump until Pen Spring or Gold Medal
         glide: this.mods.glide?.fall,         // hold jump in the air to drift down (Glide)
+        fallScale: this.mods.fallScale,       // fall slower (Feather)
         slow: Math.max(this.slowT > 0 ? 0.4 : 0, this.slowHardT > 0 ? this.slowK : 0), push,
         slip: this.slipT > 0 ? 1 : 0, tumble: this.tumbleT > 0 ? 1 : 0, spin: this.thrownSpin(),
         onWalk: this.fireTrail.config || this.mods.wake ? this.onWalk : null,
@@ -699,6 +701,7 @@ export class Run {
       this.tpc.lag = this.tumbleT > 0 && !this.stillScreen() ? LOOK.num('camera-thrown-lag', 0.75) : 0;   // thrown: the camera falls a touch behind, then catches up
       if (this.phase === 'boss' && this.boss) this.keepInArena(P);
       if (P.grounded) this.stompChain = 0;   // stomp: a chain runs until you touch the floor or furniture
+      if (this.mods.fallScale < 1) this.featherMotes(P, dt);
     }
 
     sfx.ventHum(this.traversal.near(P.position));   // the air's soft hiss beside a vent
@@ -801,10 +804,14 @@ export class Run {
 
     // --- XP
     if (this.collectAll) this.xpDrops.magnetAll = true;   // the boss is down: everything on the floor flies to you
-    const got = this.xpDrops.update(dt, origin, this.mods.xpReach);
+    const got = this.xpDrops.update(dt, origin, this.mods.xpReach, this.mods.ripenXp);
     this.xpChainT -= dt; this.xpFeedbackT -= dt;
     if (got) {
       this.gainXp(got);
+      if (this.xpDrops.ripeGot) {   // ripen-xp (Cheese Wedge): ripe XP gets its own warm chime and glow
+        sfx.xpRipe();
+        this.fx.glow.emit(origin, this.xpDrops.ripeMat.emissive, LOOK.num('xp-collect-size', 0.012) * 1.8, 0, LOOK.num('xp-collect-life', 0.16) * 1.5, juice.calm || this.fx.reducedMotion.matches ? 0.25 : 0.6);
+      }
       if (this.xpFeedbackT <= 0) {
         this.xpChain = this.xpChainT > 0 ? Math.min(10, this.xpChain + 1) : 0;
         this.xpFeedbackT = LOOK.num('xp-feedback-gap', 0.075);
@@ -1636,6 +1643,16 @@ export class Run {
     return Math.PI * 2 * LOOK.num('jelly-thrown-turns', 1) * (1 - (1 - u) ** 2);
   }
   stillScreen() { return juice.calm || !!this.fx.reducedMotion?.matches; }
+  // fall-slow (Feather): while you fall, a few pale motes drift up past the bell, so the slow fall reads as held up
+  featherMotes(P, dt) {
+    if (P.grounded || P.climbing || P.velocity.y > -0.02 || this.stillScreen() || this.fx.low()) { this.featherT = 0; return; }
+    if ((this.featherT = (this.featherT || 0) - dt) > 0) return;
+    this.featherT = LOOK.num('feather-mote-every', 0.08);
+    const a = Math.random() * Math.PI * 2, r = this.cfg.radius * (0.8 + Math.random() * 0.5);
+    _featherAt.set(P.position.x + Math.cos(a) * r, P.position.y + this.cfg.height * (0.3 + Math.random() * 0.5), P.position.z + Math.sin(a) * r);
+    _featherUp.set(0, 0.05 + Math.random() * 0.03, 0);
+    this.fx.glow.emit(_featherAt, _featherCol.set(LOOK.color('treasure-feather', '#e6f7ff')), 0.014, 0.004, 0.6, 0.8, _featherUp);
+  }
   // a first run's one extra line on its first spin (first-run.js); null once told, or when no spin plays
   spinHint() { return this.ui.spinOn && !document.body.classList.contains('calm') ? this.firstRun.spinHint() : null; }
 
