@@ -322,7 +322,8 @@ export class Bubbles {
     const golden = B.golden && n % B.golden.every === 0 ? B.golden.mult : 0;   // golden: its damage multiplier
     const size = stats.bubbleSize, elems = [], tint = null;   // bubbles are plain: elements fire their own shots
     // `bubbles` of them side by side, across the line to the target, all leaving now
-    const count = Math.max(1, Math.round(stats.bubbles)), dmg = stats.bubbleDamage * this.share(count, mods) * this.hit;   // hit: a jelly type's (Normal's 1)
+    const AD = mods.attackScale?.dmg ?? 1;   // attack-scale (Metronome, Sewing Machine): the attack's own damage
+    const count = Math.max(1, Math.round(stats.bubbles)), dmg = stats.bubbleDamage * this.share(count, mods) * this.hit * AD;   // hit: a jelly type's (Normal's 1)
     const spread = (Math.random() - 0.5) * 0.12, gap = Math.max(0.014, RADIUS * size * 2.6);
     const dir = this.enemies.center(target).sub(origin).setY(0);
     if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
@@ -335,12 +336,12 @@ export class Bubbles {
         : { size, dmg, golden, elems, tint, pierce, spread, off });
     }
     // rear-shot (Bubble Wand): more straight out behind you, each at full damage
-    for (let k = 0; k < (B.rear || 0); k++) this.blow(origin.clone(), null, { size, dmg: stats.bubbleDamage * this.hit, golden, elems, tint, pierce, dir: dir.clone().negate(), spread: (k - (B.rear - 1) / 2) * 0.15 });
+    for (let k = 0; k < (B.rear || 0); k++) this.blow(origin.clone(), null, { size, dmg: stats.bubbleDamage * this.hit * AD, golden, elems, tint, pierce, dir: dir.clone().negate(), spread: (k - (B.rear - 1) / 2) * 0.15 });
     // polyps (Man o' War): each blows one of the same at the enemy nearest it
     this.forPolyps(mods, origin, stats.range, (from, t, k) => this.blow(from, t, { size: size * 0.75, dmg: dmg * k, golden, elems, tint, pierce }));
     // Reed Stick: every 6th bubble is a giant, slow one
     const G = B.giant;
-    if (G && n % G.every === 0) this.blow(origin, target, { size: size * G.size, dmg: stats.bubbleDamage * G.dmg, golden, elems, tint, pierce: 1, speed: G.speed, big: true });
+    if (G && n % G.every === 0) this.blow(origin, target, { size: size * G.size, dmg: stats.bubbleDamage * G.dmg * AD, golden, elems, tint, pierce: 1, speed: G.speed, big: true });
     this.onBlow?.();
     return true;
   }
@@ -372,7 +373,8 @@ export class Bubbles {
     if (!near.length) return false;
     const target = P.farthest ? this.farthest(near) : near[0];   // Far Focus: a Light Beam's aims at the farthest
     const n = Math.max(1, Math.round(stats.bubbles)), count = n + Math.round(P.count);
-    let each = stats.bubbleDamage * this.share(n, mods);
+    const AD = mods.attackScale?.dmg ?? 1;   // attack-scale (Metronome, Sewing Machine): the attack's own damage (its Burn and Poison follow it)
+    let each = stats.bubbleDamage * this.share(n, mods) * AD;
     const dir = this.enemies.center(target).sub(origin).setY(0);
     if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
     const across = new THREE.Vector3(-dir.z, 0, dir.x).normalize(), gap = Math.max(0.016, RADIUS * stats.bubbleSize * 3);
@@ -418,7 +420,7 @@ export class Bubbles {
       this.shoot(origin.clone().add(off), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread, off, big: !!big, strike, golden, charged });
     }
     const rear = mods.bubbles.rear || 0;   // rear-shot (Bubble Wand): more straight out behind you, each at full damage
-    for (let k = 0; k < rear; k++) this.shoot(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg, pw: stats.bubbleDamage * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden });
+    for (let k = 0; k < rear; k++) this.shoot(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg * AD, pw: stats.bubbleDamage * 4.5 * AD, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden });
     this.forPolyps(mods, origin, stats.range * P.range, (from, t, k) => this.shoot(from, t, { size: stats.bubbleSize * 0.75, dmg: each * P.dmg * k, pw: each * 4.5 * k, elems: [id], tint: id, ep: P, pierce: 1 + P.pierce, speed: P.speed, range: stats.range * P.range }));
     if (P.beam && this.nodes.length) this.fromNodes({ size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce: 1, golden: 0 });   // light nodes fire too (prism-node)
     // release, on the frame the shots leave: the bell squeezes and a flash and launch sound in the

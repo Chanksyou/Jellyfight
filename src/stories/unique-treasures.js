@@ -1,10 +1,10 @@
 // Stories: the one-of-a-kind Epic Treasures (content/treasures.kdl, "one of a kind" at its end) and the
 // words they brought: fall-slow (Feather), high-damage (Step Stool), focus-ramp copies adding (Dartboard),
-// ripen-xp (Cheese Wedge).
+// ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine).
 import { bus } from '../events.js';
 import { compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
-import { G, give, near, ok, roachAt, setupFight, step, story, stub } from './kit.js';
+import { G, V, give, hitJelly, near, ok, roachAt, setupFight, step, story, stub, tp, withElement } from './kit.js';
 
 // the error a word's mistake throws, or null if it compiles
 const mistake = (src) => { try { compileTreasures(parse(`treasure "x" name="X" icon="x" text="x" {\n${src}\n}`, 't.kdl'), 't.kdl'); return null; } catch (e) { return e.message; } };
@@ -107,5 +107,80 @@ story('treasures/ripen-xp', {
     const young = collect();
     return ok(plain === 10 && early === 10 && !earlyRipe && late === 15 && ripe && pay === 15 && young === 10 && !!mistake('ripen-xp time=0'),
       { plain, early, earlyRipe, late, ripe, pay, young });
+  },
+});
+
+// the jelly 8 cm from the nearest wall or furniture round the fight's start, the camera facing it; the way to it
+function facingWall() {
+  const { world, tpc } = G(), o = V(3.2, 0.06, 3.0);
+  let best = null;
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, d = V(Math.sin(a), 0, Math.cos(a)), hit = world.cast(o, d, 3);
+    if (hit && (!best || hit.distance < best.dist)) best = { d, dist: hit.distance };
+  }
+  const at = o.clone().addScaledVector(best.d, best.dist - 0.08);
+  tp(at.x, 0.05, at.z, Math.atan2(-best.d.x, -best.d.z));
+  tpc.yaw = Math.atan2(-best.d.x, -best.d.z);
+  return best.d;
+}
+// swim forward (toward the wall) for up to n frames, until `until`
+function swim(n, until) { const { input } = G(); input.keys = new Set(['KeyW']); const i = step(n, until); input.keys = new Set(); return i; }
+
+story('treasures/wall-spring', {
+  about: 'wall-spring (Doorstop): swimming into a wall springs the jelly back off it, +60% Move speed for 1.5 s and 0.4 s where it can\'t be hurt; again within 4 s does nothing, after 4 s (3 s with Pocket Watch) it springs again; standing still against it does nothing; cooldown 0 is a mistake.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('doorstop'); step(2); },
+  play() {
+    const { run, player } = G(), base = run.S.moveSpeed, into = facingWall();
+    step(10);
+    const still = run.wallSpeedT;   // standing next to it: nothing
+    let away = 0;
+    const hitAt = swim(90, () => run.wallSpeedT > 0);
+    away = player.velocity.x * into.x + player.velocity.z * into.z;   // < 0: going away from the wall
+    const fast = +(run.S.moveSpeed / base).toFixed(3), safe = run.iFrames;
+    hitJelly(5);
+    const unhurt = run.health === run.S.health;
+    step(100);
+    const slowAgain = +(run.S.moveSpeed / base).toFixed(3);
+    facingWall(); swim(40);
+    const early = run.t < run.wallSpringAt - 1.5 && run.wallSpeedT === 0;   // within the cooldown: no second spring
+    run.wallSpringAt = run.t;   // the cooldown runs out
+    swim(90, () => run.wallSpeedT > 0);
+    const again = run.wallSpeedT > 0, cd = +(run.wallSpringAt - run.t).toFixed(2);
+    give('pocketWatch'); step(1);
+    run.wallSpringAt = 0; run.wallSpeedT = 0; facingWall(); swim(90, () => run.wallSpeedT > 0);
+    const watch = +(run.wallSpringAt - run.t).toFixed(2);
+    return ok(still === 0 && hitAt < 90 && away < 0 && fast === 1.6 && safe >= 0.35 && unhurt && slowAgain === 1 && early && again && cd > 3.8 && cd <= 4 && watch > 2.8 && watch <= 3
+      && !!mistake('wall-spring cooldown=0'), { still, hitAt, away, fast, safe, unhurt, slowAgain, early, again, cd, watch });
+  },
+});
+
+story('treasures/attack-scale', {
+  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.45x; both together: Fire rate as before, 1.125x damage; all 1 or rate 0 is a mistake.',
+  setup() { setupFight({ types: 'normal', bubbles: false, lash: false }); roachAt(0, -0.15); step(2); },
+  play() {
+    const { run, player } = G(), B = run.bubbles, shots = [];
+    const blow = B.blow.bind(B), shoot = B.shoot.bind(B);
+    stub(B, 'blow', (o, t, x) => { shots.push(x.dmg); return blow(o, t, x); });
+    stub(B, 'shoot', (o, t, x) => { shots.push(x.dmg); return shoot(o, t, x); });
+    const at = () => player.position.clone().setY(player.position.y + 0.04);
+    const bubble = () => { shots.length = 0; B.volley(at(), run.S, run.mods); return shots[0]; };
+    const fire = () => { shots.length = 0; B.elementVolley('fire', run.mods.element.fire, at(), run.S, run.mods); return shots[0]; };
+    withElement('fire');
+    const s0 = { rate: run.S.fireRate, size: run.S.bubbleSize, dmg: run.S.bubbleDamage, bubble: bubble(), fire: fire() };
+    give('metronome'); step(1); withElement('fire');
+    const m = { rate: run.S.fireRate / s0.rate, size: run.S.bubbleSize / s0.size, dmg: run.S.bubbleDamage / s0.dmg, bubble: bubble() / s0.bubble };
+    give('sewingMachine'); step(1); withElement('fire');
+    const both = { ...run.mods.attackScale, rate: run.S.fireRate / s0.rate, fire: fire() / s0.fire };
+    const r = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(4)]));
+    const near1 = (a, b) => Math.abs(a - b) < 1e-3;
+    // Sewing Machine alone on the Tentacle jelly: twice the lashes a second, each sting 0.45x
+    setupFight({ types: 'tentacle', bubbles: false, lash: false }); step(2);
+    const t0 = { ...run.tentacleStats };
+    give('sewingMachine'); step(1);
+    const t1 = run.tentacleStats, tent = { speed: t1.tentacleSpeed / t0.tentacleSpeed, dmg: t1.tentacleDamage / t0.tentacleDamage };
+    return ok(near1(m.rate, 0.5) && near1(m.size, 1.5) && near1(m.dmg, 1) && near1(m.bubble, 2.5)
+      && near1(both.rate, 1) && near1(both.dmg, 1.125) && near1(both.size, 1.5) && near1(both.fire, 1.125)
+      && near1(tent.speed, 2) && near1(tent.dmg, 0.45)
+      && !!mistake('attack-scale') && !!mistake('attack-scale rate=0'), { m: r(m), both: r(both), tent: r(tent) });
   },
 });

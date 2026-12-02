@@ -450,6 +450,7 @@
   --xp-ripe-scale: 1.28;          /* a ripe drop grows this much */
   --treasure-feather: #e6f7ff;     /* Feather (fall-slow): the pale motes that drift up past you as you fall */
   --feather-mote-every: 0.08;      /* s between them */
+  --treasure-doorstop: #6be7ff;    /* Doorstop (wall-spring): the flash and streaks where you spring off a wall */
   --xp-pull-bend: 0.008;
   --xp-pull-stretch: 0.8;
   --xp-feedback-gap: 0.075;

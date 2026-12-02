@@ -56,6 +56,7 @@ import { actParts, SEASON } from './score.js';
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
+const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
 const UP_AIR = new THREE.Vector3(0, 1, 0), _near = new THREE.Vector3(), NEARBY = 0.3;   // per of="burning-nearby": how close a Burning bug counts (m)
 const UNHURT = 4;   // while "unhurt": seconds without a hit before it holds
@@ -127,6 +128,7 @@ export class Run {
     this.bubbles.turrets = this.turrets;   // turret-relay: your shots passing one take its Element (bubbles.js)
     this.decoys = [];                 // what bugs can go for instead of you this frame (enemies.update)
     this._origin = new THREE.Vector3(); this._mouth = new THREE.Vector3();   // scratch: the jelly's middle and the top of its bell, rewritten each frame
+    this.onWall = (normal, point) => this.wallSpring(normal, point);   // wall-spring (Doorstop): player.js calls it on a head-on bump
     this.onWalk = (from, dir, length) => { if (this.fireTrail.config) this.fireTrail.onWalk(from, dir, length); if (this.mods.wake) this.wake.onWalk(from, dir, length); };
     this.evolutionReveal = new EvolutionReveal(this);
     this.victory = new Victory(this);   // the ending, after the last act's boss (victory.js)
@@ -416,6 +418,7 @@ export class Run {
     this.chargeT = {};                // charged-shot: seconds each one's condition has been held
     this.charged = { chain: 0, strike: 0, dmg: 1, keys: [] };   // what the next lightning shot spends
     this.dashT = 0; this.dashK = 0;  // dash: a burst of speed (Moon Jelly)
+    this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;   // wall-spring (Doorstop): ready again at, and its speed burst
     this.polypT = 0;                  // rebirth: seconds left as a polyp (Immortal Jelly)
     this.rebornThisAct = false;       // rebirth is once an act: a later act starts fresh
     this.onceUsed = new Set();        // when-hit once-per-act: the ones that have gone off this act (a later act starts fresh)
@@ -597,6 +600,9 @@ export class Run {
     if (this.mods.noRegen === true || (this.mods.noRegen && this.reborn)) S.regen = 0;   // no-regen (Immortal Jelly: once reborn)
     if (this.mods.shield.fromHealth) { S.shield += Math.max(0, S.health - 1); S.health = 1; }   // health-to-shield
     if (this.dashT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.dashK;   // dash (Moon Jelly's pulse)
+    if (this.wallSpeedT > 0) S.moveSpeed += base.moveSpeed * this.wallSpeedK;   // wall-spring (Doorstop): the spring off a wall
+    const AS = this.mods.attackScale;   // attack-scale (Metronome, Sewing Machine): true multipliers, after every addition
+    S.fireRate *= AS.rate; S.bubbleSize *= AS.size;
     return S;
   }
 
@@ -649,7 +655,7 @@ export class Run {
   // (the Tentacle jelly's lash is its attack: Attacks tentacles, each for Attack damage, Fire rate lashes a second)
   get tentacleStats() {
     const s = this.S, A = this.attack;   // treasures can raise all four (stat, per)
-    if (A?.kind === 'tentacle') return { tentacles: Math.min(MAX_TENTACLES, s.bubbles), reach: s.reach, tentacleDamage: s.bubbleDamage * A.hit, tentacleSpeed: s.fireRate };
+    if (A?.kind === 'tentacle') return { tentacles: Math.min(MAX_TENTACLES, s.bubbles), reach: s.reach, tentacleDamage: s.bubbleDamage * A.hit * this.mods.attackScale.dmg, tentacleSpeed: s.fireRate };   // (attack-scale: the sting is its attack)
     return { tentacles: s.tentacles, reach: s.reach, tentacleDamage: s.tentacleDamage, tentacleSpeed: s.tentacleSpeed };
   }
   // seconds until the boss comes (treasures can make the night longer)
@@ -710,6 +716,7 @@ export class Run {
         slow: Math.max(this.slowT > 0 ? 0.4 : 0, this.slowHardT > 0 ? this.slowK : 0), push,
         slip: this.slipT > 0 ? 1 : 0, tumble: this.tumbleT > 0 ? 1 : 0, spin: this.thrownSpin(),
         onWalk: this.fireTrail.config || this.mods.wake ? this.onWalk : null,
+        onWall: this.mods.wallSpring && this.t >= this.wallSpringAt ? this.onWall : null,
       });
       if (!riding && P.flight && tr.vent) bus.emit('vent_ride', { vent: tr.vent });
       this.tpc.lag = this.tumbleT > 0 && !this.stillScreen() ? LOOK.num('camera-thrown-lag', 0.75) : 0;   // thrown: the camera falls a touch behind, then catches up
@@ -727,6 +734,7 @@ export class Run {
     this.slowT = Math.max(0, this.slowT - dt);
     this.slowHardT = Math.max(0, this.slowHardT - dt);
     this.dashT = Math.max(0, (this.dashT || 0) - dt);
+    this.wallSpeedT = Math.max(0, (this.wallSpeedT || 0) - dt);
     if (this.dashT > 0 && this.dashEf?.dmg) this.surgeThrough();
     for (const k in this.buffs) if ((this.buffs[k].t -= dt) <= 0) delete this.buffs[k];   // stack-buff: its stacks run out together
     if (this.eliteJumpT > 0) this.eliteJumpT = Math.max(0, this.eliteJumpT - dt);
@@ -1736,6 +1744,29 @@ export class Run {
     return Math.PI * 2 * LOOK.num('jelly-thrown-turns', 1) * (1 - (1 - u) ** 2);
   }
   stillScreen() { return juice.calm || !!this.fx.reducedMotion?.matches; }
+  // wall-spring (Doorstop): a head-on bump springs you back off the wall's face at your (boosted) Move speed, a burst of
+  // speed and a moment you can't be hurt; a bright twang where you hit. Then a cooldown (Pocket Watch shortens it)
+  wallSpring(normal, point) {
+    const W = this.mods.wallSpring, P = this.player;
+    if (!W || this.t < this.wallSpringAt || this.phase === 'dead') return;
+    this.wallSpringAt = this.t + W.cooldown * (this.mods.cooldownScale ?? 1);
+    this.wallSpeedT = W.time; this.wallSpeedK = W.speed / 100;
+    this.iFrames = Math.max(this.iFrames, W.invuln);
+    const sp = this.cfg.walkSpeed * this.S.moveSpeed;
+    P.velocity.x = normal.x * sp; P.velocity.z = normal.z * sp;
+    P.avatar?.pulse?.(0.9);
+    juice.feel('hit');
+    sfx.doorstopSpring();
+    const col = (this._wallCol ||= new THREE.Color(LOOK.color('treasure-doorstop', '#6be7ff')));
+    this.fx.impact(point, col, 0.03, 12);
+    if (!this.stillScreen() && !this.fx.low()) {   // a fan of streaks off the wall, the way you're thrown
+      const L = this.gadgets.looks, at = _wallAt.copy(point);
+      for (let i = -2; i <= 2; i++) {
+        const a = i * 0.35, c = Math.cos(a), s = Math.sin(a);
+        L?.streak?.(at, _wallTo.set(at.x + (normal.x * c - normal.z * s) * 0.05, at.y + 0.005, at.z + (normal.x * s + normal.z * c) * 0.05), col, 0.0012, 0.2);
+      }
+    }
+  }
   // fall-slow (Feather): while you fall, a few pale motes drift up past the bell, so the slow fall reads as held up
   featherMotes(P, dt) {
     if (P.grounded || P.climbing || P.velocity.y > -0.02 || this.stillScreen() || this.fx.low()) { this.featherT = 0; return; }
@@ -2636,6 +2667,7 @@ export class Run {
     if (M.deathSave) put(O.deathSave, this.saved ? 1 : 0, this.saved);
     if (M.rebirth) put(O.rebirth, this.polypT > 0 ? 0 : this.rebornThisAct ? 1 : 0, this.rebornThisAct && !(this.polypT > 0));
     if (M.decoy) put(O.decoy, 1 - this.mirage.wait / (M.decoy.every * cd));
+    if (M.wallSpring) put(O.wallSpring, (this.wallSpringAt - this.t) / (M.wallSpring.cooldown * cd));
     if (M.firstTreasureBonus) put(O.firstTreasureBonus, this.actTreasuresOpened >= 1 ? 1 : 0, this.actTreasuresOpened >= 1);
     return out;
   }
