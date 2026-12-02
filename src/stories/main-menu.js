@@ -301,7 +301,7 @@ story('menu/install-app-button', {
 
 // --- Settings and the pause menu (UI overhaul M1)
 const settingsSheet = {
-  about: 'The gear on the title (the Settings button in the pause menu) opens Settings as a sheet over a scrim: Sound, Music, Graphics and Text size (and Frame rate on a phone) as choices that show what is on, and Sound and Music change it. Close, the scrim and Escape shut it. A phone\'s sheet rises from the bottom edge; a desktop\'s sits in the middle. Install app waits for the browser\'s offer.',
+  about: 'The gear on the title (the Settings button in the pause menu) opens Settings as a sheet over a scrim: Sound, Music, Graphics and Text size (and Frame rate on a phone) as choices, then Move progress, that show what is on, and Sound and Music change it. Close, the scrim and Escape shut it. A phone\'s sheet rises from the bottom edge; a desktop\'s sits in the middle. Install app waits for the browser\'s offer.',
   setup() { fresh({ elites: false }); },
   play() {
     const { mainMenu: menu, gfx } = G(), over = menu.overlay, $ = (s) => over.querySelector(s), sheet = $('.menu-settings'), scrim = $('.ui-scrim');
@@ -317,7 +317,7 @@ const settingsSheet = {
       const open = !sheet.hidden && !scrim.hidden && r.height > 0;
       const placed = phoneSized ? Math.abs(r.bottom - innerHeight) < 1 && r.width === innerWidth : Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 2 && r.width < innerWidth;
       const rows = [...sheet.querySelectorAll('.set-row .ui-label')].map((l) => l.textContent).join();
-      const wanted = phoneSized ? 'Sound,Music,Graphics,Frame rate,Text size,Easy mode' : 'Sound,Music,Graphics,Text size,Easy mode';
+      const wanted = phoneSized ? 'Sound,Music,Graphics,Frame rate,Text size,Easy mode,Move progress' : 'Sound,Music,Graphics,Text size,Easy mode,Move progress';
       const shows = pressed('data-sound') === (wasMuted ? 'off' : 'on') && pressed('data-q') === gfx.choice && pressed('data-text') === 'normal';
       sheet.querySelector('[data-sound="off"]').click();
       const muted = isMuted() && pressed('data-sound') === 'off';

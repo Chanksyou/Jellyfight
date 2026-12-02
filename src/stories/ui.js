@@ -4,6 +4,7 @@ import { story, G, fresh, ok, step, offs } from './kit.js';
 import { icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
+import { progressCode, takeProgress } from '../move-progress.js';
 import { fixture, pastFixture, fakeWorker, webBoard } from './board.js';
 
 // --- every piece of the kit on one sheet (index.html?story=ui/kit)
@@ -125,6 +126,29 @@ story('ui/home-screen-opens-as-app', {
     const meta = (n) => document.querySelector(`meta[name="${n}"]`)?.content || '';
     const got = { display: m.display, first: m.display_override?.[0], capable: meta('apple-mobile-web-app-capable'), cover: /viewport-fit=cover/.test(meta('viewport')) };
     return ok(got.display === 'standalone' && got.first === 'fullscreen' && got.capable === 'yes' && got.cover, got);
+  },
+});
+
+// --- Settings > Move progress: a code carries the save to the other browser (Safari <-> home-screen app)
+function fakeStore(init) {
+  const m = new Map(Object.entries(init));
+  return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
+}
+story('ui/move-progress-round-trip', {
+  about: 'Copy code in one browser and Use code in another carries every jellyrun.* entry (names, Pearls, Achievements, Easy) and replaces what the other had, but not a run in progress, graphics, frame rate or the dev tools. A code with spaces or line breaks still works; a broken one changes nothing.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const from = fakeStore({ 'jellyrun.name': 'Zoë 🐙', 'jellyrun.pearls': '{"n":420}', 'jellyrun.achievements': '["a","b"]', 'jellyrun.run': 'mid-run', 'jellyrun.graphics': 'high', 'jellyrun.dev': '1', 'other': 'x' });
+    const to = fakeStore({ 'jellyrun.name': 'Fresh', 'jellyrun.easy': 'on', 'jellyrun.graphics': 'low' });
+    const code = progressCode(from);
+    const wrote = takeProgress(code.replace(/(.{20})/g, '$1\n '), to);
+    const got = Object.fromEntries(to.m);
+    const before = JSON.stringify([...to.m]);
+    let bad = 0; for (const c of ['nope', 'JR1.!!!', 'JR1.' + btoa('{}')]) { try { takeProgress(c, to); } catch { bad++; } }
+    const kept = JSON.stringify([...to.m]) === before;
+    const btn = document.querySelector('[data-act="move-copy"]'), use = document.querySelector('[data-act="move-in"]');
+    return ok(wrote === 3 && got['jellyrun.name'] === 'Zoë 🐙' && got['jellyrun.pearls'] === '{"n":420}' && !('jellyrun.easy' in got) && got['jellyrun.graphics'] === 'low' && !('jellyrun.run' in got) && !('jellyrun.dev' in got) && !('other' in got) && bad === 3 && kept && !!btn && !!use,
+      { wrote, got, bad, kept, buttons: !!btn && !!use });
   },
 });
 
