@@ -615,3 +615,12 @@ treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+1
 treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP." {
     ripen-xp time=45 bonus=0.5
 }
+treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" stack=1 text="When you swim into a wall or furniture: springs you off it at +60% Move speed for 1.5 s. You can't be hurt for 0.4 s. 4 s cooldown." {
+    wall-spring speed=60 time=1.5 invuln=0.4 cooldown=4
+}
+treasure "metronome" name="Metronome" icon="🎼" rarity="epic" stack=1 attack=#true text="0.5x Fire rate. Attacks do 2.5x Attack damage and are 50% wider." {
+    attack-scale rate=0.5 dmg=2.5 size=1.5
+}
+treasure "sewingMachine" name="Sewing Machine" icon="🧵" rarity="epic" stack=1 attack=#true text="2x Fire rate. Attacks do 0.45x Attack damage." {
+    attack-scale rate=2 dmg=0.45
+}

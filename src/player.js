@@ -212,7 +212,10 @@ export class Player {
 
     // --- Move -------------------------------------------------------------
     const px = env.push ? env.push.x : 0, pz = env.push ? env.push.z : 0;
+    // wall-spring (Doorstop, env.onWall): swimming head-on into a wall or furniture, once a frame (never a vent ride's flight)
+    this.wallHit = env.onWall && push > 0.3 && !this.climbing && !this.flight ? env.onWall : null;
     this.moveHorizontal((this.velocity.x + px) * dt, (this.velocity.z + pz) * dt, this.grounded && !this.climbing ? env.onWalk : null);
+    this.wallHit = null;
     this.depenetrate();
     const wasGrounded = this.grounded;
     const vyBefore = this.velocity.y, yBefore = this.position.y;
@@ -284,6 +287,7 @@ export class Player {
       n.y = 0;
       if (n.lengthSq() < 1e-8) return;
       n.normalize();
+      if (this.wallHit && dir.dot(n) < -0.6) { const f = this.wallHit; this.wallHit = null; f(n, nearest.point); }   // head-on, not sliding along it
       v.multiplyScalar(1 - allowed / len);
       v.addScaledVector(n, -v.dot(n));
     }
