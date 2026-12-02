@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v806 makes the home-screen shortcut open without Safari bars on iPhone: the manifest asked for display "fullscreen", which iPhone doesn't know, so it is now "standalone" (Android still tries fullscreen first). Remove the old shortcut and add it again to pick this up.
+
 v805 makes the Plunder Jelly's Attack damage grow by a flat +0.5 per Treasure found (was +4%), and shortens its description.
 
 v804 adds the Plunder Jelly (unlocked by beating 15 Elites): Doubloons, +4% Attack damage per Treasure found, Wanted bugs, Re-spin and Gamble on every Treasure pick, a crown of coins over its bell and 12 Attack upgrades (Loaded Dice, Pair Up, Pawn Shop, Double Down, All In, Cursed Doubloon, Broadside, Overclocked Hoard, Smuggler's Cut, Treasure Map, Black Spot, Dead Man's Hoard).

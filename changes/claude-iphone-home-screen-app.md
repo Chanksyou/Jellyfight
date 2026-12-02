@@ -1,1 +1,0 @@
-makes the home-screen shortcut open without Safari bars on iPhone: the manifest asked for display "fullscreen", which iPhone doesn't know, so it is now "standalone" (Android still tries fullscreen first). Remove the old shortcut and add it again to pick this up.
