@@ -58,6 +58,7 @@ import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
 import { UI } from './ui.js';
 import { Run, makeBoss, DEV_KEY, devSession } from './run.js';
+import { progressCode, takeProgress } from './move-progress.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
 import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
@@ -157,6 +158,9 @@ ui.innerHTML = `
   #g-over .set-row .ui-label { color: var(--ui-ink); }
   #g-over .set-easy { grid-column: 1 / -1; }
   #g-over .set-easy p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
+  #g-over .set-move { margin-top: var(--ui-space-3); }
+  #g-over .set-move p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
+  #g-over .set-move input { flex: 1 1 160px; font: max(16px, var(--ui-size-body)) var(--ui-font-text); /* 16 px or iPhone zooms in on tap */ min-height: var(--ui-target); box-sizing: border-box; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-s); border: 1px solid var(--ui-line); background: var(--ui-shade); color: var(--ui-ink); }
   #g-over .set-ver { margin: var(--ui-space-3) 0 0; text-align: center; color: var(--ui-ink-dim); font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
   #g-over .trophy-btns { display: grid; gap: var(--ui-space-2); }
   #g-over .trophy-btns .ui-btn { justify-content: flex-start; min-height: 56px; }
@@ -221,6 +225,11 @@ ui.innerHTML = `
 <section class="ui-sheet menu-settings" role="dialog" aria-modal="true" aria-label="Settings" hidden>
   <div class="ui-header"><h2>Settings</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
   <div class="set-grid"></div>
+  <div class="set-move">
+    <div class="set-row"><span class="ui-label">Move progress</span><button class="ui-btn" data-act="move-copy">Copy code</button></div>
+    <p class="ui-text">Safari and the home-screen app keep separate progress on a phone. Copy a code in one, then paste it in the other.</p>
+    <div class="row"><input name="move-code" placeholder="Paste a code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ui-btn" data-act="move-in">Use code</button></div>
+  </div>
   <button class="ui-btn" data-act="install" hidden>${icon('install')}Install app</button>
   <div class="row dev-lock"><input type="password" name="dev-pass" placeholder="Dev password" autocomplete="off"><button class="ui-btn" data-act="dev-unlock">Unlock</button></div>
   <div class="row"><button class="ui-btn ui-btn--ghost dev-btn" data-act="dev">${icon('lock')}Dev</button></div>
@@ -955,6 +964,17 @@ function syncSettings() {
   for (const b of settingsGrid.querySelectorAll('button')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', String(now[k] === v)); }
 }
 syncSettings();
+// Move progress (src/move-progress.js): copy this browser's save as a code, or take one and reload with it
+const moveNote = overlay.querySelector('.set-move p'), moveInput = overlay.querySelector('[name="move-code"]');
+async function copyProgress() {
+  const code = progressCode();
+  try { await navigator.clipboard.writeText(code); moveNote.textContent = 'Code copied. Paste it in the other one.'; }
+  catch { moveInput.value = code; moveInput.select(); moveNote.textContent = 'Copy the code in the box, then paste it in the other one.'; }
+}
+function useProgress() {
+  try { takeProgress(moveInput.value); location.reload(); }
+  catch (e) { moveNote.textContent = e instanceof SyntaxError || e.name === 'InvalidCharacterError' ? 'That code is broken: copy it again.' : e.message + '.'; }
+}
 // the sheets over the menu (Settings, Trophies), under one scrim
 const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), dev: overlay.querySelector('.menu-dev') };
 function openSheet(name) {
@@ -995,6 +1015,8 @@ overlay.addEventListener('click', (e) => {
     try { localStorage.setItem(TEXT_KEY, textSize); } catch {}
     syncSettings();
   }
+  else if (b.dataset.act === 'move-copy') copyProgress();
+  else if (b.dataset.act === 'move-in') useProgress();
   else if (b.dataset.act === 'settings') openSheet('settings');
   else if (b.dataset.act === 'trophies') openSheet('trophies');
   else if (b.dataset.act === 'sheet-close') openSheet(null);
