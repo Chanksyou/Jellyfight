@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v809 adds Move progress to Settings: Safari and the home-screen app keep separate progress on an iPhone, so Copy code in one and Use code in the other carries names, Pearls, Achievements and unlocks across.
+
 v808 makes the Prism Jelly's rear shot (Bubble Wand) one straight beam back: a Crit on it no longer splits into rays and Backboard no longer bounces it at bugs beside the line.
 
 v807 fixes the jelly picker and the Treasure book on short landscape phones (iPhone Safari): the jelly art no longer covers the name and description, the Treasure book stays inside the screen, and its title, tabs and Close share one row so more tiles show.

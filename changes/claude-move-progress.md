@@ -1,1 +1,0 @@
-adds Move progress to Settings: Safari and the home-screen app keep separate progress on an iPhone, so Copy code in one and Use code in the other carries names, Pearls, Achievements and unlocks across.
