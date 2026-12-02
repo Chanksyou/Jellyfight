@@ -2857,7 +2857,7 @@ export class Run {
     h.setStage(this.duel?.roam ? 'Dev: free roam · pause to pick another act' : this.duel ? `Dev: 1 on 1 with ${this.duel.name} · pause to pick another` : exploring ? `${clock} · ${this.stage.boss.name}` : '');
   }
 
-  // What the minimap marks (hud.js update): no bugs, only what's worth going to. Called every frame, so
+  // What the minimap marks (hud.js update): no ordinary bugs, only what's worth going to (a bug a Treasure or jelly needs killed counts). Called every frame, so
   // the list and its marks are kept and written over: use the result before the next call.
   markers() {
     const out = this._markers || (this._markers = []), pool = this._markPool || (this._markPool = []);
@@ -2865,6 +2865,10 @@ export class Run {
     const add = this._markAdd ||= (kind, x, y, z) => { const m = pool[out.length] || (pool[out.length] = {}); m.kind = kind; m.x = x; m.y = y; m.z = z; out.push(m); };
     if (this.phase === 'explore') for (const t of this.roomTreasures) if (t.active) add('treasure', t.pos.x, t.pos.y, t.pos.z);
     if (this.phase === 'explore') for (const e of this.elites.alive) add('elite', e.base.x, e.base.y, e.base.z);
+    // a bug a Treasure or jelly needs killed (Chore List's gold target, the Plunder Jelly's Wanted): its own shape, so colour isn't the only clue
+    const G = this.gadgets, B = G.bountyBug, W = G.wantedBug;
+    if (B && !B.dead) add('bounty', B.pos.x, B.pos.y, B.pos.z);
+    if (W && !W.dead) add('wanted', W.pos.x, W.pos.y, W.pos.z);
     if (this.doorOpen) { const { min, max } = this.stage.stageDoor; add('exit', (min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2); }
     if (this.phase === 'boss' && this.boss && !this.boss.dead) { const p = this.boss.position; add('boss', p.x, p.y, p.z); }
     return out;

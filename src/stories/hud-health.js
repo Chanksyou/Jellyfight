@@ -108,7 +108,7 @@ story('hud/scales-with-the-window', {
 });
 
 story('hud/minimap-marks-what-matters', {
-  about: 'The minimap is a glass disc of room outlines that marks only what is worth going to, each in its own shape and the kit\'s colour: a chest (gold square), an Elite (hot diamond), the boss (hot dot), the way out (mint door). Bugs get no dots.',
+  about: 'The minimap is a glass disc of room outlines that marks only what is worth going to, each in its own shape and the kit\'s colour: a chest (gold square), an Elite (hot diamond), the boss (hot dot), the way out (mint door). Ordinary bugs get no dots.',
   setup() { fresh({ elites: false }); },
   play() {
     const { hud, run, player } = G(), P = player.position, c = hud.map, g = c.getContext('2d');
@@ -128,6 +128,28 @@ story('hud/minimap-marks-what-matters', {
     }));
     const noBugs = !kinds.includes('enemy') && kinds.every((k) => ['treasure', 'elite', 'boss', 'exit'].includes(k));
     return ok(noBugs && Object.values(drawn).every((n) => n > 20) && drawn.boss !== drawn.elite, { kinds, drawn });
+  },
+});
+
+story('hud/minimap-marks-bugs-a-treasure-needs-killed', {
+  about: 'A bug a Treasure or jelly needs killed shows on the minimap in its own shape: the Chore List\'s gold target (a ring round a hole) and the Plunder Jelly\'s Wanted bug (a teal compass star), each following its bug and gone with it; the other bugs stay unmarked.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { hud, run, player } = G(), P = player.position, g = hud.map.getContext('2d');
+    const a = roachAt(0.3, -0.3), b = roachAt(-0.3, -0.3); roachAt(0.1, -0.4); step(2);
+    const none = run.markers().length;
+    run.gadgets.bountyBug = a; run.gadgets.wantedBug = b;
+    const m = run.markers().map((k) => ({ kind: k.kind, x: k.x, z: k.z }));
+    hud.showMap(true);
+    const count = (hex, markers) => {
+      hud.update(P, 0, 0, markers);
+      const [r, gr, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), d = g.getImageData(0, 0, hud.map.width, hud.map.width).data;
+      let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - r) < 6 && Math.abs(d[i + 1] - gr) < 6 && Math.abs(d[i + 2] - bl) < 6 && d[i + 3] > 250) n++;
+      return n;
+    };
+    const drawn = Object.fromEntries(['bounty', 'wanted'].map((kind) => [kind, count(hud.mapLook[kind], [{ kind, x: P.x + 0.3, y: P.y, z: P.z - 0.3 }]) - count(hud.mapLook[kind], [])]));
+    run.gadgets.bountyBug = null; run.gadgets.wantedBug = null;
+    return ok(none === 0 && m.length === 2 && m[0].kind === 'bounty' && m[0].x === a.pos.x && m[1].kind === 'wanted' && m[1].x === b.pos.x && drawn.bounty > 20 && drawn.wanted > 20 && run.markers().length === 0, { none, m, drawn });
   },
 });
 

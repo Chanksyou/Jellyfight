@@ -226,7 +226,8 @@ export class Hud {
     this.resetHealth();
     // the minimap's colours: the kit's (look.css --ui-*), read once
     this.mapLook = { deep: LOOK.color('ui-deep', '#0b1622'), ink: LOOK.color('ui-ink', '#e8f4f8'), you: LOOK.color('ui-mint', '#a3f5d5'),
-      treasure: LOOK.color('ui-gold', '#ffd46c'), elite: LOOK.color('ui-boss', '#ff6a55'), boss: LOOK.color('ui-boss', '#ff6a55'), exit: LOOK.color('ui-mint', '#a3f5d5') };
+      treasure: LOOK.color('ui-gold', '#ffd46c'), elite: LOOK.color('ui-boss', '#ff6a55'), boss: LOOK.color('ui-boss', '#ff6a55'), exit: LOOK.color('ui-mint', '#a3f5d5'),
+      bounty: LOOK.color('bounty', '#ffd23a'), wanted: LOOK.color('wanted-color', '#4de0c8') };
     const pts = plan.flatMap(([, poly]) => poly);
     const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
     this.bounds = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
@@ -555,8 +556,9 @@ export class Hud {
   // "forward" moves you). The rooms are outlines; marks only for what's worth going to, each its own
   // shape so colour isn't the only clue: a chest (gold square), an Elite (hot diamond), the boss (a big
   // hot dot), the way out (a mint door). One past the edge waits on the rim, pointing the way, with a
-  // small arrow when it's well above or below you. You are a mint arrow.
-  // markers: [{ kind: 'treasure' | 'elite' | 'boss' | 'exit', x, y, z, color? }]
+  // small arrow when it's well above or below you. You are a mint arrow. A bug a Treasure or jelly needs killed has its
+  // own mark: a gold target ring (Chore List) or a teal compass star (Wanted).
+  // markers: [{ kind: 'treasure' | 'elite' | 'boss' | 'exit' | 'bounty' | 'wanted', x, y, z, color? }]
   update(pos, facing, cameraYaw, markers = []) {
     if (this.map.hidden) return;
     if (!this.mapDue(markers)) return;
@@ -612,6 +614,8 @@ export class Hud {
       if (kind === 'treasure') g.roundRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6, r * 0.35);
       else if (kind === 'elite') { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }
       else if (kind === 'exit') g.roundRect(x - r * 0.6, y - r, r * 1.2, r * 2, [r * 0.6, r * 0.6, r * 0.15, r * 0.15]);
+      else if (kind === 'bounty') { g.arc(x, y, r, 0, TAU); g.moveTo(x + r * 0.32, y); g.arc(x, y, r * 0.32, 0, TAU, true); }   // a target: a ring round a hole
+      else if (kind === 'wanted') { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, d = k % 2 ? r * 0.5 : r * 1.15; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); }   // a four-point compass star
       else g.arc(x, y, r, 0, TAU);
       g.fill(); g.stroke();
       const dy = m.y - pos.y;
@@ -642,8 +646,8 @@ export class Hud {
 
 }
 
-// a mark's size on the minimap (x the map's scale): a chest, an Elite, the boss, the way out
-const MARK_SIZE = { treasure: 3.6, elite: 5, boss: 5.5, exit: 5 };
+// a mark's size on the minimap (x the map's scale): a chest, an Elite, the boss, the way out, a Chore List target, a Wanted bug
+const MARK_SIZE = { treasure: 3.6, elite: 5, boss: 5.5, exit: 5, bounty: 5, wanted: 5.8 };
 
 function inPoly(x, z, P) {
   let c = false;
