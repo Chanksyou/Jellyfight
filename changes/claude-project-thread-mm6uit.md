@@ -1,0 +1,1 @@
+adds the Plunder Jelly (unlocked by beating 15 Elites): Doubloons, +4% Attack damage per Treasure found, Wanted bugs, Re-spin and Gamble on every Treasure pick, a crown of coins over its bell and 12 Attack upgrades (Loaded Dice, Pair Up, Pawn Shop, Double Down, All In, Cursed Doubloon, Broadside, Overclocked Hoard, Smuggler's Cut, Treasure Map, Black Spot, Dead Man's Hoard).

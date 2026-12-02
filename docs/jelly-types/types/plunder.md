@@ -43,6 +43,11 @@ Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fi
 
 Defeat 15 Elites across all runs.
 
+## Looks
+
+- `adorn="corsair"`: three teal coins in gold rims and a small gold compass star circling over the bell (`make_corsair`, `src/adornments.js`).
+- `aura="plunder"`: the pick card's shallow-sea water, a turning compass rose and drifting coin glints (`src/pick-auras/plunder.js`).
+
 ## Attack upgrades (pool of 12, `content/upgrades.kdl`)
 
 | Upgrade | What it does | Words |
@@ -56,7 +61,7 @@ Defeat 15 Elites across all runs.
 | Broadside | Every 6th shot: 1 more Doubloon per Epic or Legendary owned, up to 6 | `broadside every=6 most=6 spread=28` |
 | Overclocked Hoard | On a Wanted kill: timed Treasure cooldowns -3 s | `wanted-up cooldown=3` |
 | Smuggler's Cut | Stack to 8; each stack +8% Attack damage for the run | `stack-cap 8`, `on-stack "bubble-damage" 8 percent=#true` |
-| Treasure Map | 35% more Treasures; opening one Blasts bugs within 20 cm for 4x and Stuns 1 s | `more-treasures 35`, `on-treasure { ring 0.2 dmg=4 stun=1 }` |
+| Treasure Map | 35% more Treasures; opening one Blasts bugs within 20 cm for 4x and Stuns 1 s | `more-treasures 35`, `on-treasure { ring 0.2 dmg=2.2 stun=1 }` (ring dmg is x power, 1.8 Attack damage) |
 | Black Spot | Wanted every 7.5 s, 40% more damage, Elites too; a Wanted Elite kill 1 in 2 for an extra Treasure | `wanted-up every=0.5 vuln=0.4 elites=#true elite-drop=0.5` |
 | Dead Man's Hoard | Opening a Treasure: +3 Health and +3 Shield for the act (Shield up to +12); once per act a fatal hit gives up a Treasure to hold at 50% | `on-treasure-stats …`, `treasure-save health=0.5` |
 

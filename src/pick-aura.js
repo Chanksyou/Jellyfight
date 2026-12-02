@@ -25,8 +25,9 @@ import * as sting from './pick-auras/sting.js';
 import * as toxic from './pick-auras/toxic.js';
 import * as signal from './pick-auras/signal.js';
 import * as rays from './pick-auras/rays.js';
+import * as plunder from './pick-auras/plunder.js';
 
-export const SHADERS = { flames, sparks, frost, glitter, gust, bubbles, toxic, sting, signal, rays };
+export const SHADERS = { flames, sparks, frost, glitter, gust, bubbles, toxic, sting, signal, rays, plunder };
 
 // every kind aura= can name (content/jellies.kdl)
 export const KINDS = () => Object.keys(SHADERS);

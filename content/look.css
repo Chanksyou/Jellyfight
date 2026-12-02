@@ -543,7 +543,8 @@
   --type-glitter: #ff9ae8;
   --type-tentacle: #c79bff;
   --type-summoner: #7fe0ff;
-  --type-prism: #e4f0ff;   /* (a pearl white: the bluer cyans are Normal's, Ice's and the Summoner's) */
+  --type-prism: #e4f0ff;
+  --type-plunder: #4de0c8;   /* (a sea teal, greener than the Summoner's cyan; its gold is the coin's rim) */   /* (a pearl white: the bluer cyans are Normal's, Ice's and the Summoner's) */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
@@ -556,6 +557,7 @@
   --aura-bubbles-ramp: #ffffff #d9f4ff #7fd0e8 #2a6f9a;   /* Normal: white glints, pale blue rim, the water's blue */
   --aura-signal-ramp: #ffffff #c8f4ff #7fe0ff #5a3fb0;   /* Summoner: white pings, pale cyan, its cyan, a deep violet */
   --aura-rays-ramp: #ffffff #e8ffff #a8f4ff #6a5cd8;     /* Prism: white beams, pale ice, its cyan, a deep violet */
+  --aura-plunder-ramp: #fff4c0 #ffe680 #4de0c8 #0e5a5a;  /* Plunder: coin glints, its gold, its sea teal, deep water */
   --aura-gust-ramp: #f4fffb #c4f0e0 #6fbfae #1f5a5a;   /* Wind: white air, pale mint, sage teal, deep */
   --aura-gust-leaves: #9fc46a #d1a455;                  /* Wind: the two leaf colours riding its spiral */
   --aura-toxic-ramp: #f4ffd8 #c4ff6a #5fcf3c #0e3a1a;   /* Poison: the highlight, the sickly glow, the goo, its dark edge */
@@ -609,6 +611,7 @@
   --preview-grade-poison: #a8e07c;     /* Poison: murky sickly green water */
   --preview-grade-summoner: #8fb8ff;   /* Summoner: the water behind it, cool cyan-violet */
   --preview-grade-prism: #b8c4ff;      /* Prism: the water behind it, a cool lavender, so the white beams stand out */
+  --preview-grade-plunder: #5cc8b0;    /* Plunder: the water behind it, a shallow-sea teal, so the gold glints stand out */
   --preview-shafts: 0.5;               /* the slow shafts of light from the surface */
   --preview-specks: 0.22;              /* how bright the specks drifting through the water are */
 
@@ -1593,6 +1596,12 @@
   --beacon-mote-size: 0.035;      /* each mote, in shares of the jelly's height */
   --beacon-spin: 1.8;             /* radians a second the motes circle */
   --beacon-ping-every: 2.4;       /* s between the ring's pings (none in Reduce effects) */
+  --corsair-face: #4de0c8;        /* Plunder jelly: the three coins circling over its bell, their teal face */
+  --corsair-rim: #ffe680;         /* their gold rim and the compass star between them */
+  --corsair-radius: 0.32;         /* the ring they circle on, in shares of the jelly's height */
+  --corsair-height: 0.95;         /* how high over the bell (the bell's own units, as --facets-height) */
+  --corsair-size: 0.06;           /* each coin's radius, in shares of the jelly's height (drawn only; no hit area) */
+  --corsair-spin: 0.8;            /* radians a second they circle (still in Reduce effects) */
   --facets-color: #e8ffff;        /* Prism jelly: the six crystals floating round over its bell */
   --facets-edge: #b69cff;         /* their violet half */
   --facets-radius: 0.3;           /* the ring they float on, in shares of the jelly's height */

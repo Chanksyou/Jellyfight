@@ -123,6 +123,20 @@ jelly "prism" name="Prism Jelly" icon="🔷" unlock-elites=12 about="Fires a hig
     stat move-speed 0.82
 }
 
+// Plunder: the Doubloon at full Fire rate. hit=1 lands it at 7.25 a second on one bug (5 x 1 x 1.45/s), under the
+// 9-12 budget at 0 Treasures on purpose: it pays for Re-spin, Gamble, Wanted and +4% Attack damage per Treasure found
+// (9.1 a second in Hot Hand, 10.2 at 10 Treasures). docs/jelly-types/types/plunder.md
+jelly "plunder" name="Plunder Jelly" icon="💰" unlock-elites=15 about="Doubloons hit bugs. +4% Attack damage per Treasure found. Every 15 s a bug is Wanted: killing it brings the next Treasure 4 s sooner and +25% Fire rate for 4 s. Treasure picks get 1 Re-spin and a Gamble: 1 in 2 for 2 Treasures, else none and +8% Move speed for the act." attack="plunder" hit=1 adorn="corsair" aura="plunder" {
+    stat bubble-damage 5
+    stat fire-rate 1.45
+    stat health 18
+    stat move-speed 1.02
+    per "bubble-damage" 4 of="chests" percent=#true
+    wanted every=15 pull=4 rate=25 time=4
+    treasure-respin 1
+    spin-option "gamble" takes=2 speed=8
+}
+
 // Tentacle: Attacks tentacles each sting a different bug for Attack damage, Fire rate times a
 // second: 9 x 1.76 = 15.8 a second on one bug, up to 47.5 on three in reach
 jelly "tentacle" name="Tentacle Jelly" icon="🐙" unlock-act=4 about="Lashes sting up to 3 different bugs within reach, with no ranged attack." attack="tentacle" hit=1 adorn="barbs" aura="sting" {

@@ -133,7 +133,7 @@ The one big enemy that ends each act, arriving when the countdown runs out (the 
 The kind of shot a Fire, Lightning, Ice, Poison, Wind or Glitter jelly type fires as its one attack. Not a Treasure any more.
 
 **Jelly type**:
-What a run starts as: its base stats and its one attack (bubbles, an Element shot, or tentacle lashes). Normal, Fire, Lightning, Ice, Poison, Wind, Glitter, Summoner, Prism or Tentacle (`content/jellies.kdl`). A first-time player has Normal only; each other type unlocks for good by finishing an act or defeating Elites across all runs (`unlock-act=`, `unlock-elites=`).
+What a run starts as: its base stats and its one attack (bubbles, an Element shot, or tentacle lashes). Normal, Fire, Lightning, Ice, Poison, Wind, Glitter, Summoner, Prism, Plunder or Tentacle (`content/jellies.kdl`). A first-time player has Normal only; each other type unlocks for good by finishing an act or defeating Elites across all runs (`unlock-act=`, `unlock-elites=`).
 
 **Attack upgrade**:
 A change to the jelly type's attack, picked 1 of 3 from that type's own pool after each of the first three Bosses (after the Legendary pick). Never in a Treasure chest, and each one of a kind (`content/upgrades.kdl`).

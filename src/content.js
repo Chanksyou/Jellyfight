@@ -322,7 +322,7 @@ export function compileLevelups(nodes, file = 'content/levelups.kdl') {
 // stat line replaces Normal's value (BASE_STATS); Normal itself lists none. adorn= is the type's
 // look, a piece drawn on top of the player's own jelly (src/adornments.js); aura= the element the pick
 // screen draws round it (src/pick-aura.js)
-const JELLY_ATTACKS = ['bubble', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'signal', 'prism', 'tentacle'];
+const JELLY_ATTACKS = ['bubble', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'signal', 'prism', 'plunder', 'tentacle'];
 export function compileJellies(nodes, file = 'content/jellies.kdl') {
   const out = {};
   for (const n of nodes) {
@@ -354,7 +354,7 @@ export function compileJellies(nodes, file = 'content/jellies.kdl') {
       if (key in stats) throw new Error(`${at}: "${id}" sets ${name} twice`);
       stats[key] = value;
     }
-    out[id] = { id, name: n.props.name, about: n.props.about, attack: n.props.attack, hit: n.props.hit, adorn: n.props.adorn ?? null, aura: n.props.aura ?? null, area: n.props.area === true, stats, effects,
+    out[id] = { id, name: n.props.name, about: n.props.about, attack: n.props.attack, hit: n.props.hit, adorn: n.props.adorn ?? null, aura: n.props.aura ?? null, area: n.props.area === true, stats, effects, vocabulary: n.children.filter((s) => s.name !== 'stat').map((s) => s.name),
       icon: typeof n.props.icon === 'string' ? n.props.icon : '🐙', unlock: act ? { act } : elites ? { elites } : null, start: start ?? null };
   }
   if (!out.normal) throw new Error(`${file}: no jelly called "normal"`);

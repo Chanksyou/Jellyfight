@@ -482,3 +482,49 @@ upgrade "whiteout" jelly="prism" name="Whiteout" icon="⚪" text="When hit: shov
         next-crits 2
     }
 }
+
+// --- Plunder: the hoard and its picks (docs/jelly-types/types/plunder.md). Numbers are starting values. Treasure
+// Map's ring dmg is x power (1.8 Attack damage), so 2.2 is about 4x Attack damage
+upgrade "loadedDice" jelly="plunder" name="Loaded Dice" icon="🎲" text="Treasure picks get 1 more Re-spin. Each Re-spin rolls with +15 Luck." {
+    treasure-respin 1 luck=15
+}
+upgrade "pairUp" jelly="plunder" name="Pair Up" icon="🃏" text="2 Treasures of the same rarity on a Treasure Spin: 1 of them goes up a rarity." {
+    spin-match 2
+}
+upgrade "pawnShop" jelly="plunder" name="Pawn Shop" icon="⚖️" text="Treasure picks get Trade: skip the offer to level up 2 random Treasures you own." {
+    spin-option "trade" count=2
+}
+upgrade "doubleDown" jelly="plunder" name="Double Down" icon="🎰" text="A won Gamble takes all 3 Treasures. A lost one also gives +15% Attack damage for the act." {
+    spin-option "gamble" takes=3 damage=15
+}
+upgrade "allIn" jelly="plunder" name="All In" icon="👑" text="+12% Attack damage per Legendary Treasure and +6% Fire rate per Epic one. Common Treasures come 50% less often." {
+    per "bubble-damage" 12 of="legendary-treasures" percent=#true
+    per "fire-rate" 6 of="epic-treasures" percent=#true
+    chest-rarity-mult "common" 0.5
+}
+upgrade "cursedDoubloon" jelly="plunder" name="Cursed Doubloon" icon="☠️" text="7 in 10 Doubloons do 35% more damage; the rest do 50% less." {
+    roll-damage chance=0.7 high=1.35 low=0.5
+}
+upgrade "broadside" jelly="plunder" name="Broadside" icon="⚓" text="Every 6th attack: 1 more Doubloon per Epic or Legendary Treasure you own, up to 6." {
+    broadside every=6 most=6 spread=28
+}
+upgrade "overclockedHoard" jelly="plunder" name="Overclocked Hoard" icon="⏳" text="On a Wanted kill: every Treasure cooldown 3 s shorter." {
+    wanted-up cooldown=3
+}
+upgrade "smugglersCut" jelly="plunder" name="Smuggler's Cut" icon="🗝️" text="Treasures that stack go up to 8, not 5. Each copy stacked: +8% Attack damage for the run." {
+    stack-cap 8
+    on-stack "bubble-damage" 8 percent=#true
+}
+upgrade "treasureMap" jelly="plunder" name="Treasure Map" icon="🗺️" text="35% more Treasures turn up in the room. Opening one: a Blast within 20 cm for 4x Attack damage that Stuns for 1 s." {
+    more-treasures 35
+    on-treasure {
+        ring 0.2 dmg=2.2 stun=1
+    }
+}
+upgrade "blackSpot" jelly="plunder" name="Black Spot" icon="🏴" text="A bug is Wanted every 7.5 s, not 15, and takes 40% more damage; Elites can be Wanted. A Wanted Elite killed: 1 in 2 for an extra Treasure." {
+    wanted-up every=0.5 vuln=0.4 elites=#true elite-drop=0.5
+}
+upgrade "deadMansHoard" jelly="plunder" name="Dead Man's Hoard" icon="💎" text="Opening a Treasure: +3 Health and +3 Shield for the act (Shield up to +12). Once an act, a killing hit gives up 1 random non-Legendary Treasure and leaves you at 50% Health." {
+    on-treasure-stats health=3 shield=3 shield-most=12
+    treasure-save health=0.5
+}
