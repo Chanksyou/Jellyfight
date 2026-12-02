@@ -621,6 +621,6 @@ treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" stack=1 text="When
 treasure "metronome" name="Metronome" icon="🎼" rarity="epic" stack=1 attack=#true text="0.5x Fire rate. Attacks do 2.5x Attack damage and are 50% wider." {
     attack-scale rate=0.5 dmg=2.5 size=1.5
 }
-treasure "sewingMachine" name="Sewing Machine" icon="🧵" rarity="epic" stack=1 attack=#true text="2x Fire rate. Attacks do 0.45x Attack damage." {
+treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" stack=1 attack=#true text="2x Fire rate. Attacks do 0.45x Attack damage." {
     attack-scale rate=2 dmg=0.45
 }
