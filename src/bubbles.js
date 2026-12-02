@@ -431,7 +431,7 @@ export class Bubbles {
       if (n) this.onBroadside?.(n);
     }
     const rear = mods.bubbles.rear || 0;   // rear-shot (Bubble Wand): more straight out behind you, each at full damage
-    for (let k = 0; k < rear; k++) this.shoot(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg * AD, pw: stats.bubbleDamage * 4.5 * AD, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden });
+    for (let k = 0; k < rear; k++) this.shoot(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg * AD, pw: stats.bubbleDamage * 4.5 * AD, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden, rear: true });
     this.forPolyps(mods, origin, stats.range * P.range, (from, t, k) => this.shoot(from, t, { size: stats.bubbleSize * 0.75, dmg: each * P.dmg * k, pw: each * 4.5 * k, elems: [id], tint: id, ep: P, pierce: 1 + P.pierce, speed: P.speed, range: stats.range * P.range }));
     if (P.beam && this.nodes.length) this.fromNodes({ size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce: 1, golden: 0 });   // light nodes fire too (prism-node)
     // release, on the frame the shots leave: the bell squeezes and a flash and launch sound in the
@@ -506,7 +506,7 @@ export class Bubbles {
   // Its Attack upgrades are more of its numbers (element-up "prism"): bounce (off a wall at the nearest bug within
   // bounceReach, bounceMore harder), killRays (a Crit kill bursts into that many rays all round), linger and
   // lingerDps (the beam hangs and hits bugs crossing it), dazzle and dazzleStun (a Crit Stuns bugs round the one hit);
-  // o.charged (charged-shot) and sureCrits (next-crits) make it a sure Crit, and charged goes through every bug, 2x wide
+  // a rear-shot beam (o.rear) is only the straight line back: no rays, kill rays or bounce; o.charged (charged-shot) and sureCrits (next-crits) make it a sure Crit, and charged goes through every bug, 2x wide
   beam(origin, target, o) {
     const E = this.enemies, ep = o.ep, c = this._c, mods = this.mods;
     const dir = o.dir ? o.dir.clone().normalize() : E.center(target).add(o.off || _zero).sub(origin).normalize();
@@ -547,8 +547,8 @@ export class Bubbles {
       if (crit) anyCrit = true;
       last = e; end = t;
       if (crit && ep.dazzle > 0) this.dazzle(e, ep);
-      if (crit && !o.ray && ep.rays > 0) this.refract(b, e, dir, base, o, Math.round(ep.rays));
-      if (crit && !o.ray && e.dead && ep.killRays > 0) this.refract(b, e, dir, base, o, Math.round(ep.killRays), true);
+      if (crit && !o.ray && !o.rear && ep.rays > 0) this.refract(b, e, dir, base, o, Math.round(ep.rays));
+      if (crit && !o.ray && !o.rear && e.dead && ep.killRays > 0) this.refract(b, e, dir, base, o, Math.round(ep.killRays), true);
       const hitAt = E.center(e, c);
       this.beams.star(hitAt, e.r * (crit ? 1.65 : 1.05), dir, crit ? this.beams.colors.crit : color);
       if (!o.ray) {
@@ -559,7 +559,7 @@ export class Bubbles {
     }
     const spent = b.hit.size - skip - b.free >= b.pierce;
     // Backboard (bounce): it goes on past the bugs it hit to the wall behind; otherwise it ends at the last bug it could hit
-    const bounce = !o.ray && (ep.bounce || 0) > (o.bounces || 0) && wall && wall.distance + this.grace < range;
+    const bounce = !o.ray && !o.rear && (ep.bounce || 0) > (o.bounces || 0) && wall && wall.distance + this.grace < range;
     if (last && spent && !bounce) end = Math.min(end, len); else end = len;
     const to = V3.copy(origin).addScaledVector(dir, end).clone();
     const beamLife = !o.ray && ep.linger > 0 && last ? ep.linger : undefined;
