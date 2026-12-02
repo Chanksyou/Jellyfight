@@ -145,6 +145,8 @@ export class Run {
     this.bubbles.onWindRelease = () => this.player.avatar?.pulse?.(1);
     this.bubbles.onElementRelease = () => this.player.avatar?.pulse?.(0.75);   // the bell squeezes as an element shot leaves
     this.bubbles.onPrismFire = (dir, big) => { this.player.avatar?.recoil?.(dir, big ? 1.45 : 1); juice.feel(big ? 'hit-big' : 'hit'); };   // Light Beam: directional kickback and feel step
+    this.bubbles.hoard = () => this.ownedOf('epic') + this.ownedOf('legendary');   // broadside: shots per Epic or Legendary owned
+    this.bubbles.onBroadside = () => { this.player.avatar?.pulse?.(1); juice.feel('hit-big'); sfx.broadside?.(); };
     this.bubbles.onCharged = (C) => { for (const k of C.keys) this.chargeT[k] = 0; this.player.avatar?.pulse?.(1); };   // spent: it builds again from none
     this.elites = new Elites(ctx.scene, ctx.enemies, ctx.fx, ctx.world, ctx.tpc.camera, ctx.apartment);
     this.elites.hpScale = this.stage.eliteHp || 1;
@@ -601,6 +603,7 @@ export class Run {
     if (this.mods.shield.fromHealth) { S.shield += Math.max(0, S.health - 1); S.health = 1; }   // health-to-shield
     if (this.dashT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.dashK;   // dash (Moon Jelly's pulse)
     if (this.wallSpeedT > 0) S.moveSpeed += base.moveSpeed * this.wallSpeedK;   // wall-spring (Doorstop): the spring off a wall
+    if (this.hotHandT > 0 && this.mods.wanted) S.fireRate += base.fireRate * this.mods.wanted.rate / 100;   // Hot Hand (a Wanted kill)
     const AS = this.mods.attackScale;   // attack-scale (Metronome, Sewing Machine): true multipliers, after every addition
     S.fireRate *= AS.rate; S.bubbleSize *= AS.size;
     return S;
@@ -735,6 +738,7 @@ export class Run {
     this.slowHardT = Math.max(0, this.slowHardT - dt);
     this.dashT = Math.max(0, (this.dashT || 0) - dt);
     this.wallSpeedT = Math.max(0, (this.wallSpeedT || 0) - dt);
+    this.hotHandT = Math.max(0, (this.hotHandT || 0) - dt);
     if (this.dashT > 0 && this.dashEf?.dmg) this.surgeThrough();
     for (const k in this.buffs) if ((this.buffs[k].t -= dt) <= 0) delete this.buffs[k];   // stack-buff: its stacks run out together
     if (this.eliteJumpT > 0) this.eliteJumpT = Math.max(0, this.eliteJumpT - dt);
@@ -1407,6 +1411,7 @@ export class Run {
       this.fx.number(c.clone().setY(c.y + r * 3), 'GOLD', '#ffd23a', 16);
     }
     this.buff('kill');
+    if (targetId != null && targetId === this.gadgets.wantedId) this.wantedKill(c, r, floor);
     // bounty (Chore List): the bug with the gold target pays out for the rest of the run
     const B = this.mods.bounty;
     if (B && targetId != null && targetId === this.gadgets.bountyId) {
@@ -1482,6 +1487,36 @@ export class Run {
     if (this.mods.burstOnKill) {this.gadgets.looks.salt(c,this.mods.burstOnKill.radius,true);this.bursts.push(c);}
   }
 
+  // The Wanted bug is killed (wanted, wanted-up): the next room Treasure comes `pull` s sooner, Hot Hand, Treasure cooldowns
+  // trimmed, and a Wanted Elite may leave an extra Treasure. elite: the Elite, when it was one
+  wantedKill(c, r, floor, elite = null) {
+    const W = this.mods.wanted, U = this.mods.wantedUp;
+    this.gadgets.wantedPaid(c);
+    if (!W) return;
+    const L = this.treasureTimesLeft, at = L[0];
+    if (at != null && W.pull > 0) {
+      const to = Math.max(this.t, at - W.pull);
+      L[0] = to;
+      if (at in this.scheduledTreasureSlots) { this.scheduledTreasureSlots[to] = this.scheduledTreasureSlots[at]; if (to !== at) delete this.scheduledTreasureSlots[at]; }   // its reward slot moves with it
+      if (this.bonusTreasureAt.delete(at)) this.bonusTreasureAt.add(to);
+    }
+    if (W.rate && W.time) this.hotHandT = W.time;
+    if (U.cooldown) this.trimCooldowns(U.cooldown);
+    this.fx.number(c.clone().setY(c.y + r * 3), W.pull ? `WANTED! Treasure ${W.pull} s sooner` : 'WANTED!', '#ffe680', 16);
+    if (elite && U.eliteDrop && this.phase === 'explore' && rollChance(U.eliteDrop, this.mods)) {
+      this.placeTreasure(this.spotBeside(elite.base), Infinity, Math.random() * Math.PI * 2);
+      this.hud.toast('Black Spot! The Wanted Elite left an extra Treasure.', 2200);
+    }
+  }
+  // every Treasure cooldown `s` s nearer (wanted-up cooldown: Overclocked Hoard): timers, when-hit, squeaks, the mouse and reflect
+  trimCooldowns(s) {
+    const T = this.gadgets.t;
+    for (const k of [...this.mods.timed.map((x) => x.key), 'mouse']) if (T[k] != null) T[k] = Math.max(0, T[k] - s);
+    for (const k in this.hurtCd) this.hurtCd[k] -= s;
+    this.squeakCd = this.squeakCd.map((x) => x - s);
+    this.reflectAt -= s;
+  }
+
   // One of the high-ground elites (elites.js) is beaten
   eliteDefeated(e) {
     this.buff('elite-kill');
@@ -1497,6 +1532,7 @@ export class Run {
     if (this.eliteLog.length < 32) this.eliteLog.push([e.kind, Math.round(this.t * 10) / 10]);
     if (!this.dev) { addFeats({ elites: 1, [`elite_${e.kind}`]: 1 }); this.earn(PEARLS.elite); }
     this.found('elites', e.kind, e.name);
+    if (e.entry && e.entry.id === this.gadgets.wantedId) this.wantedKill(e.base.clone().setY(e.base.y + 0.03), 0.03, e.base.y, e);
     juice.feel('elite-kill'); if (ELITE_DOWN[e.kind]) sfx[ELITE_DOWN[e.kind]](); else sfx.boom();   // an Elite's own breaking sound (elites.js KINDS `down`), else the plain boom
     this.eliteTreasure(e.base, `${e.name} is beaten! It left a Treasure on the ${e.spec.area}.`, 2400);
   }

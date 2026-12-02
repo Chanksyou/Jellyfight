@@ -1,1 +1,1 @@
-lays the groundwork for the Plunder Jelly: Treasure picks can carry Re-spin, Trade and Gamble buttons, and a ring can Stun (nothing uses them yet).
+adds the Plunder Jelly's attack and its hunting: the Doubloon (a spinning teal-and-gold coin), Wanted bugs with a teal compass ring that bring the next Treasure sooner, Broadside's extra coins and Cursed Doubloon's lucky or dull rolls, with their sounds (the jelly itself comes next).

@@ -544,6 +544,7 @@ export class Enemies {
     e.lastBy = feedback.by;               // what dealt the last hit: on-kill-of by=
     if (!feedback.tick) e.lastGolden = !!feedback.golden;   // golden-bubble coin: the last real hit was golden
     if (e.spotUntil > (this.now ?? 0)) amount *= 1 + e.spotMore;   // in the spotlight (Disco Ball)
+    if (e === this.wanted && this.mods?.wantedUp.vuln) amount *= 1 + this.mods.wantedUp.vuln;   // Wanted (wanted-up vuln: Black Spot)
     if (e.proxy) {
       if (this.eliteDamage > 1 && !feedback.tick && !feedback.soft) this.bonusSign(e);   // (a steady soft sting gets no thud)
       e.proxy.damage(amount * (this.eliteDamage ?? 1), color, feedback);   // elite-damage (treasures)

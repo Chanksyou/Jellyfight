@@ -1135,6 +1135,12 @@ export const sfx = {
       tone('sawtooth', 3600 * j, 950 * j, 0.06, 0.028);
       tone('sine', 2093 * j, 2093 * j, 0.26, 0.052, 0.008); tone('sine', 3136 * j, 3136 * j, 0.22, 0.032, 0.012); tone('sine', 4186 * j, 4186 * j, 0.16, 0.018, 0.015);
     }
+    else if (el === 'plunder') {   // the Plunder Jelly's Doubloon: a bright coin flick off the thumb, a ringing metal ping and a soft whirr as it spins away
+      noise(6500 * j, 2.5, 0.014, 0.1, 'highpass');
+      tone('triangle', 1975 * j, 1760 * j, 0.11, 0.045); tone('sine', 2960 * j, 2790 * j, 0.09, 0.022, 0.006);
+      noise(1800 * j, 4, 0.08, 0.03, 'bandpass', 0.02, 2600 * j);
+      tone('sine', 220 * j, 90 * j, 0.06, 0.05);
+    }
     else if (el === 'signal') {   // the Summoner's Signal Shot: a crisp sonar ping, a soft tick in front of it, a thin whistle as it goes
       noise(7000 * j, 2, 0.012, 0.05, 'highpass');
       tone('sine', 1760 * j, 1700 * j, 0.16, 0.05); tone('sine', 2640 * j, 2580 * j, 0.1, 0.018, 0.005);
@@ -1187,10 +1193,69 @@ export const sfx = {
       tone('sine', 2637 * j, 2400 * j, 0.08, 0.052); tone('triangle', 3951 * j, 3520 * j, 0.06, 0.022, 0.01);
       tone('sine', 145 * j, 62, 0.11, 0.1);
     }
+    else if (el === 'plunder') {   // the coin lands: a metal clink, a short ring and a small thud under it
+      noise(5200 * j, 2, 0.02, 0.13, 'highpass');
+      tone('triangle', 2489 * j, 2349 * j, 0.09, 0.04); tone('sine', 3729 * j, 3520 * j, 0.06, 0.016, 0.008);
+      tone('sine', 170 * j, 80, 0.08, 0.08);
+    }
     else if (el === 'signal') {   // the dart lands: a tight tick, a short bright blip and a little thud under it
       noise(6000 * j, 1.5, 0.015, 0.12, 'highpass');
       tone('sine', 2200 * j, 1500 * j, 0.06, 0.05); tone('sine', 160 * j, 90, 0.07, 0.06);
     }
+  },
+  // Cursed Doubloon's roll: lucky, a bright two-coin jingle; dull, a flat low clunk
+  plunderRoll(lucky) {
+    if (!ready() || !gap('plunderRoll' + lucky, 70)) return;
+    const j = jitter(0.06);
+    if (lucky) { tone('triangle', 2637 * j, 2637 * j, 0.08, 0.03); tone('triangle', 3520 * j, 3520 * j, 0.1, 0.022, 0.04); }
+    else { tone('square', 330 * j, 220 * j, 0.09, 0.025); noise(900 * j, 1.5, 0.05, 0.05, 'lowpass'); }
+  },
+  // Broadside: a quick rattle of coins and a low cannon thump under it
+  broadside() {
+    if (!ready() || !gap('broadside', 120)) return;
+    const j = jitter(0.08);
+    tone('sine', 110 * j, 40, 0.22, 0.14); noise(420 * j, 0.8, 0.18, 0.1, 'lowpass', 0, 120);
+    for (let k = 0; k < 4; k++) tone('triangle', (2200 + k * 330) * j, 2100 * j, 0.06, 0.018, 0.02 + k * 0.03);
+  },
+  // a bug becomes Wanted: a short low bell and a lifted fifth over it, so you hear a new target
+  wantedMark() {
+    if (!ready() || !gap('wantedMark', 300)) return;
+    const j = jitter(0.04);
+    tone('sine', 784 * j, 784 * j, 0.28, 0.035); tone('triangle', 1175 * j, 1175 * j, 0.24, 0.02, 0.08);
+  },
+  // the Wanted bug is killed: a cash-register ching, a rising coin run and a soft bell after it
+  wantedClear() {
+    if (!ready() || !gap('wantedClear', 150)) return;
+    const j = jitter(0.04);
+    noise(7000 * j, 2, 0.03, 0.12, 'highpass');
+    [1568, 1976, 2349, 3136].forEach((f, k) => tone('triangle', f * j, f * j, 0.1, 0.03, 0.02 + k * 0.04));
+    tone('sine', 1568 * j, 1568 * j, 0.5, 0.02, 0.2);
+  },
+  // a Treasure pick's Re-spin: a ratchet of clicks speeding up
+  respin() {
+    if (!ready() || !gap('respin', 150)) return;
+    const j = jitter(0.05);
+    for (let k = 0; k < 6; k++) noise(3200 * j, 3, 0.012, 0.07, 'bandpass', 0.11 - k * 0.012 + k * 0.035);
+  },
+  // a Gamble won: a bright major jingle; busted: two falling notes and a low thud
+  gambleWin() {
+    if (!ready() || !gap('gamble', 200)) return;
+    const j = jitter(0.03);
+    [1047, 1319, 1568, 2093].forEach((f, k) => tone('triangle', f * j, f * j, 0.16, 0.035, k * 0.06));
+    noise(8000 * j, 2, 0.25, 0.03, 'highpass', 0.18);
+  },
+  gambleBust() {
+    if (!ready() || !gap('gamble', 200)) return;
+    const j = jitter(0.03);
+    tone('triangle', 494 * j, 466 * j, 0.18, 0.04); tone('triangle', 370 * j, 330 * j, 0.3, 0.04, 0.16);
+    tone('sine', 120 * j, 50, 0.2, 0.1, 0.16);
+  },
+  // Dead Man's Hoard: a killing hit paid off with a Treasure, a heavy chest slam and a low choir-like swell
+  treasureSave() {
+    if (!ready() || !gap('treasureSave', 500)) return;
+    const j = jitter(0.03);
+    tone('sine', 90 * j, 40, 0.3, 0.18); noise(600 * j, 0.8, 0.2, 0.12, 'lowpass');
+    tone('sine', 392 * j, 392 * j, 0.7, 0.03, 0.1); tone('sine', 587 * j, 587 * j, 0.6, 0.02, 0.15);
   },
   // a Light Beam's Crit splitting into rays: a high chime, a fifth and an octave over the launch's ping, pitch-varied
   prismCrit() {

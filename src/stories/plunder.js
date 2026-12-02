@@ -6,7 +6,8 @@ import { parse } from '../kdl.js';
 import { TREASURES, threeOfAKindTreasures, BASE_STATS } from '../stats.js';
 import { tierOdds } from '../spin.js';
 import { seededRandom } from '../story-random.mjs';
-import { G, fresh, give, near, ok, record, roachAt, step, story, stub } from './kit.js';
+import { bus, PLAYER } from '../events.js';
+import { G, V, fresh, give, near, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 
 // The run takes an extra Attack upgrade made of `kdl` (effect words), for this story only; its mods
 function words(kdl) {
@@ -256,5 +257,78 @@ story('treasures/per-rarity-sources', {
     stub(run, 'ownedOf', (r) => ({ epic: 2, legendary: 3 })[r] || 0);
     const df = run.S.fireRate - f0, dd = run.S.bubbleDamage - d0;
     return ok(epics === 2 && legendaries === 1 && withEvo === 2 && close(df, base.fireRate * 0.12) && close(dd, base.bubbleDamage * 0.36), { epics, legendaries, withEvo, df, dd });
+  },
+});
+
+// the Doubloon (the Plunder Jelly's main attack) fired by hand at the nearest bug, and what's flying let land
+function doubloon(M) {
+  const { run, player } = G(), B = run.bubbles;
+  B.hit = 1;
+  return B.elementVolley('plunder', B.mainParams('plunder', M), player.position.clone().add(V(0, 0.06, 0)), run.S, M);
+}
+const land = () => { const { run } = G(); for (let i = 0; i < 90 && run.bubbles.list.length; i++) { run.bubbles.fly(1 / 60, run.S, run.mods); run.bubbles.effects(1 / 60, run.S); } };
+const kill = (e) => bus.emit('damage_taken', { targetId: e.id, amount: 1e6, source: 'story' });
+
+story('treasures/wanted', {
+  about: 'wanted (the Plunder Jelly): every few seconds a bug with no mark gets a teal Wanted ring. Killing it brings the next room Treasure 4 s sooner, gives Hot Hand (+25% of base Fire rate for 4 s) and clears the ring; killing another bug does none of that.',
+  setup() { setupFight({ lash: false, bubbles: false }); roachAt(0, -0.3); roachAt(0.1, -0.3); },
+  play() {
+    const { run, enemies } = G(), g = run.gadgets, M = words('wanted every=2 pull=4 rate=25 time=4');
+    run.treasureTimesLeft = [run.t + 30];
+    step(60 * 3, () => g.wantedId != null);
+    const marked = enemies.list.find((e) => e.id === g.wantedId), other = enemies.list.find((e) => e !== marked && !e.dead), shown = g.wantedMark.visible;
+    const at = run.treasureTimesLeft[0], fr0 = run.S.fireRate;
+    kill(other); step(1);
+    const afterOther = run.treasureTimesLeft[0], hot0 = run.hotHandT || 0;
+    kill(marked); step(1);
+    const after = run.treasureTimesLeft[0], fr1 = run.S.fireRate, base = BASE_STATS.fireRate;
+    return ok(!!M.wanted && !!marked && shown && afterOther === at && !hot0 && close(after, at - 4) && run.hotHandT > 3.9 && close(fr1 - fr0, base * 0.25, 1e-6) && g.wantedId === null && !g.wantedMark.visible,
+      { shown, at, afterOther, after, fr0, fr1, hot: run.hotHandT });
+  },
+});
+
+story('treasures/wanted-up', {
+  about: 'wanted-up (Black Spot, Overclocked Hoard): the Wanted bug takes 40% more damage than another; killing it pulls Treasure cooldowns 3 s nearer (the mouse, reflect); a Wanted Elite killed with elite-drop=1 leaves an extra Treasure in the room.',
+  setup() { setupFight({ lash: false, bubbles: false }); roachAt(0, -0.3, { still: true, hp: 100 }); roachAt(0.1, -0.3, { still: true, hp: 100 }); },
+  play() {
+    const { run, enemies } = G(), g = run.gadgets, M = words('wanted every=4 pull=0 rate=0 time=0\nwanted-up every=0.5 vuln=0.4 elites=#true elite-drop=1 cooldown=3');
+    step(60 * 2, () => g.wantedId != null);
+    const soon = g.wantedId != null;   // 4 x 0.5 = 2 s, first one at 60% of that
+    const marked = enemies.list.find((e) => e.id === g.wantedId), other = enemies.list.find((e) => e !== marked);
+    for (const e of [marked, other]) bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'story' });
+    const lostW = 100 - marked.hp, lostO = 100 - other.hp;
+    g.t.mouse = 5; run.reflectAt = run.t + 5;
+    kill(marked); step(1);
+    const mouse = g.t.mouse, reflect = run.reflectAt - run.t;
+    run.phase = 'explore';
+    const placed = spy(run, 'placeTreasure');
+    run.wantedKill(run.player.position.clone(), 0.03, run.player.position.y, { base: run.player.position.clone() });
+    return ok(!!M.wantedUp && soon && close(lostW, 14) && close(lostO, 10) && mouse < 2.1 && reflect < 2.1 && placed.length === 1,
+      { soon, lostW, lostO, mouse, reflect, placed: placed.length });
+  },
+});
+
+story('treasures/roll-damage', {
+  about: 'roll-damage (Cursed Doubloon): each hit of your own main attack rolls (a chance of yours): 7 in 10 do 1.35x, the rest 0.5x, so a lucky Doubloon does 2.7x a dull one.',
+  setup() { setupFight({ lash: false, bubbles: false }); roachAt(0, -0.14); },
+  play() {
+    const M = words('roll-damage chance=0.7 high=1.35 low=0.5'), bug = G().enemies.list[0];
+    const hit = (r) => { const log = record('damage_taken'); stub(Math, 'random', () => r); doubloon(M); land(); return log.filter((d) => d.targetId === bug.id && d.targetId !== PLAYER).map((d) => d.amount); };
+    const lucky = hit(0.1), dull = hit(0.95);
+    return ok(M.chancy && lucky.length === 1 && dull.length === 1 && close(lucky[0] / dull[0], 1.35 / 0.5, 1e-6), { lucky, dull });
+  },
+});
+
+story('treasures/broadside', {
+  about: 'broadside (Broadside): every 2nd Doubloon volley also fires 1 more Doubloon per Epic or Legendary owned (3 here), up to most=6 (6 with 10 owned); other volleys fire as usual.',
+  setup() { setupFight({ lash: false, bubbles: false }); roachAt(0, -0.14); },
+  play() {
+    const { run } = G(), M = words('broadside every=2 most=6 spread=28'), B = run.bubbles;
+    let own = { epic: 2, legendary: 1 };
+    stub(run, 'ownedOf', (r) => own[r] || 0);
+    const shots = () => { const n0 = B.list.length; doubloon(M); const n = B.list.length - n0; land(); return n; };
+    const one = shots(), two = shots(); own = { epic: 5, legendary: 5 };
+    const three = shots(), four = shots();
+    return ok(two - one === 3 && three === one && four - one === 6, { one, two, three, four });
   },
 });

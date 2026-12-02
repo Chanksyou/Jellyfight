@@ -60,6 +60,8 @@ export const ELEMENTS = [
   { id: 'signal', color: new THREE.Color(LOOK.color('signal-color', '#7fe0ff')).getHex(), text: LOOK.color('signal-core', '#e6f8ff') },
   // the Prism Jelly's Light Beam (content/look.css --prism-*): white-hot and ice cyan, friendly, never the butterfly's hot rainbow
   { id: 'prism', color: new THREE.Color(LOOK.color('prism-color', '#a8f4ff')).getHex(), text: LOOK.color('prism-crit', '#e8ffff') },
+  // the Plunder Jelly's Doubloon (content/look.css --plunder-*): sea teal with a pale gold rim, friendly
+  { id: 'plunder', color: new THREE.Color(LOOK.color('plunder-color', '#4de0c8')).getHex(), text: LOOK.color('plunder-text', '#ffe680') },
 ];
 const EL = Object.fromEntries(ELEMENTS.map((e) => [e.id, { ...e, glow: new THREE.Color(e.color) }]));
 const GOLD = new THREE.Color(0xffd86a);
@@ -108,6 +110,7 @@ export class Bubbles {
     this.elTimers = {};               // each element attack's own firing timer
     this.volleys = 0;
     this.bolts = 0;                   // lightning shots fired (nth-attack bolt counts them)
+    this.broadsides = 0;              // main-attack volleys fired (broadside counts them)
     this.goldShots = 0;               // Element volleys fired (golden-bubble counts them)
     this.charge = null;               // a charged-shot ready to spend (run.js sets it): { chain, strike, dmg }
     this.onCharged = null;            // called with it when the next lightning shot spends it
@@ -175,6 +178,7 @@ export class Bubbles {
     this.puddles.forEach((p) => { this.scene.remove(p.m); this.puddlePool.push(p.m); });
     this.puddles = [];
     this.signalled = null;
+    this.broadsides = 0;
     this.beams.clear();
     for (const n of this.nodes) this.beams.unnode(n.m);
     this.ribbons.length = 0; this.nodes.length = 0; this.queued.length = 0; this.nodeT.clear(); this.sureCrits = 0; this.beamVolleys = 0;
@@ -418,6 +422,13 @@ export class Bubbles {
       }
       const off = across.clone().multiplyScalar((k - (count - 1) / 2) * (angle ? 0 : gap));
       this.shoot(origin.clone().add(off), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread, off, big: !!big, strike, golden, charged });
+    }
+    // broadside (the Plunder Jelly's): every Nth volley of the main attack, one more shot per Epic or Legendary owned, fanned out
+    const Bs = P.main && !P.burstOf && mods.broadside;
+    if (Bs && ++this.broadsides % Bs.every === 0) {
+      const n = Math.min(Bs.most, this.hoard?.() || 0), fan = Bs.spread * Math.PI / 180;
+      for (let k = 0; k < n; k++) this.shoot(origin.clone(), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread: spread + (n > 1 ? (k / (n - 1) - 0.5) * fan : fan / 2), straight: true, golden });
+      if (n) this.onBroadside?.(n);
     }
     const rear = mods.bubbles.rear || 0;   // rear-shot (Bubble Wand): more straight out behind you, each at full damage
     for (let k = 0; k < rear; k++) this.shoot(origin.clone(), null, { size, dmg: stats.bubbleDamage * P.dmg * AD, pw: stats.bubbleDamage * 4.5 * AD, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, dir: dir.clone().negate(), spread: (k - (rear - 1) / 2) * 0.15, straight: true, golden });
@@ -961,6 +972,13 @@ export class Bubbles {
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     if (mods.focusRamp) dmg *= 1 + this.ramp(e, mods.focusRamp);
+    let lucky = null;
+    if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
+      lucky = rollChance(mods.rollDamage.chance, mods);
+      dmg *= lucky ? mods.rollDamage.high : mods.rollDamage.low;
+      if (!crit) color = lucky ? EL.plunder.text : '#8fa6a0';
+      sfx.plunderRoll?.(lucky);
+    }
     if (H.mark) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: H.mark, more: H.markMore });
     const el = b.elems, c = this.enemies.center(e), dir = b.vel.clone().setY(0).normalize();
     if (el.has('signal') && !b.turret && b.ep?.signal) this.signal(e, b.ep);   // the Summoner's own shot (never a little jelly's) Signals what it hits
@@ -1002,7 +1020,7 @@ export class Bubbles {
     if (b.tint && color === '#bfe8ff') color = EL[b.tint].text;
     // a shove in the direction the bubble was going: the harder the hit, the further
     if (!e.T.fly && !el.has('wind')) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg * this.enemies.statusMore(e, b.tint || 'bubble')) });   // status-damage lands harder, shoves further
-    bus.emit('damage_taken', { targetId: e.id, amount: dmg, color, source: b.turret ? 'turret' : 'bubble', sound: el.has('fire') ? 'fireball' : undefined, feedback: { crit, element: b.tint, dir, golden: !!b.golden } });
+    bus.emit('damage_taken', { targetId: e.id, amount: dmg, color, source: b.turret ? 'turret' : 'bubble', sound: el.has('fire') ? 'fireball' : undefined, feedback: { crit, element: b.tint, dir, golden: !!b.golden, lucky: lucky === true, dull: lucky === false } });
     this.enemies.freshBurn = null;
     if (mods.trap && !e.dead && !e.proxy && rollChance(mods.trap.chance, mods)) this.trapBug(e, mods.trap.time);   // trap-on-hit
     if (slide && !e.dead && !e.proxy) this.slide(e, dir, slide);

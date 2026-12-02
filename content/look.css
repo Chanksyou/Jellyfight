@@ -239,6 +239,18 @@
   --signal-mark-color: #9fe8ff;  /* the glow and pulsing ring on the Signalled bug */
   --signal-mark-radius: 2.4;     /* that ring, in the bug's radii */
   --signal-mark-every: 0.6;      /* s between its pulses (held still in Reduce effects: the glow only) */
+  /* the Plunder Jelly's Doubloon (bubble-looks.js 'plunder', bubbles.js): a friendly teal coin face with a pale gold rim (gold alone reads hostile) */
+  --plunder-color: #4de0c8;      /* the coin's face, its halo, launch and contact ring */
+  --plunder-rim: #ffe680;        /* its pale gold rim and the glints when it lands */
+  --plunder-core: #e8fff8;       /* the bright middle that bloom picks up */
+  --plunder-trail: #9ff0dc;      /* the short streak behind it */
+  --plunder-text: #ffe680;       /* its damage numbers */
+  --plunder-spin-speed: 26;      /* radians a second the coin flips in flight (held still under Reduce effects) */
+  --plunder-trail-life: 0.14;    /* s the streak lasts */
+  /* the Wanted bug (gadgets.js wantedMark): a teal compass ring with four pale gold points, not the bounty's gold diamond */
+  --wanted-color: #4de0c8;
+  --wanted-tick: #ffe680;
+  --wanted-ring-radius: 0.012;   /* m, over an ordinary bug; an Elite's is scaled to its size */
   /* the Prism Jelly's Light Beam (src/prism-beam.js, bubbles.js beam): friendly white, ice cyan and pale violet, never the butterfly's hot rainbow (--prism-colors) */
   --prism-core: #ffffff;         /* the white-hot middle of every beam */
   --prism-color: #a8f4ff;        /* the beam's edge, its gather, launch and contact */
