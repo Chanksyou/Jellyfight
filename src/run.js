@@ -1665,7 +1665,7 @@ export class Run {
     juice.feel('hit');
     sfx.doorstopSpring();
     const col = (this._wallCol ||= new THREE.Color(LOOK.color('treasure-doorstop', '#6be7ff')));
-    this.fx.impact(point, col, 0.02, 10);
+    this.fx.impact(point, col, 0.03, 12);
     if (!this.stillScreen() && !this.fx.low()) {   // a fan of streaks off the wall, the way you're thrown
       const L = this.gadgets.looks, at = _wallAt.copy(point);
       for (let i = -2; i <= 2; i++) {
