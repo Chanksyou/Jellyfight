@@ -1670,7 +1670,7 @@ export class Run {
       sfx.cameraReady();
       this.fx.glow.emit(bell, this.flashColor(), 0.03, 0.005, 0.25, 1);
     }
-    if (this.flashT >= F.min && !this.stillScreen() && !this.fx.low()) this.fx.glow.hold(bell, this.flashColor(), 0.012 + 0.02 * k, 0.25 + 0.5 * k);   // the bell holds the light it has gathered
+    if (this.flashT >= F.min && !this.stillScreen() && !this.fx.low()) this.fx.glow.hold(bell, this.flashColor(), 0.016 + 0.034 * k, 0.4 + 0.6 * k);   // the bell holds the light it has gathered
   }
   flashColor() { return (this._flashCol ||= new THREE.Color(LOOK.color('treasure-cameraFlash', '#f4fdff'))); }
   // The flash, on the attack that spends the charge (less than `min` charged: nothing, and it starts again): every bug
