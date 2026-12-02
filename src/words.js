@@ -1370,7 +1370,7 @@ export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'cri
 
 // When a `while` holds (Run.S checks it each time the stats are read)
 // the extra pieces adorn can add (src/adornments.js builds each)
-export const ADORNMENTS = ['sail', 'halo', 'moon-ring', 'mane', 'fronds', 'rebound-bands', 'mirage-rim', 'flaming-feet', 'ember', 'barbs', 'toxin', 'frost', 'storm', 'gale', 'sparkle', 'beacon', 'facets', 'fangs'];   // fangs: Bloody Fangs'; ember, barbs, toxin, frost, storm, gale, sparkle, beacon, facets: the Fire, Tentacle, Poison, Ice, Lightning, Wind, Glitter, Summoner and Prism jelly types' looks (content/jellies.kdl adorn=)
+export const ADORNMENTS = ['sail', 'corsair', 'halo', 'moon-ring', 'mane', 'fronds', 'rebound-bands', 'mirage-rim', 'flaming-feet', 'ember', 'barbs', 'toxin', 'frost', 'storm', 'gale', 'sparkle', 'beacon', 'facets', 'fangs'];   // fangs: Bloody Fangs'; ember, barbs, toxin, frost, storm, gale, sparkle, beacon, facets: the Fire, Tentacle, Poison, Ice, Lightning, Wind, Glitter, Summoner and Prism jelly types' looks (content/jellies.kdl adorn=)
 
 export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 'unhurt', 'wet'];   // lit: inside a night-light's glow; unhurt: no hit taken for 4 s (run.js UNHURT); wet: on one of your puddles
 

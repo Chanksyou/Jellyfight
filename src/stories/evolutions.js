@@ -233,7 +233,7 @@ story('dev/balance-editor', {
   },
 });
 story('dev/balance-editor-groups', {
-  about: 'The balance editor groups what is live: no Evolutions tab (they are Legendary Treasures, under Treasures), Jelly types holds each type\'s starting stats and its 12 Attack upgrades (Fire, Ice, Lightning, Poison, Wind, Glitter, Summoner, Prism, Tentacle and Normal), and an upgrade number typed in changes what the Attack upgrade does at once: Fire\'s Slow Burn raises how many Burns stack.',
+  about: 'The balance editor groups what is live: no Evolutions tab (they are Legendary Treasures, under Treasures), Jelly types holds each type\'s starting stats and its 12 Attack upgrades (Fire, Ice, Lightning, Poison, Wind, Glitter, Summoner, Prism, Plunder, Tentacle and Normal), and an upgrade number typed in changes what the Attack upgrade does at once: Fire\'s Slow Burn raises how many Burns stack.',
   setup() { fresh(); },
   play() {
     const groups = balanceGroups(), panel = window.tuner; panel.show(G().run, {});
@@ -254,7 +254,7 @@ story('dev/balance-editor-groups', {
     const mods = CONTENT.jellies.fire;
     const live = mods.hit === 0.7 && mods.stats.health === 25;
     resetBalance(G().run);
-    return ok(!chips.includes('Evolutions') && chips.includes('Jelly types') && perType.length === 10 && perType.every((n) => n === 12)
+    return ok(!chips.includes('Evolutions') && chips.includes('Jelly types') && perType.length === 11 && perType.every((n) => n === 12)
       && fireRows.length === 13 && fireRows[0] === 'fire' && fireRows.includes('slowBurn') && legendary.includes('cinder') && !!burn && !!hit && !!hp && live
       && CONTENT.jellies.fire.hit === 0.75 && before.id === 'slowBurn',
       { chips, perType, fireRows, legendary: legendary.length, burn: !!burn, live, hit: CONTENT.jellies.fire.hit });
@@ -298,12 +298,12 @@ story('hud/treasure-timers', {
 });
 // the jelly types' shared words (docs/jelly-types, phase P3): built and proven ahead of the Attack
 // upgrades that will use them; take each off this list once something does
-const WAITING = new Set(['status-taken', 'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure', 'on-treasure-stats', 'treasure-save', 'wanted', 'wanted-up', 'roll-damage', 'broadside']);   // the Plunder Jelly's words wait for its Attack upgrades   // status-damage and on-kill-of: Fire's Attack upgrades (P6); nth-attack and stack-buff: Tentacle's (P7)
+const WAITING = new Set(['status-taken']);   // status-damage and on-kill-of: Fire's Attack upgrades (P6); nth-attack and stack-buff: Tentacle's (P7)
 story('vocabulary/every-treasure-word-documented-used-and-proven', {
   about: 'Every treasure word has a description, is used by some treasure (or is one of the jelly types\' shared words still waiting for its Attack upgrades), and has a treasures/ story.',
   setup() {},
   play() {
-    const users = [...CONTENT.treasures, ...CONTENT.evolutions, ...CONTENT.upgrades];   // evolutions and Attack upgrades use the same words
+    const users = [...CONTENT.treasures, ...CONTENT.evolutions, ...CONTENT.upgrades, ...Object.values(CONTENT.jellies)];   // evolutions, Attack upgrades and a jelly type's own kit use the same words
     const used = new Set(users.flatMap((t) => t.vocabulary));
     const usedTimed = new Set();
     for (const t of users) for (const fx of t.effects) { const m = newMods(); try { fx(m); } catch {} for (const T of [...m.timed, ...m.onHurt, ...m.killsOf, ...m.streaks]) for (const ef of T.effects) usedTimed.add(ef.kind); }

@@ -634,10 +634,11 @@ export class Run {
   // copies of Treasures of `rarity` you own (per of="epic-treasures", Broadside); Legendary counts evolutions too. Kept until they change
   ownedOf(rarity) {
     const O = this.owned, E = this.evolved?.length || 0;
-    if (this._ownedOf?.v !== O.version || this._ownedOf.e !== E) {
+    const C = this._ownedOf;
+    if (!C || C.of !== O || C.v !== O.version || C.e !== E) {
       const n = { common: 0, rare: 0, epic: 0, legendary: E };
       for (const id of O) { const t = TREASURES.find((x) => x.id === id); if (t) n[t.rarity] += O.count(id); }
-      this._ownedOf = { v: O.version, e: E, n };
+      this._ownedOf = { of: O, v: O.version, e: E, n };
     }
     return this._ownedOf.n[rarity];
   }

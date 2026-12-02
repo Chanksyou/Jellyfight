@@ -40,7 +40,7 @@ export function asPlayer(returning, { feats = null, book = null } = {}) {
   keys.forEach((k) => localStorage.removeItem(k));
   if (returning) {
     localStorage.setItem(PLAYED_KEY, '1');
-    if (!feats && !book) { feats = { elites: 12 }; book = { bosses: STAGES.map((st) => st.boss.kind) }; }
+    if (!feats && !book) { feats = { elites: 15 }; book = { bosses: STAGES.map((st) => st.boss.kind) }; }
   }
   if (feats) localStorage.setItem(FEATS_KEY, JSON.stringify(feats));
   if (book) localStorage.setItem(FOUND_KEY, JSON.stringify(book));

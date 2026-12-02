@@ -332,3 +332,70 @@ story('treasures/broadside', {
     return ok(two - one === 3 && three === one && four - one === 6, { one, two, three, four });
   },
 });
+
+// --- the Plunder Jelly itself (content/jellies.kdl "plunder") and its 12 Attack upgrades
+const PLUNDER_POOL = ['loadedDice', 'pairUp', 'pawnShop', 'doubleDown', 'allIn', 'cursedDoubloon', 'broadside', 'overclockedHoard', 'smugglersCut', 'treasureMap', 'blackSpot', 'deadMansHoard'];
+const asPlunder = () => { setupFight({ types: 'plunder', lash: false }); G().player.velocity.set(0, 0, 0); stub(G().player, 'update', () => {}); };
+
+story('types/plunder-plays', {
+  about: 'A Plunder Jelly hurts bugs only with its Doubloons, 5 a hit (Attack damage 5 x hit 1) at its Fire rate of 1.45, with 18 Health and 102% Move speed. It starts with Wanted, 1 Re-spin and Gamble on Treasure picks (so Lucky Cat can be offered), and +4% Attack damage per Treasure found: 6 found is 6.2.',
+  setup: () => asPlunder(),
+  play() {
+    const { run } = G(), M = run.mods, log = record('damage_taken'), bug = roachAt(0, -0.15), home = bug.pos.clone();
+    for (let i = 0; i < 60 * 4; i++) { step(1); bug.pos.copy(home); }
+    const hits = log.filter((d) => d.targetId === bug.id), coins = hits.filter((d) => d.feedback?.element === 'plunder');
+    const S = run.S, base = { dmg: S.bubbleDamage, fr: S.fireRate, hp: S.health, ms: S.moveSpeed };
+    run.chestsOpened = 6; run._modsE = null;
+    const found = run.S.bubbleDamage;
+    return ok(hits.length >= 4 && coins.length === hits.length && hits.every((d) => close(d.amount, 5)) && close(base.dmg, 5) && close(base.fr, 1.45) && base.hp === 18 && close(base.ms, 1.02)
+      && close(found, 6.2) && !!M.wanted && M.treasureRespin.count === 1 && M.spinOptions.gamble?.takes === 2 && M.chancy && run.attack.kind === 'plunder',
+      { hits: hits.map((d) => +d.amount.toFixed(2)), base, found, kind: run.attack.kind });
+  },
+});
+
+story('types/plunder-look', {
+  about: 'The Plunder Jelly wears its corsair look (three coins and a gold star circling over its bell, no added lights) and its Doubloon flies as a spinning coin; another jelly wears none.',
+  setup: () => asPlunder(),
+  play() {
+    const { run } = G();
+    const lights = () => { let n = 0; G().APT.scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const l0 = lights();
+    step(5);
+    const piece = () => run.adorn.pieces.corsair, on = !!piece()?.group.visible && piece().group.children.every((c) => c.visible), parts = piece()?.group.children.length;
+    roachAt(0, -0.15);
+    step(60 * 2, () => run.bubbles.list.some((b) => b.tint === 'plunder'));
+    const flying = run.bubbles.list.some((b) => b.tint === 'plunder'), l1 = lights();
+    fresh({ types: 'fire' }); step(5);
+    const off = !piece()?.group.visible;
+    return ok(on && parts === 4 && flying && l0 === l1 && off, { on, parts, flying, l0, l1, off });
+  },
+});
+
+story('types/plunder-has-12-upgrades', {
+  about: 'The Plunder Jelly has exactly 12 Attack upgrades, each compiles and every one of them works on top of its kit (taking all 12 at once still leaves the run sound).',
+  setup: () => asPlunder(),
+  play() {
+    const { run } = G(), mine = CONTENT.upgrades.filter((u) => u.jelly === 'plunder').map((u) => u.id);
+    run.upgrades = [...PLUNDER_POOL]; run._modsE = null;
+    const M = run.mods;
+    step(30);
+    return ok(mine.join() === PLUNDER_POOL.join() && M.treasureRespin.count === 2 && M.spinMatch === 2 && M.spinOptions.trade?.count === 2 && M.spinOptions.gamble?.takes === 3
+      && M.rollDamage && M.broadside && M.wantedUp.vuln === 0.4 && M.stackCap === 8 && M.onTreasure.length === 1 && M.treasureSave && Number.isFinite(run.S.bubbleDamage),
+      { mine, respin: M.treasureRespin, options: M.spinOptions });
+  },
+});
+
+story('phone/plunder-treasure-pick-buttons', {
+  phone: true,
+  about: 'On a phone, a Plunder Jelly\'s Treasure pick with Pawn Shop shows Re-spin, Trade and Gamble as buttons at least 44 px tall with text at least 12 px, on screen and without the pick scrolling sideways.',
+  setup() { fresh({ types: 'plunder', elites: false }); },
+  play() {
+    const { run } = G();
+    run.upgrades = ['pawnShop']; run._modsE = null;
+    run.pickTreasure();
+    const m = modal(), btns = ['respin', 'trade', 'gamble'].map((id) => button(id));
+    const sizes = btns.map((b) => { const r = b?.getBoundingClientRect(); return b && { h: Math.round(r.height), right: Math.round(r.right), font: parseFloat(getComputedStyle(b).fontSize) }; });
+    const W = innerWidth, wide = m.scrollWidth <= m.clientWidth + 1;
+    return ok(sizes.every((s) => s && s.h >= 44 && s.font >= 12 && s.right <= W) && wide, { sizes, W, wide });
+  },
+});

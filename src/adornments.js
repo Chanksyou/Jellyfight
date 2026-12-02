@@ -18,6 +18,8 @@
 //               as if in a breeze
 //   facets      the Prism jelly type: six small crystals floating round over the bell, drawn in as a Light Beam
 //               gathers
+//   corsair     the Plunder jelly type: three teal coins in gold rims circling over the bell round a small gold
+//               compass star, flipping faster as a Doubloon gathers
 //   beacon      the Summoner jelly type: a thin ring of light floating over the bell, pinging out now and
 //               then like its Signal, and three motes circling it
 //   fangs       Bloody Fangs (a Treasure): two fangs hanging under the front of the bell's rim
@@ -324,6 +326,42 @@ export class Adornments {
         m.scale.set(size * (0.6 + flare * 0.3), size * (1 + gather * 0.35 + flare * 0.55), size * (0.6 + flare * 0.3));
         m.rotation.set(flare * 0.5, a + this.t * (juice.calm ? 0 : 1.5), 0);
       });
+    } };
+  }
+
+  // Plunder jelly: three coins (a teal face in a gold rim) circling over the bell round a small gold compass star. They
+  // flip faster as a Doubloon gathers (its timer's last fifth) and kick outward when it fires. Still in Reduce effects
+  make_corsair() {
+    const group = new THREE.Group(), h = this.h, L = (k, f) => LOOK.num('corsair-' + k, f);
+    const face = new THREE.MeshBasicMaterial({ color: LOOK.color('corsair-face', '#4de0c8'), toneMapped: false });
+    const gold = new THREE.MeshBasicMaterial({ color: LOOK.color('corsair-rim', '#ffe680'), toneMapped: false });
+    const disc = new THREE.CylinderGeometry(1, 1, 0.2, 16).rotateX(Math.PI / 2), ring = new THREE.TorusGeometry(1, 0.16, 5, 16);
+    const coins = Array.from({ length: 3 }, () => { const c = new THREE.Group(); c.add(new THREE.Mesh(disc, face), new THREE.Mesh(ring, gold)); group.add(c); return c; });
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), gold);
+    group.add(star);
+    this.batch.track(group);
+    const R = h * L('radius', 0.32), up = L('height', 0.95), size = h * L('size', 0.06);
+    let prevT = 0, flare = 0, spinPos = 0;
+    return { group, free: true, tick: (dt, run) => {
+      const rig = this.player.avatar?.tentacles, on = !!rig && !['dead', 'won'].includes(run.phase) && !(run.polypT > 0);
+      for (const c of group.children) c.visible = on;
+      if (!on) return;
+      rig.parent.localToWorld(_gale.set(0, up, 0));
+      const t = run.bubbles?.elTimers?.plunder ?? 0, gather = t > 0.8 ? (t - 0.8) / 0.2 : 0;
+      if (prevT > 0.7 && t < 0.3) flare = 1;   // just fired: the coins kick outward
+      prevT = t;
+      flare = Math.max(0, flare - dt * 3.5);
+      if (!juice.calm) spinPos += dt * L('spin', 0.8) * (1 + flare * 3);
+      const spin = juice.calm ? 0 : spinPos;
+      coins.forEach((c, i) => {
+        const a = spin + i * Math.PI * 2 / 3, r = R * (1 + flare * 0.5);
+        c.position.set(_gale.x + Math.cos(a) * r, _gale.y + (juice.calm ? 0 : Math.sin(this.t * 2 + i * 2) * h * 0.02), _gale.z + Math.sin(a) * r);
+        c.scale.setScalar(size);
+        c.rotation.set(juice.calm ? 0.6 : this.t * (2 + gather * 10) + i, -a, 0);
+      });
+      star.position.copy(_gale);
+      star.scale.set(size * 0.45, size * (0.8 + flare * 0.4), size * 0.45);
+      star.rotation.y = juice.calm ? 0 : this.t * 1.2;
     } };
   }
 
