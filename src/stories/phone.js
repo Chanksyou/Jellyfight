@@ -389,3 +389,25 @@ phone('dev-button-and-fps-hidden-from-players', {
     return ok(hiddenAtFirst && stillHidden && revealed && fps, { hiddenAtFirst, stillHidden, revealed, fps });
   },
 });
+
+phone('picker-and-book-fit-a-short-phone', {
+  about: 'On a short landscape phone the jelly picker\'s art sits clear of the name and the description (no overlap), and the Treasure book stays inside the screen with its title, tabs and Close on one row.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { picker, run } = G();
+    document.body.style.minHeight = '0';
+    const r = (el) => el.getBoundingClientRect();
+    const out = {};
+    picker.open({ start: 'summoner', onPlay() {}, onBack() {} });
+    const q = (s) => r(document.querySelector('#type-pick ' + s));
+    const spot = q('.tp-spot'), art = q('.tp-art'), name = q('.tp-name'), about = q('.tp-about'), bars = q('.tp-bars');
+    out.pickerClear = art.top >= name.bottom - 1 && art.right <= bars.left + 1 && art.bottom <= about.top + 1 && name.left >= spot.left && about.left >= spot.left && about.bottom <= spot.bottom + 1;
+    picker.close();
+    run.showBook(() => {});
+    const book = r(document.querySelector('.jf-book')), grid = r(document.querySelector('.jf-book-grid')), tabs = r(document.querySelector('.jf-tabs')), title = r(document.querySelector('.jf-book h2')), x = r(document.querySelector('.jf-x'));
+    out.bookInside = book.left >= 0 && book.right <= innerWidth && book.bottom <= innerHeight && grid.right <= book.right && grid.left >= book.left;
+    out.oneRow = Math.abs(tabs.top - title.top) < title.height && x.left >= tabs.right - 1;
+    run.ui.close();
+    return ok(out.pickerClear && out.bookInside && out.oneRow, out);
+  },
+});

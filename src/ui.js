@@ -126,7 +126,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-panel > .ui-header > :first-child { text-align: center; }
 .jf-panel .sub { margin: 0 0 var(--ui-space-3); }
 /* the Treasure book and the Achievements list: one panel (.jf-sheet) whose header and footer stay put and whose middle scrolls */
-.jf-book { width: min(900px, 94vw); max-height: 92dvh; overflow-y: auto; box-sizing: border-box; }
+.jf-book { width: min(900px, 100%); max-height: 92dvh; overflow-y: auto; box-sizing: border-box; }
 .jf-sheet { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .jf-sheet .jf-head .ui-header { margin: 0; }
 .jf-sheet .jf-head .ui-header > :first-child { display: flex; align-items: center; gap: var(--ui-space-2); text-align: left; }
@@ -215,6 +215,17 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-pop b { display: block; font: 500 var(--ui-size-heading)/1.2 var(--ui-font-display); }
 .jf-pop span:not(.ic) { color: var(--ui-ink-dim); font-size: var(--ui-size-body); }
 .jf-evolution-heading p { margin: 0; font: 700 var(--ui-size-label)/1.3 var(--ui-font-text); letter-spacing: .16em; text-transform: uppercase; color: var(--ui-gold); }
+/* a phone held sideways (iPhone Safari leaves ~340 px): title, tabs and Close share one row so the grid gets the height */
+@media (max-height: 520px) {
+  .jf-book.jf-sheet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-3); }
+  .jf-book .jf-head, .jf-book .jf-head .ui-header { display: contents; }
+  .jf-book .jf-head h2 { grid-column: 1; align-self: center; }
+  .jf-book .jf-x { grid-column: 3; grid-row: 1; }
+  .jf-book .jf-tabs { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; margin: 0; }
+  .jf-book .jf-scroll { grid-column: 1 / -1; grid-row: 2; }
+  .jf-book .say { grid-column: 1 / -1; grid-row: 3; margin: var(--ui-space-1) 0 var(--ui-space-2); }
+  .jf-book-grid .ui-tile { min-height: 64px; }
+}
 @media (max-height: 520px), (max-width: 700px) {
   .jf-modal > div { max-height: 100%; overflow-y: auto; padding: 10px 0; box-sizing: border-box; }
   .jf-modal > .jf-panel { padding: var(--ui-space-4); }
