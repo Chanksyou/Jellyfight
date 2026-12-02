@@ -739,6 +739,7 @@ export class Gadgets {
         if (ef.freeze) bus.emit('status_applied', { targetId: e.id, status: 'freeze', duration: ef.freeze });
         if (ef.slow) bus.emit('status_applied', { targetId: e.id, status: 'slow', duration: ef.slow });
         if (ef.chill) bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: ef.chill });
+        if (ef.stun) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ef.stun });
       }
       if (ef.look === 'needles' && stung.length) this.bursts.needles(center, feet, ef.radius, stung, col);   // after every hit has landed
     } else if (ef.kind === 'zap') {
