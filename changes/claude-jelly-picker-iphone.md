@@ -1,0 +1,1 @@
+fixes the jelly picker and the Treasure book on short landscape phones (iPhone Safari): the jelly art no longer covers the name and description, the Treasure book stays inside the screen, and its title, tabs and Close share one row so more tiles show.

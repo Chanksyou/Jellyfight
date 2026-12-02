@@ -111,7 +111,12 @@ body.calm #type-pick .tp-tile, body.calm #type-pick .tp-tile.rolling { transitio
   #type-pick .tp-spot { align-self: start; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3); }
   #type-pick .tp-name { font-size: var(--ui-size-heading); }
   #type-pick .tp-body { gap: var(--ui-space-3); }
-  #type-pick .tp-art { --art: clamp(104px, calc(100vh - 210px), 164px); }
+  #type-pick .tp-spot { overflow-y: auto; overscroll-behavior: contain; align-self: stretch; }
+  #type-pick .tp-spot-head { min-height: var(--ui-target); }
+  #type-pick .tp-body { flex: none; align-items: flex-start; }
+  #type-pick .tp-art { --art: clamp(80px, calc(100vh - 250px), 164px); }
+  #type-pick .tp-play { position: sticky; bottom: 0; }
+  #type-pick .tp-roster { align-self: stretch; }
   #type-pick .tp-bars { gap: 4px; }
   #type-pick .tp-bar { grid-template-columns: 84px 1fr; }
   #type-pick .tp-track { height: 11px; }
