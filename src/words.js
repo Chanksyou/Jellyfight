@@ -1028,7 +1028,7 @@ export function newMods() {
     nightLight: null,                // night-light: { radius, most } (gadgets.js; while "lit")
     bounty: null,                    // bounty: { every, stat, amount, far } (gadgets.js marks, run.js onKill pays)
     distanceXp: { xp: 0, every: 2 }, // distance-xp: XP for every `every` m swum (run.js)
-    drain: { dps: 0, least: 1 },     // health-drain: Health lost a second, never below least (run.js)
+    drain: { dps: 0, least: 1, share: 0 },     // health-drain: Health lost a second, never below least or share of max Health (run.js)
     chancy: false,                   // some effect of yours rolls a chance (chance.js): Lucky Cat is offered only then
     luckyRolls: 1,                   // lucky-rolls: tries per chance of yours (chance.js)
     ghosts: null,                    // ghosts: { chance, time, dmg, speed, rest, most } (gadgets.js)
@@ -1152,8 +1152,8 @@ export const TIMED_WORDS = {
     make: (_, p) => ({ kind: 'geyser', ...p }),
   },
   puddle: {
-    doc: 'Drops an ice cube at your feet that melts into a slippery puddle `radius` m round for `last` s (at most `most` at once): a bug that walks onto it skids on and is Stunned for `skid` s (once per puddle). Pair it with `while "wet"` for something while you\'re on one.',
-    props: { radius: 0.15, last: 5, skid: 0.5, most: 3 },
+    doc: 'Drops an ice cube at your feet that melts into a slippery puddle `radius` m round for `last` s (at most `most` at once): a bug that walks onto it skids on, takes `dmg` times your power and is Stunned for `skid` s (once per puddle). Pair it with `while "wet"` for something while you\'re on one.',
+    props: { radius: 0.15, last: 5, skid: 0.5, most: 3, dmg: 0 },
     make: (_, p) => ({ kind: 'puddle', ...p }),
   },
   lash: {
@@ -1391,7 +1391,7 @@ export const TREASURE_WORDS = {
   'rear-shot': { doc: 'Every volley also fires `count` more of your shots straight behind you, each for your full Attack damage (no side-by-side share).', args: ['count'], make: ([n]) => (m) => { m.bubbles.rear = (m.bubbles.rear || 0) + n; } },
   'extra-jumps': { doc: '`count` more jumps in mid-air.', args: ['count'], make: ([n]) => (m) => { m.extraJumps += n; } },
   'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings for `dmg` (none if 0) and, with `push` (m), blasts everything in it that far away from you in a gust.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { m.landingShockwave = { radius: r, ...p }; } },
-  'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` (a flat number; 0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 3, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
+  'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` times your power (0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 0, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
   'on-attack': {
     doc: 'Each attack you make (a volley of bubbles, an Element shot, a round of tentacle stings) has `chance` (0.1 = 1 in 10) to do the effects in its { block } (whirl, ring, zap…). Copies each roll.',
     props: { chance: 0.1 },
@@ -1411,12 +1411,12 @@ export const TREASURE_WORDS = {
     },
   },
   'health-drain': {
-    doc: 'You lose `health` Health a second (not your Shield), but it never takes you below `least`. Copies add.',
+    doc: 'You lose `health` Health a second (not your Shield), but it never takes you below `least` (or `least-share` of your max Health, 0.25 = 25%: whichever is higher). Copies add.',
     args: ['health'],
-    props: { least: 1 },
+    props: { least: 1, 'least-share': 0 },
     make: ([n], p) => {
       if (!(n > 0 && p.least > 0)) throw new Error('health-drain: health and least= must be above 0');
-      return (m) => { m.drain.dps += n; m.drain.least = Math.max(m.drain.least, p.least); };
+      return (m) => { m.drain.dps += n; m.drain.least = Math.max(m.drain.least, p.least); m.drain.share = Math.max(m.drain.share, p['least-share']); };
     },
   },
   'when-hit': {

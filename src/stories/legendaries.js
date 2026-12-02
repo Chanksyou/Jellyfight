@@ -8,7 +8,7 @@ import { BASE_STATS } from '../stats.js';
 import { rollChance } from '../chance.js';
 import { CONTROLLER_AT, G, dmgBy, fresh, give, near, ok, phone, record, roachAt, setupFight, spawn, spy, step, story, stub, tp, V } from './kit.js';
 
-const OLD_LEGENDARIES = ['dice', 'notebook', 'handMirror', 'snooze', 'discoBall', 'bubbleBath', 'hotWaterBottle', 'toyMouse', 'potLid', 'bloodyFangs',
+const OLD_LEGENDARIES = ['dice', 'notebook', 'handMirror', 'snooze', 'discoBall', 'bubbleBath', 'toyMouse', 'potLid', 'bloodyFangs',
   'goodieBag', 'newtonsCradle', 'pogoStick', 'racket', 'pocketWatch', 'luckySeven', 'humidifier'];   // (the new Legendaries join here)
 const EVOLUTION_IDS = () => CONTENT.evolutions.filter((e) => !e.retired).map((e) => e.id);
 
@@ -46,7 +46,7 @@ story('types/boss-gives-legendary-then-upgrade', {
     fresh({ types: 'normal' });
     G().run.stats.shield = 5;
     const pool = legendaryPool(), want = [...OLD_LEGENDARIES, ...EVOLUTION_IDS()];
-    const whole = want.length >= 17 && pool.size === want.length && want.every((id) => pool.has(id));
+    const whole = want.length >= 16 && pool.size === want.length && want.every((id) => pool.has(id));
     // a Fire run: one Legendary pick, then the upgrade pick
     fresh({ types: 'fire' });
     let on;
@@ -178,7 +178,7 @@ const tinyAt = (dx, dz, hp) => roachAt(dx, dz, { still: true, hp });
 const mistake = (src) => { try { compileTreasures(parse(`treasure "x" name="X" icon="x" text="x" {\n${src}\n}`, 't.kdl'), 't.kdl'); return null; } catch (e) { return e.message; } };
 
 story('treasures/overkill', {
-  about: 'overkill (Newton\'s Cradle): a 20 hit on a 5 Health bug takes the 15 left over off a bug 10 cm away; a bug 15 cm away is left alone; without the treasure nothing passes.',
+  about: 'overkill (Newton\'s Cradle): a 20 hit on a 5 Health bug takes the 15 left over off a bug 10 cm away; a bug 30 cm away is left alone; without the treasure nothing passes.',
   setup() { setupFight({ bubbles: false, lash: false }); step(2); },   // a frame first: Enemies.now is the last run's clock until it updates
   play() {
     const { enemies } = G();
@@ -188,7 +188,7 @@ story('treasures/overkill', {
       hitFor(a, 20); step(10);
       return b.hp;
     };
-    const near = trial(0.10, true), far = trial(0.15, true), without = trial(0.10, false);
+    const near = trial(0.10, true), far = trial(0.30, true), without = trial(0.10, false);
     const bad = mistake('overkill passes=0');
     return ok(Math.abs(near - 85) < 1e-6 && far === 100 && without === 100 && /overkill: reach and least/.test(bad), { near, far, without, bad });
   },

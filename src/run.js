@@ -1138,7 +1138,7 @@ export class Run {
         if (d > Q.radius) continue;
         if (Q.push) bus.emit('knockback', { targetId: e.id, dir: away.normalize(), force: Q.push });
         this.gadgets.looks.streak(this.enemies.center(e),this.enemies.center(e).addScaledVector(away,.018),this.gadgets.looks.duck,.001,.16);
-        if (Q.dmg) bus.emit('damage_taken', { targetId: e.id, amount: Q.dmg, color: '#ffe066', source: 'squeak' });
+        if (Q.dmg) bus.emit('damage_taken', { targetId: e.id, amount: Q.dmg * this.power, color: '#ffe066', source: 'squeak' });
         if (Q.stun) { bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: Q.stun }); if (e.stunT > 0) this.gadgets.bursts.star(e); }
       }
     });
@@ -1173,7 +1173,7 @@ export class Run {
     const D = this.mods.drain;
     this.draining = false;
     if (!(D?.dps > 0) || this.polypT > 0) return;
-    const take = Math.min(D.dps * dt, this.health - D.least);
+    const take = Math.min(D.dps * dt, this.health - Math.max(D.least, D.share * this.S.health));
     if (take <= 0) return;
     this.health -= take;
     this.lost.drain = (this.lost.drain || 0) + take;

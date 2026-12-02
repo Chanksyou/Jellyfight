@@ -37,23 +37,24 @@ story('treasures/geyser', {
 });
 
 story('treasures/puddle', {
-  about: 'puddle (Ice Cube, every 6 s): an ice cube melts into a puddle at your feet; a bug walking onto it skids and is Stunned 0.5 s (once a puddle); you swim 25% faster while on it (while "wet") and not off it. No frost, no slow.',
+  about: 'puddle (Ice Cube, every 6 s): an ice cube melts into a puddle at your feet; a bug walking onto it skids, takes 1.8x Attack damage and is Stunned 0.5 s (once a puddle); you swim 25% faster while on it (while "wet") and not off it. No frost, no slow.',
   setup() { setupFight({ bubbles: false, lash: false }); give('iceCube'); },
   play() {
     const { run, enemies, player } = G(), H = run.gadgets.house, st = record('status_applied'), speed0 = run.S.moveSpeed;
     step(60 * 6, () => H.puddles.length > 0);
     step(30);   // spread out
-    const wet = H.wetNow, wetSpeed = run.S.moveSpeed;
+    const wet = H.wetNow, wetSpeed = run.S.moveSpeed, dmg = record('damage_taken');
     const bug = spawn('roach', near(0.05, 0), { hp: 9999 });   // a walker on the puddle
     step(10);
     const stuns = st.filter((s) => s.targetId === bug.id && s.status === 'stun');
     step(60);
     const once = st.filter((s) => s.targetId === bug.id && s.status === 'stun').length;
     player.position.x += 0.5; step(2);
+    const hurt = dmg.filter((d) => d.targetId === bug.id && d.source === 'puddle'), hurtOk = hurt.length === 1 && Math.abs(hurt[0].amount - run.power) < 1e-6;
     const dry = !H.wetNow && Math.abs(run.S.moveSpeed - speed0) < 1e-6;
     const frosty = st.some((s) => s.status === 'slow' || s.status === 'chill');
-    return ok(wet && Math.abs(wetSpeed - speed0 * 1.25) < 1e-6 && stuns.length === 1 && stuns[0].duration === 0.5 && once === 1 && dry && !frosty && enemies.list.length === 1,
-      { wet, speed0, wetSpeed, stuns: stuns.length, once, dry, frosty });
+    return ok(wet && Math.abs(wetSpeed - speed0 * 1.25) < 1e-6 && stuns.length === 1 && stuns[0].duration === 0.5 && once === 1 && hurtOk && dry && !frosty && enemies.list.length === 1,
+      { wet, speed0, wetSpeed, hurt: hurt.map((d) => d.amount), power: run.power, stuns: stuns.length, once, dry, frosty });
   },
 });
 

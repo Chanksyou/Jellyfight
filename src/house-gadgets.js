@@ -115,7 +115,7 @@ export class HouseGadgets {
       slot.disc.position.copy(feet).setY(feet.y + 0.0015); slot.disc.scale.setScalar(0.001); slot.disc.visible = true;
       slot.cube.position.copy(feet); slot.cube.scale.setScalar(1); slot.cube.rotation.y = Math.random() * Math.PI; slot.cube.visible = true;
       slot.disc.material.uniforms.uRipple.value.z = -1;
-      this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, slipped: new Set() });
+      this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, dmg: ef.dmg * ctx.power, slipped: new Set() });
       sfx.iceDrop(); ctx.pulse?.(0.12);
     }
   }
@@ -193,6 +193,7 @@ export class HouseGadgets {
         const dir = _a.set(e.vel?.x || 0, 0, e.vel?.z || 0);
         if (dir.lengthSq() < 1e-8) dir.copy(e.pos).sub(at).setY(0);
         bus.emit('knockback', { targetId: e.id, dir: dir.normalize(), force: 0.03 });
+        if (p.dmg > 0) bus.emit('damage_taken', { targetId: e.id, amount: p.dmg, color: '#bfe8ff', source: 'puddle' });
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: p.skid });
         this.looks.streak(_b.copy(e.pos).setY(at.y + 0.002), _a.copy(e.pos).addScaledVector(dir, 0.03).setY(at.y + 0.002), this.wet, 0.002, 0.3);
         const sc = p.disc.scale.x || 1; p.disc.material.uniforms.uRipple.value.set((e.pos.x - at.x) / sc, (e.pos.z - at.z) / sc, 0);   // a ripple where it skids
