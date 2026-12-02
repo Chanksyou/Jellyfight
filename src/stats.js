@@ -202,13 +202,16 @@ export function rollTreasures(pool, n = 3, luck = 0, favor = () => 1, rng = Math
 // Three of a kind for Treasures: when every offered Treasure shares a rarity below Legendary, one
 // slot at random becomes a Treasure of the next rarity from pool (what the player could take now)
 // that isn't already offered, marked upgraded (was: the one it replaced); none left, no change.
-export function threeOfAKindTreasures(offer, pool, rng = Math.random) {
-  const ti = TREASURE_TIER[offer[0]?.rarity];
-  if (offer.length < 3 || ti >= TREASURE_RARITY.length - 1 || offer.some((t) => t.rarity !== offer[0].rarity)) return offer;
+export function threeOfAKindTreasures(offer, pool, rng = Math.random, need = 3) {
+  // need 3: every offered Treasure the same rarity (as always); spin-match need 2 (Pair Up): any rarity there twice, the highest
+  const tiers = offer.map((t) => TREASURE_TIER[t.rarity]);
+  const ti = need >= 3 ? (offer.length >= 3 && tiers.every((x) => x === tiers[0]) ? tiers[0] : -1)
+    : Math.max(-1, ...tiers.filter((x) => tiers.filter((y) => y === x).length >= need));
+  if (ti < 0 || ti >= TREASURE_RARITY.length - 1) return offer;
   const next = pool.filter((t) => TREASURE_TIER[t.rarity] === ti + 1 && !offer.some((o) => o.id === t.id));
   if (!next.length) return offer;
-  const out = [...offer];
-  const i = Math.floor(rng() * out.length);
+  const out = [...offer], slots = out.map((_, i) => i).filter((i) => tiers[i] === ti);
+  const i = slots[Math.floor(rng() * slots.length)];
   out[i] = { ...next[Math.floor(rng() * next.length)], upgraded: true, was: out[i] };
   return out;
 }

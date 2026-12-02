@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v799 lays the groundwork for the Plunder Jelly: Treasure picks can carry Re-spin, Trade and Gamble buttons, and a ring can Stun (nothing uses them yet).
+
+v798 adds three more one-of-a-kind Epic Treasures: Doorstop (swimming into a wall or furniture springs you off it, +60% Move speed for 1.5 s and 0.4 s you can't be hurt, 4 s cooldown), Metronome (0.5x Fire rate, attacks do 2.5x Attack damage and are 50% wider) and Sewing Machine (2x Fire rate, attacks do 0.45x Attack damage).
+
 v797 adds four one-of-a-kind Epic Treasures: Feather (you fall 60% slower), Step Stool (+6% damage per 5 cm you are above a bug, up to +90%), Dartboard (+15% damage per hit in a row on one bug, up to +60%, now on tentacle stings too) and Cheese Wedge (XP left on the floor for 45 s ripens amber and gives 50% more XP).
 
 v796 tunes 21 outlier Treasures. Lucky Penny 20% XP, Rubber Duck now hits for 1.8x Attack damage, Marble faster, Lego Brick blasts 8 cm, Spring Insole adds +10% Move speed in the air, Nail Clipper 8% Crit, Hot Chili +30% Attack damage, Cotton Ball levels 2 and 3 hit for 6x and 9x, Static Balloon 1 in 3 hits Stuns 2 bugs, Ice Cube puddles hit for 1.8x Attack damage, Guitar Pick and Night-Light reach further, Espresso Cup buff lasts 2.5 s, Fairy Lights 2.7x to 4.5x, Wind-Up Key 15%, Snail Shell has no Move speed cost, Bath Salt bursts 8 to 10 cm, Tether Current 5.4x a second, Cat Toy Mouse 9x, Bloody Fangs drains 0.5 Health a second and never under 25% of max Health, Hot Water Bottle is now Epic, Newton's Cradle reaches 25 cm.

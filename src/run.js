@@ -426,6 +426,8 @@ export class Run {
     this.onceUsed = new Set();        // when-hit once-per-act: the ones that have gone off this act (a later act starts fresh)
     this.reborn = false;              // rebirth has saved you at least once this run (no-regen revived=#true)
     this.rerolls = 1;                 // level-up card rerolls: one an act, a later act starts fresh
+    this.actBonus = {};               // stats raised for this act only (spin-option gamble's loss, on-treasure-stats): a later act starts fresh
+    this.treasureSaved = false;       // treasure-save is once an act
     this.devCalm = false; this.devGod = false;   // dev test kit (test-kit.js): no waves, can't die
     this.player.avatar?.root.scale.setScalar(drawScale());
     this.squeakCd = []; this.hurtCd = {}; this.ink = null;
@@ -535,7 +537,7 @@ export class Run {
   // where the act stands now (keepProgress, throughStageDoor), as resumeAct reads it back
   progress() {
     return {
-      scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened,
+      scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened, actBonus: this.actBonus, treasureSaved: this.treasureSaved,
       levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, rerolls: this.rerolls, bleeds: this.bleeds,
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
@@ -551,6 +553,7 @@ export class Run {
       kills: M.kills, featKills: M.kills, elitesBeaten: M.elitesBeaten, bossHurt: !!M.bossHurt, bugsOut: M.bugsOut || 0, bugsCleared: M.bugsCleared || 0, taken: M.taken || 0,
       lost: M.lost || {}, eliteLog: M.eliteLog || [], pickupLog: M.pickupLog || [], offerLog: M.offerLog || [], cardLog: M.cardLog || [], dealt: M.dealt || {}, bossDoor: M.bossDoor || null, treasuresObtained: M.treasuresObtained || 0,
       pendingLevels: M.levels || 0, rerolls: M.rerolls ?? 1, bleeds: M.bleeds || [], polypT: M.polypT || 0, rebornThisAct: !!M.rebornThisAct, onceUsed: new Set(M.onceUsed || []), wishedIn: M.wishedIn ?? null, actTreasuresOpened: M.actTreasuresOpened || 0,
+      actBonus: { ...M.actBonus }, treasureSaved: !!M.treasureSaved,
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
     });
     if (M.cards) this.owedCards = [M.cards.map((c) => ({ ...c, rarity: RARITY.find((r) => r.id === c.rarity?.id) || RARITY[0] }))];
@@ -571,8 +574,8 @@ export class Run {
   // your treasures add (stat words). One object, refilled on each read: no garbage per frame.
   get S() {
     const S = (this._S ||= {}), add = this.mods.stats.add, pct = this.mods.stats.pct, base = this.baseStats;
-    const grown = this.grown || {};
-    for (const k in this.stats) S[k] = this.stats[k] + (add[k] || 0) + (grown[k] || 0) + base[k] * (pct[k] || 0) / 100;
+    const grown = this.grown || {}, act = this.actBonus || {};
+    for (const k in this.stats) S[k] = this.stats[k] + (add[k] || 0) + (grown[k] || 0) + (act[k] || 0) + base[k] * (pct[k] || 0) / 100;
     // while: conditionals, true right now or not (the jelly in the air, or low on Health)
     const whiles = this.mods.whiles;
     if (whiles.length) {
@@ -621,7 +624,18 @@ export class Run {
   // what a per converter counts (`of`), read from stats S
   perSource(of, S) {
     return of === 'max-health' ? S.health : of === 'move-speed-bonus' ? Math.max(0, (S.moveSpeed / this.baseStats.moveSpeed - 1) * 100) : of === 'levels' ? this.level - 1
-      : of === 'burning-nearby' ? this.burningNear || 0 : of === 'little-jellies' ? this.turrets.list.length : this.chestsOpened || 0;
+      : of === 'burning-nearby' ? this.burningNear || 0 : of === 'little-jellies' ? this.turrets.list.length
+      : of === 'epic-treasures' ? this.ownedOf('epic') : of === 'legendary-treasures' ? this.ownedOf('legendary') : this.chestsOpened || 0;
+  }
+  // copies of Treasures of `rarity` you own (per of="epic-treasures", Broadside); Legendary counts evolutions too. Kept until they change
+  ownedOf(rarity) {
+    const O = this.owned, E = this.evolved?.length || 0;
+    if (this._ownedOf?.v !== O.version || this._ownedOf.e !== E) {
+      const n = { common: 0, rare: 0, epic: 0, legendary: E };
+      for (const id of O) { const t = TREASURES.find((x) => x.id === id); if (t) n[t.rarity] += O.count(id); }
+      this._ownedOf = { v: O.version, e: E, n };
+    }
+    return this._ownedOf.n[rarity];
   }
 
   get power() { return this.S.bubbleDamage * 1.8; }   // gadgets and treasures: pop 6 -> 10.8, as before the slower, harder stream
@@ -1288,6 +1302,22 @@ export class Run {
       this.hud.toast(`Back to a polyp… you bloom again in ${R.time} s.`, 2400);
       return;
     }
+    // treasure-save (Dead Man's Hoard): once an act, a Treasure you own (never a Legendary) is given up to hold on
+    const TS = this.mods.treasureSave, given = TS && this.health <= 0 && !this.treasureSaved && this.phase !== 'dead' && TREASURES.filter((t) => this.owned.has(t.id) && t.rarity !== 'legendary');
+    if (given?.length) {
+      const t = given[Math.floor(Math.random() * given.length)];
+      this.owned.remove(t.id);
+      this.treasureSaved = true;
+      this.health = this.S.health * TS.health;
+      this.healthPulse = true;
+      this.iFrames = 1.5;
+      const P = this.player.position;
+      this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
+      this.fx.burst(P.clone().setY(P.y + this.cfg.height * 0.5), ['#ffd86a', '#fff4c0', '#4de0c8'], 14, 0.004, 0.45);
+      sfx.treasureSave?.(); this.player.avatar?.pulse(0.6);
+      this.hud.toast(`Dead Man's Hoard! Gave up ${t.icon} ${t.name} to hold on with half your Health.`, 2600);
+      return;
+    }
     if (this.health <= 0) {
       // Resolve attack aliases only for a fatal hit, never for every contact/i-frame attempt.
       const unit = this.hurtUnit || (by === 'boss' ? this.stage.boss.kind
@@ -1595,15 +1625,18 @@ export class Run {
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < t.stack && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && !(t.heals && this.mods.shield.fromHealth); }   // heals=: no use at 1 max Health (Pot Lid)
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && !(t.heals && this.mods.shield.fromHealth); }   // heals=: no use at 1 max Health (Pot Lid)
 
-  // A chest's roll: n Treasures it can hold, at its source's rarity weights (CHEST_WEIGHTS) and
-  // your Luck; rng as rollLevelUp above
-  rollChest(source = 'room', n = 3, rng = Math.random) {
-    const weights = CHEST_WEIGHTS[source];
+  // How many copies of `t` you can hold: its stack=, or stack-cap's (Smuggler's Cut) for a plain stackable one
+  stackCap(t) { return t.levels.length === 1 && t.stack > 1 ? Math.max(t.stack, this.mods.stackCap) : t.stack; }
+
+  // A chest's roll: n Treasures it can hold, at its source's rarity weights (CHEST_WEIGHTS, times chest-rarity-mult's) and
+  // your Luck (plus `luck`: a Re-spin's); rng as rollLevelUp above
+  rollChest(source = 'room', n = 3, rng = Math.random, luck = 0) {
+    const weights = CHEST_WEIGHTS[source], mult = this.mods.chestRarityMult;
     // rollTreasures already supports a weight multiplier; cancel its base weights, retaining Luck.
-    const favor = (t) => weights[t.rarity] / treasureTier(t).weight;
-    return rollTreasures(TREASURES.filter((t) => weights[t.rarity] > 0 && this.takeable(t)), n, this.S.luck, favor, rng);
+    const favor = (t) => weights[t.rarity] / treasureTier(t).weight * (mult[t.rarity] ?? 1);
+    return rollTreasures(TREASURES.filter((t) => weights[t.rarity] > 0 && this.takeable(t)), n, this.S.luck + luck, favor, rng);
   }
 
   resume() {
@@ -1622,21 +1655,81 @@ export class Run {
   pickTreasure(title = 'A Treasure', sub = 'Choose a Treasure.', source = 'room', bonusLeft = null) {
     this.chestsOpened++;
     if (bonusLeft === null) this.actTreasuresOpened++;
-    // three of a kind: one goes up a rarity, from anything takeable (chest weight or not)
-    let left = shuffle(threeOfAKindTreasures(this.rollChest(source), TREASURES.filter((t) => this.takeable(t))));
-    if (!left.length) { if (bonusLeft !== null) this.resume(); return; }
-    // stackable ones say how many you'd have; levelled ones which level it'd be and what it adds
-    left = left.map((t) => {
-      const next = this.owned.count(t.id) + 1, levelled = t.levels.length > 1;
-      const text = levelled && next > 1 ? t.levelText[next - 1] : t.text;
-      // the pick card's delta line (old → new), only when this take grows the treasure
-      const delta = levelled ? (next > 1 ? `Lv ${next - 1} → Lv ${next}` : 'Lv 1') : t.stack > 1 ? (next > 1 ? `×${next - 1} → ×${next}` : `1/${t.stack}`) : null;
-      return { ...t, tier: treasureTier(t), text, delta };
-    });
     const extra = bonusLeft === null ? (this.actTreasuresOpened === 1 ? this.mods.firstTreasureBonus : 0) : bonusLeft;
     const then = extra > 0 ? () => this.pickTreasure('Store Coupon!', 'Choose an extra Treasure.', source, extra - 1) : undefined;
+    this.dealTreasures(title, sub, source, then, bonusLeft !== null, 0);
+  }
+
+  // One deal of a Treasure pick: `spun` Re-spins (treasure-respin) used on it so far, each adding its Luck
+  dealTreasures(title, sub, source, then, bonus, spun) {
+    const M = this.mods, luck = spun * M.treasureRespin.luck;
+    // three of a kind (or spin-match's pair): one goes up a rarity, from anything takeable (chest weight or not)
+    let left = shuffle(threeOfAKindTreasures(this.rollChest(source, 3, Math.random, luck), TREASURES.filter((t) => this.takeable(t)), Math.random, M.spinMatch));
+    if (!left.length) { if (bonus) this.resume(); return; }
+    // stackable ones say how many you'd have; levelled ones which level it'd be and what it adds
+    left = left.map((t) => {
+      const next = this.owned.count(t.id) + 1, levelled = t.levels.length > 1, cap = this.stackCap(t);
+      const text = levelled && next > 1 ? t.levelText[next - 1] : t.text;
+      // the pick card's delta line (old → new), only when this take grows the treasure
+      const delta = levelled ? (next > 1 ? `Lv ${next - 1} → Lv ${next}` : 'Lv 1') : cap > 1 ? (next > 1 ? `×${next - 1} → ×${next}` : `1/${cap}`) : null;
+      return { ...t, tier: treasureTier(t), text, delta };
+    });
     const pool = TREASURES.filter((t) => CHEST_WEIGHTS[source][t.rarity] > 0 && this.takeable(t));   // what the chest could hold (the Luck panel's odds)
-    this.offer(title, sub, left, then, { kind: 'treasure', hint: this.spinHint(), rollOne: (rng) => this.rollChest(source, 1, rng), luck: this.S.luck, odds: tierOdds('treasure', { luck: this.S.luck, source, pool }) });
+    const L = this.S.luck + luck;
+    this.offer(title, sub, left, then, { kind: 'treasure', hint: spun ? null : this.spinHint(), rollOne: (rng) => this.rollChest(source, 1, rng, luck), luck: L, odds: tierOdds('treasure', { luck: L, source, pool, rarityMult: M.chestRarityMult }) }, false,
+      (shown) => this.treasureActions(title, sub, source, then, bonus, spun, shown));
+  }
+
+  // The Plunder Jelly's buttons on a Treasure pick (treasure-respin, spin-option): [{ id, label, key, disabled, run(done) }].
+  // run(done): done(i) plays the pick's outro (i: the won card, -1 none, 'all' every card) when the pick ends there
+  treasureActions(title, sub, source, next, bonus, spun, shown) {
+    const then = next || (() => this.resume()), M = this.mods, R = M.treasureRespin, T = M.spinOptions.trade, Gm = M.spinOptions.gamble, out = [];
+    if (R.count) out.push({ id: 'respin', label: `Re-spin (${R.count - spun})`, key: 'R', disabled: spun >= R.count,
+      run: () => { sfx.respin?.(); this.dealTreasures(title, sub, source, next, bonus, spun + 1); } });
+    if (T) {
+      const can = this.tradeable().length > 0;
+      out.push({ id: 'trade', label: can ? `Trade: level up ${T.count}` : 'Trade (none owned)', key: 'T', disabled: !can, run: (done) => { done(-1); this.trade(T.count); then(); } });
+    }
+    if (Gm && Gm.takes > 0) out.push({ id: 'gamble', label: `Gamble: 1 in 2 for ${Math.min(Gm.takes, shown.length)}`, key: 'G', run: (done) => this.gamble(Gm, shown, then, done) });
+    return out;
+  }
+
+  // Treasures Trade can level up: ones you own that can take another copy or level (never a Legendary)
+  tradeable() { return TREASURES.filter((t) => this.owned.has(t.id) && t.rarity !== 'legendary' && this.takeable(t)); }
+  // spin-option "trade" (Pawn Shop): the offer is skipped and `n` random Treasures you own go up a level or a copy, levelled ones first
+  trade(n) {
+    const can = shuffle(this.tradeable()).sort((a, b) => (b.levels.length > 1) - (a.levels.length > 1)).slice(0, n);
+    for (const t of can) this.gain(t);
+    this.hud.toast(`Traded up: ${can.map((t) => `${t.icon} ${t.name}`).join(', ')}.`, 2400);
+  }
+  // spin-option "gamble": a 1 in 2 chance of yours (Lucky Cat's extra try too). Won: take `takes` of the offered Treasures
+  // (every one when it's all of them); lost: none, and its stats for the act. Never costs Health
+  gamble(Gm, shown, then, done) {
+    if (rollChance(0.5, this.mods)) {
+      sfx.gambleWin?.();
+      const want = Math.min(Gm.takes, shown.length);
+      if (want >= shown.length) {
+        done('all');
+        for (const t of shown) { this.pickedOffer(t.id); this.gain(t); }
+        this.hud.toast(`Jackpot! Took all ${shown.length} Treasures!`, 2400);
+        then();
+        return;
+      }
+      const more = (left, n) => this.ui.choose('Gamble won!', `Choose ${n} more Treasure${n > 1 ? 's' : ''}.`, left, (t) => {
+        this.pickedOffer(t.id);
+        this.gain(t);
+        if (n > 1) more(left.filter((x) => x !== t), n - 1); else then();
+      }, (t) => this.treasureSlot(t));
+      more(shown, want);
+      return;
+    }
+    done(-1);
+    sfx.gambleBust?.();
+    const base = this.baseStats, A = this.actBonus, said = [];
+    if (Gm.speed) { A.moveSpeed = (A.moveSpeed || 0) + base.moveSpeed * Gm.speed / 100; said.push(`+${Gm.speed}% Move speed`); }
+    if (Gm.damage) { A.bubbleDamage = (A.bubbleDamage || 0) + base.bubbleDamage * Gm.damage / 100; said.push(`+${Gm.damage}% Attack damage`); }
+    this.hud.toast(`Gamble busted!${said.length ? ` ${said.join(' and ')} for this act.` : ''}`, 2400);
+    then();
   }
 
   // The Boss reward: a Legendary pick of three from the Legendary treasures you can take, the
@@ -1815,27 +1908,50 @@ export class Run {
   pickedOffer(id) { const o = this.offerLog.findLast((e) => !e[3]); if (o) o[3] = id; }
 
   // skip: true adds a Skip button (the Legendary pick): nothing taken, the run carries on
-  offer(title, sub, choices, then = () => this.resume(), spin = null, skip = false) {
+  // actions(shown): the pick's own buttons (treasureActions), given the cards as shown
+  offer(title, sub, choices, then = () => this.resume(), spin = null, skip = false, actions = null) {
     if (document.pointerLockElement) document.exitPointerLock();
     sfx.treasure();
     this.logOffer(spin?.kind === 'treasure' ? 'chest' : 'legendary', choices);
-    this.ui.choose(title, sub, this.markNew('treasures', choices).map((c) => (c.evolution ? c : { ...c, changes: this.statChanges(c) })), (t) => {
+    const shown = this.markNew('treasures', choices).map((c) => (c.evolution ? c : { ...c, changes: this.statChanges(c) }));
+    this.ui.choose(title, sub, shown, (t) => {
       this.pickedOffer(t.id);
       if (t.evolution) { this.evolve(t, then); return; }   // (jelly types: an evolution in the Legendary pick)
-      const before = this.S.health;
-      this.owned.add(t.id);
-      this.treasuresObtained++;
-      // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
-      if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);
-      this.challenges.treasures++;
-      if (this.challenges.seen.includes(t.id)) this.challenges.duplicate = true;
-      else this.challenges.seen.push(t.id);
-      this.found('treasures', t.id, `${t.icon} ${t.name}`);
-      if (this.S.health > before) this.heal(this.S.health - before, false, false);
-      this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
-      this.ui.treasure(t, this.owned.count(t.id));
+      this.gain(t);
       then();
-    }, (t) => this.treasureSlot(t), spin, skip ? then : null);
+    }, (t) => this.treasureSlot(t), spin, skip ? then : null, actions?.(shown));
+  }
+
+  // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast. Stacking a
+  // stackable one you have (not levelling one) raises on-stack's stats for the run
+  gain(t) {
+    const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats;
+    if (stacked) for (const O of this.mods.onStack) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
+    this.owned.add(t.id);
+    this.treasuresObtained++;
+    // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
+    if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);
+    this.challenges.treasures++;
+    if (this.challenges.seen.includes(t.id)) this.challenges.duplicate = true;
+    else this.challenges.seen.push(t.id);
+    this.found('treasures', t.id, `${t.icon} ${t.name}`);
+    if (this.S.health > before) this.heal(this.S.health - before, false, false);
+    this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
+    this.ui.treasure(t, this.owned.count(t.id));
+  }
+
+  // Touching a Treasure in the room (as it opens): on-treasure's effects round you and on-treasure-stats' Health and Shield for the act
+  treasureOpened() {
+    const M = this.mods;
+    if (M.onTreasure.length) {
+      const P = this.player.position, ctx = { ...this.gadgetCtx(), feet: P, center: P.clone().setY(P.y + this.cfg.height * 0.45), facing: this.player.facing, power: this.power, mods: M };
+      for (const T of M.onTreasure) for (const ef of T.effects) this.gadgets.fire(ef, ctx);
+    }
+    const O = M.onTreasureStats;
+    if (!O) return;
+    const A = this.actBonus, shield = Math.max(0, Math.min(O.shield, O.shieldMost - (A.shield || 0)));
+    if (O.health) { A.health = (A.health || 0) + O.health; this.heal(O.health, false, false); }
+    if (shield) A.shield = (A.shield || 0) + shield;
   }
 
   // Where a Treasure just picked belongs in the HUD's row, for its icon to fly to (measured once, as it's picked):
@@ -1944,6 +2060,7 @@ export class Run {
           const slots = this.challenges.scheduled[this.stage.id] ||= [];
           if (!slots.includes(t.scheduledSlot)) slots.push(t.scheduledSlot);
         }
+        this.treasureOpened();
         this.pickTreasure('A Treasure!', 'Choose a Treasure.', t.timed ? 'room' : 'elite');
       }
       else if (r === 'gone') this.hud.toast('The Treasure faded away…', 1800);
