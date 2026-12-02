@@ -328,6 +328,7 @@
   --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
   --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
   --treasure-popRocks-hot: #fff4fb;    /* Pop Rocks: the white-hot candy it heats toward as the fuse runs out */
+  --treasure-popRocks-ride: 0.9;       /* Pop Rocks: how far above the bug's middle the candy sits, in bug radii */
   --treasure-popRocks-spark-gap: 0.12; /* Pop Rocks: s between fizz sparks at the start of the fuse (x0.35 at the end; none on Low) */
   --treasure-popRocks-pop-gap: 0.035;  /* Pop Rocks: s between the 3 crackling pops when it goes off (1 pop when calm) */
   --gadget-fleck-life: 0.45;           /* candy/crystal flecks thrown by a pop (GadgetLooks.flecks) */

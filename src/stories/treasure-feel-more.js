@@ -68,11 +68,11 @@ story('treasure-feel-more/pop-rocks-fuse-heats-and-crackles',{
     const glows=spy(fx.glow,'emit'),pops=spy(L,'pop'),log=record('damage_taken');
     g.attachBomb(e,5,.6,.05);const b=g.stickyBombs[0],cluster=!!b&&b.mesh.geometry.attributes.position.count>=72;
     step(25,()=>{e.pos.copy(home);return false;});const hot=b.mesh.userData.color.distanceTo?.(g.bombColor)??Math.hypot(b.mesh.userData.color.r-g.bombColor.r,b.mesh.userData.color.g-g.bombColor.g,b.mesh.userData.color.b-g.bombColor.b);
-    const sparks=glows.filter(a=>a[0]===b.pos).length;
+    const sparks=glows.filter(a=>a[0]===b.mesh.position).length,riding=b.mesh.position.y>b.pos.y;
     step(20,()=>{e.pos.copy(home);return !g.stickyBombs.length&&pops.length>=3;});
     const hits=log.filter(d=>d.source==='bomb-treasure'),flecks=L.pools.crystal.filter(p=>p.alive).length;
     stub(fx,'reducedMotion',{matches:true});pops.length=0;g.attachBomb(e,5,.05,.05);step(8,()=>{e.pos.copy(home);return false;});const calmPops=pops.length;
-    return ok(cluster&&hot>.05&&sparks>=2&&hits.length===1&&hits[0].amount===5&&flecks>=3&&calmPops===1,{cluster,hot:+hot.toFixed(3),sparks,hits:hits.length,flecks,calmPops});},
+    return ok(cluster&&riding&&hot>.05&&sparks>=2&&hits.length===1&&hits[0].amount===5&&flecks>=3&&calmPops===1,{cluster,riding,hot:+hot.toFixed(3),sparks,hits:hits.length,flecks,calmPops});},
 });
 story('treasure-feel-more/toy-rocket-flares-trails-and-bursts',{
   about:'Toy Rocket: the rocket is a two-tone toy rocket (body, nose, fins) that leaves with a flare, trails an exhaust glow and smoke as it flies (none on Low), and bursts on the bug with sparks thrown on the way it was flying; its damage is unchanged.',

@@ -26,9 +26,9 @@ function tint(g, c) { const n = g.attributes.position.count, a = new Float32Arra
 // Pop Rocks: three jagged candy crystals stuck together (one mesh)
 function popRocksGeo() {
   return mergeGeometries([
-    new THREE.OctahedronGeometry(0.0068, 0).scale(1, 1.35, 0.85),
-    new THREE.OctahedronGeometry(0.005, 0).rotateZ(0.6).rotateY(0.9).translate(0.0048, 0.002, 0.002),
-    new THREE.OctahedronGeometry(0.0044, 0).rotateX(-0.5).rotateZ(-0.7).translate(-0.0042, -0.001, -0.0022),
+    new THREE.OctahedronGeometry(0.0085, 0).scale(1, 1.35, 0.85),
+    new THREE.OctahedronGeometry(0.0062, 0).rotateZ(0.6).rotateY(0.9).translate(0.006, 0.0025, 0.0025),
+    new THREE.OctahedronGeometry(0.0055, 0).rotateX(-0.5).rotateZ(-0.7).translate(-0.0052, -0.0012, -0.0028),
   ]);
 }
 // Toy Rocket: body, nose cone, nozzle and three fins, nose along +z (lookAt points it where it flies)
@@ -1033,7 +1033,7 @@ export class Gadgets {
       const b = this.stickyBombs[i];
       if (!b.enemy.dead) {
         E.center(b.enemy, b.pos);
-        b.mesh.position.copy(b.pos);
+        b.mesh.position.copy(b.pos).y += b.enemy.r * LOOK.num('treasure-popRocks-ride', 0.9);   // riding on its back, where you see it
         // the fuse: it fizzes faster, swells harder and heats toward white as it runs down
         const k = Math.min(1, Math.max(0, 1 - b.t / b.fuse)), quiet = this.looks.quiet;
         b.mesh.scale.setScalar(quiet ? 1 : 1 + (0.2 + 0.3 * k) * Math.sin((b.fuse - b.t) * (14 + 32 * k)));
@@ -1042,7 +1042,7 @@ export class Gadgets {
         if (!fx.low() && (b.sparkT -= dt) <= 0) {
           b.sparkT = LOOK.num('treasure-popRocks-spark-gap', 0.12) * (1 - 0.65 * k);
           _rbDir.randomDirection().multiplyScalar(0.06); _rbDir.y = Math.abs(_rbDir.y) + 0.02;
-          fx.glow.emit(b.pos, k > 0.7 ? _white : this.bombColor, 0.005, 0.001, 0.16, 0.9, _rbDir, 0.25);
+          fx.glow.emit(b.mesh.position, k > 0.7 ? _white : this.bombColor, 0.005, 0.001, 0.16, 0.9, _rbDir, 0.25);
           sfx.popRocksFizz(k);
         }
       }
