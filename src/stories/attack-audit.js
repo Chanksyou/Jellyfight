@@ -109,7 +109,7 @@ export const AUDIT = {
     'first-treasure-bonus', 'elite-jump',   // extra Treasure pick per act and temporary mid-air jump on Elite kill (not attacks of their own)
     'still-heal',   // Damp Sponge: standing-still healing floor zone (not an attack)
     'cooldown-scale',   // Pocket Watch: scales Treasure cooldowns and timer periods (not an attack)
-    'fall-slow', 'high-damage', 'ripen-xp',   // Feather, Step Stool, Cheese Wedge: falling speed, a hit rule and XP (not attacks of their own)
+    'fall-slow', 'high-damage', 'ripen-xp', 'wall-spring', 'attack-scale',   // Feather, Step Stool, Cheese Wedge, Doorstop, Metronome and Sewing Machine: falling, a hit rule, XP, a spring off walls, and your attack's numbers (not attacks of their own)
   ],
   // bug behaviour words (ENEMY_WORDS) that attack the jelly, plus a bug simply touching it
   bugs: {

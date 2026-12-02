@@ -1042,6 +1042,8 @@ export function newMods() {
     fallScale: 1,                    // fall-slow (Feather): your falling speed is this share of usual (player.js)
     highDamage: null,                // high-damage (Step Stool): { step, per, most } hits do more the higher you are above the bug (enemies.js)
     ripenXp: null,                   // ripen-xp (Cheese Wedge): { time, bonus } XP left on the floor that long is worth more (pickups.js)
+    attackScale: { rate: 1, dmg: 1, size: 1 },   // attack-scale (Metronome, Sewing Machine): Fire rate and Attack size multipliers (Run.S), and your attacks' own damage (bubbles.js volleys, Run.tentacleStats)
+    wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
   };
 }
 
@@ -2088,6 +2090,22 @@ export const TREASURE_WORDS = {
     make: ([n], p) => {
       if (!(n > 0 && p.step > 0 && p.most >= n)) throw new Error('high-damage: percent and step must be above 0, and most at least percent');
       return (m) => { const H = m.highDamage; m.highDamage = H ? { step: Math.min(H.step, p.step), per: H.per + n / 100, most: H.most + p.most / 100 } : { step: p.step, per: n / 100, most: p.most / 100 }; };
+    },
+  },
+  'attack-scale': {
+    doc: 'Multiplies your Fire rate by `rate`, the damage of your attacks themselves (bubbles, Element shots, tentacle stings; not Treasures that go off on a hit) by `dmg`, and your Attack size by `size`. Copies multiply.',
+    props: { rate: 1, dmg: 1, size: 1 },
+    make: (_, p) => {
+      if (!(p.rate > 0 && p.dmg > 0 && p.size > 0) || (p.rate === 1 && p.dmg === 1 && p.size === 1)) throw new Error('attack-scale: rate, dmg and size must be above 0, and one of them not 1');
+      return (m) => { const A = m.attackScale; A.rate *= p.rate; A.dmg *= p.dmg; A.size *= p.size; };
+    },
+  },
+  'wall-spring': {
+    doc: 'Swimming into a wall or furniture springs you off it, away along its face, and gives +`speed`% Move speed for `time` s and `invuln` s where you can\'t be hurt. Once every `cooldown` s (Pocket Watch shortens it). Copies take the best of each.',
+    props: { speed: 60, time: 1.5, invuln: 0.4, cooldown: 4 },
+    make: (_, p) => {
+      if (!(p.speed > 0 && p.time > 0 && p.invuln >= 0 && p.cooldown > 0)) throw new Error('wall-spring: speed, time and cooldown must be above 0, invuln 0 or more');
+      return (m) => { const W = m.wallSpring; m.wallSpring = W ? { speed: Math.max(W.speed, p.speed), time: Math.max(W.time, p.time), invuln: Math.max(W.invuln, p.invuln), cooldown: Math.min(W.cooldown, p.cooldown) } : { ...p }; };
     },
   },
   'ripen-xp': {
