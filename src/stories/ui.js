@@ -4,7 +4,7 @@ import { story, G, fresh, ok, step, offs } from './kit.js';
 import { icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
-import { progressCode, takeProgress } from '../move-progress.js';
+import { progressCode, takeProgress, undoProgress, hasBackup } from '../move-progress.js';
 import { fixture, pastFixture, fakeWorker, webBoard } from './board.js';
 
 // --- every piece of the kit on one sheet (index.html?story=ui/kit)
@@ -135,7 +135,7 @@ function fakeStore(init) {
   return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
 }
 story('ui/move-progress-round-trip', {
-  about: 'Copy code in one browser and Use code in another carries every jellyrun.* entry (names, Pearls, Achievements, Easy) and replaces what the other had, but not a run in progress, graphics, frame rate or the dev tools. A code with spaces or line breaks still works; a broken one changes nothing.',
+  about: 'Copy code in one browser and Use code in another carries every jellyrun.* entry (names, Pearls, Achievements, Easy) and replaces what the other had, but not a run in progress, graphics, frame rate or the dev tools. A code with spaces or line breaks still works; a broken one changes nothing. Use code asks to be tapped twice, and Undo last code puts back the save it replaced.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const from = fakeStore({ 'jellyrun.name': 'Zoë 🐙', 'jellyrun.pearls': '{"n":420}', 'jellyrun.achievements': '["a","b"]', 'jellyrun.run': 'mid-run', 'jellyrun.graphics': 'high', 'jellyrun.dev': '1', 'other': 'x' });
@@ -146,9 +146,16 @@ story('ui/move-progress-round-trip', {
     const before = JSON.stringify([...to.m]);
     let bad = 0; for (const c of ['nope', 'JR1.!!!', 'JR1.' + btoa('{}')]) { try { takeProgress(c, to); } catch { bad++; } }
     const kept = JSON.stringify([...to.m]) === before;
-    const btn = document.querySelector('[data-act="move-copy"]'), use = document.querySelector('[data-act="move-in"]');
-    return ok(wrote === 3 && got['jellyrun.name'] === 'Zoë 🐙' && got['jellyrun.pearls'] === '{"n":420}' && !('jellyrun.easy' in got) && got['jellyrun.graphics'] === 'low' && !('jellyrun.run' in got) && !('jellyrun.dev' in got) && !('other' in got) && bad === 3 && kept && !!btn && !!use,
-      { wrote, got, bad, kept, buttons: !!btn && !!use });
+    // Undo last code brings back what the code replaced, and the backup itself never travels in a code
+    const undone = (undoProgress(to), to.m.get('jellyrun.name') === 'Fresh' && to.m.get('jellyrun.easy') === 'on' && !to.m.has('jellyrun.pearls'));
+    const backupStays = hasBackup(to) && !atob(progressCode(to).slice(4)).includes('jf-move-backup');
+    // the button asks to be tapped twice before it replaces anything
+    const use = document.querySelector('[data-act="move-in"]'), input = document.querySelector('[name="move-code"]');
+    input.value = 'JR1.x'; use.click(); const asks = use.dataset.sure === '1' && /Tap again/.test(use.textContent);
+    input.dispatchEvent(new Event('input')); const resets = !use.dataset.sure; input.value = '';
+    const btn = document.querySelector('[data-act="move-copy"]');
+    return ok(wrote === 3 && got['jellyrun.name'] === 'Zoë 🐙' && got['jellyrun.pearls'] === '{"n":420}' && !('jellyrun.easy' in got) && got['jellyrun.graphics'] === 'low' && !('jellyrun.run' in got) && !('jellyrun.dev' in got) && !('other' in got) && bad === 3 && kept && !!btn && !!use && undone && backupStays && asks && resets,
+      { wrote, got, bad, kept, buttons: !!btn && !!use, undone, backupStays, asks, resets });
   },
 });
 

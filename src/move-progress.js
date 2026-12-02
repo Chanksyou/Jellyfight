@@ -13,7 +13,13 @@ export function progressCode(store = localStorage) {
   return TAG + btoa(bin);
 }
 
-// replaces this browser's save with the code's; returns how many entries it wrote, or throws on a bad code
+// the save a code replaced, kept as a code outside jellyrun.* so a code never carries or wipes it
+export const BACKUP_KEY = 'jf-move-backup';
+export const hasBackup = (store = localStorage) => !!store.getItem(BACKUP_KEY);
+// puts back the save the last code replaced (and keeps the one it replaces, so Undo undoes itself)
+export const undoProgress = (store = localStorage) => takeProgress(store.getItem(BACKUP_KEY), store);
+
+// replaces this browser's save with the code's (keeping the old one for Undo); returns how many entries it wrote, or throws on a bad code
 export function takeProgress(code, store = localStorage) {
   const clean = String(code).replace(/\s+/g, '');
   if (!clean.startsWith(TAG)) throw new Error('That isn\'t a Jelly Run code');
@@ -22,6 +28,7 @@ export function takeProgress(code, store = localStorage) {
   const keys = Object.keys(save).filter((k) => moves(k) && typeof save[k] === 'string');
   if (!keys.length) throw new Error('That code holds no progress');
   const old = []; for (let i = 0; i < store.length; i++) { const k = store.key(i); if (moves(k)) old.push(k); }
+  if (old.length) store.setItem(BACKUP_KEY, progressCode(store));
   for (const k of old) store.removeItem(k);
   for (const k of keys) store.setItem(k, save[k]);
   return keys.length;
