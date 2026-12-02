@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v802 adds the Plunder Jelly's attack and its hunting: the Doubloon (a spinning teal-and-gold coin), Wanted bugs with a teal compass ring that bring the next Treasure sooner, Broadside's extra coins and Cursed Doubloon's lucky or dull rolls, with their sounds (the jelly itself comes next).
+
 v801 adds the last two one-of-a-kind Epic Treasures: Price Tag (you can skip any Treasure pick, and each skip gives +1 Attack damage, +5% Fire rate and +3 max Health) and Receipt (a Reroll button on Treasure picks, with +1 reroll each act).
 
 v800 adds two more one-of-a-kind Epic Treasures: Camera Flash (while your attack waits with nothing to hit it charges for up to 3 s, then your next attack lets off a flash that hits bugs within 30 cm for up to 5x Attack damage and Stuns them for 1.2 s) and Domino (a kill copies the bug's statuses to the 3 nearest bugs within 20 cm).
