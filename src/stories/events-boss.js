@@ -1017,7 +1017,7 @@ story('engine/sound-comes-back-after-the-browser-stops-it', {
     await wait();
     const stopped = ctx.state;
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-    await wait();
+    for (let i = 0; i < 20 && ctx.state !== 'running'; i++) await wait();   // resuming is async: a busy machine can take more than one wait
     return ok(stopped === 'suspended' && ctx.state === 'running', { stopped, after: ctx.state });
   },
 });

@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v800 adds two more one-of-a-kind Epic Treasures: Camera Flash (while your attack waits with nothing to hit it charges for up to 3 s, then your next attack lets off a flash that hits bugs within 30 cm for up to 5x Attack damage and Stuns them for 1.2 s) and Domino (a kill copies the bug's statuses to the 3 nearest bugs within 20 cm).
+
 v799 lays the groundwork for the Plunder Jelly: Treasure picks can carry Re-spin, Trade and Gamble buttons, and a ring can Stun (nothing uses them yet).
 
 v798 adds three more one-of-a-kind Epic Treasures: Doorstop (swimming into a wall or furniture springs you off it, +60% Move speed for 1.5 s and 0.4 s you can't be hurt, 4 s cooldown), Metronome (0.5x Fire rate, attacks do 2.5x Attack damage and are 50% wider) and Sewing Machine (2x Fire rate, attacks do 0.45x Attack damage).

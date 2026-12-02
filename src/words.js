@@ -1057,6 +1057,8 @@ export function newMods() {
     highDamage: null,                // high-damage (Step Stool): { step, per, most } hits do more the higher you are above the bug (enemies.js)
     ripenXp: null,                   // ripen-xp (Cheese Wedge): { time, bonus } XP left on the floor that long is worth more (pickups.js)
     attackScale: { rate: 1, dmg: 1, size: 1 },   // attack-scale (Metronome, Sewing Machine): Fire rate and Attack size multipliers (Run.S), and your attacks' own damage (bubbles.js volleys, Run.tentacleStats)
+    idleFlash: null,                 // idle-flash (Camera Flash): { charge, radius, dmg, stun, min } (run.js flashCharge, cameraFlash)
+    spreadStatuses: null,            // spread-statuses (Domino): { count, range } (run.js domino)
     wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
   };
 }
@@ -2240,6 +2242,22 @@ export const TREASURE_WORDS = {
     make: (_, p) => {
       if (!(p.speed > 0 && p.time > 0 && p.invuln >= 0 && p.cooldown > 0)) throw new Error('wall-spring: speed, time and cooldown must be above 0, invuln 0 or more');
       return (m) => { const W = m.wallSpring; m.wallSpring = W ? { speed: Math.max(W.speed, p.speed), time: Math.max(W.time, p.time), invuln: Math.max(W.invuln, p.invuln), cooldown: Math.min(W.cooldown, p.cooldown) } : { ...p }; };
+    },
+  },
+  'idle-flash': {
+    doc: 'While your attack is ready but has nothing to fire at, it charges, up to `charge` s. Your next attack (once at least `min` s is charged) also lets off a flash that hits every bug within `radius` m of you for up to `dmg` times your Attack damage and Stuns it for up to `stun` s, both by how full the charge was. Elites and the boss take the hit and their own short stun. Copies take the best of each.',
+    props: { charge: 3, radius: 0.3, dmg: 5, stun: 1.2, min: 0.25 },
+    make: (_, p) => {
+      if (!(p.charge > 0 && p.radius > 0 && p.dmg > 0 && p.stun >= 0 && p.min >= 0 && p.min < p.charge)) throw new Error('idle-flash: charge, radius and dmg must be above 0, stun and min 0 or more, and min below charge');
+      return (m) => { const F = m.idleFlash; m.idleFlash = F ? { charge: Math.min(F.charge, p.charge), radius: Math.max(F.radius, p.radius), dmg: Math.max(F.dmg, p.dmg), stun: Math.max(F.stun, p.stun), min: Math.min(F.min, p.min) } : { ...p }; };
+    },
+  },
+  'spread-statuses': {
+    doc: 'When a bug dies, its statuses (Burn, Poison, Bleed, Frostbite, Chill, Slow, Stun, Frozen, Trapped, Mark) are copied, with the time it had left, to the `count` nearest other bugs within `range` m of it. Not to or from Elites or the boss. Copies take the best of each.',
+    props: { count: 3, range: 0.2 },
+    make: (_, p) => {
+      if (!(Number.isInteger(p.count) && p.count >= 1 && p.range > 0)) throw new Error('spread-statuses: count must be a whole number, 1 or more, and range above 0');
+      return (m) => { const D = m.spreadStatuses; m.spreadStatuses = D ? { count: Math.max(D.count, p.count), range: Math.max(D.range, p.range) } : { ...p }; };
     },
   },
   'ripen-xp': {

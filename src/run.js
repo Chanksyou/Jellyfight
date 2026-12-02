@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, openTypes } from './jelly-types.js';
-import { BASE_STATS, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
+import { BASE_STATS, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
 import { Vacuum } from './vacuum.js';
@@ -56,6 +56,7 @@ import { actParts, SEASON } from './score.js';
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
+const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashBug = new THREE.Vector3(), _flashDown = new THREE.Vector3(0, -0.02, 0);   // cameraFlash, domino
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
 const UP_AIR = new THREE.Vector3(0, 1, 0), _near = new THREE.Vector3(), NEARBY = 0.3;   // per of="burning-nearby": how close a Burning bug counts (m)
@@ -420,7 +421,8 @@ export class Run {
     this.chargeT = {};                // charged-shot: seconds each one's condition has been held
     this.charged = { chain: 0, strike: 0, dmg: 1, keys: [] };   // what the next lightning shot spends
     this.dashT = 0; this.dashK = 0;  // dash: a burst of speed (Moon Jelly)
-    this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;   // wall-spring (Doorstop): ready again at, and its speed burst
+    this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;
+    this.flashT = 0; this.flashFull = false;   // idle-flash (Camera Flash): seconds charged, and whether it has rung full   // wall-spring (Doorstop): ready again at, and its speed burst
     this.polypT = 0;                  // rebirth: seconds left as a polyp (Immortal Jelly)
     this.rebornThisAct = false;       // rebirth is once an act: a later act starts fresh
     this.onceUsed = new Set();        // when-hit once-per-act: the ones that have gone off this act (a later act starts fresh)
@@ -792,6 +794,7 @@ export class Run {
       // close-range sting: tentacles, improved only by treasures (a jelly type: only the Tentacle jelly lashes)
       if (!polyp && (!A || A.kind === 'tentacle')) this.lash.update(dt, origin, this.tentacleStats, this.mods.hits.tentacles, { nth: this.mods.nth, stingCount: this.mods.stingCount, mods: this.mods });
       else this.lash.animate(dt, origin);
+      if (this.mods.idleFlash) this.flashCharge(dt, polyp, A);
       if (!polyp) {   // one options object for the whole run (its closures too): only the numbers that change are written
         const g = this._gadgetCtx ||= this.gadgetCtx();
         g.mods = this.mods; g.feet = P.position; g.center = origin; g.facing = P.facing; g.power = this.power; g.radius = this.cfg.radius; g.moving = P.fullSpeed;
@@ -1194,6 +1197,7 @@ export class Run {
   // on-attack (Pocket Vacuum): each attack you make rolls each on-attack's chance, and doing its { block }
   attacked() {
     this.tether.attacked();   // tether (Tether Current): every Nth attack
+    if (this.mods.idleFlash) this.cameraFlash();
     const L = this.mods.onAttack;
     if (!L?.length) return;
     const P = this.player.position, center = P.clone().setY(P.y + this.cfg.height * 0.5);
@@ -1402,7 +1406,7 @@ export class Run {
     if (ready) this.bubbles.looks.gather(A.kind, (this._chargeAt ||= new THREE.Vector3()).copy(P.position).setY(P.position.y + this.cfg.height * 0.75), 0.7, s.bubbleSize);
   }
 
-  onKill({ targetId, pos: c, r, xp: baseXp, elite, floor = c.y, by, statuses = {}, silent, golden }) {
+  onKill({ targetId, pos: c, r, xp: baseXp, elite, floor = c.y, by, statuses = {}, silent, golden, bug }) {
     this.kills++;
     // golden-bubble coin (Gold Ring): a bug a golden attack finished drops a gold coin worth several times its XP
     const Gc = this.mods.bubbles.golden;
@@ -1412,6 +1416,7 @@ export class Run {
     }
     this.buff('kill');
     if (targetId != null && targetId === this.gadgets.wantedId) this.wantedKill(c, r, floor);
+    if (this.mods.spreadStatuses && bug) this.domino(bug, c);   // spread-statuses (Domino)
     // bounty (Chore List): the bug with the gold target pays out for the rest of the run
     const B = this.mods.bounty;
     if (B && targetId != null && targetId === this.gadgets.bountyId) {
@@ -1780,6 +1785,88 @@ export class Run {
     return Math.PI * 2 * LOOK.num('jelly-thrown-turns', 1) * (1 - (1 - u) ** 2);
   }
   stillScreen() { return juice.calm || !!this.fx.reducedMotion?.matches; }
+
+  // idle-flash (Camera Flash): charges while the attack is ready but has nothing to fire at (its timer full and waiting);
+  // the bell gathers cool light as it fills and pings once full. Firing at something, it never charges.
+  flashCharge(dt, polyp, A) {
+    const F = this.mods.idleFlash, B = this.bubbles;
+    const ready = A?.kind === 'tentacle' ? this.lash.timer >= 1 : !A || A.kind === 'bubble' ? B.timer >= 1 : (B.elTimers[A.kind] ?? 0) >= 1 && !B.windCharge;
+    if (polyp || !ready || !(this.phase === 'explore' || this.phase === 'boss')) return;
+    this.flashT = Math.min(F.charge, this.flashT + dt);
+    const k = this.flashT / F.charge, bell = this._mouth;
+    if (k >= 1 && !this.flashFull) {   // full: a glint and a quiet ready chime
+      this.flashFull = true;
+      sfx.cameraReady();
+      this.fx.glow.emit(bell, this.flashColor(), 0.03, 0.005, 0.25, 1);
+    }
+    if (this.flashT >= F.min && !this.stillScreen() && !this.fx.low()) this.fx.glow.hold(bell, this.flashColor(), 0.016 + 0.034 * k, 0.4 + 0.6 * k);   // the bell holds the light it has gathered
+  }
+  flashColor() { return (this._flashCol ||= new THREE.Color(LOOK.color('treasure-cameraFlash', '#f4fdff'))); }
+  // The flash, on the attack that spends the charge (less than `min` charged: nothing, and it starts again): every bug
+  // within the radius takes its share of the damage, a Stun and a shove; a shutter flash at the bell and a ring out to the real edge
+  cameraFlash() {
+    const F = this.mods.idleFlash, t = this.flashT;
+    this.flashT = 0; this.flashFull = false;
+    if (t < F.min) return;
+    const k = Math.min(1, t / F.charge), E = this.enemies, P = this.player, col = this.flashColor();
+    const at = _flashAt.copy(P.position).setY(P.position.y + this.cfg.height * 0.5), dmg = this.S.bubbleDamage * F.dmg * k, calm = this.stillScreen();
+    this.fx.impact(at, col, 0.03 + 0.03 * k, calm ? 4 : 14);
+    this.fx.glow.emit(at, col, F.radius * 0.6 * k, F.radius * 0.2, 0.12, calm ? 0.35 : 1);   // the flash itself (dimmer under Reduce effects: no full-screen strobe)
+    this.fx.ring(_flashFloor.copy(P.position).setY(P.position.y + 0.003), col, F.radius, LOOK.num('flash-ring-life', 0.32));
+    P.avatar?.pulse?.(0.85);
+    juice.feel(k > 0.6 ? 'impact' : 'hit');
+    sfx.cameraFlash(k);
+    let n = 0;
+    for (const e of E.list) {
+      if (e.dead || e.under || e.proxy?.immune) continue;
+      const c = E.center(e, _flashBug);
+      if (c.distanceTo(at) - e.r > F.radius) continue;
+      n++;
+      const dir = c.clone().sub(at).setY(0);
+      if (dir.lengthSq() > 1e-8) dir.normalize();
+      this.gadgets.looks?.contact?.(c, col, 0.012);
+      bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#f4fdff', source: 'flash', feedback: { dir } });
+      if (F.stun > 0 && !e.dead) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: F.stun * k });
+      if (!e.dead && !e.proxy && !e.T.fly) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg) });
+    }
+    if (k >= 0.95 && n) this.fx.number(_flashAt.clone().setY(at.y + this.cfg.height), 'FLASH', '#f4fdff', 16);
+    if (!calm && !this.fx.low()) for (let i = 0; i < 10; i++) {   // aftermath: motes settling round the rim
+      const a = i / 10 * Math.PI * 2;
+      this.fx.glow.emit(_flashBug.set(P.position.x + Math.cos(a) * F.radius, P.position.y + 0.03, P.position.z + Math.sin(a) * F.radius), col, 0.008, 0.002, 0.6, 0.6, _flashDown);
+    }
+  }
+
+  // spread-statuses (Domino): a dying bug's statuses, as they stood, go to the nearest few ordinary bugs round it,
+  // each tied to it by a quick streak, with a clack of tiles (nothing at all if it had none)
+  domino(dead, c) {
+    const D = this.mods.spreadStatuses, E = this.enemies;
+    if (dead.proxy || dead.elite) return;
+    const timers = { mark: dead.markT, chill: dead.chillT, slow: dead.slowT, stun: dead.stunT, freeze: dead.freezeT, trap: dead.trapT };
+    const dots = this.bubbles.burning.get(dead)?.t > 0 || this.bubbles.poisoned.get(dead)?.t > 0 || this.bubbles.frostbitten.get(dead)?.t > 0 || this.lash.venom.get(dead)?.t > 0;
+    if (!dots && !Object.values(timers).some((t) => t > 0)) return;
+    const near = [];
+    for (const e of E.list) {
+      if (e === dead || e.dead || e.proxy || e.elite || e.under) continue;
+      const d = E.center(e, _flashBug).distanceTo(c) - e.r;
+      if (d <= D.range) near.push([d, e]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    const to = near.slice(0, D.count).map((x) => x[1]);
+    if (!to.length) return;
+    const col = (this._dominoCol ||= new THREE.Color(LOOK.color('treasure-domino', '#a7e4ff')));
+    for (const e of to) {
+      for (const status of ['chill', 'slow', 'stun', 'freeze']) if (timers[status] > 0) bus.emit('status_applied', { targetId: e.id, status, duration: timers[status] });
+      if (timers.mark > 0) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: timers.mark, more: dead.markMore ?? 0.5 });
+      if (timers.trap > 0) this.bubbles.trapBug(e, timers.trap);
+      if (timers.freeze > 0) bus.emit('enemy_frozen', { targetId: e.id, pos: E.center(e), r: e.r });
+      this.bubbles.copyStatuses(dead, e);
+      this.lash.copyBleed(dead, e);
+      const p = E.center(e);
+      this.gadgets.looks?.streak?.(c, p, col, 0.0018, 0.22);
+      this.gadgets.looks?.contact?.(p, col, 0.01);
+    }
+    sfx.dominoClack(to.length);
+  }
   // wall-spring (Doorstop): a head-on bump springs you back off the wall's face at your (boosted) Move speed, a burst of
   // speed and a moment you can't be hurt; a bright twang where you hit. Then a cooldown (Pocket Watch shortens it)
   wallSpring(normal, point) {
