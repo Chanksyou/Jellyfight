@@ -1,1 +1,0 @@
-adds the last two one-of-a-kind Epic Treasures: Price Tag (you can skip any Treasure pick, and each skip gives +1 Attack damage, +5% Fire rate and +3 max Health) and Receipt (a Reroll button on Treasure picks, with +1 reroll each act).
