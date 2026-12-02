@@ -1,0 +1,1 @@
+adds three more one-of-a-kind Epic Treasures: Doorstop (swimming into a wall or furniture springs you off it, +60% Move speed for 1.5 s and 0.4 s you can't be hurt, 4 s cooldown), Metronome (0.5x Fire rate, attacks do 2.5x Attack damage and are 50% wider) and Sewing Machine (2x Fire rate, attacks do 0.45x Attack damage).
