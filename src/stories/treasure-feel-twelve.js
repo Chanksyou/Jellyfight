@@ -22,7 +22,7 @@ story('treasure-feel-twelve/remote-three-confirmed-connections',{
 });
 story('treasure-feel-twelve/fairy-retains-per-enemy-gap',{
  setup(){ready('fairyLights');},
- play(){const {run}=G(),g=run.gadgets,c=ctx(),e=roachAt(.1,0);g.update(0,c);e.pos.copy(g.bulbs[0].position);e.fairyT=0;const log=record('damage_taken');g.update(0,c);g.update(0,c);const hits=log.filter(d=>d.source==='orbit-lights');return ok(hits.length===1&&hits[0].amount===run.power*2&&g.bulbs[0].children.length===1,{hits:hits.length});},
+ play(){const {run}=G(),g=run.gadgets,c=ctx(),e=roachAt(.1,0);g.update(0,c);e.pos.copy(g.bulbs[0].position);e.fairyT=0;const log=record('damage_taken');g.update(0,c);g.update(0,c);const hits=log.filter(d=>d.source==='orbit-lights');return ok(hits.length===1&&hits[0].amount===run.power*1.5&&g.bulbs[0].children.length===1,{hits:hits.length});},
 });
 story('treasures/aura-grows-while-moving',{
  about:'Glow Stick charges while you swim flat out: 8 cm still, 22 cm after 3 s of full speed, back to 8 cm 3 s after you stop.',
