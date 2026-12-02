@@ -116,6 +116,18 @@ const kitStory = (phone) => ({
 story('ui/kit', kitStory(false));
 story('ui/kit-on-a-phone', kitStory(true));
 
+// --- iPhone home-screen shortcuts read `display` and skip display_override: "fullscreen" there opens in Safari
+story('ui/home-screen-opens-as-app', {
+  about: 'The web app manifest says display: standalone (what iPhone reads for a home-screen shortcut with no Safari bars), keeps fullscreen first in display_override for Android, and index.html asks for the notch area and an iOS web app.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const m = await (await fetch('./manifest.webmanifest')).json();
+    const meta = (n) => document.querySelector(`meta[name="${n}"]`)?.content || '';
+    const got = { display: m.display, first: m.display_override?.[0], capable: meta('apple-mobile-web-app-capable'), cover: /viewport-fit=cover/.test(meta('viewport')) };
+    return ok(got.display === 'standalone' && got.first === 'fullscreen' && got.capable === 'yes' && got.cover, got);
+  },
+});
+
 // --- the guards: the main screens on a phone, measured as a player sees them. Screens are opened the
 // way the game opens them and closed again; each returns what to measure.
 const over = () => document.getElementById('g-over');
