@@ -338,7 +338,7 @@ const PLUNDER_POOL = ['loadedDice', 'pairUp', 'pawnShop', 'doubleDown', 'allIn',
 const asPlunder = () => { setupFight({ types: 'plunder', lash: false }); G().player.velocity.set(0, 0, 0); stub(G().player, 'update', () => {}); };
 
 story('types/plunder-plays', {
-  about: 'A Plunder Jelly hurts bugs only with its Doubloons, 5 a hit (Attack damage 5 x hit 1) at its Fire rate of 1.45, with 18 Health and 102% Move speed. It starts with Wanted, 1 Re-spin and Gamble on Treasure picks (so Lucky Cat can be offered), and +4% Attack damage per Treasure found: 6 found is 6.2.',
+  about: 'A Plunder Jelly hurts bugs only with its Doubloons, 5 a hit (Attack damage 5 x hit 1) at its Fire rate of 1.45, with 18 Health and 102% Move speed. It starts with Wanted, 1 Re-spin and Gamble on Treasure picks (so Lucky Cat can be offered), and +0.5 Attack damage per Treasure found: 6 found is 8.',
   setup: () => asPlunder(),
   play() {
     const { run } = G(), M = run.mods, log = record('damage_taken'), bug = roachAt(0, -0.15), home = bug.pos.clone();
@@ -348,7 +348,7 @@ story('types/plunder-plays', {
     run.chestsOpened = 6; run._modsE = null;
     const found = run.S.bubbleDamage;
     return ok(hits.length >= 4 && coins.length === hits.length && hits.every((d) => close(d.amount, 5)) && close(base.dmg, 5) && close(base.fr, 1.45) && base.hp === 18 && close(base.ms, 1.02)
-      && close(found, 6.2) && !!M.wanted && M.treasureRespin.count === 1 && M.spinOptions.gamble?.takes === 2 && M.chancy && run.attack.kind === 'plunder',
+      && close(found, 8) && !!M.wanted && M.treasureRespin.count === 1 && M.spinOptions.gamble?.takes === 2 && M.chancy && run.attack.kind === 'plunder',
       { hits: hits.map((d) => +d.amount.toFixed(2)), base, found, kind: run.attack.kind });
   },
 });

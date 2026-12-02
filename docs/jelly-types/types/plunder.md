@@ -5,7 +5,7 @@ Glitter owns free Luck; Plunder has none and gets its Treasures through actions 
 
 ## Base stats (differences from Normal)
 
-Attack damage 5 · Fire rate 1.45/s · Health 18 · Move speed 102% · Luck 0 · +4% Attack damage per Treasure found
+Attack damage 5 · Fire rate 1.45/s · Health 18 · Move speed 102% · Luck 0 · +0.5 Attack damage per Treasure found
 
 ## Attack: the Doubloon
 
@@ -14,7 +14,7 @@ Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fi
 
 ## Base kit
 
-- `per "bubble-damage" 4 of="chests" percent=#true`: +4% Attack damage per Treasure found this run (`Run.chestsOpened`, the Store Coupon's extra picks too).
+- `per "bubble-damage" 0.5 of="chests"`: +0.5 Attack damage per Treasure found this run (`Run.chestsOpened`, the Store Coupon's extra picks too).
 - `wanted every=15 pull=4 rate=25 time=4`: every 15 s, if no bug is Wanted, an ordinary bug gets a teal compass ring. Killing it brings the next scheduled room Treasure 4 s sooner and gives +25% Fire rate for 4 s (Hot Hand). Separate from Chore List's `bounty` (gold target), Sticky Note's Mark and the Summoner's Signal.
 - `treasure-respin 1`: every Treasure pick (not the Boss's Legendary pick) has 1 Re-spin: new Treasures, the Spin again.
 - `spin-option "gamble" takes=2 speed=8`: a Gamble button: 1 in 2 to take 2 of the offered Treasures, else none and +8% Move speed for the act. It is a chance of yours (`chance.js`), so it never costs Health and Lucky Cat raises it to 3 in 4 (Lucky Cat is offered from the start, since Gamble makes the run `chancy`).
@@ -23,8 +23,8 @@ Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fi
 
 - Hits: 5 x 1 x 1.45/s = 7.25, under the budget on purpose: it pays for Re-spin, Gamble, Wanted and the hoard scaling.
 - Hot Hand (+25% Fire rate): 9.1/s.
-- 6 Treasures found (+24%): 9.0/s; 10 found (+40%): 10.2/s, 12.7/s with Hot Hand.
-- The one knob is `hit=`; the hoard knob is the `per` 4.
+- 6 Treasures found (+3): 11.6/s; 10 found (+5): 14.5/s, 18.1/s with Hot Hand.
+- The one knob is `hit=`; the hoard knob is the `per` 0.5.
 
 ## Treasure economy (`src/run.js`)
 
