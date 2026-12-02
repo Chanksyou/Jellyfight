@@ -296,7 +296,7 @@ story('treasures/treasure-reroll', {
     const legendBefore = cardNames(); rerollBtn()?.click();
     const legend = run.rerolls === 0 && cardNames() !== legendBefore;
     skipBtn()?.click(); step(40);
-    run.carry = run.carryOver(); run.start();
+    stub(run, 'carry', run.carryOver()); run.start();
     const nextAct = run.rerolls;
     run.rerolls = 1;
     const kept = run.progress().rerolls;
