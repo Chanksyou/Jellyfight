@@ -34,6 +34,7 @@ export class Lash {
     this.pool = [];
     this.statePool = [];
     this.goldStrikes = 0;   // golden-bubble: counts stings, every Nth one is golden
+    this.focusOn = null; this.focusN = 0;   // focus-ramp (Dartboard): the bug stung last, and how many stings in a row
     this.geo = new THREE.CylinderGeometry(1, 0.55, 1, 6, 1).translate(0, 0.5, 0); // base at 0, tip at 1
     this.mat = new THREE.MeshStandardMaterial({ color: 0xffb8e0, emissive: 0xff6fb5, emissiveIntensity: 0.6, roughness: 0.3 });
     this.goldMat = new THREE.MeshStandardMaterial({ color: 0xffe07a, emissive: 0xffc23a, emissiveIntensity: 1.2, roughness: 0.3 });
@@ -60,6 +61,7 @@ export class Lash {
   reset() {
     this.timer = 0;
     this.count = this.stings = this.flare = 0;
+    this.focusOn = null; this.focusN = 0;
     this.coil = new WeakMap();
     this.strikes.forEach((s) => this.release(s));
     this.strikes = [];
@@ -316,6 +318,8 @@ export class Lash {
       crit = true;
       if (H.pin) bus.emit('status_applied', { targetId: id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
+    const F = this.mods?.focusRamp;   // focus-ramp (Dartboard): stings in a row on one bug ramp up, as bubbles do (bubbles.js ramp)
+    if (F) { const n = this.focusOn === s.target ? this.focusN : 0; this.focusOn = s.target; this.focusN = n + 1; dmg *= 1 + Math.min(F.most, F.step * n); }
     const lashDir = E.center(s.target, this._c).sub(a).setY(0);
     if (lashDir.lengthSq() > 1e-8) lashDir.normalize();
     // a shove away from the jelly: the harder the sting, the further (a grabbed bug is reeled in instead)

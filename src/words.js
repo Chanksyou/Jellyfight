@@ -1048,6 +1048,10 @@ export function newMods() {
     onTreasure: [],                  // on-treasure: { effects } done round you as you touch a Treasure in the room (run.js treasureOpened)
     onTreasureStats: null,           // on-treasure-stats: { health, shield, shieldMost } for the act on each Treasure touched (run.js treasureOpened)
     treasureSave: null,              // treasure-save: { health } once an act, a Treasure given up holds the last of your Health (run.js hurt)
+    // the one-of-a-kind Epic Treasures (Feather, Step Stool, Cheese Wedge...)
+    fallScale: 1,                    // fall-slow (Feather): your falling speed is this share of usual (player.js)
+    highDamage: null,                // high-damage (Step Stool): { step, per, most } hits do more the higher you are above the bug (enemies.js)
+    ripenXp: null,                   // ripen-xp (Cheese Wedge): { time, bonus } XP left on the floor that long is worth more (pickups.js)
   };
 }
 
@@ -1998,12 +2002,12 @@ export const TREASURE_WORDS = {
     },
   },
   'focus-ramp': {
-    doc: 'Each hit in a row on the same bug does `step` (0.1 = 10%) more than the one before, up to `most` more. Hitting another bug starts over.',
+    doc: 'Each hit in a row on the same bug (a bubble, an Element shot or a tentacle sting) does `step` (0.1 = 10%) more than the one before, up to `most` more. Hitting another bug starts over. Copies add.',
     args: ['step'],
     props: { most: 0.5 },
     make: ([step], p) => {
       if (!(step > 0 && p.most >= step)) throw new Error('focus-ramp: step must be above 0 and most= at least step');
-      return (m) => { m.focusRamp = { step, most: p.most }; };
+      return (m) => { const F = m.focusRamp; m.focusRamp = F ? { step: F.step + step, most: F.most + p.most } : { step, most: p.most }; };
     },
   },
   'range-pop': {
@@ -2158,6 +2162,31 @@ export const TREASURE_WORDS = {
     make: ([s]) => {
       if (!(s > 0 && s <= 1)) throw new Error('cooldown-scale: scale must be in (0, 1]');
       return (m) => { m.cooldownScale *= s; };
+    },
+  },
+  'fall-slow': {
+    doc: 'While falling you fall at `scale` (0.4 = 60% slower) of the usual speed, at every height of the fall. Jumps rise as usual; no extra jumps. Copies take the smallest.',
+    args: ['scale'],
+    make: ([s]) => {
+      if (!(s > 0 && s < 1)) throw new Error('fall-slow: scale must be above 0 and below 1');
+      return (m) => { m.fallScale = Math.min(m.fallScale, s); };
+    },
+  },
+  'high-damage': {
+    doc: 'Hits (not damage over time) do `percent`% more for every whole `step` m your feet are above the bug\'s, up to `most`% more. Elites and the boss too. Copies add.',
+    args: ['percent'],
+    props: { step: 0.05, most: 90 },
+    make: ([n], p) => {
+      if (!(n > 0 && p.step > 0 && p.most >= n)) throw new Error('high-damage: percent and step must be above 0, and most at least percent');
+      return (m) => { const H = m.highDamage; m.highDamage = H ? { step: Math.min(H.step, p.step), per: H.per + n / 100, most: H.most + p.most / 100 } : { step: p.step, per: n / 100, most: p.most / 100 }; };
+    },
+  },
+  'ripen-xp': {
+    doc: 'XP left on the floor for `time` s ripens: it turns a riper gold and is worth `bonus` (0.5 = 50%) more when you pick it up. Copies add bonus and take the shortest time.',
+    props: { time: 45, bonus: 0.5 },
+    make: (_, p) => {
+      if (!(p.time > 0 && p.bonus > 0)) throw new Error('ripen-xp: time and bonus must be above 0');
+      return (m) => { const R = m.ripenXp; m.ripenXp = R ? { time: Math.min(R.time, p.time), bonus: R.bonus + p.bonus } : { ...p }; };
     },
   },
 };

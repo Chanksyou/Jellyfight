@@ -601,3 +601,17 @@ treasure "toyRocket" name="Toy Rocket" icon="🚀" rarity="rare" attack=#true te
 treasure "pocketWatch" name="Pocket Watch" icon="⏱️" rarity="legendary" text="Treasure cooldowns are 25% shorter." {
     cooldown-scale 0.75
 }
+
+// --- one of a kind (Epic, stack=1): each changes one rule of how you play
+treasure "feather" name="Feather" icon="🕊️" rarity="epic" stack=1 text="You fall 60% slower." {
+    fall-slow 0.4
+}
+treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="+6% damage per 5 cm you are above a bug, up to +90%. Elites and the Boss too." {
+    high-damage 6 step=0.05 most=90
+}
+treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+15% damage per hit in a row on one bug, up to +60%. Elites and the Boss too." {
+    focus-ramp 0.15 most=0.6
+}
+treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP." {
+    ripen-xp time=45 bonus=0.5
+}
