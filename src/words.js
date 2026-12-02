@@ -1055,6 +1055,9 @@ export function newMods() {
     attackScale: { rate: 1, dmg: 1, size: 1 },   // attack-scale (Metronome, Sewing Machine): Fire rate and Attack size multipliers (Run.S), and your attacks' own damage (bubbles.js volleys, Run.tentacleStats)
     idleFlash: null,                 // idle-flash (Camera Flash): { charge, radius, dmg, stun, min } (run.js flashCharge, cameraFlash)
     spreadStatuses: null,            // spread-statuses (Domino): { count, range } (run.js domino)
+    skipTreasure: null,              // skip-treasure (Price Tag): { dmg, rate, health } what each skipped Treasure pick gives (run.js skipTreasurePick)
+    treasureReroll: false,           // treasure-reroll (Receipt): your rerolls work on Treasure picks too (run.js offer)
+    extraRerolls: 0,                 // treasure-reroll (Receipt): more rerolls each act
     wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
   };
 }
@@ -2215,6 +2218,22 @@ export const TREASURE_WORDS = {
     make: (_, p) => {
       if (!(Number.isInteger(p.count) && p.count >= 1 && p.range > 0)) throw new Error('spread-statuses: count must be a whole number, 1 or more, and range above 0');
       return (m) => { const D = m.spreadStatuses; m.spreadStatuses = D ? { count: Math.max(D.count, p.count), range: Math.max(D.range, p.range) } : { ...p }; };
+    },
+  },
+  'skip-treasure': {
+    doc: 'Every Treasure pick (a Legendary one too) can be skipped; each skip adds `dmg` Attack damage, `rate`% of your starting Fire rate and `health` max Health for the rest of the run. Copies add.',
+    props: { dmg: 1, rate: 5, health: 3 },
+    make: (_, p) => {
+      if (!(p.dmg >= 0 && p.rate >= 0 && p.health >= 0 && p.dmg + p.rate + p.health > 0)) throw new Error('skip-treasure: dmg, rate and health must be 0 or more, and one above 0');
+      return (m) => { const S = m.skipTreasure; m.skipTreasure = S ? { dmg: S.dmg + p.dmg, rate: S.rate + p.rate, health: S.health + p.health } : { ...p }; };
+    },
+  },
+  'treasure-reroll': {
+    doc: 'Your rerolls (one an act) work on Treasure picks too, and you get `extra` more each act (taking it, one now). Copies add.',
+    props: { extra: 1 },
+    make: (_, p) => {
+      if (!(Number.isInteger(p.extra) && p.extra >= 0)) throw new Error('treasure-reroll: extra must be a whole number, 0 or more');
+      return (m) => { m.treasureReroll = true; m.extraRerolls += p.extra; };
     },
   },
   'ripen-xp': {

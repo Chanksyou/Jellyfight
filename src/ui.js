@@ -369,10 +369,10 @@ export class UI {
   // treasure grows (Lv 1 → Lv 2, ×1 → ×2)
   // slot(choice) -> { to: DOMRect, done?() } | null: where the won card's icon lands in the HUD (measured once, as it's picked), else the toast's spot
   // spin: { kind, rollOne, odds, luck } (run.pickTreasure): the reward spin plays before the cards
-  // onSkip: a Skip button under the cards (Legendary and Attack upgrade picks); takes nothing and carries on
+  // onSkip: a Skip button under the cards (Legendary and Attack upgrade picks, any Treasure pick with Price Tag); skipText: its words
   // actions: more buttons under the cards (run.treasureActions: Re-spin, Trade, Gamble), [{ id, label, key, disabled, run(done) }];
   // run(done) either deals a new pick (a Re-spin) or ends this one with done(i): the outro, i the won card (-1 none, 'all' every one)
-  choose(title, sub, choices, onPick, slot = null, spin = null, onSkip = null, actions = null) {
+  choose(title, sub, choices, onPick, slot = null, spin = null, onSkip = null, actions = null, skipText = null) {
     const gen = ++this._gen;
     this.dropSpin();
     this._arm = 0;
@@ -380,7 +380,7 @@ export class UI {
       const at = dealDelays(choices.map((c) => c.tier?.name));
       this.modal.innerHTML = `<div><h2>${title}</h2><p class="sub">${sub}</p>
         <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: c.icon, name: esc(c.name), body: hi(c.text) + changeLines(c.changes), key: i + 1, d: at[i],
-          up: c.upgraded, badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? '<p class="jf-skip"><button type="button" class="ui-btn" data-skip>Skip</button></p>' : ''}</div>`;
+          up: c.upgraded, badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       this.dealSound(at, choices.map((c) => c.tier?.name));
     };
     this.modal.hidden = false;

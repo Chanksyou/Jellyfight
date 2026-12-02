@@ -630,3 +630,9 @@ treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" stack=1 att
 treasure "domino" name="Domino" icon="🀄" rarity="epic" stack=1 text="On a kill: copies the bug's statuses to the 3 nearest bugs within 20 cm. Not Elites or the Boss." {
     spread-statuses count=3 range=0.2
 }
+treasure "priceTag" name="Price Tag" icon="🏷️" rarity="epic" stack=1 text="You can skip any Treasure pick. On a skip: +1 Attack damage, +5% Fire rate and +3 max Health." {
+    skip-treasure dmg=1 rate=5 health=3
+}
+treasure "receipt" name="Receipt" icon="🧾" rarity="epic" stack=1 text="You can reroll Treasure picks. +1 reroll each act." {
+    treasure-reroll extra=1
+}

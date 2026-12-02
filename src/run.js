@@ -419,8 +419,8 @@ export class Run {
     this.chargeT = {};                // charged-shot: seconds each one's condition has been held
     this.charged = { chain: 0, strike: 0, dmg: 1, keys: [] };   // what the next lightning shot spends
     this.dashT = 0; this.dashK = 0;  // dash: a burst of speed (Moon Jelly)
-    this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;
-    this.flashT = 0; this.flashFull = false;   // idle-flash (Camera Flash): seconds charged, and whether it has rung full   // wall-spring (Doorstop): ready again at, and its speed burst
+    this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;   // wall-spring (Doorstop): ready again at, and its speed burst
+    this.flashT = 0; this.flashFull = false;   // idle-flash (Camera Flash): seconds charged, and whether it has rung full
     this.polypT = 0;                  // rebirth: seconds left as a polyp (Immortal Jelly)
     this.rebornThisAct = false;       // rebirth is once an act: a later act starts fresh
     this.onceUsed = new Set();        // when-hit once-per-act: the ones that have gone off this act (a later act starts fresh)
@@ -484,6 +484,7 @@ export class Run {
       this.saved = !!C.saved;
       this.reborn = !!C.reborn;
       this.health = this.S.health;   // with what its evolution and treasures add
+      this.rerolls += this.mods.extraRerolls;   // treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
       this.startPicked = true;        // you already have your treasures
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
     this.spawnAcc = 0; this.arrived = 0;
@@ -1686,12 +1687,22 @@ export class Run {
     const then = next || (() => this.resume()), M = this.mods, R = M.treasureRespin, T = M.spinOptions.trade, Gm = M.spinOptions.gamble, out = [];
     if (R.count) out.push({ id: 'respin', label: `Re-spin (${R.count - spun})`, key: 'R', disabled: spun >= R.count,
       run: () => { sfx.respin?.(); this.dealTreasures(title, sub, source, next, bonus, spun + 1); } });
+    const RR = this.rerollAction(() => this.dealTreasures(title, sub, source, next, bonus, spun), R.count ? 'E' : 'R');
+    if (RR) out.push(RR);
     if (T) {
       const can = this.tradeable().length > 0;
       out.push({ id: 'trade', label: can ? `Trade: level up ${T.count}` : 'Trade (none owned)', key: 'T', disabled: !can, run: (done) => { done(-1); this.trade(T.count); then(); } });
     }
     if (Gm && Gm.takes > 0) out.push({ id: 'gamble', label: `Gamble: 1 in 2 for ${Math.min(Gm.takes, shown.length)}`, key: 'G', run: (done) => this.gamble(Gm, shown, then, done) });
     return out;
+  }
+
+  // treasure-reroll (Receipt): a Reroll button on Treasure picks that spends one of the level-up rerolls on a fresh deal
+  // (again(): the same pick dealt again, not another chest opened). Its key: R, or E beside a Re-spin
+  rerollAction(again, key = 'R') {
+    if (!this.mods.treasureReroll) return null;
+    return { id: 'reroll', label: `Reroll (${this.rerolls})`, key, disabled: this.rerolls <= 0,
+      run: () => { this.rerolls--; this.challenges.rerolls++; sfx.respin?.(); again(); } };
   }
 
   // Treasures Trade can level up: ones you own that can take another copy or level (never a Legendary)
@@ -1739,7 +1750,12 @@ export class Run {
     const evos = EVOLUTIONS.filter((e) => !this.evolved.includes(e.id) && this.forAttack(e));
     const left = shuffle([...TREASURES.filter(can), ...evos]).slice(0, 3);
     if (!left.length) { then(); return; }
-    this.offer(title, sub, shuffle(left).map((t) => ({ ...t, tier: treasureTier(t) })), then, null, true);
+    this.dealLegendary(title, sub, then, left, [...TREASURES.filter(can), ...evos]);
+  }
+  // One deal of the Legendary pick; a reroll (Receipt) deals three others where there are more to choose from
+  dealLegendary(title, sub, then, left, all) {
+    const again = () => this.dealLegendary(title, sub, then, [...shuffle(all.filter((t) => !left.includes(t))), ...shuffle(left)].slice(0, 3), all);
+    this.offer(title, sub, shuffle(left).map((t) => ({ ...t, tier: treasureTier(t) })), then, null, true, () => [this.rerollAction(again)].filter(Boolean));
   }
 
   // a throw's somersault (radians, about the jelly's middle): eases out to whole turns as the tumble ends; none under Reduce effects
@@ -1909,7 +1925,9 @@ export class Run {
 
   // skip: true adds a Skip button (the Legendary pick): nothing taken, the run carries on
   // actions(shown): the pick's own buttons (treasureActions), given the cards as shown
+  // skip-treasure (Price Tag): every Treasure pick has a Skip, and skipping pays (skipTreasurePick)
   offer(title, sub, choices, then = () => this.resume(), spin = null, skip = false, actions = null) {
+    const K = this.mods.skipTreasure;
     if (document.pointerLockElement) document.exitPointerLock();
     sfx.treasure();
     this.logOffer(spin?.kind === 'treasure' ? 'chest' : 'legendary', choices);
@@ -1919,15 +1937,31 @@ export class Run {
       if (t.evolution) { this.evolve(t, then); return; }   // (jelly types: an evolution in the Legendary pick)
       this.gain(t);
       then();
-    }, (t) => this.treasureSlot(t), spin, skip ? then : null, actions?.(shown));
+    }, (t) => this.treasureSlot(t), spin, K ? () => this.skipTreasurePick(then) : skip ? then : null, actions?.(shown), K ? `Skip: ${this.skipPays(', ')}` : null);
   }
+
+  // skip-treasure (Price Tag): a skipped Treasure pick grows your stats for the rest of the run (carried like growth: grown)
+  skipTreasurePick(then = () => this.resume()) {
+    const K = this.mods.skipTreasure, G = this.grown, before = this.S.health;
+    G.bubbleDamage = (G.bubbleDamage || 0) + K.dmg;
+    G.fireRate = (G.fireRate || 0) + this.baseStats.fireRate * K.rate / 100;
+    G.health = (G.health || 0) + K.health;
+    if (this.S.health > before) this.heal(this.S.health - before, false, false);
+    this.health = Math.min(this.health, this.S.health);   // (health-to-shield keeps it at 1)
+    sfx.goldCoin();
+    const at = this.player.position;
+    this.fx.number(_flashAt.copy(at).setY(at.y + this.cfg.height * 1.6), this.skipPays('  '), '#ffd23a', 14);
+    then();
+  }
+  skipPays(gap) { const K = this.mods.skipTreasure; return [K.dmg && `+${K.dmg} Attack damage`, K.rate && `+${K.rate}% Fire rate`, K.health && `+${K.health} max Health`].filter(Boolean).join(gap); }
 
   // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast. Stacking a
   // stackable one you have (not levelling one) raises on-stack's stats for the run
   gain(t) {
-    const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats;
+    const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats, rerolls = this.mods.extraRerolls;
     if (stacked) for (const O of this.mods.onStack) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
     this.owned.add(t.id);
+    this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // treasure-reroll (Receipt): taken mid-act, its extra reroll comes now
     this.treasuresObtained++;
     // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
     if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);
