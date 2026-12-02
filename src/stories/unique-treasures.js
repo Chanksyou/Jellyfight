@@ -3,7 +3,7 @@
 // ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine).
 import { bus } from '../events.js';
 import { sfx } from '../sfx.js';
-import { compileTreasures } from '../content.js';
+import { CONTENT, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { G, V, give, hitJelly, near, ok, roachAt, setupFight, step, story, stub, tp, withElement } from './kit.js';
 
@@ -233,5 +233,75 @@ story('treasures/spread-statuses', {
     bus.emit('damage_taken', { targetId: plain.id, amount: 999, source: 'story' });
     return ok(dead.dead && near3.every(all) && none(fourth) && none(far) && !got.length && clacks[0] === 3 && clacks.length === n0
       && !!mistake('spread-statuses count=0'), { near: near3.map(has), fourth: has(fourth), far: has(far), clacks });
+  },
+});
+
+const modal = () => document.querySelector('.jf-modal');
+const skipBtn = () => modal().querySelector('[data-skip]'), rerollBtn = () => modal().querySelector('[data-act="reroll"]');
+const cardNames = () => [...modal().querySelectorAll('.jf-card')].map((c) => c.textContent).join('|');
+
+story('treasures/skip-treasure', {
+  about: 'skip-treasure (Price Tag): without it a chest pick has no Skip; with it the Skip button names what it gives, and a skip adds +1 Attack damage, +5% of the starting Fire rate and +3 max Health (healed too), kept into the next act; Store Coupon\'s extra pick still comes after a skip; skipping the Legendary pick pays too; nothing in it is a mistake.',
+  setup() { setupFight({ bubbles: false, lash: false }); step(2); },
+  play() {
+    const { run, menus } = G();
+    run.pickTreasure();
+    const none = !skipBtn();
+    modal().querySelector('.jf-card').click(); step(40);
+    give('priceTag'); step(1);
+    const s0 = { dmg: run.S.bubbleDamage, rate: run.S.fireRate, health: run.S.health, hp: run.health };
+    run.pickTreasure();
+    const words = skipBtn()?.textContent || '';
+    skipBtn().click(); step(40);
+    const s1 = { dmg: run.S.bubbleDamage - s0.dmg, rate: run.S.fireRate - s0.rate, health: run.S.health - s0.health, hp: run.health - s0.hp };
+    const want = run.baseStats.fireRate * 0.05;
+    // Store Coupon: the first chest of the act offers one more pick, even after a skip
+    run.actTreasuresOpened = 0; give('storeCoupon'); step(1);
+    run.pickTreasure();
+    skipBtn().click(); step(40);
+    const coupon = /Store Coupon/.test(modal().querySelector('h2')?.textContent || '') && !modal().hidden;
+    if (coupon) { skipBtn().click(); step(40); }
+    run.pickLegendary('A Legendary treasure', 'x', () => run.resume());
+    const dmg2 = run.S.bubbleDamage;
+    skipBtn()?.click(); step(40);
+    const legendary = Math.abs(run.S.bubbleDamage - dmg2 - 1) < 1e-9;
+    const kept = run.carryOver().grown.bubbleDamage >= 3;
+    menus.close();
+    return ok(none && /\+1 Attack damage, \+5% Fire rate, \+3 max Health/.test(words) && Math.abs(s1.dmg - 1) < 1e-9 && Math.abs(s1.rate - want) < 1e-9 && s1.health === 3 && s1.hp >= 3
+      && coupon && legendary && kept && !!mistake('skip-treasure dmg=0 rate=0 health=0'), { none, words, s1, want, coupon, legendary, kept });
+  },
+});
+
+story('treasures/treasure-reroll', {
+  about: 'treasure-reroll (Receipt): without it a chest pick has no Reroll; taking it mid-act gives a reroll at once (1 → 2); a chest\'s Reroll swaps the cards, spends a reroll (greyed out at 0) and isn\'t another chest opened; the Legendary pick rerolls too; the next act starts with 2; a reload keeps what was left; extra 1.5 is a mistake.',
+  setup() { setupFight({ bubbles: false, lash: false }); step(2); },
+  play() {
+    const { run, menus } = G();
+    run.pickTreasure();
+    const none = !rerollBtn();
+    menus.close(); run.ui.modal.hidden = true;
+    const r0 = run.rerolls;
+    // take the Receipt from a pick, as a player would
+    run.offer('A Treasure', 'x', [{ ...CONTENT.treasures.find((t) => t.id === 'receipt'), tier: null }]);
+    modal().querySelector('.jf-card').click(); step(40);
+    const now = run.rerolls, chests = run.chestsOpened;
+    run.pickTreasure();
+    const before = cardNames(), opened = run.chestsOpened;
+    let changed = false;
+    for (let i = 0; i < 2 && rerollBtn() && !rerollBtn().disabled; i++) { rerollBtn().click(); changed ||= cardNames() !== before; }
+    const spent = run.rerolls === 0 && rerollBtn().disabled && run.chestsOpened === opened && run.challenges.rerolls >= 2;
+    modal().querySelector('.jf-card').click(); step(40);
+    run.rerolls = 1;
+    run.pickLegendary('A Legendary treasure', 'x', () => run.resume());
+    const legendBefore = cardNames(); rerollBtn()?.click();
+    const legend = run.rerolls === 0 && cardNames() !== legendBefore;
+    skipBtn()?.click(); step(40);
+    run.carry = run.carryOver(); run.start();
+    const nextAct = run.rerolls;
+    run.rerolls = 1;
+    const kept = run.progress().rerolls;
+    menus.close();
+    return ok(none && r0 === 1 && now === 2 && chests >= 1 && changed && spent && legend && nextAct === 2 && kept === 1 && !!mistake('treasure-reroll extra=1.5'),
+      { none, r0, now, changed, spent, legend, nextAct, kept });
   },
 });
