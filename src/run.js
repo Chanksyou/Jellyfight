@@ -1927,7 +1927,7 @@ export class Run {
   // actions(shown): the pick's own buttons (treasureActions), given the cards as shown
   // skip-treasure (Price Tag): every Treasure pick has a Skip, and skipping pays (skipTreasurePick)
   offer(title, sub, choices, then = () => this.resume(), spin = null, skip = false, actions = null) {
-    const K = this.mods.skipTreasure, paid = K && [K.dmg && `+${K.dmg} Attack damage`, K.rate && `+${K.rate}% Fire rate`, K.health && `+${K.health} max Health`].filter(Boolean).join(', ');
+    const K = this.mods.skipTreasure;
     if (document.pointerLockElement) document.exitPointerLock();
     sfx.treasure();
     this.logOffer(spin?.kind === 'treasure' ? 'chest' : 'legendary', choices);
@@ -1937,7 +1937,7 @@ export class Run {
       if (t.evolution) { this.evolve(t, then); return; }   // (jelly types: an evolution in the Legendary pick)
       this.gain(t);
       then();
-    }, (t) => this.treasureSlot(t), spin, K ? () => this.skipTreasurePick(then) : skip ? then : null, actions?.(shown), K ? `Skip: ${paid}` : null);
+    }, (t) => this.treasureSlot(t), spin, K ? () => this.skipTreasurePick(then) : skip ? then : null, actions?.(shown), K ? `Skip: ${this.skipPays(', ')}` : null);
   }
 
   // skip-treasure (Price Tag): a skipped Treasure pick grows your stats for the rest of the run (carried like growth: grown)
@@ -1950,9 +1950,10 @@ export class Run {
     this.health = Math.min(this.health, this.S.health);   // (health-to-shield keeps it at 1)
     sfx.goldCoin();
     const at = this.player.position;
-    this.fx.number(_flashAt.copy(at).setY(at.y + this.cfg.height * 1.6), paid.replaceAll(', ', '  '), '#ffd23a', 14);
+    this.fx.number(_flashAt.copy(at).setY(at.y + this.cfg.height * 1.6), this.skipPays('  '), '#ffd23a', 14);
     then();
   }
+  skipPays(gap) { const K = this.mods.skipTreasure; return [K.dmg && `+${K.dmg} Attack damage`, K.rate && `+${K.rate}% Fire rate`, K.health && `+${K.health} max Health`].filter(Boolean).join(gap); }
 
   // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast. Stacking a
   // stackable one you have (not levelling one) raises on-stack's stats for the run
