@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v803 Prism Jelly's light-node crystals (the ones Crystal Web and Afterimage leave on the floor) are drawn three times bigger. The crystals circling its head are back to their old size.
+
 v802 adds the Plunder Jelly's attack and its hunting: the Doubloon (a spinning teal-and-gold coin), Wanted bugs with a teal compass ring that bring the next Treasure sooner, Broadside's extra coins and Cursed Doubloon's lucky or dull rolls, with their sounds (the jelly itself comes next).
 
 v801 adds the last two one-of-a-kind Epic Treasures: Price Tag (you can skip any Treasure pick, and each skip gives +1 Attack damage, +5% Fire rate and +3 max Health) and Receipt (a Reroll button on Treasure picks, with +1 reroll each act).
