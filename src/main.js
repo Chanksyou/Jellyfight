@@ -58,7 +58,7 @@ import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
 import { UI } from './ui.js';
 import { Run, makeBoss, DEV_KEY, devSession } from './run.js';
-import { progressCode, takeProgress } from './move-progress.js';
+import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
 import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
@@ -232,6 +232,7 @@ ui.innerHTML = `
     <div class="set-row"><span class="ui-label">Move progress</span><button class="ui-btn" data-act="move-copy">Copy code</button></div>
     <p class="ui-text">Safari and the home-screen app keep separate progress on a phone. Copy a code in one, then paste it in the other.</p>
     <div class="row"><input name="move-code" placeholder="Paste a code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ui-btn" data-act="move-in">Use code</button></div>
+    <div class="row"><button class="ui-btn ui-btn--ghost" data-act="move-undo" hidden>Undo last code</button></div>
   </div>
   <button class="ui-btn" data-act="install" hidden>${icon('install')}Install app</button>
   <div class="row dev-lock"><input type="password" name="dev-pass" placeholder="Dev password" autocomplete="off"><button class="ui-btn" data-act="dev-unlock">Unlock</button></div>
@@ -974,9 +975,20 @@ async function copyProgress() {
   try { await navigator.clipboard.writeText(code); moveNote.textContent = 'Code copied. Paste it in the other one.'; }
   catch { moveInput.value = code; moveInput.select(); moveNote.textContent = 'Copy the code in the box, then paste it in the other one.'; }
 }
+const moveUse = overlay.querySelector('[data-act="move-in"]'), moveUndo = overlay.querySelector('[data-act="move-undo"]');
+const askUse = (on) => { moveUse.dataset.sure = on ? '1' : ''; moveUse.textContent = on ? 'Replace progress here? Tap again' : 'Use code'; };
+try { moveUndo.hidden = !hasBackup(); } catch {}
+moveInput.addEventListener('input', () => askUse(false));
+// Use code replaces everything here, so it asks to be tapped twice (and Undo last code keeps what it replaced)
 function useProgress() {
+  if (!moveInput.value.trim()) { moveNote.textContent = 'Paste a code in the box first.'; return; }
+  if (!moveUse.dataset.sure) { askUse(true); return; }
+  askUse(false);
   try { takeProgress(moveInput.value); location.reload(); }
   catch (e) { moveNote.textContent = e instanceof SyntaxError || e.name === 'InvalidCharacterError' ? 'That code is broken: copy it again.' : e.message + '.'; }
+}
+function undoLastCode() {
+  try { undoProgress(); location.reload(); } catch (e) { moveNote.textContent = 'Nothing to undo.'; }
 }
 // the sheets over the menu (Settings, Trophies), under one scrim
 const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), dev: overlay.querySelector('.menu-dev') };
@@ -1020,6 +1032,7 @@ overlay.addEventListener('click', (e) => {
   }
   else if (b.dataset.act === 'move-copy') copyProgress();
   else if (b.dataset.act === 'move-in') useProgress();
+  else if (b.dataset.act === 'move-undo') undoLastCode();
   else if (b.dataset.act === 'settings') openSheet('settings');
   else if (b.dataset.act === 'trophies') openSheet('trophies');
   else if (b.dataset.act === 'sheet-close') openSheet(null);
