@@ -1,1 +1,0 @@
-marks the bugs a Treasure or jelly needs killed on the minimap, each in its own shape: the Chore List's gold target is a gold ring round a hole, and the Plunder Jelly's Wanted bug is a teal compass star (an Elite that is Wanted gets the star over its diamond). Ordinary bugs still get no dots.
