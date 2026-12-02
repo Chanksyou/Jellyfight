@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v812 makes Move progress's Use code ask to be tapped twice before it replaces the progress here, and adds Undo last code to put back the save a code replaced.
+
 v811 adds the jelly's stats (Attack damage, Fire rate, Range, Area, Toughness, Mobility, plus Luck, Shield and others once they change) to the pause menu.
 
 v810 marks the bugs a Treasure or jelly needs killed on the minimap, each in its own shape: the Chore List's gold target is a gold ring round a hole, and the Plunder Jelly's Wanted bug is a teal compass star (an Elite that is Wanted gets the star over its diamond). Ordinary bugs still get no dots.
