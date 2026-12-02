@@ -148,6 +148,14 @@ export class Gadgets {
     this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.006).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: gold, toneMapped: false })));
     this.bountyMark.visible = false;
     this.group.add(this.bountyMark);
+    // the Plunder Jelly's Wanted bug: a flat teal compass ring with four gold points turning over it (not the bounty's gold diamond)
+    const wc = LOOK.color('wanted-color', '#4de0c8'), wr = LOOK.num('wanted-ring-radius', 0.012), wm = new THREE.MeshBasicMaterial({ color: LOOK.color('wanted-tick', '#ffe680'), toneMapped: false });
+    this.wantedMark = new THREE.Group();
+    this.wantedMark.add(new THREE.Mesh(new THREE.TorusGeometry(wr, wr * 0.12, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: wc, toneMapped: false })));
+    const tick = new THREE.ConeGeometry(wr * 0.22, wr * 0.55, 4).rotateZ(-Math.PI / 2).translate(wr * 1.3, 0, 0);
+    for (let k = 0; k < 4; k++) this.wantedMark.add(new THREE.Mesh(tick.clone().rotateY(k * Math.PI / 2), wm));
+    this.wantedMark.visible = false;
+    this.group.add(this.wantedMark);
     this.ghostColor = LOOK.color('ghost', '#b4ffd6');   // glow-in-the-dark green: friendly and cool, never a hostile colour
     this.house = new HouseGadgets(this);   // the swatter, bath bombs, puddles and the disco ball
     this.legends = new TreasureLegends(this);   // the Snooze clock, the Cradle's steel ball, Bloody Fangs' heartbeat
@@ -187,6 +195,7 @@ export class Gadgets {
     this.legends?.reset();
     this.lampPool.forEach((g) => { g.visible = false; });
     this.bountyId = null; this.bountyBug = null; this.bountyMark.visible = false;
+    this.wantedId = null; this.wantedBug = null; this.wantedMark.visible = false; this.enemies.wanted = null;
     for (const g of this.ghosts || []) this.fx.free(g.m);
     this.ghosts = [];
   }
@@ -243,6 +252,34 @@ export class Gadgets {
       this.bountyMark.position.copy(b.pos).y += (b.T.fly ? b.r * 1.6 : b.r * 3.4) + (this.looks.quiet ? 0 : Math.sin(this.clock * 4) * 0.004);
       this.bountyMark.rotation.y += dt * 3;
     }
+  }
+  // wanted (the Plunder Jelly): now and then a bug is Wanted (an awake Elite first, with wanted-up elites=#true); run.js wantedKill pays it.
+  // Never the bounty's bug while another will do. enemies.wanted: the bug, for wanted-up vuln (enemies.js applyDamage)
+  tickWanted(dt, M) {
+    const W = M.wanted, U = M.wantedUp, e = this.wantedBug, cd = M.cooldownScale ?? 1;
+    if (e && (e.dead || !W)) this.wantedPaid(null);
+    if (W && !this.wantedBug && this.every('wanted', dt, W.every * U.every * cd, W.every * U.every * cd * 0.3)) {
+      const live = this.enemies.list.filter((x) => !x.dead && !x.under && !x.boss && (x.proxy ? U.elites && !x.proxy.immune : true));
+      const elites = live.filter((x) => x.proxy), bugs = live.filter((x) => !x.proxy && x !== this.bountyBug);
+      const from = elites.length ? elites : bugs.length ? bugs : live.filter((x) => !x.proxy);
+      const pick = from[(Math.random() * from.length) | 0];
+      if (pick) { this.wantedBug = this.enemies.wanted = pick; this.wantedId = pick.id; sfx.wantedMark?.(); }
+    }
+    const b = this.wantedBug;
+    this.wantedMark.visible = !!b;
+    if (b) {
+      this.wantedMark.position.copy(b.pos).y += (b.proxy ? b.r * 1.3 : b.T.fly ? b.r * 1.6 : b.r * 3.4) + (this.looks.quiet ? 0 : Math.sin(this.clock * 3 + 1) * 0.003);
+      this.wantedMark.scale.setScalar(b.proxy ? Math.max(1, b.r / 0.02) : 1);
+      if (!this.looks.quiet) this.wantedMark.rotation.y += dt * 2.2;
+    }
+  }
+  // the Wanted bug is gone: c, where it was killed (a burst of coin glints), or null when it just went
+  wantedPaid(c) {
+    this.wantedBug = this.wantedId = this.enemies.wanted = null; this.wantedMark.visible = false;
+    if (!c) return;
+    this.fx.burst(c, ['#4de0c8', '#ffe680', '#ffffff'], 14, 0.004, 0.45);
+    this.fx.ring(c.clone(), 0x4de0c8, 0.05, 0.3);
+    sfx.wantedClear?.();
   }
   bountyPaid(c) {
     this.bountyBug = null; this.bountyId = null; this.bountyMark.visible = false;
@@ -308,7 +345,7 @@ export class Gadgets {
     for(const m of [this.bathReady,this.mirrorReady,this.mirrorSheen,this.mirrorShards,this.mirrorShell]){m.visible=on;if(on)m.position.copy(at);}
     this.bulbs.forEach((b) => { b.visible = on; });
     this.beam.visible = this.aura.visible = this.mouse.visible = on;
-    this.lampPool[0].visible = this.bountyMark.visible = this.bombPool[0].visible = this.rocketPool[0].visible = on;   // night-light, bounty, bomb and rocket shaders, compiled up front too
+    this.lampPool[0].visible = this.bountyMark.visible = this.wantedMark.visible = this.bombPool[0].visible = this.rocketPool[0].visible = on;   // night-light, bounty, bomb and rocket shaders, compiled up front too
     this.house.warm(on, at);
     this.props.warm(on, at);
     this.companions.warm(on);
@@ -318,7 +355,7 @@ export class Gadgets {
       this.rockets?.forEach((r) => { r.mesh.visible = true; });
     }
     if (on) {
-      this.lampPool[0].position.copy(at); this.bountyMark.position.copy(at);
+      this.lampPool[0].position.copy(at); this.bountyMark.position.copy(at); this.wantedMark.position.copy(at);
       this.bombPool[0].position.copy(at); this.rocketPool[0].position.copy(at);
       this.mouse.position.copy(at);
       this.bulbs.forEach((b) => b.position.copy(at));
@@ -434,6 +471,7 @@ export class Gadgets {
     this.tickWhirls(dt);
     this.tickLights(dt, M, feet);
     this.tickBounty(dt, M, feet);
+    this.tickWanted(dt, M);
     this.tickGhosts(dt, M, power);
     this.tickBombs(dt);
     this.tickRockets(dt);

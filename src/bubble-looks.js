@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import * as fireLooks from './fire-looks.js';
 import { batcher } from './batch.js';
+import { juice } from './juice.js';
 import { LOOK } from './look.js';
 
 const Z = new THREE.Vector3(0, 0, 1);
@@ -124,6 +125,12 @@ export class BubbleLooks {
     };
     // the Prism Jelly's Light Beam (content/look.css --prism-*; the beam itself is prism-beam.js): its gather, launch and contact
     this.prism = { color: C(LOOK.color('prism-color', '#a8f4ff')), core: C(LOOK.color('prism-core', '#ffffff')), violet: C(LOOK.color('prism-violet', '#b69cff')) };
+    // the Plunder Jelly's Doubloon (content/look.css --plunder-*): a spinning coin, a sea-teal face in a pale gold rim
+    const PL = this.plunder = {
+      color: C(LOOK.color('plunder-color', '#4de0c8')), rim: C(LOOK.color('plunder-rim', '#ffe680')), core: C(LOOK.color('plunder-core', '#e8fff8')),
+      trail: C(LOOK.color('plunder-trail', '#9ff0dc')), spin: LOOK.num('plunder-spin-speed', 26), trailLife: LOOK.num('plunder-trail-life', 0.14),
+    };
+    const coin = new THREE.CylinderGeometry(1, 1, 0.22, 18).rotateX(Math.PI / 2);   // its faces look along local z
     const ball = new THREE.IcosahedronGeometry(1, 2);
     const boil = (m, o) => (fx?.showcase ? fireLooks.churn(m, o) : m);
     const flake = new THREE.CircleGeometry(1, 6), crystal = new THREE.OctahedronGeometry(1, 0), iceMat = new THREE.MeshStandardMaterial({ color: 0xaee6ff, emissive: 0x1a8aff, emissiveIntensity: 1.3, roughness: 0.08, metalness: 0.3, flatShading: true });
@@ -173,6 +180,11 @@ export class BubbleLooks {
         [crystal, lit(SG.core), { name: 'dart', s: [0.42, 0.42, SG.length] }],
         [ball, lit(SG.color, 0.45, true), { name: 'halo', s: [1.1, 1.1, SG.length * 0.7] }],
         [tongue, lit(SG.trail, 0.5, true), { name: 'ribbon', s: [0.55, 0.55, SG.length * 1.4], at: [0, 0, -0.4] }],
+      ],
+      plunder: [   // a gold rim round a teal face, tumbling end over end as it flies (shape), a soft teal halo round it
+        [coin, lit(PL.rim), { name: 'rim', s: [1.15, 1.15, 1] }],
+        [coin, lit(PL.color), { name: 'face', s: [0.78, 0.78, 1.25] }],
+        [ball, lit(PL.color, 0.35, true), { name: 'halo', s: [1.7, 1.7, 1.7] }],
       ],
       glitter: [
         // a clear bauble with a hot pink heart and glitter swirling round inside it
@@ -262,7 +274,7 @@ export class BubbleLooks {
   // each element's own colours for its gather, launch and contact: [main, bright accent]
   tones(el) {
     const F = this.fire;
-    return { fire: [F.flame, F.core], lightning: [COL.bolt, COL.spark], ice: [COL.frost, COL.snow], acid: [COL.acid, COL.drip], poison: [this.pz.blob, this.pz.bright], glitter: [COL.glitter[0], COL.glitter[1]], signal: [this.sig.color, this.sig.core], prism: [this.prism.color, this.prism.core] }[el] || [COL.snow, COL.snow];
+    return { fire: [F.flame, F.core], lightning: [COL.bolt, COL.spark], ice: [COL.frost, COL.snow], acid: [COL.acid, COL.drip], poison: [this.pz.blob, this.pz.bright], glitter: [COL.glitter[0], COL.glitter[1]], signal: [this.sig.color, this.sig.core], prism: [this.prism.color, this.prism.core], plunder: [this.plunder.color, this.plunder.rim] }[el] || [COL.snow, COL.snow];
   }
 
   // anticipation: motes of the element drawn in to the bell, tighter and brighter as `k` nears 1
@@ -317,6 +329,10 @@ export class BubbleLooks {
     } else if (el === 'signal') {   // a crisp ping: a bright point, a cool ring of light opening round it
       glow.emit(pos, a, r * 6, r * 4, 0.14, 0.6);
       this.fx.ring(_p.copy(pos), this.sig.color.getHex(), r * 5, 0.25);
+    } else if (el === 'plunder') {   // a clink: a gold flash, a teal ring opening, gold glints flung off it
+      glow.emit(pos, b, r * 5, r * 2, 0.1, 0.9);
+      this.fx.ring(_p.copy(pos), this.plunder.color.getHex(), r * 4.5, 0.22);
+      for (let k = 0; k < 6; k++) glow.emit(pos, k % 2 ? this.plunder.rim : this.plunder.core, r * 0.45, 0, 0.3 + Math.random() * 0.2, 1, _v.randomDirection().multiplyScalar(0.12 + Math.random() * 0.1), 0.8);
     } else if (el === 'prism') {   // a crisp point of light (the 4-point star is the beam's: bubbles.js beam), cool cyan opening round it
       glow.emit(pos, a, r * 5, r * 3, 0.12, 0.7);
       glow.emit(pos, this.prism.violet, r * 3, r * 6, 0.18, 0.35);
@@ -679,6 +695,14 @@ export class BubbleLooks {
         U.ribbon.scale.z = SG.length * (1.3 + 0.2 * Math.sin(t * 27 + w));
         glow.hold(m.position, SG.color, r * 3, 0.35);
         if (tick) for (let k = 0; k < steps; k++) glow.emit(along(k), k % 2 ? SG.trail : SG.color, r * 1.2, r * 0.2, SG.trailLife, 0.55);   // a short cyan-violet ribbon
+        break;
+      }
+      case 'plunder': {
+        const PL = this.plunder, a = juice.calm ? 0.6 : t * PL.spin + w;   // the coin flips end over end (held at a tilt in Reduce effects)
+        U.rim.rotation.x = U.face.rotation.x = a;
+        U.halo.scale.setScalar(1.6 + 0.15 * Math.sin(t * 30 + w));
+        glow.hold(m.position, PL.color, r * 3, 0.3);
+        if (tick) for (let k = 0; k < steps; k++) glow.emit(along(k), k % 2 ? PL.rim : PL.trail, r * 1.1, r * 0.2, PL.trailLife, 0.5);   // a short teal and gold streak
         break;
       }
       case 'glitter': {

@@ -185,6 +185,12 @@ The Summoner Jelly type's attack: a fast dart of light. The bug it hits is Signa
 **Light Beam**:
 The Prism Jelly type's attack: an instant line of light to the nearest bug, up to 10% harder at the end of Range. On a Crit it splits into 2 rays that each hit a bug just behind for 45% of the hit.
 
+**Doubloon**:
+The Plunder Jelly type's attack: a fast spinning coin aimed at the nearest bug.
+
+**Wanted**:
+A bug the Plunder Jelly marks with a teal compass ring, one at a time. Killing it brings the next Treasure in the room sooner and gives a short burst of Fire rate (Hot Hand). Not the same as Chore List's gold target or Sticky Note's mark.
+
 **Little jelly**:
 What Jelly Mould sets down on the floor: it fires your jelly type's attack for a while and ordinary bugs nearer it than you go for it. The Summoner Jelly starts with Jelly Mould, and its Attack upgrades give little jellies Elements (Fire, Ice, Poison) or let you power yourself with them.
 

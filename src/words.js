@@ -1048,6 +1048,10 @@ export function newMods() {
     onTreasure: [],                  // on-treasure: { effects } done round you as you touch a Treasure in the room (run.js treasureOpened)
     onTreasureStats: null,           // on-treasure-stats: { health, shield, shieldMost } for the act on each Treasure touched (run.js treasureOpened)
     treasureSave: null,              // treasure-save: { health } once an act, a Treasure given up holds the last of your Health (run.js hurt)
+    wanted: null,                    // wanted: { every, pull, rate, time } a bug Wanted now and then (gadgets.js tickWanted, run.js wantedKill)
+    wantedUp: { every: 1, vuln: 0, elites: false, eliteDrop: 0, cooldown: 0 },   // wanted-up: every multiplies, the rest add (elites: any)
+    rollDamage: null,                // roll-damage: { chance, high, low } each hit of your main attack rolls high or low (bubbles.js strike)
+    broadside: null,                 // broadside: { every, most, spread } every Nth volley fires more, one per Epic or Legendary owned (bubbles.js elementVolley)
     // the one-of-a-kind Epic Treasures (Feather, Step Stool, Cheese Wedge...)
     fallScale: 1,                    // fall-slow (Feather): your falling speed is this share of usual (player.js)
     highDamage: null,                // high-damage (Step Stool): { step, per, most } hits do more the higher you are above the bug (enemies.js)
@@ -1067,7 +1071,7 @@ const scopes = (by, where) => {
   if (!BY.includes(by)) throw new Error(`${where}: by= must be one of ${BY.join(', ')}`);
   return by === 'all' ? ['bubbles', 'tentacles', 'splash'] : [by];
 };
-const ELEMENT_IDS = ['fire', 'lightning', 'ice', 'acid', 'wind', 'glitter', 'poison', 'signal', 'prism'];   // poison: the Poison jelly type's attack only (it replaces acid there); signal: the Summoner Jelly's; prism: the Prism Jelly's Light Beam
+const ELEMENT_IDS = ['fire', 'lightning', 'ice', 'acid', 'wind', 'glitter', 'poison', 'signal', 'prism', 'plunder'];   // poison: the Poison jelly type's attack only (it replaces acid there); signal: the Summoner Jelly's; prism: the Prism Jelly's Light Beam; plunder: the Plunder Jelly's Doubloon
 const TURRET_ELEMENTS = ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter'];   // what turret-element can give a little jelly
 
 // The statuses a bug can have, as status-damage, status-taken and on-kill-of name them. Each has a
@@ -1110,6 +1114,9 @@ export const ELEMENT_BASE = {
   // round on a Crit kill (Shatter Light); linger s the beam hangs, hitting bugs that cross it for lingerDps x the hit a
   // second (Ribbon Beam); every burstEvery-th volley is `burst` beams 0.1 s apart for burstDmg each (Burst Ray); a
   // Crit Stuns bugs within dazzle m for dazzleStun s (Dazzle)
+  // the Plunder Jelly's Doubloon (docs/jelly-types/types/plunder.md): a plain fast coin, 0.72 m/s; its upgrades are words
+  // (roll-damage, broadside, wanted-up), not numbers here
+  plunder: { speed: 1.26 },
   prism: { beam: 1, far: 0.1, rays: 2, rayDmg: 0.45, rayReach: 0.18, rayAngle: 28, bounce: 0, bounceReach: 0.25, bounceMore: 0.3, farthest: 0, killRays: 0, linger: 0, lingerDps: 0.8, lingerTick: 0.2, burst: 0, burstEvery: 0, burstDmg: 0.6, burstGap: 0.1, dazzle: 0, dazzleStun: 0.8 },
 };
 // element-up numbers that add (the rest multiply)
@@ -1767,6 +1774,42 @@ export const TREASURE_WORDS = {
   'elite-bonus': { doc: 'Every `every`th Elite you beat leaves a second treasure beside the first (the count runs from when you take it, across acts).', props: { every: 2 }, make: (_, p) => (m) => { m.eliteBonus = { every: p.every }; } },
   'more-treasures': { doc: 'Each treasure that turns up in the room on the schedule has a `percent`% chance to bring another one, a little after it goes (so about `percent`% more treasures). Copies add.', args: ['percent'], make: ([n]) => (m) => { m.moreTreasures += n / 100; } },
   // the Plunder Jelly's Treasure picks and hoard (docs/jelly-types/types/plunder.md)
+  wanted: {
+    doc: 'Every `every` s, if no bug is Wanted, an ordinary bug is (a teal compass ring over it). Killing it brings the next Treasure that turns up in the room `pull` s sooner and gives +`rate`% Fire rate for `time` s (Hot Hand).',
+    props: { every: 15, pull: 4, rate: 25, time: 4 },
+    make: (_, p) => {
+      if (!(p.every > 0 && p.pull >= 0 && p.rate >= 0 && p.time >= 0)) throw new Error('wanted: every must be above 0, pull, rate and time 0 or more');
+      return (m) => { m.wanted = { ...p }; };
+    },
+  },
+  'wanted-up': {
+    doc: 'Raises wanted: a bug is Wanted `every` times as often apart (0.5: twice as often), a Wanted bug takes `vuln` (0.4 = 40%) more damage, `elites=#true` marks an awake Elite first when there is one, a Wanted Elite killed has an `elite-drop` chance (yours) to leave an extra Treasure, and a Wanted kill takes `cooldown` s off every Treasure cooldown. every multiplies, the rest add.',
+    props: { every: 1, vuln: 0, elites: false, 'elite-drop': 0, cooldown: 0 },
+    make: (_, p) => {
+      if (!(p.every > 0 && p.vuln >= 0 && p['elite-drop'] >= 0 && p['elite-drop'] <= 1 && p.cooldown >= 0)) throw new Error('wanted-up: every must be above 0, vuln and cooldown 0 or more, elite-drop in [0, 1]');
+      return (m) => {
+        const U = m.wantedUp;
+        U.every *= p.every; U.vuln += p.vuln; U.elites ||= p.elites; U.eliteDrop = Math.min(1, U.eliteDrop + p['elite-drop']); U.cooldown += p.cooldown;
+        if (p['elite-drop'] > 0) m.chancy = true;
+      };
+    },
+  },
+  'roll-damage': {
+    doc: 'Each hit of your main attack (not little jellies\') rolls: a `chance` (yours) to do `high` times its damage, else `low` times.',
+    props: { chance: 0.7, high: 1.35, low: 0.5 },
+    make: (_, p) => {
+      if (!(p.chance > 0 && p.chance <= 1 && p.high > 0 && p.low > 0)) throw new Error('roll-damage: chance must be in (0, 1], high and low above 0');
+      return (m) => { m.rollDamage = { ...p }; m.chancy = true; };
+    },
+  },
+  broadside: {
+    doc: 'Every `every`th volley of your main attack fires 1 more shot per Epic or Legendary Treasure you own (evolutions too), up to `most`, fanned across `spread` degrees.',
+    props: { every: 6, most: 6, spread: 28 },
+    make: (_, p) => {
+      if (!(Number.isInteger(p.every) && p.every >= 1 && Number.isInteger(p.most) && p.most >= 1 && p.spread >= 0)) throw new Error('broadside: every and most must be whole numbers, 1 or more, and spread 0 or more');
+      return (m) => { m.broadside = { ...p }; };
+    },
+  },
   'treasure-respin': {
     doc: 'Treasure picks (not the Boss\'s Legendary pick) get `count` Re-spins: a Re-spin rolls new Treasures and plays the Spin again, each one with `luck` more Luck than the last. Copies add.',
     args: ['count'],
