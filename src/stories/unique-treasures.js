@@ -2,6 +2,7 @@
 // words they brought: fall-slow (Feather), high-damage (Step Stool), focus-ramp copies adding (Dartboard),
 // ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine).
 import { bus } from '../events.js';
+import { sfx } from '../sfx.js';
 import { compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { G, V, give, hitJelly, near, ok, roachAt, setupFight, step, story, stub, tp, withElement } from './kit.js';
@@ -182,5 +183,55 @@ story('treasures/attack-scale', {
       && near1(both.rate, 1) && near1(both.dmg, 1.125) && near1(both.size, 1.5) && near1(both.fire, 1.125)
       && near1(tent.speed, 2) && near1(tent.dmg, 0.45)
       && !!mistake('attack-scale') && !!mistake('attack-scale rate=0'), { m: r(m), both: r(both), tent: r(tent) });
+  },
+});
+
+story('treasures/idle-flash', {
+  about: 'idle-flash (Camera Flash): with nothing in range the charge fills to 3 s; the next attack flashes a bug 20 cm away for 5x Attack damage and Stuns it 1.2 s, a bug 40 cm away is untouched, and the charge starts again; 1.5 s charged does 2.5x and 0.6 s; the slow Prism Jelly fighting nonstop never charges; min at or above charge is a mistake.',
+  setup() { setupFight({ types: 'normal', lash: false }); give('cameraFlash'); step(2); },
+  play() {
+    const { run } = G(), log = [];
+    const off = bus.on('damage_taken', (d) => { if (d.source === 'flash') log.push(d); });
+    try {
+      step(260);
+      const full = +run.flashT.toFixed(2);
+      const a = roachAt(0, -0.2), far = roachAt(0.4, 0.05);
+      step(120, () => log.length > 0);
+      const hit = log.map((d) => d.targetId), dmg = +(log[0]?.amount / run.S.bubbleDamage).toFixed(3), stun = +a.stunT.toFixed(2), after = run.flashT;
+      // half a charge
+      log.length = 0; a.stunT = 0; step(40);
+      run.flashT = 1.5; run.bubbles.timer = 1; step(3, () => log.length > 0);
+      const half = +(log[0]?.amount / run.S.bubbleDamage).toFixed(3), halfStun = +a.stunT.toFixed(2);
+      // the Prism Jelly, always firing at a bug in range: never charges past min
+      setupFight({ types: 'prism', lash: false }); give('cameraFlash'); roachAt(0, -0.15); step(2);
+      let most = 0;
+      step(360, () => { most = Math.max(most, run.flashT); });
+      return ok(full === 3 && hit.length === 1 && hit[0] === a.id && !hit.includes(far.id) && dmg === 5 && stun >= 1.1 && after < 0.1
+        && half === 2.5 && halfStun >= 0.5 && halfStun <= 0.6 && most < 0.25 && !!mistake('idle-flash min=3') && !!mistake('idle-flash radius=0'),
+      { full, hit: hit.length, dmg, stun, after, half, halfStun, most: +most.toFixed(3) });
+    } finally { off(); }
+  },
+});
+
+story('treasures/spread-statuses', {
+  about: 'spread-statuses count=3 range=0.2 (Domino): a bug dying Marked, Chilled, Burning, with 3 Poison stacks and 2 Bleed stacks passes all of them to the 3 nearest bugs within 20 cm, not a 4th a little farther, one 32 cm away or an Elite beside it; a bug dying with no status passes nothing; count 0 is a mistake.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('domino'); step(2); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles, L = run.lash, clacks = [];
+    stub(sfx, 'dominoClack', (n) => clacks.push(n));
+    const dead = roachAt(0, -0.25, { still: true, hp: 5 });
+    const at = (dx, dz) => roachAt(dx, -0.25 + dz);
+    const near3 = [at(0.07, 0), at(-0.08, 0), at(0, -0.09)], fourth = at(0.12, -0.12), far = at(0.32, 0);
+    const got = [], elite = enemies.addProxy({ position: dead.pos.clone().add(V(0, 0, 0.05)), r: 0.03, damage: (n) => got.push(n) });
+    bus.emit('status_applied', { targetId: dead.id, status: 'mark', duration: 4, more: 0.5 });
+    bus.emit('status_applied', { targetId: dead.id, status: 'chill', duration: 3 });
+    B.ignite(dead, 10, null); B.poison(dead, 10, null, 3); L.bleed(dead, 2, { stacks: 5, dps: 0.25, time: 3 }, 10);
+    bus.emit('damage_taken', { targetId: dead.id, amount: 999, source: 'story' });
+    const has = (e) => ({ mark: e.markT > 0, chill: e.chillT > 0, burn: B.burning.get(e)?.t > 0, poison: B.poisoned.get(e)?.n === 3, bleed: L.venom.get(e)?.stacks === 2 });
+    const all = (e) => Object.values(has(e)).every(Boolean), none = (e) => !Object.values(has(e)).some(Boolean);
+    const plain = roachAt(0.05, 0.1, { still: true, hp: 5 }), n0 = clacks.length;
+    bus.emit('damage_taken', { targetId: plain.id, amount: 999, source: 'story' });
+    return ok(dead.dead && near3.every(all) && none(fourth) && none(far) && !got.length && clacks[0] === 3 && clacks.length === n0
+      && !!mistake('spread-statuses count=0'), { near: near3.map(has), fourth: has(fourth), far: has(far), clacks });
   },
 });
