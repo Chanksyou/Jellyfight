@@ -150,6 +150,26 @@ story('types/prism-pick-card-attacks', {
 
 // --- its Attack upgrades ---------------------------------------------------------------------------
 
+story('types/prism-rear-beam-stays-straight', {
+  about: 'A Light Beam fired straight behind you by rear-shot (Bubble Wand) is one line back: a Crit on it splits into no rays and a Backboard on it bounces nowhere, so a bug beside the line is not hit.',
+  setup: () => setup(),
+  play() {
+    quiet(); noCrit(); step(2);
+    const { run } = G(), B = run.bubbles, log = record('damage_taken');
+    const { player } = G(), front = roachAt(0, -0.12), dir = front.pos.clone().sub(B.origin).setY(0).normalize();
+    const v = dir.clone().applyAxisAngle(Y, 28 * Math.PI / 180), side = roachAt(front.pos.x - player.position.x + v.x * 0.12, front.pos.z - player.position.z + v.z * 0.12);
+    run.bubbles.sureCrits = 1;
+    const home = [front, side].map((e) => e.pos.clone());
+    fire(front, 12, { range: 0.4 });   // (the same beam, not a rear one, does split)
+    const split = onBug(log, side).length;
+    [front, side].forEach((e, i) => e.pos.copy(home[i]));   // (the first beam shoved them)
+    run.bubbles.sureCrits = 1;
+    fire(null, 12, { dir, rear: true, range: 0.4 });
+    const rear = onBug(log, front).pop(), aside = onBug(log, side).length - split;
+    return ok(!!rear?.feedback?.crit && split === 1 && aside === 0, { crit: !!rear?.feedback?.crit, aside, split });
+  },
+});
+
 story('types/prism-backboard-bounces', {
   about: 'Backboard: a Light Beam goes on past the bug it hit to the wall behind and bounces off it at the nearest bug within 25 cm of where it landed, for 30% more damage, with a ricochet ping; without it, the beam stops at the bug.',
   setup: () => setup(),
