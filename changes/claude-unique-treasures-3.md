@@ -1,0 +1,1 @@
+adds two more one-of-a-kind Epic Treasures: Camera Flash (while your attack waits with nothing to hit it charges for up to 3 s, then your next attack lets off a flash that hits bugs within 30 cm for up to 5x Attack damage and Stuns them for 1.2 s) and Domino (a kill copies the bug's statuses to the 3 nearest bugs within 20 cm).

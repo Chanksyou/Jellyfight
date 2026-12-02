@@ -698,7 +698,7 @@ export class Enemies {
     this.byId.delete(e.id);
     this.scene.remove(e.root);
     if (!e.proxy) e.pos = e.pos.clone();   // keep the gameplay death position while feedback moves the body
-    bus.emit('enemy_killed', { targetId: e.id, type: e.type, elite: !!e.elite, pos: this.center(e), floor: e.pos.y, r: e.r, xp: e.T.xp, silent, golden: !!e.lastGolden, chilled: e.chillT > 0, element: e.lastElement, dir: e.lastDir, by: e.lastBy, source: e.lastSource, crit: !!e.lastCrit, overkill: e.lastOverkill || 0, slam: !!e.lastSlam, sliced: !!e.wasSliced, trapped: (e.trapT || 0) > 0, statuses: this.statusesOf(e), body: e.proxy ? null : e.root,
+    bus.emit('enemy_killed', { targetId: e.id, type: e.type, elite: !!e.elite, pos: this.center(e), floor: e.pos.y, r: e.r, xp: e.T.xp, silent, golden: !!e.lastGolden, chilled: e.chillT > 0, element: e.lastElement, dir: e.lastDir, by: e.lastBy, source: e.lastSource, crit: !!e.lastCrit, overkill: e.lastOverkill || 0, slam: !!e.lastSlam, sliced: !!e.wasSliced, trapped: (e.trapT || 0) > 0, statuses: this.statusesOf(e), bug: e, body: e.proxy ? null : e.root,
       remains: e.deathMotion ? { root: e.root, mesh: e.mesh, parts: e.deathParts, rig: e.deathRig, style: e.deathMotion, weight: e.deathWeight || 'mid', r: e.r, velocity: e.vel,
         floor: this.world.cast(S.o.copy(e.pos).setY(e.pos.y + 0.005), DOWN, 3, null, false, FLOOR_HIT)?.point.y ?? e.pos.y } : null });
     this.models.release(e.model);

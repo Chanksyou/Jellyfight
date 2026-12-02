@@ -1227,6 +1227,20 @@ export class Bubbles {
     this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1), pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0 });
   }
 
+  // spread-statuses (Domino): `to` takes `from`'s Burn, Poison and Frostbite as they stand (stacks, power, time left);
+  // true if it had any
+  copyStatuses(from, to) {
+    let any = false;
+    for (const M of [this.burning, this.poisoned, this.frostbitten]) {
+      const S = M.get(from);
+      if (!(S?.t > 0)) continue;
+      const had = M.get(to);
+      M.set(to, { ...S, tick: had?.tick ?? S.tick, n: Math.max(S.n ?? 0, had?.n ?? 0) || undefined, t: Math.max(S.t, had?.t ?? 0) });
+      any = true;
+    }
+    return any;
+  }
+
   // a charged lightning shot lands: a ring out to `S.strike` and a bolt to every bug inside it
   // (except `skip`), `S.dmg` times the shot's damage each
   strikeAround(p, S, dmg, skip) {

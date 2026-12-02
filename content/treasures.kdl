@@ -624,3 +624,9 @@ treasure "metronome" name="Metronome" icon="🎼" rarity="epic" stack=1 attack=#
 treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" stack=1 attack=#true text="2x Fire rate. Attacks do 0.45x Attack damage." {
     attack-scale rate=2 dmg=0.45
 }
+treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" stack=1 attack=#true text="While not attacking: charges for up to 3 s. Next attack: a flash hits bugs within 30 cm for up to 5x Attack damage and Stuns them for 1.2 s." {
+    idle-flash charge=3 radius=0.3 dmg=5 stun=1.2 min=0.25
+}
+treasure "domino" name="Domino" icon="🀄" rarity="epic" stack=1 text="On a kill: copies the bug's statuses to the 3 nearest bugs within 20 cm. Not Elites or the Boss." {
+    spread-statuses count=3 range=0.2
+}

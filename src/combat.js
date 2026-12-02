@@ -191,6 +191,14 @@ export class Lash {
     this.venom.set(e, B);
   }
 
+  // spread-statuses (Domino): `to` takes `from`'s Bleed as it stands; true if it had any
+  copyBleed(from, to) {
+    const V = this.venom.get(from), had = this.venom.get(to);
+    if (!(V?.t > 0)) return false;
+    this.venom.set(to, { stacks: Math.max(V.stacks, had?.stacks ?? 0), perStack: Math.max(V.perStack, had?.perStack ?? 0), t: Math.max(V.t, had?.t ?? 0), tick: had?.tick ?? V.tick });
+    return true;
+  }
+
   tickVenom(dt) {
     for (const [e, V] of this.venom) {
       if (e.dead || (V.t -= dt) <= 0) { this.venom.delete(e); continue; }

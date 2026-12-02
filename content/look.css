@@ -451,6 +451,9 @@
   --treasure-feather: #e6f7ff;     /* Feather (fall-slow): the pale motes that drift up past you as you fall */
   --feather-mote-every: 0.08;      /* s between them */
   --treasure-doorstop: #6be7ff;    /* Doorstop (wall-spring): the flash and streaks where you spring off a wall */
+  --treasure-cameraFlash: #f4fdff; /* Camera Flash (idle-flash): the light the bell gathers and the flash */
+  --flash-ring-life: 0.32;         /* s the flash's ring takes to spread to its edge and fade */
+  --treasure-domino: #a7e4ff;      /* Domino (spread-statuses): the streak from a dead bug to each bug its statuses go to */
   --xp-pull-bend: 0.008;
   --xp-pull-stretch: 0.8;
   --xp-feedback-gap: 0.075;
