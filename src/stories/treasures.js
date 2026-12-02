@@ -774,6 +774,24 @@ story('treasures/pause-lists-what-you-carry', {
     { shown, trophy, lemon, pin, clip });
   },
 });
+story('treasures/pause-shows-jelly-stats', {
+  about: 'Pausing shows the jelly\'s six picker stats as they stand now, Treasures included, and lists another stat (Luck, Shield) only once it differs from the start.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('lemon', 'lemon'); },
+  async play() {
+    const { run } = G(), overlay = document.getElementById('g-over');
+    overlay.hidden = false;
+    await Promise.resolve();
+    const row = () => Object.fromEntries([...overlay.querySelectorAll('.ps-stat')].map((e) => [e.firstChild.textContent, e.lastChild.textContent]));
+    const first = row(), dmg = `${+run.S.bubbleDamage.toFixed(1)}`;
+    const names = Object.keys(first), six = ['Attack damage', 'Fire rate', 'Range', 'Area', 'Toughness', 'Mobility'];
+    run.stats.luck += 10; overlay.hidden = true; overlay.hidden = false;
+    await Promise.resolve();
+    const later = row();
+    overlay.hidden = true;
+    return ok(six.every((n, i) => names[i] === n) && names.length === 6 && first['Attack damage'] === dmg && later.Luck === '10',
+      { first, dmg, later });
+  },
+});
 story('treasures/crumb-on-kill', {
   about: 'crumb-on-kill: a bug you clear sometimes leaves a crumb; it drifts to you like XP and gives back 1 Health.',
   setup() { setupFight({ bubbles: false, lash: false }); },

@@ -66,7 +66,7 @@ import { AttackPreview } from './attack-preview.js';
 import { picksType } from './first-run.js';
 import { CONTENT } from './content.js';
 import { bagHtml } from './treasure-bag.js';
-import { summaryHtml } from './pause-summary.js';
+import { summaryHtml, statsHtml } from './pause-summary.js';
 import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { FieldPerf, loadFacts } from './field-perf.js';
@@ -122,6 +122,9 @@ ui.innerHTML = `
   #g-over .ps-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ui-space-2) var(--ui-space-3); }
   #g-over .ps-hp { flex: 1 1 200px; display: grid; gap: var(--ui-space-1); }
   #g-over .ps-row .ui-chip { min-height: 32px; font-size: var(--ui-size-body); }
+  #g-over .ps-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--ui-space-1) var(--ui-space-3); }
+  #g-over .ps-stat { display: flex; justify-content: space-between; gap: var(--ui-space-2); font: 400 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .ps-stat b { font-weight: 700; color: var(--ui-ink); white-space: nowrap; }
   #g-over .ps-items { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
   #g-over .ps-item { position: relative; display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; background: var(--ui-glass); border-radius: var(--ui-radius-s); }
   #g-over .ps-item sub { position: absolute; right: 2px; bottom: 0; font: 700 var(--ui-size-label)/1 var(--ui-font-text); text-shadow: 0 1px 2px var(--ui-shade); }
@@ -971,7 +974,7 @@ function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChil
 const summary = overlay.querySelector('.pause-summary');
 new MutationObserver(() => {
   if (overlay.hidden) { openSheet(null); askLeave(false); return; }
-  bag.innerHTML = bagHtml(run); summary.innerHTML = summaryHtml(run); showKept();
+  bag.innerHTML = bagHtml(run); summary.innerHTML = summaryHtml(run) + `<div class="ps-stats">${statsHtml(run)}</div>`; showKept();
 }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 overlay.addEventListener('click', (e) => {
   const b = e.target.closest('button');

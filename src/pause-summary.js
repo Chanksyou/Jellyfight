@@ -1,8 +1,9 @@
 // The pause menu's summary of the run so far: Health, Level, the time to the boss (or stage door),
-// and what you carry as icons. It only reads the run; treasure-bag.js lists what each one does.
+// the jelly's stats as they stand now, and what you carry as icons. It only reads the run; treasure-bag.js lists what each one does.
 import { bagRows } from './treasure-bag.js';
 import { icon } from './icons.js';
 import { esc } from './leaderboard.js';
+import { STAT_INFO } from './stats.js';
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -16,4 +17,21 @@ export function summaryHtml(run) {
     <span class="ui-chip">${icon('star')}Level ${run.level}</span>
     ${exploring ? `<span class="ui-chip">${icon('clock')}${run.stage.stageDoor ? 'Stage door' : 'Boss'} in ${clock(left)}</span>` : ''}
   </div>${items ? `<div class="ps-items">${items}</div>` : ''}`;
+}
+
+// The jelly's stats as they stand now (Treasures and upgrades included): the picker's six, then any other
+// stat that differs from where the jelly started. A tentacle jelly shows its reach and Attacks for Range and Area.
+const EXTRA = ['bubbles', 'shield', 'regen', 'dodge', 'jumpHeight', 'luck', 'pierce', 'burnDamage'];
+export function statsHtml(run) {
+  const S = run.S, base = run.baseStats, melee = run.attack?.kind === 'tentacle', f = (k, v = S[k]) => STAT_INFO[k].fmt(v);
+  const tiles = [
+    ['Attack damage', f('bubbleDamage', S.bubbleDamage * (run.attack?.hit ?? 1))],
+    ['Fire rate', f('fireRate')],
+    ['Range', melee ? f('reach') : f('range')],
+    ['Area', melee ? `${S.bubbles} Attacks` : f('bubbleSize')],
+    ['Toughness', f('health')],
+    ['Mobility', f('moveSpeed')],
+  ];
+  for (const k of EXTRA) if (!(melee && k === 'bubbles') && Math.abs(S[k] - base[k]) > 1e-6) tiles.push([STAT_INFO[k].name, f(k)]);
+  return tiles.map(([n, v]) => `<div class="ps-stat"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join('');
 }
