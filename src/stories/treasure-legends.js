@@ -69,7 +69,7 @@ story('treasure-legends/cradle-swing-never-moves-the-bug', {
 });
 
 story('treasure-legends/fangs-worn-and-beating', {
-  about: 'Bloody Fangs: the jelly wears two fangs under the front of its rim; while Health seeps away (still 1 a second) a heartbeat once a second rings a small red glow round the bell and the Health bar\'s rim beats; when it stops seeping the bar stops.',
+  about: 'Bloody Fangs: the jelly wears two fangs under the front of its rim; while Health seeps away (now 0.5 a second) a heartbeat once a second rings a small red glow round the bell and the Health bar\'s rim beats; when it stops seeping the bar stops.',
   setup() { ready('bloodyFangs'); },
   play() {
     const { run, fx, player, document } = G(), bar = document.querySelector('#hud .player-health');
@@ -82,6 +82,6 @@ story('treasure-legends/fangs-worn-and-beating', {
     const [f0, f1] = fangs.group.children, under = f0.position.y < player.position.y + run.cfg.height && Math.abs(f0.position.distanceTo(f1.position)) > 0;
     run.health = 1; step(3);
     const stopped = !bar.classList.contains('draining');
-    return ok(Math.abs(lost - 130 / 60) < 0.05 && worn && draining && rings >= 16 && under && stopped, { lost: +lost.toFixed(3), worn, draining, rings, stopped });
+    return ok(Math.abs(lost - 130 / 120) < 0.05 && worn && draining && rings >= 16 && under && stopped, { lost: +lost.toFixed(3), worn, draining, rings, stopped });
   },
 });

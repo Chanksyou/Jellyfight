@@ -7,7 +7,7 @@ const setup = () => { setupFight({ bubbles: false, lash: false }); give('tetherC
 const attack = (e) => { G().run.attacked(); if (e) bus.emit('damage_taken', { targetId: e.id, amount: 0.01, source: 'bubble' }); };
 
 story('treasures/tether', {
-  about: 'tether (Tether Current): the first four attacks tie nothing; the 5th ties a beam to the bug it hits. A bug standing on the beam is cut by it (soft hits, about 1.5x Attack damage a second), the tied bug is not, and a bug off to the side is safe. Another 5th attack while it holds ties nothing new.',
+  about: 'tether (Tether Current): the first four attacks tie nothing; the 5th ties a beam to the bug it hits. A bug standing on the beam is cut by it (soft hits, about 3x Attack damage a second), the tied bug is not, and a bug off to the side is safe. Another 5th attack while it holds ties nothing new.',
   setup,
   play() {
     const { run } = G(), T = run.tether, log = record('damage_taken');
@@ -19,7 +19,7 @@ story('treasures/tether', {
     for (let i = 0; i < 50; i++) T.update(0.02);   // 1 s
     const shown = T.mesh.visible;
     const cuts = dmgBy(log, 'tether'), onMid = cuts.filter((d) => d.targetId === mid.id);
-    const dealt = onMid.reduce((s, d) => s + d.amount, 0), want = run.power * 1.5;
+    const dealt = onMid.reduce((s, d) => s + d.amount, 0), want = run.power * 3;
     const soft = onMid.every((d) => d.feedback?.soft);
     for (let i = 0; i < 5; i++) attack(mid);
     const kept = T.target === post;

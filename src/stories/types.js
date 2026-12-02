@@ -964,7 +964,7 @@ story('types/crit-treasures-reach-glitter-bursts', {
   play() {
     const m = compileMods(new Set(['nailClipper'])), both = compileMods(new Set(['nailClipper']), [], ['luckySparkle']);
     const H = m.hits, near = (a, b) => Math.abs(a - b) < 1e-9;
-    return ok(near(H.splash.crit?.chance, 0.1) && near(H.bubbles.crit?.chance, 0.1) && near(H.tentacles.crit?.chance, 0.1) && near(both.hits.splash.crit?.chance, 0.25), { splash: H.splash.crit, both: both.hits.splash.crit });
+    return ok(near(H.splash.crit?.chance, 0.08) && near(H.bubbles.crit?.chance, 0.08) && near(H.tentacles.crit?.chance, 0.08) && near(both.hits.splash.crit?.chance, 0.23), { splash: H.splash.crit, both: both.hits.splash.crit });
   },
 });
 

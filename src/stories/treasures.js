@@ -319,18 +319,18 @@ story('treasures/pin-on-crit', {
   },
 });
 story('treasures/zap-on-pop', {
-  about: 'zap-on-pop (Static Balloon): 20% of bubble pops snap static to another bug close by, stunning it for 0.5 s; a second Static Balloon makes it 40% (still one bug).',
+  about: 'zap-on-pop (Static Balloon): 1 in 3 bubble pops (33%) snap static to up to 2 other bugs close by, stunning each for 0.5 s; a second Static Balloon makes it 66%.',
   setup() { setupFight({ lash: false }); give('staticBalloon'); roachAt(0, -0.15); roachAt(0.08, -0.17); },
   play() {
     const { enemies } = G(), log = record('status_applied');
     const real = Math.random;
-    Math.random = () => 0.05;                                       // every pop's 20% comes up
+    Math.random = () => 0.05;                                       // every pop's 33% comes up
     step(60 * 4, () => log.some((s) => s.status === 'stun'));
     Math.random = real;
     const stuns = log.filter((s) => s.status === 'stun');
-    give('staticBalloon');                                          // a second one: 40%, still one bug
+    give('staticBalloon');                                          // a second one: 66%, still 2 bugs
     const Z = G().run.mods.popZap;
-    return ok(Math.abs(Z.chance - 0.4) < 1e-9 && Z.count === 1 && stuns.length >= 1 && stuns.every((s) => s.duration === 0.5) && enemies.list.some((e) => e.id === stuns[0].targetId), { stuns: stuns.map((s) => [s.targetId, s.duration]) });
+    return ok(Math.abs(Z.chance - 0.66) < 1e-9 && Z.count === 2 && stuns.length >= 1 && stuns.every((s) => s.duration === 0.5) && enemies.list.some((e) => e.id === stuns[0].targetId), { stuns: stuns.map((s) => [s.targetId, s.duration]) });
   },
 });
 story('treasures/extra-jumps', {
@@ -351,14 +351,15 @@ story('treasures/landing-shockwave', {
   play() { const log = record('damage_taken'); G().input.jumpQueued = true; step(120); return ok(dmgBy(log, 'shockwave').length > 0, { hits: dmgBy(log, 'shockwave').length }); },
 });
 story('treasures/squeak-when-hit', {
-  about: 'squeak-when-hit (Rubber Duck): when you get hit, nearby bugs are knocked back and Stunned, and take no damage.',
+  about: 'squeak-when-hit (Rubber Duck): when you get hit, nearby bugs are knocked back, Stunned and hit for 1.8x Attack damage (dmg= times your power).',
   setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('rubberDuck'); roachAt(0.05, 0); },
   play() {
     const e = G().enemies.list[0], d0 = e.pos.distanceTo(G().player.position), log = record('damage_taken');
     G().run.iFrames = 0;
     bus.emit('damage_taken', { targetId: PLAYER, amount: 1, source: 'story' });
     const d1 = e.pos.distanceTo(G().player.position);
-    return ok(dmgBy(log, 'squeak').length === 0 && e.stunT > 0 && d1 > d0 + 0.03, { pushed: +(d1 - d0).toFixed(3), stun: e.stunT });
+    const hit = dmgBy(log, 'squeak');
+    return ok(hit.length === 1 && Math.abs(hit[0].amount - G().run.power) < 1e-6 && e.stunT > 0 && d1 > d0 + 0.03, { pushed: +(d1 - d0).toFixed(3), stun: e.stunT, hit: hit.map((h) => h.amount), power: G().run.power });
   },
 });
 story('treasures/when-hit', {
@@ -532,6 +533,18 @@ story('treasures/per', {
     const near = (a, b) => Math.abs(a - b) < 1e-6;
     return ok(near(ball, hp / 10) && near(ballAfterCard, (hp + 10) / 10) && clip0 === 0 && clip2 === 2 && skate0 === 0 && near(skate, 6) && near(piggy, 15) && near(piggyCap, 30),
       { ball, ballAfterCard, clip0, clip2, skate0, skate: +skate.toFixed(3), piggy: +piggy.toFixed(3), piggyCap: +piggyCap.toFixed(3) });
+  },
+});
+story('treasures/spring-insole-air-speed', {
+  about: 'while airborne (Spring Insole): +10% Move speed only in the air (on top of the +50% Jump height), none once landed.',
+  setup() { setupFight({ lash: false, bubbles: false }); give('insole'); },
+  play() {
+    const { run, player } = G(), ms = () => (run.S.moveSpeed - run.stats.moveSpeed) / BASE_STATS.moveSpeed * 100;
+    tp(3.2, 0.05, 3.0); player.position.y = 0.25; player.grounded = false; step(2);
+    const air = ms();
+    step(120, () => player.grounded);
+    const floor = ms(), near = (a, b) => Math.abs(a - b) < 1e-6;
+    return ok(near(air, 10) && near(floor, 0), { air, floor });
   },
 });
 story('treasures/while', {
@@ -893,7 +906,7 @@ story('treasures/brick', {
     if (b) {
       const e = spawn('roach', b.m.position.clone(), { still: true, hp: 9999 }); e.pos.copy(b.m.position);
       spawn('roach', b.m.position.clone().add(V(0.015, 0, 0)), { still: true, hp: 9999 });   // close by: caught in the burst
-      spawn('roach', b.m.position.clone().add(V(0.08, 0, 0)), { still: true, hp: 9999 });    // farther: not
+      spawn('roach', b.m.position.clone().add(V(0.12, 0, 0)), { still: true, hp: 9999 });    // farther: not
     }
     step(5);
     return ok(!!b && b.m.scale.x === 3 && dmgBy(log, 'brick').length === 2, { bricks: gadgets.bricks.length, size: b?.m.scale.x, hits: dmgBy(log, 'brick').length });
@@ -990,9 +1003,9 @@ story('treasures/tuned-level-effects', {
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const got = [], want = [
-      [1.2, .25, .15, 4, 1.5, .18, 2, .05, .1, 2, .3],
-      [5, .28, .18, 4, 2, .22, 3, .07, .12, 3, .35],
-      [7, .3, .22, 3, 2.5, .26, 4, .09, .14, 4, .4],
+      [1.2, .25, .15, 4, 1.5, .26, 2, .05, .1, 2, .3],
+      [3.33, .28, .18, 4, 2, .3, 3, .07, .12, 3, .35],
+      [5, .3, .22, 3, 2.5, .34, 4, .09, .14, 4, .4],
     ];
     for (let i = 0; i < 3; i++) {
       give('cottonBall', 'rubberDuck', 'whale', 'guitarPick', 'bathBomb', 'stickyNote');
@@ -1170,19 +1183,19 @@ story('treasures/distance-xp', {
   },
 });
 story('treasures/health-drain', {
-  about: 'health-drain (Bloody Fangs): Health seeps away at 1 a second, but never below 1, and the Shield is left alone (a Tentacle jelly, which has one); it also gives +25% Move speed, +50% Fire rate and one more mid-air jump.',
+  about: 'health-drain (Bloody Fangs): Health seeps away at 0.5 a second, but never below 25% of your max Health, and the Shield is left alone (a Tentacle jelly, which has one); it also gives +25% Move speed, +50% Fire rate and one more mid-air jump.',
   setup() { setupFight({ types: 'tentacle', lash: false, bubbles: false }); },
   play() {
     const { run } = G(), was = { speed: run.S.moveSpeed, rate: run.S.fireRate, jumps: run.mods.extraJumps };
-    give('bloodyFangs'); run.health = 10;
+    give('bloodyFangs'); run.health = run.S.health;
     step(1);
     const h0 = run.health, shield0 = run.shield.hp;
-    step(120);
+    step(240);
     const lost = +(h0 - run.health).toFixed(2), shieldSame = shield0 > 0 && run.shield.hp === shield0;
-    run.health = 1.5; step(120);
-    const floor = run.health;
+    run.health = run.S.health * 0.26; step(240);
+    const floor = +(run.health / run.S.health).toFixed(3);
     const S = run.S, ok1 = Math.abs(S.moveSpeed - was.speed * 1.25) < 1e-6 && Math.abs(S.fireRate - was.rate * 1.5) < 1e-6 && run.mods.extraJumps === was.jumps + 1;
-    return ok(Math.abs(lost - 2) < 0.05 && floor === 1 && shieldSame && ok1, { lost, floor, shieldSame, speed: S.moveSpeed, rate: S.fireRate, jumps: run.mods.extraJumps, was });
+    return ok(Math.abs(lost - 2) < 0.05 && floor === 0.25 && shieldSame && ok1, { lost, floor, shieldSame, speed: S.moveSpeed, rate: S.fireRate, jumps: run.mods.extraJumps, was });
   },
 });
 story('treasures/pocket-vacuum', {
