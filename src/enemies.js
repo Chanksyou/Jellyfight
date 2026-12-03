@@ -537,6 +537,7 @@ export class Enemies {
         amount *= 1 + M.closeMore;
         if (!feedback.soft) this.bonusSign(e, 'close');
       }
+      if (this._burnMore && !feedback.soft) this.bonusSign(e, 'melt');   // Melt, after the others so it never takes their slot (a Burn tick never gets here: it is a tick, and bonusSign allows 5 a second)
       const Hi = M?.highDamage, up = Hi && this.player?.position ? this.player.position.y - e.pos.y : 0;   // high-damage (Step Stool): every whole step your feet are above the bug's
       if (Hi && up >= Hi.step) {
         amount *= 1 + Math.min(Hi.most, Math.floor(up / Hi.step + 1e-6) * Hi.per);
@@ -654,12 +655,14 @@ export class Enemies {
   // Pure but for _thaw (a status-damage with thaw=#true counted): the bubbles ask it for their shove too
   statusMore(e, by) {
     let more = 0;
+    this._burnMore = false;   // a Burning bug took more (Melt): applyDamage shows a sign
     this._thaw = false; this._blast = 0; this._blastDmg = 0;
     for (const D of this.mods?.statusDamage || []) {
       if ((e.proxy ? !D.elites : D.bugs === false) || (D.by !== 'all' && D.by !== by)) continue;
       const n = D.status === 'burning' && e === this.freshBurn ? 0 : this.statuses[D.status](e);   // freshBurn: the Fire hit landing now lit it (bubbles.js strike)
       if (!n) continue;
       more += D.more + D.perStack * n;
+      if (D.status === 'burning' && D.more + D.perStack * n > 0) this._burnMore = true;
       this._thaw ||= D.thaw;
       if (D.blast) { this._blast = Math.max(this._blast, D.blast); this._blastDmg += D.blastDmg; }   // blast= (Flashpoint)
     }

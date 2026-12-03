@@ -842,6 +842,21 @@
   --fire-spread-streak-life: 0.16;  /* a burning death's streak of flame to each bug it lights, seconds */
   --fire-spread-ring-life: 0.26;  /* a bug dying Burning: the ring out to its Burn's spread (Wildfire's 12 cm), seconds */
   --fire-spread-streak: 0.0018;   /* and the streak of flame to each bug it lights, how thick (m) */
+  --fire-land-ring-life: 0.28;    /* Fanned Flames: the ring of flame out to its 8 cm reach on a landing, seconds */
+  --fire-land-embers: 6;          /* and the embers thrown out from it (not on Low graphics or Reduce effects) */
+  --fire-land-ember-size: 0.006;
+  --fire-land-ember-life: 0.3;    /* and how long they last, seconds */
+  --fire-inferno-ember: 12;       /* Inferno (ring look="fire"): the embers thrown out across its ring (not on Low graphics or Reduce effects) */
+  --fire-inferno-flash: 0.25;     /* and its flash, in the ring's radii */
+  --fire-inferno-burst: 0.45;     /* and the burst of fire at its middle, in the ring's radii */
+  --fire-inferno-ember-size: 0.007;
+  --fire-edge-streak: 0.003;      /* Fire Breath: the two flame-edge streaks that mark the cone's sides, how thick (m) */
+  --fire-edge-reach: 0.9;         /* and how far out they reach, of the cone range */
+  --fire-edge-life: 0.16;         /* and how long they last, seconds */
+  --fire-fuel-wisp-size: 0.6;     /* and how big each wisp is, in the jelly heights (the Treasures wisps are 0.4) */
+  --fire-fuel-quicken: 0.15;      /* and its bell pulse gap shrinks by this much for each Burning bug past the first */
+  --fire-fuel-wisp: #ffae42;      /* Fuel: the wisps off the bell, one for each Burning bug within 30 cm (at most 3) */
+  --fire-melt-color: #ffbe4a;     /* Melt: the molten glint on a Burning Elite or Boss it hit harder */
   --wind-core: #d9f6ff;
   --wind-gather-radius: 0.022;
   --wind-release-size: 0.018;

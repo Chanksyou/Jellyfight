@@ -1,6 +1,7 @@
+import { juice } from '../juice.js';
+import { TIMED_WORDS } from '../words.js';
 import { sfx, unlock as unlockAudio, loadPack, loadFireFlight, audio } from '../sfx.js';
 import { G, V, dmgBy, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
-import { juice } from '../juice.js';
 
 story('attack/fire-feedback', {
   about: 'A fireball keeps its original damage and burn ticks, makes one contact cue per real hit, and clears on reset. Cosmetic launch and flame animation do not add damage or delay the shot.',
@@ -259,5 +260,88 @@ story('attack/sound-stops-without-hold', {
       }
     } finally { if (hold) Object.defineProperty(proto, 'cancelAndHoldAtTime', hold); }
     return ok(loaded && !errors.length && !!audio(), { loaded, errors });
+  },
+});
+
+// --- Fanned Flames, Inferno and Fire Breath show (looks and sound only: who is hit, for how much, and who Burns is as before)
+const glowOf = (glow, size) => glow.filter((c) => c[2] === size).map((c) => c[1].getHexString());   // the colours of the glows of one size
+const hex = (c) => c.getHexString();
+
+story('attack/fire-fanned-flames-landing', {
+  about: 'Fanned Flames: a landing from a jump draws a ring of flame out to its real 8 cm reach (over nothing too), throws embers off it, licks flame on each bug it lights and whooshes; a step down shows nothing; with Blue Flame all of it is blue; Low graphics keeps the ring and the whoosh, drops the embers; Reduce effects keeps the ring (it is the reach) and drops the embers. Which bugs catch fire and the Burn they get are unchanged.',
+  setup() { setupFight({ bubbles: false, lash: false }); G().run.upgrades = ['fannedFlames']; withElement('fire'); roachAt(0.04, 0); roachAt(0.3, 0); step(2); },
+  play() {
+    const { run, player, enemies } = G(), B = run.bubbles, L = B.looks, fx = run.fx, [a, far] = enemies.list, fire = run.mods.element.fire, out = {};
+    const rings = spy(fx, 'ring'), launches = spy(L, 'fireLaunch'), glow = spy(fx.glow, 'emit'), flare = spy(sfx, 'fireFlare'), ignites = spy(B, 'ignite');
+    const land = (name, drop, { burn = 1, low = false, calm = false } = {}) => {
+      B.burning.clear(); fire.burn = burn; juice.calm = calm; fx.low = () => low;
+      for (const l of [rings, launches, glow, flare, ignites]) l.length = 0;
+      player.onLand(drop);
+      const F = L.firePalette(burn >= 1.8);
+      out[name] = { rings: rings.length, ringR: rings[0]?.[2], ringHex: rings[0]?.[1], edge: F.edge.getHex(), embers: glowOf(glow, 0.006), launches: launches.map((l) => [l[2], l[1]]), r: a.r * 0.7,
+        ignited: ignites.map((i) => i[0] === a && Math.abs(i[1] - run.power * 2.5) < 1e-9 && i[2] === fire), burning: [B.burning.has(a), B.burning.has(far)], flare: flare.length, palette: [hex(F.ember), hex(F.flame)] };
+    };
+    try {
+      land('orange', 0.1); land('blue', 0.1, { burn: 2 }); land('step', 0.01); land('empty', 0.1); land('low', 0.1, { low: true }); land('calm', 0.1, { calm: true });
+    } finally { juice.calm = false; fx.low = () => false; fire.burn = 1; B.burning.clear(); }
+    const o = out.orange, b = out.blue, st = out.step;
+    const shown = (x, blue) => x.rings === 1 && Math.abs(x.ringR - 0.08) < 1e-9 && x.ringHex === x.edge && x.embers.length === 6 && x.embers.every((c) => x.palette.includes(c))
+      && x.launches.length === 1 && x.launches[0][0] === blue && Math.abs(x.launches[0][1] - x.r) < 1e-9 && x.ignited.length === 1 && x.ignited[0] && x.burning[0] && !x.burning[1] && x.flare === 1;
+    return ok(shown(o, false) && shown(b, true) && o.palette[0] !== b.palette[0] && o.edge !== b.edge
+      && !st.rings && !st.embers.length && !st.flare && !st.ignited.length
+      && out.low.rings === 1 && out.low.embers.length === 0 && out.low.flare === 1 && out.calm.rings === 1 && out.calm.embers.length === 0 && out.calm.ignited[0], out);
+  },
+});
+
+story('attack/fire-inferno-ring', {
+  about: 'Inferno (a ring look="fire"): a bug with 3 Burn stacks dying bursts a ring of flame out to 10 cm with a flash, a burst of fire at the middle, embers thrown across it and a boom, orange or blue with Blue Flame; Low graphics drops the embers. Another ring look draws none of it. The ring still stings bugs within 10 cm for 2x Attack damage, once, and nothing past it.',
+  setup() { setupFight({ bubbles: false, lash: false }); G().run.upgrades = ['slowBurn', 'inferno']; withElement('fire'); step(2); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles, L = B.looks, fx = run.fx, fire = run.mods.element.fire, out = {};
+    const rings = spy(fx, 'ring'), deaths = spy(L, 'fireDeath'), glow = spy(fx.glow, 'emit'), boom = spy(sfx, 'fireDeath'), feel = spy(juice, 'feel'), log = record('damage_taken');
+    const round = (name, { burn = 1, low = false } = {}) => {
+      B.burning.clear(); fire.burn = burn; fx.low = () => low;
+      enemies.clear();
+      const v = roachAt(0, -0.02), n = roachAt(0.06, -0.02), f = roachAt(0.4, -0.02);
+      for (const l of [rings, deaths, glow, boom, feel, log]) l.length = 0;
+      for (let i = 0; i < 3; i++) B.ignite(v, 1, { ...fire, burnStacks: 3, burnTime: 30 });
+      enemies.kill(v);
+      const F = L.firePalette(burn >= 1.8), hits = log.filter((d) => d.source === 'ring');
+      out[name] = { rings: rings.filter((r) => Math.abs(r[2] - 0.1) < 1e-9).map((r) => r[1] === (burn >= 1.8 ? F.flame.getHex() : 0xff8a3a)),
+        deaths: deaths.filter((d) => Math.abs(d[1] - 0.1 * 0.45) < 1e-9).map((d) => d[2]), embers: glowOf(glow, 0.007).length, boom: boom.length, big: feel.some((x) => x[0] === 'hit-big'),
+        hits: hits.map((d) => [d.targetId === n.id, Math.abs(d.amount - run.power * 1.1111) < 1e-9]), far: hits.some((d) => d.targetId === f.id) };
+    };
+    try { round('orange'); round('blue', { burn: 2 }); round('low', { low: true }); } finally { fx.low = () => false; fire.burn = 1; B.burning.clear(); }
+    // the plain look draws none of it
+    const ef = TIMED_WORDS.ring.make([0.1], { ...TIMED_WORDS.ring.props, color: '#ff8a3a' });
+    rings.length = 0; deaths.length = 0;
+    run.gadgets.fire(ef, { feet: run.player.position.clone(), center: run.player.position.clone().setY(run.player.position.y + 0.04), facing: 0, power: run.power, mods: run.mods });
+    const plain = !deaths.length;
+    const good = (x, blue) => x.rings.length === 1 && x.rings[0] && x.deaths.length === 1 && x.deaths[0] === blue && x.boom >= 1 && x.big && x.hits.length === 1 && x.hits[0][0] && x.hits[0][1] && !x.far;
+    return ok(good(out.orange, false) && good(out.blue, true) && out.orange.embers === 12 && out.low.embers === 0 && good(out.low, false) && plain, { out, plain });
+  },
+});
+
+story('attack/fire-breath-edges', {
+  about: 'Fire Breath: two crisp flame streaks mark the cone\'s two sides, 70 degrees apart and 90% of its 12 cm out, so its shape reads in a crowd; the whole breath (launch, licks, contacts, streaks) is blue with Blue Flame; Reduce effects drops the streaks. The bugs it hits, their damage and Burn are unchanged.',
+  setup() { setupFight({ bubbles: false, lash: false }); G().run.upgrades = ['fireBreath']; withElement('fire'); roachAt(0, 0.07); step(2); },
+  play() {
+    const { run, player, enemies } = G(), B = run.bubbles, L = B.looks, gad = run.gadgets, fire = run.mods.element.fire, e = enemies.list[0], out = {};
+    const ef = run.mods.timed.find((T) => T.effects[0].kind === 'cone').effects[0];
+    const center = player.position.clone().setY(player.position.y + 0.04), ctx = { center, power: run.power, facing: 0, mods: run.mods, pulse() {} };
+    const streaks = [], drawn = gad.looks.streak.bind(gad.looks); stub(gad.looks, 'streak', (a, b, ...rest) => { streaks.push([a.clone(), b.clone(), ...rest]); return drawn(a, b, ...rest); });
+    const launch = spy(L, 'fireLaunch'), burns = spy(L, 'fireBurn'), hits = spy(L, 'fireHit'), log = record('damage_taken');
+    const breathe = (name, { burn = 1, calm = false } = {}) => {
+      B.burning.clear(); fire.burn = burn; juice.calm = calm;
+      for (const l of [streaks, launch, burns, hits, log]) l.length = 0;
+      gad.cone(ef, ctx);
+      const edges = streaks.filter((x) => x[2] === L.firePalette(burn >= 1.8).flame);
+      const dirs = edges.map((x) => x[1].clone().sub(x[0]));
+      out[name] = { edges: edges.length, reach: dirs.map((d) => +d.length().toFixed(4)), angle: dirs.length === 2 ? +(dirs[0].angleTo(dirs[1]) * 180 / Math.PI).toFixed(1) : null, width: edges[0]?.[3], life: edges[0]?.[4],
+        blue: [launch[0]?.[2], burns.every((b) => b[2].blue === (burn >= 1.8)), hits[0]?.[4]], dmg: log.filter((d) => d.source === 'cone').map((d) => [d.targetId === e.id, Math.abs(d.amount - run.power * ef.dmg) < 1e-9]), burning: B.burning.has(e) };
+    };
+    try { breathe('orange'); breathe('blue', { burn: 2 }); breathe('calm', { calm: true }); } finally { juice.calm = false; fire.burn = 1; B.burning.clear(); }
+    const good = (x, blue) => x.edges === 2 && x.reach.every((r) => Math.abs(r - ef.range * 0.9) < 1e-3) && Math.abs(x.angle - ef.angle) < 0.5 && x.blue[0] === blue && x.blue[1] && x.blue[2] === blue && x.dmg.length === 1 && x.dmg[0][0] && x.dmg[0][1] && x.burning;
+    return ok(good(out.orange, false) && good(out.blue, true) && out.calm.edges === 0 && out.calm.dmg.length === 1 && out.orange.life === 0.16, out);
   },
 });

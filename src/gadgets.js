@@ -839,8 +839,9 @@ export class Gadgets {
     const { feet, center, power } = ctx;
     const E = this.enemies, fx = this.fx;
     if (ef.kind === 'ring') {
-      const col = new THREE.Color(ef.color);
-      if(ef.look==='chord'){
+      const blue = ef.look === 'fire' && this.bubbles?.looks.isBlue(ctx.mods?.element?.fire), col = new THREE.Color(blue ? this.bubbles.looks.fireBlue.flame : ef.color);
+      if (ef.look === 'fire') this.infernoRing(ef, ctx, col, blue);
+      else if(ef.look==='chord'){
         this.bursts.chord(feet,ef.radius,col,ef.show);
         sfx.gadgetChord();ctx.pulse?.(.3);
       }else if(ef.look==='needles'){
@@ -849,6 +850,7 @@ export class Gadgets {
       else fx.ring(feet.clone().setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);
       const stung = [];
       for (const e of this.near(center, ef.radius, { proxies: ef.elites })) {
+        if (ef.look === 'fire' && !e.dead) this.bubbles?.looks.fireLaunch(E.center(e, _to), e.r * 0.7, blue);   // a lick of flame on each bug it stings
         if(ef.look==='chord'||ef.look==='needles'){
           const at=E.center(e);
           this.looks.contact(at,col,Math.max(.006,e.r*.6));
@@ -1052,6 +1054,24 @@ export class Gadgets {
     }
   }
 
+  // ring look="fire" (Inferno): the ring of flame out to its real reach, a flash and a burst of fire at the middle, embers thrown out
+  // across it, a boom. Nothing here touches the sting: that follows in fire()
+  infernoRing(ef, { feet, center, pulse }, col, blue) {
+    const fx = this.fx, F = this.bubbles?.looks, k = LOOK.num('fire-inferno-flash', 0.25);
+    fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);   // (kept in Reduce effects: it is the reach)
+    fx.impact(center, col, ef.radius * k, 10);
+    F?.fireDeath(center, ef.radius * LOOK.num('fire-inferno-burst', 0.45), blue);
+    if (F && !fx.low() && !juice.calm) {
+      const P = F.firePalette(blue), n = LOOK.num('fire-inferno-ember', 12), speed = ef.radius / ef.show;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + 0.3;
+        _cone.set(Math.cos(a) * speed, speed * 0.3, Math.sin(a) * speed);
+        fx.glow.emit(_to.set(center.x + Math.cos(a) * ef.radius * 0.2, feet.y + 0.008, center.z + Math.sin(a) * ef.radius * 0.2), i % 2 ? P.ember : P.flame, LOOK.num('fire-inferno-ember-size', 0.007), 0.001, ef.show, 0.9, _cone, 0.2);
+      }
+    }
+    sfx.fireDeath(); juice.feel('hit-big'); pulse?.(0.3);
+  }
+
   // cone (Fire Breath): a flame cone toward the nearest bug in reach, or the way you face; everything
   // inside is hit and set alight with your Fire attack's Burn (bubbles.js ignite)
   cone(ef, { center, power, facing, mods, pulse }) {
@@ -1061,19 +1081,24 @@ export class Gadgets {
     dir.normalize();
     const half = ef.angle * Math.PI / 360, cos = Math.cos(half);
     // release: a flash at the bell and the flame licking out along the cone (the whoosh, squeeze and shake only on a hit, below)
-    F?.fireLaunch(center, 0.012);
-    for (let i = 1; i <= 4; i++) for (let j = -1; j <= 1; j++) F?.fireBurn(_to.copy(dir).applyAxisAngle(UP, j * half * 0.75).multiplyScalar(ef.range * i / 4).add(center), 0.008 + 0.005 * i);
+    const blue = !!F?.isBlue(mods?.element?.fire);   // Blue Flame: the whole breath in blue-white
+    F?.fireLaunch(center, 0.012, blue);
+    for (let i = 1; i <= 4; i++) for (let j = -1; j <= 1; j++) F?.fireBurn(_to.copy(dir).applyAxisAngle(UP, j * half * 0.75).multiplyScalar(ef.range * i / 4).add(center), 0.008 + 0.005 * i, { blue });
+    if (F && !juice.calm) for (const side of [-1, 1]) {   // two crisp streaks along the cone's sides, so its angle and reach read even in a crowd
+      _to.copy(dir).applyAxisAngle(UP, side * half).multiplyScalar(ef.range * LOOK.num('fire-edge-reach', 0.9)).add(center);
+      this.looks.streak(center, _to, F.firePalette(blue).flame, LOOK.num('fire-edge-streak', 0.003), LOOK.num('fire-edge-life', 0.16));
+    }
     let hit = 0;
     for (const e of near) {
       const at = E.center(e), to = at.clone().sub(center).setY(0), l = to.length();
       if (l > 1e-6 && to.dot(dir) / l < cos) continue;
       hit++;
-      F?.fireHit(at, e.r, dir);
+      F?.fireHit(at, e.r, dir, undefined, blue);
       bus.emit('damage_taken', { targetId: e.id, amount: power * ef.dmg, color: '#ffa65a', source: 'cone', feedback: { element: 'fire', dir: dir.clone() } });
       if (!e.T?.fly && !e.dead) bus.emit('knockback', { targetId: e.id, dir: dir.clone(), force: knockFor(power * ef.dmg) });
       if (!e.dead) B?.ignite(e, power * 2.5, mods?.element?.fire);   // power is Attack damage x 1.8; Burn's is x 4.5
     }
-    if (hit) { sfx.fireLaunch(1.4); sfx.fire(1.2); pulse?.(0.3); juice.feel('hit'); }   // feedback follows a hit: an empty cone only flickers
+    if (hit) { sfx.fireFlare(1.4); sfx.fire(1.2); pulse?.(0.3); juice.feel('hit'); }   // feedback follows a hit: an empty cone only flickers
   }
 
   // bomb-on-hit (Pop Rocks): stick a bomb to a bug; after `fuse` s (or on its death) it blasts nearby bugs

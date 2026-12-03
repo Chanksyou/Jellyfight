@@ -11,6 +11,8 @@
 //   a hit-less cut (hit-less): a silver fleck and a tink
 //   `focus_ramp` (focus-ramp): a sight of glow dots round the bug being hit in a row, closing in and brightening
 //     with each hit, a flash and BULLSEYE at the most; gone when the bug dies or another is hit
+//   a `per "fire-rate"` of "burning-nearby" that counts (Fuel): amber wisps off the bell, one for each Burning bug within 30 cm (at most 3) and a quicker bell pulse; blue with Blue Flame
+//   `bonus_damage` kind 'melt' (a Burning Elite or the Boss taking more, Melt): molten studs and a warm flash
 //   a cut that bleeds (bleed-on-hit): a silver-crimson slash and a paper slice (combat.js drips its ticks crimson)
 // Phone budget: no meshes, no lights, no material; glow points (one draw) and the gadget kit's pooled pieces. Low graphics
 // drops the wisps and wind; Reduce effects keeps the shot tint and drops the pulses, drift and wind.
@@ -30,7 +32,8 @@ export class BuffLooks {
     this.run = run;
     this.signs = [];          // the stats (and 'air') whose sign is on right now, for the stories
     this.tint = null;         // the Color the shots and the lash glow in while a buff is on
-    this.cols = { air: color('buff-air', '#dff6ff'), fireRate: color('buff-fireRate', '#ffe2a8'), moveSpeed: color('buff-moveSpeed', '#b9ffd6'), other: color('buff-other', '#d8f3ff'), unhurt: color('buff-unhurt', '#d8ffe6') };
+    this.cols = { air: color('buff-air', '#dff6ff'), fireRate: color('buff-fireRate', '#ffe2a8'), moveSpeed: color('buff-moveSpeed', '#b9ffd6'), other: color('buff-other', '#d8f3ff'), unhurt: color('buff-unhurt', '#d8ffe6'), fuel: color('fire-fuel-wisp', '#ffae42') };
+    this.meltCol = color('fire-melt-color', '#ffbe4a');
     this.dough = color('buff-dough', '#ffe6a8'); this.glint = color('treasure-readingGlasses', '#e8f8ff');
     this.heal = color('buff-heal', '#b8ffc8');
     this.silver = color('buff-silver', '#e4f0ff');
@@ -56,6 +59,7 @@ export class BuffLooks {
   }
 
   get quiet() { return this.run.gadgets.looks.quiet; }
+  get blue() { return this.run.bubbles.looks.isBlue(this.run.mods.element.fire); }   // Blue Flame: Fire's signs turn blue
   get low() { return this.run.fx.low(); }
 
   update(dt) {
@@ -65,9 +69,10 @@ export class BuffLooks {
     if (live) {
       for (const b of run.mods.buffs) if (run.buffs[b.key]?.n && !signs.includes(b.stat)) signs.push(b.stat);
       if (!P.grounded && !P.climbing && run.mods.whiles.some((c) => c.when === 'airborne')) signs.push('air');
+      if (run.burningNear > 0 && run.mods.per.some((c) => c.of === 'burning-nearby')) signs.push('fuel');   // Fuel: Burning bugs near feed the flame
       if (run.t - (run.hurtAt ?? 0) >= UNHURT && run.mods.whiles.some((c) => c.when === 'unhurt')) signs.push('unhurt');   // Hand Cream: soothing wisps while no hit has landed
     }
-    const lit = signs.find((s) => s !== 'unhurt');   // creamy wisps don't tint the shots
+    const lit = signs.find((s) => s !== 'unhurt' && s !== 'fuel');   // creamy and amber wisps don't tint the shots (a Fire shot keeps its own flame)
     this.tint = lit ? this.cols[lit] || this.cols.other : null;
     run.bubbles.buffTint = run.lash.buffTint = this.tint;
     const quiet = this.quiet, size = run.cfg.height;
@@ -75,10 +80,13 @@ export class BuffLooks {
       if ((this.wispT -= dt) <= 0) {
         this.wispT = LOOK.num('buff-wisp-gap', 0.16);
         for (const s of signs) {
-          const a = Math.random() * Math.PI * 2, r = run.cfg.radius * 0.8;
-          _p.set(P.position.x + Math.cos(a) * r, P.position.y + size * (0.55 + Math.random() * 0.4), P.position.z + Math.sin(a) * r);
-          _v.set(0, quiet ? 0 : size * 0.5, 0);
-          run.fx.glow.emit(_p, this.cols[s] || this.cols.other, size * 0.4, size * 0.12, 0.6, 0.9, _v);
+          const fuel = s === 'fuel', n = fuel ? Math.min(3, run.burningNear) : 1, col = fuel && this.blue ? run.bubbles.looks.fireBlue.ember : this.cols[s] || this.cols.other;   // Fuel: a wisp for each Burning bug, so 1, 2 and 3 read apart
+          for (let k = 0; k < n; k++) {
+            const a = Math.random() * Math.PI * 2, r = run.cfg.radius * 0.8;
+            _p.set(P.position.x + Math.cos(a) * r, P.position.y + size * (0.55 + Math.random() * 0.4), P.position.z + Math.sin(a) * r);
+            _v.set(0, quiet ? 0 : size * 0.5, 0);
+            run.fx.glow.emit(_p, col, size * (s === 'fuel' ? LOOK.num('fire-fuel-wisp-size', 0.6) : 0.4), size * 0.12, 0.6, 0.9, _v);
+          }
         }
       }
       if (!quiet && signs.includes('air') && (this.windT -= dt) <= 0) {
@@ -87,7 +95,8 @@ export class BuffLooks {
         run.fx.wind.streaks(_p, _v.set(0, P.velocity.y > 0 ? -1 : 1, 0), 1, 0.5, size * 0.8);
       }
     }
-    if (!quiet && signs.includes('fireRate') && (this.pulseT -= dt) <= 0) { this.pulseT = LOOK.num('buff-pulse-gap', 0.45); P.avatar?.pulse(0.12); }
+    const fuel = signs.includes('fuel') ? Math.min(3, run.burningNear) : 0;   // Fuel's bell pulse quickens with each Burning bug near
+    if (!quiet && (signs.includes('fireRate') || fuel) && (this.pulseT -= dt) <= 0) { this.pulseT = LOOK.num('buff-pulse-gap', 0.45) * (1 - LOOK.num('fire-fuel-quicken', 0.15) * Math.max(0, fuel - 1)); P.avatar?.pulse(0.12); }
     this.sight(dt);
     for (const k in this.gap) this.gap[k] -= dt;
     for (const f of this.flies) {
@@ -145,6 +154,10 @@ export class BuffLooks {
     } else if (kind === 'elite') {   // silver studs
       L.studs(pos, this.silver, 4);
       L.contact(pos, this.silver, Math.max(0.018, r));
+    } else if (kind === 'melt') {   // molten studs and a warm flash: a Burning Elite or Boss it hit harder
+      const col = this.blue ? this.run.bubbles.looks.fireBlue.flame : this.meltCol;
+      L.studs(pos, col, 4);
+      L.contact(pos, col, Math.max(0.024, r * 1.2));
     } else L.arc(_a.set(pos.x, pos.y + 0.003, pos.z), Math.max(0.018, r * LOOK.num('bonus-ring', 1.4)), this.dough, 0.18);   // a flat dough-gold ring
     sfx.bonusThud();
   }
