@@ -105,3 +105,59 @@ story('treasures/night-light-safe', {
       { closest: +closest.toFixed(3), r, rate: run.S.fireRate, rate0, player: player.position.x });
   },
 });
+
+// ---- what a Treasure sets down from the air falls to the floor (or a furniture top) and stays there
+const UP = 0.25;   // 25 cm up: a jump
+function airborne() { const { player, run } = G(), P = player.position.clone().setY(player.position.y + UP); return { feet: P, center: P.clone().setY(P.y + 0.02), facing: 0, power: run.power, mods: run.mods, floor: player.position.y }; }
+const fire = (kind) => G().run.mods.timed.flatMap((t) => t.effects).find((e) => e.kind === kind);
+
+story('treasures/marble-falls-to-the-floor', {
+  about: 'A marble launched in a jump falls to the floor below and rolls on it (it does not roll along in the air).',
+  setup() { setupFight({ bubbles: false, lash: false }); give('marble'); },
+  play() {
+    const { run } = G(), g = run.gadgets, c = airborne(), ef = fire('marble');
+    g.fire(ef, c);
+    const mb = g.marbles[0], R = 0.007 * ef.size, high = mb.m.position.y > c.floor + UP - 0.01;
+    for (let i = 0; i < 90; i++) g.update(1 / 60, c);
+    const y = mb.m.position.y - c.floor;
+    return ok(high && Math.abs(y - R) < 0.003 && mb.vy === 0, { high, restedAt: +y.toFixed(4), R });
+  },
+});
+
+story('treasures/puddle-drops-to-the-floor', {
+  about: 'An Ice Cube thrown from a jump falls to the floor, and only then melts into the puddle: no puddle hangs in the air.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('iceCube'); },
+  play() {
+    const { run } = G(), H = run.gadgets.house, c = airborne();
+    H.fire(fire('puddle'), c);
+    const p = H.puddles[0], midair = p.cube.position.y > c.floor + 0.1 && !p.disc.visible;
+    for (let i = 0; i < 60; i++) H.update(1 / 60, c);
+    const landed = Math.abs(p.disc.position.y - c.floor) < 0.01 && p.disc.visible;
+    return ok(midair && landed, { midair, landed, discY: +(p.disc.position.y - c.floor).toFixed(4) });
+  },
+});
+
+story('treasures/night-light-plugs-in-on-the-floor', {
+  about: 'A Night-Light taken in a jump is plugged in on the floor below, not in the air.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('nightLight'); },
+  play() {
+    const { run } = G(), c = airborne();
+    run.gadgets.plugIn(c.feet, run.mods.nightLight);
+    const y = run.gadgets.lamps.at(-1).g.position.y - c.floor;
+    return ok(Math.abs(y) < 0.01, { y });
+  },
+});
+
+story('treasures/flier-kill-pays-out-on-the-floor', {
+  about: 'A flying bug killed in the air passes the floor under it, not its height, to what it leaves (Wanted, a dropped Treasure, on-kill puddles).',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run, enemies, player } = G(), bug = spawn('dragonfly', near(0.1, 0, 0.3), { still: true, hp: 9999 });
+    const seen = []; const real = run.wantedKill; run.wantedKill = (c, r, floor) => { seen.push(floor); };
+    run.gadgets.wantedId = bug.id;
+    const air = bug.pos.y - player.position.y;
+    enemies.kill(bug);
+    run.wantedKill = real;
+    return ok(air > 0.1 && seen.length === 1 && Math.abs(seen[0] - player.position.y) < 0.02, { air, seen });
+  },
+});

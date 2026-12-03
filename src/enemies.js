@@ -829,9 +829,10 @@ export class Enemies {
   leapGo(e) { this.fx.puff(S.spot.copy(e.pos).setY(e.pos.y + 0.005), 0xd8c8b4, e.r * 1.2, 0.3); sfx.leapJump(); }
 
   // ---------------------------------------------------------------- ladybugs (the sortie word)
-  // the floor under a point (or `fallback`)
-  floorBelow(p, fallback) {
-    const h = this.world.cast(S.o.set(p.x, p.y + 0.3, p.z), DOWN, 0.6, null, false, FLOOR_HIT);
+  // the floor under a point (or `fallback`): looks from `up` above it, `reach` down. A thing dropped from the air
+  // asks for the whole drop (reach 3, up 0.01) so it lands on the floor or furniture top below, never hangs
+  floorBelow(p, fallback, reach = 0.6, up = 0.3) {
+    const h = this.world.cast(S.o.set(p.x, p.y + up, p.z), DOWN, reach, null, false, FLOOR_HIT);
     return h ? h.point.y : fallback;
   }
   ladyLand(e) { this.fx.puff(e.pos.clone().setY(e.pos.y - 0.7 * e.r), 0xd8c8b4, e.r * 1.5, 0.35); sfx.ladyLand(); }

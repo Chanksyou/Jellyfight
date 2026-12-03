@@ -1458,6 +1458,7 @@ export class Run {
       this.fx.number(c.clone().setY(c.y + r * 3), 'GOLD', '#ffd23a', 16);
     }
     this.buff('kill');
+    if (bug?.T?.fly) floor = this.enemies.floorBelow(c, floor, 3, 0.01);   // a flier died in the air: what it leaves (puddle, Treasure, ...) lands on the floor under it
     if (targetId != null && targetId === this.gadgets.wantedId) this.wantedKill(c, r, floor);
     if (this.mods.spreadStatuses && bug) this.domino(bug, c);   // spread-statuses (Domino)
     // bounty (Chore List): the bug with the gold target pays out for the rest of the run

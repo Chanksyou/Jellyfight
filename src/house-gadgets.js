@@ -111,11 +111,13 @@ export class HouseGadgets {
       sfx.bombLob(); ctx.pulse?.(0.2);
     } else if (ef.kind === 'puddle') {
       if (this.puddles.length >= Math.min(ef.most, this.puddlePool.length)) { const old = this.puddles.shift(); old.disc.visible = old.cube.visible = false; }
-      const slot = this.puddlePool.find((p) => !p.disc.visible);
-      slot.disc.position.copy(feet).setY(feet.y + 0.0015); slot.disc.scale.setScalar(0.001); slot.disc.visible = true;
-      slot.cube.position.copy(feet); slot.cube.scale.setScalar(1); slot.cube.rotation.y = Math.random() * Math.PI; slot.cube.visible = true;
+      const slot = this.puddlePool.find((p) => !p.disc.visible && !p.cube.visible);
+      // the cube drops from where you are (a jump) to the floor or furniture top below, then melts there
+      const land = E.floorBelow(feet, feet.y, 3, 0.01);
+      slot.disc.position.copy(feet).setY(land + 0.0015); slot.disc.scale.setScalar(0.001); slot.disc.visible = false;
+      slot.cube.position.copy(feet).setY(Math.max(feet.y, land)); slot.cube.scale.setScalar(1); slot.cube.rotation.y = Math.random() * Math.PI; slot.cube.visible = true;
       slot.disc.material.uniforms.uRipple.value.z = -1;
-      this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, dmg: ef.dmg * ctx.power, slipped: new Set() });
+      this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, dmg: ef.dmg * ctx.power, slipped: new Set(), land, vy: 0 });
       sfx.iceDrop(); ctx.pulse?.(0.12);
     }
   }
@@ -176,6 +178,11 @@ export class HouseGadgets {
     // puddles: the cube melts as the puddle spreads; a bug walking on skids and is Stunned (once a puddle)
     this.wetNow = false;
     for (const p of this.puddles) {
+      if (p.cube.position.y > p.land + 1e-4) {   // still falling: no puddle yet
+        p.vy -= LOOK.num('gadget-brick-gravity', 6) * dt; p.cube.position.y = Math.max(p.land, p.cube.position.y + p.vy * dt);
+        if (p.cube.position.y > p.land) continue;
+        p.disc.visible = true;
+      } else if (!p.disc.visible) p.disc.visible = true;
       p.t += dt;
       const grow = Math.min(1, p.t / 0.4), fade = Math.min(1, (p.last - p.t) / 0.6);
       p.disc.scale.setScalar(p.r * (0.3 + 0.7 * grow));
