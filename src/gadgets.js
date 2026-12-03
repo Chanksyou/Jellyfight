@@ -241,7 +241,7 @@ export class Gadgets {
   plugIn(at, N) {
     if (this.lamps.length >= Math.min(N.most, this.lampPool.length)) this.lamps.shift().g.visible = false;
     const g = this.lampPool.find((x) => !x.visible);
-    g.position.set(at.x, this.enemies.floorBelow(at, at.y), at.z);
+    g.position.set(at.x, this.enemies.floorBelow(at, at.y, 3, 0.01), at.z);   // plugged in on whatever is below, even from a jump
     g.userData.pool.scale.setScalar(N.radius);
     g.visible = true;
     this.lamps.push({ g, r: N.radius, age: 0, mote: 0 });
@@ -487,6 +487,15 @@ export class Gadgets {
     const hit = this.world.cast(_o.copy(p).setY(p.y + up), DOWN, up + step);
     if (hit && hit.normal.y > 0.3) { p.y = hit.point.y; b.landed = true; b.vy = 0; }
     else { p.y -= step; if ((b.fell = (b.fell || 0) + step) > 3) b.landed = true; }   // nothing under it for 3 m (out of the world): it rests until it times out
+  }
+
+  // A marble rolls on whatever is under it and falls (gravity) when nothing is: launched in a jump, or rolled off a table's edge
+  fallMarble(mb, R, dt) {
+    const p = mb.m.position;
+    mb.vy -= LOOK.num('gadget-marble-gravity', 6) * dt;
+    const drop = Math.max(0, -mb.vy * dt), hit = this.world.cast(_o.copy(p).setY(p.y + 0.01), DOWN, 0.01 + R + drop + 0.002);
+    if (hit && hit.normal.y > 0.3 && hit.point.y + R >= p.y - drop - 0.002) { p.y = hit.point.y + R; mb.vy = 0; }
+    else p.y -= drop;
   }
 
   marbleMesh() {
@@ -803,6 +812,7 @@ export class Gadgets {
       }
       const previous=_to.copy(mb.m.position);
       mb.m.position.addScaledVector(mb.dir, step);
+      this.fallMarble(mb, R, dt);
       mb.m.rotateOnAxis(new THREE.Vector3(mb.dir.z, 0, -mb.dir.x), step / R);
       mb.trailT-=dt;
       if(mb.trailT<=0){mb.trailT=LOOK.num('gadget-marble-trail-gap',.045);
@@ -892,6 +902,7 @@ export class Gadgets {
       m.position.copy(feet).setY(feet.y + 0.007 * ef.size);
       this.group.add(m);
       const state = m.userData.state ||= { dir: new THREE.Vector3(), hit: new Set(), trailAt: new THREE.Vector3() };
+      state.vy = 0;
       state.dir.set(Math.sin(ctx.facing), 0, Math.cos(ctx.facing)); state.hit.clear(); state.trailAt.copy(m.position);
       this.marbles.push(Object.assign(state, { m, t: ef.life, speed: ef.speed, dmg: ef.dmg, size: ef.size, trailT:0, bounces: ef.bounces, grow: ef.grow, bounced: 0 }));
       sfx.gadgetMarble('launch');ctx.pulse?.(.2);

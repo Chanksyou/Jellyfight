@@ -34,7 +34,7 @@ story('treasure-feel/marble-roll-bounce-and-one-hit',{
   play(){const {run}=G(),g=run.gadgets,c=context(),ef=effect('marble'),log=record('damage_taken');g.fire(ef,c);const b=g.marbles[0],start=b.m.position.clone();
     const e=roachAt(0,0);e.pos.copy(b.m.position).addScaledVector(b.dir,.04);
     stub(g.world,'cast',()=>null);g.update(1/60,c);
-    const distance=b.m.position.distanceTo(start),roll=b.m.children.length===3&&b.m.quaternion.w<1;
+    const distance=Math.hypot(b.m.position.x-start.x,b.m.position.z-start.z),roll=b.m.children.length===3&&b.m.quaternion.w<1;
     for(let i=0;i<8;i++){g.animate(1/60);g.update(1/60,c);}
     const hits=log.filter(d=>d.source==='marble'),before=b.dir.clone();
     stub(g.world,'cast',()=>({normal:before.clone().negate(),point:b.m.position.clone().addScaledVector(before,.02)}));

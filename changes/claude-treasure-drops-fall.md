@@ -1,0 +1,1 @@
+makes what Treasures set down in the air fall to the floor: the Ice Cube's puddle and the Marble drop to the floor or furniture below when you use them mid-jump, the Night-Light plugs in on the floor below, and what a flying bug leaves where it dies lands on the floor under it.
