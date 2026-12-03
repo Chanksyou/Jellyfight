@@ -1,1 +1,0 @@
-makes dead bugs' parts fall to the floor: a flyer's wings no longer drift in the air, and a flyer killed by fire, acid, wind, ice, a zap or a squash drops to the floor or furniture top instead of hanging where it died.
