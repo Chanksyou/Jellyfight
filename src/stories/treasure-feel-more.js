@@ -89,6 +89,18 @@ story('treasure-feel-more/toy-rocket-flares-trails-and-bursts',{
     return ok(launched&&twoTone&&flare&&trail>=3&&hits.length===1&&hits[0].amount===7&&sparks>=6&&lowTrail===0,{launched,twoTone,flare,trail,hits:hits.length,sparks,lowTrail});},
 });
 
+story('treasure-feel-more/toy-rocket-lifts-off-big',{
+  about:'Toy Rocket: drawn 3x its true size, it lifts off straight up for 0.4 s before the homing starts (nothing to hit while it climbs), flies at 0.5 m/s, and still reaches the bug; its damage and hit size are unchanged.',
+  setup(){ready('toyRocket');roachAt(.25,.05);},
+  play(){const {run,enemies,player}=G(),g=run.gadgets,e=enemies.list[0];e.hp=e.maxHp=1000;const home=e.pos.clone();
+    const log=record('damage_taken');
+    const y0=center().y;g.launchRocket(center(),player.facing,7,.5,8,3.2);const r=g.rockets[0],big=r.mesh.scale.x>=3;
+    step(12,()=>{e.pos.copy(home);return false;});const climbed=r.pos.y-y0,early=log.length===0;
+    step(240,()=>{e.pos.copy(home);return log.some(d=>d.source==='missile-treasure');});
+    const hits=log.filter(d=>d.source==='missile-treasure');
+    return ok(big&&climbed>.04&&early&&hits.length===1&&hits[0].amount===7,{big,climbed,early,hits:hits.length});},
+});
+
 // Treasure juice plan, task 5: the Damp Sponge and the Houseplant
 story('treasure-feel-more/sponge-shows-squishes-and-drips',{
   about:'Damp Sponge: a sponge prop sits by your base only while the healing zone is open, squishing gently (still when calm), and mint droplets rise every 0.18 s (none on Low); the healing is unchanged.',

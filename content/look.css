@@ -352,6 +352,9 @@
   --treasure-goodieBag: #ffd45a;     /* Goodie Bag: the gold confetti arc between the two chests */
   --shield-lid-glow: 0.08;           /* Pot Lid: how much brighter the Shield shell burns */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
+  --treasure-rocket-scale: 3;           /* Toy Rocket: drawn this many times its true size */
+  --treasure-rocket-rise: 0.4;          /* Toy Rocket: seconds it climbs straight up before homing */
+  --treasure-rocket-rise-speed: 0.8;    /* Toy Rocket: lift-off speed as a share of its flight speed */
   --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
   --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
   --treasure-popRocks-hot: #fff4fb;    /* Pop Rocks: the white-hot candy it heats toward as the fuse runs out */
