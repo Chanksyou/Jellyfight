@@ -182,7 +182,11 @@ export class Gadgets {
     // Chore List: a gold target over the marked bug
     const gold = LOOK.color('bounty', '#ffd23a');
     this.bountyMark = new THREE.Group();
-    this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.006).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: gold, toneMapped: false })));
+    const goldMat = new THREE.MeshBasicMaterial({ color: gold, toneMapped: false });
+    this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(LOOK.num('bounty-diamond', 0.016)).scale(1, 1.5, 1), goldMat));
+    // a gold arrow under the diamond, pointing down at the bug (no floor ring: rings are for danger Warnings only)
+    this.bountyMark.add(new THREE.Mesh(new THREE.ConeGeometry(LOOK.num('bounty-diamond', 0.016) * 0.6, LOOK.num('bounty-diamond', 0.016) * 1.4, 4).rotateX(Math.PI).translate(0, -LOOK.num('bounty-diamond', 0.016) * 2.4, 0), goldMat));
+    this.bountyLift = LOOK.num('bounty-diamond', 0.016) * 2.2;   // the arrow's tip stays above the bug
     this.bountyMark.visible = false;
     this.group.add(this.bountyMark);
     // the Plunder Jelly's Wanted bug: a flat teal compass ring with four gold points turning over it (not the bounty's gold diamond)
@@ -316,7 +320,7 @@ export class Gadgets {
     const b = this.bountyBug;
     this.bountyMark.visible = !!b;
     if (b) {
-      this.bountyMark.position.copy(b.pos).y += (b.T.fly ? b.r * 1.6 : b.r * 3.4) + (this.looks.quiet ? 0 : Math.sin(this.clock * 4) * 0.004);
+      this.bountyMark.position.copy(b.pos).y += (b.T.fly ? b.r * 1.6 : b.r * 3.4) + this.bountyLift + (this.looks.quiet ? 0 : Math.sin(this.clock * 4) * 0.004);
       this.bountyMark.rotation.y += dt * 3;
     }
   }
