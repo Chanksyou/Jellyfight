@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v819 Step Stool, Reading Glasses, Rolling Pin and Can Opener now each show their own tell when their extra damage lands (a plunge streak, a glint cross, a flat dough ring, silver studs), Snail Shell leaves pale-lilac slime beads behind slowed bugs, and Hand Cream gives creamy-mint wisps round the bell while no hit has landed for 4 s. Damage is unchanged.
+
 v818 shows a yellow sponge squishing beside you with mint droplets rising while the Damp Sponge heals, and a leaf sprout blooming at your feet with a soft chime when the Houseplant drops XP. Healing and XP are unchanged.
 
 v817 plastic fangs and juice box heals now fly a pink or mint orb from the bug to your jelly, and a bug that slips on the odd sock leaves a skid streak and spins. Damage is unchanged.
