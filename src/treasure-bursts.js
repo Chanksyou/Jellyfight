@@ -6,10 +6,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { bus } from './events.js';
 
 const UP = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _a = new THREE.Vector3();
 const backOut = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
-const DUCK_LIFE = 0.55, PICK_LIFE = 0.25;
+const DUCK_LIFE = 0.55, PICK_LIFE = 0.25, _q = new THREE.Quaternion(), _side = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+
+// Badminton Racket: an oval head strung criss-cross on a short shaft, its face toward +z, 1 m tall at size 1
+function racketGeo() {
+  const parts = [new THREE.TorusGeometry(0.32, 0.03, 5, 22).scale(0.82, 1.15, 1).toNonIndexed(), new THREE.CylinderGeometry(0.025, 0.03, 0.42, 6).translate(0, -0.58, 0).toNonIndexed()];
+  for (const x of [-0.16, -0.05, 0.05, 0.16]) parts.push(new THREE.BoxGeometry(0.012, 0.7 * Math.sqrt(1 - (x / 0.27) ** 2), 0.008).translate(x, 0, 0).toNonIndexed());
+  for (const y of [-0.22, -0.08, 0.08, 0.22]) parts.push(new THREE.BoxGeometry(0.5 * Math.sqrt(1 - (y / 0.37) ** 2), 0.012, 0.008).translate(0, y, 0).toNonIndexed());
+  return mergeGeometries(parts).translate(0, 0.25, 0);   // held by the end of its shaft: it swings about there
+}
 
 // rounded guitar-pick silhouette (classic teardrop triangle)
 function guitarPickGeo() {
@@ -41,10 +50,15 @@ export class TreasureBursts {
     this.duck[2].userData.color.set(LOOK.color('treasure-duck-beak', '#ffcf9e'));
     this.pick = props.prop('pick', piece(guitarPickGeo(), LOOK.num('treasure-pick-size', 0.02)));
     this.pick.userData.color.set(LOOK.color('treasure-guitarPick', '#e0c8ff'));
+    this.racket = props.prop('racket', piece(racketGeo(), LOOK.num('treasure-racket-size', 0.05)));
+    this.racket.userData.color.set(LOOK.color('treasure-racket', '#bff6ff'));
+    this.racketDir = new THREE.Vector3(); this.racketAt = new THREE.Vector3();
+    bus.on('shot_swatted', ({ pos, dir }) => this.swat(pos, dir));
     this.reset();
   }
   reset() {
-    this.later = []; this.flights = []; this.bristle = null; this.duckT = this.pickT = -1; this.clock = 0; this.saltAt = -9; this.saltDepth = 0;
+    this.later = []; this.flights = []; this.bristle = null; this.duckT = this.pickT = this.racketT = -1;
+    if (this.racket) this.racket.visible = false; this.clock = 0; this.saltAt = -9; this.saltDepth = 0;
     for (const m of this.duck) m.visible = false;
     this.pick.visible = false;
   }
@@ -62,6 +76,12 @@ export class TreasureBursts {
     const cam = this.fx.camera.position, away = Math.hypot(cam.x - at.x, cam.z - at.z) || 1;   // in front of the bell, toward the camera, so the bell never hides it
     const k = LOOK.num('treasure-duck-forward', 0.03) / away;
     this.duckX = at.x + (cam.x - at.x) * k; this.duckY = at.y; this.duckZ = at.z + (cam.z - at.z) * k; this.duckFX = (cam.x - at.x) * k; this.duckFZ = (cam.z - at.z) * k;
+  }
+  // Badminton Racket: the racket flashes in where a Shot was swatted, its face toward where the Shot goes back,
+  // swinging through it with an overshoot, and fades (0.22 s)
+  swat(pos, dir) {
+    this.racketT = 0; this.racketAt.copy(pos); this.racketDir.copy(dir);
+    this.looks.contact(pos, this.racket.userData.color, 0.014);
   }
   // a star over a Stunned bug (it follows until the stun ends); at most 6 at once
   star(e) {
@@ -155,6 +175,17 @@ export class TreasureBursts {
       }
     }
     if (this.pickT >= 0 && (this.pickT -= dt) < 0) { this.pick.visible = false; this.pickT = -1; }
+    if (this.racketT >= 0) {
+      const life = LOOK.num('treasure-racket-life', 0.22), t = (this.racketT += dt), m = this.racket;
+      if (t > life) { this.racketT = -1; m.visible = false; } else {
+        const u = t / life, swing = this.looks.quiet ? 0 : -0.9 + 1.15 * backOut(Math.min(1, u * 1.6));   // from back, through, a little past
+        _side.crossVectors(UP, this.racketDir); if (_side.lengthSq() < 1e-6) _side.set(1, 0, 0); _side.normalize();
+        m.quaternion.setFromUnitVectors(Z, this.racketDir).premultiply(_q.setFromAxisAngle(_side, swing));
+        m.position.copy(this.racketAt).addScaledVector(this.racketDir, -0.012).y -= m.userData.size * 0.25;
+        m.scale.setScalar(m.userData.size * (this.looks.quiet ? 1 : 0.85 + 0.15 * Math.min(1, u * 4)));
+        m.userData.opacity = 0.9 * (1 - u * u); m.visible = true;
+      }
+    }
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const f = this.flights[i], p = f.p;
       if (!p.alive || !p.stick) { this.flights.splice(i, 1); continue; }

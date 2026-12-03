@@ -6,6 +6,7 @@ import { CONTENT, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { BASE_STATS } from '../stats.js';
 import { rollChance } from '../chance.js';
+import { juice } from '../juice.js';
 import { CONTROLLER_AT, G, dmgBy, fresh, give, near, ok, phone, record, roachAt, setupFight, spawn, spy, step, story, stub, tp, V } from './kit.js';
 
 const OLD_LEGENDARIES = ['dice', 'notebook', 'handMirror', 'snooze', 'discoBall', 'bubbleBath', 'toyMouse', 'potLid', 'bloodyFangs',
@@ -423,6 +424,22 @@ story('treasures/swat', {
     const hit = dmgBy(log, 'swat')[0];
     return ok(!without && turned && faster && harmless && bubbleLives && hit?.targetId === ant.id && Math.abs(hit.amount / run.power - 3) < 1e-6 && !enemies.shots.includes(pin),
       { without, turned, faster, harmless, bubbleLives, hit: hit && +(hit.amount / run.power).toFixed(3) });
+  },
+});
+
+story('treasures/racket-swat-feel', {
+  about: 'swat (Badminton Racket), how it feels: the swat flashes the racket in at the Shot, facing the Ant it goes back at, with SWAT! and the hit feel step; the racket swings through and is gone in 0.22 s; the Shot smacking the Ant is a big hit (feel hit-big).',
+  setup() { setupFight({ bubbles: false, lash: false }); give('racket'); step(1); },
+  play() {
+    const { run, fx } = G(), g = run.gadgets.bursts, log = record('damage_taken'), feels = spy(juice, 'feel'), nums = spy(fx, 'number');
+    const [ant, pin] = pinFromAnt();
+    bubbleOn(pin.m.position); step(1);
+    const q0 = g.racket.quaternion.clone(), shown = g.racket.visible, swat = nums.some((n) => n[1] === 'SWAT!'), facing = g.racketDir.dot(V(ant.pos.x - pin.m.position.x, 0, ant.pos.z - pin.m.position.z).normalize()) > 0.7;
+    step(3); const moving = !g.racket.quaternion.equals(q0);
+    step(14); const gone = !g.racket.visible;
+    step(60, () => dmgBy(log, 'swat').length > 0);
+    const kinds = feels.map((f) => f[0]);
+    return ok(shown && swat && facing && moving && gone && kinds.includes('hit') && kinds.includes('hit-big'), { shown, swat, facing, moving, gone, kinds });
   },
 });
 

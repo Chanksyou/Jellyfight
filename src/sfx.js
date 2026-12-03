@@ -763,6 +763,11 @@ export const sfx = {
   // an enemy hit: a short thud
   hit() { if (!ready() || !gap('hit', 30)) return; if (sample('bubble-hit', { ...EVERYDAY, rate: 0.92 + rng() * 0.16 })) return; tone('triangle', 200 * jitter(), 90, 0.06, 0.12); },
   // buff-looks.js: extra damage landing (Rolling Pin, Can Opener): a flat, heavy thud
+  // Dartboard: a dart thunks in, higher with each hit in a row; a bright ding at the most
+  dartHit(n = 2) { if (!ready() || !gap('dartHit', 60)) return; const j = jitter(0.05), up = 1 + Math.min(4, n - 2) * 0.12; noise(1800 * up * j, 2, 0.03, 0.05, 'bandpass'); tone('triangle', 330 * up * j, 180 * up * j, 0.07, 0.05); },
+  bullseye() { if (!ready() || !gap('bullseye', 200)) return; const j = jitter(0.03); tone('sine', 1320 * j, 1320 * j, 0.25, 0.05); tone('sine', 1980 * j, 1980 * j, 0.2, 0.03, 0.04); },
+  // Letter Opener: a crisp paper slice
+  letterSlice() { if (!ready() || !gap('letterSlice', 90)) return; const j = jitter(0.12); noise(5200 * j, 2, 0.07, 0.06, 'bandpass', 0, 8000 * j); tone('sine', 2400 * j, 3200 * j, 0.05, 0.012); },
   bonusThud() { if (!ready() || !gap('bonusThud', 120)) return; tone('sine', 120, 55, 0.14, 0.12); noise(500, 1, 0.06, 0.1, 'lowpass'); },
   // Thimble soaking part of a hit: a small silver tink
   thimbleTink() { if (!ready() || !gap('thimbleTink', 80)) return; tone('sine', 3200, 2900, 0.12, 0.04); tone('sine', 4800, 4600, 0.08, 0.02, 0.012); },

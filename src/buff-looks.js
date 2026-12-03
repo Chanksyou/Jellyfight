@@ -8,6 +8,9 @@
 //   `enemy_sliced` (execute): a slash across the bug and two halves sliding apart
 //   `bonus_damage` (fresh-damage, elite-damage): a heavier flash and a thud
 //   a hit-less cut (hit-less): a silver fleck and a tink
+//   `focus_ramp` (focus-ramp): a sight of glow dots round the bug being hit in a row, closing in and brightening
+//     with each hit, a flash and BULLSEYE at the most; gone when the bug dies or another is hit
+//   a cut that bleeds (bleed-on-hit): a silver-crimson slash and a paper slice (combat.js drips its ticks crimson)
 // Phone budget: no meshes, no lights, no material; glow points (one draw) and the gadget kit's pooled pieces. Low graphics
 // drops the wisps and wind; Reduce effects keeps the shot tint and drops the pulses, drift and wind.
 import * as THREE from 'three';
@@ -33,6 +36,9 @@ export class BuffLooks {
     this.wispT = this.windT = this.pulseT = 0;
     bus.on('enemy_sliced', ({ pos, r, color }) => this.slice(pos, r, color));
     bus.on('bonus_damage', ({ pos, r }) => this.bonus(pos, r));
+    this.dart = color('treasure-dartboard', '#ff9cc4'); this.dartCore = color('treasure-dartboard-core', '#fff2cc'); this.blood = color('bleed', '#ff2a4a');
+    this.focus = { e: null, hits: 0, max: false, kick: 0, spin: 0 };   // the Dartboard's sight
+    bus.on('focus_ramp', (f) => this.aim(f));
   }
 
   get quiet() { return this.run.gadgets.looks.quiet; }
@@ -66,6 +72,7 @@ export class BuffLooks {
       }
     }
     if (!quiet && signs.includes('fireRate') && (this.pulseT -= dt) <= 0) { this.pulseT = LOOK.num('buff-pulse-gap', 0.45); P.avatar?.pulse(0.12); }
+    this.sight(dt);
     for (const f of this.flies) {
       if (f.t < 0) continue;
       f.t += dt;
@@ -95,6 +102,48 @@ export class BuffLooks {
   bonus(pos, r) {
     this.run.gadgets.looks.contact(pos, this.cols.fireRate, Math.max(0.014, r * 0.9));
     sfx.bonusThud();
+  }
+
+  // Dartboard: a hit on `target`, the `hits`-th in a row on it; `max` once the bonus is at its most
+  aim({ target, hits, max }) {
+    const F = this.focus, was = F.e === target && F.max;
+    Object.assign(F, { e: target, hits, max, kick: 1 });
+    if (hits < 2) return;
+    sfx.dartHit(hits);
+    if (max && !was) {
+      const at = this.run.enemies.center(target, _a), fx = this.run.fx;
+      fx.glow.emit(at, this.dartCore, target.r * 5, target.r * 1.5, 0.22, 1);
+      fx.number(_b.copy(at).setY(at.y + target.r * 2.5), 'BULLSEYE', LOOK.color('treasure-dartboard-core', '#fff2cc'), 13);
+      sfx.bullseye();
+    }
+  }
+  // the sight itself: a ring of dots round the bug facing the camera, from 1.5x to 1x its size as the hits add up, and a core dot
+  sight(dt) {
+    const F = this.focus, e = F.e, run = this.run;
+    if (!e) return;
+    if (e.dead || !e.root?.parent || run.phase === 'pick' || run.bubbles.focusOn !== e) { F.e = null; return; }
+    if (F.hits < 2) return;
+    const most = LOOK.num('dart-sight-steps', 4), k = Math.min(1, (F.hits - 1) / most), quiet = this.quiet;
+    F.kick = Math.max(0, F.kick - dt * 6);
+    if (!quiet) F.spin += dt * (1 + 2 * k);
+    const at = run.enemies.center(e, _a), cam = run.fx.camera, R = e.r * (1.5 - 0.5 * k) * (1 + 0.25 * F.kick) + 0.004;
+    _v.set(1, 0, 0).applyQuaternion(cam.quaternion); _b.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    const n = LOOK.num('dart-sight-dots', 8), size = LOOK.num('dart-sight-dot', 0.014), a0 = F.max ? 1 : 0.75 + 0.25 * k;
+    for (let i = 0; i < n; i++) {
+      const a = F.spin + (i / n) * Math.PI * 2;
+      _p.copy(at).addScaledVector(_v, Math.cos(a) * R).addScaledVector(_b, Math.sin(a) * R);
+      run.fx.glow.hold(_p, F.max ? this.dartCore : this.dart, size, a0);
+    }
+    run.fx.glow.hold(at, this.dartCore, size * (1.2 + k + F.kick), 0.6 + 0.4 * k);
+  }
+
+  // Letter Opener: a cut that bleeds, a quick silver-crimson slash across the bug
+  cut(pos, r) {
+    const L = this.run.gadgets.looks;
+    _a.set(pos.x - r * 1.4, pos.y - r * 0.8, pos.z); _b.set(pos.x + r * 1.4, pos.y + r * 0.8, pos.z);
+    L.streak(_a, _b, this.silver, LOOK.num('buff-slash-width', 0.002), 0.12);
+    this.run.fx.glow.emit(pos, this.blood, r * 2.2, r * 0.6, 0.16, 0.8);
+    sfx.letterSlice();
   }
 
   // Thimble: it soaked part of a hit
