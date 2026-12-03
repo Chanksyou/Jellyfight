@@ -243,7 +243,7 @@ export class Run {
       const Bl = this.mods.bleedOnHit;
       if (Bl && hit && rollChance(Bl.chance, this.mods)) {
         const target = this.enemies.byId.get(d.targetId);
-        if (target && !target.dead) this.lash.bleed(target, 1, { dps: Bl.dmg / Bl.time, time: Bl.time, stacks: Bl.stacks }, this.S.bubbleDamage);
+        if (target && !target.dead) { this.lash.bleed(target, 1, { dps: Bl.dmg / Bl.time, time: Bl.time, stacks: Bl.stacks }, this.S.bubbleDamage, 'bleed'); this.buffLooks.cut(this.enemies.center(target), target.r); }
       }
       const Bo = this.mods.bombOnHit;
       if (Bo && hit && rollChance(Bo.chance, this.mods)) {
@@ -254,7 +254,7 @@ export class Run {
       if (Mi && hit && rollChance(Mi.chance, this.mods)) {
         const P = this.player.position;
         this._procOrigin.set(P.x, P.y + this.cfg.height * 0.45, P.z);
-        this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life);
+        if (this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life)) this.player.avatar?.pulse?.(0.18);   // the bell kicks as it goes
       }
     });
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));

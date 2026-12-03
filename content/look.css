@@ -324,7 +324,19 @@
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
   --treasure-sponge-glow: 0.65;      /* Damp Sponge: pool opacity when active */
   --treasure-popRocks: #ff9be2;      /* Pop Rocks: fizzing pink-violet sticky bomb */
+  --treasure-dartboard: #ff9cc4;     /* Dartboard: the sight of dots round the bug hit in a row */
+  --treasure-dartboard-core: #fff2cc; /* Dartboard: its core dot, the sight at its most, BULLSEYE */
+  --dart-sight-dots: 8;              /* Dartboard: dots in its sight */
+  --dart-sight-dot: 0.014;           /* Dartboard: each dot's size (m) */
+  --dart-sight-steps: 4;             /* Dartboard: hits in a row over which the sight closes from 1.5x to 1x the bug */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
+  --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
+  --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
+  --treasure-popRocks-hot: #fff4fb;    /* Pop Rocks: the white-hot candy it heats toward as the fuse runs out */
+  --treasure-popRocks-ride: 0.9;       /* Pop Rocks: how far above the bug's middle the candy sits, in bug radii */
+  --treasure-popRocks-spark-gap: 0.12; /* Pop Rocks: s between fizz sparks at the start of the fuse (x0.35 at the end; none on Low) */
+  --treasure-popRocks-pop-gap: 0.035;  /* Pop Rocks: s between the 3 crackling pops when it goes off (1 pop when calm) */
+  --gadget-fleck-life: 0.45;           /* candy/crystal flecks thrown by a pop (GadgetLooks.flecks) */
   --buff-air: #dff6ff;               /* Dry Sock (any while airborne): the wisps and wind off the bell */
   --buff-fireRate: #ffe2a8;          /* Coffee Bean, Dustpan: the wisps, the shots' glow, a bonus hit's flash */
   --buff-moveSpeed: #b9ffd6;         /* Meatball: the same, for a Move speed buff */
@@ -1658,6 +1670,9 @@
   --left-meatball: #8a4a2c;      /* Leftover Meatball: a brown meatball that waits on the floor */
   --health-crumb: #ffb47a;       /* a Health crumb a bug can drop (Meatball, Leftover): peach, distinct from gold XP */
   --bleed: #ff2a4a;             /* bleeding (a mosquito's bite): the drops dripping off the jelly while it lasts, and its BLEED */
+  --bleed-tick-light: #ffb8c4;  /* the Letter Opener's Bleed ticks: the paler of its falling drops (the other is --bleed) */
+  --bleed-tick-text: #ff7a8a;   /* the Letter Opener's Bleed ticks: their damage numbers (venom's stay green) */
+  --bleed-tick-drop: 0.0035;    /* the Letter Opener's Bleed ticks: drop size (m) */
   --bleed-drip: 0.22;           /* seconds between drips with one bleed running (faster with more, up to 3x) */
   --bleed-drop: 0.16;           /* how big each drop is, x the jelly's radius */
   --drain-drip: 0.4;            /* Bloody Fangs (health-drain): seconds between the red drops falling off the bell */

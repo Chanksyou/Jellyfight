@@ -763,6 +763,11 @@ export const sfx = {
   // an enemy hit: a short thud
   hit() { if (!ready() || !gap('hit', 30)) return; if (sample('bubble-hit', { ...EVERYDAY, rate: 0.92 + rng() * 0.16 })) return; tone('triangle', 200 * jitter(), 90, 0.06, 0.12); },
   // buff-looks.js: extra damage landing (Rolling Pin, Can Opener): a flat, heavy thud
+  // Dartboard: a dart thunks in, higher with each hit in a row; a bright ding at the most
+  dartHit(n = 2) { if (!ready() || !gap('dartHit', 60)) return; const j = jitter(0.05), up = 1 + Math.min(4, n - 2) * 0.12; noise(1800 * up * j, 2, 0.03, 0.05, 'bandpass'); tone('triangle', 330 * up * j, 180 * up * j, 0.07, 0.05); },
+  bullseye() { if (!ready() || !gap('bullseye', 200)) return; const j = jitter(0.03); tone('sine', 1320 * j, 1320 * j, 0.25, 0.05); tone('sine', 1980 * j, 1980 * j, 0.2, 0.03, 0.04); },
+  // Letter Opener: a crisp paper slice
+  letterSlice() { if (!ready() || !gap('letterSlice', 90)) return; const j = jitter(0.12); noise(5200 * j, 2, 0.07, 0.06, 'bandpass', 0, 8000 * j); tone('sine', 2400 * j, 3200 * j, 0.05, 0.012); },
   bonusThud() { if (!ready() || !gap('bonusThud', 120)) return; tone('sine', 120, 55, 0.14, 0.12); noise(500, 1, 0.06, 0.1, 'lowpass'); },
   // Thimble soaking part of a hit: a small silver tink
   thimbleTink() { if (!ready() || !gap('thimbleTink', 80)) return; tone('sine', 3200, 2900, 0.12, 0.04); tone('sine', 4800, 4600, 0.08, 0.02, 0.012); },
@@ -1397,6 +1402,12 @@ export const sfx = {
   // a big moment: boss or elite down
   shieldCharge() { if (!ready() || !gap('shieldCharge', 300)) return; const j = jitter(0.04); tone('sine', 420 * j, 840 * j, 0.5, 0.025); noise(2600 * j, 3, 0.4, 0.015, 'bandpass', 0, 5200 * j); },   // the Shield starting to refill: a soft rising hum
   shieldReady() { if (!ready() || !gap('shieldReady', 150)) return; if (sample('shield-up')) return; const j = jitter(0.04); tone('sine', 700 * j, 1400 * j, 0.2, 0.06); tone('sine', 1400 * j, 2100 * j, 0.2, 0.04, 0.08); },
+  // Toy Rocket: a bottle-rocket whoosh off the jelly, and a sharp pop-boom where it lands
+  rocketLaunch() { if (!ready() || !gap('rocketLaunch', 90)) return; const j = jitter(0.1); noise(900 * j, 1.2, 0.22, 0.06, 'bandpass', 0, 3800 * j); tone('triangle', 520 * j, 1250 * j, 0.14, 0.025); },
+  rocketBoom() { if (!ready() || !gap('rocketBoom', 60)) return; const j = jitter(0.08); noise(2600 * j, 1, 0.05, 0.12, 'highpass'); noise(320 * j, 0.7, 0.3, 0.22, 'lowpass', 0, 70); tone('sine', 150 * j, 48, 0.28, 0.2); },
+  // Pop Rocks: a fizz of crackle while the fuse runs (k 0..1: quicker and brighter near the end), and a run of quick pops when it goes
+  popRocksFizz(k = 0) { if (!ready() || !gap('popRocksFizz', 110)) return; const j = jitter(0.2); noise((4200 + 2400 * k) * j, 2.5, 0.03, 0.018 + 0.02 * k, 'bandpass'); },
+  popRocksBurst() { if (!ready() || !gap('popRocksBurst', 60)) return; const j = jitter(0.08); tone('sine', 140 * j, 50, 0.3, 0.22); noise(380 * j, 0.7, 0.25, 0.16, 'lowpass', 0, 80); for (let i = 0; i < 4; i++) { noise((3600 + i * 700) * j, 3, 0.025, 0.08, 'bandpass', 0.03 + i * 0.035); tone('triangle', (900 + i * 260) * j, (500 + i * 120) * j, 0.04, 0.03, 0.03 + i * 0.035); } },
   boom() { if (!ready()) return; noise(300, 0.7, 0.6, 0.4, 'lowpass', 0, 60); tone('sine', 120, 40, 0.5, 0.3); },
   // an Elite is beaten (run.js eliteDefeated plays the kind's `down` from elites.js, else boom): the boom, with the thing itself breaking over it
   controllerDown() { if (!ready()) return; if (sample('controller-down')) return; this.boom(); },
