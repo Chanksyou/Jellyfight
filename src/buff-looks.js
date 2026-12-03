@@ -96,7 +96,7 @@ export class BuffLooks {
       const u = f.t / LOOK.num('buff-sip-time', 0.25);
       if (u >= 1) {   // it lands: a small glow on the bell
         f.t = -1;
-        if (!this.low) run.fx.glow.emit(_p.set(P.position.x, P.position.y + size * 0.6, P.position.z), f.col, size * 0.35, size * 0.08, 0.18, 0.8);
+        if (!this.low) run.fx.glow.emit(_p.set(P.position.x, P.position.y + size * 0.6, P.position.z), f.col.clone(), size * 0.35, size * 0.08, 0.18, 0.8);   // a copy: the slot may take the next sip while this glow shows
         continue;
       }
       _p.set(P.position.x, P.position.y + size * 0.6, P.position.z).sub(f.from).multiplyScalar(u).add(f.from);
