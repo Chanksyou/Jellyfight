@@ -928,7 +928,7 @@ export class Run {
     } else {
       this.gadgets.looks.arc(at, 0.045, this.buffLooks.cols.fireRate, 0.22);
       this.gadgets.looks.flecks(origin, LOOK.color('left-dust', '#a9a6b8'), 4, 0.04);
-      this.fx.burst(origin, [LOOK.color('left-dust', '#a9a6b8'), '#ffe2a8'], 7, 0.0025, 0.3, floor);
+      this.fx.burst(origin, [LOOK.color('left-dust', '#a9a6b8'), LOOK.color('buff-fireRate', '#ffe2a8')], 7, 0.0025, 0.3, floor);
       avatar?.pulse(0.2);
     }
   }

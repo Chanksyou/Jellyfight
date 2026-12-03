@@ -384,6 +384,7 @@
   --buff-sock: #d8ecff;              /* Odd Sock: the pale skid streak behind the slipped bug */
   --buff-skid-length: 5;             /* Odd Sock: skid streak length, in the bug's radii */
   --buff-skid-width: 0.004;          /* Odd Sock: skid streak width (m) */
+  --buff-slash-width: 0.002;         /* the thin slashes: Pizza Cutter's slash, Letter Opener's cut, Laser Pointer's glint lines, Pocket Watch's hand (m) */
   --buff-skid-life: 0.5;             /* Odd Sock: s the skid streak shows */
   --slip-spins: 2;                   /* Odd Sock: turns the slipped bug spins through during its stun (none with Reduce effects) */
   --buff-bite-size: 0.012;           /* Plastic Fangs: the bite glint on the bug (m) */
