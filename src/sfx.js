@@ -401,6 +401,8 @@ export const sfx = {
     else if(kind==='gold'){tone('sine',1400*j,2100*j,.16,.035);tone('triangle',2100*j,2800*j,.1,.018,.025);}
     else{noise(4200*j,3,.025,.025,'highpass');tone('sine',1800*j,900*j,.04,.02);}
   },
+  // Big Finish reached another bug: a bright rising plink and a shimmer of spray (on top of the pop)
+  bigFinish() { if (!ready() || !gap('bigFinish', 120)) return; const j = jitter(0.1); tone('sine', 700 * j, 1900 * j, 0.09, 0.09); tone('triangle', 1400 * j, 2800 * j, 0.12, 0.05, 0.03); noise(6500 * j, 3, 0.1, 0.05, 'bandpass', 0.02); },
   // a jump: a soft bloop sliding up out of the bell, and a little bubbly fizz under it
   jump() {
     if (!ready() || !gap('jump', 90)) return;
