@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v838 gives three Normal Attack upgrades a look of their own: Wake Bubbles glow cyan, ring their blast size when left, blink before they go and pop big; Homing bubbles leave a thin streak while they steer; Bubble Ring's big bubble leaves a ring at the bell and ripples behind it, and Big Finish's splash adds a bright inner ring, droplets and a plink when it reaches another bug. Weeby bubbles glow brighter and bigger the further they fly and a long hit lands with a glint and a thud, and Big Bubble's giant bubbles are drawn no bigger than about 7 cm across so they never fill a phone's screen (their hit size is unchanged). Looks and sound only: no damage, size or timing changes.
+
 v837 shows the Fire jelly's Attack upgrades in play: Blue Flame turns its fireballs, flames and numbers blue-white; Slow Burn's extra Burn stacks circle a bug as embers (brighter at 3, ready for Inferno); Stoke's flames grow toward white-hot and flare once at full; Wildfire's burning deaths ring out to 12 cm with a streak of flame to each bug they light; Flare Up's refresh makes every Burning bug flare with a whoosh. No numbers changed.
 
 v836 adds Fanned Flames to the Fire jelly's Attack upgrades in place of Backdraft: landing from a jump adds a Burn stack to bugs within 8 cm.

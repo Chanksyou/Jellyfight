@@ -1573,6 +1573,15 @@
   /* your plain bubble's soap film (src/bubble-film.js): clear middle, rainbow rim, two window highlights */
   --bubble-draw: 2;              /* how big it is drawn, times its hit size (looks only: hits, splash and the row gap don't change) */
   --bubble-draw-big: 1.4;        /* the same for a giant bubble (Reed Stick, every nth Attack), already 2.5x: keeps it smaller than the jelly */
+  --bubble-draw-cap: 0.036;      /* the most a bubble is drawn, its radius in m (a giant: --bubble-draw-cap-big x it), so a much bigger Attack size (Big Bubble) never hides the jelly or a Warning on a phone; never drawn smaller than its real hit size */
+  --bubble-draw-cap-big: 1.45;
+  --bubble-ring-trail-most: 6;   /* Bubble Ring: no ripple while this many floor rings are out already (their pool is shared with hostile Warnings) */
+  --bubble-weeby-glow: #ffffff;  /* Weeby (travel-boost): a bubble's halo brightens toward this as its hit grows with distance */
+  --bubble-weeby-grow: 0.45;     /* and its halo grows this much (x) at full charge */
+  --bubble-weeby-full: 1.5;      /* the travel bonus (+150%) that counts as fully charged */
+  --bubble-weeby-spark-at: 0.4;  /* the bonus from which it sheds sparkles behind it (not on Low or Reduce effects) */
+  --bubble-weeby-spark-gap: 0.06; /* seconds between them */
+  --bubble-weeby-pop-at: 0.14;   /* a hit from at least this far (m) lands with a glint and a thud */
   --bubble-tint: #dff6ff;        /* the film's base colour (cool white-cyan: friendly) */
   --bubble-gold: #ffb020;        /* a golden bubble's film */
   --bubble-trap-opacity: 0.75;   /* a Bubble Trap's film, times the plain one (thinner: the bug shows through) */
@@ -1599,6 +1608,29 @@
   --bubble-pop-miss: 0.6;        /* a bubble popping on a wall or at the end of its Range: how solid its shell is (quieter than a hit's) */
   --bubble-chain-gap: 0.04;      /* Pop Chain: seconds between one pop's picture and the next (the damage lands at once) */
   --bubble-trap-wobble: 0.06;    /* how much a Bubble Trap's shell wobbles round its bug */
+  --bubble-wake-tint: #54e4ff;   /* Wake Bubbles: a left-behind bubble's film and glow (cool cyan: friendly), so it reads as a mine */
+  --bubble-wake-blink: 1;        /* the last seconds of its life it blinks, so you see it is about to go */
+  --bubble-wake-blink-rate: 16;  /* how fast it blinks then (radians a second) */
+  --bubble-wake-pulse: 4;        /* how fast its glow breathes before that (radians a second) */
+  --bubble-wake-dim: 0.35;       /* how faint its film gets at the dim end of a blink */
+  --bubble-wake-glow: 2.6;       /* its glow round it, times a plain bubble's */
+  --bubble-wake-ring-life: 0.25; /* seconds the ring showing its blast size shows when it is left */
+  --bubble-homing-trail: #b8f2ff; /* Homing: the thin streak a bubble leaves while it steers toward a bug */
+  --bubble-homing-gap: 0.045;    /* seconds between its streaks */
+  --bubble-homing-length: 0.06;  /* each streak, in seconds of flight behind it */
+  --bubble-homing-width: 0.0008; /* how thin it is (m) */
+  --bubble-homing-life: 0.14;    /* seconds a streak lasts */
+  --bubble-ring-halo: #b8f6ff;   /* Bubble Ring: the glow, launch ring and ripples of the bubble that goes through every bug */
+  --bubble-ring-gap: 0.06;       /* seconds between the ripples it leaves in flight */
+  --bubble-ring-launch: 2;       /* the ring that leaves the bell with it, in its drawn radii */
+  --bubble-ring-launch-life: 0.18; /* seconds that ring shows */
+  --bubble-ring-trail: 1.3;      /* each ripple, in its drawn radii */
+  --bubble-ring-trail-life: 0.22; /* seconds a ripple shows */
+  --bubble-ring-glow: 1.35;      /* its glow, times a plain bubble's */
+  --bubble-finish-core: #ffffff; /* Big Finish: the bright inner ring of a splash that reached another bug */
+  --bubble-finish-inner: 0.55;   /* that ring's size, times the splash's */
+  --bubble-finish-life: 0.15;    /* seconds it shows */
+  --bubble-finish-drops: 0.8;    /* where the ring of droplets lands, times the splash's size */
   --friendly: #5ff0ff;           /* your bubbles' glow and pops */
   --crit: #e6fbff;               /* a critical hit's star-flash and its number: white with a cool edge */
   --marble: #6affd2;             /* the Marble treasure: bright mint, glowing, easy to spot rolling */

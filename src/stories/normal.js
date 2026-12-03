@@ -205,6 +205,92 @@ story('treasures/wake-bubble', {
   },
 });
 
+// ------------------------------------------------------------------ the looks of Wake Bubbles, Homing, Bubble Ring and Big Finish (looks only: no damage, radius or timer moves)
+story('looks/wake-bubble', {
+  about: 'A Wake Bubble reads as a mine: flagged and tinted its own colour (not the giant look, which also changes a splash), a bloop and a ring of its blast size when left, a steady film until its last second then blinking, still blinking on Low graphics and fading steadily (no flashing) in Reduce effects, bursting with the big pop; its 28 for bugs within 6 cm is unchanged.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, fx = B.fx, floating = () => B.list.filter((b) => b.wake && !b.done);
+    withWords('wake-bubble');
+    const blows = spy(sfx, 'blow'), rings = spy(fx, 'ring');
+    swim();
+    const left = floating(), w = left[0], tint = B.tint.wake.getHex();
+    const flagged = left.length === 2 && left.every((b) => b.wake && !b.big && b.m.userData.color === B.tint.wake);
+    const dropRings = rings.filter((c) => c[1] === tint && Math.abs(c[2] - 0.06) < 1e-9).length;
+    const blooped = blows.length >= 2;
+    const calmFilm = []; step(20, () => { calmFilm.push(w.m.userData.opacity); return false; });
+    const sample = () => { const o = []; step(40, () => { o.push(w.m.userData.opacity); return false; }); return o; };
+    const steady = calmFilm.every((x) => x === 1);
+    w.t = w.life - 0.9; const blinkOn = sample();                       // its last second: blinking
+    const blinks = Math.min(...blinkOn) < 0.5 && Math.max(...blinkOn) > 0.9;
+    w.t = w.life - 0.9; stub(fx, 'low', () => true); const blinkLow = sample();   // Low graphics keep the cue
+    const lowBlinks = Math.min(...blinkLow) < 0.5 && Math.max(...blinkLow) > 0.9;
+    w.t = w.life - 0.9; const was = juice.calm; juice.calm = true; offs.push(() => { juice.calm = was; }); const fade = sample();   // Reduce effects: it only fades, never flashes back up
+    const fades = fade.every((x, i) => i === 0 || x <= fade[i - 1] + 1e-9) && fade.at(-1) < 0.6;
+    juice.calm = was; w.t = 0.1;
+    const e = bugAt(w.m.position), side = bugAt(w.m.position.clone().add(V(0.05, 0, 0))), log = record('damage_taken'), pops = spy(sfx, 'pop');
+    step(6);
+    const hurt = took(log, e).filter(([, src]) => src === 'bubble').map(([x]) => x), splash = took(log, side).map(([x]) => x);
+    return ok(flagged && dropRings === 2 && blooped && steady && blinks && lowBlinks && fades && hurt.join() === '28' && splash.join() === '28' && pops.some((c) => c[0] === true),
+      { flagged, dropRings, blooped, steady, blinks, lowBlinks, fades, hurt, splash, pops: pops.map((c) => c[0]) });
+  },
+});
+
+story('looks/homing-trail', {
+  about: 'A bubble that is steering toward a bug (b.seeking) leaves thin streaks in the trail colour, so the curve shows; a bubble with no Homing, and one on Low graphics or in Reduce effects, leaves none, and the hit is the same.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, L = run.gadgets.looks, col = B.homingCol;
+    const streaks = () => spy(L, 'streak');
+    const count = (log) => log.filter((c) => c[2] === col).length;
+    const off = streaks(); const plain = passBy(); const offN = count(off);
+    withWords('homing 4');
+    const on = streaks(); const homed = passBy(); const onN = count(on);
+    const seekedOnly = (() => { clean(); const b = shoot(); const log = streaks(); step(20); return count(log); })();   // nothing to steer toward: nothing drawn
+    stub(B.fx, 'low', () => true); const lowLog = streaks(); passBy(); const lowN = count(lowLog);
+    return ok(!plain.hit && homed.hit && offN === 0 && onN >= 3 && seekedOnly === 0 && lowN === 0, { offN, onN, seekedOnly, lowN });
+  },
+});
+
+story('looks/bubble-ring', {
+  about: 'The big bubble of Bubble Ring (a shot that goes through every bug) is tagged, glows its own colour and ripples the water behind it; a ring leaves the bell with it; ordinary bubbles do none of that, nor does it on Low graphics or in Reduce effects; the 4.9 it hits for is unchanged.',
+  setup() { setupFight({ types: 'normal' }); },
+  play() {
+    const { run } = G(), B = run.bubbles, fx = B.fx, hex = B.ringCol.getHex();
+    const ripples = (o) => { clean(); const log = spy(fx, 'ring'); const b = shoot(o); step(40); return log.filter((c) => c[1] === hex).length; };
+    const plain = ripples({}), ring = ripples({ ring: true, big: true, size: 3, pierce: 99 });
+    stub(fx, 'low', () => true); const low = ripples({ ring: true, big: true, size: 3, pierce: 99 });
+    fx.low = () => false;
+    const was = juice.calm; juice.calm = true; offs.push(() => { juice.calm = was; }); const quiet = ripples({ ring: true, big: true, size: 3, pierce: 99 }); juice.calm = was;
+    // the volley: the 4th Attack is tagged and sends its ring from the bell; the others are not
+    give(['bubbleRing']);
+    clean(); roachAt(0, -0.1, { hp: 99999 });
+    const blows = spy(B, 'blow'), rings = spy(fx, 'ring');
+    step(60 * 6);
+    const big = blows.filter((c) => c[2].big), launch = rings.filter((c) => c[1] === hex).length;
+    return ok(plain === 0 && ring >= 4 && low === 0 && quiet === 0 && big.length >= 2 && big.every((c) => c[2].ring === true && Math.abs(c[2].dmg - 4.9) < 0.01) && blows.filter((c) => !c[2].big).every((c) => !c[2].ring) && launch >= big.length, { plain, ring, low, quiet, big: big.length, launch });
+  },
+});
+
+story('looks/big-finish', {
+  about: 'Big Finish: when its splash reaches another bug it adds a bright inner ring, a ring of droplets and a plink on top of the usual ring; a plain splash and a splash that reaches nobody show none of them, Low graphics drop only the droplets, and the 7 each bug takes is unchanged.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, fx = B.fx, core = B.finishCol.getHex();
+    const run1 = (side, low = false) => {
+      if (low) stub(fx, 'low', () => true);
+      const rings = spy(fx, 'ring'), bursts = spy(fx, 'burst'), plinks = spy(sfx, 'bigFinish');
+      const got = splashed(side);
+      if (low) fx.low = () => false;
+      return { got, inner: rings.filter((c) => c[1] === core).length, bursts: bursts.length, plinks: plinks.length };
+    };
+    const plain = run1(0.05);
+    withWords('big-splash 0.05');
+    const on = run1(0.05), far = run1(0.12), low = run1(0.05, true);
+    return ok(!plain.inner && !plain.plinks && on.inner === 1 && on.plinks === 1 && on.bursts >= plain.bursts + 6 && on.got[0]?.[0] === 7 && !far.inner && !far.plinks && !far.got.length && low.inner === 1 && low.plinks === 1 && low.bursts < on.bursts && low.got[0]?.[0] === 7, { plain, on, far, low });
+  },
+});
+
 story('treasures/travel-boost', {
   about: 'travel-boost 0.1: a hit does 10% more for every 2 cm its bubble flew before it landed: 6, 9 and 12 for a bubble that flew 0, 10 and 20 cm; step=0 is a mistake.',
   setup() { calm(); },
@@ -215,6 +301,48 @@ story('treasures/travel-boost', {
     for (const travel of [0, 0.1, 0.2]) hit(a, 6, { travel });
     const seq = took(log, a).map(([x]) => x);
     return ok(seq.join() === '6,9,12' && !!mistake('travel-boost 0'), { seq });
+  },
+});
+
+story('looks/weeby-charge', {
+  about: 'Weeby: a bubble\'s halo grows and brightens toward white the further it has flown (looks only), and a hit from 14 cm or more lands with a glint and a thud while one up close has neither; the hits are still 6, 9 and 12 for 0, 10 and 20 cm.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, W = B.weeby;
+    withWords('travel-boost 0.1');
+    clean();
+    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('damage_taken');
+    let glints = 0, thuds = 0;
+    B.treasureLooks ||= { contact() {} };
+    stub(B.treasureLooks, 'contact', (at, col) => { if (col === W.col) glints++; }); stub(sfx, 'bonusThud', () => { thuds++; });
+    hit(a, 6, { travel: 0 }); const near = glints + thuds;
+    hit(a, 6, { travel: 0.1 }); const mid = glints + thuds;
+    hit(a, 6, { travel: 0.2 }); const far = glints === 1 && thuds === 1;
+    const seq = took(log, a).map(([x]) => x).join();
+    const holds = spy(B.fx.glow, 'hold'), b = shoot({ dir: V(1, 0, 0) });
+    b.travel = 0; B.weebyGlow(b, 0.013, run.mods.travelBoost, 1 / 60); const [, c0, s0, a0] = holds.at(-1);
+    b.travel = 0.3; B.weebyGlow(b, 0.013, run.mods.travelBoost, 1 / 60); const [, c1, s1, a1] = holds.at(-1);
+    const charged = s1 > s0 * 1.4 && a1 > a0 + 0.3 && c1.b > 0.99 && c1.r > 0.99;   // grown, brighter, white
+    clean();
+    return ok(seq === '6,9,12' && near === 0 && mid === 0 && far && charged, { seq, near, mid, far, s0, s1, a0, a1 });
+  },
+});
+
+story('looks/big-bubble-drawn-size', {
+  about: 'Big Bubble (+300% Attack size): a bubble is drawn no bigger than --bubble-draw-cap (a giant one --bubble-draw-cap-big x it) so it never fills a phone\'s screen, but never smaller than its real hit size; an ordinary bubble is drawn exactly as before; hit size and splash don\'t change.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, cap = LOOK.num('bubble-draw-cap', 0.036);
+    const at = (size, big = false) => { const b = { r: 0.0065 * size, big }; return B.drawn(b); };
+    const plain = Math.abs(at(1) - 0.0065 * B.draw) < 1e-12, bigger = Math.abs(at(1.5) - 0.0065 * 1.5 * B.draw) < 1e-12;
+    const huge = at(4), giant = at(12, true);
+    clean();
+    const b = shoot({ size: 4 }), hitR = b.r;
+    step(30);
+    const drawnScale = Math.max(b.m.scale.x, b.m.scale.y, b.m.scale.z);
+    clean();
+    return ok(plain && bigger && Math.abs(huge - cap) < 1e-12 && giant >= 0.0065 * 12 && giant <= Math.max(0.0065 * 12, cap * 1.45) + 1e-12 && Math.abs(hitR - 0.026) < 1e-12 && drawnScale < cap * 1.4,
+      { huge, giant, hitR, drawnScale });
   },
 });
 
