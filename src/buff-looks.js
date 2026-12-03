@@ -32,7 +32,10 @@ export class BuffLooks {
     this.heal = color('buff-heal', '#b8ffc8');
     this.silver = color('buff-silver', '#e4f0ff');
     this.half = color('buff-slice-half', '#e8d9c0');
-    this.flies = Array.from({ length: FLIES }, () => ({ t: -1, from: new THREE.Vector3() }));
+    this.fangs = color('buff-fangs', '#ff7aa8');
+    this.juice = color('buff-juice', '#a8ff8a');
+    this.sock = color('buff-sock', '#d8ecff');
+    this.flies = Array.from({ length: FLIES }, () => ({ t: -1, from: new THREE.Vector3(), col: this.heal.clone() }));
     this.wispT = this.windT = this.pulseT = 0;
     bus.on('enemy_sliced', ({ pos, r, color }) => this.slice(pos, r, color));
     bus.on('bonus_damage', ({ pos, r }) => this.bonus(pos, r));
@@ -77,16 +80,32 @@ export class BuffLooks {
       if (f.t < 0) continue;
       f.t += dt;
       const u = f.t / LOOK.num('buff-sip-time', 0.25);
-      if (u >= 1) { f.t = -1; continue; }
+      if (u >= 1) {   // it lands: a small glow on the bell
+        f.t = -1;
+        if (!this.low) run.fx.glow.emit(_p.set(P.position.x, P.position.y + size * 0.6, P.position.z), f.col, size * 0.35, size * 0.08, 0.18, 0.8);
+        continue;
+      }
       _p.set(P.position.x, P.position.y + size * 0.6, P.position.z).sub(f.from).multiplyScalar(u).add(f.from);
-      run.fx.glow.hold(_p, this.heal, size * 0.16, 0.9);
+      run.fx.glow.hold(_p, f.col, size * 0.16, 0.9);
     }
   }
 
-  // Baby Bottle: a kill that really healed. `at` is where the bug fell.
-  sip(at) {
+  // Baby Bottle, Plastic Fangs, Juice Box: a heal that really landed. `at` is where the bug was, `col` the orb's colour (none: green).
+  sip(at, col = this.heal) {
     const f = this.flies.find((x) => x.t < 0);
-    if (f) { f.t = 0; f.from.copy(at); }
+    if (f) { f.t = 0; f.from.copy(at); f.col.copy(col); }
+  }
+
+  // Plastic Fangs: the orb, and a bite glint where the bug was hit
+  bite(at) {
+    this.sip(at, this.fangs);
+    this.run.gadgets.looks.contact(at, this.fangs, LOOK.num('buff-bite-size', 0.012));
+  }
+
+  // Odd Sock: a pale streak along the floor behind a bug that slipped (`away` points off the jelly)
+  skid(e, away) {
+    _a.copy(e.pos); _b.copy(e.pos).addScaledVector(away, e.r * LOOK.num('buff-skid-length', 5));
+    this.run.gadgets.looks.streak(_a, _b, this.sock, LOOK.num('buff-skid-width', 0.004), LOOK.num('buff-skid-life', 0.5));
   }
 
   // Pizza Cutter: a bright slash across the bug, and two halves sliding apart in its colour (`color`; none: a pale crust)
