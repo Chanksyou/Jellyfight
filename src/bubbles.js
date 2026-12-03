@@ -352,6 +352,11 @@ export class Bubbles {
     return true;
   }
 
+  // wake-bubble: a bubble left floating at `at` for W.life s, popping for W.dmg times Attack damage on the first bug that touches it
+  leaveBubble(at, stats, W) {
+    this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life });
+  }
+
   // each of `n` Attacks side by side does this share of Attack damage (stats.js bubbleShare), the free
   // ones (Double Bubble: stat bubbles … no-penalty) not counted
   share(n, mods) { return bubbleShare(Math.max(1, n - mods.freeAttacks)); }
@@ -704,7 +709,7 @@ export class Bubbles {
     b.hit = hit; b.splashed = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
     b.wobble = Math.random() * 6; b.strike = o.strike || null; b.elems = elems; b.tint = o.tint;
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
-    b.done = false; b.rebound = undefined; b.returning = false;
+    b.done = false; b.rebound = undefined; b.returning = false; b.life = o.life || 0;   // life: s a bubble that hangs in the air lasts (wake-bubble)
     b.seeking = false; b.seekT = 0; b.bounces = 0; b.free = false;
     b.split = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
     b.shell = false; b.quiet = false; b.delay = 0;       // its film tears open after it pops (startShell)
@@ -741,6 +746,7 @@ export class Bubbles {
       this.mods = M;
       if (b.done) continue;   // popped already:
       b.t += dt;
+      if (b.life && b.t > b.life) { this.end(b, stats, M); continue; }
       if (b.rebound === undefined) b.rebound = !!M.rebound && !b.tint;
       if (b.rebound && b.returning && this.origin) {
         const d = c.copy(this.origin).sub(b.m.position), distance = d.length();

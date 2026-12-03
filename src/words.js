@@ -1027,6 +1027,7 @@ export function newMods() {
     nightLight: null,                // night-light: { radius, most } (gadgets.js; while "lit")
     bounty: null,                    // bounty: { every, stat, amount, far } (gadgets.js marks, run.js onKill pays)
     distanceXp: { xp: 0, every: 2 }, // distance-xp: XP for every `every` m swum (run.js)
+    wakeBubble: null,                // wake-bubble: { dmg, every, life } (run.js pedometer, bubbles.js leaveBubble)
     drain: { dps: 0, least: 1, share: 0 },     // health-drain: Health lost a second, never below least or share of max Health (run.js)
     chancy: false,                   // some effect of yours rolls a chance (chance.js): Lucky Cat is offered only then
     luckyRolls: 1,                   // lucky-rolls: tries per chance of yours (chance.js)
@@ -1435,6 +1436,14 @@ export const TREASURE_WORDS = {
     make: ([n], p) => {
       if (!(n > 0 && p.every > 0)) throw new Error('distance-xp: xp and every= must be above 0');
       return (m) => { m.distanceXp.xp += n; m.distanceXp.every = p.every; };
+    },
+  },
+  'wake-bubble': {
+    doc: 'Every `every` m you swim (along the floor or in the air), a bubble stays behind where you were, floating for `life` s. It pops on the first bug that touches it, doing `dmg` times your Attack damage.',
+    props: { dmg: 1, every: 2, life: 4 },
+    make: (_, p) => {
+      if (!(p.dmg > 0 && p.every > 0 && p.life > 0)) throw new Error('wake-bubble: dmg, every and life must be above 0');
+      return (m) => { m.wakeBubble = { dmg: p.dmg, every: p.every, life: p.life }; };
     },
   },
   'health-drain': {
