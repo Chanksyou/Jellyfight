@@ -254,7 +254,7 @@ export class Run {
       if (Mi && hit && rollChance(Mi.chance, this.mods)) {
         const P = this.player.position;
         this._procOrigin.set(P.x, P.y + this.cfg.height * 0.45, P.z);
-        this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life);
+        if (this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life)) this.player.avatar?.pulse?.(0.18);   // the bell kicks as it goes
       }
     });
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));

@@ -1,6 +1,6 @@
 import { bus } from '../events.js';
 import { CONFIG } from '../config.js';
-import { G, give, holdJelly, ok, record, roachAt, setupFight, step, story, stub } from './kit.js';
+import { G, give, holdJelly, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 const six=['discoBall','bubbleBath','cottonBall','bathSalt','rubberDuck','handMirror'];
 const alive=L=>Object.values(L.pools).flat().filter(p=>p.alive);
 function ready(...ids){setupFight({hurt:true,bubbles:false,lash:false});give(...ids);holdJelly();G().run.S.dodge=0;}
@@ -59,3 +59,31 @@ story('treasure-feel-more/prepared-capped-quiet-and-reset',{
 });
 
 
+
+// Treasure juice plan, task 1: Pop Rocks and Toy Rocket show their whole flight
+story('treasure-feel-more/pop-rocks-fuse-heats-and-crackles',{
+  about:'Pop Rocks: a stuck bomb is a cluster of candy crystals that heats toward white and throws fizz sparks as its fuse runs out, then goes off in 3 staggered pops (1 when calm), each throwing candy flecks; the damage is all in the first and unchanged.',
+  setup(){ready('popRocks');roachAt(.12,0);},
+  play(){const {run,enemies,fx}=G(),g=run.gadgets,L=g.looks,e=enemies.list[0];e.hp=e.maxHp=1000;const home=e.pos.clone();
+    const glows=spy(fx.glow,'emit'),pops=spy(L,'pop'),log=record('damage_taken');
+    g.attachBomb(e,5,.6,.05);const b=g.stickyBombs[0],cluster=!!b&&b.mesh.geometry.attributes.position.count>=72;
+    step(25,()=>{e.pos.copy(home);return false;});const hot=b.mesh.userData.color.distanceTo?.(g.bombColor)??Math.hypot(b.mesh.userData.color.r-g.bombColor.r,b.mesh.userData.color.g-g.bombColor.g,b.mesh.userData.color.b-g.bombColor.b);
+    const sparks=glows.filter(a=>a[0]===b.mesh.position).length,riding=b.mesh.position.y>b.pos.y;
+    step(20,()=>{e.pos.copy(home);return !g.stickyBombs.length&&pops.length>=3;});
+    const hits=log.filter(d=>d.source==='bomb-treasure'),flecks=L.pools.crystal.filter(p=>p.alive).length;
+    stub(fx,'reducedMotion',{matches:true});pops.length=0;g.attachBomb(e,5,.05,.05);step(8,()=>{e.pos.copy(home);return false;});const calmPops=pops.length;
+    return ok(cluster&&riding&&hot>.05&&sparks>=2&&hits.length===1&&hits[0].amount===5&&flecks>=3&&calmPops===1,{cluster,riding,hot:+hot.toFixed(3),sparks,hits:hits.length,flecks,calmPops});},
+});
+story('treasure-feel-more/toy-rocket-flares-trails-and-bursts',{
+  about:'Toy Rocket: the rocket is a two-tone toy rocket (body, nose, fins) that leaves with a flare, trails an exhaust glow and smoke as it flies (none on Low), and bursts on the bug with sparks thrown on the way it was flying; its damage is unchanged.',
+  setup(){ready('toyRocket');roachAt(.25,.05);},
+  play(){const {run,enemies,fx,player}=G(),g=run.gadgets,e=enemies.list[0];e.hp=e.maxHp=1000;const home=e.pos.clone();
+    const glows=spy(fx.glow,'emit'),log=record('damage_taken');
+    const launched=g.launchRocket(center(),player.facing,7,.6,8,2),r=g.rockets[0],twoTone=!!r?.mesh.geometry.attributes.color;
+    const flare=glows.length>=2;glows.length=0;
+    step(6,()=>{e.pos.copy(home);return false;});const trail=glows.filter(a=>a[1]===g.rocketColor).length;
+    step(120,()=>{e.pos.copy(home);return log.some(d=>d.source==='missile-treasure');});
+    const hits=log.filter(d=>d.source==='missile-treasure'),sparks=glows.filter(a=>a[7]===.6).length;
+    stub(fx,'low',()=>true);glows.length=0;g.launchRocket(center(),player.facing,7,.6,8,2);glows.length=0;step(6,()=>{e.pos.copy(home);return false;});const lowTrail=glows.length;
+    return ok(launched&&twoTone&&flare&&trail>=3&&hits.length===1&&hits[0].amount===7&&sparks>=6&&lowTrail===0,{launched,twoTone,flare,trail,hits:hits.length,sparks,lowTrail});},
+});

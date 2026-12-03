@@ -112,6 +112,13 @@ export class GadgetLooks {
       p.m.scale.setScalar(prepare?.002:.003);p.v.set(Math.cos(a)*.045,.06,Math.sin(a)*.045);
     }
   }
+  // little crystal flecks of `color` thrown up and out from `at`, falling and bouncing (Pop Rocks' candy)
+  flecks(at,color,n=4,speed=.05){
+    for(let i=0;i<(this.quiet?Math.min(1,n):n);i++){
+      const a=i*2.39996+Math.random(),p=this.take('crystal',at,color,LOOK.num('gadget-fleck-life',.45));if(!p)break;
+      p.m.scale.set(.0022,.0032,.0022);p.v.set(Math.cos(a)*speed,speed*1.4,Math.sin(a)*speed);p.floor=at.y-.02;
+    }
+  }
   echo(at,radius){
     for(let i=0;i<(this.quiet?1:3);i++){
       const p=this.take('crystal',at,this.disco,.18);if(!p)break;

@@ -16,9 +16,31 @@ import { TreasureProps } from './treasure-props.js';
 import { TreasureBursts } from './treasure-bursts.js';
 import { TreasureCompanions } from './treasure-companions.js';
 import { TreasureLegends } from './treasure-legends.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const _white = new THREE.Color(1, 1, 1), _to = new THREE.Vector3(), _up = new THREE.Vector3(), _cone = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3();
-const _rbDir = new THREE.Vector3(), _rbTarget = new THREE.Vector3(), _rbPos = new THREE.Vector3(), _rbAxis = new THREE.Vector3();
+const _rbDir = new THREE.Vector3(), _rbTarget = new THREE.Vector3(), _rbPos = new THREE.Vector3(), _rbAxis = new THREE.Vector3(), _rbPrev = new THREE.Vector3();
+
+// one colour painted on every vertex of a part, so a merged body can be two-tone on one material
+function tint(g, c) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
+// Pop Rocks: three jagged candy crystals stuck together (one mesh)
+function popRocksGeo() {
+  return mergeGeometries([
+    new THREE.OctahedronGeometry(0.0085, 0).scale(1, 1.35, 0.85),
+    new THREE.OctahedronGeometry(0.0062, 0).rotateZ(0.6).rotateY(0.9).translate(0.006, 0.0025, 0.0025),
+    new THREE.OctahedronGeometry(0.0055, 0).rotateX(-0.5).rotateZ(-0.7).translate(-0.0052, -0.0012, -0.0028),
+  ]);
+}
+// Toy Rocket: body, nose cone, nozzle and three fins, nose along +z (lookAt points it where it flies)
+function toyRocketGeo(body, trim) {
+  const parts = [
+    tint(new THREE.CylinderGeometry(0.0034, 0.0038, 0.014, 8).rotateX(Math.PI / 2), body),
+    tint(new THREE.ConeGeometry(0.0034, 0.008, 8).rotateX(Math.PI / 2).translate(0, 0, 0.011), trim),
+    tint(new THREE.CylinderGeometry(0.0034, 0.0026, 0.003, 8).rotateX(Math.PI / 2).translate(0, 0, -0.0085), trim),
+  ];
+  for (let i = 0; i < 3; i++) parts.push(tint(new THREE.BoxGeometry(0.0008, 0.0042, 0.006).translate(0, 0.0052, -0.0045).rotateZ((i / 3) * Math.PI * 2), trim));
+  return mergeGeometries(parts);
+}
 
 export class Gadgets {
   constructor(scene, enemies, fx, world) {
@@ -136,9 +158,12 @@ export class Gadgets {
     this.bombColor = new THREE.Color(this.bombColorStr);
     this.rocketColorStr = LOOK.color('treasure-toyRocket', '#7ce8ff');
     this.rocketColor = new THREE.Color(this.rocketColorStr);
-    const bombGeo = new THREE.SphereGeometry(0.008, 10, 8), bombMat = new THREE.MeshBasicMaterial({ color: this.bombColor, toneMapped: false });
-    this.bombPool = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(bombGeo, bombMat); m.visible = false; this.group.add(m); return m; });
-    const rocketGeo = new THREE.ConeGeometry(0.006, 0.022, 8).rotateX(Math.PI / 2), rocketMat = new THREE.MeshBasicMaterial({ color: this.rocketColor, toneMapped: false });
+    const bombMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    bombMat.userData.perInstance = true;   // each bomb its own colour: it heats toward white as its fuse runs down
+    const bombGeo = popRocksGeo();
+    this.bombPool = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(bombGeo, bombMat); Object.assign(m.userData, { color: this.bombColor.clone(), opacity: 1 }); m.visible = false; this.group.add(m); return m; });
+    this.bombHot = new THREE.Color(LOOK.color('treasure-popRocks-hot', '#fff4fb'));
+    const rocketGeo = toyRocketGeo(this.rocketColor, new THREE.Color(LOOK.color('treasure-toyRocket-trim', '#f2fcff'))), rocketMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     this.rocketPool = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(rocketGeo, rocketMat); m.visible = false; this.group.add(m); return m; });
     this.stickyBombs = [];
     this.rockets = [];
@@ -995,8 +1020,10 @@ export class Gadgets {
     this.enemies.center(enemy, pos);
     mesh.position.copy(pos);
     mesh.scale.setScalar(1);
+    mesh.userData.color.copy(this.bombColor);
     mesh.visible = true;
-    this.stickyBombs.push({ enemy, pos, t: fuse, fuse, dmg, radius, mesh });
+    this.stickyBombs.push({ enemy, pos, t: fuse, fuse, dmg, radius, mesh, sparkT: 0 });
+    sfx.popRocksFizz();
   }
 
   tickBombs(dt) {
@@ -1006,9 +1033,18 @@ export class Gadgets {
       const b = this.stickyBombs[i];
       if (!b.enemy.dead) {
         E.center(b.enemy, b.pos);
-        b.mesh.position.copy(b.pos);
-        const s = this.looks.quiet ? 1 : 1 + 0.35 * Math.sin((b.fuse - b.t) * 18);
-        b.mesh.scale.setScalar(s);
+        b.mesh.position.copy(b.pos).y += b.enemy.r * LOOK.num('treasure-popRocks-ride', 0.9);   // riding on its back, where you see it
+        // the fuse: it fizzes faster, swells harder and heats toward white as it runs down
+        const k = Math.min(1, Math.max(0, 1 - b.t / b.fuse)), quiet = this.looks.quiet;
+        b.mesh.scale.setScalar(quiet ? 1 : 1 + (0.2 + 0.3 * k) * Math.sin((b.fuse - b.t) * (14 + 32 * k)));
+        if (!quiet) b.mesh.rotation.y += dt * (2 + 8 * k);
+        b.mesh.userData.color.copy(this.bombColor).lerp(this.bombHot, k * k);
+        if (!fx.low() && (b.sparkT -= dt) <= 0) {
+          b.sparkT = LOOK.num('treasure-popRocks-spark-gap', 0.12) * (1 - 0.65 * k);
+          _rbDir.randomDirection().multiplyScalar(0.06); _rbDir.y = Math.abs(_rbDir.y) + 0.02;
+          fx.glow.emit(b.mesh.position, k > 0.7 ? _white : this.bombColor, 0.005, 0.001, 0.16, 0.9, _rbDir, 0.25);
+          sfx.popRocksFizz(k);
+        }
       }
       b.t -= dt;
       if (b.t <= 0 || b.enemy.dead) {
@@ -1018,7 +1054,14 @@ export class Gadgets {
         fx.ring(_rbPos.set(b.pos.x, E.floorBelow(b.pos, b.pos.y) + 0.004, b.pos.z), hex, b.radius, 0.35);
         fx.puff(b.pos, hex, Math.max(0.018, b.radius * 0.3), 0.35);
         fx.impact(b.pos, hex, Math.max(0.02, b.radius * 0.35), 10);
-        sfx.boom();
+        // then two more little pops crackle round it, a candy fleck flying from each (the damage is all in the first)
+        const pops = this.looks.quiet ? 1 : 3, gapS = LOOK.num('treasure-popRocks-pop-gap', 0.035);
+        for (let p = 0; p < pops; p++) {
+          const at = b.pos.clone(), a = p * 2.1 + Math.random(), off = p ? b.radius * 0.45 : 0;
+          at.x += Math.cos(a) * off; at.z += Math.sin(a) * off;
+          this.bursts.at(p * gapS, () => { this.looks.pop(at, p ? this.bombHot : this.bombColor); this.looks.flecks(at, this.bombColor, p ? 2 : 4); });
+        }
+        sfx.popRocksBurst();
         b.mesh.visible = false;
         b.mesh.scale.setScalar(1);
         this.stickyBombs.splice(i, 1);
@@ -1029,13 +1072,18 @@ export class Gadgets {
   // missile-on-hit (Toy Rocket): fire a homing rocket that steers toward the nearest living bug
   launchRocket(origin, facing, dmg, speed, turn, life) {
     const mesh = this.rocketPool.find((m) => !m.visible);
-    if (!mesh) return;
+    if (!mesh) return false;
     const pos = origin.clone();
     const vel = new THREE.Vector3(Math.sin(facing), 0.35, Math.cos(facing)).normalize().multiplyScalar(speed);
     mesh.position.copy(pos);
     mesh.lookAt(_rbTarget.copy(pos).add(vel));
     mesh.visible = true;
-    this.rockets.push({ pos, vel, t: life, life, dmg, speed, turn, mesh });
+    this.rockets.push({ pos, vel, t: life, life, dmg, speed, turn, mesh, trailT: 0, bank: 0 });
+    // the launch: a flare at the mouth and a whoosh (run.js squeezes the bell)
+    this.fx.glow.emit(pos, _white, 0.016, 0.003, 0.1, 1);
+    this.fx.glow.emit(pos, this.rocketColor, 0.026, 0.006, 0.16, 0.9);
+    sfx.rocketLaunch();
+    return true;
   }
 
   tickRockets(dt) {
@@ -1050,6 +1098,7 @@ export class Gadgets {
         const d2 = E.center(e, _rbPos).distanceToSquared(r.pos);
         if (d2 < bestD2) { bestD2 = d2; best = e; _rbTarget.copy(_rbPos); }
       }
+      _rbPrev.copy(r.vel);
       if (best) {
         _rbDir.copy(_rbTarget).sub(r.pos);
         if (_rbDir.lengthSq() > 1e-10) {
@@ -1068,6 +1117,17 @@ export class Gadgets {
       r.pos.addScaledVector(r.vel, dt);
       r.mesh.position.copy(r.pos);
       r.mesh.lookAt(_rbTarget.copy(r.pos).add(r.vel));
+      if (!this.looks.quiet) {   // it banks into its turns
+        const yaw = (_rbPrev.x * r.vel.z - _rbPrev.z * r.vel.x) / (r.speed * r.speed * Math.max(dt, 1e-4));
+        r.bank += (Math.max(-1, Math.min(1, -yaw * 0.25)) - r.bank) * Math.min(1, dt * 10);
+        r.mesh.rotateZ(r.bank);
+      }
+      if (!fx.low() && (r.trailT -= dt) <= 0) {   // exhaust: a hot core at the nozzle and a puff of smoke left hanging
+        r.trailT = LOOK.num('treasure-rocket-trail-gap', 0.025);
+        _rbPos.copy(r.pos).addScaledVector(_to.copy(r.vel).normalize(), -0.012);
+        fx.glow.emit(_rbPos, this.rocketColor, 0.008, 0.0015, 0.14, 0.95);
+        fx.glow.emit(_rbPos, this.looks.mist, 0.004, 0.012, 0.32, 0.3);
+      }
       let hit = false;
       for (const e of E.list) {
         if (e.dead || e.under || e.proxy?.immune) continue;
@@ -1075,7 +1135,12 @@ export class Gadgets {
           bus.emit('damage_taken', { targetId: e.id, amount: r.dmg, color: this.rocketColorStr, source: 'missile-treasure', feedback: { dir: r.vel.clone().normalize() } });
           fx.impact(_rbPos, hex, Math.max(0.016, e.r * 0.7), 8);
           fx.puff(_rbPos, hex, 0.018, 0.3);
-          sfx.boom();
+          if (!fx.low()) {   // sparks thrown on through the bug, the way it was flying
+            _to.copy(r.vel).normalize();
+            for (let k = 0; k < 6; k++) { _rbDir.randomDirection().multiplyScalar(0.12).addScaledVector(_to, 0.3); fx.glow.emit(_rbPos, k % 2 ? _white : this.rocketColor, 0.004, 0.001, 0.22, 1, _rbDir, 0.6); }
+          }
+          juice.feel('hit');
+          sfx.rocketBoom();
           r.mesh.visible = false;
           this.rockets.splice(i, 1);
           hit = true;
