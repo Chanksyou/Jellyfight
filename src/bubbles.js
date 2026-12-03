@@ -38,7 +38,7 @@ import { bus } from './events.js';
 import { batcher } from './batch.js';
 import { FRIENDLY } from './vfx.js';
 import { bubbleShare, BASE_STATS, knockFor } from './stats.js';
-import { elementParams, newMods } from './words.js';
+import { elementParams, newMods, ELEMENT_BASE } from './words.js';
 import { rollChance } from './chance.js';
 import { BubbleLooks, WIND_ARC, AcidMaterial } from './bubble-looks.js';
 import { bubbleFilm } from './bubble-film.js';
@@ -356,11 +356,11 @@ export class Bubbles {
     const big = this.nth(mods, n);   // nth-attack: this blow is a big one instead
     for (let k = 0; k < count; k++) {
       const off = across.clone().multiplyScalar((k - (count - 1) / 2) * gap);
-      this.blow(origin.clone().add(off), target, big ? { size: size * big.size, dmg: dmg * big.dmg, golden, elems, tint, pierce: pierce + big.pierce, speed: big.speed, spread, off, big: true, ring: big.pierce > 1 }
+      this.blow(origin.clone().add(off), target, big ? { size: size * big.size, dmg: dmg * big.dmg, golden, elems, tint, pierce: pierce + big.pierce, speed: big.speed, spread, off, big: true, ring: big.pierce > 1 }   // ring: a big bubble that goes through bugs (Bubble Ring's pierce=99) is drawn as a moving ring
         : { size, dmg, golden, elems, tint, pierce, spread, off });
     }
     if (big?.pierce > 1 && !this.fx.low() && !juice.calm) {   // a shot that goes through every bug (Bubble Ring): a ring leaves the bell with it
-      this.fx.ring(origin, this.ringCol.getHex(), RADIUS * size * big.size * this.drawBig * this.upLook.ringLaunch, this.upLook.ringLaunchLife);
+      this.fx.ring(origin, this.ringCol.getHex(), this.drawn({ r: RADIUS * size * big.size, big: true }) * this.upLook.ringLaunch, this.upLook.ringLaunchLife);
     }
     // rear-shot (Bubble Wand): more straight out behind you, each at full damage
     for (let k = 0; k < (B.rear || 0); k++) this.blow(origin.clone(), null, { size, dmg: stats.bubbleDamage * this.hit * AD, golden, elems, tint, pierce, dir: dir.clone().negate(), spread: (k - (B.rear - 1) / 2) * 0.15 });
@@ -721,7 +721,7 @@ export class Bubbles {
   }
 
   blow(origin, target, o) {
-    const m = o.tint ? this.looks.get(o.tint) : this.mesh(o.golden ? this.tint.gold : o.wake ? this.tint.wake : this.tint.plain);   // a golden Element shot keeps its look, with a gold glow
+    const m = o.tint ? this.looks.get(o.tint === 'fire' && this.looks.isBlue(o.ep) ? 'fireBlue' : o.tint) : this.mesh(o.golden ? this.tint.gold : o.wake ? this.tint.wake : this.tint.plain);   // a golden Element shot keeps its look, with a gold glow
     m.position.copy(origin);
     const dir = o.dir ? o.dir.clone().normalize() : this.enemies.center(target).add(o.off || _zero).sub(origin).normalize();
     if (o.spread) dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), o.spread);
@@ -753,7 +753,7 @@ export class Bubbles {
     }
     if (o.tint === 'fire') {
       b.fireWeight = Math.min(1.6, Math.sqrt(o.size) * (1 + Math.max(0, (o.ep?.burn ?? 1) - 1) * 0.2 + Math.min(3, o.ep?.count ?? 0) * 0.12));
-      this.looks.fireLaunch(origin, b.r); b.stopFireAudio = sfx.fireLaunch(b.fireWeight);
+      this.looks.fireLaunch(origin, b.r, this.looks.isBlue(o.ep)); b.stopFireAudio = sfx.fireLaunch(b.fireWeight);
     }
     return b;
   }
@@ -863,6 +863,9 @@ export class Bubbles {
   ringTrail(b, R, dt) {
     if (this.fx.low() || juice.calm || (b.ringT -= dt) > 0) return;
     b.ringT = this.upLook.ringGap;
+    // fx.ring's pool is shared with hostile floor Warnings: ripples are decoration, so leave it room
+    let alive = 0; for (const r of this.fx.rings) if (r.alive) alive++;
+    if (alive > LOOK.num('bubble-ring-trail-most', 6)) return;
     this.fx.ring(b.m.position, this.ringCol.getHex(), R * this.upLook.ringTrail, this.upLook.ringTrailLife);
   }
 
@@ -1056,7 +1059,7 @@ export class Bubbles {
       if (was && mods.refreshAll.includes('burning')) this.refreshBurns(e);   // refresh-all (Flare Up)
       if (!was) this.enemies.freshBurn = e;   // this hit lit it: status-damage doesn't count it as a hit on a Burning bug
       b.stopFireAudio?.();
-      this.looks.fireHit(c, b.r, b.vel, this.fx.showcase ? this.enemies.floorBelow(c, c.y - e.r) : undefined);
+      this.looks.fireHit(c, b.r, b.vel, this.fx.showcase ? this.enemies.floorBelow(c, c.y - e.r) : undefined, this.looks.isBlue(b.ep));
       sfx.fire(b.fireWeight);
     }
     if (el.has('ice')) {   // (an Elite or Boss takes only the light Chill: enemies.js; Permafrost never Freezes it)
@@ -1084,7 +1087,7 @@ export class Bubbles {
       W.swirl(c.clone().setY(c.y - e.r * 0.7), e.r * 1.6);
       if (!e.T.fly) W.debris(c.clone().setY(e.pos.y + 0.002), dir, 5, 0.3, e.pos.y);
     }
-    if (b.tint && color === '#bfe8ff') color = EL[b.tint].text;
+    if (b.tint && color === '#bfe8ff') color = el.has('fire') && this.looks.isBlue(b.ep) ? this.looks.fireBlue.text : EL[b.tint].text;   // Blue Flame: blue numbers
     // a shove in the direction the bubble was going: the harder the hit, the further
     if (!e.T.fly && !el.has('wind')) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg * this.enemies.statusMore(e, b.tint || 'bubble')) });   // status-damage lands harder, shoves further
     bus.emit('damage_taken', { targetId: e.id, amount: dmg, color, source: b.turret ? 'turret' : 'bubble', sound: el.has('fire') ? 'fireball' : undefined, feedback: { crit, element: b.tint, dir, golden: !!b.golden, lucky: lucky === true, dull: lucky === false } });
@@ -1200,11 +1203,19 @@ export class Bubbles {
   // refresh-all: every Burn back to its full time, a flare on each one but the bug just hit
   refreshBurns(hit) {
     const c = this._t;
+    let others = 0;
     for (const [e, f] of this.burning) {
       if (e.dead || f.t <= 0) continue;
       f.t = Math.max(f.t, f.ep?.burnTime ?? 3);
-      if (e !== hit) this.looks.fireLaunch(this.enemies.center(e, c), e.r * 0.5);
+      if (e === hit) continue;
+      // each one flares up: a burst of flame round it and a tall lick off its top
+      const blue = this.looks.isBlue(f.ep);
+      this.enemies.center(e, c);
+      this.looks.fireLaunch(c, e.r * LOOK.num('fire-flare-size', 1.1), blue);
+      this.looks.fireBurn(c.setY(c.y + e.r * 0.5), e.r * LOOK.num('fire-flare-lick', 1.4), { blue, stacks: f.n });
+      others++;
     }
+    if (others) sfx.fireFlare(0.85);
   }
 
   // Burning enemies, lightning arcs and acid puddles
@@ -1218,31 +1229,37 @@ export class Bubbles {
       if ((f.tick -= dt) <= 0) { f.tick = 0.5; bus.emit('damage_taken', { targetId: e.id, amount: f.dps * 0.5, color: '#bff4ff', source: 'ice', feedback: { tick: true } }); }
       if ((f.t -= dt) <= 0) this.frostbitten.delete(e);
     }
+    const R = mods?.burnRamp, rich = !this.fx.low();
     for (const [e, f] of this.burning) {
+      const blue = this.looks.isBlue(f.ep);
       if (e.dead) {
         // burning things that die set their neighbors alight
         this.burning.delete(e);
         if (f.t > 0 && !e.fireDeathSilent) {
-          this.looks.fireDeath(E.center(e, c), e.r);
+          this.looks.fireDeath(E.center(e, c), e.r, blue);
           sfx.fireDeath();
         }
-        if (!e.proxy) for (const n of this.inRange(E.center(e, c), f.ep?.spread ?? 0.06)) if (!this.burning.has(n)) { this.ignite(n, f.pw, f.ep, f.ep?.spreadMore ?? 1); }
+        if (!e.proxy) this.spreadFire(e, f, blue);
         continue;
       }
       f.t -= dt;
       f.age += dt;
       f.tick = (f.tick || 0) - dt;
       f.flame = (f.flame || 0) - dt;
-      if (f.flame <= 0) {                 // licking flames
-        f.flame = this.looks.fire.burnInterval;
+      // burn-ramp (Stoke): how far up it this Burn is (0-1) shows as a bigger, hotter flame, and one flare when it tops out
+      const ramp = R ? 1 + Math.min(R.most, R.step * f.age) : 1, rampK = R ? (ramp - 1) / R.most : 0;
+      if (rampK >= 0.999 && !f.stoked) { f.stoked = true; this.looks.fireLaunch(E.center(e, c), e.r * 0.9, blue); }
+      if (f.flame <= 0) {                 // licking flames: more Burn stacks, faster and bigger (Slow Burn)
+        f.flame = this.looks.fire.burnInterval / Math.sqrt(f.n);
         E.center(e, c);
-        this.looks.fireBurn(c.add(this._t.set(0, e.r * 0.4, 0)), e.r);
+        this.looks.fireBurn(c.add(this._t.set(0, e.r * 0.4, 0)), e.r, { blue, stacks: f.n, ramp: rampK });
       }
+      // each Burn stack past the first: an ember circling the bug, so 3 (ready for Inferno) reads at a glance
+      if (f.n > 1 && rich && !juice.calm) this.stackEmbers(e, f, blue);
       if (f.tick <= 0) {
         // each stack burns; Burn damage (stat) and burn-ramp (how long it has burned) on top
-        const R = mods?.burnRamp, ramp = R ? 1 + Math.min(R.most, R.step * f.age) : 1;
         f.tick = 0.5; sfx.fireBurn();
-        bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * (stats?.burnDamage ?? 1) * ramp * 0.5, color: '#ffa65a', source: 'fire' });
+        bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * (stats?.burnDamage ?? 1) * ramp * 0.5, color: blue ? this.looks.fireBlue.text : '#ffa65a', source: 'fire' });
       }
       if (f.t <= 0) this.burning.delete(e);
     }
@@ -1274,6 +1291,34 @@ export class Bubbles {
       if (p.t <= 0) { this.scene.remove(p.m); this.puddlePool.push(p.m); }
     }
     this.puddles = this.puddles.filter((p) => p.t > 0);
+  }
+
+  // a bug that died Burning sets the bugs within its Burn's spread alight (more: spreadMore). Its reach shows: a
+  // ring out to it when the spread is raised (Wildfire) or it lit anything, and a streak of flame to each bug it lit
+  spreadFire(e, f, blue) {
+    const E = this.enemies, c = E.center(e, this._c), reach = f.ep?.spread ?? 0.06, F = this.looks.firePalette(blue);
+    let lit = 0;
+    for (const n of this.inRange(c, reach)) {
+      if (this.burning.has(n)) continue;
+      this.ignite(n, f.pw, f.ep, f.ep?.spreadMore ?? 1);
+      E.center(n, this._t);
+      if (!juice.calm && !this.fx.low()) this.treasureLooks?.streak(c, this._t, F.flame, LOOK.num('fire-spread-streak', 0.0018), LOOK.num('fire-spread-streak-life', 0.16));
+      this.looks.fireLaunch(this._t, n.r * 0.6, blue);
+      lit++;
+    }
+    if (!juice.calm && (lit || reach > ELEMENT_BASE.fire.spread * 1.1)) this.fx.ring(this._s.set(c.x, E.floorBelow(c, c.y - e.r) + 0.003, c.z), F.edge.getHex(), reach, LOOK.num('fire-spread-ring-life', 0.26));
+  }
+
+  // Slow Burn's stacks: f.n - 1 embers circling a burning bug at its middle, bigger and brighter at 3
+  stackEmbers(e, f, blue) {
+    const c = this.enemies.center(e, this._s), F = this.looks.firePalette(blue), spin = juice.calm ? 0 : this.clock * LOOK.num('fire-stack-spin', 4);
+    const most = Math.max(2, Math.round(f.ep?.burnStacks ?? 1)), full = f.n >= most, size = LOOK.num('fire-stack-ember', 0.0045) * (full ? LOOK.num('fire-stack-full', 1.5) : 1), orbit = LOOK.num('fire-stack-orbit', 1.25);
+    for (let k = 1; k < f.n; k++) {
+      const a = spin + k * Math.PI * 2 / (f.n - 1);
+      this._t.set(c.x + Math.cos(a) * e.r * orbit, c.y + e.r * 0.2, c.z + Math.sin(a) * e.r * orbit);
+      this.fx.glow.hold(this._t, full ? F.core : F.ember, size, 1);
+      this.fx.glow.hold(this._t, F.flame, size * (full ? 3 : 2), full ? 0.6 : 0.4);
+    }
   }
 
   // Poisoned bugs: each stack ticks every 0.5 s; they bubble and drip green while it lasts. On the same
@@ -1311,7 +1356,7 @@ export class Bubbles {
   ignite(e, pw, ep = null, more = 1) {
     const had = this.burning.get(e), lit = had?.t > 0;
     const n = Math.min(Math.max(1, Math.round(ep?.burnStacks ?? 1)), lit ? had.n + 1 : 1);
-    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1) * more, pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0 });
+    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1) * more, pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0, stoked: lit && had.stoked });
   }
 
   // spread-statuses (Domino): `to` takes `from`'s Burn, Poison and Frostbite as they stand (stacks, power, time left);
@@ -1531,7 +1576,7 @@ export class Bubbles {
 
   // six droplets thrown from a ring round the pop, across the way it flew (twice that on the pick screen's stage)
   // (`flat`: lying on the water, out to `R`, for Big Finish)
-  dropletRing(b, p, R = b.r * this.draw * 0.8, flat = false) {
+  dropletRing(b, p, R = this.drawn(b) * 0.8, flat = false) {
     const n = this.fx.showcase ? 12 : 6;
     if (flat) { _ru.set(1, 0, 0); _rw.set(0, 0, 1); }
     else {
