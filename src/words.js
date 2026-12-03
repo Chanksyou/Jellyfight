@@ -1014,11 +1014,10 @@ export function newMods() {
     ricochet: 0,                     // rebound walls-only=#true: wall ricochets a bubble gets (bubbles.js fly)
     trap: null,                      // trap-on-hit: { chance, time } (bubbles.js strike)
     homing: null,                    // homing: { turn, reach } (bubbles.js fly)
-    popChain: null,                  // pop-chain: { dmg, range } (bubbles.js pop)
     wobble: null,                    // wobble: { width, rate } (bubbles.js fly)
     focusRamp: null,                 // focus-ramp: { step, most } (bubbles.js strike)
-    rangePop: null,                  // range-pop: { splash } (bubbles.js fly)
-    orbitMisses: false,              // orbit-misses (bubbles.js fly)
+    bigSplash: null,                 // big-splash: { reach, dmg } (bubbles.js splash)
+    travelBoost: null,               // travel-boost: { step, per } (bubbles.js strike)
     execute: null,                   // execute: { under, elites } (enemies.js applyDamage)
     freshMore: 0, freshAbove: 0.9,   // fresh-damage: hits on a bug above freshAbove of its Health do this much more (enemies.js)
     closeMore: 0, closeRange: 0,     // close-damage: hits within closeRange m do this much more (enemies.js)
@@ -2033,15 +2032,6 @@ export const TREASURE_WORDS = {
       return (m) => { m.homing = { turn: Math.max(m.homing?.turn ?? 0, turn), reach: Math.max(m.homing?.reach ?? 0, p.reach) }; };
     },
   },
-  'pop-chain': {
-    doc: 'A bubble that pops on a bug also pops every other bubble within `range` m of it, in a splash that hurts each bug for `dmg` times that bubble\'s damage; those pop the bubbles next to them in turn.',
-    args: ['dmg'],
-    props: { range: 0.04 },
-    make: ([dmg], p) => {
-      if (!(dmg > 0 && p.range > 0)) throw new Error('pop-chain: dmg and range= must be above 0');
-      return (m) => { m.popChain = { dmg, range: p.range }; };
-    },
-  },
   wobble: {
     doc: 'Bubbles zigzag side to side as they fly, swinging `width` m either side of their line, brushing the bugs along it. `rate` is how fast, in radians a second.',
     args: ['width'],
@@ -2060,17 +2050,23 @@ export const TREASURE_WORDS = {
       return (m) => { const F = m.focusRamp; m.focusRamp = F ? { step: F.step + step, most: F.most + p.most } : { step, most: p.most }; };
     },
   },
-  'range-pop': {
-    doc: 'A bubble that flies to the end of its Range without hitting anything pops in a splash `splash` times as wide as usual.',
-    args: ['splash'],
-    make: ([splash]) => {
-      if (!(splash > 1)) throw new Error('range-pop: splash must be more than 1');
-      return (m) => { m.rangePop = { splash: Math.max(m.rangePop?.splash ?? 0, splash) }; };
+  'big-splash': {
+    doc: 'A bubble\'s pop splash reaches `reach` m (at Attack size 1; it grows with the bubble) and hits every other bug in it for `dmg` times the hit, in place of the usual small splash (0.4x). Elements\' splashes are their own.',
+    args: ['reach'],
+    props: { dmg: 1 },
+    make: ([reach], p) => {
+      if (!(reach > 0 && p.dmg > 0)) throw new Error('big-splash: reach and dmg= must be above 0');
+      return (m) => { m.bigSplash = { reach: Math.max(m.bigSplash?.reach ?? 0, reach), dmg: Math.max(m.bigSplash?.dmg ?? 0, p.dmg) }; };
     },
   },
-  'orbit-misses': {
-    doc: 'A bubble that reaches the end of its Range without popping circles you once, at that distance, hitting the bugs it touches, then pops.',
-    make: () => (m) => { m.orbitMisses = true; },
+  'travel-boost': {
+    doc: 'A hit does `step` (0.1 = 10%) more for every `per` m the bubble flew before it landed, so a hit from far away does more than one up close. No limit but its Range.',
+    args: ['step'],
+    props: { per: 0.02 },
+    make: ([step], p) => {
+      if (!(step > 0 && p.per > 0)) throw new Error('travel-boost: step and per= must be above 0');
+      return (m) => { m.travelBoost = { step: (m.travelBoost?.step ?? 0) + step, per: p.per }; };
+    },
   },
   // Lightning jelly (P8b)
   'touch-zap': {

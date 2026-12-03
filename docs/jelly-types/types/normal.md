@@ -30,19 +30,19 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 
 | Upgrade | What it does | Verdict | How to say it |
 | --- | --- | --- | --- |
-| Double Bubble | +1 Attack side by side, with no damage penalty | P | `stat bubbles 1` + new `no-penalty` prop on bubble share |
+| Double Bubble | +1 Attack side by side, each doing 25% less damage | E | `stat bubbles 1` |
 | Popcorn | A popped bubble splits into 3 small ones at 30% damage | N | `split-on-pop count speed dmg` |
 | Bubble Trap | 1 in 8 bubbles traps a small bug inside, floating it helpless for 1.5 s | N | `trap-on-hit chance time` (reuses pin status) |
 | Big Bubble | Attack size and splash +50% | E | `stat bubble-size 50 percent=#true` |
 | Homing | Bubbles curve toward the nearest bug | N | `homing turn` |
-| Pop Chain | A bubble popping next to another bubble pops it too, for 50% | N | `pop-chain dmg` |
 | Wobble | Bubbles zigzag in a wide wobble, brushing more bugs on the way | N | `wobble width` |
-| Ricochet | Bubbles that hit a wall ricochet off it once | P | `rebound walls-only=#true times=1` |
 | Bubble Chain | A bubble that kills flies on to the next bug | P | `echo-bubble on="kill"` |
 | Rapid Pop | Each hit in a row on the same bug does 10% more, up to +50% | N | `focus-ramp step most` |
-| Big Finish | A bubble that reaches the end of its Range pops in a 2x splash | N | `range-pop splash` |
-| Orbit | Bubbles that miss circle you once, hitting bugs they touch | N | `orbit-misses` |
+| Big Finish | A bubble that hits splashes 5 cm for the whole hit | N | `big-splash reach` |
+| Weeby | +10% damage per 2 cm a bubble flies before it hits | N | `travel-boost step` |
 
 Tally: 1 existing, 3 new props, 8 new words (some shared).
 
 The numbers are starting values reasoned from the code, not measured. Keep them unless the arithmetic is plainly broken; list doubts in the PR instead of tuning.
+
+Pop Chain and Ricochet were cut (Dec 3); two new upgrades are to replace them. The words `pop-chain` and `orbit-misses` were deleted with them (a word no Treasure uses fails `vocabulary/every-treasure-word-documented-used-and-proven`).

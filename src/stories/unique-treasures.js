@@ -63,7 +63,7 @@ story('treasures/high-damage', {
 });
 
 story('treasures/dartboard', {
-  about: 'focus-ramp 0.15 most=0.6 (Dartboard) on the Tentacle jelly: stings in a row on one bug do 1, 1.15, 1.3, 1.45, 1.6, 1.6x, an Elite or the Boss too, and a sting on another bug starts over; with Normal\'s Rapid Pop the two add (0.35 a hit, up to 2.6).',
+  about: 'focus-ramp 0.15 most=0.6 (Dartboard) on the Tentacle jelly: stings in a row on one bug do 1, 1.15, 1.3, 1.45, 1.6, 1.6x, an Elite or the Boss too, and a sting on another bug starts over; with Normal\'s Rapid Pop the two add (0.3 a hit, up to 1.8).',
   setup() { setupFight({ types: 'tentacle', bubbles: false, lash: false }); give('dartboard'); roachAt(0.06, 0); roachAt(-0.06, 0); },
   play() {
     step(2);
@@ -83,7 +83,7 @@ story('treasures/dartboard', {
     const both = { ...run.mods.focusRamp };
     const want = [10, 11.5, 13, 14.5, 16, 16];
     return ok(seq.every((x, i) => Math.abs(x - want[i]) < 0.01) && other === 10 && back === 10 && Math.abs(boss[4] - 16) < 0.01
-      && Math.abs(one.step - 0.15) < 1e-9 && Math.abs(both.step - 0.35) < 1e-9 && Math.abs(both.most - 2.6) < 1e-9, { seq, other, back, boss, one, both });
+      && Math.abs(one.step - 0.15) < 1e-9 && Math.abs(both.step - 0.3) < 1e-9 && Math.abs(both.most - 1.8) < 1e-9, { seq, other, back, boss, one, both });
   },
 });
 

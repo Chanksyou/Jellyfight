@@ -6,8 +6,8 @@
 // splash, and pop harmlessly on walls or when they run out of range. Treasures hook in here.
 //
 // Normal's Attack upgrades (content/upgrades.kdl, docs/jelly-types/types/normal.md) shape the bubble's flight:
-// homing (seek), wobble, ricochet off walls, orbit-misses (orbit), range-pop (end), pop-chain (chain),
-// trap-on-hit (trapBug), focus-ramp (ramp) and share's free Attacks (Double Bubble).
+// homing (seek), wobble, ricochet off walls, big-splash (splash),
+// trap-on-hit (trapBug), focus-ramp (ramp), travel-boost (strike) and share's free Attacks (Double Bubble).
 //
 // Element treasures are attacks of their own (elementVolley): each element you own fires its own
 // projectile on its own timer, at the nearest enemy, separate from the bubbles:
@@ -704,7 +704,7 @@ export class Bubbles {
     b.hit = hit; b.splashed = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
     b.wobble = Math.random() * 6; b.strike = o.strike || null; b.elems = elems; b.tint = o.tint;
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
-    b.done = false; b.rebound = undefined; b.returning = false; b.orb = null;
+    b.done = false; b.rebound = undefined; b.returning = false;
     b.seeking = false; b.seekT = 0; b.bounces = 0; b.free = false;
     b.split = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
     b.shell = false; b.quiet = false; b.delay = 0;       // its film tears open after it pops (startShell)
@@ -739,7 +739,7 @@ export class Bubbles {
     for (const b of this.list) {
       const M = b.turret ? PLAIN : mods;   // a Jelly Mould's jelly's shot: none of your Treasures (turretShot)
       this.mods = M;
-      if (b.done) continue;   // popped already: by the one before it (pop-chain)
+      if (b.done) continue;   // popped already:
       b.t += dt;
       if (b.rebound === undefined) b.rebound = !!M.rebound && !b.tint;
       if (b.rebound && b.returning && this.origin) {
@@ -759,19 +759,18 @@ export class Bubbles {
         if (d < b.r * 2 || to.dot(b.vel) <= 0) b.homing = false;
         else b.vel.lerp(to.multiplyScalar(b.speed / d), 1 - Math.exp(-3 * dt)).setLength(b.speed);
       }
-      if (M.homing && !b.returning && !b.orb) this.seek(b, M.homing, dt);
-      if (b.orb) { this.orbit(b, dt, stats, M); if (b.done) continue; }
+      if (M.homing && !b.returning) this.seek(b, M.homing, dt);
       const step = b.vel.length() * dt;
       // walls only count once the bubble has left the jelly's own body: blown from the top of the
       // bell while you're pressed under or against something, it would otherwise pop at once
       const wall = b.travel > this.grace && this.world.cast(b.m.position, this._dir.copy(b.vel).normalize(), step + b.r);
       if (wall || (b.travel > this.grace && this.blocked(b.m.position, this._dir, step + b.r, b.r))) {
-        if (wall?.normal && !b.tint && !b.orb && (b.bounces || 0) < M.ricochet) this.ricochet(b, wall);   // rebound walls-only: off the wall, flying on (before Rebound turns it home)
+        if (wall?.normal && !b.tint && (b.bounces || 0) < M.ricochet) this.ricochet(b, wall);   // rebound walls-only: off the wall, flying on (before Rebound turns it home)
         else if (b.rebound && !b.returning) { this.turn(b); continue; }
         else { this.pop(b, null, stats, M); continue; }
       }
       b.m.position.addScaledVector(b.vel, dt);
-      if (M.wobble && !b.orb) this.wobble(b, M.wobble, dt);
+      if (M.wobble) this.wobble(b, M.wobble, dt);
       b.m.position.y += Math.sin(b.t * 9 + b.wobble) * 0.004 * dt * 10;
       b.travel += step;
       if (M.turretRelay && !b.turret && !b.relayed) this.relay(b, M.turretRelay);
@@ -806,7 +805,7 @@ export class Bubbles {
       }
       const reach = b.range ? b.range * 1.4 : maxTravel;
       if (!b.done && b.rebound && !b.returning && b.travel > reach) this.turn(b);
-      if (!b.done && !b.orb && (b.rebound ? b.t > reach / b.speed * 3 + 1 : b.travel > reach || b.t > reach / b.speed + 0.5)) this.expire(b, stats, M);
+      if (!b.done && (b.rebound ? b.t > reach / b.speed * 3 + 1 : b.travel > reach || b.t > reach / b.speed + 0.5)) this.end(b, stats, M);
     }
     this.mods = mods;
     this.looks.tickBolts(dt);
@@ -831,7 +830,7 @@ export class Bubbles {
     const S = this.spring, len = b.vel.length(), s = this.swell(b.t);
     if (len > 1e-6) {
       _fd.copy(b.vel).divideScalar(len);
-      if (b.pdOk) {   // a turn since last frame (homing, ricochet, rebound, orbit) rings the spring; steady steering is under turnMin
+      if (b.pdOk) {   // a turn since last frame (homing, ricochet, rebound) rings the spring; steady steering is under turnMin
         const turned = Math.acos(Math.max(-1, Math.min(1, _fd.dot(b.pd))));
         if (turned > S.turnMin) b.sv += S.turn * S.w * Math.min(turned, 1.5) / 1.5;
       }
@@ -921,34 +920,8 @@ export class Bubbles {
     sfx.pop(false);
   }
 
-  // the end of its Range (or time): orbit-misses sends it round you once, otherwise it pops
-  expire(b, stats, mods) {
-    if (mods.orbitMisses && !b.tint && !b.rebound && this.origin) {   // (a rebounding bubble has its own way home)
-      const o = this.origin, p = b.m.position, dx = p.x - o.x, dz = p.z - o.z, r = Math.hypot(dx, dz);
-      if (r > this.grace) {
-        b.orb = { r, dir: dx * b.vel.z - dz * b.vel.x < 0 ? -1 : 1, dy: p.y - o.y, swept: 0 };
-        b.homing = false; b.seeking = null;
-        return;
-      }
-    }
-    this.end(b, stats, mods);
-  }
-
-  // orbit-misses: its velocity this frame takes it a step further round the circle `r` from you, as you
-  // are now; one lap and it is spent
-  orbit(b, dt, stats, mods) {
-    const O = b.orb, o = this.origin, p = b.m.position;
-    if (!(dt > 0)) return;
-    O.swept += b.speed * dt / O.r;
-    if (O.swept >= Math.PI * 2) { this.end(b, stats, mods); return; }
-    const a = Math.atan2(p.z - o.z, p.x - o.x) + O.dir * b.speed * dt / O.r;
-    b.vel.set((o.x + Math.cos(a) * O.r - p.x) / dt, THREE.MathUtils.clamp((o.y + O.dy - p.y) / dt, -b.speed, b.speed), (o.z + Math.sin(a) * O.r - p.z) / dt);
-  }
-
-  // a bubble that ran out of Range or a lap: range-pop makes its splash wider, then it pops
+  // a bubble that ran out of Range or time: it pops
   end(b, stats, mods) {
-    const R = mods.rangePop;
-    if (R && !b.splashed && !b.tint) { this.splash(b, R.splash); sfx.pop(true); }
     this.pop(b, null, stats, mods);
   }
 
@@ -988,6 +961,7 @@ export class Bubbles {
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     if (mods.focusRamp) dmg *= 1 + this.ramp(e, mods.focusRamp);
+    if (mods.travelBoost) dmg *= 1 + mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;   // travel-boost (Weeby)
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
       lucky = rollChance(mods.rollDamage.chance, mods);
@@ -1299,9 +1273,11 @@ export class Bubbles {
 
   // splash: a share of the damage to everything close by (Glitter: twice as wide, harder). Once a
   // bubble: where it pops, or where a piercing one first hits
-  // wide: a multiple of the usual radius (range-pop); flat: every bug takes this many times the bubble's damage in place of the usual share (pop-chain)
+  // wide: a multiple of the usual radius (big-splash); flat: every bug takes this many times the bubble's damage in place of the usual share
   splash(b, wide = 1, flat = 0) {
     b.splashed = true;
+    const BS = !b.tint && !flat && this.mods?.bigSplash;   // big-splash (Big Finish): a wider splash for the whole hit
+    if (BS) { wide *= BS.reach / SPLASH; flat = BS.dmg; }
     if (b.elems.has('poison')) { this.poisonBurst(b); return; }
     const p = b.m.position, glitter = b.elems.has('glitter');
     const splash = SPLASH * (b.r / RADIUS) * (glitter ? b.ep?.width ?? 2.2 : 1) * wide, E = this.enemies, c = this._c;
@@ -1464,18 +1440,6 @@ export class Bubbles {
     }
   }
 
-  // pop-chain: the bubbles within `range` of a popping one pop with it, each a splash that hurts for
-  // `dmg` times its damage, and set off the ones next to them in turn (each is spent first, so it ends)
-  chain(b, C, depth = 1) {
-    const p = b.m.position;
-    for (const o of this.list) {
-      if (o.done || o.tint || o === b || o.m.position.distanceTo(p) > C.range + o.r) continue;
-      o.done = true; o.shell = true; o.delay = depth * this.shellLook.gap;   // the damage lands now; its picture (puff, pop, tearing film) ripples out after the pop that set it off
-      this.splash(o, 1, C.dmg);
-      this.chain(o, C, depth + 1);
-    }
-  }
-
   // six droplets thrown from a ring round the pop, across the way it flew (twice that on the pick screen's stage)
   dropletRing(b, p) {
     const n = this.fx.showcase ? 12 : 6, R = b.r * this.draw * 0.8;
@@ -1563,7 +1527,6 @@ export class Bubbles {
       }
     }
     if (mods.split && !b.split) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn)
-    if (mods.popChain) this.chain(b, mods.popChain);
     if(b.child){this.treasureLooks?.echo(p,b.r);sfx.gadgetEcho(true);}
     // echo-bubble: the pop fires again at the next enemy close by (once), at a share of its damage
     // (it starts inside the enemy it popped on: it skips the ones its parent already hit)

@@ -3,7 +3,7 @@
 // (844x390 at 2x) and a desktop (1280x720). Looks only: a software renderer, never a frame rate.
 //
 //   node tools/bubble-strips.mjs                  every strip, phone and desktop, into .wrangler/bubble-strips
-//   node tools/bubble-strips.mjs --strip=launch   one of launch|hit|miss|chain|trap
+//   node tools/bubble-strips.mjs --strip=launch   one of launch|hit|miss|trap
 //   --phone | --desktop | --out=DIR | --calm (Reduce effects on)
 //
 // Each strip is played twice: a dry run finds the frame of the event (the hit, the pop, the trap bursting), then
@@ -14,7 +14,7 @@ import { start, openGame, ROOT } from '../tests/lib.mjs';
 
 const args = process.argv.slice(2), arg = (k) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const out = path.resolve(arg('out') || path.join(ROOT, '.wrangler/bubble-strips'));
-const modes = arg('strip') ? [arg('strip')] : ['launch', 'hit', 'miss', 'chain', 'trap'];
+const modes = arg('strip') ? [arg('strip')] : ['launch', 'hit', 'miss', 'trap'];
 const calm = args.includes('--calm');
 const SIZES = [
   { name: 'phone', opts: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
@@ -29,7 +29,6 @@ const PLAN = {
   launch: { at: [2, 4, 6, 8, 10, 14], from: 'start', span: 0.15 },
   hit: { at: [-3, -1, 0, 1, 2, 4, 7], from: 'event', span: 0.1 },
   miss: { at: [-1, 0, 1, 2, 3, 5], from: 'event', span: 0.1 },
-  chain: { at: [-1, 0, 1, 2, 4, 7], from: 'event', span: 0.14 },
   trap: { at: [2, 10, 22, -1, 1, 3, 6], from: 'event', span: 0.09 },
 };
 
@@ -66,12 +65,6 @@ try {
         } else if (mode === 'miss') {
           S.b = B.blow(bell, null, { ...o, dir: fwd }); S.b.wobble = 0; S.look = at(0.1);
           S.next = () => { if (S.f === 14) { B.pop(S.b, null, run.S, run.mods); return true; } return null; };
-        } else if (mode === 'chain') {
-          const mk = (x) => { const b = B.blow(at(0.15, x), null, { ...o, dir: fwd, speed: 0.001 }); b.wobble = 0; return b; };
-          const row = [mk(-0.03), mk(0), mk(0.03)];
-          run.mods.popChain = { range: 0.04, dmg: 0.5 };
-          S.look = at(0.15); S.row = row; S.e = roach(at(0.15, -0.045));
-          S.next = () => { if (S.f === 12) { B.pop(row[0], S.e, run.S, run.mods); return true; } return null; };
         } else if (mode === 'trap') {
           const e = roach(at(0.12)); S.look = at(0.12);
           B.trapBug(e, 0.5);
