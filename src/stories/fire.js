@@ -2,7 +2,6 @@ import { juice } from '../juice.js';
 import { TIMED_WORDS } from '../words.js';
 import { sfx, unlock as unlockAudio, loadPack, loadFireFlight, audio } from '../sfx.js';
 import { G, V, dmgBy, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
-import { juice } from '../juice.js';
 
 story('attack/fire-feedback', {
   about: 'A fireball keeps its original damage and burn ticks, makes one contact cue per real hit, and clears on reset. Cosmetic launch and flame animation do not add damage or delay the shot.',

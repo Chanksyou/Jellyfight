@@ -85,7 +85,7 @@ export class BuffLooks {
             const a = Math.random() * Math.PI * 2, r = run.cfg.radius * 0.8;
             _p.set(P.position.x + Math.cos(a) * r, P.position.y + size * (0.55 + Math.random() * 0.4), P.position.z + Math.sin(a) * r);
             _v.set(0, quiet ? 0 : size * 0.5, 0);
-            run.fx.glow.emit(_p, col, size * 0.4, size * 0.12, 0.6, 0.9, _v);
+            run.fx.glow.emit(_p, col, size * (s === 'fuel' ? LOOK.num('fire-fuel-wisp-size', 0.6) : 0.4), size * 0.12, 0.6, 0.9, _v);
           }
         }
       }
@@ -157,7 +157,7 @@ export class BuffLooks {
     } else if (kind === 'melt') {   // molten studs and a warm flash: a Burning Elite or Boss it hit harder
       const col = this.blue ? this.run.bubbles.looks.fireBlue.flame : this.meltCol;
       L.studs(pos, col, 4);
-      L.contact(pos, col, Math.max(0.018, r * 0.9));
+      L.contact(pos, col, Math.max(0.024, r * 1.2));
     } else L.arc(_a.set(pos.x, pos.y + 0.003, pos.z), Math.max(0.018, r * LOOK.num('bonus-ring', 1.4)), this.dough, 0.18);   // a flat dough-gold ring
     sfx.bonusThud();
   }

@@ -850,9 +850,10 @@
   --fire-inferno-flash: 0.25;     /* and its flash, in the ring's radii */
   --fire-inferno-burst: 0.45;     /* and the burst of fire at its middle, in the ring's radii */
   --fire-inferno-ember-size: 0.007;
-  --fire-edge-streak: 0.0013;     /* Fire Breath: the two flame-edge streaks that mark the cone's sides, how thick (m) */
+  --fire-edge-streak: 0.003;      /* Fire Breath: the two flame-edge streaks that mark the cone's sides, how thick (m) */
   --fire-edge-reach: 0.9;         /* and how far out they reach, of the cone range */
   --fire-edge-life: 0.16;         /* and how long they last, seconds */
+  --fire-fuel-wisp-size: 0.6;     /* and how big each wisp is, in the jelly heights (the Treasures wisps are 0.4) */
   --fire-fuel-quicken: 0.15;      /* and its bell pulse gap shrinks by this much for each Burning bug past the first */
   --fire-fuel-wisp: #ffae42;      /* Fuel: the wisps off the bell, one for each Burning bug within 30 cm (at most 3) */
   --fire-melt-color: #ffbe4a;     /* Melt: the molten glint on a Burning Elite or Boss it hit harder */
