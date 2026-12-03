@@ -1,6 +1,7 @@
 import { bus } from '../events.js';
 import { CONFIG } from '../config.js';
-import { G, give, holdJelly, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { sfx as sfxOf0 } from '../sfx.js';
+import { G, give, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 const six=['discoBall','bubbleBath','cottonBall','bathSalt','rubberDuck','handMirror'];
 const alive=L=>Object.values(L.pools).flat().filter(p=>p.alive);
 function ready(...ids){setupFight({hurt:true,bubbles:false,lash:false});give(...ids);holdJelly();G().run.S.dodge=0;}
@@ -86,4 +87,20 @@ story('treasure-feel-more/toy-rocket-flares-trails-and-bursts',{
     const hits=log.filter(d=>d.source==='missile-treasure'),sparks=glows.filter(a=>a[7]===.6).length;
     stub(fx,'low',()=>true);glows.length=0;g.launchRocket(center(),player.facing,7,.6,8,2);glows.length=0;step(6,()=>{e.pos.copy(home);return false;});const lowTrail=glows.length;
     return ok(launched&&twoTone&&flare&&trail>=3&&hits.length===1&&hits[0].amount===7&&sparks>=6&&lowTrail===0,{launched,twoTone,flare,trail,hits:hits.length,sparks,lowTrail});},
+});
+
+// Treasure juice plan, task 4: Dustpan and Leftover Meatball pickups
+story('treasure-feel-more/dustpan-and-meatball-meshes',{
+  about:'Dustpan and Leftover Meatball: the dust bunny and the meatball are their own shapes (not the Health crumb heart), a waiting meatball sends up steam wisps (none on Low or Reduce effects), and picking each up flares with a burst, a bell pulse and its sound; the buffs and Health are unchanged.',
+  setup(){setupFight({bubbles:false,lash:false});give('dustpan','meatball');},
+  play(){const {run,player,fx}=G(),real=Math.random,crumbVerts=run.crumbs.geo.attributes.position.count,dv=run.left.dust.geo.attributes.position.count,mv=run.left.meatball.geo.attributes.position.count;
+    const shapes=dv!==crumbVerts&&mv!==crumbVerts&&dv!==mv&&!!run.left.meatball.geo.attributes.color;
+    Math.random=()=>.001;bus.emit('enemy_killed',{type:'roach',pos:near(.06,0,.02),floor:player.position.y,r:.02,xp:1});Math.random=real;
+    const dust=run.left.dust.list[0],meat=run.left.meatball.list[0],glows=spy(fx.glow,'emit');
+    step(60);const steam=glows.length;
+    stub(fx,'low',()=>true);glows.length=0;step(60);const lowSteam=glows.length;
+    const bursts=spy(fx,'burst'),pulses=spy(player.avatar,'pulse'),sounds=[spy(sfxOf0,'dustSweep'),spy(sfxOf0,'snackChomp')],arcs=spy(run.gadgets.looks,'arc');
+    run.health=10;player.position.x=dust.pos.x;player.position.z=dust.pos.z;step(20);player.position.x=meat.pos.x;player.position.z=meat.pos.z;step(20);
+    const flare=bursts.length>=2&&pulses.length>=2&&sounds.every(s=>s.length===1)&&arcs.length>=2;
+    return ok(shapes&&steam>=1&&steam<=6&&lowSteam===0&&flare&&Math.abs(run.health-13)<.05,{shapes,dv,mv,crumbVerts,steam,lowSteam,bursts:bursts.length,pulses:pulses.length,arcs:arcs.length,health:run.health});},
 });

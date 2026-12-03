@@ -34,6 +34,35 @@ function heartCrumbGeo(r) {
   return geo;
 }
 
+const flat = (g) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; };
+function tint(g, hex) {
+  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+// Dustpan's dust bunny: a cluster of four lumpy low-poly puffs (still 1 instanced draw via Batcher)
+function dustBunnyGeo(r) {
+  return mergeGeometries([
+    flat(new THREE.IcosahedronGeometry(r * 0.9, 0).scale(1.15, 0.75, 1.0)),
+    flat(new THREE.IcosahedronGeometry(r * 0.65, 0).translate(r * 0.65, r * 0.15, r * 0.2)),
+    flat(new THREE.IcosahedronGeometry(r * 0.6, 0).translate(-r * 0.55, r * 0.1, -r * 0.3)),
+    flat(new THREE.IcosahedronGeometry(r * 0.5, 0).translate(0.1 * r, r * 0.45, -r * 0.2)),
+  ]);
+}
+
+// Leftover Meatball: a bumpy ball with a glossy sauce cap, vertex-coloured so it is still 1 draw
+function meatballGeo(r, meat, sauce) {
+  const ball = flat(new THREE.IcosahedronGeometry(r * 1.05, 1)), p = ball.attributes.position;
+  for (let i = 0; i < p.count; i++) {   // a fixed bump per spot, so every meatball is the same lumpy shape
+    const k = 0.88 + 0.24 * Math.abs(Math.sin(p.getX(i) * 400 + p.getY(i) * 300 + p.getZ(i) * 500));
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+  }
+  const cap = flat(new THREE.SphereGeometry(r * 0.8, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.42)).translate(0, r * 0.55, 0);
+  return mergeGeometries([tint(ball, meat), tint(cap, sauce)]);
+}
+
 // ---------------------------------------------------------------- XP
 // Health crumbs (the crumb-on-kill word) are the same pickups in another colour: `look` picks it
 export class XpDrops {
@@ -44,8 +73,12 @@ export class XpDrops {
     this.list = [];
     this.r = look ? 0.0035 : LOOK.num('xp-size', 0.007);   // XP crystals are set in look.css; Health crumbs and leave-on-kill drops stay small
     const gem = (r) => hexCrystalGeo(r * LOOK.num('xp-gem-scale', 1.25), LOOK.num('xp-gem-height', 1.35));
-    this.geo = look ? heartCrumbGeo(this.r) : gem(this.r);
-    this.mat = look
+    const dust = look === 'left-dust', meat = look === 'left-meatball';
+    this.wobble = dust;   // the dust bunny rocks gently while it waits
+    this.geo = dust ? dustBunnyGeo(this.r) : meat ? meatballGeo(this.r, LOOK.color(look, '#8a4a2c'), LOOK.color('left-sauce', '#5a1414')) : look ? heartCrumbGeo(this.r) : gem(this.r);
+    this.mat = meat
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.3, roughness: 0.35 })
+      : look
       ? new THREE.MeshStandardMaterial({ color: LOOK.color(look, '#ffb47a'), emissive: LOOK.color(look, '#ffb47a'), emissiveIntensity: 0.35, roughness: 0.5 })
       : new THREE.MeshStandardMaterial({ color: LOOK.color('xp-color', '#ffd25a'), emissive: LOOK.color('xp-glow', '#e8a21b'), emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.9, flatShading: true });
     // a big drop (worth BIG): about twice as wide and brighter, so a 5-XP drop reads as one thing
@@ -132,6 +165,7 @@ export class XpDrops {
         if (p.y <= d.floor) { p.y = d.floor; d.vel.set(0, 0, 0); }
         if (this.xpLook && !quiet) d.m.rotation.y = d.t * LOOK.num('xp-spin', 2.2) + d.spin;   // the crystal turns slowly while it waits
         d.m.scale.setScalar((d.k || 1) * (1 + Math.sin(d.t * 5) * 0.08));
+        if (this.wobble && !quiet) d.m.rotation.z = Math.sin(d.t * 3 + d.spin) * LOOK.num('left-dust-wobble', 0.14);
         d.m.position.copy(p);
       }
     }
