@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v836 adds Fanned Flames to the Fire jelly's Attack upgrades in place of Backdraft: landing from a jump adds a Burn stack to bugs within 8 cm.
+
 v835 rebalances the Fire jelly's Attack upgrades: Fire Breath every 3 s for 2x Attack damage, Wildfire's spread does +50% Burn damage, Hot Head +200%, Stoke up to +180%, Inferno 2x Attack damage, Fuel +20% Fire rate per Burning bug up to +60%, Blue Flame +100% Burn damage for 15% more damage taken, Flare Up also +25% Burn damage.
 
 v834 adds two Attack upgrades for the Normal jelly: Wake Bubbles (every 2 m you swim leaves a bubble floating behind you for 4 s that pops on the first bug to touch it for 4x Attack damage in a 6 cm splash) and Bubble Ring (every 4th Attack is a bubble 3x as big that goes through every bug for 70% of the hit), filling the slots Pop Chain and Ricochet left.
