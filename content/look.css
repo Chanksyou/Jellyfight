@@ -339,6 +339,9 @@
   --buff-heal: #b8ffc8;              /* Baby Bottle: the sip flying from the bug to the bell */
   --buff-silver: #e4f0ff;            /* Thimble: its fleck */
   --buff-slice-half: #e8d9c0;        /* Pizza Cutter: the two halves of the bug */
+  --buff-fangs: #ff7aa8;             /* Plastic Fangs: the ruby-pink orb from the bitten bug to the bell */
+  --buff-juice: #a8ff8a;             /* Juice Box: the citrus-mint orb from the bug that was crit */
+  --buff-sock: #d8ecff;              /* Odd Sock: the pale skid streak behind the slipped bug */
   --shield-full-glow: 0.18;          /* Oven Mitt (shield-full-damage): how much brighter the full Shield burns */
   --treasure-disco-0: #d8beff;      /* Disco Ball: the four pastels its light steps through on the beat (lilac, pink, ice, mint) */
   --treasure-disco-1: #ffc2e8;

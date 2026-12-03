@@ -327,7 +327,7 @@ export class Enemies {
         tick: ['fire', 'acid', 'venom', 'poison'].includes(source), ...feedback, by: hitBy(source, feedback?.element),
       });
     });
-    bus.on('status_applied', ({ targetId, status, duration, more }) => {
+    bus.on('status_applied', ({ targetId, status, duration, more, slip }) => {
       const e = this.byId.get(targetId);
       if (!e || e.dead || e.under) return;   // (a bug under the floor can't be stunned, frozen or marked)
       if (status === 'spot') { e.spotUntil = (this.now ?? 0) + duration; e.spotMore = more ?? 1; return; }   // in the spotlight (Disco Ball): Elites and the boss too
@@ -345,7 +345,7 @@ export class Enemies {
       if (status === 'slow') e.slowT = Math.max(e.slowT || 0, duration);
       else if (status === 'wade') { e.wadeT = Math.max(e.wadeT || 0, duration); e.wadeK = more ?? 0.3; }   // wading through a slowing trail (the wake word): `more` of its speed lost, no frost
       else if (status === 'mark') { e.markMore = Math.max(e.markT > 0 ? e.markMore || 0 : 0, more ?? 0.5); e.markT = Math.max(e.markT || 0, duration); }   // the strongest mark on it counts
-      else if (status === 'stun') e.stunT = Math.max(e.stunT || 0, duration);
+      else if (status === 'stun') { e.stunT = Math.max(e.stunT || 0, duration); if (slip) e.slipT = e.slipMax = duration; }   // slip: Odd Sock's skid, a quick spin of the body
       else if (status === 'pin') { e.stunT = Math.max(e.stunT || 0, duration); e.vel?.set(0, 0, 0); }   // a stun that stops it dead (pin-on-crit)
       else if (status === 'trap') { e.trapT = Math.max(e.trapT || 0, duration); e.vel?.set(0, 0, 0); }   // held still in a bubble (trap-on-hit): a pin with no sparks
       else if (status === 'squash') e.squashT = e.squashFor = duration;   // stomped (Pogo Stick): flattened for a moment
@@ -1747,6 +1747,10 @@ export class Enemies {
         const o = e.swung ||= { x: 0, z: 0 };
         e.mesh.position.x += lx - o.x; e.mesh.position.z += lz - o.z; o.x = lx; o.z = lz;
         if (e.swingT === 0) e.swung = null;
+      }
+      if (e.slipT > 0 || e.mesh.rotation.y) {   // Odd Sock: the slipped bug spins on the spot while it is stunned (Reduce effects: no spin)
+        e.slipT = Math.max(0, (e.slipT || 0) - dt);
+        e.mesh.rotation.y = calm || e.slipT === 0 ? 0 : (1 - e.slipT / e.slipMax) * Math.PI * 2 * LOOK.num('slip-spins', 2);
       }
       if (e.squashT > 0) {                   // stomped: squashed flat, springing back
         e.squashT = Math.max(0, e.squashT - dt);
