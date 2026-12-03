@@ -1058,15 +1058,15 @@ export class Gadgets {
   // across it, a boom. Nothing here touches the sting: that follows in fire()
   infernoRing(ef, { feet, center, pulse }, col, blue) {
     const fx = this.fx, F = this.bubbles?.looks, k = LOOK.num('fire-inferno-flash', 0.7);
-    fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);
-    fx.impact(center, col, ef.radius * k * 0.35, 10);
-    F?.fireDeath(center, ef.radius * 0.45, blue);
+    if (!juice.calm) fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);
+    fx.impact(center, col, ef.radius * k, 10);
+    F?.fireDeath(center, ef.radius * LOOK.num('fire-inferno-burst', 0.45), blue);
     if (F && !fx.low() && !juice.calm) {
       const P = F.firePalette(blue), n = LOOK.num('fire-inferno-ember', 12), speed = ef.radius / ef.show;
       for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + 0.3;
         _cone.set(Math.cos(a) * speed, speed * 0.3, Math.sin(a) * speed);
-        fx.glow.emit(_to.set(center.x + Math.cos(a) * ef.radius * 0.2, feet.y + 0.008, center.z + Math.sin(a) * ef.radius * 0.2), i % 2 ? P.ember : P.flame, 0.007, 0.001, ef.show, 0.9, _cone, 0.2);
+        fx.glow.emit(_to.set(center.x + Math.cos(a) * ef.radius * 0.2, feet.y + 0.008, center.z + Math.sin(a) * ef.radius * 0.2), i % 2 ? P.ember : P.flame, LOOK.num('fire-inferno-ember-size', 0.007), 0.001, ef.show, 0.9, _cone, 0.2);
       }
     }
     sfx.fireDeath(); juice.feel('hit-big'); pulse?.(0.3);
@@ -1084,7 +1084,7 @@ export class Gadgets {
     const blue = !!F?.isBlue(mods?.element?.fire);   // Blue Flame: the whole breath in blue-white
     F?.fireLaunch(center, 0.012, blue);
     for (let i = 1; i <= 4; i++) for (let j = -1; j <= 1; j++) F?.fireBurn(_to.copy(dir).applyAxisAngle(UP, j * half * 0.75).multiplyScalar(ef.range * i / 4).add(center), 0.008 + 0.005 * i, { blue });
-    if (F) for (const side of [-1, 1]) {   // two crisp streaks along the cone's sides, so its angle and reach read even in a crowd
+    if (F && !juice.calm) for (const side of [-1, 1]) {   // two crisp streaks along the cone's sides, so its angle and reach read even in a crowd
       _to.copy(dir).applyAxisAngle(UP, side * half).multiplyScalar(ef.range * LOOK.num('fire-edge-reach', 0.9)).add(center);
       this.looks.streak(center, _to, F.firePalette(blue).flame, LOOK.num('fire-edge-streak', 0.0013), LOOK.num('fire-edge-life', 0.16));
     }

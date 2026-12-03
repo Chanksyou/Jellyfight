@@ -1643,7 +1643,7 @@ export class Run {
   // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
   burnDraft(LB, ep) {
     const P = this.player.position, L = this.bubbles.looks, blue = L.isBlue(ep), F = L.firePalette(blue), fx = this.fx;
-    fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing
+    if (!juice.calm) fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing
     let lit = 0;
     for (const e of this.gadgets.near(P, LB.radius)) {
       this.bubbles.ignite(e, this.power * 2.5, ep);
@@ -1654,10 +1654,10 @@ export class Run {
       for (let k = 0; k < n; k++) {
         const a = k / n * Math.PI * 2;
         _near.set(Math.cos(a) * speed, speed * 0.35, Math.sin(a) * speed);
-        fx.glow.emit(_drop.set(P.x + Math.cos(a) * LB.radius * 0.3, P.y + 0.006, P.z + Math.sin(a) * LB.radius * 0.3), k % 2 ? F.ember : F.flame, 0.006, 0.001, LOOK.num('fire-land-ember-life', 0.3), 0.9, _near, 0.2);
+        fx.glow.emit(_drop.set(P.x + Math.cos(a) * LB.radius * 0.3, P.y + 0.006, P.z + Math.sin(a) * LB.radius * 0.3), k % 2 ? F.ember : F.flame, LOOK.num('fire-land-ember-size', 0.006), 0.001, LOOK.num('fire-land-ember-life', 0.3), 0.9, _near, 0.2);
       }
     }
-    sfx.fireLaunch(lit ? 0.9 : 0.5);
+    sfx.fireFlare(lit ? 0.9 : 0.5);   // (fireLaunch is the fireball's flight voice)
   }
 
   shockwave(c, radius, dmg, color, push = 0) {

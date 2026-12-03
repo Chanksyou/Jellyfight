@@ -96,7 +96,7 @@ export class BuffLooks {
       }
     }
     const fuel = signs.includes('fuel') ? Math.min(3, run.burningNear) : 0;   // Fuel's bell pulse quickens with each Burning bug near
-    if (!quiet && (signs.includes('fireRate') || fuel) && (this.pulseT -= dt) <= 0) { this.pulseT = LOOK.num('buff-pulse-gap', 0.45) * (1 - 0.15 * Math.max(0, fuel - 1)); P.avatar?.pulse(0.12); }
+    if (!quiet && (signs.includes('fireRate') || fuel) && (this.pulseT -= dt) <= 0) { this.pulseT = LOOK.num('buff-pulse-gap', 0.45) * (1 - LOOK.num('fire-fuel-quicken', 0.15) * Math.max(0, fuel - 1)); P.avatar?.pulse(0.12); }
     this.sight(dt);
     for (const k in this.gap) this.gap[k] -= dt;
     for (const f of this.flies) {

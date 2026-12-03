@@ -1,7 +1,9 @@
 // Signs for the Treasures that change numbers only (src/buff-looks.js): Treasure juice J5.
 // Each sign is on exactly while the run's buff is, and the damage numbers never change.
+import * as THREE from 'three';
 import { bus, PLAYER } from '../events.js';
-import { G, give, holdJelly, near, ok, record, roachAt, setupFight, spawn, spy, step, story, stub } from './kit.js';
+import { sfx } from '../sfx.js';
+import { G, give, holdJelly, near, ok, record, roachAt, setupFight, spawn, spy, step, story, stub, withElement } from './kit.js';
 
 function ready(...ids) { setupFight({ hurt: true, bubbles: false, lash: false }); give(...ids); holdJelly(); G().run.S.dodge = 0; step(1); }
 const B = () => G().run.buffLooks;
@@ -260,5 +262,49 @@ story('buff-looks/hand-cream-unhurt-sign', {
     step(60 * 4.2); const on = B().signs.includes('unhurt') && !run.bubbles.buffTint;
     run.iFrames = 0; run.hit(1); step(2); const off = !B().signs.includes('unhurt');
     return ok(!early && on && off, { early, on, off });
+  },
+});
+
+// Fuel and Melt (the Fire jelly's Attack upgrades): their signs, read from what the run is doing
+story('buff-looks/fuel-wisps-count-the-burning', {
+  about: 'Fuel: with Burning bugs within 30 cm amber wisps rise off the bell, one a round for each (at most 3), the bell pulses faster with more, and the shots are not tinted; none with no Burning bug near; blue with Blue Flame. Fire rate is what it was.',
+  setup() { setupFight({ bubbles: false, lash: false }); G().run.upgrades = ['fuel']; withElement('fire'); holdJelly(); G().run.S.dodge = 0; step(1); },
+  play() {
+    const { run } = G(), B_ = run.bubbles, fire = run.mods.element.fire, base = run.S.fireRate, out = {};
+    const glow = spy(run.fx.glow, 'emit'), pulse = spy(run.player.avatar, 'pulse'), bugs = [];
+    const round = (name, n, burn = 1) => {
+      while (bugs.length < n) bugs.push(roachAt(0.05 + 0.04 * bugs.length, 0.05));
+      B_.burning.clear(); fire.burn = burn;
+      bugs.forEach((e, i) => { if (i < n) B_.ignite(e, 0.01, { ...fire, burnTime: 30 }); });
+      step(2); glow.length = 0; pulse.length = 0; step(60);
+      const col = burn >= 1.8 ? run.bubbles.looks.fireBlue.ember : B().cols.fuel;
+      out[name] = { sign: B().signs.includes('fuel'), wisps: glow.filter((g) => g[1] === col).length, pulses: pulse.length, tint: !!run.bubbles.buffTint, rate: +(run.S.fireRate / base).toFixed(3) };
+    };
+    round('none', 0); round('one', 1); round('two', 2); round('three', 3); round('blue', 3, 2);
+    const { none, one, two, three, blue } = out;
+    return ok(!none.sign && none.wisps === 0 && one.sign && one.wisps > 0 && two.wisps > one.wisps && three.wisps > two.wisps && three.pulses > one.pulses && !three.tint
+      && Math.abs(one.rate - 1.2) < 1e-3 && Math.abs(three.rate - 1.6) < 1e-3 && blue.wisps > 0, out);
+  },
+});
+
+story('buff-looks/melt-sign-on-direct-hits-only', {
+  about: 'Melt: a hit on a Burning Elite or the Boss sends a molten sign (gold studs, a warm flash, the thud), at most 5 a second and not on a Burn tick; none on an Elite that is not Burning; blue with Blue Flame. The hit does 25% more, as before.',
+  setup() { setupFight({ bubbles: false, lash: false }); G().run.upgrades = ['melt']; withElement('fire'); step(2); },
+  play() {
+    const { run, enemies } = G(), B_ = run.bubbles, fire = run.mods.element.fire, L = run.gadgets.looks;
+    const got = [], proxy = { position: run.player.position.clone().add(new THREE.Vector3(0.1, 0, 0)), r: 0.03, hp: 1e6, maxHp: 1e6, damage(amount) { got.push(amount); } };
+    const p = enemies.addProxy(proxy);
+    const log = record('bonus_damage'), studs = spy(L, 'studs'), thud = spy(sfx, 'bonusThud'), hit = (src = 'bubble') => bus.emit('damage_taken', { targetId: p.id, amount: 1, source: src });
+    enemies._bonusAt = 0; hit(); const cold = log.length;
+    B_.ignite(p, 1, { ...fire, burnTime: 30 }); enemies._bonusAt = 0;
+    hit(); const first = log.filter((l) => l.kind === 'melt').length;
+    for (let i = 0; i < 4; i++) hit();   // all inside one gap
+    const burst = log.filter((l) => l.kind === 'melt').length;
+    step(15); hit('fire'); const tick = log.filter((l) => l.kind === 'melt').length;   // a Burn tick, however late
+    const at = new THREE.Vector3(0, 0, 0);
+    studs.length = 0; B().bonus(at, 0.03, 'melt'); const gold = studs[0]?.[1].getHexString();
+    fire.burn = 2; studs.length = 0; B().bonus(at, 0.03, 'melt'); const blue = studs[0]?.[1].getHexString(); fire.burn = 1;
+    return ok(cold === 0 && first === 1 && burst === 1 && tick === 1 && got[0] === 1 && Math.abs(got[1] - 1.25) < 1e-9 && gold === 'ffbe4a' && blue === run.bubbles.looks.fireBlue.flame.getHexString() && thud.length >= 1,
+      { cold, first, burst, tick, got, gold, blue });
   },
 });
