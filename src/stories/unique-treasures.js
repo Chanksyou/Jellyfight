@@ -236,6 +236,23 @@ story('treasures/spread-statuses', {
   },
 });
 
+story('treasures/domino-status-colour-cascade', {
+  about: 'Domino, how it looks: the streaks and tipping tiles from a dying bug take the colour of the status that went (Burn orange, Chill pale blue, a Stun-only bug yellow), one bug a beat (0.04 s) after the last, each tile standing on the floor and tipping over.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('domino'); step(2); },
+  play() {
+    const { run } = G(), Lk = run.gadgets.looks, B = run.bubbles;
+    const tiles = () => Lk.pools.tag.filter((p) => p.alive && p.kind === 'tile');
+    const kill = (setup) => { const dead = roachAt(0, -0.25, { still: true, hp: 5 }); [0.06, -0.07, 0.08].forEach((dx, i) => roachAt(dx, -0.25 + (i === 2 ? 0.05 : 0), { still: true })); setup(dead); bus.emit('damage_taken', { targetId: dead.id, amount: 999, source: 'story' }); };
+    kill((d) => B.ignite(d, 10, null));
+    const first = tiles().length; step(3); const second = tiles().length; step(3); const burn = tiles().map((p) => '#' + p.m.userData.color.getHexString());
+    const up = tiles()[0]?.m.rotation.x; step(12); const tipped = Math.abs(tiles()[0]?.m.rotation.x ?? 0) > 1.2;
+    step(30); Lk.reset(); for (const e of [...G().enemies.list]) e.dead || bus.emit('damage_taken', { targetId: e.id, amount: 9999, source: 'story' }); step(30); Lk.reset();
+    kill((d) => bus.emit('status_applied', { targetId: d.id, status: 'stun', duration: 2 })); step(6);
+    const stun = tiles().map((p) => '#' + p.m.userData.color.getHexString());
+    return ok(first === 1 && second >= 2 && burn.length === 3 && burn.every((c) => c === '#ffa65a') && tipped && stun.length >= 1 && stun.every((c) => c === '#fff27a'), { first, second, burn, up, tipped, stun });
+  },
+});
+
 const modal = () => document.querySelector('.jf-modal');
 const skipBtn = () => modal().querySelector('[data-skip]'), rerollBtn = () => modal().querySelector('[data-act="reroll"]');
 const cardNames = () => [...modal().querySelectorAll('.jf-card')].map((c) => c.textContent).join('|');

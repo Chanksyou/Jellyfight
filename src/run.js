@@ -56,6 +56,7 @@ import { actParts, SEASON } from './score.js';
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
+const _slipAway = new THREE.Vector3();   // Odd Sock: the way off the jelly
 const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashBug = new THREE.Vector3(), _flashDown = new THREE.Vector3(0, -0.02, 0);   // cameraFlash, domino
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
@@ -239,10 +240,18 @@ export class Run {
       if (d.targetId !== PLAYER) this.buff(d.source === 'lightning' ? 'arc' : d.source === 'bubble' || d.source === 'tentacle' ? 'hit' : null);   // stack-buff
       if (d.targetId !== PLAYER && d.feedback?.crit) {
         this.buff('crit');
-        if (this.mods.healOnCrit > 0) this.heal(this.mods.healOnCrit);
+        if (this.mods.healOnCrit > 0) {
+          const t = this.enemies.byId.get(d.targetId);
+          if (t && this.health < this.S.health) this.buffLooks.sip(this.enemies.center(t), this.buffLooks.juice);
+          this.heal(this.mods.healOnCrit);
+        }
       }
       const H = this.mods.healOnHit;
-      if (H && d.targetId !== PLAYER && (d.source === 'bubble' || d.source === 'tentacle') && rollChance(H.chance, this.mods)) this.heal(H.health);
+      if (H && d.targetId !== PLAYER && (d.source === 'bubble' || d.source === 'tentacle') && rollChance(H.chance, this.mods)) {
+        const t = this.enemies.byId.get(d.targetId);
+        if (t && this.health < this.S.health) this.buffLooks.bite(this.enemies.center(t));
+        this.heal(H.health);
+      }
       const hit = d.targetId !== PLAYER && !d.feedback?.tick && !d.feedback?.pass && (d.source === 'bubble' || d.source === 'tentacle' || d.source === 'splash');
       const Bl = this.mods.bleedOnHit;
       if (Bl && hit && rollChance(Bl.chance, this.mods)) {
@@ -1167,7 +1176,7 @@ export class Run {
       const P = this.player.position;
       this.fx.number(P.clone().setY(P.y + this.cfg.height), 'DODGE', '#bfffd0', 15);
       const slip = M.dodgeSlip && from != null && this.enemies.list.find((e) => e.id === from && !e.dead && !e.proxy);   // dodge-slip (Odd Sock): the attacker skids
-      if (slip) { bus.emit('status_applied', { targetId: slip.id, status: 'stun', duration: M.dodgeSlip }); this.fx.puff(this.enemies.center(slip), 0xe8f4ff, slip.r * 2.4, 0.35); this.fx.number(this.enemies.center(slip).setY(slip.pos.y + slip.r * 3), 'SLIP', '#e8f4ff', 13); sfx.sockSlip(); }
+      if (slip) { bus.emit('status_applied', { targetId: slip.id, status: 'stun', duration: M.dodgeSlip, slip: true }); this.buffLooks.skid(slip, _slipAway.copy(slip.pos).sub(P).setY(0).normalize()); this.fx.puff(this.enemies.center(slip), 0xe8f4ff, slip.r * 2.4, 0.35); this.fx.number(this.enemies.center(slip).setY(slip.pos.y + slip.r * 3), 'SLIP', '#e8f4ff', 13); sfx.sockSlip(); }
       return;
     }
     // reflect: the first hit every so often goes back where it came from, and you take none of it
@@ -1905,18 +1914,27 @@ export class Run {
     near.sort((a, b) => a[0] - b[0]);
     const to = near.slice(0, D.count).map((x) => x[1]);
     if (!to.length) return;
-    const col = (this._dominoCol ||= new THREE.Color(LOOK.color('treasure-domino', '#a7e4ff')));
-    for (const e of to) {
+    // the streaks and tiles take the colour of the status that went: the first of Burn, Chill/Freeze, Poison, Bleed, Mark, Stun
+    const B = this.bubbles, D2 = (this._dominoCols ||= Object.fromEntries(Object.entries({ burn: '#ffa65a', chill: '#bff4ff', poison: '#7aff4a', bleed: '#ff2a4a', mark: '#ffe27a', stun: '#fff27a', other: '#a7e4ff' }).map(([k, v]) => [k, new THREE.Color(LOOK.color(k === 'other' ? 'treasure-domino' : 'treasure-domino-' + k, v))])));
+    const col = B.burning.get(dead)?.t > 0 ? D2.burn : timers.freeze > 0 || timers.chill > 0 || B.frostbitten.get(dead)?.t > 0 ? D2.chill : B.poisoned.get(dead)?.t > 0 ? D2.poison
+      : this.lash.venom.get(dead)?.t > 0 ? D2.bleed : timers.mark > 0 ? D2.mark : timers.stun > 0 ? D2.stun : D2.other;
+    const gap = LOOK.num('treasure-domino-gap', 0.04), from = c.clone();
+    to.forEach((e, i) => {
       for (const status of ['chill', 'slow', 'stun', 'freeze']) if (timers[status] > 0) bus.emit('status_applied', { targetId: e.id, status, duration: timers[status] });
       if (timers.mark > 0) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: timers.mark, more: dead.markMore ?? 0.5 });
       if (timers.trap > 0) this.bubbles.trapBug(e, timers.trap);
       if (timers.freeze > 0) bus.emit('enemy_frozen', { targetId: e.id, pos: E.center(e), r: e.r });
       this.bubbles.copyStatuses(dead, e);
       this.lash.copyBleed(dead, e);
-      const p = E.center(e);
-      this.gadgets.looks?.streak?.(c, p, col, 0.0018, 0.22);
-      this.gadgets.looks?.contact?.(p, col, 0.01);
-    }
+      const p = E.center(e).clone(), L = this.gadgets.looks, floor = E.floorBelow(p, p.y);
+      this.gadgets.bursts.at(i * gap, () => {   // a cascade: each bug's streak, flash and tile a beat after the last
+        L.streak(from, p, col, LOOK.num('treasure-domino-streak', 0.003), 0.3);
+        L.contact(p, col, 0.016);
+        const t = p.clone().setY(floor), back = from.clone().setY(floor).sub(t), d = back.length();   // the tile stands just in front of the bug, toward the one that died, so its body never hides it
+        if (d > 1e-4) t.addScaledVector(back, Math.min(0.5, e.r * 1.6 / d));
+        L.tile(t, from, col, floor);
+      });
+    });
     sfx.dominoClack(to.length);
   }
   // wall-spring (Doorstop): a head-on bump springs you back off the wall's face at your (boosted) Move speed, a burst of

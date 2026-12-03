@@ -15,6 +15,7 @@ import { tintShader } from './baked-light.js';
 import { CONTENT } from './content.js';
 import { hitBy } from './words.js';
 import { hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
+const FRIENDLY_TEXT = () => LOOK.color('friendly', '#5ff0ff');
 import { GlowPools } from './glow-pools.js';
 import { PrismBalls } from './prism-balls.js';
 import { EnergyBalls } from './energy-ball.js';
@@ -327,7 +328,7 @@ export class Enemies {
         tick: ['fire', 'acid', 'venom', 'poison'].includes(source), ...feedback, by: hitBy(source, feedback?.element),
       });
     });
-    bus.on('status_applied', ({ targetId, status, duration, more }) => {
+    bus.on('status_applied', ({ targetId, status, duration, more, slip }) => {
       const e = this.byId.get(targetId);
       if (!e || e.dead || e.under) return;   // (a bug under the floor can't be stunned, frozen or marked)
       if (status === 'spot') { e.spotUntil = (this.now ?? 0) + duration; e.spotMore = more ?? 1; return; }   // in the spotlight (Disco Ball): Elites and the boss too
@@ -345,7 +346,7 @@ export class Enemies {
       if (status === 'slow') e.slowT = Math.max(e.slowT || 0, duration);
       else if (status === 'wade') { e.wadeT = Math.max(e.wadeT || 0, duration); e.wadeK = more ?? 0.3; }   // wading through a slowing trail (the wake word): `more` of its speed lost, no frost
       else if (status === 'mark') { e.markMore = Math.max(e.markT > 0 ? e.markMore || 0 : 0, more ?? 0.5); e.markT = Math.max(e.markT || 0, duration); }   // the strongest mark on it counts
-      else if (status === 'stun') e.stunT = Math.max(e.stunT || 0, duration);
+      else if (status === 'stun') { e.stunT = Math.max(e.stunT || 0, duration); if (slip) e.slipT = e.slipMax = duration; }   // slip: Odd Sock's skid, a quick spin of the body
       else if (status === 'pin') { e.stunT = Math.max(e.stunT || 0, duration); e.vel?.set(0, 0, 0); }   // a stun that stops it dead (pin-on-crit)
       else if (status === 'trap') { e.trapT = Math.max(e.trapT || 0, duration); e.vel?.set(0, 0, 0); }   // held still in a bubble (trap-on-hit): a pin with no sparks
       else if (status === 'squash') e.squashT = e.squashFor = duration;   // stomped (Pogo Stick): flattened for a moment
@@ -1525,7 +1526,11 @@ export class Enemies {
       }
       this.fx.impact(s.m.position, FRIENDLY(), 0.012, 5);
       sfx.racketSwat();
-      if (to) {
+      if (to) {   // the racket flashes in facing where the Shot goes back (treasure-bursts.js), SWAT!, and a beat of hit-stop
+        const dir = this.center(to, S.o).sub(s.m.position).normalize();
+        bus.emit('shot_swatted', { pos: s.m.position.clone(), dir: dir.clone() });
+        this.fx.number(s.m.position.clone().setY(s.m.position.y + 0.025), 'SWAT!', FRIENDLY_TEXT(), 14);
+        juice.feel('hit');
         s.back = to.id; s.c = FRIENDLY(); s.dmg = 0; s.slow = 0; s.arc = 0;
         s.v.setLength(s.v.length() * LOOK.num('swat-speed', 1.5));
         s.t = LOOK.num('swat-life', 1.5);
@@ -1544,6 +1549,7 @@ export class Enemies {
       s.done = true;
       this.fx.impact(S.o, s.c, n.r * 0.6, 8);
       sfx.thwock();
+      juice.feel('hit-big');   // its own Shot, back in its face
       bus.emit('damage_taken', { targetId: n.id, amount: (this.power ?? 1) * W.back, color: '#' + s.c.getHexString(), source: 'swat' });
       return;
     }
@@ -1747,6 +1753,10 @@ export class Enemies {
         const o = e.swung ||= { x: 0, z: 0 };
         e.mesh.position.x += lx - o.x; e.mesh.position.z += lz - o.z; o.x = lx; o.z = lz;
         if (e.swingT === 0) e.swung = null;
+      }
+      if (e.slipT > 0 || e.mesh.rotation.y) {   // Odd Sock: the slipped bug spins on the spot while it is stunned (Reduce effects: no spin)
+        e.slipT = Math.max(0, (e.slipT || 0) - dt);
+        e.mesh.rotation.y = calm || e.slipT === 0 ? 0 : (1 - e.slipT / e.slipMax) * Math.PI * 2 * LOOK.num('slip-spins', 2);
       }
       if (e.squashT > 0) {                   // stomped: squashed flat, springing back
         e.squashT = Math.max(0, e.squashT - dt);

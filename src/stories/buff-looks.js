@@ -119,6 +119,40 @@ story('buff-looks/signs-build-no-shader-and-stay-quiet', {
   },
 });
 
+story('buff-looks/fangs-and-juice-send-coloured-orbs-only-when-hurt', {
+  about: 'Plastic Fangs and Juice Box: a heal while hurt flies a ruby-pink (hit) or mint (crit) orb from the bug; at full Health there is none; the sip keeps its own colour.',
+  setup() { ready('fangs', 'juiceBox'); roachAt(0.1, 0); },
+  play() {
+    const { run, enemies } = G(), e = enemies.list[0], B_ = B();
+    run.mods.healOnHit = { chance: 100, health: 1 };
+    run.health = run.S.health;
+    bus.emit('damage_taken', { targetId: e.id, amount: 0.1, source: 'bubble', feedback: { crit: true } });
+    const full = B_.flies.every((f) => f.t < 0);
+    run.health = run.S.health - 3;
+    bus.emit('damage_taken', { targetId: e.id, amount: 0.1, source: 'bubble', feedback: { crit: true } });
+    const live = B_.flies.filter((f) => f.t >= 0), cols = live.map((f) => f.col.getHex());
+    return ok(full && live.length >= 2 && cols.includes(B_.fangs.getHex()) && cols.includes(B_.juice.getHex()), { full, cols });
+  },
+});
+
+story('buff-looks/odd-sock-skid-and-spin', {
+  about: 'Odd Sock: a dodged bug skids (a streak is drawn, its body spins while stunned and is straight again after); the stun length is unchanged.',
+  setup() { ready('sock'); roachAt(0.1, 0); },
+  play() {
+    const { run, enemies } = G(), e = enemies.list[0];
+    run.iFrames = 0; run.health = run.S.health;
+    const real = Math.random;
+    stub(Math, 'random', () => 0);   // the dodge roll always lands
+    run.hit(1, e.id);
+    Math.random = real;
+    const slipped = e.slipT > 0 && Math.abs(e.stunT - run.mods.dodgeSlip) < 0.05;
+    step(10);
+    const spun = e.mesh.rotation.y !== 0;
+    step(120);
+    return ok(slipped && spun && e.mesh.rotation.y === 0, { slipped, spun, y: e.mesh.rotation.y, ds: run.mods.dodgeSlip, slipT: e.slipT, stunT: e.stunT, ifr: run.iFrames, dodge: run.S.dodge });
+  },
+});
+
 // Treasure juice plan, task 2
 story('buff-looks/dartboard-sight-closes-in-and-goes', {
   about: 'Dartboard (focus-ramp): from the 2nd hit in a row on one bug a sight of glow dots rings it, closing in with each hit; the hit that reaches +60% flashes BULLSEYE once; hitting another bug or the bug dying takes the sight away.',
