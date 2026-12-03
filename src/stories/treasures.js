@@ -1164,13 +1164,16 @@ story('treasures/bounty', {
     const { run, enemies } = G(), gadgets = run.gadgets, dmg0 = run.S.bubbleDamage;
     step(60 * 11, () => gadgets.bountyId != null);
     const marked = enemies.list.find((e) => e.id === gadgets.bountyId), other = enemies.list.find((e) => e !== marked);
+    step(2);
+    const M = gadgets.bountyMark;   // the in-world mark: a gold diamond and arrow over the bug
+    const marks = M.visible && M.children.length === 2 && M.position.y > marked.pos.y && Math.hypot(M.position.x - marked.pos.x, M.position.z - marked.pos.z) < 1e-6;
     bus.emit('damage_taken', { targetId: other.id, amount: 999, source: 'story' });
     const afterOther = run.S.bubbleDamage;
     bus.emit('damage_taken', { targetId: marked.id, amount: 999, source: 'story' });
     const after = run.S.bubbleDamage;
     const row = bagRows(run).find((r) => r.id === 'choreList'), shown = row?.lines.map((l) => l.text).join('|');
-    return ok(shown === 'So far: +0.25 Attack damage' && !!marked && marked.pos.distanceTo(G().player.position) > 0.4 && afterOther === dmg0 && Math.abs(after - dmg0 - 0.25) < 1e-9 && gadgets.bountyId === null,
-      { marked: !!marked, dmg0, afterOther, after, shown });
+    return ok(shown === 'So far: +0.25 Attack damage' && !!marked && marked.pos.distanceTo(G().player.position) > 0.4 && afterOther === dmg0 && Math.abs(after - dmg0 - 0.25) < 1e-9 && gadgets.bountyId === null && marks,
+      { marks, marked: !!marked, dmg0, afterOther, after, shown });
   },
 });
 story('treasures/ghosts', {

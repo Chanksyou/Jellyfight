@@ -182,7 +182,11 @@ export class Gadgets {
     // Chore List: a gold target over the marked bug
     const gold = LOOK.color('bounty', '#ffd23a');
     this.bountyMark = new THREE.Group();
-    this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.006).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: gold, toneMapped: false })));
+    const goldMat = new THREE.MeshBasicMaterial({ color: gold, toneMapped: false });
+    this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(LOOK.num('bounty-diamond', 0.016)).scale(1, 1.5, 1), goldMat));
+    // a gold arrow under the diamond, pointing down at the bug (no floor ring: rings are for danger Warnings only)
+    this.bountyMark.add(new THREE.Mesh(new THREE.ConeGeometry(LOOK.num('bounty-diamond', 0.016) * 0.6, LOOK.num('bounty-diamond', 0.016) * 1.4, 4).rotateX(Math.PI).translate(0, -LOOK.num('bounty-diamond', 0.016) * 2.4, 0), goldMat));
+    this.bountyLift = LOOK.num('bounty-diamond', 0.016) * 2.2;   // the arrow's tip stays above the bug
     this.bountyMark.visible = false;
     this.group.add(this.bountyMark);
     // the Plunder Jelly's Wanted bug: a flat teal compass ring with four gold points turning over it (not the bounty's gold diamond)
@@ -316,7 +320,7 @@ export class Gadgets {
     const b = this.bountyBug;
     this.bountyMark.visible = !!b;
     if (b) {
-      this.bountyMark.position.copy(b.pos).y += (b.T.fly ? b.r * 1.6 : b.r * 3.4) + (this.looks.quiet ? 0 : Math.sin(this.clock * 4) * 0.004);
+      this.bountyMark.position.copy(b.pos).y += (b.T.fly ? b.r * 1.6 : b.r * 3.4) + this.bountyLift + (this.looks.quiet ? 0 : Math.sin(this.clock * 4) * 0.004);
       this.bountyMark.rotation.y += dt * 3;
     }
   }
@@ -1135,14 +1139,17 @@ export class Gadgets {
     const mesh = this.rocketPool.find((m) => !m.visible);
     if (!mesh) return false;
     const pos = origin.clone();
-    const vel = new THREE.Vector3(Math.sin(facing), 0.35, Math.cos(facing)).normalize().multiplyScalar(speed);
+    const rise = LOOK.num('treasure-rocket-rise', 0.4);   // it lifts off straight up first, then the homing starts
+    const vel = new THREE.Vector3(Math.sin(facing) * 0.15, 1, Math.cos(facing) * 0.15).normalize().multiplyScalar(speed * LOOK.num('treasure-rocket-rise-speed', 0.8));
+    mesh.scale.setScalar(LOOK.num('treasure-rocket-scale', 3));
     mesh.position.copy(pos);
     mesh.lookAt(_rbTarget.copy(pos).add(vel));
     mesh.visible = true;
-    this.rockets.push({ pos, vel, t: life, life, dmg, speed, turn, mesh, trailT: 0, bank: 0 });
+    this.rockets.push({ pos, vel, t: life + rise, life, rise, dmg, speed, turn, mesh, trailT: 0, bank: 0 });
     // the launch: a flare at the mouth and a whoosh (run.js squeezes the bell)
-    this.fx.glow.emit(pos, _white, 0.016, 0.003, 0.1, 1);
-    this.fx.glow.emit(pos, this.rocketColor, 0.026, 0.006, 0.16, 0.9);
+    const k = mesh.scale.x;
+    this.fx.glow.emit(pos, _white, 0.016 * k, 0.003 * k, 0.1, 1);
+    this.fx.glow.emit(pos, this.rocketColor, 0.026 * k, 0.006 * k, 0.16, 0.9);
     sfx.rocketLaunch();
     return true;
   }
@@ -1153,8 +1160,9 @@ export class Gadgets {
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       r.t -= dt;
+      const rising = (r.rise -= dt) > 0;   // lift-off: straight up, no homing, nothing to hit yet
       let best = null, bestD2 = Infinity;
-      for (const e of E.list) {
+      if (!rising) for (const e of E.list) {
         if (e.dead || e.under || e.proxy?.immune) continue;
         const d2 = E.center(e, _rbPos).distanceToSquared(r.pos);
         if (d2 < bestD2) { bestD2 = d2; best = e; _rbTarget.copy(_rbPos); }
@@ -1185,12 +1193,13 @@ export class Gadgets {
       }
       if (!fx.low() && (r.trailT -= dt) <= 0) {   // exhaust: a hot core at the nozzle and a puff of smoke left hanging
         r.trailT = LOOK.num('treasure-rocket-trail-gap', 0.025);
-        _rbPos.copy(r.pos).addScaledVector(_to.copy(r.vel).normalize(), -0.012);
-        fx.glow.emit(_rbPos, this.rocketColor, 0.008, 0.0015, 0.14, 0.95);
-        fx.glow.emit(_rbPos, this.looks.mist, 0.004, 0.012, 0.32, 0.3);
+        const k = r.mesh.scale.x;   // the exhaust grows with the rocket
+        _rbPos.copy(r.pos).addScaledVector(_to.copy(r.vel).normalize(), -0.012 * k);
+        fx.glow.emit(_rbPos, this.rocketColor, 0.008 * k, 0.0015 * k, 0.14, 0.95);
+        fx.glow.emit(_rbPos, this.looks.mist, 0.004 * k, 0.012 * k, rising ? 0.5 : 0.32, 0.3);
       }
       let hit = false;
-      for (const e of E.list) {
+      if (!rising) for (const e of E.list) {
         if (e.dead || e.under || e.proxy?.immune) continue;
         if (E.center(e, _rbPos).distanceTo(r.pos) <= e.r + 0.015) {
           bus.emit('damage_taken', { targetId: e.id, amount: r.dmg, color: this.rocketColorStr, source: 'missile-treasure', feedback: { dir: r.vel.clone().normalize() } });

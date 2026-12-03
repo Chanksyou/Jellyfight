@@ -284,6 +284,7 @@
   --tether-arm-time: 1.5;        /* s the 5th attack's shots have to land a hit and tie the beam */
   --gadget-swatter: #4fb8ff;     /* Fly Swatter: its head (a friendly blue mesh) */
   --bath-foam: #ff9ad8;          /* Bath Bomb: the ball, its reach on the floor and the foam column */
+  --bounty-diamond: 0.016;      /* Chore List diamond and arrow size (m) */
   --bounty: #ffd23a;             /* Chore List: the gold target over the marked bug */
   --ghost: #b4ffd6;              /* Glow-in-the-Dark Star: the ghosts, glow-in-the-dark green (friendly, cool) */
   --slice: #f4fbff;              /* Pizza Cutter: the white slash that finishes a low bug */
@@ -352,6 +353,9 @@
   --treasure-goodieBag: #ffd45a;     /* Goodie Bag: the gold confetti arc between the two chests */
   --shield-lid-glow: 0.08;           /* Pot Lid: how much brighter the Shield shell burns */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
+  --treasure-rocket-scale: 3;           /* Toy Rocket: drawn this many times its true size */
+  --treasure-rocket-rise: 0.4;          /* Toy Rocket: seconds it climbs straight up before homing */
+  --treasure-rocket-rise-speed: 0.8;    /* Toy Rocket: lift-off speed as a share of its flight speed */
   --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
   --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
   --treasure-popRocks-hot: #fff4fb;    /* Pop Rocks: the white-hot candy it heats toward as the fuse runs out */
