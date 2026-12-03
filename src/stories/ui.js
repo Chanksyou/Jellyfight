@@ -5,6 +5,7 @@ import { icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
 import { progressCode, takeProgress, undoProgress, hasBackup } from '../move-progress.js';
+import { CloudSave, CODE_KEY } from '../cloud-save.js';
 import { fixture, pastFixture, fakeWorker, webBoard } from './board.js';
 
 // --- every piece of the kit on one sheet (index.html?story=ui/kit)
@@ -156,6 +157,35 @@ story('ui/move-progress-round-trip', {
     const btn = document.querySelector('[data-act="move-copy"]');
     return ok(wrote === 3 && got['jellyrun.name'] === 'Zoë 🐙' && got['jellyrun.pearls'] === '{"n":420}' && !('jellyrun.easy' in got) && got['jellyrun.graphics'] === 'low' && !('jellyrun.run' in got) && !('jellyrun.dev' in got) && !('other' in got) && bad === 3 && kept && !!btn && !!use && undone && backupStays && asks && resets,
       { wrote, got, bad, kept, buttons: !!btn && !!use, undone, backupStays, asks, resets });
+  },
+});
+
+// --- Settings > Cloud save: progress backed up under a restore code; Restore joins a backup into what is here
+story('ui/cloud-save', {
+  about: 'Settings shows this browser\'s restore code (16 letters and numbers, in fours) and Restore asks to be tapped twice. Restoring a backup on a phone that has played since its wipe keeps both: the Treasure book joins, the Pearls are the most earned less what was bought, the player\'s name and id come back, the phone\'s graphics stay its own, and Undo last code can put the phone back. (The Worker side: tests/cloud-save.test.mjs.)',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    // a pretend Worker holding one backup
+    const backup = { 'jellyrun.player': 'player-oldphone', 'jellyrun.name': 'Marlin', 'jellyrun.found': '{"treasures":["candle"]}', 'jellyrun.pearls': '{"pearls":300,"bought":[]}' };
+    const send = async (body) => Response.json(body.save ? { saved: true, rev: 2 } : { save: body.code === 'ABCDEFGHJKMNPQRS' ? backup : null, rev: 1 });
+    const phone = fakeStore({ 'jellyrun.player': 'player-newphone', 'jellyrun.name': 'Guest', 'jellyrun.found': '{"treasures":["sock"]}', 'jellyrun.pearls': '{"pearls":40,"bought":[]}', 'jellyrun.graphics': 'low' });
+    const c = new CloudSave(phone, send);
+    let wrong = ''; try { await c.restore('ZZZZ-ZZZZ-ZZZZ-ZZZZ'); } catch (e) { wrong = e.message; }
+    await c.restore('abcd efgh jkmn pqrs');
+    const book = JSON.parse(phone.getItem('jellyrun.found')).treasures.sort().join();
+    const kept = phone.getItem('jellyrun.player') === 'player-oldphone' && phone.getItem('jellyrun.name') === 'Marlin' && book === 'candle,sock'
+      && JSON.parse(phone.getItem('jellyrun.pearls')).pearls === 300 && phone.getItem('jellyrun.graphics') === 'low' && phone.getItem(CODE_KEY) === 'ABCDEFGHJKMNPQRS';
+    undoProgress(phone);
+    const undone = phone.getItem('jellyrun.player') === 'player-newphone' && phone.getItem(CODE_KEY) !== 'ABCDEFGHJKMNPQRS';
+    // the Settings rows: this browser's code shows, and Restore asks before it joins anything
+    const over = document.getElementById('g-over');
+    over.hidden = false; over.querySelector('[data-act="settings"]').click();
+    const shown = over.querySelector('.cloud-code').textContent;
+    const use = over.querySelector('[data-act="cloud-in"]'), input = over.querySelector('[name="cloud-code"]');
+    input.value = 'ABCD'; use.click(); const asks = use.dataset.sure === '1' && /Tap again/.test(use.textContent);
+    input.dispatchEvent(new Event('input')); const resets = !use.dataset.sure; input.value = '';
+    over.querySelector('.menu-settings [data-act="sheet-close"]').click(); over.hidden = true;
+    return ok(/No backup/.test(wrong) && kept && undone && /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test(shown) && asks && resets, { wrong, kept, undone, shown, asks, resets, book });
   },
 });
 

@@ -22,6 +22,10 @@
 //                              log (the runs table, read only in the D1 console): { saved, why? }
 //
 //   POST /api/perf             { build, device, bench }: the phone bench's results (src/bench.js Send), under 8 KB
+//   POST /api/cloud            { code }: a player's cloud save (src/cloud-save.js): { save | null, rev }
+//                              { code, save, rev }: back it up when rev is the one held: { saved, rev }; else 409 { why: 'stale', save, rev }
+//                              (the code is the only key: rows hold its SHA-256, never the code; the last save
+//                              replaced stays in prev; the save is never read as proof of anything)
 //   POST /api/dev              { pass }: { open } — the dev tools' password, checked against the
 //                              DEV_PASSWORD secret (set it with `npx wrangler secret put DEV_PASSWORD`)
 //
@@ -31,6 +35,7 @@
 // cheating, not a determined one.
 import { ACHIEVEMENTS } from '../src/achievements.js';
 import { MAX_SCORE, SCORE, SEASON, actScore } from '../src/score.js';   // the most a run can score, and how an act scores
+import { cleanCode, backs, MAX_SAVE } from '../src/cloud-save.js';   // what a cloud save may hold
 
 const ID = /^[a-z0-9-]{8,48}$/;
 const PER_ID_MS = 15000;      // one post per player every 15 s (a run takes minutes)
@@ -66,6 +71,7 @@ const SCHEMA = [
     PRIMARY KEY (season, id, jelly))`,
   'CREATE INDEX IF NOT EXISTS board_by_score ON board (season, jelly, score DESC)',
   'CREATE INDEX IF NOT EXISTS board_by_player ON board (id, at)',   // renames, and achievement portraits' latest look
+  'CREATE TABLE IF NOT EXISTS cloud_saves (slot TEXT PRIMARY KEY, rev INTEGER NOT NULL, save TEXT NOT NULL, prev TEXT, player_id TEXT, at INTEGER NOT NULL)',
 ];
 let ready = null;
 const setUp = (db) => (ready ||= (async () => {
@@ -383,6 +389,55 @@ async function postFeedback(request, env) {
 }
 
 const PERF_IP_MS = 30000, PERF_MAX = 8192;
+// Cloud saves: a row per restore code (its hash), written only with the revision last read, so a
+// device that hasn't merged the newest backup can't replace it. Reads are limited per address (codes
+// hold 80 random bits; at one guess per address every 2 s none is found), writes per code.
+const CLOUD_READ_MS = 2000, CLOUD_WRITE_MS = 5000, CLOUD_KEYS = 300;
+const slotOf = async (code) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('jelly-run-cloud:' + code)))]
+  .map((b) => b.toString(16).padStart(2, '0')).join('');
+const cleanSave = (save) => {
+  if (!save || typeof save !== 'object' || Array.isArray(save)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(save)) if (backs(k) && typeof v === 'string') out[k] = v;
+  const n = Object.keys(out).length;
+  return n && n <= CLOUD_KEYS && JSON.stringify(out).length <= MAX_SAVE ? out : null;
+};
+const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
+async function cloud(request, env) {
+  let b;
+  try { b = await request.json(); } catch { return json({ why: 'bad' }, 400); }
+  const code = cleanCode(b?.code);
+  if (!code) return json({ why: 'bad' }, 400);
+  const db = env.DB, now = Date.now(), slot = await slotOf(code);
+  const held = async () => {
+    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(slot).first();
+    return { save: row ? JSON.parse(row.save) : null, rev: row?.rev || 0 };
+  };
+  const stamp = (key) => db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now);
+  if (!('save' in b)) {
+    const key = 'cloud:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
+    const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
+    if (recent && now - recent.at < CLOUD_READ_MS) return json({ why: 'slow' }, 429);
+    await stamp(key).run();
+    return json(await held());
+  }
+  const save = cleanSave(b.save), rev = Number.isSafeInteger(b.rev) && b.rev >= 0 ? b.rev : null;
+  if (!save || rev === null) return json({ why: 'bad' }, 400);
+  const current = await held();
+  if (current.rev !== rev) return json({ why: 'stale', ...current }, 409);   // first, so a device behind another merges at once
+  const key = 'cloud:slot:' + slot;
+  const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
+  if (recent && now - recent.at < CLOUD_WRITE_MS) return json({ why: 'slow' }, 429);
+  const player = /^[a-z0-9-]{8,48}$/.test(save['jellyrun.player'] || '') ? save['jellyrun.player'] : null;
+  const text = JSON.stringify(save);
+  const wrote = await (rev === 0
+    ? db.prepare('INSERT INTO cloud_saves (slot, rev, save, prev, player_id, at) VALUES (?, 1, ?, NULL, ?, ?) ON CONFLICT(slot) DO NOTHING').bind(slot, text, player, now)
+    : db.prepare('UPDATE cloud_saves SET rev = rev + 1, prev = save, save = ?, player_id = ?, at = ? WHERE slot = ? AND rev = ?').bind(text, player, now, slot, rev)).run();
+  if (!changes(wrote)) return json({ why: 'stale', ...(await held()) }, 409);
+  await stamp(key).run();
+  return json({ saved: true, rev: rev + 1 });
+}
+
 async function postPerf(request, env) {
   let b, raw;
   try { raw = await request.text(); } catch { return json({ sent: false, why: 'bad' }, 400); }
@@ -519,9 +574,10 @@ async function postSummaries(b, request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/dev'].includes(url.pathname)) return env.ASSETS.fetch(request);
+    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
     try {
       await setUp(env.DB);
+      if (url.pathname === '/api/cloud') return request.method === 'POST' ? await cloud(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/dev') return request.method === 'POST' ? await devUnlock(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/name') return request.method === 'POST' ? await rename(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/perf') return request.method === 'POST' ? await postPerf(request, env) : json({ error: 'method' }, 405);
