@@ -6,7 +6,8 @@
 //   the Shield full with shield-full-damage: shield.js brightens the rim and puffs when the first chip lands
 //   a kill that heals (heal-on-kill): one green glow flies from the bug to the bell
 //   `enemy_sliced` (execute): a slash across the bug and two halves sliding apart
-//   `bonus_damage` (fresh-damage, elite-damage): a heavier flash and a thud
+//   `bonus_damage` (fresh, close, high, elite damage): a tell per kind (ring, glint cross, plunge streak, silver studs) and a thud
+//   a `while "unhurt"` that holds (Hand Cream): creamy-mint wisps round the bell
 //   a hit-less cut (hit-less): a silver fleck and a tink
 //   `focus_ramp` (focus-ramp): a sight of glow dots round the bug being hit in a row, closing in and brightening
 //     with each hit, a flash and BULLSEYE at the most; gone when the bug dies or another is hit
@@ -18,6 +19,7 @@ import { LOOK } from './look.js';
 import { drawScale } from './character.js';
 import { bus } from './events.js';
 import { sfx } from './sfx.js';
+import { UNHURT } from './run.js';
 
 const FLIES = 6;   // Baby Bottle: sips in the air at once
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -28,7 +30,8 @@ export class BuffLooks {
     this.run = run;
     this.signs = [];          // the stats (and 'air') whose sign is on right now, for the stories
     this.tint = null;         // the Color the shots and the lash glow in while a buff is on
-    this.cols = { air: color('buff-air', '#dff6ff'), fireRate: color('buff-fireRate', '#ffe2a8'), moveSpeed: color('buff-moveSpeed', '#b9ffd6'), other: color('buff-other', '#d8f3ff') };
+    this.cols = { air: color('buff-air', '#dff6ff'), fireRate: color('buff-fireRate', '#ffe2a8'), moveSpeed: color('buff-moveSpeed', '#b9ffd6'), other: color('buff-other', '#d8f3ff'), unhurt: color('buff-unhurt', '#d8ffe6') };
+    this.dough = color('buff-dough', '#ffe6a8'); this.glint = color('treasure-readingGlasses', '#e8f8ff');
     this.heal = color('buff-heal', '#b8ffc8');
     this.silver = color('buff-silver', '#e4f0ff');
     this.half = color('buff-slice-half', '#e8d9c0');
@@ -38,7 +41,7 @@ export class BuffLooks {
     this.flies = Array.from({ length: FLIES }, () => ({ t: -1, from: new THREE.Vector3(), col: this.heal.clone() }));
     this.wispT = this.windT = this.pulseT = 0;
     bus.on('enemy_sliced', ({ pos, r, color }) => this.slice(pos, r, color));
-    bus.on('bonus_damage', ({ pos, r }) => this.bonus(pos, r));
+    bus.on('bonus_damage', ({ pos, r, kind }) => this.bonus(pos, r, kind));
     this.dart = color('treasure-dartboard', '#ff9cc4'); this.dartCore = color('treasure-dartboard-core', '#fff2cc'); this.blood = color('bleed', '#ff2a4a');
     this.focus = { e: null, hits: 0, max: false, kick: 0, spin: 0 };   // the Dartboard's sight
     bus.on('focus_ramp', (f) => this.aim(f));
@@ -54,8 +57,10 @@ export class BuffLooks {
     if (live) {
       for (const b of run.mods.buffs) if (run.buffs[b.key]?.n && !signs.includes(b.stat)) signs.push(b.stat);
       if (!P.grounded && !P.climbing && run.mods.whiles.some((c) => c.when === 'airborne')) signs.push('air');
+      if (run.t - (run.hurtAt ?? 0) >= UNHURT && run.mods.whiles.some((c) => c.when === 'unhurt')) signs.push('unhurt');   // Hand Cream: soothing wisps while no hit has landed
     }
-    this.tint = signs.length ? this.cols[signs[0]] || this.cols.other : null;
+    const lit = signs.find((s) => s !== 'unhurt');   // creamy wisps don't tint the shots
+    this.tint = lit ? this.cols[lit] || this.cols.other : null;
     run.bubbles.buffTint = run.lash.buffTint = this.tint;
     const quiet = this.quiet, size = run.cfg.height;
     if (signs.length && !this.low) {
@@ -117,9 +122,21 @@ export class BuffLooks {
     for (const k of [-1, 1]) fx.glow.emit(_p.set(pos.x, pos.y + k * r * 0.4, pos.z), color || this.half, r * 1.6, r * 1.1, 0.35, 0.8, _v.set(k * slide, k * slide * 0.3, 0));
   }
 
-  // Rolling Pin / Can Opener: a flat, heavy flash where the extra damage landed
-  bonus(pos, r) {
-    this.run.gadgets.looks.contact(pos, this.cols.fireRate, Math.max(0.014, r * 0.9));
+  // Rolling Pin / Reading Glasses / Step Stool / Can Opener: each its own tell where the extra damage landed
+  bonus(pos, r, kind) {
+    const L = this.run.gadgets.looks;
+    if (kind === 'high') {   // a pale plunge from above
+      L.streak(_a.set(pos.x, pos.y + LOOK.num('bonus-plunge', 0.035), pos.z), pos, this.cols.air, LOOK.num('bonus-plunge-width', 0.002), 0.16);
+      L.contact(pos, this.cols.air, Math.max(0.014, r * 0.9));
+    } else if (kind === 'close') {   // an optical glint cross
+      const s = Math.max(0.01, r * LOOK.num('bonus-glint', 1.1));
+      L.streak(_a.set(pos.x - s, pos.y, pos.z), _b.set(pos.x + s, pos.y, pos.z), this.glint, LOOK.num('bonus-glint-width', 0.0014), 0.14);
+      L.streak(_a.set(pos.x, pos.y - s, pos.z), _b.set(pos.x, pos.y + s, pos.z), this.glint, LOOK.num('bonus-glint-width', 0.0014), 0.14);
+      L.contact(pos, this.glint, Math.max(0.012, r * 0.6));
+    } else if (kind === 'elite') {   // silver studs
+      L.studs(pos, this.silver, 4);
+      L.contact(pos, this.silver, Math.max(0.018, r));
+    } else L.arc(_a.set(pos.x, pos.y + 0.003, pos.z), Math.max(0.018, r * LOOK.num('bonus-ring', 1.4)), this.dough, 0.18);   // a flat dough-gold ring
     sfx.bonusThud();
   }
 

@@ -1,0 +1,1 @@
+Step Stool, Reading Glasses, Rolling Pin and Can Opener now each show their own tell when their extra damage lands (a plunge streak, a glint cross, a flat dough ring, silver studs), Snail Shell leaves pale-lilac slime beads behind slowed bugs, and Hand Cream gives creamy-mint wisps round the bell while no hit has landed for 4 s. Damage is unchanged.
