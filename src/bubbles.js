@@ -1137,11 +1137,11 @@ export class Bubbles {
       // each one flares up: a burst of flame round it and a tall lick off its top
       const blue = this.looks.isBlue(f.ep);
       this.enemies.center(e, c);
-      this.looks.fireLaunch(c, e.r * 1.1, blue);
-      this.looks.fireBurn(c.setY(c.y + e.r * 0.5), e.r * 1.4, { blue, stacks: f.n });
+      this.looks.fireLaunch(c, e.r * LOOK.num('fire-flare-size', 1.1), blue);
+      this.looks.fireBurn(c.setY(c.y + e.r * 0.5), e.r * LOOK.num('fire-flare-lick', 1.4), { blue, stacks: f.n });
       others++;
     }
-    if (others) sfx.fireLaunch(0.85);
+    if (others) sfx.fireFlare(0.85);
   }
 
   // Burning enemies, lightning arcs and acid puddles
@@ -1181,7 +1181,7 @@ export class Bubbles {
         this.looks.fireBurn(c.add(this._t.set(0, e.r * 0.4, 0)), e.r, { blue, stacks: f.n, ramp: rampK });
       }
       // each Burn stack past the first: an ember circling the bug, so 3 (ready for Inferno) reads at a glance
-      if (f.n > 1 && rich) this.stackEmbers(e, f, blue);
+      if (f.n > 1 && rich && !juice.calm) this.stackEmbers(e, f, blue);
       if (f.tick <= 0) {
         // each stack burns; Burn damage (stat) and burn-ramp (how long it has burned) on top
         f.tick = 0.5; sfx.fireBurn();
@@ -1228,20 +1228,20 @@ export class Bubbles {
       if (this.burning.has(n)) continue;
       this.ignite(n, f.pw, f.ep, f.ep?.spreadMore ?? 1);
       E.center(n, this._t);
-      if (!juice.calm) this.treasureLooks?.streak(c, this._t, F.flame, LOOK.num('fire-spread-streak', 0.0018), 0.16);
+      if (!juice.calm && !this.fx.low()) this.treasureLooks?.streak(c, this._t, F.flame, LOOK.num('fire-spread-streak', 0.0018), LOOK.num('fire-spread-streak-life', 0.16));
       this.looks.fireLaunch(this._t, n.r * 0.6, blue);
       lit++;
     }
-    if (lit || reach > ELEMENT_BASE.fire.spread * 1.1) this.fx.ring(this._s.set(c.x, E.floorBelow(c, c.y - e.r) + 0.003, c.z), F.edge.getHex(), reach, LOOK.num('fire-spread-ring-life', 0.26));
+    if (!juice.calm && (lit || reach > ELEMENT_BASE.fire.spread * 1.1)) this.fx.ring(this._s.set(c.x, E.floorBelow(c, c.y - e.r) + 0.003, c.z), F.edge.getHex(), reach, LOOK.num('fire-spread-ring-life', 0.26));
   }
 
   // Slow Burn's stacks: f.n - 1 embers circling a burning bug at its middle, bigger and brighter at 3
   stackEmbers(e, f, blue) {
     const c = this.enemies.center(e, this._s), F = this.looks.firePalette(blue), spin = juice.calm ? 0 : this.clock * LOOK.num('fire-stack-spin', 4);
-    const most = Math.max(2, Math.round(f.ep?.burnStacks ?? 1)), full = f.n >= most, size = LOOK.num('fire-stack-ember', 0.0045) * (full ? 1.5 : 1);
+    const most = Math.max(2, Math.round(f.ep?.burnStacks ?? 1)), full = f.n >= most, size = LOOK.num('fire-stack-ember', 0.0045) * (full ? LOOK.num('fire-stack-full', 1.5) : 1), orbit = LOOK.num('fire-stack-orbit', 1.25);
     for (let k = 1; k < f.n; k++) {
       const a = spin + k * Math.PI * 2 / (f.n - 1);
-      this._t.set(c.x + Math.cos(a) * e.r * 1.25, c.y + e.r * 0.2, c.z + Math.sin(a) * e.r * 1.25);
+      this._t.set(c.x + Math.cos(a) * e.r * orbit, c.y + e.r * 0.2, c.z + Math.sin(a) * e.r * orbit);
       this.fx.glow.hold(this._t, full ? F.core : F.ember, size, 1);
       this.fx.glow.hold(this._t, F.flame, size * (full ? 3 : 2), full ? 0.6 : 0.4);
     }
@@ -1282,7 +1282,7 @@ export class Bubbles {
   ignite(e, pw, ep = null, more = 1) {
     const had = this.burning.get(e), lit = had?.t > 0;
     const n = Math.min(Math.max(1, Math.round(ep?.burnStacks ?? 1)), lit ? had.n + 1 : 1);
-    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1) * more, pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0 });
+    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1) * more, pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0, stoked: lit && had.stoked });
   }
 
   // spread-statuses (Domino): `to` takes `from`'s Burn, Poison and Frostbite as they stand (stacks, power, time left);

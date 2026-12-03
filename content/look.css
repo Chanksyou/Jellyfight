@@ -833,6 +833,13 @@
   --fire-stoke-hot: #fff8d6;      /* a bug's flames at full burn-ramp (Stoke): white-hot */
   --fire-stack-ember: 0.0045;     /* Slow Burn: each Burn stack past the first is an ember circling the bug, this big (m) */
   --fire-stack-spin: 4;           /* and how fast they circle (radians a second; held still in Reduce effects) */
+  --fire-stack-full: 1.5;         /* and how much bigger they are once the bug holds every stack it can */
+  --fire-stack-orbit: 1.25;       /* and how far out they circle, in the bug's radii */
+  --fire-stack-grow: 0.2;         /* a burning bug's flame licks: this much bigger per Burn stack past the first */
+  --fire-stoke-grow: 0.6;         /* and this much bigger at full Stoke (burn-ramp) */
+  --fire-flare-size: 1.1;         /* Flare Up: each refreshed bug's flare, in its radii */
+  --fire-flare-lick: 1.4;         /* and the tall lick off its top, in its radii */
+  --fire-spread-streak-life: 0.16;  /* a burning death's streak of flame to each bug it lights, seconds */
   --fire-spread-ring-life: 0.26;  /* a bug dying Burning: the ring out to its Burn's spread (Wildfire's 12 cm), seconds */
   --fire-spread-streak: 0.0018;   /* and the streak of flame to each bug it lights, how thick (m) */
   --wind-core: #d9f6ff;

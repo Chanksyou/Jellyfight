@@ -1,5 +1,6 @@
 import { sfx, unlock as unlockAudio, loadPack, loadFireFlight, audio } from '../sfx.js';
 import { G, V, dmgBy, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
+import { juice } from '../juice.js';
 
 story('attack/fire-feedback', {
   about: 'A fireball keeps its original damage and burn ticks, makes one contact cue per real hit, and clears on reset. Cosmetic launch and flame animation do not add damage or delay the shot.',
@@ -46,19 +47,20 @@ story('attack/fire-blue-flame', {
     const origin = player.position.clone().add(V(0, 0.06, 0)), out = {};
     for (const burn of [1, 2]) {
       B.reset(); B.burning.clear();
-      const P = { ...run.mods.element.fire, burn }, launches = spy(L, 'fireLaunch'), hits = spy(L, 'fireHit'), flames = spy(L, 'fireBurn'), log = record('damage_taken');
+      const P = { ...run.mods.element.fire, burn }, launches = spy(L, 'fireLaunch'), hits = spy(L, 'fireHit'), flames = spy(L, 'fireBurn'), glows = spy(B.fx.glow, 'emit'), log = record('damage_taken');
       B.elementVolley('fire', P, origin, S, run.mods);
       const look = B.list[0]?.m.userData.look;
       for (let i = 0; i < 120; i++) { B.fly(1 / 60, S, run.mods); B.effects(1 / 60, S); }
       const hit = dmgBy(log, 'bubble')[0], tick = dmgBy(log, 'fire')[0];
-      out[burn] = { look, launchBlue: launches[0]?.[2], hitBlue: hits[0]?.[4], flameBlue: flames.at(-1)?.[2]?.blue, hitColor: hit?.color, tickColor: tick?.color,
+      const cols = new Set(glows.map((g) => g[1]));
+      out[burn] = { blueGlow: cols.has(L.fireBlue.flame) && cols.has(L.fireBlue.core), orangeGlow: cols.has(L.fire.flame) || cols.has(L.fire.core), look, launchBlue: launches[0]?.[2], hitBlue: hits[0]?.[4], flameBlue: flames.at(-1)?.[2]?.blue, hitColor: hit?.color, tickColor: tick?.color,
         hitOk: Math.abs(hit?.amount - S.bubbleDamage * P.dmg) < 1e-8, tickOk: Math.abs(tick?.amount - S.bubbleDamage * 4.5 * 0.17 * burn * 0.5) < 1e-8 };
     }
     let deaths = 0, blueDeath; const D = L.fireDeath.bind(L); stub(L, 'fireDeath', (p, r, blue) => { deaths++; blueDeath = blue; D(p, r, blue); });
     B.ignite(e, 1, { ...run.mods.element.fire, burn: 2 }); enemies.kill(e); B.effects(1 / 60, S);
     const blueText = L.fireBlue.text, O = out[1], Bl = out[2];
-    const orange = O.look === 'fire' && !O.launchBlue && !O.hitBlue && !O.flameBlue && O.hitColor !== blueText && O.tickColor === '#ffa65a';
-    const blue = Bl.look === 'fireBlue' && Bl.launchBlue && Bl.hitBlue && Bl.flameBlue && Bl.hitColor === blueText && Bl.tickColor === blueText && deaths === 1 && blueDeath;
+    const orange = O.orangeGlow && !O.blueGlow && O.look === 'fire' && !O.launchBlue && !O.hitBlue && !O.flameBlue && O.hitColor !== blueText && O.tickColor === '#ffa65a';
+    const blue = Bl.blueGlow && !Bl.orangeGlow && Bl.look === 'fireBlue' && Bl.launchBlue && Bl.hitBlue && Bl.flameBlue && Bl.hitColor === blueText && Bl.tickColor === blueText && deaths === 1 && blueDeath;
     B.reset();
     return ok(orange && blue && O.hitOk && O.tickOk && Bl.hitOk && Bl.tickOk && L.parts.fireBlue.length === L.parts.fire.length, { out, deaths, blueDeath });
   },
@@ -79,14 +81,16 @@ story('attack/fire-stacks-and-stoke', {
     const embers = held.length >= 60 * 2;   // b's two circling embers (and their glow), every frame
     for (let i = 0; i < 60 * 6; i++) B.effects(1 / 60, S, ramp);
     const lastRamp = flames.at(-1)[2].ramp, flares = launches.length;
+    const glows = spy(B.fx.glow, 'emit'); B.ignite(b, 1, P); for (let i = 0; i < 30; i++) B.effects(1 / 60, S, ramp);
+    const once = launches.length === flares, hot = glows.some((g) => g[1] === L.fire.stoke.at(-1)[0]);   // a re-hit at full Stoke doesn't flare again; its flames burn white-hot
     const ticks = dmgBy(log, 'fire').filter((d) => d.targetId === a.id), lastTick = ticks.at(-1).amount, expected = 0.17 * 0.5 * (S.burnDamage ?? 1) * (1 + 1.8);
     B.burning.clear();
-    return ok(onB > onA * 1.4 && embers && lastRamp > 0.99 && flares === 2 && Math.abs(lastTick - expected) < 1e-8, { onA, onB, held: held.length, lastRamp, flares, lastTick, expected });
+    return ok(onB > onA * 1.4 && embers && lastRamp > 0.99 && flares === 2 && once && hot && Math.abs(lastTick - expected) < 1e-8, { onA, onB, held: held.length, lastRamp, flares, once, hot, lastTick, expected });
   },
 });
 
 story('attack/fire-wildfire-and-flare-up', {
-  about: 'Wildfire: a bug that dies Burning shows its spread, a ring out to 12 cm and a streak of flame to each bug it lights (an unraised spread that lights nothing shows no ring). Flare Up: a hit on a Burning bug makes every other Burning bug flare up big, with a whoosh.',
+  about: 'Wildfire: a bug that dies Burning shows its spread, a ring out to 12 cm and a streak of flame to each bug it lights (an unraised spread that lights nothing shows no ring; Reduce effects shows neither, the Burn still spreads). Flare Up: a hit on a Burning bug makes every other Burning bug flare up big, with a whoosh.',
   setup() { setupFight({ bubbles: false, lash: false }); withElement('fire'); roachAt(0, -0.18); roachAt(0.1, -0.18); roachAt(0.4, -0.18); step(2); },
   play() {
     const { run, enemies } = G(), B = run.bubbles, S = run.S, L = B.looks, [a, b, far] = enemies.list;
@@ -99,13 +103,16 @@ story('attack/fire-wildfire-and-flare-up', {
     rings.length = 0;
     B.burning.clear(); B.ignite(far, 1, run.mods.element.fire); enemies.kill(far); B.effects(1 / 60, S);
     const plainQuiet = rings.length === 0;
+    B.burning.clear(); const d = roachAt(0.6, -0.18), d2 = roachAt(0.65, -0.18); stub(juice, 'calm', true);   // Reduce effects: no ring or streak, the spread still happens
+    B.ignite(d, 1, { ...run.mods.element.fire, spread: 0.12 }); enemies.kill(d); B.effects(1 / 60, S); juice.calm = false;
+    const calmQuiet = rings.length === 0 && streaks.length === 1 && B.burning.has(d2);
     B.burning.clear(); B.ignite(b, 1, run.mods.element.fire);
     const c = spawnBurning(B, run);
-    const launches = spy(L, 'fireLaunch'), whoosh = []; const W = sfx.fireLaunch; stub(sfx, 'fireLaunch', (...x) => { whoosh.push(x); return W.apply(sfx, x); });
+    const launches = spy(L, 'fireLaunch'), whoosh = []; let flights = 0; stub(sfx, 'fireLaunch', () => { flights++; }); stub(sfx, 'fireFlare', (...x) => { whoosh.push(x); });
     B.refreshBurns(b);
-    const flared = launches.length === 1 && Math.abs(launches[0][1] - c.r * 1.1) < 1e-9 && whoosh.length === 1;
+    const flared = launches.length === 1 && Math.abs(launches[0][1] - c.r * 1.1) < 1e-9 && whoosh.length === 1 && !flights;   // a one-shot flare, never the fireball's flight voice
     B.burning.clear();
-    return ok(wild && plainQuiet && flared, { wild, plainQuiet, flared, rings: rings.length, streaks: streaks.length });
+    return ok(wild && plainQuiet && calmQuiet && flared, { wild, plainQuiet, calmQuiet, flared, rings: rings.length, streaks: streaks.length });
   },
 });
 const spawnBurning = (B, run) => { const e = roachAt(-0.1, -0.18); B.ignite(e, 1, run.mods.element.fire); return e; };
