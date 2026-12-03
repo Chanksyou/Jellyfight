@@ -1,0 +1,1 @@
+gives the Laser Pointer, Lucky Cat, Pocket Watch, Humidifier, Pot Lid and Goodie Bag each a small sign: a red star glint on a Crit, a gold charm glint on a lucky roll, a gold clock hand when a timed Treasure fires early, a cool mist while you heal, silver sparks and a clang when the Shield soaks a hit, and gold confetti between the two Goodie Bag chests. Damage is unchanged.

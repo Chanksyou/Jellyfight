@@ -2157,6 +2157,7 @@ export const sfx = {
   // a hit glancing off armour: a short metallic tink
   clink() { if (!ready() || !gap('clink', 80)) return; const j = jitter(0.06); tone('triangle', 2600 * j, 2400 * j, 0.08, 0.05); tone('sine', 3900 * j, 3700 * j, 0.05, 0.03); },
   // Lucky Cat's second roll hit: two soft bell notes, a fifth apart
+  potLidClang() { if (!ready() || !gap('potLidClang', 80)) return; tone('square', 880, 700, 0.1, 0.05); tone('sine', 1760, 1500, 0.22, 0.04, 0.01); noise(3500, 3, 0.04, 0.05); },
   luckyBell() { if (!ready()) return; tone('sine', 1320, 1320, 0.25, 0.03); tone('sine', 1980, 1980, 0.3, 0.02, 0.07); },
   combo(n) { if (!ready()) return; const f = 440 * Math.pow(2, Math.min(24, n / 5) / 12); tone('square', f, f * 1.5, 0.12, 0.05); },
 };

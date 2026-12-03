@@ -39,6 +39,14 @@ export class BuffLooks {
     this.dart = color('treasure-dartboard', '#ff9cc4'); this.dartCore = color('treasure-dartboard-core', '#fff2cc'); this.blood = color('bleed', '#ff2a4a');
     this.focus = { e: null, hits: 0, max: false, kick: 0, spin: 0 };   // the Dartboard's sight
     bus.on('focus_ramp', (f) => this.aim(f));
+    // the silent Legendaries: Laser Pointer, Lucky Cat, Pocket Watch (events), Humidifier, Pot Lid, Goodie Bag (called by run.js, shield.js)
+    this.laserCol = color('treasure-laserPointer', '#ff5c8a'); this.luckyCol = color('treasure-luckyCat', '#ffe27a'); this.watchCol = color('treasure-pocketWatch', '#ffd978');
+    this.mistCol = color('treasure-humidifier', '#ccf4ff'); this.lidCol = color('treasure-potLid', '#dfe6ee'); this.goodieCol = color('treasure-goodieBag', '#ffd45a');
+    this.white = new THREE.Color(1, 1, 1);
+    this.gap = { lucky: 0, watch: 0, mist: 0 };   // s until each sign may show again
+    bus.on('crit_bonus', ({ pos, r }) => this.laser(pos, r));
+    bus.on('lucky_roll', () => this.lucky());
+    bus.on('tempo_fire', ({ pos }) => this.sweep(pos));
   }
 
   get quiet() { return this.run.gadgets.looks.quiet; }
@@ -73,6 +81,7 @@ export class BuffLooks {
     }
     if (!quiet && signs.includes('fireRate') && (this.pulseT -= dt) <= 0) { this.pulseT = LOOK.num('buff-pulse-gap', 0.45); P.avatar?.pulse(0.12); }
     this.sight(dt);
+    for (const k in this.gap) this.gap[k] -= dt;
     for (const f of this.flies) {
       if (f.t < 0) continue;
       f.t += dt;
@@ -144,6 +153,65 @@ export class BuffLooks {
     L.streak(_a, _b, this.silver, LOOK.num('buff-slash-width', 0.002), 0.12);
     this.run.fx.glow.emit(pos, this.blood, r * 2.2, r * 0.6, 0.16, 0.8);
     sfx.letterSlice();
+  }
+
+  // true (and the sign's gap restarts) when `key`'s sign may show now
+  ready(key, look) {
+    if (this.gap[key] > 0) return false;
+    this.gap[key] = LOOK.num(look, 0.3);
+    return true;
+  }
+
+  // Laser Pointer: a red dot with a white core and a 4-point star of two crossed lines (a plus, turned with the camera) on the bug it Crit
+  laser(pos, r) {
+    const L = this.run.gadgets.looks, fx = this.run.fx, cam = fx.camera, s = Math.max(0.008, r * 1.6), life = LOOK.num('treasure-laserPointer-gap', 0.16);
+    fx.glow.emit(pos, this.laserCol, s * 0.5, s * 0.25, life, 1);
+    fx.glow.emit(pos, this.white, s * 0.22, s * 0.1, life, 1);
+    _v.set(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(s); _b.set(0, 1, 0).applyQuaternion(cam.quaternion).multiplyScalar(s);
+    for (const d of [_v, _b]) L.streak(_a.copy(pos).sub(d), _p.copy(pos).add(d), this.laserCol, LOOK.num('buff-slash-width', 0.002), life);
+  }
+
+  // Lucky Cat: a gold charm glint over the bell (run.js already shows the paw and rings the bell)
+  lucky() {
+    if (!this.ready('lucky', 'treasure-luckyCat-gap')) return;
+    const P = this.run.player.position, h = this.run.cfg.height;
+    this.run.fx.glow.emit(_p.set(P.x, P.y + h * 1.15, P.z), this.luckyCol, h * 0.65, h * 0.15, 0.26, 1);
+  }
+
+  // Pocket Watch: a timed Treasure fired early; a gold clock hand sweeps round the bell (still when Reduce effects is on)
+  sweep(at) {
+    if (!this.ready('watch', 'treasure-pocketWatch-gap')) return;
+    const L = this.run.gadgets.looks, h = this.run.cfg.height * 0.45, a = this.quiet ? 0 : (this.run.t * 9) % (Math.PI * 2);
+    _v.set(1, 0, 0).applyQuaternion(this.run.fx.camera.quaternion); _b.set(0, 1, 0).applyQuaternion(this.run.fx.camera.quaternion);
+    _a.copy(_v).multiplyScalar(Math.cos(a) * h).addScaledVector(_b, Math.sin(a) * h).add(at);
+    L.streak(at, _a, this.watchCol, LOOK.num('buff-slash-width', 0.002), LOOK.num('treasure-pocketWatch-gap', 0.14));
+    this.run.fx.glow.emit(at, this.watchCol, h * 0.3, h * 0.1, 0.14, 0.9);
+  }
+
+  // Humidifier: a soft cool mist puff round the jelly as it heals
+  mist() {
+    if (this.low || !this.ready('mist', 'treasure-humidifier-gap')) return;
+    const P = this.run.player.position, h = this.run.cfg.height * drawScale();
+    this.run.fx.puff(_p.set(P.x, P.y + h * 0.6, P.z), this.mistCol, h * 0.45, 0.5, 0.35);
+  }
+
+  // Pot Lid: the Shield soaked a hit; silver sparks and a clang
+  clang(at) {
+    this.run.gadgets.looks.studs(at, this.lidCol, 5);
+    sfx.potLidClang();
+  }
+
+  // Goodie Bag: gold confetti arcs from the first chest to the bonus one, and a ring where it lands
+  goodie(from, to) {
+    const fx = this.run.fx, n = this.low ? 4 : 9, lift = 0.08;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      _p.lerpVectors(from, to, u).y += 0.02 + Math.sin(u * Math.PI) * lift;
+      fx.glow.emit(_p, this.goodieCol, 0.022, 0.006, 0.35 + u * 0.5, 1);
+    }
+    fx.burst(_p.copy(to).setY(to.y + 0.02), [this.goodieCol, this.white], this.low ? 6 : 14, 0.003, 0.3, to.y);
+    fx.ring(_p.copy(to).setY(to.y + 0.004), this.goodieCol, 0.06, 0.5);
+    sfx.luckyBell();
   }
 
   // Thimble: it soaked part of a hit

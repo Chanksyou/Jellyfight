@@ -1382,6 +1382,7 @@ export class Run {
     if (scale && amount > 0) amount *= this.mods.regenMult || 1;
     const before = this.health;
     this.health = Math.min(this.S.health, this.health + amount);
+    if (scale && this.health > before && this.mods.regenMult > 1) this.buffLooks.mist();   // regen-mult (Humidifier)
     if (!quiet && this.health > before) this.healthPulse = true;
     return amount;
   }
@@ -1582,7 +1583,9 @@ export class Run {
     if (!B) return this.hud.toast(text, ms);
     const n = this.growCount.goodieBag = (this.growCount.goodieBag || 0) + 1;
     if (n % B.every) return this.hud.toast(`${text} Goodie Bag: next one.`, ms);
-    this.placeTreasure(this.spotBeside(first), Infinity, Math.random() * Math.PI * 2);
+    const bonus = this.spotBeside(first);
+    this.placeTreasure(bonus, Infinity, Math.random() * Math.PI * 2);
+    this.buffLooks.goodie(first, bonus);
     this.hud.toast('Goodie Bag! It left two Treasures.', ms);
   }
 

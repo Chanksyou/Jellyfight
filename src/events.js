@@ -22,6 +22,8 @@
 //   enemy_killed    { targetId, type, elite, pos, floor, r, xp, silent, chilled, element, dir, by, statuses, body, remains? } by: what dealt the last hit (words.js hitBy); statuses: what it was as it died, name -> stacks (on-kill-of); remains: presentation-only model/pose, never a target; chilled: it died chilled (ice), so it shatters; element: what its last hit was (glitter: it bursts into glitter; acid: its body melts; wind: it's blown away along dir)
 //   enemy_sliced    { pos, r, color }                execute finished a bug off; color: its body's (presentation only: buff-looks.js)
 //   bonus_damage    { pos, r }                       fresh-damage or elite-damage added to a hit, at most 5 a second (presentation only)
+//   crit_bonus      { pos, r }                       a Crit with crit-damage on it (Laser Pointer glint); presentation only
+//   tempo_fire      { pos }                          a timed Treasure fired while cooldown-scale is under 1 (Pocket Watch sweep); presentation only
 //   lucky_roll      {}                               a Lucky Cat second roll hit (chance.js); presentation only
 //   big_splash      { pos, kills }                   one splash killed 3 or more bugs (stack-buff's big-splash)
 //   elite_defeated  { elite }                         a high-ground elite (elites.js) was beaten

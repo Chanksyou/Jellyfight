@@ -329,6 +329,17 @@
   --dart-sight-dots: 8;              /* Dartboard: dots in its sight */
   --dart-sight-dot: 0.014;           /* Dartboard: each dot's size (m) */
   --dart-sight-steps: 4;             /* Dartboard: hits in a row over which the sight closes from 1.5x to 1x the bug */
+  --treasure-laserPointer: #ff5c8a;  /* Laser Pointer: the red dot and star glint on a bug it Crit */
+  --treasure-laserPointer-gap: 0.16; /* Laser Pointer: s the glint stays (a 4-point star of two crossed lines) */
+  --treasure-luckyCat: #ffe27a;      /* Lucky Cat: the gold charm glint over the bell */
+  --treasure-luckyCat-gap: 0.35;     /* Lucky Cat: least s between glints */
+  --treasure-pocketWatch: #ffd978;   /* Pocket Watch: the gold clock hand that sweeps when a timed Treasure fires early */
+  --treasure-pocketWatch-gap: 0.14;  /* Pocket Watch: s the hand shows; also the least s between sweeps */
+  --treasure-humidifier: #ccf4ff;    /* Humidifier: the cool mist puff while healing */
+  --treasure-humidifier-gap: 0.5;    /* Humidifier: least s between mist puffs */
+  --treasure-potLid: #dfe6ee;        /* Pot Lid: silver sparks when the Shield soaks a hit */
+  --treasure-goodieBag: #ffd45a;     /* Goodie Bag: the gold confetti arc between the two chests */
+  --shield-lid-glow: 0.08;           /* Pot Lid: how much brighter the Shield shell burns */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
   --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
   --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
