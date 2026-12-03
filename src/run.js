@@ -1870,18 +1870,25 @@ export class Run {
     near.sort((a, b) => a[0] - b[0]);
     const to = near.slice(0, D.count).map((x) => x[1]);
     if (!to.length) return;
-    const col = (this._dominoCol ||= new THREE.Color(LOOK.color('treasure-domino', '#a7e4ff')));
-    for (const e of to) {
+    // the streaks and tiles take the colour of the status that went: the first of Burn, Chill/Freeze, Poison, Bleed, Mark, Stun
+    const B = this.bubbles, D2 = (this._dominoCols ||= Object.fromEntries(Object.entries({ burn: '#ffa65a', chill: '#bff4ff', poison: '#7aff4a', bleed: '#ff2a4a', mark: '#ffe27a', stun: '#fff27a', other: '#a7e4ff' }).map(([k, v]) => [k, new THREE.Color(LOOK.color(k === 'other' ? 'treasure-domino' : 'treasure-domino-' + k, v))])));
+    const col = B.burning.get(dead)?.t > 0 ? D2.burn : timers.freeze > 0 || timers.chill > 0 || B.frostbitten.get(dead)?.t > 0 ? D2.chill : B.poisoned.get(dead)?.t > 0 ? D2.poison
+      : this.lash.venom.get(dead)?.t > 0 ? D2.bleed : timers.mark > 0 ? D2.mark : timers.stun > 0 ? D2.stun : D2.other;
+    const gap = LOOK.num('treasure-domino-gap', 0.04), from = c.clone();
+    to.forEach((e, i) => {
       for (const status of ['chill', 'slow', 'stun', 'freeze']) if (timers[status] > 0) bus.emit('status_applied', { targetId: e.id, status, duration: timers[status] });
       if (timers.mark > 0) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: timers.mark, more: dead.markMore ?? 0.5 });
       if (timers.trap > 0) this.bubbles.trapBug(e, timers.trap);
       if (timers.freeze > 0) bus.emit('enemy_frozen', { targetId: e.id, pos: E.center(e), r: e.r });
       this.bubbles.copyStatuses(dead, e);
       this.lash.copyBleed(dead, e);
-      const p = E.center(e);
-      this.gadgets.looks?.streak?.(c, p, col, 0.0018, 0.22);
-      this.gadgets.looks?.contact?.(p, col, 0.01);
-    }
+      const p = E.center(e).clone(), L = this.gadgets.looks, floor = E.floorBelow(p, p.y);
+      this.gadgets.bursts.at(i * gap, () => {   // a cascade: each bug's streak, flash and tile a beat after the last
+        L.streak(from, p, col, 0.0022, 0.24);
+        L.contact(p, col, 0.012);
+        L.tile(p.clone().setY(floor), from, col, floor);
+      });
+    });
     sfx.dominoClack(to.length);
   }
   // wall-spring (Doorstop): a head-on bump springs you back off the wall's face at your (boosted) Move speed, a burst of

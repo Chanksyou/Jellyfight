@@ -15,6 +15,7 @@ import { tintShader } from './baked-light.js';
 import { CONTENT } from './content.js';
 import { hitBy } from './words.js';
 import { hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
+const FRIENDLY_TEXT = () => LOOK.color('friendly', '#5ff0ff');
 import { GlowPools } from './glow-pools.js';
 import { PrismBalls } from './prism-balls.js';
 import { EnergyBalls } from './energy-ball.js';
@@ -1525,7 +1526,11 @@ export class Enemies {
       }
       this.fx.impact(s.m.position, FRIENDLY(), 0.012, 5);
       sfx.racketSwat();
-      if (to) {
+      if (to) {   // the racket flashes in facing where the Shot goes back (treasure-bursts.js), SWAT!, and a beat of hit-stop
+        const dir = this.center(to, S.o).sub(s.m.position).normalize();
+        bus.emit('shot_swatted', { pos: s.m.position.clone(), dir: dir.clone() });
+        this.fx.number(s.m.position.clone().setY(s.m.position.y + 0.025), 'SWAT!', FRIENDLY_TEXT(), 14);
+        juice.feel('hit');
         s.back = to.id; s.c = FRIENDLY(); s.dmg = 0; s.slow = 0; s.arc = 0;
         s.v.setLength(s.v.length() * LOOK.num('swat-speed', 1.5));
         s.t = LOOK.num('swat-life', 1.5);
@@ -1544,6 +1549,7 @@ export class Enemies {
       s.done = true;
       this.fx.impact(S.o, s.c, n.r * 0.6, 8);
       sfx.thwock();
+      juice.feel('hit-big');   // its own Shot, back in its face
       bus.emit('damage_taken', { targetId: n.id, amount: (this.power ?? 1) * W.back, color: '#' + s.c.getHexString(), source: 'swat' });
       return;
     }

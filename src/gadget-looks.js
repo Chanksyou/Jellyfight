@@ -54,6 +54,10 @@ export class GadgetLooks {
         if(!this.quiet){m.rotation.x+=dt*7;m.rotation.z+=dt*5;}
       }else if(p.kind==='drift'){m.position.addScaledVector(p.v,dt);   // a note floating up
       }else if(p.kind==='star'){if(!this.quiet)m.rotation.y+=dt*6;   // over a Stunned bug
+      }else if(p.kind==='tile'){   // a domino tipping over onto its face: falls over the first half, lies there fading
+        const k=this.quiet?1:Math.min(1,u*2),a=k*k*Math.PI/2,h=p.size.y;
+        m.rotation.set(0,p.v.y,0);m.rotateX(a);
+        m.position.set(p.v.x+Math.sin(p.v.y)*Math.sin(a)*h*.5,p.floor+Math.cos(a)*h*.5+.001,p.v.z+Math.cos(p.v.y)*Math.sin(a)*h*.5);
       }else if(p.kind==='tag'){
         if(!this.quiet){m.rotation.z=Math.sin(u*Math.PI)*.3;m.position.y+=dt*.01;}
       }else if(p.kind==='foam'){
@@ -111,6 +115,13 @@ export class GadgetLooks {
       p.m.position.add(new THREE.Vector3(Math.cos(a)*radius*.2,.002,Math.sin(a)*radius*.2));
       p.m.scale.setScalar(prepare?.002:.003);p.v.set(Math.cos(a)*.045,.06,Math.sin(a)*.045);
     }
+  }
+  // Domino: an ivory tile standing on the floor at `at` that tips over away from `from`
+  tile(at,from,color,floor=at.y){
+    const p=this.take('tag',at,color,LOOK.num('gadget-tile-life',.5));if(!p)return;
+    p.kind='tile';p.floor=floor;p.v.set(at.x,Math.atan2(at.x-from.x,at.z-from.z),at.z);
+    p.size.set(LOOK.num('gadget-tile-width',.009),LOOK.num('gadget-tile-height',.018),.06);p.m.scale.set(p.size.x,p.size.y,.05);
+    p.m.position.set(at.x,floor+p.size.y*.5,at.z);p.m.rotation.set(0,p.v.y,0);
   }
   echo(at,radius){
     for(let i=0;i<(this.quiet?1:3);i++){
