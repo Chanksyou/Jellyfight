@@ -1,1 +1,0 @@
-the Dustpan's dust bunny and the Leftover Meatball are now their own shapes (a lumpy cluster of fluff, a saucy meatball that steams while it waits), and picking one up flares with a burst and a bell pulse. Damage is unchanged.
