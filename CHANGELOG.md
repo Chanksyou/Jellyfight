@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v822 adds Cloud save: Settings shows a restore code, progress (name, Pearls, unlocks, Achievements, Treasure book, looks, settings) backs up online under it, and typing it on a wiped or new phone joins that backup into what the phone has; the game also asks the browser to keep its storage.
+
 v821 gives the Laser Pointer, Lucky Cat, Pocket Watch, Humidifier, Pot Lid and Goodie Bag each a small sign: a red star glint on a Crit, a gold charm glint on a lucky roll, a gold clock hand when a timed Treasure fires early, a cool mist while you heal, silver sparks and a clang when the Shield soaks a hit, and gold confetti between the two Goodie Bag chests. Damage is unchanged.
 
 v820 the Pedometer sparkles at the jelly's feet with each step and the bell squeezes, Treasures that grow a stat as you squash bugs (like Bandage) burst mint-gold at the bell with a soft chime each time the stat goes up, and a Metronome's slow shot recoils the bell with a gold-white ring while a Sewing Machine's rapid shots throw crisp sparks. Damage is unchanged.

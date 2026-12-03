@@ -1,1 +1,0 @@
-adds Cloud save: Settings shows a restore code, progress (name, Pearls, unlocks, Achievements, Treasure book, looks, settings) backs up online under it, and typing it on a wiped or new phone joins that backup into what the phone has; the game also asks the browser to keep its storage.
