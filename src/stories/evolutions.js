@@ -306,7 +306,7 @@ story('vocabulary/every-treasure-word-documented-used-and-proven', {
     const users = [...CONTENT.treasures, ...CONTENT.evolutions, ...CONTENT.upgrades, ...Object.values(CONTENT.jellies)];   // evolutions, Attack upgrades and a jelly type's own kit use the same words
     const used = new Set(users.flatMap((t) => t.vocabulary));
     const usedTimed = new Set();
-    for (const t of users) for (const fx of t.effects) { const m = newMods(); try { fx(m); } catch {} for (const T of [...m.timed, ...m.onHurt, ...m.killsOf, ...m.streaks]) for (const ef of T.effects) usedTimed.add(ef.kind); }
+    for (const t of users) for (const fx of t.effects) { const m = newMods(); try { fx(m); } catch {} for (const T of [...m.timed, ...m.onHurt, ...m.killsOf]) for (const ef of T.effects) usedTimed.add(ef.kind); }
     const problems = [];
     for (const [w, def] of Object.entries(TREASURE_WORDS)) {
       if (!def.doc) problems.push(`${w}: no doc`);
