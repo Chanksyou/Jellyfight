@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v837 shows the Fire jelly's Attack upgrades in play: Blue Flame turns its fireballs, flames and numbers blue-white; Slow Burn's extra Burn stacks circle a bug as embers (brighter at 3, ready for Inferno); Stoke's flames grow toward white-hot and flare once at full; Wildfire's burning deaths ring out to 12 cm with a streak of flame to each bug they light; Flare Up's refresh makes every Burning bug flare with a whoosh. No numbers changed.
+
 v836 adds Fanned Flames to the Fire jelly's Attack upgrades in place of Backdraft: landing from a jump adds a Burn stack to bugs within 8 cm.
 
 v835 rebalances the Fire jelly's Attack upgrades: Fire Breath every 3 s for 2x Attack damage, Wildfire's spread does +50% Burn damage, Hot Head +200%, Stoke up to +180%, Inferno 2x Attack damage, Fuel +20% Fire rate per Burning bug up to +60%, Blue Flame +100% Burn damage for 15% more damage taken, Flare Up also +25% Burn damage.
