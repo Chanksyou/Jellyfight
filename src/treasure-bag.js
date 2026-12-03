@@ -41,6 +41,7 @@ function growing(run, id) {
     if (c.of === 'levels') { const need = xpToNext(run.level); out.push({ text: `Next ${plus(each, c.percent, c.stat)} at Level ${run.level + 1}: ${Math.max(0, Math.ceil(need - run.xp))} XP to go`, k: run.xp / need }); }
     if (c.of === 'chests') out.push({ text: `Next ${plus(each, c.percent, c.stat)} with the next Treasure you open` });
   }
+  if (M.bounty && M.owners.bounty === id) out.push({ text: `So far: ${plus(run.growTotal.bounty || 0, false, M.bounty.stat)}` });
   const cd = run.cooldowns()[id];
   if (cd?.spent) out.push({ text: 'Already used' });
   return out;

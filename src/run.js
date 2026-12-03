@@ -1471,6 +1471,7 @@ export class Run {
     if (B && targetId != null && targetId === this.gadgets.bountyId) {
       this.gadgets.bountyPaid(c);
       this.grown[B.stat] = (this.grown[B.stat] || 0) + B.amount;
+      this.growTotal.bounty = (this.growTotal.bounty || 0) + B.amount;   // what the pause menu shows (treasure-bag.js)
       this.fx.number(c.clone().setY(c.y + r * 3), `+${B.amount} ${STAT_INFO[B.stat]?.icon || ''}`, '#ffd23a', 18);
     }
     // ghosts (Glow-in-the-Dark Star): now and then a cleared bug rises again on your side

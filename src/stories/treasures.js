@@ -5,6 +5,7 @@ import { CONTENT, compileMods, compileTreasures } from '../content.js';
 import { rollCards, RARITY, BASE_STATS } from '../stats.js';
 import { elementParams } from '../words.js';
 import { parse } from '../kdl.js';
+import { bagRows } from '../treasure-bag.js';
 import { seededRandom } from '../story-random.mjs';
 import { BASE_FIRE_RATE, G, V, dmgBy, fresh, give, holdJelly, near, ok, record, restore, roachAt, setupFight, spawn, startVacuum, spy, steadyBugs, step, story, stub, tp, withElement } from './kit.js';
 
@@ -1170,8 +1171,9 @@ story('treasures/bounty', {
     const afterOther = run.S.bubbleDamage;
     bus.emit('damage_taken', { targetId: marked.id, amount: 999, source: 'story' });
     const after = run.S.bubbleDamage;
-    return ok(!!marked && marked.pos.distanceTo(G().player.position) > 0.4 && afterOther === dmg0 && Math.abs(after - dmg0 - 0.25) < 1e-9 && gadgets.bountyId === null && marks,
-      { marks, marked: !!marked, dmg0, afterOther, after });
+    const row = bagRows(run).find((r) => r.id === 'choreList'), shown = row?.lines.map((l) => l.text).join('|');
+    return ok(shown === 'So far: +0.25 Attack damage' && !!marked && marked.pos.distanceTo(G().player.position) > 0.4 && afterOther === dmg0 && Math.abs(after - dmg0 - 0.25) < 1e-9 && gadgets.bountyId === null && marks,
+      { marks, marked: !!marked, dmg0, afterOther, after, shown });
   },
 });
 story('treasures/ghosts', {
