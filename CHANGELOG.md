@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v828 makes the Ice Cube puddle a ragged patch of ice, with a frosted edge, cracks and a drifting sheen, instead of a flat blue circle (same size and effect).
+
 v827 gives the Chore List's target bug a bigger gold diamond and a downward gold arrow over its head, so it stands out in the room.
 
 v826 **Toy Rocket is easier to follow.** It is drawn 3x bigger, lifts off straight up before it homes in, and flies a little slower (0.65 to 0.5 m/s, with a longer life so its reach is the same). Its flare and exhaust grow with it. Damage and hit size are unchanged.
