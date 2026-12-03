@@ -475,10 +475,11 @@
   --treasure-domino-bleed: #ff2a4a;  /* Domino: ... Bleed */
   --treasure-domino-mark: #ffe27a;   /* Domino: ... Mark */
   --treasure-domino-stun: #fff27a;   /* Domino: ... Stun */
+  --treasure-domino-streak: 0.003;  /* Domino: streak width (m) */
   --treasure-domino-gap: 0.04;       /* Domino: s between one bug's streak and tile and the next */
   --gadget-tile-life: 0.5;           /* Domino: s a tile shows, tipping over then lying there fading */
-  --gadget-tile-width: 0.009;        /* Domino: tile width (m) */
-  --gadget-tile-height: 0.018;       /* Domino: tile height (m) */
+  --gadget-tile-width: 0.011;        /* Domino: tile width (m) */
+  --gadget-tile-height: 0.022;       /* Domino: tile height (m) */
   --xp-pull-bend: 0.008;
   --xp-pull-stretch: 0.8;
   --xp-feedback-gap: 0.075;

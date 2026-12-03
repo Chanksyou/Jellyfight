@@ -1884,9 +1884,11 @@ export class Run {
       this.lash.copyBleed(dead, e);
       const p = E.center(e).clone(), L = this.gadgets.looks, floor = E.floorBelow(p, p.y);
       this.gadgets.bursts.at(i * gap, () => {   // a cascade: each bug's streak, flash and tile a beat after the last
-        L.streak(from, p, col, 0.0022, 0.24);
-        L.contact(p, col, 0.012);
-        L.tile(p.clone().setY(floor), from, col, floor);
+        L.streak(from, p, col, LOOK.num('treasure-domino-streak', 0.003), 0.3);
+        L.contact(p, col, 0.016);
+        const t = p.clone().setY(floor), back = from.clone().setY(floor).sub(t), d = back.length();   // the tile stands just in front of the bug, toward the one that died, so its body never hides it
+        if (d > 1e-4) t.addScaledVector(back, Math.min(0.5, e.r * 1.6 / d));
+        L.tile(t, from, col, floor);
       });
     });
     sfx.dominoClack(to.length);
