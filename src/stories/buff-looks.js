@@ -188,6 +188,31 @@ story('buff-looks/letter-opener-bleeds-crimson', {
   },
 });
 
+// Treasure juice plan, task 8
+story('treasures/legendary-signs', {
+  about: 'The silent Legendaries each show one sign: a Crit with Laser Pointer glints red on the bug; Lucky Cat\'s lucky_roll glints gold (at most every 0.35 s); Pocket Watch\'s early timed fire sweeps a hand; Humidifier\'s healing puffs mist (at most every 0.5 s); Pot Lid\'s Shield hit clangs with silver sparks; Goodie Bag\'s 2nd Elite chest throws gold confetti to the bonus chest. Damage is unchanged.',
+  setup() { ready('laserPointer', 'luckyCat', 'pocketWatch', 'humidifier', 'potLid', 'goodieBag'); roachAt(0.1, 0); },
+  play() {
+    const { run, enemies, player } = G(), e = enemies.list[0], bu = B(), glow = spy(run.fx.glow, 'emit'), puffs = spy(run.fx, 'puff'), bursts = spy(run.fx, 'burst'), studs = spy(run.gadgets.looks, 'studs');
+    run.mods.hits.bubbles.crit = { chance: 1, mult: 3 }; e.hp = e.maxHp = 1000;
+    const g0 = glow.length;
+    run.bubbles.strike(run.bubbles.blow(player.position.clone().setY(player.position.y + 0.06), e, { size: 1, dmg: 2 }), e, run.mods);
+    const laser = glow.slice(g0).some((c) => c[1] === bu.laserCol);
+    glow.length = 0; bus.emit('lucky_roll'); bus.emit('lucky_roll');
+    const lucky = glow.filter((c) => c[1] === bu.luckyCol).length;
+    bu.gap.lucky = 0; step(1); glow.length = 0; bus.emit('tempo_fire', { pos: player.position }); bus.emit('tempo_fire', { pos: player.position });
+    const watch = glow.filter((c) => c[1] === bu.watchCol).length;
+    run.health = 0.1; run.S.health = 5; bu.gap.mist = 0; puffs.length = 0; run.heal(1); run.heal(1);
+    const mist = puffs.filter((c) => c[1] === bu.mistCol).length;
+    run.shield.hp = run.shield.max = 3; run.shield.absorb(1);
+    const clang = studs.filter((c) => c[1] === bu.lidCol).length;
+    glow.length = 0; bursts.length = 0;
+    bu.goodie(player.position, player.position.clone().setX(player.position.x + 0.1));
+    const goodie = glow.filter((c) => c[1] === bu.goodieCol).length >= 4 && bursts.length === 1;
+    return ok(laser && lucky === 1 && watch === 1 && mist === 1 && clang === 1 && goodie, { laser, lucky, watch, mist, clang, goodie });
+  },
+});
+
 story('buff-looks/bonus-tells-differ-by-kind', {
   about: 'Rolling Pin (fresh), Reading Glasses (close), Step Stool (high) and Can Opener (elite) each draw their own tell: a ring, two glint streaks, one plunge streak, silver studs; the damage is never touched.',
   setup() { ready('rollingPin'); },

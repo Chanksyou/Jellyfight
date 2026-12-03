@@ -984,6 +984,7 @@ export class Bubbles {
       dmg *= (C?.mult ?? 3) + (mods.critBonus || 0); color = '#e6fbff';
       crit = true;
       this.fx.crit(this.enemies.center(e), e.r); sfx.crit();
+      if (mods.critBonus > 0) bus.emit('crit_bonus', { pos: this.enemies.center(e), r: e.r });   // crit-damage (Laser Pointer): a laser glint on the target
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     if (mods.focusRamp) dmg *= 1 + this.ramp(e, mods.focusRamp);
