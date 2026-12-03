@@ -329,7 +329,8 @@
   --treasure-sponge-drop-size: 0.016; /* m: a rising droplet */
   --treasure-houseplant: #7eff9a;    /* Houseplant: its leaf-green sprout and motes */
   --treasure-houseplant-gold: #ffe27a; /* Houseplant: the gold motes beside its leaf-green ones */
-  --treasure-sprout-size: 0.03;      /* m: the sprout that blooms at your feet */
+  --treasure-sprout-size: 0.04;      /* m: the sprout that blooms at your feet */
+  --treasure-sprout-offset: 0.03;    /* m: how far beside the bell it blooms (the sponge sits on the other side) */
   --treasure-sprout-time: 0.45;      /* s: it blooms and fades */
   --treasure-sprout-mote: 0.014;     /* m: its leaf and gold motes */
   --treasure-sponge-glow: 0.65;      /* Damp Sponge: pool opacity when active */

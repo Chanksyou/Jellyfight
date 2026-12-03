@@ -272,7 +272,7 @@ export class Gadgets {
     const k = (this.sproutT += dt) / LOOK.num('treasure-sprout-time', 0.45);
     if (k >= 1) { this.sproutT = -1; s.visible = false; return; }
     s.visible = true;
-    s.position.set(feet.x, feet.y + 0.004, feet.z);
+    s.position.set(feet.x - LOOK.num('treasure-sprout-offset', 0.03), feet.y + 0.004, feet.z + 0.01);   // beside the bell, not under it
     const bloom = this.looks.quiet ? 1 : 0.25 + 0.75 * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2);
     s.scale.set(bloom, bloom * (this.looks.quiet ? 1 : 0.6 + 0.4 * k), bloom).multiplyScalar(s.userData.size);
     s.userData.opacity = 1 - k * k;
