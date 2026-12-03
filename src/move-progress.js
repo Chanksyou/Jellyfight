@@ -3,7 +3,7 @@
 // The code is every `jellyrun.*` key except a run in progress and what belongs to this screen or the dev tools.
 const PREFIX = 'jellyrun.', TAG = 'JR1.';
 const SKIP = new Set(['jellyrun.run', 'jellyrun.fps', 'jellyrun.graphics', 'jellyrun.dev', 'jellyrun.dev-group']);
-const moves = (k) => k.startsWith(PREFIX) && !SKIP.has(k);
+export const moves = (k) => k.startsWith(PREFIX) && !SKIP.has(k);
 
 export function progressCode(store = localStorage) {
   const save = {};

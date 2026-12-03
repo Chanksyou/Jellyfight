@@ -59,6 +59,8 @@ import { Fx } from './fx.js';
 import { UI } from './ui.js';
 import { Run, makeBoss, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
+import { CloudSave, showCode, keepStorage } from './cloud-save.js';
+import { price } from './cosmetics.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
 import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
@@ -161,9 +163,10 @@ ui.innerHTML = `
   #g-over .set-row .ui-label { color: var(--ui-ink); }
   #g-over .set-easy { grid-column: 1 / -1; }
   #g-over .set-easy p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
-  #g-over .set-move { margin-top: var(--ui-space-3); }
-  #g-over .set-move p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
-  #g-over .set-move input { flex: 1 1 160px; font: max(16px, var(--ui-size-body)) var(--ui-font-text); /* 16 px or iPhone zooms in on tap */ min-height: var(--ui-target); box-sizing: border-box; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-s); border: 1px solid var(--ui-line); background: var(--ui-shade); color: var(--ui-ink); }
+  #g-over .set-move, #g-over .set-cloud { margin-top: var(--ui-space-3); }
+  #g-over .set-move p, #g-over .set-cloud p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
+  #g-over .set-cloud .cloud-code { color: var(--ui-ink); font: 700 var(--ui-size-heading)/1.3 ui-monospace, Menlo, monospace; letter-spacing: .06em; user-select: all; -webkit-user-select: all; }
+  #g-over .set-move input, #g-over .set-cloud input { flex: 1 1 160px; font: max(16px, var(--ui-size-body)) var(--ui-font-text); /* 16 px or iPhone zooms in on tap */ min-height: var(--ui-target); box-sizing: border-box; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-s); border: 1px solid var(--ui-line); background: var(--ui-shade); color: var(--ui-ink); }
   #g-over .set-ver { margin: var(--ui-space-3) 0 0; text-align: center; color: var(--ui-ink-dim); font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
   #g-over .trophy-btns { display: grid; gap: var(--ui-space-2); }
   #g-over .trophy-btns .ui-btn { justify-content: flex-start; min-height: 56px; }
@@ -228,6 +231,13 @@ ui.innerHTML = `
 <section class="ui-sheet menu-settings" role="dialog" aria-modal="true" aria-label="Settings" hidden>
   <div class="ui-header"><h2>Settings</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
   <div class="set-grid"></div>
+  <div class="set-cloud">
+    <div class="set-row"><span class="ui-label">Cloud save</span><button class="ui-btn" data-act="cloud-copy">Copy code</button></div>
+    <p class="cloud-code" aria-label="Your restore code"></p>
+    <p class="ui-text cloud-note">Your progress is backed up to this code. Screenshot it or write it down: on a new or wiped phone, type it here to get your progress back.</p>
+    <p class="ui-text cloud-state" aria-live="polite"></p>
+    <div class="row"><input name="cloud-code" placeholder="Restore code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="ui-btn" data-act="cloud-in">Restore</button></div>
+  </div>
   <div class="set-move">
     <div class="set-row"><span class="ui-label">Move progress</span><button class="ui-btn" data-act="move-copy">Copy code</button></div>
     <p class="ui-text">Safari and the home-screen app keep separate progress on a phone. Copy a code in one, then paste it in the other.</p>
@@ -990,12 +1000,50 @@ function useProgress() {
 function undoLastCode() {
   try { undoProgress(); location.reload(); } catch (e) { moveNote.textContent = 'Nothing to undo.'; }
 }
+// Cloud save (src/cloud-save.js): backs this browser's progress up under its restore code on load, when a
+// menu opens (at most every 30 s) and as the page goes away; Restore joins a backup into what is here
+let cloud = null;
+try { cloud = new CloudSave(localStorage, undefined, (k) => price(...k.split(':'))); } catch {}
+GAME.cloud = cloud;
+const cloudState = overlay.querySelector('.cloud-state'), cloudInput = overlay.querySelector('[name="cloud-code"]'), cloudUse = overlay.querySelector('[data-act="cloud-in"]');
+function showCloud(note = null) {
+  if (!cloud) { cloudState.textContent = 'Cloud save needs this browser to keep data.'; return; }
+  overlay.querySelector('.cloud-code').textContent = showCode(cloud.code);
+  const at = new Date(cloud.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  cloudState.textContent = note || { ok: `Backed up at ${at}.`, offline: 'Not backed up yet: no connection.', away: 'Backups work on jellyrun.org.' }[cloud.state] || 'Backing up…';
+}
+let cloudTried = 0;
+function backUp(force = false) {
+  if (!cloud || (!force && performance.now() - cloudTried < 30000)) return;
+  cloudTried = performance.now();
+  void cloud.sync().then(() => showCloud());
+}
+setTimeout(() => { backUp(true); void keepStorage(); }, 3000);   // after loading, not during it
+addEventListener('pagehide', () => cloud?.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) cloud?.flush(); });
+const askRestore = (on) => { cloudUse.dataset.sure = on ? '1' : ''; cloudUse.textContent = on ? 'Join that backup here? Tap again' : 'Restore'; };
+cloudInput.addEventListener('input', () => askRestore(false));
+async function copyCloudCode() {
+  if (!cloud) return;
+  try { await navigator.clipboard.writeText(showCode(cloud.code)); showCloud('Code copied. Keep it somewhere safe.'); }
+  catch { showCloud('Write the code down or take a screenshot.'); }
+}
+// Restore asks to be tapped twice; it keeps everything here too (and Undo last code puts this save back)
+async function restoreCloud() {
+  if (!cloud) return;
+  if (!cloudInput.value.trim()) { showCloud('Type a restore code in the box first.'); return; }
+  if (!cloudUse.dataset.sure) { askRestore(true); return; }
+  askRestore(false);
+  showCloud('Restoring…');
+  try { await cloud.restore(cloudInput.value); location.reload(); }
+  catch (e) { showCloud(e.message + '.'); }
+}
 // the sheets over the menu (Settings, Trophies), under one scrim
 const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), dev: overlay.querySelector('.menu-dev') };
 function openSheet(name) {
   for (const [k, el] of Object.entries(sheets)) { el.hidden = k !== name; el.classList.toggle('ui-enter', k === name); }
   scrim.hidden = !name; scrim.classList.toggle('ui-enter', !!name);
-  if (name === 'settings') syncSettings();
+  if (name === 'settings') { syncSettings(); showCloud(); }
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
 scrim.addEventListener('click', () => openSheet(null));
@@ -1006,6 +1054,7 @@ function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChil
 const summary = overlay.querySelector('.pause-summary');
 new MutationObserver(() => {
   if (overlay.hidden) { openSheet(null); askLeave(false); return; }
+  backUp();
   bag.innerHTML = bagHtml(run); summary.innerHTML = summaryHtml(run) + `<div class="ps-stats">${statsHtml(run)}</div>`; showKept();
 }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 overlay.addEventListener('click', (e) => {
@@ -1030,6 +1079,8 @@ overlay.addEventListener('click', (e) => {
     try { localStorage.setItem(TEXT_KEY, textSize); } catch {}
     syncSettings();
   }
+  else if (b.dataset.act === 'cloud-copy') copyCloudCode();
+  else if (b.dataset.act === 'cloud-in') restoreCloud();
   else if (b.dataset.act === 'move-copy') copyProgress();
   else if (b.dataset.act === 'move-in') useProgress();
   else if (b.dataset.act === 'move-undo') undoLastCode();
