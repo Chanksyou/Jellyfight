@@ -31,6 +31,7 @@ const COL = {
   wisp: [C(0xffffff), C(0xbfe6ff)],
   glitter: [C(0xff2ab0), C(0xffc81a), C(0x2ae0ff), C(0xb04aff), C(0x6aff6a)],
 };
+const STOKE = 6;     // fireBurn: steps from a flame's own colour to white-hot as Stoke ramps up
 const SIZE = 1.3;    // element projectiles read a little bigger than a plain bubble
 // The wind blade: an arc of radius R (in bubble radii) lying flat, bowed forward (+z), its middle at
 // the projectile and its tips swept back. WIND_ARC is also how far to each side it hits (bubbles.js).
@@ -112,6 +113,17 @@ export class BubbleLooks {
       smoke: LOOK.color('fire-smoke', '#74655d'),
     };
     const F = this.fire;
+    // Blue Flame: a Fire attack whose Burn is raised to fireBlueAt x or more (isBlue) has every flame in blue-white,
+    // its own fireballs ('fireBlue', built and warmed with the rest: no shader to build mid-fight) and numbers too
+    this.fireBlue = {
+      ...F, core: C(LOOK.color('fire-blue-core', '#c4e8ff')), flame: C(LOOK.color('fire-blue-flame', '#4db8ff')),
+      edge: C(LOOK.color('fire-blue-edge', '#1f6eff')), ember: C(LOOK.color('fire-blue-ember', '#8ce0ff')), text: LOOK.color('fire-blue-text', '#7fd4ff'),
+    };
+    this.fireBlueAt = LOOK.num('fire-blue-threshold', 1.8);
+    // Stoke (burn-ramp): a burning bug's flame and embers in STOKE steps from their own colour to white-hot (glow
+    // particles keep the colour they're given, so each step is its own colour, made once)
+    const hot = C(LOOK.color('fire-stoke-hot', '#fff8d6'));
+    for (const P of [F, this.fireBlue]) P.stoke = Array.from({ length: STOKE + 1 }, (_, k) => [P.flame.clone().lerp(hot, k / STOKE * 0.7), P.ember.clone().lerp(hot, k / STOKE)]);
     // Poison (content/look.css --poison-*): a cool friendly green, never the Clog's violet acid
     const PZ = this.pz = {
       blob: C(LOOK.color('poison-blob', '#4ff0a0')), bright: C(LOOK.color('poison-bright', '#c8ffe4')),
@@ -136,16 +148,18 @@ export class BubbleLooks {
     const flake = new THREE.CircleGeometry(1, 6), crystal = new THREE.OctahedronGeometry(1, 0), iceMat = new THREE.MeshStandardMaterial({ color: 0xaee6ff, emissive: 0x1a8aff, emissiveIntensity: 1.3, roughness: 0.08, metalness: 0.3, flatShading: true });
     // Base at the hot core, tapered point trailing along local -z. No dynamic lights.
     const tongue = new THREE.ConeGeometry(1, 1, 7).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
+    const fireball = (P) => [
+      [ball, boil(lit(P.core), 'core'), { name: 'core', s: [0.8, 0.8, 1.05] }],
+      [ball, boil(lit(P.flame, 0.72, true), 'flame'), { name: 'flame', s: [1.05, 1.05, P.length * 0.45], at: [0, 0, -0.7] }],
+      [tongue, boil(lit(P.edge, 0.4, true), 'edge'), { name: 'flame2', s: [1.45, 1.45, P.length * 1.4] }],
+      [tongue, lit(P.core, 0.7, true), { name: 'tongue', s: [0.35, 0.35, P.length * 0.85], at: [0.45, 0.1, -0.2] }],
+    ];
     // each element's parts: [geometry, material, { name, s: [x, y, z] scale, at: [x, y, z] }]
     // (local +z is the way it flies)
     this.parts = {
       // (on the pick screen's stage, fx.showcase, its surface boils and its flames tear: fire-looks.js)
-      fire: [
-        [ball, boil(lit(F.core), 'core'), { name: 'core', s: [0.8, 0.8, 1.05] }],
-        [ball, boil(lit(F.flame, 0.72, true), 'flame'), { name: 'flame', s: [1.05, 1.05, F.length * 0.45], at: [0, 0, -0.7] }],
-        [tongue, boil(lit(F.edge, 0.4, true), 'edge'), { name: 'flame2', s: [1.45, 1.45, F.length * 1.4] }],
-        [tongue, lit(F.core, 0.7, true), { name: 'tongue', s: [0.35, 0.35, F.length * 0.85], at: [0.45, 0.1, -0.2] }],
-      ],
+      fire: fireball(F),
+      fireBlue: fireball(this.fireBlue),
       lightning: [
         [ball, lit(0xfffbe0)],
         [ball, lit(0xffc800, 0.45), { name: 'halo', s: [1.6, 1.6, 1.6] }],
@@ -532,15 +546,19 @@ export class BubbleLooks {
     for (const c of this.clouds) if (c.visible && (c.t += dt) >= LOOK.num('glitter-cloud-life', 0.5)) c.visible = false;
   }
 
-  fireLaunch(pos, r) {
-    const F = this.fire;
+  // a Fire attack's numbers (its ep) burn blue? and that palette
+  isBlue(ep) { return (ep?.burn ?? 1) >= this.fireBlueAt; }
+  firePalette(blue = false) { return blue ? this.fireBlue : this.fire; }
+
+  fireLaunch(pos, r, blue = false) {
+    const F = this.firePalette(blue);
     this.fx.glow.emit(pos, F.core, r * 2.2, r * 0.4, F.contactLife, 0.9);
     this.fx.glow.emit(pos, F.flame, r * 4, r, F.contactLife * 1.5, 0.35);
   }
 
   // A compact contact, not another damage area. Only confirmed enemy strikes call this.
-  fireHit(pos, r, direction = Z, floorY) {
-    const F = this.fire, glow = this.fx.glow;
+  fireHit(pos, r, direction = Z, floorY, blue = false) {
+    const F = this.firePalette(blue), glow = this.fx.glow;
     if (this.fx.showcase) fireLooks.hit(this.fx, F, pos, r, floorY);
     _d.copy(direction).normalize();
     glow.emit(pos, F.core, r * F.contactScale, r * 0.5, F.contactLife, 1.1);
@@ -556,19 +574,23 @@ export class BubbleLooks {
     }
   }
 
-  fireBurn(pos, r) {
-    const F = this.fire;
+  // a burning bug's flame lick. opts: blue (Blue Flame); stacks (its Burn stacks: more of them, a bigger flame);
+  // ramp (0-1, how far up its burn-ramp it is, Stoke: bigger, rising faster and lerped toward white-hot)
+  fireBurn(pos, r, opts = {}) {
+    const F = this.firePalette(opts.blue), ramp = opts.ramp || 0;
     if (this.fx.showcase) fireLooks.burn(this.fx, F, pos, r);
-    this.fx.glow.emit(pos, F.flame, r * 0.9, r * 0.15, F.life, 0.45, _v.set(0, 0.055, 0));
-    this.fx.glow.emit(pos, F.ember, r * 0.18, 0, F.emberLife, 0.8, _v.set(0.01, 0.07, -0.01));
+    const k = 1 + 0.2 * Math.min(2, (opts.stacks || 1) - 1) + 0.6 * ramp;
+    const [flame, ember] = F.stoke[Math.round(Math.min(1, ramp) * STOKE)];
+    this.fx.glow.emit(pos, flame, r * 0.9 * k, r * 0.15, F.life, 0.45 + 0.2 * ramp, _v.set(0, 0.055 * (1 + 0.5 * ramp), 0));
+    this.fx.glow.emit(pos, ember, r * 0.18 * k, 0, F.emberLife, 0.8, _v.set(0.01, 0.07 * (1 + 0.5 * ramp), -0.01));
   }
 
   // The pick screen's stage only (fx.showcase): real flames on a burning bug, exactly while it burns
   burnShow(burning, E, t) { (this.burnFlames ||= new fireLooks.BurnFlames(this.scene, this.fire)).show(burning, E, t); }
 
   // Cosmetic breakup: damage, rewards and spread stay in their existing paths.
-  fireDeath(pos, r) {
-    const F = this.fire, glow = this.fx.glow;
+  fireDeath(pos, r, blue = false) {
+    const F = this.firePalette(blue), glow = this.fx.glow;
     glow.emit(pos, F.flame, r * 2, r * 0.2, F.contactLife * 2, 0.75);
     this.fx.burst(pos, [F.ash, F.ash, `#${F.edge.getHexString()}`], 9, r * 0.2, 0.1, pos.y - r);
     this.fx.puff(_p.copy(pos).setY(pos.y + r * 0.6), F.smoke, r * 1.1, 0.5);
@@ -592,11 +614,11 @@ export class BubbleLooks {
     const along = (k) => _t.copy(last).lerp(tail, (k + 1) / steps);
     b.lookT = (b.lookT || 0) - dt;
     const tick = b.lookT <= 0;
-    if (tick) b.lookT = U.look === 'fire' ? this.fire.interval : 0.016;
+    if (tick) b.lookT = U.look === 'fire' || U.look === 'fireBlue' ? this.fire.interval : 0.016;
     const w = b.wobble;
     switch (U.look) {
-      case 'fire': {
-        const F = this.fire, f = 1 + 0.22 * Math.sin(t * 31 + w);
+      case 'fire': case 'fireBlue': {
+        const F = this.firePalette(U.look === 'fireBlue'), f = 1 + 0.22 * Math.sin(t * 31 + w);
         if (this.fx.showcase) { fireLooks.tick(t); fireLooks.fly(this.fx, F, m.position, tail, dir, r, tick); fireLooks.tail(this.scene, this.fx.camera, F, m, dir, r, t); }
         U.core.scale.set(0.8 / f, 0.8 * f, 1.15);
         U.flame.scale.set(1.05 * f, 1.05 / f, F.length * 0.45 / f);

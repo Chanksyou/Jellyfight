@@ -1,5 +1,5 @@
 import { sfx, unlock as unlockAudio, loadPack, loadFireFlight, audio } from '../sfx.js';
-import { G, V, dmgBy, ok, record, roachAt, setupFight, step, story, stub, withElement } from './kit.js';
+import { G, V, dmgBy, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
 
 story('attack/fire-feedback', {
   about: 'A fireball keeps its original damage and burn ticks, makes one contact cue per real hit, and clears on reset. Cosmetic launch and flame animation do not add damage or delay the shot.',
@@ -37,7 +37,79 @@ story('attack/fire-miss', {
   },
 });
 
-// --- the other Elements' Attack Feel chain (docs/agents/attack-feel.md)
+// --- the Fire jelly's Attack upgrades show (looks only: every number here is the one it was before)
+story('attack/fire-blue-flame', {
+  about: 'Blue Flame (a Fire attack with burn=2): its fireball, launch, contact, burning flames, death and its hit and Burn numbers are all blue-white, while a plain Fire attack stays orange. The hit and each Burn tick do exactly what they did.',
+  setup() { setupFight({ bubbles: false, lash: false }); withElement('fire'); roachAt(0, -0.18); step(2); },
+  play() {
+    const { run, player, enemies } = G(), B = run.bubbles, S = run.S, L = B.looks, e = enemies.list[0];
+    const origin = player.position.clone().add(V(0, 0.06, 0)), out = {};
+    for (const burn of [1, 2]) {
+      B.reset(); B.burning.clear();
+      const P = { ...run.mods.element.fire, burn }, launches = spy(L, 'fireLaunch'), hits = spy(L, 'fireHit'), flames = spy(L, 'fireBurn'), log = record('damage_taken');
+      B.elementVolley('fire', P, origin, S, run.mods);
+      const look = B.list[0]?.m.userData.look;
+      for (let i = 0; i < 120; i++) { B.fly(1 / 60, S, run.mods); B.effects(1 / 60, S); }
+      const hit = dmgBy(log, 'bubble')[0], tick = dmgBy(log, 'fire')[0];
+      out[burn] = { look, launchBlue: launches[0]?.[2], hitBlue: hits[0]?.[4], flameBlue: flames.at(-1)?.[2]?.blue, hitColor: hit?.color, tickColor: tick?.color,
+        hitOk: Math.abs(hit?.amount - S.bubbleDamage * P.dmg) < 1e-8, tickOk: Math.abs(tick?.amount - S.bubbleDamage * 4.5 * 0.17 * burn * 0.5) < 1e-8 };
+    }
+    let deaths = 0, blueDeath; const D = L.fireDeath.bind(L); stub(L, 'fireDeath', (p, r, blue) => { deaths++; blueDeath = blue; D(p, r, blue); });
+    B.ignite(e, 1, { ...run.mods.element.fire, burn: 2 }); enemies.kill(e); B.effects(1 / 60, S);
+    const blueText = L.fireBlue.text, O = out[1], Bl = out[2];
+    const orange = O.look === 'fire' && !O.launchBlue && !O.hitBlue && !O.flameBlue && O.hitColor !== blueText && O.tickColor === '#ffa65a';
+    const blue = Bl.look === 'fireBlue' && Bl.launchBlue && Bl.hitBlue && Bl.flameBlue && Bl.hitColor === blueText && Bl.tickColor === blueText && deaths === 1 && blueDeath;
+    B.reset();
+    return ok(orange && blue && O.hitOk && O.tickOk && Bl.hitOk && Bl.tickOk && L.parts.fireBlue.length === L.parts.fire.length, { out, deaths, blueDeath });
+  },
+});
+
+story('attack/fire-stacks-and-stoke', {
+  about: 'Slow Burn: a bug with more Burn stacks licks flame faster and bigger, and each stack past the first circles it as an ember (brighter at its 3rd, ready for Inferno). Stoke: its flames grow toward white-hot as the burn-ramp climbs and flare once when it tops out. The Burn ticks are unchanged.',
+  setup() { setupFight({ bubbles: false, lash: false }); withElement('fire'); roachAt(0, -0.18); roachAt(0.3, -0.18); step(2); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles, S = run.S, L = B.looks, [a, b] = enemies.list;
+    const P = { ...run.mods.element.fire, burnStacks: 3, burnTime: 30 };
+    B.burning.clear();
+    B.ignite(a, 1, P); B.ignite(b, 1, P); B.ignite(b, 1, P); B.ignite(b, 1, P);   // a: 1 stack, b: 3
+    const flames = spy(L, 'fireBurn'), held = spy(B.fx.glow, 'hold'), launches = spy(L, 'fireLaunch'), log = record('damage_taken');
+    const ramp = { ...run.mods, burnRamp: { step: 0.3, most: 1.8 } };
+    for (let i = 0; i < 60; i++) B.effects(1 / 60, S, ramp);
+    const onA = flames.filter((f) => f[2].stacks === 1).length, onB = flames.filter((f) => f[2].stacks === 3).length;
+    const embers = held.length >= 60 * 2;   // b's two circling embers (and their glow), every frame
+    for (let i = 0; i < 60 * 6; i++) B.effects(1 / 60, S, ramp);
+    const lastRamp = flames.at(-1)[2].ramp, flares = launches.length;
+    const ticks = dmgBy(log, 'fire').filter((d) => d.targetId === a.id), lastTick = ticks.at(-1).amount, expected = 0.17 * 0.5 * (S.burnDamage ?? 1) * (1 + 1.8);
+    B.burning.clear();
+    return ok(onB > onA * 1.4 && embers && lastRamp > 0.99 && flares === 2 && Math.abs(lastTick - expected) < 1e-8, { onA, onB, held: held.length, lastRamp, flares, lastTick, expected });
+  },
+});
+
+story('attack/fire-wildfire-and-flare-up', {
+  about: 'Wildfire: a bug that dies Burning shows its spread, a ring out to 12 cm and a streak of flame to each bug it lights (an unraised spread that lights nothing shows no ring). Flare Up: a hit on a Burning bug makes every other Burning bug flare up big, with a whoosh.',
+  setup() { setupFight({ bubbles: false, lash: false }); withElement('fire'); roachAt(0, -0.18); roachAt(0.1, -0.18); roachAt(0.4, -0.18); step(2); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles, S = run.S, L = B.looks, [a, b, far] = enemies.list;
+    B.treasureLooks ||= { streak() {} };
+    const rings = spy(B.fx, 'ring'), streaks = spy(B.treasureLooks, 'streak');
+    B.burning.clear();
+    B.ignite(a, 1, { ...run.mods.element.fire, spread: 0.12, spreadMore: 1.5 });
+    enemies.kill(a); B.effects(1 / 60, S);
+    const wild = rings.some((r) => Math.abs(r[2] - 0.12) < 1e-9) && streaks.length === 1 && B.burning.has(b) && !B.burning.has(far);
+    rings.length = 0;
+    B.burning.clear(); B.ignite(far, 1, run.mods.element.fire); enemies.kill(far); B.effects(1 / 60, S);
+    const plainQuiet = rings.length === 0;
+    B.burning.clear(); B.ignite(b, 1, run.mods.element.fire);
+    const c = spawnBurning(B, run);
+    const launches = spy(L, 'fireLaunch'), whoosh = []; const W = sfx.fireLaunch; stub(sfx, 'fireLaunch', (...x) => { whoosh.push(x); return W.apply(sfx, x); });
+    B.refreshBurns(b);
+    const flared = launches.length === 1 && Math.abs(launches[0][1] - c.r * 1.1) < 1e-9 && whoosh.length === 1;
+    B.burning.clear();
+    return ok(wild && plainQuiet && flared, { wild, plainQuiet, flared, rings: rings.length, streaks: streaks.length });
+  },
+});
+const spawnBurning = (B, run) => { const e = roachAt(-0.1, -0.18); B.ignite(e, 1, run.mods.element.fire); return e; };
+
 story('attack/element-feel', {
   about: 'Lightning, ice, acid and glitter each complete the Attack Feel chain: energy gathers at the bell over the last fifth of the timer (the shot still leaves on time); on the frame it leaves, the bell squeezes, a launch flash and the element\'s launch sound; a hit lands with its own contact effect and hit sound, once; a shot that hits nothing makes neither. Lightning\'s chain draws a bolt to each bug it jumps to, and a stunned bug crackles while the stun lasts.',
   setup() { setupFight({ bubbles: false, lash: false }); roachAt(0, -0.18); roachAt(0.06, -0.24); step(2); },

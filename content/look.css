@@ -824,6 +824,17 @@
   --fire-churn-edge: 1.3 5 0.5 0.85 1.3;
   --fire-churn-spread: 10;       /* how far apart (noise cells a metre) two fireballs boil, so they never boil in step */
   --fire-blast: #ff8a3a;          /* Fire Attack upgrades: a burning bug's hit bursting (Flashpoint), the flame cone (Fire Breath) */
+  --fire-blue-core: #c4e8ff;      /* Blue Flame (a Fire attack whose Burn is at least --fire-blue-threshold x): every flame of it turns blue-white */
+  --fire-blue-flame: #4db8ff;
+  --fire-blue-edge: #1f6eff;
+  --fire-blue-ember: #8ce0ff;
+  --fire-blue-text: #7fd4ff;      /* and its damage numbers */
+  --fire-blue-threshold: 1.8;     /* the Burn multiplier (element-up "fire" burn=) at which it turns blue */
+  --fire-stoke-hot: #fff8d6;      /* a bug's flames at full burn-ramp (Stoke): white-hot */
+  --fire-stack-ember: 0.0045;     /* Slow Burn: each Burn stack past the first is an ember circling the bug, this big (m) */
+  --fire-stack-spin: 4;           /* and how fast they circle (radians a second; held still in Reduce effects) */
+  --fire-spread-ring-life: 0.26;  /* a bug dying Burning: the ring out to its Burn's spread (Wildfire's 12 cm), seconds */
+  --fire-spread-streak: 0.0018;   /* and the streak of flame to each bug it lights, how thick (m) */
   --wind-core: #d9f6ff;
   --wind-gather-radius: 0.022;
   --wind-release-size: 0.018;
