@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v824 pause menu stats: drops Area, shows Health and Move speed, and adds Crit chance when the jelly has any.
+
 v823 Plastic Fangs and Juice Box orbs keep their own colour when several land on the bell close together. Damage is unchanged.
 
 v822 adds Cloud save: Settings shows a restore code, progress (name, Pearls, unlocks, Achievements, Treasure book, looks, settings) backs up online under it, and typing it on a wiped or new phone joins that backup into what the phone has; the game also asks the browser to keep its storage.
