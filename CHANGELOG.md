@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v814 gives the Dartboard and Letter Opener a look: from the second hit in a row on one bug, a sight of pink glow dots rings it and closes in with each hit (a rising dart thunk), flashing BULLSEYE when the bonus reaches +60% and vanishing when you hit another bug or it dies; the Letter Opener's cut flashes a silver slash with a paper-slice sound, and its Bleed now drips crimson drops with pink numbers instead of green venom puffs. Damage is unchanged.
+
 v813 makes Toy Rocket and Pop Rocks feel like what they are: the rocket is a little two-tone toy rocket that leaves with a flare and a whoosh (the bell kicks), banks into its turns, trails exhaust and smoke, and bursts with sparks thrown on through the bug; a Pop Rocks bomb is a cluster of candy crystals that fizzes, sparks and heats to white as its fuse runs down, then goes off in three crackling pops throwing candy flecks (one pop with Reduce effects; no sparks or trails on Low). Damage is unchanged.
 
 v812 makes Move progress's Use code ask to be tapped twice before it replaces the progress here, and adds Undo last code to put back the save a code replaced.

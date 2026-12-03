@@ -252,7 +252,7 @@ export class Run {
       const Bl = this.mods.bleedOnHit;
       if (Bl && hit && rollChance(Bl.chance, this.mods)) {
         const target = this.enemies.byId.get(d.targetId);
-        if (target && !target.dead) this.lash.bleed(target, 1, { dps: Bl.dmg / Bl.time, time: Bl.time, stacks: Bl.stacks }, this.S.bubbleDamage);
+        if (target && !target.dead) { this.lash.bleed(target, 1, { dps: Bl.dmg / Bl.time, time: Bl.time, stacks: Bl.stacks }, this.S.bubbleDamage, 'bleed'); this.buffLooks.cut(this.enemies.center(target), target.r); }
       }
       const Bo = this.mods.bombOnHit;
       if (Bo && hit && rollChance(Bo.chance, this.mods)) {

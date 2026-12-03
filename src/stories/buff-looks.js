@@ -1,7 +1,7 @@
 // Signs for the Treasures that change numbers only (src/buff-looks.js): Treasure juice J5.
 // Each sign is on exactly while the run's buff is, and the damage numbers never change.
 import { bus, PLAYER } from '../events.js';
-import { G, give, holdJelly, ok, record, roachAt, setupFight, step, story, stub } from './kit.js';
+import { G, give, holdJelly, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 
 function ready(...ids) { setupFight({ hurt: true, bubbles: false, lash: false }); give(...ids); holdJelly(); G().run.S.dodge = 0; step(1); }
 const B = () => G().run.buffLooks;
@@ -150,5 +150,40 @@ story('buff-looks/odd-sock-skid-and-spin', {
     const spun = e.mesh.rotation.y !== 0;
     step(120);
     return ok(slipped && spun && e.mesh.rotation.y === 0, { slipped, spun, y: e.mesh.rotation.y, ds: run.mods.dodgeSlip, slipT: e.slipT, stunT: e.stunT, ifr: run.iFrames, dodge: run.S.dodge });
+  },
+});
+
+// Treasure juice plan, task 2
+story('buff-looks/dartboard-sight-closes-in-and-goes', {
+  about: 'Dartboard (focus-ramp): from the 2nd hit in a row on one bug a sight of glow dots rings it, closing in with each hit; the hit that reaches +60% flashes BULLSEYE once; hitting another bug or the bug dying takes the sight away.',
+  setup() { ready('dartboard'); roachAt(0.1, 0); roachAt(-0.1, 0); },
+  play() {
+    const { run, enemies, fx } = G(), [a, b] = enemies.list, Bu = run.bubbles, F = run.mods.focusRamp;
+    const holds = spy(fx.glow, 'hold'), nums = spy(fx, 'number');
+    const dots = () => { holds.length = 0; step(1); return holds.length; };
+    Bu.ramp(a, F); const one = dots();
+    Bu.ramp(a, F); const two = dots(), r2 = B().focus.hits;
+    for (let i = 0; i < 4; i++) Bu.ramp(a, F);
+    const bulls = nums.filter((n) => n[1] === 'BULLSEYE').length, max = B().focus.max;
+    Bu.ramp(a, F); const bullsOnce = nums.filter((n) => n[1] === 'BULLSEYE').length === 1;
+    Bu.ramp(b, F); const switched = dots();
+    Bu.ramp(b, F); const back = dots(); b.dead = true; const gone = dots(); b.dead = false;
+    return ok(one === 0 && two >= 9 && r2 === 2 && bulls === 1 && max && bullsOnce && switched === 0 && back >= 9 && gone === 0, { one, two, bulls, max, bullsOnce, switched, back, gone });
+  },
+});
+story('buff-looks/letter-opener-bleeds-crimson', {
+  about: 'Letter Opener (bleed-on-hit): its Bleed shows a silver slash when it cuts and its ticks drip crimson drops with pink numbers; a Stinging Nettle-style venom Bleed still puffs green. Damage is unchanged.',
+  setup() { ready('letterOpener'); roachAt(0.1, 0); roachAt(-0.1, 0); },
+  play() {
+    const { run, enemies, fx } = G(), [a, b] = enemies.list, L = run.lash, log = record('damage_taken');
+    a.hp = a.maxHp = b.hp = b.maxHp = 1000;
+    const bursts = spy(fx, 'burst'), puffs = spy(fx, 'puff'), slices = spy(B(), 'cut'), real = Math.random;
+    try { Math.random = () => 0; bus.emit('damage_taken', { targetId: a.id, amount: 1, source: 'bubble' }); } finally { Math.random = real; }
+    L.bleed(b, 1, { dps: 0.5, time: 3, stacks: 5 }, 1);
+    step(45);
+    const ticks = log.filter((d) => d.source === 'venom'), ta = ticks.filter((d) => d.targetId === a.id), tb = ticks.filter((d) => d.targetId === b.id);
+    const crimson = bursts.filter((x) => x[1] === L.bleedDrops).length >= ta.length, green = puffs.length >= tb.length;
+    return ok(slices.length === 1 && L.venom.get(a)?.style === 'bleed' && !L.venom.get(b)?.style && ta.length >= 2 && ta.every((d) => d.color === L.bleedText) && tb.every((d) => d.color === '#b8ff8a') && crimson && green,
+      { slices: slices.length, ta: ta.length, tb: tb.length, bursts: bursts.length, puffs: puffs.length });
   },
 });

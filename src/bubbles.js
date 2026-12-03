@@ -1071,7 +1071,9 @@ export class Bubbles {
   ramp(e, F) {
     const n = this.focusOn === e ? this.focusN : 0;
     this.focusOn = e; this.focusN = n + 1;
-    return Math.min(F.most, F.step * n);
+    const more = Math.min(F.most, F.step * n);
+    bus.emit('focus_ramp', { target: e, hits: n + 1, max: more >= F.most - 1e-6 });   // the Dartboard's sight (buff-looks.js)
+    return more;
   }
 
   // trap-on-hit: a bubble round the bug that holds it still for `time` s, then bursts (a second trap on
