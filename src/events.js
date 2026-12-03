@@ -19,7 +19,7 @@
 //   enemy_spawned   { targetId, type }               a bug came out (enemies.js spawn; never an Elite or a boss)
 //   enemy_hit       { targetId, amount, color, pos, feedback? }  after an enemy's HP went down
 //   enemy_frozen    { targetId, pos, r }
-//   enemy_killed    { targetId, type, elite, pos, floor, r, xp, silent, chilled, element, dir, by, statuses, body, remains? } by: what dealt the last hit (words.js hitBy); statuses: what it was as it died, name -> stacks (on-kill-of); remains: presentation-only model/pose, never a target; chilled: it died chilled (ice), so it shatters; element: what its last hit was (glitter: it bursts into glitter; acid: its body melts; wind: it's blown away along dir)
+//   enemy_killed    { targetId, type, elite, pos, floor (its own height), ground (the floor or furniture top under it), r, xp, silent, chilled, element, dir, by, statuses, body, remains? } by: what dealt the last hit (words.js hitBy); statuses: what it was as it died, name -> stacks (on-kill-of); remains: presentation-only model/pose, never a target; chilled: it died chilled (ice), so it shatters; element: what its last hit was (glitter: it bursts into glitter; acid: its body melts; wind: it's blown away along dir)
 //   enemy_sliced    { pos, r, color }                execute finished a bug off; color: its body's (presentation only: buff-looks.js)
 //   bonus_damage    { pos, r }                       fresh-damage or elite-damage added to a hit, at most 5 a second (presentation only)
 //   crit_bonus      { pos, r }                       a Crit with crit-damage on it (Laser Pointer glint); presentation only

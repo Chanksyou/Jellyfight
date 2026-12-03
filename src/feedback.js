@@ -37,7 +37,8 @@ function killCause({ element, source, slam, sliced, trapped, crit, overkill }) {
 
 // A bug dying (an enemy_killed event): it bursts, real anatomical parts fly and bounce, the death
 // reflects how it was killed, the screen kicks, and the game catches its breath for a beat.
-export function showKill(fx, isBurning, { targetId, type, pos, floor, r, silent, remains, chilled, element, dir, body, source, crit, overkill, slam, sliced, trapped }) {
+export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight, ground, r, silent, remains, chilled, element, dir, body, source, crit, overkill, slam, sliced, trapped }) {
+  const floor = ground ?? flyHeight;   // the ground under it, not the height it died at
   const fire = isBurning(targetId);
   const ice = chilled && !fire;
   const sparkle = element === 'glitter' && !fire && !ice;
@@ -64,7 +65,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor, r, silent,
   } else if (melt) {
     // finished by acid or poison: its body turns to glowing goo and slumps into the floor while
     // one hero prop (shell/pushpin/eyes) bobs on top of the puddle before sinking last
-    fx.acid.melt(body);
+    fx.acid.melt(body, floor);
     fx.acid.drops(pos, big ? 10 : 6, 0.25, floor, r * 0.25);
     fx.splat(pos.clone().setY(floor), LOOK.color('acid-spot', '#3aff00'), r * 1.5);
     fx.puff(pos, 0x9ab08a, r * 1.8, 0.6);
@@ -73,7 +74,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor, r, silent,
   } else if (blown) {
     // finished by wind: tumbles off along the gust while lightweight parts peel into the slipstream
     const way = dir?.lengthSq() > 1e-8 ? dir.clone() : pos.clone().set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
-    fx.wind.blowAway(body, way, r);
+    fx.wind.blowAway(body, way, r, floor);
     fx.wind.swirl(pos.clone().setY(floor), r * 2.2);
     fx.wind.streaks(pos, way, big ? 8 : 6, 1.2, r * 4);
     fx.wind.debris(pos.clone().setY(floor + 0.002), way, big ? 10 : 6, 0.35, floor);

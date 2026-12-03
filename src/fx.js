@@ -406,7 +406,7 @@ export class Fx {
       const c = this.fireCorpses[i]; c.t += dt;
       const k = Math.min(1, c.t / 0.95);
       const hop = k < 0.34 ? Math.sin((k / 0.34) * Math.PI) * c.r * 1.9 : 0;
-      c.root.position.y = Math.max(c.floor, c.y + hop);
+      c.root.position.y = Math.max(c.floor, c.y - 0.5 * LOOK.num('death-fall-gravity', 1.85) * c.t * c.t) + hop;   // a flyer falls to the floor as it chars
       const crumble = k < 0.76 ? 1 : Math.max(0.001, 1 - ((k - 0.76) / 0.24) ** 2);
       c.root.scale.copy(c.scale).multiplyScalar(crumble);
       c.root.rotation.z = c.rotation + Math.sin(Math.min(1, k / 0.45) * Math.PI * 1.5) * 0.75;

@@ -220,3 +220,30 @@ story('deaths/never-disappear-midair', {
     return ok(neverShrankAirborne && sawLanded && splatted && cleaned, { neverShrankAirborne, sawLanded, splatted, cleaned });
   },
 });
+
+story('deaths/flyers-drop-to-the-floor-every-way-they-die', {
+  about: 'A flyer killed half a metre up (an ordinary hit, a zap, or fire) leaves a body and parts that all fall with gravity and land; none hangs in the air.',
+  setup,
+  play() {
+    const { enemies, fx, run } = G(), hung = [];
+    const drop = (type, source) => {
+      const e = spawn(type, near(0.3, 0, 0.5), { still: true }); step(1);
+      bus.emit('damage_taken', { targetId: e.id, amount: 10000, source });
+      return e;
+    };
+    for (const type of ['mosquito', 'lanternfly', 'housefly', 'dragonfly', 'wasp', 'ladybug']) {
+      for (const source of ['story', 'zap']) {
+        drop(type, source); step(75);    // 1.25 s: a half-metre fall takes well under a second
+        for (const c of fx.deaths.list) if (!c.landed) hung.push(`${type}/${source} body`);
+        for (const p of fx.deaths.detached) if (!p.landed) hung.push(`${type}/${source} part ${p.mode}`);
+        fx.deaths.clear();
+      }
+    }
+    const burning = spawn('mosquito', near(0.3, 0, 0.5), { still: true }); step(1);
+    run.bubbles.ignite(burning, 10, { burn: 1, burnTime: 3 });
+    enemies.kill(burning); run.bubbles.effects(1 / 60, run.S); step(50);
+    const corpse = fx.fireCorpses.find(c => c.root === burning.root);
+    const charred = !corpse || (corpse.y - corpse.floor > 0.2 && corpse.root.position.y < corpse.floor + 0.05);
+    return ok(!hung.length && charred, { hung, corpse: corpse && { y: corpse.y, floor: corpse.floor, now: corpse.root.position.y } });
+  },
+});
