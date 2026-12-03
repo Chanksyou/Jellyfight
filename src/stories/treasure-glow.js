@@ -89,3 +89,17 @@ story('treasure-glow/quiet-holds-pools-still', {
     return ok(still && none && !flicker && flash && lowNone, { still, none, flicker, flash, lowNone });
   },
 });
+
+story('treasure-glow/ice-patch-draws', {
+  about: 'The Ice Cube puddle is a ragged patch of ice (its own edge, cracks, frost), not a plain circle: its shader links with no error and the full-grown puddle draws while it lasts, still the same radius for bugs and the "wet" Move speed.',
+  setup() { ready('iceCube'); },
+  play() {
+    const { run, GAME, APT } = G(), g = run.gadgets, c = ctx(), r = ef('puddle').radius;
+    g.fire(ef('puddle'), c);
+    for (let i = 0; i < 90; i++) g.update(1 / 60, c);
+    const p = g.house.puddles[0], shown = p?.disc.visible, scale = p?.disc.scale.x;
+    GAME.render();
+    const bad = APT.renderer.info.programs.filter((x) => x.diagnostics && !x.diagnostics.runnable).length;
+    return ok(shown && Math.abs(scale - r) < 1e-6 && bad === 0 && g.house.wetNow, { shown, scale, r, bad, wet: g.house.wetNow });
+  },
+});

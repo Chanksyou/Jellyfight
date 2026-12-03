@@ -4,7 +4,7 @@
 // octaves of drifting noise bands, a rim line at the area's real reach, a flash when it stings
 // (uPulse 0..1, -1 off), one ripple (uRipple: x, z in the disc's own units, its age; age < 0 off), and
 // uCharge (how charged it is). uTime is the caller's own clock: it stops still when looks are quiet.
-// Premultiplied over-blending: kinds that add light leave alpha near 0, the wet puddle covers the floor.
+// Premultiplied over-blending: kinds that add light leave alpha near 0, the ice patch covers the floor.
 import * as THREE from 'three';
 
 export const GLOW_KIND = { glow: 0, lamp: 1, wet: 2, spot: 3, fizz: 4, soft: 5 };
@@ -53,13 +53,23 @@ const base = new THREE.ShaderMaterial({
         } else if (uKind < 1.5) {   // lamp: a soft pool of light, brightest under the lamp, a faint edge where it helps
           float n = noise(vP * 3.0 + vec2(uTime * 0.6, -uTime * 0.4)) * 0.65 + noise(vP * 7.0 - vec2(uTime * 0.9, uTime * 0.7)) * 0.35;
           a = fall * fall * 0.7 + n * fall * 0.2 + 0.03 + rim * 0.12; cover = 0.3;
-        } else if (uKind < 2.5) {   // wet: a puddle; a sheen that drifts over it, a frosty rim, ripples where bugs skid
+        } else if (uKind < 2.5) {   // wet: a patch of ice; ragged frosted edge, cracks, a drifting sheen, ripples where bugs skid
           float age = uRipple.z;
-          float ripple = age < 0.0 ? 0.0 : smoothstep(0.06, 0.0, abs(distance(vP, uRipple.xy) - age * 0.9)) * max(0.0, 1.0 - age / 0.6);
-          float sheen = smoothstep(0.62, 0.92, noise(vP * 2.2 + vec2(uTime * 0.35, 0.0)) * 0.6 + noise(vP * 5.0 - uTime * 0.2) * 0.4);
-          float frost = rim * (0.6 + 0.4 * noise(vP * 18.0));
-          col = mix(uColor * 0.45, vec3(1.0), sheen * 0.3 + frost * 0.55 + ripple * 0.5);   // deep: water darkens the floor, so it reads blue, not a grey film
-          a = 0.42 + sheen * 0.12 + frost * 0.35 + ripple * 0.3; cover = 1.0;
+          float ang = atan(vP.y, vP.x); vec2 dir = vec2(cos(ang), sin(ang));
+          float edgeR = 0.72 + 0.12 * noise(dir * 2.2 + 7.0) + 0.07 * noise(dir * 6.0 + 3.0) + 0.03 * noise(dir * 19.0);   // never past 1: the real reach
+          float inside = 1.0 - smoothstep(edgeR - aa * 2.0, edgeR, r);
+          float ripple = age < 0.0 ? 0.0 : smoothstep(0.06, 0.0, abs(distance(vP, uRipple.xy) - age * 0.9)) * max(0.0, 1.0 - age / 0.6) * inside;
+          float rime = smoothstep(edgeR - 0.22, edgeR - 0.02, r) * (0.55 + 0.45 * noise(vP * 34.0));   // frosted toward the edge
+          float speck = step(0.72, noise(vP * 52.0)) * (1.0 - smoothstep(edgeR, edgeR + 0.09, r)) * smoothstep(edgeR - 0.05, edgeR, r);   // frost crystals thrown past it
+          vec2 cp = vP * 2.3, cf = floor(cp), cl = fract(cp); float f1 = 9.0, f2 = 9.0;   // cracks: the seams between cells
+          for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j)); float d = length(g + vec2(hash(cf + g), hash(cf + g + 17.3)) - cl);
+            if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+          }
+          float crack = (1.0 - smoothstep(0.0, 0.04, f2 - f1)) * smoothstep(0.1, 0.5, r + 0.4 * noise(vP * 4.0)) * (0.5 + 0.5 * noise(vP * 9.0));
+          float glint = smoothstep(0.82, 1.0, sin((vP.x * 1.3 + vP.y) * 7.0 + noise(vP * 3.0) * 3.0 - uTime * 0.5) * 0.5 + 0.5) * 0.6;
+          col = mix(uColor * 0.9, vec3(0.92, 0.98, 1.0), clamp(rime * 0.6 + crack * 0.45 + glint * 0.4 + ripple * 0.5, 0.0, 1.0));   // deep ice under pale frost, so it reads blue on any floor
+          a = (0.5 + rime * 0.3 + crack * 0.12 + glint * 0.12 + ripple * 0.3) * inside + speck * 0.7; cover = 1.0;
         } else if (uKind < 3.5) {   // spot: a stage light's pool, glittering
           float glint = step(0.93, noise(vP * 14.0 + uTime * 1.5));
           a = fall * 0.35 + 0.1 + rim * 0.45 + glint * fall * 0.5; col += vec3(glint * 0.3); cover = 0.3;
