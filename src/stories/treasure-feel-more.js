@@ -89,6 +89,28 @@ story('treasure-feel-more/toy-rocket-flares-trails-and-bursts',{
     return ok(launched&&twoTone&&flare&&trail>=3&&hits.length===1&&hits[0].amount===7&&sparks>=6&&lowTrail===0,{launched,twoTone,flare,trail,hits:hits.length,sparks,lowTrail});},
 });
 
+// Treasure juice plan, task 5: the Damp Sponge and the Houseplant
+story('treasure-feel-more/sponge-shows-squishes-and-drips',{
+  about:'Damp Sponge: a sponge prop sits by your base only while the healing zone is open, squishing gently (still when calm), and mint droplets rise every 0.18 s (none on Low); the healing is unchanged.',
+  setup(){ready('dampSponge');},
+  play(){const {run,fx}=G(),g=run.gadgets,glows=spy(fx.glow,'emit');
+    step(30);const early=g.sponge.visible;
+    step(75);const shown=g.sponge.visible,s1=g.sponge.scale.y;step(8);const squish=Math.abs(g.sponge.scale.y-s1)>1e-5;
+    const drops=glows.filter(a=>a[1]===g.healColor).length;
+    stub(fx,'reducedMotion',{matches:true});step(2);const q1=g.sponge.scale.y;step(8);const calm=Math.abs(g.sponge.scale.y-q1)<1e-9;
+    stub(fx,'low',()=>true);glows.length=0;step(60);const low=glows.filter(a=>a[1]===g.healColor).length;
+    return ok(!early&&shown&&squish&&drops>=4&&calm&&low===0,{early,shown,squish,drops,calm,low});},
+});
+story('treasure-feel-more/houseplant-sprout-blooms-and-fades',{
+  about:'Houseplant: each XP drop blooms a leaf sprout at your feet that fades in about 0.45 s, with leaf-green and gold motes (none on Low) and a bell pulse; the 3 XP is unchanged.',
+  setup(){ready('houseplant');},
+  play(){const {run,fx}=G(),g=run.gadgets,glows=spy(fx.glow,'emit'),p0=run.purse;
+    let fired=false;step(60*10,()=>{fired||=g.sprout.visible;return false;});const gained=run.purse-p0;
+    const motes=glows.filter(a=>a[1]===g.leafColor||a[1]===g.goldColor).length;
+    step(40);const gone=!g.sprout.visible;
+    stub(fx,'low',()=>true);glows.length=0;g.fire({kind:'xp',xp:0},{feet:G().player.position.clone(),center:center(),power:1});const low=glows.length;
+    return ok(gained===3&&fired&&motes>=6&&gone&&low===0&&g.sproutT===0,{gained,fired,motes,gone,low});},
+});
 // Treasure juice plan, task 4: Dustpan and Leftover Meatball pickups
 story('treasure-feel-more/dustpan-and-meatball-meshes',{
   about:'Dustpan and Leftover Meatball: the dust bunny and the meatball are their own shapes (not the Health crumb heart), a waiting meatball sends up steam wisps (none on Low or Reduce effects), and picking each up flares with a burst, a bell pulse and its sound; the buffs and Health are unchanged.',

@@ -1,0 +1,1 @@
+shows a yellow sponge squishing beside you with mint droplets rising while the Damp Sponge heals, and a leaf sprout blooming at your feet with a soft chime when the Houseplant drops XP. Healing and XP are unchanged.
