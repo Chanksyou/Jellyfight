@@ -17,6 +17,7 @@ import { TreasureBursts } from './treasure-bursts.js';
 import { TreasureCompanions } from './treasure-companions.js';
 import { TreasureLegends } from './treasure-legends.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const _white = new THREE.Color(1, 1, 1), _to = new THREE.Vector3(), _up = new THREE.Vector3(), _cone = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3();
 const _rbDir = new THREE.Vector3(), _rbTarget = new THREE.Vector3(), _rbPos = new THREE.Vector3(), _rbAxis = new THREE.Vector3(), _rbPrev = new THREE.Vector3();
@@ -153,6 +154,17 @@ export class Gadgets {
     this.healZone = glowPool('lamp', LOOK.color('treasure-dampSponge', '#6effc8'));
     this.group.add(this.healZone);
     this.healZoneAlpha = 0;
+    // the sponge itself, beside your base while the zone heals (squishing as it lets go of water), and the Houseplant's sprout
+    this.healColor = new THREE.Color(LOOK.color('treasure-dampSponge', '#6effc8'));
+    this.sponge = this.props.prop('damp-sponge', () => { const m = fx.piece(new RoundedBoxGeometry(1.3, 0.55, 0.9, 2, 0.14), this.looks.mat); m.userData.size = LOOK.num('treasure-sponge-size', 0.02); m.userData.color.set(LOOK.color('treasure-sponge-body', '#d9ef7a')); return m; });
+    this.healDrop = 0; this.healWas = false; this.spongeT = 0;
+    this.leafColor = new THREE.Color(LOOK.color('treasure-houseplant', '#7eff9a'));
+    this.goldColor = new THREE.Color(LOOK.color('treasure-houseplant-gold', '#ffe27a'));
+    this.sprout = this.props.prop('houseplant-sprout', () => {
+      const leaves = [0, 2.1, 4.2].map((a) => new THREE.ConeGeometry(0.35, 1.0, 5).rotateZ(0.7).rotateY(a).translate(Math.cos(a) * 0.25, 0.4, Math.sin(a) * 0.25).toNonIndexed());
+      const m = fx.piece(mergeGeometries(leaves), this.looks.mat); m.userData.size = LOOK.num('treasure-sprout-size', 0.03); m.userData.color.copy(this.leafColor); return m;
+    });
+    this.sproutT = -1;
     // Pop Rocks & Toy Rocket: pre-allocated pooled meshes in this.group (auto-instanced, zero lights)
     this.bombColorStr = LOOK.color('treasure-popRocks', '#ff9be2');
     this.bombColor = new THREE.Color(this.bombColorStr);
@@ -208,7 +220,7 @@ export class Gadgets {
     this.beam.visible = this.aura.visible = false;
     this.auraCharge = 0; this.auraPulse = 1;
     this.healZone.visible = false;
-    this.healZoneAlpha = 0;
+    this.healZoneAlpha = 0; this.healWas = false; this.sproutT = -1;
     this.stickyBombs = [];
     this.rockets = [];
     this.bombPool.forEach((m) => { m.visible = false; m.scale.setScalar(1); });
@@ -234,6 +246,36 @@ export class Gadgets {
     g.visible = true;
     this.lamps.push({ g, r: N.radius, age: 0, mote: 0 });
     sfx.gadgetLamp();
+  }
+  // Damp Sponge: the sponge sits by your base while the zone heals, squishing (still when calm), and mint droplets rise from the pool
+  tickSponge(dt, on, H, feet) {
+    const s = this.sponge, quiet = this.looks.quiet;
+    if (on && !this.healWas) sfx.spongeSoak();
+    this.healWas = on;
+    s.visible = this.healZoneAlpha > 0.01;
+    if (!s.visible) return;
+    this.spongeT += dt;
+    const sq = quiet ? 0 : Math.sin(this.spongeT * LOOK.num('treasure-sponge-squish', 5));
+    s.position.set(feet.x + 0.03, feet.y + 0.004 + (quiet ? 0 : 0.002 * (1 + sq)), feet.z + 0.01);
+    s.scale.set(1 + 0.12 * sq, 1 - 0.22 * sq, 1 + 0.12 * sq).multiplyScalar(s.userData.size);
+    s.userData.opacity = this.healZoneAlpha;
+    if (on && !this.fx.low() && (this.healDrop -= dt) <= 0) {
+      this.healDrop = LOOK.num('treasure-sponge-drop-gap', 0.18);
+      const a = Math.random() * 6.283, d = Math.random() * H.radius * 0.8;
+      this.fx.glow.emit(_to.set(feet.x + Math.cos(a) * d, feet.y + 0.004, feet.z + Math.sin(a) * d), this.healColor, LOOK.num('treasure-sponge-drop-size', 0.016), 0.004, 0.9, 0.8, _up.set(-Math.cos(a) * d * 0.5, 0.035, -Math.sin(a) * d * 0.5));
+    }
+  }
+  // Houseplant: the sprout blooms open at your feet and fades over `treasure-sprout-time` s (no growth when calm)
+  tickSprout(dt, feet) {
+    const s = this.sprout;
+    if (this.sproutT < 0) { s.visible = false; return; }
+    const k = (this.sproutT += dt) / LOOK.num('treasure-sprout-time', 0.45);
+    if (k >= 1) { this.sproutT = -1; s.visible = false; return; }
+    s.visible = true;
+    s.position.set(feet.x, feet.y + 0.004, feet.z);
+    const bloom = this.looks.quiet ? 1 : 0.25 + 0.75 * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2);
+    s.scale.set(bloom, bloom * (this.looks.quiet ? 1 : 0.6 + 0.4 * k), bloom).multiplyScalar(s.userData.size);
+    s.userData.opacity = 1 - k * k;
   }
   tickLights(dt, M, feet) {
     const quiet = this.looks.quiet;
@@ -478,7 +520,7 @@ export class Gadgets {
     this.looks.update(dt);
     this.legends.update(dt);
     this.mouseAfter=Math.max(0,this.mouseAfter-dt);
-    if(!active){this.stick.visible=false;this.bathReady.visible=this.mirrorReady.visible=this.mirrorSheen.visible=this.mirrorShards.visible=this.mirrorShell.visible=false;this.focus.visible=this.chordReady.visible=this.mouseReady.visible=this.mouse.visible=this.beam.visible=false;this.companions.hide();return;}
+    if(!active){this.stick.visible=this.sponge.visible=this.sprout.visible=false;this.sproutT=-1;this.bathReady.visible=this.mirrorReady.visible=this.mirrorSheen.visible=this.mirrorShards.visible=this.mirrorShell.visible=false;this.focus.visible=this.chordReady.visible=this.mouseReady.visible=this.mouse.visible=this.beam.visible=false;this.companions.hide();return;}
     if(!this.mouseRun&&this.mouseAfter>0){
       const k=this.mouseAfter/LOOK.num('gadget-mouse-after',.24),z=this.mouseSize||1;
       this.mouse.scale.set(z*(1+.2*k),z*(1-.35*k),z*(1-.2*k));this.mouseNose.scale.set(1,1,.5);this.mouse.visible=true;
@@ -627,6 +669,8 @@ export class Gadgets {
     }
     this.healZone.visible = this.healZoneAlpha > 0.01;
     this.healZone.material.uniforms.uOpacity.value = this.healZoneAlpha * LOOK.num('treasure-sponge-glow', 0.65);
+    this.tickSponge(dt, healActive, H, feet);
+    this.tickSprout(dt, feet);
 
     // touch-sting (Lion's Mane): whatever touches you gets stung
     const Tc = M.touch;
@@ -876,6 +920,12 @@ export class Gadgets {
       ctx.turret?.(ef);
     } else if (ef.kind === 'xp') {
       ctx.dropXp?.(ef.xp);
+      this.sproutT = 0;   // Houseplant: a sprout blooms at your feet
+      if (!fx.low()) for (let i = 0; i < 6; i++) {
+        const a = Math.random() * 6.283, d = 0.006 + Math.random() * 0.016;
+        fx.glow.emit(_to.set(feet.x + Math.cos(a) * d, feet.y + 0.004, feet.z + Math.sin(a) * d), i % 2 ? this.goldColor : this.leafColor, LOOK.num('treasure-sprout-mote', 0.014), 0.003, 0.7, 0.9, _up.set(Math.cos(a) * 0.015, 0.04 + Math.random() * 0.03, Math.sin(a) * 0.015), 0.02);
+      }
+      sfx.plantBloom(); ctx.pulse?.(0.15);
     } else if (ef.kind === 'cone') this.cone(ef, ctx);
     else if (ef.kind === 'cloud') this.cloud(ef, ctx);
     else if (ef.kind === 'pass-stacks') this.passStacks(ef, ctx);

@@ -322,6 +322,16 @@
   --treasure-magnifier: #c6f6ff;
   --treasure-bathSalt: #d3eaff;
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
+  --treasure-sponge-size: 0.02;      /* m: the sponge prop beside your base while it heals */
+  --treasure-sponge-body: #f2ff6a;   /* Damp Sponge: its yellow-green kitchen-sponge body */
+  --treasure-sponge-squish: 5;       /* rad/s: how fast the sponge squishes (still when calm) */
+  --treasure-sponge-drop-gap: 0.18;  /* s between healing droplets rising off the pool (none on Low) */
+  --treasure-sponge-drop-size: 0.016; /* m: a rising droplet */
+  --treasure-houseplant: #7eff9a;    /* Houseplant: its leaf-green sprout and motes */
+  --treasure-houseplant-gold: #ffe27a; /* Houseplant: the gold motes beside its leaf-green ones */
+  --treasure-sprout-size: 0.03;      /* m: the sprout that blooms at your feet */
+  --treasure-sprout-time: 0.45;      /* s: it blooms and fades */
+  --treasure-sprout-mote: 0.014;     /* m: its leaf and gold motes */
   --treasure-sponge-glow: 0.65;      /* Damp Sponge: pool opacity when active */
   --treasure-popRocks: #ff9be2;      /* Pop Rocks: fizzing pink-violet sticky bomb */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */

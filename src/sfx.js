@@ -1397,6 +1397,9 @@ export const sfx = {
   // a big moment: boss or elite down
   shieldCharge() { if (!ready() || !gap('shieldCharge', 300)) return; const j = jitter(0.04); tone('sine', 420 * j, 840 * j, 0.5, 0.025); noise(2600 * j, 3, 0.4, 0.015, 'bandpass', 0, 5200 * j); },   // the Shield starting to refill: a soft rising hum
   shieldReady() { if (!ready() || !gap('shieldReady', 150)) return; if (sample('shield-up')) return; const j = jitter(0.04); tone('sine', 700 * j, 1400 * j, 0.2, 0.06); tone('sine', 1400 * j, 2100 * j, 0.2, 0.04, 0.08); },
+  // Damp Sponge: a soft squelch as the healing pool opens; Houseplant: a gentle bell-like bloom
+  spongeSoak() { if (!ready() || !gap('spongeSoak', 300)) return; const j = jitter(0.08); noise(900 * j, 1.5, 0.16, 0.04, 'bandpass', 0, 420 * j); tone('sine', 380 * j, 620 * j, 0.14, 0.03); },
+  plantBloom() { if (!ready() || !gap('plantBloom', 120)) return; const j = jitter(0.05); tone('sine', 660 * j, 990 * j, 0.22, 0.035); tone('sine', 990 * j, 1320 * j, 0.26, 0.025, 0.07); },
   // Toy Rocket: a bottle-rocket whoosh off the jelly, and a sharp pop-boom where it lands
   rocketLaunch() { if (!ready() || !gap('rocketLaunch', 90)) return; const j = jitter(0.1); noise(900 * j, 1.2, 0.22, 0.06, 'bandpass', 0, 3800 * j); tone('triangle', 520 * j, 1250 * j, 0.14, 0.025); },
   rocketBoom() { if (!ready() || !gap('rocketBoom', 60)) return; const j = jitter(0.08); noise(2600 * j, 1, 0.05, 0.12, 'highpass'); noise(320 * j, 0.7, 0.3, 0.22, 'lowpass', 0, 70); tone('sine', 150 * j, 48, 0.28, 0.2); },
