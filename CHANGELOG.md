@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v825 makes what Treasures set down in the air fall to the floor: the Ice Cube's puddle and the Marble drop to the floor or furniture below when you use them mid-jump, the Night-Light plugs in on the floor below, and what a flying bug leaves where it dies lands on the floor under it.
+
 v824 pause menu stats: drops Area, shows Health and Move speed, and adds Crit chance when the jelly has any.
 
 v823 Plastic Fangs and Juice Box orbs keep their own colour when several land on the bell close together. Damage is unchanged.
