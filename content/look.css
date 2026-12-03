@@ -1652,8 +1652,15 @@
   --moon-ring: #dff4ff;          /* Moon Jelly: the ring round the bell */
   --mane: #ffb46a;               /* Lion's Mane: the hair round the rim */
   --fronds: #6affc0;
-  --left-dust: #a9a39b;          /* Dustpan's dust bunny: a soft grey puff that waits on the floor */
+  --left-size: 0.007;          /* Dustpan's dust bunny and the leftover meatball: their radius (m), big enough to spot and swim to */
+  --left-dust: #a9a6b8;          /* Dustpan's dust bunny: a fuzzy lavender-grey cluster that waits on the floor, and its pickup lint */
+  --left-dust-wobble: 0.14;      /* how far (radians) the waiting dust bunny rocks */
   --left-meatball: #8a4a2c;      /* Leftover Meatball: a brown meatball that waits on the floor */
+  --left-sauce: #5a1414;         /* the glossy dark-red sauce cap on the meatball */
+  --left-steam: #f3d9b8;         /* warm pale steam off a waiting meatball, and its pickup burst */
+  --left-steam-gap: 0.35;        /* seconds between steam wisps (off on Low graphics and Reduce effects) */
+  --left-steam-rise: 0.025;      /* how fast a wisp rises (m/s) */
+  --left-steam-size: 0.012;      /* how big a wisp starts */
   --health-crumb: #ffb47a;       /* a Health crumb a bug can drop (Meatball, Leftover): peach, distinct from gold XP */
   --bleed: #ff2a4a;             /* bleeding (a mosquito's bite): the drops dripping off the jelly while it lasts, and its BLEED */
   --bleed-tick-light: #ffb8c4;  /* the Letter Opener's Bleed ticks: the paler of its falling drops (the other is --bleed) */

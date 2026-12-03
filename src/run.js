@@ -101,6 +101,10 @@ export function makeBoss(B, scene, enemies, fx, world, ctx = {}) {
   return new Boss(scene, enemies, fx, B, world, ctx);
 }
 
+const _lv = new THREE.Vector3(), _lw = new THREE.Vector3();   // scratch for the leave-on-kill flare
+let _steam = null;
+const STEAM = () => _steam || (_steam = new THREE.Color(LOOK.color('left-steam', '#f3d9b8')));   // glow.emit keeps the colour by reference: one that never changes
+
 export class Run {
   // ctx: { scene, stage, plan, world, player, cfg, enemies, lash, xpDrops, traversal, hud, ui, fx, tpc, input, setNight }
   constructor(ctx) {
@@ -858,10 +862,11 @@ export class Run {
     for (const L of this.mods.leaves) {   // leave-on-kill: only swimming onto one picks it up (well inside XP's reach, never Fridge Magnet's)
       const pool = this.left[L.look]; pool.life = L.last;
       const n = pool.update(dt, origin, 0.6);
+      if (L.look === 'meatball') this.meatballSteam(dt, pool);
       if (!n) continue;
       if (L.health) { const healed = this.heal(n * L.health); this.fx.number(origin.clone().setY(origin.y + this.cfg.height), `+${healed} Health`, '#c6ffb0', 14); }
       for (let i = 0; i < n; i++) this.buff(L.event);
-      this.fx.puff(origin, pool.mat.color.getHex(), 0.014, 0.3);
+      this.leftFlare(L.look, origin);
       if (L.look === 'meatball') sfx.snackChomp(); else sfx.dustSweep();
     }
     juice.update(dt);
@@ -899,6 +904,33 @@ export class Run {
       dash: (k, time, ef) => this.dash(k, time, ef),
       turret: (ef) => this.turrets.place(P().position, ef),
     };
+  }
+
+  // leave-on-kill pickup flare (looks only): the dust bunny a sweep arc and lint, the meatball a savoury burst and a mint ring
+  leftFlare(look, origin) {
+    const at = _lv.copy(origin).setY(origin.y + 0.004), floor = this.player.position.y, avatar = this.player.avatar;
+    this.fx.puff(origin, LOOK.color(`left-${look}`, '#a9a6b8'), 0.014, 0.3);
+    if (look === 'meatball') {
+      this.fx.burst(origin, [LOOK.color('left-meatball', '#8a4a2c'), LOOK.color('left-steam', '#f3d9b8'), '#ffffff'], 8, 0.003, 0.3, floor);
+      this.gadgets.looks.arc(at, 0.04, this.gadgets.looks.fizz, 0.25);   // the mint ring: a healing sign
+      avatar?.pulse(0.3);
+    } else {
+      this.gadgets.looks.arc(at, 0.045, this.buffLooks.cols.fireRate, 0.22);
+      this.gadgets.looks.flecks(origin, LOOK.color('left-dust', '#a9a6b8'), 4, 0.04);
+      this.fx.burst(origin, [LOOK.color('left-dust', '#a9a6b8'), '#ffe2a8'], 7, 0.0025, 0.3, floor);
+      avatar?.pulse(0.2);
+    }
+  }
+
+  // a waiting meatball sends up a thin warm wisp now and then (not on Low graphics or Reduce effects)
+  meatballSteam(dt, pool) {
+    if (!pool.list.length || this.fx.low() || juice.calm || this.fx.reducedMotion.matches) return;
+    if ((this.steamT = (this.steamT || 0) - dt) > 0) return;
+    this.steamT = LOOK.num('left-steam-gap', 0.35);
+    const d = pool.list[(Math.random() * pool.list.length) | 0];
+    _lv.set(d.pos.x + (Math.random() - 0.5) * 0.004, d.pos.y + 0.008, d.pos.z + (Math.random() - 0.5) * 0.004);
+    _lw.set((Math.random() - 0.5) * 0.004, LOOK.num('left-steam-rise', 0.025), (Math.random() - 0.5) * 0.004);
+    this.fx.glow.emit(_lv, STEAM(), LOOK.num('left-steam-size', 0.012), 0.002, 0.9, 0.5, _lw, -0.01);
   }
 
   lowHealthWhile() {
