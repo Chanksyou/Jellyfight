@@ -357,6 +357,14 @@
   --slime-mote-size: 0.5;            /* Snail Shell: a bead's size, x the bug's radius */
   --slime-mote-life: 0.9;            /* Snail Shell: how long a bead lingers (s) */
   --buff-slice-half: #e8d9c0;        /* Pizza Cutter: the two halves of the bug */
+  --buff-fangs: #ff7aa8;             /* Plastic Fangs: the ruby-pink orb from the bitten bug to the bell */
+  --buff-juice: #a8ff8a;             /* Juice Box: the citrus-mint orb from the bug that was crit */
+  --buff-sock: #d8ecff;              /* Odd Sock: the pale skid streak behind the slipped bug */
+  --buff-skid-length: 5;             /* Odd Sock: skid streak length, in the bug's radii */
+  --buff-skid-width: 0.004;          /* Odd Sock: skid streak width (m) */
+  --buff-skid-life: 0.5;             /* Odd Sock: s the skid streak shows */
+  --slip-spins: 2;                   /* Odd Sock: turns the slipped bug spins through during its stun (none with Reduce effects) */
+  --buff-bite-size: 0.012;           /* Plastic Fangs: the bite glint on the bug (m) */
   --shield-full-glow: 0.18;          /* Oven Mitt (shield-full-damage): how much brighter the full Shield burns */
   --treasure-disco-0: #d8beff;      /* Disco Ball: the four pastels its light steps through on the beat (lilac, pink, ice, mint) */
   --treasure-disco-1: #ffc2e8;
@@ -490,7 +498,21 @@
   --treasure-doorstop: #6be7ff;    /* Doorstop (wall-spring): the flash and streaks where you spring off a wall */
   --treasure-cameraFlash: #f4fdff; /* Camera Flash (idle-flash): the light the bell gathers and the flash */
   --flash-ring-life: 0.32;         /* s the flash's ring takes to spread to its edge and fade */
-  --treasure-domino: #a7e4ff;      /* Domino (spread-statuses): the streak from a dead bug to each bug its statuses go to */
+  --treasure-racket: #bff6ff;      /* Badminton Racket: the racket that flashes in where a Shot is swatted */
+  --treasure-racket-size: 0.05;    /* Badminton Racket: its height (m) */
+  --treasure-racket-life: 0.22;    /* Badminton Racket: s it shows, swinging through */
+  --treasure-domino: #a7e4ff;      /* Domino (spread-statuses): the streak from a dead bug to each bug its statuses go to (no status colour below fits) */
+  --treasure-domino-burn: #ffa65a;   /* Domino: its streaks and tiles when Burn went over */
+  --treasure-domino-chill: #bff4ff;  /* Domino: ... Chill, Freeze or Frostbite */
+  --treasure-domino-poison: #7aff4a; /* Domino: ... Poison */
+  --treasure-domino-bleed: #ff2a4a;  /* Domino: ... Bleed */
+  --treasure-domino-mark: #ffe27a;   /* Domino: ... Mark */
+  --treasure-domino-stun: #fff27a;   /* Domino: ... Stun */
+  --treasure-domino-streak: 0.003;  /* Domino: streak width (m) */
+  --treasure-domino-gap: 0.04;       /* Domino: s between one bug's streak and tile and the next */
+  --gadget-tile-life: 0.5;           /* Domino: s a tile shows, tipping over then lying there fading */
+  --gadget-tile-width: 0.011;        /* Domino: tile width (m) */
+  --gadget-tile-height: 0.022;       /* Domino: tile height (m) */
   --xp-pull-bend: 0.008;
   --xp-pull-stretch: 0.8;
   --xp-feedback-gap: 0.075;
@@ -1665,8 +1687,15 @@
   --moon-ring: #dff4ff;          /* Moon Jelly: the ring round the bell */
   --mane: #ffb46a;               /* Lion's Mane: the hair round the rim */
   --fronds: #6affc0;
-  --left-dust: #a9a39b;          /* Dustpan's dust bunny: a soft grey puff that waits on the floor */
+  --left-size: 0.007;          /* Dustpan's dust bunny and the leftover meatball: their radius (m), big enough to spot and swim to */
+  --left-dust: #a9a6b8;          /* Dustpan's dust bunny: a fuzzy lavender-grey cluster that waits on the floor, and its pickup lint */
+  --left-dust-wobble: 0.14;      /* how far (radians) the waiting dust bunny rocks */
   --left-meatball: #8a4a2c;      /* Leftover Meatball: a brown meatball that waits on the floor */
+  --left-sauce: #5a1414;         /* the glossy dark-red sauce cap on the meatball */
+  --left-steam: #f3d9b8;         /* warm pale steam off a waiting meatball, and its pickup burst */
+  --left-steam-gap: 0.35;        /* seconds between steam wisps (off on Low graphics and Reduce effects) */
+  --left-steam-rise: 0.025;      /* how fast a wisp rises (m/s) */
+  --left-steam-size: 0.012;      /* how big a wisp starts */
   --health-crumb: #ffb47a;       /* a Health crumb a bug can drop (Meatball, Leftover): peach, distinct from gold XP */
   --bleed: #ff2a4a;             /* bleeding (a mosquito's bite): the drops dripping off the jelly while it lasts, and its BLEED */
   --bleed-tick-light: #ffb8c4;  /* the Letter Opener's Bleed ticks: the paler of its falling drops (the other is --bleed) */
