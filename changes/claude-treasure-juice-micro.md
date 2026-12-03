@@ -1,1 +1,0 @@
-the Pedometer sparkles at the jelly's feet with each step and the bell squeezes, Treasures that grow a stat as you squash bugs (like Bandage) burst mint-gold at the bell with a soft chime each time the stat goes up, and a Metronome's slow shot recoils the bell with a gold-white ring while a Sewing Machine's rapid shots throw crisp sparks. Damage is unchanged.
