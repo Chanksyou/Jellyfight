@@ -40,6 +40,7 @@ const BLAST = new THREE.Color(LOOK.color('fire-blast', '#ff8a3a'));   // status-
 const SOFT = {}, SOFT_AT = new THREE.Vector3(), BODY = {};   // BODY: a bug type's body colour (sliced), read once from its model   // a soft hit's glow colour by the hit's colour (glow.emit keeps the Color), and where
 const SLICE = new THREE.Color(LOOK.color('slice', '#f4fbff'));   // execute (Pizza Cutter): the slash that finishes a low bug
 const FROST = new THREE.Color(LOOK.color('ice-frost', '#9fe4ff'));        // frost drifting up off a chilled bug (ice)
+const SLIME = new THREE.Color(LOOK.color('slime-mote', '#d9c8ff'));          // bug-speed under 1 (Snail Shell): a bead left behind each walking bug
 const SLOWED = new THREE.Color(LOOK.color('slowed', '#9fe4ff'));          // frost drifting up off any slowed bug
 // a chilled bug's crown: seven ice spikes in a ring round its feet, leaning out, uneven (one shared geometry)
 function iceCrown() {
@@ -530,15 +531,15 @@ export class Enemies {
       if (k !== 1 && this._thaw) { this.shatter(e); color = '#ffffff'; }
       if (blast) this.statusBlast(e, blast, amount * share);
       const M = this.mods, H = e.proxy || e;   // fresh-damage (Rolling Pin): a hit on something still near full Health
-      if (M?.freshMore && H.maxHp && H.hp >= H.maxHp * M.freshAbove) { amount *= 1 + M.freshMore; if (!feedback.soft) this.bonusSign(e); }
+      if (M?.freshMore && H.maxHp && H.hp >= H.maxHp * M.freshAbove) { amount *= 1 + M.freshMore; if (!feedback.soft) this.bonusSign(e, 'fresh'); }
       if (M?.closeMore && this.player?.position && this.center(e, this._closeAt).distanceTo(this.player.position) <= M.closeRange) {
         amount *= 1 + M.closeMore;
-        if (!feedback.soft) this.bonusSign(e);
+        if (!feedback.soft) this.bonusSign(e, 'close');
       }
       const Hi = M?.highDamage, up = Hi && this.player?.position ? this.player.position.y - e.pos.y : 0;   // high-damage (Step Stool): every whole step your feet are above the bug's
       if (Hi && up >= Hi.step) {
         amount *= 1 + Math.min(Hi.most, Math.floor(up / Hi.step + 1e-6) * Hi.per);
-        if (!feedback.soft) this.bonusSign(e);
+        if (!feedback.soft) this.bonusSign(e, 'high');
       }
     }
     e.lastBy = feedback.by;               // what dealt the last hit: on-kill-of by=
@@ -546,7 +547,7 @@ export class Enemies {
     if (e.spotUntil > (this.now ?? 0)) amount *= 1 + e.spotMore;   // in the spotlight (Disco Ball)
     if (e === this.wanted && this.mods?.wantedUp.vuln) amount *= 1 + this.mods.wantedUp.vuln;   // Wanted (wanted-up vuln: Black Spot)
     if (e.proxy) {
-      if (this.eliteDamage > 1 && !feedback.tick && !feedback.soft) this.bonusSign(e);   // (a steady soft sting gets no thud)
+      if (this.eliteDamage > 1 && !feedback.tick && !feedback.soft) this.bonusSign(e, 'elite');   // (a steady soft sting gets no thud)
       e.proxy.damage(amount * (this.eliteDamage ?? 1), color, feedback);   // elite-damage (treasures)
       const X = this.mods?.execute, P = e.proxy;   // execute (Pizza Cutter): an Elite low enough is finished off, never the boss
       if (X?.elites && !e.boss && !P.dead && P.maxHp && P.hp > 0 && P.hp < P.maxHp * X.elites) { this.sliced(e); P.damage(P.hp, '#ffffff', { tick: true }); }
@@ -617,11 +618,11 @@ export class Enemies {
     }
   }
 
-  // fresh-damage / elite-damage added to a hit: a sign (buff-looks.js), at most 5 a second
-  bonusSign(e) {
+  // fresh / close / high / elite damage added to a hit (`kind`): a sign (buff-looks.js), at most 5 a second
+  bonusSign(e, kind) {
     if ((this._bonusAt ?? 0) > (this.now ?? 0)) return;
     this._bonusAt = (this.now ?? 0) + LOOK.num('bonus-flash-gap', 0.2);
-    bus.emit('bonus_damage', { pos: this.center(e), r: e.r });
+    bus.emit('bonus_damage', { pos: this.center(e), r: e.r, kind });
   }
 
   // a bug type's body colour: the average over its model's vertices, read once per type (null: no model, an Elite's or the boss's proxy)
@@ -1609,6 +1610,9 @@ export class Enemies {
     this.player = player;
     this.nav?.update(dt, player.position);   // the floor map floods from the jelly's square when it changes (bug-nav.js)
     const pace = this.pace ?? 1;   // bug-speed (treasures): every bug's speed
+    // Snail Shell: one shared timer; when it fires, the walking bugs this frame each leave a bead (at most `slime-motes` of them)
+    let slime = 0;
+    if (pace < 0.99 && !this.fx?.low() && !juice.calm && !this.fx?.reducedMotion?.matches && (this._slimeT = (this._slimeT ?? 0) - dt) <= 0) { this._slimeT = LOOK.num('slime-mote-gap', 0.5); slime = LOOK.num('slime-motes', 6); }
     const pc = this._o.copy(player.position).setY(player.position.y + player.height * 0.5);
     const list = this.list;
 
@@ -1709,6 +1713,7 @@ export class Enemies {
         const vx = e.vel.x, vz = e.vel.z, sp2 = vx * vx + vz * vz, ax = aim.x - e.pos.x, az = aim.z - e.pos.z;
         const walk = !e.T.fly && !e.elite && e.state === 'approach' && (!e.atk || e.atk.phase === 'idle') && dist - this.playerRadius - e.r > e.T.reach + LOOK.num('bug-face-reach', 0.05)
           && sp2 > LOOK.num('bug-face-min-speed', 0.03) ** 2 && !e.backing;
+        if (slime > 0 && walk) { slime--; this.fx.glow.emit(S.spot.set(e.pos.x - vx * 0.05, e.pos.y + e.r * 0.25, e.pos.z - vz * 0.05), SLIME, e.r * LOOK.num('slime-mote-size', 0.5), e.r * 0.2, LOOK.num('slime-mote-life', 0.9), 0.7, S.want.set(0, 0.004, 0), 0.02); }
         let d = (walk ? Math.atan2(vx, vz) : Math.atan2(ax, az)) - e.root.rotation.y;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.root.rotation.y += THREE.MathUtils.clamp(d * (1 - Math.exp(-10 * dt)), -6 * dt, 6 * dt);

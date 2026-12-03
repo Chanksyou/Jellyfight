@@ -60,7 +60,7 @@ const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashB
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
 const UP_AIR = new THREE.Vector3(0, 1, 0), _near = new THREE.Vector3(), NEARBY = 0.3;   // per of="burning-nearby": how close a Burning bug counts (m)
-const UNHURT = 4;   // while "unhurt": seconds without a hit before it holds
+export const UNHURT = 4;   // while "unhurt": seconds without a hit before it holds
 const UPGRADE_TIER = { name: 'Attack upgrade', color: '#7ff6ee' };   // how an Attack upgrade's pick card reads (no rarity)
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 

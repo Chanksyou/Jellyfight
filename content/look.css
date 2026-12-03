@@ -343,6 +343,19 @@
   --buff-other: #d8f3ff;             /* any other stack-buff stat */
   --buff-heal: #b8ffc8;              /* Baby Bottle: the sip flying from the bug to the bell */
   --buff-silver: #e4f0ff;            /* Thimble: its fleck */
+  --buff-unhurt: #d8ffe6;            /* Hand Cream (while unhurt): creamy-mint wisps round the bell */
+  --buff-dough: #ffe6a8;             /* Rolling Pin: the flat ring where a hit on a fresh bug landed */
+  --treasure-readingGlasses: #e8f8ff; /* Reading Glasses: the glint cross on a close hit */
+  --bonus-plunge: 0.035;             /* Step Stool: how far above the bug its plunge streak starts (m) */
+  --bonus-plunge-width: 0.002;       /* Step Stool: the plunge streak's width (m) */
+  --bonus-glint: 1.1;                /* Reading Glasses: the glint arms, x the bug's radius */
+  --bonus-glint-width: 0.0014;       /* Reading Glasses: the glint arms' width (m) */
+  --bonus-ring: 1.4;                 /* Rolling Pin: the ring, x the bug's radius */
+  --slime-mote: #d9c8ff;             /* Snail Shell: pale-lilac slime beads behind slowed walking bugs */
+  --slime-mote-gap: 0.5;             /* Snail Shell: seconds between rounds of beads (one shared timer) */
+  --slime-motes: 6;                  /* Snail Shell: the most bugs that leave a bead in a round */
+  --slime-mote-size: 0.5;            /* Snail Shell: a bead's size, x the bug's radius */
+  --slime-mote-life: 0.9;            /* Snail Shell: how long a bead lingers (s) */
   --buff-slice-half: #e8d9c0;        /* Pizza Cutter: the two halves of the bug */
   --shield-full-glow: 0.18;          /* Oven Mitt (shield-full-damage): how much brighter the full Shield burns */
   --treasure-disco-0: #d8beff;      /* Disco Ball: the four pastels its light steps through on the beat (lilac, pink, ice, mint) */
