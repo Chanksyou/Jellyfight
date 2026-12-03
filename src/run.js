@@ -56,6 +56,7 @@ import { actParts, SEASON } from './score.js';
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
+const _foot = new THREE.Vector3();   // scratch: a step's sparkle at the feet, a milestone's burst at the bell
 const _slipAway = new THREE.Vector3();   // Odd Sock: the way off the jelly
 const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashBug = new THREE.Vector3(), _flashDown = new THREE.Vector3(0, -0.02, 0);   // cameraFlash, domino
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
@@ -152,6 +153,7 @@ export class Run {
     this.bubbles.onElementRelease = () => this.player.avatar?.pulse?.(0.75);   // the bell squeezes as an element shot leaves
     this.bubbles.onPrismFire = (dir, big) => { this.player.avatar?.recoil?.(dir, big ? 1.45 : 1); juice.feel(big ? 'hit-big' : 'hit'); };   // Light Beam: directional kickback and feel step
     this.bubbles.hoard = () => this.ownedOf('epic') + this.ownedOf('legendary');   // broadside: shots per Epic or Legendary owned
+    this.bubbles.onRecoil = (k) => this.player.avatar?.pulse?.(k);   // the bell's recoil on a Metronome volley (bubbles.js)
     this.bubbles.onBroadside = () => { this.player.avatar?.pulse?.(1); juice.feel('hit-big'); sfx.broadside?.(); };
     this.bubbles.onCharged = (C) => { for (const k of C.keys) this.chargeT[k] = 0; this.player.avatar?.pulse?.(1); };   // spent: it builds again from none
     this.elites = new Elites(ctx.scene, ctx.enemies, ctx.fx, ctx.world, ctx.tpc.camera, ctx.apartment);
@@ -1277,6 +1279,8 @@ export class Run {
     this.gainXp(D.xp);
     sfx.pedometerClick();
     this.fx.number(_drop.set(P.x, P.y + this.cfg.height * 1.2, P.z), `+${D.xp} XP`, LOOK.color('pedometer', '#7fe7ff'), 12);
+    if (!this.fx.low()) this.fx.glow.emit(_foot.set(P.x, P.y + 0.008, P.z), this._pedCol ||= new THREE.Color(LOOK.color('pedometer', '#7fe7ff')), 0.016, 0.003, 0.25, 0.85);   // a step's sparkle at the feet
+    this.player.avatar?.pulse?.(0.12);
   }
 
   // bleeding: Health lost each second (no i-frames, no flinch), and drops of it dripping off the
@@ -1511,8 +1515,10 @@ export class Run {
       const amount = g.percent ? BASE_STATS[g.stat] * step / 100 : step;
       this.grown[g.stat] = (this.grown[g.stat] || 0) + amount;
       if (g.stat === 'health') this.heal(amount, false, false);
-      if (g.percent) continue;             // a percent grows in small steps: no number for each one
+      if (g.percent) continue;             // a percent grows in small steps: no number (or burst) for each one
       const P = this.player.position;
+      if (!this.fx.low()) this.fx.glow.emit(_foot.set(P.x, P.y + this.cfg.height * 0.7, P.z), this._mileCol ||= new THREE.Color(LOOK.color('milestone-glow', '#f2ffb0')), this.cfg.height * 0.7, this.cfg.height * 0.15, 0.3, 0.9);   // a mint-gold burst at the bell
+      this.player.avatar?.pulse?.(0.22); sfx.xp(3, false);
       this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.2), `+${g.amount} ${STAT_INFO[g.stat]?.icon || ''}`, '#c6ffb0', 15);
     }
     // crumb-on-kill: now and then a bug leaves a Health crumb to pick up
