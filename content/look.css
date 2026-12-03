@@ -1647,6 +1647,7 @@
   --moon-ring: #dff4ff;          /* Moon Jelly: the ring round the bell */
   --mane: #ffb46a;               /* Lion's Mane: the hair round the rim */
   --fronds: #6affc0;
+  --left-size: 0.007;          /* Dustpan's dust bunny and the leftover meatball: their radius (m), big enough to spot and swim to */
   --left-dust: #a9a6b8;          /* Dustpan's dust bunny: a fuzzy lavender-grey cluster that waits on the floor, and its pickup lint */
   --left-dust-wobble: 0.14;      /* how far (radians) the waiting dust bunny rocks */
   --left-meatball: #8a4a2c;      /* Leftover Meatball: a brown meatball that waits on the floor */

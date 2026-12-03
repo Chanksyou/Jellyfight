@@ -71,7 +71,7 @@ export class XpDrops {
     this.world = world;
     this.life = life;
     this.list = [];
-    this.r = look ? 0.0035 : LOOK.num('xp-size', 0.007);   // XP crystals are set in look.css; Health crumbs and leave-on-kill drops stay small
+    this.r = look?.startsWith('left-') ? LOOK.num('left-size', 0.007) : look ? 0.0035 : LOOK.num('xp-size', 0.007);   // XP crystals and leave-on-kill drops (a dust bunny, a meatball: things you swim to) are set in look.css; Health crumbs stay small
     const gem = (r) => hexCrystalGeo(r * LOOK.num('xp-gem-scale', 1.25), LOOK.num('xp-gem-height', 1.35));
     const dust = look === 'left-dust', meat = look === 'left-meatball';
     this.wobble = dust;   // the dust bunny rocks gently while it waits
