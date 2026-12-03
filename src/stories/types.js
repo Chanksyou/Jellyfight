@@ -487,6 +487,35 @@ story('types/pick-screen-centre-card-attacks', {
   },
 });
 
+story('types/pick-card-clears-last-jelly', {
+  about: 'Clicking through jellies on the pick screen leaves nothing of the last type on the centre card: the batcher keeps no piece (Fire\'s coals, Wind\'s gale…) whose jelly was swapped out, so no old rings or orbs pile onto the next head.',
+  setup() {},
+  play() {
+    const { picker } = G(), live = picker.live, back = asPlayer(true);
+    const settle = () => picker.tick(picker.last + 16);
+    const top = (o) => { while (o.parent) o = o.parent; return o; };
+    try {
+      pressPlay('fire');
+      stub(live, 'draw', () => {});
+      stub(live.renderer, 'compileAsync', () => Promise.resolve());
+      stub(picker, 'portrait', () => '');
+      settle();
+      let prev = [];
+      const seen = {}, under = (o, trees) => { for (; o; o = o.parent) if (trees.includes(o)) return true; return false; };
+      for (const id of ['fire', 'wind', 'glitter', 'prism', 'tentacle']) {
+        picker.go(picker.ids.indexOf(id)); settle();
+        for (let i = 0; i < 10; i++) live.simulate(1 / 30);
+        const P = live.P, trees = [P.avatar.root, P.worn.free], mine = [...P.batch.roots].filter((r) => under(r, trees));
+        seen[id] = { pieces: mine.length };
+        if (id !== 'fire') seen[id].leftOver = [...P.batch.roots].filter((r) => under(r, prev)).length;
+        prev = trees;
+      }
+      const clean = Object.values(seen).every((s) => !s.leftOver);
+      return ok(clean, { seen });
+    } finally { back(); picker.close(); G().mainMenu.home = false; }
+  },
+});
+
 story('types/pick-stage-ice', {
   about: 'On the centre card the Ice jelly\'s shards Chill the roaches (attack-preview.js reads status_applied), and a Chilled roach shows it: rime glints and cold breath (fx glow); its shards stay solid ice (not see-through) and the water behind takes a cold blue grade (--preview-grade-ice), and Fire\'s a warm one.',
   setup() {},

@@ -234,6 +234,8 @@ export class AttackPreview {
     const P = this.P;
     if (!P?.avatar) return;
     P.scene.remove(P.avatar.root, P.worn.free);
+    // the batcher keeps drawing a tracked piece while its parent group exists, even one cut off from the scene: untrack them, or the last type's pieces pile onto the next
+    for (const tree of [P.avatar.root, P.worn.free]) tree.traverse((o) => P.batch.roots.delete(o));
     P.worn.free.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
     P.avatar.dispose?.();
     P.avatar = P.worn = null;
