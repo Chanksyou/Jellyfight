@@ -1540,6 +1540,14 @@
   /* your plain bubble's soap film (src/bubble-film.js): clear middle, rainbow rim, two window highlights */
   --bubble-draw: 2;              /* how big it is drawn, times its hit size (looks only: hits, splash and the row gap don't change) */
   --bubble-draw-big: 1.4;        /* the same for a giant bubble (Reed Stick, every nth Attack), already 2.5x: keeps it smaller than the jelly */
+  --bubble-draw-cap: 0.036;      /* the most a bubble is drawn, its radius in m (a giant: --bubble-draw-cap-big x it), so a much bigger Attack size (Big Bubble) never hides the jelly or a Warning on a phone; never drawn smaller than its real hit size */
+  --bubble-draw-cap-big: 1.45;
+  --bubble-weeby-glow: #ffffff;  /* Weeby (travel-boost): a bubble's halo brightens toward this as its hit grows with distance */
+  --bubble-weeby-grow: 0.45;     /* and its halo grows this much (x) at full charge */
+  --bubble-weeby-full: 1.5;      /* the travel bonus (+150%) that counts as fully charged */
+  --bubble-weeby-spark-at: 0.4;  /* the bonus from which it sheds sparkles behind it (not on Low or Reduce effects) */
+  --bubble-weeby-spark-gap: 0.06; /* seconds between them */
+  --bubble-weeby-pop-at: 0.14;   /* a hit from at least this far (m) lands with a glint and a thud */
   --bubble-tint: #dff6ff;        /* the film's base colour (cool white-cyan: friendly) */
   --bubble-gold: #ffb020;        /* a golden bubble's film */
   --bubble-trap-opacity: 0.75;   /* a Bubble Trap's film, times the plain one (thinner: the bug shows through) */

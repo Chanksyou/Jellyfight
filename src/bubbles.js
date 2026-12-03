@@ -139,6 +139,11 @@ export class Bubbles {
     // drawn size only: b.r stays the hit size, splash and row gap (a bigger hit would be a balance change)
     this.draw = LOOK.num('bubble-draw', 2);
     this.drawBig = LOOK.num('bubble-draw-big', 1.4);   // a giant bubble (Reed Stick, nth-attack) is already 2.5x: this keeps it smaller than the jelly
+    this.drawCap = LOOK.num('bubble-draw-cap', 0.036); this.drawCapBig = this.drawCap * LOOK.num('bubble-draw-cap-big', 1.45);
+    // Weeby (travel-boost): the halo charges up with distance, a long hit lands with a glint
+    this.weeby = { col: new THREE.Color(LOOK.color('bubble-weeby-glow', '#ffffff')), mix: new THREE.Color(), grow: LOOK.num('bubble-weeby-grow', 0.45), full: LOOK.num('bubble-weeby-full', 1.5),
+      sparkAt: LOOK.num('bubble-weeby-spark-at', 0.4), sparkGap: LOOK.num('bubble-weeby-spark-gap', 0.06), popAt: LOOK.num('bubble-weeby-pop-at', 0.14) };
+    this._wb = new THREE.Vector3();
     this.halo = LOOK.num('bubble-halo', 1.6);          // the soft glow round it, in drawn radii
     // how it leaves the bell, rings in flight and tears open when it pops (looks only: b.r and the hit never move)
     this.launch = { time: LOOK.num('bubble-launch-time', 0.12), over: LOOK.num('bubble-launch-overshoot', 1.15), settle: LOOK.num('bubble-launch-settle', 0.12) };
@@ -734,7 +739,7 @@ export class Bubbles {
     b.split = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
     b.shell = false; b.quiet = false; b.delay = 0;       // its film tears open after it pops (startShell)
     b.sq = this.spring.stretch; b.sv = 0; b.pdOk = false; b.pd ||= new THREE.Vector3();   // its flight stretch and spring, and the way it last flew
-    b.echoTrailT = 0; b.fireWeight = 0; b.stopFireAudio = null;
+    b.echoTrailT = 0; b.weebyT = 0; b.fireWeight = 0; b.stopFireAudio = null;
     // a wind blade (bubble-looks.js) hits across its whole arc: this far to each side of its middle
     b.side = o.tint === 'wind' ? b.r * 1.3 * WIND_ARC : 0;
     b.speed = SPEED * (o.speed || 1) * (this.mods?.bubbles.speed || 1);   // shot-speed (Drinking Straw)
@@ -809,9 +814,10 @@ export class Bubbles {
       if (b.m.userData.look) { this.looks.update(b, dt, this.clock); if (b.golden) this.fx.glow.hold(b.m.position, GOLD, b.r * 5, 0.55); }   // an element projectile: its own look and particles
       else {
         // friendly fire glows cool (vfx.js): a soft halo in the bubble's colour, never an enemy's
-        const R = b.r * (b.big ? this.drawBig : this.draw);   // its drawn radius
+        const R = this.drawn(b);   // its drawn radius
         if (b.wake) this.wakeCue(b, R);
         else if (b.ringShot) { this.fx.glow.hold(b.m.position, this.ringCol, R * this.halo * this.upLook.ringGlow, 0.4); this.ringTrail(b, R, dt); }
+        else if (M.travelBoost && !b.golden && !this.buffTint) this.weebyGlow(b, R, M.travelBoost, dt);
         else this.fx.glow.hold(b.m.position, b.golden ? GOLD : this.buffTint || this.friendly, R * this.halo * (this.buffTint ? 1.25 : 1), b.golden ? 0.45 : 0.25);   // buffTint: a live buff's colour (buff-looks.js)
         if (b.seeking && !b.wake) this.homingTrail(b, dt);   // only while it is steering (a hanging Wake Bubble never flies)
         if (juice.calm) b.m.scale.setScalar(R);   // Reduce effects: it just appears at its size
@@ -866,6 +872,21 @@ export class Bubbles {
     if (!L || L.quiet || this.fx.low() || (b.homingT -= dt) > 0) return;
     b.homingT = this.upLook.homingGap;
     L.streak(_hs.copy(b.m.position).addScaledVector(b.vel, -this.upLook.homingLen), b.m.position, this.homingCol, this.upLook.homingWidth, this.upLook.homingLife);
+  }
+
+  // a plain bubble's drawn radius: --bubble-draw x its hit size, but no more than --bubble-draw-cap (Big Bubble's
+  // giant Attack size would fill a phone's screen) and never less than its real hit size
+  drawn(b) { return Math.max(b.r, Math.min(b.big ? this.drawCapBig : this.drawCap, b.r * (b.big ? this.drawBig : this.draw))); }
+
+  // travel-boost (Weeby): the further it has flown, the harder it hits, so its halo brightens toward white and grows,
+  // and once well charged it sheds a sparkle behind it now and then
+  weebyGlow(b, R, T, dt) {
+    const W = this.weeby, k = Math.min(1, T.step * b.travel / T.per / W.full);
+    this.fx.glow.hold(b.m.position, W.mix.copy(this.friendly).lerp(W.col, k), R * this.halo * (1 + W.grow * k), 0.25 + 0.4 * k);   // (hold copies the colour)
+    if (k * W.full >= W.sparkAt && !this.fx.low() && !juice.calm && (b.weebyT = (b.weebyT ?? 0) - dt) <= 0) {
+      b.weebyT = W.sparkGap;
+      this.fx.glow.emit(this._wb.copy(b.m.position).addScaledVector(b.vel, -0.02), W.col, R * 0.5, 0, 0.18, 0.8);
+    }
   }
 
   // how big a bubble is `t` seconds after it left the bell: swells out, overshoots, settles (1 once done)
@@ -1014,7 +1035,10 @@ export class Bubbles {
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     if (mods.focusRamp) dmg *= 1 + this.ramp(e, mods.focusRamp);
-    if (mods.travelBoost) dmg *= 1 + mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;   // travel-boost (Weeby)
+    if (mods.travelBoost) {   // travel-boost (Weeby); a long hit lands with a glint and a thud
+      dmg *= 1 + mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;
+      if ((b.travel || 0) >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
+    }
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
       lucky = rollChance(mods.rollDamage.chance, mods);

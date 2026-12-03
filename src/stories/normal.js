@@ -304,6 +304,48 @@ story('treasures/travel-boost', {
   },
 });
 
+story('looks/weeby-charge', {
+  about: 'Weeby: a bubble\'s halo grows and brightens toward white the further it has flown (looks only), and a hit from 14 cm or more lands with a glint and a thud while one up close has neither; the hits are still 6, 9 and 12 for 0, 10 and 20 cm.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, W = B.weeby;
+    withWords('travel-boost 0.1');
+    clean();
+    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('damage_taken');
+    let glints = 0, thuds = 0;
+    B.treasureLooks ||= { contact() {} };
+    stub(B.treasureLooks, 'contact', (at, col) => { if (col === W.col) glints++; }); stub(sfx, 'bonusThud', () => { thuds++; });
+    hit(a, 6, { travel: 0 }); const near = glints + thuds;
+    hit(a, 6, { travel: 0.1 }); const mid = glints + thuds;
+    hit(a, 6, { travel: 0.2 }); const far = glints === 1 && thuds === 1;
+    const seq = took(log, a).map(([x]) => x).join();
+    const holds = spy(B.fx.glow, 'hold'), b = shoot({ dir: V(1, 0, 0) });
+    b.travel = 0; B.weebyGlow(b, 0.013, run.mods.travelBoost, 1 / 60); const [, c0, s0, a0] = holds.at(-1);
+    b.travel = 0.3; B.weebyGlow(b, 0.013, run.mods.travelBoost, 1 / 60); const [, c1, s1, a1] = holds.at(-1);
+    const charged = s1 > s0 * 1.4 && a1 > a0 + 0.3 && c1.b > 0.99 && c1.r > 0.99;   // grown, brighter, white
+    clean();
+    return ok(seq === '6,9,12' && near === 0 && mid === 0 && far && charged, { seq, near, mid, far, s0, s1, a0, a1 });
+  },
+});
+
+story('looks/big-bubble-drawn-size', {
+  about: 'Big Bubble (+300% Attack size): a bubble is drawn no bigger than --bubble-draw-cap (a giant one --bubble-draw-cap-big x it) so it never fills a phone\'s screen, but never smaller than its real hit size; an ordinary bubble is drawn exactly as before; hit size and splash don\'t change.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, cap = LOOK.num('bubble-draw-cap', 0.036);
+    const at = (size, big = false) => { const b = { r: 0.0065 * size, big }; return B.drawn(b); };
+    const plain = Math.abs(at(1) - 0.0065 * B.draw) < 1e-12, bigger = Math.abs(at(1.5) - 0.0065 * 1.5 * B.draw) < 1e-12;
+    const huge = at(4), giant = at(12, true);
+    clean();
+    const b = shoot({ size: 4 }), hitR = b.r;
+    step(30);
+    const drawnScale = Math.max(b.m.scale.x, b.m.scale.y, b.m.scale.z);
+    clean();
+    return ok(plain && bigger && Math.abs(huge - cap) < 1e-12 && giant >= 0.0065 * 12 && giant <= Math.max(0.0065 * 12, cap * 1.45) + 1e-12 && Math.abs(hitR - 0.026) < 1e-12 && drawnScale < cap * 1.4,
+      { huge, giant, hitR, drawnScale });
+  },
+});
+
 // a bubble at a wall: does it ricochet, and which way does it go
 function glance() {
   clean();
