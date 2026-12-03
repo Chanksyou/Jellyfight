@@ -41,7 +41,7 @@ function makeBodySlot() {
     r: 0.03, floor: 0, t: 0, settleT: 0, landed: false, splatted: false,
     life: 1.8, hang: 0.03, yaw: 0, boost: 1, splatColor: null,
     localCenter: new THREE.Vector3(), localHalf: new THREE.Vector3(0.5, 0.5, 0.5),
-    grounded: false, squash: 0,
+    grounded: false, squash: 0, fall: false,
     zapMatOn: 0, popped: false, sliced: false,
     origin: new THREE.Vector3(), pos: new THREE.Vector3(), dir: new THREE.Vector3(),
     vel: new THREE.Vector3(),
@@ -58,7 +58,7 @@ function makePartSlot() {
     active: false, mesh: null, owner: null, mode: 'pop',
     t: 0, delay: 0, settleT: 0, landed: false, splatted: false,
     life: 1.8, floor: 0, radius: 0.008, bounce: 0.36, splatColor: null,
-    bounces: 0, stuck: false, stuckAt: 0, squash: 0, seed: 0,
+    bounces: 0, stuck: false, stuckAt: 0, squash: 0, seed: 0, floatLanded: false, ownerY0: 0,
     origin: new THREE.Vector3(), vel: new THREE.Vector3(),
     rot: new THREE.Euler(), rotVel: new THREE.Vector3(),
     baseScale: new THREE.Vector3(1, 1, 1),
@@ -161,6 +161,8 @@ export class DeathRemains {
     slot.delay = delay;
     slot.settleT = 0;
     slot.landed = mode === 'husk' || mode === 'float-sink';
+    slot.floatLanded = false;
+    slot.ownerY0 = owner ? owner.origin.y : 0;
     slot.splatted = false;
     slot.life = life;
     slot.floor = floor;
@@ -271,14 +273,17 @@ export class DeathRemains {
     c.floor = floor;
     c.t = 0;
     c.settleT = 0;
-    c.landed = !airborne;
-    c.splatted = !airborne;
+    // A body that dies in the air and isn't thrown (a zapped, squashed or crumpling flyer) still drops: gravity
+    // moves its origin down until it lands on the floor or furniture top (clampBodyFloor).
+    c.fall = !airborne && cause !== 'wall-splat' && root.position.y - floor > 0.015;
+    c.landed = !airborne && !c.fall;
+    c.splatted = !airborne && !c.fall;
     c.life = this.life;
     c.hang = cause === 'pancake' ? 0 : cause === 'slice' ? 0.12 : cause === 'balloon' ? 0.11 : this.hangTime;
     c.yaw = root.rotation.y;
     c.boost = boost;
     c.splatColor = splatColor;
-    c.grounded = !airborne;
+    c.grounded = !airborne && !c.fall;
     c.squash = 0;
     c.zapMatOn = 0;
     c.popped = false;
@@ -292,7 +297,8 @@ export class DeathRemains {
 
     const isFlyer = FLYER_STYLES.has(style);
     const bodyBoost = Math.min(1.25, boost);
-    if (cause === 'whip') {
+    if (c.fall) c.vel.set(0, 0, 0);
+    else if (cause === 'whip') {
       c.vel.copy(c.dir).multiplyScalar(0.95 * bodyBoost);
       c.vel.y = 0.52 * bodyBoost;
     } else if (cause === 'bowl') {
@@ -308,7 +314,7 @@ export class DeathRemains {
       c.vel.y = 0.06 * bodyBoost;
     } else {
       c.vel.copy(c.dir).multiplyScalar(0.18 * bodyBoost);
-      c.vel.y = 0.12 * bodyBoost;
+      c.vel.y = c.fall ? 0 : 0.12 * bodyBoost;
     }
 
     const limbSrc = rig?.limbs?.length ? rig.limbs : (style === 'crumple' ? parts : []);
@@ -374,6 +380,7 @@ export class DeathRemains {
     const bottomOffset = -(m[1] * cx + m[5] * cy + m[9] * cz) + Math.abs(m[1]) * hx + Math.abs(m[5]) * hy + Math.abs(m[9]) * hz;
     const minY = c.floor + 0.0018 + bottomOffset;
     if (root.position.y <= minY) {
+      if (c.fall) c.origin.y += minY - root.position.y;   // the fall follows the floor, so it never sinks back through it
       root.position.y = minY;
       if (dt > 0) {
         if (!c.landed) {
@@ -412,7 +419,7 @@ export class DeathRemains {
       const c = this.list[i];
       c.t += dt;
       if (c.landed && c.t >= c.hang) c.settleT += dt;
-      if (quiet || c.t >= this.maxLife || (c.landed && c.settleT >= settleTotal)) {
+      if (quiet || (c.t >= this.maxLife && (c.landed || c.t >= this.maxLife * 2)) || (c.landed && c.settleT >= settleTotal)) {
         // Natural expiry detaches ownership of still-airborne parts so they finish landing!
         this.free(c, quiet);
         continue;
@@ -449,6 +456,8 @@ export class DeathRemains {
       }
 
       if (c.eyes && c.eyes.parent && c.eyes.parent !== this.scene) c.eyes.scale.copy(c.eyesScale);
+
+      if (c.fall) { c.vel.y -= grav * dt; c.origin.y += c.vel.y * dt; }   // dropped from the air: the styles below read c.origin
 
       // Cause-specific overrides
       if (cause === 'zap') {
@@ -617,7 +626,7 @@ export class DeathRemains {
       const p = this.detached[i];
       p.t += dt;
       if (p.landed) p.settleT += dt;
-      if (quiet || p.t >= this.maxLife || (p.landed && p.settleT >= settleTotal)) {
+      if (quiet || (p.t >= this.maxLife && (p.landed || p.t >= this.maxLife * 2)) || (p.landed && p.settleT >= settleTotal)) {
         this.freePart(p);
         continue;
       }
@@ -631,6 +640,7 @@ export class DeathRemains {
       const m = p.mesh;
 
       if (p.mode === 'husk') {
+        if (p.owner?.fall) m.position.y = p.origin.y + (p.owner.origin.y - p.ownerY0);   // the shell drops with its body
         const wob = Math.sin(u * 18) * Math.exp(-u * 5) * 0.14;
         m.rotation.set(p.rot.x, p.rot.y, p.rot.z + wob);
         m.scale.copy(p.baseScale).multiplyScalar(shrink);
@@ -643,7 +653,13 @@ export class DeathRemains {
         m.position.z += p.vel.z * dt;
         p.vel.x *= Math.exp(-5 * dt); p.vel.z *= Math.exp(-5 * dt);
         const bob = k < 0.65 ? Math.sin(u * 10) * 0.0025 : -(k - 0.65) / 0.35 * p.radius * 1.4;
-        m.position.y = Math.max(p.floor + 0.001, p.floor + p.radius * 0.6 + bob);
+        const rest = Math.max(p.floor + 0.001, p.floor + p.radius * 0.6 + bob);
+        if (!p.floatLanded) {   // dropped from the air first, then it bobs
+          p.vel.y -= grav * dt;
+          m.position.y += p.vel.y * dt;
+          if (m.position.y <= rest) p.floatLanded = true;
+        }
+        if (p.floatLanded) m.position.y = rest;
         m.rotation.y += 2.2 * dt;
         m.scale.copy(p.baseScale).multiplyScalar(k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
         continue;
@@ -668,8 +684,9 @@ export class DeathRemains {
         }
       } else if (p.mode === 'flutter') {
         if (!p.landed) {
-          p.vel.multiplyScalar(Math.exp(-5.5 * dt));
-          p.vel.y -= grav * 0.28 * dt;
+          const drag = Math.exp(-5.5 * dt);   // air slows its sideways drift only; it still falls with gravity
+          p.vel.x *= drag; p.vel.z *= drag;
+          p.vel.y -= grav * 0.5 * dt;
           m.position.x += (p.vel.x + Math.sin(u * 11 + p.seed) * 0.06) * dt;
           m.position.z += (p.vel.z + Math.cos(u * 9 + p.seed) * 0.06) * dt;
           m.position.y += p.vel.y * dt;

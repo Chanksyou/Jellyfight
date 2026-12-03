@@ -40,13 +40,13 @@ export class AcidLooks {
     this.busy = true;
   }
 
-  melt(root) {
+  melt(root, floor = root.position.y) {
     if (this.melts.length >= MELTS) this.free(this.melts.shift());
     root.visible = true;
     this.scene.add(root);
     batcher.track(root);
     root.traverse((o) => { if (!o.isMesh) return; o.userData.acidMat = o.userData.mat || o.material; o.material = this.gooMat; });
-    this.melts.push({ root, t: 0, scale: root.scale.clone(), y: root.position.y, fizz: 0 });
+    this.melts.push({ root, t: 0, scale: root.scale.clone(), y: root.position.y, floor, fizz: 0 });
   }
   free(c) {
     this.scene.remove(c.root);
@@ -82,7 +82,7 @@ export class AcidLooks {
       const c = this.melts[i]; c.t += dt;
       const k = Math.min(1, c.t / time), e = k * k;
       c.root.scale.set(c.scale.x * (1 + 0.5 * e), c.scale.y * Math.max(0.04, 1 - e), c.scale.z * (1 + 0.5 * e));
-      c.root.position.y = c.y - 0.002 * e;
+      c.root.position.y = Math.max(c.floor, c.y - 0.5 * LOOK.num('death-fall-gravity', 1.85) * c.t * c.t) - 0.002 * e;   // a flyer drops to the floor first
       if ((c.fizz -= dt) <= 0) { c.fizz = 0.05; this.fx.glow.emit(_v.copy(c.root.position).add(_s.set((Math.random() - 0.5) * 0.02, 0.004 + 0.01 * (1 - e), (Math.random() - 0.5) * 0.02)), this.spotColor(), 0.004, 0.002, 0.35, 0.9, _s.set(0, 0.03, 0)); }
       if (k === 1) { this.free(c); this.melts.splice(i, 1); }
     }

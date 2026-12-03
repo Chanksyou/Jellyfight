@@ -97,7 +97,7 @@ export class WindLooks {
     this.busy = true;
   }
 
-  blowAway(root, dir, r = 0.02) {
+  blowAway(root, dir, r = 0.02, floor = root.position.y) {
     if (this.blown.length >= BLOWN) this.free(this.blown.shift());
     root.visible = true;
     this.scene.add(root);
@@ -105,7 +105,7 @@ export class WindLooks {
     const d = new THREE.Vector3().copy(dir).setY(0);
     if (d.lengthSq() < 1e-8) d.set(Math.random() - 0.5, 0, Math.random() - 0.5);
     d.normalize();
-    this.blown.push({ root, t: 0, dir: d, r, pos: root.position.clone(), quat: root.quaternion.clone(), scale: root.scale.clone(), spin: new THREE.Vector3(Math.random() - 0.5, 1, Math.random() - 0.5).normalize(), wisp: 0 });
+    this.blown.push({ root, t: 0, dir: d, r, floor, pos: root.position.clone(), quat: root.quaternion.clone(), scale: root.scale.clone(), spin: new THREE.Vector3(Math.random() - 0.5, 1, Math.random() - 0.5).normalize(), wisp: 0 });
   }
   free(c) {
     this.scene.remove(c.root);
@@ -168,6 +168,7 @@ export class WindLooks {
       const c = this.blown[i]; c.t += dt;
       const k = Math.min(1, c.t / time), e = 1 - (1 - k) ** 2;
       c.root.position.copy(c.pos).addScaledVector(c.dir, c.r * 7 * e).addScaledVector(UP, c.r * 3 * Math.sin(k * Math.PI * 0.8));   // about 7 of its own sizes off, 3 up
+      c.root.position.y += Math.max(c.floor, c.pos.y - 0.5 * LOOK.num('death-fall-gravity', 1.85) * c.t * c.t) - c.pos.y;   // gravity pulls a flyer down as it tumbles
       c.root.quaternion.copy(c.quat).premultiply(_q.setFromAxisAngle(c.spin, k * 14));
       c.root.scale.copy(c.scale).multiplyScalar(Math.max(0.001, 1 - k * k));
       if ((c.wisp -= dt) <= 0) { c.wisp = 0.04; this.fx.glow.emit(c.root.position, this.wisps[(Math.random() * 3) | 0], 0.006, 0.002, 0.25, 0.6); }
