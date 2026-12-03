@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v831 fixes the pick screen's centre card piling the last jellies' rings, orbs and gems onto the next one as you click through jelly types.
+
 v830 makes the Clog look stunned while it waits for Dendi: no swelling, shrinking and shuddering, just a slow sway, heavy lids, lazy dazed eyes and a ring of dizzy sparks.
 
 v829 makes dead bugs' parts fall to the floor: a flyer's wings no longer drift in the air, and a flyer killed by fire, acid, wind, ice, a zap or a squash drops to the floor or furniture top instead of hanging where it died.
