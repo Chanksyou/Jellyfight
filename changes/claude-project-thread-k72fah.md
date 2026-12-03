@@ -1,0 +1,1 @@
+rebalances the Fire jelly's Attack upgrades: Fire Breath every 3 s for 2x Attack damage, Wildfire's spread does +50% Burn damage, Hot Head +200%, Stoke up to +180%, Inferno 2x Attack damage, Fuel +20% Fire rate per Burning bug up to +60%, Blue Flame +100% Burn damage for 15% more damage taken, Flare Up also +25% Burn damage.

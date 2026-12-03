@@ -13,26 +13,26 @@ upgrade "flashpoint" jelly="fire" name="Flashpoint" icon="🧨" text="On a hit o
 upgrade "slowBurn" jelly="fire" name="Slow Burn" icon="🕯️" text="Burn stacks up to 3, not 1. Burn runs for 6 s, not 3 s." {
     element-up "fire" burnStacks=3 burnTime=3
 }
-upgrade "fireBreath" jelly="fire" name="Fire Breath" icon="🐉" text="Every 4 s: a flame cone toward the nearest bug within 12 cm hits bugs in it for 0.9x Attack damage and Burns them." {
-    every 4 {
-        cone range=0.12 angle=70 dmg=0.5
+upgrade "fireBreath" jelly="fire" name="Fire Breath" icon="🐉" text="Every 3 s: a flame cone toward the nearest bug within 12 cm hits bugs in it for 2x Attack damage and Burns them." {
+    every 3 {
+        cone range=0.12 angle=70 dmg=1.1111
     }
 }
 // spread fire already spreads again when its bug dies burning (bubbles.js effects)
-upgrade "wildfire" jelly="fire" name="Wildfire" icon="🌋" text="When a Burning bug dies: bugs within 12 cm Burn, not 6 cm." {
-    element-up "fire" spread=2
+upgrade "wildfire" jelly="fire" name="Wildfire" icon="🌋" text="When a Burning bug dies: bugs within 12 cm Burn, not 6 cm, with +50% Burn damage." {
+    element-up "fire" spread=2 spreadMore=1.5
 }
-upgrade "hotHead" jelly="fire" name="Hot Head" icon="🥵" text="Below 50% Health: +100% Burn damage." {
-    while "low-health" "burn-damage" 1 under=0.5
+upgrade "hotHead" jelly="fire" name="Hot Head" icon="🥵" text="Below 50% Health: +200% Burn damage." {
+    while "low-health" "burn-damage" 2 under=0.5
 }
-// most=1: the spec's +20% a second, capped at double (uncapped it grows without end on a boss)
-upgrade "stoke" jelly="fire" name="Stoke" icon="🌲" text="+30% Burn damage per second a bug keeps Burning, up to +200%." {
-    burn-ramp 0.3 most=2
+// most=1.8: +30% a second, capped at +180% (uncapped it grows without end on a boss)
+upgrade "stoke" jelly="fire" name="Stoke" icon="🌲" text="+30% Burn damage per second a bug keeps Burning, up to +180%." {
+    burn-ramp 0.3 most=1.8
 }
 // only Slow Burn lets a bug hold 3 Burns, so Inferno is offered after it
-upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" text="When a bug with 3 Burn stacks dies: a ring hits bugs within 10 cm for 3.6x Attack damage." {
+upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" text="When a bug with 3 Burn stacks dies: a ring hits bugs within 10 cm for 2x Attack damage." {
     on-kill-of status="burning" stacks=3 {
-        ring 0.1 dmg=2 color="#ff8a3a"
+        ring 0.1 dmg=1.1111 color="#ff8a3a"
     }
 }
 upgrade "backdraft" jelly="fire" name="Backdraft" icon="🚪" text="When 4 Burning bugs die within 3 s: a ring hits bugs within 12 cm for 3.6x Attack damage." {
@@ -40,15 +40,16 @@ upgrade "backdraft" jelly="fire" name="Backdraft" icon="🚪" text="When 4 Burni
         ring 0.12 dmg=2 color="#ff8a3a"
     }
 }
-upgrade "fuel" jelly="fire" name="Fuel" icon="⛽" text="+10% Fire rate per Burning bug within 30 cm, up to +50%." {
-    per "fire-rate" 10 percent=#true of="burning-nearby" most=5
+upgrade "fuel" jelly="fire" name="Fuel" icon="⛽" text="+20% Fire rate per Burning bug within 30 cm, up to +60%." {
+    per "fire-rate" 20 percent=#true of="burning-nearby" most=3
 }
-upgrade "blueFlame" jelly="fire" name="Blue Flame" icon="💙" text="+75% Burn damage. You take 10% more damage." {
-    element-up "fire" burn=1.75
-    damage-taken 1.1
+upgrade "blueFlame" jelly="fire" name="Blue Flame" icon="💙" text="+100% Burn damage. You take 15% more damage." {
+    element-up "fire" burn=2
+    damage-taken 1.15
 }
-upgrade "flareUp" jelly="fire" name="Flare Up" icon="🎇" text="On a hit on a Burning bug: refreshes Burn on every Burning bug." {
+upgrade "flareUp" jelly="fire" name="Flare Up" icon="🎇" text="On a hit on a Burning bug: refreshes Burn on every Burning bug. +25% Burn damage." {
     refresh-all "burning"
+    element-up "fire" burn=1.25
 }
 upgrade "melt" jelly="fire" name="Melt" icon="🧈" text="Burning Elites and the Boss take 25% more damage." {
     status-damage "burning" more=0.25 elites=#true bugs=#false

@@ -1155,7 +1155,7 @@ export class Bubbles {
           this.looks.fireDeath(E.center(e, c), e.r);
           sfx.fireDeath();
         }
-        if (!e.proxy) for (const n of this.inRange(E.center(e, c), f.ep?.spread ?? 0.06)) if (!this.burning.has(n)) { this.ignite(n, f.pw, f.ep); }
+        if (!e.proxy) for (const n of this.inRange(E.center(e, c), f.ep?.spread ?? 0.06)) if (!this.burning.has(n)) { this.ignite(n, f.pw, f.ep, f.ep?.spreadMore ?? 1); }
         continue;
       }
       f.t -= dt;
@@ -1237,10 +1237,10 @@ export class Bubbles {
   // set an enemy burning: pw the power it was lit with, ep the fire attack's numbers. A re-hit
   // restarts the time and, up to ep.burnStacks, adds a stack (each burns as hard); age is how
   // long it has kept burning (burn-ramp), from when it was first lit
-  ignite(e, pw, ep = null) {
+  ignite(e, pw, ep = null, more = 1) {
     const had = this.burning.get(e), lit = had?.t > 0;
     const n = Math.min(Math.max(1, Math.round(ep?.burnStacks ?? 1)), lit ? had.n + 1 : 1);
-    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1), pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0 });
+    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1) * more, pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0 });
   }
 
   // spread-statuses (Domino): `to` takes `from`'s Burn, Poison and Frostbite as they stand (stacks, power, time left);

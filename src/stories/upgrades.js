@@ -178,6 +178,21 @@ story('treasures/burn-damage', {
   },
 });
 
+story('treasures/burn-spread-more', {
+  about: 'element-up "fire" spread=2 spreadMore=1.5: a Burning bug that dies lights a bug 9 cm away (6 cm alone would miss), and that Burn does +50% damage; the dead bug\'s own Burn is unchanged.',
+  setup() { setupFight({ lash: false }); stub(G().run.bubbles, 'volley', () => false); },
+  play() {
+    const { run } = G(), B = run.bubbles;
+    const a = roachAt(0.3, -0.3), b = roachAt(0.39, -0.3);
+    B.ignite(a, 10, fire({ spread: 0.12, spreadMore: 1.5 }));
+    const own = burns(60)[a.id]?.[0];
+    a.dead = true;
+    step(2);
+    const spread = burns(60)[b.id]?.[0];
+    return ok(B.burning.has(b) && Math.abs(spread / own - 1.5) < 1e-9, { own, spread });
+  },
+});
+
 story('treasures/refresh-all', {
   about: 'refresh-all "burning": a Fire jelly\'s shot hitting a Burning bug refreshes the Burn on a far-off burning bug, so it keeps burning; without the word that Burn runs out.',
   setup() { setupFight({ types: 'fire', lash: false }); },
@@ -299,19 +314,19 @@ story('treasures/burning-nearby', {
 const SAYS = {
   flashpoint: (m) => m.statusDamage.some((d) => d.status === 'burning' && d.blast === 0.08 && d.blastDmg === 0.75),
   slowBurn: (m) => m.element.fire.burnStacks === 3 && m.element.fire.burnTime === 6,
-  fireBreath: (m) => m.timed.some((T) => T.every === 4 && T.effects[0].kind === 'cone'),
-  wildfire: (m) => Math.abs(m.element.fire.spread - 0.12) < 1e-9,
-  hotHead: (m) => m.whiles.some((w) => w.when === 'low-health' && w.stat === 'burnDamage' && w.amount === 1 && w.under === 0.5),
-  stoke: (m) => m.burnRamp?.step === 0.3 && m.burnRamp.most === 2,
+  fireBreath: (m) => m.timed.some((T) => T.every === 3 && T.effects[0].kind === 'cone'),
+  wildfire: (m) => Math.abs(m.element.fire.spread - 0.12) < 1e-9 && m.element.fire.spreadMore === 1.5,
+  hotHead: (m) => m.whiles.some((w) => w.when === 'low-health' && w.stat === 'burnDamage' && w.amount === 2 && w.under === 0.5),
+  stoke: (m) => m.burnRamp?.step === 0.3 && m.burnRamp.most === 1.8,
   inferno: (m) => m.killsOf.some((K) => K.status === 'burning' && K.stacks === 3 && K.effects[0].kind === 'ring'),
   backdraft: (m) => m.streaks.some((S) => S.kills === 4 && S.within === 3 && S.status === 'burning'),
-  fuel: (m) => m.per.some((p) => p.of === 'burning-nearby' && p.most === 5 && p.amount === 10 && p.percent),
-  blueFlame: (m) => m.element.fire.burn === 1.75 && Math.abs(m.damageTaken - 1.1) < 1e-9,
-  flareUp: (m) => m.refreshAll.includes('burning'),
+  fuel: (m) => m.per.some((p) => p.of === 'burning-nearby' && p.most === 3 && p.amount === 20 && p.percent),
+  blueFlame: (m) => m.element.fire.burn === 2 && Math.abs(m.damageTaken - 1.15) < 1e-9,
+  flareUp: (m) => m.refreshAll.includes('burning') && m.element.fire.burn === 1.25,
   melt: (m) => m.statusDamage.some((d) => d.status === 'burning' && d.more === 0.25 && d.elites && d.bugs === false),
 };
 story('upgrades/fire-pool', {
-  about: 'Each of Fire\'s 12 Attack upgrades, taken in a Fire run, sets what its text says (Flashpoint\'s blast, Slow Burn\'s 3 stacks for 6 s, Fire Breath\'s cone every 4 s, …), and nothing before it is taken.',
+  about: 'Each of Fire\'s 12 Attack upgrades, taken in a Fire run, sets what its text says (Flashpoint\'s blast, Slow Burn\'s 3 stacks for 6 s, Fire Breath\'s cone every 3 s, …), and nothing before it is taken.',
   setup() { fresh({ types: 'fire' }); },
   play() {
     const { run } = G(), wrong = [];
