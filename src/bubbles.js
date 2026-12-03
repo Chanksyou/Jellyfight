@@ -70,6 +70,7 @@ const STATUS_TINT = { burning: 0xff6a3a, chilled: 0x7ad8ff, stunned: 0xfff06a, s
 const _sewAt = new THREE.Vector3(), _sewV = new THREE.Vector3();   // scratch: a Sewing Machine's spark, where and how it flies
 const _down = new THREE.Vector3(0, -1, 0);
 const _zero = new THREE.Vector3();
+const _hs = new THREE.Vector3(), _fp = new THREE.Vector3();   // scratch: a homing streak's tail, Big Finish's ring spot
 const _up = new THREE.Vector3(0, 0.1, 0);      // Poison Rain: blobs start this far above their bug
 const _yAxis = new THREE.Vector3(0, 1, 0), _upDir = _yAxis;
 const V3 = new THREE.Vector3();   // scratch: where a pop's splat lands
@@ -121,6 +122,19 @@ export class Bubbles {
     this.geo = new THREE.SphereGeometry(1, 16, 11);   // round at its drawn size
     this.mat = bubbleFilm();           // plain, golden and trap bubbles: one soap film, one draw (bubble-film.js)
     this.tint = { plain: new THREE.Color(LOOK.color('bubble-tint', '#dff6ff')), gold: new THREE.Color(LOOK.color('bubble-gold', '#ffb020')) };
+    this.tint.wake = new THREE.Color(LOOK.color('bubble-wake-tint', '#9ef6ff'));   // a Wake Bubble's film: its own cool glow, so it reads as a mine
+    this.ringCol = new THREE.Color(LOOK.color('bubble-ring-halo', '#b8f6ff'));      // a Bubble Ring's halo and ripples
+    this.homingCol = new THREE.Color(LOOK.color('bubble-homing-trail', '#b8f2ff')); // the thin wake a homing bubble leaves while it steers
+    this.finishCol = new THREE.Color(LOOK.color('bubble-finish-core', '#ffffff'));  // Big Finish's inner burst
+    // the upgrade cues (looks only: nothing here moves a hit, a radius or a timer)
+    this.upLook = {
+      wakeBlink: LOOK.num('bubble-wake-blink', 1), wakeBlinkRate: LOOK.num('bubble-wake-blink-rate', 16), wakePulse: LOOK.num('bubble-wake-pulse', 4),
+      wakeDim: LOOK.num('bubble-wake-dim', 0.35), wakeGlow: LOOK.num('bubble-wake-glow', 1.4), wakeRingLife: LOOK.num('bubble-wake-ring-life', 0.25),
+      homingGap: LOOK.num('bubble-homing-gap', 0.045), homingLen: LOOK.num('bubble-homing-length', 0.06), homingWidth: LOOK.num('bubble-homing-width', 0.0008), homingLife: LOOK.num('bubble-homing-life', 0.14),
+      ringGap: LOOK.num('bubble-ring-gap', 0.06), ringLaunch: LOOK.num('bubble-ring-launch', 2), ringLaunchLife: LOOK.num('bubble-ring-launch-life', 0.18),
+      ringTrail: LOOK.num('bubble-ring-trail', 1.3), ringTrailLife: LOOK.num('bubble-ring-trail-life', 0.22), ringGlow: LOOK.num('bubble-ring-glow', 1.35),
+      finishInner: LOOK.num('bubble-finish-inner', 0.55), finishLife: LOOK.num('bubble-finish-life', 0.15), finishDrops: LOOK.num('bubble-finish-drops', 0.8),
+    };
     this.trapOpacity = LOOK.num('bubble-trap-opacity', 0.75);   // a bubble round a bug: thinner, so the bug shows through
     // drawn size only: b.r stays the hit size, splash and row gap (a bigger hit would be a balance change)
     this.draw = LOOK.num('bubble-draw', 2);
@@ -337,8 +351,11 @@ export class Bubbles {
     const big = this.nth(mods, n);   // nth-attack: this blow is a big one instead
     for (let k = 0; k < count; k++) {
       const off = across.clone().multiplyScalar((k - (count - 1) / 2) * gap);
-      this.blow(origin.clone().add(off), target, big ? { size: size * big.size, dmg: dmg * big.dmg, golden, elems, tint, pierce: pierce + big.pierce, speed: big.speed, spread, off, big: true }
+      this.blow(origin.clone().add(off), target, big ? { size: size * big.size, dmg: dmg * big.dmg, golden, elems, tint, pierce: pierce + big.pierce, speed: big.speed, spread, off, big: true, ring: big.pierce > 1 }
         : { size, dmg, golden, elems, tint, pierce, spread, off });
+    }
+    if (big?.pierce > 1 && !this.fx.low() && !juice.calm) {   // a shot that goes through every bug (Bubble Ring): a ring leaves the bell with it
+      this.fx.ring(origin, this.ringCol.getHex(), RADIUS * size * big.size * this.drawBig * this.upLook.ringLaunch, this.upLook.ringLaunchLife);
     }
     // rear-shot (Bubble Wand): more straight out behind you, each at full damage
     for (let k = 0; k < (B.rear || 0); k++) this.blow(origin.clone(), null, { size, dmg: stats.bubbleDamage * this.hit * AD, golden, elems, tint, pierce, dir: dir.clone().negate(), spread: (k - (B.rear - 1) / 2) * 0.15 });
@@ -354,7 +371,9 @@ export class Bubbles {
 
   // wake-bubble: a bubble left floating at `at` for W.life s, popping for W.dmg times Attack damage on the first bug that touches it
   leaveBubble(at, stats, W) {
-    this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life, blast: W.reach });
+    this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life, blast: W.reach, wake: true });
+    sfx.blow();   // a bloop as it is left; the ring is the size it will burst to
+    this.fx.ring(at, this.tint.wake.getHex(), W.reach, this.upLook.wakeRingLife);
   }
 
   // each of `n` Attacks side by side does this share of Attack damage (stats.js bubbleShare), the free
@@ -697,7 +716,7 @@ export class Bubbles {
   }
 
   blow(origin, target, o) {
-    const m = o.tint ? this.looks.get(o.tint) : this.mesh(o.golden ? this.tint.gold : this.tint.plain);   // a golden Element shot keeps its look, with a gold glow
+    const m = o.tint ? this.looks.get(o.tint) : this.mesh(o.golden ? this.tint.gold : o.wake ? this.tint.wake : this.tint.plain);   // a golden Element shot keeps its look, with a gold glow
     m.position.copy(origin);
     const dir = o.dir ? o.dir.clone().normalize() : this.enemies.center(target).add(o.off || _zero).sub(origin).normalize();
     if (o.spread) dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), o.spread);
@@ -707,6 +726,7 @@ export class Bubbles {
     b.m = m; b.target = target; b.r = RADIUS * o.size; b.dmg = o.dmg; b.pw = o.pw ?? o.dmg * 4.5;
     b.golden = o.golden; b.ep = o.ep || null; b.range = o.range || 0; b.pierce = o.pierce;
     b.hit = hit; b.splashed = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
+    b.wake = !!o.wake; b.ringShot = !!o.ring; b.homingT = 0; b.ringT = 0;   // looks only: a Wake Bubble's mine look, a Bubble Ring's ripples, a homing bubble's wake
     b.wobble = Math.random() * 6; b.strike = o.strike || null; b.elems = elems; b.tint = o.tint;
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
     b.done = false; b.rebound = undefined; b.returning = false; b.life = o.life || 0; b.blast = o.blast || 0;   // life: s a bubble that hangs in the air lasts (wake-bubble)
@@ -790,7 +810,10 @@ export class Bubbles {
       else {
         // friendly fire glows cool (vfx.js): a soft halo in the bubble's colour, never an enemy's
         const R = b.r * (b.big ? this.drawBig : this.draw);   // its drawn radius
-        this.fx.glow.hold(b.m.position, b.golden ? GOLD : this.buffTint || this.friendly, R * this.halo * (this.buffTint ? 1.25 : 1), b.golden ? 0.45 : 0.25);   // buffTint: a live buff's colour (buff-looks.js)
+        if (b.wake) this.wakeCue(b, R);
+        else if (b.ringShot) { this.fx.glow.hold(b.m.position, this.ringCol, R * this.halo * this.upLook.ringGlow, 0.4); this.ringTrail(b, R, dt); }
+        else this.fx.glow.hold(b.m.position, b.golden ? GOLD : this.buffTint || this.friendly, R * this.halo * (this.buffTint ? 1.25 : 1), b.golden ? 0.45 : 0.25);   // buffTint: a live buff's colour (buff-looks.js)
+        if (b.seeking && !b.wake) this.homingTrail(b, dt);   // only while it is steering (a hanging Wake Bubble never flies)
         if (juice.calm) b.m.scale.setScalar(R);   // Reduce effects: it just appears at its size
         else this.shape(b, R, dt);
       }
@@ -819,6 +842,30 @@ export class Bubbles {
     const done = this.list.filter((b) => b.done);
     done.forEach((b) => this.release(b));
     if (done.length) this.list = this.list.filter((b) => !b.done);
+  }
+
+  // a Wake Bubble hangs there glowing in its own tint, pulsing; in its last wakeBlink s the film and glow blink faster (Reduce
+  // effects: a steady fade instead), so the player sees it is about to go. Low graphics keep all of this (it is the readable part)
+  wakeCue(b, R) {
+    const L = this.upLook, left = Math.max(0, b.life - b.t), blinking = left < L.wakeBlink;
+    const s = juice.calm ? 0.5 : 0.5 + 0.5 * Math.sin(b.t * (blinking ? L.wakeBlinkRate : L.wakePulse));
+    b.m.userData.opacity = blinking ? L.wakeDim + (1 - L.wakeDim) * (juice.calm ? left / L.wakeBlink : s) : 1;
+    this.fx.glow.hold(b.m.position, this.tint.wake, R * this.halo * L.wakeGlow, 0.55 + 0.4 * s);
+  }
+
+  // a Bubble Ring's trail: a ripple on the water every ringGap s (decorative: not on Low or in Reduce effects)
+  ringTrail(b, R, dt) {
+    if (this.fx.low() || juice.calm || (b.ringT -= dt) > 0) return;
+    b.ringT = this.upLook.ringGap;
+    this.fx.ring(b.m.position, this.ringCol.getHex(), R * this.upLook.ringTrail, this.upLook.ringTrailLife);
+  }
+
+  // a homing bubble that is steering toward a bug (b.seeking) draws a thin streak behind it, so the curve shows
+  homingTrail(b, dt) {
+    const L = this.treasureLooks;
+    if (!L || L.quiet || this.fx.low() || (b.homingT -= dt) > 0) return;
+    b.homingT = this.upLook.homingGap;
+    L.streak(_hs.copy(b.m.position).addScaledVector(b.vel, -this.upLook.homingLen), b.m.position, this.homingCol, this.upLook.homingWidth, this.upLook.homingLife);
   }
 
   // how big a bubble is `t` seconds after it left the bell: swells out, overshoots, settles (1 once done)
@@ -1289,7 +1336,7 @@ export class Bubbles {
     const p = b.m.position, glitter = b.elems.has('glitter');
     const splash = SPLASH * (b.r / RADIUS) * (glitter ? b.ep?.width ?? 2.2 : 1) * wide, E = this.enemies, c = this._c;
     if (glitter && b.ep?.main) { this.glitterBurst(b, splash); return; }
-    let kills = 0;
+    let kills = 0, caught = 0;
     if (glitter) {
       // the bomb goes off: real glitter flakes thrown out to the splash's edge, fluttering down and
       // lying on the floor glinting, a bright pop at its heart and a second, wider ring of sparkle
@@ -1298,7 +1345,7 @@ export class Bubbles {
       this.looks.glitterPop(p, splash);
       juice.feel('hit-big');
     }
-    this.fx.ring(p.clone().setY(p.y - b.r), glitter ? 0xff9ae8 : b.tint ? EL[b.tint].color : 0xbfe8ff, splash, 0.22);
+    this.fx.ring(p.clone().setY(p.y - b.r), glitter ? 0xff9ae8 : b.tint ? EL[b.tint].color : b.wake ? this.tint.wake.getHex() : 0xbfe8ff, splash, 0.22);
     for (const e of E.list) {
       if (e.dead || b.hit.has(e)) continue;
       if (E.center(e, c).distanceTo(p) >= splash + e.r) continue;
@@ -1307,8 +1354,19 @@ export class Bubbles {
       if (b.ep?.frost && !e.proxy) bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: b.ep.chill });     // Snow Globe
       bus.emit('damage_taken', { targetId: e.id, amount: glitter ? b.pw * ELEMENT.glitter * (b.ep?.splash ?? 1) : b.dmg * (flat || (b.big ? 0.8 : 0.4)), color: glitter ? '#ffb0f0' : '#bfe8ff', source: 'splash', feedback: { element: b.tint } });
       if (e.dead) kills++;
+      caught++;
     }
+    if (BS && caught) this.finishLook(b, p, splash);
     if (kills >= 3) bus.emit('big_splash', { pos: p, kills });   // stack-buff's big-splash
+  }
+
+  // Big Finish reached another bug: a bright inner ring, a ring of droplets thrown to its edge and a sparkle, so the whole-hit splash
+  // out-punches a plain one (the droplets are decorative: not on Low or in Reduce effects)
+  finishLook(b, p, splash) {
+    const L = this.upLook;
+    this.fx.ring(_fp.copy(p).setY(p.y - b.r), this.finishCol.getHex(), splash * L.finishInner, L.finishLife);
+    if (!this.fx.low() && !juice.calm) this.dropletRing(b, p, splash * L.finishDrops, true);
+    sfx.bigFinish();
   }
 
   // the Poison blob bursts: a sphere round where it popped (flying bugs too) that does no damage but
@@ -1448,11 +1506,15 @@ export class Bubbles {
   }
 
   // six droplets thrown from a ring round the pop, across the way it flew (twice that on the pick screen's stage)
-  dropletRing(b, p) {
-    const n = this.fx.showcase ? 12 : 6, R = b.r * this.draw * 0.8;
-    if (b.vel.lengthSq() > 1e-10) _fd.copy(b.vel).normalize(); else _fd.set(0, 0, 1);
-    _ru.crossVectors(_fd, _yAxis); if (_ru.lengthSq() < 1e-4) _ru.set(1, 0, 0);
-    _ru.normalize(); _rw.crossVectors(_fd, _ru);
+  // (`flat`: lying on the water, out to `R`, for Big Finish)
+  dropletRing(b, p, R = b.r * this.draw * 0.8, flat = false) {
+    const n = this.fx.showcase ? 12 : 6;
+    if (flat) { _ru.set(1, 0, 0); _rw.set(0, 0, 1); }
+    else {
+      if (b.vel.lengthSq() > 1e-10) _fd.copy(b.vel).normalize(); else _fd.set(0, 0, 1);
+      _ru.crossVectors(_fd, _yAxis); if (_ru.lengthSq() < 1e-4) _ru.set(1, 0, 0);
+      _ru.normalize(); _rw.crossVectors(_fd, _ru);
+    }
     for (let k = 0; k < n; k++) {
       const a = k / n * Math.PI * 2;
       _rp.copy(p).addScaledVector(_ru, Math.cos(a) * R).addScaledVector(_rw, Math.sin(a) * R);
@@ -1465,25 +1527,25 @@ export class Bubbles {
     b.done = !keep;
     if (!keep && !b.tint) { b.shell = true; b.quiet = !hitEnemy; }   // a plain bubble's film tears open (startShell); a miss is quieter
     const p = b.m.position;
-    const fire = b.tint === 'fire';
+    const fire = b.tint === 'fire', heavy = b.big || b.wake;   // heavy: a giant bubble or a Wake Bubble pops with the bigger flash, droplets and sound (looks only: b.big alone changes a splash's share)
     if (!fire) this.fx.puff(p, b.golden ? 0xffe8a0 : 0xdff4ff, b.r * 2.2, 0.25, b.tint ? 0.55 : LOOK.num('bubble-pop-puff', 0.2));   // a plain pop is mostly clear water, not a grey ball
     if (!hitEnemy) return;
     if (!fire) {
-      this.fx.impact(p, b.golden ? GOLD : b.tint ? EL[b.tint].glow : this.friendly, b.r * (b.big ? 2.6 : 1.8), b.big ? 12 : 6);   // a cool flash and sparks
+      this.fx.impact(p, b.golden ? GOLD : b.tint ? EL[b.tint].glow : this.friendly, b.r * (heavy ? 2.6 : 1.8), heavy ? 12 : 6);   // a cool flash and sparks
       // pop: a splash of droplets, a plip, a tiny kick
-      if (b.tint || b.big) this.fx.burst(p, b.tint ? ['#ffffff', '#' + EL[b.tint].color.toString(16).padStart(6, '0')] : ['#dff4ff', '#9fd8ff', '#ffffff'], (b.big ? 10 : 4) * (!b.tint && this.fx.showcase ? 2 : 1), b.r * 0.35, 0.25, p.y - 0.03);
+      if (b.tint || heavy) this.fx.burst(p, b.tint ? ['#ffffff', '#' + EL[b.tint].color.toString(16).padStart(6, '0')] : ['#dff4ff', '#9fd8ff', '#ffffff'], (heavy ? 10 : 4) * (!b.tint && this.fx.showcase ? 2 : 1), b.r * 0.35, 0.25, p.y - 0.03);
       else this.dropletRing(b, p);
-      if (!b.tint && this.fx.showcase) this.fx.ring(p, b.golden ? GOLD : 0xdff4ff, b.r * (b.big ? 4 : 3), 0.3);   // the film bursting outward (the pick screen's stage only)
+      if (!b.tint && this.fx.showcase) this.fx.ring(p, b.golden ? GOLD : 0xdff4ff, b.r * (heavy ? 4 : 3), 0.3);   // the film bursting outward (the pick screen's stage only)
       if (b.tint && b.tint !== 'wind') {   // each element lands its own way (ice: its shards skip off the floor under it)
         const floor = b.tint === 'ice' || b.tint === 'acid' || b.tint === 'poison' ? this.world.castAll(p.clone(), _down, 0.5)?.point.y ?? p.y - 0.05 : undefined;
         this.looks.contact(b.tint, p, b.r, floor); sfx.elementHit(b.tint);
       }
-      else if (!b.elems.has('wind')) sfx.pop(b.big);
+      else if (!b.elems.has('wind')) sfx.pop(heavy);
       // the wet mark it leaves on the floor, fading (only a plain bubble's: an Element's colour
       // on the floor would look like an acid puddle)
-      if (!b.tint) this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (b.big ? 2.2 : 1.6));
+      if (!b.tint) this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (heavy ? 2.2 : 1.6));
     }
-    juice.feel(b.big ? 'hit-big' : 'hit');
+    juice.feel(heavy ? 'hit-big' : 'hit');
     const el = b.elems;
     if (!b.splashed) this.splash(b);
     const E = this.enemies, c = this._c;
