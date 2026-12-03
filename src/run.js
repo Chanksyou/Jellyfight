@@ -1643,7 +1643,7 @@ export class Run {
   // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
   burnDraft(LB, ep) {
     const P = this.player.position, L = this.bubbles.looks, blue = L.isBlue(ep), F = L.firePalette(blue), fx = this.fx;
-    if (!juice.calm) fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing
+    fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing (kept in Reduce effects: it is the reach)
     let lit = 0;
     for (const e of this.gadgets.near(P, LB.radius)) {
       this.bubbles.ignite(e, this.power * 2.5, ep);

@@ -1057,8 +1057,8 @@ export class Gadgets {
   // ring look="fire" (Inferno): the ring of flame out to its real reach, a flash and a burst of fire at the middle, embers thrown out
   // across it, a boom. Nothing here touches the sting: that follows in fire()
   infernoRing(ef, { feet, center, pulse }, col, blue) {
-    const fx = this.fx, F = this.bubbles?.looks, k = LOOK.num('fire-inferno-flash', 0.7);
-    if (!juice.calm) fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);
+    const fx = this.fx, F = this.bubbles?.looks, k = LOOK.num('fire-inferno-flash', 0.25);
+    fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);   // (kept in Reduce effects: it is the reach)
     fx.impact(center, col, ef.radius * k, 10);
     F?.fireDeath(center, ef.radius * LOOK.num('fire-inferno-burst', 0.45), blue);
     if (F && !fx.low() && !juice.calm) {
@@ -1086,7 +1086,7 @@ export class Gadgets {
     for (let i = 1; i <= 4; i++) for (let j = -1; j <= 1; j++) F?.fireBurn(_to.copy(dir).applyAxisAngle(UP, j * half * 0.75).multiplyScalar(ef.range * i / 4).add(center), 0.008 + 0.005 * i, { blue });
     if (F && !juice.calm) for (const side of [-1, 1]) {   // two crisp streaks along the cone's sides, so its angle and reach read even in a crowd
       _to.copy(dir).applyAxisAngle(UP, side * half).multiplyScalar(ef.range * LOOK.num('fire-edge-reach', 0.9)).add(center);
-      this.looks.streak(center, _to, F.firePalette(blue).flame, LOOK.num('fire-edge-streak', 0.0013), LOOK.num('fire-edge-life', 0.16));
+      this.looks.streak(center, _to, F.firePalette(blue).flame, LOOK.num('fire-edge-streak', 0.003), LOOK.num('fire-edge-life', 0.16));
     }
     let hit = 0;
     for (const e of near) {

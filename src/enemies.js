@@ -529,7 +529,6 @@ export class Enemies {
     if (!feedback.tick && !feedback.pass) {   // (a Cradle pass is plain: no status-damage or fresh-damage) status-damage: a hit on a bug with a status does more (Shatter thaws it)
       const k = this.statusMore(e, feedback.by), blast = this._blast, share = this._blastDmg;
       amount *= k;
-      if (this._burnMore && !feedback.soft) this.bonusSign(e, 'melt');   // (a Burn tick never gets here: it is a tick, and bonusSign allows 5 a second)
       if (k !== 1 && this._thaw) { this.shatter(e); color = '#ffffff'; }
       if (blast) this.statusBlast(e, blast, amount * share);
       const M = this.mods, H = e.proxy || e;   // fresh-damage (Rolling Pin): a hit on something still near full Health
@@ -538,6 +537,7 @@ export class Enemies {
         amount *= 1 + M.closeMore;
         if (!feedback.soft) this.bonusSign(e, 'close');
       }
+      if (this._burnMore && !feedback.soft) this.bonusSign(e, 'melt');   // Melt, after the others so it never takes their slot (a Burn tick never gets here: it is a tick, and bonusSign allows 5 a second)
       const Hi = M?.highDamage, up = Hi && this.player?.position ? this.player.position.y - e.pos.y : 0;   // high-damage (Step Stool): every whole step your feet are above the bug's
       if (Hi && up >= Hi.step) {
         amount *= 1 + Math.min(Hi.most, Math.floor(up / Hi.step + 1e-6) * Hi.per);

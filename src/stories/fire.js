@@ -268,7 +268,7 @@ const glowOf = (glow, size) => glow.filter((c) => c[2] === size).map((c) => c[1]
 const hex = (c) => c.getHexString();
 
 story('attack/fire-fanned-flames-landing', {
-  about: 'Fanned Flames: a landing from a jump draws a ring of flame out to its real 8 cm reach (over nothing too), throws embers off it, licks flame on each bug it lights and whooshes; a step down shows nothing; with Blue Flame all of it is blue; Low graphics keeps the ring and the whoosh, drops the embers; Reduce effects drops the ring. Which bugs catch fire and the Burn they get are unchanged.',
+  about: 'Fanned Flames: a landing from a jump draws a ring of flame out to its real 8 cm reach (over nothing too), throws embers off it, licks flame on each bug it lights and whooshes; a step down shows nothing; with Blue Flame all of it is blue; Low graphics keeps the ring and the whoosh, drops the embers; Reduce effects keeps the ring (it is the reach) and drops the embers. Which bugs catch fire and the Burn they get are unchanged.',
   setup() { setupFight({ bubbles: false, lash: false }); G().run.upgrades = ['fannedFlames']; withElement('fire'); roachAt(0.04, 0); roachAt(0.3, 0); step(2); },
   play() {
     const { run, player, enemies } = G(), B = run.bubbles, L = B.looks, fx = run.fx, [a, far] = enemies.list, fire = run.mods.element.fire, out = {};
@@ -289,7 +289,7 @@ story('attack/fire-fanned-flames-landing', {
       && x.launches.length === 1 && x.launches[0][0] === blue && Math.abs(x.launches[0][1] - x.r) < 1e-9 && x.ignited.length === 1 && x.ignited[0] && x.burning[0] && !x.burning[1] && x.flare === 1;
     return ok(shown(o, false) && shown(b, true) && o.palette[0] !== b.palette[0] && o.edge !== b.edge
       && !st.rings && !st.embers.length && !st.flare && !st.ignited.length
-      && out.low.rings === 1 && out.low.embers.length === 0 && out.low.flare === 1 && out.calm.rings === 0 && out.calm.embers.length === 0 && out.calm.ignited[0], out);
+      && out.low.rings === 1 && out.low.embers.length === 0 && out.low.flare === 1 && out.calm.rings === 1 && out.calm.embers.length === 0 && out.calm.ignited[0], out);
   },
 });
 
