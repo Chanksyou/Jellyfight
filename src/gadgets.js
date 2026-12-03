@@ -1098,7 +1098,7 @@ export class Gadgets {
       if (!e.T?.fly && !e.dead) bus.emit('knockback', { targetId: e.id, dir: dir.clone(), force: knockFor(power * ef.dmg) });
       if (!e.dead) B?.ignite(e, power * 2.5, mods?.element?.fire);   // power is Attack damage x 1.8; Burn's is x 4.5
     }
-    if (hit) { sfx.fireLaunch(1.4); sfx.fire(1.2); pulse?.(0.3); juice.feel('hit'); }   // feedback follows a hit: an empty cone only flickers
+    if (hit) { sfx.fireFlare(1.4); sfx.fire(1.2); pulse?.(0.3); juice.feel('hit'); }   // feedback follows a hit: an empty cone only flickers
   }
 
   // bomb-on-hit (Pop Rocks): stick a bomb to a bug; after `fuse` s (or on its death) it blasts nearby bugs
