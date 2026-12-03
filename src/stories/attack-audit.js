@@ -103,7 +103,7 @@ export const AUDIT = {
     'percent-dot', 'spread-on-touch', 'split-on-hit', 'heal',   // Poison Attack upgrades: damage over time, Poison passing on, the attack's own shots split (audited with it), healing
     'random-status', 'wish', 'next-attack',   // Glitter Attack upgrades: statuses on the bomb's own burst, a level-up, a bigger next bomb (the bomb is audited above)
     'pushed-hits', 'glide',   // Wind Attack upgrades: a gust's shove carrying on into the bugs it meets (audited with the gust), and drifting down in the air (movement)
-    'trap-on-hit', 'homing', 'wobble', 'focus-ramp', 'pop-chain', 'range-pop', 'orbit-misses',   // Normal Attack upgrades: how the bubble flies and what its hit does; the bubble is audited above, and a trap bubble, a chained or wider splash and an orbiting bubble reuse its pop, puff and sound
+    'trap-on-hit', 'homing', 'wobble', 'focus-ramp', 'pop-chain', 'big-splash', 'travel-boost', 'orbit-misses',   // Normal Attack upgrades: how the bubble flies and what its hit does; the bubble is audited above, and a trap bubble, a chained or wider splash and an orbiting bubble reuse its pop, puff and sound
     'charged-shot',   // Lightning and Prism Attack upgrades: a charge for the lightning shot or the Light Beam (audited with that shot)
     'next-crits',   // Prism's Whiteout: the next hits Crit (the beam's own Crit, audited with it)
     'lucky-rolls',   // Lucky Cat: a second try at your chances (chance.js), no attack of its own

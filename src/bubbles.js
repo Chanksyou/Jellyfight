@@ -6,8 +6,8 @@
 // splash, and pop harmlessly on walls or when they run out of range. Treasures hook in here.
 //
 // Normal's Attack upgrades (content/upgrades.kdl, docs/jelly-types/types/normal.md) shape the bubble's flight:
-// homing (seek), wobble, ricochet off walls, orbit-misses (orbit), range-pop (end), pop-chain (chain),
-// trap-on-hit (trapBug), focus-ramp (ramp) and share's free Attacks (Double Bubble).
+// homing (seek), wobble, ricochet off walls, orbit-misses (orbit), big-splash (splash), pop-chain (chain),
+// trap-on-hit (trapBug), focus-ramp (ramp), travel-boost (strike) and share's free Attacks (Double Bubble).
 //
 // Element treasures are attacks of their own (elementVolley): each element you own fires its own
 // projectile on its own timer, at the nearest enemy, separate from the bubbles:
@@ -945,10 +945,8 @@ export class Bubbles {
     b.vel.set((o.x + Math.cos(a) * O.r - p.x) / dt, THREE.MathUtils.clamp((o.y + O.dy - p.y) / dt, -b.speed, b.speed), (o.z + Math.sin(a) * O.r - p.z) / dt);
   }
 
-  // a bubble that ran out of Range or a lap: range-pop makes its splash wider, then it pops
+  // a bubble that ran out of Range or a lap: it pops
   end(b, stats, mods) {
-    const R = mods.rangePop;
-    if (R && !b.splashed && !b.tint) { this.splash(b, R.splash); sfx.pop(true); }
     this.pop(b, null, stats, mods);
   }
 
@@ -988,6 +986,7 @@ export class Bubbles {
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     if (mods.focusRamp) dmg *= 1 + this.ramp(e, mods.focusRamp);
+    if (mods.travelBoost) dmg *= 1 + mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;   // travel-boost (Weeby)
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
       lucky = rollChance(mods.rollDamage.chance, mods);
@@ -1299,9 +1298,11 @@ export class Bubbles {
 
   // splash: a share of the damage to everything close by (Glitter: twice as wide, harder). Once a
   // bubble: where it pops, or where a piercing one first hits
-  // wide: a multiple of the usual radius (range-pop); flat: every bug takes this many times the bubble's damage in place of the usual share (pop-chain)
+  // wide: a multiple of the usual radius (big-splash); flat: every bug takes this many times the bubble's damage in place of the usual share (pop-chain)
   splash(b, wide = 1, flat = 0) {
     b.splashed = true;
+    const BS = !b.tint && !flat && this.mods?.bigSplash;   // big-splash (Big Finish): a wider splash for the whole hit
+    if (BS) { wide *= BS.reach / SPLASH; flat = BS.dmg; }
     if (b.elems.has('poison')) { this.poisonBurst(b); return; }
     const p = b.m.position, glitter = b.elems.has('glitter');
     const splash = SPLASH * (b.r / RADIUS) * (glitter ? b.ep?.width ?? 2.2 : 1) * wide, E = this.enemies, c = this._c;

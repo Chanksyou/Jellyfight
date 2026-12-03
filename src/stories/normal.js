@@ -1,5 +1,5 @@
-// Stories: Normal's 12 Attack upgrades (content/upgrades.kdl, docs/jelly-types phase P8n) and the words
-// they brought: trap-on-hit, homing, pop-chain, wobble, focus-ramp, range-pop, orbit-misses, and new
+// Stories: Normal's 10 Attack upgrades (content/upgrades.kdl, docs/jelly-types phase P8n) and the words
+// they brought: trap-on-hit, homing, pop-chain, wobble, focus-ramp, big-splash, travel-boost, orbit-misses, and new
 // props on stat (no-penalty), rebound (walls-only) and echo-bubble (on="kill"). Popcorn says it with
 // split-on-hit, which Split Blob brought (src/stories/poison.js).
 import { bus } from '../events.js';
@@ -10,7 +10,7 @@ import { CONTENT, compileMods, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { G, V, offs, ok, record, roachAt, setupFight, spy, step, story, stub, tp } from './kit.js';
 
-const NORMAL_POOL = ['doubleBubble', 'popcorn', 'bubbleTrap', 'bigBubble', 'homing', 'popChain', 'wobble', 'ricochet', 'bubbleChain', 'rapidPop', 'bigFinish', 'orbit'];
+const NORMAL_POOL = ['doubleBubble', 'popcorn', 'bubbleTrap', 'bigBubble', 'homing', 'wobble', 'bubbleChain', 'rapidPop', 'bigFinish', 'weeby'];
 
 // the run's combined effects become what it owns (and its jelly's own) plus these words, until the story ends
 function withWords(src) {
@@ -200,39 +200,35 @@ story('treasures/pop-chain-damage-lands-at-once', {
   },
 });
 
-// one bubble flies out to the end of its Range: where it popped and whether it splashed wide
-function farthest() {
+// a bubble blown at a bug, and a second bug `side` m to the side of it: what each bug took, and the splash's
+function splashed(side = 0.05) {
   clean();
-  const dir = open(0.7), blows = spy(G().run.bubbles, 'splash'), b = shoot({ dir });
-  const { popped } = follow(b);
-  return { popped, wide: blows.map((c) => c[1] ?? 1) };
+  const first = bell().add(V(0, 0, -0.1)), a = bugAt(first), c = bugAt(first.clone().add(V(side, 0, 0)));
+  const log = record('damage_taken');
+  follow(shoot({ target: a }));
+  return took(log, c);
 }
-// the point a plain bubble pops at (the end of its Range), found by flying one
-function flown() {
-  clean();
-  const dir = open(0.7);
-  return { dir, popped: follow(shoot({ dir })).popped };
-}
-// fly the same bubble again with a bug 7.5 cm off where it pops, across its line: what the bug took, and how wide each splash was
-function acrossFrom(ref) {
-  clean();
-  const e = bugAt(ref.popped.clone().add(V(-ref.dir.z, 0, ref.dir.x).multiplyScalar(0.075))), log = record('damage_taken'), splashes = spy(G().run.bubbles, 'splash');
-  follow(shoot({ dir: ref.dir }));
-  return { dmg: took(log, e), wide: splashes.map((c) => c[1] ?? 1) };
-}
-story('treasures/range-pop', {
-  about: 'range-pop 2: a bubble that flies to the end of its Range without hitting anything pops in a splash twice as wide, hurting a bug 7.5 cm to the side that a plain splash (2.6 cm) would miss; a bubble that hits a bug splashes as usual; splash=1 is a mistake.',
+story('treasures/big-splash', {
+  about: 'big-splash 0.05: a bubble that pops on a bug splashes every other bug within 5 cm for the whole hit (7), where a plain splash reaches 2.6 cm and does 0.4x; a bug 12 cm off takes nothing; reach=0 is a mistake.',
   setup() { calm(); },
   play() {
-    const ref = flown(), plain = acrossFrom(ref);
-    withWords('range-pop 2');
-    const on = acrossFrom(ref);
-    // a hit on a bug is an ordinary splash
+    const plain = splashed();
+    withWords('big-splash 0.05');
+    const on = splashed(), far = splashed(0.12);
+    return ok(!plain.length && on.length === 1 && on[0][0] === 7 && on[0][1] === 'splash' && !far.length && !!mistake('big-splash 0'), { plain, on, far });
+  },
+});
+
+story('treasures/travel-boost', {
+  about: 'travel-boost 0.1: a hit does 10% more for every 2 cm its bubble flew before it landed: 6, 9 and 12 for a bubble that flew 0, 10 and 20 cm; step=0 is a mistake.',
+  setup() { calm(); },
+  play() {
+    withWords('travel-boost 0.1');
     clean();
-    const near = bugAt(bell().add(V(0, 0, -0.1))), splashes = spy(G().run.bubbles, 'splash');
-    follow(shoot({ target: near }));
-    const hitWide = splashes.map((c) => c[1] ?? 1);
-    return ok(!plain.wide.length && !plain.dmg.length && on.wide.join() === '2' && on.dmg.length === 1 && on.dmg[0][0] === 2.8 && hitWide.join() === '1' && !!mistake('range-pop 1'), { plain, on, hitWide });
+    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('damage_taken');
+    for (const travel of [0, 0.1, 0.2]) hit(a, 6, { travel });
+    const seq = took(log, a).map(([x]) => x);
+    return ok(seq.join() === '6,9,12' && !!mistake('travel-boost 0'), { seq });
   },
 });
 
@@ -340,21 +336,19 @@ story('treasures/stat-no-penalty', {
 
 // ------------------------------------------------------------------ the upgrades
 const SAYS = {
-  doubleBubble: (m) => m.freeAttacks === 1 && m.stats.add.bubbles === 1,
-  popcorn: (m) => m.split?.count === 3 && m.split.dmg === 0.35,
+  doubleBubble: (m) => m.freeAttacks === 0 && m.stats.add.bubbles === 1,
+  popcorn: (m) => m.split?.count === 3 && m.split.dmg === 0.4,
   bubbleTrap: (m) => m.trap?.chance === 0.5 && m.trap.time === 1.5,
-  bigBubble: (m) => m.stats.pct.bubbleSize === 100,
-  homing: (m) => m.homing?.turn === 5,
-  popChain: (m) => m.popChain?.dmg === 0.6,
-  wobble: (m) => m.wobble?.width === 0.02,
-  ricochet: (m) => m.ricochet === 3 && !m.rebound,
+  bigBubble: (m) => m.stats.pct.bubbleSize === 300,
+  homing: (m) => m.homing?.turn === 5 && m.stats.pct.bubbleDamage === 30,
+  wobble: (m) => m.wobble?.width === 0.03 && m.bubbles.pierce === 3,
   bubbleChain: (m) => m.bubbles.echo?.onKill === true && m.bubbles.echo.dmg === 1,
-  rapidPop: (m) => m.focusRamp?.step === 0.2 && m.focusRamp.most === 2,
-  bigFinish: (m) => m.rangePop?.splash === 2,
-  orbit: (m) => m.orbitMisses === true,
+  rapidPop: (m) => m.focusRamp?.step === 0.15 && m.focusRamp.most === 1.2,
+  bigFinish: (m) => m.bigSplash?.reach === 0.05 && m.bigSplash.dmg === 1,
+  weeby: (m) => m.travelBoost?.step === 0.1 && m.travelBoost.per === 0.02,
 };
 story('upgrades/normal-pool', {
-  about: 'Normal has exactly 12 Attack upgrades, each setting what its text says (Double Bubble\'s free Attack, Popcorn\'s 3 splits, Orbit, …) and nothing before it is taken; a Normal run is offered only those, all 12 of them, and a Fire run none of them.',
+  about: 'Normal has exactly 10 Attack upgrades, each setting what its text says (Double Bubble\'s extra Attack, Popcorn\'s 3 splits, Weeby, …) and nothing before it is taken; a Normal run is offered only those, all 10 of them, and a Fire run none of them.',
   setup() { setupFight({ types: 'normal' }); },
   play() {
     const { run } = G(), wrong = [], pool = CONTENT.upgrades.filter((u) => u.jelly === 'normal').map((u) => u.id);
@@ -368,13 +362,13 @@ story('upgrades/normal-pool', {
     const offered = new Set();
     stub(run.ui, 'choose', (title, sub, choices) => choices.forEach((c) => offered.add(c.id)));
     for (let i = 0; i < 60; i++) run.pickUpgrade({ id: 2 }, () => {});
-    const own = [...offered].every((id) => NORMAL_POOL.includes(id)) && offered.size === 12;
+    const own = [...offered].every((id) => NORMAL_POOL.includes(id)) && offered.size === 10;
     setupFight({ types: 'fire' });
     const fireOffered = new Set();
     stub(G().run.ui, 'choose', (title, sub, choices) => choices.forEach((c) => fireOffered.add(c.id)));
     for (let i = 0; i < 40; i++) G().run.pickUpgrade({ id: 2 }, () => {});
     const clean2 = [...fireOffered].every((id) => !NORMAL_POOL.includes(id));
-    return ok(!wrong.length && pool.length === 12 && pool.every((id) => NORMAL_POOL.includes(id)) && own && clean2, { wrong, pool: pool.length, own, offered: offered.size, clean: clean2 });
+    return ok(!wrong.length && pool.length === 10 && pool.every((id) => NORMAL_POOL.includes(id)) && own && clean2, { wrong, pool: pool.length, own, offered: offered.size, clean: clean2 });
   },
 });
 
@@ -382,23 +376,23 @@ story('upgrades/normal-pool', {
 const upgrade = (id, about, setup, play) => story('upgrades/' + id, { about, setup, play });
 const live = () => setupFight({ types: 'normal' });
 
-upgrade('doubleBubble', 'Double Bubble: the Normal jelly blows 2 bubbles side by side and both do full Attack damage (7, not 5.25); the Attacks stat reads 2.', live, () => {
+upgrade('doubleBubble', 'Double Bubble: the Normal jelly blows 2 bubbles side by side and each does 25% less Attack damage (5.25, not 7); the Attacks stat reads 2.', live, () => {
   const { run } = G(), B = run.bubbles;
   give(['doubleBubble']);
   roachAt(0, -0.1);
   const blows = spy(B, 'blow');
   step(60 * 3);
   const dmg = [...new Set(blows.map((c) => +c[2].dmg.toFixed(2)))];
-  return ok(run.S.bubbles === 2 && dmg.join() === '7' && blows.length >= 4 && blows.length % 2 === 0, { bubbles: run.S.bubbles, dmg, blows: blows.length });
+  return ok(run.S.bubbles === 2 && dmg.join() === '5.25' && blows.length >= 4 && blows.length % 2 === 0, { bubbles: run.S.bubbles, dmg, blows: blows.length });
 });
 
-upgrade('popcorn', 'Popcorn: every bubble that pops on a bug splits into 3 small ones for 35% of its damage each, which fly on and never split again.', live, () => {
+upgrade('popcorn', 'Popcorn: every bubble that pops on a bug splits into 3 small ones for 40% of its damage each, which fly on and never split again.', live, () => {
   const { run } = G();
   give(['popcorn']);
   const a = roachAt(0, -0.08), log = record('damage_taken'), blows = spy(run.bubbles, 'blow');
   step(60 * 2);
   const full = run.S.bubbleDamage, parents = log.filter((d) => d.targetId === a.id && d.source === 'bubble' && Math.abs(d.amount - full) < 1e-9).length;
-  const halves = blows.filter((c) => Math.abs(c[2].dmg - full * 0.35) < 1e-9).length;
+  const halves = blows.filter((c) => Math.abs(c[2].dmg - full * 0.4) < 1e-9).length;
   return ok(parents >= 2 && halves === 3 * parents, { parents, halves });
 });
 
@@ -411,42 +405,28 @@ upgrade('bubbleTrap', 'Bubble Trap: about 1 hit in 2 traps the bug in a bubble f
   return ok(traps.length >= 60 && traps.length <= 100 && times.size === 1 && times.has(1.5), { traps: traps.length });
 });
 
-upgrade('bigBubble', 'Big Bubble: Attack size is 100% bigger, so each bubble is 2 times as wide (and its splash with it).', live, () => {
+upgrade('bigBubble', 'Big Bubble: Attack size is 300% bigger, so each bubble is 4 times as wide (and its splash with it).', live, () => {
   const { run } = G(), B = run.bubbles, RADIUS = 0.0065;
   const before = run.S.bubbleSize;
   give(['bigBubble']);
   roachAt(0, -0.1);
   step(40);
   const b = B.list[0];
-  return ok(before === 1 && Math.abs(run.S.bubbleSize - 2) < 1e-9 && b && Math.abs(b.r - RADIUS * 2) < 1e-6, { before, size: run.S.bubbleSize, r: b?.r });
+  return ok(before === 1 && Math.abs(run.S.bubbleSize - 4) < 1e-9 && b && Math.abs(b.r - RADIUS * 4) < 1e-6, { before, size: run.S.bubbleSize, r: b?.r });
 });
 
-upgrade('homing', 'Homing: a bubble flying past a bug 6 cm off its line curves in and hits it, where it missed before; it keeps its speed.', calm, () => {
-  const off = passBy();
+upgrade('homing', 'Homing: a bubble flying past a bug 6 cm off its line curves in and hits it, where it missed before; it keeps its speed; Attack damage is 30% higher (9.1, not 7).', calm, () => {
+  const { run } = G(), off = passBy(), before = run.S.bubbleDamage;
   give(['homing']);
   const on = passBy();
-  return ok(!off.hit && on.hit && Math.abs(on.speed - 0.57) < 0.01, { off, on });
+  return ok(!off.hit && on.hit && Math.abs(on.speed - 0.57) < 0.01 && before === 7 && Math.abs(run.S.bubbleDamage - 9.1) < 1e-9, { off, on, before, now: run.S.bubbleDamage });
 });
 
-upgrade('popChain', 'Pop Chain: a bubble popping on a bug pops the bubbles within 4 cm of it, and theirs in turn, each in a splash for 60% of its damage; one 20 cm off stays.', calm, () => {
-  const off = chain();
-  give(['popChain']);
-  const on = chain();
-  return ok(!off.nb.length && three(on), { off, on });
-});
-
-upgrade('wobble', 'Wobble: bubbles swing about 2 cm to either side of their line as they fly.', calm, () => {
+upgrade('wobble', 'Wobble: bubbles swing about 3 cm to either side of their line as they fly, and one bubble pops on up to 3 bugs.', calm, () => {
   const off = swing();
   give(['wobble']);
   const on = swing();
-  return ok(off < 0.001 && on > 0.02 && on < 0.045, { off, on });
-});
-
-upgrade('ricochet', 'Ricochet: a bubble that hits a wall glances off it and flies on, once, where it used to pop.', calm, () => {
-  const off = glance();
-  give(['ricochet']);
-  const on = glance();
-  return ok(off && !off.alive && on && on.bounces === 1 && on.alive && on.turned && on.stillFlying, { off, on });
+  return ok(off < 0.001 && on > 0.03 && on < 0.068 && G().run.mods.bubbles.pierce === 3, { off, on });
 });
 
 upgrade('bubbleChain', 'Bubble Chain: a bubble that kills its bug flies on to the next one within 20 cm, and so on down a line; one that does not kill fires nothing.', calm, () => {
@@ -456,27 +436,34 @@ upgrade('bubbleChain', 'Bubble Chain: a bubble that kills its bug flies on to th
   return ok(off === '100' && kill === '111' && noKill === '100', { off, kill, noKill });
 });
 
-upgrade('rapidPop', 'Rapid Pop: each hit in a row on the same bug does 20% more, up to +200%: 7, 8.4, 9.8, 11.2, then 21 a hit.', live, () => {
+upgrade('rapidPop', 'Rapid Pop: each hit in a row on the same bug does 15% more, up to +120%: 7, 8.05, 9.1, 10.15, then 15.4 a hit from the 9th.', live, () => {
   const { run } = G();
   give(['rapidPop']);
   const a = roachAt(0, -0.1), log = record('damage_taken');
   step(60 * 8);
-  const seq = log.filter((d) => d.targetId === a.id && d.source === 'bubble').map((d) => +d.amount.toFixed(3)), want = [7, 8.4, 9.8, 11.2, 12.6, 14, 15.4, 16.8, 18.2, 19.6, 21];
-  return ok(seq.length > 11 && want.every((x, i) => Math.abs(seq[i] - x) < 0.01) && seq.slice(10).every((x) => Math.abs(x - 21) < 0.01) && run.S.bubbleDamage === 7, { seq });
+  const seq = log.filter((d) => d.targetId === a.id && d.source === 'bubble').map((d) => +d.amount.toFixed(3)), want = Array.from({ length: 12 }, (_, i) => 7 * (1 + Math.min(1.2, 0.15 * i)));
+  return ok(seq.length > 11 && want.every((x, i) => Math.abs(seq[i] - x) < 0.01) && run.S.bubbleDamage === 7, { seq });
 });
 
-upgrade('bigFinish', 'Big Finish: a bubble that flies to the end of its Range and pops in the air splashes twice as wide, hurting a bug 7.5 cm off that a plain splash would miss.', calm, () => {
-  const ref = flown(), off = acrossFrom(ref);
+upgrade('bigFinish', 'Big Finish: a bubble that pops on a bug splashes the other bugs within 5 cm for the whole hit (7), where a plain splash reached 2.6 cm for 0.4x.', calm, () => {
+  const off = splashed();
   give(['bigFinish']);
-  const on = acrossFrom(ref);
-  return ok(!off.dmg.length && on.dmg.length === 1 && on.dmg[0][0] === 2.8, { off, on });
+  const on = splashed();
+  return ok(!off.length && on.length === 1 && on[0][0] === 7, { off, on });
 });
 
-upgrade('orbit', 'Orbit: a bubble that reaches the end of its Range without popping circles you once instead, and hits a bug standing on its ring.', calm, () => {
-  const off = lap();
-  give(['orbit']);
-  const first = lap(), on = lap(first.path[Math.round(first.path.length * 0.6)]);
-  return ok(off.frames < 80 && first.frames > 250 && on.hit.length === 1 && on.hit[0][1] === 'bubble', { off: off.frames, frames: first.frames, on: on.hit });
+upgrade('weeby', 'Weeby: a bubble that flew 17 cm before it hit does about 70% more than one that flew 2 cm; Attack damage itself stays 7.', calm, () => {
+  const { run } = G();
+  const flightHit = (z) => {
+    clean();
+    const e = bugAt(bell().add(V(0, 0, z))), log = record('damage_taken');
+    follow(shoot({ target: e }));
+    return took(log, e).filter(([, src]) => src === 'bubble').map(([x]) => x)[0];
+  };
+  const offNear = flightHit(-0.04), offFar = flightHit(-0.2);
+  give(['weeby']);
+  const near = flightHit(-0.04), far = flightHit(-0.2);
+  return ok(offNear === 7 && offFar === 7 && near > 7 && near < 8.5 && far > 11 && far < 14 && run.S.bubbleDamage === 7, { offNear, offFar, near, far });
 });
 
 story('treasures/flight-combos', {
