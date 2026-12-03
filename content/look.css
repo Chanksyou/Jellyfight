@@ -327,7 +327,7 @@
   --treasure-dartboard: #ff9cc4;     /* Dartboard: the sight of dots round the bug hit in a row */
   --treasure-dartboard-core: #fff2cc; /* Dartboard: its core dot, the sight at its most, BULLSEYE */
   --dart-sight-dots: 8;              /* Dartboard: dots in its sight */
-  --dart-sight-dot: 0.006;           /* Dartboard: each dot's size (m) */
+  --dart-sight-dot: 0.014;           /* Dartboard: each dot's size (m) */
   --dart-sight-steps: 4;             /* Dartboard: hits in a row over which the sight closes from 1.5x to 1x the bug */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
   --buff-air: #dff6ff;               /* Dry Sock (any while airborne): the wisps and wind off the bell */
@@ -1651,7 +1651,7 @@
   --bleed: #ff2a4a;             /* bleeding (a mosquito's bite): the drops dripping off the jelly while it lasts, and its BLEED */
   --bleed-tick-light: #ffb8c4;  /* the Letter Opener's Bleed ticks: the paler of its falling drops (the other is --bleed) */
   --bleed-tick-text: #ff7a8a;   /* the Letter Opener's Bleed ticks: their damage numbers (venom's stay green) */
-  --bleed-tick-drop: 0.0022;    /* the Letter Opener's Bleed ticks: drop size (m) */
+  --bleed-tick-drop: 0.0035;    /* the Letter Opener's Bleed ticks: drop size (m) */
   --bleed-drip: 0.22;           /* seconds between drips with one bleed running (faster with more, up to 3x) */
   --bleed-drop: 0.16;           /* how big each drop is, x the jelly's radius */
   --drain-drip: 0.4;            /* Bloody Fangs (health-drain): seconds between the red drops falling off the bell */

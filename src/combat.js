@@ -47,6 +47,7 @@ export class Lash {
     this.venomColor = new THREE.Color(LOOK.color('venom', '#8dff5a'));
     this.bleedDrops = [LOOK.color('bleed', '#ff2a4a'), LOOK.color('bleed-tick-light', '#ffb8c4')];
     this.bleedText = LOOK.color('bleed-tick-text', '#ff7a8a');
+    this.bleedGlow = new THREE.Color(this.bleedDrops[0]);
     this.traceColor = new THREE.Color(LOOK.color('lash-trace', '#2ee9ff'));
     this.impactColor = new THREE.Color(LOOK.color('lash-impact', '#5ff0ff'));
     this.strikeColor = new THREE.Color(LOOK.color('lash-strike', '#e9fdff'));
@@ -211,7 +212,10 @@ export class Lash {
       const c = this.enemies.center(e, this._b);
       const cut = V.style === 'bleed';
       bus.emit('damage_taken', { targetId: e.id, amount: V.stacks * V.perStack * 0.25, color: cut ? this.bleedText : '#b8ff8a', source: 'venom', feedback: { tick: true, soft: true } });
-      if (cut) this.fx.burst(c, this.bleedDrops, Math.min(4, 1 + V.stacks), LOOK.num('bleed-tick-drop', 0.0022), 0.2, e.pos.y);   // crimson drops falling off the cut
+      if (cut) {   // crimson drops falling off the cut, and a dull red glow on it
+        this.fx.burst(c, this.bleedDrops, Math.min(5, 2 + V.stacks), LOOK.num('bleed-tick-drop', 0.0035), 0.2, e.pos.y);
+        this.fx.glow.emit(c, this.bleedGlow, e.r * 1.6, e.r * 0.8, 0.25, 0.7);
+      }
       else this.fx.puff(c, this.venomColor.getHex(), 0.004 + V.stacks * 0.0012, 0.3);
     }
   }

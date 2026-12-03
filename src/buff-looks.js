@@ -128,13 +128,13 @@ export class BuffLooks {
     if (!quiet) F.spin += dt * (1 + 2 * k);
     const at = run.enemies.center(e, _a), cam = run.fx.camera, R = e.r * (1.5 - 0.5 * k) * (1 + 0.25 * F.kick) + 0.004;
     _v.set(1, 0, 0).applyQuaternion(cam.quaternion); _b.set(0, 1, 0).applyQuaternion(cam.quaternion);
-    const n = LOOK.num('dart-sight-dots', 8), size = LOOK.num('dart-sight-dot', 0.006), a0 = (F.max ? 0.95 : 0.55 + 0.3 * k);
+    const n = LOOK.num('dart-sight-dots', 8), size = LOOK.num('dart-sight-dot', 0.014), a0 = F.max ? 1 : 0.75 + 0.25 * k;
     for (let i = 0; i < n; i++) {
       const a = F.spin + (i / n) * Math.PI * 2;
       _p.copy(at).addScaledVector(_v, Math.cos(a) * R).addScaledVector(_b, Math.sin(a) * R);
       run.fx.glow.hold(_p, F.max ? this.dartCore : this.dart, size, a0);
     }
-    run.fx.glow.hold(at, this.dartCore, size * (1 + k + F.kick), 0.4 + 0.5 * k);
+    run.fx.glow.hold(at, this.dartCore, size * (1.2 + k + F.kick), 0.6 + 0.4 * k);
   }
 
   // Letter Opener: a cut that bleeds, a quick silver-crimson slash across the bug
