@@ -45,6 +45,8 @@ export class Lash {
     this.venom = new Map();       // venom word (Stinging Nettle): enemy -> { stacks, perStack (dps), t, tick }
     enemies.statuses.bleeding = (e) => this.venom.get(e)?.stacks || 0;   // status-damage & co. (words.js STATUSES)
     this.venomColor = new THREE.Color(LOOK.color('venom', '#8dff5a'));
+    this.bleedDrops = [LOOK.color('bleed', '#ff2a4a'), LOOK.color('bleed-tick-light', '#ffb8c4')];
+    this.bleedText = LOOK.color('bleed-tick-text', '#ff7a8a');
     this.traceColor = new THREE.Color(LOOK.color('lash-trace', '#2ee9ff'));
     this.impactColor = new THREE.Color(LOOK.color('lash-impact', '#5ff0ff'));
     this.strikeColor = new THREE.Color(LOOK.color('lash-strike', '#e9fdff'));
@@ -183,8 +185,10 @@ export class Lash {
 
   // venom: each stack burns its share every 0.25 s until the stacks run out
   // Bleed (the venom word's): n more stacks on e, each bleeding V.dps of the sting's damage a second
-  bleed(e, n, V, dmg) {
+  // style 'bleed' (a cut, the Letter Opener's): its ticks drip crimson drops, not green venom; it stays once set
+  bleed(e, n, V, dmg, style) {
     const B = this.venom.get(e) || { stacks: 0, tick: 0.25 };
+    if (style === 'bleed') B.style = 'bleed';
     B.stacks = Math.min(Math.max(B.stacks, V.stacks), B.stacks + n);
     B.perStack = Math.max(B.perStack || 0, V.dps * dmg);
     B.t = V.time;
@@ -195,7 +199,7 @@ export class Lash {
   copyBleed(from, to) {
     const V = this.venom.get(from), had = this.venom.get(to);
     if (!(V?.t > 0)) return false;
-    this.venom.set(to, { stacks: Math.max(V.stacks, had?.stacks ?? 0), perStack: Math.max(V.perStack, had?.perStack ?? 0), t: Math.max(V.t, had?.t ?? 0), tick: had?.tick ?? V.tick });
+    this.venom.set(to, { stacks: Math.max(V.stacks, had?.stacks ?? 0), perStack: Math.max(V.perStack, had?.perStack ?? 0), t: Math.max(V.t, had?.t ?? 0), tick: had?.tick ?? V.tick, style: had?.style || V.style });
     return true;
   }
 
@@ -205,8 +209,10 @@ export class Lash {
       if ((V.tick -= dt) > 0) continue;
       V.tick += 0.25;
       const c = this.enemies.center(e, this._b);
-      bus.emit('damage_taken', { targetId: e.id, amount: V.stacks * V.perStack * 0.25, color: '#b8ff8a', source: 'venom', feedback: { tick: true, soft: true } });
-      this.fx.puff(c, this.venomColor.getHex(), 0.004 + V.stacks * 0.0012, 0.3);
+      const cut = V.style === 'bleed';
+      bus.emit('damage_taken', { targetId: e.id, amount: V.stacks * V.perStack * 0.25, color: cut ? this.bleedText : '#b8ff8a', source: 'venom', feedback: { tick: true, soft: true } });
+      if (cut) this.fx.burst(c, this.bleedDrops, Math.min(4, 1 + V.stacks), LOOK.num('bleed-tick-drop', 0.0022), 0.2, e.pos.y);   // crimson drops falling off the cut
+      else this.fx.puff(c, this.venomColor.getHex(), 0.004 + V.stacks * 0.0012, 0.3);
     }
   }
 
