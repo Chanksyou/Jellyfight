@@ -182,7 +182,11 @@ export class Gadgets {
     // Chore List: a gold target over the marked bug
     const gold = LOOK.color('bounty', '#ffd23a');
     this.bountyMark = new THREE.Group();
-    this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.006).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: gold, toneMapped: false })));
+    const goldMat = new THREE.MeshBasicMaterial({ color: gold, toneMapped: false });
+    this.bountyMark.add(new THREE.Mesh(new THREE.OctahedronGeometry(LOOK.num('bounty-diamond', 0.016)).scale(1, 1.5, 1), goldMat));
+    // a gold target ring on the floor round the bug (a flat ring, so it reads from the usual angle); the Wanted bug's mark stays a teal ring over its head
+    this.bountyRing = new THREE.Mesh(new THREE.TorusGeometry(0.01, 0.0014, 6, 32).rotateX(Math.PI / 2), goldMat);
+    this.bountyMark.add(this.bountyRing);
     this.bountyMark.visible = false;
     this.group.add(this.bountyMark);
     // the Plunder Jelly's Wanted bug: a flat teal compass ring with four gold points turning over it (not the bounty's gold diamond)
@@ -318,6 +322,9 @@ export class Gadgets {
     if (b) {
       this.bountyMark.position.copy(b.pos).y += (b.T.fly ? b.r * 1.6 : b.r * 3.4) + (this.looks.quiet ? 0 : Math.sin(this.clock * 4) * 0.004);
       this.bountyMark.rotation.y += dt * 3;
+      const h = b.T.fly ? b.r * 1.6 : b.r * 3.4, rr = Math.max(b.r * LOOK.num('bounty-ring-scale', 2.4), 0.008) / 0.01;
+      this.bountyRing.position.y = -h;   // back down at the bug's feet (or body, for a flyer)
+      this.bountyRing.scale.setScalar(rr * (this.looks.quiet ? 1 : 1 + Math.sin(this.clock * 6) * 0.08));
     }
   }
   // wanted (the Plunder Jelly): now and then a bug is Wanted (an awake Elite first, with wanted-up elites=#true); run.js wantedKill pays it.
