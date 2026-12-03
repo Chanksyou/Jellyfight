@@ -284,8 +284,7 @@
   --tether-arm-time: 1.5;        /* s the 5th attack's shots have to land a hit and tie the beam */
   --gadget-swatter: #4fb8ff;     /* Fly Swatter: its head (a friendly blue mesh) */
   --bath-foam: #ff9ad8;          /* Bath Bomb: the ball, its reach on the floor and the foam column */
-  --bounty-diamond: 0.016;      /* Chore List diamond size (m) */
-  --bounty-ring-scale: 2.4;     /* Chore List floor ring radius, in bug radii */
+  --bounty-diamond: 0.016;      /* Chore List diamond and arrow size (m) */
   --bounty: #ffd23a;             /* Chore List: the gold target over the marked bug */
   --ghost: #b4ffd6;              /* Glow-in-the-Dark Star: the ghosts, glow-in-the-dark green (friendly, cool) */
   --slice: #f4fbff;              /* Pizza Cutter: the white slash that finishes a low bug */
