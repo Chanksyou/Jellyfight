@@ -320,7 +320,7 @@ upgrade "rapidPop" jelly="normal" name="Rapid Pop" icon="🥊" text="+15% damage
 upgrade "bigFinish" jelly="normal" name="Big Finish" icon="🎆" text="On a hit: a splash within 5 cm hits other bugs for 100% of the hit." {
     big-splash 0.05
 }
-upgrade "wakeBubbles" jelly="normal" name="Wake Bubbles" icon="💧" text="Every 2 m swum: a bubble stays behind for 4 s and pops on the first bug that touches it for 1x Attack damage." {
+upgrade "wakeBubbles" jelly="normal" name="Wake Bubbles" icon="💧" text="Every 2 m swum: a bubble stays behind for 4 s and pops on the first bug that touches it, hitting bugs within 6 cm for 4x Attack damage." {
     wake-bubble
 }
 upgrade "bubbleRing" jelly="normal" name="Bubble Ring" icon="⭕" text="Every 4th Attack: a bubble 3x as big goes through every bug, hitting each for 70% of the hit." {

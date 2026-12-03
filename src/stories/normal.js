@@ -186,7 +186,7 @@ function swim(m = 4.2) {
   for (let i = 1; i <= Math.round(m * 10); i++) { player.position.x = x0 + i * 0.1; step(1); }
 }
 story('treasures/wake-bubble', {
-  about: 'wake-bubble: every 2 m you swim leaves a bubble floating where you were (4.2 m leaves 2, standing still none); the first bug to touch one pops it for 1x Attack damage (7); an untouched one is gone after 4 s; dmg=0 is a mistake.',
+  about: 'wake-bubble: every 2 m you swim leaves a bubble floating where you were (4.2 m leaves 2, standing still none); the first bug to touch one pops it, and every bug within 6 cm, for 4x Attack damage (28); an untouched one is gone after 4 s; dmg=0 is a mistake.',
   setup() { calm(); },
   play() {
     const { run } = G(), B = run.bubbles, floating = () => B.list.filter((b) => b.life && !b.done);
@@ -197,11 +197,11 @@ story('treasures/wake-bubble', {
     const left = floating(), at = left.map((b) => b.m.position.clone());
     step(30);
     const stayed = left.every((b, i) => b.m.position.distanceTo(at[i]) < 0.01);
-    const e = bugAt(at[0]), log = record('damage_taken');
+    const e = bugAt(at[0]), side = bugAt(at[0].clone().add(V(0.05, 0, 0))), far = bugAt(at[0].clone().add(V(0.15, 0, 0))), log = record('damage_taken');
     step(6);
-    const hurt = took(log, e).filter(([, src]) => src === 'bubble');
+    const hurt = took(log, e).filter(([, src]) => src === 'bubble'), splashed = took(log, side), farHurt = took(log, far);
     step(60 * 5);
-    return ok(still === 0 && left.length === 2 && stayed && hurt.length === 1 && hurt[0][0] === 7 && !floating().length && !!mistake('wake-bubble dmg=0'), { still, left: left.length, stayed, hurt, after: floating().length });
+    return ok(still === 0 && left.length === 2 && stayed && hurt.length === 1 && hurt[0][0] === 28 && splashed.length === 1 && splashed[0][0] === 28 && !farHurt.length && !floating().length && !!mistake('wake-bubble dmg=0'), { still, left: left.length, stayed, hurt, splashed, farHurt, after: floating().length });
   },
 });
 
@@ -306,7 +306,7 @@ const SAYS = {
   bubbleChain: (m) => m.bubbles.echo?.onKill === true && m.bubbles.echo.dmg === 1,
   rapidPop: (m) => m.focusRamp?.step === 0.15 && m.focusRamp.most === 1.2,
   bigFinish: (m) => m.bigSplash?.reach === 0.05 && m.bigSplash.dmg === 1,
-  wakeBubbles: (m) => m.wakeBubble?.dmg === 1 && m.wakeBubble.every === 2 && m.wakeBubble.life === 4,
+  wakeBubbles: (m) => m.wakeBubble?.dmg === 4 && m.wakeBubble.reach === 0.06 && m.wakeBubble.every === 2 && m.wakeBubble.life === 4,
   bubbleRing: (m) => m.nth.some((n) => n.every === 4 && n.effects[0]?.size === 3 && n.effects[0].pierce === 99 && n.effects[0].dmg === 0.7),
   weeby: (m) => m.travelBoost?.step === 0.1 && m.travelBoost.per === 0.02,
 };
@@ -415,7 +415,7 @@ upgrade('bigFinish', 'Big Finish: a bubble that pops on a bug splashes the other
   return ok(!off.length && on.length === 1 && on[0][0] === 7, { off, on });
 });
 
-upgrade('wakeBubbles', 'Wake Bubbles: swimming 4.2 m leaves 2 bubbles behind that float for 4 s; the first bug to touch one takes a full 7.', calm, () => {
+upgrade('wakeBubbles', 'Wake Bubbles: swimming 4.2 m leaves 2 bubbles behind that float for 4 s; the first bug to touch one takes 28, and bugs within 6 cm of it too.', calm, () => {
   const { run } = G(), B = run.bubbles;
   swim();
   const off = B.list.filter((b) => b.life).length;
@@ -424,7 +424,7 @@ upgrade('wakeBubbles', 'Wake Bubbles: swimming 4.2 m leaves 2 bubbles behind tha
   const left = B.list.filter((b) => b.life && !b.done), e = bugAt(left[0]?.m.position ?? bell()), log = record('damage_taken');
   step(6);
   const hurt = took(log, e).filter(([, src]) => src === 'bubble').map(([x]) => x);
-  return ok(off === 0 && left.length === 2 && hurt.join() === '7', { off, left: left.length, hurt });
+  return ok(off === 0 && left.length === 2 && hurt.join() === '28', { off, left: left.length, hurt });
 });
 
 upgrade('bubbleRing', 'Bubble Ring: every 4th bubble is 3 times as big, goes through every bug and does 70% of the hit (4.9) to each; the rest are ordinary (7).', live, () => {

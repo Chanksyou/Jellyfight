@@ -354,7 +354,7 @@ export class Bubbles {
 
   // wake-bubble: a bubble left floating at `at` for W.life s, popping for W.dmg times Attack damage on the first bug that touches it
   leaveBubble(at, stats, W) {
-    this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life });
+    this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life, blast: W.reach });
   }
 
   // each of `n` Attacks side by side does this share of Attack damage (stats.js bubbleShare), the free
@@ -709,7 +709,7 @@ export class Bubbles {
     b.hit = hit; b.splashed = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
     b.wobble = Math.random() * 6; b.strike = o.strike || null; b.elems = elems; b.tint = o.tint;
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
-    b.done = false; b.rebound = undefined; b.returning = false; b.life = o.life || 0;   // life: s a bubble that hangs in the air lasts (wake-bubble)
+    b.done = false; b.rebound = undefined; b.returning = false; b.life = o.life || 0; b.blast = o.blast || 0;   // life: s a bubble that hangs in the air lasts (wake-bubble)
     b.seeking = false; b.seekT = 0; b.bounces = 0; b.free = false;
     b.split = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
     b.shell = false; b.quiet = false; b.delay = 0;       // its film tears open after it pops (startShell)
@@ -1282,6 +1282,7 @@ export class Bubbles {
   // wide: a multiple of the usual radius (big-splash); flat: every bug takes this many times the bubble's damage in place of the usual share
   splash(b, wide = 1, flat = 0) {
     b.splashed = true;
+    if (b.blast) { wide = b.blast / (SPLASH * (b.r / RADIUS)); flat = 1; }   // wake-bubble: a fixed-size splash for the whole hit
     const BS = !b.tint && !flat && this.mods?.bigSplash;   // big-splash (Big Finish): a wider splash for the whole hit
     if (BS) { wide *= BS.reach / SPLASH; flat = BS.dmg; }
     if (b.elems.has('poison')) { this.poisonBurst(b); return; }

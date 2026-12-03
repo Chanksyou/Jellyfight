@@ -39,7 +39,7 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Bubble Chain | A bubble that kills flies on to the next bug | P | `echo-bubble on="kill"` |
 | Rapid Pop | Each hit in a row on the same bug does 10% more, up to +50% | N | `focus-ramp step most` |
 | Big Finish | A bubble that hits splashes 5 cm for the whole hit | N | `big-splash reach` |
-| Wake Bubbles | Every 2 m swum a bubble floats behind you for 4 s | N | `wake-bubble` |
+| Wake Bubbles | Every 2 m swum a bubble floats behind you for 4 s, popping for 4x with a 6 cm splash | N | `wake-bubble` |
 | Bubble Ring | Every 4th Attack is a 3x bubble through every bug for 70% | E | `nth-attack 4 { big … }` |
 | Weeby | +10% damage per 2 cm a bubble flies before it hits | N | `travel-boost step` |
 
