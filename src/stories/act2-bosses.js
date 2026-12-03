@@ -194,6 +194,22 @@ for (const [atk, name] of [[0, 'balloon'], [1, 'piping']]) {
   });
 }
 
+act2('clog-doomed-looks-stunned', {
+  about: 'Doomed at 0 hp the Clog waits for Dendi calmly: it does not swell and shrink, shudder or bristle, it sways a little with heavy lids.',
+  setup() { clogFight(); },
+  play() {
+    const { run } = G(), B = run.boss;
+    B.damage(99999);
+    let lo = Infinity, hi = -Infinity, shudder = 0, lean = 0;
+    step(90, () => {
+      const y = B.model.root.scale.y;
+      lo = Math.min(lo, y); hi = Math.max(hi, y); shudder = Math.max(shudder, B.shudder);
+      lean = Math.max(lean, Math.abs(B.model.root.rotation.z));
+      return false;
+    });
+    return ok(B.dying && hi - lo < 0.01 && shudder === 0 && lean > 0.02, { dying: B.dying, grew: hi - lo, shudder, lean });
+  },
+});
 act2('clog-dendi-finish', {
   about: 'At 0 hp the Clog is doomed, not dead: Dendi — never seen in Act 2 otherwise — appears beside it in the tub, and his smack is what kills it.',
   setup() { clogFight(); },

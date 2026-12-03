@@ -681,10 +681,18 @@ export class Clog {
       }
       return out;
     }
-    // doomed: it stops where it was hit, waiting for the cat, trembling with panicked eyes
+    // doomed: it stops where it was hit and waits for the cat, stunned: a slow sway, lazy dazed eyes,
+    // a ring of dizzy sparks. Nothing swells or shrinks (no breathing, jiggle, shudder or hit pop)
     if (this.dying) {
-      this.shudder = Math.max(this.shudder, 0.45);
-      this.animate(dt, 0.55, this._toP.copy(P).sub(p).setY(0));
+      this.shudder = this.bristle = this.squash = this.squashV = this.hitPop = 0;
+      this.dazeT = (this.dazeT || 0) + dt;
+      if (!juice.calm && this.dazeT >= 0.3) {
+        this.dazeT = 0; this.dazeA = (this.dazeA || 0) + 1.3;
+        const a = this.dazeA, y = p.y + this.r * 2.1;
+        this.fx.puff(this._puff.set(p.x + Math.cos(a) * this.r * 0.7, y, p.z + Math.sin(a) * this.r * 0.7), 0xffe68a, 0.014, 0.5);
+      }
+      this.place(dt);
+      this.animate(dt, 0.12, this._toP.copy(P).sub(p).setY(0));
       return out;
     }
     // rise out of the drain: squeezed tall & narrow through the grate, then popping bulbous
@@ -998,7 +1006,8 @@ export class Clog {
     const acidRockX = this.state === 'acid' && !calm ? Math.sin(this.t * 2.1) * 0.08 : 0;
     const acidRockZ = this.state === 'acid' && !calm ? Math.cos(this.t * 1.7) * 0.09 : 0;
     M.root.rotation.x = calm ? 0 : this.tiltX + acidRockX;
-    M.root.rotation.z = calm ? 0 : this.tiltZ + acidRockZ;
+    const sway = this.dying && !calm ? Math.sin(this.t * 1.8) * 0.1 : 0;   // stunned: a slow lean side to side
+    M.root.rotation.z = calm ? 0 : this.tiltZ + acidRockZ + sway;
     // volume-preserving squash-and-stretch (plus corkscrew stretch when sucked down the drain)
     const b = 1 + (this.hitPop || 0) * 0.05;
     const sy = THREE.MathUtils.clamp(1 - this.squash * 0.36 + (this.dead ? this.sink * 0.85 : 0), 0.52, 1.9);
@@ -1038,7 +1047,7 @@ export class Clog {
     this.prevHeading = this.heading;
 
     // organic breathing pulse on body
-    if (!calm) {
+    if (!calm && !this.dying) {
       const breath = 1 + Math.sin(t * 3.4 * pace) * (angry ? 0.055 : 0.038);
       M.root.scale.y *= breath;
       M.root.scale.x /= Math.sqrt(breath);
@@ -1126,7 +1135,7 @@ export class Clog {
       lookX = THREE.MathUtils.clamp(Math.atan2(localX, Math.max(0.05, localZ)) * 0.12, -0.09, 0.09);
       lookY = this.lift > 0.02 ? -0.05 : 0;
     }
-    if (this.dying && !calm) { lookX = Math.sin(t * 14) * 0.1; lookY = Math.cos(t * 11) * 0.07; }
+    if (this.dying && !calm) { lookX = Math.sin(t * 2.4) * 0.09; lookY = Math.cos(t * 2.4) * 0.06; }   // dazed: eyes drift in a slow circle
     for (let i = 0; i < M.eyeParts.length; i++) {
       const ep = M.eyeParts[i];
       const blinkPeriod = angry ? 2.6 : 3.8;
@@ -1134,7 +1143,8 @@ export class Clog {
       const blink = !calm && !this.dying && bPh < 0.13 ? Math.sin((bPh / 0.13) * Math.PI) : 0;
       let sy = 1 - blink * 0.86;
       if (this.winceT > 0) sy = Math.min(sy, 0.16);
-      else if (this.lockPopT > 0 || this.dying) sy = Math.max(sy, 1.38);
+      else if (this.dying) sy = Math.min(sy, 0.7);   // heavy lids
+      else if (this.lockPopT > 0) sy = Math.max(sy, 1.38);
       else if (windup) sy *= 0.62;
       else if (this.mouthK > 0.7) sy *= 1.18;
       ep.g.scale.y = sy;
