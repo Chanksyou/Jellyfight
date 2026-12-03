@@ -91,7 +91,7 @@ export const AUDIT = {
     'decoy',
     'wanted', 'wanted-up', 'roll-damage',   // Plunder: a target ring and its reward, more Wanted, and a damage roll on the Doubloon's own audited hit
     'status-damage', 'status-taken', 'on-kill-of', 'nth-attack', 'stack-buff',   // jelly types' shared words: their effects and attacks are audited where they're used
-    'burn-ramp', 'refresh-all', 'streak',   // Fire Attack upgrades: Burn numbers, and a block of timed effects audited where they're used
+    'burn-ramp', 'refresh-all', 'landing-burn',   // Fire Attack upgrades: Burn numbers, and a Burn stack the existing Burn looks already show
     'turret-element', 'turret-up', 'turret-on', 'turret-relay',   // Summoner Attack upgrades: the little jelly's shot (turret) fires an Element's own audited shot, its numbers, a block of timed effects audited where they're used, and a hand-off of an Element to your Signal
     'pierce', 'element-up', 'mark-on-hit', 'crit', 'pin-on-crit', 'extra-jumps', 'when-hit', 'rebirth',
     'no-regen', 'shield-recharge', 'shield-full-damage', 'health-to-shield', 'adorn', 'death-save', 'damage-taken', 'land-heal', 'spotlight', 'heal-on-kill', 'crumb-on-kill', 'leave-on-kill', 'dodge-slip', 'dodge-cap', 'shot-speed', 'xp-reach', 'stat',

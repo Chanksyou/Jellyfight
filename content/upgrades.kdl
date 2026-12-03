@@ -35,10 +35,8 @@ upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" tex
         ring 0.1 dmg=1.1111 color="#ff8a3a"
     }
 }
-upgrade "backdraft" jelly="fire" name="Backdraft" icon="🚪" text="When 4 Burning bugs die within 3 s: a ring hits bugs within 12 cm for 3.6x Attack damage." {
-    streak 4 within=3 status="burning" {
-        ring 0.12 dmg=2 color="#ff8a3a"
-    }
+upgrade "fannedFlames" jelly="fire" name="Fanned Flames" icon="🌬️" text="On landing: bugs within 8 cm gain a Burn stack." {
+    landing-burn 0.08
 }
 upgrade "fuel" jelly="fire" name="Fuel" icon="⛽" text="+20% Fire rate per Burning bug within 30 cm, up to +60%." {
     per "fire-rate" 20 percent=#true of="burning-nearby" most=3

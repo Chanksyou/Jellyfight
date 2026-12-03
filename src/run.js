@@ -303,6 +303,8 @@ export class Run {
       const M = this.mods;
       const L = M.landingShockwave;
       if (L && drop > L.drop) this.shockwave(this.player.position.clone(), L.radius, this.power * L.dmg, 0xffffff, L.push);
+      const LB = M.landingBurn;
+      if (LB && drop > LB.drop) for (const e of this.gadgets.near(this.player.position, LB.radius)) this.bubbles.ignite(e, this.power * 2.5, M.element.fire);   // landing-burn (Fanned Flames): the draft feeds every flame in reach (Burn's power is Attack damage x 4.5)
       const W = M.landHeal, cd = M.cooldownScale ?? 1;   // land-heal (Whale Bath Toy): a landing spouts water and gives Health back
       if (W && drop > 0.04 && this.t - this.spoutAt >= W.every * cd) {
         const P = this.player.position;
@@ -457,7 +459,6 @@ export class Run {
     this.eliteJumpT = 0;              // elite-jump (Gold Medal): seconds of extra mid-air jump left
     this.evolved = [];                // evolutions taken (content/evolutions.kdl): one per act's boss, or with jelly types any number from the Legendary pick
     this.upgrades = [];               // Attack upgrades taken (content/upgrades.kdl), one after each of the first three bosses
-    this.streaks = {};                // streak: when each one's recent kills died
     this.lost = {};                   // Health lost this act, by what took it (recordRun)
     this.walked = 0; this.wakeWalked = 0; this.walkFrom = null;   // distance-xp (Pedometer): metres swum toward the next XP, and from where
     this.eliteLog = [];
@@ -1493,17 +1494,6 @@ export class Run {
         dropXp: (n) => this.xpDrops.drop(feet, 1, n), bubbleRing: (n, k) => this.bubbles.ring(c, n, this.S.bubbleDamage * k, this.S, this.mods),
         splash: (k) => this.bubbles.confetti(c, k, this.S, this.mods),
         dash: (k, time, ef) => this.dash(k, time, ef), pulse: (k) => this.player.avatar?.pulse(k) };
-      for (const ef of K.effects) this.gadgets.fire(ef, ctx);
-    }
-    // streak: enough kills (of bugs with its status) close enough together sets off the block around you
-    for (const K of this.mods.streaks) {
-      if (K.status && !statuses[K.status]) continue;
-      const times = (this.streaks[K.key] ||= []).filter((at) => this.t - at <= K.within);
-      times.push(this.t);
-      this.streaks[K.key] = times;
-      if (times.length < K.kills) continue;
-      this.streaks[K.key] = [];
-      const P = this.player.position, ctx = { feet: P.clone(), center: P.clone().setY(P.y + this.cfg.height * 0.45), facing: this.player.facing, power: this.power, mods: this.mods, pulse: (k) => this.player.avatar?.pulse(k) };
       for (const ef of K.effects) this.gadgets.fire(ef, ctx);
     }
     const combo = juice.kill();

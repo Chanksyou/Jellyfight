@@ -32,7 +32,7 @@ function burns(frames) {
   return by;
 }
 const TENTACLE_POOL = ['stingingNettle', 'tapeMeasureReel', 'spaghettiSweep', 'toasterCord', 'chopstickRush', 'paperclipHop', 'whipCrack', 'anchor', 'inkCloud', 'venomSac', 'coil', 'bellPulse'];
-const FIRE_POOL = ['flashpoint', 'slowBurn', 'fireBreath', 'wildfire', 'hotHead', 'stoke', 'inferno', 'backdraft', 'fuel', 'blueFlame', 'flareUp', 'melt'];
+const FIRE_POOL = ['flashpoint', 'slowBurn', 'fireBreath', 'wildfire', 'hotHead', 'stoke', 'inferno', 'fannedFlames', 'fuel', 'blueFlame', 'flareUp', 'melt'];
 
 // ------------------------------------------------------------------ the pick, chests, saves
 story('types/end-of-act-offers-attack-upgrades', {
@@ -193,6 +193,21 @@ story('treasures/burn-spread-more', {
   },
 });
 
+story('treasures/landing-burn', {
+  about: 'landing-burn 0.08: landing from a jump adds a Burn stack to every bug within 8 cm (lighting one that was not Burning, one more stack on one that was, up to Slow Burn\'s limit), not one 20 cm away, and a tiny step down does nothing.',
+  setup() { setupFight({ types: 'fire', lash: false }); withWords('landing-burn 0.08\nelement-up "fire" burnStacks=3'); stub(G().run.bubbles, 'volley', () => false); },
+  play() {
+    const { run, player, enemies } = G(), B = run.bubbles, P = player.position;
+    const near = roachAt(0.05, 0), far = roachAt(0.2, 0), lit = roachAt(0, 0.05);
+    B.ignite(lit, 10, run.mods.element.fire);
+    player.onLand(0.01);
+    const step1 = B.burning.has(near);
+    player.onLand(0.1);
+    const out = { near: enemies.statuses.burning(near), far: enemies.statuses.burning(far), lit: enemies.statuses.burning(lit) };
+    return ok(!step1 && out.near === 1 && out.far === 0 && out.lit === 2, out);
+  },
+});
+
 story('treasures/refresh-all', {
   about: 'refresh-all "burning": a Fire jelly\'s shot hitting a Burning bug refreshes the Burn on a far-off burning bug, so it keeps burning; without the word that Burn runs out.',
   setup() { setupFight({ types: 'fire', lash: false }); },
@@ -256,26 +271,6 @@ story('treasures/on-kill-of-stacks', {
   },
 });
 
-story('treasures/streak', {
-  about: 'streak 3 within=2 status="burning": the 3rd Burning bug to die within 2 s sets off a ring round the jelly; a bug that wasn\'t burning doesn\'t count, and kills further apart than 2 s start over.',
-  setup() { setupFight({ lash: false, bubbles: false }); },
-  play() {
-    const { run } = G(), B = run.bubbles;
-    withWords('streak 3 within=2 status="burning" {\n  ring 0.1 dmg=1\n}');
-    const victim = roachAt(0, -0.05), log = record('damage_taken');
-    const rang = () => log.some((d) => d.source === 'ring' && d.targetId === victim.id);
-    const die = (burning, x) => { const e = roachAt(x, -0.5); if (burning) B.ignite(e, 1); bus.emit('damage_taken', { targetId: e.id, amount: 1e6, source: 'bubble' }); };
-    die(true, 0.1); die(true, 0.15); die(false, 0.2);
-    const notYet = !rang();
-    die(true, 0.25);
-    const third = rang();
-    log.length = 0;
-    die(true, 0.3); die(true, 0.35); step(60 * 2.5); die(true, 0.4);
-    const apart = !rang();
-    return ok(notYet && third && apart && !!mistake('streak 1 {\n  xp 1\n}'), { notYet, third, apart });
-  },
-});
-
 story('treasures/cone', {
   about: 'every 1 { cone }: a flame cone at the nearest bug hits and sets alight the bug in front, not the one behind or the one past its reach. A cone wider than 180° is a mistake.',
   setup() { setupFight({ lash: false }); stub(G().run.bubbles, 'volley', () => false); },
@@ -319,7 +314,7 @@ const SAYS = {
   hotHead: (m) => m.whiles.some((w) => w.when === 'low-health' && w.stat === 'burnDamage' && w.amount === 2 && w.under === 0.5),
   stoke: (m) => m.burnRamp?.step === 0.3 && m.burnRamp.most === 1.8,
   inferno: (m) => m.killsOf.some((K) => K.status === 'burning' && K.stacks === 3 && K.effects[0].kind === 'ring'),
-  backdraft: (m) => m.streaks.some((S) => S.kills === 4 && S.within === 3 && S.status === 'burning'),
+  fannedFlames: (m) => m.landingBurn?.radius === 0.08,
   fuel: (m) => m.per.some((p) => p.of === 'burning-nearby' && p.most === 3 && p.amount === 20 && p.percent),
   blueFlame: (m) => m.element.fire.burn === 2 && Math.abs(m.damageTaken - 1.15) < 1e-9,
   flareUp: (m) => m.refreshAll.includes('burning') && m.element.fire.burn === 1.25,

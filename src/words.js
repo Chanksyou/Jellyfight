@@ -950,7 +950,7 @@ export function newMods() {
     reflect: null,                   // reflect: { every, invuln, dmg, burst, burstDmg, push }
     deathSave: null,                 // death-save: { health } (a share of max Health)                    // zap-on-pop: { chance, count, range, stun, dmg }
     stats: { add: {}, pct: {}, dodge: [] },     // stat bonuses: added, and % of the starting value; dodge: each treasure's Dodge, closing that share of the gap to the cap (Run.S)
-    landingShockwave: null, extraJumps: 0,
+    landingShockwave: null, landingBurn: null, extraJumps: 0,
     dodgeCap: 0,                     // dodge-cap: a higher most Dodge than the usual 60% (Run.S)
     xpReach: 1, xpMult: 1, healOnKill: 0, healOnHit: null, damageTaken: 1,
     growth: [], bugSpeed: 1, moreBugs: 1, cardChoices: 0,
@@ -986,7 +986,6 @@ export function newMods() {
     buffs: [],                       // stack-buff: { event, stat, amount, percent, time, stacks, key } (run.js)
     burnRamp: null,                  // burn-ramp: { step, most } Burn grows the longer a bug burns (bubbles.js)
     refreshAll: [],                  // refresh-all: statuses a hit on a bug that has it refreshes on every bug (bubbles.js)
-    streaks: [],                     // streak: { kills, within, status, effects, key } (run.js onKill)
     chillFreeze: null,               // chill-to-freeze: { hits, time } (bubbles.js strike)
     healOnCrit: 0,                   // heal-on-crit: Health gained on each Crit (run.js)
     critBonus: 0,                    // crit-damage: added to Crit multiplier (bubbles.js, combat.js)
@@ -1418,6 +1417,7 @@ export const TREASURE_WORDS = {
   'shot-speed': { doc: 'Your shots (bubbles and Element shots) fly `percent`% faster. Copies add.', args: ['percent'], make: ([n]) => (m) => { m.bubbles.speed = (m.bubbles.speed || 1) + n / 100; } },
   'rear-shot': { doc: 'Every volley also fires `count` more of your shots straight behind you, each for your full Attack damage (no side-by-side share).', args: ['count'], make: ([n]) => (m) => { m.bubbles.rear = (m.bubbles.rear || 0) + n; } },
   'extra-jumps': { doc: '`count` more jumps in mid-air.', args: ['count'], make: ([n]) => (m) => { m.extraJumps += n; } },
+  'landing-burn': { doc: 'Landing from a drop of at least `drop` m adds a Burn stack (your Fire attack\'s Burn, up to its stack limit) to every bug within `radius` m, lighting ones that were not Burning.', args: ['radius'], props: { drop: 0.04 }, make: ([r], p) => { if (!(r > 0)) throw new Error('landing-burn: radius must be above 0'); return (m) => { m.landingBurn = { radius: r, ...p }; }; } },
   'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings for `dmg` (none if 0) and, with `push` (m), blasts everything in it that far away from you in a gust.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { m.landingShockwave = { radius: r, ...p }; } },
   'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` times your power (0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 0, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
   'on-attack': {
@@ -1748,17 +1748,6 @@ export const TREASURE_WORDS = {
     doc: 'A hit by your attack on a bug that is `status` (burning) refreshes that status on every bug that has it, to its full time.',
     args: ['status'],
     make: ([s]) => { if (s !== 'burning') throw new Error(`refresh-all: status must be burning, not "${s}"`); return (m) => { if (!m.refreshAll.includes(s)) m.refreshAll.push(s); }; },
-  },
-  streak: {
-    doc: 'When `kills` bugs die within `within` s of each other (only ones that are `status`, if given), does the effects in its { block } around you, then counts again from none.',
-    args: ['kills'],
-    props: { within: 3, status: null },
-    block: TIMED_WORDS,
-    make: ([n], p, where, effects) => {
-      if (!(Number.isInteger(n) && n >= 2 && p.within > 0)) throw new Error('streak: kills must be a whole number, 2 or more, and within= above 0');
-      const st = p.status == null ? null : status(p.status, 'streak');
-      return (m, copy = 0) => { m.streaks.push({ kills: n, within: p.within, status: st, effects, key: `${where}#${copy}` }); };
-    },
   },
   'xp-mult': { doc: 'Enemies drop `times` as much XP.', args: ['times'], make: ([k]) => (m) => { m.xpMult *= k; } },
   'card-rarity': { doc: 'Level-up cards roll `steps` rarity higher.', args: ['steps'], make: ([n]) => (m) => { m.cardRarity += n; } },

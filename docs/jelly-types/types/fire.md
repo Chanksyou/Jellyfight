@@ -39,7 +39,7 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Hot Head | Below half Health, Burn does double damage | P | `while when="low-health"` on an element prop |
 | Stoke | Each second a bug keeps burning, its Burn grows 20% | N | `burn-ramp step` |
 | Inferno | A bug with 3 Burn stacks erupts in a ring of fire | N | `on-kill-of` *shared* (at 3 stacks) + `ring` |
-| Backdraft | 5 burning kills within 3 s release a fire Blast around you | N | `streak kills within { ring }` |
+| Fanned Flames | Landing from a jump adds a Burn stack to bugs within 8 cm | N | `landing-burn 0.08` |
 | Fuel | Each burning bug nearby gives +5% Fire rate, up to +25% | P | `stack-buff` *shared* (event burning-nearby) |
 | Blue Flame | Burn does +50%, but you take 10% more damage | E | `element-up fire burn=1.5` + `damage-taken 1.1` |
 | Flare Up | Hitting a burning bug refreshes the Burn on every burning bug | N | `refresh-all status` |
