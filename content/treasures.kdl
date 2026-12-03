@@ -596,7 +596,7 @@ treasure "popRocks" name="Pop Rocks" icon="🧨" rarity="common" attack=#true te
     bomb-on-hit chance=0.05 dmg=1.8 fuse=1.5 radius=0.09
 }
 treasure "toyRocket" name="Toy Rocket" icon="🚀" rarity="rare" attack=#true text="1 in 10 hits: a homing rocket hits for 2.5x Attack damage." stack=5 {
-    missile-on-hit chance=0.1 dmg=2.5 speed=0.65 turn=8 life=2.5
+    missile-on-hit chance=0.1 dmg=2.5 speed=0.5 turn=8 life=3.2
 }
 treasure "pocketWatch" name="Pocket Watch" icon="⏱️" rarity="legendary" text="Treasure cooldowns are 25% shorter." {
     cooldown-scale 0.75
