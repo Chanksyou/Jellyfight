@@ -1,7 +1,7 @@
 // Signs for the Treasures that change numbers only (src/buff-looks.js): Treasure juice J5.
 // Each sign is on exactly while the run's buff is, and the damage numbers never change.
 import { bus, PLAYER } from '../events.js';
-import { G, give, holdJelly, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { G, give, holdJelly, near, ok, record, roachAt, setupFight, spawn, spy, step, story, stub } from './kit.js';
 
 function ready(...ids) { setupFight({ hurt: true, bubbles: false, lash: false }); give(...ids); holdJelly(); G().run.S.dodge = 0; step(1); }
 const B = () => G().run.buffLooks;
@@ -210,5 +210,55 @@ story('treasures/legendary-signs', {
     bu.goodie(player.position, player.position.clone().setX(player.position.x + 0.1));
     const goodie = glow.filter((c) => c[1] === bu.goodieCol).length >= 4 && bursts.length === 1;
     return ok(laser && lucky === 1 && watch === 1 && mist === 1 && clang === 1 && goodie, { laser, lucky, watch, mist, clang, goodie });
+  },
+});
+
+story('buff-looks/bonus-tells-differ-by-kind', {
+  about: 'Rolling Pin (fresh), Reading Glasses (close), Step Stool (high) and Can Opener (elite) each draw their own tell: a ring, two glint streaks, one plunge streak, silver studs; the damage is never touched.',
+  setup() { ready('rollingPin'); },
+  play() {
+    const L = G().run.gadgets.looks, at = G().run.player.position, got = {};
+    for (const k of ['fresh', 'close', 'high', 'elite']) {
+      const arc = spy(L, 'arc'), streak = spy(L, 'streak'), studs = spy(L, 'studs');
+      B().bonus(at, 0.01, k);
+      got[k] = [arc.length, streak.length, studs.length].join('');
+    }
+    return ok(got.fresh === '100' && got.close === '020' && got.high === '010' && got.elite === '001', got);
+  },
+});
+
+story('buff-looks/bonus-kind-rides-the-event', {
+  about: 'A hit on a fresh bug (Rolling Pin) sends bonus_damage with kind "fresh"; one within range with Reading Glasses sends "close".',
+  setup() { ready('rollingPin'); roachAt(0.4, 0); },
+  play() {
+    const e = G().enemies.list[0], log = record('bonus_damage');
+    G().enemies._bonusAt = 0;   // (an earlier story's gap would swallow the first)
+    bus.emit('damage_taken', { targetId: e.id, amount: 1, source: 'story' });
+    const fresh = log.map((l) => l.kind); step(15); e.hp = e.maxHp * 0.5; e.pos.copy(G().player.position).setX(G().player.position.x + 0.05); G().run.owned.add('readingGlasses'); step(1);
+    bus.emit('damage_taken', { targetId: e.id, amount: 1, source: 'story' });
+    return ok(fresh[0] === 'fresh' && log.at(-1)?.kind === 'close', { kinds: log.map((l) => l.kind) });
+  },
+});
+
+story('buff-looks/snail-shell-slime-motes', {
+  about: 'Snail Shell (bug-speed under 1): a walking bug leaves pale-lilac slime beads, a round every half second at most; none at normal speed.',
+  setup() { ready('snailShell'); G().enemies.clear(); spawn('roach', near(0.6, 0), { hp: 9999 }); },
+  play() {
+    const { run, enemies } = G(), beads = () => spy(run.fx.glow, 'emit');
+    const slow = beads(); step(120); const n = slow.filter((a) => a[1]?.getHexString() === 'd9c8ff').length;
+    enemies.pace = 1; const calm = beads(); step(120); const m = calm.filter((a) => a[1]?.getHexString() === 'd9c8ff').length;
+    return ok(n >= 1 && n <= 5 && m === 0, { slow: n, normal: m });
+  },
+});
+
+story('buff-looks/hand-cream-unhurt-sign', {
+  about: 'Hand Cream\'s "while unhurt": the unhurt sign (creamy wisps) is on after 4 s with no hit, off the moment one lands; it never tints the shots.',
+  setup() { ready('handCream'); },
+  play() {
+    const { run } = G();
+    run.hurtAt = run.t; step(30); const early = B().signs.includes('unhurt');
+    step(60 * 4.2); const on = B().signs.includes('unhurt') && !run.bubbles.buffTint;
+    run.iFrames = 0; run.hit(1); step(2); const off = !B().signs.includes('unhurt');
+    return ok(!early && on && off, { early, on, off });
   },
 });

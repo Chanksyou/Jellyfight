@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v818 shows a yellow sponge squishing beside you with mint droplets rising while the Damp Sponge heals, and a leaf sprout blooming at your feet with a soft chime when the Houseplant drops XP. Healing and XP are unchanged.
+
 v817 plastic fangs and juice box heals now fly a pink or mint orb from the bug to your jelly, and a bug that slips on the odd sock leaves a skid streak and spins. Damage is unchanged.
 
 v816 gives the Badminton Racket and Domino a look: a swat flashes a strung racket in at the Shot, swinging through toward the bug it goes back at, with SWAT! and a beat of hit-stop, and the Shot smacking its owner lands as a big hit; Domino's streaks now take the colour of the status that went over (Burn orange, Chill pale blue, Poison green, Bleed red, Mark gold, Stun yellow) and run bug to bug as a cascade, each bug's domino tile tipping over on the floor. Damage and statuses are unchanged.

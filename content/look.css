@@ -322,6 +322,17 @@
   --treasure-magnifier: #c6f6ff;
   --treasure-bathSalt: #d3eaff;
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
+  --treasure-sponge-size: 0.02;      /* m: the sponge prop beside your base while it heals */
+  --treasure-sponge-body: #f2ff6a;   /* Damp Sponge: its yellow-green kitchen-sponge body */
+  --treasure-sponge-squish: 5;       /* rad/s: how fast the sponge squishes (still when calm) */
+  --treasure-sponge-drop-gap: 0.18;  /* s between healing droplets rising off the pool (none on Low) */
+  --treasure-sponge-drop-size: 0.016; /* m: a rising droplet */
+  --treasure-houseplant: #7eff9a;    /* Houseplant: its leaf-green sprout and motes */
+  --treasure-houseplant-gold: #ffe27a; /* Houseplant: the gold motes beside its leaf-green ones */
+  --treasure-sprout-size: 0.04;      /* m: the sprout that blooms at your feet */
+  --treasure-sprout-offset: 0.03;    /* m: how far beside the bell it blooms (the sponge sits on the other side) */
+  --treasure-sprout-time: 0.45;      /* s: it blooms and fades */
+  --treasure-sprout-mote: 0.014;     /* m: its leaf and gold motes */
   --treasure-sponge-glow: 0.65;      /* Damp Sponge: pool opacity when active */
   --treasure-popRocks: #ff9be2;      /* Pop Rocks: fizzing pink-violet sticky bomb */
   --treasure-dartboard: #ff9cc4;     /* Dartboard: the sight of dots round the bug hit in a row */
@@ -354,6 +365,19 @@
   --buff-other: #d8f3ff;             /* any other stack-buff stat */
   --buff-heal: #b8ffc8;              /* Baby Bottle: the sip flying from the bug to the bell */
   --buff-silver: #e4f0ff;            /* Thimble: its fleck */
+  --buff-unhurt: #d8ffe6;            /* Hand Cream (while unhurt): creamy-mint wisps round the bell */
+  --buff-dough: #ffe6a8;             /* Rolling Pin: the flat ring where a hit on a fresh bug landed */
+  --treasure-readingGlasses: #e8f8ff; /* Reading Glasses: the glint cross on a close hit */
+  --bonus-plunge: 0.035;             /* Step Stool: how far above the bug its plunge streak starts (m) */
+  --bonus-plunge-width: 0.002;       /* Step Stool: the plunge streak's width (m) */
+  --bonus-glint: 1.1;                /* Reading Glasses: the glint arms, x the bug's radius */
+  --bonus-glint-width: 0.0014;       /* Reading Glasses: the glint arms' width (m) */
+  --bonus-ring: 1.4;                 /* Rolling Pin: the ring, x the bug's radius */
+  --slime-mote: #d9c8ff;             /* Snail Shell: pale-lilac slime beads behind slowed walking bugs */
+  --slime-mote-gap: 0.5;             /* Snail Shell: seconds between rounds of beads (one shared timer) */
+  --slime-motes: 6;                  /* Snail Shell: the most bugs that leave a bead in a round */
+  --slime-mote-size: 0.5;            /* Snail Shell: a bead's size, x the bug's radius */
+  --slime-mote-life: 0.9;            /* Snail Shell: how long a bead lingers (s) */
   --buff-slice-half: #e8d9c0;        /* Pizza Cutter: the two halves of the bug */
   --buff-fangs: #ff7aa8;             /* Plastic Fangs: the ruby-pink orb from the bitten bug to the bell */
   --buff-juice: #a8ff8a;             /* Juice Box: the citrus-mint orb from the bug that was crit */
