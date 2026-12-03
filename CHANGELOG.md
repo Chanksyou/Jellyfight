@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v816 gives the Badminton Racket and Domino a look: a swat flashes a strung racket in at the Shot, swinging through toward the bug it goes back at, with SWAT! and a beat of hit-stop, and the Shot smacking its owner lands as a big hit; Domino's streaks now take the colour of the status that went over (Burn orange, Chill pale blue, Poison green, Bleed red, Mark gold, Stun yellow) and run bug to bug as a cascade, each bug's domino tile tipping over on the floor. Damage and statuses are unchanged.
+
 v815 the Dustpan's dust bunny and the Leftover Meatball are now their own shapes (a lumpy cluster of fluff, a saucy meatball that steams while it waits), and picking one up flares with a burst and a bell pulse. Damage is unchanged.
 
 v814 gives the Dartboard and Letter Opener a look: from the second hit in a row on one bug, a sight of pink glow dots rings it and closes in with each hit (a rising dart thunk), flashing BULLSEYE when the bonus reaches +60% and vanishing when you hit another bug or it dies; the Letter Opener's cut flashes a silver slash with a paper-slice sound, and its Bleed now drips crimson drops with pink numbers instead of green venom puffs. Damage is unchanged.
