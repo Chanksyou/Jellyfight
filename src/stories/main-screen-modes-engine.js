@@ -441,6 +441,7 @@ story('menu/dev-tools-locked', {
     const asked = [];
     stub(window, 'fetch', async (url, init) => {
       if (String(url).endsWith('api/runs')) return new Response(JSON.stringify({ saved: true }));   // an earlier story's run log retrying on its own timer: not the password
+      if (String(url).endsWith('api/cloud')) return new Response('no backup here');                // the cloud save backing up as a menu opens: not the password
       asked.push(String(url)); const { pass } = JSON.parse(init.body); return new Response(JSON.stringify({ open: pass === 'sea-secret' }));
     });
     over.classList.remove('dev-ask', 'dev-open');
