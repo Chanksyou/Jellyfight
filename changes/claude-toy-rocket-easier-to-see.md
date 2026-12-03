@@ -1,1 +1,0 @@
-**Toy Rocket is easier to follow.** It is drawn 3x bigger, lifts off straight up before it homes in, and flies a little slower (0.65 to 0.5 m/s, with a longer life so its reach is the same). Its flare and exhaust grow with it. Damage and hit size are unchanged.
