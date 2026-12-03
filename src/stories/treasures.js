@@ -775,7 +775,7 @@ story('treasures/pause-lists-what-you-carry', {
   },
 });
 story('treasures/pause-shows-jelly-stats', {
-  about: 'Pausing shows the jelly\'s six picker stats as they stand now, Treasures included, and lists another stat (Luck, Shield) only once it differs from the start.',
+  about: 'Pausing shows the jelly\'s Attack damage, Fire rate, Range, Health and Move speed as they stand now, Treasures included, and lists Crit chance, Dodge or another stat (Luck, Shield) only once it differs from the start.',
   setup() { setupFight({ bubbles: false, lash: false }); give('lemon', 'lemon'); },
   async play() {
     const { run } = G(), overlay = document.getElementById('g-over');
@@ -783,12 +783,12 @@ story('treasures/pause-shows-jelly-stats', {
     await Promise.resolve();
     const row = () => Object.fromEntries([...overlay.querySelectorAll('.ps-stat')].map((e) => [e.firstChild.textContent, e.lastChild.textContent]));
     const first = row(), dmg = `${+run.S.bubbleDamage.toFixed(1)}`;
-    const names = Object.keys(first), six = ['Attack damage', 'Fire rate', 'Range', 'Area', 'Toughness', 'Mobility'];
-    run.stats.luck += 10; overlay.hidden = true; overlay.hidden = false;
+    const names = Object.keys(first), five = ['Attack damage', 'Fire rate', 'Range', 'Health', 'Move speed'];
+    run.stats.luck += 10; run.mods.hits.bubbles.crit = { chance: 0.2, mult: 3 }; overlay.hidden = true; overlay.hidden = false;
     await Promise.resolve();
     const later = row();
     overlay.hidden = true;
-    return ok(six.every((n, i) => names[i] === n) && names.length === 6 && first['Attack damage'] === dmg && later.Luck === '10',
+    return ok(five.every((n, i) => names[i] === n) && names.length === 5 && !('Crit chance' in first) && first['Attack damage'] === dmg && later.Luck === '10' && later['Crit chance'] === '20%',
       { first, dmg, later });
   },
 });

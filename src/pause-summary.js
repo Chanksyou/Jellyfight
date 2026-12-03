@@ -19,8 +19,8 @@ export function summaryHtml(run) {
   </div>${items ? `<div class="ps-items">${items}</div>` : ''}`;
 }
 
-// The jelly's stats as they stand now (Treasures and upgrades included): the picker's six, then any other
-// stat that differs from where the jelly started. A tentacle jelly shows its reach and Attacks for Range and Area.
+// The jelly's stats as they stand now (Treasures and upgrades included): Attack damage, Fire rate, Range, Health and Move speed,
+// then Crit chance and any other stat that differs from where the jelly started. A tentacle jelly shows its reach for Range.
 const EXTRA = ['bubbles', 'shield', 'regen', 'dodge', 'jumpHeight', 'luck', 'pierce', 'burnDamage'];
 export function statsHtml(run) {
   const S = run.S, base = run.baseStats, melee = run.attack?.kind === 'tentacle', f = (k, v = S[k]) => STAT_INFO[k].fmt(v);
@@ -28,10 +28,11 @@ export function statsHtml(run) {
     ['Attack damage', f('bubbleDamage', S.bubbleDamage * (run.attack?.hit ?? 1))],
     ['Fire rate', f('fireRate')],
     ['Range', melee ? f('reach') : f('range')],
-    ['Area', melee ? `${S.bubbles} Attacks` : f('bubbleSize')],
-    ['Toughness', f('health')],
-    ['Mobility', f('moveSpeed')],
+    ['Health', f('health')],
+    ['Move speed', f('moveSpeed')],
   ];
+  const crit = Math.max(...Object.values(run.mods.hits).map((h) => h.crit?.chance || 0));
+  if (crit > 0) tiles.push(['Crit chance', `${Math.round(Math.min(1, crit) * 100)}%`]);
   for (const k of EXTRA) if (!(melee && k === 'bubbles') && Math.abs(S[k] - base[k]) > 1e-6) tiles.push([STAT_INFO[k].name, f(k)]);
   return tiles.map(([n, v]) => `<div class="ps-stat"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join('');
 }
