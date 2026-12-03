@@ -529,6 +529,7 @@ export class Enemies {
     if (!feedback.tick && !feedback.pass) {   // (a Cradle pass is plain: no status-damage or fresh-damage) status-damage: a hit on a bug with a status does more (Shatter thaws it)
       const k = this.statusMore(e, feedback.by), blast = this._blast, share = this._blastDmg;
       amount *= k;
+      if (this._burnMore && !feedback.soft) this.bonusSign(e, 'melt');   // (a Burn tick never gets here: it is a tick, and bonusSign allows 5 a second)
       if (k !== 1 && this._thaw) { this.shatter(e); color = '#ffffff'; }
       if (blast) this.statusBlast(e, blast, amount * share);
       const M = this.mods, H = e.proxy || e;   // fresh-damage (Rolling Pin): a hit on something still near full Health
@@ -654,12 +655,14 @@ export class Enemies {
   // Pure but for _thaw (a status-damage with thaw=#true counted): the bubbles ask it for their shove too
   statusMore(e, by) {
     let more = 0;
+    this._burnMore = false;   // a Burning bug took more (Melt): applyDamage shows a sign
     this._thaw = false; this._blast = 0; this._blastDmg = 0;
     for (const D of this.mods?.statusDamage || []) {
       if ((e.proxy ? !D.elites : D.bugs === false) || (D.by !== 'all' && D.by !== by)) continue;
       const n = D.status === 'burning' && e === this.freshBurn ? 0 : this.statuses[D.status](e);   // freshBurn: the Fire hit landing now lit it (bubbles.js strike)
       if (!n) continue;
       more += D.more + D.perStack * n;
+      if (D.status === 'burning' && D.more + D.perStack * n > 0) this._burnMore = true;
       this._thaw ||= D.thaw;
       if (D.blast) { this._blast = Math.max(this._blast, D.blast); this._blastDmg += D.blastDmg; }   // blast= (Flashpoint)
     }

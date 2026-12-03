@@ -32,7 +32,7 @@ upgrade "stoke" jelly="fire" name="Stoke" icon="🌲" text="+30% Burn damage per
 // only Slow Burn lets a bug hold 3 Burns, so Inferno is offered after it
 upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" text="When a bug with 3 Burn stacks dies: a ring hits bugs within 10 cm for 2x Attack damage." {
     on-kill-of status="burning" stacks=3 {
-        ring 0.1 dmg=1.1111 color="#ff8a3a"
+        ring 0.1 dmg=1.1111 color="#ff8a3a" look="fire"
     }
 }
 upgrade "fannedFlames" jelly="fire" name="Fanned Flames" icon="🌬️" text="On landing: bugs within 8 cm gain a Burn stack." {

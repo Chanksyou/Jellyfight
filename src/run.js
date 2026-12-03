@@ -304,7 +304,7 @@ export class Run {
       const L = M.landingShockwave;
       if (L && drop > L.drop) this.shockwave(this.player.position.clone(), L.radius, this.power * L.dmg, 0xffffff, L.push);
       const LB = M.landingBurn;
-      if (LB && drop > LB.drop) for (const e of this.gadgets.near(this.player.position, LB.radius)) this.bubbles.ignite(e, this.power * 2.5, M.element.fire);   // landing-burn (Fanned Flames): the draft feeds every flame in reach (Burn's power is Attack damage x 4.5)
+      if (LB && drop > LB.drop) this.burnDraft(LB, M.element.fire);
       const W = M.landHeal, cd = M.cooldownScale ?? 1;   // land-heal (Whale Bath Toy): a landing spouts water and gives Health back
       if (W && drop > 0.04 && this.t - this.spoutAt >= W.every * cd) {
         const P = this.player.position;
@@ -1639,6 +1639,27 @@ export class Run {
 
   // A ring of stinging (Bath Bomb, Cotton Ball)
   // push (m): a gust ring (Updraft), blasting everything in it that far away from you; no push is the cotton puff
+  // landing-burn (Fanned Flames): the draft feeds every flame in reach (Burn's power is Attack damage x 4.5). Shown as a ring of
+  // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
+  burnDraft(LB, ep) {
+    const P = this.player.position, L = this.bubbles.looks, blue = L.isBlue(ep), F = L.firePalette(blue), fx = this.fx;
+    fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing
+    let lit = 0;
+    for (const e of this.gadgets.near(P, LB.radius)) {
+      this.bubbles.ignite(e, this.power * 2.5, ep);
+      L.fireLaunch(this.enemies.center(e, _near), e.r * 0.7, blue); lit++;
+    }
+    if (!fx.low() && !juice.calm) {   // embers off the ring (decoration: not on Low graphics or Reduce effects)
+      const n = LOOK.num('fire-land-embers', 6), speed = LB.radius / LOOK.num('fire-land-ember-life', 0.3);
+      for (let k = 0; k < n; k++) {
+        const a = k / n * Math.PI * 2;
+        _near.set(Math.cos(a) * speed, speed * 0.35, Math.sin(a) * speed);
+        fx.glow.emit(_drop.set(P.x + Math.cos(a) * LB.radius * 0.3, P.y + 0.006, P.z + Math.sin(a) * LB.radius * 0.3), k % 2 ? F.ember : F.flame, 0.006, 0.001, LOOK.num('fire-land-ember-life', 0.3), 0.9, _near, 0.2);
+      }
+    }
+    sfx.fireLaunch(lit ? 0.9 : 0.5);
+  }
+
   shockwave(c, radius, dmg, color, push = 0) {
     if (push > 0) {
       this.fx.ring(_drop.copy(c).setY(c.y + 0.003), 0xffffff, radius, 0.35);

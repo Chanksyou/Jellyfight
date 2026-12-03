@@ -1143,7 +1143,7 @@ export const elementParams = (id) => ({ ...ELEMENT_BASE.common, ...ELEMENT_BASE[
 // effects that fire on an `every N { … }` timer; each gets (gadgets, ctx) when it fires
 export const TIMED_WORDS = {
   ring: {
-    doc: 'A ring around you, `radius` m: stings everything inside for `dmg`, pushes it out by `push` m, freezes it for `freeze` s, slows it for `slow` s, Chills it for `chill` s, Stuns it for `stun` s. `elites=#false` spares elites and the boss; it shows for `show` s; `look` is "ring", "chord" (vibrating arcs) or "needles" (streaks to actual targets).',
+    doc: 'A ring around you, `radius` m: stings everything inside for `dmg`, pushes it out by `push` m, freezes it for `freeze` s, slows it for `slow` s, Chills it for `chill` s, Stuns it for `stun` s. `elites=#false` spares elites and the boss; it shows for `show` s; `look` is "ring", "chord" (vibrating arcs), "needles" (streaks to actual targets) or "fire" (a ring of flame with a burst, embers and a boom; blue with Blue Flame).',
     args: ['radius'],
     props: { dmg: 1, push: 0, freeze: 0, slow: 0, chill: 0, stun: 0, elites: true, color: '#ffffff', look: 'ring', show: 0.45 },
     make: ([radius], p) => ({ kind: 'ring', radius, ...p }),
