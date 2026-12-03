@@ -126,3 +126,42 @@ story('treasure-feel-more/dustpan-and-meatball-meshes',{
     const flare=bursts.length>=2&&pulses.length>=2&&sounds.every(s=>s.length===1)&&arcs.length>=2;
     return ok(shapes&&steam>=1&&steam<=6&&lowSteam===0&&flare&&Math.abs(run.health-13)<.05,{shapes,dv,mv,crumbVerts,steam,lowSteam,bursts:bursts.length,pulses:pulses.length,arcs:arcs.length,health:run.health});},
 });
+
+// Treasure juice plan, task 9: micro-juice on the Pedometer, the grow-on-kills milestones, and attack-scale's volleys
+story('treasure-feel-more/pedometer-steps-sparkle-and-pulse',{
+  about:'Pedometer: each 2 m swum gives a cyan sparkle at the jelly\'s feet and a small bell squeeze with the "+1 XP"; no sparkle on Low; the XP is unchanged.',
+  setup(){setupFight({bubbles:false,lash:false});give('pedometer');},
+  play(){const {run,player,fx}=G(),x0=player.position.x;step(2);
+    const glows=spy(fx.glow,'emit'),pulses=spy(player.avatar,'pulse');const p0=run.purse;
+    for(let i=0;i<42;i++){player.position.x=x0+(i%2?0:0.1);step(1);}
+    const swum=run.purse-p0,sparks=glows.filter(a=>a[2]===0.016&&a[4]===0.25).length,squeezes=pulses.filter(a=>a[0]===0.12).length;
+    stub(fx,'low',()=>true);glows.length=0;
+    for(let i=0;i<42;i++){player.position.x=x0+(i%2?0.1:0);step(1);}
+    const lowSparks=glows.filter(a=>a[2]===0.016).length;
+    return ok(swum===2*run.mods.distanceXp.xp&&sparks===2&&squeezes===2&&lowSparks===0,{swum,sparks,squeezes,lowSparks});},
+});
+story('treasure-feel-more/milestone-burst-and-chime',{
+  about:'grow-on-kills milestones (Bandage here): on each stat gain, a mint-gold burst at the bell, a bell squeeze and a small level-up chime; none of the glow on Low; the stat gain is unchanged.',
+  setup(){setupFight({bubbles:false,lash:false});give('bandage');},
+  play(){const {run,player,fx}=G(),kill=()=>bus.emit('enemy_killed',{type:'roach',pos:near(0.05,0,0.02),floor:G().player.position.y,r:0.02,xp:1});
+    const glows=spy(fx.glow,'emit'),pulses=spy(player.avatar,'pulse'),chimes=spy(sfxOf0,'xp');
+    const max0=run.S.health;for(let i=0;i<29;i++)kill();const before=pulses.filter(a=>a[0]===0.22).length;
+    kill();const milestone=pulses.filter(a=>a[0]===0.22).length,burst=glows.filter(a=>a[4]===0.3&&a[5]===0.9).length,chime=chimes.some(a=>a[0]===3&&a[1]===false);
+    stub(fx,'low',()=>true);glows.length=0;for(let i=0;i<30;i++)kill();const lowBurst=glows.filter(a=>a[4]===0.3).length;
+    return ok(before===0&&milestone===1&&burst===1&&chime&&lowBurst===0&&run.S.health>=max0+2,{before,milestone,burst,chime,lowBurst,health:run.S.health});},
+});
+story('treasure-feel-more/metronome-recoil-and-sewing-sparks',{
+  about:'attack-scale volleys: a Metronome (Fire rate under 0.75x) volley recoils the bell harder and rings a gold-white ring at the mouth; a Sewing Machine (over 1.5x) volley throws 3 crisp sparks at the mouth (none on Low); the damage and Fire rate are unchanged.',
+  setup(){setupFight({types:'normal',bubbles:false,lash:false});roachAt(0,-0.15);step(2);},
+  play(){const {run,player,fx}=G(),B=run.bubbles,at=()=>G().player.position.clone().setY(G().player.position.y+0.04);
+    give('metronome');step(1);
+    const pulses=spy(player.avatar,'pulse'),arcs=spy(run.gadgets.looks,'arc'),glows=spy(fx.glow,'emit');
+    const volleyed=B.volley(at(),run.S,run.mods);
+    const recoil=pulses.some(a=>a[0]===0.35),ring=arcs.some(a=>a[1]===0.04),metroSparks=glows.filter(a=>a[2]===0.006).length;
+    setupFight({types:'normal',bubbles:false,lash:false});roachAt(0,-0.15);step(2);give('sewingMachine');step(1);
+    const G2=G(),B2=G2.run.bubbles,glows2=spy(G2.fx.glow,'emit'),pulses2=spy(G2.player.avatar,'pulse'),arcs2=spy(G2.run.gadgets.looks,'arc');
+    const volleyed2=B2.volley(G2.player.position.clone().setY(G2.player.position.y+0.04),G2.run.S,G2.run.mods);
+    const sparks=glows2.filter(a=>a[2]===0.006&&a[4]===0.12).length,quietSewing=!pulses2.some(a=>a[0]===0.35)&&!arcs2.length;
+    stub(G2.fx,'low',()=>true);glows2.length=0;B2.volley(G2.player.position.clone().setY(G2.player.position.y+0.04),G2.run.S,G2.run.mods);const lowSparks=glows2.filter(a=>a[2]===0.006).length;
+    return ok(volleyed&&volleyed2&&recoil&&ring&&metroSparks===0&&sparks===3&&quietSewing&&lowSparks===0,{volleyed,volleyed2,recoil,ring,metroSparks,sparks,quietSewing,lowSparks});},
+});

@@ -1716,6 +1716,10 @@
   --bleed-drop: 0.16;           /* how big each drop is, x the jelly's radius */
   --drain-drip: 0.4;            /* Bloody Fangs (health-drain): seconds between the red drops falling off the bell */
   --pedometer: #7fe7ff;         /* Pedometer (distance-xp): the little "+1 XP" over the jelly as it clicks over */
+  --milestone-glow: #f2ffb0;    /* grow-on-kills milestone (a whole-number gain, e.g. Bandage): the mint-gold burst at the bell */
+  --metronome-flash: #fff6d0;   /* Metronome: the gold-white ring at the mouth on each big slow volley */
+  --metronome-ring: 0.04;       /* how wide that ring is (m) */
+  --sewing-spark: #e8fbff;      /* Sewing Machine: the crisp sparks at the mouth on each rapid volley */
 
   /* what each bug bursts into when it dies */
   --guts-roach: #4a2210 #8a4a1c #b27a40 #e8d070;

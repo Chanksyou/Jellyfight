@@ -67,6 +67,7 @@ const EL = Object.fromEntries(ELEMENTS.map((e) => [e.id, { ...e, glow: new THREE
 const GOLD = new THREE.Color(0xffd86a);
 // random-status (Rainbow): the burst's colour for each status it rolls (red Burns, blue Chills, yellow Stuns)
 const STATUS_TINT = { burning: 0xff6a3a, chilled: 0x7ad8ff, stunned: 0xfff06a, slowed: 0x9fe4ff };
+const _sewAt = new THREE.Vector3(), _sewV = new THREE.Vector3();   // scratch: a Sewing Machine's spark, where and how it flies
 const _down = new THREE.Vector3(0, -1, 0);
 const _zero = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 0.1, 0);      // Poison Rain: blobs start this far above their bug
@@ -347,6 +348,7 @@ export class Bubbles {
     const G = B.giant;
     if (G && n % G.every === 0) this.blow(origin, target, { size: size * G.size, dmg: stats.bubbleDamage * G.dmg * AD, golden, elems, tint, pierce: 1, speed: G.speed, big: true });
     this.onBlow?.();
+    this.volleyTouch(origin, mods.attackScale);
     return true;
   }
 
@@ -440,7 +442,20 @@ export class Bubbles {
       this.onElementRelease?.(id);
       if (id !== 'fire') { this.looks.launch(id, origin, stats.bubbleSize); sfx.elementLaunch(id); }
     }
+    this.volleyTouch(origin, mods.attackScale);
     return true;
+  }
+
+  // attack-scale's look on a volley's release: a Metronome's big slow shot is heavy (the bell recoils, a gold-white ring at the mouth),
+  // a Sewing Machine's rapid one throws crisp sparks
+  volleyTouch(origin, AS) {
+    if (AS.rate < 0.75) {
+      this.onRecoil?.(0.35);
+      this.treasureLooks?.arc(origin, LOOK.num('metronome-ring', 0.04), LOOK.color('metronome-flash', '#fff6d0'), 0.2);
+    } else if (AS.rate > 1.5 && !this.fx.low()) {
+      const col = this._sewCol ||= new THREE.Color(LOOK.color('sewing-spark', '#e8fbff'));
+      for (let i = 0; i < 3; i++) this.fx.glow.emit(_sewAt.copy(origin), col, 0.006, 0.002, 0.12, 0.95, _sewV.set((Math.random() - 0.5) * 0.12, 0.05 + Math.random() * 0.05, (Math.random() - 0.5) * 0.12));
+    }
   }
 
   // Where polyp i of n circles (polyps word): around the bell, a little above it
