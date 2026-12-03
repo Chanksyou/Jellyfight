@@ -1070,6 +1070,14 @@ export const sfx = {
     noise(2200 * j, 1.2, 0.09, 0.2 * g, 'bandpass', 0.018, 550 * j);
     noise(4200 * j, 1, 0.045, 0.1 * g, 'highpass', 0.035);
   },
+  // a one-shot flare of flame (Flare Up, Fanned Flames): a short rising whoosh, never the fireball's flight voice
+  fireFlare(weight = 1) {
+    if (!ready() || !gap('fireFlare', 90)) return;
+    const j = jitter(0.12), g = Math.max(0.6, Math.min(1.4, weight));
+    noise(700 * j, 0.7, 0.2, 0.16 * g, 'lowpass', 0, 2600 * j);
+    noise(2600 * j, 1.1, 0.12, 0.08 * g, 'bandpass', 0.02, 900 * j);
+    tone('sine', 90 * j, 140 * j, 0.14, 0.08 * g);
+  },
   fireDeath() {
     if (!ready() || !gap('fireDeath', 150)) return;
     noise(900, 0.7, 0.26, 0.14, 'lowpass', 0, 180);

@@ -120,6 +120,7 @@ export class BubbleLooks {
       edge: C(LOOK.color('fire-blue-edge', '#1f6eff')), ember: C(LOOK.color('fire-blue-ember', '#8ce0ff')), text: LOOK.color('fire-blue-text', '#7fd4ff'),
     };
     this.fireBlueAt = LOOK.num('fire-blue-threshold', 1.8);
+    this.burnGrow = { stack: LOOK.num('fire-stack-grow', 0.2), ramp: LOOK.num('fire-stoke-grow', 0.6) };   // fireBurn: how much bigger a flame is per Burn stack past the first, and at full Stoke
     // Stoke (burn-ramp): a burning bug's flame and embers in STOKE steps from their own colour to white-hot (glow
     // particles keep the colour they're given, so each step is its own colour, made once)
     const hot = C(LOOK.color('fire-stoke-hot', '#fff8d6'));
@@ -579,7 +580,7 @@ export class BubbleLooks {
   fireBurn(pos, r, opts = {}) {
     const F = this.firePalette(opts.blue), ramp = opts.ramp || 0;
     if (this.fx.showcase) fireLooks.burn(this.fx, F, pos, r);
-    const k = 1 + 0.2 * Math.min(2, (opts.stacks || 1) - 1) + 0.6 * ramp;
+    const k = 1 + this.burnGrow.stack * Math.min(2, (opts.stacks || 1) - 1) + this.burnGrow.ramp * ramp;
     const [flame, ember] = F.stoke[Math.round(Math.min(1, ramp) * STOKE)];
     this.fx.glow.emit(pos, flame, r * 0.9 * k, r * 0.15, F.life, 0.45 + 0.2 * ramp, _v.set(0, 0.055 * (1 + 0.5 * ramp), 0));
     this.fx.glow.emit(pos, ember, r * 0.18 * k, 0, F.emberLife, 0.8, _v.set(0.01, 0.07 * (1 + 0.5 * ramp), -0.01));
