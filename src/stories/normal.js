@@ -1,5 +1,5 @@
-// Stories: Normal's 10 Attack upgrades (content/upgrades.kdl, docs/jelly-types phase P8n) and the words
-// they brought: trap-on-hit, homing, wobble, focus-ramp, big-splash, travel-boost, and new
+// Stories: Normal's 12 Attack upgrades (content/upgrades.kdl, docs/jelly-types phase P8n) and the words
+// they brought: trap-on-hit, homing, wobble, focus-ramp, big-splash, travel-boost, wake-bubble, and new
 // props on stat (no-penalty), rebound (walls-only) and echo-bubble (on="kill"). Popcorn says it with
 // split-on-hit, which Split Blob brought (src/stories/poison.js).
 import { bus } from '../events.js';
@@ -10,7 +10,7 @@ import { CONTENT, compileMods, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { G, V, offs, ok, record, roachAt, setupFight, spy, step, story, stub, tp } from './kit.js';
 
-const NORMAL_POOL = ['doubleBubble', 'popcorn', 'bubbleTrap', 'bigBubble', 'homing', 'wobble', 'bubbleChain', 'rapidPop', 'bigFinish', 'weeby'];
+const NORMAL_POOL = ['doubleBubble', 'popcorn', 'bubbleTrap', 'bigBubble', 'homing', 'wobble', 'bubbleChain', 'rapidPop', 'bigFinish', 'weeby', 'wakeBubbles', 'bubbleRing'];
 
 // the run's combined effects become what it owns (and its jelly's own) plus these words, until the story ends
 function withWords(src) {
@@ -180,6 +180,31 @@ story('treasures/big-splash', {
   },
 });
 
+// swim `m` metres along x, a tenth of a metre a frame
+function swim(m = 4.2) {
+  const { player } = G(), x0 = player.position.x;
+  for (let i = 1; i <= Math.round(m * 10); i++) { player.position.x = x0 + i * 0.1; step(1); }
+}
+story('treasures/wake-bubble', {
+  about: 'wake-bubble: every 2 m you swim leaves a bubble floating where you were (4.2 m leaves 2, standing still none); the first bug to touch one pops it, and every bug within 6 cm, for 4x Attack damage (28); an untouched one is gone after 4 s; dmg=0 is a mistake.',
+  setup() { calm(); },
+  play() {
+    const { run } = G(), B = run.bubbles, floating = () => B.list.filter((b) => b.life && !b.done);
+    withWords('wake-bubble');
+    step(30);
+    const still = floating().length;
+    swim();
+    const left = floating(), at = left.map((b) => b.m.position.clone());
+    step(30);
+    const stayed = left.every((b, i) => b.m.position.distanceTo(at[i]) < 0.01);
+    const e = bugAt(at[0]), side = bugAt(at[0].clone().add(V(0.05, 0, 0))), far = bugAt(at[0].clone().add(V(0.15, 0, 0))), log = record('damage_taken');
+    step(6);
+    const hurt = took(log, e).filter(([, src]) => src === 'bubble'), splashed = took(log, side), farHurt = took(log, far);
+    step(60 * 5);
+    return ok(still === 0 && left.length === 2 && stayed && hurt.length === 1 && hurt[0][0] === 28 && splashed.length === 1 && splashed[0][0] === 28 && !farHurt.length && !floating().length && !!mistake('wake-bubble dmg=0'), { still, left: left.length, stayed, hurt, splashed, farHurt, after: floating().length });
+  },
+});
+
 story('treasures/travel-boost', {
   about: 'travel-boost 0.1: a hit does 10% more for every 2 cm its bubble flew before it landed: 6, 9 and 12 for a bubble that flew 0, 10 and 20 cm; step=0 is a mistake.',
   setup() { calm(); },
@@ -281,10 +306,12 @@ const SAYS = {
   bubbleChain: (m) => m.bubbles.echo?.onKill === true && m.bubbles.echo.dmg === 1,
   rapidPop: (m) => m.focusRamp?.step === 0.15 && m.focusRamp.most === 1.2,
   bigFinish: (m) => m.bigSplash?.reach === 0.05 && m.bigSplash.dmg === 1,
+  wakeBubbles: (m) => m.wakeBubble?.dmg === 4 && m.wakeBubble.reach === 0.06 && m.wakeBubble.every === 2 && m.wakeBubble.life === 4,
+  bubbleRing: (m) => m.nth.some((n) => n.every === 4 && n.effects[0]?.size === 3 && n.effects[0].pierce === 99 && n.effects[0].dmg === 0.7),
   weeby: (m) => m.travelBoost?.step === 0.1 && m.travelBoost.per === 0.02,
 };
 story('upgrades/normal-pool', {
-  about: 'Normal has exactly 10 Attack upgrades, each setting what its text says (Double Bubble\'s extra Attack, Popcorn\'s 3 splits, Weeby, …) and nothing before it is taken; a Normal run is offered only those, all 10 of them, and a Fire run none of them.',
+  about: 'Normal has exactly 12 Attack upgrades, each setting what its text says (Double Bubble\'s extra Attack, Popcorn\'s 3 splits, Weeby, Wake Bubbles, …) and nothing before it is taken; a Normal run is offered only those, all 12 of them, and a Fire run none of them.',
   setup() { setupFight({ types: 'normal' }); },
   play() {
     const { run } = G(), wrong = [], pool = CONTENT.upgrades.filter((u) => u.jelly === 'normal').map((u) => u.id);
@@ -298,13 +325,13 @@ story('upgrades/normal-pool', {
     const offered = new Set();
     stub(run.ui, 'choose', (title, sub, choices) => choices.forEach((c) => offered.add(c.id)));
     for (let i = 0; i < 60; i++) run.pickUpgrade({ id: 2 }, () => {});
-    const own = [...offered].every((id) => NORMAL_POOL.includes(id)) && offered.size === 10;
+    const own = [...offered].every((id) => NORMAL_POOL.includes(id)) && offered.size === 12;
     setupFight({ types: 'fire' });
     const fireOffered = new Set();
     stub(G().run.ui, 'choose', (title, sub, choices) => choices.forEach((c) => fireOffered.add(c.id)));
     for (let i = 0; i < 40; i++) G().run.pickUpgrade({ id: 2 }, () => {});
     const clean2 = [...fireOffered].every((id) => !NORMAL_POOL.includes(id));
-    return ok(!wrong.length && pool.length === 10 && pool.every((id) => NORMAL_POOL.includes(id)) && own && clean2, { wrong, pool: pool.length, own, offered: offered.size, clean: clean2 });
+    return ok(!wrong.length && pool.length === 12 && pool.every((id) => NORMAL_POOL.includes(id)) && own && clean2, { wrong, pool: pool.length, own, offered: offered.size, clean: clean2 });
   },
 });
 
@@ -386,6 +413,28 @@ upgrade('bigFinish', 'Big Finish: a bubble that pops on a bug splashes the other
   give(['bigFinish']);
   const on = splashed();
   return ok(!off.length && on.length === 1 && on[0][0] === 7, { off, on });
+});
+
+upgrade('wakeBubbles', 'Wake Bubbles: swimming 4.2 m leaves 2 bubbles behind that float for 4 s; the first bug to touch one takes 28, and bugs within 6 cm of it too.', calm, () => {
+  const { run } = G(), B = run.bubbles;
+  swim();
+  const off = B.list.filter((b) => b.life).length;
+  give(['wakeBubbles']);
+  swim();
+  const left = B.list.filter((b) => b.life && !b.done), e = bugAt(left[0]?.m.position ?? bell()), log = record('damage_taken');
+  step(6);
+  const hurt = took(log, e).filter(([, src]) => src === 'bubble').map(([x]) => x);
+  return ok(off === 0 && left.length === 2 && hurt.join() === '28', { off, left: left.length, hurt });
+});
+
+upgrade('bubbleRing', 'Bubble Ring: every 4th bubble is 3 times as big, goes through every bug and does 70% of the hit (4.9) to each; the rest are ordinary (7).', live, () => {
+  const { run } = G();
+  give(['bubbleRing']);
+  roachAt(0, -0.1, { hp: 99999 });
+  const blows = spy(run.bubbles, 'blow');
+  step(60 * 6);
+  const big = blows.filter((c) => c[2].big), plain = blows.filter((c) => !c[2].big);
+  return ok(blows.length >= 8 && big.length === Math.floor(blows.length / 4) && big.every((c) => Math.abs(c[2].dmg - 4.9) < 0.01 && c[2].size === 3 && c[2].pierce >= 99) && plain.every((c) => Math.abs(c[2].dmg - 7) < 0.01), { blows: blows.length, big: big.length });
 });
 
 upgrade('weeby', 'Weeby: a bubble that flew 17 cm before it hit does about 70% more than one that flew 2 cm; Attack damage itself stays 7.', calm, () => {

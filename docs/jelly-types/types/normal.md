@@ -39,10 +39,12 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Bubble Chain | A bubble that kills flies on to the next bug | P | `echo-bubble on="kill"` |
 | Rapid Pop | Each hit in a row on the same bug does 10% more, up to +50% | N | `focus-ramp step most` |
 | Big Finish | A bubble that hits splashes 5 cm for the whole hit | N | `big-splash reach` |
+| Wake Bubbles | Every 2 m swum a bubble floats behind you for 4 s, popping for 4x with a 6 cm splash | N | `wake-bubble` |
+| Bubble Ring | Every 4th Attack is a 3x bubble through every bug for 70% | E | `nth-attack 4 { big … }` |
 | Weeby | +10% damage per 2 cm a bubble flies before it hits | N | `travel-boost step` |
 
 Tally: 1 existing, 3 new props, 8 new words (some shared).
 
 The numbers are starting values reasoned from the code, not measured. Keep them unless the arithmetic is plainly broken; list doubts in the PR instead of tuning.
 
-Pop Chain and Ricochet were cut (Dec 3); two new upgrades are to replace them. The words `pop-chain` and `orbit-misses` were deleted with them (a word no Treasure uses fails `vocabulary/every-treasure-word-documented-used-and-proven`).
+Pop Chain and Ricochet were cut (Dec 3) and replaced by Wake Bubbles (`wake-bubble`: every 2 m swum leaves a bubble floating 4 s) and Bubble Ring (`nth-attack 4 { big dmg=0.7 size=3 pierce=99 }`). The words `pop-chain` and `orbit-misses` were deleted with the old ones (a word no Treasure uses fails `vocabulary/every-treasure-word-documented-used-and-proven`).

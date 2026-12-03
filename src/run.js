@@ -459,7 +459,7 @@ export class Run {
     this.upgrades = [];               // Attack upgrades taken (content/upgrades.kdl), one after each of the first three bosses
     this.streaks = {};                // streak: when each one's recent kills died
     this.lost = {};                   // Health lost this act, by what took it (recordRun)
-    this.walked = 0; this.walkFrom = null;   // distance-xp (Pedometer): metres swum toward the next XP, and from where
+    this.walked = 0; this.wakeWalked = 0; this.walkFrom = null;   // distance-xp (Pedometer): metres swum toward the next XP, and from where
     this.eliteLog = [];
     this.pickupLog = [];
     this.offerLog = [];               // each Treasure, Legendary and Attack upgrade pick shown: [kind, seconds, [ids], picked id] (recordRun; balance facts)
@@ -1268,13 +1268,21 @@ export class Run {
     this.fx.burst(_drop.set(P.x, P.y + this.cfg.height * 0.35, P.z), [c, c], 2, this.cfg.radius * LOOK.num('bleed-drop', 0.16), 0.12, P.y);
   }
 
-  // distance-xp (Pedometer): every `every` m swum gives XP straight away, with a click and a small "+XP" over the jelly
+  // distance-xp (Pedometer): every `every` m swum gives XP straight away, with a click and a small "+XP" over the jelly;
+  // wake-bubble: every `every` m swum leaves a bubble floating behind
   pedometer() {
-    const D = this.mods.distanceXp, P = this.player.position;
-    if (!(D?.xp > 0)) { this.walkFrom = null; return; }
-    if (this.walkFrom) this.walked += Math.min(0.2, Math.hypot(P.x - this.walkFrom.x, P.z - this.walkFrom.z));   // a jump between rooms isn't swimming
+    const D = this.mods.distanceXp, W = this.mods.wakeBubble, P = this.player.position;
+    if (!(D?.xp > 0) && !W) { this.walkFrom = null; return; }
+    if (this.walkFrom) {
+      const d = Math.min(0.2, Math.hypot(P.x - this.walkFrom.x, P.z - this.walkFrom.z));   // a jump between rooms isn't swimming
+      this.walked += d; this.wakeWalked += d;
+    }
     (this.walkFrom ||= new THREE.Vector3()).copy(P);
-    if (this.walked < D.every) return;
+    if (W && this.wakeWalked >= W.every) {
+      this.wakeWalked -= W.every;
+      this.bubbles.leaveBubble(_drop.set(P.x, P.y + this.cfg.height * 0.35, P.z), this.S, W);
+    }
+    if (!(D?.xp > 0) || this.walked < D.every) return;
     this.walked -= D.every;
     this.gainXp(D.xp);
     sfx.pedometerClick();

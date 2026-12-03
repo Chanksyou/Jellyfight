@@ -254,7 +254,7 @@ story('dev/balance-editor-groups', {
     const mods = CONTENT.jellies.fire;
     const live = mods.hit === 0.7 && mods.stats.health === 25;
     resetBalance(G().run);
-    return ok(!chips.includes('Evolutions') && chips.includes('Jelly types') && perType.length === 11 && perType.filter((n) => n === 12).length === 10 && perType.filter((n) => n === 10).length === 1
+    return ok(!chips.includes('Evolutions') && chips.includes('Jelly types') && perType.length === 11 && perType.every((n) => n === 12)
       && fireRows.length === 13 && fireRows[0] === 'fire' && fireRows.includes('slowBurn') && legendary.includes('cinder') && !!burn && !!hit && !!hp && live
       && CONTENT.jellies.fire.hit === 0.75 && before.id === 'slowBurn',
       { chips, perType, fireRows, legendary: legendary.length, burn: !!burn, live, hit: CONTENT.jellies.fire.hit });

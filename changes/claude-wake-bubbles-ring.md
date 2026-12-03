@@ -1,0 +1,1 @@
+adds two Attack upgrades for the Normal jelly: Wake Bubbles (every 2 m you swim leaves a bubble floating behind you for 4 s that pops on the first bug to touch it for 4x Attack damage in a 6 cm splash) and Bubble Ring (every 4th Attack is a bubble 3x as big that goes through every bug for 70% of the hit), filling the slots Pop Chain and Ricochet left.

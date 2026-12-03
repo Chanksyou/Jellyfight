@@ -289,7 +289,8 @@ upgrade "glide" jelly="wind" name="Glide" icon="🪂" text="Hold jump in the air
 
 // --- Normal: bubble physics (docs/jelly-types/types/normal.md). Numbers are starting values.
 // Popcorn says it with the split-on-hit word Split Blob brought. Rapid Pop, Weeby and Bubble Trap act on
-// what a bubble hits, the rest on how it flies (src/bubbles.js). Two slots (Pop Chain, Ricochet) are open.
+// what a bubble hits, the rest on how it flies (src/bubbles.js). Wake Bubbles leaves bubbles as you swim, Bubble Ring is a big
+// bubble that goes through every bug.
 upgrade "doubleBubble" jelly="normal" name="Double Bubble" icon="⚪" text="+1 Attack. Each Attack does 25% less damage." {
     stat bubbles 1
 }
@@ -318,6 +319,14 @@ upgrade "rapidPop" jelly="normal" name="Rapid Pop" icon="🥊" text="+15% damage
 }
 upgrade "bigFinish" jelly="normal" name="Big Finish" icon="🎆" text="On a hit: a splash within 5 cm hits other bugs for 100% of the hit." {
     big-splash 0.05
+}
+upgrade "wakeBubbles" jelly="normal" name="Wake Bubbles" icon="💧" text="Every 2 m swum: a bubble stays behind for 4 s and pops on the first bug that touches it, hitting bugs within 6 cm for 4x Attack damage." {
+    wake-bubble
+}
+upgrade "bubbleRing" jelly="normal" name="Bubble Ring" icon="⭕" text="Every 4th Attack: a bubble 3x as big goes through every bug, hitting each for 70% of the hit." {
+    nth-attack 4 {
+        big dmg=0.7 size=3 pierce=99
+    }
 }
 upgrade "weeby" jelly="normal" name="Weeby" icon="📏" text="+10% damage per 2 cm a bubble flies before it hits." {
     travel-boost 0.1
