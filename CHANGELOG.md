@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v834 adds two Attack upgrades for the Normal jelly: Wake Bubbles (every 2 m you swim leaves a bubble floating behind you for 4 s that pops on the first bug to touch it for 4x Attack damage in a 6 cm splash) and Bubble Ring (every 4th Attack is a bubble 3x as big that goes through every bug for 70% of the hit), filling the slots Pop Chain and Ricochet left.
+
 v833 shows in the pause menu how much Attack damage the Chore List has given you so far this run.
 
 v832 reworks the Normal jelly's Attack upgrades: Double Bubble now costs 25% damage each, Popcorn splits for 40%, Big Bubble is +300% size, Homing adds +30% Attack damage, Wobble zigzags 3 cm and pierces up to 3 bugs, Rapid Pop gives +15% per hit up to +120%, Big Finish splashes 5 cm for the whole hit on every hit, and the new Weeby adds +10% damage per 2 cm a bubble flies; Pop Chain, Ricochet and Orbit are gone.
