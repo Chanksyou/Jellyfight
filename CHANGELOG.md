@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v832 reworks the Normal jelly's Attack upgrades: Double Bubble now costs 25% damage each, Popcorn splits for 40%, Big Bubble is +300% size, Homing adds +30% Attack damage, Wobble zigzags 3 cm and pierces up to 3 bugs, Rapid Pop gives +15% per hit up to +120%, Big Finish splashes 5 cm for the whole hit on every hit, and the new Weeby adds +10% damage per 2 cm a bubble flies; Pop Chain, Ricochet and Orbit are gone.
+
 v831 fixes the pick screen's centre card piling the last jellies' rings, orbs and gems onto the next one as you click through jelly types.
 
 v830 makes the Clog look stunned while it waits for Dendi: no swelling, shrinking and shuddering, just a slow sway, heavy lids, lazy dazed eyes and a ring of dizzy sparks.
