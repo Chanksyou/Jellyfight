@@ -1,5 +1,5 @@
 // Stories: Normal's 10 Attack upgrades (content/upgrades.kdl, docs/jelly-types phase P8n) and the words
-// they brought: trap-on-hit, homing, pop-chain, wobble, focus-ramp, big-splash, travel-boost, orbit-misses, and new
+// they brought: trap-on-hit, homing, wobble, focus-ramp, big-splash, travel-boost, and new
 // props on stat (no-penalty), rebound (walls-only) and echo-bubble (on="kill"). Popcorn says it with
 // split-on-hit, which Split Blob brought (src/stories/poison.js).
 import { bus } from '../events.js';
@@ -161,45 +161,6 @@ story('treasures/focus-ramp', {
   },
 });
 
-// A pops on bug A, with three bubbles hanging in a row by it and one far off; each of those has its own bug beside it
-function chain() {
-  clean();
-  const { run } = G(), B = run.bubbles, P = bell().add(V(0, 0, -0.15));
-  const mk = (x) => hang(P.clone().add(V(x, 0, 0))), a = mk(0), b = mk(0.035), c = mk(0.07), far = mk(0.2);
-  const own = bugAt(P.clone().add(V(-0.05, 0, 0))), nb = bugAt(P.clone().add(V(0.035, 0, -0.055))), nc = bugAt(P.clone().add(V(0.07, 0, 0.055))), nf = bugAt(P.clone().add(V(0.2, 0, -0.055)));
-  const log = record('damage_taken');
-  B.pop(a, own, run.S, run.mods);
-  return { own: took(log, own), nb: took(log, nb), nc: took(log, nc), nf: took(log, nf), done: [a, b, c, far].map((x) => (x.done ? 1 : 0)).join('') };
-}
-const three = (r) => r.nb.length === 1 && Math.abs(r.nb[0][0] - 4.2) < 1e-9 && r.nc.length === 1 && Math.abs(r.nc[0][0] - 4.2) < 1e-9 && !r.nf.length && r.done === '1110';
-story('treasures/pop-chain', {
-  about: 'pop-chain 0.6: a bubble popping on a bug also pops the bubbles within 4 cm of it, each in a splash doing 60% of its damage, and those pop the ones next to them in turn; one 20 cm away stays; without the word none pop; dmg=0 is a mistake.',
-  setup() { calm(); },
-  play() {
-    const off = chain();
-    withWords('pop-chain 0.6');
-    const on = chain();
-    return ok(!off.nb.length && !off.nc.length && off.done === '1000' && three(on) && on.own.length === 1 && !!mistake('pop-chain 0'), { off, on });
-  },
-});
-
-story('treasures/pop-chain-damage-lands-at-once', {
-  about: 'pop-chain: the damage of every chained pop lands in the same frame as the first, but each one\'s picture (its puff, pop sound and tearing film) starts 0.04 s after the one that set it off: 0, 0.04 and 0.08 s down a row of three.',
-  setup() { calm(); },
-  play() {
-    withWords('pop-chain 0.6');
-    juice.calm = false;
-    const B = G().run.bubbles, pops = spy(sfx, 'pop');
-    const on = chain();
-    const hurt = three(on);
-    step(1);
-    const delays = B.shells.map((S) => +(-S.t).toFixed(2)).sort((a, b) => a - b);
-    const quietNow = pops.length;
-    step(12);
-    return ok(hurt && delays.join() === '0,0.04,0.08' && pops.length > quietNow && !B.shells.length, { on, delays, quietNow, later: pops.length });
-  },
-});
-
 // a bubble blown at a bug, and a second bug `side` m to the side of it: what each bug took, and the splash's
 function splashed(side = 0.05) {
   clean();
@@ -229,31 +190,6 @@ story('treasures/travel-boost', {
     for (const travel of [0, 0.1, 0.2]) hit(a, 6, { travel });
     const seq = took(log, a).map(([x]) => x);
     return ok(seq.join() === '6,9,12' && !!mistake('travel-boost 0'), { seq });
-  },
-});
-
-// one bubble flown out and round: the frames it lasted, how far from you it got, where it went, and what a bug at `bug` took
-function lap(bug) {
-  clean();
-  const dir = open(0.7), b = shoot({ dir });
-  let e = null, log = null;
-  if (bug) { e = bugAt(bug); log = record('damage_taken'); }
-  const { path } = follow(b, 900), o = bell();
-  return { frames: path.length, far: Math.max(...path.map((p) => horizontal(p, o))), path, hit: e ? took(log, e) : null };
-}
-story('treasures/orbit-misses', {
-  about: 'orbit-misses: a bubble that reaches the end of its Range without popping circles you once, at that distance from you, taking about 2 pi r / speed, and hits a bug it touches on the way round; without the word it pops there; then it pops.',
-  setup() { calm(); },
-  play() {
-    const off = lap();
-    withWords('orbit-misses');
-    const first = lap();
-    const r = first.far, ring = first.path.slice(60).map((p) => horizontal(p, bell()));
-    const round = ring.every((d) => Math.abs(d - r) < 0.03);
-    const secs = first.frames / 60, lapSecs = (Math.PI * 2 * r) / 0.57;
-    // a bug standing on the far side of the ring is hit by the bubble on its way round
-    const on = lap(first.path[Math.round(first.path.length * 0.6)]);
-    return ok(off.frames < 80 && round && secs > lapSecs * 0.9 && secs < lapSecs + 1.1 && on.hit.length === 1 && on.hit[0][1] === 'bubble', { off: off.frames, r: +r.toFixed(3), round, secs: +secs.toFixed(2), lapSecs: +lapSecs.toFixed(2), on: on.hit });
   },
 });
 
@@ -410,8 +346,8 @@ upgrade('bigBubble', 'Big Bubble: Attack size is 300% bigger, so each bubble is 
   const before = run.S.bubbleSize;
   give(['bigBubble']);
   roachAt(0, -0.1);
-  step(40);
-  const b = B.list[0];
+  let b = null;
+  step(120, () => { b = B.list.find((x) => !x.done) || b; return !!b; });
   return ok(before === 1 && Math.abs(run.S.bubbleSize - 4) < 1e-9 && b && Math.abs(b.r - RADIUS * 4) < 1e-6, { before, size: run.S.bubbleSize, r: b?.r });
 });
 
@@ -467,18 +403,18 @@ upgrade('weeby', 'Weeby: a bubble that flew 17 cm before it hit does about 70% m
 });
 
 story('treasures/flight-combos', {
-  about: 'The words that share the flight loop work together: Rebound (bubbles coming home) with orbit-misses, and rebound walls-only with orbit-misses and homing, leave no bubble flying after 15 s, and an orbiting bubble still laps once.',
+  about: 'The words that share the flight loop work together: Rebound (bubbles coming home), and rebound walls-only with homing, leave no bubble flying after 15 s.',
   setup() { calm(); },
   play() {
     const { run } = G(), B = run.bubbles;
-    withWords('rebound\norbit-misses');
+    withWords('rebound');
     const out = shoot({ dir: open(0.7) });
     step(70);
     out.t = 1e3;   // it has been out far too long (stuck on its way home): the timed-out path
     step(60 * 15);
     const home = !B.list.length && !!out;
     clean();
-    withWords('rebound walls-only=#true times=1\norbit-misses\nhoming 4');
+    withWords('rebound walls-only=#true times=1\nhoming 4');
     const w = (tp(4.0, 0.05, 4.2, 0), wall(0.1, 0.3));
     shoot({ dir: w.dir }); shoot({ dir: open(0.7) });
     step(60 * 15);

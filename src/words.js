@@ -1014,12 +1014,10 @@ export function newMods() {
     ricochet: 0,                     // rebound walls-only=#true: wall ricochets a bubble gets (bubbles.js fly)
     trap: null,                      // trap-on-hit: { chance, time } (bubbles.js strike)
     homing: null,                    // homing: { turn, reach } (bubbles.js fly)
-    popChain: null,                  // pop-chain: { dmg, range } (bubbles.js pop)
     wobble: null,                    // wobble: { width, rate } (bubbles.js fly)
     focusRamp: null,                 // focus-ramp: { step, most } (bubbles.js strike)
     bigSplash: null,                 // big-splash: { reach, dmg } (bubbles.js splash)
     travelBoost: null,               // travel-boost: { step, per } (bubbles.js strike)
-    orbitMisses: false,              // orbit-misses (bubbles.js fly)
     execute: null,                   // execute: { under, elites } (enemies.js applyDamage)
     freshMore: 0, freshAbove: 0.9,   // fresh-damage: hits on a bug above freshAbove of its Health do this much more (enemies.js)
     closeMore: 0, closeRange: 0,     // close-damage: hits within closeRange m do this much more (enemies.js)
@@ -2034,15 +2032,6 @@ export const TREASURE_WORDS = {
       return (m) => { m.homing = { turn: Math.max(m.homing?.turn ?? 0, turn), reach: Math.max(m.homing?.reach ?? 0, p.reach) }; };
     },
   },
-  'pop-chain': {
-    doc: 'A bubble that pops on a bug also pops every other bubble within `range` m of it, in a splash that hurts each bug for `dmg` times that bubble\'s damage; those pop the bubbles next to them in turn.',
-    args: ['dmg'],
-    props: { range: 0.04 },
-    make: ([dmg], p) => {
-      if (!(dmg > 0 && p.range > 0)) throw new Error('pop-chain: dmg and range= must be above 0');
-      return (m) => { m.popChain = { dmg, range: p.range }; };
-    },
-  },
   wobble: {
     doc: 'Bubbles zigzag side to side as they fly, swinging `width` m either side of their line, brushing the bugs along it. `rate` is how fast, in radians a second.',
     args: ['width'],
@@ -2078,10 +2067,6 @@ export const TREASURE_WORDS = {
       if (!(step > 0 && p.per > 0)) throw new Error('travel-boost: step and per= must be above 0');
       return (m) => { m.travelBoost = { step: (m.travelBoost?.step ?? 0) + step, per: p.per }; };
     },
-  },
-  'orbit-misses': {
-    doc: 'A bubble that reaches the end of its Range without popping circles you once, at that distance, hitting the bugs it touches, then pops.',
-    make: () => (m) => { m.orbitMisses = true; },
   },
   // Lightning jelly (P8b)
   'touch-zap': {

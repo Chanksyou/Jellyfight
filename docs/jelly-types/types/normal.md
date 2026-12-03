@@ -45,4 +45,4 @@ Tally: 1 existing, 3 new props, 8 new words (some shared).
 
 The numbers are starting values reasoned from the code, not measured. Keep them unless the arithmetic is plainly broken; list doubts in the PR instead of tuning.
 
-Pop Chain and Ricochet were cut (Dec 3); two new upgrades are to replace them. The words `pop-chain`, `rebound walls-only` and `orbit-misses` stay in `src/words.js` for those.
+Pop Chain and Ricochet were cut (Dec 3); two new upgrades are to replace them. The words `pop-chain` and `orbit-misses` were deleted with them (a word no Treasure uses fails `vocabulary/every-treasure-word-documented-used-and-proven`).
