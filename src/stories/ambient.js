@@ -150,6 +150,9 @@ const hangStory = (id, about, name, act) => story(id, {
 hangStory('ambient/curtains-hang-from-the-rail-act-2', 'The shower curtain is pinned at its rod and free at the hem; the mark splits no batch.', 'Shower_curtain', 2);
 hangStory('ambient/curtains-hang-from-the-rail-act-3', 'The sheer curtains are pinned at their rail and free at the hem; the mark splits no batch.', 'Sheer_curtain', 3);
 hangStory('ambient/roller-shades-hang-from-the-rail', "The roller shades (act 1, and act 4 is the same room) swing from their rail; the mark splits no batch.", 'Roller_shade');
+hangStory('ambient/gray-towel-hangs-from-its-bar', 'The bathroom towel is pinned at its bar and free at the hem; the mark splits no batch.', 'Gray_towel', 2);
+hangStory('ambient/drawstring-bag-hangs-from-its-top', 'The drawstring bag is pinned at its top and free at the hem; the mark splits no batch.', 'Drawstring_bag', 2);
+hangStory('ambient/dish-cloth-hangs-from-its-top', 'The kitchen dish cloth (acts 1 and 4) is pinned at its top and free at the hem; the mark splits no batch.', 'Dish_cloth');
 hangStory('ambient/act4-shades-match-act1', "Act 4 is act 1's room: its roller shades swing the same way.", 'Roller_shade', 4);
 
 story('ambient/curtain-ripples-billows-and-holds-still-when-calm', {

@@ -27,8 +27,8 @@ export const SWAY = ['Aloe', 'Monstera', 'Pilea', 'Pothos', 'Pothos_planter', 'R
 // glassware only: the Mug and the Kettle are Elites, so nothing shaped like them moves on its own
 export const RATTLE = ['Glass_cup', 'Juice_glass', 'Cut-crystal_glass', 'Short_tumbler', 'Shot_glasses', 'Tumblers', 'Mason_jar',
   'Glass_mug', 'Crystal_pitcher', 'Carafe', 'Water_filter_pitcher', 'Glass_teapot'];
-// cloth: hung from the top, moving more toward the hem (the roller shade's meshes are a tube, a rail and the sheet: only the sheet and rail swing)
-export const CLOTH = ['Shower_curtain', 'Sheer_curtain', 'Roller_shade'];
+// cloth (curtains, shades, the bathroom towel, the dish cloth, the drawstring bag): hung from the top, moving more toward the hem (the roller shade's meshes are a tube, a rail and the sheet: only the sheet and rail swing)
+export const CLOTH = ['Shower_curtain', 'Sheer_curtain', 'Roller_shade', 'Gray_towel', 'Dish_cloth', 'Drawstring_bag'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
 export const kindOf = (name) => (SWAY.includes(base(name)) ? 'sway' : RATTLE.includes(base(name)) ? 'rattle' : CLOTH.includes(base(name)) ? 'cloth' : null);
 
