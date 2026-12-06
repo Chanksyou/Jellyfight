@@ -1455,6 +1455,10 @@
   --ambient-hinge-settle: 0.35;  /* s: how fast the shiver dies away */
   --ambient-hinge-drift: 0.004;  /* m: how far an ajar door's free edge drifts in the jelly's full wake */
   --ambient-hinge-reach: 1.2;    /* m: how far from the leaf a hit still shivers it */
+  --ambient-dent: 0.004;         /* m: how deep the jelly's hardest landing presses a pillow, sofa, bed or plush (drawn only: nothing solid moves) */
+  --ambient-dent-from: 0.04;     /* m: the smallest fall that dents */
+  --ambient-dent-settle: 0.15;   /* s: how fast it springs back (about 0.5 s all told) */
+  --ambient-dent-reach: 0.07;    /* m: how far round the landing it dents */
   --ambient-rock: 6;             /* deg: the most a light bottle tips about its base in a gust */
   --ambient-rock-wobble: 14;     /* rad/s: how fast it wobbles back upright */
   --ambient-rock-settle: 0.5;    /* s: how fast the wobble dies away */

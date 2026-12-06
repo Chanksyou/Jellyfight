@@ -43,7 +43,10 @@ export const HANG = ['Wind_chime', 'Crystal_suncatcher', 'Jellyfish_ornament', '
 export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'door-laundry'];
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
-const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK };
+// soft things that give where the jelly lands (the Mushroom and Mustard pillows are Elite spots: they stay out)
+export const SOFT = ['Corduroy_sofa', 'Lounge_chair', 'Bed', 'Blue_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster',
+  'Black_cat_plush', 'Brown_plush', 'Crowned_cow_plush', 'Dinosaur_plush', 'Dragon_head_plush', 'Plush_and_crochet_friends'];
+const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK, soft: SOFT };
 export const kindOf = (name) => Object.keys(LISTS).find((k) => LISTS[k].includes(base(name))) || null;
 const JOINTS = 32, PANELS = 8;   // uniform slots: joints and sheer panels in one scene (more are left still)
 const v4s = (n) => Array.from({ length: n }, () => new THREE.Vector4());
@@ -58,6 +61,8 @@ const uniforms = {
   ambientCloth: { value: new THREE.Vector3() },    // idle ripple (m at the hem), gust billow (m at the hem), ripple rate (rad/s)
   ambientSheer: { value: new THREE.Vector4() },    // idle drift (m at the hem), billow (m at the hem), rate (rad/s), folds (rad/m)
   ambientSheerPanel: { value: v4s(PANELS) },       // each sheer panel: its level normal (x, z), its sprung billow at mid-height and at the hem
+  ambientDent: { value: new THREE.Vector4() },     // where the jelly last landed on something soft (xyz) and how deep it presses now (m)
+  ambientDentReach: { value: 0.07 },
   ambientPivot: { value: v4s(JOINTS) },            // each joint: the world point it turns about
   ambientTurn: { value: v4s(JOINTS) },             // ... and its turn (axis * angle, rad)
 };
@@ -70,9 +75,15 @@ export const AMBIENT_VERTEX = /* glsl */`
   uniform vec4 ambientGust[4], ambientSway;
   uniform vec2 ambientRattle;
   uniform vec3 ambientCloth;
+  uniform vec4 ambientDent;
+  uniform float ambientDentReach;
   uniform vec4 ambientSheer, ambientSheerPanel[${PANELS}], ambientPivot[${JOINTS}], ambientTurn[${JOINTS}];
   vec3 ambientOffset(vec3 p, vec3 n) {
     if (ambientOn <= 0.0 || (ambient.x == 0.0 && ambient.y == 0.0)) return vec3(0.0);
+    if (ambient.x > 1.5) {   // something soft: it gives along its normal where the jelly last landed
+      float k = smoothstep(ambientDentReach, 0.0, length(p - ambientDent.xyz));
+      return k > 0.0 ? -normalize(n) * (ambientDent.w * k) : vec3(0.0);
+    }
     if (ambient.x < 0.0) {   // a joint: the whole piece turns about its pivot by the angle Ambient.update sprung (Rodrigues)
       int j = int(-ambient.x + 0.5) - 1;
       vec3 q = p - ambientPivot[j].xyz, r = ambientTurn[j].xyz;
@@ -143,6 +154,8 @@ export class Ambient {
     this.ajar = new Set(ajar);    // door nodes a stage leaves ajar (they drift in the jelly's wake): main.js from stage.doors
     this.read();
     bus.on('impact', ({ pos, size }) => this.gust(pos, size / LOOK.num('ambient-gust-size', 0.08)));
+    bus.on('land', ({ pos, drop, mesh }) => this.dent(pos, drop, mesh));
+    this.dentAt = { peak: 0, age: 1e3 };   // the last dent: how deep at most (m) and how long ago (s)
   }
 
   read() {
@@ -159,6 +172,8 @@ export class Ambient {
     this.tune.hinge = { most: LOOK.num('ambient-hinge', 0.01), rate: LOOK.num('ambient-hinge-rate', 60), settle: LOOK.num('ambient-hinge-settle', 0.35),
       drift: LOOK.num('ambient-hinge-drift', 0.004), reach: LOOK.num('ambient-hinge-reach', 1.2) };
     this.tune.rock = { most: LOOK.num('ambient-rock', 6) * deg, wobble: LOOK.num('ambient-rock-wobble', 14), settle: LOOK.num('ambient-rock-settle', 0.5), reach: LOOK.num('ambient-rock-reach', 0.35) };
+    uniforms.ambientDentReach.value = LOOK.num('ambient-dent-reach', 0.07);
+    this.dentTune = { depth: LOOK.num('ambient-dent', 0.004), from: LOOK.num('ambient-dent-from', 0.04), settle: LOOK.num('ambient-dent-settle', 0.15) };
     this.fade = LOOK.num('ambient-gust-fade', 0.8);
     this.wake = LOOK.num('ambient-wake-speed', 0.8);
   }
@@ -178,6 +193,16 @@ export class Ambient {
       j.amp = k * j.most; j.age = 0; j.sign = ex * (j.at.x - pos.x) + ez * (j.at.z - pos.z) >= 0 ? 1 : -1;
       if (k > 0.2) bus.emit('stir', { kind: 'hinge', name: j.piece.name, pos: j.at, k });
     }
+  }
+
+  // The jelly landed on `mesh` (a drop of `drop` m): if that is something soft, it gives under the landing, then springs back (drawn only: no collider moves)
+  dent(pos, drop, mesh) {
+    if (!this.enabled || !uniforms.ambientOn.value || drop < this.dentTune.from) return;
+    let soft = false;
+    for (let o = mesh; o && !soft; o = o.parent) soft = kindOf(o.name) === 'soft';
+    if (!soft || !isSoft(mesh)) return;
+    uniforms.ambientDent.value.set(pos.x, pos.y, pos.z, 0);
+    this.dentAt.peak = this.dentTune.depth * (0.35 + 0.65 * Math.min(1, drop / 0.3)); this.dentAt.age = 0;
   }
 
   // How hard the gusts blow at `at` (0..1, out to `reach`; up 1 counts height too, 0 plan view only, as the shader does) and which way (out: unit xz), gusts from..to-1 (0: the jelly's wake, 1-3 the hits)
@@ -247,6 +272,9 @@ export class Ambient {
     wake.set(at.x, at.y, at.z, Math.min(1, speed / this.wake));
     for (const h of hits) h.w = Math.max(0, h.w - dt / this.fade);
     const on = uniforms.ambientOn.value, step = Math.min(dt, 1 / 30), t = uniforms.ambientTime.value;
+    const D = this.dentAt;
+    D.age += dt;
+    uniforms.ambientDent.value.w = on ? D.peak * (1 - Math.exp(-D.age / 0.02)) * Math.exp(-D.age / this.dentTune.settle) : 0;
     for (const j of this.joints) if (on) this.joint(j, step, t); else rest(j);
     for (const p of this.panels) if (on) this.panel(p, step); else { p.mid.x = p.mid.v = p.hem.x = p.hem.v = 0; }
   }
@@ -396,6 +424,15 @@ export class Ambient {
     return j;
   }
 
+  // Something soft: its cloth-like meshes (not a wooden frame) are marked x = 2, so they give where the jelly lands
+  soft(piece) {
+    for (const m of this.visible(piece)) {
+      const g = this.own(m);
+      if (g.attributes.ambient || !isSoft(m)) continue;
+      g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 2)), 2));
+    }
+  }
+
   visible(piece) { return this.meshes(piece).filter((m) => { for (let o = m; o && o !== piece; o = o.parent) if (!o.visible) return false; return m.visible && piece.visible; }); }
 
   // An ornament: each hanging in the piece (grouped by where it hangs, like a plant's pots) swings from its top
@@ -436,6 +473,8 @@ export class Ambient {
   }
 }
 
+// cloth-like (rough, not drawn wood): upholstery, bedding, plush
+const isSoft = (m) => { const a = [].concat(m.material)[0]; return !!a && a.roughness >= 0.65 && !/bump:/.test(a.name) && !a.transparent; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const smooth = (reach, d) => { const x = THREE.MathUtils.clamp(1 - d / reach, 0, 1); return x * x * (3 - 2 * x); };   // GLSL's smoothstep(reach, 0, d)
 // a damped spring on j.s toward (x, z): w its rate (rad/s), settle how long (s) its swing takes to die away

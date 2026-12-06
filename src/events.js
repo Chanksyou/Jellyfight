@@ -30,6 +30,7 @@
 //   boss_health     { name, hp, maxHp, shielded?, exposed?, tag? }
 //   toast           { text, ms? }                    a line in the middle of the screen (hud.js)
 //   impact          { pos, size }                    a big hit landed (fx.impact at --ambient-gust-min or more); presentation only: plants near it sway (ambient.js)
+//   land            { pos, drop, mesh }              the jelly landed after a fall of `drop` m on `mesh` (run.js); presentation only: soft things dent (ambient.js)
 //   stir            { kind, name, pos, k }           a gust stirred a joint (ambient.js): a door leaf's shiver ('hinge'), an ornament's swing ('hang'); presentation only: the rattle, the wind chime's notes
 //   xp_collected    { amount, chain }                grouped pickup feedback, at most once per XP feedback gap
 //   vent_ride       { vent }                         a vent caught the jelly and a ride began (run.js): its gust, sound and lift

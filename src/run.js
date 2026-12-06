@@ -300,6 +300,7 @@ export class Run {
         this.fx.splat(_drop.set(P.x, P.y, P.z), c, r * (0.8 + 0.8 * k), 'splash');
         this.fx.burst(_drop.set(P.x, P.y + r * 0.2, P.z), [c, '#ffffff', '#9fd8ff'], Math.round(4 + 8 * k), r * 0.1, 0.18 + 0.2 * k, P.y);
         sfx.land(k, soundOf(this.player.groundMesh));
+        bus.emit('land', { pos: P, drop, mesh: this.player.groundMesh });   // presentation only: soft things give (ambient.js)
       }
       const M = this.mods;
       const L = M.landingShockwave;
