@@ -1,0 +1,1 @@
+- **Removed the five USDCraft sample props** (Bread box, Jewelry box, Plush octopus, Felt basket, Plush penguin) from the apartment and prop library, restoring the previous Acts 1–4 layout, AO, and lightmaps while keeping the offline USDCraft import pipeline and Blender 5.0 light-bake fix.

@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { parse } from '../kdl.js';
 import { CONTENT, compileProps } from '../content.js';
 import { loadProps } from '../props.js';
-import { soundOf, SOUND_KINDS } from '../surfaces.js';
 import { ok, story } from './kit.js';
 
 const TRIANGLES = 8000;   // per prop: the leaves are most of it, and a prop is drawn in every room it's added to
@@ -79,33 +78,3 @@ story('content/props-library-is-checked', {
     return ok(cases.good === null && cases.file === null && named, cases);
   },
 });
-
-story('props/usdcraft-props-carry-physics-and-surface-metadata', {
-  about: 'Imported USDCraft props carry userData.usdcraft physics roles (hinge pivots/axes, soft, cloth) and surface sound kinds that soundOf() honours without hardcoded names.',
-  setup() {},
-  async play() {
-    const want = {
-      breadBox: { surface: 'wood', kinds: ['solid', 'hinge'] },
-      jewelryBox: { surface: 'wood', kinds: ['solid', 'hinge'] },
-      plushOctopus: { surface: 'fabric', kinds: ['soft'] },
-      fabricBasket: { surface: 'fabric', kinds: ['cloth'] },
-      plushPenguin: { surface: 'fabric', kinds: ['soft', 'cloth'] },
-    };
-    const got = await loadProps(Object.keys(want)), bad = [];
-    for (const [id, spec] of Object.entries(want)) {
-      const t = got[id], uc = t?.userData?.usdcraft;
-      if (!uc || !SOUND_KINDS.includes(uc.surface) || uc.surface !== spec.surface) { bad.push(`${id}: surface=${uc?.surface}`); continue; }
-      const kinds = [];
-      t.traverse((o) => {
-        if (!o.isMesh) return;
-        const m = o.userData?.usdcraft;
-        if (m?.kind) kinds.push(m.kind);
-        if (m?.kind === 'hinge' && (!Array.isArray(m.pivot) || !Array.isArray(m.axis))) bad.push(`${id}: hinge missing pivot/axis`);
-        if (soundOf(o) !== spec.surface) bad.push(`${id}: soundOf=${soundOf(o)}`);
-      });
-      for (const k of spec.kinds) if (!kinds.includes(k)) bad.push(`${id}: missing ${k}`);
-    }
-    return ok(!bad.length, { bad });
-  },
-});
-
