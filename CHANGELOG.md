@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v846 - **Removed the five USDCraft sample props** (Bread box, Jewelry box, Plush octopus, Felt basket, Plush penguin) from the apartment and prop library, restoring the previous Acts 1–4 layout, AO, and lightmaps while keeping the offline USDCraft import pipeline and Blender 5.0 light-bake fix.
+
 v845 - **USDCraft household props across Acts 1–4:** added an offline OpenUSD importer (`tools/usdcraft-import.py`), generalized `tools/prop-import.mjs` and `tools/props-export.js` to preserve per-part physics and surface metadata (`extras.usdcraft`), wired `src/ambient.js` (auto-detected soft dents, cloth ripples, and arbitrary-axis lid hinges) and `src/surfaces.js` (surface acoustics), and placed five real-scale props (Bread box, Plush octopus, Felt basket, Jewelry box, Plush penguin) across Acts 1–4 with re-baked AO and lighting.
 
 v844 Treasure and Attack upgrade text says "enemies" where an effect hits bugs, Elites and the Boss alike (Rolling Pin, Step Stool, Dartboard, Disco Ball, Brittle, Wither, Venom Strike), and the GLOSSARY has an Enemy entry. Text only.
