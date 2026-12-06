@@ -682,7 +682,7 @@ export const ENEMY_WORDS = {
       init(e) { e.state = 'emerge'; e.stateT = e.emergeMax = p.delay; },
       tick(e, c, en) {
         if (e.state !== 'emerge') return;
-        e.stateT -= c.dt;
+        e.stateT -= c.dt * (c.slow > 0 ? 1 : 0);   // frozen or stunned: it stays under until it can move again
         if (e.stateT <= 0) { e.state = 'approach'; e.stateT = 0; en.burst(e, p); }
       },
     }),
