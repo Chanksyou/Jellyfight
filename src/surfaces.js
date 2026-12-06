@@ -253,6 +253,8 @@ export function soundOf(mesh) {
   if (m.userData.sound) return m.userData.sound;
   let kind = null;
   for (let o = mesh; o && !kind; o = o.parent) {
+    const uc = o.userData?.usdcraft?.surface;
+    if (uc && SOUND_KINDS.includes(uc)) { kind = uc; break; }
     const k = kindOf(o.name);
     kind = k === 'sway' ? 'plant' : k === 'rattle' ? 'glass' : k === 'cloth' || FABRIC.test(o.name) ? 'fabric' : null;
   }

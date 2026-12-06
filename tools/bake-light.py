@@ -96,7 +96,7 @@ if G:
     uvl.data.foreach_set('uv', uvs.ravel())
     grid_obj = bpy.data.objects.new('grid', mesh)
     scene.collection.objects.link(grid_obj)
-    for k in ('visible_camera', 'visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_volume_scatter', 'visible_shadow'):
+    for k in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_volume_scatter', 'visible_shadow'):
         setattr(grid_obj, k, False)
     grid_img = bpy.data.images.new('GridLight', GW, GH, float_buffer=True, alpha=True)
     grid_img.colorspace_settings.name = 'Non-Color'

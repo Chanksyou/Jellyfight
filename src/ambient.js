@@ -199,7 +199,7 @@ export class Ambient {
   dent(pos, drop, mesh) {
     if (!this.enabled || !uniforms.ambientOn.value || drop < this.dentTune.from) return;
     let soft = false;
-    for (let o = mesh; o && !soft; o = o.parent) soft = kindOf(o.name) === 'soft';
+    for (let o = mesh; o && !soft; o = o.parent) soft = o.userData?.usdcraft?.kind === 'soft' || kindOf(o.name) === 'soft';
     if (!soft || !isSoft(mesh)) return;
     uniforms.ambientDent.value.set(pos.x, pos.y, pos.z, 0);
     this.dentAt.peak = this.dentTune.depth * (0.35 + 0.65 * Math.min(1, drop / 0.3)); this.dentAt.age = 0;
@@ -232,7 +232,11 @@ export class Ambient {
         spring(j, k * j.driftMost * (_d.x * j.edge.z - _d.z * j.edge.x >= 0 ? 1 : -1), 0, 3, 1.5, dt);
       }
       const a = THREE.MathUtils.clamp(shiver + j.s.x, -j.most, j.most);
-      P.set(j.pivot.x, j.pivot.y, j.pivot.z, 0); T.set(0, a, 0, 0);
+      P.set(j.pivot.x, j.pivot.y, j.pivot.z, 0);
+      if (j.axisLocal) {
+        _e.copy(j.axisLocal).transformDirection(M).normalize();
+        T.set(_e.x * a, _e.y * a, _e.z * a, 0);
+      } else T.set(0, a, 0, 0);
       return;
     }
     const C = this.tune[j.kind], k = this.blow(j.at, C.reach, _d, 0, 4, 1);   // (a hanging up by the ceiling isn't stirred from the floor below)
@@ -289,6 +293,11 @@ export class Ambient {
     this.users = users;
     let n = 0;
     const walk = (o) => {
+      if (!o.isMesh && o.userData?.usdcraft && !o.userData.ambient) {
+        const k = this.usdcraft(o);
+        if (k) { o.userData.ambient = k; this.pieces.push(o); n++; }
+        return;
+      }
       const kind = !o.isMesh && kindOf(o.name);
       if (kind && !o.userData.ambient) { o.userData.ambient = kind; this[kind](o); this.pieces.push(o); n++; return; }
       if (!kind) o.children.forEach(walk);
@@ -470,6 +479,59 @@ export class Ambient {
     if (!list.length) return;
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     this.fasten('rock', piece, list, V(c.x, box.min.y, c.z), box, { half: new THREE.Vector2(size.x / 2, size.z / 2) });
+  }
+
+  // A USDCraft prop: each child mesh carries its physics role in userData.usdcraft (soft, cloth, sway, hinge)
+  usdcraft(piece) {
+    let primary = null;
+    const v = new THREE.Vector3(), mat = new THREE.Matrix4(), inv = piece.matrixWorld.clone().invert();
+    for (const m of this.visible(piece)) {
+      const meta = m.userData?.usdcraft;
+      if (!meta || meta.kind === 'solid') continue;
+      const g = this.own(m), pos = g.attributes.position;
+      if (g.attributes.ambient) continue;
+      if (meta.kind === 'soft') {
+        if (!isSoft(m)) continue;
+        g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(pos.count * 2).map((_, i) => (i % 2 ? 0 : 2)), 2));
+        primary ||= 'soft';
+      } else if (meta.kind === 'cloth') {
+        const box = new THREE.Box3().setFromObject(m), h = Math.max(0.01, box.max.y - box.min.y);
+        const a = new Float32Array(pos.count * 2);
+        mat.copy(m.matrixWorld);
+        for (let k = 0; k < pos.count; k++) {
+          a[2 * k + 1] = -THREE.MathUtils.clamp((box.max.y - v.fromBufferAttribute(pos, k).applyMatrix4(mat).y) / h, 0, 1);
+        }
+        g.setAttribute('ambient', new THREE.BufferAttribute(a, 2));
+        if (m.material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) clothShader(m.material);
+        primary ||= 'cloth';
+      } else if (meta.kind === 'sway') {
+        const box = new THREE.Box3().setFromObject(m), h = Math.max(0.01, box.max.y - box.min.y);
+        const a = new Float32Array(pos.count * 2);
+        mat.copy(m.matrixWorld);
+        for (let k = 0; k < pos.count; k++) {
+          a[2 * k] = THREE.MathUtils.clamp((v.fromBufferAttribute(pos, k).applyMatrix4(mat).y - box.min.y) / h, 0, 1);
+        }
+        g.setAttribute('ambient', new THREE.BufferAttribute(a, 2));
+        primary ||= 'sway';
+      } else if (meta.kind === 'hinge' && Array.isArray(meta.pivot) && Array.isArray(meta.axis)) {
+        const pivot = V(...meta.pivot).applyMatrix4(piece.matrixWorld);
+        const box = new THREE.Box3().setFromObject(m), far = new THREE.Vector3();
+        let width = 0;
+        for (let k = 0; k < pos.count; k++) {
+          v.fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld).sub(pivot);
+          if (v.length() > width) { width = v.length(); far.copy(v); }
+        }
+        if (width < 0.02) continue;
+        const H = this.tune.hinge, edge = far.clone().normalize();
+        const axisLocal = V(...meta.axis).normalize();
+        this.fasten('hinge', piece, [m], pivot, box, {
+          width, edge: far.clone(), edgeLocal: edge.clone().transformDirection(inv),
+          axisLocal, most: Math.min(H.most / width, 0.18), driftMost: 0, drift: false,
+        });
+        primary = 'hinge';
+      }
+    }
+    return primary;
   }
 }
 

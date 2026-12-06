@@ -13,3 +13,9 @@ prop "spiderPlant" source="spider" label="Spider plant" size=1 stick="surface"
 // imported: file= names a model tools/prop-import.mjs made from a download (see README's credits)
 prop "marbleSnake" file="tools/props-src/marble-snake.glb" label="Snake plant, marble pot" size=1 stick="surface"
 prop "stripedSnake" file="tools/props-src/striped-snake.glb" label="Snake plant, tall" size=1 stick="surface"
+// USDCraft props (nvidia/USDCraft-10K & nvidia/USDCraft-Daily-10K; converted by tools/usdcraft-import.py + tools/prop-import.mjs)
+prop "breadBox" file="tools/props-src/bread-box.glb" label="Bread box" size=1 stick="surface"
+prop "jewelryBox" file="tools/props-src/jewelry-box.glb" label="Jewelry box" size=1 stick="surface"
+prop "plushOctopus" file="tools/props-src/plush-octopus.glb" label="Plush octopus" size=1 stick="surface"
+prop "fabricBasket" file="tools/props-src/fabric-basket.glb" label="Felt basket" size=1 stick="surface"
+prop "plushPenguin" file="tools/props-src/plush-penguin.glb" label="Plush penguin" size=1 stick="surface"
