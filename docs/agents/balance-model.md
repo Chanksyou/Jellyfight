@@ -16,20 +16,20 @@ One **point** is 1% of a level 1 Normal jelly.
 ## Offence
 
 ```
-Offence = Attack damage line x Fire rate line x Attacks share
+Offence = (Base + Flat Attack damage) x (1 + % Attack damage)
+        x Fire rate line x Attacks share
         x (1 + Crit chance x (Crit mult - 1))      Crit
-        x (1 + mark)                               Marks (ordinary bugs only)
-        x (1 + status bonus)                       Status bonus
-        x (1 + conditional)                        Conditional
-        x (1 + Elite damage)                       Elite damage (Elites and Bosses only)
+        x (1 + Σ Situational)                      Status, conditional, marks, Elite damage
+        x Rule-changers                            Metronome / Sewing Machine
         + gadgets: Attack damage x 1.8 x their multiple / period x targets
         + damage over time: Burn, Poison, Bleed
 ```
 
 Bonuses on the same line add.
 Lines multiply.
-Marks and Elite damage never meet: a mark changes only ordinary bugs (`src/enemies.js` returns for an Elite or a Boss first), Elite damage only Elites and Bosses.
-A flat stat (Lemon Slice's +2) and a percent (Shot Glass's +50%) are both on the Attack damage line, because `Run.S` adds `base + add + base x pct`.
+Flat Attack damage (`Base + cards + flat Treasures`) and `% Attack damage` (`Shot Glass`, `Hot Chili`, `Dry Sock`, `Piggy Bank`, `Anchor`, `All In`) are two multiplying lines in `Run.S`, so flat and percent sources amplify each other.
+All situational hit bonuses (`status-damage`, `fresh-damage`, `close-damage`, `high-damage`, `shield-full-damage`, `focus-ramp`, `travel-boost`, `spotlight`, `wanted`, `mark`, `elite-damage`) add inside one shared `1 + bonus` bucket in `src/enemies.js` (`applyDamage`), while Crit, `attack-scale`, and Armor stay multiplicative.
+Level-up cards (`applyCard`, `cardAmount`) scale off each jelly type's own `baseStats`.
 
 Each jelly type's attack (`content/jellies.kdl`, `src/bubbles.js` `ELEMENT`):
 
