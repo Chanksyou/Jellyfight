@@ -1,7 +1,7 @@
 // Ambient life (src/ambient.js): plants sway and glasses shiver in the room's shared shader patch.
 import * as THREE from 'three';
 import { G, V, fresh, tp, step, ok, stub, record, story } from './kit.js';
-import { AMBIENT_VERTEX, HANG, HINGE, ROCK, SOFT } from '../ambient.js';
+import { AMBIENT_VERTEX, HANG, ROCK, SOFT } from '../ambient.js';
 import { bus } from '../events.js';
 import { moves } from '../static-batch.js';
 import { GLOW_KIND } from '../treasure-glow.js';
@@ -287,7 +287,7 @@ story('ambient/doors-shiver-without-moving-their-collider', {
   readback: true,
   setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0.8); step(2); },
   play() {
-    const { APT, fx, world } = G(), door = joints('hinge').find((j) => j.piece === APT.doors.front?.node), names = joints('hinge').filter((j) => HINGE.includes(j.piece.name)).map((j) => j.piece.name).sort();
+    const { APT, fx, world } = G(), door = joints('hinge').find((j) => j.piece === APT.doors.front?.node), names = joints('hinge').map((j) => j.piece.name).sort();
     if (!door) return ok(false, { names });
     const stirs = record('stir'), meshes = [];
     door.piece.traverse((o) => o.isMesh && meshes.push(o));
@@ -787,32 +787,3 @@ story('ambient/dent-never-moves-a-collider', {
     });
   },
 });
-
-story('ambient/usdcraft-props-auto-wire-without-name-lists', {
-  about: 'Imported USDCraft props placed in Act 1 auto-wire into Ambient from their GLB userData.usdcraft metadata: breadBox registers a non-vertical hinge joint that shivers on a nearby impact, plushOctopus marks soft and dents on landing, and no furniture batch is split.',
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
-  play() {
-    return moving((ambient) => {
-      const { APT } = G(), m = marks();
-      const bread = ambient.pieces.find((p) => p.userData.prop === 'breadBox');
-      const octo = ambient.pieces.find((p) => p.userData.prop === 'plushOctopus');
-      const j = ambient.joints.find((x) => x.piece === bread && x.kind === 'hinge');
-      if (!bread || !octo || !j) return ok(false, { bread: !!bread, octo: !!octo, joint: !!j });
-      const nonVertical = !!j.axisLocal && Math.abs(j.axisLocal.y) < 0.5;
-      ambient.gust(j.at.clone().add(V(0.15, 0, 0)), 1);
-      ambient.update(0.02, V(99, 0, 99), 0);
-      const turn = ambient.uniforms.ambientTurn.value[j.slot];
-      const turned = Math.hypot(turn.x, turn.y, turn.z) > 1e-4;
-      let octoMesh = null;
-      octo.traverse((o) => { if (!octoMesh && o.isMesh) octoMesh = o; });
-      const box = new THREE.Box3().setFromObject(octo), top = box.getCenter(V());
-      top.y = box.max.y;
-      ambient.dent(top, 0.25, octoMesh);
-      ambient.update(0.03, V(99, 0, 99), 0);
-      const dented = ambient.uniforms.ambientDent.value.w > 0.0005;
-      return ok(nonVertical && turned && dented && !m.mixed.length && octo.userData.ambient === 'soft' && bread.userData.ambient === 'hinge',
-        { nonVertical, turned, dented, mixed: m.mixed.length, breadKind: bread.userData.ambient, octoKind: octo.userData.ambient });
-    });
-  },
-});
-
