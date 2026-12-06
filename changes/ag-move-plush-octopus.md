@@ -1,0 +1,1 @@
+- **Moved and resized the Plush octopus prop** in Acts 1 and 4 (`[4.1099, 0.36, 0.847]`, scale `0.5`) with re-baked AO and lighting.

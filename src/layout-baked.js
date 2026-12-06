@@ -89,7 +89,7 @@ export const BAKED_LAYOUT = {
     'Knife_strip#1': { p: [-0.0196, -0.04, -0.7394], q: [0, 0, 0, 1] },
     'Ultrawide_monitor#1': { p: [-0.0166, 0, 0.0116], q: [0, 0, 0, 1] },
     'prop:breadBox#1': { prop: 'breadBox', s: 1, p: [4.62, 0.94, 1.25], q: [0, -0.70711, 0, 0.70711] },
-    'prop:plushOctopus#1': { prop: 'plushOctopus', s: 1, p: [1.45, 0.46, 2.35], q: [0, 0.38268, 0, 0.92388] },
+    'prop:plushOctopus#1': { prop: 'plushOctopus', s: 0.5, p: [4.1099, 0.36, 0.847], q: [0, 0.13052, 0, 0.99144] },
   },
   2: {
     'Toilet_spray#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
