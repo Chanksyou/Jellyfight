@@ -1,7 +1,7 @@
 // Ambient life (src/ambient.js): plants sway and glasses shiver in the room's shared shader patch.
 import * as THREE from 'three';
 import { G, V, fresh, tp, step, ok, stub, record, story } from './kit.js';
-import { AMBIENT_VERTEX, HANG, ROCK, SOFT } from '../ambient.js';
+import { AMBIENT_VERTEX, HANG, HINGE, ROCK, SOFT } from '../ambient.js';
 import { bus } from '../events.js';
 import { moves } from '../static-batch.js';
 import { GLOW_KIND } from '../treasure-glow.js';
@@ -287,7 +287,7 @@ story('ambient/doors-shiver-without-moving-their-collider', {
   readback: true,
   setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0.8); step(2); },
   play() {
-    const { APT, fx, world } = G(), door = joints('hinge').find((j) => j.piece === APT.doors.front?.node), names = joints('hinge').map((j) => j.piece.name).sort();
+    const { APT, fx, world } = G(), door = joints('hinge').find((j) => j.piece === APT.doors.front?.node), names = joints('hinge').filter((j) => HINGE.includes(j.piece.name)).map((j) => j.piece.name).sort();
     if (!door) return ok(false, { names });
     const stirs = record('stir'), meshes = [];
     door.piece.traverse((o) => o.isMesh && meshes.push(o));

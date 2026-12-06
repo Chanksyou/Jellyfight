@@ -88,8 +88,8 @@ export const BAKED_LAYOUT = {
     'prop:spiderPlant#1': { prop: 'spiderPlant', s: 0.8, p: [4.172, 0.1449, 0.4844], q: [0, -0.92081, 0, -0.39001] },
     'Knife_strip#1': { p: [-0.0196, -0.04, -0.7394], q: [0, 0, 0, 1] },
     'Ultrawide_monitor#1': { p: [-0.0166, 0, 0.0116], q: [0, 0, 0, 1] },
-    'prop:breadBox#1': { prop: 'breadBox', s: 1, p: [4.55, 0.94, 2.25], q: [0, -0.70711, 0, 0.70711] },
-    'prop:plushOctopus#1': { prop: 'plushOctopus', s: 1, p: [0.95, 0, 2.15], q: [0, 0.38268, 0, 0.92388] },
+    'prop:breadBox#1': { prop: 'breadBox', s: 1, p: [4.62, 0.94, 1.25], q: [0, -0.70711, 0, 0.70711] },
+    'prop:plushOctopus#1': { prop: 'plushOctopus', s: 1, p: [1.45, 0.46, 2.35], q: [0, 0.38268, 0, 0.92388] },
   },
   2: {
     'Toilet_spray#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
