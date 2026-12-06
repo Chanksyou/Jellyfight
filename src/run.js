@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, openTypes } from './jelly-types.js';
-import { BASE_STATS, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
+import { BASE_STATS, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
 import { Vacuum } from './vacuum.js';
@@ -626,7 +626,8 @@ export class Run {
     if (this.wallSpeedT > 0) S.moveSpeed += base.moveSpeed * this.wallSpeedK;   // wall-spring (Doorstop): the spring off a wall
     if (this.hotHandT > 0 && this.mods.wanted) S.fireRate += base.fireRate * this.mods.wanted.rate / 100;   // Hot Hand (a Wanted kill)
     const AS = this.mods.attackScale;   // attack-scale (Metronome, Sewing Machine): true multipliers, after every addition
-    S.fireRate *= AS.rate; S.bubbleSize *= AS.size;
+    S.fireRate = base.fireRate * fireRateMult(S.fireRate / base.fireRate) * AS.rate;
+    S.bubbleSize *= AS.size;
     return S;
   }
 
@@ -1515,7 +1516,7 @@ export class Run {
       if (n < g.kills) continue;
       const step = g.cap != null ? Math.min(g.amount, g.cap - (this.growTotal[g.key] || 0)) : g.amount;
       this.growTotal[g.key] = (this.growTotal[g.key] || 0) + step;
-      const amount = g.percent ? BASE_STATS[g.stat] * step / 100 : step;
+      const amount = g.percent ? this.baseStats[g.stat] * step / 100 : step;
       this.grown[g.stat] = (this.grown[g.stat] || 0) + amount;
       if (g.stat === 'health') this.heal(amount, false, false);
       if (g.percent) continue;             // a percent grows in small steps: no number (or burst) for each one
@@ -1719,7 +1720,7 @@ export class Run {
       this.choosingCard = false;
       const tag = (c) => `${c.stat}-${c.rarity?.id || 'common'}`;
       if (this.cardLog.length < 48) this.cardLog.push([Math.round(this.t * 10) / 10, this.cardsOnOffer.map(tag), tag(card)]);
-      applyCard(this.stats, card);
+      applyCard(this.stats, card, this.baseStats);
       this.challenges.cards[card.stat] = (this.challenges.cards[card.stat] || 0) + 1;
       if (this.stats.health > before) this.heal(this.stats.health - before, false, false);
       this.resume();

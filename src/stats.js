@@ -113,11 +113,24 @@ export function cardText(card) {
   return `+${amount} ${info.name}`;
 }
 
-export function applyCard(stats, card) {
+// Fire rate multiplier from the unified Attack Speed pool: floored at 0.25x, linear up to 2.5x
+// (+150% bonus), then smoothly tapering toward 4x (+300% bonus) with diminishing returns.
+export const MIN_FIRE_RATE_MULT = 0.25;
+export const SOFT_FIRE_RATE_MULT = 2.5;
+export const MAX_FIRE_RATE_MULT = 4.0;
+export function fireRateMult(rawMult) {
+  if (rawMult <= MIN_FIRE_RATE_MULT) return MIN_FIRE_RATE_MULT;
+  if (rawMult <= SOFT_FIRE_RATE_MULT) return rawMult;
+  const head = MAX_FIRE_RATE_MULT - SOFT_FIRE_RATE_MULT;
+  const over = rawMult - SOFT_FIRE_RATE_MULT;
+  return SOFT_FIRE_RATE_MULT + head * over / (over + head);
+}
+
+export function applyCard(stats, card, base = BASE_STATS) {
   const v = CARD_FLAGS[card.stat] || {};
-  if (v.pct) stats[card.stat] += BASE_STATS[card.stat] * card.amount / 100;
+  if (v.pct) stats[card.stat] += base[card.stat] * card.amount / 100;
   else stats[card.stat] += card.amount;
-  if (card.stat === 'range') stats.reach += BASE_STATS.reach * card.amount / 100;   // Range stretches tentacles too
+  if (card.stat === 'range') stats.reach += base.reach * card.amount / 100;   // Range stretches tentacles too
   stats.bubbles = Math.min(MAX_BUBBLES, stats.bubbles);
 }
 

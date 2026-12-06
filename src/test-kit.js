@@ -205,7 +205,7 @@ export class TestKit {
     const R = this.run, info = CONTENT.levelups.cards[stat];
     const amount = key === 'flat' ? (stat === 'fireRate' ? 1 : 5) : cardAmount(stat, info.amounts[this.tier] || info.amounts.find((x) => x) || 0, R.S[stat], R.S.dodgeCap);
     if (key === 'flat') R.stats[stat] += d * amount;
-    else applyCard(R.stats, { stat, amount: d * amount });
+    else applyCard(R.stats, { stat, amount: d * amount }, R.baseStats);
     R.stats.fireRate = Math.max(0.1, R.stats.fireRate);
     R.stats.bubbleDamage = Math.max(1, R.stats.bubbleDamage);
     R.stats.bubbles = Math.max(1, R.stats.bubbles);
