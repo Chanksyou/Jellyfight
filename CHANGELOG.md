@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v843 makes the sofa, pillows, plush toys and the bed give a few millimetres where the jelly lands, then spring back in about half a second.
+
 v842 makes the room's hanging ornaments swing from where they hang, the door leaves shiver on their hinges after a big hit (with a low rattle; act 2's ajar closet doors drift as the jelly passes), light bottles tip and wobble back upright in a gust, the wind chime ring when a gust reaches it, and act 3's sheer curtains move like loose fabric; all drawn only, and still under Reduce effects.
 
 v841 gives landings and bubble pops a quiet colour from what they hit: the glass table ticks, wood knocks, tile taps, metal pings, cloth and cushions pat, plants rustle.
