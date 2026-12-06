@@ -90,6 +90,19 @@ function build(source) {
 async function load(file) {
   const { scene } = await new GLTFLoader().loadAsync('/' + file);
   scene.updateMatrixWorld(true);
+  const rootUc = scene.userData?.usdcraft || scene.children.find((c) => c.userData?.usdcraft?.parts)?.userData.usdcraft || null;
+  if (rootUc) {
+    const items = [];
+    scene.traverse((m) => {
+      if (!m.isMesh) return;
+      const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+      for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color', ...(m.material.map ? ['uv'] : [])].includes(n)) g.deleteAttribute(n);
+      const map = m.material.map || null;
+      if (map) map.userData.mimeType = 'image/jpeg';
+      items.push({ name: m.name, geo: g, map, usdcraft: m.userData?.usdcraft || rootUc.parts?.[m.name] || null });
+    });
+    return { usdcraft: rootUc, items };
+  }
   const parts = { solid: [], leaf: [] };
   let map = null;
   scene.traverse((m) => {
@@ -105,11 +118,28 @@ async function load(file) {
 
 export async function exportProps(specs) {
   const solid = new THREE.MeshStandardMaterial({ name: 'prop-solid', vertexColors: true, roughness: 0.65, metalness: 0 });
+  const softM = new THREE.MeshStandardMaterial({ name: 'prop-soft', vertexColors: true, roughness: 0.88, metalness: 0 });
+  const clothM = new THREE.MeshStandardMaterial({ name: 'prop-cloth', vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
   const leafM = new THREE.MeshStandardMaterial({ name: 'prop-leaf', vertexColors: true, roughness: 0.5, metalness: 0, side: THREE.DoubleSide });
   const root = new THREE.Group();
   for (const { id, source, file } of specs) {
-    const { parts, map } = file ? await load(file) : { parts: build(source) }, g = new THREE.Group();
+    const loaded = file ? await load(file) : { parts: build(source) }, g = new THREE.Group();
     g.name = id;
+    if (loaded.usdcraft) {
+      g.userData.usdcraft = loaded.usdcraft;
+      for (const it of loaded.items) {
+        const kind = it.usdcraft?.kind || it.name;
+        const baseMat = kind === 'cloth' ? clothM : kind === 'soft' ? softM : solid;
+        const material = it.map ? new THREE.MeshStandardMaterial({ name: `${id}-${it.name}`, map: it.map, vertexColors: true, roughness: baseMat.roughness, metalness: 0, side: baseMat.side }) : baseMat;
+        const mesh = new THREE.Mesh(it.geo, material);
+        mesh.name = `${id}-${it.name}`;
+        if (it.usdcraft) mesh.userData.usdcraft = it.usdcraft;
+        g.add(mesh);
+      }
+      root.add(g);
+      continue;
+    }
+    const { parts, map } = loaded;
     const leafOwn = map && new THREE.MeshStandardMaterial({ name: id + '-leaf', map, vertexColors: true, roughness: 0.45, metalness: 0, side: THREE.DoubleSide });
     for (const [kind, material] of [['solid', solid], ['leaf', leafOwn || leafM]]) {
       if (!parts[kind].length) continue;

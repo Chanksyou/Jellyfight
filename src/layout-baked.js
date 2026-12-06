@@ -88,6 +88,8 @@ export const BAKED_LAYOUT = {
     'prop:spiderPlant#1': { prop: 'spiderPlant', s: 0.8, p: [4.172, 0.1449, 0.4844], q: [0, -0.92081, 0, -0.39001] },
     'Knife_strip#1': { p: [-0.0196, -0.04, -0.7394], q: [0, 0, 0, 1] },
     'Ultrawide_monitor#1': { p: [-0.0166, 0, 0.0116], q: [0, 0, 0, 1] },
+    'prop:breadBox#1': { prop: 'breadBox', s: 1, p: [4.55, 0.94, 2.25], q: [0, -0.70711, 0, 0.70711] },
+    'prop:plushOctopus#1': { prop: 'plushOctopus', s: 1, p: [0.95, 0, 2.15], q: [0, 0.38268, 0, 0.92388] },
   },
   2: {
     'Toilet_spray#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
@@ -95,6 +97,7 @@ export const BAKED_LAYOUT = {
     'Duck_rug#1': { p: [0.026, 0, -0.0384], q: [0, 0, 0, 1] },
     'Round_bath_rug#1': { p: [-0.3329, 0, 0.909], q: [0, 0, 0, 1] },
     'Step_stool#1': { p: [0.004, 0, -0.0002], q: [0, 0, 0, 1] },
+    'prop:fabricBasket#1': { prop: 'fabricBasket', s: 1, p: [0.3, 0.004, 6.2], q: [0, 0.25882, 0, 0.96593] },
   },
   3: {
     'Sleeping_baby#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
@@ -105,6 +108,8 @@ export const BAKED_LAYOUT = {
     'Laughing_Buddha#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
     'Floating_shelf#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
     'Bronze_figurine#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
+    'prop:jewelryBox#1': { prop: 'jewelryBox', s: 1, p: [-0.85, 0, 8.72], q: [0, 0.25882, 0, 0.96593] },
+    'prop:plushPenguin#1': { prop: 'plushPenguin', s: 1, p: [1.18, 0, 9.35], q: [0, -0.70711, 0, 0.70711] },
   },
   4: {
     // Act 4 is act 1's living room: it gets act 1's whole layout (below), and only these entries

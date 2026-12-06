@@ -47,12 +47,17 @@ function sample(img, u, v, xf) {
 }
 const mul = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
 
-const tris = [];   // { p: [a,b,c], c: [ca,cb,cc], uv: [..] | null, leaf }
+const tris = [];   // { p: [a,b,c], c: [ca,cb,cc], uv: [..] | null, leaf, role }
 let leafTexture = null;
+const rootExtras = doc.getRoot().listNodes().map((n) => n.getExtras()?.usdcraft).find((e) => e && e.parts) || null;
+const partExtras = new Map();
 for (const node of doc.getRoot().listNodes()) {
+  const uc = node.getExtras()?.usdcraft;
+  if (uc && uc.kind) partExtras.set(node.getName(), uc);
   const mesh = node.getMesh();
   if (!mesh) continue;
   const m = node.getWorldMatrix();
+  const role = rootExtras ? node.getName() : null;
   for (const prim of mesh.listPrimitives()) {
     const pos = prim.getAttribute('POSITION'), col = prim.getAttribute('COLOR_0'), uv = prim.getAttribute('TEXCOORD_0');
     const mat = prim.getMaterial(), base = mat ? mat.getBaseColorFactor() : [1, 1, 1, 1];
@@ -61,12 +66,12 @@ for (const node of doc.getRoot().listNodes()) {
     const xf = xfExt && { offset: xfExt.getOffset(), scale: xfExt.getScale() };
     const img = tex && uv ? await pixels(tex) : null;
     const leafByName = mat && /leaf|foglie|leaves|plant/i.test(mat.getName());
-    const keepTex = LEAF_TEX && leafByName && img;
+    const keepTex = LEAF_TEX && (rootExtras || leafByName) && img;
     if (keepTex) leafTexture = { tex, xf };
     const idx = prim.getIndices(), n = idx ? idx.getCount() : pos.getCount();
     const at = (k) => (idx ? idx.getScalar(k) : k);
     for (let k = 0; k < n; k += 3) {
-      const t = { p: [], c: [], uv: keepTex ? [] : null };
+      const t = { p: [], c: [], uv: keepTex ? [] : null, role };
       for (let j = 0; j < 3; j++) {
         const i = at(k + j);
         t.p.push(mul(m, pos.getElement(i, [])));
@@ -77,7 +82,7 @@ for (const node of doc.getRoot().listNodes()) {
         t.c.push(c);
       }
       const avg = [0, 1, 2].map((q) => (t.c[0][q] + t.c[1][q] + t.c[2][q]) / 3);
-      t.leaf = mat && /pot|vaso|soil|terra/i.test(mat.getName()) ? false : leafByName || (avg[1] >= avg[0] * 0.85 && avg[1] > avg[2] * 1.3);
+      t.leaf = !rootExtras && (mat && /pot|vaso|soil|terra/i.test(mat.getName()) ? false : leafByName || (avg[1] >= avg[0] * 0.85 && avg[1] > avg[2] * 1.3));
       tris.push(t);
     }
   }
@@ -89,6 +94,11 @@ for (const node of doc.getRoot().listNodes()) {
   for (const t of tris) for (const p of t.p) for (let q = 0; q < 3; q++) { lo[q] = Math.min(lo[q], p[q]); hi[q] = Math.max(hi[q], p[q]); }
   const s = HEIGHT ? HEIGHT / (hi[1] - lo[1]) : 1, cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2;
   for (const t of tris) for (const p of t.p) { p[0] = (p[0] - cx) * s; p[1] = (p[1] - lo[1]) * s; p[2] = (p[2] - cz) * s; }
+  if (rootExtras) {
+    for (const meta of partExtras.values()) {
+      if (meta.pivot) meta.pivot = [(meta.pivot[0] - cx) * s, (meta.pivot[1] - lo[1]) * s, (meta.pivot[2] - cz) * s];
+    }
+  }
 }
 
 // --- 3. weld each part and cut its triangles (colour and uv count as attributes, so stripes survive)
@@ -119,9 +129,23 @@ function weldAndCut(list, target) {
   }
   return outT;
 }
-const leafIn = tris.filter((t) => t.leaf), solidIn = tris.filter((t) => !t.leaf);
-const share = leafIn.length / Math.max(1, tris.length);
-const leaf = weldAndCut(leafIn, Math.round(TRIS * Math.max(0.5, share))), solid = weldAndCut(solidIn, Math.round(TRIS * Math.min(0.5, 1 - share)));
+const buckets = new Map();
+if (rootExtras) {
+  for (const t of tris) {
+    const r = t.role || 'solid';
+    if (!buckets.has(r)) buckets.set(r, []);
+    buckets.get(r).push(t);
+  }
+  for (const [r, list] of buckets) {
+    const share = list.length / Math.max(1, tris.length);
+    buckets.set(r, weldAndCut(list, Math.max(120, Math.round(TRIS * share))));
+  }
+} else {
+  const leafIn = tris.filter((t) => t.leaf), solidIn = tris.filter((t) => !t.leaf);
+  const share = leafIn.length / Math.max(1, tris.length);
+  buckets.set('solid', weldAndCut(solidIn, Math.round(TRIS * Math.min(0.5, 1 - share))));
+  buckets.set('leaf', weldAndCut(leafIn, Math.round(TRIS * Math.max(0.5, share))));
+}
 
 // --- 4. normals: each corner averages the faces round its point that bend less than 50 degrees from its own
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -143,10 +167,10 @@ function normals(list) {
     });
   }
 }
-normals(leaf); normals(solid);
+for (const list of buckets.values()) normals(list);
 
 // --- 5. ambient occlusion: rays from each corner over its hemisphere, against every triangle and the floor
-const all = [...leaf, ...solid];
+const all = [...buckets.values()].flat();
 const grid = new Map(), CELL = 0.05, ck = (x, y, z) => `${x},${y},${z}`;
 for (const t of all) {   // a coarse grid so a ray only tests triangles near its path
   const lo = [0, 1, 2].map((q) => Math.floor(Math.min(t.p[0][q], t.p[1][q], t.p[2][q]) / CELL));
@@ -195,9 +219,11 @@ for (const t of all) {
   });
 }
 
-// --- 6. write the source: two meshes, plain floats, no compression (the bake compresses the library)
+// --- 6. write the source: plain floats, no compression (the bake compresses the library)
 const outDoc = new (await import('@gltf-transform/core')).Document(), buf = outDoc.createBuffer();
 const scene = outDoc.createScene();
+const container = rootExtras ? outDoc.createNode('usdcraft').setExtras({ usdcraft: { ...rootExtras, parts: Object.fromEntries(partExtras) } }) : null;
+if (container) scene.addChild(container);
 async function part(name, list, double) {
   if (!list.length) return;
   const f = (k, w) => new Float32Array(list.flatMap((t) => t[k].flat())).subarray(0, list.length * 3 * w);
@@ -205,19 +231,22 @@ async function part(name, list, double) {
     .setAttribute('POSITION', outDoc.createAccessor().setType('VEC3').setArray(f('p', 3)).setBuffer(buf))
     .setAttribute('NORMAL', outDoc.createAccessor().setType('VEC3').setArray(f('n', 3)).setBuffer(buf))
     .setAttribute('COLOR_0', outDoc.createAccessor().setType('VEC3').setArray(f('c', 3)).setBuffer(buf));
-  const mat = outDoc.createMaterial(name).setRoughnessFactor(name === 'leaf' ? 0.45 : 0.6).setMetallicFactor(0).setDoubleSided(double);
+  const rough = name === 'leaf' ? 0.45 : (name === 'soft' || name === 'cloth') ? 0.88 : 0.6;
+  const mat = outDoc.createMaterial(name).setRoughnessFactor(rough).setMetallicFactor(0).setDoubleSided(double);
   if (list[0].uv && leafTexture) {
     const xf = leafTexture.xf;
     const uvs = new Float32Array(list.flatMap((t) => t.uv.map(([u, v]) => (xf ? [u * xf.scale[0] + xf.offset[0], v * xf.scale[1] + xf.offset[1]] : [u, v])).flat()));
     prim.setAttribute('TEXCOORD_0', outDoc.createAccessor().setType('VEC2').setArray(uvs).setBuffer(buf));
     const jpg = await sharp(Buffer.from(leafTexture.tex.getImage())).resize(LEAF_TEX, LEAF_TEX).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
-    mat.setBaseColorTexture(outDoc.createTexture('leaf').setImage(new Uint8Array(jpg)).setMimeType('image/jpeg'));
+    mat.setBaseColorTexture(outDoc.createTexture(name).setImage(new Uint8Array(jpg)).setMimeType('image/jpeg'));
   }
   prim.setMaterial(mat);
-  scene.addChild(outDoc.createNode(name).setMesh(outDoc.createMesh(name).addPrimitive(prim)));
+  const node = outDoc.createNode(name).setMesh(outDoc.createMesh(name).addPrimitive(prim));
+  if (partExtras.has(name)) node.setExtras({ usdcraft: partExtras.get(name) });
+  (container || scene).addChild(node);
 }
-await part('solid', solid, false);
-await part('leaf', leaf, true);
+for (const [name, list] of buckets) await part(name, list, name === 'leaf' || name === 'cloth');
 await new NodeIO().write(out, outDoc);
 const h = Math.max(...all.flatMap((t) => t.p.map((p) => p[1])));
-console.log(`${out}: ${solid.length} solid + ${leaf.length} leaf triangles, ${h.toFixed(2)} m tall, ${(fs.statSync(out).size / 1e3).toFixed(0)} kB${leafTexture && LEAF_TEX ? `, leaf texture ${LEAF_TEX} px` : ''}`);
+const summary = [...buckets].map(([k, v]) => `${v.length} ${k}`).join(' + ');
+console.log(`${out}: ${summary} triangles, ${h.toFixed(2)} m tall, ${(fs.statSync(out).size / 1e3).toFixed(0)} kB${leafTexture && LEAF_TEX ? `, texture ${LEAF_TEX} px` : ''}`);
