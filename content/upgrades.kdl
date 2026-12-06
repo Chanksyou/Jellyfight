@@ -58,7 +58,7 @@ upgrade "melt" jelly="fire" name="Melt" icon="🧈" text="Burning Elites and the
 upgrade "permafrost" jelly="ice" name="Permafrost" icon="⛸️" text="On a 2nd hit in a row on a Chilled bug: it is Frozen for 2 s. Not Elites or the Boss." {
     chill-to-freeze 2 time=2
 }
-upgrade "brittle" jelly="ice" name="Brittle" icon="🔨" text="Chilled bugs take 40% more damage. Elites and the Boss too." {
+upgrade "brittle" jelly="ice" name="Brittle" icon="🔨" text="Chilled enemies take 40% more damage." {
     status-damage "chilled" more=0.4 elites=#true
 }
 upgrade "shatterShards" jelly="ice" name="Shatter Shards" icon="💎" text="When a Chilled bug dies: 4 shards hit the nearest bugs within 12 cm for 1.35x Attack damage and Chill them for 2 s." {
@@ -151,7 +151,7 @@ upgrade "bellPulse" jelly="tentacle" name="Bell Pulse" icon="🔔" text="Every 2
 
 // --- Poison: stacks, weakening, spreading Poison, healing from Poisoned kills (docs/jelly-types/types/poison.md).
 // Numbers are starting values. Wither and Venom Strike say it with status-damage's per-stack (hits only, not Poison itself)
-upgrade "wither" jelly="poison" name="Wither" icon="🥀" text="+10% damage to bugs per Poison stack on them. Elites and the Boss too." {
+upgrade "wither" jelly="poison" name="Wither" icon="🥀" text="+10% damage to enemies per Poison stack on them." {
     status-damage "poisoned" more=0 per-stack=0.1 elites=#true
 }
 upgrade "lingeringDose" jelly="poison" name="Lingering Dose" icon="⏳" text="Poison stacks run for 10 s, not 5 s." {
@@ -163,7 +163,7 @@ upgrade "overdose" jelly="poison" name="Overdose" icon="💉" text="Poison stack
 upgrade "splatter" jelly="poison" name="Splatter" icon="💦" text="The Poison blob's burst is 50% wider." {
     element-up "poison" width=1.5
 }
-upgrade "venomStrike" jelly="poison" name="Venom Strike" icon="🐍" text="The Poison blob's hit does +20% damage per Poison stack on the bug. Elites and the Boss too." {
+upgrade "venomStrike" jelly="poison" name="Venom Strike" icon="🐍" text="The Poison blob's hit does +20% damage per Poison stack on the enemy." {
     status-damage "poisoned" more=0 per-stack=0.2 by="poison" elites=#true
 }
 upgrade "wasteAway" jelly="poison" name="Waste Away" icon="🦴" text="Poisoned bugs lose 2% of their max Health a second. Elites too." {

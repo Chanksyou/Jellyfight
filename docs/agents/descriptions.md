@@ -44,17 +44,17 @@ The text states what the code does: never change a number to fit a sentence, and
    The verb is `hits` and `do`: not "stings", "hurts", "burns", "cuts", "slams", "strikes" or "deals". `sting` belongs to the Tentacle jelly's lash, `Burns` (capital) only sets the Burn status, `zaps` only for lightning, and `Blasts` only for a Blast.
 4. **Where reads `within N cm`.** Never "nearby", "near", "around you" or "close". A wider or bigger level changes the number.
    A thing with a size on the floor reads `a 25 cm ice puddle`, `a 5 cm Poison cloud`.
-   Targets read `the nearest bug`, `the N nearest bugs`, `the toughest bug within N cm`, `the biggest crowd`.
+   Targets read `the nearest bug`, `the N nearest bugs`, `the toughest enemy within N cm`, `the biggest crowd`.
 5. **How long reads `for N s`, straight after the thing it times.** `an ice puddle for 5 s`, `Stuns them for 0.5 s`, `+40% Fire rate for 8 s`. Not "lasts", "lasting" or "N s long".
 6. **Limits come last in their sentence.** A cooldown reads `4 s cooldown.` as its own sentence. A cap reads `, up to +45%.` for a stat, `, up to 5 stacks.` for a status and `, up to 5 at once.` for things on the floor. Give a stacking boost's total, not its stack count. A floor reads `, never under 0.5.`
 7. **Costs come after the effect, as their own sentence.** `+50% Attack damage. You take 25% more damage.` · `... -15% max Health.`
-8. **Who it leaves out comes last, as its own short sentence.** `Elites and the Boss too.` · `Not Elites or the Boss.` · `Not the Boss.` · `Elites too.`
-   Always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
+8. **Who it leaves out comes last, as its own short sentence.** `Not Elites or the Boss.` · `Not the Boss.` · `Elites too.`
+   An effect that hits bugs, Elites and the Boss says `enemies` (GLOSSARY) and needs no sentence. Where it names them, it is always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
 9. **One spelling per unit.** `s`, `cm`, `m`; `2x`, `3x` for multipliers (never "double", "twice", "half", "three times", "seconds").
    Comparisons read `2x as far`, `50% wider`, `20% slower`. A changed rule names the old value: `4 cards, not 3`.
    An amount over time reads `a second`. Chances read `1 in N`, except the Crit chance stat, which is `+5% Crit chance`.
 10. **One word per thing.**
-    - `bug`, never "enemy"; `kill` and `dies`, never "clear", "finish off" or "falls".
+    - `bug` for ordinary fighters, `enemy` only where bugs, Elites and the Boss are all hit; `kill` and `dies`, never "clear", "finish off" or "falls".
     - Moving a bug: `shoves` (away), `pulls` (in), `throws up` (into the air). Not "push", "knock" or "throw back".
     - Slowing reads `N% slower`. A bug that can't move is `Stunned`, `Frozen` or `Trapped`, whichever the code applies: not "held", "pinned" or "stuck".
     - Statuses as verbs or adjectives: `Burns` / `Burning`, `Chills` / `Chilled`, `Stuns` / `Stunned`, `Poisons` / `Poisoned`, `Frozen`, `Trapped`, `Marks` / `Marked`, `Signalled`, `Bleed`.
@@ -79,7 +79,7 @@ The text states what the code does: never change a number to fit a sentence, and
 | On landing: a wider, stronger shockwave stings nearby bugs. | On landing: a shockwave hits bugs within 14 cm for 1.5x Attack damage. |
 | Every 5 s: zap the 3 nearest bugs for 2x damage. | Every 5 s: zaps the 3 nearest bugs for 2x Attack damage. |
 | When hit (8 s cooldown): ... | When hit: ... 8 s cooldown. |
-| Chilled bugs, Elites and Bosses take 40% more damage. | Chilled bugs take 40% more damage. Elites and the Boss too. |
+| Chilled bugs, Elites and Bosses take 40% more damage. | Chilled enemies take 40% more damage. |
 | Each kill: +20% Fire rate for 3 s, up to 5 stacks. | On a kill: +20% Fire rate for 3 s, up to +100%. |
 | 1 in 4 kills leaves a dust bunny for 6 s. | 1 in 4 kills: a dust bunny for 6 s. |
 | Stand still for 1 s: a damp zone heals 5% max Health a second. | After 1 s standing still: +5% max Health a second. |
