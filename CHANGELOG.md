@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v841 gives landings and bubble pops a quiet colour from what they hit: the glass table ticks, wood knocks, tile taps, metal pings, cloth and cushions pat, plants rustle.
+
 v840 makes the bathroom towel, the drawstring bag and the kitchen dish cloth ripple a little and billow when the jelly swims past or a big hit lands, as the curtains do.
 
 v839 shows more of the Fire jelly's Attack upgrades in play: Fanned Flames' landing draws a ring of flame out to its 8 cm reach with embers, a lick on each bug it lights and a whoosh; Inferno bursts as a ring of flame with a flash, a burst of fire, embers and a boom; Fire Breath marks both sides of its cone with a flame streak; Fuel sends amber wisps off the bell, one for each Burning bug near, and the bell pulses faster; Melt shows a molten glint when it hits a Burning Elite or the Boss harder. All turn blue with Blue Flame. No numbers changed.
