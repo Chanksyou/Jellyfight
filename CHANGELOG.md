@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v848 a Stunned or Frozen Horsehair worm stays under until it can move again: its blast as it comes up waits out the Stun.
+
 v847 a Stunned or Frozen Spotted lanternfly no longer crouches or leaps: it holds still until the Stun ends, like every other bug.
 
 v846 - **Removed the five USDCraft sample props** (Bread box, Jewelry box, Plush octopus, Felt basket, Plush penguin) from the apartment and prop library, restoring the previous Acts 1–4 layout, AO, and lightmaps while keeping the offline USDCraft import pipeline and Blender 5.0 light-bake fix.
