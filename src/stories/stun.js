@@ -5,7 +5,7 @@ import { CONTENT } from '../content.js';
 import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub } from './kit.js';
 
 const TYPES = ['roach', 'ants', 'mosquito', 'lanternfly', 'spider', 'housefly', 'millipede', 'ladybug', 'dragonfly', 'butterfly', 'firefly', 'mantis', 'worm', 'beetle', 'cicada'];
-const attacking = (e) => (e.state !== 'approach' && e.state !== 'rest') || e.aimT > 0 || (e.atk && e.atk.phase !== 'idle');
+const attacking = (e) => (e.state !== 'approach' && e.state !== 'rest' && e.state !== 'emerge') || e.aimT > 0 || (e.atk && e.atk.phase !== 'idle');
 
 // one bug of each type, alone, 0.16 m from a still jelly for `secs`; stunned (or not) from the first frame
 function trial(type, stun, secs) {
@@ -23,11 +23,11 @@ function trial(type, stun, secs) {
 }
 
 story('bugs/a-stunned-bug-holds-still', {
-  about: 'Every ordinary bug type (Cockroach to Cicada) alone beside a still jelly and Stunned for 3 s: it moves less than 2 cm (the easing out of its last step), starts no attack and does not touch the jelly (the blast of a Horsehair worm coming up out of the floor aside). The same bug unstunned moves or attacks, so the check can tell.',
+  about: 'Every ordinary bug type (Cockroach to Cicada) alone beside a still jelly and Stunned for 3 s: it moves less than 2 cm (the easing out of its last step), starts no attack and does not touch the jelly; a Stunned Horsehair worm stays under, its blast waiting. The same bug unstunned moves or attacks, so the check can tell.',
   setup() {},
   play() {
     const rows = TYPES.map((type) => ({ type, free: trial(type, false, 3), held: trial(type, true, 3) }));
-    const quiet = (r) => r.type === 'worm' ? !/windup|lash/.test(r.held.states) : !r.held.started && !r.held.hits;   // (a worm's coming up out of the floor is its blast, not a stun's to hold)
+    const quiet = (r) => !r.held.started && !r.held.hits;
     const stuck = rows.filter((r) => r.held.moved > 0.02 || !quiet(r));
     const blind = rows.filter((r) => !(r.free.moved > 0.02 || r.free.started || r.free.hits));
     return ok(!stuck.length && blind.length <= 2, { stuck, blind: blind.map((r) => r.type) });
