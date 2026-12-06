@@ -314,8 +314,8 @@ treasure "fangs" heals=#true name="Plastic Fangs" icon="🦷" rarity="rare" text
 treasure "trophy" name="Little Trophy" icon="🏆" rarity="rare" attack=#true text="Every 10 kills: +0.25 Attack damage, up to +5 a copy." stack=2 {
     grow-on-kills bubble-damage 0.25 kills=10 cap=5
 }
-treasure "stopwatch" name="Kitchen Timer" icon="⏲️" rarity="rare" attack=#true text="Every 12 kills: +0.03 Fire rate." stack=2 {
-    grow-on-kills fire-rate 0.03 kills=12
+treasure "stopwatch" name="Kitchen Timer" icon="⏲️" rarity="rare" attack=#true text="Every 12 kills: +2% Fire rate." stack=2 {
+    grow-on-kills fire-rate 2 kills=12 percent=#true
 }
 treasure "houseplant" name="Houseplant" icon="🌱" rarity="rare" text="Every 10 s: 3 XP droplets at your feet." {
     every 10 {
