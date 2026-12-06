@@ -1438,6 +1438,27 @@
   --ambient-cloth: 0.006;        /* m: a curtain's slow idle ripple at its hem (nothing moves at the rail) */
   --ambient-cloth-billow: 0.05;  /* m: how far a full gust billows the hem away from it (the jelly passing through counts) */
   --ambient-cloth-rate: 0.9;     /* rad/s: how fast the ripple runs */
+  --ambient-sheer: 0.02;         /* m: the sheer curtains' idle drift at the hem (folds travelling across them); the other cloth keeps --ambient-cloth */
+  --ambient-sheer-billow: 0.12;  /* m: how far a full gust billows a sheer panel's hem */
+  --ambient-sheer-rate: 0.5;     /* rad/s: how fast its folds travel */
+  --ambient-sheer-folds: 14;     /* rad/m: how close its folds are (2 pi / this: about 45 cm apart) */
+  --ambient-sheer-reach: 0.6;    /* m: how far a gust reaches a sheer panel */
+  --ambient-sheer-lag: 2.4;      /* rad/s: how slowly its hem follows the billow (lower lags and overshoots more) */
+  --ambient-hang: 4;             /* deg: an ornament's idle swing from where it hangs */
+  --ambient-hang-gust: 12;       /* deg: the most it swings, in a full gust */
+  --ambient-hang-rate: 0.5;      /* rad/s: how slowly its idle swing runs */
+  --ambient-hang-swing: 2.6;     /* rad/s: how fast it swings back and forth after a gust */
+  --ambient-hang-settle: 3;      /* s: how long that swing takes to die away */
+  --ambient-hang-reach: 0.6;     /* m: how far a gust reaches it (up and down too) */
+  --ambient-hinge: 0.01;         /* m: the most a door leaf's free edge shivers after a big hit near it (drawn only: its collider never moves) */
+  --ambient-hinge-rate: 60;      /* rad/s: how fast it shivers */
+  --ambient-hinge-settle: 0.35;  /* s: how fast the shiver dies away */
+  --ambient-hinge-drift: 0.004;  /* m: how far an ajar door's free edge drifts in the jelly's full wake */
+  --ambient-hinge-reach: 1.2;    /* m: how far from the leaf a hit still shivers it */
+  --ambient-rock: 6;             /* deg: the most a light bottle tips about its base in a gust */
+  --ambient-rock-wobble: 14;     /* rad/s: how fast it wobbles back upright */
+  --ambient-rock-settle: 0.5;    /* s: how fast the wobble dies away */
+  --ambient-rock-reach: 0.35;    /* m: how far a gust reaches it */
   /* Light moving on the floor (floor-light.js) and a living city (skyline.js) */
   --floor-light-opacity: 0.28;   /* how strong a screen's pool on the floor is (the jelly's own glow stays brighter) */
   --floor-light-rate: 0.2094;    /* rad/s: how fast a screen's colours drift (2 * pi * 20 / 600, so the clock's wrap is invisible) */
