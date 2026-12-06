@@ -23,6 +23,7 @@ export class Player {
     this.avatar = null;
     this.peakY = 0;          // highest point since leaving the ground
     this.onLand = null;      // (dropMeters) => void
+    this.groundMesh = null;  // the piece under the jelly's feet, as of the last time it looked
     this.onFall = null;      // (fromY, toY) => true if the fall hit something that bounced you (a stomp, run.js): no landing then
     this.climbing = false;
     this.flight = null;      // a vent launch in progress (scripted arc, see launch())
@@ -334,7 +335,7 @@ export class Player {
     for (const [ox, oz] of this.groundOffsets) {
       this._o.set(this.position.x + ox, this.position.y + half, this.position.z + oz);
       const hit = this.world.cast(this._o, DOWN, far, null, false, GROUND_HIT);
-      if (hit) groundY = Math.max(groundY, this._o.y - hit.distance);
+      if (hit && this._o.y - hit.distance > groundY) { groundY = this._o.y - hit.distance; this.groundMesh = hit.mesh; }   // (what a landing sounds like)
     }
 
     if (groundY > -Infinity) {

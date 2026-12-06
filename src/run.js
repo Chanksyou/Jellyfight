@@ -42,6 +42,7 @@ import { RoomTreasure, XpDrops } from './pickups.js';
 import { FirstRun, markPlayed, deathHint } from './first-run.js';
 import { juice } from './juice.js';
 import { sfx, calm, wantPacks } from './sfx.js';
+import { soundOf } from './surfaces.js';
 import { bus, PLAYER } from './events.js';
 import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy.js';
 import { FRIENDLY as friendlyColor } from './vfx.js';
@@ -298,7 +299,7 @@ export class Run {
         const P = this.player.position, r = this.cfg.radius, k = Math.min(1, drop / 0.3), c = LOOK.color('jump-splash', '#cfefff');
         this.fx.splat(_drop.set(P.x, P.y, P.z), c, r * (0.8 + 0.8 * k), 'splash');
         this.fx.burst(_drop.set(P.x, P.y + r * 0.2, P.z), [c, '#ffffff', '#9fd8ff'], Math.round(4 + 8 * k), r * 0.1, 0.18 + 0.2 * k, P.y);
-        sfx.land(k);
+        sfx.land(k, soundOf(this.player.groundMesh));
       }
       const M = this.mods;
       const L = M.landingShockwave;

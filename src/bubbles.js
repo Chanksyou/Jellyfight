@@ -32,6 +32,7 @@
 // Effect damage scales with "power" (attack damage x 4.5); ELEMENT says each element's share of it.
 import * as THREE from 'three';
 import { sfx } from './sfx.js';
+import { soundOf } from './surfaces.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { bus } from './events.js';
@@ -994,7 +995,7 @@ export class Bubbles {
     b.m.position.addScaledVector(n, b.r);   // off the wall, so the next look along its way is clear of it
     b.homing = false; b.seeking = null; b.bounces = (b.bounces || 0) + 1;
     this.fx.puff(wall.point, this.friendly, b.r * 1.6, 0.15);
-    sfx.pop(false);
+    sfx.pop(false, false, soundOf(wall.mesh));
   }
 
   // a bubble that ran out of Range or time: it pops
