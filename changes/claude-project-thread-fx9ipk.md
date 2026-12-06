@@ -1,0 +1,1 @@
+makes the Attack damage level-up card +18% / +27% / +36% of the jelly type's own starting Attack damage (was a flat +1 / +2 / +3, worth 8% to 20% depending on the type), evens the Health regen card's steps to +0.6 / +0.9 / +1.2 Health every 5 s (was +0.5 / +1 / +1.5), and records rerolls spent on each level-up in the run log.

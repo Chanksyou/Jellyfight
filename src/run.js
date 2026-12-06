@@ -466,7 +466,7 @@ export class Run {
     this.eliteLog = [];
     this.pickupLog = [];
     this.offerLog = [];               // each Treasure, Legendary and Attack upgrade pick shown: [kind, seconds, [ids], picked id] (recordRun; balance facts)
-    this.cardLog = [];                // each level-up: [seconds, [stat-rarity shown], stat-rarity picked]
+    this.cardLog = [];                // each level-up: [seconds, [stat-rarity shown], stat-rarity picked, rerolls spent on it]
     this.dealt = {};                  // damage the jelly's sources dealt this act, by source (as sent, before marks and the like)
     this.bossDoor = null;             // the jelly's level and stats as the Boss fight begins
     this.treasuresObtained = 0;
@@ -1709,6 +1709,7 @@ export class Run {
     const owed = this.owedCards.shift();
     this.cardsOnOffer = owed || roll();
     this.choosingCard = true;
+    let rerolled = 0;   // rerolls spent on this level-up, for the run log
     sfx.levelUp();
     if (document.pointerLockElement) document.exitPointerLock();
     // the ding: a gold ring leaves the jelly and the badge pops while the cards wait a beat (ui.js),
@@ -1719,12 +1720,12 @@ export class Run {
       const before = this.stats.health;
       this.choosingCard = false;
       const tag = (c) => `${c.stat}-${c.rarity?.id || 'common'}`;
-      if (this.cardLog.length < 48) this.cardLog.push([Math.round(this.t * 10) / 10, this.cardsOnOffer.map(tag), tag(card)]);
+      if (this.cardLog.length < 48) this.cardLog.push([Math.round(this.t * 10) / 10, this.cardsOnOffer.map(tag), tag(card), rerolled]);
       applyCard(this.stats, card, this.baseStats);
       this.challenges.cards[card.stat] = (this.challenges.cards[card.stat] || 0) + 1;
       if (this.stats.health > before) this.heal(this.stats.health - before, false, false);
       this.resume();
-    }, () => { this.rerolls--; this.challenges.rerolls++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
+    }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
     { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) });
   }
