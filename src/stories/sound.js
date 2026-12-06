@@ -1,7 +1,9 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
 import { sfx, unlock as unlockAudio, loadPack, sample, cueLog, audio } from '../sfx.js';
-import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement } from './kit.js';
+import * as THREE from 'three';
+import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp } from './kit.js';
+import { soundOf } from '../surfaces.js';
 import { STAGES } from '../stages.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -520,5 +522,47 @@ story('sound/acts-explore-over-recorded-beds', {
     }
     const whole = BEDS.every((n) => files[n].mb < 1.1 && Math.abs(files[n].bars - TRACKS[n].bars) < 0.01);
     return ok(acts.every(Boolean) && act4 && others && whole, { acts, act4, others, files });
+  },
+});
+
+// ---- surfaces you can hear (src/surfaces.js soundOf, src/sfx.js surfaceTick)
+const find = (name) => { let hit = null; G().APT.scene.traverse((o) => { if (!hit && o.name === name) hit = o; }); return hit; };
+const kindsOf = (names) => Object.fromEntries(names.map((n) => { const p = find(n); let m = null; p?.traverse((o) => { if (!m && o.isMesh) m = o; }); return [n, m ? soundOf(m) : null]; }));
+story('sound/each-piece-sounds-like-its-material', {
+  about: 'Landings and bubble pops take a colour from what they hit: the glass table ticks, the sofa pats, the kettle-like metal pings, a plant rustles, the floor knocks.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const got = kindsOf(['Glass_coffee_table', 'Corduroy_sofa', 'Blue_pillow', 'Monstera', 'Gray_towel']);
+    const want = { Glass_coffee_table: 'glass', Corduroy_sofa: 'fabric', Blue_pillow: 'fabric', Monstera: 'plant' };
+    const bad = Object.entries(want).filter(([n, k]) => got[n] !== k);
+    return ok(!bad.length, { got, bad });
+  },
+});
+story('sound/landing-sound-matches-the-surface', {
+  about: 'A landing on the floor is a wood knock and one on the glass coffee table is glass: sfx.land is told what is under the jelly.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { player } = G(), seen = [], real = sfx.land;
+    stub(sfx, 'land', (k, surface) => { seen.push(surface); return real.call(sfx, k, surface); });
+    const drop = (x, y, z) => { tp(x, y, z, 0); player.grounded = false; player.peakY = y; for (let i = 0; i < 90 && !player.grounded; i++) G().GAME.step(1 / 60); };
+    drop(3.2, 0.25, 3.0);
+    const table = find('Glass_coffee_table');
+    let onTable = null;
+    if (table) { const b = new THREE.Box3().setFromObject(table), c = b.getCenter(new THREE.Vector3()); drop(c.x, b.max.y + 0.2, c.z); onTable = seen[seen.length - 1]; }
+    return ok(seen[0] === 'wood' && (!table || onTable === 'glass'), { seen });
+  },
+});
+story('sound/pop-sound-matches-the-surface', {
+  about: 'A bubble that bounces off the glass coffee table pops with a glass colour: sfx.pop is told what it hit.',
+  setup() { fresh({ elites: false, bubbles: true, lash: false }); },
+  play() {
+    const table = find('Glass_coffee_table');
+    let mesh = null; table?.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+    if (!mesh) return ok(false, { table: 'missing' });
+    const seen = [], real = sfx.pop;
+    stub(sfx, 'pop', (...a) => { seen.push(a[2]); return real.apply(sfx, a); });
+    const b = { vel: V(1, 0, 0), m: { position: V(0, 0, 0) }, r: 0.01 };
+    G().run.bubbles.ricochet(b, { normal: V(-1, 0, 0), point: V(0, 0, 0), mesh });
+    return ok(seen[0] === 'glass', { seen });
   },
 });

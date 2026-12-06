@@ -15,6 +15,7 @@
 //    still matches it.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { kindOf } from './ambient.js';
 
 // A photo texture in place of a drawn one. match(mesh, material) picks the materials it replaces (the
 // model's materials have no names: match by what they have, like the texture's size or the piece's
@@ -132,6 +133,7 @@ export async function dressSurfaces(root) {
       if ('detail' in m.userData) continue;
       const surface = SURFACES.find((s) => s.match(o, m));
       m.userData.detail = detailOf(o, m, surface);
+      m.userData.surface = surface?.name || null;
       if (surface) found.push([surface, m]);
     }
   });
@@ -238,3 +240,30 @@ export const DETAIL_FRAGMENT = /* glsl */`
     vec2 p = n.y >= max(n.x, n.z) ? vAoPos.xz : (n.x >= n.z ? vAoPos.zy : vAoPos.xy);
     return 1.0 + dot(texture(detailTile, p / detailSize) - 0.5, detailMix) * 2.0;
   }`;
+
+// What a mesh sounds like when the jelly lands on it or a bubble pops on it (src/sfx.js `surfaceTick`): one of
+// SOUND_KINDS, by the piece's name first (plants, cloth, glassware), then by what the material is. Cached on
+// the material. A mesh with several materials takes its first; the rooms' shell (the floor) is wood.
+export const SOUND_KINDS = ['glass', 'tile', 'wood', 'metal', 'fabric', 'plastic', 'plant'];
+const FABRIC = /pillow|plush|cushion|sofa|bed\b|rug|mat\b|blanket|towel|cloth|curtain|shade|bag|cat_|dendi|chair|bolster|knit|crochet/i;
+const BY_SURFACE = { floor: 'wood', sofa: 'fabric', 'tile-white': 'tile', 'tile-dark': 'tile', counter: 'tile', backsplash: 'tile' };
+export function soundOf(mesh) {
+  const m = [].concat(mesh?.material || [])[0];
+  if (!m) return 'wood';
+  if (m.userData.sound) return m.userData.sound;
+  let kind = null;
+  for (let o = mesh; o && !kind; o = o.parent) {
+    const k = kindOf(o.name);
+    kind = k === 'sway' ? 'plant' : k === 'rattle' ? 'glass' : k === 'cloth' || FABRIC.test(o.name) ? 'fabric' : null;
+  }
+  kind ||= BY_SURFACE[m.userData.surface];
+  if (!kind) {
+    if (m.transparent || m.transmission > 0) kind = 'glass';
+    else if (m.metalness > 0.4) kind = 'metal';
+    else if (/bump:/.test(m.name) || m.userData.detail === 'wood') kind = 'wood';
+    else if (m.roughness >= 0.9) kind = 'fabric';
+    else if (m.userData.detail === 'stone') kind = 'tile';
+    else kind = m.roughness < 0.45 ? 'plastic' : 'wood';
+  }
+  return (m.userData.sound = kind);
+}

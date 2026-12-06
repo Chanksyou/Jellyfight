@@ -321,6 +321,19 @@ export function calm() {
   if (deep) { deep.frequency.cancelScheduledValues(ctx.currentTime); deep.frequency.value = 20000; }
 }
 const jitter = (k = 0.08) => 1 + (Math.random() - 0.5) * 2 * k;
+// What the jelly lands on (or a bubble pops on), as a short quiet colour under the landing: glass ticks, tile taps,
+// wood knocks, metal pings, fabric pats, plastic clicks, a plant rustles. Synthesized; k (0..1) is how hard.
+const TICKS = {
+  glass: (j, k) => { tone('sine', 3100 * j, 2900 * j, 0.07, 0.03 * k); tone('sine', 4700 * j, 4500 * j, 0.05, 0.015 * k); },
+  tile: (j, k) => { noise(3400 * j, 3, 0.03, 0.05 * k, 'bandpass'); tone('sine', 1500 * j, 1200 * j, 0.04, 0.025 * k); },
+  wood: (j, k) => { tone('triangle', 230 * j, 150 * j, 0.06, 0.05 * k); noise(1400 * j, 1.5, 0.025, 0.03 * k, 'bandpass'); },
+  metal: (j, k) => { tone('sine', 1250 * j, 1230 * j, 0.22, 0.03 * k); tone('sine', 2380 * j, 2350 * j, 0.16, 0.015 * k); },
+  fabric: (j, k) => { noise(500 * j, 0.7, 0.07, 0.05 * k, 'lowpass'); },
+  plastic: (j, k) => { tone('square', 900 * j, 700 * j, 0.025, 0.012 * k); noise(2600 * j, 2, 0.02, 0.025 * k, 'bandpass'); },
+  plant: (j, k) => { noise(5200 * j, 1, 0.12, 0.03 * k, 'bandpass', 0, 3000); },
+};
+export const surfaceTick = (surface, k = 1) => { const t = TICKS[surface]; if (t && ready() && gap('surface', 60)) t(jitter(0.08), k); };
+
 function gap(name, ms) {
   const now = performance.now();
   if (last[name] && now - last[name] < ms) return false;
@@ -412,8 +425,9 @@ export const sfx = {
     noise(1800 * j, 2, 0.06, 0.025, 'bandpass', 0.01, 3200 * j);
   },
   // a landing (k 0..1: how far it fell): a wet pat, a low plop under a harder one, droplets pattering
-  land(k = 0.5) {
+  land(k = 0.5, surface = null) {
     if (!ready() || !gap('land', 120)) return;
+    surfaceTick(surface, 0.5 + 0.5 * k);
     if (sample('land', { rate: 1.1 - 0.3 * k, vol: 0.6 + 0.4 * k })) return;   // a longer fall lands lower and louder
     const j = jitter(0.1);
     noise(900 * j, 1, 0.07 + 0.05 * k, 0.04 + 0.06 * k, 'lowpass', 0, 300);
@@ -630,8 +644,9 @@ export const sfx = {
   whiz() { if (!ready() || !gap('whiz', 160)) return; const j = jitter(0.15); noise(2600 * j, 1.4, 0.24, 0.03, 'bandpass', 0.03, 900 * j); },
   // a bubble bursting on an enemy: a water-drop plink that rises (the music's drums and plucks all
   // fall in pitch, so this one never blends in), then a carbonated fizz of tiny crackles
-  pop(big = false, hostile = false) {   // hostile: a bug's own pop (the Bull's little bulls), which keeps its synthesized sound
+  pop(big = false, hostile = false, surface = null) {   // hostile: a bug's own pop (the Bull's little bulls), which keeps its synthesized sound
     if (!ready() || !gap('pop', 25)) return;
+    if (surface && !hostile) surfaceTick(surface, 0.6);
     const R = { ...EVERYDAY, rate: (0.92 + rng() * 0.16) * (big && !hostile ? 0.85 : 1) };   // a giant bubble pops lower
     if (big && !hostile) { if (sample('bubble-pop-big', R)) return; } else if (!hostile) { if (sample('bubble-pop', R)) return; }
     const j = jitter(0.12);
