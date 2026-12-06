@@ -194,10 +194,11 @@ export const ENEMY_WORDS = {
         leapRadius: p.radius,
         init(e) { e.leapCd = 1 + Math.random() * 1.5; },
         tick(e, c, en) {
-          e.stateT -= c.dt;
+          const live = c.slow > 0 ? 1 : 0;   // frozen or stunned: it holds whatever shape it's in
+          e.stateT -= c.dt * live;
           e.leapCd -= c.dt;
           if (e.state === 'approach') {
-            if (c.flat < p.range && e.grounded && e.leapCd <= 0 && !e.groundLocked && go(c)) { e.state = 'crouch'; e.stateT = p.windup; target(e, c); }
+            if (c.flat < p.range && e.grounded && e.leapCd <= 0 && live && !e.groundLocked && go(c)) { e.state = 'crouch'; e.stateT = p.windup; target(e, c); }
           } else if (e.state === 'crouch') {
             c.speed = 0;
             e.leapK = 1 - Math.max(0, e.stateT) / p.windup;
