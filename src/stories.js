@@ -117,6 +117,7 @@ import './stories/types.js';
 import './stories/description-formula-types.js';
 import './stories/ice.js';
 import './stories/lightning.js';
+import './stories/stun.js';
 import './stories/legendaries.js';
 import './stories/upgrades.js';
 import './stories/poison.js';
