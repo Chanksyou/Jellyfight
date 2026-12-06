@@ -1,7 +1,8 @@
 // Ambient life (src/ambient.js): plants sway and glasses shiver in the room's shared shader patch.
 import * as THREE from 'three';
 import { G, V, fresh, tp, step, ok, stub, record, story } from './kit.js';
-import { AMBIENT_VERTEX, HANG, ROCK } from '../ambient.js';
+import { AMBIENT_VERTEX, HANG, ROCK, SOFT } from '../ambient.js';
+import { bus } from '../events.js';
 import { moves } from '../static-batch.js';
 import { GLOW_KIND } from '../treasure-glow.js';
 import { juice } from '../juice.js';
@@ -716,5 +717,73 @@ story('ambient/toilet-candle-is-open-with-a-flame', {
     const smoke = run.stage.smoke.find((s) => Math.abs(s.at[0] - 0.43) < 0.01);
     const hid = (APT.root.getObjectByName('Apartment') || APT.root).children.filter((o) => o.name === 'Black_candle' && o.userData.dressed && !o.visible).length;
     return ok(!!flame && hid === 1 && smoke && smoke.at[1] >= top && smoke.at[1] - top < 0.03, { flame: !!flame, hid, top, smoke: smoke?.at });
+  },
+});
+
+// ---- soft things give where the jelly lands (B2): pillows, the sofa, chairs, the bed and plush
+const softPoints = (piece) => {   // [world position, mesh] of every vertex marked soft (x = 2) in a piece
+  const out = [], v = new THREE.Vector3();
+  piece.traverse((o) => {
+    const a = o.isMesh && o.geometry.attributes.ambient;
+    if (!a) return;
+    const pos = o.geometry.attributes.position;
+    for (let k = 0; k < pos.count; k++) if (a.getX(k) === 2) out.push({ p: v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld).toArray(), mesh: o });
+  });
+  return out;
+};
+story('ambient/soft-things-dent-where-the-jelly-lands', {
+  about: "A landing on a soft thing (the sofa, a pillow) presses it in a few millimetres round the landing, deepest for a long fall, and it springs back in about half a second; the Mushroom and Mustard pillows (Elite spots) and hard things don't give; Reduce effects holds the rest pose.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    return moving((ambient) => {
+      const soft = marked('soft').map((p) => baseName(p.name)), sofa = marked('soft').find((p) => baseName(p.name) === 'Corduroy_sofa');
+      if (!sofa) return ok(false, { soft });
+      const pts = softPoints(sofa), top = pts.reduce((a, b) => (b.p[1] > a.p[1] ? b : a)), at = V(...top.p);
+      const around = (r) => pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) < r), probeAll = (list) => probe(list.map((q) => ({ p: q.p, a: [2, 0] })));
+      const D = ambient.uniforms.ambientDent.value;
+      drive(0.1);
+      bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh });
+      drive(0.05);
+      const deep = Math.max(...probeAll(around(0.05)).map((o) => o.length()));
+      const farOff = Math.max(0, ...probeAll(pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) > 0.3).slice(0, 200)).map((o) => o.length()));
+      drive(1);
+      const after = D.w;
+      bus.emit('land', { pos: at, drop: 0.01, mesh: top.mesh });   // a step, not a landing
+      drive(0.05);
+      const stepped = D.w;
+      const hard = G().APT.scene.getObjectByName('Glass_coffee_table');
+      let hardMesh = null; hard?.traverse((o) => { if (!hardMesh && o.isMesh) hardMesh = o; });
+      bus.emit('land', { pos: at, drop: 0.3, mesh: hardMesh });
+      drive(0.05);
+      const onGlass = D.w;
+      const elites = ['Mushroom_pillow', 'Mustard_pillow'].map((n) => { let hit = false; G().APT.scene.traverse((o) => { if (baseName(o.name) === n && o.userData.ambient) hit = true; }); return hit; });
+      const calm = ambient.calm; ambient.calm = () => true; drive(0.05);
+      bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh }); drive(0.05);
+      const held = D.w; ambient.calm = calm;
+      return ok(deep > 0.002 && deep <= 0.0041 && farOff === 0 && after < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && !elites.some(Boolean) && held === 0 && soft.length > 4,
+        { soft, deep, farOff, after, stepped, onGlass, elites, held });
+    });
+  },
+});
+story('ambient/dent-never-moves-a-collider', {
+  about: "A landing on a pillow presses it in the drawing only: the pillow's mesh, matrix and collider stay put, the jelly stands where the solid pillow is, and nothing marks the bug map or wakes a furniture batch.",
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    return moving((ambient) => {
+      const { player, APT } = G(), pillow = marked('soft').find((p) => baseName(p.name) === 'Blue_pillow');
+      if (!pillow) return ok(false, { pillow: 'not marked' });
+      const box = new THREE.Box3().setFromObject(pillow), c = box.getCenter(V()), before = pillow.matrixWorld.toArray().join(), moved0 = moves;
+      tp(c.x, box.max.y + 0.25, c.z, 0); player.grounded = false; player.peakY = box.max.y + 0.25;
+      let landed = null; const off = bus.on('land', (e) => { landed = e; });
+      for (let i = 0; i < 120 && !player.grounded; i++) G().GAME.step(1 / 60);
+      off();
+      const y = player.position.y;
+      for (let i = 0; i < 2; i++) G().GAME.step(1 / 60);
+      const dented = ambient.uniforms.ambientDent.value.w, what = (() => { const n = []; for (let o = landed?.mesh; o; o = o.parent) n.push(o.name); return n.slice(0, 3).join('<'); })();
+      for (let i = 0; i < 4; i++) G().GAME.step(1 / 60);
+      const stood = Math.abs(player.position.y - y) < 1e-3;   // (still standing on the solid pillow, not sinking with the drawing)
+      return ok(landed && landed.mesh && dented > 0.0005 && stood && pillow.matrixWorld.toArray().join() === before && moves === moved0,
+        { landed: !!landed, what, dented, stood, y, top: box.max.y, moves: moves - moved0 });
+    });
   },
 });
