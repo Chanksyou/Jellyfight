@@ -15,6 +15,12 @@
 //  - Cloth (the shower curtain, the sheer curtains, the roller shades) is pinned where it hangs from and ripples more toward its
 //    hem: a slow wave runs across it, and a gust billows it away from where it came from. Its attribute is y < 0: minus how far
 //    down the cloth the vertex hangs (0 at the rail, 1 at the hem).
+//  - The sheer curtains (SHEER) are looser cloth: travelling folds, a bigger drift and a billow whose hem lags and overshoots
+//    (sprung on the CPU per panel, ambientSheerPanel). Their attribute is y <= -2: -(2 + 2 * panel + how far down).
+//  - Joints (HANG: ornaments swinging from their top; HINGE: the door leaves shivering on their hinge; ROCK: light bottles tipping
+//    about their base) turn whole: the angle is sprung on the CPU each frame (update) and each vertex only names its joint,
+//    x = -(joint + 1), so the shader rotates it about the joint's pivot (ambientPivot, ambientTurn). Drawn only: no collider
+//    or matrix moves. A hit stirring the wind chime or a door says so on the bus ('stir'): its notes, a door's rattle.
 // Later ambient tasks (floor light, status lights, smoke) hang off this same clock and gusts.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
@@ -29,8 +35,18 @@ export const RATTLE = ['Glass_cup', 'Juice_glass', 'Cut-crystal_glass', 'Short_t
   'Glass_mug', 'Crystal_pitcher', 'Carafe', 'Water_filter_pitcher', 'Glass_teapot'];
 // cloth (curtains, shades, the bathroom towel, the dish cloth, the drawstring bag): hung from the top, moving more toward the hem (the roller shade's meshes are a tube, a rail and the sheet: only the sheet and rail swing)
 export const CLOTH = ['Shower_curtain', 'Sheer_curtain', 'Roller_shade', 'Gray_towel', 'Dish_cloth', 'Drawstring_bag'];
+// of the cloth, the loose sheer panels (their own folds, drift and lagging hem: --ambient-sheer-*)
+export const SHEER = ['Sheer_curtain'];
+// joints: ornaments that hang from their top, the door leaves (their nodes, apartment.js findDoors), light bottles that rock on their base
+// (none shaped like an Elite: not the Mug, the Kettle or the Soap dispenser; and nothing in the baby corner)
+export const HANG = ['Wind_chime', 'Crystal_suncatcher', 'Jellyfish_ornament', 'UFO_ornament', 'Hot-air_balloon', 'Disco-ball_mobile'];
+export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'door-laundry'];
+export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
-export const kindOf = (name) => (SWAY.includes(base(name)) ? 'sway' : RATTLE.includes(base(name)) ? 'rattle' : CLOTH.includes(base(name)) ? 'cloth' : null);
+const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK };
+export const kindOf = (name) => Object.keys(LISTS).find((k) => LISTS[k].includes(base(name))) || null;
+const JOINTS = 32, PANELS = 8;   // uniform slots: joints and sheer panels in one scene (more are left still)
+const v4s = (n) => Array.from({ length: n }, () => new THREE.Vector4());
 
 const uniforms = {
   ambientOn: { value: 0 },        // 0 holds everything still
@@ -40,6 +56,10 @@ const uniforms = {
   ambientSway: { value: new THREE.Vector4() },     // idle lean, idle flutter, gust push, gust flutter (m at a plant's tip)
   ambientRattle: { value: new THREE.Vector2() },   // m, rad/s
   ambientCloth: { value: new THREE.Vector3() },    // idle ripple (m at the hem), gust billow (m at the hem), ripple rate (rad/s)
+  ambientSheer: { value: new THREE.Vector4() },    // idle drift (m at the hem), billow (m at the hem), rate (rad/s), folds (rad/m)
+  ambientSheerPanel: { value: v4s(PANELS) },       // each sheer panel: its level normal (x, z), its sprung billow at mid-height and at the hem
+  ambientPivot: { value: v4s(JOINTS) },            // each joint: the world point it turns about
+  ambientTurn: { value: v4s(JOINTS) },             // ... and its turn (axis * angle, rad)
 };
 export const AMBIENT = { uniforms };
 
@@ -50,8 +70,17 @@ export const AMBIENT_VERTEX = /* glsl */`
   uniform vec4 ambientGust[4], ambientSway;
   uniform vec2 ambientRattle;
   uniform vec3 ambientCloth;
+  uniform vec4 ambientSheer, ambientSheerPanel[${PANELS}], ambientPivot[${JOINTS}], ambientTurn[${JOINTS}];
   vec3 ambientOffset(vec3 p, vec3 n) {
     if (ambientOn <= 0.0 || (ambient.x == 0.0 && ambient.y == 0.0)) return vec3(0.0);
+    if (ambient.x < 0.0) {   // a joint: the whole piece turns about its pivot by the angle Ambient.update sprung (Rodrigues)
+      int j = int(-ambient.x + 0.5) - 1;
+      vec3 q = p - ambientPivot[j].xyz, r = ambientTurn[j].xyz;
+      float a = length(r);
+      if (a < 1e-6) return vec3(0.0);
+      vec3 k = r / a;
+      return q * (cos(a) - 1.0) + cross(k, q) * sin(a) + k * (dot(k, q) * (1.0 - cos(a)));
+    }
     float t = ambientTime, g = 0.0;
     vec3 push = vec3(0.0);
     for (int i = 0; i < 4; i++) {
@@ -63,6 +92,17 @@ export const AMBIENT_VERTEX = /* glsl */`
     }
     g = min(g, 1.0);
     vec3 off = vec3(0.0);
+    if (ambient.y < -1.5) {   // a sheer panel: loose fabric, folds travelling across it, the hem drifting most and lagging its billow
+      float u = -ambient.y - 2.0, i = floor(u * 0.5), h = u - 2.0 * i, w = h * h, r = ambientSheer.z;
+      vec4 P = ambientSheerPanel[int(i + 0.5)];
+      vec3 face = vec3(P.x, 0.0, P.y), along = vec3(-P.y, 0.0, P.x);
+      float x = dot(p, along);
+      float folds = sin(x * ambientSheer.w - t * r + h * 1.3) + 0.5 * sin(x * ambientSheer.w * 0.53 + t * r * 0.61 - h * 2.0);
+      float drift = sin(t * r * 0.37 + x * 1.1 - h * 0.8);
+      off += face * (w * ambientSheer.x * (0.6 * folds + drift)) + along * (w * ambientSheer.x * 0.35 * sin(t * r * 0.5 + x * 0.8 - h * 1.5));
+      off += face * (w * ambientSheer.y * mix(P.z, P.w, h));
+      return off;
+    }
     if (ambient.y < 0.0) {   // cloth: out of its own plane (its normal, level), the hem most
       float w = ambient.y * ambient.y, side = dot(p.xz, vec2(0.7, 0.9));
       vec3 face = vec3(n.x, 0.0, n.z);
@@ -91,13 +131,16 @@ export const AMBIENT_VERTEX = /* glsl */`
   }`;
 
 export class Ambient {
-  constructor(calm = () => false) {   // calm: Reduce effects (or the device's reduced motion) holds everything still
+  constructor(calm = () => false, ajar = []) {   // calm: Reduce effects (or the device's reduced motion) holds everything still; ajar: door nodes left ajar
     this.uniforms = uniforms;
     this.enabled = EXPERIMENTS.ambient !== 0;
     this.calm = calm;
     this.next = 1;                // the hit slot the next gust takes
     this.marked = new Set();      // materials of marked meshes (later rooms' meshes that share them get zeros)
     this.pieces = [];             // marked pieces (stories)
+    this.joints = [];             // { kind, piece, pivot, at, ... }: one per hanging, door leaf or bottle, its slot its index
+    this.panels = [];             // the sheer panels: { at, n, mid, hem }
+    this.ajar = new Set(ajar);    // door nodes a stage leaves ajar (they drift in the jelly's wake): main.js from stage.doors
     this.read();
     bus.on('impact', ({ pos, size }) => this.gust(pos, size / LOOK.num('ambient-gust-size', 0.08)));
   }
@@ -107,6 +150,15 @@ export class Ambient {
     uniforms.ambientSway.value.set(LOOK.num('ambient-lean', 0.004), LOOK.num('ambient-flutter', 0.0008), LOOK.num('ambient-push', 0.015), LOOK.num('ambient-gust-flutter', 0.003));
     uniforms.ambientRattle.value.set(LOOK.num('ambient-rattle', 0.0015), LOOK.num('ambient-rattle-rate', 60));
     uniforms.ambientCloth.value.set(LOOK.num('ambient-cloth', 0.006), LOOK.num('ambient-cloth-billow', 0.05), LOOK.num('ambient-cloth-rate', 0.9));
+    const deg = Math.PI / 180;
+    uniforms.ambientSheer.value.set(LOOK.num('ambient-sheer', 0.02), LOOK.num('ambient-sheer-billow', 0.12), LOOK.num('ambient-sheer-rate', 0.5), LOOK.num('ambient-sheer-folds', 14));
+    this.tune = {};
+    this.tune.sheer = { reach: LOOK.num('ambient-sheer-reach', 0.6), lag: LOOK.num('ambient-sheer-lag', 2.4) };
+    this.tune.hang = { idle: LOOK.num('ambient-hang', 4) * deg, most: LOOK.num('ambient-hang-gust', 12) * deg, rate: LOOK.num('ambient-hang-rate', 0.5),
+      swing: LOOK.num('ambient-hang-swing', 2.6), settle: LOOK.num('ambient-hang-settle', 3), reach: LOOK.num('ambient-hang-reach', 0.6) };
+    this.tune.hinge = { most: LOOK.num('ambient-hinge', 0.01), rate: LOOK.num('ambient-hinge-rate', 60), settle: LOOK.num('ambient-hinge-settle', 0.35),
+      drift: LOOK.num('ambient-hinge-drift', 0.004), reach: LOOK.num('ambient-hinge-reach', 1.2) };
+    this.tune.rock = { most: LOOK.num('ambient-rock', 6) * deg, wobble: LOOK.num('ambient-rock-wobble', 14), settle: LOOK.num('ambient-rock-settle', 0.5), reach: LOOK.num('ambient-rock-reach', 0.35) };
     this.fade = LOOK.num('ambient-gust-fade', 0.8);
     this.wake = LOOK.num('ambient-wake-speed', 0.8);
   }
@@ -117,6 +169,74 @@ export class Ambient {
     if (!this.enabled || s <= 0.05) return;
     uniforms.ambientGust.value[this.next].set(pos.x, pos.y, pos.z, s);
     this.next = this.next % 3 + 1;
+    if (!uniforms.ambientOn.value) return;
+    for (const j of this.joints) {   // a door leaf near a hit shivers on its hinge (and rattles), the stronger hit winning
+      if (j.kind !== 'hinge') continue;
+      const k = s * smooth(this.tune.hinge.reach, Math.hypot(pos.x - j.at.x, pos.z - j.at.z));
+      if (k <= 0.05 || k * j.most <= j.amp * Math.exp(-j.age / this.tune.hinge.settle)) continue;
+      const ex = j.edge.z, ez = -j.edge.x;   // which way the free edge turns for +angle
+      j.amp = k * j.most; j.age = 0; j.sign = ex * (j.at.x - pos.x) + ez * (j.at.z - pos.z) >= 0 ? 1 : -1;
+      if (k > 0.2) bus.emit('stir', { kind: 'hinge', name: j.piece.name, pos: j.at, k });
+    }
+  }
+
+  // How hard the gusts blow at `at` (0..1, out to `reach`; up 1 counts height too, 0 plan view only, as the shader does) and which way (out: unit xz), gusts from..to-1 (0: the jelly's wake, 1-3 the hits)
+  blow(at, reach, out, from = 0, to = 4, up = 0) {
+    let k = 0, x = 0, z = 0;
+    const G = uniforms.ambientGust.value;
+    for (let i = from; i < to; i++) {
+      const dx = at.x - G[i].x, dz = at.z - G[i].z, d = Math.hypot(dx, dz), w = G[i].w * smooth(reach, Math.hypot(d, (at.y - G[i].y) * up));
+      if (w <= 0) continue;
+      k += w; x += dx / (d + 0.01) * w; z += dz / (d + 0.01) * w;
+    }
+    const l = Math.hypot(x, z);
+    out.set(l > 1e-6 ? x / l : 0, 0, l > 1e-6 ? z / l : 0);
+    return Math.min(1, k);
+  }
+
+  // each joint's and sheer panel's spring, a frame on (dt held to 1/30 s so a long frame never kicks it)
+  joint(j, dt, t) {
+    const T = uniforms.ambientTurn.value[j.slot], P = uniforms.ambientPivot.value[j.slot], M = j.piece.matrixWorld;
+    j.pivot.copy(j.local).applyMatrix4(M); j.at.copy(j.atLocal).applyMatrix4(M);   // (a boss fight may move a piece: markMoved keeps its matrix current)
+    if (j.edgeLocal) j.edge.copy(j.edgeLocal).transformDirection(M).multiplyScalar(j.width);
+    if (j.kind === 'hinge') {
+      j.age += dt;
+      const H = this.tune.hinge, shiver = j.amp * Math.exp(-j.age / H.settle) * Math.sin(j.age * H.rate) * j.sign;
+      if (j.drift) {   // ajar: it leans a touch with the jelly's wake and drifts back
+        const k = this.blow(j.at, H.reach, _d, 0, 1);
+        spring(j, k * j.driftMost * (_d.x * j.edge.z - _d.z * j.edge.x >= 0 ? 1 : -1), 0, 3, 1.5, dt);
+      }
+      const a = THREE.MathUtils.clamp(shiver + j.s.x, -j.most, j.most);
+      P.set(j.pivot.x, j.pivot.y, j.pivot.z, 0); T.set(0, a, 0, 0);
+      return;
+    }
+    const C = this.tune[j.kind], k = this.blow(j.at, C.reach, _d, 0, 4, 1);   // (a hanging up by the ceiling isn't stirred from the floor below)
+    if (j.kind === 'hang') {
+      if (k > 0.3 && !j.stirred) bus.emit('stir', { kind: 'hang', name: j.piece.name, pos: j.at, k });
+      j.stirred = k > 0.2;
+      spring(j, _d.x * k * (C.most - C.idle), _d.z * k * (C.most - C.idle), C.swing, C.settle, dt);
+      _e.set(j.s.x + C.idle * Math.sin(t * C.rate + j.phase), 0, j.s.y + 0.6 * C.idle * Math.sin(t * C.rate * 0.73 + j.phase * 1.9));
+      const l = _e.length();
+      if (l > C.most) _e.multiplyScalar(C.most / l);
+      P.set(j.pivot.x, j.pivot.y, j.pivot.z, 0); T.set(-_e.z, 0, _e.x, 0);   // the bottom swings along _e
+      return;
+    }
+    spring(j, _d.x * k * C.most, _d.z * k * C.most, C.wobble, C.settle, dt);
+    _e.set(j.s.x, 0, j.s.y);
+    const l = _e.length();
+    if (l > C.most) { _e.multiplyScalar(C.most / l); j.s.set(_e.x, _e.z); }
+    const r = l > 1e-6 ? (j.half.x * Math.abs(_e.x) + j.half.y * Math.abs(_e.z)) / (l * l) : 0;   // it tips on the edge of its base on the side it leans to (the base's box): the base stays planted
+    P.set(j.pivot.x + _e.x * r, j.pivot.y, j.pivot.z + _e.z * r, 0); T.set(_e.z, 0, -_e.x, 0);   // the top tips along _e
+  }
+
+  panel(p, dt) {
+    const k = this.blow(p.at, this.tune.sheer.reach, _d, 0), side = _d.x * p.n.x + _d.z * p.n.z;
+    const target = k * (side >= 0 ? 1 : -1);
+    p.mid.v += ((target - p.mid.x) * 16 - p.mid.v * 6) * dt; p.mid.x += p.mid.v * dt;   // the middle follows the gust closely
+    const w = this.tune.sheer.lag;   // the hem lags behind it and overshoots
+    p.hem.v += ((p.mid.x - p.hem.x) * w * w - p.hem.v * w * 0.4) * dt; p.hem.x += p.hem.v * dt;
+    p.mid.x = THREE.MathUtils.clamp(p.mid.x, -1.2, 1.2); p.hem.x = THREE.MathUtils.clamp(p.hem.x, -1.4, 1.4);
+    uniforms.ambientSheerPanel.value[p.slot].set(p.n.x, p.n.z, p.mid.x, p.hem.x);
   }
 
   // once a frame: the clock, the jelly's wake (gust 0) and the hits fading out
@@ -126,6 +246,9 @@ export class Ambient {
     const [wake, ...hits] = uniforms.ambientGust.value;
     wake.set(at.x, at.y, at.z, Math.min(1, speed / this.wake));
     for (const h of hits) h.w = Math.max(0, h.w - dt / this.fade);
+    const on = uniforms.ambientOn.value, step = Math.min(dt, 1 / 30), t = uniforms.ambientTime.value;
+    for (const j of this.joints) if (on) this.joint(j, step, t); else rest(j);
+    for (const p of this.panels) if (on) this.panel(p, step); else { p.mid.x = p.mid.v = p.hem.x = p.hem.v = 0; }
   }
 
   // Give the moving pieces under root their `ambient` attribute (before statics.add: a batch copies its
@@ -238,14 +361,91 @@ export class Ambient {
       for (const i of ids) {
         const m = list[i], g = this.own(m), pos = g.attributes.position;
         if (g.attributes.ambient) continue;
-        const a = new Float32Array(pos.count * 2);
+        const a = new Float32Array(pos.count * 2), panel = SHEER.includes(base(piece.name)) && tall.includes(i) ? this.sheerPanel(boxes[i]) : -1;
         if (m.isInstancedMesh) m.getMatrixAt(0, mat).premultiply(m.matrixWorld); else mat.copy(m.matrixWorld);
-        for (let k = 0; k < pos.count; k++) a[2 * k + 1] = -THREE.MathUtils.clamp((top - v.fromBufferAttribute(pos, k).applyMatrix4(mat).y) / Math.max(0.01, top - box.min.y), 0, 1);
+        for (let k = 0; k < pos.count; k++) {
+          const h = THREE.MathUtils.clamp((top - v.fromBufferAttribute(pos, k).applyMatrix4(mat).y) / Math.max(0.01, top - box.min.y), 0, 1);
+          a[2 * k + 1] = panel < 0 ? -h : h > 0 ? -(2 + 2 * panel + h) : 0;   // a sheer panel: -(2 + 2 * panel + how far down), 0 at the rail
+        }
         g.setAttribute('ambient', new THREE.BufferAttribute(a, 2));
         if (m.material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) clothShader(m.material);
       }
     }
   }
+
+  // a sheer panel's slot: it billows out of its own thin side (-1: no slot left, it ripples like the other cloth)
+  sheerPanel(box) {
+    if (this.panels.length >= PANELS) return -1;
+    const size = box.getSize(new THREE.Vector3()), n = size.x < size.z ? V(1, 0, 0) : V(0, 0, 1);
+    this.panels.push({ slot: this.panels.length, at: box.getCenter(new THREE.Vector3()), n, mid: { x: 0, v: 0 }, hem: { x: 0, v: 0 } });
+    return this.panels.length - 1;
+  }
+
+  // A joint: these meshes turn whole about `pivot` (world). Each vertex names the joint's slot (x = -(slot + 1)).
+  fasten(kind, piece, meshes, pivot, box, more = {}) {
+    if (this.joints.length >= JOINTS || !meshes.length) return null;
+    const slot = this.joints.length, inv = piece.matrixWorld.clone().invert();
+    for (const m of meshes) {
+      const g = this.own(m);
+      if (g.attributes.ambient) continue;
+      g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : -(slot + 1))), 2));
+    }
+    const j = { kind, piece, slot, local: pivot.clone().applyMatrix4(inv), atLocal: box.getCenter(new THREE.Vector3()).applyMatrix4(inv), pivot: pivot.clone(), at: box.getCenter(new THREE.Vector3()),
+      box: box.clone(), s: new THREE.Vector2(), v: new THREE.Vector2(), amp: 0, age: 0, sign: 1, phase: (slot * 2.399) % (2 * Math.PI), ...more };
+    this.joints.push(j);
+    return j;
+  }
+
+  visible(piece) { return this.meshes(piece).filter((m) => { for (let o = m; o && o !== piece; o = o.parent) if (!o.visible) return false; return m.visible && piece.visible; }); }
+
+  // An ornament: each hanging in the piece (grouped by where it hangs, like a plant's pots) swings from its top
+  hang(piece) {
+    const list = this.visible(piece), { boxes, root } = this.clusters(list);
+    for (const r of new Set(list.map((_, i) => root(i)))) {
+      const ids = list.map((_, i) => i).filter((i) => root(i) === r), box = new THREE.Box3();
+      ids.forEach((i) => box.union(boxes[i]));
+      const c = box.getCenter(new THREE.Vector3());
+      this.fasten('hang', piece, ids.map((i) => list[i]), V(c.x, box.max.y, c.z), box);
+    }
+  }
+
+  // A door leaf: it turns about its node's own up axis (where apartment.js swings it open), by at most --ambient-hinge at its free edge
+  hinge(piece) {
+    const list = this.visible(piece), box = new THREE.Box3(), pivot = new THREE.Vector3().setFromMatrixPosition(piece.matrixWorld), v = new THREE.Vector3(), far = new THREE.Vector3();
+    let width = 0;
+    for (const m of list) {
+      box.expandByObject(m);
+      const pos = m.geometry.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        v.fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld).sub(pivot).setY(0);
+        if (v.length() > width) { width = v.length(); far.copy(v); }
+      }
+    }
+    if (width < 0.1) return;
+    const H = this.tune.hinge, edge = far.clone().normalize();
+    this.fasten('hinge', piece, list, pivot, box, { width, edge: far.clone(), edgeLocal: edge.clone().transformDirection(piece.matrixWorld.clone().invert()), most: H.most / width, driftMost: H.drift / width, drift: this.ajar.has(piece.name) });
+  }
+
+  // A light bottle: it tips about its base's rim; its flat shadow on the shelf (no height) holds still
+  rock(piece) {
+    const list = this.visible(piece).filter((m) => new THREE.Box3().setFromObject(m).getSize(V()).y > 0.002), box = new THREE.Box3();
+    list.forEach((m) => box.expandByObject(m));
+    if (!list.length) return;
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    this.fasten('rock', piece, list, V(c.x, box.min.y, c.z), box, { half: new THREE.Vector2(size.x / 2, size.z / 2) });
+  }
+}
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _d = new THREE.Vector3(), _e = new THREE.Vector3();
+const smooth = (reach, d) => { const x = THREE.MathUtils.clamp(1 - d / reach, 0, 1); return x * x * (3 - 2 * x); };   // GLSL's smoothstep(reach, 0, d)
+// a damped spring on j.s toward (x, z): w its rate (rad/s), settle how long (s) its swing takes to die away
+function spring(j, x, z, w, settle, dt) {
+  j.v.x += ((x - j.s.x) * w * w - j.v.x * 2 / settle) * dt; j.v.y += ((z - j.s.y) * w * w - j.v.y * 2 / settle) * dt;
+  j.s.x += j.v.x * dt; j.s.y += j.v.y * dt;
+}
+function rest(j) {
+  j.s.set(0, 0); j.v.set(0, 0); j.amp = 0; j.stirred = false;
+  uniforms.ambientTurn.value[j.slot].set(0, 0, 0, 0);
 }
 
 // A hanging built outside the apartment's shared patch: only the ripple, in its own shader (same uniforms)

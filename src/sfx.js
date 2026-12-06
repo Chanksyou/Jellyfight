@@ -434,6 +434,16 @@ export const sfx = {
     tone('sine', 170 * j, 80, 0.09 + 0.05 * k, 0.03 + 0.05 * k);
     for (let i = 0; i < 2 + Math.round(2 * k); i++) noise((2200 + Math.random() * 1600) * j, 3, 0.015, 0.015 + 0.015 * k, 'bandpass', 0.04 + i * 0.035);
   },
+  // a door leaf shivering on its hinge (ambient.js, a big hit near it; k 0..1 how hard): a short low rattle, a few knocks in the frame dying away
+  doorRattle(k = 1) {
+    if (!ready() || !gap('doorRattle', 250)) return;
+    const j = jitter(0.08);
+    for (let i = 0; i < 4; i++) {
+      const v = k * (1 - i * 0.22), at = i * 0.045 * j;
+      tone('square', 110 * j, 85 * j, 0.035, 0.012 * v, at);
+      noise(520 * j, 3, 0.035, 0.03 * v, 'bandpass', at);
+    }
+  },
   // swat (Badminton Racket): a short swish as the Shot is hit, a thwock when it lands on its owner
   racketSwat() {
     if (!ready() || !gap('racketSwat', 60)) return;

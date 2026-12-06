@@ -36,6 +36,7 @@ import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
 import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, audio, sfx } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
+import { bus } from './events.js';
 import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor } from './song-track.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
@@ -339,7 +340,8 @@ if (APT.bakedAO || APT.bakedLight || stage.sun) shadeWithBakedAO(APT.root);   //
 const raining = !!stage.rain && !ARENA && EXPERIMENTS.ambient !== 0;   // rain on the windows (rain.js): act 1 only
 if (raining) addRain(APT.root);   // (after the bake's patch, which it wraps)
 const statics = new StaticBatches(scene, camera);   // the furniture drawn a material at a time (static-batch.js)
-const ambient = new Ambient(() => juice.calm);   // plants that sway, glasses that shiver (ambient.js): marked before the batches copy their vertices
+const ambient = new Ambient(() => juice.calm, Object.keys(stage.doors || {}).filter((id) => typeof stage.doors[id] === 'number').map((id) => 'door-' + id));   // plants that sway, glasses that shiver, ornaments, doors and bottles (ambient.js): marked before the batches copy their vertices; ajar doors drift
+bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'hinge') sfx.doorRattle(k); ambience?.stir(name, pos, ambListener); });   // a door's rattle, the wind chime's notes
 if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name)).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
 const floorLight = !ARENA && EXPERIMENTS.ambient !== 0 ? new FloorLight(APT.root, stage.floorLight, () => ambient.calm(), () => AMBIENT.uniforms.ambientTime.value) : null;   // the screens' and the night light's pools on the floor (floor-light.js)
 const powered = !ARENA && EXPERIMENTS.ambient !== 0 && (stage.status?.length || stage.smoke?.length) ? new Powered(APT.root, stage, { calm: () => ambient.calm(), low: () => gfx.quality === 'low' }) : null;   // the little lights on what is plugged in, the smoke off what burns (powered.js)

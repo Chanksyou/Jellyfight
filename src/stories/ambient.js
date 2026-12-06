@@ -1,6 +1,8 @@
 // Ambient life (src/ambient.js): plants sway and glasses shiver in the room's shared shader patch.
 import * as THREE from 'three';
-import { G, V, fresh, tp, step, ok, stub, story } from './kit.js';
+import { G, V, fresh, tp, step, ok, stub, record, story } from './kit.js';
+import { AMBIENT_VERTEX, HANG, ROCK } from '../ambient.js';
+import { moves } from '../static-batch.js';
 import { GLOW_KIND } from '../treasure-glow.js';
 import { juice } from '../juice.js';
 
@@ -181,6 +183,263 @@ story('ambient/clog-fight-curtain-still-faint-and-moving', {
     if (!curtain) return ok(false, { curtain: 'not marked' });
     const mats = []; curtain.traverse((o) => o.isMesh && o.geometry.attributes.ambient && mats.push(o.material));
     return ok(mats.length > 0 && mats.every((m) => m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && m.defaultAttributeValues?.ambient), { patched: mats.length });
+  },
+});
+
+// ---- joints and the sheer curtains (B1): what the room's own shader does to a vertex, read back
+// The real ambientOffset (AMBIENT_VERTEX) run on chosen points: each point's world position, normal and `ambient` mark
+// in, its offset (m, world) out, one pixel each of a float target. The same code the room draws with, on the same uniforms.
+const probe = (() => {
+  let mat, rt;
+  return (pts) => {
+    const { APT } = G(), R = APT.renderer, W = 256, H = Math.max(1, Math.ceil(pts.length / W));
+    mat ||= new THREE.ShaderMaterial({
+      uniforms: G().ambient.uniforms,
+      vertexShader: AMBIENT_VERTEX + `
+        attribute float cell; uniform vec2 probeSize; varying vec3 vOff;
+        void main() {
+          vOff = ambientOffset(position, normal);
+          float c = mod(cell, probeSize.x), r = floor(cell / probeSize.x);
+          gl_Position = vec4((c + 0.5) / probeSize.x * 2.0 - 1.0, (r + 0.5) / probeSize.y * 2.0 - 1.0, 0.0, 1.0);
+          gl_PointSize = 1.0;
+        }`,
+      fragmentShader: 'varying vec3 vOff; void main() { gl_FragColor = vec4(vOff, 1.0); }',
+    });
+    mat.uniforms.probeSize = { value: new THREE.Vector2(W, H) };
+    if (!rt || rt.height !== H) { rt?.dispose(); rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap((q) => q.p), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(pts.flatMap((q) => q.n || [0, 0, 1]), 3));
+    g.setAttribute('ambient', new THREE.Float32BufferAttribute(pts.flatMap((q) => q.a), 2));
+    g.setAttribute('cell', new THREE.Float32BufferAttribute(pts.map((_, i) => i), 1));
+    const pointsObj = new THREE.Points(g, mat), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera();
+    pointsObj.frustumCulled = false; scene.add(pointsObj);
+    const was = R.getRenderTarget(), px = new Float32Array(W * H * 4);
+    try { R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, px); }
+    finally { R.setRenderTarget(was); g.dispose(); }
+    return pts.map((_, i) => V(px[4 * i], px[4 * i + 1], px[4 * i + 2]));
+  };
+})();
+const joints = (kind) => G().ambient.joints.filter((j) => !kind || j.kind === kind);
+// every vertex of a joint's meshes: world position and its mark
+function jointPoints(j) {
+  const out = [], v = new THREE.Vector3();
+  j.piece.traverse((o) => {
+    const a = o.isMesh && o.geometry.attributes.ambient;
+    if (!a || a.getX(0) !== -(j.slot + 1)) return;
+    const pos = o.geometry.attributes.position;
+    for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld); out.push({ p: [v.x, v.y, v.z], a: [a.getX(k), a.getY(k)] }); }
+  });
+  return out;
+}
+// drive the room's clock and springs by hand: the jelly far off, `gust` (a point and how hard) held on gust 1 the whole time
+function drive(seconds, gust = null, dt = 1 / 60) {
+  const { ambient } = G(), g = ambient.uniforms.ambientGust.value;
+  for (let t = 0; t < seconds; t += dt) {
+    g.forEach((x) => x.set(0, 0, 0, 0));
+    if (gust) g[1].set(gust.x, gust.y, gust.z, gust.w ?? 1);
+    ambient.update(dt, V(99, 0, 99), 0);
+  }
+}
+const angle = (j) => G().ambient.uniforms.ambientTurn.value[j.slot].length();
+const DEG = Math.PI / 180;
+// a gust just beside a joint (on its -x side unless told), so it pushes the joint toward +x
+const beside = (j, dir = V(1, 0, 0), d = 0.05) => ({ x: j.at.x - dir.x * d, y: j.at.y, z: j.at.z - dir.z * d, w: 1 });
+function moving(run) {   // the room unheld for a story (Reduce effects off), put back after
+  const { ambient } = G(), calm = ambient.calm;
+  ambient.calm = () => false;
+  try { return run(ambient); } finally { ambient.calm = calm; drive(0.02); }
+}
+
+story('ambient/hanging-things-swing-and-settle', {
+  about: "Act 1's hanging ornaments (the wind chime, the crystal suncatcher's two crystals, the jellyfish and UFO ornaments, the hot-air balloon, the disco-ball mobile) swing a few degrees from where they hang on their own, up to about 12 in a gust, and settle back; the wind chime's gust is a 'stir' (its notes). Under Reduce effects they hold their rest pose.",
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const names = [...new Set(joints('hang').map((j) => baseName(j.piece.name)))].sort(), missing = HANG.filter((n) => !names.includes(n));
+    const chime = joints('hang').find((j) => baseName(j.piece.name) === 'Wind_chime');
+    if (!chime) return ok(false, { names, missing });
+    const stirs = record('stir');
+    return moving((ambient) => {
+      drive(0.5); let idle = 0;
+      for (let i = 0; i < 300; i++) { drive(1 / 30); idle = Math.max(idle, angle(chime)); }
+      let gust = 0;
+      for (let i = 0; i < 60; i++) { drive(1 / 60, beside(chime)); gust = Math.max(gust, angle(chime)); }
+      const tipped = ambient.uniforms.ambientTurn.value[chime.slot].z > 0;   // the bottom swings along +x, away from the gust
+      drive(12);
+      const settled = chime.s.length() / DEG;
+      // drawn: the chime's bottom moves, swung, and not at all under Reduce effects
+      chime.s.set((12 - 4) * DEG, 0); chime.v.set(0, 0); ambient.update(0, V(99, 0, 99), 0);
+      const pts = jointPoints(chime), low = pts.reduce((a, b) => (b.p[1] < a.p[1] ? b : a));
+      const swung = probe([low])[0].length();
+      ambient.calm = () => true; drive(0.1, beside(chime));
+      const held = probe(pts).reduce((m, o) => Math.max(m, o.length()), 0);
+      const heard = stirs.some((s) => s.kind === 'hang' && baseName(s.name) === 'Wind_chime');
+      return ok(!missing.length && idle > 2 * DEG && idle < 5 * DEG && gust > 8 * DEG && gust <= 12 * DEG + 1e-6 && tipped && settled < 0.5 && swung > 0.03 && held === 0 && heard,
+        { names, missing, idle: idle / DEG, gust: gust / DEG, tipped, settled, swung, held, heard });
+    });
+  },
+});
+
+story('ambient/doors-shiver-without-moving-their-collider', {
+  about: 'A big hit beside the front door makes its leaf shiver on its hinge (at most 1 cm at its free edge) and settle, with a rattle; nothing but the drawing moves: the door\'s matrices, its collider\'s bounds and the bugs\' map are as they were. A small hit is no shiver.',
+  readback: true,
+  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0.8); step(2); },
+  play() {
+    const { APT, fx, world } = G(), door = joints('hinge').find((j) => j.piece === APT.doors.front?.node), names = joints('hinge').map((j) => j.piece.name).sort();
+    if (!door) return ok(false, { names });
+    const stirs = record('stir'), meshes = [];
+    door.piece.traverse((o) => o.isMesh && meshes.push(o));
+    const mats = () => meshes.map((m) => m.matrixWorld.elements.join()).join('|'), m0 = mats(), moved0 = moves;
+    const ids = world.colliders.map((c, i) => (meshes.includes(c.mesh || c) ? i : -1)).filter((i) => i >= 0);
+    const bounds = () => ids.map((i) => world.sweepBounds[i]?.box && [...world.sweepBounds[i].box.min.toArray(), ...world.sweepBounds[i].box.max.toArray()].join()).join('|'), b0 = bounds();
+    return moving((ambient) => {
+      const out = V(door.edge.z, 0, -door.edge.x).normalize(), hit = door.at.clone().addScaledVector(out, 0.3);
+      fx.impact(hit.clone(), 0xffffff, 0.01, 0); drive(0.05);
+      const small = angle(door);
+      fx.impact(hit.clone(), 0xffffff, 0.08, 0);
+      let most = 0, sign = 0, edge = 0;
+      for (let i = 0; i < 20; i++) {
+        drive(1 / 60);
+        const a = ambient.uniforms.ambientTurn.value[door.slot].y;
+        if (Math.abs(a) > most) { most = Math.abs(a); sign ||= Math.sign(a); }
+        if (i === 1) edge = probe(jointPoints(door)).reduce((m, o) => Math.max(m, o.length()), 0);   // drawn: the free edge moves, by at most a centimetre
+      }
+      drive(3);
+      const settled = angle(door);
+      const rattled = stirs.some((s) => s.kind === 'hinge' && s.name === door.piece.name);
+      return ok(names.length === 5 && small === 0 && most * door.width > 0.004 && most * door.width <= 0.01 + 1e-6 && edge > 0.001 && edge <= 0.0101 && settled < 1e-5 && sign === -1 && rattled
+        && mats() === m0 && moves === moved0 && bounds() === b0,
+        { names, small, edgeCm: most * door.width * 100, drawnCm: edge * 100, settled, sign, rattled, matrices: mats() === m0, moves: moves - moved0, bounds: bounds() === b0, colliders: ids.length });
+    });
+  },
+});
+
+story('ambient/ajar-doors-drift-in-the-wake', {
+  about: "Act 2's two closet doors stand ajar: they lean a touch as the jelly swims past and drift back; the shut ones don't, and none of it moves a collider.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const ajar = joints('hinge').filter((j) => j.drift).map((j) => j.piece.name).sort(), shut = joints('hinge').filter((j) => !j.drift);
+    const door = joints('hinge').find((j) => j.drift);
+    if (!door) return ok(false, { ajar });
+    const moved0 = moves;
+    return moving((ambient) => {
+      const g = ambient.uniforms.ambientGust.value;
+      drive(3);   // (any shiver from before settled)
+      let most = 0;
+      for (let i = 0; i < 90; i++) { ambient.update(1 / 60, door.at, 0.8); g.forEach((x, k) => k && x.set(0, 0, 0, 0)); most = Math.max(most, angle(door)); }
+      const shutStill = shut.every((j) => angle(j) === 0);
+      drive(10);
+      const back = angle(door);
+      return ok(ajar.join() === 'door-coat,door-laundry' && most * door.width > 0.001 && most * door.width <= 0.0101 && shutStill && back < 1e-4 && moves === moved0,
+        { ajar, driftCm: most * door.width * 100, shutStill, back, moves: moves - moved0 });
+    });
+  },
+});
+
+story('ambient/light-bottles-rock-on-a-gust', {
+  about: "Act 2's light bottles (mouthwash, lotion, the small and spray bottles; the paper towels from act 1's kitchen) tip away from a gust about the rim of their base (a few degrees, the base planted) and wobble back upright; the soap dispenser is an Elite and nothing shaped like it moves.",
+  act: 2,
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const names = [...new Set(joints('rock').map((j) => baseName(j.piece.name)))].sort(), bottle = joints('rock').find((j) => baseName(j.piece.name) === 'Lotion_bottle');
+    if (!bottle) return ok(false, { names });
+    const elite = joints().filter((j) => /soap|mug|kettle/i.test(j.piece.name)).map((j) => j.piece.name);
+    return moving((ambient) => {
+      let most = 0, crossed = false, sx = 0;
+      for (let i = 0; i < 30; i++) { drive(1 / 60, beside(bottle)); most = Math.max(most, angle(bottle)); }
+      const away = ambient.uniforms.ambientTurn.value[bottle.slot].z < 0;   // the top tips along +x
+      const pts = jointPoints(bottle), off = probe(pts);
+      const floor = Math.min(...pts.map((q) => q.p[1])), planted = pts.every((q, i) => q.p[1] + off[i].y >= floor - 1e-4);
+      for (let i = 0; i < 180; i++) { drive(1 / 60); const x = bottle.s.x; if (sx > 0 && x < 0) crossed = true; sx = x; }
+      const upright = angle(bottle) / DEG;
+      return ok(names.length >= 4 && !elite.length && most > 3 * DEG && most <= 6 * DEG + 1e-6 && away && planted && crossed && upright < 0.1,
+        { names, elite, most: most / DEG, away, planted, wobbled: crossed, upright });
+    });
+  },
+});
+
+story('ambient/joints-stay-inside-their-limits', {
+  about: 'Every jointed piece in act 2 (the hangings, the five door leaves, the bottles) pushed by the strongest gusts from eight sides, held and let go: no turn passes its limit (12 degrees hanging, 6 for a bottle, 1 cm at a door\'s free edge), and as drawn no vertex leaves the piece\'s box padded by that turn, nor sinks under a bottle\'s base.',
+  act: 2,
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const bad = [], seen = {}, LIMIT = { hang: 12 * DEG, rock: 6 * DEG };
+    return moving((ambient) => {
+      const all = joints(), worst = new Map(), g = ambient.uniforms.ambientGust.value, dt = 1 / 60;
+      ambient.update(0, V(99, 0, 99), 0);   // (the room on: each joint is then stepped by hand, under its own gust)
+      let t = ambient.uniforms.ambientTime.value;
+      for (let s = 0; s < 8; s++) {
+        const dir = V(Math.cos(s * Math.PI / 4), 0, Math.sin(s * Math.PI / 4));
+        for (let i = 0; i < 40; i++, t += dt) {
+          for (const j of all) {
+            g.forEach((x) => x.set(0, 0, 0, 0));
+            if (j.kind === 'hinge') { if (i % 10 === 0) ambient.gust(beside(j, dir, 0.3), 1); g.forEach((x) => x.set(0, 0, 0, 0)); }
+            else { const b = beside(j, dir); g[0].set(b.x, b.y, b.z, 1); g[1].set(b.x, b.y, b.z, 1); }
+            ambient.joint(j, dt, t);
+            const a = angle(j);
+            if (a > (worst.get(j)?.a ?? -1)) worst.set(j, { a, s: j.s.clone(), amp: j.amp, age: j.age, t });
+          }
+        }
+      }
+      // each joint at its worst: its turn against the limit, and every vertex as the room's shader draws it
+      for (const j of all) {
+        const w = worst.get(j), limit = j.kind === 'hinge' ? j.most : LIMIT[j.kind];
+        seen[j.kind] = (seen[j.kind] || 0) + 1;
+        if (w.a > limit + 1e-6) { bad.push(`${j.piece.name}: ${(w.a / DEG).toFixed(2)} deg`); continue; }
+        j.s.copy(w.s); j.amp = w.amp; j.age = w.age; ambient.joint(j, 0, w.t);
+        const pts = jointPoints(j), off = probe(pts), a = angle(j);
+        let reach = 0; for (const q of pts) reach = Math.max(reach, V(...q.p).distanceTo(j.pivot));
+        const box = j.box.clone().expandByScalar(reach * Math.max(a, limit) + 0.001), floor = j.box.min.y - 1e-4;
+        const out = pts.filter((q, i) => !box.containsPoint(V(...q.p).add(off[i])) || (j.kind === 'rock' && q.p[1] + off[i].y < floor)).length;
+        const edge = j.kind === 'hinge' ? Math.max(...off.map((o) => o.length())) : 0;
+        if (out || edge > 0.0101) bad.push(`${j.piece.name}: ${out} out, edge ${(edge * 100).toFixed(2)} cm`);
+      }
+      return ok(!bad.length && seen.hang >= 7 && seen.hinge === 5 && seen.rock >= 4, { bad, seen });
+    });
+  },
+});
+
+story('ambient/sheer-curtain-moves-looser-than-the-shower-curtain', {
+  about: "Act 3's sheer curtains move like loose fabric: under the same gust their hem moves further than the shower curtain's would (the same vertices marked as the other cloth), and further idle too; both hold their rest pose under Reduce effects. The other cloth keeps its own numbers.",
+  act: 3,
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { ambient } = G(), panels = ambient.panels;
+    if (panels.length !== 4) return ok(false, { panels: panels.length });
+    // the first panel's hem vertices (the lowest tenth), as marked (sheer) and as the shower curtain is (plain cloth: y = -how far down)
+    let sheer = [];
+    hangs('Sheer_curtain')[0].traverse((o) => {
+      const a = o.isMesh && o.geometry.attributes.ambient; if (!a) return;
+      const pos = o.geometry.attributes.position, v = new THREE.Vector3(), n = o.geometry.attributes.normal;
+      for (let k = 0; k < pos.count; k++) {
+        const y = a.getY(k), u = -y - 2, panel = Math.floor(u / 2), h = u - 2 * panel;
+        if (y > -2 || panel !== 0 || h < 0.9) continue;
+        v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+        const nn = n ? new THREE.Vector3().fromBufferAttribute(n, k).transformDirection(o.matrixWorld) : V(1, 0, 0);
+        sheer.push({ p: [v.x, v.y, v.z], n: [nn.x, nn.y, nn.z], a: [0, y], h });
+      }
+    });
+    sheer = sheer.slice(0, 400);
+    const plain = sheer.map((q) => ({ ...q, a: [0, -q.h] })), P = panels[0];
+    const most = (pts) => probe(pts).reduce((m, o) => Math.max(m, o.length()), 0);
+    const gust = { x: P.at.x - P.n.x * 0.1, y: P.at.y, z: P.at.z - P.n.z * 0.1, w: 1 };
+    const cloth = ambient.uniforms.ambientCloth.value.toArray();
+    return moving(() => {
+      let idleS = 0, idleC = 0, gustS = 0, gustC = 0;
+      for (let i = 0; i < 6; i++) { drive(1.3); idleS = Math.max(idleS, most(sheer)); idleC = Math.max(idleC, most(plain)); }
+      for (let i = 0; i < 6; i++) { drive(0.25, gust); gustS = Math.max(gustS, most(sheer)); gustC = Math.max(gustC, most(plain)); }
+      // the hem lags: let go, it swings on past rest the other way before settling
+      let over = 0; for (let i = 0; i < 120; i++) { drive(1 / 60); over = Math.min(over, P.hem.x); }
+      ambient.calm = () => true; drive(0.1, gust);
+      const held = most(sheer) + most(plain);
+      return ok(gustS > gustC && gustS > 0.08 && idleS > idleC && over < -0.05 && held === 0 && cloth.join() === '0.006,0.05,0.9',
+        { panels: panels.length, hem: sheer.length, idleSheer: idleS, idleCloth: idleC, gustSheer: gustS, gustCloth: gustC, overshoot: over, held, cloth });
+    });
   },
 });
 

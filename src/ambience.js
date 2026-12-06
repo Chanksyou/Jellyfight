@@ -78,7 +78,8 @@ let tock = 0;
 const CLOCK = { name: 'clock-tick', every: [1, 1], at: [1.8, 1.1, 7.4], reach: 2.6, level: 0.05, play(c, out, t, n) {   // tick, a slightly lower tock
   tock ^= 1; burst(c, out, n, t, tock ? 2400 : 2000, 4, 0.018, 1, 'bandpass'); tone(c, out, t, tock ? 1500 : 1250, 900, 0.03, 0.5);
 } };
-const CHIME = { name: 'wind-chime', every: [40, 80], at: [3.2, 1.4, 0.2], reach: 5, level: 0.045, play(c, out, t) {   // a few soft, ringing notes
+// stir: the piece (ambient.js) whose gust also plays it, from where it hangs, at most once every stirGap seconds
+const CHIME = { name: 'wind-chime', every: [40, 80], at: [3.2, 1.4, 0.2], reach: 5, level: 0.045, stir: 'Wind_chime', stirGap: 4, play(c, out, t) {   // a few soft, ringing notes
   const notes = [1046.5, 1174.7, 1318.5, 1568, 1760];
   for (let i = 0, k = 2 + Math.floor(Math.random() * 3); i < k; i++) {
     const f = notes[Math.floor(Math.random() * notes.length)], at = t + i * (0.18 + Math.random() * 0.25);
@@ -155,6 +156,7 @@ export class Ambience {
     this.quiet = 0;          // seconds the room has been off
     this.next = [];          // when each one-shot of this act is next due (audio time)
     this.fired = [];         // the log of one-shots played (stories)
+    this.stirred = {};       // when each one-shot was last played by a gust (audio time)
   }
 
   // brown noise (each sample drifts from the last): warm, with no ticks, 4 s so it never reads as a loop
@@ -203,6 +205,14 @@ export class Ambience {
       const k = e.when ? e.when(state) : 1;
       if (k > 0 && (k >= 1 || rnd() < k)) this.once(e, listener, k);
     }
+  }
+
+  // a gust stirred a piece (ambient.js 'stir'): this act's one-shot that piece makes, from where it is, rate-limited
+  stir(name, pos, listener) {
+    const e = (ONCE[this.act] || []).find((x) => x.stir && name.replace(/(\.\d+|_\d+)+$/, '') === x.stir), t = this.ctx.currentTime;
+    if (!e || this.level < 0.01 || t < (this.stirred[e.name] ?? -Infinity) + e.stirGap) return false;
+    this.stirred[e.name] = t;
+    return this.once({ ...e, at: [pos.x, pos.y, pos.z] }, listener);
   }
 
   // play one one-shot now (stories call it directly): placed at e.at, quieter the further the jelly is
