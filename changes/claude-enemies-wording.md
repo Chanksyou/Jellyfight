@@ -1,0 +1,1 @@
+Treasure and Attack upgrade text says "enemies" where an effect hits bugs, Elites and the Boss alike (Rolling Pin, Step Stool, Dartboard, Disco Ball, Brittle, Wither, Venom Strike), and the GLOSSARY has an Enemy entry. Text only.

@@ -122,6 +122,10 @@ What beating a Boss gives: one Legendary pick of three from the Legendary Treasu
 **Evolution**:
 A Legendary Treasure that changes what the jelly is (Cinder Jelly, Moon Jelly, Lion's Mane…): a trick, a cost, and a piece drawn on the jelly. A run can hold several, and their costs add up; picking one plays the metamorphosis.
 
+**Enemy**:
+Anything hostile that fights the jelly: a Bug, an Elite or the Boss. Player text says "enemies" only where an effect hits all three; where it leaves some out it says "bugs" and "Not Elites or the Boss".
+_Avoid_: Mob, monster
+
 **Bug**:
 An ordinary fighter (roach, ant, mosquito, lanternfly, fly, spider, millipede, ladybug, dragonfly, mantis, worm, wasp, stag beetle; in act 4 the firefly, monarch butterfly and cicada; a wasp nest is one too, one that never moves), as opposed to an Elite or the Boss.
 _Avoid_: Mob, critter

@@ -400,7 +400,7 @@ treasure "handMirror" name="Hand Mirror" icon="🤳" rarity="legendary" text="Wh
 treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once per run: a hit that would kill you leaves you at 50% Health." {
     death-save health=0.5
 }
-treasure "discoBall" name="Disco Ball" icon="💿" rarity="legendary" attack=#true text="Every 4 s: a spotlight picks the toughest bug within 40 cm. It takes 100% more damage for 4 s. Elites and the Boss first." {
+treasure "discoBall" name="Disco Ball" icon="💿" rarity="legendary" attack=#true text="Every 4 s: a spotlight picks the toughest enemy within 40 cm (Elites and the Boss first). It takes 100% more damage for 4 s." {
     spotlight every=4 time=4 more=1 range=0.4
 }
 treasure "bubbleBath" name="Bubble Bath" icon="🛁" rarity="legendary" attack=#true text="Every 5 s: a bubble flies out in each of 8 directions for 1x Attack damage." {
@@ -461,7 +461,7 @@ treasure "canOpener" name="Can Opener" icon="🥫" rarity="rare" text="+15% dama
 treasure "pizzaCutter" name="Pizza Cutter" icon="🍕" rarity="rare" text="Hits kill bugs under 15% Health. Elites under 8%. Not the Boss." stack=1 {
     execute under=0.15 elites=0.08
 }
-treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="+50% damage to bugs above 90% Health. Elites and the Boss too." stack=3 {
+treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="+50% damage to enemies above 90% Health." stack=3 {
     fresh-damage 50 above=0.9
 }
 treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5." stack=2 {
@@ -606,10 +606,10 @@ treasure "pocketWatch" name="Pocket Watch" icon="⏱️" rarity="legendary" text
 treasure "feather" name="Feather" icon="🕊️" rarity="epic" stack=1 text="You fall 60% slower." {
     fall-slow 0.4
 }
-treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="+6% damage per 5 cm you are above a bug, up to +90%. Elites and the Boss too." {
+treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="+6% damage per 5 cm you are above an enemy, up to +90%." {
     high-damage 6 step=0.05 most=90
 }
-treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+15% damage per hit in a row on one bug, up to +60%. Elites and the Boss too." {
+treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+15% damage per hit in a row on one enemy, up to +60%." {
     focus-ramp 0.15 most=0.6
 }
 treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP." {

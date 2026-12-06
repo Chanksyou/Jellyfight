@@ -7,7 +7,6 @@ import { ok, story } from './kit.js';
 const BANNED = [
   [/\d+% of (hits|kills|bursts)/, '1 in N hits / kills (a chance), or N% of the hit (a share)'],
   [/\bnearby\b|\bnear\b/, 'within N cm'],
-  [/\b(enemy|enemies)\b/, 'bug'],
   [/\bBosses\b|\bthe boss\b|\bboss\b/, 'Elites and the Boss'],
   [/\b(double|twice|half|seconds|three)\b/i, '2x, 50%, s, 3'],
   [/\bXP gems?\b/, 'XP droplet'],
