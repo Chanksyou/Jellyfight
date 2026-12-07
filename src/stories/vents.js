@@ -211,7 +211,7 @@ story('act4/vents-stand-where-the-layout-puts-them', {
 // camera faded before the ride is the see-through fades' own business: camera.js, held still in a ride).
 // The warm set comes from a switch between Medium and High (gfx.onRewarm), the rides then play on that tier.
 async function ridesDrawNothingNew() {
-  const { GAME, APT, gfx, traversal, player, tpc } = G(), R = APT.renderer, was = gfx.choice;
+  const { GAME, APT, gfx, traversal, player, tpc } = G(), R = APT.renderer, was = gfx.choice, saved = localStorage.getItem('jellyrun.graphics');
   const kind = (g, m, o) => [R.properties.get(m).currentProgram?.id, m.blending, m.side, m.transparent, m.depthTest, m.depthWrite, m.colorWrite,
     o.isInstancedMesh, o.isPoints, o.isLine, Object.keys(g.attributes).sort().join()].join('|');
   const inRoom = (o) => { if (o.isBatchedMesh) return true; for (; o; o = o.parent) if (o === APT.root) return true; return false; };   // the furniture (the jelly's own looks are warmed by their own warm())
@@ -250,6 +250,7 @@ async function ridesDrawNothingNew() {
     tier = gfx.quality; target = !!gfx.sceneTarget();
     gfx.setQuality(was);   // (even when a ride throws: the other tier stays saved otherwise)
     await gfx.ready;
+    if (saved === null) localStorage.removeItem('jellyrun.graphics');   // and no pick saved where there was none (later stories read the default)
   }
   return ok(warm.size > 0 && target && rides.every(([, f]) => f > 20) && !cold.length, { tier, target, warm: warm.size, rides, cold: cold.slice(0, 12), coldCount: cold.length });
 }
