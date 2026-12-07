@@ -1,1 +1,0 @@
-the pause screen lists only each Treasure's current level, without the 'Next level' line, and the level-up cards drop the Focus hint line under them (the dots, rainbow border and 'Focus x2' tag stay).

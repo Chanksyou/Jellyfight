@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v854 the pause screen lists only each Treasure's current level, without the 'Next level' line, and the level-up cards drop the Focus hint line under them (the dots, rainbow border and 'Focus x2' tag stay).
+
 v853 makes the Encore's recording more reliable on slow or flaky phones: a decode that finishes late is still used (not thrown away), and a failed download is tried again a couple of times.
 
 v852 level-up cards now have Focus: every third pick of the same card counts double. Each card shows three dots that fill as you take it, and the third pick has a shimmering rainbow border, a "Focus x2" tag and the doubled amount beside the old one. A hint under the cards explains it until your first Focus pick.
