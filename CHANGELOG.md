@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v887 The Dragonfly now lands. After its three rotors, if the edge of a bed or desk is close, it flies there, sits on it for about 1.5 s without attacking, then takes off. A hit makes it take off at once.
+
 v886 settles four Treasure clashes: under Pot Lid, 1 of 1 Health is full Health, so low-Health effects stay off and Hot Water Bottle, Bloody Fangs, Hot Head, Second Wind and Leech are no longer offered with it; Dartboard, Rapid Pop and Focus Lock count only your main shot's first hit, so pierce, splits, polyps and the other tentacles no longer reset them; Badminton Racket is no longer offered to the Prism Jelly; and owning Metronome or Sewing Machine stops the other being offered.
 
 v885 caps the Phone bench at 60 frames a second, so a phone screen that switches to 120 Hz mid-bench no longer reads as a slower game; each moment also records the screen's rate (hz).
