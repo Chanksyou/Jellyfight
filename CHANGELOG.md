@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v870 draws the title screen's jelly with rounder fringe hairs and keeps its floating tentacle tips straight instead of curling into hooks (the play model is unchanged).
+
 v869 reveals a new jelly type at the end of the run that unlocked it: a black "?" card turns to show the jelly with its name and attack, with "Play as" and Continue; the pick screen opens on the newest jelly, marked New until you pick it.
 
 v868 grounds Dendi's sleeping pose directly onto the cat scratcher pad in Acts 1 and 4 so his belly, paws, and tail rest flush without hovering.
