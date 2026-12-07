@@ -285,7 +285,7 @@ export class TentacleRig {
     this.K = Array.from({ length: SEG + 1 }, (_, j) => K_ROOT + (kTip - K_ROOT) * (j / SEG) ** 0.6);
     this.C = this.K.map((k) => Math.max(drag, 2 * DAMP * Math.sqrt(k)));   // across the tentacle
     // floating (the title's jelly), the loose tip springs are stiffened so a sway doesn't fold the last few points into a hook
-    this.Kf = this.K.map((k) => k * LOOK.num('title-tentacle-stiff', 4));
+    this.Kf = this.K.map((k) => k * LOOK.num('title-tentacle-stiff', 3));
     this.Cf = this.Kf.map((k) => Math.max(drag, 2 * DAMP * Math.sqrt(k)));
     this._bakeRestGeometry();
   }
