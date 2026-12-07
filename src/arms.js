@@ -54,6 +54,7 @@ export class ArmRig {
     this.len = len;
     this.unitNode = unitNode;
     this.floorRoot = floorRoot;
+    this.float = false;   // the title screen's jelly hangs free (main-menu.js)
     this.weight = LOOK.num('jelly-motion-arm-weight', 1.5);
     this.alongDrag = LOOK.num('jelly-motion-drag-along', 0.5);
     this.flare = LOOK.num('jelly-motion-arm-flare', 0.5);
@@ -99,7 +100,7 @@ export class ArmRig {
     // the water under the bell moves along with it (most of the way): what the arms are dragged through
     if (!this.fresh) _flow.copy(_v).sub(this.lastRoot).multiplyScalar(this.carry / dt).clampLength(0, this.flowMax);   // (a blink or a shove: no whipping)
     this.lastRoot.copy(_v);
-    const floor = _v.y + 0.015;
+    const floor = _v.y + 0.015 - (this.float ? 100 : 0);   // (a floating jelly, the title's: no floor)
     // pushed out (along the pivot's +z, away from the middle) while the bell relaxes open
     const push = this.flare * L * Math.max(0, -state.contract);
     const n = Math.min(6, Math.max(1, Math.round(dt / STEP))), h = dt / n;

@@ -167,6 +167,7 @@ function patchTipMaterial(mat, uniforms) {
   };
 }
 
+const OPEN = 100;   // model units: a floor too far below to meet
 export class TentacleRig {
   // parent: the group the tentacles hang from (moves and tilts with the bell).
   // opts: { count, radius (anchor ring), y (anchor height), length, thickness, material, angles? (each one's place around the ring),
@@ -179,6 +180,8 @@ export class TentacleRig {
     this.thick = opts.thickness;
     // the Tentacle jelly type (adornments.js barbs): its tentacles drawn longer and thicker
     this.barbed = false;
+    // the title screen's jelly hangs free in the water: no floor under it (main-menu.js)
+    this.float = false;
     this.barbThick = LOOK.num('barbed-tentacle-thickness', 1.8);
     this.barbLength = LOOK.num('barbed-tentacle-length', 1.35);
     // the Wind jelly type (adornments.js gale): its tentacles streaming back as if in a breeze
@@ -367,7 +370,8 @@ export class TentacleRig {
     _v.setFromMatrixPosition(M).divideScalar(unit);
     if (this.fresh || dt <= 0 || dt > 0.25 || _v.distanceTo(this.lastRoot) > 3) this.fresh = true;
     this.lastRoot.copy(_v);
-    const floorY = this.floorRoot.getWorldPosition(_o).y + 0.015 * (1 - fall) * unit;
+    const open = this.float ? OPEN : 0;   // (floating: the floor is far below)
+    const floorY = this.floorRoot.getWorldPosition(_o).y + 0.015 * (1 - fall) * unit - open * unit;
     const Me = M.elements;
     const m1 = Me[1] / Me[5], m9 = Me[9] / Me[5], m0 = (floorY - Me[13]) / Me[5];
     this.uniforms.uFloorPlane.value.set(m0, m1, m9);
@@ -395,7 +399,7 @@ export class TentacleRig {
           p.y += L * this.breezeStream * 0.25 * s15;
         }
         p.y += fall * 0.35 * s15;
-        p.y = Math.max(p.y, 0.015 * (1 - fall));                       // don't reach into the floor
+        p.y = Math.max(p.y, 0.015 * (1 - fall) - open);                     // don't reach into the floor
         p.applyMatrix4(M).divideScalar(unit);                           // to world, in model units
       }
       if (this.fresh) for (let j = 0; j <= SEG; j++) { T.sim[j].copy(T.goal[j]); T.vel[j].set(0, 0, 0); }
@@ -415,7 +419,7 @@ export class TentacleRig {
         for (let it = 0; it < n; it++) stepChain(T.sim, T.vel, T.goal, this.K, this.C, h, slip, sink, bend, KEEP, undefined, segLen, bendLen);
       }
       // back to the parent's frame (drawn off the floor; the chain itself just swings back up)
-      const floor = 0.015 * (1 - fall);
+      const floor = 0.015 * (1 - fall) - open;
       for (let j = 0; j <= SEG; j++) {
         const p = T.pts[j].copy(T.sim[j]).multiplyScalar(unit).applyMatrix4(this.inv);
         if (p.y < floor) p.y = floor;
