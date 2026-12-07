@@ -43,6 +43,7 @@ export function compileEnemies(nodes, file = 'content/enemies.kdl') {
       words,
       fly: words.some((w) => w.fly),
       rolls: words.some((w) => w.rolls),
+      wallShare: words.find((w) => w.wallShare)?.wallShare ?? 0,   // the share of its arrivals that come down a wall (the climbs word's wall)
       headUp: words.find((w) => w.headUp)?.headUp ?? 0,   // radians its nose lifts while it notices you (the head-up word)
       rooted: words.some((w) => w.rooted),   // never moved by anything (rooted, hangs)
       rollDmg: words.find((w) => w.rollDmg != null)?.rollDmg ?? null,

@@ -1747,7 +1747,7 @@ export class Enemies {
       if (e.climbK > 0 || e.climb) {   // the climbs word: body flat to the side it climbs, nose up
         if (!e.climb) e.climbK = Math.max(0, e.climbK - dt * 6);
         e.root.rotation.order = 'YXZ';
-        e.root.rotation.x = -Math.PI / 2 * THREE.MathUtils.smoothstep(e.climbK, 0, 1);
+        e.root.rotation.x = (e.climbDown ? 1 : -1) * Math.PI / 2 * THREE.MathUtils.smoothstep(e.climbK, 0, 1);   // nose up a side it climbs, nose down a wall it came down
         if (!e.climbK) { e.root.rotation.x = 0; e.root.rotation.order = 'XYZ'; }
       }
       if (e.T.headUp) {   // head-up word: the nose lifts while it notices you, then eases down (Reduce effects: no tilt)
@@ -1940,8 +1940,15 @@ export class Enemies {
     const from = S.o.copy(e.pos).setY(e.pos.y + e.r * 0.5), hit = this.world.cast(from, dir, 0.1);
     if (hit) { e.pos.x = hit.point.x - dir.x * e.r * 0.4; e.pos.z = hit.point.z - dir.z * e.r * 0.4; }
     e.climb = { x: e.pos.x, z: e.pos.z, dx: dir.x, dz: dir.z, top, tx: x, tz: z, up: true };
-    e.climbK = e.climbK || 0;
+    e.climbDown = false; e.climbK = e.climbK || 0;
     e.faceLock = true; e.root.rotation.y = Math.atan2(dir.x, dir.z);
+    e.vel.x = e.vel.z = 0; e.vy = 0;
+  }
+  // A wall arrival (run.js arriveFrom): the bug clings head-down to the wall face W (x, z where, dx, dz toward the wall, floor) where it spawned and the climbs word walks it down
+  startDescent(e, W) {
+    e.climb = { x: W.x, z: W.z, dx: W.dx, dz: W.dz, down: true, floor: W.floor };
+    e.climbDown = true; e.climbK = 1; e.grounded = false;
+    e.faceLock = true; e.root.rotation.y = Math.atan2(-W.dx, -W.dz);   // facing into the room, its back to the wall
     e.vel.x = e.vel.z = 0; e.vy = 0;
   }
   letGo(e, onTop = false) {

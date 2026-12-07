@@ -29,6 +29,8 @@ const NONE = 0xffff;
 const CLIMB_WORK = 1200;                  // squares a flood settles in one frame
 const FLOOD_EVERY = 0.2;                  // seconds: at most 5 floods a second
 export const CLIMB_KNOBS = [TOP_MIN, TOP_MAX, PROBE, HEAD, SIDE];   // (the numbers the marking reads: nav-store.js keys the saved map by them)
+export const WALL_START_HEIGHT = [0.3, 0.5];   // m up the wall a wall arrival starts (run.js)
+const WALL_REACH = 0.3, WALL_TALL = 0.45, WALL_START = WALL_START_HEIGHT;   // m: a wall arrival's wall is within this of its floor spot, at least this tall, and it starts this high up
 const UNDER = 0.08;                       // m: the top squares this close round the jelly start the flood
 
 export class Climb {
@@ -244,6 +246,26 @@ export class Climb {
       return 1;
     }
     return 0;
+  }
+
+  // A clear wall face beside the floor spot (x, y, z), for a bug of radius r to come down (run.js arriveFrom): a wall
+  // (a structural piece) within WALL_REACH of the spot, flat and WALL_TALL up, with the column in front of it clear down to the floor.
+  // Fills out: x, z (where it clings, a little off the face), sx, sz (the floor spot), dx, dz (flat, toward the wall) and floor; false when no side has one
+  wallFace(x, y, z, r, out) {
+    const W = this.nav.world, a0 = Math.random() * Math.PI * 2, probe = r * 0.4;
+    for (let n = 0; n < 8; n++) {
+      const a = a0 + n * Math.PI / 4, dx = Math.cos(a), dz = Math.sin(a);
+      const lo = W.cast(v(x, y + 0.1, z), d(dx, 0, dz), WALL_REACH, null, true, HIT);
+      if (!lo || Math.abs(lo.normal.y) > 0.2 || -(lo.normal.x * dx + lo.normal.z * dz) < 0.9) continue;
+      const from = lo.distance, hx = lo.point.x, hz = lo.point.z;
+      const hi = W.cast(v(x, y + WALL_TALL, z), d(dx, 0, dz), WALL_REACH, null, true, HIT);
+      if (!hi || Math.abs(hi.distance - from) > 0.02) continue;
+      const px = hx - dx * r * 0.45, pz = hz - dz * r * 0.45;
+      if (W.sweepSphere(v(px, y + WALL_START[1] + probe, pz), d(0, -WALL_START[1], 0), probe, HIT)) continue;
+      out.x = px; out.z = pz; out.dx = dx; out.dz = dz; out.floor = y; out.sx = x; out.sz = z;   // (sx, sz: the floor spot beside it)
+      return true;
+    }
+    return false;
   }
 
   // (stories, dev) how many links each size has, and how many top squares

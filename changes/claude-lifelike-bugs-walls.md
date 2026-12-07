@@ -1,0 +1,1 @@
+makes 3 in 10 House spider arrivals crawl head-down down a wall into the room, starting out of view and coming into frame over 2 to 3 seconds: they can be hit on the way and hurt to touch, but start no attack until they are on the floor (the climbs word's new `wall` share).
