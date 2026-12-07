@@ -214,3 +214,22 @@ story('bench/headroom-ladder-stops-where-it-stops-holding', {
     return ok(shape && stops && R.getPixelRatio() === was && /Headroom/.test(el.textContent) && !!L.holds === (held > 0), { L, ratio: R.getPixelRatio(), was });
   },
 });
+
+story('bench/draws-at-most-60-on-a-120hz-screen', {
+  phone: true,
+  about: 'On a screen that calls back 120 times a second the bench draws every other callback, as a phone game at its 60 cap would: the moment reads 16.7 ms frames, not 8.3, and says the screen ran at 120 Hz.',
+  setup() {},
+  async play() {
+    let now = performance.now();
+    const realRaf = window.requestAnimationFrame;
+    let queued = [], on = true;   // a 120 Hz screen on a fast clock: one tick every few ms, every callback asked for before it gets its time
+    const tick = () => { if (!on) return; const due = queued; queued = []; now += 1000 / 120; due.forEach((f) => f(now)); setTimeout(tick, 1); };
+    window.requestAnimationFrame = (cb) => { queued.push(cb); return 0; };   // (put back below, not in offs: the moment's own setup runs those)
+    setTimeout(tick, 1);
+    let res;
+    try { res = await runBench({ settle: 0.05, secs: 0.5, only: ['quiet room'], switches: [], headroom: false }); }
+    finally { on = false; window.requestAnimationFrame = realRaf; queued.forEach((f) => realRaf(f)); }
+    const m = res.moments[0];
+    return ok(Math.abs(m.ms - 16.67) < 0.1 && m.hz === 120 && m.frames >= 25 && m.frames <= 32, { ms: m.ms, hz: m.hz, frames: m.frames });
+  },
+});
