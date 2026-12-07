@@ -1460,6 +1460,17 @@ export function addDendi(scene, at, yaw = 0, opts = {}) {
   cat.group.traverse((o) => { o.userData.noCollide = true; });
   if (opts.hidden) cat.group.visible = false;
   scene.add(cat.group);
+  // Invisible capsule proxy for the sleeping body (not added to scene: zero draw calls,
+  // and camera.js skips it). Visual skinned meshes stay noCollide.
+  const colGeo = new THREE.CapsuleGeometry(0.068, 0.24, 4, 10);
+  colGeo.rotateX(Math.PI / 2);
+  colGeo.translate(0.025, 0.062, 0);
+  const collider = new THREE.Mesh(colGeo, new THREE.MeshBasicMaterial());
+  collider.name = 'Dendi';
+  collider.position.copy(at);
+  collider.rotation.y = yaw;
+  collider.visible = !opts.hidden;
+  collider.userData.noCameraFade = true;
   const asleep = !!opts.asleep, calm = opts.calm || (() => false), rate = LOOK.num('dendi-sleep-fps', 12);
   cat.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.17, -0.05), 0.42);
   cat.mesh.frustumCulled = true;
@@ -1506,6 +1517,7 @@ export function addDendi(scene, at, yaw = 0, opts = {}) {
   };
   const placeForSmack = (pos, faceYaw) => {
     cat.group.visible = true;
+    collider.visible = false;
     cat.group.position.copy(pos);
     cat.group.rotation.y = faceYaw;
     sceneMode = 'await'; sceneT = 0; walkSpeed = 0;
@@ -1530,6 +1542,7 @@ export function addDendi(scene, at, yaw = 0, opts = {}) {
     cat.group.position.copy(home.pos);
     cat.group.rotation.y = home.yaw;
     cat.group.visible = !home.hidden;
+    collider.visible = !home.hidden;
     pose = state; wait = 0; held = false; seen = frame;
     if (asleep) applyState(cat, 'sleep', calm() ? 0 : t);
   };
@@ -1605,5 +1618,5 @@ export function addDendi(scene, at, yaw = 0, opts = {}) {
     applyBlend();
     return pose;
   };
-  return { ...cat, tick, state: () => pose, placeForSmack, approach, beginSmack, setTarget, endScene, atHome, asleep, home };
+  return { ...cat, collider, tick, state: () => pose, placeForSmack, approach, beginSmack, setTarget, endScene, atHome, asleep, home };
 }

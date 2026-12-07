@@ -726,6 +726,7 @@ export class Enemies {
     this.passes.length = 0;
     this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;
     this._bonusAt = 0;   // a new run's first bonus flash isn't held by the last run's clock
+    this.lostT = 0; this.wasUp = false;   // nor do its bugs start out having lost the jelly
     this.nav?.reset();
     for (const e of this.list) {
       if (e.dead) continue; // Death effects own dead models until their own cleanup.
@@ -1687,6 +1688,7 @@ export class Enemies {
       c.dt = dt; c.t = t; c.beat = this.beat ?? t * 2; c.spb = 60 / (this.bpm || 120); c.wait = c.gapped = gapped; c.start = c.want = false; c.pc = aim; c.foot.copy(lure ? lure.position : player.position); c.slow = slow; c.dist = dist; c.near = near; c.toP = toP;
       const real = lure?.takes ? lure : null;   // its hits check against that jelly, and run.js hands them to it (striking)
       c.realPc = real ? real.center : pc; c.realFoot = real ? real.position : player.position;
+      c.lured = !!lure;   // going for a decoy (a Jelly Mould's jelly too), not you: straight at it, no floor map, no lead, no climbing
       c.flatDir.copy(toP).setY(0);
       c.flat = c.flatDir.length();
       c.flatDir.normalize();
@@ -1736,7 +1738,9 @@ export class Enemies {
         const walk = !e.T.fly && !e.elite && e.state === 'approach' && (!e.atk || e.atk.phase === 'idle') && dist - this.playerRadius - e.r > e.T.reach + LOOK.num('bug-face-reach', 0.05)
           && sp2 > LOOK.num('bug-face-min-speed', 0.03) ** 2 && !e.backing;
         if (slime > 0 && walk) { slime--; this.fx.glow.emit(S.spot.set(e.pos.x - vx * 0.05, e.pos.y + e.r * 0.25, e.pos.z - vz * 0.05), SLIME, e.r * LOOK.num('slime-mote-size', 0.5), e.r * 0.2, LOOK.num('slime-mote-life', 0.9), 0.7, S.want.set(0, 0.004, 0), 0.02); }
-        let d = (walk ? Math.atan2(vx, vz) : Math.atan2(ax, az)) - e.root.rotation.y;
+        const toJelly = Math.atan2(ax, az);
+        if (e.lookAt) e.look = Math.atan2(Math.sin(toJelly - e.root.rotation.y), Math.cos(toJelly - e.root.rotation.y));   // which way the jelly lies from where it faces, for a model that turns its head to it (it sets lookAt, critters.js)
+        let d = (walk ? Math.atan2(vx, vz) : toJelly) - e.root.rotation.y;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.root.rotation.y += THREE.MathUtils.clamp(d * (1 - Math.exp(-10 * dt)), -6 * dt, 6 * dt);
       }

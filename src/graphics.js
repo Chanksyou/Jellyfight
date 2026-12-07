@@ -419,7 +419,11 @@ export class Graphics {
     this.quality = q;
     this.build();
     if (had !== !!this.composer) this.onRetarget?.();   // Low draws to the screen, Medium/High into the composer: other shaders
+    else if (this.composer) this.ready = (this.ready || Promise.resolve()).then(() => this.onRewarm?.());   // Medium <-> High: the same shaders, a new buffer to draw them into (after N8AO, if it was still on its way)
   }
+
+  // the buffer play draws the room into: N8AO's own, or else the composer's read buffer (null on Low: the screen)
+  sceneTarget() { return this.composer ? (this.ao ? this.ao.beautyRenderTarget : this.composer.readBuffer) : null; }
 
   // can this GPU draw to an R11G11B10 target? (some phones can't: then the half-float buffers stay)
   canPack(samples = 0) {

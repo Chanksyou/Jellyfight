@@ -221,6 +221,15 @@ export class StaticBatches {
     }
   }
 
+  // Every batch drawn whole, out of view or not (the load's warm-up, main.js uploadAll): the next sync() culls again
+  showAll() {
+    for (const { batch, pieces } of this.batches) {
+      for (const p of pieces) { p.inView = true; if (p.inBatch) batch.setVisibleAt(p.id, true); }
+      batch.visible = true;
+    }
+    this.at.pos.set(Infinity, 0, 0);
+  }
+
   // pieces drawn in batches, and how many batches (the F3 readout, stories)
   get count() { return this.batches.reduce((n, b) => n + b.pieces.filter((p) => p.inBatch).length, 0); }
 }

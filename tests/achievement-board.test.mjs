@@ -186,15 +186,16 @@ test('act summaries are idempotent, ordered, and final results survive late chec
   assert.equal((await request('/api/runs', { id: 'player-one', rows: [row] })).status, 429);
 });
 
-test('summary batches reject invalid and oversized input atomically and keep historical runs', async () => {
+test('summary batches reject invalid and oversized input atomically, and the old one-act format is refused', async () => {
   const row = { run: 'run-abcdefgh', act: 1, revision: 1, outcome: 'started' };
   for (const rows of [[], Array(9).fill(row), [row, { ...row, act: 5 }], [{ ...row, revision: NaN }], [{ ...row, outcome: 'invented' }], [null]]) {
     assert.equal((await request('/api/runs', { id: 'player-one', rows })).status, 400);
   }
   assert.equal((await request('/api/runs', { id: 'player-one', rows: [row], extra: 'x'.repeat(48000) })).status, 413);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM run_summaries').get().n, 0);
-  assert.equal((await request('/api/runs', { id: 'player-one', run: 'old-run-abcdefgh', act: 1, outcome: 'died' })).data.saved, true);
-  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM runs').get().n, 1);
+  assert.equal((await request('/api/runs', { id: 'player-one', run: 'old-run-abcdefgh', act: 1, outcome: 'died' })).status, 400);
+  assert.equal((await request('/api/runs')).status, 405);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM runs').get().n, 0);
 });
 
 test('achievement board unions unique earned IDs without shrinking earlier totals', async () => {
@@ -302,26 +303,6 @@ test('beta feedback is kept as plain text with its run, rate limited, and never 
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM feedback').get().n, 2);
 });
 
-test('the run log keeps one row per act with its lists as clean JSON, rate limited, and never readable over the API', async () => {
-  const save = (body) => request('/api/runs', { id: 'player-one', run: 'run-abcdefgh', build: 'v361', act: 1, outcome: 'next-act', score: 4200, time: 540,
-    level: 12, kills: 300, body: 'nettle', treasures: [['candle', 2], ['<x>', 1], 'junk'], evolutions: ['siphon'], lost: { roach: 12.345, boss: 'x', '': 3 }, bossLeft: null, device: 'phone', ...body });
-  assert.equal((await save({})).data.saved, true);
-  const row = sqlite.prepare('SELECT * FROM runs').get();
-  assert.deepEqual([row.player_id, row.run_id, row.act, row.outcome, row.score, row.level, row.kills, row.boss_left, row.device], ['player-one', 'run-abcdefgh', 1, 'next-act', 4200, 12, 300, null, 'phone']);
-  assert.deepEqual(JSON.parse(row.treasures), [['candle', 2], ['x', 1]]);
-  assert.deepEqual(JSON.parse(row.evolutions), ['siphon']);
-  assert.deepEqual(JSON.parse(row.health_lost), { roach: 12.3 });
-  assert.equal((await save({ act: 2, outcome: 'died' })).status, 429);
-  clearRates();
-  assert.equal((await save({ act: 2, outcome: 'died', bossLeft: 37 })).data.saved, true);
-  clearRates();
-  assert.equal((await save({ outcome: 'cheated' })).status, 400);
-  assert.equal((await save({ run: 'x' })).status, 400);
-  assert.equal((await request('/api/runs')).status, 405);
-  assert.deepEqual(sqlite.prepare('SELECT act, outcome, boss_left FROM runs ORDER BY at, act').all().map(r => ({ ...r })), [{ act: 1, outcome: 'next-act', boss_left: null }, { act: 2, outcome: 'died', boss_left: 37 }]);
-});
-
-
 test('names are unique across scores and achievements, including case and spaces', async () => {
   assert.equal((await postScore({ id: 'player-one', name: ' Sea   Jelly ', score: 500 })).data.posted, true);
   const clash = await postScore({ id: 'player-two', name: 'sea jelly', score: 700 });
@@ -381,7 +362,7 @@ test('migration keeps earliest saved name, reserves existing numbered names, and
   await request('/api/name', { id: 'player-first', name: 'Squid' });
   const { default: another } = await import('../worker/index.js?names-again');
   await another.fetch(new Request('https://game.test/api/scores'), env);
-  assert.equal(sqlite.prepare('SELECT name FROM scores WHERE id = ?').get('player-first').name, 'Squid');
+  assert.equal(sqlite.prepare('SELECT name FROM player_names WHERE id = ?').get('player-first').name, 'Squid');   // the rename stands (the old scores table is no longer kept in step)
 });
 
 test('a score must be the last act of a run its player logged, and the run must look playable', async () => {
@@ -578,4 +559,12 @@ test('a past season is read-only: its Champions, or the top 3 of All', async () 
   assert.equal((await read('fire', 7)).tab, 'all');                  // a type tab reads as all in a past season
   assert.equal((await read('all', 8)).top[0].name, 'Now');            // the current season keeps its own rules
   assert.deepEqual([seasonOf('0', 8), seasonOf('abc', 8), seasonOf('9', 8), seasonOf('3', 8)], [8, 8, 8, 3]);
+});
+
+test('a cold start clears rate-limit stamps older than a day and keeps recent ones', async () => {
+  const now = Date.now();
+  sqlite.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?)').run('id:old-player', now - 2 * 86400000, 'id:new-player', now - 60000);
+  const { default: cold } = await import('../worker/index.js?posts-prune');
+  assert.equal((await cold.fetch(new Request('https://game.test/api/scores'), env)).status, 200);
+  assert.deepEqual(sqlite.prepare('SELECT key FROM posts ORDER BY key').all().map((r) => r.key), ['id:new-player']);
 });
