@@ -57,7 +57,8 @@ import { actParts, SEASON } from './score.js';
 import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
-const WALL_TRIES = 60;   // floor spots a wall arrival tries (each looks for a wall beside it)
+const WALL_REST = 15;    // s a failed wall search waits before the next
+const WALL_TRIES = 15;   // floor spots a wall arrival tries (each looks for a wall beside it: a few ray casts a try)
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
 const _foot = new THREE.Vector3();   // scratch: a step's sparkle at the feet, a milestone's burst at the bell
@@ -524,7 +525,7 @@ export class Run {
       this.rerolls += this.mods.extraRerolls;   // treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
       this.startPicked = true;        // you already have your treasures
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
-    this.spawnAcc = 0; this.arrived = 0;
+    this.spawnAcc = 0; this.arrived = 0; this.wallAfter = 0;
     this.bursts = [];
     this.nightT = 0;
 
@@ -1140,10 +1141,14 @@ export class Run {
     }
     const out = new THREE.Vector3();
     // a bug that climbs (its `wall` share) comes down a wall instead, in view: it starts partway up the wall beside a floor spot a walk off, and `startDescent` walks it down
-    if (T.wallShare && nav.climb && Math.random() < T.wallShare) {
+    if (T.wallShare && nav.climb && this.t >= (this.wallAfter || 0) && Math.random() < T.wallShare) {
       const wall = {};
-      if (nav.spot(T.r, A.near, A.far, false, (x, y, z) => nav.climb.wallFace(x, y, z, T.r, wall), out, WALL_TRIES)) {
-        out.set(wall.x, wall.floor + WALL_START_HEIGHT[0] + Math.random() * (WALL_START_HEIGHT[1] - WALL_START_HEIGHT[0]), wall.z);
+      // out of view where it starts (the cheap look first, then the wall search, then its exact start): it crawls into frame, it never pops in
+      const found = nav.spot(T.r, A.near, A.far, false, (x, y, z) => unseen(x, y + WALL_START_HEIGHT[1], z) && nav.climb.wallFace(x, y, z, T.r, wall)
+        && unseen(wall.x, wall.floor + WALL_START_HEIGHT[1], wall.z), out, WALL_TRIES);
+      if (!found) this.wallAfter = this.t + WALL_REST;   // nothing near the jelly: don't search again for a while (a search is a few ray casts a try)
+      if (found) {
+        out.set(wall.x, wall.floor + WALL_START_HEIGHT[1], wall.z);
         out.wall = wall;
         return out;
       }

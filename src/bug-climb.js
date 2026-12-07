@@ -250,7 +250,7 @@ export class Climb {
 
   // A clear wall face beside the floor spot (x, y, z), for a bug of radius r to come down (run.js arriveFrom): a wall
   // (a structural piece) within WALL_REACH of the spot, flat and WALL_TALL up, with the column in front of it clear down to the floor.
-  // Fills out: x, z (where it clings, a little off the face), dx, dz (flat, toward the wall) and floor; false when no side has one
+  // Fills out: x, z (where it clings, a little off the face), sx, sz (the floor spot), dx, dz (flat, toward the wall) and floor; false when no side has one
   wallFace(x, y, z, r, out) {
     const W = this.nav.world, a0 = Math.random() * Math.PI * 2, probe = r * 0.4;
     for (let n = 0; n < 8; n++) {
@@ -262,7 +262,7 @@ export class Climb {
       if (!hi || Math.abs(hi.distance - from) > 0.02) continue;
       const px = hx - dx * r * 0.45, pz = hz - dz * r * 0.45;
       if (W.sweepSphere(v(px, y + WALL_START[1] + probe, pz), d(0, -WALL_START[1], 0), probe, HIT)) continue;
-      out.x = px; out.z = pz; out.dx = dx; out.dz = dz; out.floor = y;
+      out.x = px; out.z = pz; out.dx = dx; out.dz = dz; out.floor = y; out.sx = x; out.sz = z;   // (sx, sz: the floor spot beside it)
       return true;
     }
     return false;

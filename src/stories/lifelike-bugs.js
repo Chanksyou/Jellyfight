@@ -182,7 +182,7 @@ story('bugs/head-up-never-sinks-a-body-into-the-floor', {
 const SPOTS = [[1.2, 1.2], [1.2, 3.0], [3.2, 1.0], [5.0, 1.2], [5.0, 3.0], [3.2, 5.0], [1.2, 5.0], [5.0, 5.0], [2.2, 2.2], [4.2, 4.2]];
 
 story('bugs/spider-arrives-down-a-wall', {
-  about: 'A House spider with a wall arrival starts clinging head-down to a wall 30 to 50 cm up, on floor the map reaches, comes down at its climbing speed in 2 to 4 s without ever starting an attack, can be hit on the way, and ends on the floor walking (not climbing).',
+  about: 'A House spider with a wall arrival starts clinging head-down to a wall 50 cm up, out of the camera\'s view (it crawls into frame, never pops in), beside floor the map reaches, comes down at its climbing speed in 2 to 4 s without ever starting an attack, can be hit on the way, and ends on the floor walking (not climbing).',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { enemies, player, run } = G();
@@ -192,12 +192,14 @@ story('bugs/spider-arrives-down-a-wall', {
     let pos = null, tries = 0;
     for (const [x, z] of SPOTS) {
       tp(x, 0.05, z, 0); step(20); holdJelly();
-      for (let i = 0; i < 12 && !pos; i++, tries++) pos = run.arriveFrom('spider', { near: 0.3, far: 1, cover: 1, vents: 0, firstRun: 0 });
+      for (let i = 0; i < 40 && !pos; i++, tries++) { run.wallAfter = 0; pos = run.arriveFrom('spider', { near: 0.3, far: 1, cover: 1, vents: 0, firstRun: 0 }); }
       if (pos?.wall) break; pos = null;
     }
     if (!pos) return ok(false, { error: 'no wall found', tries });
+    const cam = run.tpc.camera; cam.updateMatrixWorld();
+    const inView = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).containsPoint(pos);
     const e = spawn('spider', pos, { hp: 1e7 }); enemies.startDescent(e, pos.wall);
-    const high = e.pos.y - pos.wall.floor, reach = enemies.nav.distAt(pos.wall.x, pos.wall.floor, pos.wall.z, e.r);
+    const high = e.pos.y - pos.wall.floor, reach = enemies.nav.distAt(pos.wall.sx, pos.wall.floor, pos.wall.sz, e.r);   // (the floor spot beside the wall)
     let attacked = false, hp = e.hp, down = 0, last = e.pos.y;
     enemies.applyDamage(e, 1000);
     step(60 * 5, () => {
@@ -207,8 +209,8 @@ story('bugs/spider-arrives-down-a-wall', {
       last = e.pos.y; down += 1 / 60;
       return false;
     });
-    const out = { high: +high.toFixed(2), reach, attacked, climbSeconds: +down.toFixed(1), y: e.pos.y - pos.wall.floor, grounded: e.grounded, climbing: !!e.climb, hit: hp - e.hp, tries };
+    const out = { high: +high.toFixed(2), reach, attacked, climbSeconds: +down.toFixed(1), y: e.pos.y - pos.wall.floor, grounded: e.grounded, climbing: !!e.climb, hit: hp - e.hp, inView, tries };
     enemies.kill(e, true);
-    return ok(high >= 0.29 && high <= 0.51 && reach < Infinity && !attacked && down > 1.5 && down < 4 && !out.climbing && Math.abs(out.y) < 0.02 && out.hit > 0, out);
+    return ok(high >= 0.29 && high <= 0.51 && reach < Infinity && !attacked && down > 1.5 && down < 4 && !out.climbing && Math.abs(out.y) < 0.02 && out.hit > 0 && !inView, out);
   },
 });
