@@ -133,12 +133,12 @@ night4('headphones-shove-off-the-edge-and-back-by-the-vent', {
     const { e, player } = startHeadphones(0, { x: 4.45, z: 2.85 }), log = record('damage_taken');
     let off = null;
     step(60 * 10, () => { if (player.position.y < e.base.y - 0.1) off = r3(player.position); return off && player.grounded; });
-    const called = e.state === 'idle' && !e.tele.length, fell = log.length;   // the fall itself hurts nothing (the ride back up passes them, awake: a 2 s ride can be hit)
+    const called = e.state === 'idle' && !e.tele.length;
     const back = off && walkToVent(e);
     e.cool = 0;
     let again = false;
     step(60 * 4, () => (again = e.state !== 'idle'));
-    return ok(off && called && back != null && again && !fell, { off, called, back, again, at: r3(player.position), hurt: fell });
+    return ok(off && called && back != null && again && !log.length, { off, called, back, again, at: r3(player.position), hurt: log.length });
   },
 });
 
