@@ -268,6 +268,25 @@ export class Climb {
     return false;
   }
 
+  // A top edge a flier can perch on: the nearest top square within `reach` m (flat) of (x, y, z), whose top is 2 to 35 cm
+  // below y, with a drop (no top) on at least one side. Fills out with the spot (x, top height, z); false when none
+  perchSpot(x, y, z, reach, out) {
+    let best = reach * reach, found = false;
+    const R = Math.ceil(reach / CELL);
+    for (const T of this.tops) {
+      const ci = Math.floor((x - T.x0) / CELL), cj = Math.floor((z - T.z0) / CELL);
+      for (let j = Math.max(0, cj - R); j <= Math.min(T.nz - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(T.nx - 1, ci + R); i++) {
+        const k = j * T.nx + i, h = T.floor[k];
+        if (Number.isNaN(h) || !(y - h > 0.02 && y - h < 0.35)) continue;
+        const edge = i === 0 || j === 0 || i === T.nx - 1 || j === T.nz - 1 || Number.isNaN(T.floor[k - 1]) || Number.isNaN(T.floor[k + 1]) || Number.isNaN(T.floor[k - T.nx]) || Number.isNaN(T.floor[k + T.nx]);
+        if (!edge) continue;
+        const px = T.x0 + (i + 0.5) * CELL, pz = T.z0 + (j + 0.5) * CELL, d2 = (px - x) ** 2 + (pz - z) ** 2;
+        if (d2 < best) { best = d2; out.set(px, h, pz); found = true; }
+      }
+    }
+    return found;
+  }
+
   // (stories, dev) how many links each size has, and how many top squares
   count() {
     let tops = 0; const links = SIZES.map(() => 0);

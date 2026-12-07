@@ -297,3 +297,38 @@ story('words/defend', {
     return ok(quiet && rearedAt !== null && rearedAt <= 15, { quiet, rearedAt });
   },
 });
+
+story('words/perch', {
+  about: 'In act 3, a Dragonfly that has just thrown its three rotors beside the edge of a bed or desk flies to that edge, sits on it (within 12 cm of the top, wings flat) for about 1.5 s starting no attack, then takes off and flies on; a hit while it sits makes it take off at once. Where there is nothing near to land on it carries on without perching.',
+  act: 3,
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, run } = G(), C = enemies.nav.climb, L = enemies.nav.levels[0], P = player.position, out = V(0, 0, 0);
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {});
+    let at = null;
+    for (const T of C.tops) for (let k = 0; k < T.n && !at; k += 7) {
+      const h = T.floor[k];
+      if (Number.isNaN(h) || h - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]) < 0.25) continue;
+      const x = T.x0 + (k % T.nx + 0.5) * 0.05, z = T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05;
+      if (C.perchSpot(x, h + 0.12, z, 0.25, out) && !run.world.cast(V(x, h + 0.12, z), V(0, -1, 0), 0.1) && !run.world.cast(V(x, h + 0.12, z), V(0, 1, 0), 0.2)) at = V(x, h + 0.12, z);
+    }
+    if (!at) return ok(false, { error: 'no top edge found' });
+    tp(at.x + 0.7, at.y - 0.05, at.z, 0); holdJelly(); step(10);
+    const fly = () => { const e = spawn('dragonfly', at.clone(), { hp: 1e7 }); e.noticeT = 0; e.state = 'whirl-rest'; e.whirlT = 0.3; e.whirlVol = 0; e.flyHeld = true; e.whirlCd = 9; return e; };
+    const e = fly();
+    let go = false, sat = 0, attacked = false, low = Infinity;
+    step(60 * 6, () => {
+      if (e.state === 'perch-go') go = true;
+      if (e.state === 'perch') { sat += 1 / 60; low = Math.min(low, e.pos.y - e.perchAt.y); if (e.atk?.phase && e.atk.phase !== 'idle') attacked = true; }
+      return go && e.state === 'approach';
+    });
+    const flewOn = e.state === 'approach' && !e.flyHeld && !e.perched;
+    enemies.kill(e, true);
+    // a hit takes it off the perch at once
+    const f = fly(); step(60 * 3, () => f.state === 'perch');
+    const was = f.state; enemies.applyDamage(f, 5); step(4);
+    const left = f.state === 'approach';
+    enemies.kill(f, true);
+    return ok(go && sat > 1.2 && sat < 2.1 && !attacked && flewOn && was === 'perch' && left && low < 0.12, { go, sat: +sat.toFixed(2), attacked, flewOn, was, left, low });
+  },
+});
