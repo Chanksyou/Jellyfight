@@ -112,6 +112,27 @@ story('menu/title-jelly-floats', {
   },
 });
 
+story('menu/title-jelly-finer', {
+  about: 'On the title the jelly\'s fringe hairs are drawn with more sides and its tentacle tips stay straight when it floats; Play brings the cheap hairs back.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu: menu, player } = G(), over = menu.overlay, av = player.avatar;
+    const tris = () => { let n = 0; av.root.traverse((o) => { let v = o.visible; for (let p = o.parent; v && p; p = p.parent) v = p.visible; if (v && o.isMesh && o.geometry) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n; };
+    try {
+      av.finer?.(false); const plain = tris();
+      menu.show(); over.hidden = false; step(90);
+      const fine = tris();
+      // a hanging tentacle's last points still run downward (no hook): the tip is the lowest point
+      const T = av.tentacles?.list[0], low = T ? Math.min(...T.pts.map((p) => p.y)) : 0, tip = T ? T.pts[T.pts.length - 1].y : 0;
+      menu.launch(); step(1);
+      const back = tris();
+      return ok(fine > plain && back === plain && (!T || tip - low < 0.01), { plain, fine, back, tip, low });
+    } finally {
+      menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+});
+
 story('menu/change-your-look', {
   about: 'The Change your look tile on the title opens customization without poking the jelly.',
   setup() { fresh({ elites: false }); },

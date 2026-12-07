@@ -14,7 +14,7 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
-import { BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
+import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
 const VIEWS = 8;   // views of the jelly that make one full turn: the portrait fades from one to the next
 const shortName = (name) => name.replace(/\s+Jelly$/i, '');
@@ -105,6 +105,7 @@ body.calm #type-pick .tp-tile:hover, body.calm #type-pick .tp-tile:active { tran
 #type-pick .tp-pip-fav .ui-icon { fill: currentColor; }
 #type-pick .tp-pip-lock { bottom: 4px; right: 4px; color: var(--ui-ink); }
 #type-pick .tp-pip[hidden] { display: none; }
+#type-pick .tp-pip-new { top: 4px; left: 4px; width: auto; height: 20px; padding: 0 7px; border-radius: var(--ui-radius-pill); background: var(--ui-mint); color: #04201c; font: 800 12px/20px var(--ui-font-text); letter-spacing: .06em; text-transform: uppercase; }
 #type-pick .tp-random .tp-thumb { display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--ui-gold) 26%, transparent), var(--ui-deep) 74%); color: var(--ui-gold); }
 #type-pick .tp-random .tp-thumb .ui-icon { width: 34%; height: 34%; min-width: 24px; min-height: 24px; }
 #type-pick .tp-random { border-color: color-mix(in srgb, var(--ui-gold) 45%, var(--ui-line)); }
@@ -255,6 +256,7 @@ export class TypePicker {
         <canvas class="tp-aura" data-aura="${esc(J.aura || '')}" aria-hidden="true"></canvas>
         <span class="tp-pip tp-pip-fav" hidden aria-hidden="true">${icon('star')}</span>
         <span class="tp-pip tp-pip-lock" hidden aria-hidden="true">${icon('lock')}</span>
+        <span class="tp-pip tp-pip-new" hidden aria-hidden="true">New</span>
         <span class="tp-mark" aria-hidden="true">?</span>
       </div>
       <span class="tp-tile-name">${esc(S.lock ? S.name : shortName(S.name))}</span>
@@ -269,7 +271,7 @@ export class TypePicker {
 
   // Order tiles: Random (?) stays first, then Favorites (unlocked), remaining unlocked, locked at the end
   reorder() {
-    const favs = favJellies();
+    const favs = favJellies(), fresh = newJellies();
     const unlocked = [], locked = [];
     for (const id of this.ids) (typeLock(id) ? locked : unlocked).push(id);
     const favUnlocked = unlocked.filter((id) => favs.has(id));
@@ -285,6 +287,7 @@ export class TypePicker {
       t.style.setProperty('--mark', S.mark);
       t.querySelector('.tp-pip-fav').hidden = !favs.has(id);
       t.querySelector('.tp-pip-lock').hidden = !lock;
+      t.querySelector('.tp-pip-new').hidden = !fresh.includes(id);
       this.grid.appendChild(t);
     }
     this.countEl.textContent = `${unlocked.length} / ${this.ids.length} unlocked`;
@@ -314,6 +317,8 @@ export class TypePicker {
     }
     this.root.hidden = false;
     this.back.hidden = !onBack;
+    start = TYPE_PICK.reveal || newJellies().at(-1) || start;   // opens on the jelly just picked on a reveal, else the newest until it has been picked once
+    TYPE_PICK.reveal = null;
     this.index = Math.max(0, this.ids.indexOf(start));
     this.spin = 0;
     this.reorder();
@@ -352,6 +357,7 @@ export class TypePicker {
     const id = this.centre;
     if (!this.isOpen || typeLock(id)) return false;
     sfx.tap();
+    this.met(id);
     if (!this.calm()) { this.panel.play.classList.remove('ui-pop'); void this.panel.play.offsetWidth; this.panel.play.classList.add('ui-pop'); }
     this.close();
     this.onPlay?.(id);
@@ -368,7 +374,15 @@ export class TypePicker {
   go(i) {
     i = Math.max(0, Math.min(this.ids.length - 1, Math.round(i)));
     this.setCentre(i);
+    this.met(this.ids[i]);
     this.kick();
+  }
+
+  // an open jelly selected once is no longer New
+  met(id) {
+    if (typeLock(id)) return;
+    markSeen(id);
+    this.tiles[this.ids.indexOf(id)].querySelector('.tp-pip-new').hidden = true;
   }
 
   // Step through the grid's visible order (`this.order`) by `by`
