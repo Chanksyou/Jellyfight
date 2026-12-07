@@ -74,6 +74,26 @@ story('menu/underwater-restoration', {
   },
 });
 
+story('menu/title-draws-sharp', {
+  about: 'The title and Change your look draw without the focus blur, and a phone draws the title at 30 fps (a desktop at 60) where other menus draw at 20; the desktop title\'s pixel ratio is up to 2 and never past 4K across.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { mainMenu: menu, GAME, gfx, pacer } = G(), over = menu.overlay;
+    const { titlePixelRatio } = await import('../pacing.js');
+    try {
+      menu.show(); over.hidden = false; GAME.frame(performance.now());
+      const blur = gfx.dof ? gfx.dof.uniforms.strength.value : 0;
+      const rate = pacer.menuFps;   // a desktop: 60
+      menu.home = false; over.classList.remove('menu-home'); over.hidden = true; GAME.frame(performance.now() + 100);
+      const back = gfx.dof ? gfx.dof.uniforms.strength.value : 1;
+      const ratios = [titlePixelRatio(1280, 2, 3840), titlePixelRatio(2560, 2, 3840), titlePixelRatio(5000, 2, 3840)];
+      return ok(blur === 0 && rate === 60 && back === 1 && ratios[0] === 2 && ratios[1] === 1.5 && ratios[2] === 1, { blur, rate, back, ratios });
+    } finally {
+      menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+});
+
 story('menu/change-your-look', {
   about: 'The Change your look tile on the title opens customization without poking the jelly.',
   setup() { fresh({ elites: false }); },

@@ -12,6 +12,9 @@
 // undone and that frame time becomes the target. Pure logic, fed frame intervals, so stories can
 // drive it with made-up numbers (src/stories/main-screen-modes-engine.js: engine/governor-*).
 
+// The title's pixel ratio on a desktop: up to `cap`, but never more than `maxWidth` pixels across (4K), never under 1.
+export const titlePixelRatio = (width, cap, maxWidth) => Math.max(1, Math.min(cap, maxWidth / width));
+
 export class FramePacer {
   constructor({ fps = 0, menuFps = 0 } = {}) {
     this.fps = fps;          // 0 = draw on every animation frame

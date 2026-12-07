@@ -1876,6 +1876,10 @@
   --menu-fps: 20;              /* how often the game behind a menu redraws */
   --phone-pixel-ratio: 1.5;    /* the sharpest a phone draws (an iPhone's screen is 3) */
   --desktop-pixel-ratio: 2;
+  --title-fps-phone: 30;       /* how often a phone redraws the title (src/main.js sharpenTitle); a desktop's is capped at --title-fps-desktop */
+  --title-fps-desktop: 60;     /* (so a laptop doesn't run hot on a 144 Hz title) */
+  --title-pixel-ratio: 2;      /* the sharpest the desktop title and "Change your look" draw, however sharp the screen */
+  --title-max-width: 3840;     /* ...but never more pixels across than this (4K) */
   --medium-msaa: 2;            /* Medium graphics default MSAA sample count (smooth edges without High's full cost) */
   --msaa-pixel-ratio: 1.25;    /* the sharpest a phone draws with ?msaa=2|4 (smooth edges instead of more pixels) */
   --min-pixel-ratio: 1;        /* the governor never draws blurrier than this */
