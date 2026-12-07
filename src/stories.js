@@ -39,6 +39,7 @@ import './stories/bug-attack-motion.js';
 import './stories/runtime-efficiency.js';
 import './stories/warm.js';
 import './stories/treasures.js';
+import './stories/combos.js';
 import './stories/unique-treasures.js';
 import './stories/spin.js';
 import './stories/type-words.js';

@@ -253,7 +253,7 @@ upgrade "bowling" jelly="wind" name="Bowling" icon="🎳" text="Bugs a Gust shov
 upgrade "tailwind" jelly="wind" name="Tailwind" icon="🍃" text="On a hit: +30% Move speed for 2 s, up to +60%." {
     stack-buff "hit" "move-speed" 30 percent=#true time=2 stacks=2
 }
-upgrade "updraft" jelly="wind" name="Updraft" icon="🪁" text="On landing: shoves bugs within 12 cm 6 cm away." {
+upgrade "updraft" jelly="wind" name="Updraft" icon="🪁" text="On landing: shoves bugs within 12 cm 6 cm away. With Cotton Ball: as far as its shockwave reaches." {
     landing-shockwave 0.12 dmg=0 push=0.06
 }
 upgrade "gale" jelly="wind" name="Gale" icon="💨" text="Gusts pierce every bug, doing 20% less damage after each." {

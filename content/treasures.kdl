@@ -15,7 +15,8 @@
 //   needs-stat="…" offered only once that stat (names as in the `stat` word) is above 0
 //   needs-chance=#true  offered only once you own an effect that rolls a chance (crit, trap, ghosts, life steal...)
 //   heals=#true    all it does is give back Health (or it trades for that): not offered once Pot Lid
-//                  (health-to-shield) holds your max Health at 1
+//                  (health-to-shield) holds your max Health at 1. heals="regen": it does that through
+//                  Health regen, so it is also not offered once no-regen has regen at 0 (Immortal Jelly reborn)
 //   not-for="…"    never offered to a jelly type with one of these attacks (attack= in
 //                  content/jellies.kdl), because it does nothing for them (Range for tentacles)
 //   stack=N        you can own up to N copies and their effects add up. A treasure without levels
@@ -256,7 +257,7 @@ treasure "dice" name="Game Die" icon="🎲" rarity="legendary" text="Level-up ca
 }
 
 // --- found later: more treasures
-treasure "handCream" heals=#true name="Hand Cream" icon="🧴" rarity="common" text="After 4 s without damage: +2.5 Health every 5 s." stack=5 {
+treasure "handCream" heals="regen" name="Hand Cream" icon="🧴" rarity="common" text="After 4 s without damage: +2.5 Health every 5 s." stack=5 {
     while "unhurt" "health-regen" 0.5
 }
 treasure "sock" name="Odd Sock" icon="🧦" rarity="common" text="+15% Dodge. Dodge can reach 80%, not 60%. Bugs whose hits you dodge are Stunned for 0.5 s. Not Elites or the Boss." stack=5 {
@@ -424,7 +425,7 @@ treasure "newtonsCradle" name="Newton's Cradle" icon="🎱" rarity="legendary" a
 treasure "spareChange" name="Spare Change" icon="💰" rarity="common" text="+3 Luck per Treasure found." stack=3 {
     per "luck" 3 every=1 of="chests"
 }
-treasure "teaBag" heals=#true name="Tea Bag" icon="🍵" rarity="common" text="+0.25 Health every 5 s per 2 Levels gained." stack=3 {
+treasure "teaBag" heals="regen" name="Tea Bag" icon="🍵" rarity="common" text="+0.25 Health every 5 s per 2 Levels gained." stack=3 {
     per "health-regen" 0.05 every=2 of="levels"
 }
 treasure "flySwatter" name="Fly Swatter" icon="🦟" rarity="rare" attack=#true text="Every 6 s: swats the nearest flying bug within 30 cm for 5.4x Attack damage and Stuns it for 1 s. With no flyer: the nearest bug, for 3.6x Attack damage." stack=2 {

@@ -1072,7 +1072,7 @@ export class Bubbles {
       if (e.slowT > 0) dmg *= b.ep?.slowedMul ?? 1;      // Freezer Burn rewards follow-up hits
       const was = e.chillT > 0;
       bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: t });
-      if (b.ep?.frostbite) this.frostbitten.set(e, { dps: dmg * b.ep.frostbite, t: t + 0.01, tick: this.frostbitten.get(e)?.tick ?? 0.5 });   // Frostbite (a re-hit keeps the beat running)
+      if (b.ep?.frostbite) { const had = this.frostbitten.get(e); this.frostbitten.set(e, { dps: Math.max(dmg * b.ep.frostbite, had?.t > 0 ? had.dps : 0), t: Math.max(t + 0.01, had?.t ?? 0), tick: had?.tick ?? 0.5 }); }   // Frostbite (a re-hit keeps the beat running, and the stronger share)
       const F = e.proxy ? null : mods.chillFreeze;                         // Permafrost: hits in a row on a Chilled bug freeze it
       if (F) {
         e.chillHits = (was ? e.chillHits || 0 : 0) + 1;
@@ -1316,7 +1316,7 @@ export class Bubbles {
   // Slow Burn's stacks: f.n - 1 embers circling a burning bug at its middle, bigger and brighter at 3
   stackEmbers(e, f, blue) {
     const c = this.enemies.center(e, this._s), F = this.looks.firePalette(blue), spin = juice.calm ? 0 : this.clock * LOOK.num('fire-stack-spin', 4);
-    const most = Math.max(2, Math.round(f.ep?.burnStacks ?? 1)), full = f.n >= most, size = LOOK.num('fire-stack-ember', 0.0045) * (full ? LOOK.num('fire-stack-full', 1.5) : 1), orbit = LOOK.num('fire-stack-orbit', 1.25);
+    const most = Math.max(2, f.most ?? Math.round(f.ep?.burnStacks ?? 1)), full = f.n >= most, size = LOOK.num('fire-stack-ember', 0.0045) * (full ? LOOK.num('fire-stack-full', 1.5) : 1), orbit = LOOK.num('fire-stack-orbit', 1.25);
     for (let k = 1; k < f.n; k++) {
       const a = spin + k * Math.PI * 2 / (f.n - 1);
       this._t.set(c.x + Math.cos(a) * e.r * orbit, c.y + e.r * 0.2, c.z + Math.sin(a) * e.r * orbit);
@@ -1357,11 +1357,13 @@ export class Bubbles {
 
   // set an enemy burning: pw the power it was lit with, ep the fire attack's numbers. A re-hit
   // restarts the time and, up to ep.burnStacks, adds a stack (each burns as hard); age is how
-  // long it has kept burning (burn-ramp), from when it was first lit
+  // long it has kept burning (burn-ramp), from when it was first lit. A re-hit keeps the stronger
+  // Burn, stack cap and time, so a weaker one (a polyp's, a little jelly's) never waters yours down
   ignite(e, pw, ep = null, more = 1) {
     const had = this.burning.get(e), lit = had?.t > 0;
-    const n = Math.min(Math.max(1, Math.round(ep?.burnStacks ?? 1)), lit ? had.n + 1 : 1);
-    this.burning.set(e, { t: ep?.burnTime ?? 3, dps: pw * ELEMENT.burn * (ep?.burn ?? 1) * more, pw, ep, tick: had?.tick ?? 0.25, flame: 0, n, age: lit ? had.age : 0, stoked: lit && had.stoked });
+    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1));
+    if (lit) { most = Math.max(most, had.most ?? 1); t = Math.max(t, had.t); if (had.dps > dps) ({ dps, pw, ep } = had); }
+    this.burning.set(e, { t, dps, pw, ep, most, tick: had?.tick ?? 0.25, flame: 0, n: Math.min(most, lit ? had.n + 1 : 1), age: lit ? had.age : 0, stoked: lit && had.stoked });
   }
 
   // spread-statuses (Domino): `to` takes `from`'s Burn, Poison and Frostbite as they stand (stacks, power, time left);
@@ -1547,10 +1549,13 @@ export class Bubbles {
   }
 
   // give a bug `n` Poison stacks (up to ep.poisonStacks; each new one restarts the time). pw: the power it was
-  // given with (Attack damage x 4.5), ep: the Poison attack's numbers
+  // given with (Attack damage x 4.5), ep: the Poison attack's numbers. Like a Burn, a re-hit keeps the
+  // stronger Poison, stack cap and time
   poison(e, pw, ep = null, n = 1) {
-    const had = this.poisoned.get(e), live = had?.t > 0, most = Math.max(1, Math.round(ep?.poisonStacks ?? 5));
-    this.poisoned.set(e, { t: ep?.poisonTime ?? 5, n: Math.min(most, (live ? had.n : 0) + n), dps: pw * ELEMENT.poison * (ep?.poison ?? 1), pw, ep, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0, age: live ? had.age : 0 });
+    const had = this.poisoned.get(e), live = had?.t > 0;
+    let dps = pw * ELEMENT.poison * (ep?.poison ?? 1), t = ep?.poisonTime ?? 5, most = Math.max(1, Math.round(ep?.poisonStacks ?? 5));
+    if (live) { most = Math.max(most, had.most ?? 1); t = Math.max(t, had.t); if (had.dps > dps) ({ dps, pw, ep } = had); }
+    this.poisoned.set(e, { t, n: Math.min(most, (live ? had.n : 0) + n), dps, pw, ep, most, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0, age: live ? had.age : 0 });
   }
 
   // Poison Rain (the blob word): `count` of your Poison blobs fall from above on as many bugs within `range` of you

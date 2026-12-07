@@ -183,6 +183,7 @@ export function cameraSpots(extra = []) {
 }
 export function cameraTour(spots) {
   const { tpc, world, APT } = G(), cam = tpc.camera.position, last = V(0, 0, 0), toCam = V(0, 0, 0), seen = new Set();
+  G().GAME.compile();   // (whatever an earlier story left in the scene is built first: only the tour's own are counted, as attack/wind-gust-feel does)
   const F = tpc.fight, want = F ? [F.pitch, F.distance] : [tpc.pitch, tpc.distance], programs = APT.renderer.info.programs.length;
   let moved = 0, blocked = 0, jumps = 0, maxJump = 0, views = 0, pulled = 0;
   for (const p of spots) {
