@@ -4,7 +4,7 @@
 
 import { elementParams } from '../words.js';
 import { EVOLUTIONS } from '../stats.js';
-import { G, dmgBy, evolve, give, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { G, dmgBy, evolve, give, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
 
 story('combos/weaker-burn-keeps-yours', {
   about: 'A weaker Burn or Poison landing on a stronger one (a Man o\' War polyp\'s, a Jelly Mould little jelly\'s) keeps the stronger strength, stack cap and time; a stronger one still takes over.',
@@ -27,6 +27,21 @@ story('combos/weaker-burn-keeps-yours', {
     B.poison(e, 3, weak, 5);
     const capKept = B.poisoned.get(e).n === 10;
     return ok(burnKept && burnTaken && poisonKept && capKept, { burn: { was: was.dps, after: f.dps, n: f.n, most: f.most, t: f.t }, burnTaken, poison: { was: pw.dps, after: p.dps, n: p.n, most: p.most }, capKept });
+  },
+});
+
+story('combos/weaker-frostbite-keeps-yours', {
+  about: 'Frostbite works like Burn and Poison: a weaker Ice hit (a polyp\'s, or a plain hit after a Crit) keeps the stronger Frostbite share and the longer time; a stronger hit still takes over.',
+  setup() { setupFight({ bubbles: false, lash: false }); withElement('ice'); roachAt(0, -0.1); step(1); },
+  play() {
+    const { run, enemies, player } = G(), B = run.bubbles, e = enemies.list[0], ep = { ...run.mods.element.ice, frostbite: 0.5 }, real = Math.random;
+    const origin = player.position.clone().setY(enemies.center(e).y); B.mods = run.mods;
+    const shoot = (dmg) => { B.blow(origin, e, { size: 1, dmg, tint: 'ice', elems: ['ice'], ep, pierce: 1 }); for (let i = 0; i < 120 && B.list.length; i++) B.fly(1 / 120, run.S, run.mods); return { ...B.frostbitten.get(e) }; };
+    try {
+      Math.random = () => 0.99;   // no Crits
+      const strong = shoot(10), weak = shoot(1), stronger = shoot(20);
+      return ok(Math.abs(strong.dps - 5) < 1e-9 && weak.dps === strong.dps && weak.t >= strong.t - 0.2 && Math.abs(stronger.dps - 10) < 1e-9, { strong, weak, stronger });
+    } finally { Math.random = real; }
   },
 });
 
