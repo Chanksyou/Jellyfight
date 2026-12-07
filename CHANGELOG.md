@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v878 makes 3 in 10 House spider arrivals crawl head-down down a wall into the room, starting out of view and coming into frame over 2 to 3 seconds: they can be hit on the way and hurt to touch, but start no attack until they are on the floor (the climbs word's new `wall` share).
+
 v877 makes every vent's grille and catch circle 25% bigger (5.6 cm and 5 cm radius), so a vent is easier to find and step on; act 2's vanity toe-kick and recycling bin vents move 2 to 4 cm off the furniture to fit.
 
 v876 gives act 2 and 3 bugs small lifelike touches: a bug that has just come out lifts its nose while it notices you (the new head-up word), the House spider's front legs lift and feel ahead while it stands between bursts, the Ladybug flies a wobbling, uneven circle instead of a perfect ring (it still lands the same way), and the Stag beetle rolls more with each step.
