@@ -67,6 +67,8 @@
   --ui-ease-settle: cubic-bezier(.2, 0, 0, 1);        /* heavy or hostile things: no overshoot */
   --ui-ease-float: cubic-bezier(.37, 0, .63, 1);      /* ambient loops: a sine */
   --ui-stagger: 60ms;                                 /* gap between things dealt in one after another */
+  --ui-ripple: 320ms;                                 /* tap/click glass droplet ring duration */
+  --ui-swirl: 8.5s;                                   /* continuous molten-honey swirl inside primary amber glass buttons */
   /* --ui-ease-in / --ui-ease-out are the old names, kept so nothing breaks: new code uses the names above */
   --ui-ease-in: var(--ui-ease-arrive);
   --ui-ease-out: var(--ui-ease-leave);
@@ -93,6 +95,8 @@
   --spin-upgrade: 600ms;       /* three of a kind: the chosen reel rolls again for this long */
   --spin-upgrade-cells: 6;     /* ... past this many filler cells */
   --spin-calm-hold: 600ms;     /* Reduce effects: the landed machine shows this long before the cards */
+  --spin-anticipation: 130ms;  /* cabinet dissolves while winning tiles pulse before morphing into cards */
+  --spin-handoff: 360ms;       /* FLIP arc expansion from each winning reel cell into its full card */
 }
 
 :root {

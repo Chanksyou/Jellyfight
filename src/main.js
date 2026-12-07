@@ -58,6 +58,7 @@ import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
 import { UI } from './ui.js';
+import { initUiJuice } from './ui-juice.js';
 import { Run, makeBoss, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
 import { CloudSave, showCode, keepStorage } from './cloud-save.js';
@@ -274,6 +275,7 @@ hud.mount(ui);
 const fx = new Fx(scene, camera);
 fx.mount(ui);
 const menus = new UI(ui);
+initUiJuice();
 const creator = new Creator({
   onChange: (l) => applyLook(l, true),
   onDone: (l) => { saveLook(l); closeCreator(); },
