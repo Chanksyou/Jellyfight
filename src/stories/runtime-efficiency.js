@@ -278,7 +278,8 @@ story('engine/bugs-merge-their-rigid-parts', {
     angryEyes().traverse((o) => { if (o.isMesh) eye.add(o.geometry); });
     const pairs = (root, all = false) => { const p = new Set(); root[all ? 'traverse' : 'traverseVisible']((o) => { if (o.isMesh && !eye.has(o.geometry)) p.add(o.geometry.id + ':' + o.material.id); }); return p.size; };
     const draws = {};
-    Object.keys(OWN_DRAWS).forEach((k, i) => { const e = spawn(k, near(-0.6 + (i % 4) * 0.4, 0.4 + Math.floor(i / 4) * 0.4), { still: true }); step(1); draws[k] = pairs(e.root); });
+    // (two steps: far bugs update on alternate frames, so one step may or may not reach this bug, by where the frame count stood when the story began)
+    Object.keys(OWN_DRAWS).forEach((k, i) => { const e = spawn(k, near(-0.6 + (i % 4) * 0.4, 0.4 + Math.floor(i / 4) * 0.4), { still: true }); step(2); draws[k] = pairs(e.root); });
     const missile = pairs(buildMissile(1.25).group, true);
     // a flying mosquito's legs: the thighs sharing a geometry still swing apart, and on their own clocks
     const m = spawn('mosquito', near(0.3, -0.3), { hp: 9999 }), byGeo = new Map();
