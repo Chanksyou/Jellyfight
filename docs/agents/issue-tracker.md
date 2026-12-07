@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues on `Chanksyou/Jellyfight`. Use the `gh` CLI for all operations.
 
-**No `gh`?** Cloud sessions (claude.ai/code) have no `gh` CLI; use the GitHub MCP tools (`mcp__github__*`, loaded with ToolSearch) for the same operations: `issue_write` (create, edit, labels, close), `issue_read`, `list_issues` / `search_issues`, `add_issue_comment`, `sub_issue_write`. Owner `Chanksyou`, repo `Jellyfight`.
+**Cloud sessions (claude.ai/code)** have only `gh api` (REST); `gh issue` and `gh pr` are refused. Use the REST form of each operation below, e.g. `gh api repos/Chanksyou/Jellyfight/issues -f title="..." -f body="..."`, `gh api "repos/Chanksyou/Jellyfight/issues?labels=main-red&state=open"`, `gh api -X PATCH repos/Chanksyou/Jellyfight/issues/<n> -f state=closed`. A session that has GitHub MCP tools (`mcp__github__*`) can use those instead.
 
 ## Conventions
 
