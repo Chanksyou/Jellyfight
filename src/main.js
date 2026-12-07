@@ -402,7 +402,7 @@ if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) fetchTrack(TR
 function trackFor(name) {
   const A = audio(), T = TRACKS[name];
   if (!A || !T || (!tracks[name] && A.ctx.state !== 'running')) return null;
-  if (!tracks[name]) { const t = tracks[name] = { track: new SongTrack(A.ctx, A.master, T), state: 'loading' }; t.track.load().then((ok) => { t.state = ok ? 'ready' : 'failed'; }); }
+  if (!tracks[name]) { const t = tracks[name] = { track: new SongTrack(A.ctx, A.master, T), state: 'loading' }; t.track.load().then((ok) => { t.state = ok ? 'ready' : 'failed'; t.track.loaded?.then(() => { t.state = 'ready'; }); }); }   // (a decode that lands after load() gave up still plays)
   return tracks[name];
 }
 // The run's beat source: loading or unavailable audio lets the boss (and the run) keep its own time.
