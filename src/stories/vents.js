@@ -203,3 +203,59 @@ story('act4/vents-stand-where-the-layout-puts-them', {
     return ok(seen.length === 5 && seen.every((s) => s.ok), { seen });
   },
 });
+
+// A ride lifts the camera over furniture it never sees from the floor. The load draws the whole room
+// once into the buffer play draws into (uploadAll in main.js, and again on a switch between Medium and High): a GPU readies each kind of surface per
+// kind of buffer, so one drawn only into a stand-in cost a long frame the first time a ride showed it.
+// Here every draw a ride makes into play's buffer must be one the warm-up made there too (a piece the
+// camera faded before the ride is the see-through fades' own business: camera.js, held still in a ride).
+// The warm set comes from a switch between Medium and High (gfx.onRewarm), the rides then play on that tier.
+async function ridesDrawNothingNew() {
+  const { GAME, APT, gfx, traversal, player, tpc } = G(), R = APT.renderer, was = gfx.choice, saved = localStorage.getItem('jellyrun.graphics');
+  const kind = (g, m, o) => [R.properties.get(m).currentProgram?.id, m.blending, m.side, m.transparent, m.depthTest, m.depthWrite, m.colorWrite,
+    o.isInstancedMesh, o.isPoints, o.isLine, Object.keys(g.attributes).sort().join()].join('|');
+  const inRoom = (o) => { if (o.isBatchedMesh) return true; for (; o; o = o.parent) if (o === APT.root) return true; return false; };   // the furniture (the jelly's own looks are warmed by their own warm())
+  let into = null;
+  const names = new Map(), real = R.renderBufferDirect;   // (patched by hand: fresh() takes a stub() back off)
+  R.renderBufferDirect = function (camera, scene, g, m, o) {
+    const r = real.apply(this, arguments);
+    if (into && (into === warm || player.flight) && !tpc._fades.has(o) && inRoom(o) && R.getRenderTarget() === gfx.sceneTarget()) { const k = kind(g, m, o); into.add(k); names.set(k, o.name || o.parent?.name); }
+    return r;
+  };
+  const warm = new Set(), cold = [], rides = [];
+  let tier, target;
+  try {
+    into = warm;
+    gfx.setQuality(gfx.quality === 'high' ? 'medium' : 'high');
+    await gfx.ready;
+    for (const v of traversal.vents) {
+      into = null;
+      fresh({ elites: false, bubbles: false, lash: false });
+      tp(v.x + 0.14, v.y + 0.01, v.z, 0);
+      step(30);
+      player.position.set(v.x, v.y + 0.005, v.z);
+      into = new Set();
+      let flew = 0;
+      for (let i = 0; i < 240; i++) {
+        GAME.step(1 / 60);
+        if (player.flight) flew++;
+        if (i % 3 === 0) GAME.render();
+        if (flew && !player.flight) break;
+      }
+      rides.push([v.name, flew]);
+      for (const k of into) if (!warm.has(k)) cold.push([v.name, names.get(k), k]);
+    }
+  } finally {
+    R.renderBufferDirect = real;
+    tier = gfx.quality; target = !!gfx.sceneTarget();
+    gfx.setQuality(was);   // (even when a ride throws: the other tier stays saved otherwise)
+    await gfx.ready;
+    if (saved === null) localStorage.removeItem('jellyrun.graphics');   // and no pick saved where there was none (later stories read the default)
+  }
+  return ok(warm.size > 0 && target && rides.every(([, f]) => f > 20) && !cold.length, { tier, target, warm: warm.size, rides, cold: cold.slice(0, 12), coldCount: cold.length });
+}
+const RIDES = { about: 'After a switch between Medium and High, every vent ride draws, into the buffer play draws into, only kinds of surface the switch\'s warm-up already drew there, so no first ride stalls a frame.', setup() {}, play: ridesDrawNothingNew };
+story('vents/rides-draw-nothing-new', RIDES);
+story('phone/vent-rides-draw-nothing-new', { ...RIDES, phone: true });
+for (const act of [2, 3]) story(`act${act}/vent-rides-draw-nothing-new`, { ...RIDES, act });
+story('night4/vent-rides-draw-nothing-new', { ...RIDES, act: 4 });
