@@ -181,7 +181,7 @@ export function encounter({ seed, style, build, item, type = 'roach', mode = 'cl
     resetTrial(seed, undo);
     run.devRun();
     installBuild(build);
-    if (item?.kind === 'card') { applyCard(run.stats, { stat: item.stat, amount: item.amount }); run.health = run.S.health; }
+    if (item?.kind === 'card') { applyCard(run.stats, { stat: item.stat, amount: item.amount }, run.baseStats); run.health = run.S.health; }
     const count = mode === 'big' ? 1 : 10;
     const targets = Array.from({ length: count }, (_, k) => {
       const angle = k * 2.4, d = k === 0 ? 0 : 0.012 + (k % 3) * 0.011;

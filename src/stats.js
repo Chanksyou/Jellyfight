@@ -91,6 +91,7 @@ export const MAX_DODGE = 60;   // % chance a hit misses, at most
 export const SHIELD_WAIT = 5, SHIELD_FILL = 2;
 const CARD_FLAGS = {
   range:      { pct: true },
+  bubbleDamage: { pct: true },
   fireRate:   { pct: true },
   moveSpeed:  { pct: true },
   regen:      { per: 5 },         // Health a second, read as Health every `per` seconds
