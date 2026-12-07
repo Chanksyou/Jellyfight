@@ -6,6 +6,7 @@ import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes 
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
+import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
 import { Clog } from './clog.js';
 import { Shark } from './shark.js';
@@ -310,7 +311,7 @@ export class Run {
       // the landing: a splash mark and droplets, bigger and louder the further it fell (not a step down)
       if (drop > LOOK.num('land-splash-from', 0.04)) {
         const P = this.player.position, r = this.cfg.radius, k = Math.min(1, drop / 0.3), c = LOOK.color('jump-splash', '#cfefff');
-        this.fx.splat(_drop.set(P.x, P.y, P.z), c, r * (0.8 + 0.8 * k), 'splash');
+        this.fx.splat(_drop.set(P.x, P.y, P.z), c, fitMark(this.world, _drop, r * (0.8 + 0.8 * k)), 'splash');   // not hanging past the edge of what it landed on
         this.fx.burst(_drop.set(P.x, P.y + r * 0.2, P.z), [c, '#ffffff', '#9fd8ff'], Math.round(4 + 8 * k), r * 0.1, 0.18 + 0.2 * k, P.y);
         sfx.land(k, soundOf(this.player.groundMesh));
         bus.emit('land', { pos: P, drop, mesh: this.player.groundMesh });   // presentation only: soft things give (ambient.js)
