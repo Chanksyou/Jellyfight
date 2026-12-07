@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v863 makes the title screen and Change your look draw sharp on a desktop (no focus blur on the jelly, up to twice the pixels, up to 60 fps); a phone's title now redraws at 30 fps instead of 20.
+
 v862 makes Poison's Splatter burst 100% wider, and Contagion spread a Poison stack to bugs within 5 cm of a Poisoned bug instead of only touching ones.
 
 v861 moves Dendi out of his cardboard box onto the cat scratcher pad in Acts 1 and 4, and tucks his sleeping paws and tail flush so he rests on the scratcher without clipping.
