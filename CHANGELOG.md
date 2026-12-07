@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v866 hangs the title screen's jelly free in the water (tentacles and arms no longer fold on a hidden floor) and lifts its reflections so the gold catches light.
+
+v865 hides locked jelly types behind "?" cards: the pick screen, the Treasure book and the leaderboard show a locked jelly only as a "?" in its colour with its goal and progress (no name, picture, stats or Attack upgrades) until it unlocks.
+
 v864 swaps Poison's Venom Strike for Festering (the blob's hit does +50% to bugs Poisoned for 3 s or more), and makes Toxic Cloud (floor puddle, rising bubbles, a pulse each time it re-Poisons), Burst Sac (a glob flies to each bug it infects) and Split Blob (a burst where the blob splits) look juicier.
 
 v863 makes the title screen and Change your look draw sharp on a desktop (no focus blur on the jelly, up to twice the pixels, up to 60 fps); a phone's title now redraws at 30 fps instead of 20.
