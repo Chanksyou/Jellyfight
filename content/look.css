@@ -1924,7 +1924,7 @@
   background: linear-gradient(90deg, #040d1eb8 0%, #05112666 36%, transparent 62%, #040d1e18 100%);
 }
 #g-over:is(.menu-home, .menu-launching) > .menu-col {
-  width: 47%; max-width: 610px; margin-left: 8%; padding-block: 30px; padding-inline: 0; align-items: flex-start;
+  width: calc(47% + 28px); max-width: 638px; margin-left: max(0px, calc(8% - 14px)); padding-block: 30px; padding-inline: 14px; align-items: flex-start;
 }
 #g-over h1 {
   color: var(--ui-ink);
@@ -1997,7 +1997,7 @@ body.calm #g-over *, body.calm #g-over { animation: none !important; transition:
 }
 /* a phone held sideways: everything on the left, tight, no scrolling */
 @media (max-height: 620px) and (min-aspect-ratio: 1/1) {
-  #g-over:is(.menu-home, .menu-launching) > .menu-col { padding-block: var(--ui-space-2); margin-left: 6%; width: 50%; gap: var(--ui-space-2); }
+  #g-over:is(.menu-home, .menu-launching) > .menu-col { padding-block: var(--ui-space-2); margin-left: max(0px, calc(6% - 14px)); width: calc(50% + 28px); gap: var(--ui-space-2); }
   #g-over .play { min-height: 52px; }
   #g-over .menu-tiles .ui-tile { min-height: 64px; }
   #g-over:is(.menu-home, .menu-launching) .menu-jelly { right: 3%; width: 39%; }
