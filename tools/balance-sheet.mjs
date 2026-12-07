@@ -140,7 +140,7 @@ export function refStats(type, level) {
   const base = baseOf(type), S = { ...base }, pool = cardPool(type), W = pool.reduce((s, c) => s + c.weight, 0);
   for (let L = 1; L < level; L++) {
     const f = Math.min(1, level - L);
-    for (const c of pool) applyCard(S, { stat: c.stat, amount: cardAmount(c.stat, expectedAmount(c), S[c.stat]) * f * c.weight / W }, base);
+    for (const c of pool) applyCard(S, { stat: c.stat, amount: cardAmount(c.stat, expectedAmount(c), S[c.stat], 0, base) * f * c.weight / W }, base);
   }
   return S;
 }
@@ -336,8 +336,8 @@ real players clear ${RUN_LOG.cleared.map((c) => pct(c).slice(1)).join(', ')} of 
 // that can be priced). Range, Move speed and Luck aren't priced on this sheet.
 const OFFENCE_CARDS = ['bubbleDamage', 'fireRate'], DEFENCE_CARDS = ['health', 'shield', 'regen', 'dodge'];
 export function cardWorth(type, stat, tier, M, style = 'careful') {
-  const S = refStats(type, M.level), c = LV.cards[stat], after = { ...S };
-  applyCard(after, { stat, amount: cardAmount(stat, c.amounts[tier], S[stat]) }, baseOf(type));
+  const base = baseOf(type), S = refStats(type, M.level), c = LV.cards[stat], after = { ...S };
+  applyCard(after, { stat, amount: cardAmount(stat, c.amounts[tier], S[stat], 0, base) }, base);
   if (OFFENCE_CARDS.includes(stat)) return offence(type, after) / offence(type, S) - 1;
   if (DEFENCE_CARDS.includes(stat)) return defence(after, M.A, style) / defence(S, M.A, style) - 1;
   return null;
@@ -563,9 +563,19 @@ const gapOf = (i) => (i < 0 ? Infinity : ACTS[i].night / Math.max(0.5, RUN_LOG.l
 // and a level-up buff for the share of the gap it lasts. Other buffs (kills, hits) are left out.
 export function withMods(type, S0, m, gap = Infinity) {
   const base = baseOf(type), S = { ...S0 };
-  for (const k in S) S[k] = S0[k] + (m.stats.add[k] || 0) + base[k] * (m.stats.pct[k] || 0) / 100;
-  for (const c of m.whiles) S[c.stat] += (ASSUME.while[c.when] ?? 0.3) * (c.percent ? base[c.stat] * c.amount / 100 : c.amount);
-  for (const b of m.buffs) if (b.event === 'level-up') S[b.stat] += Math.min(b.stacks, b.time / gap) * (b.percent ? base[b.stat] * b.amount / 100 : b.amount);
+  let dmgPct = m.stats.pct.bubbleDamage || 0;
+  for (const k in S) S[k] = S0[k] + (m.stats.add[k] || 0) + (k === 'bubbleDamage' ? 0 : base[k] * (m.stats.pct[k] || 0) / 100);
+  for (const c of m.whiles) {
+    const share = ASSUME.while[c.when] ?? 0.3;
+    if (c.stat === 'bubbleDamage' && c.percent) dmgPct += share * c.amount;
+    else S[c.stat] += share * (c.percent ? base[c.stat] * c.amount / 100 : c.amount);
+  }
+  for (const b of m.buffs) if (b.event === 'level-up') {
+    const stacks = Math.min(b.stacks, b.time / gap);
+    if (b.stat === 'bubbleDamage' && b.percent) dmgPct += stacks * b.amount;
+    else S[b.stat] += stacks * (b.percent ? base[b.stat] * b.amount / 100 : b.amount);
+  }
+  if (dmgPct) S.bubbleDamage = Math.max(0, S.bubbleDamage * (1 + dmgPct / 100));
   S.bubbles = Math.max(1, Math.min(MAX_BUBBLES, Math.round(S.bubbles)));
   const cap = S.dodgeCap = Math.max(MAX_DODGE, m.dodgeCap);
   let left = 1;
@@ -1553,11 +1563,11 @@ export function rollRun(type, seed, { policy = 'best', weights = CHEST_WEIGHTS, 
     owned[t.id] = (owned[t.id] || 0) + 1; mods = modsOf(type, spec());
   };
   const card = (M) => {
-    const now = live(M), skip = [...(mods.shield.fromHealth ? ['health', 'regen'] : []), ...cardsNotFor(attack)];
-    const cards = threeOfAKind(rollCards(S, n3('cards') + mods.cardChoices, mods.cardRarity, now.luck, now, skip, R.cards), now, R.cards);
+    const base = baseOf(type), now = live(M), skip = [...(mods.shield.fromHealth ? ['health', 'regen'] : []), ...cardsNotFor(attack)];
+    const cards = threeOfAKind(rollCards(S, n3('cards') + mods.cardChoices, mods.cardRarity, now.luck, now, skip, R.cards, base), now, R.cards, base);
     if (!cards.length) return;
-    const gain = (c) => { const T = { ...S }; applyCard(T, c, baseOf(type)); const a = withMods(type, T, mods), b = now; return offence(type, a) / offence(type, b) + defence(a, M.A, 'careful', a.taken) / defence(b, M.A, 'careful', b.taken); };
-    applyCard(S, choose(cards, gain), baseOf(type));
+    const gain = (c) => { const T = { ...S }; applyCard(T, c, base); const a = withMods(type, T, mods), b = now; return offence(type, a) / offence(type, b) + defence(a, M.A, 'careful', a.taken) / defence(b, M.A, 'careful', b.taken); };
+    applyCard(S, choose(cards, gain), base);
   };
   const legend = (M) => {
     const can = (t) => t.rarity === 'legendary' && (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && !(t.notFor?.includes(attack) || t.retired) && (!t.needsStat || live(M)[t.needsStat] > 0) && (!t.needsChance || mods.chancy);

@@ -525,37 +525,45 @@ export class Enemies {
   // (the damage_taken listener) elites and bosses keep their own HP
   applyDamage(e, amount, color = '#fff', sound, feedback = {}) {
     if (!e || e.dead || e.under) return;   // under the floor (the burrow word): nothing reaches it
-    amount *= this.damageMult ?? 1;      // shield-full-damage (treasures): the run sets it each frame
+    amount *= this.damageMult ?? 1;      // Easy mode (2x dealt)
+    // One additive situational bucket: status, fresh, close, high, shield-full, focus-ramp, travel-boost, spotlight, wanted, elite/mark
+    let bonus = (feedback.bonus || 0) + (this.shieldFullMore || 0), blast = 0, share = 0;
     if (!feedback.tick && !feedback.pass) {   // (a Cradle pass is plain: no status-damage or fresh-damage) status-damage: a hit on a bug with a status does more (Shatter thaws it)
-      const k = this.statusMore(e, feedback.by), blast = this._blast, share = this._blastDmg;
-      amount *= k;
+      const k = this.statusMore(e, feedback.by);
+      blast = this._blast; share = this._blastDmg;
+      bonus += k - 1;
       if (k !== 1 && this._thaw) { this.shatter(e); color = '#ffffff'; }
-      if (blast) this.statusBlast(e, blast, amount * share);
       const M = this.mods, H = e.proxy || e;   // fresh-damage (Rolling Pin): a hit on something still near full Health
-      if (M?.freshMore && H.maxHp && H.hp >= H.maxHp * M.freshAbove) { amount *= 1 + M.freshMore; if (!feedback.soft) this.bonusSign(e, 'fresh'); }
+      if (M?.freshMore && H.maxHp && H.hp >= H.maxHp * M.freshAbove) { bonus += M.freshMore; if (!feedback.soft) this.bonusSign(e, 'fresh'); }
       if (M?.closeMore && this.player?.position && this.center(e, this._closeAt).distanceTo(this.player.position) <= M.closeRange) {
-        amount *= 1 + M.closeMore;
+        bonus += M.closeMore;
         if (!feedback.soft) this.bonusSign(e, 'close');
       }
       if (this._burnMore && !feedback.soft) this.bonusSign(e, 'melt');   // Melt, after the others so it never takes their slot (a Burn tick never gets here: it is a tick, and bonusSign allows 5 a second)
       const Hi = M?.highDamage, up = Hi && this.player?.position ? this.player.position.y - e.pos.y : 0;   // high-damage (Step Stool): every whole step your feet are above the bug's
       if (Hi && up >= Hi.step) {
-        amount *= 1 + Math.min(Hi.most, Math.floor(up / Hi.step + 1e-6) * Hi.per);
+        bonus += Math.min(Hi.most, Math.floor(up / Hi.step + 1e-6) * Hi.per);
         if (!feedback.soft) this.bonusSign(e, 'high');
       }
     }
     e.lastBy = feedback.by;               // what dealt the last hit: on-kill-of by=
     if (!feedback.tick) e.lastGolden = !!feedback.golden;   // golden-bubble coin: the last real hit was golden
-    if (e.spotUntil > (this.now ?? 0)) amount *= 1 + e.spotMore;   // in the spotlight (Disco Ball)
-    if (e === this.wanted && this.mods?.wantedUp.vuln) amount *= 1 + this.mods.wantedUp.vuln;   // Wanted (wanted-up vuln: Black Spot)
+    if (e.spotUntil > (this.now ?? 0)) bonus += e.spotMore;   // in the spotlight (Disco Ball)
+    if (e === this.wanted && this.mods?.wantedUp.vuln) bonus += this.mods.wantedUp.vuln;   // Wanted (wanted-up vuln: Black Spot)
     if (e.proxy) {
       if (this.eliteDamage > 1 && !feedback.tick && !feedback.soft) this.bonusSign(e, 'elite');   // (a steady soft sting gets no thud)
-      e.proxy.damage(amount * (this.eliteDamage ?? 1), color, feedback);   // elite-damage (treasures)
+      bonus += (this.eliteDamage ?? 1) - 1;   // elite-damage (treasures)
+      const dealt = amount * (1 + bonus);
+      if (blast) this.statusBlast(e, blast, dealt * share);
+      e.proxy.damage(dealt, color, feedback);
       const X = this.mods?.execute, P = e.proxy;   // execute (Pizza Cutter): an Elite low enough is finished off, never the boss
       if (X?.elites && !e.boss && !P.dead && P.maxHp && P.hp > 0 && P.hp < P.maxHp * X.elites) { this.sliced(e); P.damage(P.hp, '#ffffff', { tick: true }); }
       if (e.proxy.dead) { e.dead = true; this.byId.delete(e.id); }
       return;
     }
+    if (e.markT > 0) bonus += e.markMore ?? 0.5;   // Sticky Note
+    amount *= 1 + bonus;
+    if (blast) this.statusBlast(e, blast, amount * share);
     if (e.armor) {                        // armoured (a curled-up millipede): a glancing spark, most of the hit is lost
       amount *= 1 - e.armor;
       if (!(e.blockT > 0)) {
@@ -564,7 +572,6 @@ export class Enemies {
         sfx.clink();
       }
     }
-    if (e.markT > 0) amount *= 1 + (e.markMore ?? 0.5);   // Sticky Note
     e.hp -= amount;
     if (e.hp <= 0) this.overkill(e, -e.hp, feedback);   // Newton's Cradle: the leftover
     e.lastElement = feedback.element;     // what finished it, if this was the last hit (feedback.js: a glitter-finished bug bursts into glitter)

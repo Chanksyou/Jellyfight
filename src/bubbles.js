@@ -1038,9 +1038,10 @@ export class Bubbles {
       if (mods.critBonus > 0) bus.emit('crit_bonus', { pos: this.enemies.center(e), r: e.r });   // crit-damage (Laser Pointer): a laser glint on the target
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
-    if (mods.focusRamp) dmg *= 1 + this.ramp(e, mods.focusRamp);
+    let bonus = 0;
+    if (mods.focusRamp) bonus += this.ramp(e, mods.focusRamp);
     if (mods.travelBoost) {   // travel-boost (Weeby); a long hit lands with a glint and a thud
-      dmg *= 1 + mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;
+      bonus += mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;
       if ((b.travel || 0) >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
     }
     let lucky = null;
@@ -1090,8 +1091,8 @@ export class Bubbles {
     }
     if (b.tint && color === '#bfe8ff') color = el.has('fire') && this.looks.isBlue(b.ep) ? this.looks.fireBlue.text : EL[b.tint].text;   // Blue Flame: blue numbers
     // a shove in the direction the bubble was going: the harder the hit, the further
-    if (!e.T.fly && !el.has('wind')) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg * this.enemies.statusMore(e, b.tint || 'bubble')) });   // status-damage lands harder, shoves further
-    bus.emit('damage_taken', { targetId: e.id, amount: dmg, color, source: b.turret ? 'turret' : 'bubble', sound: el.has('fire') ? 'fireball' : undefined, feedback: { crit, element: b.tint, dir, golden: !!b.golden, lucky: lucky === true, dull: lucky === false } });
+    if (!e.T.fly && !el.has('wind')) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg * (this.enemies.statusMore(e, b.tint || 'bubble') + bonus)) });   // status-damage lands harder, shoves further
+    bus.emit('damage_taken', { targetId: e.id, amount: dmg, color, source: b.turret ? 'turret' : 'bubble', sound: el.has('fire') ? 'fireball' : undefined, feedback: { crit, element: b.tint, dir, golden: !!b.golden, lucky: lucky === true, dull: lucky === false, ...(bonus ? { bonus } : {}) } });
     this.enemies.freshBurn = null;
     if (mods.trap && !e.dead && !e.proxy && rollChance(mods.trap.chance, mods)) this.trapBug(e, mods.trap.time);   // trap-on-hit
     if (slide && !e.dead && !e.proxy) this.slide(e, dir, slide);

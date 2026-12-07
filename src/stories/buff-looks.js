@@ -41,10 +41,10 @@ story('buff-looks/oven-mitt-rim-while-shield-full', {
   setup() { ready('ovenMitt'); G().run.stats.shield = 6; step(2); },
   play() {
     const { run } = G(), S = run.shield, op = () => S.shell.material.opacity;
-    const full = S.full && S.rim && run.enemies.damageMult === 1.3;
+    const full = S.full && S.rim && run.enemies.shieldFullMore === 0.3;
     const bright = op();
     S.absorb(1); step(1);
-    const chipped = !S.rim && run.enemies.damageMult === 1 && op() < bright;
+    const chipped = !S.rim && run.enemies.shieldFullMore === 0 && op() < bright;
     return ok(full && chipped, { full, chipped, bright, after: op() });
   },
 });

@@ -532,3 +532,50 @@ story('movement/jump-feel', {
       { full, hop, buffered, splash, squash: +squash.toFixed(3) });
   },
 });
+
+story('progression/attack-damage-scaling', {
+  about: 'Percent Attack damage multiplies (Base + Flat), situational hit bonuses (Reading Glasses, Oven Mitt, Rolling Pin, Crit) add into one bucket while Crit multiplies on top, and level-up cards scale off each jelly type\'s own base stats.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const { run } = G();
+    // 1. (Base + Flat) x (1 + %AttackDamage): Normal (7) + 3 flat = 10, x 1.5 (Shot Glass) = 15
+    run.stats.bubbleDamage += 3;
+    give('shotGlass');
+    const flatTimesPct = run.S.bubbleDamage;
+    run.owned.clear(); run.stats.bubbleDamage = BASE_STATS.bubbleDamage;
+
+    // 2. Consolidated situational bucket: Reading Glasses (+30%) + Oven Mitt (+30%) + Rolling Pin (+50%) = 1 + 1.1 = 2.1x
+    give('readingGlasses', 'ovenMitt', 'rollingPin');
+    run.stats.shield = 6; run.shield.max = 6; run.shield.hp = 6;
+    const roach = spawn('roach', near(0.08, 0), { still: true, hp: 1000 });
+    step(2);
+    bus.emit('damage_taken', { targetId: roach.id, amount: 10, source: 'story' });
+    const stacked = +(1000 - roach.hp).toFixed(4);
+    roach.hp = 1000;
+    bus.emit('damage_taken', { targetId: roach.id, amount: 10 * 3, source: 'story', feedback: { crit: true } });
+    const critStacked = +(1000 - roach.hp).toFixed(4);
+
+    // 3. Per-jelly card scaling: Prism (base 12, rate 0.75) vs Plunder (base 5, rate 1.45)
+    const prismBase = jellyStats('prism'), plunderBase = jellyStats('plunder');
+    const prismStats = { ...prismBase };
+    applyCard(prismStats, { stat: 'bubbleDamage', amount: 12 }, prismBase);
+    applyCard(prismStats, { stat: 'fireRate', amount: 12 }, prismBase);
+    const plunderStats = { ...plunderBase };
+    applyCard(plunderStats, { stat: 'bubbleDamage', amount: 12 }, plunderBase);
+    applyCard(plunderStats, { stat: 'fireRate', amount: 12 }, plunderBase);
+    const prismDmgPct = +((prismStats.bubbleDamage / prismBase.bubbleDamage - 1) * 100).toFixed(4);
+    const plunderDmgPct = +((plunderStats.bubbleDamage / plunderBase.bubbleDamage - 1) * 100).toFixed(4);
+    const prismRatePct = +((prismStats.fireRate / prismBase.fireRate - 1) * 100).toFixed(4);
+    const plunderRatePct = +((plunderStats.fireRate / plunderBase.fireRate - 1) * 100).toFixed(4);
+
+    return ok(
+      Math.abs(flatTimesPct - 15) < 1e-6
+      && Math.abs(stacked - 21) < 1e-6
+      && Math.abs(critStacked - 63) < 1e-6
+      && Math.abs(prismDmgPct - 12) < 1e-6 && Math.abs(plunderDmgPct - 12) < 1e-6
+      && Math.abs(prismRatePct - 12) < 1e-6 && Math.abs(plunderRatePct - 12) < 1e-6,
+      { flatTimesPct, stacked, critStacked, prismDmgPct, plunderDmgPct, prismRatePct, plunderRatePct },
+    );
+  },
+});
+

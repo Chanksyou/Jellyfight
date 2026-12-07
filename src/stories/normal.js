@@ -152,7 +152,7 @@ story('treasures/focus-ramp', {
     const { run } = G();
     withWords('focus-ramp 0.1 most=0.5');
     const a = roachAt(0, -0.2, { hp: 9999 }), b = roachAt(0.2, -0.2, { hp: 9999 });
-    const log = record('damage_taken');
+    const log = record('enemy_hit');
     for (let i = 0; i < 8; i++) hit(a, 6);
     hit(b, 6); hit(a, 6);
     const seq = log.map((d) => +d.amount.toFixed(3));
@@ -297,9 +297,9 @@ story('treasures/travel-boost', {
   play() {
     withWords('travel-boost 0.1');
     clean();
-    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('damage_taken');
+    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('enemy_hit');
     for (const travel of [0, 0.1, 0.2]) hit(a, 6, { travel });
-    const seq = took(log, a).map(([x]) => x);
+    const seq = log.filter((d) => d.targetId === a.id).map((d) => +d.amount.toFixed(3));
     return ok(seq.join() === '6,9,12' && !!mistake('travel-boost 0'), { seq });
   },
 });
@@ -311,14 +311,14 @@ story('looks/weeby-charge', {
     const { run } = G(), B = run.bubbles, W = B.weeby;
     withWords('travel-boost 0.1');
     clean();
-    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('damage_taken');
+    const a = bugAt(bell().add(V(0, 0, -0.4))), log = record('enemy_hit');
     let glints = 0, thuds = 0;
     B.treasureLooks ||= { contact() {} };
     stub(B.treasureLooks, 'contact', (at, col) => { if (col === W.col) glints++; }); stub(sfx, 'bonusThud', () => { thuds++; });
     hit(a, 6, { travel: 0 }); const near = glints + thuds;
     hit(a, 6, { travel: 0.1 }); const mid = glints + thuds;
     hit(a, 6, { travel: 0.2 }); const far = glints === 1 && thuds === 1;
-    const seq = took(log, a).map(([x]) => x).join();
+    const seq = log.filter((d) => d.targetId === a.id).map((d) => +d.amount.toFixed(3)).join();
     const holds = spy(B.fx.glow, 'hold'), b = shoot({ dir: V(1, 0, 0) });
     b.travel = 0; B.weebyGlow(b, 0.013, run.mods.travelBoost, 1 / 60); const [, c0, s0, a0] = holds.at(-1);
     b.travel = 0.3; B.weebyGlow(b, 0.013, run.mods.travelBoost, 1 / 60); const [, c1, s1, a1] = holds.at(-1);
@@ -530,9 +530,9 @@ upgrade('bubbleChain', 'Bubble Chain: a bubble that kills its bug flies on to th
 upgrade('rapidPop', 'Rapid Pop: each hit in a row on the same bug does 15% more, up to +120%: 7, 8.05, 9.1, 10.15, then 15.4 a hit from the 9th.', live, () => {
   const { run } = G();
   give(['rapidPop']);
-  const a = roachAt(0, -0.1), log = record('damage_taken');
+  const a = roachAt(0, -0.1), log = record('enemy_hit');
   step(60 * 8);
-  const seq = log.filter((d) => d.targetId === a.id && d.source === 'bubble').map((d) => +d.amount.toFixed(3)), want = Array.from({ length: 12 }, (_, i) => 7 * (1 + Math.min(1.2, 0.15 * i)));
+  const seq = log.filter((d) => d.targetId === a.id && d.feedback?.dir).map((d) => +d.amount.toFixed(3)), want = Array.from({ length: 12 }, (_, i) => 7 * (1 + Math.min(1.2, 0.15 * i)));
   return ok(seq.length > 11 && want.every((x, i) => Math.abs(seq[i] - x) < 0.01) && run.S.bubbleDamage === 7, { seq });
 });
 
@@ -569,9 +569,9 @@ upgrade('weeby', 'Weeby: a bubble that flew 17 cm before it hit does about 70% m
   const { run } = G();
   const flightHit = (z) => {
     clean();
-    const e = bugAt(bell().add(V(0, 0, z))), log = record('damage_taken');
+    const e = bugAt(bell().add(V(0, 0, z))), log = record('enemy_hit');
     follow(shoot({ target: e }));
-    return took(log, e).filter(([, src]) => src === 'bubble').map(([x]) => x)[0];
+    return log.filter((d) => d.targetId === e.id && d.feedback?.dir).map((d) => d.amount)[0];
   };
   const offNear = flightHit(-0.04), offFar = flightHit(-0.2);
   give(['weeby']);

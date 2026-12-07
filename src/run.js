@@ -596,21 +596,35 @@ export class Run {
   get S() {
     const S = (this._S ||= {}), add = this.mods.stats.add, pct = this.mods.stats.pct, base = this.baseStats;
     const grown = this.grown || {}, act = this.actBonus || {};
-    for (const k in this.stats) S[k] = this.stats[k] + (add[k] || 0) + (grown[k] || 0) + (act[k] || 0) + base[k] * (pct[k] || 0) / 100;
+    let dmgPct = pct.bubbleDamage || 0;
+    for (const k in this.stats) S[k] = this.stats[k] + (add[k] || 0) + (grown[k] || 0) + (act[k] || 0) + (k === 'bubbleDamage' ? 0 : base[k] * (pct[k] || 0) / 100);
     // while: conditionals, true right now or not (the jelly in the air, or low on Health)
     const whiles = this.mods.whiles;
     if (whiles.length) {
       const P = this.player, air = !P.grounded && !P.climbing, rooted = this.stillT >= ROOTED;
-      for (const c of whiles) if (c.when === 'airborne' ? air : c.when === 'rooted' ? rooted : c.when === 'moving' ? P.fullSpeed : c.when === 'lit' ? this.gadgets.lit : c.when === 'unhurt' ? this.t - (this.hurtAt ?? 0) >= UNHURT : c.when === 'wet' ? this.gadgets.house.wetNow : this.health < S.health * c.under) S[c.stat] += c.percent ? base[c.stat] * c.amount / 100 : c.amount;
+      for (const c of whiles) if (c.when === 'airborne' ? air : c.when === 'rooted' ? rooted : c.when === 'moving' ? P.fullSpeed : c.when === 'lit' ? this.gadgets.lit : c.when === 'unhurt' ? this.t - (this.hurtAt ?? 0) >= UNHURT : c.when === 'wet' ? this.gadgets.house.wetNow : this.health < S.health * c.under) {
+        if (c.stat === 'bubbleDamage' && c.percent) dmgPct += c.amount;
+        else S[c.stat] += c.percent ? base[c.stat] * c.amount / 100 : c.amount;
+      }
     }
     // stack-buff: what each one's live stacks add
-    for (const b of this.mods.buffs) { const n = this.buffs?.[b.key]?.n; if (n) S[b.stat] += n * (b.percent ? base[b.stat] * b.amount / 100 : b.amount); }
+    for (const b of this.mods.buffs) {
+      const n = this.buffs?.[b.key]?.n;
+      if (!n) continue;
+      if (b.stat === 'bubbleDamage' && b.percent) dmgPct += n * b.amount;
+      else S[b.stat] += n * (b.percent ? base[b.stat] * b.amount / 100 : b.amount);
+    }
     // per: converters read the stats above (not each other's results), so the order doesn't matter
     const per = this.mods.per;
     if (per.length) {
       const was = (this._perAt ||= {}); was.health = S.health; was.moveSpeed = S.moveSpeed;
-      for (const c of per) S[c.stat] += Math.min(c.most ?? Infinity, this.perSource(c.of, was) / c.every) * c.amount * (c.percent ? base[c.stat] / 100 : 1);
+      for (const c of per) {
+        const v = Math.min(c.most ?? Infinity, this.perSource(c.of, was) / c.every) * c.amount;
+        if (c.stat === 'bubbleDamage' && c.percent) dmgPct += v;
+        else S[c.stat] += v * (c.percent ? base[c.stat] / 100 : 1);
+      }
     }
+    if (dmgPct) S.bubbleDamage = Math.max(0, S.bubbleDamage * (1 + dmgPct / 100));
     S.bubbles = Math.max(1, Math.min(MAX_BUBBLES, Math.round(S.bubbles)));
     // Dodge from treasures: each closes its share of the gap to the cap from 0, as a card does, so Odd Socks never stack past it;
     // it adds to the rest (the cards, which already shrink by the total), and the cap is the end of it
@@ -704,7 +718,8 @@ export class Run {
     this.turrets.update(dt);
     this.buffLooks.update(dt);
     this.shield.update(this.phase === 'explore' || this.phase === 'boss' ? dt : 0);
-    this.enemies.damageMult = (this.shield.full ? 1 + this.mods.shield.fullDamage : 1) * (this.easy ? EASY.dealt : 1);   // shield-full-damage, Easy mode (easy.js)
+    this.enemies.shieldFullMore = this.shield.full ? this.mods.shield.fullDamage : 0;   // shield-full-damage (Oven Mitt): joins the situational bucket
+    this.enemies.damageMult = this.easy ? EASY.dealt : 1;   // Easy mode (easy.js)
     this.enemies.power = this.power;    // swat (Badminton Racket): a Shot knocked back hits for x Attack damage
     this.enemies.mods = this.mods;      // status-damage (Shatter too) is worked out where hits land
     this.keepTime(dt);
@@ -1705,7 +1720,7 @@ export class Run {
     if (this.mods.nightLight) this.gadgets.plugIn(this.player.position, this.mods.nightLight);   // night-light: one plugged in where you are
     // the cards on offer are still owed if the page goes before one is picked (keepProgress): the
     // same ones come back, so a reload isn't a free reroll
-    const roll = () => threeOfAKind(this.rollLevelUp(), this.S);
+    const roll = () => threeOfAKind(this.rollLevelUp(), this.S, Math.random, this.baseStats);
     const owed = this.owedCards.shift();
     this.cardsOnOffer = owed || roll();
     this.choosingCard = true;
@@ -1734,7 +1749,7 @@ export class Run {
   // reel filler, which must never move the real roll)
   rollLevelUp(n = 3 + this.mods.cardChoices, rng = Math.random) {
     const skip = [...(this.mods.shield.fromHealth ? ['health', 'regen'] : []), ...cardsNotFor(this.attack?.kind)];
-    return rollCards(this.stats, n, this.mods.cardRarity, this.S.luck, this.S, skip, rng);
+    return rollCards(this.stats, n, this.mods.cardRarity, this.S.luck, this.S, skip, rng, this.baseStats);
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)

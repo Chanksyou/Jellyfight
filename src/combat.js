@@ -337,12 +337,13 @@ export class Lash {
       if (H.pin) bus.emit('status_applied', { targetId: id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     const F = this.mods?.focusRamp;   // focus-ramp (Dartboard): stings in a row on one bug ramp up, as bubbles do (bubbles.js ramp)
-    if (F) { const n = this.focusOn === s.target ? this.focusN : 0; this.focusOn = s.target; this.focusN = n + 1; dmg *= 1 + Math.min(F.most, F.step * n); }
+    let bonus = 0;
+    if (F) { const n = this.focusOn === s.target ? this.focusN : 0; this.focusOn = s.target; this.focusN = n + 1; bonus = Math.min(F.most, F.step * n); }
     const lashDir = E.center(s.target, this._c).sub(a).setY(0);
     if (lashDir.lengthSq() > 1e-8) lashDir.normalize();
     // a shove away from the jelly: the harder the sting, the further (a grabbed bug is reeled in instead)
-    if (!s.target.T.fly && !X?.grab) bus.emit('knockback', { targetId: id, dir: lashDir, force: knockFor(dmg * E.statusMore(s.target, 'tentacle')) });
-    bus.emit('damage_taken', { targetId: id, amount: dmg, color, source: 'tentacle', feedback: { crit, golden: s.golden, dir: lashDir } });
+    if (!s.target.T.fly && !X?.grab) bus.emit('knockback', { targetId: id, dir: lashDir, force: knockFor(dmg * (E.statusMore(s.target, 'tentacle') + bonus)) });
+    bus.emit('damage_taken', { targetId: id, amount: dmg, color, source: 'tentacle', feedback: { crit, golden: s.golden, dir: lashDir, ...(bonus ? { bonus } : {}) } });
     this.slash(s.target, a, b);
     this.snap(a, b);
     // the streak (glowLash) fades behind it; floor droplets stay a moment longer

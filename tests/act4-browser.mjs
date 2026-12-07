@@ -18,7 +18,7 @@ export function endOfAct3(seed, style, { levels = 16, chests = 12, legendaries =
   const { run } = G(), rnd = seededRandom(seed ^ 0x5eed), taken = { cards: {}, treasures: [], legendary: [], upgrades: [] };
   // the game's own rolls (run.js levelUp, pickTreasure), three of a kind included
   for (let i = 0; i < levels; i++) {
-    const cards = threeOfAKind(run.rollLevelUp(), run.S);
+    const cards = threeOfAKind(run.rollLevelUp(), run.S, Math.random, run.baseStats);
     const c = cards[choose(cards, i % 2 ? 'close' : style, [], rnd)];
     applyCard(run.stats, c, run.baseStats); taken.cards[c.stat] = (taken.cards[c.stat] || 0) + 1;
   }
