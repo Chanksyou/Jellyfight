@@ -1918,11 +1918,6 @@ export const sfx = {
     noise(3800 * j, 1, 0.08, 0.22, 'bandpass', 0, 1200); noise(600 * j, 0.9, 0.2, 0.22, 'lowpass', 0.02, 180); tone('sine', 150 * j, 60, 0.16, 0.15, 0.02);
     for (let k = 0; k < 5; k++) noise(1200 + Math.random() * 2000, 3, 0.03, 0.05, 'bandpass', 0.15 + Math.random() * 0.25);
   },
-  clogGurgle(dur = 3) {
-    if (!ready()) return;
-    noise(200, 0.8, dur, 0.22, 'lowpass', 0, 120);
-    for (let k = 0; k * 0.14 < dur; k++) { const f = 70 + Math.random() * 130; tone('sine', f, f * 2, 0.08, 0.1, k * 0.14 + Math.random() * 0.06); }
-  },
   // the tap running into the tub, then the plug pulled: a glugging rush and a deep sucking whirl
   clogPour(dur = 2) { if (!ready()) return; noise(2600, 0.6, dur, 0.22, 'bandpass', 0, 1200); noise(600, 0.8, dur, 0.12, 'lowpass', 0, 300); },
   clogDrain(dur = 2.4) {

@@ -130,10 +130,6 @@ export class MainMenu {
     this.target = new THREE.Vector3();
     this.duration = LOOK.num('menu-launch-time', 0.28);
     this.water = scene ? new UnderwaterBackdrop(scene, camera) : null;
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = new URL('../content/look.css', import.meta.url).href;
-    document.head.appendChild(css);
     overlay.querySelector('h1').innerHTML = 'Jelly <span>Run</span>';
     this.hero = document.createElement('button');
     this.hero.type = 'button';

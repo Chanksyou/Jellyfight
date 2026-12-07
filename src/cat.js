@@ -1231,7 +1231,6 @@ function applyProud(cat, t, k) {
   R(B.earR, -0.22 * ef * k, 0, -0.14 * ef * k);
 }
 
-export const STATE_NAMES = ['idle', 'curious', 'walk', 'prowl', 'trot', 'sit', 'loaf', 'stretch', 'coil', 'smack', 'proud', 'sleep'];
 export function applyState(cat, state, t, opts = _EMPTY_OPTS) {
   const B = cat.bones;
   resetPose(cat);

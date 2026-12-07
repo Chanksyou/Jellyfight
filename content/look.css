@@ -69,9 +69,6 @@
   --ui-stagger: 60ms;                                 /* gap between things dealt in one after another */
   --ui-ripple: 320ms;                                 /* tap/click glass droplet ring duration */
   --ui-swirl: 8.5s;                                   /* continuous molten-honey swirl inside primary amber glass buttons */
-  /* --ui-ease-in / --ui-ease-out are the old names, kept so nothing breaks: new code uses the names above */
-  --ui-ease-in: var(--ui-ease-arrive);
-  --ui-ease-out: var(--ui-ease-leave);
 }
 @media (pointer: coarse) { :root { --ui-stagger: 40ms; } }
 /* the reward spin (src/spin.js): filler cells per reel, the lever, when each reel stops after the
@@ -326,11 +323,9 @@
   --treasure-duck-forward: 0.045;    /* m: how far in front of the bell (toward the camera) the duck pops up */
   --treasure-pick-size: 0.02;        /* m: the Guitar Pick flicking across the bell */
   --treasure-note-size: 1.8;         /* the Guitar Pick's notes, times their first size */
-  --treasure-cactus: #b8f5c0;
   --treasure-guitarPick: #e0c8ff;
   --treasure-fairyLights: #ffe7a8;
   --treasure-magnifier: #c6f6ff;
-  --treasure-bathSalt: #d3eaff;
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
   --treasure-sponge-size: 0.02;      /* m: the sponge prop beside your base while it heals */
   --treasure-sponge-body: #f2ff6a;   /* Damp Sponge: its yellow-green kitchen-sponge body */
@@ -494,7 +489,6 @@
   --croc-fluff: #7fa36a #a8c690 #ffffff;
   --bull-fluff: #f0d0c0 #ffffff #a83a3a;
   --bull-scuff: #6a5048;
-  --bull-scuff-size: 0.2;        /* of the rush's radius */
   --bull-shot-scuff: 0.012;
   --bull-mini-scuff: 0.02;
   --bull-spiral-pulse: 0.35;     /* its body pulses with each spiral beat */
@@ -888,8 +882,6 @@
   --skyline-sun: #ffb070;      --skyline-sun-late: #fff3d8;
   --skyline-sun-x: 640;        /* where the sun is, in atlas pixels across the panorama */
   --skyline-sun-low: 0.03;     --skyline-sun-high: 0.4;     /* its height above the horizon, as a share of the sky */
-  --surface-grain: 0.22;      /* the depth of dents and fine grain on hard floors */
-  --surface-paint: 0.19;      /* fine relief on paint and glazed finishes */
   --haze: 0.14;                /* how thick the warm haze across the room is (0 = none) */
   --haze-color: #0c0604;
   /* each act's own mood (main.js): --<name>-act<n> wins over --<name> for night-fill, night-sky, haze, haze-color
@@ -1579,7 +1571,6 @@
   --clog-motion-hair-writhe: 0.16; /* idle hair-strand squirm amplitude (fraction of boss radius) */
   --clog-motion-hair-drag: 0.42;   /* how far strands trail behind velocity and leaps */
   --clog-motion-hair-bristle: 0.24;/* radial puff-up on windups, hits and enrage */
-  --clog-motion-core-churn: 0.065; /* peristaltic internal churning of the matted core */
   --clog-motion-rope-k: 280;       /* rope root spring toward its pose (1/s^2) */
   --clog-motion-rope-tip-k: 28;    /* rope tip spring (soft so tips whip and trail) */
   --clog-motion-rope-drag: 7.5;    /* rope damping across its length */
@@ -1913,7 +1904,6 @@
   --cat-scene-ring-radius: 0.42;
   --cat-scene-ring-color: #ffe8a3;
   --cat-scene-celebrate-colors: #ffe8a3, #ffffff, #7ef6ff;
-  --cat-scene-debris-color: #6a6057;
 }
 
 /* The title, the act's loading screen and the pause menu. The pieces (buttons, tiles, sheets, text) are the UI

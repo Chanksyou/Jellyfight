@@ -2,22 +2,7 @@
 // When you change an attack, update its score here; when you add one, the guard story below fails
 // until it's listed. `score` is the nine audit rows in ROWS order (1 or 0), or null until audited;
 // `seen` says how it was scored: 'play' (watched at play speed) or 'code' (read only).
-// v206: shared confirmation still scores 1; rapid direct hits share one burst receipt per target,
-// retaining crit emphasis and quiet grouped ticks. Other phases/scores are unchanged.
-// v209 tunes elite tempo, counts and aggro only. Existing phase implementations and scores
-// are retained; unscored elite attacks remain unscored (no new claim of play-speed verification).
-// v219: Box Jelly reuses the existing Lash rig with thicker, brighter tubes. Strike timing,
-// target feedback, venom and sound are retained; the existing sting score is unchanged.
-// v229: elite eligibility and fixed ground targets respect platforms. Departure cancels local
-// anticipation and restores the source pose; released travel/impact/aftermath retain their chain.
-// Phase scores stay unchanged; no new play-speed audio claim.
-// Encore audio-clock recovery re-arms the existing warning/release chains after a rewind.
-// Damage and phase effects are unchanged; its five unaudited phase scores remain null.
-// Bug feel pass: every bug word scored (seen: 'code'); a confirmed bug hit answers through player_hurt (enemies.js landed).
-// v297: owner tuning changes fire/lightning/ice/wind/glitter upgrades, Cotton Ball, Rubber Duck,
-// Guitar Pick and Bath Bomb numbers only. Existing phase implementations and scores are retained:
-// Elements, cotton, chord and fizz 9/9; reactive squeak 8/9 (no pre-hit anticipation).
-// Expanded areas use the same radius-driven contours and confirmed contacts; no new play-speed audio claim.
+// What changed in each score over time is in CHANGELOG.md.
 // The bar each must reach comes from the rules, not from here (see `bar` below).
 
 import { CONTENT } from '../content.js';

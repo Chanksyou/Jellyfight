@@ -239,8 +239,6 @@ export function threeOfAKindTreasures(offer, pool, rng = Math.random, need = 3) 
 // Treasures live in content/treasures.kdl (name, icon, text and effect words; src/words.js)
 export const TREASURES = CONTENT.treasures;
 
-// Treasures that change how you attack (attack=#true)
-export const ATTACK_TREASURES = CONTENT.treasures.filter((t) => t.attack).map((t) => t.id);
 
 export const MAX_TENTACLES = 6;
 export const MAX_BUBBLES = 6;
