@@ -1,0 +1,1 @@
+makes the Praying mantis climb furniture after you (slowly, 12 cm a second, the same way the House spider and Cockroach do), so the bed and the vanity desk in act 3 are no longer a rest from it; its swat still can't start while it is on a side.

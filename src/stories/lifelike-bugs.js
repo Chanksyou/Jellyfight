@@ -214,3 +214,39 @@ story('bugs/spider-arrives-down-a-wall', {
     return ok(high >= 0.29 && high <= 0.51 && reach < Infinity && !attacked && down > 1.5 && down < 4 && !out.climbing && Math.abs(out.y) < 0.02 && out.hit > 0 && !inView, out);
   },
 });
+
+story('bugs/mantis-climbs-after-the-jelly-act-3', {
+  about: 'In act 3, with the jelly up on the widest furniture top 25 to 70 cm high, a Praying mantis released on the floor 50 cm off climbs a side (body flat to it, nose up), gets onto the top within 30 s without starting a swat on the way up, and comes within 20 cm of the jelly.',
+  act: 3,
+  setup() {},
+  play() {
+    setupFight({ bubbles: false, lash: false });
+    const { enemies, run } = G(), C = enemies.nav.climb, L = enemies.nav.levels[0];
+    let at = null, most = 0;
+    for (const T of C.tops) for (let k = 0; k < T.n; k++) {
+      const h = T.floor[k] - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]);
+      if (!(h > 0.25 && h < 0.7)) continue;
+      let n = 0;
+      for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) if (Math.abs(T.floor[k + di + dj * T.nx] - T.floor[k]) < 0.01) n++;
+      if (n > most) { most = n; at = V(T.x0 + (k % T.nx + 0.5) * 0.05, T.floor[k], T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05); }
+    }
+    tp(at.x, at.y + 0.05, at.z, 0); holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const n = C.floods; step(120, () => C.floods > n && !C.job);
+    const P = G().player.position.clone(); let from = null;
+    for (let a = 0; a < 64 && !from; a++) {
+      const x = P.x + Math.cos(a * 0.7) * 0.5, z = P.z + Math.sin(a * 0.7) * 0.5;
+      if (C.dist(x, L.y, z, CONTENT.enemies.mantis.r) < Infinity && run.world.cast(V(x, 0.1, z), V(0, -1, 0), 0.2)) from = V(x, 0, z);
+    }
+    if (!from) return ok(false, { error: 'no floor spot the climb flood reaches' });
+    const e = spawn('mantis', from, { hp: 1e7 }); e.noticeT = 0;
+    let pitched = false, swatOnSide = false, top = false, near = Infinity;
+    step(30 * 60, () => {
+      if (e.root.rotation.x < -1.2) pitched = true;
+      if (e.climb && e.atk && e.atk.phase !== 'idle') swatOnSide = true;
+      if (Math.abs(e.pos.y - P.y) < 0.04 && !e.climb) { top = true; near = Math.min(near, Math.hypot(e.pos.x - P.x, e.pos.z - P.z)); }
+      return top && near < 0.2;
+    });
+    enemies.kill(e, true);
+    return ok(top && pitched && !swatOnSide && near < 0.2, { top, pitched, swatOnSide, near: +near.toFixed(2), tableAt: +P.y.toFixed(2) });
+  },
+});

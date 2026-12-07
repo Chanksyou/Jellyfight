@@ -133,7 +133,7 @@ enemy "firefly" name="Firefly" hp=700 r=0.036 dmg=2 xp=12 model="firefly" {
 }
 
 // Act 3 (from 0:45): the praying mantis stalks after you on four legs, its forelegs folded.
-// Up close it rears up, forelegs raised and opened (that's the only warning: nothing on the floor),
+// It climbs furniture after you, slowly, so a bed or desk is no rest from it. Up close it rears up, forelegs raised and opened (that's the only warning: nothing on the floor),
 // then lunges and snaps them shut across a wedge in front of it, reaching a little farther than a
 // house fly's poke.
 // When it dies, the worm that was living inside it takes its place.
@@ -141,6 +141,7 @@ enemy "mantis" name="Praying mantis" hp=200 r=0.05 dmg=2 xp=10 model="mantis" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     attack-motion "swipe" tier="heavy"
     chase 0.4 sway=0.25 stalk=0.85 rush=0.8 rushx=1.5 lead=1.2   // a slow sway as it stalks, then a quick rush over the last stretch, and it cuts you off
+    climbs 0.12                      // up on a bed or desk is no rest from it: it runs to a side and up, slowly
     swat range=0.3 windup=0.5 reach=0.2 arc=120 dmg=4 rest=0.5 every=1
     hatch "worm"
 }
