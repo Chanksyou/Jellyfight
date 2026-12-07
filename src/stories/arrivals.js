@@ -127,8 +127,8 @@ story('spawn/act-1-fills-more-slowly', {
   play() {
     const { run } = G(), W = CONTENT.waves, asks = () => { run.spawnAcc = 0; run.t = 180; run.spawnWaves(1); return run.spawnAcc; };
     const act1 = asks(), more = run.mods.moreBugs * (run.stage.bugs || 1);
-    run.stage = { ...run.stage, id: 2 }; const act2 = asks();
-    run.stage = { ...run.stage, id: 3 }; const act3 = asks();
+    stub(run, 'stage', { ...run.stage, id: 2 }); const act2 = asks();
+    stub(run, 'stage', { ...run.stage, id: 3 }); const act3 = asks();
     // acts 2 and 3 ask for 85% of the plain rate and its climb (content/waves.kdl `spawning act=2` / `act=3`), caps unchanged
     const cut = (a) => Math.abs(W.byAct[a].rate - 0.22 * 0.85) < 1e-9 && Math.abs(W.byAct[a].grow - 0.0022 * 0.85) < 1e-9;
     return ok(Math.abs(act1 - (0.22 + 0.0015 * 180) * more) < 1e-6 && Math.abs(act2 - (W.byAct[2].rate + W.byAct[2].grow * 180) * more) < 1e-6

@@ -1,9 +1,10 @@
 // Fliers circle the jelly their own way (the hover word's `swap` and `jerk`). The House fly keeps its old path.
 import { seededRandom, seedFor } from '../story-random.mjs';
-import { G, V, fresh, holdJelly, ok, spawn, step, story, stub, tp } from './kit.js';
+import { G, V, fresh, holdJelly, ok, prebuilt, spawn, step, story, stub, tp } from './kit.js';
 
 // the House fly's path on a fixed seed with the jelly held still: where it is every half second for 8 s, in mm
 export function housePath() {
+  prebuilt(['housefly']);   // its model built before the seed (a first build draws on Math.random; the act may not warm it)
   const real = Math.random;
   Math.random = seededRandom(seedFor('house-fly-path'));
   try {
