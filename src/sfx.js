@@ -1018,6 +1018,18 @@ export const sfx = {
   treasure() { if (!ready()) return; if (sample('treasure-pickup', { urgent: true })) return; [0, 7, 12, 16, 19].forEach((s, i) => tone('sine', 660 * Math.pow(2, s / 12), 660 * Math.pow(2, s / 12), 0.25, 0.1, i * 0.06)); },
   // the menus and reward screens (ui.js, creator.js, main.js): small and soft
   tap() { if (!ready() || !gap('tap', 40)) return; if (sample('menu-tap')) return; tone('sine', 900 * jitter(0.04), 640, 0.05, 0.05); },
+  // subtle blown-glass UI micro-interaction cues (ui-juice.js): pitch-tiered hover chime & droplet press
+  uiHover(tier = 0) {
+    if (!ready() || !gap('uiHover', 45)) return;
+    const f = 980 * Math.pow(2, ([0, 2, 4, 7][Math.max(0, Math.min(3, tier))] || 0) / 12) * jitter(0.03);
+    tone('sine', f, f * 1.06, 0.045, 0.022);
+  },
+  uiPress(primary = false) {
+    if (!ready() || !gap('uiPress', 50)) return;
+    const f = (primary ? 540 : 720) * jitter(0.04);
+    tone('triangle', f, f * (primary ? 1.45 : 0.86), primary ? 0.085 : 0.055, primary ? 0.055 : 0.035);
+    if (primary) tone('sine', f * 2, f * 2.15, 0.09, 0.028, 0.02);
+  },
   deal(delay = 0) { if (!ready()) return; noise(2600 * jitter(0.1), 1.2, 0.09, 0.035, 'bandpass', delay, 900); },
   // a pick card landing, grander the rarer: tier 0 Common … 3 Legendary
   reveal(tier = 0, delay = 0) {

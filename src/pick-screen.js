@@ -74,13 +74,19 @@ const CSS = `
 /* --- Roster Grid (right column) --- */
 #type-pick .tp-roster { max-height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px; -webkit-overflow-scrolling: touch; }
 #type-pick .tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--ui-space-3); align-content: start; }
-#type-pick .tp-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; padding: 7px;
+#type-pick .tp-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; padding: 7px;
   min-width: var(--ui-target); min-height: var(--ui-target); border: 2px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m);
   background: radial-gradient(100% 65% at 50% 0%, var(--ui-glass-caustic), transparent 65%), var(--ui-panel); color: var(--ui-ink);
   box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 6px 16px var(--ui-shade);
   font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); cursor: pointer; touch-action: manipulation;
-  transition: transform var(--ui-fast) var(--ui-ease-arrive), border-color var(--ui-fast), box-shadow var(--ui-fast), background-color var(--ui-fast); }
-#type-pick .tp-tile:active { transform: scale(.96); }
+  transition: transform var(--ui-fast) var(--ui-ease-arrive), opacity var(--ui-fast) var(--ui-ease-settle), border-color var(--ui-fast), background-color var(--ui-fast); }
+#type-pick .tp-tile:active { transform: translateY(2px) scale(1.03, .92); }
+@media (hover: hover) {
+  #type-pick .tp-grid:has(.tp-tile:hover) .tp-tile:not(:hover) { opacity: .82; }
+  #type-pick .tp-tile:hover { transform: translateY(-3px) scale(1.03); border-color: var(--ui-mint); }
+}
+body.calm #type-pick .tp-tile { transition-property: opacity, border-color, background-color; }
+body.calm #type-pick .tp-tile:hover, body.calm #type-pick .tp-tile:active { transform: none; }
 #type-pick .tp-tile:focus-visible { outline: 2px solid var(--ui-mint); outline-offset: 2px; }
 #type-pick .tp-tile.on { border-color: var(--tile-accent, var(--ui-mint)); background: color-mix(in srgb, var(--tile-accent, var(--ui-mint)) 16%, var(--ui-panel));
   box-shadow: 0 0 0 1px var(--tile-accent, var(--ui-mint)), 0 6px 18px color-mix(in srgb, var(--tile-accent, var(--ui-mint)) 28%, transparent); }

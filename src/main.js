@@ -52,12 +52,13 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v855';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v857';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
 import { UI } from './ui.js';
+import { initUiJuice } from './ui-juice.js';
 import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
 import { CloudSave, showCode, keepStorage } from './cloud-save.js';
@@ -274,6 +275,7 @@ hud.mount(ui);
 const fx = new Fx(scene, camera);
 fx.mount(ui);
 const menus = new UI(ui);
+initUiJuice();
 const creator = new Creator({
   onChange: (l) => applyLook(l, true),
   onDone: (l) => { saveLook(l); closeCreator(); },

@@ -67,6 +67,8 @@
   --ui-ease-settle: cubic-bezier(.2, 0, 0, 1);        /* heavy or hostile things: no overshoot */
   --ui-ease-float: cubic-bezier(.37, 0, .63, 1);      /* ambient loops: a sine */
   --ui-stagger: 60ms;                                 /* gap between things dealt in one after another */
+  --ui-ripple: 320ms;                                 /* tap/click glass droplet ring duration */
+  --ui-swirl: 8.5s;                                   /* continuous molten-honey swirl inside primary amber glass buttons */
   /* --ui-ease-in / --ui-ease-out are the old names, kept so nothing breaks: new code uses the names above */
   --ui-ease-in: var(--ui-ease-arrive);
   --ui-ease-out: var(--ui-ease-leave);
@@ -93,6 +95,8 @@
   --spin-upgrade: 600ms;       /* three of a kind: the chosen reel rolls again for this long */
   --spin-upgrade-cells: 6;     /* ... past this many filler cells */
   --spin-calm-hold: 600ms;     /* Reduce effects: the landed machine shows this long before the cards */
+  --spin-anticipation: 130ms;  /* cabinet dissolves while winning tiles pulse before morphing into cards */
+  --spin-handoff: 360ms;       /* FLIP arc expansion from each winning reel cell into its full card */
 }
 
 :root {
@@ -1948,6 +1952,10 @@
   min-height: var(--ui-target); background-color: var(--ui-glass); color: var(--ui-ink); border-color: var(--ui-glass-rim);
   border-image: url("../assets/ui/btn-glass.webp") 66 78 fill / 22px 26px stretch;
   font: 600 var(--ui-size-body)/1.1 var(--ui-font-text); text-shadow: 0 1px 3px var(--ui-shade); box-shadow: 0 6px 16px var(--ui-shade);
+}
+#g-over .resume:not([hidden]) + .play::before {
+  opacity: .44; animation-duration: calc(var(--ui-swirl, 8.5s) * 1.18);
+  background: conic-gradient(from 0deg, #b8f6ff5c 0deg, transparent 62deg, #38b6ff52 130deg, #dffbff68 190deg, transparent 255deg, #2b8dff48 315deg, #b8f6ff5c 360deg);
 }
 @media (hover: hover) { #g-over .resume:not([hidden]) + .play:hover { background-color: var(--ui-glass-strong); filter: brightness(1.12); } }
 #g-over .menu-tiles { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
