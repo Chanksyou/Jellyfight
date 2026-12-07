@@ -21,21 +21,26 @@ body.touch #hud .combo { top: 30%; right: calc(env(safe-area-inset-right, 0px) +
 
 /* vitals: the level ring, the Health bar with its number (and the Shield's bar after it), a thin XP bar under it */
 #hud .tl { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 18px); top: calc(env(safe-area-inset-top, 0px) + 16px); display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; width: 340px; }
-#hud .lvl { position: relative; grid-row: span 2; box-sizing: border-box; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 600 22px/1 var(--ui-font-display);
-  background: var(--ui-panel); border: 3px solid var(--ui-xp); box-shadow: 0 2px 8px var(--ui-shade); color: var(--ui-ink); font-variant-numeric: tabular-nums; }
-/* the bars are the kit's .ui-bar (track, outline and --fill colour by data-kind); the HUD sets their sizes */
-#hud .bar { height: 20px; box-shadow: 0 2px 8px var(--ui-shade); }
+#hud .lvl {
+  position: relative; grid-row: span 2; box-sizing: border-box; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font: 600 22px/1 var(--ui-font-display);
+  background: radial-gradient(circle at 32% 24%, var(--ui-glass-spec), transparent 48%), radial-gradient(circle at 50% 80%, var(--ui-glass-caustic), transparent 62%), var(--ui-panel-raised);
+  border: 3px solid var(--ui-xp); box-shadow: inset 0 1px 2px var(--ui-glass-spec), 0 0 14px -4px var(--ui-xp), 0 4px 12px var(--ui-shade);
+  color: var(--ui-ink); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px var(--ui-shade);
+}
+/* the bars are the kit's .ui-bar (blown-glass capillary tube); the HUD sets their sizes */
+#hud .bar { height: 20px; box-shadow: inset 0 2px 5px var(--ui-shade), 0 4px 12px var(--ui-shade); }
 #hud .bar > i { transition: transform var(--ui-fast) ease-out; }
-#hud .moist.low { --fill: var(--hp-critical-color); }
+#hud .moist.low { --fill: var(--hp-critical-color); --fill-lo: #9c162b; }
 #hud .player-health { position: relative; min-width: 0; transform-origin: center; }
 #hud .player-health .hp-fill { transition: transform var(--ui-fast) ease-out; }
 #hud .player-health .hp-trail { position: absolute; inset: 0; background: var(--hp-trail-color); transform-origin: left; transition: transform var(--hp-drain) ease-out; }
 /* the liquid edge rides a full-width track moved by translateX (the fill's own share), so it never moves by left */
 #hud .player-health .hp-edge-track { position: absolute; inset: 0; transition: transform var(--ui-fast) ease-out; pointer-events: none; }
-#hud .player-health .hp-edge { position: absolute; left: 0; top: 50%; width: 10px; height: 110%; border-radius: 50%; background: var(--ui-ink); opacity: .45; transform: translate(-50%, -50%); }
+#hud .player-health .hp-edge { position: absolute; left: 0; top: 50%; width: 10px; height: 110%; border-radius: 50%; background: radial-gradient(circle, #ffffff, var(--ui-mint) 65%, transparent); opacity: .7; transform: translate(-50%, -50%); }
 /* glows are pre-painted layers whose opacity moves (a box-shadow that changes repaints every frame on a phone):
    .hp-glow breathes at low Health, .hp-flash flashes once (healing mint, going low red; --flash) */
-#hud .player-health :is(.hp-glow, .hp-flash) { position: absolute; inset: 0; border-radius: var(--ui-radius-s); opacity: 0; pointer-events: none; }
+#hud .player-health :is(.hp-glow, .hp-flash) { position: absolute; inset: 0; border-radius: var(--ui-radius-pill); opacity: 0; pointer-events: none; }
 #hud .player-health .hp-glow { box-shadow: 0 0 0 2px var(--hp-critical-color), 0 0 12px var(--hp-critical-color); }
 #hud .player-health .hp-flash { box-shadow: 0 0 0 2px var(--flash, var(--hp-heal-color)), 0 0 16px var(--flash, var(--hp-heal-color)); }
 #hud .player-health .hp-warning { display: none; position: absolute; left: 7px; top: 50%; transform: translateY(-50%); font: 800 var(--ui-size-label)/1 var(--ui-font-text); text-shadow: var(--hud-outline); }
@@ -61,7 +66,7 @@ body.calm #hud .player-health.critical .hp-glow { animation: none; opacity: .7; 
   #hud :is(.bar > i, .hp-trail, .hp-edge-track) { transition: none !important; }
   #hud .player-health.critical .hp-glow { animation: none; opacity: .7; }
 }
-#hud .hpn { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font: 700 var(--ui-size-label)/1 var(--ui-font-text); font-variant-numeric: tabular-nums; text-shadow: var(--hud-outline); }
+#hud .hpn { position: absolute; z-index: 1; right: 9px; top: 50%; transform: translateY(-50%); font: 700 var(--ui-size-label)/1 var(--ui-font-text); font-variant-numeric: tabular-nums; text-shadow: var(--hud-outline); }
 /* the Shield: its own bar right after Health's, a little longer for every point of Shield (setShield) */
 #hud .vit { position: relative; display: flex; gap: 3px; min-width: 0; }
 #hud .vit .player-health { flex: 1; }
@@ -75,16 +80,20 @@ body.calm #hud .player-health.critical .hp-glow { animation: none; opacity: .7; 
 /* the Shield's flash (broken red, full white; --flash): an inset glow, since the bar clips what's outside it */
 #hud .shield-bar .sh-flash { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none;
   box-shadow: inset 0 0 0 2px var(--flash, var(--ui-ink)), inset 0 0 10px var(--flash, var(--ui-ink)); }
-#hud .shn { position: absolute; inset: 0; display: grid; place-items: center; font: 800 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-deep); }
+#hud .shn { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; font: 800 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-deep); }
 #hud .shield-bar.empty .shn { color: var(--ui-ink); text-shadow: var(--hud-outline); }
 @media (prefers-reduced-motion: reduce) { #hud .shield-bar.charging > i::after { animation: none; opacity: 0; } }
 body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
-#hud .xp { height: 10px; margin-top: 6px; }
+#hud .xp { height: 11px; margin-top: 6px; }
 #hud .xp-flash { position: absolute; inset: 0; background: var(--ui-ink); opacity: 0; pointer-events: none; }
-/* Treasures taken: a glass tile each, with how many in a badge on its corner */
+/* Treasures taken: beveled smoked-glass specimen tiles, with how many in a badge on its corner */
 #hud .items { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
-#hud .items span { position: relative; box-sizing: border-box; width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px;
-  background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-s); }
+#hud .items span {
+  position: relative; box-sizing: border-box; width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px;
+  background: radial-gradient(circle at 30% 20%, #ffffff26, transparent 55%), var(--ui-panel);
+  border: 1px solid var(--ui-glass-rim); border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 3px 8px var(--ui-shade);
+}
 #hud .items span b { font-weight: 400; }
 #hud .items sub { position: absolute; right: -5px; bottom: -5px; z-index: 1; box-sizing: border-box; min-width: 18px; padding: 0 4px; border-radius: var(--ui-radius-pill);
   background: var(--ui-deep); border: 1px solid var(--ui-line); font: 700 var(--ui-size-label)/15px var(--ui-font-text); font-variant-numeric: tabular-nums; text-align: center; color: var(--ui-ink); }

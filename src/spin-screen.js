@@ -48,49 +48,76 @@ const CSS = `
 .jf-spin { --cell: var(--spin-cell, 74px); --reel: calc(var(--cell) * var(--spin-reel, 2.05)); --gap: calc(var(--cell) * .11);
   position: relative; display: grid; justify-items: center; gap: var(--gap); width: 100%; box-sizing: border-box; padding: 10px var(--ui-space-2) 0; }
 .jf-spin.four { --reel: calc(var(--cell) * var(--spin-reel-four, 1.65)); }
-/* the sign: the pick's title under a row of pearls */
-.jf-spin .sp-sign { position: relative; padding: 4px 40px 6px; border-radius: var(--ui-radius-pill); background: linear-gradient(#24406a, #14284a);
-  border: 2px solid var(--ui-gold-deep); box-shadow: 0 0 0 3px var(--ui-deep), 0 0 28px -6px var(--ui-gold); }
-.jf-spin .sp-sign h2 { font-size: var(--ui-size-title); color: var(--ui-gold); text-shadow: 0 0 14px color-mix(in srgb, var(--ui-gold) 55%, transparent); }
+/* the sign: smoked-glass marquee studded with iridescent mother-of-pearl bulbs */
+.jf-spin .sp-sign {
+  position: relative; padding: 6px 42px 8px; border-radius: var(--ui-radius-pill);
+  background: radial-gradient(100% 80% at 50% 0%, #ffffff1f, transparent 60%), linear-gradient(#1a3154, #0a182d);
+  border: 2px solid var(--ui-gold);
+  box-shadow: inset 0 1px 1px var(--ui-glass-spec), 0 0 0 3px var(--ui-deep), 0 0 30px -4px color-mix(in srgb, var(--ui-gold) 70%, transparent);
+}
+.jf-spin .sp-sign h2 { font-size: var(--ui-size-title); color: var(--ui-gold); text-shadow: 0 0 16px color-mix(in srgb, var(--ui-gold) 60%, transparent), 0 2px 4px var(--ui-shade); }
 .jf-spin .sp-sign p { margin: 0; min-height: 1.2em; font: 500 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); }
 .jf-spin .sp-bulbs { position: absolute; inset: -7px 18px auto; display: flex; justify-content: space-between; pointer-events: none; }
 .jf-spin .sp-bulbs.low { inset: auto 18px -7px; }
-.jf-spin .sp-bulbs i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffe9a0 45%, var(--ui-gold-deep)); box-shadow: 0 0 8px var(--ui-gold); }
-.jf-spin .sp-bulbs i:nth-child(even) { opacity: .45; box-shadow: none; }
-/* the cabinet: a tank of night water with a gold rim */
-.jf-spin .sp-cab { position: relative; display: flex; align-items: stretch; gap: var(--gap); max-width: 100%; box-sizing: border-box; padding: var(--gap); border-radius: 22px;
-  border: 2px solid var(--ui-gold-deep); background: linear-gradient(var(--ui-panel-raised), #0f2038); box-shadow: 0 0 0 3px var(--ui-deep), 0 18px 40px #000a, inset 0 1px 0 #ffffff22; }
-/* Luck: the number, and each rarity's chance on one reel without it and with it */
-.jf-spin .sp-luck { flex: 0 1 calc(var(--cell) * 2.4); min-width: 0; box-sizing: border-box; padding: var(--ui-space-2) 10px; border-radius: var(--ui-radius-m);
-  background: color-mix(in srgb, var(--ui-deep) 67%, transparent); border: 1px solid var(--ui-line); display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.jf-spin .sp-bulbs i {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffffff, #e8fffb 42%, #d8b8ff 72%, var(--ui-gold-deep));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ui-gold) 85%, #fff);
+}
+.jf-spin .sp-bulbs i:nth-child(even) { opacity: .48; box-shadow: none; }
+/* the cabinet: beveled smoked-indigo art-glass aquarium housing with honey-gold blown-glass trim */
+.jf-spin .sp-cab {
+  position: relative; display: flex; align-items: stretch; gap: var(--gap); max-width: 100%; box-sizing: border-box; padding: calc(var(--gap) + 6px); border-radius: 24px;
+  border: 2px solid var(--ui-gold-deep);
+  background: url("./assets/ui/caustic-wash.webp") 0 0 / 220px repeat, linear-gradient(170deg, #132846f0, #071224f5);
+  border-image: url("./assets/ui/spin-cabinet.webp") 62 fill / 22px stretch;
+  box-shadow: 0 0 0 2px var(--ui-deep), 0 22px 48px #000c, inset 0 1px 0 var(--ui-glass-spec);
+}
+/* Luck: recessed smoked-glass gauge chamber with glowing liquid odds bars */
+.jf-spin .sp-luck {
+  flex: 0 1 calc(var(--cell) * 2.4); min-width: 0; box-sizing: border-box; padding: var(--ui-space-2) 10px; border-radius: var(--ui-radius-m);
+  background: linear-gradient(180deg, #06101ecc, #0c1d36b8); border: 1px solid var(--ui-glass-rim);
+  box-shadow: inset 0 2px 6px var(--ui-shade), inset 0 1px 0 #ffffff1c;
+  display: flex; flex-direction: column; gap: 5px; text-align: left;
+}
 .jf-spin .sp-luck .top { display: flex; align-items: center; gap: var(--ui-space-2); }
 .jf-spin .sp-luck .clover { font-size: calc(var(--cell) * .32); line-height: 1; }
 .jf-spin .sp-luck .lab { display: block; font: 600 var(--ui-size-label)/1.1 var(--ui-font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-ink-dim); }
-.jf-spin .sp-luck .num { display: block; font: 600 calc(var(--ui-size-title) * 1.05)/1 var(--ui-font-display); color: var(--ui-mint); }
+.jf-spin .sp-luck .num { display: block; font: 600 calc(var(--ui-size-title) * 1.05)/1 var(--ui-font-display); color: var(--ui-mint); text-shadow: 0 0 12px color-mix(in srgb, var(--ui-mint) 45%, transparent); }
 .jf-spin .sp-odds { display: grid; gap: 4px; margin-top: auto; }
 .jf-spin .sp-odd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 6px; font: 600 var(--ui-size-label)/1.15 var(--ui-font-text); }
 .jf-spin .sp-odd .n { color: var(--c); letter-spacing: .04em; text-transform: uppercase; }
 .jf-spin .sp-odd .v { font-variant-numeric: tabular-nums; color: var(--ui-ink-dim); white-space: nowrap; }
 .jf-spin .sp-odd .v b { color: var(--ui-mint); }
 .jf-spin .sp-odd .v.down b { color: var(--ui-ink); }
-.jf-spin .sp-odd .bar { flex-basis: 100%; position: relative; height: 6px; margin-top: 2px; border-radius: 3px; background: var(--ui-shade); overflow: hidden; }
-.jf-spin .sp-odd .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
-.jf-spin .sp-odd .bar .now { background: var(--c); }
+.jf-spin .sp-odd .bar { flex-basis: 100%; position: relative; height: 7px; margin-top: 2px; border-radius: 999px; background: var(--ui-shade); border: 1px solid #ffffff1a; overflow: hidden; }
+.jf-spin .sp-odd .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+.jf-spin .sp-odd .bar .now { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 65%, #061224), var(--c)); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 65%, transparent); }
 .jf-spin .sp-odd .bar .was { border-right: 2px solid var(--ui-deep); }
 .jf-spin .sp-boss { margin: auto 0 0; font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); color: var(--ui-legendary); }
-/* the reels: three rows each; the middle one is the payline */
+/* the reels: curved magnifying glass cylinders spinning opalescent resin tiles */
 .jf-spin .sp-reels { position: relative; display: flex; gap: var(--gap); padding: 0 14px; min-width: 0; }
-.jf-spin .sp-reel { position: relative; flex: 0 1 auto; width: var(--reel); min-width: 0; height: calc(var(--cell) * 3); overflow: hidden; border-radius: 12px; background: #081019; box-shadow: inset 0 0 0 1px #ffffff14; }
-.jf-spin .sp-reel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#060c14f0, #060c1400 26%, #060c1400 74%, #060c14f0); }
-.jf-spin .sp-reel.up { box-shadow: inset 0 0 0 1px #ffffff14, 0 0 0 2px var(--ui-gold), 0 0 24px color-mix(in srgb, var(--ui-gold) 55%, transparent); }
+.jf-spin .sp-reel {
+  position: relative; flex: 0 1 auto; width: var(--reel); min-width: 0; height: calc(var(--cell) * 3); overflow: hidden; border-radius: 14px;
+  background: #050c17; box-shadow: inset 0 0 0 1px var(--ui-glass-rim), 0 4px 16px var(--ui-shade);
+}
+.jf-spin .sp-reel::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url("./assets/ui/spin-reel-glass.webp") 0 0 / 100% 100% no-repeat;
+}
+.jf-spin .sp-reel.up { box-shadow: inset 0 0 0 1px var(--ui-glass-rim), 0 0 0 2px var(--ui-gold), 0 0 26px color-mix(in srgb, var(--ui-gold) 65%, transparent); }
 .jf-spin .sp-strip { position: absolute; inset: 0 0 auto; }
 .jf-spin .rolling .sp-strip { will-change: transform; }
 .jf-spin .sp-cell { --c: var(--ui-common); height: var(--cell); padding: 3px; box-sizing: border-box; }
 .jf-spin .sp-cell[data-r="rare"] { --c: var(--ui-rare); }
 .jf-spin .sp-cell[data-r="epic"] { --c: var(--ui-epic); }
 .jf-spin .sp-cell[data-r="legendary"] { --c: var(--ui-legendary); }
-.jf-spin .sp-cell > div { position: relative; height: 100%; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 0 8px; border-radius: 10px; text-align: left;
-  border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); background: linear-gradient(color-mix(in srgb, var(--c) 20%, var(--ui-panel-raised)), color-mix(in srgb, var(--c) 7%, var(--ui-deep))); }
+.jf-spin .sp-cell > div {
+  position: relative; height: 100%; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 0 8px; border-radius: 11px; text-align: left;
+  border: 2px solid color-mix(in srgb, var(--c) 76%, #ffffff22);
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--c) 30%, transparent), transparent 65%), linear-gradient(color-mix(in srgb, var(--c) 18%, var(--ui-panel-raised)), color-mix(in srgb, var(--c) 6%, var(--ui-deep)));
+  box-shadow: inset 0 1px 0 #ffffff40;
+}
 .jf-spin .sp-cell .ic { grid-row: span 2; font-size: calc(var(--cell) * .4); line-height: 1; }
 .jf-spin .sp-cell .r { align-self: end; font: 700 var(--ui-size-label)/1.1 var(--ui-font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
 .jf-spin .sp-cell .nm { align-self: start; font: 500 max(var(--ui-size-body), calc(var(--cell) * .17 * var(--ui-text-scale)))/1.1 var(--ui-font-display); color: var(--ui-ink);
@@ -106,31 +133,30 @@ const CSS = `
 .jf-spin.four .sp-cell .r { letter-spacing: 0; }
 .jf-spin.four .sp-cell .nm { font-size: max(var(--ui-size-label), calc(var(--cell) * .15 * var(--ui-text-scale))); }
 /* a reel at full speed: each cell is a streak of its rarity's colour (a class swap; only the strip moves) */
-.jf-spin .fast .sp-cell > div { grid-template-columns: 1fr; justify-items: center; opacity: .6; transform: scaleY(1.18); border-color: transparent;
+.jf-spin .fast .sp-cell > div { grid-template-columns: 1fr; justify-items: center; opacity: .6; transform: scaleY(1.18); border-color: transparent; box-shadow: none;
   background: linear-gradient(transparent, color-mix(in srgb, var(--c) 55%, transparent) 30%, color-mix(in srgb, var(--c) 55%, transparent) 70%, transparent); }
 .jf-spin .fast .sp-cell .ic { transform: scaleY(1.7); opacity: .75; grid-row: auto; }
 .jf-spin .fast .sp-cell :is(.r, .nm, .up) { display: none; }
 /* landed: the payline's card is lit, its neighbours dim but readable */
-.jf-spin .landed .sp-cell:not(.win) > div { opacity: .5; }
-.jf-spin .landed .sp-cell.win > div { border-color: var(--c); box-shadow: 0 0 22px -2px var(--c), inset 0 0 18px color-mix(in srgb, var(--c) 35%, transparent); }
+.jf-spin .landed .sp-cell:not(.win) > div { opacity: .48; }
+.jf-spin .landed .sp-cell.win > div { border-color: var(--c); box-shadow: inset 0 1px 1px #ffffff66, 0 0 24px -2px var(--c), inset 0 0 20px color-mix(in srgb, var(--c) 38%, transparent); }
 .jf-spin .sp-cell .up { position: absolute; right: 8px; top: -2px; transform: translateY(-50%); padding: 1px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-gold); color: var(--ui-gold-ink); font: 700 var(--ui-size-label)/1.25 var(--ui-font-text); white-space: nowrap; }
-.jf-spin .sp-payline { position: absolute; left: 0; right: 0; top: var(--cell); height: var(--cell); pointer-events: none; border-block: 2px solid color-mix(in srgb, var(--ui-gold) 33%, transparent); }
-.jf-spin .sp-payline::before, .jf-spin .sp-payline::after { content: ''; position: absolute; top: 50%; margin-top: -9px; border: 9px solid transparent; }
+.jf-spin .sp-payline { position: absolute; left: 0; right: 0; top: var(--cell); height: var(--cell); pointer-events: none; border-block: 2px solid color-mix(in srgb, var(--ui-gold) 52%, transparent); box-shadow: 0 0 18px -6px color-mix(in srgb, var(--ui-gold) 45%, transparent); }
+.jf-spin .sp-payline::before, .jf-spin .sp-payline::after { content: ''; position: absolute; top: 50%; margin-top: -9px; border: 9px solid transparent; filter: drop-shadow(0 0 6px var(--ui-gold)); }
 .jf-spin .sp-payline::before { left: 0; border-left-color: var(--ui-gold); }
 .jf-spin .sp-payline::after { right: 0; border-right-color: var(--ui-gold); }
-.jf-spin .bub { position: absolute; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ui-mint) 40%, transparent); background: radial-gradient(circle at 30% 30%, #ffffff55, transparent 60%); pointer-events: none; }
-/* the lever: a little jelly on a gold rod; it drops and springs back (transform only) */
-.jf-spin .sp-lever { position: relative; flex: 0 0 calc(var(--cell) * .8); }
-.jf-spin .sp-lever .slot { position: absolute; left: 50%; top: 14%; bottom: 14%; width: 12px; margin-left: -6px; border-radius: 6px; background: #060c14; box-shadow: inset 0 0 0 1px #ffffff1f; }
-.jf-spin .sp-lever .rod { position: absolute; left: 50%; top: 18%; height: 32%; width: 6px; margin-left: -3px; border-radius: 3px; transform-origin: 50% 100%; background: linear-gradient(90deg, #8a6a18, #ffe9a0, #8a6a18); }
-.jf-spin .sp-lever .hub { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a0, var(--ui-gold-deep)); box-shadow: 0 0 0 2px var(--ui-deep); }
-.jf-spin .sp-lever .knob { position: absolute; left: 50%; top: 18%; width: calc(var(--cell) * .62); height: calc(var(--cell) * .5); margin: calc(var(--cell) * -.3) 0 0 calc(var(--cell) * -.31);
-  border-radius: 50% 50% 42% 42% / 68% 68% 32% 32%; background: radial-gradient(circle at 35% 25%, #ffffffcc, var(--ui-mint) 35%, #3fb39a 90%); box-shadow: 0 0 20px color-mix(in srgb, var(--ui-mint) 65%, transparent); }
-.jf-spin .sp-lever .knob::before, .jf-spin .sp-lever .knob::after { content: ''; position: absolute; top: 52%; width: 5px; height: 5px; border-radius: 50%; background: var(--ui-deep); }
-.jf-spin .sp-lever .knob::before { left: 30%; }
-.jf-spin .sp-lever .knob::after { right: 30%; }
-.jf-spin .sp-lever .tent { position: absolute; left: 10%; right: 10%; top: 88%; height: 12px; border-radius: 0 0 6px 6px; opacity: .8;
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ui-mint) 67%, transparent) 0 3px, transparent 3px 9px); }
+.jf-spin .bub { position: absolute; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ui-mint) 48%, transparent); background: radial-gradient(circle at 30% 30%, #ffffff70, transparent 60%); pointer-events: none; }
+/* the lever: brushed-gold rod topped with a glowing blown-glass jellyfish orb (transform only) */
+.jf-spin .sp-lever { position: relative; flex: 0 0 calc(var(--cell) * .82); }
+.jf-spin .sp-lever .slot { position: absolute; left: 50%; top: 14%; bottom: 14%; width: 12px; margin-left: -6px; border-radius: 6px; background: #040912; box-shadow: inset 0 0 0 1px var(--ui-glass-rim); }
+.jf-spin .sp-lever .rod { position: absolute; left: 50%; top: 18%; height: 32%; width: 7px; margin-left: -3.5px; border-radius: 4px; transform-origin: 50% 100%; background: linear-gradient(90deg, #8a5610, #fff0b8, #d99326, #7a4b0b); box-shadow: 0 2px 6px var(--ui-shade); }
+.jf-spin .sp-lever .hub { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff4c8, var(--ui-gold) 45%, var(--ui-gold-deep)); box-shadow: 0 0 0 2px var(--ui-deep), 0 3px 8px var(--ui-shade); }
+.jf-spin .sp-lever .knob {
+  position: absolute; left: 50%; top: 16%; width: calc(var(--cell) * .72); height: calc(var(--cell) * .72); margin: calc(var(--cell) * -.36) 0 0 calc(var(--cell) * -.36);
+  background: url("./assets/ui/spin-lever-jelly.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ui-mint) 65%, transparent));
+}
+.jf-spin .sp-lever .knob::before, .jf-spin .sp-lever .knob::after, .jf-spin .sp-lever .tent { display: none; }
 /* the touch controls would show round the cabinet's edges: gone while the machine is up */
 body:has(.jf-modal .jf-spin) #touch { visibility: hidden; }
 .jf-spin .sp-foot { margin: 0; min-height: 1.6em; font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); }

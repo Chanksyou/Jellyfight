@@ -6,30 +6,35 @@
    anything hostile keeps its own --hostile-* colour further down. Sizes grow from a phone held
    sideways (390 px tall) to a desktop (720 px tall) and never go below 12 px. */
 :root {
-  --ui-deep: #0b1622;          /* the water behind every screen */
-  --ui-panel: #12233ae6;       /* a panel: solid and a little see-through (no backdrop blur: it costs phones) */
-  --ui-panel-raised: #1b3150;  /* a card or tile on a panel */
-  --ui-glass: #ffffff14;       /* a secondary button or tile at rest */
-  --ui-glass-strong: #ffffff26; /* ... hovered */
-  --ui-shade: #00000066;       /* shadows and empty bar tracks */
-  --ui-scrim: #0b1622b8;       /* behind a sheet */
-  --ui-ink: #e8f4f8;           /* text */
-  --ui-ink-dim: #a9bfcc;       /* secondary text */
-  --ui-line: #e8f4f82e;        /* hairlines and outlines */
-  --ui-mint: #a3f5d5;          /* yours, friendly, selected */
-  --ui-gold: #ffd46c;          /* the main action, rewards */
-  --ui-gold-ink: #2b1f00;      /* text on gold */
-  --ui-gold-deep: #b8891f;     /* the gold button's edge */
-  --ui-silver: #cfd8e3;        /* 2nd place on a board */
-  --ui-bronze: #d9915a;        /* 3rd place on a board */
-  --ui-health: #5fc8ff;
-  --ui-xp: #ffd46c;
-  --ui-shield: #9fe8ff;
-  --ui-boss: #ff6a55;          /* a boss's Health bar: hot, like everything hostile */
-  --ui-common: #c9d4de;        /* Treasure rarity frames and labels */
-  --ui-rare: #5fb6ff;
-  --ui-epic: #c58bff;
-  --ui-legendary: #ffb340;
+  --ui-deep: #07111f;          /* deeper midnight apartment-glass backdrop */
+  --ui-panel: #0e1c32eb;       /* smoked indigo art-glass body (no backdrop blur: it costs phones) */
+  --ui-panel-raised: #162b4a;  /* upper glass bevel catchlight */
+  --ui-glass: #9be8ff1a;       /* translucent sea-glass resting fill */
+  --ui-glass-strong: #9be8ff30; /* ... hovered */
+  --ui-shade: #0308128c;       /* deep glass shadows and empty bar tracks */
+  --ui-scrim: #060e1cb8;       /* behind a sheet */
+  --ui-ink: #f1fbff;           /* luminous pearl-white text */
+  --ui-ink-dim: #a9c7da;       /* misted sea-glass secondary text */
+  --ui-line: #b4ecff3d;        /* refractive glass rim hairline */
+  --ui-mint: #7ef7df;          /* yours, friendly, selected */
+  --ui-gold: #ffd46c;          /* the main action, rewards (kept exact for ui/kit) */
+  --ui-gold-ink: #291800;      /* warm espresso ink on molten amber glass */
+  --ui-gold-deep: #9c5d08;     /* caramelized amber glass base edge */
+  --ui-silver: #d6e4f0;        /* 2nd place on a board */
+  --ui-bronze: #e0985e;        /* 3rd place on a board */
+  --ui-health: #42e8ff;        /* glowing cyan-mint capillary fluid */
+  --ui-xp: #ffd46c;            /* molten liquid-gold XP filament */
+  --ui-shield: #b8f1ff;        /* frosted ice-glass shield tip */
+  --ui-boss: #ff5768;          /* a boss's Health bar: hot crimson-coral, like everything hostile */
+  --ui-common: #c9d8e6;        /* Treasure rarity frames and labels */
+  --ui-rare: #5fb6ff;          /* kept exact for ui/kit */
+  --ui-epic: #cf85ff;
+  --ui-legendary: #ffb838;
+  /* blown art-glass material accents */
+  --ui-glass-spec: #ffffff78;
+  --ui-glass-rim: #c4f6ff66;
+  --ui-glass-caustic: #56f0ff24;
+  --ui-glass-opal: #d99cff26;
 
   /* type: Fredoka for every heading (the title too), Inter for the rest (assets/fonts) */
   --ui-font-display: "Fredoka", "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
@@ -1912,29 +1917,39 @@
 .menu-jelly, .menu-jelly-caption { display: none; }
 #g-over:is(.menu-home, .menu-launching) {
   text-align: left; justify-items: start;
-  background: linear-gradient(90deg, #04132970 0%, #04132933 35%, transparent 65%, #04132918 100%);
+  background: linear-gradient(90deg, #040d1eb8 0%, #05112666 36%, transparent 62%, #040d1e18 100%);
 }
 #g-over:is(.menu-home, .menu-launching) > .menu-col {
   width: 47%; max-width: 610px; margin-left: 8%; padding-block: 30px; padding-inline: 0; align-items: flex-start;
 }
-#g-over h1 { text-shadow: 0 8px 35px #0005; transform-origin: left bottom; }
+#g-over h1 {
+  color: var(--ui-ink);
+  background: linear-gradient(175deg, #ffffff 0%, #d8f4ff 45%, #a8d8ff 82%, #d8c8ff 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px #030a18cc) drop-shadow(0 0 18px color-mix(in srgb, var(--ui-mint) 26%, transparent));
+  transform-origin: left bottom;
+}
 #g-over:is(.menu-home, .menu-launching) h1 { animation: menu-arrive var(--ui-slow) var(--ui-ease-arrive) both; }
-#g-over h1 span { color: var(--ui-mint); }
+#g-over h1 span {
+  background: linear-gradient(175deg, #e8fffb 0%, var(--ui-mint) 52%, #7cc8ff 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
 #g-over .menu-help summary { list-style: none; width: fit-content; color: var(--ui-ink); }
 #g-over .menu-help summary::-webkit-details-marker { display: none; }
 #g-over .menu-help-icon { display: inline-flex; }
 #g-over .menu-loop { max-width: 42ch; margin: var(--ui-space-2) 0 0; }
-#g-over .play, #g-over .resume { min-height: 56px; }
-#g-over .play { min-width: 200px; font-size: calc(var(--ui-size-heading) * 1.2); }
+#g-over .play, #g-over .resume { min-height: 58px; }
+#g-over .play { min-width: 212px; font-size: calc(var(--ui-size-heading) * 1.25); }
 #g-over .play:disabled { cursor: progress; }
-/* a run kept from a closed tab: Continue act N is the gold button, a new run's Play steps back */
+/* a run kept from a closed tab: Continue act N is the amber blown-glass button, a new run's Play steps back to sea-glass */
 #g-over .resume:not([hidden]) { flex-direction: column; gap: 2px; padding-block: 8px; }
-#g-over .resume small { font: 500 var(--ui-size-label)/1.2 var(--ui-font-text); opacity: .75; }
+#g-over .resume small { font: 500 var(--ui-size-label)/1.2 var(--ui-font-text); opacity: .78; }
 #g-over .resume:not([hidden]) + .play {
-  min-height: var(--ui-target); background: var(--ui-glass); color: var(--ui-ink); border-color: var(--ui-line);
-  font: 600 var(--ui-size-body)/1.1 var(--ui-font-text); box-shadow: none;
+  min-height: var(--ui-target); background-color: var(--ui-glass); color: var(--ui-ink); border-color: var(--ui-glass-rim);
+  border-image: url("../assets/ui/btn-glass.webp") 66 78 fill / 22px 26px stretch;
+  font: 600 var(--ui-size-body)/1.1 var(--ui-font-text); text-shadow: 0 1px 3px var(--ui-shade); box-shadow: 0 6px 16px var(--ui-shade);
 }
-@media (hover: hover) { #g-over .resume:not([hidden]) + .play:hover { background: var(--ui-glass-strong); filter: none; } }
+@media (hover: hover) { #g-over .resume:not([hidden]) + .play:hover { background-color: var(--ui-glass-strong); filter: brightness(1.12); } }
 #g-over .menu-tiles { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 #g-over .menu-tiles .ui-tile { width: 104px; min-height: 72px; text-align: center; }
 /* the tiles come in one after another under the title (backwards fill: once in, a press can still move them) */
@@ -1953,7 +1968,7 @@
   right: 7%; bottom: 13%; width: 39%; text-align: center;
 }
 #g-over:is(.menu-home, .menu-launching) .menu-greet {
-  margin: 0; font: 500 var(--ui-size-heading)/1.2 var(--ui-font-display); text-shadow: 0 1px 10px #000a;
+  margin: 0; font: 500 var(--ui-size-heading)/1.2 var(--ui-font-display); text-shadow: 0 2px 12px #020814cc;
 }
 #g-over:is(.menu-home, .menu-launching) button:focus-visible { outline: 2px solid var(--ui-mint); outline-offset: 5px; }
 #g-over:is(.menu-home, .menu-launching) .menu-jelly:active { transform: none; }

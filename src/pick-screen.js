@@ -31,19 +31,24 @@ const CSS = `
 #type-pick .tp-headline { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; }
 #type-pick .tp-count { flex: none; font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
 #type-pick .tp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: var(--ui-space-4); width: min(1480px, 100%); margin: 0 auto; align-items: center; }
-/* --- Spotlight (left column) --- */
-#type-pick .tp-spot { display: flex; flex-direction: column; align-self: center; max-height: 100%; box-sizing: border-box; min-height: 0; gap: var(--ui-space-3); padding: var(--ui-space-4);
-  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); border-radius: var(--ui-radius-m); background: var(--ui-panel);
-  box-shadow: 0 14px 44px var(--ui-shade), 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--accent) 16%, transparent);
-  touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+/* --- Spotlight (left column): beveled art-glass specimen showcase --- */
+#type-pick .tp-spot {
+  display: flex; flex-direction: column; align-self: center; max-height: 100%; box-sizing: border-box; min-height: 0; gap: var(--ui-space-3); padding: var(--ui-space-4);
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); border-radius: var(--ui-radius-m);
+  background: url("./assets/ui/caustic-wash.webp") 0 0 / 220px repeat, linear-gradient(168deg, var(--ui-panel-raised), var(--ui-panel));
+  border-image: url("./assets/ui/panel-glass.webp") 46 fill / 16px stretch;
+  box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 16px 46px var(--ui-shade), 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 42px color-mix(in srgb, var(--accent) 18%, transparent);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
 #type-pick .tp-spot-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); flex: none; }
-#type-pick .tp-name { margin: 0; color: var(--accent); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#type-pick .tp-name { margin: 0; color: var(--accent); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 10px var(--ui-shade); }
 #type-pick .tp-fav { flex: none; color: var(--ui-ink-dim); }
 #type-pick .tp-fav[aria-pressed="true"] { color: var(--ui-gold); border-color: color-mix(in srgb, var(--ui-gold) 65%, transparent); background: color-mix(in srgb, var(--ui-gold) 14%, var(--ui-glass)); }
 #type-pick .tp-fav[aria-pressed="true"] .ui-icon { fill: currentColor; }
 #type-pick .tp-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: var(--ui-space-4); }
 #type-pick .tp-art { --art: clamp(160px, min(24vw, 38vh), 320px); position: relative; flex: none; width: var(--art); height: var(--art);
-  border-radius: var(--ui-radius-m); overflow: hidden; border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); background: var(--ui-deep); }
+  border-radius: var(--ui-radius-m); overflow: hidden; border: 2px solid color-mix(in srgb, var(--accent) 62%, var(--ui-glass-rim)); background: var(--ui-deep);
+  box-shadow: inset 0 0 18px var(--ui-shade), 0 0 22px -6px color-mix(in srgb, var(--accent) 55%, transparent); }
 #type-pick .tp-spot.locked .tp-art { filter: grayscale(.9) brightness(.8); }
 #type-pick .tp-art img, #type-pick .tp-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
 #type-pick .tp-art img[hidden], #type-pick .tp-thumb img[hidden] { display: none; }
@@ -53,9 +58,9 @@ const CSS = `
 #type-pick .tp-art .tp-lock[hidden] { display: none; }
 #type-pick .tp-bars { flex: 1; min-width: 0; display: grid; gap: var(--ui-space-2); }
 #type-pick .tp-bar { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: var(--ui-space-2); font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
-#type-pick .tp-track { display: grid; grid-template-columns: repeat(${BAR_SEGMENTS}, 1fr); gap: 2px; height: 14px; }
-#type-pick .tp-seg { border-radius: 3px; background: var(--ui-glass-strong); }
-#type-pick .tp-seg.on { background: var(--ui-mint); }
+#type-pick .tp-track { display: grid; grid-template-columns: repeat(${BAR_SEGMENTS}, 1fr); gap: 3px; height: 14px; }
+#type-pick .tp-seg { border-radius: 4px; background: var(--ui-shade); border: 1px solid #ffffff16; }
+#type-pick .tp-seg.on { background: linear-gradient(180deg, #d8fff7, var(--ui-mint) 55%, #2bb8a8); border-color: #ffffff55; box-shadow: 0 0 8px -2px var(--ui-mint); }
 #type-pick .tp-panel { flex: none; display: flex; flex-direction: column; gap: var(--ui-space-2); }
 #type-pick .tp-diff { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
 #type-pick .tp-diff:empty { display: none; }
@@ -70,7 +75,9 @@ const CSS = `
 #type-pick .tp-roster { max-height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px; -webkit-overflow-scrolling: touch; }
 #type-pick .tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--ui-space-3); align-content: start; }
 #type-pick .tp-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; padding: 7px;
-  min-width: var(--ui-target); min-height: var(--ui-target); border: 2px solid var(--ui-line); border-radius: var(--ui-radius-m); background: var(--ui-panel); color: var(--ui-ink);
+  min-width: var(--ui-target); min-height: var(--ui-target); border: 2px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m);
+  background: radial-gradient(100% 65% at 50% 0%, var(--ui-glass-caustic), transparent 65%), var(--ui-panel); color: var(--ui-ink);
+  box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 6px 16px var(--ui-shade);
   font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); cursor: pointer; touch-action: manipulation;
   transition: transform var(--ui-fast) var(--ui-ease-arrive), border-color var(--ui-fast), box-shadow var(--ui-fast), background-color var(--ui-fast); }
 #type-pick .tp-tile:active { transform: scale(.96); }

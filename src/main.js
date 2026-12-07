@@ -130,14 +130,14 @@ ui.innerHTML = `
   #g-over .ps-stat { display: flex; justify-content: space-between; gap: var(--ui-space-2); font: 400 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink-dim); }
   #g-over .ps-stat b { font-weight: 700; color: var(--ui-ink); white-space: nowrap; }
   #g-over .ps-items { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
-  #g-over .ps-item { position: relative; display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; background: var(--ui-glass); border-radius: var(--ui-radius-s); }
+  #g-over .ps-item { position: relative; display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; background: radial-gradient(circle at 30% 20%, #ffffff26, transparent 55%), var(--ui-glass); border: 1px solid var(--ui-glass-rim); border-radius: 10px; box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
   #g-over .ps-item sub { position: absolute; right: 2px; bottom: 0; font: 700 var(--ui-size-label)/1 var(--ui-font-text); text-shadow: 0 1px 2px var(--ui-shade); }
   /* the pause menu's list of what you carry (treasure-bag.js) */
   #g-over .g-bag { width: 100%; text-align: left; }
   #g-over .g-bag:empty, #g-over:is(.menu-home, .menu-launching, .cont) .g-bag { display: none; }
   #g-over .g-bag h2 { margin: 0 0 var(--ui-space-2); text-align: center; font: 500 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .g-bag .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--ui-space-2); }
-  #g-over .g-bag .t { display: flex; gap: var(--ui-space-3); align-items: flex-start; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-m); padding: var(--ui-space-2) var(--ui-space-3); }
+  #g-over .g-bag .t { display: flex; gap: var(--ui-space-3); align-items: flex-start; background: radial-gradient(100% 70% at 50% 0%, var(--ui-glass-caustic), transparent 65%), var(--ui-panel); border: 1px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m); padding: var(--ui-space-2) var(--ui-space-3); box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 6px 16px var(--ui-shade); }
   #g-over .g-bag .i { font-size: 24px; font-weight: 400; line-height: 1.1; }
   #g-over .g-bag .t > div { min-width: 0; flex: 1; }
   #g-over .g-bag .n { font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); }
