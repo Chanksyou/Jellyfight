@@ -1,0 +1,1 @@
+makes sofas, beds, and especially sofa and bed pillows noticeably more malleable with deeper squish, outward side bulge, soft crease shading, plush spring-back, and gentle continuous give while the jelly rests on them.

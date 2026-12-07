@@ -747,36 +747,47 @@ const softPoints = (piece) => {   // [world position, mesh] of every vertex mark
   return out;
 };
 story('ambient/soft-things-dent-where-the-jelly-lands', {
-  about: "A landing on a soft thing (the sofa, a pillow) presses it in a few millimetres round the landing, deepest for a long fall, and it springs back in about half a second; the Mushroom and Mustard pillows (Elite spots) and hard things don't give; Reduce effects holds the rest pose.",
+  about: "A landing on a soft thing presses it in around the landing (pillows much deeper and wider than the sofa, puffing outward at their sides), holds a gentle impression while the jelly rests on it, and springs back once it leaves; the Mushroom and Mustard pillows (Elite spots) and hard things don't give; Reduce effects holds the rest pose.",
   setup() { fresh({ elites: false }); },
   play() {
     return moving((ambient) => {
       const soft = marked('soft').map((p) => baseName(p.name)), sofa = marked('soft').find((p) => baseName(p.name) === 'Corduroy_sofa');
-      if (!sofa) return ok(false, { soft });
+      const pillow = marked('soft').find((p) => baseName(p.name) === 'Blue_pillow');
+      if (!sofa || !pillow) return ok(false, { soft });
       const pts = softPoints(sofa), top = pts.reduce((a, b) => (b.p[1] > a.p[1] ? b : a)), at = V(...top.p);
-      const around = (r) => pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) < r), probeAll = (list) => probe(list.map((q) => ({ p: q.p, a: [2, 0] })));
+      const around = (r) => pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) < r);
+      const probeAt = (list, yMark = 0) => probe(list.map((q) => ({ p: q.p, n: [0, 1, 0], a: [2, yMark] })));
       const D = ambient.uniforms.ambientDent.value;
       drive(0.1);
       bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh });
-      drive(0.05);
-      const deep = Math.max(...probeAll(around(0.05)).map((o) => o.length()));
-      const farOff = Math.max(0, ...probeAll(pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) > 0.3).slice(0, 200)).map((o) => o.length()));
-      drive(1);
-      const after = D.w;
+      drive(0.12);   // right around peak squish
+      const deep = Math.max(...probeAt(around(0.05), 0).map((o) => -o.y));
+      const pillowDeep = Math.max(...probeAt(around(0.05), 1).map((o) => -o.y));
+      const sideBulge = probe([{ p: [at.x + 0.1, at.y, at.z], n: [1, 0, 0], a: [2, 1] }])[0].x;
+      const farOff = Math.max(0, ...probeAt(pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) > 0.5).slice(0, 200), 0).map((o) => o.length()));
+      drive(1.3);
+      const after = Math.abs(D.w);
+      // Resting weight while standing on a pillow holds a steady impression, then puffs back when leaving
+      let pilMesh = null; pillow.traverse((o) => { if (!pilMesh && o.isMesh && o.geometry.attributes.ambient?.getY(0) === 1) pilMesh = o; });
+      for (let i = 0; i < 30; i++) ambient.update(1 / 60, at, 0, pilMesh);
+      const resting = D.w;
+      drive(1.3);
+      const afterRest = Math.abs(D.w);
       bus.emit('land', { pos: at, drop: 0.01, mesh: top.mesh });   // a step, not a landing
       drive(0.05);
-      const stepped = D.w;
+      const stepped = Math.abs(D.w);
       const hard = G().APT.scene.getObjectByName('Glass_coffee_table');
       let hardMesh = null; hard?.traverse((o) => { if (!hardMesh && o.isMesh) hardMesh = o; });
       bus.emit('land', { pos: at, drop: 0.3, mesh: hardMesh });
       drive(0.05);
-      const onGlass = D.w;
+      const onGlass = Math.abs(D.w);
       const elites = ['Mushroom_pillow', 'Mustard_pillow'].map((n) => { let hit = false; G().APT.scene.traverse((o) => { if (baseName(o.name) === n && o.userData.ambient) hit = true; }); return hit; });
       const calm = ambient.calm; ambient.calm = () => true; drive(0.05);
       bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh }); drive(0.05);
       const held = D.w; ambient.calm = calm;
-      return ok(deep > 0.002 && deep <= 0.0041 && farOff === 0 && after < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && !elites.some(Boolean) && held === 0 && soft.length > 4,
-        { soft, deep, farOff, after, stepped, onGlass, elites, held });
+      return ok(deep > 0.015 && deep <= 0.026 && pillowDeep > deep * 1.4 && sideBulge > 0.005 && farOff === 0 && after < 1e-4
+        && resting > 0.004 && afterRest < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && !elites.some(Boolean) && held === 0 && soft.length > 4,
+        { soft, deep, pillowDeep, sideBulge, farOff, after, resting, afterRest, stepped, onGlass, elites, held });
     });
   },
 });

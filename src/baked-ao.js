@@ -144,7 +144,7 @@ let room = null;
 function roomShared(detailSize) {
   if (room) return room;
   const all = { ...uniforms, ...BAKED_LIGHT.uniforms, ...AMBIENT.uniforms, ...MIST.uniforms, detailSize };
-  const B = uniformBlock(ROOM_BLOCK, all, ['\nvarying vec3 vAoPos, vAoNormal;\nattribute vec2 lightUv;\nvarying vec2 vLightUv;' + AMBIENT_VERTEX, AO_FRAGMENT + LIGHT_FRAGMENT + MIST_GLSL + DETAIL_FRAGMENT]);
+  const B = uniformBlock(ROOM_BLOCK, all, ['\nvarying vec3 vAoPos, vAoNormal;\nattribute vec2 lightUv;\nvarying vec2 vLightUv;\nvarying float vDentShade;' + AMBIENT_VERTEX, 'varying float vDentShade;\n' + AO_FRAGMENT + LIGHT_FRAGMENT + MIST_GLSL + DETAIL_FRAGMENT]);
   room = { group: B.group, names: B.names, block: B.block, vertex: B.sources[0], fragment: B.sources[1], rest: B.rest };
   return room;
 }
@@ -169,6 +169,7 @@ function patch(shader) {
       #endif
       vAoPos = (modelMatrix * aoWorld).xyz;
       vec3 worldN = mat3(modelMatrix) * aoNormal;
+      vDentShade = ambientDentCrease(vAoPos, worldN);
       vec3 ambOff = ambientOffset(vAoPos, worldN);   // a plant's sway, a glass's shiver (ambient.js); zero at rest
       if (ambOff != vec3(0.0)) { mvPosition.xyz += mat3(viewMatrix) * ambOff; gl_Position = projectionMatrix * mvPosition; vAoPos += ambOff; }
       vLightUv = lightUv;
@@ -224,6 +225,11 @@ function patch(shader) {
           reflectedLight.indirectSpecular *= mix(1.0, smoothstep(0.0, 0.35, lbLum), iblBaked);
         }
         if (lb.w < 1.5) reflectedLight.directDiffuse += lbKeep;   // (the shell's bake has its own shadows)
+        if (vDentShade > 0.0) {
+          float ds = 1.0 - vDentShade;
+          reflectedLight.directDiffuse *= ds;
+          reflectedLight.indirectDiffuse *= ds;
+        }
       }
       #include <aomap_fragment>`)
     .replace('#include <fog_fragment>', `#include <fog_fragment>
