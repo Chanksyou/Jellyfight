@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v877 makes every vent's grille and catch circle 25% bigger (5.6 cm and 5 cm radius), so a vent is easier to find and step on; act 2's vanity toe-kick and recycling bin vents move 2 to 4 cm off the furniture to fit.
+
 v876 gives act 2 and 3 bugs small lifelike touches: a bug that has just come out lifts its nose while it notices you (the new head-up word), the House spider's front legs lift and feel ahead while it stands between bursts, the Ladybug flies a wobbling, uneven circle instead of a perfect ring (it still lands the same way), and the Stag beetle rolls more with each step.
 
 v875 stops the score server keeping the old scores table up to date, refuses the oldest run format, and clears day-old submit stamps. Fixes bugs going for a Jelly Mould's little jelly walking past it along the floor map to you: they now go straight at it, and its hits land there.
