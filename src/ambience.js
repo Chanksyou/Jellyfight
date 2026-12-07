@@ -163,6 +163,7 @@ export class Ambience {
   makeNoise() {
     const c = this.ctx, n = c.createBuffer(1, Math.floor(c.sampleRate * 4), c.sampleRate), d = n.getChannelData(0);
     let last = 0;
+    seed = 0x1b873593;   // the same noise every time, whatever ran before it in the page
     for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (rnd() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
     const lean = d[d.length - 1] - d[0];   // the ends meet: no click at the loop point
     for (let i = 0; i < d.length; i++) d[i] -= lean * i / d.length;

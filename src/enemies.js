@@ -294,7 +294,8 @@ export class Enemies {
     this.webGeo.computeVertexNormals();
     this.webMat = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.9, emissive: 0xffe8f4, emissiveIntensity: 0.55, toneMapped: false });
     this.frame = 0;
-    this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;   // the last bug attack start (the attack gap)
+    this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;
+    this._bonusAt = 0;   // a new run's first bonus flash isn't held by the last run's clock   // the last bug attack start (the attack gap)
     this._o = new THREE.Vector3();
     this._d = new THREE.Vector3();
     this._closeAt = new THREE.Vector3();
@@ -723,6 +724,7 @@ export class Enemies {
   clear() {
     this.passes.length = 0;
     this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;
+    this._bonusAt = 0;   // a new run's first bonus flash isn't held by the last run's clock
     this.nav?.reset();
     for (const e of this.list) {
       if (e.dead) continue; // Death effects own dead models until their own cleanup.

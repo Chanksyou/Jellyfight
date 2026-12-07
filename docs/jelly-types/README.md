@@ -4,16 +4,16 @@
 
 This folder is the whole plan for replacing Elements with jelly types. It is written to be fed to an orchestrator that hands each phase to a fresh worker agent. The decision behind it is `docs/adr/0002-jelly-types-replace-elements.md`.
 
-**Orchestrator: read this file and `STATUS.md`, nothing else.** Workers read their own phase file and what it names.
+**Orchestrator: read this file and `../archive/jelly-types/STATUS.md`, nothing else.** Workers read their own phase file and what it names.
 
 ## Files
 
 | File | Who reads it |
 | --- | --- |
 | `README.md` (this) | The orchestrator, and every worker (the rules section) |
-| `STATUS.md` | The orchestrator, at the start of every session |
+| `../archive/jelly-types/STATUS.md` | The orchestrator, at the start of every session |
 | `spec-core.md` | Every worker |
-| `phases/P<n>.md` | The one worker doing that phase |
+| `../archive/jelly-types/phases/P<n>.md` | The one worker doing that phase |
 | `types/<type>.md` | Workers on that type's phases |
 | `spec-pick-screen.md`, `spec-legendaries.md`, `spec-meta.md` | Workers on P5, P9, P10 |
 
@@ -61,15 +61,15 @@ About 17 pull requests in all.
 
 ## Rules for the orchestrator (these are what save credits)
 
-1. **One fresh worker per phase.** Its whole prompt is: "Do phase P<n> of the jelly types rework. Read `docs/jelly-types/phases/P<n>.md` and follow it." Add nothing. The files carry the context.
-2. **Never paste the spec, a diff or a log into a prompt or into your own context.** Read only each worker's handoff block (below) and `STATUS.md`.
+1. **One fresh worker per phase.** Its whole prompt is: "Do phase P<n> of the jelly types rework. Read `docs/archive/jelly-types/phases/P<n>.md` and follow it." Add nothing. The files carry the context.
+2. **Never paste the spec, a diff or a log into a prompt or into your own context.** Read only each worker's handoff block (below) and `../archive/jelly-types/STATUS.md`.
 3. **Start a phase only when everything it depends on is merged to main.** Workers branch from `origin/main`.
 4. **Don't re-plan.** If a worker reports the spec is wrong or unclear, stop that phase and ask the owner one question. Fix the spec file in a docs PR, then restart the phase with a fresh worker.
 5. **Stop losses.** End a worker and report to the owner if it: fails to get `Game checks` green after two fix attempts, grows past twice its size class, or wants to change something `spec-core.md` lists under "Not changing".
-6. **One review per PR,** by a fresh standard-model worker told: "Review PR #<n> against `docs/jelly-types/phases/P<n>.md` using `.claude/skills/ponytail-review/SKILL.md`. Read the diff and only the files it touches." The author fixes what the review finds, once. A second round needs the owner.
+6. **One review per PR,** by a fresh standard-model worker told: "Review PR #<n> against `docs/archive/jelly-types/phases/P<n>.md` using `.claude/skills/ponytail-review/SKILL.md`. Read the diff and only the files it touches." The author fixes what the review finds, once. A second round needs the owner.
 7. **No research agents, no sub-agents inside workers, no exploring the codebase beyond the files a phase names** unless a named file points somewhere else.
 8. **The full story suite runs in GitHub's `Game checks`, never in a worker,** except P11. The balance bot never runs without the owner's yes.
-9. **After each merge, add one line to `STATUS.md`** (in the next phase's PR, not a PR of its own).
+9. **After each merge, add one line to `../archive/jelly-types/STATUS.md`** (in the next phase's PR, not a PR of its own).
 10. **Never merge, never push to main, never wipe data, never touch Worker secrets.** Those are the owner's.
 
 ## Rules for every worker

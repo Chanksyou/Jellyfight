@@ -184,21 +184,24 @@ if (shardArg) {
   };
   const parts = new Map(byPage.map(({ P, names }) => [P, Math.min(names.length, Math.max(1, Array.from({ length: shardCount }, (_, s) => firstKey(s)).filter((k) => k === P.key).length))]));
   let best = deal(parts);
+  // (up to 3 more parts at a time: one more part of a big page can cost a boot before it pays)
   for (let better = true; better;) {
     better = null;
     for (const { P, names } of byPage) {
-      if (parts.get(P) >= names.length) continue;
-      parts.set(P, parts.get(P) + 1);
-      const d = deal(parts);
-      if (d.slowest < best.slowest) { best = d; better = P; }
-      parts.set(P, parts.get(P) - 1);
+      const was = parts.get(P);
+      for (let k = 1; k <= 3 && was + k <= names.length; k++) {
+        parts.set(P, was + k);
+        const d = deal(parts);
+        if (d.slowest < best.slowest) { best = d; better = [P, was + k]; }
+      }
+      parts.set(P, was);
     }
-    if (better) parts.set(better, parts.get(better) + 1);
+    if (better) parts.set(...better);
   }
   if (args.includes('--plan')) {
     for (let s = 0; s < shardCount; s++) {
       const js = best.js.filter((j) => j.shard === s), boots = new Set(js.map((j) => j.P)).size + (js.some((j) => j.P === FIRST_RUN) ? 2 : 0);
-      console.log(`shard ${s + 1}: about ${Math.round(js.reduce((t, j) => t + j.n, 0) + boots * BOOT_COST)} s, ${boots} boots, ${js.reduce((t, j) => t + (j.names?.length || 0), 0)} stories, ${js.map((j) => j.run ? j.label : `${j.P.key} ${j.names.length}`).join(', ')}`);
+      console.log(`shard ${s + 1}: about ${Math.round(js.reduce((t, j) => t + j.n, 0) + new Set(js.map((j) => j.P)).size * BOOT_COST)} s, ${boots} boots, ${js.reduce((t, j) => t + (j.names?.length || 0), 0)} stories, ${js.map((j) => j.run ? j.label : `${j.P.key} ${j.names.length}`).join(', ')}`);
     }
     await env.close(); process.exit(0);
   }
