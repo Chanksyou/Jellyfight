@@ -172,7 +172,6 @@ export class EncoreFloor {
   stepAt(c, k) { return c.at + k * c.step; }
   endOf(c) { return this.stepAt(c, c.steps.length - 1); }
   get busy() { return this.casts.length > 0; }
-  get endsAt() { return this.casts.reduce((m, c) => Math.max(m, this.endOf(c)), -Infinity); }
 
   // beat: where the song is now; player: the jelly (its feet at player.position)
   update(beat, player) {

@@ -1,4 +1,4 @@
-# Jelly Fight game toolkit
+# Jelly Run game toolkit
 
 Three focused workflows for design and review, usable in ordinary conversation
 or explicitly as skills. Project rules stay in `CLAUDE.md`.
@@ -32,6 +32,6 @@ assistant can also read the shared file directly.
 
 Inspired by the focused review, performance evidence, and playtest workflows in
 [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios).
-These are original Jelly Fight instructions using the project's existing
+These are original Jelly Run instructions using the project's existing
 architecture and verification; no upstream runtime, hooks, or configuration are
 required.

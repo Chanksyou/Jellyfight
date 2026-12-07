@@ -537,11 +537,6 @@ export class Hud {
     if (text) d.textContent = text;
   }
 
-  roomAt(x, z) {
-    for (const [name, poly] of this.plan) if (inPoly(x, z, poly)) return name;
-    return null;
-  }
-
   // the minimap on or off (a player's first run hides it until the first Treasure: first-run.js)
   showMap(on) { if (this.map.hidden === !on) return; this.map.hidden = !on; this.mapAt = undefined; }
 

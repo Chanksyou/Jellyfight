@@ -5,7 +5,7 @@
 //   node tests/run.mjs elites          only stories whose name contains "elites" (a,b: either)
 //   node tests/run.mjs --no-mobile     skip the phone check
 //   node tests/run.mjs --jobs=N        how many pages play side by side (default 3)
-//   node tests/run.mjs --shard=1/8     one of eight disjoint groups of stories, balanced by cost (CI)
+//   node tests/run.mjs --shard=1/8     one of eight disjoint groups of stories, balanced by measured time (CI)
 //   node tests/run.mjs --shard=1/8 --plan   print every shard's deal and exit (needs one boot to list the stories)
 //   node tests/run.mjs --force         play a full run even if this commit already passed one
 //   node tests/run.mjs --seed=42       reproduce a different deterministic set of story rolls
@@ -149,25 +149,32 @@ const pageTask = (P, played) => async (e) => {
   await quit(got.page.close());
   return out;
 };
-const BOOT_COST = 180;
+// What each task costs, in CI seconds: a boot about 80 s, a story its time in the last measured run
+// (tests/story-times.json, refreshed by tools/story-times.mjs), or 0.45 s if it's new
+const BOOT_COST = 80;
+const TIMES = JSON.parse(fs.readFileSync(new URL('./story-times.json', import.meta.url), 'utf8'));
+const secs = (n) => TIMES[n] ?? 0.45;
 const byPage = PAGES.map((P) => ({ P, names: all.filter(([n, k]) => k === P.key && wants(n)).map(([n]) => n) })).filter((p) => p.names.length);
 const solo = [];
-// n: what a task costs beyond its first boot, in stories
+// n: what a task costs beyond its first boot, in seconds
 if (wants('first-run/survives-a-reload')) solo.push({ P: FIRST_RUN, label: 'first-run/survives-a-reload', n: 2 * BOOT_COST, run: firstRunReload });
 if (MOBILE && wants('mobile/touch-controls')) solo.push({ P: TOUCH, label: 'mobile/touch-controls', n: 0, run: touchControls });
 const pageJob = ({ P, names }) => ({ P, names, label: `${P.key} (${names.length} stories)`, run: pageTask(P, names) });
 let jobs = [...byPage.map(pageJob), ...solo];
 if (shardArg) {
-  // Booting the game costs far more than a story (about 80 s against about 0.45 s in CI, Nov 2026), so
-  // the deal counts in stories with a boot as BOOT_COST of them. Every shard first gets a part of the page
+  // Booting the game costs far more than most stories (about 80 s against a median 0.2 s in CI, Dec 2026),
+  // but a few take 20 s to 2 minutes, so the deal counts in measured seconds (secs), a page split into parts
+  // of about equal time. Every shard first gets a part of the page
   // it listed from; the rest go, dearest first, wherever they finish soonest (a part of a page the shard
   // already plays costs no boot: its parts play on one page). A page is split into as many parts as
   // brings the slowest shard down. The same deal on every runner.
   const deal = (parts) => {
-    const js = [...solo.map((j) => ({ ...j })), ...byPage.flatMap(({ P, names }) => Array.from({ length: parts.get(P) }, (_, i) => {
-      const mine = names.slice(Math.floor(i * names.length / parts.get(P)), Math.floor((i + 1) * names.length / parts.get(P)));
-      return { P, names: mine, n: mine.length };
-    }))].sort((a, b) => b.n - a.n);
+    const js = [...solo.map((j) => ({ ...j })), ...byPage.flatMap(({ P, names }) => {
+      const k = parts.get(P), total = names.reduce((t, n) => t + secs(n), 0), out = Array.from({ length: k }, () => ({ P, names: [], n: 0 }));
+      let run = 0;
+      for (const n of names) { const p = out[Math.min(k - 1, Math.floor(run / total * k))]; p.names.push(n); p.n += secs(n); run += secs(n); }
+      return out.filter((p) => p.names.length);
+    })].sort((a, b) => b.n - a.n);
     const load = Array(shardCount).fill(0), plays = Array.from({ length: shardCount }, () => new Set());
     const cost = (j, s) => j.n + (plays[s].has(j.P) ? 0 : BOOT_COST);
     const put = (j, s) => { load[s] += cost(j, s); plays[s].add(j.P); j.shard = s; };
@@ -177,21 +184,24 @@ if (shardArg) {
   };
   const parts = new Map(byPage.map(({ P, names }) => [P, Math.min(names.length, Math.max(1, Array.from({ length: shardCount }, (_, s) => firstKey(s)).filter((k) => k === P.key).length))]));
   let best = deal(parts);
+  // (up to 3 more parts at a time: one more part of a big page can cost a boot before it pays)
   for (let better = true; better;) {
     better = null;
     for (const { P, names } of byPage) {
-      if (parts.get(P) >= names.length) continue;
-      parts.set(P, parts.get(P) + 1);
-      const d = deal(parts);
-      if (d.slowest < best.slowest) { best = d; better = P; }
-      parts.set(P, parts.get(P) - 1);
+      const was = parts.get(P);
+      for (let k = 1; k <= 3 && was + k <= names.length; k++) {
+        parts.set(P, was + k);
+        const d = deal(parts);
+        if (d.slowest < best.slowest) { best = d; better = [P, was + k]; }
+      }
+      parts.set(P, was);
     }
-    if (better) parts.set(better, parts.get(better) + 1);
+    if (better) parts.set(...better);
   }
   if (args.includes('--plan')) {
     for (let s = 0; s < shardCount; s++) {
       const js = best.js.filter((j) => j.shard === s), boots = new Set(js.map((j) => j.P)).size + (js.some((j) => j.P === FIRST_RUN) ? 2 : 0);
-      console.log(`shard ${s + 1}: ${boots} boots, ${js.reduce((t, j) => t + (j.names?.length || 0), 0)} stories, ${js.map((j) => j.run ? j.label : `${j.P.key} ${j.names.length}`).join(', ')}`);
+      console.log(`shard ${s + 1}: about ${Math.round(js.reduce((t, j) => t + j.n, 0) + new Set(js.map((j) => j.P)).size * BOOT_COST)} s, ${boots} boots, ${js.reduce((t, j) => t + (j.names?.length || 0), 0)} stories, ${js.map((j) => j.run ? j.label : `${j.P.key} ${j.names.length}`).join(', ')}`);
     }
     await env.close(); process.exit(0);
   }

@@ -45,8 +45,6 @@ const HAIR = ['#1e130c', '#2a1a10', '#33200f', '#3b2618', '#24160e', '#4a2a16', 
 
 const ROPE_SEG = 14;   // segments along each braided hair rope (15 chain points)
 const ROPE_RAD = 8;    // vertices around each rope ring
-const ROPE_COS = Float64Array.from({ length: ROPE_RAD }, (_, k) => Math.cos((k / ROPE_RAD) * Math.PI * 2));
-const ROPE_SIN = Float64Array.from({ length: ROPE_RAD }, (_, k) => Math.sin((k / ROPE_RAD) * Math.PI * 2));
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 function paint(geo, color) {

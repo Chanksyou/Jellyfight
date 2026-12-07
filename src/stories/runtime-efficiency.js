@@ -132,7 +132,8 @@ story('engine/game-downloads-in-parallel', {
   setup() {},
   play() {
     const res = performance.getEntriesByType('resource'), find = (re) => res.find((r) => re.test(r.name));
-    const gz = find(/apartment-act1\.glb\.gz$/), plain = find(/apartment-act1\.glb$/), main = find(/\/src\/main\.js$/);
+    const booted = window.JF_LOAD.steps.at(-1)[2];   // (a later story may fetch the plain file to fingerprint a bake: baked-ao.js)
+    const gz = find(/apartment-act1\.glb\.gz$/), plain = res.find((r) => /apartment-act1\.glb$/.test(r.name) && r.startTime < booted), main = find(/\/src\/main\.js$/);
     const preloaded = document.querySelectorAll('link[rel=modulepreload]').length;
     return ok(gz && !plain && main && main.startTime < gz.responseEnd && preloaded > 50, { gz: !!gz, plain: !!plain, mainAt: main?.startTime, gzEnd: gz?.responseEnd, preloaded });
   },

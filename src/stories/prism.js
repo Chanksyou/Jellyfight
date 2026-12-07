@@ -426,9 +426,11 @@ story('types/prism-recoil-and-unique-crystals', {
     quiet(); noCrit(); step(2);
     const { run, player } = G(), B = run.bubbles;
     const bug = roachAt(0, -0.18);
+    player.avatar.restPose();   // from still (no lean left by an earlier story)
     fire(bug);
     const beamsNow = B.beams.live.length, ringsNow = B.beams.rings.length;
     step(2);
+    for (let i = 0; i < 2; i++) player.avatar.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });   // (the held jelly's own update doesn't run)
     const recOffset = Math.hypot(player.avatar.lean.position.x, player.avatar.lean.position.z);
     player.avatar.restPose();
     const restZero = player.avatar.lean.position.x === 0 && player.avatar.lean.position.z === 0;

@@ -132,10 +132,6 @@ export class MainMenu {
     this.scene = scene;
     this.envWas = null;   // the room's reflection strength, while the title lifts it
     this.water = scene ? new UnderwaterBackdrop(scene, camera) : null;
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = new URL('../content/look.css', import.meta.url).href;
-    document.head.appendChild(css);
     overlay.querySelector('h1').innerHTML = 'Jelly <span>Run</span>';
     this.hero = document.createElement('button');
     this.hero.type = 'button';
