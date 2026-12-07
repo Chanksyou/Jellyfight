@@ -258,7 +258,7 @@ export class Run {
     bus.on('damage_taken', (d) => {
       if (d.targetId !== PLAYER && d.amount > 0 && d.source) this.dealt[d.source] = (this.dealt[d.source] || 0) + d.amount;
       if (d.targetId !== PLAYER) this.buff(d.source === 'lightning' ? 'arc' : d.source === 'bubble' || d.source === 'tentacle' ? 'hit' : null);   // stack-buff
-      if (d.targetId !== PLAYER && d.feedback?.crit) {
+      if (d.targetId !== PLAYER && d.feedback?.crit && !d.feedback.sameRoll) {   // (a Glitter splash's one Crit counts once, not once per bug)
         this.buff('crit');
         if (this.mods.healOnCrit > 0) {
           const t = this.enemies.byId.get(d.targetId);
@@ -1986,7 +1986,7 @@ export class Run {
     const D = this.mods.spreadStatuses, E = this.enemies;
     if (dead.proxy || dead.elite) return;
     const timers = { mark: dead.markT, chill: dead.chillT, slow: dead.slowT, stun: dead.stunT, freeze: dead.freezeT, trap: dead.trapT };
-    const dots = this.bubbles.burning.get(dead)?.t > 0 || this.bubbles.poisoned.get(dead)?.t > 0 || this.bubbles.frostbitten.get(dead)?.t > 0 || this.lash.venom.get(dead)?.t > 0;
+    const dots = this.bubbles.burning.get(dead)?.t > 0 || this.bubbles.poisoned.get(dead)?.t > 0 || this.bubbles.frostbitten.get(dead)?.t > 0 || this.lash.bleeding(dead);
     if (!dots && !Object.values(timers).some((t) => t > 0)) return;
     const near = [];
     for (const e of E.list) {
@@ -2000,7 +2000,7 @@ export class Run {
     // the streaks and tiles take the colour of the status that went: the first of Burn, Chill/Freeze, Poison, Bleed, Mark, Stun
     const B = this.bubbles, D2 = (this._dominoCols ||= Object.fromEntries(Object.entries({ burn: '#ffa65a', chill: '#bff4ff', poison: '#7aff4a', bleed: '#ff2a4a', mark: '#ffe27a', stun: '#fff27a', other: '#a7e4ff' }).map(([k, v]) => [k, new THREE.Color(LOOK.color(k === 'other' ? 'treasure-domino' : 'treasure-domino-' + k, v))])));
     const col = B.burning.get(dead)?.t > 0 ? D2.burn : timers.freeze > 0 || timers.chill > 0 || B.frostbitten.get(dead)?.t > 0 ? D2.chill : B.poisoned.get(dead)?.t > 0 ? D2.poison
-      : this.lash.venom.get(dead)?.t > 0 ? D2.bleed : timers.mark > 0 ? D2.mark : timers.stun > 0 ? D2.stun : D2.other;
+      : this.lash.bleeding(dead) ? D2.bleed : timers.mark > 0 ? D2.mark : timers.stun > 0 ? D2.stun : D2.other;
     const gap = LOOK.num('treasure-domino-gap', 0.04), from = c.clone();
     to.forEach((e, i) => {
       for (const status of ['chill', 'slow', 'stun', 'freeze']) if (timers[status] > 0) bus.emit('status_applied', { targetId: e.id, status, duration: timers[status] });

@@ -835,7 +835,7 @@ export class Bubbles {
           this.strike(b, e, M);
           if (chilled) b.free = (b.free || 0) + 1;
           if (b.ep?.grow) b.r *= 1 + b.ep.grow;                // Snowball
-          if (b.rebound) { this.pop(b, e, stats, M, true); continue; }
+          if (b.rebound) { this.pop(b, e, stats, M, true); b.splitDone = true; continue; }   // (Popcorn: a rebounding bubble splits at its first hit only, not every hit of both legs)
           if (b.hit.size - (b.free || 0) >= b.pierce) { this.pop(b, e, stats, M); break; }
           if (b.hit.size === 1) this.splash(b);   // a piercing bubble splashes where it first hits, then flies on
           if (b.hit.size === 1 && M.split && !b.split) { this.split(b, M.split); b.splitDone = true; }   // …and splits there too (Popcorn): it would not split at all if it ends short of its last bug
@@ -887,7 +887,7 @@ export class Bubbles {
   // travel-boost (Weeby): the further it has flown, the harder it hits, so its halo brightens toward white and grows,
   // and once well charged it sheds a sparkle behind it now and then
   weebyGlow(b, R, T, dt) {
-    const W = this.weeby, k = Math.min(1, T.step * b.travel / T.per / W.full);
+    const W = this.weeby, k = Math.min(1, T.step * ((b.returning ? b.outTravel : b.travel) || 0) / T.per / W.full);
     this.fx.glow.hold(b.m.position, W.mix.copy(this.friendly).lerp(W.col, k), R * this.halo * (1 + W.grow * k), 0.25 + 0.4 * k);   // (hold copies the colour)
     if (k * W.full >= W.sparkAt && !this.fx.low() && !juice.calm && (b.weebyT = (b.weebyT ?? 0) - dt) <= 0) {
       b.weebyT = W.sparkGap;
@@ -954,6 +954,7 @@ export class Bubbles {
 
   turn(b) {
     b.returning = true; b.homing = false; b.hit.clear();
+    b.outTravel = b.travel;   // travel-boost (Weeby) counts the way out only
     b.vel.negate();
     sfx.rebound();
   }
@@ -1043,8 +1044,9 @@ export class Bubbles {
     let bonus = 0;
     if (mods.focusRamp) bonus += this.ramp(e, mods.focusRamp);
     if (mods.travelBoost) {   // travel-boost (Weeby); a long hit lands with a glint and a thud
-      bonus += mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;
-      if ((b.travel || 0) >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
+      const far = (b.returning ? b.outTravel : b.travel) || 0;   // (a Rebound bubble's way back adds nothing)
+      bonus += mods.travelBoost.step * far / mods.travelBoost.per;
+      if (far >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
     }
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
@@ -1475,7 +1477,7 @@ export class Bubbles {
     else juice.feel('hit-big');
     const amount = b.pw * ELEMENT.glitter * (b.ep?.splash ?? 1) * (crit ? C.mult + (M.critBonus || 0) : 1);
     const inside = [];
-    let kills = 0;
+    let kills = 0, struck = 0;
     for (const e of E.list) {
       if (e.dead || E.center(e, c).distanceTo(p) >= r + e.r) continue;
       inside.push(e);
@@ -1483,7 +1485,7 @@ export class Bubbles {
       if (b.hit.has(e)) continue;                                          // the bug the bomb hit took the hit itself
       this.looks.glittered(c, e.r);
       if (b.ep?.slow) bus.emit('status_applied', { targetId: e.id, status: 'slow', duration: b.ep.slow });
-      bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit } });
+      bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit, sameRoll: struck++ > 0 } });   // sameRoll: the splash rolled one Crit, so "on a Crit" (run.js) counts its first bug only
       if (e.dead) kills++;
       else if (M?.gild && !b.small && !e.proxy && !this.gilded.some((g) => g.e === e) && rollChance(M.gild.chance, M)) this.gild(e, M.gild, b);
     }
