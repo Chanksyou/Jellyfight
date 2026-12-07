@@ -33,9 +33,14 @@ const CSS = `
 .jf-end .sub { margin-bottom: var(--ui-space-3); }
 .jf-end .jf-stats small { white-space: nowrap; }   /* "· win a run" stays one piece */
 .jf-end .jf-stats .ui-icon { margin-right: var(--ui-space-1); color: var(--ui-mint); }
-/* the one stamp of an act cleared: a gold seal slams down beside the heading */
-.jf-stamp { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-gold); color: var(--ui-gold-ink);
-  box-shadow: 0 3px 0 var(--ui-gold-deep), 0 0 0 4px color-mix(in srgb, var(--ui-gold) 35%, transparent); animation: jfStamp var(--ui-slow) var(--ui-ease-arrive) var(--ui-fast) backwards; }
+/* the one stamp of an act cleared: a molten-gold blown-glass seal slams down beside the heading */
+.jf-stamp {
+  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #fff8d6, var(--ui-gold) 48%, #d47b0c 100%);
+  color: var(--ui-gold-ink);
+  box-shadow: inset 0 2px 2px #ffffffaa, 0 3px 0 var(--ui-gold-deep), 0 0 0 4px color-mix(in srgb, var(--ui-gold) 35%, transparent), 0 0 18px color-mix(in srgb, var(--ui-gold) 55%, transparent);
+  animation: jfStamp var(--ui-slow) var(--ui-ease-arrive) var(--ui-fast) backwards;
+}
 .jf-stamp .ui-icon { width: 26px; height: 26px; color: inherit; stroke-width: 3; }
 @keyframes jfStamp { from { transform: scale(2.4) rotate(-16deg); opacity: 0; } 55% { opacity: 1; } 75% { transform: scale(.92) rotate(3deg); } }
 .jf-chips, .jf-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-3); }

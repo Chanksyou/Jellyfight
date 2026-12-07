@@ -54,18 +54,23 @@ const CSS = `
 /* one card for every pick (the kit's .ui-card): its rarity frame, label and tint come from data-rarity */
 .jf-skip { margin: var(--ui-space-4) 0 0; text-align: center; }
 .jf-cards { display: flex; gap: var(--ui-space-4); justify-content: center; align-items: stretch; padding: 0 var(--ui-space-4); }
-.jf-cards .ui-card { flex: 0 1 280px; min-width: 0; align-content: start; padding-top: var(--ui-space-4); text-align: left;
-  background: linear-gradient(color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-panel-raised)), color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-deep)));
-  box-shadow: 0 8px 20px var(--ui-shade), inset 0 0 40px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent); }
-@media (hover: hover) { .jf-cards .ui-card:hover { box-shadow: 0 10px 24px var(--ui-shade), inset 0 0 40px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent); } }
-.jf-cards .ui-card-icon { width: 52px; height: 52px; font-size: 36px; }
+.jf-cards .ui-card {
+  flex: 0 1 280px; min-width: 0; align-content: start; padding-top: var(--ui-space-4); text-align: left;
+  background:
+    url("./assets/ui/caustic-wash.webp") 0 0 / 220px repeat,
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rarity) 28%, transparent), transparent 65%),
+    linear-gradient(168deg, color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-panel-raised)), color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-deep)));
+  box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 12px 28px var(--ui-shade), inset 0 0 42px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent), 0 0 24px -8px var(--rarity);
+}
+@media (hover: hover) { .jf-cards .ui-card:hover { box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 14px 32px var(--ui-shade), inset 0 0 46px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent), 0 0 32px -4px var(--rarity); } }
+.jf-cards .ui-card-icon { width: 54px; height: 54px; font-size: 34px; }
 .jf-cards .ui-card-name b { color: var(--ui-mint); font-weight: inherit; }
 .jf-cards .ui-card-body { color: var(--ui-ink); }
 .jf-card.ui-enter { animation-fill-mode: backwards; animation-delay: var(--d, 0ms); }
 .jf-sheen { overflow: hidden; }
 /* the Legendary sheen: a pre-painted strip slid across the card (transform only) */
 .jf-sheen::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 60%; pointer-events: none; animation: jfSheen 3.6s var(--ui-ease-float) infinite;
-  background: linear-gradient(115deg, transparent 20%, color-mix(in srgb, var(--rarity) 22%, transparent) 50%, transparent 80%); transform: translateX(-110%); }
+  background: linear-gradient(115deg, transparent 20%, color-mix(in srgb, var(--rarity) 28%, #ffffff22) 50%, transparent 80%); transform: translateX(-110%); }
 @keyframes jfSheen { 0% { transform: translateX(-110%); } 42%, 100% { transform: translateX(230%); } }
 /* count / New! in the card's top corner, and the number key that picks it */
 .jf-now { display: inline-block; margin-top: var(--ui-space-1); font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); font-variant-numeric: tabular-nums; color: var(--ui-ink); }
@@ -73,16 +78,17 @@ const CSS = `
 
 .jf-badges .ui-card-count { position: static; }
 .jf-dots { display: flex; gap: 5px; margin-top: var(--ui-space-2); }
-.jf-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ui-mint); box-sizing: border-box; opacity: .55; }
-.jf-dots i.on { background: var(--ui-mint); opacity: 1; }
+.jf-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ui-mint); box-sizing: border-box; opacity: .55; }
+.jf-dots i.on { background: radial-gradient(circle at 35% 30%, #ffffff, var(--ui-mint) 65%); box-shadow: 0 0 8px var(--ui-mint); opacity: 1; }
 .jf-was { opacity: .55; margin-right: 4px; }
 .jf-focus-tag { padding: 2px 8px; border-radius: var(--ui-radius-pill); color: var(--ui-ink); font: 700 var(--ui-size-label)/1.3 var(--ui-font-text);
-  background: linear-gradient(90deg, #ff8fa8 0%, #ffd27a 25%, #a3f5d5 50%, #8fc8ff 75%, #d3a3ff 100%); color: #14101f; opacity: .92; }
+  background: linear-gradient(90deg, #ff8fa8 0%, #ffd27a 25%, #a3f5d5 50%, #8fc8ff 75%, #d3a3ff 100%); color: #14101f; opacity: .95; }
 /* Focus card: a rainbow border whose gradient keeps turning (an animated angle, one small card); Reduce effects leaves it still */
 @property --focus-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 .jf-cards:has(.jf-focus) { animation: jfFocusTurn 4s linear infinite; }   /* the angle lives on the row, so the card's own deal-in animation is left alone */
-.jf-cards .ui-card.jf-focus { border: 3px solid transparent;
-  background: linear-gradient(color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-panel-raised)), color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-deep))) padding-box,
+.jf-cards .ui-card.jf-focus { border: 3px solid transparent; border-image: none;
+  background: url("./assets/ui/caustic-wash.webp") 0 0 / 220px repeat padding-box,
+    linear-gradient(168deg, color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-panel-raised)), color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-deep))) padding-box,
     conic-gradient(from var(--focus-a), #ff8fa8, #ffd27a, #a3f5d5, #8fc8ff, #d3a3ff, #ff8fa8) border-box; }
 @keyframes jfFocusTurn { to { --focus-a: 360deg; } }
 body.calm .jf-cards:has(.jf-focus) { animation: none; }
