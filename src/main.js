@@ -962,6 +962,7 @@ const GAME = {
     systems.debug.update(dt);
   },
   render() { systems.render.update(); },
+  warm: () => uploadAll(),   // everything drawn once into play's own buffer, as the load does (stories check a ride draws nothing it didn't)
   // build what the scene needs for the graphics in use (stories count new shaders with it)
   compile() { const was = renderer.getRenderTarget(); renderer.setRenderTarget(drawnInto()); try { return renderer.compile(scene, camera, scene); } finally { renderer.setRenderTarget(was); } },
 };
@@ -1378,6 +1379,7 @@ gfx.onRetarget = () => {
   playBtn.textContent = 'Preparing graphics…';
   gfx.ready = (gfx.ready || Promise.resolve()).then(retier);
 };
+gfx.onRewarm = () => uploadAll(true);   // Medium <-> High: the room and the passes into High's buffers or back
 async function retier() {
   warming = true;
   try {
@@ -1405,16 +1407,21 @@ function uploadAll(gamePasses = false) {
   });
   const culled = [];
   scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-  const was = renderer.getRenderTarget(), target = drawnInto();
-  const scissor = !target;
+  statics.showAll();   // and the furniture batches' pieces out of view
+  // Drawn into the buffer play really draws the room into (its format and smoothing), not a stand-in:
+  // a GPU readies each kind of surface per buffer kind, and a vent ride that lifted the camera over
+  // furniture it had never drawn there paid for all of it in one long frame. Only a 4 by 4 corner.
+  const was = renderer.getRenderTarget(), target = gfx.sceneTarget();
+  const clip = target && { test: target.scissorTest, rect: target.scissor.clone() };
   try {
     camera.layers.enable(0);   // the home portrait may already have isolated its own layer
     camera.layers.enable(HIDDEN);   // and the batched pieces' own meshes, drawn by themselves when the camera fades one (static-batch.js)
-    renderer.setRenderTarget(target);   // Low: the screen, under the loading screen or menu
-    if (scissor) { renderer.setScissorTest(true); renderer.setScissor(0, 0, 4, 4); }
+    if (target) { target.scissorTest = true; target.scissor.set(0, 0, 4, 4); }
+    else { renderer.setScissorTest(true); renderer.setScissor(0, 0, 4, 4); }   // Low: the screen, under the loading screen or menu
+    renderer.setRenderTarget(target);
     renderer.render(scene, camera);
   } finally {
-    if (scissor) renderer.setScissorTest(false);
+    if (clip) { target.scissorTest = clip.test; target.scissor.copy(clip.rect); } else renderer.setScissorTest(false);
     renderer.setRenderTarget(was);
     culled.forEach((o) => { o.frustumCulled = true; });
     camera.layers.mask = cameraMask;
