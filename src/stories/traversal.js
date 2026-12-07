@@ -36,7 +36,7 @@ story('traversal/moved-vent-still-lands', {
 });
 story('traversal/sofa-cannot-be-climbed-with-jump', {
   about: 'Holding or repeatedly pressing jump against the sofa cannot climb onto its seat, and the sofa offers no climb hint. The vent remains the way up.',
-  setup() { fresh({ elites: false }); tp(1.6, 0.05, 2.6, 0); },
+  setup() { fresh({ elites: false }); tp(1.4, 0.05, 2.6, 0); },   // (clear of the sofa vent's catch circle, which a slide along the sofa's front could reach)
   play() {
     const { player, traversal } = G();
     sim(3, ['Space', 'KeyW'], 30);

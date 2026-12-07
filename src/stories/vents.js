@@ -259,3 +259,26 @@ story('vents/rides-draw-nothing-new', RIDES);
 story('phone/vent-rides-draw-nothing-new', { ...RIDES, phone: true });
 for (const act of [2, 3]) story(`act${act}/vent-rides-draw-nothing-new`, { ...RIDES, act });
 story('night4/vent-rides-draw-nothing-new', { ...RIDES, act: 4 });
+// Grilles are 25% bigger than they were (radius 5 or 5.6 cm, the catch circle with them); each plate
+// (2.2 by 1.6 radii, plus its rim) lies clear of any furniture at grille height, so none clips a leg or a plinth.
+const CLEAR = {
+  about: 'Every vent is 5 or 5.6 cm in radius, and nothing solid stands inside its grille plate at grille height.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { traversal, world, THREE } = G(), bad = [], d = new THREE.Vector3();
+    for (const v of traversal.vents) {
+      const hx = 1.1 * v.radius + 0.007, hz = 0.8 * v.radius + 0.007, o = new THREE.Vector3(v.x, v.y + 0.006, v.z);
+      let inside = 0;
+      for (let i = 0; i < 96; i++) {
+        d.set(Math.cos(i / 96 * Math.PI * 2), 0, Math.sin(i / 96 * Math.PI * 2));
+        const h = world.cast(o, d, 0.2);
+        if (h && Math.abs(d.x * h.distance) < hx && Math.abs(d.z * h.distance) < hz) inside++;
+      }
+      if (inside || ![0.05, 0.056].includes(v.radius)) bad.push([v.name, v.radius, inside]);
+    }
+    return ok(traversal.vents.length > 3 && !bad.length, { vents: traversal.vents.length, bad });
+  },
+};
+story('vents/grilles-clear-the-furniture', CLEAR);
+for (const act of [2, 3]) story(`act${act}/vent-grilles-clear-the-furniture`, { ...CLEAR, act });
+story('night4/vent-grilles-clear-the-furniture', { ...CLEAR, act: 4 });
