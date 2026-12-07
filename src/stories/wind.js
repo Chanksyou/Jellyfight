@@ -75,6 +75,7 @@ story('attack/wind-gust-feel', {
   setup() { setup(); roachAt(0.3, -0.25); step(2); },
   play() {
     const { run, enemies, fx, APT } = G(), W = fx.wind, B = run.bubbles, [e, other] = enemies.list;
+    G().GAME.compile();   // (whatever an earlier story left in the scene is built first: only this story's are counted)
     const programs = APT.renderer.info.programs.length;
     let blows = 0; const ba = sfx.windBlowAway; sfx.windBlowAway = function (...a) { blows++; return ba.apply(this, a); };
     try {
