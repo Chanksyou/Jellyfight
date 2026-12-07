@@ -68,7 +68,7 @@
   --ui-ease-float: cubic-bezier(.37, 0, .63, 1);      /* ambient loops: a sine */
   --ui-stagger: 60ms;                                 /* gap between things dealt in one after another */
   --ui-ripple: 320ms;                                 /* tap/click glass droplet ring duration */
-  --ui-swirl: 5.5s;                                   /* continuous liquid glass swirl inside blown-glass buttons */
+  --ui-swirl: 7.5s;                                   /* continuous liquid glass swirl inside blown-glass buttons */
   /* --ui-ease-in / --ui-ease-out are the old names, kept so nothing breaks: new code uses the names above */
   --ui-ease-in: var(--ui-ease-arrive);
   --ui-ease-out: var(--ui-ease-leave);
@@ -1954,11 +1954,8 @@
   font: 600 var(--ui-size-body)/1.1 var(--ui-font-text); text-shadow: 0 1px 3px var(--ui-shade); box-shadow: 0 6px 16px var(--ui-shade);
 }
 #g-over .resume:not([hidden]) + .play::before {
-  opacity: .64; animation-duration: calc(var(--ui-swirl, 5.5s) * 1.18);
-  background-image:
-    radial-gradient(ellipse 24% 58% at 24% 34%, #d8fcffee 0%, #52ccff99 48%, transparent 100%),
-    radial-gradient(ellipse 24% 58% at 75% 68%, #a6f5ffdd 0%, #2690ff77 50%, transparent 100%),
-    radial-gradient(ellipse 22% 54% at 50% 48%, #041838aa 0%, transparent 100%);
+  opacity: .9; animation-duration: calc(var(--ui-swirl, 7.5s) * 1.18);
+  background: url("../assets/ui/swirl-glass.webp") 0 0 / 50% 100% repeat-x;
 }
 @media (hover: hover) { #g-over .resume:not([hidden]) + .play:hover { background-color: var(--ui-glass-strong); filter: brightness(1.12); } }
 #g-over .menu-tiles { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
