@@ -1347,6 +1347,10 @@ export function buildMillipede() {
       S.seg.position.y += Math.sin(t * 9 - i * 0.7) * (0.015 * move + wave) * (1 - ki);   // a slight ripple as it goes
       S.seg.quaternion.slerpQuaternions(qWalk, qBall, ki);
       if (i === 0 && sway) S.seg.quaternion.multiply(qSway.setFromAxisAngle(Y, sway));
+      if (i === 0 && !ki) {   // gliding: its head sweeps slowly from side to side while its feelers tap the floor in turn (they ride on the head: no extra draw)
+        S.seg.quaternion.multiply(qSway.setFromAxisAngle(Y, Math.sin(t * LOOK.num('millipede-sweep-rate', 1.6) + e.phase) * LOOK.num('millipede-sweep', 0.35) * move));
+        S.seg.quaternion.multiply(qSway.setFromAxisAngle(X, Math.sin(t * LOOK.num('millipede-tap-rate', 9)) * LOOK.num('millipede-tap', 0.12) * move));
+      }
       if (S.legs) {
         // the leg wave: each pair steps a little after the one in front of it
         S.legs.rotation.x = Math.sin(t * 14 - i * 0.9) * 0.5 * (0.3 + move) * (1 - ki);
@@ -1881,7 +1885,7 @@ export function buildDragonfly() {
 // two leaf-green wings veined like a leaf, its tip curling up. It stalks on its four legs; to swat
 // it rears up with its forelegs raised and opened wide, then lunges and snaps them shut.
 // About 3.2 radii long, its head 1.2 radii up; its feet are at its origin.
-const MANTIS = { head: V(0, 1.2, 1.15), tail: V(0, 0.8, -1.93), shoulder: V(0.1, 0.98, 0.9) };
+const MANTIS = { head: V(0, 1.2, 1.15), tail: V(0, 0.8, -1.93), shoulder: V(0.1, 0.98, 0.9), neck: V(0, 1.05, 1.0) };
 function mantisParts() {
   const R = seeded(71), green = '#6aa826', dark = '#4a7c1c', pale = '#94c440', spine = '#9a6a2a';
   const bend = (z) => { const t = Math.max(0, -z / 1.9); return 0.22 * t * t; };   // the abdomen's tip curls up
@@ -1946,6 +1950,10 @@ function mantisParts() {
     ellipsoid(0.17, 0.15, 0.3, V(0, 0.62, 0.18), green, 16),           // the thorax
     tube([V(0, 0.64, 0.36), V(0, 0.8, 0.6), V(0, 0.98, 0.86), V(0, 1.1, 1.04)], 0.075, green, 16),   // the neck (prothorax)
     ellipsoid(0.1, 0.07, 0.15, V(0, 0.98, 0.86), green, 14),            // its collar, where the forelegs join
+    rod(V(-0.04, 0.6 + bend(-1.95), -1.9), V(-0.08, 0.66 + bend(-2.1), -2.05), 0.025, 0.008, dark),   // cerci at the tip
+    rod(V(0.04, 0.6 + bend(-1.95), -1.9), V(0.08, 0.66 + bend(-2.1), -2.05), 0.025, 0.008, dark),
+  ];
+  const head = [                                                        // its own mesh: it turns to watch you before the body does (buildMantis)
     ellipsoid(0.2, 0.1, 0.07, V(0, 1.25, 1.13), green, 18),             // the head: a triangle, broad across the top...
     ellipsoid(0.12, 0.08, 0.06, V(0, 1.15, 1.15), green, 14),
     ellipsoid(0.06, 0.07, 0.05, V(0, 1.06, 1.16), pale, 12),            // ...narrowing to the mouth
@@ -1953,8 +1961,6 @@ function mantisParts() {
     ...[-1, 1].map((s) => rod(V(s * 0.015, 0.99, 1.18), V(s * 0.035, 0.95, 1.2), 0.016, 0.004, '#7a4a1c')),
     ...[-1, 1].map((s) => tube([V(s * 0.05, 1.3, 1.2), V(s * 0.12, 1.6, 1.32), V(s * 0.28, 1.95, 1.3), V(s * 0.46, 2.2, 1.12)], 0.012, '#9cb84a', 14)),   // antennae
     ...[0, 1, 2].map((k) => ellipsoid(0.02, 0.02, 0.02, V((k - 1) * 0.04, 1.33, 1.16), '#dfe890', 6)),                // the three little ocelli
-    rod(V(-0.04, 0.6 + bend(-1.95), -1.9), V(-0.08, 0.66 + bend(-2.1), -2.05), 0.025, 0.008, dark),   // cerci at the tip
-    rod(V(0.04, 0.6 + bend(-1.95), -1.9), V(0.08, 0.66 + bend(-2.1), -2.05), 0.025, 0.008, dark),
   ];
   for (let k = 0; k < 24; k++) {                                        // little bumps down the neck
     const t = R(), at = V(0, 0.64, 0.36).lerp(V(0, 1.1, 1.04), t).add(V((R() - 0.5) * 0.1, 0.06, 0));
@@ -1978,7 +1984,7 @@ function mantisParts() {
   const tibiaParts = [ellipsoid(0.035, 0.045, 0.2, V(0, 0, 0.19), pale, 12), rod(V(0, 0, 0.36), V(0, -0.06, 0.44), 0.02, 0.004, '#7a4a1c')];   // ...and its hook
   for (let k = 0; k < 7; k++) { const at = V(0, -0.035, 0.06 + k * 0.045); tibiaParts.push(rod(at, at.clone().add(V(0, -0.045, -0.01)), 0.009, 0.0015, spine)); }
   return {
-    abdomen, wing, eye, abdomenGeo, wingGeo, body: merge(body), coxa, femur: merge(femurParts), tibia: merge(tibiaParts),
+    abdomen, wing, eye, abdomenGeo, wingGeo, body: merge(body), head: merge(head), coxa, femur: merge(femurParts), tibia: merge(tibiaParts),
     eyeGeo: new THREE.SphereGeometry(1, 28, 20).scale(0.1, 0.11, 0.1),
     legs: [{ z: 0.26, fwd: 1, y: 0.58 }, { z: 0.06, fwd: -1, y: 0.56 }].map((L) => ({ ...L, geo: walkLeg(L.fwd, L.y) })),
   };
@@ -2001,9 +2007,14 @@ export function buildMantis({ dead = false } = {}) {
   add(body, G.body, M.mtBody);
   add(body, G.abdomenGeo, M.mtAbdomen);
   for (const s of [-1, 1]) { const w = add(body, G.wingGeo, M.mtWing); w.scale.x = s; w.position.y = s * 0.004; }
-  for (const s of [-1, 1]) { const e = add(body, G.eyeGeo, M.mtEye, V(s * 0.19, 1.24, 1.13)); e.rotation.y = s * 0.55; }
+  // the head turns on the neck's top (NECK): the pivot sits there, its parts keep their coordinates inside
+  const neck = new THREE.Group(), skull = new THREE.Group();
+  neck.name = 'neck'; neck.position.copy(MANTIS.neck); skull.position.copy(MANTIS.neck).negate();
+  neck.add(skull); body.add(neck);
+  add(skull, G.head, M.mtBody);
+  for (const s of [-1, 1]) { const e = add(skull, G.eyeGeo, M.mtEye, V(s * 0.19, 1.24, 1.13)); e.rotation.y = s * 0.55; }
   const face = dead ? null : angryEyes({ y: 1.28, z: 1.22, size: 0.075, gap: 0.19 });
-  if (face) body.add(face);
+  if (face) skull.add(face);
   const tail = new THREE.Object3D();                                   // the tip of the abdomen (the worm comes out here)
   tail.position.copy(MANTIS.tail);
   body.add(tail);
@@ -2037,7 +2048,7 @@ export function buildMantis({ dead = false } = {}) {
   }
   pose(PRAY);
   const stuck = LOOK.num('bug-attack-mantis-stuck', 0.15);   // s a missed swat leaves its forelegs out, crossed
-  let t = 0, k = 0, walk = 1;
+  let t = 0, k = 0, walk = 1, rocked = 0, headTurn = 0;
   const P = [0, 0, 0];
   // its swat (attack-motion "swipe", src/attack-motion.js): rears and throws its forelegs open past raised, holds
   // them quivering, goes dead still; on the frame its swat is tested the forelegs are shut crossed and the body
@@ -2086,13 +2097,19 @@ export function buildMantis({ dead = false } = {}) {
       L.hip.rotation.y = Math.sin(step + L.phase) * 0.35 * k * walk;
       L.hip.rotation.z = Math.max(0, Math.cos(step + L.phase)) * 0.2 * k * walk;
     }
+    // it rocks its body from side to side where it is (chase `sway` is the angle, enemies' `rock`), and its head turns on its neck to the jelly, ahead of the body
+    rocked += ((e.rock || 0) - rocked) * (1 - Math.exp(-6 * dt));
+    const rocking = Math.sin(t * LOOK.num('mantis-rock-rate', 5) + e.phase) * rocked * walk;
+    headTurn += (THREE.MathUtils.clamp(e.look || 0, -LOOK.num('mantis-head-turn', 1.3), LOOK.num('mantis-head-turn', 1.3)) * walk - rocking * 0.6 - headTurn) * (1 - Math.exp(-14 * dt));   // (quicker than the body's turn, 10 a second capped at 6 radians: the head leads)
+    neck.rotation.y = headTurn;
     body.rotation.x = rx;
     body.position.set(0, y, z);
-    body.rotation.z = Math.sin(step * 0.5) * 0.03 * k * walk;
+    body.rotation.y = rocking * 0.6;
+    body.rotation.z = Math.sin(step * 0.5) * 0.03 * k * walk + rocking * 0.2;
     stretch(body, len);
     if (A && face) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; walk = 1; P.fill(0); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const F of fore) { F.shoulder.rotation.y = F.s * 0.08; F.tibia.scale.z = 1; } face?.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; k = 0; walk = 1; rocked = 0; headTurn = 0; neck.rotation.y = 0; body.rotation.y = 0; P.fill(0); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const F of fore) { F.shoulder.rotation.y = F.s * 0.08; F.tibia.scale.z = 1; } face?.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { eyes: face } };
 }
 

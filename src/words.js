@@ -112,7 +112,7 @@ export const ENEMY_WORDS = {
         c.speed = speed * c.slow; e.walkSpeed = speed;   // (climbs walks it to a side at this)
         e.backing = e.resting = false;
         const far = c.flat > RHYTHM_FROM();
-        if (p.sway && far && c.flat > p.rush) c.dir.applyAxisAngle(UP, Math.sin(c.t * 0.8 * Math.PI * 2 + e.phase) * p.sway);
+        e.rock = p.sway && far && c.flat > p.rush ? p.sway : 0;   // the body rocks in place (critters.js), the path doesn't bend
         if (p.bursts && far) {   // go for `go` of each burst, faster by the same share, stand the rest: the same distance in the end
           const on = (c.t / p.bursts + e.phase * 0.159) % 1 < p.go;
           c.speed *= on ? 1 / p.go : 0; e.resting = !on;

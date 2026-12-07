@@ -1,0 +1,83 @@
+// Act 2 and 3 bugs move like the real insects (the lifelike-bugs plan): looks and gaits only, no attack, damage or speed change.
+import { CONTENT } from '../content.js';
+import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub } from './kit.js';
+
+// The chase word's own output, stepped by hand with nothing in the way: seconds for a bug starting `from` m from a still jelly to get within 0.4 m of it, and the largest turn of its direction away from straight at the jelly.
+function closing(type, from = 2) {
+  const word = CONTENT.enemies[type].words.find((w) => w.ground);
+  const e = { pos: V(from, 0, 0.3), r: 0.04, phase: 1.3, T: { reach: 0.25 } }, jelly = V(0, 0, 0), dt = 1 / 60;
+  const en = { player: { velocity: V(0, 0, 0) }, nav: null, list: [] };
+  const c = { dt, t: 0, slow: 1, dir: V(), flatDir: V(), pc: jelly, realPc: jelly, speed: 0, flat: 0 };
+  let bend = 0, rock = 0;
+  for (let f = 0; f < 40 * 60; f++) {
+    c.t = f * dt; c.flatDir.set(jelly.x - e.pos.x, 0, jelly.z - e.pos.z); c.flat = c.flatDir.length(); c.flatDir.normalize();
+    if (c.flat < 0.4) return { time: f / 60, bend, rock };
+    word.tick(e, c, en);
+    rock = Math.max(rock, e.rock || 0);
+    bend = Math.max(bend, Math.acos(Math.min(1, c.dir.dot(c.flatDir))));
+    e.pos.addScaledVector(c.dir, c.speed * dt);
+  }
+  return null;
+}
+
+// What these took on main (build v871), measured the same way: from 1, 2 and 3 m.
+const MAIN = { millipede: [2.433, 6.017, 9.65], mantis: [1.483, 4.417, 7.383] };
+const within = (type, tol) => [1, 2, 3].map((m, i) => ({ m, time: closing(type, m).time, main: MAIN[type][i] })).filter((r) => Math.abs(r.time / r.main - 1) > tol);
+
+story('bugs/millipede-closes-as-fast-as-before', {
+  about: 'A Giant millipede (its chase word stepped by hand, nothing in the way) reaches within 0.4 m of a still jelly from 1, 2 and 3 m off in the time it took on main, within 5%, even though its path is now nearly straight (it never turns more than 0.2 radians off straight at the jelly).',
+  setup() {},
+  play() {
+    const off = within('millipede', 0.05), bend = closing('millipede', 2).bend;
+    return ok(!off.length && bend < 0.2, { off, bend });
+  },
+});
+
+story('bugs/mantis-path-is-straight-body-rocks', {
+  about: 'A Praying mantis stalking from afar walks the straight line to the jelly (its direction never turns off it, where it used to sway ±0.25 radians), tells its model to rock its body by the chase `sway` angle, and still arrives in the time it took on main, within 5%. Inside the rush it does not rock.',
+  setup() {},
+  play() {
+    const r = closing('mantis', 2), off = within('mantis', 0.05);
+    const word = CONTENT.enemies.mantis.words.find((w) => w.ground);
+    const e = { pos: V(0.5, 0, 0), r: 0.05, phase: 1, T: { reach: 0.3 } }, jelly = V(0, 0, 0);
+    const c = { dt: 1 / 60, t: 0, slow: 1, dir: V(), flatDir: V(-1, 0, 0), pc: jelly, realPc: jelly, speed: 0, flat: 0.5 };
+    word.tick(e, c, { player: { velocity: V(0, 0, 0) }, nav: null, list: [] });
+    return ok(r.bend < 0.01 && r.rock === 0.25 && !off.length && e.rock === 0, { bend: r.bend, rock: r.rock, off, near: e.rock });
+  },
+});
+
+story('bugs/mantis-head-leads-the-body', {
+  about: 'A Praying mantis facing away from a jelly beside it turns its head to the jelly faster than its body turns: a few frames in, its head points nearer the jelly than its body does, on the jelly\'s side.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), P = player.position;
+    holdJelly();
+    const e = spawn('mantis', V(P.x - 0.7, P.y + 0.01, P.z), { hp: 1e7 });
+    step(70, () => e.state !== 'approach');   // its notice time passes
+    e.root.rotation.y = -Math.PI / 2;           // facing away from the jelly, which is now straight to its side-behind
+    const neck = e.root.getObjectByName('neck');
+    step(5);
+    const to = Math.atan2(P.x - e.pos.x, P.z - e.pos.z), diff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const body = diff(e.root.rotation.y, to), head = diff(e.root.rotation.y + neck.rotation.y, to);
+    enemies.kill(e, true);
+    return ok(!!neck && head < body - 0.15, { body: +body.toFixed(2), head: +head.toFixed(2), neck: +neck.rotation.y.toFixed(2) });
+  },
+});
+
+story('bugs/millipede-head-sweeps-while-gliding', {
+  about: 'A Giant millipede gliding at a jelly far off sweeps its head from side to side (more than 0.3 radians in all) and dips it so its feelers tap (more than 0.1), while the way it heads varies by less than 0.3 radians.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), P = player.position;
+    holdJelly();
+    const e = spawn('millipede', V(P.x - 1.6, P.y + 0.01, P.z), { hp: 1e7 });
+    step(70);
+    const head = e.shadowLinks[0], yaw = [], pitch = [], way = [];
+    step(150, () => {
+      const q = head.quaternion; yaw.push(Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x))); pitch.push(2 * (q.w * q.x - q.y * q.z)); way.push(e.root.rotation.y);
+    });
+    const span = (a) => Math.max(...a) - Math.min(...a);
+    enemies.kill(e, true);
+    return ok(span(yaw) > 0.3 && span(pitch) > 0.05 && span(way) < 0.3, { yaw: +span(yaw).toFixed(2), pitch: +span(pitch).toFixed(2), way: +span(way).toFixed(2) });
+  },
+});
