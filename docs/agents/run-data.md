@@ -14,7 +14,7 @@ Dev modes and story URLs do not collect new reports.
 - Revisions reject older snapshots; final outcomes cannot be replaced with unfinished checkpoints. `at` is the first receipt and `updated_at` the latest accepted receipt, both server timestamps.
 - Failed requests retry with exponential backoff and jitter (up to about five minutes), including after reload. Up to eight reports share a request and one pair of existing rate-limit records. Reports use `fetch` with `keepalive`, below 48 KB per request.
 - The local queue retains up to 32 pending acts for seven days. When browser storage is blocked it works in memory only. Abrupt phone/browser termination can still lose progress since the last checkpoint. The game does not wait for uploads.
-- Historical `runs` rows are preserved; older open tabs still write that table. Do not combine those rows with new summaries without accounting for their different coverage and potential historical duplicates.
+- Historical `runs` rows are preserved; nothing writes that table any more (the Worker refuses the old one-act format). Do not combine those rows with new summaries without accounting for their different coverage and potential historical duplicates.
 
 ## Reading useful reports
 
@@ -136,7 +136,7 @@ The Elites and the outcome come from `elitesBeaten` and the row's outcome, so th
 Changing what a field means needs a new name, since older rows keep their old meaning.
 
 The `board` table in D1 holds one row per season, player and jelly type: the player's best run of that type, with `name`, `body` (the player's description), `look`, `score`, `level`, `kills`, `time`, `won`, `acts` (the act reached), `clean` (acts cleared without damage), `build`, `at` (time received) and `ip` (the salted hash).
-The board no longer reads the `scores` table, which only remains for renames (`syncName`) and the name migration (`migrateNames` in `worker/index.js`); nothing copies its rows into `board`.
+The board no longer reads the `scores` table and nothing writes it: it remains only as history and for the one-time name migration (`migrateNames` in `worker/index.js`); nothing copies its rows into `board`.
 
 To take one player's entry off the board, preview it, then delete it, in the D1 console (`jelly-fight-scores`), using the current `SEASON` from `src/score.js` in place of `1`:
 

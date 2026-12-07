@@ -1,1 +1,0 @@
-fixes the long frame on the first ride of each vent: the loading screen now draws the whole room once into the picture play really draws into, including furniture batches out of view, and again after a switch between Medium and High.

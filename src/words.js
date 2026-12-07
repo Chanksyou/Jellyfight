@@ -65,15 +65,16 @@ export const ENEMY_WORDS = {
     },
   },
   chase: {
-    doc: 'Walks at you at `speed` m/s, round the furniture by the floor map and spreading round other bugs (straight at you where the map has nothing). With `stop` (m), a ranged bug keeps its distance: it stops that far from you and backs away (at `back` times its speed) when you come closer than 3/4 of it. With `weave` (radians), it snakes from side to side as it comes, `rate` swings a second. With `turn` (radians a second), it can only turn that fast, so it swings round in arcs instead of pivoting. Rhythm, each bug out of step with the rest, and only while it is farther than --bug-rhythm-from from you (closer in it walks as ever): with `bursts` (s) it walks in bursts, going for `go` of each burst at 1/`go` of its speed and standing dead still the rest, so its average speed is `speed`; with `rush` (m) it walks at `stalk` times its speed and sways `sway` radians as it goes until that close, then `rushx` times; with `side` (m/s) a ranged bug that has held at `stop` for a while side-steps instead of standing; with `hug` it keeps to the edges of furniture and walls while far from you. With `lead` (s) it cuts you off: it heads for where you will be, your position plus your velocity times the time it would take to reach you (no more than `lead`), until it is within its attack range, then straight at you. A file: with `file` (m) it follows the nearest bug of its own kind ahead of it (nearer you) within that distance, and with `fan` (m) a ranged bug holding at `stop` side-steps away from its own kind closer than that, so they stand in a line, not a stack.',
+    doc: 'Walks at you at `speed` m/s, round the furniture by the floor map and spreading round other bugs (straight at you where the map has nothing). With `stop` (m), a ranged bug keeps its distance: it stops that far from you and backs away (at `back` times its speed) when you come closer than 3/4 of it. With `weave` (radians), it snakes from side to side as it comes, `rate` swings a second. With `turn` (radians a second), it can only turn that fast, so it swings round in arcs instead of pivoting. Rhythm, each bug out of step with the rest, and only while it is farther than --bug-rhythm-from from you (closer in it walks as ever): with `bursts` (s) it walks in bursts, going for `go` of each burst at 1/`go` of its speed and standing dead still the rest, so its average speed is `speed`; with `rush` (m) it walks a straight line at `stalk` times its speed while its body rocks `sway` radians (the model draws it; the path stays straight) until that close, then `rushx` times; with `side` (m/s) a ranged bug that has held at `stop` for a while side-steps instead of standing; with `hug` it keeps to the edges of furniture and walls while far from you. With `lead` (s) it cuts you off: it heads for where you will be, your position plus your velocity times the time it would take to reach you (no more than `lead`), until it is within its attack range, then straight at you. A file: with `file` (m) it follows the nearest bug of its own kind ahead of it (nearer you) within that distance, and with `fan` (m) a ranged bug holding at `stop` side-steps away from its own kind closer than that, so they stand in a line, not a stack.',
     args: ['speed'],
     props: { stop: 0, back: 0.6, weave: 0, rate: 2.5, turn: 0, bursts: 0, go: 0.85, rush: 0, stalk: 1, rushx: 1.5, sway: 0, side: 0, hug: 0, file: 0, fan: 0, lead: 0 },
     make: ([speed], p) => ({
       ground: true,
+      sway: p.sway,   // (stories: the angle its body rocks)
       tick(e, c, en) {
         // where it heads for: you, or (lead) where you will be, till it is in attack range
         let toward = c.flatDir;
-        const v = p.lead && c.pc === c.realPc ? en.player?.velocity : null;
+        const v = p.lead && !c.lured ? en.player?.velocity : null;
         if (v && v.x * v.x + v.z * v.z > 1e-4 && c.flat > e.T.reach + e.r + LEAD_NEAR) {
           const t = Math.min(p.lead, c.flat / Math.max(speed * (p.rush && c.flat > p.rush ? p.stalk : 1), 0.05));   // Reynolds' pursuit: the time it would take to get there, capped
           toward = _lead.set(c.pc.x + v.x * t - e.pos.x, 0, c.pc.z + v.z * t - e.pos.z);
@@ -83,7 +84,7 @@ export const ENEMY_WORDS = {
           if (toward !== c.flatDir && N) for (let i = 0; i < LEAD_PROBE.length; i++) if (N.distAt(e.pos.x + toward.x * LEAD_PROBE[i], e.pos.y, e.pos.z + toward.z * LEAD_PROBE[i], e.r) === Infinity) { toward = c.flatDir; break; }
         }
         // round the furniture by the floor map (bug-nav.js), easing from the way it was going; straight at a decoy, or where the map has nothing
-        if (c.pc === c.realPc && en.nav?.steer(e, en.list, toward, c.dir, p.hug)) {
+        if (!c.lured && en.nav?.steer(e, en.list, toward, c.dir, p.hug)) {
           const h = (e.navDir ||= c.dir.clone());
           h.lerp(c.dir, 1 - Math.exp(-STEER_EASE * c.dt));
           if (h.lengthSq() < 1e-6) h.copy(c.dir);
@@ -112,7 +113,7 @@ export const ENEMY_WORDS = {
         c.speed = speed * c.slow; e.walkSpeed = speed;   // (climbs walks it to a side at this)
         e.backing = e.resting = false;
         const far = c.flat > RHYTHM_FROM();
-        if (p.sway && far && c.flat > p.rush) c.dir.applyAxisAngle(UP, Math.sin(c.t * 0.8 * Math.PI * 2 + e.phase) * p.sway);
+        e.rock = p.sway && far && c.flat > p.rush ? p.sway : 0;   // the body rocks in place (critters.js), the path doesn't bend
         if (p.bursts && far) {   // go for `go` of each burst, faster by the same share, stand the rest: the same distance in the end
           const on = (c.t / p.bursts + e.phase * 0.159) % 1 < p.go;
           c.speed *= on ? 1 / p.go : 0; e.resting = !on;
@@ -169,7 +170,7 @@ export const ENEMY_WORDS = {
           const a = e.r + 0.02;
           if (!C.onTop(e.pos.x + c.dir.x * a, e.pos.y, e.pos.z + c.dir.z * a)) c.speed = 0;
         }
-        if (!C || e.groundLocked || c.pc !== c.realPc || !e.grounded || e.state !== 'approach' || e.aimT > 0) return;
+        if (!C || e.groundLocked || c.lured || !e.grounded || e.state !== 'approach' || e.aimT > 0) return;
         if (c.realFoot.y - e.pos.y < 0.1) return;   // you aren't up above it
         const way = C.step(e, _want);
         if (way === 1) { c.dir.copy(_want); c.speed = (e.walkSpeed || speed) * c.slow; return; }

@@ -17,9 +17,9 @@
 //   POST /api/feedback         { id, text, build, act, won, score, device }: a player's beta
 //                              feedback from an end screen, kept in the feedback table: { sent, why? }
 //                              (read it in the D1 console: SELECT * FROM feedback ORDER BY at DESC)
-//   POST /api/runs             { id, run, build, act, outcome, score, time, level, kills, body, treasures,
-//                              evolutions, lost, bossLeft, device, details: { jelly, upgrades, … } }: one act played, for the owner's run
-//                              log (the runs table, read only in the D1 console): { saved, why? }
+//   POST /api/runs             { id, rows: [{ run, act, outcome, revision, build, score, time, level, kills, body, treasures,
+//                              evolutions, lost, bossLeft, device, details: { jelly, upgrades, … } }] }: up to 8 acts of the
+//                              owner's run log (src/run-log.js; the run_summaries table, read in the D1 console): { saved, why? }
 //
 //   POST /api/perf             { build, device, bench }: the phone bench's results (src/bench.js Send), under 8 KB
 //   POST /api/cloud            { code }: a player's cloud save (src/cloud-save.js): { save | null, rev }
@@ -55,7 +55,7 @@ const SCHEMA = [
     outcome TEXT, score INTEGER, time INTEGER, level INTEGER, kills INTEGER, body TEXT, treasures TEXT, evolutions TEXT,
     health_lost TEXT, boss_left INTEGER, device TEXT, agent TEXT, ip TEXT)`,
   'CREATE TABLE IF NOT EXISTS feedback (at INTEGER NOT NULL, player_id TEXT NOT NULL, text TEXT NOT NULL, build TEXT, act INTEGER, won INTEGER, score INTEGER, device TEXT, agent TEXT, ip TEXT)',
-  // Keep legacy runs untouched: older open tabs can continue to post their original format.
+  // (`scores` above and `runs`: the old board and the old one-act run log, kept as history; nothing writes them)
   `CREATE TABLE IF NOT EXISTS run_summaries (
     player_id TEXT NOT NULL, run_id TEXT NOT NULL, act INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     revision INTEGER NOT NULL, finalized INTEGER NOT NULL, build TEXT, outcome TEXT, score INTEGER, time INTEGER,
@@ -87,10 +87,8 @@ const setUp = (db) => (ready ||= (async () => {
     catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }   // another cold Worker may have added it first
   }
   await migrateNames(db);
-  // databases made before looks rode along have no look column; the ALTER errors once it exists
-  try { await db.prepare('ALTER TABLE scores ADD COLUMN look TEXT').run(); } catch {}
-  // and before jelly types, no jelly column (a row without one is Normal: jellyOf)
-  try { await db.prepare('ALTER TABLE scores ADD COLUMN jelly TEXT').run(); } catch {}
+  // rate-limit stamps older than a day (every wait is 30 s or less): the table stays small
+  await db.prepare('DELETE FROM posts WHERE at < ?').bind(Date.now() - 86400000).run();
 })().catch((e) => { ready = null; throw e; }));
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -107,7 +105,6 @@ const claimName = (db, id, name, at) => db.prepare(`INSERT INTO player_names (id
   .bind(id, cleanName(name), nameKey(name), at);
 const nameConflict = e => /UNIQUE constraint failed: player_names.name_key/i.test(String(e));
 const syncName = (db, id, name) => [
-  db.prepare('UPDATE scores SET name = ? WHERE id = ?').bind(cleanName(name), id),
   db.prepare('UPDATE board SET name = ? WHERE id = ?').bind(cleanName(name), id),
   db.prepare('UPDATE achievement_players SET name = ? WHERE id = ?').bind(cleanName(name), id),
 ];
@@ -521,22 +518,8 @@ async function postRun(request, env) {
     if (new TextEncoder().encode(text).length > 48000) return json({ saved: false, why: 'large' }, 413);
     b = JSON.parse(text);
   } catch { return json({ saved: false, why: 'bad' }, 400); }
-  if (b?.rows !== undefined) return postSummaries(b, request, env);
-  if (!ID.test(b?.id || '') || !ID.test(b?.run || '') || !OUTCOMES.includes(b.outcome)) return json({ saved: false, why: 'bad' }, 400);
-  const now = Date.now(), db = env.DB;
-  const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
-  const keys = ['runs:id:' + b.id, 'runs:ip:' + ip];
-  const recent = await db.prepare('SELECT key, at FROM posts WHERE key IN (?, ?)').bind(...keys).all();
-  if (recent.results.some(r => now - r.at < (r.key === keys[0] ? RUNS_ID_MS : RUNS_IP_MS))) return json({ saved: false, why: 'slow' }, 429);
-  await db.batch([
-    db.prepare(`INSERT INTO runs (at, player_id, run_id, build, act, outcome, score, time, level, kills, body, treasures, evolutions, health_lost, boss_left, device, agent, ip)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(now, b.id, b.run, String(b.build || '').slice(0, 12), int(b.act, 0, 9), b.outcome, int(b.score, 0, MAX_SCORE), int(b.time, 0, 100000),
-        int(b.level, 1, 999), int(b.kills, 0, 100000), word(b.body).slice(0, 16), pairs(b.treasures), words(b.evolutions), amounts(b.lost),
-        b.bossLeft == null ? null : int(b.bossLeft, 0, 100), b.device === 'phone' ? 'phone' : 'desktop', (request.headers.get('user-agent') || '').slice(0, 200), ip),
-    db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(keys[0], now, keys[1], now),
-  ]);
-  return json({ saved: true });
+  if (!b || typeof b !== 'object') return json({ saved: false, why: 'bad' }, 400);
+  return postSummaries(b, request, env);   // (the old one-act format, without rows, is refused: why 'bad')
 }
 
 // A bounded batch amortizes the existing two rate-limit writes over up to eight pending acts.
