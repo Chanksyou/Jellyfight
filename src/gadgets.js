@@ -974,7 +974,7 @@ export class Gadgets {
     const B = this.bubbles, P = B?.looks.pz, c = _to;
     for (const C of this.clouds) {
       C.t -= dt;
-      if (P && Math.random() < dt * LOOK.num('poison-cloud-bubbles', 14)) B.looks.cloudBubble(C.at, C.r, C.floor);   // bubbles rising off the puddle
+      if (P && !this.fx.low() && Math.random() < dt * LOOK.num('poison-cloud-bubbles', 14)) B.looks.cloudBubble(C.at, C.r, C.floor);   // bubbles rising off the puddle
       if (P && Math.random() < dt * 10) {   // the gas churning inside its real edge, thinning as it ends
         _cone.randomDirection().multiplyScalar(C.r * 0.7 * Math.random()).add(C.at);
         this.fx.glow.emit(_cone, Math.random() < 0.5 ? P.gas : P.blob, C.r * 0.35, C.r * 0.6, 0.5, 0.3 * Math.min(1, C.t / 0.6));
