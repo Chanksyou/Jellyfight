@@ -57,6 +57,7 @@ const ROLES = {};                // role -> { vol, mode, takes: [{ buf, start, l
 const turn = {};
 const VOICES = 8, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
 let voices = 0;
+const sounding = new Set();     // the recorded takes playing now (freeVoices)
 // A recording's own dice (which take, how much it varies) never use Math.random: a pack arrives at an unpredictable moment,
 // and a story's seeded rolls must not depend on it.
 let seed = 0x2f6e2b1;
@@ -120,6 +121,13 @@ function onset(buf, { start, length }) {
   for (let i = from; i < near; i++) if (Math.abs(d[i]) >= top * 0.1) return Math.max(0, i / R - 0.002);
   return start;
 }
+// Stop every recorded take now and free all its voices (stories/kit.js fresh: each story starts with
+// every voice free, whatever the one before it left ringing; a suspended page never ends them itself)
+export function freeVoices() {
+  for (const src of sounding) { src.onended = null; try { src.stop(); } catch {} src.disconnect(); }
+  sounding.clear(); voices = 0;
+  for (const k in live) live[k] = 0;
+}
 // Play the next take of `role` (rate: its speed and pitch, vol: times the role's own loudness).
 // peakAt: an audio-clock time its peak should land on (a hit lined up with what it hits), else now.
 // urgent: a hostile build-up or a hit on the jelly, which may use the last 2 voices.
@@ -145,8 +153,8 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   else g.gain.value = level;
   src.connect(g).connect(sfxBus);
   src.start(t, from, len);
-  voices++; live[role] = (live[role] ?? 0) + 1;
-  src.onended = () => { voices--; live[role]--; src.disconnect(); g.disconnect(); };
+  voices++; live[role] = (live[role] ?? 0) + 1; sounding.add(src);
+  src.onended = () => { voices--; live[role]--; sounding.delete(src); src.disconnect(); g.disconnect(); };
   cues?.push({ cue: role, frame: cueFrame(), recorded: true });
   return skip;
 }
