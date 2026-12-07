@@ -13,3 +13,12 @@ CLAUDE.md
 README.md
 assets/apartment.glb
 assets/apartment-q.glb
+# notes for people and agents: the game never asks for these, so the site doesn't serve them
+docs
+CHANGELOG.md
+GLOSSARY.md
+AGENTS.md
+.claude
+.agents
+.github
+.githooks
