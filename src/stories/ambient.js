@@ -444,27 +444,42 @@ story('ambient/sheer-curtain-moves-looser-than-the-shower-curtain', {
   },
 });
 
-// --- Dendi asleep in his box by the cat scratcher (acts 1 and 4; cat.js addDendi, a stage's `cat`)
-const BOX = [4.155, 0.006, 4.53];
+// --- Dendi asleep on the cat scratcher (acts 1 and 4; cat.js addDendi, a stage's `cat`)
+const SCRATCHER = [3.76, 0.074, 4.508];
 const drawn = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { G().GAME.step(dt); G().GAME.render(); } };
 const calls = () => { const R = G().APT.renderer; R.info.reset(); R.info.autoReset = false; G().GAME.render(); const c = R.info.render.calls; R.info.autoReset = true; return c; };
-function asleepInBox() {
-  const d = G().dendi;
+function asleepOnScratcher() {
+  const { dendi: d, APT } = G();
   let solid = 0; d.group.traverse((o) => { if (o.isMesh && !o.userData.noCollide) solid++; });
-  const at = d.group.position.toArray().every((v, i) => Math.abs(v - BOX[i]) < 1e-3);
-  return ok(d.asleep && d.group.visible && d.state() === 'sleep' && at && d.atHome() && solid === 0,
-    { asleep: d.asleep, visible: d.group.visible, state: d.state(), at: d.group.position.toArray(), solid });
+  const at = d.group.position.toArray().every((v, i) => Math.abs(v - SCRATCHER[i]) < 1e-3);
+  // Check Dendi's skinned vertices sit on the scratcher without clipping it or the box
+  const prop = APT.root.getObjectByName('Cat_scratcher_and_box');
+  d.group.updateMatrixWorld(true);
+  d.mesh.skeleton.update();
+  const pos = d.mesh.geometry.attributes.position, v = V(0, 0, 0), down = V(0, -1, 0), rc = new THREE.Raycaster();
+  let minClearance = Infinity, overProp = 0;
+  for (let i = 0; i < pos.count; i += 4) {
+    v.fromBufferAttribute(pos, i);
+    d.mesh.applyBoneTransform(i, v);
+    d.mesh.localToWorld(v);
+    rc.set(V(v.x, 1, v.z), down);
+    const hits = prop ? rc.intersectObject(prop, true) : [];
+    if (hits.length) { overProp++; minClearance = Math.min(minClearance, v.y - hits[0].point.y); }
+  }
+  const clear = overProp > 100 && minClearance >= -0.001 && minClearance < 0.03;
+  return ok(d.asleep && d.group.visible && d.state() === 'sleep' && at && d.atHome() && solid === 0 && clear,
+    { asleep: d.asleep, visible: d.group.visible, state: d.state(), at: d.group.position.toArray(), solid, overProp, minClearance: +minClearance.toFixed(4) });
 }
-story('ambient/dendi-sleeps-in-his-box', {
-  about: 'In act 1 Dendi sleeps in his cardboard box by the cat scratcher all night: shown, in the sleep pose, and nothing he is made of is solid.',
+story('ambient/dendi-sleeps-on-the-scratcher', {
+  about: 'In act 1 Dendi sleeps on the cat scratcher all night: shown, in the sleep pose, resting flush on the pad without clipping it or his box, and nothing he is made of is solid.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
-  play() { step(30); return asleepInBox(); },
+  play() { step(30); return asleepOnScratcher(); },
 });
 story('ambient/dendi-sleeps-in-act-4-too', {
-  about: 'Act 4 is act 1\'s room at dawn: Dendi is still asleep in the same box.',
+  about: 'Act 4 is act 1\'s room at dawn: Dendi is still asleep on the same cat scratcher.',
   act: 4,
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
-  play() { step(30); return asleepInBox(); },
+  play() { step(30); return asleepOnScratcher(); },
 });
 story('ambient/dendi-breathes-in-view-and-costs-nothing-out-of-it', {
   about: 'Seen, Dendi\'s sides rise and fall (his bones are posed a few times a second); turned away from, his bones are not touched and he adds no draw. Reduce effects holds him in one pose.',
@@ -473,7 +488,7 @@ story('ambient/dendi-breathes-in-view-and-costs-nothing-out-of-it', {
     const { dendi: d, tpc } = G(), spine = () => d.bones.spine.quaternion.clone();
     // Dendi's sleep pose steps at 12 fps while seen (onBeforeRender); 0.1 s per render advances his breath
     // without queueing ~180 full composer frames onto CI's software GPU.
-    const look = (yaw, x = 3.95, z = 4.05) => { tp(x, 0, z, yaw); tpc.yaw = yaw; tpc.snapTo(G().player.position); drawn(2, 0.1); };
+    const look = (yaw, x = 3.76, z = 4.05) => { tp(x, 0, z, yaw); tpc.yaw = yaw; tpc.snapTo(G().player.position); drawn(2, 0.1); };
     // in view: he moves, and costs his draws
     look(Math.PI);
     const a = spine(); drawn(6, 0.1); const breathes = a.angleTo(spine()) > 1e-4;
