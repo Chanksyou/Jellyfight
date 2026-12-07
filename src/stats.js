@@ -126,6 +126,12 @@ export function fireRateMult(rawMult) {
   return SOFT_FIRE_RATE_MULT + head * over / (over + head);
 }
 
+// Focus: every third pick of the same card counts double (picks: how many times it was taken this run)
+export const FOCUS_EVERY = 3;
+export const FOCUS_KEY = 'jellyrun.focus';   // set once a Focus pick has been taken: the hint under the cards stops
+export const isFocus = (picks = 0) => picks % FOCUS_EVERY === FOCUS_EVERY - 1;
+export const focused = (card) => ({ ...card, amount: card.amount * 2 });
+
 export function applyCard(stats, card, base = BASE_STATS) {
   const v = CARD_FLAGS[card.stat] || {};
   if (v.pct) stats[card.stat] += base[card.stat] * card.amount / 100;
