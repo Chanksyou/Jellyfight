@@ -60,19 +60,32 @@
   font: 600 var(--ui-size-heading)/1 var(--ui-font-display); text-shadow: 0 1px 0 #fff5c888;
   box-shadow: 0 4px 0 var(--ui-gold-deep), 0 10px 26px color-mix(in srgb, var(--ui-gold) 28%, var(--ui-shade));
 }
-/* continuous liquid glass swirl inside blown-glass buttons (GPU-composited rotate only) */
+/* continuous liquid glass swirl inside blown-glass buttons (seamless repeating ribbon layer; GPU-composited transform only, z-index: -1 sits above border-image and under text) */
 .ui-btn:where(:not(.ui-btn--ghost):not(.ui-btn--icon))::before {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%;
-  pointer-events: none; mix-blend-mode: overlay; opacity: .44;
-  background: conic-gradient(from 0deg, #b8f6ff5c 0deg, transparent 62deg, #38b6ff52 130deg, #dffbff68 190deg, transparent 255deg, #2b8dff48 315deg, #b8f6ff5c 360deg);
-  animation: ui-swirl calc(var(--ui-swirl, 8.5s) * 1.18) linear infinite;
+  content: ""; position: absolute; z-index: -1; left: 0; top: -30%; width: 200%; height: 160%;
+  pointer-events: none; mix-blend-mode: hard-light; opacity: .64;
+  background-image:
+    radial-gradient(ellipse 24% 58% at 24% 34%, #d8fcffee 0%, #52ccff99 48%, transparent 100%),
+    radial-gradient(ellipse 24% 58% at 75% 68%, #a6f5ffdd 0%, #2690ff77 50%, transparent 100%),
+    radial-gradient(ellipse 22% 54% at 50% 48%, #041838aa 0%, transparent 100%);
+  background-size: 50% 100%; background-repeat: repeat-x;
+  animation: ui-swirl calc(var(--ui-swirl, 5.5s) * 1.18) linear infinite;
 }
 .ui-btn--primary::before {
-  opacity: .52;
-  background: conic-gradient(from 0deg, #fff8cc66 0deg, transparent 58deg, #ff9d1a55 125deg, #fff4b870 185deg, transparent 250deg, #ffae2b44 315deg, #fff8cc66 360deg);
-  animation-duration: var(--ui-swirl, 8.5s);
+  opacity: .68;
+  background-image:
+    radial-gradient(ellipse 24% 58% at 24% 34%, #fffee8f0 0%, #ffd24daa 48%, transparent 100%),
+    radial-gradient(ellipse 24% 58% at 75% 68%, #fff6b8dd 0%, #ffaa1d88 50%, transparent 100%),
+    radial-gradient(ellipse 22% 54% at 50% 48%, #8a300099 0%, transparent 100%);
+  animation-duration: var(--ui-swirl, 5.5s);
 }
-@keyframes ui-swirl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ui-swirl {
+  0%   { transform: translate3d(0, 0, 0); }
+  25%  { transform: translate3d(-12.5%, 4px, 0); }
+  50%  { transform: translate3d(-25%, 0, 0); }
+  75%  { transform: translate3d(-37.5%, -4px, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
 .ui-btn--primary:active { transform: translateY(3px) scale(1.03, .91); box-shadow: 0 1px 0 var(--ui-gold-deep), 0 4px 12px var(--ui-shade); }
 .ui-btn--ghost { border-image: none; border-color: transparent; background: transparent; color: var(--ui-ink-dim); box-shadow: none; text-shadow: none; }
 .ui-btn--ghost::after { display: none; }
