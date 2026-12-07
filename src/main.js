@@ -333,7 +333,7 @@ if (stage.details === 'bathroom') {   // after the collision world: decoration o
   if (wide) addBathroomDetails(scene, wide).visible = false;   // the widened tub's, shown for the fight (boss-set.js)
 }
 // Dendi the cat (src/cat.js): he shows up for the boss finish (see the scene below), then goes
-// back. A stage with a `cat` (acts 1 and 4: his box by the scratcher) has him asleep there all
+// back. A stage with a `cat` (acts 1 and 4: on the cat scratcher) has him asleep there all
 // night; elsewhere, and with ?ambient=0, he waits hidden.
 const catHome = !ARENA && EXPERIMENTS.ambient !== 0 ? stage.cat : null;
 const dendi = addDendi(scene, catHome ? new THREE.Vector3(...catHome.at) : new THREE.Vector3(), catHome?.yaw || 0,

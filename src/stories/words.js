@@ -646,13 +646,13 @@ story('models/wasp-and-nest', {
   },
 });
 story('models/dendi-the-cat', {
-  about: 'Dendi the cat — a skinned tabby (26 bones) with working poses — sleeps at home (act 1: his box) or waits hidden, and only the boss finish gets him up, then puts him back as he was.',
+  about: 'Dendi the cat — a skinned tabby (26 bones) with working poses — sleeps at home (act 1: the cat scratcher) or waits hidden, and only the boss finish gets him up, then puts him back as he was.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const d = window.dendi;
     if (!d) return ok(false, { dendi: null });
     const bones = d.mesh.skeleton.bones.length;
-    const hiddenAtBoot = d.atHome();   // asleep in his box (act 1) or hidden
+    const hiddenAtBoot = d.atHome();   // asleep on the cat scratcher (act 1) or hidden
     // posing: loaf and curious hold measurably different neck angles
     applyState(d, 'loaf', 1); const loafQ = d.bones.neck.quaternion.clone();
     applyState(d, 'curious', 1); const curQ = d.bones.neck.quaternion.clone();

@@ -5,7 +5,7 @@
 // cupped ears, angulated feline limbs, tapering tail) plus rigid attachments
 // (almond eyes with slit pupils, sculpted nose, curved whiskers, collar).
 // Real scale, in metres: shoulder ~0.26 m. Faces +Z.
-// In acts 1 and 4 he sleeps in his box by the cat scratcher (a stage's `cat`);
+// In acts 1 and 4 he sleeps on the cat scratcher (a stage's `cat`);
 // elsewhere he exists hidden. Either way he gets up only to finish a boss
 // (see addDendi below); the apartment exporter drops the source scene's own
 // cat, so the game builds this one at runtime instead.
@@ -1338,22 +1338,24 @@ export function applyState(cat, state, t, opts = _EMPTY_OPTS) {
       break;
     }
     case 'sleep': {
-      // Cozy curled/tucked sleeping loaf: body settled low, paws tucked under chest,
-      // head resting gently forward-and-sideways, slow deep breathing.
+      // Cozy curled/tucked sleeping loaf: body settled low, paws tucked flush under chest,
+      // tail wrapped flat around the flank so nothing dips below the resting surface.
       const deep = Math.sin(t * 2.3);
-      B.hips.position.y -= 0.176 - deep * 0.0025;
-      R(B.hips, 0.05, 0, 0); R(B.spine, 0.07 + deep * 0.03, 0.12, 0); R(B.chest, 0.05 - deep * 0.02, 0.16, 0);
-      R(B.neck, 0.22, 0.26, 0.06); R(B.head, 0.18, 0.18, 0.22);
+      B.hips.position.y -= 0.172 - deep * 0.0025;
+      R(B.hips, 0.02, 0, 0); R(B.spine, 0.04 + deep * 0.03, 0.36, 0); R(B.chest, 0.04 - deep * 0.02, 0.40, 0);
+      R(B.neck, 0.24, 0.45, 0.06); R(B.head, 0.22, 0.30, 0.22);
       for (let i = 0; i < 2; i++) {
         const s = _SIDES[i], sg = s === 'L' ? 1 : -1;
-        R(B[`legF${s}0`], -1.12, 0, -sg * 0.24); R(B[`legF${s}1`], 2.72, 0, 0); R(B[`legF${s}2`], -0.4, 0, 0);
-        R(B[`legH${s}0`], -1.30, 0, sg * 0.08); R(B[`legH${s}1`], 2.38, 0, 0); R(B[`legH${s}2`], -0.9, 0, 0);
+        R(B[`legF${s}0`], -1.75, 0, -sg * 0.26); R(B[`legF${s}1`], 3.20, 0, 0); R(B[`legF${s}2`], 0.35, 0, 0);
+        R(B[`legH${s}0`], -2.05, 0, sg * 0.14); R(B[`legH${s}1`], 3.35, 0, 0); R(B[`legH${s}2`], -0.65, 0, 0);
       }
       const cEar = t % 9.3, pEar = cEar < 0.3 ? Math.sin((cEar / 0.3) * Math.PI) : 0;
       R(B.earL, -0.40 * pEar, 0, 0.18 * pEar);
-      tailHangCurl(cat, 0.65);
+      R(B.tail0, -0.60, -0.65, -0.55); R(B.tail1, -0.18, -0.45, -0.55);
+      R(B.tail2, -0.14, -0.35, -0.50); R(B.tail3, -0.12, -0.25, -0.45);
+      R(B.tail4, -0.10, -0.20, -0.35); R(B.tail5, -0.08, -0.15, -0.25);
       const cFlick = (t + 4.1) % 13.7, flick = cFlick < 0.7 ? Math.sin((cFlick / 0.7) * Math.PI) : 0;
-      R(B.tail4, 0, 0, 0.5 * flick); R(B.tail5, 0, 0, 0.7 * flick);
+      R(B.tail4, 0, -0.15 * flick, -0.18 * flick); R(B.tail5, 0, -0.22 * flick, -0.25 * flick);
       blinkAndPupils(cat, 0.5, 0.30, 0.07);
       break;
     }
