@@ -1,1 +1,0 @@
-swaps Poison's Venom Strike for Festering (the blob's hit does +50% to bugs Poisoned for 3 s or more), and makes Toxic Cloud (floor puddle, rising bubbles, a pulse each time it re-Poisons), Burst Sac (a glob flies to each bug it infects) and Split Blob (a burst where the blob splits) look juicier.

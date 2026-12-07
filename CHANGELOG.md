@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v864 swaps Poison's Venom Strike for Festering (the blob's hit does +50% to bugs Poisoned for 3 s or more), and makes Toxic Cloud (floor puddle, rising bubbles, a pulse each time it re-Poisons), Burst Sac (a glob flies to each bug it infects) and Split Blob (a burst where the blob splits) look juicier.
+
 v863 makes the title screen and Change your look draw sharp on a desktop (no focus blur on the jelly, up to twice the pixels, up to 60 fps); a phone's title now redraws at 30 fps instead of 20.
 
 v862 makes Poison's Splatter burst 100% wider, and Contagion spread a Poison stack to bugs within 5 cm of a Poisoned bug instead of only touching ones.
