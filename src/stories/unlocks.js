@@ -2,8 +2,9 @@
 // (docs/jelly-types/spec-meta.md, src/jelly-types.js typeLock). Each plays with its own save (kit.js
 // asPlayer) and puts the real one back. Shared helpers are in ./kit.js.
 import { CONTENT } from '../content.js';
+import { STAGES } from '../stages.js';
 import { TREASURES } from '../stats.js';
-import { typeLock, openTypes } from '../jelly-types.js';
+import { typeLock, openTypes, newJellies, seenJellies, SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { lifetime } from '../cosmetics.js';
 import { discover } from '../collection.js';
 import { FirstRun, deathHint, TYPE_HINTS } from '../first-run.js';
@@ -235,5 +236,120 @@ story('types/champions-list-names-no-locked-jelly', {
       const hidden = !/Fire|Lightning|Wind|Glitter|Prism|Plunder|Tentacle|Summoner|Poison/.test(champs) && /Ice Jelly/.test(champs) && /Normal Jelly/.test(champs) && /\?\?\?/.test(champs) && /Zed/.test(champs);
       return ok(hidden && /Fire Jelly/.test(all), { champs, all });
     } finally { back(); }
+  },
+});
+
+// --- the reveal (ui.award) and the New pip -------------------------------------------------------
+const award = () => document.querySelector('.jf-award');
+// a save that has met only Normal, as a player who has not yet seen what they unlock
+const metNormal = () => localStorage.setItem(SEEN_JELLIES_KEY, JSON.stringify(['normal']));
+function endNow(run) {
+  stub(run, 'board', null); stub(run, 'boss', null); stub(run, 'jellyFace', () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+  run.phase = 'dead';
+  run.endRun('You dried out', 'dead', 'Try again');
+}
+
+story('types/unlock-reveal-shows-the-new-jelly', {
+  about: 'The run that opens a jelly ends with a reveal over the end screen before its tally: a black "?" card that turns to show the jelly with its name and one attack line, a "Play as ... next" button and Continue. Nothing shows during play.',
+  setup() {},
+  play() {
+    const { run } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
+    try {
+      metNormal(); fresh({ types: 'normal' }); run.dev = false;
+      beatBoss(run);
+      const during = !award();
+      endNow(run);
+      const el = award(), text = el?.textContent || '';
+      const shown = !!el && el.classList.contains('jelly') && !!el.querySelector('.q') && !!el.querySelector('img') && /New jelly unlocked/.test(text) && /Fire Jelly/.test(text)
+        && text.includes(CONTENT.jellies.fire.about) && /Play as Fire Jelly next/.test(text) && /Continue/.test(text);
+      for (let i = 0; i < 5 && award(); i++) award().querySelector('[data-next]').click();   // any golden awards the boss earned follow the jelly
+      const gone = !award();
+      run.ui.close();
+      return ok(during && shown && gone, { during, shown, gone, text });
+    } finally { back(); G().menus.close(); run.ui.award([]); }
+  },
+});
+
+story('types/unlock-reveal-play-as-picks-and-carries-on', {
+  about: '"Play as Fire Jelly next" on a reveal picks that jelly for the next run (remembered, no longer New) and moves on to the next reveal and then the end screen with its buttons; it starts no run, so the run in progress ends as it was and the next pick screen opens on that jelly.',
+  setup() {},
+  play() {
+    const { run, picker } = G(), back = asPlayer(true, { feats: { elites: 2 }, book: { bosses: [] } });
+    try {
+      metNormal(); fresh({ types: 'normal' }); run.dev = false;
+      run.eliteDefeated(elite('mug')); beatBoss(run);   // Fire (the boss) leads, then Ice (third Elite): content order
+      endNow(run);
+      const first = award()?.textContent || '';
+      const was = run.jelly;
+      award().querySelector('[data-play]').click();
+      const second = award()?.textContent || '';   // the Ice reveal follows
+      for (let i = 0; i < 5 && award(); i++) award().querySelector('[data-next]').click();
+      const end = modal().textContent, buttons = [...modal().querySelectorAll('button')].map((b) => b.textContent.trim());
+      const picked = TYPE_PICK.start === 'fire' && localStorage.getItem('jellyrun.jelly') === 'fire' && !newJellies().includes('fire') && newJellies().includes('ice');
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const first2 = picker.centre; picker.close();   // the end screen's Play opens on the jelly picked on the reveal
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const opensOn = first2 === 'fire' && picker.centre === 'ice';   // later, the newest unmet jelly leads again
+      picker.close();
+      return ok(/Fire Jelly/.test(first) && /Ice Jelly/.test(second) && picked && run.jelly === was && /Unlocked/.test(end) && buttons.some((t) => /Try again/.test(t)) && opensOn, { first, second, picked, buttons, opensOn });
+    } finally { back(); localStorage.removeItem('jellyrun.jelly'); G().menus.close(); run.ui.award([]); }
+  },
+});
+
+story('types/two-unlocks-reveal-in-turn', {
+  about: 'Two jellies opened in one run are revealed one after the other ("1 of N", then "2 of N", golden awards after them), each with its own Continue.',
+  setup() {},
+  play() {
+    const { run } = G(), back = asPlayer(true, { feats: { elites: 2 }, book: { bosses: [] } });
+    try {
+      metNormal(); fresh({ types: 'normal' }); run.dev = false;
+      run.eliteDefeated(elite('mug')); beatBoss(run);   // the third Elite opens Ice, the boss opens Fire
+      endNow(run);
+      const first = award()?.textContent || '';
+      award().querySelector('[data-next]').click();
+      const second = award()?.textContent || '';
+      for (let i = 0; i < 5 && award(); i++) award().querySelector('[data-next]').click();
+      return ok(/1 of \d/.test(first) && /Fire Jelly/.test(first) && /2 of \d/.test(second) && /Ice Jelly/.test(second) && !award(), { first, second });
+    } finally { back(); G().menus.close(); run.ui.award([]); }
+  },
+});
+
+story('types/new-pip-clears-when-selected', {
+  about: 'An open jelly the player has not met carries a New pip and the pick screen opens on it; selecting it once clears the pip for good.',
+  setup() {},
+  play() {
+    const { picker } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [STAGES[0].boss.kind] } });
+    try {
+      metNormal(); fresh({ types: 'normal' });
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const pip = (id) => !picker.tiles[picker.ids.indexOf(id)].querySelector('.tp-pip-new').hidden;
+      const opened = picker.centre === 'fire' && pip('fire') && !pip('normal') && newJellies().join() === 'fire';
+      picker.go(picker.ids.indexOf('normal')); picker.go(picker.ids.indexOf('fire'));
+      const cleared = !pip('fire') && newJellies().length === 0;
+      picker.close(); picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const stays = picker.centre === 'normal' && !pip('fire');
+      picker.close();
+      return ok(opened && cleared && stays, { opened, cleared, stays });
+    } finally { back(); picker.close(); }
+  },
+});
+
+story('types/old-save-gets-no-reveal', {
+  about: 'A save from before the reveal that already holds some jellies counts them as met on its first run: no New pip, the pick screen opens where it was, and a run that opens nothing shows no reveal.',
+  setup() {},
+  play() {
+    const { run, picker } = G(), back = asPlayer(true, { feats: { elites: 3 }, book: { bosses: [STAGES[0].boss.kind] } });
+    try {
+      localStorage.removeItem(SEEN_JELLIES_KEY);
+      fresh({ types: 'normal' }); run.dev = false;   // the run's start reads the save
+      const met = ['normal', 'fire', 'ice'].every((id) => seenJellies().has(id)) && newJellies().length === 0;
+      endNow(run);
+      const quiet = !award();
+      run.ui.close();
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const still = picker.centre === 'normal' && [...picker.root.querySelectorAll('.tp-pip-new')].every((p) => p.hidden);
+      picker.close();
+      return ok(met && quiet && still, { met, quiet, still });
+    } finally { back(); picker.close(); G().menus.close(); }
   },
 });

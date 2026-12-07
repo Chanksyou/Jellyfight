@@ -6,7 +6,7 @@ import { ENEMY_WORDS, elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
 import { BASE_STATS, xpToNext } from '../stats.js';
 import { FirstRun, PLAYED_KEY } from '../first-run.js';
-import { TYPE_PICK } from '../jelly-types.js';
+import { SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { BEST_KEY } from '../leaderboard.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
@@ -36,7 +36,7 @@ export function stub(obj, key, fn) {
 // book (collection.js). A returning player has every jelly type open (jelly-types.js typeLock) unless
 // the story gives its own feats or book; a first-time player has nothing
 export function asPlayer(returning, { feats = null, book = null } = {}) {
-  const keys = [PLAYED_KEY, BEST_KEY, FEATS_KEY, FOUND_KEY, PEARLS_KEY], was = keys.map((k) => localStorage.getItem(k));
+  const keys = [PLAYED_KEY, BEST_KEY, FEATS_KEY, FOUND_KEY, PEARLS_KEY, SEEN_JELLIES_KEY], was = keys.map((k) => localStorage.getItem(k));
   keys.forEach((k) => localStorage.removeItem(k));
   if (returning) {
     localStorage.setItem(PLAYED_KEY, '1');

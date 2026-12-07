@@ -169,6 +169,16 @@ body.calm :is(.jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.u
 .jf-award .face img { position: relative; width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ui-gold), 0 0 40px color-mix(in srgb, var(--ui-gold) 55%, transparent); animation: jfRise var(--ui-slow) var(--ui-ease-arrive) var(--ui-fast) backwards; }
 @keyframes jfRays { to { transform: rotate(1turn); } }
 @keyframes jfRise { from { transform: translateY(30px) scale(.6); opacity: 0; } }
+/* a new jelly (award with jelly): a black "?" card turns edge-on and the jelly rises in its colour (transform and opacity only; Reduce effects shows the jelly at once) */
+.jf-award.jelly { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--mark) 22%, var(--ui-deep)), var(--ui-deep) 62%); }
+.jf-award.jelly .eyebrow { color: var(--mark); }
+.jf-award.jelly .face::before { background: repeating-conic-gradient(color-mix(in srgb, var(--mark) 33%, transparent) 0 10deg, transparent 10deg 30deg); }
+.jf-award.jelly .face img { box-shadow: 0 0 0 3px var(--mark), 0 0 40px color-mix(in srgb, var(--mark) 55%, transparent); animation-delay: calc(var(--ui-mid) * 2); }
+.jf-award .face .q { position: absolute; z-index: 1; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: #050709; color: var(--mark); font: 800 84px/1 var(--ui-font-display);
+  box-shadow: 0 0 0 3px var(--mark), 0 0 40px color-mix(in srgb, var(--mark) 55%, transparent); animation: jfFlip var(--ui-mid) var(--ui-ease-settle) var(--ui-mid) forwards; }
+@keyframes jfFlip { to { transform: scaleX(0); opacity: 0; } }
+body.calm .jf-award .face .q { display: none; }
+@media (prefers-reduced-motion: reduce) { .jf-award .face .q { display: none; } }
 .jf-award .btns { display: flex; gap: var(--ui-space-3); flex-wrap: wrap; justify-content: center; margin-top: var(--ui-space-3); }
 /* the title pops in, the award fades in and the face rises; with reduced motion nothing moves */
 body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, body.calm .jf-award .face::before, body.calm .jf-award .face img { animation: none; }
@@ -300,7 +310,8 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   .jf-board.jf-tabbed .jf-board-body .sub { margin: 0 0 var(--ui-space-1); }
   .jf-pop { top: 12%; padding: var(--ui-space-2) var(--ui-space-3); }
   .jf-award .face { width: 120px; height: 120px; margin: 2px 0 4px; }
-  .jf-award .face img { width: 100px; height: 100px; }
+  .jf-award .face img, .jf-award .face .q { width: 100px; height: 100px; }
+  .jf-award .face .q { font-size: 56px; }
   .jf-pop .ic { font-size: 28px; }
 }
 `;
@@ -681,19 +692,21 @@ export class UI {
     this.awardEl?.remove();
     if (!list.length) { this.awardEl = null; this._awardShown = 0; return; }
     const [a, ...rest] = list, el = document.createElement('div');
-    el.className = 'jf-award';
+    el.className = a.jelly ? 'jf-award jelly' : 'jf-award';
+    if (a.jelly) el.style.setProperty('--mark', a.mark);
     el.setAttribute('role', 'dialog');
-    el.innerHTML = `<div><p class="eyebrow">Golden award unlocked${list.length + this._awardShown > 1 ? ` · ${this._awardShown + 1} of ${list.length + this._awardShown}` : ''}</p>
-      <div class="face">${a.face ? `<img src="${a.face}" alt="">` : ''}</div>
+    el.innerHTML = `<div><p class="eyebrow">${a.jelly ? 'New jelly unlocked' : 'Golden award unlocked'}${list.length + this._awardShown > 1 ? ` · ${this._awardShown + 1} of ${list.length + this._awardShown}` : ''}</p>
+      <div class="face">${a.jelly ? '<span class="q" aria-hidden="true">?</span>' : ''}${a.face ? `<img src="${a.face}" alt="">` : ''}</div>
       <h2>${esc(a.name)}</h2><p class="for">${esc(a.need)}</p>
-      <div class="btns"><button class="ui-btn" data-wear>Wear it now</button><button class="ui-btn ui-btn--primary go" data-next>Continue</button></div></div>`;
+      <div class="btns">${a.jelly ? `<button class="ui-btn" data-play>Play as ${esc(a.name)} next</button>` : '<button class="ui-btn" data-wear>Wear it now</button>'}<button class="ui-btn ui-btn--primary go" data-next>Continue</button></div></div>`;
     this.modal.parentNode.appendChild(el);
     this.awardEl = el;
     sfx.award();
     const next = () => { this._awardShown++; this.award(rest); };
     el.onclick = (e) => {
       const b = e.target.closest('button');
-      if (b && 'wear' in b.dataset) { sfx.tap(); a.wear(); b.disabled = true; b.innerHTML = `${icon('check')} Wearing it`; }
+      if (b && 'play' in b.dataset) { sfx.tap(); a.play(); next(); }   // picks it for the next run and carries on: the end screen and its Submit are still to come
+      else if (b && 'wear' in b.dataset) { sfx.tap(); a.wear(); b.disabled = true; b.innerHTML = `${icon('check')} Wearing it`; }
       else if (b) { sfx.tap(); next(); }
     };
     el.querySelector('[data-next]').focus({ preventScroll: true });
