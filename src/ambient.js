@@ -678,6 +678,12 @@ function subdivideSoft(m, maxEdge) {
   if (g.boundsTree) out.boundsTree = new g.boundsTree.constructor(out, { indirect: true });
   out.boundingBox = g.boundingBox ? g.boundingBox.clone() : (out.computeBoundingBox(), out.boundingBox);
   out.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : (out.computeBoundingSphere(), out.boundingSphere);
+  if (!Array.isArray(m.material)) {
+    const mat = m.material.clone();
+    mat.onBeforeCompile = m.material.onBeforeCompile;
+    if (m.material.defaultAttributeValues) mat.defaultAttributeValues = { ...m.material.defaultAttributeValues };
+    m.material = mat;
+  }
   m.geometry = out;
   return out;
 }
