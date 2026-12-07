@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v860 fixes Popcorn not splitting when the Normal jelly owns a Bobby Pin: any bubble that goes on through the bug it hit (Bobby Pin, Wobble, Bubble Ring's big bubble, Upside-down Jelly's pierce) now splits into 3 at that first hit, once, instead of only when it pops on its last bug.
+
+v859 loads each act faster: it builds only the bugs and Elites that act can send, not every act's (the phone bench's mass kill now uses act 1's own bugs).
+
 v858 centres the level-up and Treasure pick cards in one column, with the Focus dots at the bottom centre; drops the 1 / 2 / 3 labels (the number keys still pick) and the Upgraded badge (the spin already shows it).
 
 v857 Added continuous molten-gold swirling to Play and Resume buttons, specular glass hover sweeps, jelly-glass press squish and droplet tap ripples, tactile glass hover/click sounds, 3D card hover tilt with sibling focus, and an animated FLIP reveal that launches Treasure and level-up cards straight out of the landed Spin reels.
