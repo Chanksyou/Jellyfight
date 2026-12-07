@@ -1,7 +1,7 @@
 // The leaderboard screen on the game's own site: a tab for Champions, All and each jelly type, a board kept
 // for each type (worker/index.js), your own row always shown. Fixtures stand in for the Worker's answers.
 import { Leaderboard } from '../leaderboard.js';
-import { G, fresh, ok, story } from './kit.js';
+import { G, asPlayer, fresh, ok, story } from './kit.js';
 
 const LOOKS = [{ body: 'moon', color: '#ff5fa2', accent: '#ffd23a' }, { body: 'lion', color: '#4dff7a', accent: '#1f6b3a' }, { body: 'box', color: '#6aa9ff', accent: '#fff' }];
 const TYPES = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter'];   // tentacle is left empty on purpose
@@ -58,13 +58,13 @@ const rowsText = () => [...modal().querySelectorAll('.jf-stats > span')].map((e)
 
 // Open the board on a fake Worker; run `fn`, then put everything back
 async function withBoard(boards, fn) {
-  const { run } = G(), realBoard = run.board, worker = fakeWorker(boards);
+  const { run } = G(), realBoard = run.board, worker = fakeWorker(boards), player = asPlayer(true);   // a returning player: every jelly's tab is there
   try {
     delete window.claude;
     const B = run.board = new Leaderboard(); await B.ready; B.id = 'me';   // the fixtures' own rows carry this id
     return await fn({ run, B, worker });
   } finally {
-    run.board.onChange = null; run.endView = null; run.board = realBoard; worker.restore();
+    run.board.onChange = null; run.endView = null; run.board = realBoard; worker.restore(); player();
     run.ui.close();
   }
 }

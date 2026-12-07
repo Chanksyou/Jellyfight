@@ -1,6 +1,6 @@
 // Stories: on a phone (played in a page that looks like a phone). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { G, firstMinute, fresh, bossFrame, ok, phone, sharkFight, step, tp } from './kit.js';
+import { G, asPlayer, firstMinute, fresh, bossFrame, ok, phone, sharkFight, step, tp } from './kit.js';
 
 phone('held-stick-survives-treasure-pick', {
   about: 'A thumb held on the joystick keeps its gesture through a treasure pick. Gameplay pauses for the cards, then movement resumes without lifting; releasing during the pick stops movement. Pause still clears controls.',
@@ -394,7 +394,7 @@ phone('picker-and-book-fit-a-short-phone', {
   about: 'On a short landscape phone the jelly picker\'s art sits clear of the name and the description (no overlap), and the Treasure book stays inside the screen with its title, tabs and Close on one row.',
   setup() { fresh({ elites: false }); },
   play() {
-    const { picker, run } = G();
+    const { picker, run } = G(), back = asPlayer(true);   // every jelly open: the picker shows a real card
     document.body.style.minHeight = '0';
     const r = (el) => el.getBoundingClientRect();
     const out = {};
@@ -407,7 +407,7 @@ phone('picker-and-book-fit-a-short-phone', {
     const book = r(document.querySelector('.jf-book')), grid = r(document.querySelector('.jf-book-grid')), tabs = r(document.querySelector('.jf-tabs')), title = r(document.querySelector('.jf-book h2')), x = r(document.querySelector('.jf-x'));
     out.bookInside = book.left >= 0 && book.right <= innerWidth && book.bottom <= innerHeight && grid.right <= book.right && grid.left >= book.left;
     out.oneRow = Math.abs(tabs.top - title.top) < title.height && x.left >= tabs.right - 1;
-    run.ui.close();
+    run.ui.close(); back();
     return ok(out.pickerClear && out.bookInside && out.oneRow, out);
   },
 });

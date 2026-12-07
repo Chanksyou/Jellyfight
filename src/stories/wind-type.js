@@ -6,9 +6,7 @@ import { bus, PLAYER } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { elementParams } from '../words.js';
-import { PLAYED_KEY } from '../first-run.js';
-import { BEST_KEY } from '../leaderboard.js';
-import { G, V, fresh, ok, record, roachAt, setupFight, spy, step, story, stub, offs, hitJelly } from './kit.js';
+import { G, V, asPlayer, fresh, ok, record, roachAt, setupFight, spy, step, story, stub, offs, hitJelly } from './kit.js';
 
 // the run's combined effects become what it owns (and its jelly's own) plus these words, until the story ends
 function withWords(src) {
@@ -335,8 +333,7 @@ story('types/wind-pick-card-attacks', {
   setup() {},
   play() {
     const { GAME, mainMenu, picker } = G(), live = picker.live;
-    const keys = [PLAYED_KEY, BEST_KEY], was = keys.map((k) => localStorage.getItem(k));
-    keys.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(PLAYED_KEY, '1');   // a returning player sees the pick screen
+    const back = asPlayer(true);   // a returning player sees the pick screen, every jelly open
     try {
       fresh({ types: 'wind' }); mainMenu.home = true; picker.close(); GAME.startRun();
       stub(live, 'draw', () => {});   // the pictures themselves are for screenshots (a software renderer builds shaders slowly)
@@ -356,7 +353,7 @@ story('types/wind-pick-card-attacks', {
       const worn = !!live.P.worn.pieces.gale?.group.visible;
       return ok(picker.liveFor === 'wind' && gusts >= 1 && hits >= 6.9 && kills >= 1 && worn, { live: picker.liveFor, gusts, hits, kills, worn });
     } finally {
-      keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])));
+      back();
       picker.close(); mainMenu.home = false;
     }
   },

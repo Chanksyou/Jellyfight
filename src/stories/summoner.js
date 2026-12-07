@@ -4,10 +4,8 @@
 import { CONTENT, compileJellies } from '../content.js';
 import { parse } from '../kdl.js';
 import { sfx } from '../sfx.js';
-import { PLAYED_KEY } from '../first-run.js';
-import { BEST_KEY } from '../leaderboard.js';
 import { elementParams } from '../words.js';
-import { G, dmgBy, fresh, give, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { G, asPlayer, dmgBy, fresh, give, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 
 const EF = { time: 30, health: 999, dmg: 0.4, most: 4 };   // a Jelly Mould's little jelly that stays out
 const setup = (types = 'summoner') => { setupFight({ types, lash: false }); holdJelly(); };
@@ -228,8 +226,7 @@ story('types/summoner-pick-card-attacks', {
   setup() {},
   play() {
     const { GAME, mainMenu, picker } = G(), live = picker.live;
-    const keys = [PLAYED_KEY, BEST_KEY], was = keys.map((k) => localStorage.getItem(k));
-    keys.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(PLAYED_KEY, '1');   // a returning player sees the pick screen
+    const back = asPlayer(true);   // a returning player sees the pick screen, every jelly open
     try {
       fresh({ types: 'summoner' }); mainMenu.home = true; picker.close(); GAME.startRun();
       stub(live, 'draw', () => {});   // the pictures themselves are for screenshots (a software renderer builds shaders slowly)
@@ -247,7 +244,7 @@ story('types/summoner-pick-card-attacks', {
       const worn = !!live.P.worn.pieces.beacon?.group.visible, little = live.P.turrets?.list.length === 1;
       return ok(picker.liveFor === 'summoner' && signals >= 1 && theirs >= 1 && kills >= 1 && worn && little, { live: picker.liveFor, signals, theirs, kills, worn, little });
     } finally {
-      keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])));
+      back();
       picker.close(); mainMenu.home = false;
     }
   },

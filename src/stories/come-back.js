@@ -107,9 +107,10 @@ story('book/every-entry-has-its-own-icon', {
       // find everything, then open it again
       const all = Object.fromEntries(KINDS.map((k) => [k, []]));
       for (const sec of calls[0][1]) {
-        const base = sec.title === 'Treasures' ? 'treasures' : sec.title === 'Elites' ? 'elites' : sec.title === 'Bosses' ? 'bosses' : /Attack upgrades/.test(sec.title) ? 'upgrades' : null;
+        const base = sec.title === 'Treasures' ? 'treasures' : sec.title === 'Elites' ? 'elites' : sec.title === 'Bosses' ? 'bosses' : null;
         if (base) for (const it of sec.items) all[it.kind || base].push(it.id);   // (the Jellies page is judged by what is unlocked, not found)
       }
+      all.upgrades.push(...CONTENT.upgrades.map((u) => u.id));   // (a locked jelly's Attack upgrades are not listed until it opens, which finding the bosses does)
       localStorage.setItem(FOUND_KEY, JSON.stringify(all));
       run.showBook(() => {});
       const upgradeNames = [...CONTENT.upgrades, ...Object.values(CONTENT.jellies)].map((u) => u.name);   // Attack upgrades and jelly types may share emoji: judged apart

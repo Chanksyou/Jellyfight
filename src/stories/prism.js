@@ -4,10 +4,8 @@
 import * as THREE from 'three';
 import { CONTENT } from '../content.js';
 import { sfx } from '../sfx.js';
-import { PLAYED_KEY } from '../first-run.js';
-import { BEST_KEY } from '../leaderboard.js';
 import { elementParams } from '../words.js';
-import { G, dmgBy, fresh, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { G, asPlayer, dmgBy, fresh, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 
 const setup = (types = 'prism') => { setupFight({ types, lash: false }); holdJelly(); };
 const take = (...ids) => { const { run } = G(); run.upgrades.length = 0; void run.mods; for (const id of ids) run.upgrades.push(id); void run.mods; };
@@ -124,8 +122,7 @@ story('types/prism-pick-card-attacks', {
   setup() {},
   play() {
     const { GAME, mainMenu, picker } = G(), live = picker.live;
-    const keys = [PLAYED_KEY, BEST_KEY], was = keys.map((k) => localStorage.getItem(k));
-    keys.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(PLAYED_KEY, '1');   // a returning player sees the pick screen
+    const back = asPlayer(true);   // a returning player sees the pick screen, every jelly open
     try {
       fresh({ types: 'prism' }); mainMenu.home = true; picker.close(); GAME.startRun();
       stub(live, 'draw', () => {});
@@ -142,7 +139,7 @@ story('types/prism-pick-card-attacks', {
       const worn = !!live.P.worn.pieces.facets?.group.visible;
       return ok(picker.liveFor === 'prism' && beams >= 1 && kills >= 1 && worn, { live: picker.liveFor, beams, kills, worn });
     } finally {
-      keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])));
+      back();
       picker.close(); mainMenu.home = false;
     }
   },

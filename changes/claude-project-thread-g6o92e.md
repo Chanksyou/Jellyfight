@@ -1,0 +1,1 @@
+hides locked jelly types behind "?" cards: the pick screen, the Treasure book and the leaderboard show a locked jelly only as a "?" in its colour with its goal and progress (no name, picture, stats or Attack upgrades) until it unlocks.

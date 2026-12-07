@@ -629,6 +629,7 @@
   --type-summoner: #7fe0ff;
   --type-prism: #e4f0ff;
   --type-plunder: #4de0c8;   /* (a sea teal, greener than the Summoner's cyan; its gold is the coin's rim) */   /* (a pearl white: the bluer cyans are Normal's, Ice's and the Summoner's) */
+  --mystery-tint: 1;           /* 1: a locked jelly's "?" glows in its own colour; 0: plain white, no clue */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
