@@ -1,0 +1,1 @@
+makes every vent's grille and catch circle 25% bigger (5.6 cm and 5 cm radius), so a vent is easier to find and step on; act 2's vanity toe-kick and recycling bin vents move 2 to 4 cm off the furniture to fit.

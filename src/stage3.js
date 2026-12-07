@@ -78,10 +78,10 @@ export const STAGE3 = {
   // Floor vents: step on one and the air blows you up in an arc that lands on `land` (`over`, if given, is the
   // height of a rim in the way: the arc rises above it before crossing, the bassinet's side is 0.81 m, plus room for the jelly)
   vents: [
-    { name: 'Bedroom vent by the bed', at: [0.848, 0.002, 9.002], radius: 0.045, land: [0.536, 0.641, 9.203], to: 'the bed' },
-    { name: 'Bedroom vent by the dresser', at: [-0.161, 0.002, 8.489], radius: 0.045, land: [-0.354, 1.146, 8.364], to: 'the dresser' },
-    { name: 'Bedroom vent by the vanity', at: [-1.641, 0.002, 9.44], radius: 0.04, land: [-1.476, 0.78, 9.275], to: 'the vanity desk' },
-    { name: 'Bedroom vent by the air purifier', at: [-1.311, 0.002, 9.874], radius: 0.04, land: [-1.055, 0.571, 10.048], over: 0.95, to: 'the bassinet' },
+    { name: 'Bedroom vent by the bed', at: [0.848, 0.002, 9.002], radius: 0.056, land: [0.536, 0.641, 9.203], to: 'the bed' },
+    { name: 'Bedroom vent by the dresser', at: [-0.161, 0.002, 8.489], radius: 0.056, land: [-0.354, 1.146, 8.364], to: 'the dresser' },
+    { name: 'Bedroom vent by the vanity', at: [-1.641, 0.002, 9.44], radius: 0.05, land: [-1.476, 0.78, 9.275], to: 'the vanity desk' },
+    { name: 'Bedroom vent by the air purifier', at: [-1.311, 0.002, 9.874], radius: 0.05, land: [-1.055, 0.571, 10.048], over: 0.95, to: 'the bassinet' },
   ],
   // Fabric you can climb (none here yet)
   climbs: [],

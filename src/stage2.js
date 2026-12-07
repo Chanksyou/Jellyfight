@@ -69,11 +69,11 @@ export const STAGE2 = {
   // Floor vents: step on one and the air blows you up in an arc that lands on `land` (positions
   // placed in the layout editor)
   vents: [
-    { name: 'Vanity toe-kick vent', at: [1.517, 0.004, 5.599], radius: 0.045, land: [1.5, 0.881, 5.52], to: 'the vanity' },   // beside the sink, not in it
-    { name: 'Bathroom vent by the toilet', at: [0.795, 0.004, 5.663], radius: 0.04, land: [0.5, 0.49, 5.58], to: 'the toilet lid' },
-    { name: 'Hall vent by the sideboard', at: [3.018, 0, 6.627], radius: 0.045, land: [3.27, 0.8, 6.8], to: 'the sideboard' },
-    { name: 'Hall vent by the bench', at: [2.215, 0, 7.361], radius: 0.04, land: [2.08, 0.46, 7.39], to: 'the bench' },
-    { name: 'Hall vent by the recycling bin', at: [3.203, 0, 5.779], radius: 0.04, land: [3.39, 0.696, 5.92], to: 'the recycling bin' },
+    { name: 'Vanity toe-kick vent', at: [1.502, 0.004, 5.618], radius: 0.056, land: [1.5, 0.881, 5.52], to: 'the vanity' },   // beside the sink, not in it
+    { name: 'Bathroom vent by the toilet', at: [0.795, 0.004, 5.663], radius: 0.05, land: [0.5, 0.49, 5.58], to: 'the toilet lid' },
+    { name: 'Hall vent by the sideboard', at: [3.018, 0, 6.627], radius: 0.056, land: [3.27, 0.8, 6.8], to: 'the sideboard' },
+    { name: 'Hall vent by the bench', at: [2.215, 0, 7.361], radius: 0.05, land: [2.08, 0.46, 7.39], to: 'the bench' },
+    { name: 'Hall vent by the recycling bin', at: [3.179, 0, 5.752], radius: 0.05, land: [3.39, 0.696, 5.92], to: 'the recycling bin' },
   ],
 
   // Fabric you can climb: hold jump inside the box
