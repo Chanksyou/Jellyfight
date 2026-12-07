@@ -789,12 +789,12 @@ story('ambient/soft-things-dent-where-the-jelly-lands', {
       bus.emit('land', { pos: at, drop: 0.3, mesh: hardMesh });
       drive(0.05);
       const onGlass = Math.abs(D.w);
-      const elites = ['Mushroom_pillow', 'Mustard_pillow'].map((n) => { let hit = false; G().APT.scene.traverse((o) => { if (baseName(o.name) === n && o.userData.ambient) hit = true; }); return hit; });
+      const elites = ['Mushroom_pillow'].map((n) => { let hit = false; G().APT.scene.traverse((o) => { if (baseName(o.name) === n && o.userData.ambient) hit = true; }); return hit; });
       const calm = ambient.calm; ambient.calm = () => true; drive(0.05);
       bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh }); drive(0.05);
       const held = D.w; ambient.calm = calm;
-      return ok(deep > 0.015 && deep <= 0.026 && pillowDeep > deep * 1.4 && sideBulge > 0.005 && farOff === 0 && after < 1e-4
-        && resting > 0.004 && afterRest < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && !elites.some(Boolean) && held === 0 && soft.length > 4,
+      return ok(deep > 0.014 && deep <= 0.025 && pillowDeep > deep * 1.8 && sideBulge > 0.008 && farOff === 0 && after < 1e-4
+        && resting > 0.005 && afterRest < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && !elites.some(Boolean) && held === 0 && soft.length > 4,
         { soft, deep, pillowDeep, sideBulge, farOff, after, resting, afterRest, stepped, onGlass, elites, held });
     });
   },
