@@ -1868,6 +1868,11 @@ export function buildCharacter(look, heightMeters) {
   }
 
   // the title screen's close-up: the fringe drawn with rounder hairs (the play model keeps its cheap 4-sided ones)
-  const finer = (on) => { if (fringeFine) { fringeFine.visible = on; fringeCoarse.visible = !on; } };
+  let coarseWas = true;   // (what the plain fringe's visibility was, to put back)
+  const finer = (on) => {
+    if (!fringeFine || fringeFine.visible === on) return;
+    fringeFine.visible = on;
+    if (on) { coarseWas = fringeCoarse.visible; fringeCoarse.visible = false; } else fringeCoarse.visible = coarseWas;
+  };
   return { root, lean, finer, update, restPose, land, takeoff, pulse, recoil, thrown, dry, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
 }
