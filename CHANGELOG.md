@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v852 level-up cards now have Focus: every third pick of the same card counts double. Each card shows three dots that fill as you take it, and the third pick has a shimmering rainbow border, a "Focus x2" tag and the doubled amount beside the old one. A hint under the cards explains it until your first Focus pick.
+
 v851 Reworked Attack damage scaling: percent Attack damage Treasures now multiply Base + Flat Attack damage instead of Base alone, situational hit bonuses (Reading Glasses, Oven Mitt, Rolling Pin, Step Stool, Dartboard, status bonuses, marks, Elite damage) add into one shared multiplier bucket while Crit and attack-scale stay multiplicative, and level-up cards scale off each jelly type's own starting stats.
 
 v850 makes the Attack damage level-up card +12% / +18% / +24% of the jelly type's own starting Attack damage (was a flat +1 / +2 / +3, worth 8% to 20% depending on the type), evens the Health regen card's steps to +0.6 / +0.9 / +1.2 Health every 5 s (was +0.5 / +1 / +1.5), and records rerolls spent on each level-up in the run log.
