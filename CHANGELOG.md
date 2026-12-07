@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v856 fixes the Treasure book's tab row on desktop: it no longer squashes into a tiny scroll box with cut-off labels.
+
 v855 Refreshed the menus, buttons, HUD bars, Treasure cards, and reward Spin machine with a sculpted blown art-glass and bioluminescent resin look that frames your 3D jellyfish and nighttime apartment cleanly.
 
 v854 the pause screen lists only each Treasure's current level, without the 'Next level' line, and the level-up cards drop the Focus hint line under them (the dots, rainbow border and 'Focus x2' tag stay).
