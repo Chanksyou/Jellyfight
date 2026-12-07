@@ -26,9 +26,17 @@ export const TRACKS = {
 export const recordingOf = (st) => (TRACKS[st.song] ? st.song : TRACKS[st.track] ? st.track : null);
 export const synthFor = (st, ready) => (TRACKS[st.song] ? null : ready && TRACKS[st.track] ? TRACKS[st.track].kit : st.song);
 
-// a track's file, fetched once (it needs no audio yet, so an act can start on it as it loads)
+// a track's file, fetched once (it needs no audio yet, so an act can start on it as it loads). A download that
+// fails is tried again after each wait in `retry` (s; a phone's flaky connection), then the failure stands
+// (and the next call starts over)
 const files = {};
-export const fetchTrack = (track) => (files[track.url] ||= fetch(track.url).then((r) => { if (!r.ok) throw new Error(`${track.url}: ${r.status}`); return r.arrayBuffer(); }).catch((e) => { delete files[track.url]; throw e; }));
+const get = async (track, retry) => {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(track.url); if (!r.ok) throw new Error(`${track.url}: ${r.status}`); return await r.arrayBuffer(); }
+    catch (e) { if (i >= retry.length) throw e; await new Promise((done) => setTimeout(done, retry[i] * 1000)); }
+  }
+};
+export const fetchTrack = (track) => (files[track.url] ||= get(track, track.retry ?? [1, 3]).catch((e) => { delete files[track.url]; throw e; }));
 
 const latency = (c) => (c.outputLatency || 0) + (c.baseLatency || 0);
 
@@ -41,16 +49,19 @@ export class SongTrack {
   get bpm() { return this.track.bpm; }
   get loopBeats() { return this.track.bars * 4 - (this.track.start || 0); }   // from `start` to the end of its last whole bar
   // fetch and decode it; false if it can't (offline, a bad file). A decode that hasn't finished within
-  // `wait` s (a phone could get stuck on the 5 minute file) is started again once; false if that sticks too
+  // `wait` s (a phone could get stuck on the 5 minute file) is started once more, and load() gives up (false)
+  // after another `wait`. No decode is thrown away: whichever lands first, even after load() gave up, becomes
+  // `buffer` (`loaded` settles true then), so a slow phone gets its song late rather than never
   async load() {
     if (this.buffer) return true;
     let bytes;
     try { bytes = await fetchTrack(this.track); } catch { return false; }
-    for (let tries = 0; tries < 2 && !this.buffer; tries++) {
-      const decoded = this.ctx.decodeAudioData(bytes.slice(0)).catch(() => null);   // decoding takes the bytes: decode a copy
-      const late = new Promise((done) => setTimeout(() => done(null), (this.track.wait ?? 8) * 1000));
-      this.buffer = await Promise.race([decoded, late]);
-    }
+    const wait = (this.track.wait ?? 8) * 1000, pause = () => new Promise((done) => setTimeout(() => done('slow'), wait));
+    let landed; this.loaded = new Promise((done) => { landed = done; });
+    const decode = () => this.ctx.decodeAudioData(bytes.slice(0)).then((b) => b || null, () => null)   // decoding takes the bytes: decode a copy
+      .then((b) => { if (b && !this.buffer) { this.buffer = b; landed(true); } return b; });
+    const first = decode();
+    if (await Promise.race([first, pause()]) === 'slow') await Promise.race([first, decode(), pause()]);   // keeps both: the first can still land
     return !!this.buffer;
   }
   // from `start` beats in, looping on whole bars back to there; `at`: the beat to pick up on (a boss that

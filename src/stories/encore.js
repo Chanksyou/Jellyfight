@@ -8,7 +8,7 @@ import { World } from '../collision.js';
 import { CONFIG } from '../config.js';
 import { Player } from '../player.js';
 import { Music, SONGS } from '../music.js';
-import { SongTrack, TRACKS } from '../song-track.js';
+import { SongTrack, TRACKS, fetchTrack } from '../song-track.js';
 import { EncoreLasers, CORNERS, LASER_DMG } from '../encore-laser.js';
 import { EncoreDisco, DISCO, DISCO_DMG } from '../encore-disco.js';
 import { LOOK } from '../look.js';
@@ -236,7 +236,7 @@ story('encore/the-track-loops-on-whole-bars-and-rests-in-its-breakdown', {
 });
 
 story('encore/a-stuck-track-decode-is-tried-again', {
-  about: 'A phone could get stuck decoding the Encore\'s 5 minute track. A decode not done within the track\'s `wait` is started again once (a second one that finishes is used); if that sticks too, load() is false and the fight plays on its own clock with no other song in its place.',
+  about: 'A phone could get stuck decoding the Encore\'s 5 minute track. A decode not done within the track\'s `wait` is started again once (a second one that finishes is used); if both stick, load() is false and the fight plays on its own clock with no other song in its place.',
   setup() {},
   async play() {
     const small = { ...TRACKS.encore, url: './assets/audio/fireball-flight.mp3', wait: 0.2 };
@@ -249,6 +249,42 @@ story('encore/a-stuck-track-decode-is-tried-again', {
     once.decodeAudioData = (b) => (++calls === 1 ? new Promise(() => {}) : real(b));   // stuck the first time only
     const again = await new SongTrack(once, once.destination, small).load();
     return ok(gave === false && !T.buffer && took >= 350 && took < 2000 && again === true && calls === 2, { gave, took: Math.round(took), again, calls });
+  },
+});
+
+story('encore/a-slow-track-decode-is-used-when-it-lands', {
+  about: 'A decode that finishes after load() gave up (a slow phone) is kept: it becomes the buffer and `loaded` settles, so the Encore plays its recording late instead of staying silent, with no second decode thrown away.',
+  setup() {},
+  async play() {
+    const small = { ...TRACKS.encore, url: './assets/audio/fireball-flight.mp3', wait: 0.1 };
+    const ctx = new OfflineAudioContext(1, 44100, 44100), got = ctx.createBuffer(1, 44100, 44100);
+    let calls = 0; const late = [];
+    ctx.decodeAudioData = () => (++calls === 1 ? new Promise((res) => late.push(res)) : new Promise(() => {}));   // the first lands late, the second never
+    const T = new SongTrack(ctx, ctx.destination, small), gave = await T.load();
+    late[0](got);
+    const landed = await Promise.race([T.loaded, new Promise((r) => setTimeout(() => r(false), 1000))]);
+    return ok(gave === false && landed === true && T.buffer === got && calls === 2, { gave, landed, calls });
+  },
+});
+
+story('encore/a-failed-track-download-is-tried-again', {
+  about: 'A track download that fails is fetched again after a short wait (twice more), and the file that finally arrives is used; a download that fails every time still ends in an error, and the next try starts over.',
+  setup() {},
+  async play() {
+    const realFetch = window.fetch;
+    try {
+      let calls = 0;
+      const base = { ...TRACKS.encore, retry: [0.05, 0.05] };
+      window.fetch = (u) => (++calls < 3 ? Promise.reject(new Error('offline')) : Promise.resolve(new Response(new Uint8Array([1, 2, 3]))));
+      const bytes = await fetchTrack({ ...base, url: './retry-test-a.mp3' });
+      const good = bytes.byteLength === 3 && calls === 3;
+      calls = 0; window.fetch = () => (++calls, Promise.reject(new Error('offline')));
+      const failed = await fetchTrack({ ...base, url: './retry-test-b.mp3' }).then(() => false, () => true);
+      const exhausted = failed && calls === 3;
+      calls = 0; window.fetch = () => (++calls, Promise.resolve(new Response(new Uint8Array([9]))));
+      const again = await fetchTrack({ ...base, url: './retry-test-b.mp3' });   // (a failure isn't remembered)
+      return ok(good && exhausted && again.byteLength === 1, { good, exhausted, calls });
+    } finally { window.fetch = realFetch; }
   },
 });
 
