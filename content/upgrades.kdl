@@ -163,8 +163,8 @@ upgrade "overdose" jelly="poison" name="Overdose" icon="💉" text="Poison stack
 upgrade "splatter" jelly="poison" name="Splatter" icon="💦" text="The Poison blob's burst is 100% wider." {
     element-up "poison" width=2
 }
-upgrade "venomStrike" jelly="poison" name="Venom Strike" icon="🐍" text="The Poison blob's hit does +20% damage per Poison stack on the enemy." {
-    status-damage "poisoned" more=0 per-stack=0.2 by="poison" elites=#true
+upgrade "festering" jelly="poison" name="Festering" icon="🧟" text="The Poison blob's hit does +50% damage to bugs Poisoned for 3 s or more." {
+    status-damage "poisoned" more=0.5 by="poison" after=3 elites=#true
 }
 upgrade "wasteAway" jelly="poison" name="Waste Away" icon="🦴" text="Poisoned bugs lose 2% of their max Health a second. Elites too." {
     percent-dot "poisoned" share=0.02

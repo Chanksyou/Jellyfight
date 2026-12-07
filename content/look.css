@@ -1789,6 +1789,9 @@
   --poison-bright: #c8ffe4;       /* its bubble and the bright heart of a burst */
   --poison-deep: #12a866;         /* its tail and the drops off a Poisoned bug */
   --poison-gas: #7dffc0;          /* the burst's gas, its vapour, a Toxic Cloud */
+  --poison-cloud-bubbles: 14;     /* Toxic Cloud: bubbles rising off its puddle a second */
+  --poison-cloud-pulse-bubbles: 7; /* the burst of them each time it re-Poisons */
+  --poison-glob-time: 0.3;        /* seconds a Burst Sac glob takes to fly to the bug it infects */
   --poison-burst-life: 0.35;      /* seconds the burst's sphere takes to swell to its edge and fade */
   --poison-drip-every: 0.2;       /* seconds between a Poisoned bug's bubbles and drips (faster with more stacks) */
   --storm-tip: #7fd0ff;           /* Lightning jelly: the faint glow on each tentacle tip */

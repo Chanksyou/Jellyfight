@@ -36,7 +36,7 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Lingering Dose | Poison lasts twice as long | E | `element-up poison poisonTime=2` |
 | Overdose | Poison stacks up to 10 instead of 5 | E | `element-up poison stacks=10` |
 | Splatter | The burst is 100% wider | E | `element-up poison width=2` |
-| Venom Strike | The blob's direct hit does +20% for each Poison stack on the bug | P | `status-damage` *shared* `per-stack=0.2 by="direct"` |
+| Festering | The blob's hit does +50% to a bug Poisoned for 3 s or more | P | `status-damage` *shared* `more=0.5 by="poison" after=3` (age counts from the first stack; a re-hit keeps it) |
 | Waste Away | Poisoned bugs also lose 1% of their max Health a second, Elites too | N | `percent-dot status share` |
 | Toxic Cloud | A Poisoned bug that dies releases a gas cloud that Poisons everything inside for 3 s | N | `on-kill-of` *shared* + new `cloud` effect |
 | Burst Sac | A Poisoned bug that dies bursts, passing its stacks to bugs around it | N | `on-kill-of` *shared* + pass stacks |
