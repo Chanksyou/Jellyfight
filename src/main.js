@@ -922,6 +922,7 @@ function frameBossCut() {
 const cutShake = new THREE.Vector3();
 
 const GAME = {
+  stage,            // the act (and scene) this page loaded and warmed (stories may swap run.stage)
   loadRooms,
   step(dt) {
     updateMusic(dt);
