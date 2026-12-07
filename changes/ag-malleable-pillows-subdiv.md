@@ -1,1 +1,0 @@
-subdivides soft furniture and pillow tops at load time, tilts normals into the dent, and marks the mustard sofa pillow soft so landings visibly squish sofas, beds, and pillows from the gameplay camera.

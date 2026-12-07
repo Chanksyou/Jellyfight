@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v879 subdivides soft furniture and pillow tops at load time, tilts normals into the dent, and marks the mustard sofa pillow soft so landings visibly squish sofas, beds, and pillows from the gameplay camera.
+
 v878 makes 3 in 10 House spider arrivals crawl head-down down a wall into the room, starting out of view and coming into frame over 2 to 3 seconds: they can be hit on the way and hurt to touch, but start no attack until they are on the floor (the climbs word's new `wall` share).
 
 v877 makes every vent's grille and catch circle 25% bigger (5.6 cm and 5 cm radius), so a vent is easier to find and step on; act 2's vanity toe-kick and recycling bin vents move 2 to 4 cm off the furniture to fit.
