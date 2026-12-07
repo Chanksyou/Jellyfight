@@ -254,9 +254,9 @@ export const ENEMY_WORDS = {
   },
 
   sortie: {
-    doc: 'A flier that lands to shoot: it flies round you `circle` m out and `height` m up at up to `speed` m/s for about `fly` s, then lands on the floor `land` m from you, raises its carapace and locks on for `aim` s (a reticle closes in round you, beeping faster), and fires a homing missile: `rocket` m/s, turning `turn` radians a second, hunting you for `fuel` s (then it sputters out and falls), `dmg` if it hits. It closes up, rests `rest` s and takes off again.',
+    doc: 'A flier that lands to shoot: it flies round you `circle` m out and `height` m up at up to `speed` m/s (with `wobble`, 0 to 1, its ring breathes in and out and its speed rises and falls by about that share, a clumsy flier) for about `fly` s, then lands on the floor `land` m from you, raises its carapace and locks on for `aim` s (a reticle closes in round you, beeping faster), and fires a homing missile: `rocket` m/s, turning `turn` radians a second, hunting you for `fuel` s (then it sputters out and falls), `dmg` if it hits. It closes up, rests `rest` s and takes off again.',
     phases: { land: 'build', raise: 'build', aim: 'build', close: 'fire', rest: 'recoil' }, thrown: true,   // how its attack moves (src/attack-motion.js)
-    props: { circle: 0.3, height: 0.12, speed: 0.4, fly: 3, land: 0.35, aim: 0.9, rest: 0.7, rocket: 0.36, turn: 2.4, fuel: 4, dmg: 3 },
+    props: { circle: 0.3, height: 0.12, speed: 0.4, wobble: 0, fly: 3, land: 0.35, aim: 0.9, rest: 0.7, rocket: 0.36, turn: 2.4, fuel: 4, dmg: 3 },
     make: (_, p) => ({
       fly: true,
       init(e) {
@@ -271,9 +271,11 @@ export const ENEMY_WORDS = {
         if (e.state === 'approach') {
           // circling you, bobbing, wings a blur
           e.flyK = 1; e.wingK = 1; e.shellK = 0.35;
-          e.orbit += c.dt * e.orbitDir * 1.2 * c.slow;
-          const to = _spot.set(c.foot.x + Math.cos(e.orbit) * p.circle, c.foot.y + p.height + Math.sin(c.t * 2 + e.phase) * 0.03, c.foot.z + Math.sin(e.orbit) * p.circle).sub(e.pos);
-          const s = p.speed * c.slow;
+          const wob = p.wobble;   // a clumsy flier: its ring breathes in and out and its speed rises and falls (when it lands is its `fly` time, unchanged)
+          e.orbit += c.dt * e.orbitDir * 1.2 * c.slow * (1 + wob * 1.2 * Math.sin(c.t * 2.3 + e.phase));
+          const ring = p.circle * (1 + wob * Math.sin(c.t * 1.7 + e.phase * 1.7));
+          const to = _spot.set(c.foot.x + Math.cos(e.orbit) * ring, c.foot.y + p.height + Math.sin(c.t * 2 + e.phase) * 0.03, c.foot.z + Math.sin(e.orbit) * ring).sub(e.pos);
+          const s = p.speed * c.slow * (1 + wob * 0.6 * Math.sin(c.t * 3.1 + e.phase));
           e.vel.lerp(to.clampLength(0, 1).multiplyScalar(s * 6).clampLength(0, s), 1 - Math.exp(-3 * c.dt));
           en.move(e, e.vel, c.dt);
           if (e.stateT <= 0 && go(c)) {
@@ -688,6 +690,12 @@ export const ENEMY_WORDS = {
         if (e.stateT <= 0) { e.state = 'approach'; e.stateT = 0; en.burst(e, p); }
       },
     }),
+  },
+
+  'head-up': {
+    doc: 'While it notices you (the `notice` time after it comes out, content/waves.kdl) its nose lifts `lift` radians, then eases down as it starts to move. A look only: it changes no speed, attack or timing.',
+    args: ['lift'],
+    make: ([lift]) => ({ headUp: lift }),
   },
 
   rooted: {

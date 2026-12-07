@@ -731,6 +731,9 @@
   --bug-attack-nip-lean: 0.12;    /* taking this many s to, and */
   --bug-attack-nip-recoil: 0.25;  /* hops back for this many s after its jab */
   --bug-attack-nest-squeeze: 0.06;  --bug-attack-nest-bulge: 0.025;  --bug-attack-nest-lead: 0.3;  /* a Wasp nest squeezes (across) and bulges (down at its entrance) this much, this many s before each wasp crawls out */
+  --spider-feel: 0.3; /* how far the House spider's front legs lift to feel ahead while it stands between bursts */
+  --spider-feel-rate: 5; /* radians a second */
+  --beetle-roll: 0.05; /* radians the Stag beetle's body rolls with each step (heavier than the others) */
   --mantis-rock-rate: 5; /* radians a second its body rocks side to side while it stalks (the angle is chase sway in enemies.kdl) */
   --mantis-head-turn: 1.3; /* radians its head can turn on its neck to follow the jelly */
   --millipede-sweep: 0.35; /* radians its head sweeps either side as it glides */

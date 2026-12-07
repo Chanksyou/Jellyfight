@@ -47,6 +47,7 @@ enemy "lanternfly" name="Spotted lanternfly" hp=80 r=0.045 dmg=2 xp=4 model="lan
 // up, front legs raised, and lobs a ball of web that arcs down onto where you were. A hit stings
 // and webs you: you swim slowly for a moment. Keep moving and it lands behind you.
 enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" {
+    head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "curl-pop" weight="mid"
     attack-motion "throw" tier="mid"
     chase 0.3 stop=0.55 bursts=2 go=0.6 side=0.05 hug=0.4 // stalks in steps, and side-steps slowly while it holds; keeps its distance (backs off if you close in) so it can lob webs
@@ -80,9 +81,10 @@ enemy "millipede" name="Giant millipede" hp=75 r=0.035 dmg=2 xp=8 model="millipe
 // its back. The missile hunts you for 4 s, turning only so fast: outrun it or break sharply, and
 // it sputters out and falls. Hit it while it's grounded and locking on.
 enemy "ladybug" name="Ladybug" hp=80 r=0.045 dmg=2 xp=9 model="ladybug" {
+    head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "shell" weight="heavy"
     attack-motion "throw" tier="mid"
-    sortie circle=0.3 height=0.12 speed=0.45 fly=4 land=0.35 aim=0.6 rest=1 rocket=0.6 turn=3 fuel=4 dmg=5
+    sortie circle=0.3 height=0.12 speed=0.45 wobble=0.25 fly=4 land=0.35 aim=0.6 rest=1 rocket=0.6 turn=3 fuel=4 dmg=5
 }
 
 // Act 3 (the bedroom, from the start of the night): the dragonfly. It never flies straight
@@ -93,6 +95,7 @@ enemy "ladybug" name="Ladybug" hp=80 r=0.045 dmg=2 xp=9 model="ladybug" {
 // the same line. Each is two jelly radii (size=0.075) across from its middle and flies slowly:
 // swim to one side.
 enemy "dragonfly" name="Dragonfly" hp=85 r=0.04 dmg=1 xp=8 model="dragonfly" {
+    head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "flutter" weight="mid"
     attack-motion "throw" tier="mid"
     zip distance=0.2 above=0.06 speed=1.25 length=0.2 pause=0.35
@@ -135,6 +138,7 @@ enemy "firefly" name="Firefly" hp=700 r=0.036 dmg=2 xp=12 model="firefly" {
 // house fly's poke.
 // When it dies, the worm that was living inside it takes its place.
 enemy "mantis" name="Praying mantis" hp=200 r=0.05 dmg=2 xp=10 model="mantis" {
+    head-up 0.3   // its nose lifts while it notices you, as it comes out
     attack-motion "swipe" tier="heavy"
     chase 0.4 sway=0.25 stalk=0.85 rush=0.8 rushx=1.5 lead=1.2   // a slow sway as it stalks, then a quick rush over the last stretch, and it cuts you off
     swat range=0.3 windup=0.5 reach=0.2 arc=120 dmg=4 rest=0.5 every=1
@@ -160,6 +164,7 @@ enemy "worm" name="Horsehair worm" hp=150 r=0.05 dmg=2 xp=8 model="worm" {
 // whine; its aim locks part way through), then fires it at you: a big slow Shot that explodes where it
 // lands, a Blast 30 cm round. Step well aside once it locks.
 enemy "beetle" name="Stag beetle" hp=210 r=0.069 dmg=1 xp=12 model="beetle" {
+    head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "shell" weight="heavy"
     attack-motion "throw" tier="heavy"
     chase 0.14 turn=1.5              // a heavy body: it swings round slowly
@@ -195,6 +200,7 @@ enemy "nest" name="Wasp nest" hp=250 r=0.025 dmg=2 xp=15 model="nest" {
 // buzz, then nosedives at you: a sting is a big hit (4), and the wasp dies doing it. Move off its
 // line as it rears and it shoots past, pulls up and circles again. Wasps are worth no XP.
 enemy "wasp" name="Wasp" hp=40 r=0.04 dmg=1 xp=0 model="wasp" {
+    head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     hover 0.2 above=0.08 speed=0.55 circle=1.6 swap=3 jerk=0.8   // straight runs and sudden turns, either way round

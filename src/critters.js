@@ -913,7 +913,9 @@ export function buildSpider() {
     }
     _rearUp = rearUp;
     drum += dt * (6 + 14 * rearUp);
-    spring(frontUp, ph === 'build' || !A ? 0.55 * rearUp : -0.32 * flick + 0.38 * bell * rk, 0.07, 2.2, dt);
+    // standing between its bursts (or noticing you) its front legs lift and feel ahead, one then the other
+    const feel = ph === 'idle' && (e.resting || e.noticeT > 0) ? 0.5 + 0.5 * Math.sin(t * LOOK.num('spider-feel-rate', 5) + e.phase) : 0;
+    spring(frontUp, ph === 'build' || !A ? 0.55 * rearUp + LOOK.num('spider-feel', 0.3) * feel : -0.32 * flick + 0.38 * bell * rk, 0.07, 2.2, dt);
     spring(spread, dip + bell * 1.15 * rk, 0.05, 1.9, dt);
     const step = t * (3 + 11 * k) + e.phase;
     const bodyY = Math.abs(Math.sin(step)) * 0.02 * k * (A?.still ? 0 : 1) - bend * 0.09;
@@ -2286,7 +2288,7 @@ export function buildBeetle() {
     shell.scale.y = 1 + Math.sin(pump) * 0.012 * charge + bell * 0.08;
     body.rotation.x = -0.06 * charge + dip * 0.06 - (A ? 0.28 * rk * kick : 0.1 * kick);
     body.position.set(0, bodyY, slide);
-    body.rotation.z = Math.sin(t) * 0.02 * k + (A ? A.side : 1) * bell * 0.12 * rk;
+    body.rotation.z = Math.sin(t) * LOOK.num('beetle-roll', 0.05) * k + (A ? A.side : 1) * bell * 0.12 * rk;   // (it was 0.02: heavier, rolling with each step)
     stretch(body, len);
     gait.update(dt, e, { bodyY, bend: plant * 0.7 + bell * 0.5, skidZ: -slide * 0.85, pitchLift: bell * 0.7 * rk, trigPhase: t, trigAmp: k });
     if (A) eyes(face, A);
