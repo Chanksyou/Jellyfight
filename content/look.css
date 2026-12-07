@@ -1883,6 +1883,7 @@
   --title-fps-phone: 30;       /* how often a phone redraws the title (src/main.js sharpenTitle); a desktop's is capped at --title-fps-desktop */
   --title-fps-desktop: 60;     /* (so a laptop doesn't run hot on a 144 Hz title) */
   --title-pixel-ratio: 2;      /* the sharpest the desktop title and "Change your look" draw, however sharp the screen */
+  --menu-env: 0.6;             /* the title's and Change your look's reflections: the room's are lifted to this so the jelly's gold catches light (src/main-menu.js) */
   --title-max-width: 3840;     /* ...but never more pixels across than this (4K) */
   --medium-msaa: 2;            /* Medium graphics default MSAA sample count (smooth edges without High's full cost) */
   --msaa-pixel-ratio: 1.25;    /* the sharpest a phone draws with ?msaa=2|4 (smooth edges instead of more pixels) */

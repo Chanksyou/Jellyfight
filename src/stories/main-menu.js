@@ -94,6 +94,24 @@ story('menu/title-draws-sharp', {
   },
 });
 
+story('menu/title-jelly-floats', {
+  about: 'On the title and Change your look the jelly hangs free in the water (its tentacles and arms have no floor) and the room\'s reflections are lifted so its gold catches light; Play puts both back.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu: menu, player } = G(), scene = menu.scene, over = menu.overlay, av = player.avatar;
+    const was = scene.environmentIntensity;
+    try {
+      menu.show(); over.hidden = false; step(2);
+      const up = { rig: av.tentacles?.float, arms: av.arms?.float, env: scene.environmentIntensity };
+      menu.launch(); step(1);
+      const down = { rig: av.tentacles?.float, arms: av.arms?.float, env: scene.environmentIntensity };
+      return ok(up.rig && up.arms && up.env > was && !down.rig && !down.arms && down.env === was, { was, up, down });
+    } finally {
+      menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+});
+
 story('menu/change-your-look', {
   about: 'The Change your look tile on the title opens customization without poking the jelly.',
   setup() { fresh({ elites: false }); },

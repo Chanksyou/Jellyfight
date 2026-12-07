@@ -129,6 +129,8 @@ export class MainMenu {
     this.baseScale = new THREE.Vector3();
     this.target = new THREE.Vector3();
     this.duration = LOOK.num('menu-launch-time', 0.28);
+    this.scene = scene;
+    this.envWas = null;   // the room's reflection strength, while the title lifts it
     this.water = scene ? new UnderwaterBackdrop(scene, camera) : null;
     const css = document.createElement('link');
     css.rel = 'stylesheet';
@@ -220,7 +222,24 @@ export class MainMenu {
     this.camera.clearViewOffset();
   }
 
+  // The title's jelly hangs free in the water (no floor under its tentacles and arms), and the
+  // room's reflections are lifted so its gold catches light; restore() puts both back.
+  float(on) {
+    const a = this.player.avatar;
+    if (a?.tentacles) a.tentacles.float = on;
+    if (a?.arms) a.arms.float = on;
+    if (!this.scene) return;
+    if (on && this.envWas === null) {
+      this.envWas = this.scene.environmentIntensity;
+      this.scene.environmentIntensity = Math.max(this.envWas, LOOK.num('menu-env', 0.6));
+    } else if (!on && this.envWas !== null) {
+      this.scene.environmentIntensity = this.envWas;
+      this.envWas = null;
+    }
+  }
+
   restore() {
+    this.float(false);
     this.water?.hide();
     if (!this.root) return;
     this.root.position.copy(this.basePosition);
@@ -233,6 +252,7 @@ export class MainMenu {
   update(dt, visible, customizing = false) {
     if (customizing) {
       if (this.root) this.restore();
+      this.float(true);
       this.water?.update(dt, this.player.avatar.root, this.calm());
       return;
     }
@@ -257,6 +277,7 @@ export class MainMenu {
     if (!this.home || !visible) { this.restore(); return; }
     const root = this.player.avatar?.root;
     if (!root) return;
+    this.float(true);
     if (root !== this.root) {
       this.restore();
       this.root = root;
