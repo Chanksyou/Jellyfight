@@ -737,7 +737,7 @@ export class Bubbles {
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
     b.done = false; b.rebound = undefined; b.returning = false; b.life = o.life || 0; b.blast = o.blast || 0;   // life: s a bubble that hangs in the air lasts (wake-bubble)
     b.seeking = false; b.seekT = 0; b.bounces = 0; b.free = false;
-    b.split = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
+    b.split = false; b.splitDone = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
     b.shell = false; b.quiet = false; b.delay = 0;       // its film tears open after it pops (startShell)
     b.sq = this.spring.stretch; b.sv = 0; b.pdOk = false; b.pd ||= new THREE.Vector3();   // its flight stretch and spring, and the way it last flew
     b.echoTrailT = 0; b.weebyT = 0; b.fireWeight = 0; b.stopFireAudio = null;
@@ -837,6 +837,7 @@ export class Bubbles {
           if (b.rebound) { this.pop(b, e, stats, M, true); continue; }
           if (b.hit.size - (b.free || 0) >= b.pierce) { this.pop(b, e, stats, M); break; }
           if (b.hit.size === 1) this.splash(b);   // a piercing bubble splashes where it first hits, then flies on
+          if (b.hit.size === 1 && M.split && !b.split) { this.split(b, M.split); b.splitDone = true; }   // …and splits there too (Popcorn): it would not split at all if it ends short of its last bug
         }
       }
       const reach = b.range ? b.range * 1.4 : maxTravel;
@@ -1666,7 +1667,7 @@ export class Bubbles {
         if (Z.dmg) bus.emit('damage_taken', { targetId: e.id, amount: b.pw * Z.dmg, color: '#cfe8ff', source: 'static' });
       }
     }
-    if (mods.split && !b.split) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn)
+    if (mods.split && !b.split && !b.splitDone) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn); a piercing bubble already split at its first hit
     if(b.child){this.treasureLooks?.echo(p,b.r);sfx.gadgetEcho(true);}
     // echo-bubble: the pop fires again at the next enemy close by (once), at a share of its damage
     // (it starts inside the enemy it popped on: it skips the ones its parent already hit)

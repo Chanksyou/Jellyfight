@@ -1,0 +1,1 @@
+fixes Popcorn not splitting when the Normal jelly owns a Bobby Pin: any bubble that goes on through the bug it hit (Bobby Pin, Wobble, Bubble Ring's big bubble, Upside-down Jelly's pierce) now splits into 3 at that first hit, once, instead of only when it pops on its last bug.
