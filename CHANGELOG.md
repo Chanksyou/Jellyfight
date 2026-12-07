@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v861 moves Dendi out of his cardboard box onto the cat scratcher pad in Acts 1 and 4, and tucks his sleeping paws and tail flush so he rests on the scratcher without clipping.
+
 v860 fixes Popcorn not splitting when the Normal jelly owns a Bobby Pin: any bubble that goes on through the bug it hit (Bobby Pin, Wobble, Bubble Ring's big bubble, Upside-down Jelly's pierce) now splits into 3 at that first hit, once, instead of only when it pops on its last bug.
 
 v859 loads each act faster: it builds only the bugs and Elites that act can send, not every act's (the phone bench's mass kill now uses act 1's own bugs).
