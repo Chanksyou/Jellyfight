@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v876 gives act 2 and 3 bugs small lifelike touches: a bug that has just come out lifts its nose while it notices you (the new head-up word), the House spider's front legs lift and feel ahead while it stands between bursts, the Ladybug flies a wobbling, uneven circle instead of a perfect ring (it still lands the same way), and the Stag beetle rolls more with each step.
+
 v875 stops the score server keeping the old scores table up to date, refuses the oldest run format, and clears day-old submit stamps. Fixes bugs going for a Jelly Mould's little jelly walking past it along the floor map to you: they now go straight at it, and its hits land there.
 
 v874 makes act 2 and 3 bugs move more like real insects: the Praying mantis now walks a straight line while its body rocks side to side and its head turns to watch you before its body does, and the Giant millipede glides nearly straight with its head sweeping and feelers tapping (its walking speed is lowered so it still reaches you as fast as before).

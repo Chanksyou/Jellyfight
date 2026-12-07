@@ -1,1 +1,0 @@
-gives act 2 and 3 bugs small lifelike touches: a bug that has just come out lifts its nose while it notices you (the new head-up word), the House spider's front legs lift and feel ahead while it stands between bursts, the Ladybug flies a wobbling, uneven circle instead of a perfect ring (it still lands the same way), and the Stag beetle rolls more with each step.
