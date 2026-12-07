@@ -130,6 +130,7 @@ export class MainMenu {
     this.target = new THREE.Vector3();
     this.duration = LOOK.num('menu-launch-time', 0.28);
     this.scene = scene;
+    this.fineAvatar = null;   // the avatar whose finer fringe the title shows
     this.envWas = null;   // the room's reflection strength, while the title lifts it
     this.water = scene ? new UnderwaterBackdrop(scene, camera) : null;
     overlay.querySelector('h1').innerHTML = 'Jelly <span>Run</span>';
@@ -224,6 +225,8 @@ export class MainMenu {
     const a = this.player.avatar;
     if (a?.tentacles) a.tentacles.float = on;
     if (a?.arms) a.arms.float = on;
+    if (on && this.fineAvatar !== a) { this.fineAvatar?.finer?.(false); a?.finer?.(true); this.fineAvatar = a; }
+    else if (!on && this.fineAvatar) { this.fineAvatar.finer?.(false); this.fineAvatar = null; }
     if (!this.scene) return;
     if (on && this.envWas === null) {
       this.envWas = this.scene.environmentIntensity;
