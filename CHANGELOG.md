@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v850 makes the Attack damage level-up card +12% / +18% / +24% of the jelly type's own starting Attack damage (was a flat +1 / +2 / +3, worth 8% to 20% depending on the type), evens the Health regen card's steps to +0.6 / +0.9 / +1.2 Health every 5 s (was +0.5 / +1 / +1.5), and records rerolls spent on each level-up in the run log.
+
 v849 scales percent level-up cards and Kitchen Timer off each starting jelly's own base stats, and adds a 0.25x floor and smooth soft cap (2.5x toward 4x) on the unified Fire rate bonus pool.
 
 v848 a Stunned or Frozen Horsehair worm stays under until it can move again: its blast as it comes up waits out the Stun.
