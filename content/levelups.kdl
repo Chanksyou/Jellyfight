@@ -10,7 +10,7 @@ rarities common=65 rare=25 epic=10
 
 card "bubbles" common=0 rare=0 epic=1 weight=0
 card "range" common=15 rare=20 epic=25
-card "bubbleDamage" common=18 rare=27 epic=36   // % of the jelly type's own start, as Fire rate
+card "bubbleDamage" common=12 rare=18 epic=24   // % of the jelly type's own start, as Fire rate
 card "fireRate" common=12 rare=18 epic=24
 card "health" common=3 rare=5 epic=7
 card "shield" common=2 rare=3 epic=4

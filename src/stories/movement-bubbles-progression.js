@@ -308,7 +308,7 @@ story('progression/card-tiers', {
   },
 });
 story('progression/attack-damage-card-scales-per-jelly', {
-  about: 'An Attack damage card adds its percent of the jelly type\'s own starting Attack damage: a Common lifts a Prism Jelly (12) and a Lightning Jelly (5.5) by the same 18%, and reads "+18% Attack damage".',
+  about: 'An Attack damage card adds its percent of the jelly type\'s own starting Attack damage: a Common lifts a Prism Jelly (12) and a Lightning Jelly (5.5) by the same 12%, and reads "+12% Attack damage".',
   setup() { fresh({ elites: false, levels: true }); },
   play() {
     const { run } = G(), out = {}, amount = CONTENT.levelups.cards.bubbleDamage.amounts[0];
@@ -320,7 +320,7 @@ story('progression/attack-damage-card-scales-per-jelly', {
       out[type] = +((run.stats.bubbleDamage - start) / start).toFixed(4);
     }
     const text = cardText({ stat: 'bubbleDamage', amount });
-    return ok(amount === 18 && out.prism === 0.18 && out.lightning === 0.18 && text === '+18% Attack damage', { ...out, text });
+    return ok(amount === 12 && out.prism === 0.12 && out.lightning === 0.12 && text === '+12% Attack damage', { ...out, text });
   },
 });
 story('progression/one-reroll-per-act', {
