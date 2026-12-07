@@ -269,7 +269,7 @@ export class Climb {
   }
 
   // A top edge a flier can perch on: the nearest top square within `reach` m (flat) of (x, y, z), whose top is 2 to 35 cm
-  // below y, with a drop (no top) on at least one side. Fills out with the spot (x, top height, z); false when none
+  // below y, with a drop (no top) on at least one side and a surface right under the spot (else one square in). Fills out with the spot (x, top height, z); false when none
   perchSpot(x, y, z, reach, out) {
     let best = reach * reach, found = false;
     const R = Math.ceil(reach / CELL);
@@ -280,7 +280,14 @@ export class Climb {
         if (Number.isNaN(h) || !(y - h > 0.02 && y - h < 0.35)) continue;
         const edge = i === 0 || j === 0 || i === T.nx - 1 || j === T.nz - 1 || Number.isNaN(T.floor[k - 1]) || Number.isNaN(T.floor[k + 1]) || Number.isNaN(T.floor[k - T.nx]) || Number.isNaN(T.floor[k + T.nx]);
         if (!edge) continue;
-        const px = T.x0 + (i + 0.5) * CELL, pz = T.z0 + (j + 0.5) * CELL, d2 = (px - x) ** 2 + (pz - z) ** 2;
+        let px = T.x0 + (i + 0.5) * CELL, pz = T.z0 + (j + 0.5) * CELL;
+        // the square's centre can sit past the real edge: it needs a surface right under it, else one square in from the drop
+        if (!this.nav.world.cast(v(px, h + 0.03, pz), d(0, -1, 0), 0.06)) {
+          const dx = Number.isNaN(T.floor[k - 1]) ? 1 : Number.isNaN(T.floor[k + 1]) ? -1 : 0, dz = Number.isNaN(T.floor[k - T.nx]) ? 1 : Number.isNaN(T.floor[k + T.nx]) ? -1 : 0;
+          px += dx * CELL; pz += dz * CELL;
+          if (!(dx || dz) || !this.nav.world.cast(v(px, h + 0.03, pz), d(0, -1, 0), 0.06)) continue;
+        }
+        const d2 = (px - x) ** 2 + (pz - z) ** 2;
         if (d2 < best) { best = d2; out.set(px, h, pz); found = true; }
       }
     }

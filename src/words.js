@@ -712,7 +712,8 @@ export const ENEMY_WORDS = {
             e.vel.copy(d).normalize().multiplyScalar(p.speed * c.slow);
             if (len > 1e-4) en.move(e, d.normalize(), step);
             e.perchGoT -= c.dt * live;
-            if (len < 0.01 || e.perchGoT <= 0) { e.state = 'perch'; e.perchT = p.time; e.perched = true; e.vel.set(0, 0, 0); }
+            if (len < 0.02) { e.state = 'perch'; e.perchT = p.time; e.perched = true; e.vel.set(0, 0, 0); }
+            else if (e.perchGoT <= 0) { e.state = 'approach'; e.flyHeld = false; }   // it couldn't get there: it never perches in mid-air
           } else {
             e.vel.set(0, 0, 0);
             e.perchT -= c.dt * live;
@@ -723,7 +724,7 @@ export const ENEMY_WORDS = {
         }
         // its volley has just ended: look for a top edge near it
         if (e.state === 'approach' && e.perchPrev === 'whirl-rest' && !e.flyHeld && C && c.pc === c.realPc && C.perchSpot(e.pos.x, e.pos.y, e.pos.z, p.reach, _spot)) {
-          e.perchAt = (e.perchAt || new THREE.Vector3()).copy(_spot).setY(_spot.y + e.r * 0.5);
+          e.perchAt = (e.perchAt || new THREE.Vector3()).copy(_spot).setY(_spot.y + e.r * 1.1);
           const d = _want.copy(e.perchAt).sub(e.pos);
           if (!en.world.cast(e.pos, d.clone().normalize(), d.length())) { e.state = 'perch-go'; e.flyHeld = true; e.perchGoT = 2; e.perchHp = e.hp; }
         }
