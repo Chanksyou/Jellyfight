@@ -105,7 +105,7 @@ body.calm #type-pick .tp-tile:hover, body.calm #type-pick .tp-tile:active { tran
 #type-pick .tp-pip-fav .ui-icon { fill: currentColor; }
 #type-pick .tp-pip-lock { bottom: 4px; right: 4px; color: var(--ui-ink); }
 #type-pick .tp-pip[hidden] { display: none; }
-#type-pick .tp-pip-new { top: 4px; left: 4px; width: auto; height: 18px; padding: 0 7px; border-radius: var(--ui-radius-pill); background: var(--ui-mint); color: #04201c; font: 800 10px/18px var(--ui-font-text); letter-spacing: .06em; text-transform: uppercase; }
+#type-pick .tp-pip-new { top: 4px; left: 4px; width: auto; height: 20px; padding: 0 7px; border-radius: var(--ui-radius-pill); background: var(--ui-mint); color: #04201c; font: 800 12px/20px var(--ui-font-text); letter-spacing: .06em; text-transform: uppercase; }
 #type-pick .tp-random .tp-thumb { display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--ui-gold) 26%, transparent), var(--ui-deep) 74%); color: var(--ui-gold); }
 #type-pick .tp-random .tp-thumb .ui-icon { width: 34%; height: 34%; min-width: 24px; min-height: 24px; }
 #type-pick .tp-random { border-color: color-mix(in srgb, var(--ui-gold) 45%, var(--ui-line)); }
