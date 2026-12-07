@@ -1008,7 +1008,7 @@ item('sidetable','Glass side table',()=>{{const g=grp(.78,0,1.92);info(g,'Glass 
 // ---------- sofa ----------
 item('sofa','Sofa',()=>{{const [x,z]=place(1.65,.95);const g=grp(x,0,z);g.rotation.y=WROT;info(g,'Corduroy sofa','Deep rust corduroy lounger with round bolster arms and back on chrome runners. The pillows and throw are separate pieces.');
  const cm=mat.cord;rbox(2.2,.26,1.0,.05,cm,0,0,0,g);rbox(2.2,.2,1.0,.05,cm,0,.24,0,g);
- const pip=M('#6a2c14',{roughness:.9});box(2.16,.014,.014,pip,0,.437,.497,g,false);box(2.16,.014,.014,pip,0,.252,.497,g,false);
+ const pip=M('#6a2c14',{roughness:.9});[[.4254,.4854],[.25,.485]].forEach(([y,z])=>{const c=mesh(new THREE.CylinderGeometry(.008,.008,2,8),pip,g,false);c.rotation.z=PI/2;c.position.set(0,y,z);});   // piping cords sunk into the seat's rounded top edge and the seam between its two cushions (a box out at the corner's tip floated off the rounding, a gap you could see the floor through)
  const bb=mesh(new THREE.CylinderGeometry(.19,.19,1.84,24),cm,g);bb.rotation.z=PI/2;bb.position.set(0,.6,-.31);
  [-.93,.93].forEach(xx=>{const a=mesh(new THREE.CylinderGeometry(.19,.19,.95,24),cm,g);a.rotation.x=PI/2;a.position.set(xx,.53,0);sph(.19,cm,xx,.53,.475,g,[1,1,.5]);sph(.19,cm,xx,.53,-.475,g,[1,1,.5]);});
  [-.95,.95].forEach(xx=>[-.4,.4].forEach(zz=>{const l=mesh(new THREE.TorusGeometry(.06,.008,6,12,PI),mat.steel,g);l.position.set(xx,.0,zz);l.rotation.set(PI,PI/2,0);}));}},null);
