@@ -130,13 +130,16 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 /* the picked icon, flying to its slot in the HUD (flyIcon): a new Treasure's own slot waits empty until it lands */
 .jf-flyer { position: fixed; left: 0; top: 0; z-index: 40; display: grid; place-items: center; pointer-events: none; will-change: transform; }
 #hud .items span.jf-landing { opacity: 0; }
+.jf-btn-in { animation: jfRow var(--ui-mid) var(--ui-ease-arrive) both; }
 /* reduced motion (the device setting, or Reduce effects): the deal-in and the title only fade (the kit's
    .ui-enter / .ui-pop), the sheen and the won / burn outro stand still (the pick closes at once) */
 body.calm .jf-sheen::before, body.calm .jf-pick .jf-card.jf-burn, body.calm .jf-pick .jf-card.jf-won, body.calm .jf-pick .jf-card::after { animation: none; }
+body.calm .jf-btn-in { animation-name: ui-fade-in; }
 body.calm .jf-card-glint { display: none; }
 body.calm :is(.jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:hover) { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .jf-sheen::before, .jf-pick .jf-card.jf-burn, .jf-pick .jf-card.jf-won, .jf-pick .jf-card::after { animation: none; }
+  .jf-btn-in { animation-name: ui-fade-in; }
   .jf-card-glint { display: none; }
   .jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:hover { transform: none; }
 }
@@ -396,7 +399,7 @@ export class UI {
           return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>') + dots, key: i + 1, d: at[i], up: c.upgraded,
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}</div>
-        <div class="btns ui-enter"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
+        <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));
     };
@@ -443,7 +446,7 @@ export class UI {
       const at = dealDelays(choices.map((c) => c.tier?.name));
       this.modal.innerHTML = `<div><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
         <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: c.icon, name: esc(c.name), body: hi(c.text) + changeLines(c.changes), key: i + 1, d: at[i],
-          up: c.upgraded, badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions ui-enter">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip ui-enter"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
+          up: c.upgraded, badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, choices.map((c) => c.tier?.name));
     };
