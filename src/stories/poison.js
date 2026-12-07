@@ -105,13 +105,15 @@ story('treasures/percent-dot', {
 });
 
 story('treasures/spread-in-range', {
-  about: 'spread-in-range "poisoned" radius=0.05: a bug 4 cm from a Poisoned bug gets a Poison stack within half a second; one 8 cm off doesn\'t, and without the word neither does the near one.',
+  about: 'spread-in-range "poisoned" radius=0.05: a bug whose body is 4 cm from a Poisoned bug\'s gets a Poison stack within half a second; one 8 cm off doesn\'t, and without the word neither does the near one.',
   setup() { quiet(); },
   play() {
     const spread = (words) => {
       quiet();
       if (words) withWords('spread-in-range "poisoned" radius=0.05');
-      const sick = roachAt(0, -0.2), touching = roachAt(0.04, -0.2), far = roachAt(0.08, -0.2);
+      const sick = roachAt(0, -0.2), touching = roachAt(0.2, -0.2), far = roachAt(0.2, -0.2);
+      const gap = (e, d) => { e.pos.x = sick.pos.x + sick.r + e.r + d; };   // a body-to-body gap of d m
+      gap(touching, 0.04); gap(far, 0.08); far.pos.x = 2 * sick.pos.x - far.pos.x;   // far: 8 cm gap on the other side
       G().run.bubbles.poison(sick, 1, poison({ poisonTime: 30 }));
       step(40);
       return [stacks(touching), stacks(far)];

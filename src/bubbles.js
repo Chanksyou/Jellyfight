@@ -1347,7 +1347,7 @@ export class Bubbles {
       const fresh = [];
       for (const [e, f] of this.poisoned) {
         const at = E.center(e, this._t);
-        for (const n of E.list) if (!n.dead && n !== e && !this.poisoned.has(n) && !fresh.includes(n) && E.center(n, c).distanceTo(at) < S.radius) fresh.push(n, f);
+        for (const n of E.list) if (!n.dead && n !== e && !this.poisoned.has(n) && !fresh.includes(n) && E.center(n, c).distanceTo(at) - e.r - n.r < S.radius) fresh.push(n, f);
       }
       for (let i = 0; i < fresh.length; i += 2) { this.poison(fresh[i], fresh[i + 1].pw, fresh[i + 1].ep); this.looks.poisonBurst(E.center(fresh[i], c), fresh[i].r * 1.4); }
     }

@@ -1953,7 +1953,7 @@ export const TREASURE_WORDS = {
     },
   },
   'spread-in-range': {
-    doc: 'A bug within `radius` m of one that is `status` (poisoned) and isn\'t itself gets 1 stack of it (checked every 0.5 s).',
+    doc: 'A bug whose body is within `radius` m (edge to edge) of one that is `status` (poisoned) and isn\'t itself gets 1 stack of it (checked every 0.5 s).',
     args: ['status'],
     props: { radius: 0.05 },
     make: ([s], p) => {
