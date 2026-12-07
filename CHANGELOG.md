@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v880 makes vent rides 40% slower (1.8 to 2.6 s instead of 1.1 to 1.6 s), with the vent's gust in the air lasting as long; the jelly still can't steer mid-ride and can still be hit.
+
 v879 subdivides soft furniture and pillow tops at load time, tilts normals into the dent, and marks the mustard sofa pillow soft so landings visibly squish sofas, beds, and pillows from the gameplay camera.
 
 v878 makes 3 in 10 House spider arrivals crawl head-down down a wall into the room, starting out of view and coming into frame over 2 to 3 seconds: they can be hit on the way and hurt to touch, but start no attack until they are on the floor (the climbs word's new `wall` share).
