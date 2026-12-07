@@ -464,7 +464,7 @@ story('progression/dodge-diminishes', {
     for (const [k, c] of Object.entries(CONTENT.levelups.cards)) if (k !== 'dodge') stub(c, 'weight', 0);   // only Dodge is offered
     stub(CONTENT.levelups.rarities, 'rare', 0); stub(CONTENT.levelups.rarities, 'epic', 0);   // always Common
     const pick = () => {
-      run.pendingLevels = 1;
+      run.pendingLevels = 1; run.challenges.cards = {};   // (not a Focus pick: that one counts double)
       run.levelUp();
       const card = document.querySelector('.jf-modal .jf-card'), text = card.querySelector('.ui-card-name').textContent;
       const was = run.S.dodge;
