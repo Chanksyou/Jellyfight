@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v853 makes the Encore's recording more reliable on slow or flaky phones: a decode that finishes late is still used (not thrown away), and a failed download is tried again a couple of times.
+
 v852 level-up cards now have Focus: every third pick of the same card counts double. Each card shows three dots that fill as you take it, and the third pick has a shimmering rainbow border, a "Focus x2" tag and the doubled amount beside the old one. A hint under the cards explains it until your first Focus pick.
 
 v851 Reworked Attack damage scaling: percent Attack damage Treasures now multiply Base + Flat Attack damage instead of Base alone, situational hit bonuses (Reading Glasses, Oven Mitt, Rolling Pin, Step Stool, Dartboard, status bonuses, marks, Elite damage) add into one shared multiplier bucket while Crit and attack-scale stay multiplicative, and level-up cards scale off each jelly type's own starting stats.
