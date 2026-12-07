@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v869 reveals a new jelly type at the end of the run that unlocked it: a black "?" card turns to show the jelly with its name and attack, with "Play as" and Continue; the pick screen opens on the newest jelly, marked New until you pick it.
+
 v868 grounds Dendi's sleeping pose directly onto the cat scratcher pad in Acts 1 and 4 so his belly, paws, and tail rest flush without hovering.
 
 v867 makes sofas, beds, and especially sofa and bed pillows noticeably more malleable with deeper squish, outward side bulge, soft crease shading, plush spring-back, and gentle continuous give while the jelly rests on them.
