@@ -6,6 +6,7 @@ import { bus, PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { BASE_STATS, applyCard, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText } from '../stats.js';
 import { sfx } from '../sfx.js';
+import { jellyStats } from '../jelly-types.js';
 import { G, V, fresh, give, holdJelly, near, ok, record, restore, spawn, spy, startVacuum, steadyBugs, step, story, stub, tp } from './kit.js';
 
 // --- movement
@@ -290,7 +291,7 @@ story('content/levelup-and-elite-tuning', {
     };
     const expected = {
       xp: { base: 4, growth: 1.35, steadyFrom: 7, step: 30, first: 3 }, rarities: { common: 65, rare: 25, epic: 10 },
-      cards: { health: [3, 5, 7], fireRate: [12, 18, 24], regen: [0.1, 0.2, 0.3], dodge: [10, 13, 16], bubbleSize: [15, 20, 25] },
+      cards: { health: [3, 5, 7], fireRate: [12, 18, 24], regen: [0.12, 0.18, 0.24], dodge: [10, 13, 16], bubbleSize: [15, 20, 25] },
       bubbles: 0, bubbleSize: 0, pace: { recover: 1, tempo: 1.4 }, aggro: [1.1, 0.9, 1.4, 1.2, 1.25], mug: [7, 5, 3], soap: [1, 2, 3, 5],
     };
     return ok(JSON.stringify(actual) === JSON.stringify(expected), { actual });
@@ -304,6 +305,22 @@ story('progression/card-tiers', {
     for (let i = 0; i < 3000; i++) for (const c of rollCards({ bubbles: 1 }, 3)) (seen[c.stat] ||= new Set()).add(`${c.rarity.id}:${c.amount}`);
     const bubbles = [...(seen.bubbles || []), ...(seen.bubbleSize || [])], dodge = [...(seen.dodge || [])].sort();
     return ok(bubbles.length === 0 && dodge.join() === 'common:10,epic:16,rare:13', { bubbles, dodge });
+  },
+});
+story('progression/attack-damage-card-scales-per-jelly', {
+  about: 'An Attack damage card adds its percent of the jelly type\'s own starting Attack damage: a Common lifts a Prism Jelly (12) and a Lightning Jelly (5.5) by the same 12%, and reads "+12% Attack damage".',
+  setup() { fresh({ elites: false, levels: true }); },
+  play() {
+    const { run } = G(), out = {}, amount = CONTENT.levelups.cards.bubbleDamage.amounts[0];
+    let take; stub(run, 'onResume', () => {}); stub(run.ui, 'levelUp', (_l, _c, _s, _r, t) => { take = t; });
+    for (const type of ['prism', 'lightning']) {
+      stub(run, 'jelly', type); run.stats = jellyStats(type);
+      const start = run.stats.bubbleDamage, card = { stat: 'bubbleDamage', amount, rarity: { id: 'common' } };
+      run.owedCards = [[card]]; run.pendingLevels = 1; run.levelUp(); take(card);
+      out[type] = +((run.stats.bubbleDamage - start) / start).toFixed(4);
+    }
+    const text = cardText({ stat: 'bubbleDamage', amount });
+    return ok(amount === 12 && out.prism === 0.12 && out.lightning === 0.12 && text === '+12% Attack damage', { ...out, text });
   },
 });
 story('progression/one-reroll-per-act', {
@@ -368,13 +385,13 @@ story('content/every-treasure-has-a-rarity', {
   },
 });
 story('progression/regen-card-reads-every-5-seconds', {
-  about: 'The Health regen level-up card gives 0.1 / 0.2 / 0.3 Health a second (common / rare / epic) and reads as Health every 5 s: +0.5, +1, +1.5.',
+  about: 'The Health regen level-up card gives 0.12 / 0.18 / 0.24 Health a second (common / rare / epic) and reads as Health every 5 s: +0.6, +0.9, +1.2.',
   setup() {},
   play() {
     const amounts = CONTENT.levelups.cards.regen.amounts;
     const texts = amounts.map((amount) => cardText({ stat: 'regen', amount }));
-    const want = ['+0.5 Health every 5 s', '+1 Health every 5 s', '+1.5 Health every 5 s'];
-    return ok(amounts.join() === '0.1,0.2,0.3' && texts.every((t, i) => t === want[i]), { amounts, texts });
+    const want = ['+0.6 Health every 5 s', '+0.9 Health every 5 s', '+1.2 Health every 5 s'];
+    return ok(amounts.join() === '0.12,0.18,0.24' && texts.every((t, i) => t === want[i]), { amounts, texts });
   },
 });
 story('progression/range-card-stretches-tentacle-reach', {
