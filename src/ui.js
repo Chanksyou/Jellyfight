@@ -201,7 +201,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-book-grid .ui-tile:disabled { cursor: default; border-color: var(--ui-line); background: var(--ui-shade); color: var(--ui-ink-dim); }
 .jf-book-grid .ui-tile:disabled .ui-icon { color: var(--ui-ink-dim); opacity: .45; }   /* not found yet: a dim silhouette of its section's icon, and where to find it */
 .jf-book-grid .ui-tile.locked { border-style: dashed; color: var(--ui-ink-dim); }
-.jf-book-grid .ui-tile.locked .ic { filter: brightness(0); opacity: .6; }   /* a locked jelly type: its silhouette */
+.jf-book-grid .ui-tile.locked .ic { color: var(--c); font-weight: 800; }   /* a locked jelly type: a "?" in its colour */
 .jf-achievements .challenges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--ui-space-2); text-align: left; }
 .jf-achievements article.ui-panel { padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: var(--ui-glass); box-shadow: none; }
 .jf-achievements article.earned { border-color: var(--ui-mint); background: color-mix(in srgb, var(--ui-mint) 8%, transparent); }
@@ -707,7 +707,7 @@ export class UI {
     const key = (s) => (s.title.includes(': ') ? 'Upgrades' : s.title), tabs = [...new Set(sections.map(key))];
     const cell = (it, s) => (it.found
       ? `<button class="ui-tile" data-say="${esc(`${it.icon} ${it.name}: ${it.text}`)}" style="--c:${it.color || 'var(--ui-mint)'}"><span class="ic">${it.icon}</span><span>${esc(it.name)}</span></button>`
-      : it.locked ? `<button class="ui-tile locked" data-say="${esc(`${it.name}: ${it.locked}`)}"><span class="ic">${it.icon}</span><span>${esc(it.locked)}</span></button>`   // locked: a silhouette with its goal
+      : it.locked ? `<button class="ui-tile locked" style="--c:${it.color || 'var(--ui-line)'}" data-say="${esc(`${it.name}: ${it.locked}`)}"><span class="ic">${it.icon}</span><span>${esc(it.locked)}</span></button>`   // locked: a silhouette with its goal
         : `<button class="ui-tile" disabled aria-label="Not found yet">${icon((WHERE[key(s)] || WHERE.Treasures)[0])}<span>${(WHERE[key(s)] || WHERE.Treasures)[1]}</span></button>`);
     this.modal.innerHTML = `<div class="ui-panel jf-book jf-sheet"><div class="jf-head"><div class="ui-header"><h2>${icon('book')} ${bare(title)}</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div></div>
       <div class="ui-seg jf-tabs" role="group" aria-label="Sections">${tabs.map((t, i) => `<button data-tab="${i}" aria-pressed="${!i}">${t}</button>`).join('')}</div>

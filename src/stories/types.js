@@ -354,7 +354,7 @@ story('types/pick-screen-squeeze-onto-locked-card', {
 });
 
 story('types/pick-screen-locked-card-says-how-to-open', {
-  about: 'Locked jellies sit at the end of the roster grid with a lock pip, and selecting one shows how to open it on the Spotlight portrait ("Finish act 1", "Defeat 9 Elites"); open jellies show none.',
+  about: 'Locked jellies sit at the end of the roster grid with a lock pip, and selecting one shows only how to open it ("Finish act 1", "Defeat 9 Elites: 4/9"); open jellies show no goal.',
   setup() {},
   play() {
     const { picker } = G(), back = asPlayer(true, { feats: { elites: 4 } });
@@ -362,8 +362,8 @@ story('types/pick-screen-locked-card-says-how-to-open', {
       fresh({ types: 'normal' });
       G().mainMenu.home = true;
       G().GAME.startRun();
-      const line = (id) => { picker.go(picker.ids.indexOf(id)); return picker.spotLock.hidden ? '' : picker.spotLock.textContent.trim(); };
-      const lines = line('fire') === 'Finish act 1' && line('wind') === 'Defeat 9 Elites' && line('glitter') === 'Defeat 6 Elites' && line('normal') === '' && line('ice') === '';
+      const line = (id) => { picker.go(picker.ids.indexOf(id)); return picker.panel.goal.hidden ? '' : picker.panel.goal.textContent.trim(); };
+      const lines = line('fire') === 'Finish act 1' && line('wind') === 'Defeat 9 Elites: 4/9' && line('glitter') === 'Defeat 6 Elites: 4/6' && line('normal') === '' && line('ice') === '';
       // unlocked jellies (normal, ice) come before locked jellies in the grid order
       const openIdx = Math.max(picker.order.indexOf('normal'), picker.order.indexOf('ice'));
       const lockIdx = Math.min(picker.order.indexOf('fire'), picker.order.indexOf('wind'), picker.order.indexOf('glitter'));
@@ -384,7 +384,7 @@ story('types/pick-screen-locked-card-cannot-play', {
       G().GAME.startRun();
       picker.go(picker.ids.indexOf('glitter'));
       const tile = picker.tiles[picker.ids.indexOf('glitter')];
-      const shown = tile.classList.contains('locked') && picker.spot.classList.contains('locked') && !picker.spotLock.hidden && !picker.tiles[0].classList.contains('locked')
+      const shown = tile.classList.contains('locked') && picker.spot.classList.contains('locked') && !picker.tiles[0].classList.contains('locked')
         && picker.panel.play.hidden && !picker.panel.goal.hidden && picker.panel.goal.textContent === 'Defeat 6 Elites: 4/6';
       const refused = picker.play() === false && picker.isOpen;
       key('Enter');

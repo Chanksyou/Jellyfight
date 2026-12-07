@@ -9,9 +9,7 @@ import { parse } from '../kdl.js';
 import { LOOK } from '../look.js';
 import { elementParams } from '../words.js';
 import { xpToNext } from '../stats.js';
-import { PLAYED_KEY } from '../first-run.js';
-import { BEST_KEY } from '../leaderboard.js';
-import { G, fresh, ok, record, roachAt, setupFight, spawn, near, spy, step, story, stub, offs, tp } from './kit.js';
+import { G, asPlayer, fresh, ok, record, roachAt, setupFight, spawn, near, spy, step, story, stub, offs, tp } from './kit.js';
 
 // the run's combined effects become what it owns (and its jelly's own) plus these words, until the story ends
 function withWords(src) {
@@ -334,8 +332,7 @@ story('types/glitter-pick-card-attacks', {
   setup() {},
   play() {
     const { GAME, mainMenu, picker } = G(), live = picker.live;
-    const keys = [PLAYED_KEY, BEST_KEY], was = keys.map((k) => localStorage.getItem(k));
-    keys.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(PLAYED_KEY, '1');   // a returning player sees the pick screen
+    const back = asPlayer(true);   // a returning player sees the pick screen, every jelly open
     try {
       fresh({ types: 'glitter' }); mainMenu.home = true; picker.close(); GAME.startRun();
       stub(live, 'draw', () => {});   // the pictures themselves are for screenshots (a software renderer builds shaders slowly)
@@ -353,7 +350,7 @@ story('types/glitter-pick-card-attacks', {
       const worn = !!live.P.worn.pieces.sparkle?.group.visible;
       return ok(picker.liveFor === 'glitter' && bombs >= 1 && balls >= 1 && kills >= 3 && worn, { live: picker.liveFor, bombs, balls, kills, worn });
     } finally {
-      keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])));
+      back();
       picker.close(); mainMenu.home = false;
     }
   },

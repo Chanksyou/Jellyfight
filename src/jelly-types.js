@@ -5,6 +5,7 @@ import { BASE_STATS, STAT_INFO } from './stats.js';
 import { found } from './collection.js';
 import { lifetime } from './cosmetics.js';
 import { STAGES } from './stages.js';
+import { LOOK } from './look.js';
 
 export const TYPE_PICK = { start: 'normal' };
 export const LAST_JELLY_KEY = 'jellyrun.jelly';
@@ -97,6 +98,15 @@ export function typeLock(id) {
   }
   const have = lifetime().elites;
   return have >= U.elites ? null : { goal: `Defeat ${U.elites} Elites`, have, need: U.elites };
+}
+// How far a locked type's goal is met, 0 to 1 (the "?" cards sort nearest first and fill a bar with it)
+export const lockProgress = (lock) => (lock ? Math.min(1, lock.have / lock.need) : 1);
+// What any screen may show of a type: its name, icon and about text, or a mask while it is locked, so a
+// locked jelly stays a surprise (the "?" cards: pick screen, Treasure book). `lock` is typeLock's answer.
+export function typeShown(id) {
+  const J = CONTENT.jellies[id], lock = typeLock(id);
+  const mark = LOOK.num('mystery-tint', 1) ? LOOK.color(`type-${id}`, '#8fd9ff') : '#ffffff';   // the "?" in the jelly's colour, or plain white
+  return lock ? { lock, name: '???', icon: '?', about: '', mark } : { lock: null, name: J.name, icon: J.icon, about: J.about, mark };
 }
 // the types open now, in content order
 export const openTypes = () => Object.keys(CONTENT.jellies).filter((id) => !typeLock(id));

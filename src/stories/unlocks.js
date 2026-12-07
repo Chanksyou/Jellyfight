@@ -9,6 +9,8 @@ import { discover } from '../collection.js';
 import { FirstRun, deathHint, TYPE_HINTS } from '../first-run.js';
 import { ACHIEVEMENTS } from '../achievements.js';
 import { G, V, asPlayer, fresh, ok, story, stub } from './kit.js';
+import { Leaderboard } from '../leaderboard.js';
+import { fakeWorker } from './board.js';
 
 const LOCKED_AT_START = ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'summoner', 'prism', 'plunder', 'tentacle'];
 // a beaten Elite, as elites.js hands it to the run
@@ -79,12 +81,12 @@ story('types/dev-run-unlocks-nothing', {
 });
 
 story('types/book-has-jellies-page', {
-  about: 'The Treasure book opens on a Jellies page: all eleven types, locked ones as silhouettes with their goal; each type\'s Attack upgrades follow, a found one shown; the Treasures page has no Element, Element upgrade, Power Bank or retired Treasure and takes the former evolutions in (not retired ones); there is no Evolutions page.',
+  about: 'The Treasure book opens on a Jellies page: all eleven types, locked ones as a "?" with their goal; each open type\'s Attack upgrades follow, a found one shown; the Treasures page has no Element, Element upgrade, Power Bank or retired Treasure and takes the former evolutions in (not retired ones); there is no Evolutions page.',
   setup() {},
   play() {
     const { run } = G(), back = asPlayer(true, { feats: { elites: 3 } });
     try {
-      discover('upgrades', 'slowBurn');
+      discover('upgrades', 'permafrost');
       fresh({ types: 'normal' });
       const shown = [];
       stub(run.ui, 'book', (title, sections) => shown.push(sections));
@@ -92,9 +94,9 @@ story('types/book-has-jellies-page', {
       const S = shown[0], titles = S.map((s) => s.title), jellies = S[0];
       const cards = jellies.title === 'Jellies' && jellies.items.length === 11;
       const normal = jellies.items.find((i) => i.id === 'normal'), ice = jellies.items.find((i) => i.id === 'ice'), fire = jellies.items.find((i) => i.id === 'fire');
-      const locks = normal.found && ice.found && !fire.found && fire.locked === 'Finish act 1';
-      const fireUps = S.find((s) => /Fire Jelly: Attack upgrades/.test(s.title));
-      const upgrade = fireUps?.items.length === CONTENT.upgrades.filter((u) => u.jelly === 'fire').length && fireUps.items.find((i) => i.id === 'slowBurn').found;
+      const locks = normal.found && ice.found && !fire.found && fire.locked === 'Finish act 1' && fire.name === '???' && !/Fire/.test(fire.text + fire.icon);
+      const iceUps = S.find((s) => /Ice Jelly: Attack upgrades/.test(s.title));
+      const upgrade = iceUps?.items.length === CONTENT.upgrades.filter((u) => u.jelly === 'ice').length && iceUps.items.find((i) => i.id === 'permafrost').found && !S.some((s) => /Fire Jelly/.test(s.title));   // a locked jelly's upgrades stay hidden
       const T = S.find((s) => s.title === 'Treasures'), ids = new Set(T.items.map((i) => i.id));
       const gone = TREASURES.filter((t) => t.retired).every((t) => !ids.has(t.id)) && !ids.has('powerBank');
       const evos = CONTENT.evolutions.every((e) => ids.has(e.id) !== !!e.retired) && !titles.includes('Evolutions');
@@ -134,5 +136,85 @@ story('types/player-text-without-elements', {
     const texts = ACHIEVEMENTS.map((a) => a.typesText || a.text);
     const words = texts.every((t) => !/Element|evolutions are separate|Bubble/.test(t));
     return ok(first && noElement && words, { first, noElement, texts });
+  },
+});
+
+const pickText = () => document.querySelector('#type-pick').innerText;
+const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+
+story('types/locked-card-hides-the-jelly', {
+  about: 'On a fresh save the pick screen shows every locked jelly as a black "?" tile named "???": no portrait, aura, stat bars, chips or attack line, no real name anywhere in the screen, and selecting one does not start a live preview or offer Play.',
+  setup() {},
+  play() {
+    const { picker } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
+    try {
+      fresh({ types: 'normal' });
+      picker.open({ start: 'fire', onPlay() {}, onBack() {} });
+      const root = document.querySelector('#type-pick');
+      const locked = [...root.querySelectorAll('.tp-tile.locked')];
+      const tiles = locked.length === 10 && locked.every((t) => t.getAttribute('aria-label') === '???' && shown(t.querySelector('.tp-mark')) && !shown(t.querySelector('img')) && !shown(t.querySelector('canvas')));
+      const spot = picker.spot, card = spot.classList.contains('locked') && picker.nameEl.textContent === '???' && shown(spot.querySelector('.tp-mark'))
+        && !shown(picker.panel.about) && !shown(spot.querySelector('.tp-bars')) && !picker.panel.diff.children.length && !shown(picker.panel.play) && !shown(picker.spotImgs[0]);
+      const leak = /Fire|Lightning|Poison|Tentacle|Glitter|Wind|Prism|Plunder|Summoner|Ice/.test(pickText());
+      picker.tick(picker.last + 16);
+      const quiet = picker.liveFor === null;
+      const goals = /Finish act 1/.test(picker.panel.goal.textContent);
+      picker.close();
+      return ok(tiles && card && !leak && quiet && goals, { tiles, card, leak, quiet, goal: picker.panel.goal.textContent });
+    } finally { back(); picker.close(); }
+  },
+});
+
+story('types/locked-card-shows-goal-and-progress', {
+  about: 'A locked jelly\'s card shows only its goal and how far you are ("Defeat 6 Elites: 4/6") with a bar filled that far; locked tiles sort nearest goal first, and the "?" takes the jelly\'s own colour (or white when --mystery-tint is 0).',
+  setup() {},
+  play() {
+    const { picker } = G(), back = asPlayer(true, { feats: { elites: 4 }, book: { bosses: [] } });
+    try {
+      fresh({ types: 'normal' });
+      picker.open({ start: 'glitter', onPlay() {}, onBack() {} });
+      const text = picker.panel.goal.textContent, bar = picker.panel.goal.style.getPropertyValue('--p');
+      const order = picker.order.filter((id) => typeLock(id)), first = order[0];
+      const ratios = order.map((id) => typeLock(id).have / typeLock(id).need);
+      const sorted = ratios.every((x, i) => !i || ratios[i - 1] >= x);
+      const mark = picker.spot.style.getPropertyValue('--mark');
+      picker.close();
+      return ok(text === 'Defeat 6 Elites: 4/6' && bar === '67%' && sorted && first === 'glitter' && mark.toLowerCase() === '#ff9ae8', { text, bar, order, mark });
+    } finally { back(); picker.close(); }
+  },
+});
+
+story('types/book-hides-locked-jellies', {
+  about: 'The Treasure book\'s Jellies page draws a locked jelly as a "?" tile with its goal, and tapping it names no jelly; its Attack upgrades section is not listed until it opens.',
+  setup() {},
+  play() {
+    const { run } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
+    try {
+      fresh({ types: 'normal' });
+      run.showBook(() => {});
+      const text = modal().textContent, tiles = [...modal().querySelectorAll('.jf-book-grid button.locked')];
+      const said = tiles.every((b) => /^\?\?\?: /.test(b.dataset.say));
+      const hidden = !/Fire|Lightning|Glitter|Prism|Plunder|Tentacle/.test(text) && !/Attack upgrades/.test(text.replace(/Normal Jelly: Attack upgrades/, ''));
+      run.ui.close();
+      return ok(tiles.length === 10 && said && hidden, { n: tiles.length, said, hidden });
+    } finally { back(); }
+  },
+});
+
+story('types/board-hides-locked-tabs', {
+  about: 'The leaderboard has a tab only for the jelly types you have opened (with Champions and All always there); a locked one has none.',
+  setup() {},
+  play() {
+    const { run } = G(), back = asPlayer(true, { feats: { elites: 3 }, book: { bosses: [] } });
+    const B = { season: 1, mine: null, ready: Promise.resolve(), open() {}, load() {}, view: () => ({ note: '', rows: [], cls: '' }) };
+    const realBoard = run.board;
+    try {
+      fresh({ types: 'normal' });
+      let tabs = [];
+      stub(run.ui, 'board', (o) => { tabs = o.tabs.map((t) => t.id); }); stub(run.ui, 'boardBody', () => {});
+      run.board = B; run.endView = 'board';
+      run.showTabs(() => {});
+      return ok(tabs.join() === 'champions,all,normal,ice', { tabs });
+    } finally { run.board = realBoard; run.endView = null; back(); }
   },
 });

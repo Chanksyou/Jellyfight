@@ -14,7 +14,7 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
-import { BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock } from './jelly-types.js';
+import { BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
 const VIEWS = 8;   // views of the jelly that make one full turn: the portrait fades from one to the next
 const shortName = (name) => name.replace(/\s+Jelly$/i, '');
@@ -49,13 +49,17 @@ const CSS = `
 #type-pick .tp-art { --art: clamp(160px, min(24vw, 38vh), 320px); position: relative; flex: none; width: var(--art); height: var(--art);
   border-radius: var(--ui-radius-m); overflow: hidden; border: 2px solid color-mix(in srgb, var(--accent) 62%, var(--ui-glass-rim)); background: var(--ui-deep);
   box-shadow: inset 0 0 18px var(--ui-shade), 0 0 22px -6px color-mix(in srgb, var(--accent) 55%, transparent); }
-#type-pick .tp-spot.locked .tp-art { filter: grayscale(.9) brightness(.8); }
+/* a locked jelly is a black "?" card (typeShown): no portrait, bars, chips or text, only its goal */
+#type-pick .tp-mark { display: none; position: absolute; inset: 0; place-items: center; color: var(--mark, #fff); font: 800 clamp(40px, 12vw, 120px)/1 var(--ui-font-display, var(--ui-font-text)); text-shadow: 0 0 22px color-mix(in srgb, var(--mark, #fff) 60%, transparent); pointer-events: none; }
+#type-pick .tp-tile .tp-mark { font-size: 44px; }
+#type-pick .tp-tile.locked .tp-mark, #type-pick .tp-spot.locked .tp-art .tp-mark { display: grid; }
+#type-pick .tp-tile.locked .tp-thumb, #type-pick .tp-spot.locked .tp-art { background: #050709; }
+#type-pick .tp-tile.locked img, #type-pick .tp-tile.locked canvas, #type-pick .tp-spot.locked .tp-art img, #type-pick .tp-spot.locked .tp-art canvas { display: none; }
+#type-pick .tp-spot.locked .tp-bars, #type-pick .tp-spot.locked .tp-panel .tp-diff, #type-pick .tp-spot.locked .tp-about, #type-pick .tp-spot.locked .tp-fav { display: none; }
 #type-pick .tp-art img, #type-pick .tp-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
 #type-pick .tp-art img[hidden], #type-pick .tp-thumb img[hidden] { display: none; }
 #type-pick .tp-art canvas, #type-pick .tp-thumb canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #type-pick .tp-art canvas[hidden] { display: none; }
-#type-pick .tp-art .tp-lock { position: absolute; inset: auto 0 0; z-index: 2; padding: var(--ui-space-1) var(--ui-space-2); background: var(--ui-scrim); text-align: center; font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
-#type-pick .tp-art .tp-lock[hidden] { display: none; }
 #type-pick .tp-bars { flex: 1; min-width: 0; display: grid; gap: var(--ui-space-2); }
 #type-pick .tp-bar { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: var(--ui-space-2); font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
 #type-pick .tp-track { display: grid; grid-template-columns: repeat(${BAR_SEGMENTS}, 1fr); gap: 3px; height: 14px; }
@@ -69,7 +73,8 @@ const CSS = `
 /* Play squeezes just before the run starts (confirm()); the start waits --pick-squeeze for it */
 #type-pick .tp-play.tp-squeeze { animation: tp-squeeze calc(var(--pick-squeeze) * 1s) var(--ui-ease-settle) both; }
 @keyframes tp-squeeze { to { transform: scale(.94, .88); } }
-#type-pick .tp-goal { display: flex; align-items: center; justify-content: center; min-height: var(--ui-target); margin: 0; padding: 0 var(--ui-space-3); border: 1px dashed var(--ui-line); border-radius: var(--ui-radius-pill); color: var(--ui-ink-dim); font-weight: 600; text-align: center; }
+#type-pick .tp-goal { display: flex; align-items: center; justify-content: center; min-height: var(--ui-target); margin: 0; padding: 0 var(--ui-space-3); border: 1px dashed var(--ui-line); border-radius: var(--ui-radius-pill); color: var(--ui-ink-dim);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mark, #fff) 30%, transparent) var(--p, 0%), transparent var(--p, 0%)); font-weight: 600; text-align: center; }
 #type-pick .tp-play[hidden], #type-pick .tp-goal[hidden], #type-pick .tp-back[hidden] { display: none; }
 /* --- Roster Grid (right column) --- */
 #type-pick .tp-roster { max-height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px; -webkit-overflow-scrolling: touch; }
@@ -91,8 +96,7 @@ body.calm #type-pick .tp-tile:hover, body.calm #type-pick .tp-tile:active { tran
 #type-pick .tp-tile.on { border-color: var(--tile-accent, var(--ui-mint)); background: color-mix(in srgb, var(--tile-accent, var(--ui-mint)) 16%, var(--ui-panel));
   box-shadow: 0 0 0 1px var(--tile-accent, var(--ui-mint)), 0 6px 18px color-mix(in srgb, var(--tile-accent, var(--ui-mint)) 28%, transparent); }
 #type-pick .tp-tile.rolling { border-color: var(--ui-gold); box-shadow: 0 0 0 2px var(--ui-gold), 0 0 18px color-mix(in srgb, var(--ui-gold) 45%, transparent); transform: scale(1.04); }
-#type-pick .tp-tile.locked { opacity: .82; }
-#type-pick .tp-tile.locked .tp-thumb { filter: grayscale(.92) brightness(.72); }
+#type-pick .tp-tile.locked { opacity: .9; }
 #type-pick .tp-thumb { position: relative; width: 100%; aspect-ratio: 1; border-radius: var(--ui-radius-s); overflow: hidden; background: var(--ui-deep); }
 #type-pick .tp-tile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #type-pick .tp-pip { position: absolute; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ui-scrim); pointer-events: none; }
@@ -189,7 +193,7 @@ export class TypePicker {
             <div class="tp-art">
               <img alt="" hidden><img alt="" hidden>
               <canvas class="tp-aura tp-spot-aura" aria-hidden="true"></canvas>
-              <span class="tp-lock" hidden></span>
+              <span class="tp-mark" aria-hidden="true">?</span>
             </div>
             <div class="tp-bars">${BAR_NAMES.map((n) => `<div class="tp-bar" role="meter" aria-label="${n}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${n}<span class="tp-track">${Array.from({ length: BAR_SEGMENTS }, () => '<i class="tp-seg"></i>').join('')}</span></div>`).join('')}</div>
           </div>
@@ -219,7 +223,6 @@ export class TypePicker {
     this.spotArt = root.querySelector('.tp-spot .tp-art');
     this.spotImgs = [...this.spotArt.querySelectorAll('img')];
     this.spotAura = this.spotArt.querySelector('.tp-spot-aura');
-    this.spotLock = this.spotArt.querySelector('.tp-lock');
     this.barEls = [...root.querySelectorAll('.tp-spot .tp-bar')];
     this.panel = { diff: root.querySelector('.tp-diff'), about: root.querySelector('.tp-about'), play: root.querySelector('.tp-play'), goal: root.querySelector('.tp-goal') };
     this.roster = root.querySelector('.tp-roster');
@@ -245,15 +248,16 @@ export class TypePicker {
   }
 
   tileHtml(id) {
-    const J = CONTENT.jellies[id];
-    return `<button type="button" class="tp-tile" data-id="${id}" style="--tile-accent:${esc(LOOK.color(`type-${id}`, '#8fd9ff'))}" aria-label="${esc(J.name)}">
+    const J = CONTENT.jellies[id], S = typeShown(id);
+    return `<button type="button" class="tp-tile" data-id="${id}" style="--tile-accent:${esc(LOOK.color(`type-${id}`, '#8fd9ff'))}" aria-label="${esc(S.name)}">
       <div class="tp-thumb">
         <img alt="" hidden>
         <canvas class="tp-aura" data-aura="${esc(J.aura || '')}" aria-hidden="true"></canvas>
         <span class="tp-pip tp-pip-fav" hidden aria-hidden="true">${icon('star')}</span>
         <span class="tp-pip tp-pip-lock" hidden aria-hidden="true">${icon('lock')}</span>
+        <span class="tp-mark" aria-hidden="true">?</span>
       </div>
-      <span class="tp-tile-name">${esc(shortName(J.name))}</span>
+      <span class="tp-tile-name">${esc(S.lock ? S.name : shortName(S.name))}</span>
     </button>`;
   }
 
@@ -270,10 +274,14 @@ export class TypePicker {
     for (const id of this.ids) (typeLock(id) ? locked : unlocked).push(id);
     const favUnlocked = unlocked.filter((id) => favs.has(id));
     const restUnlocked = unlocked.filter((id) => !favs.has(id));
+    locked.sort((a, b) => lockProgress(typeLock(b)) - lockProgress(typeLock(a)));   // the goal nearest first
     this.order = [...favUnlocked, ...restUnlocked, ...locked];
     for (const id of this.order) {
-      const i = this.ids.indexOf(id), t = this.tiles[i], lock = !!typeLock(id);
+      const i = this.ids.indexOf(id), t = this.tiles[i], S = typeShown(id), lock = !!S.lock;
       t.classList.toggle('locked', lock);
+      t.setAttribute('aria-label', S.name);
+      t.querySelector('.tp-tile-name').textContent = lock ? S.name : shortName(S.name);
+      t.style.setProperty('--mark', S.mark);
       t.querySelector('.tp-pip-fav').hidden = !favs.has(id);
       t.querySelector('.tp-pip-lock').hidden = !lock;
       this.grid.appendChild(t);
@@ -442,17 +450,18 @@ export class TypePicker {
     if (i === this.index && !quiet) return;
     if (i !== this.index) { this.spin = 0; if (!silent) sfx.tap(); this.stopLive(); }
     this.index = i;
-    const id = this.ids[i], J = CONTENT.jellies[id], lock = typeLock(id), P = this.panel;
-    const accent = LOOK.color(`type-${id}`, '#8fd9ff');
+    const id = this.ids[i], S = typeShown(id), lock = S.lock, P = this.panel;
+    const accent = S.mark;
     this.root.style.setProperty('--accent', accent);
     this.spot.classList.toggle('locked', !!lock);
-    this.nameEl.textContent = J.name;
+    this.spot.style.setProperty('--mark', S.mark);
+    this.nameEl.textContent = S.name;
     this.favBtn.setAttribute('aria-pressed', String(favJellies().has(id)));
-    this.spotAura.dataset.aura = J.aura || '';
+    this.spotAura.dataset.aura = lock ? '' : CONTENT.jellies[id].aura || '';
     this.spotAura.classList.remove('lit');
     this.auraAt = -1;
     // Update the 6 stat bars in the Spotlight
-    const bars = typeBars(id);
+    const bars = lock ? BAR_NAMES.map(() => 0) : typeBars(id);
     this.barEls.forEach((bar, k) => {
       const lit = barSegments(bars[k]);
       bar.setAttribute('aria-valuenow', String(Math.round(bars[k] * 100)));
@@ -468,19 +477,18 @@ export class TypePicker {
     } else {
       this.spotImgs[0].hidden = this.spotImgs[1].hidden = true;
     }
-    this.spotLock.hidden = !lock;
-    this.spotLock.innerHTML = lock ? `${icon('lock', 'Locked')} ${esc(lock.goal)}` : '';
     this.tiles.forEach((t, k) => {
       t.classList.toggle('on', k === i);
       t.setAttribute('aria-pressed', String(k === i));
     });
     this.tiles[i].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    P.diff.innerHTML = typeDetails(id).map((t) => `<li class="ui-chip">${esc(t)}</li>`).join('');
-    P.about.textContent = J.about;
+    P.diff.innerHTML = lock ? '' : typeDetails(id).map((t) => `<li class="ui-chip">${esc(t)}</li>`).join('');
+    P.about.textContent = S.about;
     P.play.hidden = !!lock;
     P.goal.hidden = !lock;
     P.goal.textContent = !lock ? '' : lock.need > 1 ? `${lock.goal}: ${lock.have}/${lock.need}` : lock.goal;
-    this.want(i, true);
+    P.goal.style.setProperty('--p', `${Math.round(lockProgress(lock) * 100)}%`);
+    if (!lock) this.want(i, true);
   }
 
   // --- canvas sizing ---------------------------------------------------------------------------
@@ -507,7 +515,7 @@ export class TypePicker {
     if (!covered) {
       const id = this.centre, kind = this.spotAura.dataset.aura, colour = LOOK.color(`type-${id}`, '#8fd9ff');
       let lit = false;
-      try { lit = !!this.painter?.has(kind) && !!this.frames[id][0] && this.painter.draw(this.spotAura, kind, this.look(), t + this.index * 0.37, colour, strength); } catch (e) { console.warn('pick aura', e); }
+      try { lit = !typeLock(id) && !!this.painter?.has(kind) && !!this.frames[id][0] && this.painter.draw(this.spotAura, kind, this.look(), t + this.index * 0.37, colour, strength); } catch (e) { console.warn('pick aura', e); }
       if (!lit) { this.spotAura.getContext('2d').clearRect(0, 0, this.spotAura.width, this.spotAura.height); if (calm && this.frames[id][0] !== '') this.auraAt = -1; }
       this.spotAura.classList.toggle('lit', lit);
     }
@@ -515,7 +523,7 @@ export class TypePicker {
     let pendingCalm = false;
     this.auras.forEach((c, i) => {
       const id = this.ids[i], kind = c.dataset.aura;
-      if (!this.frames[id][0] || !this.painter?.has(kind)) return;
+      if (!this.frames[id][0] || !this.painter?.has(kind) || typeLock(id)) return;
       if (calm && this.tileLit[id]) return;
       if (vr.height > 0) {
         const r = this.tiles[i].getBoundingClientRect();
@@ -578,17 +586,17 @@ export class TypePicker {
     this.drawAuras(dt);
     if (!rolling && this.queue.length) this.draw();
     // Spotlight live 3D attack preview (runs once settled and not in Reduce effects; locked jellies preview desaturated under the lock banner)
-    if (!rolling && this.animated && this.liveFor !== this.centre) {
+    if (!rolling && this.animated && this.liveFor !== this.centre && !typeLock(this.centre)) {
       this.liveFor = this.centre;
       this.live.show(this.centre, this.look(), this.spotArt);
     }
     const live = !!this.liveFor && this.live.step(dt);
-    const f = this.frames[this.centre], turning = !live && !this.calm() && !this.spotAura.classList.contains('lit') && f.every(Boolean);
+    const f = this.frames[this.centre], turning = !live && !typeLock(this.centre) && !this.calm() && !this.spotAura.classList.contains('lit') && f.every(Boolean);
     if (turning) {
       this.spin += dt / LOOK.num('pick-spin-step', 1.4);
       this.showView(Math.floor(this.spin) % VIEWS, this.spin % 1);
     }
-    const needTile = this.ids.some((id) => !this.tileLit[id] && this.frames[id][0] && this.painter?.has(CONTENT.jellies[id].aura || ''));
+    const needTile = this.ids.some((id) => !this.tileLit[id] && !typeLock(id) && this.frames[id][0] && this.painter?.has(CONTENT.jellies[id].aura || ''));
     if (rolling || turning || live || this.queue.length || needTile || !this.calm() || this.auraAt < 0) this.kick();
   }
 
