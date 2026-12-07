@@ -1,1 +1,0 @@
-stops four combos from counting twice or cutting each other short: a Stinging Nettle or Venom Sac sting after a Letter Opener cut no longer shortens the Bleed's time; a Rebound Jelly bubble with Weeby counts only the distance flown out; with Popcorn it splits at its first hit only; and a Glitter splash that Crits over several bugs counts one Crit for Juice Box and Espresso Cup.

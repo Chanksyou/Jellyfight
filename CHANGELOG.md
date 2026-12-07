@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v884 stops four combos from counting twice or cutting each other short: a Stinging Nettle or Venom Sac sting after a Letter Opener cut no longer shortens the Bleed's time; a Rebound Jelly bubble with Weeby counts only the distance flown out; with Popcorn it splits at its first hit only; and a Glitter splash that Crits over several bugs counts one Crit for Juice Box and Espresso Cup.
+
 v883 makes a Wasp nest defend itself: when you hit it, the wasps it has sent out dive at you at once for 4 seconds instead of waiting their turn (their dive speed, reach and damage are unchanged), so attacking the nest is riskier.
 
 v882 makes the Praying mantis climb furniture after you (slowly, 12 cm a second, the same way the House spider and Cockroach do), so the bed and the vanity desk in act 3 are no longer a rest from it; its swat still can't start while it is on a side.
