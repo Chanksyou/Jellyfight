@@ -44,8 +44,9 @@ export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'd
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
 // soft things that give where the jelly lands (the Mushroom and Mustard pillows are Elite spots: they stay out)
-export const SOFT = ['Corduroy_sofa', 'Lounge_chair', 'Bed', 'Blue_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster',
+export const PILLOW = ['Blue_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster',
   'Black_cat_plush', 'Brown_plush', 'Crowned_cow_plush', 'Dinosaur_plush', 'Dragon_head_plush', 'Plush_and_crochet_friends'];
+export const SOFT = ['Corduroy_sofa', 'Lounge_chair', 'Bed', ...PILLOW];
 const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK, soft: SOFT };
 export const kindOf = (name) => Object.keys(LISTS).find((k) => LISTS[k].includes(base(name))) || null;
 const JOINTS = 32, PANELS = 8;   // uniform slots: joints and sheer panels in one scene (more are left still)
@@ -61,8 +62,9 @@ const uniforms = {
   ambientCloth: { value: new THREE.Vector3() },    // idle ripple (m at the hem), gust billow (m at the hem), ripple rate (rad/s)
   ambientSheer: { value: new THREE.Vector4() },    // idle drift (m at the hem), billow (m at the hem), rate (rad/s), folds (rad/m)
   ambientSheerPanel: { value: v4s(PANELS) },       // each sheer panel: its level normal (x, z), its sprung billow at mid-height and at the hem
-  ambientDent: { value: new THREE.Vector4() },     // where the jelly last landed on something soft (xyz) and how deep it presses now (m)
-  ambientDentReach: { value: 0.07 },
+  ambientDent: { value: new THREE.Vector4() },     // where the jelly presses something soft (xyz) and how deep now (m)
+  ambientDentShape: { value: new THREE.Vector4(0.18, 1.5, 1.75, 0.55) },   // base reach (m), pillow reach mul, pillow depth mul, outward bulge
+  ambientDentShade: { value: 0 },                  // current crease darkening inside the dent (0 at rest)
   ambientPivot: { value: v4s(JOINTS) },            // each joint: the world point it turns about
   ambientTurn: { value: v4s(JOINTS) },             // ... and its turn (axis * angle, rad)
 };
@@ -71,18 +73,40 @@ export const AMBIENT = { uniforms };
 // (the vertex half of baked-ao.js's patch: a world-space offset for this vertex)
 export const AMBIENT_VERTEX = /* glsl */`
   attribute vec2 ambient;
-  uniform float ambientOn, ambientTime, ambientReach;
-  uniform vec4 ambientGust[4], ambientSway;
+  uniform float ambientOn, ambientTime, ambientReach, ambientDentShade;
+  uniform vec4 ambientGust[4], ambientSway, ambientDent, ambientDentShape;
   uniform vec2 ambientRattle;
   uniform vec3 ambientCloth;
-  uniform vec4 ambientDent;
-  uniform float ambientDentReach;
   uniform vec4 ambientSheer, ambientSheerPanel[${PANELS}], ambientPivot[${JOINTS}], ambientTurn[${JOINTS}];
+  float ambientDentCrease(vec3 p, vec3 n) {
+    if (ambientOn <= 0.0 || ambient.x < 1.5 || ambientDentShade <= 1e-4) return 0.0;
+    float reach = ambientDentShape.x * mix(1.0, ambientDentShape.y, ambient.y);
+    float u = length(p - ambientDent.xyz) / max(reach, 1e-4);
+    if (u >= 1.0) return 0.0;
+    float w = 1.0 - u * u;
+    return clamp(ambientDentShade * w * w * smoothstep(-0.1, 0.4, normalize(n).y) * mix(1.0, 1.25, ambient.y), 0.0, 0.45);
+  }
   vec3 ambientOffset(vec3 p, vec3 n) {
     if (ambientOn <= 0.0 || (ambient.x == 0.0 && ambient.y == 0.0)) return vec3(0.0);
-    if (ambient.x > 1.5) {   // something soft: it gives along its normal where the jelly last landed
-      float k = smoothstep(ambientDentReach, 0.0, length(p - ambientDent.xyz));
-      return k > 0.0 ? -normalize(n) * (ambientDent.w * k) : vec3(0.0);
+    if (ambient.x > 1.5) {   // something soft: sinks under the jelly and puffs outward around it (y = 1 for pillows and plush)
+      float pil = ambient.y;
+      float reach = ambientDentShape.x * mix(1.0, ambientDentShape.y, pil);
+      vec3 d = p - ambientDent.xyz;
+      float u = length(d) / max(reach, 1e-4);
+      if (u >= 1.0 || abs(ambientDent.w) < 1e-5) return vec3(0.0);
+      vec3 nn = normalize(n);
+      float depth = ambientDent.w * mix(1.0, ambientDentShape.z, pil);
+      float w = 1.0 - u * u, sink = w * w;
+      float topMask = smoothstep(-0.25, 0.35, nn.y);
+      vec3 pressDir = normalize(mix(vec3(0.0, -1.0, 0.0), -nn, 0.35));
+      vec3 off = pressDir * (depth * sink * topMask);
+      float bulge = u * (1.0 - u) * (1.0 - u) * 6.75;
+      float hl = length(d.xz);
+      vec3 outDir = hl > 1e-4 ? vec3(d.x / hl, 0.0, d.z / hl) : vec3(0.0);
+      off += outDir * (depth * bulge * ambientDentShape.w * mix(0.45, 1.0, pil));
+      float rim = smoothstep(0.25, 0.6, u) * (1.0 - smoothstep(0.6, 1.0, u));
+      off.y += depth * rim * 0.22 * topMask * mix(0.6, 1.0, pil);
+      return off;
     }
     if (ambient.x < 0.0) {   // a joint: the whole piece turns about its pivot by the angle Ambient.update sprung (Rodrigues)
       int j = int(-ambient.x + 0.5) - 1;
@@ -155,7 +179,7 @@ export class Ambient {
     this.read();
     bus.on('impact', ({ pos, size }) => this.gust(pos, size / LOOK.num('ambient-gust-size', 0.08)));
     bus.on('land', ({ pos, drop, mesh }) => this.dent(pos, drop, mesh));
-    this.dentAt = { peak: 0, age: 1e3 };   // the last dent: how deep at most (m) and how long ago (s)
+    this.dentAt = { d: 0, v: 0, pos: new THREE.Vector3(), active: false };   // damped spring for soft surfaces: depth (m), velocity (m/s), world point
   }
 
   read() {
@@ -172,8 +196,14 @@ export class Ambient {
     this.tune.hinge = { most: LOOK.num('ambient-hinge', 0.01), rate: LOOK.num('ambient-hinge-rate', 60), settle: LOOK.num('ambient-hinge-settle', 0.35),
       drift: LOOK.num('ambient-hinge-drift', 0.004), reach: LOOK.num('ambient-hinge-reach', 1.2) };
     this.tune.rock = { most: LOOK.num('ambient-rock', 6) * deg, wobble: LOOK.num('ambient-rock-wobble', 14), settle: LOOK.num('ambient-rock-settle', 0.5), reach: LOOK.num('ambient-rock-reach', 0.35) };
-    uniforms.ambientDentReach.value = LOOK.num('ambient-dent-reach', 0.07);
-    this.dentTune = { depth: LOOK.num('ambient-dent', 0.004), from: LOOK.num('ambient-dent-from', 0.04), settle: LOOK.num('ambient-dent-settle', 0.15) };
+    uniforms.ambientDentShape.value.set(LOOK.num('ambient-dent-reach', 0.18), LOOK.num('ambient-dent-pillow-reach', 1.5), LOOK.num('ambient-dent-pillow', 1.75), LOOK.num('ambient-dent-bulge', 0.55));
+    const w = LOOK.num('ambient-dent-bounce', 9), settle = LOOK.num('ambient-dent-settle', 0.17);
+    const z = Math.min(0.95, 1 / Math.max(1e-3, w * settle)), s = Math.sqrt(1 - z * z);
+    this.dentTune = {
+      depth: LOOK.num('ambient-dent', 0.024), from: LOOK.num('ambient-dent-from', 0.04), settle, bounce: w,
+      impulse: w * Math.exp((z / s) * Math.atan2(s, z)),   // initial speed per metre of target peak depth
+      rest: LOOK.num('ambient-dent-rest', 0.38), shade: LOOK.num('ambient-dent-shade', 0.28),
+    };
     this.fade = LOOK.num('ambient-gust-fade', 0.8);
     this.wake = LOOK.num('ambient-wake-speed', 0.8);
   }
@@ -197,12 +227,11 @@ export class Ambient {
 
   // The jelly landed on `mesh` (a drop of `drop` m): if that is something soft, it gives under the landing, then springs back (drawn only: no collider moves)
   dent(pos, drop, mesh) {
-    if (!this.enabled || !uniforms.ambientOn.value || drop < this.dentTune.from) return;
-    let soft = false;
-    for (let o = mesh; o && !soft; o = o.parent) soft = o.userData?.usdcraft?.kind === 'soft' || kindOf(o.name) === 'soft';
-    if (!soft || !isSoft(mesh)) return;
-    uniforms.ambientDent.value.set(pos.x, pos.y, pos.z, 0);
-    this.dentAt.peak = this.dentTune.depth * (0.35 + 0.65 * Math.min(1, drop / 0.3)); this.dentAt.age = 0;
+    if (!this.enabled || !uniforms.ambientOn.value || drop < this.dentTune.from || !isSoftPiece(mesh)) return;
+    const k = 0.45 + 0.55 * Math.min(1, drop / 0.3);
+    this.dentAt.pos.copy(pos);
+    this.dentAt.active = true;
+    this.dentAt.v = Math.max(this.dentAt.v, this.dentTune.depth * k * this.dentTune.impulse);
   }
 
   // How hard the gusts blow at `at` (0..1, out to `reach`; up 1 counts height too, 0 plan view only, as the shader does) and which way (out: unit xz), gusts from..to-1 (0: the jelly's wake, 1-3 the hits)
@@ -268,17 +297,32 @@ export class Ambient {
     uniforms.ambientSheerPanel.value[p.slot].set(p.n.x, p.n.z, p.mid.x, p.hem.x);
   }
 
-  // once a frame: the clock, the jelly's wake (gust 0) and the hits fading out
-  update(dt, at, speed) {
+  // once a frame: the clock, the jelly's wake (gust 0), the hits fading out, and soft-surface give
+  update(dt, at, speed, groundMesh = null) {
     uniforms.ambientOn.value = this.enabled && !this.calm() ? 1 : 0;
     uniforms.ambientTime.value = (uniforms.ambientTime.value + dt) % 600;   // shortcut: wraps every 10 min (one tiny twitch) so the sines stay precise on a phone
     const [wake, ...hits] = uniforms.ambientGust.value;
     wake.set(at.x, at.y, at.z, Math.min(1, speed / this.wake));
     for (const h of hits) h.w = Math.max(0, h.w - dt / this.fade);
     const on = uniforms.ambientOn.value, step = Math.min(dt, 1 / 30), t = uniforms.ambientTime.value;
-    const D = this.dentAt;
-    D.age += dt;
-    uniforms.ambientDent.value.w = on ? D.peak * (1 - Math.exp(-D.age / 0.02)) * Math.exp(-D.age / this.dentTune.settle) : 0;
+    const D = this.dentAt, T = this.dentTune;
+    if (on) {
+      const resting = isSoftPiece(groundMesh);
+      const target = resting ? T.depth * T.rest : 0;
+      if (resting) {
+        if (!D.active) { D.pos.copy(at); D.active = true; }
+        else D.pos.lerp(at, Math.min(1, step * 14));
+      }
+      D.v += ((target - D.d) * T.bounce * T.bounce - D.v * 2 / T.settle) * step;
+      D.d += D.v * step;
+      if (!resting && Math.abs(D.d) < 1e-5 && Math.abs(D.v) < 1e-4) { D.d = D.v = 0; D.active = false; }
+      uniforms.ambientDent.value.set(D.pos.x, D.pos.y, D.pos.z, D.d);
+      uniforms.ambientDentShade.value = T.shade * Math.min(1.5, Math.max(0, D.d) / Math.max(1e-4, T.depth));
+    } else {
+      D.d = D.v = 0; D.active = false;
+      uniforms.ambientDent.value.w = 0;
+      uniforms.ambientDentShade.value = 0;
+    }
     for (const j of this.joints) if (on) this.joint(j, step, t); else rest(j);
     for (const p of this.panels) if (on) this.panel(p, step); else { p.mid.x = p.mid.v = p.hem.x = p.hem.v = 0; }
   }
@@ -433,12 +477,13 @@ export class Ambient {
     return j;
   }
 
-  // Something soft: its cloth-like meshes (not a wooden frame) are marked x = 2, so they give where the jelly lands
+  // Something soft: its cloth-like meshes (not a wooden frame) are marked x = 2 (y = 1 for pillows and plush, which give more than cushions)
   soft(piece) {
+    const y = PILLOW.includes(base(piece.name)) ? 1 : 0;
     for (const m of this.visible(piece)) {
       const g = this.own(m);
       if (g.attributes.ambient || !isSoft(m)) continue;
-      g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 2)), 2));
+      g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? y : 2)), 2));
     }
   }
 
@@ -537,6 +582,11 @@ export class Ambient {
 
 // cloth-like (rough, not drawn wood): upholstery, bedding, plush
 const isSoft = (m) => { const a = [].concat(m.material)[0]; return !!a && a.roughness >= 0.65 && !/bump:/.test(a.name) && !a.transparent; };
+const isSoftPiece = (m) => {
+  if (!m || !isSoft(m)) return false;
+  for (let o = m; o; o = o.parent) if (o.userData?.usdcraft?.kind === 'soft' || kindOf(o.name) === 'soft') return true;
+  return false;
+};
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const smooth = (reach, d) => { const x = THREE.MathUtils.clamp(1 - d / reach, 0, 1); return x * x * (3 - 2 * x); };   // GLSL's smoothstep(reach, 0, d)
 // a damped spring on j.s toward (x, z): w its rate (rad/s), settle how long (s) its swing takes to die away

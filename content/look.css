@@ -1464,10 +1464,16 @@
   --ambient-hinge-settle: 0.35;  /* s: how fast the shiver dies away */
   --ambient-hinge-drift: 0.004;  /* m: how far an ajar door's free edge drifts in the jelly's full wake */
   --ambient-hinge-reach: 1.2;    /* m: how far from the leaf a hit still shivers it */
-  --ambient-dent: 0.004;         /* m: how deep the jelly's hardest landing presses a pillow, sofa, bed or plush (drawn only: nothing solid moves) */
+  --ambient-dent: 0.024;         /* m: how deep the jelly's hardest landing presses a sofa, chair or bed (drawn only: nothing solid moves) */
   --ambient-dent-from: 0.04;     /* m: the smallest fall that dents */
-  --ambient-dent-settle: 0.15;   /* s: how fast it springs back (about 0.5 s all told) */
-  --ambient-dent-reach: 0.07;    /* m: how far round the landing it dents */
+  --ambient-dent-settle: 0.17;   /* s: decay time of the plush spring rebound (fully settled by ~1 s) */
+  --ambient-dent-reach: 0.18;    /* m: how far round the landing a sofa or bed gives */
+  --ambient-dent-pillow: 1.75;   /* pillows and plush give this many times deeper than a sofa or bed */
+  --ambient-dent-pillow-reach: 1.5;  /* ... and across a wider share of the pillow so the whole cushion squishes */
+  --ambient-dent-bulge: 0.55;    /* how much the surrounding fabric puffs outward as the centre sinks (volume conservation) */
+  --ambient-dent-bounce: 9;      /* rad/s: the plush spring's rebound rate (gentle pillowy recovery) */
+  --ambient-dent-rest: 0.38;     /* share of max depth held while the jelly rests or walks on something soft */
+  --ambient-dent-shade: 0.28;    /* soft crease darkening inside the dent so it reads from overhead even on a flat cushion */
   --ambient-rock: 6;             /* deg: the most a light bottle tips about its base in a gust */
   --ambient-rock-wobble: 14;     /* rad/s: how fast it wobbles back upright */
   --ambient-rock-settle: 0.5;    /* s: how fast the wobble dies away */

@@ -952,7 +952,7 @@ const GAME = {
     run.victory.update(dt);           // the ending: the jelly swimming home to the sea
     run.driedOut.update(dt);          // behind the death screen: the jelly dried out on the land
     lightSlots?.update(dt, player.position);
-    ambient.update(dt, player.position, player.velocity.length());
+    ambient.update(dt, player.position, player.velocity.length(), player.grounded ? player.groundMesh : null);
     updateMist(dt, juice.calm, traversal.vents, traversal.air, renderer);   // (after ambient.update: the mist follows its wake)
     floorLight?.update();
     powered?.update(dt, { pixelRatio: renderer.getPixelRatio() });
