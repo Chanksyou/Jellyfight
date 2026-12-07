@@ -86,7 +86,7 @@ export class Player {
     const from = this.position.clone();
     to = new THREE.Vector3(...to);
     const apex = Math.max(from.y, to.y, over) + 0.06;
-    const T = 0.8 + (apex - from.y) * 0.35 + Math.hypot(to.x - from.x, to.z - from.z) * 0.8;
+    const T = (0.8 + (apex - from.y) * 0.35 + Math.hypot(to.x - from.x, to.z - from.z) * 0.8) * (this.cfg.ventRide ?? 1);
     this.flight = { from, to, apex, T, t: 0, over };
     this.velocity.set(0, 0, 0);
     this.grounded = false;
