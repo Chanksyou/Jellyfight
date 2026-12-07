@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Guards, the balance smoke check and story shards run side by side. Shards are balanced by cost in
+  # Guards, the balance smoke check and story shards run side by side. Shards are balanced by measured time in
   # tests/run.mjs (act 1's stories are split across several), so they finish at about the same time.
   stories:
     name: ${{ matrix.shard == 0 && 'Guards' || matrix.shard == 9 && 'Balance smoke' || format('Stories ({0}/8)', matrix.shard) }}
