@@ -114,3 +114,63 @@ story('combos/immortal-reborn-skips-regen', {
     return ok(before.treasures.length && before.regenCard && !after.treasures.length && !after.regenCard && after.health && run.S.regen === 0, { before, after, regen: run.S.regen });
   },
 });
+
+// --- combos that counted twice (their fixes make the pair weaker)
+
+story('combos/letter-opener-keeps-its-bleed-time', {
+  about: 'Letter Opener with Stinging Nettle (or Venom Sac): a Nettle sting after a cut adds to the same Bleed but no longer cuts its longer time short.',
+  setup() { setupFight({ types: 'tentacle', bubbles: false, lash: false }); roachAt(0, -0.15); step(1); },
+  play() {
+    const { run, enemies } = G(), L = run.lash, e = enemies.list[0];
+    L.bleed(e, 1, { dps: 2.4 / 5, time: 5, stacks: 5 }, 10, 'bleed');      // a Letter Opener cut: 5 s
+    L.bleed(e, 5, { dps: 0.25, time: 3, stacks: 5 }, 10);                  // then a Nettle sting: 3 s
+    const V = L.venom.get(e);
+    return ok(V.t === 5 && V.stacks === 5 && Math.abs(V.perStack - 4.8) < 1e-9 && V.style === 'bleed' && !L.cuts, { bleed: { ...V } });
+  },
+});
+
+story('combos/rebound-weeby-counts-the-way-out', {
+  about: 'Rebound Jelly with Weeby: the return hit gets the bonus for the distance flown out, not out and back again.',
+  setup() { setupFight({ bubbles: false, lash: false }); evolve('rebound'); G().run.upgrades.push('weeby'); step(1); },
+  play() {
+    const { run, enemies, player } = G(), B = run.bubbles, T = run.mods.travelBoost;
+    const e = roachAt(0, -0.1, { still: true, hp: 9999 });
+    const origin = player.position.clone().setY(enemies.center(e).y); B.origin = origin; B.mods = run.mods;
+    const b = B.blow(origin, e, { size: 1, dmg: 1, pierce: 1 }), log = record('damage_taken'), stats = { ...run.S, range: 0.14 };
+    for (let i = 0; i < 240; i++) B.fly(1 / 120, stats, run.mods);
+    const hits = log.filter((d) => d.source === 'bubble' && d.targetId === e.id).map((d) => d.feedback?.bonus || 0), most = T.step * b.outTravel / T.per;   // (the bonus rides on the hit: enemies.js adds it)
+    return ok(T && hits.length === 2 && hits[1] > hits[0] && Math.abs(hits[1] - most) < 1e-9, { bonus: hits, most, out: b.outTravel });
+  },
+});
+
+story('combos/rebound-popcorn-splits-once', {
+  about: 'Rebound Jelly with Popcorn: a rebounding bubble splits at its first hit only, not on every hit of both legs.',
+  setup() { setupFight({ bubbles: false, lash: false }); evolve('rebound'); G().run.upgrades.push('popcorn'); step(1); },
+  play() {
+    const { run, enemies, player } = G(), B = run.bubbles;
+    const e = roachAt(0, -0.1, { still: true, hp: 9999 });
+    const origin = player.position.clone().setY(enemies.center(e).y); B.origin = origin; B.mods = run.mods;
+    const splits = spy(B, 'split');
+    const b = B.blow(origin, e, { size: 1, dmg: 1, pierce: 1 }), log = record('damage_taken'), stats = { ...run.S, range: 0.14 };
+    let turned = false;
+    for (let i = 0; i < 240; i++) { B.fly(1 / 120, stats, run.mods); turned ||= !!b.returning; }
+    const mine = splits.filter((a) => a[0] === b).length, hits = log.filter((d) => d.source === 'bubble' && d.targetId === e.id).length;
+    return ok(turned && hits >= 2 && mine === 1, { splits: mine, hits });
+  },
+});
+
+story('combos/glitter-splash-one-crit', {
+  about: 'Juice Box (or Espresso Cup) on the Glitter Jelly: a splash that Crits over three bugs counts one Crit for "on a Crit": one heal, one Fire rate stack. Every bug still takes the Crit damage.',
+  setup() { setupFight({ types: 'glitter', bubbles: false, lash: false }); give('juiceBox', 'espressoCup'); roachAt(0.03, -0.12); roachAt(-0.03, -0.12); roachAt(0, -0.09); step(1); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles;
+    B.mods = run.mods;   // (full Health: a heal still counts, with no sip glow to outlive the story)
+    const heals = spy(run, 'heal'), buffs = [], log = record('damage_taken'), real = Math.random;
+    stub(run, 'buff', (k) => buffs.push([k]));   // (counted, not applied: an Espresso Fire rate glow would outlive the story)
+    const at = enemies.center(enemies.list[2]).clone();
+    try { Math.random = () => 0; B.confetti(at, 1, run.S, run.mods); } finally { Math.random = real; }
+    const crits = dmgBy(log, 'splash').filter((d) => d.feedback?.crit).length;
+    const healed = heals.filter((a) => a[0] === run.mods.healOnCrit).length, critBuffs = buffs.filter((a) => a[0] === 'crit').length;
+    return ok(crits === 3 && healed === 1 && critBuffs === 1, { crits, healed, critBuffs });
+  },
+});

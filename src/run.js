@@ -258,7 +258,7 @@ export class Run {
     bus.on('damage_taken', (d) => {
       if (d.targetId !== PLAYER && d.amount > 0 && d.source) this.dealt[d.source] = (this.dealt[d.source] || 0) + d.amount;
       if (d.targetId !== PLAYER) this.buff(d.source === 'lightning' ? 'arc' : d.source === 'bubble' || d.source === 'tentacle' ? 'hit' : null);   // stack-buff
-      if (d.targetId !== PLAYER && d.feedback?.crit) {
+      if (d.targetId !== PLAYER && d.feedback?.crit && !d.feedback.sameRoll) {   // (a Glitter splash's one Crit counts once, not once per bug)
         this.buff('crit');
         if (this.mods.healOnCrit > 0) {
           const t = this.enemies.byId.get(d.targetId);

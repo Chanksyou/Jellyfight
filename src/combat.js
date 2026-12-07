@@ -192,7 +192,7 @@ export class Lash {
     if (style === 'bleed') B.style = 'bleed';
     B.stacks = Math.min(Math.max(B.stacks, V.stacks), B.stacks + n);
     B.perStack = Math.max(B.perStack || 0, V.dps * dmg);
-    B.t = V.time;
+    B.t = Math.max(B.t || 0, V.time);   // a shorter Bleed (a Nettle sting after a Letter Opener cut) never cuts the time already running short
     this.venom.set(e, B);
   }
 
