@@ -1,1 +1,0 @@
-makes a Wasp nest defend itself: when you hit it, the wasps it has sent out dive at you at once for 4 seconds instead of waiting their turn (their dive speed, reach and damage are unchanged), so attacking the nest is riskier.

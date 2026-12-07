@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v883 makes a Wasp nest defend itself: when you hit it, the wasps it has sent out dive at you at once for 4 seconds instead of waiting their turn (their dive speed, reach and damage are unchanged), so attacking the nest is riskier.
+
 v882 makes the Praying mantis climb furniture after you (slowly, 12 cm a second, the same way the House spider and Cockroach do), so the bed and the vanity desk in act 3 are no longer a rest from it; its swat still can't start while it is on a side.
 
 v881 fixes five clashing combos: Man o' War polyps and Jelly Mould little jellies no longer water down your Burn, Poison or Frostbite (a re-hit keeps the stronger one); Cotton Ball and Wind's Updraft now make one landing ring that both stings and shoves; max Health never drops below 1 (Smuggler's Cut with Plastic Fangs); Rebound Jelly is no longer offered to the Summoner Jelly; and once Immortal Jelly's revive has saved you, the Health regen card, Hand Cream and Tea Bag are no longer offered.
