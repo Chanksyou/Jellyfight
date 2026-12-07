@@ -73,7 +73,7 @@ export const ENEMY_WORDS = {
       tick(e, c, en) {
         // where it heads for: you, or (lead) where you will be, till it is in attack range
         let toward = c.flatDir;
-        const v = p.lead && c.pc === c.realPc ? en.player?.velocity : null;
+        const v = p.lead && !c.lured ? en.player?.velocity : null;
         if (v && v.x * v.x + v.z * v.z > 1e-4 && c.flat > e.T.reach + e.r + LEAD_NEAR) {
           const t = Math.min(p.lead, c.flat / Math.max(speed * (p.rush && c.flat > p.rush ? p.stalk : 1), 0.05));   // Reynolds' pursuit: the time it would take to get there, capped
           toward = _lead.set(c.pc.x + v.x * t - e.pos.x, 0, c.pc.z + v.z * t - e.pos.z);
@@ -83,7 +83,7 @@ export const ENEMY_WORDS = {
           if (toward !== c.flatDir && N) for (let i = 0; i < LEAD_PROBE.length; i++) if (N.distAt(e.pos.x + toward.x * LEAD_PROBE[i], e.pos.y, e.pos.z + toward.z * LEAD_PROBE[i], e.r) === Infinity) { toward = c.flatDir; break; }
         }
         // round the furniture by the floor map (bug-nav.js), easing from the way it was going; straight at a decoy, or where the map has nothing
-        if (c.pc === c.realPc && en.nav?.steer(e, en.list, toward, c.dir, p.hug)) {
+        if (!c.lured && en.nav?.steer(e, en.list, toward, c.dir, p.hug)) {
           const h = (e.navDir ||= c.dir.clone());
           h.lerp(c.dir, 1 - Math.exp(-STEER_EASE * c.dt));
           if (h.lengthSq() < 1e-6) h.copy(c.dir);
@@ -169,7 +169,7 @@ export const ENEMY_WORDS = {
           const a = e.r + 0.02;
           if (!C.onTop(e.pos.x + c.dir.x * a, e.pos.y, e.pos.z + c.dir.z * a)) c.speed = 0;
         }
-        if (!C || e.groundLocked || c.pc !== c.realPc || !e.grounded || e.state !== 'approach' || e.aimT > 0) return;
+        if (!C || e.groundLocked || c.lured || !e.grounded || e.state !== 'approach' || e.aimT > 0) return;
         if (c.realFoot.y - e.pos.y < 0.1) return;   // you aren't up above it
         const way = C.step(e, _want);
         if (way === 1) { c.dir.copy(_want); c.speed = (e.walkSpeed || speed) * c.slow; return; }

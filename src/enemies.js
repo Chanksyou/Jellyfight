@@ -726,6 +726,7 @@ export class Enemies {
     this.passes.length = 0;
     this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;
     this._bonusAt = 0;   // a new run's first bonus flash isn't held by the last run's clock
+    this.lostT = 0; this.wasUp = false;   // nor do its bugs start out having lost the jelly
     this.nav?.reset();
     for (const e of this.list) {
       if (e.dead) continue; // Death effects own dead models until their own cleanup.
@@ -1687,6 +1688,7 @@ export class Enemies {
       c.dt = dt; c.t = t; c.beat = this.beat ?? t * 2; c.spb = 60 / (this.bpm || 120); c.wait = c.gapped = gapped; c.start = c.want = false; c.pc = aim; c.foot.copy(lure ? lure.position : player.position); c.slow = slow; c.dist = dist; c.near = near; c.toP = toP;
       const real = lure?.takes ? lure : null;   // its hits check against that jelly, and run.js hands them to it (striking)
       c.realPc = real ? real.center : pc; c.realFoot = real ? real.position : player.position;
+      c.lured = !!lure;   // going for a decoy (a Jelly Mould's jelly too), not you: straight at it, no floor map, no lead, no climbing
       c.flatDir.copy(toP).setY(0);
       c.flat = c.flatDir.length();
       c.flatDir.normalize();

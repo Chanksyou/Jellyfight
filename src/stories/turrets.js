@@ -48,6 +48,22 @@ story('treasures/turret-takes-the-bugs-hits', {
   },
 });
 
+story('treasures/turret-lures-past-the-floor-map', {
+  about: 'turret: a bug going for the little jelly walks straight at it, not along the floor map to you (bug-nav.js: here a map that always leads to the jelly) and not cutting you off: it stays by the little jelly and its hits land there.',
+  setup: () => setup(),
+  play() {
+    const { run } = G(); quiet();
+    const P = run.player.position;
+    stub(run.enemies.nav, 'steer', (e, list, toward, out) => { out.set(P.x - e.pos.x, 0, P.z - e.pos.z).normalize(); return true; });   // a ready map: every square leads to you
+    const hurt = spy(run, 'hurt');
+    const T = place(0, -0.35, { ...EF, health: 30, time: 60 });
+    const mantis = spawn('mantis', near(0.05, -0.6), { hp: 9999 });
+    let far = Infinity;
+    step(60 * 4, () => { far = Math.min(far, mantis.pos.distanceTo(P)); });
+    return ok(T.health < 30 && !hurt.length && far > 0.2, { took: 30 - T.health, hurt: hurt.length, closest: +far.toFixed(3) });
+  },
+});
+
 story('treasures/turret-fires-the-type-attack', {
   about: 'turret: a Fire jelly\'s little jelly shoots Fire shots with Fire\'s starting numbers, one at a time, even when the jelly\'s own Fire has upgrades (3 more shots, a bigger Burn).',
   setup: () => setup('fire'),
