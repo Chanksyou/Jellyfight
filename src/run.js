@@ -647,7 +647,8 @@ export class Run {
     S.dodge = Math.min(cap, Math.max(0, S.dodge) + cap * (1 - left));
     S.tentacles = Math.max(1, Math.min(MAX_TENTACLES, Math.round(S.tentacles)));
     if (this.mods.regenMult !== 1) S.regen *= this.mods.regenMult;
-    if (this.mods.noRegen === true || (this.mods.noRegen && this.reborn)) S.regen = 0;   // no-regen (Immortal Jelly: once reborn)
+    if (this.regenGone()) S.regen = 0;
+    S.health = Math.max(1, S.health);   // max Health never goes below 1 (Plastic Fangs' cost, stacked high by Smuggler's Cut)
     if (this.mods.shield.fromHealth) { S.shield += Math.max(0, S.health - 1); S.health = 1; }   // health-to-shield
     if (this.dashT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.dashK;   // dash (Moon Jelly's pulse)
     if (this.wallSpeedT > 0) S.moveSpeed += base.moveSpeed * this.wallSpeedK;   // wall-spring (Doorstop): the spring off a wall
@@ -1696,7 +1697,8 @@ export class Run {
       this.fx.ring(_drop.copy(c).setY(c.y + 0.003), 0xffffff, radius, 0.35);
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2; this.fx.wind.streaks(_drop.set(c.x + Math.cos(a) * radius * 0.4, c.y + 0.006, c.z + Math.sin(a) * radius * 0.4), _near.set(Math.cos(a), 0, Math.sin(a)), 1, 0.9, radius * 0.55); }
       this.player.avatar?.pulse(.4); sfx.windLaunch();
-    } else { this.gadgets.looks.cushion(c,radius);this.player.avatar?.pulse(.3);sfx.gadgetCotton(); }
+    }
+    if (dmg > 0 || !push) { this.gadgets.looks.cushion(c,radius);this.player.avatar?.pulse(.3);sfx.gadgetCotton(); }   // (Cotton Ball's look; with Updraft too, both show)
     for (const e of this.enemies.list) {
       if (e.dead || e.proxy || e.under) continue;
       if (this.enemies.center(e).distanceTo(c) < radius + e.r) {
@@ -1763,12 +1765,13 @@ export class Run {
   // The level-up roll: n cards as a level-up offers them (rng: the reward spin's own dice for its
   // reel filler, which must never move the real roll)
   rollLevelUp(n = 3 + this.mods.cardChoices, rng = Math.random) {
-    const skip = [...(this.mods.shield.fromHealth ? ['health', 'regen'] : []), ...cardsNotFor(this.attack?.kind)];
+    const skip = [...(this.mods.shield.fromHealth ? ['health', 'regen'] : this.regenGone() ? ['regen'] : []), ...cardsNotFor(this.attack?.kind)];
     return rollCards(this.stats, n, this.mods.cardRarity, this.S.luck, this.S, skip, rng, this.baseStats);
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && !(t.heals && this.mods.shield.fromHealth); }   // heals=: no use at 1 max Health (Pot Lid)
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && !(t.heals && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }   // heals=: no use at 1 max Health (Pot Lid); heals="regen": none once Health regen is 0 for good
+  regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
 
   // How many copies of `t` you can hold: its stack=, or stack-cap's (Smuggler's Cut) for a plain stackable one
   stackCap(t) { return t.levels.length === 1 && t.stack > 1 ? Math.max(t.stack, this.mods.stackCap) : t.stack; }

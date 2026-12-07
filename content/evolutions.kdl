@@ -17,8 +17,8 @@ evolution "cinder" name="Cinder Jelly" icon="👣" text="Walking leaves a trail 
     adorn "flaming-feet"
 }
 
-// (not-for: Element shots keep their own flight (bubbles.js: a tinted shot never rebounds), a Light Beam doesn't fly, and tentacles throw nothing: only Normal's bubbles return)
-evolution "rebound" name="Rebound Jelly" icon="🔁" not-for="fire lightning ice poison wind glitter prism plunder tentacle" text="Attacks come back, hitting each bug once each way. Move to steer them. -20% Fire rate." {
+// (not-for: Element and Signal shots keep their own flight (bubbles.js: a tinted shot never rebounds), a Light Beam doesn't fly, and tentacles throw nothing: only Normal's bubbles return)
+evolution "rebound" name="Rebound Jelly" icon="🔁" not-for="fire lightning ice poison wind glitter signal prism plunder tentacle" text="Attacks come back, hitting each bug once each way. Move to steer them. -20% Fire rate." {
     rebound
     stat fire-rate -20 percent=#true
     adorn "rebound-bands"
