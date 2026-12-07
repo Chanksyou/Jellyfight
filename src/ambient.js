@@ -43,8 +43,8 @@ export const HANG = ['Wind_chime', 'Crystal_suncatcher', 'Jellyfish_ornament', '
 export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'door-laundry'];
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
-// soft things that give where the jelly lands (the Mushroom and Mustard pillows are Elite spots: they stay out)
-export const PILLOW = ['Blue_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster',
+// soft things that give where the jelly lands (Mushroom_pillow is an Elite spot in act 4: it stays out)
+export const PILLOW = ['Blue_pillow', 'Mustard_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster',
   'Black_cat_plush', 'Brown_plush', 'Crowned_cow_plush', 'Dinosaur_plush', 'Dragon_head_plush', 'Plush_and_crochet_friends'];
 export const SOFT = ['Corduroy_sofa', 'Lounge_chair', 'Bed', ...PILLOW];
 const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK, soft: SOFT };
@@ -63,7 +63,7 @@ const uniforms = {
   ambientSheer: { value: new THREE.Vector4() },    // idle drift (m at the hem), billow (m at the hem), rate (rad/s), folds (rad/m)
   ambientSheerPanel: { value: v4s(PANELS) },       // each sheer panel: its level normal (x, z), its sprung billow at mid-height and at the hem
   ambientDent: { value: new THREE.Vector4() },     // where the jelly presses something soft (xyz) and how deep now (m)
-  ambientDentShape: { value: new THREE.Vector4(0.18, 1.5, 1.75, 0.55) },   // base reach (m), pillow reach mul, pillow depth mul, outward bulge
+  ambientDentShape: { value: new THREE.Vector4(0.22, 1.55, 1.85, 0.75) },   // base reach (m), pillow reach mul, pillow depth mul, outward bulge
   ambientDentShade: { value: 0 },                  // current crease darkening inside the dent (0 at rest)
   ambientPivot: { value: v4s(JOINTS) },            // each joint: the world point it turns about
   ambientTurn: { value: v4s(JOINTS) },             // ... and its turn (axis * angle, rad)
@@ -84,26 +84,38 @@ export const AMBIENT_VERTEX = /* glsl */`
     float u = length(p - ambientDent.xyz) / max(reach, 1e-4);
     if (u >= 1.0) return 0.0;
     float w = 1.0 - u * u;
-    return clamp(ambientDentShade * w * w * smoothstep(-0.1, 0.4, normalize(n).y) * mix(1.0, 1.25, ambient.y), 0.0, 0.45);
+    return clamp(ambientDentShade * w * w * smoothstep(-0.1, 0.4, normalize(n).y) * mix(1.0, 1.2, ambient.y), 0.0, 0.58);
+  }
+  vec3 ambientDentNormal(vec3 p, vec3 n) {
+    if (ambientOn <= 0.0 || ambient.x < 1.5 || abs(ambientDent.w) < 1e-5) return n;
+    float pil = ambient.y, reach = ambientDentShape.x * mix(1.0, ambientDentShape.y, pil);
+    vec3 d = p - ambientDent.xyz;
+    float u = length(d) / max(reach, 1e-4);
+    if (u >= 1.0) return n;
+    vec3 nn = normalize(n);
+    float topMask = smoothstep(-0.2, 0.35, nn.y);
+    float hl = length(d.xz);
+    if (hl < 1e-4 || topMask <= 0.0) return n;
+    float depth = ambientDent.w * mix(1.0, ambientDentShape.z, pil);
+    float slope = depth * 4.0 * u * (1.0 - u * u) / max(reach, 1e-4) * topMask * 1.5;
+    return normalize(nn - vec3(d.x / hl, 0.0, d.z / hl) * slope);
   }
   vec3 ambientOffset(vec3 p, vec3 n) {
     if (ambientOn <= 0.0 || (ambient.x == 0.0 && ambient.y == 0.0)) return vec3(0.0);
-    if (ambient.x > 1.5) {   // something soft: sinks under the jelly and puffs outward around it (y = 1 for pillows and plush)
+    if (ambient.x > 1.5) {   // something soft: sinks under the jelly and puffs outward around it (y = 1 for pillows and plush; position-only so hard-normal seams never tear)
       float pil = ambient.y;
       float reach = ambientDentShape.x * mix(1.0, ambientDentShape.y, pil);
       vec3 d = p - ambientDent.xyz;
       float u = length(d) / max(reach, 1e-4);
       if (u >= 1.0 || abs(ambientDent.w) < 1e-5) return vec3(0.0);
-      vec3 nn = normalize(n);
       float depth = ambientDent.w * mix(1.0, ambientDentShape.z, pil);
       float w = 1.0 - u * u, sink = w * w;
-      float topMask = smoothstep(-0.25, 0.35, nn.y);
-      vec3 pressDir = normalize(mix(vec3(0.0, -1.0, 0.0), -nn, 0.35));
-      vec3 off = pressDir * (depth * sink * topMask);
+      float topMask = smoothstep(-reach * 0.45, -0.01, d.y);
+      vec3 off = vec3(0.0, -depth * sink * topMask, 0.0);
       float bulge = u * (1.0 - u) * (1.0 - u) * 6.75;
       float hl = length(d.xz);
       vec3 outDir = hl > 1e-4 ? vec3(d.x / hl, 0.0, d.z / hl) : vec3(0.0);
-      off += outDir * (depth * bulge * ambientDentShape.w * mix(0.45, 1.0, pil));
+      off += outDir * (depth * bulge * ambientDentShape.w * mix(0.45, 1.0, pil) * topMask);
       float rim = smoothstep(0.25, 0.6, u) * (1.0 - smoothstep(0.6, 1.0, u));
       off.y += depth * rim * 0.22 * topMask * mix(0.6, 1.0, pil);
       return off;
@@ -196,13 +208,13 @@ export class Ambient {
     this.tune.hinge = { most: LOOK.num('ambient-hinge', 0.01), rate: LOOK.num('ambient-hinge-rate', 60), settle: LOOK.num('ambient-hinge-settle', 0.35),
       drift: LOOK.num('ambient-hinge-drift', 0.004), reach: LOOK.num('ambient-hinge-reach', 1.2) };
     this.tune.rock = { most: LOOK.num('ambient-rock', 6) * deg, wobble: LOOK.num('ambient-rock-wobble', 14), settle: LOOK.num('ambient-rock-settle', 0.5), reach: LOOK.num('ambient-rock-reach', 0.35) };
-    uniforms.ambientDentShape.value.set(LOOK.num('ambient-dent-reach', 0.18), LOOK.num('ambient-dent-pillow-reach', 1.5), LOOK.num('ambient-dent-pillow', 1.75), LOOK.num('ambient-dent-bulge', 0.55));
-    const w = LOOK.num('ambient-dent-bounce', 9), settle = LOOK.num('ambient-dent-settle', 0.17);
+    uniforms.ambientDentShape.value.set(LOOK.num('ambient-dent-reach', 0.22), LOOK.num('ambient-dent-pillow-reach', 1.55), LOOK.num('ambient-dent-pillow', 1.85), LOOK.num('ambient-dent-bulge', 0.75));
+    const w = LOOK.num('ambient-dent-bounce', 8), settle = LOOK.num('ambient-dent-settle', 0.22);
     const z = Math.min(0.95, 1 / Math.max(1e-3, w * settle)), s = Math.sqrt(1 - z * z);
     this.dentTune = {
-      depth: LOOK.num('ambient-dent', 0.024), from: LOOK.num('ambient-dent-from', 0.04), settle, bounce: w,
+      depth: LOOK.num('ambient-dent', 0.032), from: LOOK.num('ambient-dent-from', 0.04), settle, bounce: w,
       impulse: w * Math.exp((z / s) * Math.atan2(s, z)),   // initial speed per metre of target peak depth
-      rest: LOOK.num('ambient-dent-rest', 0.38), shade: LOOK.num('ambient-dent-shade', 0.28),
+      rest: LOOK.num('ambient-dent-rest', 0.45), shade: LOOK.num('ambient-dent-shade', 0.42),
     };
     this.fade = LOOK.num('ambient-gust-fade', 0.8);
     this.wake = LOOK.num('ambient-wake-speed', 0.8);
@@ -477,12 +489,14 @@ export class Ambient {
     return j;
   }
 
-  // Something soft: its cloth-like meshes (not a wooden frame) are marked x = 2 (y = 1 for pillows and plush, which give more than cushions)
+  // Something soft: its cloth-like meshes (not a wooden frame) are subdivided where triangles are too wide to dent,
+  // then marked x = 2 (y = 1 for pillows and plush, which give more than cushions)
   soft(piece) {
     const y = PILLOW.includes(base(piece.name)) ? 1 : 0;
     for (const m of this.visible(piece)) {
-      const g = this.own(m);
+      let g = this.own(m);
       if (g.attributes.ambient || !isSoft(m)) continue;
+      g = subdivideSoft(m, y ? 0.08 : 0.14);
       g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? y : 2)), 2));
     }
   }
@@ -581,12 +595,98 @@ export class Ambient {
 }
 
 // cloth-like (rough, not drawn wood): upholstery, bedding, plush
-const isSoft = (m) => { const a = [].concat(m.material)[0]; return !!a && a.roughness >= 0.65 && !/bump:/.test(a.name) && !a.transparent; };
+const isSoft = (m) => { const a = [].concat(m.material)[0]; return !!a && a.roughness >= 0.5 && !/bump:/.test(a.name) && !a.transparent; };
 const isSoftPiece = (m) => {
   if (!m || !isSoft(m)) return false;
   for (let o = m; o; o = o.parent) if (o.userData?.usdcraft?.kind === 'soft' || kindOf(o.name) === 'soft') return true;
   return false;
 };
+// Longest-edge bisection on a soft mesh's visual geometry so flat cushion/pillow tops have interior vertices to dent (never touches boundsTree/colliders)
+function subdivideSoft(m, maxEdge) {
+  const g = m.geometry, pos = g.attributes.position;
+  if (!pos) return g;
+  const idx = g.index, triCount = (idx ? idx.count : pos.count) / 3, max2 = maxEdge * maxEdge, M = m.matrixWorld;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const vi = (i) => (idx ? idx.getX(i) : i);
+  let need = false;
+  for (let t = 0; t < triCount && !need; t++) {
+    a.fromBufferAttribute(pos, vi(3 * t)).applyMatrix4(M);
+    b.fromBufferAttribute(pos, vi(3 * t + 1)).applyMatrix4(M);
+    c.fromBufferAttribute(pos, vi(3 * t + 2)).applyMatrix4(M);
+    if (a.distanceToSquared(b) > max2 || b.distanceToSquared(c) > max2 || c.distanceToSquared(a) > max2) need = true;
+  }
+  if (!need) return g;
+  const names = Object.keys(g.attributes), sizes = names.map((k) => g.attributes[k].itemSize);
+  const stride = sizes.reduce((s, n) => s + n, 0), nOff = names.includes('normal') ? sizes.slice(0, names.indexOf('normal')).reduce((s, n) => s + n, 0) : -1;
+  const pOff = sizes.slice(0, names.indexOf('position')).reduce((s, n) => s + n, 0);
+  const readV = (k) => {
+    const v = new Float32Array(stride);
+    let o = 0;
+    for (let i = 0; i < names.length; i++) {
+      const at = g.attributes[names[i]], sz = sizes[i];
+      v[o++] = at.getX(k);
+      if (sz > 1) v[o++] = at.getY(k);
+      if (sz > 2) v[o++] = at.getZ(k);
+      if (sz > 3) v[o++] = at.getW(k);
+    }
+    return v;
+  };
+  const mid = (u, v) => {
+    const r = new Float32Array(stride);
+    for (let i = 0; i < stride; i++) r[i] = 0.5 * (u[i] + v[i]);
+    if (nOff >= 0) {
+      const l = Math.hypot(r[nOff], r[nOff + 1], r[nOff + 2]);
+      if (l > 1e-6) { r[nOff] /= l; r[nOff + 1] /= l; r[nOff + 2] /= l; }
+    }
+    return r;
+  };
+  let tris = [];
+  for (let t = 0; t < triCount; t++) tris.push([readV(vi(3 * t)), readV(vi(3 * t + 1)), readV(vi(3 * t + 2))]);
+  for (let pass = 0; pass < 10 && tris.length < triCount + 12000; pass++) {
+    let split = false;
+    const next = [];
+    for (const [v0, v1, v2] of tris) {
+      a.set(v0[pOff], v0[pOff + 1], v0[pOff + 2]).applyMatrix4(M);
+      b.set(v1[pOff], v1[pOff + 1], v1[pOff + 2]).applyMatrix4(M);
+      c.set(v2[pOff], v2[pOff + 1], v2[pOff + 2]).applyMatrix4(M);
+      const d01 = a.distanceToSquared(b), d12 = b.distanceToSquared(c), d20 = c.distanceToSquared(a);
+      if (d01 <= max2 && d12 <= max2 && d20 <= max2) { next.push([v0, v1, v2]); continue; }
+      split = true;
+      if (d01 >= d12 && d01 >= d20) { const q = mid(v0, v1); next.push([v0, q, v2], [q, v1, v2]); }
+      else if (d12 >= d20) { const q = mid(v1, v2); next.push([v0, v1, q], [v0, q, v2]); }
+      else { const q = mid(v2, v0); next.push([v0, v1, q], [q, v1, v2]); }
+    }
+    tris = next;
+    if (!split) break;
+  }
+  const out = new THREE.BufferGeometry(), nVerts = tris.length * 3;
+  let off = 0;
+  for (let i = 0; i < names.length; i++) {
+    const sz = sizes[i], arr = new Float32Array(nVerts * sz);
+    for (let t = 0; t < tris.length; t++) for (let c0 = 0; c0 < 3; c0++) {
+      const v = tris[t][c0], baseI = (3 * t + c0) * sz;
+      for (let j = 0; j < sz; j++) arr[baseI + j] = v[off + j];
+    }
+    out.setAttribute(names[i], new THREE.BufferAttribute(arr, sz));
+    off += sz;
+  }
+  if (idx) {
+    const arr = new (nVerts > 65535 ? Uint32Array : Uint16Array)(nVerts);
+    for (let i = 0; i < nVerts; i++) arr[i] = i;
+    out.setIndex(new THREE.BufferAttribute(arr, 1));
+  }
+  if (g.boundsTree) out.boundsTree = new g.boundsTree.constructor(out, { indirect: true });
+  out.boundingBox = g.boundingBox ? g.boundingBox.clone() : (out.computeBoundingBox(), out.boundingBox);
+  out.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : (out.computeBoundingSphere(), out.boundingSphere);
+  if (!Array.isArray(m.material)) {
+    const mat = m.material.clone();
+    mat.onBeforeCompile = m.material.onBeforeCompile;
+    if (m.material.defaultAttributeValues) mat.defaultAttributeValues = { ...m.material.defaultAttributeValues };
+    m.material = mat;
+  }
+  m.geometry = out;
+  return out;
+}
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const smooth = (reach, d) => { const x = THREE.MathUtils.clamp(1 - d / reach, 0, 1); return x * x * (3 - 2 * x); };   // GLSL's smoothstep(reach, 0, d)
 // a damped spring on j.s toward (x, z): w its rate (rad/s), settle how long (s) its swing takes to die away

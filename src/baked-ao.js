@@ -170,10 +170,10 @@ function patch(shader) {
       vAoPos = (modelMatrix * aoWorld).xyz;
       vec3 worldN = mat3(modelMatrix) * aoNormal;
       vDentShade = ambientDentCrease(vAoPos, worldN);
+      vAoNormal = ambientDentNormal(vAoPos, worldN);
       vec3 ambOff = ambientOffset(vAoPos, worldN);   // a plant's sway, a glass's shiver (ambient.js); zero at rest
       if (ambOff != vec3(0.0)) { mvPosition.xyz += mat3(viewMatrix) * ambOff; gl_Position = projectionMatrix * mvPosition; vAoPos += ambOff; }
-      vLightUv = lightUv;
-      vAoNormal = worldN;`);
+      vLightUv = lightUv;`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + R.block + R.fragment)
     .replace('#include <color_fragment>', `#include <color_fragment>
