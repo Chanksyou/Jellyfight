@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v875 stops the score server keeping the old scores table up to date, refuses the oldest run format, and clears day-old submit stamps. Fixes bugs going for a Jelly Mould's little jelly walking past it along the floor map to you: they now go straight at it, and its hits land there.
+
 v874 makes act 2 and 3 bugs move more like real insects: the Praying mantis now walks a straight line while its body rocks side to side and its head turns to watch you before its body does, and the Giant millipede glides nearly straight with its head sweeping and feelers tapping (its walking speed is lowered so it still reaches you as fast as before).
 
 v873 the jelly's landing splash now fits the surface it lands on, so it no longer hangs in the air past the edge of a table or shelf.
