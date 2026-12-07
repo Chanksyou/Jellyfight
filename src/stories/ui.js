@@ -382,3 +382,17 @@ const motionGuard = (name, about, calm, bad, known) => story(name, {
 });
 motionGuard('ui/motion-is-cheap', 'On every main screen and the HUD\'s moving states (low Health, Shield charging, a Treasure pop, a level ding), nothing animates box-shadow, filter, left, top, width, height or background-position (they repaint every frame on a phone), apart from today\'s known offenders, each listed under the task that removes it.', false, /^(boxShadow|filter|left|top|width|height|backgroundPosition[XY]?)$/, KNOWN_MOTION);
 motionGuard('ui/calm-only-fades', 'With Reduce effects on, everything that animates on the main screens only fades: opacity (and colour) are the only properties that change, apart from today\'s known offenders.', true, /^(?!opacity$|color$|backgroundColor$|borderColor$|visibility$|display$)/, KNOWN_CALM);
+
+story('ui/book-tabs-show-whole', {
+  about: 'On a desktop-sized page the Treasure book\'s tab row shows every label whole: no scroll box of its own, and the row is as tall as its buttons.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G();
+    run.showBook(() => {}); step(1);
+    document.querySelector('.jf-book .jf-tabs [data-tab="1"]').click(); step(1);   // Upgrades: the tallest list, which squeezed the row
+    const row = document.querySelector('.jf-book .jf-tabs'), b = row.querySelector('button');
+    const m = { rowH: row.offsetHeight, scrollH: row.scrollHeight, btnH: Math.round(b.getBoundingClientRect().height) };
+    run.ui.close();
+    return ok(m.scrollH <= m.rowH + 1 && m.rowH >= m.btnH, m);
+  },
+});

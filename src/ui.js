@@ -158,7 +158,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-modal .jf-sheet .btns { flex: none; margin: var(--ui-space-3) calc(-1 * var(--ui-space-4)) 0; max-width: none; padding: var(--ui-space-3); background: var(--ui-panel-raised); border-top: 1px solid var(--ui-line); }
 .jf-sheet .btns .ui-btn { font-size: var(--ui-size-body); }
 .jf-sheet .btns .ui-btn:disabled { opacity: 1; color: var(--ui-ink-dim); background: var(--ui-shade); cursor: default; }   /* Share with nothing to share: dim, still readable (4.5:1) */
-.jf-tabs { align-self: flex-start; max-width: 100%; overflow-x: auto; margin: 0 0 var(--ui-space-2); }
+.jf-tabs { flex: none; align-self: flex-start; max-width: 100%; overflow-x: auto; margin: 0 0 var(--ui-space-2); }
 .jf-tabs > button { flex: none; padding: 0 var(--ui-space-3); }
 .jf-sheet h3 { margin: var(--ui-space-3) 0 var(--ui-space-2); font: 500 var(--ui-size-heading)/1.2 var(--ui-font-display); text-align: left; }
 .jf-sheet h3:first-child { margin-top: 0; }
