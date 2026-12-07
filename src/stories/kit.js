@@ -117,6 +117,15 @@ export const spawn = (type, at, { still = false, hp } = {}) => {
   return e;
 };
 export const ok = (pass, info = {}) => ({ ok: !!pass, info });
+// Build and draw one of each kind, as a load that warms them does (main.js warmUp warms only the page's
+// own act): its shaders compile, and its first model build (which draws on Math.random) is behind it
+export function prebuilt(kinds) {
+  const { enemies, batcher, GAME } = G();
+  const es = kinds.map((k) => enemies.spawn(k, near(0, 0.3)));
+  batcher.sync(); GAME.render();
+  es.forEach((e) => enemies.kill(e, true));
+  enemies.list = enemies.list.filter((e) => !es.includes(e));
+}
 
 // The apartment holds still (static-batch.js freeze): a piece moved without markMoved keeps stale
 // matrices, drawn and solid where it was. The runner checks this after every story; it names the

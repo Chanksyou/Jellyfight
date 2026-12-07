@@ -6,6 +6,7 @@ import { CONTENT } from '../content.js';
 import { TYPES } from '../enemies.js';
 import { ENEMY_WORDS } from '../words.js';
 import { BOSSES } from '../run.js';
+import { currentStage } from '../stages.js';
 import { G, act2, act3, act4, fresh, near, night4, ok, spawn, step, story } from './kit.js';
 
 // Every kind the act can send, found again from where each comes from: its night's waves, its wasp
@@ -36,7 +37,7 @@ async function canSend(stage) {
 
 async function comesWarm() {
   const { run, enemies, APT, batcher, GAME } = G();
-  const stage = run.stage, { want, bossFile, missing, silent = [] } = await canSend(stage);
+  const stage = currentStage(), { want, bossFile, missing, silent = [] } = await canSend(stage);
   const warmed = new Set(enemies.warmed), cold = [...want].filter((k) => !warmed.has(k));
   const extra = [...warmed].filter((k) => !want.has(k));   // built for nothing
   const elites = [...(stage.elites || []), ...(stage.decor || [])].map((s) => s.kind);

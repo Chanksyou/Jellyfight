@@ -1,6 +1,6 @@
 import { juice } from '../juice.js';
 import { bus } from '../events.js';
-import { G, near, ok, phone, record, setupFight, spawn, step, story } from './kit.js';
+import { G, near, ok, phone, prebuilt, record, setupFight, spawn, step, story } from './kit.js';
 
 const setup = () => { setupFight({ bubbles: false, lash: false }); step(120); };
 const kill = (type, offset = 0.24) => {
@@ -88,6 +88,7 @@ story('deaths/crowd-cap-and-prepared-shaders', {
   setup,
   play() {
     const { fx, GAME, APT, batcher } = G();
+    prebuilt(['roach', 'ants', 'ladybug', 'beetle']);   // the bugs alive first (a load warms only its act's): their deaths then add nothing
     GAME.render(); const programs = APT.renderer.info.programs.length;
     for (let i = 0; i < 30; i++) kill(['roach', 'ants', 'ladybug', 'beetle'][i % 4], 0.24 + i % 4 * 0.08);
     const capped = fx.deaths.list.length === 12;
@@ -138,6 +139,7 @@ story('deaths/multi-part-and-part-cap', {
   setup,
   play() {
     const { fx, GAME, APT, batcher } = G();
+    prebuilt(['ladybug', 'beetle', 'millipede', 'ants', 'housefly', 'firefly']);
     GAME.render(); const programs = APT.renderer.info.programs.length;
     for (let i = 0; i < 16; i++) kill(['ladybug', 'beetle', 'millipede', 'ants', 'housefly', 'firefly'][i % 6], 0.24 + (i % 4) * 0.07);
     const activeParts = fx.deaths.detached.length;
