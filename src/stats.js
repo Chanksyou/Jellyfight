@@ -90,7 +90,6 @@ export const MAX_DODGE = 60;   // % chance a hit misses, at most
 // The Shield (src/shield.js): after SHIELD_WAIT s without damage it refills, empty to full in SHIELD_FILL s
 export const SHIELD_WAIT = 5, SHIELD_FILL = 2;
 const CARD_FLAGS = {
-  bubbleDamage: { scaleBase: true },
   range:      { pct: true },
   bubbleDamage: { pct: true },
   fireRate:   { pct: true },
@@ -143,13 +142,9 @@ function pickWeighted(list, w, rng = Math.random) {
   return list[list.length - 1];
 }
 
-// What a card's tier amount gives you now: a `scaleBase` stat scales with the jelly's own starting
-// value; a `toward` stat closes the same share of the gap left to its cap (10 of 60 at 0 Dodge,
-// about 5 at 30), rounded to 0.1, never less than 0.1.
-export function cardAmount(stat, amount, now = 0, top = 0, base = BASE_STATS) {
-  if (CARD_FLAGS[stat]?.scaleBase && base?.[stat] && base[stat] !== BASE_STATS[stat]) {
-    return Math.max(0.1, Math.round(amount * base[stat] / BASE_STATS[stat] * 10) / 10);
-  }
+// What a card's tier amount gives you now: a `toward` stat closes the same share of the gap
+// left to its cap (10 of 60 at 0 Dodge, about 5 at 30), rounded to 0.1, never less than 0.1.
+export function cardAmount(stat, amount, now = 0, top = 0) {
   const cap = CARD_FLAGS[stat]?.toward && Math.max(CARD_FLAGS[stat].toward, top);   // top: a raised cap (dodge-cap)
   if (!cap) return amount;
   return Math.max(0.1, Math.round(amount * (1 - Math.min(cap, now) / cap) * 10) / 10);

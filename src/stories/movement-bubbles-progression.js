@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bus, PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
-import { BASE_STATS, applyCard, cardAmount, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText } from '../stats.js';
-import { jellyStats } from '../jelly-types.js';
+import { BASE_STATS, applyCard, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText } from '../stats.js';
 import { sfx } from '../sfx.js';
 import { jellyStats } from '../jelly-types.js';
 import { G, V, fresh, give, holdJelly, near, ok, record, restore, spawn, spy, startVacuum, steadyBugs, step, story, stub, tp } from './kit.js';
@@ -558,10 +557,14 @@ story('progression/attack-damage-scaling', {
 
     // 3. Per-jelly card scaling: Prism (base 12, rate 0.75) vs Plunder (base 5, rate 1.45)
     const prismBase = jellyStats('prism'), plunderBase = jellyStats('plunder');
-    const prismDmg = cardAmount('bubbleDamage', 1, 0, 0, prismBase);
-    const plunderDmg = cardAmount('bubbleDamage', 1, 0, 0, plunderBase);
-    const prismStats = { ...prismBase }; applyCard(prismStats, { stat: 'fireRate', amount: 12 }, prismBase);
-    const plunderStats = { ...plunderBase }; applyCard(plunderStats, { stat: 'fireRate', amount: 12 }, plunderBase);
+    const prismStats = { ...prismBase };
+    applyCard(prismStats, { stat: 'bubbleDamage', amount: 12 }, prismBase);
+    applyCard(prismStats, { stat: 'fireRate', amount: 12 }, prismBase);
+    const plunderStats = { ...plunderBase };
+    applyCard(plunderStats, { stat: 'bubbleDamage', amount: 12 }, plunderBase);
+    applyCard(plunderStats, { stat: 'fireRate', amount: 12 }, plunderBase);
+    const prismDmgPct = +((prismStats.bubbleDamage / prismBase.bubbleDamage - 1) * 100).toFixed(4);
+    const plunderDmgPct = +((plunderStats.bubbleDamage / plunderBase.bubbleDamage - 1) * 100).toFixed(4);
     const prismRatePct = +((prismStats.fireRate / prismBase.fireRate - 1) * 100).toFixed(4);
     const plunderRatePct = +((plunderStats.fireRate / plunderBase.fireRate - 1) * 100).toFixed(4);
 
@@ -569,9 +572,9 @@ story('progression/attack-damage-scaling', {
       Math.abs(flatTimesPct - 15) < 1e-6
       && Math.abs(stacked - 21) < 1e-6
       && Math.abs(critStacked - 63) < 1e-6
-      && prismDmg === 1.7 && plunderDmg === 0.7
+      && Math.abs(prismDmgPct - 12) < 1e-6 && Math.abs(plunderDmgPct - 12) < 1e-6
       && Math.abs(prismRatePct - 12) < 1e-6 && Math.abs(plunderRatePct - 12) < 1e-6,
-      { flatTimesPct, stacked, critStacked, prismDmg, plunderDmg, prismRatePct, plunderRatePct },
+      { flatTimesPct, stacked, critStacked, prismDmgPct, plunderDmgPct, prismRatePct, plunderRatePct },
     );
   },
 });
