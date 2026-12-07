@@ -14,7 +14,7 @@ import { STAGES } from '../stages.js';
 import { hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
-import { sfx } from '../sfx.js';
+import { freeVoices, sfx } from '../sfx.js';
 import { ATTACKS as ELITE_ATTACKS } from '../elites.js';
 import { ATTACKS as VACUUM_ATTACKS } from '../vacuum.js';
 import { ATTACKS as CLOG_ATTACKS } from '../clog.js';
@@ -64,6 +64,7 @@ export function restore() {
 export function fresh({ waves = false, treasures = false, hurt = false, levels = false, elites = true, bubbles = true, lash = true, firstRun = false, types = null, spin = false } = {}) {
   const { run, menus, enemies, mainMenu } = G();
   restore();
+  freeVoices();   // every recorded voice free (sfx.js)
   TYPE_PICK.start = types || 'normal';
   mainMenu.restore(); mainMenu.cancelLaunch();
   mainMenu.home = false;
