@@ -1,0 +1,1 @@
+level-up cards now have Focus: every third pick of the same card counts double. Each card shows three dots that fill as you take it, and the third pick has a shimmering rainbow border, a "Focus x2" tag and the doubled amount beside the old one. A hint under the cards explains it until your first Focus pick.

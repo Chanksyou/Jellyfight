@@ -21,6 +21,9 @@ _Avoid_: Moisture regen
 **Shield**:
 A pool on top of Health that takes damage first, shown as its own bar at the end of the Health bar. After 5 s without damage it refills to full in 2 s.
 
+**Focus**:
+The third pick of the same level-up card in a run counts double. A Focus card has a rainbow border and a "Focus x2" tag, and each card shows three dots that fill as you take it.
+
 **Level**:
 The jelly's rank within a run; each new Level offers a choice of cards that raise its stats.
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, openTypes } from './jelly-types.js';
-import { BASE_STATS, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
+import { BASE_STATS, FOCUS_KEY, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
 import { Vacuum } from './vacuum.js';
@@ -1736,13 +1736,16 @@ export class Run {
       this.choosingCard = false;
       const tag = (c) => `${c.stat}-${c.rarity?.id || 'common'}`;
       if (this.cardLog.length < 48) this.cardLog.push([Math.round(this.t * 10) / 10, this.cardsOnOffer.map(tag), tag(card), rerolled]);
-      applyCard(this.stats, card, this.baseStats);
+      const focus = isFocus(this.challenges.cards[card.stat]);   // the third pick of a card counts double
+      if (focus) try { localStorage.setItem(FOCUS_KEY, '1'); } catch {}
+      applyCard(this.stats, focus ? focused(card) : card, this.baseStats);
       this.challenges.cards[card.stat] = (this.challenges.cards[card.stat] || 0) + 1;
       if (this.stats.health > before) this.heal(this.stats.health - before, false, false);
       this.resume();
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
-    { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) });
+    { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
+    this.challenges.cards);
   }
 
   // The level-up roll: n cards as a level-up offers them (rng: the reward spin's own dice for its
