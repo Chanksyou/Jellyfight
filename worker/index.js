@@ -503,7 +503,7 @@ const scoreFacts = (f) => !f || typeof f !== 'object' ? null : {
 const offers = (list) => (Array.isArray(list) ? list : []).slice(0, 48).filter((o) => Array.isArray(o) && Array.isArray(o[2]))
   .map((o) => [pick(o[0], ['chest', 'legendary', 'upgrade']) || 'chest', num(o[1], 0, 100000, 1) ?? 0, o[2].slice(0, 6).map(word).filter(Boolean), word(o[3])]);
 const cardPicks = (list) => (Array.isArray(list) ? list : []).slice(0, 48).filter((c) => Array.isArray(c) && Array.isArray(c[1]))
-  .map((c) => [num(c[0], 0, 100000, 1) ?? 0, c[1].slice(0, 6).map(word).filter(Boolean), word(c[2])]);
+  .map((c) => [num(c[0], 0, 100000, 1) ?? 0, c[1].slice(0, 6).map(word).filter(Boolean), word(c[2]), int(c[3], 0, 9)]);   // [time, shown, picked, rerolls spent]
 const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) ? null : JSON.stringify({
   ...omitNull({ perf: perf(d.perf), settings: settings(d.settings) }),
   ...omitNull({ season: d.season == null ? null : int(d.season, 0, 1e6) }),   // src/score.js SEASON; an older client sends none

@@ -238,11 +238,6 @@ function sheetA1() {
         knob: { at: kdl('content/jellies.kdl', 'jelly', type), change: `hit=${J.hit} → ${r(hit, 2)}`, does: `${r(want)} a second, mid-budget (or keep it and write the reason in the file)` } });
     }
   }
-  // the same card on every type: a flat +1 Attack damage is a bigger share of a small base
-  const gain = TYPES.map((t) => [t, offence(t, { ...baseOf(t), bubbleDamage: baseOf(t).bubbleDamage + LV.cards.bubbleDamage.amounts[0] }) / offence(t, baseOf(t)) - 1]);
-  const hi = gain.reduce((a, b) => (b[1] > a[1] ? b : a)), lo = gain.reduce((a, b) => (b[1] < a[1] ? b : a));
-  if (hi[1] / lo[1] > 1.5) flags.push({ text: `A Common Attack damage card is ${pct(hi[1])} for ${name(hi[0])} and ${pct(lo[1])} for ${name(lo[0])}: a flat +${LV.cards.bubbleDamage.amounts[0]} favours small hits.`,
-    knob: { at: at('src/stats.js', /^export function applyCard/), change: 'add Attack damage cards as a % of the jelly type\'s own starting value, not a flat amount', does: `every type gains the same share from the same card, about ${pct(LV.cards.fireRate.amounts[0] / 100)} at Common` } });
   // the spread between types once levelled (cards only)
   const enc = TYPES.map((t) => [t, offence(t, refStats(t, RUN_LOG.level[3]))]);
   const top = enc.reduce((a, b) => (b[1] > a[1] ? b : a)), bot = enc.reduce((a, b) => (b[1] < a[1] ? b : a));

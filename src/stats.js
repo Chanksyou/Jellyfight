@@ -92,6 +92,7 @@ export const SHIELD_WAIT = 5, SHIELD_FILL = 2;
 const CARD_FLAGS = {
   bubbleDamage: { scaleBase: true },
   range:      { pct: true },
+  bubbleDamage: { pct: true },
   fireRate:   { pct: true },
   moveSpeed:  { pct: true },
   regen:      { per: 5 },         // Health a second, read as Health every `per` seconds

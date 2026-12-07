@@ -1531,6 +1531,7 @@ export function buildLadybug() {
   }));
   // the missile on its rail, between the raised elytra
   const pod = new THREE.Group();
+  pod.name = 'missilePod';   // (stories count its draws with the missile's)
   pod.position.set(0, 0.3, -0.2);
   body.add(pod);
   add(pod, G.rail ||= new THREE.BoxGeometry(0.12, 0.05, 0.9), M.lbBlack).position.set(0, -0.03, 0);

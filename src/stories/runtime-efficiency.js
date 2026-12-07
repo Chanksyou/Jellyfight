@@ -276,7 +276,8 @@ story('engine/bugs-merge-their-rigid-parts', {
   play() {
     const eye = new Set();
     angryEyes().traverse((o) => { if (o.isMesh) eye.add(o.geometry); });
-    const pairs = (root, all = false) => { const p = new Set(); root[all ? 'traverse' : 'traverseVisible']((o) => { if (o.isMesh && !eye.has(o.geometry)) p.add(o.geometry.id + ':' + o.material.id); }); return p.size; };
+    // a ladybug's missile pod shows whenever its wing cases are open (in flight, on any frame), and is counted with the missile below
+    const pairs = (root, all = false) => { const p = new Set(), pod = root.getObjectByName('missilePod'), was = pod?.visible; if (pod) pod.visible = false; root[all ? 'traverse' : 'traverseVisible']((o) => { if (o.isMesh && !eye.has(o.geometry)) p.add(o.geometry.id + ':' + o.material.id); }); if (pod) pod.visible = was; return p.size; };
     const draws = {};
     Object.keys(OWN_DRAWS).forEach((k, i) => { const e = spawn(k, near(-0.6 + (i % 4) * 0.4, 0.4 + Math.floor(i / 4) * 0.4), { still: true }); step(1); draws[k] = pairs(e.root); });
     const missile = pairs(buildMissile(1.25).group, true);
