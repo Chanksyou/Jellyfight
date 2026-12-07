@@ -63,7 +63,6 @@ export function bagRows(run) {
       const at = Math.min(n, top);
       tag = `Level ${at}${at === top ? ' (max)' : ''}`;
       text = t.levelText[at - 1];
-      if (at < top) lines.push({ text: `Next level: ${t.levelText[at]}`, dim: true });
     }
     rows.push({ id, icon: t.icon, name: t.name, tag, text, lines });
   }

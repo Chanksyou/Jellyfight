@@ -1,5 +1,5 @@
 // Full-screen choices and messages: level-up cards, treasure reveal, metamorphosis, run end.
-import { STAT_INFO, cardText, FOCUS_EVERY, FOCUS_KEY, isFocus, focused } from './stats.js';
+import { STAT_INFO, cardText, FOCUS_EVERY, isFocus, focused } from './stats.js';
 import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
 import { icon } from './icons.js';
@@ -19,7 +19,6 @@ const hi = (text) => { let out = '', at = 0; for (const m of String(text).matchA
 // the only sign), tint, wash, the Legendary sheen and its deal-in delay (ms). A pick that isn't a rarity (an
 // Attack upgrade) wears mint. icon: an emoji; badges: HTML for the top corner (count, New!); up: three of a
 // kind made it a rarity better (stats.js threeOfAKind), said beside its rarity
-const focusSeen = () => { try { return !!localStorage.getItem(FOCUS_KEY); } catch { return true; } };
 const tierCard = ({ i, tier, icon: ic, name, body, badges = '', key = '', d, up = false, cls = '' }) => {
   const [tint, wash] = TIER_TINT[tier?.name] || [18, 0], rarity = TIERS.includes(tier?.name) ? tier.name.toLowerCase() : '';
   return `<button class="ui-card jf-card ui-enter${tier?.name === 'Legendary' ? ' jf-sheen' : ''}${cls}" data-i="${i}" data-rarity="${rarity}" style="--d:${calm() ? 0 : d}ms; --tint:${tint}%; --wash:${wash}%${rarity ? '' : '; --rarity:var(--ui-mint)'}">
@@ -77,7 +76,6 @@ const CSS = `
 .jf-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ui-mint); box-sizing: border-box; opacity: .55; }
 .jf-dots i.on { background: var(--ui-mint); opacity: 1; }
 .jf-was { opacity: .55; margin-right: 4px; }
-.jf-focus-hint { margin: var(--ui-space-3) auto 0; max-width: 460px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
 .jf-focus-tag { padding: 2px 8px; border-radius: var(--ui-radius-pill); color: var(--ui-ink); font: 700 var(--ui-size-label)/1.3 var(--ui-font-text);
   background: linear-gradient(90deg, #ff8fa8 0%, #ffd27a 25%, #a3f5d5 50%, #8fc8ff 75%, #d3a3ff 100%); color: #14101f; opacity: .92; }
 /* Focus card: a rainbow border whose gradient keeps turning (an animated angle, one small card); Reduce effects leaves it still */
@@ -365,7 +363,7 @@ export class UI {
           const dots = `<span class="jf-dots" aria-label="${focus ? 'Focus pick' : `${n % FOCUS_EVERY} of ${FOCUS_EVERY} toward Focus`}">${Array.from({ length: FOCUS_EVERY }, (_, k) => `<i${focus || k < n % FOCUS_EVERY ? ' class="on"' : ''}></i>`).join('')}</span>`;
           return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>') + dots, key: i + 1, d: at[i], up: c.upgraded,
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
-        }).join('')}</div>${focusSeen() ? '' : `<p class="jf-focus-hint">Focus: take the same card three times and the third counts double.</p>`}
+        }).join('')}</div>
         <div class="btns"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
       this.dealSound(at, cards.map((c) => c.rarity?.name));
     };

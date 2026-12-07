@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bus, PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
-import { BASE_STATS, applyCard, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText, RARITY, FOCUS_KEY } from '../stats.js';
+import { BASE_STATS, applyCard, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText, RARITY } from '../stats.js';
 import { sfx } from '../sfx.js';
 import { jellyStats } from '../jelly-types.js';
 import { G, V, fresh, give, holdJelly, near, ok, record, restore, spawn, spy, startVacuum, steadyBugs, step, story, stub, tp } from './kit.js';
@@ -347,8 +347,8 @@ story('progression/one-reroll-per-act', {
   },
 });
 story('progression/focus-third-pick-doubles', {
-  about: 'Level-up Focus: each card shows three dots that fill as you take it; the third pick of the same card gets the Focus look (rainbow border, "Focus x2", old amount struck through), counts double, and the hint line goes away after it.',
-  setup() { fresh({ elites: false, levels: true }); try { localStorage.removeItem(FOCUS_KEY); } catch {} },
+  about: 'Level-up Focus: each card shows three dots that fill as you take it; the third pick of the same card gets the Focus look (rainbow border, "Focus x2", old amount struck through) and counts double. No hint line under the cards.',
+  setup() { fresh({ elites: false, levels: true }); },
   play() {
     const { run, menus } = G();
     const rows = [];
@@ -356,7 +356,7 @@ story('progression/focus-third-pick-doubles', {
       run.owedCards = [[{ stat: 'health', rarity: RARITY[0], amount: 3 }]];
       run.pendingLevels = 1; run.levelUp();
       const card = document.querySelector('.jf-modal .jf-card');
-      rows.push({ dots: card.querySelectorAll('.jf-dots i.on').length, focus: card.classList.contains('jf-focus'), tag: !!card.querySelector('.jf-focus-tag'), was: !!card.querySelector('.jf-was'), hint: !!document.querySelector('.jf-focus-hint') });
+      rows.push({ dots: card.querySelectorAll('.jf-dots i.on').length, focus: card.classList.contains('jf-focus'), tag: !!card.querySelector('.jf-focus-tag'), was: !!card.querySelector('.jf-was') });
       const before = run.stats.health;
       card.click(); step(50);
       rows[rows.length - 1].gain = run.stats.health - before;
@@ -364,8 +364,8 @@ story('progression/focus-third-pick-doubles', {
     take(); take(); take(); take();
     menus.close();
     const [a, b, c, d] = rows;
-    return ok(a.dots === 0 && !a.focus && a.hint && a.gain === 3 && b.dots === 1 && b.gain === 3
-      && c.focus && c.tag && c.was && c.dots === 3 && c.gain === 6 && !d.focus && !d.hint && d.dots === 0 && d.gain === 3, { rows });
+    return ok(a.dots === 0 && !a.focus && a.gain === 3 && b.dots === 1 && b.gain === 3
+      && c.focus && c.tag && c.was && c.dots === 3 && c.gain === 6 && !d.focus && d.dots === 0 && d.gain === 3, { rows });
   },
 });
 story('progression/disabled-cards-never-offered', {
