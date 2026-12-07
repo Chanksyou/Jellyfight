@@ -271,9 +271,11 @@ export const ENEMY_WORDS = {
         if (e.state === 'approach') {
           // circling you, bobbing, wings a blur
           e.flyK = 1; e.wingK = 1; e.shellK = 0.35;
-          e.orbit += c.dt * e.orbitDir * 1.2 * c.slow;
-          const to = _spot.set(c.foot.x + Math.cos(e.orbit) * p.circle, c.foot.y + p.height + Math.sin(c.t * 2 + e.phase) * 0.03, c.foot.z + Math.sin(e.orbit) * p.circle).sub(e.pos);
-          const s = p.speed * c.slow;
+          const wob = LOOK.num('ladybug-wobble', 0.25);   // a clumsy flier: its ring breathes in and out and its speed rises and falls (when it lands is its `fly` time, unchanged)
+          e.orbit += c.dt * e.orbitDir * 1.2 * c.slow * (1 + wob * 1.2 * Math.sin(c.t * 2.3 + e.phase));
+          const ring = p.circle * (1 + wob * Math.sin(c.t * 1.7 + e.phase * 1.7));
+          const to = _spot.set(c.foot.x + Math.cos(e.orbit) * ring, c.foot.y + p.height + Math.sin(c.t * 2 + e.phase) * 0.03, c.foot.z + Math.sin(e.orbit) * ring).sub(e.pos);
+          const s = p.speed * c.slow * (1 + wob * 0.6 * Math.sin(c.t * 3.1 + e.phase));
           e.vel.lerp(to.clampLength(0, 1).multiplyScalar(s * 6).clampLength(0, s), 1 - Math.exp(-3 * c.dt));
           en.move(e, e.vel, c.dt);
           if (e.stateT <= 0 && go(c)) {
@@ -688,6 +690,12 @@ export const ENEMY_WORDS = {
         if (e.stateT <= 0) { e.state = 'approach'; e.stateT = 0; en.burst(e, p); }
       },
     }),
+  },
+
+  'head-up': {
+    doc: 'While it notices you (the `notice` time after it comes out, content/waves.kdl) its nose lifts `lift` radians, then eases down as it starts to move. A look only: it changes no speed, attack or timing.',
+    args: ['lift'],
+    make: ([lift]) => ({ headUp: lift }),
   },
 
   rooted: {

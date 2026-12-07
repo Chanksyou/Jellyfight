@@ -1748,6 +1748,10 @@ export class Enemies {
         e.root.rotation.x = -Math.PI / 2 * THREE.MathUtils.smoothstep(e.climbK, 0, 1);
         if (!e.climbK) { e.root.rotation.x = 0; e.root.rotation.order = 'XYZ'; }
       }
+      if (e.T.headUp) {   // head-up word: the nose lifts while it notices you, then eases down (Reduce effects: no tilt)
+        e.headK = (e.headK || 0) + ((e.noticeT > 0 && !calm ? 1 : 0) - (e.headK || 0)) * (1 - Math.exp(-12 * dt));
+        e.mesh.rotation.x = e.headK < 0.002 ? 0 : -e.T.headUp * e.headK;
+      }
       e.pop = Math.max(0, e.pop - dt * 6);
       // white hit flash: swap every mesh to a flat white for a moment
       if (e.flashCd > 0) e.flashCd -= dt;

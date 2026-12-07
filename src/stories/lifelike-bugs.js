@@ -1,5 +1,6 @@
 // Act 2 and 3 bugs move like the real insects (the lifelike-bugs plan): looks and gaits only, no attack, damage or speed change.
 import { CONTENT } from '../content.js';
+import * as THREE from 'three';
 import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub } from './kit.js';
 
 // The chase word's own output, stepped by hand with nothing in the way: seconds for a bug starting `from` m from a still jelly to get within 0.4 m of it, and the largest turn of its direction away from straight at the jelly.
@@ -79,5 +80,81 @@ story('bugs/millipede-head-sweeps-while-gliding', {
     const span = (a) => Math.max(...a) - Math.min(...a);
     enemies.kill(e, true);
     return ok(span(yaw) > 0.3 && span(pitch) > 0.05 && span(way) < 0.3, { yaw: +span(yaw).toFixed(2), pitch: +span(pitch).toFixed(2), way: +span(way).toFixed(2) });
+  },
+});
+
+const box = new THREE.Box3(), c = new THREE.Vector3();
+
+story('words/head-up', {
+  about: 'A Praying mantis that has just come out (still in its notice time) tilts its nose up by more than 0.2 radians, and lowers it again once the notice time is over. A House fly, which has no head-up word, never tilts.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), P = player.position;
+    holdJelly();
+    const m = spawn('mantis', V(P.x - 0.9, P.y + 0.01, P.z), { hp: 1e7 }), f = spawn('housefly', V(P.x + 0.9, P.y + 0.05, P.z), { hp: 1e7 });
+    m.noticeT = f.noticeT = 0.5;
+    step(20);
+    const up = [m.mesh.rotation.x, f.mesh.rotation.x];
+    m.noticeT = 0; step(40);
+    const down = m.mesh.rotation.x;
+    enemies.kill(m, true); enemies.kill(f, true);
+    return ok(up[0] < -0.2 && Math.abs(up[1]) < 0.05 && Math.abs(down) < 0.02, { up, down });
+  },
+});
+
+story('bugs/spider-feels-ahead-with-its-front-legs', {
+  about: 'A House spider standing still and noticing the jelly lifts its front legs (the summed height of its parts grows) one beat then the other, compared with the same spider standing without noticing.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), P = player.position;
+    holdJelly();
+    const e = spawn('spider', V(P.x - 1.2, P.y + 0.01, P.z), { hp: 1e7 });
+    const top = (notice) => {
+      e.vel.set(0, 0, 0); e.noticeT = notice; e.atk = null;
+      let best = 0;
+      for (let i = 0; i < 90; i++) {
+        e.vel.set(0, 0, 0); e.anim(1 / 60, e); e.root.updateMatrixWorld(true);
+        let sum = 0; e.root.traverse((o) => { if (o.isMesh) sum += box.setFromObject(o).getCenter(c).y; });   // the meshes' mean height: lifted legs raise it
+        best = Math.max(best, sum);
+      }
+      return best;
+    };
+    const rest = top(0), feel = top(5);
+    enemies.kill(e, true);
+    return ok(feel - rest > 0.002, { rest: +rest.toFixed(4), feel: +feel.toFixed(4), r: e.r });
+  },
+});
+
+story('bugs/ladybug-flies-clumsily-and-lands-where-it-did', {
+  about: 'A Ladybug circling a still jelly drifts in and out by more than 4 cm instead of holding a ring, and when it comes down it lands 0.35 m from the jelly as before.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, run } = G(), P = player.position;
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const e = spawn('ladybug', V(P.x - 0.5, P.y + 0.1, P.z), { hp: 1e7 });
+    e.noticeT = 0; let lo = 9, hi = 0, land = null;
+    step(14 * 60, () => {
+      const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z);
+      if (e.state === "approach") { lo = Math.min(lo, d); hi = Math.max(hi, d); }
+      if (e.state === 'land' && !land) land = Math.hypot(e.landAt.x - P.x, e.landAt.z - P.z);
+      return !!land;
+    });
+    enemies.kill(e, true);
+    return ok(hi - lo > 0.04 && land !== null && Math.abs(land - 0.35) < 0.02, { lo, hi, land });
+  },
+});
+
+story('bugs/beetle-rolls-with-each-step', {
+  about: 'A Stag beetle walking rolls its body more than 0.04 radians from side to side (it was 0.02).',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), P = player.position;
+    holdJelly();
+    const e = spawn('beetle', V(P.x - 1.3, P.y + 0.01, P.z), { hp: 1e7 });
+    step(60);
+    const body = e.mesh.children[0]; let most = 0;
+    step(90, () => { most = Math.max(most, Math.abs(body.rotation.z)); });
+    enemies.kill(e, true);
+    return ok(most > 0.04, { most });
   },
 });
