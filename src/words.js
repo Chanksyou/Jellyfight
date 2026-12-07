@@ -1002,7 +1002,7 @@ export function newMods() {
     groundLock: [],                  // ground-lock: statuses whose bugs can't jump, fly up or climb (enemies.js)
     slideOnHit: [],                  // slide-on-hit: { status, distance } (bubbles.js strike)
     percentDots: [],                 // percent-dot: { status, share, boss } (bubbles.js effects)
-    spreadOnTouch: [],               // spread-on-touch: statuses a bug passes on to bugs touching it (bubbles.js effects)
+    spreadInRange: [],               // spread-in-range: { status, radius } a bug passes its status on to bugs within radius (bubbles.js effects)
     split: null,                     // split-on-hit: { count, dmg, angle } (bubbles.js pop)
     splashShots: [],                 // splash-shots, echo-bubble from="splash": { min, count, dmg } (bubbles.js glitterBurst)
     randomStatus: null,              // random-status: { statuses, time } each glitter bomb rolls one (bubbles.js glitterBurst)
@@ -1952,10 +1952,15 @@ export const TREASURE_WORDS = {
       return (m) => { m.percentDots.push({ status: st, share: p.share, boss: p.boss }); };
     },
   },
-  'spread-on-touch': {
-    doc: 'A bug touching one that is `status` (poisoned) and isn\'t itself gets 1 stack of it (checked every 0.5 s).',
+  'spread-in-range': {
+    doc: 'A bug within `radius` m of one that is `status` (poisoned) and isn\'t itself gets 1 stack of it (checked every 0.5 s).',
     args: ['status'],
-    make: ([s]) => { if (s !== 'poisoned') throw new Error(`spread-on-touch: status must be poisoned, not "${s}"`); return (m) => { if (!m.spreadOnTouch.includes(s)) m.spreadOnTouch.push(s); }; },
+    props: { radius: 0.05 },
+    make: ([s], p) => {
+      if (s !== 'poisoned') throw new Error(`spread-in-range: status must be poisoned, not "${s}"`);
+      if (!(p.radius > 0)) throw new Error('spread-in-range: radius must be above 0');
+      return (m) => { m.spreadInRange.push({ status: s, radius: p.radius }); };
+    },
   },
   'split-on-hit': {
     doc: 'A shot that hits a bug splits into `count` smaller ones, fanned `angle`° apart, that fly on from there (missing that bug) and pop on their own, each `dmg` times its damage; a split never splits again.',

@@ -100,7 +100,7 @@ export const AUDIT = {
     'execute', 'fresh-damage', 'hit-less', 'boss-levels', 'night-light', 'bounty',   // hit and stat rules, not attacks of their own
     'chill-to-freeze', 'ground-lock', 'slide-on-hit',   // Ice Attack upgrades: statuses on the ice shard's hits (the shard is audited above)
     'ink', 'reach-flare', 'reach-sweetspot', 'pin-on-stings', 'sting-count',   // Tentacle Attack upgrades: defence, or a change to the sting's reach and counting (the sting is audited above)
-    'percent-dot', 'spread-on-touch', 'split-on-hit', 'heal',   // Poison Attack upgrades: damage over time, Poison passing on, the attack's own shots split (audited with it), healing
+    'percent-dot', 'spread-in-range', 'split-on-hit', 'heal',   // Poison Attack upgrades: damage over time, Poison passing on, the attack's own shots split (audited with it), healing
     'random-status', 'wish', 'next-attack',   // Glitter Attack upgrades: statuses on the bomb's own burst, a level-up, a bigger next bomb (the bomb is audited above)
     'pushed-hits', 'glide',   // Wind Attack upgrades: a gust's shove carrying on into the bugs it meets (audited with the gust), and drifting down in the air (movement)
     'trap-on-hit', 'homing', 'wobble', 'focus-ramp', 'big-splash', 'travel-boost', 'wake-bubble',   // Normal Attack upgrades: how the bubble flies and what its hit does; the bubble is audited above, and a trap bubble, a chained or wider splash and an orbiting bubble reuse its pop, puff and sound

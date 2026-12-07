@@ -164,7 +164,7 @@ export class Bubbles {
     this.burning = new Map();          // enemy -> seconds of fire left
     this.frostbitten = new Map();      // enemy -> { dps, t }: Chill that hurts (element-up ice frostbite)
     this.poisoned = new Map();         // enemy -> its Poison: { t, n stacks, dps a stack, ep }
-    this.dotT = 0;                     // the 0.5 s beat percent-dot and spread-on-touch go on
+    this.dotT = 0;                     // the 0.5 s beat percent-dot and spread-in-range go on
     this.puddles = [];
     this.puddlePool = [];
     this.gilded = [];                  // gild (Midas Touch): { e, t, b } bugs turned to gold, bursting when t runs out
@@ -1325,7 +1325,7 @@ export class Bubbles {
   }
 
   // Poisoned bugs: each stack ticks every 0.5 s; they bubble and drip green while it lasts. On the same
-  // 0.5 s beat, percent-dot (Waste Away) and spread-on-touch (Contagion)
+  // 0.5 s beat, percent-dot (Waste Away) and spread-in-range (Contagion)
   poisonTick(dt, mods) {
     const E = this.enemies, c = this._c, every = this.looks.pz.every;
     for (const [e, f] of this.poisoned) {
@@ -1343,11 +1343,11 @@ export class Bubbles {
       const max = e.proxy ? e.proxy.maxHp : e.maxHp;
       if (max > 0) bus.emit('damage_taken', { targetId: e.id, amount: max * D.share * 0.5, color: '#9dffc8', source: 'poison' });
     }
-    if (mods?.spreadOnTouch.includes('poisoned')) {
+    for (const S of mods?.spreadInRange || []) {
       const fresh = [];
       for (const [e, f] of this.poisoned) {
         const at = E.center(e, this._t);
-        for (const n of E.list) if (!n.dead && n !== e && !this.poisoned.has(n) && !fresh.includes(n) && E.center(n, c).distanceTo(at) < e.r + n.r + 0.004) fresh.push(n, f);
+        for (const n of E.list) if (!n.dead && n !== e && !this.poisoned.has(n) && !fresh.includes(n) && E.center(n, c).distanceTo(at) < S.radius) fresh.push(n, f);
       }
       for (let i = 0; i < fresh.length; i += 2) { this.poison(fresh[i], fresh[i + 1].pw, fresh[i + 1].ep); this.looks.poisonBurst(E.center(fresh[i], c), fresh[i].r * 1.4); }
     }

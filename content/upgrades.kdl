@@ -160,8 +160,8 @@ upgrade "lingeringDose" jelly="poison" name="Lingering Dose" icon="⏳" text="Po
 upgrade "overdose" jelly="poison" name="Overdose" icon="💉" text="Poison stacks up to 10, not 5." {
     element-up "poison" poisonStacks=2
 }
-upgrade "splatter" jelly="poison" name="Splatter" icon="💦" text="The Poison blob's burst is 50% wider." {
-    element-up "poison" width=1.5
+upgrade "splatter" jelly="poison" name="Splatter" icon="💦" text="The Poison blob's burst is 100% wider." {
+    element-up "poison" width=2
 }
 upgrade "venomStrike" jelly="poison" name="Venom Strike" icon="🐍" text="The Poison blob's hit does +20% damage per Poison stack on the enemy." {
     status-damage "poisoned" more=0 per-stack=0.2 by="poison" elites=#true
@@ -184,8 +184,8 @@ upgrade "leech" jelly="poison" name="Leech" icon="🩸" text="When a Poisoned bu
         heal 1 most=5
     }
 }
-upgrade "contagion" jelly="poison" name="Contagion" icon="🦠" text="Bugs touching a Poisoned bug get a Poison stack." {
-    spread-on-touch "poisoned"
+upgrade "contagion" jelly="poison" name="Contagion" icon="🦠" text="Bugs within 5 cm of a Poisoned bug get a Poison stack." {
+    spread-in-range "poisoned" radius=0.05
 }
 upgrade "poisonRain" jelly="poison" name="Poison Rain" icon="🌧️" text="Every 8 s: 4 Poison blobs hit bugs within 30 cm." {
     every 8 {
