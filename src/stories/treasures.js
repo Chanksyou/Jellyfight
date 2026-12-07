@@ -528,9 +528,9 @@ story('treasures/per', {
     const bd1 = S().bubbleDamage;
     give('piggyBank');
     run.chestsOpened = 5;                                      // five treasures found: +15%
-    const piggy = (S().bubbleDamage - bd1) / BASE_STATS.bubbleDamage * 100;
+    const piggy = (S().bubbleDamage - bd1) / bd1 * 100;
     run.chestsOpened = 20;                                     // capped at 10 treasures: +30%, not +60%
-    const piggyCap = (S().bubbleDamage - bd1) / BASE_STATS.bubbleDamage * 100;
+    const piggyCap = (S().bubbleDamage - bd1) / bd1 * 100;
     const near = (a, b) => Math.abs(a - b) < 1e-6;
     return ok(near(ball, hp / 10) && near(ballAfterCard, (hp + 10) / 10) && clip0 === 0 && clip2 === 2 && skate0 === 0 && near(skate, 6) && near(piggy, 15) && near(piggyCap, 30),
       { ball, ballAfterCard, clip0, clip2, skate0, skate: +skate.toFixed(3), piggy: +piggy.toFixed(3), piggyCap: +piggyCap.toFixed(3) });

@@ -266,11 +266,12 @@ story('types/prism-focus-lock', {
   setup: () => setup(),
   play() {
     take('focusLock'); quiet(); noCrit(); step(2);
-    const log = record('damage_taken'), a = roachAt(0, -0.06), b = roachAt(0.1, -0.06);
+    const log = record('enemy_hit'), a = roachAt(0, -0.06), b = roachAt(0.1, -0.06);
     const home = a.pos.clone();
     for (let k = 0; k < 10; k++) { fire(a); a.pos.copy(home); }   // (each hit shoves it: back where it was, so only the ramp changes)
     fire(b);
-    const A = onBug(log, a).map((d) => d.amount), B = onBug(log, b)[0]?.amount;
+    const A = log.filter((d) => d.targetId === a.id && d.feedback?.element === 'prism').map((d) => d.amount);
+    const B = log.find((d) => d.targetId === b.id && d.feedback?.element === 'prism')?.amount;
     return ok(close(A[1] / A[0], 1.15, 0.01) && close(A[9] / A[0], 2.2, 0.02) && close(B / A[0], 1, 0.03), { first: A[0], second: A[1], tenth: A[9], other: B });
   },
 });
