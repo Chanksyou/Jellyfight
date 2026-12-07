@@ -445,30 +445,38 @@ story('ambient/sheer-curtain-moves-looser-than-the-shower-curtain', {
 });
 
 // --- Dendi asleep on the cat scratcher (acts 1 and 4; cat.js addDendi, a stage's `cat`)
-const SCRATCHER = [3.76, 0.074, 4.508];
+const SCRATCHER = [3.775, 0.058, 4.498];
 const drawn = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { G().GAME.step(dt); G().GAME.render(); } };
 const calls = () => { const R = G().APT.renderer; R.info.reset(); R.info.autoReset = false; G().GAME.render(); const c = R.info.render.calls; R.info.autoReset = true; return c; };
 function asleepOnScratcher() {
   const { dendi: d, APT } = G();
   let solid = 0; d.group.traverse((o) => { if (o.isMesh && !o.userData.noCollide) solid++; });
   const at = d.group.position.toArray().every((v, i) => Math.abs(v - SCRATCHER[i]) < 1e-3);
-  // Check Dendi's skinned vertices sit on the scratcher without clipping it or the box
+  // Check Dendi's skinned vertices sit flush on the scratcher without clipping it or hovering above it
   const prop = APT.root.getObjectByName('Cat_scratcher_and_box');
   d.group.updateMatrixWorld(true);
   d.mesh.skeleton.update();
-  const pos = d.mesh.geometry.attributes.position, v = V(0, 0, 0), down = V(0, -1, 0), rc = new THREE.Raycaster();
-  let minClearance = Infinity, overProp = 0;
+  const pos = d.mesh.geometry.attributes.position, skinIdx = d.mesh.geometry.attributes.skinIndex, skinW = d.mesh.geometry.attributes.skinWeight;
+  const v = V(0, 0, 0), down = V(0, -1, 0), rc = new THREE.Raycaster();
+  let minClearance = Infinity, torsoMin = Infinity, overProp = 0;
   for (let i = 0; i < pos.count; i += 4) {
     v.fromBufferAttribute(pos, i);
     d.mesh.applyBoneTransform(i, v);
     d.mesh.localToWorld(v);
     rc.set(V(v.x, 1, v.z), down);
     const hits = prop ? rc.intersectObject(prop, true) : [];
-    if (hits.length) { overProp++; minClearance = Math.min(minClearance, v.y - hits[0].point.y); }
+    if (hits.length) {
+      overProp++;
+      const c = v.y - hits[0].point.y;
+      minClearance = Math.min(minClearance, c);
+      let best = 0, bw = -1;
+      for (let j = 0; j < 4; j++) { const w = skinW.getComponent(i, j); if (w > bw) { bw = w; best = skinIdx.getComponent(i, j); } }
+      if (best <= 2) torsoMin = Math.min(torsoMin, c);   // hips (0), spine (1), chest (2) must rest on the pad
+    }
   }
-  const clear = overProp > 100 && minClearance >= -0.001 && minClearance < 0.03;
+  const clear = overProp > 100 && minClearance >= -0.001 && torsoMin <= 0.012;
   return ok(d.asleep && d.group.visible && d.state() === 'sleep' && at && d.atHome() && solid === 0 && clear,
-    { asleep: d.asleep, visible: d.group.visible, state: d.state(), at: d.group.position.toArray(), solid, overProp, minClearance: +minClearance.toFixed(4) });
+    { asleep: d.asleep, visible: d.group.visible, state: d.state(), at: d.group.position.toArray(), solid, overProp, minClearance: +minClearance.toFixed(4), torsoMin: +torsoMin.toFixed(4) });
 }
 story('ambient/dendi-sleeps-on-the-scratcher', {
   about: 'In act 1 Dendi sleeps on the cat scratcher all night: shown, in the sleep pose, resting flush on the pad without clipping it or his box, and nothing he is made of is solid.',

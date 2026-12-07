@@ -27,7 +27,7 @@ export const STAGE1 = {
   track: 'act1',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
 
   // Dendi asleep on the cat scratcher all night (cat.js addDendi; he gets up only to finish the boss)
-  cat: { at: [3.76, 0.074, 4.508], yaw: Math.PI / 2 - 0.08 },
+  cat: { at: [3.775, 0.058, 4.498], yaw: Math.PI / 2 - 0.12 },
   // Light on the floor (floor-light.js): the TV's colours on the rug in front of the media console, the monitor's by the desk
   floorLight: [{ at: [1.62, 3.8], r: 0.7, kind: 'screen' }, { at: [1.0, 3.2], r: 0.55, kind: 'screen' },
     { at: [1.65, 4.815], wall: { y: 0.72, w: 1.7, h: 1.1 }, kind: 'strip' }],   // the pink LED strip behind the media console washing the wall above it
