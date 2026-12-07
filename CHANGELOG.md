@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v868 grounds Dendi's sleeping pose directly onto the cat scratcher pad in Acts 1 and 4 so his belly, paws, and tail rest flush without hovering.
+
+v867 makes sofas, beds, and especially sofa and bed pillows noticeably more malleable with deeper squish, outward side bulge, soft crease shading, plush spring-back, and gentle continuous give while the jelly rests on them.
+
 v866 hangs the title screen's jelly free in the water (tentacles and arms no longer fold on a hidden floor) and lifts its reflections so the gold catches light.
 
 v865 hides locked jelly types behind "?" cards: the pick screen, the Treasure book and the leaderboard show a locked jelly only as a "?" in its colour with its goal and progress (no name, picture, stats or Attack upgrades) until it unlocks.
