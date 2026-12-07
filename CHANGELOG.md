@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v872 fixes the long frame on the first ride of each vent: the loading screen now draws the whole room once into the picture play really draws into, including furniture batches out of view, and again after a switch between Medium and High.
+
 v871 adds a solid sleeping collider for Dendi on the cat scratcher in Acts 1 and 4 so the jelly cannot phase through him.
 
 v870 draws the title screen's jelly with rounder fringe hairs and keeps its floating tentacle tips straight instead of curling into hooks (the play model is unchanged).
