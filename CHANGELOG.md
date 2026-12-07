@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v885 caps the Phone bench at 60 frames a second, so a phone screen that switches to 120 Hz mid-bench no longer reads as a slower game; each moment also records the screen's rate (hz).
+
 v884 stops four combos from counting twice or cutting each other short: a Stinging Nettle or Venom Sac sting after a Letter Opener cut no longer shortens the Bleed's time; a Rebound Jelly bubble with Weeby counts only the distance flown out; with Popcorn it splits at its first hit only; and a Glitter splash that Crits over several bugs counts one Crit for Juice Box and Espresso Cup.
 
 v883 makes a Wasp nest defend itself: when you hit it, the wasps it has sent out dive at you at once for 4 seconds instead of waiting their turn (their dive speed, reach and damage are unchanged), so attacking the nest is riskier.
