@@ -35,13 +35,13 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Wither | Each Poison stack also makes the bug take +6% damage from everything | P | `poison` + `per-stack-damage` prop |
 | Lingering Dose | Poison lasts twice as long | E | `element-up poison poisonTime=2` |
 | Overdose | Poison stacks up to 10 instead of 5 | E | `element-up poison stacks=10` |
-| Splatter | The burst is 50% wider | E | `element-up poison width=1.5` |
+| Splatter | The burst is 100% wider | E | `element-up poison width=2` |
 | Venom Strike | The blob's direct hit does +20% for each Poison stack on the bug | P | `status-damage` *shared* `per-stack=0.2 by="direct"` |
 | Waste Away | Poisoned bugs also lose 1% of their max Health a second, Elites too | N | `percent-dot status share` |
 | Toxic Cloud | A Poisoned bug that dies releases a gas cloud that Poisons everything inside for 3 s | N | `on-kill-of` *shared* + new `cloud` effect |
 | Burst Sac | A Poisoned bug that dies bursts, passing its stacks to bugs around it | N | `on-kill-of` *shared* + pass stacks |
 | Leech | Heal 1 Health for each Poisoned kill, up to 3 a second | N | `on-kill-of` *shared* + heal (cap per second) |
-| Contagion | A bug that touches a Poisoned bug gets 1 stack too | N | `spread-on-touch status` |
+| Contagion | A bug within 5 cm of a Poisoned bug gets 1 stack too | N | `spread-in-range status radius` |
 | Poison Rain | Every 8 s, 4 blobs fall on bugs around you | P | `every 8 { blob count=4 }` (blob = the Poison attack as a timed effect) |
 | Split Blob | After its first hit, the blob splits in two, and each half flies on and bursts | N | `split-on-hit count` (shares code with Popcorn) |
 

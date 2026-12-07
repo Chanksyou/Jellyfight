@@ -1,5 +1,5 @@
 // Stories: the Poison jelly type (docs/jelly-types phase P8c): its blob, burst and Poison status, its
-// weakening, and the words its 12 Attack upgrades brought (percent-dot, spread-on-touch, split-on-hit,
+// weakening, and the words its 12 Attack upgrades brought (percent-dot, spread-in-range, split-on-hit,
 // cloud, pass-stacks, heal, blob).
 import { bus, PLAYER } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
@@ -104,20 +104,22 @@ story('treasures/percent-dot', {
   },
 });
 
-story('treasures/spread-on-touch', {
-  about: 'spread-on-touch "poisoned": a bug touching a Poisoned bug gets a Poison stack within half a second; one 30 cm off doesn\'t, and without the word neither does the one touching.',
+story('treasures/spread-in-range', {
+  about: 'spread-in-range "poisoned" radius=0.05: a bug whose body is 4 cm from a Poisoned bug\'s gets a Poison stack within half a second; one 8 cm off doesn\'t, and without the word neither does the near one.',
   setup() { quiet(); },
   play() {
     const spread = (words) => {
       quiet();
-      if (words) withWords('spread-on-touch "poisoned"');
-      const sick = roachAt(0, -0.2), touching = roachAt(0.05, -0.2), far = roachAt(0.3, -0.2);
+      if (words) withWords('spread-in-range "poisoned" radius=0.05');
+      const sick = roachAt(0, -0.2), touching = roachAt(0.2, -0.2), far = roachAt(0.2, -0.2);
+      const gap = (e, d) => { e.pos.x = sick.pos.x + sick.r + e.r + d; };   // a body-to-body gap of d m
+      gap(touching, 0.04); gap(far, 0.08); far.pos.x = 2 * sick.pos.x - far.pos.x;   // far: 8 cm gap on the other side
       G().run.bubbles.poison(sick, 1, poison({ poisonTime: 30 }));
       step(40);
       return [stacks(touching), stacks(far)];
     };
     const [on, off] = [spread(true), spread(false)];
-    return ok(on[0] === 1 && on[1] === 0 && off[0] === 0 && !!mistake('spread-on-touch "burning"'), { on, off });
+    return ok(on[0] === 1 && on[1] === 0 && off[0] === 0 && !!mistake('spread-in-range "burning"'), { on, off });
   },
 });
 
@@ -206,13 +208,13 @@ const SAYS = {
   wither: (m) => m.statusDamage.some((d) => d.status === 'poisoned' && d.perStack === 0.1 && d.more === 0 && d.elites),
   lingeringDose: (m) => m.element.poison.poisonTime === 10,
   overdose: (m) => m.element.poison.poisonStacks === 10,
-  splatter: (m) => Math.abs(m.element.poison.width - 1.5 * 0.05 / 0.026) < 1e-9,
+  splatter: (m) => Math.abs(m.element.poison.width - 2 * 0.05 / 0.026) < 1e-9,
   venomStrike: (m) => m.statusDamage.some((d) => d.status === 'poisoned' && d.perStack === 0.2 && d.by === 'poison'),
   wasteAway: (m) => m.percentDots.some((d) => d.status === 'poisoned' && d.share === 0.02 && !d.boss),
   toxicCloud: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'cloud' && K.effects[0].radius === 0.05 && K.effects[0].time === 3),
   burstSac: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'pass-stacks' && K.effects[0].radius === 0.08),
   leech: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'heal' && K.effects[0].health === 1 && K.effects[0].most === 5),
-  contagion: (m) => m.spreadOnTouch.includes('poisoned'),
+  contagion: (m) => m.spreadInRange.some((s) => s.status === 'poisoned'),
   poisonRain: (m) => m.timed.some((T) => T.every === 8 && T.effects[0].kind === 'blob' && T.effects[0].count === 4),
   splitBlob: (m) => m.split?.count === 2 && m.split.dmg === 0.5,
 };
