@@ -347,6 +347,7 @@ function buildDuck(L) {
 export const ATTACKS = { calm: ['lash', 'pinball', 'snare', 'roll', 'comb', 'shed'], angry: ['pinball', 'lash', 'spray', 'comb', 'roll', 'snare', 'lash', 'shed'], always: ['acid'] };
 
 export class Clog {
+  static bugs = ['hair'];   // what it calls in (run.js stageBugs warms them at load)
   constructor(scene, enemies, fx, arena, world) {
     Object.assign(this, { scene, enemies, fx, arena, world });
     this.kind = 'hair';

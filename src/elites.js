@@ -930,41 +930,33 @@ export class Elites {
 
   get alive() { return this.list.filter((e) => !e.dead); }
 
-  // Show one of each projectile and telegraph so their shaders compile before play (main.js warmUp)
-  warm(on, at) {
+  // Show one of each projectile and telegraph so their shaders compile before play (main.js warmUp), and
+  // the models of the `kinds` this act has (each act is its own page: another act's never shows here)
+  warm(on, at, kinds = Object.keys(KINDS)) {
     if (on) {
+      this.warmed = kinds;
+      const has = (k) => kinds.includes(k);
+      const lit = (m) => standOut(m.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });   // as it stands out in the room
+      const add = (m) => m.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
       this._warm = [...[this.T.brown, this.T.red, this.T.orange, this.T.puddle, this.T.soap, this.T.sweep, this.T.beam, this.T.drift, this.T.whistle, ...this.T.symbols].map((m) => new THREE.Mesh(this.flat, m)), new THREE.Mesh(this.arrowGeo, this.arrowMat), new THREE.Mesh(this.flat, this.coffeeMat), new THREE.Mesh(this.flat, this.soapMat), new THREE.Mesh(this.bubbleGeo, this.bubbleMat)];
-      const soap = soapModel();
-      soap.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });   // its own materials too
-      const whip = buildWhipper(), bal = buildBalloon();
-      whip.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      bal.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
+      if (has('soap')) add(soapModel());                                  // its own materials too
+      if (has('whipper')) { add(buildWhipper()); add(buildBalloon()); }
       this._warm.push(new THREE.Mesh(this.flat, this.T.blast), new THREE.Mesh(this.flat, this.T.pipe));
-      const clock = buildClock();
-      clock.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      thrownWreath(clock.wreath).traverse((o) => { if (o.isMesh) this._warm.push(o); });   // glowing, not tone mapped: its own program
-      const croc = buildCroc();                                            // the Alligator's plush, as it stands out in the room
-      standOut(croc.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });
-      croc.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      const bull = buildBull();                                            // the Bull's plush (and its glowing horns), as it stands out
-      standOut(bull.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });
-      bull.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      const coffer = cofferModel();                                        // the Coffer's box (and its glowing eyes, its tongue and its jewels)
-      standOut(coffer.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });
-      coffer.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      for (const o of coffer.loose) { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; this._warm.push(c); }
-      const bowl = buildBowl();                                            // the Singing Bowl, its cushion and striker, as they stand out
-      standOut(bowl.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });
-      bowl.song.material.opacity = 0.5;
-      bowl.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      const pillow = buildPillow();                                        // the Mushroom Pillow, as it stands out, its spots glowing
-      standOut(pillow.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });
-      pillow.glow.material.opacity = 0.5;
-      pillow.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      const phones = buildHeadphones();                                    // the Headphones, as they stand out, their speakers glowing
-      standOut(phones.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });
-      for (const m of phones.glows) m.material.opacity = 0.5;
-      phones.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
+      if (has('clock')) {
+        const clock = buildClock();
+        add(clock);
+        thrownWreath(clock.wreath).traverse((o) => { if (o.isMesh) this._warm.push(o); });   // glowing, not tone mapped: its own program
+      }
+      if (has('croc')) { const croc = buildCroc(); lit(croc); add(croc); }   // the Alligator's plush
+      if (has('bull')) { const bull = buildBull(); lit(bull); add(bull); }   // the Bull's plush (and its glowing horns)
+      if (has('coffer')) {                                                // the Coffer's box (and its glowing eyes, its tongue and its jewels)
+        const coffer = cofferModel();
+        lit(coffer); add(coffer);
+        for (const o of coffer.loose) { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; this._warm.push(c); }
+      }
+      if (has('bowl')) { const bowl = buildBowl(); lit(bowl); bowl.song.material.opacity = 0.5; add(bowl); }   // the Singing Bowl, its cushion and striker
+      if (has('pillow')) { const pillow = buildPillow(); lit(pillow); pillow.glow.material.opacity = 0.5; add(pillow); }   // the Mushroom Pillow, its spots glowing
+      if (has('headphones')) { const phones = buildHeadphones(); lit(phones); for (const m of phones.glows) m.material.opacity = 0.5; add(phones); }   // the Headphones, their speakers glowing
       this._warm.push(new THREE.Mesh(this.stripGeo, this.T.lane));
       this._warm.push(new THREE.Mesh(this.ringGeo, this.ringMat));
       this._warm.push(new THREE.Mesh(volumeGeometry('dome'), new VolumeMaterial(hostile('mug'))));   // every Warning volume shares this one program

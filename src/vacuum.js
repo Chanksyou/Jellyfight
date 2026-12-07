@@ -61,6 +61,7 @@ function vacuumTopTex() {
 }
 
 export class Vacuum {
+  static bugs = ['roach', 'lanternfly'];   // what it calls in (run.js stageBugs warms them at load)
   constructor(scene, enemies, fx, arena, world) {
     Object.assign(this, { scene, enemies, fx, arena, world });
     this.r = 0.17;

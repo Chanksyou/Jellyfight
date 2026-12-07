@@ -44,11 +44,11 @@ export const MOMENTS = {
       for (const dx of [-0.15, 0.15]) G.run.gadgets.plugIn(P.clone().setX(P.x + dx), G.run.mods.nightLight);
       K.step(120);
     },
-    // 14 mixed bugs, 8 killed at once so detached parts and death bodies hit their caps
+    // 8 of act 1's bugs (the only ones its load builds), killed at once so detached parts and death bodies hit their caps
     'mass kill': (c) => {
       const { K, G } = c;
       K.fresh({ elites: false, bubbles: false, lash: false }); immortal(c);
-      const kinds = ['roach', 'ants', 'ladybug', 'millipede', 'beetle', 'housefly', 'spider', 'firefly'];
+      const kinds = ['roach', 'ants', 'mosquito', 'lanternfly', 'roach', 'ants', 'mosquito', 'lanternfly'];
       const spawned = kinds.map((k, i) => K.spawn(k, K.near(Math.cos(i * 0.8) * 0.3, Math.sin(i * 0.8) * 0.3), { still: true }));
       K.step(2);
       for (const e of spawned) G.enemies.kill(e);
