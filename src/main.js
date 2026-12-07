@@ -6,7 +6,7 @@ import { Player } from './player.js';
 import { ThirdPersonCamera } from './camera.js';
 import { Input } from './input.js';
 import { Graphics, CHOICES, GRADE, loadN8AO } from './graphics.js';
-import { FramePacer, FrameGovernor } from './pacing.js';
+import { FramePacer, FrameGovernor, titlePixelRatio } from './pacing.js';
 import { LightSlots } from './light-slots.js';
 import { EXPERIMENTS } from './experiments.js';
 import { setLite, liteOn } from './lite-materials.js';
@@ -1543,11 +1543,28 @@ function firstOfBuild() {
 
 const clock = new Clock();
 let lastFrame = 0;
+// The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
+// it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
+const titleView = () => state.mode === 'creator' || (mainMenu.home && !overlay.hidden && state.mode === 'play');
+let titleRatio = 0;
+function sharpenTitle(title) {
+  if (gfx.dof) gfx.dof.uniforms.strength.value = title ? 0 : 1;
+  // (not in the test browser: its software GPU pays for every pixel)
+  const want = title && !IS_TOUCH && !navigator.webdriver && gfx.quality !== 'low'
+    ? titlePixelRatio(innerWidth, LOOK.num('title-pixel-ratio', 2), LOOK.num('title-max-width', 3840)) : 0;
+  if (want === titleRatio) return;
+  titleRatio = want;
+  renderer.setPixelRatio(want || governor.scale);
+  gfx.resize();
+}
 // One animation frame. The governor's pixel-ratio change goes in before the frame is drawn:
 // resizing the canvas clears it, so a change made after drawing showed as a whole black frame.
 GAME.frame = (now) => {
   if (warming) return;
   const covered = !overlay.hidden || menus.open || kit.open;
+  const title = titleView();
+  pacer.menuFps = title ? (IS_TOUCH ? LOOK.num('title-fps-phone', 30) : 0) : LOOK.num('menu-fps', 20);   // 0 = the game's own rate
+  sharpenTitle(title);
   const playing = !covered && state.mode === 'play' && !run.paused;
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due);
@@ -1568,4 +1585,4 @@ GAME.frame = (now) => {
 renderer.setAnimationLoop((now) => GAME.frame(now));
 
 // Handy for poking at things from the browser console
-Object.assign(window, { batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });
+Object.assign(window, { pacer, batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });
