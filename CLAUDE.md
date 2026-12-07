@@ -36,16 +36,18 @@ than Claude should find also gets a short entry in `.agents/skills/` pointing at
    the latest `origin/main` on a clean checkout. For a handoff, continue the named
    branch instead of starting over. **The branch prefix says who wrote it:**
    `claude/` for Claude Code, `ag/` for Antigravity, `codex/` for Codex.
-2. Use one agent to implement and the other to review. If both edit concurrently,
+2. Use one agent to implement and another to review code changes (Cross-review
+   below says which pull requests need it). If both edit concurrently,
    use separate worktrees and branches. Never switch branches or edit the same
    working folder while another agent is working there.
 3. Preview gameplay changes locally, run the checks in rule 2, and make focused
    commits. Hand off the branch name, commit, change summary, checks and results,
    and any unfinished work; chat history is not shared between tools. The pull
    request template (`.github/pull_request_template.md`) holds that hand-off.
-4. Push the feature branch and open a pull request for review. Merge into `main`
-   only when the owner explicitly requests a release or approves the merge.
-   Pushing or merging into `main` deploys the game to Cloudflare.
+4. Push the feature branch and open a pull request. **The owner's standing approval:**
+   merge a pull request the owner asked for once the required `Game checks` pass (and
+   the Review gate too, once it is required); no further yes is needed. A local push
+   to `main` still needs the owner's word. Merging into `main` deploys the game to Cloudflare.
 5. For a release containing code changes, run the full story suite on the final
    integration before deployment. A local push to `main` requires a clean,
    committed checkout and a full passing run on that exact commit, including any
@@ -62,6 +64,12 @@ than Claude should find also gets a short entry in `.agents/skills/` pointing at
 (`.github/workflows/main-red.yml` opens one when Game checks or Number the build fails on main,
 and closes it when that workflow next passes). While one is open, fix it first and merge nothing
 else. If it is a flake, say so on the issue and re-run the failed jobs.
+
+**When Game checks fail on your pull request**, read the failing job's log and replay the
+failing story (`node tests/run.mjs <name>`, with `--seed=N` if the log names one) before
+pushing again. After a second failure that isn't a runner flake, raise effort to high;
+if that fails too, hand the fix and the log to a stronger model. Wait for checks through
+the pull request's events rather than a timer: a green run takes about 12 minutes.
 
 Enable the existing pre-push hook in each fresh clone with
 `git config --local core.hooksPath .githooks`. See README for test dependencies.
@@ -198,7 +206,7 @@ Reduce effects (`body.calm`, OS reduced motion) to fades.
 
 ### Issue tracker
 
-GitHub Issues on `Chanksyou/Jellyfight` (no `gh` in cloud sessions: use the GitHub MCP tools). See `docs/agents/issue-tracker.md`.
+GitHub Issues on `Chanksyou/Jellyfight` (cloud sessions have only `gh api`, not `gh issue` or `gh pr`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
