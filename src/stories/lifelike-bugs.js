@@ -247,6 +247,37 @@ story('bugs/mantis-climbs-after-the-jelly-act-3', {
       return top && near < 0.2;
     });
     enemies.kill(e, true);
-    return ok(top && pitched && !swatOnSide && near < 0.2, { top, pitched, swatOnSide, near: +near.toFixed(2), tableAt: +P.y.toFixed(2) });
+    // the jelly right at the edge: the Mantis at the foot is within swat range on the flat, but the jelly is out of reach above it, so it must climb, not swat
+    const edges = [];
+    for (const T of C.tops) for (let k = 0; k < T.n && edges.length < 40; k += 3) {
+      const h = T.floor[k] - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]);
+      if (!(h > 0.25 && h < 0.7)) continue;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = k + di + dj * T.nx;
+        if (!(Math.abs(T.floor[j] - T.floor[k]) < 0.01) && Math.abs(T.floor[k - di - dj * T.nx] - T.floor[k]) < 0.01) {
+          const x = T.x0 + (k % T.nx + 0.5) * 0.05, z = T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05;
+          if (run.world.cast(V(x + di * 0.12, 0.1, z + dj * 0.12), V(0, -1, 0), 0.2)) edges.push({ p: V(x, T.floor[k], z), o: V(x + di * 0.12, 0, z + dj * 0.12) });
+          break;
+        }
+      }
+    }
+    let f = null, Q = null;
+    for (const edge of edges) {
+      if (f) break;
+      const n2 = C.floods; tp(edge.p.x, edge.p.y + 0.05, edge.p.z, 0); holdJelly(); step(120, () => C.floods > n2 && !C.job);
+      const g = spawn('mantis', edge.o, { hp: 1e7 }); g.noticeT = 0; g.swatCd = 0; const x0 = g.pos.x, z0 = g.pos.z; step(40);
+      if (C.step(g, V(0, 0, 0)) === 0 || Math.hypot(g.pos.x - x0, g.pos.z - z0) < 0.03) { enemies.kill(g, true); continue; }   // only an edge this Mantis can climb from and walk off
+      f = g; Q = G().player.position.clone();
+    }
+    if (!f) return ok(false, { error: 'no top edge the Mantis can climb from', tried: edges.length });
+    let up = false, swatBelow = false;
+    step(30 * 60, () => {
+      if (!f.climb && Math.abs(f.pos.y - Q.y) > 0.3 && f.atk && f.atk.phase !== 'idle') swatBelow = true;
+      if (Math.abs(f.pos.y - Q.y) < 0.04 && !f.climb) up = true;
+      return up;
+    });
+    const fs = { state: f.state, y: +f.pos.y.toFixed(2) };
+    enemies.kill(f, true);
+    return ok(top && pitched && !swatOnSide && near < 0.2 && up && !swatBelow, { top, pitched, swatOnSide, near: +near.toFixed(2), tableAt: +P.y.toFixed(2), up, swatBelow, fs });
   },
 });
