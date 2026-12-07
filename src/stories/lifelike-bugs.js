@@ -188,7 +188,7 @@ story('bugs/spider-arrives-down-a-wall', {
     const { enemies, player, run } = G();
     holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
     stub(run, 'inStage', () => true);
-    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 1);
+    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 1); stub(T, 'dropShare', 0);
     let pos = null, tries = 0;
     for (const [x, z] of SPOTS) {
       tp(x, 0.05, z, 0); step(20); holdJelly();
@@ -212,6 +212,40 @@ story('bugs/spider-arrives-down-a-wall', {
     const out = { high: +high.toFixed(2), reach, attacked, climbSeconds: +down.toFixed(1), y: e.pos.y - pos.wall.floor, grounded: e.grounded, climbing: !!e.climb, hit: hp - e.hp, inView, tries };
     enemies.kill(e, true);
     return ok(high >= 0.29 && high <= 0.51 && reach < Infinity && !attacked && down > 1.5 && down < 4 && !out.climbing && Math.abs(out.y) < 0.02 && out.hit > 0 && !inView, out);
+  },
+});
+
+story('bugs/spider-lowers-on-a-thread', {
+  about: 'A House spider with a thread arrival starts 70 cm up in the air, out of the camera\'s view, with a clear drop below it and one silk thread (a single mesh) above it, slides down at the look speed in 1.5 to 3 s without starting an attack, can be hit on the way, and ends on the floor walking, with the thread gone.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, run } = G();
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    stub(run, 'inStage', () => true);
+    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 0); stub(T, 'dropShare', 1);
+    let pos = null, tries = 0;
+    for (const [x, z] of SPOTS) {
+      tp(x, 0.05, z, 0); step(20); holdJelly();
+      for (let i = 0; i < 40 && !pos; i++, tries++) pos = run.arriveFrom('spider', { near: 0.3, far: 1, cover: 1, vents: 0, firstRun: 0 });
+      if (pos?.drop != null) break; pos = null;
+    }
+    if (!pos) return ok(false, { error: 'no thread arrival found', tries });
+    const cam = run.tpc.camera; cam.updateMatrixWorld();
+    const inView = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).containsPoint(pos);
+    const e = spawn('spider', pos, { hp: 1e7 }); enemies.startDrop(e, pos.drop);
+    const high = e.pos.y - pos.drop, threads = e.root.children.filter((c) => c.userData.silk).length;
+    let attacked = false, hp = e.hp, down = 0, last = e.pos.y;
+    enemies.applyDamage(e, 1000);
+    step(60 * 5, () => {
+      if (e.atk && e.atk.phase !== 'idle' || (e.state !== 'approach' && e.climb)) attacked = true;
+      if (!e.climb) return true;
+      if (e.pos.y > last + 1e-6) attacked = true;
+      last = e.pos.y; down += 1 / 60;
+      return false;
+    });
+    const out = { high: +high.toFixed(2), threads, attacked, dropSeconds: +down.toFixed(1), y: +(e.pos.y - pos.drop).toFixed(3), grounded: e.grounded, climbing: !!e.climb, threadLeft: !!e.thread, hit: hp - e.hp, inView, tries };
+    enemies.kill(e, true);
+    return ok(Math.abs(high - 0.7) < 0.02 && threads === 1 && !attacked && down > 1.5 && down < 3 && !out.climbing && !out.threadLeft && Math.abs(out.y) < 0.02 && out.grounded && out.hit > 0 && !inView, out);
   },
 });
 

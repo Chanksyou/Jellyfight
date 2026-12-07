@@ -1109,6 +1109,7 @@ export class Run {
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
+      if (e && pos.drop != null) this.enemies.startDrop(e, pos.drop);
       if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);   // it notices you first (a first run's bugs don't wait)
     }
   }
@@ -1151,6 +1152,15 @@ export class Run {
       if (found) {
         out.set(wall.x, wall.floor + WALL_START_HEIGHT[1], wall.z);
         out.wall = wall;
+        return out;
+      }
+    }
+    // a bug that climbs (its `drop` share) lowers on a silk thread: it starts up in the air above a floor spot, out of view, with a clear drop below it
+    if (T.dropShare && Math.random() < T.dropShare) {
+      const H = LOOK.num('spider-drop-height', 0.7);
+      if (nav.spot(T.r, A.near, A.far, false, (x, y, z) => unseen(x, y + H, z) && !this.world.cast(_at.set(x, y + T.r * 2, z), UP_AIR, H), out, WALL_TRIES)) {
+        out.drop = out.y;   // the floor it comes to
+        out.y += H;
         return out;
       }
     }
