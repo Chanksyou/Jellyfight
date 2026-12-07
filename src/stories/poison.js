@@ -1,5 +1,5 @@
 // Stories: the Poison jelly type (docs/jelly-types phase P8c): its blob, burst and Poison status, its
-// weakening, and the words its 12 Attack upgrades brought (percent-dot, spread-on-touch, split-on-hit,
+// weakening, and the words its 12 Attack upgrades brought (percent-dot, spread-in-range, split-on-hit,
 // cloud, pass-stacks, heal, blob).
 import { bus, PLAYER } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
@@ -26,7 +26,7 @@ const kill = (e) => bus.emit('damage_taken', { targetId: e.id, amount: 1e6, sour
 const stacks = (e) => G().enemies.statuses.poisoned(e);
 // a Poison fight whose jelly doesn't fire (its Poison still ticks: bubbles' update runs)
 const quiet = () => { setupFight({ types: 'poison' }); stub(G().run.bubbles, 'elementVolley', () => false); };
-const POISON_POOL = ['wither', 'lingeringDose', 'overdose', 'splatter', 'venomStrike', 'wasteAway', 'toxicCloud', 'burstSac', 'leech', 'contagion', 'poisonRain', 'splitBlob'];
+const POISON_POOL = ['wither', 'lingeringDose', 'overdose', 'splatter', 'festering', 'wasteAway', 'toxicCloud', 'burstSac', 'leech', 'contagion', 'poisonRain', 'splitBlob'];
 
 story('types/poison-plays', {
   about: 'A Poison jelly hurts a bug only with its blob (6 x 0.6 = 3.6 a hit) and the Poison its burst adds: no bubbles, no stings, no puddles. A bug under steady fire holds the most stacks, 5. A Poisoned bug deals 20% less damage to the jelly (the type\'s own status-taken), one without Poison as much as ever.',
@@ -72,15 +72,18 @@ story('types/poison-burst-and-stacks', {
 });
 
 story('types/poison-hits-count-as-poison', {
-  about: 'Venom Strike\'s status-damage by="poison": the blob\'s hit on a bug with 2 Poison stacks lands 40% harder; a Poison tick on it doesn\'t (Wither and Venom Strike are for hits only), nor does a plain bubble.',
+  about: 'Festering\'s status-damage by="poison" after=3: the blob\'s hit lands 50% harder on a bug Poisoned for 3 s or more, not before; a Poison tick on it doesn\'t (Wither and Festering are for hits only), nor does a plain bubble.',
   setup() { quiet(); },
   play() {
-    withWords('status-damage "poisoned" more=0 per-stack=0.2 by="poison" elites=#true');
-    const bug = roachAt(0, -0.2), landed = record('enemy_hit');
+    withWords('status-damage "poisoned" more=0.5 by="poison" after=3 elites=#true');
+    const bug = roachAt(0, -0.2, { still: true, hp: 9999 }), landed = record('enemy_hit');
     G().run.bubbles.poison(bug, 1e-6, poison({ poisonTime: 30 }), 2);
     const hit = (source, feedback) => { landed.length = 0; bus.emit('damage_taken', { targetId: bug.id, amount: 3, source, feedback }); return landed[0]?.amount; };
+    const early = hit('bubble', { element: 'poison' });
+    step(200);   // past 3 s
+    G().run.bubbles.poison(bug, 1e-6, poison({ poisonTime: 30 }), 1);   // a re-hit keeps its age
     const blob = hit('bubble', { element: 'poison' }), tick = hit('poison'), plain = hit('bubble');
-    return ok(Math.abs(blob - 4.2) < 1e-9 && tick === 3 && plain === 3, { blob, tick, plain });
+    return ok(early === 3 && Math.abs(blob - 4.5) < 1e-9 && tick === 3 && plain === 3 && !!mistake('status-damage "burning" after=3'), { early, blob, tick, plain });
   },
 });
 
@@ -104,20 +107,22 @@ story('treasures/percent-dot', {
   },
 });
 
-story('treasures/spread-on-touch', {
-  about: 'spread-on-touch "poisoned": a bug touching a Poisoned bug gets a Poison stack within half a second; one 30 cm off doesn\'t, and without the word neither does the one touching.',
+story('treasures/spread-in-range', {
+  about: 'spread-in-range "poisoned" radius=0.05: a bug whose body is 4 cm from a Poisoned bug\'s gets a Poison stack within half a second; one 8 cm off doesn\'t, and without the word neither does the near one.',
   setup() { quiet(); },
   play() {
     const spread = (words) => {
       quiet();
-      if (words) withWords('spread-on-touch "poisoned"');
-      const sick = roachAt(0, -0.2), touching = roachAt(0.05, -0.2), far = roachAt(0.3, -0.2);
+      if (words) withWords('spread-in-range "poisoned" radius=0.05');
+      const sick = roachAt(0, -0.2), touching = roachAt(0.2, -0.2), far = roachAt(0.2, -0.2);
+      const gap = (e, d) => { e.pos.x = sick.pos.x + sick.r + e.r + d; };   // a body-to-body gap of d m
+      gap(touching, 0.04); gap(far, 0.08); far.pos.x = 2 * sick.pos.x - far.pos.x;   // far: 8 cm gap on the other side
       G().run.bubbles.poison(sick, 1, poison({ poisonTime: 30 }));
       step(40);
       return [stacks(touching), stacks(far)];
     };
     const [on, off] = [spread(true), spread(false)];
-    return ok(on[0] === 1 && on[1] === 0 && off[0] === 0 && !!mistake('spread-on-touch "burning"'), { on, off });
+    return ok(on[0] === 1 && on[1] === 0 && off[0] === 0 && !!mistake('spread-in-range "burning"'), { on, off });
   },
 });
 
@@ -167,6 +172,36 @@ story('treasures/pass-stacks', {
   },
 });
 
+story('types/poison-juice', {
+  about: 'Poison looks (no number moves): a Toxic Cloud settles a puddle and pulses on its 0.5 s beat, a Burst Sac sends one glob to each bug it infects that lands within its 0.3 s, and Split Blob bursts where the blob splits.',
+  setup() { setupFight({ types: 'poison', bubbles: false }); },
+  play() {
+    const { run } = G(), L = run.bubbles.looks;
+    withWords('on-kill-of status="poisoned" {\n  cloud radius=0.05 time=3\n  pass-stacks "poisoned" radius=0.06\n}');
+    const puddle = spy(L, 'cloudPuddle'), pulse = spy(L, 'cloudPulse'), trail = spy(L, 'globTrail');
+    const victim = roachAt(0, -0.25), near = roachAt(0.04, -0.25), also = roachAt(-0.04, -0.25);
+    run.bubbles.poison(victim, 1, null, 2);
+    kill(victim);
+    const sent = run.gadgets.globs.length;
+    step(60 * 2);
+    const ok1 = puddle.length === 1 && pulse.length >= 3 && sent === 2 && trail.length >= 2 && !run.gadgets.globs.length;
+    return ok(ok1, { puddle: puddle.length, pulses: pulse.length, globs: sent, trail: trail.length, left: run.gadgets.globs.length });
+  },
+});
+
+story('types/split-blob-burst', {
+  about: 'Split Blob: the Poison blob bursts into two where it splits (splitBurst, once, with both ways).',
+  setup() { setupFight({ types: 'poison', lash: false }); },
+  play() {
+    const { run } = G();
+    withWords('split-on-hit 2 dmg=0.5');
+    const burst = spy(run.bubbles.looks, 'splitBurst');
+    roachAt(0, -0.08);
+    step(60 * 2);
+    return ok(burst.length >= 1 && burst.every((c) => c[1].length === 2), { bursts: burst.length });
+  },
+});
+
 story('treasures/heal', {
   about: 'on-kill-of status="poisoned" { heal 1 most=3 }: each Poisoned bug that dies gives back 1 Health, at most 3 times a second; a bug without Poison gives nothing.',
   setup() { setupFight({ types: 'poison', bubbles: false }); },
@@ -206,13 +241,13 @@ const SAYS = {
   wither: (m) => m.statusDamage.some((d) => d.status === 'poisoned' && d.perStack === 0.1 && d.more === 0 && d.elites),
   lingeringDose: (m) => m.element.poison.poisonTime === 10,
   overdose: (m) => m.element.poison.poisonStacks === 10,
-  splatter: (m) => Math.abs(m.element.poison.width - 1.5 * 0.05 / 0.026) < 1e-9,
-  venomStrike: (m) => m.statusDamage.some((d) => d.status === 'poisoned' && d.perStack === 0.2 && d.by === 'poison'),
+  splatter: (m) => Math.abs(m.element.poison.width - 2 * 0.05 / 0.026) < 1e-9,
+  festering: (m) => m.statusDamage.some((d) => d.status === 'poisoned' && d.more === 0.5 && d.after === 3 && d.by === 'poison'),
   wasteAway: (m) => m.percentDots.some((d) => d.status === 'poisoned' && d.share === 0.02 && !d.boss),
   toxicCloud: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'cloud' && K.effects[0].radius === 0.05 && K.effects[0].time === 3),
   burstSac: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'pass-stacks' && K.effects[0].radius === 0.08),
   leech: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'heal' && K.effects[0].health === 1 && K.effects[0].most === 5),
-  contagion: (m) => m.spreadOnTouch.includes('poisoned'),
+  contagion: (m) => m.spreadInRange.some((s) => s.status === 'poisoned'),
   poisonRain: (m) => m.timed.some((T) => T.every === 8 && T.effects[0].kind === 'blob' && T.effects[0].count === 4),
   splitBlob: (m) => m.split?.count === 2 && m.split.dmg === 0.5,
 };

@@ -98,6 +98,7 @@ export class Bubbles {
     Object.assign(this, { scene, enemies, fx, world });
     enemies.statuses.burning = (e) => { const f = this.burning.get(e); return f?.t > 0 ? f.n : 0; };   // its Burn stacks (status-damage & co.: words.js STATUSES)
     enemies.statuses.poisoned = (e) => { const f = this.poisoned.get(e); return f?.t > 0 ? f.n : 0; };  // its Poison stacks
+    enemies.statusAge = { poisoned: (e) => { const f = this.poisoned.get(e); return f?.t > 0 ? f.age : 0; } };   // how long its Poison has run, a re-hit keeping it (status-damage after=)
     this.list = [];
     this.pool = [];
     this.statePool = [];
@@ -164,7 +165,7 @@ export class Bubbles {
     this.burning = new Map();          // enemy -> seconds of fire left
     this.frostbitten = new Map();      // enemy -> { dps, t }: Chill that hurts (element-up ice frostbite)
     this.poisoned = new Map();         // enemy -> its Poison: { t, n stacks, dps a stack, ep }
-    this.dotT = 0;                     // the 0.5 s beat percent-dot and spread-on-touch go on
+    this.dotT = 0;                     // the 0.5 s beat percent-dot and spread-in-range go on
     this.puddles = [];
     this.puddlePool = [];
     this.gilded = [];                  // gild (Midas Touch): { e, t, b } bugs turned to gold, bursting when t runs out
@@ -737,7 +738,7 @@ export class Bubbles {
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
     b.done = false; b.rebound = undefined; b.returning = false; b.life = o.life || 0; b.blast = o.blast || 0;   // life: s a bubble that hangs in the air lasts (wake-bubble)
     b.seeking = false; b.seekT = 0; b.bounces = 0; b.free = false;
-    b.split = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
+    b.split = false; b.splitDone = false; b.small = false; b.turret = false; b.crit = null; b.relayed = null;
     b.shell = false; b.quiet = false; b.delay = 0;       // its film tears open after it pops (startShell)
     b.sq = this.spring.stretch; b.sv = 0; b.pdOk = false; b.pd ||= new THREE.Vector3();   // its flight stretch and spring, and the way it last flew
     b.echoTrailT = 0; b.weebyT = 0; b.fireWeight = 0; b.stopFireAudio = null;
@@ -837,6 +838,7 @@ export class Bubbles {
           if (b.rebound) { this.pop(b, e, stats, M, true); continue; }
           if (b.hit.size - (b.free || 0) >= b.pierce) { this.pop(b, e, stats, M); break; }
           if (b.hit.size === 1) this.splash(b);   // a piercing bubble splashes where it first hits, then flies on
+          if (b.hit.size === 1 && M.split && !b.split) { this.split(b, M.split); b.splitDone = true; }   // …and splits there too (Popcorn): it would not split at all if it ends short of its last bug
         }
       }
       const reach = b.range ? b.range * 1.4 : maxTravel;
@@ -1324,11 +1326,12 @@ export class Bubbles {
   }
 
   // Poisoned bugs: each stack ticks every 0.5 s; they bubble and drip green while it lasts. On the same
-  // 0.5 s beat, percent-dot (Waste Away) and spread-on-touch (Contagion)
+  // 0.5 s beat, percent-dot (Waste Away) and spread-in-range (Contagion)
   poisonTick(dt, mods) {
     const E = this.enemies, c = this._c, every = this.looks.pz.every;
     for (const [e, f] of this.poisoned) {
       if (e.dead || (f.t -= dt) <= 0) { this.poisoned.delete(e); continue; }
+      f.age += dt;
       if ((f.tick -= dt) <= 0) {
         f.tick = 0.5; sfx.acidSizzle();
         bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * 0.5, color: '#9dffc8', source: 'poison' });
@@ -1342,11 +1345,11 @@ export class Bubbles {
       const max = e.proxy ? e.proxy.maxHp : e.maxHp;
       if (max > 0) bus.emit('damage_taken', { targetId: e.id, amount: max * D.share * 0.5, color: '#9dffc8', source: 'poison' });
     }
-    if (mods?.spreadOnTouch.includes('poisoned')) {
+    for (const S of mods?.spreadInRange || []) {
       const fresh = [];
       for (const [e, f] of this.poisoned) {
         const at = E.center(e, this._t);
-        for (const n of E.list) if (!n.dead && n !== e && !this.poisoned.has(n) && !fresh.includes(n) && E.center(n, c).distanceTo(at) < e.r + n.r + 0.004) fresh.push(n, f);
+        for (const n of E.list) if (!n.dead && n !== e && !this.poisoned.has(n) && !fresh.includes(n) && E.center(n, c).distanceTo(at) - e.r - n.r < S.radius) fresh.push(n, f);
       }
       for (let i = 0; i < fresh.length; i += 2) { this.poison(fresh[i], fresh[i + 1].pw, fresh[i + 1].ep); this.looks.poisonBurst(E.center(fresh[i], c), fresh[i].r * 1.4); }
     }
@@ -1547,7 +1550,7 @@ export class Bubbles {
   // given with (Attack damage x 4.5), ep: the Poison attack's numbers
   poison(e, pw, ep = null, n = 1) {
     const had = this.poisoned.get(e), live = had?.t > 0, most = Math.max(1, Math.round(ep?.poisonStacks ?? 5));
-    this.poisoned.set(e, { t: ep?.poisonTime ?? 5, n: Math.min(most, (live ? had.n : 0) + n), dps: pw * ELEMENT.poison * (ep?.poison ?? 1), pw, ep, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0 });
+    this.poisoned.set(e, { t: ep?.poisonTime ?? 5, n: Math.min(most, (live ? had.n : 0) + n), dps: pw * ELEMENT.poison * (ep?.poison ?? 1), pw, ep, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0, age: live ? had.age : 0 });
   }
 
   // Poison Rain (the blob word): `count` of your Poison blobs fall from above on as many bugs within `range` of you
@@ -1566,14 +1569,15 @@ export class Bubbles {
 
   // split-on-hit: a shot that hit splits into smaller ones fanned out ahead, missing the bug it hit
   split(b, S) {
-    const dir = this._dir.copy(b.vel).normalize(), rad = S.angle * Math.PI / 180;
+    const dir = this._dir.copy(b.vel).normalize(), rad = S.angle * Math.PI / 180, ways = [];
     for (let k = 0; k < S.count; k++) {
       const a = S.count > 1 ? (k / (S.count - 1) - 0.5) * rad : 0;
       const half = this.shoot(b.m.position, null, { size: b.r / RADIUS * 0.75, dmg: b.dmg * S.dmg, pw: b.pw, golden: b.golden, elems: [...b.elems], tint: b.tint, ep: b.ep, pierce: 1, speed: b.speed / SPEED, range: b.range, dir: dir.clone().applyAxisAngle(_yAxis, a), split: true, skip: b.hit });   // (a beam's halves land at once: split and skip say so first)
-      half.split = true; half.homing = false;
+      half.split = true; half.homing = false; ways.push(half.vel.clone().normalize());
       for (const e of b.hit) half.hit.add(e);
       half.pierce += b.hit.size;
     }
+    if (b.tint === 'poison') this.looks.splitBurst(b.m.position, ways, b.r);   // Split Blob: it bursts into two
   }
 
   // six droplets thrown from a ring round the pop, across the way it flew (twice that on the pick screen's stage)
@@ -1666,7 +1670,7 @@ export class Bubbles {
         if (Z.dmg) bus.emit('damage_taken', { targetId: e.id, amount: b.pw * Z.dmg, color: '#cfe8ff', source: 'static' });
       }
     }
-    if (mods.split && !b.split) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn)
+    if (mods.split && !b.split && !b.splitDone) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn); a piercing bubble already split at its first hit
     if(b.child){this.treasureLooks?.echo(p,b.r);sfx.gadgetEcho(true);}
     // echo-bubble: the pop fires again at the next enemy close by (once), at a share of its damage
     // (it starts inside the enemy it popped on: it skips the ones its parent already hit)

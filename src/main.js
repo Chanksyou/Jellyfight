@@ -6,7 +6,7 @@ import { Player } from './player.js';
 import { ThirdPersonCamera } from './camera.js';
 import { Input } from './input.js';
 import { Graphics, CHOICES, GRADE, loadN8AO } from './graphics.js';
-import { FramePacer, FrameGovernor } from './pacing.js';
+import { FramePacer, FrameGovernor, titlePixelRatio } from './pacing.js';
 import { LightSlots } from './light-slots.js';
 import { EXPERIMENTS } from './experiments.js';
 import { setLite, liteOn } from './lite-materials.js';
@@ -52,7 +52,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v858';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v864';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -333,7 +333,7 @@ if (stage.details === 'bathroom') {   // after the collision world: decoration o
   if (wide) addBathroomDetails(scene, wide).visible = false;   // the widened tub's, shown for the fight (boss-set.js)
 }
 // Dendi the cat (src/cat.js): he shows up for the boss finish (see the scene below), then goes
-// back. A stage with a `cat` (acts 1 and 4: his box by the scratcher) has him asleep there all
+// back. A stage with a `cat` (acts 1 and 4: on the cat scratcher) has him asleep there all
 // night; elsewhere, and with ?ambient=0, he waits hidden.
 const catHome = !ARENA && EXPERIMENTS.ambient !== 0 ? stage.cat : null;
 const dendi = addDendi(scene, catHome ? new THREE.Vector3(...catHome.at) : new THREE.Vector3(), catHome?.yaw || 0,
@@ -1543,11 +1543,28 @@ function firstOfBuild() {
 
 const clock = new Clock();
 let lastFrame = 0;
+// The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
+// it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
+const titleView = () => state.mode === 'creator' || ((mainMenu.home || mainMenu.launching) && !overlay.hidden && state.mode === 'play');
+let titleRatio = 0;
+function sharpenTitle(title) {
+  if (gfx.dof) gfx.dof.uniforms.strength.value = title ? 0 : 1;
+  // (not in the test browser: its software GPU pays for every pixel)
+  const want = title && !IS_TOUCH && !navigator.webdriver && gfx.quality !== 'low'
+    ? titlePixelRatio(innerWidth, LOOK.num('title-pixel-ratio', 2), LOOK.num('title-max-width', 3840)) : 0;
+  if (want === titleRatio) return;
+  titleRatio = want;
+  renderer.setPixelRatio(want || governor.scale);
+  gfx.resize();
+}
 // One animation frame. The governor's pixel-ratio change goes in before the frame is drawn:
 // resizing the canvas clears it, so a change made after drawing showed as a whole black frame.
 GAME.frame = (now) => {
   if (warming) return;
   const covered = !overlay.hidden || menus.open || kit.open;
+  const title = titleView();
+  pacer.menuFps = title ? LOOK.num(IS_TOUCH ? 'title-fps-phone' : 'title-fps-desktop', IS_TOUCH ? 30 : 60) : LOOK.num('menu-fps', 20);
+  sharpenTitle(title);
   const playing = !covered && state.mode === 'play' && !run.paused;
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due);
@@ -1568,4 +1585,4 @@ GAME.frame = (now) => {
 renderer.setAnimationLoop((now) => GAME.frame(now));
 
 // Handy for poking at things from the browser console
-Object.assign(window, { batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });
+Object.assign(window, { pacer, batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });

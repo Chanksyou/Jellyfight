@@ -669,6 +669,7 @@ export class Enemies {
       if ((e.proxy ? !D.elites : D.bugs === false) || (D.by !== 'all' && D.by !== by)) continue;
       const n = D.status === 'burning' && e === this.freshBurn ? 0 : this.statuses[D.status](e);   // freshBurn: the Fire hit landing now lit it (bubbles.js strike)
       if (!n) continue;
+      if (D.after > 0 && !(this.statusAge[D.status]?.(e) >= D.after)) continue;   // after=: only once the status has run that long (Festering)
       more += D.more + D.perStack * n;
       if (D.status === 'burning' && D.more + D.perStack * n > 0) this._burnMore = true;
       this._thaw ||= D.thaw;

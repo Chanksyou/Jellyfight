@@ -150,7 +150,7 @@ upgrade "bellPulse" jelly="tentacle" name="Bell Pulse" icon="🔔" text="Every 2
 }
 
 // --- Poison: stacks, weakening, spreading Poison, healing from Poisoned kills (docs/jelly-types/types/poison.md).
-// Numbers are starting values. Wither and Venom Strike say it with status-damage's per-stack (hits only, not Poison itself)
+// Numbers are starting values. Wither says it with status-damage's per-stack and Festering with after= (hits only, not Poison itself)
 upgrade "wither" jelly="poison" name="Wither" icon="🥀" text="+10% damage to enemies per Poison stack on them." {
     status-damage "poisoned" more=0 per-stack=0.1 elites=#true
 }
@@ -160,11 +160,11 @@ upgrade "lingeringDose" jelly="poison" name="Lingering Dose" icon="⏳" text="Po
 upgrade "overdose" jelly="poison" name="Overdose" icon="💉" text="Poison stacks up to 10, not 5." {
     element-up "poison" poisonStacks=2
 }
-upgrade "splatter" jelly="poison" name="Splatter" icon="💦" text="The Poison blob's burst is 50% wider." {
-    element-up "poison" width=1.5
+upgrade "splatter" jelly="poison" name="Splatter" icon="💦" text="The Poison blob's burst is 100% wider." {
+    element-up "poison" width=2
 }
-upgrade "venomStrike" jelly="poison" name="Venom Strike" icon="🐍" text="The Poison blob's hit does +20% damage per Poison stack on the enemy." {
-    status-damage "poisoned" more=0 per-stack=0.2 by="poison" elites=#true
+upgrade "festering" jelly="poison" name="Festering" icon="🧟" text="The Poison blob's hit does +50% damage to enemies Poisoned for 3 s or more." {
+    status-damage "poisoned" more=0.5 by="poison" after=3 elites=#true
 }
 upgrade "wasteAway" jelly="poison" name="Waste Away" icon="🦴" text="Poisoned bugs lose 2% of their max Health a second. Elites too." {
     percent-dot "poisoned" share=0.02
@@ -184,8 +184,8 @@ upgrade "leech" jelly="poison" name="Leech" icon="🩸" text="When a Poisoned bu
         heal 1 most=5
     }
 }
-upgrade "contagion" jelly="poison" name="Contagion" icon="🦠" text="Bugs touching a Poisoned bug get a Poison stack." {
-    spread-on-touch "poisoned"
+upgrade "contagion" jelly="poison" name="Contagion" icon="🦠" text="Bugs within 5 cm of a Poisoned bug get a Poison stack." {
+    spread-in-range "poisoned" radius=0.05
 }
 upgrade "poisonRain" jelly="poison" name="Poison Rain" icon="🌧️" text="Every 8 s: 4 Poison blobs hit bugs within 30 cm." {
     every 8 {

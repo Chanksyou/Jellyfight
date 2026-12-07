@@ -60,19 +60,25 @@
   font: 600 var(--ui-size-heading)/1 var(--ui-font-display); text-shadow: 0 1px 0 #fff5c888;
   box-shadow: 0 4px 0 var(--ui-gold-deep), 0 10px 26px color-mix(in srgb, var(--ui-gold) 28%, var(--ui-shade));
 }
-/* continuous liquid glass swirl inside blown-glass buttons (GPU-composited rotate only) */
+/* continuous liquid glass swirl inside blown-glass buttons (seamless painted swirl texture; GPU-composited transform only, z-index: -1 sits above border-image and under text) */
 .ui-btn:where(:not(.ui-btn--ghost):not(.ui-btn--icon))::before {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%;
-  pointer-events: none; mix-blend-mode: overlay; opacity: .44;
-  background: conic-gradient(from 0deg, #b8f6ff5c 0deg, transparent 62deg, #38b6ff52 130deg, #dffbff68 190deg, transparent 255deg, #2b8dff48 315deg, #b8f6ff5c 360deg);
-  animation: ui-swirl calc(var(--ui-swirl, 8.5s) * 1.18) linear infinite;
+  content: ""; position: absolute; z-index: -1; left: 0; top: 3px; bottom: 3px; width: 200%;
+  pointer-events: none; opacity: .9;
+  background: url("../assets/ui/swirl-glass.webp") 0 0 / 50% 100% repeat-x;
+  animation: ui-swirl calc(var(--ui-swirl, 7.5s) * 1.18) linear infinite;
 }
 .ui-btn--primary::before {
-  opacity: .52;
-  background: conic-gradient(from 0deg, #fff8cc66 0deg, transparent 58deg, #ff9d1a55 125deg, #fff4b870 185deg, transparent 250deg, #ffae2b44 315deg, #fff8cc66 360deg);
-  animation-duration: var(--ui-swirl, 8.5s);
+  opacity: .92;
+  background: url("../assets/ui/swirl-amber.webp") 0 0 / 50% 100% repeat-x;
+  animation-duration: var(--ui-swirl, 7.5s);
 }
-@keyframes ui-swirl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ui-swirl {
+  0%   { transform: translate3d(0, 0, 0) scaleY(1); }
+  25%  { transform: translate3d(-12.5%, 2.5px, 0) scaleY(1.08); }
+  50%  { transform: translate3d(-25%, 0, 0) scaleY(.96); }
+  75%  { transform: translate3d(-37.5%, -2.5px, 0) scaleY(1.06); }
+  100% { transform: translate3d(-50%, 0, 0) scaleY(1); }
+}
 .ui-btn--primary:active { transform: translateY(3px) scale(1.03, .91); box-shadow: 0 1px 0 var(--ui-gold-deep), 0 4px 12px var(--ui-shade); }
 .ui-btn--ghost { border-image: none; border-color: transparent; background: transparent; color: var(--ui-ink-dim); box-shadow: none; text-shadow: none; }
 .ui-btn--ghost::after { display: none; }
@@ -274,14 +280,14 @@ button.ui-chip:active { transform: scale(.95); }
 @media (prefers-reduced-motion: reduce) {
   .ui-enter, .ui-pop, .ui-sheet.ui-enter { animation-name: ui-fade-in; }
   .ui-leave, .ui-sheet.ui-leave { animation-name: ui-fade-out; }
-  .ui-btn::before { animation: none; opacity: .26; }
+  .ui-btn::before { animation: none; opacity: 0; }
   .ui-btn::after, .ui-tile::after { display: none; }
   .ui-btn, .ui-btn .ui-icon, .ui-tile, .ui-tile .ui-icon, button.ui-card, .ui-card-icon, button.ui-chip, .ui-seg > button, .ui-bar > i { transition-property: background-color, opacity, color, border-color; }
   .ui-btn:active, .ui-btn:hover, .ui-btn--primary:active, .ui-btn--primary:hover, .ui-btn--icon:hover, .ui-btn:hover .ui-icon, .ui-tile:active, button.ui-tile:hover, button.ui-tile:hover .ui-icon, button.ui-card:active, button.ui-card:hover, button.ui-card:hover .ui-card-icon, button.ui-chip:active, button.ui-chip:hover, .ui-seg > button:active { transform: none; }
 }
 body.calm :is(.ui-enter, .ui-pop, .ui-sheet.ui-enter) { animation-name: ui-fade-in; }
 body.calm :is(.ui-leave, .ui-sheet.ui-leave) { animation-name: ui-fade-out; }
-body.calm .ui-btn::before { animation: none; opacity: .26; }
+body.calm .ui-btn::before { animation: none; opacity: 0; }
 body.calm :is(.ui-btn::after, .ui-tile::after) { display: none; }
 body.calm :is(.ui-btn, .ui-btn .ui-icon, .ui-tile, .ui-tile .ui-icon, button.ui-card, .ui-card-icon, button.ui-chip, .ui-seg > button, .ui-bar > i) { transition-property: background-color, opacity, color, border-color; }
 body.calm :is(.ui-btn:active, .ui-btn:hover, .ui-btn--primary:active, .ui-btn--primary:hover, .ui-btn--icon:hover, .ui-btn:hover .ui-icon, .ui-tile:active, button.ui-tile:hover, button.ui-tile:hover .ui-icon, button.ui-card:active, button.ui-card:hover, button.ui-card:hover .ui-card-icon, button.ui-chip:active, button.ui-chip:hover, .ui-seg > button:active) { transform: none; }

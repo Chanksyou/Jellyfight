@@ -72,7 +72,7 @@ const CSS = `
 #type-pick .tp-goal { display: flex; align-items: center; justify-content: center; min-height: var(--ui-target); margin: 0; padding: 0 var(--ui-space-3); border: 1px dashed var(--ui-line); border-radius: var(--ui-radius-pill); color: var(--ui-ink-dim); font-weight: 600; text-align: center; }
 #type-pick .tp-play[hidden], #type-pick .tp-goal[hidden], #type-pick .tp-back[hidden] { display: none; }
 /* --- Roster Grid (right column) --- */
-#type-pick .tp-roster { max-height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px; -webkit-overflow-scrolling: touch; }
+#type-pick .tp-roster { max-height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 8px; -webkit-overflow-scrolling: touch; }
 #type-pick .tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--ui-space-3); align-content: start; }
 #type-pick .tp-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; padding: 7px;
   min-width: var(--ui-target); min-height: var(--ui-target); border: 2px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m);
