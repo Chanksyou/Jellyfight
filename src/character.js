@@ -541,6 +541,7 @@ export function buildCharacter(look, heightMeters) {
     fringeCoarse = mesh(mergeGeometries(parts), fringeMat, bell);
     fringeFine = mesh(mergeGeometries(fine), fringeMat, bell);   // the title's finer hairs (finer(), below)
     fringeFine.visible = false;
+    fringeFine.userData.titleOnly = true;
   }
   // bright sense organs around the rim
   const dot = lit(new THREE.Color('#fff6b0'), 3);
