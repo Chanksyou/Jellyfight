@@ -15,6 +15,8 @@ const PLAYER_KEY = 'jellyrun.player';
 const API = 'api/scores';  // relative: works wherever the game is served from
 const PENDING_WAIT = 4000;  // ms between tries while the run log's last act is still on its way
 
+// a jelly type's name for the Champions list: "???" while the player has not unlocked it (types: [{ id, name, locked }])
+const masked = (types) => (id) => { const t = types.find((x) => x.id === id); return !t ? 'Jelly' : t.locked ? '???' : t.name; };
 export class Leaderboard {
   constructor() {
     this.rows = [];          // the top 10: [{ id, score, name, body, jelly, level, kills, time, won, at }]
@@ -285,10 +287,10 @@ export class Leaderboard {
     const name = (id) => types.find((t) => t.id === id)?.name || 'Jelly';
     if (data === undefined) return { note: 'Loading the leaderboard…', rows: [], cls: '' };
     if (!data) return { note: 'Couldn\'t load this season. Try again in a moment.', rows: [], cls: '' };
-    const { who, pic, score } = this.lines(face, name, 'champions');
+    const { who, pic, score } = this.lines(face, name, 'champions'), champ = this.lines(face, masked(types), 'champions').who;
     const head = (t) => [`<b class="jf-sec">${t}</b>`, ''];
-    const champs = types.map((t) => [t, data.champions.find((r) => r.jelly === t.id)]).filter(([, r]) => r)
-      .map(([t, r]) => [`<i class="jf-type-ic" aria-hidden="true">${t.icon}</i>${pic(r)}${who(r, true)}`, score(r)]);
+    const champs = types.map((t) => [t.locked ? { ...t, icon: '?' } : t, data.champions.find((r) => r.jelly === t.id)]).filter(([, r]) => r)
+      .map(([t, r]) => [`<i class="jf-type-ic" aria-hidden="true">${t.icon}</i>${pic(r)}${champ(r, true)}`, score(r)]);
     const best = data.all.map((r, i) => [`<i class="jf-rank" data-place="${i + 1}">${i + 1}.</i>${pic(r)}${who(r, true)}`, score(r)]);
     const rows = champs.length || best.length ? [head('Champions'), ...champs, head('Top 3'), ...best] : [];
     return { note: rows.length ? `How Season ${n} ended.` : `Nobody finished a run in Season ${n}.`, rows, cls: 'jf-past' };
@@ -298,16 +300,17 @@ export class Leaderboard {
   // face(look): a picture of a player's jelly. Resolves nothing: { note, rows: [[label, value]], cls } for ui.boardBody
   view(tab, { face, types }) {
     const name = (id) => types.find((t) => t.id === id)?.name || 'Jelly';
+    const mask = tab === 'champions' ? masked(types) : name;   // Champions names no jelly the player has not unlocked
     const c = this.tabs.get(tab), mine = c?.mine;
     if (this.status === 'offline') return { note: this.note(), rows: [], cls: '' };
     if (!c) return { note: this.failed.has(tab) ? 'Couldn\'t load this board. Tap its tab to try again.' : 'Loading the leaderboard…', rows: [], cls: '' };
-    const { who, pic, score } = this.lines(face, name, tab);
+    const { who, pic, score } = this.lines(face, mask, tab);
     if (tab === 'champions') {
       const held = types.filter((t) => c.top.some((r) => r.jelly === t.id && r.id === this.id)).length;
       return { cls: 'jf-champs', note: `The best run with each jelly type this season. You hold ${held} of ${types.length}.`, rows: types.map((t) => {
-        const r = c.top.find((x) => x.jelly === t.id), ic = `<i class="jf-type-ic" aria-hidden="true">${t.icon}</i>`;
+        const r = c.top.find((x) => x.jelly === t.id), ic = `<i class="jf-type-ic" aria-hidden="true">${t.locked ? '?' : t.icon}</i>`;
         return r ? [`${ic}${pic(r)}${who(r, true)}`, score(r)]
-          : [`${ic}<span class="jf-who jf-nobody">Nobody yet<small class="jf-sub">${esc(t.name)} · be the first</small></span>`, '<span class="jf-none" aria-label="No score yet">–</span>'];
+          : [`${ic}<span class="jf-who jf-nobody">Nobody yet<small class="jf-sub">${esc(t.locked ? '???' : t.name)} · be the first</small></span>`, '<span class="jf-none" aria-label="No score yet">–</span>'];
       }) };
     }
     const withType = tab === 'all', place = (r, i) => `<i class="jf-rank"${i < 3 ? ` data-place="${i + 1}"` : ''}>${i + 1}.</i>`;

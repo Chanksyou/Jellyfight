@@ -10,7 +10,6 @@ import { FirstRun, deathHint, TYPE_HINTS } from '../first-run.js';
 import { ACHIEVEMENTS } from '../achievements.js';
 import { G, V, asPlayer, fresh, ok, story, stub } from './kit.js';
 import { Leaderboard } from '../leaderboard.js';
-import { fakeWorker } from './board.js';
 
 const LOCKED_AT_START = ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'summoner', 'prism', 'plunder', 'tentacle'];
 // a beaten Elite, as elites.js hands it to the run
@@ -143,7 +142,7 @@ const pickText = () => document.querySelector('#type-pick').innerText;
 const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
 
 story('types/locked-card-hides-the-jelly', {
-  about: 'On a fresh save the pick screen shows every locked jelly as a black "?" tile named "???": no portrait, aura, stat bars, chips or attack line, no real name anywhere in the screen, and selecting one does not start a live preview or offer Play.',
+  about: 'On a fresh save the pick screen shows every locked jelly as a black "?" tile named "???" (read aloud as "Locked jelly: <goal>"): no portrait, aura, stat bars, chips or attack line, no real name anywhere in the screen, and selecting one does not start a live preview or offer Play.',
   setup() {},
   play() {
     const { picker } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
@@ -152,7 +151,7 @@ story('types/locked-card-hides-the-jelly', {
       picker.open({ start: 'fire', onPlay() {}, onBack() {} });
       const root = document.querySelector('#type-pick');
       const locked = [...root.querySelectorAll('.tp-tile.locked')];
-      const tiles = locked.length === 10 && locked.every((t) => t.getAttribute('aria-label') === '???' && shown(t.querySelector('.tp-mark')) && !shown(t.querySelector('img')) && !shown(t.querySelector('canvas')));
+      const tiles = locked.length === 10 && locked.every((t) => /^Locked jelly: /.test(t.getAttribute('aria-label')) && shown(t.querySelector('.tp-mark')) && !shown(t.querySelector('img')) && !shown(t.querySelector('canvas')));
       const spot = picker.spot, card = spot.classList.contains('locked') && picker.nameEl.textContent === '???' && shown(spot.querySelector('.tp-mark'))
         && !shown(picker.panel.about) && !shown(spot.querySelector('.tp-bars')) && !picker.panel.diff.children.length && !shown(picker.panel.play) && !shown(picker.spotImgs[0]);
       const leak = /Fire|Lightning|Poison|Tentacle|Glitter|Wind|Prism|Plunder|Summoner|Ice/.test(pickText());
@@ -216,5 +215,25 @@ story('types/board-hides-locked-tabs', {
       run.showTabs(() => {});
       return ok(tabs.join() === 'champions,all,normal,ice', { tabs });
     } finally { run.board = realBoard; run.endView = null; back(); }
+  },
+});
+
+story('types/champions-list-names-no-locked-jelly', {
+  about: 'The leaderboard\'s Champions list shows a jelly the player has not unlocked as "?" and "???" (with or without a champion), and still names the open ones; the All tab still names every jelly a run was played with.',
+  setup() {},
+  play() {
+    const back = asPlayer(true, { feats: { elites: 3 }, book: { bosses: [] } });
+    try {
+      fresh({ types: 'normal' });
+      const B = new Leaderboard(); B.status = 'live'; B.id = 'me';
+      const row = (jelly, name) => ({ id: name, name, jelly, score: 1000, won: true, acts: 4, clean: 0 });
+      B.tabs.set('champions', { top: [row('fire', 'Zed'), row('ice', 'Ann')], mine: null });
+      B.tabs.set('all', { top: [row('fire', 'Zed')], mine: null });
+      const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon, locked: !!typeLock(id) }));
+      const text = (tab) => B.view(tab, { face: null, types }).rows.map((r) => r[0]).join(' ').replace(/<[^>]+>/g, ' ');
+      const champs = text('champions'), all = text('all');
+      const hidden = !/Fire|Lightning|Wind|Glitter|Prism|Plunder|Tentacle|Summoner|Poison/.test(champs) && /Ice Jelly/.test(champs) && /Normal Jelly/.test(champs) && /\?\?\?/.test(champs) && /Zed/.test(champs);
+      return ok(hidden && /Fire Jelly/.test(all), { champs, all });
+    } finally { back(); }
   },
 });

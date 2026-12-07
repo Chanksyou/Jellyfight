@@ -2832,7 +2832,7 @@ export class Run {
   // The tabbed board: Champions, All, then a tab for each open jelly type (a locked one stays a surprise)
   showTabs(back, tab) {
     const B = this.board;
-    const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon }));
+    const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon, locked: !!typeLock(id) }));
     const tabs = [{ id: 'champions', label: `${icon('trophy')} Champions` }, { id: 'all', label: 'All' }, ...types.filter((t) => !typeLock(t.id)).map((t) => ({ id: t.id, label: t.icon, name: t.name }))];
     if (!tabs.some((t) => t.id === tab)) tab = 'champions';
     const body = (fade) => { if (this.endView !== 'board') return; const v = B.view(tab, { face: this.jellyFace, types }); this.ui.boardBody(v.note, v.rows, { cls: v.cls, fade }); };
@@ -2849,7 +2849,7 @@ export class Run {
   // Past seasons: a tab for each (newest first), its Champions and the top 3 of All. Read-only; back returns to the board on `tab`
   showPast(back, tab) {
     const B = this.board;
-    const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon }));
+    const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon, locked: !!typeLock(id) }));
     const tabs = Array.from({ length: (B.season ?? SEASON) - 1 }, (_, i) => ({ id: String((B.season ?? SEASON) - 1 - i), label: `Season ${(B.season ?? SEASON) - 1 - i}` }));
     let at = tabs[0].id;
     const body = (fade, data = B.past.get(Number(at))) => { if (this.endView !== 'past') return; const n = Number(at), v = B.pastView(n, data, { face: this.jellyFace, types }); this.ui.boardBody(v.note, v.rows, { cls: v.cls, fade }); };

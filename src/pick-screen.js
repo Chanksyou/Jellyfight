@@ -249,7 +249,7 @@ export class TypePicker {
 
   tileHtml(id) {
     const J = CONTENT.jellies[id], S = typeShown(id);
-    return `<button type="button" class="tp-tile" data-id="${id}" style="--tile-accent:${esc(LOOK.color(`type-${id}`, '#8fd9ff'))}" aria-label="${esc(S.name)}">
+    return `<button type="button" class="tp-tile" data-id="${id}" style="--tile-accent:${esc(S.lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'))}" aria-label="${esc(S.lock ? `Locked jelly: ${S.lock.goal}` : S.name)}">
       <div class="tp-thumb">
         <img alt="" hidden>
         <canvas class="tp-aura" data-aura="${esc(J.aura || '')}" aria-hidden="true"></canvas>
@@ -279,7 +279,8 @@ export class TypePicker {
     for (const id of this.order) {
       const i = this.ids.indexOf(id), t = this.tiles[i], S = typeShown(id), lock = !!S.lock;
       t.classList.toggle('locked', lock);
-      t.setAttribute('aria-label', S.name);
+      t.setAttribute('aria-label', lock ? `Locked jelly: ${S.lock.goal}` : S.name);
+      t.style.setProperty('--tile-accent', lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'));
       t.querySelector('.tp-tile-name').textContent = lock ? S.name : shortName(S.name);
       t.style.setProperty('--mark', S.mark);
       t.querySelector('.tp-pip-fav').hidden = !favs.has(id);
@@ -451,11 +452,12 @@ export class TypePicker {
     if (i !== this.index) { this.spin = 0; if (!silent) sfx.tap(); this.stopLive(); }
     this.index = i;
     const id = this.ids[i], S = typeShown(id), lock = S.lock, P = this.panel;
-    const accent = S.mark;
+    const accent = lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff');
     this.root.style.setProperty('--accent', accent);
     this.spot.classList.toggle('locked', !!lock);
     this.spot.style.setProperty('--mark', S.mark);
     this.nameEl.textContent = S.name;
+    if (lock) this.nameEl.setAttribute('aria-label', 'Locked jelly'); else this.nameEl.removeAttribute('aria-label');
     this.favBtn.setAttribute('aria-pressed', String(favJellies().has(id)));
     this.spotAura.dataset.aura = lock ? '' : CONTENT.jellies[id].aura || '';
     this.spotAura.classList.remove('lit');
