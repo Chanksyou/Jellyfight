@@ -4,7 +4,7 @@
 import { CONTENT } from '../content.js';
 import { STAGES } from '../stages.js';
 import { TREASURES } from '../stats.js';
-import { typeLock, openTypes, newJellies, seenJellies, SEEN_JELLIES_KEY } from '../jelly-types.js';
+import { typeLock, openTypes, newJellies, seenJellies, SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { lifetime } from '../cosmetics.js';
 import { discover } from '../collection.js';
 import { FirstRun, deathHint, TYPE_HINTS } from '../first-run.js';
@@ -250,7 +250,7 @@ function endNow(run) {
 }
 
 story('types/unlock-reveal-shows-the-new-jelly', {
-  about: 'The run that opens a jelly ends with a reveal over the end screen before its tally: a black "?" card that turns to show the jelly with its name and one attack line, a "Play as" button and Continue. Nothing shows during play.',
+  about: 'The run that opens a jelly ends with a reveal over the end screen before its tally: a black "?" card that turns to show the jelly with its name and one attack line, a "Play as ... next" button and Continue. Nothing shows during play.',
   setup() {},
   play() {
     const { run } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
@@ -261,7 +261,7 @@ story('types/unlock-reveal-shows-the-new-jelly', {
       endNow(run);
       const el = award(), text = el?.textContent || '';
       const shown = !!el && el.classList.contains('jelly') && !!el.querySelector('.q') && !!el.querySelector('img') && /New jelly unlocked/.test(text) && /Fire Jelly/.test(text)
-        && text.includes(CONTENT.jellies.fire.about) && /Play as Fire Jelly/.test(text) && /Continue/.test(text);
+        && text.includes(CONTENT.jellies.fire.about) && /Play as Fire Jelly next/.test(text) && /Continue/.test(text);
       for (let i = 0; i < 5 && award(); i++) award().querySelector('[data-next]').click();   // any golden awards the boss earned follow the jelly
       const gone = !award();
       run.ui.close();
@@ -270,17 +270,28 @@ story('types/unlock-reveal-shows-the-new-jelly', {
   },
 });
 
-story('types/unlock-reveal-play-starts-a-run', {
-  about: '"Play as Fire Jelly" on the reveal closes the end screen and starts a new run as the Fire jelly, remembered as the last pick.',
+story('types/unlock-reveal-play-as-picks-and-carries-on', {
+  about: '"Play as Fire Jelly next" on a reveal picks that jelly for the next run (remembered, no longer New) and moves on to the next reveal and then the end screen with its buttons; it starts no run, so the run in progress ends as it was and the next pick screen opens on that jelly.',
   setup() {},
   play() {
-    const { run } = G(), back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
+    const { run, picker } = G(), back = asPlayer(true, { feats: { elites: 2 }, book: { bosses: [] } });
     try {
       metNormal(); fresh({ types: 'normal' }); run.dev = false;
-      beatBoss(run); endNow(run);
+      run.eliteDefeated(elite('mug')); beatBoss(run);   // Fire (the boss) leads, then Ice (third Elite): content order
+      endNow(run);
+      const first = award()?.textContent || '';
+      const was = run.jelly;
       award().querySelector('[data-play]').click();
-      const started = run.jelly === 'fire' && !award() && localStorage.getItem('jellyrun.jelly') === 'fire' && seenJellies().has('fire');
-      return ok(started, { jelly: run.jelly, saved: localStorage.getItem('jellyrun.jelly') });
+      const second = award()?.textContent || '';   // the Ice reveal follows
+      for (let i = 0; i < 5 && award(); i++) award().querySelector('[data-next]').click();
+      const end = modal().textContent, buttons = [...modal().querySelectorAll('button')].map((b) => b.textContent.trim());
+      const picked = TYPE_PICK.start === 'fire' && localStorage.getItem('jellyrun.jelly') === 'fire' && !newJellies().includes('fire') && newJellies().includes('ice');
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const first2 = picker.centre; picker.close();   // the end screen's Play opens on the jelly picked on the reveal
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      const opensOn = first2 === 'fire' && picker.centre === 'ice';   // later, the newest unmet jelly leads again
+      picker.close();
+      return ok(/Fire Jelly/.test(first) && /Ice Jelly/.test(second) && picked && run.jelly === was && /Unlocked/.test(end) && buttons.some((t) => /Try again/.test(t)) && opensOn, { first, second, picked, buttons, opensOn });
     } finally { back(); localStorage.removeItem('jellyrun.jelly'); G().menus.close(); run.ui.award([]); }
   },
 });

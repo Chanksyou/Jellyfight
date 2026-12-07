@@ -2627,7 +2627,7 @@ export class Run {
     }
     // each golden award it earned gets its own reveal over that, your jelly wearing it (ui.js award)
     const say = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-    const playAs = (id) => { TYPE_PICK.start = id; saveJelly(id); markSeen(id); if (this.stage.id > 1) goToAct(1); else { this.start(); this.resume(); } };
+    const playAs = (id) => { TYPE_PICK.start = TYPE_PICK.reveal = id; saveJelly(id); markSeen(id); };   // the pick screen then opens on it, from the end screen's Try again
     const reveals = typeIds.map((id) => ({ jelly: true, name: CONTENT.jellies[id].name, need: CONTENT.jellies[id].about, mark: typeShown(id).mark, play: () => playAs(id), face: this.jellyFace?.(this.playerLook?.() || {}) }));
     this.ui.award([...reveals, ...earned.map((a) => ({ name: a.name, need: say(needText(requirement(a.key, a.id))), wear: () => this.onWear?.(a.key, a.id),
       face: this.jellyFace?.({ ...(this.playerLook?.() || {}), [a.key]: a.id }) }))]);

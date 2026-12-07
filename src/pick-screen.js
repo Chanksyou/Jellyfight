@@ -14,7 +14,7 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
-import { BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
+import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
 const VIEWS = 8;   // views of the jelly that make one full turn: the portrait fades from one to the next
 const shortName = (name) => name.replace(/\s+Jelly$/i, '');
@@ -317,7 +317,8 @@ export class TypePicker {
     }
     this.root.hidden = false;
     this.back.hidden = !onBack;
-    start = newJellies().at(-1) || start;   // opens on the newest jelly until it has been picked once
+    start = TYPE_PICK.reveal || newJellies().at(-1) || start;   // opens on the jelly just picked on a reveal, else the newest until it has been picked once
+    TYPE_PICK.reveal = null;
     this.index = Math.max(0, this.ids.indexOf(start));
     this.spin = 0;
     this.reorder();

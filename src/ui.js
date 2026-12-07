@@ -698,14 +698,14 @@ export class UI {
     el.innerHTML = `<div><p class="eyebrow">${a.jelly ? 'New jelly unlocked' : 'Golden award unlocked'}${list.length + this._awardShown > 1 ? ` · ${this._awardShown + 1} of ${list.length + this._awardShown}` : ''}</p>
       <div class="face">${a.jelly ? '<span class="q" aria-hidden="true">?</span>' : ''}${a.face ? `<img src="${a.face}" alt="">` : ''}</div>
       <h2>${esc(a.name)}</h2><p class="for">${esc(a.need)}</p>
-      <div class="btns">${a.jelly ? `<button class="ui-btn" data-play>Play as ${esc(a.name)}</button>` : '<button class="ui-btn" data-wear>Wear it now</button>'}<button class="ui-btn ui-btn--primary go" data-next>Continue</button></div></div>`;
+      <div class="btns">${a.jelly ? `<button class="ui-btn" data-play>Play as ${esc(a.name)} next</button>` : '<button class="ui-btn" data-wear>Wear it now</button>'}<button class="ui-btn ui-btn--primary go" data-next>Continue</button></div></div>`;
     this.modal.parentNode.appendChild(el);
     this.awardEl = el;
     sfx.award();
     const next = () => { this._awardShown++; this.award(rest); };
     el.onclick = (e) => {
       const b = e.target.closest('button');
-      if (b && 'play' in b.dataset) { sfx.tap(); this.award([]); this.close(); a.play(); }
+      if (b && 'play' in b.dataset) { sfx.tap(); a.play(); next(); }   // picks it for the next run and carries on: the end screen and its Submit are still to come
       else if (b && 'wear' in b.dataset) { sfx.tap(); a.wear(); b.disabled = true; b.innerHTML = `${icon('check')} Wearing it`; }
       else if (b) { sfx.tap(); next(); }
     };
