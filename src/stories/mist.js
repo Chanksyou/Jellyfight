@@ -147,7 +147,7 @@ story('mist/vents-thin-it-and-a-ride-pushes-it-out', {
     step(2);
     const riding = { r: holes[0].z, w: holes[0].w };
     traversal.bossMode = true;
-    step(90);
+    step(150);   // (past the ride's gust: --vent-gust-hold plus --vent-gust-ease, 2 s)
     const off = holes[0].w;
     traversal.bossMode = false;
     return ok(holes[0].x === v.x && first[0][3] > 0 && first[1][3] > 0 && first[2][3] > 0 && riding.r > r && riding.w >= first[0][3] && off === 0,

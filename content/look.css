@@ -1039,8 +1039,8 @@
   --vent-light-max: 1.2;
   --vent-light-tint: 0.5;      /* how far the air and ribbons take on the colour of the light where they are */
   --vent-calm-speed: 0.3;      /* Reduce effects: the streaks' speed, the ribbons hang still */
-  --vent-gust-hold: 0.4;       /* a ride: the vent gusts (streaks faster and brighter, ribbons pulled straight) for this long (s) */
-  --vent-gust-ease: 0.8;       /* then eases back over this long (s) */
+  --vent-gust-hold: 0.67;      /* a ride: the vent gusts (streaks faster and brighter, ribbons pulled straight) for this long (s) */
+  --vent-gust-ease: 1.33;      /* then eases back over this long (s) */
   --vent-gust-speed: 2;        /* how much faster than usual its streaks run at the gust's height (2: three times as fast) */
   --vent-off-time: 0.5;        /* vents off in a Boss fight: the air stops (and later starts again) over this long (s) */
   --vent-hum-reach: 0.3;       /* the air's soft hiss fades in within this far of a vent's edge (m) */

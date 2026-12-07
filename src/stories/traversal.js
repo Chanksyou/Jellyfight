@@ -103,3 +103,26 @@ story('traversal/force-fields-show', {
     return ok(shown === walls && walls > 0 && boss === run.bossWalls.length && fields.every((f) => f.userData.noCollide), { walls, shown, fields: fields.length, boss });
   },
 });
+// A vent ride takes 1 / 0.6 times its base time (CONFIG.player.ventRide, player.js launch): 40% slower than it was
+story('traversal/vent-ride-is-forty-percent-slower', {
+  about: 'Every act 1 vent ride lasts 1/0.6 times as long as at the old speed (1.8 to 2.6 s) and lands on the same spot.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { traversal, player } = G(), cfg = player.cfg, was = cfg.ventRide, rows = [];
+    const ride = (k, v) => {
+      cfg.ventRide = k;
+      fresh({ elites: false });
+      tp(v.x, 0.05, v.z, 0);
+      let frames = 0;
+      for (let i = 0; i < 400; i++) { G().GAME.step(1 / 60); if (player.flight) frames++; else if (frames) break; }
+      return { s: frames / 60, at: player.position.toArray() };
+    };
+    try {
+      for (const v of traversal.vents) {
+        const old = ride(1, v), now = ride(was, v);
+        rows.push({ vent: v.name, old: +old.s.toFixed(2), now: +now.s.toFixed(2), ratio: +(now.s / old.s).toFixed(2), apart: +Math.hypot(now.at[0] - old.at[0], now.at[2] - old.at[2]).toFixed(3) });
+      }
+    } finally { cfg.ventRide = was; }
+    return ok(Math.abs(was - 1 / 0.6) < 1e-9 && rows.every((r) => Math.abs(r.ratio - 1 / 0.6) < 0.05 && r.apart < 0.01 && r.now >= 1.7 && r.now <= 2.8), { rows });
+  },
+});

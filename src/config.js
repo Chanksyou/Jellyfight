@@ -22,6 +22,7 @@ export const CONFIG = {
     airAccel: 6,         // floaty jumps need good air control
     turnSpeed: 12,
     climbSpeed: 0.3,     // m/s up fabric
+    ventRide: 1 / 0.6,   // a vent ride takes this times its base time (player.js launch): 40% slower, 1.8 to 2.6 s
     airJumpMul: 0.85,    // a mid-air jump is a bit weaker than one from the ground
     // jump feel (platformer conventions: Mario's heavier fall, Celeste's buffer and coyote time)
     coyoteTime: 0.1,     // s after walking off an edge that a jump still works
