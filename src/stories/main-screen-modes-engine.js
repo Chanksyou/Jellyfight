@@ -1445,11 +1445,12 @@ story('engine/jelly-shadow-stays-readable-in-a-jump', {
   },
 });
 story('engine/each-bug-type-has-its-own-shadow-shape', {
-  about: 'Every bug model the game has gets its own cell in the shadow shapes picture (shadow-shapes.js), drawn from above at load, and no two are the same; a body that bends (the millipede) casts a spot under its links instead, so its shadow bends with it; this act\'s Elites and the Vacuum have cells of their own.',
+  about: 'Every bug model this act can send gets its own cell in the shadow shapes picture (shadow-shapes.js), drawn from above at load, and no two are the same; a body that bends (the millipede) casts a spot under its links instead, so its shadow bends with it; this act\'s Elites and the Vacuum have cells of their own.',
   setup() { fresh({ elites: false, lash: false, bubbles: false }); tp(2.6, 0.05, 2.6, 0.8); },
   async play() {
-    const S = G().shadows, sh = S.shapes, models = [...new Set(Object.values(TYPES).map((T) => T.model))];
+    const S = G().shadows, sh = S.shapes, models = [...new Set(G().enemies.warmed.map((k) => TYPES[k].model))];
     const chain = models.filter((m) => !sh.has(`bug:${m}`)), drawn = models.filter((m) => sh.has(`bug:${m}`));
+    const chainsLink = chain.every((m) => G().enemies.looks[m]().shadowLinks);   // a model with no cell is a chain of links
     const print = (c) => { let h = 0, ink = 0; for (let r = 0; r < 64; r++) for (let x = 0; x < 64; x++) { const v = sh.data[((c.v * 512 + r) * 512 + c.u * 512 + x) * 4]; ink += v; h = (h * 31 + v) >>> 0; } return { h, ink }; };
     const prints = drawn.map((m) => print(sh.cell(`bug:${m}`)));
     const distinct = new Set(prints.map((p) => p.h)).size, allInk = prints.every((p) => p.ink > 64 * 255 * 0.5);
@@ -1457,17 +1458,18 @@ story('engine/each-bug-type-has-its-own-shadow-shape', {
     step(20); S.update(0);
     const before = S.bugs.count - (S.jelly.visible ? 1 : 0);
     const elites = ['controller', 'mug', 'kettle'].filter((k) => sh.has(`proxy:${k}`)).length, vac = sh.has('proxy:Vacuum');
-    return ok(drawn.length >= 15 && distinct === drawn.length && allInk && chain.length === 1 && !!mil.shadowLinks && before >= 8 && elites === 3 && vac, { drawn: drawn.length, distinct, allInk, chain, spots: before, elites, vac });
+    return ok(drawn.length >= 4 && distinct === drawn.length && allInk && chainsLink && !!mil.shadowLinks && before >= 8 && elites === 3 && vac, { drawn: drawn.length, distinct, allInk, chain, spots: before, elites, vac });
   },
 });
 story('engine/shadow-shapes-are-built-at-load', {
-  about: 'The shadow shapes are drawn once at load: spawning every bug type in play draws no new shape and builds no new shader program or texture; the shadows stay one instanced draw.',
+  about: 'The shadow shapes are drawn once at load: spawning every bug type this act can send draws no new shape and builds no new shader program or texture; the shadows stay one instanced draw.',
   setup() { fresh({ elites: false, lash: false, bubbles: false }); tp(2.6, 0.05, 2.6, 0.8); },
   async play() {
     const S = G().shadows, r = G().APT.renderer, renders = S.shapes.renders;
     step(5);
     const programs = r.info.programs.length, textures = r.info.memory.textures;
-    Object.keys(TYPES).forEach((t, i) => spawn(t, near(0.1 + 0.05 * (i % 6), 0.1 * Math.floor(i / 6) - 0.2), { still: true }));
+    const kinds = G().enemies.warmed;
+    [...kinds, ...kinds, ...kinds].forEach((t, i) => spawn(t, near(0.1 + 0.05 * (i % 6), 0.1 * Math.floor(i / 6) - 0.2), { still: true }));
     step(30); S.update(0);
     const after = { renders: S.shapes.renders, programs: r.info.programs.length, textures: r.info.memory.textures };
     return ok(after.renders === renders && after.programs === programs && after.textures === textures && S.bugs.isInstancedMesh && S.bugs.count > 10, { renders, programs, textures, after, count: S.bugs.count });

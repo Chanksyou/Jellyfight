@@ -12,7 +12,7 @@ import { parse } from '../kdl.js';
 import { LOOK } from '../look.js';
 import { ENEMY_WORDS } from '../words.js';
 import { TIERS, WORK, WORK_BUDGET, attackClock, attackPuff, beginFrame, knobs, newAttack, roll } from '../attack-motion.js';
-import { G, fresh, holdJelly, near, offs, ok, spawn, step, stub, story, tp } from './kit.js';
+import { G, fresh, holdJelly, near, offs, ok, prebuilt, spawn, step, stub, story, tp } from './kit.js';
 
 // Each attack: the bug, where it starts (m from the jelly, along +x and +z), what says its attack has
 // begun, and the enemies.js method that tests the hit (`aim` names the point it tests, if it has one).
@@ -48,6 +48,7 @@ const rel = (p, e) => [mm(p.x - e.pos.x), mm(p.y - e.pos.y), mm(p.z - e.pos.z)];
 export function stage(a, { miss = false, dt = 1 / 60, hurt = false, touch = true } = {}) {
   // a page whose audio an earlier story woke changes the bugs' rolls: sounds draw pitch jitter from Math.random,
   // and a playing song gives the beat the on-beat bugs (Firefly, Cicada) wait for. So mute, and use the run's own beat
+  prebuilt([a.type]);   // as when the fixture was recorded: every kind built at load (its first build rolls Math.random)
   const real = Math.random, wasMuted = isMuted(), run = G().run, song = run.song;
   setMuted(true); run.song = null;
   Math.random = seededRandom(seedFor('bug-attack:' + a.id));

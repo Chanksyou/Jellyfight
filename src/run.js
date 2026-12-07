@@ -104,6 +104,19 @@ export function makeBoss(B, scene, enemies, fx, world, ctx = {}) {
   return new Boss(scene, enemies, fx, B, world, ctx);
 }
 
+// The bug kinds a stage can send, so a load builds only theirs (main.js warmUp): its night's waves, its
+// wasp nests, its boss's helpers (a boss class's static `bugs`), and what those bring (a word's `calls`:
+// hatch, brood). Guard story warm/every-bug-and-elite-comes-warm.
+export function stageBugs(stage) {
+  const kinds = new Set([
+    ...(stage.duration ? CONTENT.waves.bugs.filter((b) => b.act === stage.id).map((b) => b.id) : []),
+    ...(stage.nests ? ['nest'] : []),
+    ...(BOSSES[stage.boss?.kind]?.bugs || []),
+  ]);
+  for (const k of kinds) for (const w of TYPES[k]?.words || []) if (w.calls) kinds.add(w.calls);
+  return [...kinds];
+}
+
 const _lv = new THREE.Vector3(), _lw = new THREE.Vector3();   // scratch for the leave-on-kill flare
 let _steam = null;
 const STEAM = () => _steam || (_steam = new THREE.Color(LOOK.color('left-steam', '#f3d9b8')));   // glow.emit keeps the colour by reference: one that never changes

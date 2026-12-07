@@ -666,6 +666,7 @@ export const ENEMY_WORDS = {
     doc: 'When it dies, the bug named `what` takes its place: where it fell, facing the way it faced, as tough as it was (a parasite bursting out of its body).',
     args: ['what'],
     make: ([what]) => ({
+      calls: what,                          // (main.js warmUp builds what an act's bugs bring: run.js stageBugs)
       died(e, en) {
         const w = en.spawn(what, e.pos.clone(), e.maxHp / e.T.hp);
         w.root.rotation.y = e.root.rotation.y;
@@ -741,6 +742,7 @@ export const ENEMY_WORDS = {
     args: ['what'],
     props: { every: 5, max: 6 },
     make: ([what], p) => ({
+      calls: what,
       init(e) { e.broodT = p.every; },
       tick(e, c, en) {
         if (c.slow === 0) return;           // frozen or stunned: nothing comes out

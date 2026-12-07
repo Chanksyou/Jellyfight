@@ -59,7 +59,7 @@ import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
 import { UI } from './ui.js';
 import { initUiJuice } from './ui-juice.js';
-import { Run, makeBoss, DEV_KEY, devSession } from './run.js';
+import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
 import { CloudSave, showCode, keepStorage } from './cloud-save.js';
 import { price } from './cosmetics.js';
@@ -924,6 +924,7 @@ function frameBossCut() {
 const cutShake = new THREE.Vector3();
 
 const GAME = {
+  stage,            // the act (and scene) this page loaded and warmed (stories may swap run.stage)
   loadRooms,
   step(dt) {
     updateMusic(dt);
@@ -1184,7 +1185,10 @@ async function warmUp() {
   playBtn.textContent = 'Loading…';
   const mapped = enemies.nav?.build(nextTask);   // alongside the shaders building (the GPU's work leaves the CPU free)
   const P = player.position;
-  const kinds = Object.keys(TYPES), temp = [...kinds, kinds[0], kinds[0]].map((t, i) => {   // every bug, and two more to wear the hit flash and the acid melt
+  // every bug this act can send (run.js stageBugs), and four more to wear the frost, the chill, the hit flash and the acid melt
+  const kinds = stageBugs(stage), wear = kinds[0] || Object.keys(TYPES)[0];
+  enemies.warmed = kinds;
+  const temp = [...kinds, wear, wear, wear, wear].map((t, i) => {
     const e = enemies.spawn(t, P.clone().add(new THREE.Vector3(0.03 * i, 0.01, 0.06)));
     e.mesh.scale.setScalar(e.baseScale);
     e.face.scale.setScalar(e.baseScale);
@@ -1218,7 +1222,7 @@ async function warmUp() {
   const warmAdorn = ADORNMENTS.map(k => run.adorn.piece(k).group);
   warmAdorn.forEach(g => { g.visible = true; });
   run.evolutionReveal.warm(true);
-  run.elites.warm(true, P.clone().setY(P.y + 0.03));
+  run.elites.warm(true, P.clone().setY(P.y + 0.03), [...(stage.elites || []), ...(stage.decor || [])].map((s) => s.kind));   // this act's Elites only
   run.roomTreasures[0].show(P.clone(), 22);                // a treasure's chest and its timer ring
   const warmBubbles = [run.bubbles.mesh(), run.bubbles.mesh(run.bubbles.tint.gold)];   // the soap film (one program, one batch)
   warmBubbles.forEach((m) => { m.position.copy(P).setY(P.y + 0.03); m.scale.setScalar(0.01); });
@@ -1227,16 +1231,17 @@ async function warmUp() {
   const warmNode = run.bubbles.beams.node(P.clone());                    // and its crystals (Crystal Web, Afterimage)
   const warmFx = [new THREE.Mesh(run.bubbles.puddleGeo, run.bubbles.acidMat)];
   warmFx.forEach((m) => { m.position.copy(P); scene.add(m); });
-  temp[0].markT = temp[0].freezeT = 1;          // Sticky Note and Ice Cube looks (also warms enemies.frostMat instanced)
-  enemies.markLook(temp[0], 0);
-  temp[2].slowT = temp[2].chillT = 1;           // the slow ring and a chilled bug's ice crown
-  enemies.markLook(temp[2], 0);
-  temp.at(-2).mesh.traverse((o) => { if (o.isMesh) o.material = FLASH; });   // the hit flash / zap strobe, instanced
-  temp.at(-1).mesh.traverse((o) => { if (o.isMesh) o.material = fx.acid.gooMat; });   // an acid-finished bug melting (acid-looks.js)
+  const [frozen, chilled, flashed, melted] = temp.slice(-4);
+  frozen.markT = frozen.freezeT = 1;            // Sticky Note and Ice Cube looks (also warms enemies.frostMat instanced)
+  enemies.markLook(frozen, 0);
+  chilled.slowT = chilled.chillT = 1;           // the slow ring and a chilled bug's ice crown
+  enemies.markLook(chilled, 0);
+  flashed.mesh.traverse((o) => { if (o.isMesh) o.material = FLASH; });   // the hit flash / zap strobe, instanced
+  melted.mesh.traverse((o) => { if (o.isMesh) o.material = fx.acid.gooMat; });   // an acid-finished bug melting (acid-looks.js)
   // this act's boss (not in a scene before its stage door: the boss is through it, in the next scene's page)
   const warmBoss = stage.stageDoor ? null : makeBoss(stage.boss, scene, enemies, fx, world, { arena: ARENA, toughness: stage.toughness });
   warmBoss?.warm?.(true);                         // (and what only shows mid-fight: the Clog's acid)
-  // every model's shadow shape, drawn once from above (shadow-shapes.js): every bug, this act's Elites and its boss
+  // every model's shadow shape, drawn once from above (shadow-shapes.js): this act's bugs, its Elites and its boss
   systems.shadow.buildShapes(renderer, { looks: enemies.looks, models: kinds.map((t) => ({ name: TYPES[t].model || t, r: TYPES[t].r })), proxies: [...enemies.list.filter((e) => e.proxy).map((e) => e.proxy), warmBoss] });
   const spit = new THREE.Mesh(enemies.shotGeo, enemies.shotMat);
   spit.position.copy(P).setY(P.y + 0.03);
