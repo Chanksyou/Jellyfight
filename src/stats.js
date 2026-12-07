@@ -129,7 +129,6 @@ export function fireRateMult(rawMult) {
 
 // Focus: every third pick of the same card counts double (picks: how many times it was taken this run)
 export const FOCUS_EVERY = 3;
-export const FOCUS_KEY = 'jellyrun.focus';   // set once a Focus pick has been taken: the hint under the cards stops
 export const isFocus = (picks = 0) => picks % FOCUS_EVERY === FOCUS_EVERY - 1;
 export const focused = (card) => ({ ...card, amount: card.amount * 2 });
 

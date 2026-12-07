@@ -770,7 +770,7 @@ story('treasures/pause-lists-what-you-carry', {
     return ok(shown && run.level === 1
       && trophy.includes('Little Trophy') && trophy.includes('+0.25 / +5 Attack damage') && !trophy.includes('So far:')
       && lemon.includes('×2') && lemon.includes('+2 Attack damage')
-      && pin.includes('Level 2') && pin.includes('pierce up to 8') && !pin.includes('pierce up to 4') && pin.includes('Next level: Attacks pierce up to 12')
+      && pin.includes('Level 2') && pin.includes('pierce up to 8') && !pin.includes('pierce up to 4') && !pin.includes('Next level')
       && clip.includes('Now: +0 Tentacle damage, from 0 Levels gained') && clip.includes('at Level 2'),
     { shown, trophy, lemon, pin, clip });
   },
