@@ -981,7 +981,7 @@ export function newMods() {
     adorn: [],                       // adorn: extra pieces on the jelly (src/adornments.js)
     owners: {},                      // which treasure/evolution set mouse, reflect, deathSave, rebirth (the HUD's timer faces)
     eliteDamage: 1,                  // elite-damage: hits on Elites and the boss do this much
-    statusDamage: [SHATTER],         // status-damage: { status, more, by, elites, perStack, thaw } (enemies.js)
+    statusDamage: [SHATTER],         // status-damage: { status, more, by, elites, perStack, after, thaw } (enemies.js)
     statusTaken: [],                 // status-taken: { status, less } (run.js)
     killsOf: [],                     // on-kill-of: { status, by, effects } (run.js onKill)
     nth: [],                         // nth-attack: { every, random, effects } (bubbles.js volley, combat.js fire)
@@ -1634,15 +1634,16 @@ export const TREASURE_WORDS = {
     },
   },
   'status-damage': {
-    doc: 'Hits (not damage over time) on a bug that is `status` do `more` (0.5 = 50%) extra damage, plus `per-stack` for each of its stacks. `by` names what must deal the hit (all, bubble, tentacle, splash or an Element); `elites=#true` counts Elites and the boss too, and `bugs=#false` leaves ordinary bugs out; `thaw=#true` (frozen only) shatters the ice: the hit ends the freeze. `blast` (m): the hit also bursts in a Blast that round, hurting every other bug in it for `blast-dmg` of the hit. Copies add.',
+    doc: 'Hits (not damage over time) on a bug that is `status` do `more` (0.5 = 50%) extra damage, plus `per-stack` for each of its stacks. `by` names what must deal the hit (all, bubble, tentacle, splash or an Element); `elites=#true` counts Elites and the boss too, and `bugs=#false` leaves ordinary bugs out; `after` (poisoned only): only once its Poison has run that many seconds (a re-hit keeps the count); `thaw=#true` (frozen only) shatters the ice: the hit ends the freeze. `blast` (m): the hit also bursts in a Blast that round, hurting every other bug in it for `blast-dmg` of the hit. Copies add.',
     args: ['status'],
-    props: { more: 0.5, by: 'all', elites: false, bugs: true, 'per-stack': 0, thaw: false, blast: 0, 'blast-dmg': 0.5 },
+    props: { more: 0.5, by: 'all', elites: false, bugs: true, 'per-stack': 0, after: 0, thaw: false, blast: 0, 'blast-dmg': 0.5 },
     make: ([s], p) => {
       const st = status(s, 'status-damage'), b = by(p.by, 'status-damage');
       if (p.thaw && st !== 'frozen') throw new Error('status-damage: thaw=#true only goes with "frozen"');
       if (!p.bugs && !p.elites) throw new Error('status-damage: bugs=#false needs elites=#true (or it counts nothing)');
+      if (!(p.after >= 0) || (p.after > 0 && st !== 'poisoned')) throw new Error('status-damage: after= is 0 or more, and only goes with "poisoned"');
       if (!(p.blast >= 0 && p['blast-dmg'] > 0)) throw new Error('status-damage: blast= must be 0 or more and blast-dmg= above 0');
-      return (m) => { m.statusDamage.push({ status: st, more: p.more, by: b, elites: p.elites, bugs: p.bugs, perStack: p['per-stack'], thaw: p.thaw, blast: p.blast, blastDmg: p['blast-dmg'] }); };
+      return (m) => { m.statusDamage.push({ status: st, more: p.more, by: b, elites: p.elites, bugs: p.bugs, perStack: p['per-stack'], after: p.after, thaw: p.thaw, blast: p.blast, blastDmg: p['blast-dmg'] }); };
     },
   },
   'status-taken': {

@@ -98,6 +98,7 @@ export class Bubbles {
     Object.assign(this, { scene, enemies, fx, world });
     enemies.statuses.burning = (e) => { const f = this.burning.get(e); return f?.t > 0 ? f.n : 0; };   // its Burn stacks (status-damage & co.: words.js STATUSES)
     enemies.statuses.poisoned = (e) => { const f = this.poisoned.get(e); return f?.t > 0 ? f.n : 0; };  // its Poison stacks
+    enemies.statusAge = { poisoned: (e) => { const f = this.poisoned.get(e); return f?.t > 0 ? f.age : 0; } };   // how long its Poison has run, a re-hit keeping it (status-damage after=)
     this.list = [];
     this.pool = [];
     this.statePool = [];
@@ -1330,6 +1331,7 @@ export class Bubbles {
     const E = this.enemies, c = this._c, every = this.looks.pz.every;
     for (const [e, f] of this.poisoned) {
       if (e.dead || (f.t -= dt) <= 0) { this.poisoned.delete(e); continue; }
+      f.age += dt;
       if ((f.tick -= dt) <= 0) {
         f.tick = 0.5; sfx.acidSizzle();
         bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * 0.5, color: '#9dffc8', source: 'poison' });
@@ -1548,7 +1550,7 @@ export class Bubbles {
   // given with (Attack damage x 4.5), ep: the Poison attack's numbers
   poison(e, pw, ep = null, n = 1) {
     const had = this.poisoned.get(e), live = had?.t > 0, most = Math.max(1, Math.round(ep?.poisonStacks ?? 5));
-    this.poisoned.set(e, { t: ep?.poisonTime ?? 5, n: Math.min(most, (live ? had.n : 0) + n), dps: pw * ELEMENT.poison * (ep?.poison ?? 1), pw, ep, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0 });
+    this.poisoned.set(e, { t: ep?.poisonTime ?? 5, n: Math.min(most, (live ? had.n : 0) + n), dps: pw * ELEMENT.poison * (ep?.poison ?? 1), pw, ep, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0, age: live ? had.age : 0 });
   }
 
   // Poison Rain (the blob word): `count` of your Poison blobs fall from above on as many bugs within `range` of you
@@ -1567,14 +1569,15 @@ export class Bubbles {
 
   // split-on-hit: a shot that hit splits into smaller ones fanned out ahead, missing the bug it hit
   split(b, S) {
-    const dir = this._dir.copy(b.vel).normalize(), rad = S.angle * Math.PI / 180;
+    const dir = this._dir.copy(b.vel).normalize(), rad = S.angle * Math.PI / 180, ways = [];
     for (let k = 0; k < S.count; k++) {
       const a = S.count > 1 ? (k / (S.count - 1) - 0.5) * rad : 0;
       const half = this.shoot(b.m.position, null, { size: b.r / RADIUS * 0.75, dmg: b.dmg * S.dmg, pw: b.pw, golden: b.golden, elems: [...b.elems], tint: b.tint, ep: b.ep, pierce: 1, speed: b.speed / SPEED, range: b.range, dir: dir.clone().applyAxisAngle(_yAxis, a), split: true, skip: b.hit });   // (a beam's halves land at once: split and skip say so first)
-      half.split = true; half.homing = false;
+      half.split = true; half.homing = false; ways.push(half.vel.clone().normalize());
       for (const e of b.hit) half.hit.add(e);
       half.pierce += b.hit.size;
     }
+    if (b.tint === 'poison') this.looks.splitBurst(b.m.position, ways, b.r);   // Split Blob: it bursts into two
   }
 
   // six droplets thrown from a ring round the pop, across the way it flew (twice that on the pick screen's stage)

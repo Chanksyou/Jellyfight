@@ -409,6 +409,38 @@ export class BubbleLooks {
     if (this.fx.showcase) this.fx.puff(_p.copy(pos).add(_v.set((Math.random() - 0.5) * r, r * 0.7, (Math.random() - 0.5) * r)), Math.random() < 0.5 ? P.blob : P.deep, r * 0.22, 0.6, 0.3);   // (the pick screen's stage: green fumes off it too)
   }
 
+  // Toxic Cloud (gadgets.js cloud): the puddle the gas settles into on the floor, one bubble rising off it, and the pulse each time it
+  // re-Poisons the bugs inside (a bright flash, a ring on the floor out to its edge, bubbles welling up)
+  cloudPuddle(pos, r, floor) { this.fx.splat(_p.set(pos.x, floor, pos.z), this.pz.deep.getHex(), r * 0.9, 'splash'); }
+  cloudBubble(pos, r, floor) {
+    const a = Math.random() * Math.PI * 2, d = r * Math.sqrt(Math.random()), P = this.pz, up = Math.max(0.01, pos.y + r * 0.4 - floor);
+    this.fx.glow.emit(_p.set(pos.x + Math.cos(a) * d, floor + 0.004, pos.z + Math.sin(a) * d), Math.random() < 0.5 ? P.bright : P.gas, r * 0.09, r * 0.14, 0.7, 0.9, _a.set(0, up / 0.7, 0), 0);
+  }
+  cloudPulse(pos, r, floor) {
+    const P = this.pz, glow = this.fx.glow;
+    glow.emit(pos, P.bright, r * 0.5, r * 1.1, 0.25, 0.55);
+    this.fx.ring(_p.set(pos.x, floor + 0.004, pos.z), P.gas.getHex(), r, 0.4);
+    if (this.fx.low()) return;
+    for (let k = 0; k < LOOK.num('poison-cloud-pulse-bubbles', 7); k++) this.cloudBubble(pos, r, floor);
+  }
+  // Burst Sac (gadgets.js passStacks): a glob of Poison on its way from the dead bug to one it infects (one glow a frame along its arc),
+  // and where it lands
+  globTrail(p, r) {
+    const P = this.pz;
+    this.fx.glow.emit(p, P.blob, r, r * 0.3, 0.22, 1);
+    this.fx.glow.emit(p, P.bright, r * 0.45, r * 0.15, 0.1, 1);
+  }
+  // Split Blob (bubbles.js split): the blob bursts at the hit as two, a flash and a ring, and a spray of green thrown out along each half's way
+  splitBurst(pos, dirs, r) {
+    const P = this.pz, glow = this.fx.glow;
+    glow.emit(pos, P.bright, r * 1.2, r * 3.2, 0.2, 0.9);
+    this.fx.ring(pos, P.blob.getHex(), r * 3.2, 0.3);
+    for (const d of dirs) for (let k = 0; k < (this.fx.low() ? 2 : 5); k++) {
+      _v.copy(d).multiplyScalar(r * (7 + Math.random() * 7)); _v.x += (Math.random() - 0.5) * r * 3; _v.y += (Math.random() - 0.2) * r * 3; _v.z += (Math.random() - 0.5) * r * 3;
+      glow.emit(pos, k % 2 ? P.blob : P.bright, r * 0.5, r * 0.15, 0.35 + Math.random() * 0.15, 1, _v, 0.6);
+    }
+  }
+
   // the acid puddle splashing down: a ring of drops thrown out to its edge and a bright splat
   puddleSplat(pos, r) {
     const glow = this.fx.glow;
