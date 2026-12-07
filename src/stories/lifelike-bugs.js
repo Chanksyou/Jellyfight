@@ -175,6 +175,8 @@ story('bugs/head-up-never-sinks-a-body-into-the-floor', {
       enemies.kill(e, true);
     }
     return ok(Object.keys(lows).length >= 3 && !('millipede' in lows) && Object.values(lows).every((v) => v < 1.2), lows);
+  },
+});
 
 // Jelly spots to try for a wall (the apartment's corners and edges in act 1's living room)
 const SPOTS = [[1.2, 1.2], [1.2, 3.0], [3.2, 1.0], [5.0, 1.2], [5.0, 3.0], [3.2, 5.0], [1.2, 5.0], [5.0, 5.0], [2.2, 2.2], [4.2, 4.2]];
