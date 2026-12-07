@@ -205,12 +205,13 @@ story('act4/vents-stand-where-the-layout-puts-them', {
 });
 
 // A ride lifts the camera over furniture it never sees from the floor. The load draws the whole room
-// once into the buffer play draws into (uploadAll in main.js): a GPU readies each kind of surface per
+// once into the buffer play draws into (uploadAll in main.js, and again on a switch between Medium and High): a GPU readies each kind of surface per
 // kind of buffer, so one drawn only into a stand-in cost a long frame the first time a ride showed it.
 // Here every draw a ride makes into play's buffer must be one the warm-up made there too (a piece the
 // camera faded before the ride is the see-through fades' own business: camera.js, held still in a ride).
-function ridesDrawNothingNew() {
-  const { GAME, APT, gfx, traversal, player, tpc } = G(), R = APT.renderer, target = gfx.sceneTarget();
+// The warm set comes from a switch between Medium and High (gfx.onRewarm), the rides then play on that tier.
+async function ridesDrawNothingNew() {
+  const { GAME, APT, gfx, traversal, player, tpc } = G(), R = APT.renderer, was = gfx.choice;
   const kind = (g, m, o) => [R.properties.get(m).currentProgram?.id, m.blending, m.side, m.transparent, m.depthTest, m.depthWrite, m.colorWrite,
     o.isInstancedMesh, o.isPoints, o.isLine, Object.keys(g.attributes).sort().join()].join('|');
   const inRoom = (o) => { if (o.isBatchedMesh) return true; for (; o; o = o.parent) if (o === APT.root) return true; return false; };   // the furniture (the jelly's own looks are warmed by their own warm())
@@ -218,13 +219,14 @@ function ridesDrawNothingNew() {
   const names = new Map(), real = R.renderBufferDirect;   // (patched by hand: fresh() takes a stub() back off)
   R.renderBufferDirect = function (camera, scene, g, m, o) {
     const r = real.apply(this, arguments);
-    if (into && (into === warm || player.flight) && !tpc._fades.has(o) && inRoom(o) && R.getRenderTarget() === target) { const k = kind(g, m, o); into.add(k); names.set(k, o.name || o.parent?.name); }
+    if (into && (into === warm || player.flight) && !tpc._fades.has(o) && inRoom(o) && R.getRenderTarget() === gfx.sceneTarget()) { const k = kind(g, m, o); into.add(k); names.set(k, o.name || o.parent?.name); }
     return r;
   };
   const warm = new Set(), cold = [], rides = [];
   try {
     into = warm;
-    GAME.warm();
+    gfx.setQuality(gfx.quality === 'high' ? 'medium' : 'high');
+    await gfx.ready;
     for (const v of traversal.vents) {
       into = null;
       fresh({ elites: false, bubbles: false, lash: false });
@@ -243,9 +245,12 @@ function ridesDrawNothingNew() {
       for (const k of into) if (!warm.has(k)) cold.push([v.name, names.get(k), k]);
     }
   } finally { R.renderBufferDirect = real; }
-  return ok(warm.size > 0 && rides.every(([, f]) => f > 20) && !cold.length, { tier: gfx.quality, target: !!target, warm: warm.size, rides, cold: cold.slice(0, 12), coldCount: cold.length });
+  const tier = gfx.quality, target = !!gfx.sceneTarget();
+  gfx.setQuality(was);
+  await gfx.ready;
+  return ok(warm.size > 0 && target && rides.every(([, f]) => f > 20) && !cold.length, { tier, target, warm: warm.size, rides, cold: cold.slice(0, 12), coldCount: cold.length });
 }
-const RIDES = { about: 'Every vent ride draws, into the buffer play draws into, only kinds of surface the load already drew there, so no first ride stalls a frame.', setup() {}, play: ridesDrawNothingNew };
+const RIDES = { about: 'After a switch between Medium and High, every vent ride draws, into the buffer play draws into, only kinds of surface the switch\'s warm-up already drew there, so no first ride stalls a frame.', setup() {}, play: ridesDrawNothingNew };
 story('vents/rides-draw-nothing-new', RIDES);
 story('phone/vent-rides-draw-nothing-new', { ...RIDES, phone: true });
 for (const act of [2, 3]) story(`act${act}/vent-rides-draw-nothing-new`, { ...RIDES, act });

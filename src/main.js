@@ -962,7 +962,6 @@ const GAME = {
     systems.debug.update(dt);
   },
   render() { systems.render.update(); },
-  warm: () => uploadAll(),   // everything drawn once into play's own buffer, as the load does (stories check a ride draws nothing it didn't)
   // build what the scene needs for the graphics in use (stories count new shaders with it)
   compile() { const was = renderer.getRenderTarget(); renderer.setRenderTarget(drawnInto()); try { return renderer.compile(scene, camera, scene); } finally { renderer.setRenderTarget(was); } },
 };
