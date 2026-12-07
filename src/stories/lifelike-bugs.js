@@ -1,7 +1,7 @@
 // Act 2 and 3 bugs move like the real insects (the lifelike-bugs plan): looks and gaits only, no attack, damage or speed change.
 import { CONTENT } from '../content.js';
 import * as THREE from 'three';
-import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub } from './kit.js';
+import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub, tp } from './kit.js';
 
 // The chase word's own output, stepped by hand with nothing in the way: seconds for a bug starting `from` m from a still jelly to get within 0.4 m of it, and the largest turn of its direction away from straight at the jelly.
 function closing(type, from = 2) {
@@ -175,5 +175,38 @@ story('bugs/head-up-never-sinks-a-body-into-the-floor', {
       enemies.kill(e, true);
     }
     return ok(Object.keys(lows).length >= 3 && !('millipede' in lows) && Object.values(lows).every((v) => v < 1.2), lows);
+
+// Jelly spots to try for a wall (the apartment's corners and edges in act 1's living room)
+const SPOTS = [[1.2, 1.2], [1.2, 3.0], [3.2, 1.0], [5.0, 1.2], [5.0, 3.0], [3.2, 5.0], [1.2, 5.0], [5.0, 5.0], [2.2, 2.2], [4.2, 4.2]];
+
+story('bugs/spider-arrives-down-a-wall', {
+  about: 'A House spider with a wall arrival starts clinging head-down to a wall 30 to 50 cm up, on floor the map reaches, comes down at its climbing speed in 2 to 4 s without ever starting an attack, can be hit on the way, and ends on the floor walking (not climbing).',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, run } = G();
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    stub(run, 'inStage', () => true);
+    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 1);
+    let pos = null, tries = 0;
+    for (const [x, z] of SPOTS) {
+      tp(x, 0.05, z, 0); step(20); holdJelly();
+      for (let i = 0; i < 12 && !pos; i++, tries++) pos = run.arriveFrom('spider', { near: 0.3, far: 1, cover: 1, vents: 0, firstRun: 0 });
+      if (pos?.wall) break; pos = null;
+    }
+    if (!pos) return ok(false, { error: 'no wall found', tries });
+    const e = spawn('spider', pos, { hp: 1e7 }); enemies.startDescent(e, pos.wall);
+    const high = e.pos.y - pos.wall.floor, reach = enemies.nav.distAt(pos.wall.x, pos.wall.floor, pos.wall.z, e.r);
+    let attacked = false, hp = e.hp, down = 0, last = e.pos.y;
+    enemies.applyDamage(e, 1000);
+    step(60 * 5, () => {
+      if (e.atk && e.atk.phase !== 'idle' || (e.state !== 'approach' && e.climb)) attacked = true;
+      if (!e.climb) return true;
+      if (e.pos.y > last + 1e-6) attacked = true;
+      last = e.pos.y; down += 1 / 60;
+      return false;
+    });
+    const out = { high: +high.toFixed(2), reach, attacked, climbSeconds: +down.toFixed(1), y: e.pos.y - pos.wall.floor, grounded: e.grounded, climbing: !!e.climb, hit: hp - e.hp, tries };
+    enemies.kill(e, true);
+    return ok(high >= 0.29 && high <= 0.51 && reach < Infinity && !attacked && down > 1.5 && down < 4 && !out.climbing && Math.abs(out.y) < 0.02 && out.hit > 0, out);
   },
 });

@@ -54,8 +54,10 @@ import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } fr
 import { balanceChanges } from './balance-editor.js';
 import { loadLayout } from './layout.js';
 import { actParts, SEASON } from './score.js';
+import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
+const WALL_TRIES = 60;   // floor spots a wall arrival tries (each looks for a wall beside it)
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
 const _foot = new THREE.Vector3();   // scratch: a step's sparkle at the feet, a milestone's burst at the bell
@@ -1104,6 +1106,7 @@ export class Run {
       const e = this.enemies.spawn(type, pos, this.stage.toughness || 1);
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
+      if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
       if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);   // it notices you first (a first run's bugs don't wait)
     }
   }
@@ -1136,6 +1139,15 @@ export class Run {
       return null;
     }
     const out = new THREE.Vector3();
+    // a bug that climbs (its `wall` share) comes down a wall instead, in view: it starts partway up the wall beside a floor spot a walk off, and `startDescent` walks it down
+    if (T.wallShare && nav.climb && Math.random() < T.wallShare) {
+      const wall = {};
+      if (nav.spot(T.r, A.near, A.far, false, (x, y, z) => nav.climb.wallFace(x, y, z, T.r, wall), out, WALL_TRIES)) {
+        out.set(wall.x, wall.floor + WALL_START_HEIGHT[0] + Math.random() * (WALL_START_HEIGHT[1] - WALL_START_HEIGHT[0]), wall.z);
+        out.wall = wall;
+        return out;
+      }
+    }
     // a floor vent some of the time: the nearest few that fit, at random
     if (Math.random() < A.vents) {
       const vents = (this.traversal.bossMode ? [] : this.traversal.vents).filter((v) => { const d = nav.distAt(v.x, v.y, v.z, T.r); return d >= A.near && d <= A.cover && unseen(v.x, v.y, v.z); });
