@@ -4,9 +4,11 @@
 //
 // After one tap (a browser needs a gesture, and it lifts the iOS 30 fps limit on a frame), each moment
 // is set up the way tools/perf-phone.mjs sets it up (the shared table in src/bench-moments.js), settles
-// for 2 s and is measured for 8 s with the camera turning once round the jelly. The bench draws every
-// frame itself: the game's frame cap and the governor are left out (their state untouched), and the
-// pixel ratio is held at the top of its range. Then the busiest moment plays again once per switch:
+// for 2 s and is measured for 8 s with the camera turning once round the jelly. The bench draws its
+// frames itself: the game's frame cap and the governor are left out (their state untouched), and the
+// pixel ratio is held at the top of its range. It draws at most 60 a second, a phone's highest cap: a
+// screen that switches to 120 Hz mid-bench would otherwise ask for twice the frames and read as a slower
+// game (each moment's `hz` says how fast the screen called back). Then the busiest moment plays again once per switch:
 // bloom off, pixel ratio 1.0, lamps off, AO off, and Low. Last, the headroom ladder: the busiest moment drawn at
 // ever higher cost (pixel ratio 1.5 up to 3, then the scene drawn 2 to 4 times a callback) until a step no
 // longer holds the browser's callback rate. A phone that holds 60 reports 16.7 ms for everything, so this is
@@ -16,9 +18,10 @@ import * as K from './stories/kit.js';
 import { MOMENTS, PAGES, busiest, pageFor } from './bench-moments.js';
 import { experimentQuery, experimentWords } from './experiments.js';
 import { currentAct, currentScene, goToAct, nav } from './stages.js';
+import { FramePacer } from './pacing.js';
 
 const G = window;
-const SETTLE = 2, SECS = 8, STEP_SETTLE = 1, STEP_SECS = 3;
+const SETTLE = 2, SECS = 8, STEP_SETTLE = 1, STEP_SECS = 3, FPS = 60;
 const median = (a, k = 0.5) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(k * s.length))].toFixed(2); };
 const share = (a, ms) => (a.length ? +(a.filter((x) => x > ms).length / a.length).toFixed(3) : null);
 const page = () => pageFor(currentAct(), currentScene());
@@ -84,15 +87,19 @@ async function environment(R, timer) {
 async function measure(name, setup, { settle, secs, timer, repeat = 1 }) {
   try { setup({ K, G, nav }); } catch (e) { return { name, error: String(e?.message || e) }; }
   G.run.devRun();
-  const R = G.APT.renderer, f = [], stepMs = [], renderMs = [], calls = [], tris = [], gpu = [];
+  const R = G.APT.renderer, f = [], stepMs = [], renderMs = [], draws = [], tris = [], gpu = [];
   const yaw0 = G.tpc.yaw;
-  let t0 = null, last = null, hidden = false;
+  let t0 = null, last = null, lastCall = null, hidden = false;
+  const pacer = new FramePacer({ fps: FPS }), calls = [];
   const away = () => { hidden = true; };
   document.addEventListener('visibilitychange', away);
   let error = null;
   await new Promise((done) => {
     const tick = (now) => { try { frame(now); } catch (e) { error = String(e?.message || e); timer?.abort(); done(); } };   // a frame that throws ends the moment, not the bench
     const frame = (now) => {
+      if (lastCall !== null && t0 !== null && now - t0 >= settle) calls.push(now - lastCall);
+      lastCall = now;
+      if (!pacer.due(now)) { requestAnimationFrame(tick); return; }   // a 120 Hz screen: every other callback
       t0 ??= now;
       const t = (now - t0) / 1000, on = t >= settle;
       if (on && last !== null) f.push(now - last);
@@ -102,7 +109,7 @@ async function measure(name, setup, { settle, secs, timer, repeat = 1 }) {
       const a = performance.now(); G.GAME.step(dt);
       const b = performance.now(); timer?.begin(); G.GAME.render(); for (let k = 1; k < repeat; k++) G.GAME.render(); timer?.end(on ? gpu : null);
       const c = performance.now();
-      if (on) { stepMs.push(b - a); renderMs.push(c - b); calls.push(G.gfx.frameInfo.calls); tris.push(G.gfx.frameInfo.triangles); }
+      if (on) { stepMs.push(b - a); renderMs.push(c - b); draws.push(G.gfx.frameInfo.calls); tris.push(G.gfx.frameInfo.triangles); }
       timer?.poll();
       if (t >= settle + secs) done(); else requestAnimationFrame(tick);
     };
@@ -113,8 +120,8 @@ async function measure(name, setup, { settle, secs, timer, repeat = 1 }) {
   return {
     name, frames: f.length, ms: median(f), p95: median(f, 0.95), over33: share(f, 33.4), over50: share(f, 50),
     stepMs: median(stepMs), stepP95: median(stepMs, 0.95), renderMs: median(renderMs), renderP95: median(renderMs, 0.95),
-    gpuMs: median(gpu), gpuP95: median(gpu, 0.95), gpuFrames: gpu.length,
-    draws: median(calls), drawsMax: calls.length ? Math.max(...calls) : null, tris: median(tris), trisMax: tris.length ? Math.max(...tris) : null,
+    gpuMs: median(gpu), gpuP95: median(gpu, 0.95), gpuFrames: gpu.length, hz: calls.length ? Math.round(1000 / median(calls)) : null,
+    draws: median(draws), drawsMax: draws.length ? Math.max(...draws) : null, tris: median(tris), trisMax: tris.length ? Math.max(...tris) : null,
     canvas: `${canvas.width}x${canvas.height}`, ratio: R.getPixelRatio(), tier: G.gfx.quality, ...(hidden ? { interrupted: true } : {}), ...(error ? { error } : {}),
   };
 }
@@ -167,7 +174,7 @@ export async function runBench({ settle = SETTLE, secs = SECS, only = null, swit
     }
     if (headroom) {
       status(`${out.moments.length + 1} of ${total}: ${b}, headroom`);
-      out.ladder = await ladder(MOMENTS[p][b], out.env.raf?.ms || 16.7, timer, top, (n) => status(`${out.moments.length + 1} of ${total}: ${b}, headroom (${n})`), headroom);
+      out.ladder = await ladder(MOMENTS[p][b], Math.max(1000 / FPS, out.env.raf?.ms || 0), timer, top, (n) => status(`${out.moments.length + 1} of ${total}: ${b}, headroom (${n})`), headroom);
     }
   } finally {
     K.restore();
