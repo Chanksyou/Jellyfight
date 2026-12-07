@@ -37,6 +37,28 @@ export function toggleFavJelly(id) {
   return on;
 }
 
+// Jelly types the player has met: shown in a reveal or picked once (the pick screen's "New" pip is an open type not in
+// here). The first read on a save that has none marks every open type, so an older save gets no reveal for what it owns
+// (run.start reads it before any run can unlock one).
+export const SEEN_JELLIES_KEY = 'jellyrun.seenJellies';
+export function seenJellies() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEEN_JELLIES_KEY));
+    if (Array.isArray(raw)) return new Set(raw);
+  } catch {}
+  const all = new Set(openTypes());
+  try { localStorage.setItem(SEEN_JELLIES_KEY, JSON.stringify([...all])); } catch {}
+  return all;
+}
+export function markSeen(id) {
+  const seen = seenJellies();
+  if (seen.has(id)) return;
+  seen.add(id);
+  try { localStorage.setItem(SEEN_JELLIES_KEY, JSON.stringify([...seen])); } catch {}
+}
+// the open types not met yet, in content order
+export const newJellies = () => { const seen = seenJellies(); return openTypes().filter((id) => !seen.has(id)); };
+
 // The jelly a new run starts as
 export const startingJelly = () => (CONTENT.jellies[TYPE_PICK.start] ? TYPE_PICK.start : 'normal');
 
