@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v862 makes Poison's Splatter burst 100% wider, and Contagion spread a Poison stack to bugs within 5 cm of a Poisoned bug instead of only touching ones.
+
 v861 moves Dendi out of his cardboard box onto the cat scratcher pad in Acts 1 and 4, and tucks his sleeping paws and tail flush so he rests on the scratcher without clipping.
 
 v860 fixes Popcorn not splitting when the Normal jelly owns a Bobby Pin: any bubble that goes on through the bug it hit (Bobby Pin, Wobble, Bubble Ring's big bubble, Upside-down Jelly's pierce) now splits into 3 at that first hit, once, instead of only when it pops on its last bug.
