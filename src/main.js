@@ -338,6 +338,7 @@ if (stage.details === 'bathroom') {   // after the collision world: decoration o
 const catHome = !ARENA && EXPERIMENTS.ambient !== 0 ? stage.cat : null;
 const dendi = addDendi(scene, catHome ? new THREE.Vector3(...catHome.at) : new THREE.Vector3(), catHome?.yaw || 0,
   { hidden: !catHome, asleep: !!catHome, calm: () => juice.calm || fx.reducedMotion.matches });
+if (catHome) world.addCollider(dendi.collider, false);
 if (APT.bakedAO || APT.bakedLight || stage.sun) shadeWithBakedAO(APT.root);   // corners shadowed from the bake (baked-ao.js): Low and Medium skip N8AO; the patch also lights a stage's sun and the shell's baked light (baked-light.js)
 const raining = !!stage.rain && !ARENA && EXPERIMENTS.ambient !== 0;   // rain on the windows (rain.js): act 1 only
 if (raining) addRain(APT.root);   // (after the bake's patch, which it wraps)
