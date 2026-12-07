@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bus, PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
-import { BASE_STATS, applyCard, cardAmount, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText } from '../stats.js';
+import { BASE_STATS, applyCard, cardAmount, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText } from '../stats.js';
 import { jellyStats } from '../jelly-types.js';
 import { sfx } from '../sfx.js';
 import { G, V, fresh, give, holdJelly, near, ok, record, restore, spawn, spy, startVacuum, steadyBugs, step, story, stub, tp } from './kit.js';
@@ -387,6 +387,36 @@ story('progression/range-card-stretches-tentacle-reach', {
     const other = { ...BASE_STATS }; applyCard(other, { stat: 'fireRate', amount: 12 });
     const grew = Math.abs(s.reach - BASE_STATS.reach * 1.2) < 1e-9 && Math.abs(s.range - BASE_STATS.range * 1.2) < 1e-9;
     return ok(grew && other.reach === BASE_STATS.reach && cardText(card) === '+20% Range', { reach: s.reach, text: cardText(card) });
+  },
+});
+story('progression/fire-rate-scaling', {
+  about: 'Fire rate cards and Kitchen Timer scale off each starting jelly\'s own base Fire rate, taper above 2.5x toward 4x, floor at 0.25x, and multiply with attack-scale afterward.',
+  setup() {},
+  play() {
+    const close = (a, b) => Math.abs(a - b) < 1e-6;
+    // Per-jelly card scaling: Prism (0.75/s) and Lightning (2.2/s) both get +12% of their own base
+    fresh({ types: 'prism', elites: false, bubbles: false, lash: false });
+    const pRun = G().run, p0 = pRun.baseStats.fireRate;
+    applyCard(pRun.stats, { stat: 'fireRate', amount: 12 }, pRun.baseStats);
+    const prismCard = close(pRun.S.fireRate, p0 * 1.12);
+    // Kitchen Timer (+2% every 12 kills) scales off Prism's own base rate
+    give('stopwatch');
+    for (let i = 0; i < 12; i++) bus.emit('enemy_killed', { type: 'roach', pos: near(0.05, 0, 0.02), floor: G().player.position.y, r: 0.02, xp: 0 });
+    const prismTimer = close(pRun.S.fireRate, p0 * 1.14);
+    // Floor at 0.25x, linear at 2.5x, soft cap above 2.5x approaching 4x, attack-scale multiplies after
+    pRun.stats.fireRate = -p0;
+    const floored = close(pRun.S.fireRate, p0 * 0.25);
+    pRun.stats.fireRate = p0 * 4;   // +300% raw -> 2.5 + 1.5*1.5/(1.5+1.5) = 3.25x
+    const soft = close(pRun.S.fireRate, p0 * fireRateMult(4.02));   // +2% from Kitchen Timer
+    give('sewingMachine');
+    const withScale = close(pRun.S.fireRate, p0 * fireRateMult(4.02) * 2);
+    // Lightning (2.2/s) gets +12% of 2.2/s, not Normal's 1.76/s
+    fresh({ types: 'lightning', elites: false, bubbles: false, lash: false });
+    const lRun = G().run, l0 = lRun.baseStats.fireRate;
+    applyCard(lRun.stats, { stat: 'fireRate', amount: 12 }, lRun.baseStats);
+    const lightCard = close(lRun.S.fireRate, l0 * 1.12);
+    return ok(prismCard && prismTimer && floored && soft && withScale && lightCard,
+      { prismCard, prismTimer, floored, soft, withScale, lightCard });
   },
 });
 story('progression/regen', {

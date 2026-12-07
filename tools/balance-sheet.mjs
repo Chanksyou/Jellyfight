@@ -27,7 +27,7 @@ const { CONTENT, loadContent, compileMods } = await game('src/content.js');
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (f) => ({ ok: true, text: async () => fs.readFileSync(f, 'utf8') });   // loadContent reads with fetch
 try { await loadContent(path.join(ROOT, 'content') + '/'); } finally { globalThis.fetch = realFetch; }
-const { BASE_STATS, MAX_DODGE, SHIELD_WAIT, SHIELD_FILL, applyCard, bubbleShare, cardAmount, xpToNext, luckWeights, RARITY, MAX_BUBBLES, rollTreasures, CHEST_WEIGHTS, TREASURE_RARITY, treasureTier, rollCards, threeOfAKind, threeOfAKindTreasures, cardsNotFor } = await game('src/stats.js');
+const { BASE_STATS, MAX_DODGE, SHIELD_WAIT, SHIELD_FILL, applyCard, fireRateMult, bubbleShare, cardAmount, xpToNext, luckWeights, RARITY, MAX_BUBBLES, rollTreasures, CHEST_WEIGHTS, TREASURE_RARITY, treasureTier, rollCards, threeOfAKind, threeOfAKindTreasures, cardsNotFor } = await game('src/stats.js');
 const { ELEMENT_BASE, TREASURE_WORDS, STAT_NAMES } = await game('src/words.js');
 const { STAGE1 } = await game('src/stage1.js'), { STAGE2 } = await game('src/stage2.js'), { STAGE3 } = await game('src/stage3.js'), { STAGE4, ENCORE } = await game('src/stage4.js');
 const KDL = await game('src/kdl.js');
@@ -241,11 +241,8 @@ function sheetA1() {
   // the same card on every type: a flat +1 Attack damage is a bigger share of a small base
   const gain = TYPES.map((t) => [t, offence(t, { ...baseOf(t), bubbleDamage: baseOf(t).bubbleDamage + LV.cards.bubbleDamage.amounts[0] }) / offence(t, baseOf(t)) - 1]);
   const hi = gain.reduce((a, b) => (b[1] > a[1] ? b : a)), lo = gain.reduce((a, b) => (b[1] < a[1] ? b : a));
-  // Fire rate's card is a % of Normal's Fire rate (applyCard reads BASE_STATS), so it skews by type too
-  const rate = TYPES.map((t) => [t, BASE_STATS.fireRate * LV.cards.fireRate.amounts[0] / 100 / baseOf(t).fireRate]);
-  const rhi = rate.reduce((a, b) => (b[1] > a[1] ? b : a)), rlo = rate.reduce((a, b) => (b[1] < a[1] ? b : a));
-  if (hi[1] / lo[1] > 1.5) flags.push({ text: `A Common Attack damage card is ${pct(hi[1])} for ${name(hi[0])} and ${pct(lo[1])} for ${name(lo[0])}: a flat +${LV.cards.bubbleDamage.amounts[0]} favours small hits. Fire rate's card is a share of Normal's rate, so it runs ${pct(rlo[1])} (${name(rlo[0])}) to ${pct(rhi[1])} (${name(rhi[0])}).`,
-    knob: { at: at('src/stats.js', /^export function applyCard/), change: 'add Attack damage and Fire rate cards as a % of the jelly type\'s own starting value, not a flat amount or Normal\'s', does: `every type gains the same share from the same card, about ${pct(LV.cards.fireRate.amounts[0] / 100)} at Common` } });
+  if (hi[1] / lo[1] > 1.5) flags.push({ text: `A Common Attack damage card is ${pct(hi[1])} for ${name(hi[0])} and ${pct(lo[1])} for ${name(lo[0])}: a flat +${LV.cards.bubbleDamage.amounts[0]} favours small hits.`,
+    knob: { at: at('src/stats.js', /^export function applyCard/), change: 'add Attack damage cards as a % of the jelly type\'s own starting value, not a flat amount', does: `every type gains the same share from the same card, about ${pct(LV.cards.fireRate.amounts[0] / 100)} at Common` } });
   // the spread between types once levelled (cards only)
   const enc = TYPES.map((t) => [t, offence(t, refStats(t, RUN_LOG.level[3]))]);
   const top = enc.reduce((a, b) => (b[1] > a[1] ? b : a)), bot = enc.reduce((a, b) => (b[1] < a[1] ? b : a));
@@ -591,6 +588,7 @@ export function withMods(type, S0, m, gap = Infinity) {
   S.dodge = Math.min(cap, Math.max(0, S.dodge) + cap * (1 - left));
   if (m.shield.fromHealth) { S.shield += Math.max(0, S.health - 1); S.health = 1; }
   if (m.noRegen === true) S.regen = 0;
+  S.fireRate = base.fireRate * fireRateMult(S.fireRate / base.fireRate) * (m.attackScale?.rate ?? 1);
   S.taken = m.damageTaken;
   return S;
 }

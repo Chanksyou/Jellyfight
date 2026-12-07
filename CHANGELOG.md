@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v849 scales percent level-up cards and Kitchen Timer off each starting jelly's own base stats, and adds a 0.25x floor and smooth soft cap (2.5x toward 4x) on the unified Fire rate bonus pool.
+
 v848 a Stunned or Frozen Horsehair worm stays under until it can move again: its blast as it comes up waits out the Stun.
 
 v847 a Stunned or Frozen Spotted lanternfly no longer crouches or leaps: it holds still until the Stun ends, like every other bug.
