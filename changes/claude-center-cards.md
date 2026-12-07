@@ -1,1 +1,0 @@
-centres the level-up and Treasure pick cards in one column, with the Focus dots at the bottom centre; drops the 1 / 2 / 3 labels (the number keys still pick) and the Upgraded badge (the spin already shows it).
