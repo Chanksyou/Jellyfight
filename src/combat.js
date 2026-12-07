@@ -42,9 +42,8 @@ export class Lash {
     this._b = new THREE.Vector3();
     this.getRig = () => null;     // main.js: () => player.avatar.tentacles
     this.onLash = null;           // () => void: the jelly's body answers as its tentacles whip out (run.js)
-    this.venom = new Map();       // venom word (Stinging Nettle, Venom Sac): enemy -> { stacks, perStack (dps), t, tick }
-    this.cuts = new Map();        // bleed-on-hit (Letter Opener): the same, its own Bleed beside the venom one, never sharing stacks, strength or time
-    enemies.statuses.bleeding = (e) => Math.max(this.venom.get(e)?.stacks || 0, this.cuts.get(e)?.stacks || 0);   // status-damage & co. (words.js STATUSES): the bigger of the two Bleeds' stacks, as when they shared one
+    this.venom = new Map();       // venom word (Stinging Nettle): enemy -> { stacks, perStack (dps), t, tick }
+    enemies.statuses.bleeding = (e) => this.venom.get(e)?.stacks || 0;   // status-damage & co. (words.js STATUSES)
     this.venomColor = new THREE.Color(LOOK.color('venom', '#8dff5a'));
     this.bleedDrops = [LOOK.color('bleed', '#ff2a4a'), LOOK.color('bleed-tick-light', '#ffb8c4')];
     this.bleedText = LOOK.color('bleed-tick-text', '#ff7a8a');
@@ -69,7 +68,7 @@ export class Lash {
     this.coil = new WeakMap();
     this.strikes.forEach((s) => this.release(s));
     this.strikes = [];
-    this.venom.clear(); this.cuts.clear();
+    this.venom.clear();
   }
 
   release(s) {
@@ -187,33 +186,27 @@ export class Lash {
 
   // venom: each stack burns its share every 0.25 s until the stacks run out
   // Bleed (the venom word's): n more stacks on e, each bleeding V.dps of the sting's damage a second
-  // style 'bleed' (a cut, the Letter Opener's): its own Bleed (this.cuts), whose ticks drip crimson drops, not green venom
+  // style 'bleed' (a cut, the Letter Opener's): its ticks drip crimson drops, not green venom; it stays once set
   bleed(e, n, V, dmg, style) {
-    const M = style === 'bleed' ? this.cuts : this.venom, B = M.get(e) || { stacks: 0, tick: 0.25 };
+    const B = this.venom.get(e) || { stacks: 0, tick: 0.25 };
     if (style === 'bleed') B.style = 'bleed';
     B.stacks = Math.min(Math.max(B.stacks, V.stacks), B.stacks + n);
     B.perStack = Math.max(B.perStack || 0, V.dps * dmg);
-    B.t = V.time;
-    M.set(e, B);
+    B.t = Math.max(B.t || 0, V.time);   // a shorter Bleed (a Nettle sting after a Letter Opener cut) never cuts the time already running short
+    this.venom.set(e, B);
   }
-  // Bleeding at all (either Bleed)
-  bleeding(e) { return this.venom.get(e)?.t > 0 || this.cuts.get(e)?.t > 0; }
 
-  // spread-statuses (Domino): `to` takes `from`'s Bleeds as they stand; true if it had any
+  // spread-statuses (Domino): `to` takes `from`'s Bleed as it stands; true if it had any
   copyBleed(from, to) {
-    let any = false;
-    for (const M of [this.venom, this.cuts]) {
-      const V = M.get(from), had = M.get(to);
-      if (!(V?.t > 0)) continue;
-      M.set(to, { stacks: Math.max(V.stacks, had?.stacks ?? 0), perStack: Math.max(V.perStack, had?.perStack ?? 0), t: Math.max(V.t, had?.t ?? 0), tick: had?.tick ?? V.tick, style: V.style });
-      any = true;
-    }
-    return any;
+    const V = this.venom.get(from), had = this.venom.get(to);
+    if (!(V?.t > 0)) return false;
+    this.venom.set(to, { stacks: Math.max(V.stacks, had?.stacks ?? 0), perStack: Math.max(V.perStack, had?.perStack ?? 0), t: Math.max(V.t, had?.t ?? 0), tick: had?.tick ?? V.tick, style: had?.style || V.style });
+    return true;
   }
 
   tickVenom(dt) {
-    for (const M of [this.venom, this.cuts]) for (const [e, V] of M) {
-      if (e.dead || (V.t -= dt) <= 0) { M.delete(e); continue; }
+    for (const [e, V] of this.venom) {
+      if (e.dead || (V.t -= dt) <= 0) { this.venom.delete(e); continue; }
       if ((V.tick -= dt) > 0) continue;
       V.tick += 0.25;
       const c = this.enemies.center(e, this._b);

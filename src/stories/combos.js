@@ -117,18 +117,15 @@ story('combos/immortal-reborn-skips-regen', {
 
 // --- combos that counted twice (their fixes make the pair weaker)
 
-story('combos/letter-opener-and-nettle-bleed-apart', {
-  about: 'Letter Opener with Stinging Nettle (or Venom Sac): two Bleeds side by side, each with its own stacks, strength and time; the cut no longer lends its strength to every venom stack or cuts the venom\'s time short.',
+story('combos/letter-opener-keeps-its-bleed-time', {
+  about: 'Letter Opener with Stinging Nettle (or Venom Sac): a Nettle sting after a cut adds to the same Bleed but no longer cuts its longer time short.',
   setup() { setupFight({ types: 'tentacle', bubbles: false, lash: false }); roachAt(0, -0.15); step(1); },
   play() {
-    const { run, enemies } = G(), L = run.lash, e = enemies.list[0], log = record('damage_taken');
-    L.bleed(e, 5, { dps: 0.25, time: 3, stacks: 5 }, 10);                  // Nettle: 5 stacks of 2.5 a second
-    L.bleed(e, 1, { dps: 2.4 / 5, time: 5, stacks: 5 }, 10, 'bleed');      // one Letter Opener cut: 4.8 a second
-    const V = L.venom.get(e), C = L.cuts.get(e);
-    const apart = V.stacks === 5 && Math.abs(V.perStack - 2.5) < 1e-9 && V.t === 3 && C.stacks === 1 && Math.abs(C.perStack - 4.8) < 1e-9 && C.t === 5;
-    for (let i = 0; i < 61; i++) L.tickVenom(1 / 60);   // (the lash's update is off in this story)
-    const second = dmgBy(log, 'venom').filter((d) => d.targetId === e.id).reduce((s, d) => s + d.amount, 0);
-    return ok(apart && Math.abs(second - 17.3) < 0.05 && enemies.statuses.bleeding(e) === 5 && L.bleeding(e), { venom: { ...V }, cut: { ...C }, second });
+    const { run, enemies } = G(), L = run.lash, e = enemies.list[0];
+    L.bleed(e, 1, { dps: 2.4 / 5, time: 5, stacks: 5 }, 10, 'bleed');      // a Letter Opener cut: 5 s
+    L.bleed(e, 5, { dps: 0.25, time: 3, stacks: 5 }, 10);                  // then a Nettle sting: 3 s
+    const V = L.venom.get(e);
+    return ok(V.t === 5 && V.stacks === 5 && Math.abs(V.perStack - 4.8) < 1e-9 && V.style === 'bleed' && !L.cuts, { bleed: { ...V } });
   },
 });
 

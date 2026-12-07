@@ -185,7 +185,7 @@ story('buff-looks/letter-opener-bleeds-crimson', {
     step(45);
     const ticks = log.filter((d) => d.source === 'venom'), ta = ticks.filter((d) => d.targetId === a.id), tb = ticks.filter((d) => d.targetId === b.id);
     const crimson = bursts.filter((x) => x[1] === L.bleedDrops).length >= ta.length, green = puffs.length >= tb.length;
-    return ok(slices.length === 1 && L.cuts.get(a)?.style === 'bleed' && !L.venom.get(a) && !L.venom.get(b)?.style && ta.length >= 2 && ta.every((d) => d.color === L.bleedText) && tb.every((d) => d.color === '#b8ff8a') && crimson && green,
+    return ok(slices.length === 1 && L.venom.get(a)?.style === 'bleed' && !L.venom.get(b)?.style && ta.length >= 2 && ta.every((d) => d.color === L.bleedText) && tb.every((d) => d.color === '#b8ff8a') && crimson && green,
       { slices: slices.length, ta: ta.length, tb: tb.length, bursts: bursts.length, puffs: puffs.length });
   },
 });
