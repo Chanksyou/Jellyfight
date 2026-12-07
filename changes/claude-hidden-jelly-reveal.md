@@ -1,0 +1,1 @@
+reveals a new jelly type at the end of the run that unlocked it: a black "?" card turns to show the jelly with its name and attack, with "Play as" and Continue; the pick screen opens on the newest jelly, marked New until you pick it.
