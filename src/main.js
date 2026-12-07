@@ -1545,7 +1545,7 @@ const clock = new Clock();
 let lastFrame = 0;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
-const titleView = () => state.mode === 'creator' || (mainMenu.home && !overlay.hidden && state.mode === 'play');
+const titleView = () => state.mode === 'creator' || ((mainMenu.home || mainMenu.launching) && !overlay.hidden && state.mode === 'play');
 let titleRatio = 0;
 function sharpenTitle(title) {
   if (gfx.dof) gfx.dof.uniforms.strength.value = title ? 0 : 1;
@@ -1563,7 +1563,7 @@ GAME.frame = (now) => {
   if (warming) return;
   const covered = !overlay.hidden || menus.open || kit.open;
   const title = titleView();
-  pacer.menuFps = title ? (IS_TOUCH ? LOOK.num('title-fps-phone', 30) : 0) : LOOK.num('menu-fps', 20);   // 0 = the game's own rate
+  pacer.menuFps = title ? LOOK.num(IS_TOUCH ? 'title-fps-phone' : 'title-fps-desktop', IS_TOUCH ? 30 : 60) : LOOK.num('menu-fps', 20);
   sharpenTitle(title);
   const playing = !covered && state.mode === 'play' && !run.paused;
   const due = pacer.due(now, covered);
