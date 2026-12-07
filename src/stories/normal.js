@@ -487,6 +487,16 @@ upgrade('popcorn', 'Popcorn: every bubble that pops on a bug splits into 3 small
   return ok(parents >= 2 && halves === 3 * parents, { parents, halves });
 });
 
+upgrade('popcorn-bobby-pin', 'Popcorn with a Bobby Pin: a bubble that goes on through the bug it hit still splits into 3 at that first hit (40% each), once, not only if it pops on its last bug; the 3 never split again.', live, () => {
+  const { run } = G();
+  give(['popcorn']); run.owned.add('bobbyPin');
+  const a = roachAt(0, -0.08), log = record('damage_taken'), blows = spy(run.bubbles, 'blow');
+  step(60 * 2);
+  const full = run.S.bubbleDamage, parents = log.filter((d) => d.targetId === a.id && d.source === 'bubble' && Math.abs(d.amount - full) < 1e-9).length;
+  const halves = blows.filter((c) => Math.abs(c[2].dmg - full * 0.4) < 1e-9).length;
+  return ok(run.mods.bubbles.pierce >= 4 && parents >= 2 && halves === 3 * parents, { pierce: run.mods.bubbles.pierce, parents, halves });
+});
+
 upgrade('bubbleTrap', 'Bubble Trap: about 1 hit in 2 traps the bug in a bubble for 1.5 s (it stands still); 160 hits trap somewhere between 60 and 100 bugs.', calm, () => {
   const { run } = G(), B = run.bubbles;
   give(['bubbleTrap']);
