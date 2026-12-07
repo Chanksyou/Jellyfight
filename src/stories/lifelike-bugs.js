@@ -158,3 +158,22 @@ story('bugs/beetle-rolls-with-each-step', {
     return ok(most > 0.04, { most });
   },
 });
+
+story('bugs/head-up-never-sinks-a-body-into-the-floor', {
+  about: 'While every walking bug with the head-up word is noticing (nose up), no part of its body is lower than 1.2 of its radii under its feet: a long body tilted about its head would sink through the floor.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), P = player.position;
+    holdJelly();
+    const lows = {};
+    for (const [id, T] of Object.entries(CONTENT.enemies)) {
+      if (!T.headUp || T.fly) continue;   // (a flier hangs in the air: nothing to sink into)
+      const e = spawn(id, V(P.x + 0.9, P.y + 0.01, P.z), { hp: 1e7 });
+      e.noticeT = 5; step(30);
+      e.mesh.updateMatrixWorld(true);
+      lows[id] = +((e.pos.y - box.setFromObject(e.mesh).min.y) / e.r).toFixed(2);
+      enemies.kill(e, true);
+    }
+    return ok(Object.keys(lows).length >= 3 && !('millipede' in lows) && Object.values(lows).every((v) => v < 1.2), lows);
+  },
+});
