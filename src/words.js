@@ -775,6 +775,17 @@ export const ENEMY_WORDS = {
     }),
   },
 
+  defend: {
+    doc: 'When it is hit, the things it hatched (brood) that are alive dive at once for `time` s: they skip the wait between dives, and start one from `range` times their usual dive range. Real wasps defend a nest like this. A look-and-feel rule: no dive changes speed, reach or damage.',
+    props: { time: 4, range: 2.5 },
+    make: (_, p) => ({
+      tick(e, c, en) {
+        if (e.defendHp !== undefined && e.hp < e.defendHp) for (const o of en.list) if (o.motherId === e.id && !o.dead) { o.provokedT = p.time; o.provokedRange = p.range; }
+        e.defendHp = e.hp;
+      },
+    }),
+  },
+
   dive: {
     doc: 'Within `range` m every `every` s or so, stops and rears for `windup` s (a rising buzz), then nosedives at where you were when it set off, at `speed` m/s for up to `reach` m: if it reaches you it stings for `dmg` and dies doing it. If it misses or hits a wall, it pulls up, rests `rest` s and goes back to circling. List it after the flying word.',
     phases: { windup: 'build', dive: 'swing', rest: 'recoil' }, span: { dive: (p) => p.reach / p.speed },   // how its attack moves (src/attack-motion.js)
@@ -785,8 +796,9 @@ export const ENEMY_WORDS = {
         const live = c.slow > 0 ? 1 : 0;
         e.stateT -= c.dt * live;
         e.diveCd -= c.dt;
+        if (e.provokedT > 0) { e.provokedT -= c.dt * live; e.diveCd = Math.min(e.diveCd, 0); }   // its nest was hit (the defend word)
         if (e.state === 'approach') {
-          if (c.dist < p.range && e.diveCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; en.diveWind(e, p.windup); }
+          if (c.dist < (e.provokedT > 0 ? p.range * e.provokedRange : p.range) && e.diveCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; en.diveWind(e, p.windup); }
         } else if (e.state === 'windup') {
           e.vel.multiplyScalar(Math.exp(-10 * c.dt));
           en.move(e, e.vel, c.dt * live);

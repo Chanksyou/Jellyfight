@@ -189,10 +189,11 @@ enemy "cicada" name="Cicada" hp=1200 r=0.058 dmg=1 xp=12 model="cicada" {
 
 // Act 3 (from 1:30, src/stage3.js nests): the wasp nest, a grey paper teardrop stuck to a wall or the side of
 // furniture in the bedroom (src/stage3.js lists where). It never moves; every 4 s a wasp crawls
-// out of the entrance at its bottom. Destroy it to stop them.
+// out of the entrance at its bottom. Destroy it to stop them, but hit it and its wasps dive at you at once.
 enemy "nest" name="Wasp nest" hp=250 r=0.025 dmg=2 xp=15 model="nest" {
     death-motion "paper-crush" weight="heavy"
     hangs size=0.13                  // hits anywhere on the nest count (it's 30 cm tall)
+    defend time=4 range=2.5          // hit it and its wasps dive at once
     // (it squeezes and bulges at the entrance for 0.3 s before each wasp crawls out)
     brood "wasp" every=4 max=6
 }

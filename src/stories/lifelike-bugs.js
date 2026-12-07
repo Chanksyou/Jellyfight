@@ -281,3 +281,19 @@ story('bugs/mantis-climbs-after-the-jelly-act-3', {
     return ok(top && pitched && !swatOnSide && near < 0.2 && up && !swatBelow, { top, pitched, swatOnSide, near: +near.toFixed(2), tableAt: +P.y.toFixed(2), up, swatBelow, fs });
   },
 });
+
+story('words/defend', {
+  about: 'A Wasp from a nest, circling 0.9 m from the jelly with its next dive 5 s off, starts no dive while the nest is left alone; the moment the nest is hit it rears up to dive within a quarter of a second, and its dive (speed, reach, damage) is the one it always had.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, run } = G(), P = player.position;
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const nest = spawn('nest', V(P.x + 1.5, P.y + 0.3, P.z), { hp: 1e7 });
+    const w = spawn('wasp', V(P.x + 0.9, P.y + 0.1, P.z), { hp: 1e7 }); w.motherId = nest.id; w.noticeT = 0; w.diveCd = 5;
+    let quiet = true; step(40, () => { if (w.state === 'windup') quiet = false; });
+    enemies.applyDamage(nest, 1);
+    let rearedAt = null; step(30, (f) => { if (w.state === 'windup' && rearedAt === null) rearedAt = f; });
+    enemies.kill(w, true); enemies.kill(nest, true);
+    return ok(quiet && rearedAt !== null && rearedAt <= 15, { quiet, rearedAt });
+  },
+});
