@@ -284,6 +284,9 @@ export class TentacleRig {
     // each point's spring and damping, root to tip
     this.K = Array.from({ length: SEG + 1 }, (_, j) => K_ROOT + (kTip - K_ROOT) * (j / SEG) ** 0.6);
     this.C = this.K.map((k) => Math.max(drag, 2 * DAMP * Math.sqrt(k)));   // across the tentacle
+    // floating (the title's jelly), the loose tip springs are stiffened so a sway doesn't fold the last few points into a hook
+    this.Kf = this.K.map((k) => k * LOOK.num('title-tentacle-stiff', 3));
+    this.Cf = this.Kf.map((k) => Math.max(drag, 2 * DAMP * Math.sqrt(k)));
     this._bakeRestGeometry();
   }
 
@@ -416,7 +419,7 @@ export class TentacleRig {
           segLen[j] = T.goal[j].distanceTo(T.goal[j - 1]);
           if (j > 1) bendLen[j] = T.goal[j].distanceTo(T.goal[j - 2]);
         }
-        for (let it = 0; it < n; it++) stepChain(T.sim, T.vel, T.goal, this.K, this.C, h, slip, sink, bend, KEEP, undefined, segLen, bendLen);
+        for (let it = 0; it < n; it++) stepChain(T.sim, T.vel, T.goal, this.float ? this.Kf : this.K, this.float ? this.Cf : this.C, h, slip, sink, bend, KEEP, undefined, segLen, bendLen);
       }
       // back to the parent's frame (drawn off the floor; the chain itself just swings back up)
       const floor = 0.015 * (1 - fall) - open;

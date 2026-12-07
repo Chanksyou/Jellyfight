@@ -475,11 +475,18 @@ function asleepOnScratcher() {
     }
   }
   const clear = overProp > 100 && minClearance >= -0.001 && torsoMin <= 0.012;
-  return ok(d.asleep && d.group.visible && d.state() === 'sleep' && at && d.atHome() && solid === 0 && clear,
-    { asleep: d.asleep, visible: d.group.visible, state: d.state(), at: d.group.position.toArray(), solid, overProp, minClearance: +minClearance.toFixed(4), torsoMin: +torsoMin.toFixed(4) });
+  // Solid sleeping collider: a horizontal ray through Dendi's body hits his collider, and a
+  // downward ray from above lands on his back (~0.18 m) instead of passing through to the pad (0.05 m).
+  const { world } = G();
+  world.focus(V(3.775, 0.1, 4.47), 1);
+  const sideHit = world.cast(V(3.775, 0.12, 4.25), V(0, 0, 1), 0.35);
+  const topHit = world.cast(V(3.775, 0.40, 4.47), V(0, -1, 0), 0.40);
+  const blocks = !!sideHit && sideHit.point.z < 4.46 && !!topHit && topHit.point.y > 0.14;
+  return ok(d.asleep && d.group.visible && d.state() === 'sleep' && at && d.atHome() && solid === 0 && clear && blocks,
+    { asleep: d.asleep, visible: d.group.visible, state: d.state(), at: d.group.position.toArray(), solid, overProp, minClearance: +minClearance.toFixed(4), torsoMin: +torsoMin.toFixed(4), sideZ: sideHit ? +sideHit.point.z.toFixed(3) : null, topY: topHit ? +topHit.point.y.toFixed(3) : null });
 }
 story('ambient/dendi-sleeps-on-the-scratcher', {
-  about: 'In act 1 Dendi sleeps on the cat scratcher all night: shown, in the sleep pose, resting flush on the pad without clipping it or his box, and nothing he is made of is solid.',
+  about: 'In act 1 Dendi sleeps on the cat scratcher all night: shown, in the sleep pose, resting flush on the pad without clipping it or his box, and solid to the jelly (visual mesh stays noCollide, sleeping capsule collider blocks movement).',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() { step(30); return asleepOnScratcher(); },
 });

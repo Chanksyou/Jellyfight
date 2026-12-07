@@ -2,6 +2,16 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v874 makes act 2 and 3 bugs move more like real insects: the Praying mantis now walks a straight line while its body rocks side to side and its head turns to watch you before its body does, and the Giant millipede glides nearly straight with its head sweeping and feelers tapping (its walking speed is lowered so it still reaches you as fast as before).
+
+v873 the jelly's landing splash now fits the surface it lands on, so it no longer hangs in the air past the edge of a table or shelf.
+
+v872 fixes the long frame on the first ride of each vent: the loading screen now draws the whole room once into the picture play really draws into, including furniture batches out of view, and again after a switch between Medium and High.
+
+v871 adds a solid sleeping collider for Dendi on the cat scratcher in Acts 1 and 4 so the jelly cannot phase through him.
+
+v870 draws the title screen's jelly with rounder fringe hairs and keeps its floating tentacle tips straight instead of curling into hooks (the play model is unchanged).
+
 v869 reveals a new jelly type at the end of the run that unlocked it: a black "?" card turns to show the jelly with its name and attack, with "Play as" and Continue; the pick screen opens on the newest jelly, marked New until you pick it.
 
 v868 grounds Dendi's sleeping pose directly onto the cat scratcher pad in Acts 1 and 4 so his belly, paws, and tail rest flush without hovering.
