@@ -13,7 +13,7 @@ import { act2 } from './kit.js';
 const SHORT = { settle: 0.05, secs: 0.25, headroom: false };
 
 story('bench/runs-to-its-results', {
-  phone: true,
+  phone: true, readback: true,   // played first: it times real frames, and a page's queued software drawing (a vent ride's, say) stalls them for seconds
   about: 'The phone bench plays act 1\'s quiet room, crowd and Vacuum fight in real frames, then the crowd again with bloom off, pixel ratio 1.0, lamps off, AO off and on Low, and ends on a results card with a row for each and the results ready to copy.',
   setup() {},
   async play() {
