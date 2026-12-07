@@ -4,6 +4,7 @@ import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
 import { icon } from './icons.js';
 import { Spin } from './spin-screen.js';
+import { flipFromRects } from './ui-juice.js';
 
 // How hard a pick card wears its rarity (treasure-pick-screen plan, step 2): the whole
 // card washes and glows in the kit's rarity colour, harder the rarer it is — [inner glow %, background wash %].
@@ -22,7 +23,7 @@ const hi = (text) => { let out = '', at = 0; for (const m of String(text).matchA
 const tierCard = ({ i, tier, icon: ic, name, body, badges = '', key = '', d, up = false, cls = '' }) => {
   const [tint, wash] = TIER_TINT[tier?.name] || [18, 0], rarity = TIERS.includes(tier?.name) ? tier.name.toLowerCase() : '';
   return `<button class="ui-card jf-card ui-enter${tier?.name === 'Legendary' ? ' jf-sheen' : ''}${cls}" data-i="${i}" data-rarity="${rarity}" style="--d:${calm() ? 0 : d}ms; --tint:${tint}%; --wash:${wash}%${rarity ? '' : '; --rarity:var(--ui-mint)'}">
-    <span class="ui-card-icon ic">${ic}</span>${tier ? `<span class="ui-card-rarity rar">${esc(tier.name)}${up ? ' <span class="jf-new jf-up">▲ Upgraded</span>' : ''}</span>` : ''}<span class="ui-card-name">${name}</span>
+    <span class="jf-card-glint" aria-hidden="true"></span><span class="ui-card-icon ic">${ic}</span>${tier ? `<span class="ui-card-rarity rar">${esc(tier.name)}${up ? ' <span class="jf-new jf-up">▲ Upgraded</span>' : ''}</span>` : ''}<span class="ui-card-name">${name}</span>
     <span class="ui-card-body">${body}</span><span class="jf-badges">${key ? `<span class="key" aria-hidden="true">${key}</span>` : ''}${badges}</span></button>`;
 };
 // A treasure pick card's "Dodge 30% → 45%" lines (run.statChanges): the stats it changes, now and after
@@ -55,14 +56,33 @@ const CSS = `
 .jf-skip { margin: var(--ui-space-4) 0 0; text-align: center; }
 .jf-cards { display: flex; gap: var(--ui-space-4); justify-content: center; align-items: stretch; padding: 0 var(--ui-space-4); }
 .jf-cards .ui-card {
-  flex: 0 1 280px; min-width: 0; align-content: start; padding-top: var(--ui-space-4); text-align: left;
+  flex: 0 1 280px; min-width: 0; align-content: start; padding-top: var(--ui-space-4); text-align: left; overflow: hidden;
   background:
     url("./assets/ui/caustic-wash.webp") 0 0 / 220px repeat,
     radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rarity) 28%, transparent), transparent 65%),
-    linear-gradient(168deg, color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-panel-raised)), color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-deep)));
+    linear-gradient(168deg, color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-panel-raised)), color-mix(in srgb, var(--rarity) var(--wash, 0%), var(--ui-deep))) var(--ui-deep);
   box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 12px 28px var(--ui-shade), inset 0 0 42px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent), 0 0 24px -8px var(--rarity);
 }
-@media (hover: hover) { .jf-cards .ui-card:hover { box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 14px 32px var(--ui-shade), inset 0 0 46px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent), 0 0 32px -4px var(--rarity); } }
+/* Balatro-style compositor-only specular glint layer tracked by ui-juice.js (transform + opacity only) */
+.jf-card-glint {
+  position: absolute; left: -35%; top: -45%; width: 70%; height: 190%; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, #ffffff44 45%, color-mix(in srgb, var(--rarity) 35%, #ffffff40) 58%, transparent);
+  transform: translate3d(var(--glint-x, 0px), var(--glint-y, 0px), 0) rotate(22deg);
+  transition: opacity var(--ui-fast) ease;
+}
+/* Sibling staging & 3D specular glass tilt while deliberating (desktop hover + keyboard focus) */
+@media (hover: hover) {
+  .jf-pick:has(.ui-card:hover) .ui-card:not(:hover) { transform: scale(.975); opacity: .76; }
+  .jf-cards .ui-card:hover {
+    z-index: 2;
+    transform: perspective(900px) translateY(-8px) scale(1.035) rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
+    box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 18px 36px var(--ui-shade), inset 0 0 48px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent), 0 0 36px -2px var(--rarity);
+  }
+  .jf-cards .ui-card:hover .jf-card-glint { opacity: .72; }
+  .jf-cards .ui-card:hover .ui-card-icon { transform: translateY(-3px) scale(1.12); }
+}
+.jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible) { transform: scale(.975); opacity: .76; }
+.jf-cards .ui-card:focus-visible .jf-card-glint { opacity: .65; }
 .jf-cards .ui-card-icon { width: 54px; height: 54px; font-size: 34px; }
 .jf-cards .ui-card-name b { color: var(--ui-mint); font-weight: inherit; }
 .jf-cards .ui-card-body { color: var(--ui-ink); }
@@ -110,10 +130,19 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 /* the picked icon, flying to its slot in the HUD (flyIcon): a new Treasure's own slot waits empty until it lands */
 .jf-flyer { position: fixed; left: 0; top: 0; z-index: 40; display: grid; place-items: center; pointer-events: none; will-change: transform; }
 #hud .items span.jf-landing { opacity: 0; }
+.jf-btn-in { animation: jfRow var(--ui-mid) var(--ui-ease-arrive) both; }
 /* reduced motion (the device setting, or Reduce effects): the deal-in and the title only fade (the kit's
    .ui-enter / .ui-pop), the sheen and the won / burn outro stand still (the pick closes at once) */
 body.calm .jf-sheen::before, body.calm .jf-pick .jf-card.jf-burn, body.calm .jf-pick .jf-card.jf-won, body.calm .jf-pick .jf-card::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { .jf-sheen::before, .jf-pick .jf-card.jf-burn, .jf-pick .jf-card.jf-won, .jf-pick .jf-card::after { animation: none; } }
+body.calm .jf-btn-in { animation-name: ui-fade-in; }
+body.calm .jf-card-glint { display: none; }
+body.calm :is(.jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:hover) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .jf-sheen::before, .jf-pick .jf-card.jf-burn, .jf-pick .jf-card.jf-won, .jf-pick .jf-card::after { animation: none; }
+  .jf-btn-in { animation-name: ui-fade-in; }
+  .jf-card-glint { display: none; }
+  .jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:hover { transform: none; }
+}
 /* the end screens tally (tick): rows arrive one by one and numbers count up. The real number stays
    in the page (only hidden while it counts), so what the screen says is always the final one */
 .jf-tally .jf-stats > * { animation: jfRow var(--ui-mid) var(--ui-ease-settle) backwards; animation-delay: var(--d, 0ms); }
@@ -360,7 +389,7 @@ export class UI {
     this.dropSpin();
     this._arm = 0;
     let out = false;
-    const render = (beat) => {
+    const render = (beat, fromRects = null) => {
       const at = dealDelays(cards.map((c) => c.rarity?.name), beat);
       this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">Choose an upgrade.</p>
         <div class="jf-cards jf-pick">${cards.map((c, i) => {
@@ -370,12 +399,13 @@ export class UI {
           return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>') + dots, key: i + 1, d: at[i], up: c.upgraded,
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}</div>
-        <div class="btns"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
+        <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
+      if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));
     };
     const pick = (i) => { const c = cards[i]; if (!c || out) return; out = true; this.outro(gen, i, to); onPick(c); };
     const spins = spin && this.spinOn;
-    const play = (lead) => this.spin({ ...spin, hint: lead ? null : spin.hint, kind: 'levelup', title: `Level ${level}!`, offer: cards, lead, done: () => render(0),
+    const play = (lead) => this.spin({ ...spin, hint: lead ? null : spin.hint, kind: 'levelup', title: `Level ${level}!`, offer: cards, lead, done: (fromRects) => render(0, fromRects),
       cell: (c) => ({ icon: STAT_INFO[c.stat].icon, name: hi(cardText(c).split(' · ')[0]) }) });
     const reroll = () => {
       if (rerolls <= 0 || out) return;
@@ -412,11 +442,12 @@ export class UI {
     const gen = ++this._gen;
     this.dropSpin();
     this._arm = 0;
-    const render = () => {
+    const render = (fromRects = null) => {
       const at = dealDelays(choices.map((c) => c.tier?.name));
-      this.modal.innerHTML = `<div><h2>${title}</h2><p class="sub">${sub}</p>
+      this.modal.innerHTML = `<div><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
         <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: c.icon, name: esc(c.name), body: hi(c.text) + changeLines(c.changes), key: i + 1, d: at[i],
-          up: c.upgraded, badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
+          up: c.upgraded, badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
+      if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, choices.map((c) => c.tier?.name));
     };
     this.modal.hidden = false;
@@ -453,7 +484,7 @@ export class UI {
   // The reward spin (spin-screen.js) in the modal; o.done draws the cards once it hands over
   // (if the machine ever fails, the cards come straight up rather than leave the modal stuck)
   spin(o) {
-    const done = () => { this._spin = null; this._arm = 0.25; o.done(); };
+    const done = (fromRects) => { this._spin = null; this._arm = 0.25; o.done(fromRects); };
     this._spinGen = this._gen;
     try { this._spin = new Spin(this.modal, { calm: calm(), ...o, done }); } catch (e) { console.error(e); done(); }
   }

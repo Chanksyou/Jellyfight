@@ -42,8 +42,13 @@ const CSS = `
   background: radial-gradient(circle at 32% 28%, #ffffffaa, transparent 48%), var(--c);
   border: 2px solid var(--ui-glass-rim); box-sizing: border-box;
   box-shadow: inset 0 -3px 6px #00000055, 0 2px 6px var(--ui-shade);
+  transition: transform var(--ui-fast) var(--ui-ease-arrive);
 }
-#creator .sw button.on::before { border-color: var(--ui-ink); box-shadow: inset 0 -3px 6px #00000044, 0 0 0 2px var(--ui-gold), 0 0 12px color-mix(in srgb, var(--ui-gold) 65%, transparent); }
+#creator .sw button:active::before { transform: scale(.86); }
+#creator .sw button.on::before { transform: scale(1.12); border-color: var(--ui-ink); box-shadow: inset 0 -3px 6px #00000044, 0 0 0 2px var(--ui-gold), 0 0 12px color-mix(in srgb, var(--ui-gold) 65%, transparent); }
+@media (hover: hover) { #creator .sw button:hover::before { transform: scale(1.2); } }
+body.calm #creator .sw button::before { transition: none; transform: none; }
+@media (prefers-reduced-motion: reduce) { #creator .sw button::before { transition: none; transform: none; } }
 #creator .sw button:focus-visible { outline: 2px solid var(--ui-mint); outline-offset: -4px; border-radius: 50%; }
 #creator .sw input[type=color] { width: var(--ui-target); height: var(--ui-target); border: 0; background: none; padding: 6px; cursor: pointer; }
 #creator input[type=text] { width: 100%; box-sizing: border-box; min-height: var(--ui-target); background: linear-gradient(180deg, #040b16aa, var(--ui-glass)); border: 1px solid var(--ui-glass-rim); color: inherit;

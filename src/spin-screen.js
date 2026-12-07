@@ -157,6 +157,19 @@ const CSS = `
   filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ui-mint) 65%, transparent));
 }
 .jf-spin .sp-lever .knob::before, .jf-spin .sp-lever .knob::after, .jf-spin .sp-lever .tent { display: none; }
+/* Beat 1 handoff anticipation: cabinet & non-winners dissolve while winning tiles pulse before FLIP expansion */
+.jf-spin.sp-leaving .sp-sign, .jf-spin.sp-leaving .sp-luck, .jf-spin.sp-leaving .sp-lever, .jf-spin.sp-leaving .sp-payline, .jf-spin.sp-leaving .sp-foot {
+  transition: opacity var(--spin-anticipation, 150ms) var(--ui-ease-leave), transform var(--spin-anticipation, 150ms) var(--ui-ease-leave);
+  opacity: 0; transform: scale(.94);
+}
+.jf-spin.sp-leaving .sp-cell:not(.win) > div { transition: opacity var(--spin-anticipation, 150ms) var(--ui-ease-leave); opacity: 0; }
+.jf-spin.sp-leaving .sp-cell.win > div { transition: transform var(--spin-anticipation, 150ms) var(--ui-ease-arrive); transform: scale(1.06); }
+/* subtle alternating opacity twinkle on mother-of-pearl bulbs while rolling (opacity only) */
+.jf-spin.sp-rolling .sp-bulbs i { animation: sp-bulb 460ms var(--ui-ease-float) infinite alternate; }
+.jf-spin.sp-rolling .sp-bulbs i:nth-child(even) { animation-delay: -230ms; }
+@keyframes sp-bulb { from { opacity: .45; } to { opacity: 1; } }
+body.calm .jf-spin.sp-rolling .sp-bulbs i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .jf-spin.sp-rolling .sp-bulbs i { animation: none; } }
 /* the touch controls would show round the cabinet's edges: gone while the machine is up */
 body:has(.jf-modal .jf-spin) #touch { visibility: hidden; }
 .jf-spin .sp-foot { margin: 0; min-height: 1.6em; font: 600 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); }
@@ -218,6 +231,7 @@ export class Spin {
       return { el, strip, anim: strip.animate(g.keys, { duration: D, delay: lever, fill: 'both' }), fastAt: lever, fastEnd: lever + g.fast, land: lever + D, fast: false, landed: false, card: this.o.offer[i] };
     });
     sfx.spinTick(ticks);
+    root.classList.add('sp-rolling');
     this.phase = 'roll';
   }
 
@@ -300,17 +314,19 @@ export class Spin {
     }
     const all = this.reels.every((r) => r.landed);
     if (this.phase === 'roll' && all) {
+      this.root.classList.remove('sp-rolling');
       this.foot$.textContent = '';
-      if (this.up >= 0) { this.phase = 'upgrade'; this.upgrade(); }
+      if (this.up >= 0) { this.phase = 'upgrade'; this.root.classList.add('sp-rolling'); this.upgrade(); }
       else { this.line$.textContent = this.line(); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
-    } else if (this.phase === 'upgrade' && all) { this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
+    } else if (this.phase === 'upgrade' && all) { this.root.classList.remove('sp-rolling'); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
     if (this.phase === 'hold' && this.t >= this.holdEnd && !this.stay) {
       this.phase = 'leave';
-      this.leaveEnd = this.t + ms('ui-fast', 120);
-      this.root.classList.remove('ui-enter');
-      this.root.classList.add('ui-leave');
+      this.fromRects = this.o.calm ? null : [...this.root.querySelectorAll('.sp-cell.win > div')].map((el) => el.getBoundingClientRect());
+      this.leaveEnd = this.t + (this.o.calm ? ms('ui-fast', 120) : ms('spin-anticipation', 130));
+      this.root.classList.remove('ui-enter', 'sp-rolling');
+      this.root.classList.add(this.o.calm ? 'ui-leave' : 'sp-leaving');
     }
-    if (this.phase === 'leave' && this.t >= this.leaveEnd) { this.phase = 'done'; this.o.done(); return false; }
+    if (this.phase === 'leave' && this.t >= this.leaveEnd) { this.phase = 'done'; this.o.done(this.fromRects); return false; }
     return true;
   }
 }

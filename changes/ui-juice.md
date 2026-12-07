@@ -1,0 +1,1 @@
+Added continuous molten-gold swirling to Play and Resume buttons, specular glass hover sweeps, jelly-glass press squish and droplet tap ripples, tactile glass hover/click sounds, 3D card hover tilt with sibling focus, and an animated FLIP reveal that launches Treasure and level-up cards straight out of the landed Spin reels.
