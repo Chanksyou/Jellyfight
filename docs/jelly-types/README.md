@@ -1,5 +1,7 @@
 # Jelly types rework: the plan
 
+**Done.** The rework shipped; its phase files and status log are archived in `docs/archive/jelly-types/`. The specs here (`spec-*.md`, `types/`) still describe the jelly types and content files cite them.
+
 This folder is the whole plan for replacing Elements with jelly types. It is written to be fed to an orchestrator that hands each phase to a fresh worker agent. The decision behind it is `docs/adr/0002-jelly-types-replace-elements.md`.
 
 **Orchestrator: read this file and `STATUS.md`, nothing else.** Workers read their own phase file and what it names.

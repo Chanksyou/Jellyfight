@@ -224,18 +224,14 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   An act you beat also pays up to 2,000 for Clean play, which shrinks with every point of damage you took (damage a Shield soaked still counts, and 100 points of it leaves none), and up to 1,000 for Boss pace, all of it for beating the Boss within a minute and none at three minutes.
   Kills, Levels and Treasures add nothing, and the most a run can score is 62,000.
   The end screen asks for a name (empty = Guest; the last one you typed is remembered) and posts the score only when you press **📤 Submit score** (finishing act 1 doesn't post; the run's score goes up at its end).
-  On the game's claude.ai page the score goes on a shared leaderboard (🏆 in the pause menu and on the end screen): one entry per player, their best run, top 10 shown (`src/leaderboard.js`, the artifact's `db`).
-  Opening the board reads the table there and then and redraws as scores come in, so it never depends on the live feed having delivered; your own just-posted score always shows.
-  On the game's own site the Leaderboard opens on Champions: the best run with each jelly type this season, a Season chip, and a note of how many of the eight types you hold.
+  The Leaderboard (🏆 in the pause menu and on the end screen) opens on Champions: the best run with each jelly type this season, a Season chip, and a note of how many of the eight types you hold.
   The All tab and one tab per jelly type show the top 10 of that board, each row saying whether the run was won or how far it got, and, when a run cleared any acts untouched, how many.
   Your own row always shows, with its real place when it's outside the top 10.
   Once a season has ended, a **Past seasons** button on the board opens each finished season's Champions and the top three of All, read-only (`docs/agents/seasons.md`).
   The end screen offers **📤 Submit score** when the run beats your best run of its own jelly type and makes that type's top 10, so a second type's run isn't judged against your best run with another type.
   The end screen also has **🏠 Main menu** (from a later act it reloads into act 1's menu).
-  Who can post: anyone signed in to claude.ai in the page owner's organization who opens it by link, or anyone shared in as Contributor or above.
-  Each player writes only their own entry (the page's `db` rules: `scores` read `view`, write `owner`; `scores/{self}` write `interact`).
-  Signed-in visitors from outside the organization get view-only access from claude.ai, so they see the board but can't post: the end screen says "view-only here, not posted" and their best stays in the browser.
-  Anywhere else (signed out, a saved copy) the game keeps your best in the browser.
+  The old copy on claude.ai (last published at v361) keeps a simpler board in the artifact's own database instead: one entry per player, top 10 (`src/leaderboard.js`).
+  Anywhere with no board (a saved copy) the game keeps your best in the browser.
 - **4:20 per stage.**
   Then the boss comes: grab what treasures you can before it does (every act; `duration` in each stage file).
 - **Act 2: the hallway and the bathroom.**
@@ -409,7 +405,7 @@ The game also runs as a Cloudflare Worker named `jelly-fight` (`wrangler.jsonc`)
 Its address is <https://jellyrun.org> (a custom domain on that Worker).
 The Worker's old address, `jelly-fight.nycjfc.workers.dev`, sends players to jellyrun.org with their saves in the link (`src/rename.js`), since a browser keeps saves per address.
 The Worker serves the game's files from Cloudflare's CDN and answers `api/scores` (`worker/index.js`) from a D1 database called `jelly-fight-scores`, so anyone can post a score: signed in or not, any organization.
-On the game's own site, `src/leaderboard.js` uses that; on claude.ai it still uses the artifact's database.
+`src/leaderboard.js` uses that; only the old claude.ai copy (v361) uses the artifact's database.
 A score is only accepted when it is the last act of a run its player logged in `run_summaries` and that run looks playable (`checkRun` in `worker/index.js`: acts follow on and finished, believable levels, acts 1-3 lasting 250 s or more, no treasure past 5 copies), so a score typed into the browser's console no longer lands on its own.
 The Worker also rebuilds the score from those logged acts (`src/score.js`), so a posted score must match them, and it keeps each player's best run per season and jelly type in its `board` table.
 The death and win screens' beta bubble posts what a player types to `api/feedback`, kept in the same database's `feedback` table (only on the game's own site; there is no way to read it over the API).
