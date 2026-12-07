@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v857 Added continuous molten-gold swirling to Play and Resume buttons, specular glass hover sweeps, jelly-glass press squish and droplet tap ripples, tactile glass hover/click sounds, 3D card hover tilt with sibling focus, and an animated FLIP reveal that launches Treasure and level-up cards straight out of the landed Spin reels.
+
 v856 fixes the Treasure book's tab row on desktop: it no longer squashes into a tiny scroll box with cut-off labels.
 
 v855 Refreshed the menus, buttons, HUD bars, Treasure cards, and reward Spin machine with a sculpted blown art-glass and bioluminescent resin look that frames your 3D jellyfish and nighttime apartment cleanly.
