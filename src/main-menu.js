@@ -228,6 +228,7 @@ export class MainMenu {
     const a = this.player.avatar;
     if (a?.tentacles) a.tentacles.float = on;
     if (a?.arms) a.arms.float = on;
+    a?.finer?.(on);
     if (!this.scene) return;
     if (on && this.envWas === null) {
       this.envWas = this.scene.environmentIntensity;

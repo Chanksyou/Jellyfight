@@ -17,6 +17,7 @@ import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from '.
 import { bellFlex, flexWeights, FLEXK, patchBell, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
 
 // A phone draws the jelly a little bigger (--phone-jelly-draw): the picture only; hit size, camera and
@@ -410,7 +411,7 @@ export function buildCharacter(look, heightMeters) {
   const wobblers = [];                       // things that sway: [object, axis, phase, amount]
   const spinners = [];                       // things that turn: [object, axis, speed]
   const scrollers = [];                      // textures that run down the bell: [texture, speed]
-  let bell = null, rig = null, arms = null;   // jellyfish only: the pulsing bell, its tentacles and oral arms
+  let bell = null, rig = null, arms = null, fringeCoarse = null, fringeFine = null;   // jellyfish only: the pulsing bell, its tentacles and oral arms
   const riders = [];                         // [object, rest position]: on the bell, moved to follow the bend at their height
 
   // --- Body: the jellyfish -------------------------------------------------
@@ -530,12 +531,16 @@ export function buildCharacter(look, heightMeters) {
   const onRim = (a, k = 1) => [Math.cos(a) * edge(a) * k, Math.sin(a) * edge(a) * k];
   // a fringe of fine glowing marginal tentacles
   if (sp.fringe) {
-    const [n, short, long, thick] = sp.fringe, rnd = rng(hash(look.body + 'fringe')), parts = [];
+    const [n, short, long, thick] = sp.fringe, rnd = rng(hash(look.body + 'fringe')), parts = [], fine = [];
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2, len = short + (long - short) * rnd(), [x, z] = onRim(a);
-      parts.push(new THREE.CylinderGeometry(thick * 0.5, thick, len, 4, 1).translate(0, -len / 2, 0).rotateX(0.18).rotateY(Math.PI / 2 - a).translate(x, -0.01, z));
+      const hair = (sides) => new THREE.CylinderGeometry(thick * 0.5, thick, len, sides, 1).translate(0, -len / 2, 0).rotateX(0.18).rotateY(Math.PI / 2 - a).translate(x, -0.01, z);
+      parts.push(hair(4)); fine.push(hair(FINE_SIDES));
     }
-    mesh(mergeGeometries(parts), lit(base, 1.4), bell);
+    const fringeMat = lit(base, 1.4);
+    fringeCoarse = mesh(mergeGeometries(parts), fringeMat, bell);
+    fringeFine = mesh(mergeGeometries(fine), fringeMat, bell);   // the title's finer hairs (finer(), below)
+    fringeFine.visible = false;
   }
   // bright sense organs around the rim
   const dot = lit(new THREE.Color('#fff6b0'), 3);
@@ -1861,5 +1866,7 @@ export function buildCharacter(look, heightMeters) {
     Object.values(M).forEach((m) => { if (!m) return; m.map?.dispose(); m.bumpMap?.dispose(); m.dispose(); });
   }
 
-  return { root, lean, update, restPose, land, takeoff, pulse, recoil, thrown, dry, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
+  // the title screen's close-up: the fringe drawn with rounder hairs (the play model keeps its cheap 4-sided ones)
+  const finer = (on) => { if (fringeFine) { fringeFine.visible = on; fringeCoarse.visible = !on; } };
+  return { root, lean, finer, update, restPose, land, takeoff, pulse, recoil, thrown, dry, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
 }
