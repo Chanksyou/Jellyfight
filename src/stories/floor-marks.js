@@ -22,7 +22,7 @@ story('floor-marks/landing-splash-stays-on-the-surface', {
       const f = player.position.y;
       run.player.onLand(0.25);
       const onFloor = reach();
-      return ok(onSlab > 0 && onSlab <= 0.04 && onSlab < onFloor * 0.7, { onSlab: +onSlab.toFixed(3), onFloor: +onFloor.toFixed(3) });
+      return ok(onFloor > 0 && onSlab <= 0.04 && onSlab < onFloor * 0.7, { onSlab: +onSlab.toFixed(3), onFloor: +onFloor.toFixed(3) });
     } finally { scene.remove(slab); slab.visible = false; }
   },
 });
