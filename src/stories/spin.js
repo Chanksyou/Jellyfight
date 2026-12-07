@@ -394,7 +394,7 @@ story('spin/reload-skips-the-spin', {
 });
 
 story('spin/three-of-a-kind-rolls-one-reel-again', {
-  about: 'Three Commons land matching; the sign says "Three Commons! One becomes Rare.", the upgraded card\'s reel gets a gold rim and rolls on to it with an Upgraded tag, and its pick card says Upgraded too.',
+  about: 'Three Commons land matching; the sign says "Three Commons! One becomes Rare.", the upgraded card\'s reel gets a gold rim and rolls on to it with an Upgraded tag, and its pick card carries no Upgraded badge (the spin says it).',
   setup() { fresh({ spin: true }); },
   play() {
     const { run } = G();
@@ -408,8 +408,8 @@ story('spin/three-of-a-kind-rolls-one-reel-again', {
     step(60, () => sp.reels[up].landed);
     const line = paylines()[up], tag = !!reels[up].querySelector('.sp-cell.win .up');
     untilCards();
-    const badge = shownCards()[up]?.querySelector('.jf-up')?.textContent || '';
-    return ok(up >= 0 && sign === 'Three Commons! One becomes Rare.' && rim.filter(Boolean).length === 1 && rim[up] && otherLines && rolling && line.r === 'rare' && tag && badge.includes('Upgraded'),
+    const badge = shownCards()[up]?.textContent.includes('Upgraded') || false;
+    return ok(up >= 0 && sign === 'Three Commons! One becomes Rare.' && rim.filter(Boolean).length === 1 && rim[up] && otherLines && rolling && line.r === 'rare' && tag && !badge,
       { up, sign, rim, otherLines, rolling, line, tag, badge });
   },
 });
