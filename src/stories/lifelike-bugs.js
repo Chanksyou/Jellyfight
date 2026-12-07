@@ -42,7 +42,7 @@ story('bugs/mantis-path-is-straight-body-rocks', {
     const e = { pos: V(0.5, 0, 0), r: 0.05, phase: 1, T: { reach: 0.3 } }, jelly = V(0, 0, 0);
     const c = { dt: 1 / 60, t: 0, slow: 1, dir: V(), flatDir: V(-1, 0, 0), pc: jelly, realPc: jelly, speed: 0, flat: 0.5 };
     word.tick(e, c, { player: { velocity: V(0, 0, 0) }, nav: null, list: [] });
-    return ok(r.bend < 0.01 && r.rock === 0.25 && !off.length && e.rock === 0, { bend: r.bend, rock: r.rock, off, near: e.rock });
+    return ok(r.bend < 0.01 && r.rock === CONTENT.enemies.mantis.words.find((w) => w.ground).sway && !!r.rock && !off.length && e.rock === 0, { bend: r.bend, rock: r.rock, off, near: e.rock });
   },
 });
 

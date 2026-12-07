@@ -2098,6 +2098,7 @@ export function buildMantis({ dead = false } = {}) {
       L.hip.rotation.z = Math.max(0, Math.cos(step + L.phase)) * 0.2 * k * walk;
     }
     // it rocks its body from side to side where it is (chase `sway` is the angle, enemies' `rock`), and its head turns on its neck to the jelly, ahead of the body
+    e.lookAt = true;   // (asks enemies.js for e.look: which way the jelly lies from where it faces)
     rocked += ((e.rock || 0) - rocked) * (1 - Math.exp(-6 * dt));
     const rocking = Math.sin(t * LOOK.num('mantis-rock-rate', 5) + e.phase) * rocked * walk;
     headTurn += (THREE.MathUtils.clamp(e.look || 0, -LOOK.num('mantis-head-turn', 1.3), LOOK.num('mantis-head-turn', 1.3)) * walk - rocking * 0.6 - headTurn) * (1 - Math.exp(-14 * dt));   // (quicker than the body's turn, 10 a second capped at 6 radians: the head leads)

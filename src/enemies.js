@@ -1737,7 +1737,7 @@ export class Enemies {
           && sp2 > LOOK.num('bug-face-min-speed', 0.03) ** 2 && !e.backing;
         if (slime > 0 && walk) { slime--; this.fx.glow.emit(S.spot.set(e.pos.x - vx * 0.05, e.pos.y + e.r * 0.25, e.pos.z - vz * 0.05), SLIME, e.r * LOOK.num('slime-mote-size', 0.5), e.r * 0.2, LOOK.num('slime-mote-life', 0.9), 0.7, S.want.set(0, 0.004, 0), 0.02); }
         const toJelly = Math.atan2(ax, az);
-        e.look = Math.atan2(Math.sin(toJelly - e.root.rotation.y), Math.cos(toJelly - e.root.rotation.y));   // which way the jelly lies from where it faces (a mantis turns its head to it, critters.js)
+        if (e.lookAt) e.look = Math.atan2(Math.sin(toJelly - e.root.rotation.y), Math.cos(toJelly - e.root.rotation.y));   // which way the jelly lies from where it faces, for a model that turns its head to it (it sets lookAt, critters.js)
         let d = (walk ? Math.atan2(vx, vz) : toJelly) - e.root.rotation.y;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.root.rotation.y += THREE.MathUtils.clamp(d * (1 - Math.exp(-10 * dt)), -6 * dt, 6 * dt);
