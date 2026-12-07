@@ -2,7 +2,7 @@
 // the ones elites drop), then beat the stage's boss and evolve.
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
-import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes } from './jelly-types.js';
+import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
@@ -492,6 +492,7 @@ export class Run {
     this.newFinds = [];               // first-ever finds this run, for the end screen (collection.js)
     this.pearls = 0;                  // Pearls this run has earned (cosmetics.js), already in the bank
     this.awardsBefore = this.dev ? [] : unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
+    seenJellies();                    // an older save's open types count as met before this run can open one (jelly-types.js)
     this.typesBefore = openTypes();   // jelly types open when the run began (jelly-types.js): the end screen names the new ones
     this.bossHurt = false;            // lost Health in this act's boss fight (the Diamond tiara asks for a fight without)
     // a later act: the run carries on from the act before (main.js gives it: stages.js), or from
@@ -2554,7 +2555,7 @@ export class Run {
     this.flushFeats({ runs: 1, wins: won ? 1 : 0, ...(won ? { [`won_${entry.body}`]: 1 } : {}) });
     const earned = unlockedAwards().filter((k) => !had.has(k)).map((k) => { const [key, id] = k.split(':'); return { key, id, name: OPTIONS[key].find(([v]) => v === id)?.[1] || id }; });
     // jelly types this run opened (jelly-types.js typeLock), named with the awards
-    const types = openTypes().filter((id) => !this.typesBefore.includes(id)).map((id) => CONTENT.jellies[id].name);
+    const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
     const dead = this.phase === 'dead', near = dead ? this.howClose() : null, next = dead ? nextAward() : null;
@@ -2629,8 +2630,10 @@ export class Run {
     }
     // each golden award it earned gets its own reveal over that, your jelly wearing it (ui.js award)
     const say = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-    this.ui.award(earned.map((a) => ({ name: a.name, need: say(needText(requirement(a.key, a.id))), wear: () => this.onWear?.(a.key, a.id),
-      face: this.jellyFace?.({ ...(this.playerLook?.() || {}), [a.key]: a.id }) })));
+    const playAs = (id) => { TYPE_PICK.start = TYPE_PICK.reveal = id; saveJelly(id); markSeen(id); };   // the pick screen then opens on it, from the end screen's Try again
+    const reveals = typeIds.map((id) => ({ jelly: true, name: CONTENT.jellies[id].name, need: CONTENT.jellies[id].about, mark: typeShown(id).mark, play: () => playAs(id), face: this.jellyFace?.(this.playerLook?.() || {}) }));
+    this.ui.award([...reveals, ...earned.map((a) => ({ name: a.name, need: say(needText(requirement(a.key, a.id))), wear: () => this.onWear?.(a.key, a.id),
+      face: this.jellyFace?.({ ...(this.playerLook?.() || {}), [a.key]: a.id }) }))]);
   }
 
   // The beta feedback box (the end screens' bubble): what the player types goes to the Worker's

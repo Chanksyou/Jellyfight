@@ -120,7 +120,7 @@ export function restPoseHash(look) {
   let h = 2166136261 >>> 0, n = 0;
   const v = new THREE.Vector3();
   c.root.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.titleOnly) return;   // (the title's finer fringe is not the jelly's look in play)
     n++;
     const p = o.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
