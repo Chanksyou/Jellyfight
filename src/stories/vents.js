@@ -223,6 +223,7 @@ async function ridesDrawNothingNew() {
     return r;
   };
   const warm = new Set(), cold = [], rides = [];
+  let tier, target;
   try {
     into = warm;
     gfx.setQuality(gfx.quality === 'high' ? 'medium' : 'high');
@@ -244,10 +245,12 @@ async function ridesDrawNothingNew() {
       rides.push([v.name, flew]);
       for (const k of into) if (!warm.has(k)) cold.push([v.name, names.get(k), k]);
     }
-  } finally { R.renderBufferDirect = real; }
-  const tier = gfx.quality, target = !!gfx.sceneTarget();
-  gfx.setQuality(was);
-  await gfx.ready;
+  } finally {
+    R.renderBufferDirect = real;
+    tier = gfx.quality; target = !!gfx.sceneTarget();
+    gfx.setQuality(was);   // (even when a ride throws: the other tier stays saved otherwise)
+    await gfx.ready;
+  }
   return ok(warm.size > 0 && target && rides.every(([, f]) => f > 20) && !cold.length, { tier, target, warm: warm.size, rides, cold: cold.slice(0, 12), coldCount: cold.length });
 }
 const RIDES = { about: 'After a switch between Medium and High, every vent ride draws, into the buffer play draws into, only kinds of surface the switch\'s warm-up already drew there, so no first ride stalls a frame.', setup() {}, play: ridesDrawNothingNew };
