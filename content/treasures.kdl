@@ -14,6 +14,9 @@
 //   needs="id"     offered only once you own that treasure
 //   needs-stat="…" offered only once that stat (names as in the `stat` word) is above 0
 //   needs-chance=#true  offered only once you own an effect that rolls a chance (crit, trap, ghosts, life steal...)
+//   low-health=#true  it works off low Health or spends Health: not offered once Pot Lid holds you at
+//                  1 of 1 max Health (that is full Health, so low-Health effects never turn on)
+//   not-with="id"  never offered while you own that treasure (two that cancel each other out)
 //   heals=#true    all it does is give back Health (or it trades for that): not offered once Pot Lid
 //                  (health-to-shield) holds your max Health at 1. heals="regen": it does that through
 //                  Health regen, so it is also not offered once no-regen has regen at 0 (Immortal Jelly reborn)
@@ -409,7 +412,7 @@ treasure "bubbleBath" name="Bubble Bath" icon="🛁" rarity="legendary" attack=#
         bubble-ring 8
     }
 }
-treasure "hotWaterBottle" name="Hot Water Bottle" icon="🍶" rarity="epic" stack=1 text="Below 65% Health: +50% Fire rate, +40% Attack damage and +20% Move speed." {
+treasure "hotWaterBottle" low-health=#true name="Hot Water Bottle" icon="🍶" rarity="epic" stack=1 text="Below 65% Health: +50% Fire rate, +40% Attack damage and +20% Move speed." {
     while "low-health" "fire-rate" 50 percent=#true under=0.65
     while "low-health" "bubble-damage" 40 percent=#true under=0.65
     while "low-health" "move-speed" 20 percent=#true under=0.65
@@ -497,7 +500,7 @@ treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true 
 treasure "pedometer" name="Pedometer" icon="📟" rarity="rare" text="Every 2 m swum: +1 XP." {
     distance-xp 1 every=2
 }
-treasure "bloodyFangs" name="Bloody Fangs" icon="🩸" rarity="legendary" text="+25% Move speed, +50% Fire rate and +1 mid-air jump. You lose 0.5 Health a second, never under 25% of your max Health." {
+treasure "bloodyFangs" low-health=#true name="Bloody Fangs" icon="🩸" rarity="legendary" text="+25% Move speed, +50% Fire rate and +1 mid-air jump. You lose 0.5 Health a second, never under 25% of your max Health." {
     health-drain 0.5 least=1 least-share=0.25
     adorn "fangs"
     stat move-speed 25 percent=#true
@@ -548,7 +551,7 @@ treasure "potLid" name="Pot Lid" icon="🥘" rarity="legendary" needs-stat="shie
 treasure "goodieBag" name="Goodie Bag" icon="🛍️" rarity="legendary" text="Every 2nd Elite kill: it drops 2 Treasures." {
     elite-bonus every=2
 }
-treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=#true text="Attacks swat Shots back at their shooter for 5.4x Attack damage. Not Shots from Elites or the Boss." {
+treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=#true not-for="prism" text="Attacks swat Shots back at their shooter for 5.4x Attack damage. Not Shots from Elites or the Boss." {
     swat back=3 reach=0.02
 }
 treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on a bug: hits it for 1.8x Attack damage, Stuns it for 1 s and springs you up. Each stomp in a row adds 1.8x, up to 7.2x." {
@@ -619,10 +622,10 @@ treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 tex
 treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" stack=1 text="When you swim into a wall or furniture: springs you off it at +60% Move speed for 1.5 s. You can't be hurt for 0.4 s. 4 s cooldown." {
     wall-spring speed=60 time=1.5 invuln=0.4 cooldown=4
 }
-treasure "metronome" name="Metronome" icon="🎼" rarity="epic" stack=1 attack=#true text="0.5x Fire rate. Attacks do 2.5x Attack damage and are 50% wider." {
+treasure "metronome" name="Metronome" icon="🎼" rarity="epic" stack=1 attack=#true not-with="sewingMachine" text="0.5x Fire rate. Attacks do 2.5x Attack damage and are 50% wider." {
     attack-scale rate=0.5 dmg=2.5 size=1.5
 }
-treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" stack=1 attack=#true text="2x Fire rate. Attacks do 0.45x Attack damage." {
+treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" stack=1 attack=#true not-with="metronome" text="2x Fire rate. Attacks do 0.45x Attack damage." {
     attack-scale rate=2 dmg=0.45
 }
 treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" stack=1 attack=#true text="While not attacking: charges for up to 3 s. Next attack: a flash hits bugs within 30 cm for up to 5x Attack damage and Stuns them for 1.2 s." {

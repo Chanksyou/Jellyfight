@@ -620,7 +620,7 @@ export class Run {
     const whiles = this.mods.whiles;
     if (whiles.length) {
       const P = this.player, air = !P.grounded && !P.climbing, rooted = this.stillT >= ROOTED;
-      for (const c of whiles) if (c.when === 'airborne' ? air : c.when === 'rooted' ? rooted : c.when === 'moving' ? P.fullSpeed : c.when === 'lit' ? this.gadgets.lit : c.when === 'unhurt' ? this.t - (this.hurtAt ?? 0) >= UNHURT : c.when === 'wet' ? this.gadgets.house.wetNow : this.health < S.health * c.under) {
+      for (const c of whiles) if (c.when === 'airborne' ? air : c.when === 'rooted' ? rooted : c.when === 'moving' ? P.fullSpeed : c.when === 'lit' ? this.gadgets.lit : c.when === 'unhurt' ? this.t - (this.hurtAt ?? 0) >= UNHURT : c.when === 'wet' ? this.gadgets.house.wetNow : !this.mods.shield.fromHealth && this.health < S.health * c.under) {   // (under Pot Lid 1 of 1 Health is full Health: never low)
         if (c.stat === 'bubbleDamage' && c.percent) dmgPct += c.amount;
         else S[c.stat] += c.percent ? base[c.stat] * c.amount / 100 : c.amount;
       }
@@ -983,7 +983,7 @@ export class Run {
   }
 
   lowHealthWhile() {
-    for (const c of this.mods.whiles) if (c.when === 'low-health' && this.health < this.S.health * c.under) return true;
+    for (const c of this.mods.whiles) if (c.when === 'low-health' && !this.mods.shield.fromHealth && this.health < this.S.health * c.under) return true;
     return false;
   }
 
@@ -1278,7 +1278,7 @@ export class Run {
     // when-hit effects: a { ring, zap … } block on its own cooldown, aimed at whoever hit you
     for (const H of M.onHurt) {
       if ((this.hurtCd[H.key] || 0) > this.t) continue;
-      if (H.lowHealth != null && this.health > this.S.health * H.lowHealth) continue;   // low-health: only when you are down
+      if (H.lowHealth != null && (this.mods.shield.fromHealth || this.health > this.S.health * H.lowHealth)) continue;   // low-health: only when you are down (never under Pot Lid: 1 of 1 is full)
       if (H.oncePerAct) { if (this.onceUsed.has(H.key)) continue; this.onceUsed.add(H.key); }   // once-per-act
       this.hurtCd[H.key] = this.t + H.cooldown * cd;
       const P = this.player.position, center = P.clone().setY(P.y + this.cfg.height * 0.5);
@@ -1789,7 +1789,9 @@ export class Run {
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && !(t.heals && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }   // heals=: no use at 1 max Health (Pot Lid); heals="regen": none once Health regen is 0 for good
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !(t.notWith && this.owned.has(t.notWith)); }   // not-with: never beside that Treasure
+  // heals= and low-health=: no use at 1 of 1 max Health (Pot Lid: always full); heals="regen": none once Health regen is 0 for good
+  fitsHealth(t) { return !((t.heals || t.lowHealth) && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }
   regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
 
   // How many copies of `t` you can hold: its stack=, or stack-cap's (Smuggler's Cut) for a plain stackable one
@@ -1910,7 +1912,7 @@ export class Run {
   // The Boss reward: a Legendary pick of three from the Legendary treasures you can take, the
   // evolutions not taken yet among them (docs/jelly-types/spec-legendaries.md)
   pickLegendary(title, sub, then = () => this.resume()) {
-    const can = (t) => t.rarity === 'legendary' && this.owned.count(t.id) < t.stack && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t);
+    const can = (t) => t.rarity === 'legendary' && this.owned.count(t.id) < t.stack && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t);
     const evos = EVOLUTIONS.filter((e) => !this.evolved.includes(e.id) && this.forAttack(e));
     const left = shuffle([...TREASURES.filter(can), ...evos]).slice(0, 3);
     if (!left.length) { then(); return; }
@@ -2066,7 +2068,7 @@ export class Run {
   // (content/upgrades.kdl), without ones taken or whose needs= isn't; then: what happens after.
   // next: the act it is for, or null at the start of a run
   pickUpgrade(next, then) {
-    const pool = CONTENT.upgrades.filter((u) => u.jelly === this.jelly && !this.upgrades.includes(u.id) && (!u.needs || this.upgrades.includes(u.needs)));
+    const pool = CONTENT.upgrades.filter((u) => u.jelly === this.jelly && !this.upgrades.includes(u.id) && (!u.needs || this.upgrades.includes(u.needs)) && this.fitsHealth(u));
     const left = shuffle(pool).slice(0, 3).map((u) => ({ ...u, tier: UPGRADE_TIER }));
     if (!left.length) { then(); return; }
     sfx.treasure();

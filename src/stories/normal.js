@@ -153,8 +153,8 @@ story('treasures/focus-ramp', {
     withWords('focus-ramp 0.1 most=0.5');
     const a = roachAt(0, -0.2, { hp: 9999 }), b = roachAt(0.2, -0.2, { hp: 9999 });
     const log = record('enemy_hit');
-    for (let i = 0; i < 8; i++) hit(a, 6);
-    hit(b, 6); hit(a, 6);
+    for (let i = 0; i < 8; i++) hit(a, 6, { main: true });   // (main: a volley's own bubble, whose first hit counts)
+    hit(b, 6, { main: true }); hit(a, 6, { main: true });
     const seq = log.map((d) => +d.amount.toFixed(3));
     const want = [6, 6.6, 7.2, 7.8, 8.4, 9, 9, 9, 6, 6];
     return ok(seq.length === want.length && seq.every((x, i) => Math.abs(x - want[i]) < 0.01) && !!mistake('focus-ramp 0.1 most=0.05'), { seq });
