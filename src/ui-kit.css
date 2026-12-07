@@ -62,7 +62,7 @@
 /* --- panel, header, sheet: smoked-indigo Murano glass housings */
 .ui-panel {
   box-sizing: border-box; padding: var(--ui-space-4); border: 1px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m);
-  background: url("../assets/ui/caustic-wash.webp") 0 0 / 220px repeat, linear-gradient(165deg, color-mix(in srgb, var(--ui-panel-raised) 92%, transparent), var(--ui-panel));
+  background: url("../assets/ui/caustic-wash.webp") 0 0 / 220px repeat, linear-gradient(165deg, color-mix(in srgb, var(--ui-panel-raised) 92%, transparent), var(--ui-panel)) var(--ui-panel);
   border-image: url("../assets/ui/panel-glass.webp") 46 fill / 16px stretch;
   color: var(--ui-ink); font: 400 var(--ui-size-body)/1.45 var(--ui-font-text);
   box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 14px 36px var(--ui-shade);
@@ -77,7 +77,7 @@
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; box-sizing: border-box; max-height: 88dvh; overflow: auto; overscroll-behavior: contain;
   padding: var(--ui-space-4) max(var(--ui-space-4), env(safe-area-inset-right)) max(var(--ui-space-4), env(safe-area-inset-bottom)) max(var(--ui-space-4), env(safe-area-inset-left));
   border-top: 1px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m) var(--ui-radius-m) 0 0;
-  background: url("../assets/ui/caustic-wash.webp") 0 0 / 220px repeat, linear-gradient(170deg, var(--ui-panel-raised), var(--ui-panel));
+  background: url("../assets/ui/caustic-wash.webp") 0 0 / 220px repeat, linear-gradient(170deg, var(--ui-panel-raised), var(--ui-panel)) var(--ui-panel);
   color: var(--ui-ink); font: 400 var(--ui-size-body)/1.45 var(--ui-font-text);
   box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 -14px 36px var(--ui-shade);
 }
@@ -99,7 +99,7 @@
   background:
     url("../assets/ui/caustic-wash.webp") 0 0 / 220px repeat,
     radial-gradient(120% 65% at 50% 0%, color-mix(in srgb, var(--rarity) 24%, transparent), transparent 65%),
-    linear-gradient(168deg, var(--ui-panel-raised), var(--ui-deep));
+    linear-gradient(168deg, var(--ui-panel-raised), var(--ui-deep)) var(--ui-deep);
   border-image: url("../assets/ui/card-bevel.webp") 52 / 10px stretch;
   color: var(--ui-ink); font: 400 var(--ui-size-body)/1.4 var(--ui-font-text);
   box-shadow: inset 0 1px 0 var(--ui-glass-spec), inset 0 -18px 28px -18px color-mix(in srgb, var(--rarity) 42%, transparent), 0 0 22px -6px var(--rarity), 0 10px 24px var(--ui-shade);
