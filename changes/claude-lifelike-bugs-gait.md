@@ -1,0 +1,1 @@
+makes act 2 and 3 bugs move more like real insects: the Praying mantis now walks a straight line while its body rocks side to side and its head turns to watch you before its body does, and the Giant millipede glides nearly straight with its head sweeping and feelers tapping (its walking speed is lowered so it still reaches you as fast as before).

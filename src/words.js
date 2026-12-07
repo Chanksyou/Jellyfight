@@ -65,11 +65,12 @@ export const ENEMY_WORDS = {
     },
   },
   chase: {
-    doc: 'Walks at you at `speed` m/s, round the furniture by the floor map and spreading round other bugs (straight at you where the map has nothing). With `stop` (m), a ranged bug keeps its distance: it stops that far from you and backs away (at `back` times its speed) when you come closer than 3/4 of it. With `weave` (radians), it snakes from side to side as it comes, `rate` swings a second. With `turn` (radians a second), it can only turn that fast, so it swings round in arcs instead of pivoting. Rhythm, each bug out of step with the rest, and only while it is farther than --bug-rhythm-from from you (closer in it walks as ever): with `bursts` (s) it walks in bursts, going for `go` of each burst at 1/`go` of its speed and standing dead still the rest, so its average speed is `speed`; with `rush` (m) it walks at `stalk` times its speed and sways `sway` radians as it goes until that close, then `rushx` times; with `side` (m/s) a ranged bug that has held at `stop` for a while side-steps instead of standing; with `hug` it keeps to the edges of furniture and walls while far from you. With `lead` (s) it cuts you off: it heads for where you will be, your position plus your velocity times the time it would take to reach you (no more than `lead`), until it is within its attack range, then straight at you. A file: with `file` (m) it follows the nearest bug of its own kind ahead of it (nearer you) within that distance, and with `fan` (m) a ranged bug holding at `stop` side-steps away from its own kind closer than that, so they stand in a line, not a stack.',
+    doc: 'Walks at you at `speed` m/s, round the furniture by the floor map and spreading round other bugs (straight at you where the map has nothing). With `stop` (m), a ranged bug keeps its distance: it stops that far from you and backs away (at `back` times its speed) when you come closer than 3/4 of it. With `weave` (radians), it snakes from side to side as it comes, `rate` swings a second. With `turn` (radians a second), it can only turn that fast, so it swings round in arcs instead of pivoting. Rhythm, each bug out of step with the rest, and only while it is farther than --bug-rhythm-from from you (closer in it walks as ever): with `bursts` (s) it walks in bursts, going for `go` of each burst at 1/`go` of its speed and standing dead still the rest, so its average speed is `speed`; with `rush` (m) it walks a straight line at `stalk` times its speed while its body rocks `sway` radians (the model draws it; the path stays straight) until that close, then `rushx` times; with `side` (m/s) a ranged bug that has held at `stop` for a while side-steps instead of standing; with `hug` it keeps to the edges of furniture and walls while far from you. With `lead` (s) it cuts you off: it heads for where you will be, your position plus your velocity times the time it would take to reach you (no more than `lead`), until it is within its attack range, then straight at you. A file: with `file` (m) it follows the nearest bug of its own kind ahead of it (nearer you) within that distance, and with `fan` (m) a ranged bug holding at `stop` side-steps away from its own kind closer than that, so they stand in a line, not a stack.',
     args: ['speed'],
     props: { stop: 0, back: 0.6, weave: 0, rate: 2.5, turn: 0, bursts: 0, go: 0.85, rush: 0, stalk: 1, rushx: 1.5, sway: 0, side: 0, hug: 0, file: 0, fan: 0, lead: 0 },
     make: ([speed], p) => ({
       ground: true,
+      sway: p.sway,   // (stories: the angle its body rocks)
       tick(e, c, en) {
         // where it heads for: you, or (lead) where you will be, till it is in attack range
         let toward = c.flatDir;
@@ -112,7 +113,7 @@ export const ENEMY_WORDS = {
         c.speed = speed * c.slow; e.walkSpeed = speed;   // (climbs walks it to a side at this)
         e.backing = e.resting = false;
         const far = c.flat > RHYTHM_FROM();
-        if (p.sway && far && c.flat > p.rush) c.dir.applyAxisAngle(UP, Math.sin(c.t * 0.8 * Math.PI * 2 + e.phase) * p.sway);
+        e.rock = p.sway && far && c.flat > p.rush ? p.sway : 0;   // the body rocks in place (critters.js), the path doesn't bend
         if (p.bursts && far) {   // go for `go` of each burst, faster by the same share, stand the rest: the same distance in the end
           const on = (c.t / p.bursts + e.phase * 0.159) % 1 < p.go;
           c.speed *= on ? 1 / p.go : 0; e.resting = !on;
