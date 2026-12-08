@@ -732,6 +732,9 @@
   --bug-attack-nip-recoil: 0.25;  /* hops back for this many s after its jab */
   --bug-attack-nest-squeeze: 0.06;  --bug-attack-nest-bulge: 0.025;  --bug-attack-nest-lead: 0.3;  /* a Wasp nest squeezes (across) and bulges (down at its entrance) this much, this many s before each wasp crawls out */
   --spider-feel: 0.3; /* how far the House spider's front legs lift to feel ahead while it stands between bursts */
+  --spider-drop-height: 0.7; /* m above the floor a House spider starts when it lowers in on a silk thread */
+  --spider-drop-speed: 0.35; /* m a second it slides down the thread */
+  --spider-silk: #e8e4f0; /* the silk thread's colour */
   --spider-feel-rate: 5; /* radians a second */
   --beetle-roll: 0.05; /* radians the Stag beetle's body rolls with each step (heavier than the others) */
   --mantis-rock-rate: 5; /* radians a second its body rocks side to side while it stalks (the angle is chase sway in enemies.kdl) */

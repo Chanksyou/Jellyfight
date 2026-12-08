@@ -98,6 +98,7 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
 export const TYPES = CONTENT.enemies;
 
 const DOWN = new THREE.Vector3(0, -1, 0);
+const _thread = { geo: null, mat: null };   // the one box and material every silk thread shares (a drop is one extra draw)
 const FLOOR_HIT = hitSpot();   // where the floor under a bug is written each frame (World.cast `out`)
 
 // Angry eyes: white eyeballs with small red-rimmed pupils and thick brows slanted down toward
@@ -1951,7 +1952,20 @@ export class Enemies {
     e.faceLock = true; e.root.rotation.y = Math.atan2(-W.dx, -W.dz);   // facing into the room, its back to the wall
     e.vel.x = e.vel.z = 0; e.vy = 0;
   }
+  // A thread arrival (run.js arriveFrom): the bug hangs in the air above its floor spot on a silk thread (one thin box up to out of view) and the climbs word lowers it to `floor`
+  startDrop(e, floor) {
+    e.climb = { x: e.pos.x, z: e.pos.z, dx: 0, dz: 0, drop: true, floor };
+    e.climbDown = false; e.climbK = 0; e.grounded = false;
+    e.faceLock = true;
+    e.vel.x = e.vel.z = 0; e.vy = 0;
+    const th = new THREE.Mesh((_thread.geo ||= new THREE.BoxGeometry(0.0025, 1, 0.0025)), (_thread.mat ||= new THREE.MeshBasicMaterial({ color: LOOK.color('spider-silk', '#e8e4f0') })));
+    th.frustumCulled = false; th.userData.silk = true;
+    const k = 1 / (e.root.scale.y || 1);
+    th.scale.y = LOOK.num('spider-drop-height', 0.7) * 2 * k; th.position.y = th.scale.y / 2 + e.r * k;   // twice the drop: it reaches up past the top of the view
+    e.root.add(th); e.thread = th;
+  }
   letGo(e, onTop = false) {
+    if (e.thread) { e.root.remove(e.thread); e.thread = null; }
     e.climb = null; e.faceLock = false; e.grounded = onTop; e.vy = 0;
     if (!onTop) e.vel.x = e.vel.z = 0;   // falls straight down off the side
   }

@@ -142,10 +142,11 @@ export const ENEMY_WORDS = {
   },
 
   climbs: {
-    doc: 'Climbs after you: while you are up on furniture it walks to a side it can climb (the floor map\'s climb links, src/bug-climb.js) and goes straight up it at `speed` m/s, its body flat to the side and its legs walking, then over onto the top. While climbing it can be hit and still hurts to touch, but can\'t start an attack; knocked off the side it falls, and ground-locked it can\'t climb (it lets go). List it after the walking word and before its attack word. With `wall` (0 to 1), that share of its arrivals (content/waves.kdl arrive) come down a wall instead, in view: it starts 30 to 50 cm up a wall near the floor spot it would have come to, goes head-down at this speed (2 to 3 s), can be hit and hurts to touch, but starts no attack until it is on the floor.',
+    doc: 'Climbs after you: while you are up on furniture it walks to a side it can climb (the floor map\'s climb links, src/bug-climb.js) and goes straight up it at `speed` m/s, its body flat to the side and its legs walking, then over onto the top. While climbing it can be hit and still hurts to touch, but can\'t start an attack; knocked off the side it falls, and ground-locked it can\'t climb (it lets go). List it after the walking word and before its attack word. With `wall` (0 to 1), that share of its arrivals (content/waves.kdl arrive) come down a wall instead, in view: it starts 30 to 50 cm up a wall near the floor spot it would have come to, goes head-down at this speed (2 to 3 s), can be hit and hurts to touch, but starts no attack until it is on the floor. With `drop` (0 to 1), that share instead lower on a silk thread: it starts out of view up in the air above a floor spot and slides down the thread at the look value spider-drop-speed, hurting to touch and open to hits, starting no attack until it lands, when it lets go and walks.',
     args: ['speed'],
-    props: { wall: 0 },
+    props: { wall: 0, drop: 0 },
     make: ([speed], p) => ({
+      dropShare: p.drop,   // the share of its arrivals that lower on a thread (run.js arriveFrom)
       wallShare: p.wall,   // the share of its arrivals that come down a wall (run.js arriveFrom)
       tick(e, c, en) {
         const K = e.climb, C = en.nav?.climb;
@@ -155,7 +156,10 @@ export const ENEMY_WORDS = {
           if (off || e.groundLocked) { en.letGo(e); return; }
           const s = speed * c.slow * c.dt;
           e.vel.set(K.dx * speed * c.slow * (K.down ? -1 : 1), 0, K.dz * speed * c.slow * (K.down ? -1 : 1)); e.vy = 0;   // (its legs walk at the climbing speed)
-          if (K.down) {   // a wall arrival: head down the face to the floor, then it walks
+          if (K.drop) {   // a thread arrival: down the silk to the floor, body upright, then it lets go and walks
+            e.pos.y = Math.max(K.floor, e.pos.y - LOOK.num('spider-drop-speed', 0.35) * c.slow * c.dt); e.vy = 0;
+            if (e.pos.y <= K.floor) en.letGo(e, true);
+          } else if (K.down) {   // a wall arrival: head down the face to the floor, then it walks
             e.pos.y = Math.max(K.floor, e.pos.y - s);
             e.climbK = Math.min(1, e.climbK + c.dt * 6);
             if (e.pos.y <= K.floor) en.letGo(e, true);
