@@ -208,24 +208,28 @@ story('feel/camera-kick-fov-bloom-and-low-vignette', {
 });
 
 story('feel/combo-heat-tiers-and-musical-chime', {
-  about: 'Kill streaks escalate HUD combo heat tiers (10, 25, 50) and fire key-matched combo chimes at milestones.',
+  about: 'Kill streaks escalate HUD combo heat tiers (10, 25, 50) and quantize root-and-fifth combo chimes to the bed.',
   setup,
-  play() {
+  async play() {
     const { run, hud } = G(), calls = [];
-    stub(sfx, 'combo', (n, act) => calls.push([n, act]));
+    const { TRACKS, nextSixteenthDelay } = await import('../song-track.js');
+    stub(sfx, 'combo', (n, opts) => calls.push([n, opts]));
     juice.reset();
     const c = hud.$('.combo');
     hud.setCombo(5, 1, 1.08); const t0 = c.dataset.tier === '0';
     hud.setCombo(10, 1, 1.18); const t1 = c.dataset.tier === '1';
     hud.setCombo(25, 1, 1.48); const t2 = c.dataset.tier === '2';
     hud.setCombo(50, 1, 1.6); const t3 = c.dataset.tier === '3';
+    const act4Root = TRACKS.act4.root === 40 && TRACKS.encore.root === 40;
+    const d16 = nextSixteenthDelay(10.01, 128);
+    const quantized = d16 > 0 && d16 <= 60 / 128 / 4;
     for (let i = 0; i < 10; i++) {
       const e = spawn('roach', near(0.1 + i * 0.01, -0.1), { still: true, hp: 1 });
       run.enemies.kill(e);
     }
     const hit5 = calls.some(([n]) => n === 5);
-    const hit10 = calls.some(([n, act]) => n === 10 && act === (run.stage?.act || 1));
-    return ok(t0 && t1 && t2 && t3 && hit5 && hit10, { t0, t1, t2, t3, calls });
+    const hit10 = calls.some(([n, opts]) => n === 10 && opts && typeof opts.delay === 'number' && 'root' in opts);
+    return ok(t0 && t1 && t2 && t3 && act4Root && quantized && hit5 && hit10, { t0, t1, t2, t3, act4Root, quantized, d16, calls });
   },
 });
 

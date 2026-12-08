@@ -29,6 +29,7 @@ import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
 import { SONGS } from './music.js';
+import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
 import { addFeats, unlockedAwards, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
 import { OPTIONS, drawScale } from './character.js';
@@ -1584,8 +1585,13 @@ export class Run {
       for (const ef of K.effects) this.gadgets.fire(ef, ctx);
     }
     const combo = juice.kill();
-    const act = this.stage?.act || 1;
-    if (combo === 5 || combo === 25 || combo % 10 === 0) sfx.combo(combo, act);
+    if (combo === 5 || combo === 25 || combo % 10 === 0) {
+      const ms = this.musicState(), rec = recordingOf(ms), track = rec ? TRACKS[rec] : null;
+      const root = track ? track.root : (ms.song ? SONGS[ms.song]?.chords?.[0]?.root ?? null : null);
+      const bpm = track?.bpm || this.bpm || 120;
+      const delay = nextSixteenthDelay(this.song?.beat?.(), bpm);
+      sfx.combo(combo, { root, delay });
+    }
     if (combo % 10 === 0 || combo === 25) {
       const col = combo >= 50 ? LOOK.color('combo-t3', '#ff6ef0') : combo >= 25 ? LOOK.color('combo-t2', '#ff9a3c') : LOOK.color('combo-t1', '#70f6ff');
       this.fx.number(c.clone().setY(c.y + r * 3), `${combo} COMBO!`, col, 22);

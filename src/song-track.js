@@ -13,12 +13,19 @@
 // start on a downbeat, so `offset` is 0 and the whole file is `bars` bars; the act's synthesized song (its stage's
 // `music`) plays while the file loads or if it can't. `volume`: its level under the effects (the files sit at -16 LUFS).
 export const TRACKS = {
-  act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', volume: 0.6 },
-  act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6 },
-  act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6 },
-  act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6 },   // (the Encore keeps its own)
-  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39] },
+  act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', volume: 0.6, root: null },       // root: ear-check needed
+  act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6, root: null },    // root: ear-check needed
+  act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6, root: null },    // root: ear-check needed
+  act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
+  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40 },
 };
+
+// Seconds until the next 16th note of a bed at `beat` and `bpm` (0 if no live beat clock)
+export function nextSixteenthDelay(beat, bpm) {
+  if (!Number.isFinite(beat) || !bpm) return 0;
+  const frac = ((beat * 4) % 1 + 1) % 1;
+  return (frac > 1e-4 ? (1 - frac) / 4 : 0) * (60 / bpm);
+}
 
 // For a music state (run.js musicState): the recording it plays (the song's own, the Encore's, or the act's bed),
 // and the synthesized song with it: none beside a song's own recording (never swapped for one), the bed's drums

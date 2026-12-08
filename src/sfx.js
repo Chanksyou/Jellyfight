@@ -2220,18 +2220,22 @@ export const sfx = {
   potLidClang() { if (!ready() || !gap('potLidClang', 80)) return; tone('square', 880, 700, 0.1, 0.05); tone('sine', 1760, 1500, 0.22, 0.04, 0.01); noise(3500, 3, 0.04, 0.05); },
   // Lucky Cat's second roll hit: two soft bell notes, a fifth apart
   luckyBell() { if (!ready()) return; tone('sine', 1320, 1320, 0.25, 0.03); tone('sine', 1980, 1980, 0.3, 0.02, 0.07); },
-  // Key-matched glassy combo chime (Cm act 1, Dm act 2, Em acts 3-4) escalating across streak tiers
-  combo(n, act = 1) {
+  // Combo chime: root + fifth only (major/minor-safe) pitched above 1.5 kHz, quantized to the next 16th note of the bed.
+  // When a recorded bed's root is still unset (null), plays an unpitched high glass shimmer so it never clashes.
+  combo(n, { root = null, delay = 0 } = {}) {
     if (!ready()) return;
-    const scale = act === 2 ? [587.33, 698.46, 783.99, 880, 1046.5]
-      : act >= 3 ? [659.25, 783.99, 880, 987.77, 1174.66]
-      : [523.25, 622.25, 698.46, 783.99, 932.33];
-    const notes = n >= 50 ? [0, 1, 2, 3, 4] : n >= 25 ? [0, 2, 3, 4] : n >= 10 ? [0, 2, 4] : [0, 2];
-    const lift = n >= 50 ? 2 : 1, j = jitter(0.012);
-    notes.forEach((idx, i) => {
-      const f = scale[idx] * lift * j, at = i * 0.042;
-      tone('triangle', f, f * 1.005, 0.22, 0.045, at);
-      tone('sine', f * 2, f * 2, 0.16, 0.018, at + 0.01);
+    const steps = n >= 50 ? [1, 1.5, 2, 1.5, 2] : n >= 25 ? [1, 1.5, 2, 1.5] : n >= 10 ? [1, 1.5, 2] : [1, 1.5];
+    const d0 = Math.max(0, Math.min(0.15, delay || 0)), j = jitter(0.01);
+    if (root == null) {
+      steps.forEach((_, i) => noise(2600 + i * 320, 7, 0.08, 0.03, 'bandpass', d0 + i * 0.045));
+      return;
+    }
+    let f0 = 440 * Math.pow(2, (root - 69) / 12);
+    while (f0 < 1500) f0 *= 2;
+    steps.forEach((mul, i) => {
+      const f = Math.min(5400, f0 * mul * j), at = d0 + i * 0.045;
+      tone('triangle', f, f * 1.004, 0.2, 0.036, at);
+      tone('sine', f, f, 0.14, 0.018, at + 0.008);
     });
   },
 };
