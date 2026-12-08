@@ -360,6 +360,13 @@
   --treasure-pressedClover-core: #eaffd8;   /* its bright middle */
   --treasure-pressedClover-gap: 0.12;   /* least s between leaves */
   --treasure-pressedClover-size: 0.022;   /* the leaf glow's least size, m (bigger on a big bug) */
+  --treasure-rabbitFoot: #fff2c4;    /* Rabbit's Foot: the white-gold paw print over the jelly when it saves you */
+  --treasure-rabbitFoot-size: 0.55;  /* the paw's size, x the jelly's height */
+  --treasure-rabbitFoot-life: 0.7;   /* s the paw shows */
+  --treasure-rabbitFoot-slow: 0.3 0.35;   /* real s of slow-down, and the speed then (Reduce effects: none) */
+  --treasure-twinCherries: #ff5c8a;  /* Twin Cherries: the two cherries over the jelly and its "×2" */
+  --treasure-twinCherries-stem: #9dff8a;   /* their stem */
+  --treasure-twinCherries-size: 0.35;   /* a cherry's size, x the jelly's height */
   --treasure-pocketWatch: #ffd978;   /* Pocket Watch: the gold clock hand that sweeps when a timed Treasure fires early */
   --treasure-pocketWatch-gap: 0.14;  /* Pocket Watch: s the hand shows; also the least s between sweeps */
   --treasure-humidifier: #ccf4ff;    /* Humidifier: the cool mist puff while healing */

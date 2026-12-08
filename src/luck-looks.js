@@ -3,12 +3,16 @@
 //   Red Envelope (grow-on-kills look="envelope"): a red envelope pops up from the fallen Elite, flutters,
 //     then flies into the jelly; "+4 🍀" in gold where it lands.
 //   Pressed Clover (crit-per-luck): a small green leaf glow on each Crit while it is owned.
+//   Rabbit's Foot (lucky-save): the save itself: a short slow-down, a white-gold paw print flashing over the jelly,
+//     a gold ring at its feet and "Lucky!"; one heartbeat thump, then the bell. Reduce effects: no slow-down or ring.
+//   Twin Cherries (twin-copy): two cherries pop over the jelly with "×2 🍒" and a short win jingle.
 // Bodies are the kit's (GadgetLooks geometry + material: no draw or program of their own), built at load
 // through the prop registry so the warm-up shows them. Reduce effects: no flutter, a straight glide; Low:
 // no confetti or trail motes.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
+import { juice } from './juice.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1);
 const backOut = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
@@ -36,6 +40,9 @@ export class LuckLooks {
     this.leaf = new THREE.Color(LOOK.color('treasure-pressedClover', '#7dff9a'));
     this.leafCore = new THREE.Color(LOOK.color('treasure-pressedClover-core', '#eaffd8'));
     this.leafGap = 0;
+    this.paw = new THREE.Color(LOOK.color('treasure-rabbitFoot', '#fff2c4'));
+    this.cherry = new THREE.Color(LOOK.color('treasure-twinCherries', '#ff5c8a'));
+    this.stem = new THREE.Color(LOOK.color('treasure-twinCherries-stem', '#9dff8a'));
     this.reset();
   }
 
@@ -64,6 +71,34 @@ export class LuckLooks {
     this.fx.glow.emit(_a.set(pos.x, pos.y + r, pos.z), this.leaf, s * 0.9, s * 0.3, 0.32, 1, _b.set(0, up, 0));
     this.fx.glow.emit(_a, this.leafCore, s * 0.35, s * 0.1, 0.18, 1);
     this.fx.number(_a.set(pos.x, pos.y + r * 2.5, pos.z), '☘️', LOOK.color('treasure-pressedClover', '#7dff9a'), 13);   // the leaf itself, beside the Crit's number
+  }
+
+  // Rabbit's Foot: a lucky roll held `player` (its position and avatar), h tall, at 1 Health
+  foot(player, h) {
+    const P = player.position, quiet = this.looks.quiet, cam = this.fx.camera;
+    if (!quiet) { juice.feel('save'); juice.slow(...LOOK.list('treasure-rabbitFoot-slow', [0.3, 0.35]).map(Number)); }
+    // a paw print in the camera's plane over the bell: a pad and four toes
+    const right = _a.set(1, 0, 0).applyQuaternion(cam.quaternion), up = _b.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    const c = new THREE.Vector3(P.x, P.y + h * 1.5, P.z), k = h * LOOK.num('treasure-rabbitFoot-size', 0.55), life = LOOK.num('treasure-rabbitFoot-life', 0.7);
+    this.fx.glow.emit(c.clone().addScaledVector(up, -k * 0.25), this.paw, k * 0.9, k * 0.6, life, 1);
+    for (const [x, y] of [[-0.62, 0.35], [-0.22, 0.72], [0.22, 0.72], [0.62, 0.35]]) this.fx.glow.emit(c.clone().addScaledVector(right, x * k).addScaledVector(up, y * k), this.paw, k * 0.42, k * 0.28, life, 1);
+    this.fx.glow.emit(c, this.gold, k * 2.2, k * 0.8, life * 0.6, 0.7);
+    if (!quiet) this.fx.ring(new THREE.Vector3(P.x, P.y + 0.004, P.z), this.gold, h * 1.6, 0.6);
+    if (!this.fx.low()) this.fx.burst(new THREE.Vector3(P.x, P.y + h * 0.6, P.z), [this.paw, this.gold, '#ffffff'], 14, 0.004, 0.4, P.y);
+    this.fx.number(c.clone().addScaledVector(up, k * 1.3), 'Lucky!', LOOK.color('treasure-redEnvelope-gold', '#ffd45a'), 22);
+    player.avatar?.pulse?.(0.6);
+    sfx.rabbitFoot();
+  }
+
+  // Twin Cherries: one more copy of `t` came with the pick
+  cherries(player, h, t) {
+    const P = player.position, cam = this.fx.camera, right = _a.set(1, 0, 0).applyQuaternion(cam.quaternion), s = h * LOOK.num('treasure-twinCherries-size', 0.35);
+    const c = new THREE.Vector3(P.x, P.y + h * 1.45, P.z), rise = _b.set(0, this.looks.quiet ? 0 : h * 0.6, 0);
+    for (const x of [-0.55, 0.55]) this.fx.glow.emit(c.clone().addScaledVector(right, x * s), this.cherry, s * 0.8, s * 0.35, 0.8, 1, rise);
+    this.fx.glow.emit(c.clone().setY(c.y + s * 0.9), this.stem, s * 0.35, s * 0.15, 0.8, 0.9, rise);
+    this.fx.number(c.clone().setY(c.y + s * 1.6), `×2 ${t.icon}`, LOOK.color('treasure-twinCherries', '#ff5c8a'), 20);
+    player.avatar?.pulse?.(0.35);
+    sfx.twinCherries();
   }
 
   update(dt) {

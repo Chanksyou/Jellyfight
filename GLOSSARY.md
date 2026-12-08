@@ -28,7 +28,7 @@ The third pick of the same level-up card in a run counts double. A Focus card ha
 The jelly's rank within a run; each new Level offers a choice of cards that raise its stats.
 
 **Luck**:
-The jelly's chance to be offered rarer cards and Treasures. A Spin's Luck panel shows the odds for each rarity, before and after Luck. A few Treasures earn it (Spare Change, Red Envelope, Black Cat) and a few spend it in play (Pressed Clover turns it into Crit chance).
+The jelly's chance to be offered rarer cards and Treasures. A Spin's Luck panel shows the odds for each rarity, before and after Luck. A few Treasures earn it (Spare Change, Red Envelope, Black Cat) and a few spend it in play (Pressed Clover turns it into Crit chance, Rabbit's Foot and Twin Cherries roll chances set by it).
 
 **Spin**:
 The slot machine that plays before a level-up's cards or a Treasure pick: its reels land on the cards you're offered, and tapping stops them early. Boss rewards and Attack upgrades don't spin.

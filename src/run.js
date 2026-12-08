@@ -473,6 +473,7 @@ export class Run {
     this.rerolls = 1;                 // level-up card rerolls: one an act, a later act starts fresh
     this.actBonus = {};               // stats raised for this act only (spin-option gamble's loss, on-treasure-stats): a later act starts fresh
     this.treasureSaved = false;       // treasure-save is once an act
+    this.luckySaved = false;          // lucky-save is once an act
     this.catWalked = false;           // card-choices -1 (Black Cat): its cat has walked the empty card slot (ui.levelUp)
     this.devCalm = false; this.devGod = false;   // dev test kit (test-kit.js): no waves, can't die
     this.player.avatar?.root.scale.setScalar(drawScale());
@@ -584,7 +585,7 @@ export class Run {
   // where the act stands now (keepProgress, throughStageDoor), as resumeAct reads it back
   progress() {
     return {
-      scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened, actBonus: this.actBonus, treasureSaved: this.treasureSaved,
+      scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened, actBonus: this.actBonus, treasureSaved: this.treasureSaved, luckySaved: this.luckySaved,
       levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, rerolls: this.rerolls, bleeds: this.bleeds,
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
@@ -600,7 +601,7 @@ export class Run {
       kills: M.kills, featKills: M.kills, elitesBeaten: M.elitesBeaten, bossHurt: !!M.bossHurt, bugsOut: M.bugsOut || 0, bugsCleared: M.bugsCleared || 0, taken: M.taken || 0,
       lost: M.lost || {}, eliteLog: M.eliteLog || [], pickupLog: M.pickupLog || [], offerLog: M.offerLog || [], cardLog: M.cardLog || [], dealt: M.dealt || {}, bossDoor: M.bossDoor || null, treasuresObtained: M.treasuresObtained || 0,
       pendingLevels: M.levels || 0, rerolls: M.rerolls ?? 1, bleeds: M.bleeds || [], polypT: M.polypT || 0, rebornThisAct: !!M.rebornThisAct, onceUsed: new Set(M.onceUsed || []), wishedIn: M.wishedIn ?? null, actTreasuresOpened: M.actTreasuresOpened || 0,
-      actBonus: { ...M.actBonus }, treasureSaved: !!M.treasureSaved,
+      actBonus: { ...M.actBonus }, treasureSaved: !!M.treasureSaved, luckySaved: !!M.luckySaved,
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
     });
     if (M.cards) this.owedCards = [M.cards.map((c) => ({ ...c, rarity: RARITY.find((r) => r.id === c.rarity?.id) || RARITY[0] }))];
@@ -1423,6 +1424,17 @@ export class Run {
     } else if (!silent) {
       this.player.avatar?.land(1.5);
     }
+    // lucky-save (Rabbit's Foot): once an act, a roll against your Luck first; a lucky one leaves you at 1 Health and spends only itself
+    const LS = this.mods.luckySave;
+    if (this.health <= 0 && LS && !this.luckySaved && this.phase !== 'dead' && rollChance(Math.min(LS.most, Math.max(0, this.S.luck) / 100), this.mods)) {
+      this.luckySaved = true;
+      this.health = Math.min(this.S.health, LS.health);
+      this.healthPulse = true;
+      this.iFrames = Math.max(this.iFrames, LS.invuln);
+      this.gadgets.luck.foot(this.player, this.cfg.height);
+      this.hud.toast('Lucky! Your Rabbit\'s Foot held you at 1 Health.', 2400);
+      return;
+    }
     // death-save: once per run, the last of your Health holds
     const D = this.mods.deathSave;
     if (this.health <= 0 && D && !this.saved && this.phase !== 'dead') {
@@ -2158,6 +2170,7 @@ export class Run {
       this.pickedOffer(t.id);
       if (t.evolution) { this.evolve(t, then); return; }   // (jelly types: an evolution in the Legendary pick)
       this.gain(t);
+      this.twin(t);
       then();
     }, (t) => this.treasureSlot(t), spin, K ? () => this.skipTreasurePick(then) : skip ? then : null, actions?.(shown), K ? `Skip: ${this.skipPays(', ')}` : null);
   }
@@ -2177,23 +2190,37 @@ export class Run {
   }
   skipPays(gap) { const K = this.mods.skipTreasure; return [K.dmg && `+${K.dmg} Attack damage`, K.rate && `+${K.rate}% Fire rate`, K.health && `+${K.health} max Health`].filter(Boolean).join(gap); }
 
+  // twin-copy (Twin Cherries): a Treasure just taken from a pick may come with one more copy (or its next level), rolled
+  // against half your Luck; only one that can still grow, never a one-of-a-kind or Legendary one. Not a Treasure found
+  twin(t) {
+    const TC = this.mods.twinCopy;
+    if (!TC || t.rarity === 'legendary' || !(this.stackCap(t) > 1 || t.levels.length > 1) || !this.takeable(t)) return false;
+    if (!rollChance(Math.min(TC.most, TC.share * Math.max(0, this.S.luck) / 100), this.mods)) return false;
+    this.gain(t, true);
+    this.gadgets.luck.cherries(this.player, this.cfg.height, t);
+    return true;
+  }
+
   // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast. Stacking a
-  // stackable one you have (not levelling one) raises on-stack's stats for the run
-  gain(t) {
+  // stackable one you have (not levelling one) raises on-stack's stats for the run. twin: Twin Cherries' extra copy (not
+  // counted as a pick for challenges or a find)
+  gain(t, twin = false) {
     const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats, rerolls = this.mods.extraRerolls;
     if (stacked) for (const O of this.mods.onStack) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
     this.owned.add(t.id);
     this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // treasure-reroll (Receipt): taken mid-act, its extra reroll comes now
     this.treasuresObtained++;
     // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
-    if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);
-    this.challenges.treasures++;
-    if (this.challenges.seen.includes(t.id)) this.challenges.duplicate = true;
-    else this.challenges.seen.push(t.id);
-    this.found('treasures', t.id, `${t.icon} ${t.name}`);
+    if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);   // (a twin copy logs as a second take at the same moment)
+    if (!twin) {
+      this.challenges.treasures++;
+      if (this.challenges.seen.includes(t.id)) this.challenges.duplicate = true;
+      else this.challenges.seen.push(t.id);
+      this.found('treasures', t.id, `${t.icon} ${t.name}`);
+    }
     if (this.S.health > before) this.heal(this.S.health - before, false, false);
     this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
-    this.ui.treasure(t, this.owned.count(t.id));
+    this.ui.treasure(t, this.owned.count(t.id), twin);
   }
 
   // Touching a Treasure in the room (as it opens): on-treasure's effects round you and on-treasure-stats' Health and Shield for the act
@@ -3010,6 +3037,7 @@ export class Run {
     if (M.mouse) put(O.mouse, G.mouseRun ? 0 : (G.t.mouse ?? M.mouse.every * cd * 0.6) / (M.mouse.every * cd));
     if (M.reflect) put(O.reflect, (this.reflectAt - this.t) / (M.reflect.every * cd));
     if (M.deathSave) put(O.deathSave, this.saved ? 1 : 0, this.saved);
+    if (M.luckySave) put(O.luckySave, this.luckySaved ? 1 : 0, this.luckySaved);   // Rabbit's Foot: grey until the next act
     if (M.rebirth) put(O.rebirth, this.polypT > 0 ? 0 : this.rebornThisAct ? 1 : 0, this.rebornThisAct && !(this.polypT > 0));
     if (M.decoy) put(O.decoy, 1 - this.mirage.wait / (M.decoy.every * cd));
     if (M.wallSpring) put(O.wallSpring, (this.wallSpringAt - this.t) / (M.wallSpring.cooldown * cd));

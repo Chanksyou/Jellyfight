@@ -1023,6 +1023,8 @@ export function newMods() {
     dodgeCap: 0,                     // dodge-cap: a higher most Dodge than the usual 60% (Run.S)
     xpReach: 1, xpMult: 1, healOnKill: 0, healOnHit: null, damageTaken: 1,
     growth: [], bugSpeed: 1, moreBugs: 1, cardChoices: 0,
+    luckySave: null,                 // lucky-save: { most, health, invuln } (run.js hurt)
+    twinCopy: null,                  // twin-copy: { share, most } (run.js offer)
     luckCrit: null,                  // crit-per-luck: { every, most, scopes, given } Crit chance from Luck, kept live by run.js S
     squeaks: [], onHurt: [], onAttack: [], landHeal: null, spotlight: null, burstOnKill: null, cardRarity: 0,
     crumbs: null,                    // crumb-on-kill: { chance, health }
@@ -1827,6 +1829,22 @@ export const TREASURE_WORDS = {
     if (!Number.isInteger(n) || n === 0) throw new Error('card-choices: count must be a whole number other than 0');
     return (m) => { m.cardChoices += n; };
   } },
+  'lucky-save': {
+    doc: 'Once per act, a hit that would take your last Health has a chance equal to your Luck as a % (up to `most`, 0.75 = 75%) to leave you at `health` Health instead, unhurt for `invuln` s. It rolls before death-save, rebirth and treasure-save, and a lucky roll spends only itself (one save per hit); a miss lets those try and leaves it for a later hit this act. Rolls through chance.js (Lucky Cat).',
+    props: { most: 0.75, health: 1, invuln: 1 },
+    make: (_, p) => {
+      if (!(p.most > 0 && p.most <= 1 && p.health >= 1 && p.invuln >= 0)) throw new Error('lucky-save: most must be above 0 and at most 1, health 1 or more, invuln 0 or more');
+      return (m) => { m.luckySave = { ...p }; };
+    },
+  },
+  'twin-copy': {
+    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) for 1 more copy (or its next level), if it can still stack or level up; never a one-of-a-kind or Legendary one. The extra copy is not a Treasure found (Spare Change, Piggy Bank). Rolls through chance.js (Lucky Cat).',
+    props: { share: 0.5, most: 0.5 },
+    make: (_, p) => {
+      if (!(p.share > 0 && p.most > 0 && p.most <= 1)) throw new Error('twin-copy: share must be above 0, most above 0 and at most 1');
+      return (m) => { m.twinCopy = { ...p }; };
+    },
+  },
   'crit-per-luck': {
     doc: 'Crit chance grows by 1% for every `every` Luck, up to `most` (0.15 = +15%), recomputed live as your Luck changes (run.js S); its Crits do `mult` x damage. `by` as in crit. It joins the other crits: their chances add, the biggest mult counts.',
     props: { every: 10, most: 0.15, mult: 3, by: 'all' },
@@ -2377,7 +2395,7 @@ export const TREASURE_WORDS = {
 };
 
 // the words whose chance rolls through chance.js: owning one lets a needs-chance treasure be offered
-for (const k of ['crit', 'crit-per-luck', 'zap-on-pop', 'on-attack', 'heal-on-hit', 'leave-on-kill', 'crumb-on-kill', 'ghosts', 'gild', 'trap-on-hit', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit']) {
+for (const k of ['crit', 'crit-per-luck', 'lucky-save', 'twin-copy', 'zap-on-pop', 'on-attack', 'heal-on-hit', 'leave-on-kill', 'crumb-on-kill', 'ghosts', 'gild', 'trap-on-hit', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit']) {
   const w = TREASURE_WORDS[k], make = w.make;
   w.make = (...a) => { const apply = make(...a); return (m, copy) => { apply(m, copy); m.chancy = true; }; };
 }
