@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v891 adds three Luck Treasures: Red Envelope (Common, +4 Luck on each Elite kill, the envelope flies from the Elite into you), Pressed Clover (Rare, +1% Crit chance per 10 Luck up to +15%, a green leaf on each Crit) and Black Cat (Epic, +75 Luck but level-ups offer 2 cards, and a black cat walks the empty slot).
+
 v890 juices damage taken on the jelly with stronger damage-scaled pushback, a brief grip slide, a vertical hop on heavier hits, directional bell recoil, scaled screen shake and hurt sound, and heavier goo splashes.
 
 v889 closes the gap along the sofa's front edge: its piping now sits on the seat's rounded edge instead of floating off it, so the floor no longer shows through (acts 1 and 4).
