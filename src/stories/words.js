@@ -581,7 +581,7 @@ story('words/rooted', {
 });
 story('words/whip', {
   about: 'Out of the mantis\'s carcass, the worm rears up and back while a line on the floor shows where it will strike, then cracks down along it like a whip: 3 damage.',
-  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('worm', near(0.18, 0)); },
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); holdJelly(); spawn('worm', near(0.18, 0)); },
   play() {
     const { enemies } = G(), e = enemies.list[0], log = record('damage_taken');
     let warned = false;
@@ -1004,7 +1004,7 @@ feelStory('burst', 'The worm bursting out under the jelly: a wet burst with bits
   () => { const e = spawn('worm', near(0.3, 0)); step(1); tp(e.emergeAt.x, G().player.position.y, e.emergeAt.z); },
   () => { const r = feelOfHit('worm', 3, 5); return ok(r.splats >= 2 && hitFelt(r, 'wormBurst').ok, { ...r, e: undefined }); });
 feelStory('whip', 'The worm\'s whip leaves with a whoosh and cracks down on the jelly: a flash on it, a scuff on the floor and the jelly\'s drops, a crack with dust pattering.',
-  () => spawn('worm', near(0.18, 0)),
+  () => { holdJelly(); spawn('worm', near(0.18, 0)); },
   () => { const r = feelOfHit('worm', 5, 3); return ok(r.near && r.splats >= 2 && hitFelt(r, 'whipLash', 'wormCrack').ok, { ...r, e: undefined }); });
 feelStory('dive', 'A wasp sets off on its dive with a buzzing rip and stings the jelly: a flash, the sting and a wet slap, the wasp breaking up, the jelly\'s drops splatting.',
   () => { spawn('wasp', near(0.22, 0, 0.1)).diveCd = 0; },

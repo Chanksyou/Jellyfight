@@ -60,7 +60,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const WALL_REST = 15;    // s a failed wall search waits before the next
 const WALL_TRIES = 15;   // floor spots a wall arrival tries (each looks for a wall beside it: a few ray casts a try)
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
-const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3();
+const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3(), _hitDir = new THREE.Vector3();
 const _foot = new THREE.Vector3();   // scratch: a step's sparkle at the feet, a milestone's burst at the bell
 const _slipAway = new THREE.Vector3();   // Odd Sock: the way off the jelly
 const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashBug = new THREE.Vector3(), _flashDown = new THREE.Vector3(0, -0.02, 0);   // cameraFlash, domino
@@ -238,17 +238,23 @@ export class Run {
         this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.1), 'BLEED', LOOK.color('bleed', '#ff2a4a'), 13);
       }
     });
-    bus.on('knockback', ({ targetId, dir, force, launch, tumble }) => {
+    bus.on('knockback', ({ targetId, dir, force, launch, tumble, slide }) => {
       if (targetId !== PLAYER || this.enemies.striking) return;
       if (tumble) {   // thrown: no grip for a moment, so the stick can't cancel it; squashed flat in the freeze, then it somersaults off
         this.tumbleT = this.tumbleMax = Math.max(this.tumbleT, tumble); this.thrownAir = true;
         sfx.thrown(tumble);
         this.player.avatar?.thrown?.(LOOK.num('jelly-thrown-squash', 0.45));
+      } else if (force > 0) {
+        const H = this.cfg.hitPush;
+        const hold = slide ?? Math.min(H.slideMax, H.slideBase + force * 0.1);
+        if (hold > 0) this.hitSlideT = Math.max(this.hitSlideT, hold);
       }
       this.shovedAt = this.frame; this.hitPush = null;   // an attack that shoves you itself takes the place of the hit's pushback
       const v = this.player.velocity;
+      const into = v.x * dir.x + v.z * dir.z;   // clear motion opposing the shove so running into a hit doesn't swallow it
+      if (into < 0) v.addScaledVector(dir, -into);
       v.addScaledVector(dir, force);
-      if (launch) { v.y = Math.max(v.y, launch); this.player.grounded = false; }
+      if (launch) { v.y = Math.max(v.y, launch); this.player.grounded = false; this.player.held = false; this.player.cut = false; }
     });
     // the score's Bugs cleared (score.js): bugs that came out during the night, and which of those the jelly cleared
     bus.on('enemy_spawned', ({ targetId }) => { if (this.phase === 'explore') { this.bugsOut++; this.outIds.add(targetId); } });
@@ -450,7 +456,7 @@ export class Run {
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
     this.slowT = 0;
     this.slowHardT = this.slowK = 0;    // a slow with its own strength
-    this.slipT = 0; this.tumbleT = 0; this.tumbleMax = 0; this.thrownAir = false;
+    this.slipT = 0; this.tumbleT = 0; this.tumbleMax = 0; this.thrownAir = false; this.hitSlideT = 0;
     this.bleeds = [];                 // bleeds running on the jelly (status 'bleed'): { t, dps }
     this.bleedDripT = 0;
     this.stillT = 0;
@@ -727,7 +733,7 @@ export class Run {
     if (!this.logStarted && !this.dev && dt > 0) { this.logStarted = true; this.fieldReset?.(); this.recordRun(this.logResumed ? 'in-progress' : 'started'); }   // an act picked up part way (a reload, a stage door) goes on
     if ((this.keepT -= dt) <= 0) { this.keepT = 1; this.keepProgress(); }
     // a hit's pushback waits a frame: if its attack sent a knockback of its own (before or after the damage), that one stands
-    if (this.hitPush) { const { dir, force } = this.hitPush; this.hitPush = null; bus.emit('knockback', { targetId: PLAYER, dir, force }); }
+    if (this.hitPush) { const { dir, force, launch, slide } = this.hitPush; this.hitPush = null; bus.emit('knockback', { targetId: PLAYER, dir, force, launch, slide }); }
     this.frame++;
     this.adorn.update(dt, this);      // evolutions' pieces on the jelly, in every phase
     this.mirage.update(0);
@@ -774,7 +780,7 @@ export class Run {
         glide: this.mods.glide?.fall,         // hold jump in the air to drift down (Glide)
         fallScale: this.mods.fallScale,       // fall slower (Feather)
         slow: Math.max(this.slowT > 0 ? 0.4 : 0, this.slowHardT > 0 ? this.slowK : 0), push,
-        slip: this.slipT > 0 ? 1 : 0, tumble: this.tumbleT > 0 ? 1 : 0, spin: this.thrownSpin(),
+        slip: this.slipT > 0 ? 1 : 0, tumble: this.tumbleT > 0 ? 1 : 0, hitSlide: this.hitSlideT > 0 ? 1 : 0, spin: this.thrownSpin(),
         onWalk: this.fireTrail.config || this.mods.wake ? this.onWalk : null,
         onWall: this.mods.wallSpring && this.t >= this.wallSpringAt ? this.onWall : null,
       });
@@ -806,7 +812,7 @@ export class Run {
     }
     this.stillT = P.speed < 0.02 && P.grounded ? this.stillT + dt : 0;   // standing still (rooted)
     if (this.polypT > 0 && (this.polypT -= dt) <= 0) this.bloom();       // rebirth: back from a polyp
-    this.slipT = Math.max(0, this.slipT - dt); this.tumbleT = Math.max(0, this.tumbleT - dt);
+    this.slipT = Math.max(0, this.slipT - dt); this.tumbleT = Math.max(0, this.tumbleT - dt); this.hitSlideT = Math.max(0, this.hitSlideT - dt);
     if (this.bleeds.length) this.bleed(dt);
     if (this.ink && this.t < this.ink.until && (this.inkT = (this.inkT || 0) - dt) <= 0) {   // the Ink Cloud drifting round you while it lasts
       this.inkT = 0.12;
@@ -1383,19 +1389,32 @@ export class Run {
     const hint = amount > 0 && this.firstRun.hintOnHit();   // a first run's one line about Health (first-run.js)
     if (hint) { this.hint = hint; this.hintT = 4.5; }
     if (!silent && amount > 0) {
-      juice.feel('hurt-minor'); sfx.hurt();
-      // pushback away from what hit you (a bug, or the boss), harder the more it hurt; backwards if nothing says where from
+      const weight = Math.min(1, Math.max(0, (amount - 1) / 9));
+      juice.feel(amount >= 8 ? 'hurt' : amount >= 4 ? 'hurt-mid' : 'hurt-minor');
+      sfx.hurt(weight);
+      // pushback away from what hit you (a bug, boss, or impact point), harder the more it hurt; backwards if nothing says where from
       const attacker = from != null && this.enemies.list.find(e => e.id === from);
       const by = attacker ? this.enemies.center(attacker) : this.phase === 'boss' ? this.boss?.center?.() : null;
-      const away = by ? this.player.position.clone().sub(by).setY(0) : new THREE.Vector3();
+      const origin = by || at;
+      const away = origin ? this.player.position.clone().sub(origin).setY(0) : new THREE.Vector3();
       const P = this.player.position, mid = _drop.set(P.x, P.y + this.cfg.height * 0.5, P.z);
       if (at || by) this.gadgets.looks.hurt(mid, at || by, this.cfg.radius);   // a red arc on the side it hit
       if (away.lengthSq() < 1e-8) away.set(-Math.sin(this.player.facing), 0, -Math.cos(this.player.facing));
+      away.normalize();
       const H = this.cfg.hitPush;
-      if (!knock && this.shovedAt !== this.frame) this.hitPush = { dir: away.normalize(), force: Math.min(H.max, H.base + H.perDamage * amount) };
+      if (!knock && this.shovedAt !== this.frame) {
+        const force = Math.min(H.max, H.base + H.perDamage * amount);
+        const slide = Math.min(H.slideMax, H.slideBase + H.slidePerDamage * amount);
+        const launch = amount > H.launchFrom ? Math.min(H.launchMax, (amount - H.launchFrom) * H.launchPerDamage) : 0;
+        this.hitPush = { dir: away, force, launch, slide };
+      }
+      if (amount >= 4 && !juice.calm) this.fx.puff(_drop.set(P.x, P.y + 0.004, P.z), 0xdff6ff, 0.016 + weight * 0.014, 0.25 + weight * 0.12);
+      if (this.player.avatar?.recoil) this.player.avatar.recoil(_hitDir.copy(away).negate(), 0.55 + weight * 1.25);
+      else this.player.avatar?.land(1.5);
       bus.emit('player_hurt', { amount, from, contact, touch: !!this.hurtTouch });   // the hit really landed: its attacker's feedback (enemies.js landed)
+    } else if (!silent) {
+      this.player.avatar?.land(1.5);
     }
-    if (!silent) this.player.avatar?.land(1.5);
     // death-save: once per run, the last of your Health holds
     const D = this.mods.deathSave;
     if (this.health <= 0 && D && !this.saved && this.phase !== 'dead') {

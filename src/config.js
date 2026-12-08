@@ -10,9 +10,14 @@ export const CONFIG = {
     radius: 0.0306 * JELLY,   // collision radius (3.06 cm at --jelly-scale 1)
     height: JELLY_H,          // collision height (8.9 cm)
     walkSpeed: 0.42,     // m/s at 100% Pulse
-    // a landed hit shoves you away from what hit you: 0.08 m/s + 0.07 per point of damage, up to 0.6
-    // (about 1 cm for a 1-damage bite, 3 cm for a 6-damage dive); movement damps it in a moment
-    hitPush: { base: 0.08, perDamage: 0.07, max: 0.6 },
+    // a landed hit shoves you away from what hit you: stronger and longer the more it hurt,
+    // with a brief grip drop (slide) so ground damping or holding forward doesn't swallow it,
+    // and a small vertical hop on heavier hits (~3 cm at 1 dmg, ~17 cm at 6 dmg, ~33 cm at 10 dmg)
+    hitPush: {
+      base: 0.16, perDamage: 0.12, max: 1.5,
+      slideBase: 0.06, slidePerDamage: 0.018, slideMax: 0.22, slideGrip: 0.72,
+      launchFrom: 2.5, launchPerDamage: 0.025, launchMax: 0.24,
+    },
     touchGap: 1,   // seconds before the same bug (or Boss) can hurt the jelly by touch again (run.js hit)
     jumpHeight: 0.2,     // 20 cm at 100% Jump height: clears the bathroom sink bowl (17.5 cm deep) with room to spare
     gravity: 1.0,        // very low: a jump hangs in the air for about a second
