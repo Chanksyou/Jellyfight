@@ -1629,7 +1629,7 @@ function sheetD3(runs = D3_RUNS) {
   // a proposed change and what it does to the gap: a fourth option in the offers whose dice matter most
   const kind = most[0] === 'finds' ? 'chests' : most[0], four = within(rollMany(some, { more: kind }), 3);
   const where = { chests: [at('src/run.js', /^ {2}rollChest\(source = 'room', n = 3/), 'n = 3 → 4 (a fourth Treasure in every chest)'], legendary: [at('src/run.js', /const left = shuffle\(\[\.\.\.TREASURES\.filter\(can\), \.\.\.evos\]\)\.slice\(0, 3\)/), 'slice(0, 3) → slice(0, 4) (a fourth Legendary or evolution after each Boss)'],
-    upgrades: [at('src/run.js', /const left = shuffle\(pool\)\.slice\(0, 3\)/), 'slice(0, 3) → slice(0, 4) (a fourth Attack upgrade)'], cards: [at('src/run.js', /rollLevelUp\(n = 3 \+ this\.mods\.cardChoices/), 'n = 3 → 4 (a fourth level-up card)'] }[kind];
+    upgrades: [at('src/run.js', /const left = shuffle\(pool\)\.slice\(0, 3\)/), 'slice(0, 3) → slice(0, 4) (a fourth Attack upgrade)'], cards: [at('src/run.js', /rollLevelUp\(n = Math\.max\(2, 3 \+ this\.mods\.cardChoices/), 'n = 3 → 4 (a fourth level-up card)'] }[kind];
   if (luck > 1.5) {
     flags.push({ text: `At the Encore door the lucky tenth of rolled builds of a type (the best pick on paper taken every time) have ${r(luck, 1)}x the Offence of its unlucky tenth; picking the best rather than at random is worth ${r(skill, 2)}x. Holding one kind of dice still shows whose doing it is: the ${most[0]} close it most, from x${r(base, 2)} to x${r(most[1], 2)}.`,
       knob: { at: where[0], change: where[1], does: `the ratio goes from x${r(base, 2)} to x${r(four, 2)} on ${some.toLocaleString('en-US')} rolls${four > 0.9 * base ? ': more choice barely narrows it, as the luck is spread over every roll' : ''}` } });
