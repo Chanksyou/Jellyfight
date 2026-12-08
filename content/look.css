@@ -1868,6 +1868,7 @@
   --feel-hurt-minor: 0.22 0;  /* light global player hit feedback; no hit-stop */
   --feel-impact: 0.25 0;       /* a shatter; a lighter Elite attack landing */
   --feel-kill-big: 0.3 0.06;   /* a bigger bug finished off */
+  --feel-hurt-mid: 0.38 0;     /* medium player hit (4 to 7 damage); no hit-stop */
   --feel-impact-big: 0.4 0;    /* a heavy Elite or bug attack landing */
   --feel-hurt: 0.55 0;         /* the jelly takes a hit */
   --feel-launched: 0.6 0.06;   /* the jelly is thrown (the Cicada's burst): a short freeze on the hit, then the shake */

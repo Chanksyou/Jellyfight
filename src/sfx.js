@@ -1019,8 +1019,15 @@ export const sfx = {
     tone('triangle', f * 2, f * 2, 0.06, 0.03, 0.01);
     if (big) tone('sine', f / 2, f / 2, 0.16, 0.045);
   },
-  // you get hurt: a low wobbly bonk
-  hurt() { if (!ready() || !gap('hurt', 150)) return; if (sample('hurt', { urgent: true })) return; tone('sawtooth', 220, 70, 0.22, 0.14); noise(400, 1, 0.15, 0.15, 'lowpass'); },
+  // you get hurt: a low wobbly bonk, deeper and heavier the harder the hit (weight 0..1)
+  hurt(weight = 0) {
+    if (!ready() || !gap('hurt', 150)) return;
+    const w = Math.min(1, Math.max(0, weight));
+    if (sample('hurt', { urgent: true, rate: 1.04 - 0.26 * w, vol: 0.95 + 0.35 * w })) return;
+    tone('sawtooth', 220 - 50 * w, 70 - 20 * w, 0.22 + 0.08 * w, 0.14 + 0.04 * w);
+    noise(400 - 100 * w, 1, 0.15 + 0.06 * w, 0.15 + 0.05 * w, 'lowpass');
+    if (w > 0.3) tone('sine', 110, 42, 0.14 + 0.06 * w, 0.12 * w);
+  },
   // level up / treasure: a bright arpeggio
   levelUp() { if (!ready()) return; if (sample('level-up', { urgent: true })) return; [0, 4, 7, 12].forEach((s, i) => tone('triangle', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.18, 0.12, i * 0.07)); },
   treasure() { if (!ready()) return; if (sample('treasure-pickup', { urgent: true })) return; [0, 7, 12, 16, 19].forEach((s, i) => tone('sine', 660 * Math.pow(2, s / 12), 660 * Math.pow(2, s / 12), 0.25, 0.1, i * 0.06)); },

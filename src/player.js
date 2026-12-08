@@ -155,7 +155,8 @@ export class Player {
     // slipping (soap underfoot): almost no grip, so you keep sliding the way you were going
     // (tumbling, thrown by a hit: the same loss of grip on the ground and in the air)
     this.spin = env.spin || 0;   // a throw's somersault (syncMesh)
-    const accel = (this.grounded ? c.groundAccel * (1 - 0.88 * (env.slip ?? 0)) : c.airAccel) * (1 - 0.95 * (env.tumble ?? 0));
+    const grip = Math.max(0.95 * (env.tumble ?? 0), (c.hitPush?.slideGrip ?? 0.72) * (env.hitSlide ?? 0));
+    const accel = (this.grounded ? c.groundAccel * (1 - 0.88 * (env.slip ?? 0)) : c.airAccel) * (1 - grip);
     const t = 1 - Math.exp(-accel * dt);
     this.velocity.x += (wish.x - this.velocity.x) * t;
     this.velocity.z += (wish.z - this.velocity.z) * t;

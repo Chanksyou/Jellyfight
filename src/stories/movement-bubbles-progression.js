@@ -6,6 +6,7 @@ import { bus, PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { BASE_STATS, applyCard, fireRateMult, knockFor, rollCards, rollTreasures, TREASURE_RARITY, xpToNext, cardText, RARITY } from '../stats.js';
 import { sfx } from '../sfx.js';
+import { juice } from '../juice.js';
 import { jellyStats } from '../jelly-types.js';
 import { G, V, fresh, give, holdJelly, near, ok, record, restore, spawn, spy, startVacuum, steadyBugs, step, story, stub, tp } from './kit.js';
 
@@ -37,22 +38,34 @@ story('movement/roach-slower-than-jelly', {
 
 // --- the bubble stream
 story('movement/hit-pushes-the-jelly-back', {
-  about: 'A hit shoves the jelly away from what hit it, harder the more it hurt (CONFIG.player.hitPush): a 6-damage hit pushes further than a 1-damage one. An attack that sends its own knockback (before or after its damage), or says knock: true (a boss already pushing you), adds no second shove.',
+  about: 'A hit shoves the jelly away from what hit it with impact that scales with damage (CONFIG.player.hitPush): heavier hits push further (10 > 6 > 1), add a brief grip slide and vertical hop, scale screen shake up the --feel-hurt* ladder, cancel velocity toward the attacker, and push away from `at` when no attacker id is given. An attack with its own knockback or knock: true adds no second shove.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('roach', near(0.15, 0), { still: true, hp: 9999 }); },
   play() {
     const { run, player, enemies } = G(), e = enemies.list[0], P = player.position;
+    stub(juice, 'calm', false);
     const hitBy = (amount, extra = {}, before, after) => {
-      tp(3.2, 0.05, 3.0, 0); step(20); run.iFrames = 0; run.health = 99;
-      const shoves = record('knockback'), x0 = P.x;
+      tp(3.2, 0.05, 3.0, 0); step(20); run.iFrames = 0; run.health = 99; juice.trauma = 0;
+      const shoves = record('knockback'), x0 = P.x, y0 = P.y;
       before?.(); bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'story', from: e.id, ...extra }); after?.();
-      step(30);
-      return { shoves: shoves.filter((k) => k.targetId === PLAYER).map((k) => +k.force.toFixed(3)), dirX: +(shoves.find((k) => k.targetId === PLAYER)?.dir.x ?? 0).toFixed(2), moved: +(x0 - P.x).toFixed(4) };
+      const trauma = +juice.trauma.toFixed(2);
+      let peakY = y0;
+      for (let i = 0; i < 30; i++) { step(1); if (P.y > peakY) peakY = P.y; }
+      const mine = shoves.filter((k) => k.targetId === PLAYER);
+      return { shoves: mine.map((k) => +k.force.toFixed(3)), dirX: +(mine[0]?.dir.x ?? 0).toFixed(2), moved: +(x0 - P.x).toFixed(4), hop: +(peakY - y0).toFixed(4), trauma };
     };
     const own = () => bus.emit('knockback', { targetId: PLAYER, dir: V(0, 0, 1), force: 0.3 });
-    const small = hitBy(1), big = hitBy(6), ownAfter = hitBy(6, {}, null, own), ownBefore = hitBy(6, {}, own), boss = hitBy(6, { knock: true });
-    return ok(small.shoves.length === 1 && big.shoves.length === 1 && big.shoves[0] > small.shoves[0] && big.dirX < -0.9 && big.moved > small.moved && big.moved > 0.015
-      && ownAfter.shoves.length === 1 && ownAfter.shoves[0] === 0.3 && ownBefore.shoves.length === 1 && ownBefore.shoves[0] === 0.3 && boss.shoves.length === 0,
-      { small, big, ownAfter, ownBefore, boss });
+    const small = hitBy(1), mid = hitBy(6), heavy = hitBy(10);
+    const into = hitBy(1, {}, () => { player.velocity.set(0.42, 0, 0); });
+    const atOrigin = hitBy(6, { from: null, at: V(3.35, 0.05, 3.0) });
+    const ownAfter = hitBy(6, {}, null, own), ownBefore = hitBy(6, {}, own), boss = hitBy(6, { knock: true });
+    const scaled = small.shoves.length === 1 && mid.shoves.length === 1 && heavy.shoves.length === 1
+      && heavy.shoves[0] > mid.shoves[0] && mid.shoves[0] > small.shoves[0]
+      && heavy.moved > mid.moved && mid.moved > small.moved && small.moved > 0.02 && mid.moved > 0.1 && heavy.moved > 0.2
+      && mid.dirX < -0.9 && heavy.hop > mid.hop && mid.hop > 0.002 && small.hop < 0.001;
+    const feelLadder = small.trauma === 0.22 && mid.trauma === 0.38 && heavy.trauma === 0.55;
+    const edgeCases = into.moved > 0.02 && atOrigin.dirX < -0.9 && atOrigin.moved > 0.1
+      && ownAfter.shoves.length === 1 && ownAfter.shoves[0] === 0.3 && ownBefore.shoves.length === 1 && ownBefore.shoves[0] === 0.3 && boss.shoves.length === 0;
+    return ok(scaled && feelLadder && edgeCases, { small, mid, heavy, into, atOrigin, ownAfter, ownBefore, boss });
   },
 });
 story('attack/bubble-stream', {

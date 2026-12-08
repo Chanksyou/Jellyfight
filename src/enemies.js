@@ -361,9 +361,9 @@ export class Enemies {
       }
     });
     // a bug's hit really landed on the jelly (run.js): the bug answers it (landed)
-    bus.on('player_hurt', ({ from, contact, touch }) => {
+    bus.on('player_hurt', ({ amount, from, contact, touch }) => {
       const e = this.byId.get(from);
-      if (e && !e.dead && !e.proxy) this.landed(e, contact, touch);
+      if (e && !e.dead && !e.proxy) this.landed(e, contact, touch, amount);
     });
     bus.on('knockback', ({ targetId, dir, force, collisionDamage = 0, pushHits = 0, lift = 0 }) => {
       const e = this.byId.get(targetId);
@@ -753,7 +753,7 @@ export class Enemies {
   // A bug's hit landed on the jelly (the player_hurt event): the bug squashes with the blow (e.recoil,
   // drawn in update), a few drops of jelly fly off and splat on the floor under it (harmless, fading),
   // and a wet slap. A touch (contact: a bite, a rolling ball) also flashes where the two met.
-  landed(e, contact, touch) {
+  landed(e, contact, touch, amount = 1) {
     if (e.bleeds) bus.emit('status_applied', { targetId: PLAYER, status: 'bleed', duration: e.bleeds.seconds, strength: e.bleeds.dps, unit: e.type });   // the bleeds word
     const P = this.player;
     if (!P) return;
@@ -766,8 +766,9 @@ export class Enemies {
       this.fx.impact(this.center(e, S.o).lerp(mid, 0.6), hostile(roll ? 'millipede' : LOOK.has('hostile-' + e.type) ? e.type : 'bite'), roll ? 0.02 : 0.013, roll ? 10 : 6);
     }
     const floor = this.floorBelow(P.position, P.position.y);
-    this.fx.burst(mid, GOO, 5, 0.0025, 0.3, floor);
-    this.fx.splat(S.o.set(P.position.x, floor, P.position.z), GOO[0], 0.012);
+    const w = Math.min(1, Math.max(0, (amount - 1) / 9));
+    this.fx.burst(mid, GOO, Math.round(5 + w * 6), 0.0025 + w * 0.001, 0.3 + w * 0.12, floor);
+    this.fx.splat(S.o.set(P.position.x, floor, P.position.z), GOO[0], 0.012 + w * 0.01);
     sfx.bugHit(contact);
   }
 
