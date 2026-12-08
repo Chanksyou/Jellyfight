@@ -1878,6 +1878,32 @@
   --boss-kill-slow: 0.7 0.25;  /* after its hit-stop the boss's last blow plays on in slow motion: real seconds, speed */
   --cleared-shake: 0.35;       /* the "… is cleared!" stamp landing */
 
+  /* jelly expressiveness & reactive glow (src/character.js) */
+  --jelly-wince-time: 0.25;    /* s: brief forced squint when taking a hit */
+  --jelly-joy-time: 0.45;      /* s: happy double-blink + bell flare on level-up / milestone */
+  --jelly-joy-bounce: 1.5;     /* upward squash-spring kick on joy */
+  --jelly-joy-glow: 0.45;      /* extra inner-bell emissive share during joy */
+  --jelly-low-rate: 6.5;       /* rad/s: bioluminescent heartbeat rate below 30% Health */
+  --jelly-low-dim: 0.38;       /* inner-bell dim depth between low-Health heartbeats */
+  --jelly-heat-glow: 0.35;     /* extra inner-bell glow at max combo heat */
+
+  /* directional camera kick, micro-FOV punch, bloom breath and low-Health vignette (src/juice.js, src/graphics.js) */
+  --feel-kick: 0.045;          /* m/s impulse scale for directional camera nudge */
+  --feel-fov-vent: 2.2;        /* degrees FOV kick on vent launch */
+  --feel-fov-dash: 1.6;        /* degrees FOV kick on Moon Jelly dash / broadside */
+  --feel-fov-break: 2.0;       /* degrees FOV tighten on boss break */
+  --bloom-pulse-level: 0.45;   /* bloom multiplier surge on level-up */
+  --bloom-pulse-boss: 0.65;    /* bloom multiplier surge on boss break / kill */
+  --bloom-pulse-combo: 0.25;   /* bloom multiplier surge on combo milestone */
+  --low-vignette: 0.24;        /* max edge darkening when Health is below 30% */
+  --low-vignette-color: #3a0b06; /* warm deep tint at screen edge when low Health */
+
+  /* combo heat tiers (src/hud.js) */
+  --combo-t0: #ffd85a;         /* x3..x9: warm gold */
+  --combo-t1: #70f6ff;         /* x10..x24: electric cyan */
+  --combo-t2: #ff9a3c;         /* x25..x49: molten amber */
+  --combo-t3: #ff6ef0;         /* x50+: radiant magenta */
+
   /* wet marks a plain bubble leaves on the floor where it pops (src/fx.js splat) */
   --splat: #9fd8ff;
   --splat-opacity: 0.45;

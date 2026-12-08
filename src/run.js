@@ -169,10 +169,10 @@ export class Run {
     this.bubbles.onWindCharge = k => this.player.avatar?.pulse?.(0.15 + k * 0.55);
     this.bubbles.onWindRelease = () => this.player.avatar?.pulse?.(1);
     this.bubbles.onElementRelease = () => this.player.avatar?.pulse?.(0.75);   // the bell squeezes as an element shot leaves
-    this.bubbles.onPrismFire = (dir, big) => { this.player.avatar?.recoil?.(dir, big ? 1.45 : 1); juice.feel(big ? 'hit-big' : 'hit'); };   // Light Beam: directional kickback and feel step
+    this.bubbles.onPrismFire = (dir, big) => { this.player.avatar?.recoil?.(dir, big ? 1.45 : 1); juice.feel(big ? 'hit-big' : 'hit'); juice.punch(dir, big ? -0.7 : -0.35); };   // Light Beam: directional kickback and feel step
     this.bubbles.hoard = () => this.ownedOf('epic') + this.ownedOf('legendary');   // broadside: shots per Epic or Legendary owned
     this.bubbles.onRecoil = (k) => this.player.avatar?.pulse?.(k);   // the bell's recoil on a Metronome volley (bubbles.js)
-    this.bubbles.onBroadside = () => { this.player.avatar?.pulse?.(1); juice.feel('hit-big'); sfx.broadside?.(); };
+    this.bubbles.onBroadside = () => { this.player.avatar?.pulse?.(1); juice.feel('hit-big'); juice.fovKick(LOOK.num('feel-fov-dash', 1.6)); sfx.broadside?.(); };
     this.bubbles.onCharged = (C) => { for (const k of C.keys) this.chargeT[k] = 0; this.player.avatar?.pulse?.(1); };   // spent: it builds again from none
     this.elites = new Elites(ctx.scene, ctx.enemies, ctx.fx, ctx.world, ctx.tpc.camera, ctx.apartment);
     this.elites.hpScale = this.stage.eliteHp || 1;
@@ -298,7 +298,7 @@ export class Run {
     });
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
-    bus.on('vent_ride', () => { sfx.ventGust(); juice.feel('vent'); });   // (the vent's own gust is vent-air.js's)
+    bus.on('vent_ride', () => { sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
     this.player.onAirJump=()=>{this.gadgets.looks.spring(this.player.position);this.gadgets.looks.arc(this.player.position,.035);sfx.gadgetSpring();};
     // a jump's takeoff: a pop of droplets under the bell and a bloop (no floor ring: those are for Warnings and area reach)
     this.player.onJump = () => {
@@ -351,6 +351,7 @@ export class Run {
   // dash (Moon Jelly): a burst of speed; with dmg, the bugs you surge through are stung once and shoved aside
   dash(k, time, ef) {
     this.dashK = k; this.dashT = time; this.dashEf = ef || null; this.dashHit = new Set();
+    juice.fovKick(LOOK.num('feel-fov-dash', 1.6));
     if (ef?.dmg) { sfx.moonSurge(); this.player.avatar?.pulse(0.3); }
   }
   surgeThrough() {
@@ -924,6 +925,10 @@ export class Run {
       this.leftFlare(L.look, origin);
       if (L.look === 'meatball') sfx.snackChomp(); else sfx.dustSweep();
     }
+    const low = this.health > 0 && this.S?.health > 0 && this.health / this.S.health < 0.3 ? 1 : 0;
+    const heat = juice.combo >= 50 ? 1 : juice.combo >= 25 ? 0.65 : juice.combo >= 10 ? 0.35 : 0;
+    juice.lowHp = low;
+    this.player.avatar?.mood?.({ low, heat });
     juice.update(dt);
     this.hud.setCombo(juice.combo, juice.comboT / 2.5, juice.bonus);
 
@@ -1409,6 +1414,8 @@ export class Run {
         this.hitPush = { dir: away, force, launch, slide };
       }
       if (amount >= 4 && !juice.calm) this.fx.puff(_drop.set(P.x, P.y + 0.004, P.z), 0xdff6ff, 0.016 + weight * 0.014, 0.25 + weight * 0.12);
+      juice.punch(away, 0.5 + weight * 0.8);
+      this.player.avatar?.wince?.();
       if (this.player.avatar?.recoil) this.player.avatar.recoil(_hitDir.copy(away).negate(), 0.55 + weight * 1.25);
       else this.player.avatar?.land(1.5);
       bus.emit('player_hurt', { amount, from, contact, touch: !!this.hurtTouch });   // the hit really landed: its attacker's feedback (enemies.js landed)
@@ -1577,7 +1584,16 @@ export class Run {
       for (const ef of K.effects) this.gadgets.fire(ef, ctx);
     }
     const combo = juice.kill();
-    if (combo % 10 === 0) { sfx.combo(combo); this.fx.number(c.clone().setY(c.y + r * 3), `${combo} COMBO!`, '#ffd23a', 22); }
+    const act = this.stage?.act || 1;
+    if (combo === 5 || combo === 25 || combo % 10 === 0) sfx.combo(combo, act);
+    if (combo % 10 === 0 || combo === 25) {
+      const col = combo >= 50 ? LOOK.color('combo-t3', '#ff6ef0') : combo >= 25 ? LOOK.color('combo-t2', '#ff9a3c') : LOOK.color('combo-t1', '#70f6ff');
+      this.fx.number(c.clone().setY(c.y + r * 3), `${combo} COMBO!`, col, 22);
+      if (combo === 10 || combo === 25 || combo % 50 === 0) {
+        this.player.avatar?.joy?.(0.32);
+        juice.bloomPulse(LOOK.num('bloom-pulse-combo', 0.25));
+      }
+    }
     const xp = Math.round(baseXp * this.mods.xpMult * (this.stage.xpMult || 1) * juice.bonus);   // the act's own xpMult too
     if (xp > 0) {                     // some bugs are worth nothing (a nest's wasps)
       this.xpDrops.drop(c, 1, xp);
@@ -1789,6 +1805,8 @@ export class Run {
     this.choosingCard = true;
     let rerolled = 0;   // rerolls spent on this level-up, for the run log
     sfx.levelUp();
+    this.player.avatar?.joy?.();
+    juice.bloomPulse(LOOK.num('bloom-pulse-level', 0.45));
     if (document.pointerLockElement) document.exitPointerLock();
     // the ding: a gold ring leaves the jelly and the badge pops while the cards wait a beat (ui.js),
     // and the picked card's icon flies into the badge
@@ -2468,7 +2486,7 @@ export class Run {
     this.tpc.fight = null;            // back to the player's own view
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
-    if (impact) { juice.feel('boss-kill'); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
+    if (impact) { juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
     this.fx.puff(c, 0x5a4030, 0.12, 0.8);
     this.xpDrops.drop(c, 1, 30);

@@ -2220,6 +2220,19 @@ export const sfx = {
   potLidClang() { if (!ready() || !gap('potLidClang', 80)) return; tone('square', 880, 700, 0.1, 0.05); tone('sine', 1760, 1500, 0.22, 0.04, 0.01); noise(3500, 3, 0.04, 0.05); },
   // Lucky Cat's second roll hit: two soft bell notes, a fifth apart
   luckyBell() { if (!ready()) return; tone('sine', 1320, 1320, 0.25, 0.03); tone('sine', 1980, 1980, 0.3, 0.02, 0.07); },
-  combo(n) { if (!ready()) return; const f = 440 * Math.pow(2, Math.min(24, n / 5) / 12); tone('square', f, f * 1.5, 0.12, 0.05); },
+  // Key-matched glassy combo chime (Cm act 1, Dm act 2, Em acts 3-4) escalating across streak tiers
+  combo(n, act = 1) {
+    if (!ready()) return;
+    const scale = act === 2 ? [587.33, 698.46, 783.99, 880, 1046.5]
+      : act >= 3 ? [659.25, 783.99, 880, 987.77, 1174.66]
+      : [523.25, 622.25, 698.46, 783.99, 932.33];
+    const notes = n >= 50 ? [0, 1, 2, 3, 4] : n >= 25 ? [0, 2, 3, 4] : n >= 10 ? [0, 2, 4] : [0, 2];
+    const lift = n >= 50 ? 2 : 1, j = jitter(0.012);
+    notes.forEach((idx, i) => {
+      const f = scale[idx] * lift * j, at = i * 0.042;
+      tone('triangle', f, f * 1.005, 0.22, 0.045, at);
+      tone('sine', f * 2, f * 2, 0.16, 0.018, at + 0.01);
+    });
+  },
 };
 

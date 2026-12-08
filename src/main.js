@@ -652,7 +652,7 @@ try { musicOn = localStorage.getItem(MUSIC_KEY) !== 'off'; } catch {}
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function setCalm(on) {
   juice.calm = on;
-  if (on) juice.trauma = 0;
+  if (on) { juice.trauma = juice.bloom = juice.fov = juice.fovV = 0; juice.kick.x = juice.kick.y = juice.kick.z = juice.kickV.x = juice.kickV.y = juice.kickV.z = 0; }
   document.body.classList.toggle('calm', on);
 }
 setCalm(reducedMotion.matches);
@@ -722,6 +722,7 @@ function startBossScene(boss) {
   run.bubbles.silenceAttacks();
   music?.duck(true);
   sfx.bossBreak();
+  if (!short) { juice.fovKick(-LOOK.num('feel-fov-break', 2.0)); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); }
   const bc = boss.center();
   fx.impact(bc, '#ffe8a3', 0.12, short ? 4 : 16);
   fx.ring(bc, '#ffe8a3', 0.35, 0.35);
