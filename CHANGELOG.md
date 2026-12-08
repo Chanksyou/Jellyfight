@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v890 juices damage taken on the jelly with stronger damage-scaled pushback, a brief grip slide, a vertical hop on heavier hits, directional bell recoil, scaled screen shake and hurt sound, and heavier goo splashes.
+
 v889 closes the gap along the sofa's front edge: its piping now sits on the seat's rounded edge instead of floating off it, so the floor no longer shows through (acts 1 and 4).
 
 v888 House spiders sometimes lower into the room on a silk thread: about 2 in 10 arrivals drop in from out of view, slide down the thread, and start walking once they land. They can be hit on the way down and start no attack until they land.

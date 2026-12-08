@@ -1,1 +1,0 @@
-juices damage taken on the jelly with stronger damage-scaled pushback, a brief grip slide, a vertical hop on heavier hits, directional bell recoil, scaled screen shake and hurt sound, and heavier goo splashes.
