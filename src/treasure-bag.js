@@ -31,7 +31,8 @@ function growing(run, id) {
       // copies count their own kills: the one nearest its next step
       const g = live.reduce((a, b) => ((run.growCount[b.key] || 0) > (run.growCount[a.key] || 0) ? b : a));
       const have = run.growCount[g.key] || 0;
-      out.push({ text: `Next ${plus(g.amount, g.percent, g.stat)} in ${bugs(g.kills - have)}`, k: have / g.kills });
+      if (g.elite && g.kills === 1) out.push({ text: `Next ${plus(g.amount, g.percent, g.stat)} with the next Elite you beat` });
+      else out.push({ text: `Next ${plus(g.amount, g.percent, g.stat)} in ${g.elite ? `${g.kills - have} Elites` : bugs(g.kills - have)}`, k: have / g.kills });
     }
   }
   const P = M.per.filter((c) => c.owner === id);
@@ -41,6 +42,8 @@ function growing(run, id) {
     if (c.of === 'levels') { const need = xpToNext(run.level); out.push({ text: `Next ${plus(each, c.percent, c.stat)} at Level ${run.level + 1}: ${Math.max(0, Math.ceil(need - run.xp))} XP to go`, k: run.xp / need }); }
     if (c.of === 'chests') out.push({ text: `Next ${plus(each, c.percent, c.stat)} with the next Treasure you open` });
   }
+  const LC = M.luckCrit;   // crit-per-luck (Pressed Clover): what your Luck gives now
+  if (LC && M.owners.luckCrit === id) { const luck = Math.max(0, run.S.luck); out.push({ text: `Now: +${num(LC.given * 100)}% Crit chance, from ${Math.round(luck)} Luck${LC.given >= LC.most ? ' (max)' : ''}`, k: LC.given / LC.most }); }
   if (M.bounty && M.owners.bounty === id) out.push({ text: `So far: ${plus(run.growTotal.bounty || 0, false, M.bounty.stat)}` });
   const cd = run.cooldowns()[id];
   if (cd?.spent) out.push({ text: 'Already used' });

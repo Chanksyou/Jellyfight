@@ -640,3 +640,22 @@ treasure "priceTag" name="Price Tag" icon="🏷️" rarity="epic" stack=1 text="
 treasure "receipt" name="Receipt" icon="🧾" rarity="epic" stack=1 text="You can reroll Treasure picks. +1 reroll each act." {
     treasure-reroll extra=1
 }
+
+// --- Luck (Dec 8): ways to earn Luck, and Treasures that spend it in play. The spenders wait for some Luck
+// (needs-stat="luck") so they are never a dead pick; their chances roll through chance.js, so Lucky Cat helps
+treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On an Elite kill: +4 Luck." stack=3 {
+    grow-on-kills "luck" 4 kills=1 elite=#true look="envelope"
+}
+treasure "pressedClover" name="Pressed Clover" icon="☘️" rarity="rare" stack=1 needs-stat="luck" text="+1% Crit chance per 10 Luck, up to +15%." {
+    crit-per-luck every=10 most=0.15 mult=3
+}
+treasure "blackCat" name="Black Cat" icon="🐈" rarity="epic" stack=1 text="+75 Luck. Level-ups offer 2 cards, not 3." {
+    stat luck 75
+    card-choices -1
+}
+treasure "rabbitsFoot" name="Rabbit's Foot" icon="🐇" rarity="epic" stack=1 needs-stat="luck" text="Once per act: a hit that would kill you has a chance equal to your Luck, up to 75%, to leave you at 1 Health." {
+    lucky-save most=0.75 health=1 invuln=1
+}
+treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 needs-stat="luck" text="When you take a Treasure: a chance equal to 50% of your Luck, up to 50%, for 1 more copy." {
+    twin-copy share=0.5 most=0.5
+}

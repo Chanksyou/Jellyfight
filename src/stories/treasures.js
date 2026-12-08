@@ -1004,6 +1004,7 @@ story('treasures/upgrades-show-current-effect-once', {
     const { run } = G(), ui = run.ui;
     const count = run.owned.count.bind(run.owned);
     stub(run.owned, 'count', (id) => id === 'bobbyPin' ? count(id) : 99);
+    stub(run, 'twin', () => false);   // (99 of every Treasure includes Twin Cherries, whose extra copy isn't what this story looks at)
     run.chestsOpened = 0;
     run.pickTreasure();
     const cards = [...ui.modal.querySelectorAll('.jf-card')], card = cards[0];

@@ -349,6 +349,24 @@
   --treasure-laserPointer-gap: 0.16; /* Laser Pointer: s the glint stays (a 4-point star of two crossed lines) */
   --treasure-luckyCat: #ffe27a;      /* Lucky Cat: the gold charm glint over the bell */
   --treasure-luckyCat-gap: 0.35;     /* Lucky Cat: least s between glints */
+  --treasure-redEnvelope: #d81f3f;   /* Red Envelope: the envelope that flies from a beaten Elite into the jelly */
+  --treasure-redEnvelope-flap: #9e1430;   /* its folded flap */
+  --treasure-redEnvelope-gold: #ffd45a;   /* its seal, the trail and the "+4 🍀" as it lands */
+  --treasure-envelope-size: 0.034;   /* its height, m (about the jelly's bell) */
+  --treasure-envelope-rise: 0.09;    /* how far it pops up over the Elite, m */
+  --treasure-envelope-pop: 0.35;     /* s it flutters there */
+  --treasure-envelope-fly: 0.45;     /* s it takes to fly into the jelly */
+  --treasure-pressedClover: #7dff9a; /* Pressed Clover: the green leaf glow on a Crit */
+  --treasure-pressedClover-core: #eaffd8;   /* its bright middle */
+  --treasure-pressedClover-gap: 0.12;   /* least s between leaves */
+  --treasure-pressedClover-size: 0.022;   /* the leaf glow's least size, m (bigger on a big bug) */
+  --treasure-rabbitFoot: #fff2c4;    /* Rabbit's Foot: the white-gold paw print over the jelly when it saves you */
+  --treasure-rabbitFoot-size: 0.55;  /* the paw's size, x the jelly's height */
+  --treasure-rabbitFoot-life: 0.7;   /* s the paw shows */
+  --treasure-rabbitFoot-slow: 0.3 0.35;   /* real s of slow-down, and the speed then (Reduce effects: none) */
+  --treasure-twinCherries: #ff5c8a;  /* Twin Cherries: the two cherries over the jelly and its "×2" */
+  --treasure-twinCherries-stem: #9dff8a;   /* their stem */
+  --treasure-twinCherries-size: 0.35;   /* a cherry's size, x the jelly's height */
   --treasure-pocketWatch: #ffd978;   /* Pocket Watch: the gold clock hand that sweeps when a timed Treasure fires early */
   --treasure-pocketWatch-gap: 0.14;  /* Pocket Watch: s the hand shows; also the least s between sweeps */
   --treasure-humidifier: #ccf4ff;    /* Humidifier: the cool mist puff while healing */

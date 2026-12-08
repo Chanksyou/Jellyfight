@@ -102,6 +102,23 @@ const CSS = `
 .jf-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ui-mint); box-sizing: border-box; opacity: .55; }
 .jf-dots i.on { background: radial-gradient(circle at 35% 30%, #ffffff, var(--ui-mint) 65%); box-shadow: 0 0 8px var(--ui-mint); opacity: 1; }
 .jf-was { opacity: .55; margin-right: 4px; }
+/* Black Cat (card-choices -1): the third card's place stays empty; the first time, a black cat walks across it (transform only).
+   Reduce effects: it fades in and out where it stands */
+.jf-cat-slot { flex: 0 1 280px; min-width: 0; position: relative; overflow: hidden; border: 2px dashed color-mix(in srgb, var(--ui-ink-dim) 40%, transparent); border-radius: var(--ui-radius-m); opacity: .6; }
+.jf-cat-slot span, .jf-cat-slot i { position: absolute; left: 0; right: 0; bottom: var(--ui-space-3); text-align: center; font-style: normal; line-height: 1; }
+.jf-cat-slot span { font-size: 40px; filter: brightness(0) drop-shadow(0 0 6px #ffe27a99); opacity: 0; }
+.jf-cat-slot i { font-size: 18px; opacity: .35; filter: grayscale(1); }
+.jf-cat-slot.walk span { animation: jfCatWalk 2.2s var(--ui-ease-float, ease-in-out) var(--ui-mid) both; }
+@keyframes jfCatWalk {
+  0% { opacity: 1; transform: translateX(-100%) scaleX(-1); }
+  20% { transform: translate(-60%, -4px) scaleX(-1); } 30% { transform: translate(-40%, 0) scaleX(-1); }
+  42%, 58% { transform: translate(0, 0) scaleX(-1); }   /* it stops in the middle and looks at you */
+  70% { transform: translate(40%, -4px) scaleX(-1); } 80% { transform: translate(60%, 0) scaleX(-1); }
+  99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%) scaleX(-1); }
+}
+body.calm .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; }
+@media (prefers-reduced-motion: reduce) { .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; } }
+@keyframes jfCatFade { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
 .jf-focus-tag { padding: 2px 8px; border-radius: var(--ui-radius-pill); color: var(--ui-ink); font: 700 var(--ui-size-label)/1.3 var(--ui-font-text);
   background: linear-gradient(90deg, #ff8fa8 0%, #ffd27a 25%, #a3f5d5 50%, #8fc8ff 75%, #d3a3ff 100%); color: #14101f; opacity: .95; }
 /* Focus card: a rainbow border whose gradient keeps turning (an animated angle, one small card); Reduce effects leaves it still */
@@ -277,6 +294,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-pop .ic { font-size: 38px; line-height: 1; }
 .jf-pop b { display: block; font: 500 var(--ui-size-heading)/1.2 var(--ui-font-display); }
 .jf-pop span:not(.ic) { color: var(--ui-ink-dim); font-size: var(--ui-size-body); }
+.jf-pop .jf-twin { display: block; color: var(--ui-gold); font-weight: 600; }   /* Twin Cherries: one more copy */
 .jf-evolution-heading p { margin: 0; font: 700 var(--ui-size-label)/1.3 var(--ui-font-text); letter-spacing: .16em; text-transform: uppercase; color: var(--ui-gold); }
 /* a phone held sideways (iPhone Safari leaves ~340 px): title, tabs and Close share one row so the grid gets the height */
 @media (max-height: 520px) {
@@ -396,11 +414,13 @@ export class UI {
   // beat (run.levelUp's ding) and leave like a treasure pick's (outro).
   // spin: { first, rollOne, odds, luck } (run.levelUp): the reward spin plays before the cards (first:
   // not for cards a reload owes) and again on a reroll, the cards dealt the moment it hands over
-  levelUp(level, cards, stats, rerolls, onPick, onReroll, to = null, spin = null, picks = {}) {
+  // cat: { walk } when card-choices took a card away (Black Cat): an empty slot holds the third card's place, and the
+  // first time a black cat walks across it (walk), with a meow
+  levelUp(level, cards, stats, rerolls, onPick, onReroll, to = null, spin = null, picks = {}, cat = null) {
     const gen = ++this._gen;
     this.dropSpin();
     this._arm = 0;
-    let out = false;
+    let out = false, walk = !!cat?.walk;   // the cat walks the first time the cards show, not again on a reroll
     const render = (beat, fromRects = null) => {
       const at = dealDelays(cards.map((c) => c.rarity?.name), beat);
       this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">Choose an upgrade.</p>
@@ -410,10 +430,12 @@ export class UI {
           const dots = `<span class="jf-dots" aria-label="${focus ? 'Focus pick' : `${n % FOCUS_EVERY} of ${FOCUS_EVERY} toward Focus`}">${Array.from({ length: FOCUS_EVERY }, (_, k) => `<i${focus || k < n % FOCUS_EVERY ? ' class="on"' : ''}></i>`).join('')}</span>`;
           return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>'), foot: dots, d: at[i],
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
-        }).join('')}</div>
+        }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}" aria-hidden="true"><span>🐈</span><i>🐾</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));
+      if (walk) setTimeout(() => { if (gen === this._gen) sfx.catMeow(); }, tok('--ui-mid', 240) + 950);   // as it stops in the middle
+      walk = false;
     };
     const pick = (i) => { const c = cards[i]; if (!c || out) return; out = true; this.outro(gen, i, to); onPick(c); };
     const spins = spin && this.spinOn;
@@ -744,9 +766,10 @@ export class UI {
   // what's typed into the dialog's named inputs: { name: value }
   values() { return Object.fromEntries([...this.modal.querySelectorAll('input[name], textarea[name]')].map((i) => [i.name, i.value])); }
 
-  treasure(t, count = 1) {
+  // twin: Twin Cherries gave one more copy (the pop names it)
+  treasure(t, count = 1, twin = false) {
     const amount = t.levels?.length > 1 ? `Level ${count}` : t.stack > 1 ? `×${count}` : '';
-    this.pop.innerHTML = `<span class="ic">${t.icon}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}</div>`;
+    this.pop.innerHTML = `<span class="ic">${t.icon}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? '<span class="jf-twin">🍒 Twin Cherries: one more!</span>' : ''}</div>`;
     this.pop.classList.remove('ui-pop'); void this.pop.offsetWidth; this.pop.classList.add('ui-pop');   // (replays the pop for a second pick)
     this.pop.hidden = false;
     clearTimeout(this._popT);
