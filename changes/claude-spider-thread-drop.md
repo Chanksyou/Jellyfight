@@ -1,1 +1,0 @@
-House spiders sometimes lower into the room on a silk thread: about 2 in 10 arrivals drop in from out of view, slide down the thread, and start walking once they land. They can be hit on the way down and start no attack until they land.
