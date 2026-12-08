@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v889 closes the gap along the sofa's front edge: its piping now sits on the seat's rounded edge instead of floating off it, so the floor no longer shows through (acts 1 and 4).
+
 v888 House spiders sometimes lower into the room on a silk thread: about 2 in 10 arrivals drop in from out of view, slide down the thread, and start walking once they land. They can be hit on the way down and start no attack until they land.
 
 v887 The Dragonfly now lands. After its three rotors, if the edge of a bed or desk is close, it flies there, sits on it for about 1.5 s without attacking, then takes off. A hit makes it take off at once.
