@@ -7,7 +7,7 @@ import { threeOfAKind, TREASURES } from '../stats.js';
 import { bagRows } from '../treasure-bag.js';
 import { compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
-import { G, give, near, ok, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { G, give, hitJelly, near, ok, roachAt, setupFight, spy, step, story, stub } from './kit.js';
 
 const mistake = (src) => { try { compileTreasures(parse(`treasure "x" name="X" icon="x" text="x" {\n${src}\n}`, 't.kdl'), 't.kdl'); return null; } catch (e) { return e.message; } };
 const luck = () => +G().run.S.luck.toFixed(3);
@@ -93,5 +93,46 @@ story('treasures/black-cat', {
     const withNotebook = run.rollLevelUp().length;
     return ok(gained === 75 && two === 2 && notThree && cards === 2 && !!slot && walks && [...props].every((p) => p === 'transform' || p === 'opacity') && meowed === 1 && !!again && !walksAgain && withNotebook === 3 && !!mistake('card-choices 0'),
       { gained, two, cards, walks, props: [...props], meowed, walksAgain, withNotebook });
+  },
+});
+
+story('treasures/lucky-save', {
+  about: 'lucky-save most=0.75 (Rabbit\'s Foot): a hit that would kill you rolls against your Luck as a %, up to 75%, before Snooze Button; a miss lets Snooze save you and keeps the foot for later this act; a lucky roll leaves 1 Health, spends only the foot (Snooze stays unused), shows the paw and greys its HUD icon until the next act; not offered with no Luck.',
+  setup() { setupFight({ bubbles: false, lash: false, hurt: true }); },
+  play() {
+    const { run } = G(), { gadgets } = run, T = TREASURES.find((t) => t.id === 'rabbitsFoot');
+    run.stats.luck = 0; const offeredAt0 = run.takeable(T);
+    run.stats.luck = 300; const offered = run.takeable(T);
+    give('rabbitsFoot', 'snooze'); step(1);
+    const paw = spy(gadgets.luck, 'foot'), max = run.S.health;
+    let roll = 0.76; stub(Math, 'random', () => roll);
+    hitJelly(999);   // 76% misses the 75% cap: Snooze holds
+    const missed = { health: +run.health.toFixed(2), saved: run.saved, foot: run.luckySaved };
+    roll = 0.74; run.saved = false; run.iFrames = 0;   // (Snooze back, to see the foot roll first)
+    hitJelly(999);
+    const won = { health: run.health, saved: run.saved, foot: run.luckySaved, spent: !!run.cooldowns().rabbitsFoot?.spent };
+    return ok(!offeredAt0 && offered && missed.health === max * 0.5 && missed.saved && !missed.foot && won.health === 1 && !won.saved && won.foot && won.spent && paw.length === 1 && run.mods.chancy
+      && !!mistake('lucky-save most=2'), { offeredAt0, offered, missed, won, paws: paw.length });
+  },
+});
+
+story('treasures/twin-copy', {
+  about: 'twin-copy share=0.5 most=0.5 (Twin Cherries): taking a Treasure from a pick rolls half your Luck as a %, up to 50%, for one more copy (or the next level); never for a one-of-a-kind, Legendary or full one; the extra copy is not a Treasure found (Spare Change\'s Luck does not move) or a pick for challenges; two cherries pop over the jelly; not offered with no Luck.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), { gadgets } = run, T = (id) => TREASURES.find((t) => t.id === id);
+    run.stats.luck = 0; const offeredAt0 = run.takeable(T('twinCherries'));
+    run.stats.luck = 100; const offered = run.takeable(T('twinCherries'));
+    give('twinCherries', 'spareChange');
+    stub(run.ui, 'choose', (_t, _s, choices, pick) => pick(choices[0])); stub(run.ui, 'treasure', () => {}); stub(run, 'onResume', () => {});
+    const pop = spy(gadgets.luck, 'cherries'), take = (id) => { run.offer('test', '', [T(id)]); return run.owned.count(id); };
+    let roll = 0.49; stub(Math, 'random', () => roll);
+    const chests = run.chestsOpened, luck0 = run.S.luck, picks0 = run.challenges.treasures;
+    const ring = take('goldRing'), clipper = take('nailClipper'), feather = take('feather'), notebook = take('notebook');
+    const full = take('nailClipper');   // 2 → 3: no room for a twin
+    const counted = run.challenges.treasures - picks0, luckMoved = run.S.luck - luck0;
+    run.stats.luck = 300; roll = 0.51; const capped = take('juiceBox');
+    return ok(!offeredAt0 && offered && ring === 2 && clipper === 2 && feather === 1 && notebook === 1 && full === 3 && capped === 1 && run.chestsOpened === chests && luckMoved === 0
+      && counted === 5 + 0 && pop.length === 2 && !!mistake('twin-copy most=0'), { offeredAt0, offered, ring, clipper, feather, notebook, full, capped, counted, luckMoved, pops: pop.length });
   },
 });

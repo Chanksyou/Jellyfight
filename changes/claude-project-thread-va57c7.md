@@ -1,0 +1,1 @@
+adds two more Luck Treasures: Rabbit's Foot (Epic, once per act a killing hit has a chance equal to your Luck, up to 75%, to leave you at 1 Health, with a paw flash and a slow-down) and Twin Cherries (Epic, taking a Treasure has a chance equal to 50% of your Luck, up to 50%, to give one more copy, with two cherries and a jingle).

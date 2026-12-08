@@ -294,6 +294,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-pop .ic { font-size: 38px; line-height: 1; }
 .jf-pop b { display: block; font: 500 var(--ui-size-heading)/1.2 var(--ui-font-display); }
 .jf-pop span:not(.ic) { color: var(--ui-ink-dim); font-size: var(--ui-size-body); }
+.jf-pop .jf-twin { display: block; color: var(--ui-gold); font-weight: 600; }   /* Twin Cherries: one more copy */
 .jf-evolution-heading p { margin: 0; font: 700 var(--ui-size-label)/1.3 var(--ui-font-text); letter-spacing: .16em; text-transform: uppercase; color: var(--ui-gold); }
 /* a phone held sideways (iPhone Safari leaves ~340 px): title, tabs and Close share one row so the grid gets the height */
 @media (max-height: 520px) {
@@ -765,9 +766,10 @@ export class UI {
   // what's typed into the dialog's named inputs: { name: value }
   values() { return Object.fromEntries([...this.modal.querySelectorAll('input[name], textarea[name]')].map((i) => [i.name, i.value])); }
 
-  treasure(t, count = 1) {
+  // twin: Twin Cherries gave one more copy (the pop names it)
+  treasure(t, count = 1, twin = false) {
     const amount = t.levels?.length > 1 ? `Level ${count}` : t.stack > 1 ? `×${count}` : '';
-    this.pop.innerHTML = `<span class="ic">${t.icon}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}</div>`;
+    this.pop.innerHTML = `<span class="ic">${t.icon}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? '<span class="jf-twin">🍒 Twin Cherries: one more!</span>' : ''}</div>`;
     this.pop.classList.remove('ui-pop'); void this.pop.offsetWidth; this.pop.classList.add('ui-pop');   // (replays the pop for a second pick)
     this.pop.hidden = false;
     clearTimeout(this._popT);
