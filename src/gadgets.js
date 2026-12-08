@@ -15,6 +15,7 @@ import { glowPool } from './treasure-glow.js';
 import { TreasureProps } from './treasure-props.js';
 import { TreasureBursts } from './treasure-bursts.js';
 import { TreasureCompanions } from './treasure-companions.js';
+import { LuckLooks } from './luck-looks.js';
 import { TreasureLegends } from './treasure-legends.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -200,6 +201,7 @@ export class Gadgets {
     this.ghostColor = LOOK.color('ghost', '#b4ffd6');   // glow-in-the-dark green: friendly and cool, never a hostile colour
     this.house = new HouseGadgets(this);   // the swatter, bath bombs, puddles and the disco ball
     this.legends = new TreasureLegends(this);   // the Snooze clock, the Cradle's steel ball, Bloody Fangs' heartbeat
+    this.luck = new LuckLooks(this);   // the Luck Treasures: Red Envelope's flight, Pressed Clover's leaf (luck-looks.js)
     this.reset();
   }
 
@@ -234,6 +236,7 @@ export class Gadgets {
     this.lamps = []; this.lit = false; this.enemies.keepOut.length = 0;
     this.house?.reset();
     this.legends?.reset();
+    this.luck?.reset();
     this.lampPool.forEach((g) => { g.visible = false; });
     this.bountyId = null; this.bountyBug = null; this.bountyMark.visible = false;
     this.wantedId = null; this.wantedBug = null; this.wantedMark.visible = false; this.enemies.wanted = null;
@@ -532,6 +535,7 @@ export class Gadgets {
     if(this.warming)return;   // loader animations must not expire the meshes before compilation finishes
     this.looks.update(dt);
     this.legends.update(dt);
+    this.luck.update(dt);
     this.mouseAfter=Math.max(0,this.mouseAfter-dt);
     if(!active){this.stick.visible=this.sponge.visible=this.sprout.visible=false;this.sproutT=-1;this.bathReady.visible=this.mirrorReady.visible=this.mirrorSheen.visible=this.mirrorShards.visible=this.mirrorShell.visible=false;this.focus.visible=this.chordReady.visible=this.mouseReady.visible=this.mouse.visible=this.beam.visible=false;this.companions.hide();return;}
     if(!this.mouseRun&&this.mouseAfter>0){

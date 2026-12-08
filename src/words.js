@@ -1023,6 +1023,7 @@ export function newMods() {
     dodgeCap: 0,                     // dodge-cap: a higher most Dodge than the usual 60% (Run.S)
     xpReach: 1, xpMult: 1, healOnKill: 0, healOnHit: null, damageTaken: 1,
     growth: [], bugSpeed: 1, moreBugs: 1, cardChoices: 0,
+    luckCrit: null,                  // crit-per-luck: { every, most, scopes, given } Crit chance from Luck, kept live by run.js S
     squeaks: [], onHurt: [], onAttack: [], landHeal: null, spotlight: null, burstOnKill: null, cardRarity: 0,
     crumbs: null,                    // crumb-on-kill: { chance, health }
     leaves: [],                      // leave-on-kill: { chance, last, health, look, event } (run.js)
@@ -1434,6 +1435,7 @@ export const ATTACK_WORDS = {
 };
 
 // stack-buff's events: a kill, a hit by your attack, a lightning arc, a splash that kills 3 or more, a crit, an Elite kill, a level-up, or what you do with a little jelly
+export const GROW_LOOKS = ['envelope'];   // grow-on-kills look=: a gain with its own flight to the jelly (luck-looks.js)
 export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'crit', 'elite-kill', 'turret-touch', 'turret-stayed', 'turret-absorb'];   // turret-*: your little jellies (turrets.js): touched (once each), out for `after` s (once each), stood on for 3 s and absorbed
 
 // When a `while` holds (Run.S checks it each time the stats are read)
@@ -1821,16 +1823,32 @@ export const TREASURE_WORDS = {
   },
   'xp-mult': { doc: 'Enemies drop `times` as much XP.', args: ['times'], make: ([k]) => (m) => { m.xpMult *= k; } },
   'card-rarity': { doc: 'Level-up cards roll `steps` rarity higher.', args: ['steps'], make: ([n]) => (m) => { m.cardRarity += n; } },
-  'card-choices': { doc: 'Level-ups offer `count` more cards to pick from.', args: ['count'], make: ([n]) => (m) => { m.cardChoices += n; } },
+  'card-choices': { doc: 'Level-ups offer `count` more cards to pick from (fewer when negative; never under 2, run.js rollLevelUp).', args: ['count'], make: ([n]) => {
+    if (!Number.isInteger(n) || n === 0) throw new Error('card-choices: count must be a whole number other than 0');
+    return (m) => { m.cardChoices += n; };
+  } },
+  'crit-per-luck': {
+    doc: 'Crit chance grows by 1% for every `every` Luck, up to `most` (0.15 = +15%), recomputed live as your Luck changes (run.js S); its Crits do `mult` x damage. `by` as in crit. It joins the other crits: their chances add, the biggest mult counts.',
+    props: { every: 10, most: 0.15, mult: 3, by: 'all' },
+    make: (_, p, where) => {
+      if (!(p.every > 0 && p.most > 0 && p.mult > 1)) throw new Error('crit-per-luck: every and most must be above 0, mult above 1');
+      const sc = scopes(p.by, where);
+      return (m) => {
+        for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance, mult: Math.max(c.mult, p.mult) } : { chance: 0, mult: p.mult }; }
+        m.luckCrit = { every: p.every, most: p.most, scopes: sc, given: 0 };
+      };
+    },
+  },
   'heal-on-hit': { doc: '`chance` that a bubble or tentacle hit gives back `health` (life steal).', props: { chance: 0.1, health: 1 }, make: (_, p) => (m) => { m.healOnHit = m.healOnHit ? { chance: m.healOnHit.chance + p.chance, health: Math.max(m.healOnHit.health, p.health) } : { ...p }; } },
   'grow-on-kills': {
-    doc: 'Every `kills` enemies you clear, a stat grows by `amount` (a % of its starting value with percent=#true) for the rest of the run (stat names as in `stat`; max health also refills by as much). With `cap`, each copy stops once it has grown that much in all.',
+    doc: 'Every `kills` enemies you clear, a stat grows by `amount` (a % of its starting value with percent=#true) for the rest of the run (stat names as in `stat`; max health also refills by as much). With `cap`, each copy stops once it has grown that much in all. elite=#true: only Elite kills count (a bug Elite or a high-ground one). look="envelope": the gain flies from the kill to the jelly as a red envelope (luck-looks.js) instead of the plain burst.',
     args: ['name', 'amount'],
-    props: { kills: 10, percent: false, cap: null },
+    props: { kills: 10, percent: false, cap: null, elite: false, look: null },
     make: ([name, amount], p, where) => {
       const key = STAT_NAMES[name];
       if (!key) throw new Error(`grow-on-kills: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
-      return (m, copy = 0) => { m.growth.push({ stat: key, amount, kills: p.kills, percent: p.percent, cap: p.cap, key: `${where}#${copy}` }); };
+      if (p.look != null && !GROW_LOOKS.includes(p.look)) throw new Error(`grow-on-kills: look must be one of ${GROW_LOOKS.join(', ')}, not "${p.look}"`);
+      return (m, copy = 0) => { m.growth.push({ stat: key, amount, kills: p.kills, percent: p.percent, cap: p.cap, elite: p.elite, look: p.look, key: `${where}#${copy}` }); };
     },
   },
   stomp: { doc: 'Falling onto a bug (after a drop of at least `drop` m from the top of the jump, its middle within `reach` m of touching sideways) stomps it for `dmg` x Attack damage, `step` x more for each stomp in a row before you touch the ground (at most `most` x), Stuns an ordinary bug for `stun` s and bounces you back up at jump speed with your mid-air jumps back, safe from bugs for `safe` s (never from Elites or the boss). A bounce is not a landing.', props: { dmg: 4, step: 1, most: 8, stun: 1, safe: 0.3, reach: 0.02, drop: 0.03 }, make: (_, p) => (m) => { m.stomp = { ...p }; } },
@@ -2359,7 +2377,7 @@ export const TREASURE_WORDS = {
 };
 
 // the words whose chance rolls through chance.js: owning one lets a needs-chance treasure be offered
-for (const k of ['crit', 'zap-on-pop', 'on-attack', 'heal-on-hit', 'leave-on-kill', 'crumb-on-kill', 'ghosts', 'gild', 'trap-on-hit', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit']) {
+for (const k of ['crit', 'crit-per-luck', 'zap-on-pop', 'on-attack', 'heal-on-hit', 'leave-on-kill', 'crumb-on-kill', 'ghosts', 'gild', 'trap-on-hit', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit']) {
   const w = TREASURE_WORDS[k], make = w.make;
   w.make = (...a) => { const apply = make(...a); return (m, copy) => { apply(m, copy); m.chancy = true; }; };
 }

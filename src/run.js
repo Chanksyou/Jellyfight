@@ -266,6 +266,7 @@ export class Run {
       if (d.targetId !== PLAYER) this.buff(d.source === 'lightning' ? 'arc' : d.source === 'bubble' || d.source === 'tentacle' ? 'hit' : null);   // stack-buff
       if (d.targetId !== PLAYER && d.feedback?.crit && !d.feedback.sameRoll) {   // (a Glitter splash's one Crit counts once, not once per bug)
         this.buff('crit');
+        if (this.mods.luckCrit) { const t = this.enemies.byId.get(d.targetId); if (t) this.gadgets.luck.clover(this.enemies.center(t), t.r); }   // crit-per-luck (Pressed Clover): its leaf on the Crit
         if (this.mods.healOnCrit > 0) {
           const t = this.enemies.byId.get(d.targetId);
           if (t && this.health < this.S.health) this.buffLooks.sip(this.enemies.center(t), this.buffLooks.juice);
@@ -472,6 +473,7 @@ export class Run {
     this.rerolls = 1;                 // level-up card rerolls: one an act, a later act starts fresh
     this.actBonus = {};               // stats raised for this act only (spin-option gamble's loss, on-treasure-stats): a later act starts fresh
     this.treasureSaved = false;       // treasure-save is once an act
+    this.catWalked = false;           // card-choices -1 (Black Cat): its cat has walked the empty card slot (ui.levelUp)
     this.devCalm = false; this.devGod = false;   // dev test kit (test-kit.js): no waves, can't die
     this.player.avatar?.root.scale.setScalar(drawScale());
     this.squeakCd = []; this.hurtCd = {}; this.ink = null;
@@ -667,6 +669,12 @@ export class Run {
     const AS = this.mods.attackScale;   // attack-scale (Metronome, Sewing Machine): true multipliers, after every addition
     S.fireRate = base.fireRate * fireRateMult(S.fireRate / base.fireRate) * AS.rate;
     S.bubbleSize *= AS.size;
+    // crit-per-luck (Pressed Clover): its Crit chance follows your Luck; the crit objects are this compile's own, so moving them by the change is enough
+    const LC = this.mods.luckCrit;
+    if (LC) {
+      const give = Math.min(LC.most, Math.max(0, S.luck) / LC.every / 100);
+      if (give !== LC.given) { for (const k of LC.scopes) this.mods.hits[k].crit.chance += give - LC.given; LC.given = give; }
+    }
     return S;
   }
 
@@ -1584,24 +1592,7 @@ export class Run {
       this.fx.number(c.clone().setY(c.y + r * 1.5), `+${xp} XP`, '#ffe27a', elite ? 20 : 14);
     }
     if (this.mods.healOnKill) { if (this.health < this.S.health) this.buffLooks.sip(c); this.heal(this.mods.healOnKill); }
-    // grow-on-kills: every N kills a stat grows for good
-    // (with a cap: that copy stops growing once it has added `cap` in all)
-    for (const g of this.mods.growth) {
-      if (g.cap != null && (this.growTotal[g.key] || 0) >= g.cap) continue;
-      const n = (this.growCount[g.key] || 0) + 1;
-      this.growCount[g.key] = n % g.kills;
-      if (n < g.kills) continue;
-      const step = g.cap != null ? Math.min(g.amount, g.cap - (this.growTotal[g.key] || 0)) : g.amount;
-      this.growTotal[g.key] = (this.growTotal[g.key] || 0) + step;
-      const amount = g.percent ? this.baseStats[g.stat] * step / 100 : step;
-      this.grown[g.stat] = (this.grown[g.stat] || 0) + amount;
-      if (g.stat === 'health') this.heal(amount, false, false);
-      if (g.percent) continue;             // a percent grows in small steps: no number (or burst) for each one
-      const P = this.player.position;
-      if (!this.fx.low()) this.fx.glow.emit(_foot.set(P.x, P.y + this.cfg.height * 0.7, P.z), this._mileCol ||= new THREE.Color(LOOK.color('milestone-glow', '#f2ffb0')), this.cfg.height * 0.7, this.cfg.height * 0.15, 0.3, 0.9);   // a mint-gold burst at the bell
-      this.player.avatar?.pulse?.(0.22); sfx.xp(3, false);
-      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.2), `+${g.amount} ${STAT_INFO[g.stat]?.icon || ''}`, '#c6ffb0', 15);
-    }
+    this.grow(c, !!elite);
     // crumb-on-kill: now and then a bug leaves a Health crumb to pick up
     const cr = this.mods.crumbs;
     if (cr && rollChance(cr.chance, this.mods)) this.crumbs.drop(c, cr.health);
@@ -1620,6 +1611,32 @@ export class Run {
       if (this.phase === 'explore') this.eliteTreasure(_drop.set(c.x, floor, c.z), 'Elite beaten! It left a Treasure.', 1800);
     }
     if (this.mods.burstOnKill) {this.gadgets.looks.salt(c,this.mods.burstOnKill.radius,true);this.bursts.push(c);}
+  }
+
+  // grow-on-kills: every N kills a stat grows for good (with a cap: that copy stops growing once it has added
+  // `cap` in all); elite=#true ones count only Elite kills. at: where the kill fell; eliteOnly: a high-ground
+  // Elite (eliteDefeated), which plain grow-on-kills never counted
+  grow(at, elite, eliteOnly = false) {
+    let flown = null;   // look= gains, added up per look so copies fly as one (Red Envelope x3: one envelope, +12)
+    for (const g of this.mods.growth) {
+      if (g.elite ? !elite : eliteOnly) continue;
+      if (g.cap != null && (this.growTotal[g.key] || 0) >= g.cap) continue;
+      const n = (this.growCount[g.key] || 0) + 1;
+      this.growCount[g.key] = n % g.kills;
+      if (n < g.kills) continue;
+      const step = g.cap != null ? Math.min(g.amount, g.cap - (this.growTotal[g.key] || 0)) : g.amount;
+      this.growTotal[g.key] = (this.growTotal[g.key] || 0) + step;
+      const amount = g.percent ? this.baseStats[g.stat] * step / 100 : step;
+      this.grown[g.stat] = (this.grown[g.stat] || 0) + amount;
+      if (g.stat === 'health') this.heal(amount, false, false);
+      if (g.percent) continue;             // a percent grows in small steps: no number (or burst) for each one
+      const P = this.player.position;
+      if (g.look) { const F = ((flown ||= {})[g.look] ||= { amount: 0, stat: g.stat }); F.amount += g.amount; continue; }   // its own flight to the jelly, below
+      if (!this.fx.low()) this.fx.glow.emit(_foot.set(P.x, P.y + this.cfg.height * 0.7, P.z), this._mileCol ||= new THREE.Color(LOOK.color('milestone-glow', '#f2ffb0')), this.cfg.height * 0.7, this.cfg.height * 0.15, 0.3, 0.9);   // a mint-gold burst at the bell
+      this.player.avatar?.pulse?.(0.22); sfx.xp(3, false);
+      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.2), `+${g.amount} ${STAT_INFO[g.stat]?.icon || ''}`, '#c6ffb0', 15);
+    }
+    for (const look in flown) this.gadgets.luck.grew(look, at, flown[look].amount, STAT_INFO[flown[look].stat]?.icon || '', this.player, this.cfg.height);   // (luck-looks.js)
   }
 
   // The Wanted bug is killed (wanted, wanted-up): the next room Treasure comes `pull` s sooner, Hot Hand, Treasure cooldowns
@@ -1655,6 +1672,7 @@ export class Run {
   // One of the high-ground elites (elites.js) is beaten
   eliteDefeated(e) {
     this.buff('elite-kill');
+    this.grow(e.base, true, true);
     if (this.mods.eliteJump) this.eliteJumpT = this.mods.eliteJump.time;
     this.challenges.eliteKills++;
     const list = this.challenges.elites[this.stage.id] ||= [];
@@ -1807,12 +1825,12 @@ export class Run {
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
     { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
-    this.challenges.cards);
+    this.challenges.cards, this.mods.cardChoices < 0 ? { walk: !this.catWalked && (this.catWalked = true) } : null);   // card-choices -1 (Black Cat): the empty slot, its cat walking it once
   }
 
   // The level-up roll: n cards as a level-up offers them (rng: the reward spin's own dice for its
   // reel filler, which must never move the real roll)
-  rollLevelUp(n = 3 + this.mods.cardChoices, rng = Math.random) {
+  rollLevelUp(n = Math.max(2, 3 + this.mods.cardChoices), rng = Math.random) {   // card-choices: Notebook +1, Black Cat -1, never under 2
     const skip = [...(this.mods.shield.fromHealth ? ['health', 'regen'] : this.regenGone() ? ['regen'] : []), ...cardsNotFor(this.attack?.kind)];
     return rollCards(this.stats, n, this.mods.cardRarity, this.S.luck, this.S, skip, rng, this.baseStats);
   }

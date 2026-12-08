@@ -28,7 +28,7 @@ The third pick of the same level-up card in a run counts double. A Focus card ha
 The jelly's rank within a run; each new Level offers a choice of cards that raise its stats.
 
 **Luck**:
-The jelly's chance to be offered rarer cards and Treasures. A Spin's Luck panel shows the odds for each rarity, before and after Luck.
+The jelly's chance to be offered rarer cards and Treasures. A Spin's Luck panel shows the odds for each rarity, before and after Luck. A few Treasures earn it (Spare Change, Red Envelope, Black Cat) and a few spend it in play (Pressed Clover turns it into Crit chance).
 
 **Spin**:
 The slot machine that plays before a level-up's cards or a Treasure pick: its reels land on the cards you're offered, and tapping stops them early. Boss rewards and Attack upgrades don't spin.
@@ -174,7 +174,7 @@ A bug held still in a bubble (Bubble Trap) for 1.5 s: it can't move until the bu
 A bug held still by lightning or a Treasure. On an Elite or Boss it is a mini-stun: 0.1 s, however long the stun. Elites and the Boss can't be Frozen, Trapped or marked.
 
 **Crit**:
-A hit that does 3x damage, rolled with the Crit chance stat (Nail Clipper, Juice Box, Espresso Cup...). Laser Pointer makes it 4x.
+A hit that does 3x damage, rolled with the Crit chance stat (Nail Clipper, Juice Box, Espresso Cup, Pressed Clover...). Laser Pointer makes it 4x.
 
 **Mark**:
 Sticky Note's status on a bug: a Marked bug takes more damage from everything for a few seconds. Elites and Bosses can't be Marked. Not the same as the Signal.
