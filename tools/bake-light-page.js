@@ -14,6 +14,7 @@ import { bakeFingerprint } from '../src/baked-light.js';
 import { BAKE_LIGHTS } from '../src/bake-lights.js';
 import { BAKED_LAYOUT } from '../src/layout-baked.js';
 import { lightPieces, wantsMap, chartPiece, PIECE } from '../src/piece-light.js';
+import { FIRM } from '../src/ambient.js';
 
 const RES = { floor: 0.01, wall: 0.02, ceiling: 0.04 };   // metres a texel
 const PAD = 3, MAX_W = 4096;
@@ -40,7 +41,15 @@ export const lampWatts = (I, D, decay) => Math.PI * Math.PI * D * D * I * Math.p
 const toB = (v) => [+v.x.toFixed(4), +(-v.z).toFixed(4), +v.y.toFixed(4)];
 const arrB = ([x, y, z]) => toB({ x, y, z });
 
+// soft pieces as the game maps their light: before ambient.js subdivides them (its FIRM), else their triangle
+// counts no longer match at load and they fall back to the grid
 export async function exportAct(stageId) {
+  const swapped = [];
+  window.APT.root.traverse((o) => { const g = o.isMesh && FIRM.get(o); if (g) { swapped.push([o, o.geometry]); o.geometry = g; } });
+  try { return await exportFirm(stageId); } finally { for (const [o, g] of swapped) o.geometry = g; }
+}
+
+async function exportFirm(stageId) {
   const { APT } = window, root = APT.root;
   root.updateMatrixWorld(true);
   APT.scene.updateMatrixWorld(true);

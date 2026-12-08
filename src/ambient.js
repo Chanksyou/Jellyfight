@@ -41,6 +41,9 @@ export const SHEER = ['Sheer_curtain'];
 // (none shaped like an Elite: not the Mug, the Kettle or the Soap dispenser; and nothing in the baby corner)
 export const HANG = ['Wind_chime', 'Crystal_suncatcher', 'Jellyfish_ornament', 'UFO_ornament', 'Hot-air_balloon', 'Disco-ball_mobile'];
 export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'door-laundry'];
+// soft mesh -> its geometry before subdivideSoft: the light bake charts that one (tools/bake-light-page.js), as the game maps
+// a piece's light (piece-light.js mapPieces) before ambient.mark subdivides it
+export const FIRM = new WeakMap();
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
 // soft things that give where the jelly lands (Mushroom_pillow is an Elite spot in act 4: it stays out)
@@ -684,6 +687,7 @@ function subdivideSoft(m, maxEdge) {
     if (m.material.defaultAttributeValues) mat.defaultAttributeValues = { ...m.material.defaultAttributeValues };
     m.material = mat;
   }
+  FIRM.set(m, g);
   m.geometry = out;
   return out;
 }
