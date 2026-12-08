@@ -291,13 +291,13 @@ export class BloomOutputPass extends Pass {
     this.bloom = bloom;
     this.dof = null;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, bloomStrength: { value: 0 }, toneMappingExposure: { value: 1 }, grey: { value: 0 }, gradeGain: { value: GRADE.gain }, gradeLift: { value: GRADE.lift }, gradeSat: { value: 1 }, tShimmer: { value: null }, shimmer: { value: new THREE.Vector2() }, tDof: { value: null }, vignette: { value: 0.25 } },
+      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, bloomStrength: { value: 0 }, toneMappingExposure: { value: 1 }, grey: { value: 0 }, gradeGain: { value: GRADE.gain }, gradeLift: { value: GRADE.lift }, gradeSat: { value: 1 }, tShimmer: { value: null }, shimmer: { value: new THREE.Vector2() }, tDof: { value: null }, vignette: { value: 0.25 }, lowVignette: { value: 0 }, lowVignetteColor: { value: new THREE.Color(LOOK.color('low-vignette-color', '#3a0b06')) } },
       vertexShader: QUAD_VERTEX,
       fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse, tBloom, tShimmer, tDof;
         uniform vec2 shimmer;
-        uniform float bloomStrength, grey, gradeSat, vignette;
-        uniform vec3 gradeGain, gradeLift;
+        uniform float bloomStrength, grey, gradeSat, vignette, lowVignette;
+        uniform vec3 gradeGain, gradeLift, lowVignetteColor;
         #include <tonemapping_pars_fragment>
         varying vec2 vUv;
         ${FINITE}
@@ -314,6 +314,10 @@ export class BloomOutputPass extends Pass {
             vec2 p = vUv - 0.5;
             c.rgb *= 1.0 - vignette * smoothstep(0.35, 0.85, length(p * vec2(1.1, 1.0)) * 1.3);
           #endif
+          if (lowVignette > 0.001) {
+            float edge = smoothstep(0.35, 0.92, length((vUv - 0.5) * vec2(1.1, 1.0)) * 1.35);
+            c.rgb = mix(c.rgb, lowVignetteColor, clamp(edge * lowVignette, 0.0, 0.65));
+          }
           c.rgb += bloomStrength * texture2D(tBloom, vUv).rgb;
           #ifdef TONE
             c.rgb = TONE(c.rgb);
@@ -335,9 +339,10 @@ export class BloomOutputPass extends Pass {
     const u = this.material.uniforms, b = this.bloom;
     u.tDiffuse.value = readBuffer.texture;
     u.tBloom.value = b.texture;
-    u.bloomStrength.value = b.enabled ? b.strength : 0;
+    u.bloomStrength.value = b.enabled ? b.strength * (1 + juice.bloom) : 0;
     u.toneMappingExposure.value = renderer.toneMappingExposure;
     u.grey.value = juice.grey;
+    u.lowVignette.value = juice.lowVignette();
     u.gradeSat.value = GRADE.sat;
     if (this.dof) u.tDof.value = this.dof.texture;
     if (this.shimmer) {

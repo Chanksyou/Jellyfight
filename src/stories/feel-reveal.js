@@ -133,3 +133,104 @@ story('phone/evolution-reveal', {
     return ok(fits && ownLook && !R.active, { fits, button: [button.x, button.y, button.width, button.height], ownLook: !!ownLook });
   },
 });
+
+story('feel/jelly-expressiveness-and-glow', {
+  about: 'Damage triggers a brief eye wince, level-up/milestones flare the inner bell glow, low Health pulses the inner glow, and restPose stays unchanged.',
+  setup,
+  play() {
+    const { player } = G(), av = player.avatar;
+    av.restPose();
+    let innerMat = null;
+    av.root.traverse((o) => { if (o.isMesh && !innerMat && o.material?.emissiveMap && o.material.emissiveIntensity > 0) innerMat = o.material; });
+    const baseGlow = innerMat?.emissiveIntensity ?? 0;
+    const face = av.root.getObjectByName('Face');
+    const eye = face?.children.find((c) => c.position.x > 0 && c.scale);
+
+    av.wince(0.2);
+    av.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+    const winced = eye ? eye.scale.y < 0.2 : true;
+    const winceDimmed = innerMat ? innerMat.emissiveIntensity < baseGlow * 0.8 : true;
+    for (let i = 0; i < 20; i++) av.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+    const reopened = eye ? eye.scale.y === 1 : true;
+
+    av.joy(0.45);
+    av.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+    const joyFlared = innerMat ? innerMat.emissiveIntensity > baseGlow * 1.15 : true;
+
+    av.restPose();
+    av.mood({ low: 1, heat: 0 });
+    let minGlow = Infinity, maxGlow = 0;
+    for (let i = 0; i < 60; i++) {
+      av.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+      if (innerMat) { minGlow = Math.min(minGlow, innerMat.emissiveIntensity); maxGlow = Math.max(maxGlow, innerMat.emissiveIntensity); }
+    }
+    const lowPulses = innerMat ? minGlow < baseGlow * 0.85 && maxGlow > minGlow * 1.15 : true;
+
+    av.restPose();
+    const restored = innerMat ? Math.abs(innerMat.emissiveIntensity - baseGlow) < 1e-5 : true;
+    return ok(winced && winceDimmed && reopened && joyFlared && lowPulses && restored, { winced, winceDimmed, reopened, joyFlared, lowPulses, restored, baseGlow, minGlow, maxGlow });
+  },
+});
+
+story('feel/camera-kick-fov-bloom-and-low-vignette', {
+  about: 'Directional camera kick, micro-FOV punch, bloom breath and low-Health vignette respond to gameplay events and stay still under Reduce Effects.',
+  setup,
+  play() {
+    const { run, tpc } = G(), camera = tpc.camera, wasCalm = juice.calm;
+    try {
+      juice.calm = false;
+      juice.reset();
+      const baseFov = camera.fov;
+
+      juice.punch({ x: 1, y: 0, z: 0 }, 1);
+      juice.fovKick(2.2);
+      juice.bloomPulse(0.5);
+      step(3);
+      const kicked = juice.kick.x > 0.002;
+      const fovWidened = camera.fov > baseFov + 0.2;
+      const bloomed = juice.bloom > 0.1;
+
+      step(60);
+      const settled = Math.abs(juice.kick.x) < 0.002 && Math.abs(camera.fov - baseFov) < 0.05 && juice.bloom === 0;
+
+      run.health = run.S.health * 0.2;
+      step(10);
+      const lowVig = juice.lowVignette() > 0.05;
+
+      juice.calm = true;
+      juice.punch({ x: 1, y: 0, z: 0 }, 1);
+      juice.fovKick(2.2);
+      juice.bloomPulse(0.5);
+      step(2);
+      const calmStill = juice.kick.x === 0 && Math.abs(camera.fov - baseFov) < 1e-3 && juice.bloom === 0;
+      return ok(kicked && fovWidened && bloomed && settled && lowVig && calmStill, { kicked, fovWidened, bloomed, settled, lowVig, calmStill });
+    } finally { juice.calm = wasCalm; juice.reset(); }
+  },
+});
+
+story('feel/combo-heat-tiers-and-musical-chime', {
+  about: 'Kill streaks escalate HUD combo heat tiers (10, 25, 50) and quantize root-and-fifth combo chimes to the bed.',
+  setup,
+  async play() {
+    const { run, hud } = G(), calls = [];
+    const { TRACKS, nextSixteenthDelay } = await import('../song-track.js');
+    stub(sfx, 'combo', (n, opts) => calls.push([n, opts]));
+    juice.reset();
+    const c = hud.$('.combo');
+    hud.setCombo(5, 1, 1.08); const t0 = c.dataset.tier === '0';
+    hud.setCombo(10, 1, 1.18); const t1 = c.dataset.tier === '1';
+    hud.setCombo(25, 1, 1.48); const t2 = c.dataset.tier === '2';
+    hud.setCombo(50, 1, 1.6); const t3 = c.dataset.tier === '3';
+    const act4Root = TRACKS.act4.root === 40 && TRACKS.encore.root === 40;
+    const d16 = nextSixteenthDelay(10.01, 128);
+    const quantized = d16 > 0 && d16 <= 60 / 128 / 4;
+    for (let i = 0; i < 10; i++) {
+      const e = spawn('roach', near(0.1 + i * 0.01, -0.1), { still: true, hp: 1 });
+      run.enemies.kill(e);
+    }
+    const hit5 = calls.some(([n]) => n === 5);
+    const hit10 = calls.some(([n, opts]) => n === 10 && opts && typeof opts.delay === 'number' && 'root' in opts);
+    return ok(t0 && t1 && t2 && t3 && act4Root && quantized && hit5 && hit10, { t0, t1, t2, t3, act4Root, quantized, d16, calls });
+  },
+});
+

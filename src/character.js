@@ -1678,6 +1678,7 @@ export function buildCharacter(look, heightMeters) {
   const blinkDice = rng(hash(look.body + 'blink'));
   let t = 0, phase = 0, impact = 0, impactV = 0, blinkIn = 1 + blinkDice() * 2;
   let kick = 0, idleSwim = 0, surge = 0;
+  let winceT = 0, joyT = 0, dryK = 0, lowHp = 0, heatK = 0;
   // body weight: lean (pitch) and roll are springs chasing a goal that speed sets, and every change
   // of speed kicks them (a start tips the jelly back, a stop rocks it on forward and through
   // upright, then it settles). A kick per change of velocity, not per second, so 30 and 60 fps match
@@ -1699,6 +1700,7 @@ export function buildCharacter(look, heightMeters) {
   function update(dt, s) {
     if (s.rest) {
       t = phase = kick = impact = impactV = idleSwim = surge = 0;
+      winceT = joyT = lowHp = heatK = 0;
       pitch.x = pitch.v = roll.x = roll.v = recoilX.x = recoilX.v = recoilZ.x = recoilZ.v = 0; haveV = false;
       lean.position.x = lean.position.z = 0;
       blinkIn = 1;   // eyes open
@@ -1722,8 +1724,10 @@ export function buildCharacter(look, heightMeters) {
       const hold = s.rest ? 0 : holdOf(1 - move), stroke = strokeAt(swim, hold);
       contract = s.rest ? 0 : contractAt(stroke, move);
       // (bell-flex.js bends the bell itself, crown first, the rim a moment behind)
-      flex.value.x = contract;
-      flex.value.y = s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move);
+      const wk = !s.rest && winceT > 0 ? Math.min(1, winceT / GLOW.wince) : 0;
+      const sh = wk ? Math.sin(wk * Math.PI * 3) * wk * GLOW.winceShudder : 0;
+      flex.value.x = contract + sh * 0.5;
+      flex.value.y = (s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move)) + sh;
       bell.position.y = BELL_Y + 0.05 * Math.max(0, contract);
       bellFlex(0, flex.value, flexAt);   // the rim: where the tentacles hang from
       rimAt.k = flexAt.k; rimAt.dy = flexAt.dy + bell.position.y - BELL_Y;
@@ -1796,8 +1800,11 @@ export function buildCharacter(look, heightMeters) {
       o.rotation[ax] = baseRot[i] + (s.rest ? 0 : Math.sin(t * 6 + ph) * amt * drive) - (ax === 'x' ? move * amt : 0);
     });
 
+    winceT = Math.max(0, winceT - dt);
+    joyT = Math.max(0, joyT - dt);
     blinkIn -= dt;
-    const closing = blinkIn < 0 && blinkIn > -0.12;
+    const joyBlink = joyT > 0 && ((joyT > 0.26 && joyT < 0.36) || (joyT > 0.06 && joyT < 0.16));
+    const closing = (blinkIn < 0 && blinkIn > -0.12) || winceT > 0 || joyBlink;
     if (blinkIn < -0.12) blinkIn = 2 + blinkDice() * 3.5;
     const eyeHeight = closing && blinks ? 0.12 : 1;
     if (eyes[0].scale.y !== eyeHeight) {
@@ -1805,6 +1812,7 @@ export function buildCharacter(look, heightMeters) {
       wrapFaceFor(eyeHeight);
     }
     bendFace(flex.value);
+    applyGlow(s.rest);
   }
 
   // landing: squash flat (impact > 0), harder the faster it came down; the spring overshoots
@@ -1851,12 +1859,30 @@ export function buildCharacter(look, heightMeters) {
   // goes dull and dusty. Only uniforms change, so no shader is rebuilt
   const wet = { glow: inner.emissiveIntensity, rough: outer.roughness, coat: outer.clearcoatRoughness, color: outer.color.clone() };
   const DRY = { tint: new THREE.Color(LOOK.color('sun-dry-tint', '#5e4b32')), glow: LOOK.num('sun-dry-glow', 0.65), rough: LOOK.num('sun-dry-rough', 0.7) };
+  const GLOW = {
+    wince: LOOK.num('jelly-wince-time', 0.25), winceDim: LOOK.num('jelly-wince-dim', 0.45), winceShudder: LOOK.num('jelly-wince-shudder', 0.22),
+    joy: LOOK.num('jelly-joy-time', 0.45), joyBounce: LOOK.num('jelly-joy-bounce', 1.5),
+    joyGlow: LOOK.num('jelly-joy-glow', 0.45), lowRate: LOOK.num('jelly-low-rate', 6.5), lowDim: LOOK.num('jelly-low-dim', 0.38), heat: LOOK.num('jelly-heat-glow', 0.35),
+  };
+  function applyGlow(rest = false) {
+    let g = wet.glow * (1 - DRY.glow * dryK);
+    if (!rest) {
+      if (winceT > 0) g *= 1 - GLOW.winceDim * Math.min(1, winceT / GLOW.wince);
+      if (lowHp > 0) g *= 1 - lowHp * GLOW.lowDim * (1 - Math.max(0, Math.sin(t * GLOW.lowRate)) ** 4);
+      if (heatK > 0 || joyT > 0) g *= 1 + heatK * GLOW.heat + (joyT > 0 ? GLOW.joyGlow * Math.min(1, joyT / GLOW.joy) : 0);
+    }
+    inner.emissiveIntensity = g;
+  }
   function dry(k) {
-    inner.emissiveIntensity = wet.glow * (1 - DRY.glow * k);
+    dryK = k;
+    applyGlow(false);
     outer.roughness = wet.rough + (DRY.rough - wet.rough) * k;
     outer.clearcoatRoughness = wet.coat + (DRY.rough - wet.coat) * k;
     outer.color.copy(wet.color).lerp(DRY.tint, 0.5 * k);
   }
+  function wince(s = GLOW.wince) { winceT = Math.max(winceT, s); }
+  function joy(s = GLOW.joy) { joyT = Math.max(joyT, s); impactV -= GLOW.joyBounce; pulse(0.45); }
+  function mood({ low = 0, heat = 0 } = {}) { lowHp = low; heatK = heat; }
 
   function dispose() {
     rig?.dispose();
@@ -1874,5 +1900,5 @@ export function buildCharacter(look, heightMeters) {
     fringeFine.visible = on;
     if (on) { coarseWas = fringeCoarse.visible; fringeCoarse.visible = false; } else fringeCoarse.visible = coarseWas;
   };
-  return { root, lean, finer, update, restPose, land, takeoff, pulse, recoil, thrown, dry, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
+  return { root, lean, finer, update, restPose, land, takeoff, pulse, recoil, thrown, dry, wince, joy, mood, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, crownH };
 }

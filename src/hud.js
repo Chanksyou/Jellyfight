@@ -10,12 +10,15 @@ import { icon } from './icons.js';
 const CSS = `
 #hud { position: fixed; inset: 0; pointer-events: none; font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); color: var(--ui-ink);
   --hud-outline: 0 0 2px var(--ui-deep), 0 0 2px var(--ui-deep), 0 1px 3px var(--ui-deep); }
-#hud .combo { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 18px); top: 38%; text-align: right; color: hsl(var(--hue, 50) 100% 62%); text-shadow: var(--hud-outline); pointer-events: none; }
+#hud .combo { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 18px); top: 38%; text-align: right; color: var(--combo-t0, #ffd85a); text-shadow: var(--hud-outline); pointer-events: none; }
+#hud .combo[data-tier="1"] { color: var(--combo-t1, #70f6ff); text-shadow: var(--hud-outline), 0 0 14px var(--combo-t1, #70f6ff); }
+#hud .combo[data-tier="2"] { color: var(--combo-t2, #ff9a3c); text-shadow: var(--hud-outline), 0 0 18px var(--combo-t2, #ff9a3c); }
+#hud .combo[data-tier="3"] { color: var(--combo-t3, #ff6ef0); text-shadow: var(--hud-outline), 0 0 22px var(--combo-t3, #ff6ef0); }
 #hud .combo[hidden] { display: none; }
 #hud .combo b { display: block; font: 600 44px/1 var(--ui-font-display); transform-origin: right center; }
 #hud .combo span { font: 700 var(--ui-size-label) var(--ui-font-text); }
 #hud .combo i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: currentColor; transform-origin: right; }
-#hud .combo.punch b { animation: jf-punch var(--ui-mid) ease-out; }
+#hud .combo.punch b { animation: jf-punch var(--ui-mid) var(--ui-ease-arrive); }
 @keyframes jf-punch { 0% { transform: scale(1.6) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
 body.touch #hud .combo { top: 30%; right: calc(env(safe-area-inset-right, 0px) + 12px); } body.touch #hud .combo b { font-size: 34px; }
 
@@ -270,17 +273,17 @@ export class Hud {
     this.$(sel).innerHTML = v;
   }
 
-  // kill combo: a big number that punches up on every kill, with a draining timer bar
+  // kill combo: a big number that punches up on every kill, with a draining timer bar and heat tiers
   setCombo(n, frac, bonus) {
     const c = this.$('.combo');
     c.hidden = n < 3;
-    if (n < 3) { this.cache.combo = 0; return; }
+    if (n < 3) { this.cache.combo = 0; c.dataset.tier = '0'; return; }
     if (this.cache.combo !== n) {
       this.cache.combo = n;
       c.querySelector('b').textContent = `x${n}`;
       c.querySelector('span').textContent = bonus > 1.01 ? `combo · +${Math.round((bonus - 1) * 100)}% XP` : 'combo';
+      c.dataset.tier = n >= 50 ? '3' : n >= 25 ? '2' : n >= 10 ? '1' : '0';
       c.classList.remove('punch'); void c.offsetWidth; c.classList.add('punch');
-      c.style.setProperty('--hue', String(Math.max(0, 50 - n * 2)));
     }
     c.querySelector('i').style.transform = `scaleX(${frac})`;
   }

@@ -92,6 +92,7 @@ export class CameraSystem {
     this.spin = 0.6;
     this.drag = null;
     this.shake = new THREE.Vector3();
+    this.baseFov = camera.fov;
     dom.addEventListener('pointerdown', (e) => { if (this.state.mode === 'creator') this.drag = { x: e.clientX }; });
     addEventListener('pointermove', (e) => { if (!this.drag) return; this.spin -= (e.clientX - this.drag.x) * 0.01; this.drag.x = e.clientX; });
     addEventListener('pointerup', () => { this.drag = null; });
@@ -115,6 +116,8 @@ export class CameraSystem {
       this.gfx.focus = this.camera.position.distanceTo(this.player.position) + 0.005;
     }
     this.camera.position.add(juice.offset(this.shake));
+    const wantFov = mode === 'play' ? this.baseFov + juice.fov : this.baseFov;
+    if (Math.abs(this.camera.fov - wantFov) > 1e-3) { this.camera.fov = wantFov; this.camera.updateProjectionMatrix(); }
   }
 
   orbit(dt) {

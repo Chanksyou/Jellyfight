@@ -2229,6 +2229,23 @@ export const sfx = {
   twinCherries() { if (!ready() || !gap('twinCherries', 200)) return; const j = jitter(0.03); tone('triangle', 1319 * j, 1319 * j, 0.12, 0.035); tone('triangle', 1976 * j, 1976 * j, 0.2, 0.03, 0.08); noise(8000 * j, 2, 0.15, 0.02, 'highpass', 0.1); },
   // Black Cat: one short meow (a sliding nasal tone) on its first level-up
   catMeow() { if (!ready()) return; const j = jitter(0.04); tone('sawtooth', 520 * j, 760 * j, 0.12, 0.018); tone('sawtooth', 760 * j, 480 * j, 0.22, 0.02, 0.11); tone('sine', 1040 * j, 960 * j, 0.3, 0.012, 0.02); },
-  combo(n) { if (!ready()) return; const f = 440 * Math.pow(2, Math.min(24, n / 5) / 12); tone('square', f, f * 1.5, 0.12, 0.05); },
+  // Combo chime: root + fifth only (major/minor-safe) pitched above 1.5 kHz, quantized to the next 16th note of the bed.
+  // When a recorded bed's root is still unset (null), plays an unpitched high glass shimmer so it never clashes.
+  combo(n, { root = null, delay = 0 } = {}) {
+    if (!ready()) return;
+    const steps = n >= 50 ? [1, 1.5, 2, 1.5, 2] : n >= 25 ? [1, 1.5, 2, 1.5] : n >= 10 ? [1, 1.5, 2] : [1, 1.5];
+    const d0 = Math.max(0, Math.min(0.15, delay || 0)), j = jitter(0.01);
+    if (root == null) {
+      steps.forEach((_, i) => noise(2600 + i * 320, 7, 0.08, 0.03, 'bandpass', d0 + i * 0.045));
+      return;
+    }
+    let f0 = 440 * Math.pow(2, (root - 69) / 12);
+    while (f0 < 1500) f0 *= 2;
+    steps.forEach((mul, i) => {
+      const f = Math.min(5400, f0 * mul * j), at = d0 + i * 0.045;
+      tone('triangle', f, f * 1.004, 0.2, 0.036, at);
+      tone('sine', f, f, 0.14, 0.018, at + 0.008);
+    });
+  },
 };
 
