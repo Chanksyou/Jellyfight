@@ -1811,8 +1811,6 @@ export class Run {
     this.choosingCard = true;
     let rerolled = 0;   // rerolls spent on this level-up, for the run log
     sfx.levelUp();
-    this.player.avatar?.joy?.();
-    juice.bloomPulse(LOOK.num('bloom-pulse-level', 0.45));
     if (document.pointerLockElement) document.exitPointerLock();
     // the ding: a gold ring leaves the jelly and the badge pops while the cards wait a beat (ui.js),
     // and the picked card's icon flies into the badge
@@ -1827,6 +1825,7 @@ export class Run {
       applyCard(this.stats, focus ? focused(card) : card, this.baseStats);
       this.challenges.cards[card.stat] = (this.challenges.cards[card.stat] || 0) + 1;
       if (this.stats.health > before) this.heal(this.stats.health - before, false, false);
+      if (!this.pendingLevels) { this.player.avatar?.joy?.(); juice.bloomPulse(LOOK.num('bloom-pulse-level', 0.45)); }
       this.resume();
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
@@ -2165,6 +2164,7 @@ export class Run {
       if (t.evolution) { this.evolve(t, then); return; }   // (jelly types: an evolution in the Legendary pick)
       this.gain(t);
       then();
+      if (!this.ui.open) { this.player.avatar?.joy?.(); juice.bloomPulse(LOOK.num('bloom-pulse-level', 0.45)); }
     }, (t) => this.treasureSlot(t), spin, K ? () => this.skipTreasurePick(then) : skip ? then : null, actions?.(shown), K ? `Skip: ${this.skipPays(', ')}` : null);
   }
 
