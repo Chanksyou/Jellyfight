@@ -1879,7 +1879,9 @@
   --cleared-shake: 0.35;       /* the "… is cleared!" stamp landing */
 
   /* jelly expressiveness & reactive glow (src/character.js) */
-  --jelly-wince-time: 0.25;    /* s: brief forced squint when taking a hit */
+  --jelly-wince-time: 0.25;    /* s: brief hurt wince (eye squint + 360-degree bell flinch) */
+  --jelly-wince-dim: 0.45;     /* inner-bell glow dip on wince, visible from behind and on eyewear */
+  --jelly-wince-shudder: 0.22; /* damped bell-rim squeeze flutter on wince */
   --jelly-joy-time: 0.45;      /* s: happy double-blink + bell flare on level-up / milestone */
   --jelly-joy-bounce: 1.5;     /* upward squash-spring kick on joy */
   --jelly-joy-glow: 0.45;      /* extra inner-bell emissive share during joy */

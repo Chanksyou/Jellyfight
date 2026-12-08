@@ -149,6 +149,7 @@ story('feel/jelly-expressiveness-and-glow', {
     av.wince(0.2);
     av.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
     const winced = eye ? eye.scale.y < 0.2 : true;
+    const winceDimmed = innerMat ? innerMat.emissiveIntensity < baseGlow * 0.8 : true;
     for (let i = 0; i < 20; i++) av.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
     const reopened = eye ? eye.scale.y === 1 : true;
 
@@ -167,7 +168,7 @@ story('feel/jelly-expressiveness-and-glow', {
 
     av.restPose();
     const restored = innerMat ? Math.abs(innerMat.emissiveIntensity - baseGlow) < 1e-5 : true;
-    return ok(winced && reopened && joyFlared && lowPulses && restored, { winced, reopened, joyFlared, lowPulses, restored, baseGlow, minGlow, maxGlow });
+    return ok(winced && winceDimmed && reopened && joyFlared && lowPulses && restored, { winced, winceDimmed, reopened, joyFlared, lowPulses, restored, baseGlow, minGlow, maxGlow });
   },
 });
 

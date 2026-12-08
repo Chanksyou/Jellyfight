@@ -1724,8 +1724,10 @@ export function buildCharacter(look, heightMeters) {
       const hold = s.rest ? 0 : holdOf(1 - move), stroke = strokeAt(swim, hold);
       contract = s.rest ? 0 : contractAt(stroke, move);
       // (bell-flex.js bends the bell itself, crown first, the rim a moment behind)
-      flex.value.x = contract;
-      flex.value.y = s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move);
+      const wk = !s.rest && winceT > 0 ? Math.min(1, winceT / GLOW.wince) : 0;
+      const sh = wk ? Math.sin(wk * Math.PI * 3) * wk * GLOW.winceShudder : 0;
+      flex.value.x = contract + sh * 0.5;
+      flex.value.y = (s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move)) + sh;
       bell.position.y = BELL_Y + 0.05 * Math.max(0, contract);
       bellFlex(0, flex.value, flexAt);   // the rim: where the tentacles hang from
       rimAt.k = flexAt.k; rimAt.dy = flexAt.dy + bell.position.y - BELL_Y;
@@ -1858,12 +1860,14 @@ export function buildCharacter(look, heightMeters) {
   const wet = { glow: inner.emissiveIntensity, rough: outer.roughness, coat: outer.clearcoatRoughness, color: outer.color.clone() };
   const DRY = { tint: new THREE.Color(LOOK.color('sun-dry-tint', '#5e4b32')), glow: LOOK.num('sun-dry-glow', 0.65), rough: LOOK.num('sun-dry-rough', 0.7) };
   const GLOW = {
-    wince: LOOK.num('jelly-wince-time', 0.25), joy: LOOK.num('jelly-joy-time', 0.45), joyBounce: LOOK.num('jelly-joy-bounce', 1.5),
+    wince: LOOK.num('jelly-wince-time', 0.25), winceDim: LOOK.num('jelly-wince-dim', 0.45), winceShudder: LOOK.num('jelly-wince-shudder', 0.22),
+    joy: LOOK.num('jelly-joy-time', 0.45), joyBounce: LOOK.num('jelly-joy-bounce', 1.5),
     joyGlow: LOOK.num('jelly-joy-glow', 0.45), lowRate: LOOK.num('jelly-low-rate', 6.5), lowDim: LOOK.num('jelly-low-dim', 0.38), heat: LOOK.num('jelly-heat-glow', 0.35),
   };
   function applyGlow(rest = false) {
     let g = wet.glow * (1 - DRY.glow * dryK);
     if (!rest) {
+      if (winceT > 0) g *= 1 - GLOW.winceDim * Math.min(1, winceT / GLOW.wince);
       if (lowHp > 0) g *= 1 - lowHp * GLOW.lowDim * (1 - Math.max(0, Math.sin(t * GLOW.lowRate)) ** 4);
       if (heatK > 0 || joyT > 0) g *= 1 + heatK * GLOW.heat + (joyT > 0 ? GLOW.joyGlow * Math.min(1, joyT / GLOW.joy) : 0);
     }
