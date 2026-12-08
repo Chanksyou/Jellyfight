@@ -131,6 +131,7 @@ night4('firefly-pools-stack', {
     const P = G().player.position, log = record('damage_taken');
     throwAt(P.clone()); throwAt(P.clone().add({ x: 0.05, y: 0, z: 0 }));
     step(60 * 1.3, () => pools().pools.length === 2);
+    tp(3.2, 0.05, 3.0, 0); step(15);
     const t0 = log.length;
     step(60);
     const both = drained(log.slice(t0));

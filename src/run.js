@@ -254,7 +254,7 @@ export class Run {
       const into = v.x * dir.x + v.z * dir.z;   // clear motion opposing the shove so running into a hit doesn't swallow it
       if (into < 0) v.addScaledVector(dir, -into);
       v.addScaledVector(dir, force);
-      if (launch) { v.y = Math.max(v.y, launch); this.player.grounded = false; }
+      if (launch) { v.y = Math.max(v.y, launch); this.player.grounded = false; this.player.held = false; this.player.cut = false; }
     });
     // the score's Bugs cleared (score.js): bugs that came out during the night, and which of those the jelly cleared
     bus.on('enemy_spawned', ({ targetId }) => { if (this.phase === 'explore') { this.bugsOut++; this.outIds.add(targetId); } });
