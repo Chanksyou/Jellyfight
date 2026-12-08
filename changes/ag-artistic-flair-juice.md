@@ -1,1 +1,0 @@
-adds reactive jelly expressions and inner-bell glow (damage wince, joy bounce, low-Health heartbeat), directional camera kick, micro-FOV punch, single-pass bloom breath and low-Health vignette, and key-matched musical combo tiers.
