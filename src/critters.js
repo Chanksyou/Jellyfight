@@ -1847,7 +1847,7 @@ export function buildDragonfly() {
       else { lean = 0.2 * b; curl = 0.3 * b; back = 0.1 * b; }
     }
     const roll = ph === 'recoil' && whirl ? A.side * 0.28 * knobs().recoilKick * recoilBell(Math.min(1, A.k / A.tier.end)) : 0;
-    const g = ph === 'idle' && Math.sin(t * 0.9 + e.phase) > 0.8 ? 1 : 0;   // every few seconds it holds its wings out flat and glides for a moment
+    const g = ph === 'idle' && (e.perched || Math.sin(t * 0.9 + e.phase) > 0.8) ? 1 : 0;   // every few seconds it holds its wings out flat and glides for a moment
     glide += (g - glide) * (1 - Math.exp(-10 * dt));
     const speed = Math.hypot(e.vel.x, e.vel.z);
     dart += (Math.min(1, speed * 4) - dart) * (1 - Math.exp(-6 * dt));

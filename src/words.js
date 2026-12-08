@@ -142,10 +142,11 @@ export const ENEMY_WORDS = {
   },
 
   climbs: {
-    doc: 'Climbs after you: while you are up on furniture it walks to a side it can climb (the floor map\'s climb links, src/bug-climb.js) and goes straight up it at `speed` m/s, its body flat to the side and its legs walking, then over onto the top. While climbing it can be hit and still hurts to touch, but can\'t start an attack; knocked off the side it falls, and ground-locked it can\'t climb (it lets go). List it after the walking word and before its attack word. With `wall` (0 to 1), that share of its arrivals (content/waves.kdl arrive) come down a wall instead, in view: it starts 30 to 50 cm up a wall near the floor spot it would have come to, goes head-down at this speed (2 to 3 s), can be hit and hurts to touch, but starts no attack until it is on the floor.',
+    doc: 'Climbs after you: while you are up on furniture it walks to a side it can climb (the floor map\'s climb links, src/bug-climb.js) and goes straight up it at `speed` m/s, its body flat to the side and its legs walking, then over onto the top. While climbing it can be hit and still hurts to touch, but can\'t start an attack; knocked off the side it falls, and ground-locked it can\'t climb (it lets go). List it after the walking word and before its attack word. With `wall` (0 to 1), that share of its arrivals (content/waves.kdl arrive) come down a wall instead, in view: it starts 30 to 50 cm up a wall near the floor spot it would have come to, goes head-down at this speed (2 to 3 s), can be hit and hurts to touch, but starts no attack until it is on the floor. With `drop` (0 to 1), that share instead lower on a silk thread: it starts out of view up in the air above a floor spot and slides down the thread at the look value spider-drop-speed, hurting to touch and open to hits, starting no attack until it lands, when it lets go and walks.',
     args: ['speed'],
-    props: { wall: 0 },
+    props: { wall: 0, drop: 0 },
     make: ([speed], p) => ({
+      dropShare: p.drop,   // the share of its arrivals that lower on a thread (run.js arriveFrom)
       wallShare: p.wall,   // the share of its arrivals that come down a wall (run.js arriveFrom)
       tick(e, c, en) {
         const K = e.climb, C = en.nav?.climb;
@@ -155,7 +156,10 @@ export const ENEMY_WORDS = {
           if (off || e.groundLocked) { en.letGo(e); return; }
           const s = speed * c.slow * c.dt;
           e.vel.set(K.dx * speed * c.slow * (K.down ? -1 : 1), 0, K.dz * speed * c.slow * (K.down ? -1 : 1)); e.vy = 0;   // (its legs walk at the climbing speed)
-          if (K.down) {   // a wall arrival: head down the face to the floor, then it walks
+          if (K.drop) {   // a thread arrival: down the silk to the floor, body upright, then it lets go and walks
+            e.pos.y = Math.max(K.floor, e.pos.y - LOOK.num('spider-drop-speed', 0.35) * c.slow * c.dt); e.vy = 0;
+            if (e.pos.y <= K.floor) en.letGo(e, true);
+          } else if (K.down) {   // a wall arrival: head down the face to the floor, then it walks
             e.pos.y = Math.max(K.floor, e.pos.y - s);
             e.climbK = Math.min(1, e.climbK + c.dt * 6);
             if (e.pos.y <= K.floor) en.letGo(e, true);
@@ -575,7 +579,7 @@ export const ENEMY_WORDS = {
         e.stateT -= c.dt * live;
         e.swatCd -= c.dt;
         if (e.state === 'approach') {
-          if (c.flat < p.range && e.grounded && e.swatCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.swatMax = p.windup; e.swatDir.copy(c.flatDir); }
+          if (c.flat < p.range && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.12 && e.grounded && e.swatCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.swatMax = p.windup; e.swatDir.copy(c.flatDir); }
         } else if (e.state === 'windup') {
           c.speed = 0;
           if (e.stateT > p.windup * 0.5) { e.swatDir.copy(c.flatDir); e.root.rotation.y = Math.atan2(c.flatDir.x, c.flatDir.z); }
@@ -698,6 +702,41 @@ export const ENEMY_WORDS = {
     }),
   },
 
+  perch: {
+    doc: 'After its whirlwind volley it flies to the nearest top edge (a bed frame, a desk) within `reach` m, 2 to 35 cm below it, lands and sits wings flat for `time` s, then takes off again. It starts no attack while it sits, and a hit makes it take off at once. Nothing near to land on: it carries on as ever. A look-and-feel rule: no speed, reach or damage changes. List it after the whirlwind word.',
+    props: { time: 1.5, reach: 0.8, speed: 0.8 },
+    make: (_, p) => ({
+      tick(e, c, en) {
+        const live = c.slow > 0 ? 1 : 0, C = en.nav?.climb;
+        if (e.state === 'perch-go' || e.state === 'perch') {
+          const hurt = e.hp < e.perchHp;
+          e.perchHp = e.hp;
+          if (e.state === 'perch-go') {
+            const d = _want.copy(e.perchAt).sub(e.pos), len = d.length(), step = Math.min(len, p.speed * c.slow * c.dt);
+            e.vel.copy(d).normalize().multiplyScalar(p.speed * c.slow);
+            if (len > 1e-4) en.move(e, d.normalize(), step);
+            e.perchGoT -= c.dt * live;
+            if (len < 0.02) { e.state = 'perch'; e.perchT = p.time; e.perched = true; e.vel.set(0, 0, 0); }
+            else if (e.perchGoT <= 0) { e.state = 'approach'; e.flyHeld = false; }   // it couldn't get there: it never perches in mid-air
+          } else {
+            e.vel.set(0, 0, 0);
+            e.perchT -= c.dt * live;
+          }
+          if (hurt || (e.state === 'perch' && e.perchT <= 0)) { e.state = 'approach'; e.flyHeld = false; e.perched = false; e.vel.set(0, 0.35, 0); }
+          e.perchPrev = e.state;
+          return;
+        }
+        // its volley has just ended: look for a top edge near it
+        if (e.state === 'approach' && e.perchPrev === 'whirl-rest' && !e.flyHeld && C && c.pc === c.realPc && C.perchSpot(e.pos.x, e.pos.y, e.pos.z, p.reach, _spot)) {
+          e.perchAt = (e.perchAt || new THREE.Vector3()).copy(_spot).setY(_spot.y + e.r * 1.1);
+          const d = _want.copy(e.perchAt).sub(e.pos);
+          if (!en.world.cast(e.pos, d.clone().normalize(), d.length())) { e.state = 'perch-go'; e.flyHeld = true; e.perchGoT = 2; e.perchHp = e.hp; }
+        }
+        e.perchPrev = e.state;
+      },
+    }),
+  },
+
   'head-up': {
     doc: 'While it notices you (the `notice` time after it comes out, content/waves.kdl) its nose lifts `lift` radians, then eases down as it starts to move. A look only: it changes no speed, attack or timing.',
     args: ['lift'],
@@ -775,6 +814,17 @@ export const ENEMY_WORDS = {
     }),
   },
 
+  defend: {
+    doc: 'When it is hit, the things it hatched (brood) that are alive dive at once for `time` s: they skip the wait between dives, and start one from `range` times their usual dive range. Real wasps defend a nest like this. A look-and-feel rule: no dive changes speed, reach or damage.',
+    props: { time: 4, range: 2.5 },
+    make: (_, p) => ({
+      tick(e, c, en) {
+        if (e.defendHp !== undefined && e.hp < e.defendHp) for (const o of en.list) if (o.motherId === e.id && !o.dead) { o.provokedT = p.time; o.provokedRange = p.range; }
+        e.defendHp = e.hp;
+      },
+    }),
+  },
+
   dive: {
     doc: 'Within `range` m every `every` s or so, stops and rears for `windup` s (a rising buzz), then nosedives at where you were when it set off, at `speed` m/s for up to `reach` m: if it reaches you it stings for `dmg` and dies doing it. If it misses or hits a wall, it pulls up, rests `rest` s and goes back to circling. List it after the flying word.',
     phases: { windup: 'build', dive: 'swing', rest: 'recoil' }, span: { dive: (p) => p.reach / p.speed },   // how its attack moves (src/attack-motion.js)
@@ -785,8 +835,9 @@ export const ENEMY_WORDS = {
         const live = c.slow > 0 ? 1 : 0;
         e.stateT -= c.dt * live;
         e.diveCd -= c.dt;
+        if (e.provokedT > 0) { e.provokedT -= c.dt * live; e.diveCd = Math.min(e.diveCd, 0); }   // its nest was hit (the defend word)
         if (e.state === 'approach') {
-          if (c.dist < p.range && e.diveCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; en.diveWind(e, p.windup); }
+          if (c.dist < (e.provokedT > 0 ? p.range * e.provokedRange : p.range) && e.diveCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; en.diveWind(e, p.windup); }
         } else if (e.state === 'windup') {
           e.vel.multiplyScalar(Math.exp(-10 * c.dt));
           en.move(e, e.vel, c.dt * live);

@@ -358,8 +358,8 @@ export class Bubbles {
     const big = this.nth(mods, n);   // nth-attack: this blow is a big one instead
     for (let k = 0; k < count; k++) {
       const off = across.clone().multiplyScalar((k - (count - 1) / 2) * gap);
-      this.blow(origin.clone().add(off), target, big ? { size: size * big.size, dmg: dmg * big.dmg, golden, elems, tint, pierce: pierce + big.pierce, speed: big.speed, spread, off, big: true, ring: big.pierce > 1 }   // ring: a big bubble that goes through bugs (Bubble Ring's pierce=99) is drawn as a moving ring
-        : { size, dmg, golden, elems, tint, pierce, spread, off });
+      this.blow(origin.clone().add(off), target, big ? { size: size * big.size, dmg: dmg * big.dmg, golden, elems, tint, pierce: pierce + big.pierce, speed: big.speed, spread, off, big: true, ring: big.pierce > 1, main: true }   // ring: a big bubble that goes through bugs (Bubble Ring's pierce=99) is drawn as a moving ring
+        : { size, dmg, golden, elems, tint, pierce, spread, off, main: true });
     }
     if (big?.pierce > 1 && !this.fx.low() && !juice.calm) {   // a shot that goes through every bug (Bubble Ring): a ring leaves the bell with it
       this.fx.ring(origin, this.ringCol.getHex(), this.drawn({ r: RADIUS * size * big.size, big: true }) * this.upLook.ringLaunch, this.upLook.ringLaunchLife);
@@ -450,11 +450,11 @@ export class Bubbles {
     for (let k = 0; k < count; k++) {
       if (angle && k > 0) {
         const turn = Math.ceil(k / 2) * angle * (k % 2 ? 1 : -1);
-        this.shoot(origin.clone(), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread: spread + turn, straight: true, big: !!big, strike, golden, charged });
+        this.shoot(origin.clone(), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread: spread + turn, straight: true, big: !!big, strike, golden, charged, main: !!P.main });
         continue;
       }
       const off = across.clone().multiplyScalar((k - (count - 1) / 2) * (angle ? 0 : gap));
-      this.shoot(origin.clone().add(off), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread, off, big: !!big, strike, golden, charged });
+      this.shoot(origin.clone().add(off), target, { size, dmg: each * P.dmg, pw: each * 4.5, elems: [id], tint: id, ep, pierce, speed, range: stats.range * P.range, spread, off, big: !!big, strike, golden, charged, main: !!P.main });
     }
     // broadside (the Plunder Jelly's): every Nth volley of the main attack, one more shot per Epic or Legendary owned, fanned out
     const Bs = P.main && !P.burstOf && mods.broadside;
@@ -566,7 +566,7 @@ export class Bubbles {
       m: { position: new THREE.Vector3().copy(origin), userData: {} }, vel: dir.clone().multiplyScalar(SPEED), target, r: RADIUS * size,
       dmg: o.dmg, pw: o.pw ?? o.dmg * 4.5, golden: o.golden, ep, range, pierce: o.charged ? 99 : o.pierce ?? 1, hit: new Set(o.skip || []), elems: new Set(o.elems || []), tint: o.tint,
       splashed: false, travel: 0, t: 0, big: !!o.big, child: false, strike: o.strike || null, off: null, done: false, free: 0, side: 0,
-      turret: !!o.turret, crit: o.crit || null, relayed: null, split: !!o.split, small: false, pushMul: this.pushMul, speed: SPEED, beam: true, sure, ray: !!o.ray,
+      turret: !!o.turret, crit: o.crit || null, relayed: null, split: !!o.split, small: false, pushMul: this.pushMul, speed: SPEED, beam: true, sure, ray: !!o.ray, main: !!o.main,
     };
     const skip = b.hit.size;   // (a split's or a ray's: the bugs already hit)
     // what it passes through: each bug whose ball the ray crosses, nearest first
@@ -731,7 +731,7 @@ export class Bubbles {
     const hit = b.hit || new Set(), elems = b.elems || new Set();
     for (const el of o.elems || []) elems.add(el);
     b.m = m; b.target = target; b.r = RADIUS * o.size; b.dmg = o.dmg; b.pw = o.pw ?? o.dmg * 4.5;
-    b.golden = o.golden; b.ep = o.ep || null; b.range = o.range || 0; b.pierce = o.pierce;
+    b.golden = o.golden; b.ep = o.ep || null; b.range = o.range || 0; b.pierce = o.pierce; b.main = !!o.main;   // main: one of the volley's own shots (not a polyp's, a split, a rear or broadside shot…): focus-ramp counts its first hit
     b.hit = hit; b.splashed = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
     b.wake = !!o.wake; b.ringShot = !!o.ring; b.homingT = 0; b.ringT = 0;   // looks only: a Wake Bubble's mine look, a Bubble Ring's ripples, a homing bubble's wake
     b.wobble = Math.random() * 6; b.strike = o.strike || null; b.elems = elems; b.tint = o.tint;
@@ -835,7 +835,7 @@ export class Bubbles {
           this.strike(b, e, M);
           if (chilled) b.free = (b.free || 0) + 1;
           if (b.ep?.grow) b.r *= 1 + b.ep.grow;                // Snowball
-          if (b.rebound) { this.pop(b, e, stats, M, true); continue; }
+          if (b.rebound) { this.pop(b, e, stats, M, true); b.splitDone = true; continue; }   // (Popcorn: a rebounding bubble splits at its first hit only, not every hit of both legs)
           if (b.hit.size - (b.free || 0) >= b.pierce) { this.pop(b, e, stats, M); break; }
           if (b.hit.size === 1) this.splash(b);   // a piercing bubble splashes where it first hits, then flies on
           if (b.hit.size === 1 && M.split && !b.split) { this.split(b, M.split); b.splitDone = true; }   // …and splits there too (Popcorn): it would not split at all if it ends short of its last bug
@@ -887,7 +887,7 @@ export class Bubbles {
   // travel-boost (Weeby): the further it has flown, the harder it hits, so its halo brightens toward white and grows,
   // and once well charged it sheds a sparkle behind it now and then
   weebyGlow(b, R, T, dt) {
-    const W = this.weeby, k = Math.min(1, T.step * b.travel / T.per / W.full);
+    const W = this.weeby, k = Math.min(1, T.step * ((b.returning ? b.outTravel : b.travel) || 0) / T.per / W.full);
     this.fx.glow.hold(b.m.position, W.mix.copy(this.friendly).lerp(W.col, k), R * this.halo * (1 + W.grow * k), 0.25 + 0.4 * k);   // (hold copies the colour)
     if (k * W.full >= W.sparkAt && !this.fx.low() && !juice.calm && (b.weebyT = (b.weebyT ?? 0) - dt) <= 0) {
       b.weebyT = W.sparkGap;
@@ -954,6 +954,7 @@ export class Bubbles {
 
   turn(b) {
     b.returning = true; b.homing = false; b.hit.clear();
+    b.outTravel = b.travel;   // travel-boost (Weeby) counts the way out only
     b.vel.negate();
     sfx.rebound();
   }
@@ -1041,10 +1042,11 @@ export class Bubbles {
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
     let bonus = 0;
-    if (mods.focusRamp) bonus += this.ramp(e, mods.focusRamp);
+    if (mods.focusRamp) bonus += this.ramp(e, mods.focusRamp, b.main && !b.returning && b.hit.size <= 1);
     if (mods.travelBoost) {   // travel-boost (Weeby); a long hit lands with a glint and a thud
-      bonus += mods.travelBoost.step * (b.travel || 0) / mods.travelBoost.per;
-      if ((b.travel || 0) >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
+      const far = (b.returning ? b.outTravel : b.travel) || 0;   // (a Rebound bubble's way back adds nothing)
+      bonus += mods.travelBoost.step * far / mods.travelBoost.per;
+      if (far >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
     }
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
@@ -1142,7 +1144,8 @@ export class Bubbles {
   }
 
   // focus-ramp: how much more this hit does, by how many hits in a row the same bug has had before it
-  ramp(e, F) {
+  ramp(e, F, counts = true) {
+    if (!counts) return 0;   // only a main shot's first hit counts: an extra one (pierce, a split, a polyp, a ray) neither adds nor resets, and gets no bonus
     const n = this.focusOn === e ? this.focusN : 0;
     this.focusOn = e; this.focusN = n + 1;
     const more = Math.min(F.most, F.step * n);
@@ -1475,7 +1478,7 @@ export class Bubbles {
     else juice.feel('hit-big');
     const amount = b.pw * ELEMENT.glitter * (b.ep?.splash ?? 1) * (crit ? C.mult + (M.critBonus || 0) : 1);
     const inside = [];
-    let kills = 0;
+    let kills = 0, struck = 0;
     for (const e of E.list) {
       if (e.dead || E.center(e, c).distanceTo(p) >= r + e.r) continue;
       inside.push(e);
@@ -1483,7 +1486,7 @@ export class Bubbles {
       if (b.hit.has(e)) continue;                                          // the bug the bomb hit took the hit itself
       this.looks.glittered(c, e.r);
       if (b.ep?.slow) bus.emit('status_applied', { targetId: e.id, status: 'slow', duration: b.ep.slow });
-      bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit } });
+      bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit, sameRoll: struck++ > 0 } });   // sameRoll: the splash rolled one Crit, so "on a Crit" (run.js) counts its first bug only
       if (e.dead) kills++;
       else if (M?.gild && !b.small && !e.proxy && !this.gilded.some((g) => g.e === e) && rollChance(M.gild.chance, M)) this.gild(e, M.gild, b);
     }

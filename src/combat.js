@@ -137,7 +137,7 @@ export class Lash {
     this.flare = 0;
     if (sweep?.sting) this.stings = 0;
     const X = sweep && { sweep: true, bleed: sweep.bleed };
-    for (const e of targets) this.strike(origin, e, stats.tentacleDamage * (sweep?.dmg ?? 1), hits, X);
+    targets.forEach((e, i) => this.strike(origin, e, stats.tentacleDamage * (sweep?.dmg ?? 1), hits, X, i === 0));   // the first (nearest) sting is the lash's main one (focus-ramp)
     this.onLash?.();
     this.onAttack?.();   // on-attack (run.js): one roll for the whole round of stings
     return true;
@@ -169,7 +169,7 @@ export class Lash {
   }
 
   // extra: what makes this sting special: { sweep, bleed } (a sweep's), { grab } (reeled in)
-  strike(from, target, dmg, hits, extra = null) {
+  strike(from, target, dmg, hits, extra = null, main = false) {
     const rig = this.getRig();
     const tent = rig ? this.pickTentacle(rig, from, target) : -1;
     let m = null;
@@ -179,7 +179,7 @@ export class Lash {
     }
     const s = this.statePool.pop() || { from: new THREE.Vector3(), tip: new THREE.Vector3() };
     s.from.copy(from); s.tip.copy(from);
-    Object.assign(s, { mesh: m, rig: tent < 0 ? null : rig, tent, target, fixedFrom: null, t: 0, dmg, golden: !!(hits?.golden && ++this.goldStrikes % hits.golden.every === 0), hit: false, hits, released: false, landed: false, extra, reel: null, reach: this.reachNow });
+    Object.assign(s, { mesh: m, rig: tent < 0 ? null : rig, tent, target, fixedFrom: null, t: 0, dmg, golden: !!(hits?.golden && ++this.goldStrikes % hits.golden.every === 0), hit: false, hits, released: false, landed: false, extra, main, reel: null, reach: this.reachNow });
     this.strikes.push(s);
     sfx.lashDraw();
   }
@@ -192,7 +192,7 @@ export class Lash {
     if (style === 'bleed') B.style = 'bleed';
     B.stacks = Math.min(Math.max(B.stacks, V.stacks), B.stacks + n);
     B.perStack = Math.max(B.perStack || 0, V.dps * dmg);
-    B.t = V.time;
+    B.t = Math.max(B.t || 0, V.time);   // a shorter Bleed (a Nettle sting after a Letter Opener cut) never cuts the time already running short
     this.venom.set(e, B);
   }
 
@@ -338,7 +338,7 @@ export class Lash {
     }
     const F = this.mods?.focusRamp;   // focus-ramp (Dartboard): stings in a row on one bug ramp up, as bubbles do (bubbles.js ramp)
     let bonus = 0;
-    if (F) { const n = this.focusOn === s.target ? this.focusN : 0; this.focusOn = s.target; this.focusN = n + 1; bonus = Math.min(F.most, F.step * n); }
+    if (F && s.main) { const n = this.focusOn === s.target ? this.focusN : 0; this.focusOn = s.target; this.focusN = n + 1; bonus = Math.min(F.most, F.step * n); }   // only the lash's main sting counts: the other tentacles neither add nor reset
     const lashDir = E.center(s.target, this._c).sub(a).setY(0);
     if (lashDir.lengthSq() > 1e-8) lashDir.normalize();
     // a shove away from the jelly: the harder the sting, the further (a grabbed bug is reeled in instead)

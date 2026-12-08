@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v888 House spiders sometimes lower into the room on a silk thread: about 2 in 10 arrivals drop in from out of view, slide down the thread, and start walking once they land. They can be hit on the way down and start no attack until they land.
+
+v887 The Dragonfly now lands. After its three rotors, if the edge of a bed or desk is close, it flies there, sits on it for about 1.5 s without attacking, then takes off. A hit makes it take off at once.
+
+v886 settles four Treasure clashes: under Pot Lid, 1 of 1 Health is full Health, so low-Health effects stay off and Hot Water Bottle, Bloody Fangs, Hot Head, Second Wind and Leech are no longer offered with it; Dartboard, Rapid Pop and Focus Lock count only your main shot's first hit, so pierce, splits, polyps and the other tentacles no longer reset them; Badminton Racket is no longer offered to the Prism Jelly; and owning Metronome or Sewing Machine stops the other being offered.
+
+v885 caps the Phone bench at 60 frames a second, so a phone screen that switches to 120 Hz mid-bench no longer reads as a slower game; each moment also records the screen's rate (hz).
+
+v884 stops four combos from counting twice or cutting each other short: a Stinging Nettle or Venom Sac sting after a Letter Opener cut no longer shortens the Bleed's time; a Rebound Jelly bubble with Weeby counts only the distance flown out; with Popcorn it splits at its first hit only; and a Glitter splash that Crits over several bugs counts one Crit for Juice Box and Espresso Cup.
+
+v883 makes a Wasp nest defend itself: when you hit it, the wasps it has sent out dive at you at once for 4 seconds instead of waiting their turn (their dive speed, reach and damage are unchanged), so attacking the nest is riskier.
+
+v882 makes the Praying mantis climb furniture after you (slowly, 12 cm a second, the same way the House spider and Cockroach do), so the bed and the vanity desk in act 3 are no longer a rest from it; its swat still can't start while it is on a side.
+
 v881 fixes five clashing combos: Man o' War polyps and Jelly Mould little jellies no longer water down your Burn, Poison or Frostbite (a re-hit keeps the stronger one); Cotton Ball and Wind's Updraft now make one landing ring that both stings and shoves; max Health never drops below 1 (Smuggler's Cut with Plastic Fangs); Rebound Jelly is no longer offered to the Summoner Jelly; and once Immortal Jelly's revive has saved you, the Health regen card, Hand Cream and Tea Bag are no longer offered.
 
 v880 makes vent rides 40% slower (1.8 to 2.6 s instead of 1.1 to 1.6 s), with the vent's gust in the air lasting as long; the jelly still can't steer mid-ride and can still be hit.

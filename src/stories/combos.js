@@ -3,8 +3,9 @@
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import { elementParams } from '../words.js';
-import { EVOLUTIONS } from '../stats.js';
-import { G, dmgBy, evolve, give, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
+import { CONTENT } from '../content.js';
+import { EVOLUTIONS, TREASURES } from '../stats.js';
+import { G, V, dmgBy, evolve, give, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
 
 story('combos/weaker-burn-keeps-yours', {
   about: 'A weaker Burn or Poison landing on a stronger one (a Man o\' War polyp\'s, a Jelly Mould little jelly\'s) keeps the stronger strength, stack cap and time; a stronger one still takes over.',
@@ -112,5 +113,121 @@ story('combos/immortal-reborn-skips-regen', {
     run.reborn = true; step(1);
     const after = offers();
     return ok(before.treasures.length && before.regenCard && !after.treasures.length && !after.regenCard && after.health && run.S.regen === 0, { before, after, regen: run.S.regen });
+  },
+});
+
+// --- combos that counted twice (their fixes make the pair weaker)
+
+story('combos/letter-opener-keeps-its-bleed-time', {
+  about: 'Letter Opener with Stinging Nettle (or Venom Sac): a Nettle sting after a cut adds to the same Bleed but no longer cuts its longer time short.',
+  setup() { setupFight({ types: 'tentacle', bubbles: false, lash: false }); roachAt(0, -0.15); step(1); },
+  play() {
+    const { run, enemies } = G(), L = run.lash, e = enemies.list[0];
+    L.bleed(e, 1, { dps: 2.4 / 5, time: 5, stacks: 5 }, 10, 'bleed');      // a Letter Opener cut: 5 s
+    L.bleed(e, 5, { dps: 0.25, time: 3, stacks: 5 }, 10);                  // then a Nettle sting: 3 s
+    const V = L.venom.get(e);
+    return ok(V.t === 5 && V.stacks === 5 && Math.abs(V.perStack - 4.8) < 1e-9 && V.style === 'bleed' && !L.cuts, { bleed: { ...V } });
+  },
+});
+
+story('combos/rebound-weeby-counts-the-way-out', {
+  about: 'Rebound Jelly with Weeby: the return hit gets the bonus for the distance flown out, not out and back again.',
+  setup() { setupFight({ bubbles: false, lash: false }); evolve('rebound'); G().run.upgrades.push('weeby'); step(1); },
+  play() {
+    const { run, enemies, player } = G(), B = run.bubbles, T = run.mods.travelBoost;
+    const e = roachAt(0, -0.1, { still: true, hp: 9999 });
+    const origin = player.position.clone().setY(enemies.center(e).y); B.origin = origin; B.mods = run.mods;
+    const b = B.blow(origin, e, { size: 1, dmg: 1, pierce: 1 }), log = record('damage_taken'), stats = { ...run.S, range: 0.14 };
+    for (let i = 0; i < 240; i++) B.fly(1 / 120, stats, run.mods);
+    const hits = log.filter((d) => d.source === 'bubble' && d.targetId === e.id).map((d) => d.feedback?.bonus || 0), most = T.step * b.outTravel / T.per;   // (the bonus rides on the hit: enemies.js adds it)
+    return ok(T && hits.length === 2 && hits[1] > hits[0] && Math.abs(hits[1] - most) < 1e-9, { bonus: hits, most, out: b.outTravel });
+  },
+});
+
+story('combos/rebound-popcorn-splits-once', {
+  about: 'Rebound Jelly with Popcorn: a rebounding bubble splits at its first hit only, not on every hit of both legs.',
+  setup() { setupFight({ bubbles: false, lash: false }); evolve('rebound'); G().run.upgrades.push('popcorn'); step(1); },
+  play() {
+    const { run, enemies, player } = G(), B = run.bubbles;
+    const e = roachAt(0, -0.1, { still: true, hp: 9999 });
+    const origin = player.position.clone().setY(enemies.center(e).y); B.origin = origin; B.mods = run.mods;
+    const splits = spy(B, 'split');
+    const b = B.blow(origin, e, { size: 1, dmg: 1, pierce: 1 }), log = record('damage_taken'), stats = { ...run.S, range: 0.14 };
+    let turned = false;
+    for (let i = 0; i < 240; i++) { B.fly(1 / 120, stats, run.mods); turned ||= !!b.returning; }
+    const mine = splits.filter((a) => a[0] === b).length, hits = log.filter((d) => d.source === 'bubble' && d.targetId === e.id).length;
+    return ok(turned && hits >= 2 && mine === 1, { splits: mine, hits });
+  },
+});
+
+story('combos/glitter-splash-one-crit', {
+  about: 'Juice Box (or Espresso Cup) on the Glitter Jelly: a splash that Crits over three bugs counts one Crit for "on a Crit": one heal, one Fire rate stack. Every bug still takes the Crit damage.',
+  setup() { setupFight({ types: 'glitter', bubbles: false, lash: false }); give('juiceBox', 'espressoCup'); roachAt(0.03, -0.12); roachAt(-0.03, -0.12); roachAt(0, -0.09); step(1); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles;
+    B.mods = run.mods;   // (full Health: a heal still counts, with no sip glow to outlive the story)
+    const heals = spy(run, 'heal'), buffs = [], log = record('damage_taken'), real = Math.random;
+    stub(run, 'buff', (k) => buffs.push([k]));   // (counted, not applied: an Espresso Fire rate glow would outlive the story)
+    const at = enemies.center(enemies.list[2]).clone();
+    try { Math.random = () => 0; B.confetti(at, 1, run.S, run.mods); } finally { Math.random = real; }
+    const crits = dmgBy(log, 'splash').filter((d) => d.feedback?.crit).length;
+    const healed = heals.filter((a) => a[0] === run.mods.healOnCrit).length, critBuffs = buffs.filter((a) => a[0] === 'crit').length;
+    return ok(crits === 3 && healed === 1 && critBuffs === 1, { crits, healed, critBuffs });
+  },
+});
+
+// --- Chan's calls (Dec 7): Pot Lid is full Health, focus counts the main shot, Racket not on Prism, Metronome or Sewing Machine
+
+const find = (id) => TREASURES.find((t) => t.id === id) || CONTENT.upgrades.find((u) => u.id === id);
+
+story('combos/pot-lid-is-full-health', {
+  about: 'Pot Lid: 1 of 1 max Health is full Health, so low-Health effects never turn on (Hot Water Bottle stays off), and Hot Water Bottle, Bloody Fangs, Hot Head, Second Wind and Leech are not offered with it; before Pot Lid they are.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); G().run.stats.shield = 3; step(1); },
+  play() {
+    const { run } = G(), IDS = ['hotWaterBottle', 'bloodyFangs', 'hotHead', 'secondWind', 'leech'];
+    const fits = () => IDS.filter((id) => run.fitsHealth(find(id)));
+    const before = fits(), rate = run.S.fireRate;
+    give('potLid', 'hotWaterBottle'); run.health = Math.min(run.health, run.S.health); step(1);
+    const after = fits(), off = run.S.health === 1 && run.health === 1 && Math.abs(run.S.fireRate - rate) < 1e-9 && !run.lowHealthWhile();
+    return ok(before.length === IDS.length && !after.length && off, { before, after, fireRate: [rate, run.S.fireRate], health: [run.health, run.S.health] });
+  },
+});
+
+story('combos/focus-counts-the-main-shot', {
+  about: 'Dartboard, Rapid Pop and Focus Lock count only a main shot\'s first hit: an extra hit (pierce, a split, a polyp, the other tentacles) on another bug neither resets the count nor adds to it, and gets no bonus.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('dartboard'); step(1); },
+  play() {
+    const { run, enemies, player } = G(), B = run.bubbles, a = roachAt(0, -0.2, { still: true, hp: 9999 }), b = roachAt(0.2, -0.2, { still: true, hp: 9999 });
+    const log = record('enemy_hit'), shot = (e, main) => B.strike({ elems: new Set(), tint: null, dmg: 10, pierce: 1, vel: V(0, 0, -0.3), hit: new Set([e]), r: 0.0065, main }, e, run.mods);
+    shot(a, true); shot(a, true); shot(b, false); shot(a, false); shot(a, true);
+    const seq = log.map((d) => +d.amount.toFixed(3));
+    // tentacles: the lash's first sting is its main one; the others don't break the run on the first bug
+    setupFight({ types: 'tentacle', bubbles: false, lash: false }); give('dartboard'); step(1);
+    const L = G().run.lash, x = roachAt(0.06, 0, { still: true, hp: 9999 }), y = roachAt(-0.06, 0, { still: true, hp: 9999 }); L.mods = G().run.mods;
+    const sting = (e, main) => { const hp0 = e.hp; L.land({ hits: {}, target: e, dmg: 10, main }, G().player.position, G().enemies.center(e)); return +(hp0 - e.hp).toFixed(3); };
+    const lash = [sting(x, true), sting(y, false), sting(x, true), sting(y, false), sting(x, true)];
+    return ok([10, 11.5, 10, 10, 13].every((v, i) => Math.abs(seq[i] - v) < 0.01) && [10, 10, 11.5, 10, 13].every((v, i) => Math.abs(lash[i] - v) < 0.01), { seq, lash });
+  },
+});
+
+story('combos/racket-not-for-prism', {
+  about: 'Badminton Racket is never offered to the Prism Jelly (its beam never swats a Shot); other jelly types still get it.',
+  setup() { setupFight({ types: 'prism', bubbles: false, lash: false }); },
+  play() {
+    const racket = find('racket'), prism = G().run.forAttack(racket);
+    setupFight({ types: 'normal', bubbles: false, lash: false });
+    return ok(!prism && G().run.forAttack(racket), { prism, normal: G().run.forAttack(racket) });
+  },
+});
+
+story('combos/metronome-or-sewing-machine', {
+  about: 'Metronome and Sewing Machine cancel each other out, so owning one stops the other being offered (not-with=); with neither, both are.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), M = find('metronome'), S = find('sewingMachine');
+    const neither = run.takeable(M) && run.takeable(S);
+    give('metronome'); const withM = run.takeable(S);
+    setupFight({ bubbles: false, lash: false }); give('sewingMachine'); const withS = G().run.takeable(M);
+    return ok(neither && !withM && !withS, { neither, withM, withS });
   },
 });

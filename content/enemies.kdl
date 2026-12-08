@@ -51,7 +51,7 @@ enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" {
     death-motion "curl-pop" weight="mid"
     attack-motion "throw" tier="mid"
     chase 0.3 stop=0.55 bursts=2 go=0.6 side=0.05 hug=0.4 // stalks in steps, and side-steps slowly while it holds; keeps its distance (backs off if you close in) so it can lob webs
-    climbs 0.15 wall=0.3             // and climbs after you, slower than a Cockroach; 3 in 10 arrive head-down on a wall, in view
+    climbs 0.15 wall=0.3 drop=0.2    // and climbs after you, slower than a Cockroach; 3 in 10 arrive head-down on a wall, in view, 2 in 10 lower on a silk thread
     spit every=2 reach=1 speed=0.8 life=2.5 dmg=3 aim=0.7 shot="web" height=0.5 arc=0.7 slow=2
 }
 
@@ -100,6 +100,7 @@ enemy "dragonfly" name="Dragonfly" hp=85 r=0.04 dmg=1 xp=8 model="dragonfly" {
     attack-motion "throw" tier="mid"
     zip distance=0.2 above=0.06 speed=1.25 length=0.2 pause=0.35
     whirlwind range=0.8 every=4 windup=0.5 lock=0.6 speed=0.45 size=0.075 life=2.5 count=3 gap=0.4 dmg=3 rest=0.5 lead=1
+    perch time=1.5 reach=0.8 speed=0.8    // after its three rotors it lands on a nearby bed or desk edge for a moment, wings flat
     evade every=5 distance=0.25 speed=2.2
 }
 
@@ -133,7 +134,7 @@ enemy "firefly" name="Firefly" hp=700 r=0.036 dmg=2 xp=12 model="firefly" {
 }
 
 // Act 3 (from 0:45): the praying mantis stalks after you on four legs, its forelegs folded.
-// Up close it rears up, forelegs raised and opened (that's the only warning: nothing on the floor),
+// It climbs furniture after you, slowly, so a bed or desk is no rest from it. Up close it rears up, forelegs raised and opened (that's the only warning: nothing on the floor),
 // then lunges and snaps them shut across a wedge in front of it, reaching a little farther than a
 // house fly's poke.
 // When it dies, the worm that was living inside it takes its place.
@@ -141,6 +142,7 @@ enemy "mantis" name="Praying mantis" hp=200 r=0.05 dmg=2 xp=10 model="mantis" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     attack-motion "swipe" tier="heavy"
     chase 0.4 sway=0.25 stalk=0.85 rush=0.8 rushx=1.5 lead=1.2   // a slow sway as it stalks, then a quick rush over the last stretch, and it cuts you off
+    climbs 0.12                      // up on a bed or desk is no rest from it: it runs to a side and up, slowly
     swat range=0.3 windup=0.5 reach=0.2 arc=120 dmg=4 rest=0.5 every=1
     hatch "worm"
 }
@@ -188,10 +190,11 @@ enemy "cicada" name="Cicada" hp=1200 r=0.058 dmg=1 xp=12 model="cicada" {
 
 // Act 3 (from 1:30, src/stage3.js nests): the wasp nest, a grey paper teardrop stuck to a wall or the side of
 // furniture in the bedroom (src/stage3.js lists where). It never moves; every 4 s a wasp crawls
-// out of the entrance at its bottom. Destroy it to stop them.
+// out of the entrance at its bottom. Destroy it to stop them, but hit it and its wasps dive at you at once.
 enemy "nest" name="Wasp nest" hp=250 r=0.025 dmg=2 xp=15 model="nest" {
     death-motion "paper-crush" weight="heavy"
     hangs size=0.13                  // hits anywhere on the nest count (it's 30 cm tall)
+    defend time=4 range=2.5          // hit it and its wasps dive at once
     // (it squeezes and bulges at the entrance for 0.3 s before each wasp crawls out)
     brood "wasp" every=4 max=6
 }

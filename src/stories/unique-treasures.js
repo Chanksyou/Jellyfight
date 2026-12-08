@@ -73,7 +73,7 @@ story('treasures/dartboard', {
     run.lash.mods = run.mods;
     const sting = (e) => {
       const hp0 = e.hp, n0 = got.length;
-      run.lash.land({ hits: {}, target: e, dmg: 10 }, player.position, enemies.center(e));
+      run.lash.land({ hits: {}, target: e, dmg: 10, main: true }, player.position, enemies.center(e));
       return +(e.proxy ? got[n0] : hp0 - e.hp).toFixed(3);
     };
     const seq = [1, 2, 3, 4, 5, 6].map(() => sting(a)), other = sting(b), back = sting(a);

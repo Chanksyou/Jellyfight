@@ -188,7 +188,7 @@ story('bugs/spider-arrives-down-a-wall', {
     const { enemies, player, run } = G();
     holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
     stub(run, 'inStage', () => true);
-    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 1);
+    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 1); stub(T, 'dropShare', 0);
     let pos = null, tries = 0;
     for (const [x, z] of SPOTS) {
       tp(x, 0.05, z, 0); step(20); holdJelly();
@@ -212,5 +212,163 @@ story('bugs/spider-arrives-down-a-wall', {
     const out = { high: +high.toFixed(2), reach, attacked, climbSeconds: +down.toFixed(1), y: e.pos.y - pos.wall.floor, grounded: e.grounded, climbing: !!e.climb, hit: hp - e.hp, inView, tries };
     enemies.kill(e, true);
     return ok(high >= 0.29 && high <= 0.51 && reach < Infinity && !attacked && down > 1.5 && down < 4 && !out.climbing && Math.abs(out.y) < 0.02 && out.hit > 0 && !inView, out);
+  },
+});
+
+story('bugs/spider-lowers-on-a-thread', {
+  about: 'A House spider with a thread arrival starts 70 cm up in the air, out of the camera\'s view, with a clear drop below it and one silk thread (a single mesh) above it, slides down at the look speed in 1.5 to 3 s without starting an attack, can be hit on the way, and ends on the floor walking, with the thread gone.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, run } = G();
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    stub(run, 'inStage', () => true);
+    const T = CONTENT.enemies.spider; stub(T, 'wallShare', 0); stub(T, 'dropShare', 1);
+    let pos = null, tries = 0;
+    for (const [x, z] of SPOTS) {
+      tp(x, 0.05, z, 0); step(20); holdJelly();
+      for (let i = 0; i < 40 && !pos; i++, tries++) pos = run.arriveFrom('spider', { near: 0.3, far: 1, cover: 1, vents: 0, firstRun: 0 });
+      if (pos?.drop != null) break; pos = null;
+    }
+    if (!pos) return ok(false, { error: 'no thread arrival found', tries });
+    const cam = run.tpc.camera; cam.updateMatrixWorld();
+    const inView = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).containsPoint(pos);
+    const e = spawn('spider', pos, { hp: 1e7 }); enemies.startDrop(e, pos.drop);
+    const high = e.pos.y - pos.drop, threads = e.root.children.filter((c) => c.userData.silk).length;
+    let attacked = false, hp = e.hp, down = 0, last = e.pos.y;
+    enemies.applyDamage(e, 1000);
+    step(60 * 5, () => {
+      if (e.atk && e.atk.phase !== 'idle' || (e.state !== 'approach' && e.climb)) attacked = true;
+      if (!e.climb) return true;
+      if (e.pos.y > last + 1e-6) attacked = true;
+      last = e.pos.y; down += 1 / 60;
+      return false;
+    });
+    const out = { high: +high.toFixed(2), threads, attacked, dropSeconds: +down.toFixed(1), y: +(e.pos.y - pos.drop).toFixed(3), grounded: e.grounded, climbing: !!e.climb, threadLeft: !!e.thread, hit: hp - e.hp, inView, tries };
+    enemies.kill(e, true);
+    return ok(Math.abs(high - 0.7) < 0.02 && threads === 1 && !attacked && down > 1.5 && down < 3 && !out.climbing && !out.threadLeft && Math.abs(out.y) < 0.02 && out.grounded && out.hit > 0 && !inView, out);
+  },
+});
+
+story('bugs/mantis-climbs-after-the-jelly-act-3', {
+  about: 'In act 3, with the jelly up on the widest furniture top 25 to 70 cm high, a Praying mantis released on the floor 50 cm off climbs a side (body flat to it, nose up), gets onto the top within 30 s without starting a swat on the way up, and comes within 20 cm of the jelly.',
+  act: 3,
+  setup() {},
+  play() {
+    setupFight({ bubbles: false, lash: false });
+    const { enemies, run } = G(), C = enemies.nav.climb, L = enemies.nav.levels[0];
+    let at = null, most = 0;
+    for (const T of C.tops) for (let k = 0; k < T.n; k++) {
+      const h = T.floor[k] - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]);
+      if (!(h > 0.25 && h < 0.7)) continue;
+      let n = 0;
+      for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) if (Math.abs(T.floor[k + di + dj * T.nx] - T.floor[k]) < 0.01) n++;
+      if (n > most) { most = n; at = V(T.x0 + (k % T.nx + 0.5) * 0.05, T.floor[k], T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05); }
+    }
+    tp(at.x, at.y + 0.05, at.z, 0); holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const n = C.floods; step(120, () => C.floods > n && !C.job);
+    const P = G().player.position.clone(); let from = null;
+    for (let a = 0; a < 64 && !from; a++) {
+      const x = P.x + Math.cos(a * 0.7) * 0.5, z = P.z + Math.sin(a * 0.7) * 0.5;
+      if (C.dist(x, L.y, z, CONTENT.enemies.mantis.r) < Infinity && run.world.cast(V(x, 0.1, z), V(0, -1, 0), 0.2)) from = V(x, 0, z);
+    }
+    if (!from) return ok(false, { error: 'no floor spot the climb flood reaches' });
+    const e = spawn('mantis', from, { hp: 1e7 }); e.noticeT = 0;
+    let pitched = false, swatOnSide = false, top = false, near = Infinity;
+    step(30 * 60, () => {
+      if (e.root.rotation.x < -1.2) pitched = true;
+      if (e.climb && e.atk && e.atk.phase !== 'idle') swatOnSide = true;
+      if (Math.abs(e.pos.y - P.y) < 0.04 && !e.climb) { top = true; near = Math.min(near, Math.hypot(e.pos.x - P.x, e.pos.z - P.z)); }
+      return top && near < 0.2;
+    });
+    enemies.kill(e, true);
+    // the jelly right at the edge: the Mantis at the foot is within swat range on the flat, but the jelly is out of reach above it, so it must climb, not swat
+    const edges = [];
+    for (const T of C.tops) for (let k = 0; k < T.n && edges.length < 40; k += 3) {
+      const h = T.floor[k] - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]);
+      if (!(h > 0.25 && h < 0.7)) continue;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = k + di + dj * T.nx;
+        if (!(Math.abs(T.floor[j] - T.floor[k]) < 0.01) && Math.abs(T.floor[k - di - dj * T.nx] - T.floor[k]) < 0.01) {
+          const x = T.x0 + (k % T.nx + 0.5) * 0.05, z = T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05;
+          if (run.world.cast(V(x + di * 0.12, 0.1, z + dj * 0.12), V(0, -1, 0), 0.2)) edges.push({ p: V(x, T.floor[k], z), o: V(x + di * 0.12, 0, z + dj * 0.12) });
+          break;
+        }
+      }
+    }
+    let f = null, Q = null;
+    for (const edge of edges) {
+      if (f) break;
+      const n2 = C.floods; tp(edge.p.x, edge.p.y + 0.05, edge.p.z, 0); holdJelly(); step(120, () => C.floods > n2 && !C.job);
+      const g = spawn('mantis', edge.o, { hp: 1e7 }); g.noticeT = 0; g.swatCd = 0; const x0 = g.pos.x, z0 = g.pos.z; step(40);
+      if (C.step(g, V(0, 0, 0)) === 0 || Math.hypot(g.pos.x - x0, g.pos.z - z0) < 0.03) { enemies.kill(g, true); continue; }   // only an edge this Mantis can climb from and walk off
+      f = g; Q = G().player.position.clone();
+    }
+    if (!f) return ok(false, { error: 'no top edge the Mantis can climb from', tried: edges.length });
+    let up = false, swatBelow = false;
+    step(30 * 60, () => {
+      if (!f.climb && Math.abs(f.pos.y - Q.y) > 0.3 && f.atk && f.atk.phase !== 'idle') swatBelow = true;
+      if (Math.abs(f.pos.y - Q.y) < 0.04 && !f.climb) up = true;
+      return up;
+    });
+    const fs = { state: f.state, y: +f.pos.y.toFixed(2) };
+    enemies.kill(f, true);
+    return ok(top && pitched && !swatOnSide && near < 0.2 && up && !swatBelow, { top, pitched, swatOnSide, near: +near.toFixed(2), tableAt: +P.y.toFixed(2), up, swatBelow, fs });
+  },
+});
+
+story('words/defend', {
+  about: 'A Wasp from a nest, circling 0.9 m from the jelly with its next dive 5 s off, starts no dive while the nest is left alone; the moment the nest is hit it rears up to dive within a quarter of a second, and its dive (speed, reach, damage) is the one it always had.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, run } = G(), P = player.position;
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const nest = spawn('nest', V(P.x + 1.5, P.y + 0.3, P.z), { hp: 1e7 });
+    const w = spawn('wasp', V(P.x + 0.9, P.y + 0.1, P.z), { hp: 1e7 }); w.motherId = nest.id; w.noticeT = 0; w.diveCd = 5;
+    let quiet = true; step(40, () => { if (w.state === 'windup') quiet = false; });
+    enemies.applyDamage(nest, 1);
+    let rearedAt = null; step(30, (f) => { if (w.state === 'windup' && rearedAt === null) rearedAt = f; });
+    enemies.kill(w, true); enemies.kill(nest, true);
+    return ok(quiet && rearedAt !== null && rearedAt <= 15, { quiet, rearedAt });
+  },
+});
+
+story('words/perch', {
+  about: 'In act 3, a Dragonfly that has just thrown its three rotors beside the edge of a bed or desk flies to that edge, sits on it (within 12 cm of the top, wings flat) for about 1.5 s starting no attack, then takes off and flies on; a hit while it sits makes it take off at once. Where there is nothing near to land on it carries on without perching.',
+  act: 3,
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, run } = G(), C = enemies.nav.climb, L = enemies.nav.levels[0], P = player.position, out = V(0, 0, 0);
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {});
+    // top edges all over the map, tried the way it happens in play (the jelly near, so its collision set holds the furniture): every spot it can be sent to has real surface under it, never mid-air past the edge
+    let at = null, spots = 0, air = 0, tried = 0;
+    for (const T of C.tops) for (let k = 0; k < T.n && tried < 14; k += 37) {
+      const h = T.floor[k];
+      if (Number.isNaN(h) || h - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]) < 0.25) continue;
+      if (!(Number.isNaN(T.floor[k - 1]) || Number.isNaN(T.floor[k + 1]) || Number.isNaN(T.floor[k - T.nx]) || Number.isNaN(T.floor[k + T.nx]))) continue;
+      const x = T.x0 + (k % T.nx + 0.5) * 0.05, z = T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05;
+      tried++; tp(x + 0.5, h - 0.2, z, 0); holdJelly(); step(8);
+      if (!C.perchSpot(x, h + 0.12, z, 0.25, out)) continue;
+      spots++;
+      if (!run.world.cast(V(out.x, out.y + 0.03, out.z), V(0, -1, 0), 0.06)) air++;
+      else if (!at && !run.world.cast(V(x, h + 0.12, z), V(0, 1, 0), 0.2)) at = V(out.x, out.y + 0.12, out.z);
+    }
+    if (!at) return ok(false, { error: 'no top edge found', tried, spots, air });
+    tp(at.x + 0.7, at.y - 0.05, at.z, 0); holdJelly(); step(10);
+    const fly = () => { const e = spawn('dragonfly', at.clone(), { hp: 1e7 }); e.noticeT = 0; e.state = 'whirl-rest'; e.whirlT = 0.3; e.whirlVol = 0; e.flyHeld = true; e.whirlCd = 9; return e; };
+    const e = fly();
+    let go = false, sat = 0, attacked = false, low = Infinity;
+    step(60 * 6, () => {
+      if (e.state === 'perch-go') go = true;
+      if (e.state === 'perch') { sat += 1 / 60; low = Math.min(low, e.pos.y - e.perchAt.y); if (e.atk?.phase && e.atk.phase !== 'idle') attacked = true; }
+      return go && e.state === 'approach';
+    });
+    const flewOn = e.state === 'approach' && !e.flyHeld && !e.perched;
+    enemies.kill(e, true);
+    // a hit takes it off the perch at once
+    const f = fly(); step(60 * 3, () => f.state === 'perch');
+    const was = f.state; enemies.applyDamage(f, 5); step(4);
+    const left = f.state === 'approach';
+    enemies.kill(f, true);
+    return ok(go && sat > 1.2 && sat < 2.1 && !attacked && flewOn && was === 'perch' && left && low < 0.12 && spots >= 5 && !air, { spots, air, go, sat: +sat.toFixed(2), attacked, flewOn, was, left, low });
   },
 });
