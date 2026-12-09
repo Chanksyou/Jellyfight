@@ -42,6 +42,7 @@ import { Bubbles } from './bubbles.js';
 import { rollChance } from './chance.js';
 import { RoomTreasure, XpDrops } from './pickups.js';
 import { FirstRun, markPlayed, deathHint } from './first-run.js';
+import { cleanSet, runPressures } from './depth.js';
 import { juice } from './juice.js';
 import { sfx, calm, wantPacks } from './sfx.js';
 import { soundOf } from './surfaces.js';
@@ -380,6 +381,10 @@ export class Run {
     const mid = this.carry?.mid, M = (!this.resumed && mid && (mid.scene ?? (s.stageDoor ? 2 : 1)) === (s.scene || 1) && mid) || null;
     if (M) this.resumed = true;
     const beaten = new Set((M?.eliteLog || []).map(([kind]) => kind));
+    // the Deep End's Pressures (depth.js): read once as the run begins, then carried with it; Depth 0 is {}
+    this.pressures = this.carry ? cleanSet(this.carry.pressures) : runPressures(this.carry?.jelly || startingJelly(), { easy: easyChosen(), firstRun: FirstRun.forStage(s).active });
+    this.pressureMods = compileMods(new Set(), [], [], null, this.pressures);   // what they do alone: read before the run's own mods exist (this act's Elites and first Nests)
+    this.elites.hpScale = (s.eliteHp || 1) * this.pressureMods.eliteHealth;   // elite-health
     this.duel = null;                 // dev: one on one with a single enemy (startDuel)
     calm();                           // a balloon's deep sound doesn't outlast the run
     this.enemies.clear();
@@ -536,6 +541,7 @@ export class Run {
       this.rerolls += this.mods.extraRerolls;   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
       this.startPicked = true;        // you already have your treasures
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
+    this.rerolls = Math.max(0, this.rerolls - this.mods.fewerRerolls);   // fewer-rerolls (a Pressure); a reload's own count comes back in resumeAct
     this.spawnAcc = 0; this.arrived = 0; this.wallAfter = 0;
     this.bursts = [];
     this.nightT = 0;
@@ -685,7 +691,7 @@ export class Run {
   statChanges(t) {
     const live = this.mods, now = { ...this.S };
     const ids = { count: (id) => this.owned.count(id) + (id === t.id ? 1 : 0), has: (id) => id === t.id || this.owned.has(id) };
-    this._mods = compileMods(ids, this.evolved || [], this.upgrades || [], this.attack ? this.jelly : null);
+    this._mods = compileMods(ids, this.evolved || [], this.upgrades || [], this.attack ? this.jelly : null, this.pressures);
     const next = { ...this.S };
     this._mods = live;
     return Object.keys(STAT_INFO).filter((k) => Math.abs(next[k] - now[k]) > 1e-6).slice(0, 3).map((stat) => ({ stat, from: now[stat], to: next[stat] }));
@@ -718,8 +724,9 @@ export class Run {
   // reads these, never treasure ids
   get mods() {
     const el = this.evolved?.length || 0, ul = this.upgrades?.length || 0, j = this.attack ? this.jelly : '';
-    if (!this._modsE || this._modsOf !== this.owned || this._modsV !== this.owned.version || this._modsEL !== el || this._modsUL !== ul || this._modsJ !== j) {
-      this._mods = compileMods(this.owned, this.evolved || [], this.upgrades || [], this.attack ? this.jelly : null);
+    if (!this._modsE || this._modsOf !== this.owned || this._modsV !== this.owned.version || this._modsEL !== el || this._modsUL !== ul || this._modsJ !== j || this._modsP !== this.pressures) {
+      this._mods = compileMods(this.owned, this.evolved || [], this.upgrades || [], this.attack ? this.jelly : null, this.pressures);
+      this._modsP = this.pressures;
       this._modsOf = this.owned;
       this._modsV = this.owned.version;
       this._modsEL = el; this._modsUL = ul; this._modsJ = j;
@@ -1074,7 +1081,7 @@ export class Run {
   duelSpawn() {
     const type = this.duel.bug, P = this.player.position, f = this.player.facing;
     const at = this.spawnPoint(type) || P.clone().add(new THREE.Vector3(Math.sin(f) * 0.4, TYPES[type].fly ? 0.08 : 0.02, Math.cos(f) * 0.4));
-    this.enemies.spawn(type, at, this.stage.toughness || 1);
+    this.enemies.spawn(type, at, (this.stage.toughness || 1) * this.mods.bugHealth);
   }
 
   updateDuel(dt) {
@@ -1126,7 +1133,7 @@ export class Run {
       const hidden = !!pos;
       if (!pos) pos = this.spawnPoint(type) || (type !== bugs[0].id ? this.spawnPoint((type = bugs[0].id)) : null);
       if (!pos) continue;
-      const e = this.enemies.spawn(type, pos, this.stage.toughness || 1);
+      const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
@@ -1525,7 +1532,7 @@ export class Run {
     if (!N?.spots?.length) return [];
     const T = CONTENT.enemies.nest, spots = [...N.spots].sort(() => Math.random() - 0.5).slice(0, N.count ?? 1);
     return spots.map((spot) => {
-      const e = this.enemies.spawn('nest', nestMiddle(spot, T.r), stage.toughness ?? 1);
+      const e = this.enemies.spawn('nest', nestMiddle(spot, T.r), (stage.toughness ?? 1) * this.pressureMods.bugHealth);
       e.root.rotation.y = Math.atan2(spot.out[0], spot.out[1]);
       e.spawnT = 1;                    // it's been there all along
       e.spot = spot;
@@ -2503,7 +2510,7 @@ export class Run {
       this.tpc.snapTo(P.position);
       this.tpc.yaw = -Math.PI / 2 + Math.PI;
       this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness });
-      this.boss.maxHp = this.boss.hp = Math.round(this.boss.maxHp * (B.hpScale ?? this.stage.bossHp ?? 1));
+      this.boss.maxHp = this.boss.hp = Math.round(this.boss.maxHp * (B.hpScale ?? this.stage.bossHp ?? 1) * this.mods.bossHealth);   // boss-health (a Pressure)
       // a boss with its own fight view (the shark: back and up, to keep it and the bed in frame), or a
       // stage that asks (B.faceBoss: act 4's arena), turns you to face it; with a view, the camera
       // eases into it for the fight
@@ -2823,7 +2830,7 @@ export class Run {
       score: this.score(), easy: this.easy, stats: this.stats, jelly: this.jelly, level: this.level, xp: this.xp, purse: this.purse,
       owned: [...this.owned].map((id) => [id, this.owned.count(id)]), grown: this.grown, growCount: this.growCount, growTotal: this.growTotal,
       chestsOpened: this.chestsOpened, saved: this.saved, reborn: this.reborn, evolved: this.evolved, upgrades: this.upgrades, newFinds: this.newFinds,
-      pearls: this.pearls, awardsBefore: this.awardsBefore, typesBefore: this.typesBefore, logId: this.logId, challenges: JSON.parse(JSON.stringify(this.challenges)),
+      pearls: this.pearls, awardsBefore: this.awardsBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
     };
   }
 

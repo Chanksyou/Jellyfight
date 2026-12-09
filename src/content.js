@@ -11,13 +11,14 @@
 //   content/levelups.kdl  level-ups: the XP curve, card rarities and card amounts (src/stats.js)
 //   content/jellies.kdl   the jelly types a run can start as (src/jelly-types.js)
 //   content/upgrades.kdl  each jelly type's Attack upgrades, picked after an act's boss (the same effect words)
+//   content/pressures.kdl the Deep End's Pressures, chosen hardness for a jelly type that has won (src/depth.js)
 //   content/props.kdl     the props the layout editor can add to a room (src/props.js)
 //   content/look.css      colours and render numbers (src/look.js)
 import { parse } from './kdl.js';
 import { KINDS as AURA_KINDS } from './pick-aura.js';
-import { ADORNMENTS, ENEMY_WORDS, STAT_NAMES, TREASURE_WORDS, makeWord, newMods } from './words.js';
+import { ADORNMENTS, ENEMY_WORDS, PRESSURE_WORDS, STAT_NAMES, TREASURE_WORDS, makeWord, newMods } from './words.js';
 
-export const CONTENT = { enemies: {}, waves: null, treasures: [], evolutions: [], bosses: {}, elites: {}, levelups: null, jellies: {}, upgrades: [], props: [], nodes: null };
+export const CONTENT = { enemies: {}, waves: null, treasures: [], evolutions: [], bosses: {}, elites: {}, levelups: null, jellies: {}, upgrades: [], pressures: [], tridents: null, props: [], nodes: null };
 
 // Dev-editor removals (src/balance-editor.js): keys like 'elite:mug' and 'card:health'.
 // Session-only, never written to the files: a removed elite doesn't spawn (run.js) and a
@@ -369,12 +370,54 @@ export function compileJellies(nodes, file = 'content/jellies.kdl') {
   return out;
 }
 
+// tridents bronze= silver= gold=  and  pressure "id" name="…" icon="…" text="…" { rank depth=N text="…" { words… } … }:
+// the Deep End (src/depth.js). A rank's words come only from PRESSURE_WORDS, so a Pressure can't reach a Warning or a windup.
+export function compilePressures(nodes, file = 'content/pressures.kdl') {
+  const list = [], seen = new Set();
+  let tridents = null;
+  for (const n of nodes) {
+    const where = `${file}:${n.line}`;
+    if (n.name === 'tridents') {
+      if (tridents) throw new Error(`${where}: two tridents lines`);
+      needProps(n, ['bronze', 'silver', 'gold'], where, 'tridents');
+      const { bronze, silver, gold } = n.props;
+      if (!(bronze > 0 && silver > bronze && gold > silver)) throw new Error(`${where}: tridents need 0 < bronze < silver < gold`);
+      tridents = { bronze, silver, gold };
+      continue;
+    }
+    if (n.name !== 'pressure') throw new Error(`${where}: expected "pressure" or "tridents", got "${n.name}"`);
+    const id = n.args[0];
+    if (typeof id !== 'string' || !/^[a-zA-Z]+$/.test(id)) throw new Error(`${where}: pressure needs an id of letters, like pressure "hardBacks"`);
+    if (seen.has(id)) throw new Error(`${where}: there are two pressures called "${id}"`);
+    seen.add(id);
+    for (const k of ['name', 'icon', 'text']) if (typeof n.props[k] !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
+    if (!n.children.length) throw new Error(`${where}: "${id}" has no ranks`);
+    const ranks = n.children.map((r) => {
+      const at = `${file}:${r.line}`;
+      if (r.name !== 'rank') throw new Error(`${at}: "${id}" takes only rank blocks, got "${r.name}"`);
+      if (!(Number.isInteger(r.props.depth) && r.props.depth > 0)) throw new Error(`${at}: "${id}" rank needs depth= (a whole number above 0)`);
+      if (typeof r.props.text !== 'string') throw new Error(`${at}: "${id}" rank needs text="…"`);
+      if (!r.children.length) throw new Error(`${at}: "${id}" rank does nothing (give it Pressure words)`);
+      const effects = r.children.map((w) => {
+        if (!PRESSURE_WORDS[w.name]) throw new Error(`${file}:${w.line}: "${w.name}" is not a Pressure word (they are: ${Object.keys(PRESSURE_WORDS).join(', ')})`);
+        return makeWord(PRESSURE_WORDS, w, `${file}:${w.line}`);
+      });
+      return { depth: r.props.depth, text: r.props.text, effects, vocabulary: r.children.map((w) => w.name) };
+    });
+    list.push({ id, name: n.props.name, icon: n.props.icon, text: n.props.text, ranks });
+  }
+  if (!tridents) throw new Error(`${file}: no tridents line (bronze= silver= gold=)`);
+  return { list, tridents };
+}
+
 // The combined effects of the treasures you own (ids), the evolutions and the Attack upgrades
 // you've taken: what the systems read
 // jelly: a jelly type whose own effects (content/jellies.kdl) come first, with jelly types on
-export function compileMods(ids, evolved = [], upgrades = [], jelly = null) {
+// pressures: the run's Deep End choice, { id: rank } (src/depth.js), applied after the jelly's own
+export function compileMods(ids, evolved = [], upgrades = [], jelly = null, pressures = null) {
   const m = newMods();
   for (const fx of CONTENT.jellies[jelly]?.effects || []) fx(m, 0);
+  if (pressures) for (const p of CONTENT.pressures) { const r = p.ranks[(pressures[p.id] | 0) - 1]; if (r) for (const fx of r.effects) fx(m, 0); }
   for (const e of CONTENT.evolutions) if (evolved.includes(e.id)) owned(m, e.id, () => { for (const fx of e.effects) fx(m, 0); });
   for (const u of CONTENT.upgrades) if (upgrades.includes(u.id)) owned(m, u.id, () => { for (const fx of u.effects) fx(m, 0); });
   for (const t of CONTENT.treasures) {
@@ -401,7 +444,7 @@ function owned(m, id, apply) {
 
 export async function loadContent(base = './content/') {
   const read = async (f) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`content/${f}: couldn't load (${r.status})`); return r.text(); };
-  const [enemies, waves, treasures, evolutions, bosses, elites, levelups, jellies, upgrades, props] = await Promise.all([read('enemies.kdl'), read('waves.kdl'), read('treasures.kdl'), read('evolutions.kdl'), read('bosses.kdl'), read('elites.kdl'), read('levelups.kdl'), read('jellies.kdl'), read('upgrades.kdl'), read('props.kdl')]);
+  const [enemies, waves, treasures, evolutions, bosses, elites, levelups, jellies, upgrades, props, pressures] = await Promise.all([read('enemies.kdl'), read('waves.kdl'), read('treasures.kdl'), read('evolutions.kdl'), read('bosses.kdl'), read('elites.kdl'), read('levelups.kdl'), read('jellies.kdl'), read('upgrades.kdl'), read('props.kdl'), read('pressures.kdl')]);
   // The parsed files are kept (CONTENT.nodes): the dev balance editor edits their numbers and
   // recompiles from them, without reloading the page.
   CONTENT.nodes = { enemies: parse(enemies, 'content/enemies.kdl'), treasures: parse(treasures, 'content/treasures.kdl'), evolutions: parse(evolutions, 'content/evolutions.kdl'), bosses: parse(bosses, 'content/bosses.kdl'), elites: parse(elites, 'content/elites.kdl'), levelups: parse(levelups, 'content/levelups.kdl'), jellies: parse(jellies, 'content/jellies.kdl'), upgrades: parse(upgrades, 'content/upgrades.kdl') };
@@ -415,6 +458,7 @@ export async function loadContent(base = './content/') {
   CONTENT.jellies = compileJellies(CONTENT.nodes.jellies);
   CONTENT.upgrades = compileUpgrades(CONTENT.nodes.upgrades, CONTENT.jellies);
   CONTENT.props = compileProps(parse(props, 'content/props.kdl'));
+  ({ list: CONTENT.pressures, tridents: CONTENT.tridents } = compilePressures(parse(pressures, 'content/pressures.kdl')));
   return CONTENT;
 }
 
