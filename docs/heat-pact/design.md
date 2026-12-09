@@ -1,0 +1,257 @@
+# The Deep End: chosen hardness for a jelly type that has won
+
+Design note (Phase 0), checked against main at v896. Nothing here is built yet.
+The owner's brief calls this "Heat and Pact"; this note recommends Jelly Run names (section 1) and uses them from there on.
+Until the owner confirms the names, read **Depth** as Heat, a **Pressure** as a Pact condition, **the Deep End** as the Pact, and a **Trident** as a medal.
+
+## Fixed by the owner (not re-decided here)
+
+- Depth pays more score and more Pearls, and nothing else: no unlocks, no permanent upgrades.
+- Medals are bronze, silver and gold, per jelly type, cosmetic only.
+- A jelly type has no Deep End until that type has won the whole game (all four Bosses).
+- Depth 0 is the complete game. A new player never meets the system, and a player who has it can ignore it forever.
+
+## What the brief says that is no longer true (v386 to v896)
+
+| The brief | Main today | What it changes |
+|---|---|---|
+| Eight jelly types behind `TYPE_SWITCH` | Eleven types, live for every returning player (`content/jellies.kdl`: Normal, Fire, Lightning, Ice, Poison, Wind, Glitter, Summoner, Prism, Plunder, Tentacle). No switch: `TYPE_PICK` only holds the pick. Locked types show as "?" cards. | No sequencing against a types release. Per-type tracking can ship now. |
+| Score is kills, Levels, Treasures… in `run.js` | Score is deeds per act in `src/score.js` (`actParts`, max 62,000 a run). The Worker recomputes it from the run log (`checkRun`, `runFacts`). | Depth scaling is one shared function in `src/score.js`, used by game and Worker. |
+| One leaderboard, top 10 | A board row per player per jelly type per Season (`board` table, tabs Champions / All / each type). | See section 5: Deep runs get their own board. |
+| Progress is device-only | Cloud save (`src/cloud-save.js`) and Move progress carry every `jellyrun.*` key and merge objects (numbers keep the higher). | Depth progress travels for free. The UI needs no "this device only" warning. |
+| No difficulty modifier exists | Easy mode (`src/easy.js`): a whole-run modifier, carried across acts in `carry.easy`, that scales damage and Pearls and blocks posting. | The Deep End follows the same shape: read at run start, fixed for the run, carried with it. |
+| Level-ups, Treasures | Also Attack upgrades, Focus, Luck Treasures, Re-spin/Gamble/Trade, one reroll an act. | More honest knobs for Pressures (rerolls, card choices, Luck). |
+| A jelly type's wins are known | They are not. `jellyrun.feats` counts `wins` and `won_<look species>`, never the jelly type. `jellyrun.best` holds one run. | The unlock needs a new record; see section 6 for older wins. |
+
+Two more facts that shape the design:
+
+- A jelly type's block in `jellies.kdl` already holds effect words that apply for the whole run (`compileMods` runs the type's `effects` first). A Pressure is the same thing: a named block of effect words that the run always has.
+- `newMods()` already has `damageTaken`, `bugSpeed`, `moreBugs`, `xpMult`, `cardChoices`, `cardRarity` and stat changes, with words that set them. Half the launch set needs no new word.
+
+## 1. Naming (the owner's decision; one recommendation each)
+
+"Heat" should not be the player's word. The game already has a Fire Jelly, Burn, Hot Hand, act 4's Sun that dries the jelly out, and vents with a heat shimmer, so "Heat 8" on a Fire Jelly card reads as a fire stat. (The `heat` variables in the fire trail shader and the music code are not player text and would not have blocked it on their own.) "Pact" has no meaning in a flat at night.
+
+| Thing | Recommended | Why | Others considered |
+|---|---|---|---|
+| The system and its screen | **The Deep End** | A jellyfish choosing deeper water; "going off the deep end" is the right tone for a toy you opt into. | House Rules (apartment, but "rule" already means what Legendary Treasures change); After Hours |
+| The number | **Depth** | Reads as "how far down", not as a stat. "Depth 8" is short enough for a board row. | Heat (see above); Spice (kitchen, but hot again); Pressure |
+| One modifier | **Pressure** | Deeper water, more pressure. "3 Pressures on, Depth 5." | Rule; Current; Dare |
+| The medal | **Trident** (Bronze, Silver, Gold) 🔱 | A sea prize that is not already a thing in the game. | Medal (the Epic Treasure "Gold Medal" and the 🏅 Achievements icon make "a gold medal on Fire" ambiguous); Anchor (a Tentacle Attack upgrade); Shell (Snail Shell, Glacier Shell, a shop look); Star (the Favorite star); Ribbon (Ribbon Beam) |
+
+None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any Treasure, Attack upgrade, evolution, jelly or look name (checked by search). Each gets a glossary entry in the first pull request that shows it to a player. 🔱 is older than Emoji 12, so it draws on Windows 10.
+
+If the owner prefers the Hades words, only player text and the glossary change; rename the code in the same pull request so the vocabulary stays the same in text, code and content.
+
+## 2. Progressive disclosure
+
+**What per-type unlock changes.** In Hades the Pact arrives once, as a place. Here it arrives up to eleven times, so it cannot be a place on the main menu: a menu entry would either be there before most types can use it, or need a locked state, and the owner's rule is that a type with no clear shows nothing. So the Deep End belongs to the jelly type's card on the pick screen (section 7). A type that has not won shows exactly today's card.
+
+**The first meeting.** On the win screen of a type's first full win, one row: "The Deep End is open for Fire Jelly." No popup, no arrow, no badge on the menu. The next time that type is in the Spotlight, a "Depth 0" chip sits under Play. That is the whole introduction. Leaving it at 0 forever costs nothing.
+
+**Which Pressures show.** Copy Hades' shape: Pressures appear as best Depth rises. One change: the list that is revealed is shared by every jelly type on the save, read as the highest Depth any type has cleared.
+
+- Why shared: a player who has learned the list on Normal should not re-climb the reveal ladder ten more times. The lock that matters, access, stays per type.
+- What stays strictly per type: whether the Deep End is open, the chosen Pressures, best Depth, Tridents. A story proves none of these leak (section 8).
+
+| Highest Depth cleared (any type) | Pressures shown |
+|---|---|
+| none yet | Hard Backs, Sore Spots, Full House, Lean Pickings |
+| 2 | + Quick Legs, No Take-Backs |
+| 4 | + Thin Skin, Tough Furniture |
+| 6 | + Short Hand, Big Finish |
+| 8 (Phase 4) | + Rotten Luck, Big Ones |
+| 10 (Phase 5) | + Bad Night |
+
+Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet line: "More Pressures appear as you clear deeper." `from=` on each Pressure in content sets its step.
+
+**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (22 with the launch set, about 28 after Phase 4, about 36 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
+
+## 3. Pressures (the launch set)
+
+All Pressures live in a new `content/pressures.kdl`, in the Treasure `level` shape, each rank a whole word list:
+
+```
+pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more Health." {
+    rank depth=1 text="Bugs have 20% more Health."  { bug-health 1.2 }
+    rank depth=1 text="Bugs have 40% more Health."  { bug-health 1.4 }
+    rank depth=1 text="Bugs have 60% more Health."  { bug-health 1.6 }
+}
+```
+
+`compilePressures` (in `src/content.js`) accepts only words on an allow-list, so a Pressure cannot reach a windup, a Warning, a lock time, the attack gap or the notice time even by mistake. `compileMods` takes the run's chosen ranks as a fifth source, applied after the jelly type's own words. With nothing chosen it runs no extra code.
+
+**Never touched by any Pressure:** `windup`, `lock`, Warning shapes and fill, `attack-gap`, `notice`, i-frames (0.4 s), Dodge cap, accessibility settings, anything in a First run (a new player has no pick screen, so no way to set one).
+
+| Family | Pressure | Ranks (Depth each) | What the player reads | The knob | Word |
+|---|---|---|---|---|---|
+| Enemy | Hard Backs | 3 (1, 1, 1) | Bugs have 20 / 40 / 60% more Health. | the `hpScale` passed to `enemies.spawn` beside `stage.toughness` | new `bug-health times` |
+| Enemy | Sore Spots | 3 (1, 1, 1) | Hits take 20 / 40 / 60% more Health. | `mods.damageTaken` | existing `damage-taken` |
+| Enemy | Full House | 2 (1, 1) | 15 / 30% more bugs come out. | `mods.moreBugs` (rate and cap) | existing `more-bugs` |
+| Enemy | Quick Legs | 2 (1, 2) | Bugs move 10 / 20% faster. Not Elites or the Boss. | `mods.bugSpeed` | existing `bug-speed` |
+| Economy | Lean Pickings | 2 (1, 1) | Bugs drop 15 / 30% less XP. | `mods.xpMult` | existing `xp-mult` |
+| Player | Thin Skin | 2 (1, 1) | 15 / 30% less max Health. | `mods.stats.pct.health` | existing `stat health -15 percent=#true` |
+| Player | No Take-Backs | 1 (1) | No level-up rerolls. | the act's `rerolls` | new `fewer-rerolls count` (`extra-rerolls` refuses a negative) |
+| Structure | Short Hand | 1 (2) | Level-ups offer 1 fewer card. | `mods.cardChoices` (never under 2) | existing `card-choices -1` |
+| Structure | Tough Furniture | 2 (1, 1) | Elites have 25 / 50% more Health. | `elites.hpScale` beside `stage.eliteHp` | new `elite-health times` |
+| Boss (numbers only) | Big Finish | 2 (1, 1) | Bosses have 20 / 40% more Health. | the Boss's Health beside `stage.bossHp` | new `boss-health times` |
+
+Launch total: 10 Pressures, 19 ranks, Depth 22. Three new words, each a single multiplier with a `words/` story.
+
+**How each Hades family maps, and where it does not:**
+
+- **Enemy buffs** map cleanly (four Pressures). Side effects to accept and say: Full House also means more XP and more Pearls from bugs, so it is the gentlest rank per Depth; Sore Spots lowers Clean play, which the Depth bonus more than pays back.
+- **Player nerfs** map to max Health and rerolls. Healing is left alone at launch: a "less healing" Pressure would need every heal source (regen, heal-on-kill, land-heal, crumbs, Shield refill) to pass one gate, and they do not today.
+- **Economic.** Pearls are the only currency, and the owner's rule is that Depth pays more of them, so a Pressure that cuts Pearls or raises look prices would fight the reward. There is no honest Pearl mapping. The in-run economy is XP, so Lean Pickings is the economic Pressure.
+- **Run structure** maps to card choices and Elite Health. Not at launch: fewer scheduled Treasures (it would make the "Everything Must Go" Achievement impossible) and Elite frequency (Elites are three fixed household objects an act, not a rate).
+- **Boss changes** (Hades' Extreme Measures) are Phase 5, last, one Boss at a time (section 8). Big Finish is only a Health number and is safe at launch.
+- **Time pressure has no honest mapping today.** The run's clock is a countdown *to* the Boss; surviving it is the goal, so there is nothing to race. Shortening the night would be the nearest thing (less time to level), but act lengths are wired into the Worker's checks (`MIN_ACT_TIME`, `nightShare`), the Treasure schedule, the "Early Retirement" Achievement, act 4's Sun and the beat-locked songs. It is left out, and listed as an open decision rather than invented.
+
+**Phase 4 candidates (each needs a check first):** Rotten Luck (`stat luck -15 / -30`; `luckWeights` already floors at zero), Big Ones (a share of bugs come out as the tough variant `enemies.spawn(…, elite)` already builds, which nothing in the waves rolls today: a new `tough-bugs chance` word).
+
+**Easy mode and dev runs.** The Deep End is hidden while Easy mode is on, and an Easy win does not open it: the reward is score, and an Easy score is never posted. A dev run can set Pressures from the dev panel for testing and records nothing.
+
+## 4. Tridents: thresholds and display
+
+| Trident | Earned by a full win, with that jelly type, at |
+|---|---|
+| Bronze | Depth 4 or more |
+| Silver | Depth 8 or more |
+| Gold | Depth 12 or more |
+
+- Per jelly type only, not per Boss. Eleven types times three is already 33 things to earn; per Boss would be 132, and the bar (like Achievements) is the whole game, not one fight.
+- Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 9 earns Bronze and Silver together.
+- The thresholds are content (`tridents bronze=4 silver=8 gold=12` in `pressures.kdl`) and are guesses until real runs exist: Gold is meant to need most of the launch list. Earned Tridents are never taken back if thresholds move.
+
+**Where they show, so Gold on Fire reads as mastery of the Fire Jelly:**
+
+- On that type's roster tile on the pick screen: a small 🔱 pip in bronze, silver or gold. Nothing on a tile without one.
+- In that type's Spotlight, beside its name, with "Best: Depth 9".
+- On Deep board rows (section 5), beside the jelly type.
+- In Trophies: a "Tridents" button beside Achievements, only once any type's Deep End is open. A grid of the jelly types (locked ones still "?"), each with its best Trident and best Depth.
+- Not on the Achievement board. That board ranks a count of Achievements; mixing a second kind of award into it would turn Tridents into progress on something else.
+
+They use a parallel store, not `jellyrun.achievements`: that object is `{ id: date }` posted whole to the Worker, which rejects ids it does not know.
+
+## 5. Score and Pearls
+
+**One number to learn:** each Depth adds 5%, up to Depth 20.
+
+```
+bonus(depth) = 1 + 0.05 × min(depth, 20)        Depth 4: ×1.2   Depth 8: ×1.4   Depth 12: ×1.6   Depth 20: ×2
+```
+
+- **Score.** The act scores exactly as today (`actParts`); the run's total is multiplied once at the end. `depthBonus` lives in `src/score.js` so the game and the Worker share it. The most a Deep run can score is 124,000.
+- **Pearls.** Pearls from bugs, Elites and Bosses and the win are multiplied by the same bonus, through the fraction-carrying path Easy mode already uses in `run.earn`. The 5 Pearls for a run ending are not multiplied, so dying at once on a deep setting is not a way to farm.
+- **First-clear bonus (the bounty).** The first time a jelly type wins at a new best Depth, it pays 10 Pearls for each Depth level newly cleared, up to Depth 20 (best 3, then a win at 6, pays 30). This is the Hades bounty with its payout swapped for Pearls: it rewards climbing a step at a time, per type, and is the same idea as today's first-Boss Pearls. At most 200 a type.
+- **Why these carry the motivation without progression:** the Trident is the long goal per type (three steps), the first-clear Pearls pay each step between, and the Deep board is where a number can be shown off.
+
+**On the end-of-run summary** (only when Depth is above 0):
+
+```
+Score                         71,400
+  Earlier acts                38,200
+  The Encore beaten            5,000
+  …
+  Depth 8                      ×1.4
+🔱 Silver Trident · Fire Jelly          (when newly earned)
+Pearls   +118 · 30 for first clear of Depth 6 to 8
+```
+
+**On the board: Deep runs never sit beside Depth 0 runs.** The board today is untouched and takes only Depth 0 runs. Deep runs post to a second board of the same shape (Champions / All / each type) with a Depth column, opened by a "Deep End" switch on the board screen that only shows on a save with a Deep End open. A new player sees one board with no switch.
+
+- Why not one mixed board with a chip: with a multiplier, every top row would be a Deep run, and the Depth 0 game would stop having a board of its own. That is the system thrusting itself on players.
+- The personal best (`jellyrun.best`, which golden awards like "a best of 10,000" read) keeps the score *before* the bonus, so Depth makes no award easier.
+
+**The Worker (`worker/index.js`).** The run log's `details` gain `depth` and `pressures` (`{ id: rank }`), only when Depth is above 0, so a Depth 0 upload is the same bytes as today. `checkRun` gains: the same Pressures in every act of the run (as it checks one jelly type); Depth equals the ranks' costs from a small table the Worker holds (tested against `pressures.kdl`, like its `WAVES` copy); the posted score equals `round(base × depthBonus(depth))`; score ceilings use `MAX_SCORE × 2`. Full House at rank 2 stays far inside `bugsOutCap`. A new `deep_board` table leaves `board` and its queries alone. As with everything else, the Worker cannot see whether the client really applied the Pressures.
+
+## 6. Persistence
+
+Two keys, both `jellyrun.*`, so Move progress and cloud save already carry them:
+
+```
+jellyrun.depth      { "v": 1, "types": { "fire": { "open": "2026-12-10T…", "best": 8, "paid": 8,
+                                                    "tridents": { "bronze": "2026-…", "silver": "2026-…" } } } }
+jellyrun.depthSet   { "fire": { "hardBacks": 2, "fullHouse": 1 } }
+```
+
+- `open`: when this type first won the game. No entry means no Deep End, nothing drawn.
+- `best`: the highest Depth won. `paid`: the highest Depth whose first-clear Pearls were paid.
+- Which Pressures are revealed is not stored: it is the highest `best` across types.
+- `jellyrun.depthSet` is each type's current choice. It is a plain choice, so it joins `WHOLE` in `cloud-save.js` (one side whole, never mixed); `jellyrun.depth` merges like the Treasure book (numbers keep the higher, either side's Tridents are kept).
+- Reading follows `earnedAchievements`: a missing, broken or wrong-shaped value reads as `{}`. Unknown Pressure ids and ranks above a Pressure's top are dropped on read. An old save therefore plays at Depth 0 and never errors.
+- A run reads its Pressures once as it starts and carries them (`carry`, and the saved run for a reload), as `easy` is carried. Changing the sheet mid-run changes the next run.
+- jellyrun.org and workers.dev keep separate storage, as for everything else; the restore code is the bridge. No new text is needed.
+
+**Wins from before this ships.** No record says which jelly type won, except `jellyrun.best` (one run, with `jelly` and `won`). Default: on first read, if `best` is a win, open that type's Deep End; every other type opens on its next win. Open decision 3 offers asking the board for this Season's won rows instead.
+
+## 7. Screens (sketches; phone 844 × 390 first)
+
+**Pick screen, a type that has won** (the Spotlight's bottom; everything else as today):
+
+```
+  Fire Jelly 🔥  🔱(silver)                    Best: Depth 9
+  [ six type bars … ]
+  Fire shots Burn bugs…
+  ┌────────────────────────┐  ┌──────────────┐
+  │         Play           │  │ 🌊 Depth 5 ▸ │      ← chip: only when this type's Deep End is open
+  └────────────────────────┘  └──────────────┘
+```
+
+At Depth 0 the chip reads "Depth 0" in the dim ink and Play is unchanged. Above 0, Play reads "Play · Depth 5". A type that has not won, and every locked "?" type, has no chip, no pip and no extra space.
+
+**The Deep End sheet** (a `ui-sheet`, as Settings; the list scrolls inside it):
+
+```
+  The Deep End · Fire Jelly                                  ✕
+  Depth 5      Score and Pearls ×1.25      🔱 4   🔱 8   🔱 12
+  ───────────────────────────────────────────────────────────
+  🐞 Hard Backs       Bugs have 40% more Health.      −  ●●○  +     2
+  💢 Sore Spots       Hits take 20% more Health.      −  ●○○  +     1
+  🏠 Full House       Off                             −  ○○   +
+  📉 Lean Pickings    Bugs drop 30% less XP.          −  ●●   +     2
+  More Pressures appear as you clear deeper.
+  [ Clear all ]                                         [ Done ]
+```
+
+- Each row shows the text of its current rank and what the next step would cost. The three Trident marks fill as the total passes them; the earned ones are solid.
+- 44 px touch targets for − and +. On a phone the row wraps name over text.
+- Reduce effects (`body.calm`, OS reduced motion): no motion at all; ranks and totals change at once. Otherwise only the total ticks, with the `--ui-fast` token on `transform` and `opacity`.
+- Nothing here starts a run. Done returns to the pick screen.
+
+**In a run.** No HUD element, no toast, no popup. The pause screen lists "Depth 5" and the Pressures on one line, so a player can check what they chose.
+
+**Never shown:** in a First run (no pick screen exists), on the main menu, on a type that has not won, while Easy mode is on, or as a hint on any death screen.
+
+## 8. Phases
+
+Each phase's stories pass before the next starts. Nothing is player-visible until Phase 2.
+
+| Phase | Pull requests | What | Stories that gate it | Needs the owner? |
+|---|---|---|---|---|
+| 0 | 1 (docs) | This note | none | the names |
+| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
+| 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `depth/reveal-steps`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no, once the names are settled |
+| 3 Board | 1 | Worker: `depth` and `pressures` in the run log, `checkRun`, `deep_board`, the board switch. Until it ships, a Deep run's summary says its score is not on the board. | `tests/` Worker tests for `checkRun` (a wrong Depth, changed Pressures between acts, a score that is not base × bonus are all refused; a Depth 0 run checks exactly as today); `board/deep-switch-hidden-without-a-win` | no |
+| 4 More Pressures | 1 | Rotten Luck, Big Ones, and threshold or cost tunes from real runs. | a `words/` story for each new word; the Phase 1 guards cover the rest | no |
+| 5 Bad Night | 4, one a Boss | A Pressure whose four ranks each change one Boss's fight, in act order, through an override block in `bosses.kdl` that may only raise counts and numbers. Each ships with its own story and the nine-question audit in `docs/agents/attack-feel.md`. | `bosses/bad-night-<boss>` each; `bosses/bad-night-keeps-every-warning` (every windup, lock and Warning time equals the plain fight's) | **yes** |
+
+Total: 11 pull requests, 7 of them buildable now (Phases 0 to 4).
+
+**Phase 5 sketches (not designed; each is its own small design first).** The Vacuum: 6 flies in place of 4 and two up at once. The Clog: a fourth comb wave and a fourth pinball leap. The Great White One and the Encore are left open until their turn; the Encore's changes must stay on whole beats.
+
+**Balance.** Depth 0 is unchanged, so nothing is re-balanced. The one useful bot run would be whole nights at Depth 4, 8 and 12 to check the Trident thresholds, once Phase 1 lets the bot set Pressures. It is offered once, here, and not run unless the owner asks.
+
+## Open decisions
+
+Defaults are what gets built unless the owner says otherwise.
+
+1. **The names** (owner's call): The Deep End, Depth, Pressure, Trident. Needed before Phase 2 shows text to a player; Phase 1 can start with them.
+2. **An Easy win does not open the Deep End** (default). The other reading of "the same bar as Achievements" is that it does, since Achievements do not check Easy today.
+3. **Wins from before this ships:** default is the one run in `jellyrun.best`. Alternative: also ask the board for this Season's won rows for the player, once.
+4. **Trident thresholds 4 / 8 / 12.** Guesses until played.
+5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
+6. **A separate Deep board** (default) rather than one mixed board with a Depth chip on rows.
+7. **Revealed Pressures are shared across jelly types** (default) rather than re-revealed per type.
+8. **Phase 5, Boss changes:** not built until the owner says yes.
+9. **Time pressure:** not built. A shorter night is possible later but touches the Worker's time checks, the Treasure schedule, act 4's Sun and the songs.
