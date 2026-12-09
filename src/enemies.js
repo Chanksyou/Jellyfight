@@ -393,11 +393,15 @@ export class Enemies {
     const model = this.models.take(`${type}:${elite}`, () => {
       const { body: mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks } = this.looks[T.model || type]();
       const root = new THREE.Group();
-      if (elite && !anim) {
-        const m = mesh.children[0];
-        this.eliteMats[type] ||= Object.assign(m.material.clone(), { emissive: new THREE.Color(0xffb020), emissiveIntensity: 0.35 });
-        m.material = this.eliteMats[type];
-        face.traverse((o) => { if (o.isMesh && o.material === EYE.white) o.material = EYE.glow; });
+      // the tough variant (a Big One, tough-bugs): a third bigger with a glowing ring over it, so every kind reads as tougher;
+      // a still-bodied bug also glows amber and its eyes light (an animated one's many parts keep their own materials)
+      if (elite) {
+        if (!anim) {
+          const m = mesh.children[0];
+          this.eliteMats[type] ||= Object.assign(m.material.clone(), { emissive: new THREE.Color(0xffb020), emissiveIntensity: 0.35 });
+          m.material = this.eliteMats[type];
+          face.traverse((o) => { if (o.isMesh && o.material === EYE.white) o.material = EYE.glow; });
+        }
         const halo = new THREE.Mesh(this.haloGeo, EYE.halo);
         halo.name = 'halo';
         halo.rotation.x = Math.PI / 2;
@@ -405,12 +409,12 @@ export class Enemies {
         halo.scale.setScalar(T.r * 1.35);
         root.add(halo);
       }
-      mesh.scale.multiplyScalar(T.r * (elite && !anim ? 1.35 : 1));
+      mesh.scale.multiplyScalar(T.r * (elite ? 1.35 : 1));
       root.add(mesh, face);
       return { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks };
     });
     const { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks } = model.value;
-    if (elite && !anim) {
+    if (elite) {
       T = { ...T, xp: T.xp * 4, r: T.r * 1.35, dmg: T.dmg + 1 };
       hpScale *= 2.2;
     }

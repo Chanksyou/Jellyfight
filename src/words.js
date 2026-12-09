@@ -1136,6 +1136,7 @@ export function newMods() {
     // the Deep End's Pressures (content/pressures.kdl, PRESSURE_WORDS): the run's chosen hardness
     bugHealth: 1, eliteHealth: 1, bossHealth: 1,   // bug-health, elite-health, boss-health: Health multipliers (run.js)
     fewerRerolls: 0,                 // fewer-rerolls: level-up rerolls taken off each act's (run.js start)
+    toughBugs: 0,                    // tough-bugs: the share of night bugs that come out as Big Ones (run.js spawn, enemies.js spawn tough)
     bugGuards: 0,                    // bug-guard: direct hits each night bug shrugs off before it takes damage (enemies.js guard)
     wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
   };
@@ -2431,6 +2432,11 @@ export const PRESSURE_WORDS = {
     doc: 'Each bug the night sends out shrugs off its first `count` direct hits: a pale shell with a ring for each, a "Blocked" in place of the damage, the shell cracking off. Damage over time (Burn, Poison, puddles) passes through and leaves the guard. Not Nests, Elites or the Boss.',
     args: ['count'],
     make: ([n]) => { if (!(Number.isInteger(n) && n > 0 && n <= 2)) throw new Error('bug-guard: count must be 1 or 2 (the shell shows two rings)'); return (m) => { m.bugGuards = Math.max(m.bugGuards, n); }; },
+  },
+  'tough-bugs': {
+    doc: 'A `chance` share of the bugs the night sends out come out as Big Ones: a third bigger, with a glowing ring above them, 2.2 times the Health, 1 more damage and 4 times the XP. Not Nests, Elites or the Boss.',
+    args: ['chance'],
+    make: ([c]) => { if (!(c > 0 && c <= 0.5)) throw new Error('tough-bugs: chance must be above 0 and at most 0.5'); return (m) => { m.toughBugs = Math.max(m.toughBugs, c); }; },
   },
   ...Object.fromEntries(['damage-taken', 'bug-speed', 'xp-mult', 'card-choices'].map((w) => [w, TREASURE_WORDS[w]])),
   stat: { ...TREASURE_WORDS.stat, doc: `As the treasure word, for ${PRESSURE_STATS.join(' and ')} only.`, make: (a, p, where, c) => {

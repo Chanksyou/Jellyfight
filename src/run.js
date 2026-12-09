@@ -1138,7 +1138,8 @@ export class Run {
       const hidden = !!pos;
       if (!pos) pos = this.spawnPoint(type) || (type !== bugs[0].id ? this.spawnPoint((type = bugs[0].id)) : null);
       if (!pos) continue;
-      const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
+      const big = type !== 'nest' && Math.random() < this.mods.toughBugs;   // tough-bugs (Big Ones, a Pressure): a share come out big
+      const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth, big);   // bug-health (a Pressure)
       if (e && this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);   // bug-guard (Brush-Off, a Pressure)
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
