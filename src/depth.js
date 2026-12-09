@@ -47,6 +47,3 @@ export const depthOf = (set) => CONTENT.pressures.reduce((n, p) => n + p.ranks.s
 // mode can't be used for a Depth run). Read once as the run begins and carried with it (run.js).
 export const runPressures = (jelly, { easy = false, firstRun = false } = {}) => (easy || firstRun || !deepOpen(jelly) ? {} : chosenSet(jelly));
 
-// Which Pressures the sheet shows: the highest Depth any type has won reveals them, for every type on the save
-export const deepestWon = () => Math.max(0, ...Object.values(depthRecords()).map((r) => r.best));
-export const shownPressures = () => { const d = deepestWon(); return CONTENT.pressures.filter((p) => p.from <= d); };

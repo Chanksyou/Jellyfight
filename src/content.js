@@ -370,7 +370,7 @@ export function compileJellies(nodes, file = 'content/jellies.kdl') {
   return out;
 }
 
-// tridents bronze= silver= gold=  and  pressure "id" name="…" icon="…" text="…" from=N { rank depth=N text="…" { words… } … }:
+// tridents bronze= silver= gold=  and  pressure "id" name="…" icon="…" text="…" { rank depth=N text="…" { words… } … }:
 // the Deep End (src/depth.js). A rank's words come only from PRESSURE_WORDS, so a Pressure can't reach a Warning or a windup.
 export function compilePressures(nodes, file = 'content/pressures.kdl') {
   const list = [], seen = new Set();
@@ -391,7 +391,6 @@ export function compilePressures(nodes, file = 'content/pressures.kdl') {
     if (seen.has(id)) throw new Error(`${where}: there are two pressures called "${id}"`);
     seen.add(id);
     for (const k of ['name', 'icon', 'text']) if (typeof n.props[k] !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
-    if (!(Number.isInteger(n.props.from) && n.props.from >= 0)) throw new Error(`${where}: "${id}" needs from= (the Depth that shows it, a whole number, 0 or more)`);
     if (!n.children.length) throw new Error(`${where}: "${id}" has no ranks`);
     const ranks = n.children.map((r) => {
       const at = `${file}:${r.line}`;
@@ -405,7 +404,7 @@ export function compilePressures(nodes, file = 'content/pressures.kdl') {
       });
       return { depth: r.props.depth, text: r.props.text, effects, vocabulary: r.children.map((w) => w.name) };
     });
-    list.push({ id, name: n.props.name, icon: n.props.icon, text: n.props.text, from: n.props.from, ranks });
+    list.push({ id, name: n.props.name, icon: n.props.icon, text: n.props.text, ranks });
   }
   if (!tridents) throw new Error(`${file}: no tridents line (bronze= silver= gold=)`);
   return { list, tridents };

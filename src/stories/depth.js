@@ -5,7 +5,7 @@
 import { CONTENT, compileMods, compilePressures } from '../content.js';
 import { parse } from '../kdl.js';
 import { newMods, PRESSURE_WORDS, TREASURE_WORDS } from '../words.js';
-import { DEPTH_KEY, DEPTH_SET_KEY, chosenSet, choose, cleanSet, depthOf, depthRecords, runPressures, shownPressures } from '../depth.js';
+import { DEPTH_KEY, DEPTH_SET_KEY, chosenSet, choose, cleanSet, depthOf, depthRecords, runPressures } from '../depth.js';
 import { EASY_KEY } from '../easy.js';
 import { G, STORIES, asNewPlayer, fresh, ok, step, story } from './kit.js';
 
@@ -203,17 +203,16 @@ story('content/pressures-allow-list', {
   setup() {},
   play() {
     const refuses = (text) => { try { compilePressures(parse(`tridents bronze=4 silver=8 gold=12\n${text}`, 'test.kdl'), 'test.kdl'); return ''; } catch (e) { return e.message; } };
-    const notAWord = refuses('pressure "a" name="A" icon="x" text="t" from=0 {\n rank depth=1 text="t" {\n heal-on-kill 1\n }\n}');
-    const dodge = refuses('pressure "a" name="A" icon="x" text="t" from=0 {\n rank depth=1 text="t" {\n stat dodge 5\n }\n}');
-    const noDepth = refuses('pressure "a" name="A" icon="x" text="t" from=0 {\n rank text="t" {\n bug-health 2\n }\n}');
+    const notAWord = refuses('pressure "a" name="A" icon="x" text="t" {\n rank depth=1 text="t" {\n heal-on-kill 1\n }\n}');
+    const dodge = refuses('pressure "a" name="A" icon="x" text="t" {\n rank depth=1 text="t" {\n stat dodge 5\n }\n}');
+    const noDepth = refuses('pressure "a" name="A" icon="x" text="t" {\n rank text="t" {\n bug-health 2\n }\n}');
     const used = new Set(CONTENT.pressures.flatMap((p) => p.ranks.flatMap((r) => r.vocabulary))), problems = [];
     for (const [w, def] of Object.entries(PRESSURE_WORDS)) {
       if (!def.doc) problems.push(`${w}: no doc`);
       if (!used.has(w)) problems.push(`${w}: no Pressure uses it`);
       if (def !== TREASURE_WORDS[w] && w !== 'stat' && !STORIES['words/' + w]) problems.push(`${w}: no words/${w} story`);
     }
-    const shown = shownPressures().map((p) => p.id);
-    return ok(/test\.kdl:4: "heal-on-kill" is not a Pressure word/.test(notAWord) && /stat must be one of health, luck/.test(dodge) && /depth=/.test(noDepth) && !problems.length && CONTENT.tridents.gold > CONTENT.tridents.bronze && shown.every((id) => CONTENT.pressures.find((p) => p.id === id).from === 0),
-      { notAWord, dodge, noDepth, problems, shown });
+    return ok(/test\.kdl:4: "heal-on-kill" is not a Pressure word/.test(notAWord) && /stat must be one of health, luck/.test(dodge) && /depth=/.test(noDepth) && !problems.length && CONTENT.tridents.gold > CONTENT.tridents.bronze,
+      { notAWord, dodge, noDepth, problems });
   },
 });

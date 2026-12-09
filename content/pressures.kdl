@@ -1,12 +1,11 @@
 // The Deep End's Pressures: the hardness a player may choose for a jelly type that has won the game
-// (docs/heat-pact/design.md). Off by default; Depth 0 is the whole game.
+// (docs/heat-pact/design.md). Off by default; Depth 0 is the whole game. Every Pressure shows once a type's Deep End is open.
 //
 //   tridents bronze= silver= gold=        the Depth a full win must reach for each Trident
-//   pressure "id" name="…" icon="…" text="…" from=N {
+//   pressure "id" name="…" icon="…" text="…" {
 //       rank depth=N text="…" { words… }   each rank is its whole word list (rank 2 replaces rank 1)
 //   }
 //
-//   from=     shown once any jelly type has won at this Depth (0: from the start)
 //   depth=    what taking this rank adds to the run's Depth
 //   words     only the Pressure words (src/words.js PRESSURE_WORDS): numbers, counts and how many come,
 //             never a Warning, windup or the no-hurt time
@@ -16,7 +15,7 @@
 tridents bronze=6 silver=12 gold=18
 
 // --- bugs
-pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more Health." {
+pressure "hardBacks" name="Hard Backs" icon="🐞" text="Bugs have more Health." {
     rank depth=1 text="Bugs have 20% more Health." {
         bug-health 1.2
     }
@@ -27,7 +26,7 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
         bug-health 1.6
     }
 }
-pressure "soreSpots" name="Sore Spots" icon="💢" from=0 text="Hits take more Health." {
+pressure "soreSpots" name="Sore Spots" icon="💢" text="Hits take more Health." {
     rank depth=1 text="Hits take 20% more Health." {
         damage-taken 1.2
     }
@@ -38,7 +37,7 @@ pressure "soreSpots" name="Sore Spots" icon="💢" from=0 text="Hits take more H
         damage-taken 1.6
     }
 }
-pressure "quickLegs" name="Quick Legs" icon="🦗" from=2 text="Bugs move faster." {
+pressure "quickLegs" name="Quick Legs" icon="🦗" text="Bugs move faster." {
     rank depth=2 text="Bugs move 10% faster. Not Elites or the Boss." {
         bug-speed 1.1
     }
@@ -48,7 +47,7 @@ pressure "quickLegs" name="Quick Legs" icon="🦗" from=2 text="Bugs move faster
 }
 
 // --- the jelly and its run
-pressure "leanPickings" name="Lean Pickings" icon="📉" from=0 text="Bugs drop less XP." {
+pressure "leanPickings" name="Lean Pickings" icon="📉" text="Bugs drop less XP." {
     rank depth=1 text="Bugs drop 15% less XP." {
         xp-mult 0.85
     }
@@ -56,12 +55,12 @@ pressure "leanPickings" name="Lean Pickings" icon="📉" from=0 text="Bugs drop 
         xp-mult 0.7
     }
 }
-pressure "noTakeBacks" name="No Take-Backs" icon="🎲" from=0 text="Fewer level-up rerolls." {
+pressure "noTakeBacks" name="No Take-Backs" icon="🎲" text="Fewer level-up rerolls." {
     rank depth=3 text="Each act starts with 1 fewer level-up reroll." {
         fewer-rerolls 1
     }
 }
-pressure "thinSkin" name="Thin Skin" icon="💧" from=2 text="Less max Health." {
+pressure "thinSkin" name="Thin Skin" icon="💧" text="Less max Health." {
     rank depth=1 text="15% less max Health." {
         stat health -15 percent=#true
     }
@@ -69,14 +68,14 @@ pressure "thinSkin" name="Thin Skin" icon="💧" from=2 text="Less max Health." 
         stat health -30 percent=#true
     }
 }
-pressure "shortHand" name="Short Hand" icon="🃏" from=4 text="Level-ups offer 1 fewer card." {
+pressure "shortHand" name="Short Hand" icon="🃏" text="Level-ups offer 1 fewer card." {
     rank depth=2 text="Level-ups offer 1 fewer card." {
         card-choices -1
     }
 }
 
 // --- Elites and Bosses (numbers only)
-pressure "toughFurniture" name="Tough Furniture" icon="🛋️" from=4 text="Elites have more Health." {
+pressure "toughFurniture" name="Tough Furniture" icon="🛋️" text="Elites have more Health." {
     rank depth=1 text="Elites have 25% more Health." {
         elite-health 1.25
     }
@@ -84,7 +83,7 @@ pressure "toughFurniture" name="Tough Furniture" icon="🛋️" from=4 text="Eli
         elite-health 1.5
     }
 }
-pressure "bigFinish" name="Big Finish" icon="👑" from=6 text="Bosses have more Health." {
+pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health." {
     rank depth=1 text="Bosses have 20% more Health." {
         boss-health 1.2
     }
