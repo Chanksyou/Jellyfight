@@ -32,6 +32,7 @@ export const GUTS = Object.fromEntries(Object.entries(GUTS_BUILTIN).map(([k, v])
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const FLASH = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const BLOCK = new THREE.Color('#dfe8ff');
+const GUARD_CHIPS = new THREE.Color(LOOK.color('guard-shell', '#f6ecd8'));   // a Brush-Off guard cracking off
 const EXHAUST = new THREE.Color('#ffa040');
 const ARC = new THREE.Color(LOOK.color('beetle-arc', '#eef2ff'));      // the stag beetle's ball: its white-hot core and the arcs crackling round it
 const SCORCH = LOOK.color('beetle-scorch', '#2a1a12');                 // where its ball burst on the floor
@@ -414,6 +415,7 @@ export class Enemies {
       hpScale *= 2.2;
     }
     anim?.reset?.();
+    if (root.userData.guard) root.userData.guard.visible = false;   // a pooled body's shell from its last life (guard)
     root.position.copy(pos);
     this.scene.add(root);
     batcher.track(root);                  // every part drawn instanced with the other bugs' (batch.js)
@@ -433,6 +435,44 @@ export class Enemies {
     this.byId.set(e.id, e);
     bus.emit('enemy_spawned', { targetId: e.id, type });
     return e;
+  }
+
+  // bug-guard (Brush-Off, a Pressure): the bug blocks its next `n` direct hits. It wears a pale pearl shell with a thin
+  // ring for each guard, kept on its pooled body (drawn instanced with the other bugs' parts, batch.js)
+  guard(e, n) {
+    e.guards = n;
+    let G = e.root.userData.guard;
+    if (!G) {
+      this.guardGeo ||= new THREE.IcosahedronGeometry(1, 1);
+      this.guardRingGeo ||= new THREE.TorusGeometry(1.06, 0.022, 4, 32);
+      this.guardMat ||= new THREE.MeshStandardMaterial({ color: LOOK.color('guard-shell', '#f6ecd8'), emissive: LOOK.color('guard-glow', '#a08a62'), emissiveIntensity: 0.45, transparent: true, opacity: LOOK.num('guard-opacity', 0.3), roughness: 0.15, metalness: 0.35, flatShading: true, depthWrite: false });
+      this.guardRingMat ||= new THREE.MeshStandardMaterial({ color: LOOK.color('guard-shell', '#f6ecd8'), emissive: LOOK.color('guard-glow', '#a08a62'), emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.5 });
+      G = new THREE.Group();
+      G.add(new THREE.Mesh(this.guardGeo, this.guardMat));
+      for (const tilt of [0.35, -0.35]) { const ring = new THREE.Mesh(this.guardRingGeo, this.guardRingMat); ring.rotation.set(Math.PI / 2 + tilt, 0, tilt); G.add(ring); }
+      e.root.userData.guard = G;
+    }
+    if (G.parent !== e.root) e.root.add(G);   // (a pooled body comes back bare: model-pool.js)
+    G.scale.setScalar(e.r * LOOK.num('guard-size', 1.18));
+    G.position.y = e.T.fly ? 0 : e.r;
+    this.guardShow(e);
+  }
+  guardShow(e) {
+    const G = e.root.userData.guard;
+    if (!G) return;
+    G.visible = e.guards > 0;
+    G.children[1].visible = e.guards >= 1;
+    G.children[2].visible = e.guards >= 2;
+  }
+  // a direct hit on a guarded bug: no damage, one guard cracks off with a clink, a pale burst and "Blocked"
+  blocked(e, soft = false) {
+    e.guards--;
+    e.pop = 1;
+    const c = this.center(e);
+    this.fx.impact(c, GUARD_CHIPS, e.r * (e.guards ? 0.6 : 0.9), e.guards ? 6 : 10);
+    this.fx.number(c.setY(c.y + e.r * 1.6), 'Blocked', LOOK.color('guard-text', '#f6ecd8'), 13);
+    if (!soft) sfx.clink();   // a steady sting (aura, orbit, ribbon) strips the shell too, like Hades' Damage Control, without a clink a frame
+    this.guardShow(e);
   }
 
   // The mark (Sticky Note, acid): a little skull over the enemy while it takes extra damage, always
@@ -468,6 +508,7 @@ export class Enemies {
       e.root.add(e.frost);
     }
     if (e.frost) e.frost.visible = e.freezeT > 0;
+    if (e.guards > 0) e.root.userData.guard.rotation.y += dt * 0.9;   // a guarded bug's rings turn slowly
     const slowed = e.slowT > 0 && !(e.freezeT > 0);
     // slowed: frost drifts up off it while the slow lasts (no floor ring: those are for Warnings and area reach)
     if (slowed && !e.dead && Math.random() < dt * 6) this.fx.glow.emit(S.spot.copy(this.center(e, S.o)).add(S.ray.randomDirection().multiplyScalar(e.r)), SLOWED, e.r * 0.35, e.r * 0.2, 0.6, 0.8, S.want.set(0, 0.03, 0), 0.1);
@@ -528,6 +569,7 @@ export class Enemies {
   applyDamage(e, amount, color = '#fff', sound, feedback = {}) {
     if (!e || e.dead || e.under) return;   // under the floor (the burrow word): nothing reaches it
     amount *= this.damageMult ?? 1;      // Easy mode (2x dealt)
+    if (e.guards > 0 && !feedback.tick && !feedback.dot) { this.blocked(e, feedback.soft); return; }   // bug-guard (Brush-Off): a direct hit is shrugged off before anything else (no shatter, no bonus signs); damage over time passes through; a steady sting counts, quietly
     // One additive situational bucket: status, fresh, close, high, shield-full, focus-ramp, travel-boost, spotlight, wanted, elite/mark
     let bonus = (feedback.bonus || 0) + (this.shieldFullMore || 0), blast = 0, share = 0;
     if (!feedback.tick && !feedback.pass) {   // (a Cradle pass is plain: no status-damage or fresh-damage) status-damage: a hit on a bug with a status does more (Shatter thaws it)

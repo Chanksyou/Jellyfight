@@ -1266,7 +1266,7 @@ export class Bubbles {
       if (f.tick <= 0) {
         // each stack burns; Burn damage (stat) and burn-ramp (how long it has burned) on top
         f.tick = 0.5; sfx.fireBurn();
-        bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * (stats?.burnDamage ?? 1) * ramp * 0.5, color: blue ? this.looks.fireBlue.text : '#ffa65a', source: 'fire' });
+        bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * (stats?.burnDamage ?? 1) * ramp * 0.5, color: blue ? this.looks.fireBlue.text : '#ffa65a', source: 'fire', feedback: { dot: true } });
       }
       if (f.t <= 0) this.burning.delete(e);
     }
@@ -1290,7 +1290,7 @@ export class Bubbles {
           E.center(e, c);
           if (Math.hypot(c.x - p.m.position.x, c.z - p.m.position.z) < p.r + e.r && Math.abs(c.y - e.r - p.m.position.y) < e.r + 0.03) {
             bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 0.6, more: 0.3 });   // softened: +30% damage from everything
-            bus.emit('damage_taken', { targetId: e.id, amount: p.dmg * 0.5, color: '#a8ff7a', source: 'acid' });
+            bus.emit('damage_taken', { targetId: e.id, amount: p.dmg * 0.5, color: '#a8ff7a', source: 'acid', feedback: { dot: true } });
             this.looks.acidBite(this._t.copy(c).setY(c.y - e.r * 0.6), e.r); sfx.acidSizzle();
           }
         }
@@ -1337,7 +1337,7 @@ export class Bubbles {
       f.age += dt;
       if ((f.tick -= dt) <= 0) {
         f.tick = 0.5; sfx.acidSizzle();
-        bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * 0.5, color: '#9dffc8', source: 'poison' });
+        bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * 0.5, color: '#9dffc8', source: 'poison', feedback: { dot: true } });
       }
       if ((f.drip -= dt) <= 0) { f.drip = every / Math.sqrt(f.n); E.center(e, c); this.looks.poisoned(c, e.r, e.T?.fly ? c.y - e.r * 4 : e.pos.y); }
     }
@@ -1346,7 +1346,7 @@ export class Bubbles {
     for (const D of mods?.percentDots || []) for (const e of E.list) {
       if (e.dead || (e.proxy && e.boss && !D.boss) || !E.statuses[D.status](e)) continue;
       const max = e.proxy ? e.proxy.maxHp : e.maxHp;
-      if (max > 0) bus.emit('damage_taken', { targetId: e.id, amount: max * D.share * 0.5, color: '#9dffc8', source: 'poison' });
+      if (max > 0) bus.emit('damage_taken', { targetId: e.id, amount: max * D.share * 0.5, color: '#9dffc8', source: 'poison', feedback: { dot: true } });
     }
     for (const S of mods?.spreadInRange || []) {
       const fresh = [];
