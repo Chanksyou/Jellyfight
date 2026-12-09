@@ -57,7 +57,7 @@ pressure "leanPickings" name="Lean Pickings" icon="📉" from=0 text="Bugs drop 
     }
 }
 pressure "noTakeBacks" name="No Take-Backs" icon="🎲" from=0 text="Fewer level-up rerolls." {
-    rank depth=1 text="Each act starts with 1 fewer level-up reroll." {
+    rank depth=3 text="Each act starts with 1 fewer level-up reroll." {
         fewer-rerolls 1
     }
 }
