@@ -174,7 +174,7 @@ ui.innerHTML = `
   /* the sheet deals itself in, then a stat that moved since the last pause rings once (transform and opacity only; Reduce effects: a fade) */
   #g-over .pz-card.ui-enter, #g-over .pz-stat.ui-enter { animation-delay: calc(var(--i, 0) * var(--ui-stagger)); }
   #g-over .pz-stat { position: relative; }
-  #g-over .pz-stat.changed::after { content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; box-shadow: inset 0 0 0 2px var(--ui-mint), 0 0 14px #7ef7df66; opacity: 0;
+  #g-over .pz-stat.changed::after { content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; box-shadow: inset 0 0 0 2px var(--ui-mint), 0 0 14px color-mix(in srgb, var(--ui-mint) 40%, transparent); opacity: 0;
     animation: pz-ring calc(var(--ui-slow) * 3) var(--ui-ease-settle) calc(var(--ui-mid) + var(--i, 0) * var(--ui-stagger)); }
   @keyframes pz-ring { 0% { opacity: 0; transform: scale(.94); } 25% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.08); } }
   @keyframes pz-ring-fade { 0%, 100% { opacity: 0; } 25% { opacity: 1; } }
@@ -1119,9 +1119,11 @@ new MutationObserver(() => {
   backUp();
   let face = '';
   try { face = run.jellyFace(run.playerLook()) || ''; } catch {}   // the jelly's cached still (jelly-portrait.js)
+  // only a real pause counts for the pulse: the title and the act's loading screen open this same overlay, and must not use up what changed
+  const paused = !overlay.matches('.menu-home, .menu-launching, .cont');
   if (seenRun !== run.logId) { seenRun = run.logId; seenStats = null; }
-  sheet.innerHTML = sheetHtml(run, { face, name: CONTENT.jellies[run.jelly]?.name || 'Jelly', seen: seenStats });
-  seenStats = statSnapshot(run);
+  sheet.innerHTML = sheetHtml(run, { face, name: CONTENT.jellies[run.jelly]?.name || 'Jelly', seen: paused ? seenStats : null });
+  if (paused) seenStats = statSnapshot(run);
   bossChip.innerHTML = whereHtml(run); bossChip.hidden = !bossChip.innerHTML;
   showKept();
 }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
