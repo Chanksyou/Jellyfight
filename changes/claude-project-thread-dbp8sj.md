@@ -1,0 +1,1 @@
+rebuilds the living room couch (acts 1 and 4) as the real Omhu Teddy sofa: two stacked mattresses, two plump L-shaped corner cushions that each make an arm and half the back, and three chrome hoops, with the corduroy ribs running the way they do on the real one; same seat height and footprint, fewer triangles.

@@ -1006,12 +1006,45 @@ acc('cat','Dendi','','Dendi, our brown mackerel tabby. He naps, eats, scratches,
 item('sidetable','Glass side table',()=>{{const g=grp(.78,0,1.92);info(g,'Glass side table','Small round glass side table between the desk corner and the sofa.');[0,2.1,4.2].forEach(a=>{const l=cyl(.012,.012,.5,mat.oak,Math.cos(a)*.13,0,Math.sin(a)*.13,g,8);l.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12);});cyl(.2,.2,.012,mat.glassTop,0,.5,0,g,32,false);}},null);
 
 // ---------- sofa ----------
-item('sofa','Sofa',()=>{{const [x,z]=place(1.65,.95);const g=grp(x,0,z);g.rotation.y=WROT;info(g,'Corduroy sofa','Deep rust corduroy lounger with round bolster arms and back on chrome runners. The pillows and throw are separate pieces.');
- const cm=mat.cord;rbox(2.2,.26,1.0,.05,cm,0,0,0,g);rbox(2.2,.2,1.0,.05,cm,0,.24,0,g);
- const pip=M('#6a2c14',{roughness:.9});[[.4254,.4854],[.25,.485]].forEach(([y,z])=>{const c=mesh(new THREE.CylinderGeometry(.008,.008,2,8),pip,g,false);c.rotation.z=PI/2;c.position.set(0,y,z);});   // piping cords sunk into the seat's rounded top edge and the seam between its two cushions (a box out at the corner's tip floated off the rounding, a gap you could see the floor through)
- const bb=mesh(new THREE.CylinderGeometry(.19,.19,1.84,24),cm,g);bb.rotation.z=PI/2;bb.position.set(0,.6,-.31);
- [-.93,.93].forEach(xx=>{const a=mesh(new THREE.CylinderGeometry(.19,.19,.95,24),cm,g);a.rotation.x=PI/2;a.position.set(xx,.53,0);sph(.19,cm,xx,.53,.475,g,[1,1,.5]);sph(.19,cm,xx,.53,-.475,g,[1,1,.5]);});
- [-.95,.95].forEach(xx=>[-.4,.4].forEach(zz=>{const l=mesh(new THREE.TorusGeometry(.06,.008,6,12,PI),mat.steel,g);l.position.set(xx,.0,zz);l.rotation.set(PI,PI/2,0);}));}},null);
+// The Omhu Teddy sofa: no frame, no legs, seven loose parts. Two equal mattresses, two plump L-shaped corner cushions
+// (each an arm and half the back, meeting mid-back) and three chrome tube hoops standing against the ends and the back.
+// Footprint (220 x 100) and seat top (.44 + the layout's lift) are the old sofa's, so the seat spots, vent landing and the
+// cover under it don't move. Rib direction is set per face in the UVs: along the length on the mattress tops, round the
+// mattress sides, up the cushions' faces and front-to-back over their tops (as the real one).
+function teddyOutline(pts,r){const s=new THREE.Shape(),n=pts.length,P=pts.map(([x,z])=>new THREE.Vector2(x,-z));   // rounded plan polygon (x,z), counter-clockwise seen from above
+ for(let i=0;i<n;i++){const p=P[i],a=P[(i+n-1)%n],b=P[(i+1)%n],ri=Array.isArray(r)?r[i]:r,da=a.clone().sub(p),db=b.clone().sub(p);
+  const t1=p.clone().add(da.setLength(Math.min(ri,da.length()/2))),t2=p.clone().add(db.setLength(Math.min(ri,db.length()/2)));
+  if(i===0)s.moveTo(t1.x,t1.y);else s.lineTo(t1.x,t1.y);s.quadraticCurveTo(p.x,p.y,t2.x,t2.y);}
+ s.closePath();return s;}
+function teddySoft(pts,r,y0,h,bevel,kind,segs,puff,m,g){   // a plan outline pushed up into a rounded pillow; kind 'matt' or 'cush' sets the rib direction
+ let geo=new THREE.ExtrudeGeometry(teddyOutline(pts,r),{depth:h-2*bevel,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:segs,curveSegments:5});
+ geo.rotateX(-PI/2);geo.translate(0,y0+bevel,0);geo=geo.toNonIndexed();geo.computeVertexNormals();
+ const p=geo.attributes.position,uv=new Float32Array(p.count*2),K=.744,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),nn=new THREE.Vector3();
+ for(let t=0;t<p.count;t+=3){a.fromBufferAttribute(p,t);b.fromBufferAttribute(p,t+1);c.fromBufferAttribute(p,t+2);nn.copy(b).sub(a).cross(c.sub(a)).normalize();
+  const ax=Math.abs(nn.x),ay=Math.abs(nn.y),az=Math.abs(nn.z),top=ay>=ax&&ay>=az;
+  for(let k=0;k<3;k++){const x=p.getX(t+k),y=p.getY(t+k),z=p.getZ(t+k);let u,v;
+   if(kind==='matt'){if(top){u=z;v=x;}else{u=y;v=ax>az?z:x;}}else{if(top){u=x;v=z;}else if(ax>az){u=z;v=y;}else{u=x;v=y;}}
+   uv[(t+k)*2]=u*K;uv[(t+k)*2+1]=v*K;}}
+ geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ const N=geo.attributes.normal,key=i=>`${Math.round(p.getX(i)*2000)},${Math.round(p.getY(i)*2000)},${Math.round(p.getZ(i)*2000)}`;
+ const smoothN=()=>{const acc=new Map();for(let i=0;i<p.count;i++){const k=key(i),v=acc.get(k)||new THREE.Vector3();v.x+=N.getX(i);v.y+=N.getY(i);v.z+=N.getZ(i);acc.set(k,v);}
+  for(let i=0;i<p.count;i++){const v=acc.get(key(i)).clone().normalize();N.setXYZ(i,v.x,v.y,v.z);}};   // shared corners shade round across the split faces
+ smoothN();
+ if(puff){for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),d=puff*(Math.sin(x*9.1+1)*Math.sin(z*7.3+2)+.6*Math.sin(x*17+z*13+y*11));p.setXYZ(i,x+N.getX(i)*d,y+N.getY(i)*d,z+N.getZ(i)*d);}   // a mild, uneven fill
+  geo.computeVertexNormals();smoothN();}
+ return mesh(geo,m,g);}
+function teddyHoop(axis,at,a0,a1,y1,m,g){   // a chrome tube bent into a rounded rectangle, standing on the floor (the group's y 0 is the layout's lift above it)
+ const r=.0125,cr=.06,y0=-.068+r,P=(a,y)=>axis==='x'?new THREE.Vector3(a,y,at):new THREE.Vector3(at,y,a),pts=[];
+ [[a1-cr,y0+cr,-PI/2],[a1-cr,y1-cr,0],[a0+cr,y1-cr,PI/2],[a0+cr,y0+cr,PI]].forEach(([ca,cy,s])=>{for(let k=0;k<=3;k++){const t=s+k*PI/6;pts.push(P(ca+cr*Math.cos(t),cy+cr*Math.sin(t)));}});
+ const curve=new THREE.Curve();curve.getPoint=(t,o=new THREE.Vector3())=>{const f=t*pts.length,i=Math.floor(f)%pts.length;return o.lerpVectors(pts[i],pts[(i+1)%pts.length],f-Math.floor(f));};
+ curve.getUtoTmapping=u=>u;   // one tube segment per bend point, not by arc length
+ return mesh(new THREE.TubeGeometry(curve,pts.length,r,6,true),m,g);}
+item('sofa','Sofa',()=>{{const [x,z]=place(1.65,.95);const g=grp(x,0,z);g.rotation.y=WROT;info(g,'Corduroy sofa','Deep rust corduroy Teddy sofa: two stacked mattresses, two plump L-shaped corner cushions (each an arm and half the back) and chrome hoops against the ends and the back. The pillows and throw are separate pieces.');
+ const cm=mat.cord,R=[[-1.07,-.47],[1.07,-.47],[1.07,.47],[-1.07,.47]];
+ teddySoft(R,.03,0,.215,.03,'matt',3,0,cm,g);teddySoft(R,.03,.222,.22,.03,'matt',3,0,cm,g);   // two equal mattresses, a 7 mm gap line between, seat top at .442
+ const L=[[-1.01,-.40],[-.135,-.40],[-.135,-.275],[-.885,-.275],[-.885,.375],[-1.01,.375]],Lr=[.03,.03,.03,.02,.03,.03];   // the left corner cushion's core; the 12 cm rounding grows it to 36 cm thick
+ teddySoft(L.slice().reverse(),Lr.slice().reverse(),.425,.37,.12,'cush',5,.006,cm,g);teddySoft(L.map(([a,b])=>[-a,b]),Lr,.425,.37,.12,'cush',5,.006,cm,g);   // sunk 2 cm into the seat, top at .795
+ teddyHoop('z',-1.115,-.42,-.07,.5,mat.steel,g);teddyHoop('z',1.115,-.42,-.07,.5,mat.steel,g);teddyHoop('x',-.515,-.5,.5,.5,mat.steel,g);}},null);
 
 function onSofa(fn){const [x,z]=place(1.65,.95);const g=grp(x,0,z);g.rotation.y=WROT;fn(g);}
 function sofaPillow(id,name,desc,w,h,t,hex,rough,px,rx,ry,rz){acc(id,name,'sofa',desc,()=>onSofa(g=>{const p=rbox(w,h,t,.06,tint(M(hex,{roughness:rough})),px,.44,-.1,g);p.rotation.set(rx,ry,rz);}));}
