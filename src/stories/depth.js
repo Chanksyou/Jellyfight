@@ -573,7 +573,7 @@ story('words/tough-bugs-keep-the-gap', {
     const trial = (gapAt) => {
       fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); G().run.S.dodge = 0;
       kills = record('enemy_killed');   // (after fresh, which drops the story's listeners)
-      const { enemies } = G(), e = enemies.spawn('mosquito', near(0, -0.15, 0.05), 1, true);
+      const { enemies } = G(), e = enemies.spawn('mosquito', near(0, -0.15, 0.05), 1, 'big');
       e.biteCd = 0.2;
       let bit = false;
       step(90, () => { enemies.gapAt = gapAt; enemies.gapBy = -1; bit ||= e.state === 'windup'; return bit; });

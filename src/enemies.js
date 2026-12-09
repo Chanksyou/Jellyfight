@@ -387,9 +387,11 @@ export class Enemies {
   // living bugs (the wave cap): not the elites or the boss, nor the dead the list still holds
   get alive() { let n = 0; for (const e of this.list) if (!e.dead && !e.proxy) n++; return n; }
 
-  // big (a Big One, tough-bugs): 35% bigger, 2.2x health, 4x XP, gold, with a spinning halo and glowing eyes; still an ordinary bug
-  // to everything else (e.big, never e.elite: the attack gap, decoys, steering and Elite bonuses treat it as any bug)
-  spawn(type, pos, hpScale = 1, big = false) {
+  // tough: the tough variant, 35% bigger, 2.2x health, 4x XP, gold, with a spinning halo and glowing eyes. true is an elite
+  // bug (e.elite: it drops a chest and acts as an Elite); 'big' is a Big One (tough-bugs, e.big), which looks and hits the
+  // same but is an ordinary bug to everything else (the attack gap, decoys, steering, chests, Elite bonuses)
+  spawn(type, pos, hpScale = 1, tough = false) {
+    const big = !!tough, elite = tough === true;
     let T = TYPES[type];
     const model = this.models.take(`${type}:${big}`, () => {
       const { body: mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks } = this.looks[T.model || type]();
@@ -425,7 +427,7 @@ export class Enemies {
     this.scene.add(root);
     batcher.track(root);                  // every part drawn instanced with the other bugs' (batch.js)
     const e = {
-      model, id: nextId(), type, T, root, mesh, face, anim, deathParts, deathRig, shadowLinks, big, pos: root.position, r: T.r, shootT: 0, aimT: 0, hold: false,
+      model, id: nextId(), type, T, root, mesh, face, anim, deathParts, deathRig, shadowLinks, elite, big: tough === 'big', pos: root.position, r: T.r, shootT: 0, aimT: 0, hold: false,
       hp: T.hp * hpScale, maxHp: T.hp * hpScale,
       vel: new THREE.Vector3(), vy: 0, grounded: false,
       state: 'approach', stateT: 0, dashDir: new THREE.Vector3(),
@@ -1841,7 +1843,7 @@ export class Enemies {
         const q = (e.squashT / e.squashFor) ** 2, k = LOOK.num('stomp-squash', 0.55) * q;
         e.mesh.scale.y *= 1 - k; e.mesh.scale.x *= 1 + k * 0.5; e.mesh.scale.z *= 1 + k * 0.5;
       }
-      if (e.big) { const h = e._halo !== undefined ? e._halo : (e._halo = e.root.getObjectByName('halo') || null); if (h) h.rotation.z += dt * 3; }
+      if (e.elite || e.big) { const h = e._halo !== undefined ? e._halo : (e._halo = e.root.getObjectByName('halo') || null); if (h) h.rotation.z += dt * 3; }
       if (e.recT > 0 && !e.dead && !e.proxy) {   // physical backward recoil slide from firing a projectile
         const rk = e.recT / e.recMax;
         e.recT = Math.max(0, e.recT - dt);
