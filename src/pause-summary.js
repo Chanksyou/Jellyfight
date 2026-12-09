@@ -5,6 +5,7 @@ import { bagRows } from './treasure-bag.js';
 import { icon } from './icons.js';
 import { esc } from './leaderboard.js';
 import { STAT_INFO, TREASURES, xpToNext } from './stats.js';
+import { CONTENT } from './content.js';
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const RARITY_NAME = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
@@ -45,9 +46,12 @@ export const statSnapshot = (run) => Object.fromEntries(statTiles(run).map((t) =
 export function sheetHtml(run, { face = '', name = 'Jelly', seen = null } = {}) {
   const S = run.S, max = Math.ceil(S.health), hp = Math.max(0, Math.min(max, Math.ceil(run.health)));
   const need = xpToNext(run.level), xp = Math.max(0, Math.min(need, run.xp));
-  const rows = bagRows(run).map((r) => ({ ...r, rarity: TREASURES.find((t) => t.id === r.id)?.rarity || 'legendary' }));
+  // the Attack upgrades taken (a short row above the Treasures) read in the same description box, so the two lists share one numbering
+  const ups = (run.upgrades || []).map((id) => CONTENT.upgrades.find((u) => u.id === id)).filter(Boolean).map((u) => ({ id: u.id, icon: u.icon, name: u.name, tag: 'Attack upgrade', text: u.text, lines: [], rarity: 'upgrade' }));
+  const treasures = bagRows(run).map((r) => ({ ...r, rarity: TREASURES.find((t) => t.id === r.id)?.rarity || 'legendary' }));
+  const rows = [...ups, ...treasures];
   const tiles = statTiles(run).map((t, i) => `<div class="pz-stat ui-enter${seen && seen[t.k] !== +t.n.toFixed(4) ? ' changed' : ''}" style="--i:${i + 1}" data-g="${t.g}" data-k="${t.k}"><i aria-hidden="true">${t.icon}</i>${t.gain ? `<em>${esc(t.gain)}</em>` : ''}<b>${esc(t.value)}</b><span>${esc(t.name)}</span></div>`).join('');
-  const shelf = rows.map((r, i) => `<button class="pz-t" data-id="${esc(r.id)}" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`).join('');
+  const btn = (r, i) => `<button class="pz-t" data-id="${esc(r.id)}" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`;
   const detail = rows.map((r, i) => `<div class="pz-detail" data-id="${esc(r.id)}" data-r="${r.rarity}"${i ? ' hidden' : ''}><i aria-hidden="true">${r.icon}</i><div><div class="n">${esc(r.name)}<span class="tag">${esc(r.tag.startsWith('×') ? `${RARITY_NAME[r.rarity]} ${r.tag}` : r.tag || RARITY_NAME[r.rarity])}</span></div><p>${esc(r.text)}</p>`
     + r.lines.map((l) => `<div class="g">${esc(l.text)}${l.k != null ? `<u style="--k:${Math.max(0, Math.min(1, l.k)).toFixed(3)}"></u>` : ''}</div>`).join('') + '</div></div>').join('');
   return `<section class="pz-card ui-panel ui-enter">
@@ -62,7 +66,9 @@ export function sheetHtml(run, { face = '', name = 'Jelly', seen = null } = {}) 
     <div class="pz-stats">${tiles}</div>
   </section>
   <section class="pz-card ui-panel ui-enter" style="--i:2">
-    <h3 class="pz-h">Treasures<small>${rows.length} carried</small></h3>
-    ${rows.length ? `<div class="pz-shelf">${shelf}</div>${detail}` : '<p class="pz-none">No Treasures yet. Open the chests you find.</p>'}
+    ${ups.length ? `<h3 class="pz-h">Attack upgrades<small>${ups.length}</small></h3><div class="pz-ups">${ups.map((r, i) => btn(r, i)).join('')}</div>` : ''}
+    <h3 class="pz-h">Treasures<small>${treasures.length} carried</small></h3>
+    ${treasures.length ? `<div class="pz-shelf">${treasures.map((r, i) => btn(r, ups.length + i)).join('')}</div>` : '<p class="pz-none">No Treasures yet. Open the chests you find.</p>'}
+    ${rows.length ? detail : ''}
   </section>`;
 }

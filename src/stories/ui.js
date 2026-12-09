@@ -446,3 +446,24 @@ story('ui/pause-sheet-pulses-the-stats-that-moved-since-the-last-pause', {
     return ok(!first.length && second.join() === 'luck' && !third.length, { first, second, third });
   },
 });
+
+story('ui/pause-sheet-lists-attack-upgrades-above-the-treasures', {
+  phone: true,
+  about: 'With Attack upgrades taken, the pause sheet shows them as a short row above the Treasure shelf; tapping one reads it in the same description box, and the Treasures keep their own shelf.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), over = document.getElementById('g-over'), box = (e) => e.getBoundingClientRect();
+    give('lemon', 'trophy'); run.upgrades.push('flashpoint', 'slowBurn'); step(2);
+    over.hidden = false; await Promise.resolve(); step(2);
+    try {
+      const ups = [...over.querySelectorAll('.pz-ups .pz-t')], shelf = [...over.querySelectorAll('.pz-shelf .pz-t')];
+      const shown = () => [...over.querySelectorAll('.pz-detail')].filter((d) => !d.hidden);
+      ups[1]?.click();
+      const name = shown()[0]?.querySelector('.n')?.textContent || '', one = shown().length;
+      const above = ups.length && box(ups[0]).bottom <= box(shelf[0]).top;
+      shelf[0]?.click();
+      const treasure = shown()[0]?.querySelector('.n')?.textContent || '';
+      return ok(ups.length === 2 && shelf.length === 2 && above && one === 1 && name.includes('Slow Burn') && name.includes('Attack upgrade') && treasure.includes('Little Trophy') || treasure.includes('Lemon'), { ups: ups.length, shelf: shelf.length, above, name, treasure });
+    } finally { over.hidden = true; step(1); }
+  },
+});
