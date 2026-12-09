@@ -153,11 +153,12 @@ ui.innerHTML = `
   /* what you carry: a shelf to browse, one Treasure read at a time */
   #g-over .pz-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .pz-ups { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 6px; margin: -4px; }
   #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
   #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
     background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
   #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
-  #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
+  #g-over :is(.pz-t, .pz-detail)[data-r="upgrade"] { --r: var(--ui-mint); } #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
   #g-over .pz-t sub { position: absolute; right: -4px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; background: var(--ui-ink); color: #0b1830; font: 700 12px/1 var(--ui-font-text); }
   #g-over .pz-t[aria-pressed="true"] { transform: translateY(-3px) scale(1.06); border-color: var(--ui-mint); box-shadow: 0 0 0 2px var(--ui-mint), 0 8px 18px #7ef7df40, inset 0 1px 0 var(--ui-glass-spec); }
   #g-over .pz-detail { box-sizing: border-box; flex: none; height: 144px; overflow-y: auto; margin-top: auto; display: grid; grid-template-columns: auto 1fr; column-gap: var(--ui-space-3); align-items: start; padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; }
@@ -191,6 +192,7 @@ ui.innerHTML = `
     #g-over .pz-top .pause-actions .ui-btn { min-height: 44px; }
     #g-over .keys { display: none; }
     #g-over .pz-card { gap: var(--ui-space-2); padding: 12px; }
+    #g-over .pz-h { font-size: var(--ui-size-body); }
     #g-over .pz-face { --face: 68px; }
     #g-over .pz-stat { padding: 5px 7px 6px; gap: 1px 4px; }
     #g-over .pz-stat i { width: 24px; height: 24px; font-size: 13px; }
