@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v903 opens the Deep End for a jelly type once it wins the whole game: Tridents at Depth 6, 12 and 18, first-clear Pearls, and each Depth adds 5% to a run's score and Pearls (up to Depth 20).
+
 v902 adds your Attack upgrades to the pause menu's character sheet: a short row above the Treasure shelf, read in the same description box.
 
 v901 adds a little motion to the pause menu's character sheet: the cards and stat tiles deal themselves in, and any stat that moved since your last pause rings once in mint. Reduce effects makes it a fade.
