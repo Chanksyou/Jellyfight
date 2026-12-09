@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v902 adds your Attack upgrades to the pause menu's character sheet: a short row above the Treasure shelf, read in the same description box.
+
 v901 adds a little motion to the pause menu's character sheet: the cards and stat tiles deal themselves in, and any stat that moved since your last pause rings once in mint. Reduce effects makes it a fade.
 
 v900 adds Brush-Off for the Deep End: each bug shrugs off its first 1 or 2 direct hits, shown by a pearly shell with a ring for each and a "Blocked" in place of the damage; Burn and Poison pass through.
