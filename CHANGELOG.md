@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v909 opens the Deep End's own leaderboard: Deep runs post their score with the Depth bonus to a separate board (same Champions, All and jelly type tabs, each row with its Depth and Trident), reached by a "The Deep End" button on the leaderboard once any jelly type has won; the Worker checks each Deep run's Pressures and Depth against its run log.
+
 v908 fixes the pause sheet's Treasure shelf being squeezed to a sliver under the description box when you carry few Treasures, so every icon stays whole and tappable.
 
 v907 shows the Deep End's Tridents outside the sheet: a Trident pip on a jelly type's roster tile, "Best: Depth N" beside its name in the Spotlight, a Tridents grid in Trophies (once any type's Deep End is open), the Trident rising into its row on the win screen with a low chime, and the run's Depth and Pressures on the pause screen.
