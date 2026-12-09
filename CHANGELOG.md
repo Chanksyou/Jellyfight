@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v900 adds Brush-Off for the Deep End: each bug shrugs off its first 1 or 2 direct hits, shown by a pearly shell with a ring for each and a "Blocked" in place of the damage; Burn and Poison pass through.
+
 v899 removes the sheepskin and disc on the lounge chair seat, gives its draped smiley checkerboard blanket curtain cloth physics, and fixes flying bug shadows painting over translucent wings or lingering at furniture height.
 
 v898 lays the groundwork for the Deep End, a chosen hardness for a jelly type that has won the game; nothing changes in play yet.
