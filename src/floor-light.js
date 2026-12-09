@@ -34,9 +34,10 @@ export class FloorLight {
         mesh.rotation.x = -Math.PI / 2;
         mesh.scale.set(s.wall.w, 1, s.wall.h);
       } else {
-        mesh.position.set(s.at[0], LOOK.num('floor-light-lift', 0.015), s.at[1]);
+        mesh.position.set(s.at[0], LOOK.num('floor-light-lift', 0.002), s.at[1]);
         mesh.scale.setScalar(s.r);
       }
+      mesh.material.polygonOffset = false;   // already lifted off the floor/wall; slope-scaled bias would push it through low mats at grazing angles
       mesh.material.uniforms.uOpacity.value = LOOK.num(s.kind === 'strip' ? 'strip-light-opacity' : 'floor-light-opacity', s.kind === 'strip' ? 0.6 : 0.28);
       mesh.visible = true;
       mesh.name = `Floor light ${s.kind}`;

@@ -1506,7 +1506,7 @@
   --floor-light-rate: 0.2094;    /* rad/s: how fast a screen's colours drift (2 * pi * 20 / 600, so the clock's wrap is invisible) */
   --strip-light-colour: #ff4fd0;  /* the LED strip behind act 1's media console */
   --strip-light-opacity: 0.6;     /* how strong its wash on the wall is */
-  --floor-light-lift: 0.015;     /* m: how far above the floor a pool sits */
+  --floor-light-lift: 0.002;     /* m: how far above the floor a pool sits (well below low mats like the play gym) */
   --floor-light-screen: 0.32;    /* how bright the TV's own screensaver is */
   --city-windows: 0.12;          /* share of the city's lit windows that switch on and off */
   --city-window-dim: 0.12;       /* how dark a window goes when it is off, 0..1 */

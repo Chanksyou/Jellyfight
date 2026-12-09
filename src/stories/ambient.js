@@ -565,7 +565,8 @@ story('ambient/floor-pools-are-one-soft-draw-each', {
   play() {
     const { ambient, floorLight } = G(), found = pools(), was = found.map((p) => p.visible);
     if (found.length !== 3 || !floorLight) return ok(false, { pools: found.length });
-    const soft = found.every((p) => !p.isLight && p.material.uniforms.uKind.value === GLOW_KIND.soft && p.material.uniforms.uOpacity.value <= (p.name.endsWith('strip') ? 0.7 : 0.4));
+    const soft = found.every((p) => !p.isLight && !p.material.polygonOffset && p.material.uniforms.uKind.value === GLOW_KIND.soft && p.material.uniforms.uOpacity.value <= (p.name.endsWith('strip') ? 0.7 : 0.4));
+    const low = found.filter((p) => !p.name.endsWith('strip')).every((p) => p.position.y > 0 && p.position.y < 0.01);
     const calm = ambient.calm, colour = (t) => { ambient.uniforms.ambientTime.value = t; floorLight.update(); return found[0].material.uniforms.uColor.value.getHex(); };
     let moves, still;
     try {
@@ -578,7 +579,7 @@ story('ambient/floor-pools-are-one-soft-draw-each', {
     const without = calls();
     found.forEach((p, i) => (p.visible = was[i]));
     const delta = calls() - without;
-    return ok(soft && moves && still && delta <= found.length * 2, { soft, moves, still, delta });
+    return ok(soft && low && moves && still && delta <= found.length * 2, { soft, low, moves, still, delta });
   },
 });
 
