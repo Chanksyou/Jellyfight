@@ -248,6 +248,60 @@ The Deep End is the one place in the menus where the jelly leaves the flat's sha
 
 **How the build proves it.** Phase 2's pull requests each carry phone (844 x 390) and desktop screenshots of the sheet at Depth 0, 12 and 28, the pick screen with and without a chip, the three Tridents side by side, and the win-screen moment; Phase 1's Brush-Off carries a close-up of a guarded bug and of a block. They go to the owner in the report. A story (`depth/sheet-deepens`) checks the backdrop variable follows the total, and `phone/deep-end-sheet-fits` that nothing scrolls the page.
 
+## 7c. Usability: what shipped games do, and the rules this screen follows
+
+The owner asked (Dec 9) for a UI that is professional and easy to use, backed by research. This section is the screen's contract; where it differs from the sketch in section 7, this wins.
+
+**What the reference screens do**
+
+| Game | The pattern | What we take |
+|---|---|---|
+| Hades, Pact of Punishment | A list of conditions with rank pips; one Heat gauge at the bottom that also carries a marker for the next reward; add a rank, remove a rank and reset all are equally easy and free. | One total that is always in view, with the next goal marked on it. Removing is as cheap as adding. |
+| Hades II, Oath of the Unseen | Two sides: the reward targets (Testaments) on the left, the Vows on the right, a Fear gauge below. A target lights only when the gauge reaches it. | Goals and toggles on one screen, so the player never leaves to find out what they are aiming at. That is the sounding line with its Tridents. |
+| Slay the Spire, Ascension | One stepper on the character card, remembered per character. | The entry lives on the jelly type's card and remembers that type's last setting. |
+| Risk of Rain 2, Artifacts | A grid of icon toggles whose meaning is in hover text. | The warning: there is no hover on a phone. Every Pressure shows its words, always. |
+| Writing on difficulty options (Game Developer) | Say exactly what changes, in numbers; never frame the lower setting as lesser. | Each row states its effect; Depth 0 is drawn as a plain, complete state, not as "off" or "easy". |
+| Apple's guidance for games | Touch targets at least 44 x 44 pt, text never under 11 pt, respect safe areas, adapt to aspect ratios, never rely on colour alone. | The numbers below. |
+
+**The rules**
+
+1. **One glance tells you where you stand.** A fixed header holds three things and nothing else: the Depth total, what it pays ("Score and Pearls x1.6"), and the distance to the next Trident in words ("2 more for Silver"). It never scrolls away.
+2. **No scrolling on a phone.** Ten Pressures sit in two columns of five rows. At 844 x 390: header 56 px, five rows of 54 px, footer 48 px. Desktop uses the same two columns at a comfortable width (at most 960 px), not a stretched list.
+3. **Every row has the same anatomy, in the same order:** icon, name, the effect of the current rank in numbers, rank bubbles with a numeral beside them ("2/3"), then − and +. The + button carries the cost of the next step ("+2"), so the price is read before the tap, never after.
+4. **Show the next step before it is taken.** Under the current effect, in the dim ink: "Next: 60%". At the top rank the + is disabled and the line reads "Top rank".
+5. **Big targets, forgiving taps.** − and + are 44 x 44 px with 8 px between them. Tapping anywhere else on the row also adds one rank (it never wraps back to zero, so a stray tap cannot wipe a row).
+6. **Everything is instant and reversible; nothing asks "are you sure".** A change saves as it is made. "Clear all" acts at once and shows "Cleared. Undo" for a few seconds in place of a confirm box.
+7. **No surprises at Play.** Back on the pick screen the chip and the Play button both carry the number ("Play · Depth 12"), and a single line under the chip lists the active Pressures' icons. A player can never start a hard run without having just read that it is one.
+8. **Words stay readable at every Depth.** The backdrop darkens (section 7b) but rows keep their own sea-glass fill, so text contrast is the same at Depth 0 and Depth 28: at least 4.5 to 1 for body text. Effect text is never smaller than the UI kit's label size.
+9. **Never colour alone.** A rank is a filled bubble and a numeral. A Trident is outline or solid and is named in text where it matters ("Silver Trident"). The depth colour is atmosphere, never the only carrier of a fact.
+10. **Works without touch.** Arrow keys move between rows, left and right change the rank, Escape closes; the focused row has a visible ring. The sheet is a dialog to assistive tech, and each row's stepper announces its value as words ("Hard Backs, rank 2 of 3, bugs have 40% more Health").
+11. **One line of teaching, once.** The first time any Deep End sheet opens on a save: "Turn on Pressures to make this jelly's runs harder. Deeper runs pay more score and Pearls." It goes when the first rank is taken and never returns. No tutorial, no arrows.
+12. **A steady order.** Rows are grouped so the list is learnable: what changes the bugs (Hard Backs, Sore Spots, Quick Legs, Brush-Off, Lean Pickings), then what changes you and the big enemies (Thin Skin, No Take-Backs, Short Hand, Tough Furniture, Big Finish). A Pressure never moves once placed.
+
+**The sheet, redrawn to these rules** (phone, 844 x 390):
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ The Deep End · Fire Jelly     Depth 12   Score and Pearls ×1.6   6 more for Gold  ✕ │
+├──┬──────────────────────────────────────┬───────────────────────────────────┤
+│ ╿│ 🐞 Hard Backs    40% more bug Health  │ 🫧 Thin Skin     Off              │
+│ ╿│    Next: 60%          ●●○ 2/3  − [+1] │    Next: 15% less Health ○○ − [+1]│
+│🔱│ 💢 Sore Spots    Hits take 20% more   │ 🎲 No Take-Backs No rerolls       │
+│ ◉│ …                                     │ …                                 │
+│🔱│                (5 rows)               │             (5 rows)              │
+│ ╿│                                       │                                   │
+├──┴──────────────────────────────────────┴───────────────────────────────────┤
+│ [ Clear all ]                                                      [ Done ] │
+└─────────────────────────────────────────────────────────────────────────────┘
+   ↑ the sounding line: Tridents at 6, 12, 18 and your jelly (◉) at the current Depth
+```
+
+(Icons here are placeholders; the build uses emoji no newer than Emoji 12, as everywhere else.)
+
+**Stories that hold it to this:** `phone/deep-end-sheet-fits` (no page or list scroll at 844 x 390 and at a Pixel 8's 915 x 412; every − and + at least 44 x 44 px), `depth/sheet-keyboard` (arrows and Escape work, focus is visible), `depth/clear-all-undo`, `depth/play-shows-depth` (the Play label and chip carry the number whenever it is above 0).
+
+Sources: [Oath of the Unseen, Hades Wiki](https://hades.fandom.com/wiki/Oath_of_the_Unseen); [Hades Pact of Punishment guide, RPG Site](https://www.rpgsite.net/feature/10287-hades-pact-of-punishment-heat-modifiers-and-how-to-maximize-your-rewards); [Rebranding difficulty modes, Game Developer](https://www.gamedeveloper.com/design/rebranding-difficulty-modes); [Designing for games, Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-games). The Slay the Spire and Risk of Rain 2 rows are from knowledge of those games, not a fetched source.
+
 ## 8. Phases
 
 Each phase's stories pass before the next starts. Nothing is player-visible until Phase 2.
