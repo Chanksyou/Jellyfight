@@ -1,0 +1,1 @@
+opens the Deep End's own leaderboard: Deep runs post their score with the Depth bonus to a separate board (same Champions, All and jelly type tabs, each row with its Depth and Trident), reached by a "The Deep End" button on the leaderboard once any jelly type has won; the Worker checks each Deep run's Pressures and Depth against its run log.
