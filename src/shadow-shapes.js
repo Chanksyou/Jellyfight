@@ -113,7 +113,7 @@ export class ShadowShapes {
       object.updateMatrixWorld(true);
       const box = new THREE.Box3(), part = new THREE.Box3();
       object.traverseVisible((o) => {
-        const m = o.material, glow = m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.6) || m.depthTest === false);
+        const m = o.material, glow = m && (m.blending === THREE.AdditiveBlending || (m.transparent && (m.opacity < 0.6 || !m.depthWrite)) || m.depthTest === false);
         if (o.isMesh && !o.isInstancedMesh && !glow) {
           o.geometry.boundingBox || o.geometry.computeBoundingBox();
           box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
