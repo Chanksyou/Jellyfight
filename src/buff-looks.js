@@ -223,7 +223,7 @@ export class BuffLooks {
   // Lucky Cat: a gold charm glint over the bell (run.js already shows the paw and rings the bell)
   lucky() {
     if (!this.ready('lucky', 'treasure-luckyCat-gap')) return;
-    const P = this.run.player.position, h = this.run.cfg.height;
+    const P = this.run.player.position, h = this.run.cfg.height * drawScale();
     this.run.fx.glow.emit(_p.set(P.x, P.y + h * 1.15, P.z), this.luckyCol, h * 0.65, h * 0.15, 0.26, 1);
   }
 
