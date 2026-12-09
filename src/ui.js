@@ -229,6 +229,20 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-book-grid .ui-tile:disabled .ui-icon { color: var(--ui-ink-dim); opacity: .45; }   /* not found yet: a dim silhouette of its section's icon, and where to find it */
 .jf-book-grid .ui-tile.locked { border-style: dashed; color: var(--ui-ink-dim); }
 .jf-book-grid .ui-tile.locked .ic { color: var(--c); font-weight: 800; }   /* a locked jelly type: a "?" in its colour */
+/* Trophies' Tridents (tridents): one deep-water card per jelly type, its three Tridents (outline until earned) and its best Depth */
+.jf-tridents .tri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--ui-space-2); text-align: left; }
+.jf-tridents article.ui-panel { padding: var(--ui-space-3); border-radius: var(--ui-radius-m); box-shadow: inset 0 1px 0 #ffffff1a; border-color: #b4ecff2e;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--depth-mid) 70%, transparent), color-mix(in srgb, var(--depth-abyss) 80%, transparent)); }
+.jf-tridents article.open { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.jf-tridents article h3 { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-2); font-size: var(--ui-size-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jf-tridents .tri-ico { flex: none; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); font: 700 .95em/1 var(--ui-font-display); color: var(--accent); }
+.jf-tridents article.locked { opacity: .7; }
+.jf-tridents article.locked .tri-ico { background: #050709; }
+.jf-tridents .tri-row { display: flex; gap: var(--ui-space-2); margin-bottom: var(--ui-space-1); }
+.jf-tridents .tri-row .de-tri { width: 30px; height: 30px; }
+.jf-tridents .tri-row .de-tri:not(.de-tri--won) { opacity: .4; }
+.jf-tridents article p { font-size: var(--ui-size-label); line-height: 1.4; margin: 0; color: var(--ui-ink-dim); }
+.jf-tridents article p b { color: var(--ui-ink); }
 .jf-achievements .challenges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--ui-space-2); text-align: left; }
 .jf-achievements article.ui-panel { padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: var(--ui-glass); box-shadow: none; }
 .jf-achievements article.earned { border-color: var(--ui-mint); background: color-mix(in srgb, var(--ui-mint) 8%, transparent); }
@@ -648,6 +662,25 @@ export class UI {
     this.modal.querySelector('.btns button:not(:disabled)').focus({ preventScroll: true });
   }
 
+  // Trophies' Tridents (run.showTridents): each jelly type's three Tridents and the deepest it has won. items:
+  // [{ name, icon, accent, locked, open, best, tris (the three drawn, deep-end.js trident), earned }]
+  tridents(items, onBack) {
+    this._gen++;
+    const got = items.reduce((n, t) => n + t.earned, 0);
+    this.modal.innerHTML = `<section class="ui-panel jf-book jf-sheet jf-tridents" aria-label="Tridents">
+      <div class="jf-head"><div class="ui-header"><h2>${icon('trident')} Tridents</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div>
+      <p class="sub">${got}/${items.length * 3} earned · A full win at Depth 6, 12 or 18 earns that jelly type's Bronze, Silver or Gold. Kept on this device.</p></div>
+      <div class="jf-scroll"><div class="tri-grid">${items.map((t) => `<article class="ui-panel${t.locked ? ' locked' : ''}${t.open ? ' open' : ''}" style="--accent:${esc(t.accent)}">
+        <h3><span class="tri-ico" aria-hidden="true">${t.locked ? '?' : t.icon}</span>${esc(t.name)}</h3>
+        ${t.locked ? '<p>Not unlocked yet.</p>' : `<div class="tri-row">${t.tris}</div><p>${t.best ? `Best: <b>Depth ${t.best}</b>` : t.open ? 'Won at Depth 0. Its Deep End is open.' : 'Win the whole game with it to open its Deep End.'}</p>`}</article>`).join('')}</div></div>
+      <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
+    this.modal.hidden = false;
+    const back = () => { this.close(); onBack(); };
+    this.modal.onclick = (e) => { if (e.target.closest('button')) { sfx.tap(); back(); } };
+    this.keyHandler = (e) => { if (e.code === 'Escape') { e.preventDefault(); back(); } };
+    this.modal.querySelector('.btns button').focus({ preventScroll: true });
+  }
+
   // buttons: [{ label, onClick(values), go?, enter?, corner? }]; a corner one sits apart, top left (the beta bubble)
   // hold: ms the rows wait before they start arriving (a death lets its jelly finish drying out first)
   message(title, sub, rows, buttons, cls = '', hint = '', hold = 0) {
@@ -661,6 +694,11 @@ export class UI {
       ${buttons.map((b, i) => (b.corner ? `<button data-i="${i}" class="jf-beta">${b.label}</button>` : '')).join('')}</div>`;
     this.modal.hidden = false;
     this.tally(this.modal.firstElementChild);
+    // a row's sound (data-chime: an sfx name) plays as that row arrives (the Deep End's Trident rising, deep-end.js)
+    const gen = this._gen;
+    // (a golden award's reveal over it holds the row's moment, jf-hold, until it is dismissed)
+    const chime = (c, ms, held = false) => setTimeout(() => { if (this._gen !== gen || !c.isConnected) return; if (this.awardEl) chime(c, 200, true); else if (held) chime(c, 900); else sfx[c.dataset.chime]?.(); }, ms);
+    for (const c of this.modal.querySelectorAll('[data-chime]')) chime(c, (parseFloat(c.closest('[style*="--d"]')?.style.getPropertyValue('--d')) || 0) + 900);
     this.modal.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) { this.skipTally(); return; }
@@ -712,6 +750,7 @@ export class UI {
   // [{ name, need, face (a picture of your jelly wearing it), wear() }]. Wear it now puts it on.
   award(list) {
     this.awardEl?.remove();
+    this.modal.classList.toggle('jf-hold', !!list.length);
     if (!list.length) { this.awardEl = null; this._awardShown = 0; return; }
     const [a, ...rest] = list, el = document.createElement('div');
     el.className = a.jelly ? 'jf-award jelly' : 'jf-award';

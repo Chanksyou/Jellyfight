@@ -14,8 +14,8 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
-import { DeepEndSheet, deepShown } from './deep-end.js';
-import { chosenSet, depthOf } from './depth.js';
+import { DeepEndSheet, deepShown, trident } from './deep-end.js';
+import { bestTrident, chosenSet, depthOf, depthRecords, TRIDENT_NAMES } from './depth.js';
 import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
 const VIEWS = 8;   // views of the jelly that make one full turn: the portrait fades from one to the next
@@ -113,6 +113,14 @@ body.calm #type-pick .tp-tile:hover, body.calm #type-pick .tp-tile:active { tran
 #type-pick .tp-pip-fav { top: 4px; right: 4px; color: var(--ui-gold); }
 #type-pick .tp-pip-fav .ui-icon { fill: currentColor; }
 #type-pick .tp-pip-lock { bottom: 4px; right: 4px; color: var(--ui-ink); }
+/* the best Trident this type has won (deep-end.js trident: the same drawing and metal everywhere) */
+#type-pick .tp-pip-tri { bottom: 4px; left: 4px; width: 30px; height: 30px; }
+#type-pick .tp-pip-tri .de-tri { width: 22px; height: 22px; }
+/* the Spotlight's best Depth beside the name, with that Trident */
+#type-pick .tp-best { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
+#type-pick .tp-best .de-tri { width: 24px; height: 24px; }
+#type-pick .tp-best b { color: var(--ui-ink); font-weight: 600; }
+#type-pick .tp-best[hidden] { display: none; }
 #type-pick .tp-pip[hidden] { display: none; }
 #type-pick .tp-pip-new { top: 4px; left: 4px; width: auto; height: 20px; padding: 0 7px; border-radius: var(--ui-radius-pill); background: var(--ui-mint); color: #04201c; font: 800 12px/20px var(--ui-font-text); letter-spacing: .06em; text-transform: uppercase; }
 #type-pick .tp-random .tp-thumb { display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--ui-gold) 26%, transparent), var(--ui-deep) 74%); color: var(--ui-gold); }
@@ -198,6 +206,7 @@ export class TypePicker {
         <section class="tp-spot ui-panel" aria-live="polite">
           <div class="tp-spot-head">
             <h3 class="ui-title tp-name"></h3>
+            <span class="tp-best" role="img" hidden></span>
             <button type="button" class="ui-btn ui-btn--icon tp-fav" aria-label="Favorite" aria-pressed="false">${icon('star')}</button>
           </div>
           <div class="tp-body">
@@ -230,6 +239,7 @@ export class TypePicker {
     this.back = root.querySelector('.tp-back');
     this.spot = root.querySelector('.tp-spot');
     this.nameEl = root.querySelector('.tp-name');
+    this.bestEl = root.querySelector('.tp-best');
     this.favBtn = root.querySelector('.tp-fav');
     this.spotArt = root.querySelector('.tp-spot .tp-art');
     this.spotImgs = [...this.spotArt.querySelectorAll('img')];
@@ -270,6 +280,7 @@ export class TypePicker {
         <span class="tp-pip tp-pip-fav" hidden aria-hidden="true">${icon('star')}</span>
         <span class="tp-pip tp-pip-lock" hidden aria-hidden="true">${icon('lock')}</span>
         <span class="tp-pip tp-pip-new" hidden aria-hidden="true">New</span>
+        <span class="tp-pip tp-pip-tri" hidden aria-hidden="true"></span>
         <span class="tp-mark" aria-hidden="true">?</span>
       </div>
       <span class="tp-tile-name">${esc(S.lock ? S.name : shortName(S.name))}</span>
@@ -294,7 +305,10 @@ export class TypePicker {
     for (const id of this.order) {
       const i = this.ids.indexOf(id), t = this.tiles[i], S = typeShown(id), lock = !!S.lock;
       t.classList.toggle('locked', lock);
-      t.setAttribute('aria-label', lock ? `Locked jelly: ${S.lock.goal}` : S.name);
+      const tri = lock ? null : bestTrident(id), pip = t.querySelector('.tp-pip-tri');
+      t.setAttribute('aria-label', lock ? `Locked jelly: ${S.lock.goal}` : tri ? `${S.name}, ${TRIDENT_NAMES[tri]}` : S.name);
+      pip.hidden = !tri;
+      if (tri && pip.dataset.k !== tri) { pip.dataset.k = tri; pip.innerHTML = trident(tri, true); }
       t.style.setProperty('--tile-accent', lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'));
       t.querySelector('.tp-tile-name').textContent = lock ? S.name : shortName(S.name);
       t.style.setProperty('--mark', S.mark);
@@ -533,6 +547,11 @@ export class TypePicker {
     P.about.textContent = S.about;
     P.play.hidden = !!lock;
     this.showDeep(id);
+    // the deepest this type has won, with its best Trident (nothing until it has won deeper than Depth 0)
+    const rec = lock ? null : depthRecords()[id], tri = rec && bestTrident(id);
+    this.bestEl.hidden = !rec?.best;
+    this.bestEl.innerHTML = rec?.best ? `${tri ? trident(tri, true) : ''}<span>Best: <b>Depth ${rec.best}</b></span>` : '';
+    this.bestEl.setAttribute('aria-label', rec?.best ? `${tri ? `${TRIDENT_NAMES[tri]}. ` : ''}Best: Depth ${rec.best}` : '');
     P.goal.hidden = !lock;
     P.goal.textContent = !lock ? '' : lock.need > 1 ? `${lock.goal}: ${lock.have}/${lock.need}` : lock.goal;
     P.goal.style.setProperty('--p', `${Math.round(lockProgress(lock) * 100)}%`);

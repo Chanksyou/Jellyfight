@@ -1106,6 +1106,12 @@ export const sfx = {
     [0, 4, 7, 12, 16].forEach((s, i) => { const f = 392 * Math.pow(2, s / 12); tone('triangle', f, f, 0.9, 0.06, i * 0.08); });
     noise(7000, 1, 1.1, 0.035, 'highpass', 0.3);
   },
+  // a Trident earned (the Deep End's win-screen moment): one low, warm bell in the golden-award family, a fifth and an octave over it, and a soft shimmer
+  trident() {
+    if (!ready()) return;
+    [[0, 0.5], [7, 0.3], [12, 0.22]].forEach(([s, v], i) => { const f = 147 * Math.pow(2, s / 12); tone('triangle', f, f, 1.6, 0.09 * v * 2, i * 0.04); tone('sine', f * 2, f * 2, 1.1, 0.03 * v * 2, i * 0.04); });
+    noise(5200, 1, 0.9, 0.018, 'highpass', 0.12);
+  },
   stamp() { if (!ready()) return; tone('sine', 140, 50, 0.3, 0.3); noise(500, 1, 0.12, 0.12, 'lowpass'); },
   // a treasure chest, in two beats (pickups.js): it strains with a wooden creak while it
   // shakes, then the lid pops with a thump and a little jingle. kind 1 (an Elite's chest)

@@ -42,7 +42,8 @@ import { Bubbles } from './bubbles.js';
 import { rollChance } from './chance.js';
 import { RoomTreasure, XpDrops } from './pickups.js';
 import { FirstRun, markPlayed, deathHint } from './first-run.js';
-import { cleanSet, deepWin, depthOf, runPressures, TRIDENT_NAMES } from './depth.js';
+import { cleanSet, deepWin, depthOf, depthRecords, runPressures, TRIDENTS, TRIDENT_NAMES } from './depth.js';
+import { trident, tridentRise } from './deep-end.js';
 import { juice } from './juice.js';
 import { sfx, calm, wantPacks } from './sfx.js';
 import { soundOf } from './surfaces.js';
@@ -2721,12 +2722,12 @@ export class Run {
         : { taken: ' <small>· that name is already in use; choose another</small>', slow: ' <small>· please wait 15 s and try again</small>', lower: ' <small>· not posted: your best on the board is higher</small>', unverified: ' <small>· not posted: this run couldn\'t be checked</small>', readonly: ' <small>· view-only here, not posted</small>' }[result.why] || ' <small>· couldn\'t post, try again</small>';
       // the first time it's shown, its numbers count up (ui.js tally): the score, the Pearls going into your bank, each part
       const n = (v, pre = '', from = 0) => (result ? pre + v.toLocaleString() : counter(v, pre, from)), banked = bank().pearls;
-      const firstClear = DW?.pearls ? ` · ${DW.pearls} for first clear of Depth ${DW.from === DW.to ? DW.to : `${DW.from} to ${DW.to}`}` : '';
+      const firstClear = DW?.pearls ? [['First clear', `+${DW.pearls} <small>· Depth ${DW.from === DW.to ? DW.to : `${DW.from} to ${DW.to}`}</small>`]] : [];   // its own row: on a phone it cut off the Pearls line
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
-        ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all${firstClear}</small>`]]),
+        ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`], ...firstClear]),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
-      if (DW?.tridents.length) rows.unshift([`<span style="color:var(--trident-${DW.tridents.at(-1)})">${icon('trident')}</span> Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
+      if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
       if (DW?.opened) rows.unshift([`<span style="color:var(--ui-mint)">${icon('trident')}</span> The Deep End`, `<b>open for ${jellyName}</b>`]);
       if (earned.length || types.length) rows.unshift([`${icon('star')} Unlocked`, `<b>${[...types, ...earned.map((a) => a.name)].map(esc).join(', ')}</b>`]);
       if (this.newAchievements.length) rows.unshift([`${icon('medal')} Achievements earned`, this.newAchievements.map(a => esc(a.name)).join(', ')]);
@@ -2936,6 +2937,17 @@ export class Run {
     const earned = earnedAchievements();
     this.ui.achievements(ACHIEVEMENTS.map(a => ({ ...a, text: a.typesText || a.text, earned: earned[a.id] })), back,
       () => this.showAchievementBoard(() => this.showAchievements(back)));
+  }
+
+  // Trophies' Tridents: every jelly type in roster order, its three Tridents and the deepest it has won (depth.js)
+  showTridents(back) {
+    this.endView = 'tridents';
+    const rec = depthRecords();
+    this.ui.tridents(Object.keys(CONTENT.jellies).map((id) => {
+      const S = typeShown(id), r = rec[id], got = r?.tridents || {};
+      return { name: S.name, icon: CONTENT.jellies[id].icon, accent: S.lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), locked: !!S.lock, open: !!r, best: r?.best || 0,
+        tris: TRIDENTS.map((k) => trident(k, !!got[k])).join(''), earned: TRIDENTS.filter((k) => got[k]).length };
+    }), back);
   }
 
   async showAchievementBoard(back, entry = null) {

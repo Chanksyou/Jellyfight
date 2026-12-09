@@ -21,7 +21,40 @@ export const deepShown = (jelly) => picksType() && !easyChosen() && deepOpen(jel
 
 // the trident drawn solid (earned) or as an outline (still to earn), in its metal's colour
 const TRI = '<path d="M12 2l2.2 3.6H13V13h3.2c1 0 1.8-.8 1.8-1.8V7.4h-1.3L19 4l2.3 3.4H20v3.8A3.8 3.8 0 0 1 16.2 15H13v7h-2v-7H7.8A3.8 3.8 0 0 1 4 11.2V7.4H2.7L5 4l2.3 3.4H6v3.8c0 1 .8 1.8 1.8 1.8H11V5.6H9.8z"/>';
-export const trident = (kind, solid, style = '') => `<svg class="de-tri${solid ? ' de-tri--won' : ''}" style="--metal:var(--trident-${kind});${style}" viewBox="0 0 24 24" aria-hidden="true">${TRI}</svg>`;
+// Everywhere a Trident shows (the sheet, a roster tile, the Spotlight, Trophies, the win screen) it is this drawing in the
+// same metal, so Gold on Fire Jelly looks the same in all of them. Its look is page-wide (TRI_CSS), added on first use.
+export const trident = (kind, solid, style = '') => { triStyle(); return `<svg class="de-tri${solid ? ' de-tri--won' : ''}" style="--metal:var(--trident-${kind});${style}" viewBox="0 0 24 24" aria-hidden="true">${TRI}</svg>`; };
+// The win screen's moment (run.js endRun): each newly earned Trident rises through a column of bubbles into its row and
+// glows once as it settles, with one low chime (ui.js message plays data-chime as the row arrives). A tap that skips the
+// score's count-up skips it too; Reduce effects: it fades in, nothing moves.
+export const tridentRise = (kinds) => `<span class="de-rise" data-chime="trident">${kinds.map((k, i) => `<span class="de-rise-one" style="--k:${i}">${trident(k, true)}</span>`).join('')}${[18, 46, 30, 64, 8, 54].map((x, i) => `<i style="--x:${x}%;--b:${i}"></i>`).join('')}</span>`;
+const TRI_CSS = `
+.de-tri { fill: none; stroke: var(--metal); stroke-width: 1.1; opacity: .75; }
+.de-tri--won { fill: var(--metal); stroke: none; opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--metal) 66%, transparent)); }
+.de-rise { position: relative; display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 4px; }
+.de-rise-one { position: relative; display: grid; animation: de-rise 1.2s var(--ui-ease-arrive) calc(var(--d, 0ms) + 120ms + var(--k) * 140ms) backwards; }
+.de-rise-one::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ui-gold) 55%, transparent), transparent 65%); opacity: 0;
+  animation: de-glow 1.4s var(--ui-ease-settle) calc(var(--d, 0ms) + 1000ms + var(--k) * 140ms); pointer-events: none; }
+.de-rise .de-tri { width: 26px; height: 26px; }
+.de-rise i { position: absolute; left: var(--x); bottom: -4px; width: 5px; height: 5px; border-radius: 50%; border: 1px solid #c9fff4cc; box-sizing: border-box; opacity: 0;
+  animation: de-bub 1.1s var(--ui-ease-settle) calc(var(--d, 0ms) + var(--b) * 90ms); pointer-events: none; }
+.de-rise i:nth-of-type(even) { width: 3px; height: 3px; }
+@keyframes de-rise { 0% { transform: translateY(46px) scale(.7); opacity: 0; } 55% { opacity: 1; } 80% { transform: translateY(-3px) scale(1.04); } 100% { transform: none; } }
+@keyframes de-bub { 0% { transform: translateY(30px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-26px); opacity: 0; } }
+@keyframes de-glow { 0%, 100% { opacity: 0; transform: scale(.6); } 35% { opacity: 1; transform: scale(1); } }
+@keyframes de-fade { from { opacity: 0; } }
+.jf-hold .de-rise-one, .jf-hold .de-rise-one::before, .jf-hold .de-rise i { animation-play-state: paused; }
+.jf-done .de-rise-one, .jf-done .de-rise-one::before, .jf-done .de-rise i { animation: none; }
+body.calm .de-rise i, body.calm .de-rise-one::before { display: none; }
+body.calm .de-rise-one { animation-name: de-fade; }
+@media (prefers-reduced-motion: reduce) { .de-rise i, .de-rise-one::before { display: none; } .de-rise-one { animation-name: de-fade; } }
+`;
+function triStyle() {
+  if (typeof document === 'undefined' || document.getElementById('de-tri-css')) return;
+  const s = document.createElement('style');
+  s.id = 'de-tri-css'; s.textContent = TRI_CSS;
+  document.head.appendChild(s);
+}
 const JELLY = '<svg class="de-me" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0c0 1.1-.9 1.6-2 1.6H6c-1.1 0-2-.5-2-1.6z"/><path class="de-me-arms" d="M7.5 15c0 2-1 2.5-1 4.5M12 15c0 2.5 1 3 0 6M16.5 15c0 2 1 2.5 1 4.5"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/></svg>';
 const METAL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 
@@ -50,8 +83,6 @@ const CSS = `
 #deep-end .de-pill { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ui-gold) 12%, transparent); border: 1px solid color-mix(in srgb, var(--ui-gold) 33%, transparent); color: var(--ui-gold); font: 600 12.5px var(--ui-font-text); white-space: nowrap; }
 #deep-end .de-next { display: flex; align-items: center; gap: 5px; font: 500 12.5px var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
 #deep-end .de-next .de-tri { width: 16px; height: 16px; }
-#deep-end .de-tri { fill: none; stroke: var(--metal); stroke-width: 1.1; opacity: .75; }
-#deep-end .de-tri--won { fill: var(--metal); stroke: none; opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--metal) 66%, transparent)); }
 #deep-end main { flex: 1; display: flex; gap: 10px; min-height: 0; margin: 4px 0; }
 #deep-end .de-line { position: relative; width: 56px; flex: none; }
 #deep-end .de-track { position: absolute; left: 24px; top: 14px; bottom: 14px; width: 2px; border-radius: 2px; background: linear-gradient(#b4ecff66, #b4ecff22); }

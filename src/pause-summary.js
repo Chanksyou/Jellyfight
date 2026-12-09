@@ -42,6 +42,14 @@ export function statTiles(run) {
 // every stat tile's number as it stands, so the next pause can tell which ones moved
 export const statSnapshot = (run) => Object.fromEntries(statTiles(run).map((t) => [t.k, +t.n.toFixed(4)]));
 
+// a Deep run's Depth and the Pressures chosen for it, on one line, so the player can check what they picked (Depth 0: nothing)
+function deepLine(run) {
+  if (!run.depth) return '';
+  // each Pressure as its icon and rank (names would not fit a phone's line); the names are its label and tooltip
+  const on = CONTENT.pressures.filter((p) => run.pressures?.[p.id]), names = on.map((p) => `${p.name}${p.ranks.length > 1 ? ` ${run.pressures[p.id]}` : ''}`).join(', ');
+  return `<div class="pz-deep" role="img" aria-label="${esc(`Depth ${run.depth}: ${names}`)}" title="${esc(names)}">${icon('trident')}<b>Depth ${run.depth}</b><span>${on.map((p) => `<i>${p.icon}${p.ranks.length > 1 ? `<sub>${run.pressures[p.id]}</sub>` : ''}</i>`).join('')}</span></div>`;
+}
+
 // seen: statSnapshot from the last pause of this run (null the first time): a tile whose number moved since gets a pulse
 export function sheetHtml(run, { face = '', name = 'Jelly', seen = null } = {}) {
   const S = run.S, max = Math.ceil(S.health), hp = Math.max(0, Math.min(max, Math.ceil(run.health)));
@@ -60,6 +68,7 @@ export function sheetHtml(run, { face = '', name = 'Jelly', seen = null } = {}) 
       <div class="pz-vitals">
         <div class="pz-name">${esc(name)}</div>
         <div class="ui-bar ui-bar--tall" data-kind="health" style="--value:${(hp / max).toFixed(3)}"><i></i><span>${hp} / ${max} Health</span></div>
+        ${deepLine(run)}
         <div class="pz-xp"><div class="ui-bar" data-kind="xp" style="--value:${(xp / need).toFixed(3)}"><i></i></div><span>${Math.max(0, Math.ceil(need - xp))} XP to Level ${run.level + 1}</span></div>
       </div>
     </div>
