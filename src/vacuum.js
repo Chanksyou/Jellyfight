@@ -9,8 +9,8 @@
 //             alternating floor level and jump height
 //   flies     its light flashes purple, then it launches 4 lanternflies out of the bin in high
 //             arcs (a ring marks each landing) and raises a shield: it can't be hurt until all
-//             4 are dead (a purple dome, with a tether to each fly; it gives up after 30 s).
-//             Twice a fight at most.
+//             are dead (a purple dome, with a tether to each fly; it gives up after 30 s).
+//             Once a fight (max=); its Bad Night (the Deep End) sends 6 and raises it twice.
 // Below 50% health it enrages: it stops and shudders, its light strobing red, sparks and dust
 // flying, a siren and ENRAGED!, then does everything twice as fast (orange light), with the spin
 // and an extra cockroach in each dump.
@@ -60,6 +60,8 @@ function vacuumTopTex() {
   return t;
 }
 
+const TETHERS = 8;   // the shield's tether lines: one to each fly, up to 8 (a Bad Night's 6 fit)
+
 export class Vacuum {
   static bugs = ['roach', 'lanternfly'];   // what it calls in (run.js stageBugs warms them at load)
   constructor(scene, enemies, fx, arena, world) {
@@ -81,7 +83,7 @@ export class Vacuum {
     this.shots = [];
     this.guards = [];         // the lanternflies holding up its shield
     this.shieldT = 0;
-    this.shields = 0;         // fly shields raised so far: two at most
+    this.shields = 0;         // fly shields raised so far: flies max= at most
     this.enrageT = 0;         // the enrage animation, when it drops below half health
     this.kick = 0;            // its body answering its own attack: rears up and squashes, decaying
 
@@ -193,7 +195,7 @@ export class Vacuum {
     this.dome.renderOrder = 4;
     this.dome.visible = false;
     scene.add(this.dome);
-    this.tethers = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3), 3)),
+    this.tethers = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(TETHERS * 2 * 3), 3)),
       new THREE.LineBasicMaterial({ color: hostile('vacuum'), transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
     this.tethers.frustumCulled = false;
     this.tethers.visible = false;
@@ -564,13 +566,13 @@ export class Vacuum {
     m.material.opacity = k < 1 ? 1 - k * k : 0;
   }
 
-  // 4 lanternflies leap out of the bin in high arcs, landing around it (the leap word's own
+  // the lanternflies (flies count=) leap out of the bin in high arcs, landing around it (the leap word's own
   // landing rings warn where), and the shield goes up until they're all dead
   launch() {
     const p = this.holder.position, a = this.arena;
     this.guards = [];
-    for (let k = 0; k < this.def.skills.flies.count; k++) {
-      const ang = this.heading + Math.PI / 4 + (k * Math.PI) / 2;
+    for (let k = 0, n = Math.min(TETHERS, this.def.skills.flies.count); k < n; k++) {
+      const ang = this.heading + Math.PI / 4 + (k * Math.PI * 2) / n;   // spread evenly, however many
       const d = 0.32 + Math.random() * 0.06;
       const at = new THREE.Vector3(
         THREE.MathUtils.clamp(p.x + Math.sin(ang) * d, a.arenaMin[0] + 0.05, a.arenaMax[0] - 0.05), p.y,
@@ -609,7 +611,7 @@ export class Vacuum {
     this.dome.scale.setScalar(this.r * 1.35);
     this.dome.material.opacity = 0.22 + 0.06 * Math.sin(this.t * 5) + this.domeFlash * 0.35;
     const A = this.tethers.geometry.attributes.position;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < TETHERS; k++) {
       const e = this.guards[k];
       const q = e ? e.pos : p;
       A.setXYZ(k * 2, p.x, p.y + 0.1, p.z);
@@ -663,7 +665,7 @@ export class Vacuum {
   pick() {
     const order = this.angry ? ATTACKS.angry : ATTACKS.calm;
     this.state = order[this.next++ % order.length];
-    if (this.state === 'flies' && (this.shielded || this.shields >= this.def.skills.flies.max)) this.state = order[this.next++ % order.length];   // one shield at a time, two a fight
+    if (this.state === 'flies' && (this.shielded || this.shields >= this.def.skills.flies.max)) this.state = order[this.next++ % order.length];   // one shield at a time, max= a fight
     const SK = this.def.skills;
     this.stateT = { charge: SK.charge.windup, suction: SK.suction.time, brushes: SK.brushes.time, dump: SK.dump.time, spin: SK.spin.time, flies: SK.flies.windup }[this.state];
     // every attack announces itself

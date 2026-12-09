@@ -224,16 +224,42 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
     need(n, ['hp', 'contact'], where);
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
     const skills = {};
+    let night = null;
     for (const s of n.children) {
+      if (s.name === 'bad-night') { if (night) throw new Error(`${file}:${s.line}: "${id}" has two bad-night blocks`); night = s; continue; }
       if (skills[s.name]) throw new Error(`${file}:${s.line}: "${id}" has two "${s.name}" blocks`);
       if (s.args.length || s.children.length) throw new Error(`${file}:${s.line}: "${id}" ${s.name} takes only key=number settings`);
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills, badNight: night && badNightOf(id, night, skills, file) };
   }
   return out;
 }
+
+// bad-night { skill key=number … }: the Deep End's Bad Night (content/pressures.kdl, word bad-night) for
+// one Boss. It names skills and keys the plain fight already has and may only raise them (more flies, one
+// more wave), never a windup, lock, tell, Warning or tracking time: those keep the fight readable
+// (docs/agents/attack-feel.md). Story bosses/bad-night-keeps-every-warning.
+const NIGHT_KEEPS = /windup|lock|tell|warn|track/i;
+function badNightOf(id, n, skills, file) {
+  const out = {};
+  for (const s of n.children) {
+    const at = `${file}:${s.line}: "${id}" bad-night ${s.name}`;
+    if (!skills[s.name]) throw new Error(`${at}: the plain fight has no "${s.name}" block to raise`);
+    if (s.args.length || s.children.length || out[s.name]) throw new Error(`${at} takes only key=number settings, once`);
+    for (const [k, v] of Object.entries(s.props)) {
+      if (NIGHT_KEEPS.test(k)) throw new Error(`${at} ${k}=: a Bad Night never changes a windup, lock, tell, Warning or tracking time`);
+      if (typeof v !== 'number' || typeof skills[s.name][k] !== 'number') throw new Error(`${at} ${k}= must be a number the plain fight has`);
+      if (v < skills[s.name][k]) throw new Error(`${at} ${k}=${v}: a Bad Night only raises (the plain fight has ${skills[s.name][k]})`);
+    }
+    out[s.name] = { ...s.props };
+  }
+  return out;
+}
+// A Boss's numbers for a Bad Night: its own, with the bad-night block's raised ones over them (a copy, so
+// the plain fight's numbers never change)
+export const withBadNight = (def) => ({ ...def, skills: Object.fromEntries(Object.entries(def.skills).map(([s, v]) => [s, { ...v, ...def.badNight?.[s] }])) });
 
 const needProps = (node, keys, where, label) => { for (const k of keys) if (typeof node.props[k] !== 'number') throw new Error(`${where}: ${label} needs a number for ${k}=`); };
 
@@ -261,7 +287,9 @@ export function compileElites(nodes, file = 'content/elites.kdl') {
     if (n.props.angry !== undefined && typeof n.props.angry !== 'number') throw new Error(`${where}: "${id}" angry= must be a number`);
     if (n.props.step !== undefined && typeof n.props.step !== 'number') throw new Error(`${where}: "${id}" step= must be a number`);
     const skills = {};
+    let night = null;
     for (const s of n.children) {
+      if (s.name === 'bad-night') { if (night) throw new Error(`${file}:${s.line}: "${id}" has two bad-night blocks`); night = s; continue; }
       if (skills[s.name]) throw new Error(`${file}:${s.line}: "${id}" has two "${s.name}" blocks`);
       if (s.args.length || s.children.length) throw new Error(`${file}:${s.line}: "${id}" ${s.name} takes only key=number settings`);
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
@@ -487,7 +515,7 @@ export function recompileContent() {
   for (const id of Object.keys(CONTENT.bosses)) if (!bosses[id]) delete CONTENT.bosses[id];
   for (const [id, b] of Object.entries(bosses)) {
     const cur = CONTENT.bosses[id] || (CONTENT.bosses[id] = { skills: {} });
-    cur.id = b.id; cur.name = b.name; cur.hp = b.hp; cur.contact = b.contact;
+    cur.id = b.id; cur.name = b.name; cur.hp = b.hp; cur.contact = b.contact; cur.badNight = b.badNight;
     for (const s of Object.keys(cur.skills)) if (!b.skills[s]) delete cur.skills[s];
     for (const [s, vals] of Object.entries(b.skills)) Object.assign(cur.skills[s] || (cur.skills[s] = {}), vals);
   }

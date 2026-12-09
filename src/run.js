@@ -12,7 +12,7 @@ import { Clog } from './clog.js';
 import { Shark } from './shark.js';
 import { Encore } from './encore.js';
 import { TYPES } from './enemies.js';
-import { CONTENT, compileMods, isRemoved } from './content.js';
+import { CONTENT, compileMods, isRemoved, withBadNight } from './content.js';
 import { NEST } from './critters.js';
 import { Gadgets } from './gadgets.js';
 import { Adornments } from './adornments.js';
@@ -2517,6 +2517,7 @@ export class Run {
       this.tpc.snapTo(P.position);
       this.tpc.yaw = -Math.PI / 2 + Math.PI;
       this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness });
+      if (this.mods.badNight.includes(this.boss.def?.id)) this.boss.def = withBadNight(this.boss.def);   // bad-night (a Pressure): its raised numbers, read fresh each attack
       this.boss.maxHp = this.boss.hp = Math.round(this.boss.maxHp * (B.hpScale ?? this.stage.bossHp ?? 1) * this.mods.bossHealth);   // boss-health (a Pressure)
       // a boss with its own fight view (the shark: back and up, to keep it and the bed in frame), or a
       // stage that asks (B.faceBoss: act 4's arena), turns you to face it; with a view, the camera

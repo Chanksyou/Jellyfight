@@ -83,6 +83,7 @@ function entryFields(where, node, registry, skip = []) {
   for (const k of Object.keys(node.props)) if (isNum(node.props[k]) && !skip.includes(k)) out.push(leaf(where, k, node.props, k, OWN_HINTS[k] || ''));
   for (const c of node.children) {
     if (c.name === 'level') for (const w of c.children) wordFields(where, w, registry, `Lv${c.args[0]} · `, out);
+    else if (c.name === 'bad-night') for (const w of c.children) wordFields(where, w, registry, 'Bad Night · ', out);   // a Boss's Deep End numbers
     else wordFields(where, c, registry, '', out);
   }
   return out;

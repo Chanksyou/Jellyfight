@@ -10,6 +10,10 @@
 //   dmg      Health per hit (suction and acid pour it on: per second)
 //   speed    m/s                 slow     seconds you stay tangled/slowed
 //   at       the Health fraction that trips it (enrage, the Clog's acid)
+//
+//   bad-night { skill key=number … }   its Bad Night (the Deep End's Pressure, content/pressures.kdl):
+//            numbers over the plain ones for a Deep run that picks it. Only raises keys the plain
+//            fight has; never a windup, lock, tell, Warning or tracking time (src/content.js checks).
 
 boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 {
     chase   time=2.6 speed=0.3
@@ -21,6 +25,9 @@ boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 {
     spin    time=3 every=0.18 speed=0.9 dmg=3
     flies   windup=1.0 count=4 shield=30 max=1
     enrage  at=0.5 pace=2
+    bad-night {
+        flies count=6 max=2
+    }
 }
 
 boss "clog" name="The Clog" icon="🚽" hp=1500 contact=3 {
