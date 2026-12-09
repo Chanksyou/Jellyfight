@@ -9,6 +9,7 @@ The owner confirmed the names on Dec 9: **Depth** is Heat, a **Pressure** is a P
 - Depth pays more score and more Pearls, and nothing else: no unlocks, no permanent upgrades.
 - Medals are bronze, silver and gold, per jelly type, cosmetic only.
 - A jelly type has no Deep End until that type has won the whole game (all four Bosses).
+- Easy mode cannot be used for any Depth run (owner, Dec 9).
 - Depth 0 is the complete game. A new player never meets the system, and a player who has it can ignore it forever.
 
 ## What the brief says that is no longer true (v386 to v896)
@@ -107,7 +108,7 @@ Launch total: 10 Pressures, 19 ranks, Depth 22. Three new words, each a single m
 
 **Phase 4 candidates (each needs a check first):** Rotten Luck (`stat luck -15 / -30`; `luckWeights` already floors at zero), Big Ones (a share of bugs come out as the tough variant `enemies.spawn(…, elite)` already builds, which nothing in the waves rolls today: a new `tough-bugs chance` word).
 
-**Easy mode and dev runs.** The Deep End is hidden while Easy mode is on, and an Easy win does not open it: the reward is score, and an Easy score is never posted. A dev run can set Pressures from the dev panel for testing and records nothing.
+**Easy mode and dev runs.** Easy mode cannot be used for any Depth run (the owner's rule). While Easy mode is on, the chip and the sheet are hidden and the run starts at Depth 0 whatever that type's saved Pressures are; the saved choice is kept for when Easy is turned off. The run also checks it as it starts: a run never has both `easy` and Pressures, so no route (a resumed run, an edited save, the death screen's Easy offer) can combine them. An Easy win does not open the Deep End: the reward is score, and an Easy score is never posted. A dev run can set Pressures from the dev panel for testing and records nothing.
 
 ## 4. Tridents: thresholds and display
 
@@ -228,7 +229,7 @@ Each phase's stories pass before the next starts. Nothing is player-visible unti
 | Phase | Pull requests | What | Stories that gate it | Needs the owner? |
 |---|---|---|---|---|
 | 0 | 1 (docs) | This note | none | no (names confirmed) |
-| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
+| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/never-with-easy` (with Easy mode on and Pressures saved, the run starts with no Pressures and Depth 0, and its mods equal a plain Easy run's); `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
 | 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `depth/reveal-steps`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no |
 | 3 Board | 1 | Worker: `depth` and `pressures` in the run log, `checkRun`, `deep_board`, the board switch. Until it ships, a Deep run's summary says its score is not on the board. | `tests/` Worker tests for `checkRun` (a wrong Depth, changed Pressures between acts, a score that is not base × bonus are all refused; a Depth 0 run checks exactly as today); `board/deep-switch-hidden-without-a-win` | no |
 | 4 More Pressures | 1 | Rotten Luck, Big Ones, and threshold or cost tunes from real runs. | a `words/` story for each new word; the Phase 1 guards cover the rest | no |
@@ -245,7 +246,7 @@ Total: 11 pull requests, 7 of them buildable now (Phases 0 to 4).
 Defaults are what gets built unless the owner says otherwise.
 
 1. **The names: decided.** The Deep End, Depth, Pressure, Trident (owner, Dec 9).
-2. **An Easy win does not open the Deep End** (default). The other reading of "the same bar as Achievements" is that it does, since Achievements do not check Easy today.
+2. **An Easy win does not open the Deep End** (default; it follows from the owner's rule that Easy mode and Depth never mix). Achievements do not check Easy today.
 3. **Wins from before this ships:** default is the one run in `jellyrun.best`. Alternative: also ask the board for this Season's won rows for the player, once.
 4. **Trident thresholds 4 / 8 / 12.** Guesses until played.
 5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
