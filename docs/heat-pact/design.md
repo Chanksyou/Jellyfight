@@ -58,14 +58,14 @@ None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any 
 |---|---|
 | none yet | Hard Backs, Sore Spots, Lean Pickings, No Take-Backs |
 | 2 | + Quick Legs, Thin Skin |
-| 4 | + Tough Furniture, Short Hand |
+| 4 | + Tough Furniture, Short Hand, Brush-Off |
 | 6 | + Big Finish |
 | 8 (Phase 4) | + Rotten Luck, Big Ones |
 | 10 (Phase 5) | + Bad Night |
 
 Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet line: "More Pressures appear as you clear deeper." `from=` on each Pressure in content sets its step.
 
-**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (22 with the launch set, about 28 after Phase 4, about 38 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
+**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (25 with the launch set, about 31 after Phase 4, about 41 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
 
 ## 3. Pressures (the launch set)
 
@@ -87,6 +87,7 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
 |---|---|---|---|---|---|
 | Enemy | Hard Backs | 3 (1, 1, 1) | Bugs have 20 / 40 / 60% more Health. | the `hpScale` passed to `enemies.spawn` beside `stage.toughness` | new `bug-health times` |
 | Enemy | Sore Spots | 3 (1, 1, 1) | Hits take 20 / 40 / 60% more Health. | `mods.damageTaken` | existing `damage-taken` |
+| Enemy | Brush-Off | 2 (1, 2) | Every bug shrugs off the first 1 / 2 hits. Not Elites or the Boss. | a count of blocked hits on each bug as it comes out (`enemies.spawn`) | new `bug-guard count` |
 | Enemy | Quick Legs | 2 (2, 2) | Bugs move 10 / 20% faster. Not Elites or the Boss. | `mods.bugSpeed` | existing `bug-speed` |
 | Economy | Lean Pickings | 2 (1, 1) | Bugs drop 15 / 30% less XP. | `mods.xpMult` | existing `xp-mult` |
 | Player | Thin Skin | 2 (1, 2) | 15 / 30% less max Health. | `mods.stats.pct.health` | existing `stat health -15 percent=#true` |
@@ -95,13 +96,21 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
 | Structure | Tough Furniture | 2 (1, 1) | Elites have 25 / 50% more Health. | `elites.hpScale` beside `stage.eliteHp` | new `elite-health times` |
 | Boss (numbers only) | Big Finish | 2 (1, 1) | Bosses have 20 / 40% more Health. | the Boss's Health beside `stage.bossHp` | new `boss-health times` |
 
-Launch total: 9 Pressures, 17 ranks, Depth 22. Three new words, each a single multiplier with a `words/` story.
+Launch total: 10 Pressures, 19 ranks, Depth 25. Four new words with a `words/` story each: three single multipliers, and `bug-guard`.
 
-**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Gold at Depth 12 is a little over half the launch total, as Hades' last statue (32) is half its 64. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
+**Brush-Off (added by the owner, Dec 9; Hades' Damage Control).** Each bug comes out with 1 or 2 guards. A direct hit on a guarded bug does no damage and removes one guard; the hit still counts as a hit for everything else (a Burn, Chill, Poison stack or Signal it carries is applied, a pierce goes on). Damage over time neither removes a guard nor is blocked by one, so Fire and Poison are not locked out. What it must have before it ships:
+
+- **A tell.** A guarded bug shows it (a thin pale shell, one ring per guard), and a blocked hit reads as blocked: the shell cracks off with its own small sound and a "Blocked" in place of a damage number. A hit that seems to do nothing with no tell would break the readability rule, so this Pressure is feedback work as well as a number and takes the nine-question audit in `docs/agents/attack-feel.md`.
+- **Phones.** The shell is instanced through `src/batch.js` with the bug, never a mesh or a light per bug.
+- **Who it skews against.** Slow, heavy hitters pay most (Prism 0.75 attacks a second, Ice 1.2), fast or multi-hit types least (Lightning's arcs, Tentacle's three lashes, Glitter's splash each remove a guard). That is the same skew Hades accepts, and why rank 2 costs 2.
+- **Never:** Elites, Bosses, a boss fight's summons counted as bugs is fine, a Nest is not guarded (it never moves and is already a tank).
+- Stories: `words/bug-guard` (a guarded roach takes no damage from the first hit and full damage from the next; a Burn tick neither removes the guard nor is blocked), and it joins `depth/each-pressure-moves-only-its-knob`.
+
+**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Gold at Depth 12 is about half the launch total, as Hades' last statue (32) is half its 64. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
 
 **How each Hades family maps, and where it does not:**
 
-- **Enemy buffs** map to Health, damage and speed (three Pressures); more bugs is left out on the owner's word. A side effect to accept and say: Sore Spots lowers Clean play, which the Depth bonus more than pays back.
+- **Enemy buffs** map to Health, damage, speed and blocked hits (four Pressures); more bugs is left out on the owner's word. A side effect to accept and say: Sore Spots lowers Clean play, which the Depth bonus more than pays back.
 - **Player nerfs** map to max Health and rerolls. Healing is left alone at launch: a "less healing" Pressure would need every heal source (regen, heal-on-kill, land-heal, crumbs, Shield refill) to pass one gate, and they do not today.
 - **Economic.** Pearls are the only currency, and the owner's rule is that Depth pays more of them, so a Pressure that cuts Pearls or raises look prices would fight the reward. There is no honest Pearl mapping. The in-run economy is XP, so Lean Pickings is the economic Pressure.
 - **Run structure** maps to card choices and Elite Health. Not at launch: fewer scheduled Treasures (it would make the "Everything Must Go" Achievement impossible) and Elite frequency (Elites are three fixed household objects an act, not a rate).
@@ -230,7 +239,7 @@ Each phase's stories pass before the next starts. Nothing is player-visible unti
 | Phase | Pull requests | What | Stories that gate it | Needs the owner? |
 |---|---|---|---|---|
 | 0 | 1 (docs) | This note | none | no (names confirmed) |
-| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/never-with-easy` (with Easy mode on and Pressures saved, the run starts with no Pressures and Depth 0, and its mods equal a plain Easy run's); `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
+| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/bug-guard`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/never-with-easy` (with Easy mode on and Pressures saved, the run starts with no Pressures and Depth 0, and its mods equal a plain Easy run's); `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
 | 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `depth/reveal-steps`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no |
 | 3 Board | 1 | Worker: `depth` and `pressures` in the run log, `checkRun`, `deep_board`, the board switch. Until it ships, a Deep run's summary says its score is not on the board. | `tests/` Worker tests for `checkRun` (a wrong Depth, changed Pressures between acts, a score that is not base × bonus are all refused; a Depth 0 run checks exactly as today); `board/deep-switch-hidden-without-a-win` | no |
 | 4 More Pressures | 1 | Rotten Luck, Big Ones, and threshold or cost tunes from real runs. | a `words/` story for each new word; the Phase 1 guards cover the rest | no |
