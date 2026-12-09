@@ -59,6 +59,7 @@ function buildTV(box, { screensaver = false } = {}) {
 // on the floor, floor-light.js screenColor). All in the screen's own shader; the clock is the ambient one, so it
 // holds still under Reduce effects.
 function idleScreen(mat) {
+  mat.userData.ownShader = true;   // the room's shader patch (baked-ao.js) leaves it alone
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { ambientOn: AMBIENT.uniforms.ambientOn, ambientTime: AMBIENT.uniforms.ambientTime,
       idleRate: { value: LOOK.num('floor-light-rate', 0.2094) }, idleGlow: { value: LOOK.num('floor-light-screen', 0.32) } });
@@ -327,7 +328,7 @@ function buildNightstand(box) {
   return g;
 }
 
-// Round bedroom air purifier: tapered lathe body, lower intake grille band, concentric top louvers & status LED (2 draws).
+// Round bedroom air purifier: tapered lathe body, slatted intake round a dark band, concentric top louvers over a grate & status LED (2 draws).
 function buildAirPurifier(box) {
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const g = new THREE.Group();
@@ -335,8 +336,13 @@ function buildAirPurifier(box) {
   const pts = [[0, 0], [r * 0.92, 0], [r, 0.015], [r, h * 0.5], [r * 0.94, h * 0.94], [r * 0.86, h], [r * 0.72, h], [r * 0.7, h - 0.02], [0, h - 0.02]].map(([x, y]) => new THREE.Vector2(x, y));
   const parts = [
     paint(new THREE.LatheGeometry(pts, 32).translate(0, bot, 0), 0xf2f0ec),
-    paint(new THREE.CylinderGeometry(r * 1.006, r * 1.006, h * 0.42, 32, 1, true).translate(0, bot + h * 0.25, 0), 0x3c3e44),
+    paint(new THREE.CylinderGeometry(r * 1.004, r * 1.004, h * 0.42, 32, 1, true).translate(0, bot + h * 0.25, 0), 0x2a2c31),
+    paint(new THREE.CylinderGeometry(r * 0.7, r * 0.7, 0.004, 32).translate(0, bot + h - 0.019, 0), 0x2a2c31),   // the dark grate under the louvers
   ];
+  for (let i = 0; i < 40; i++) {   // the intake: vertical slats standing proud of the dark band
+    const a = (i / 40) * Math.PI * 2;
+    parts.push(paint(new THREE.BoxGeometry(0.006, h * 0.4, 0.004).translate(0, 0, r * 1.012).rotateY(a).translate(0, bot + h * 0.25, 0), 0xe4e2dd));
+  }
   for (const k of [0.22, 0.44, 0.66])
     parts.push(paint(new THREE.TorusGeometry(r * k, 0.005, 6, 24).rotateX(Math.PI / 2).translate(0, bot + h - 0.01, 0), 0x303238));
   g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.42 })));
@@ -400,6 +406,182 @@ function buildFloorMirror(box) {
   return g;
 }
 
+// A surface from a grid: at(u, v) gives [x, y, z] for u, v in 0..1 (nu by nv cells), with smooth normals.
+// uvAt(u, v) gives the texture coordinate when the piece is textured.
+function sheet(nu, nv, at, uvAt = (u, v) => [u, v]) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { pos.push(...at(i / nu, j / nv)); uv.push(...uvAt(i / nu, j / nv)); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const shade = (geo, fn) => {   // multiply the painted colour by fn(x, y, z) per vertex
+  const p = geo.attributes.position, c = geo.attributes.color;
+  for (let i = 0; i < p.count; i++) { const k = fn(p.getX(i), p.getY(i), p.getZ(i)); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); }
+  return geo;
+};
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// The fluted dresser and changing station (act 3): carved flutes down five drawer fronts with shadow gaps and
+// gold bar pulls, an overhanging top on tapered legs, and a contoured changing pad: quilted foam that rises
+// into a rolled wall along both long sides, a blue liner in the dip and a folded muslin on it (2 draws).
+// The baked piece faces +z: its pulls are on the +z face.
+function buildDresser(box) {
+  const { min, max } = box, cx = (min.x + max.x) / 2, W = 0.74, D = 0.44, zc = min.z + 0.01 + D / 2, front = zc + D / 2;
+  const legH = 0.12, topY = 1.018, padY = topY + 0.022, WOOD = 0xe2c9a2, OAK = 0xc9a06a, BRASS = 0xd2a84e;
+  const wood = [
+    paint(new RoundedBoxGeometry(W, topY - legH, D, 1, 0.008).translate(cx, (topY + legH) / 2, zc), WOOD),               // carcass
+    paint(new RoundedBoxGeometry(W + 0.02, 0.022, D + 0.02, 1, 0.006).translate(cx, topY + 0.011, zc), OAK),             // overhanging top
+  ];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = new THREE.CylinderGeometry(0.016, 0.01, legH + 0.004, 12).rotateZ(-sx * 0.05).rotateX(sz * 0.05);
+    wood.push(paint(leg.translate(cx + sx * 0.33, legH / 2, zc + sz * 0.17), OAK));
+  }
+  // five drawer fronts, each a strip of rounded flutes standing 2 to 7 mm proud of the carcass, 3 mm shadow gaps between
+  const FLUTES = 30, rows = [[0.13, 0.297], [0.303, 0.467], [0.473, 0.637], [0.643, 0.807], [0.813, 1.0]];
+  for (const [y0, y1] of rows) {
+    const fw = (W - 0.016) / FLUTES, depth = (u) => 0.002 + 0.005 * Math.pow(Math.abs(Math.sin(Math.PI * u * FLUTES)), 0.5);
+    const f = sheet(FLUTES * 3, 1, (u, v) => [cx - W / 2 + 0.008 + u * (W - 0.016), y1 - v * (y1 - y0), front + depth(u)]);
+    wood.push(shade(paint(f, WOOD), (x) => 0.62 + 0.38 * Math.pow(Math.abs(Math.sin(Math.PI * ((x - cx + W / 2 - 0.008) / fw))), 0.7)));
+  }
+  // the changing pad: one sheet over its whole cross-section (back bottom, up and over the back roll, the dip,
+  // the front roll, down to the front bottom), ends rounded by easing the height to nothing in the last 2.5 cm
+  const PW = 0.76, PD = 0.46, R = 0.03, mid = 0.095, roll = 0.131;
+  const prof = [[-PD / 2, 0], [-PD / 2, roll - R]];
+  for (let k = 1; k <= 4; k++) { const a = Math.PI - (k / 4) * Math.PI; prof.push([-PD / 2 + R + R * Math.cos(a), roll - R + R * Math.sin(a)]); }
+  for (let k = 1; k <= 3; k++) { const t = k / 3; prof.push([-PD / 2 + 2 * R + t * 0.06, roll - R + (mid - roll + R) * smooth(0, 1, t)]); }
+  for (let k = 1; k <= 3; k++) prof.push([-PD / 2 + 2 * R + 0.06 + (k / 4) * (PD - 4 * R - 0.12), mid]);
+  const half = prof.length;
+  for (let k = half - 1; k >= 0; k--) prof.push([-prof[k][0], prof[k][1]]);
+  const endRound = (x) => { const d = PW / 2 - Math.abs(x); return d >= 0.025 ? 1 : Math.sqrt(Math.max(0, 1 - (1 - d / 0.025) ** 2)); };
+  const quilt = (x, z) => 0.0025 * Math.abs(Math.sin((x + z) * 38) * Math.sin((x - z) * 38));
+  const along = [0, 0.008, 0.025];
+  const xs = [...along, ...Array.from({ length: 13 }, (_, i) => 0.025 + (i + 1) * (PW - 0.05) / 14), ...along.map((d) => PW - d).reverse()].map((d) => d - PW / 2);
+  const pad = sheet(xs.length - 1, prof.length - 1, (u, v) => {
+    const x = xs[Math.round(u * (xs.length - 1))], [z, y] = prof[Math.round(v * (prof.length - 1))];
+    const flat = Math.abs(z) < PD / 2 - 2 * R - 0.05 && y > 0.09;
+    return [cx + x, padY + (y + (flat ? quilt(x, z) : 0)) * endRound(x), zc + z];
+  });
+  wood.push(shade(paint(pad, 0xf6f5f1), (x, y, z) => 0.86 + 0.14 * (1 - Math.abs(Math.sin((x - cx + z - zc) * 38) * Math.sin((x - cx - z + zc) * 38)) ** 0.3)));
+  // the blue liner lying in the dip, and a folded white muslin across it
+  const lx = cx + 0.04, lz = zc + 0.005;
+  wood.push(paint(sheet(8, 6, (u, v) => {
+    const x = lx - 0.25 + u * 0.5, z = lz - 0.15 + v * 0.3;
+    return [x, padY + mid + quilt(x - cx, z - zc) + 0.004, z];
+  }), 0x8fc0ea));
+  wood.push(paint(new THREE.BoxGeometry(0.46, 0.006, 0.06).translate(lx, padY + mid + 0.008, zc + 0.095), 0xf4f6f8));
+  const brass = [];
+  for (const [y0] of rows) {
+    const y = y0 + 0.105;
+    brass.push(paint(new THREE.CylinderGeometry(0.0055, 0.0055, 0.14, 8).rotateZ(Math.PI / 2).translate(cx, y, front + 0.022), BRASS));
+    for (const sx of [-1, 1]) brass.push(paint(new THREE.CylinderGeometry(0.0035, 0.0035, 0.02, 8).rotateX(Math.PI / 2).translate(cx + sx * 0.055, y, front + 0.012), BRASS));
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) brass.push(paint(new THREE.CylinderGeometry(0.0115, 0.011, 0.012, 12).translate(cx + sx * 0.33, 0.006, zc + sz * 0.17), BRASS));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(wood), std({ roughness: 0.7, metalness: 0.02 })), new THREE.Mesh(merge(brass), std({ roughness: 0.32, metalness: 0.85 })));
+  return g;
+}
+
+// The woven checkered vanity chair (act 3), as a barrel chair: one curved shell that is the back and both arms,
+// rolled over its top edge and highest at the back, in a basket-woven cream fabric with ochre diamonds; a plump seat
+// cushion inside it; four splayed light-wood legs (2 draws). The baked one faces -x: its back is on the +x side.
+function wovenChecks() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#f3ead2'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#d9a441';
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { x.save(); x.translate(i * 64 + 32, j * 64 + 32); x.rotate(Math.PI / 4); x.fillRect(-21, -21, 42, 42); x.restore(); }
+  for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) {   // the basket weave: 4 px cells alternating across and down
+    x.fillStyle = (i + j) % 2 ? 'rgba(80,50,10,0.06)' : 'rgba(255,255,255,0.06)';
+    x.fillRect(i * 4 + ((i + j) % 2 ? 0 : 1), j * 4 + ((i + j) % 2 ? 1 : 0), 3, 3);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+function buildVanityChair(box) {
+  const { min, max } = box, cx = (min.x + max.x) / 2 - 0.005, cz = (min.z + max.z) / 2, top = max.y;
+  const rx = max.x - cx - 0.002, rz = (max.z - min.z) / 2 - 0.004, T = 0.055, BOT = 0.4, TH = 3.84, TILE = 0.28;
+  const height = (a) => 0.6 + (top - 0.6) * Math.pow((1 + Math.cos(a)) / 2, 1.5);
+  // the closed cross-section of the shell, outward offset r and height: up the outside, over the roll, down the inside
+  const loop = [[0, 0], [0, 1]];
+  for (let k = 1; k < 7; k++) { const a = (k / 7) * Math.PI; loop.push([-T / 2 + (T / 2) * Math.cos(a), 1 + (T / 2) * Math.sin(a)]); }
+  loop.push([-T, 1], [-T, 0], [0, 0]);
+  const at = (u, v) => {
+    const a = (u - 0.5) * TH, [r, h] = loop[Math.round(v * (loop.length - 1))];
+    const n = new THREE.Vector2(Math.cos(a) / rx, Math.sin(a) / rz).normalize();
+    const y = h === 0 ? BOT : h >= 1 ? height(a) - T / 2 + (h - 1) : BOT + h * (height(a) - T / 2 - BOT);
+    return [cx + rx * Math.cos(a) + n.x * r, y, cz + rz * Math.sin(a) + n.y * r];
+  };
+  const shell = sheet(40, loop.length - 1, at, (u, v) => {
+    const [, h] = loop[Math.round(v * (loop.length - 1))], a = (u - 0.5) * TH;
+    return [(u * TH * (rx + rz) / 2) / TILE, (h >= 1 ? height(a) : BOT + h * (height(a) - BOT)) / TILE];
+  });
+  const caps = [];
+  for (const u of [0, 1]) {   // close each arm's end with a fan over its cross-section
+    const ring = loop.slice(0, -1).map((_, k) => at(u, k / (loop.length - 1)));
+    const c = ring.reduce((s, p) => s.map((x, i) => x + p[i] / ring.length), [0, 0, 0]);
+    const pos = [], uv = [];
+    for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; pos.push(...(u ? [...c, ...p, ...q] : [...c, ...q, ...p])); uv.push(0, 0, 0, 0, 0, 0); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    caps.push(g);
+  }
+  const shellMesh = new THREE.Mesh(merge([shell.toNonIndexed(), ...caps].map((g) => paint(g, 0xffffff))), std({ map: wovenChecks(), roughness: 0.92 }));
+  // the cushion: a rounded box puffed up in the middle, and the legs
+  const cushion = new RoundedBoxGeometry(rx * 2 - 0.07, 0.085, rz * 2 - 0.08, 3, 0.03);
+  { const p = cushion.attributes.position, sx = rx - 0.035, sz = rz - 0.04;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) + 0.014 * (1 - (p.getX(i) / sx) ** 2) * (1 - (p.getZ(i) / sz) ** 2));
+    cushion.computeVertexNormals(); }
+  const parts = [paint(cushion.translate(cx - 0.012, BOT + 0.04, cz), 0xf3ead2)];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const foot = new THREE.Vector3(cx + sx * 0.2, 0, cz + sz * 0.22), head = new THREE.Vector3(cx + sx * 0.15, BOT + 0.005, cz + sz * 0.17);
+    const leg = new THREE.CylinderGeometry(0.014, 0.009, foot.distanceTo(head), 10);
+    leg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), head.clone().sub(foot).normalize()));
+    parts.push(paint(leg.translate((foot.x + head.x) / 2, (foot.y + head.y) / 2, (foot.z + head.z) / 2), 0xc9a06a));
+  }
+  const g = new THREE.Group();
+  g.add(shellMesh, new THREE.Mesh(merge(parts), std({ roughness: 0.75 })));
+  return g;
+}
+
+// The diaper pail corner (act 3): a sage steel pail with a foot ring, a seam under a white domed lid, a lid hinge and
+// a foot pedal, and a purple yoga mat rolled tight and leaning on it, its spiral end and two straps showing. The black
+// bag that stood beside them is gone (Chan, Dec 9). 2 draws. Measured from the baked box: pail at its -x end.
+function buildDiaperPail(box) {
+  const { min } = box, px = min.x + 0.1395, pz = (min.z + box.max.z) / 2, SAGE = 0xa9b99a;
+  const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const pail = [
+    paint(lathe([[0, 0.006], [0.128, 0.006], [0.133, 0.014], [0.131, 0.03], [0.137, 0.04], [0.135, 0.3], [0.131, 0.58], [0.128, 0.588], [0.128, 0.6], [0, 0.6]]).translate(px, 0, pz), SAGE),
+    paint(lathe([[0, 0.6], [0.133, 0.6], [0.135, 0.612], [0.13, 0.632], [0.1, 0.648], [0.05, 0.655], [0, 0.656]]).translate(px, 0, pz), 0xf2f2f0),   // domed lid
+    paint(new THREE.TorusGeometry(0.1305, 0.002, 4, 32).rotateX(Math.PI / 2).translate(px, 0.598, pz), 0x6d7a62),                              // the seam
+    paint(new RoundedBoxGeometry(0.06, 0.014, 0.03, 1, 0.005).translate(px, 0.664, pz), 0xe4e4e2),                                         // lid button
+    paint(new RoundedBoxGeometry(0.08, 0.016, 0.02, 1, 0.006).translate(px, 0.606, pz - 0.137), 0x8a977e),                                 // hinge (back, -z)
+    paint(new RoundedBoxGeometry(0.11, 0.014, 0.06, 1, 0.005).rotateX(0.2).translate(px, 0.022, pz + 0.155), 0x7f8c73),                   // pedal (front, +z)
+  ];
+  // the yoga mat: a roll leaning on the pail, the spiral of its layers on the top end, an edge seam and two straps
+  const base = new THREE.Vector3(min.x + 0.491, 0.002, (min.z + box.max.z) / 2 + 0.05), top = base.clone().add(new THREE.Vector3(-0.064, 0.8, 0));
+  const R = 0.07, L = base.distanceTo(top);
+  const mat = [paint(new THREE.CylinderGeometry(R, R, L, 28, 1, true), 0x5b4d86)];
+  const spiral = sheet(112, 1, (u, v) => { const a = u * Math.PI * 2 * 7, r = 0.008 + (R - 0.008) * u; return [r * Math.cos(a), L / 2 + 0.0005 + v * 0.0008, r * Math.sin(a)]; });
+  for (const end of [1, -1]) mat.push(paint(new THREE.CircleGeometry(R, 28).rotateX(-Math.PI / 2 * end).translate(0, end * L / 2, 0), 0x6a5c96));
+  mat.push(paint(spiral, 0x3a3060));
+  mat.push(paint(new THREE.BoxGeometry(0.004, L, 0.003).translate(0, 0, R + 0.0005).rotateY(0.6), 0x4c4074));                              // the outer layer's edge
+  for (const y of [-0.22, 0.22]) mat.push(paint(new THREE.TorusGeometry(R + 0.0025, 0.003, 4, 24).rotateX(Math.PI / 2).translate(0, y, 0), 0x1f1f22));
+  const roll = merge(mat);
+  roll.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(base).normalize()));
+  roll.translate((base.x + top.x) / 2, (base.y + top.y) / 2, base.z);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(pail), std({ roughness: 0.42, metalness: 0.25 })), new THREE.Mesh(roll, std({ roughness: 0.9 })));
+  return g;
+}
+
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
   ['Black candle', buildCandle(1, null)],
@@ -413,6 +595,9 @@ const BUILDERS = [
   ['Air purifier', buildAirPurifier],
   ['Bedside floor lamp', buildBedsideLamp],
   ['Floor mirror', buildFloorMirror],
+  ['Dresser and changing station', buildDresser],
+  ['Vanity chair', buildVanityChair],
+  ['Diaper pail', buildDiaperPail],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
