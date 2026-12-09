@@ -219,6 +219,21 @@ The Encore's state while a DJ bows, and in the song's breakdown: the Boss bar tu
 **Easy mode**:
 A choice in Settings for a whole run: the jelly deals double damage and takes half, and earns half the Pearls. An Easy run's score is never posted.
 
+**The Deep End**:
+A jelly type's chosen hardness, open once that type has won the whole game: Pressures you switch on before a run. Off by default, never in Easy mode or a First run.
+_Avoid_: Pact, Heat
+
+**Pressure**:
+One run modifier in the Deep End (Hard Backs, Sore Spots, Brush-Off…), with one to three ranks; each rank adds to the run's Depth.
+_Avoid_: Condition, Modifier
+
+**Depth**:
+How hard a run's Pressures make it, their ranks added up. Each Depth adds 5% to the run's score and Pearls, up to Depth 20. Depth 0 is the whole game.
+_Avoid_: Heat
+
+**Trident**:
+Bronze, Silver or Gold, earned for a jelly type by a full win at Depth 6, 12 or 18. It only shows how deep you have won with that type.
+
 **Warning**:
 What shows where an Elite's or the Boss's attack will land before it does: a shape on the floor, with the space it will fill above it, both filling up to the moment of the hit.
 _Avoid_: Telegraph
