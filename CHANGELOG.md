@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v896 fixes the sharp horizontal line cutting across Act 1's Baby play gym mat by disabling `polygonOffset` on floor light pools and lowering `--floor-light-lift` to `0.002` m so the TV's floor glow no longer pokes through the mat at grazing angles.
+
 v895 brightens the primary golden buttons (`btn-amber.webp`, `swirl-amber.webp`, and `--ui-gold-deep`) from dark caramel-amber to radiant bright gold.
 
 v894 adds the Cassette Tape Treasure (+2 rerolls each act) and verifies consecutive rerolls on the same pick.
