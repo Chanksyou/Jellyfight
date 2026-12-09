@@ -1,38 +1,64 @@
-// The pause menu's summary of the run so far: Health, Level, the time to the boss (or stage door),
-// the jelly's stats as they stand now, and what you carry as icons. It only reads the run; treasure-bag.js lists what each one does.
+// The pause menu's character sheet: who you are (portrait, Level, Health, XP), what you can do (one tile per stat,
+// with what it has gained since the run began), and what you carry (a shelf of Treasure icons, one read at a time).
+// It only reads the run; treasure-bag.js says what each Treasure does.
 import { bagRows } from './treasure-bag.js';
 import { icon } from './icons.js';
 import { esc } from './leaderboard.js';
-import { STAT_INFO } from './stats.js';
+import { STAT_INFO, TREASURES, xpToNext } from './stats.js';
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const RARITY_NAME = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
 
-export function summaryHtml(run) {
-  const max = Math.ceil(run.S.health), hp = Math.max(0, Math.min(max, Math.ceil(run.health)));
-  const exploring = run.phase === 'explore';
+// "Boss in 3:20" (or "Stage door in …") for the title row; empty once the boss is up
+export function whereHtml(run) {
+  if (run.phase !== 'explore') return '';
   const left = Math.max(0, Math.ceil(run.duration - run.t));
-  const items = bagRows(run).map((r) => `<span class="ps-item" role="img" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag)}</sub>` : ''}</span>`).join('');
-  return `<div class="ps-row">
-    <div class="ps-hp"><span class="ui-label">Health</span><div class="ui-bar ui-bar--tall" data-kind="health" style="--value:${(hp / max).toFixed(3)}"><i></i><span>${hp} / ${max}</span></div></div>
-    <span class="ui-chip">${icon('star')}Level ${run.level}</span>
-    ${exploring ? `<span class="ui-chip">${icon('clock')}${run.stage.stageDoor ? 'Stage door' : 'Boss'} in ${clock(left)}</span>` : ''}
-  </div>${items ? `<div class="ps-items">${items}</div>` : ''}`;
+  return `${icon('clock')}${run.stage.stageDoor ? 'Stage door' : 'Boss'} in ${clock(left)}`;
 }
 
-// The jelly's stats as they stand now (Treasures and upgrades included): Attack damage, Fire rate, Range, Health and Move speed,
-// then Crit chance and any other stat that differs from where the jelly started. A tentacle jelly shows its reach for Range.
-const EXTRA = ['bubbles', 'shield', 'regen', 'dodge', 'jumpHeight', 'luck', 'pierce', 'burnDamage'];
-export function statsHtml(run) {
-  const S = run.S, base = run.baseStats, melee = run.attack?.kind === 'tentacle', f = (k, v = S[k]) => STAT_INFO[k].fmt(v);
+// The jelly's stats as they stand now (Treasures and upgrades included), as tiles: Attack damage, Fire rate, Range
+// (a tentacle jelly's reach), Move speed, Crit chance once there is any, then any other stat that differs from where the jelly
+// started. group: a = what it deals, b = how it moves and holds up, c = luck. gain: how far it has moved from the start.
+const PCT = new Set(['bubbleDamage', 'fireRate', 'range', 'reach', 'moveSpeed', 'jumpHeight', 'burnDamage']);
+const EXTRA = [['shield', 'b'], ['dodge', 'b'], ['regen', 'b'], ['jumpHeight', 'b'], ['bubbles', 'a'], ['pierce', 'a'], ['burnDamage', 'a'], ['luck', 'c']];
+const sign = (d, unit = '') => `${d >= 0 ? '+' : '−'}${+Math.abs(d).toFixed(1)}${unit}`;
+const move = (now, was, k) => (Math.abs(now - was) < 1e-6 ? '' : PCT.has(k) ? sign((now / was - 1) * 100, '%') : sign(k === 'regen' ? (now - was) * 5 : now - was, k === 'dodge' ? '%' : ''));
+export function statTiles(run) {
+  const S = run.S, base = run.baseStats, melee = run.attack?.kind === 'tentacle', hit = run.attack?.hit ?? 1;
+  const tile = (k, g, now = S[k], was = base[k]) => ({ k, g, name: STAT_INFO[k].name, icon: STAT_INFO[k].icon, value: STAT_INFO[k].fmt(now), gain: move(now, was, k), n: now });
   const tiles = [
-    ['Attack damage', f('bubbleDamage', S.bubbleDamage * (run.attack?.hit ?? 1))],
-    ['Fire rate', f('fireRate')],
-    ['Range', melee ? f('reach') : f('range')],
-    ['Health', f('health')],
-    ['Move speed', f('moveSpeed')],
+    tile('bubbleDamage', 'a', S.bubbleDamage * hit, base.bubbleDamage * hit),
+    tile('fireRate', 'a'),
+    melee ? tile('reach', 'a') : tile('range', 'a'),
+    tile('moveSpeed', 'b'),
   ];
   const crit = Math.max(...Object.values(run.mods.hits).map((h) => h.crit?.chance || 0));
-  if (crit > 0) tiles.push(['Crit chance', `${Math.round(Math.min(1, crit) * 100)}%`]);
-  for (const k of EXTRA) if (!(melee && k === 'bubbles') && Math.abs(S[k] - base[k]) > 1e-6) tiles.push([STAT_INFO[k].name, f(k)]);
-  return tiles.map(([n, v]) => `<div class="ps-stat"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join('');
+  if (crit > 0) tiles.push({ k: 'crit', g: 'a', name: 'Crit chance', icon: '🎯', value: `${Math.round(Math.min(1, crit) * 100)}%`, gain: sign(Math.min(1, crit) * 100, '%'), n: crit });
+  for (const [k, g] of EXTRA) if (!(melee && k === 'bubbles') && Math.abs(S[k] - base[k]) > 1e-6) tiles.push(tile(k, g));
+  return tiles;
+}
+
+export function sheetHtml(run, { face = '', name = 'Jelly' } = {}) {
+  const S = run.S, max = Math.ceil(S.health), hp = Math.max(0, Math.min(max, Math.ceil(run.health)));
+  const need = xpToNext(run.level), xp = Math.max(0, Math.min(need, run.xp));
+  const rows = bagRows(run).map((r) => ({ ...r, rarity: TREASURES.find((t) => t.id === r.id)?.rarity || 'legendary' }));
+  const tiles = statTiles(run).map((t) => `<div class="pz-stat" data-g="${t.g}" data-k="${t.k}"><i aria-hidden="true">${t.icon}</i>${t.gain ? `<em>${esc(t.gain)}</em>` : ''}<b>${esc(t.value)}</b><span>${esc(t.name)}</span></div>`).join('');
+  const shelf = rows.map((r, i) => `<button class="pz-t" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`).join('');
+  const detail = rows.map((r, i) => `<div class="pz-detail" data-r="${r.rarity}"${i ? ' hidden' : ''}><i aria-hidden="true">${r.icon}</i><div><div class="n">${esc(r.name)}<span class="tag">${esc(r.tag.startsWith('×') ? `${RARITY_NAME[r.rarity]} ${r.tag}` : r.tag || RARITY_NAME[r.rarity])}</span></div><p>${esc(r.text)}</p>`
+    + r.lines.map((l) => `<div class="g">${esc(l.text)}${l.k != null ? `<u style="--k:${Math.max(0, Math.min(1, l.k)).toFixed(3)}"></u>` : ''}</div>`).join('') + '</div></div>').join('');
+  return `<section class="pz-card ui-panel">
+    <div class="pz-id">
+      <div class="pz-face">${face ? `<img src="${face}" alt="">` : ''}<b class="pz-lv" aria-label="Level ${run.level}">${run.level}</b></div>
+      <div class="pz-vitals">
+        <div class="pz-name">${esc(name)}</div>
+        <div class="ui-bar ui-bar--tall" data-kind="health" style="--value:${(hp / max).toFixed(3)}"><i></i><span>${hp} / ${max} Health</span></div>
+        <div class="pz-xp"><div class="ui-bar" data-kind="xp" style="--value:${(xp / need).toFixed(3)}"><i></i></div><span>${Math.max(0, Math.ceil(need - xp))} XP to Level ${run.level + 1}</span></div>
+      </div>
+    </div>
+    <div class="pz-stats">${tiles}</div>
+  </section>
+  <section class="pz-card ui-panel">
+    <h3 class="pz-h">Treasures<small>${rows.length} carried</small></h3>
+    ${rows.length ? `<div class="pz-shelf">${shelf}</div>${detail}` : '<p class="pz-none">No Treasures yet. Open the chests you find.</p>'}
+  </section>`;
 }

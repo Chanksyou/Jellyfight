@@ -1,9 +1,8 @@
-// The pause menu's list of what you carry: every treasure and evolution you have, with its icon,
+// What the pause menu's Treasure shelf says about what you carry: every treasure and evolution you have, with its icon,
 // name, copies or level, what it does, and for those that grow during the run (grow-on-kills, per)
 // what they have given you so far and how near the next step is. It only reads the run's own
 // counters (Run.growCount/growTotal, Run.perSource): nothing here changes them.
 import { TREASURES, EVOLUTIONS, STAT_INFO, xpToNext } from './stats.js';
-import { esc } from './leaderboard.js';
 
 const statName = (k) => (k === 'health' ? 'max Health' : STAT_INFO[k]?.name || k);
 const num = (v) => `${+v.toFixed(2)}`;
@@ -70,13 +69,4 @@ export function bagRows(run) {
     rows.push({ id, icon: t.icon, name: t.name, tag, text, lines });
   }
   return rows;
-}
-
-export function bagHtml(run) {
-  const rows = bagRows(run);
-  if (!rows.length) return '';
-  return `<h2>Your Treasures</h2><div class="list">${rows.map((r) => `<div class="t" data-id="${esc(r.id)}"><b class="i">${r.icon}</b><div>`
-    + `<div class="n">${esc(r.name)}${r.tag ? ` <span class="tag">${esc(r.tag)}</span>` : ''}</div><p>${esc(r.text)}</p>`
-    + r.lines.map((l) => `<div class="g${l.dim ? ' dim' : ''}">${esc(l.text)}${l.k != null ? `<i style="--k:${Math.max(0, Math.min(1, l.k)).toFixed(3)}"></i>` : ''}</div>`).join('')
-    + '</div></div>').join('')}</div>`;
 }
