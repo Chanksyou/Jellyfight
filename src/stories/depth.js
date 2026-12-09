@@ -10,7 +10,7 @@ import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { G, STORIES, record, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -547,20 +547,41 @@ story('depth/pause-shows-depth', {
 });
 
 story('words/tough-bugs', {
-  about: 'tough-bugs: with Big Ones at rank 2 about 1 bug in 5 the night sends out is a Big One (a third bigger, a glowing ring over it, 2.2 times the Health, 1 more damage, 4 times the XP), animated kinds too; at Depth 0 none are.',
+  about: 'tough-bugs: with Big Ones at rank 2 about 1 bug in 5 the night sends out is a Big One (a third bigger, a glowing ring over it, 2.2 times the Health, 1 more damage, 4 times the XP), animated kinds too; at Depth 0 none are. A Big One is still an ordinary bug, never an Elite: it keeps the attack gap and chases decoys like any other (story words/tough-bugs-keep-the-gap).',
   setup() {},
   play() {
     const count = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
       fresh({ waves: true, elites: false });
       const { run, enemies } = G(), seen = new Map();
-      const facts = (e) => ({ type: e.type, elite: e.elite, anim: !!e.anim, halo: !!e.root.getObjectByName('halo'), r: e.r / TYPES[e.type].r, hp: e.maxHp / (TYPES[e.type].hp * (run.stage.toughness || 1)), xp: e.T.xp / TYPES[e.type].xp });
+      const facts = (e) => ({ type: e.type, big: !!e.big, elite: !!e.elite, anim: !!e.anim, halo: !!e.root.getObjectByName('halo'), r: e.r / TYPES[e.type].r, hp: e.maxHp / (TYPES[e.type].hp * (run.stage.toughness || 1)), xp: e.T.xp / TYPES[e.type].xp });
       // each bug is noted as it comes out and then taken away, so the night keeps sending more
       step(60 * 240, () => { for (const e of enemies.list) if (!e.dead && e.type !== 'nest' && !seen.has(e.id)) { seen.set(e.id, facts(e)); enemies.kill(e, true); } return seen.size >= 40; });
-      const all = [...seen.values()], big = all.filter((e) => e.elite);
-      const shown = big.every((e) => e.halo && Math.abs(e.r - 1.35) < 1e-6 && Math.abs(e.hp - 2.2) < 1e-6 && e.xp === 4);
+      const all = [...seen.values()], big = all.filter((e) => e.big);
+      const shown = big.every((e) => !e.elite && e.halo && Math.abs(e.r - 1.35) < 1e-6 && Math.abs(e.hp - 2.2) < 1e-6 && e.xp === 4);
       return { n: all.length, big: big.length, shown, kinds: [...new Set(big.map((e) => e.type))], animated: big.some((e) => e.anim) };
     });
     const plain = count({}), deep = count({ bigOnes: 2 });
     return ok(plain.big === 0 && deep.n >= 40 && deep.big >= 3 && deep.big <= 16 && deep.shown, { plain, deep });
+  },
+});
+
+story('words/tough-bugs-keep-the-gap', {
+  about: 'A Big One is an ordinary bug to everything but its size and numbers: while another bug\'s attack gap is running it holds its bite like any bug (and bites once it is free), and its kill does not count as an Elite.',
+  setup() {},
+  play() {
+    let kills = [];
+    const trial = (gapAt) => {
+      fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); G().run.S.dodge = 0;
+      kills = record('enemy_killed');   // (after fresh, which drops the story's listeners)
+      const { enemies } = G(), e = enemies.spawn('mosquito', near(0, -0.15, 0.05), 1, true);
+      e.biteCd = 0.2;
+      let bit = false;
+      step(90, () => { enemies.gapAt = gapAt; enemies.gapBy = -1; bit ||= e.state === 'windup'; return bit; });
+      const out = { big: !!e.big, elite: !!e.elite, bit };
+      enemies.applyDamage(e, 1e4); step(2);
+      return out;
+    };
+    const held = trial(Infinity), free = trial(-Infinity), last = kills.at(-1);
+    return ok(held.big && !held.elite && !held.bit && free.bit && last && last.elite === false, { held, free, killedAsElite: last?.elite });
   },
 });
