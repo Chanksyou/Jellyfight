@@ -200,7 +200,7 @@ export class HouseGadgets {
         const dir = _a.set(e.vel?.x || 0, 0, e.vel?.z || 0);
         if (dir.lengthSq() < 1e-8) dir.copy(e.pos).sub(at).setY(0);
         bus.emit('knockback', { targetId: e.id, dir: dir.normalize(), force: 0.03 });
-        if (p.dmg > 0) bus.emit('damage_taken', { targetId: e.id, amount: p.dmg, color: '#bfe8ff', source: 'puddle' });
+        if (p.dmg > 0) bus.emit('damage_taken', { targetId: e.id, amount: p.dmg, color: '#bfe8ff', source: 'puddle', feedback: { dot: true } });
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: p.skid });
         this.looks.streak(_b.copy(e.pos).setY(at.y + 0.002), _a.copy(e.pos).addScaledVector(dir, 0.03).setY(at.y + 0.002), this.wet, 0.002, 0.3);
         const sc = p.disc.scale.x || 1; p.disc.material.uniforms.uRipple.value.set((e.pos.x - at.x) / sc, (e.pos.z - at.z) / sc, 0);   // a ripple where it skids

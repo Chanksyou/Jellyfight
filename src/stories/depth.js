@@ -7,7 +7,8 @@ import { parse } from '../kdl.js';
 import { newMods, PRESSURE_WORDS, TREASURE_WORDS } from '../words.js';
 import { DEPTH_KEY, DEPTH_SET_KEY, chosenSet, choose, cleanSet, depthOf, depthRecords, runPressures } from '../depth.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, asNewPlayer, fresh, ok, step, story } from './kit.js';
+import { G, STORIES, asNewPlayer, fresh, near, ok, spawn, step, story, tp } from './kit.js';
+import { bus } from '../events.js';
 
 // Play with this Deep End save (open: the types that have won; set: each type's choice), then put the real one back
 function withDeep(open, set, fn) {
@@ -75,6 +76,32 @@ story('words/fewer-rerolls', {
     const plain = rerolls({}), none = rerolls({ noTakeBacks: 1 });
     const floor = newMods(); PRESSURE_WORDS['fewer-rerolls'].make([3])(floor);
     return ok(plain === 1 && none === 0 && floor.fewerRerolls === 3, { plain, none });
+  },
+});
+
+story('words/bug-guard', {
+  about: 'bug-guard: a guarded roach takes no damage from its first direct hit (its shell loses a ring and "Blocked" shows) and full damage from the next; a Burn tick or a poison tick neither is blocked nor removes a guard. With Brush-Off at rank 2 a bug the night sends out comes with 2 guards.',
+  setup() {},
+  play() {
+    fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0);
+    const { enemies } = G(), hit = (e, amount, feedback) => bus.emit('damage_taken', { targetId: e.id, amount, source: 'story', feedback });
+    const a = spawn('roach', near(0, -0.2), { still: true, hp: 9999 });
+    enemies.guard(a, 1);
+    const shell = a.root.userData.guard.visible;
+    hit(a, 10); const first = 9999 - a.hp, left = a.guards, gone = !a.root.userData.guard.visible;
+    hit(a, 10); const second = 9999 - a.hp;
+    const b = spawn('roach', near(0.1, -0.2), { still: true, hp: 9999 });
+    enemies.guard(b, 2);
+    hit(b, 5, { dot: true }); hit(b, 5, { tick: true });
+    const ticks = { dealt: 9999 - b.hp, guards: b.guards, rings: b.root.userData.guard.children.filter((c, i) => i && c.visible).length };
+    const night = withDeep({ normal: 0 }, { normal: { brushOff: 2 } }, () => {
+      fresh({ waves: true, elites: false });
+      step(60 * 20, () => enemies.list.some((e) => !e.dead && e.type !== 'nest'));
+      const e = enemies.list.find((x) => !x.dead && x.type !== 'nest');
+      return { guards: e?.guards, nest: enemies.list.filter((x) => x.type === 'nest').every((x) => !x.guards) };
+    });
+    return ok(shell && first === 0 && left === 0 && gone && second === 10 && ticks.dealt === 10 && ticks.guards === 2 && ticks.rings === 2 && night.guards === 2 && night.nest,
+      { shell, first, left, gone, second, ticks, night });
   },
 });
 

@@ -1081,7 +1081,8 @@ export class Run {
   duelSpawn() {
     const type = this.duel.bug, P = this.player.position, f = this.player.facing;
     const at = this.spawnPoint(type) || P.clone().add(new THREE.Vector3(Math.sin(f) * 0.4, TYPES[type].fly ? 0.08 : 0.02, Math.cos(f) * 0.4));
-    this.enemies.spawn(type, at, (this.stage.toughness || 1) * this.mods.bugHealth);
+    const e = this.enemies.spawn(type, at, (this.stage.toughness || 1) * this.mods.bugHealth);
+    if (this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);
   }
 
   updateDuel(dt) {
@@ -1134,6 +1135,7 @@ export class Run {
       if (!pos) pos = this.spawnPoint(type) || (type !== bugs[0].id ? this.spawnPoint((type = bugs[0].id)) : null);
       if (!pos) continue;
       const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
+      if (e && this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);   // bug-guard (Brush-Off, a Pressure)
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
