@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v904 rebuilds the living room couch (acts 1 and 4) as the real Omhu Teddy sofa: two stacked mattresses, two plump L-shaped corner cushions that each make an arm and half the back, and three chrome hoops, with the corduroy ribs running the way they do on the real one; same seat height and footprint, fewer triangles.
+
 v903 opens the Deep End for a jelly type once it wins the whole game: Tridents at Depth 6, 12 and 18, first-clear Pearls, and each Depth adds 5% to a run's score and Pearls (up to Depth 20).
 
 v902 adds your Attack upgrades to the pause menu's character sheet: a short row above the Treasure shelf, read in the same description box.
