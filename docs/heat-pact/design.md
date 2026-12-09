@@ -216,6 +216,38 @@ At Depth 0 the chip reads "Depth 0" in the dim ink and Play is unchanged. Above 
 
 **Never shown:** in a First run (no pick screen exists), on the main menu, on a type that has not won, while Easy mode is on, or as a hint on any death screen.
 
+## 7b. Look and feel (the owner's bar, Dec 9: on theme, beautiful, immersive)
+
+The Deep End is the one place in the menus where the jelly leaves the flat's shallow water. Every visual choice says one thing: **you are sinking, by your own choice, and it is quiet and lovely down here.** It must look like it belongs to the pick screen it opens from (the same sea-glass cards, the same `--ui-*` tokens and type), only deeper. Nothing in it is red, hot or alarming: hot colours belong to hostile attacks (rule 3), and this is the player's own toy.
+
+**The water gets deeper as Depth rises.** The sheet's backdrop is the pick screen's own water gradient (`--menu-water-shallow` to `--menu-water-deep` to `--ui-deep`), driven by one CSS variable from 0 (Depth 0) to 1 (Depth 20 and past):
+
+- At Depth 0 it is the pick screen's teal, with the soft caustic light (`--ui-glass-caustic`) across the top.
+- As Depth rises the teal drains toward indigo and near-black, the caustics fade out, and by Silver a few slow motes of marine snow drift down. Past Gold the only light is the rows' own glow.
+- It is a gradient and two fading layers, set when a rank changes, never animated per frame. New colours go in `content/look.css` (`--depth-shallow`, `--depth-mid`, `--depth-abyss`), not in code.
+
+**The sounding line.** Down the sheet's left edge runs a thin depth gauge: tick marks, the three Tridents hung on it at 6, 12 and 18, and a tiny silhouette of *your* jelly (the cached portrait the board already draws) that sinks to the current Depth. This replaces the plain "🔱 6 🔱 12 🔱 18" row in the section 7 sketch. It is the screen's one piece of motion: the jelly eases down or up with `--ui-mid` and `--ui-ease-float` when the total changes, and a Trident it passes lights softly. On a phone the line lies along the top edge instead, so the list keeps its width.
+
+**Pressure rows** are the same sea-glass cards as the roster tiles (`--ui-glass`, `--ui-glass-rim`). Ranks are bubbles, not dots: an empty ring is a rank not taken, a filled, lit bubble one that is. Taking a rank presses its bubble in (scale 0.94 to 1, `--ui-fast`, `--ui-ease-arrive`); giving one back lets it float up and fade. A row with any rank on carries a faint inner glow in the depth colour, so the list reads at a glance without reading numbers.
+
+**The Trident is drawn, not an emoji.** 🔱 cannot be tinted, so bronze, silver and gold would look identical. It is one new 24 x 24 entry in `src/icons.js`, in the set's line style, filled with three metals from `look.css` (`--trident-bronze`, `--trident-silver`, `--trident-gold`; gold is `--ui-gold`, the game's existing reward colour). Unearned Tridents on the sounding line are an outline; earned ones are solid with a slow light sweep across the tines when first shown. Everywhere a Trident appears (roster tile pip, Spotlight, Trophies, the Deep board) it is this same drawing at the same metal, so Gold on Fire Jelly looks the same in all four places.
+
+**The chip** beside Play is a small porthole pill: the wave icon, "Depth 5", and a fill that takes the same depth colour as the sheet would at that Depth. At Depth 0 it is the dimmest thing on the card.
+
+**Earning a Trident** is the one moment allowed to be big, because it happens on the win screen the player is already celebrating on: the Trident rises from below the summary through a column of bubbles, settles beside the jelly type's name with the light sweep, and a single low, warm chime plays (a new sound in the golden-award family, per `docs/agents/sound.md`). About 1.2 s, `transform` and `opacity` only, skippable by the same tap that skips the score count-up.
+
+**Sound in the sheet.** Opening it dips the menu bed under a gentle low-pass, as if ducking underwater, and lifts it on close. Each rank taken is a soft bloop that is pitched a little lower the deeper the total. No stingers, no warnings.
+
+**The Deep board** shares the sheet's deepest backdrop, so it is plainly a different place from the Depth 0 board and nobody mistakes one for the other.
+
+**In the run, the flat looks exactly as it always does.** No tint, fog, vignette or HUD mark for Depth: the apartment is the game's look, a new light or pass would cost phones (rule 7), and Depth 0 must be identical. The one thing a Pressure adds to the world is Brush-Off's guard, and it has to look like part of the bug, not UI stuck on it: a thin, pearly hardened shell over the bug's own body (its colour lightened, one glint line per guard, `--guard-shell` in `look.css`), which cracks into a few shards that fall and fade when a hit is blocked. It is neither the friendly cool colour nor a hostile hot one, because it is neither the jelly's nor an attack. Instanced with the bug through `src/batch.js`.
+
+**Names and words** stay in the flat-at-night voice the Treasures use (Hard Backs, Sore Spots, Quick Legs, Lean Pickings, Thin Skin, No Take-Backs, Short Hand, Tough Furniture, Big Finish, Brush-Off), and every text line follows `docs/agents/descriptions.md`.
+
+**Reduce effects and phones.** With `body.calm` or OS reduced motion: no marine snow, no sinking, no sweep, no bubble column; the backdrop still deepens (a colour, not motion), changes are instant, and the Trident fades in. Graphics Low gets the gradient without the caustic and snow layers. All motion follows `.claude/skills/motion-design/SKILL.md`.
+
+**How the build proves it.** Phase 2's pull requests each carry phone (844 x 390) and desktop screenshots of the sheet at Depth 0, 12 and 28, the pick screen with and without a chip, the three Tridents side by side, and the win-screen moment; Phase 1's Brush-Off carries a close-up of a guarded bug and of a block. They go to the owner in the report. A story (`depth/sheet-deepens`) checks the backdrop variable follows the total, and `phone/deep-end-sheet-fits` that nothing scrolls the page.
+
 ## 8. Phases
 
 Each phase's stories pass before the next starts. Nothing is player-visible until Phase 2.
