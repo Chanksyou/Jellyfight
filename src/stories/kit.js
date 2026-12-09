@@ -186,9 +186,10 @@ export function cameraTour(spots) {
   G().GAME.compile();   // (whatever an earlier story left in the scene is built first: only the tour's own are counted, as attack/wind-gust-feel does)
   const F = tpc.fight, want = F ? [F.pitch, F.distance] : [tpc.pitch, tpc.distance], before = new Set(APT.renderer.info.programs);
   let moved = 0, blocked = 0, jumps = 0, maxJump = 0, views = 0, pulled = 0;
-  // the shaders the game's own scene uses (a preview or portrait an earlier story started may finish building its
-  // shaders mid-tour: those are not the camera's)
-  const props = APT.renderer.properties, used = new Set(), use = () => APT.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) { const p = props.get(m).currentProgram; if (p) used.add(p); } });
+  // the shaders the room and what the camera fades in it use (its see-through copies): not a jelly model an earlier
+  // story left outside the room, nor a preview's or portrait's that finishes building meanwhile
+  const props = APT.renderer.properties, used = new Set(), mine = (o) => { if (o.material) for (const m of [].concat(o.material)) { const p = props.get(m).currentProgram; if (p) used.add(p); } };
+  const use = () => { APT.root.traverse(mine); for (const m of tpc.over) mine(m); };
   for (const p of spots) {
     for (let k = 0; k < 16; k++) {
       // build the shaders this view needs (see-through copies included) without drawing it: in a
