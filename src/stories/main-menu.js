@@ -435,7 +435,7 @@ story('menu/text-size', {
 });
 
 story('menu/pause-summary', {
-  about: 'The pause menu is its own screen, not the title: a big Resume, Settings and Main menu, then a summary of the run (Health, Level, the time to the Boss, and each Treasure taken as an icon). The title\'s Play, tiles and gear are not there, and neither is the version. Main menu asks to be tapped twice before it leaves the run.',
+  about: 'The pause menu is its own screen, not the title: a big Resume, Settings and Main menu, then the character sheet (Health, Level, the time to the Boss, and each Treasure taken as an icon on the shelf). The title\'s Play, tiles and gear are not there, and neither is the version. Main menu asks to be tapped twice before it leaves the run.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { run, mainMenu: menu } = G(), over = menu.overlay, $ = (s) => over.querySelector(s), shown = (s) => $(s).getClientRects().length > 0;
@@ -445,12 +445,12 @@ story('menu/pause-summary', {
     stub(run, 'onMainMenu', () => { left++; });
     over.classList.remove('menu-home'); over.hidden = false;
     await Promise.resolve();                              // the menu fills as it opens
-    const pause = shown('.pause-resume') && shown('[data-act="main-menu"]') && shown('.pause-summary');
+    const pause = shown('.pause-resume') && shown('[data-act="main-menu"]') && shown('.pz-cards');
     const title = shown('.play') || shown('.menu-tiles') || shown('.menu-gear') || shown('.ver') || shown('h1');
-    const text = $('.pause-summary').textContent;
-    const health = text.includes(`${run.health} / ${Math.ceil(run.S.health)}`) && +$('.pause-summary .ui-bar').style.getPropertyValue('--value') > 0.4;
+    const text = $('.pz-cards').textContent + ' Level ' + $('.pz-lv').textContent + ' ' + $('.pz-boss').textContent;
+    const health = text.includes(`${run.health} / ${Math.ceil(run.S.health)}`) && +$('.pz-cards .ui-bar').style.getPropertyValue('--value') > 0.4;
     const facts = text.includes('Level 1') && /Boss in \d+:\d\d/.test(text);
-    const icons = $('.ps-items').querySelectorAll('.ps-item').length === 2 && $('.ps-items').textContent.includes('×2');
+    const icons = $('.pz-shelf').querySelectorAll('.pz-t').length === 2 && $('.pz-shelf').textContent.includes('2');
     const leave = $('[data-act="main-menu"]');
     leave.click();
     const asks = left === 0 && /Tap again/.test(leave.textContent);

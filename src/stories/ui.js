@@ -415,7 +415,16 @@ story('ui/pause-sheet-fits-a-phone-and-reads-one-treasure-at-a-time', {
       shelf[3]?.click();
       const after = shown(), picked = shelf.filter((t) => t.getAttribute('aria-pressed') === 'true');
       const sheet = { fits: col.scrollHeight <= col.clientHeight + 1, scroll: col.scrollHeight - col.clientHeight, tiles: tiles.length, luck: gain('luck'), shield: gain('shield'), treasures: shelf.length, shown: after.length, picked: picked.length, before, now: after[0]?.querySelector('.n')?.textContent };
-      return ok(sheet.fits && tiles.length >= 6 && sheet.luck === '+30' && sheet.shield === '+3' && shelf.length === 24 && after.length === 1 && picked.length === 1 && picked[0] === shelf[3] && before !== sheet.now, sheet);
+      // the description box sits under the shelf and is the same height for every Treasure, so it never covers an icon and the shelf never changes size
+      const box = (e) => e.getBoundingClientRect(), shelfEl = over.querySelector('.pz-shelf'), heights = new Set(), covered = [];
+      shelf.forEach((t, i) => {
+        t.click();
+        heights.add(Math.round(box(shelfEl).height)); heights.add(Math.round(box(shown()[0]).height));
+        const r = box(shown()[0]), s = box(shelfEl);
+        if (r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5) covered.push(i);
+      });
+      sheet.heights = [...heights]; sheet.covered = covered.length;
+      return ok(sheet.fits && heights.size === 2 && !covered.length && tiles.length >= 6 && sheet.luck === '+30' && sheet.shield === '+3' && shelf.length === 24 && after.length === 1 && picked.length === 1 && picked[0] === shelf[3] && before !== sheet.now, sheet);
     } finally { over.hidden = true; step(1); }
   },
 });

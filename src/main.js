@@ -124,6 +124,7 @@ ui.innerHTML = `
   #g-over .pause-resume { min-width: 200px; min-height: 56px; }
   /* the pause menu is a character sheet (pause-summary.js): title row, a card for who you are and what you can do, a card for what you carry */
   #g-over:not(:is(.menu-home, .menu-launching, .cont)) > .menu-col { width: min(100%, 960px); justify-content: center; min-height: 100%; }
+  #g-over .pz-face { --face: 92px; }
   #g-over .pz-cards { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-3); text-align: left; align-items: stretch; }
   #g-over .pz-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; }
   /* who you are: face, name, Health, XP */
@@ -152,13 +153,14 @@ ui.innerHTML = `
   /* what you carry: a shelf to browse, one Treasure read at a time */
   #g-over .pz-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
-  #g-over .pz-shelf { display: flex; flex-wrap: wrap; gap: 6px; overflow-y: auto; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
+  #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
   #g-over .pz-t { position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
     background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
-  #g-over .pz-t[data-r="common"] { --r: #cfd6e0; } #g-over .pz-t[data-r="rare"] { --r: #5fb4ff; } #g-over .pz-t[data-r="epic"] { --r: #c77bff; } #g-over .pz-t[data-r="legendary"] { --r: #ffe9a0; }
+  #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
+  #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
   #g-over .pz-t sub { position: absolute; right: -4px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; background: var(--ui-ink); color: #0b1830; font: 700 12px/1 var(--ui-font-text); }
   #g-over .pz-t[aria-pressed="true"] { transform: translateY(-3px) scale(1.06); border-color: var(--ui-mint); box-shadow: 0 0 0 2px var(--ui-mint), 0 8px 18px #7ef7df40, inset 0 1px 0 var(--ui-glass-spec); }
-  #g-over .pz-detail { margin-top: auto; display: grid; grid-template-columns: auto 1fr; column-gap: var(--ui-space-3); align-items: start; padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; }
+  #g-over .pz-detail { box-sizing: border-box; flex: none; height: 144px; overflow-y: auto; margin-top: auto; display: grid; grid-template-columns: auto 1fr; column-gap: var(--ui-space-3); align-items: start; padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; }
   #g-over .pz-detail > i { font-style: normal; font-size: 34px; line-height: 1; }
   #g-over .pz-detail .n { display: flex; align-items: center; gap: 8px; font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); }
   #g-over .pz-detail .tag { padding: 2px 8px; border-radius: 999px; font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--r); background: color-mix(in srgb, var(--r) 16%, transparent); }
@@ -184,11 +186,10 @@ ui.innerHTML = `
     #g-over .pz-stat i { width: 24px; height: 24px; font-size: 13px; }
     #g-over .pz-stat b { font-size: 17px; }
     #g-over .pz-t { width: 44px; height: 44px; }
-    #g-over .pz-detail { padding: 10px 12px; }
+    #g-over .pz-detail { height: 112px; padding: 10px 12px; }   /* the same box for every Treasure: the shelf above never changes height (a long text scrolls in it) */
     #g-over .pz-detail > i { font-size: 28px; }
     #g-over .pz-detail p { font-size: var(--ui-size-label); }
   }
-  #g-over .pz-face { --face: 92px; }
   #g-over .keys { color: var(--ui-ink-dim); font-size: var(--ui-size-label); line-height: 1.9; }
   #g-over kbd { background: var(--ui-glass); border: 1px solid var(--ui-line); border-radius: 4px; padding: 1px 6px; font: inherit; }
   #g-over .touch-only { display: none; }
