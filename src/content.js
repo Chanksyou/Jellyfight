@@ -238,10 +238,11 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
 }
 
 // bad-night { skill key=number … }: the Deep End's Bad Night (content/pressures.kdl, word bad-night) for
-// one Boss. It names skills and keys the plain fight already has and may only raise them (more flies, one
-// more wave), never a windup, lock, tell, Warning or tracking time: those keep the fight readable
-// (docs/agents/attack-feel.md). Story bosses/bad-night-keeps-every-warning.
-const NIGHT_KEEPS = /windup|lock|tell|warn|track/i;
+// one Boss. It names skills and keys the plain fight already has and may only raise them, and only keys on
+// NIGHT_KEYS: how many of a thing (flies, leaps, waves, pools), never a time, speed or size, so every windup,
+// lock, tell and Warning stays readable (docs/agents/attack-feel.md). A new key here is a deliberate yes
+// after a fairness check. Story bosses/bad-night-keeps-every-warning.
+export const NIGHT_KEYS = ['count', 'max', 'waves'];
 function badNightOf(id, n, skills, file) {
   const out = {};
   for (const s of n.children) {
@@ -249,7 +250,7 @@ function badNightOf(id, n, skills, file) {
     if (!skills[s.name]) throw new Error(`${at}: the plain fight has no "${s.name}" block to raise`);
     if (s.args.length || s.children.length || out[s.name]) throw new Error(`${at} takes only key=number settings, once`);
     for (const [k, v] of Object.entries(s.props)) {
-      if (NIGHT_KEEPS.test(k)) throw new Error(`${at} ${k}=: a Bad Night never changes a windup, lock, tell, Warning or tracking time`);
+      if (!NIGHT_KEYS.includes(k)) throw new Error(`${at} ${k}=: a Bad Night raises only how many (${NIGHT_KEYS.join(', ')}), never a windup, lock, tell, Warning, time, speed or size`);
       if (typeof v !== 'number' || typeof skills[s.name][k] !== 'number') throw new Error(`${at} ${k}= must be a number the plain fight has`);
       if (v < skills[s.name][k]) throw new Error(`${at} ${k}=${v}: a Bad Night only raises (the plain fight has ${skills[s.name][k]})`);
     }
