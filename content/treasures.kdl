@@ -640,6 +640,9 @@ treasure "priceTag" name="Price Tag" icon="🏷️" rarity="epic" stack=1 text="
 treasure "receipt" name="Receipt" icon="🧾" rarity="epic" stack=1 text="You can reroll Treasure picks. +1 reroll each act." {
     treasure-reroll extra=1
 }
+treasure "cassetteTape" name="Cassette Tape" icon="📼" rarity="rare" stack=2 text="+2 rerolls each act." {
+    extra-rerolls 2
+}
 
 // --- Luck (Dec 8): ways to earn Luck, and Treasures that spend it in play. The spenders wait for some Luck
 // (needs-stat="luck") so they are never a dead pick; their chances roll through chance.js, so Lucky Cat helps

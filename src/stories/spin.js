@@ -326,6 +326,36 @@ story('spin/reroll-spins-again', {
   },
 });
 
+story('spin/consecutive-rerolls-spin', {
+  about: 'With several rerolls on a level-up, rerolling consecutively spins and deals fresh cards each time until 0 remain.',
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run } = G();
+    const finishSpin = () => {
+      step(12);
+      if (machine()) { machine().click(); step(10); }
+      if (machine()) { machine().click(); step(10); }
+      untilCards(120);
+    };
+    run.rerolls = 3;
+    openLevelUp();
+    finishSpin();
+    const counts = [];
+    for (let i = 0; i < 3; i++) {
+      step(20);   // past the 0.25 s arm guard after the spin hands over
+      const btn = document.querySelector('.jf-modal [data-act="reroll"]');
+      counts.push({ left: run.rerolls, enabled: !!btn && !btn.disabled });
+      btn.click();
+      step(10);
+      if (!machine()) return ok(false, { step: i, spun: false });
+      finishSpin();
+    }
+    const endBtn = document.querySelector('.jf-modal [data-act="reroll"]');
+    return ok(counts.every((c, i) => c.left === 3 - i && c.enabled) && run.rerolls === 0 && !!endBtn?.disabled && shownCards().length === 3,
+      { counts, left: run.rerolls, disabled: endBtn?.disabled });
+  },
+});
+
 story('spin/four-reels-with-notebook', {
   phone: true,
   about: 'With the Notebook a level-up has four reels, and on a phone held sideways (with an iPhone\'s 47 px notch margins) the machine fits on screen with every rarity word whole, at Normal and at Large text.',

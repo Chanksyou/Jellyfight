@@ -100,7 +100,7 @@ export const AUDIT = {
     'cooldown-scale',   // Pocket Watch: scales Treasure cooldowns and timer periods (not an attack)
     'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure-stats', 'treasure-save',   // the Plunder Jelly's Treasure picks and hoard (not attacks)
     'on-treasure',   // a block of timed effects done as you touch a Treasure (its ring is audited as ring)
-    'fall-slow', 'high-damage', 'ripen-xp', 'wall-spring', 'attack-scale', 'spread-statuses', 'skip-treasure', 'treasure-reroll',   // Feather, Step Stool, Cheese Wedge, Doorstop, Metronome, Sewing Machine and Domino: falling, a hit rule, XP, a spring off walls, your attack's numbers, statuses passing on, and skipping or rerolling Treasure picks (not attacks of their own)
+    'fall-slow', 'high-damage', 'ripen-xp', 'wall-spring', 'attack-scale', 'spread-statuses', 'skip-treasure', 'treasure-reroll', 'extra-rerolls',   // Feather, Step Stool, Cheese Wedge, Doorstop, Metronome, Sewing Machine, Domino, Price Tag, Receipt and Cassette Tape: falling, a hit rule, XP, a spring off walls, your attack's numbers, statuses passing on, and skipping or rerolling picks (not attacks of their own)
   ],
   // bug behaviour words (ENEMY_WORDS) that attack the jelly, plus a bug simply touching it
   bugs: {

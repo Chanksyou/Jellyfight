@@ -322,3 +322,46 @@ story('treasures/treasure-reroll', {
       { none, r0, now, changed, spent, legend, nextAct, kept });
   },
 });
+
+story('treasures/extra-rerolls', {
+  about: 'extra-rerolls (Cassette Tape): taking it mid-act adds 2 rerolls at once (1 → 3) without enabling Treasure-pick rerolls; all 3 can be used consecutively on one level-up (button enabled until 0, then disabled, card log records 3); a second copy adds 2 more and carries into the next act (5); a reload keeps what was left; count 0 or 1.5 is a mistake.',
+  setup() { setupFight({ bubbles: false, lash: false, levels: true }); step(2); },
+  play() {
+    const { run, menus } = G();
+    const takeTape = () => {
+      run.offer('A Treasure', 'x', [{ ...CONTENT.treasures.find((t) => t.id === 'cassetteTape'), tier: null }]);
+      modal().querySelector('.jf-card').click(); step(40);
+    };
+    const r0 = run.rerolls;
+    takeTape();
+    const r1 = run.rerolls;
+    // still no Reroll button on Treasure picks without Receipt
+    run.pickTreasure();
+    const noChestReroll = !rerollBtn();
+    modal().querySelector('.jf-card').click(); step(40);
+    // spend all 3 rerolls consecutively on a single level-up
+    run.pendingLevels = 1;
+    run.levelUp();
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+      seen.push({ left: run.rerolls, enabled: !!rerollBtn() && !rerollBtn().disabled, label: rerollBtn()?.textContent || '' });
+      rerollBtn().click();
+    }
+    const spent = run.rerolls === 0 && !!rerollBtn()?.disabled && /\(0\)/.test(rerollBtn().textContent) && run.challenges.rerolls === 3;
+    modal().querySelector('.jf-card').click(); step(40);
+    const logged = run.cardLog[run.cardLog.length - 1]?.[3] === 3;
+    // stacking a second copy adds 2 more immediately, and the next act starts with 1 + 4 = 5
+    takeTape();
+    const stacked = run.rerolls === 2;
+    stub(run, 'carry', run.carryOver()); run.start();
+    const nextAct = run.rerolls;
+    run.rerolls = 2;
+    const kept = run.progress().rerolls;
+    menus.close();
+    const goodSteps = seen.every((s, i) => s.left === 3 - i && s.enabled && s.label.includes(`(${3 - i})`));
+    const bad = !!mistake('extra-rerolls 0') && !!mistake('extra-rerolls 1.5');
+    return ok(r0 === 1 && r1 === 3 && noChestReroll && goodSteps && spent && logged && stacked && nextAct === 5 && kept === 2 && bad,
+      { r0, r1, noChestReroll, seen, spent, logged, stacked, nextAct, kept, bad });
+  },
+});
+

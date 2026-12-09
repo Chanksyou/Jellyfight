@@ -1132,7 +1132,7 @@ export function newMods() {
     spreadStatuses: null,            // spread-statuses (Domino): { count, range } (run.js domino)
     skipTreasure: null,              // skip-treasure (Price Tag): { dmg, rate, health } what each skipped Treasure pick gives (run.js skipTreasurePick)
     treasureReroll: false,           // treasure-reroll (Receipt): your rerolls work on Treasure picks too (run.js offer)
-    extraRerolls: 0,                 // treasure-reroll (Receipt): more rerolls each act
+    extraRerolls: 0,                 // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): more rerolls each act
     wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
   };
 }
@@ -2382,6 +2382,14 @@ export const TREASURE_WORDS = {
     make: (_, p) => {
       if (!(Number.isInteger(p.extra) && p.extra >= 0)) throw new Error('treasure-reroll: extra must be a whole number, 0 or more');
       return (m) => { m.treasureReroll = true; m.extraRerolls += p.extra; };
+    },
+  },
+  'extra-rerolls': {
+    doc: 'Adds `count` more rerolls each act (taking it, that many now). Copies add.',
+    args: ['count'],
+    make: ([count]) => {
+      if (!(Number.isInteger(count) && count > 0)) throw new Error('extra-rerolls: count must be a whole number above 0');
+      return (m) => { m.extraRerolls += count; };
     },
   },
   'ripen-xp': {

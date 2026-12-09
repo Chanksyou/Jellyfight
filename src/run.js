@@ -533,7 +533,7 @@ export class Run {
       this.saved = !!C.saved;
       this.reborn = !!C.reborn;
       this.health = this.S.health;   // with what its evolution and treasures add
-      this.rerolls += this.mods.extraRerolls;   // treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
+      this.rerolls += this.mods.extraRerolls;   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
       this.startPicked = true;        // you already have your treasures
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
     this.spawnAcc = 0; this.arrived = 0; this.wallAfter = 0;
@@ -2232,7 +2232,7 @@ export class Run {
     const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats, rerolls = this.mods.extraRerolls;
     if (stacked) for (const O of this.mods.onStack) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
     this.owned.add(t.id);
-    this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // treasure-reroll (Receipt): taken mid-act, its extra reroll comes now
+    this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): taken mid-act, its extra rerolls come now
     this.treasuresObtained++;
     // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
     if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);   // (a twin copy logs as a second take at the same moment)
