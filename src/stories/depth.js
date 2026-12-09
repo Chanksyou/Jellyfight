@@ -10,9 +10,10 @@ import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { G, STORIES, record, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
+import { TYPES } from '../enemies.js';
 import { sheetHtml } from '../pause-summary.js';
 
 // Play with this Deep End save (open: the types that have won; set: each type's choice), then put the real one back
@@ -476,16 +477,22 @@ story('depth/sheet-deepens', {
 });
 
 phone('depth/sheet-fits', {
-  about: 'On a phone held sideways the Deep End sheet at its deepest fills the screen with all ten Pressures, nothing scrolls or spills, every row\'s text fits without cutting off, and every button is at least 44 px.',
+  about: 'On a phone held sideways the Deep End sheet at its deepest fills the screen with every Pressure: the header and footer stay on screen, the page never scrolls, only the rows scroll (past five a column), every row\'s text fits without cutting off, every button is at least 44 px, and the last row scrolls fully into view.',
   setup() {},
   play() {
     return onPick({ normal: 0 }, { normal: ALL() }, (picker, P, sheet) => {
       P.deep.click();
       const H = innerHeight, W = innerWidth, problems = [];
-      for (const b of sheet.root.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (r.bottom > H + 0.5 || r.right > W + 0.5 || r.top < -0.5) problems.push(`off screen: ${b.textContent || b.getAttribute('aria-label')}`); if (b.classList.contains('de-btn') && (r.width < 44 || r.height < 44)) problems.push(`small: ${b.getAttribute('aria-label')}`); }
+      const cols = sheet.el.cols;
+      for (const b of sheet.root.querySelectorAll('header button, footer button')) { const r = b.getBoundingClientRect(); if (r.bottom > H + 0.5 || r.right > W + 0.5 || r.top < -0.5) problems.push(`off screen: ${b.textContent || b.getAttribute('aria-label')}`); }
+      for (const b of sheet.root.querySelectorAll('.de-btn')) { const r = b.getBoundingClientRect(); if (r.width < 44 || r.height < 44) problems.push(`small: ${b.getAttribute('aria-label')}`); if (r.right > W + 0.5) problems.push(`off screen: ${b.getAttribute('aria-label')}`); }
       for (const e of sheet.root.querySelectorAll('.de-eff, .de-name, h2')) if (e.scrollWidth > e.clientWidth + 1) problems.push(`cut: ${e.textContent}`);
-      if (sheet.el.cols.scrollHeight > sheet.el.cols.clientHeight + 1) problems.push('rows scroll');
-      return ok(!problems.length && sheet.rows.length === 10, { problems, W, H });
+      if (document.scrollingElement.scrollHeight > H + 1 || sheet.root.scrollHeight > H + 1) problems.push('the page scrolls');
+      const c = cols.getBoundingClientRect();
+      sheet.rows.at(-1).querySelector('.up').focus();   // the last row (keys or a swipe) comes fully into the rows' view
+      const last = sheet.rows.at(-1).getBoundingClientRect();
+      if (last.bottom > c.bottom + 0.5 || last.top < c.top - 0.5) problems.push('last row not reachable');
+      return ok(!problems.length && sheet.rows.length === CONTENT.pressures.length, { problems, W, H, scrolls: cols.scrollHeight > cols.clientHeight + 1 });
     });
   },
 });
@@ -536,5 +543,45 @@ story('depth/pause-shows-depth', {
     const el = new DOMParser().parseFromString(sheetHtml(run), 'text/html').querySelector('.pz-deep'), line = el?.textContent || '', label = el?.getAttribute('aria-label') || '';
     run.pressures = {}; run.depth = 0;
     return ok(!/pz-deep/.test(plain) && /Depth 5/.test(line) && line.includes('🐞2') && label === 'Depth 5: Hard Backs 2, No Take-Backs', { line, label });
+  },
+});
+
+story('words/tough-bugs', {
+  about: 'tough-bugs: with Big Ones at rank 2 about 1 bug in 5 the night sends out is a Big One (a third bigger, a glowing ring over it, 2.2 times the Health, 1 more damage, 4 times the XP), animated kinds too; at Depth 0 none are. A Big One is still an ordinary bug, never an Elite: it keeps the attack gap and chases decoys like any other (story words/tough-bugs-keep-the-gap).',
+  setup() {},
+  play() {
+    const count = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
+      fresh({ waves: true, elites: false });
+      const { run, enemies } = G(), seen = new Map();
+      const facts = (e) => ({ type: e.type, big: !!e.big, elite: !!e.elite, anim: !!e.anim, halo: !!e.root.getObjectByName('halo'), r: e.r / TYPES[e.type].r, hp: e.maxHp / (TYPES[e.type].hp * (run.stage.toughness || 1)), xp: e.T.xp / TYPES[e.type].xp });
+      // each bug is noted as it comes out and then taken away, so the night keeps sending more
+      step(60 * 240, () => { for (const e of enemies.list) if (!e.dead && e.type !== 'nest' && !seen.has(e.id)) { seen.set(e.id, facts(e)); enemies.kill(e, true); } return seen.size >= 40; });
+      const all = [...seen.values()], big = all.filter((e) => e.big);
+      const shown = big.every((e) => !e.elite && e.halo && Math.abs(e.r - 1.35) < 1e-6 && Math.abs(e.hp - 2.2) < 1e-6 && e.xp === 4);
+      return { n: all.length, big: big.length, shown, kinds: [...new Set(big.map((e) => e.type))], animated: big.some((e) => e.anim) };
+    });
+    const plain = count({}), deep = count({ bigOnes: 2 });
+    return ok(plain.big === 0 && deep.n >= 40 && deep.big >= 3 && deep.big <= 16 && deep.shown, { plain, deep });
+  },
+});
+
+story('words/tough-bugs-keep-the-gap', {
+  about: 'A Big One is an ordinary bug to everything but its size and numbers: while another bug\'s attack gap is running it holds its bite like any bug (and bites once it is free), and its kill does not count as an Elite.',
+  setup() {},
+  play() {
+    let kills = [];
+    const trial = (gapAt) => {
+      fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); G().run.S.dodge = 0;
+      kills = record('enemy_killed');   // (after fresh, which drops the story's listeners)
+      const { enemies } = G(), e = enemies.spawn('mosquito', near(0, -0.15, 0.05), 1, 'big');
+      e.biteCd = 0.2;
+      let bit = false;
+      step(90, () => { enemies.gapAt = gapAt; enemies.gapBy = -1; bit ||= e.state === 'windup'; return bit; });
+      const out = { big: !!e.big, elite: !!e.elite, bit };
+      enemies.applyDamage(e, 1e4); step(2);
+      return out;
+    };
+    const held = trial(Infinity), free = trial(-Infinity), last = kills.at(-1);
+    return ok(held.big && !held.elite && !held.bit && free.bit && last && last.elite === false, { held, free, killedAsElite: last?.elite });
   },
 });

@@ -12,8 +12,8 @@
 //   words     only the Pressure words (src/words.js PRESSURE_WORDS): numbers, counts and how many come,
 //             never a Warning, windup or the no-hurt time
 //
-// The order here is the sheet's order: the first five fill its left column, the rest its right. The sheet is built for
-// ten (two columns of five rows, src/deep-end.js .de-cols): an eleventh Pressure needs its layout changed too.
+// The order here is the sheet's order: the first half (rounded up) fills its left column, the rest its right
+// (src/deep-end.js .de-cols). Past five rows a column scrolls on a phone under the sheet's fixed header.
 //
 // A new Pressure that combines these words needs no code: add it here. A new word needs its own story.
 
@@ -58,6 +58,14 @@ pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their f
         bug-guard 2
     }
 }
+pressure "bigOnes" name="Big Ones" icon="🦏" text="Some bugs come out big." {
+    rank depth=1 text="1 bug in 10 is a Big One: a third bigger, with 2.2 times the Health, 1 more damage and 4 times the XP. Not Elites or the Boss." short="1 in 10 bugs big" next="1 in 10" {
+        tough-bugs 0.1
+    }
+    rank depth=1 text="1 bug in 5 is a Big One: a third bigger, with 2.2 times the Health, 1 more damage and 4 times the XP. Not Elites or the Boss." short="1 in 5 bugs big" next="1 in 5" {
+        tough-bugs 0.2
+    }
+}
 
 // --- the jelly and its run (the right column starts at Thin Skin)
 pressure "leanPickings" name="Lean Pickings" icon="💧" text="Bugs drop less XP." {
@@ -84,6 +92,14 @@ pressure "noTakeBacks" name="No Take-Backs" icon="🎲" text="Fewer level-up rer
 pressure "shortHand" name="Short Hand" icon="🃏" text="Level-ups offer 1 fewer card." {
     rank depth=2 text="Level-ups offer 1 fewer card." short="1 fewer level-up card" next="" {
         card-choices -1
+    }
+}
+pressure "rottenLuck" name="Rotten Luck" icon="🍂" text="Less Luck." {
+    rank depth=1 text="15 less Luck: rarer cards and Treasures come up less often." short="Luck −15" next="−15" {
+        stat luck -15
+    }
+    rank depth=1 text="30 less Luck: rarer cards and Treasures come up less often." short="Luck −30" next="−30" {
+        stat luck -30
     }
 }
 

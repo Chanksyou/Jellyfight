@@ -94,7 +94,7 @@ const CSS = `
   transition: top var(--ui-slow) var(--ui-ease-settle); }
 #deep-end .de-me circle { fill: var(--ui-deep); }
 #deep-end .de-me-arms { fill: none; stroke: var(--ui-mint); stroke-width: 1.4; stroke-linecap: round; }
-#deep-end .de-cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, 1fr); gap: 6px 10px; min-width: 0; }
+#deep-end .de-cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--de-rows, 5), 1fr); gap: 6px 10px; min-width: 0; }
 #deep-end .de-row { display: flex; align-items: center; gap: 9px; padding: 0 10px 0 14px; border-radius: 14px; border: 1px solid #b4ecff2e; min-width: 0;
   background: linear-gradient(180deg, #16304fd9, #0d1f38d9); box-shadow: inset 0 1px 0 #ffffff1f; transition: border-color var(--ui-fast), box-shadow var(--ui-fast); }
 #deep-end .de-row.on { border-color: color-mix(in srgb, var(--ui-mint) 47%, transparent); box-shadow: inset 0 1px 0 #ffffff26, inset 0 0 22px color-mix(in srgb, var(--ui-mint) 12%, transparent), 0 0 14px color-mix(in srgb, var(--ui-mint) 8%, transparent); }
@@ -122,8 +122,10 @@ const CSS = `
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   #deep-end .de-btn:not([aria-disabled="true"]):hover { border-color: color-mix(in srgb, var(--ui-mint) 67%, transparent); }
 }
-/* a phone held sideways (or any small window): the sheet fills the screen and every row still fits without scrolling */
+/* a phone held sideways (or any small window): the sheet fills the screen; past five rows a column the rows scroll under
+   the fixed header and footer (Chan's call for more than ten Pressures), every − and + still 44 px */
 @media (max-height: 520px), (max-width: 760px) {
+  #deep-end { grid-template-rows: minmax(0, 1fr); }
   #deep-end .de-sheet { width: 100%; height: 100%; border-radius: 0; border: 0; box-shadow: none; background: transparent;
     padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   #deep-end h2 { font-size: 19px; }
@@ -135,6 +137,7 @@ const CSS = `
   #deep-end .de-row { gap: 7px; padding: 0 6px 0 8px; }
   #deep-end .de-ico { width: 22px; font-size: 18px; }
   #deep-end .de-rank { width: 36px; }
+  #deep-end .de-cols { grid-template-rows: repeat(var(--de-rows, 5), minmax(50px, 1fr)); overflow-y: auto; overscroll-behavior: contain; scroll-padding: 6px; }
 }
 /* a narrow portrait phone: one column that scrolls */
 @media (max-width: 600px) and (min-height: 521px) {
@@ -186,6 +189,7 @@ export class DeepEndSheet {
         <button type="button" class="de-btn up" data-step="1"></button>
       </div>`).join('');
     this.rows = [...this.el.cols.children];
+    this.el.cols.style.setProperty('--de-rows', Math.ceil(this.rows.length / 2));   // two columns, the first half (rounded up) on the left
     this.el.cols.addEventListener('click', (e) => {
       const b = e.target.closest('.de-btn');
       if (b) this.step(b.closest('.de-row').dataset.id, +b.dataset.step);
