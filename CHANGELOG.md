@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v899 removes the sheepskin and disc on the lounge chair seat, gives its draped smiley checkerboard blanket curtain cloth physics, and fixes flying bug shadows painting over translucent wings or lingering at furniture height.
+
 v898 lays the groundwork for the Deep End, a chosen hardness for a jelly type that has won the game; nothing changes in play yet.
 
 v897 redoes the pause menu as a character sheet: your jelly's portrait with Level, Health and XP, a tile for each stat showing how far it has moved since the run began, and a shelf of the Treasures you carry where you tap one to read it. It fits a phone without scrolling. The Pause button's own tap no longer lands on Resume the moment the menu opens.
