@@ -52,6 +52,7 @@ export const runPressures = (jelly, { easy = false, firstRun = false } = {}) => 
 // Wins from before the Deep End: no record says which type won, except your best run (jellyrun.best). The first read
 // of a save with no Deep End record opens that run's type if it was a win; every other type opens on its next win.
 function oldWin() {
+  if (!Object.keys(CONTENT.jellies).length) return {};   // before content loads nothing can be read (and nothing is written)
   try { if (localStorage.getItem(DEPTH_KEY) !== null) return read(DEPTH_KEY); } catch { return {}; }
   const best = read(BEST_KEY), d = { v: 1, types: {} };
   if (best.won === true && CONTENT.jellies[best.jelly]) d.types[best.jelly] = { open: new Date().toISOString(), best: 0, paid: 0, tridents: {} };

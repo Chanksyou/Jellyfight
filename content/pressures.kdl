@@ -3,12 +3,16 @@
 //
 //   tridents bronze= silver= gold=        the Depth a full win must reach for each Trident
 //   pressure "id" name="…" icon="…" text="…" {
-//       rank depth=N text="…" { words… }   each rank is its whole word list (rank 2 replaces rank 1)
+//       rank depth=N text="…" short="…" next="…" { words… }   each rank is its whole word list (rank 2 replaces rank 1)
 //   }
 //
 //   depth=    what taking this rank adds to the run's Depth
+//   short=    the rank in a few words, for the Deep End sheet's row ("Bug Health +40%"); fits a phone row
+//   next=     what this rank adds, shown after the rank below it ("→ +40%" on a phone, "· next +40%" wider)
 //   words     only the Pressure words (src/words.js PRESSURE_WORDS): numbers, counts and how many come,
 //             never a Warning, windup or the no-hurt time
+//
+// The order here is the sheet's order: the first five fill its left column, the rest its right.
 //
 // A new Pressure that combines these words needs no code: add it here. A new word needs its own story.
 
@@ -16,86 +20,86 @@ tridents bronze=6 silver=12 gold=18
 
 // --- bugs
 pressure "hardBacks" name="Hard Backs" icon="🐞" text="Bugs have more Health." {
-    rank depth=1 text="Bugs have 20% more Health." {
+    rank depth=1 text="Bugs have 20% more Health." short="Bug Health +20%" next="+20%" {
         bug-health 1.2
     }
-    rank depth=1 text="Bugs have 40% more Health." {
+    rank depth=1 text="Bugs have 40% more Health." short="Bug Health +40%" next="+40%" {
         bug-health 1.4
     }
-    rank depth=1 text="Bugs have 60% more Health." {
+    rank depth=1 text="Bugs have 60% more Health." short="Bug Health +60%" next="+60%" {
         bug-health 1.6
     }
 }
 pressure "soreSpots" name="Sore Spots" icon="💢" text="Hits take more Health." {
-    rank depth=1 text="Hits take 20% more Health." {
+    rank depth=1 text="Hits take 20% more Health." short="Damage taken +20%" next="+20%" {
         damage-taken 1.2
     }
-    rank depth=1 text="Hits take 40% more Health." {
+    rank depth=1 text="Hits take 40% more Health." short="Damage taken +40%" next="+40%" {
         damage-taken 1.4
     }
-    rank depth=1 text="Hits take 60% more Health." {
+    rank depth=1 text="Hits take 60% more Health." short="Damage taken +60%" next="+60%" {
         damage-taken 1.6
     }
 }
-pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their first hits." {
-    rank depth=2 text="Every bug shrugs off its first hit. Not Elites or the Boss." {
-        bug-guard 1
-    }
-    rank depth=2 text="Every bug shrugs off its first 2 hits. Not Elites or the Boss." {
-        bug-guard 2
-    }
-}
-pressure "quickLegs" name="Quick Legs" icon="🦗" text="Bugs move faster." {
-    rank depth=2 text="Bugs move 10% faster. Not Elites or the Boss." {
+pressure "quickLegs" name="Quick Legs" icon="💨" text="Bugs move faster." {
+    rank depth=2 text="Bugs move 10% faster. Not Elites or the Boss." short="Bug speed +10%" next="+10%" {
         bug-speed 1.1
     }
-    rank depth=2 text="Bugs move 20% faster. Not Elites or the Boss." {
+    rank depth=2 text="Bugs move 20% faster. Not Elites or the Boss." short="Bug speed +20%" next="+20%" {
         bug-speed 1.2
     }
 }
+pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their first hits." {
+    rank depth=2 text="Every bug shrugs off its first hit. Not Elites or the Boss." short="Bugs block 1 hit" next="1 hit" {
+        bug-guard 1
+    }
+    rank depth=2 text="Every bug shrugs off its first 2 hits. Not Elites or the Boss." short="Bugs block 2 hits" next="2 hits" {
+        bug-guard 2
+    }
+}
 
-// --- the jelly and its run
-pressure "leanPickings" name="Lean Pickings" icon="📉" text="Bugs drop less XP." {
-    rank depth=1 text="Bugs drop 15% less XP." {
+// --- the jelly and its run (the right column starts at Thin Skin)
+pressure "leanPickings" name="Lean Pickings" icon="💧" text="Bugs drop less XP." {
+    rank depth=1 text="Bugs drop 15% less XP." short="XP from bugs −15%" next="−15%" {
         xp-mult 0.85
     }
-    rank depth=1 text="Bugs drop 30% less XP." {
+    rank depth=1 text="Bugs drop 30% less XP." short="XP from bugs −30%" next="−30%" {
         xp-mult 0.7
     }
 }
-pressure "noTakeBacks" name="No Take-Backs" icon="🎲" text="Fewer level-up rerolls." {
-    rank depth=3 text="Each act starts with 1 fewer level-up reroll." {
-        fewer-rerolls 1
-    }
-}
-pressure "thinSkin" name="Thin Skin" icon="💧" text="Less max Health." {
-    rank depth=1 text="15% less max Health." {
+pressure "thinSkin" name="Thin Skin" icon="💔" text="Less max Health." {
+    rank depth=1 text="15% less max Health." short="Max Health −15%" next="−15%" {
         stat health -15 percent=#true
     }
-    rank depth=2 text="30% less max Health." {
+    rank depth=2 text="30% less max Health." short="Max Health −30%" next="−30%" {
         stat health -30 percent=#true
     }
 }
+pressure "noTakeBacks" name="No Take-Backs" icon="🎲" text="Fewer level-up rerolls." {
+    rank depth=3 text="Each act starts with 1 fewer level-up reroll." short="1 fewer reroll each act" next="" {
+        fewer-rerolls 1
+    }
+}
 pressure "shortHand" name="Short Hand" icon="🃏" text="Level-ups offer 1 fewer card." {
-    rank depth=2 text="Level-ups offer 1 fewer card." {
+    rank depth=2 text="Level-ups offer 1 fewer card." short="1 fewer level-up card" next="" {
         card-choices -1
     }
 }
 
 // --- Elites and Bosses (numbers only)
-pressure "toughFurniture" name="Tough Furniture" icon="🛋️" text="Elites have more Health." {
-    rank depth=1 text="Elites have 25% more Health." {
+pressure "toughFurniture" name="Tough Furniture" icon="☕" text="Elites have more Health." {
+    rank depth=1 text="Elites have 25% more Health." short="Elite Health +25%" next="+25%" {
         elite-health 1.25
     }
-    rank depth=1 text="Elites have 50% more Health." {
+    rank depth=1 text="Elites have 50% more Health." short="Elite Health +50%" next="+50%" {
         elite-health 1.5
     }
 }
 pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health." {
-    rank depth=1 text="Bosses have 20% more Health." {
+    rank depth=1 text="Bosses have 20% more Health." short="Boss Health +20%" next="+20%" {
         boss-health 1.2
     }
-    rank depth=1 text="Bosses have 40% more Health." {
+    rank depth=1 text="Bosses have 40% more Health." short="Boss Health +40%" next="+40%" {
         boss-health 1.4
     }
 }

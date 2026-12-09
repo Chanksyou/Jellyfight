@@ -396,13 +396,13 @@ export function compilePressures(nodes, file = 'content/pressures.kdl') {
       const at = `${file}:${r.line}`;
       if (r.name !== 'rank') throw new Error(`${at}: "${id}" takes only rank blocks, got "${r.name}"`);
       if (!(Number.isInteger(r.props.depth) && r.props.depth > 0)) throw new Error(`${at}: "${id}" rank needs depth= (a whole number above 0)`);
-      if (typeof r.props.text !== 'string') throw new Error(`${at}: "${id}" rank needs text="…"`);
+      for (const k of ['text', 'short', 'next']) if (typeof r.props[k] !== 'string') throw new Error(`${at}: "${id}" rank needs ${k}="…"`);
       if (!r.children.length) throw new Error(`${at}: "${id}" rank does nothing (give it Pressure words)`);
       const effects = r.children.map((w) => {
         if (!PRESSURE_WORDS[w.name]) throw new Error(`${file}:${w.line}: "${w.name}" is not a Pressure word (they are: ${Object.keys(PRESSURE_WORDS).join(', ')})`);
         return makeWord(PRESSURE_WORDS, w, `${file}:${w.line}`);
       });
-      return { depth: r.props.depth, text: r.props.text, effects, vocabulary: r.children.map((w) => w.name) };
+      return { depth: r.props.depth, text: r.props.text, short: r.props.short, next: r.props.next, effects, vocabulary: r.children.map((w) => w.name) };
     });
     list.push({ id, name: n.props.name, icon: n.props.icon, text: n.props.text, ranks });
   }

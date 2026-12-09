@@ -10,7 +10,8 @@ import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, tp } from './kit.js';
+import { G, STORIES, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 
 // Play with this Deep End save (open: the types that have won; set: each type's choice), then put the real one back
@@ -239,8 +240,8 @@ story('content/pressures-allow-list', {
   setup() {},
   play() {
     const refuses = (text) => { try { compilePressures(parse(`tridents bronze=4 silver=8 gold=12\n${text}`, 'test.kdl'), 'test.kdl'); return ''; } catch (e) { return e.message; } };
-    const notAWord = refuses('pressure "a" name="A" icon="x" text="t" {\n rank depth=1 text="t" {\n heal-on-kill 1\n }\n}');
-    const dodge = refuses('pressure "a" name="A" icon="x" text="t" {\n rank depth=1 text="t" {\n stat dodge 5\n }\n}');
+    const notAWord = refuses('pressure "a" name="A" icon="x" text="t" {\n rank depth=1 text="t" short="s" next="n" {\n heal-on-kill 1\n }\n}');
+    const dodge = refuses('pressure "a" name="A" icon="x" text="t" {\n rank depth=1 text="t" short="s" next="n" {\n stat dodge 5\n }\n}');
     const noDepth = refuses('pressure "a" name="A" icon="x" text="t" {\n rank text="t" {\n bug-health 2\n }\n}');
     const used = new Set(CONTENT.pressures.flatMap((p) => p.ranks.flatMap((r) => r.vocabulary))), problems = [];
     for (const [w, def] of Object.entries(PRESSURE_WORDS)) {
@@ -351,5 +352,135 @@ phone('depth/deep-end-summary', {
       run.phase = 'explore'; G().run.ui.close();
       return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && !submit, { text: text.slice(0, 400), submit });
     }); } finally { back(); if (keep === null) localStorage.removeItem('jellyrun.achievements'); else localStorage.setItem('jellyrun.achievements', keep); }
+  },
+});
+
+// --- the pick screen's Depth chip and the Deep End sheet (src/deep-end.js)
+const D12 = { hardBacks: 2, soreSpots: 1, quickLegs: 1, brushOff: 1, leanPickings: 1, thinSkin: 1, noTakeBacks: 1 };   // the approved mockup's Depth 12
+const ALL = () => Object.fromEntries(CONTENT.pressures.map((p) => [p.id, p.ranks.length]));
+// the pick screen open on `jelly` as a returning player with this Deep End save
+function onPick(open, set, fn, { jelly = 'normal', player = {} } = {}) {
+  const back = asPlayer(true, player), { picker } = G();
+  try {
+    return withDeep(open, set, () => {
+      stub(picker, 'portrait', () => '');
+      picker.open({ start: jelly, onPlay: () => {} });
+      picker.setCentre(picker.ids.indexOf(jelly), true);
+      return fn(picker, picker.panel, picker.deep);
+    });
+  } finally { picker.deep.close(); picker.close(); back(); }
+}
+const key = (code, k = code) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true }));
+
+story('depth/locked-type-shows-nothing', {
+  about: 'On the pick screen a type that has not won the whole game shows no Depth chip and Play says just "Play"; a locked type shows none even with a Deep End record.',
+  setup() {},
+  play() {
+    const unwon = onPick({}, {}, (_, P) => ({ chip: !P.deep.hidden, play: P.play.textContent }));
+    const ids = Object.keys(CONTENT.jellies), player = { feats: {}, book: { bosses: [] } };
+    const back = asPlayer(true, player), locked = ids.find((id) => typeLock(id)); back();
+    const lockedChip = locked && onPick({ [locked]: 0 }, { [locked]: { hardBacks: 1 } }, (_, P) => !P.deep.hidden, { jelly: locked, player });
+    return ok(!unwon.chip && unwon.play === 'Play' && !!locked && lockedChip === false, { unwon, locked, lockedChip });
+  },
+});
+
+story('depth/hidden-in-easy', {
+  about: 'With Easy mode on, an open type shows no Depth chip, Play says just "Play" and the sheet cannot open: Easy runs never play deep.',
+  setup() {},
+  play() {
+    return onPick({ normal: 0 }, { normal: { hardBacks: 2 } }, (picker, P, sheet) => {
+      const before = !P.deep.hidden;
+      localStorage.setItem(EASY_KEY, 'on');
+      picker.showDeep('normal'); picker.openDeep();
+      return ok(before && P.deep.hidden && P.play.textContent === 'Play' && !sheet.isOpen, { before, chip: !P.deep.hidden, play: P.play.textContent, sheet: sheet.isOpen });
+    });
+  },
+});
+
+story('depth/play-shows-depth', {
+  about: 'An open type at Depth 4 shows "Depth 4" with its Pressures\' icons on the chip and "Play · Depth 4" on Play; raising a Pressure in the sheet updates both when it closes, and Play then starts a run at the new Depth even if a run was already readied.',
+  setup() {},
+  play() {
+    const { GAME, mainMenu, run } = G();
+    return onPick({ normal: 0 }, { normal: { hardBacks: 2, quickLegs: 1 } }, (picker, P, sheet) => {
+      const first = { chip: P.deep.textContent, play: P.play.textContent };
+      P.deep.click();
+      const opened = sheet.isOpen;
+      sheet.rows.find((r) => r.dataset.id === 'bigFinish').querySelector('.up').click();
+      sheet.close();
+      const after = { chip: P.deep.textContent, play: P.play.textContent, saved: chosenSet('normal').bigFinish };
+      // the title's Play readies a run before the pick; a changed Deep End starts it again
+      picker.close(); fresh(); mainMenu.home = true;
+      try { GAME.startRun(); picker.play(); } finally { mainMenu.home = false; }
+      const ran = { depth: run.depth, jelly: run.jelly };
+      return ok(/Depth 4/.test(first.chip) && first.chip.includes('🐞💨') && first.play === 'Play · Depth 4' && opened
+        && /Depth 5/.test(after.chip) && after.chip.includes('👑') && after.play === 'Play · Depth 5' && after.saved === 1 && ran.depth === 5, { first, opened, after, ran });
+    });
+  },
+});
+
+story('depth/sheet-keyboard', {
+  about: 'The Deep End sheet works from the keys alone: ↓ moves to the next Pressure, → to the same place in the other column, + and − change the focused rank, Esc closes it back to the Depth chip with the pick screen still open.',
+  setup() {},
+  play() {
+    return onPick({ normal: 0 }, {}, (picker, P, sheet) => {
+      P.deep.click();
+      key('ArrowDown'); const row1 = document.activeElement.closest('.de-row')?.dataset.id;
+      key('Equal', '+');
+      key('ArrowRight'); const right = document.activeElement.closest('.de-row')?.dataset.id;
+      key('Equal', '+'); key('Equal', '+'); key('Minus', '-'); key('Minus', '-'); key('Equal', '+');   // its top is rank 1: the second + does nothing, the second − neither
+      key('Escape');
+      const set = chosenSet('normal');
+      return ok(row1 === 'soreSpots' && right === 'noTakeBacks' && set.soreSpots === 1 && set.noTakeBacks === 1 && !sheet.isOpen && picker.isOpen && document.activeElement === P.deep,
+        { row1, right, set, sheet: sheet.isOpen, picker: picker.isOpen, focus: document.activeElement?.className });
+    });
+  },
+});
+
+story('depth/clear-all-undo', {
+  about: 'Clear all turns every Pressure off at once with no confirm box and the button becomes Undo, which puts them all back; any other change after it takes the Undo away.',
+  setup() {},
+  play() {
+    return onPick({ normal: 0 }, { normal: D12 }, (picker, P, sheet) => {
+      P.deep.click();
+      const btn = sheet.el.clear;
+      btn.click(); const cleared = { depth: depthOf(chosenSet('normal')), says: btn.textContent.trim() };
+      btn.click(); const undone = { depth: depthOf(chosenSet('normal')), says: btn.textContent.trim() };
+      btn.click(); sheet.rows[0].querySelector('.up').click(); const later = { depth: depthOf(chosenSet('normal')), says: btn.textContent.trim() };
+      return ok(cleared.depth === 0 && cleared.says === 'Undo' && undone.depth === 12 && undone.says === 'Clear all' && later.depth === 1 && later.says === 'Clear all', { cleared, undone, later });
+    });
+  },
+});
+
+story('depth/sheet-deepens', {
+  about: 'The sheet\'s water darkens with Depth (--t 0, 0.6, 1 at Depth 0, 12, 28), marine snow drifts from Depth 12 (more past the Gold Trident), the jelly sinks down the sounding line, earned Tridents are solid, and the header shows the bonus and the next Trident.',
+  setup() {},
+  play() {
+    const at = (set, tridents = {}) => onPick({ normal: 0 }, { normal: set }, (picker, P, sheet) => {
+      const d = JSON.parse(localStorage.getItem(DEPTH_KEY)); d.types.normal.tridents = tridents; localStorage.setItem(DEPTH_KEY, JSON.stringify(d));
+      P.deep.click();
+      const el = sheet.el;
+      return { t: +sheet.root.style.getPropertyValue('--t'), snow: el.snow.childElementCount, water: el.water.style.background, me: parseFloat(getComputedStyle(el.line.querySelector('.de-me')).top),
+        pill: el.pill.textContent, next: el.next.textContent, won: el.line.querySelectorAll('.de-tri--won').length };
+    });
+    const a = at({}), b = at(D12, { bronze: '2026-12-09' }), c = at(ALL(), { bronze: '1', silver: '1', gold: '1' });
+    return ok(a.t === 0 && b.t === 0.6 && c.t === 1 && a.snow === 0 && b.snow > 0 && c.snow > b.snow && a.water !== b.water && b.water !== c.water && a.me < b.me && b.me < c.me
+      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2' && a.next === '6 more for Bronze' && b.next === '6 more for Gold' && c.next === 'Gold Depth'
+      && a.won === 0 && b.won === 1 && c.won === 3, { a, b, c });
+  },
+});
+
+phone('depth/sheet-fits', {
+  about: 'On a phone held sideways the Deep End sheet at its deepest fills the screen with all ten Pressures, nothing scrolls or spills, every row\'s text fits without cutting off, and every button is at least 44 px.',
+  setup() {},
+  play() {
+    return onPick({ normal: 0 }, { normal: ALL() }, (picker, P, sheet) => {
+      P.deep.click();
+      const H = innerHeight, W = innerWidth, problems = [];
+      for (const b of sheet.root.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (r.bottom > H + 0.5 || r.right > W + 0.5 || r.top < -0.5) problems.push(`off screen: ${b.textContent || b.getAttribute('aria-label')}`); if (b.classList.contains('de-btn') && (r.width < 44 || r.height < 44)) problems.push(`small: ${b.getAttribute('aria-label')}`); }
+      for (const e of sheet.root.querySelectorAll('.de-eff, .de-name, h2')) if (e.scrollWidth > e.clientWidth + 1) problems.push(`cut: ${e.textContent}`);
+      if (sheet.el.cols.scrollHeight > sheet.el.cols.clientHeight + 1) problems.push('rows scroll');
+      return ok(!problems.length && sheet.rows.length === 10, { problems, W, H });
+    });
   },
 });
