@@ -64,8 +64,8 @@ export const ENCORE = {
 // "Nothing from the back shelves" (Chan): the Glass-dome speaker is up there, so the third is the Headphones.
 // clears: act 1's things that stand where the Elite does, hidden in act 4 only (layout-baked.js)
 export const ELITES4 = [
-  { kind: 'bowl', hide: 'Singing_bowl', clears: ['Glass_shade_floor_lamp'], area: 'lounge chair', face: 0.74, vent: 'Vent by the lounge chair',
-    at: [3.14, 0.365, 1.03], wake: { min: [2.82, 0.32, 0.593], max: [3.49, 1.2, 1.433] }, stand: [3.17, 0.385, 1.275],
+  { kind: 'bowl', hide: 'Singing_bowl', clears: ['Glass_shade_floor_lamp'], area: 'lounge chair', face: 0.7, vent: 'Vent by the lounge chair',
+    at: [3.16, 0.365, 1.03], wake: { min: [2.82, 0.32, 0.593], max: [3.49, 1.2, 1.433] }, stand: [3.17, 0.385, 1.275],
     seat: { min: [2.95, 0.803], max: [3.39, 1.303] } },   // seat: the cushion's top (x, z), where the bowl's Hum fills (measured: the wake box also takes in the chair's back and arms)
   { kind: 'pillow', hide: 'Mushroom_pillow', clears: ['Mustard_pillow'], area: 'sofa', face: 0.49, vent: 'Vent by the sofa',
     at: [1.196, 0.508, 1.46], wake: { min: [0.515, 0.46, 0.482], max: [2.015, 1.2, 1.782] }, stand: [1.215, 0.511, 1.70] },
