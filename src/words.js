@@ -1133,6 +1133,9 @@ export function newMods() {
     skipTreasure: null,              // skip-treasure (Price Tag): { dmg, rate, health } what each skipped Treasure pick gives (run.js skipTreasurePick)
     treasureReroll: false,           // treasure-reroll (Receipt): your rerolls work on Treasure picks too (run.js offer)
     extraRerolls: 0,                 // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): more rerolls each act
+    // the Deep End's Pressures (content/pressures.kdl, PRESSURE_WORDS): the run's chosen hardness
+    bugHealth: 1, eliteHealth: 1, bossHealth: 1,   // bug-health, elite-health, boss-health: Health multipliers (run.js)
+    fewerRerolls: 0,                 // fewer-rerolls: level-up rerolls taken off each act's (run.js start)
     wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
   };
 }
@@ -2407,3 +2410,25 @@ for (const k of ['crit', 'crit-per-luck', 'lucky-save', 'twin-copy', 'zap-on-pop
   const w = TREASURE_WORDS[k], make = w.make;
   w.make = (...a) => { const apply = make(...a); return (m, copy) => { apply(m, copy); m.chancy = true; }; };
 }
+
+// ------------------------------------------------------------------ pressure words
+// A Pressure (content/pressures.kdl, the Deep End) is a few of these. Only these: a Pressure changes numbers, counts and
+// how many come, never a windup, lock, Warning, the attack gap, notice time or the jelly's no-hurt time
+// (docs/heat-pact/design.md section 3). The four of its own, then the treasure words it may borrow.
+const times = (word) => ([k]) => { if (!(k > 0)) throw new Error(`${word}: times must be above 0`); return k; };
+const PRESSURE_STATS = ['health', 'luck'];
+export const PRESSURE_WORDS = {
+  'bug-health': { doc: 'Bugs come out with `times` their Health (not Elites or the Boss).', args: ['times'], make: (a) => { const k = times('bug-health')(a); return (m) => { m.bugHealth *= k; }; } },
+  'elite-health': { doc: 'Elites have `times` their Health (read as the act begins).', args: ['times'], make: (a) => { const k = times('elite-health')(a); return (m) => { m.eliteHealth *= k; }; } },
+  'boss-health': { doc: 'The Boss has `times` its Health.', args: ['times'], make: (a) => { const k = times('boss-health')(a); return (m) => { m.bossHealth *= k; }; } },
+  'fewer-rerolls': {
+    doc: 'Each act starts with `count` fewer level-up rerolls (never under none).',
+    args: ['count'],
+    make: ([n]) => { if (!(Number.isInteger(n) && n > 0)) throw new Error('fewer-rerolls: count must be a whole number above 0'); return (m) => { m.fewerRerolls += n; }; },
+  },
+  ...Object.fromEntries(['damage-taken', 'bug-speed', 'xp-mult', 'card-choices'].map((w) => [w, TREASURE_WORDS[w]])),
+  stat: { ...TREASURE_WORDS.stat, doc: `As the treasure word, for ${PRESSURE_STATS.join(' and ')} only.`, make: (a, p, where, c) => {
+    if (!PRESSURE_STATS.includes(a[0])) throw new Error(`a Pressure's stat must be one of ${PRESSURE_STATS.join(', ')}, not "${a[0]}"`);
+    return TREASURE_WORDS.stat.make(a, p, where, c);
+  } },
+};
