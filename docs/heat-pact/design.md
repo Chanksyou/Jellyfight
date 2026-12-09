@@ -10,6 +10,7 @@ The owner confirmed the names on Dec 9: **Depth** is Heat, a **Pressure** is a P
 - Medals are bronze, silver and gold, per jelly type, cosmetic only.
 - A jelly type has no Deep End until that type has won the whole game (all four Bosses).
 - Easy mode cannot be used for any Depth run (owner, Dec 9).
+- No Pressure adds more bugs (owner, Dec 9: Full House was removed).
 - Depth 0 is the complete game. A new player never meets the system, and a player who has it can ignore it forever.
 
 ## What the brief says that is no longer true (v386 to v896)
@@ -55,16 +56,16 @@ None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any 
 
 | Highest Depth cleared (any type) | Pressures shown |
 |---|---|
-| none yet | Hard Backs, Sore Spots, Full House, Lean Pickings |
-| 2 | + Quick Legs, No Take-Backs |
-| 4 | + Thin Skin, Tough Furniture |
-| 6 | + Short Hand, Big Finish |
+| none yet | Hard Backs, Sore Spots, Lean Pickings, No Take-Backs |
+| 2 | + Quick Legs, Thin Skin |
+| 4 | + Tough Furniture, Short Hand |
+| 6 | + Big Finish |
 | 8 (Phase 4) | + Rotten Luck, Big Ones |
 | 10 (Phase 5) | + Bad Night |
 
 Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet line: "More Pressures appear as you clear deeper." `from=` on each Pressure in content sets its step.
 
-**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (24 with the launch set, about 30 after Phase 4, about 40 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
+**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (22 with the launch set, about 28 after Phase 4, about 38 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
 
 ## 3. Pressures (the launch set)
 
@@ -86,7 +87,6 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
 |---|---|---|---|---|---|
 | Enemy | Hard Backs | 3 (1, 1, 1) | Bugs have 20 / 40 / 60% more Health. | the `hpScale` passed to `enemies.spawn` beside `stage.toughness` | new `bug-health times` |
 | Enemy | Sore Spots | 3 (1, 1, 1) | Hits take 20 / 40 / 60% more Health. | `mods.damageTaken` | existing `damage-taken` |
-| Enemy | Full House | 2 (1, 1) | 15 / 30% more bugs come out. | `mods.moreBugs` (rate and cap) | existing `more-bugs` |
 | Enemy | Quick Legs | 2 (2, 2) | Bugs move 10 / 20% faster. Not Elites or the Boss. | `mods.bugSpeed` | existing `bug-speed` |
 | Economy | Lean Pickings | 2 (1, 1) | Bugs drop 15 / 30% less XP. | `mods.xpMult` | existing `xp-mult` |
 | Player | Thin Skin | 2 (1, 2) | 15 / 30% less max Health. | `mods.stats.pct.health` | existing `stat health -15 percent=#true` |
@@ -95,13 +95,13 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
 | Structure | Tough Furniture | 2 (1, 1) | Elites have 25 / 50% more Health. | `elites.hpScale` beside `stage.eliteHp` | new `elite-health times` |
 | Boss (numbers only) | Big Finish | 2 (1, 1) | Bosses have 20 / 40% more Health. | the Boss's Health beside `stage.bossHp` | new `boss-health times` |
 
-Launch total: 10 Pressures, 19 ranks, Depth 24. Three new words, each a single multiplier with a `words/` story.
+Launch total: 9 Pressures, 17 ranks, Depth 22. Three new words, each a single multiplier with a `words/` story.
 
-**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage, bug count and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Gold at Depth 12 is half the launch total, as Hades' last statue (32) is half its 64. Full House stops at 2 ranks where Jury Summons has 3: `more-bugs` also raises the most bugs alive at once past 20, which phones pay for.
+**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Gold at Depth 12 is a little over half the launch total, as Hades' last statue (32) is half its 64. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
 
 **How each Hades family maps, and where it does not:**
 
-- **Enemy buffs** map cleanly (four Pressures). Side effects to accept and say: Full House also means more XP and more Pearls from bugs, so it is the gentlest rank per Depth; Sore Spots lowers Clean play, which the Depth bonus more than pays back.
+- **Enemy buffs** map to Health, damage and speed (three Pressures); more bugs is left out on the owner's word. A side effect to accept and say: Sore Spots lowers Clean play, which the Depth bonus more than pays back.
 - **Player nerfs** map to max Health and rerolls. Healing is left alone at launch: a "less healing" Pressure would need every heal source (regen, heal-on-kill, land-heal, crumbs, Shield refill) to pass one gate, and they do not today.
 - **Economic.** Pearls are the only currency, and the owner's rule is that Depth pays more of them, so a Pressure that cuts Pearls or raises look prices would fight the reward. There is no honest Pearl mapping. The in-run economy is XP, so Lean Pickings is the economic Pressure.
 - **Run structure** maps to card choices and Elite Health. Not at launch: fewer scheduled Treasures (it would make the "Everything Must Go" Achievement impossible) and Elite frequency (Elites are three fixed household objects an act, not a rate).
@@ -164,7 +164,7 @@ Pearls   +118 · 30 for first clear of Depth 6 to 8
 - Why not one mixed board with a chip: with a multiplier, every top row would be a Deep run, and the Depth 0 game would stop having a board of its own. That is the system thrusting itself on players.
 - The personal best (`jellyrun.best`, which golden awards like "a best of 10,000" read) keeps the score *before* the bonus, so Depth makes no award easier.
 
-**The Worker (`worker/index.js`).** The run log's `details` gain `depth` and `pressures` (`{ id: rank }`), only when Depth is above 0, so a Depth 0 upload is the same bytes as today. `checkRun` gains: the same Pressures in every act of the run (as it checks one jelly type); Depth equals the ranks' costs from a small table the Worker holds (tested against `pressures.kdl`, like its `WAVES` copy); the posted score equals `round(base × depthBonus(depth))`; score ceilings use `MAX_SCORE × 2`. Full House at rank 2 stays far inside `bugsOutCap`. A new `deep_board` table leaves `board` and its queries alone. As with everything else, the Worker cannot see whether the client really applied the Pressures.
+**The Worker (`worker/index.js`).** The run log's `details` gain `depth` and `pressures` (`{ id: rank }`), only when Depth is above 0, so a Depth 0 upload is the same bytes as today. `checkRun` gains: the same Pressures in every act of the run (as it checks one jelly type); Depth equals the ranks' costs from a small table the Worker holds (tested against `pressures.kdl`, like its `WAVES` copy); the posted score equals `round(base × depthBonus(depth))`; score ceilings use `MAX_SCORE × 2`. A new `deep_board` table leaves `board` and its queries alone. As with everything else, the Worker cannot see whether the client really applied the Pressures.
 
 ## 6. Persistence
 
@@ -209,7 +209,6 @@ At Depth 0 the chip reads "Depth 0" in the dim ink and Play is unchanged. Above 
   ───────────────────────────────────────────────────────────
   🐞 Hard Backs       Bugs have 40% more Health.      −  ●●○  +     2
   💢 Sore Spots       Hits take 20% more Health.      −  ●○○  +     1
-  🏠 Full House       Off                             −  ○○   +
   📉 Lean Pickings    Bugs drop 30% less XP.          −  ●●   +     2
   More Pressures appear as you clear deeper.
   [ Clear all ]                                         [ Done ]
