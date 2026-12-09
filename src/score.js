@@ -53,3 +53,9 @@ export const actScore = (f) => actParts(f).reduce((n, [, v]) => n + v, 0);
 
 // a perfect act, times the acts: the most a run can score
 export const MAX_SCORE = actScore({ nightShare: 1, won: true, elites: SCORE.elites, bugsOut: 1, bugsCleared: 1, damageTaken: 0, bossSeconds: 0 }) * SCORE.acts;
+
+// The Deep End (src/depth.js): a run's score at Depth `depth` is its score times this, once at the end. Each Depth adds
+// 5%, up to Depth 20 (x2), so the most a Deep run can score is DEPTH_MAX_BONUS x MAX_SCORE.
+export const DEPTH_STEP = 0.05, DEPTH_PAID_TO = 20;
+export const depthBonus = (depth) => 1 + DEPTH_STEP * Math.max(0, Math.min(DEPTH_PAID_TO, depth | 0));
+export const DEPTH_MAX_BONUS = depthBonus(DEPTH_PAID_TO);

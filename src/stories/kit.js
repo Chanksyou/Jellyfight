@@ -184,13 +184,17 @@ export function cameraSpots(extra = []) {
 export function cameraTour(spots) {
   const { tpc, world, APT } = G(), cam = tpc.camera.position, last = V(0, 0, 0), toCam = V(0, 0, 0), seen = new Set();
   G().GAME.compile();   // (whatever an earlier story left in the scene is built first: only the tour's own are counted, as attack/wind-gust-feel does)
-  const F = tpc.fight, want = F ? [F.pitch, F.distance] : [tpc.pitch, tpc.distance], programs = APT.renderer.info.programs.length;
+  const F = tpc.fight, want = F ? [F.pitch, F.distance] : [tpc.pitch, tpc.distance], before = new Set(APT.renderer.info.programs);
   let moved = 0, blocked = 0, jumps = 0, maxJump = 0, views = 0, pulled = 0;
+  // the shaders the room and what the camera fades in it use (its see-through copies): not a jelly model an earlier
+  // story left outside the room, nor a preview's or portrait's that finishes building meanwhile
+  const props = APT.renderer.properties, used = new Set(), mine = (o) => { if (o.material) for (const m of [].concat(o.material)) { const p = props.get(m).currentProgram; if (p) used.add(p); } };
+  const use = () => { APT.root.traverse(mine); for (const m of tpc.over) mine(m); };
   for (const p of spots) {
     for (let k = 0; k < 16; k++) {
       // build the shaders this view needs (see-through copies included) without drawing it: in a
       // software GPU, 240 queued draws became a minutes-long stall a story or two later (#7)
-      tp(...p, (k * Math.PI) / 8); step(30); G().batcher.sync(); G().GAME.compile(); views++;
+      tp(...p, (k * Math.PI) / 8); step(30); G().batcher.sync(); G().GAME.compile(); use(); views++;
       // moved: anything but a wall's clearance (tpc.pull) or the kitchen's steeper tilt (tpc.lift) changed the view (a fight view: eased in)
       if (Math.abs(cam.distanceTo(tpc.focus) - want[1] + tpc.pull) > 1e-3 || Math.abs(tpc.viewPitch - Math.min(tpc.cfg.maxPitch, want[0] + tpc.cfg.fixtureLift * tpc.lift)) > 1e-3) moved++;
       if (tpc.pull > 1e-3) pulled++;
@@ -209,7 +213,7 @@ export function cameraTour(spots) {
       maxJump = Math.max(maxJump, snap);
     }
   }
-  const newShaders = APT.renderer.info.programs.length - programs;
+  const newShaders = APT.renderer.info.programs.filter((p) => !before.has(p) && used.has(p)).length;
   return { views, moved, pulled, blocked, jumps, maxJump: +maxJump.toFixed(3), newShaders, seeThrough: [...seen] };
 }
 // `under`: a piece of furniture the jelly gets underneath on the tour, which it should see through

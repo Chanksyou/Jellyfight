@@ -233,8 +233,9 @@ story('types/pick-screen-shows-every-type', {
       const right = cardName(picker) === 'Lightning Jelly' && picker.panel.about.textContent === CONTENT.jellies.lightning.about;
       key('ArrowLeft'); key('ArrowLeft');
       const left = cardName(picker) === 'Normal Jelly' && picker.panel.diff.children.length === 0;   // Normal differs from itself in nothing
+      const zoomWas = G().input.wheel;
       picker.spot.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
-      const wheel = picker.centre === 'fire';
+      const wheel = picker.centre === 'fire' && G().input.wheel === zoomWas;   // and the camera behind does not zoom
       picker.tiles[ids.indexOf('ice')].click();
       const tap = picker.centre === 'ice' && cardName(picker) === 'Ice Jelly';
       // swipe left on Spotlight steps to next jelly
