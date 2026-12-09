@@ -755,7 +755,7 @@ story('treasures/grow-on-kills', {
   },
 });
 story('treasures/pause-lists-what-you-carry', {
-  about: 'Pausing lists every treasure you carry with what it does, its copies or level, and for the ones that grow during the run what they have given so far and how near the next step is.',
+  about: 'Pausing shows every treasure you carry on a shelf, and its card says what it does, its copies or level, and for the ones that grow during the run what they have given so far and how near the next step is.',
   setup() { setupFight({ bubbles: false, lash: false }); give('trophy', 'lemon', 'lemon', 'bobbyPin', 'bobbyPin', 'paperclipChain'); },
   async play() {
     const { run } = G(), overlay = document.getElementById('g-over');
@@ -763,8 +763,8 @@ story('treasures/pause-lists-what-you-carry', {
     for (let i = 0; i < 13; i++) kill();
     overlay.hidden = false;
     await Promise.resolve();                                  // the menu fills as it opens
-    const card = (id) => overlay.querySelector(`.g-bag .t[data-id="${id}"]`)?.textContent || '';
-    const shown = overlay.querySelector('.g-bag').getBoundingClientRect().height > 0;
+    const card = (id) => overlay.querySelector(`.pz-detail[data-id="${id}"]`)?.textContent || '';
+    const shown = overlay.querySelector('.pz-shelf').getBoundingClientRect().height > 0;
     const trophy = card('trophy'), lemon = card('lemon'), pin = card('bobbyPin'), clip = card('paperclipChain');
     overlay.hidden = true;
     return ok(shown && run.level === 1
@@ -776,20 +776,20 @@ story('treasures/pause-lists-what-you-carry', {
   },
 });
 story('treasures/pause-shows-jelly-stats', {
-  about: 'Pausing shows the jelly\'s Attack damage, Fire rate, Range, Health and Move speed as they stand now, Treasures included, and lists Crit chance, Dodge or another stat (Luck, Shield) only once it differs from the start.',
+  about: 'Pausing shows the jelly\'s Attack damage, Fire rate, Range and Move speed as stat tiles as they stand now, Treasures included, and adds Crit chance, Dodge or another stat (Luck, Shield) only once it differs from the start.',
   setup() { setupFight({ bubbles: false, lash: false }); give('lemon', 'lemon'); },
   async play() {
     const { run } = G(), overlay = document.getElementById('g-over');
     overlay.hidden = false;
     await Promise.resolve();
-    const row = () => Object.fromEntries([...overlay.querySelectorAll('.ps-stat')].map((e) => [e.firstChild.textContent, e.lastChild.textContent]));
+    const row = () => Object.fromEntries([...overlay.querySelectorAll('.pz-stat')].map((e) => [e.querySelector('span').textContent, e.querySelector('b').textContent]));
     const first = row(), dmg = `${+run.S.bubbleDamage.toFixed(1)}`;
-    const names = Object.keys(first), five = ['Attack damage', 'Fire rate', 'Range', 'Health', 'Move speed'];
+    const names = Object.keys(first), five = ['Attack damage', 'Fire rate', 'Range', 'Move speed'];
     run.stats.luck += 10; run.mods.hits.bubbles.crit = { chance: 0.2, mult: 3 }; overlay.hidden = true; overlay.hidden = false;
     await Promise.resolve();
     const later = row();
     overlay.hidden = true;
-    return ok(five.every((n, i) => names[i] === n) && names.length === 5 && !('Crit chance' in first) && first['Attack damage'] === dmg && later.Luck === '10' && later['Crit chance'] === '20%',
+    return ok(five.every((n, i) => names[i] === n) && names.length === 4 && !('Crit chance' in first) && first['Attack damage'] === dmg && later.Luck === '10' && later['Crit chance'] === '20%',
       { first, dmg, later });
   },
 });

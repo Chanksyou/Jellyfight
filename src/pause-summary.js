@@ -43,8 +43,8 @@ export function sheetHtml(run, { face = '', name = 'Jelly' } = {}) {
   const need = xpToNext(run.level), xp = Math.max(0, Math.min(need, run.xp));
   const rows = bagRows(run).map((r) => ({ ...r, rarity: TREASURES.find((t) => t.id === r.id)?.rarity || 'legendary' }));
   const tiles = statTiles(run).map((t) => `<div class="pz-stat" data-g="${t.g}" data-k="${t.k}"><i aria-hidden="true">${t.icon}</i>${t.gain ? `<em>${esc(t.gain)}</em>` : ''}<b>${esc(t.value)}</b><span>${esc(t.name)}</span></div>`).join('');
-  const shelf = rows.map((r, i) => `<button class="pz-t" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`).join('');
-  const detail = rows.map((r, i) => `<div class="pz-detail" data-r="${r.rarity}"${i ? ' hidden' : ''}><i aria-hidden="true">${r.icon}</i><div><div class="n">${esc(r.name)}<span class="tag">${esc(r.tag.startsWith('×') ? `${RARITY_NAME[r.rarity]} ${r.tag}` : r.tag || RARITY_NAME[r.rarity])}</span></div><p>${esc(r.text)}</p>`
+  const shelf = rows.map((r, i) => `<button class="pz-t" data-id="${esc(r.id)}" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`).join('');
+  const detail = rows.map((r, i) => `<div class="pz-detail" data-id="${esc(r.id)}" data-r="${r.rarity}"${i ? ' hidden' : ''}><i aria-hidden="true">${r.icon}</i><div><div class="n">${esc(r.name)}<span class="tag">${esc(r.tag.startsWith('×') ? `${RARITY_NAME[r.rarity]} ${r.tag}` : r.tag || RARITY_NAME[r.rarity])}</span></div><p>${esc(r.text)}</p>`
     + r.lines.map((l) => `<div class="g">${esc(l.text)}${l.k != null ? `<u style="--k:${Math.max(0, Math.min(1, l.k)).toFixed(3)}"></u>` : ''}</div>`).join('') + '</div></div>').join('');
   return `<section class="pz-card ui-panel">
     <div class="pz-id">
