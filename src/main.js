@@ -161,7 +161,7 @@ ui.innerHTML = `
   #g-over .pz-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
   #g-over .pz-ups { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 6px; margin: -4px; }
-  #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
+  #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 108px; padding: 4px 4px 6px; margin: -4px; }   /* never less than two rows of icons: the card grows to fit it, and a long bag scrolls here */
   #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
     background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
   #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
@@ -205,7 +205,8 @@ ui.innerHTML = `
     #g-over .pz-stat i { width: 24px; height: 24px; font-size: 13px; }
     #g-over .pz-stat b { font-size: 17px; }
     #g-over .pz-t { width: 44px; height: 44px; }
-    #g-over .pz-detail { height: 112px; padding: 10px 12px; }   /* the same box for every Treasure: the shelf above never changes height (a long text scrolls in it) */
+    #g-over .pz-shelf { min-height: 58px; }   /* one row always shows; the description box below gives way first */
+    #g-over .pz-detail { flex: 0 1 112px; min-height: 64px; height: auto; padding: 10px 12px; }   /* the same box for every Treasure: the shelf above never changes height (a long text scrolls in it) */
     #g-over .pz-detail > i { font-size: 28px; }
     #g-over .pz-detail p { font-size: var(--ui-size-label); }
   }

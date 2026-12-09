@@ -429,6 +429,29 @@ story('ui/pause-sheet-fits-a-phone-and-reads-one-treasure-at-a-time', {
   },
 });
 
+// a sparse sheet (few stats, one Treasure) used to leave the shelf a strip a few pixels tall, the description box over the icon
+const coveredIcons = async (upgrades) => {
+  const { run } = G(), over = document.getElementById('g-over'), box = (e) => e.getBoundingClientRect();
+  give('trophy'); if (upgrades) run.upgrades.push('flashpoint', 'slowBurn'); step(2);
+  over.hidden = false; await Promise.resolve(); step(2); await document.fonts.ready;
+  try {
+    const detail = [...over.querySelectorAll('.pz-detail')].find((d) => !d.hidden), shelf = over.querySelector('.pz-shelf'), d = box(detail), s = box(shelf);
+    const bad = [...over.querySelectorAll('.pz-t')].filter((t) => { const r = box(t); return r.height < 40 || r.top < s.top - 8 && t.closest('.pz-shelf') || r.bottom > s.bottom + 8 && t.closest('.pz-shelf') || r.top < d.bottom && r.bottom > d.top && r.left < d.right && r.right > d.left; });
+    return ok(!!detail && s.height >= 44 && !bad.length, { shelfH: Math.round(s.height), bad: bad.length });
+  } finally { over.hidden = true; step(1); }
+};
+story('ui/pause-sheet-never-covers-a-treasure-on-a-phone', {
+  phone: true,
+  about: 'With few stats and one Treasure (and Attack upgrades), the phone pause sheet keeps every icon whole and clear of the description box.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() { return coveredIcons(true); },
+});
+story('ui/pause-sheet-never-covers-a-treasure-on-desktop', {
+  about: 'With few stats and one Treasure, the desktop pause sheet keeps every icon whole and clear of the description box.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() { return coveredIcons(false); },
+});
+
 story('ui/pause-sheet-pulses-the-stats-that-moved-since-the-last-pause', {
   phone: true,
   about: 'The first pause of a run pulses no stat tile, even after the title screen opened the overlay; after Luck goes up (and the act loading screen opens it) and Move speed stays, the next pause pulses only the Luck tile, and a pause after that pulses none.',
