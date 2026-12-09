@@ -80,7 +80,7 @@ story('words/fewer-rerolls', {
 });
 
 story('words/bug-guard', {
-  about: 'bug-guard: a guarded roach takes no damage from its first direct hit (its shell loses a ring and "Blocked" shows) and full damage from the next; a Burn tick or a poison tick neither is blocked nor removes a guard. With Brush-Off at rank 2 a bug the night sends out comes with 2 guards.',
+  about: 'bug-guard: a guarded roach takes no damage from its first direct hit (its shell loses a ring and "Blocked" shows) and full damage from the next; a Burn tick or a poison tick neither is blocked nor removes a guard; a blocked hit never reaches the status or bonus checks (so it cannot shatter a frozen bug or pop a bonus sign). With Brush-Off at rank 2 a bug the night sends out comes with 2 guards.',
   setup() {},
   play() {
     fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0);
@@ -94,14 +94,20 @@ story('words/bug-guard', {
     enemies.guard(b, 2);
     hit(b, 5, { dot: true }); hit(b, 5, { tick: true });
     const ticks = { dealt: 9999 - b.hp, guards: b.guards, rings: b.root.userData.guard.children.filter((c, i) => i && c.visible).length };
+    const c = spawn('roach', near(-0.1, -0.2), { still: true, hp: 9999 });
+    enemies.guard(c, 1);
+    const sm = enemies.statusMore, sign = enemies.bonusSign; let checked = 0;
+    enemies.statusMore = (...a) => { checked++; return sm.apply(enemies, a); };
+    enemies.bonusSign = (...a) => { checked++; return sign.apply(enemies, a); };
+    try { hit(c, 10); } finally { enemies.statusMore = sm; enemies.bonusSign = sign; }
     const night = withDeep({ normal: 0 }, { normal: { brushOff: 2 } }, () => {
       fresh({ waves: true, elites: false });
       step(60 * 20, () => enemies.list.some((e) => !e.dead && e.type !== 'nest'));
       const e = enemies.list.find((x) => !x.dead && x.type !== 'nest');
       return { guards: e?.guards, nest: enemies.list.filter((x) => x.type === 'nest').every((x) => !x.guards) };
     });
-    return ok(shell && first === 0 && left === 0 && gone && second === 10 && ticks.dealt === 10 && ticks.guards === 2 && ticks.rings === 2 && night.guards === 2 && night.nest,
-      { shell, first, left, gone, second, ticks, night });
+    return ok(shell && first === 0 && left === 0 && gone && second === 10 && ticks.dealt === 10 && ticks.guards === 2 && ticks.rings === 2 && night.guards === 2 && night.nest && checked === 0 && c.guards === 0,
+      { shell, first, left, gone, second, ticks, checked, night });
   },
 });
 

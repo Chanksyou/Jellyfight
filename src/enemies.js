@@ -465,13 +465,13 @@ export class Enemies {
     G.children[2].visible = e.guards >= 2;
   }
   // a direct hit on a guarded bug: no damage, one guard cracks off with a clink, a pale burst and "Blocked"
-  blocked(e) {
+  blocked(e, soft = false) {
     e.guards--;
     e.pop = 1;
     const c = this.center(e);
     this.fx.impact(c, GUARD_CHIPS, e.r * (e.guards ? 0.6 : 0.9), e.guards ? 6 : 10);
     this.fx.number(c.setY(c.y + e.r * 1.6), 'Blocked', LOOK.color('guard-text', '#f6ecd8'), 13);
-    sfx.clink();
+    if (!soft) sfx.clink();   // a steady sting (aura, orbit, ribbon) strips the shell too, like Hades' Damage Control, without a clink a frame
     this.guardShow(e);
   }
 
@@ -569,6 +569,7 @@ export class Enemies {
   applyDamage(e, amount, color = '#fff', sound, feedback = {}) {
     if (!e || e.dead || e.under) return;   // under the floor (the burrow word): nothing reaches it
     amount *= this.damageMult ?? 1;      // Easy mode (2x dealt)
+    if (e.guards > 0 && !feedback.tick && !feedback.dot) { this.blocked(e, feedback.soft); return; }   // bug-guard (Brush-Off): a direct hit is shrugged off before anything else (no shatter, no bonus signs); damage over time passes through; a steady sting counts, quietly
     // One additive situational bucket: status, fresh, close, high, shield-full, focus-ramp, travel-boost, spotlight, wanted, elite/mark
     let bonus = (feedback.bonus || 0) + (this.shieldFullMore || 0), blast = 0, share = 0;
     if (!feedback.tick && !feedback.pass) {   // (a Cradle pass is plain: no status-damage or fresh-damage) status-damage: a hit on a bug with a status does more (Shatter thaws it)
@@ -604,7 +605,6 @@ export class Enemies {
       if (e.proxy.dead) { e.dead = true; this.byId.delete(e.id); }
       return;
     }
-    if (e.guards > 0 && !feedback.tick && !feedback.dot) { this.blocked(e); return; }   // bug-guard (Brush-Off): a direct hit; damage over time passes through
     if (e.markT > 0) bonus += e.markMore ?? 0.5;   // Sticky Note
     amount *= 1 + bonus;
     if (blast) this.statusBlast(e, blast, amount * share);
