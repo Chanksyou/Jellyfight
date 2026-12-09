@@ -66,7 +66,7 @@ export function sheetHtml(run, { face = '', name = 'Jelly', seen = null } = {}) 
     <div class="pz-stats">${tiles}</div>
   </section>
   <section class="pz-card ui-panel ui-enter" style="--i:2">
-    ${ups.length ? `<h3 class="pz-h">Attack upgrades<small>${ups.length}</small></h3><div class="pz-ups">${ups.map((r, i) => btn(r, i)).join('')}</div>` : ''}
+    ${ups.length ? `<h3 class="pz-h">Attack upgrades<small>${ups.length} taken</small></h3><div class="pz-ups">${ups.map((r, i) => btn(r, i)).join('')}</div>` : ''}
     <h3 class="pz-h">Treasures<small>${treasures.length} carried</small></h3>
     ${treasures.length ? `<div class="pz-shelf">${treasures.map((r, i) => btn(r, ups.length + i)).join('')}</div>` : '<p class="pz-none">No Treasures yet. Open the chests you find.</p>'}
     ${rows.length ? detail : ''}

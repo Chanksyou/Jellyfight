@@ -463,7 +463,7 @@ story('ui/pause-sheet-lists-attack-upgrades-above-the-treasures', {
       const above = ups.length && box(ups[0]).bottom <= box(shelf[0]).top;
       shelf[0]?.click();
       const treasure = shown()[0]?.querySelector('.n')?.textContent || '';
-      return ok(ups.length === 2 && shelf.length === 2 && above && one === 1 && name.includes('Slow Burn') && name.includes('Attack upgrade') && treasure.includes('Little Trophy') || treasure.includes('Lemon'), { ups: ups.length, shelf: shelf.length, above, name, treasure });
+      return ok(ups.length === 2 && shelf.length === 2 && above && one === 1 && name.includes('Slow Burn') && name.includes('Attack upgrade') && treasure.includes('Lemon'), { ups: ups.length, shelf: shelf.length, above, name, treasure });
     } finally { over.hidden = true; step(1); }
   },
 });
