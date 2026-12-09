@@ -42,7 +42,7 @@ export function saveOf(store = localStorage) {
 }
 
 // --- merging: `mine` wins plain choices; nothing either side earned is dropped
-const WHOLE = new Set(['jellyrun.look.v2', 'jellyrun.favJellies']);   // one choice, never mixed
+const WHOLE = new Set(['jellyrun.look.v2', 'jellyrun.favJellies', 'jellyrun.depthSet']);   // one choice, never mixed (depthSet: each jelly type's Deep End choice, depth.js)
 const parse = (v) => { try { return JSON.parse(v); } catch { return undefined; } };
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 // cost: what a bought shop look ('key:id') cost (cosmetics.js price; passed in so the Worker needn't load the game)

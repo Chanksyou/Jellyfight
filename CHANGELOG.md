@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v898 lays the groundwork for the Deep End, a chosen hardness for a jelly type that has won the game; nothing changes in play yet.
+
 v897 redoes the pause menu as a character sheet: your jelly's portrait with Level, Health and XP, a tile for each stat showing how far it has moved since the run began, and a shelf of the Treasures you carry where you tap one to read it. It fits a phone without scrolling. The Pause button's own tap no longer lands on Resume the moment the menu opens.
 
 v896 fixes the sharp horizontal line cutting across Act 1's Baby play gym mat by disabling `polygonOffset` on floor light pools and lowering `--floor-light-lift` to `0.002` m so the TV's floor glow no longer pokes through the mat at grazing angles.
