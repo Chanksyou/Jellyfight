@@ -2,6 +2,7 @@
 // for each type (worker/index.js), your own row always shown. Fixtures stand in for the Worker's answers.
 import { Leaderboard } from '../leaderboard.js';
 import { G, asPlayer, fresh, ok, story } from './kit.js';
+import { DEPTH_KEY } from '../depth.js';
 
 const LOOKS = [{ body: 'moon', color: '#ff5fa2', accent: '#ffd23a' }, { body: 'lion', color: '#4dff7a', accent: '#1f6b3a' }, { body: 'box', color: '#6aa9ff', accent: '#fff' }];
 const TYPES = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter'];   // tentacle is left empty on purpose
@@ -26,7 +27,7 @@ export function fakeWorker(boards) {
     const u = String(url);
     if (!u.startsWith('api/scores')) return Response.json({});
     if (opts.method === 'POST') { log.posts.push(JSON.parse(opts.body)); return Response.json({ posted: true }); }
-    const q = new URL(u, 'http://x/').searchParams, tab = q.get('tab') || 'all', past = q.get('season');
+    const q = new URL(u, 'http://x/').searchParams, tab = (q.get('board') === 'deep' ? 'deep:' : '') + (q.get('tab') || 'all'), past = q.get('season');   // the Deep End's board: 'deep:<tab>'
     log.gets.push(past ? `s${past}-${tab}` : tab);
     return Response.json(boards[past ? `s${past}-${tab}` : tab] || { season: past ? +past : 1, tab, top: [], mine: null });
   };
@@ -166,5 +167,62 @@ story('board/past-seasons-keep-the-old-champions', {
         && rows.length === 8 && /Normal Jelly · Reached act 2/.test(rows[1]) && /Frost Ice Jelly · Won/.test(rows[3]) && /^1\. Frost/.test(rows[5]) && /^3\. Jelly 2/.test(rows[7])
         && asked === 's1-all,s1-champions' && back, { first, title, tabs, heads, rows, asked, back });
     });
+  },
+});
+
+// --- the Deep End's board (worker/index.js deep_board; docs/heat-pact/design.md §5)
+// Play with this Deep End record (open: { <jelly>: best }), then put the real one back
+async function withDepth(open, fn) {
+  const was = localStorage.getItem(DEPTH_KEY);
+  localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: Object.fromEntries(Object.entries(open).map(([id, best]) => [id, { open: '2026-12-09', best, paid: best, tridents: {} }])) }));
+  try { return await fn(); } finally { if (was === null) localStorage.removeItem(DEPTH_KEY); else localStorage.setItem(DEPTH_KEY, was); }
+}
+const deepFixture = () => ({ ...fixture(),
+  'deep:champions': { season: 1, tab: 'champions', mine: null, top: [row(0, 'fire', 62000, { depth: 18, name: 'Abyss' }), row(1, 'normal', 30000, { depth: 4, won: false, acts: 3 })] },
+  'deep:all': { season: 1, tab: 'all', mine: null, top: [row(0, 'fire', 62000, { depth: 18, name: 'Abyss' })] } });
+const buttonsText = () => [...modal().querySelectorAll('.btns button')].map((b) => b.textContent.trim());
+
+story('board/deep-switch-hidden-without-a-win', {
+  about: 'A save with no Deep End open sees one leaderboard and no switch; once a jelly type\'s Deep End is open the board offers The Deep End, which opens the same tabs on the Deep End\'s board, on deeper water, each row with its Depth and the Trident its win earned, and a Leaderboard button goes back.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    return withBoard(deepFixture(), async ({ run, worker }) => {
+      const was = localStorage.getItem(DEPTH_KEY);
+      localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: {} }));
+      let none;
+      try { run.showBoard(() => {}); await wait(150); none = buttonsText(); } finally { if (was === null) localStorage.removeItem(DEPTH_KEY); else localStorage.setItem(DEPTH_KEY, was); }
+      return withDepth({ normal: 0 }, async () => {
+        run.showBoard(() => {}); await wait(150);
+        const plain = buttonsText();
+        [...modal().querySelectorAll('.btns button')].find((b) => /The Deep End/.test(b.textContent)).click(); await wait(200);
+        const deep = { title: modal().querySelector('h2')?.textContent || '', cls: !!modal().querySelector('.jf-board.jf-deep'), rows: rowsText(), values: [...modal().querySelectorAll('.jf-stats > b')].map((b) => b.textContent.trim()),
+          gold: modal().querySelectorAll('.jf-stats .de-tri--won').length, buttons: buttonsText() };
+        [...modal().querySelectorAll('.btns button')].find((b) => /Leaderboard/.test(b.textContent)).click(); await wait(150);
+        const back = modal().querySelector('h2')?.textContent || '';
+        return ok(!none.some((t) => /Deep End/.test(t)) && plain.some((t) => /The Deep End/.test(t)) && /The Deep End/.test(deep.title) && deep.cls
+          && worker.log.gets.includes('deep:champions') && deep.values.some((v) => /Depth 18/.test(v) && /62,000/.test(v)) && deep.gold === 1 && !deep.buttons.some((t) => /Past seasons/.test(t))
+          && /Leaderboard/.test(back), { none, plain, deep, back, gets: worker.log.gets });
+      });
+    });
+  },
+});
+
+story('board/deep-run-posts-to-the-deep-board', {
+  about: 'A Deep End run\'s end screen offers Submit score against its type\'s Deep End board, and posts the score with its Depth bonus and its Depth; its Leaderboard button opens the Deep End\'s board.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    return withBoard(deepFixture(), async ({ run, B, worker }) => withDepth({ fire: 0 }, async () => {
+      run.jelly = 'fire'; run.t = run.duration; run.pressures = { hardBacks: 2, quickLegs: 1 }; run.depth = 4;
+      try {
+        run.endRun('Finished', '', 'Again'); await wait(250);
+        const base = run.score(), submit = [...modal().querySelectorAll('button')].find((b) => /Submit score/.test(b.textContent));
+        submit?.click(); await wait(300);
+        const post = worker.log.posts[0];
+        run.ui.close(); run.endRun('Finished', '', 'Again'); await wait(200);
+        [...modal().querySelectorAll('button')].find((b) => /Leaderboard/.test(b.textContent)).click(); await wait(150);
+        const opens = /The Deep End/.test(modal().querySelector('h2')?.textContent || '') && worker.log.gets.includes('deep:fire');
+        return ok(!!submit && post?.depth === 4 && post.score === Math.round(base * 1.2) && post.jelly === 'fire' && opens, { submit: !!submit, post, base, opens, gets: worker.log.gets });
+      } finally { run.pressures = {}; run.depth = 0; }
+    }));
   },
 });

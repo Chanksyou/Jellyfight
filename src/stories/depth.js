@@ -340,7 +340,7 @@ story('depth/reload-keeps-the-runs-pressures', {
 });
 
 phone('depth/deep-end-summary', {
-  about: 'On a phone, a Deep run\'s end screen shows its score with the Depth bonus, a Depth row with its multiplier, the Deep End opening and a Trident earned, and offers no Submit score yet.',
+  about: 'On a phone, a Deep run\'s end screen shows its score with the Depth bonus, a Depth row with its multiplier, the Deep End opening and a Trident earned.',
   setup() {},
   play() {
     const back = asPlayer(true), keep = localStorage.getItem('jellyrun.achievements');   // the end screen adds to the lifetime feats and Pearls: put them back after
@@ -355,7 +355,7 @@ phone('depth/deep-end-summary', {
       // the Tridents earned rise into their row (deep-end.js tridentRise), solid, in their metals, with their chime
       const rise = document.querySelector('.jf-modal .de-rise[data-chime="trident"]'), metals = [...(rise?.querySelectorAll('.de-tri--won') || [])].map((t) => t.style.getPropertyValue('--metal'));
       run.phase = 'explore'; G().run.ui.close();
-      return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && !submit && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
+      return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
     }); } finally { back(); if (keep === null) localStorage.removeItem('jellyrun.achievements'); else localStorage.setItem('jellyrun.achievements', keep); }
   },
 });

@@ -229,6 +229,12 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-book-grid .ui-tile:disabled .ui-icon { color: var(--ui-ink-dim); opacity: .45; }   /* not found yet: a dim silhouette of its section's icon, and where to find it */
 .jf-book-grid .ui-tile.locked { border-style: dashed; color: var(--ui-ink-dim); }
 .jf-book-grid .ui-tile.locked .ic { color: var(--c); font-weight: 800; }   /* a locked jelly type: a "?" in its colour */
+/* the Deep End's board (run.showTabs deep): the Deep End sheet's deepest water, so it is plainly another place than the Depth 0 board */
+.jf-board.jf-deep { background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--depth-mid) 85%, transparent), color-mix(in srgb, var(--depth-abyss) 96%, transparent) 70%), var(--depth-abyss);
+  border-image: url("./assets/ui/panel-glass.webp") 46 / 16px stretch; }   /* the glass frame without its fill, so the water shows */
+.jf-board.jf-deep .ui-header h2 { text-shadow: 0 0 18px color-mix(in srgb, var(--ui-mint) 40%, transparent); }
+.jf-stats .jf-depth { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; font-size: .62em; color: var(--ui-ink-dim); vertical-align: middle; }
+.jf-stats .jf-depth .de-tri { width: 1.5em; height: 1.5em; }
 /* Trophies' Tridents (tridents): one deep-water card per jelly type, its three Tridents (outline until earned) and its best Depth */
 .jf-tridents .tri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--ui-space-2); text-align: left; }
 .jf-tridents article.ui-panel { padding: var(--ui-space-3); border-radius: var(--ui-radius-m); box-shadow: inset 0 1px 0 #ffffff1a; border-color: #b4ecff2e;
@@ -714,9 +720,9 @@ export class UI {
   // The leaderboard with a tab for each board (run.showBoard, on the game's own site): tabs [{ id, label, name? }]
   // (name: what a screen reader says for an icon-only tab), buttons as in message(); season: the chip by the title (none without it). The tab strip stays put while
   // boardBody() swaps what is under it.
-  board({ title, season, tabs, active, buttons, onTab }) {
+  board({ title, season, tabs, active, buttons, onTab, cls = '' }) {
     this._gen++;
-    this.modal.innerHTML = `<div class="ui-panel jf-panel jf-board jf-tabbed"><div class="ui-header"><h2>${bare(title)}${season ? ` <span class="ui-chip jf-season">Season ${season}</span>` : ''}</h2></div>
+    this.modal.innerHTML = `<div class="ui-panel jf-panel jf-board jf-tabbed ${cls}"><div class="ui-header"><h2>${bare(title)}${season ? ` <span class="ui-chip jf-season">Season ${season}</span>` : ''}</h2></div>
       <div class="ui-seg jf-board-tabs" role="group" aria-label="Boards">${tabs.map((t) => `<button data-tab="${esc(t.id)}" aria-pressed="${t.id === active}"${t.name ? ` aria-label="${esc(t.name)}" title="${esc(t.name)}"` : ''}>${t.label}</button>`).join('')}</div>
       <div class="jf-board-body"></div>
       <div class="btns">${buttons.map((b, i) => `<button data-i="${i}" class="ui-btn${b.go ? ' ui-btn--primary go' : ''}">${b.label}</button>`).join('')}</div></div>`;

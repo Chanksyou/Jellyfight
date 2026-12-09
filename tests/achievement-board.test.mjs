@@ -2,10 +2,10 @@
 import test, { beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { checkRun, WAVES, top, seasonOf } from '../worker/index.js';
+import worker, { checkRun, WAVES, top, seasonOf, PRESSURES } from '../worker/index.js';
 import { readFileSync } from 'node:fs';
 import { ACHIEVEMENTS } from '../src/achievements.js';
-import { SCORE, SEASON, actScore } from '../src/score.js';
+import { SCORE, SEASON, actScore, depthBonus, MAX_SCORE } from '../src/score.js';
 
 const sqlite = new DatabaseSync(':memory:');
 let rateBarrier = null;
@@ -66,7 +66,7 @@ const postScore = (body) => { logAct(body.id, 'run-' + body.id, 1, 'died', { sco
 const submit = (id, achievements, name = id) => request('/api/achievements', { id, name, achievements });
 const clearRates = () => sqlite.exec('DELETE FROM posts');
 await request('/api/achievements');
-beforeEach(() => sqlite.exec('DELETE FROM player_names; DELETE FROM achievement_unlocks; DELETE FROM achievement_players; DELETE FROM posts; DELETE FROM scores; DELETE FROM feedback; DELETE FROM runs; DELETE FROM run_summaries; DELETE FROM perf_reports; DELETE FROM board'));
+beforeEach(() => sqlite.exec('DELETE FROM player_names; DELETE FROM achievement_unlocks; DELETE FROM achievement_players; DELETE FROM posts; DELETE FROM scores; DELETE FROM feedback; DELETE FROM runs; DELETE FROM run_summaries; DELETE FROM perf_reports; DELETE FROM board; DELETE FROM deep_board'));
 after(() => sqlite.close());
 
 test('an existing summary database gains details without changing historical records', async () => {
@@ -567,4 +567,64 @@ test('a cold start clears rate-limit stamps older than a day and keeps recent on
   const { default: cold } = await import('../worker/index.js?posts-prune');
   assert.equal((await cold.fetch(new Request('https://game.test/api/scores'), env)).status, 200);
   assert.deepEqual(sqlite.prepare('SELECT key FROM posts ORDER BY key').all().map((r) => r.key), ['id:new-player']);
+});
+
+// --- the Deep End's board (docs/heat-pact/design.md §5)
+const DEEP = { hardBacks: 2, soreSpots: 1, quickLegs: 1, brushOff: 1, leanPickings: 1, thinSkin: 1, noTakeBacks: 1 };   // Depth 12
+const deepAct = (n, outcome, score, points, set = DEEP, depth = 12) => act(n, outcome, score, points, { details: { depth, pressures: set } });
+
+test('the Worker\'s Pressure costs match content/pressures.kdl', () => {
+  const text = readFileSync(new URL('../content/pressures.kdl', import.meta.url), 'utf8'), kdl = {};
+  let at = null;
+  for (const line of text.split('\n')) {
+    const p = line.match(/^pressure "(\w+)"/), r = line.match(/^\s+rank depth=(\d+)/);
+    if (p) kdl[at = p[1]] = []; else if (r && at) kdl[at].push(+r[1]);
+  }
+  assert.deepEqual(PRESSURES, kdl);
+});
+
+test('checkRun: a Deep run posts its logged score times the Depth bonus, with the same Pressures every act adding up to its Depth; Depth 0 checks as before', () => {
+  const run = [deepAct(1, 'next-act', 12000, 12000), deepAct(2, 'died', 19000, 7000)], deep = Math.round(19000 * depthBonus(12));
+  assert.equal(checkRun(run, deep, 'normal', SEASON, 12), null);
+  assert.equal(checkRun(run, 19000, 'normal', SEASON, 12), 'unverified');                    // the score without the bonus
+  assert.equal(checkRun(run, deep + 1, 'normal', SEASON, 12), 'unverified');                 // a score that is not base × bonus
+  assert.equal(checkRun(run, Math.round(19000 * depthBonus(13)), 'normal', SEASON, 13), 'unverified');   // a Depth its Pressures don't add up to
+  assert.equal(checkRun(run, 19000), 'unverified');                                          // a Deep run posted as Depth 0
+  const changed = [run[0], deepAct(2, 'died', 19000, 7000, { ...DEEP, hardBacks: 1, bigFinish: 1 })];     // same Depth, other Pressures in act 2
+  assert.equal(checkRun(changed, deep, 'normal', SEASON, 12), 'unverified');
+  assert.equal(checkRun([deepAct(1, 'died', 7000, 7000, { hardBacks: 4, soreSpots: 3, quickLegs: 2 }, 12)], Math.round(7000 * 1.6), 'normal', SEASON, 12), 'unverified');   // past a top rank
+  assert.equal(checkRun([deepAct(1, 'died', 7000, 7000, { fullHouse: 1, hardBacks: 3, soreSpots: 3, quickLegs: 2, brushOff: 1 }, 12)], Math.round(7000 * 1.6), 'normal', SEASON, 12), 'unverified');   // an unknown Pressure
+  const plain = [act(1, 'next-act', 12000, 12000), act(2, 'died', 19000, 7000)];
+  assert.equal(checkRun(plain, 19000), null);
+  assert.equal(checkRun(plain, Math.round(19000 * 1.6), 'normal', SEASON, 12), 'unverified');   // no Pressures logged, so no Depth
+});
+
+test('a Deep run goes on deep_board (up to twice the plain ceiling) and never on the plain board; ?board=deep reads it with each row\'s Depth', async () => {
+  const deep = JSON.stringify({ jelly: 'fire', depth: 12, pressures: DEEP });
+  logAct('player-one', 'run-deep1', 1, 'next-act', { score: 12000, details: deep });
+  logAct('player-one', 'run-deep1', 2, 'died', { score: 19000, details: deep });
+  clearRates();
+  const posted = await request('/api/scores', { id: 'player-one', name: 'Jelly', run: 'run-deep1', score: Math.round(19000 * 1.6), jelly: 'fire', depth: 12, season: SEASON });
+  assert.deepEqual(posted.data, { posted: true });
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM board').get().n, 0);
+  const row = sqlite.prepare('SELECT score, depth, pressures, jelly FROM deep_board').get();
+  assert.deepEqual({ ...row }, { score: 30400, depth: 12, pressures: JSON.stringify(DEEP), jelly: 'fire' });
+  const read = await worker.fetch(new Request('https://game.test/api/scores?board=deep&tab=fire&me=player-one'), env).then((r) => r.json());
+  assert.equal(read.top[0].depth, 12);
+  assert.equal(read.mine.place, 1);
+  const plain = await worker.fetch(new Request('https://game.test/api/scores?tab=fire&me=player-one'), env).then((r) => r.json());
+  assert.equal(plain.top.length, 0);
+  // the Depth 0 board's ceiling still holds a plain post to MAX_SCORE; a deep one may go to twice it
+  logAct('player-two', 'run-deep2', 1, 'died', { score: 7000, details: JSON.stringify({ depth: 12, pressures: DEEP }) });
+  clearRates();
+  const capped = await request('/api/scores', { id: 'player-two', name: 'Two', run: 'run-deep2', score: MAX_SCORE * 3, depth: 12, season: SEASON });
+  assert.equal(capped.data.why, 'unverified');   // clamped to MAX_SCORE × 2, which is not 7,000 × 1.6
+  // the run log keeps a Deep run's Depth and Pressures, and a Depth 0 row gains neither
+  clearRates();
+  await request('/api/runs', { id: 'player-three', rows: [{ run: 'run-three1', act: 1, outcome: 'died', revision: 1, details: { jelly: 'normal', depth: 12, pressures: { ...DEEP, '<x>': 2 } } },
+    { run: 'run-three2', act: 1, outcome: 'died', revision: 1, details: { jelly: 'normal', depth: 0, pressures: DEEP } }] });
+  const kept = (run) => JSON.parse(sqlite.prepare('SELECT details FROM run_summaries WHERE run_id = ?').get(run).details);
+  assert.equal(kept('run-three1').depth, 12);
+  assert.deepEqual(kept('run-three1').pressures, { ...DEEP, x: 2 });
+  assert.ok(!('depth' in kept('run-three2')) && !('pressures' in kept('run-three2')));
 });
