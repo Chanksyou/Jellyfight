@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v895 brightens the primary golden buttons (`btn-amber.webp`, `swirl-amber.webp`, and `--ui-gold-deep`) from dark caramel-amber to radiant bright gold.
+
+v894 adds the Cassette Tape Treasure (+2 rerolls each act) and verifies consecutive rerolls on the same pick.
+
 v893 adds reactive jelly expressions and inner-bell glow (damage wince, joy bounce, low-Health heartbeat), directional camera kick, micro-FOV punch, single-pass bloom breath and low-Health vignette, and key-matched musical combo tiers.
 
 v892 adds two more Luck Treasures: Rabbit's Foot (Epic, once per act a killing hit has a chance equal to your Luck, up to 75%, to leave you at 1 Health, with a paw flash and a slow-down) and Twin Cherries (Epic, taking a Treasure has a chance equal to 50% of your Luck, up to 50%, to give one more copy, with two cherries and a jingle).
