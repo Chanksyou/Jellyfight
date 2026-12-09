@@ -13,13 +13,16 @@ import { EASY_KEY } from '../easy.js';
 import { G, STORIES, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
+import { sheetHtml } from '../pause-summary.js';
 
 // Play with this Deep End save (open: the types that have won; set: each type's choice), then put the real one back
 function withDeep(open, set, fn) {
   const keys = [DEPTH_KEY, DEPTH_SET_KEY, EASY_KEY], was = keys.map((k) => localStorage.getItem(k));
   try {
     localStorage.removeItem(EASY_KEY);
-    localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: Object.fromEntries(Object.entries(open).map(([id, best]) => [id, { open: '2026-12-09T00:00:00.000Z', best, paid: best, tridents: {} }])) }));
+    // open: { <jelly>: best } or { <jelly>: { best, tridents } }
+    const rec = (v) => ({ open: '2026-12-09T00:00:00.000Z', best: typeof v === 'number' ? v : v.best, paid: typeof v === 'number' ? v : v.best, tridents: v.tridents || {} });
+    localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: Object.fromEntries(Object.entries(open).map(([id, v]) => [id, rec(v)])) }));
     localStorage.setItem(DEPTH_SET_KEY, JSON.stringify(set));
     return fn();
   } finally {
@@ -349,8 +352,10 @@ phone('depth/deep-end-summary', {
       run.phase = 'won';
       run.endRun('Run complete', '', 'Play again from act 1', { parts: true });
       const text = document.querySelector('.jf-modal')?.textContent || '', submit = [...document.querySelectorAll('.jf-modal button')].some((b) => /Submit score/.test(b.textContent));
+      // the Tridents earned rise into their row (deep-end.js tridentRise), solid, in their metals, with their chime
+      const rise = document.querySelector('.jf-modal .de-rise[data-chime="trident"]'), metals = [...(rise?.querySelectorAll('.de-tri--won') || [])].map((t) => t.style.getPropertyValue('--metal'));
       run.phase = 'explore'; G().run.ui.close();
-      return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && !submit, { text: text.slice(0, 400), submit });
+      return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && !submit && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
     }); } finally { back(); if (keep === null) localStorage.removeItem('jellyrun.achievements'); else localStorage.setItem('jellyrun.achievements', keep); }
   },
 });
@@ -482,5 +487,54 @@ phone('depth/sheet-fits', {
       if (sheet.el.cols.scrollHeight > sheet.el.cols.clientHeight + 1) problems.push('rows scroll');
       return ok(!problems.length && sheet.rows.length === 10, { problems, W, H });
     });
+  },
+});
+
+// --- where Tridents and Depth show outside the sheet: roster tiles, the Spotlight, Trophies, the pause screen
+story('depth/roster-tridents', {
+  about: 'A type that has won at Depth 18 shows a solid gold Trident pip on its roster tile (named for screen readers) and "Best: Depth 18" with that Trident beside its name in the Spotlight; a type that has only won at Depth 0 shows neither.',
+  setup() {},
+  play() {
+    const look = (open) => onPick(open, {}, (picker) => {
+      const t = picker.tiles[picker.ids.indexOf('normal')], pip = t.querySelector('.tp-pip-tri');
+      return { pip: !pip.hidden, metal: pip.querySelector('.de-tri--won')?.style.getPropertyValue('--metal') || '', label: t.getAttribute('aria-label'), best: picker.bestEl.hidden ? '' : picker.bestEl.textContent, bestTri: !!picker.bestEl.querySelector('.de-tri--won') };
+    });
+    const gold = look({ normal: { best: 18, tridents: { bronze: '1', silver: '1', gold: '1' } } }), zero = look({ normal: 0 });
+    return ok(gold.pip && gold.metal === 'var(--trident-gold)' && /Gold Trident/.test(gold.label) && gold.best === 'Best: Depth 18' && gold.bestTri
+      && !zero.pip && !zero.best && !/Trident/.test(zero.label), { gold, zero });
+  },
+});
+
+story('depth/trophies-tridents', {
+  about: 'Trophies shows a Tridents button only once some type\'s Deep End is open; its grid has every jelly type (locked ones as "?"), each with its three Tridents, solid where earned, and its best Depth.',
+  setup() {},
+  play() {
+    const { run } = G(), btn = document.querySelector('[data-act="tridents"]'), menu = document.querySelector('[data-act="trophies"]'), shut = () => document.querySelector('.menu-trophies [data-act="sheet-close"]').click();
+    const shown = (open) => withDeep(open, {}, () => { menu.click(); const v = !btn.hidden; shut(); return v; });
+    const none = shown({}), some = shown({ normal: 0 });
+    const back = asPlayer(true);
+    try {
+      const grid = withDeep({ normal: { best: 13, tridents: { bronze: '1', silver: '1' } } }, {}, () => {
+        run.showTridents(() => {});
+        const cards = [...document.querySelectorAll('.jf-tridents article')], normal = cards.find((c) => /Normal Jelly/.test(c.textContent));
+        const r = { cards: cards.length, won: normal?.querySelectorAll('.de-tri--won').length, all: normal?.querySelectorAll('.de-tri').length, text: normal?.textContent.trim(), sub: document.querySelector('.jf-tridents .sub')?.textContent };
+        run.ui.close();
+        return r;
+      });
+      return ok(!none && some && grid.cards === Object.keys(CONTENT.jellies).length && grid.won === 2 && grid.all === 3 && /Best: Depth 13/.test(grid.text) && /^2\/33 earned/.test(grid.sub), { none, some, grid });
+    } finally { back(); }
+  },
+});
+
+story('depth/pause-shows-depth', {
+  about: 'The pause screen of a Deep run shows its Depth and the Pressures chosen (icons with their ranks, named for screen readers) on one line; a Depth 0 run\'s pause screen has no such line.',
+  setup() {},
+  play() {
+    fresh();
+    const { run } = G(), plain = sheetHtml(run);
+    run.pressures = { hardBacks: 2, noTakeBacks: 1 }; run.depth = depthOf(run.pressures);
+    const el = new DOMParser().parseFromString(sheetHtml(run), 'text/html').querySelector('.pz-deep'), line = el?.textContent || '', label = el?.getAttribute('aria-label') || '';
+    run.pressures = {}; run.depth = 0;
+    return ok(!/pz-deep/.test(plain) && /Depth 5/.test(line) && line.includes('🐞2') && label === 'Depth 5: Hard Backs 2, No Take-Backs', { line, label });
   },
 });

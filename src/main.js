@@ -73,7 +73,7 @@ import { CONTENT } from './content.js';
 import { sheetHtml, whereHtml, statSnapshot } from './pause-summary.js';
 import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
-import { runPressures } from './depth.js';
+import { depthRecords, runPressures } from './depth.js';
 import { FieldPerf, loadFacts } from './field-perf.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
@@ -140,6 +140,12 @@ ui.innerHTML = `
   #g-over .pz-vitals { flex: 1; min-width: 0; display: grid; gap: 6px; }
   #g-over .pz-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .pz-name span { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .pz-deep { display: flex; align-items: center; gap: 6px; min-width: 0; font: 500 var(--ui-size-label)/1.2 var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
+  #g-over .pz-deep .ui-icon { flex: none; width: 15px; height: 15px; color: var(--trident-gold); }
+  #g-over .pz-deep b { flex: none; color: var(--ui-ink); font-weight: 600; }
+  #g-over .pz-deep span { display: flex; gap: 7px; min-width: 0; overflow: hidden; }
+  #g-over .pz-deep i { font-style: normal; white-space: nowrap; }
+  #g-over .pz-deep sub { vertical-align: baseline; margin-left: 1px; font: 700 .85em/1 var(--ui-font-text); color: var(--ui-ink); }
   #g-over .pz-xp { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; font: 500 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
   #g-over .pz-xp .ui-bar { height: 8px; }
   /* what you can do: one tile per stat, the number first */
@@ -227,6 +233,7 @@ ui.innerHTML = `
   #g-over .set-ver { margin: var(--ui-space-3) 0 0; text-align: center; color: var(--ui-ink-dim); font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
   #g-over .trophy-btns { display: grid; gap: var(--ui-space-2); }
   #g-over .trophy-btns .ui-btn { justify-content: flex-start; min-height: 56px; }
+  #g-over .trophy-btns .ui-btn[hidden] { display: none; }
   #g-over .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); justify-content: center; align-items: center; margin-top: var(--ui-space-3); }
   /* dev tools: one Dev button; the password opens the rest */
   #g-over .dev-lock, #g-over .dev-btn, #g-over #g-fps { display: none; }
@@ -310,7 +317,7 @@ ui.innerHTML = `
 ${devSheetHtml(icon)}
 <section class="ui-sheet menu-trophies" role="dialog" aria-modal="true" aria-label="Trophies" hidden>
   <div class="ui-header"><h2>Trophies</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
-  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
+  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
 </section></div>
 <div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p></div>`;
 document.body.appendChild(ui);
@@ -1106,6 +1113,7 @@ function openSheet(name) {
   for (const [k, el] of Object.entries(sheets)) { el.hidden = k !== name; el.classList.toggle('ui-enter', k === name); }
   scrim.hidden = !name; scrim.classList.toggle('ui-enter', !!name);
   if (name === 'settings') { syncSettings(); showCloud(); }
+  if (name === 'trophies') sheets.trophies.querySelector('[data-act="tridents"]').hidden = !Object.keys(depthRecords()).length;   // only once some jelly type's Deep End is open
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
 scrim.addEventListener('click', () => openSheet(null));
@@ -1179,6 +1187,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'creator') openCreator();
   else if (b.dataset.act === 'board') { openSheet(null); overlay.hidden = true; run.showBoard(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'achievements') { openSheet(null); overlay.hidden = true; run.showAchievements(() => { overlay.hidden = false; }); }
+  else if (b.dataset.act === 'tridents') { openSheet(null); overlay.hidden = true; run.showTridents(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'book') { overlay.hidden = true; run.showBook(() => { overlay.hidden = false; }); }
 });
 // dev: every lamp (a phone's shared light slots) dark or lit again. The light count changes, so

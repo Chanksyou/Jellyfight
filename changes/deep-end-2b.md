@@ -1,0 +1,1 @@
+shows the Deep End's Tridents outside the sheet: a Trident pip on a jelly type's roster tile, "Best: Depth N" beside its name in the Spotlight, a Tridents grid in Trophies (once any type's Deep End is open), the Trident rising into its row on the win screen with a low chime, and the run's Depth and Pressures on the pause screen.
