@@ -70,7 +70,7 @@ import { TypePicker } from './pick-screen.js';
 import { AttackPreview } from './attack-preview.js';
 import { picksType } from './first-run.js';
 import { CONTENT } from './content.js';
-import { sheetHtml, whereHtml } from './pause-summary.js';
+import { sheetHtml, whereHtml, statSnapshot } from './pause-summary.js';
 import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { FieldPerf, loadFacts } from './field-perf.js';
@@ -154,7 +154,7 @@ ui.innerHTML = `
   #g-over .pz-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
   #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
-  #g-over .pz-t { position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
+  #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive), box-shadow var(--ui-fast), border-color var(--ui-fast); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
     background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
   #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
   #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
@@ -171,6 +171,16 @@ ui.innerHTML = `
   #g-over .pz-where .ui-chip { min-height: 32px; font-size: var(--ui-size-body); }
   #g-over .pz-top .pause-actions { flex-wrap: nowrap; gap: var(--ui-space-2); }
   #g-over .pz-top .pause-resume { order: 3; min-width: 168px; min-height: 48px; }
+  /* the sheet deals itself in, then a stat that moved since the last pause rings once (transform and opacity only; Reduce effects: a fade) */
+  #g-over .pz-card.ui-enter, #g-over .pz-stat.ui-enter { animation-delay: calc(var(--i, 0) * var(--ui-stagger)); }
+  #g-over .pz-stat { position: relative; }
+  #g-over .pz-stat.changed::after { content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; box-shadow: inset 0 0 0 2px var(--ui-mint), 0 0 14px #7ef7df66; opacity: 0;
+    animation: pz-ring calc(var(--ui-slow) * 3) var(--ui-ease-settle) calc(var(--ui-mid) + var(--i, 0) * var(--ui-stagger)) 2; }
+  @keyframes pz-ring { 0% { opacity: 0; transform: scale(.94); } 25% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.08); } }
+  @keyframes pz-ring-fade { 0%, 100% { opacity: 0; } 25% { opacity: 1; } }
+  body.calm #g-over .pz-stat.changed::after { animation-name: pz-ring-fade; }
+  @media (prefers-reduced-motion: reduce) { #g-over .pz-stat.changed::after { animation-name: pz-ring-fade; } #g-over .pz-t[aria-pressed="true"] { transform: none; } }
+  body.calm #g-over .pz-t[aria-pressed="true"] { transform: none; }
   #g-over .pz-none { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-body)/1.4 var(--ui-font-text); }
   #g-over .pz-detail .g u { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--ui-shade); overflow: hidden; }
   #g-over .pz-detail .g u::after { content: ''; display: block; height: 100%; width: calc(var(--k) * 100%); background: var(--ui-mint); }
@@ -1102,13 +1112,16 @@ function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChil
 // whenever the pause menu opens, it draws the character sheet: who you are, your stats, and the Treasures you carry as they stand (pause-summary.js, treasure-bag.js)
 const sheet = overlay.querySelector('.pz-cards'), bossChip = overlay.querySelector('.pz-boss');
 let shownAt = 0;
+let seenStats = null, seenRun = null;   // the stats as the last pause of this run showed them: tiles that moved since pulse
 new MutationObserver(() => {
   if (overlay.hidden) { openSheet(null); askLeave(false); return; }
   shownAt = performance.now();
   backUp();
   let face = '';
   try { face = run.jellyFace(run.playerLook()) || ''; } catch {}   // the jelly's cached still (jelly-portrait.js)
-  sheet.innerHTML = sheetHtml(run, { face, name: CONTENT.jellies[run.jelly]?.name || 'Jelly' });
+  if (seenRun !== run.logId) { seenRun = run.logId; seenStats = null; }
+  sheet.innerHTML = sheetHtml(run, { face, name: CONTENT.jellies[run.jelly]?.name || 'Jelly', seen: seenStats });
+  seenStats = statSnapshot(run);
   bossChip.innerHTML = whereHtml(run); bossChip.hidden = !bossChip.innerHTML;
   showKept();
 }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });

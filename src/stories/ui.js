@@ -428,3 +428,17 @@ story('ui/pause-sheet-fits-a-phone-and-reads-one-treasure-at-a-time', {
     } finally { over.hidden = true; step(1); }
   },
 });
+
+story('ui/pause-sheet-pulses-the-stats-that-moved-since-the-last-pause', {
+  phone: true,
+  about: 'The first pause of a run pulses no stat tile; after Luck goes up and Move speed stays, the next pause pulses only the Luck tile, and a pause after that pulses none.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), over = document.getElementById('g-over');
+    const pause = async () => { over.hidden = false; await Promise.resolve(); step(2); const c = [...over.querySelectorAll('.pz-stat.changed')].map((t) => t.dataset.k); over.hidden = true; step(1); return c; };
+    const first = await pause();
+    run.stats.luck += 5; step(2);
+    const second = await pause(), third = await pause();
+    return ok(!first.length && second.join() === 'luck' && !third.length, { first, second, third });
+  },
+});
