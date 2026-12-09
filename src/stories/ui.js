@@ -1,6 +1,6 @@
 // Stories: the UI kit (src/ui-kit.css, content/look.css --ui-*, src/icons.js) and the guards every
 // screen is held to on a phone: no text under 12 px, nothing to tap under 44 px.
-import { story, G, fresh, ok, step, offs } from './kit.js';
+import { story, G, fresh, ok, step, offs, give } from './kit.js';
 import { icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
@@ -394,5 +394,37 @@ story('ui/book-tabs-show-whole', {
     const m = { rowH: row.offsetHeight, scrollH: row.scrollHeight, btnH: Math.round(b.getBoundingClientRect().height) };
     run.ui.close();
     return ok(m.scrollH <= m.rowH + 1 && m.rowH >= m.btnH, m);
+  },
+});
+
+// --- the pause menu's character sheet (src/pause-summary.js)
+story('ui/pause-sheet-fits-a-phone-and-reads-one-treasure-at-a-time', {
+  phone: true,
+  about: 'The pause menu on a phone held sideways is a character sheet that fits the screen with nothing scrolled out of sight, even with 24 Treasures: a stat tile for each changed stat with its gain, a Health bar, and a Treasure shelf where tapping one Treasure shows only its own description.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), over = document.getElementById('g-over');
+    give('lemon', 'coffeeBean', 'sock', 'flipFlop', 'nailClipper', 'whale', 'guitarPick', 'trophy', 'dice', 'bobbyPin', 'goldRing', 'stickyNote', 'penSpring', 'cottonBall', 'rubberDuck', 'babyBottle', 'bathSalt', 'bathBomb', 'iceCube', 'remote', 'legoBrick', 'marble', 'fairyLights', 'magnet');
+    run.stats.luck += 30; run.stats.shield += 3; step(2);
+    over.hidden = false; await Promise.resolve(); step(2); await document.fonts.ready;
+    try {
+      const col = over.querySelector('.menu-col'), $$ = (q) => [...over.querySelectorAll(q)];
+      const tiles = $$('.pz-stat'), shelf = $$('.pz-t'), shown = () => $$('.pz-detail').filter((d) => !d.hidden);
+      const gain = (k) => over.querySelector(`.pz-stat[data-k="${k}"] em`)?.textContent || '';
+      const before = shown()[0]?.querySelector('.n')?.textContent;
+      shelf[3]?.click();
+      const after = shown(), picked = shelf.filter((t) => t.getAttribute('aria-pressed') === 'true');
+      const sheet = { fits: col.scrollHeight <= col.clientHeight + 1, scroll: col.scrollHeight - col.clientHeight, tiles: tiles.length, luck: gain('luck'), shield: gain('shield'), treasures: shelf.length, shown: after.length, picked: picked.length, before, now: after[0]?.querySelector('.n')?.textContent };
+      // the description box sits under the shelf and is the same height for every Treasure, so it never covers an icon and the shelf never changes size
+      const box = (e) => e.getBoundingClientRect(), shelfEl = over.querySelector('.pz-shelf'), heights = new Set(), covered = [];
+      shelf.forEach((t, i) => {
+        t.click();
+        heights.add(Math.round(box(shelfEl).height)); heights.add(Math.round(box(shown()[0]).height));
+        const r = box(shown()[0]), s = box(shelfEl);
+        if (r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5) covered.push(i);
+      });
+      sheet.heights = [...heights]; sheet.covered = covered.length;
+      return ok(sheet.fits && heights.size === 2 && !covered.length && tiles.length >= 6 && sheet.luck === '+30' && sheet.shield === '+3' && shelf.length === 24 && after.length === 1 && picked.length === 1 && picked[0] === shelf[3] && before !== sheet.now, sheet);
+    } finally { over.hidden = true; step(1); }
   },
 });

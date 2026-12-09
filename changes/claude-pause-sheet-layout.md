@@ -1,0 +1,1 @@
+redoes the pause menu as a character sheet: your jelly's portrait with Level, Health and XP, a tile for each stat showing how far it has moved since the run began, and a shelf of the Treasures you carry where you tap one to read it. It fits a phone without scrolling. The Pause button's own tap no longer lands on Resume the moment the menu opens.

@@ -70,8 +70,7 @@ import { TypePicker } from './pick-screen.js';
 import { AttackPreview } from './attack-preview.js';
 import { picksType } from './first-run.js';
 import { CONTENT } from './content.js';
-import { bagHtml } from './treasure-bag.js';
-import { summaryHtml, statsHtml } from './pause-summary.js';
+import { sheetHtml, whereHtml } from './pause-summary.js';
 import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { FieldPerf, loadFacts } from './field-perf.js';
@@ -123,31 +122,74 @@ ui.innerHTML = `
   #g-over .pause-title { margin: 0; }
   #g-over .pause-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-space-3); }
   #g-over .pause-resume { min-width: 200px; min-height: 56px; }
-  #g-over .pause-summary { width: 100%; max-width: 560px; display: grid; gap: var(--ui-space-3); text-align: left; }
-  #g-over .ps-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ui-space-2) var(--ui-space-3); }
-  #g-over .ps-hp { flex: 1 1 200px; display: grid; gap: var(--ui-space-1); }
-  #g-over .ps-row .ui-chip { min-height: 32px; font-size: var(--ui-size-body); }
-  #g-over .ps-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--ui-space-1) var(--ui-space-3); }
-  #g-over .ps-stat { display: flex; justify-content: space-between; gap: var(--ui-space-2); font: 400 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink-dim); }
-  #g-over .ps-stat b { font-weight: 700; color: var(--ui-ink); white-space: nowrap; }
-  #g-over .ps-items { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
-  #g-over .ps-item { position: relative; display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; background: radial-gradient(circle at 30% 20%, #ffffff26, transparent 55%), var(--ui-glass); border: 1px solid var(--ui-glass-rim); border-radius: 10px; box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
-  #g-over .ps-item sub { position: absolute; right: 2px; bottom: 0; font: 700 var(--ui-size-label)/1 var(--ui-font-text); text-shadow: 0 1px 2px var(--ui-shade); }
-  /* the pause menu's list of what you carry (treasure-bag.js) */
-  #g-over .g-bag { width: 100%; text-align: left; }
-  #g-over .g-bag:empty, #g-over:is(.menu-home, .menu-launching, .cont) .g-bag { display: none; }
-  #g-over .g-bag h2 { margin: 0 0 var(--ui-space-2); text-align: center; font: 500 var(--ui-size-heading)/1.1 var(--ui-font-display); }
-  #g-over .g-bag .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--ui-space-2); }
-  #g-over .g-bag .t { display: flex; gap: var(--ui-space-3); align-items: flex-start; background: radial-gradient(100% 70% at 50% 0%, var(--ui-glass-caustic), transparent 65%), var(--ui-panel); border: 1px solid var(--ui-glass-rim); border-radius: var(--ui-radius-m); padding: var(--ui-space-2) var(--ui-space-3); box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 6px 16px var(--ui-shade); }
-  #g-over .g-bag .i { font-size: 24px; font-weight: 400; line-height: 1.1; }
-  #g-over .g-bag .t > div { min-width: 0; flex: 1; }
-  #g-over .g-bag .n { font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); }
-  #g-over .g-bag .tag { margin-left: var(--ui-space-1); padding: 1px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-glass); font: 600 var(--ui-size-label)/1.4 var(--ui-font-text); }
-  #g-over .g-bag p { margin: 2px 0 0; font: 400 var(--ui-size-label)/1.4 var(--ui-font-text); color: var(--ui-ink-dim); }
-  #g-over .g-bag .g { margin-top: var(--ui-space-1); font: 400 var(--ui-size-label)/1.4 var(--ui-font-text); color: var(--ui-mint); }
-  #g-over .g-bag .g.dim { color: var(--ui-ink-dim); }
-  #g-over .g-bag .g i { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--ui-shade); overflow: hidden; }
-  #g-over .g-bag .g i::after { content: ''; display: block; height: 100%; width: calc(var(--k) * 100%); background: var(--ui-mint); }
+  /* the pause menu is a character sheet (pause-summary.js): title row, a card for who you are and what you can do, a card for what you carry */
+  #g-over:not(:is(.menu-home, .menu-launching, .cont)) > .menu-col { width: min(100%, 960px); justify-content: center; min-height: 100%; }
+  #g-over .pz-face { --face: 92px; }
+  #g-over .pz-cards { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-3); text-align: left; align-items: stretch; }
+  #g-over .pz-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; }
+  /* who you are: face, name, Health, XP */
+  #g-over .pz-id { display: flex; align-items: center; gap: var(--ui-space-3); }
+  #g-over .pz-face { position: relative; flex: none; width: var(--face); height: var(--face); border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, #9be8ff55, #2a6f9a33 55%, transparent 72%), var(--ui-glass);
+    box-shadow: inset 0 0 0 2px var(--ui-glass-rim), inset 0 6px 14px #ffffff30, 0 0 26px #56f0ff3a; }
+  #g-over .pz-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  #g-over .pz-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ui-glass-rim), inset 0 6px 14px #ffffff26; }
+  #g-over .pz-lv { position: absolute; right: -4px; bottom: -4px; min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 6px; display: grid; place-items: center; border-radius: 15px;
+    background: linear-gradient(180deg, #ffe7a0, var(--ui-gold)); color: var(--ui-gold-ink); font: 600 16px/1 var(--ui-font-display); box-shadow: 0 2px 0 var(--ui-gold-deep), 0 4px 10px var(--ui-shade); }
+  #g-over .pz-vitals { flex: 1; min-width: 0; display: grid; gap: 6px; }
+  #g-over .pz-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
+  #g-over .pz-name span { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .pz-xp { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; font: 500 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .pz-xp .ui-bar { height: 8px; }
+  /* what you can do: one tile per stat, the number first */
+  #g-over .pz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow-y: auto; min-height: 0; align-content: start; }   /* a long list scrolls inside its card */
+  #g-over .pz-stat { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 4px; padding: 7px 5px 8px 7px; border-radius: 14px; background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; min-width: 0; }
+  #g-over .pz-stat i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 16px; background: radial-gradient(circle at 35% 25%, #ffffff3a, transparent 60%), var(--tint); }
+  #g-over .pz-stat[data-g="a"] { --tint: #ffd46c33; } #g-over .pz-stat[data-g="b"] { --tint: #7ef7df2e; } #g-over .pz-stat[data-g="c"] { --tint: #d99cff33; }
+  #g-over .pz-stat b { font: 600 19px/1.1 var(--ui-font-display); color: var(--ui-ink); }
+  #g-over .pz-stat em { justify-self: end; padding: 3px 6px; border-radius: 999px; background: #7ef7df24; font: 700 12px/1 var(--ui-font-text); font-style: normal; color: var(--ui-mint); }
+  #g-over .pz-stat b, #g-over .pz-stat span { grid-column: 1 / -1; }
+  #g-over .pz-stat span { font: 500 var(--ui-size-label)/1.15 var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
+  /* what you carry: a shelf to browse, one Treasure read at a time */
+  #g-over .pz-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
+  #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
+  #g-over .pz-t { position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
+    background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
+  #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
+  #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
+  #g-over .pz-t sub { position: absolute; right: -4px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; background: var(--ui-ink); color: #0b1830; font: 700 12px/1 var(--ui-font-text); }
+  #g-over .pz-t[aria-pressed="true"] { transform: translateY(-3px) scale(1.06); border-color: var(--ui-mint); box-shadow: 0 0 0 2px var(--ui-mint), 0 8px 18px #7ef7df40, inset 0 1px 0 var(--ui-glass-spec); }
+  #g-over .pz-detail { box-sizing: border-box; flex: none; height: 144px; overflow-y: auto; margin-top: auto; display: grid; grid-template-columns: auto 1fr; column-gap: var(--ui-space-3); align-items: start; padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; }
+  #g-over .pz-detail > i { font-style: normal; font-size: 34px; line-height: 1; }
+  #g-over .pz-detail .n { display: flex; align-items: center; gap: 8px; font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); }
+  #g-over .pz-detail .tag { padding: 2px 8px; border-radius: 999px; font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--r); background: color-mix(in srgb, var(--r) 16%, transparent); }
+  #g-over .pz-detail p { margin: 3px 0 0; font: 400 var(--ui-size-body)/1.4 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .pz-detail .g { margin-top: 5px; font: 600 var(--ui-size-label)/1.4 var(--ui-font-text); color: var(--ui-mint); }
+  #g-over .pz-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); }
+  #g-over .pz-where { display: flex; align-items: center; gap: var(--ui-space-3); }
+  #g-over .pz-where .ui-chip { min-height: 32px; font-size: var(--ui-size-body); }
+  #g-over .pz-top .pause-actions { flex-wrap: nowrap; gap: var(--ui-space-2); }
+  #g-over .pz-top .pause-resume { order: 3; min-width: 168px; min-height: 48px; }
+  #g-over .pz-none { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-body)/1.4 var(--ui-font-text); }
+  #g-over .pz-detail .g u { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--ui-shade); overflow: hidden; }
+  #g-over .pz-detail .g u::after { content: ''; display: block; height: 100%; width: calc(var(--k) * 100%); background: var(--ui-mint); }
+  @media (max-height: 500px) {
+    #g-over > .menu-col { gap: var(--ui-space-2); padding-top: 10px; padding-bottom: 10px; justify-content: flex-start; }
+    #g-over .pz-cards { height: calc(100dvh - 76px); }
+    #g-over .pz-card { min-height: 0; overflow: hidden; }
+    #g-over .pz-top .pause-actions .ui-btn { min-height: 44px; }
+    #g-over .keys { display: none; }
+    #g-over .pz-card { gap: var(--ui-space-2); padding: 12px; }
+    #g-over .pz-face { --face: 68px; }
+    #g-over .pz-stat { padding: 5px 7px 6px; gap: 1px 4px; }
+    #g-over .pz-stat i { width: 24px; height: 24px; font-size: 13px; }
+    #g-over .pz-stat b { font-size: 17px; }
+    #g-over .pz-t { width: 44px; height: 44px; }
+    #g-over .pz-detail { height: 112px; padding: 10px 12px; }   /* the same box for every Treasure: the shelf above never changes height (a long text scrolls in it) */
+    #g-over .pz-detail > i { font-size: 28px; }
+    #g-over .pz-detail p { font-size: var(--ui-size-label); }
+  }
   #g-over .keys { color: var(--ui-ink-dim); font-size: var(--ui-size-label); line-height: 1.9; }
   #g-over kbd { background: var(--ui-glass); border: 1px solid var(--ui-line); border-radius: 4px; padding: 1px 6px; font: inherit; }
   #g-over .touch-only { display: none; }
@@ -201,7 +243,14 @@ ui.innerHTML = `
 </style>
 <div id="g-over"><div class="menu-col">
   <h1 class="ui-display title-only">Jelly Run</h1>
-  <h2 class="ui-title pause-title pause-only">Paused</h2>
+  <header class="pz-top pause-only">
+    <div class="pz-where"><h2 class="ui-title pause-title">Paused</h2><span class="ui-chip pz-boss" hidden></span></div>
+    <div class="pause-actions">
+      <button class="ui-btn" data-act="settings">${icon('gear')}Settings</button>
+      <button class="ui-btn" data-act="main-menu">${icon('home')}Main menu</button>
+      <button class="ui-btn ui-btn--primary pause-resume">${icon('play')}Resume</button>
+    </div>
+  </header>
   <p class="cont-note"></p>
   <details class="menu-help home-only">
     <summary class="ui-btn ui-btn--ghost"><span class="menu-help-icon" aria-hidden="true">${icon('info')}</span>How to play</summary>
@@ -214,14 +263,8 @@ ui.innerHTML = `
     <button class="ui-tile" data-act="trophies">${icon('trophy')}Trophies</button>
     <button class="ui-tile" data-act="creator">${icon('palette')}Change your look</button>
   </div>
-  <div class="pause-actions pause-only">
-    <button class="ui-btn ui-btn--primary pause-resume">${icon('play')}Resume</button>
-    <button class="ui-btn" data-act="settings">${icon('gear')}Settings</button>
-    <button class="ui-btn" data-act="main-menu">${icon('home')}Main menu</button>
-  </div>
-  <section class="pause-summary ui-panel pause-only"></section>
+  <div class="pz-cards pause-only"></div>
   <div class="home-tip" hidden><span>Full screen: tap Share <svg viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 1v11M3.5 5l4-4 4 4M5 8H1.5v9h12V8H10"/></svg> then <b>Add to Home Screen</b></span><button data-act="home-tip" aria-label="Hide this tip">×</button></div>
-  <div class="g-bag"></div>
   <div class="keys pause-only">
     <div class="touch-only">Left thumb move &nbsp;·&nbsp; right thumb look &nbsp;·&nbsp; jump button</div>
     <div class="desk-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Esc</kbd> pause</div>
@@ -433,7 +476,6 @@ const board = new Leaderboard();
 run.board = board;
 run.telemetryDisabled = ['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k));
 addEventListener('online', () => { void board.runLog?.flush(); });
-const bag = overlay.querySelector('.g-bag');
 // the end-of-run screen's 🏠 Main menu: back to act 1's menu (a later act reloads into act 1)
 run.onMainMenu = () => {
   if (stage.id > 1) { goToAct(1); return; }
@@ -1057,19 +1099,31 @@ scrim.addEventListener('click', () => openSheet(null));
 // the pause menu's Main menu leaves the run: it asks to be tapped twice
 const leaveBtn = overlay.querySelector('[data-act="main-menu"]');
 function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChild.textContent = on ? 'Leave this run? Tap again' : 'Main menu'; }
-// whenever the pause menu opens, it sums up the run and lists what you carry as it stands (pause-summary.js, treasure-bag.js)
-const summary = overlay.querySelector('.pause-summary');
+// whenever the pause menu opens, it draws the character sheet: who you are, your stats, and the Treasures you carry as they stand (pause-summary.js, treasure-bag.js)
+const sheet = overlay.querySelector('.pz-cards'), bossChip = overlay.querySelector('.pz-boss');
+let shownAt = 0;
 new MutationObserver(() => {
   if (overlay.hidden) { openSheet(null); askLeave(false); return; }
+  shownAt = performance.now();
   backUp();
-  bag.innerHTML = bagHtml(run); summary.innerHTML = summaryHtml(run) + `<div class="ps-stats">${statsHtml(run)}</div>`; showKept();
+  let face = '';
+  try { face = run.jellyFace(run.playerLook()) || ''; } catch {}   // the jelly's cached still (jelly-portrait.js)
+  sheet.innerHTML = sheetHtml(run, { face, name: CONTENT.jellies[run.jelly]?.name || 'Jelly' });
+  bossChip.innerHTML = whereHtml(run); bossChip.hidden = !bossChip.innerHTML;
+  showKept();
 }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 overlay.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  // the tap that paused (the Pause button sits where Resume does) ends as a click on the menu it just opened: not a Resume
+  if (e.isTrusted && b.classList.contains('pause-resume') && performance.now() - shownAt < 400) return;
   sfx.tap();
   if (b.classList.contains('resume')) { const k = keptRun(); if (k) goToAct(k.act, k.carry, { continue: true }, k.scene); }
   else if (b.classList.contains('play') || b.classList.contains('pause-resume')) startRun();
+  else if (b.dataset.pick != null) {   // the Treasure shelf: read one at a time
+    for (const t of sheet.querySelectorAll('.pz-t')) t.setAttribute('aria-pressed', String(t === b));
+    sheet.querySelectorAll('.pz-detail').forEach((d, i) => { d.hidden = i !== +b.dataset.pick; });
+  }
   else if (b.dataset.q) { gfx.setQuality(b.dataset.q); field.reset(); syncSettings(); }
   else if (b.dataset.fps) { setFps(+b.dataset.fps); syncSettings(); }
   else if (b.dataset.sound) { unlockAudio(); setMuted(b.dataset.sound === 'off'); syncSettings(); }
