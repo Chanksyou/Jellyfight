@@ -5,7 +5,7 @@ import { ELITES4 } from '../stage4.js';
 import { HIDDEN_SHELL } from '../layout-baked.js';
 import { meshesNamed } from '../traversal.js';
 import * as THREE from 'three';
-import { G, fresh, night4, ok, step, story } from './kit.js';
+import { G, fresh, night4, ok, step, story, tp } from './kit.js';
 import { LOOK } from '../look.js';
 
 // objects the new layout deleted: every plant that lost its pot or stand (and the Monstera and Tall snake plant), the pillows and the rest
@@ -137,4 +137,43 @@ story('room/copies-share-batches', {
     L.onDone();
     return ok(src && copies.length === 10 && shared && !lights && drawn && after === before, { src: src?.key, copies: copies.length, shared, lights, drawn, before, after });
   },
+});
+
+// The couch is the Omhu Teddy (tools/apartment-source.html `sofa`): two mattresses, two L corner cushions that are
+// each an arm and half the back, and three chrome hoops. Points are in the couch's own axes, from its fabric's box.
+function teddyCouch() {
+  const { player } = G(), sofa = G().APT.root.getObjectByName('Corduroy_sofa');
+  const meshes = []; sofa.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const cord = meshes.find((m) => m.material.roughness >= 0.5), steel = meshes.find((m) => m.material.metalness > 0.5);
+  cord.updateWorldMatrix(true, false); steel.updateWorldMatrix(true, false);
+  const bb = cord.geometry.boundingBox, mid = (bb.min.x + bb.max.x) / 2;
+  const at = (x, z, y = bb.max.y + 0.3) => new THREE.Vector3(mid + x, y, z).applyMatrix4(cord.matrixWorld);   // x from the middle, z in the couch's depth
+  const land = (x, z) => { const p = at(x, z); tp(p.x, p.y, p.z, 0); step(120); return +player.position.y.toFixed(3); };
+  const arm = 0.18, back = bb.min.z + 0.18, front = bb.max.z - 0.2, side = -0.35, half = (bb.max.x - bb.min.x) / 2;
+  const tops = { armL: land(-half + arm, front - 0.15), armR: land(half - arm, front - 0.15), backL: land(-0.5, back), backR: land(0.5, back) }, seat = land(side, front);   // (off the middle, where act 4's Mushroom pillow sits)
+  // how thick each arm is: rays straight down across it, counting where they meet cushion (above the seat)
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), thick = (sign) => {
+    let n = 0;
+    for (let d = 0; d <= 0.6; d += 0.01) { ray.set(at(sign * (half - d), front - 0.15), down); const h = ray.intersectObject(cord)[0]; if (h && h.point.y > seat + 0.15) n++; }
+    return +(n / 100).toFixed(2);
+  };
+  // the hoops: chrome at each end and along the back, from the floor up into the cushion
+  const inv = cord.matrixWorld.clone().invert(), p = steel.geometry.attributes.position, v = new THREE.Vector3(), zones = { left: 0, right: 0, back: 0 };
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(steel.matrixWorld).applyMatrix4(inv); v.x -= mid;
+    if (v.x < -half + 0.05) zones.left++; else if (v.x > half - 0.05) zones.right++; else if (v.z < bb.min.z + 0.03 && Math.abs(v.x) < 0.6) zones.back++;
+  }
+  const t = Object.values(tops), arms = [thick(-1), thick(1)];
+  return ok(Math.abs(seat - 0.511) < 0.02 && Math.max(...t) - Math.min(...t) < 0.02 && Math.min(...t) > seat + 0.3 && arms.every((a) => a >= 0.3)
+    && zones.left && zones.right && zones.back, { tops, seat, arms, zones });
+}
+story('room/the-couch-is-the-teddy', {
+  about: 'The couch is the Omhu Teddy: the jelly lands on the seat at 51 cm and on both arms and both back halves at one height about 35 cm above it, each arm is at least 30 cm thick, and three chrome hoops stand at its ends and back.',
+  setup() { fresh({ elites: false }); },
+  play: teddyCouch,
+});
+night4('the-couch-is-the-teddy', {
+  about: 'Act 4\'s couch is act 1\'s Teddy: the same seat, arms, back and chrome hoops.',
+  setup() { fresh({ elites: false }); },
+  play: teddyCouch,
 });
