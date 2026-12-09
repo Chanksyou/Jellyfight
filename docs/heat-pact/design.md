@@ -64,7 +64,7 @@ None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any 
 
 Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet line: "More Pressures appear as you clear deeper." `from=` on each Pressure in content sets its step.
 
-**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (22 with the launch set, about 28 after Phase 4, about 36 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
+**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (24 with the launch set, about 30 after Phase 4, about 40 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
 
 ## 3. Pressures (the launch set)
 
@@ -87,15 +87,17 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
 | Enemy | Hard Backs | 3 (1, 1, 1) | Bugs have 20 / 40 / 60% more Health. | the `hpScale` passed to `enemies.spawn` beside `stage.toughness` | new `bug-health times` |
 | Enemy | Sore Spots | 3 (1, 1, 1) | Hits take 20 / 40 / 60% more Health. | `mods.damageTaken` | existing `damage-taken` |
 | Enemy | Full House | 2 (1, 1) | 15 / 30% more bugs come out. | `mods.moreBugs` (rate and cap) | existing `more-bugs` |
-| Enemy | Quick Legs | 2 (1, 2) | Bugs move 10 / 20% faster. Not Elites or the Boss. | `mods.bugSpeed` | existing `bug-speed` |
+| Enemy | Quick Legs | 2 (2, 2) | Bugs move 10 / 20% faster. Not Elites or the Boss. | `mods.bugSpeed` | existing `bug-speed` |
 | Economy | Lean Pickings | 2 (1, 1) | Bugs drop 15 / 30% less XP. | `mods.xpMult` | existing `xp-mult` |
-| Player | Thin Skin | 2 (1, 1) | 15 / 30% less max Health. | `mods.stats.pct.health` | existing `stat health -15 percent=#true` |
+| Player | Thin Skin | 2 (1, 2) | 15 / 30% less max Health. | `mods.stats.pct.health` | existing `stat health -15 percent=#true` |
 | Player | No Take-Backs | 1 (1) | No level-up rerolls. | the act's `rerolls` | new `fewer-rerolls count` (`extra-rerolls` refuses a negative) |
 | Structure | Short Hand | 1 (2) | Level-ups offer 1 fewer card. | `mods.cardChoices` (never under 2) | existing `card-choices -1` |
 | Structure | Tough Furniture | 2 (1, 1) | Elites have 25 / 50% more Health. | `elites.hpScale` beside `stage.eliteHp` | new `elite-health times` |
 | Boss (numbers only) | Big Finish | 2 (1, 1) | Bosses have 20 / 40% more Health. | the Boss's Health beside `stage.bossHp` | new `boss-health times` |
 
-Launch total: 10 Pressures, 19 ranks, Depth 22. Three new words, each a single multiplier with a `words/` story.
+Launch total: 10 Pressures, 19 ranks, Depth 24. Three new words, each a single multiplier with a `words/` story.
+
+**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage, bug count and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Gold at Depth 12 is half the launch total, as Hades' last statue (32) is half its 64. Full House stops at 2 ranks where Jury Summons has 3: `more-bugs` also raises the most bugs alive at once past 20, which phones pay for.
 
 **How each Hades family maps, and where it does not:**
 
