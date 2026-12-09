@@ -154,7 +154,7 @@ ui.innerHTML = `
   #g-over .pz-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font: 600 var(--ui-size-heading)/1.1 var(--ui-font-display); }
   #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
   #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 4px 4px 6px; margin: -4px; }
-  #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive), box-shadow var(--ui-fast), border-color var(--ui-fast); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
+  #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
     background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
   #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
   #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
@@ -175,7 +175,7 @@ ui.innerHTML = `
   #g-over .pz-card.ui-enter, #g-over .pz-stat.ui-enter { animation-delay: calc(var(--i, 0) * var(--ui-stagger)); }
   #g-over .pz-stat { position: relative; }
   #g-over .pz-stat.changed::after { content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; box-shadow: inset 0 0 0 2px var(--ui-mint), 0 0 14px #7ef7df66; opacity: 0;
-    animation: pz-ring calc(var(--ui-slow) * 3) var(--ui-ease-settle) calc(var(--ui-mid) + var(--i, 0) * var(--ui-stagger)) 2; }
+    animation: pz-ring calc(var(--ui-slow) * 3) var(--ui-ease-settle) calc(var(--ui-mid) + var(--i, 0) * var(--ui-stagger)); }
   @keyframes pz-ring { 0% { opacity: 0; transform: scale(.94); } 25% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.08); } }
   @keyframes pz-ring-fade { 0%, 100% { opacity: 0; } 25% { opacity: 1; } }
   body.calm #g-over .pz-stat.changed::after { animation-name: pz-ring-fade; }
