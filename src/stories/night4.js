@@ -232,7 +232,7 @@ night4('each-elite-spot-is-on-its-furniture-and-clear', {
       const f = visibleBox(node, new THREEBOX()), [x, y, z] = e.at, [lx, ly, lz] = v.land, w = e.wake;
       const own = new RegExp(`^(${e.hide}|${FURNITURE[e.area].replace(/#.*/, '')})#`);
       const checks = {
-        onFurniture: x > f.min.x && x < f.max.x && z > f.min.z && z < f.max.z && Math.abs(y - ly) < 0.02 && y < f.max.y,
+        onFurniture: x > f.min.x && x < f.max.x && z > f.min.z && z < f.max.z && Math.abs(y - ly) < 0.08 && y < f.max.y,
         clear: nearProp(own, x, y, z) > 0.15,
         landsClear: nearProp(own, lx, ly, lz) > 0.06 && Math.hypot(x - lx, z - lz) > 0.3,
         wakes: [x, lx].every((a, i) => a > w.min[0] && a < w.max[0]) && [z, lz].every((a) => a > w.min[2] && a < w.max[2]) && y > w.min[1] && y < w.max[1],

@@ -1202,11 +1202,10 @@ item('monstera','Monstera',()=>{{const [x,z]=place(3.15,.52);monstera(x,z);}},nu
  else{for(let i=0;i<9;i++)sph(.014,M('#c8b8ff',{roughness:.05,metalness:.3}),0,2.4-i*.07,0,g,[1,1.4,1],8);sph(.025,M('#d27ad8',{roughness:.05}),0,1.75,0,g,[1,1.6,1],10);info(g,'Crystal suncatcher','Crystal strand that throws rainbows.');}});
 
 // ---------- chair, bouncer, coffee table, play gym ----------
-item('lounge','Lounge chair',()=>{{const g=grp(2.95,0,1.48);g.rotation.y=-.64;info(g,'Lounge chair','Bentwood lounge chair with a sheepskin and the smiley checkerboard blanket.');
+item('lounge','Lounge chair',()=>{{const g=grp(2.95,0,1.48);g.rotation.y=-.64;info(g,'Lounge chair','Bentwood lounge chair with the smiley checkerboard blanket.');
  [-.3,.3].forEach(x=>{rod(V(x,.02,.36),V(x,.02,-.38),.018,mat.birch,g);rod(V(x,.02,.36),V(x,.55,.3),.018,mat.birch,g);rod(V(x,.55,.3),V(x,.58,-.15),.018,mat.birch,g);rod(V(x,.02,-.38),V(x,1.0,-.45),.018,mat.birch,g);});
  const seat=rbox(.58,.07,.5,.02,M('#3a3a3a'),0,.33,.02,g);seat.rotation.x=-.12;const bk=rbox(.58,.6,.05,.02,M('#3a3a3a'),0,.4,-.33,g);bk.rotation.x=-.28;
- const bl=mesh(new THREE.PlaneGeometry(.62,.75,1,6),M('#ffffff',{map:smileTex,side:DS,roughness:1}),g);bl.position.set(0,.74,-.26);bl.rotation.x=-.28;
- sph(.28,M('#d9d4ca',{roughness:1}),0,.42,.02,g,[1,.22,.85],14);cyl(.05,.05,.03,M('#e9e4da'),.1,.46,.05,g,12);}},null);
+ const bl=mesh(new THREE.PlaneGeometry(.62,.75,12,12),M('#ffffff',{map:smileTex,side:DS,roughness:1}),g);bl.position.set(0,.74,-.26);bl.rotation.x=-.28;}},null);
 item('bouncer','Baby bouncer',()=>{{const g=grp(3.12,0,2.08);g.rotation.y=-.95;g.rotation.order='YXZ';window._bouncer=g;info(g,'Baby bouncer','Gray mesh baby bouncer on a white wire frame, with a toy bar. Tap it to rock it or let it rest.',{bounce:true});
  const wf=M('#f4f4f2',{roughness:.35});
  [-.22,.22].forEach(x=>{rod(V(x,.015,.42),V(x,.015,-.38),.009,wf,g);rod(V(x,.015,-.38),V(x*.9,.52,-.32),.009,wf,g);rod(V(x,.015,.42),V(x,.13,.4),.009,wf,g);sph(.02,M('#b9bcc0'),x,.012,.42,g);sph(.02,M('#b9bcc0'),x,.012,-.38,g);});

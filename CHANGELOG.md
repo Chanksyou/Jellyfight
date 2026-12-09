@@ -2,6 +2,16 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v903 opens the Deep End for a jelly type once it wins the whole game: Tridents at Depth 6, 12 and 18, first-clear Pearls, and each Depth adds 5% to a run's score and Pearls (up to Depth 20).
+
+v902 adds your Attack upgrades to the pause menu's character sheet: a short row above the Treasure shelf, read in the same description box.
+
+v901 adds a little motion to the pause menu's character sheet: the cards and stat tiles deal themselves in, and any stat that moved since your last pause rings once in mint. Reduce effects makes it a fade.
+
+v900 adds Brush-Off for the Deep End: each bug shrugs off its first 1 or 2 direct hits, shown by a pearly shell with a ring for each and a "Blocked" in place of the damage; Burn and Poison pass through.
+
+v899 removes the sheepskin and disc on the lounge chair seat, gives its draped smiley checkerboard blanket curtain cloth physics, and fixes flying bug shadows painting over translucent wings or lingering at furniture height.
+
 v898 lays the groundwork for the Deep End, a chosen hardness for a jelly type that has won the game; nothing changes in play yet.
 
 v897 redoes the pause menu as a character sheet: your jelly's portrait with Level, Health and XP, a tile for each stat showing how far it has moved since the run began, and a shelf of the Treasures you carry where you tap one to read it. It fits a phone without scrolling. The Pause button's own tap no longer lands on Resume the moment the menu opens.

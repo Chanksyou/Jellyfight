@@ -37,6 +37,14 @@ pressure "soreSpots" name="Sore Spots" icon="💢" text="Hits take more Health."
         damage-taken 1.6
     }
 }
+pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their first hits." {
+    rank depth=2 text="Every bug shrugs off its first hit. Not Elites or the Boss." {
+        bug-guard 1
+    }
+    rank depth=2 text="Every bug shrugs off its first 2 hits. Not Elites or the Boss." {
+        bug-guard 2
+    }
+}
 pressure "quickLegs" name="Quick Legs" icon="🦗" text="Bugs move faster." {
     rank depth=2 text="Bugs move 10% faster. Not Elites or the Boss." {
         bug-speed 1.1

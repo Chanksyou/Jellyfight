@@ -167,10 +167,10 @@ void main() {
       soft = min(1.0, soft + (1.0 - min(1.0, side * 2.0)) * softBetween);   // light from all round: a softer shadow
     }
   } else if (keyK > 0.0) away = -normalize(keyDir.xz) * keyK;   // the arena's key light
-  if (caster.y < 0.5) {   // a bug near the jelly: its glow pushes the bug's shadow away from it
-    vec2 d = c.xz - jellyPos.xz;
-    float r = length(d);
-    away += d / max(r, 1e-4) * jellyPush * max(0.0, 1.0 - r / jellyReach);
+  if (caster.y < 0.5) {   // a bug near the jelly: its glow pushes the bug's shadow away from it (3D reach so floor/furniture stay independent)
+    vec3 d3 = c - jellyPos;
+    float r = length(d3), h = length(d3.xz);
+    away += d3.xz / max(h, 1e-4) * jellyPush * max(0.0, 1.0 - r / jellyReach);
   } else away = vec2(0.0);   // the jelly's own stays straight below it (but for the sun's)
   if (sunK > 0.0 && c.z < sunLine) {   // in act 4's sun: from it, crisper and longer as the day comes
     vec2 s = -normalize(sunDir.xz) * length(sunDir.xz) / max(sunDir.y, 0.2);
@@ -267,7 +267,7 @@ export class ShadowSystem {
     this.bugs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.bugs.count = 0;
     this.bugs.frustumCulled = false;   // its instances are everywhere; it is one draw either way
-    this.bugs.renderOrder = 1;         // under the Warning floor shapes (3)
+    this.bugs.renderOrder = -1;        // before transparent world meshes (wings, bubbles, glass) so floor shadows never paint on top of them
     this.linkStep = Math.max(1, Math.round(LOOK.num('shadow-link-step', 2)));   // a chain (a millipede): a spot under every this many links
     this.linkSize = LOOK.num('shadow-link-size', 0.75);        // each spot's radius, in the bug's own radius
     this.linkDark = LOOK.num('shadow-link-dark', 0.8);         // and its darkness against a whole bug's (they overlap)
@@ -278,14 +278,15 @@ export class ShadowSystem {
     this.eliteDark = LOOK.num('elite-shadow', 0.7);
     this.eliteSize = LOOK.num('elite-shadow-size', 1.05);
     this.eliteReach = LOOK.num('elite-shadow-reach', 1.1);   // an Elite's or boss's shadow is cut off this far out, in its radius (a cord, a handle: thin far bits cost layers for little)
-    this.airWiden = LOOK.num('bug-shadow-air-widen', 3);       // per metre of height, as the jelly's
-    this.airFade = LOOK.num('bug-shadow-air-fade', 6);         // darkness / (1 + this * height)
-    this.airFloor = LOOK.num('bug-shadow-air-floor', 0.3);     // never fainter than this share of its grounded darkness
+    this.airWiden = LOOK.num('bug-shadow-air-widen', 2.5);     // per metre of height, as the jelly's
+    this.airFade = LOOK.num('bug-shadow-air-fade', 9);         // darkness / (1 + this * height)
+    this.airFloor = LOOK.num('bug-shadow-air-floor', 0.2);     // never fainter than this share of its grounded darkness
     this.airDrop = LOOK.num('bug-shadow-air-drop', 3);         // no surface within this far below: no shadow
     this.casts = LOOK.num('bug-shadow-casts', 6);              // casts a frame, for the ones in the air and the big ones
     this.castEvery = LOOK.num('bug-shadow-cast-every', 6);     // frames a found surface is trusted for
-    this.under = new WeakMap();                                // enemy -> { y: the surface below it, at: the frame it was found, has }
+    this.under = new WeakMap();                                // enemy -> { y: the surface below it, x, z, at: the frame it was found, has }
     this.frame = 0;
+    this.castCursor = 0;
     this._m = new THREE.Matrix4();
     this._s = new THREE.Vector3();
     this.dirty = { m: false, c: false, l: false };
@@ -357,16 +358,17 @@ export class ShadowSystem {
     return i + 1;
   }
   // the surface straight below `e` (its y; null: none in reach). On the ground it is where it stands; in the air it is cast for, at most
-  // `casts` of them a frame, and trusted `castEvery` frames
+  // `casts` of them a frame, and trusted `castEvery` frames (or until it moves horizontally past 5 cm)
   below(e, x, y, z, grounded, st) {
     let c = this.under.get(e);
-    if (!c) this.under.set(e, c = { y: 0, at: -1e9, has: false });
-    if (grounded) { c.y = y; c.at = this.frame; c.has = true; return y; }
-    if (this.frame - c.at >= this.castEvery || (c.has && y < c.y - 0.01)) {   // time for a fresh look, or it dropped below what it was last over
+    if (!c) this.under.set(e, c = { y: 0, x, z, at: -1e9, has: false });
+    if (grounded) { c.y = y; c.x = x; c.z = z; c.at = this.frame; c.has = true; return y; }
+    const moved = (x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) > 0.0025;
+    if (this.frame - c.at >= this.castEvery || moved || (c.has && y < c.y - 0.01)) {   // time for a fresh look, moved over a new edge, or dropped below what it was last over
       if (st.left <= 0) return c.has ? c.y : null;
       st.left--;
-      const hit = this.world.cast(this.from.set(x, y, z), this.down, this.airDrop, null, false, this.hit2);
-      c.at = this.frame; c.has = !!hit; if (hit) c.y = hit.point.y;
+      const hit = this.world.cast(this.from.set(x, y + 0.02, z), this.down, this.airDrop + 0.02, null, false, this.hit2);
+      c.at = this.frame; c.x = x; c.z = z; c.has = !!hit; if (hit) c.y = hit.point.y;
     }
     return c.has ? c.y : null;
   }
@@ -374,7 +376,9 @@ export class ShadowSystem {
     const list = this.enemies?.list || [], inst = this.bugs, max = inst.instanceMatrix.count, P = this.player.position, S = this.shapes;
     const st = this._cast || (this._cast = { left: 0 }); st.left = this.casts;   // (kept: it counts this frame's casts)
     this.frame++;
-    for (const e of list) {
+    const len = list.length, start = len ? this.castCursor++ % len : 0;
+    for (let idx = 0; idx < len; idx++) {
+      const e = list[(start + idx) % len];
       if (n >= max) break;
       if (e.dead || e.under) continue;
       const o = e.proxy, { x, y, z } = e.pos;
@@ -398,7 +402,7 @@ export class ShadowSystem {
         yaw = e.root.rotation.y; dark = this.bugDark;
         grounded = e.grounded;
       }
-      const floor = this.below(e, x, y + (o ? 0.01 : 0), z, grounded, st);
+      const floor = this.below(e, x, y, z, grounded, st);
       if (floor == null) continue;
       const h = Math.max(0, y - floor);   // how far above its surface: wider, fainter and softer, as the jelly's
       if (e.shadowLinks) {   // a body that bends (a millipede): a soft spot under every few links, as the chain lies now

@@ -493,12 +493,24 @@ export class Ambient {
   }
 
   // Something soft: its cloth-like meshes (not a wooden frame) are subdivided where triangles are too wide to dent,
-  // then marked x = 2 (y = 1 for pillows and plush, which give more than cushions)
+  // then marked x = 2 (y = 1 for pillows and plush, which give more than cushions). A draped cloth sheet on a soft
+  // piece (the lounge chair's smiley blanket) gets curtain cloth physics instead.
   soft(piece) {
-    const y = PILLOW.includes(base(piece.name)) ? 1 : 0;
+    const y = PILLOW.includes(base(piece.name)) ? 1 : 0, v = new THREE.Vector3(), mat = new THREE.Matrix4();
     for (const m of this.visible(piece)) {
       let g = this.own(m);
-      if (g.attributes.ambient || !isSoft(m)) continue;
+      if (g.attributes.ambient) continue;
+      if (isDrapedCloth(m)) {
+        g = subdivideSoft(m, 0.08);
+        const pos = g.attributes.position, box = new THREE.Box3().setFromObject(m), h = Math.max(0.01, box.max.y - box.min.y);
+        const a = new Float32Array(pos.count * 2);
+        if (m.isInstancedMesh) m.getMatrixAt(0, mat).premultiply(m.matrixWorld); else mat.copy(m.matrixWorld);
+        for (let k = 0; k < pos.count; k++) a[2 * k + 1] = -THREE.MathUtils.clamp((box.max.y - v.fromBufferAttribute(pos, k).applyMatrix4(mat).y) / h, 0, 1);
+        g.setAttribute('ambient', new THREE.BufferAttribute(a, 2));
+        if (m.material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) clothShader(m.material);
+        continue;
+      }
+      if (!isSoft(m)) continue;
       g = subdivideSoft(m, y ? 0.08 : 0.14);
       g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? y : 2)), 2));
     }
@@ -597,8 +609,10 @@ export class Ambient {
   }
 }
 
+// draped cloth sheet on a soft piece (the lounge chair's smiley checkerboard blanket)
+const isDrapedCloth = (m) => { const a = [].concat(m.material)[0]; return !!a && a.side === THREE.DoubleSide && !!a.map && a.roughness >= 0.5 && !a.transparent; };
 // cloth-like (rough, not drawn wood): upholstery, bedding, plush
-const isSoft = (m) => { const a = [].concat(m.material)[0]; return !!a && a.roughness >= 0.5 && !/bump:/.test(a.name) && !a.transparent; };
+const isSoft = (m) => { const a = [].concat(m.material)[0]; return !!a && a.roughness >= 0.5 && !/bump:/.test(a.name) && !a.transparent && !isDrapedCloth(m); };
 const isSoftPiece = (m) => {
   if (!m || !isSoft(m)) return false;
   for (let o = m; o; o = o.parent) if (o.userData?.usdcraft?.kind === 'soft' || kindOf(o.name) === 'soft') return true;

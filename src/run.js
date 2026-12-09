@@ -42,7 +42,7 @@ import { Bubbles } from './bubbles.js';
 import { rollChance } from './chance.js';
 import { RoomTreasure, XpDrops } from './pickups.js';
 import { FirstRun, markPlayed, deathHint } from './first-run.js';
-import { cleanSet, runPressures } from './depth.js';
+import { cleanSet, deepWin, depthOf, runPressures, TRIDENT_NAMES } from './depth.js';
 import { juice } from './juice.js';
 import { sfx, calm, wantPacks } from './sfx.js';
 import { soundOf } from './surfaces.js';
@@ -55,7 +55,7 @@ import { endStyles, stamp, dressEnd } from './end-screen.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
 import { loadLayout } from './layout.js';
-import { actParts, SEASON } from './score.js';
+import { actParts, depthBonus, SEASON } from './score.js';
 import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -383,6 +383,9 @@ export class Run {
     const beaten = new Set((M?.eliteLog || []).map(([kind]) => kind));
     // the Deep End's Pressures (depth.js): read once as the run begins, then carried with it; Depth 0 is {}
     this.pressures = this.carry ? cleanSet(this.carry.pressures) : runPressures(this.carry?.jelly || startingJelly(), { easy: easyChosen(), firstRun: FirstRun.forStage(s).active });
+    this.depth = depthOf(this.pressures);   // the run's Depth: its score and Pearls are worth depthBonus(depth) (score.js)
+    this.depthPearls = 0;             // the fraction of a Pearl the Depth bonus has carried to the next award
+    this.deepWin = null;              // what a full win changed in the Deep End (depth.js deepWin), for the end screen
     this.pressureMods = compileMods(new Set(), [], [], null, this.pressures);   // what they do alone: read before the run's own mods exist (this act's Elites and first Nests)
     this.elites.hpScale = (s.eliteHp || 1) * this.pressureMods.eliteHealth;   // elite-health
     this.duel = null;                 // dev: one on one with a single enemy (startDuel)
@@ -1081,7 +1084,8 @@ export class Run {
   duelSpawn() {
     const type = this.duel.bug, P = this.player.position, f = this.player.facing;
     const at = this.spawnPoint(type) || P.clone().add(new THREE.Vector3(Math.sin(f) * 0.4, TYPES[type].fly ? 0.08 : 0.02, Math.cos(f) * 0.4));
-    this.enemies.spawn(type, at, (this.stage.toughness || 1) * this.mods.bugHealth);
+    const e = this.enemies.spawn(type, at, (this.stage.toughness || 1) * this.mods.bugHealth);
+    if (this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);
   }
 
   updateDuel(dt) {
@@ -1134,6 +1138,7 @@ export class Run {
       if (!pos) pos = this.spawnPoint(type) || (type !== bugs[0].id ? this.spawnPoint((type = bugs[0].id)) : null);
       if (!pos) continue;
       const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
+      if (e && this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);   // bug-guard (Brush-Off, a Pressure)
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
@@ -2576,6 +2581,7 @@ export class Run {
     this.finishChallengeBoss();
     this.phase = 'won';
     if (!this.dev) forgetRun();
+    this.settleDeep();
     if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements = awardAchievements(this.challenges, true, this.dev);
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
@@ -2586,6 +2592,15 @@ export class Run {
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
     this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));
+  }
+
+  // the Deep End (depth.js): a full win from act 1 (the Achievements' bar: all four Bosses, no dev tools), not a dev run and
+  // not Easy, opens this jelly type's Deep End, raises its best Depth, earns its Tridents and pays the first-clear Pearls
+  settleDeep(act = this.stage.id) {
+    const C = this.challenges, full = act === STAGES.length && this.bossWon && C.eligible && !C.awarded && [1, 2, 3, 4].every((a) => C.bosses.includes(a));
+    if (!full || this.dev || this.easy || this.deepWin) return;
+    this.deepWin = deepWin(this.jelly, this.depth);
+    this.earn(this.deepWin.pearls, true);
   }
 
   metamorph() {
@@ -2670,7 +2685,8 @@ export class Run {
   endRun(title, sub, again, { parts = false } = {}) {
     if (!this.dev) forgetRun();   // a finished run can't be continued (stages.js)
     this.recordRun(this.phase === 'won' ? 'won' : this.phase === 'dead' ? 'died' : 'ended');
-    const score = this.score();
+    const score = this.score(), deep = this.depth, DW = this.deepWin;
+    const shown = deep ? Math.round(score * depthBonus(deep)) : score;   // the Deep End: the whole run's score times its Depth bonus (your best keeps the score before it)
     const entry = { score, season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, build: (typeof window !== 'undefined' && window.JF_BUILD) || '' };
     const B = this.board;
     const best = B && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not
@@ -2705,14 +2721,19 @@ export class Run {
         : { taken: ' <small>· that name is already in use; choose another</small>', slow: ' <small>· please wait 15 s and try again</small>', lower: ' <small>· not posted: your best on the board is higher</small>', unverified: ' <small>· not posted: this run couldn\'t be checked</small>', readonly: ' <small>· view-only here, not posted</small>' }[result.why] || ' <small>· couldn\'t post, try again</small>';
       // the first time it's shown, its numbers count up (ui.js tally): the score, the Pearls going into your bank, each part
       const n = (v, pre = '', from = 0) => (result ? pre + v.toLocaleString() : counter(v, pre, from)), banked = bank().pearls;
-      const rows = [['Score', `<span class="jf-score">${n(score)}</span>${best ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
-        ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`]]),
-        ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...finds];
+      const firstClear = DW?.pearls ? ` · ${DW.pearls} for first clear of Depth ${DW.from === DW.to ? DW.to : `${DW.from} to ${DW.to}`}` : '';
+      const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
+        ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all${firstClear}</small>`]]),
+        ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
+      const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
+      if (DW?.tridents.length) rows.unshift(['🔱 Trident', `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
+      if (DW?.opened) rows.unshift(['🌊 The Deep End', `<b>open for ${jellyName}</b>`]);
       if (earned.length || types.length) rows.unshift([`${icon('star')} Unlocked`, `<b>${[...types, ...earned.map((a) => a.name)].map(esc).join(', ')}</b>`]);
       if (this.newAchievements.length) rows.unshift([`${icon('medal')} Achievements earned`, this.newAchievements.map(a => esc(a.name)).join(', ')]);
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
-      const high = !B || B.qualifies(score, entry.jelly), canPost = B && !this.dev && !this.easy && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
+      const high = !B || B.qualifies(score, entry.jelly), canPost = B && !this.dev && !this.easy && !deep && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
       if (this.easy) rows.push(['Easy mode', '<small>score not on the leaderboard</small>']);
+      else if (deep && !this.dev) rows.push(['Leaderboard', '<small>Deep End runs get their own board soon; this score is not posted</small>']);
       else if (this.dev) rows.push(['Dev run', '<small>score not on the leaderboard</small>']);
       else if (B && B.status !== 'offline' && !high && !result) rows.push(['Leaderboard', B.mineOf(entry.jelly)?.score >= score ? `<small>your best on the board${B.web ? ' with this jelly type' : ''} is higher</small>` : `<small>not enough for the top 10${B.web ? ' with this jelly type' : ''} this time (#10: ${B.cutoff(entry.jelly).toLocaleString()})</small>`]);
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
@@ -2743,7 +2764,7 @@ export class Run {
     };
     show(null);
     // the game's own site keeps a board for each jelly type: read this run's, and offer Submit score only if it makes that one
-    if (B?.web && !this.dev && !this.easy) {
+    if (B?.web && !this.dev && !this.easy && !deep) {
       const could = B.qualifies(score, entry.jelly);
       B.open();
       B.load(entry.jelly).then(() => {
@@ -2860,13 +2881,16 @@ export class Run {
     if (this.dev) return;
     addFeats({ kills: this.kills - this.featKills, ...extra });
     // and its Pearls: the bugs since last time, and a run ended or won
-    this.earn(pearlsFor({ kills: this.kills }) - pearlsFor({ kills: this.featKills }) + pearlsFor({ ended: extra.runs > 0, won: extra.wins > 0 }));
+    this.earn(pearlsFor({ kills: this.kills }) - pearlsFor({ kills: this.featKills }) + pearlsFor({ won: extra.wins > 0 }));
+    this.earn(pearlsFor({ ended: extra.runs > 0 }), true);   // a run's ending Pearls are never raised by Depth: dying at once deep is no farm
     this.featKills = this.kills;
   }
   // Pearls into the bank as they're earned (cosmetics.js), so a closed tab keeps them; a dev run earns none
-  earn(n) {
+  // plain: not raised by the run's Depth (a run's ending, the Deep End's first-clear Pearls)
+  earn(n, plain = false) {
     if (this.dev || !(n > 0)) return;
     if (this.easy) { this.easyPearls += n * EASY.pearls; n = Math.floor(this.easyPearls); this.easyPearls -= n; if (!n) return; }   // half, the odd one carried to the next
+    else if (this.depth && !plain) { this.depthPearls += n * depthBonus(this.depth); n = Math.floor(this.depthPearls); this.depthPearls -= n; if (!n) return; }   // the Depth bonus, the fraction carried
     this.pearls += n;
     addPearls(n);
   }
