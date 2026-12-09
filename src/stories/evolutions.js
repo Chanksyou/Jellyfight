@@ -6,6 +6,7 @@ import { CONTENT, isRemoved, compileTreasures } from '../content.js';
 import { balanceGroups, applyBalance, toggleRemoved, resetBalance } from '../balance-editor.js';
 import { BASE_STATS, xpToNext, rollCards } from '../stats.js';
 import { parse } from '../kdl.js';
+import { drawScale } from '../character.js';
 import { G, STORIES, dmgBy, evolve, fresh, give, near, ok, record, restore, roachAt, setupFight, spawn, step, story, stub } from './kit.js';
 
 // --- evolutions (content/evolutions.kdl): one story per word they brought
@@ -39,11 +40,11 @@ story('treasures/rebirth', {
   play() {
     const { run } = G(), hit = (n) => { run.iFrames = 0; bus.emit('damage_taken', { targetId: PLAYER, amount: n, source: 'story' }); };
     hit(999);
-    const polyp = run.polypT > 0 && run.phase !== 'dead' && run.player.avatar.root.scale.x < 0.5;
+    const polyp = run.polypT > 0 && run.phase !== 'dead' && Math.abs(run.player.avatar.root.scale.x - 0.45 * drawScale()) < 1e-6;
     hit(999);                                                    // can't be hurt as a polyp
     const safe = run.phase !== 'dead';
     step(60 * 5 + 10);
-    const bloomed = run.polypT === 0 && run.health === run.S.health && run.player.avatar.root.scale.x === 1;
+    const bloomed = run.polypT === 0 && run.health === run.S.health && Math.abs(run.player.avatar.root.scale.x - drawScale()) < 1e-6;
     step(90); hit(999);
     return ok(polyp && safe && bloomed && run.phase === 'dead', { polyp, safe, bloomed, phase: run.phase });
   },

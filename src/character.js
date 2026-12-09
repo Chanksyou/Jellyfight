@@ -20,9 +20,9 @@ import { LOOK } from './look.js';
 const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
 
-// A phone draws the jelly a little bigger (--phone-jelly-draw): the picture only; hit size, camera and
+// The jelly is drawn a little bigger (--jelly-draw on a desktop, --phone-jelly-draw on a phone): the picture only; hit size, camera and
 // effect sizes stay as they are. Everything placed on the body reads the drawn height through this.
-export const drawScale = () => (IS_TOUCH ? LOOK.num('phone-jelly-draw', 1) : 1);
+export const drawScale = () => LOOK.num(IS_TOUCH ? 'phone-jelly-draw' : 'jelly-draw', 1);
 export const drawnBigger = (avatar) => { avatar.root.scale.setScalar(drawScale()); return avatar; };
 
 // The species. Bell: `R` its radius and `profile` its outline from rim to crown ([radius, height],

@@ -11,6 +11,7 @@ import { juice } from './juice.js';
 import { batcher, updateShown, upload } from './batch.js';
 import { hitSpot } from './collision.js';
 import { LOOK } from './look.js';
+import { drawScale } from './character.js';
 import { ShadowShapes } from './shadow-shapes.js';
 import { GRID_GLSL, BAKED_LIGHT } from './baked-light.js';
 import { BAKED_AO } from './baked-ao.js';
@@ -122,7 +123,7 @@ export class CameraSystem {
 
   orbit(dt) {
     if (!this.drag) this.spin += dt * 0.35;
-    const p = this.player.position, size = this.state.look.size;
+    const p = this.player.position, size = this.state.look.size * (this.player.avatar?.root.scale.x || 1);
     const d = LOOK.num(innerWidth > 640 ? 'creator-camera-distance' : 'creator-camera-distance-narrow', innerWidth > 640 ? 0.22 : 0.26) * size, fy = this.playerHeight * 0.55 * size;
     const yaw = this.player.facing + this.spin;
     this.camera.position.set(p.x + Math.sin(yaw) * d, p.y + fy + 0.02, p.z + Math.cos(yaw) * d);
@@ -234,7 +235,7 @@ export class ShadowSystem {
       const t = (-z + 0.1) / 0.85, w = 0.24 * (1 - t), tail = t > 0 && t < 1 ? 0.55 * (1 - t) * Math.max(0, 1 - Math.abs(x) / Math.max(0.01, w)) : 0;
       return Math.max(bell, tail);
     }, 1);
-    this.jellyHalf = cfg.radius * 1.3 * LOOK.num('jelly-shadow-size', 1.7);
+    this.jellyHalf = cfg.radius * 1.3 * LOOK.num('jelly-shadow-size', 1.7) * drawScale();
     this.blobOpacity = LOOK.num('jelly-shadow', 0.5);
     this.blobFloor = LOOK.num('jelly-shadow-floor', 0.22);   // the faintest it gets, high in a jump: it stays the landing cue
     this.jelly = { visible: false, opacity: 0, scale: 0 };   // what the jelly's shadow is this frame (stories read it)
