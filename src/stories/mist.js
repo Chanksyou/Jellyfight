@@ -3,6 +3,7 @@ import { G, V, r3, fresh, tp, step, spawn, near, ok, story, stub, offs } from '.
 import { bus } from '../events.js';
 import { juice } from '../juice.js';
 import { MIST, updateMist, pickMistField } from '../mist.js';
+import { LOOK } from '../look.js';
 
 // how many pixels differ between two renders of the same frame, one after `change`
 function changedPixels(change, undo) {
@@ -175,5 +176,16 @@ story('mist/the-flow-round-the-jelly-eases-in-and-out', {
     const stopped = U.mistJk.value.y;
     return ok(moving > 0.3 && started < moving * 0.2 && turned > moving * 0.8 && heading > 0.9 && stopping > moving * 0.5 && stopped < moving * 0.05,
       { started, moving, turned, heading, stopping, stopped });
+  },
+});
+
+story('mist/acts-have-distinct-haze-and-mist-palettes', {
+  about: 'Each act has its own air: acts 1 to 3 and act 4\'s late dawn each name a different haze colour and a different mist colour, and the mist stays light on the jelly and the bugs (--mist-actors) and on the floor (--mist-max).',
+  setup() {},
+  play() {
+    const acts = ['', '-act2', '-act3'], c = (n) => LOOK.color(n, '').toLowerCase();
+    const haze = [...acts.map((a) => c('haze-color' + a)), c('dawn-haze-color-late')], mist = [...acts.map((a) => c('mist-color' + a)), c('dawn-mist-color-late')];
+    const apart = (l) => l.every(Boolean) && new Set(l).size === l.length;
+    return ok(apart(haze) && apart(mist) && LOOK.num('mist-actors', 1) <= 0.25 && LOOK.num('mist-max', 1) <= 0.5, { haze, mist });
   },
 });

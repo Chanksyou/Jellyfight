@@ -924,23 +924,23 @@
   --skyline-sun: #ffb070;      --skyline-sun-late: #fff3d8;
   --skyline-sun-x: 640;        /* where the sun is, in atlas pixels across the panorama */
   --skyline-sun-low: 0.03;     --skyline-sun-high: 0.4;     /* its height above the horizon, as a share of the sky */
-  --haze: 0.14;                /* how thick the warm haze across the room is (0 = none) */
-  --haze-color: #0c0604;
+  --haze: 0.12;                /* how thick the haze across the room is (0 = none) */
+  --haze-color: #0b1020;       /* a midnight indigo in the far shadows, so the warm lamps stand out against it */
   /* each act's own mood (main.js): --<name>-act<n> wins over --<name> for night-fill, night-sky, haze, haze-color
      and the colour grade below (Medium and High: Low has no output pass) */
-  --grade-gain: #ffffff;       /* the act's picture multiplied by this, after tone mapping */
+  --grade-gain: #fffaf5;       /* the act's picture multiplied by this, after tone mapping */
   --grade-lift: #000000;       /* its darks lifted toward this */
-  --grade-sat: 1;              /* colour saturation (1 = as it is) */
+  --grade-sat: 1.04;           /* colour saturation (1 = as it is) */
   /* --- the ground mist (mist.js): a low uneven fog on the floors of acts 1 to 4, coloured by the baked light where it lies.
      Each --mist-* has an -act<n> mood like the haze; act 4's thickness and colour follow its dawn (--dawn-mist*). The Encore's arena has none. */
-  --mist: 3.9;                 /* how thick it lies on the floor (0 = none); with a lower --mist-height it needs more to read the same from the play camera */
+  --mist: 3.2;                 /* how thick it lies on the floor (0 = none); with a lower --mist-height it needs more to read the same from the play camera */
   --mist-height: 0.04;         /* how fast it thins going up (m): gone by about 11 cm, 1.25 times the jelly's height */
-  --mist-light: 0.8;            /* how much of the baked light it shows (the lamps' pools glow in it) */
-  --mist-color: #3a2c28;       /* its own colour where no light reaches */
-  --mist-max: 0.6;             /* never hides more than this much of a pixel, so a low boss-fight angle doesn't white out */
-  --mist-patch: 0.45;          /* how uneven (0 = a flat layer): thin spots are lighter mist, never open floor */
+  --mist-light: 0.48;          /* how much of the baked light it shows (the lamps' pools glow in it) */
+  --mist-color: #162236;       /* its own colour where no light reaches: a cool night blue against the lamps' warm pools */
+  --mist-max: 0.44;            /* never hides more than this much of a pixel, so a low boss-fight angle doesn't white out */
+  --mist-patch: 0.6;           /* how uneven (0 = a flat layer): thin spots are lighter mist, never open floor */
   --mist-drift: 2;             /* how fast the patches drift (Reduce effects holds them still) */
-  --mist-actors: 0.35;         /* how much of it the jelly and the bugs take, so they sit in the fog and stay readable (the Warnings and attacks take none) */
+  --mist-actors: 0.18;         /* how much of it the jelly and the bugs take, so they sit in the fog and stay readable (the Warnings and attacks take none) */
   /* the jelly parts it (mist.js): a soft hole round the jelly, a trail behind that curls and fills back in, thinner over vents and where a big hit lands */
   --mist-part: 0.85;           /* how much of it the jelly pushes aside round itself (0 = none, 1 = all), on the floor (none from a table top) */
   --mist-part-radius: 0.14;    /* m: the hole round the jelly */
@@ -960,10 +960,12 @@
   --mist-vent-gust: 1.5;       /* a ride pushes it out this much further (times the radius) */
   --mist-hole: 0.9;            /* how much of it a big hit punches out (it refills over --mist-part-refill) */
   --mist-hole-size: 3;         /* the hole's radius, times the hit's size (between 0.1 and 0.4 m) */
-  --mist-act2: 3.1;             --mist-color-act2: #232b30;   /* act 2: pale steam on the tile */
-  --mist-act3: 3.6;        --mist-color-act3: #2a2f40;   /* act 3: a cool grey-blue, thinner so the wood reads as wood */
-  --haze-act3: 0.2;            --haze-color-act3: #0d1730;   /* act 3: the bedroom's moonlit blue air */
-  --grade-gain-act3: #e8efff;  --grade-lift-act3: #000000;   --grade-sat-act3: 0.94;
+  --mist-act2: 2.8;            --mist-color-act2: #1a333c;   /* act 2: seafoam-slate steam on the tile */
+  --haze-act2: 0.13;           --haze-color-act2: #08181e;   /* act 2: damp teal-slate bathroom air */
+  --grade-gain-act2: #eefcff;  --grade-lift-act2: #000000;   --grade-sat-act2: 1.05;
+  --mist-act3: 3.0;            --mist-color-act3: #1d2644;   /* act 3: a moonlit cobalt-violet, thinner so the wood reads as wood */
+  --haze-act3: 0.17;           --haze-color-act3: #0c1638;   /* act 3: the bedroom's moonlit blue air */
+  --grade-gain-act3: #e6eeff;  --grade-lift-act3: #000000;   --grade-sat-act3: 1.04;
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
@@ -971,9 +973,9 @@
   --dawn-fill: 0.2;               --dawn-fill-late: 0.34;
   --dawn-sky: #26407a;            --dawn-sky-late: #4a8fe0;
   --dawn-haze: 0.14;              --dawn-haze-late: 0.16;
-  --dawn-mist: 3.9;               --dawn-mist-late: 2.3;   /* act 4's ground mist thins as the sun comes up */
-  --dawn-mist-color: #1a2748;     --dawn-mist-color-late: #5b4a3a;
-  --dawn-haze-color: #0b1226;     --dawn-haze-color-late: #301c10;
+  --dawn-mist: 3.1;               --dawn-mist-late: 1.4;   /* act 4's ground mist thins as the sun comes up */
+  --dawn-mist-color: #182952;     --dawn-mist-color-late: #4c4e68;
+  --dawn-haze-color: #0b1530;     --dawn-haze-color-late: #2b2436;
   --dawn-daylight: 0.15;          --dawn-daylight-late: 1;   /* how much of act 4's baked daylight picture lights the shell (baked-light.js) */
   --bloom: 0.22;               /* glow around bright things (medium/high graphics only) */
   --baked-light: 1;            /* how bright Blender's baked light on walls, floors and ceilings shows (baked-light.js; 0 = every lamp live, as before) */
@@ -1001,7 +1003,8 @@
   --detail-roughness: 0.18;    /* micro-roughness swing driven by the fine surface grain on Standard materials (baked-ao.js) */
 
   /* --- the jelly ------------------------------------------------------------- */
-  --phone-jelly-draw: 1.15;    /* a phone draws the jelly this much bigger (picture only: hit size, camera and effects stay) */
+  --jelly-draw: 1.18;          /* a desktop draws the jelly this much bigger (picture only: hit size, camera and effects stay) */
+  --phone-jelly-draw: 1.22;    /* a phone draws the jelly this much bigger (picture only: hit size, camera and effects stay) */
   --jelly-scale: 1;            /* 1 = 8.9 cm tall; collision grows with it */
   --jelly-color: #2ff0c4;      /* default look: bell and tentacles (the Look screen can change it) */
   --jelly-accent: #3d8cff;     /* default look: the frilly oral arms */
@@ -1025,7 +1028,7 @@
   --jelly-motion-arm-carry-max: 6;      /* fastest the carried water goes (model units/s; full swim is ~4.7): a blink or a shove doesn't whip the arms */
   --jelly-motion-arm-flare: 0.5;        /* how far the arms' ends are pushed out as the bell relaxes (share of arm length per unit of relax) */
   --comb-ripple: 0.35;         /* how fast the Comb Jelly's rainbow runs down its rows */
-  --jelly-halo: 0.37;          /* the soft halo around the bell (shows on phones too) */
+  --jelly-halo: 0.44;          /* the soft halo around the bell (shows on phones too) */
   --shield: #b8e6ff;            /* the Shield (shield.js): its faint shell on the jelly, its HUD bar and its burst */
   --shield-opacity: 0.22;       /* how faint the shell is; it flashes brighter when it's full again */
   --shield-hex: 80;             /* its hex cells per metre */

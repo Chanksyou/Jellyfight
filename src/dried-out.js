@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { UnderwaterBackdrop } from './main-menu.js';
 import { LOOK } from './look.js';
+import { drawScale } from './character.js';
 import { juice } from './juice.js';
 import { freezeBell } from './bell-flex.js';
 import { freezeArm } from './arms.js';
@@ -52,7 +53,7 @@ export class DriedOut {
     this.reduced = juice.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.saved = { position: this.camera.position.clone(), quaternion: this.camera.quaternion.clone(), focus: R.gfx.focus, hud: R.hud.el.hidden };
     R.hud.el.hidden = true;   // just the jelly and the land
-    this.at = R.player.position.clone(); this.h = R.cfg.height;
+    this.at = R.player.position.clone(); this.h = R.cfg.height * drawScale();
     this.husk.set(LOOK.color('death-husk', '#d8b98c'));
     this.jelly = new THREE.Group();
     this.body = this.copy(R.player.mesh);

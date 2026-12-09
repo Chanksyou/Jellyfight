@@ -165,17 +165,15 @@ story('engine/jelly-motion-budget', {
   },
 });
 
-for (const phone of [true, false]) story(`${phone ? 'phone/' : 'look/'}jelly-drawn-${phone ? '15-percent-bigger' : 'at-its-own-size'}`, {
+for (const phone of [true, false]) story(`${phone ? 'phone/' : 'look/'}jelly-drawn-bigger-picture-only`, {
   phone,
-  about: phone
-    ? 'On a phone the jelly is drawn 15% bigger (the picture only): its Evolution pieces and the shield follow the drawn height, and its hit size does not change.'
-    : 'On a desktop the jelly is drawn at its own size.',
+  about: `On a ${phone ? 'phone' : 'desktop'} the jelly is drawn bigger by --${phone ? 'phone-' : ''}jelly-draw (the picture only): its Evolution pieces and the shield follow the drawn height, and its hit size does not change.`,
   setup() {},
   play() {
-    const G = window, run = G.run, want = phone ? 1.15 : 1, root = G.player.avatar.root;
+    const G = window, run = G.run, want = LOOK.num(phone ? 'phone-jelly-draw' : 'jelly-draw', 1), root = G.player.avatar.root;
     const drawn = run.adorn.h / run.cfg.height;
     const box = new THREE.Box3().setFromObject(root), tall = box.max.y - box.min.y;
-    const hit = G.player.radius ?? null;
-    return ok(Math.abs(root.scale.x - want) < 1e-6 && Math.abs(drawn - want) < 1e-6 && tall > 0, { scale: root.scale.x, drawn, tall, hit });
+    const hit = G.player.cfg.radius, same = Math.abs(hit - 0.0306 * LOOK.num('jelly-scale', 1)) < 1e-9;
+    return ok(want > 1 && Math.abs(root.scale.x - want) < 1e-6 && Math.abs(drawn - want) < 1e-6 && tall > 0 && same, { scale: root.scale.x, drawn, tall, hit });
   },
 });

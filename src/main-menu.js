@@ -286,7 +286,7 @@ export class MainMenu {
     }
     this.time += dt;
     this.pokeAge = Math.min(1, this.pokeAge + dt);
-    const calm = this.calm(), h = this.height * (this.player.avatar.look?.size || 1);
+    const calm = this.calm(), h = this.height * (this.player.avatar.look?.size || 1) * (this.baseScale.x || 1);
     const kick = calm ? 0 : Math.exp(-this.pokeAge * 9) * Math.cos(this.pokeAge * 24);
     const poke = this.pokeAge < 0.6 ? kick * LOOK.num('menu-poke-squash', 0.15) : 0;
     root.scale.copy(this.baseScale);

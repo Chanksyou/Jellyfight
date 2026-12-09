@@ -1,0 +1,1 @@
+separates each act's mist and haze palette so the rooms read apart, softens ground-mist washout on floors and actors, and draws the jelly slightly bigger on desktop and phones without changing its hit size.

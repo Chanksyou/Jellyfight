@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { UnderwaterBackdrop } from './main-menu.js';
 import { LOOK } from './look.js';
+import { drawScale } from './character.js';
 import { juice } from './juice.js';
 import { freezeBell } from './bell-flex.js';
 import { freezeArm } from './arms.js';
@@ -53,7 +54,7 @@ export class Victory {
 
   begin(done) {
     this.cancel();
-    const R = this.run, P = R.player.position, h = R.cfg.height;
+    const R = this.run, P = R.player.position, h = R.cfg.height * drawScale();
     this.active = true; this.t = 0; this.runId = R.runId; this.done = done; this.continued = false;
     this.reduced = juice.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.saved = { position: this.camera.position.clone(), quaternion: this.camera.quaternion.clone(), focus: R.gfx.focus, hud: R.hud.el.hidden };

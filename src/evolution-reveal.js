@@ -69,7 +69,7 @@ export class EvolutionReveal {
   }
 
   frame(u, dt = 0) {
-    const R = this.run, P = R.player.position, h = R.cfg.height;
+    const R = this.run, P = R.player.position, h = R.cfg.height * (R.player.avatar?.root.scale.x || 1);
     this.newPieces.forEach(p => p.reveal?.(u));
     R.adorn.update(dt, R);
     for (const [source, clone] of this.pairs) {
