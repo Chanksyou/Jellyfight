@@ -428,3 +428,21 @@ story('ui/pause-sheet-fits-a-phone-and-reads-one-treasure-at-a-time', {
     } finally { over.hidden = true; step(1); }
   },
 });
+
+story('ui/pause-sheet-pulses-the-stats-that-moved-since-the-last-pause', {
+  phone: true,
+  about: 'The first pause of a run pulses no stat tile, even after the title screen opened the overlay; after Luck goes up (and the act loading screen opens it) and Move speed stays, the next pause pulses only the Luck tile, and a pause after that pulses none.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), over = document.getElementById('g-over');
+    const pause = async () => { over.hidden = false; await Promise.resolve(); step(2); const c = [...over.querySelectorAll('.pz-stat.changed')].map((t) => t.dataset.k); over.hidden = true; step(1); return c; };
+    // the title and the act's loading screen open the same overlay: they must not use up what changed before the first pause
+    over.classList.add('menu-home'); over.hidden = false; await Promise.resolve(); over.hidden = true; over.classList.remove('menu-home'); step(1);
+    run.stats.luck += 2; step(2);
+    const first = await pause();
+    run.stats.luck += 5; step(2);
+    over.classList.add('cont'); over.hidden = false; await Promise.resolve(); over.hidden = true; over.classList.remove('cont'); step(1);
+    const second = await pause(), third = await pause();
+    return ok(!first.length && second.join() === 'luck' && !third.length, { first, second, third });
+  },
+});

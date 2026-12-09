@@ -1,0 +1,1 @@
+adds a little motion to the pause menu's character sheet: the cards and stat tiles deal themselves in, and any stat that moved since your last pause rings once in mint. Reduce effects makes it a fade.
