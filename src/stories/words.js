@@ -843,7 +843,7 @@ story('words/spit-dodge', {
 });
 story('words/bite', {
   about: 'bite: a mosquito up close stops and draws back, darts in and bites you, then bounces off.',
-  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); stub(G().run, 'contactDamage', () => {}); spawn('mosquito', near(0, -0.18, 0.05)).biteCd = 0.3; },
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); stub(G().run, 'contactDamage', () => {}); G().run.S.dodge = 0; spawn('mosquito', near(0, -0.18, 0.05)).biteCd = 0.3; },
   play() {
     const { run } = G(), e = G().enemies.list[0], seen = new Set(), log = [];
     offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER) log.push(d); }));
@@ -857,7 +857,7 @@ story('words/bite', {
 });
 story('words/bite-dodge', {
   about: 'bite: the mosquito locks its aim halfway through drawing back, so moving off after that makes it miss.',
-  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); stub(G().run, 'contactDamage', () => {}); spawn('mosquito', near(0, -0.2, 0.05)).biteCd = 0.3; },
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); stub(G().run, 'contactDamage', () => {}); G().run.S.dodge = 0; spawn('mosquito', near(0, -0.2, 0.05)).biteCd = 0.3; },
   play() {
     const { run } = G(), e = G().enemies.list[0], P = G().player.position, log = [];
     offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER) log.push(d.source); }));
