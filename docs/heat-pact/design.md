@@ -298,6 +298,8 @@ The owner asked (Dec 9) for a UI that is professional and easy to use, backed by
 
 (Icons here are placeholders; the build uses emoji no newer than Emoji 12, as everywhere else.)
 
+**The mockup the owner approved (Dec 9, "go with this for now").** The sheet at Depth 0, 12 and 28, phone and desktop, is in the project files as `deep-end/mockup-*.png`, with its source `deep-end/mockup.html`. The build matches it. Two things it settles: on a phone the effect line is short and shows the next rank after an arrow ("Bug Health +40% → +60%"; desktop writes "· next +60%"), and the jelly marker sits to the right of the sounding line so it never covers a Trident. Its emoji icons and jelly marker are placeholders.
+
 **Stories that hold it to this:** `phone/deep-end-sheet-fits` (no page or list scroll at 844 x 390 and at a Pixel 8's 915 x 412; every − and + at least 44 x 44 px), `depth/sheet-keyboard` (arrows and Escape work, focus is visible), `depth/clear-all-undo`, `depth/play-shows-depth` (the Play label and chip carry the number whenever it is above 0).
 
 Sources: [Oath of the Unseen, Hades Wiki](https://hades.fandom.com/wiki/Oath_of_the_Unseen); [Hades Pact of Punishment guide, RPG Site](https://www.rpgsite.net/feature/10287-hades-pact-of-punishment-heat-modifiers-and-how-to-maximize-your-rewards); [Rebranding difficulty modes, Game Developer](https://www.gamedeveloper.com/design/rebranding-difficulty-modes); [Designing for games, Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-games). The Slay the Spire and Risk of Rain 2 rows are from knowledge of those games, not a fetched source.
@@ -313,9 +315,9 @@ Each phase's stories pass before the next starts. Nothing is player-visible unti
 | 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no |
 | 3 Board | 1 | Worker: `depth` and `pressures` in the run log, `checkRun`, `deep_board`, the board switch. Until it ships, a Deep run's summary says its score is not on the board. | `tests/` Worker tests for `checkRun` (a wrong Depth, changed Pressures between acts, a score that is not base × bonus are all refused; a Depth 0 run checks exactly as today); `board/deep-switch-hidden-without-a-win` | no |
 | 4 More Pressures | 1 | Rotten Luck, Big Ones, and threshold or cost tunes from real runs. | a `words/` story for each new word; the Phase 1 guards cover the rest | no |
-| 5 Bad Night | 4, one a Boss | A Pressure whose four ranks each change one Boss's fight, in act order, through an override block in `bosses.kdl` that may only raise counts and numbers. Each ships with its own story and the nine-question audit in `docs/agents/attack-feel.md`. | `bosses/bad-night-<boss>` each; `bosses/bad-night-keeps-every-warning` (every windup, lock and Warning time equals the plain fight's) | **yes** |
+| 5 Bad Night | 4, one a Boss | A Pressure whose four ranks each change one Boss's fight, in act order, through an override block in `bosses.kdl` that may only raise counts and numbers. Each ships with its own story and the nine-question audit in `docs/agents/attack-feel.md`. | `bosses/bad-night-<boss>` each; `bosses/bad-night-keeps-every-warning` (every windup, lock and Warning time equals the plain fight's) | no (owner said yes to the full plan, Dec 9; built last) |
 
-Total: 11 pull requests, 7 of them buildable now (Phases 0 to 4).
+Total: 11 pull requests, all approved (owner, Dec 9: "execute the full plan"). Phase 5 is built last.
 
 **Phase 5 sketches (not designed; each is its own small design first).** The Vacuum: 6 flies in place of 4 and two up at once. The Clog: a fourth comb wave and a fourth pinball leap. The Great White One and the Encore are left open until their turn; the Encore's changes must stay on whole beats.
 
@@ -332,5 +334,5 @@ Defaults are what gets built unless the owner says otherwise.
 5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
 6. **A separate Deep board** (default) rather than one mixed board with a Depth chip on rows.
 7. **Reveal steps: decided.** There are none; all Pressures are available right away (owner, Dec 9).
-8. **Phase 5, Boss changes:** not built until the owner says yes.
+8. **Phase 5, Boss changes: decided.** Built, after Phases 1 to 4 (owner, Dec 9).
 9. **Time pressure:** not built. A shorter night is possible later but touches the Worker's time checks, the Treasure schedule, act 4's Sun and the songs.
