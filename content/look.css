@@ -1745,13 +1745,13 @@
   --ice-shard-glow: #3aa8ff;     /* their cold inner glow */
   --ice-shard-tints: #ffffff #cfefff #8fd8ff;
   --ice-frost: #9fe4ff;          /* frost flowers on the floor, frost drifting off a chilled bug */
-  /* Brush-Off (a Deep End Pressure, enemies.js guard): a guarded bug's faceted amber lacquer shell and its rings, one a
-     guard. Warm and hard, so it never reads as one of the jelly's own (cool, round) bubbles */
-  --guard-shell: #ffe2a6;
-  --guard-glow: #a86e1e;
+  /* Brush-Off (a Deep End Pressure, enemies.js guard): a guarded bug's faceted pearly shell (ivory, neither the jelly's cool nor a hostile hot colour) and its rings, one a
+     guard. Hard-edged and warm-white, so it never reads as one of the jelly's own (cool, round) bubbles */
+  --guard-shell: #f6ecd8;
+  --guard-glow: #a08a62;
   --guard-opacity: 0.3;          /* the shell; the rings are solid */
   --guard-size: 1.18;            /* x the bug's radius */
-  --guard-text: #ffe2a6;         /* "Blocked", in place of the damage number */
+  --guard-text: #f6ecd8;         /* "Blocked", in place of the damage number */
   --ice-bloom: 5;                /* a hit's frost flower, in shard radii */
   --ice-shatter-shards: 18;      /* shards a chilled bug shatters into (more for big ones) */
   /* Jelly types' looks (src/adornments.js ember, barbs, frost, toxin and gale; content/jellies.kdl adorn=) */

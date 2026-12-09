@@ -32,7 +32,7 @@ export const GUTS = Object.fromEntries(Object.entries(GUTS_BUILTIN).map(([k, v])
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const FLASH = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const BLOCK = new THREE.Color('#dfe8ff');
-const GUARD_CHIPS = new THREE.Color(LOOK.color('guard-shell', '#ffe2a6'));   // a Brush-Off guard cracking off
+const GUARD_CHIPS = new THREE.Color(LOOK.color('guard-shell', '#f6ecd8'));   // a Brush-Off guard cracking off
 const EXHAUST = new THREE.Color('#ffa040');
 const ARC = new THREE.Color(LOOK.color('beetle-arc', '#eef2ff'));      // the stag beetle's ball: its white-hot core and the arcs crackling round it
 const SCORCH = LOOK.color('beetle-scorch', '#2a1a12');                 // where its ball burst on the floor
@@ -445,8 +445,8 @@ export class Enemies {
     if (!G) {
       this.guardGeo ||= new THREE.IcosahedronGeometry(1, 1);
       this.guardRingGeo ||= new THREE.TorusGeometry(1.06, 0.022, 4, 32);
-      this.guardMat ||= new THREE.MeshStandardMaterial({ color: LOOK.color('guard-shell', '#ffe2a6'), emissive: LOOK.color('guard-glow', '#a86e1e'), emissiveIntensity: 0.45, transparent: true, opacity: LOOK.num('guard-opacity', 0.3), roughness: 0.15, metalness: 0.35, flatShading: true, depthWrite: false });
-      this.guardRingMat ||= new THREE.MeshStandardMaterial({ color: LOOK.color('guard-shell', '#ffe2a6'), emissive: LOOK.color('guard-glow', '#a86e1e'), emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.5 });
+      this.guardMat ||= new THREE.MeshStandardMaterial({ color: LOOK.color('guard-shell', '#f6ecd8'), emissive: LOOK.color('guard-glow', '#a08a62'), emissiveIntensity: 0.45, transparent: true, opacity: LOOK.num('guard-opacity', 0.3), roughness: 0.15, metalness: 0.35, flatShading: true, depthWrite: false });
+      this.guardRingMat ||= new THREE.MeshStandardMaterial({ color: LOOK.color('guard-shell', '#f6ecd8'), emissive: LOOK.color('guard-glow', '#a08a62'), emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.5 });
       G = new THREE.Group();
       G.add(new THREE.Mesh(this.guardGeo, this.guardMat));
       for (const tilt of [0.35, -0.35]) { const ring = new THREE.Mesh(this.guardRingGeo, this.guardRingMat); ring.rotation.set(Math.PI / 2 + tilt, 0, tilt); G.add(ring); }
@@ -470,7 +470,7 @@ export class Enemies {
     e.pop = 1;
     const c = this.center(e);
     this.fx.impact(c, GUARD_CHIPS, e.r * (e.guards ? 0.6 : 0.9), e.guards ? 6 : 10);
-    this.fx.number(c.setY(c.y + e.r * 1.6), 'Blocked', LOOK.color('guard-text', '#ffe2a6'), 13);
+    this.fx.number(c.setY(c.y + e.r * 1.6), 'Blocked', LOOK.color('guard-text', '#f6ecd8'), 13);
     sfx.clink();
     this.guardShow(e);
   }
