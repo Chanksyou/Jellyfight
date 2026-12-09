@@ -828,3 +828,40 @@ story('ambient/dent-never-moves-a-collider', {
     });
   },
 });
+story('ambient/lounge-chair-blanket-has-curtain-cloth-physics', {
+  about: 'The lounge chair has no sheepskin or disc on its seat; its draped smiley checkerboard cloth stays, is pinned at its top and free at its hem, ripples on its own, billows in a gust, and holds its rest pose under Reduce effects.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { ambient, APT } = G(), chair = APT.root.getObjectByName('Lounge_chair');
+    if (!chair) return ok(false, { chair: 'missing' });
+    const meshes = [];
+    chair.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const cloth = meshes.find((m) => m.material.side === THREE.DoubleSide && m.material.map);
+    const sheepskin = meshes.some((m) => !m.material.map && !m.geometry.attributes.color && m.material.color?.r > 0.5);
+    let brightSeatVerts = 0;
+    const col = new THREE.Color();
+    for (const m of meshes) {
+      const vc = m.geometry.attributes.color, idx = m.geometry.index;
+      if (!vc || !idx) continue;
+      for (let i = 0; i < idx.count; i++) if (col.fromBufferAttribute(vc, idx.getX(i)).r > 0.5) brightSeatVerts++;
+    }
+    const amb = cloth?.geometry.attributes.ambient;
+    let rail = 0, hem = 0, bad = 0;
+    if (amb) for (let i = 0; i < amb.count; i++) {
+      const x = amb.getX(i), y = amb.getY(i);
+      if (x !== 0 || y > 0) bad++;
+      if (y === 0) rail++;
+      if (y < -0.95) hem++;
+    }
+    const calm = ambient.calm;
+    try {
+      const a = cloth ? shot(cloth, { time: 1, hem: true }) : [];
+      const idle = cloth ? moved(a, shot(cloth, { time: 2.6, hem: true })) : 0;
+      const gusted = cloth ? moved(a, shot(cloth, { time: 1, gust: 1, hem: true })) : 0;
+      const held = cloth ? moved(shot(cloth, { time: 1, calm: true, hem: true }), shot(cloth, { time: 2.6, gust: 1, calm: true, hem: true })) : 1;
+      return ok(!!cloth && !sheepskin && brightSeatVerts === 0 && rail > 0 && hem > 0 && !bad && idle > 0 && gusted > 0 && held === 0,
+        { cloth: !!cloth, sheepskin, brightSeatVerts, rail, hem, bad, idle, gusted, held });
+    } finally { ambient.calm = calm; }
+  },
+});
+

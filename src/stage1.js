@@ -81,7 +81,7 @@ export const STAGE1 = {
     { area: 'Floor', at: [3.3, 0, 4.2], label: 'by the cat scratcher' },
     { area: 'Sofa', at: [1.6, 0.508, 1.66], label: 'sofa seat' },
     { area: 'Sofa', at: [2.4, 0.508, 1.43], label: 'sofa, by the blue pillow' },
-    { area: 'Furniture', at: [3.17, 0.435, 1.0], label: 'lounge chair' },
+    { area: 'Furniture', at: [3.17, 0.365, 1.0], label: 'lounge chair' },
     { area: 'Furniture', at: [0.56, 0.775, 3.3], label: 'standing desk' },
     { area: 'Furniture', at: [2.05, 0.46, 2.2], label: 'coffee table' },
     { area: 'Furniture', at: [1.0, 0.603, 4.45], label: 'media console' },
