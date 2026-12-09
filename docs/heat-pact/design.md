@@ -2,7 +2,7 @@
 
 Design note (Phase 0), checked against main at v896. Nothing here is built yet.
 The owner's brief calls this "Heat and Pact"; this note recommends Jelly Run names (section 1) and uses them from there on.
-Until the owner confirms the names, read **Depth** as Heat, a **Pressure** as a Pact condition, **the Deep End** as the Pact, and a **Trident** as a medal.
+The owner confirmed the names on Dec 9: **Depth** is Heat, a **Pressure** is a Pact condition, **the Deep End** is the Pact, and a **Trident** is a medal.
 
 ## Fixed by the owner (not re-decided here)
 
@@ -28,7 +28,7 @@ Two more facts that shape the design:
 - A jelly type's block in `jellies.kdl` already holds effect words that apply for the whole run (`compileMods` runs the type's `effects` first). A Pressure is the same thing: a named block of effect words that the run always has.
 - `newMods()` already has `damageTaken`, `bugSpeed`, `moreBugs`, `xpMult`, `cardChoices`, `cardRarity` and stat changes, with words that set them. Half the launch set needs no new word.
 
-## 1. Naming (the owner's decision; one recommendation each)
+## 1. Naming (confirmed by the owner, Dec 9)
 
 "Heat" should not be the player's word. The game already has a Fire Jelly, Burn, Hot Hand, act 4's Sun that dries the jelly out, and vents with a heat shimmer, so "Heat 8" on a Fire Jelly card reads as a fire stat. (The `heat` variables in the fire trail shader and the music code are not player text and would not have blocked it on their own.) "Pact" has no meaning in a flat at night.
 
@@ -40,8 +40,6 @@ Two more facts that shape the design:
 | The medal | **Trident** (Bronze, Silver, Gold) 🔱 | A sea prize that is not already a thing in the game. | Medal (the Epic Treasure "Gold Medal" and the 🏅 Achievements icon make "a gold medal on Fire" ambiguous); Anchor (a Tentacle Attack upgrade); Shell (Snail Shell, Glacier Shell, a shop look); Star (the Favorite star); Ribbon (Ribbon Beam) |
 
 None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any Treasure, Attack upgrade, evolution, jelly or look name (checked by search). Each gets a glossary entry in the first pull request that shows it to a player. 🔱 is older than Emoji 12, so it draws on Windows 10.
-
-If the owner prefers the Hades words, only player text and the glossary change; rename the code in the same pull request so the vocabulary stays the same in text, code and content.
 
 ## 2. Progressive disclosure
 
@@ -229,9 +227,9 @@ Each phase's stories pass before the next starts. Nothing is player-visible unti
 
 | Phase | Pull requests | What | Stories that gate it | Needs the owner? |
 |---|---|---|---|---|
-| 0 | 1 (docs) | This note | none | the names |
+| 0 | 1 (docs) | This note | none | no (names confirmed) |
 | 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
-| 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `depth/reveal-steps`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no, once the names are settled |
+| 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `depth/reveal-steps`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no |
 | 3 Board | 1 | Worker: `depth` and `pressures` in the run log, `checkRun`, `deep_board`, the board switch. Until it ships, a Deep run's summary says its score is not on the board. | `tests/` Worker tests for `checkRun` (a wrong Depth, changed Pressures between acts, a score that is not base × bonus are all refused; a Depth 0 run checks exactly as today); `board/deep-switch-hidden-without-a-win` | no |
 | 4 More Pressures | 1 | Rotten Luck, Big Ones, and threshold or cost tunes from real runs. | a `words/` story for each new word; the Phase 1 guards cover the rest | no |
 | 5 Bad Night | 4, one a Boss | A Pressure whose four ranks each change one Boss's fight, in act order, through an override block in `bosses.kdl` that may only raise counts and numbers. Each ships with its own story and the nine-question audit in `docs/agents/attack-feel.md`. | `bosses/bad-night-<boss>` each; `bosses/bad-night-keeps-every-warning` (every windup, lock and Warning time equals the plain fight's) | **yes** |
@@ -246,7 +244,7 @@ Total: 11 pull requests, 7 of them buildable now (Phases 0 to 4).
 
 Defaults are what gets built unless the owner says otherwise.
 
-1. **The names** (owner's call): The Deep End, Depth, Pressure, Trident. Needed before Phase 2 shows text to a player; Phase 1 can start with them.
+1. **The names: decided.** The Deep End, Depth, Pressure, Trident (owner, Dec 9).
 2. **An Easy win does not open the Deep End** (default). The other reading of "the same bar as Achievements" is that it does, since Achievements do not check Easy today.
 3. **Wins from before this ships:** default is the one run in `jellyrun.best`. Alternative: also ask the board for this Season's won rows for the player, once.
 4. **Trident thresholds 4 / 8 / 12.** Guesses until played.
