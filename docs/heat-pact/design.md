@@ -49,21 +49,7 @@ None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any 
 
 **The first meeting.** On the win screen of a type's first full win, one row: "The Deep End is open for Fire Jelly." No popup, no arrow, no badge on the menu. The next time that type is in the Spotlight, a "Depth 0" chip sits under Play. That is the whole introduction. Leaving it at 0 forever costs nothing.
 
-**Which Pressures show.** Copy Hades' shape: Pressures appear as best Depth rises. One change: the list that is revealed is shared by every jelly type on the save, read as the highest Depth any type has cleared.
-
-- Why shared: a player who has learned the list on Normal should not re-climb the reveal ladder ten more times. The lock that matters, access, stays per type.
-- What stays strictly per type: whether the Deep End is open, the chosen Pressures, best Depth, Tridents. A story proves none of these leak (section 8).
-
-| Highest Depth cleared (any type) | Pressures shown |
-|---|---|
-| none yet | Hard Backs, Sore Spots, Lean Pickings, No Take-Backs |
-| 2 | + Quick Legs, Thin Skin |
-| 4 | + Tough Furniture, Short Hand, Brush-Off |
-| 6 | + Big Finish |
-| 8 (Phase 4) | + Rotten Luck, Big Ones |
-| 10 (Phase 5) | + Bad Night |
-
-Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet line: "More Pressures appear as you clear deeper." `from=` on each Pressure in content sets its step.
+**Which Pressures show: all of them, at once (the owner's call, Dec 9).** This note first proposed Hades' shape, Pressures appearing as best Depth rises; the owner chose to show every Pressure from the moment a type's Deep End opens. With ten rows the sheet is short enough to read in one go, and there is no reveal state to store, explain or carry across jelly types. A Pressure added in a later phase simply appears in the list. Everything about the Deep End is therefore per jelly type: whether it is open, the chosen Pressures, best Depth and Tridents (a story proves none of these leak, section 8).
 
 **The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (28 with the launch set, about 34 after Phase 4, about 44 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
 
@@ -72,7 +58,7 @@ Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet lin
 All Pressures live in a new `content/pressures.kdl`, in the Treasure `level` shape, each rank a whole word list:
 
 ```
-pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more Health." {
+pressure "hardBacks" name="Hard Backs" icon="🐞" text="Bugs have more Health." {
     rank depth=1 text="Bugs have 20% more Health."  { bug-health 1.2 }
     rank depth=1 text="Bugs have 40% more Health."  { bug-health 1.4 }
     rank depth=1 text="Bugs have 60% more Health."  { bug-health 1.6 }
@@ -131,7 +117,7 @@ Launch total: 10 Pressures, 19 ranks, Depth 28. Four new words with a `words/` s
 
 - Per jelly type only, not per Boss. Eleven types times three is already 33 things to earn; per Boss would be 132, and the bar (like Achievements) is the whole game, not one fight.
 - Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 13 earns Bronze and Silver together.
-- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=6 silver=12 gold=18` in `pressures.kdl`). Gold needs 18 of the launch list's 28. Bronze can be reached with the four Pressures shown first (11 Depth between them). Earned Tridents are never taken back if thresholds move.
+- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=6 silver=12 gold=18` in `pressures.kdl`). Gold needs 18 of the launch list's 28. Every Pressure is available from the start, so any mix that adds up to the threshold earns it. Earned Tridents are never taken back if thresholds move.
 
 **Where they show, so Gold on Fire reads as mastery of the Fire Jelly:**
 
@@ -187,7 +173,6 @@ jellyrun.depthSet   { "fire": { "hardBacks": 2, "fullHouse": 1 } }
 
 - `open`: when this type first won the game. No entry means no Deep End, nothing drawn.
 - `best`: the highest Depth won. `paid`: the highest Depth whose first-clear Pearls were paid.
-- Which Pressures are revealed is not stored: it is the highest `best` across types.
 - `jellyrun.depthSet` is each type's current choice. It is a plain choice, so it joins `WHOLE` in `cloud-save.js` (one side whole, never mixed); `jellyrun.depth` merges like the Treasure book (numbers keep the higher, either side's Tridents are kept).
 - Reading follows `earnedAchievements`: a missing, broken or wrong-shaped value reads as `{}`. Unknown Pressure ids and ranks above a Pressure's top are dropped on read. An old save therefore plays at Depth 0 and never errors.
 - A run reads its Pressures once as it starts and carries them (`carry`, and the saved run for a reload), as `easy` is carried. Changing the sheet mid-run changes the next run.
@@ -219,7 +204,6 @@ At Depth 0 the chip reads "Depth 0" in the dim ink and Play is unchanged. Above 
   🐞 Hard Backs       Bugs have 40% more Health.      −  ●●○  +     2
   💢 Sore Spots       Hits take 20% more Health.      −  ●○○  +     1
   📉 Lean Pickings    Bugs drop 30% less XP.          −  ●●   +     2
-  More Pressures appear as you clear deeper.
   [ Clear all ]                                         [ Done ]
 ```
 
@@ -239,8 +223,8 @@ Each phase's stories pass before the next starts. Nothing is player-visible unti
 | Phase | Pull requests | What | Stories that gate it | Needs the owner? |
 |---|---|---|---|---|
 | 0 | 1 (docs) | This note | none | no (names confirmed) |
-| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, reveal steps, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/bug-guard`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/never-with-easy` (with Easy mode on and Pressures saved, the run starts with no Pressures and Depth 0, and its mods equal a plain Easy run's); `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
-| 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `depth/reveal-steps`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no |
+| 1 Spine | 2 | **1a** `content/pressures.kdl`, `compilePressures` and its allow-list, the three new words, `src/depth.js` (store, totals, Tridents), the run carrying its Pressures, a dev panel setter. **1b** opening a type on a full win, Tridents, first-clear Pearls, the bonus on score and Pearls, the summary rows. | `words/bug-health`, `words/bug-guard`, `words/elite-health`, `words/boss-health`, `words/fewer-rerolls`; `depth/each-pressure-moves-only-its-knob` (every Pressure at every rank: the mods differ from the empty mods in that one field); `depth/totals-add-up`; `depth/zero-is-todays-game` (no store, an empty store and a broken store give the same mods, score facts and run log payload as a run built without the feature); `depth/carried-through-acts`; `depth/full-win-only` (no Trident, no opening and no first-clear Pearls on a death, a dev run, an Easy run or a run not begun at act 1); `depth/one-type-never-leaks`; `depth/never-with-easy` (with Easy mode on and Pressures saved, the run starts with no Pressures and Depth 0, and its mods equal a plain Easy run's); `depth/old-save-plays-at-zero`; `content/pressures-allow-list` | no |
+| 2 Screens | 2 | **2a** the chip and the Deep End sheet. **2b** Trident pips, Spotlight line, Trophies grid, the win-screen row, glossary entries. Phone and desktop screenshots. | `depth/locked-type-shows-nothing` (an unwon type's pick screen markup equals today's); `depth/invisible-in-first-run`; `depth/hidden-in-easy`; `phone/deep-end-sheet-fits`; `vocabulary/no-retired-words` | no |
 | 3 Board | 1 | Worker: `depth` and `pressures` in the run log, `checkRun`, `deep_board`, the board switch. Until it ships, a Deep run's summary says its score is not on the board. | `tests/` Worker tests for `checkRun` (a wrong Depth, changed Pressures between acts, a score that is not base × bonus are all refused; a Depth 0 run checks exactly as today); `board/deep-switch-hidden-without-a-win` | no |
 | 4 More Pressures | 1 | Rotten Luck, Big Ones, and threshold or cost tunes from real runs. | a `words/` story for each new word; the Phase 1 guards cover the rest | no |
 | 5 Bad Night | 4, one a Boss | A Pressure whose four ranks each change one Boss's fight, in act order, through an override block in `bosses.kdl` that may only raise counts and numbers. Each ships with its own story and the nine-question audit in `docs/agents/attack-feel.md`. | `bosses/bad-night-<boss>` each; `bosses/bad-night-keeps-every-warning` (every windup, lock and Warning time equals the plain fight's) | **yes** |
@@ -261,6 +245,6 @@ Defaults are what gets built unless the owner says otherwise.
 4. **Trident thresholds: decided.** 6 / 12 / 18 (owner, Dec 9).
 5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
 6. **A separate Deep board** (default) rather than one mixed board with a Depth chip on rows.
-7. **Revealed Pressures are shared across jelly types** (default) rather than re-revealed per type.
+7. **Reveal steps: decided.** There are none; all Pressures are available right away (owner, Dec 9).
 8. **Phase 5, Boss changes:** not built until the owner says yes.
 9. **Time pressure:** not built. A shorter night is possible later but touches the Worker's time checks, the Treasure schedule, act 4's Sun and the songs.
