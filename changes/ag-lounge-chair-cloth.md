@@ -1,0 +1,1 @@
+removes the sheepskin and disc on the lounge chair seat, gives its draped smiley checkerboard blanket curtain cloth physics, and fixes flying bug shadows painting over translucent wings or lingering at furniture height.

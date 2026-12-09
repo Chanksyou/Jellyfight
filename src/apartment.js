@@ -136,6 +136,7 @@ export function floatPositions(geometry) {
 const TWO_PASS = /^Sheer_curtain/;
 
 function prepareMeshes(root, meta, renderer) {
+  cleanLoungeChair(root);
   const unpacked = new Set(), opaque = new Map();
   const coarse = matchMedia('(pointer: coarse)').matches;
   const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), coarse ? 4 : 8);
@@ -175,6 +176,38 @@ function prepareMeshes(root, meta, renderer) {
       // Wood grain bump (tagged by tools/exporter.js)
       const bump = /bump:([\d.]+)/.exec(m.name);
       if (bump && m.map) { m.bumpMap = m.map; m.bumpScale = parseFloat(bump[1]); m.needsUpdate = true; }
+    }
+  });
+}
+
+// Remove the sheepskin and small cylinder sitting on the lounge chair seat from the baked GLB
+// (shortcut: apartment-source.html has them removed too; drop this once apartment-act1.glb is re-exported and re-baked).
+function cleanLoungeChair(root) {
+  const col = new THREE.Color();
+  root.traverse((o) => {
+    if (o.isMesh || !/^Lounge_chair(\.\d+|_\d+)?$/.test(o.name)) return;
+    for (const c of o.children) {
+      if (!c.isMesh || Array.isArray(c.material)) continue;
+      const g = c.geometry, m = c.material;
+      // Keep the node in place (hidden + 0 triangles) so later child indices like Lounge_chair#1/3 match assets/light-*.json
+      if (!m.map && !g.attributes.color && m.color && m.color.r > 0.5 && m.color.g > 0.5 && m.color.b > 0.4) {
+        c.visible = false; c.userData.noCollide = true; g.setIndex([]);
+        continue;
+      }
+      const vc = g.attributes.color;
+      if (!m.map && vc && g.index) {
+        const idx = g.index, kept = [];
+        for (let i = 0; i < idx.count; i += 3) {
+          const a = idx.getX(i), b = idx.getX(i + 1), d = idx.getX(i + 2);
+          if (col.fromBufferAttribute(vc, a).r > 0.5 && col.fromBufferAttribute(vc, b).r > 0.5 && col.fromBufferAttribute(vc, d).r > 0.5) continue;
+          kept.push(a, b, d);
+        }
+        if (kept.length !== idx.count) {
+          g.setIndex(kept);
+          g.computeBoundingBox();
+          g.computeBoundingSphere();
+        }
+      }
     }
   });
 }

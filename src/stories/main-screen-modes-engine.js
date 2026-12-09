@@ -1417,6 +1417,20 @@ story('engine/flying-bugs-cast-shadows-below', {
     return ok(!!fly.T.fly && !!f && !!a && up > 0.01 && f.y < fly.pos.y && wide && faint && !farOne && none && drawCalls, { fly: f, ant: a, up, farOne: !!farOne, none });
   },
 });
+story('engine/floor-shadows-draw-under-transparent-wings', {
+  about: 'Floor shadows draw before transparent bug wings (renderOrder < 0) so they never paint over flying bugs, and an airborne bug moving horizontally off elevated furniture refreshes its floor height right away.',
+  setup() { fresh({ elites: false, lash: false, bubbles: false }); tp(2.6, 0.05, 2.6, 0.8); },
+  play() {
+    const S = G().shadows, fly = spawn('mosquito', new THREE.Vector3(2.0, 0.55, 2.4), { still: true });
+    step(2);
+    fly.grounded = false;
+    fly.pos.set(2.0, 0.55, 2.4); S.under.delete(fly); S.update(0);   // over the glass coffee table (~0.43 m)
+    const overTable = shadowOf(fly)?.y ?? -1;
+    fly.pos.set(2.8, 0.55, 2.4); S.update(0);                        // moved horizontally off the table onto open floor (~0 m), next frame
+    const overFloor = shadowOf(fly)?.y ?? -1;
+    return ok(S.bugs.renderOrder < 0 && overTable > 0.3 && overFloor < 0.05, { renderOrder: S.bugs.renderOrder, overTable, overFloor });
+  },
+});
 story('engine/elites-and-bosses-cast-shadows', {
   about: 'An awake Elite and the Vacuum each have a soft shadow under them in the same instanced draw (read from their position and size, nothing written to them), as wide as they are; an Elite asleep as furniture has none.',
   setup() { fresh({ bubbles: false, lash: false }); },
