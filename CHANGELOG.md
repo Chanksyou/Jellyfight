@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v907 shows the Deep End's Tridents outside the sheet: a Trident pip on a jelly type's roster tile, "Best: Depth N" beside its name in the Spotlight, a Tridents grid in Trophies (once any type's Deep End is open), the Trident rising into its row on the win screen with a low chime, and the run's Depth and Pressures on the pause screen.
+
 v906 separates each act's mist and haze palette so the rooms read apart, softens ground-mist washout on floors and actors, and draws the jelly slightly bigger on desktop and phones without changing its hit size.
 
 v905 adds the Deep End sheet: a jelly type that has won the whole game shows a Depth chip beside Play on the pick screen, which opens a sheet to choose its Pressures. The water darkens with Depth, a sounding line shows the Tridents and how far the next one is, and Play says the run's Depth.
