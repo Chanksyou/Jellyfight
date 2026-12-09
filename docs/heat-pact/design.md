@@ -65,7 +65,7 @@ None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any 
 
 Hidden Pressures are not drawn as locked rows. The sheet ends with one quiet line: "More Pressures appear as you clear deeper." `from=` on each Pressure in content sets its step.
 
-**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (25 with the launch set, about 31 after Phase 4, about 41 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
+**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (28 with the launch set, about 34 after Phase 4, about 44 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
 
 ## 3. Pressures (the launch set)
 
@@ -87,26 +87,26 @@ pressure "hardBacks" name="Hard Backs" icon="🐞" from=0 text="Bugs have more H
 |---|---|---|---|---|---|
 | Enemy | Hard Backs | 3 (1, 1, 1) | Bugs have 20 / 40 / 60% more Health. | the `hpScale` passed to `enemies.spawn` beside `stage.toughness` | new `bug-health times` |
 | Enemy | Sore Spots | 3 (1, 1, 1) | Hits take 20 / 40 / 60% more Health. | `mods.damageTaken` | existing `damage-taken` |
-| Enemy | Brush-Off | 2 (1, 2) | Every bug shrugs off the first 1 / 2 hits. Not Elites or the Boss. | a count of blocked hits on each bug as it comes out (`enemies.spawn`) | new `bug-guard count` |
+| Enemy | Brush-Off | 2 (2, 2) | Every bug shrugs off the first 1 / 2 hits. Not Elites or the Boss. | a count of blocked hits on each bug as it comes out (`enemies.spawn`) | new `bug-guard count` |
 | Enemy | Quick Legs | 2 (2, 2) | Bugs move 10 / 20% faster. Not Elites or the Boss. | `mods.bugSpeed` | existing `bug-speed` |
 | Economy | Lean Pickings | 2 (1, 1) | Bugs drop 15 / 30% less XP. | `mods.xpMult` | existing `xp-mult` |
 | Player | Thin Skin | 2 (1, 2) | 15 / 30% less max Health. | `mods.stats.pct.health` | existing `stat health -15 percent=#true` |
-| Player | No Take-Backs | 1 (1) | No level-up rerolls. | the act's `rerolls` | new `fewer-rerolls count` (`extra-rerolls` refuses a negative) |
+| Player | No Take-Backs | 1 (3) | No level-up rerolls. | the act's `rerolls` | new `fewer-rerolls count` (`extra-rerolls` refuses a negative) |
 | Structure | Short Hand | 1 (2) | Level-ups offer 1 fewer card. | `mods.cardChoices` (never under 2) | existing `card-choices -1` |
 | Structure | Tough Furniture | 2 (1, 1) | Elites have 25 / 50% more Health. | `elites.hpScale` beside `stage.eliteHp` | new `elite-health times` |
 | Boss (numbers only) | Big Finish | 2 (1, 1) | Bosses have 20 / 40% more Health. | the Boss's Health beside `stage.bossHp` | new `boss-health times` |
 
-Launch total: 10 Pressures, 19 ranks, Depth 25. Four new words with a `words/` story each: three single multipliers, and `bug-guard`.
+Launch total: 10 Pressures, 19 ranks, Depth 28. Four new words with a `words/` story each: three single multipliers, and `bug-guard`.
 
 **Brush-Off (added by the owner, Dec 9; Hades' Damage Control).** Each bug comes out with 1 or 2 guards. A direct hit on a guarded bug does no damage and removes one guard; the hit still counts as a hit for everything else (a Burn, Chill, Poison stack or Signal it carries is applied, a pierce goes on). Damage over time neither removes a guard nor is blocked by one, so Fire and Poison are not locked out. What it must have before it ships:
 
 - **A tell.** A guarded bug shows it (a thin pale shell, one ring per guard), and a blocked hit reads as blocked: the shell cracks off with its own small sound and a "Blocked" in place of a damage number. A hit that seems to do nothing with no tell would break the readability rule, so this Pressure is feedback work as well as a number and takes the nine-question audit in `docs/agents/attack-feel.md`.
 - **Phones.** The shell is instanced through `src/batch.js` with the bug, never a mesh or a light per bug.
-- **Who it skews against.** Slow, heavy hitters pay most (Prism 0.75 attacks a second, Ice 1.2), fast or multi-hit types least (Lightning's arcs, Tentacle's three lashes, Glitter's splash each remove a guard). That is the same skew Hades accepts, and why rank 2 costs 2.
+- **Who it skews against.** Slow, heavy hitters pay most (Prism 0.75 attacks a second, Ice 1.2), fast or multi-hit types least (Lightning's arcs, Tentacle's three lashes, Glitter's splash each remove a guard). That is the same skew Hades accepts, and why each rank costs 2 (the owner's price, Dec 9).
 - **Never:** Elites, Bosses, a boss fight's summons counted as bugs is fine, a Nest is not guarded (it never moves and is already a tank).
 - Stories: `words/bug-guard` (a guarded roach takes no damage from the first hit and full damage from the next; a Burn tick neither removes the guard nor is blocked), and it joins `depth/each-pressure-moves-only-its-knob`.
 
-**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Hades' last statue (32) is half its 64; the owner set Gold higher here, at 18 of the launch 25. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
+**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Hades' last statue (32) is half its 64; the owner set Gold higher here, at 18 of the launch 28. The owner also set No Take-Backs at 3 and Brush-Off at 2 a rank. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
 
 **How each Hades family maps, and where it does not:**
 
@@ -131,7 +131,7 @@ Launch total: 10 Pressures, 19 ranks, Depth 25. Four new words with a `words/` s
 
 - Per jelly type only, not per Boss. Eleven types times three is already 33 things to earn; per Boss would be 132, and the bar (like Achievements) is the whole game, not one fight.
 - Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 13 earns Bronze and Silver together.
-- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=6 silver=12 gold=18` in `pressures.kdl`). Gold needs 18 of the launch list's 25. Bronze can be reached with the four Pressures shown first (9 Depth between them). Earned Tridents are never taken back if thresholds move.
+- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=6 silver=12 gold=18` in `pressures.kdl`). Gold needs 18 of the launch list's 28. Bronze can be reached with the four Pressures shown first (11 Depth between them). Earned Tridents are never taken back if thresholds move.
 
 **Where they show, so Gold on Fire reads as mastery of the Fire Jelly:**
 
