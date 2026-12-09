@@ -12,7 +12,8 @@
 //   words     only the Pressure words (src/words.js PRESSURE_WORDS): numbers, counts and how many come,
 //             never a Warning, windup or the no-hurt time
 //
-// The order here is the sheet's order: the first five fill its left column, the rest its right.
+// The order here is the sheet's order: the first five fill its left column, the rest its right. The sheet is built for
+// ten (two columns of five rows, src/deep-end.js .de-cols): an eleventh Pressure needs its layout changed too.
 //
 // A new Pressure that combines these words needs no code: add it here. A new word needs its own story.
 

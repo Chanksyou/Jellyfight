@@ -34,7 +34,7 @@ const CSS = `
 #deep-end[hidden] { display: none; }
 #deep-end .de-water, #deep-end .de-rays, #deep-end .de-snow, #deep-end .de-vig { position: absolute; inset: 0; pointer-events: none; }
 #deep-end .de-water { transition: background var(--ui-slow) var(--ui-ease-settle); }
-#deep-end .de-rays { background: conic-gradient(from 168deg at 30% -20%, transparent 0 4deg, #7ef7df30 6deg, transparent 9deg 14deg, #9be8ff26 17deg, transparent 21deg 27deg, #7ef7df22 30deg, transparent 34deg),
+#deep-end .de-rays { background: conic-gradient(from 168deg at 30% -20%, transparent 0 4deg, color-mix(in srgb, var(--ui-mint) 19%, transparent) 6deg, transparent 9deg 14deg, #9be8ff26 17deg, transparent 21deg 27deg, color-mix(in srgb, var(--ui-mint) 13%, transparent) 30deg, transparent 34deg),
   radial-gradient(70% 45% at 40% 0%, #56f0ff3a, transparent 70%); opacity: calc(1 - var(--t) * 1.15); transition: opacity var(--ui-slow) var(--ui-ease-settle); }
 #deep-end .de-snow i { position: absolute; border-radius: 50%; background: #dff6ff; }
 #deep-end .de-snow { animation: de-drift 40s linear infinite; }
@@ -46,7 +46,7 @@ const CSS = `
 #deep-end h2 { margin: 0; font: 600 22px/1 var(--ui-font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #deep-end h2 small { font: 500 .7em var(--ui-font-display); color: var(--ui-ink-dim); }
 #deep-end .de-depth { margin-left: auto; display: flex; align-items: baseline; gap: 6px; font: 600 13px var(--ui-font-text); color: var(--ui-ink-dim); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-#deep-end .de-depth b { font: 600 30px/1 var(--ui-font-display); color: var(--ui-ink); letter-spacing: 0; text-shadow: 0 0 18px #7ef7df66; }
+#deep-end .de-depth b { font: 600 30px/1 var(--ui-font-display); color: var(--ui-ink); letter-spacing: 0; text-shadow: 0 0 18px color-mix(in srgb, var(--ui-mint) 40%, transparent); }
 #deep-end .de-pill { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ui-gold) 12%, transparent); border: 1px solid color-mix(in srgb, var(--ui-gold) 33%, transparent); color: var(--ui-gold); font: 600 12.5px var(--ui-font-text); white-space: nowrap; }
 #deep-end .de-next { display: flex; align-items: center; gap: 5px; font: 500 12.5px var(--ui-font-text); color: var(--ui-ink-dim); white-space: nowrap; }
 #deep-end .de-next .de-tri { width: 16px; height: 16px; }
@@ -59,14 +59,14 @@ const CSS = `
 #deep-end .de-tick.minor { left: 22px; width: 6px; opacity: .45; }
 #deep-end .de-line .de-tri { position: absolute; left: 6px; width: 20px; height: 20px; transform: translateY(-50%); }
 #deep-end .de-num { position: absolute; left: 6px; width: 20px; text-align: center; font: 600 9.5px var(--ui-font-text); color: var(--ui-ink-dim); transform: translateY(9px); }
-#deep-end .de-me { position: absolute; left: 28px; width: 28px; height: 28px; transform: translateY(-50%); fill: var(--ui-mint); filter: drop-shadow(0 0 8px #7ef7dfcc);
+#deep-end .de-me { position: absolute; left: 28px; width: 28px; height: 28px; transform: translateY(-50%); fill: var(--ui-mint); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ui-mint) 80%, transparent));
   transition: top var(--ui-slow) var(--ui-ease-settle); }
 #deep-end .de-me circle { fill: var(--ui-deep); }
 #deep-end .de-me-arms { fill: none; stroke: var(--ui-mint); stroke-width: 1.4; stroke-linecap: round; }
 #deep-end .de-cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, 1fr); gap: 6px 10px; min-width: 0; }
 #deep-end .de-row { display: flex; align-items: center; gap: 9px; padding: 0 10px 0 14px; border-radius: 14px; border: 1px solid #b4ecff2e; min-width: 0;
   background: linear-gradient(180deg, #16304fd9, #0d1f38d9); box-shadow: inset 0 1px 0 #ffffff1f; transition: border-color var(--ui-fast), box-shadow var(--ui-fast); }
-#deep-end .de-row.on { border-color: #7ef7df77; box-shadow: inset 0 1px 0 #ffffff26, inset 0 0 22px #7ef7df1f, 0 0 14px #7ef7df14; }
+#deep-end .de-row.on { border-color: color-mix(in srgb, var(--ui-mint) 47%, transparent); box-shadow: inset 0 1px 0 #ffffff26, inset 0 0 22px color-mix(in srgb, var(--ui-mint) 12%, transparent), 0 0 14px color-mix(in srgb, var(--ui-mint) 8%, transparent); }
 #deep-end .de-ico { font-size: 20px; width: 26px; text-align: center; flex: none; }
 #deep-end .de-txt { flex: 1; min-width: 0; }
 #deep-end .de-name { font: 600 16px/1.15 var(--ui-font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -77,11 +77,11 @@ const CSS = `
 #deep-end .de-rank { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; width: 44px; }
 #deep-end .de-bub { display: flex; gap: 4px; }
 #deep-end .de-bub i { width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #b4ecff77; }
-#deep-end .de-bub i.f { border-color: #c9fff4; background: radial-gradient(circle at 35% 30%, #fff, var(--ui-mint) 45%, #2fb9a5); box-shadow: 0 0 8px #7ef7dfaa; }
+#deep-end .de-bub i.f { border-color: #c9fff4; background: radial-gradient(circle at 35% 30%, #fff, var(--ui-mint) 45%, #2fb9a5); box-shadow: 0 0 8px color-mix(in srgb, var(--ui-mint) 67%, transparent); }
 #deep-end .de-rank small { font: 600 10.5px var(--ui-font-text); color: var(--ui-ink-dim); }
 #deep-end .de-btn { width: var(--ui-target); height: var(--ui-target); flex: none; padding: 0; border-radius: 12px; border: 1px solid var(--ui-line); background: #9be8ff1a; color: var(--ui-ink);
   display: grid; place-items: center; font: 600 20px/1 var(--ui-font-display); box-shadow: inset 0 1px 0 #ffffff26; cursor: pointer; touch-action: manipulation; }
-#deep-end .de-btn.up { background: linear-gradient(180deg, #7ef7df33, #7ef7df14); border-color: #7ef7df88; font-size: 15px; color: #d9fff8; }
+#deep-end .de-btn.up { background: linear-gradient(180deg, color-mix(in srgb, var(--ui-mint) 20%, transparent), color-mix(in srgb, var(--ui-mint) 8%, transparent)); border-color: color-mix(in srgb, var(--ui-mint) 53%, transparent); font-size: 15px; color: #d9fff8; }
 #deep-end .de-btn[aria-disabled="true"] { opacity: .32; cursor: default; }
 #deep-end .de-btn:focus-visible, #deep-end footer .ui-btn:focus-visible { outline: 2px solid var(--ui-mint); outline-offset: 2px; }
 #deep-end footer { display: flex; align-items: center; gap: 12px; min-height: 40px; flex: none; }
@@ -89,7 +89,7 @@ const CSS = `
 #deep-end .de-hint { flex: 1; min-width: 0; font: 400 12px/1.3 var(--ui-font-text); color: var(--ui-ink-dim); }
 #deep-end .de-done { margin-left: auto; padding-inline: 30px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #deep-end .de-btn:not([aria-disabled="true"]):hover { border-color: #7ef7dfaa; }
+  #deep-end .de-btn:not([aria-disabled="true"]):hover { border-color: color-mix(in srgb, var(--ui-mint) 67%, transparent); }
 }
 /* a phone held sideways (or any small window): the sheet fills the screen and every row still fits without scrolling */
 @media (max-height: 520px), (max-width: 760px) {
@@ -264,10 +264,10 @@ export class DeepEndSheet {
     else if (e.code === 'ArrowLeft' && at >= 0) go(at >= half ? at - half : at);
     else if ((e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') && at >= 0) this.step(rows[at].dataset.id, 1);
     else if ((e.key === '-' || e.code === 'NumpadSubtract') && at >= 0) this.step(rows[at].dataset.id, -1);
-    else if (e.code === 'Tab') { this.trap(e); return; }
+    else if (e.code === 'Tab') { this.trap(e); e.stopImmediatePropagation(); return; }
     else return;
     e.preventDefault();
-    e.stopPropagation();
+    e.stopImmediatePropagation();   // the pick screen listens on window too: one key does one thing (Esc closes only the sheet)
   }
 
   // focus stays inside the sheet while it is open

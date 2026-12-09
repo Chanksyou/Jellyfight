@@ -364,7 +364,7 @@ function onPick(open, set, fn, { jelly = 'normal', player = {} } = {}) {
   try {
     return withDeep(open, set, () => {
       stub(picker, 'portrait', () => '');
-      picker.open({ start: jelly, onPlay: () => {} });
+      picker.open({ start: jelly, onPlay: () => {}, onBack: () => {} });   // as the game opens it: Esc there would leave
       picker.setCentre(picker.ids.indexOf(jelly), true);
       return fn(picker, picker.panel, picker.deep);
     });
