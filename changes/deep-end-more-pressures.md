@@ -1,1 +1,0 @@
-adds two Deep End Pressures: Big Ones (1 bug in 10, then 1 in 5, comes out a third bigger with a glowing ring, 2.2 times the Health, 1 more damage and 4 times the XP) and Rotten Luck (15, then 30, less Luck), each 1 Depth a rank; on a phone the Deep End sheet's rows now scroll under its fixed header once a column holds more than five.

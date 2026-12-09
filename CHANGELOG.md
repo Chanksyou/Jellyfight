@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v910 adds two Deep End Pressures: Big Ones (1 bug in 10, then 1 in 5, comes out a third bigger with a glowing ring, 2.2 times the Health, 1 more damage and 4 times the XP) and Rotten Luck (15, then 30, less Luck), each 1 Depth a rank; on a phone the Deep End sheet's rows now scroll under its fixed header once a column holds more than five.
+
 v909 opens the Deep End's own leaderboard: Deep runs post their score with the Depth bonus to a separate board (same Champions, All and jelly type tabs, each row with its Depth and Trident), reached by a "The Deep End" button on the leaderboard once any jelly type has won; the Worker checks each Deep run's Pressures and Depth against its run log.
 
 v908 fixes the pause sheet's Treasure shelf being squeezed to a sliver under the description box when you carry few Treasures, so every icon stays whole and tappable.
