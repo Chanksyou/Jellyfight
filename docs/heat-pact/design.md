@@ -106,7 +106,7 @@ Launch total: 10 Pressures, 19 ranks, Depth 25. Four new words with a `words/` s
 - **Never:** Elites, Bosses, a boss fight's summons counted as bugs is fine, a Nest is not guarded (it never moves and is already a tank).
 - Stories: `words/bug-guard` (a guarded roach takes no damage from the first hit and full damage from the next; a Burn tick neither removes the guard nor is blocked), and it joins `depth/each-pressure-moves-only-its-knob`.
 
-**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Gold at Depth 12 is about half the launch total, as Hades' last statue (32) is half its 64. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
+**Costs follow Hades' pricing (revised Dec 9 after the owner asked for a comparison).** Hades prices by how much a condition changes play, not by its size: plain number buffs are 1 Heat a rank (Hard Labor, +20% enemy damage, 5 ranks; Calisthenics Program, +15% enemy Health, 2 ranks; Jury Summons, +20% more enemies, 3 ranks), speed is its dearest number (Forced Overtime, +20% move and attack speed, 3 a rank), fewer choices costs 2 then 3 (Approval Process), and a condition whose ranks compound climbs (Extreme Measures 1, 2, 3, 4). So here: Health, damage and XP stay 1 a rank; Quick Legs is 2 a rank (half of Forced Overtime's speed, movement only, never attack timing); Short Hand is 2; Thin Skin climbs 1 then 2, because losing Health on top of Sore Spots compounds; Bad Night (Phase 5) costs 1, 2, 3, 4 in act order. Hades' last statue (32) is half its 64; the owner set Gold higher here, at 18 of the launch 25. Jury Summons (more enemies) has no Pressure here: the owner removed Full House, and `more-bugs` would also have raised the most bugs alive at once past 20, which phones pay for.
 
 **How each Hades family maps, and where it does not:**
 
@@ -125,18 +125,18 @@ Launch total: 10 Pressures, 19 ranks, Depth 25. Four new words with a `words/` s
 
 | Trident | Earned by a full win, with that jelly type, at |
 |---|---|
-| Bronze | Depth 4 or more |
-| Silver | Depth 8 or more |
-| Gold | Depth 12 or more |
+| Bronze | Depth 6 or more |
+| Silver | Depth 12 or more |
+| Gold | Depth 18 or more |
 
 - Per jelly type only, not per Boss. Eleven types times three is already 33 things to earn; per Boss would be 132, and the bar (like Achievements) is the whole game, not one fight.
-- Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 9 earns Bronze and Silver together.
-- The thresholds are content (`tridents bronze=4 silver=8 gold=12` in `pressures.kdl`) and are guesses until real runs exist: Gold is meant to need most of the launch list. Earned Tridents are never taken back if thresholds move.
+- Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 13 earns Bronze and Silver together.
+- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=6 silver=12 gold=18` in `pressures.kdl`). Gold needs 18 of the launch list's 25. Bronze can be reached with the four Pressures shown first (9 Depth between them). Earned Tridents are never taken back if thresholds move.
 
 **Where they show, so Gold on Fire reads as mastery of the Fire Jelly:**
 
 - On that type's roster tile on the pick screen: a small 🔱 pip in bronze, silver or gold. Nothing on a tile without one.
-- In that type's Spotlight, beside its name, with "Best: Depth 9".
+- In that type's Spotlight, beside its name, with "Best: Depth 13".
 - On Deep board rows (section 5), beside the jelly type.
 - In Trophies: a "Tridents" button beside Achievements, only once any type's Deep End is open. A grid of the jelly types (locked ones still "?"), each with its best Trident and best Depth.
 - Not on the Achievement board. That board ranks a count of Achievements; mixing a second kind of award into it would turn Tridents into progress on something else.
@@ -148,7 +148,7 @@ They use a parallel store, not `jellyrun.achievements`: that object is `{ id: da
 **One number to learn:** each Depth adds 5%, up to Depth 20.
 
 ```
-bonus(depth) = 1 + 0.05 × min(depth, 20)        Depth 4: ×1.2   Depth 8: ×1.4   Depth 12: ×1.6   Depth 20: ×2
+bonus(depth) = 1 + 0.05 × min(depth, 20)        Depth 6: ×1.3   Depth 12: ×1.6   Depth 18: ×1.9   Depth 20: ×2
 ```
 
 - **Score.** The act scores exactly as today (`actParts`); the run's total is multiplied once at the end. `depthBonus` lives in `src/score.js` so the game and the Worker share it. The most a Deep run can score is 124,000.
@@ -159,13 +159,13 @@ bonus(depth) = 1 + 0.05 × min(depth, 20)        Depth 4: ×1.2   Depth 8: ×1.4
 **On the end-of-run summary** (only when Depth is above 0):
 
 ```
-Score                         71,400
+Score                         81,600
   Earlier acts                38,200
   The Encore beaten            5,000
   …
-  Depth 8                      ×1.4
+  Depth 12                     ×1.6
 🔱 Silver Trident · Fire Jelly          (when newly earned)
-Pearls   +118 · 30 for first clear of Depth 6 to 8
+Pearls   +118 · 30 for first clear of Depth 10 to 12
 ```
 
 **On the board: Deep runs never sit beside Depth 0 runs.** The board today is untouched and takes only Depth 0 runs. Deep runs post to a second board of the same shape (Champions / All / each type) with a Depth column, opened by a "Deep End" switch on the board screen that only shows on a save with a Deep End open. A new player sees one board with no switch.
@@ -200,7 +200,7 @@ jellyrun.depthSet   { "fire": { "hardBacks": 2, "fullHouse": 1 } }
 **Pick screen, a type that has won** (the Spotlight's bottom; everything else as today):
 
 ```
-  Fire Jelly 🔥  🔱(silver)                    Best: Depth 9
+  Fire Jelly 🔥  🔱(silver)                    Best: Depth 13
   [ six type bars … ]
   Fire shots Burn bugs…
   ┌────────────────────────┐  ┌──────────────┐
@@ -214,7 +214,7 @@ At Depth 0 the chip reads "Depth 0" in the dim ink and Play is unchanged. Above 
 
 ```
   The Deep End · Fire Jelly                                  ✕
-  Depth 5      Score and Pearls ×1.25      🔱 4   🔱 8   🔱 12
+  Depth 5      Score and Pearls ×1.25      🔱 6   🔱 12   🔱 18
   ───────────────────────────────────────────────────────────
   🐞 Hard Backs       Bugs have 40% more Health.      −  ●●○  +     2
   💢 Sore Spots       Hits take 20% more Health.      −  ●○○  +     1
@@ -249,7 +249,7 @@ Total: 11 pull requests, 7 of them buildable now (Phases 0 to 4).
 
 **Phase 5 sketches (not designed; each is its own small design first).** The Vacuum: 6 flies in place of 4 and two up at once. The Clog: a fourth comb wave and a fourth pinball leap. The Great White One and the Encore are left open until their turn; the Encore's changes must stay on whole beats.
 
-**Balance.** Depth 0 is unchanged, so nothing is re-balanced. The one useful bot run would be whole nights at Depth 4, 8 and 12 to check the Trident thresholds, once Phase 1 lets the bot set Pressures. It is offered once, here, and not run unless the owner asks.
+**Balance.** Depth 0 is unchanged, so nothing is re-balanced. The one useful bot run would be whole nights at Depth 6, 12 and 18 to check the Trident thresholds, once Phase 1 lets the bot set Pressures. It is offered once, here, and not run unless the owner asks.
 
 ## Open decisions
 
@@ -258,7 +258,7 @@ Defaults are what gets built unless the owner says otherwise.
 1. **The names: decided.** The Deep End, Depth, Pressure, Trident (owner, Dec 9).
 2. **An Easy win does not open the Deep End** (default; it follows from the owner's rule that Easy mode and Depth never mix). Achievements do not check Easy today.
 3. **Wins from before this ships:** default is the one run in `jellyrun.best`. Alternative: also ask the board for this Season's won rows for the player, once.
-4. **Trident thresholds 4 / 8 / 12.** Guesses until played.
+4. **Trident thresholds: decided.** 6 / 12 / 18 (owner, Dec 9).
 5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
 6. **A separate Deep board** (default) rather than one mixed board with a Depth chip on rows.
 7. **Revealed Pressures are shared across jelly types** (default) rather than re-revealed per type.
