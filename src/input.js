@@ -30,7 +30,7 @@ export class Input {
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
     });
-    addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
+    addEventListener('wheel', (e) => { if (!e.target?.closest?.('[role="dialog"]')) this.wheel += Math.sign(e.deltaY); }, { passive: true });   // a wheel over a screen (the pick screen's roster) scrolls it, never the camera behind
   }
 
   // -1..1 on each axis
