@@ -10,7 +10,7 @@ import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, clogAgain, clogFight, record, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { G, STORIES, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -684,5 +684,29 @@ story('bosses/bad-night-clog', {
     });
     const plain = fight({}), bad = fight({ badNight: 2 });
     return ok(plain.leaps === 3 && plain.combs === 3 && bad.leaps === 4 && bad.combs === 4 && bad.waveAfter === 4 && bad.keep === plain.keep && bad.vacuum && !plain.vacuum, { plain, bad });
+  },
+});
+
+story('bosses/bad-night-shark', {
+  act: 3,
+  about: 'Bad Night rank 3: the Great White One dives 5 times in place of 4 (a pool from each) and keeps up to 8 pools in place of 6, its illusion too, every windup, track and tell as in the plain fight; the Vacuum and the Clog stay on their Bad Nights.',
+  setup() {},
+  play() {
+    const fight = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
+      const run = G().run, was = run.carry;
+      run.carry = { ...was, pressures: set };
+      try {
+        const B = sharkFight({ hurt: false }); holdJelly();
+        const S = B.def.skills, got = { both: ['vacuum', 'clog'].every((b) => run.mods.badNight.includes(b)), ghost: B.ghost?.def === B.def };
+        let pools = 0; const was = B.pool.bind(B); stub(B, 'pool', (...a) => { pools++; return was(...a); });
+        B.begin('dive');
+        step(60 * 20, () => B.phase === 'rest');
+        got.dives = B.repeats; got.pools = pools; got.max = S.pools.max;
+        got.keep = [S.dive.windup, S.dive.track, S.dive.tell, S.dive.active].join();
+        return got;
+      } finally { run.carry = was; }
+    });
+    const plain = fight({}), bad = fight({ badNight: 3 });
+    return ok(plain.dives === 4 && plain.pools === 4 && plain.max === 6 && bad.dives === 5 && bad.pools === 5 && bad.max === 8 && bad.ghost && bad.both && bad.keep === plain.keep, { plain, bad });
   },
 });
