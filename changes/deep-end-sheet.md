@@ -1,0 +1,1 @@
+adds the Deep End sheet: a jelly type that has won the whole game shows a Depth chip beside Play on the pick screen, which opens a sheet to choose its Pressures. The water darkens with Depth, a sounding line shows the Tridents and how far the next one is, and Play says the run's Depth.

@@ -73,6 +73,7 @@ import { CONTENT } from './content.js';
 import { sheetHtml, whereHtml, statSnapshot } from './pause-summary.js';
 import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
+import { runPressures } from './depth.js';
 import { FieldPerf, loadFacts } from './field-perf.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
@@ -525,7 +526,7 @@ function play() {
 function startRun() {
   const begin = () => { if (stage.id === 1) { forgetRun(); showKept(); } play(); endContinue(); };
   if (stage.id !== 1 || !mainMenu.home) return begin();
-  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id) { forgetRun(); showKept(); run.start(); } begin(); };
+  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) { forgetRun(); showKept(); run.start(); } begin(); };   // a new type, or its Deep End changed since this run was readied: start it again
   if (!picksType()) choose('normal');
   else picker.open({ start: TYPE_PICK.start, onPlay: choose, onBack: () => {} });
 }

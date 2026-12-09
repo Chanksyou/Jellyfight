@@ -629,6 +629,17 @@
   --menu-water-glow: #70ddc7;
   --menu-water-rays: 0.12;
   --menu-water-shimmer: 0.16;
+  /* The Deep End sheet (src/deep-end.js): the water darkens with Depth, shallow to mid at Depth 10, to the abyss at 20 */
+  --depth-shallow: #1b6f84;
+  --depth-mid: #0b2c5c;
+  --depth-abyss: #02060f;
+  --depth-shallow-floor: #06162e;
+  --depth-mid-floor: #040b1c;
+  --depth-abyss-floor: #010205;
+  --depth-snow-at: 12;           /* marine snow drifts from this Depth (twice as much from the Gold Trident's) */
+  --trident-bronze: #e0985e;
+  --trident-silver: #d6e4f0;
+  --trident-gold: #ffd46c;
   /* The jelly type pick screen (src/pick-screen.js): each type's accent on its card, and how it moves */
   --type-normal: #8fd9ff;
   --type-fire: #ff8a3d;

@@ -14,6 +14,8 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
+import { DeepEndSheet, deepShown } from './deep-end.js';
+import { chosenSet, depthOf } from './depth.js';
 import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
 const VIEWS = 8;   // views of the jelly that make one full turn: the portrait fades from one to the next
@@ -70,6 +72,13 @@ const CSS = `
 #type-pick .tp-diff:empty { display: none; }
 #type-pick .tp-about { margin: 0; }
 #type-pick .tp-play { display: flex; width: 100%; }
+/* the Deep End chip (deep-end.js): its Depth and the icons of the Pressures on */
+#type-pick .tp-go { display: flex; gap: var(--ui-space-2); }
+#type-pick .tp-go .tp-play { flex: 1; width: auto; }
+#type-pick .tp-deep { display: flex; flex: 0 1 auto; max-width: 50%; min-width: 0; gap: var(--ui-space-2); color: var(--ui-ink); white-space: nowrap; }
+#type-pick .tp-deep .ui-icon { color: var(--trident-gold); }
+#type-pick .tp-deep-on { margin-left: auto; letter-spacing: 1px; font-size: .9em; white-space: nowrap; overflow: hidden; }
+#type-pick .tp-deep[hidden] { display: none; }
 /* Play squeezes just before the run starts (confirm()); the start waits --pick-squeeze for it */
 #type-pick .tp-play.tp-squeeze { animation: tp-squeeze calc(var(--pick-squeeze) * 1s) var(--ui-ease-settle) both; }
 @keyframes tp-squeeze { to { transform: scale(.94, .88); } }
@@ -133,7 +142,8 @@ body.calm #type-pick .tp-tile, body.calm #type-pick .tp-tile.rolling { transitio
   #type-pick .tp-spot-head { min-height: var(--ui-target); }
   #type-pick .tp-body { flex: none; align-items: flex-start; }
   #type-pick .tp-art { --art: clamp(80px, calc(100vh - 250px), 164px); }
-  #type-pick .tp-play { position: sticky; bottom: 0; }
+  #type-pick .tp-go { position: sticky; bottom: 0; }
+  #type-pick .tp-deep-on { display: none; }
   #type-pick .tp-roster { align-self: stretch; }
   #type-pick .tp-bars { gap: 4px; }
   #type-pick .tp-bar { grid-template-columns: 84px 1fr; }
@@ -201,7 +211,7 @@ export class TypePicker {
           <div class="tp-panel">
             <ul class="tp-diff"></ul>
             <p class="tp-about ui-text"></p>
-            <button type="button" class="ui-btn ui-btn--primary tp-play">Play</button>
+            <div class="tp-go"><button type="button" class="ui-btn tp-deep" hidden></button><button type="button" class="ui-btn ui-btn--primary tp-play">Play</button></div>
             <p class="tp-goal" hidden></p>
           </div>
         </section>
@@ -225,7 +235,9 @@ export class TypePicker {
     this.spotImgs = [...this.spotArt.querySelectorAll('img')];
     this.spotAura = this.spotArt.querySelector('.tp-spot-aura');
     this.barEls = [...root.querySelectorAll('.tp-spot .tp-bar')];
-    this.panel = { diff: root.querySelector('.tp-diff'), about: root.querySelector('.tp-about'), play: root.querySelector('.tp-play'), goal: root.querySelector('.tp-goal') };
+    this.panel = { diff: root.querySelector('.tp-diff'), about: root.querySelector('.tp-about'), play: root.querySelector('.tp-play'), goal: root.querySelector('.tp-goal'), deep: root.querySelector('.tp-deep') };
+    this.deep = new DeepEndSheet();
+    this.deep.mount(root);
     this.roster = root.querySelector('.tp-roster');
     this.grid = root.querySelector('.tp-grid');
     this.randomBtn = root.querySelector('.tp-random');
@@ -233,6 +245,7 @@ export class TypePicker {
     this.auras = this.tiles.map((t) => t.querySelector('.tp-aura'));
 
     this.panel.play.addEventListener('click', () => this.confirm());
+    this.panel.deep.addEventListener('click', () => this.openDeep());
     this.back.addEventListener('click', () => this.leave());
     this.favBtn.addEventListener('click', () => this.toggleFav());
     this.randomBtn.addEventListener('click', () => this.rollRandom());
@@ -334,6 +347,7 @@ export class TypePicker {
 
   close() {
     this.root.hidden = true;
+    if (this.deep.isOpen) this.deep.root.hidden = true;
     this.confirming = false;
     this.cancelRoll();
     this.panel.play.classList.remove('tp-squeeze');
@@ -341,6 +355,23 @@ export class TypePicker {
     this.live?.release();
     this.painter?.release();
     this.swipe = null;
+  }
+
+  // The Deep End (deep-end.js): a type that has won the game shows its Depth beside Play, and Play says it
+  showDeep(id) {
+    const P = this.panel, shown = !typeLock(id) && deepShown(id), set = shown ? chosenSet(id) : {}, depth = depthOf(set);
+    P.deep.hidden = !shown;
+    P.play.textContent = depth ? `Play · Depth ${depth}` : 'Play';
+    if (!shown) return;
+    const on = CONTENT.pressures.filter((p) => set[p.id]).map((p) => p.icon).join('');
+    P.deep.innerHTML = `${icon('trident')}<span>${depth ? `Depth ${depth}` : 'The Deep End'}</span>${on ? `<span class="tp-deep-on" aria-hidden="true">${on}</span>` : ''}`;
+    P.deep.setAttribute('aria-label', depth ? `The Deep End: Depth ${depth}` : 'The Deep End');
+  }
+
+  openDeep() {
+    if (!this.isOpen || this.deep.isOpen || !deepShown(this.centre)) return;
+    sfx.tap();
+    this.deep.open(this.centre, () => { this.showDeep(this.centre); this.panel.deep.focus({ preventScroll: true }); });
   }
 
   // The Play button / Enter: the button squeezes for --pick-squeeze, then the run starts (at once with Reduce effects)
@@ -501,6 +532,7 @@ export class TypePicker {
     P.diff.innerHTML = lock ? '' : typeDetails(id).map((t) => `<li class="ui-chip">${esc(t)}</li>`).join('');
     P.about.textContent = S.about;
     P.play.hidden = !!lock;
+    this.showDeep(id);
     P.goal.hidden = !lock;
     P.goal.textContent = !lock ? '' : lock.need > 1 ? `${lock.goal}: ${lock.have}/${lock.need}` : lock.goal;
     P.goal.style.setProperty('--p', `${Math.round(lockProgress(lock) * 100)}%`);
@@ -640,7 +672,7 @@ export class TypePicker {
   }
 
   onKey(e) {
-    if (!this.isOpen || e.repeat) return;
+    if (!this.isOpen || e.repeat || this.deep.isOpen) return;   // the Deep End sheet takes the keys while it is open
     if (e.code === 'ArrowRight') this.step(1);
     else if (e.code === 'ArrowLeft') this.step(-1);
     else if (e.code === 'ArrowDown') this.step(this.gridCols());
