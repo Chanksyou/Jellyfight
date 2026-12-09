@@ -183,13 +183,17 @@ function prepareMeshes(root, meta, renderer) {
 // Remove the sheepskin and small cylinder sitting on the lounge chair seat from the baked GLB
 // (shortcut: apartment-source.html has them removed too; drop this once apartment-act1.glb is re-exported and re-baked).
 function cleanLoungeChair(root) {
-  const col = new THREE.Color(), drop = [];
+  const col = new THREE.Color();
   root.traverse((o) => {
     if (o.isMesh || !/^Lounge_chair(\.\d+|_\d+)?$/.test(o.name)) return;
     for (const c of o.children) {
       if (!c.isMesh || Array.isArray(c.material)) continue;
       const g = c.geometry, m = c.material;
-      if (!m.map && !g.attributes.color && m.color && m.color.r > 0.5 && m.color.g > 0.5 && m.color.b > 0.4) { drop.push(c); continue; }
+      // Keep the node in place (hidden + 0 triangles) so later child indices like Lounge_chair#1/3 match assets/light-*.json
+      if (!m.map && !g.attributes.color && m.color && m.color.r > 0.5 && m.color.g > 0.5 && m.color.b > 0.4) {
+        c.visible = false; c.userData.noCollide = true; g.setIndex([]);
+        continue;
+      }
       const vc = g.attributes.color;
       if (!m.map && vc && g.index) {
         const idx = g.index, kept = [];
@@ -206,7 +210,6 @@ function cleanLoungeChair(root) {
       }
     }
   });
-  for (const c of drop) c.parent?.remove(c);
 }
 
 // The apartment's glass (the coffee table and side table tops) is the priciest material

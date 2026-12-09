@@ -837,7 +837,7 @@ story('ambient/lounge-chair-blanket-has-curtain-cloth-physics', {
     const meshes = [];
     chair.traverse((o) => { if (o.isMesh) meshes.push(o); });
     const cloth = meshes.find((m) => m.material.side === THREE.DoubleSide && m.material.map);
-    const sheepskin = meshes.some((m) => !m.material.map && !m.geometry.attributes.color && m.material.color?.r > 0.5);
+    const sheepskin = meshes.some((m) => m.visible && !m.material.map && !m.geometry.attributes.color && m.material.color?.r > 0.5);
     let brightSeatVerts = 0;
     const col = new THREE.Color();
     for (const m of meshes) {

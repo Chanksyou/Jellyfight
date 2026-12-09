@@ -26,7 +26,7 @@ night4('bowl-sleeps-on-the-lounge-chair', {
     let started = false;
     step(60 * 4, () => { if (e.state !== 'idle') started = true; });
     const real = run.elites.findObject('Singing_bowl').visible;
-    const on = Math.hypot(e.base.x - 3.17, e.base.z - 1.0) < 0.01 && Math.abs(e.base.y - 0.435) < 0.01;
+    const [sx, sy, sz] = e.spec.at, on = Math.hypot(e.base.x - sx, e.base.z - sz) < 0.01 && Math.abs(e.base.y - sy) < 0.01;
     return ok(on && !real && !e.awake && !started && e.model.eyes.scale.y < 0.4, { at: r3(e.base), realShown: real, awake: e.awake, started, eyes: +e.model.eyes.scale.y.toFixed(2) });
   },
 });
