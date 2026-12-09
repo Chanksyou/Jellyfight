@@ -1101,8 +1101,10 @@ const leaveBtn = overlay.querySelector('[data-act="main-menu"]');
 function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChild.textContent = on ? 'Leave this run? Tap again' : 'Main menu'; }
 // whenever the pause menu opens, it draws the character sheet: who you are, your stats, and the Treasures you carry as they stand (pause-summary.js, treasure-bag.js)
 const sheet = overlay.querySelector('.pz-cards'), bossChip = overlay.querySelector('.pz-boss');
+let shownAt = 0;
 new MutationObserver(() => {
   if (overlay.hidden) { openSheet(null); askLeave(false); return; }
+  shownAt = performance.now();
   backUp();
   let face = '';
   try { face = run.jellyFace(run.playerLook()) || ''; } catch {}   // the jelly's cached still (jelly-portrait.js)
@@ -1113,6 +1115,8 @@ new MutationObserver(() => {
 overlay.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  // the tap that paused (the Pause button sits where Resume does) ends as a click on the menu it just opened: not a Resume
+  if (e.isTrusted && b.classList.contains('pause-resume') && performance.now() - shownAt < 400) return;
   sfx.tap();
   if (b.classList.contains('resume')) { const k = keptRun(); if (k) goToAct(k.act, k.carry, { continue: true }, k.scene); }
   else if (b.classList.contains('play') || b.classList.contains('pause-resume')) startRun();
