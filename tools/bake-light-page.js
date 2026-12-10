@@ -133,7 +133,7 @@ async function exportFirm(stageId) {
               const front = e2.copy(mid).addScaledVector(n, 0.05);
               if (a >= 0 && region.containsPoint(mid) && front.y > 0 && !(a === 1 && (n.y > 0) === (mid.y > 1.5)) && APT.plan.some(([, poly]) => inPoly(front.x, front.z, poly))) {
                 const sign = n.getComponent(a) > 0 ? 0 : 1, o6 = a * 2 + sign;
-                shellTris.push({ o6, a, k: Math.round(mid.getComponent(a) * 100), tri: [A.clone(), B.clone(), C.clone()], uvs, mat: copyOf(sm, 'shell') });
+                shellTris.push({ o6, a, k: Math.round(mid.getComponent(a) * 100), tri: [A.clone(), B.clone(), C.clone()], uvs, mat: copyOf(sm, 'shell'), src: o.id });
                 continue;
               }
             }
@@ -143,6 +143,12 @@ async function exportFirm(stageId) {
       }
     }
   });
+
+  // Where two walls meet, one wall's end can lie flush on the other's side: two faces on the same spot. Cycles'
+  // rays from either hit the other at once, so that patch bakes black (a black strip down a corner). Keep the
+  // bigger face: one whose middle lies on a bigger face of another piece, in the same plane, is left out.
+  const flush = flushFaces(shellTris);
+  shellTris.splice(0, shellTris.length, ...shellTris.filter((t) => !flush.has(t)));
 
   // pass 2: the planes, each a rectangle in the picture
   const planes = new Map();
@@ -232,8 +238,31 @@ async function exportFirm(stageId) {
     },
     scene: { lamps: lights, extra: (own.lights || []).map((L) => ({ ...L, ...(L.at && { at: arrB(L.at) }), ...(L.to && { to: arrB(L.to) }), ...(L.dir && { dir: arrB(L.dir) }) })), sets: own.sets || ['lamps'], exposure: own.exposure ?? 1, samples: own.samples },
     inside: grid.inside,
-    stats: { inside: grid.inside.reduce((a, b) => a + b, 0), points: grid.inside.length, triangles, shell: shellTris.length, planes: list.length, pieces: pieceMeta.length, charts: charts.length, fixtures, materials: groups.size },
+    stats: { inside: grid.inside.reduce((a, b) => a + b, 0), points: grid.inside.length, triangles, shell: shellTris.length, flush: flush.size, planes: list.length, pieces: pieceMeta.length, charts: charts.length, fixtures, materials: groups.size },
   };
+}
+
+// The shell faces lying flush on a bigger face of another piece, looking the same way on the same plane (to 1 mm):
+// the ones exportFirm leaves out
+export function flushFaces(tris) {
+  const out = new Set(), byPlane = new Map(), area2 = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
+  for (const t of tris) {
+    const [ua, va] = PLANE_AXES[t.a], at = t.tri[0].getComponent(t.a);
+    t.flat = t.tri.map((P) => [P.getComponent(ua), P.getComponent(va)]);
+    t.size = Math.abs(area2(...t.flat));
+    const key = `${t.o6}/${t.k}`;
+    if (!byPlane.has(key)) byPlane.set(key, []);
+    byPlane.get(key).push({ t, at });
+  }
+  for (const list of byPlane.values()) for (const { t, at } of list) {
+    const m = [0, 1].map((i) => (t.flat[0][i] + t.flat[1][i] + t.flat[2][i]) / 3);
+    for (const { t: u, at: uat } of list) {
+      if (u.src === t.src || Math.abs(uat - at) > 0.001 || u.size < t.size || out.has(u)) continue;
+      const d = area2(...u.flat), w1 = area2(m, u.flat[1], u.flat[2]) / d, w2 = area2(u.flat[0], m, u.flat[2]) / d;
+      if (w1 > 1e-4 && w2 > 1e-4 && 1 - w1 - w2 > 1e-4) { out.add(t); break; }
+    }
+  }
+  return out;
 }
 
 // The furniture's light grid (src/baked-light.js): points every GRID.step over the act's rooms, where Blender bakes

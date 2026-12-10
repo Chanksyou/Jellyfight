@@ -1578,6 +1578,27 @@ story('engine/baked-light-maps-the-big-pieces', {
     return ok(want > 20 && APT.lightMapped === want && without === 0 && sized, { want, mapped: APT.lightMapped, without, size, atlas: [img.width, img.height] });
   },
 });
+story('engine/baked-light-has-no-black-corners', {
+  about: 'Where one wall\'s end lies flush on another wall\'s side, the bake leaves the hidden face out (tools/bake-light-page.js flushFaces), since Cycles baked both faces black there: the wall beside the media console showed a black strip down its corner (Chan, Dec 10). That wall now reads lit all the way to the corner.',
+  setup() {},
+  async play() {
+    const { flushFaces } = await import('../../tools/bake-light-page.js');
+    // two walls meeting: A's side (x = 0.724, z 4.048 to 4.853) and B's end on the same spot (z 4.048 to 4.188); A's far side faces the other way
+    const face = (src, z0, z1, o6 = 0) => [[[0.724, 0, z0], [0.724, 2.7, z0], [0.724, 0, z1]], [[0.724, 2.7, z0], [0.724, 2.7, z1], [0.724, 0, z1]]]
+      .map((c) => ({ o6, a: 0, k: 72, src, tri: c.map((p) => new THREE.Vector3(...p)) }));
+    const A = face(1, 4.048, 4.853), B = face(2, 4.048, 4.188), C = face(3, 4.3, 4.5, 1);
+    const left = flushFaces([...A, ...B, ...C]);
+    const unit = left.size === 2 && B.every((t) => left.has(t));
+    // the bake: texels down the wall beside the media console, from its corner out
+    const meta = BAKED_LIGHT.meta, plane = meta?.planes.find((p) => p.o === 0 && p.k === 72);
+    if (!plane) return ok(false, { unit, plane: false });
+    const bmp = BAKED_LIGHT.uniforms.lbAtlas.value.image, cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d');
+    cx.drawImage(bmp, 0, 0);
+    const texel = (z, y) => { const d = cx.getImageData(Math.floor((z - plane.lo[0]) / plane.res + plane.u0), Math.floor((y - plane.lo[1]) / plane.res + plane.v0), 1, 1).data; return Math.max(d[0], d[1], d[2]); };
+    const wall = [4.07, 4.12, 4.17, 4.4].flatMap((z) => [0.5, 1, 1.5].map((y) => texel(z, y)));
+    return ok(unit && Math.min(...wall) > 8, { unit, wall });
+  },
+});
 story('engine/baked-light-lights-the-shell', {
   readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
   about: 'The floor shows Blender\'s baked light in place of its lamps\' diffuse: switching every lamp off barely changes it, while with the bake switched off (the dev panel\'s Baked light) the same floor darkens a lot. The jelly\'s glow stays live on the baked floor, on Medium and on Low (whose plain materials skip the lamp maths there). Switching the bake builds no shader (it is a number, not a new program).',
@@ -1889,6 +1910,30 @@ story('engine/baked-light-skips-the-lamps-on-matte-surfaces', {
       const built = APT.renderer.info.programs.length - programs;
       const words = readExperiments('?shine=all').shine === 'all' && readExperiments('?shine=none').shine === 'none' && readExperiments('?shine=x').shine === null && readExperiments('').shine === null;
       return ok(glossy > 0.002 && matte < glossy * 0.4 && none < glossy * 0.4 && all > glossy * 0.5 && built === 0 && words && LOOK.num('baked-shine-roughness', -1) >= 0, { matte, glossy, none, all, built, words });
+    } finally { MIST.uniforms.mistK.value = mist; u.value = at; for (const [m, r] of mats) m.roughness = r; gfx.setQuality(was); await gfx.ready; }
+  },
+});
+story('engine/fine-grain-never-flips-the-lamps', {
+  readback: true,
+  about: 'Whether a baked surface skips the lamps\' maths goes by its own roughness, not the fine grain\'s nudge to it: a room exactly as rough as --baked-shine-roughness skips them everywhere, so doubling every lamp barely changes it. When the grain decided it pixel by pixel, the wood floor showed jagged dark streaks along its grain (Chan, Dec 10).',
+  setup() { fresh({ elites: false, lash: false, bubbles: false }); tp(2.6, 0.05, 2.6, 0.8); step(3); },
+  async play() {
+    const { gfx, APT } = G(), gl = APT.renderer.getContext(), was = gfx.choice, u = BAKED_AO.uniforms.bakedShine;
+    if (!BAKED_LIGHT.meta) return ok(false, { baked: false });
+    gfx.setQuality('medium'); await gfx.ready;
+    const mats = new Map();
+    APT.root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m?.isMeshStandardMaterial) mats.set(m, m.roughness); });
+    const rough = (r) => { for (const m of mats.keys()) m.roughness = r; };
+    const lamps = []; APT.scene.traverse((o) => { if (o.isPointLight && (o.userData.slot || o.userData.lamp)) lamps.push(o); });
+    const sum = () => { G().batcher.sync(); gfx.render(); const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2]; return s; };
+    const moves = () => { const one = sum(); for (const l of lamps) l.intensity *= 2; const two = sum(); for (const l of lamps) l.intensity /= 2; return Math.abs(two - one) / one; };
+    const mist = MIST.uniforms.mistK.value, at = u.value;
+    try {
+      MIST.uniforms.mistK.value = 0;
+      u.value = 0.5; sum();
+      rough(0.5); const edge = moves();      // the grain nudges every pixel round 0.5
+      rough(0.46); const under = moves();    // just under it: every pixel keeps the lamps
+      return ok(under > 0.001 && edge < under * 0.25, { edge, under });
     } finally { MIST.uniforms.mistK.value = mist; u.value = at; for (const [m, r] of mats) m.roughness = r; gfx.setQuality(was); await gfx.ready; }
   },
 });
