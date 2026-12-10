@@ -41,6 +41,31 @@ def corduroy(size=512, wales=16, seed=5):
     return Image.fromarray(g, 'L').convert('RGB')
 
 
+def mosaic(size=512, cols=16, rows=4, seam=8, seed=11):
+    """The bathroom floor, as photographed: charcoal matt 2 by 8 cm tiles in straight stacked columns,
+    light grey grout, and a wider grout line where each mosaic sheet meets the next (every 8 columns).
+    16 columns by 4 rows per picture: 2.2 by 8.8 cm cells at the repeat in src/surfaces.js."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(seed)
+    k = 4                                         # drawn 4x bigger, then shrunk, for soft edges
+    S = size * k
+    img = Image.new('RGB', (S, S), (150, 146, 140))
+    d = ImageDraw.Draw(img)
+    cw, ch = S // cols, S // rows
+    for c in range(cols):
+        for r in range(rows):
+            base = 58 + int(rng.integers(-3, 4))
+            x0 = c * cw + int(1.5 * k) + (4 * k if c % seam == 0 else 0)
+            x1 = (c + 1) * cw - int(1.5 * k)
+            y0, y1 = r * ch + int(1.5 * k), (r + 1) * ch - int(1.5 * k)
+            d.rectangle([x0, y0, x1, y1], fill=(base, base + 2, base + 5))
+            d.rectangle([x0 + k, y0 + k, x1 - k, y1 - k], fill=(base - 2, base, base + 3))   # glaze sits a little lower at the edge
+    im = img.resize((size, size), Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32)
+    a *= 1 + 0.04 * rng.standard_normal((size, size, 1))   # fine speckle
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 TEXTURES = [
     # the floor in every room (drawn: tools/apartment-source.html floorTex)
     dict(out='floor-laminate', src=f'{MIRROR}/polyhaven-textures-wood-2/main/laminate_floor_02/1k/laminate_floor_02_diff_1k.jpg',
@@ -57,8 +82,7 @@ TEXTURES = [
     # tile: the bathroom wall (white), the dark floor tile, the kitchen backsplash; and the counter
     dict(out='tile-white', src=f'{MIRROR}/polyhaven-textures-ceramic/main/long_white_tiles/1k/long_white_tiles_diff_1k.jpg',
          size=512, mean=(0.874, 0.8712, 0.8528), quality=80),
-    dict(out='tile-dark', src=f'{MIRROR}/polyhaven-textures-stone/main/granite_tile/1k/granite_tile_diff_1k.jpg',
-         size=512, mean=(0.0248, 0.0259, 0.028), quality=80),
+    dict(out='tile-dark', src=mosaic, size=512, mean=None, quality=82),
     dict(out='backsplash', src=f'{MIRROR}/polyhaven-textures-ceramic/main/rounded_square_tiled_wall/1k/rounded_square_tiled_wall_diff_1k.jpg',
          size=512, mean=(0.0372, 0.0372, 0.0358), quality=80),
     dict(out='counter-stone', src=f'{MIRROR}/polyhaven-textures-stone-2/main/granite_tile_03/1k/granite_tile_03_diff_1k.jpg',
@@ -79,6 +103,7 @@ def to_srgb(v):
 
 
 def make(t):
+    OUT.mkdir(parents=True, exist_ok=True)
     if callable(t['src']):
         im = t['src']()
     else:
@@ -94,6 +119,9 @@ def make(t):
     if t.get('turn'):   # grain along the other way, to match the drawn texture's
         im = im.transpose(Image.ROTATE_90)
     im = im.resize((t['size'], t['size']), Image.LANCZOS)
+    if t['mean'] is None:   # drawn straight to its colours
+        im.save(OUT / f"{t['out']}.webp", 'WEBP', quality=t['quality'], method=6)
+        return print(t['out'])
     lin = [[to_linear(i)] for i in range(256)]
     hist = im.histogram()
     bands = []
@@ -102,7 +130,6 @@ def make(t):
         mean = sum(n * lin[i][0] for i, n in enumerate(counts)) / sum(counts)
         k = t['mean'][c] / mean
         bands.append(im.getchannel(c).point([to_srgb(lin[i][0] * k) for i in range(256)]))
-    OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{t['out']}.webp"
     Image.merge('RGB', bands).save(path, 'WEBP', quality=t['quality'], method=6)
     print(f"{path.relative_to(OUT.parent.parent)}  {path.stat().st_size // 1024} KB")

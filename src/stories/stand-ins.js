@@ -84,3 +84,29 @@ story('dressing/living-room-props-are-detailed', {
     return ok(good && kept.length === 2 && onTop > 0.5, out);
   },
 });
+
+story('dressing/bathroom-sterilizer-is-detailed', {
+  about: "Act 2's bottle sterilizer is a detailed stand-in (a base with its dial and buttons, three bottles in a frosted chamber, a see-through lid with a handle) in place of the baked box, under 3,000 triangles in 2 draws; the stray ring and washcloth blobs beside it are gone and not solid.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Bottle_sterilizer'), made = standIns().find((o) => o.name === 'Bottle_sterilizer');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const strays = ['Gold_ring', 'Washcloths'].map((n) => app.children.find((o) => o.name === n));
+    const cleared = strays.every((o) => o && !o.visible && (() => { let solid = false; o.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid = true; }); return !solid; })());
+    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && cleared, { ...t, cleared });
+  },
+});
+
+story('dressing/nursery-humidifier-is-detailed', {
+  about: "Act 3's humidifier is a detailed stand-in (a base with a lit dial, a see-through tank with its water, a shoulder up to the mist cap) in 2 draws under 1,200 triangles; only the baked body is hidden, so its cap and the jars beside it stay.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Humidifier'), made = standIns().find((o) => o.name === 'Humidifier');
+    const t = made ? tris(made) : { n: 0, draws: 0 }, shown = baked ? baked.children.filter((m) => m.isMesh && m.visible).length : -1;
+    return ok(!!made && t.n > 0 && t.n <= 1200 && t.draws <= 2 && baked.visible && shown === 1, { ...t, shown });
+  },
+});
