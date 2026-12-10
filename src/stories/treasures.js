@@ -308,7 +308,8 @@ story('treasures/pin-on-crit', {
   setup() { setupFight({ lash: false }); give('nailClipper', 'thumbtack'); roachAt(0, -0.15, { hp: 9999 }); },
   play() {
     const { enemies } = G(), e = enemies.list[0], log = record('status_applied');
-    step(60 * 10, () => log.some((s) => s.status === 'pin' && s.targetId === e.id));
+    // up to a minute for the first crit: at 8% a 10 s wait (~17 hits) came up empty about 1 run in 4
+    step(60 * 60, () => log.some((s) => s.status === 'pin' && s.targetId === e.id));
     const pin = log.find((s) => s.status === 'pin' && s.targetId === e.id);
     // a pin stops the bug moving itself; bubble hits still nudge it, so stop blowing and let the
     // ones in the air land before measuring
