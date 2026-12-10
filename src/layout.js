@@ -34,7 +34,7 @@ import { HIDDEN } from './batch.js';
 import { markMoved } from './static-batch.js';
 import { loadProps } from './props.js';
 import { LayoutUi } from './layout-ui.js';
-import { DRESSED } from './set-dressing.js';
+import { DRESSED, DRESSED_PROPS } from './set-dressing.js';
 
 const KEY = 'jf-layout-v1';
 const SKIP = /^(Shell|door-|Hall_lights|LED_cove|Kitchen_lights|Closet$)/;   // walls, doors and lights stay put
@@ -73,7 +73,8 @@ export function copyOf(src) {
 
 // The TV, soundbar and shower curtain are drawn by set-dressing.js (the baked piece is hidden, and set dressing
 // runs after the layout at boot, so it's known by name): a copy would be the flat baked one
-export const isDressed = (node) => !!node.userData.dressed || DRESSED.includes(node.name);
+// (a placed library prop that has a stand-in is known by its prop id: DRESSED_PROPS)
+export const isDressed = (node) => !!node.userData.dressed || DRESSED.includes(node.name) || DRESSED_PROPS.includes(node.userData.prop);
 
 // Make this act's added things that aren't in the room yet: a copy once its source's room is
 // loaded (a later act's rooms arrive with loadRooms), a prop once the library has it
