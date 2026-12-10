@@ -13,7 +13,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { bakeFingerprint } from '../src/baked-light.js';
 import { BAKE_LIGHTS } from '../src/bake-lights.js';
 import { BAKED_LAYOUT } from '../src/layout-baked.js';
-import { lightPieces, wantsMap, chartPiece, PIECE } from '../src/piece-light.js';
+import { lightPieces, wantsMap, chartPiece, flushFaces, PIECE } from '../src/piece-light.js';
 import { FIRM } from '../src/ambient.js';
 
 const RES = { floor: 0.01, wall: 0.02, ceiling: 0.04 };   // metres a texel
@@ -240,29 +240,6 @@ async function exportFirm(stageId) {
     inside: grid.inside,
     stats: { inside: grid.inside.reduce((a, b) => a + b, 0), points: grid.inside.length, triangles, shell: shellTris.length, flush: flush.size, planes: list.length, pieces: pieceMeta.length, charts: charts.length, fixtures, materials: groups.size },
   };
-}
-
-// The shell faces lying flush on a bigger face of another piece, looking the same way on the same plane (to 1 mm):
-// the ones exportFirm leaves out
-export function flushFaces(tris) {
-  const out = new Set(), byPlane = new Map(), area2 = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
-  for (const t of tris) {
-    const [ua, va] = PLANE_AXES[t.a], at = t.tri[0].getComponent(t.a);
-    t.flat = t.tri.map((P) => [P.getComponent(ua), P.getComponent(va)]);
-    t.size = Math.abs(area2(...t.flat));
-    const key = `${t.o6}/${t.k}`;
-    if (!byPlane.has(key)) byPlane.set(key, []);
-    byPlane.get(key).push({ t, at });
-  }
-  for (const list of byPlane.values()) for (const { t, at } of list) {
-    const m = [0, 1].map((i) => (t.flat[0][i] + t.flat[1][i] + t.flat[2][i]) / 3);
-    for (const { t: u, at: uat } of list) {
-      if (u.src === t.src || Math.abs(uat - at) > 0.001 || u.size < t.size || out.has(u)) continue;
-      const d = area2(...u.flat), w1 = area2(m, u.flat[1], u.flat[2]) / d, w2 = area2(u.flat[0], m, u.flat[2]) / d;
-      if (w1 > 1e-4 && w2 > 1e-4 && 1 - w1 - w2 > 1e-4) { out.add(t); break; }
-    }
-  }
-  return out;
 }
 
 // The furniture's light grid (src/baked-light.js): points every GRID.step over the act's rooms, where Blender bakes

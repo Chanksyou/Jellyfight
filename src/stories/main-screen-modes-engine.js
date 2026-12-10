@@ -1579,10 +1579,10 @@ story('engine/baked-light-maps-the-big-pieces', {
   },
 });
 story('engine/baked-light-has-no-black-corners', {
-  about: 'Where one wall\'s end lies flush on another wall\'s side, the bake leaves the hidden face out (tools/bake-light-page.js flushFaces), since Cycles baked both faces black there: the wall beside the media console showed a black strip down its corner (Chan, Dec 10). That wall now reads lit all the way to the corner.',
+  about: 'Where one wall\'s end lies flush on another wall\'s side, the bake leaves the hidden face out (flushFaces in piece-light.js), since Cycles baked both faces black there: the wall beside the media console showed a black strip down its corner (Chan, Dec 10). That wall now reads lit all the way to the corner.',
   setup() {},
   async play() {
-    const { flushFaces } = await import('../../tools/bake-light-page.js');
+    const { flushFaces } = await import('../piece-light.js');
     // two walls meeting: A's side (x = 0.724, z 4.048 to 4.853) and B's end on the same spot (z 4.048 to 4.188); A's far side faces the other way
     const face = (src, z0, z1, o6 = 0) => [[[0.724, 0, z0], [0.724, 2.7, z0], [0.724, 0, z1]], [[0.724, 2.7, z0], [0.724, 2.7, z1], [0.724, 0, z1]]]
       .map((c) => ({ o6, a: 0, k: 72, src, tri: c.map((p) => new THREE.Vector3(...p)) }));
