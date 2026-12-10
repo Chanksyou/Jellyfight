@@ -96,3 +96,15 @@ story('dressing/bathroom-sterilizer-is-detailed', {
     return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2, t);
   },
 });
+
+story('dressing/nursery-humidifier-is-detailed', {
+  about: "Act 3's humidifier is a detailed stand-in (a base with a lit dial, a see-through tank with its water, a shoulder up to the mist cap) in 2 draws under 1,200 triangles; only the baked body is hidden, so its cap and the jars beside it stay.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Humidifier'), made = standIns().find((o) => o.name === 'Humidifier');
+    const t = made ? tris(made) : { n: 0, draws: 0 }, shown = baked ? baked.children.filter((m) => m.isMesh && m.visible).length : -1;
+    return ok(!!made && t.n > 0 && t.n <= 1200 && t.draws <= 2 && baked.visible && shown === 1, { ...t, shown });
+  },
+});

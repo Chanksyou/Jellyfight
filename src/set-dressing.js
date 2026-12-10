@@ -806,6 +806,36 @@ function buildSterilizer(box) {
   return g;
 }
 
+// The nursery humidifier on the dresser top (act 3): a cool-mist tower: a white base with a lit dial on its front
+// (-z, the room) and a soft blue ring, a see-through tank showing its water a little over half full, a white
+// shoulder up to the mist cap. The cap and the jars beside it are the baked piece's own (one painted mesh), kept
+// where they are. Two draws: the opaque parts and the tank.
+function buildHumidifier(box, { baked }) {
+  // the humidifier is the baked body: the untextured mesh painted one colour (the jars and its top cap are a painted mesh)
+  const bodyMesh = baked.children.find((c) => c.isMesh && !c.material.map && !c.geometry.attributes.color);
+  const body = bodyMesh ? { c: bodyMesh, b: new THREE.Box3().setFromObject(bodyMesh) } : { b: box };
+  const { min, max } = body.b, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, H = max.y - min.y, R = Math.min(max.x - min.x, max.z - min.z) / 2;
+  const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const solid = [
+    paint(lathe([[0, 0], [R * 0.96, 0], [R, 0.01], [R, 0.07], [R * 0.97, 0.075], [0, 0.075]]).translate(cx, y0, cz), 0xeeeeea),                           // base
+    paint(new THREE.TorusGeometry(R * 0.98, 0.003, 4, 28).rotateX(Math.PI / 2).translate(cx, y0 + 0.02, cz), 0x8fc8e8),                                  // blue ring
+    paint(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 18).rotateX(Math.PI / 2).translate(cx, y0 + 0.042, min.z + R - R * 0.98 - 0.003), 0xc5c9cc),      // dial
+    paint(new THREE.SphereGeometry(0.0035, 8, 4).translate(cx + 0.035, y0 + 0.05, min.z + R - R * 0.96 - 0.002), 0x7fd6ff),                             // lit dot
+    paint(new THREE.CylinderGeometry(R * 0.86, R * 0.82, H * 0.5 * 0.55, 28).translate(cx, y0 + 0.075 + H * 0.5 * 0.55 / 2, cz), 0xb8d8e6),               // the water, seen through the tank
+    paint(lathe([[R * 0.95, 0], [R * 0.95, 0.02], [R * 0.75, 0.045], [R * 0.32, 0.055], [0, 0.055]]).translate(cx, max.y - 0.055, cz), 0xf2f2ee),          // shoulder
+  ];
+  const tank = paint(new THREE.CylinderGeometry(R * 0.95, R * 0.95, H - 0.075 - 0.055, 28, 1, true).translate(cx, y0 + 0.075 + (H - 0.13) / 2, cz), 0xd6eaf2);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(solid), std({ roughness: 0.4 })));
+  const glass = new THREE.Mesh(tank, std({ roughness: 0.15, transparent: true, opacity: 0.4, depthWrite: false }));
+  glass.renderOrder = 1;
+  g.add(glass);
+  // the cap and the jars stay the baked piece's own (shown again, with only the humidifier body hidden)
+  baked.visible = true;
+  for (const c of baked.children) if (c.isMesh) { const keep = c !== body.c && !c.material.map; c.visible = keep; c.userData.noCollide = !keep; }
+  return g;
+}
+
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
   ['Black candle', buildCandle(1, null)],
@@ -828,6 +858,7 @@ const BUILDERS = [
   ['Stroller', buildStroller],
   ['Cubby bench', buildCubbyBench],
   ['Bottle sterilizer', buildSterilizer],
+  ['Humidifier', buildHumidifier],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
