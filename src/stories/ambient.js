@@ -26,7 +26,8 @@ function marks() {
       if (most === 0) pot++;
     });
     out.plants.push(baseName(p.name));
-    if (top < 0.5) out.still.push(p.name);
+    // (a stand-in pot with no leaves of its own is all rigid by design; its plant's leaves are the baked ones beside it)
+    if (top < 0.5 && !p.userData.standInOf) out.still.push(p.name);
   }
   // a material drawn in a batch with the mark and in another without it would have cost a draw
   const by = new Map();

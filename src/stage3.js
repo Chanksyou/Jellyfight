@@ -60,11 +60,10 @@ export const STAGE3 = {
     ],
   },
 
-  // The retired shelf plant and baked plushies stay hidden to keep the shark arena clear. The plant's leaves are instances of two of the
-  // model's shared leaf meshes (Shell_114/115: plants elsewhere use them too), so only the ones
-  // under the shelf go; its trailing strands are parts of the shelf (Floating_shelf_3-5)
+  // The retired shelf plant's trailing strands (parts of the shelf, Floating_shelf_3-5) and the baked plushies stay hidden to keep the shark arena clear.
+  // (The planter above the bed is drawn again by set-dressing.js, which also hides its baked leaves; they are instances of the model's shared leaf meshes.)
   // Vanity_desk_22 is the inlaid wooden box on the vanity desk: the Coffer takes its place
-  hide: ['Baby_wipes', 'Ornate wall clock', 'Pothos', 'Pothos_planter', 'Plush_crocodile', 'Yellow_plush', 'Red_plush', 'Vanity_desk_22', 'Vanity_desk_26',
+  hide: ['Baby_wipes', 'Ornate wall clock', 'Pothos', 'Plush_crocodile', 'Yellow_plush', 'Red_plush', 'Vanity_desk_22', 'Vanity_desk_26',
     'Floating_shelf_3', 'Floating_shelf_4', 'Floating_shelf_5',
     { name: 'Shell_114', within: [[-1.6, 0.9, 10.8], [0.3, 1.85, 11.21]] }, { name: 'Shell_115', within: [[-1.6, 0.9, 10.8], [0.3, 1.85, 11.21]] }],
   noCollide: [],
