@@ -135,4 +135,10 @@ pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." 
         bad-night "clog"
         bad-night "shark"
     }
+    rank depth=4 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat." short="+ Encore: a Record a beat" next="+ Encore" {
+        bad-night "vacuum"
+        bad-night "clog"
+        bad-night "shark"
+        bad-night "encore"
+    }
 }

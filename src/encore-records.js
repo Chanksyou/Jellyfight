@@ -21,7 +21,7 @@ import { juice } from './juice.js';
 const HALF = (ENCORE.tiles * ENCORE.tileSize) / 2, BOSS = ENCORE.bossSpace;
 // the most of a frame's move the push takes as the jelly's own walk (m: well over a boosted walk at 30 fps)
 const WALK = 0.05;
-const RECORDS = 6, WARNINGS = 2, UP = new THREE.Vector3(0, 1, 0);
+const RECORDS = 16, WARNINGS = 5, UP = new THREE.Vector3(0, 1, 0);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 
 // a vinyl record lying flat (y up): a black disc with grooves and a coloured label, in vertex colours
@@ -98,8 +98,8 @@ export class EncoreRecords {
   // a record landing on beat `land`, thrown from `from()` (where his hand is, a Vector3) at `target()`
   // ([x, z]: where the jelly is) until it locks; null if the pool is full. `face` (a yaw, 0 = straight
   // back at the stage): which way it stands, instead of along its lane (the Wall of sound's cover)
-  cast(land, { from, target, dmg = 4, height = 0.25, flight = 1, windup = 3, lock = 1, stand = 16, face = null } = {}) {
-    const slot = this.slots.find((s) => !s.cast);
+  cast(land, { from, target, dmg = 4, height = 0.25, flight = 1, windup = 3, lock = 1, stand = 16, face = null, max = 6 } = {}) {
+    const slot = this.casts.length < max && this.slots.find((s) => !s.cast);   // at most `max` (records max=) out at once
     if (!slot) return null;
     const release = land - flight;
     const c = { land, release, warnAt: release - windup, lockAt: release - lock, from, target, dmg, height, stand, face, slot, warn: null,

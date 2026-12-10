@@ -64,7 +64,7 @@ const SOLO_ATTACKS = {
       const land = at + b;
       if (this.quiet(land)) continue;                      // (the breakdown rests it, as it rests the floor)
       this.records.cast(land, { from: () => this.hand('silver'), target: () => this.jellyAt(),
-        dmg: R.dmg ?? 4, height: R.height ?? 0.25, stand: (R.stand ?? 4) * 4, flight: R.flight ?? 1, windup: R.windup ?? 3, lock: R.lock ?? 1 });
+        dmg: R.dmg ?? 4, height: R.height ?? 0.25, stand: (R.stand ?? 4) * 4, flight: R.flight ?? 1, windup: R.windup ?? 3, lock: R.lock ?? 1, max: R.max ?? 6 });
     }
   },
   // the gold DJ: a bar to crank his fader and show the first Warning, then a set of lanes a beat (odd lanes, even lanes)
