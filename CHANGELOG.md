@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v923 The bathroom wall above the toilet paper now looks like Chan's: a black-framed poster with a white mat (a blue-sky pixel scene with clouds, a shark, a sunfish, long red fish and a train) beside a black-line crowd print in a clear acrylic float frame on steel standoffs, over a steel towel bar with a black and a charcoal towel folded across it; and the pet corner's fountain is a steel tub with a domed lid and a clear flower spout, water running off its petals (still under Reduce effects).
+
 v922 Living-room clean-up from Chan's shots: the glass coffee table's frame is properly joined (splayed legs into an apron, rails under the shelf) and the two stray balls on it are gone; the play gym's flat slab and eggs give way to a hanging elephant, lion, giraffe and leaf card on white rings; the media console holds a detailed game console, a stack of game cases and a remote instead of stray blocks; the lighter cup holds four real lighters; and the toilet paper is a quilted roll on a chrome holder with its sheet hanging.
 
 v921 smooths the grey blotches off walls, floors and ceilings in every act: the corner shadows are baked with more rays, smoothed along each surface and kept in every shade.
