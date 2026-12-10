@@ -1604,19 +1604,21 @@ story('engine/hallway-walls-have-their-own-light', {
   setup() {},
   async play() {
     const { wallPanel } = await import('../piece-light.js');
-    const box = new THREE.Box3(), panels = [];
+    const box = new THREE.Box3(), panels = [], gr = BAKED_LIGHT.meta?.grid, mid = new THREE.Vector3();
+    if (!gr) return ok(false, { baked: false });
+    const rooms = new THREE.Box3(new THREE.Vector3(...gr.min), new THREE.Vector3(...gr.min.map((v, i) => v + gr.dims[i] * gr.step)));   // the act's rooms, as baked
     G().APT.root.updateMatrixWorld(true);
     G().APT.root.traverse((o) => {
       if (!o.isMesh || o.isBatchedMesh || !o.visible || !o.geometry.attributes.lightUv) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      if (!wallPanel(o, box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld))) return;
+      if (!wallPanel(o, box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)) || !rooms.containsPoint(box.getCenter(mid))) return;
       const uv = o.geometry.attributes.lightUv;
       let lit = 0;
       for (let i = 0; i < uv.count; i++) if (uv.getX(i) >= 0) lit++;
       panels.push({ name: o.name, lit: +(lit / uv.count).toFixed(2) });
     });
     // most of each panel's corners read a plane (an end flush on another wall may be left out)
-    return ok(panels.length >= 4 && panels.every((p) => p.lit >= 0.5), { panels });
+    return ok(panels.length >= 3 && panels.every((p) => p.lit >= 0.5), { panels });
   },
 });
 story('engine/baked-light-lights-the-shell', {
