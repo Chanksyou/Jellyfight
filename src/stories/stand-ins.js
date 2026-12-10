@@ -1,7 +1,7 @@
 // Stories: the set dressing's detailed stand-ins (src/set-dressing.js): they take the room's shading like the baked
-// pieces, and act 3's bedroom pieces are detailed, solid where they stand, within a phone's budget.
+// pieces, and the act 1 pet corner and act 3's bedroom pieces are detailed, solid where they stand, within a phone's budget.
 import * as THREE from 'three';
-import { G, V, fresh, ok, story } from './kit.js';
+import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { DRESSED } from '../set-dressing.js';
 
 const standIns = () => G().APT.scene.children.filter((o) => DRESSED.includes(o.name));
@@ -41,5 +41,19 @@ story('dressing/bedroom-pieces-are-detailed', {
     const bag = run.world.cast(V(0.49, 0.5, 8.31), V(0, -1, 0), 1)?.point.y ?? -1;    // where the bag stood: the floor now
     out.pad = +pad.toFixed(3); out.bag = +bag.toFixed(3);
     return ok(good && pad > 1.12 && pad < 1.16 && bag < 0.01, out);
+  },
+});
+
+story('dressing/pet-corner-is-detailed', {
+  about: "Act 1's pet corner (mat, feeder, fountain, kibble bowl) is a detailed stand-in in place of the baked boxes, at most 3,000 triangles in 2 draws, and the jelly can stand on the feeder's lid.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Pet_corner'), made = standIns().find((o) => o.name === 'Pet_corner');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const box = baked ? new THREE.Box3().setFromObject(baked, true) : null;
+    if (box) { tp(box.min.x + 0.2, 0.05, box.min.z - 0.15); step(2); }   // the world checks what's near the jelly
+    const lid = box ? run.world.cast(V(box.min.x + 0.4, 1, box.min.z + 0.15), V(0, -1, 0), 2)?.point.y ?? -1 : -1;   // the feeder's middle
+    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && lid > 0.15, { ...t, lid: +lid.toFixed(3), bakedShown: !!baked?.visible });
   },
 });
