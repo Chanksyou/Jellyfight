@@ -573,8 +573,8 @@ function buildPetCorner(box) {
   const rb = (w, h, d, r, x, y, z, c, seg = 2) => plastic.push(paint(at(seg === 1 && r <= 0.004 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, seg, r), x, y, z), c));   // (a tiny rounding is just a box)
   plastic.push(shade(paint(at(new RoundedBoxGeometry(0.2, 0.03, 0.18, 1, 0.012), 0, 0.015, 0), 0x0b0b0d), (x, y) => 0.8 + 0.2 * smooth(0, 0.03, y)));   // plinth
   plastic.push(shade(paint(at(new RoundedBoxGeometry(2 * hw, 0.2, 2 * hd, 2, 0.028), 0, 0.128, 0), 0x141416), (x, y) => 0.7 + 0.3 * smooth(0.03, 0.14, y)));   // body
-  rb(2 * hw + 0.0015, 0.003, 2 * hd + 0.0015, 0.027, 0, 0.2, 0, 0x050506, 1);                  // the seam between body and hopper
-  rb(2 * hw + 0.0015, 0.003, 2 * hd + 0.0015, 0.0135, 0, 0.034, 0, 0x050506, 1);                // and the one over the plinth
+  for (const [r, y] of [[0.027, 0.2], [0.0135, 0.034]])   // a seam is a flattened rounded box, so its corners follow the body's (a thin one would clamp its radius)
+    plastic.push(paint(at(new RoundedBoxGeometry(2 * hw + 0.0015, 2 * r, 2 * hd + 0.0015, 2, r).scale(1, 0.003 / (2 * r), 1), 0, y, 0), 0x050506));   // the seams between body and hopper, and over the plinth
   rb(2 * hw - 0.002, 0.1, 2 * hd - 0.002, 0.027, 0, 0.25, 0, 0x1b1e23, 2);                    // the smoked hopper
   for (const s of [-1, 1]) plastic.push(paint(at(new THREE.BoxGeometry(0.0015, 0.19, 0.003), s * (hw + 0.0003), 0.13, 0), 0x050506));      // a parting line up each side
   // the lid: lip, inset panel, a pull handle on two pegs, a latch on the front
