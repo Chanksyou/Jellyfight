@@ -65,13 +65,17 @@ export class FloorMirror {
     this.live.position.copy(glass.position); this.live.quaternion.copy(glass.quaternion);
     this.live.translateZ(0.001);   // just in front of the glass, on the room side
     this.live.visible = false;
-    glass.parent.add(this.live);
+    this.home = glass.parent;
+    this.attach(gfx.quality !== 'low');
     this.k = 0;              // how much of the live picture shows (0 the glass alone)
     this.has = false;        // the target holds a picture from this time live
     this.frame = 0;
     this.drawn = 0;          // pictures drawn (stories)
     this.keepSphere = new THREE.Sphere();
   }
+
+  // In the scene (its shader built with the room's: main.js prepareGraphics) on High and Medium only, so Low builds none for it
+  attach(on) { if (on) this.home.add(this.live); else this.live.removeFromParent(); }
 
   // Is the mirror worth drawing live this frame? In front of the glass, within --mirror-near, on screen and covering --mirror-min-screen of it
   wanted(camera) {
@@ -101,7 +105,7 @@ export class FloorMirror {
     const { gfx } = this, q = gfx.quality, camera = gfx.camera;
     const dt = 1 / 60;   // the fade counts frames (as at 60 fps), so a stalled frame doesn't skip it
     this.frame++;
-    if (q === 'low') {
+    if (q === 'low' || !this.live.parent) {   // (detached: Low's plain materials, main.js prepareGraphics)
       if (this.target) { this.target.dispose(); this.target = null; }
       this.k = 0; this.has = false; this.live.visible = false; this.keep(false);
       return;

@@ -1404,16 +1404,15 @@ async function prepareGraphics(progress) {
   const lite = gfx.quality === 'low' || EXPERIMENTS.lite === 1;   // Low's plain materials (lite-materials.js)
   if (lite !== liteOn()) tpc.unfadeAll();   // a fade puts back the material it took, from the other set
   setLite(lite, { scene, shelf, apartment: APT.root, batches: statics.batches });
-  const programs = new Set(), was = renderer.getRenderTarget(), layers = camera.layers.mask, mirror = gfx.mirror?.live;
+  gfx.mirror?.attach(!lite);   // the floor mirror's live glass: Low never shows it (mirror.js)
+  const programs = new Set(), was = renderer.getRenderTarget(), layers = camera.layers.mask;
   try {
     camera.layers.enable(0);   // as uploadAll draws it: the home portrait may have isolated its own layer
-    if (mirror) mirror.visible = !lite;   // the floor mirror's live glass, hidden until it's close (Low never shows it)
     renderer.setRenderTarget(drawnInto());
     for (const root of [scene, shelf]) for (const m of renderer.compile(root, camera, scene)) programs.add(renderer.properties.get(m).currentProgram);
   } finally {
     renderer.setRenderTarget(was);
     camera.layers.mask = layers;
-    if (mirror) mirror.visible = false;
   }
   const waiting = [...programs], total = waiting.length || 1;
   while (waiting.length) {
