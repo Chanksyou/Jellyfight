@@ -25,13 +25,13 @@ story('dressing/stand-ins-take-the-room-shading', {
 });
 
 story('dressing/bedroom-pieces-are-detailed', {
-  about: "Act 3's changing dresser and vanity chair are detailed stand-ins in place of the baked boxes, each at most 3,000 triangles in 2 draws; the jelly can stand on the changing pad; the diaper pail corner, deleted in the layout, gets no stand-in and the floor where its bag stood is clear.",
+  about: "Act 3's changing dresser, vanity chair and diaper pail corner are detailed stand-ins in place of the baked boxes, each at most 3,000 triangles in 2 draws; the jelly can stand on the changing pad; the black bag by the pail is gone.",
   act: 3,
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
     let good = true;
-    for (const name of ['Dresser_and_changing_station', 'Vanity_chair']) {
+    for (const name of ['Dresser_and_changing_station', 'Vanity_chair', 'Diaper_pail']) {
       const baked = app.children.find((o) => o.name === name), made = standIns().find((o) => o.name === name);
       const t = made ? tris(made) : { n: 0, draws: 0 };
       out[name] = t;
@@ -40,7 +40,6 @@ story('dressing/bedroom-pieces-are-detailed', {
     const pad = run.world.cast(V(-0.59, 1.4, 8.37), V(0, -1, 0), 1)?.point.y ?? -1;   // the middle of the changing pad
     const bag = run.world.cast(V(0.49, 0.5, 8.31), V(0, -1, 0), 1)?.point.y ?? -1;    // where the bag stood: the floor now
     out.pad = +pad.toFixed(3); out.bag = +bag.toFixed(3);
-    out.pail = standIns().filter((o) => o.name === 'Diaper_pail').length;
-    return ok(good && out.pail === 0 && pad > 1.12 && pad < 1.16 && bag < 0.01, out);
+    return ok(good && pad > 1.12 && pad < 1.16 && bag < 0.01, out);
   },
 });
