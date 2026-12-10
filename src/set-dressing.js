@@ -1723,7 +1723,7 @@ function buildEntryShoes(box, { baked }) {
   pairs.forEach(([kind, x, yaw], pi) => {
     for (const side of [-1, 1]) {
       const sh = finish(merge(shoes[kind]()), kind === 'boot' ? 0.01 : 0.016), tweak = side * (0.03 + pi * 0.01);
-      sh.translate(-L / 2, 0, 0).rotateY(Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * 0.058, floor, WALL - L / 2 - 0.012 - (side > 0 ? 0.025 : 0));
+      sh.translate(-L / 2, 0, 0).rotateY(Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * (pi ? 0.058 : 0.052), floor, WALL - L / 2 - (pi ? 0.012 : 0.004) - (side > 0 ? (pi ? 0.025 : 0.008) : 0));   // the sneakers snug to the wall: the cream whipper Elite stands at (3.3, 8.62) beside their toes
       (kind === 'boot' ? leather : fabric).push(sh);
     }
   });
