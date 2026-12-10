@@ -11,6 +11,7 @@ import { LOOK } from './look.js';
 import { AMBIENT } from './ambient.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { rng, tube, pothosVine, coinLeaf, placeLeaf, clean, lathe, mergeParts, potSet, rubberPlantParts } from './plant-parts.js';
 
 const paint = (geo, hex) => {
   const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
@@ -1454,6 +1455,204 @@ function buildTowelBar(box, { baked }) {
   return g;
 }
 
+
+// A plant's two meshes: its stems, pots and soil in one draw, its leaves (glossy, double-sided) in another
+function plantMeshes(solid, leaf, { solidRough = 0.55, leafRough = 0.38 } = {}) {
+  const g = new THREE.Group();
+  if (solid.length) g.add(new THREE.Mesh(mergeParts(solid), std({ roughness: solidRough })));
+  if (leaf.length) g.add(new THREE.Mesh(mergeParts(leaf), std({ roughness: leafRough, side: THREE.DoubleSide })));
+  return g;
+}
+
+// The Pilea (Chinese money plant) on the console: a glazed cream pot with a rolled rim on a saucer, a short woody stem and
+// two dozen round coin leaves on long arching stalks, each stalk joining its leaf a little off centre on the underside, the leaves
+// cupped and tilted toward the light, small new ones near the middle. Stands where the baked pot stood (its first mesh).
+function buildPilea(box, { baked }) {
+  const pb = new THREE.Box3().setFromObject(baked.children.find((c) => c.isMesh)), c = pb.getCenter(new THREE.Vector3());
+  const R = (pb.max.x - pb.min.x) / 2, k = R / 0.06, H = (pb.max.y - pb.min.y), { rnd, rr } = rng(77);
+  const solid = [], leaf = [], P = ([r, y]) => [r * k, y * k];
+  solid.push(lathe([[0, 0], [0.07, 0], [0.078, 0.003], [0.092, 0.011], [0.094, 0.016], [0.09, 0.017], [0.085, 0.012], [0.07, 0.006], [0, 0.006]].map(P), '#d9d3c6', 28));
+  solid.push(lathe([[0, 0.006], [0.044, 0.006], [0.05, 0.012], [0.055, 0.03], [0.061, 0.07], [0.064, 0.082], [0.066, 0.088], [0.063, 0.092], [0.058, 0.09], [0.056, 0.082], [0.054, 0.07], [0, 0.07]].map(P), '#ece6da', 28));
+  const soilY = 0.075 * k;
+  solid.push(lathe([[0, soilY + 0.006], [0.03, soilY + 0.004], [0.056, soilY], [0.056, soilY - 0.02], [0, soilY - 0.02]].map(([r, y]) => [r * k, y]), '#2d231b', 20));
+  const stemTop = new THREE.Vector3(0, soilY + 0.05, 0);
+  solid.push(tube([V(0, soilY - 0.01, 0), V(0.004, soilY + 0.02, 0.002), stemTop], (t) => 0.0042 - 0.001 * t, () => '#7b6a50', 6));
+  const n = 24;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + rr(-0.3, 0.3), young = i > 16, L = young ? rr(0.035, 0.06) : rr(0.06, 0.12) * (1 - 0.15 * (i % 3) / 3);
+    const out = V(Math.cos(a), 0, Math.sin(a)), start = stemTop.clone().add(V(0, young ? 0.0 : -0.01 * (i % 3), 0));
+    const p1 = start.clone().addScaledVector(out, L * 0.3).add(V(0, L * (young ? 0.8 : 0.95), 0)),
+      p2 = start.clone().addScaledVector(out, L * (young ? 0.55 : 0.95)).add(V(0, L * (young ? 0.8 : rr(0.35, 0.6)), 0));
+    const curve = new THREE.QuadraticBezierCurve3(start, p1, p2);
+    solid.push(tube(curve.getPoints(9), (t) => 0.0016 - 0.0004 * t, (t) => new THREE.Color('#85a24e').lerp(new THREE.Color('#9b9a55'), t), 5));
+    const r = (young ? rr(0.012, 0.018) : rr(0.024, 0.038)) * k;
+    const norm = V(out.x * rr(0.1, 0.45), 1, out.z * rr(0.1, 0.45)).normalize();
+    const along = V(Math.cos(a + 1.5), 0.2, Math.sin(a + 1.5)).projectOnPlane(norm).normalize();
+    const tint = new THREE.Color('#3f8a38').offsetHSL(rr(-0.015, 0.015), 0, rr(-0.03, 0.05) + (young ? 0.05 : 0));
+    const g = coinLeaf(r, rr(0.1, 0.24), tint, i + 1);
+    leaf.push(placeLeaf(g, p2.clone().addScaledVector(norm, 0.002).addScaledVector(along, r * 0.16), along, norm));
+  }
+  const g = plantMeshes(solid, leaf, { solidRough: 0.5, leafRough: 0.36 });
+  g.position.set(c.x, pb.min.y, c.z);
+  return g;
+}
+
+// The banana planter on the hall sideboard: a glossy yellow ceramic banana lying in a smile, five soft ridges along it, green-brown
+// toward the stalk end, which is open: a short brown stalk collar round a mouth with soil in it and a golden pothos cutting coming out,
+// leaves and vines spilling over the lip and away along the sideboard (none through the body); the other end is the dark blossom tip.
+function buildBananaPlanter(box, { baked }) {
+  const body = new THREE.Box3().setFromObject(baked.children[0]), cx = (body.min.x + body.max.x) / 2, cz = (body.min.z + body.max.z) / 2;
+  const R = 0.041, HALF = (body.max.z - body.min.z) / 2, { rr } = rng(5);
+  const pts = [];   // the centre line in the plane x = 0, along z, ends lifted into the smile
+  const N = 36, rise = 0.158, yAt = (s) => R * 0.98 + rise * Math.pow(Math.abs(s) / HALF, 2.1) * (s > 0 ? 1.06 : 0.92);
+  for (let i = 0; i <= N; i++) { const s = -HALF + (2 * HALF * i) / N; pts.push(V(0, yAt(s), s)); }
+  const solid = [], leaf = [];
+  const RING = 20, ridge = (th) => 1 + 0.07 * Math.cos(5 * th + 0.4);
+  // the body: a rounded five-ridged section along the curve, thinner toward both ends
+  const prof = (t) => R * (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.96 + 0.02)))) * (t > 0.88 ? 1 - 0.0 : 1);
+  const bodyGeo = (() => {
+    const pos = [], col = [], idx = [], c = new THREE.Color(), T = V(0, 0, 0), A = V(1, 0, 0), B = V(0, 0, 0);
+    for (let i = 0; i <= N; i++) {
+      const t = i / N; T.copy(pts[Math.min(N, i + 1)]).sub(pts[Math.max(0, i - 1)]).normalize(); B.crossVectors(T, A).normalize();
+      const r = prof(t);
+      for (let j = 0; j < RING; j++) {
+        const th = (j / RING) * Math.PI * 2, rr2 = r * ridge(th), x = Math.cos(th) * rr2, up = Math.sin(th) * rr2;
+        pos.push(pts[i].x + A.x * x + B.x * up, pts[i].y + A.y * x + B.y * up, pts[i].z + A.z * x + B.z * up);
+        const edge = 0.5 + 0.5 * Math.cos(5 * th + 0.4);   // the ridge crests catch a lighter, worn yellow
+        c.set('#e4bd2a').lerp(new THREE.Color('#f1d457'), edge * 0.5).lerp(new THREE.Color('#9a8a3a'), smooth(0.8, 1, t) * 0.6 + smooth(0.2, 0, t) * 0.35);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < RING; j++) { const a = i * RING + j, b = i * RING + (j + 1) % RING, d = a + RING, e = b + RING; idx.push(a, d, b, b, d, e); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  })();
+  // ceramic body glossier than the rest
+  const glaze = new THREE.Mesh(bodyGeo, std({ roughness: 0.22 }));
+  // the blossom tip (-z end): a dark brown nub on a collar; the stalk end (+z): a brown collar with a mouth
+  const tipEnd = pts[0], tipDir = pts[1].clone().sub(pts[0]).normalize();
+  solid.push(clean(new THREE.SphereGeometry(0.014, 12, 8).scale(1, 1, 1.1).translate(tipEnd.x, tipEnd.y, tipEnd.z).translate(-tipDir.x * 0.004, -tipDir.y * 0.004, -tipDir.z * 0.004), '#3a2a1c'));
+  const endP = pts[N], endDir = pts[N].clone().sub(pts[N - 1]).normalize();
+  const collarPts = [0, 1, 2, 3].map((i) => endP.clone().addScaledVector(endDir, -0.012 + i * 0.012));
+  solid.push(tube(collarPts, (t) => prof(1) * (1.02 + 0.12 * t), () => '#6a4a2a', 18));
+  // the mouth: an inner wall going back into the collar and the soil face
+  const inner = tube([endP.clone().addScaledVector(endDir, 0.024), endP.clone().addScaledVector(endDir, -0.012)], () => prof(1) * 0.8, () => '#3c2a1a', 18);
+  inner.index.array.reverse();
+  inner.computeVertexNormals();
+  solid.push(inner);
+  const soilC = endP.clone().addScaledVector(endDir, 0.005);
+  solid.push(clean(new THREE.CircleGeometry(prof(1) * 0.8, 18).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), endDir)).translate(soilC.x, soilC.y, soilC.z), '#2d231b'));
+  // the pothos cutting: a few stems up out of the mouth, vines arching over the lip and trailing out and down onto the sideboard
+  const up = V(0, 1, 0), side = V(1, 0, 0), m = soilC.clone();
+  const lip = (a, b, c) => m.clone().addScaledVector(endDir, a).addScaledVector(up, b).addScaledVector(side, c);
+  const vines = [
+    // two long vines arch over the lip and trail toward the room (-x) along the sideboard, one a little further along +z
+    [lip(0, 0, 0), lip(0.03, 0.05, -0.01), lip(0.07, 0.065, -0.05), lip(0.1, 0.0, -0.1), V(-0.17, 0.012, m.z + 0.03), V(-0.24, 0.007, m.z - 0.07), V(-0.3, 0.007, m.z - 0.16)],
+    [lip(0, 0, 0), lip(0.02, 0.06, 0.01), lip(0.05, 0.08, 0.05), lip(0.06, 0.0, 0.09), V(0.07, 0.012, m.z + 0.04), V(0.04, 0.007, m.z + 0.0)],
+    [lip(0, 0, 0), lip(0.0, 0.05, -0.02), lip(0.03, 0.095, -0.05), lip(0.07, 0.08, -0.085), lip(0.08, 0.02, -0.11), V(-0.1, 0.012, m.z - 0.06)],
+    // short upright shoots out of the soil
+    [lip(0, 0, 0), lip(0.0, 0.05, 0.0), lip(0.015, 0.1, 0.02), lip(0.03, 0.135, 0.03)],
+    [lip(0, 0, 0.01), lip(0.0, 0.04, 0.02), lip(0.01, 0.08, 0.05), lip(0.02, 0.1, 0.075)],
+    [lip(0, 0, -0.01), lip(0.0, 0.045, -0.02), lip(0.02, 0.09, -0.045), lip(0.04, 0.11, -0.07)],
+  ];
+  vines.forEach((p, i) => {
+    const v = pothosVine(p, { count: i < 3 ? 9 : 4, size: i < 3 ? 0.07 : 0.06, tint: '#2c6a27', variegation: '#d6cc5e', radius: 0.0027, seed: 11 + i * 5 });
+    solid.push(...v.solid); leaf.push(...v.leaf);
+  });
+  const g = plantMeshes(solid, leaf, { solidRough: 0.5, leafRough: 0.36 });
+  g.add(glaze);
+  g.position.set(cx, box.min.y + 0.002, cz);
+  return g;
+}
+
+
+// The library props the room places by id (props.glb, layout-baked.js "prop:<id>#n"): each instance is hidden and a stand-in drawn at its place, scale and
+// turn (dressSet puts the stand-in's matrix on the prop's), so the plants stay where the layout put them and no baked light map changes.
+// The rubber plant: a real Ficus in a ceramic pot on a saucer.
+function buildRubberPlant() {
+  const { solid, leaf } = rubberPlantParts();
+  return plantMeshes(solid, leaf, { solidRough: 0.6, leafRough: 0.3 });
+}
+
+// The marble-pot snake plant keeps its baked leaves (and their light); its low-poly pot, saucer and soil are replaced by a drawn terracotta
+// pot standing where the old one's foot was, as wide and as tall.
+function buildSnakePot(box, { baked }) {
+  const solid = baked.children.find((c) => c.isMesh && /-solid$/.test(c.name));
+  keepBaked(baked, (c) => c === solid);
+  const pos = solid.geometry.attributes.position, v = new THREE.Vector3(), foot = new THREE.Vector3();
+  let n = 0, top = 0, rMax = 0;
+  solid.updateMatrix();   // (the model's pot mesh has its own scale and offset inside the prop)
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(solid.matrix); top = Math.max(top, v.y); if (v.y < 0.005) { foot.add(v); n++; } }
+  foot.divideScalar(n);
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(solid.matrix); if (v.y < 0.005) rMax = Math.max(rMax, Math.hypot(v.x - foot.x, v.z - foot.z)); }
+  const { geos } = potSet(rMax / 0.238, top / 0.286, { pot: '#b4694b', saucer: '#8e5439', soil: '#2d231b' }, 9);
+  const g = plantMeshes(geos.map((x) => x.translate(foot.x, 0, foot.z)), [], { solidRough: 0.8 });
+  return g;
+}
+
+// The pothos in a white pot on the toilet tank: a glazed pot with soil, a mound of heart-shaped leaves and vines spilling over the rim and across the tank.
+function buildTankPothos() {
+  const { geos, soilY } = potSet(0.55, 0.56, { pot: '#f3f1ec', saucer: '#e4e1da', soil: '#2d231b' }, 4);
+  const solid = [...geos], leaf = [], V3 = V, rimY = soilY + 0.0, top = 0.17;
+  const arc = (a, reach, peak) => [V3(0, soilY, 0), V3(Math.cos(a) * 0.03, soilY + peak * 0.7, Math.sin(a) * 0.03), V3(Math.cos(a) * 0.1, top + peak * 0.5, Math.sin(a) * 0.1),
+    V3(Math.cos(a) * 0.15, top * 0.55, Math.sin(a) * 0.15), V3(Math.cos(a + 0.12) * 0.17, 0.02, Math.sin(a + 0.12) * 0.17), V3(Math.cos(a + 0.2) * (0.17 + reach), 0.012, Math.sin(a + 0.2) * (0.17 + reach))];
+  [[0.3, 0.11, 0.06], [1.9, 0.14, 0.04], [3.3, 0.09, 0.07], [4.6, 0.13, 0.05], [5.5, 0.1, 0.06]].forEach(([a, reach, peak], i) => {
+    const v = pothosVine(arc(a, reach, peak), { count: 7, size: 0.075, tint: '#2c6a27', variegation: '#d6cc5e', radius: 0.0032, seed: 40 + i * 3 });
+    solid.push(...v.solid); leaf.push(...v.leaf);
+  });
+  [[0.8, 0.05], [2.7, 0.06], [4.0, 0.05], [5.2, 0.04]].forEach(([a, h], i) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    const v = pothosVine([V3(0, soilY, 0), V3(c * 0.02, soilY + 0.07, s * 0.02), V3(c * 0.05, soilY + 0.07 + h, s * 0.05), V3(c * 0.08, soilY + 0.1 + h, s * 0.08)], { count: 4, size: 0.08, tint: '#2c6a27', variegation: '#d6cc5e', radius: 0.0032, seed: 60 + i });
+    solid.push(...v.solid); leaf.push(...v.leaf);
+  });
+  void rimY;
+  return plantMeshes(solid, leaf, { solidRough: 0.45, leafRough: 0.36 });
+}
+
+
+// The bedroom's pothos above the bed (act 3): a white planter on a black foot, on a slim walnut ledge (the old shelf under it is deleted by the layout),
+// with golden pothos spilling over the front in long vines. The baked planter and the loose hanging leaves (instances of the model's shared leaf
+// meshes, only those inside the planter's region) give way. High above the floor, so none of it is solid.
+function buildShelfPothos(box, { baked }) {
+  const app = baked.parent, REGION = new THREE.Box3(V(box.min.x - 0.85, box.min.y - 0.95, box.min.z - 0.25), V(box.max.x + 0.7, box.max.y + 0.2, box.max.z + 0.2));
+  const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+  app.traverse((o) => {
+    if (!o.isInstancedMesh) return;
+    o.updateWorldMatrix(true, false);
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); p.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (REGION.containsPoint(p)) o.setMatrixAt(i, NONE); }
+    o.instanceMatrix.needsUpdate = true;
+    o.computeBoundingSphere();
+  });
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, y0 = box.min.y, front = box.min.z - 0.045;
+  const solid = [], leaf = [];
+  solid.push(lathe([[0, 0], [0.062, 0], [0.068, 0.004], [0.069, 0.034], [0, 0.036]], '#161618', 24).translate(cx, y0, cz));
+  solid.push(lathe([[0, 0.034], [0.056, 0.034], [0.064, 0.04], [0.071, 0.08], [0.075, 0.115], [0.077, 0.121], [0.073, 0.123], [0.068, 0.12], [0.066, 0.112], [0, 0.112]], '#f1efea', 28).translate(cx, y0, cz));
+  solid.push(lathe([[0, 0.112], [0.066, 0.108], [0.066, 0.09], [0, 0.09]], '#2d231b', 20).translate(cx, y0 + 0.0, cz));
+  solid.push(clean(new RoundedBoxGeometry(0.3, 0.016, 0.25, 2, 0.004).translate(cx, y0 - 0.008, cz), '#4a2e1a'));
+  for (const sx of [-0.1, 0.1]) solid.push(clean(new THREE.BoxGeometry(0.012, 0.07, 0.012).translate(cx + sx, y0 - 0.05, cz + 0.1), '#141416'));
+  const top = y0 + 0.12;
+  const W = (dx, y, z) => V(cx + dx, y, z);
+  const vines = [
+    // out over the lip, along the shelf front, down and looping back up
+    [W(0, top - 0.02, cz), W(-0.02, top + 0.05, cz - 0.04), W(-0.06, top, front), W(-0.14, y0 - 0.06, front), W(-0.26, y0 - 0.22, front), W(-0.42, y0 - 0.4, front), W(-0.58, y0 - 0.56, front), W(-0.7, y0 - 0.6, front), W(-0.8, y0 - 0.46, front - 0.005)],
+    [W(0, top - 0.02, cz), W(0.03, top + 0.05, cz - 0.03), W(0.07, top, front), W(0.12, y0 - 0.08, front), W(0.17, y0 - 0.22, front), W(0.22, y0 - 0.36, front), W(0.26, y0 - 0.44, front)],
+    [W(0, top - 0.02, cz), W(0, top + 0.06, cz - 0.05), W(-0.03, top + 0.0, front), W(-0.08, y0 - 0.12, front), W(-0.1, y0 - 0.3, front), W(-0.12, y0 - 0.5, front), W(-0.13, y0 - 0.62, front)],
+    [W(0, top - 0.02, cz), W(0.01, top + 0.04, cz - 0.02), W(0.05, top + 0.0, front), W(0.09, y0 - 0.1, front), W(0.14, y0 - 0.15, front + 0.01), W(0.3, y0 - 0.14, front + 0.0), W(0.45, y0 - 0.2, front)],
+    // short upright shoots
+    [W(0.01, top - 0.02, cz), W(0.01, top + 0.04, cz + 0.01), W(0.02, top + 0.09, cz + 0.02), W(0.03, top + 0.12, cz + 0.03)],
+    [W(-0.01, top - 0.02, cz), W(-0.02, top + 0.035, cz - 0.01), W(-0.03, top + 0.075, cz), W(-0.045, top + 0.105, cz + 0.01)],
+  ];
+  vines.forEach((pts, i) => {
+    const v = pothosVine(pts, { count: i < 4 ? 13 : 4, size: i < 4 ? 0.07 : 0.055, tint: '#2f6e2a', variegation: '#d8ce60', radius: 0.0026, seed: 90 + i * 7 });
+    solid.push(...v.solid); leaf.push(...v.leaf);
+  });
+  const g = plantMeshes(solid, leaf, { solidRough: 0.45, leafRough: 0.36 });
+  g.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });
+  return g;
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -1494,10 +1693,16 @@ const BUILDERS = [
   ['Shell_116', buildToiletPaper, { deep: true }],   // the toilet paper roll: one of the bathroom shell's pieces
   ['Anime poster', buildBathroomArt],
   ['Towel bar', buildTowelBar],
+  ['Pilea', buildPilea],
+  ['Banana vase', buildBananaPlanter],
+  ['Pothos planter', buildShelfPothos],
+  ['rubberPlant', buildRubberPlant, { prop: true }],   // library props, by id (every instance placed)
+  ['marbleSnake', buildSnakePot, { prop: true }],
+  ['pothos', buildTankPothos, { prop: true }],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
-export const DRESSED = BUILDERS.map(([name]) => THREE.PropertyBinding.sanitizeNodeName(name));
+export const DRESSED = BUILDERS.filter(([, , o]) => !o?.prop).map(([name]) => THREE.PropertyBinding.sanitizeNodeName(name));
 
 // Hide each baked piece we have a builder for and put the detailed one in its place.
 // Call after the layout is applied and before the collision world is built (boot:
@@ -1505,20 +1710,25 @@ export const DRESSED = BUILDERS.map(([name]) => THREE.PropertyBinding.sanitizeNo
 // Returns nothing; safe to call again (already-dressed pieces are skipped).
 export function dressSet(scene, root, { tvScreensaver = false } = {}) {
   const app = root.getObjectByName('Apartment') || root;
-  for (const [name, build, { deep = false } = {}] of BUILDERS) {
+  for (const [name, build, { deep = false, prop = false } = {}] of BUILDERS) {
     const want = THREE.PropertyBinding.sanitizeNodeName(name);
-    const baked = [...app.children].find((o) => o.name === want) || (deep ? app.getObjectByName(want) : null);   // deep: a piece inside a group
-    if (!baked || baked.userData.dressed) continue;
-    const box = new THREE.Box3().setFromObject(baked, true);
-    if (box.isEmpty()) continue;
-    baked.visible = false;
-    baked.userData.dressed = true;
-    baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
-    const g = build(box, { screensaver: tvScreensaver, baked });   // (a builder may show again what it keeps of the baked piece)
-    if (baked.userData.home) baked.userData.home.v = baked.visible;   // the layout editor's "put back" keeps it as it is now
-    baked.userData.standIn = g;          // what an Elite standing in for the piece hides (elites.js)
-    g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
-    scene.add(g);
+    // a library prop: every instance the layout placed; a baked piece: the one node of that name
+    const pieces = prop ? app.children.filter((o) => o.userData.prop === name) : [[...app.children].find((o) => o.name === want) || (deep ? app.getObjectByName(want) : null)];
+    for (const baked of pieces) {
+      if (!baked || baked.userData.dressed) continue;
+      const box = new THREE.Box3().setFromObject(baked, true);
+      if (box.isEmpty()) continue;
+      baked.visible = false;
+      baked.userData.dressed = true;
+      baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
+      const g = build(box, { screensaver: tvScreensaver, baked });   // (a builder may show again what it keeps of the baked piece)
+      if (baked.userData.home) baked.userData.home.v = baked.visible;   // the layout editor's "put back" keeps it as it is now
+      baked.userData.standIn = g;          // what an Elite standing in for the piece hides (elites.js)
+      g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
+      g.userData.standInOf = want;         // main.js gives it the ambient sway its baked piece had
+      if (prop) { baked.updateWorldMatrix(true, false); baked.matrixWorld.decompose(g.position, g.quaternion, g.scale); }   // built at the prop's origin, put where the prop stands
+      scene.add(g);
+    }
   }
   // a piece that carries another (the coffee table, its books) puts it in place once both are built
   for (const g of scene.children) {
