@@ -1491,6 +1491,251 @@ function buildTowelBar(box, { baked }) {
   return g;
 }
 
+// The kitchen blender, a Vitamix 5200 after Chan's photos: a black base with a sloped glossy front (two rocker switches
+// round a speed dial, a silver strip, vent slots under it), a dark collar, a tall clear tapered jar (square-ish, with
+// measuring ticks and a pour spout), a black lid with a clear plug, and a black handle on its right side. Drawn at 0.8
+// of real size so it fits the counter bay (the baked blender's box); no brand lettering. Two draws: black plastic and the jar.
+function buildBlender(box) {
+  const S = 0.8, cx = box.max.x - 0.005 - 0.1175 * S, cz = (box.min.z + box.max.z) / 2 + 0.04, y0 = box.min.y;   // pushed to the fridge side: the Kettle Elite's attacks pass the other
+  // built in real metres with the front at +x and the handle side at -z, then scaled and turned to face -x
+  const BASE_TOP = 0.178, TILT = 0.2;
+  const lean = (geo, x, y, z) => geo.rotateZ(TILT).translate(x, y, z);   // the sloped front panel's parts lean back with it
+  const rb = (w, h, d, r, x, y, z, hex, seg = 1) => paint(new RoundedBoxGeometry(w, h, d, seg, r).translate(x, y, z), hex);
+  const bx = (w, h, d, x, y, z, hex) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+  const cyl = (r0, r1, h, x, y, z, hex, seg = 20) => paint(new THREE.CylinderGeometry(r1, r0, h, seg).translate(x, y, z), hex);
+  const plastic = [
+    rb(0.235, 0.17, 0.2, 0.022, 0, 0.008 + 0.085, 0, 0x17181b, 2),                                     // the base
+    paint(lean(new RoundedBoxGeometry(0.006, 0.085, 0.176, 1, 0.002), 0.1175, 0.128, 0), 0x0b0c0e),  // glossy sloped front panel
+    paint(lean(new THREE.BoxGeometry(0.004, 0.0016, 0.15), 0.1215, 0.097, 0), 0xb9bcc1),             // its brushed silver strip
+    paint(new THREE.TorusGeometry(0.003, 0.001, 5, 12).translate(0.1212, 0.077, 0.058), 0xc8cbd0),   // a plain mark (no lettering)
+    cyl(0.011, 0.011, 0.008, 0.08, 0.004, 0.07, 0x070708, 10), cyl(0.011, 0.011, 0.008, 0.08, 0.004, -0.07, 0x070708, 10),
+    cyl(0.011, 0.011, 0.008, -0.08, 0.004, 0.07, 0x070708, 10), cyl(0.011, 0.011, 0.008, -0.08, 0.004, -0.07, 0x070708, 10),
+    bx(0.004, 0.044, 0.15, 0.1178, 0.04, 0, 0x050506),                                              // the vent recess low on the front
+    bx(0.005, 0.004, 0.15, 0.1182, 0.052, 0, 0x1b1c20), bx(0.005, 0.004, 0.15, 0.1182, 0.04, 0, 0x1b1c20), bx(0.005, 0.004, 0.15, 0.1182, 0.028, 0, 0x1b1c20),
+    paint(lean(new THREE.CylinderGeometry(0.019, 0.019, 0.014, 22).rotateZ(Math.PI / 2), 0.1255, 0.128, 0), 0x101113),   // speed dial
+    paint(lean(new THREE.TorusGeometry(0.027, 0.0009, 4, 28, Math.PI * 1.5).rotateY(Math.PI / 2).rotateX(Math.PI * 0.75), 0.1228, 0.128, 0), 0x70747a),
+    paint(lean(new THREE.BoxGeometry(0.003, 0.012, 0.0035), 0.1335, 0.137, 0), 0xeeeeee),            // its pointer
+    cyl(0.088, 0.088, 0.008, 0, BASE_TOP + 0.004, 0, 0x1c1d20, 28),                                  // the pad the jar stands on
+    cyl(0.066, 0.06, 0.055, 0, BASE_TOP + 0.0345, 0, 0x37383d, 24),                                  // the jar's dark collar
+    cyl(0.012, 0.012, 0.02, 0, 0.255, 0, 0x2a2b2f, 10),                                              // blade hub inside the jar
+    bx(0.07, 0.0012, 0.013, 0, 0.266, 0, 0xc4c9cd), paint(new THREE.BoxGeometry(0.07, 0.0012, 0.013).rotateY(Math.PI / 2).translate(0, 0.262, 0), 0xc4c9cd),
+    rb(0.152, 0.03, 0.168, 0.012, 0, 0.46, 0, 0x1b1c1f),                                             // the lid
+    cyl(0.03, 0.026, 0.012, 0, 0.481, 0, 0xc9cfd1, 18),                                              // its clear plug
+    paint(new THREE.BoxGeometry(0.04, 0.012, 0.03).rotateZ(-0.15).translate(0.082, 0.452, 0.062), 0x1b1c1f),   // pour spout, to the left from the front
+    bx(0.03, 0.012, 0.03, 0, 0.465, -0.088, 0x242529),                                               // the lid's latch
+  ];
+  // the handle, on the right side (-z here): arm in, a grip down, arm back in
+  plastic.push(rb(0.024, 0.017, 0.044, 0.006, 0, 0.405, -0.1, 0x17181a), rb(0.024, 0.017, 0.044, 0.006, 0, 0.285, -0.1, 0x17181a),
+    rb(0.026, 0.14, 0.018, 0.007, 0, 0.345, -0.115, 0x17181a));
+  // two rocker switches either side of the dial (left: high / variable, right: on / off), each tipped a little
+  for (const [z, tip] of [[0.07, 0.35], [-0.07, -0.35]]) plastic.push(paint(lean(new RoundedBoxGeometry(0.02, 0.032, 0.026, 1, 0.006).rotateZ(tip), 0.1265, 0.128, z), 0x101012));
+  // measuring ticks up the front of the jar, on the left
+  const hx = (y) => 0.056 + (y - 0.3) / 0.145 * 0.018;   // the jar's half depth at a height
+  for (let i = 0; i < 6; i++) { const y = 0.3 + i * 0.026; plastic.push(bx(0.0016, 0.0012, i % 2 ? 0.014 : 0.024, hx(y) + 0.0008, y, 0.05, 0x5d6166)); }
+  // the jar: a rounded square in section, narrow at the bottom, wide at the top; open at the top, shut at the bottom
+  const rings = [[0.235, 0.042, 0.042], [0.3, 0.06, 0.056], [0.375, 0.075, 0.066], [0.445, 0.083, 0.074]], N = 28, P = 4.2;
+  const pos = [], idx = [];
+  for (const [y, hz, hxx] of rings) for (let i = 0; i < N; i++) {
+    const t = i / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    pos.push(Math.sign(c) * Math.abs(c) ** (2 / P) * hxx, y, Math.sign(s) * Math.abs(s) ** (2 / P) * hz);
+  }
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < N; i++) {
+    const a = r * N + i, b = r * N + (i + 1) % N, c = a + N, d = b + N;
+    idx.push(a, b, c, b, d, c);
+  }
+  pos.push(0, rings[0][0], 0);
+  for (let i = 0; i < N; i++) idx.push(rings.length * N, (i + 1) % N, i);
+  let jar = new THREE.BufferGeometry();
+  jar.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  jar.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  jar.setIndex(idx);
+  jar.computeVertexNormals();
+  jar = paint(jar.toNonIndexed(), 0xdbe8ee);
+  const finish = (geo) => geo.scale(S, S, S).rotateY(Math.PI).translate(cx, y0, cz);   // front to -x, standing on the counter
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(finish(merge(plastic)), std({ roughness: 0.42 })));
+  const glass = new THREE.Mesh(finish(jar), std({ roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.3, depthWrite: false }));   // one-sided: drawn once (engine/see-through-pieces-draw-once)
+  glass.renderOrder = 1;
+  g.add(glass);
+  g.traverse((m) => { m.userData.noCameraFade = true; });   // counter clutter stays opaque (apartment.js OPAQUE_COUNTER)
+  return g;
+}
+
+// Shoes lined up by the front door, on the floor against the end wall to the left of it as you come in (Chan: two or three pairs of really realistic shoes): white canvas sneakers, tan lace-up boots, blue slides,
+// heels to the end wall and toes out into the hallway, a little careless. Built on the hall sideboard's baked piece, which stays as it is. Two draws (fabric
+// and leather, each with its own fine tiling texture); about 5,500 triangles for the six shoes, more than a piece's
+// usual 3,000 because Chan asked for them to look really real up close, and it is one small corner of one room.
+// A shoe is made in metres, heel at x 0, toe at +x: a serrated rubber outsole and a midsole slab, an upper lofted over
+// them (smooth-shaded, creased across the toe box, scuffed and dirty at the foot, toe cap and heel counter),
+// a padded collar round the opening, a tongue, eyelets and criss-crossed laces with a bow; boots add a shaft, brass
+// hooks, a pull loop and a heel block. The whole shoe is then bent up at the toe (the toe spring).
+function buildEntryShoes(box, { baked }) {
+  keepBaked(baked, () => false);
+  const L = 0.29, W = 0.047, OUT = 0.011, SOLE = 0.032, DIRT = new THREE.Color(0x7d7462);
+  const clamp01 = (t) => Math.max(0, Math.min(1, t)), sstep = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
+  const width = (u) => {   // half width along the foot (0 heel to 1 toe): round heel, widest at the ball, round toe
+    if (u < 0.16) return W * 0.72 * Math.sqrt(Math.max(0, 1 - ((0.16 - u) / 0.16) ** 2)) + 0.002;
+    if (u < 0.7) return W * (0.72 + 0.28 * sstep((u - 0.16) / 0.54));
+    return W * Math.sqrt(Math.max(0, 1 - ((u - 0.7) / 0.3) ** 2));
+  };
+  const noUv = (geo) => (geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)), geo);
+  // a slab with the foot's outline: y0 up h, grown by `grow`; `serrate` scallops the edge (rubber lugs)
+  const slab = (hex, y0, h, grow = 0, serrate = 0) => {
+    const N = 12, sh = new THREE.Shape(), pts = [], g = (i) => grow + (serrate && i % 2 ? serrate : 0);
+    for (let i = 0; i <= N; i++) pts.push([L * i / N, width(i / N) + g(i)]);
+    for (let i = N - 1; i >= 1; i--) pts.push([L * i / N, -width(i / N) - g(i)]);
+    pts.forEach(([x, z], i) => (i ? sh.lineTo(x, z) : sh.moveTo(x, z)));
+    const bt = Math.min(0.002, h / 3);
+    return paint(new THREE.ExtrudeGeometry(sh, { depth: h - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bt, bevelSegments: 1, curveSegments: 1 })
+      .rotateX(Math.PI / 2).translate(0, y0 + h - bt, 0), hex);
+  };
+  // the upper, lofted over the sole: height hf(u), colour(u, up, across) per vertex; hole = [i0, i1, j0, j1] leaves the foot opening
+  const upper = (hf, colour, { hole = null, st = 12, sg = 9, crease = 0 } = {}) => {
+    const pos = [], col = [], idx = [], c = new THREE.Color();
+    for (let i = 0; i <= st; i++) {
+      const u = i / st, w = width(u) * 0.96, h = hf(u);
+      const cr = crease * sstep((u - 0.5) / 0.1) * (1 - sstep((u - 0.78) / 0.08)) * Math.max(0, Math.sin(u * 46));   // folds across the toe box
+      for (let j = 0; j <= sg; j++) {
+        const a = j / sg * Math.PI, sa = Math.sin(a), ca = Math.cos(a), y = SOLE + h * sa ** 0.8 * (i === 0 || i === st ? 0.55 : 1) - 0.003 * cr * sa;
+        pos.push(L * u, y, w * ca);
+        c.set(colour(u, sa, ca)).multiplyScalar((0.95 + 0.06 * (((i * 7 + j * 13) % 5) / 4)) * (1 - 0.12 * cr)).lerp(DIRT, 0.32 * clamp01(1 - (y - SOLE) / 0.014));   // wear: creases and the foot's edge darker
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < st; i++) for (let j = 0; j < sg; j++) {
+      if (hole && i >= hole[0] && i < hole[1] && j >= hole[2] && j < hole[3]) continue;
+      const a = i * (sg + 1) + j, b = a + 1, d = a + sg + 1, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();   // smooth, while it is still indexed
+    return noUv(g.toNonIndexed());
+  };
+  // a tube round a vertical axis at (cx, 0): rings of [y, rx, rz]; `fold` ripples it (the leather bunching at the ankle)
+  const tube = (cx, rings, hex, fold = 0, N = 12) => {
+    const pos = [], idx = [];
+    rings.forEach(([y, rx, rz], r) => { for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, k = 1 + fold * Math.sin(y * 170) * Math.max(0, Math.cos(t)); pos.push(cx + rx * k * Math.cos(t), y, rz * k * Math.sin(t)); } });
+    for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < N; i++) { const a = r * N + i, b = r * N + (i + 1) % N, c2 = a + N, d = b + N; idx.push(a, c2, b, b, c2, d); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return paint(noUv(g.toNonIndexed()), hex);
+  };
+  const eyelet = (p, hex) => paint(new THREE.CircleGeometry(0.0034, 6).rotateX(-Math.PI / 2).translate(p.x, p.y + 0.0008, p.z), hex);
+  const rod = (a, b, hex, r = 0.0022) => paint(taper(a, b, r, r, 4), hex);
+  // criss-cross laces between rows of left/right points [[left, right], ...]
+  const cross = (rows, hex) => {
+    const out = [];
+    for (let k = 0; k < rows.length - 1; k++) {
+      out.push(rod(rows[k][0], rows[k + 1][1], hex), rod(rows[k][1].clone().add(V(0, 0.0014, 0)), rows[k + 1][0].clone().add(V(0, 0.0014, 0)), hex));
+    }
+    return out;
+  };
+  const bow = (p, hex) => {   // two loops and two tails
+    const out = [];
+    for (const s of [-1, 1]) {
+      out.push(paint(new THREE.TorusGeometry(0.0105, 0.0017, 3, 7).rotateX(Math.PI / 2).scale(1, 1, 0.7).translate(p.x + 0.006, p.y + 0.004, p.z + s * 0.011), hex));
+      out.push(rod(V(p.x, p.y + 0.002, p.z + s * 0.002), V(p.x + 0.02, p.y - 0.002, p.z + s * 0.02), hex, 0.0018));
+    }
+    return out;
+  };
+  const shoes = {
+    sneaker() {
+      const hf = (u) => 0.034 + 0.054 * Math.sin(Math.PI * Math.min(1, u * 1.12)) ** 1.2 * (1 - u * 0.3) + (u < 0.3 ? 0.014 : 0);
+      const surf = (u, z) => { const w = width(u) * 0.96, a = Math.acos(Math.max(-1, Math.min(1, z / w))); return SOLE + hf(u) * Math.sin(a) ** 0.8; };
+      const pt = (u, s) => V(L * u, surf(u, s * 0.0205) + 0.0014, s * 0.0205);
+      const rows = [0.4, 0.47, 0.54, 0.61, 0.68].map((u) => [pt(u, -1), pt(u, 1)]);
+      return [slab(0xc9a86a, 0, OUT, 0.0006, 0.0022), slab(0xf2f0ea, OUT - 0.001, SOLE - OUT + 0.001),
+        upper(hf, (u, top, side) => (u > 0.85 ? 0xe4e1d8 : u < 0.12 ? 0x4a7fb5 : (Math.abs(side) > 0.62 && u > 0.3 && u < 0.64 ? 0x4a7fb5 : 0xeeebe4)), { hole: [1, 4, 3, 7], crease: 1 }),
+        paint(new THREE.TorusGeometry(0.034, 0.0072, 4, 10).rotateX(Math.PI / 2).scale(1.06, 1, 0.9).translate(L * 0.19, SOLE + hf(0.19) * 0.99, 0), 0xd9d6cf),   // the padded collar
+        paint(new THREE.CylinderGeometry(0.028, 0.026, 0.002, 10).translate(L * 0.19, SOLE + 0.04, 0), 0x16181b),                                           // the dark inside
+        paint(new RoundedBoxGeometry(0.07, 0.004, 0.036, 1, 0.0015).rotateZ(-0.3).translate(L * 0.37, surf(0.37, 0) + 0.007, 0), 0xf3f1eb),                   // the tongue
+        paint(new THREE.BoxGeometry(0.012, 0.022, 0.028).translate(0.004, SOLE + 0.052, 0), 0x2f5d8a),                                                      // the heel tab
+        ...rows.flat().map((p) => eyelet(p, 0x9097a0)), ...cross(rows, 0xf7f5ef), ...bow(rows[4][0].clone().lerp(rows[4][1], 0.5).add(V(0.012, 0, 0)), 0xf7f5ef)];
+    },
+    boot() {
+      const hf = (u) => 0.05 + 0.045 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.1 + (u < 0.3 ? 0.012 : 0);
+      const surf = (u, z) => { const w = width(u) * 0.96, a = Math.acos(Math.max(-1, Math.min(1, z / w))); return SOLE + hf(u) * Math.sin(a) ** 0.8; };
+      const cx = L * 0.2, top = SOLE + 0.17, LEATHER = 0x7b4a28;
+      const shaftR = (y) => [0.047 - 0.003 * clamp01((y - SOLE - 0.05) / 0.12), 0.036 + 0.002 * clamp01((y - SOLE - 0.05) / 0.12)];
+      const rings = [0.05, 0.09, 0.13, 0.17].map((d) => [SOLE + d, ...shaftR(SOLE + d)]);
+      const foot = [0.42, 0.5, 0.58].map((u) => [V(L * u, surf(u, -0.02) + 0.0014, -0.02), V(L * u, surf(u, 0.02) + 0.0014, 0.02)]);
+      const shaftRows = [0.085, 0.11, 0.135, 0.16].map((d) => { const y = SOLE + d, [rx, rz] = shaftR(y), fx = (z) => cx + rx * Math.sqrt(Math.max(0, 1 - (z / rz) ** 2)) + 0.001; return [V(fx(-0.019), y, -0.019), V(fx(0.019), y, 0.019)]; });
+      const rows = [...foot, ...shaftRows];
+      const hooks = shaftRows.flat().map((p) => paint(new THREE.CylinderGeometry(0.0028, 0.0028, 0.005, 5).rotateZ(Math.PI / 2).translate(p.x + 0.002, p.y, p.z), 0xb58e4a));
+      return [slab(0x1d1b19, 0, OUT, 0, 0.003), slab(0xb98d55, OUT - 0.001, SOLE - OUT + 0.001, 0.0015),
+        upper(hf, (u) => (u > 0.82 ? 0x6d4322 : LEATHER), { crease: 1.4 }),
+        tube(cx, rings, LEATHER, 0.02),
+        paint(new THREE.TorusGeometry(0.04, 0.0065, 4, 12).rotateX(Math.PI / 2).scale(1.12, 1, 0.92).translate(cx, top, 0), 0x4a2d18),               // the padded cuff
+        paint(new THREE.CylinderGeometry(0.036, 0.036, 0.002, 10).scale(1.1, 1, 0.9).translate(cx, top - 0.012, 0), 0x1f1612),                       // inside
+        paint(new THREE.TorusGeometry(0.012, 0.0025, 3, 6, Math.PI).translate(cx - 0.047, top - 0.004, 0), 0x3a2414),                                // the pull loop
+        paint(new RoundedBoxGeometry(0.06, 0.026, 0.07, 1, 0.005).translate(0.035, 0.013, 0), 0x251810),                                              // the heel block
+        ...foot.flat().map((p) => eyelet(p, 0xb58e4a)), ...hooks, ...cross(rows, 0xe2d8c0)];
+    },
+    slide() {
+      const FB = OUT + 0.014, band = [], bpos = [], bidx = [];
+      for (const [u, k] of [[0.5, 0], [0.67, 1]]) for (const [dr, dh] of [[0, 0], [-0.004, -0.0035]]) for (let i = 0; i <= 8; i++) {   // outer and inner layers of the strap
+        const a = i / 8 * Math.PI, r = width(u) * 0.97 + dr;
+        bpos.push(L * u, FB - 0.002 + Math.sin(a) * (0.034 - k * 0.005 + dh), Math.cos(a) * r);
+      }
+      for (let layer = 0; layer < 2; layer++) for (let i = 0; i < 8; i++) { const a = layer * 9 + i, b = a + 1, c2 = a + 18, d = c2 + 1; bidx.push(a, c2, b, b, c2, d); }
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3));
+      bg.setIndex(bidx);
+      bg.computeVertexNormals();
+      band.push(paint(noUv(bg.toNonIndexed()), 0x4f95d6));
+      const print = (u, rx, rz) => paint(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(L * u, FB + 0.0004, 0), 0x2f3237);   // worn footprints
+      return [slab(0xeceae5, 0, OUT, 0, 0.0018), slab(0x3f434a, OUT - 0.001, 0.015, -0.0015),
+        print(0.2, 0.026, 0.03), print(0.8, 0.034, 0.034), ...band];
+    },
+  };
+  // the toe spring (the sole curves up under the toes), then a tiling texture projected along the dominant normal
+  const finish = (geo, spring) => {
+    const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      p.setY(i, p.getY(i) + spring * sstep((p.getX(i) / L - 0.6) / 0.4) ** 1.5);
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      if (ay >= ax && ay >= az) uv.setXY(i, x * 33, z * 33); else if (ax >= az) uv.setXY(i, z * 33, y * 33); else uv.setXY(i, x * 33, y * 33);
+    }
+    return geo;
+  };
+  const texture = (weave) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), img = x.createImageData(128, 128);
+    for (let i = 0; i < 128 * 128; i++) {
+      const px = i % 128, py = (i / 128) | 0, h = ((px * 374761393 + py * 668265263) >>> 0) % 97 / 97;
+      let v = 0.9 + 0.1 * h;
+      if (weave) { if (((px >> 1) + (py >> 1)) % 2) v *= 0.94; if (px % 4 === 0 || py % 4 === 0) v *= 0.9; } else if (((px * 7 + py * 13) % 11) < 2) v *= 0.8;
+      img.data.set([v * 255, v * 255, v * 255, 255], i * 4);
+    }
+    x.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  // [kind, x along the wall, yaw of the pair]: heels to the end wall left of the front door, toes out into the hallway (-z),
+  // each pair two shoes a little apart and not quite alike
+  const pairs = [['sneaker', 3.52, 0.08], ['slide', 3.1, -0.05], ['boot', 2.84, 0.07]];   // a gap where the hall's 1 on 1 spot (2.95, 8.3) aims its attacks (act2/room-whipper)
+  const fabric = [], leather = [], floor = box.min.y + 0.001, WALL = 8.98;
+  pairs.forEach(([kind, x, yaw], pi) => {
+    for (const side of [-1, 1]) {
+      const sh = finish(merge(shoes[kind]()), kind === 'boot' ? 0.01 : 0.016), tweak = side * (0.03 + pi * 0.01);
+      sh.translate(-L / 2, 0, 0).rotateY(Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * (pi ? 0.058 : 0.052), floor, WALL - L / 2 - (pi ? 0.012 : 0.004) - (side > 0 ? (pi ? 0.025 : 0.008) : 0));   // the sneakers snug to the wall: the cream whipper Elite stands at (3.3, 8.62) beside their toes
+      (kind === 'boot' ? leather : fabric).push(sh);
+    }
+  });
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(fabric), std({ roughness: 0.85, map: texture(true), side: THREE.DoubleSide })),
+    new THREE.Mesh(merge(leather), std({ roughness: 0.55, map: texture(false), side: THREE.DoubleSide })));
+  return g;
+}
+
+
+
 
 // A plant in one draw: pot, soil, stems and leaves merged (indexed, so the vertices stay shared), one glossy double-sided material.
 // Each vertex gets its sway weight (the `ambient` attribute the room's wind reads, ambient.js sway): 0 for the rigid parts (a geometry
@@ -1994,6 +2239,9 @@ const BUILDERS = [
   ['Keyboard and mouse', buildKeyboard],
   ['Bottle sterilizer', buildSterilizer],
   ['Humidifier', buildHumidifier],
+  ['Blender', buildBlender],
+  ['Fluted sideboard', buildEntryShoes],   // the hall sideboard stays as it is; the shoes stand on the floor beside it
+  ['Spice carousel', gone],         // act 1 (and 4): the silver stack of cans beside the blender, which read as nothing (Chan)
   ['Standing desk', buildDeskPower],
   ['Gear by the end wall', gone],   // act 2's hall: two black blocks and a brown slab beside the stroller (Chan, Dec 10)
   ['Poster', gone],                 // the flat leaf-print rectangle standing under the desk (Chan, Dec 10)

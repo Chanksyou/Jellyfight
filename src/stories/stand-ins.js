@@ -253,6 +253,46 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
   },
 });
 
+// Chan: the silver stack of cans by the blender read as nothing (gone), and the blender is a Vitamix 5200
+for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s counter has no silver spice carousel (hidden, not solid), and its blender is a Vitamix: a black base and a tall clear jar with a handle, at most 3,000 triangles in 2 draws, standing on the counter in the old blender's bay below the wall cabinets, never fading for the camera. The baked blender is hidden and not solid.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, baked = (n) => app.children.find((o) => o.name === n);
+    const old = baked('Blender'), made = standIns().find((o) => o.name === 'Blender'), cans = baked('Spice_carousel');
+    const hiddenAndSoft = (o) => { let solid = 0; o.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid++; }); return !!o && !o.visible && solid === 0; };
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3(), h = b.max.y - b.min.y;
+    const oldBox = old ? new THREE.Box3().setFromObject(old, true) : new THREE.Box3();
+    const inBay = b.min.x >= oldBox.min.x - 0.03 && b.max.x <= oldBox.max.x + 0.03 && b.min.z >= oldBox.min.z - 0.03 && b.max.z <= oldBox.max.z + 0.03;
+    let fades = 0; made?.traverse((m) => { if (m.isMesh && !m.userData.noCameraFade) fades++; });
+    return ok(hiddenAndSoft(old) && hiddenAndSoft(cans) && !!made && t.n > 0 && t.n <= 3000 && t.draws === 2 && h > 0.38 && h < 0.46 && Math.abs(b.min.y - oldBox.min.y) < 0.01 && inBay && fades === 0,
+      { ...t, h: +h.toFixed(3), inBay, fades, oldHidden: hiddenAndSoft(old), cansHidden: hiddenAndSoft(cans) });
+  },
+});
+
+// Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, beside the fluted sideboard
+for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor against the end wall to the left of the front door (as you come in), toes out into the hallway: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door's wall, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const side = app.children.find((o) => o.name === 'Fluted_sideboard'), made = standIns().find((o) => o.name === 'Fluted_sideboard');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3();
+    const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3();
+    let solid = 0, shown = 0; side?.traverse((m) => { if (m.isMesh) { if (m.visible) shown++; if (!m.userData.noCollide) solid++; } });
+    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < 9.0 && b.min.z > 8.55 && b.max.x < 3.64 && b.min.x > 2.7;   // against the end wall, clear of act 2's hall treasure spot at (2.9, 8.4)
+    const c = b.getCenter(V());
+    tp(c.x, 0.05, c.z - 0.5); step(2);   // the world checks what's near the jelly
+    const len = b.max.z - b.min.z;
+    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.65,
+      { ...t, clear, len: +len.toFixed(3), shown, solid, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
+  },
+});
+
 // the plants: a stand-in drawn at the plant's place, the baked (or prop) one hidden, a real shape in at most 3 draws and 9,000 triangles
 const plantsHere = (names) => {
   const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
