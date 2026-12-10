@@ -1104,34 +1104,56 @@ const taper = (a, b, ra, rb, seg = 12) => {
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// The glass coffee table's wooden frame, joined like a real one: four splayed, tapered legs pegged into an
-// apron under the glass top, and a lower rail frame the glass shelf rests on. The baked glass, card and pen
-// stay; its frame (whose legs met their rails at odd angles) and two stray balls on the glass go.
+// The glass coffee table, after Chan's photo: a dark espresso base with an angled V of legs at each end (they
+// meet in a block under the glass and splay out to the floor to either side), a rail along each side under the
+// glass, and a shallow wooden sling shelf between the two Vs that the book stack sits in. The glass top keeps
+// its baked look and gains a thin green edge band round its outline. The baked card and pen stay; its old
+// frame, glass shelf and two stray balls go. Everything stays where the baked table stood (top and shelf heights,
+// footprint), so the vent landing, the bug floor map and the books are unchanged.
 function buildCoffeeTable(box, { baked }) {
   const top = part(baked, 1), shelf = part(baked, 2);
   const tb = new THREE.Box3().setFromObject(top), sb = new THREE.Box3().setFromObject(shelf);
-  const cx = (sb.min.x + sb.max.x) / 2, cz = (sb.min.z + sb.max.z) / 2, TY = tb.min.y, SY = sb.min.y;
-  const hxs = (sb.max.x - sb.min.x) / 2 + 0.012, hzs = (sb.max.z - sb.min.z) / 2 + 0.012, SPLAY = 0.06;
-  const off = (y) => -SPLAY * (y - SY) / TY;   // a leg's offset from its line through the shelf corner: out at the floor, in at the top
-  const WOOD = 0x8a5634, parts = [];
-  const grain = (geo) => shade(paint(geo, WOOD), (x, y, z) => 0.88 + 0.12 * Math.sin((x + z) * 220 + Math.sin(y * 90) * 2.5));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const p = (y) => V(cx + sx * (hxs + off(y)), y, cz + sz * (hzs + off(y)));
-    parts.push(grain(taper(p(TY), p(0.004), 0.016, 0.01)));
-    parts.push(paint(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 12).translate(p(0).x, 0.002, p(0).z), 0x2a1a10));   // a felt foot, inside the leg's end (no ledge for a bug to sit on)
+  const cx = (tb.min.x + tb.max.x) / 2, cz = (tb.min.z + tb.max.z) / 2, TY = tb.min.y, SH = sb.max.y - 0.006;   // the glass's underside; the shelf's top (the books' floor)
+  const WOOD = 0x2a1a13, parts = [];
+  const grain = (geo) => shade(paint(geo, WOOD), (x, y, z) => 0.84 + 0.16 * Math.sin((x * 0.6 + z) * 260 + Math.sin(y * 70) * 2.5));
+  // a leg: a four-sided blade that narrows toward the floor
+  const blade = (a, b, ra, rb) => {
+    const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(rb, ra, d.length(), 4).rotateY(Math.PI / 4).scale(1.3, 1, 0.8);
+    return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  };
+  const AX = 0.55, FX = 0.63, FZ = 0.5, BH = 0.07;   // the V's apex and foot offsets from the table's middle; the block's height
+  for (const ex of [-1, 1]) {
+    for (const sz of [-1, 1]) parts.push(grain(blade(V(cx + ex * AX, TY - BH / 2, cz), V(cx + ex * FX, -0.006, cz + sz * FZ), 0.036, 0.021)));
+    parts.push(grain(new RoundedBoxGeometry(0.1, BH, 0.17, 1, 0.01).translate(cx + ex * AX, TY - BH / 2, cz)));   // where the two legs meet, under the glass
   }
-  // the apron: four rails just under the glass, ends meeting the legs' tops
-  const ax = hxs + off(TY), az = hzs + off(TY), AH = 0.032, AT = 0.02;
-  parts.push(grain(new THREE.BoxGeometry(2 * ax, AH, AT).translate(cx, TY - AH / 2, cz - az)), grain(new THREE.BoxGeometry(2 * ax, AH, AT).translate(cx, TY - AH / 2, cz + az)));
-  parts.push(grain(new THREE.BoxGeometry(AT, AH, 2 * az).translate(cx - ax, TY - AH / 2, cz)), grain(new THREE.BoxGeometry(AT, AH, 2 * az).translate(cx + ax, TY - AH / 2, cz)));
-  // the shelf's rails: round the glass shelf's edges, as thick as the glass, leg to leg (nothing lower: a small
-  // bug's room under the shelf is the baked one, and its floor map with it)
-  const RH = sb.max.y - SY, RT = 0.024, RY = (SY + sb.max.y) / 2, rx = hxs - 0.012 + RT / 2, rz = hzs - 0.012 + RT / 2;
-  parts.push(grain(new THREE.BoxGeometry(2 * rx + RT, RH, RT).translate(cx, RY, cz - rz)), grain(new THREE.BoxGeometry(2 * rx + RT, RH, RT).translate(cx, RY, cz + rz)));
-  parts.push(grain(new THREE.BoxGeometry(RT, RH, 2 * rz).translate(cx - rx, RY, cz)), grain(new THREE.BoxGeometry(RT, RH, 2 * rz).translate(cx + rx, RY, cz)));
+  // the rails along each long side, apex block to apex block
+  for (const sz of [-1, 1]) parts.push(grain(new RoundedBoxGeometry(2 * AX, 0.034, 0.03, 1, 0.006).translate(cx, TY - 0.017, cz + sz * 0.37)));
+  // the sling: a plate between the Vs with a low lip along each long side
+  const PL = 0.595, PW = 0.33;
+  parts.push(grain(new RoundedBoxGeometry(2 * PL, 0.012, 2 * PW, 2, 0.005).translate(cx, SH - 0.006, cz)));
+  for (const sz of [-1, 1]) parts.push(grain(new RoundedBoxGeometry(2 * PL - 0.12, 0.034, 0.012, 1, 0.004).translate(cx, SH + 0.017, cz + sz * (PW - 0.006))));
+  // the glass's edge: a thin green band standing round the top's outline (its convex hull, from the baked vertices)
+  top.updateWorldMatrix(true, false);
+  const p = top.geometry.attributes.position, v = new THREE.Vector3(), pts = [];
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(top.matrixWorld); if (v.y > tb.max.y - 0.003) pts.push([v.x, v.z]); }
+  pts.sort((m, n) => m[0] - n[0] || m[1] - n[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const chain = (list) => { const h = []; for (const q of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; };
+  const hull = [...chain(pts), ...chain(pts.slice().reverse())];   // monotone chain: lower, then upper
+  const y0 = tb.min.y - 0.0005, y1 = tb.max.y + 0.0005, band = [], pos = [];
+  const mid = [cx, cz];
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i], b = hull[(i + 1) % hull.length];
+    const out = (q) => { const dx = q[0] - mid[0], dz = q[1] - mid[1], l = Math.hypot(dx, dz) || 1; return [q[0] + dx / l * 0.0008, q[1] + dz / l * 0.0008]; };
+    const A = out(a), B = out(b);
+    pos.push(A[0], y0, A[1], B[0], y0, B[1], B[0], y1, B[1], A[0], y0, A[1], B[0], y1, B[1], A[0], y1, A[1]);
+  }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.computeVertexNormals();
+  const rim = shade(paint(bg, 0x4f9a7c), (x, y, z) => 0.85 + 0.15 * Math.sin((x + z) * 90));
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.5 })));
-  keepBaked(baked, (c) => c === part(baked, 5) || c === part(baked, 6));
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.42 })));
+  g.add(new THREE.Mesh(merge([rim]), std({ roughness: 0.2, side: THREE.DoubleSide })));
+  keepBaked(baked, (c) => c === part(baked, 2) || c === part(baked, 5) || c === part(baked, 6));
   return g;
 }
 

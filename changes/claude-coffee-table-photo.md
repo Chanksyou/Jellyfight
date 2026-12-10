@@ -1,0 +1,1 @@
+rebuilds the living-room coffee table (acts 1 and 4) after Chan's photo: an espresso base with a V of angled legs at each end, a wooden sling shelf the books sit on, and a thin green edge round the glass top.

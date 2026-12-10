@@ -153,14 +153,14 @@ story('dressing/desk-corner-is-detailed-in-act-4', {
 });
 
 story('dressing/living-room-clutter-is-detailed', {
-  about: "Chan's living-room fixes: the coffee table keeps its glass, card and pen with a joined wooden frame and no stray balls; the play gym keeps its mat and arches, its flat slab and eggs give way to a hanging elephant, lion, giraffe and leaf card; the media console's stray shelf blocks become game cases and a remote; the game console, lighter cup and toilet paper roll are detailed (small props, under 1,200 triangles). Each under 3,000 triangles in at most 2 draws, hidden parts not solid.",
+  about: "Chan's living-room fixes: the coffee table keeps its glass top, card and pen with an espresso V-legged base and sling shelf (its glass shelf, old frame and stray balls give way); the play gym keeps its mat and arches, its flat slab and eggs give way to a hanging elephant, lion, giraffe and leaf card; the media console's stray shelf blocks become game cases and a remote; the game console, lighter cup and toilet paper roll are detailed (small props, under 1,200 triangles). Each under 3,000 triangles in at most 2 draws, hidden parts not solid.",
   setup() { fresh({ elites: false }); },
   play() {
     const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
     const out = {}, bad = [];
     const solidHidden = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh && !m.visible && !m.userData.noCollide) n++; }); return n; };
     const shown = (o) => o.children.filter((m) => m.isMesh && m.visible).map((m) => m.name.split('_').pop()).join('');
-    const want = { Glass_coffee_table: '1234', Baby_play_gym: '134', Media_console: '467', Game_console: '3' };
+    const want = { Glass_coffee_table: '134', Baby_play_gym: '134', Media_console: '467', Game_console: '3' };
     for (const name of ['Glass_coffee_table', 'Baby_play_gym', 'Media_console', 'Game_console', 'Lighter_holder', 'Shell_116']) {
       const made = standIns().find((o) => o.name === name), t = made ? tris(made) : { n: 0, draws: 0 };
       const baked = name === 'Shell_116' ? app.getObjectByName(name) : app.children.find((o) => o.name === name);
@@ -199,5 +199,26 @@ story('dressing/pet-fountain-runs-act-4', {
     const made = standIns().find((o) => o.name === 'Pet_corner');
     const water = made ? made.children.filter((m) => m.isMesh && m.material.transparent && m.material.userData.ownShader) : [];
     return ok(!!made && water.length === 1, { made: !!made, water: water.length });
+  },
+});
+
+// Chan's photo of the coffee table: V legs at each end, a wooden sling shelf the books sit on, a green glass edge
+for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s coffee table is the one in Chan's photo: a glass top with a thin green edge band over an espresso base (a V of legs at each end, a rail each side) and a wooden sling shelf at the old glass shelf's height. It is at most 3,000 triangles in 2 draws, the book stack sits on the shelf (the jelly can stand on the books, the shelf and the glass top), and the old glass shelf and frame are hidden and not solid.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Glass_coffee_table'), made = standIns().find((o) => o.name === 'Glass_coffee_table');
+    const books = standIns().find((o) => o.name === 'Book_stack');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    tp(1.6, 0.05, 2.3); step(2);   // the world checks what's near the jelly
+    const at = (x, y, z) => run.world.cast(V(x, y, z), V(0, -1, 0), 2)?.point.y ?? -1;
+    const glass = at(1.6, 1, 2.4), shelf = at(1.5, 0.4, 2.65), stack = at(2.0, 0.4, 2.4);   // down onto the glass; down from under it onto the shelf and onto the books
+    const solidHidden = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh && !m.visible && !m.userData.noCollide) n++; }); return n; };
+    const shown = baked ? baked.children.filter((m) => m.isMesh && m.visible).map((m) => m.name.split('_').pop()).join('') : '';
+    return ok(!!baked && !!made && !!books && t.n > 0 && t.n <= 3000 && t.draws <= 2 && shown === '134' && !solidHidden(baked)
+      && Math.abs(glass - 0.46) < 0.01 && Math.abs(shelf - 0.168) < 0.01 && stack > 0.25,
+    { ...t, shown, glass: +glass.toFixed(3), shelf: +shelf.toFixed(3), stack: +stack.toFixed(3) });
   },
 });
