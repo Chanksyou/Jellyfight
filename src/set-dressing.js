@@ -986,6 +986,72 @@ function buildKeyboard(box, { baked }) {
   g.add(new THREE.Mesh(merge(matte), std({ roughness: 0.6 })), new THREE.Mesh(merge(metal), std({ roughness: 0.35, metalness: 0.7 })));
   return g;
 }
+// The bottle sterilizer on the bathroom rack (act 2): a white base with its controls on the room side (+x: a dial,
+// two buttons, a lit dot), a frosted chamber with three bottles standing in it, and the blue see-through lid
+// with a carry handle. Two draws: the opaque parts and the see-through ones.
+function buildSterilizer(box) {
+  const { min, max } = box, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, W = max.x - min.x - 0.004, D = max.z - min.z - 0.004;
+  const lathe = (pts, seg = 16) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const solid = [
+    paint(new RoundedBoxGeometry(W, 0.085, D, 2, 0.03).translate(cx, y0 + 0.0425, cz), 0xe8e8e4),
+    paint(new RoundedBoxGeometry(W - 0.02, 0.012, D - 0.02, 1, 0.005).translate(cx, y0 + 0.088, cz), 0xc9ccce),               // the heating plate's rim
+    paint(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 16).rotateZ(Math.PI / 2).translate(max.x + 0.004, y0 + 0.045, cz - 0.03), 0xb9bdc1),   // dial
+    paint(new THREE.BoxGeometry(0.004, 0.004, 0.012).translate(max.x + 0.011, y0 + 0.056, cz - 0.03), 0x55595e),
+    paint(new THREE.SphereGeometry(0.004, 8, 4).translate(max.x - 0.002, y0 + 0.06, cz + 0.045), 0x6fd08c),                    // lit dot
+  ];
+  for (const dz of [0.02, 0.045]) solid.push(paint(new RoundedBoxGeometry(0.006, 0.012, 0.018, 1, 0.003).translate(max.x - 0.001, y0 + 0.035, cz + dz), 0xd3d6d8));
+  // three bottles in the chamber: body, collar, teat
+  for (const [dx, dz] of [[-0.055, -0.05], [0.04, -0.045], [-0.01, 0.055]]) {
+    const bx = cx + dx, bz = cz + dz, b0 = y0 + 0.094;
+    solid.push(paint(lathe([[0, 0], [0.026, 0], [0.03, 0.01], [0.03, 0.1], [0.026, 0.12], [0, 0.12]]).translate(bx, b0, bz), 0xf4f1ea));
+    solid.push(paint(new THREE.CylinderGeometry(0.024, 0.026, 0.022, 16).translate(bx, b0 + 0.131, bz), 0x7fb0d8));
+    solid.push(paint(lathe([[0, 0], [0.012, 0], [0.01, 0.015], [0.006, 0.03], [0, 0.034]], 10).translate(bx, b0 + 0.142, bz), 0xe6c79a));
+  }
+  const clear = [
+    paint(new RoundedBoxGeometry(W - 0.01, 0.19, D - 0.01, 2, 0.025).translate(cx, y0 + 0.09 + 0.095, cz), 0xf2f4f5),       // frosted chamber
+    paint(new RoundedBoxGeometry(W - 0.014, 0.07, D - 0.014, 3, 0.03).translate(cx, y0 + 0.28 + 0.035, cz), 0x80a8ce),     // lid
+    paint(new THREE.TorusGeometry(0.04, 0.007, 6, 16, Math.PI).translate(cx, y0 + 0.35, cz), 0x6d95bd),                     // handle
+  ];
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(solid), std({ roughness: 0.35 })));
+  const glass = new THREE.Mesh(merge(clear), std({ roughness: 0.2, transparent: true, opacity: 0.5, depthWrite: false }));
+  glass.renderOrder = 1;
+  g.add(glass);
+  return g;
+}
+
+// The nursery humidifier on the dresser top (act 3): a cool-mist tower: a white base with a lit dial on its front
+// (-z, the room) and a soft blue ring, a see-through tank showing its water a little over half full, a white
+// shoulder up to the mist cap. The cap and the jars beside it are the baked piece's own (one painted mesh), kept
+// where they are. Two draws: the opaque parts and the tank.
+function buildHumidifier(box, { baked }) {
+  // the humidifier is the baked body: the untextured mesh painted one colour (the jars and its top cap are a painted mesh)
+  const bodyMesh = baked.children.find((c) => c.isMesh && !c.material.map && !c.geometry.attributes.color);
+  const body = bodyMesh ? { c: bodyMesh, b: new THREE.Box3().setFromObject(bodyMesh) } : { b: box };
+  const { min, max } = body.b, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, H = max.y - min.y, R = Math.min(max.x - min.x, max.z - min.z) / 2;
+  const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const solid = [
+    paint(lathe([[0, 0], [R * 0.96, 0], [R, 0.01], [R, 0.07], [R * 0.97, 0.075], [0, 0.075]]).translate(cx, y0, cz), 0xeeeeea),                           // base
+    paint(new THREE.TorusGeometry(R * 0.98, 0.003, 4, 28).rotateX(Math.PI / 2).translate(cx, y0 + 0.02, cz), 0x8fc8e8),                                  // blue ring
+    paint(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 18).rotateX(Math.PI / 2).translate(cx, y0 + 0.042, min.z + R - R * 0.98 - 0.003), 0xc5c9cc),      // dial
+    paint(new THREE.SphereGeometry(0.0035, 8, 4).translate(cx + 0.035, y0 + 0.05, min.z + R - R * 0.96 - 0.002), 0x7fd6ff),                             // lit dot
+    paint(new THREE.CylinderGeometry(R * 0.86, R * 0.82, H * 0.5 * 0.55, 28).translate(cx, y0 + 0.075 + H * 0.5 * 0.55 / 2, cz), 0xb8d8e6),               // the water, seen through the tank
+    paint(lathe([[R * 0.95, 0], [R * 0.95, 0.02], [R * 0.75, 0.045], [R * 0.32, 0.055], [0, 0.055]]).translate(cx, max.y - 0.055, cz), 0xf2f2ee),          // shoulder
+  ];
+  const tank = paint(new THREE.CylinderGeometry(R * 0.95, R * 0.95, H - 0.075 - 0.055, 28, 1, true).translate(cx, y0 + 0.075 + (H - 0.13) / 2, cz), 0xd6eaf2);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(solid), std({ roughness: 0.4 })));
+  const glass = new THREE.Mesh(tank, std({ roughness: 0.15, transparent: true, opacity: 0.4, depthWrite: false }));
+  glass.renderOrder = 1;
+  g.add(glass);
+  // the cap and the jars stay the baked piece's own (shown again, with only the humidifier body hidden)
+  baked.visible = true;
+  for (const c of baked.children) if (c.isMesh) { const keep = c !== body.c && !c.material.map; c.visible = keep; c.userData.noCollide = !keep; }
+  return g;
+}
+
+// a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
+const gone = () => new THREE.Group();
 
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
@@ -1012,6 +1078,10 @@ const BUILDERS = [
   ['Headphones', buildHeadphones],
   ['Ultrawide monitor', buildMonitorStand],
   ['Keyboard and mouse', buildKeyboard],
+  ['Bottle sterilizer', buildSterilizer],
+  ['Humidifier', buildHumidifier],
+  ['Gold ring', gone],              // act 2: a wooden-looking ring stuck through the sterilizer
+  ['Washcloths', gone],             // act 2: flat blobs beside the sterilizer
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
