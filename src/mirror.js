@@ -141,7 +141,8 @@ export class FloorMirror {
   }
 
   ensureTarget(q) {
-    const size = this.size[q], samples = this.samples[q];
+    // sharper or softer with the picture's own pixel ratio, up to 1 (the frame governor's, src/pacing.js), in powers of two
+    const f = Math.min(1, this.gfx.renderer.getPixelRatio()), size = Math.max(64, 2 ** Math.round(Math.log2(this.size[q] * f))), samples = this.samples[q];
     if (this.target && this.target.width === size && this.target.samples === samples) return this.target;
     this.target?.dispose();
     this.target = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples });

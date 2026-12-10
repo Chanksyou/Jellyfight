@@ -1981,7 +1981,7 @@
   --mirror-min-screen: 0.03;   /* and the share of the screen the glass must cover */
   --mirror-reach: 4;           /* metres past the glass it reflects, at most, on any line of sight; bugs and furniture this close stay drawn while live */
   --mirror-fade: 0.3;          /* seconds (at 60 fps) the live picture cross-fades in or out over the glass */
-  --mirror-size-high: 1024;    --mirror-msaa-high: 4;   /* High: picture pixels a side, and its smoothing samples */
+  --mirror-size-high: 1024;    --mirror-msaa-high: 4;   /* High: picture pixels a side (at a pixel ratio of 1 or more; less below it), and its smoothing samples */
   --mirror-size-medium: 512;   /* Medium: picture pixels a side (no smoothing) */
   --mirror-every-medium: 2;    /* Medium redraws the picture every this many frames (High: every frame) */
   --mirror-crowd: 8;           /* Medium holds its last picture while more bugs than this are within --mirror-reach */
