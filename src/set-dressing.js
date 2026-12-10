@@ -1717,7 +1717,7 @@ function buildEntryShoes(box, { baked }) {
     return t;
   };
   // [kind, z along the wall, yaw of the pair]: toes to the front door (+x), each pair two shoes a little apart and not quite alike
-  const pairs = [['sneaker', 8.22, 0.1], ['boot', 8.52, -0.06], ['slide', 8.82, 0.04]];
+  const pairs = [['sneaker', 8.22, 0.1], ['slide', 8.52, 0.04], ['boot', 8.82, -0.06]];
   const fabric = [], leather = [], floor = box.min.y + 0.001;
   pairs.forEach(([kind, z, yaw], pi) => {
     for (const side of [-1, 1]) {
