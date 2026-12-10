@@ -608,8 +608,8 @@ function buildPetCorner(box) {
   plastic.push(paint(new RoundedBoxGeometry(0.1, 0.02, 0.06, 1, 0.008).translate(fx, 0.358, fz), 0x1e2024));        // lid catch
   plastic.push(paint(new THREE.BoxGeometry(0.1, 0.055, 0.004).translate(fx, 0.24, fz - 0.092), 0x8fc1e8));                   // display
   for (const dx of [-0.022, 0.022]) plastic.push(paint(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).rotateX(Math.PI / 2).translate(fx + dx, 0.195, fz - 0.091), 0x3a3d44));
-  plastic.push(paint(new RoundedBoxGeometry(0.17, 0.035, 0.08, 1, 0.012).translate(fx, 0.0175, fz - 0.11), 0x141416));     // tray
-  steel.push(paint(lathe([[0, 0.022], [0.04, 0.022], [0.052, 0.042], [0.056, 0.044], [0.054, 0.046], [0.05, 0.044], [0.038, 0.026], [0, 0.026]]).translate(fx, 0.013, fz - 0.11), 0xcfd2d4));
+  plastic.push(paint(new RoundedBoxGeometry(0.17, 0.035, 0.13, 1, 0.012).translate(fx, 0.0175, fz - 0.12), 0x141416));     // tray
+  steel.push(paint(lathe([[0, 0.022], [0.04, 0.022], [0.052, 0.042], [0.056, 0.044], [0.054, 0.046], [0.05, 0.044], [0.038, 0.026], [0, 0.026]]).translate(fx, 0.013, fz - 0.125), 0xcfd2d4));
   // the fountain: a steel box with a pool of water on top and a white flower spout
   const ux = x0 + 0.13, uz = max.z - 0.18;
   steel.push(paint(new RoundedBoxGeometry(0.2, 0.12, 0.2, 1, 0.025).translate(ux, 0.066, uz), 0x9aa0a6));
@@ -687,6 +687,7 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
     if (box.isEmpty()) continue;
     baked.visible = false;
     baked.userData.dressed = true;
+    if (baked.userData.home) baked.userData.home.v = false;   // the layout editor's "put back" keeps it hidden too
     baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
     const g = build(box, { screensaver: tvScreensaver, baked });
     g.name = want;                       // stage treatments look pieces up by this name (traversal.js)

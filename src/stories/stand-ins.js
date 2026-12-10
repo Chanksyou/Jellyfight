@@ -54,6 +54,6 @@ story('dressing/pet-corner-is-detailed', {
     const box = baked ? new THREE.Box3().setFromObject(baked, true) : null;
     if (box) { tp(box.min.x + 0.2, 0.05, box.min.z - 0.15); step(2); }   // the world checks what's near the jelly
     const lid = box ? run.world.cast(V(box.min.x + 0.4, 1, box.min.z + 0.15), V(0, -1, 0), 2)?.point.y ?? -1 : -1;   // the feeder's middle
-    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && lid > 0.15, { ...t, lid: +lid.toFixed(3) });
+    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && lid > 0.15, { ...t, lid: +lid.toFixed(3), bakedShown: !!baked?.visible });
   },
 });
