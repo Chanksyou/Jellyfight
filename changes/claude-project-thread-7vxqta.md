@@ -1,1 +1,0 @@
-redraws the big Monstera by the kitchen-side wall (acts 1 and 4) as a real one: a moss pole with the climbing stem, shoots from the soil, aerial roots, and about twenty leaves of every size and age on curved stalks, the big ones cut with splits and holes, with a new leaf still rolled.
