@@ -253,6 +253,51 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
   },
 });
 
+// Chan's bedroom pass (act 3): a real Thuma bed with a level mattress, no stray spheres or jars, S hooks, a digital thermostat
+story('dressing/bed-is-level-with-real-joinery', {
+  about: "Act 3's bed is a walnut frame (veneer grain, tapered legs, inlay strips at each corner) in place of the baked block rails, and its mattress, sheet and pillows lie level and parallel along the whole bed instead of rising at the head; the frame is at most 3,000 triangles in 2 draws.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Bed'), made = standIns().find((o) => o.name === 'Bed');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const rails = baked?.children.find((m) => m.name === 'Bed_4');
+    tp(-0.1, 0.05, 9.6); step(2);
+    const at = (x, z) => run.world.cast(V(x, 1.2, z), V(0, -1, 0), 2)?.point.y ?? -1;
+    const tops = [9.3, 9.7, 10.1, 10.5].map((z) => at(-0.1, z));
+    const spread = Math.max(...tops) - Math.min(...tops);
+    const wood = made?.children.find((m) => m.material.map);
+    return ok(!!baked && !!made && !!rails && !rails.visible && t.n > 0 && t.n <= 3000 && t.draws <= 2 && !!wood && spread < 0.025 && Math.min(...tops) > 0.4,
+      { ...t, tops: tops.map((y) => +y.toFixed(3)), spread: +spread.toFixed(3), grain: !!wood });
+  },
+});
+
+story('dressing/bedroom-small-things-are-real', {
+  about: "Act 3's bedroom: the nightstand's two plain jars, the vanity's purple ball and two pink balls and the baked split hooks are gone; the vanity's drawer bins are frosted plastic, not clear glass (opacity at least 0.6); the hook rail is a stand-in with S hooks; the thermostat shows a lit digital display.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = (n) => app.children.find((o) => o.name === n), made = (n) => standIns().find((o) => o.name === n);
+    const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    const shownTris = (o) => o.children.filter((m) => m.isMesh && m.visible).map(trisOf);
+    const hum = baked('Humidifier'), humJars = hum ? Math.max(0, ...shownTris(hum)) : -1;   // the baked cap alone is under 100
+    const van = baked('Vanity_desk'), vanMade = made('Vanity_desk');
+    const ball = van?.children.find((m) => m.name.endsWith('_2')), sticks = van?.children.find((m) => m.name.endsWith('_27'));
+    const clear = [];
+    van?.traverse((m) => { if (m.isMesh && m.visible && m.material.transparent && m.material.opacity < 0.6) clear.push(m.name); });
+    vanMade?.traverse((m) => { if (m.isMesh && m.material.transparent && m.material.opacity < 0.6) clear.push('made:' + m.name); });
+    const hooks = baked('Caps_and_hooks'), hooksMade = made('Caps_and_hooks');
+    const hookMeshes = hooks ? hooks.children.filter((m) => m.isMesh && m.visible && /_[34]$/.test(m.name)).length : -1;
+    const th = made('Thermostat');
+    const screen = th?.children.find((m) => m.material.emissiveMap);
+    return ok(humJars >= 0 && humJars < 100 && !!ball && !ball.visible && !!sticks && trisOf(sticks) < 1248 && !clear.length
+      && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 3000 && !!screen,
+    { humJars, ball: ball?.visible, sticks: sticks && trisOf(sticks), clear, hookMeshes, screen: !!screen });
+  },
+});
+
 // Chan: the silver stack of cans by the blender read as nothing (gone), and the blender is a Vitamix 5200
 for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s counter has no silver spice carousel (hidden, not solid), and its blender is a Vitamix: a black base and a tall clear jar with a handle, at most 3,000 triangles in 2 draws, standing on the counter in the old blender's bay below the wall cabinets, never fading for the camera. The baked blender is hidden and not solid.`,
