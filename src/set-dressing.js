@@ -1137,7 +1137,7 @@ function buildCoffeeTable(box, { baked }) {
     const z = cz + sz * ZS;
     plank([[-0.64, 0], [-0.6, 0], [-0.6 + TY / 0.386, TY], [-0.62 + (TY - Y0) / K, TY], [-0.62, Y0]], z, 1, K);   // the long beam, foot to glass
     plank([[-0.585, TY], [-0.5, TY], [-0.26, beamTop(-0.26) - 0.025], [-0.34, beamTop(-0.34) - 0.025]], z, 0.24, -0.29);   // the V's left board edge
-    plank([[0.18, 0.36], [0.28, 0.36], [0.645, 0], [0.59, 0]], z, 0.39, -0.36);   // the leg at the right
+    plank([[0.18, 0.36], [0.28, 0.36], [0.625, 0], [0.57, 0]], z, 0.39, -0.36);   // the leg at the right (its foot clear of act 4's vent grille)
   }
   // the trough: two boards between the frames meeting in a crease, the long one on the beams, the short one up to
   // the glass at the left; each board's top surface is on its line, the board under it
