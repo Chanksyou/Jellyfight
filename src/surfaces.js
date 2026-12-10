@@ -40,10 +40,11 @@ export const SURFACES = [
   { name: 'veneer-walnut', file: 'veneer-walnut.webp', detail: 'wood',
     match: (mesh, m) => isWood(m) && ['Fluted_sideboard', 'Glass_coffee_table', 'Cubby_bench', 'Nightstand', 'Bed'].includes(mesh.parent?.name) },
   // Act 2's bathroom: white wall tile (Poly Haven long_white_tiles; 0.5 makes its tiles 5 by 7.5 cm like
-  // the drawn ones) and the dark floor tile (granite_tile).
+  // the drawn ones) and the floor: the photographed charcoal 2 by 8 cm mosaic (tools/textures.py mosaic,
+  // drawn in code; 16 columns by 4 rows per picture, so 0.8125 of the drawn 3.5 repeat gives 2.2 by 8.8 cm cells).
   { name: 'tile-white', file: 'tile-white.webp', repeat: 0.5,
     match: (mesh, m) => mesh.parent?.name === 'Shell' && isTexture(m, 256) && Math.abs(m.map.repeat.y - 4.58) < 0.01 },
-  { name: 'tile-dark', file: 'tile-dark.webp',
+  { name: 'tile-dark', file: 'tile-dark.webp', repeat: 0.8125,
     match: (mesh, m) => mesh.parent?.name === 'Shell' && isTexture(m, 256) && m.map.repeat.x === 3.5 },
   // The kitchen's and bathroom vanity's counter (granite_tile_03, cropped and mirrored to tile) and glazed backsplash
   // (rounded_square_tiled_wall).
