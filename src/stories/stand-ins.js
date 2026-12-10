@@ -229,3 +229,22 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
     { ...t, shown, size: [+size.x.toFixed(3), +size.z.toFixed(3)], glass: +glass.toFixed(3), stack: +stack.toFixed(3) });
   },
 });
+
+// Chan: the silver stack of cans by the blender read as nothing (gone), and the blender is a Vitamix 5200
+for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s counter has no silver spice carousel (hidden, not solid), and its blender is a Vitamix: a black base and a tall clear jar with a handle, at most 3,000 triangles in 2 draws, standing on the counter in the old blender's bay below the wall cabinets, never fading for the camera. The baked blender is hidden and not solid.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, baked = (n) => app.children.find((o) => o.name === n);
+    const old = baked('Blender'), made = standIns().find((o) => o.name === 'Blender'), cans = baked('Spice_carousel');
+    const hiddenAndSoft = (o) => { let solid = 0; o.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid++; }); return !!o && !o.visible && solid === 0; };
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3(), h = b.max.y - b.min.y;
+    const oldBox = old ? new THREE.Box3().setFromObject(old, true) : new THREE.Box3();
+    const inBay = b.min.x >= oldBox.min.x - 0.03 && b.max.x <= oldBox.max.x + 0.03 && b.min.z >= oldBox.min.z - 0.03 && b.max.z <= oldBox.max.z + 0.03;
+    let fades = 0; made?.traverse((m) => { if (m.isMesh && !m.userData.noCameraFade) fades++; });
+    return ok(hiddenAndSoft(old) && hiddenAndSoft(cans) && !!made && t.n > 0 && t.n <= 3000 && t.draws === 2 && h > 0.38 && h < 0.46 && Math.abs(b.min.y - oldBox.min.y) < 0.01 && inBay && fades === 0,
+      { ...t, h: +h.toFixed(3), inBay, fades, oldHidden: hiddenAndSoft(old), cansHidden: hiddenAndSoft(cans) });
+  },
+});

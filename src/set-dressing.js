@@ -1489,6 +1489,76 @@ function buildTowelBar(box, { baked }) {
   return g;
 }
 
+// The kitchen blender, a Vitamix 5200 after Chan's photos: a black base with a sloped glossy front (two rocker switches
+// round a speed dial, a silver strip, vent slots under it), a dark collar, a tall clear tapered jar (square-ish, with
+// measuring ticks and a pour spout), a black lid with a clear plug, and a black handle on its right side. Drawn at 0.85
+// of real size so it fits the counter bay (the baked blender's box); no brand lettering. Two draws: black plastic and the jar.
+function buildBlender(box) {
+  const S = 0.85, cx = box.max.x - 0.005 - 0.1175 * S, cz = (box.min.z + box.max.z) / 2, y0 = box.min.y;
+  // built in real metres with the front at +x and the handle side at -z, then scaled and turned to face -x
+  const BASE_TOP = 0.178, TILT = 0.2;
+  const lean = (geo, x, y, z) => geo.rotateZ(TILT).translate(x, y, z);   // the sloped front panel's parts lean back with it
+  const rb = (w, h, d, r, x, y, z, hex, seg = 1) => paint(new RoundedBoxGeometry(w, h, d, seg, r).translate(x, y, z), hex);
+  const bx = (w, h, d, x, y, z, hex) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+  const cyl = (r0, r1, h, x, y, z, hex, seg = 20) => paint(new THREE.CylinderGeometry(r1, r0, h, seg).translate(x, y, z), hex);
+  const plastic = [
+    rb(0.235, 0.17, 0.2, 0.022, 0, 0.008 + 0.085, 0, 0x17181b, 2),                                     // the base
+    paint(lean(new RoundedBoxGeometry(0.006, 0.085, 0.176, 1, 0.002), 0.1175, 0.128, 0), 0x0b0c0e),  // glossy sloped front panel
+    paint(lean(new THREE.BoxGeometry(0.004, 0.0016, 0.15), 0.1215, 0.097, 0), 0xb9bcc1),             // its brushed silver strip
+    paint(new THREE.TorusGeometry(0.003, 0.001, 5, 12).translate(0.1212, 0.077, 0.058), 0xc8cbd0),   // a plain mark (no lettering)
+    cyl(0.011, 0.011, 0.008, 0.08, 0.004, 0.07, 0x070708, 10), cyl(0.011, 0.011, 0.008, 0.08, 0.004, -0.07, 0x070708, 10),
+    cyl(0.011, 0.011, 0.008, -0.08, 0.004, 0.07, 0x070708, 10), cyl(0.011, 0.011, 0.008, -0.08, 0.004, -0.07, 0x070708, 10),
+    bx(0.004, 0.044, 0.15, 0.1178, 0.04, 0, 0x050506),                                              // the vent recess low on the front
+    bx(0.005, 0.004, 0.15, 0.1182, 0.052, 0, 0x1b1c20), bx(0.005, 0.004, 0.15, 0.1182, 0.04, 0, 0x1b1c20), bx(0.005, 0.004, 0.15, 0.1182, 0.028, 0, 0x1b1c20),
+    paint(lean(new THREE.CylinderGeometry(0.019, 0.019, 0.014, 22).rotateZ(Math.PI / 2), 0.1255, 0.128, 0), 0x101113),   // speed dial
+    paint(lean(new THREE.TorusGeometry(0.027, 0.0009, 4, 28, Math.PI * 1.5).rotateY(Math.PI / 2).rotateX(Math.PI * 0.75), 0.1228, 0.128, 0), 0x70747a),
+    paint(lean(new THREE.BoxGeometry(0.003, 0.012, 0.0035), 0.1335, 0.137, 0), 0xeeeeee),            // its pointer
+    cyl(0.088, 0.088, 0.008, 0, BASE_TOP + 0.004, 0, 0x1c1d20, 28),                                  // the pad the jar stands on
+    cyl(0.066, 0.06, 0.055, 0, BASE_TOP + 0.0345, 0, 0x37383d, 24),                                  // the jar's dark collar
+    cyl(0.012, 0.012, 0.02, 0, 0.255, 0, 0x2a2b2f, 10),                                              // blade hub inside the jar
+    bx(0.07, 0.0012, 0.013, 0, 0.266, 0, 0xc4c9cd), paint(new THREE.BoxGeometry(0.07, 0.0012, 0.013).rotateY(Math.PI / 2).translate(0, 0.262, 0), 0xc4c9cd),
+    rb(0.152, 0.03, 0.168, 0.012, 0, 0.46, 0, 0x1b1c1f),                                             // the lid
+    cyl(0.03, 0.026, 0.012, 0, 0.481, 0, 0xc9cfd1, 18),                                              // its clear plug
+    paint(new THREE.BoxGeometry(0.04, 0.012, 0.03).rotateZ(-0.15).translate(0.082, 0.452, 0.062), 0x1b1c1f),   // pour spout, to the left from the front
+    bx(0.03, 0.012, 0.03, 0, 0.465, -0.088, 0x242529),                                               // the lid's latch
+  ];
+  // the handle, on the right side (-z here): arm in, a grip down, arm back in
+  plastic.push(rb(0.024, 0.017, 0.056, 0.006, 0, 0.405, -0.108, 0x17181a), rb(0.024, 0.017, 0.056, 0.006, 0, 0.285, -0.108, 0x17181a),
+    rb(0.026, 0.14, 0.018, 0.007, 0, 0.345, -0.132, 0x17181a));
+  // two rocker switches either side of the dial (left: high / variable, right: on / off), each tipped a little
+  for (const [z, tip] of [[0.07, 0.35], [-0.07, -0.35]]) plastic.push(paint(lean(new RoundedBoxGeometry(0.02, 0.032, 0.026, 1, 0.006).rotateZ(tip), 0.1265, 0.128, z), 0x101012));
+  // measuring ticks up the front of the jar, on the left
+  const hx = (y) => 0.056 + (y - 0.3) / 0.145 * 0.018;   // the jar's half depth at a height
+  for (let i = 0; i < 6; i++) { const y = 0.3 + i * 0.026; plastic.push(bx(0.0016, 0.0012, i % 2 ? 0.014 : 0.024, hx(y) + 0.0008, y, 0.05, 0x5d6166)); }
+  // the jar: a rounded square in section, narrow at the bottom, wide at the top; open at the top, shut at the bottom
+  const rings = [[0.235, 0.042, 0.042], [0.3, 0.06, 0.056], [0.375, 0.075, 0.066], [0.445, 0.083, 0.074]], N = 28, P = 4.2;
+  const pos = [], idx = [];
+  for (const [y, hz, hxx] of rings) for (let i = 0; i < N; i++) {
+    const t = i / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    pos.push(Math.sign(c) * Math.abs(c) ** (2 / P) * hxx, y, Math.sign(s) * Math.abs(s) ** (2 / P) * hz);
+  }
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < N; i++) {
+    const a = r * N + i, b = r * N + (i + 1) % N, c = a + N, d = b + N;
+    idx.push(a, b, c, b, d, c);
+  }
+  pos.push(0, rings[0][0], 0);
+  for (let i = 0; i < N; i++) idx.push(rings.length * N, (i + 1) % N, i);
+  let jar = new THREE.BufferGeometry();
+  jar.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  jar.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  jar.setIndex(idx);
+  jar.computeVertexNormals();
+  jar = paint(jar.toNonIndexed(), 0xdbe8ee);
+  const finish = (geo) => geo.scale(S, S, S).rotateY(Math.PI).translate(cx, y0, cz);   // front to -x, standing on the counter
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(finish(merge(plastic)), std({ roughness: 0.42 })));
+  const glass = new THREE.Mesh(finish(jar), std({ roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  glass.renderOrder = 1;
+  g.add(glass);
+  g.traverse((m) => { m.userData.noCameraFade = true; });   // counter clutter stays opaque (apartment.js OPAQUE_COUNTER)
+  return g;
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -1519,6 +1589,8 @@ const BUILDERS = [
   ['Keyboard and mouse', buildKeyboard],
   ['Bottle sterilizer', buildSterilizer],
   ['Humidifier', buildHumidifier],
+  ['Blender', buildBlender],
+  ['Spice carousel', gone],         // act 1 (and 4): the silver stack of cans beside the blender, which read as nothing (Chan)
   ['Gold ring', gone],              // act 2: a wooden-looking ring stuck through the sterilizer
   ['Washcloths', gone],             // act 2: flat blobs beside the sterilizer
   ['Glass coffee table', buildCoffeeTable],
