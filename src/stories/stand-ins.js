@@ -205,6 +205,29 @@ story('dressing/pet-fountain-runs-act-4', {
   },
 });
 
+// the baby bouncer is in every act's apartment, so every act gets the detailed one (the baked piece stays hidden)
+for (const act of [1, 2, 3, 4]) {
+  story(`dressing/baby-bouncer-is-detailed${act === 1 ? '' : `-in-act-${act}`}`, {
+    about: act === 1
+      ? "The baby bouncer is built after Chan's own: a white wire frame crossed in an X on round feet, a heather sage sling with a padded edge, a dotted white air-mesh panel, a harness with two buckles, a padded toy bar and two cream leaf toys. It is a detailed stand-in under 4,500 triangles in 2 draws (the baked box hidden, not solid), and the jelly can stand on its sling."
+      : `Act ${act}'s baby bouncer is the same detailed stand-in as act 1's (the baked box hidden), and solid where it stands.`,
+    act: act === 1 ? undefined : act,
+    setup() { fresh({ elites: false }); },
+    play() {
+      const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+      const baked = app.children.find((o) => o.name === 'Baby_bouncer'), made = standIns().find((o) => o.name === 'Baby_bouncer');
+      const t = made ? tris(made) : { n: 0, draws: 0 };
+      let solid = false;
+      baked?.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid = true; });
+      // the sling holds the jelly up: its seat (halfway down the sling) is well above the floor and below the toy bar
+      let seat = -1;
+      if (made) { const at = made.position; tp(at.x + 0.5, 0.05, at.z, 0); step(2); seat = run.world.cast(V(at.x, 1, at.z + 0.02), V(0, -1, 0), 2)?.point.y ?? -1; }
+      const out = { ...t, seat: +seat.toFixed(3) };
+      return ok(!!baked && !baked.visible && !solid && baked.userData.standIn === made && t.n > 0 && t.n <= 4500 && t.draws === 2 && seat > 0.17 && seat < 0.3, out);
+    },
+  });
+}
+
 // Chan's photos of the coffee table (a West Elm Marcio): a glass top square to a walnut base of side frames and a V trough
 for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s coffee table is the one in Chan's photos: a rounded glass top lying square to the base (as long as the base along x) with a green edge, over a walnut-veneered base (side frames of beam, V board and leg, a V trough between them). It is at most 3,000 triangles in 2 draws, its top is at the old height, the book stack lies on the glass's left end (the jelly can stand on both), and the old baked top, shelf and frame are hidden and not solid.`,
