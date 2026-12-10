@@ -1611,6 +1611,7 @@ function buildBananaPlanter(box, { baked }) {
     solid.push(...v.solid); leaf.push(...v.leaf);
   });
   const g = plantMeshes(solid, leaf, { rough: 0.35, anchor: soilC, reach: 0.35 });
+  g.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // (the vent ride from the hall lands among its vines)
   g.position.set(cx, box.min.y + 0.002, cz);
   return g;
 }
