@@ -45,7 +45,7 @@ story('dressing/bedroom-pieces-are-detailed', {
 });
 
 story('dressing/pet-corner-is-detailed', {
-  about: "Act 1's pet corner (mat, feeder, fountain, kibble bowl) is a detailed stand-in in place of the baked boxes, at most 3,000 triangles in 2 draws, and the jelly can stand on the feeder's lid.",
+  about: "Act 1's pet corner (mat, feeder, fountain, kibble bowl) is a detailed stand-in in place of the baked boxes, at most 3,000 triangles in 3 draws (the fountain's running water is its own), and the jelly can stand on the feeder's lid.",
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
@@ -54,7 +54,7 @@ story('dressing/pet-corner-is-detailed', {
     const box = baked ? new THREE.Box3().setFromObject(baked, true) : null;
     if (box) { tp(box.min.x + 0.2, 0.05, box.min.z - 0.15); step(2); }   // the world checks what's near the jelly
     const lid = box ? run.world.cast(V(box.min.x + 0.4, 1, box.min.z + 0.15), V(0, -1, 0), 2)?.point.y ?? -1 : -1;   // the feeder's middle
-    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && lid > 0.15, { ...t, lid: +lid.toFixed(3), bakedShown: !!baked?.visible });
+    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 3 && lid > 0.15, { ...t, lid: +lid.toFixed(3), bakedShown: !!baked?.visible });
   },
 });
 
@@ -130,5 +130,33 @@ story('dressing/living-room-clutter-is-detailed', {
       if (!want[name] && baked.visible) bad.push(name + ' shows');
     }
     return ok(!bad.length, { bad, ...out });
+  },
+});
+
+story('dressing/bathroom-wall-art-and-towels', {
+  about: "Act 2's bathroom wall, after Chan's photo: the flat baked poster becomes a black-framed poster with a white mat beside a print in a clear acrylic float frame on steel standoffs, and the towel bar's flat slab becomes a black and a charcoal towel folded over a steel bar; at most 4 draws and 3,000 triangles each.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {}, bad = [];
+    for (const name of ['Anime_poster', 'Towel_bar']) {
+      const made = standIns().find((o) => o.name === name), baked = app.children.find((o) => o.name === name), t = made ? tris(made) : { n: 0, draws: 0 };
+      out[name] = t;
+      if (!made || !baked || baked.visible || !(t.n > 0 && t.n <= 3000 && t.draws <= 4)) bad.push(name);
+    }
+    const art = standIns().find((o) => o.name === 'Anime_poster');
+    const mapped = art ? art.children.filter((m) => m.material.map).length : 0;
+    return ok(!bad.length && mapped === 1, { bad, mapped, ...out });
+  },
+});
+
+story('dressing/pet-fountain-runs-act-4', {
+  about: "Act 4 keeps act 1's pet corner, so its fountain is there too: the stand-in carries one see-through water mesh with its own running-water shader.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const made = standIns().find((o) => o.name === 'Pet_corner');
+    const water = made ? made.children.filter((m) => m.isMesh && m.material.transparent && m.material.userData.ownShader) : [];
+    return ok(!!made && water.length === 1, { made: !!made, water: water.length });
   },
 });
