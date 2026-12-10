@@ -1,0 +1,1 @@
+gives the hallway walls (under the mirror, beside the closets) their own baked light instead of the coarse furniture grid, so their grey blotches are gone, and lights the dark strip in the hallway corner behind the bin; all four acts' light re-baked.

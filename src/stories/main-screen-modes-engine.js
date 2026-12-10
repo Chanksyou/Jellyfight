@@ -1599,6 +1599,26 @@ story('engine/baked-light-has-no-black-corners', {
     return ok(unit && Math.min(...wall) > 8, { unit, wall });
   },
 });
+story('engine/hallway-walls-have-their-own-light', {
+  about: 'The hallways\' walls are thin wall panels hung in the Shell, not structural walls (wallPanel in piece-light.js). The bake charts them too, so each panel\'s faces read their own 2 cm light picture; uncharted they fell back to the 10 cm furniture grid and drew grey blotches on the wall under the hallway mirror (Chan, Dec 10).',
+  setup() {},
+  async play() {
+    const { wallPanel } = await import('../piece-light.js');
+    const box = new THREE.Box3(), panels = [];
+    G().APT.root.updateMatrixWorld(true);
+    G().APT.root.traverse((o) => {
+      if (!o.isMesh || o.isBatchedMesh || !o.visible || !o.geometry.attributes.lightUv) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (!wallPanel(o, box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld))) return;
+      const uv = o.geometry.attributes.lightUv;
+      let lit = 0;
+      for (let i = 0; i < uv.count; i++) if (uv.getX(i) >= 0) lit++;
+      panels.push({ name: o.name, lit: +(lit / uv.count).toFixed(2) });
+    });
+    // most of each panel's corners read a plane (an end flush on another wall may be left out)
+    return ok(panels.length >= 4 && panels.every((p) => p.lit >= 0.5), { panels });
+  },
+});
 story('engine/baked-light-lights-the-shell', {
   readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
   about: 'The floor shows Blender\'s baked light in place of its lamps\' diffuse: switching every lamp off barely changes it, while with the bake switched off (the dev panel\'s Baked light) the same floor darkens a lot. The jelly\'s glow stays live on the baked floor, on Medium and on Low (whose plain materials skip the lamp maths there). Switching the bake builds no shader (it is a number, not a new program).',

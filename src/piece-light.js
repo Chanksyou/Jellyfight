@@ -185,6 +185,15 @@ export function mapPiece(mesh, entry, atlas, res = PIECE.res) {
   return true;
 }
 
+// A thin wall panel hung in the Shell (the hallways' wall skins, 3 cm on the real wall): not structural, but
+// a wall you look at, so the bake charts its faces too (mapShell gives them their own centimetre's plane);
+// uncharted, it falls back to the 10 cm grid and draws grey blotches. box: the mesh's world box.
+export function wallPanel(o, box) {
+  if (o.userData.structural || /door/i.test(o.name + (o.parent?.name || '')) || !isShell(o)) return false;
+  const x = box.max.x - box.min.x, y = box.max.y - box.min.y, z = box.max.z - box.min.z;
+  return y >= 0.5 && Math.min(x, z) <= 0.06 && Math.max(x, z) >= 0.5;
+}
+
 function isShell(o) {
   if (o.userData.structural && !o.name.startsWith('door-') && !/door/i.test(o.parent?.name || '')) return true;
   for (let p = o; p; p = p.parent) if (p.name === 'Shell') return true;

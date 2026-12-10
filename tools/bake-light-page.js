@@ -13,7 +13,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { bakeFingerprint } from '../src/baked-light.js';
 import { BAKE_LIGHTS } from '../src/bake-lights.js';
 import { BAKED_LAYOUT } from '../src/layout-baked.js';
-import { lightPieces, wantsMap, chartPiece, flushFaces, PIECE } from '../src/piece-light.js';
+import { lightPieces, wantsMap, chartPiece, flushFaces, wallPanel, PIECE } from '../src/piece-light.js';
 import { FIRM } from '../src/ambient.js';
 
 const RES = { floor: 0.01, wall: 0.02, ceiling: 0.04 };   // metres a texel
@@ -104,11 +104,12 @@ async function exportFirm(stageId) {
     const g = o.geometry, pos = g.attributes.position, uv = g.attributes.uv, idx = g.index;
     const list = [].concat(o.material), parts = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: idx ? idx.count : pos.count, materialIndex: 0 }];
     const count = o.isInstancedMesh ? o.count : 1;
-    const shell = o.userData.structural && !o.name.startsWith('door-') && !/door/i.test(o.parent?.name || '');
+    const wall = o.userData.structural && !o.name.startsWith('door-') && !/door/i.test(o.parent?.name || '');
     for (let q = 0; q < count; q++) {
       if (o.isInstancedMesh) o.getMatrixAt(q, m4).premultiply(o.matrixWorld); else m4.copy(o.matrixWorld);
       if (!g.boundingBox) g.computeBoundingBox();
       box.copy(g.boundingBox).applyMatrix4(m4);
+      const shell = wall || wallPanel(o, box);   // a hallway's thin wall skin is charted like the wall behind it
       const fixture = !shell && box.getSize(size).length() < 1.2 && lampAt.some((p) => box.distanceToPoint(p) < 0.12);
       if (fixture) fixtures++;
       const piece = !fixture && !shell && !o.isInstancedMesh && pieces.get(o);
