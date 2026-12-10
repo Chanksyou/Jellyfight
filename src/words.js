@@ -903,7 +903,7 @@ export const ENEMY_WORDS = {
         if (e.state === 'approach') {
           if (c.dist < p.range && e.biteCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; en.biteWind(e, p.windup); }
         } else if (e.state === 'windup') {
-          if (e.stateT > p.windup * 0.5) e.biteDir.copy(c.toP).normalize();   // tracks you, then locks on
+          if (e.stateT > p.windup * 0.5) { e.biteDir.copy(c.toP); e.biteDir.y += Math.max(0, c.foot.y + e.r * 1.05 - c.pc.y); e.biteDir.normalize(); }   // tracks you (no lower than its body clears your floor, so the floor never stops the dart), then locks on
           else e.faceLock = true;
           e.biteK = 1 - Math.max(0, e.stateT) / p.windup;
           e.vel.copy(e.biteDir).multiplyScalar(-0.12 * live);                // drawing back
