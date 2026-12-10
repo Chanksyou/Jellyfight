@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v921 smooths the grey blotches off walls, floors and ceilings in every act: the corner shadows are baked with more rays, smoothed along each surface and kept in every shade.
+
 v920 matches Act 2's bathroom floor to the real one: small charcoal 2 by 8 cm tiles in straight columns with light grout, and a wider grout line where each mosaic sheet meets the next.
 
 v919 rebuilds the bathroom's bottle sterilizer (a white base with a dial, buttons and a lit dot, three bottles in a frosted chamber, a blue see-through lid with a handle) and the nursery humidifier (a lit base, a see-through tank showing its water, a shoulder up to the mist cap) in full detail, and clears the stray ring and washcloth blobs that stood by the sterilizer.
