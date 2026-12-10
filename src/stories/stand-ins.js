@@ -226,3 +226,61 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
     { ...t, shown, size: [+size.x.toFixed(3), +size.z.toFixed(3)], glass: +glass.toFixed(3), stack: +stack.toFixed(3) });
   },
 });
+
+// Chan's bedroom pass (act 3): a real Thuma bed with a level mattress, no stray spheres or jars, S hooks, a digital thermostat
+story('dressing/bed-is-level-with-real-joinery', {
+  about: "Act 3's bed is a walnut frame (veneer grain, tapered legs, inlay strips at each corner) in place of the baked block rails, and its mattress, sheet and pillows lie level and parallel along the whole bed instead of rising at the head; the frame is at most 3,000 triangles in 2 draws.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Bed'), made = standIns().find((o) => o.name === 'Bed');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const rails = baked?.children.find((m) => m.name === 'Bed_4');
+    tp(-0.1, 0.05, 9.6); step(2);
+    const at = (x, z) => run.world.cast(V(x, 1.2, z), V(0, -1, 0), 2)?.point.y ?? -1;
+    const tops = [9.3, 9.7, 10.1, 10.5].map((z) => at(-0.1, z));
+    const spread = Math.max(...tops) - Math.min(...tops);
+    const wood = made?.children.find((m) => m.material.map);
+    return ok(!!baked && !!made && !!rails && !rails.visible && t.n > 0 && t.n <= 3000 && t.draws <= 2 && !!wood && spread < 0.025 && Math.min(...tops) > 0.4,
+      { ...t, tops: tops.map((y) => +y.toFixed(3)), spread: +spread.toFixed(3), grain: !!wood });
+  },
+});
+
+story('dressing/bedroom-small-things-are-real', {
+  about: "Act 3's bedroom: the nightstand's two plain jars, the vanity's purple ball and two pink balls and the baked split hooks are gone; the vanity's drawer bins are frosted plastic, not clear glass (opacity at least 0.6); the hook rail is a stand-in with S hooks; the thermostat shows a lit digital display.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = (n) => app.children.find((o) => o.name === n), made = (n) => standIns().find((o) => o.name === n);
+    const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    const shownTris = (o) => o.children.filter((m) => m.isMesh && m.visible).map(trisOf);
+    const hum = baked('Humidifier'), humJars = hum ? Math.max(0, ...shownTris(hum)) : -1;   // the baked cap alone is under 100
+    const van = baked('Vanity_desk'), vanMade = made('Vanity_desk');
+    const ball = van?.children.find((m) => m.name.endsWith('_2')), sticks = van?.children.find((m) => m.name.endsWith('_27'));
+    const clear = [];
+    van?.traverse((m) => { if (m.isMesh && m.visible && m.material.transparent && m.material.opacity < 0.6) clear.push(m.name); });
+    vanMade?.traverse((m) => { if (m.isMesh && m.material.transparent && m.material.opacity < 0.6) clear.push('made:' + m.name); });
+    const hooks = baked('Caps_and_hooks'), hooksMade = made('Caps_and_hooks');
+    const hookMeshes = hooks ? hooks.children.filter((m) => m.isMesh && m.visible && /_[34]$/.test(m.name)).length : -1;
+    const th = made('Thermostat');
+    const screen = th?.children.find((m) => m.material.emissiveMap);
+    return ok(humJars >= 0 && humJars < 100 && !!ball && !ball.visible && !!sticks && trisOf(sticks) < 1248 && !clear.length
+      && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 6000 && !!screen,
+    { humJars, ball: ball?.visible, sticks: sticks && trisOf(sticks), clear, hookMeshes, screen: !!screen });
+  },
+});
+
+story('dressing/kitchen-vitamix-replaces-the-cylinders', {
+  about: 'The kitchen corner: the silver spice carousel is gone (hidden, nothing in its place) and the blender is a Vitamix stand-in with a clear tapered jar, a base with a dial, in at most 4,500 triangles and 8 draws.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const spice = app.children.find((o) => o.name === 'Spice_carousel'), spiceMade = standIns().find((o) => o.name === 'Spice_carousel');
+    const blender = standIns().find((o) => o.name === 'Blender'), bakedBlender = app.children.find((o) => o.name === 'Blender');
+    const t = blender ? tris(blender) : { n: 0, draws: 0 };
+    const jar = blender?.children.find((m) => m.material.transparent);
+    return ok(!!spice && !spice.visible && (!spiceMade || tris(spiceMade).n === 0) && !!bakedBlender && !bakedBlender.visible && !!blender && !!jar && t.n <= 4500 && t.draws <= 8, { ...t, jar: !!jar });
+  },
+});
