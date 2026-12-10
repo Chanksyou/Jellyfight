@@ -990,7 +990,7 @@ function buildMediaShelf(box, { baked }) {
 // hood, flint wheel and fork, leaning a little. Its own box is the cup and lighters together.
 function buildLighters(box) {
   const { min, max } = box, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, H = max.y - min.y, w = Math.min(max.x - min.x, max.z - min.z);
-  const cupH = H * 0.38, parts = [], steel = [];
+  const cupH = H * 0.38, parts = [], steel = parts;   // one draw: the hoods are painted steel, not metal
   parts.push(shade(paint(new RoundedBoxGeometry(w, cupH, w, 2, 0.006).translate(cx, y0 + cupH / 2, cz), 0x1f5a3a), (x, y) => 0.8 + 0.2 * smooth(y0, y0 + cupH, y)));
   parts.push(paint(new THREE.BoxGeometry(w - 0.008, 0.002, w - 0.008).translate(cx, y0 + cupH + 0.0005, cz), 0x0b1f14));   // the dark mouth
   const L = H * 0.82, cols = [0x1e8c86, 0xe3b21c, 0xc4263a, 0x1f4fb4];
@@ -1003,7 +1003,7 @@ function buildLighters(box) {
     parts.push(put(paint(new THREE.BoxGeometry(0.007, 0.004, 0.006).translate(-0.005, L - 0.001, 0), 0x1a1a1a)));      // the fork
   });
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.3 })), new THREE.Mesh(merge(steel), std({ roughness: 0.3, metalness: 0.9 })));
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.3 })));
   return g;
 }
 
