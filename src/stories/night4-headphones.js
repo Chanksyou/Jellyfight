@@ -35,14 +35,13 @@ function playOut(e, during, n = 60 * 14) {
 }
 // walk the jelly to the stove's vent, steering round what's in the way (a step sideways when it
 // stops getting anywhere), until it's landed back on the counter: how long it took (s), or null
-function walkToVent(e, secs = 15, spy) {
+function walkToVent(e, secs = 15) {
   const { input, player, tpc } = G(), v = VENT(), last = player.position.clone();
   let side = 0, back = null;
   step(Math.round(secs * 60), (t) => {
     tpc.yaw = Math.atan2(-(v.at[0] - player.position.x), -(v.at[2] - player.position.z));
     if (t % 30 === 0) { if (player.position.distanceTo(last) < 0.02) side = 24; last.copy(player.position); }
     input.keys = new Set(player.flight ? [] : side-- > 0 ? ['KeyD'] : ['KeyW']);
-    spy?.();
     if (t > 5 && !player.flight && onTable(e, player.position)) { back = t / 60; return true; }
   });
   input.keys = new Set();
@@ -135,12 +134,11 @@ night4('headphones-shove-off-the-edge-and-back-by-the-vent', {
     let off = null;
     step(60 * 10, () => { if (player.position.y < e.base.y - 0.1) off = r3(player.position); return off && player.grounded; });
     const called = e.state === 'idle' && !e.tele.length;
-    let seen = 0, riding = 0;   // a hit while the vent carries you (a wave crossing the air over the counter) is not the shove hurting
-    const back = off && walkToVent(e, 15, () => { if (G().player.flight) riding += log.length - seen; seen = log.length; });
+    const back = off && walkToVent(e);
     e.cool = 0;
     let again = false;
     step(60 * 4, () => (again = e.state !== 'idle'));
-    return ok(off && called && back != null && again && log.length === riding, { off, called, back, again, at: r3(player.position), hurt: log.length });
+    return ok(off && called && back != null && again && !log.length, { off, called, back, again, at: r3(player.position), hurt: log.length });
   },
 });
 
