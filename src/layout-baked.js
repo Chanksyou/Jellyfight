@@ -105,6 +105,8 @@ export const BAKED_LAYOUT = {
     'Laughing_Buddha#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
     'Floating_shelf#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
     'Bronze_figurine#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
+    'Small_bin#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
+    'Diaper_pail#1': { p: [0, 0, 0], q: [0, 0, 0, 1], deleted: true },
   },
   4: {
     // Act 4 is act 1's living room: it gets act 1's whole layout (below), and only these entries

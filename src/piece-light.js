@@ -183,7 +183,10 @@ function planeLookup(planes) {
 
 // Project a Shell mesh's axis-aligned triangles onto meta.planes at load, splitting vertices shared across planes.
 // Unmatched triangles get lightUv = (-1, -1) so the shader jumps straight to gridLight().
-function mapShell(mesh, byO, atlas) {
+// The bake charts only the structural walls, floors and ceilings; what else hangs in the Shell (a postcard, a
+// baseboard, an outlet) was an occluder there, so it takes a plane only at its own centimetre, never the k ± 1
+// one behind it: that patch of wall lies in its own shadow and would draw it dark.
+function mapShell(mesh, byO, atlas, structural = true) {
   const { P, V, n } = corners(mesh);
   if (!n) return false;
   const triPlane = new Array(n).fill(null);
@@ -200,7 +203,7 @@ function mapShell(mesh, byO, atlas) {
     const mz = (P[i + 2] + P[i + 5] + P[i + 8]) / 3;
     const k = Math.round((a === 0 ? mx : a === 1 ? my : mz) * 100);
     const p = byO[o].get(k);
-    if (!p) continue;
+    if (!p || (!structural && p.k !== k)) continue;
     const ua = AXES[a][0], va = AXES[a][1];
     const mu = ua === 0 ? mx : ua === 1 ? my : mz;
     const mv = va === 0 ? mx : va === 1 ? my : mz;
@@ -260,7 +263,7 @@ export function mapPieces(root, meta) {
     root.traverse((o) => {
       if (!plain(o) || !o.geometry?.attributes?.position || o.geometry.attributes.lightUv) return;
       if (!isShell(o) || ![].concat(o.material).some(solid)) return;
-      mapShell(o, byO, meta.atlas);
+      mapShell(o, byO, meta.atlas, !!o.userData.structural);
     });
   }
   root.traverse((o) => {

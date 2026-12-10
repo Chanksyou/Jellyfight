@@ -14,7 +14,7 @@
 //   nightstand in the south-west corner (x -1.47 to -1.09, z 10.87 to 11.21), air purifier by the
 //     west wall (x -1.6, z 9.8), floor mirror against the back wall (x 0.82 to 1.34, z 10.92 to 11.12)
 //   closet doors in the east wall (x 1.56, z 9.46 to 10.27); a dresser with a changing pad on top
-//     (the changing table: x -1.01 to -0.25, z 8.13 to 8.6, top 1.146) and a diaper pail along the north wall
+//     (the changing table: x -1.01 to -0.25, z 8.13 to 8.6, top 1.146) along the north wall
 export const STAGE3 = {
   // The powered apartment (powered.js): the air purifier's light, and the humidifier's plume
   status: [{ at: [-1.52, 0.3, 9.78], colour: 'green', pattern: 'steady' }],
@@ -91,7 +91,7 @@ export const STAGE3 = {
     { area: 'Bedroom', at: [1.0, 0, 8.85], label: 'by the door' },
     { area: 'Bedroom', at: [1.1, 0, 9.9], label: 'by the closet' },
     { area: 'Bedroom', at: [1.1, 0, 10.6], label: 'by the floor mirror' },
-    { area: 'Bedroom', at: [-0.2, 0, 8.8], label: 'in front of the diaper pail' },
+    { area: 'Bedroom', at: [-0.2, 0, 8.8], label: 'in front of the dresser' },
     { area: 'Bedroom', at: [-1.2, 0, 9.5], label: 'between the vanity and the bassinet' },
     { area: 'Bedroom', at: [-1.65, 0, 9.4], label: 'by the air purifier' },
     { area: 'Bedroom', at: [0.3, 0.641, 9.4], label: 'foot of the bed' },
