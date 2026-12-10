@@ -84,3 +84,15 @@ story('dressing/living-room-props-are-detailed', {
     return ok(good && kept.length === 2 && onTop > 0.5, out);
   },
 });
+
+story('dressing/bathroom-sterilizer-is-detailed', {
+  about: "Act 2's bottle sterilizer is a detailed stand-in (a base with its dial and buttons, three bottles in a frosted chamber, a see-through lid with a handle) in place of the baked box, under 3,000 triangles in 2 draws.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Bottle_sterilizer'), made = standIns().find((o) => o.name === 'Bottle_sterilizer');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2, t);
+  },
+});
