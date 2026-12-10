@@ -582,6 +582,55 @@ function buildDiaperPail(box) {
   return g;
 }
 
+// The pet corner (act 1, so every act): an automatic feeder (rounded black body, smoked hopper lid, display with two
+// buttons, a tray with a steel bowl at its foot), a steel fountain (water in a shallow pool, a flower spout with its
+// little dome of water), a steel bowl of kibble and the silicone mat they stand on, with its lip and paw prints.
+// 2 draws: steel, and everything plastic. The baked feeder's display faces -z.
+function buildPetCorner(box) {
+  const { min, max } = box, x0 = min.x, z0 = min.z;
+  const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const steel = [], plastic = [];
+  // the mat: a rounded slab with a raised lip, two paw prints
+  plastic.push(paint(new RoundedBoxGeometry(0.5, 0.006, 0.4, 1, 0.003).translate(x0 + 0.25, 0.003, z0 + 0.22), 0xb5c5d2));
+  for (const [w, d, x, z] of [[0.5, 0.008, 0, -0.196], [0.5, 0.008, 0, 0.196], [0.008, 0.4, -0.246, 0], [0.008, 0.4, 0.246, 0]])
+    plastic.push(paint(new THREE.BoxGeometry(w, 0.01, d).translate(x0 + 0.25 + x, 0.005, z0 + 0.22 + z), 0xa3b4c2));
+  for (const [px, pz, a] of [[x0 + 0.08, z0 + 0.12, 0.4], [x0 + 0.42, z0 + 0.34, -0.5]]) {
+    const paw = [[0, 0, 0.022, 0.018], [-0.026, 0.026, 0.009, 0.011], [-0.009, 0.036, 0.009, 0.011], [0.009, 0.036, 0.009, 0.011], [0.026, 0.026, 0.009, 0.011]];
+    for (const [dx, dz, rx, rz] of paw) {
+      const c = Math.cos(a), s = Math.sin(a);
+      plastic.push(paint(new THREE.CylinderGeometry(1, 1, 0.002, 6).scale(rx, 1, rz).translate(px + dx * c - dz * s, 0.0068, pz + dx * s + dz * c), 0x8798a8));
+    }
+  }
+  // the feeder: body, a darker hopper lid, a display and buttons on its -z face, a tray in front with a steel bowl
+  const fx = x0 + 0.4, fz = z0 + 0.15;   // the body's middle: the baked feeder stood 0.3-0.5 m along x, its front at the box's -z side
+  plastic.push(paint(new RoundedBoxGeometry(0.2, 0.3, 0.18, 2, 0.03).translate(fx, 0.15, fz), 0x141416));
+  plastic.push(paint(new RoundedBoxGeometry(0.206, 0.06, 0.186, 2, 0.03).translate(fx, 0.325, fz), 0x2a2d33));   // smoked lid
+  plastic.push(paint(new RoundedBoxGeometry(0.1, 0.02, 0.06, 1, 0.008).translate(fx, 0.358, fz), 0x1e2024));        // lid catch
+  plastic.push(paint(new THREE.BoxGeometry(0.1, 0.055, 0.004).translate(fx, 0.24, fz - 0.092), 0x8fc1e8));                   // display
+  for (const dx of [-0.022, 0.022]) plastic.push(paint(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).rotateX(Math.PI / 2).translate(fx + dx, 0.195, fz - 0.091), 0x3a3d44));
+  plastic.push(paint(new RoundedBoxGeometry(0.17, 0.035, 0.13, 1, 0.012).translate(fx, 0.0175, fz - 0.12), 0x141416));     // tray
+  steel.push(paint(lathe([[0, 0.022], [0.04, 0.022], [0.052, 0.042], [0.056, 0.044], [0.054, 0.046], [0.05, 0.044], [0.038, 0.026], [0, 0.026]]).translate(fx, 0.013, fz - 0.125), 0xcfd2d4));
+  // the fountain: a steel box with a pool of water on top and a white flower spout
+  const ux = x0 + 0.13, uz = max.z - 0.18;
+  steel.push(paint(new RoundedBoxGeometry(0.2, 0.12, 0.2, 1, 0.025).translate(ux, 0.066, uz), 0x9aa0a6));
+  steel.push(paint(new THREE.TorusGeometry(0.082, 0.006, 4, 20).rotateX(Math.PI / 2).translate(ux, 0.127, uz), 0xb8bdc2));
+  plastic.push(paint(new THREE.CircleGeometry(0.08, 20).rotateX(-Math.PI / 2).translate(ux, 0.124, uz), 0x4a6a80));            // the water
+  plastic.push(paint(lathe([[0, 0.124], [0.03, 0.124], [0.026, 0.132], [0.012, 0.136], [0.01, 0.142], [0, 0.144]], 16).translate(ux, 0, uz), 0xf2f2f0));
+  plastic.push(paint(new THREE.SphereGeometry(0.014, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(ux, 0.144, uz), 0x86b4cc));
+  // the bowl of kibble
+  const bx = max.x - 0.075, bz = max.z - 0.1;
+  steel.push(paint(lathe([[0, 0.002], [0.05, 0.002], [0.07, 0.03], [0.076, 0.04], [0.072, 0.041], [0.066, 0.032], [0.046, 0.008], [0, 0.008]]).translate(bx, 0, bz), 0xcfd2d4));
+  let seed = 5;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.05;
+    plastic.push(paint(new THREE.IcosahedronGeometry(0.0065, 0).scale(1, 0.6, 1).rotateY(rnd() * 3).translate(bx + Math.cos(a) * r, 0.024 + (0.05 - r) * 0.2 + rnd() * 0.004, bz + Math.sin(a) * r), rnd() > 0.5 ? 0x7a4a26 : 0x5e3518));
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(steel), std({ roughness: 0.28, metalness: 0.85 })), new THREE.Mesh(merge(plastic), std({ roughness: 0.45 })));
+  return g;
+}
+
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
   ['Black candle', buildCandle(1, null)],
@@ -598,6 +647,7 @@ const BUILDERS = [
   ['Dresser and changing station', buildDresser],
   ['Vanity chair', buildVanityChair],
   ['Diaper pail', buildDiaperPail],
+  ['Pet corner', buildPetCorner],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
@@ -637,6 +687,7 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
     if (box.isEmpty()) continue;
     baked.visible = false;
     baked.userData.dressed = true;
+    if (baked.userData.home) baked.userData.home.v = false;   // the layout editor's "put back" keeps it hidden too
     baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
     const g = build(box, { screensaver: tvScreensaver, baked });
     g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
