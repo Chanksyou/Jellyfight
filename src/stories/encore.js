@@ -1134,6 +1134,32 @@ function soloFight(fps = 60, opts = {}) {
   step(2);                                                             // (its first frames: a DJ an earlier fight left out is home)
   return { B, song, go, slot };
 }
+// The Deep End's Bad Night for the Encore (content/bosses.kdl bad-night, rank 4): the run's carried Pressures name it
+story('bosses/bad-night-encore', {
+  act: 4, scene: 2,
+  about: 'Bad Night rank 4: the silver DJ throws a Record every beat of his solo (from his mark: 12 in place of 6), each on a whole beat with its full 3-beat Warning shown before it is thrown and a beat of flight, none thrown without one; the plain fight still throws 6, one every 2 beats.',
+  setup() {},
+  play() {
+    const solo = (set) => {
+      const run = G().run, was = run.carry;
+      run.carry = { ...was, pressures: set };
+      try {
+        const { B, go, slot } = soloFight();
+        stub(B, 'hurtPlayer', () => {});
+        const at = 40;
+        go(at - 6); slot('silver', at);
+        const casts = [...B.records.casts], lands = casts.map((c) => c.land - at);
+        let bare = 0;
+        go(at + 17, () => { for (const c of casts) if (c.state === 'wind' && B.song.beat() > c.warnAt + 0.05 && !c.warn) bare++; });
+        return { night: run.mods.badNight.includes('encore'), lands: lands.join(), whole: lands.every(Number.isInteger), warn: [...new Set(casts.map((c) => c.release - c.warnAt))].join(), flight: [...new Set(casts.map((c) => c.land - c.release))].join(), bare };
+      } finally { run.carry = was; }
+    };
+    const plain = solo({}), bad = solo({ badNight: 4 });
+    const works = plain.lands === '4,6,8,10,12,14' && !plain.night && bad.night && bad.lands === '4,5,6,7,8,9,10,11,12,13,14,15' && bad.whole
+      && bad.warn === '3' && bad.flight === '1' && plain.warn === '3' && bad.bare === 0 && plain.bare === 0;
+    return ok(works, { plain, bad });
+  },
+});
 fight('solo-and-its-bow-exposed-2-bars-after-a-hit-4-after-a-clean-solo', {
   about: 'A solo starts on its bar and lasts 4 bars, the spotlight on the soloing DJ (crouched to vault out to the floor 2 beats before it) and six records thrown from the second bar, one every 2 beats, each flung a beat before it lands (his wind-up leading to it); hits do 0.5x during the solo. Then he bows: the boss bar reads EXPOSED and hits do regular damage (1x), for 2 bars if a hit reached the jelly during his solo, 4 if none did; after, hits still do 1x.',
   setup() {},

@@ -2,7 +2,7 @@
 // game, a Pressure moves only its own number, and a run's Pressures are read once and carried.
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { CONTENT, NIGHT_KEYS, compileBosses, compileMods, compilePressures, withBadNight } from '../content.js';
+import { CONTENT, NIGHT_KEYS, NIGHT_SOONER, compileBosses, compileMods, compilePressures, withBadNight } from '../content.js';
 import { parse } from '../kdl.js';
 import { newMods, PRESSURE_WORDS, TREASURE_WORDS } from '../words.js';
 import { DEPTH_KEY, DEPTH_SET_KEY, bestTrident, chosenSet, choose, cleanSet, deepOpen, deepWin, depthOf, depthRecords, runPressures } from '../depth.js';
@@ -627,7 +627,7 @@ story('bosses/bad-night-vacuum', {
 });
 
 story('bosses/bad-night-keeps-every-warning', {
-  about: 'A Bad Night only raises how many of a thing a Boss does (NIGHT_KEYS): every other number, each windup, lock, tell, Warning, time, speed and size, is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names any other key.',
+  about: 'A Bad Night only raises how many of a thing a Boss does (NIGHT_KEYS), or brings an `every` in beats down to a whole beat, 1 at least (NIGHT_SOONER): every other number, each windup, lock, tell, Warning, time, speed and size, is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names any other key.',
   setup() {},
   play() {
     const changed = [], nights = [];
@@ -636,8 +636,10 @@ story('bosses/bad-night-keeps-every-warning', {
       nights.push(def.id);
       const bad = withBadNight(def);
       for (const [s, v] of Object.entries(def.skills)) for (const [k, n] of Object.entries(v)) {
-        if (!NIGHT_KEYS.includes(k) && bad.skills[s][k] !== n) changed.push(`${def.id} ${s} ${k}`);
-        if (bad.skills[s][k] < n) changed.push(`${def.id} ${s} ${k} lower`);
+        const v = bad.skills[s][k], sooner = NIGHT_SOONER.includes(k);
+        if (!NIGHT_KEYS.includes(k) && !sooner && v !== n) changed.push(`${def.id} ${s} ${k}`);
+        if (!sooner && v < n) changed.push(`${def.id} ${s} ${k} lower`);
+        if (sooner && v !== n && !(Number.isInteger(v) && v >= 1 && v <= n)) changed.push(`${def.id} ${s} ${k} not a whole beat`);
       }
     }
     const refuse = (block) => { try { compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n flies windup=1 count=4\n bad-night {\n ${block}\n }\n}`, 'test.kdl')); return ''; } catch (e) { return e.message; } };

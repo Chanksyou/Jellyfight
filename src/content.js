@@ -243,6 +243,8 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
 // lock, tell and Warning stays readable (docs/agents/attack-feel.md). A new key here is a deliberate yes
 // after a fairness check. Story bosses/bad-night-keeps-every-warning.
 export const NIGHT_KEYS = ['count', 'max', 'waves'];
+// and how often, in whole beats (the Encore's songs): `every` may come down, never below 1 beat, and stays whole
+export const NIGHT_SOONER = ['every'];
 function badNightOf(id, n, skills, file) {
   const out = {};
   for (const s of n.children) {
@@ -250,7 +252,12 @@ function badNightOf(id, n, skills, file) {
     if (!skills[s.name]) throw new Error(`${at}: the plain fight has no "${s.name}" block to raise`);
     if (s.args.length || s.children.length || out[s.name]) throw new Error(`${at} takes only key=number settings, once`);
     for (const [k, v] of Object.entries(s.props)) {
-      if (!NIGHT_KEYS.includes(k)) throw new Error(`${at} ${k}=: a Bad Night raises only how many (${NIGHT_KEYS.join(', ')}), never a windup, lock, tell, Warning, time, speed or size`);
+      const sooner = NIGHT_SOONER.includes(k);
+      if (!NIGHT_KEYS.includes(k) && !sooner) throw new Error(`${at} ${k}=: a Bad Night raises only how many (${NIGHT_KEYS.join(', ')}), never a windup, lock, tell, Warning, time, speed or size`);
+      if (sooner) {
+        if (!(Number.isInteger(v) && v >= 1 && Number.isInteger(skills[s.name][k]) && v <= skills[s.name][k])) throw new Error(`${at} ${k}=${v}: a Bad Night's \`${k}\` comes down in whole beats, to 1 at least (the plain fight has ${skills[s.name][k]})`);
+        continue;
+      }
       if (typeof v !== 'number' || typeof skills[s.name][k] !== 'number') throw new Error(`${at} ${k}= must be a number the plain fight has`);
       if (v < skills[s.name][k]) throw new Error(`${at} ${k}=${v}: a Bad Night only raises (the plain fight has ${skills[s.name][k]})`);
     }
