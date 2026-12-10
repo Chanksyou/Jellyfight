@@ -8,6 +8,8 @@ async function onTier(q, fn) {
   const { gfx } = G(), was = gfx.choice;
   try { gfx.setQuality(q); await gfx.ready; return await fn(gfx.mirror); } finally { gfx.setQuality(was); await gfx.ready; }
 }
+// the readback stories read only the mirror's own picture: the screen drawn small (the runner draws theirs full) keeps them cheap
+const small = () => { const { APT, gfx } = G(); APT.renderer.setPixelRatio(0.5); gfx.resize(); };
 const draws = () => { G().GAME.render(); return G().gfx.frameInfo.calls; };
 
 act3('floor-mirror-shows-the-jelly', {
@@ -16,8 +18,8 @@ act3('floor-mirror-shows-the-jelly', {
   setup() { fresh({ elites: false }); tp(...FRONT); },
   play: () => onTier('medium', (M) => {
     const { APT, player } = G(), r = APT.renderer;
-    fresh({ elites: false }); tp(...FRONT);
-    frames(30);
+    small(); fresh({ elites: false }); tp(...FRONT);
+    frames(20);
     const read = () => { frames(2); const t = M.target, a = new Uint16Array(t.width * t.height * 4); r.readRenderTargetPixels(t, 0, 0, t.width, t.height, a); return a; };
     const a = read();
     player.mesh.visible = false;
@@ -95,14 +97,14 @@ act3('floor-mirror-reaches-4m-past-the-glass', {
   setup() { fresh({ elites: false }); tp(...FRONT); },
   play: () => onTier('medium', (M) => {
     const { APT, gfx } = G(), r = APT.renderer;
-    fresh({ elites: false, bubbles: false, lash: false }); tp(1.08, 0.05, 9.7, Math.PI); G().tpc.pitch = 0.3;   // the camera about 2 m from the glass, looking level at it
-    frames(30);
+    small(); fresh({ elites: false, bubbles: false, lash: false }); tp(1.08, 0.05, 9.7, Math.PI); G().tpc.pitch = 0.3;   // the camera about 2 m from the glass, looking level at it
+    frames(20);
     const glass = new THREE.Vector3(0, -0.4, 0).applyMatrix4(M.glass.matrixWorld), n = new THREE.Vector3(0, 0, 1).transformDirection(M.glass.matrixWorld);   // a spot low on the glass (its top is off screen here)
     const sight = glass.clone().sub(gfx.camera.position).normalize().reflect(n);   // the line of sight off it, into the room
     const read = () => { G().GAME.render(); G().GAME.render(); const t = M.target, a = new Uint16Array(t.width * t.height * 4); r.readRenderTargetPixels(t, 0, 0, t.width, t.height, a); return a; };   // (drawn, not stepped: nothing else moves)
     const shows = (dist) => {
       const e = spawn('dragonfly', glass.clone().addScaledVector(sight, dist), { hp: 1e6, still: true });
-      frames(10);
+      frames(4);
       const a = read();
       e.root.visible = false;
       let b; try { b = read(); } finally { G().enemies.kill(e, true); }
