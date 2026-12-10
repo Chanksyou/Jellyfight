@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v944 smooths the mustard sofa pillow's velvet, so it reads as an even gold with a soft sheen instead of blotches.
+
 v943 fixes a Mosquito hovering just off the floor never biting a jelly on the floor: it aimed down at the jelly's middle and its dart hit the floor and stopped; it now aims no lower than it can fly.
 
 v942 redraws the big Monstera by the kitchen-side wall (acts 1 and 4) as a real one: a moss pole with the climbing stem, shoots from the soil, aerial roots, and about twenty leaves of every size and age on curved stalks, the big ones cut with splits and holes, with a new leaf still rolled.
