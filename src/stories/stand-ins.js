@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { DRESSED } from '../set-dressing.js';
 
-const standIns = () => G().APT.scene.children.filter((o) => DRESSED.includes(o.name));
+const standIns = () => G().APT.scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf);   // (a library prop's stand-in is named for the prop)
 const tris = (o) => { let n = 0, draws = 0; o.traverse((m) => { if (m.isMesh) { draws++; n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } }); return { n, draws }; };
 
 story('dressing/stand-ins-take-the-room-shading', {
@@ -295,6 +295,64 @@ story('dressing/bedroom-small-things-are-real', {
     return ok(humJars >= 0 && humJars < 100 && !!ball && !ball.visible && !!sticks && trisOf(sticks) < 1248 && !clear.length
       && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 3000 && !!screen,
     { humJars, ball: ball?.visible, sticks: sticks && trisOf(sticks), clear, hookMeshes, screen: !!screen });
+  },
+});
+
+// the plants: a stand-in drawn at the plant's place, the baked (or prop) one hidden, a real shape in at most 3 draws and 9,000 triangles
+const plantsHere = (names) => {
+  const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+  let good = true;
+  for (const name of names) {
+    const made = standIns().filter((o) => o.userData.standInOf === name);
+    const baked = [...app.children].filter((o) => o.name === name || o.userData.prop === name);
+    const t = made.map(tris);
+    out[name] = { made: made.length, baked: baked.length, tris: t.map((x) => x.n), draws: t.map((x) => x.draws) };
+    // the pot stays still (weight 0) and the leaves and vine tips move (weight above 0.5): the room's wind reads this attribute
+    const w = made.map((m) => { let lo = 1, hi = 0; m.traverse((o) => { const a = o.isMesh && o.geometry.attributes.ambient; if (a) for (let i = 0; i < a.count; i++) { lo = Math.min(lo, a.getX(i)); hi = Math.max(hi, a.getX(i)); } }); return [lo, hi]; });
+    out[name].weights = w;
+    good &&= made.length > 0 && baked.length >= made.length && t.every((x) => x.n >= 500 && x.n <= 7000 && x.draws <= 1)
+      && w.every(([lo, hi]) => lo === 0 && (name === 'marbleSnake' || hi > 0.5))
+      && made.every((m) => m.visible) && baked.every((b) => b.userData.dressed);
+  }
+  return ok(good, out);
+};
+
+story('dressing/living-room-plants-are-drawn-as-real-plants', {
+  about: "Act 1's plants stand in a real shape: the rubber plant (a Ficus: stems, thick pointed glossy leaves, a red growing tip, in a ceramic pot on a saucer), the Pilea (round coin leaves on arching stalks in a glazed pot), the marble-pot snake plants (their own leaves in a drawn terracotta pot and saucer) and the pothos on the toilet tank (heart-shaped leaves, vines over the rim). Each is a detailed stand-in at the plant's place under 7,000 triangles in one draw, pots still and leaves swaying, shaded like the room, and the baked blocky one is hidden.",
+  setup() { fresh({ elites: false }); },
+  play() { return plantsHere(['rubberPlant', 'Pilea', 'marbleSnake', 'pothos']); },
+});
+
+story('dressing/living-room-plants-are-drawn-as-real-plants-in-act-4', {
+  about: "Act 4 has the same plants as act 1, drawn the same way: the rubber plant, the Pilea, both marble-pot snake plants and the pothos on the toilet tank.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() { return plantsHere(['rubberPlant', 'Pilea', 'marbleSnake', 'pothos']); },
+});
+
+story('dressing/banana-planter-is-a-banana-with-the-plant-coming-out-of-its-end', {
+  about: "Act 2's banana planter is a glossy yellow ceramic banana (five soft ridges, a brown blossom tip, a brown stalk end that is open with soil in it) with a golden pothos growing out of that end and trailing over the sideboard, not a yellow tube with black caps and a blue dot; a detailed stand-in under 7,000 triangles in one draw, its ceramic body still.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() { return plantsHere(['Banana_vase']); },
+});
+
+story('dressing/bedroom-pothos-is-drawn-and-its-loose-leaves-are-gone', {
+  about: "Act 3's pothos above the bed is a white planter on a walnut ledge with long trailing heart-leaf vines (a detailed stand-in, up high and not solid); the baked planter and the loose leaf instances that hung there are hidden, so no round green blobs are left in that corner.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), made = standIns().find((o) => o.userData.standInOf === 'Pothos_planter');
+    const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), region = new THREE.Box3(V(-1.7, 0.9, 10.8), V(-0.1, 2.1, 11.3));
+    let loose = 0;
+    APT.root.traverse((o) => {
+      if (!o.isInstancedMesh || !o.visible) return;
+      o.updateWorldMatrix(true, false);
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); if (m4.getMaxScaleOnAxis() < 1e-6) continue; p.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (region.containsPoint(p)) loose++; }
+    });
+    const t = made ? tris(made) : { n: 0, draws: 0 }, solid = [];
+    made?.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid.push(m.name); });
+    return ok(!!made && made.children.every((c) => c.visible) && t.n >= 1500 && t.n <= 9000 && t.draws <= 1 && loose === 0 && solid.length === 0, { tris: t, loose, solid });
   },
 });
 
