@@ -243,7 +243,7 @@ export function shadeWithBakedAO(root) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) {
-      if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) || m.onBeforeCompile === patch) continue;
+      if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) || m.onBeforeCompile === patch || m.userData.ownShader) continue;
       m.onBeforeCompile = patch;
       m.defaultAttributeValues = { ...m.defaultAttributeValues, lightUv: [0, 0], ambient: [0, 0] };   // a mesh without a light map reads zero (piece-light.js), one that never moves zero (ambient.js)
       m.needsUpdate = true;

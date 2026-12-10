@@ -600,7 +600,7 @@ story('ambient/act4-keeps-the-tv-for-the-concert', {
   setup() { fresh({ elites: false }); },
   play() {
     const tv = tvScreen();
-    return ok(pools().length === 1 && tv && tv.material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile, { pools: pools().length, tv: !!tv });
+    return ok(pools().length === 1 && tv && !tv.material.userData.ownShader, { pools: pools().length, tv: !!tv, screensaver: !!tv?.material.userData.ownShader });   // (it takes the room's shading patch like any piece; the screensaver is its own shader)
   },
 });
 
