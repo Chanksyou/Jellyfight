@@ -33,7 +33,7 @@ export const STAGE1 = {
     { at: [1.65, 4.815], wall: { y: 0.72, w: 1.7, h: 1.1 }, kind: 'strip' }],   // the pink LED strip behind the media console washing the wall above it
   // The powered apartment (powered.js): the little lights on what is plugged in, and the smoke off what burns
   status: [
-    { at: [0.822, 0.46, 2.85], colour: 'green', pattern: 'pulse', period: 6 },                    // the PC tower, breathing
+    { at: [0.797, 0.42, 2.804], colour: 'blue', pattern: 'pulse', period: 6 },                      // the PC tower's alien head, breathing
     { at: [1.42, 0.40, 4.385], colour: 'blue', pattern: 'pulse', period: 5, phase: 0.3 },          // the game console, in standby
     { at: [1.5, 0.40, 4.385], colour: 'white', pattern: 'blink', period: 10, phase: 0.6 },         // ... its disc light
     { at: [1.725, 0.686, 4.439], colour: 'flame', pattern: 'flicker', period: 4, size: 1.6 },      // the candle's flame, glowing

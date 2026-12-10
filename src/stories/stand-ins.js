@@ -84,3 +84,28 @@ story('dressing/living-room-props-are-detailed', {
     return ok(good && kept.length === 2 && onTop > 0.5, out);
   },
 });
+
+story('dressing/desk-corner-is-detailed', {
+  about: "Act 1's desk corner is built after Chan's own: the task chair (a Steelcase Leap), the PC tower, the headphones on their stand, the monitor's V-leg stand and the keyboard corner (leather mat, keyboard, mouse, Snowball mic) are detailed stand-ins, each at most 3,000 triangles in 2 draws. The monitor keeps its own screen, the jelly can stand on the chair's seat, and act 4's Headphones Elite hides the stand-in pair while it is out.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+    let good = true;
+    for (const name of ['Task_chair', 'PC_tower', 'Headphones', 'Ultrawide_monitor', 'Keyboard_and_mouse']) {
+      const baked = app.children.find((o) => o.name === name), made = standIns().find((o) => o.name === name);
+      const t = made ? tris(made) : { n: 0, draws: 0 };
+      out[name] = t;
+      good &&= !!baked && !!made && baked.userData.standIn === made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && (name === 'Ultrawide_monitor' || !baked.visible);
+    }
+    // the monitor: its screen still shows (the baked one), its old steel base doesn't
+    const mon = app.children.find((o) => o.name === 'Ultrawide_monitor'), shown = mon ? mon.children.filter((m) => m.isMesh && m.visible) : [];
+    out.screen = shown.some((m) => m.material.isMeshBasicMaterial && m.material.map && m.geometry.attributes.position.count > 20);
+    out.monitorParts = shown.length;
+    // the chair's seat holds the jelly up at sitting height (its back half: the front tucks under the desk)
+    const chair = standIns().find((o) => o.name === 'Task_chair'), at = chair?.position;
+    let seat = -1;
+    if (at) { tp(at.x + 0.45, 0.05, at.z); step(2); seat = run.world.cast(V(at.x + 0.1, 1, at.z), V(0, -1, 0), 2)?.point.y ?? -1; }   // the world checks what's near the jelly
+    out.seat = +seat.toFixed(3);
+    return ok(good && out.screen && out.monitorParts === 3 && seat > 0.42 && seat < 0.5, out);
+  },
+});

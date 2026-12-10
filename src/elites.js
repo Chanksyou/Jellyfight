@@ -673,7 +673,8 @@ class Elite {
     this.lidOff = 0; this.lidV = 0;      // Kettle lid chatter spring
     this.tele = [];                      // telegraph meshes for the current attack
     // stand in for the real object while alive
-    this.hidden = spec.hide ? owner.findObject(spec.hide) : null;
+    const hide = spec.hide ? owner.findObject(spec.hide) : null;
+    this.hidden = hide?.userData.standIn || hide;   // a piece the set dressing replaced: its stand-in is what shows (set-dressing.js)
     if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hidden.visible = false; }
   }
 

@@ -221,43 +221,6 @@ const buildCandle = (face, label) => (box, { baked }) => {
   return g;
 };
 
-// Desktop PC tower on a rolling stand: casters, rounded chassis, front intake louvers,
-// side glass window with glowing cooling fans, top power button & front LED strip (3 draws).
-function buildPC(box) {
-  const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-  const g = new THREE.Group();
-  const baseH = 0.035, towerW = Math.min(s.x * 0.76, 0.22), towerH = Math.max(0.28, s.y - baseH - 0.04), towerD = Math.min(s.z * 0.92, 0.46);
-  const baseY = -s.y / 2 + 0.018;
-  const parts = [
-    paint(new RoundedBoxGeometry(s.x * 0.96, 0.024, s.z * 0.98, 2, 0.005).translate(0, baseY + 0.014, 0), 0x16171b),
-    paint(new RoundedBoxGeometry(towerW, towerH, towerD, 3, 0.008).translate(0, baseY + 0.026 + towerH / 2, 0), 0x1e2026),
-    paint(new RoundedBoxGeometry(0.09, 0.024, 0.048, 2, 0.004).translate(0, baseY + 0.026 + towerH + 0.012, 0), 0x141519),
-  ];
-  // 4 rolling casters under stand
-  for (const sx of [-1, 1]) for (const sz of [-1, 1])
-    parts.push(paint(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 10).rotateZ(Math.PI / 2).translate(sx * (s.x * 0.38), baseY - 0.006, sz * (s.z * 0.38)), 0x2c2e34));
-  // front horizontal intake louvers (+z and -z so either facing reads cleanly)
-  for (let i = 0; i < 6; i++)
-    parts.push(paint(new THREE.BoxGeometry(towerW * 0.72, 0.006, towerD + 0.004).translate(0, baseY + 0.1 + i * 0.042, 0), 0x101115));
-  // top power button ring
-  parts.push(paint(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).translate(0, baseY + 0.028 + towerH, towerD * 0.34), 0x4a505e));
-  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.45, metalness: 0.35 })));
-  // tinted side glass panel (+x faces room)
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(towerD * 0.78, towerH * 0.78).rotateY(Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x0a1018, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.65 }));
-  glass.position.set(towerW / 2 + 0.001, baseY + 0.026 + towerH * 0.52, 0);
-  // glowing front LED strip + 3 faint internal fan rings visible behind the glass
-  const ledParts = [
-    new THREE.BoxGeometry(0.005, towerH * 0.65, 0.009).translate(towerW / 2 + 0.002, baseY + 0.026 + towerH * 0.45, -towerD * 0.44),
-  ];
-  for (let i = 0; i < 3; i++)
-    ledParts.push(new THREE.TorusGeometry(0.036, 0.0035, 6, 18).rotateY(Math.PI / 2).translate(towerW / 2 - 0.002, baseY + 0.11 + i * 0.095, -towerD * 0.24));
-  const glow = new THREE.Mesh(merge(ledParts), new THREE.MeshStandardMaterial({ color: 0x3a7bff, emissive: 0x3a7bff, emissiveIntensity: 1.5, roughness: 0.2 }));
-  g.add(glass, glow);
-  g.position.copy(c);
-  return g;
-}
-
 // Round glass side table: 3 tapered splayed oak legs, brass mounting collars, beveled glass disc (2 draws).
 function buildSideTable(box) {
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
@@ -772,6 +735,258 @@ function buildCubbyBench(box, { baked }) {
   return g;
 }
 
+// ------------------------------------------------------------------ the desk corner, after Chan's own desk
+// A cushion or shell from a surface: at(u, v) gives the front face (its normal is the cross of the v and u
+// directions, as sheet() winds it); the back is that face pushed `t` behind along its normals, and a band closes the
+// edge. The face is painted `front`, the back and the band `back`.
+function slab(nu, nv, at, t, front, back) {
+  const f = paint(sheet(nu, nv, at), front), p = f.attributes.position, n = f.attributes.normal;
+  const behind = (i) => [p.getX(i) - n.getX(i) * t, p.getY(i) - n.getY(i) * t, p.getZ(i) - n.getZ(i) * t];
+  const bpos = [];
+  for (let i = 0; i < p.count; i++) bpos.push(...behind(i));
+  const fi = f.index.array, bi = [];
+  for (let k = 0; k < fi.length; k += 3) bi.push(fi[k], fi[k + 2], fi[k + 1]);
+  const b = new THREE.BufferGeometry();
+  b.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3));
+  b.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.count * 2), 2));
+  b.setIndex(bi); b.computeVertexNormals();
+  // the band: round the border of the grid, front to back
+  const at0 = (i, j) => j * (nu + 1) + i, ring = [];
+  for (let i = 0; i < nu; i++) ring.push(at0(i, 0));
+  for (let j = 0; j < nv; j++) ring.push(at0(nu, j));
+  for (let i = nu; i > 0; i--) ring.push(at0(i, nv));
+  for (let j = nv; j > 0; j--) ring.push(at0(0, j));
+  const epos = [], ei = [];
+  for (const i of ring) epos.push(p.getX(i), p.getY(i), p.getZ(i), ...behind(i));
+  for (let k = 0; k < ring.length; k++) { const a = k * 2, c = ((k + 1) % ring.length) * 2; ei.push(a, c, a + 1, c, c + 1, a + 1); }
+  const e = new THREE.BufferGeometry();
+  e.setAttribute('position', new THREE.Float32BufferAttribute(epos, 3));
+  e.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(epos.length / 3 * 2), 2));
+  e.setIndex(ei); e.computeVertexNormals();
+  return merge([f, paint(b, back), paint(e, back)]);
+}
+// (sx, sz) in -1..1 squeezed onto a rounded square (a squircle of power pw): rounded corners for a cushion's grid
+const squircle = (sx, sz, pw = 5) => {
+  const m = Math.max(Math.abs(sx), Math.abs(sz));
+  if (m < 1e-6) return [0, 0];
+  const k = m / Math.pow(Math.abs(sx) ** pw + Math.abs(sz) ** pw, 1 / pw);
+  return [sx * k, sz * k];
+};
+const puff = (s) => 1 - s * s * s * s;   // a cushion's crown: full in the middle, flat at the edge
+
+// The task chair, after the Steelcase Leap: a five-star base on twin-wheel casters, a gas lift in its black cover,
+// the seat mechanism with its levers, a soft seat with a waterfall front edge, padded height arms on T posts, and the
+// tall back: a curved upholstered cushion (narrower at the waist, a lumbar bulge, the sides wrapping forward) on a
+// black shell, held up by one spine from the mechanism. Faces -x (the desk). Black fabric, black frame. One draw.
+function buildTaskChair(box) {
+  const c = box.getCenter(new THREE.Vector3()), FAB = 0x2b2c30, SHELL = 0x131416, FRAME = 0x18191b, STEEL = 0x9a9ea3;
+  const parts = [];
+  // the base: five legs out from a hub, each a flattened tapered tube dipping to its caster
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + Math.PI / 10;
+    const leg = new THREE.CylinderGeometry(0.016, 0.024, 0.29, 8).rotateZ(Math.PI / 2).scale(1, 0.72, 1).translate(0.17, 0, 0);
+    parts.push(paint(leg.rotateZ(-0.09).translate(0, 0.095, 0).rotateY(a), FRAME));
+    const end = new THREE.Vector3(0.315, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
+    parts.push(paint(new THREE.SphereGeometry(0.024, 6, 4).scale(1.2, 0.9, 1).translate(end.x, 0.052, end.z), FRAME));   // the caster's hood
+    parts.push(paint(new THREE.CylinderGeometry(0.024, 0.024, 0.046, 8).rotateX(Math.PI / 2).rotateY(a).translate(end.x, 0.025, end.z), 0x0c0c0d));   // its twin wheels
+  }
+  parts.push(paint(new THREE.CylinderGeometry(0.04, 0.05, 0.06, 12).translate(0, 0.1, 0), FRAME));          // the hub
+  parts.push(paint(new THREE.CylinderGeometry(0.03, 0.034, 0.17, 12, 1, true).translate(0, 0.21, 0), FRAME)); // the lift's cover
+  parts.push(paint(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 10, 1, true).translate(0, 0.33, 0), STEEL));
+  // the mechanism under the seat, its two levers on the right (+x in the chair's own frame) and the arms' cross bar
+  parts.push(paint(new RoundedBoxGeometry(0.24, 0.05, 0.26, 1, 0.015).translate(0, 0.395, 0.02), FRAME));
+  parts.push(paint(new RoundedBoxGeometry(0.07, 0.012, 0.025, 1, 0.005).translate(0.16, 0.39, -0.08), FRAME));
+  parts.push(paint(new RoundedBoxGeometry(0.06, 0.012, 0.025, 1, 0.005).translate(0.155, 0.385, 0.1), FRAME));
+  parts.push(paint(new RoundedBoxGeometry(0.5, 0.022, 0.06, 1, 0.009).translate(0, 0.395, 0.03), FRAME));
+  // the seat: a soft cushion with rounded corners, a crown, and its front edge rolling down
+  const SW = 0.49, SD = 0.45;
+  parts.push(slab(10, 9, (u, v) => {
+    const [x, z] = squircle(u * 2 - 1, v * 2 - 1, 5);
+    const fall = smooth(-0.55, -1, z) * 0.035;                            // the waterfall front (-z)
+    return [x * SW / 2, 0.43 + 0.018 * puff(x) * puff(z) - fall, z * SD / 2 + 0.01];
+  }, 0.055, FAB, SHELL));
+  // the back: rises from behind the seat, leans back, bulges at the lumbar, wraps its sides forward
+  const width = (v) => 0.42 - 0.045 * Math.exp(-((v - 0.22) ** 2) / 0.012) + 0.05 * smooth(0.25, 0.75, v);
+  parts.push(slab(9, 12, (u, v) => {
+    const [sx, sy] = squircle(u * 2 - 1, v * 2 - 1, 4.5), t = (sy + 1) / 2;
+    const y = 0.56 + t * 0.64;
+    const z = 0.22 + 0.11 * t * t - 0.03 * Math.exp(-((t - 0.3) ** 2) / 0.02) - 0.055 * sx * sx - 0.012 * puff(sx) * puff(sy * 0.9);
+    return [-sx * width(t) / 2, y, z];
+  }, 0.045, FAB, SHELL));
+  // the spine: one flat black member from the mechanism's back, round under the seat's edge and up the shell
+  const spine = new THREE.CatmullRomCurve3([[0, 0.39, 0.12], [0, 0.42, 0.25], [0, 0.55, 0.29], [0, 0.72, 0.29], [0, 0.9, 0.33]].map((p) => new THREE.Vector3(...p)));
+  parts.push(paint(new THREE.TubeGeometry(spine, 16, 0.018, 6).scale(2.6, 1, 1), FRAME));
+  // the arms: a T post each side and a soft pad turned a little in
+  for (const sx of [-1, 1]) {
+    parts.push(paint(new RoundedBoxGeometry(0.03, 0.26, 0.07, 1, 0.012).translate(sx * 0.262, 0.52, 0.05), FRAME));
+    parts.push(paint(new RoundedBoxGeometry(0.09, 0.03, 0.25, 1, 0.013).rotateY(sx * 0.12).translate(sx * 0.258, 0.66, 0.02), 0x222326));
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.82, metalness: 0.08, side: THREE.DoubleSide })));
+  g.position.set(c.x, box.min.y, c.z);
+  g.rotation.y = Math.PI / 2;   // its front (-z) to the desk (-x)
+  return g;
+}
+
+// The PC tower, after Chan's Alienware: a black case on two short bar feet, its front's long rounded slot of blue light
+// down the edge by the glass, the alien head lit up top, a handle cutout low down, and through the glass side a blue
+// fan ring and the graphics card. Stands under the desk, its front to the room (+x), the glass to the knee space (+z).
+// Two draws: the case and what glows.
+function buildPC(box) {
+  const c = box.getCenter(new THREE.Vector3()), W = 0.2, H = 0.44, D = 0.46, F = 0.03, BLACK = 0x15161a;
+  const y0 = F, yc = F + H / 2, front = -D / 2, side = W / 2;
+  const parts = [
+    paint(new RoundedBoxGeometry(W, H, D, 3, 0.022).translate(0, yc, 0), BLACK),
+    paint(new RoundedBoxGeometry(W - 0.03, 0.004, D - 0.05, 1, 0.002).translate(0, F + H + 0.001, 0.005), 0x0b0c0e),      // the top grille
+  ];
+  for (const z of [-0.15, 0.15]) parts.push(paint(new RoundedBoxGeometry(W + 0.05, F, 0.035, 1, 0.012).translate(0, F / 2, z), 0x0e0f11));   // the feet
+  // the handle cutout low on the front, away from the glass, and the window's dark glass with its frame
+  parts.push(paint(new THREE.CircleGeometry(0.02, 14).scale(0.7, 2.4, 1).rotateY(Math.PI).translate(-W * 0.24, y0 + H * 0.3, front - 0.0012), 0x030304));
+  const wz0 = front + 0.06, wz1 = D / 2 - 0.035, wy0 = y0 + 0.05, wy1 = y0 + H - 0.035, wz = (wz0 + wz1) / 2, wyc = (wy0 + wy1) / 2;
+  parts.push(paint(new THREE.PlaneGeometry(wz1 - wz0, wy1 - wy0).rotateY(Math.PI / 2).translate(side + 0.0012, wyc, wz), 0x0c1017));
+  // inside, seen through it: the card across the lower half (its shroud and the light stripe of its name), the PSU cover, the board
+  parts.push(paint(new THREE.BoxGeometry(0.01, 0.055, 0.27).translate(side - 0.002, y0 + 0.15, wz + 0.04), 0x2d3037));
+  parts.push(paint(new THREE.BoxGeometry(0.002, 0.008, 0.11).translate(side + 0.0045, y0 + 0.15, wz - 0.03), 0x9aa4b4));
+  parts.push(paint(new THREE.BoxGeometry(0.004, 0.06, wz1 - wz0 - 0.01).translate(side + 0.0005, y0 + 0.08, wz), 0x111317));
+  parts.push(paint(new THREE.CircleGeometry(0.033, 16).rotateY(Math.PI / 2).translate(side + 0.0018, wy1 - 0.075, wz1 - 0.07), 0x0d0f14));   // the fan's hub
+  // a pale streak of reflection across the glass
+  parts.push(paint(new THREE.PlaneGeometry(0.012, 0.3).rotateZ(0.5).rotateY(Math.PI / 2).translate(side + 0.0016, wyc + 0.04, wz - 0.08), 0x2a3240));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.38, metalness: 0.4 })));
+  // what glows: the rounded slot of light (two rails and their round ends), the fan ring, the alien head
+  const SLOT = 0.014, x = side - 0.03, top = y0 + H - 0.05, bot = y0 + 0.04, glow = [];
+  for (const dx of [-SLOT, SLOT]) glow.push(new THREE.CylinderGeometry(0.0045, 0.0045, top - bot, 6, 1, true).translate(x + dx, (top + bot) / 2, front - 0.002));
+  glow.push(new THREE.TorusGeometry(SLOT, 0.0045, 5, 10, Math.PI).translate(x, top, front - 0.002));
+  glow.push(new THREE.TorusGeometry(SLOT, 0.0045, 5, 10, Math.PI).rotateZ(Math.PI).translate(x, bot, front - 0.002));
+  glow.push(new THREE.TorusGeometry(0.045, 0.009, 6, 24).rotateY(Math.PI / 2).translate(side + 0.002, wy1 - 0.075, wz1 - 0.07));
+  glow.push(new THREE.CircleGeometry(0.011, 12).scale(0.75, 1, 1).rotateY(Math.PI).translate(-W * 0.24, y0 + H - 0.05, front - 0.0015));
+  g.add(new THREE.Mesh(merge(glow), new THREE.MeshStandardMaterial({ color: 0x3aa8ff, emissive: 0x2f8cff, emissiveIntensity: 2, roughness: 0.3 })));
+  g.position.set(c.x, box.min.y, c.z);
+  g.rotation.y = -Math.PI / 2;   // its front (-z) to the room (+x), the glass (+x) to the knee space (+z)
+  return g;
+}
+
+// Chan's open-back headphones on their stand: a round beech tray with a raised rim, a brushed aluminium upright and a beech hook with a
+// lip; on it, a black leather band, black end blocks, silver sliders and yokes round silver cups with black grilles,
+// and black velour pads. The cups face along x, the hook reaches in from +z. Two draws: matte and metal.
+function buildHeadphones(box) {
+  const c = box.getCenter(new THREE.Vector3()), x = c.x, z = c.z, y = box.min.y - 0.012, BEECH = 0xd9ab6d;
+  const matte = [], metal = [];
+  matte.push(paint(new THREE.CylinderGeometry(0.086, 0.088, 0.024, 28).translate(x, y + 0.012, z), BEECH));   // the tray (over the desk's coaster)                  // the tray
+  matte.push(paint(new THREE.TorusGeometry(0.082, 0.0055, 5, 28).rotateX(Math.PI / 2).translate(x, y + 0.025, z), 0xe2b97e));   // ... its rim
+  metal.push(paint(new RoundedBoxGeometry(0.034, 0.31, 0.006, 1, 0.0025).translate(x, y + 0.178, z + 0.072), 0xb9bcc0));     // the upright
+  matte.push(paint(new RoundedBoxGeometry(0.04, 0.024, 0.1, 1, 0.008).translate(x, y + 0.336, z + 0.03), BEECH));            // the hook
+  matte.push(paint(new RoundedBoxGeometry(0.04, 0.02, 0.014, 1, 0.005).translate(x, y + 0.352, z - 0.015), BEECH));          // ... its lip
+  // the band over the hook, wide and flat, its end blocks
+  const top = y + 0.349, R = 0.085, yc = top + 0.012 - R;
+  matte.push(paint(new THREE.TorusGeometry(R, 0.012, 6, 22, Math.PI).scale(1, 1, 1.75).translate(x, yc, z), 0x141416));
+  for (const s of [-1, 1]) {
+    const ox = x + s * (R + 0.002);
+    matte.push(paint(new RoundedBoxGeometry(0.028, 0.04, 0.036, 1, 0.008).translate(ox, yc - 0.012, z), 0x121214));
+    metal.push(paint(new THREE.BoxGeometry(0.006, 0.03, 0.014).translate(ox, yc - 0.045, z), 0xd8dade));                    // the slider
+    const cy = yc - 0.1, cx = x + s * 0.074;
+    // the yoke round the cup, the cup's silver housing, its black grille outside and the velour pad inside
+    metal.push(paint(new THREE.TorusGeometry(0.058, 0.0035, 4, 20, Math.PI * 1.2).rotateZ(-Math.PI * 0.1).rotateY(Math.PI / 2).translate(ox, cy, z), 0xd8dade));
+    metal.push(paint(new THREE.CylinderGeometry(0.052, 0.05, 0.026, 18, 1, true).rotateZ(Math.PI / 2).translate(cx, cy, z), 0xcfd2d6));
+    matte.push(paint(new THREE.CircleGeometry(0.046, 18).rotateY(s * Math.PI / 2).translate(cx + s * 0.012, cy, z), 0x0f1012));
+    matte.push(paint(new THREE.TorusGeometry(0.037, 0.014, 6, 18).rotateY(Math.PI / 2).translate(cx - s * 0.02, cy, z), 0x0b0b0c));
+    matte.push(paint(new THREE.CircleGeometry(0.03, 14).rotateY(-s * Math.PI / 2).translate(cx - s * 0.014, cy, z), 0x050505));
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(matte), std({ roughness: 0.75 })), new THREE.Mesh(merge(metal), std({ roughness: 0.32, metalness: 0.85 })));
+  return g;
+}
+
+// The ultrawide's stand, after Chan's: a black neck up the screen's back on two long flat legs in a wide V that
+// open toward the desk's front. The screen, its bezel and the webcam stay the baked piece's own (the wallpaper story
+// and the light bake find them there); only the old steel base is hidden. One draw.
+function buildMonitorStand(box, { baked }) {
+  const base = baked.children.find((m) => m.isMesh && !m.material.map && m.geometry.attributes.position.count < 80 && new THREE.Box3().setFromObject(m).min.y <= box.min.y + 0.01);
+  const b = base ? new THREE.Box3().setFromObject(base) : box, c = b.getCenter(new THREE.Vector3()), y = b.min.y, BLACK = 0x111214;
+  baked.visible = true;
+  // (its contact shadow goes too: drawn for the old base's footprint, it lay as a dark slab under the new legs)
+  const blob = (m) => m.material.map && m.geometry.attributes.position.count <= 4;
+  for (const m of baked.children) if (m.isMesh) { const gone = m === base || blob(m); m.visible = !gone; m.userData.noCollide = gone; }
+  const hub = new THREE.Vector3(c.x - 0.075, y, c.z), parts = [];
+  parts.push(paint(new RoundedBoxGeometry(0.026, 0.29, 0.075, 1, 0.01).rotateZ(0.06).translate(hub.x - 0.01, y + 0.15, hub.z), BLACK));   // the neck
+  parts.push(paint(new RoundedBoxGeometry(0.07, 0.016, 0.09, 1, 0.007).translate(hub.x, y + 0.008, hub.z), BLACK));
+  for (const s of [-1, 1]) {
+    const end = new THREE.Vector3(hub.x + 0.19, y, hub.z + s * 0.43), d = end.clone().sub(hub), len = d.length();
+    parts.push(paint(new RoundedBoxGeometry(len, 0.013, 0.036, 1, 0.006).rotateY(-Math.atan2(d.z, d.x)).translate((hub.x + end.x) / 2, y + 0.0065, (hub.z + end.z) / 2), BLACK));
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.45, metalness: 0.35 })));
+  return g;
+}
+
+// The keyboard corner, after Chan's desk: a tan leather mat; a 75% keyboard in a black case (grey-blue keys, lighter
+// grey modifiers, a red Esc and Enter, a knob top right) with a coiled cable off its back toward a Snowball mic on its
+// tripod; a black mouse with the alien head on it. Rows run along z (Esc at +z, the left), the front is +x.
+// Two draws: matte, and the mic's and the knob's metal.
+function buildKeyboard(box, { baked }) {
+  const kb = baked.children.find((m) => m.isMesh && m.material.map && m.geometry.attributes.position.count < 30 && new THREE.Box3().setFromObject(m).max.y > box.min.y + 0.01);
+  const kbox = kb ? new THREE.Box3().setFromObject(kb) : box, k = kbox.getCenter(new THREE.Vector3()), y = box.min.y;
+  const matte = [], metal = [];
+  matte.push(paint(new THREE.BoxGeometry(0.3, 0.003, 0.72).translate(k.x + 0.015, y + 0.0015, k.z - 0.05), 0x9a6238));   // the mat
+  const top = y + 0.003, KX = 0.15, KZ = 0.335;
+  matte.push(paint(new RoundedBoxGeometry(KX, 0.024, KZ, 1, 0.006).translate(k.x, top + 0.012, k.z), 0x1a1b1e));
+  // the keys: rows of [width in units, colour]; a negative width is a gap
+  const A = 0x3c414c, M = 0x6c7586, RED = 0xd8353b, U = 0.0193;
+  const row = (spec) => spec.flatMap(([n, w, col]) => Array.from({ length: n }, () => [w, col]));
+  const ROWS = [
+    row([[1, 1, RED], [1, -0.25], [4, 1, M], [1, -0.25], [4, 1, A], [1, -0.25], [4, 1, M], [1, -0.25], [1, 1, M]]),
+    row([[13, 1, A], [1, 2, M], [1, 1, M]]),
+    row([[1, 1.5, M], [12, 1, A], [1, 1.5, A], [1, 1, M]]),
+    row([[1, 1.75, M], [11, 1, A], [1, 2.25, RED], [1, 1, M]]),
+    row([[1, 2.25, M], [10, 1, A], [1, 1.75, M], [1, 1, M], [1, 1, M]]),
+    row([[3, 1.25, M], [1, 6.25, A], [3, 1, M], [3, 1, M]]),
+  ];
+  ROWS.forEach((keys, r) => {
+    const kx = k.x - 0.052 + r * U;
+    let at = 0;
+    for (const [w, col] of keys) {
+      if (w > 0) {
+        const cap = new THREE.CylinderGeometry(0.0062 * Math.SQRT2, 0.0085 * Math.SQRT2, 0.009, 4).rotateY(Math.PI / 4).scale(1, 1, (w * U - 0.0025) / 0.017);
+        matte.push(paint(cap.translate(kx, top + 0.026, k.z + KZ / 2 - 0.016 - (at + w / 2) * U), col));
+      }
+      at += Math.abs(w);
+    }
+  });
+  metal.push(paint(new THREE.CylinderGeometry(0.0085, 0.0085, 0.013, 14).translate(k.x - 0.052, top + 0.028, k.z + KZ / 2 - 0.016 - 15.5 * U), 0x8d9096));   // the knob
+  // the coiled cable from the back left to the mic, then plain behind it
+  const from = new THREE.Vector3(k.x - KX / 2, top + 0.012, k.z + 0.09), mic = new THREE.Vector3(kbox.min.x - 0.16, y, k.z - 0.035);
+  const to = new THREE.Vector3(mic.x + 0.075, y + 0.008, mic.z + 0.03), axis = to.clone().sub(from), side = new THREE.Vector3(0, 1, 0).cross(axis).normalize();
+  const up = axis.clone().cross(side).normalize().negate();
+  class Coil extends THREE.Curve {
+    getPoint(t, out = new THREE.Vector3()) {
+      const a = t * Math.PI * 2 * 15;
+      return out.copy(from).addScaledVector(axis, t).addScaledVector(side, Math.cos(a) * 0.0065).addScaledVector(up, Math.sin(a) * 0.0065);
+    }
+  }
+  matte.push(paint(new THREE.TubeGeometry(new Coil(), 90, 0.0022, 3), 0x0d0d0e));
+  matte.push(paint(rod(to, new THREE.Vector3(mic.x - 0.05, y + 0.003, mic.z + 0.06), 0.0022, 4), 0x0d0d0e));
+  // the Snowball: a tripod, a short post, a ring holding the ball, the ball's grille and its badge
+  const hub = new THREE.Vector3(mic.x, y + 0.09, mic.z);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.4;
+    matte.push(paint(rod(hub, new THREE.Vector3(mic.x + Math.cos(a) * 0.075, y + 0.004, mic.z + Math.sin(a) * 0.075), 0.0035, 5), 0x16171a));
+  }
+  matte.push(paint(rod(hub, new THREE.Vector3(mic.x, y + 0.145, mic.z), 0.006, 8), 0x1d1e21));
+  const ball = new THREE.Vector3(mic.x, y + 0.2, mic.z);
+  metal.push(shade(paint(new THREE.SphereGeometry(0.053, 14, 10).translate(ball.x, ball.y, ball.z), 0x45484e), (px, py) => 0.75 + 0.25 * Math.abs(Math.sin((py - ball.y) * 260))));
+  metal.push(paint(new THREE.TorusGeometry(0.057, 0.0045, 4, 18).rotateY(Math.PI / 2).translate(ball.x, ball.y, ball.z), 0x9a9da3));
+  metal.push(paint(new THREE.CircleGeometry(0.022, 14).scale(1, 0.6, 1).rotateY(Math.PI / 2).translate(ball.x + 0.0535, ball.y + 0.012, ball.z), 0x1a1a1c));
+  // the mouse: a long low dome on the right (-z), its scroll wheel and the alien head
+  const ms = baked.children.find((m) => m.isMesh && !m.material.map && m.geometry.attributes.position.count > 100);
+  const mc = ms ? new THREE.Box3().setFromObject(ms).getCenter(new THREE.Vector3()) : new THREE.Vector3(k.x, y, k.z - 0.3);
+  matte.push(paint(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.062, 0.036, 0.034).translate(mc.x + 0.005, top, mc.z), 0x17181b));
+  matte.push(paint(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 8).rotateX(Math.PI / 2).translate(mc.x - 0.03, top + 0.03, mc.z), 0x050506));
+  matte.push(paint(new THREE.CircleGeometry(0.008, 10).scale(1, 1, 0.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(mc.x + 0.03, top + 0.0335, mc.z), 0x8e949c));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(matte), std({ roughness: 0.6 })), new THREE.Mesh(merge(metal), std({ roughness: 0.35, metalness: 0.7 })));
+  return g;
+}
+
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
   ['Black candle', buildCandle(1, null)],
@@ -793,6 +1008,10 @@ const BUILDERS = [
   ['Board books', buildBooks],
   ['Stroller', buildStroller],
   ['Cubby bench', buildCubbyBench],
+  ['Task chair', buildTaskChair],
+  ['Headphones', buildHeadphones],
+  ['Ultrawide monitor', buildMonitorStand],
+  ['Keyboard and mouse', buildKeyboard],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
@@ -815,6 +1034,7 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
     baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
     const g = build(box, { screensaver: tvScreensaver, baked });   // (a builder may show again what it keeps of the baked piece)
     if (baked.userData.home) baked.userData.home.v = baked.visible;   // the layout editor's "put back" keeps it as it is now
+    baked.userData.standIn = g;          // what an Elite standing in for the piece hides (elites.js)
     g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
     scene.add(g);
   }
