@@ -1,1 +1,0 @@
-rebuilds the baby bouncer in every act after the real one: a white wire frame crossed in an X on round rubber feet, a heather sage sling with a padded edge and a dotted air-mesh panel, a harness with two buckles, a padded toy bar and two soft leaf toys.
