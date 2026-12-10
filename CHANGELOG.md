@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v915 adds the Encore to the Deep End's Bad Night (rank 4, 4 Depth): the silver DJ throws a Record every beat of his solo in place of every other beat, each on a whole beat with its full 3-beat Warning.
+
 v914 rebuilds Act 3's changing dresser (carved flutes, gold pulls, a quilted pad with rolled sides), the checkered vanity chair (one curved woven shell with arms) and the diaper pail corner (sage pail with a lid and pedal, a rolled yoga mat; the black bag is gone) in full detail, adds slats to the air purifier, and gives every detailed stand-in the room's shadows, light and grain so they no longer look flat.
 
 v913 adds the Great White One to the Deep End's Bad Night (rank 3, 3 Depth): it dives 5 times in place of 4 and keeps up to 8 pools in place of 6, with every Warning as in the plain fight.
