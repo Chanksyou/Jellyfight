@@ -40,16 +40,15 @@ export const STAGE2 = {
   xpMult: 1.2,
 
   // Things the player shouldn't bump into or can pass through
-  // The powered apartment (powered.js): the candle's and the oil burner's curls, and a little steam over the tub's water
+  // The powered apartment (powered.js): the candle's and the oil burner's curls
   status: [
     { at: [0.43, 0.933, 5.2], colour: 'flame', pattern: 'flicker', period: 4, size: 1.6 },   // the candle's flame, glowing
   ],
   smoke: [
     { at: [0.43, 0.945, 5.2], h: 0.1, kind: 'thread' },          // the open candle's flame (set-dressing.js)
     { at: [1.05, 1.0, 5.18], h: 0.16, kind: 'thread' },
-    { at: [0.8, 0.5, 7.25], h: 0.22, kind: 'steam' },
   ],
-  noCollide: ['Shower curtain'],      // you slip behind the curtain after climbing it
+  noCollide: ['Shower curtain'],      // the curtain is cloth to look at and sway, not to climb or stand on: the jelly walks through it
   hide: ['Ornate wall clock', 'Bathtub_3'],   // the detailed clock replaces the simple one; Bathtub_3 is a green see-through blob in the tub (the boss arena)
   decor: [HALL_CLOCK],                // it still hangs there when it isn't fighting (a 1 on 1 with another elite)
   // the closets are left ajar (a fraction of fully open) so you can peek in; a wall keeps you out
@@ -80,7 +79,6 @@ export const STAGE2 = {
   // Fabric you can climb: hold jump inside the box
   climbs: [
     { name: 'Drawstring bag', min: [0.2, 0, 7.0], max: [0.42, 0.83, 7.2], boss: false },   // it moves out of the widened tub
-    { name: 'Shower curtain', min: [0.12, 0, 6.99], max: [0.8, 0.62, 7.27], boss: false },   // the open bathroom door covers the rest of the tub
   ],
 
   // Where treasures can turn up. At the start of each run the game keeps only spots that

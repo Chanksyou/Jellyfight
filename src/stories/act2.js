@@ -26,6 +26,20 @@ story('acts/act-1-leads-to-act-2', {
   },
 });
 
+// the shower curtain is cloth to look at, not to climb: no climb zone covers it, so holding jump beside it does not lift the jelly
+story('act2/shower-curtain-cannot-be-climbed', {
+  about: "Hold jump in the curtain's old climb box: the jelly isn't gripping fabric (no climb zone, no hint) and doesn't rise; the curtain is still drawn and still sways.",
+  act: 2,
+  setup() { fresh({ elites: false }); tp(0.45, 0.03, 7.13, 0); step(10); },
+  play() {
+    const { traversal, player, input, ambient } = G();
+    const zone = traversal.query(player.position).climb, names = traversal.climbs.map((c) => c.name);
+    input.keys = new Set(['Space']); step(30); input.keys = new Set();
+    const swayed = (ambient?.hangs ?? []).some((h) => /curtain/i.test(h.mesh?.name || ''));
+    return ok(!zone && !names.some((n) => /curtain/i.test(n)) && !player.climbing && player.position.y < 0.6 && !!G().APT.root.getObjectByName('Shower_curtain'), { zone: zone?.name, names, y: player.position.y, swayed });
+  },
+});
+
 // --- act 2: the hallway and the bathroom (stage2.js). These play in a page opened on act 2,
 // carrying a level-6 run with a Candle (tests/run.mjs)
 // Beat every elite in this act and walk (jumping now and then) to the chest it leaves, from an

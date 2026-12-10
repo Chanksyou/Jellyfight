@@ -228,6 +228,30 @@ for (const act of [1, 2, 3, 4]) {
   });
 }
 
+// Chan: the sofa pillows read as flat single colours; the real ones are crushed velvet, a marbled teal with cream piping, and a minky plush mushroom
+for (const act of [1, 4]) story(`dressing/sofa-pillows-are-fabric${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s sofa pillows wear fabric pictures, not flat colours: the teal pillow a velvet with wavy marbling and a cream piping rim${act === 1 ? ', the mustard pillow a crushed velvet' : ''}, the mushroom a red minky cap with stitched spots over a ribbed cream body with a stitched face. Each has texture coordinates for every vertex (also after the soft dents subdivide it), keeps its brightness, and is still a soft piece.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+    const bodies = (name) => { const r = []; app.getObjectByName(name)?.traverse((m) => { if (m.isMesh && m.material.map && m.geometry.attributes.uv && m.geometry.attributes.uv.count > 4) r.push(m); }); return r; };
+    const wear = (name, ...pictures) => {
+      const ms = bodies(name), good = ms.length >= pictures.length && ms.every((m, i) => {
+        const uv = m.geometry.attributes.uv, pos = m.geometry.attributes.position, c = m.material.color;
+        let lo = 1e9, hi = -1e9;
+        for (let k = 0; k < uv.count; k++) { lo = Math.min(lo, uv.getX(k), uv.getY(k)); hi = Math.max(hi, uv.getX(k), uv.getY(k)); }
+        return uv.count === pos.count && lo > -0.01 && hi < 2.01 && m.material.map.image.width >= 512 && Math.max(c.r, c.g, c.b) > 0;
+      });
+      out[name] = ms.length;
+      return good;
+    };
+    const teal = wear('Blue_pillow', 1), mush = wear('Mushroom_pillow', 1, 1), mustard = act === 4 || wear('Mustard_pillow', 1);
+    const soft = ['Blue_pillow', 'Mushroom_pillow'].every((n) => !!app.getObjectByName(n)?.children.some((m) => m.isMesh && m.geometry.attributes.ambient));
+    return ok(teal && mush && mustard && soft, { ...out, teal, mush, mustard, soft });
+  },
+});
+
 // Chan's photos of the coffee table (a West Elm Marcio): a glass top square to a walnut base of side frames and a V trough
 for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s coffee table is the one in Chan's photos: a rounded glass top lying square to the base (as long as the base along x) with a green edge, over a walnut-veneered base (side frames of beam, V board and leg, a V trough between them). It is at most 3,000 triangles in 2 draws, its top is at the old height, the book stack lies on the glass's left end (the jelly can stand on both), and the old baked top, shelf and frame are hidden and not solid.`,
@@ -253,6 +277,56 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
   },
 });
 
+// Chan's bedroom pass (act 3): a real Thuma bed with a level mattress, no stray spheres or jars, S hooks, a digital thermostat
+const part8 = (baked) => baked.children.find((m) => m.name.endsWith('_8'));
+story('dressing/bed-is-level-with-real-joinery', {
+  about: "Act 3's bed is a walnut frame (veneer grain, tapered legs, inlay strips at each corner) in place of the baked block rails, and its mattress, sheet and pillows lie level and parallel along the whole bed instead of rising at the head; the frame is at most 3,000 triangles in 2 draws.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Bed'), made = standIns().find((o) => o.name === 'Bed');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const rails = baked?.children.find((m) => m.name === 'Bed_4');
+    tp(-0.1, 0.05, 9.6); step(2);
+    const at = (x, z) => run.world.cast(V(x, 1.2, z), V(0, -1, 0), 2)?.point.y ?? -1;
+    const tops = [9.3, 9.7, 10.1, 10.5].map((z) => at(-0.1, z));
+    const spread = Math.max(...tops) - Math.min(...tops);
+    const wood = made?.children.find((m) => m.material.map);
+    // the frame is centred under the mattress (not off to one side), reaches the headboard and ends at the mattress's underside, its legs no higher than its rails
+    const fb = made ? new THREE.Box3().setFromObject(made) : null, mb = new THREE.Box3().setFromObject(part8(baked));
+    const off = fb ? Math.abs((fb.min.x + fb.max.x) / 2 - (mb.min.x + mb.max.x) / 2) : 9;
+    const framed = !!fb && off < 0.03 && fb.max.z > 11.19 && fb.min.z < 9.03 && fb.max.y > mb.min.y - 0.02 && fb.max.y <= mb.min.y + 0.02;
+    return ok(framed && !!baked && !!made && !!rails && !rails.visible && t.n > 0 && t.n <= 3000 && t.draws <= 2 && !!wood && spread < 0.025 && Math.min(...tops) > 0.4,
+      { ...t, framed, off: +off.toFixed(3), tops: tops.map((y) => +y.toFixed(3)), spread: +spread.toFixed(3), grain: !!wood });
+  },
+});
+
+story('dressing/bedroom-small-things-are-real', {
+  about: "Act 3's bedroom: the nightstand's two plain jars, the vanity's purple ball and two pink balls and the baked split hooks are gone; the vanity's drawer bins are frosted plastic, not clear glass (opacity at least 0.6); the hook rail is a stand-in with S hooks; the thermostat shows a lit digital display.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = (n) => app.children.find((o) => o.name === n), made = (n) => standIns().find((o) => o.name === n);
+    const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    const shownTris = (o) => o.children.filter((m) => m.isMesh && m.visible).map(trisOf);
+    const hum = baked('Humidifier'), humJars = hum ? Math.max(0, ...shownTris(hum)) : -1;   // the baked cap alone is under 100
+    const van = baked('Vanity_desk'), vanMade = made('Vanity_desk');
+    const ball = van?.children.find((m) => m.name.endsWith('_2')), sticks = van?.children.find((m) => m.name.endsWith('_27'));
+    const clear = [];
+    van?.traverse((m) => { if (m.isMesh && m.visible && m.material.transparent && m.material.opacity < 0.6) clear.push(m.name); });
+    vanMade?.traverse((m) => { if (m.isMesh && m.material.transparent && m.material.opacity < 0.6) clear.push('made:' + m.name); });
+    const hooks = baked('Caps_and_hooks'), hooksMade = made('Caps_and_hooks');
+    const hookMeshes = hooks ? hooks.children.filter((m) => m.isMesh && m.visible && /_[34]$/.test(m.name)).length : -1;
+    const th = made('Thermostat');
+    const screen = th?.children.find((m) => m.material.emissiveMap);
+    return ok(humJars >= 0 && humJars < 100 && !!ball && !ball.visible && !!sticks && trisOf(sticks) < 1248 && !clear.length
+      && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 3000 && !!screen,
+    { humJars, ball: ball?.visible, sticks: sticks && trisOf(sticks), clear, hookMeshes, screen: !!screen });
+  },
+});
+
 // Chan: the silver stack of cans by the blender read as nothing (gone), and the blender is a Vitamix 5200
 for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s counter has no silver spice carousel (hidden, not solid), and its blender is a Vitamix: a black base and a tall clear jar with a handle, at most 3,000 triangles in 2 draws, standing on the counter in the old blender's bay below the wall cabinets, never fading for the camera. The baked blender is hidden and not solid.`,
@@ -274,7 +348,7 @@ for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 
 
 // Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, beside the fluted sideboard
 for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
-  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor against the end wall to the left of the front door (as you come in), toes out into the hallway: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door's wall, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
+  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor against the east wall between the hall sideboard and the front door (to the left of the door as you come in), heels to the wall and toes out into the hallway: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
   act,
   setup() { fresh({ elites: false }); },
   play() {
@@ -284,11 +358,11 @@ for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? 
     const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3();
     const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3();
     let solid = 0, shown = 0; side?.traverse((m) => { if (m.isMesh) { if (m.visible) shown++; if (!m.userData.noCollide) solid++; } });
-    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < 9.0 && b.min.z > 8.55 && b.max.x < 3.64 && b.min.x > 2.7;   // against the end wall, clear of act 2's hall treasure spot at (2.9, 8.4)
+    const clear = !b.isEmpty() && b.max.x < 3.64 && b.min.x > 3.25 && b.min.z > 7.43 && b.max.z < 8.02;   // against the east wall, in the open floor between the sideboard's body (to z 7.43) and the door's sill (from 7.96)
     const c = b.getCenter(V());
-    tp(c.x, 0.05, c.z - 0.5); step(2);   // the world checks what's near the jelly
-    const len = b.max.z - b.min.z;
-    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.65,
+    tp(c.x - 0.5, 0.05, c.z); step(2);   // the world checks what's near the jelly
+    const len = b.max.x - b.min.x;
+    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).z > 0.45,
       { ...t, clear, len: +len.toFixed(3), shown, solid, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
   },
 });

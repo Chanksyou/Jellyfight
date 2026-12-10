@@ -1975,6 +1975,18 @@
   --light-reach: 1.5;          /* meters past a lamp's own reach that still count as near */
   --batch-cull-move: 0.05;     /* meters the camera moves before the furniture batches re-check what's in view (src/static-batch.js) */
   --batch-cull-turn: 4;        /* degrees it turns before they do; the view is padded by both, so nothing in view is missed */
+  /* act 3's floor mirror (src/mirror.js): live on High and Medium only while the camera is close, in front of it and it fills
+     enough of the screen; otherwise (and on Low) its own tinted glass */
+  --mirror-near: 2.5;          /* metres from the camera to the glass it goes live within */
+  --mirror-min-screen: 0.03;   /* and the share of the screen the glass must cover */
+  --mirror-reach: 4;           /* metres past the glass it reflects, at most, on any line of sight; bugs and furniture this close stay drawn while live */
+  --mirror-fade: 0.3;          /* seconds (at 60 fps) the live picture cross-fades in or out over the glass */
+  --mirror-size-high: 1024;    --mirror-msaa-high: 4;   /* High: picture pixels a side (at a pixel ratio of 1 or more; less below it), and its smoothing samples */
+  --mirror-size-medium: 512;   /* Medium: picture pixels a side (no smoothing) */
+  --mirror-every-medium: 2;    /* Medium redraws the picture every this many frames (High: every frame) */
+  --mirror-crowd: 8;           /* Medium holds its last picture while more bugs than this are within --mirror-reach */
+  --mirror-tint: #dfe6ea;      /* the reflection multiplied by this: a mirror's slight cool grey */
+  --mirror-edge: 0.004;        /* the picture held this far (of its width) off its own edge, so the glass's edge doesn't stair-step */
   --gpu-restore-wait: 4;       /* seconds to wait for the graphics to come back before offering a reload */
 
   /* --- the camera ------------------------------------------------------------ */
