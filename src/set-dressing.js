@@ -1529,11 +1529,11 @@ function buildBouncer(box) {
   const parts = [];
   const tube = (pts, r, col, segs = 14) => parts.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, r, 6, false), col));
   const R = 0.0068;
-  tube([V(-0.215, 0.02, 0.335), V(-0.19, 0.035, 0.28), V(-0.09, 0.077, 0.13), V(0, 0.092, 0), V(0.09, 0.077, -0.13), V(0.19, 0.035, -0.28), V(0.215, 0.02, -0.335)], R, WHITE);
-  tube([V(0.215, 0.02, 0.335), V(0.19, 0.035, 0.28), V(0.09, 0.101, 0.13), V(0, 0.118, 0), V(-0.09, 0.101, -0.13), V(-0.19, 0.035, -0.28), V(-0.215, 0.02, -0.335)], R, WHITE);
+  tube([V(-0.215, 0.02, 0.335), V(-0.19, 0.035, 0.28), V(-0.09, 0.077, 0.13), V(0, 0.092, 0), V(0.09, 0.077, -0.13), V(0.168, 0.035, -0.28), V(0.19, 0.02, -0.335)], R, WHITE);
+  tube([V(0.215, 0.02, 0.335), V(0.19, 0.035, 0.28), V(0.09, 0.101, 0.13), V(0, 0.118, 0), V(-0.09, 0.101, -0.13), V(-0.168, 0.035, -0.28), V(-0.19, 0.02, -0.335)], R, WHITE);
   for (const [fx, fz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {   // round rubber feet, lying along the leg
-    const dir = V(fx * 0.215, 0, fz * 0.335).normalize(), foot = new THREE.CapsuleGeometry(0.0185, 0.034, 2, 6).rotateX(Math.PI / 2).scale(1, 0.86, 1);
-    foot.rotateY(Math.atan2(dir.x, dir.z)).translate(fx * 0.222, 0.0165, fz * 0.343);
+    const ex = fz < 0 ? 0.19 : 0.215, dir = V(fx * ex, 0, fz * 0.335).normalize(), foot = new THREE.CapsuleGeometry(0.0185, 0.034, 2, 6).rotateX(Math.PI / 2).scale(1, 0.86, 1);
+    foot.rotateY(Math.atan2(dir.x, dir.z)).translate(fx * (ex + 0.007), 0.0165, fz * 0.343);
     parts.push(paint(foot, 0xf6f6f2));
   }
   const joint = new RoundedBoxGeometry(0.05, 0.05, 0.062, 1, 0.014).translate(0, 0.105, 0);
