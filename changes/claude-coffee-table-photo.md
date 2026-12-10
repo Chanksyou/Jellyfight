@@ -1,0 +1,1 @@
+rebuilds the living-room coffee table (acts 1 and 4) after Chan's photos of a West Elm Marcio: a rounded glass top square to the base with a green edge, a walnut-veneer base of long beams, V boards and angled legs round a V-shaped magazine trough, and the book stack moved onto the glass's left end.
