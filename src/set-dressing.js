@@ -1050,6 +1050,206 @@ function buildHumidifier(box, { baked }) {
   return g;
 }
 
+// Show the baked piece again with only some of its parts hidden (and those not solid): the light bake maps
+// the rest by name, and stories and sounds that look the piece up by name still find it
+function keepBaked(baked, hide) {
+  baked.visible = true;
+  for (const c of baked.children) if (c.isMesh) { const off = hide(c); c.visible = !off; c.userData.noCollide = off; }
+}
+const part = (baked, n) => baked.children.find((c) => c.name === `${baked.name}_${n}`);
+// a rod from a to b that narrows from ra (at a) to rb (at b)
+const taper = (a, b, ra, rb, seg = 12) => {
+  const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(rb, ra, d.length(), seg);
+  return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+};
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// The glass coffee table's wooden frame, joined like a real one: four splayed, tapered legs pegged into an
+// apron under the glass top, and a lower rail frame the glass shelf rests on. The baked glass, card and pen
+// stay; its frame (whose legs met their rails at odd angles) and two stray balls on the glass go.
+function buildCoffeeTable(box, { baked }) {
+  const top = part(baked, 1), shelf = part(baked, 2);
+  const tb = new THREE.Box3().setFromObject(top), sb = new THREE.Box3().setFromObject(shelf);
+  const cx = (sb.min.x + sb.max.x) / 2, cz = (sb.min.z + sb.max.z) / 2, TY = tb.min.y, SY = sb.min.y;
+  const hxs = (sb.max.x - sb.min.x) / 2 + 0.012, hzs = (sb.max.z - sb.min.z) / 2 + 0.012, SPLAY = 0.06;
+  const off = (y) => -SPLAY * (y - SY) / TY;   // a leg's offset from its line through the shelf corner: out at the floor, in at the top
+  const WOOD = 0x8a5634, parts = [];
+  const grain = (geo) => shade(paint(geo, WOOD), (x, y, z) => 0.88 + 0.12 * Math.sin((x + z) * 220 + Math.sin(y * 90) * 2.5));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = (y) => V(cx + sx * (hxs + off(y)), y, cz + sz * (hzs + off(y)));
+    parts.push(grain(taper(p(TY), p(0.004), 0.016, 0.01)));
+    parts.push(paint(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 12).translate(p(0).x, 0.002, p(0).z), 0x2a1a10));   // a felt foot, inside the leg's end (no ledge for a bug to sit on)
+  }
+  // the apron: four rails just under the glass, ends meeting the legs' tops
+  const ax = hxs + off(TY), az = hzs + off(TY), AH = 0.032, AT = 0.02;
+  parts.push(grain(new THREE.BoxGeometry(2 * ax, AH, AT).translate(cx, TY - AH / 2, cz - az)), grain(new THREE.BoxGeometry(2 * ax, AH, AT).translate(cx, TY - AH / 2, cz + az)));
+  parts.push(grain(new THREE.BoxGeometry(AT, AH, 2 * az).translate(cx - ax, TY - AH / 2, cz)), grain(new THREE.BoxGeometry(AT, AH, 2 * az).translate(cx + ax, TY - AH / 2, cz)));
+  // the shelf's rails: round the glass shelf's edges, as thick as the glass, leg to leg (nothing lower: a small
+  // bug's room under the shelf is the baked one, and its floor map with it)
+  const RH = sb.max.y - SY, RT = 0.024, RY = (SY + sb.max.y) / 2, rx = hxs - 0.012 + RT / 2, rz = hzs - 0.012 + RT / 2;
+  parts.push(grain(new THREE.BoxGeometry(2 * rx + RT, RH, RT).translate(cx, RY, cz - rz)), grain(new THREE.BoxGeometry(2 * rx + RT, RH, RT).translate(cx, RY, cz + rz)));
+  parts.push(grain(new THREE.BoxGeometry(RT, RH, 2 * rz).translate(cx - rx, RY, cz)), grain(new THREE.BoxGeometry(RT, RH, 2 * rz).translate(cx + rx, RY, cz)));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.5 })));
+  keepBaked(baked, (c) => c === part(baked, 5) || c === part(baked, 6));
+  return g;
+}
+
+// The play gym's hanging toys, after the real one: a grey elephant with striped ears, an orange lion with a
+// brown mane, a cream giraffe with brown spots and a black-and-white leaf card, each on a short chain of white
+// plastic rings from the arches. Still, like everything in the baby corner. The baked mat and arches stay; its
+// flat slab on the mat and the hanging eggs go.
+function buildPlayGym(box, { baked }) {
+  const tops = boxesOrCaps(part(baked, 5));   // where the baked strings met the arches
+  const parts = [];
+  const ball = (r, sx, sy, sz, x, y, z, col) => paint(new THREE.SphereGeometry(r, 8, 6).scale(sx, sy, sz).translate(x, y, z), col);
+  const leg = (x, y, z, r, h, col) => paint(new THREE.CylinderGeometry(r, r * 0.9, h, 6).translate(x, y - h / 2, z), col);
+  const toys = [
+    (x, y, z) => {   // elephant: body, head, trunk curling down, big striped ears, four stubby legs
+      const G = 0x7d8086;
+      parts.push(ball(0.026, 1.25, 0.9, 0.95, x, y, z, G), ball(0.018, 1, 1, 1, x + 0.03, y + 0.012, z, G));
+      parts.push(paint(taper(V(x + 0.045, y + 0.008, z), V(x + 0.054, y - 0.02, z), 0.007, 0.005, 8), G));
+      for (const s of [-1, 1]) parts.push(shade(paint(new THREE.CylinderGeometry(0.016, 0.016, 0.004, 10).rotateX(Math.PI / 2).scale(0.8, 1.15, 1).translate(x + 0.024, y + 0.014, z + s * 0.018), 0xe8e6e1),
+        (px, py) => (Math.sin(py * 420) > 0 ? 0.45 : 1)));
+      for (const [dx, dz] of [[-0.018, -0.012], [-0.018, 0.012], [0.014, -0.012], [0.014, 0.012]]) parts.push(leg(x + dx, y - 0.014, z + dz, 0.0065, 0.016, G));
+    },
+    (x, y, z) => {   // lion: body, head in a shaggy brown mane, round ears, a tufted tail
+      const O = 0xd9822b;
+      parts.push(ball(0.025, 1.25, 0.85, 0.9, x, y, z, O));
+      parts.push(shade(ball(0.024, 1, 1, 0.55, x + 0.03, y + 0.016, z, 0x6b3a1a), (px, py, pz) => 0.8 + 0.2 * Math.sin(Math.atan2(py - y, pz - z) * 9)));
+      parts.push(ball(0.015, 0.9, 1, 1, x + 0.042, y + 0.016, z, O));
+      for (const s of [-1, 1]) parts.push(ball(0.005, 1, 1, 0.6, x + 0.036, y + 0.036, z + s * 0.012, O));
+      for (const [dx, dz] of [[-0.018, -0.011], [-0.018, 0.011], [0.014, -0.011], [0.014, 0.011]]) parts.push(leg(x + dx, y - 0.013, z + dz, 0.006, 0.016, O));
+      parts.push(paint(taper(V(x - 0.03, y + 0.004, z), V(x - 0.046, y - 0.012, z), 0.003, 0.0025, 6), O), ball(0.006, 1, 1, 1, x - 0.047, y - 0.014, z, 0x6b3a1a));
+    },
+    (x, y, z) => {   // giraffe: spotted body, long neck, small head with ossicones, four thin legs
+      const C = 0xe9dcbf, spots = (geo) => shade(geo, (px, py, pz) => (Math.sin(px * 260) * Math.sin(py * 250 + 1) * Math.sin(pz * 240 + 2) > 0.18 ? 0.5 : 1));
+      parts.push(spots(ball(0.022, 1.3, 0.85, 0.85, x, y, z, C)));
+      parts.push(spots(paint(taper(V(x + 0.02, y + 0.01, z), V(x + 0.03, y + 0.05, z), 0.009, 0.006, 8), C)));
+      parts.push(ball(0.011, 1.4, 0.9, 0.9, x + 0.036, y + 0.054, z, C));
+      for (const s of [-1, 1]) parts.push(paint(new THREE.CylinderGeometry(0.0018, 0.0018, 0.01, 5).translate(x + 0.03, y + 0.066, z + s * 0.004), 0x6b4a2a));
+      for (const [dx, dz] of [[-0.018, -0.01], [-0.018, 0.01], [0.016, -0.01], [0.016, 0.01]]) parts.push(leg(x + dx, y - 0.012, z + dz, 0.0045, 0.026, C));
+    },
+    (x, y, z) => {   // the leaf card: black with white veins, hanging edge-on
+      parts.push(paint(new THREE.SphereGeometry(0.03, 12, 6).scale(0.75, 1.3, 0.08).rotateY(0.6).translate(x, y, z), 0x141414));
+      for (const s of [-1, 1]) parts.push(paint(new THREE.BoxGeometry(0.0015, 0.06, 0.0034).rotateY(0.6).translate(x, y, z).translate(s * 0.0001, 0, 0), 0xf2f2f2));
+      for (let i = -2; i <= 2; i++) parts.push(paint(new THREE.BoxGeometry(0.03 - Math.abs(i) * 0.005, 0.0012, 0.0034).rotateZ(0.5).rotateY(0.6).translate(x, y + i * 0.01 + 0.004, z), 0xf2f2f2));
+    },
+  ];
+  tops.forEach((t, i) => {
+    // two white links down from the arch, then the toy
+    for (let j = 0; j < 2; j++) parts.push(paint(new THREE.TorusGeometry(0.009, 0.0022, 4, 10).rotateY(j * Math.PI / 2 + i).translate(t.x, t.y - 0.008 - j * 0.015, t.z), 0xf4f2ee));
+    toys[i % toys.length](t.x, t.y - 0.07, t.z);
+  });
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.92 })));
+  keepBaked(baked, (c) => c === part(baked, 2) || c === part(baked, 5) || c === part(baked, 6));
+  return g;
+}
+// the top of each separate piece of a mesh (here the baked toy strings), sorted for a stable order
+function boxesOrCaps(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const p = mesh.geometry.attributes.position, v = new THREE.Vector3(), tops = [];
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+    let t = tops.find((q) => Math.hypot(q.x - v.x, q.z - v.z) < 0.02);
+    if (!t) tops.push((t = v.clone())); else if (v.y > t.y) t.y = v.y;
+  }
+  return tops.sort((a, b) => a.x - b.x || a.z - b.z);
+}
+
+// The game console lying in the media console: two white shells round a black core, a light line along its
+// front edge, a slot, ports and a power button on the front, vents along the back. The front faces -z.
+function buildGameConsole(box, { baked }) {
+  const { min, max } = box, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, W = max.x - min.x - 0.03, D = max.z - min.z - 0.03, H = max.y - min.y;
+  const white = [], black = [], glow = [];
+  black.push(paint(new RoundedBoxGeometry(W - 0.04, H * 0.5, D - 0.02, 1, 0.008).translate(cx, y0 + H * 0.5, cz), 0x111214));
+  // shells: thin, with rounded rims, flaring past the core at the front and back
+  for (const [y, t] of [[y0 + H * 0.16, H * 0.3], [y0 + H * 0.84, H * 0.3]])
+    white.push(shade(paint(new RoundedBoxGeometry(W, t, D, 2, t * 0.48).translate(cx, y, cz), 0xf1f1ef), (x) => 0.94 + 0.06 * smooth(-W / 2, W / 2, x - cx)));
+  for (let i = 0; i < 14; i++) black.push(paint(new THREE.BoxGeometry(0.004, H * 0.3, 0.006).translate(cx - W * 0.4 + i * W * 0.8 / 13, y0 + H * 0.5, max.z - 0.016), 0x050506));   // back vents
+  black.push(paint(new THREE.BoxGeometry(W * 0.36, 0.004, 0.004).translate(cx - W * 0.12, y0 + H * 0.5, min.z + 0.026), 0x020203));         // the disc slot
+  for (const dx of [0.03, 0.045]) black.push(paint(new THREE.BoxGeometry(0.008, 0.0035, 0.003).translate(cx + W * 0.25 + dx, y0 + H * 0.5, min.z + 0.026), 0x2a2c30));   // ports
+  white.push(paint(new THREE.CylinderGeometry(0.0035, 0.0035, 0.003, 8).rotateX(Math.PI / 2).translate(cx + W * 0.25, y0 + H * 0.5, min.z + 0.026), 0xd8d8d6));
+  glow.push(paint(new THREE.BoxGeometry(W - 0.08, 0.0015, 0.002).translate(cx, y0 + H * 0.5 + 0.009, min.z + 0.024), 0x3a8cff));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge([...white, ...black]), std({ roughness: 0.35 })));
+  g.add(new THREE.Mesh(merge(glow), std({ emissive: 0x2f7bff, emissiveIntensity: 1.4, roughness: 0.4 })));
+  keepBaked(baked, (c) => !(c.material.map && c.geometry.attributes.position.count < 100));   // only its baked contact shadow stays
+  return g;
+}
+
+// The media console's lower shelf: a neat stack of game cases with their spines and labels, and a remote,
+// in place of the baked shelf's stray blocks. The console itself (the baked doors, frame and shelves) stays.
+function buildMediaShelf(box, { baked }) {
+  const stack = new THREE.Box3().setFromObject(part(baked, 5)), y0 = stack.min.y, x = (stack.min.x + stack.max.x) / 2, z = (stack.min.z + stack.max.z) / 2;
+  const parts = [], cols = [0x1d4fa8, 0x1d4fa8, 0xb32a2a, 0x2a7d3c, 0x1d4fa8, 0x18191c];
+  cols.forEach((c, i) => {
+    const y = y0 + 0.0075 + i * 0.0145, tw = (i % 2 ? 0.006 : -0.004);
+    parts.push(paint(new RoundedBoxGeometry(0.135, 0.014, 0.17, 1, 0.002).rotateY(tw * 2).translate(x + tw, y, z), c));
+    parts.push(paint(new THREE.BoxGeometry(0.0015, 0.008, 0.12).rotateY(tw * 2).translate(x + tw - 0.068, y, z + 0.01), 0xf2f2f2));   // spine label
+    parts.push(paint(new THREE.BoxGeometry(0.0015, 0.009, 0.022).rotateY(tw * 2).translate(x + tw - 0.068, y, z - 0.068), c === 0x18191c ? 0xd0d0d0 : 0x0c0c0e));   // the spine's logo band
+  });
+  const blobs = [part(baked, 1), part(baked, 2), part(baked, 3)].map((m) => new THREE.Box3().setFromObject(m)), r = blobs[1];
+  const rx = (r.min.x + r.max.x) / 2, rz = (r.min.z + r.max.z) / 2;
+  parts.push(paint(new RoundedBoxGeometry(0.045, 0.014, 0.16, 2, 0.006).rotateY(0.25).translate(rx, r.min.y + 0.007, rz), 0x1a1b1e));   // the remote
+  for (let i = 0; i < 9; i++) parts.push(paint(new THREE.CylinderGeometry(0.0035, 0.0035, 0.003, 8).translate(-0.011 + (i % 3) * 0.011, 0, -0.03 + Math.floor(i / 3) * 0.014).rotateY(0.25).translate(rx, r.min.y + 0.0145, rz), 0x5a5d63));
+  parts.push(paint(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 10).translate(0, 0, -0.06).rotateY(0.25).translate(rx, r.min.y + 0.0145, rz), 0xb02a2a));   // power key
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.4 })));
+  keepBaked(baked, (c) => [1, 2, 3, 5].some((n) => c === part(baked, n)));
+  return g;
+}
+
+// The lighter cup on the media console: a glazed green cup holding four plastic lighters, each with its steel
+// hood, flint wheel and fork, leaning a little. Its own box is the cup and lighters together.
+function buildLighters(box) {
+  const { min, max } = box, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, H = max.y - min.y, w = Math.min(max.x - min.x, max.z - min.z);
+  const cupH = H * 0.38, parts = [], steel = parts;   // one draw: the hoods are painted steel, not metal
+  parts.push(shade(paint(new RoundedBoxGeometry(w, cupH, w, 2, 0.006).translate(cx, y0 + cupH / 2, cz), 0x1f5a3a), (x, y) => 0.8 + 0.2 * smooth(y0, y0 + cupH, y)));
+  parts.push(paint(new THREE.BoxGeometry(w - 0.008, 0.002, w - 0.008).translate(cx, y0 + cupH + 0.0005, cz), 0x0b1f14));   // the dark mouth
+  const L = H * 0.82, cols = [0x1e8c86, 0xe3b21c, 0xc4263a, 0x1f4fb4];
+  cols.forEach((c, i) => {
+    const ox = (i % 2 ? 1 : -1) * w * 0.17, oz = (i < 2 ? -1 : 1) * w * 0.16, lean = (i % 2 ? 1 : -1) * 0.08, base = y0 + 0.006;
+    const put = (geo) => geo.rotateZ(lean).translate(cx + ox, base, cz + oz);
+    parts.push(put(paint(new THREE.CylinderGeometry(0.0085, 0.0085, L - 0.012, 12).scale(1, 1, 0.6).translate(0, (L - 0.012) / 2, 0), c)));
+    steel.push(put(paint(new THREE.BoxGeometry(0.0155, 0.008, 0.0105).translate(0, L - 0.008, 0), 0xb9bcc0)));        // the hood
+    steel.push(put(paint(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 10).rotateX(Math.PI / 2).translate(0.003, L + 0.002, 0), 0x6d7075)));   // the wheel
+    parts.push(put(paint(new THREE.BoxGeometry(0.007, 0.004, 0.006).translate(-0.005, L - 0.001, 0), 0x1a1a1a)));      // the fork
+  });
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.3 })));
+  return g;
+}
+
+// The toilet paper roll (a bathroom shell piece, by its node name, in every act): a soft quilted roll on a
+// cardboard tube, its loose sheet hanging over the room side with a perforation line, on a chrome holder whose
+// arm comes off a round plate on the wall. The roll's axis runs along the wall (z); the wall is at the box's -x side.
+function buildToiletPaper(box) {
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), R = Math.min(s.x, s.y) / 2, L = s.z, CORE = R * 0.4;
+  const WALL = box.min.x - 0.08;
+  const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const toZ = (geo) => geo.rotateX(Math.PI / 2).translate(c.x, c.y, c.z);
+  const paper = [], chrome = [];
+  paper.push(shade(paint(toZ(lathe([[CORE, -L / 2], [R - 0.004, -L / 2], [R - 0.001, -L / 2 + 0.002], [R, -L / 2 + 0.005], [R, L / 2 - 0.005], [R - 0.001, L / 2 - 0.002], [R - 0.004, L / 2], [CORE, L / 2]])), 0xf3f1ec),
+    (x, y, z) => 0.95 + 0.05 * Math.sin(Math.atan2(y - c.y, x - c.x) * 36) * Math.sin(z * 380)));                   // the quilting
+  paper.push(paint(toZ(lathe([[CORE - 0.002, -L / 2 - 0.001], [CORE, -L / 2 - 0.001], [CORE, L / 2 + 0.001], [CORE - 0.002, L / 2 + 0.001], [CORE - 0.002, -L / 2 - 0.001]], 14)), 0xa9824f));   // cardboard tube
+  // the loose sheet: off the top of the roll on the room side, hanging down with a slight curl, a perforation line
+  const drop = R * 2.1;
+  paper.push(paint(sheet(4, 8, (u, v) => [c.x + R + 0.0015 + 0.006 * Math.sin(v * 2.6) * v, c.y - v * drop, c.z - L / 2 + 0.002 + u * (L - 0.004)]), 0xf3f1ec));
+  paper.push(paint(new THREE.BoxGeometry(0.0008, 0.0012, L - 0.006).translate(c.x + R + 0.0035, c.y - drop * 0.55, c.z), 0xc9c6bf));
+  // the holder: a round wall plate, an arm out to the roll's far end, an axle through the tube with a cap
+  const AZ = c.z + L / 2 + 0.008;
+  chrome.push(paint(lathe([[0, 0], [0.024, 0], [0.026, 0.003], [0.025, 0.008], [0.016, 0.012], [0, 0.012]], 16).rotateZ(-Math.PI / 2).translate(WALL, c.y, AZ), 0xd5d8dc));
+  chrome.push(paint(rod(V(WALL + 0.01, c.y, AZ), V(c.x, c.y, AZ), 0.006, 8), 0xd5d8dc));
+  chrome.push(paint(new THREE.SphereGeometry(0.0075, 8, 6).translate(c.x, c.y, AZ), 0xd5d8dc));
+  chrome.push(paint(rod(V(c.x, c.y, AZ), V(c.x, c.y, c.z - L / 2 - 0.004), 0.0055, 8), 0xd5d8dc));
+  chrome.push(paint(new THREE.SphereGeometry(0.007, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(c.x, c.y, c.z - L / 2 - 0.004), 0xd5d8dc));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(paper), std({ roughness: 0.95, side: THREE.DoubleSide })), new THREE.Mesh(merge(chrome), std({ roughness: 0.15, metalness: 1 })));
+  return g;
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -1082,6 +1282,12 @@ const BUILDERS = [
   ['Humidifier', buildHumidifier],
   ['Gold ring', gone],              // act 2: a wooden-looking ring stuck through the sterilizer
   ['Washcloths', gone],             // act 2: flat blobs beside the sterilizer
+  ['Glass coffee table', buildCoffeeTable],
+  ['Baby play gym', buildPlayGym],
+  ['Game console', buildGameConsole],
+  ['Media console', buildMediaShelf],
+  ['Lighter holder', buildLighters],
+  ['Shell_116', buildToiletPaper, { deep: true }],   // the toilet paper roll: one of the bathroom shell's pieces
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
@@ -1093,9 +1299,9 @@ export const DRESSED = BUILDERS.map(([name]) => THREE.PropertyBinding.sanitizeNo
 // Returns nothing; safe to call again (already-dressed pieces are skipped).
 export function dressSet(scene, root, { tvScreensaver = false } = {}) {
   const app = root.getObjectByName('Apartment') || root;
-  for (const [name, build] of BUILDERS) {
+  for (const [name, build, { deep = false } = {}] of BUILDERS) {
     const want = THREE.PropertyBinding.sanitizeNodeName(name);
-    const baked = [...app.children].find((o) => o.name === want);
+    const baked = [...app.children].find((o) => o.name === want) || (deep ? app.getObjectByName(want) : null);   // deep: a piece inside a group
     if (!baked || baked.userData.dressed) continue;
     const box = new THREE.Box3().setFromObject(baked, true);
     if (box.isEmpty()) continue;
