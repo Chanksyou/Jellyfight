@@ -631,6 +631,147 @@ function buildPetCorner(box) {
   return g;
 }
 
+// The upright boxes a baked mesh is made of (books in a stack, board books on a shelf), in world space: each
+// part's middle, its long and short sides along the floor (unit vectors), its size and its painted colour
+// (linear). A part is the triangles that share corners; only 8-cornered parts (boxes) are kept.
+function boxesOf(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const p = mesh.geometry.attributes.position, col = mesh.geometry.attributes.color, idx = mesh.geometry.index;
+  const key = (i) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+  const up = new Map(), find = (k) => { while (up.get(k) !== k) k = up.get(k); return k; };
+  const n = idx ? idx.count : p.count, at = (t) => (idx ? idx.getX(t) : t);
+  for (let t = 0; t < n; t += 3) {
+    const ks = [key(at(t)), key(at(t + 1)), key(at(t + 2))];
+    for (const k of ks) if (!up.has(k)) up.set(k, k);
+    const r = find(ks[0]);
+    for (const k of ks) up.set(find(k), r);
+  }
+  const parts = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const r = find(key(i));
+    if (!parts.has(r)) parts.set(r, { pts: new Map(), col: col ? new THREE.Color(col.getX(i), col.getY(i), col.getZ(i)) : new THREE.Color(1, 1, 1) });
+    parts.get(r).pts.set(key(i), new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(mesh.matrixWorld));
+  }
+  const out = [];
+  for (const { pts, col: c } of parts.values()) {
+    if (pts.size !== 8) continue;
+    const all = [...pts.values()], y0 = Math.min(...all.map((v) => v.y)), y1 = Math.max(...all.map((v) => v.y));
+    const top = all.filter((v) => v.y > (y0 + y1) / 2), o = top[0];
+    const [a, b] = top.slice(1).map((v) => v.clone().sub(o).setY(0)).sort((u, v) => u.length() - v.length());   // the two sides from one corner (the third is the diagonal)
+    const mid = top.reduce((m, v) => m.add(v), new THREE.Vector3()).multiplyScalar(0.25).setY((y0 + y1) / 2);
+    out.push({ mid, long: b.clone().normalize(), short: a.clone().normalize(), w: b.length(), d: a.length(), h: y1 - y0, col: c });
+  }
+  return out;
+}
+
+// Hardcover books (the stack under the coffee table, board books on the shelf), one for each baked box, where it
+// lay: a cover board above and below, a rounded spine on one long side and a cream page block inset from the
+// other three, its edge banded. The top book of the coffee-table stack keeps its printed disc. One draw.
+function buildBooks(box, { baked }) {
+  const parts = [], m = new THREE.Matrix4(), PAGES = new THREE.Color(0xeee4cc);
+  let disc = null;
+  baked.traverse((o) => {
+    if (!o.isMesh || o.material.map) return;
+    if (!o.geometry.attributes.color) { disc = o; return; }   // the flat printed disc: an uncoloured mesh
+    for (const b of boxesOf(o)) {
+      const { w, d, h } = b, board = Math.min(0.003, h * 0.12), lip = Math.min(0.004, d * 0.04);
+      const book = [
+        paint(new RoundedBoxGeometry(w, board, d, 1, board / 2).translate(0, h / 2 - board / 2, 0), b.col),
+        paint(new RoundedBoxGeometry(w, board, d, 1, board / 2).translate(0, -h / 2 + board / 2, 0), b.col),
+        paint(new THREE.CylinderGeometry(h / 2, h / 2, w, 10, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1, 1, 0.35).translate(0, 0, -d / 2 + h * 0.12), b.col),
+        shade(paint(new THREE.BoxGeometry(w - 2 * lip, h - 2 * board, d - lip, 1, 8, 1).translate(0, 0, lip / 2), PAGES), (x, y) => 0.86 + 0.14 * Math.abs(Math.sin(y * 900))),
+      ];
+      const UP = new THREE.Vector3(0, 1, 0);
+      m.makeBasis(b.long, UP, b.long.clone().cross(UP)).setPosition(b.mid);   // right-handed, so no face turns inside out
+      for (const g of book) parts.push(g.applyMatrix4(m));
+    }
+  });
+  if (disc) {   // the disc printed on the top cover, just proud of it
+    const d = new THREE.Box3().setFromObject(disc), c = d.getCenter(new THREE.Vector3()), r = (d.max.x - d.min.x) / 2;
+    parts.push(paint(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2).translate(c.x, d.max.y + 0.0006, c.z), disc.material.color));
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.7 })));
+  return g;
+}
+
+// A rod between two points (a frame tube).
+const rod = (a, b, r, seg = 8) => {
+  const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r, r, d.length(), seg, 1, true);
+  return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+};
+
+// The folded stroller in the hall, standing against the wall (+z): two side frames of grey tube crossing in an
+// X down to four wheels (tyre and hub), the sage seat fabric folded flat between them with a darker
+// seam band and the canopy rolled at the top, a leather-wrapped handlebar and a fold latch. One draw.
+function buildStroller(box) {
+  const { min, max } = box, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, top = max.y;
+  const V = (x, y, z) => new THREE.Vector3(cx + x, y, cz + z), SAGE = 0x56655b, FRAME = 0x9a9fa3, TYRE = 0x1b1c1e, LEATHER = 0x5a3418;
+  const parts = [];
+  for (const sx of [-1, 1]) {
+    const x = sx * 0.2;
+    for (const [z, r] of [[-0.045, 0.075], [0.06, 0.068]]) {   // the wheels: front pair a little bigger, back pair behind
+      parts.push(paint(new THREE.TorusGeometry(r - 0.012, 0.012, 4, 14).rotateY(Math.PI / 2).translate(cx + x + sx * 0.012, r, cz + z), TYRE));
+      parts.push(paint(new THREE.CylinderGeometry(r - 0.022, r - 0.022, 0.012, 10).rotateZ(Math.PI / 2).translate(cx + x + sx * 0.012, r, cz + z), 0x6f7478));
+    }
+    // the side frame: two tubes crossing from the wheel axles up to the handle, and a short brace
+    parts.push(paint(rod(V(x, 0.075, -0.045), V(x, top - 0.03, 0.05), 0.011), FRAME));
+    parts.push(paint(rod(V(x, 0.068, 0.06), V(x, top - 0.12, -0.035), 0.011), FRAME));
+    parts.push(paint(rod(V(x, 0.3, -0.01), V(x, 0.3, 0.04), 0.008), FRAME));
+    parts.push(paint(new RoundedBoxGeometry(0.03, 0.05, 0.035, 1, 0.008).translate(cx + x, 0.34, cz + 0.01), 0x2c2e31));   // fold latch
+    parts.push(paint(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 8, 1, true).translate(cx + x, top - 0.06, cz + 0.05), LEATHER)); // grip down into the corner
+  }
+  parts.push(paint(new THREE.CylinderGeometry(0.015, 0.015, 0.42, 8, 1, true).rotateZ(Math.PI / 2).translate(cx, top - 0.025, cz + 0.05), LEATHER));   // handlebar
+  // the folded seat: a soft slab with a seam band round it, the canopy rolled above it
+  parts.push(shade(paint(new RoundedBoxGeometry(0.36, 0.34, 0.11, 1, 0.04).translate(cx, 0.32, cz + 0.005), SAGE), (x, y) => 0.92 + 0.08 * Math.sin((y - 0.15) * 40)));
+  parts.push(paint(new THREE.BoxGeometry(0.352, 0.014, 0.106).translate(cx, 0.37, cz + 0.005), 0x46524a));
+  parts.push(paint(new THREE.CylinderGeometry(0.055, 0.055, 0.37, 10, 1, true).rotateZ(Math.PI / 2).scale(1, 0.9, 1).translate(cx, 0.52, cz + 0.015), 0x4b5850));
+  for (const sx of [-1, 1]) parts.push(paint(new THREE.SphereGeometry(0.055, 6, 4).scale(0.25, 0.9, 1).translate(cx + sx * 0.185, 0.52, cz + 0.015), 0x4b5850));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.6, metalness: 0.1 })));
+  return g;
+}
+
+// The hall's cubby bench (its front faces +x): a walnut cabinet on a set-back plinth, a top with eased edges,
+// a door on the -z half (a reveal gap round it, a brass knob) and an open cubby on the +z half with a woven basket
+// in it. What stands on top (the vase, the ball) stays the baked piece's own, where it was. One draw.
+function buildCubbyBench(box, { baked }) {
+  const { min, max } = box, x0 = min.x, x1 = max.x, z0 = min.z, z1 = max.z, D = x1 - x0, H = 0.46, PLINTH = 0.07, T = 0.018;
+  const WALNUT = 0x4a2c1c, INSIDE = 0x2e1b11, cx = (x0 + x1) / 2, zm = (z0 + z1) / 2;
+  const grain = (geo) => shade(geo, (x, y, z) => 0.9 + 0.1 * Math.sin(z * 180 + Math.sin(y * 40) * 3));
+  const parts = [
+    grain(paint(new RoundedBoxGeometry(D, 0.026, z1 - z0, 1, 0.006).translate(cx, H - 0.013, zm), WALNUT)),               // top
+    paint(new THREE.BoxGeometry(D - 0.03, PLINTH, z1 - z0 - 0.04).translate(cx - 0.015, PLINTH / 2, zm), 0x24150d),        // plinth, set back
+    paint(new THREE.BoxGeometry(D - 0.01, T, z1 - z0 - 0.004).translate(cx - 0.005, PLINTH + T / 2, zm), WALNUT),          // bottom
+    paint(new THREE.BoxGeometry(D - 0.01, H - PLINTH - 0.026, 0.01).translate(cx - 0.005, (H - 0.026 + PLINTH) / 2, z0 + 0.007), WALNUT),
+    paint(new THREE.BoxGeometry(D - 0.01, H - PLINTH - 0.026, 0.01).translate(cx - 0.005, (H - 0.026 + PLINTH) / 2, z1 - 0.007), WALNUT),
+    paint(new THREE.BoxGeometry(0.01, H - PLINTH - 0.026, z1 - z0).translate(x0 + 0.005, (H - 0.026 + PLINTH) / 2, zm), INSIDE),        // back
+    paint(new THREE.BoxGeometry(D - 0.02, H - PLINTH - 0.026, T).translate(cx - 0.01, (H - 0.026 + PLINTH) / 2, zm + 0.01), WALNUT),    // divider
+  ];
+  // the door on the -z half, a 3 mm gap all round, and its knob
+  const dz0 = z0 + 0.017, dz1 = zm + 0.003, dh = H - PLINTH - 0.032;
+  parts.push(grain(paint(new RoundedBoxGeometry(T, dh, dz1 - dz0, 1, 0.004).translate(x1 - T / 2, PLINTH + 0.003 + dh / 2, (dz0 + dz1) / 2), 0x55331f)));
+  parts.push(paint(new THREE.SphereGeometry(0.011, 12, 8).scale(0.8, 1, 1).translate(x1 + 0.009, PLINTH + dh * 0.55, dz1 - 0.035), 0xc9a24e));
+  parts.push(paint(new THREE.CylinderGeometry(0.004, 0.004, 0.012, 8).rotateZ(Math.PI / 2).translate(x1 + 0.004, PLINTH + dh * 0.55, dz1 - 0.035), 0xc9a24e));
+  // the open cubby: its dark inside walls, and a woven seagrass basket filling most of it
+  const oz0 = zm + 0.019, oz1 = z1 - 0.012, bw = oz1 - oz0 - 0.03, bh = 0.24;
+  parts.push(paint(new THREE.BoxGeometry(D - 0.03, 0.004, oz1 - oz0).translate(cx - 0.01, PLINTH + T + 0.002, (oz0 + oz1) / 2), INSIDE));
+  parts.push(shade(paint(new RoundedBoxGeometry(D - 0.07, bh, bw, 2, 0.02).translate(cx + 0.005, PLINTH + T + bh / 2, (oz0 + oz1) / 2), 0xb49464), (x, y, z) => 0.8 + 0.2 * Math.abs(Math.sin(y * 260)) * (0.85 + 0.15 * Math.sin(z * 300 + x * 300))));
+  parts.push(paint(new RoundedBoxGeometry(D - 0.066, 0.018, bw + 0.004, 1, 0.008).translate(cx + 0.005, PLINTH + T + bh - 0.005, (oz0 + oz1) / 2), 0x8e7046));   // its rim
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.62 })));
+  // the things on top belong to the baked piece: keep them, where they stand (solid again: the baked piece isn't)
+  // (left in the baked node, which shows again with only its body hidden: the light bake finds them there by name)
+  baked.visible = true;
+  for (const c of baked.children) {
+    if (!c.isMesh) continue;
+    const onTop = !(c.material.map && c.geometry.attributes.position.count < 100) && new THREE.Box3().setFromObject(c).min.y >= H - 0.01;
+    c.visible = onTop;
+    c.userData.noCollide = !onTop;
+  }
+  return g;
+}
+
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
   ['Black candle', buildCandle(1, null)],
@@ -648,6 +789,10 @@ const BUILDERS = [
   ['Vanity chair', buildVanityChair],
   ['Diaper pail', buildDiaperPail],
   ['Pet corner', buildPetCorner],
+  ['Book stack', buildBooks],
+  ['Board books', buildBooks],
+  ['Stroller', buildStroller],
+  ['Cubby bench', buildCubbyBench],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
@@ -687,9 +832,9 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
     if (box.isEmpty()) continue;
     baked.visible = false;
     baked.userData.dressed = true;
-    if (baked.userData.home) baked.userData.home.v = false;   // the layout editor's "put back" keeps it hidden too
     baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
-    const g = build(box, { screensaver: tvScreensaver, baked });
+    const g = build(box, { screensaver: tvScreensaver, baked });   // (a builder may show again what it keeps of the baked piece)
+    if (baked.userData.home) baked.userData.home.v = baked.visible;   // the layout editor's "put back" keeps it as it is now
     g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
     scene.add(g);
   }

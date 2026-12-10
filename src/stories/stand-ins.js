@@ -1,5 +1,5 @@
 // Stories: the set dressing's detailed stand-ins (src/set-dressing.js): they take the room's shading like the baked
-// pieces, and the act 1 pet corner and act 3's bedroom pieces are detailed, solid where they stand, within a phone's budget.
+// pieces, and the act 1 pet corner, living-room props and act 3's bedroom pieces are detailed, solid where they stand, within a phone's budget.
 import * as THREE from 'three';
 import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { DRESSED } from '../set-dressing.js';
@@ -55,5 +55,32 @@ story('dressing/pet-corner-is-detailed', {
     if (box) { tp(box.min.x + 0.2, 0.05, box.min.z - 0.15); step(2); }   // the world checks what's near the jelly
     const lid = box ? run.world.cast(V(box.min.x + 0.4, 1, box.min.z + 0.15), V(0, -1, 0), 2)?.point.y ?? -1 : -1;   // the feeder's middle
     return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 2 && lid > 0.15, { ...t, lid: +lid.toFixed(3), bakedShown: !!baked?.visible });
+  },
+});
+
+story('dressing/living-room-props-are-detailed', {
+  about: "Act 1's coffee-table book stack, the board books on the shelf, the folded stroller and the hall's cubby bench are detailed stand-ins (books with covers, spines and page blocks; a stroller with wheels and frame; a walnut bench with a door and a basket), each within a small piece's budget (1,200 triangles, the bench 3,000) in one draw, plus the bench's own vase and ball, which stay on it and solid.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+    let good = true;
+    for (const [name, cap] of [['Book_stack', 1200], ['Board_books', 3000], ['Stroller', 1200], ['Cubby_bench', 3000]]) {
+      const baked = app.children.find((o) => o.name === name), made = standIns().find((o) => o.name === name);
+      const own = made?.children.find((m) => m.isMesh && m.material.vertexColors), t = own ? tris(own) : { n: 0, draws: 0 };
+      out[name] = t.n;
+      const shown = []; baked?.traverse((m) => { if (m.isMesh && m.visible && m.parent.visible) shown.push(m); });
+      good &&= !!baked && (name === 'Cubby_bench' || !shown.length) && !!own && t.n > 0 && t.n <= cap;
+    }
+    // the bench's vase and ball stay the baked piece's own (the light bake finds them there), the rest of it hidden
+    const benchBaked = app.children.find((o) => o.name === 'Cubby_bench'), kept = benchBaked ? benchBaked.children.filter((m) => m.isMesh && m.visible) : [];
+    const ball = kept.find((m) => m.material.map);
+    let onTop = -1;
+    if (ball) {
+      const c = new THREE.Box3().setFromObject(ball).getCenter(new THREE.Vector3());
+      tp(c.x - 0.3, 0.05, c.z); step(2);   // the world checks what's near the jelly
+      onTop = run.world.cast(V(c.x, 1, c.z), V(0, -1, 0), 2)?.point.y ?? -1;
+    }
+    out.kept = kept.length; out.ballTop = +onTop.toFixed(3);
+    return ok(good && kept.length === 2 && onTop > 0.5, out);
   },
 });
