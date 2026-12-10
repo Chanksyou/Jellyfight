@@ -1366,6 +1366,29 @@ story('engine/baked-ao-is-current', {
     return ok(!stale.length, { stale });
   },
 });
+story('engine/baked-ao-is-smooth', {
+  about: 'Every act\'s baked corner shadows are smooth along walls, floors and ceilings: few grid points wobble against their neighbours in every direction at once. The shader raises the grid to the power --baked-ao (3.5), so a wobble of a few shades showed as grey blotches on flat walls (tools/bake-ao-page.js smooths it and keeps every shade).',
+  setup() {},
+  async play() {
+    const share = {};
+    for (const s of STAGES.filter((s) => s.parts.length)) {
+      const meta = await fetch(`assets/ao-${s.id}.json`).then((r) => r.json());
+      let a = new Uint8Array(await (await fetch(`assets/ao-${s.id}.bin.gz`)).arrayBuffer());
+      if (a[0] === 0x1f && a[1] === 0x8b) a = new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const [W, H, D] = meta.dims, steps = [1, W, W * H];
+      let rough = 0, seen = 0;
+      for (let z = 1; z < D - 1; z++) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        const i = x + W * (y + H * z), o = a[i];
+        if (o >= 250) continue;   // wide open air: nothing to see
+        seen++;
+        // the bend along each axis; a flat surface has at least one axis along it with none, sampling noise bends every axis
+        if (steps.every((d) => Math.abs(a[i - d] - 2 * o + a[i + d]) >= 6)) rough++;
+      }
+      share[s.id] = +(rough / seen).toFixed(3);
+    }
+    return ok(Object.values(share).every((v) => v < 0.15), { share });   // (0.39 in act 2 before the smoothing, 0.07 after)
+  },
+});
 story('engine/baked-light-is-current', {
   about: 'Every act\'s baked light (Blender, baked-light.js) was baked from the apartment files, furniture layout, lamps and light list (bake-lights.js) it plays with now. Moved furniture, a changed lamp or a changed light list fails this until node tools/bake-light.mjs bakes again.',
   setup() {},

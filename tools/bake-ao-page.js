@@ -7,7 +7,9 @@ import { fingerprint } from '../src/baked-ao.js';
 import { BAKED_LAYOUT } from '../src/layout-baked.js';
 
 // step: grid spacing (m); top: height baked up to; reach: how far a corner's shadow reaches; rays per point
-export async function bake(stageId, { step = 0.04, top = 1.6, reach = 0.3, rays = 48 } = {}) {
+// The shader raises openness to the power --baked-ao (3.5) after dividing by the open floor's, so a 1% wobble between
+// neighbouring points shows as a 4% blotch on a flat wall: enough rays, a light blur and every shade of a byte keep it smooth
+export async function bake(stageId, { step = 0.04, top = 1.6, reach = 0.3, rays = 128 } = {}) {
   const { APT } = window, root = APT.root;
   root.updateMatrixWorld(true);
 
@@ -79,6 +81,19 @@ export async function bake(stageId, { step = 0.04, top = 1.6, reach = 0.3, rays 
     for (const [i, val] of fill) { open[i] = val; inside[i] = 0; }
   }
 
+  // the rays' sampling noise, smoothed along each surface: each point takes 1-2-1 of its neighbours along x, then y,
+  // then z, but only those within a few shades of it, so the steep fall-off away from a wall or floor (and with it
+  // how dark each reads) stays as baked
+  const tmp = new Float32Array(total), alike = (a, b) => Math.exp(-(((a - b) / 0.02) ** 2));
+  for (const [s, n] of [[1, W], [W, H], [W * H, D]]) {
+    for (let i = 0; i < total; i++) {
+      const k = Math.floor(i / s) % n, o = open[i], a = k > 0 ? open[i - s] : o, b = k < n - 1 ? open[i + s] : o;
+      const wa = alike(a, o), wb = alike(b, o);
+      tmp[i] = (2 * o + wa * a + wb * b) / (2 + wa + wb);
+    }
+    open.set(tmp);
+  }
+
   // how open a plain stretch of floor reads (the grid's point just above it): that much is no shadow
   const floor = [];
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
@@ -90,7 +105,7 @@ export async function bake(stageId, { step = 0.04, top = 1.6, reach = 0.3, rays 
   const openFloor = floor[Math.floor(floor.length * 0.9)] || 0.5;
 
   const bytes = new Uint8Array(total);
-  for (let i = 0; i < total; i++) bytes[i] = Math.min(255, Math.round(Math.min(1, Math.max(0, open[i])) * 255 / 6) * 6);   // 43 shades: the download is half the size, and the texture's blending hides the steps
+  for (let i = 0; i < total; i++) bytes[i] = Math.round(Math.min(1, Math.max(0, open[i])) * 255);   // every shade: fewer showed as blotches once raised to --baked-ao
   let bin = '';
   for (let i = 0; i < total; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return {
