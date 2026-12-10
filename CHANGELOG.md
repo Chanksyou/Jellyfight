@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v939 fits Act 3's bed frame under its mattress: centred and as long as the bed, rails up to the mattress, legs flush with the rails like the Thuma joint, and a brighter walnut.
+
 v938 The three pairs of shoes by the front door now stand on the other side of it: against the east wall between the hall sideboard and the door, heels to the wall and toes out into the hallway (they had been against the end wall on the far side of the door).
 
 v937 removes the faint steam streaks that rose over Act 2's empty bathtub, and the jelly can no longer climb the shower curtain (it still hangs and sways).
