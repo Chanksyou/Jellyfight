@@ -2517,7 +2517,10 @@ export class Run {
       this.tpc.snapTo(P.position);
       this.tpc.yaw = -Math.PI / 2 + Math.PI;
       this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness });
-      if (this.mods.badNight.includes(this.boss.def?.id)) this.boss.def = withBadNight(this.boss.def);   // bad-night (a Pressure): its raised numbers, read fresh each attack
+      if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
+        this.boss.def = withBadNight(this.boss.def);
+        if (this.boss.ghost) this.boss.ghost.def = this.boss.def;   // (the Great White One's illusion fights with the same numbers)
+      }
       this.boss.maxHp = this.boss.hp = Math.round(this.boss.maxHp * (B.hpScale ?? this.stage.bossHp ?? 1) * this.mods.bossHealth);   // boss-health (a Pressure)
       // a boss with its own fight view (the shark: back and up, to keep it and the bed in frame), or a
       // stage that asks (B.faceBoss: act 4's arena), turns you to face it; with a view, the camera

@@ -87,6 +87,10 @@ boss "shark" name="The Great White One" icon="🦈" hp=5000 contact=0 {
     // at `at` of its Health it summons its illusion, a see-through copy with no Health that only attacks
     // (the same attacks, the same damage): it rests `rest` s between attacks and keeps `apart` m from the shark
     illusion at=0.5 rest=1.8 apart=0.45
+    bad-night {
+        dive  count=5
+        pools max=8
+    }
 }
 
 // act 4's, the DJ booth on the concert stage: src/encore.js. Its attacks all land on its song's beat

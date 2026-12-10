@@ -130,4 +130,9 @@ pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." 
         bad-night "vacuum"
         bad-night "clog"
     }
+    rank depth=3 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6." short="+ Shark: 5 dives, 8 pools" next="+ Shark" {
+        bad-night "vacuum"
+        bad-night "clog"
+        bad-night "shark"
+    }
 }
