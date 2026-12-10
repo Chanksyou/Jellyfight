@@ -45,7 +45,7 @@ story('dressing/bedroom-pieces-are-detailed', {
 });
 
 story('dressing/pet-corner-is-detailed', {
-  about: "Act 1's pet corner (mat, feeder, fountain, kibble bowl) is a detailed stand-in in place of the baked boxes, at most 3,000 triangles in 3 draws (the fountain's running water is its own), and the jelly can stand on the feeder's lid.",
+  about: "Act 1's pet corner (mat, feeder, fountain, kibble bowl) is a detailed stand-in in place of the baked boxes, at most 5,000 triangles in 3 draws (the fountain's running water is its own), and the jelly can stand on the feeder's lid, and the feeder's bowl stands in front of it on the +z side (the way Chan had it turned).",
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
@@ -53,8 +53,11 @@ story('dressing/pet-corner-is-detailed', {
     const t = made ? tris(made) : { n: 0, draws: 0 };
     const box = baked ? new THREE.Box3().setFromObject(baked, true) : null;
     if (box) { tp(box.min.x + 0.2, 0.05, box.min.z - 0.15); step(2); }   // the world checks what's near the jelly
-    const lid = box ? run.world.cast(V(box.min.x + 0.4, 1, box.min.z + 0.15), V(0, -1, 0), 2)?.point.y ?? -1 : -1;   // the feeder's middle
-    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 3000 && t.draws <= 3 && lid > 0.15, { ...t, lid: +lid.toFixed(3), bakedShown: !!baked?.visible });
+    const lid = box ? run.world.cast(V(box.min.x + 0.33, 1, box.min.z + 0.16), V(0, -1, 0), 2)?.point.y ?? -1 : -1;   // the feeder's middle
+    const at = (dz) => box ? run.world.cast(V(box.min.x + 0.33, 1, box.min.z + 0.16 + dz), V(0, -1, 0), 2)?.point.y ?? -1 : -1;
+    const front = at(0.155), back = at(-0.13);   // the bowl in the tray (+z) and bare mat behind the feeder
+    return ok(!!baked && !baked.visible && !!made && t.n > 0 && t.n <= 5000 && t.draws <= 3 && lid > 0.15 && front > back + 0.008,
+      { ...t, lid: +lid.toFixed(3), front: +front.toFixed(3), back: +back.toFixed(3), bakedShown: !!baked?.visible });
   },
 });
 

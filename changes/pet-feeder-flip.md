@@ -1,0 +1,1 @@
+turns Act 1's and Act 4's automatic pet feeder round to face out into the room, and rebuilds it in detail: a seamed body and smoked hopper with a kibble window, a lid with a handle, a control panel with a display and buttons, a chute over a rimmed tray and a steel bowl.

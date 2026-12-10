@@ -545,10 +545,10 @@ function buildDiaperPail(box) {
   return g;
 }
 
-// The pet corner (act 1, so every act): an automatic feeder (rounded black body, smoked hopper lid, display with two
-// buttons, a tray with a steel bowl at its foot), a steel fountain (water in a shallow pool, a flower spout with its
+// The pet corner (act 1, so every act): an automatic feeder (black body and smoked hopper, lid with a handle, display with three
+// buttons, a chute over a tray with a steel bowl, all facing +z), a steel fountain (water in a shallow pool, a flower spout with its
 // little dome of water), a steel bowl of kibble and the silicone mat they stand on, with its lip and paw prints.
-// 2 draws: steel, and everything plastic. The baked feeder's display faces -z.
+// 2 draws: steel, and everything plastic. The baked feeder faced -z; Chan had it turned round.
 function buildPetCorner(box) {
   const { min, max } = box, x0 = min.x, z0 = min.z;
   const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
@@ -564,15 +564,50 @@ function buildPetCorner(box) {
       plastic.push(paint(new THREE.CylinderGeometry(1, 1, 0.002, 6).scale(rx, 1, rz).translate(px + dx * c - dz * s, 0.0068, pz + dx * s + dz * c), 0xd6d8dc));
     }
   }
-  // the feeder: body, a darker hopper lid, a display and buttons on its -z face, a tray in front with a steel bowl
-  const fx = x0 + 0.4, fz = z0 + 0.15;   // the body's middle: the baked feeder stood 0.3-0.5 m along x, its front at the box's -z side
-  plastic.push(paint(new RoundedBoxGeometry(0.2, 0.3, 0.18, 2, 0.03).translate(fx, 0.15, fz), 0x141416));
-  plastic.push(paint(new RoundedBoxGeometry(0.206, 0.06, 0.186, 2, 0.03).translate(fx, 0.325, fz), 0x2a2d33));   // smoked lid
-  plastic.push(paint(new RoundedBoxGeometry(0.1, 0.02, 0.06, 1, 0.008).translate(fx, 0.358, fz), 0x1e2024));        // lid catch
-  plastic.push(paint(new THREE.BoxGeometry(0.1, 0.055, 0.004).translate(fx, 0.24, fz - 0.092), 0x8fc1e8));                   // display
-  for (const dx of [-0.022, 0.022]) plastic.push(paint(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).rotateX(Math.PI / 2).translate(fx + dx, 0.195, fz - 0.091), 0x3a3d44));
-  plastic.push(paint(new RoundedBoxGeometry(0.17, 0.035, 0.13, 1, 0.012).translate(fx, 0.0175, fz - 0.12), 0x141416));     // tray
-  steel.push(paint(lathe([[0, 0.022], [0.04, 0.022], [0.052, 0.042], [0.056, 0.044], [0.054, 0.046], [0.05, 0.044], [0.038, 0.026], [0, 0.026]]).translate(fx, 0.013, fz - 0.125), 0xcfd2d4));
+  // the feeder, its front (display, chute, tray with a steel bowl) facing +z, out into the room: a plinth, a body with a
+  // seam round its middle and one up each side, a smoked hopper above with a window of kibble, a lid with an inset panel
+  // and a pull handle on two pegs, a control panel (display, a round feed button, two small ones, a light), a chute
+  // over a rimmed tray and a steel bowl of kibble, a power socket at the back. It stands between the fountain and the kibble bowl.
+  const fx = x0 + 0.33, fz = z0 + 0.16, hw = 0.095, hd = 0.085;
+  const at = (g, x, y, z) => g.translate(fx + x, y, fz + z);
+  const rb = (w, h, d, r, x, y, z, c, seg = 2) => plastic.push(paint(at(seg === 1 && r <= 0.004 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, seg, r), x, y, z), c));   // (a tiny rounding is just a box)
+  plastic.push(shade(paint(at(new RoundedBoxGeometry(0.2, 0.03, 0.18, 1, 0.012), 0, 0.015, 0), 0x0b0b0d), (x, y) => 0.8 + 0.2 * smooth(0, 0.03, y)));   // plinth
+  plastic.push(shade(paint(at(new RoundedBoxGeometry(2 * hw, 0.2, 2 * hd, 2, 0.028), 0, 0.128, 0), 0x141416), (x, y) => 0.7 + 0.3 * smooth(0.03, 0.14, y)));   // body
+  rb(2 * hw + 0.0015, 0.003, 2 * hd + 0.0015, 0.027, 0, 0.2, 0, 0x050506, 1);                  // the seam between body and hopper
+  rb(2 * hw + 0.0015, 0.003, 2 * hd + 0.0015, 0.0135, 0, 0.034, 0, 0x050506, 1);                // and the one over the plinth
+  rb(2 * hw - 0.002, 0.1, 2 * hd - 0.002, 0.027, 0, 0.25, 0, 0x1b1e23, 2);                    // the smoked hopper
+  for (const s of [-1, 1]) plastic.push(paint(at(new THREE.BoxGeometry(0.0015, 0.19, 0.003), s * (hw + 0.0003), 0.13, 0), 0x050506));      // a parting line up each side
+  // the lid: lip, inset panel, a pull handle on two pegs, a latch on the front
+  rb(2 * hw + 0.012, 0.042, 2 * hd + 0.012, 0.016, 0, 0.321, 0, 0x2a2d33, 2);
+  rb(0.15, 0.005, 0.12, 0.0025, 0, 0.343, 0, 0x202226, 1);
+  for (const s of [-1, 1]) plastic.push(paint(at(new THREE.CylinderGeometry(0.0045, 0.0055, 0.01, 8), s * 0.036, 0.35, 0), 0x17181b));
+  rb(0.1, 0.011, 0.017, 0.005, 0, 0.359, 0, 0x2f3238, 1);
+  rb(0.05, 0.014, 0.006, 0.003, 0, 0.318, hd + 0.0075, 0x17181b, 1);
+  // the hopper's window, a little kibble showing at the bottom of it
+  rb(0.034, 0.09, 0.004, 0.0015, 0, 0.255, hd + 0.001, 0x07090c, 1);
+  for (const [dx, dy] of [[-0.008, 0], [0.004, 0.002], [0.01, 0], [-0.003, 0.006], [0.006, 0.007], [-0.01, 0.007], [0, 0.012]])
+    plastic.push(paint(at(new THREE.IcosahedronGeometry(0.0045, 0).scale(1, 0.7, 0.4), dx, 0.215 + dy, hd + 0.003), 0x7a4a26));
+  // the control panel: display with its four digits and a colon, a feed button in a ring, two small buttons, a light
+  rb(0.11, 0.07, 0.006, 0.004, 0, 0.162, hd + 0.0005, 0x0a0a0c, 1);
+  plastic.push(paint(at(new THREE.BoxGeometry(0.076, 0.024, 0.002), 0, 0.182, hd + 0.0045), 0x2c5f86));
+  for (const dx of [-0.026, -0.014, 0.014, 0.026]) plastic.push(paint(at(new THREE.BoxGeometry(0.007, 0.012, 0.0015), dx, 0.182, hd + 0.0058), 0x9fd2f2));
+  for (const dy of [-0.003, 0.003]) plastic.push(paint(at(new THREE.BoxGeometry(0.0025, 0.0025, 0.0015), 0, 0.182 + dy, hd + 0.0058), 0x9fd2f2));
+  plastic.push(paint(at(new THREE.TorusGeometry(0.0125, 0.0018, 5, 16), 0, 0.15, hd + 0.0048), 0x4a4d54));
+  plastic.push(paint(at(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 14).rotateX(Math.PI / 2), 0, 0.15, hd + 0.0055), 0x24262b));
+  for (const dx of [-0.034, 0.034]) plastic.push(paint(at(new THREE.CylinderGeometry(0.0055, 0.0055, 0.003, 10).rotateX(Math.PI / 2), dx, 0.15, hd + 0.005), 0x33363c));
+  plastic.push(paint(at(new THREE.SphereGeometry(0.0028, 6, 4), 0.043, 0.19, hd + 0.0045), 0x5cf08a));
+  // the chute under the panel, tipped down, with its dark mouth, and the power socket at the back
+  plastic.push(paint(at(new RoundedBoxGeometry(0.07, 0.036, 0.034, 1, 0.008).rotateX(-0.35), 0, 0.083, hd + 0.014), 0x1b1c20));
+  plastic.push(paint(at(new THREE.BoxGeometry(0.046, 0.004, 0.02).rotateX(-0.35), 0, 0.063, hd + 0.018), 0x030304));
+  rb(0.024, 0.014, 0.008, 0.003, 0.04, 0.06, -hd - 0.003, 0x050506, 1);
+  // the tray, rimmed, in front of the plinth, and the steel bowl in it
+  const tz = hd + 0.07;
+  rb(0.15, 0.008, 0.12, 0.004, 0, 0.004, tz, 0x141416, 1);
+  for (const [w, d, x, z] of [[0.15, 0.006, 0, tz - 0.057], [0.15, 0.006, 0, tz + 0.057], [0.006, 0.12, -0.072, tz], [0.006, 0.12, 0.072, tz]])
+    rb(w, 0.011, d, 0.002, x, 0.0125, z, 0x1b1c20, 1);
+  steel.push(paint(at(lathe([[0, 0.002], [0.034, 0.002], [0.04, 0.007], [0.052, 0.026], [0.056, 0.03], [0.054, 0.032], [0.05, 0.03], [0.038, 0.012], [0, 0.009]]), 0, 0.008, tz), 0xcfd2d4));
+  for (const [dx, dz, c] of [[-0.012, -0.008, 0x7a4a26], [0.01, 0.004, 0x5e3518], [0.0, 0.014, 0x7a4a26], [-0.016, 0.01, 0x5e3518], [0.016, -0.01, 0x7a4a26], [0.002, -0.012, 0x5e3518]])
+    plastic.push(paint(at(new THREE.IcosahedronGeometry(0.0065, 0).scale(1, 0.6, 1).rotateY(dx * 90), dx, 0.0245 - (dx * dx + dz * dz) * 5, tz + dz), c));
   // the fountain, after Chan's: a square steel tub with a rolled rim, a domed lid with two slot vents, a clear
   // flower spout on a steel post, and water running off the petal tips in thin streams (flowing in its shader)
   const ux = x0 + 0.13, uz = max.z - 0.18, water = [];
