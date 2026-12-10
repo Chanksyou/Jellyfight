@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v938 The three pairs of shoes by the front door now stand on the other side of it: against the east wall between the hall sideboard and the door, heels to the wall and toes out into the hallway (they had been against the end wall on the far side of the door).
+
 v937 removes the faint steam streaks that rose over Act 2's empty bathtub, and the jelly can no longer climb the shower curtain (it still hangs and sways).
 
 v936 makes act 3's bedroom look real: the bed is a walnut frame with grain and inlaid corner joints, its mattress and sheets lie level, the vanity's balls are gone and its bins are frosted plastic, the nightstand's two jars are gone, the hook rail has S hooks, the thermostat is a digital one, and the changing pad has no slit.

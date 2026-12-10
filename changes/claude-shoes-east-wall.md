@@ -1,1 +1,0 @@
-The three pairs of shoes by the front door now stand on the other side of it: against the east wall between the hall sideboard and the door, heels to the wall and toes out into the hallway (they had been against the end wall on the far side of the door).
