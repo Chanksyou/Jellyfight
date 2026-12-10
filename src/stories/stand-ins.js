@@ -267,20 +267,7 @@ story('dressing/bedroom-small-things-are-real', {
     const th = made('Thermostat');
     const screen = th?.children.find((m) => m.material.emissiveMap);
     return ok(humJars >= 0 && humJars < 100 && !!ball && !ball.visible && !!sticks && trisOf(sticks) < 1248 && !clear.length
-      && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 6000 && !!screen,
+      && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 3000 && !!screen,
     { humJars, ball: ball?.visible, sticks: sticks && trisOf(sticks), clear, hookMeshes, screen: !!screen });
-  },
-});
-
-story('dressing/kitchen-vitamix-replaces-the-cylinders', {
-  about: 'The kitchen corner: the silver spice carousel is gone (hidden, nothing in its place) and the blender is a Vitamix stand-in with a clear tapered jar, a base with a dial, in at most 4,500 triangles and 8 draws.',
-  setup() { fresh({ elites: false }); },
-  play() {
-    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
-    const spice = app.children.find((o) => o.name === 'Spice_carousel'), spiceMade = standIns().find((o) => o.name === 'Spice_carousel');
-    const blender = standIns().find((o) => o.name === 'Blender'), bakedBlender = app.children.find((o) => o.name === 'Blender');
-    const t = blender ? tris(blender) : { n: 0, draws: 0 };
-    const jar = blender?.children.find((m) => m.material.transparent);
-    return ok(!!spice && !spice.visible && (!spiceMade || tris(spiceMade).n === 0) && !!bakedBlender && !bakedBlender.visible && !!blender && !!jar && t.n <= 4500 && t.draws <= 8, { ...t, jar: !!jar });
   },
 });

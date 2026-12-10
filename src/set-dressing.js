@@ -1646,7 +1646,7 @@ function buildHooks(box, { baked }) {
   for (let a = 180; a <= 420; a += 15) pts.push(V(0, drop + lr * Math.sin(a * Math.PI / 180), RZ + rr + lr + lr * Math.cos(a * Math.PI / 180)));   // the lower hook, round and up
   for (const x of [0.31, 0.49, 0.69, 0.89, 1.03]) {
     const curve = new THREE.CatmullRomCurve3(pts.map((q) => q.clone().setX(x)), false, 'centripetal');
-    metal.push(paint(new THREE.TubeGeometry(curve, 48, W, 6, false), 0x161618));
+    metal.push(paint(new THREE.TubeGeometry(curve, 32, W, 5, false), 0x161618));
   }
   keepBaked(baked, (c) => c === rod3 || c === part(baked, 4));
   const g = new THREE.Group();
@@ -1681,69 +1681,6 @@ function buildThermostat(box) {
   return g;
 }
 
-// A Vitamix 5200 (Chan's photos, Dec 10) on the counter, replacing the baked blender: a black base with the brushed
-// control plate (High / Variable rocker, a dial numbered 1 to 10, On / Off rocker, the Vitamix name), vents low on the
-// front, a tapered clear container over the blade collar with a black handle and a two-part black lid. Its front faces
-// the room (-x). 0.44 m tall. Two draws: opaque and clear.
-function vitamixFront() {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 460;
-  const x = cv.getContext('2d');
-  x.fillStyle = '#151618'; x.fillRect(0, 0, 512, 460);
-  const plate = x.createLinearGradient(0, 40, 0, 270); plate.addColorStop(0, '#34373c'); plate.addColorStop(0.5, '#25272b'); plate.addColorStop(1, '#2d3035');
-  x.fillStyle = plate; x.beginPath(); x.roundRect(14, 30, 484, 250, 22); x.fill();
-  x.strokeStyle = 'rgba(255,255,255,0.05)'; x.lineWidth = 1;
-  for (let y = 36; y < 278; y += 4) { x.beginPath(); x.moveTo(18, y); x.lineTo(494, y); x.stroke(); }   // the brushed lines
-  x.fillStyle = '#d7dadd'; x.font = '600 17px sans-serif'; x.textAlign = 'left';
-  x.fillText('△ High', 52, 76); x.fillText('▽ Variable', 52, 100);
-  x.textAlign = 'right'; x.fillText('I   On', 462, 76); x.fillText('O   Off', 462, 100);
-  x.textAlign = 'center'; x.font = '600 15px sans-serif';
-  for (let i = 1; i <= 10; i++) { const a = (-135 + (i - 1) * 30) * Math.PI / 180; x.fillText(String(i), 256 + Math.sin(a) * 74, 124 - Math.cos(a) * 74 + 38); }
-  x.strokeStyle = '#8d9196'; x.lineWidth = 2; x.beginPath(); x.moveTo(40, 196); x.lineTo(472, 196); x.stroke();   // the silver line
-  x.fillStyle = '#e6e8ea'; x.font = '700 30px sans-serif'; x.textAlign = 'left'; x.fillText('Vitamix', 70, 246);
-  x.font = '600 17px sans-serif'; x.fillStyle = '#9ea3a8'; x.textAlign = 'right'; x.fillText('5200', 466, 246);
-  x.fillStyle = '#070708';
-  for (let i = 0; i < 10; i++) { x.beginPath(); x.roundRect(110 + i * 29, 340, 20, 70, 6); x.fill(); }   // the vents
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
-function buildVitamix(box) {
-  const c = box.getCenter(new THREE.Vector3()), D = 0.215, W = 0.205, BH = 0.185, CB = 0.2, CH = 0.235, KB = 0x151618;
-  const solid = [], clear = [];
-  const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([px, py]) => new THREE.Vector2(px, py)), seg);
-  solid.push(paint(new RoundedBoxGeometry(D, BH - 0.008, W, 3, 0.02).translate(0, 0.008 + (BH - 0.008) / 2, 0), KB));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.push(paint(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 10).translate(sx * 0.08, 0.004, sz * 0.075), 0x0b0b0c));
-  solid.push(paint(lathe([[0, 0], [0.078, 0], [0.078, 0.008], [0.07, 0.012], [0, 0.012]]).translate(0, BH, 0), 0x25272a));         // the seat
-  solid.push(paint(lathe([[0, 0], [0.064, 0], [0.062, 0.03], [0.058, 0.034], [0, 0.034]]).translate(0, BH + 0.012, 0), 0x3a3d42));   // the blade collar
-  for (const a of [0, Math.PI / 2]) solid.push(paint(new THREE.BoxGeometry(0.075, 0.0025, 0.012).rotateY(a).translate(0, BH + 0.056, 0), 0xc9ccd0));   // the blades
-  // the dial and the two rockers on the plate (the plate's picture is on the base's front, below)
-  const px = -D / 2 - 0.004, py = 0.09 + 0.045;
-  solid.push(paint(new THREE.CylinderGeometry(0.019, 0.02, 0.014, 24).rotateZ(Math.PI / 2).translate(px, py, 0), 0x0d0e10));
-  solid.push(paint(new THREE.BoxGeometry(0.002, 0.012, 0.0025).translate(px - 0.007, py + 0.006, 0), 0xf0f0f0));   // the dial's mark
-  for (const sz of [-1, 1]) solid.push(paint(new RoundedBoxGeometry(0.012, 0.03, 0.04, 2, 0.003).translate(px - 0.001, py + 0.014, sz * 0.066), 0x0b0b0d));
-  // the container: a tapered rounded square, narrow at the blade, wide at the top, double-sided
-  const sq = (a, r) => { const ex = 2.6, ca = Math.cos(a), sa = Math.sin(a); return [r * Math.sign(ca) * Math.abs(ca) ** (2 / ex), r * Math.sign(sa) * Math.abs(sa) ** (2 / ex)]; };
-  const cyBase = BH + 0.046, rows = 12;
-  const wall = sheet(48, rows, (u, v) => { const r = 0.047 + 0.036 * v ** 0.9, [qx, qz] = sq(u * Math.PI * 2, r); return [qx, cyBase + v * CH, qz]; });
-  clear.push(wall);
-  solid.push(paint(sheet(48, 1, (u, v) => { const [qx, qz] = sq(u * Math.PI * 2, 0.047 * v); return [qx, cyBase, qz]; }).toNonIndexed(), 0xaab0b5));   // the floor of the jar
-  const top = cyBase + CH;
-  solid.push(paint(lathe([[0, 0], [0.087, 0], [0.087, 0.012], [0.082, 0.018], [0.03, 0.02], [0.028, 0.012], [0, 0.012]], 36).translate(0, top - 0.002, 0), 0x17181a));   // the lid
-  solid.push(paint(new THREE.CylinderGeometry(0.026, 0.028, 0.014, 20).translate(0, top + 0.022, 0), 0x8e9297));                                                        // the plug
-  // the handle, on the viewer's right (+z): out from the top rim, down and back in
-  const hc = new THREE.CatmullRomCurve3([V(0.012, top - 0.026, 0.083), V(0.012, top - 0.032, 0.125), V(0.012, top - 0.082, 0.138), V(0.012, top - 0.152, 0.118), V(0.012, top - 0.172, 0.094)], false, 'centripetal');
-  solid.push(paint(new THREE.TubeGeometry(hc, 24, 0.0105, 8, false), 0x0e0e10));
-  const g = new THREE.Group();
-  const glass = new THREE.Mesh(merge(clear.map((q) => q.toNonIndexed())), new THREE.MeshStandardMaterial({ color: 0xdbe9ee, roughness: 0.08, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }));
-  glass.material.forceSinglePass = true;   // one draw (engine/see-through-pieces-draw-once)
-  glass.renderOrder = 1;
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.012, BH - 0.01).rotateY(-Math.PI / 2).translate(-D / 2 - 0.0008, 0.008 + (BH - 0.008) / 2, 0), new THREE.MeshStandardMaterial({ map: vitamixFront(), roughness: 0.45, metalness: 0.2 }));
-  g.add(new THREE.Mesh(merge(solid), std({ roughness: 0.42, metalness: 0.1 })), glass, front);
-  g.position.set(c.x, box.min.y, c.z);
-  return g;
-}
-
-// a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
 const BUILDERS = [
@@ -1762,8 +1699,6 @@ const BUILDERS = [
   ['Vanity desk', buildVanity],
   ['Caps and hooks', buildHooks],
   ['Thermostat', buildThermostat],
-  ['Blender', buildVitamix],
-  ['Spice carousel', gone],
   ['Floor mirror', buildFloorMirror],
   ['Dresser and changing station', buildDresser],
   ['Vanity chair', buildVanityChair],
