@@ -447,6 +447,7 @@ export function buildMosquito() {
     standOut(M.mosqWing, { base: 0.28, rim: 0.5 });
   }
   const outer = new THREE.Group(), body = new THREE.Group();
+  outer.scale.setScalar(LOOK.num('mosquito-size', 0.5));   // drawn smaller than its radius (where it can be hit and bite from don't change)
   outer.add(body);
   body.add(new THREE.Mesh(G.body, M.chitin));
   body.add(new THREE.Mesh(G.eyes, M.compoundEye));
@@ -473,13 +474,13 @@ export function buildMosquito() {
   const face = angryEyes({ y: 0.1, z: 0.56, size: 0.12, gap: 0.12 });
   body.add(face);
   for (const L of legs) L.sp = { x: 0, v: 0 };
-  let t = 0, fwd = 0, side = 0;
+  let t = 0, fwd = 0, side = 0, beat = 0;
   // its bite (attack-motion "lunge", src/attack-motion.js): draws back and rears, holds quivering with the front
   // legs reaching for you, goes dead still, darts nose first stretched out; landed, it bounces back squashed and
   // bobs; missed, it overshoots and rolls, wobbling level
   const anim = (dt, e) => {
     t += dt;
-    const k = 1 - Math.exp(-8 * dt);
+    const k = 1 - Math.exp(-14 * dt);   // (quick: it banks into every little swerve)
     // how it's flying, in its own frame: forward and sideways speed (m/s)
     const ry = e.root?.rotation.y || 0, v = e.vel;
     const vf = v ? v.x * Math.sin(ry) + v.z * Math.cos(ry) : 0, vs = v ? v.x * Math.cos(ry) - v.z * Math.sin(ry) : 0;
@@ -502,11 +503,13 @@ export function buildMosquito() {
       if (A.hit) { back = -0.5 * b; len = 1 - 0.2 * Math.max(0, b); rear = -0.2 * b; }   // knocked back off you, squashed
       else { back = 0.2 * b; roll = A.side * 0.44 * b; rear = -0.15 * b; }               // carried on past, rolling
     }
-    // wings: figure-of-eight beat with realistic pronation/supination pitch twist
-    const beat = t * (56 + reach * 22);
-    const sb = Math.sin(beat), cb = Math.cos(beat);
+    // wings: a real mosquito beats them ~600 times a second, far past any frame rate, so each frame catches them
+    // somewhere new in the stroke (the golden angle on from the last, so they never seem to flap slowly): a buzzing
+    // blur, as on film. A figure-of-eight with the pitch twisting through the stroke; a wider stroke drawing back to bite
+    beat += 2.39996 * Math.min(2, Math.round(dt * 60) || 1);
+    const sb = Math.sin(beat), cb = Math.cos(beat), amp = 1 + reach * 0.25;
     for (const W of wings) {
-      W.pivot.rotation.set(cb * 0.24, W.s * cb * 0.28, W.s * (0.25 + sb * 0.5));
+      W.pivot.rotation.set(cb * 0.24, W.s * cb * 0.32 * amp, W.s * (0.25 + sb * 0.6 * amp));
     }
     // legs: hanging long under it, each swinging on its own like a pendulum (a spring, so they swing through
     // when it stops short), swept back by its speed and flung out sideways in a turn; the hind pair held up behind
@@ -523,14 +526,14 @@ export function buildMosquito() {
     }
     // the body: a hovering bob, nose down into its speed, banked into turns; then the bite's own pose
     const calm = Math.max(reach, dart);
-    body.position.y = Math.sin(t * 4 + e.phase) * 0.1 * (1 - calm);
+    body.position.y = (Math.sin(t * 4 + e.phase) * 0.08 + Math.sin(t * 23 + e.phase * 2) * 0.03) * (1 - calm);   // a slow bob with a quick tremble on it
     body.position.z = back;
     body.rotation.x = -0.15 + THREE.MathUtils.clamp(fwd * 0.5, -0.2, 0.35) * (1 - calm) - rear + shake * 0.06;
     body.rotation.z = THREE.MathUtils.clamp(side * 0.9, -0.45, 0.45) * (1 - calm) + roll + shake * 0.04;
     stretch(body, len);
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; fwd = 0; side = 0; legs.forEach(L => { L.sp.x = 0; L.sp.v = 0; L.sway = 0; }); stretch(body, 1); body.position.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };   // (a pooled model killed mid-bite)
+  anim.reset = () => { t = 0; fwd = 0; side = 0; beat = 0; legs.forEach(L => { L.sp.x = 0; L.sp.v = 0; L.sway = 0; }); stretch(body, 1); body.position.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };   // (a pooled model killed mid-bite)
   return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: wings.map((W) => W.pivot), eyes: face } };
 }
 

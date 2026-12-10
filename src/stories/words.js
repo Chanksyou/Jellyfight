@@ -337,6 +337,44 @@ story('words/zip', {
     return ok(d.length >= 8 && turn > 0.6 && notAtYou >= n / 3 && still / frames > 0.25 && closest < start - 0.25, { darts: d.length, turn: +turn.toFixed(2), notAtYou: +(notAtYou / Math.max(1, n)).toFixed(2), still: +(still / frames).toFixed(2), start: +start.toFixed(2), closest: +closest.toFixed(2) });
   },
 });
+// a mosquito flying (its bite held off) for `secs` at `dt` a frame: its speed each frame, how often it swerved, how near it kept
+function flitFlight(dt, secs = 5) {
+  fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); holdJelly();
+  const { player, GAME } = G(), e = spawn('mosquito', near(0.45, 0.2, 0.1)), pc = player.position;
+  e.biteCd = 99;
+  const speeds = [], dists = [], prev = e.pos.clone(), lat = new THREE.Vector3();
+  let swerves = 0, side = 0;
+  for (let i = 0; i < secs / dt; i++) {
+    GAME.step(dt);
+    speeds.push(e.pos.distanceTo(prev) / dt);
+    lat.copy(e.pos).sub(prev).cross(S2.copy(pc).sub(e.pos).setY(0));   // which way round you it went this frame
+    const s = Math.sign(lat.y);
+    if (s && s !== side) { swerves++; side = s; }
+    prev.copy(e.pos);
+    if (i * dt > 1.5) dists.push(e.pos.distanceTo(pc));
+  }
+  let jolt = 0, stalls = 0, run = 0;   // the biggest change of speed in one frame (m/s); the longest run of frames it hung dead still
+  for (let i = 1; i < speeds.length; i++) { jolt = Math.max(jolt, Math.abs(speeds[i] - speeds[i - 1])); run = speeds[i] < 0.02 ? run + 1 : 0; stalls = Math.max(stalls, run); }
+  return { jolt: +jolt.toFixed(2), stalls, swervesPerS: +(swerves / secs).toFixed(1), top: +Math.max(...speeds).toFixed(2), near: +Math.min(...dists).toFixed(3), far: +Math.max(...dists).toFixed(3) };
+}
+story('words/flit', {
+  about: 'The mosquito flies like one, never stop-start: its speed never jumps from full to dead still between two frames (it eases into and out of every dart), it never hangs dead still, it swerves from side to side several times a second, flies in as fast as ever, and keeps 5 to 30 cm from you. The same at 60 and 30 frames a second.',
+  setup() {},
+  play() {
+    const at60 = flitFlight(1 / 60), at30 = flitFlight(1 / 30);
+    const good = (f, dt) => f.jolt < 9 * dt + 0.06 && f.stalls <= 1 && f.swervesPerS >= 3 && f.top > 0.8 && f.near > 0.05 && f.far < 0.3;
+    return ok(good(at60, 1 / 60) && good(at30, 1 / 30), { at60, at30 });
+  },
+});
+story('enemies/mosquito-drawn-small', {
+  about: 'The mosquito is drawn at half its old size (look.css --mosquito-size) while where it can be hit, and bite from, stays its radius of 5 cm.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const e = spawn('mosquito', near(0.3, 0, 0.1), { still: true });
+    step(2);
+    return ok(e.r === 0.05 && Math.abs(e.mesh.scale.x - 0.025) < 1e-6, { r: e.r, drawn: e.mesh.scale.x });
+  },
+});
 const S2 = new THREE.Vector3();
 story('words/evade', {
   about: 'Hit the dragonfly and it darts away in a random direction, but only once every 5 s: a second hit soon after doesn\'t move it.',
