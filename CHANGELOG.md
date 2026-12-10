@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v930 tidies the desk corner and hall: the flat dotted panel and leaf poster under the desk are gone, the power strip is a real one (sockets, lit switch, cord) and the grey disc is a Google Home Mini with a cord down to it; act 2 loses the black blocks by the stroller and the green vase on the bench, the reed diffuser's sticks start in its neck, the closet force fields shimmer only across the doorways, and the hairline floor gaps at the bathroom and bedroom doorways no longer show the sky.
+
 v929 makes every vent hop one smooth arc from the grille to where it lands, instead of straight up, then sideways, then down.
 
 v928 turns Act 1's and Act 4's automatic pet feeder round to face out into the room, and rebuilds it in detail: a seamed body and smoked hopper with a kibble window, a lid with a handle, a control panel with a display and buttons, a chute over a rimmed tray and a steel bowl.
