@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v928 turns Act 1's and Act 4's automatic pet feeder round to face out into the room, and rebuilds it in detail: a seamed body and smoked hopper with a kibble window, a lid with a handle, a control panel with a display and buttons, a chute over a rimmed tray and a steel bowl.
+
 v927 makes the Mushroom pillow squish and spring back under the jelly like the other pillows (acts 1 and 4).
 
 v926 rebuilds the living-room coffee table (acts 1 and 4) after Chan's photos of a West Elm Marcio: a rounded glass top square to the base with a green edge, a walnut-veneer base of long beams, V boards and angled legs round a V-shaped magazine trough, and the book stack moved onto the glass's left end.
