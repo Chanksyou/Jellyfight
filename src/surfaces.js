@@ -31,6 +31,11 @@ export const SURFACES = [
   // set was reachable), the same 16 per tile as the drawn one, so the repeat is unchanged.
   { name: 'sofa', file: 'sofa-corduroy.webp', detail: 'cloth',
     match: (mesh, m) => mesh.parent?.name === 'Corduroy_sofa' && m.map?.image?.width === 128 },
+  // The lounge chair's throw (acts 1 and 4): Chan's woven smiley blanket, drawn in code after the photos
+  // (tools/textures.py smiley_throw): the jacquard weave, its fuzzy black squares and the stitched edge band.
+  // Its fringe is the set dressing's (set-dressing.js buildThrowFringe).
+  { name: 'smiley-throw', file: 'smiley-throw.webp', detail: 'cloth',
+    match: (mesh, m) => mesh.parent?.name === 'Lounge_chair' && m.map?.image?.width === 400 && m.map.image.height === 500 },
   // Wood veneers (Poly Haven oak_veneer_03, oak_veneer_01, natural_walnut_veneer), each colour-matched
   // to the drawn wood it replaces. The kitchen's and the Media console's are one picture.
   { name: 'veneer-kitchen', file: 'veneer-kitchen.webp', detail: 'wood',
