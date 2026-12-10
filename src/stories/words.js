@@ -855,6 +855,17 @@ story('words/bite', {
     return ok(['windup', 'dart', 'rest'].every((st) => seen.has(st)) && bit?.contact && after > at, { states: [...seen], bit: !!bit, at: at && +at.toFixed(3), after: +after.toFixed(3) });
   },
 });
+story('words/bite-skims-the-floor', {
+  about: 'bite: a mosquito hovering just off the floor still bites a jelly on the floor (it aims no lower than it can fly, so the floor never stops its dart).',
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); holdJelly(); stub(G().run, 'contactDamage', () => {}); G().run.S.dodge = 0; step(30); const e = spawn('mosquito', near(0, -0.2)); e.pos.y = G().player.position.y + e.r * 1.02; e.biteCd = 0; e.zipT = 99; },
+  play() {
+    const { run } = G(), e = G().enemies.list[0], seen = new Set(), log = [];
+    offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER) log.push(d.source); }));
+    run.iFrames = 0;
+    step(60 * 2, () => { seen.add(e.state); return seen.has('rest'); });
+    return ok(seen.has('dart') && log.includes('mosquito'), { states: [...seen], hits: log, y: +(e.pos.y - G().player.position.y).toFixed(3) });
+  },
+});
 story('words/bite-dodge', {
   about: 'bite: the mosquito locks its aim halfway through drawing back, so moving off after that makes it miss.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); stub(G().run, 'contactDamage', () => {}); G().run.S.dodge = 0; spawn('mosquito', near(0, -0.2, 0.05)).biteCd = 0.3; },

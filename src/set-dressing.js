@@ -11,7 +11,7 @@ import { LOOK } from './look.js';
 import { AMBIENT } from './ambient.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { rng, tube, pothosVine, coinLeaf, placeLeaf, clean, lathe, mergeParts, potSet, rubberPlantParts } from './plant-parts.js';
+import { rng, tube, pothosVine, coinLeaf, placeLeaf, clean, lathe, mergeParts, potSet, rubberPlantParts, monsteraParts } from './plant-parts.js';
 
 const paint = (geo, hex) => {
   const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
@@ -349,7 +349,7 @@ function buildBedsideLamp(box) {
   return g;
 }
 
-// Tall leaning floor mirror: 4-piece recessed mitered black frame, rear easel strut & reflective glass (2 draws).
+// Tall leaning floor mirror: 4-piece recessed mitered black frame, rear easel strut & glass (2 draws; mirror.js draws the live reflection over it).
 function buildFloorMirror(box) {
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const g = new THREE.Group();
@@ -362,7 +362,11 @@ function buildFloorMirror(box) {
     paint(new THREE.BoxGeometry(w - t * 1.4, h - t * 1.4, 0.008).translate(0, 0, 0.008), 0x202226),
   ];
   const frame = new THREE.Mesh(merge(parts), std({ roughness: 0.42, metalness: 0.35 }));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - t * 2, h - t * 2), new THREE.MeshStandardMaterial({ color: 0xdce4ea, metalness: 0.94, roughness: 0.05 }));
+  // the glass when the mirror isn't live (mirror.js; always on Low): a cool tint, lighter at the top as a mirror catches the ceiling
+  const gw = w - t * 2, gh = h - t * 2;
+  const glassGeo = shade(paint(new THREE.PlaneGeometry(gw, gh, 1, 4), 0x9fb0ba), (x, y) => 0.55 + 0.5 * (y / gh + 0.5) - 0.08 * (x / gw));
+  const glass = new THREE.Mesh(glassGeo, std({ metalness: 0.2, roughness: 0.12 }));
+  glass.name = 'Floor mirror glass';
   glass.position.z = -0.008; glass.rotation.y = Math.PI;
   const inner = new THREE.Group(); inner.rotation.x = 0.12; inner.add(frame, glass);
   g.add(inner);
@@ -1564,8 +1568,8 @@ function buildBlender(box) {
   return g;
 }
 
-// Shoes lined up by the front door, on the floor against the end wall to the left of it as you come in (Chan: two or three pairs of really realistic shoes): white canvas sneakers, tan lace-up boots, blue slides,
-// heels to the end wall and toes out into the hallway, a little careless. Built on the hall sideboard's baked piece, which stays as it is. Two draws (fabric
+// Shoes lined up by the front door, on the floor against the east wall between the hall sideboard and the door, to the left of it as you come in (Chan: two or three pairs of really realistic shoes): white canvas sneakers, tan lace-up boots, blue slides,
+// heels to that wall and toes out into the hallway, a little careless. Built on the hall sideboard's baked piece, which stays as it is. Two draws (fabric
 // and leather, each with its own fine tiling texture); about 5,500 triangles for the six shoes, more than a piece's
 // usual 3,000 because Chan asked for them to look really real up close, and it is one small corner of one room.
 // A shoe is made in metres, heel at x 0, toe at +x: a serrated rubber outsole and a midsole slab, an upper lofted over
@@ -1720,14 +1724,14 @@ function buildEntryShoes(box, { baked }) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  // [kind, x along the wall, yaw of the pair]: heels to the end wall left of the front door, toes out into the hallway (-z),
+  // [kind, z along the wall, yaw of the pair]: heels to the east wall between the hall sideboard and the front door, toes out into the hallway (-x),
   // each pair two shoes a little apart and not quite alike
-  const pairs = [['sneaker', 3.52, 0.08], ['slide', 3.1, -0.05], ['boot', 2.84, 0.07]];   // a gap where the hall's 1 on 1 spot (2.95, 8.3) aims its attacks (act2/room-whipper)
-  const fabric = [], leather = [], floor = box.min.y + 0.001, WALL = 8.98;
-  pairs.forEach(([kind, x, yaw], pi) => {
+  const pairs = [['boot', 7.55, 0.06], ['slide', 7.73, -0.05], ['sneaker', 7.9, 0.07]];
+  const fabric = [], leather = [], floor = box.min.y + 0.001, WALL = 3.625;
+  pairs.forEach(([kind, z, yaw], pi) => {
     for (const side of [-1, 1]) {
       const sh = finish(merge(shoes[kind]()), kind === 'boot' ? 0.01 : 0.016), tweak = side * (0.03 + pi * 0.01);
-      sh.translate(-L / 2, 0, 0).rotateY(Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * (pi ? 0.058 : 0.052), floor, WALL - L / 2 - (pi ? 0.012 : 0.004) - (side > 0 ? (pi ? 0.025 : 0.008) : 0));   // the sneakers snug to the wall: the cream whipper Elite stands at (3.3, 8.62) beside their toes
+      sh.translate(-L / 2, 0, 0).rotateY(Math.PI + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(WALL - L / 2 - 0.008 - (side > 0 ? 0.02 : 0), floor, z + side * 0.043);
       (kind === 'boot' ? leather : fabric).push(sh);
     }
   });
@@ -1784,7 +1788,7 @@ function pieceIds(geo) {
 // do the pinned blocks of the deck's mesh (Bed_5), folded flat inside the rails. Two draws for the frame.
 export const BED = { hinge: 10.37, slope: 0.3 };
 function buildBed(box, { baked }) {
-  const X0 = -0.945, X1 = 0.72, Z0 = 9.1, Z1 = 11.245, RAIL = 0.05, RY0 = 0.15, RY1 = 0.28, LEG = 0.088, LEG_TOP = 0.34;
+  const X0 = -0.993, X1 = 0.707, Z0 = 9.013, Z1 = 11.213, RAIL = 0.05, RY0 = 0.17, RY1 = 0.33, LEG = 0.088, LEG_TOP = 0.33;   // the baked frame's own box (Bed_4), centred under the mattress and headboard; rails up to the mattress's underside (it sat 5 cm above them) and the legs flush with the rails, as in the Thuma photo
   const up = baked.parent;
   keepBaked(baked, (c) => c === part(baked, 4));
   // 1. the head, flat
@@ -1880,7 +1884,7 @@ function buildBed(box, { baked }) {
     inlay.push(paint(new THREE.BoxGeometry(LEG * 0.6, 0.0016, 0.005).translate(cx, LEG_TOP + 0.0004, cz - 0.011), dark));
   }
   const woodMat = std({ map, roughness: 0.45 });   // under 0.5: a wooden frame is not a soft piece (ambient.js isSoft would subdivide and dent it)
-  woodMat.color.setRGB(1.7, 1.5, 1.3);   // brighter than white: the bed's underside is the room's darkest corner, and the grain must still read there
+  woodMat.color.setRGB(2.5, 2.1, 1.7);   // brighter than white: the bed's underside is the room's darkest corner, and the grain must still read there
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge(wood), woodMat), new THREE.Mesh(merge(inlay), std({ roughness: 0.45 })));
   return g;
@@ -2269,6 +2273,12 @@ function buildRubberPlant() {
   return plantMeshes(solid, leaf, { rough: 0.4 });
 }
 
+// The big Monstera by the kitchen-side wall (act 1 and 4): a moss pole, a climbing stem, shoots from the soil, aerial roots and leaves of every age and size.
+function buildMonstera() {
+  const { solid, leaf } = monsteraParts();
+  return plantMeshes(solid, leaf, { rough: 0.38 });
+}
+
 // The marble-pot snake plant keeps its baked leaves (and their light); its low-poly pot, saucer and soil are replaced by a drawn terracotta
 // pot standing where the old one's foot was, as wide and as tall.
 function buildSnakePot(box, { baked }) {
@@ -2491,6 +2501,7 @@ const BUILDERS = [
   ['Banana vase', buildBananaPlanter],
   ['Pothos planter', buildShelfPothos],
   ['rubberPlant', buildRubberPlant, { prop: true }],   // library props, by id (every instance placed)
+  ['monstera', buildMonstera, { prop: true }],
   ['marbleSnake', buildSnakePot, { prop: true }],
   ['pothos', buildTankPothos, { prop: true }],
   ['Baby bouncer', buildBouncer],

@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v943 fixes a Mosquito hovering just off the floor never biting a jelly on the floor: it aimed down at the jelly's middle and its dart hit the floor and stopped; it now aims no lower than it can fly.
+
+v942 redraws the big Monstera by the kitchen-side wall (acts 1 and 4) as a real one: a moss pole with the climbing stem, shoots from the soil, aerial roots, and about twenty leaves of every size and age on curved stalks, the big ones cut with splits and holes, with a new leaf still rolled.
+
+v941 makes Act 3's bedroom floor mirror a real mirror: on High and Medium, standing close in front of it shows the jelly, the bugs and the room in the glass (Medium redraws it every second frame and holds the picture in a big crowd); on Low and from afar it's a tinted glass instead of the flat grey.
+
+v940 gives the sofa pillows real fabric: crushed velvet on the mustard one, a marbled teal velvet with cream piping, and a red minky mushroom with stitched spots, a ribbed cream body and a stitched face.
+
+v939 fits Act 3's bed frame under its mattress: centred and as long as the bed, rails up to the mattress, legs flush with the rails like the Thuma joint, and a brighter walnut.
+
+v938 The three pairs of shoes by the front door now stand on the other side of it: against the east wall between the hall sideboard and the door, heels to the wall and toes out into the hallway (they had been against the end wall on the far side of the door).
+
+v937 removes the faint steam streaks that rose over Act 2's empty bathtub, and the jelly can no longer climb the shower curtain (it still hangs and sways).
+
 v936 makes act 3's bedroom look real: the bed is a walnut frame with grain and inlaid corner joints, its mattress and sheets lie level, the vanity's balls are gone and its bins are frosted plastic, the nightstand's two jars are gone, the hook rail has S hooks, the thermostat is a digital one, and the changing pad has no slit.
 
 v935 swaps the kitchen counter's flat blender for a Vitamix 5200 (black base with a dial and two switches, a tall clear jar with measuring marks, a black lid and handle), and removes the silver stack of cans beside it. Also lines up three pairs of shoes (white sneakers, tan lace-up boots, blue slides) on the floor by the front door, against the end wall left of the front door, toes out into the hall.

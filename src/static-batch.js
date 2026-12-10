@@ -56,6 +56,8 @@ export class StaticBatches {
     this.turn = LOOK.num('batch-cull-turn', 4) * Math.PI / 180;
     this.at = { pos: new THREE.Vector3(Infinity, 0, 0), quat: new THREE.Quaternion(), proj: new THREE.Matrix4() };   // the camera at the last cull
     this.culls = 0;   // (stories)
+    this._keep = null;
+    this.kept = [];   // [batch entry, piece, ...]: pieces out of the camera's view within keep, drawn only for the mirror's picture (reveal)
     // The renderer walks every node every frame, even a leaf on the hidden layer it can't draw. park() takes those
     // leaves out of their parents' children for the render (unpark() puts them back): everything else sees the scene as it is.
     this.walk = new Map();   // parent -> { all: its children, draw: the ones the renderer must visit } (null: work it out again)
@@ -204,7 +206,9 @@ export class StaticBatches {
     this.culls++;
     _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     const sway = 2 * Math.sin(this.turn / 2);   // how far a turn of that much can move a view plane, per meter from the camera
-    for (const { batch, pieces } of this.batches) {   // (the batches sit at the origin: their pieces' matrices are world matrices)
+    this.kept.length = 0;
+    for (const entry of this.batches) {   // (the batches sit at the origin: their pieces' matrices are world matrices)
+      const { batch, pieces } = entry;
       let anyVisible = false;
       for (const p of pieces) {
         if (!p.sphere) {
@@ -213,11 +217,25 @@ export class StaticBatches {
         _s.copy(p.sphere);
         _s.radius += this.move + sway * (_s.center.distanceTo(_v) + this.move);   // the camera may move and turn that much before the next cull
         const inView = _f.intersectsSphere(_s);
+        if (!inView && this._keep?.intersectsSphere(p.sphere)) this.kept.push(entry, p);
         if (inView !== p.inView) { p.inView = inView; if (p.inBatch) batch.setVisibleAt(p.id, inView); }
         if (inView && p.inBatch) anyVisible = true;
       }
-      batch.visible = anyVisible;
+      batch.visible = entry.anyVisible = anyVisible;
       batch.sortObjects = anyVisible && batch.material.transparent;   // the shadow cards: back to front, from here
+    }
+  }
+
+  // A THREE.Sphere (or null): the pieces in it out of the camera's view are kept (this.kept) for the live floor mirror (mirror.js)
+  get keep() { return this._keep; }
+  set keep(s) { if (s !== this._keep) { this._keep = s; this.at.pos.x = Infinity; } }   // cull again on the next sync
+  // the kept pieces drawn (on), just for the mirror's picture, or back out (off)
+  reveal(on) {
+    const k = this.kept;
+    for (let i = 0; i < k.length; i += 2) {
+      const entry = k[i], p = k[i + 1];
+      if (p.inBatch) entry.batch.setVisibleAt(p.id, on);
+      entry.batch.visible = on || entry.anyVisible;
     }
   }
 
