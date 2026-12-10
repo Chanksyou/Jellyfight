@@ -112,7 +112,7 @@ story('dressing/nursery-humidifier-is-detailed', {
 });
 
 story('dressing/living-room-clutter-is-detailed', {
-  about: "Chan's living-room fixes: the coffee table keeps its glass, card and pen with a joined wooden frame and no stray balls; the play gym keeps its mat and arches, its flat slab and eggs give way to a hanging elephant, lion, giraffe and leaf card; the media console's stray shelf blocks become game cases and a remote; the game console, lighter cup and toilet paper roll are detailed. Each under 3,000 triangles in at most 2 draws, hidden parts not solid.",
+  about: "Chan's living-room fixes: the coffee table keeps its glass, card and pen with a joined wooden frame and no stray balls; the play gym keeps its mat and arches, its flat slab and eggs give way to a hanging elephant, lion, giraffe and leaf card; the media console's stray shelf blocks become game cases and a remote; the game console, lighter cup and toilet paper roll are detailed (small props, under 1,200 triangles). Each under 3,000 triangles in at most 2 draws, hidden parts not solid.",
   setup() { fresh({ elites: false }); },
   play() {
     const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
@@ -124,7 +124,8 @@ story('dressing/living-room-clutter-is-detailed', {
       const made = standIns().find((o) => o.name === name), t = made ? tris(made) : { n: 0, draws: 0 };
       const baked = name === 'Shell_116' ? app.getObjectByName(name) : app.children.find((o) => o.name === name);
       out[name] = { ...t, shown: baked && want[name] ? shown(baked) : baked?.visible };
-      if (!made || !baked || !(t.n > 0 && t.n <= 3000 && t.draws <= 2) || solidHidden(baked)) bad.push(name);
+      const cap = ['Game_console', 'Lighter_holder', 'Shell_116'].includes(name) ? 1200 : 3000;   // small props
+      if (!made || !baked || !(t.n > 0 && t.n <= cap && t.draws <= 2) || solidHidden(baked)) bad.push(name);
       if (want[name] && shown(baked) !== want[name]) bad.push(name + ' parts');
       if (!want[name] && baked.visible) bad.push(name + ' shows');
     }

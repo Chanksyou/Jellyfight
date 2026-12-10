@@ -948,14 +948,14 @@ function boxesOrCaps(mesh) {
 function buildGameConsole(box, { baked }) {
   const { min, max } = box, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2, y0 = min.y, W = max.x - min.x - 0.03, D = max.z - min.z - 0.03, H = max.y - min.y;
   const white = [], black = [], glow = [];
-  black.push(paint(new RoundedBoxGeometry(W - 0.04, H * 0.5, D - 0.02, 2, 0.008).translate(cx, y0 + H * 0.5, cz), 0x111214));
+  black.push(paint(new RoundedBoxGeometry(W - 0.04, H * 0.5, D - 0.02, 1, 0.008).translate(cx, y0 + H * 0.5, cz), 0x111214));
   // shells: thin, with rounded rims, flaring past the core at the front and back
   for (const [y, t] of [[y0 + H * 0.16, H * 0.3], [y0 + H * 0.84, H * 0.3]])
-    white.push(shade(paint(new RoundedBoxGeometry(W, t, D, 3, t * 0.48).translate(cx, y, cz), 0xf1f1ef), (x) => 0.94 + 0.06 * smooth(-W / 2, W / 2, x - cx)));
+    white.push(shade(paint(new RoundedBoxGeometry(W, t, D, 2, t * 0.48).translate(cx, y, cz), 0xf1f1ef), (x) => 0.94 + 0.06 * smooth(-W / 2, W / 2, x - cx)));
   for (let i = 0; i < 14; i++) black.push(paint(new THREE.BoxGeometry(0.004, H * 0.3, 0.006).translate(cx - W * 0.4 + i * W * 0.8 / 13, y0 + H * 0.5, max.z - 0.016), 0x050506));   // back vents
   black.push(paint(new THREE.BoxGeometry(W * 0.36, 0.004, 0.004).translate(cx - W * 0.12, y0 + H * 0.5, min.z + 0.026), 0x020203));         // the disc slot
   for (const dx of [0.03, 0.045]) black.push(paint(new THREE.BoxGeometry(0.008, 0.0035, 0.003).translate(cx + W * 0.25 + dx, y0 + H * 0.5, min.z + 0.026), 0x2a2c30));   // ports
-  white.push(paint(new THREE.CylinderGeometry(0.0035, 0.0035, 0.003, 10).rotateX(Math.PI / 2).translate(cx + W * 0.25, y0 + H * 0.5, min.z + 0.026), 0xd8d8d6));
+  white.push(paint(new THREE.CylinderGeometry(0.0035, 0.0035, 0.003, 8).rotateX(Math.PI / 2).translate(cx + W * 0.25, y0 + H * 0.5, min.z + 0.026), 0xd8d8d6));
   glow.push(paint(new THREE.BoxGeometry(W - 0.08, 0.0015, 0.002).translate(cx, y0 + H * 0.5 + 0.009, min.z + 0.024), 0x3a8cff));
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge([...white, ...black]), std({ roughness: 0.35 })));
@@ -1013,23 +1013,23 @@ function buildLighters(box) {
 function buildToiletPaper(box) {
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), R = Math.min(s.x, s.y) / 2, L = s.z, CORE = R * 0.4;
   const WALL = box.min.x - 0.08;
-  const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
   const toZ = (geo) => geo.rotateX(Math.PI / 2).translate(c.x, c.y, c.z);
   const paper = [], chrome = [];
   paper.push(shade(paint(toZ(lathe([[CORE, -L / 2], [R - 0.004, -L / 2], [R - 0.001, -L / 2 + 0.002], [R, -L / 2 + 0.005], [R, L / 2 - 0.005], [R - 0.001, L / 2 - 0.002], [R - 0.004, L / 2], [CORE, L / 2]])), 0xf3f1ec),
     (x, y, z) => 0.95 + 0.05 * Math.sin(Math.atan2(y - c.y, x - c.x) * 36) * Math.sin(z * 380)));                   // the quilting
-  paper.push(paint(toZ(lathe([[CORE - 0.002, -L / 2 - 0.001], [CORE, -L / 2 - 0.001], [CORE, L / 2 + 0.001], [CORE - 0.002, L / 2 + 0.001], [CORE - 0.002, -L / 2 - 0.001]], 20)), 0xa9824f));   // cardboard tube
+  paper.push(paint(toZ(lathe([[CORE - 0.002, -L / 2 - 0.001], [CORE, -L / 2 - 0.001], [CORE, L / 2 + 0.001], [CORE - 0.002, L / 2 + 0.001], [CORE - 0.002, -L / 2 - 0.001]], 14)), 0xa9824f));   // cardboard tube
   // the loose sheet: off the top of the roll on the room side, hanging down with a slight curl, a perforation line
   const drop = R * 2.1;
-  paper.push(paint(sheet(6, 10, (u, v) => [c.x + R + 0.0015 + 0.006 * Math.sin(v * 2.6) * v, c.y - v * drop, c.z - L / 2 + 0.002 + u * (L - 0.004)]), 0xf3f1ec));
+  paper.push(paint(sheet(4, 8, (u, v) => [c.x + R + 0.0015 + 0.006 * Math.sin(v * 2.6) * v, c.y - v * drop, c.z - L / 2 + 0.002 + u * (L - 0.004)]), 0xf3f1ec));
   paper.push(paint(new THREE.BoxGeometry(0.0008, 0.0012, L - 0.006).translate(c.x + R + 0.0035, c.y - drop * 0.55, c.z), 0xc9c6bf));
   // the holder: a round wall plate, an arm out to the roll's far end, an axle through the tube with a cap
   const AZ = c.z + L / 2 + 0.008;
-  chrome.push(paint(lathe([[0, 0], [0.024, 0], [0.026, 0.003], [0.025, 0.008], [0.016, 0.012], [0, 0.012]], 24).rotateZ(-Math.PI / 2).translate(WALL, c.y, AZ), 0xd5d8dc));
-  chrome.push(paint(rod(V(WALL + 0.01, c.y, AZ), V(c.x, c.y, AZ), 0.006, 12), 0xd5d8dc));
-  chrome.push(paint(new THREE.SphereGeometry(0.0075, 12, 8).translate(c.x, c.y, AZ), 0xd5d8dc));
-  chrome.push(paint(rod(V(c.x, c.y, AZ), V(c.x, c.y, c.z - L / 2 - 0.004), 0.0055, 12), 0xd5d8dc));
-  chrome.push(paint(new THREE.SphereGeometry(0.007, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(c.x, c.y, c.z - L / 2 - 0.004), 0xd5d8dc));
+  chrome.push(paint(lathe([[0, 0], [0.024, 0], [0.026, 0.003], [0.025, 0.008], [0.016, 0.012], [0, 0.012]], 16).rotateZ(-Math.PI / 2).translate(WALL, c.y, AZ), 0xd5d8dc));
+  chrome.push(paint(rod(V(WALL + 0.01, c.y, AZ), V(c.x, c.y, AZ), 0.006, 8), 0xd5d8dc));
+  chrome.push(paint(new THREE.SphereGeometry(0.0075, 8, 6).translate(c.x, c.y, AZ), 0xd5d8dc));
+  chrome.push(paint(rod(V(c.x, c.y, AZ), V(c.x, c.y, c.z - L / 2 - 0.004), 0.0055, 8), 0xd5d8dc));
+  chrome.push(paint(new THREE.SphereGeometry(0.007, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(c.x, c.y, c.z - L / 2 - 0.004), 0xd5d8dc));
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge(paper), std({ roughness: 0.95, side: THREE.DoubleSide })), new THREE.Mesh(merge(chrome), std({ roughness: 0.15, metalness: 1 })));
   return g;
