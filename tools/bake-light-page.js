@@ -223,8 +223,10 @@ async function exportFirm(stageId) {
   const grid = lightGrid(scene, region);
 
   // the light list: the act's lamps as played, then the lights only the bake has (src/bake-lights.js)
+  // radius: a bulb's, or a ceiling spot's diffuser (a pinpoint spot baked hard, toothed shadows of a shelf's
+  // edge and its figurines down the wall)
   const lights = lamps.map((L, i) => {
-    const p = lampAt[i], out = { kind: L.isSpotLight ? 'spot' : 'point', at: toB(p), color: L.color.toArray().map((c) => +c.toFixed(4)), watts: +lampWatts(L.intensity, L.distance || 4, L.decay || 2).toFixed(3), radius: 0.03, set: 'lamps' };
+    const p = lampAt[i], out = { kind: L.isSpotLight ? 'spot' : 'point', at: toB(p), color: L.color.toArray().map((c) => +c.toFixed(4)), watts: +lampWatts(L.intensity, L.distance || 4, L.decay || 2).toFixed(3), radius: L.isSpotLight ? 0.12 : 0.03, set: 'lamps' };
     if (L.isSpotLight) { const t = L.target.getWorldPosition(new THREE.Vector3()); out.to = toB(t); out.angle = L.angle; out.blend = L.penumbra; }
     return out;
   });
