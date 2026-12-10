@@ -1,1 +1,0 @@
-cleans up the apartment's shading: no more black strips down wall corners (the wall beside the media console among them), no jagged dark streaks along the wood floor's grain, no baked shadow of the play gym's old slab on its mat, and on High the play gym's hanging toys and other things in front of the jelly stay nearly sharp.
