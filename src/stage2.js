@@ -60,8 +60,9 @@ export const STAGE2 = {
     // where the hallway opens into the living room: you can look back, not go back
     { min: [2.45, 0, 4.83], max: [3.65, 2.7, 4.87] },
     // the closets: an invisible wall across each doorway (like act 1's wall into the hall)
-    { min: [3.57, 0, 4.85], max: [3.61, 2.7, 5.85] },    // laundry closet, off the hall's east wall
-    { min: [2.5, 0, 4.85], max: [2.54, 2.7, 6.05] },     // coat closet, off its west wall
+    // (just inside each closet, the shimmer drawn across the doorway only: not on the hall wall round it, Chan Dec 10)
+    { min: [3.62, 0, 4.85], max: [3.66, 2.7, 5.85], field: { min: [3.62, 0, 4.95], max: [3.66, 2.1, 5.67] } },    // laundry closet, off the hall's east wall
+    { min: [2.44, 0, 4.85], max: [2.48, 2.7, 6.05], field: { min: [2.44, 0, 5.0], max: [2.48, 2.1, 5.53] } },     // coat closet, off its west wall
     // a safety floor just under the real one: door thresholds have gaps you could fall into
     { min: [0, -0.05, 4.8], max: [4.55, 0, 9.05] },
   ],

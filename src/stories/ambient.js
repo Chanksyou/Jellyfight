@@ -764,7 +764,7 @@ const softPoints = (piece) => {   // [world position, mesh] of every vertex mark
   return out;
 };
 story('ambient/soft-things-dent-where-the-jelly-lands', {
-  about: "A landing on a soft thing presses it in around the landing (pillows much deeper and wider than the sofa, puffing outward at their sides), holds a gentle impression while the jelly rests on it, and springs back once it leaves; the Mushroom and Mustard pillows (Elite spots) and hard things don't give; Reduce effects holds the rest pose.",
+  about: "A landing on a soft thing presses it in around the landing (pillows much deeper and wider than the sofa, puffing outward at their sides), holds a gentle impression while the jelly rests on it, and springs back once it leaves; the Mushroom pillow gives like the others and hard things don't; Reduce effects holds the rest pose.",
   setup() { fresh({ elites: false }); },
   play() {
     return moving((ambient) => {
@@ -798,13 +798,12 @@ story('ambient/soft-things-dent-where-the-jelly-lands', {
       bus.emit('land', { pos: at, drop: 0.3, mesh: hardMesh });
       drive(0.05);
       const onGlass = Math.abs(D.w);
-      const elites = ['Mushroom_pillow'].map((n) => { let hit = false; G().APT.scene.traverse((o) => { if (baseName(o.name) === n && o.userData.ambient) hit = true; }); return hit; });
       const calm = ambient.calm; ambient.calm = () => true; drive(0.05);
       bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh }); drive(0.05);
       const held = D.w; ambient.calm = calm;
       return ok(deep > 0.014 && deep <= 0.025 && pillowDeep > deep * 1.8 && sideBulge > 0.008 && farOff === 0 && after < 1e-4
-        && resting > 0.005 && afterRest < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && !elites.some(Boolean) && held === 0 && soft.length > 4,
-        { soft, deep, pillowDeep, sideBulge, farOff, after, resting, afterRest, stepped, onGlass, elites, held });
+        && resting > 0.005 && afterRest < 1e-4 && stepped < 1e-4 && onGlass < 1e-4 && soft.includes('Mushroom_pillow') && held === 0 && soft.length > 4,
+        { soft, deep, pillowDeep, sideBulge, farOff, after, resting, afterRest, stepped, onGlass, held });
     });
   },
 });

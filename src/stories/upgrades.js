@@ -304,6 +304,17 @@ story('treasures/burning-nearby', {
   },
 });
 
+story('treasures/burning-nearby-starts-at-none', {
+  about: 'A new run counts no Burning bugs near until it has looked: Burning bugs from the last run (or story) never raise the next run\'s Fire rate.',
+  setup() { G().run.burningNear = 3; setupFight({ lash: false }); stub(G().run.bubbles, 'volley', () => false); },
+  play() {
+    const { run } = G(), before = run.S.fireRate;
+    withWords('per "fire-rate" 5 percent=#true of="burning-nearby" most=2');
+    const gain = run.S.fireRate - before;
+    return ok(run.burningNear === 0 && Math.abs(gain) < 1e-9, { near: run.burningNear, gain });
+  },
+});
+
 // ------------------------------------------------------------------ Fire's pool, as content
 // each upgrade compiled alone: the combined effects it must set (its behaviour is its words' stories)
 const SAYS = {
