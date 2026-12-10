@@ -591,14 +591,14 @@ function buildPetCorner(box) {
   const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
   const steel = [], plastic = [];
   // the mat: a rounded slab with a raised lip, two paw prints
-  plastic.push(paint(new RoundedBoxGeometry(0.5, 0.006, 0.4, 1, 0.003).translate(x0 + 0.25, 0.003, z0 + 0.22), 0xb5c5d2));
+  plastic.push(paint(new RoundedBoxGeometry(0.5, 0.006, 0.4, 1, 0.003).translate(x0 + 0.25, 0.003, z0 + 0.22), 0x8e9298));
   for (const [w, d, x, z] of [[0.5, 0.008, 0, -0.196], [0.5, 0.008, 0, 0.196], [0.008, 0.4, -0.246, 0], [0.008, 0.4, 0.246, 0]])
-    plastic.push(paint(new THREE.BoxGeometry(w, 0.01, d).translate(x0 + 0.25 + x, 0.005, z0 + 0.22 + z), 0xa3b4c2));
+    plastic.push(paint(new THREE.BoxGeometry(w, 0.01, d).translate(x0 + 0.25 + x, 0.005, z0 + 0.22 + z), 0x82868c));
   for (const [px, pz, a] of [[x0 + 0.08, z0 + 0.12, 0.4], [x0 + 0.42, z0 + 0.34, -0.5]]) {
     const paw = [[0, 0, 0.022, 0.018], [-0.026, 0.026, 0.009, 0.011], [-0.009, 0.036, 0.009, 0.011], [0.009, 0.036, 0.009, 0.011], [0.026, 0.026, 0.009, 0.011]];
     for (const [dx, dz, rx, rz] of paw) {
       const c = Math.cos(a), s = Math.sin(a);
-      plastic.push(paint(new THREE.CylinderGeometry(1, 1, 0.002, 6).scale(rx, 1, rz).translate(px + dx * c - dz * s, 0.0068, pz + dx * s + dz * c), 0x8798a8));
+      plastic.push(paint(new THREE.CylinderGeometry(1, 1, 0.002, 6).scale(rx, 1, rz).translate(px + dx * c - dz * s, 0.0068, pz + dx * s + dz * c), 0xd6d8dc));
     }
   }
   // the feeder: body, a darker hopper lid, a display and buttons on its -z face, a tray in front with a steel bowl
@@ -610,13 +610,31 @@ function buildPetCorner(box) {
   for (const dx of [-0.022, 0.022]) plastic.push(paint(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).rotateX(Math.PI / 2).translate(fx + dx, 0.195, fz - 0.091), 0x3a3d44));
   plastic.push(paint(new RoundedBoxGeometry(0.17, 0.035, 0.13, 1, 0.012).translate(fx, 0.0175, fz - 0.12), 0x141416));     // tray
   steel.push(paint(lathe([[0, 0.022], [0.04, 0.022], [0.052, 0.042], [0.056, 0.044], [0.054, 0.046], [0.05, 0.044], [0.038, 0.026], [0, 0.026]]).translate(fx, 0.013, fz - 0.125), 0xcfd2d4));
-  // the fountain: a steel box with a pool of water on top and a white flower spout
-  const ux = x0 + 0.13, uz = max.z - 0.18;
-  steel.push(paint(new RoundedBoxGeometry(0.2, 0.12, 0.2, 1, 0.025).translate(ux, 0.066, uz), 0x9aa0a6));
-  steel.push(paint(new THREE.TorusGeometry(0.082, 0.006, 4, 20).rotateX(Math.PI / 2).translate(ux, 0.127, uz), 0xb8bdc2));
-  plastic.push(paint(new THREE.CircleGeometry(0.08, 20).rotateX(-Math.PI / 2).translate(ux, 0.124, uz), 0x4a6a80));            // the water
-  plastic.push(paint(lathe([[0, 0.124], [0.03, 0.124], [0.026, 0.132], [0.012, 0.136], [0.01, 0.142], [0, 0.144]], 16).translate(ux, 0, uz), 0xf2f2f0));
-  plastic.push(paint(new THREE.SphereGeometry(0.014, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(ux, 0.144, uz), 0x86b4cc));
+  // the fountain, after Chan's: a square steel tub with a rolled rim, a domed lid with two slot vents, a clear
+  // flower spout on a steel post, and water running off the petal tips in thin streams (flowing in its shader)
+  const ux = x0 + 0.13, uz = max.z - 0.18, water = [];
+  steel.push(paint(new RoundedBoxGeometry(0.2, 0.11, 0.2, 1, 0.026).translate(ux, 0.061, uz), 0xa7adb3));
+  steel.push(paint(new RoundedBoxGeometry(0.206, 0.012, 0.206, 1, 0.006).translate(ux, 0.114, uz), 0xbfc4c9));      // the rolled rim
+  steel.push(shade(paint(new THREE.SphereGeometry(0.1, 12, 3, 0, Math.PI * 2, 0, 0.5).scale(0.92, 0.5, 0.92).translate(ux, 0.077, uz), 0xb3b8bd),
+    (x, y, z) => 0.85 + 0.15 * smooth(0.11, 0.124, y)));                                                              // the domed lid
+  for (const s of [-1, 1]) plastic.push(paint(new RoundedBoxGeometry(0.008, 0.004, 0.045, 1, 0.002).translate(ux + s * 0.07, 0.117, uz), 0x1a1c1f));   // slot vents
+  steel.push(paint(new THREE.TorusGeometry(0.024, 0.004, 3, 12).rotateX(Math.PI / 2).translate(ux, 0.124, uz), 0x7d8388));
+  steel.push(paint(new THREE.CylinderGeometry(0.006, 0.008, 0.024, 10).translate(ux, 0.134, uz), 0xc9cdd1));       // the post
+  // the flower: five petals round a cup, tips drooping
+  const fl = new THREE.CylinderGeometry(0.03, 0.011, 0.018, 20, 1, true), fp = fl.attributes.position;
+  for (let i = 0; i < fp.count; i++) {
+    const a = Math.atan2(fp.getZ(i), fp.getX(i)), r = Math.hypot(fp.getX(i), fp.getZ(i)), top = fp.getY(i) > 0.001;
+    const k = top ? 1 + 0.2 * Math.cos(a * 5) : 1;
+    fp.setXYZ(i, fp.getX(i) * k, fp.getY(i) - (top ? 0.006 * Math.max(0, Math.cos(a * 5)) * (r > 0.02 ? 1 : 0) : 0), fp.getZ(i) * k);
+  }
+  fl.computeVertexNormals();
+  water.push(paint(fl.translate(ux, 0.152, uz), 0xd8ecf4));
+  water.push(paint(new THREE.CircleGeometry(0.026, 12).rotateX(-Math.PI / 2).translate(ux, 0.158, uz), 0x9cc6d8));     // the water in the cup
+  for (let i = 0; i < 5; i++) {   // a stream off each petal tip, down onto the lid
+    const a = (i / 5) * Math.PI * 2, tx = ux + Math.cos(a) * 0.036, tz = uz + Math.sin(a) * 0.036;
+    water.push(paint(new THREE.CylinderGeometry(0.0022, 0.003, 0.03, 6, 1, true).translate(tx, 0.139, tz), 0xcfe6f0));
+    water.push(paint(new THREE.CircleGeometry(0.006, 8).rotateX(-Math.PI / 2).translate(tx, 0.1245, tz), 0xbcdbe8));   // where it lands
+  }
   // the bowl of kibble
   const bx = max.x - 0.075, bz = max.z - 0.1;
   steel.push(paint(lathe([[0, 0.002], [0.05, 0.002], [0.07, 0.03], [0.076, 0.04], [0.072, 0.041], [0.066, 0.032], [0.046, 0.008], [0, 0.008]]).translate(bx, 0, bz), 0xcfd2d4));
@@ -627,8 +645,30 @@ function buildPetCorner(box) {
     plastic.push(paint(new THREE.IcosahedronGeometry(0.0065, 0).scale(1, 0.6, 1).rotateY(rnd() * 3).translate(bx + Math.cos(a) * r, 0.024 + (0.05 - r) * 0.2 + rnd() * 0.004, bz + Math.sin(a) * r), rnd() > 0.5 ? 0x7a4a26 : 0x5e3518));
   }
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(steel), std({ roughness: 0.28, metalness: 0.85 })), new THREE.Mesh(merge(plastic), std({ roughness: 0.45 })));
+  const flow = new THREE.Mesh(merge(water), std({ roughness: 0.05, transparent: true, opacity: 0.6, depthWrite: false }));
+  flowingWater(flow.material);
+  flow.renderOrder = 1;
+  flow.userData.noCollide = true;
+  g.add(new THREE.Mesh(merge(steel), std({ roughness: 0.28, metalness: 0.85 })), new THREE.Mesh(merge(plastic), std({ roughness: 0.45 })), flow);
   return g;
+}
+// Running water: bright bands slide down (and outward over a surface) on the ambient clock, so it holds still
+// under Reduce effects. Its own shader: the room's patch (baked-ao.js) leaves it alone.
+function flowingWater(mat) {
+  mat.userData.ownShader = true;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { ambientOn: AMBIENT.uniforms.ambientOn, ambientTime: AMBIENT.uniforms.ambientTime });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlow; uniform float ambientOn, ambientTime;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float flowT = ambientOn > 0.5 ? ambientTime : 0.0;
+        float flowS = vFlow.y * 260.0 + length(vFlow.xz) * 140.0 + flowT * 9.0;
+        float flowB = smoothstep(0.55, 1.0, sin(flowS) * 0.5 + 0.5);
+        totalEmissiveRadiance += vec3(0.55, 0.7, 0.8) * flowB * 0.5;
+        diffuseColor.a *= 0.75 + 0.25 * flowB;`);
+  };
+  mat.needsUpdate = true;
 }
 
 // The upright boxes a baked mesh is made of (books in a stack, board books on a shelf), in world space: each
