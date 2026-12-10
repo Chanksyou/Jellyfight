@@ -453,7 +453,7 @@ function buildDresser(box) {
   }
   // the changing pad: one sheet over its whole cross-section (back bottom, up and over the back roll, the dip,
   // the front roll, down to the front bottom), ends rounded by easing the height to nothing in the last 2.5 cm
-  const PW = 0.76, PD = 0.46, R = 0.03, mid = 0.095, roll = 0.131;
+  const PW = 0.76, PD = 0.46, R = 0.03, mid = 0.104, roll = 0.131;   // the dip sits just over the baked pad top: under it, the baked corner shadows read it as inside
   const prof = [[-PD / 2, 0], [-PD / 2, roll - R]];
   for (let k = 1; k <= 4; k++) { const a = Math.PI - (k / 4) * Math.PI; prof.push([-PD / 2 + R + R * Math.cos(a), roll - R + R * Math.sin(a)]); }
   for (let k = 1; k <= 3; k++) { const t = k / 3; prof.push([-PD / 2 + 2 * R + t * 0.06, roll - R + (mid - roll + R) * smooth(0, 1, t)]); }
@@ -475,7 +475,7 @@ function buildDresser(box) {
   wood.push(paint(sheet(8, 6, (u, v) => {
     const x = lx - 0.25 + u * 0.5, z = lz - 0.15 + v * 0.3;
     return [x, padY + mid + quilt(x - cx, z - zc) + 0.004, z];
-  }), 0x8fc0ea));
+  }), 0x4f93e6));   // deeper than the baked one: the bedroom lamps are warm
   wood.push(paint(new THREE.BoxGeometry(0.46, 0.006, 0.06).translate(lx, padY + mid + 0.008, zc + 0.095), 0xf4f6f8));
   const brass = [];
   for (const [y0] of rows) {
@@ -485,7 +485,7 @@ function buildDresser(box) {
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) brass.push(paint(new THREE.CylinderGeometry(0.0115, 0.011, 0.012, 12).translate(cx + sx * 0.33, 0.006, zc + sz * 0.17), BRASS));
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(wood), std({ roughness: 0.7, metalness: 0.02 })), new THREE.Mesh(merge(brass), std({ roughness: 0.32, metalness: 0.85 })));
+  g.add(new THREE.Mesh(merge(wood), std({ roughness: 0.9, metalness: 0 })), new THREE.Mesh(merge(brass), std({ roughness: 0.32, metalness: 0.85 })));
   return g;
 }
 
