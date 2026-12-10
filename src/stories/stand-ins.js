@@ -327,7 +327,7 @@ story('dressing/living-room-plants-are-drawn-as-real-plants-in-act-4', {
 
 // the big Monstera by the kitchen-side wall: leaves of every size, cut like real ones, on a moss pole, in the same place in acts 1 and 4
 for (const act of [1, 4]) story(`dressing/monstera-is-a-real-monstera${act === 4 ? '-in-act-4' : ''}`, {
-  about: `Act ${act}'s big Monstera is drawn as a real one: a white pot, a moss pole, a climbing stem and shoots, aerial roots and about 20 leaves of every size on curved stalks (the big ones cut with splits and holes), one new leaf still rolled; one draw under 7,000 triangles, the pot still and the leaves swaying, about a metre tall, the blocky prop hidden, and clear of the lounge chair vent's landing.`,
+  about: `Act ${act}'s big Monstera is drawn as a real one: a white pot, a moss pole, a climbing stem and shoots, aerial roots and about 20 leaves of every size on curved stalks (the big ones cut with splits and holes), one new leaf still rolled; one draw under 7,000 triangles, the pot still and the leaves swaying, about a metre tall and under 0.8 m across (it stands between a shelf and a lamp), the blocky prop hidden, and clear of the lounge chair vent's landing.`,
   act,
   setup() { fresh({ elites: false }); },
   play() {
@@ -337,7 +337,7 @@ for (const act of [1, 4]) story(`dressing/monstera-is-a-real-monstera${act === 4
     const b = new THREE.Box3().setFromObject(made), t = tris(made), land = V(3.347, 0.407, 1.164);
     const reach = Math.hypot(Math.max(b.min.x - land.x, 0, land.x - b.max.x), Math.max(b.min.z - land.z, 0, land.z - b.max.z));
     const w = plantsHere(['monstera']);
-    return ok(w.ok && prop.userData.dressed && !prop.visible && t.n > 4000 && t.n <= 7000 && t.draws === 1 && b.max.y > 0.9 && b.max.y < 1.2 && reach > 0.1,
+    return ok(w.ok && prop.userData.dressed && !prop.visible && t.n > 4000 && t.n <= 7000 && t.draws === 1 && b.max.y > 0.9 && b.max.y < 1.3 && b.max.x - b.min.x < 0.8 && b.max.z - b.min.z < 0.8 && reach > 0.1,
       { ...t, h: +b.max.y.toFixed(2), reach: +reach.toFixed(2) });
   },
 });

@@ -322,14 +322,14 @@ export function monsteraParts(seed = 20261210) {
   solid.push(...geos);
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UP3 = V(0, 1, 0), mossC = new THREE.Color();
   // the moss pole
-  const pole = tube(Array.from({ length: 10 }, (_, i) => V(0, soilY - 0.06 + (1.6 * i) / 9, 0)), (t, i) => 0.052 + 0.006 * Math.sin(i * 2.3) - 0.01 * smooth(0.9, 1, t),
+  const pole = tube(Array.from({ length: 10 }, (_, i) => V(0, soilY - 0.06 + (1.95 * i) / 9, 0)), (t, i) => 0.036 + 0.005 * Math.sin(i * 2.3) - 0.01 * smooth(0.9, 1, t),
     (t) => mossC.set('#51602f').offsetHSL(0.02 * Math.sin(t * 70), 0.05 * Math.sin(t * 41), 0.05 * Math.sin(t * 93)).getStyle(), 8);
   pole.userData.rigid = true; solid.push(pole);
   const stems = [   // [point at t, nodes, leaf size scale, first petiole length]
-    { at: (t) => V(0.075 * Math.cos(0.4 + t * 1.5), soilY + 1.5 * t, 0.075 * Math.sin(0.4 + t * 1.5)), n: 10, t0: 0.16, r: 0.021, size: 1, phase: 0.3 },
-    { at: (t) => V(0.05 + 0.2 * t, soilY + 0.95 * t, -0.03 + 0.1 * t * t), n: 5, t0: 0.3, r: 0.015, size: 0.95, phase: 2.2 },
-    { at: (t) => V(-0.04 - 0.22 * t, soilY + 0.8 * t, 0.04 + 0.12 * t), n: 4, t0: 0.34, r: 0.014, size: 0.9, phase: 4.0 },
-    { at: (t) => V(0.0 + 0.04 * t, soilY + 0.62 * t, 0.06 + 0.24 * t * t), n: 3, t0: 0.4, r: 0.012, size: 0.85, phase: 5.2 },
+    { at: (t) => V(0.075 * Math.cos(0.4 + t * 1.5), soilY + 1.85 * t, 0.075 * Math.sin(0.4 + t * 1.5)), n: 11, t0: 0.1, r: 0.021, size: 1, phase: 0.3 },
+    { at: (t) => V(0.04 + 0.08 * t, soilY + 1.15 * t, -0.03 + 0.05 * t * t), n: 5, t0: 0.3, r: 0.015, size: 0.95, phase: 2.2 },
+    { at: (t) => V(-0.04 - 0.1 * t, soilY + 1.0 * t, 0.04 + 0.06 * t), n: 4, t0: 0.34, r: 0.014, size: 0.9, phase: 4.0 },
+    { at: (t) => V(0.0 + 0.03 * t, soilY + 0.8 * t, 0.06 + 0.1 * t * t), n: 3, t0: 0.4, r: 0.012, size: 0.85, phase: 5.2 },
   ];
   const GOLD = 2.39996, tint = new THREE.Color(), out = V(0, 0, 0), dir = V(0, 0, 0);
   let seedN = 1, mainTop = null;
@@ -340,20 +340,20 @@ export function monsteraParts(seed = 20261210) {
       (t) => new THREE.Color('#5d7a3a').lerp(new THREE.Color('#7a6a45'), 1 - smooth(0.1, 0.6, t)), 4));
     nodes.forEach((t, i) => {
       const p = st.at(t), a = st.phase + i * GOLD + rr(-0.25, 0.25), f = t, top = i === st.n - 1 && st === stems[0];
-      out.set(Math.cos(a), 0, Math.sin(a));
+      out.set(Math.cos(a), 0, Math.sin(a)); out.x *= out.x > 0 ? 0.2 : 0.6; out.z *= out.z < 0 ? 0.3 : 0.5;   // the room's shelf is on the +x side, the wall on -z: lean the other way
       if (top) {   // the newest leaf, still rolled up like a green cigar, with its sheath
         mainTop = p;
         solid.push(tube([p.clone(), p.clone().addScaledVector(UP3, 0.08).addScaledVector(out, 0.015), p.clone().addScaledVector(UP3, 0.17).addScaledVector(out, 0.04), p.clone().addScaledVector(UP3, 0.26).addScaledVector(out, 0.05)],
           (u) => 0.02 * Math.pow(1 - u, 0.55) + 0.002, (u) => new THREE.Color('#9db85e').lerp(new THREE.Color('#d6e29a'), u), 6));
         return;
       }
-      const lowF = 1 - smooth(0.3, 1, f), len = (0.2 + 0.34 * lowF + (st.size - 1) * 0.1) * rr(0.86, 1.12), wid = len * rr(1.08, 1.22);
-      const L = (0.22 + 0.3 * lowF) * rr(0.85, 1.2);
+      const lowF = 1 - smooth(0.3, 1, f), len = (0.2 + 0.3 * lowF + (st.size - 1) * 0.08) * rr(0.86, 1.12), wid = len * rr(1.08, 1.22);
+      const L = (0.1 + 0.14 * lowF) * rr(0.85, 1.2);
       const pet = [p.clone(), p.clone().addScaledVector(out, 0.3 * L).addScaledVector(UP3, 0.4 * L), p.clone().addScaledVector(out, 0.75 * L).addScaledVector(UP3, 0.65 * L), p.clone().addScaledVector(out, L).addScaledVector(UP3, 0.58 * L)];
       const curve = new THREE.CatmullRomCurve3(pet), tip = pet[3];
       const pr = 0.006 + 0.004 * lowF;
       solid.push(tube(curve.getPoints(4), (u) => pr * (1.1 - 0.5 * u), () => '#5f8040', 4));
-      const young = f > 0.82, pitch = young ? rr(0.1, 0.55) : rr(-0.4, 0.05);
+      const young = f > 0.82, pitch = young ? rr(0.3, 0.8) : rr(-0.35, 0.15);
       dir.copy(out).multiplyScalar(Math.cos(pitch)).addScaledVector(UP3, Math.sin(pitch));
       tint.set('#1b4d24').lerp(new THREE.Color('#4e8f33'), young ? 0.75 : smooth(0.5, 1, f) * 0.55).offsetHSL(rr(-0.012, 0.012), 0, rr(-0.03, 0.025));
       const big = len > 0.4, mid = len > 0.26;
