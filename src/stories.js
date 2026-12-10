@@ -102,6 +102,7 @@ import './stories/act3.js';
 import './stories/act3-croc.js';
 import './stories/act3-bull.js';
 import './stories/act3-coffer.js';
+import './stories/floor-mirror.js';
 import './stories/act4.js';
 import './stories/night4.js';
 import './stories/vents.js';

@@ -553,6 +553,7 @@ export class Graphics {
   render() {
     const info = this.renderer.info, auto = info.autoReset;
     info.autoReset = false; info.reset();
+    if (!this.overdraw) this.mirror?.draw();   // the floor mirror's picture (mirror.js), before the room that shows it
     this._draw();
     const f = this.frameInfo;
     f.calls = info.render.calls; f.triangles = info.render.triangles; f.points = info.render.points;
