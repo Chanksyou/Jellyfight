@@ -604,3 +604,43 @@ act3('shark-living-motion-and-frenzy-pools', {
   },
 });
 
+
+// --- the bedroom's own look
+act3('wall-postcards-take-the-room-light-not-the-wall-behind', {
+  about: "The three postcards by the ink print hang a centimetre off the north wall: they read the room's light where they hang (the light grid), not the wall's baked picture right behind them, which they shadow, so they never come out as dark smudges; the wall around them keeps its picture.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), cards = [], walls = [], box = new THREE.Box3(), size = new THREE.Vector3();
+    APT.root.getObjectByName('Shell')?.traverse((o) => {
+      if (!o.isMesh) return;
+      box.setFromObject(o).getSize(size);
+      if (!o.userData.structural && Math.abs(size.x - 0.087) < 0.01 && Math.abs(size.y - 0.14) < 0.01 && size.z < 0.002) cards.push(o);
+    });
+    const lit = (o) => { const a = o.geometry.attributes.lightUv; let n = 0; for (let i = 0; i < a.count; i++) if (a.getX(i) >= 0) n++; return n; };
+    APT.root.getObjectByName('Shell')?.traverse((o) => { if (o.isMesh && o.userData.structural && cards.length && new THREE.Box3().setFromObject(o).expandByScalar(0.02).containsPoint(new THREE.Box3().setFromObject(cards[0]).getCenter(size))) walls.push(o); });
+    return ok(cards.length === 3 && cards.every((o) => lit(o) === 0) && walls.some((o) => lit(o) > 0), { cards: cards.map((o) => [o.name, lit(o)]), walls: walls.map((o) => [o.name, lit(o)]) });
+  },
+});
+act3('bed-throw-drapes-over-the-foot-and-sides', {
+  about: "The bed's knit throw is one cloth: flat on the foot third of the bed a little above the sheet, rolling over the edges and hanging down the foot and both sides in folds (no stiff panels), with the sheet hanging under it; the jelly stands on it at the throw's height.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, player } = G(), bed = APT.root.getObjectByName('Bed'), knit = [];
+    bed?.traverse((o) => { if (o.isMesh && o.material.map) knit.push(o); });
+    if (knit.length !== 1) return ok(false, { knit: knit.length });
+    const b = new THREE.Box3().setFromObject(knit[0]), frame = new THREE.Box3().setFromObject(bed), v = new THREE.Vector3(), pos = knit[0].geometry.attributes.position;
+    // how low the cloth hangs past each edge of the bed: the foot (-z) and both sides
+    let foot = 1, left = 1, right = 1;
+    for (let k = 0; k < pos.count; k++) {
+      v.fromBufferAttribute(pos, k).applyMatrix4(knit[0].matrixWorld);
+      if (v.z < b.min.z + 0.02) foot = Math.min(foot, v.y);
+      if (v.x < b.min.x + 0.02) left = Math.min(left, v.y);
+      if (v.x > b.max.x - 0.02) right = Math.min(right, v.y);
+    }
+    tp((b.min.x + b.max.x) / 2, b.max.y + 0.1, b.min.z + 0.3, Math.PI);
+    step(20);
+    const stand = player.position.y;
+    return ok([foot, left, right].every((y) => y < b.max.y - 0.15) && b.max.y < 0.62 && Math.abs(stand - b.max.y) < 0.01 && b.min.z <= frame.min.z + 0.1,
+      { top: +b.max.y.toFixed(3), foot: +foot.toFixed(3), left: +left.toFixed(3), right: +right.toFixed(3), stand: +stand.toFixed(3) });
+  },
+});

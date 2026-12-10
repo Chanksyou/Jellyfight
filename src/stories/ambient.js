@@ -758,7 +758,7 @@ const softPoints = (piece) => {   // [world position, mesh] of every vertex mark
     const a = o.isMesh && o.geometry.attributes.ambient;
     if (!a) return;
     const pos = o.geometry.attributes.position;
-    for (let k = 0; k < pos.count; k++) if (a.getX(k) === 2) out.push({ p: v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld).toArray(), mesh: o });
+    for (let k = 0; k < pos.count; k++) if (a.getX(k) >= 2) out.push({ p: v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld).toArray(), mesh: o });
   });
   return out;
 };
@@ -772,14 +772,14 @@ story('ambient/soft-things-dent-where-the-jelly-lands', {
       if (!sofa || !pillow) return ok(false, { soft });
       const pts = softPoints(sofa), top = pts.reduce((a, b) => (b.p[1] > a.p[1] ? b : a)), at = V(...top.p);
       const around = (r) => pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) < r);
-      const probeAt = (list, yMark = 0) => probe(list.map((q) => ({ p: q.p, n: [0, 1, 0], a: [2, yMark] })));
+      const probeAt = (list, yMark = 0) => probe(list.map((q) => ({ p: q.p, n: [0, 1, 0], a: [2.5, yMark] })));
       const D = ambient.uniforms.ambientDent.value;
       drive(0.1);
       bus.emit('land', { pos: at, drop: 0.3, mesh: top.mesh });
       drive(0.12);   // right around peak squish
       const deep = Math.max(...probeAt(around(0.05), 0).map((o) => -o.y));
       const pillowDeep = Math.max(...probeAt(around(0.05), 1).map((o) => -o.y));
-      const sideBulge = probe([{ p: [at.x + 0.1, at.y, at.z], n: [1, 0, 0], a: [2, 1] }])[0].x;
+      const sideBulge = probe([{ p: [at.x + 0.1, at.y, at.z], n: [1, 0, 0], a: [2.5, 1] }])[0].x;
       const farOff = Math.max(0, ...probeAt(pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) > 0.5).slice(0, 200), 0).map((o) => o.length()));
       drive(1.3);
       const after = Math.abs(D.w);
@@ -826,6 +826,47 @@ story('ambient/dent-never-moves-a-collider', {
       const stood = Math.abs(player.position.y - y) < 1e-3;   // (still standing on the solid pillow, not sinking with the drawing)
       return ok(landed && landed.mesh && dented > 0.0005 && stood && pillow.matrixWorld.toArray().join() === before && moves === moved0,
         { landed: !!landed, what, dented, stood, y, top: box.max.y, moves: moves - moved0 });
+    });
+  },
+});
+// every up-facing soft vertex of a mesh (world position, normal and its mark: x = 2 + its room below)
+const softTops = (o) => {
+  const out = [], v = new THREE.Vector3(), n = new THREE.Vector3(), a = o.geometry.attributes.ambient, pos = o.geometry.attributes.position, nrm = o.geometry.attributes.normal;
+  const nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
+  for (let k = 0; k < pos.count; k++) {
+    if (a.getX(k) < 2 || n.fromBufferAttribute(nrm, k).applyMatrix3(nm).normalize().y < 0.2) continue;
+    out.push({ p: v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld).toArray(), n: n.toArray(), a: [a.getX(k), a.getY(k)] });
+  }
+  return out;
+};
+story('ambient/act3-bed-dents-stop-above-what-lies-under', {
+  about: "In the bedroom, the knit throw lies a centimetre over the sheet and the pillows lean into the mattress: a landing on either presses it in, but never deeper than the room under each spot, so the sheet or the mattress inside a pillow never shows through (no flat patch, no dark slit).",
+  act: 3,
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    return moving((ambient) => {
+      const { APT } = G(), bed = APT.root.getObjectByName('Bed'), pillow = APT.root.getObjectByName('Right_pillow');
+      let knit = null, pil = null;
+      bed?.traverse((o) => { if (!knit && o.isMesh && o.material.map && o.geometry.attributes.ambient) knit = o; });
+      pillow?.traverse((o) => { if (!pil && o.isMesh && o.geometry.attributes.ambient) pil = o; });
+      if (!knit || !pil) return ok(false, { knit: !!knit, pillow: !!pil });
+      const press = (mesh) => {
+        const pts = softTops(mesh), top = pts.reduce((a, b) => (b.p[1] > a.p[1] ? b : a)), at = V(...top.p);
+        drive(1.5);
+        bus.emit('land', { pos: at, drop: 0.3, mesh });
+        drive(0.12);   // around the deepest squish
+        const near = pts.filter((q) => Math.hypot(q.p[0] - at.x, q.p[2] - at.z) < 0.15);
+        const sink = probe(near).map((o) => -o.y), free = probe(near.map((q) => ({ ...q, a: [2.5, q.a[1]] }))).map((o) => -o.y);
+        const room = near.map((q) => q.a[0] - 2), over = Math.max(...sink.map((d, i) => d - room[i]));
+        return { n: near.length, deepest: Math.max(...sink), over: +over.toFixed(4), held: free.filter((d, i) => d > room[i] + 0.001).length, minRoom: +Math.min(...room).toFixed(3) };
+      };
+      const throwRoom = softTops(knit).filter((q) => q.p[1] > 0.595).map((q) => q.a[0] - 2), sheetUnder = throwRoom.filter((r) => r < 0.02).length / Math.max(1, throwRoom.length);
+      const onThrow = press(knit), onPillow = press(pil);
+      drive(1.5);
+      return ok(sheetUnder > 0.9 && onThrow.n > 10 && onThrow.deepest > 0.004 && onThrow.over <= 0.0001 && onThrow.held > 0
+        && onPillow.n > 10 && onPillow.deepest > 0.01 && onPillow.over <= 0.0001,
+        { sheetUnder: +sheetUnder.toFixed(2), onThrow, onPillow });
     });
   },
 });

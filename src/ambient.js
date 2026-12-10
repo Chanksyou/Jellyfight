@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { EXPERIMENTS } from './experiments.js';
+import { MeshBVH } from 'three-mesh-bvh';
 
 // pieces by name (a copy's _2 / .001 suffix is ignored), and the layout editor's props by id
 export const SWAY = ['Aloe', 'Monstera', 'Pilea', 'Pothos', 'Pothos_planter', 'Rubber_plant', 'Snake_plant', 'Tall_snake_plant',
@@ -44,6 +45,8 @@ export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'd
 // soft mesh -> its geometry before subdivideSoft: the light bake charts that one (tools/bake-light-page.js), as the game maps
 // a piece's light (piece-light.js mapPieces) before ambient.mark subdivides it
 export const FIRM = new WeakMap();
+// a soft vertex's room below (roomBelow): measured out to ROOM_MAX (m); the dent stops ROOM_GAP short of what's there
+const ROOM_MAX = 0.12, ROOM_GAP = '0.002';
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
 // soft things that give where the jelly lands (Mushroom_pillow is an Elite spot in act 4: it stays out)
@@ -114,7 +117,7 @@ export const AMBIENT_VERTEX = /* glsl */`
       float depth = ambientDent.w * mix(1.0, ambientDentShape.z, pil);
       float w = 1.0 - u * u, sink = w * w;
       float topMask = smoothstep(-reach * 0.45, -0.01, d.y);
-      vec3 off = vec3(0.0, -depth * sink * topMask, 0.0);
+      vec3 off = vec3(0.0, -min(depth * sink * topMask, max(ambient.x - 2.0 - ${ROOM_GAP}, 0.0)), 0.0);   // never through what lies under it (roomBelow)
       float bulge = u * (1.0 - u) * (1.0 - u) * 6.75;
       float hl = length(d.xz);
       vec3 outDir = hl > 1e-4 ? vec3(d.x / hl, 0.0, d.z / hl) : vec3(0.0);
@@ -181,13 +184,15 @@ export const AMBIENT_VERTEX = /* glsl */`
   }`;
 
 export class Ambient {
-  constructor(calm = () => false, ajar = []) {   // calm: Reduce effects (or the device's reduced motion) holds everything still; ajar: door nodes left ajar
+  constructor(calm = () => false, ajar = [], here = null) {   // calm: Reduce effects (or the device's reduced motion) holds everything still; ajar: door nodes left ajar; here(x, z): in the act's rooms
+    this.here = here;
     this.uniforms = uniforms;
     this.enabled = EXPERIMENTS.ambient !== 0;
     this.calm = calm;
     this.next = 1;                // the hit slot the next gust takes
     this.marked = new Set();      // materials of marked meshes (later rooms' meshes that share them get zeros)
     this.pieces = [];             // marked pieces (stories)
+    this.softMeshes = [];         // soft meshes still waiting for their room below (mark: roomBelow)
     this.joints = [];             // { kind, piece, pivot, at, ... }: one per hanging, door leaf or bottle, its slot its index
     this.panels = [];             // the sheer panels: { at, n, mid, hem }
     this.ajar = new Set(ajar);    // door nodes a stage leaves ajar (they drift in the jelly's wake): main.js from stage.doors
@@ -375,6 +380,7 @@ export class Ambient {
         more = true;
       }
     }
+    if (this.softMeshes.length) { roomBelow(this.softMeshes, root, this.here); this.softMeshes = []; }
     return n;
   }
 
@@ -512,7 +518,8 @@ export class Ambient {
       }
       if (!isSoft(m)) continue;
       g = subdivideSoft(m, y ? 0.08 : 0.14);
-      g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? y : 2)), 2));
+      g.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? y : 2 + ROOM_MAX)), 2));   // x = 2 + its room below (roomBelow; unmeasured: all the room a dent needs)
+      this.softMeshes.push(m);
     }
   }
 
@@ -618,6 +625,57 @@ const isSoftPiece = (m) => {
   for (let o = m; o; o = o.parent) if (o.userData?.usdcraft?.kind === 'soft' || kindOf(o.name) === 'soft') return true;
   return false;
 };
+// How far each soft vertex can sink before it meets something under it (the sheet under the throw, the mattress a
+// pillow leans into): a ray straight down to the first surface facing up, kept in its attribute as x = 2 + that room
+// (m, at most ROOM_MAX: past the deepest dent), so the dent stops short of it instead of showing what's hidden beneath. Drawn only, at load.
+function roomBelow(soft, root, here) {
+  let top = root;
+  while (top.parent) top = top.parent;
+  const solid = [], reach = new THREE.Box3(), trees = new Map(), c0 = new THREE.Vector3();
+  top.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh || !o.geometry?.attributes.position) return;
+    for (let q = o; q; q = q.parent) if (!q.visible) return;
+    const mat = [].concat(o.material)[0];
+    if (mat && !mat.transparent && mat.visible !== false) solid.push({ o, box: new THREE.Box3().setFromObject(o) });
+  });
+  const ray = new THREE.Ray(), local = new THREE.Ray(), v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3(), hitW = new THREE.Vector3();
+  const DOWN = new THREE.Vector3(0, -1, 0), seen = new Map();
+  for (const m of soft) {
+    const g = m.geometry, pos = g.attributes.position, nrm = g.attributes.normal, amb = g.attributes.ambient;
+    reach.setFromObject(m);
+    if (here && !here(...reach.getCenter(c0).toArray().filter((_, i) => i !== 1))) continue;   // (out of the act's rooms: never landed on, never measured)
+    reach.min.y -= ROOM_MAX;
+    const near = solid.filter((c) => c.box.intersectsBox(reach)).map((c) => { const inv = c.o.matrixWorld.clone().invert(); return { ...c, inv, far: ROOM_MAX * inv.getMaxScaleOnAxis() }; });
+    for (const c of near) if (!trees.has(c.o.geometry)) trees.set(c.o.geometry, c.o.geometry.boundsTree || new MeshBVH(c.o.geometry));
+    nm.getNormalMatrix(m.matrixWorld);
+    seen.clear();
+    for (let k = 0; k < pos.count; k++) {
+      if (amb.getX(k) < 1.5) continue;
+      if (!nrm || n.fromBufferAttribute(nrm, k).applyMatrix3(nm).y < 0.2) continue;   // (a side or an underside: what it sinks past is itself)
+      v.fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld);
+      // a subdivided soft mesh repeats each corner: one ray per 2 cm spot (and 1 cm of height)
+      const key = ((Math.round(v.x * 50) + 1024) * 4096 + Math.round(v.y * 100) + 2048) * 2048 + Math.round(v.z * 50) + 1024;
+      let room = seen.get(key);
+      if (room === undefined) {
+        room = ROOM_MAX;
+        ray.set(v.setY(v.y - 0.001), DOWN);
+        for (const c of near) {
+          const b = c.box;
+          if (b.min.y > v.y || b.max.y < v.y - ROOM_MAX || b.max.x < v.x || b.min.x > v.x || b.max.z < v.z || b.min.z > v.z) continue;
+          local.copy(ray).applyMatrix4(c.inv);
+          const h = trees.get(c.o.geometry).raycastFirst(local, THREE.FrontSide, 0, c.far);   // the first surface facing up (its own underside faces away)
+          if (!h) continue;
+          const d = v.y - hitW.copy(h.point).applyMatrix4(c.o.matrixWorld).y;
+          if (d >= 0 && d < room) room = d;
+        }
+        seen.set(key, room);
+      }
+      amb.setX(k, 2 + room);
+    }
+    amb.needsUpdate = true;
+  }
+}
+
 // Longest-edge bisection on a soft mesh's visual geometry so flat cushion/pillow tops have interior vertices to dent (never touches boundsTree/colliders)
 function subdivideSoft(m, maxEdge) {
   const g = m.geometry, pos = g.attributes.position;

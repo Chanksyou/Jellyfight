@@ -2016,8 +2016,15 @@ export class Enemies {
   }
   letGo(e, onTop = false) {
     if (e.thread) { e.root.remove(e.thread); e.thread = null; }
+    const climbedUp = e.climb?.top != null;
     e.climb = null; e.faceLock = false; e.grounded = onTop; e.vy = 0;
-    if (!onTop) e.vel.x = e.vel.z = 0;   // falls straight down off the side
+    if (!onTop) { e.vel.x = e.vel.z = 0; return; }   // falls straight down off the side
+    if (!climbedUp) return;
+    // over the edge onto a top: rest the body on what's under it. On a rounded edge (a draped blanket) the square's
+    // floor is lower than the top beside it, and a body set down there would sit inside it and never walk on
+    const c = this.center(e, S.o), r = e.hitR || e.r;
+    c.y += r;
+    if (this.world.sweepSphere(c, S.ray.set(0, -2 * r, 0), r, S.moveHit) && S.moveHit.distance > 1e-4) e.pos.y = Math.max(e.pos.y, c.y - S.moveHit.distance - r);
   }
 
   moveGround(e, dt, near) {
