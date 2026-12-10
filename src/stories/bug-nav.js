@@ -52,6 +52,19 @@ story('nav/floor-map-matches-the-room', {
   },
 });
 
+story('nav/a-wide-body-never-passes-where-a-narrow-one-is-stopped', {
+  about: 'No edge of the floor map is open to the wide body and shut to the small one, in any act: under low furniture (the gas range\'s toe-kick) a wide ball can start behind a surface that stops a narrow one, so there each size is swept for itself.',
+  setup() { setupFight({ bubbles: false, lash: false }); holdJelly(); },
+  play() {
+    const { enemies } = G(), N = enemies.nav;
+    settle();
+    const L = N.levels[0];
+    let wideOnly = 0;
+    for (let k = 0; k < L.n; k++) for (const bit of [1, 2]) if ((L.pass[1][k] & bit) && !(L.pass[0][k] & bit)) wideOnly++;
+    return ok(N.ready && wideOnly === 0, { wideOnly });
+  },
+});
+
 // With the jelly up on the kitchen counter, then on the sofa: the flood starts on the open floor beside it, never in the sealed gap
 // under the cabinets or the sofa, and 200 arrivals (Cockroach, Ant) all come out on the open floor
 function floodsOpenFloorUp() {

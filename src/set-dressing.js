@@ -545,10 +545,10 @@ function buildDiaperPail(box) {
   return g;
 }
 
-// The pet corner (act 1, so every act): an automatic feeder (rounded black body, smoked hopper lid, display with two
-// buttons, a tray with a steel bowl at its foot), a steel fountain (water in a shallow pool, a flower spout with its
+// The pet corner (act 1, so every act): an automatic feeder (black body and smoked hopper, lid with a handle, display with three
+// buttons, a chute over a tray with a steel bowl, all facing +z), a steel fountain (water in a shallow pool, a flower spout with its
 // little dome of water), a steel bowl of kibble and the silicone mat they stand on, with its lip and paw prints.
-// 2 draws: steel, and everything plastic. The baked feeder's display faces -z.
+// 2 draws: steel, and everything plastic. The baked feeder faced -z; Chan had it turned round.
 function buildPetCorner(box) {
   const { min, max } = box, x0 = min.x, z0 = min.z;
   const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
@@ -564,15 +564,50 @@ function buildPetCorner(box) {
       plastic.push(paint(new THREE.CylinderGeometry(1, 1, 0.002, 6).scale(rx, 1, rz).translate(px + dx * c - dz * s, 0.0068, pz + dx * s + dz * c), 0xd6d8dc));
     }
   }
-  // the feeder: body, a darker hopper lid, a display and buttons on its -z face, a tray in front with a steel bowl
-  const fx = x0 + 0.4, fz = z0 + 0.15;   // the body's middle: the baked feeder stood 0.3-0.5 m along x, its front at the box's -z side
-  plastic.push(paint(new RoundedBoxGeometry(0.2, 0.3, 0.18, 2, 0.03).translate(fx, 0.15, fz), 0x141416));
-  plastic.push(paint(new RoundedBoxGeometry(0.206, 0.06, 0.186, 2, 0.03).translate(fx, 0.325, fz), 0x2a2d33));   // smoked lid
-  plastic.push(paint(new RoundedBoxGeometry(0.1, 0.02, 0.06, 1, 0.008).translate(fx, 0.358, fz), 0x1e2024));        // lid catch
-  plastic.push(paint(new THREE.BoxGeometry(0.1, 0.055, 0.004).translate(fx, 0.24, fz - 0.092), 0x8fc1e8));                   // display
-  for (const dx of [-0.022, 0.022]) plastic.push(paint(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).rotateX(Math.PI / 2).translate(fx + dx, 0.195, fz - 0.091), 0x3a3d44));
-  plastic.push(paint(new RoundedBoxGeometry(0.17, 0.035, 0.13, 1, 0.012).translate(fx, 0.0175, fz - 0.12), 0x141416));     // tray
-  steel.push(paint(lathe([[0, 0.022], [0.04, 0.022], [0.052, 0.042], [0.056, 0.044], [0.054, 0.046], [0.05, 0.044], [0.038, 0.026], [0, 0.026]]).translate(fx, 0.013, fz - 0.125), 0xcfd2d4));
+  // the feeder, its front (display, chute, tray with a steel bowl) facing +z, out into the room: a plinth, a body with a
+  // seam round its middle and one up each side, a smoked hopper above with a window of kibble, a lid with an inset panel
+  // and a pull handle on two pegs, a control panel (display, a round feed button, two small ones, a light), a chute
+  // over a rimmed tray and a steel bowl of kibble, a power socket at the back. It stands between the fountain and the kibble bowl.
+  const fx = x0 + 0.33, fz = z0 + 0.16, hw = 0.095, hd = 0.085;
+  const at = (g, x, y, z) => g.translate(fx + x, y, fz + z);
+  const rb = (w, h, d, r, x, y, z, c, seg = 2) => plastic.push(paint(at(seg === 1 && r <= 0.004 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, seg, r), x, y, z), c));   // (a tiny rounding is just a box)
+  plastic.push(shade(paint(at(new RoundedBoxGeometry(0.2, 0.03, 0.18, 1, 0.012), 0, 0.015, 0), 0x0b0b0d), (x, y) => 0.8 + 0.2 * smooth(0, 0.03, y)));   // plinth
+  plastic.push(shade(paint(at(new RoundedBoxGeometry(2 * hw, 0.2, 2 * hd, 2, 0.028), 0, 0.128, 0), 0x141416), (x, y) => 0.7 + 0.3 * smooth(0.03, 0.14, y)));   // body
+  for (const [r, y] of [[0.027, 0.2], [0.0135, 0.034]])   // a seam is a flattened rounded box, so its corners follow the body's (a thin one would clamp its radius)
+    plastic.push(paint(at(new RoundedBoxGeometry(2 * hw + 0.0015, 2 * r, 2 * hd + 0.0015, 2, r).scale(1, 0.003 / (2 * r), 1), 0, y, 0), 0x050506));   // the seams between body and hopper, and over the plinth
+  rb(2 * hw - 0.002, 0.1, 2 * hd - 0.002, 0.027, 0, 0.25, 0, 0x1b1e23, 2);                    // the smoked hopper
+  for (const s of [-1, 1]) plastic.push(paint(at(new THREE.BoxGeometry(0.0015, 0.19, 0.003), s * (hw + 0.0003), 0.13, 0), 0x050506));      // a parting line up each side
+  // the lid: lip, inset panel, a pull handle on two pegs, a latch on the front
+  rb(2 * hw + 0.012, 0.042, 2 * hd + 0.012, 0.016, 0, 0.321, 0, 0x2a2d33, 2);
+  rb(0.15, 0.005, 0.12, 0.0025, 0, 0.343, 0, 0x202226, 1);
+  for (const s of [-1, 1]) plastic.push(paint(at(new THREE.CylinderGeometry(0.0045, 0.0055, 0.01, 8), s * 0.036, 0.35, 0), 0x17181b));
+  rb(0.1, 0.011, 0.017, 0.005, 0, 0.359, 0, 0x2f3238, 1);
+  rb(0.05, 0.014, 0.006, 0.003, 0, 0.318, hd + 0.0075, 0x17181b, 1);
+  // the hopper's window, a little kibble showing at the bottom of it
+  rb(0.034, 0.09, 0.004, 0.0015, 0, 0.255, hd + 0.001, 0x07090c, 1);
+  for (const [dx, dy] of [[-0.008, 0], [0.004, 0.002], [0.01, 0], [-0.003, 0.006], [0.006, 0.007], [-0.01, 0.007], [0, 0.012]])
+    plastic.push(paint(at(new THREE.IcosahedronGeometry(0.0045, 0).scale(1, 0.7, 0.4), dx, 0.215 + dy, hd + 0.003), 0x7a4a26));
+  // the control panel: display with its four digits and a colon, a feed button in a ring, two small buttons, a light
+  rb(0.11, 0.07, 0.006, 0.004, 0, 0.162, hd + 0.0005, 0x0a0a0c, 1);
+  plastic.push(paint(at(new THREE.BoxGeometry(0.076, 0.024, 0.002), 0, 0.182, hd + 0.0045), 0x2c5f86));
+  for (const dx of [-0.026, -0.014, 0.014, 0.026]) plastic.push(paint(at(new THREE.BoxGeometry(0.007, 0.012, 0.0015), dx, 0.182, hd + 0.0058), 0x9fd2f2));
+  for (const dy of [-0.003, 0.003]) plastic.push(paint(at(new THREE.BoxGeometry(0.0025, 0.0025, 0.0015), 0, 0.182 + dy, hd + 0.0058), 0x9fd2f2));
+  plastic.push(paint(at(new THREE.TorusGeometry(0.0125, 0.0018, 5, 16), 0, 0.15, hd + 0.0048), 0x4a4d54));
+  plastic.push(paint(at(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 14).rotateX(Math.PI / 2), 0, 0.15, hd + 0.0055), 0x24262b));
+  for (const dx of [-0.034, 0.034]) plastic.push(paint(at(new THREE.CylinderGeometry(0.0055, 0.0055, 0.003, 10).rotateX(Math.PI / 2), dx, 0.15, hd + 0.005), 0x33363c));
+  plastic.push(paint(at(new THREE.SphereGeometry(0.0028, 6, 4), 0.043, 0.19, hd + 0.0045), 0x5cf08a));
+  // the chute under the panel, tipped down, with its dark mouth, and the power socket at the back
+  plastic.push(paint(at(new RoundedBoxGeometry(0.07, 0.036, 0.034, 1, 0.008).rotateX(-0.35), 0, 0.083, hd + 0.014), 0x1b1c20));
+  plastic.push(paint(at(new THREE.BoxGeometry(0.046, 0.004, 0.02).rotateX(-0.35), 0, 0.063, hd + 0.018), 0x030304));
+  rb(0.024, 0.014, 0.008, 0.003, 0.04, 0.06, -hd - 0.003, 0x050506, 1);
+  // the tray, rimmed, in front of the plinth, and the steel bowl in it
+  const tz = hd + 0.07;
+  rb(0.15, 0.008, 0.12, 0.004, 0, 0.004, tz, 0x141416, 1);
+  for (const [w, d, x, z] of [[0.15, 0.006, 0, tz - 0.057], [0.15, 0.006, 0, tz + 0.057], [0.006, 0.12, -0.072, tz], [0.006, 0.12, 0.072, tz]])
+    rb(w, 0.011, d, 0.002, x, 0.0125, z, 0x1b1c20, 1);
+  steel.push(paint(at(lathe([[0, 0.002], [0.034, 0.002], [0.04, 0.007], [0.052, 0.026], [0.056, 0.03], [0.054, 0.032], [0.05, 0.03], [0.038, 0.012], [0, 0.009]]), 0, 0.008, tz), 0xcfd2d4));
+  for (const [dx, dz, c] of [[-0.012, -0.008, 0x7a4a26], [0.01, 0.004, 0x5e3518], [0.0, 0.014, 0x7a4a26], [-0.016, 0.01, 0x5e3518], [0.016, -0.01, 0x7a4a26], [0.002, -0.012, 0x5e3518]])
+    plastic.push(paint(at(new THREE.IcosahedronGeometry(0.0065, 0).scale(1, 0.6, 1).rotateY(dx * 90), dx, 0.0245 - (dx * dx + dz * dz) * 5, tz + dz), c));
   // the fountain, after Chan's: a square steel tub with a rolled rim, a domed lid with two slot vents, a clear
   // flower spout on a steel post, and water running off the petal tips in thin streams (flowing in its shader)
   const ux = x0 + 0.13, uz = max.z - 0.18, water = [];
@@ -737,7 +772,7 @@ function buildStroller(box) {
 
 // The hall's cubby bench (its front faces +x): a walnut cabinet on a set-back plinth, a top with eased edges,
 // a door on the -z half (a reveal gap round it, a brass knob) and an open cubby on the +z half with a woven basket
-// in it. What stands on top (the vase, the ball) stays the baked piece's own, where it was. One draw.
+// in it. What stands on top (the ball; the green vase went) stays the baked piece's own, where it was. One draw.
 function buildCubbyBench(box, { baked }) {
   const { min, max } = box, x0 = min.x, x1 = max.x, z0 = min.z, z1 = max.z, D = x1 - x0, H = 0.46, PLINTH = 0.07, T = 0.018;
   const WALNUT = 0x4a2c1c, INSIDE = 0x2e1b11, cx = (x0 + x1) / 2, zm = (z0 + z1) / 2;
@@ -769,8 +804,9 @@ function buildCubbyBench(box, { baked }) {
   for (const c of baked.children) {
     if (!c.isMesh) continue;
     const onTop = !(c.material.map && c.geometry.attributes.position.count < 100) && new THREE.Box3().setFromObject(c).min.y >= H - 0.01;
-    c.visible = onTop;
-    c.userData.noCollide = !onTop;
+    const keep = onTop && !c.material.transparent;   // the see-through green vase is gone (Chan, Dec 10: "a random green cylinder")
+    c.visible = keep;
+    c.userData.noCollide = !keep;
   }
   return g;
 }
@@ -1627,6 +1663,96 @@ function buildBouncer(box) {
   return g;
 }
 
+
+// The desk's power strip and smart speaker, after Chan's: the baked strip was a white bar with black blobs and the
+// speaker a bare grey disc clipping the monitor's leg. Now a white strip on the floor under the desk's back edge (four
+// sockets, a switch with a lit red rocker, a mains cable off its end to the wall, the speaker's plug in one socket), and
+// a Google Home Mini behind the monitor's stand (a chalk fabric dome on a dark ring, four coloured dots on top) whose
+// cable drops over the desk's back edge into the strip. Only the baked strip and disc are hidden: the legs, the top
+// and its coaster stay. Two draws: the opaque parts and the lit ones.
+function buildDeskPower(box, { baked }) {
+  const strip = part(baked, 4), disc = part(baked, 3);
+  keepBaked(baked, (c) => c === strip || c === disc);
+  const sb = strip ? new THREE.Box3().setFromObject(strip) : box, c = sb.getCenter(new THREE.Vector3());
+  const X = c.x, Z = c.z, W = 0.07, H = 0.034, L = 0.28, floor = box.min.y;
+  const body = [], dark = [], glow = [], cable = [];
+  body.push(paint(new RoundedBoxGeometry(W, H, L, 1, 0.008).translate(X, floor + H / 2, Z), 0xe9e8e3));
+  body.push(paint(new RoundedBoxGeometry(W - 0.014, 0.003, L - 0.012, 1, 0.0015).translate(X, floor + H, Z), 0xdad9d4));   // the raised face
+  const top = floor + H + 0.0015, sock = [];
+  for (let i = 0; i < 4; i++) {
+    const z = Z - 0.095 + i * 0.05;
+    sock.push(z);
+    dark.push(paint(new THREE.BoxGeometry(0.036, 0.003, 0.038).translate(X, top, z), 0x2b2b2e));                // the socket's recess
+    for (const dz of [-0.008, 0.008]) dark.push(paint(new THREE.BoxGeometry(0.0035, 0.0012, 0.0014 + 0.006).rotateY(Math.PI / 2).translate(X + 0.004, top + 0.0018, z + dz), 0x0a0a0b));   // two blade slots
+    dark.push(paint(new THREE.CylinderGeometry(0.0034, 0.0034, 0.0012, 8).translate(X - 0.0075, top + 0.0018, z), 0x0a0a0b));   // the earth hole
+  }
+  // the switch at the +z end: a rocker with a lit dot beside it
+  const sz = Z + 0.112;
+  dark.push(paint(new RoundedBoxGeometry(0.028, 0.004, 0.02, 1, 0.0015).translate(X, top + 0.0005, sz), 0x4a4a4e));
+  dark.push(paint(new RoundedBoxGeometry(0.02, 0.0045, 0.012, 1, 0.002).rotateX(-0.25).translate(X, top + 0.0045, sz), 0x1d1d20));
+  glow.push(paint(new THREE.CylinderGeometry(0.0028, 0.0028, 0.0012, 8).translate(X + 0.0235, top + 0.0012, sz - 0.0105 + 0.021), 0xff3b2a));
+  // feet
+  for (const dz of [-0.12, 0.12]) dark.push(paint(new THREE.CylinderGeometry(0.006, 0.006, 0.002, 8).translate(X, floor + 0.001, Z + dz), 0x3a3a3d));
+  // the tube a cable makes through its points
+  const wire = (pts, r, hex) => cable.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => V(...q)), false, 'catmullrom', 0.3), pts.length * 7, r, 4), hex));
+  // the mains cable: out of the -z end, along the floor to the wall and in under the baseboard
+  const e = Z - L / 2;
+  wire([[X, floor + 0.017, e + 0.006], [X, floor + 0.017, e - 0.03], [X - 0.025, floor + 0.007, e - 0.09], [X - 0.1, floor + 0.007, e - 0.15]], 0.0038, 0xe6e4de);
+  // the speaker's plug in the second socket: a block and its cord up and over the desk's back edge
+  const pz = sock[1], plugTop = top + 0.036;
+  dark.push(paint(new RoundedBoxGeometry(0.026, 0.036, 0.03, 1, 0.004).translate(X, top + 0.016, pz), 0x161618));
+  // the Mini, behind the monitor's stand and well clear of its leg: on the desk's back corner
+  const mx = X + 0.035, mz = Z, dy = 0.75;   // 0.75 is the desk top
+  const R = 0.049, Hm = 0.042;
+  body.push(paint(new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(R, Hm, R).translate(mx, dy + 0.004, mz), 0xb7b5af));   // the fabric dome
+  dark.push(paint(new THREE.CylinderGeometry(R * 0.93, R * 0.97, 0.005, 24).translate(mx, dy + 0.0025, mz), 0x1c1c1e));                              // the rubber ring
+  for (let i = 0; i < 4; i++) {
+    const col = [0x4285f4, 0xea4335, 0xfbbc04, 0x34a853][i];
+    glow.push(paint(new THREE.SphereGeometry(0.0038, 8, 6).translate(mx, dy + 0.004 + Hm - 0.0006, mz - 0.0135 + i * 0.009), col));
+  }
+  // its cord: out of the rear (toward the wall), over the back edge of the desk, down to the plug
+  const back = box.min.x;
+  wire([[mx - R + 0.004, dy + 0.007, mz], [back + 0.02, dy + 0.004, mz], [back - 0.006, dy - 0.012, mz], [back - 0.012, 0.4, mz + 0.004], [back - 0.004, 0.14, mz + 0.01], [X - 0.002, plugTop + 0.012, pz - 0.0]], 0.0028, 0x17171a);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge([...body, ...dark, ...cable]), std({ roughness: 0.55 })));
+  g.add(new THREE.Mesh(merge(glow), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  return g;
+}
+
+// The hall's reed diffuser: its baked reeds leaned off the bottle's side instead of standing in its neck (Chan,
+// Dec 10). The bottle, its oil and its collar stay the baked piece's own; the reeds are new, five thin rattan sticks
+// that start low in the oil, pass through the neck's mouth (found from the bottle's highest points) and fan out a
+// few degrees each. One draw.
+function buildReeds(box, { baked }) {
+  const bottle = part(baked, 1), old = part(baked, 3);
+  if (!bottle || !old) return new THREE.Group();
+  keepBaked(baked, (c) => c === old);
+  bottle.updateWorldMatrix(true, false);
+  const p = bottle.geometry.attributes.position, v = new THREE.Vector3(), tops = [];
+  let topY = -Infinity;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(bottle.matrixWorld); topY = Math.max(topY, v.y); tops.push(v.clone()); }
+  const rim = tops.filter((q) => q.y > topY - 0.004), neck = rim.reduce((a, q) => a.add(q), new THREE.Vector3()).multiplyScalar(1 / rim.length);
+  const bb = new THREE.Box3().setFromObject(old), reachTop = bb.max.y;
+  const pivot = V(neck.x, topY - 0.01, neck.z), parts = [];
+  const sticks = [[0.0, 0.0, 0.40, 0xb88945], [1.25, 0.12, 0.36, 0xa67b3c], [2.5, 0.16, 0.42, 0xb88945], [3.75, 0.1, 0.38, 0xa67b3c], [5.0, 0.18, 0.34, 0xb88945]];
+  for (const [az, tilt, len, hex] of sticks) {
+    const d = V(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)).normalize();
+    const from = pivot.clone().addScaledVector(d, -0.08), to = pivot.clone().addScaledVector(d, Math.min(len, reachTop - pivot.y + 0.02));
+    parts.push(paint(rod(from, to, 0.0016, 5), hex));
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.75 })));
+  return g;
+}
+
+// the step stool's stray flat panel (its first part: a black and white dotted rectangle standing by the desk) goes;
+// the stool itself stays
+function buildStrayPanel(box, { baked }) {
+  const panel = part(baked, 1);
+  keepBaked(baked, (c) => c === panel);
+  return new THREE.Group();
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -1657,6 +1783,11 @@ const BUILDERS = [
   ['Keyboard and mouse', buildKeyboard],
   ['Bottle sterilizer', buildSterilizer],
   ['Humidifier', buildHumidifier],
+  ['Standing desk', buildDeskPower],
+  ['Gear by the end wall', gone],   // act 2's hall: two black blocks and a brown slab beside the stroller (Chan, Dec 10)
+  ['Poster', gone],                 // the flat leaf-print rectangle standing under the desk (Chan, Dec 10)
+  ['Step stool', buildStrayPanel],
+  ['Reed diffuser', buildReeds],
   ['Gold ring', gone],              // act 2: a wooden-looking ring stuck through the sterilizer
   ['Washcloths', gone],             // act 2: flat blobs beside the sterilizer
   ['Glass coffee table', buildCoffeeTable],
@@ -1672,6 +1803,25 @@ const BUILDERS = [
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
 export const DRESSED = BUILDERS.map(([name]) => THREE.PropertyBinding.sanitizeNodeName(name));
+
+// The floor under each doorway has a hairline gap at the jambs' feet that showed the sky outside (Chan, Dec 10: the
+// bathroom door in act 2 and the bedroom door in act 3; the probe found it at both feet of the bedroom door, 8.07 and 8.99
+// along the wall). Fixing the baked floor would change every act's bake, so a dark slab just under the floor closes
+// each doorway instead: the wall's thickness wide, from just before the jamb to just past the other. [z from, z to].
+const SILLS = { 'door-bedroom': [8.0, 9.15], 'door-bath': [5.98, 7.03], 'door-front': [7.96, 9.04], 'door-laundry': [4.84, 5.78], 'door-coat': [4.9, 5.63] };
+function plugSills(scene, app) {
+  for (const [name, [z0, z1]] of Object.entries(SILLS)) {
+    const door = app.children.find((o) => o.name === name);
+    if (!door || door.userData.sill) continue;
+    door.userData.sill = true;
+    const at = door.getWorldPosition(new THREE.Vector3());
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, z1 - z0), new THREE.MeshStandardMaterial({ color: 0x1b1612, roughness: 1 }));
+    slab.position.set(at.x, -0.004 - 0.025, (z0 + z1) / 2);
+    slab.name = `${name}-sill`;
+    slab.userData.noCollide = true;
+    scene.add(slab);
+  }
+}
 
 // Hide each baked piece we have a builder for and put the detailed one in its place.
 // Call after the layout is applied and before the collision world is built (boot:
@@ -1694,6 +1844,7 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
     g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
     scene.add(g);
   }
+  plugSills(scene, app);
   // a piece that carries another (the coffee table, its books) puts it in place once both are built
   for (const g of scene.children) {
     const carry = g.userData.carry, other = carry && scene.children.find((o) => o.name === carry.name && o !== g);

@@ -466,6 +466,7 @@ export class Run {
     this.owedCards = [];              // cards a reload owes, offered before any new roll
     this.iFrames = 0; this.grace = 0; this.graceFrom = null;   // grace: the part of iFrames a plain hit left (hit)
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
+    this.burningNear = 0;             // per of="burning-nearby" (Fuel): counted only while a run has it, so a new run starts at none
     this.slowT = 0;
     this.slowHardT = this.slowK = 0;    // a slow with its own strength
     this.slipT = 0; this.tumbleT = 0; this.tumbleMax = 0; this.thrownAir = false; this.hitSlideT = 0;
