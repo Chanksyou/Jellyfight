@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v920 matches Act 2's bathroom floor to the real one: small charcoal 2 by 8 cm tiles in straight columns with light grout, and a wider grout line where each mosaic sheet meets the next.
+
 v919 rebuilds the bathroom's bottle sterilizer (a white base with a dial, buttons and a lit dot, three bottles in a frosted chamber, a blue see-through lid with a handle) and the nursery humidifier (a lit base, a see-through tank showing its water, a shoulder up to the mist cap) in full detail, and clears the stray ring and washcloth blobs that stood by the sterilizer.
 
 v918 fixes the bedroom's glitches: the bed's knit throw and sheet now drape over the foot and sides in soft folds (no stiff panels with black patches), landing on the bed or a pillow no longer shows a flat teal patch or a dark slit (a dent stops short of whatever lies under the cloth), the three postcards by the ink print take the room's light instead of looking like dark smudges, and the small bin under the vanity is gone. A bug that climbs onto the bed no longer gets stuck on the blanket's rounded edge. The Great White One's force field now closes on the bed's east edge instead of 7 cm past it, so the shark never stands in the air there.
