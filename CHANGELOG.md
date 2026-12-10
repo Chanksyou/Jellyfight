@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v940 gives the sofa pillows real fabric: crushed velvet on the mustard one, a marbled teal velvet with cream piping, and a red minky mushroom with stitched spots, a ribbed cream body and a stitched face.
+
 v939 fits Act 3's bed frame under its mattress: centred and as long as the bed, rails up to the mattress, legs flush with the rails like the Thuma joint, and a brighter walnut.
 
 v938 The three pairs of shoes by the front door now stand on the other side of it: against the east wall between the hall sideboard and the door, heels to the wall and toes out into the hallway (they had been against the end wall on the far side of the door).
