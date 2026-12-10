@@ -1560,8 +1560,8 @@ function buildBlender(box) {
   return g;
 }
 
-// Shoes lined up by the front door, on the floor just inside it just past the end of the fluted sideboard (Chan: two or three pairs of really realistic shoes): white canvas sneakers, tan lace-up boots, blue slides,
-// toes to the front door and a little careless. Built on the hall sideboard's baked piece, which stays as it is. Two draws (fabric
+// Shoes lined up by the front door, on the floor against the end wall to the left of it as you come in (Chan: two or three pairs of really realistic shoes): white canvas sneakers, tan lace-up boots, blue slides,
+// heels to the end wall and toes out into the hallway, a little careless. Built on the hall sideboard's baked piece, which stays as it is. Two draws (fabric
 // and leather, each with its own fine tiling texture); about 5,500 triangles for the six shoes, more than a piece's
 // usual 3,000 because Chan asked for them to look really real up close, and it is one small corner of one room.
 // A shoe is made in metres, heel at x 0, toe at +x: a serrated rubber outsole and a midsole slab, an upper lofted over
@@ -1716,13 +1716,14 @@ function buildEntryShoes(box, { baked }) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  // [kind, z along the wall, yaw of the pair]: toes to the front door (+x), each pair two shoes a little apart and not quite alike
-  const pairs = [['sneaker', 8.22, 0.1], ['slide', 8.52, 0.04], ['boot', 8.82, -0.06]];
-  const fabric = [], leather = [], floor = box.min.y + 0.001;
-  pairs.forEach(([kind, z, yaw], pi) => {
+  // [kind, x along the wall, yaw of the pair]: heels to the end wall left of the front door, toes out into the hallway (-z),
+  // each pair two shoes a little apart and not quite alike
+  const pairs = [['sneaker', 3.52, 0.08], ['slide', 3.1, -0.05], ['boot', 2.84, 0.07]];   // a gap where the hall's 1 on 1 spot (2.95, 8.3) aims its attacks (act2/room-whipper)
+  const fabric = [], leather = [], floor = box.min.y + 0.001, WALL = 8.98;
+  pairs.forEach(([kind, x, yaw], pi) => {
     for (const side of [-1, 1]) {
       const sh = finish(merge(shoes[kind]()), kind === 'boot' ? 0.01 : 0.016), tweak = side * (0.03 + pi * 0.01);
-      sh.translate(-L / 2, 0, 0).rotateY(yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(3.42 + (side > 0 ? 0.022 : -0.01), floor, z + side * 0.06);
+      sh.translate(-L / 2, 0, 0).rotateY(Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * 0.058, floor, WALL - L / 2 - 0.012 - (side > 0 ? 0.025 : 0));
       (kind === 'boot' ? leather : fabric).push(sh);
     }
   });

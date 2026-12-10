@@ -274,7 +274,7 @@ for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 
 
 // Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, beside the fluted sideboard
 for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
-  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor just inside the front door, past the end of the fluted sideboard: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door's wall, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
+  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor against the end wall to the left of the front door (as you come in), toes out into the hallway: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door's wall, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
   act,
   setup() { fresh({ elites: false }); },
   play() {
@@ -284,11 +284,11 @@ for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? 
     const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3();
     const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3();
     let solid = 0, shown = 0; side?.traverse((m) => { if (m.isMesh) { if (m.visible) shown++; if (!m.userData.noCollide) solid++; } });
-    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < 8.95 && b.max.x < 3.64 && b.min.x > 3.1;   // beside the wall, clear of act 2's hall treasure spot at x 2.9
+    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < 9.0 && b.min.z > 8.55 && b.max.x < 3.64 && b.min.x > 2.7;   // against the end wall, clear of act 2's hall treasure spot at (2.9, 8.4)
     const c = b.getCenter(V());
     tp(c.x, 0.05, c.z - 0.5); step(2);   // the world checks what's near the jelly
-    const len = b.max.x - b.min.x;
-    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).z > 0.65,
+    const len = b.max.z - b.min.z;
+    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.65,
       { ...t, clear, len: +len.toFixed(3), shown, solid, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
   },
 });
