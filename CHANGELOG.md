@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v912 adds the Clog to the Deep End's Bad Night (rank 2, 2 Depth): it leaps 4 times in place of 3 and combs 4 waves of hair in place of 3, with every Warning and windup as in the plain fight.
+
 v911 adds the Deep End's Bad Night Pressure, starting with the Vacuum (1 Depth): it sends 6 lanternflies in place of 4 and can raise its shield twice a fight, with every Warning and windup as in the plain fight.
 
 v910 adds two Deep End Pressures: Big Ones (1 bug in 10, then 1 in 5, comes out a third bigger with a glowing ring, 2.2 times the Health, 1 more damage and 4 times the XP) and Rotten Luck (15, then 30, less Luck), each 1 Depth a rank; on a phone the Deep End sheet's rows now scroll under its fixed header once a column holds more than five.
