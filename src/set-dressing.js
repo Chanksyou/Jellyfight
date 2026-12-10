@@ -1036,6 +1036,127 @@ function buildToiletPaper(box) {
   return g;
 }
 
+// The bathroom's two prints, as one canvas (original stand-ins in the look of Chan's own: the real prints are
+// other artists' work): on top, a busy black-line crowd sketch for the acrylic float frame; below, a blue-sky
+// pixel scene (clouds, a shark, a sunfish, long red fish, an orange-striped train) for the black poster frame.
+function bathroomPrints() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 768;
+  const x = cv.getContext('2d');
+  let seed = 11;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  // the crowd sketch (0..512 x 0..384)
+  x.fillStyle = '#f7f6f2'; x.fillRect(0, 0, 512, 384);
+  x.strokeStyle = '#151515'; x.fillStyle = '#151515'; x.lineWidth = 1.6;
+  x.strokeRect(24, 22, 464, 340);
+  x.strokeRect(80, 34, 250, 34);                                      // the title banner
+  for (let i = 0; i < 11; i++) x.fillRect(92 + i * 21, 42, 13 + (i % 3) * 2, 18);
+  for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(24, 120 + i * 40); x.lineTo(488, 60 + i * 52); x.stroke(); }   // the street
+  x.save(); x.beginPath(); x.rect(24, 250, 70, 18); x.clip();         // a striped barrier
+  for (let i = -2; i < 12; i++) { x.beginPath(); x.moveTo(24 + i * 9, 268); x.lineTo(34 + i * 9, 250); x.lineTo(39 + i * 9, 250); x.lineTo(29 + i * 9, 268); x.fill(); }
+  x.restore(); x.strokeRect(24, 250, 70, 18);
+  x.strokeRect(290, 220, 150, 120);                                   // a house with a hatched roof
+  x.beginPath(); x.moveTo(280, 222); x.lineTo(320, 180); x.lineTo(450, 180); x.lineTo(452, 222); x.closePath(); x.stroke();
+  for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(288 + i * 10, 221); x.lineTo(322 + i * 8, 182); x.stroke(); }
+  for (let i = 0; i < 3; i++) x.strokeRect(305 + i * 45, 250, 30, 40);
+  for (let i = 0; i < 150; i++) {                                     // the crowd: heads, bodies, waving arms
+    const px = 34 + rnd() * 444, py = 80 + rnd() * 270;
+    if (px > 285 && px < 445 && py > 175) continue;
+    const s = 4 + rnd() * 3;
+    x.beginPath(); x.arc(px, py, s, 0, Math.PI * 2); x.fillStyle = '#f7f6f2'; x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(px, py + s); x.lineTo(px + (rnd() - 0.5) * 4, py + s * 3.2);
+    x.moveTo(px - s * 1.3, py + s * (1 + rnd())); x.lineTo(px, py + s * 1.6); x.lineTo(px + s * 1.3, py + s * (1 + rnd() * 1.4));
+    x.moveTo(px, py + s * 3.2); x.lineTo(px - s, py + s * 4.4); x.moveTo(px, py + s * 3.2); x.lineTo(px + s, py + s * 4.4); x.stroke();
+    if (rnd() < 0.3) { x.fillStyle = '#151515'; x.fillRect(px - s, py - s, s * 2, s * 0.8); }   // dark hair
+  }
+  x.fillStyle = '#151515';
+  for (let i = 0; i < 4; i++) x.fillRect(440, 80 + i * 16, 36, 3);   // a speech balloon's lines
+  x.strokeRect(434, 72, 48, 70);
+  // the pixel scene (0..288 x 384..768: 48 x 64 cells of 6 px)
+  const C = 6, px = (cx, cy, w, h, col) => { x.fillStyle = col; x.fillRect(cx * C, 384 + cy * C, w * C, h * C); };
+  for (let r = 0; r < 64; r++) { const t = r / 63; px(0, r, 48, 1, `rgb(${74 + t * 70},${163 + t * 45},${223 + t * 20})`); }
+  for (let i = 0; i < 60; i++) { const cx = 22 + Math.floor(rnd() * 24), cy = 10 + Math.floor(rnd() * 40); px(cx, cy, 2 + Math.floor(rnd() * 5), 2 + Math.floor(rnd() * 3), rnd() < 0.8 ? '#f4f6f8' : '#c9d9e6'); }   // clouds
+  for (const [gx, gy] of [[3, 4], [3, 13], [3, 22]]) { px(gx, gy, 7, 2, '#efe6d2'); px(gx + 1, gy + 2, 2, 5, '#efe6d2'); px(gx + 4, gy + 2, 2, 3, '#efe6d2'); px(gx + 4, gy + 5, 4, 2, '#efe6d2'); }   // big title blocks
+  for (let i = 0; i < 10; i++) px(30 + i * 1.6, 2, 1, 1, '#efe6d2');                                     // the small caption
+  px(39, 4, 6, 3, '#efe6d2');
+  for (let i = 0; i < 48; i++) px(i, 50 - i * 0.8, 2, 1, '#5d6f80');                                     // the truss, rising to the right
+  for (let i = 0; i < 18; i++) px(2 + i, 27 + Math.abs(i - 9) * 0.28, 1, 6 - Math.abs(i - 9) * 0.5, '#5b6a8c');   // the shark
+  px(17, 26, 3, 2, '#5b6a8c'); px(8, 24, 2, 3, '#5b6a8c'); px(3, 29, 2, 1, '#e8ecf2');
+  for (let i = 0; i < 9; i++) px(36 + i, 26 + Math.abs(i - 4) * 0.6, 1, 9 - Math.abs(i - 4) * 1.2, '#8b98a6');   // the sunfish
+  px(39, 23, 2, 3, '#8b98a6'); px(39, 34, 2, 3, '#8b98a6'); px(37, 28, 1, 1, '#222');
+  for (const [fy, fx, len] of [[17, 22, 20], [21, 18, 22], [38, 4, 26], [46, 6, 14], [52, 10, 24]]) {   // the long red fish
+    px(fx, fy, len, 1, '#e0503a'); px(fx + 2, fy + 1, len - 6, 1, '#c63c2c'); px(fx + len, fy - 1, 2, 3, '#e0503a'); px(fx + 1, fy, 1, 1, '#222');
+  }
+  px(28, 40, 20, 16, '#b8bcc6'); px(28, 44, 20, 1, '#e8742c'); px(28, 52, 20, 1, '#e8742c');           // the train
+  for (let i = 0; i < 4; i++) px(30 + i * 5, 46, 3, 4, '#3d4a5e');
+  px(28, 56, 20, 2, '#4c4f5c'); px(0, 58, 48, 6, '#2f6b66'); px(0, 57, 48, 1, '#9aa6b0');              // undercarriage, the ground, the rail
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+
+// The bathroom wall above the toilet paper, after Chan's photo: on the right (the baked poster's place) a
+// portrait poster in a thin black frame with a white mat; on its left, over the towel bar, a landscape print
+// between two clear acrylic sheets held off the wall by four steel standoffs. The wall is at the box's -x side.
+function buildBathroomArt(box) {
+  const WALL = box.min.x, y0 = box.min.y, y1 = box.max.y, z0 = box.min.z, z1 = box.max.z, H = y1 - y0, W = z1 - z0;
+  const solid = [], steel = [], art = [];
+  const quad = (xw, ya, yb, za, zb, u0, v0, u1, v1) => {   // a picture facing +x (the room), uv by corners
+    const g = new THREE.PlaneGeometry(1, 1).rotateY(Math.PI / 2).scale(1, yb - ya, zb - za).translate(xw, (ya + yb) / 2, (za + zb) / 2);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);   // turned to face +x, u runs toward -z: the viewer's right
+    return g;
+  };
+  // the poster: frame 15 mm, 20 mm deep; white mat 22 mm; the art (uv: the atlas's lower left 288 x 384)
+  const F = 0.015, M = 0.022, FD = 0.02, cz = (z0 + z1) / 2, cy = (y0 + y1) / 2;
+  for (const [h, w, dy, dz] of [[F, W, H / 2 - F / 2, 0], [F, W, -H / 2 + F / 2, 0], [H, F, 0, W / 2 - F / 2], [H, F, 0, -W / 2 + F / 2]])
+    solid.push(paint(new RoundedBoxGeometry(FD, h, w, 1, 0.002).translate(WALL + FD / 2, cy + dy, cz + dz), 0x121214));
+  solid.push(paint(new THREE.BoxGeometry(0.004, H - 2 * F, W - 2 * F).translate(WALL + FD - 0.006, cy, cz), 0xf4f3ef));   // the mat
+  art.push(quad(WALL + FD - 0.0035, y0 + F + M, y1 - F - M, z0 + F + M, z1 - F - M, 0, 0, 288 / 512, 0.5));
+  // the float frame: 0.45 x 0.345 m, centred 0.1 m to the poster's left (+z), its top 0.18 m under the poster's
+  const fw = 0.45, fh = 0.345, fz = z1 + 0.1 + fw / 2, ftop = y1 - 0.18, fy = ftop - fh / 2, GAP = 0.025;
+  art.push(quad(WALL + GAP + 0.004, fy - fh / 2 + 0.03, fy + fh / 2 - 0.03, fz - fw / 2 + 0.035, fz + fw / 2 - 0.035, 0, 0.5, 1, 1));
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = [WALL, fy + sy * (fh / 2 - 0.022), fz + sz * (fw / 2 - 0.022)];
+    steel.push(paint(new THREE.CylinderGeometry(0.006, 0.006, GAP, 12).rotateZ(Math.PI / 2).translate(p[0] + GAP / 2, p[1], p[2]), 0xc8cbcf));
+    steel.push(paint(new THREE.CylinderGeometry(0.0075, 0.0075, 0.008, 14).rotateZ(Math.PI / 2).translate(p[0] + GAP + 0.01, p[1], p[2]), 0xd8dbdf));   // the cap over the front sheet
+  }
+  const acrylic = new THREE.Mesh(new RoundedBoxGeometry(0.01, fh, fw, 1, 0.002).translate(WALL + GAP + 0.005, fy, fz),
+    new THREE.MeshStandardMaterial({ color: 0xe8f2f2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false }));
+  acrylic.renderOrder = 1;
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(solid), std({ roughness: 0.5 })), new THREE.Mesh(merge(steel), std({ roughness: 0.25, metalness: 0.9 })),
+    new THREE.Mesh(merge(art), new THREE.MeshStandardMaterial({ map: bathroomPrints(), roughness: 0.7 })), acrylic);
+  return g;
+}
+
+// The towel bar: a brushed-steel bar on two round posts, a black towel and a charcoal one folded over it,
+// hanging longer on the room side with soft ripples (the baked one was a flat slab). The wall is at -x.
+function buildTowelBar(box, { baked }) {
+  const bar = new THREE.Box3().setFromObject(part(baked, 1)), BX = (bar.min.x + bar.max.x) / 2, BY = (bar.min.y + bar.max.y) / 2, R = 0.009;
+  const WALL = bar.min.x - 0.04, za = bar.min.z, zb = bar.max.z, steel = [], cloth = [];
+  steel.push(paint(rod(V(BX, BY, za + 0.004), V(BX, BY, zb - 0.004), R, 14), 0xb9bdc2));
+  for (const z of [za + 0.012, zb - 0.012]) {
+    steel.push(paint(rod(V(WALL, BY, z), V(BX, BY, z), 0.009, 14), 0xb9bdc2));
+    steel.push(paint(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 20).rotateZ(Math.PI / 2).translate(WALL + 0.006, BY, z), 0xc4c8cc));
+  }
+  const towel = (z0, z1, front, back, col, seedPh) => {
+    const T = 0.006, over = (u, v) => {   // v: 0 bottom of the back panel -> over the bar -> 1 bottom of the front panel
+      const L = back + Math.PI * (R + T) + front, s = v * L, z = z0 + u * (z1 - z0), rip = 0.004 * Math.sin(u * Math.PI * 5 + seedPh);
+      if (s < back) return [BX - R - T - rip * (1 - s / back), BY - back + s, z];
+      if (s < back + Math.PI * (R + T)) { const a = (s - back) / (R + T); return [BX - Math.cos(a) * (R + T), BY + Math.sin(a) * (R + T), z]; }
+      const d = s - back - Math.PI * (R + T), hem = 0.012 * Math.sin(u * Math.PI * 3 + seedPh) * (d / front) ** 2;
+      return [BX + R + T + rip * (d / front) + 0.01 * (d / front) ** 2, BY - d + hem, z];
+    };
+    cloth.push(shade(paint(sheet(10, 24, over), col), (px, py, pz) => 0.88 + 0.12 * Math.sin(pz * 900 + py * 300)));
+  };
+  const mid = (za + zb) / 2;
+  towel(mid + 0.008, zb - 0.03, 0.45, 0.3, 0x111114, 0.6);
+  towel(za + 0.03, mid - 0.008, 0.4, 0.27, 0x55585e, 2.1);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(steel), std({ roughness: 0.3, metalness: 0.9 })), new THREE.Mesh(merge(cloth), std({ roughness: 1, side: THREE.DoubleSide })));
+  return g;
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -1070,6 +1191,8 @@ const BUILDERS = [
   ['Media console', buildMediaShelf],
   ['Lighter holder', buildLighters],
   ['Shell_116', buildToiletPaper, { deep: true }],   // the toilet paper roll: one of the bathroom shell's pieces
+  ['Anime poster', buildBathroomArt],
+  ['Towel bar', buildTowelBar],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)

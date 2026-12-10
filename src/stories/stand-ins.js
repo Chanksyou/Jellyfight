@@ -132,3 +132,20 @@ story('dressing/living-room-clutter-is-detailed', {
     return ok(!bad.length, { bad, ...out });
   },
 });
+
+story('dressing/bathroom-wall-art-and-towels', {
+  about: "Act 2's bathroom wall, after Chan's photo: the flat baked poster becomes a black-framed poster with a white mat beside a print in a clear acrylic float frame on steel standoffs, and the towel bar's flat slab becomes a black and a charcoal towel folded over a steel bar; at most 4 draws and 3,000 triangles each.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {}, bad = [];
+    for (const name of ['Anime_poster', 'Towel_bar']) {
+      const made = standIns().find((o) => o.name === name), baked = app.children.find((o) => o.name === name), t = made ? tris(made) : { n: 0, draws: 0 };
+      out[name] = t;
+      if (!made || !baked || baked.visible || !(t.n > 0 && t.n <= 3000 && t.draws <= 4)) bad.push(name);
+    }
+    const art = standIns().find((o) => o.name === 'Anime_poster');
+    const mapped = art ? art.children.filter((m) => m.material.map).length : 0;
+    return ok(!bad.length && mapped === 1, { bad, mapped, ...out });
+  },
+});
