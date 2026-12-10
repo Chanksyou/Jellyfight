@@ -2,7 +2,7 @@
 // game, a Pressure moves only its own number, and a run's Pressures are read once and carried.
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { CONTENT, compileBosses, compileMods, compilePressures, withBadNight } from '../content.js';
+import { CONTENT, NIGHT_KEYS, compileBosses, compileMods, compilePressures, withBadNight } from '../content.js';
 import { parse } from '../kdl.js';
 import { newMods, PRESSURE_WORDS, TREASURE_WORDS } from '../words.js';
 import { DEPTH_KEY, DEPTH_SET_KEY, bestTrident, chosenSet, choose, cleanSet, deepOpen, deepWin, depthOf, depthRecords, runPressures } from '../depth.js';
@@ -10,7 +10,7 @@ import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, record, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { G, STORIES, clogAgain, clogFight, record, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -627,22 +627,22 @@ story('bosses/bad-night-vacuum', {
 });
 
 story('bosses/bad-night-keeps-every-warning', {
-  about: 'A Bad Night only raises a Boss\'s numbers: every windup, lock, tell, Warning and tracking time is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names one of those.',
+  about: 'A Bad Night only raises how many of a thing a Boss does (NIGHT_KEYS): every other number, each windup, lock, tell, Warning, time, speed and size, is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names any other key.',
   setup() {},
   play() {
-    const keep = /windup|lock|tell|warn|track/i, changed = [], nights = [];
+    const changed = [], nights = [];
     for (const def of Object.values(CONTENT.bosses)) {
       if (!def.badNight) continue;
       nights.push(def.id);
       const bad = withBadNight(def);
       for (const [s, v] of Object.entries(def.skills)) for (const [k, n] of Object.entries(v)) {
-        if (keep.test(k) && bad.skills[s][k] !== n) changed.push(`${def.id} ${s} ${k}`);
+        if (!NIGHT_KEYS.includes(k) && bad.skills[s][k] !== n) changed.push(`${def.id} ${s} ${k}`);
         if (bad.skills[s][k] < n) changed.push(`${def.id} ${s} ${k} lower`);
       }
     }
     const refuse = (block) => { try { compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n flies windup=1 count=4\n bad-night {\n ${block}\n }\n}`, 'test.kdl')); return ''; } catch (e) { return e.message; } };
-    const refused = { windup: refuse('flies windup=1.2'), lower: refuse('flies count=3'), unknown: refuse('spin count=6'), fine: refuse('flies count=6') };
-    const works = !changed.length && nights.includes('vacuum') && /windup/.test(refused.windup) && /only raises/.test(refused.lower) && /no "spin"/.test(refused.unknown) && refused.fine === '';
+    const refused = { windup: refuse('flies windup=1.2'), shield: refuse('flies shield=40'), lower: refuse('flies count=3'), unknown: refuse('spin count=6'), fine: refuse('flies count=6') };
+    const works = !changed.length && nights.includes('vacuum') && /raises only how many/.test(refused.windup) && /raises only how many/.test(refused.shield) && /only raises/.test(refused.lower) && /no "spin"/.test(refused.unknown) && refused.fine === '';
     return ok(works, { changed, nights, refused });
   },
 });
@@ -657,5 +657,32 @@ story('words/bad-night', {
     let bad = '';
     try { PRESSURE_WORDS['bad-night'].make(['nobody']); } catch (e) { bad = e.message; }
     return ok(m.badNight.join() === 'vacuum' && plain.length === 0 && picked.join() === 'vacuum' && /no bad-night block/.test(bad), { once: m.badNight, plain, picked, bad });
+  },
+});
+
+story('bosses/bad-night-clog', {
+  act: 2,
+  about: 'Bad Night rank 2: the Clog leaps 4 times in place of 3 (the ring wave still rolls from the last slam) and combs 4 waves of hair in place of 3, each with the plain fight\'s crouch, landing lock and comb windup; the Vacuum stays on its Bad Night too.',
+  setup() {},
+  play() {
+    const fight = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
+      const run = G().run, was = run.carry;   // a later act takes its Pressures from what act 1 carried
+      run.carry = { ...was, pressures: set };
+      try {
+      const B = clogFight(), S = B.def.skills, got = { vacuum: G().run.mods.badNight.includes('vacuum') };
+      clogAgain(B, 'pinball', 0.75);
+      let lastK = 0, waved = 0;
+      step(60 * 8, () => { if (B.pin && B.pin.k > lastK) lastK = B.pin.k; if (B.wave && lastK) waved = lastK; return B.state === 'chase' && lastK >= S.pinball.count; });
+      got.leaps = lastK; got.waveAfter = waved;
+      clogAgain(B, 'comb', 0.75);
+      let waves = 0;
+      step(60 * 6, () => { if (B.comb) waves = Math.max(waves, B.comb.wave + 1); return B.state === 'chase'; });
+      got.combs = waves;
+      got.keep = [S.pinball.windup, S.pinball.lock, S.pinball.air, S.comb.windup, S.comb.next].join();
+      return got;
+      } finally { run.carry = was; }
+    });
+    const plain = fight({}), bad = fight({ badNight: 2 });
+    return ok(plain.leaps === 3 && plain.combs === 3 && bad.leaps === 4 && bad.combs === 4 && bad.waveAfter === 4 && bad.keep === plain.keep && bad.vacuum && !plain.vacuum, { plain, bad });
   },
 });

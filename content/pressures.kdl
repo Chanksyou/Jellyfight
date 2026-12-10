@@ -126,4 +126,8 @@ pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." 
     rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice." short="Vacuum: 6 flies" next="Vacuum" {
         bad-night "vacuum"
     }
+    rank depth=2 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3." short="+ Clog: 4 leaps, 4 combs" next="+ Clog" {
+        bad-night "vacuum"
+        bad-night "clog"
+    }
 }
