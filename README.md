@@ -466,7 +466,7 @@ A material whose bump map is its own color map keeps its bump through the bake.
 The exporter (`tools/exporter.js`) keeps the meshes inside the rooms.
 It drops everything else: the neighborhood, the corridor, the sky, Dendi (the game's cat is built at runtime instead — see Characters above), particles and helpers.
 Doors are exported closed as `door-<id>` nodes. `tools/compress.mjs` then meshopt-compresses the geometry (about 17 MB down to 5 MB).
-After a re-export, or after moving furniture in `src/layout-baked.js`, bake the corner shadows again: `node tools/bake-ao.mjs` (about 4 minutes an act; it uses the tests' setup).
+After a re-export, or after moving furniture in `src/layout-baked.js`, bake the corner shadows again: `node tools/bake-ao.mjs` (about 10 minutes an act; it uses the tests' setup).
 Then bake the light again: `node tools/bake-light.mjs` (Blender's Cycles on the processor, about 30 to 60 minutes an act).
 It needs Blender as a Python module and Pillow: `pip install bpy pillow` (Blender 5.3).
 `node tools/light-shots.mjs` shoots each act with the bake and with every lamp live, side by side.
