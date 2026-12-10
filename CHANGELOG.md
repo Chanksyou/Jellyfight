@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v937 removes the faint steam streaks that rose over Act 2's empty bathtub, and the jelly can no longer climb the shower curtain (it still hangs and sways).
+
 v936 makes act 3's bedroom look real: the bed is a walnut frame with grain and inlaid corner joints, its mattress and sheets lie level, the vanity's balls are gone and its bins are frosted plastic, the nightstand's two jars are gone, the hook rail has S hooks, the thermostat is a digital one, and the changing pad has no slit.
 
 v935 swaps the kitchen counter's flat blender for a Vitamix 5200 (black base with a dial and two switches, a tall clear jar with measuring marks, a black lid and handle), and removes the silver stack of cans beside it. Also lines up three pairs of shoes (white sneakers, tan lace-up boots, blue slides) on the floor by the front door, against the end wall left of the front door, toes out into the hall.
