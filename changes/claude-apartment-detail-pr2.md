@@ -1,0 +1,1 @@
+rebuilds the living room's pet corner in full detail (in every act that has it): a pet mat with a raised edge and paw prints, an automatic feeder with a smoked lid, display, buttons and a steel bowl in its tray, a steel water fountain with a flower spout, and a bowl of kibble, in place of the plain blocks.
