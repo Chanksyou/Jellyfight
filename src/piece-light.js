@@ -122,6 +122,29 @@ export function chartPiece(mesh, res = PIECE.res) {
   return { chart, charts };
 }
 
+// The shell faces lying flush on a bigger face of another piece, looking the same way on the same plane (to 1 mm):
+// (tools/bake-light-page.js leaves them out of the bake: { o6, a, k, src, tri } each, a the axis it looks along)
+export function flushFaces(tris) {
+  const out = new Set(), byPlane = new Map(), area2 = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
+  for (const t of tris) {
+    const [ua, va] = AXES[t.a], at = t.tri[0].getComponent(t.a);
+    t.flat = t.tri.map((P) => [P.getComponent(ua), P.getComponent(va)]);
+    t.size = Math.abs(area2(...t.flat));
+    const key = `${t.o6}/${t.k}`;
+    if (!byPlane.has(key)) byPlane.set(key, []);
+    byPlane.get(key).push({ t, at });
+  }
+  for (const list of byPlane.values()) for (const { t, at } of list) {
+    const m = [0, 1].map((i) => (t.flat[0][i] + t.flat[1][i] + t.flat[2][i]) / 3);
+    for (const { t: u, at: uat } of list) {
+      if (u.src === t.src || Math.abs(uat - at) > 0.001 || u.size < t.size || out.has(u)) continue;
+      const d = area2(...u.flat), w1 = area2(m, u.flat[1], u.flat[2]) / d, w2 = area2(u.flat[0], m, u.flat[2]) / d;
+      if (w1 > 1e-4 && w2 > 1e-4 && 1 - w1 - w2 > 1e-4) { out.add(t); break; }
+    }
+  }
+  return out;
+}
+
 // The game's half: the piece's vertices again, each with its light map texel (a vertex on two charts is split),
 // from its entry in the act's light JSON: { id, tris, chart (base64 Uint16, per triangle), at: [a, du, dv, ...] per chart }
 // where a texel is (world along the chart's axes) / res + (du, dv). Returns false when the piece no longer matches.

@@ -978,6 +978,7 @@
   --dawn-haze-color: #0b1530;     --dawn-haze-color-late: #2b2436;
   --dawn-daylight: 0.15;          --dawn-daylight-late: 1;   /* how much of act 4's baked daylight picture lights the shell (baked-light.js) */
   --bloom: 0.22;               /* glow around bright things (medium/high graphics only) */
+  --dof-near: 0.35;            /* High's focus blur: how much of it what's nearer the camera than the jelly takes (1 = as much as what's behind; graphics.js HalfResDofPass) */
   --baked-light: 1;            /* how bright Blender's baked light on walls, floors and ceilings shows (baked-light.js; 0 = every lamp live, as before) */
   --baked-light-furniture: 1;  /* the furniture's baked light grid on top of that (0 = furniture lit by live lamps) */
   --baked-tint: 0.8;           /* how much of the baked light where they stand the jelly and the bugs take, on top of the live lamps (baked-light.js tintShader) */
@@ -988,7 +989,7 @@
   --motes-size: 0.007;         /* each one's size (m) */
   --motes-from: 0.12;          /* the baked light (the grid's, from the beam's side) where a mote starts to show */
   --motes-full: 0.45;          /* and where it shows fully */
-  --baked-shine-roughness: 0.5; /* Medium and High: a baked surface rougher than this skips the lamps' maths (they only add shine there); 2 = none skip, as before; 0.5 = matte floors, walls and fabric skip, glossy tile, glass and stone keep their shine (baked-ao.js; ?shine=all|none overrides) */
+  --baked-shine-roughness: 0.5; /* Medium and High: a baked surface rougher than this (its own roughness, before the fine grain) skips the lamps' maths (they only add shine there); 2 = none skip, as before; 0.5 = matte floors, walls and fabric skip, glossy tile, glass and stone keep their shine (baked-ao.js; ?shine=all|none overrides) */
   --baked-ao: 3.5;             /* how dark the baked corner shadows are on low/medium (0 = none; high draws its own N8AO) */
   --ibl-baked-mask: 0.75;      /* how much baked-light darkness attenuates environment specular in dark corners (baked-ao.js; 0 = none) */
   --specular-aa-scale: 0.15;   /* geometric specular AA normal-derivative variance scale (Tokuyoshi & Kaplanyan 2019, baked-ao.js) */

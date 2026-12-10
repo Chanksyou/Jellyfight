@@ -104,7 +104,7 @@ function lampLoops() {
     const at = loops.indexOf(`#if ( ${kind} > 0 )`), a = loops.indexOf('#pragma unroll_loop_start', at), b = loops.indexOf('#pragma unroll_loop_end', a);
     if (at < 0 || a < 0 || b < 0) continue;   // (another three.js: every lamp stays drawn, which still looks right)
     const end = b + '#pragma unroll_loop_end'.length;
-    loops = loops.slice(0, a) + '#ifdef LAMBERT\nif ( lb.w <= 0.0 ) {\n#elif defined( STANDARD )\nif ( lb.w <= 0.0 || roughnessFactor < bakedShine ) {\n#else\n{\n#endif\n' + loops.slice(a, end) + '\n}\n' + loops.slice(end);
+    loops = loops.slice(0, a) + '#ifdef LAMBERT\nif ( lb.w <= 0.0 ) {\n#elif defined( STANDARD )\nif ( lb.w <= 0.0 || lbRough < bakedShine ) {\n#else\n{\n#endif\n' + loops.slice(a, end) + '\n}\n' + loops.slice(end);
   }
   return loops;
 }
@@ -183,6 +183,7 @@ function patch(shader) {
       #endif`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       #ifdef STANDARD
+        float lbRough = roughnessFactor;   // the material's own: whether a baked point skips the lamps (lampLoops) can't flip pixel by pixel with the grain or the edge AA below
         roughnessFactor = clamp(roughnessFactor - (sDet - 1.0) * detailRough, 0.04, 1.0);
         {
           vec3 dndu = dFdx(vAoNormal), dndv = dFdy(vAoNormal);

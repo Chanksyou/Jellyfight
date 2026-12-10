@@ -61,6 +61,7 @@ export class HalfResDofPass extends Pass {
       cocA: { value: 0 },                // linear focus/z slope for perspective & reversed depth (0 divisions)
       cocB: { value: 0 },                // linear focus/z intercept
       strength: { value: 1.0 },
+      nearBlur: { value: LOOK.num('dof-near', 0.35) },   // how much of its blur what's nearer than the jelly takes (1 = as much as behind)
       maxBlur: { value: 9.0 },           // full-res pixels
     };
     const u = this.uniforms;
@@ -76,18 +77,20 @@ export class HalfResDofPass extends Pass {
         cocA: u.cocA,
         cocB: u.cocB,
         strength: u.strength,
+        nearBlur: u.nearBlur,
       },
       vertexShader: QUAD_VERTEX,
       fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse, tDepth;
-        uniform float logFar, focus, cocA, cocB, strength, depthMode, near, far;
+        uniform float logFar, focus, cocA, cocB, strength, nearBlur, depthMode, near, far;
         varying vec2 vUv;
         ${FINITE}
         void main() {
           vec3 col = finite(texture2D(tDiffuse, vUv).rgb);
           float d = texture2D(tDepth, vUv).x;
           float fz = depthMode == 1.0 ? focus / max(exp2(d * logFar) - 1.0, 1e-4) : d * cocA + cocB;
-          float coc = clamp((1.0 - fz) * strength, -1.0, 1.0);
+          float coc = (1.0 - fz) * strength;
+          coc = clamp(coc < 0.0 ? coc * nearBlur : coc, -1.0, 1.0);   // (in front of the jelly: the play gym's toys, a chair's arm stay nearly sharp)
           gl_FragColor = vec4(col * max(abs(coc), 0.01), coc);
         }`,
       depthTest: false, depthWrite: false,
