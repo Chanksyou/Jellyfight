@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v936 makes act 3's bedroom look real: the bed is a walnut frame with grain and inlaid corner joints, its mattress and sheets lie level, the vanity's balls are gone and its bins are frosted plastic, the nightstand's two jars are gone, the hook rail has S hooks, the thermostat is a digital one, and the changing pad has no slit.
+
 v935 swaps the kitchen counter's flat blender for a Vitamix 5200 (black base with a dial and two switches, a tall clear jar with measuring marks, a black lid and handle), and removes the silver stack of cans beside it. Also lines up three pairs of shoes (white sneakers, tan lace-up boots, blue slides) on the floor by the front door, against the end wall left of the front door, toes out into the hall.
 
 v934 redraws the houseplants as real plants: a Ficus rubber plant in a ceramic pot on a saucer, a Pilea with round coin leaves, the pothos on the toilet tank and above the bed with heart-shaped leaves on trailing vines, a banana-shaped planter with the pothos growing out of its open end (not a yellow tube), and a drawn terracotta pot and saucer for the snake plant by the desk.
