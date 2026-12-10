@@ -1,1 +1,0 @@
-adds the Deep End's Bad Night Pressure, starting with the Vacuum (1 Depth): it sends 6 lanternflies in place of 4 and can raise its shield twice a fight, with every Warning and windup as in the plain fight.
