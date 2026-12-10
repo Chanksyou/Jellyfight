@@ -10,6 +10,12 @@
 //   dmg      Health per hit (suction and acid pour it on: per second)
 //   speed    m/s                 slow     seconds you stay tangled/slowed
 //   at       the Health fraction that trips it (enrage, the Clog's acid)
+//
+//   bad-night { skill key=number … }   its Bad Night (the Deep End's Pressure, content/pressures.kdl):
+//            numbers over the plain ones for a Deep run that picks it. Only raises keys the plain
+//            fight has, and only counts (src/content.js NIGHT_KEYS: count, max, waves); never a
+//            windup, lock, tell, Warning, time, speed or size. A lowered number is refused, but for
+//            `every` in beats (NIGHT_SOONER: the Encore's), which may come down to a whole beat.
 
 boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 {
     chase   time=2.6 speed=0.3
@@ -21,6 +27,9 @@ boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 {
     spin    time=3 every=0.18 speed=0.9 dmg=3
     flies   windup=1.0 count=4 shield=30 max=1
     enrage  at=0.5 pace=2
+    bad-night {
+        flies count=6 max=2
+    }
 }
 
 boss "clog" name="The Clog" icon="🚽" hp=1500 contact=3 {
@@ -50,6 +59,10 @@ boss "clog" name="The Clog" icon="🚽" hp=1500 contact=3 {
     // the four rubber ducks, `size` m long, evenly round a ring `ring` m out from the middle of the tub
     ducks   size=0.12 ring=0.2
     enrage  at=0.65
+    bad-night {
+        pinball count=4
+        comb    waves=4
+    }
 }
 
 // Act 3 replacement: finite-height melee can be jumped, landing circles can be dodged.
@@ -74,6 +87,10 @@ boss "shark" name="The Great White One" icon="🦈" hp=5000 contact=0 {
     // at `at` of its Health it summons its illusion, a see-through copy with no Health that only attacks
     // (the same attacks, the same damage): it rests `rest` s between attacks and keeps `apart` m from the shark
     illusion at=0.5 rest=1.8 apart=0.45
+    bad-night {
+        dive  count=5
+        pools max=8
+    }
 }
 
 // act 4's, the DJ booth on the concert stage: src/encore.js. Its attacks all land on its song's beat
@@ -100,7 +117,8 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
     // the silver DJ's Record toss, one every `every` beats of his solo (two Warnings at once at 2): `dmg` Health, its lane `height` m tall (a jump
     // doesn't clear it), landing on the bar line `flight` beats after he lets go, `windup` beats wound
     // back first, aimed at the jelly until `lock` beats before he throws; it stands `stand` bars
-    records every=2 dmg=4 height=0.25 flight=1 windup=3 lock=1 stand=4
+    // (at most `max` records out at once: thrown, flying or standing)
+    records every=2 dmg=4 height=0.25 flight=1 windup=3 lock=1 stand=4 max=6
     // the gold DJ's Pyro, from the second bar of his solo: a set of flame lanes (odd lanes, then even) every beat,
     // each lane's width is --encore-pyro-lane; `reach` m out from the stage lip and `height` m tall, its Warning `warn` beats, `dmg` Health;
     // the flames burn `burn` beats and a scorch mark lasts `scorch` beats
@@ -121,4 +139,7 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
     // out together, and the one target is between them, `duet` m round
     floor crouch=2 air=2 body=0.06 r=0.1 chest=0.17 keep=0.06 shove=0.5 knock=0.3 hop=0.4 duet=0.14
     wall dmg=6 height=0.4 records=3 apart=0.2 safe=0.1 behind=0.3 roll=2 knock=0.6 bow=2
+    bad-night {
+        records every=1 max=16
+    }
 }

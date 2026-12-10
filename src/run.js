@@ -12,7 +12,7 @@ import { Clog } from './clog.js';
 import { Shark } from './shark.js';
 import { Encore } from './encore.js';
 import { TYPES } from './enemies.js';
-import { CONTENT, compileMods, isRemoved } from './content.js';
+import { CONTENT, compileMods, isRemoved, withBadNight } from './content.js';
 import { NEST } from './critters.js';
 import { Gadgets } from './gadgets.js';
 import { Adornments } from './adornments.js';
@@ -1138,7 +1138,8 @@ export class Run {
       const hidden = !!pos;
       if (!pos) pos = this.spawnPoint(type) || (type !== bugs[0].id ? this.spawnPoint((type = bugs[0].id)) : null);
       if (!pos) continue;
-      const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
+      const big = type !== 'nest' && Math.random() < this.mods.toughBugs;   // tough-bugs (Big Ones, a Pressure): a share come out big
+      const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth, big && 'big');   // bug-health (a Pressure)
       if (e && this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);   // bug-guard (Brush-Off, a Pressure)
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
@@ -2516,6 +2517,10 @@ export class Run {
       this.tpc.snapTo(P.position);
       this.tpc.yaw = -Math.PI / 2 + Math.PI;
       this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness });
+      if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
+        this.boss.def = withBadNight(this.boss.def);
+        if (this.boss.ghost) this.boss.ghost.def = this.boss.def;   // (the Great White One's illusion fights with the same numbers)
+      }
       this.boss.maxHp = this.boss.hp = Math.round(this.boss.maxHp * (B.hpScale ?? this.stage.bossHp ?? 1) * this.mods.bossHealth);   // boss-health (a Pressure)
       // a boss with its own fight view (the shark: back and up, to keep it and the bed in frame), or a
       // stage that asks (B.faceBoss: act 4's arena), turns you to face it; with a view, the camera

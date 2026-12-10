@@ -2,6 +2,18 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v915 adds the Encore to the Deep End's Bad Night (rank 4, 4 Depth): the silver DJ throws a Record every beat of his solo in place of every other beat, each on a whole beat with its full 3-beat Warning.
+
+v914 rebuilds Act 3's changing dresser (carved flutes, gold pulls, a quilted pad with rolled sides), the checkered vanity chair (one curved woven shell with arms) and the diaper pail corner (sage pail with a lid and pedal, a rolled yoga mat; the black bag is gone) in full detail, adds slats to the air purifier, and gives every detailed stand-in the room's shadows, light and grain so they no longer look flat.
+
+v913 adds the Great White One to the Deep End's Bad Night (rank 3, 3 Depth): it dives 5 times in place of 4 and keeps up to 8 pools in place of 6, with every Warning as in the plain fight.
+
+v912 adds the Clog to the Deep End's Bad Night (rank 2, 2 Depth): it leaps 4 times in place of 3 and combs 4 waves of hair in place of 3, with every Warning and windup as in the plain fight.
+
+v911 adds the Deep End's Bad Night Pressure, starting with the Vacuum (1 Depth): it sends 6 lanternflies in place of 4 and can raise its shield twice a fight, with every Warning and windup as in the plain fight.
+
+v910 adds two Deep End Pressures: Big Ones (1 bug in 10, then 1 in 5, comes out a third bigger with a glowing ring, 2.2 times the Health, 1 more damage and 4 times the XP) and Rotten Luck (15, then 30, less Luck), each 1 Depth a rank; on a phone the Deep End sheet's rows now scroll under its fixed header once a column holds more than five.
+
 v909 opens the Deep End's own leaderboard: Deep runs post their score with the Depth bonus to a separate board (same Champions, All and jelly type tabs, each row with its Depth and Trident), reached by a "The Deep End" button on the leaderboard once any jelly type has won; the Worker checks each Deep run's Pressures and Depth against its run log.
 
 v908 fixes the pause sheet's Treasure shelf being squeezed to a sliver under the description box when you carry few Treasures, so every icon stays whole and tappable.

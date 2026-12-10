@@ -114,6 +114,7 @@ import './stories/night4-headphones.js';
 import './stories/sunrise.js';
 import './stories/shadow-light.js';
 import './stories/dressing.js';
+import './stories/stand-ins.js';
 import './stories/act4-perf.js';
 import './stories/bench.js';
 import './stories/overdraw.js';

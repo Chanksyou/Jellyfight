@@ -2,7 +2,7 @@
 // game, a Pressure moves only its own number, and a run's Pressures are read once and carried.
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { CONTENT, compileMods, compilePressures } from '../content.js';
+import { CONTENT, NIGHT_KEYS, NIGHT_SOONER, compileBosses, compileMods, compilePressures, withBadNight } from '../content.js';
 import { parse } from '../kdl.js';
 import { newMods, PRESSURE_WORDS, TREASURE_WORDS } from '../words.js';
 import { DEPTH_KEY, DEPTH_SET_KEY, bestTrident, chosenSet, choose, cleanSet, deepOpen, deepWin, depthOf, depthRecords, runPressures } from '../depth.js';
@@ -10,9 +10,10 @@ import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { G, STORIES, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
+import { TYPES } from '../enemies.js';
 import { sheetHtml } from '../pause-summary.js';
 
 // Play with this Deep End save (open: the types that have won; set: each type's choice), then put the real one back
@@ -436,7 +437,8 @@ story('depth/sheet-keyboard', {
       key('Equal', '+'); key('Equal', '+'); key('Minus', '-'); key('Minus', '-'); key('Equal', '+');   // its top is rank 1: the second + does nothing, the second − neither
       key('Escape');
       const set = chosenSet('normal');
-      return ok(row1 === 'soreSpots' && right === 'noTakeBacks' && set.soreSpots === 1 && set.noTakeBacks === 1 && !sheet.isOpen && picker.isOpen && document.activeElement === P.deep,
+      const across = CONTENT.pressures[1 + Math.ceil(CONTENT.pressures.length / 2)];   // the left column holds the first half, rounded up
+      return ok(row1 === 'soreSpots' && right === across.id && across.ranks.length === 1 && set.soreSpots === 1 && set[right] === 1 && !sheet.isOpen && picker.isOpen && document.activeElement === P.deep,
         { row1, right, set, sheet: sheet.isOpen, picker: picker.isOpen, focus: document.activeElement?.className });
     });
   },
@@ -476,16 +478,22 @@ story('depth/sheet-deepens', {
 });
 
 phone('depth/sheet-fits', {
-  about: 'On a phone held sideways the Deep End sheet at its deepest fills the screen with all ten Pressures, nothing scrolls or spills, every row\'s text fits without cutting off, and every button is at least 44 px.',
+  about: 'On a phone held sideways the Deep End sheet at its deepest fills the screen with every Pressure: the header and footer stay on screen, the page never scrolls, only the rows scroll (past five a column), every row\'s text fits without cutting off, every button is at least 44 px, and the last row scrolls fully into view.',
   setup() {},
   play() {
     return onPick({ normal: 0 }, { normal: ALL() }, (picker, P, sheet) => {
       P.deep.click();
       const H = innerHeight, W = innerWidth, problems = [];
-      for (const b of sheet.root.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (r.bottom > H + 0.5 || r.right > W + 0.5 || r.top < -0.5) problems.push(`off screen: ${b.textContent || b.getAttribute('aria-label')}`); if (b.classList.contains('de-btn') && (r.width < 44 || r.height < 44)) problems.push(`small: ${b.getAttribute('aria-label')}`); }
+      const cols = sheet.el.cols;
+      for (const b of sheet.root.querySelectorAll('header button, footer button')) { const r = b.getBoundingClientRect(); if (r.bottom > H + 0.5 || r.right > W + 0.5 || r.top < -0.5) problems.push(`off screen: ${b.textContent || b.getAttribute('aria-label')}`); }
+      for (const b of sheet.root.querySelectorAll('.de-btn')) { const r = b.getBoundingClientRect(); if (r.width < 44 || r.height < 44) problems.push(`small: ${b.getAttribute('aria-label')}`); if (r.right > W + 0.5) problems.push(`off screen: ${b.getAttribute('aria-label')}`); }
       for (const e of sheet.root.querySelectorAll('.de-eff, .de-name, h2')) if (e.scrollWidth > e.clientWidth + 1) problems.push(`cut: ${e.textContent}`);
-      if (sheet.el.cols.scrollHeight > sheet.el.cols.clientHeight + 1) problems.push('rows scroll');
-      return ok(!problems.length && sheet.rows.length === 10, { problems, W, H });
+      if (document.scrollingElement.scrollHeight > H + 1 || sheet.root.scrollHeight > H + 1) problems.push('the page scrolls');
+      const c = cols.getBoundingClientRect();
+      sheet.rows.at(-1).querySelector('.up').focus();   // the last row (keys or a swipe) comes fully into the rows' view
+      const last = sheet.rows.at(-1).getBoundingClientRect();
+      if (last.bottom > c.bottom + 0.5 || last.top < c.top - 0.5) problems.push('last row not reachable');
+      return ok(!problems.length && sheet.rows.length === CONTENT.pressures.length, { problems, W, H, scrolls: cols.scrollHeight > cols.clientHeight + 1 });
     });
   },
 });
@@ -536,5 +544,171 @@ story('depth/pause-shows-depth', {
     const el = new DOMParser().parseFromString(sheetHtml(run), 'text/html').querySelector('.pz-deep'), line = el?.textContent || '', label = el?.getAttribute('aria-label') || '';
     run.pressures = {}; run.depth = 0;
     return ok(!/pz-deep/.test(plain) && /Depth 5/.test(line) && line.includes('🐞2') && label === 'Depth 5: Hard Backs 2, No Take-Backs', { line, label });
+  },
+});
+
+story('words/tough-bugs', {
+  about: 'tough-bugs: with Big Ones at rank 2 about 1 bug in 5 the night sends out is a Big One (a third bigger, a glowing ring over it, 2.2 times the Health, 1 more damage, 4 times the XP), animated kinds too; at Depth 0 none are. A Big One is still an ordinary bug, never an Elite: it keeps the attack gap and chases decoys like any other (story words/tough-bugs-keep-the-gap).',
+  setup() {},
+  play() {
+    const count = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
+      fresh({ waves: true, elites: false });
+      const { run, enemies } = G(), seen = new Map();
+      const facts = (e) => ({ type: e.type, big: !!e.big, elite: !!e.elite, anim: !!e.anim, halo: !!e.root.getObjectByName('halo'), r: e.r / TYPES[e.type].r, hp: e.maxHp / (TYPES[e.type].hp * (run.stage.toughness || 1)), xp: e.T.xp / TYPES[e.type].xp });
+      // each bug is noted as it comes out and then taken away, so the night keeps sending more
+      step(60 * 240, () => { for (const e of enemies.list) if (!e.dead && e.type !== 'nest' && !seen.has(e.id)) { seen.set(e.id, facts(e)); enemies.kill(e, true); } return seen.size >= 40; });
+      const all = [...seen.values()], big = all.filter((e) => e.big);
+      const shown = big.every((e) => !e.elite && e.halo && Math.abs(e.r - 1.35) < 1e-6 && Math.abs(e.hp - 2.2) < 1e-6 && e.xp === 4);
+      return { n: all.length, big: big.length, shown, kinds: [...new Set(big.map((e) => e.type))], animated: big.some((e) => e.anim) };
+    });
+    const plain = count({}), deep = count({ bigOnes: 2 });
+    return ok(plain.big === 0 && deep.n >= 40 && deep.big >= 3 && deep.big <= 16 && deep.shown, { plain, deep });
+  },
+});
+
+story('words/tough-bugs-keep-the-gap', {
+  about: 'A Big One is an ordinary bug to everything but its size and numbers: while another bug\'s attack gap is running it holds its bite like any bug (and bites once it is free), and its kill does not count as an Elite.',
+  setup() {},
+  play() {
+    let kills = [];
+    const trial = (gapAt) => {
+      fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); G().run.S.dodge = 0;
+      kills = record('enemy_killed');   // (after fresh, which drops the story's listeners)
+      const { enemies } = G(), e = enemies.spawn('mosquito', near(0, -0.15, 0.05), 1, 'big');
+      e.biteCd = 0.2;
+      let bit = false;
+      step(90, () => { enemies.gapAt = gapAt; enemies.gapBy = -1; bit ||= e.state === 'windup'; return bit; });
+      const out = { big: !!e.big, elite: !!e.elite, bit };
+      enemies.applyDamage(e, 1e4); step(2);
+      return out;
+    };
+    const held = trial(Infinity), free = trial(-Infinity), last = kills.at(-1);
+    return ok(held.big && !held.elite && !held.bit && free.bit && last && last.elite === false, { held, free, killedAsElite: last?.elite });
+  },
+});
+
+// --- Bad Night (Phase 5): a Boss's bad-night block in content/bosses.kdl, one Boss a rank
+const vacuumNight = (set, fn) => withDeep({ normal: 0 }, { normal: set }, () => {
+  fresh({ bubbles: false, lash: false, hurt: false });
+  const { run, menus } = G();
+  run.startBossIntro();
+  step(60 * 8, () => { if (menus.open) document.querySelector('.jf-card')?.click(); return run.phase === 'boss' && run.boss; });
+  step(180);
+  return fn(run.boss, G());
+});
+
+story('bosses/bad-night-vacuum', {
+  about: 'Bad Night rank 1: the Vacuum sends 6 lanternflies in place of 4, spread evenly round it with a tether to each, and can raise its shield twice a fight; the plain fight still sends 4 once, and its numbers in content/bosses.kdl are untouched.',
+  setup() {},
+  play() {
+    const fight = (set) => vacuumNight(set, (V, { enemies }) => {
+      const dome = V.def.skills.flies;
+      let raised = 0, most = 0, gap = 360, tethered = true;
+      for (let k = 0; k < 14; k++) {
+        for (const e of [...V.guards]) enemies.applyDamage(e, 1e4);
+        step(2);
+        V.pick();
+        if (V.state !== 'flies') continue;
+        raised++; V.launch(); V.toChase();
+        most = Math.max(most, V.guards.length);
+        const p = V.holder.position, angs = V.guards.map((e) => Math.atan2(e.leapAt.x - p.x, e.leapAt.z - p.z)).sort((a, b) => a - b);
+        angs.forEach((a, i) => { gap = Math.min(gap, ((i ? a - angs[i - 1] : a + Math.PI * 2 - angs.at(-1)) * 180) / Math.PI); });
+        step(60);   // the flies have landed (and it does not launch again itself)
+        const A = V.tethers.geometry.attributes.position;
+        V.guards.forEach((e, i) => { tethered &&= Math.hypot(A.getX(i * 2 + 1) - e.pos.x, A.getZ(i * 2 + 1) - e.pos.z) < 0.03; });
+      }
+      return { count: dome.count, max: dome.max, raised, shields: V.shields, most, gap: Math.round(gap), tethered, windup: dome.windup };
+    });
+    const plain = fight({}), bad = fight({ badNight: 1 }), kept = CONTENT.bosses.vacuum.skills.flies;
+    const works = plain.most === 4 && plain.raised === 1 && plain.shields === 1 && bad.most === 6 && bad.raised === 2 && bad.shields === 2 && bad.gap >= 45 && bad.tethered
+      && bad.windup === plain.windup && kept.count === 4 && kept.max === 1;
+    return ok(works, { plain, bad, kept: { ...kept } });
+  },
+});
+
+story('bosses/bad-night-keeps-every-warning', {
+  about: 'A Bad Night only raises how many of a thing a Boss does (NIGHT_KEYS), or brings an `every` in beats down to a whole beat, 1 at least (NIGHT_SOONER): every other number, each windup, lock, tell, Warning, time, speed and size, is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names any other key.',
+  setup() {},
+  play() {
+    const changed = [], nights = [];
+    for (const def of Object.values(CONTENT.bosses)) {
+      if (!def.badNight) continue;
+      nights.push(def.id);
+      const bad = withBadNight(def);
+      for (const [s, v] of Object.entries(def.skills)) for (const [k, n] of Object.entries(v)) {
+        const v = bad.skills[s][k], sooner = NIGHT_SOONER.includes(k);
+        if (!NIGHT_KEYS.includes(k) && !sooner && v !== n) changed.push(`${def.id} ${s} ${k}`);
+        if (!sooner && v < n) changed.push(`${def.id} ${s} ${k} lower`);
+        if (sooner && v !== n && !(Number.isInteger(v) && v >= 1 && v <= n)) changed.push(`${def.id} ${s} ${k} not a whole beat`);
+      }
+    }
+    const refuse = (block) => { try { compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n flies windup=1 count=4\n bad-night {\n ${block}\n }\n}`, 'test.kdl')); return ''; } catch (e) { return e.message; } };
+    const refused = { windup: refuse('flies windup=1.2'), shield: refuse('flies shield=40'), lower: refuse('flies count=3'), unknown: refuse('spin count=6'), fine: refuse('flies count=6') };
+    const works = !changed.length && nights.includes('vacuum') && /raises only how many/.test(refused.windup) && /raises only how many/.test(refused.shield) && /only raises/.test(refused.lower) && /no "spin"/.test(refused.unknown) && refused.fine === '';
+    return ok(works, { changed, nights, refused });
+  },
+});
+
+story('words/bad-night', {
+  about: 'bad-night: a rank lists its Bosses, each once, in the run\'s combined effects; naming a Boss with no bad-night block in content/bosses.kdl is a mistake caught when the Pressures load.',
+  setup() {},
+  play() {
+    const m = newMods();
+    PRESSURE_WORDS['bad-night'].make(['vacuum'])(m); PRESSURE_WORDS['bad-night'].make(['vacuum'])(m);
+    const plain = JSON.parse(mods({})).badNight, picked = JSON.parse(mods({ badNight: 1 })).badNight;
+    let bad = '';
+    try { PRESSURE_WORDS['bad-night'].make(['nobody']); } catch (e) { bad = e.message; }
+    return ok(m.badNight.join() === 'vacuum' && plain.length === 0 && picked.join() === 'vacuum' && /no bad-night block/.test(bad), { once: m.badNight, plain, picked, bad });
+  },
+});
+
+story('bosses/bad-night-clog', {
+  act: 2,
+  about: 'Bad Night rank 2: the Clog leaps 4 times in place of 3 (the ring wave still rolls from the last slam) and combs 4 waves of hair in place of 3, each with the plain fight\'s crouch, landing lock and comb windup; the Vacuum stays on its Bad Night too.',
+  setup() {},
+  play() {
+    const fight = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
+      const run = G().run, was = run.carry;   // a later act takes its Pressures from what act 1 carried
+      run.carry = { ...was, pressures: set };
+      try {
+      const B = clogFight(), S = B.def.skills, got = { vacuum: G().run.mods.badNight.includes('vacuum') };
+      clogAgain(B, 'pinball', 0.75);
+      let lastK = 0, waved = 0;
+      step(60 * 8, () => { if (B.pin && B.pin.k > lastK) lastK = B.pin.k; if (B.wave && lastK) waved = lastK; return B.state === 'chase' && lastK >= S.pinball.count; });
+      got.leaps = lastK; got.waveAfter = waved;
+      clogAgain(B, 'comb', 0.75);
+      let waves = 0;
+      step(60 * 6, () => { if (B.comb) waves = Math.max(waves, B.comb.wave + 1); return B.state === 'chase'; });
+      got.combs = waves;
+      got.keep = [S.pinball.windup, S.pinball.lock, S.pinball.air, S.comb.windup, S.comb.next].join();
+      return got;
+      } finally { run.carry = was; }
+    });
+    const plain = fight({}), bad = fight({ badNight: 2 });
+    return ok(plain.leaps === 3 && plain.combs === 3 && bad.leaps === 4 && bad.combs === 4 && bad.waveAfter === 4 && bad.keep === plain.keep && bad.vacuum && !plain.vacuum, { plain, bad });
+  },
+});
+
+story('bosses/bad-night-shark', {
+  act: 3,
+  about: 'Bad Night rank 3: the Great White One dives 5 times in place of 4 (a pool from each) and keeps up to 8 pools in place of 6, its illusion too, every windup, track and tell as in the plain fight; the Vacuum and the Clog stay on their Bad Nights.',
+  setup() {},
+  play() {
+    const fight = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
+      const run = G().run, was = run.carry;
+      run.carry = { ...was, pressures: set };
+      try {
+        const B = sharkFight({ hurt: false }); holdJelly();
+        const S = B.def.skills, got = { both: ['vacuum', 'clog'].every((b) => run.mods.badNight.includes(b)), ghost: B.ghost?.def === B.def };
+        let pools = 0; const was = B.pool.bind(B); stub(B, 'pool', (...a) => { pools++; return was(...a); });
+        B.begin('dive');
+        step(60 * 20, () => B.phase === 'rest');
+        got.dives = B.repeats; got.pools = pools; got.max = S.pools.max;
+        got.keep = [S.dive.windup, S.dive.track, S.dive.tell, S.dive.active].join();
+        return got;
+      } finally { run.carry = was; }
+    });
+    const plain = fight({}), bad = fight({ badNight: 3 });
+    return ok(plain.dives === 4 && plain.pools === 4 && plain.max === 6 && bad.dives === 5 && bad.pools === 5 && bad.max === 8 && bad.ghost && bad.both && bad.keep === plain.keep, { plain, bad });
   },
 });

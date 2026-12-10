@@ -12,8 +12,8 @@
 //   words     only the Pressure words (src/words.js PRESSURE_WORDS): numbers, counts and how many come,
 //             never a Warning, windup or the no-hurt time
 //
-// The order here is the sheet's order: the first five fill its left column, the rest its right. The sheet is built for
-// ten (two columns of five rows, src/deep-end.js .de-cols): an eleventh Pressure needs its layout changed too.
+// The order here is the sheet's order: the first half (rounded up) fills its left column, the rest its right
+// (src/deep-end.js .de-cols). Past five rows a column scrolls on a phone under the sheet's fixed header.
 //
 // A new Pressure that combines these words needs no code: add it here. A new word needs its own story.
 
@@ -58,6 +58,14 @@ pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their f
         bug-guard 2
     }
 }
+pressure "bigOnes" name="Big Ones" icon="🦏" text="Some bugs come out big." {
+    rank depth=1 text="1 bug in 10 is a Big One: a third bigger, with 2.2 times the Health, 1 more damage and 4 times the XP. Not Elites or the Boss." short="1 in 10 bugs big" next="1 in 10" {
+        tough-bugs 0.1
+    }
+    rank depth=1 text="1 bug in 5 is a Big One: a third bigger, with 2.2 times the Health, 1 more damage and 4 times the XP. Not Elites or the Boss." short="1 in 5 bugs big" next="1 in 5" {
+        tough-bugs 0.2
+    }
+}
 
 // --- the jelly and its run (the right column starts at Thin Skin)
 pressure "leanPickings" name="Lean Pickings" icon="💧" text="Bugs drop less XP." {
@@ -86,6 +94,14 @@ pressure "shortHand" name="Short Hand" icon="🃏" text="Level-ups offer 1 fewer
         card-choices -1
     }
 }
+pressure "rottenLuck" name="Rotten Luck" icon="🍂" text="Less Luck." {
+    rank depth=1 text="15 less Luck: rarer cards and Treasures come up less often." short="Luck −15" next="−15" {
+        stat luck -15
+    }
+    rank depth=1 text="30 less Luck: rarer cards and Treasures come up less often." short="Luck −30" next="−30" {
+        stat luck -30
+    }
+}
 
 // --- Elites and Bosses (numbers only)
 pressure "toughFurniture" name="Tough Furniture" icon="☕" text="Elites have more Health." {
@@ -102,5 +118,27 @@ pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health
     }
     rank depth=1 text="Bosses have 40% more Health." short="Boss Health +40%" next="+40%" {
         boss-health 1.4
+    }
+}
+// Bad Night: each rank adds the next act's Boss (in act order) to the Bosses fighting their
+// bad-night block (content/bosses.kdl: only raised numbers, never a Warning or windup)
+pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." {
+    rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice." short="Vacuum: 6 flies" next="Vacuum" {
+        bad-night "vacuum"
+    }
+    rank depth=2 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3." short="+ Clog: 4 leaps, 4 combs" next="+ Clog" {
+        bad-night "vacuum"
+        bad-night "clog"
+    }
+    rank depth=3 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6." short="+ Shark: 5 dives, 8 pools" next="+ Shark" {
+        bad-night "vacuum"
+        bad-night "clog"
+        bad-night "shark"
+    }
+    rank depth=4 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat." short="+ Encore: a Record a beat" next="+ Encore" {
+        bad-night "vacuum"
+        bad-night "clog"
+        bad-night "shark"
+        bad-night "encore"
     }
 }
