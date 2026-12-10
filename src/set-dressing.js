@@ -612,7 +612,8 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
   for (const [name, build] of BUILDERS) {
     const want = THREE.PropertyBinding.sanitizeNodeName(name);
     const baked = [...app.children].find((o) => o.name === want);
-    if (!baked || baked.userData.dressed) continue;
+    // a piece the layout hides or deletes stays gone: no detailed one in its place
+    if (!baked || baked.userData.dressed || !baked.visible) continue;
     const box = new THREE.Box3().setFromObject(baked, true);
     if (box.isEmpty()) continue;
     baked.visible = false;
