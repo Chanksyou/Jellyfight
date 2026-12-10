@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v926 rebuilds the living-room coffee table (acts 1 and 4) after Chan's photos of a West Elm Marcio: a rounded glass top square to the base with a green edge, a walnut-veneer base of long beams, V boards and angled legs round a V-shaped magazine trough, and the book stack moved onto the glass's left end.
+
 v925 cleans up the apartment's shading: no more black strips down wall corners (the wall beside the media console among them), no jagged dark streaks along the wood floor's grain, no baked shadow of the play gym's old slab on its mat, and on High the play gym's hanging toys and other things in front of the jelly stay nearly sharp.
 
 v924 rebuilds the act 1 (and act 4) desk corner after Chan's real desk: the task chair is now a Steelcase Leap (five-star base on twin-wheel casters, soft seat with a rolled front, padded arms, a tall curved back on one spine), the PC tower is the black Alienware-style case with its blue light slot, glowing alien head (its status light now breathes blue, not green), glass side with a blue fan ring and the graphics card, the headphones are the silver open-backs with black pads on a beech and aluminium stand, the ultrawide stands on two long black legs in a wide V, and the keyboard corner has a tan leather mat, a 75% keyboard with grey-blue keys, a red Esc and Enter and a coiled cable, a black mouse and a Snowball mic on its tripod.
