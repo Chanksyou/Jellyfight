@@ -88,3 +88,43 @@ act3('floor-mirror-keeps-the-room-behind-the-camera', {
     return ok(M.live.visible && behind > 0 && missing === 0 && shownInPlay === 0, { behind, missing, shownInPlay });
   }),
 });
+
+act3('floor-mirror-reaches-4m-past-the-glass', {
+  about: 'The floor mirror reflects up to --mirror-reach (4 m) of room past the glass, measured from the glass along each line of sight in it, not from the camera\'s image behind it: with the camera about 2 m from the glass, a bug 2.8 m out along that line (at the far side of the bedroom) shows in the picture.',
+  readback: true,   // reads the mirror's picture back
+  setup() { fresh({ elites: false }); tp(...FRONT); },
+  play: () => onTier('medium', (M) => {
+    const { APT, gfx } = G(), r = APT.renderer;
+    fresh({ elites: false, bubbles: false, lash: false }); tp(1.08, 0.05, 9.7, Math.PI); G().tpc.pitch = 0.3;   // the camera about 2 m from the glass, looking level at it
+    frames(30);
+    const glass = new THREE.Vector3(0, -0.4, 0).applyMatrix4(M.glass.matrixWorld), n = new THREE.Vector3(0, 0, 1).transformDirection(M.glass.matrixWorld);   // a spot low on the glass (its top is off screen here)
+    const sight = glass.clone().sub(gfx.camera.position).normalize().reflect(n);   // the line of sight off it, into the room
+    const read = () => { G().GAME.render(); G().GAME.render(); const t = M.target, a = new Uint16Array(t.width * t.height * 4); r.readRenderTargetPixels(t, 0, 0, t.width, t.height, a); return a; };   // (drawn, not stepped: nothing else moves)
+    const shows = (dist) => {
+      const e = spawn('dragonfly', glass.clone().addScaledVector(sight, dist), { hp: 1e6, still: true });
+      frames(10);
+      const a = read();
+      e.root.visible = false;
+      let b; try { b = read(); } finally { G().enemies.kill(e, true); }
+      let changed = 0;
+      for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) changed++;
+      return changed;
+    };
+    const changed = shows(2.8), cam = +new THREE.Vector3().setFromMatrixPosition(M.glass.matrixWorld).distanceTo(gfx.camera.position).toFixed(2);
+    return ok(M.live.visible && changed > 20, { changed, cam });
+  }),
+});
+
+act3('floor-mirror-first-live-frames-draw-in-a-crowd', {
+  about: 'Going live on Medium in a crowd (more than --mirror-crowd bugs near), the floor mirror still draws its first two pictures before it holds: the second has the bugs and furniture behind the camera, which the batches only keep from the frame after it went live.',
+  setup() { fresh({ elites: false }); tp(...FRONT); },
+  play: () => onTier('medium', (M) => {
+    fresh({ elites: false }); tp(1.08, 0.05, 7.0, Math.PI); frames(40);
+    const wasOff = M.k === 0;
+    for (let i = 0; i < M.crowd + 1; i++) spawn('beetle', new THREE.Vector3(0.7 + i * 0.08, 0.05, 10.0), { hp: 1e6, still: true });   // round the mirror, before the jelly comes
+    tp(...FRONT);
+    const n0 = M.drawn; frames(10);
+    const drawn = M.drawn - n0;
+    return ok(wasOff && M.crowded() && M.live.visible && drawn === 2, { wasOff, crowded: M.crowded(), drawn });
+  }),
+});

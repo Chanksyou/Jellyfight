@@ -40,7 +40,7 @@ void main() {
 
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _t = new THREE.Vector3();
 const _rot = new THREE.Matrix4(), _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _box = new THREE.Box3(), _plane = new THREE.Plane(), _clip = new THREE.Vector4(), _q = new THREE.Vector4(), _corner = new THREE.Vector4();
-const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+const CX = [-1, 1, 1, -1], CY = [-1, -1, 1, 1];   // the glass's corners (indexed: no iterator a frame)
 
 export class FloorMirror {
   // glass: the mirror's glass mesh (a PlaneGeometry facing +z into the room); statics: the furniture batches
@@ -69,6 +69,7 @@ export class FloorMirror {
     this.attach(gfx.quality !== 'low');
     this.k = 0;              // how much of the live picture shows (0 the glass alone)
     this.has = false;        // the target holds a picture from this time live
+    this.since = 0;          // frames live since it last went off
     this.frame = 0;
     this.drawn = 0;          // pictures drawn (stories)
     this.keepSphere = new THREE.Sphere();
@@ -90,7 +91,8 @@ export class FloorMirror {
     if (!_frustum.intersectsBox(_box.copy(g.geometry.boundingBox).applyMatrix4(g.matrixWorld))) return false;   // off screen
     const P = g.geometry.parameters;
     let x0 = 1, x1 = -1, y0 = 1, y1 = -1;
-    for (const [sx, sy] of CORNERS) {
+    for (let i = 0; i < 4; i++) {
+      const sx = CX[i], sy = CY[i];
       _corner.set(sx * P.width / 2, sy * P.height / 2, 0, 1).applyMatrix4(g.matrixWorld).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
       if (_corner.w <= 0) return true;   // on screen and reaching behind the camera: it's right up against the glass
       const x = _corner.x / _corner.w, y = _corner.y / _corner.w;
@@ -112,12 +114,13 @@ export class FloorMirror {
     }
     const want = this.wanted(camera);
     this.k = want ? Math.min(1, this.k + dt / this.fadeTime) : Math.max(0, this.k - dt / this.fadeTime);
-    if (!this.k) this.has = false;
+    if (!this.k) { this.has = false; this.since = 0; }
     this.live.visible = this.k > 0;
     this.live.material.uniforms.fade.value = this.k;
     this.keep(want);
     if (!want) return;   // fading out: the last picture holds
-    if (this.has && q !== 'high' && (this.frame % this.every || this.crowded())) return;
+    // the first two live frames always draw: the batches only keep what's behind the camera from the next frame's sync
+    if (this.since++ >= 2 && this.has && q !== 'high' && (this.frame % this.every || this.crowded())) return;
     this.render(q, camera);
   }
 
@@ -176,7 +179,8 @@ export class FloorMirror {
     // cropped to the glass's outline: the whole picture lands on the glass
     const P = g.geometry.parameters;
     let x0 = 1, x1 = -1, y0 = 1, y1 = -1, whole = false;
-    for (const [sx, sy] of CORNERS) {
+    for (let i = 0; i < 4; i++) {
+      const sx = CX[i], sy = CY[i];
       _corner.set(sx * P.width / 2, sy * P.height / 2, 0, 1).applyMatrix4(g.matrixWorld).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(pm);
       if (_corner.w <= 0) { whole = true; break; }
       const x = _corner.x / _corner.w, y = _corner.y / _corner.w;
@@ -190,10 +194,18 @@ export class FloorMirror {
       }
     }
     this.textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(pm).multiply(cam.matrixWorldInverse).multiply(this.live.matrixWorld);
-    // the near plane on the glass, the far one about --mirror-reach out: depth runs from the glass (d = 0) to d = w / k
+    // the near plane on the glass, the far one (below) about --mirror-reach out: depth runs from the glass (d = 0) to d = w / k
     _plane.setFromNormalAndCoplanarPoint(_n, _p).applyMatrix4(cam.matrixWorldInverse);
     _clip.set(_plane.normal.x, _plane.normal.y, _plane.normal.z, _plane.constant);
-    const bias = 0.001, k = this.reach / Math.max(1e-3, _clip.w - this.reach * _clip.z);
+    // k puts the cut at most --mirror-reach past the glass on every line of sight in it (the most k of its four corners' lines):
+    // the cut is one plane, slanted to the glass, so the middle sees a little less far
+    const bias = 0.001;
+    let k = 0;
+    for (let i = 0; i < 4; i++) {
+      _t.set(CX[i] * P.width / 2, CY[i] * P.height / 2, 0).applyMatrix4(g.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
+      _t.multiplyScalar(1 + this.reach / _t.length());   // that corner's line of sight, --mirror-reach past the glass
+      k = Math.max(k, -_t.z / Math.max(1e-3, _clip.x * _t.x + _clip.y * _t.y + _clip.z * _t.z + _clip.w));
+    }
     if (camera.reversedDepth) {   // z/w: 1 on the glass, 0 at the far cut
       e[2] = e[3] - k * _clip.x; e[6] = e[7] - k * _clip.y; e[10] = e[11] - k * _clip.z; e[14] = e[15] - k * (_clip.w - bias);
     } else {                      // z/w: -1 on the glass, 1 at the far cut (normal and log depth: the clip planes are the same)

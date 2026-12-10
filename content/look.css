@@ -1979,7 +1979,7 @@
      enough of the screen; otherwise (and on Low) its own tinted glass */
   --mirror-near: 2.5;          /* metres from the camera to the glass it goes live within */
   --mirror-min-screen: 0.03;   /* and the share of the screen the glass must cover */
-  --mirror-reach: 4;           /* metres it reflects out from the glass; bugs and furniture this close stay drawn while live */
+  --mirror-reach: 4;           /* metres past the glass it reflects, at most, on any line of sight; bugs and furniture this close stay drawn while live */
   --mirror-fade: 0.3;          /* seconds (at 60 fps) the live picture cross-fades in or out over the glass */
   --mirror-size-high: 1024;    --mirror-msaa-high: 4;   /* High: picture pixels a side, and its smoothing samples */
   --mirror-size-medium: 512;   /* Medium: picture pixels a side (no smoothing) */
