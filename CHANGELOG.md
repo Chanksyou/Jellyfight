@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v918 fixes the bedroom's glitches: the bed's knit throw and sheet now drape over the foot and sides in soft folds (no stiff panels with black patches), landing on the bed or a pillow no longer shows a flat teal patch or a dark slit (a dent stops short of whatever lies under the cloth), the three postcards by the ink print take the room's light instead of looking like dark smudges, and the small bin under the vanity is gone. A bug that climbs onto the bed no longer gets stuck on the blanket's rounded edge. The Great White One's force field now closes on the bed's east edge instead of 7 cm past it, so the shark never stands in the air there.
+
 v917 rebuilds more of the living room and hall in full detail: the book stack under the coffee table and the board books on the shelf are real hardcovers (cover boards, rounded spines, cream page blocks), the folded stroller has its wheels, crossed frame, folded seat, rolled canopy and leather handlebar, and the hall's cubby bench is a walnut cabinet with a door, a brass knob and a woven basket in its open cubby.
 
 v916 rebuilds the living room's pet corner in full detail (in every act that has it): a pet mat with a raised edge and paw prints, an automatic feeder with a smoked lid, display, buttons and a steel bowl in its tray, a steel water fountain with a flower spout, and a bowl of kibble, in place of the plain blocks.
