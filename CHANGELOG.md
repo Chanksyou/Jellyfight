@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v927 makes the Mushroom pillow squish and spring back under the jelly like the other pillows (acts 1 and 4).
+
 v926 rebuilds the living-room coffee table (acts 1 and 4) after Chan's photos of a West Elm Marcio: a rounded glass top square to the base with a green edge, a walnut-veneer base of long beams, V boards and angled legs round a V-shaped magazine trough, and the book stack moved onto the glass's left end.
 
 v925 cleans up the apartment's shading: no more black strips down wall corners (the wall beside the media console among them), no jagged dark streaks along the wood floor's grain, no baked shadow of the play gym's old slab on its mat, and on High the play gym's hanging toys and other things in front of the jelly stay nearly sharp.
