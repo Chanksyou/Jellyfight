@@ -403,13 +403,13 @@ const catHome = !ARENA && EXPERIMENTS.ambient !== 0 ? stage.cat : null;
 const dendi = addDendi(scene, catHome ? new THREE.Vector3(...catHome.at) : new THREE.Vector3(), catHome?.yaw || 0,
   { hidden: !catHome, asleep: !!catHome, calm: () => juice.calm || fx.reducedMotion.matches });
 if (catHome) world.addCollider(dendi.collider, false);
-if (APT.bakedAO || APT.bakedLight || stage.sun) [APT.root, ...scene.children.filter((o) => DRESSED.includes(o.name))].forEach(shadeWithBakedAO);   // corners shadowed from the bake (baked-ao.js), the set dressing's stand-ins too: Low and Medium skip N8AO; the patch also lights a stage's sun and the shell's baked light (baked-light.js)
+if (APT.bakedAO || APT.bakedLight || stage.sun) [APT.root, ...scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf)].forEach(shadeWithBakedAO);   // corners shadowed from the bake (baked-ao.js), the set dressing's stand-ins too: Low and Medium skip N8AO; the patch also lights a stage's sun and the shell's baked light (baked-light.js)
 const raining = !!stage.rain && !ARENA && EXPERIMENTS.ambient !== 0;   // rain on the windows (rain.js): act 1 only
 if (raining) addRain(APT.root);   // (after the bake's patch, which it wraps)
 const statics = new StaticBatches(scene, camera);   // the furniture drawn a material at a time (static-batch.js)
 const ambient = new Ambient(() => juice.calm, Object.keys(stage.doors || {}).filter((id) => typeof stage.doors[id] === 'number').map((id) => 'door-' + id), (x, z) => plan.some(([, poly]) => inPoly(x, z, poly)));   // plants that sway, glasses that shiver, ornaments, doors and bottles (ambient.js): marked before the batches copy their vertices; ajar doors drift
 bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'hinge') sfx.doorRattle(k); ambience?.stir(name, pos, ambListener); });   // a door's rattle, the wind chime's notes
-if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name)).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
+if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
 const floorLight = !ARENA && EXPERIMENTS.ambient !== 0 ? new FloorLight(APT.root, stage.floorLight, () => ambient.calm(), () => AMBIENT.uniforms.ambientTime.value) : null;   // the screens' and the night light's pools on the floor (floor-light.js)
 const powered = !ARENA && EXPERIMENTS.ambient !== 0 && (stage.status?.length || stage.smoke?.length) ? new Powered(APT.root, stage, { calm: () => ambient.calm(), low: () => gfx.quality === 'low' }) : null;   // the little lights on what is plugged in, the smoke off what burns (powered.js)
 const cityTime = APT.skylineAtlas && addSkyline(scene, [1.5, 5.5], APT.skylineAtlas, { haze: raining ? LOOK.num('rain-haze', 0.35) : 0 });
