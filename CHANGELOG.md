@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v934 redraws the houseplants as real plants: a Ficus rubber plant in a ceramic pot on a saucer, a Pilea with round coin leaves, the pothos on the toilet tank and above the bed with heart-shaped leaves on trailing vines, a banana-shaped planter with the pothos growing out of its open end (not a yellow tube), and a drawn terracotta pot and saucer for the snake plant by the desk.
+
 v933 rebuilds the baby bouncer in every act after the real one: a white wire frame crossed in an X on round rubber feet, a heather sage sling with a padded edge and a dotted air-mesh panel, a harness with two buckles, a padded toy bar and two soft leaf toys.
 
 v932 makes the bugs' floor map sweep each body size for itself under low furniture, so a small bug is no longer sent across an edge by the gas range's toe-kick that really stops it.

@@ -1,1 +1,0 @@
-redraws the houseplants as real plants: a Ficus rubber plant in a ceramic pot on a saucer, a Pilea with round coin leaves, the pothos on the toilet tank and above the bed with heart-shaped leaves on trailing vines, a banana-shaped planter with the pothos growing out of its open end (not a yellow tube), and a drawn terracotta pot and saucer for the snake plant by the desk.
