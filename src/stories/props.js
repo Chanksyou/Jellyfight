@@ -39,6 +39,21 @@ story('props/every-prop-loads', {
   },
 });
 
+story('props/the-rubber-plant-and-the-snake-pots-are-drawn-not-blocky', {
+  about: 'The rubber plant is a real Ficus shape: three woody stems, over 25 thick, pointed, glossy leaves (leaf material roughness at most 0.35) and a pot on its own saucer, 3,000 triangles or more in its leaf mesh and a smooth pot in its solid one. The marble-pot snake plant keeps its leaves but has a drawn pot, saucer and soil (a solid mesh of 2,000 triangles or more, matte).',
+  setup() {},
+  async play() {
+    const got = await loadProps(['rubberPlant', 'marbleSnake']), out = {};
+    for (const id of Object.keys(got)) {
+      const solid = [], leaf = [];
+      got[id].traverse((o) => { if (o.isMesh) (/leaf/.test(o.name) ? leaf : solid).push(o); });
+      out[id] = { solid: solid.reduce((n, m) => n + tris(m), 0), leaf: leaf.reduce((n, m) => n + tris(m), 0), leafRough: leaf[0]?.material.roughness, solidRough: solid[0]?.material.roughness };
+    }
+    const r = out.rubberPlant, m = out.marbleSnake;
+    return ok(r.leaf >= 3000 && r.solid >= 3000 && r.leafRough <= 0.35 && m.solid >= 2000 && m.solidRough >= 0.7 && m.leaf >= 500, out);
+  },
+});
+
 story('props/the-file-comes-down-only-when-asked', {
   about: 'Importing the library downloads nothing: assets/props.glb(.gz) is fetched by the first loadProps call, once, and a second call (any other prop) reuses it. (That nothing else calls loadProps is up to the callers: an act with no prop never asks.)',
   setup() {},

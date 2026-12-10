@@ -7,7 +7,7 @@
 prop "aloe" source="aloe" label="Aloe" size=1 stick="surface"
 prop "monstera" source="monstera" label="Monstera" size=1 stick="surface"
 prop "pothos" source="pothos" label="Pothos" size=1 stick="surface"
-prop "rubberPlant" source="rubber" label="Rubber plant" size=1 stick="surface"
+prop "rubberPlant" source="rubberPlant" label="Rubber plant" size=1 stick="surface"
 prop "snakePlant" source="snake" label="Snake plant" size=1 stick="surface"
 prop "spiderPlant" source="spider" label="Spider plant" size=1 stick="surface"
 // imported: file= names a model tools/prop-import.mjs made from a download (see README's credits)

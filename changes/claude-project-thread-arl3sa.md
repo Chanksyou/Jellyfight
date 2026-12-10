@@ -1,0 +1,1 @@
+redraws the rubber plant as a real Ficus (thick glossy pointed leaves, woody stems, a red growing tip) in a ceramic pot on a saucer with soil and bark chips, and gives the marble-pot snake plant by the desk a drawn terracotta pot, rolled rim, saucer and soil.
