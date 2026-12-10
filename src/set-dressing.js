@@ -1784,7 +1784,7 @@ function pieceIds(geo) {
 // do the pinned blocks of the deck's mesh (Bed_5), folded flat inside the rails. Two draws for the frame.
 export const BED = { hinge: 10.37, slope: 0.3 };
 function buildBed(box, { baked }) {
-  const X0 = -0.945, X1 = 0.72, Z0 = 9.1, Z1 = 11.245, RAIL = 0.05, RY0 = 0.15, RY1 = 0.28, LEG = 0.088, LEG_TOP = 0.34;
+  const X0 = -0.993, X1 = 0.707, Z0 = 9.013, Z1 = 11.213, RAIL = 0.05, RY0 = 0.17, RY1 = 0.33, LEG = 0.088, LEG_TOP = 0.33;   // the baked frame's own box (Bed_4), centred under the mattress and headboard; rails up to the mattress's underside (it sat 5 cm above them) and the legs flush with the rails, as in the Thuma photo
   const up = baked.parent;
   keepBaked(baked, (c) => c === part(baked, 4));
   // 1. the head, flat
@@ -1880,7 +1880,7 @@ function buildBed(box, { baked }) {
     inlay.push(paint(new THREE.BoxGeometry(LEG * 0.6, 0.0016, 0.005).translate(cx, LEG_TOP + 0.0004, cz - 0.011), dark));
   }
   const woodMat = std({ map, roughness: 0.45 });   // under 0.5: a wooden frame is not a soft piece (ambient.js isSoft would subdivide and dent it)
-  woodMat.color.setRGB(1.7, 1.5, 1.3);   // brighter than white: the bed's underside is the room's darkest corner, and the grain must still read there
+  woodMat.color.setRGB(2.5, 2.1, 1.7);   // brighter than white: the bed's underside is the room's darkest corner, and the grain must still read there
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge(wood), woodMat), new THREE.Mesh(merge(inlay), std({ roughness: 0.45 })));
   return g;

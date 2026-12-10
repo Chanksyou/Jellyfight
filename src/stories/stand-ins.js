@@ -254,6 +254,7 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
 });
 
 // Chan's bedroom pass (act 3): a real Thuma bed with a level mattress, no stray spheres or jars, S hooks, a digital thermostat
+const part8 = (baked) => baked.children.find((m) => m.name.endsWith('_8'));
 story('dressing/bed-is-level-with-real-joinery', {
   about: "Act 3's bed is a walnut frame (veneer grain, tapered legs, inlay strips at each corner) in place of the baked block rails, and its mattress, sheet and pillows lie level and parallel along the whole bed instead of rising at the head; the frame is at most 3,000 triangles in 2 draws.",
   act: 3,
@@ -268,8 +269,12 @@ story('dressing/bed-is-level-with-real-joinery', {
     const tops = [9.3, 9.7, 10.1, 10.5].map((z) => at(-0.1, z));
     const spread = Math.max(...tops) - Math.min(...tops);
     const wood = made?.children.find((m) => m.material.map);
-    return ok(!!baked && !!made && !!rails && !rails.visible && t.n > 0 && t.n <= 3000 && t.draws <= 2 && !!wood && spread < 0.025 && Math.min(...tops) > 0.4,
-      { ...t, tops: tops.map((y) => +y.toFixed(3)), spread: +spread.toFixed(3), grain: !!wood });
+    // the frame is centred under the mattress (not off to one side), reaches the headboard and ends at the mattress's underside, its legs no higher than its rails
+    const fb = made ? new THREE.Box3().setFromObject(made) : null, mb = new THREE.Box3().setFromObject(part8(baked));
+    const off = fb ? Math.abs((fb.min.x + fb.max.x) / 2 - (mb.min.x + mb.max.x) / 2) : 9;
+    const framed = !!fb && off < 0.03 && fb.max.z > 11.19 && fb.min.z < 9.03 && fb.max.y > mb.min.y - 0.02 && fb.max.y <= mb.min.y + 0.02;
+    return ok(framed && !!baked && !!made && !!rails && !rails.visible && t.n > 0 && t.n <= 3000 && t.draws <= 2 && !!wood && spread < 0.025 && Math.min(...tops) > 0.4,
+      { ...t, framed, off: +off.toFixed(3), tops: tops.map((y) => +y.toFixed(3)), spread: +spread.toFixed(3), grain: !!wood });
   },
 });
 
