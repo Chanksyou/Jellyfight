@@ -110,3 +110,25 @@ story('dressing/nursery-humidifier-is-detailed', {
     return ok(!!made && t.n > 0 && t.n <= 1200 && t.draws <= 2 && baked.visible && shown === 1, { ...t, shown });
   },
 });
+
+story('dressing/living-room-clutter-is-detailed', {
+  about: "Chan's living-room fixes: the coffee table keeps its glass, card and pen with a joined wooden frame and no stray balls; the play gym keeps its mat and arches, its flat slab and eggs give way to a hanging elephant, lion, giraffe and leaf card; the media console's stray shelf blocks become game cases and a remote; the game console, lighter cup and toilet paper roll are detailed (small props, under 1,200 triangles). Each under 3,000 triangles in at most 2 draws, hidden parts not solid.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const out = {}, bad = [];
+    const solidHidden = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh && !m.visible && !m.userData.noCollide) n++; }); return n; };
+    const shown = (o) => o.children.filter((m) => m.isMesh && m.visible).map((m) => m.name.split('_').pop()).join('');
+    const want = { Glass_coffee_table: '1234', Baby_play_gym: '134', Media_console: '467', Game_console: '3' };
+    for (const name of ['Glass_coffee_table', 'Baby_play_gym', 'Media_console', 'Game_console', 'Lighter_holder', 'Shell_116']) {
+      const made = standIns().find((o) => o.name === name), t = made ? tris(made) : { n: 0, draws: 0 };
+      const baked = name === 'Shell_116' ? app.getObjectByName(name) : app.children.find((o) => o.name === name);
+      out[name] = { ...t, shown: baked && want[name] ? shown(baked) : baked?.visible };
+      const cap = ['Game_console', 'Lighter_holder', 'Shell_116'].includes(name) ? 1200 : 3000;   // small props
+      if (!made || !baked || !(t.n > 0 && t.n <= cap && t.draws <= 2) || solidHidden(baked)) bad.push(name);
+      if (want[name] && shown(baked) !== want[name]) bad.push(name + ' parts');
+      if (!want[name] && baked.visible) bad.push(name + ' shows');
+    }
+    return ok(!bad.length, { bad, ...out });
+  },
+});
