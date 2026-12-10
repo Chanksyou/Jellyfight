@@ -325,6 +325,23 @@ story('dressing/living-room-plants-are-drawn-as-real-plants-in-act-4', {
   play() { return plantsHere(['rubberPlant', 'Pilea', 'marbleSnake', 'pothos']); },
 });
 
+// the big Monstera by the kitchen-side wall: leaves of every size, cut like real ones, on a moss pole, in the same place in acts 1 and 4
+for (const act of [1, 4]) story(`dressing/monstera-is-a-real-monstera${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s big Monstera is drawn as a real one: a white pot, a moss pole, a climbing stem and shoots, aerial roots and about 20 leaves of every size on curved stalks (the big ones cut with splits and holes), one new leaf still rolled; one draw under 7,000 triangles, the pot still and the leaves swaying, about a metre tall, the blocky prop hidden, and clear of the lounge chair vent's landing.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), made = standIns().find((o) => o.userData.standInOf === 'monstera'), prop = APT.root.getObjectByName('Apartment').children.find((o) => o.userData.prop === 'monstera');
+    if (!made || !prop) return ok(false, { made: !!made, prop: !!prop });
+    made.updateWorldMatrix(true, true);
+    const b = new THREE.Box3().setFromObject(made), t = tris(made), land = V(3.347, 0.407, 1.164);
+    const reach = Math.hypot(Math.max(b.min.x - land.x, 0, land.x - b.max.x), Math.max(b.min.z - land.z, 0, land.z - b.max.z));
+    const w = plantsHere(['monstera']);
+    return ok(w.ok && prop.userData.dressed && !prop.visible && t.n > 4000 && t.n <= 7000 && t.draws === 1 && b.max.y > 0.9 && b.max.y < 1.2 && reach > 0.1,
+      { ...t, h: +b.max.y.toFixed(2), reach: +reach.toFixed(2) });
+  },
+});
+
 story('dressing/banana-planter-is-a-banana-with-the-plant-coming-out-of-its-end', {
   about: "Act 2's banana planter is a glossy yellow ceramic banana (five soft ridges, a brown blossom tip, a brown stalk end that is open with soil in it) with a golden pothos growing out of that end and trailing over the sideboard, not a yellow tube with black caps and a blue dot; a detailed stand-in under 7,000 triangles in one draw, its ceramic body still.",
   act: 2,

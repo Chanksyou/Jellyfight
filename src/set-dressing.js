@@ -11,7 +11,7 @@ import { LOOK } from './look.js';
 import { AMBIENT } from './ambient.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { rng, tube, pothosVine, coinLeaf, placeLeaf, clean, lathe, mergeParts, potSet, rubberPlantParts } from './plant-parts.js';
+import { rng, tube, pothosVine, coinLeaf, placeLeaf, clean, lathe, mergeParts, potSet, rubberPlantParts, monsteraParts } from './plant-parts.js';
 
 const paint = (geo, hex) => {
   const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
@@ -2043,6 +2043,12 @@ function buildRubberPlant() {
   return plantMeshes(solid, leaf, { rough: 0.4 });
 }
 
+// The big Monstera by the kitchen-side wall (act 1 and 4): a moss pole, a climbing stem, shoots from the soil, aerial roots and leaves of every age and size.
+function buildMonstera() {
+  const { solid, leaf } = monsteraParts();
+  return plantMeshes(solid, leaf, { rough: 0.38 });
+}
+
 // The marble-pot snake plant keeps its baked leaves (and their light); its low-poly pot, saucer and soil are replaced by a drawn terracotta
 // pot standing where the old one's foot was, as wide and as tall.
 function buildSnakePot(box, { baked }) {
@@ -2261,6 +2267,7 @@ const BUILDERS = [
   ['Banana vase', buildBananaPlanter],
   ['Pothos planter', buildShelfPothos],
   ['rubberPlant', buildRubberPlant, { prop: true }],   // library props, by id (every instance placed)
+  ['monstera', buildMonstera, { prop: true }],
   ['marbleSnake', buildSnakePot, { prop: true }],
   ['pothos', buildTankPothos, { prop: true }],
   ['Baby bouncer', buildBouncer],

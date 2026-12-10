@@ -273,3 +273,100 @@ export function rubberPlantParts(seed = 20260918) {
   return { solid, leaf: leaves };
 }
 
+
+
+// One Monstera leaf: the notch where the stalk joins at the origin, the tip along +y, the face up +z. len x wid metres.
+// A heart outline with `splits` slanted cuts a side that run in from the edge toward the midrib (the leaf is narrower at each cut and its
+// rows line up on them, so the cuts are clean notches, not steps) and, on a big leaf, a few holes beside the midrib (a quad left out).
+// The sides droop and ripple; the colour runs darker at the edge and lighter along the midrib and the ribs between the cuts.
+export function monsteraLeaf(len, wid, { half = 4, splits = 4, holes = true, tint = '#1d4f25', droop = 0.25, seed = 1 } = {}) {
+  const { rnd, rr } = rng(seed * 977 + 13), ph = rr(0, 6.28), W = 2 * half + 1;
+  const base = new THREE.Color(tint), rib = new THREE.Color(tint).lerp(new THREE.Color('#9fc468'), 0.5), c = new THREE.Color();
+  const u0 = 0.3, gap = splits > 3 ? 0.17 : 0.22, ws = 0.05;
+  const us = splits ? [0, 0.09, 0.19] : [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.94, 1], lobeRows = [];
+  for (let k = 0; k < splits; k++) {
+    const ck = u0 + gap * k;
+    us.push(ck - ws * 0.7, ck, ck + ws * 0.7);
+    if (k < splits - 1) { lobeRows.push(us.length); us.push(ck + gap * 0.55); }
+  }
+  if (splits) us.push(u0 + gap * (splits - 1) + 0.12, 0.96, 1);
+  const cuts = (u) => { let m = 0; for (let k = 0; k < splits; k++) m = Math.max(m, 1 - smooth(0.4, 1, Math.abs(u - (u0 + gap * k)) / (ws * 0.7))); return m; };
+  const pos = [], col = [], idx = [], R = us.length - 1;
+  for (let r = 0; r <= R; r++) for (let k = 0; k < W; k++) {
+    const u = us[r], v = (k - half) / half, av = Math.abs(v), t = 0.1 + 0.9 * u;
+    const hw = (wid / 2) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.62))), 0.75) * (u > 0.96 ? 0.35 : 1);
+    const cut = cuts(u) * smooth(0.2, 1, av) * 0.72;   // how far in from the edge the cut reaches at this distance from the midrib
+    const lobe = 0.2 * len * Math.pow(av, 1.3) * (1 - smooth(0, 0.45, u));
+    const x = v * hw * (1 - cut), y = u * len - lobe + 0.03 * len * av * u - (splits ? 0.1 * len * av * (1 - smooth(0.85, 1, u)) * smooth(0.12, 0.3, u) : 0);
+    const z = -droop * u * u * len - 0.1 * wid * Math.pow(av, 1.7) * smooth(0.05, 0.4, u) + 0.006 * Math.sin(u * 9 + av * 4 + ph) * av + 0.004 * Math.exp(-Math.pow(v / 0.13, 2)) * (1 - smooth(0.7, 1, u));
+    pos.push(x, y, z);
+    let rb = Math.exp(-Math.pow(v / 0.1, 2)) * 0.85 * (1 - smooth(0.7, 1, u));
+    for (const lr of lobeRows) rb = Math.max(rb, Math.exp(-Math.pow((u - us[lr] + 0.1 * av) / 0.025, 2)) * 0.4 * smooth(0.1, 0.4, av));
+    c.copy(base).lerp(rib, rb).multiplyScalar(0.8 + 0.3 * (1 - av) * (1 - 0.4 * u) + 0.1 * Math.sin(ph + u * 5 + v * 2));
+    col.push(c.r, c.g, c.b);
+  }
+  for (let r = 0; r < R; r++) for (let k = 0; k < W - 1; k++) {
+    const av = Math.abs((k + 0.5 - half) / half);
+    if (holes && lobeRows.includes(r + 1) && av > 0.4 && av < 0.6 && rnd() < 0.85) continue;   // a hole between two cuts
+    const a = r * W + k, b = a + 1, d = a + W, e = d + 1;
+    idx.push(a, b, d, b, e, d);
+  }
+  return finish(pos, col, idx);
+}
+
+// The big Monstera deliciosa in its white planter, as the room's prop (1.1 m at the layout's half scale): a moss pole with the climbing stem along it,
+// shorter shoots from the soil, aerial roots, and leaves of every age on long curved stalks: big cut ones low, smaller ones up, a new one still rolled.
+export function monsteraParts(seed = 20261210) {
+  const { rnd, rr } = rng(seed), solid = [], leaves = [];
+  const { geos, soilY } = potSet(1.4, 1.45, { pot: '#ebe7dd', saucer: '#d9d4c8', soil: '#2a2119' }, seed);
+  solid.push(...geos);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP3 = V(0, 1, 0), mossC = new THREE.Color();
+  // the moss pole
+  const pole = tube(Array.from({ length: 10 }, (_, i) => V(0, soilY - 0.06 + (1.6 * i) / 9, 0)), (t, i) => 0.052 + 0.006 * Math.sin(i * 2.3) - 0.01 * smooth(0.9, 1, t),
+    (t) => mossC.set('#51602f').offsetHSL(0.02 * Math.sin(t * 70), 0.05 * Math.sin(t * 41), 0.05 * Math.sin(t * 93)).getStyle(), 8);
+  pole.userData.rigid = true; solid.push(pole);
+  const stems = [   // [point at t, nodes, leaf size scale, first petiole length]
+    { at: (t) => V(0.075 * Math.cos(0.4 + t * 1.5), soilY + 1.5 * t, 0.075 * Math.sin(0.4 + t * 1.5)), n: 10, t0: 0.16, r: 0.021, size: 1, phase: 0.3 },
+    { at: (t) => V(0.05 + 0.2 * t, soilY + 0.95 * t, -0.03 + 0.1 * t * t), n: 5, t0: 0.3, r: 0.015, size: 0.95, phase: 2.2 },
+    { at: (t) => V(-0.04 - 0.22 * t, soilY + 0.8 * t, 0.04 + 0.12 * t), n: 4, t0: 0.34, r: 0.014, size: 0.9, phase: 4.0 },
+    { at: (t) => V(0.0 + 0.04 * t, soilY + 0.62 * t, 0.06 + 0.24 * t * t), n: 3, t0: 0.4, r: 0.012, size: 0.85, phase: 5.2 },
+  ];
+  const GOLD = 2.39996, tint = new THREE.Color(), out = V(0, 0, 0), dir = V(0, 0, 0);
+  let seedN = 1, mainTop = null;
+  for (const st of stems) {
+    const pts = Array.from({ length: 9 }, (_, i) => st.at(i / 8)), nodes = [];
+    for (let i = 0; i < st.n; i++) nodes.push(st.t0 + ((1 - st.t0) * i) / (st.n - 1 || 1) * 0.97);
+    solid.push(tube(pts, (t) => { let r = st.r * (1 - 0.35 * t); for (const nt of nodes) r += 0.005 * Math.exp(-Math.pow((t - nt) / 0.02, 2)); return r; },
+      (t) => new THREE.Color('#5d7a3a').lerp(new THREE.Color('#7a6a45'), 1 - smooth(0.1, 0.6, t)), 4));
+    nodes.forEach((t, i) => {
+      const p = st.at(t), a = st.phase + i * GOLD + rr(-0.25, 0.25), f = t, top = i === st.n - 1 && st === stems[0];
+      out.set(Math.cos(a), 0, Math.sin(a));
+      if (top) {   // the newest leaf, still rolled up like a green cigar, with its sheath
+        mainTop = p;
+        solid.push(tube([p.clone(), p.clone().addScaledVector(UP3, 0.08).addScaledVector(out, 0.015), p.clone().addScaledVector(UP3, 0.17).addScaledVector(out, 0.04), p.clone().addScaledVector(UP3, 0.26).addScaledVector(out, 0.05)],
+          (u) => 0.02 * Math.pow(1 - u, 0.55) + 0.002, (u) => new THREE.Color('#9db85e').lerp(new THREE.Color('#d6e29a'), u), 6));
+        return;
+      }
+      const lowF = 1 - smooth(0.3, 1, f), len = (0.2 + 0.34 * lowF + (st.size - 1) * 0.1) * rr(0.86, 1.12), wid = len * rr(1.08, 1.22);
+      const L = (0.22 + 0.3 * lowF) * rr(0.85, 1.2);
+      const pet = [p.clone(), p.clone().addScaledVector(out, 0.3 * L).addScaledVector(UP3, 0.4 * L), p.clone().addScaledVector(out, 0.75 * L).addScaledVector(UP3, 0.65 * L), p.clone().addScaledVector(out, L).addScaledVector(UP3, 0.58 * L)];
+      const curve = new THREE.CatmullRomCurve3(pet), tip = pet[3];
+      const pr = 0.006 + 0.004 * lowF;
+      solid.push(tube(curve.getPoints(4), (u) => pr * (1.1 - 0.5 * u), () => '#5f8040', 4));
+      const young = f > 0.82, pitch = young ? rr(0.1, 0.55) : rr(-0.4, 0.05);
+      dir.copy(out).multiplyScalar(Math.cos(pitch)).addScaledVector(UP3, Math.sin(pitch));
+      tint.set('#1b4d24').lerp(new THREE.Color('#4e8f33'), young ? 0.75 : smooth(0.5, 1, f) * 0.55).offsetHSL(rr(-0.012, 0.012), 0, rr(-0.03, 0.025));
+      const big = len > 0.4, mid = len > 0.26;
+      const lg = monsteraLeaf(len, wid, { half: 3, splits: big ? 4 : mid ? 3 : 0, holes: big, tint: tint.getStyle(), droop: rr(0.08, 0.2) * (young ? 0.5 : 1), seed: seedN++ });
+      leaves.push(clean(placeLeaf(lg, tip, dir, UP3, rr(-0.3, 0.3))));
+    });
+  }
+  // aerial roots: brown cords off the climbing stem, looping out and hanging, some reaching the soil
+  [[0.34, 0.5, 0.15, true], [0.48, 3.4, 0.2, false], [0.6, 1.9, 0.12, false], [0.78, 5.0, 0.22, false], [0.24, 2.6, 0.1, true]].forEach(([t, a, reach, ground], i) => {
+    const p = stems[0].at(t), ox = Math.cos(a), oz = Math.sin(a), drop = ground ? p.y - soilY - 0.01 : rr(0.3, 0.55);
+    const pts = [p.clone(), V(p.x + ox * reach * 0.6, p.y + 0.015, p.z + oz * reach * 0.6), V(p.x + ox * reach, p.y - drop * 0.25, p.z + oz * reach), V(p.x + ox * reach * 1.05, p.y - drop * 0.65, p.z + oz * reach * 1.05), V(p.x + ox * reach * 0.95, p.y - drop, p.z + oz * reach * 0.95)];
+    solid.push(tube(new THREE.CatmullRomCurve3(pts).getPoints(7), (u) => 0.006 - 0.0025 * u, (u) => new THREE.Color('#7b5b3b').lerp(new THREE.Color('#b08a5c'), u * 0.4 + 0.1 * i), 4));
+  });
+  void mainTop; void rnd;
+  return { solid, leaf: leaves };
+}
