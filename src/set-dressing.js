@@ -1104,56 +1104,77 @@ const taper = (a, b, ra, rb, seg = 12) => {
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// The glass coffee table, after Chan's photo: a dark espresso base with an angled V of legs at each end (they
-// meet in a block under the glass and splay out to the floor to either side), a rail along each side under the
-// glass, and a shallow wooden sling shelf between the two Vs that the book stack sits in. The glass top keeps
-// its baked look and gains a thin green edge band round its outline. The baked card and pen stay; its old
-// frame, glass shelf and two stray balls go. Everything stays where the baked table stood (top and shelf heights,
-// footprint), so the vent landing, the bug floor map and the books are unchanged.
+// The glass coffee table, after Chan's photos (a West Elm Marcio): a rounded glass top square to the base, its
+// edge green, on a walnut base. Each side frame is one long beam from a foot at the left end up to the glass at
+// the right, a board rising from the beam to the glass at the left (the V), and a leg down from the beam to a
+// foot at the right; between the frames a V-shaped magazine trough. Wood takes the room's walnut veneer, its
+// grain along each piece. The baked card and pen stay on the glass; the baked top, frame, shelf and stray balls
+// go, and the book stack moves from the old lower shelf onto the glass's left end (the trough can't hold it).
+// One draw for the wood, one for the glass. Top at the baked height, so the vent landing is unchanged.
 function buildCoffeeTable(box, { baked }) {
-  const top = part(baked, 1), shelf = part(baked, 2);
-  const tb = new THREE.Box3().setFromObject(top), sb = new THREE.Box3().setFromObject(shelf);
-  const cx = (tb.min.x + tb.max.x) / 2, cz = (tb.min.z + tb.max.z) / 2, TY = tb.min.y, SH = sb.max.y - 0.006;   // the glass's underside; the shelf's top (the books' floor)
-  const WOOD = 0x2a1a13, parts = [];
-  const grain = (geo) => shade(paint(geo, WOOD), (x, y, z) => 0.84 + 0.16 * Math.sin((x * 0.6 + z) * 260 + Math.sin(y * 70) * 2.5));
-  // a leg: a four-sided blade that narrows toward the floor
-  const blade = (a, b, ra, rb) => {
-    const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(rb, ra, d.length(), 4).rotateY(Math.PI / 4).scale(1.3, 1, 0.8);
-    return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  const tb = new THREE.Box3().setFromObject(part(baked, 1));
+  const cx = (tb.min.x + tb.max.x) / 2, cz = (tb.min.z + tb.max.z) / 2, TOP = tb.max.y, GT = 0.012, TY = TOP - GT;   // glass top, thickness, underside
+  const GL = 1.3, GW = 0.78, GR = 0.12, ZS = 0.3, T = 0.038, B = 0.004;   // glass size and corner; frames at ±ZS, T thick; bevel
+  const S = 1 / 0.9, TINT = 0xd0b4a0;   // one veneer picture per 90 cm; the tint darkens it to the photos' walnut
+  // the veneer's grain along dir (x, y): u along it, v across it and through z
+  const grainUV = (geo, dx, dy) => {
+    const l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, p = geo.attributes.position, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); uv[i * 2] = (x * ux + y * uy) * S; uv[i * 2 + 1] = (y * ux - x * uy + z) * S; }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return paint(geo, TINT);
   };
-  const AX = 0.55, FX = 0.63, FZ = 0.5, BH = 0.07;   // the V's apex and foot offsets from the table's middle; the block's height
-  for (const ex of [-1, 1]) {
-    for (const sz of [-1, 1]) parts.push(grain(blade(V(cx + ex * AX, TY - BH / 2, cz), V(cx + ex * FX, -0.006, cz + sz * FZ), 0.036, 0.021)));
-    parts.push(grain(new RoundedBoxGeometry(0.1, BH, 0.17, 1, 0.01).translate(cx + ex * AX, TY - BH / 2, cz)));   // where the two legs meet, under the glass
+  const wood = [];
+  // a flat piece of a side frame: its outline (x from the middle, y from the floor) cut square to the floor and the
+  // glass, extruded T thick with softened edges, grain along (dx, dy)
+  const plank = (pts, z, dx, dy) => {
+    const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(cx + x, Math.min(Math.max(y, B), TY - B))));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: T - 2 * B, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelSegments: 2, curveSegments: 1 });
+    wood.push(grainUV(g.translate(0, 0, z - (T - 2 * B) / 2), dx, dy));
+  };
+  // the beam's top edge: y = Y0 + (x + 0.62) * K
+  const K = 0.385, Y0 = 0.055, beamTop = (x) => Y0 + (x + 0.62) * K;
+  for (const sz of [-1, 1]) {
+    const z = cz + sz * ZS;
+    plank([[-0.64, 0], [-0.6, 0], [-0.6 + TY / 0.386, TY], [-0.62 + (TY - Y0) / K, TY], [-0.62, Y0]], z, 1, K);   // the long beam, foot to glass
+    plank([[-0.585, TY], [-0.5, TY], [-0.26, beamTop(-0.26) - 0.025], [-0.34, beamTop(-0.34) - 0.025]], z, 0.24, -0.29);   // the V's left board edge
+    plank([[0.18, 0.36], [0.28, 0.36], [0.645, 0], [0.59, 0]], z, 0.39, -0.36);   // the leg at the right
   }
-  // the rails along each long side, apex block to apex block
-  for (const sz of [-1, 1]) parts.push(grain(new RoundedBoxGeometry(2 * AX, 0.034, 0.03, 1, 0.006).translate(cx, TY - 0.017, cz + sz * 0.37)));
-  // the sling: a plate between the Vs with a low lip along each long side
-  const PL = 0.595, PW = 0.33;
-  parts.push(grain(new RoundedBoxGeometry(2 * PL, 0.012, 2 * PW, 2, 0.005).translate(cx, SH - 0.006, cz)));
-  for (const sz of [-1, 1]) parts.push(grain(new RoundedBoxGeometry(2 * PL - 0.12, 0.034, 0.012, 1, 0.004).translate(cx, SH + 0.017, cz + sz * (PW - 0.006))));
-  // the glass's edge: a thin green band standing round the top's outline (its convex hull, from the baked vertices)
-  top.updateWorldMatrix(true, false);
-  const p = top.geometry.attributes.position, v = new THREE.Vector3(), pts = [];
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(top.matrixWorld); if (v.y > tb.max.y - 0.003) pts.push([v.x, v.z]); }
-  pts.sort((m, n) => m[0] - n[0] || m[1] - n[1]);
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const chain = (list) => { const h = []; for (const q of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; };
-  const hull = [...chain(pts), ...chain(pts.slice().reverse())];   // monotone chain: lower, then upper
-  const y0 = tb.min.y - 0.0005, y1 = tb.max.y + 0.0005, band = [], pos = [];
-  const mid = [cx, cz];
-  for (let i = 0; i < hull.length; i++) {
-    const a = hull[i], b = hull[(i + 1) % hull.length];
-    const out = (q) => { const dx = q[0] - mid[0], dz = q[1] - mid[1], l = Math.hypot(dx, dz) || 1; return [q[0] + dx / l * 0.0008, q[1] + dz / l * 0.0008]; };
-    const A = out(a), B = out(b);
-    pos.push(A[0], y0, A[1], B[0], y0, B[1], B[0], y1, B[1], A[0], y0, A[1], B[0], y1, B[1], A[0], y1, A[1]);
+  // the trough: two boards between the frames meeting in a crease, the long one on the beams, the short one up to
+  // the glass at the left; each board's top surface is on its line, the board under it
+  const lift = 0.012, C = new THREE.Vector2(-0.2765, beamTop(-0.2765) - lift);   // the crease (where the two lines meet)
+  const board = (a, b, inward) => {
+    const d = new THREE.Vector2().subVectors(b, a), len = d.length() + 0.012, ang = Math.atan2(d.y, d.x), BT = 0.014;
+    const n = new THREE.Vector2(-d.y, d.x).normalize().multiplyScalar(inward ? 1 : -1);   // into the trough
+    const m = new THREE.Vector2().addVectors(a, b).multiplyScalar(0.5).addScaledVector(n, -BT / 2);
+    const g = new RoundedBoxGeometry(len, BT, 2 * ZS - T, 2, 0.004).rotateZ(ang).translate(cx + m.x, m.y, cz);
+    wood.push(grainUV(g, d.x, d.y));
+  };
+  board(C, new THREE.Vector2(0.4, beamTop(0.4) - lift), true);
+  board(C, new THREE.Vector2(-0.512, TY - 0.002), false);
+  // the glass: a rounded slab square to the base; faint on its faces, green through its edge (vertex alpha)
+  const sh = new THREE.Shape(), hx = GL / 2, hz = GW / 2;
+  sh.moveTo(-hx + GR, -hz); sh.lineTo(hx - GR, -hz); sh.quadraticCurveTo(hx, -hz, hx, -hz + GR); sh.lineTo(hx, hz - GR); sh.quadraticCurveTo(hx, hz, hx - GR, hz);
+  sh.lineTo(-hx + GR, hz); sh.quadraticCurveTo(-hx, hz, -hx, hz - GR); sh.lineTo(-hx, -hz + GR); sh.quadraticCurveTo(-hx, -hz, -hx + GR, -hz);
+  const gb = 0.002, glass = new THREE.ExtrudeGeometry(sh, { depth: GT - 2 * gb, bevelEnabled: true, bevelThickness: gb, bevelSize: gb, bevelSegments: 1, curveSegments: 10 });
+  const face = new THREE.Color(0x9fcabe), edge = new THREE.Color(0x3f9a78), rgba = new Float32Array(glass.attributes.position.count * 4);
+  for (const { start, count, materialIndex } of glass.groups) for (let i = start; i < start + count; i++) {
+    const c = materialIndex === 0 ? face : edge; rgba.set([c.r, c.g, c.b, materialIndex === 0 ? 0.22 : 0.85], i * 4);
   }
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.computeVertexNormals();
-  const rim = shade(paint(bg, 0x4f9a7c), (x, y, z) => 0.85 + 0.15 * Math.sin((x + z) * 90));
+  glass.setAttribute('color', new THREE.BufferAttribute(rgba, 4)); glass.clearGroups();
+  glass.rotateX(-Math.PI / 2).translate(cx, TY + gb, cz);
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.42 })));
-  g.add(new THREE.Mesh(merge([rim]), std({ roughness: 0.2, side: THREE.DoubleSide })));
-  keepBaked(baked, (c) => c === part(baked, 2) || c === part(baked, 5) || c === part(baked, 6));
+  const map = part(baked, 6).material.map?.clone();   // the room's walnut veneer (surfaces.js gave the old frame it)
+  if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1, 1); map.offset.set(0, 0); map.rotation = 0; map.needsUpdate = true; }
+  const woodMat = std({ map, roughness: 0.5 });   // (no fine grain over it: on the veneer it reads as scratches)
+  g.add(new THREE.Mesh(merge(wood), woodMat));
+  g.add(new THREE.Mesh(glass, std({ transparent: true, roughness: 0.05, depthWrite: false })));
+  keepBaked(baked, (c) => c !== part(baked, 3) && c !== part(baked, 4));   // the pen and card stay on the glass
+  // the book stack, turned a quarter and laid on the glass's left end
+  g.userData.carry = { name: 'Book_stack', place: (books) => {
+    const bb = new THREE.Box3().setFromObject(books), c = bb.getCenter(new THREE.Vector3());
+    books.applyMatrix4(new THREE.Matrix4().makeTranslation(cx - 0.33, TOP - bb.min.y, cz).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 + 0.08)).multiply(new THREE.Matrix4().makeTranslation(-c.x, 0, -c.z)));
+    books.updateMatrixWorld(true);
+  } };
   return g;
 }
 
@@ -1498,5 +1519,10 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
     baked.userData.standIn = g;          // what an Elite standing in for the piece hides (elites.js)
     g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
     scene.add(g);
+  }
+  // a piece that carries another (the coffee table, its books) puts it in place once both are built
+  for (const g of scene.children) {
+    const carry = g.userData.carry, other = carry && scene.children.find((o) => o.name === carry.name && o !== g);
+    if (other && !other.userData.carried) { carry.place(other); other.userData.carried = true; }
   }
 }
