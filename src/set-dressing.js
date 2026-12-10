@@ -1560,106 +1560,175 @@ function buildBlender(box) {
 }
 
 // Shoes lined up by the front door, on the floor just inside it between the fluted sideboard and the gear against the
-// end wall (Chan: two or three pairs of really realistic shoes): white sneakers, tan lace-up boots, blue slides,
-// toes to the end wall and a little careless. Built on the gear's baked piece, which stays as it is. One draw.
-// A shoe is made in metres with the heel at x 0 and the toe at +x: a rounded sole slab, an upper lofted over it
-// (low at the toe, higher to the heel), laces, a dark opening, and for boots a shaft and a heel block.
+// end wall (Chan: two or three pairs of really realistic shoes): white canvas sneakers, tan lace-up boots, blue slides,
+// toes to the end wall and a little careless. Built on the gear's baked piece, which stays as it is. Two draws (fabric
+// and leather, each with its own fine tiling texture); about 5,500 triangles for the six shoes, more than a piece's
+// usual 3,000 because Chan asked for them to look really real up close, and it is one small corner of one room.
+// A shoe is made in metres, heel at x 0, toe at +x: a serrated rubber outsole and a midsole slab, an upper lofted over
+// them (smooth-shaded, creased across the toe box, scuffed and dirty at the foot, toe cap and heel counter),
+// a padded collar round the opening, a tongue, eyelets and criss-crossed laces with a bow; boots add a shaft, brass
+// hooks, a pull loop and a heel block. The whole shoe is then bent up at the toe (the toe spring).
 function buildEntryShoes(box, { baked }) {
   keepBaked(baked, () => false);
-  const L = 0.29, W = 0.047;
+  const L = 0.29, W = 0.047, OUT = 0.011, SOLE = 0.032, DIRT = new THREE.Color(0x7d7462);
+  const clamp01 = (t) => Math.max(0, Math.min(1, t)), sstep = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
   const width = (u) => {   // half width along the foot (0 heel to 1 toe): round heel, widest at the ball, round toe
     if (u < 0.16) return W * 0.72 * Math.sqrt(Math.max(0, 1 - ((0.16 - u) / 0.16) ** 2)) + 0.002;
-    if (u < 0.7) { const k = (u - 0.16) / 0.54; return W * (0.72 + 0.28 * k * k * (3 - 2 * k)); }
+    if (u < 0.7) return W * (0.72 + 0.28 * sstep((u - 0.16) / 0.54));
     return W * Math.sqrt(Math.max(0, 1 - ((u - 0.7) / 0.3) ** 2));
   };
-  const SOLE = 0.026;
-  const sole = (hex, h = SOLE, grow = 0) => {
-    const sh = new THREE.Shape(), pts = [];
-    for (let i = 0; i <= 9; i++) pts.push([L * i / 9, width(i / 9) + grow]);
-    for (let i = 8; i >= 1; i--) pts.push([L * i / 9, -width(i / 9) - grow]);
+  const noUv = (geo) => (geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)), geo);
+  // a slab with the foot's outline: y0 up h, grown by `grow`; `serrate` scallops the edge (rubber lugs)
+  const slab = (hex, y0, h, grow = 0, serrate = 0) => {
+    const N = 12, sh = new THREE.Shape(), pts = [], g = (i) => grow + (serrate && i % 2 ? serrate : 0);
+    for (let i = 0; i <= N; i++) pts.push([L * i / N, width(i / N) + g(i)]);
+    for (let i = N - 1; i >= 1; i--) pts.push([L * i / N, -width(i / N) - g(i)]);
     pts.forEach(([x, z], i) => (i ? sh.lineTo(x, z) : sh.moveTo(x, z)));
-    return paint(new THREE.ExtrudeGeometry(sh, { depth: h - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 1 })
-      .rotateX(Math.PI / 2).translate(0, h - 0.003, 0), hex);   // lies flat, its underside on the floor
+    const bt = Math.min(0.002, h / 3);
+    return paint(new THREE.ExtrudeGeometry(sh, { depth: h - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bt, bevelSegments: 1, curveSegments: 1 })
+      .rotateX(Math.PI / 2).translate(0, y0 + h - bt, 0), hex);
   };
-  // an upper lofted over the sole: height(u) over the sole at each station, colour(u, side) per vertex
-  const upper = (hf, colour, hole = null, st = 10, sg = 8) => {
+  // the upper, lofted over the sole: height hf(u), colour(u, up, across) per vertex; hole = [i0, i1, j0, j1] leaves the foot opening
+  const upper = (hf, colour, { hole = null, st = 12, sg = 9, crease = 0 } = {}) => {
     const pos = [], col = [], idx = [], c = new THREE.Color();
     for (let i = 0; i <= st; i++) {
-      const u = i / st, w = width(u) * 0.93, h = hf(u);
+      const u = i / st, w = width(u) * 0.96, h = hf(u);
+      const cr = crease * sstep((u - 0.5) / 0.1) * (1 - sstep((u - 0.78) / 0.08)) * Math.max(0, Math.sin(u * 46));   // folds across the toe box
       for (let j = 0; j <= sg; j++) {
-        const a = j / sg * Math.PI, side = Math.cos(a);   // across the foot, over the top
-        pos.push(L * u, SOLE + h * Math.sin(a) ** 0.8 * (i === 0 || i === st ? 0.6 : 1), w * side);
-        c.set(colour(u, Math.sin(a), side)); col.push(c.r, c.g, c.b);
+        const a = j / sg * Math.PI, sa = Math.sin(a), ca = Math.cos(a), y = SOLE + h * sa ** 0.8 * (i === 0 || i === st ? 0.55 : 1) - 0.003 * cr * sa;
+        pos.push(L * u, y, w * ca);
+        c.set(colour(u, sa, ca)).multiplyScalar((0.95 + 0.06 * (((i * 7 + j * 13) % 5) / 4)) * (1 - 0.12 * cr)).lerp(DIRT, 0.32 * clamp01(1 - (y - SOLE) / 0.014));   // wear: creases and the foot's edge darker
+        col.push(c.r, c.g, c.b);
       }
     }
     for (let i = 0; i < st; i++) for (let j = 0; j < sg; j++) {
-      if (hole && i >= hole[0] && i < hole[1] && j >= hole[2] && j < hole[3]) continue;   // the foot opening
+      if (hole && i >= hole[0] && i < hole[1] && j >= hole[2] && j < hole[3]) continue;
       const a = i * (sg + 1) + j, b = a + 1, d = a + sg + 1, e = d + 1;
       idx.push(a, d, b, b, d, e);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
     g.setIndex(idx);
-    const out = g.toNonIndexed();
-    out.computeVertexNormals();
-    return out;
+    g.computeVertexNormals();   // smooth, while it is still indexed
+    return noUv(g.toNonIndexed());
   };
-  const laces = (hex, from, to, hf, n = 4) => {   // short bars across the instep, from u=from to u=to
+  // a tube round a vertical axis at (cx, 0): rings of [y, rx, rz]; `fold` ripples it (the leather bunching at the ankle)
+  const tube = (cx, rings, hex, fold = 0, N = 12) => {
+    const pos = [], idx = [];
+    rings.forEach(([y, rx, rz], r) => { for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, k = 1 + fold * Math.sin(y * 170) * Math.max(0, Math.cos(t)); pos.push(cx + rx * k * Math.cos(t), y, rz * k * Math.sin(t)); } });
+    for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < N; i++) { const a = r * N + i, b = r * N + (i + 1) % N, c2 = a + N, d = b + N; idx.push(a, c2, b, b, c2, d); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return paint(noUv(g.toNonIndexed()), hex);
+  };
+  const eyelet = (p, hex) => paint(new THREE.CircleGeometry(0.0034, 6).rotateX(-Math.PI / 2).translate(p.x, p.y + 0.0008, p.z), hex);
+  const rod = (a, b, hex, r = 0.0022) => paint(taper(a, b, r, r, 4), hex);
+  // criss-cross laces between rows of left/right points [[left, right], ...]
+  const cross = (rows, hex) => {
     const out = [];
-    for (let i = 0; i < n; i++) { const u = from + (to - from) * i / (n - 1); out.push(paint(new THREE.BoxGeometry(0.007, 0.0035, 0.05).rotateX(0.08).translate(L * u, SOLE + hf(u) + 0.002, 0), hex)); }
+    for (let k = 0; k < rows.length - 1; k++) {
+      out.push(rod(rows[k][0], rows[k + 1][1], hex), rod(rows[k][1].clone().add(V(0, 0.0014, 0)), rows[k + 1][0].clone().add(V(0, 0.0014, 0)), hex));
+    }
     return out;
   };
-  const opening = (u, h, hex) => paint(new THREE.CylinderGeometry(0.036, 0.04, 0.003, 10).translate(L * u, SOLE + h, 0), hex);
+  const bow = (p, hex) => {   // two loops and two tails
+    const out = [];
+    for (const s of [-1, 1]) {
+      out.push(paint(new THREE.TorusGeometry(0.0105, 0.0017, 3, 7).rotateX(Math.PI / 2).scale(1, 1, 0.7).translate(p.x + 0.006, p.y + 0.004, p.z + s * 0.011), hex));
+      out.push(rod(V(p.x, p.y + 0.002, p.z + s * 0.002), V(p.x + 0.02, p.y - 0.002, p.z + s * 0.02), hex, 0.0018));
+    }
+    return out;
+  };
   const shoes = {
     sneaker() {
-      const hf = (u) => 0.036 + 0.052 * Math.sin(Math.PI * Math.min(1, u * 1.12)) ** 1.2 * (1 - u * 0.3) + (u < 0.3 ? 0.014 : 0);
-      return [sole(0xf0eee8, 0.03),
-        upper(hf, (u, top, side) => (u > 0.84 ? 0xe0ddd4 : u < 0.1 ? 0x2f5d8a : (Math.abs(side) > 0.6 && u > 0.3 && u < 0.64 ? 0x2f5d8a : 0xeeebe4)), [1, 3, 2, 6]),
-        paint(new THREE.TorusGeometry(0.033, 0.0075, 4, 10).rotateX(Math.PI / 2).scale(1.05, 1, 0.92).translate(L * 0.2, SOLE + hf(0.2) * 0.985, 0), 0x2b2d31),   // the padded collar
-        paint(new THREE.CylinderGeometry(0.028, 0.026, 0.002, 10).translate(L * 0.2, SOLE + 0.04, 0), 0x16181b),                                      // the dark inside
-        paint(new RoundedBoxGeometry(0.075, 0.005, 0.04, 1, 0.002).rotateZ(-0.32).translate(L * 0.37, SOLE + hf(0.37) + 0.012, 0), 0xf4f2ec),   // the tongue
-        ...laces(0xf6f4ee, 0.46, 0.7, hf, 3),
-        paint(new THREE.BoxGeometry(0.012, 0.02, 0.03).translate(0.004, SOLE + 0.056, 0), 0x2f5d8a)];   // the heel tab
+      const hf = (u) => 0.034 + 0.054 * Math.sin(Math.PI * Math.min(1, u * 1.12)) ** 1.2 * (1 - u * 0.3) + (u < 0.3 ? 0.014 : 0);
+      const surf = (u, z) => { const w = width(u) * 0.96, a = Math.acos(Math.max(-1, Math.min(1, z / w))); return SOLE + hf(u) * Math.sin(a) ** 0.8; };
+      const pt = (u, s) => V(L * u, surf(u, s * 0.0205) + 0.0014, s * 0.0205);
+      const rows = [0.4, 0.47, 0.54, 0.61, 0.68].map((u) => [pt(u, -1), pt(u, 1)]);
+      return [slab(0xc9a86a, 0, OUT, 0.0006, 0.0022), slab(0xf2f0ea, OUT - 0.001, SOLE - OUT + 0.001),
+        upper(hf, (u, top, side) => (u > 0.85 ? 0xe4e1d8 : u < 0.12 ? 0x4a7fb5 : (Math.abs(side) > 0.62 && u > 0.3 && u < 0.64 ? 0x4a7fb5 : 0xeeebe4)), { hole: [1, 4, 3, 7], crease: 1 }),
+        paint(new THREE.TorusGeometry(0.034, 0.0072, 4, 10).rotateX(Math.PI / 2).scale(1.06, 1, 0.9).translate(L * 0.19, SOLE + hf(0.19) * 0.99, 0), 0xd9d6cf),   // the padded collar
+        paint(new THREE.CylinderGeometry(0.028, 0.026, 0.002, 10).translate(L * 0.19, SOLE + 0.04, 0), 0x16181b),                                           // the dark inside
+        paint(new RoundedBoxGeometry(0.07, 0.004, 0.036, 1, 0.0015).rotateZ(-0.3).translate(L * 0.37, surf(0.37, 0) + 0.007, 0), 0xf3f1eb),                   // the tongue
+        paint(new THREE.BoxGeometry(0.012, 0.022, 0.028).translate(0.004, SOLE + 0.052, 0), 0x2f5d8a),                                                      // the heel tab
+        ...rows.flat().map((p) => eyelet(p, 0x9097a0)), ...cross(rows, 0xf7f5ef), ...bow(rows[4][0].clone().lerp(rows[4][1], 0.5).add(V(0.012, 0, 0)), 0xf7f5ef)];
     },
     boot() {
-      const hf = (u) => 0.045 + 0.04 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.1 + (u < 0.3 ? 0.012 : 0);
-      const shaft = [];
-      shaft.push(paint(new THREE.CylinderGeometry(0.042, 0.045, 0.14, 12, 1, true).scale(1.12, 1, 0.9).translate(L * 0.2, SOLE + 0.14, 0), 0x7b4a28));
-      return [sole(0x1b1b1d, SOLE + 0.004),
-        upper(hf, (u) => (u > 0.8 ? 0x68401f : 0x7b4a28)),
-        ...shaft, opening(0.2, 0.205, 0x1f1612), paint(new THREE.TorusGeometry(0.037, 0.003, 4, 12).rotateX(Math.PI / 2).scale(1.12, 1, 0.9).translate(L * 0.2, SOLE + 0.254, 0), 0x3a2414),
-        ...laces(0xe2d8c0, 0.4, 0.62, hf, 3),
-        paint(new RoundedBoxGeometry(0.055, 0.03, 0.074, 1, 0.006).translate(0.035, 0.015, 0), 0x251810)];   // the heel block
+      const hf = (u) => 0.05 + 0.045 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.1 + (u < 0.3 ? 0.012 : 0);
+      const surf = (u, z) => { const w = width(u) * 0.96, a = Math.acos(Math.max(-1, Math.min(1, z / w))); return SOLE + hf(u) * Math.sin(a) ** 0.8; };
+      const cx = L * 0.2, top = SOLE + 0.17, LEATHER = 0x7b4a28;
+      const shaftR = (y) => [0.047 - 0.003 * clamp01((y - SOLE - 0.05) / 0.12), 0.036 + 0.002 * clamp01((y - SOLE - 0.05) / 0.12)];
+      const rings = [0.05, 0.09, 0.13, 0.17].map((d) => [SOLE + d, ...shaftR(SOLE + d)]);
+      const foot = [0.42, 0.5, 0.58].map((u) => [V(L * u, surf(u, -0.02) + 0.0014, -0.02), V(L * u, surf(u, 0.02) + 0.0014, 0.02)]);
+      const shaftRows = [0.085, 0.11, 0.135, 0.16].map((d) => { const y = SOLE + d, [rx, rz] = shaftR(y), fx = (z) => cx + rx * Math.sqrt(Math.max(0, 1 - (z / rz) ** 2)) + 0.001; return [V(fx(-0.019), y, -0.019), V(fx(0.019), y, 0.019)]; });
+      const rows = [...foot, ...shaftRows];
+      const hooks = shaftRows.flat().map((p) => paint(new THREE.CylinderGeometry(0.0028, 0.0028, 0.005, 5).rotateZ(Math.PI / 2).translate(p.x + 0.002, p.y, p.z), 0xb58e4a));
+      return [slab(0x1d1b19, 0, OUT, 0, 0.003), slab(0xb98d55, OUT - 0.001, SOLE - OUT + 0.001, 0.0015),
+        upper(hf, (u) => (u > 0.82 ? 0x6d4322 : LEATHER), { crease: 1.4 }),
+        tube(cx, rings, LEATHER, 0.02),
+        paint(new THREE.TorusGeometry(0.04, 0.0065, 4, 12).rotateX(Math.PI / 2).scale(1.12, 1, 0.92).translate(cx, top, 0), 0x4a2d18),               // the padded cuff
+        paint(new THREE.CylinderGeometry(0.036, 0.036, 0.002, 10).scale(1.1, 1, 0.9).translate(cx, top - 0.012, 0), 0x1f1612),                       // inside
+        paint(new THREE.TorusGeometry(0.012, 0.0025, 3, 6, Math.PI).translate(cx - 0.047, top - 0.004, 0), 0x3a2414),                                // the pull loop
+        paint(new RoundedBoxGeometry(0.06, 0.026, 0.07, 1, 0.005).translate(0.035, 0.013, 0), 0x251810),                                              // the heel block
+        ...foot.flat().map((p) => eyelet(p, 0xb58e4a)), ...hooks, ...cross(rows, 0xe2d8c0)];
     },
     slide() {
-      const strap = [];
-      for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; strap.push([Math.cos(a) * 0.048, Math.sin(a) * 0.036]); }
-      const band = new THREE.BufferGeometry(), pos = [], idx = [];
-      for (const dx of [0, 0.075]) for (const [z, y] of strap) pos.push(L * 0.54 + dx - 0.035, 0.012 + y + 0.012, z);
-      for (let i = 0; i < 8; i++) { const a = i, b = i + 1, c = i + 9, d = i + 10; idx.push(a, b, c, b, d, c); }
-      band.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      band.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
-      band.setIndex(idx);
-      const b = paint(band.toNonIndexed(), 0x4f95d6);
-      b.computeVertexNormals();
-      return [sole(0xe8e8e3, 0.014), paint(sole(0x3a3d43, 0.012).translate(0, 0.012, 0), 0x3a3d43), b];
+      const FB = OUT + 0.014, band = [], bpos = [], bidx = [];
+      for (const [u, k] of [[0.5, 0], [0.67, 1]]) for (const [dr, dh] of [[0, 0], [-0.004, -0.0035]]) for (let i = 0; i <= 8; i++) {   // outer and inner layers of the strap
+        const a = i / 8 * Math.PI, r = width(u) * 0.97 + dr;
+        bpos.push(L * u, FB - 0.002 + Math.sin(a) * (0.034 - k * 0.005 + dh), Math.cos(a) * r);
+      }
+      for (let layer = 0; layer < 2; layer++) for (let i = 0; i < 8; i++) { const a = layer * 9 + i, b = a + 1, c2 = a + 18, d = c2 + 1; bidx.push(a, c2, b, b, c2, d); }
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3));
+      bg.setIndex(bidx);
+      bg.computeVertexNormals();
+      band.push(paint(noUv(bg.toNonIndexed()), 0x4f95d6));
+      const print = (u, rx, rz) => paint(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(L * u, FB + 0.0004, 0), 0x2f3237);   // worn footprints
+      return [slab(0xeceae5, 0, OUT, 0, 0.0018), slab(0x3f434a, OUT - 0.001, 0.015, -0.0015),
+        print(0.2, 0.026, 0.03), print(0.8, 0.034, 0.034), ...band];
     },
+  };
+  // the toe spring (the sole curves up under the toes), then a tiling texture projected along the dominant normal
+  const finish = (geo, spring) => {
+    const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      p.setY(i, p.getY(i) + spring * sstep((p.getX(i) / L - 0.6) / 0.4) ** 1.5);
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      if (ay >= ax && ay >= az) uv.setXY(i, x * 33, z * 33); else if (ax >= az) uv.setXY(i, z * 33, y * 33); else uv.setXY(i, x * 33, y * 33);
+    }
+    return geo;
+  };
+  const texture = (weave) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), img = x.createImageData(128, 128);
+    for (let i = 0; i < 128 * 128; i++) {
+      const px = i % 128, py = (i / 128) | 0, h = ((px * 374761393 + py * 668265263) >>> 0) % 97 / 97;
+      let v = 0.9 + 0.1 * h;
+      if (weave) { if (((px >> 1) + (py >> 1)) % 2) v *= 0.94; if (px % 4 === 0 || py % 4 === 0) v *= 0.9; } else if (((px * 7 + py * 13) % 11) < 2) v *= 0.8;
+      img.data.set([v * 255, v * 255, v * 255, 255], i * 4);
+    }
+    x.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    return t;
   };
   // [kind, x (across), yaw of the pair, z along], each pair: two shoes a little apart and not quite alike
   const pairs = [['sneaker', 3.43, 0.12, 8.16], ['boot', 3.12, -0.07, 8.14], ['slide', 2.8, 0.05, 8.2]];
-  const parts = [], floor = box.min.y + 0.001;
+  const fabric = [], leather = [], floor = box.min.y + 0.001;
   pairs.forEach(([kind, x, yaw, z], pi) => {
     for (const side of [-1, 1]) {
-      const geos = shoes[kind]();
-      const sh = merge(geos), tweak = side * (0.03 + pi * 0.01);
+      const sh = finish(merge(shoes[kind]()), kind === 'boot' ? 0.01 : 0.016), tweak = side * (0.03 + pi * 0.01);
       sh.translate(-L / 2, 0, 0).rotateY(-Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * 0.06, floor, z + L / 2 + (side > 0 ? 0.025 : 0));
-      parts.push(sh);
+      (kind === 'boot' ? leather : fabric).push(sh);
     }
   });
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.62, side: THREE.DoubleSide })));
+  g.add(new THREE.Mesh(merge(fabric), std({ roughness: 0.85, map: texture(true), side: THREE.DoubleSide })),
+    new THREE.Mesh(merge(leather), std({ roughness: 0.55, map: texture(false), side: THREE.DoubleSide })));
   return g;
 }
 
