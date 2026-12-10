@@ -1,1 +1,0 @@
-makes Act 3's bedroom floor mirror a real mirror: on High and Medium, standing close in front of it shows the jelly, the bugs and the room in the glass (Medium redraws it every second frame and holds the picture in a big crowd); on Low and from afar it's a tinted glass instead of the flat grey.
