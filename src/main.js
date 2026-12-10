@@ -23,6 +23,7 @@ import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './trave
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
 import { dressSet, DRESSED } from './set-dressing.js';
+import { FloorMirror } from './mirror.js';
 import { addDendi } from './cat.js';
 import { createBossBanner } from './boss-banner.js';
 import { Enemies, TYPES, FLASH } from './enemies.js';
@@ -443,6 +444,7 @@ if (!ARENA) {
   if (!['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
 }
 const lash = new Lash(scene, enemies, fx);
+{ const glass = scene.getObjectByName('Floor mirror glass'); if (glass) gfx.mirror = new FloorMirror(glass, { gfx, enemies, statics }); }   // act 3's bedroom mirror, live on High and Medium (mirror.js)
 lash.getRig = () => player.avatar?.tentacles || null;
 const xpDrops = new XpDrops(scene, world);
 
@@ -1402,14 +1404,16 @@ async function prepareGraphics(progress) {
   const lite = gfx.quality === 'low' || EXPERIMENTS.lite === 1;   // Low's plain materials (lite-materials.js)
   if (lite !== liteOn()) tpc.unfadeAll();   // a fade puts back the material it took, from the other set
   setLite(lite, { scene, shelf, apartment: APT.root, batches: statics.batches });
-  const programs = new Set(), was = renderer.getRenderTarget(), layers = camera.layers.mask;
+  const programs = new Set(), was = renderer.getRenderTarget(), layers = camera.layers.mask, mirror = gfx.mirror?.live;
   try {
     camera.layers.enable(0);   // as uploadAll draws it: the home portrait may have isolated its own layer
+    if (mirror) mirror.visible = !lite;   // the floor mirror's live glass, hidden until it's close (Low never shows it)
     renderer.setRenderTarget(drawnInto());
     for (const root of [scene, shelf]) for (const m of renderer.compile(root, camera, scene)) programs.add(renderer.properties.get(m).currentProgram);
   } finally {
     renderer.setRenderTarget(was);
     camera.layers.mask = layers;
+    if (mirror) mirror.visible = false;
   }
   const waiting = [...programs], total = waiting.length || 1;
   while (waiting.length) {
@@ -1481,6 +1485,7 @@ async function retier() {
 // view, and a turn of the camera that brings in a corner of the room stalls a phone for a frame.
 function uploadAll(gamePasses = false) {
   const cameraMask = camera.layers.mask;
+  gfx.mirror?.warm(scene, camera);   // the floor mirror's picture buffer, and the room's surfaces drawn into it
   const seenTex = new Set();
   scene.traverse((o) => {
     for (const m of [].concat(o.material || [])) for (const k in m) {

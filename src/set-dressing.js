@@ -348,7 +348,7 @@ function buildBedsideLamp(box) {
   return g;
 }
 
-// Tall leaning floor mirror: 4-piece recessed mitered black frame, rear easel strut & reflective glass (2 draws).
+// Tall leaning floor mirror: 4-piece recessed mitered black frame, rear easel strut & glass (2 draws; mirror.js draws the live reflection over it).
 function buildFloorMirror(box) {
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const g = new THREE.Group();
@@ -361,7 +361,11 @@ function buildFloorMirror(box) {
     paint(new THREE.BoxGeometry(w - t * 1.4, h - t * 1.4, 0.008).translate(0, 0, 0.008), 0x202226),
   ];
   const frame = new THREE.Mesh(merge(parts), std({ roughness: 0.42, metalness: 0.35 }));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - t * 2, h - t * 2), new THREE.MeshStandardMaterial({ color: 0xdce4ea, metalness: 0.94, roughness: 0.05 }));
+  // the glass when the mirror isn't live (mirror.js; always on Low): a cool tint, lighter at the top as a mirror catches the ceiling
+  const gw = w - t * 2, gh = h - t * 2;
+  const glassGeo = shade(paint(new THREE.PlaneGeometry(gw, gh, 1, 4), 0x9fb0ba), (x, y) => 0.55 + 0.5 * (y / gh + 0.5) - 0.08 * (x / gw));
+  const glass = new THREE.Mesh(glassGeo, std({ metalness: 0.2, roughness: 0.12 }));
+  glass.name = 'Floor mirror glass';
   glass.position.z = -0.008; glass.rotation.y = Math.PI;
   const inner = new THREE.Group(); inner.rotation.x = 0.12; inner.add(frame, glass);
   g.add(inner);
