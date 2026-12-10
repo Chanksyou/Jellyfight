@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v916 rebuilds the living room's pet corner in full detail (in every act that has it): a pet mat with a raised edge and paw prints, an automatic feeder with a smoked lid, display, buttons and a steel bowl in its tray, a steel water fountain with a flower spout, and a bowl of kibble, in place of the plain blocks.
+
 v915 adds the Encore to the Deep End's Bad Night (rank 4, 4 Depth): the silver DJ throws a Record every beat of his solo in place of every other beat, each on a whole beat with its full 3-beat Warning.
 
 v914 rebuilds Act 3's changing dresser (carved flutes, gold pulls, a quilted pad with rolled sides), the checkered vanity chair (one curved woven shell with arms) and the diaper pail corner (sage pail with a lid and pedal, a rolled yoga mat; the black bag is gone) in full detail, adds slats to the air purifier, and gives every detailed stand-in the room's shadows, light and grain so they no longer look flat.
