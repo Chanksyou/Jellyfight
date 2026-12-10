@@ -56,7 +56,7 @@ night4('headphones-sleep-on-the-counter', {
     if (!e) return ok(false, { headphones: 'missing' });
     let started = false;
     step(60 * 4, () => { if (e.state !== 'idle') started = true; });
-    const real = run.elites.findObject('Headphones').visible;
+    const pair = run.elites.findObject('Headphones'), real = (pair.userData.standIn || pair).visible;   // the pair on the desk (the set dressing's stand-in)
     const on = flat(e.base, { x: 4.62, z: 2.85 }) < 0.01 && Math.abs(e.base.y - 0.94) < 0.02;
     return ok(on && !real && !e.awake && !started && e.model.eyes.scale.y < 0.4, { at: r3(e.base), realShown: real, awake: e.awake, started, eyes: +e.model.eyes.scale.y.toFixed(2) });
   },

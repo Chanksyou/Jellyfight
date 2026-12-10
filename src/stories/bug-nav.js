@@ -170,7 +170,9 @@ story('nav/stored-map-equals-a-fresh-map', {
     const sweptRestoring = swept;
     const restored = again.ready && sameBytes(again.arrays(), arrays) && again.climb.tops.length === fresh.climb.tops.length && again.climb.count().tops === fresh.climb.count().tops;
     // each input changes the key, and putting it back brings the key back
-    const m = world.colliders[world.colliders.length >> 1], e = m.matrixWorld.elements, was = e[13], shown = m.visible, build = window.JF_BUILD;
+    // (a collider shown all the way up: hiding one under an already hidden piece changes nothing the key reads)
+    const up = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const m = world.colliders.find((c, i) => i >= world.colliders.length >> 1 && up(c)), e = m.matrixWorld.elements, was = e[13], shown = m.visible, build = window.JF_BUILD;
     e[13] += 0.01; const moved = fresh.mapKey(); e[13] = was;
     m.visible = !shown; const hidden = fresh.mapKey(); m.visible = shown;
     window.JF_BUILD = 'other'; const rebuilt = fresh.mapKey(); window.JF_BUILD = build;
