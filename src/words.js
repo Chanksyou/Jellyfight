@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { hitSpot } from './collision.js';
 import { LOOK } from './look.js';
 import { STYLES, TIERS, knobs } from './attack-motion.js';
+import { CONTENT } from './content.js';   // bad-night checks the Boss has a Bad Night (read when a Pressure compiles, after the Bosses)
 const WALL_HIT = hitSpot();   // a dive's or bite's wall ahead, cast every frame (World.cast `out`: no hit allocated)
 
 const _away = new THREE.Vector3(), _spot = new THREE.Vector3(), _want = new THREE.Vector3();
@@ -1136,6 +1137,7 @@ export function newMods() {
     // the Deep End's Pressures (content/pressures.kdl, PRESSURE_WORDS): the run's chosen hardness
     bugHealth: 1, eliteHealth: 1, bossHealth: 1,   // bug-health, elite-health, boss-health: Health multipliers (run.js)
     fewerRerolls: 0,                 // fewer-rerolls: level-up rerolls taken off each act's (run.js start)
+    badNight: [],                    // bad-night: the Bosses (content/bosses.kdl ids) that fight their Bad Night (run.js boss start)
     toughBugs: 0,                    // tough-bugs: the share of night bugs that come out as Big Ones (run.js spawn, enemies.js spawn tough)
     bugGuards: 0,                    // bug-guard: direct hits each night bug shrugs off before it takes damage (enemies.js guard)
     wallSpring: null,                // wall-spring (Doorstop): { speed, time, invuln, cooldown } bumping a wall springs you off it (player.js, run.js)
@@ -2437,6 +2439,14 @@ export const PRESSURE_WORDS = {
     doc: 'A `chance` share of the bugs the night sends out come out as Big Ones: a third bigger, with a glowing ring above them, 2.2 times the Health, 1 more damage and 4 times the XP. Not Nests, Elites or the Boss.',
     args: ['chance'],
     make: ([c]) => { if (!(c > 0 && c <= 0.5)) throw new Error('tough-bugs: chance must be above 0 and at most 0.5'); return (m) => { m.toughBugs = Math.max(m.toughBugs, c); }; },
+  },
+  'bad-night': {
+    doc: 'The Boss `boss` (its id in content/bosses.kdl) fights with its bad-night numbers: more of what it already does, every Warning and windup as in its plain fight.',
+    args: ['boss'],
+    make: ([b]) => {
+      if (!CONTENT.bosses[b]?.badNight) throw new Error(`bad-night: "${b}" has no bad-night block in content/bosses.kdl`);
+      return (m) => { if (!m.badNight.includes(b)) m.badNight.push(b); };
+    },
   },
   ...Object.fromEntries(['damage-taken', 'bug-speed', 'xp-mult', 'card-choices'].map((w) => [w, TREASURE_WORDS[w]])),
   stat: { ...TREASURE_WORDS.stat, doc: `As the treasure word, for ${PRESSURE_STATS.join(' and ')} only.`, make: (a, p, where, c) => {

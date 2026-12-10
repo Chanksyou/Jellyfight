@@ -120,3 +120,10 @@ pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health
         boss-health 1.4
     }
 }
+// Bad Night: each rank adds the next act's Boss (in act order) to the Bosses fighting their
+// bad-night block (content/bosses.kdl: only raised numbers, never a Warning or windup)
+pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." {
+    rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice." short="Vacuum: 6 flies" next="Vacuum" {
+        bad-night "vacuum"
+    }
+}

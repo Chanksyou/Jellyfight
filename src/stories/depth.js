@@ -2,7 +2,7 @@
 // game, a Pressure moves only its own number, and a run's Pressures are read once and carried.
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { CONTENT, compileMods, compilePressures } from '../content.js';
+import { CONTENT, compileBosses, compileMods, compilePressures, withBadNight } from '../content.js';
 import { parse } from '../kdl.js';
 import { newMods, PRESSURE_WORDS, TREASURE_WORDS } from '../words.js';
 import { DEPTH_KEY, DEPTH_SET_KEY, bestTrident, chosenSet, choose, cleanSet, deepOpen, deepWin, depthOf, depthRecords, runPressures } from '../depth.js';
@@ -437,7 +437,8 @@ story('depth/sheet-keyboard', {
       key('Equal', '+'); key('Equal', '+'); key('Minus', '-'); key('Minus', '-'); key('Equal', '+');   // its top is rank 1: the second + does nothing, the second − neither
       key('Escape');
       const set = chosenSet('normal');
-      return ok(row1 === 'soreSpots' && right === 'noTakeBacks' && set.soreSpots === 1 && set.noTakeBacks === 1 && !sheet.isOpen && picker.isOpen && document.activeElement === P.deep,
+      const across = CONTENT.pressures[1 + Math.ceil(CONTENT.pressures.length / 2)];   // the left column holds the first half, rounded up
+      return ok(row1 === 'soreSpots' && right === across.id && across.ranks.length === 1 && set.soreSpots === 1 && set[right] === 1 && !sheet.isOpen && picker.isOpen && document.activeElement === P.deep,
         { row1, right, set, sheet: sheet.isOpen, picker: picker.isOpen, focus: document.activeElement?.className });
     });
   },
@@ -583,5 +584,78 @@ story('words/tough-bugs-keep-the-gap', {
     };
     const held = trial(Infinity), free = trial(-Infinity), last = kills.at(-1);
     return ok(held.big && !held.elite && !held.bit && free.bit && last && last.elite === false, { held, free, killedAsElite: last?.elite });
+  },
+});
+
+// --- Bad Night (Phase 5): a Boss's bad-night block in content/bosses.kdl, one Boss a rank
+const vacuumNight = (set, fn) => withDeep({ normal: 0 }, { normal: set }, () => {
+  fresh({ bubbles: false, lash: false, hurt: false });
+  const { run, menus } = G();
+  run.startBossIntro();
+  step(60 * 8, () => { if (menus.open) document.querySelector('.jf-card')?.click(); return run.phase === 'boss' && run.boss; });
+  step(180);
+  return fn(run.boss, G());
+});
+
+story('bosses/bad-night-vacuum', {
+  about: 'Bad Night rank 1: the Vacuum sends 6 lanternflies in place of 4, spread evenly round it with a tether to each, and can raise its shield twice a fight; the plain fight still sends 4 once, and its numbers in content/bosses.kdl are untouched.',
+  setup() {},
+  play() {
+    const fight = (set) => vacuumNight(set, (V, { enemies }) => {
+      const dome = V.def.skills.flies;
+      let raised = 0, most = 0, gap = 360, tethered = true;
+      for (let k = 0; k < 14; k++) {
+        for (const e of [...V.guards]) enemies.applyDamage(e, 1e4);
+        step(2);
+        V.pick();
+        if (V.state !== 'flies') continue;
+        raised++; V.launch(); V.toChase();
+        most = Math.max(most, V.guards.length);
+        const p = V.holder.position, angs = V.guards.map((e) => Math.atan2(e.leapAt.x - p.x, e.leapAt.z - p.z)).sort((a, b) => a - b);
+        angs.forEach((a, i) => { gap = Math.min(gap, ((i ? a - angs[i - 1] : a + Math.PI * 2 - angs.at(-1)) * 180) / Math.PI); });
+        step(60);   // the flies have landed (and it does not launch again itself)
+        const A = V.tethers.geometry.attributes.position;
+        V.guards.forEach((e, i) => { tethered &&= Math.hypot(A.getX(i * 2 + 1) - e.pos.x, A.getZ(i * 2 + 1) - e.pos.z) < 0.03; });
+      }
+      return { count: dome.count, max: dome.max, raised, shields: V.shields, most, gap: Math.round(gap), tethered, windup: dome.windup };
+    });
+    const plain = fight({}), bad = fight({ badNight: 1 }), kept = CONTENT.bosses.vacuum.skills.flies;
+    const works = plain.most === 4 && plain.raised === 1 && plain.shields === 1 && bad.most === 6 && bad.raised === 2 && bad.shields === 2 && bad.gap >= 45 && bad.tethered
+      && bad.windup === plain.windup && kept.count === 4 && kept.max === 1;
+    return ok(works, { plain, bad, kept: { ...kept } });
+  },
+});
+
+story('bosses/bad-night-keeps-every-warning', {
+  about: 'A Bad Night only raises a Boss\'s numbers: every windup, lock, tell, Warning and tracking time is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names one of those.',
+  setup() {},
+  play() {
+    const keep = /windup|lock|tell|warn|track/i, changed = [], nights = [];
+    for (const def of Object.values(CONTENT.bosses)) {
+      if (!def.badNight) continue;
+      nights.push(def.id);
+      const bad = withBadNight(def);
+      for (const [s, v] of Object.entries(def.skills)) for (const [k, n] of Object.entries(v)) {
+        if (keep.test(k) && bad.skills[s][k] !== n) changed.push(`${def.id} ${s} ${k}`);
+        if (bad.skills[s][k] < n) changed.push(`${def.id} ${s} ${k} lower`);
+      }
+    }
+    const refuse = (block) => { try { compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n flies windup=1 count=4\n bad-night {\n ${block}\n }\n}`, 'test.kdl')); return ''; } catch (e) { return e.message; } };
+    const refused = { windup: refuse('flies windup=1.2'), lower: refuse('flies count=3'), unknown: refuse('spin count=6'), fine: refuse('flies count=6') };
+    const works = !changed.length && nights.includes('vacuum') && /windup/.test(refused.windup) && /only raises/.test(refused.lower) && /no "spin"/.test(refused.unknown) && refused.fine === '';
+    return ok(works, { changed, nights, refused });
+  },
+});
+
+story('words/bad-night', {
+  about: 'bad-night: a rank lists its Bosses, each once, in the run\'s combined effects; naming a Boss with no bad-night block in content/bosses.kdl is a mistake caught when the Pressures load.',
+  setup() {},
+  play() {
+    const m = newMods();
+    PRESSURE_WORDS['bad-night'].make(['vacuum'])(m); PRESSURE_WORDS['bad-night'].make(['vacuum'])(m);
+    const plain = JSON.parse(mods({})).badNight, picked = JSON.parse(mods({ badNight: 1 })).badNight;
+    let bad = '';
+    try { PRESSURE_WORDS['bad-night'].make(['nobody']); } catch (e) { bad = e.message; }
+    return ok(m.badNight.join() === 'vacuum' && plain.length === 0 && picked.join() === 'vacuum' && /no bad-night block/.test(bad), { once: m.badNight, plain, picked, bad });
   },
 });
