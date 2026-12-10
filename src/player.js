@@ -79,13 +79,13 @@ export class Player {
     this.syncMesh();
   }
 
-  // Ride the air from a vent to `to` (a surface point). The arc is scripted, not simulated,
-  // so it always lands: straight up first, then over and down onto the surface. `over` is the height
-  // of the highest edge between the vent and `to` (a rim): the arc climbs above it before moving across.
+  // Ride the air from a vent to `to` (a surface point). The arc is scripted, not simulated, so it always
+  // lands: one smooth arc (two parabolas meeting flat at the peak) from the vent to `to`, peaking `apex` (a margin over the higher end and `over`, the
+  // highest edge between them, a rim) and moving across at an even pace.
   launch(to, over = 0) {
     const from = this.position.clone();
     to = new THREE.Vector3(...to);
-    const apex = Math.max(from.y, to.y, over) + 0.06;
+    const apex = Math.max(from.y, to.y, over) + this.cfg.ventArcMargin;
     const T = (0.8 + (apex - from.y) * 0.35 + Math.hypot(to.x - from.x, to.z - from.z) * 0.8) * (this.cfg.ventRide ?? 1);
     this.flight = { from, to, apex, T, t: 0, over };
     this.velocity.set(0, 0, 0);
@@ -97,12 +97,9 @@ export class Player {
     const f = this.flight;
     f.t += dt;
     const u = Math.min(1, f.t / f.T);
-    const rise = 0.55;
-    const sm = (a, b, x) => { const k = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-    const xz = sm(0.5, 1, u);                                    // move over only once clear of the edge
-    const y = u < rise
-      ? f.from.y + (f.apex - f.from.y) * (1 - (1 - u / rise) ** 2)
-      : f.apex + (f.to.y - f.apex) * (f.over ? xz * xz : ((u - rise) / (1 - rise)) ** 2);   // over a rim: come down only as you cross it
+    const pk = this.cfg.ventArcPeak;   // the peak comes early: the climb clears the furniture beside the vent, the long way down glides onto the top
+    const y = u < pk ? f.apex - (f.apex - f.from.y) * ((u - pk) / pk) ** 2 : f.apex - (f.apex - f.to.y) * ((u - pk) / (1 - pk)) ** 2;   // two parabolas meeting flat at the peak
+    const w = Math.max(0, (u - this.cfg.ventArcLift) / (1 - this.cfg.ventArcLift)), xz = w * w * w * (w * (6 * w - 15) + 10);   // sideways eases in from a standstill and out to a soft landing
     const prev = this.position.clone();
     this.position.set(f.from.x + (f.to.x - f.from.x) * xz, y, f.from.z + (f.to.z - f.from.z) * xz);
     this.velocity.copy(this.position).sub(prev).divideScalar(Math.max(dt, 1e-4));

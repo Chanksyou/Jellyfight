@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v929 makes every vent hop one smooth arc from the grille to where it lands, instead of straight up, then sideways, then down.
+
 v928 turns Act 1's and Act 4's automatic pet feeder round to face out into the room, and rebuilds it in detail: a seamed body and smoked hopper with a kibble window, a lid with a handle, a control panel with a display and buttons, a chute over a rimmed tray and a steel bowl.
 
 v927 makes the Mushroom pillow squish and spring back under the jelly like the other pillows (acts 1 and 4).

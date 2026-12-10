@@ -28,6 +28,9 @@ export const CONFIG = {
     turnSpeed: 12,
     climbSpeed: 0.3,     // m/s up fabric
     ventRide: 1 / 0.6,   // a vent ride takes this times its base time (player.js launch): 40% slower, 1.8 to 2.6 s
+    ventArcMargin: 0.17,  // how far a vent ride's peak clears the higher of its ends and the rim between (m): player.js launch
+    ventArcPeak: 0.3,   // how far through a vent ride (0 to 1) it peaks: early, so it is above the furniture's edge before it crosses
+    ventArcLift: 0.2,    // the share of a vent ride before it starts across (it eases in from there): clears an edge a hand from the vent
     airJumpMul: 0.85,    // a mid-air jump is a bit weaker than one from the ground
     // jump feel (platformer conventions: Mario's heavier fall, Celeste's buffer and coyote time)
     coyoteTime: 0.1,     // s after walking off an edge that a jump still works

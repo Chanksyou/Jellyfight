@@ -62,7 +62,7 @@ story('dressing/pet-corner-is-detailed', {
 });
 
 story('dressing/living-room-props-are-detailed', {
-  about: "Act 1's coffee-table book stack, the board books on the shelf, the folded stroller and the hall's cubby bench are detailed stand-ins (books with covers, spines and page blocks; a stroller with wheels and frame; a walnut bench with a door and a basket), each within a small piece's budget (1,200 triangles, the bench 3,000) in one draw, plus the bench's own vase and ball, which stay on it and solid.",
+  about: "Act 1's coffee-table book stack, the board books on the shelf, the folded stroller and the hall's cubby bench are detailed stand-ins (books with covers, spines and page blocks; a stroller with wheels and frame; a walnut bench with a door and a basket), each within a small piece's budget (1,200 triangles, the bench 3,000) in one draw, plus the bench's own ball, which stays on it and solid (its green vase went).",
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
@@ -84,7 +84,7 @@ story('dressing/living-room-props-are-detailed', {
       onTop = run.world.cast(V(c.x, 1, c.z), V(0, -1, 0), 2)?.point.y ?? -1;
     }
     out.kept = kept.length; out.ballTop = +onTop.toFixed(3);
-    return ok(good && kept.length === 2 && onTop > 0.5, out);
+    return ok(good && kept.length === 1 && onTop > 0.5, out);
   },
 });
 
@@ -249,26 +249,94 @@ for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 
   },
 });
 
-// Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, between the fluted sideboard and the gear
+// Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, beside the fluted sideboard
 for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
-  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor just inside the front door between the fluted sideboard and the gear by the end wall: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the gear, solid enough that the jelly can stand on one. The baked gear stays shown.`,
+  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor just inside the front door, past the end of the fluted sideboard: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door's wall, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
   act,
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
-    const gear = app.children.find((o) => o.name === 'Gear_by_the_end_wall'), made = standIns().find((o) => o.name === 'Gear_by_the_end_wall');
-    const side = app.children.find((o) => o.name === 'Fluted_sideboard');
+    const side = app.children.find((o) => o.name === 'Fluted_sideboard'), made = standIns().find((o) => o.name === 'Fluted_sideboard');
     const t = made ? tris(made) : { n: 0, draws: 0 };
     const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3();
-    const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3(), gb = gear ? new THREE.Box3().setFromObject(gear, true) : new THREE.Box3();
-    gb.min.y = 0;
-    const gearMeshes = []; gear?.traverse((m) => { if (m.isMesh && m.visible) gearMeshes.push(m); });
-    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < gb.min.z + 0.01 && b.max.x < 3.64;
+    const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3();
+    let solid = 0, shown = 0; side?.traverse((m) => { if (m.isMesh) { if (m.visible) shown++; if (!m.userData.noCollide) solid++; } });
+    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.x < 3.64 && b.min.x > 2.4;
     const c = b.getCenter(V());
     tp(c.x, 0.05, c.z - 0.5); step(2);   // the world checks what's near the jelly
-    const top = run.world.cast(V(c.x - 0.31, 1, c.z + 0.1), V(0, -1, 0), 2)?.point.y ?? -1;
     const len = b.max.z - b.min.z;
-    return ok(!!gear && !!made && gearMeshes.length > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.7,
-      { ...t, clear, len: +len.toFixed(3), shown: gearMeshes.length, topAt: +top.toFixed(3), box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
+    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.7,
+      { ...t, clear, len: +len.toFixed(3), shown, solid, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
+  },
+});
+// the desk corner's strays: the flat panels go, the power strip and the speaker are rebuilt (act 1 and, sharing its layout, act 4)
+const deskTidy = (run) => {
+  const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {}, bad = [];
+  const hidden = (o) => !!o && !o.visible && !!o.userData.noCollide;
+  const poster = app.children.find((o) => o.name === 'Poster'), stool = app.children.find((o) => o.name === 'Step_stool');
+  const desk = app.children.find((o) => o.name === 'Standing_desk'), made = standIns().find((o) => o.name === 'Standing_desk');
+  const panel = stool?.children.find((m) => m.name === 'Step_stool_1');
+  if (!poster || poster.visible) bad.push('poster');
+  if (!hidden(panel)) bad.push('panel');
+  if (stool?.children.filter((m) => m.visible).length < 2) bad.push('stool kept');
+  const t = made ? tris(made) : { n: 0, draws: 0 };
+  if (!made || !(t.n > 0 && t.n <= 3000 && t.draws <= 2)) bad.push('strip+speaker');
+  if (!desk || !desk.visible || !hidden(desk.children.find((m) => m.name === 'Standing_desk_3')) || !hidden(desk.children.find((m) => m.name === 'Standing_desk_4'))) bad.push('old strip/disc');
+  if (!desk?.children.find((m) => m.name === 'Standing_desk_5')?.visible) bad.push('desk top');   // the desktop and its legs stay
+  // the speaker sits behind the monitor's stand, on the desk top, clear of the leg
+  const sb = made ? new THREE.Box3().setFromObject(made) : null;   // its top is the Mini's, 4 cm over the desk's 0.75
+  out.top = sb ? +sb.max.y.toFixed(3) : null;
+  if (!sb || sb.max.y < 0.78 || sb.max.y > 0.82 || sb.min.y < -0.01 || sb.min.y > 0.01) bad.push('speaker height');
+  return { ok: !bad.length, out: { bad, ...t, ...out } };
+};
+story('dressing/desk-corner-strays-are-gone', {
+  about: "Act 1's desk corner after Chan's note: the black and white dotted panel by the step stool and the leaf-print poster under the desk are gone (not solid), the power strip is a real one (four sockets, a lit switch, a mains cord, the speaker's plug) and the grey disc is a Google Home Mini behind the monitor's stand with a cord over the desk's edge, in at most 2 draws and 3,000 triangles.",
+  setup() { fresh({ elites: false }); },
+  play() { const r = deskTidy(); return ok(r.ok, r.out); },
+});
+story('dressing/desk-corner-strays-are-gone-in-act-4', {
+  about: "Act 4 shares act 1's desk corner, so its dotted panel and poster are gone and its power strip and Home Mini are built too.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() { const r = deskTidy(); return ok(r.ok, r.out); },
+});
+
+story('dressing/hall-strays-are-gone', {
+  about: "Act 2's hallway after Chan's note: the two black blocks and the brown slab by the stroller are gone and not solid; the green vase on the cubby bench is gone while its ball stays; the reed diffuser's sticks start in the bottle's neck (five new sticks) and its old leaning ones are hidden; the closet force fields are drawn across the doorways only, just inside each closet.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {}, bad = [];
+    const gear = app.children.find((o) => o.name === 'Gear_by_the_end_wall');
+    let solid = 0; gear?.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid++; });
+    if (!gear || gear.visible || solid) bad.push('gear');
+    const bench = app.children.find((o) => o.name === 'Cubby_bench'), green = bench?.children.filter((m) => m.isMesh && m.visible && m.material.transparent).length;
+    if (green !== 0) bad.push('vase');
+    const dif = app.children.find((o) => o.name === 'Reed_diffuser'), reeds = standIns().find((o) => o.name === 'Reed_diffuser');
+    const old = dif?.children.find((m) => m.name === 'Reed_diffuser_3'), bottle = dif?.children.find((m) => m.name === 'Reed_diffuser_1');
+    if (!old || old.visible || !bottle?.visible || !reeds) bad.push('reeds');
+    else {
+      // the sticks pass through the neck: their box at the bottle's top lies inside the bottle's footprint
+      const bb = new THREE.Box3().setFromObject(bottle), rb = new THREE.Box3().setFromObject(reeds);
+      out.sticks = [rb.min.y, rb.max.y].map((n) => +n.toFixed(2));
+      if (rb.min.x < bb.min.x - 0.02 || rb.max.x > bb.max.x + 0.1 || rb.min.z < bb.min.z - 0.02 || rb.max.z > bb.max.z + 0.1 || rb.max.y < bb.max.y + 0.25) bad.push('sticks off the neck');
+    }
+    const fields = APT.scene.children.filter((o) => o.name === 'Force field').map((o) => new THREE.Box3().setFromObject(o));
+    const near = (x) => fields.filter((b) => Math.abs((b.min.x + b.max.x) / 2 - x) < 0.03);
+    const laundry = near(3.64)[0], coat = near(2.46)[0];
+    out.fields = [laundry, coat].map((b) => b && [+(b.max.z - b.min.z).toFixed(2), +b.min.x.toFixed(2)]);
+    if (!laundry || laundry.max.z - laundry.min.z > 0.8 || !coat || coat.max.z - coat.min.z > 0.6) bad.push('closet fields');
+    return ok(!bad.length, { bad, ...out });
+  },
+});
+
+story('dressing/doorways-have-no-floor-gap', {
+  about: "Act 3's bedroom doorway (and every other one) has a dark slab just under its floor, closing the hairline at each jamb's foot that let the sky show through; it takes no part in collision.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), slabs = APT.scene.children.filter((o) => /-sill$/.test(o.name));
+    const bed = slabs.find((o) => o.name === 'door-bedroom-sill'), b = bed && new THREE.Box3().setFromObject(bed);
+    return ok(slabs.length === 5 && !!b && b.max.y < 0 && b.min.z < 8.06 && b.max.z > 9.0 && slabs.every((o) => o.userData.noCollide), { slabs: slabs.map((o) => o.name), box: b && [b.min.z, b.max.z, b.max.y].map((n) => +n.toFixed(3)) });
   },
 });
