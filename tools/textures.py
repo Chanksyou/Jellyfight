@@ -193,6 +193,166 @@ def fringe(w=256, h=256, seed=8):
     y = np.linspace(0, 1, h)[:, None]
     arr[..., :3] *= (0.7 + 0.3 * np.clip(y * 6, 0, 1))[..., None]
     return Image.fromarray(arr.astype(np.uint8), 'RGBA')
+# ---- the sofa pillows (act 1 and 4), drawn after Chan's photo of the real ones (src/surfaces.js FABRICS) ----
+def _blur(a, sigma):
+    """Gaussian blur by FFT (wraps round), for the noise below."""
+    fy = np.fft.fftfreq(a.shape[0])[:, None]
+    fx = np.fft.fftfreq(a.shape[1])[None, :]
+    k = np.exp(-2 * (np.pi * sigma) ** 2 * (fx ** 2 + fy ** 2))
+    return np.fft.ifft2(np.fft.fft2(a) * k).real
+
+
+def _noise(rng, shape, sigma):
+    a = _blur(rng.standard_normal(shape), sigma)
+    return a / a.std()
+
+
+def _smooth(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def _shade(h, strength, light=(-0.7, -0.7)):
+    """Light a height field from one side (wrinkles and creases), roughly -1 to 1."""
+    gy, gx = np.gradient(h)
+    s = gx * light[0] + gy * light[1]
+    return strength * s / (np.abs(s).std() * 2.5 + 1e-9)
+
+
+def _velvet(rng, n, wrinkle, crease, nap):
+    """The shared look of a crushed velvet face: a soft height field of wrinkles lit from one side, thin
+    creases, and patches where the pile lies one way or the other (lighter, darker)."""
+    h = 1.0 * _noise(rng, (n, n), 38) + 0.55 * _noise(rng, (n, n), 16) + 0.25 * _noise(rng, (n, n), 7)
+    ridge = (1 - np.abs(_noise(rng, (n, n), 22) * 0.5)) ** 4
+    h = _blur(h + crease * 1.2 * ridge, 2.5)
+    shade = 1 + _shade(h, wrinkle) - crease * 0.12 * ridge
+    pile = _noise(rng, (n, n), 34)
+    return shade, pile * nap
+
+
+def _rim(img, n, m, rim_col, line=0.55):
+    """A flat border strip m px wide with a seam line at its inner edge: what the box's side shows."""
+    out = img.copy()
+    edge = np.minimum.reduce([np.arange(n)[None, :].repeat(n, 0), np.arange(n)[:, None].repeat(n, 1),
+                              (n - 1 - np.arange(n))[None, :].repeat(n, 0), (n - 1 - np.arange(n))[:, None].repeat(n, 1)])
+    band = edge < m
+    out[band] = rim_col
+    seam = np.abs(edge - m) <= 1
+    out[seam] *= line
+    soft = _smooth(edge, m, m + 10)[..., None]
+    out = out * (0.8 + 0.2 * soft)   # a little pinch just inside the seam
+    return out
+
+
+def mustard_velvet(n=512, seed=21):
+    """The mustard pillow: crushed velvet, soft sheen and wrinkles, a plain seam edge."""
+    rng = np.random.default_rng(seed)
+    shade, pile = _velvet(rng, n, 0.12, 0.3, 0.07)
+    base = np.array([214, 163, 72], float)
+    hi = np.array([240, 205, 124], float)
+    lit = _smooth(shade + pile, 0.95, 1.5)[..., None]
+    img = base * (shade * (1 + pile))[..., None] + (hi - base) * lit * 0.22
+    img *= 1 + 0.035 * rng.standard_normal((n, n, 1))   # fine pile
+    img = _rim(img, n, 30, base * 0.92, 0.7)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def teal_velvet(n=512, seed=33):
+    """The teal pillow: dark velvet with wavy, marbled contour lines in lighter blue, wrinkles, and a cream piping."""
+    rng = np.random.default_rng(seed)
+    shade, pile = _velvet(rng, n, 0.12, 0.25, 0.08)
+    f = 0.9 * _noise(rng, (n, n), 70) + 0.35 * _noise(rng, (n, n), 24)   # contour field
+    bands = np.abs(np.sin(f * 2.4 * np.pi))                              # thin wavy lines
+    line = _smooth(1 - bands, 0.4, 0.85)                                 # 1 on a line
+    patch = _smooth(_noise(rng, (n, n), 45) + 0.4 * f, 0.1, 1.2)         # broader lighter smudges
+    dark = np.array([9, 30, 46], float)
+    mid = np.array([22, 70, 92], float)
+    light = np.array([44, 96, 116], float)
+    t = np.clip(0.2 * patch + 0.65 * line * (0.4 + 0.6 * patch), 0, 1)[..., None]
+    img = dark * (1 - t) + mid * t
+    img = img + (light - mid) * (_smooth(line * patch, 0.45, 1.0))[..., None] * 0.5
+    img *= (shade * (1 + pile))[..., None]
+    img *= 1 + 0.05 * rng.standard_normal((n, n, 1))
+    img = _rim(img, n, 24, np.array([226, 214, 188], float), 0.5)
+    # twill lines on the piping, running round the edge
+    yy, xx = np.mgrid[0:n, 0:n]
+    edge = np.minimum.reduce([xx, yy, n - 1 - xx, n - 1 - yy])
+    tw = 0.94 + 0.06 * np.sin((xx + yy) * 0.9)
+    img = np.where((edge < 24)[..., None], img * tw[..., None], img)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def minky_cap(W=1024, H=512, seed=44):
+    """The mushroom's cap, equirectangular (the drawn sphere's layout: the cream underside band in the bottom
+    quarter): red minky, a soft mottle and nap, cream spots with a stitched outline, a red seam line."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(seed)
+    red = np.array([205, 28, 34], float)
+    mott = 0.55 * _noise(rng, (H, W), 26) + 0.35 * _noise(rng, (H, W), 9) + 0.15 * _noise(rng, (H, W), 2.5)
+    nap = _noise(rng, (H, W), 1.2)
+    img = red * (1 + 0.07 * mott + 0.03 * nap)[..., None]
+    img[..., 1] *= 1 + 0.12 * mott
+    img = np.clip(img, 0, 255)
+    cream = np.array([243, 236, 222], float)
+    k = 3
+    big = Image.new('L', (W * k, H * k), 0)    # spot mask, drawn big then shrunk for soft edges
+    ring = Image.new('L', (W * k, H * k), 0)   # stitch dashes
+    d, dr = ImageDraw.Draw(big), ImageDraw.Draw(ring)
+    spots = [(0.50, 0.36, 36), (0.60, 0.50, 28), (0.40, 0.52, 30), (0.69, 0.33, 22), (0.31, 0.34, 24), (0.78, 0.50, 24), (0.22, 0.50, 22),
+             (0.55, 0.24, 18), (0.45, 0.20, 16), (0.86, 0.35, 18), (0.14, 0.36, 18), (0.95, 0.52, 20), (0.05, 0.50, 20), (0.66, 0.60, 14), (0.34, 0.61, 14)]
+    for u, v, r in spots:
+        cx, cy = u * W, v * H
+        lat = (0.5 - v) * np.pi
+        r *= 1.55
+        rx, ry = r / max(np.cos(lat), 0.35), r * 1.1
+        d.ellipse([(cx - rx) * k, (cy - ry) * k, (cx + rx) * k, (cy + ry) * k], fill=255)
+        for t in np.arange(0, 2 * np.pi, 2 * np.pi / 44):   # stitch dashes just inside the edge
+            a0, a1 = t, t + 2 * np.pi / 44 * 0.55
+            pts = [((cx + (rx - 4) * np.cos(a)) * k, (cy + (ry - 4) * np.sin(a)) * k) for a in np.linspace(a0, a1, 4)]
+            dr.line(pts, fill=255, width=2 * k)
+    m = np.asarray(big.resize((W, H), Image.LANCZOS), float)[..., None] / 255
+    st = np.asarray(ring.resize((W, H), Image.LANCZOS), float)[..., None] / 255
+    spot = cream * (1 + 0.04 * mott[..., None] + 0.02 * nap[..., None])
+    img = img * (1 - m) + spot * m
+    img = img * (1 - 0.35 * st * m) + np.array([200, 190, 172], float) * 0.35 * st * m   # stitches a shade darker
+    yy = np.arange(H)[:, None].repeat(W, 1)
+    band = (yy >= H * 0.75)[..., None]
+    img = np.where(band, cream * (1 + 0.04 * mott[..., None]), img)
+    seam = (np.abs(yy - H * 0.75) < 2)[..., None]
+    img = np.where(seam, red * 0.7, img)
+    # (the model's texture runs with the picture's top at the cap's south pole: flip it so the cream band is on top)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).transpose(Image.FLIP_TOP_BOTTOM)
+
+
+def mushroom_stem(W=1024, H=512, seed=55):
+    """The mushroom's body (a cylinder, 0.115 m round: u runs round it, front at u = 0.5; 0.2 m tall): cream
+    corduroy with vertical ribs and a stitched face: pink cheeks and a smile (the eyes are 3D beads)."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(seed)
+    ribs = 64
+    x = np.arange(W)[None, :] / W * ribs
+    wale = (1 - np.cos(2 * np.pi * x)) / 2
+    shade = 0.72 + 0.28 * wale ** 0.7
+    shade = shade * (1 + 0.025 * rng.standard_normal(ribs)[(x.astype(int) % ribs)])
+    fib = _noise(rng, (H, W), 1.0)
+    base = np.array([246, 240, 222], float)
+    img = base * (shade * (1 + 0.025 * fib))[..., None]
+    # face, drawn big and shrunk. mm: 720 round (1.4 px/mm), 200 high (2.56 px/mm)
+    k = 3
+    layer = Image.new('RGBA', (W * k, H * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    sx, sy = W / 720 * k, H / 200 * k
+    def px(mm_x, mm_y): return (W / 2 + mm_x * W / 720) * k, (H - mm_y * H / 200) * k
+    for side in (-1, 1):
+        cx, cy = px(side * 66, 83)   # cheeks (round the curve, 66 mm each side of the middle)
+        d.ellipse([cx - 14 * sx, cy - 8 * sy, cx + 14 * sx, cy + 8 * sy], fill=(238, 140, 150, 230))
+    pts = [px(mm, 80 - 9 * np.sin(np.pi * (mm + 22) / 44)) for mm in np.linspace(-22, 22, 24)]
+    d.line(pts, fill=(52, 34, 36, 255), width=int(2.4 * sy))
+    layer = layer.resize((W, H), Image.LANCZOS)
+    face = np.asarray(layer, float)
+    a = face[..., 3:4] / 255
+    img = img * (1 - a) + face[..., :3] * a
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 TEXTURES = [
@@ -217,6 +377,11 @@ TEXTURES = [
     dict(out='throw-fringe', src=fringe, size=(256, 256), mean=None, quality=88),
     dict(out='backsplash', src=f'{MIRROR}/polyhaven-textures-ceramic/main/rounded_square_tiled_wall/1k/rounded_square_tiled_wall_diff_1k.jpg',
          size=512, mean=(0.0372, 0.0372, 0.0358), quality=80),
+    # the sofa pillows (act 1 and 4), drawn after Chan's photo; the colour is matched live (src/surfaces.js FABRICS)
+    dict(out='pillow-mustard', src=mustard_velvet, size=512, mean=None, quality=84),
+    dict(out='pillow-teal', src=teal_velvet, size=512, mean=None, quality=84),
+    dict(out='mushroom-cap', src=minky_cap, size=(1024, 512), mean=None, quality=84),
+    dict(out='mushroom-stem', src=mushroom_stem, size=(1024, 512), mean=None, quality=84),
     dict(out='counter-stone', src=f'{MIRROR}/polyhaven-textures-stone-2/main/granite_tile_03/1k/granite_tile_03_diff_1k.jpg',
          size=512, mean=(0.0285, 0.0285, 0.0299), quality=80, crop=(40, 40, 470, 470)),
 ]
@@ -236,7 +401,6 @@ def to_srgb(v):
 
 def make(t):
     OUT.mkdir(parents=True, exist_ok=True)
-    size = t['size'] if isinstance(t['size'], tuple) else (t['size'], t['size'])
     if callable(t['src']):
         im = t['src']()
     else:
@@ -251,7 +415,7 @@ def make(t):
         im = big
     if t.get('turn'):   # grain along the other way, to match the drawn texture's
         im = im.transpose(Image.ROTATE_90)
-    im = im.resize(size, Image.LANCZOS)
+    im = im.resize(t['size'] if isinstance(t['size'], tuple) else (t['size'], t['size']), Image.LANCZOS)
     if t['mean'] is None:   # drawn straight to its colours
         im.save(OUT / f"{t['out']}.webp", 'WEBP', quality=t['quality'], method=6)
         return print(t['out'])

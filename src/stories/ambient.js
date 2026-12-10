@@ -708,10 +708,20 @@ story('ambient/act4-has-the-same-lights-and-smoke', {
 });
 
 story('ambient/act2-has-smoke-and-a-flame', {
-  about: "Act 2's bathroom has the candle's and the oil burner's curls and steam over the tub, and one light: the candle's flame.",
+  about: "Act 2's bathroom has the candle's and the oil burner's curls (no steam over the tub), and one light: the candle's flame.",
   act: 2,
   setup() { fresh({ elites: false }); },
   play() { return ok(lightCount() === 1 && !!G().powered?.smoke, { lights: lightCount(), smoke: !!G().powered?.smoke }); },
+});
+
+story('ambient/act2-no-steam-over-the-tub', {
+  about: "Act 2's empty tub has no steam rising over it: its two smoke threads (the candle and the oil burner) are all the stage lists, and none is a steam sheet.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const smoke = G().run.stage.smoke;
+    return ok(smoke.length === 2 && smoke.every((x) => x.kind !== 'steam'), { smoke: smoke.map((x) => x.kind) });
+  },
 });
 
 story('ambient/act3-has-a-light-and-a-plume', {

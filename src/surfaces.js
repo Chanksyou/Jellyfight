@@ -36,6 +36,20 @@ export const SURFACES = [
   // Its fringe is the set dressing's (set-dressing.js buildThrowFringe).
   { name: 'smiley-throw', file: 'smiley-throw.webp', detail: 'cloth',
     match: (mesh, m) => mesh.parent?.name === 'Lounge_chair' && m.map?.image?.width === 400 && m.map.image.height === 500 },
+  // The sofa pillows (act 1 and 4), drawn after Chan's photo of the real ones (tools/textures.py): the mustard and
+  // teal ones crushed velvet with wrinkles (the teal with its wavy marbling and cream piping), the mushroom a red
+  // minky cap with stitched cream spots over a cream corduroy body with a stitched face. The cap already had a
+  // drawn texture; the others had only a colour, so `uv` gives them coordinates (fabricUv below) and the picture
+  // is scaled to the colour they had (the baked light's bounce was worked out with it). `rim` is the strip of
+  // the picture (a share of its width) that the pillow's sides show.
+  { name: 'pillow-mustard', file: 'pillow-mustard.webp', uv: 'face', rim: 30 / 512,
+    match: (mesh, m) => mesh.parent?.name === 'Mustard_pillow' && !m.map },
+  { name: 'pillow-teal', file: 'pillow-teal.webp', uv: 'face', rim: 24 / 512,
+    match: (mesh, m) => mesh.parent?.name === 'Blue_pillow' && !m.map },
+  { name: 'mushroom-cap', file: 'mushroom-cap.webp',
+    match: (mesh, m) => mesh.parent?.name === 'Mushroom_pillow' && m.map?.image?.width === 256 },
+  { name: 'mushroom-stem', file: 'mushroom-stem.webp', uv: 'round',
+    match: (mesh, m) => mesh.parent?.name === 'Mushroom_pillow' && !m.map && !m.userData.noFabric && m.roughness === 1 },
   // Wood veneers (Poly Haven oak_veneer_03, oak_veneer_01, natural_walnut_veneer), each colour-matched
   // to the drawn wood it replaces. The kitchen's and the Media console's are one picture.
   { name: 'veneer-kitchen', file: 'veneer-kitchen.webp', detail: 'wood',
@@ -140,7 +154,7 @@ export async function dressSurfaces(root) {
       const surface = SURFACES.find((s) => s.match(o, m));
       m.userData.detail = detailOf(o, m, surface);
       m.userData.surface = surface?.name || null;
-      if (surface) found.push([surface, m]);
+      if (surface) found.push([surface, m, o]);
     }
   });
   const detailPromise = !uniforms.detailTile.value || detailTileFallback ? picture('detail-grain.png') : null;
@@ -157,9 +171,10 @@ export async function dressSurfaces(root) {
     }
   }
   const copies = new Map();
-  for (const [surface, m] of found) {
+  for (const [surface, m, mesh] of found) {
     const image = await picture(surface.file);
     if (!image) continue;
+    if (surface.uv) { fabricOn(mesh, m, image, surface); continue; }
     const old = m.map, key = `${surface.file}|${old.repeat.x},${old.repeat.y}`;
     if (!copies.has(key)) {
       const t = image.clone();   // (copies share one image and one upload)
@@ -175,6 +190,86 @@ export async function dressSurfaces(root) {
     m.userData.surface = surface.name;
   }
   return found.length;
+}
+
+// A picture on a piece that had only a colour. 'face': a flat cushion (its thin axis the shortest side of its box),
+// the picture spread over its face once, the outer `rim` of it on the sides (a vertex's share of the face's normal
+// slides its coordinate from the picture's inside to its very edge, so the bevel runs into the rim). 'round': a
+// cylinder round y, once round (the picture's middle at +z) and once up. The colour is divided by the picture's
+// average so the pillow keeps the brightness it had.
+function fabricOn(mesh, m, image, surface) {
+  const { uv, rim = 0 } = surface;
+  const g = mesh.geometry;
+  if (!g.attributes.uv) {
+    g.computeBoundingBox();
+    const pos = g.attributes.position, nor = g.attributes.normal, b = g.boundingBox, size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3());
+    const out = new Float32Array(pos.count * 2), P = [0, 0, 0], N = [0, 0, 0];
+    const thin = size.x < size.y ? (size.x < size.z ? 0 : 2) : (size.y < size.z ? 1 : 2), [a, c] = [0, 1, 2].filter((k) => k !== thin);
+    for (let i = 0; i < pos.count; i++) {
+      P[0] = pos.getX(i) - mid.x; P[1] = pos.getY(i) - mid.y; P[2] = pos.getZ(i) - mid.z;
+      if (uv === 'round') {
+        out[2 * i] = Math.atan2(P[0], P[2]) / (2 * Math.PI) + 0.5;
+        out[2 * i + 1] = P[1] / size.y + 0.5;
+      } else {
+        N[0] = nor.getX(i); N[1] = nor.getY(i); N[2] = nor.getZ(i);
+        const k = 1 - 2 * rim * Math.abs(N[thin]);
+        out[2 * i] = 0.5 + (P[a] / [size.x, size.y, size.z][a]) * k;
+        out[2 * i + 1] = 0.5 + (P[c] / [size.x, size.y, size.z][c]) * k;
+      }
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(out, 2));
+    if (uv === 'round') mendSeam(g);
+  }
+  const t = image.clone();
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  const mean = meanLinear(image.image);
+  m.color.setRGB(m.color.r / mean[0], m.color.g / mean[1], m.color.b / mean[2], THREE.LinearSRGBColorSpace);
+  m.map = t;
+  m.userData.surface = surface.name;
+  m.needsUpdate = true;
+}
+
+// a picture's average colour in linear light
+function meanLinear(image) {
+  const S = 32, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const q = c.getContext('2d');
+  q.drawImage(image, 0, 0, S, S);
+  const d = q.getImageData(0, 0, S, S).data, sum = [0, 0, 0], lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += lin(d[i + k] / 255);
+  return sum.map((v) => v / (S * S));
+}
+
+// round a cylinder the coordinate jumps from 1 back to 0 at the back: give each triangle that crosses it its own
+// copies of the low vertices, coordinates a whole turn higher (the picture repeats), so nothing smears across it
+function mendSeam(g) {
+  const uv = g.attributes.uv, idx = g.index;
+  if (!idx) return;
+  const copies = new Map(), add = [], base = g.attributes.position.count;
+  for (let t = 0; t < idx.count; t += 3) {
+    const u = [0, 1, 2].map((k) => uv.getX(idx.getX(t + k)));
+    if (Math.max(...u) - Math.min(...u) <= 0.5) continue;
+    for (let k = 0; k < 3; k++) {
+      if (u[k] >= 0.5) continue;
+      const v = idx.getX(t + k);
+      if (!copies.has(v)) { copies.set(v, base + add.length); add.push(v); }
+      idx.setX(t + k, copies.get(v));
+    }
+  }
+  if (!add.length) return;
+  for (const name of Object.keys(g.attributes)) {
+    const at = g.attributes[name], n = at.itemSize, arr = new at.array.constructor((base + add.length) * n);
+    arr.set(at.array.subarray(0, base * n));
+    add.forEach((v, j) => { for (let k = 0; k < n; k++) arr[(base + j) * n + k] = at.array[v * n + k]; });
+    const out = new THREE.BufferAttribute(arr, n, at.normalized);
+    if (name === 'uv') add.forEach((v, j) => out.setX(base + j, at.getX(v) + 1));
+    g.setAttribute(name, out);
+  }
+  const big = new Uint32Array(idx.array);
+  g.setIndex(new THREE.BufferAttribute(big, 1));
 }
 
 // Synchronous fallback for the grain tile if detail-grain.png has not loaded yet: 256 px, every
