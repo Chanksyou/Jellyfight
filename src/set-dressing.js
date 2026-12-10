@@ -1492,10 +1492,10 @@ function buildTowelBar(box, { baked }) {
 
 // The kitchen blender, a Vitamix 5200 after Chan's photos: a black base with a sloped glossy front (two rocker switches
 // round a speed dial, a silver strip, vent slots under it), a dark collar, a tall clear tapered jar (square-ish, with
-// measuring ticks and a pour spout), a black lid with a clear plug, and a black handle on its right side. Drawn at 0.85
+// measuring ticks and a pour spout), a black lid with a clear plug, and a black handle on its right side. Drawn at 0.8
 // of real size so it fits the counter bay (the baked blender's box); no brand lettering. Two draws: black plastic and the jar.
 function buildBlender(box) {
-  const S = 0.85, cx = box.max.x - 0.005 - 0.1175 * S, cz = (box.min.z + box.max.z) / 2, y0 = box.min.y;
+  const S = 0.8, cx = box.max.x - 0.005 - 0.1175 * S, cz = (box.min.z + box.max.z) / 2 + 0.04, y0 = box.min.y;   // pushed to the fridge side: the Kettle Elite's attacks pass the other
   // built in real metres with the front at +x and the handle side at -z, then scaled and turned to face -x
   const BASE_TOP = 0.178, TILT = 0.2;
   const lean = (geo, x, y, z) => geo.rotateZ(TILT).translate(x, y, z);   // the sloped front panel's parts lean back with it
@@ -1524,8 +1524,8 @@ function buildBlender(box) {
     bx(0.03, 0.012, 0.03, 0, 0.465, -0.088, 0x242529),                                               // the lid's latch
   ];
   // the handle, on the right side (-z here): arm in, a grip down, arm back in
-  plastic.push(rb(0.024, 0.017, 0.056, 0.006, 0, 0.405, -0.108, 0x17181a), rb(0.024, 0.017, 0.056, 0.006, 0, 0.285, -0.108, 0x17181a),
-    rb(0.026, 0.14, 0.018, 0.007, 0, 0.345, -0.132, 0x17181a));
+  plastic.push(rb(0.024, 0.017, 0.044, 0.006, 0, 0.405, -0.1, 0x17181a), rb(0.024, 0.017, 0.044, 0.006, 0, 0.285, -0.1, 0x17181a),
+    rb(0.026, 0.14, 0.018, 0.007, 0, 0.345, -0.115, 0x17181a));
   // two rocker switches either side of the dial (left: high / variable, right: on / off), each tipped a little
   for (const [z, tip] of [[0.07, 0.35], [-0.07, -0.35]]) plastic.push(paint(lean(new RoundedBoxGeometry(0.02, 0.032, 0.026, 1, 0.006).rotateZ(tip), 0.1265, 0.128, z), 0x101012));
   // measuring ticks up the front of the jar, on the left
