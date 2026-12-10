@@ -155,13 +155,13 @@ export class BugNav {
     const fa = L.floor[a], fb = L.floor[b];
     if (Number.isNaN(fb) || Math.abs(fa - fb) > CLIMB) return;
     const x = L.x0 + (a % L.nx + 0.5) * CELL, z = L.z0 + (((a / L.nx) | 0) + 0.5) * CELL;
-    // widest first: a wide body that passes means every narrower one does (it fits inside it, along the same line)
-    for (let s = SIZES.length - 1; s >= 0; s--) {
+    // narrowest first, each size swept for itself: a body wider than one that is stopped is stopped too, but "the wide one
+    // passed so the narrow one does" doesn't always hold (under a range's toe-kick a wide ball can start behind a one-sided
+    // surface that stops a narrow one)
+    for (let s = 0; s < SIZES.length; s++) {
       const r = SIZES[s];
-      if (!this.world.sweepSphere(_c.set(x, fa + r + LIFT, z), _d.set(dx, fb - fa, dz), r, _hit)) {
-        for (let t = s; t >= 0; t--) L.pass[t][a] |= bit;
-        return;
-      }
+      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT, z), _d.set(dx, fb - fa, dz), r, _hit)) return;
+      L.pass[s][a] |= bit;
     }
   }
 
