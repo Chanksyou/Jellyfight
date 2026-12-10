@@ -228,6 +228,30 @@ for (const act of [1, 2, 3, 4]) {
   });
 }
 
+// Chan: the sofa pillows read as flat single colours; the real ones are crushed velvet, a marbled teal with cream piping, and a minky plush mushroom
+for (const act of [1, 4]) story(`dressing/sofa-pillows-are-fabric${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s sofa pillows wear fabric pictures, not flat colours: the teal pillow a velvet with wavy marbling and a cream piping rim${act === 1 ? ', the mustard pillow a crushed velvet' : ''}, the mushroom a red minky cap with stitched spots over a ribbed cream body with a stitched face. Each has texture coordinates for every vertex (also after the soft dents subdivide it), keeps its brightness, and is still a soft piece.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+    const bodies = (name) => { const r = []; app.getObjectByName(name)?.traverse((m) => { if (m.isMesh && m.material.map && m.geometry.attributes.uv && m.geometry.attributes.uv.count > 4) r.push(m); }); return r; };
+    const wear = (name, ...pictures) => {
+      const ms = bodies(name), good = ms.length >= pictures.length && ms.every((m, i) => {
+        const uv = m.geometry.attributes.uv, pos = m.geometry.attributes.position, c = m.material.color;
+        let lo = 1e9, hi = -1e9;
+        for (let k = 0; k < uv.count; k++) { lo = Math.min(lo, uv.getX(k), uv.getY(k)); hi = Math.max(hi, uv.getX(k), uv.getY(k)); }
+        return uv.count === pos.count && lo > -0.01 && hi < 2.01 && m.material.map.image.width >= 512 && Math.max(c.r, c.g, c.b) > 0;
+      });
+      out[name] = ms.length;
+      return good;
+    };
+    const teal = wear('Blue_pillow', 1), mush = wear('Mushroom_pillow', 1, 1), mustard = act === 4 || wear('Mustard_pillow', 1);
+    const soft = ['Blue_pillow', 'Mushroom_pillow'].every((n) => !!app.getObjectByName(n)?.children.some((m) => m.isMesh && m.geometry.attributes.ambient));
+    return ok(teal && mush && mustard && soft, { ...out, teal, mush, mustard, soft });
+  },
+});
+
 // Chan's photos of the coffee table (a West Elm Marcio): a glass top square to a walnut base of side frames and a V trough
 for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s coffee table is the one in Chan's photos: a rounded glass top lying square to the base (as long as the base along x) with a green edge, over a walnut-veneered base (side frames of beam, V board and leg, a V trough between them). It is at most 3,000 triangles in 2 draws, its top is at the old height, the book stack lies on the glass's left end (the jelly can stand on both), and the old baked top, shelf and frame are hidden and not solid.`,
