@@ -1559,6 +1559,110 @@ function buildBlender(box) {
   return g;
 }
 
+// Shoes lined up by the front door, on the floor just inside it between the fluted sideboard and the gear against the
+// end wall (Chan: two or three pairs of really realistic shoes): white sneakers, tan lace-up boots, blue slides,
+// toes to the end wall and a little careless. Built on the gear's baked piece, which stays as it is. One draw.
+// A shoe is made in metres with the heel at x 0 and the toe at +x: a rounded sole slab, an upper lofted over it
+// (low at the toe, higher to the heel), laces, a dark opening, and for boots a shaft and a heel block.
+function buildEntryShoes(box, { baked }) {
+  keepBaked(baked, () => false);
+  const L = 0.29, W = 0.047;
+  const width = (u) => {   // half width along the foot (0 heel to 1 toe): round heel, widest at the ball, round toe
+    if (u < 0.16) return W * 0.72 * Math.sqrt(Math.max(0, 1 - ((0.16 - u) / 0.16) ** 2)) + 0.002;
+    if (u < 0.7) { const k = (u - 0.16) / 0.54; return W * (0.72 + 0.28 * k * k * (3 - 2 * k)); }
+    return W * Math.sqrt(Math.max(0, 1 - ((u - 0.7) / 0.3) ** 2));
+  };
+  const SOLE = 0.026;
+  const sole = (hex, h = SOLE, grow = 0) => {
+    const sh = new THREE.Shape(), pts = [];
+    for (let i = 0; i <= 9; i++) pts.push([L * i / 9, width(i / 9) + grow]);
+    for (let i = 8; i >= 1; i--) pts.push([L * i / 9, -width(i / 9) - grow]);
+    pts.forEach(([x, z], i) => (i ? sh.lineTo(x, z) : sh.moveTo(x, z)));
+    return paint(new THREE.ExtrudeGeometry(sh, { depth: h - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 1 })
+      .rotateX(Math.PI / 2).translate(0, h - 0.003, 0), hex);   // lies flat, its underside on the floor
+  };
+  // an upper lofted over the sole: height(u) over the sole at each station, colour(u, side) per vertex
+  const upper = (hf, colour, hole = null, st = 10, sg = 8) => {
+    const pos = [], col = [], idx = [], c = new THREE.Color();
+    for (let i = 0; i <= st; i++) {
+      const u = i / st, w = width(u) * 0.93, h = hf(u);
+      for (let j = 0; j <= sg; j++) {
+        const a = j / sg * Math.PI, side = Math.cos(a);   // across the foot, over the top
+        pos.push(L * u, SOLE + h * Math.sin(a) ** 0.8 * (i === 0 || i === st ? 0.6 : 1), w * side);
+        c.set(colour(u, Math.sin(a), side)); col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < st; i++) for (let j = 0; j < sg; j++) {
+      if (hole && i >= hole[0] && i < hole[1] && j >= hole[2] && j < hole[3]) continue;   // the foot opening
+      const a = i * (sg + 1) + j, b = a + 1, d = a + sg + 1, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+    g.setIndex(idx);
+    const out = g.toNonIndexed();
+    out.computeVertexNormals();
+    return out;
+  };
+  const laces = (hex, from, to, hf, n = 4) => {   // short bars across the instep, from u=from to u=to
+    const out = [];
+    for (let i = 0; i < n; i++) { const u = from + (to - from) * i / (n - 1); out.push(paint(new THREE.BoxGeometry(0.007, 0.0035, 0.05).rotateX(0.08).translate(L * u, SOLE + hf(u) + 0.002, 0), hex)); }
+    return out;
+  };
+  const opening = (u, h, hex) => paint(new THREE.CylinderGeometry(0.036, 0.04, 0.003, 10).translate(L * u, SOLE + h, 0), hex);
+  const shoes = {
+    sneaker() {
+      const hf = (u) => 0.036 + 0.052 * Math.sin(Math.PI * Math.min(1, u * 1.12)) ** 1.2 * (1 - u * 0.3) + (u < 0.3 ? 0.014 : 0);
+      return [sole(0xf0eee8, 0.03),
+        upper(hf, (u, top, side) => (u > 0.84 ? 0xe0ddd4 : u < 0.1 ? 0x2f5d8a : (Math.abs(side) > 0.6 && u > 0.3 && u < 0.64 ? 0x2f5d8a : 0xeeebe4)), [1, 3, 2, 6]),
+        paint(new THREE.TorusGeometry(0.033, 0.0075, 4, 10).rotateX(Math.PI / 2).scale(1.05, 1, 0.92).translate(L * 0.2, SOLE + hf(0.2) * 0.985, 0), 0x2b2d31),   // the padded collar
+        paint(new THREE.CylinderGeometry(0.028, 0.026, 0.002, 10).translate(L * 0.2, SOLE + 0.04, 0), 0x16181b),                                      // the dark inside
+        paint(new RoundedBoxGeometry(0.075, 0.005, 0.04, 1, 0.002).rotateZ(-0.32).translate(L * 0.37, SOLE + hf(0.37) + 0.012, 0), 0xf4f2ec),   // the tongue
+        ...laces(0xf6f4ee, 0.46, 0.7, hf, 3),
+        paint(new THREE.BoxGeometry(0.012, 0.02, 0.03).translate(0.004, SOLE + 0.056, 0), 0x2f5d8a)];   // the heel tab
+    },
+    boot() {
+      const hf = (u) => 0.045 + 0.04 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.1 + (u < 0.3 ? 0.012 : 0);
+      const shaft = [];
+      shaft.push(paint(new THREE.CylinderGeometry(0.042, 0.045, 0.14, 12, 1, true).scale(1.12, 1, 0.9).translate(L * 0.2, SOLE + 0.14, 0), 0x7b4a28));
+      return [sole(0x1b1b1d, SOLE + 0.004),
+        upper(hf, (u) => (u > 0.8 ? 0x68401f : 0x7b4a28)),
+        ...shaft, opening(0.2, 0.205, 0x1f1612), paint(new THREE.TorusGeometry(0.037, 0.003, 4, 12).rotateX(Math.PI / 2).scale(1.12, 1, 0.9).translate(L * 0.2, SOLE + 0.254, 0), 0x3a2414),
+        ...laces(0xe2d8c0, 0.4, 0.62, hf, 3),
+        paint(new RoundedBoxGeometry(0.055, 0.03, 0.074, 1, 0.006).translate(0.035, 0.015, 0), 0x251810)];   // the heel block
+    },
+    slide() {
+      const strap = [];
+      for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; strap.push([Math.cos(a) * 0.048, Math.sin(a) * 0.036]); }
+      const band = new THREE.BufferGeometry(), pos = [], idx = [];
+      for (const dx of [0, 0.075]) for (const [z, y] of strap) pos.push(L * 0.54 + dx - 0.035, 0.012 + y + 0.012, z);
+      for (let i = 0; i < 8; i++) { const a = i, b = i + 1, c = i + 9, d = i + 10; idx.push(a, b, c, b, d, c); }
+      band.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      band.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+      band.setIndex(idx);
+      const b = paint(band.toNonIndexed(), 0x4f95d6);
+      b.computeVertexNormals();
+      return [sole(0xe8e8e3, 0.014), paint(sole(0x3a3d43, 0.012).translate(0, 0.012, 0), 0x3a3d43), b];
+    },
+  };
+  // [kind, x (across), yaw of the pair, z along], each pair: two shoes a little apart and not quite alike
+  const pairs = [['sneaker', 3.43, 0.12, 8.16], ['boot', 3.12, -0.07, 8.14], ['slide', 2.8, 0.05, 8.2]];
+  const parts = [], floor = box.min.y + 0.001;
+  pairs.forEach(([kind, x, yaw, z], pi) => {
+    for (const side of [-1, 1]) {
+      const geos = shoes[kind]();
+      const sh = merge(geos), tweak = side * (0.03 + pi * 0.01);
+      sh.translate(-L / 2, 0, 0).rotateY(-Math.PI / 2 + yaw + tweak * (side > 0 ? 1.6 : 0.5)).translate(x + side * 0.06, floor, z + L / 2 + (side > 0 ? 0.025 : 0));
+      parts.push(sh);
+    }
+  });
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.62, side: THREE.DoubleSide })));
+  return g;
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -1590,6 +1694,7 @@ const BUILDERS = [
   ['Bottle sterilizer', buildSterilizer],
   ['Humidifier', buildHumidifier],
   ['Blender', buildBlender],
+  ['Gear by the end wall', buildEntryShoes],   // the entry's baked clutter stays; the shoes stand in front of it
   ['Spice carousel', gone],         // act 1 (and 4): the silver stack of cans beside the blender, which read as nothing (Chan)
   ['Gold ring', gone],              // act 2: a wooden-looking ring stuck through the sterilizer
   ['Washcloths', gone],             // act 2: flat blobs beside the sterilizer

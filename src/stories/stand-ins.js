@@ -248,3 +248,27 @@ for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 
       { ...t, h: +h.toFixed(3), inBay, fades, oldHidden: hiddenAndSoft(old), cansHidden: hiddenAndSoft(cans) });
   },
 });
+
+// Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, between the fluted sideboard and the gear
+for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor just inside the front door between the fluted sideboard and the gear by the end wall: one draw, at most 3,000 triangles, each shoe about 29 cm long, none inside the sideboard or the gear, solid enough that the jelly can stand on one. The baked gear stays shown.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const gear = app.children.find((o) => o.name === 'Gear_by_the_end_wall'), made = standIns().find((o) => o.name === 'Gear_by_the_end_wall');
+    const side = app.children.find((o) => o.name === 'Fluted_sideboard');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3();
+    const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3(), gb = gear ? new THREE.Box3().setFromObject(gear, true) : new THREE.Box3();
+    gb.min.y = 0;
+    const gearMeshes = []; gear?.traverse((m) => { if (m.isMesh && m.visible) gearMeshes.push(m); });
+    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < gb.min.z + 0.01 && b.max.x < 3.64;
+    const c = b.getCenter(V());
+    tp(c.x, 0.05, c.z - 0.5); step(2);   // the world checks what's near the jelly
+    const top = run.world.cast(V(c.x - 0.31, 1, c.z + 0.1), V(0, -1, 0), 2)?.point.y ?? -1;
+    const len = b.max.z - b.min.z;
+    return ok(!!gear && !!made && gearMeshes.length > 0 && t.n > 0 && t.n <= 3000 && t.draws === 1 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.7,
+      { ...t, clear, len: +len.toFixed(3), shown: gearMeshes.length, topAt: +top.toFixed(3), box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
+  },
+});
