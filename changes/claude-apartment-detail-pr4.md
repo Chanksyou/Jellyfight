@@ -1,0 +1,1 @@
+rebuilds the bathroom's bottle sterilizer (a white base with a dial, buttons and a lit dot, three bottles in a frosted chamber, a blue see-through lid with a handle) and the nursery humidifier (a lit base, a see-through tank showing its water, a shoulder up to the mist cap) in full detail, and clears the stray ring and washcloth blobs that stood by the sterilizer.
