@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v914 rebuilds Act 3's changing dresser (carved flutes, gold pulls, a quilted pad with rolled sides), the checkered vanity chair (one curved woven shell with arms) and the diaper pail corner (sage pail with a lid and pedal, a rolled yoga mat; the black bag is gone) in full detail, adds slats to the air purifier, and gives every detailed stand-in the room's shadows, light and grain so they no longer look flat.
+
 v913 adds the Great White One to the Deep End's Bad Night (rank 3, 3 Depth): it dives 5 times in place of 4 and keeps up to 8 pools in place of 6, with every Warning as in the plain fight.
 
 v912 adds the Clog to the Deep End's Bad Night (rank 2, 2 Depth): it leaps 4 times in place of 3 and combs 4 waves of hair in place of 3, with every Warning and windup as in the plain fight.
