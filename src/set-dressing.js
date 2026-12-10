@@ -1456,35 +1456,49 @@ function buildTowelBar(box, { baked }) {
 }
 
 
-// A plant's two meshes: its stems, pots and soil in one draw, its leaves (glossy, double-sided) in another
-function plantMeshes(solid, leaf, { solidRough = 0.55, leafRough = 0.38 } = {}) {
+// A plant in one draw: pot, soil, stems and leaves merged (indexed, so the vertices stay shared), one glossy double-sided material.
+// Each vertex gets its sway weight (the `ambient` attribute the room's wind reads, ambient.js sway): 0 for the rigid parts (a geometry
+// flagged `userData.rigid`: pot, saucer, soil, ledge, a ceramic body), and for the rest the height above the plant's lowest stem point, or, for a
+// vine hanging from a point (`anchor`), how far along it the vertex is from there (`reach` m), so the tips move most.
+function plantMeshes(solid, leaf, { rough = 0.4, anchor = null, reach = 0.5 } = {}) {
+  const all = [...solid, ...leaf], v = new THREE.Vector3();
+  let lo = Infinity, hi = -Infinity;
+  for (const g of all) if (!g.userData.rigid) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { lo = Math.min(lo, pos.getY(i)); hi = Math.max(hi, pos.getY(i)); } }
+  for (const g of all) {
+    const pos = g.attributes.position, a = new Float32Array(pos.count * 2);
+    if (!g.userData.rigid) for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      a[2 * i] = Math.min(1, Math.max(0, anchor ? v.distanceTo(anchor) / reach : (v.y - lo) / Math.max(0.01, hi - lo)));
+    }
+    g.setAttribute('ambient', new THREE.BufferAttribute(a, 2));
+  }
   const g = new THREE.Group();
-  if (solid.length) g.add(new THREE.Mesh(mergeParts(solid), std({ roughness: solidRough })));
-  if (leaf.length) g.add(new THREE.Mesh(mergeParts(leaf), std({ roughness: leafRough, side: THREE.DoubleSide })));
+  g.add(new THREE.Mesh(mergeParts(all), std({ roughness: rough, side: THREE.DoubleSide })));
   return g;
 }
+const rigid = (geo) => { geo.userData.rigid = true; return geo; };
 
 // The Pilea (Chinese money plant) on the console: a glazed cream pot with a rolled rim on a saucer, a short woody stem and
-// two dozen round coin leaves on long arching stalks, each stalk joining its leaf a little off centre on the underside, the leaves
+// twenty round coin leaves on long arching stalks, each stalk joining its leaf a little off centre on the underside, the leaves
 // cupped and tilted toward the light, small new ones near the middle. Stands where the baked pot stood (its first mesh).
 function buildPilea(box, { baked }) {
   const pb = new THREE.Box3().setFromObject(baked.children.find((c) => c.isMesh)), c = pb.getCenter(new THREE.Vector3());
   const R = (pb.max.x - pb.min.x) / 2, k = R / 0.06, H = (pb.max.y - pb.min.y), { rnd, rr } = rng(77);
   const solid = [], leaf = [], P = ([r, y]) => [r * k, y * k];
-  solid.push(lathe([[0, 0], [0.07, 0], [0.078, 0.003], [0.092, 0.011], [0.094, 0.016], [0.09, 0.017], [0.085, 0.012], [0.07, 0.006], [0, 0.006]].map(P), '#d9d3c6', 28));
-  solid.push(lathe([[0, 0.006], [0.044, 0.006], [0.05, 0.012], [0.055, 0.03], [0.061, 0.07], [0.064, 0.082], [0.066, 0.088], [0.063, 0.092], [0.058, 0.09], [0.056, 0.082], [0.054, 0.07], [0, 0.07]].map(P), '#ece6da', 28));
+  solid.push(rigid(lathe([[0, 0], [0.07, 0], [0.078, 0.003], [0.092, 0.011], [0.094, 0.016], [0.09, 0.017], [0.085, 0.012], [0.07, 0.006], [0, 0.006]].map(P), '#d9d3c6', 20)));
+  solid.push(rigid(lathe([[0, 0.006], [0.044, 0.006], [0.05, 0.012], [0.055, 0.03], [0.061, 0.07], [0.064, 0.082], [0.066, 0.088], [0.063, 0.092], [0.058, 0.09], [0.056, 0.082], [0.054, 0.07], [0, 0.07]].map(P), '#ece6da', 20)));
   const soilY = 0.075 * k;
-  solid.push(lathe([[0, soilY + 0.006], [0.03, soilY + 0.004], [0.056, soilY], [0.056, soilY - 0.02], [0, soilY - 0.02]].map(([r, y]) => [r * k, y]), '#2d231b', 20));
+  solid.push(rigid(lathe([[0, soilY + 0.006], [0.03, soilY + 0.004], [0.056, soilY], [0.056, soilY - 0.02], [0, soilY - 0.02]].map(([r, y]) => [r * k, y]), '#2d231b', 14)));
   const stemTop = new THREE.Vector3(0, soilY + 0.05, 0);
-  solid.push(tube([V(0, soilY - 0.01, 0), V(0.004, soilY + 0.02, 0.002), stemTop], (t) => 0.0042 - 0.001 * t, () => '#7b6a50', 6));
-  const n = 24;
+  solid.push(tube([V(0, soilY - 0.01, 0), V(0.004, soilY + 0.02, 0.002), stemTop], (t) => 0.0042 - 0.001 * t, () => '#7b6a50', 5));
+  const n = 20;
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4 + rr(-0.3, 0.3), young = i > 16, L = young ? rr(0.035, 0.06) : rr(0.06, 0.12) * (1 - 0.15 * (i % 3) / 3);
+    const a = i * 2.4 + rr(-0.3, 0.3), young = i > 14, L = young ? rr(0.035, 0.06) : rr(0.06, 0.12) * (1 - 0.15 * (i % 3) / 3);
     const out = V(Math.cos(a), 0, Math.sin(a)), start = stemTop.clone().add(V(0, young ? 0.0 : -0.01 * (i % 3), 0));
     const p1 = start.clone().addScaledVector(out, L * 0.3).add(V(0, L * (young ? 0.8 : 0.95), 0)),
       p2 = start.clone().addScaledVector(out, L * (young ? 0.55 : 0.95)).add(V(0, L * (young ? 0.8 : rr(0.35, 0.6)), 0));
     const curve = new THREE.QuadraticBezierCurve3(start, p1, p2);
-    solid.push(tube(curve.getPoints(9), (t) => 0.0016 - 0.0004 * t, (t) => new THREE.Color('#85a24e').lerp(new THREE.Color('#9b9a55'), t), 5));
+    solid.push(tube(curve.getPoints(5), (t) => 0.0016 - 0.0004 * t, (t) => new THREE.Color('#85a24e').lerp(new THREE.Color('#9b9a55'), t), 4));
     const r = (young ? rr(0.012, 0.018) : rr(0.024, 0.038)) * k;
     const norm = V(out.x * rr(0.1, 0.45), 1, out.z * rr(0.1, 0.45)).normalize();
     const along = V(Math.cos(a + 1.5), 0.2, Math.sin(a + 1.5)).projectOnPlane(norm).normalize();
@@ -1492,7 +1506,7 @@ function buildPilea(box, { baked }) {
     const g = coinLeaf(r, rr(0.1, 0.24), tint, i + 1);
     leaf.push(placeLeaf(g, p2.clone().addScaledVector(norm, 0.002).addScaledVector(along, r * 0.16), along, norm));
   }
-  const g = plantMeshes(solid, leaf, { solidRough: 0.5, leafRough: 0.36 });
+  const g = plantMeshes(solid, leaf, { rough: 0.4 });
   g.position.set(c.x, pb.min.y, c.z);
   return g;
 }
@@ -1504,10 +1518,10 @@ function buildBananaPlanter(box, { baked }) {
   const body = new THREE.Box3().setFromObject(baked.children[0]), cx = (body.min.x + body.max.x) / 2, cz = (body.min.z + body.max.z) / 2;
   const R = 0.041, HALF = (body.max.z - body.min.z) / 2, { rr } = rng(5);
   const pts = [];   // the centre line in the plane x = 0, along z, ends lifted into the smile
-  const N = 36, rise = 0.158, yAt = (s) => R * 0.98 + rise * Math.pow(Math.abs(s) / HALF, 2.1) * (s > 0 ? 1.06 : 0.92);
+  const N = 24, rise = 0.158, yAt = (s) => R * 0.98 + rise * Math.pow(Math.abs(s) / HALF, 2.1) * (s > 0 ? 1.06 : 0.92);
   for (let i = 0; i <= N; i++) { const s = -HALF + (2 * HALF * i) / N; pts.push(V(0, yAt(s), s)); }
   const solid = [], leaf = [];
-  const RING = 20, ridge = (th) => 1 + 0.07 * Math.cos(5 * th + 0.4);
+  const RING = 15, ridge = (th) => 1 + 0.07 * Math.cos(5 * th + 0.4);
   // the body: a rounded five-ridged section along the curve, thinner toward both ends
   const prof = (t) => R * (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.96 + 0.02)))) * (t > 0.88 ? 1 - 0.0 : 1);
   const bodyGeo = (() => {
@@ -1529,21 +1543,20 @@ function buildBananaPlanter(box, { baked }) {
     g.computeVertexNormals();
     return g;
   })();
-  // ceramic body glossier than the rest
-  const glaze = new THREE.Mesh(bodyGeo, std({ roughness: 0.22 }));
+  solid.push(rigid(bodyGeo));
   // the blossom tip (-z end): a dark brown nub on a collar; the stalk end (+z): a brown collar with a mouth
   const tipEnd = pts[0], tipDir = pts[1].clone().sub(pts[0]).normalize();
-  solid.push(clean(new THREE.SphereGeometry(0.014, 12, 8).scale(1, 1, 1.1).translate(tipEnd.x, tipEnd.y, tipEnd.z).translate(-tipDir.x * 0.004, -tipDir.y * 0.004, -tipDir.z * 0.004), '#3a2a1c'));
+  solid.push(rigid(clean(new THREE.SphereGeometry(0.014, 12, 8).scale(1, 1, 1.1).translate(tipEnd.x, tipEnd.y, tipEnd.z).translate(-tipDir.x * 0.004, -tipDir.y * 0.004, -tipDir.z * 0.004), '#3a2a1c')));
   const endP = pts[N], endDir = pts[N].clone().sub(pts[N - 1]).normalize();
   const collarPts = [0, 1, 2, 3].map((i) => endP.clone().addScaledVector(endDir, -0.012 + i * 0.012));
-  solid.push(tube(collarPts, (t) => prof(1) * (1.02 + 0.12 * t), () => '#6a4a2a', 18));
+  solid.push(rigid(tube(collarPts, (t) => prof(1) * (1.02 + 0.12 * t), () => '#6a4a2a', 15)));
   // the mouth: an inner wall going back into the collar and the soil face
   const inner = tube([endP.clone().addScaledVector(endDir, 0.024), endP.clone().addScaledVector(endDir, -0.012)], () => prof(1) * 0.8, () => '#3c2a1a', 18);
   inner.index.array.reverse();
   inner.computeVertexNormals();
-  solid.push(inner);
+  solid.push(rigid(inner));
   const soilC = endP.clone().addScaledVector(endDir, 0.005);
-  solid.push(clean(new THREE.CircleGeometry(prof(1) * 0.8, 18).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), endDir)).translate(soilC.x, soilC.y, soilC.z), '#2d231b'));
+  solid.push(rigid(clean(new THREE.CircleGeometry(prof(1) * 0.8, 18).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), endDir)).translate(soilC.x, soilC.y, soilC.z), '#2d231b')));
   // the pothos cutting: a few stems up out of the mouth, vines arching over the lip and trailing out and down onto the sideboard
   const up = V(0, 1, 0), side = V(1, 0, 0), m = soilC.clone();
   const lip = (a, b, c) => m.clone().addScaledVector(endDir, a).addScaledVector(up, b).addScaledVector(side, c);
@@ -1561,8 +1574,7 @@ function buildBananaPlanter(box, { baked }) {
     const v = pothosVine(p, { count: i < 3 ? 9 : 4, size: i < 3 ? 0.07 : 0.06, tint: '#2c6a27', variegation: '#d6cc5e', radius: 0.0027, seed: 11 + i * 5 });
     solid.push(...v.solid); leaf.push(...v.leaf);
   });
-  const g = plantMeshes(solid, leaf, { solidRough: 0.5, leafRough: 0.36 });
-  g.add(glaze);
+  const g = plantMeshes(solid, leaf, { rough: 0.35, anchor: soilC, reach: 0.35 });
   g.position.set(cx, box.min.y + 0.002, cz);
   return g;
 }
@@ -1573,7 +1585,7 @@ function buildBananaPlanter(box, { baked }) {
 // The rubber plant: a real Ficus in a ceramic pot on a saucer.
 function buildRubberPlant() {
   const { solid, leaf } = rubberPlantParts();
-  return plantMeshes(solid, leaf, { solidRough: 0.6, leafRough: 0.3 });
+  return plantMeshes(solid, leaf, { rough: 0.4 });
 }
 
 // The marble-pot snake plant keeps its baked leaves (and their light); its low-poly pot, saucer and soil are replaced by a drawn terracotta
@@ -1588,7 +1600,7 @@ function buildSnakePot(box, { baked }) {
   foot.divideScalar(n);
   for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(solid.matrix); if (v.y < 0.005) rMax = Math.max(rMax, Math.hypot(v.x - foot.x, v.z - foot.z)); }
   const { geos } = potSet(rMax / 0.238, top / 0.286, { pot: '#b4694b', saucer: '#8e5439', soil: '#2d231b' }, 9);
-  const g = plantMeshes(geos.map((x) => x.translate(foot.x, 0, foot.z)), [], { solidRough: 0.8 });
+  const g = plantMeshes(geos.map((x) => rigid(x.translate(foot.x, 0, foot.z))), [], { rough: 0.8 });
   return g;
 }
 
@@ -1608,7 +1620,7 @@ function buildTankPothos() {
     solid.push(...v.solid); leaf.push(...v.leaf);
   });
   void rimY;
-  return plantMeshes(solid, leaf, { solidRough: 0.45, leafRough: 0.36 });
+  return plantMeshes(solid, leaf, { rough: 0.4 });
 }
 
 
@@ -1627,11 +1639,11 @@ function buildShelfPothos(box, { baked }) {
   });
   const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, y0 = box.min.y, front = box.min.z - 0.045;
   const solid = [], leaf = [];
-  solid.push(lathe([[0, 0], [0.062, 0], [0.068, 0.004], [0.069, 0.034], [0, 0.036]], '#161618', 24).translate(cx, y0, cz));
-  solid.push(lathe([[0, 0.034], [0.056, 0.034], [0.064, 0.04], [0.071, 0.08], [0.075, 0.115], [0.077, 0.121], [0.073, 0.123], [0.068, 0.12], [0.066, 0.112], [0, 0.112]], '#f1efea', 28).translate(cx, y0, cz));
-  solid.push(lathe([[0, 0.112], [0.066, 0.108], [0.066, 0.09], [0, 0.09]], '#2d231b', 20).translate(cx, y0 + 0.0, cz));
-  solid.push(clean(new RoundedBoxGeometry(0.3, 0.016, 0.25, 2, 0.004).translate(cx, y0 - 0.008, cz), '#4a2e1a'));
-  for (const sx of [-0.1, 0.1]) solid.push(clean(new THREE.BoxGeometry(0.012, 0.07, 0.012).translate(cx + sx, y0 - 0.05, cz + 0.1), '#141416'));
+  solid.push(rigid(lathe([[0, 0], [0.062, 0], [0.068, 0.004], [0.069, 0.034], [0, 0.036]], '#161618', 24).translate(cx, y0, cz)));
+  solid.push(rigid(lathe([[0, 0.034], [0.056, 0.034], [0.064, 0.04], [0.071, 0.08], [0.075, 0.115], [0.077, 0.121], [0.073, 0.123], [0.068, 0.12], [0.066, 0.112], [0, 0.112]], '#f1efea', 28).translate(cx, y0, cz)));
+  solid.push(rigid(lathe([[0, 0.112], [0.066, 0.108], [0.066, 0.09], [0, 0.09]], '#2d231b', 20).translate(cx, y0 + 0.0, cz)));
+  solid.push(rigid(clean(new RoundedBoxGeometry(0.3, 0.016, 0.25, 2, 0.004).translate(cx, y0 - 0.008, cz), '#4a2e1a')));
+  for (const sx of [-0.1, 0.1]) solid.push(rigid(clean(new THREE.BoxGeometry(0.012, 0.07, 0.012).translate(cx + sx, y0 - 0.05, cz + 0.1), '#141416')));
   const top = y0 + 0.12;
   const W = (dx, y, z) => V(cx + dx, y, z);
   const vines = [
@@ -1648,7 +1660,7 @@ function buildShelfPothos(box, { baked }) {
     const v = pothosVine(pts, { count: i < 4 ? 13 : 4, size: i < 4 ? 0.07 : 0.055, tint: '#2f6e2a', variegation: '#d8ce60', radius: 0.0026, seed: 90 + i * 7 });
     solid.push(...v.solid); leaf.push(...v.leaf);
   });
-  const g = plantMeshes(solid, leaf, { solidRough: 0.45, leafRough: 0.36 });
+  const g = plantMeshes(solid, leaf, { rough: 0.4, anchor: V(cx, top, cz), reach: 0.6 });
   g.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });
   return g;
 }
@@ -1703,6 +1715,9 @@ const BUILDERS = [
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
 export const DRESSED = BUILDERS.filter(([, , o]) => !o?.prop).map(([name]) => THREE.PropertyBinding.sanitizeNodeName(name));
+
+// the library props that have a stand-in (the layout editor can't copy a placed one: the copy would be the blocky prop)
+export const DRESSED_PROPS = BUILDERS.filter(([, , o]) => o?.prop).map(([name]) => name);
 
 // Hide each baked piece we have a builder for and put the detailed one in its place.
 // Call after the layout is applied and before the collision world is built (boot:

@@ -43,8 +43,8 @@ function leafGrid(rows, cols, fn, tint, variegation) {
 
 // A pothos leaf: heart-shaped, the notch at the stalk (the origin), the point up +y, the face up +z. variegation (a hex) paints cream-gold splashes.
 export function heartLeaf(len, wid, cup, droop, tint, variegation, seed = 1) {
-  const COLS = [-1, -0.6, -0.25, 0, 0.25, 0.6, 1], ph = seed * 7.3;
-  return leafGrid(7, COLS, (u, v) => {
+  const COLS = [-1, -0.5, 0, 0.5, 1], ph = seed * 7.3;
+  return leafGrid(5, COLS, (u, v) => {
     const t = 0.1 + 0.9 * u;
     const half = (wid / 2) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.62))), 0.75) * (u < 0.04 ? 0.8 : 1) * (u > 0.96 ? 0.35 : 1);
     const lobe = 0.2 * len * Math.pow(Math.abs(v), 1.4) * (1 - smooth(0, 0.42, u));   // the two rounded lobes hang below the notch
@@ -59,7 +59,7 @@ export function heartLeaf(len, wid, cup, droop, tint, variegation, seed = 1) {
 
 // A Pilea leaf: a round coin, cupped a little, with a dimple where the stalk joins its underside (peltate), at the origin, face up +z.
 export function coinLeaf(radius, cup, tint, seed = 1) {
-  const RINGS = 4, SEG = 14, pos = [], col = [], idx = [], base = new THREE.Color(tint), c = new THREE.Color();
+  const RINGS = 2, SEG = 12, pos = [], col = [], idx = [], base = new THREE.Color(tint), c = new THREE.Color();
   for (let r = 0; r <= RINGS; r++) for (let s = 0; s < (r ? SEG : 1); s++) {
     const f = r / RINGS, a = (s / SEG) * Math.PI * 2 + seed, ra = radius * f * (1 + 0.035 * Math.sin(a * 5 + seed));   // a slightly wavy edge
     const z = cup * radius * f * f - 0.0025 * Math.exp(-Math.pow(f / 0.25, 2)) + 0.0012 * Math.sin(a * 7) * f;
@@ -76,7 +76,7 @@ export function coinLeaf(radius, cup, tint, seed = 1) {
 }
 
 // A tube along points; radius(t, i) and colour(t) along it.
-export function tube(points, radius, colour, sides = 6) {
+export function tube(points, radius, colour, sides = 5) {
   const n = points.length, pos = [], col = [], idx = [], c = new THREE.Color();
   const T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(1, 0, 0);
   for (let i = 0; i < n; i++) {
@@ -115,7 +115,7 @@ export function placeLeaf(geo, pos, dir, face = UP, roll = 0) {
 // Returns { solid: [geometries], leaf: [geometries] }.
 export function pothosVine(points, { count = 8, size = 0.06, tint = '#3d7a2e', variegation = '#d8cf62', stem = '#5d8a3a', radius = 0.0022, seed = 1 } = {}) {
   const { rnd, rr } = rng(seed), curve = new THREE.CatmullRomCurve3(points), solid = [], leaf = [];
-  solid.push(tube(curve.getPoints(Math.max(8, points.length * 3)), (t) => radius * (1.15 - 0.5 * t), () => stem, 5));
+  solid.push(tube(curve.getPoints(Math.max(6, points.length * 2)), (t) => radius * (1.15 - 0.5 * t), () => stem, 4));
   const p = new THREE.Vector3(), tan = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3(), tip = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const t = (i + 0.7) / (count + 0.4), s = size * (1.1 - 0.5 * t) * rr(0.85, 1.15);
@@ -126,7 +126,7 @@ export function pothosVine(points, { count = 8, size = 0.06, tint = '#3d7a2e', v
     out.normalize().multiplyScalar(sideSign);
     dir.copy(out).multiplyScalar(0.8).addScaledVector(tan, 0.25).add(new THREE.Vector3(0, rr(-0.55, -0.1), 0)).normalize();
     tip.copy(p).addScaledVector(dir, s * 0.35);
-    solid.push(tube([p.clone(), tip.clone().addScaledVector(UP, s * 0.05)], () => radius * 0.7, () => stem, 4));
+    solid.push(tube([p.clone(), tip.clone().addScaledVector(UP, s * 0.05)], () => radius * 0.7, () => stem, 3));
     const g = heartLeaf(s, s * 0.85, rr(0.15, 0.3), rr(0.1, 0.3), new THREE.Color(tint).offsetHSL(rr(-0.015, 0.015), 0, rr(-0.03, 0.04)), variegation, seed + i);
     leaf.push(placeLeaf(g, tip, dir, UP, rr(-0.35, 0.35)));
   }
@@ -144,18 +144,17 @@ export function clean(geo, color) {
   }
   return geo;
 }
-export const lathe = (pts, color, seg = 32) => clean(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), color);
+export const lathe = (pts, color, seg = 20) => clean(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), color);
 
 // merge geometries that came from this file (all indexed, position/normal/color)
 export function mergeParts(list) {
-  const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
-  const out = mergeGeos(geos);
-  list.forEach((g, i) => { if (geos[i] !== g) geos[i].dispose(); g.dispose(); });
+  const out = mergeGeos(list);   // all indexed (position, normal, colour, ambient): the vertices stay shared
+  list.forEach((g) => g.dispose());
   return out;
 }
 // one leaf: base at the origin, tip along +y, the face up +z. len x wid metres; droop bends the tip down, cup lifts the edges
 export function ficusLeaf(len, wid, droop, cup, tint) {
-  const ROWS = 8, COLS = [-1, -0.55, -0.15, 0, 0.15, 0.55, 1];
+  const ROWS = 6, COLS = [-1, -0.45, 0, 0.45, 1];
   const pos = [], col = [], idx = [], c = new THREE.Color();
   const body = new THREE.Color(tint), vein = new THREE.Color(tint).lerp(new THREE.Color('#a9c77a'), 0.55);
   for (let r = 0; r <= ROWS; r++) {
@@ -204,18 +203,19 @@ export function potSet(kx, ky, colors, seed = 3) {
     return g;
   };
   const geos = [];
-  const sau = lathe([[0, 0], [0.19, 0], [0.205, 0.004], [0.232, 0.018], [0.238, 0.03], [0.232, 0.032], [0.226, 0.026], [0.2, 0.014], [0, 0.014]].map(S), colors.saucer, 36);
+  const sau = lathe([[0, 0], [0.19, 0], [0.205, 0.004], [0.232, 0.018], [0.238, 0.03], [0.232, 0.032], [0.226, 0.026], [0.2, 0.014], [0, 0.014]].map(S), colors.saucer, 20);
   const POT = [[0, 0], [0.108, 0], [0.12, 0.008], [0.122, 0.016], [0.142, 0.05], [0.168, 0.12], [0.184, 0.2], [0.19, 0.25], [0.196, 0.268],
     [0.2, 0.276], [0.196, 0.284], [0.188, 0.286], [0.181, 0.282], [0.178, 0.272], [0.176, 0.24], [0.172, 0.2], [0, 0.2]];
-  geos.push(vary(sau, colors.saucer, false), vary(lathe(POT.map(S), colors.pot, 36).translate(0, lift * ky, 0), colors.pot, true));
+  geos.push(vary(sau, colors.saucer, false), vary(lathe(POT.map(S), colors.pot, 20).translate(0, lift * ky, 0), colors.pot, true));
   const soilY = (lift + 0.236) * ky;
-  geos.push(lathe([[0, soilY + 0.012], [0.05, soilY + 0.01], [0.1, soilY + 0.005], [0.175, soilY - 0.002], [0.175, soilY - 0.05], [0, soilY - 0.05]].map(([r, y]) => [r * kx, y]), colors.soil, 28));
-  for (let i = 0; i < 16; i++) {
+  geos.push(lathe([[0, soilY + 0.012], [0.05, soilY + 0.01], [0.1, soilY + 0.005], [0.175, soilY - 0.002], [0.175, soilY - 0.05], [0, soilY - 0.05]].map(([r, y]) => [r * kx, y]), colors.soil, 16));
+  for (let i = 0; i < 8; i++) {
     const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 0.16 * kx;
     const chip = new THREE.IcosahedronGeometry(rr(0.009, 0.017) * kx, 0);
     chip.scale(1, 0.45, rr(0.7, 1.3)).rotateY(rnd() * 6.283).translate(Math.cos(a) * d, soilY + 0.012 * (1 - d / (0.2 * kx)) + 0.002, Math.sin(a) * d);
-    geos.push(clean(chip.toNonIndexed(), ['#4a3626', '#5b4330', '#3b2b1f', '#6a5139'][i % 4]));
+    geos.push(clean(chip, ['#4a3626', '#5b4330', '#3b2b1f', '#6a5139'][i % 4]));
   }
+  geos.forEach((g) => { g.userData.rigid = true; });   // the pot, saucer, soil and chips never sway (set-dressing.js plantMeshes)
   return { geos, soilY };
 }
 
@@ -239,13 +239,13 @@ export function rubberPlantParts(seed = 20260918) {
     const nodes = [];
     const NL = 11;
     for (let i = 0; i < NL; i++) nodes.push(0.22 + (0.78 * i) / (NL - 1) + rr(-0.02, 0.02));
-    const pts = [], N = 22;
+    const pts = [], N = 14;
     for (let i = 0; i < N; i++) pts.push(at(i / (N - 1)));
     solid.push(tube(pts, (t) => {
       let r = 0.0155 - 0.007 * t;
       for (const nt of nodes) r += 0.0035 * Math.exp(-Math.pow((t - nt) / 0.012, 2));   // a ridge at each leaf scar
       return r;
-    }, (t) => new THREE.Color('#6e5b40').lerp(new THREE.Color('#6f8244'), smooth(0.35, 0.95, t)), 8));
+    }, (t) => new THREE.Color('#6e5b40').lerp(new THREE.Color('#6f8244'), smooth(0.35, 0.95, t)), 5));
     // leaves, big and low, small and upright toward the tip
     nodes.forEach((t, i) => {
       const f = t, size = 1.1 - 0.6 * smooth(0.3, 1, f) + rr(-0.08, 0.08);
@@ -257,7 +257,7 @@ export function rubberPlantParts(seed = 20260918) {
       xAxis.crossVectors(yAxis, zAxis);
       const p = at(t), pet = 0.03;
       const tip = p.clone().addScaledVector(yAxis, pet).addScaledVector(zAxis, 0.004);
-      solid.push(tube([p, p.clone().lerp(tip, 0.5).addScaledVector(zAxis, 0.004), tip], (u) => 0.0055 - 0.002 * u, () => '#7a5a3c', 5));
+      solid.push(tube([p, tip], (u) => 0.0055 - 0.002 * u, () => '#7a5a3c', 4));
       const tint = new THREE.Color('#123d1b').lerp(new THREE.Color('#2f6a2a'), smooth(0.5, 1, f) * 0.7).offsetHSL(rr(-0.012, 0.012), 0, rr(-0.025, 0.03));
       const g = ficusLeaf(len, wid, rr(0.18, 0.34) * (1 - 0.5 * f), rr(0.16, 0.3), tint);
       m.makeBasis(xAxis, yAxis, zAxis).setPosition(tip);
@@ -267,7 +267,7 @@ export function rubberPlantParts(seed = 20260918) {
     // the growing tip: a red sheath wrapped round the next leaf, and one small leaf just opening
     const top = at(1), tt = at(0.985), dir = top.clone().sub(tt).normalize();
     const sheath = tube([top.clone().addScaledVector(dir, -0.005), top.clone().addScaledVector(dir, 0.03), top.clone().addScaledVector(dir, 0.075).add(new THREE.Vector3(0.006, 0, 0)), top.clone().addScaledVector(dir, 0.115).add(new THREE.Vector3(0.012, 0, 0.004))],
-      (t) => 0.0125 * (1 - t) ** 0.7 + 0.0008, (t) => new THREE.Color('#7e2430').lerp(new THREE.Color('#b44a45'), t), 7);
+      (t) => 0.0125 * (1 - t) ** 0.7 + 0.0008, (t) => new THREE.Color('#7e2430').lerp(new THREE.Color('#b44a45'), t), 5);
     solid.push(sheath);
   }
   return { solid, leaf: leaves };

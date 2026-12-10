@@ -29,7 +29,7 @@ import { EXPERIMENTS } from './experiments.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
 // pieces by name (a copy's _2 / .001 suffix is ignored), and the layout editor's props by id
-export const SWAY = ['Aloe', 'Monstera', 'Pilea', 'Pothos', 'Pothos_planter', 'Rubber_plant', 'Snake_plant', 'Tall_snake_plant',
+export const SWAY = ['Aloe', 'Monstera', 'Pilea', 'Pothos', 'Pothos_planter', 'Banana_vase', 'Rubber_plant', 'Snake_plant', 'Tall_snake_plant',
   'aloe', 'monstera', 'pothos', 'rubberPlant', 'snakePlant', 'spiderPlant', 'marbleSnake', 'stripedSnake'];
 // glassware only: the Mug and the Kettle are Elites, so nothing shaped like them moves on its own
 export const RATTLE = ['Glass_cup', 'Juice_glass', 'Cut-crystal_glass', 'Short_tumbler', 'Shot_glasses', 'Tumblers', 'Mason_jar',
