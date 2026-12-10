@@ -864,15 +864,16 @@ function buildCoffeeTable(box, { baked }) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const p = (y) => V(cx + sx * (hxs + off(y)), y, cz + sz * (hzs + off(y)));
     parts.push(grain(taper(p(TY), p(0.004), 0.016, 0.01)));
-    parts.push(paint(new THREE.CylinderGeometry(0.0105, 0.0105, 0.004, 12).translate(p(0).x, 0.002, p(0).z), 0x2a1a10));   // a felt foot
+    parts.push(paint(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 12).translate(p(0).x, 0.002, p(0).z), 0x2a1a10));   // a felt foot, inside the leg's end (no ledge for a bug to sit on)
   }
   // the apron: four rails just under the glass, ends meeting the legs' tops
   const ax = hxs + off(TY), az = hzs + off(TY), AH = 0.032, AT = 0.02;
   parts.push(grain(new THREE.BoxGeometry(2 * ax, AH, AT).translate(cx, TY - AH / 2, cz - az)), grain(new THREE.BoxGeometry(2 * ax, AH, AT).translate(cx, TY - AH / 2, cz + az)));
   parts.push(grain(new THREE.BoxGeometry(AT, AH, 2 * az).translate(cx - ax, TY - AH / 2, cz)), grain(new THREE.BoxGeometry(AT, AH, 2 * az).translate(cx + ax, TY - AH / 2, cz)));
-  // the shelf's rails, under the glass shelf's edges, leg to leg
-  const RY = SY - 0.008, rx = hxs + off(RY) - 0.004, rz = hzs + off(RY) - 0.004, RH = 0.016, RT = 0.026;
-  parts.push(grain(new THREE.BoxGeometry(2 * rx, RH, RT).translate(cx, RY, cz - rz)), grain(new THREE.BoxGeometry(2 * rx, RH, RT).translate(cx, RY, cz + rz)));
+  // the shelf's rails: round the glass shelf's edges, as thick as the glass, leg to leg (nothing lower: a small
+  // bug's room under the shelf is the baked one, and its floor map with it)
+  const RH = sb.max.y - SY, RT = 0.024, RY = (SY + sb.max.y) / 2, rx = hxs - 0.012 + RT / 2, rz = hzs - 0.012 + RT / 2;
+  parts.push(grain(new THREE.BoxGeometry(2 * rx + RT, RH, RT).translate(cx, RY, cz - rz)), grain(new THREE.BoxGeometry(2 * rx + RT, RH, RT).translate(cx, RY, cz + rz)));
   parts.push(grain(new THREE.BoxGeometry(RT, RH, 2 * rz).translate(cx - rx, RY, cz)), grain(new THREE.BoxGeometry(RT, RH, 2 * rz).translate(cx + rx, RY, cz)));
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.5 })));
