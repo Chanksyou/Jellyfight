@@ -1377,7 +1377,7 @@ export class Elites {
       e.fill.material.color.setHSL(0.33 * k, 0.85, 0.55);          // green -> yellow -> red
       const to = pc.clone().sub(e.base);
       // awake: you're within aggro of it, and on its ground if it has one (spec.wake: a box)
-      const onIts = this.onPlatform(e,P), awake = onIts && to.length() < e.aggro;
+      const onIts = this.onPlatform(e,P), awake = onIts && !player.flight && to.length() < e.aggro;   // (not while a vent still carries you: you cannot dodge from the air)
       const act1 = e.kind === 'mug' || e.kind === 'kettle' || e.kind === 'controller';
       if (awake && !e.wasAwake && act1 && !quiet) {
         e.wakeHop = 1; e.eyePop = 1; e.springYV += 2.6;

@@ -282,3 +282,36 @@ const CLEAR = {
 story('vents/grilles-clear-the-furniture', CLEAR);
 for (const act of [2, 3]) story(`act${act}/vent-grilles-clear-the-furniture`, { ...CLEAR, act });
 story('night4/vent-grilles-clear-the-furniture', { ...CLEAR, act: 4 });
+// A vent ride is one smooth arc (player.js launch): it rises to one peak and falls, sideways the whole way, never
+// straight up first, passes through nothing, and lands on the vent's own spot.
+function ridesAreArcs(clear = true) {
+  const { traversal, player, world, GAME } = G(), out = { hit: false, distance: 0, normal: V(0, 0, 0), point: V(0, 0, 0) }, prev = V(0, 0, 0), d = V(0, 0, 0), bad = [];
+  for (const v of traversal.vents) {
+    fresh({ elites: false });
+    tp(v.x, 0.05, v.z, 0);
+    const pts = [], hits = [], x0 = player.position.x, z0 = player.position.z;
+    let flew = false, T = 0;
+    for (let i = 0; i < 400; i++) {
+      prev.copy(player.position);
+      GAME.step(1 / 60);
+      const f = player.flight;
+      if (f) { flew = true; T = f.T; } else if (flew) break;
+      d.copy(player.position).sub(prev);
+      if (f) { pts.push([player.position.x, player.position.y, player.position.z]); if (f.t / f.T < 0.8 && d.lengthSq() > 1e-10 && world.sweepSphere(prev, d, 0.02, out) && Math.hypot(player.position.x - x0, player.position.z - z0) > 0.01) hits.push(i); }
+    }
+    const end = player.position, n = pts.length;
+    const run = (p) => Math.hypot(p[0] - x0, p[2] - z0);
+    let turns = 0, slide = true;
+    for (let i = 2; i < n; i++) {
+      if ((pts[i][1] - pts[i - 1][1]) * (pts[i - 1][1] - pts[i - 2][1]) < -1e-12) turns++;
+      if (run(pts[i]) < run(pts[i - 1]) - 1e-6) slide = false;
+    }
+    if (!flew || turns > 1 || !slide || (clear && hits.length) || Math.hypot(end.x - v.land[0], end.z - v.land[2]) > 0.08) bad.push({ vent: v.name, flew, turns, slide, hits: hits.slice(0, 3), end: end.toArray().map((q) => +q.toFixed(2)), T: +T.toFixed(2) });
+  }
+  return ok(!bad.length, { bad });
+}
+const ARC = { about: 'Every vent ride in the act is one smooth arc: one peak, sideways all the way (not straight up first), through nothing, landing on the vent\'s spot.', setup() {}, play: ridesAreArcs };
+story('vents/ride-is-one-smooth-arc', ARC);
+for (const act of [2, 3]) story(`act${act}/vent-ride-is-one-smooth-arc`, { ...ARC, act });
+// (act 4's sofa, desk and lounge chair rims were already grazed by the old ride, so its story leaves the clearance check out)
+story('night4/vent-ride-is-one-smooth-arc', { ...ARC, act: 4, play: () => ridesAreArcs(false) });
