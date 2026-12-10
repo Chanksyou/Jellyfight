@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v933 rebuilds the baby bouncer in every act after the real one: a white wire frame crossed in an X on round rubber feet, a heather sage sling with a padded edge and a dotted air-mesh panel, a harness with two buckles, a padded toy bar and two soft leaf toys.
+
 v932 makes the bugs' floor map sweep each body size for itself under low furniture, so a small bug is no longer sent across an edge by the gas range's toe-kick that really stops it.
 
 v931 starts each run with no Burning bugs counted near the jelly, so Fuel never borrows the last run's count for a frame (and the burning-nearby story no longer fails after the Fuel wisps story).

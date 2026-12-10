@@ -1717,6 +1717,180 @@ function buildThermostat(box) {
   return g;
 }
 
+// ------------------------------------------------------------------ the baby bouncer, after Chan's own
+// The cloth atlas: the sling on the left half (heather sage, the white air-mesh panel with its dotted weave, the
+// harness bib with its two buckle tabs and centre strap, the legrest flap gathered in rows), a plain sage strip on
+// the right for the padded rim and the toy bar. Head at the top of the picture. Returns the colour and its normal
+// map (the mesh dots, the weave, the gathers).
+function bouncerCloth() {
+  const S = 1024, cv = document.createElement('canvas'), hv = document.createElement('canvas');
+  cv.width = cv.height = S; hv.width = hv.height = S / 2;
+  const x = cv.getContext('2d'), h = hv.getContext('2d');
+  h.scale(0.5, 0.5);
+  let s = 5;
+  const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const rr = (c, px, py, w, hh, r) => { c.beginPath(); c.moveTo(px + r, py); c.arcTo(px + w, py, px + w, py + hh, r); c.arcTo(px + w, py + hh, px, py + hh, r); c.arcTo(px, py + hh, px, py, r); c.arcTo(px, py, px + w, py, r); c.closePath(); };
+  x.fillStyle = '#9bae98'; x.fillRect(0, 0, S, S);           // heather: a flat sage with two-tone threads over it
+  h.fillStyle = 'rgb(128,128,128)'; h.fillRect(0, 0, S, S);
+  for (let k = 0; k < 30000; k++) {
+    const px = rnd() * S, py = rnd() * S, horiz = rnd() < 0.5, len = 3 + rnd() * 9, tone = rnd();
+    x.fillStyle = tone < 0.4 ? 'rgba(66,82,58,0.22)' : tone < 0.8 ? 'rgba(196,210,176,0.22)' : 'rgba(226,230,212,0.2)';
+    horiz ? x.fillRect(px, py, len, 1) : x.fillRect(px, py, 1, len);
+    if (k % 4 === 0) { h.fillStyle = tone < 0.5 ? 'rgb(112,112,112)' : 'rgb(146,146,146)'; horiz ? h.fillRect(px, py, len, 1.4) : h.fillRect(px, py, 1.4, len); }
+  }
+  const mesh = (px, py, w, hh, r) => {   // an air-mesh panel: pale, dotted, sunk a little below the cloth round it
+    x.fillStyle = '#eeeef4'; rr(x, px, py, w, hh, r); x.fill();
+    h.fillStyle = 'rgb(96,96,96)'; rr(h, px, py, w, hh, r); h.fill();
+    x.save(); rr(x, px, py, w, hh, r); x.clip(); h.save(); rr(h, px, py, w, hh, r); h.clip();
+    for (let j = 0, yy = py; yy < py + hh; j++, yy += 5) for (let xx = px + (j % 2) * 3; xx < px + w; xx += 6) {
+      x.fillStyle = 'rgba(150,150,172,0.42)'; x.beginPath(); x.arc(xx, yy, 1.5, 0, 7); x.fill();
+      h.fillStyle = 'rgb(176,176,176)'; h.beginPath(); h.arc(xx, yy, 2.1, 0, 7); h.fill();
+    }
+    x.restore(); h.restore();
+  };
+  const seam = (draw) => {   // a stitched seam: a dark groove with a pale dashed thread beside it
+    x.strokeStyle = 'rgba(40,52,38,0.45)'; x.lineWidth = 2; draw(x); x.stroke();
+    x.strokeStyle = 'rgba(225,230,214,0.5)'; x.setLineDash([7, 5]); x.lineWidth = 1.5; draw(x); x.stroke(); x.setLineDash([]);
+    h.strokeStyle = 'rgb(86,86,86)'; h.lineWidth = 3; draw(h); h.stroke();
+  };
+  mesh(64, 64, 384, 380, 78);                      // the headrest's mesh panel
+  mesh(52, 560, 408, 232, 44);                     // the seat mesh under the bib
+  // the harness bib: a sage tab across the middle with an ear up at each side for the buckle, and the crotch strap
+  const bib = (c) => { c.beginPath(); c.moveTo(40, 470); c.lineTo(112, 470); c.lineTo(112, 408); c.arcTo(112, 392, 130, 392, 18); c.lineTo(188, 392); c.arcTo(212, 392, 212, 416, 22); c.lineTo(212, 470); c.lineTo(300, 470); c.lineTo(300, 416); c.arcTo(300, 392, 324, 392, 22); c.lineTo(382, 392); c.arcTo(400, 392, 400, 410, 18); c.lineTo(400, 470); c.lineTo(472, 470); c.lineTo(472, 560); c.lineTo(40, 560); c.closePath(); };
+  x.fillStyle = '#9bae98'; bib(x); x.fill();
+  h.fillStyle = 'rgb(150,150,150)'; bib(h); h.fill();
+  x.fillStyle = '#9bae98'; x.fillRect(226, 560, 60, 232); h.fillStyle = 'rgb(150,150,150)'; h.fillRect(226, 560, 60, 232);
+  seam((c) => { bib(c); });
+  seam((c) => { c.beginPath(); c.moveTo(238, 566); c.lineTo(238, 790); c.moveTo(274, 566); c.lineTo(274, 790); });
+  seam((c) => rr(c, 64, 64, 384, 380, 78));
+  // the legrest flap: plain sage, gathered in soft rows
+  x.fillStyle = '#9bae98'; x.fillRect(0, 800, 512, 224); h.fillStyle = 'rgb(128,128,128)'; h.fillRect(0, 800, 512, 224);
+  seam((c) => { c.beginPath(); c.moveTo(0, 798); c.lineTo(512, 798); });
+  for (let yy = 812; yy < 1024; yy += 15) {
+    const g1 = h.createLinearGradient(0, yy, 0, yy + 15); g1.addColorStop(0, 'rgb(148,148,148)'); g1.addColorStop(0.55, 'rgb(108,108,108)'); g1.addColorStop(1, 'rgb(128,128,128)');
+    h.fillStyle = g1; h.fillRect(0, yy, 512, 15);
+    x.fillStyle = 'rgba(30,40,28,0.07)'; x.fillRect(0, yy + 7 + (yy % 3), 512, 2);
+  }
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  // the normal map from the height picture
+  const N = S / 2, d = h.getImageData(0, 0, N, N).data, hf = (i, j) => d[(((j + N) % N) * N + ((i + N) % N)) * 4];
+  const out = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const dx = (hf(i + 1, j) - hf(i - 1, j)) / 255 * 3.2, dy = (hf(i, j + 1) - hf(i, j - 1)) / 255 * 3.2, k = (j * N + i) * 4, inv = 1 / Math.hypot(dx, dy, 1);
+    out[k] = (-dx * inv * 0.5 + 0.5) * 255; out[k + 1] = (dy * inv * 0.5 + 0.5) * 255; out[k + 2] = inv * 255; out[k + 3] = 255;
+  }
+  const normal = new THREE.DataTexture(out, N, N);
+  normal.generateMipmaps = true; normal.minFilter = THREE.LinearMipmapLinearFilter; normal.magFilter = THREE.LinearFilter; normal.anisotropy = 4;
+  normal.needsUpdate = true;
+  return { map, normal };
+}
+
+// A tube along a curve whose texture coordinates sit on the atlas's plain sage strip (padded rim, toy bar).
+function sageTube(curve, segs, r, radial) {
+  const g = new THREE.TubeGeometry(curve, segs, r, radial, false), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.53 + 0.09 * uv.getY(i), 1 - uv.getX(i) * 0.9 - 0.05);
+  return g;
+}
+
+// The baby bouncer, after the real one (Baby Delight): a white wire frame (two tubes crossed in an X on the
+// floor, round rubber feet, a plastic joint at the crossing and a hub at each side of the seat), the heather sage
+// sling on it (a puffy padded edge round the head and sides, the white dotted air-mesh panel, the harness bib with its
+// two buckles and centre strap, the legrest flap gathered in rows), the padded toy bar clipped into the hubs with two
+// soft cream leaf toys on straps. The baked piece's head (the high end) is at -z; its feet end at +z. 2 draws.
+function buildBouncer(box) {
+  const c = box.getCenter(new THREE.Vector3()), WHITE = 0xf1f1ec, SAGE = 0xffffff;
+  const prof = new THREE.CatmullRomCurve3([V(0, 0.415, -0.355), V(0, 0.335, -0.2), V(0, 0.235, 0), V(0, 0.172, 0.14), V(0, 0.118, 0.298)]);
+  const half = (t) => 0.213 - 0.03 * smooth(0.55, 1, t);
+  const at = (u, t) => {   // the sling's surface: u across (0..1), t from the head (0) to the flap's end (1)
+    const p = prof.getPointAt(t), a = u * 2 - 1;
+    return [a * half(t), p.y - 0.016 * (1 - a * a) * smooth(0.03, 0.22, t) * (1 - smooth(0.68, 0.95, t)) + 0.006 * a * a * a * a, p.z];
+  };
+  const NU = 12, NV = 28;
+  const sling = paint(sheet(NU, NV, at, (u, t) => [u * 0.5, 1 - t]), SAGE);   // one thin cloth sheet, seen from both sides
+  const cloth = [sling];
+  // the padded rim: a sage tube round the head corners and up the sides to the hub, over the sling's edge
+  const rimPts = [], r0 = 0.09, rT = 0.12, T0 = 0.5, edge = (a, t, lift) => { const q = at((a + 1) / 2, t); return V(q[0] * 0.985, q[1] + lift, q[2]); };
+  for (let k = 0; k <= 9; k++) { const t = T0 - (T0 - rT) * (k / 9); rimPts.push(edge(-1, t, 0.009)); }
+  for (let k = 1; k <= 5; k++) { const a = (k / 6) * Math.PI / 2; rimPts.push(edge(-1 + 0.2 * (1 - Math.cos(a)) * 1.9, rT - rT * Math.sin(a), 0.009)); }
+  for (let k = 5; k >= 1; k--) { const a = (k / 6) * Math.PI / 2; rimPts.push(edge(1 - 0.2 * (1 - Math.cos(a)) * 1.9, rT - rT * Math.sin(a), 0.009)); }
+  for (let k = 0; k <= 9; k++) { const t = rT + (T0 - rT) * (k / 9); rimPts.push(edge(1, t, 0.009)); }
+  const RIM = 0.019;
+  cloth.push(paint(sageTube(new THREE.CatmullRomCurve3(rimPts), 34, RIM, 7), SAGE));
+  for (const p of [rimPts[0], rimPts[rimPts.length - 1]]) {   // rounded ends, on plain sage
+    const cap = new THREE.SphereGeometry(RIM, 7, 4).translate(p.x, p.y, p.z);
+    for (let i = 0; i < cap.attributes.uv.count; i++) cap.attributes.uv.setXY(i, 0.75, 0.5);
+    cloth.push(paint(cap, SAGE));
+  }
+  // the toy bar: a padded tube from hub to hub, arching forward over the seat
+  const hubT = 0.545, hub = (sx) => { const q = at(sx < 0 ? 0 : 1, hubT); return V(q[0] + sx * 0.026, q[1] - 0.004, q[2]); };
+  const hl = hub(-1), hr = hub(1), barPts = [];
+  const arch = [[0, 0.02, 0], [-0.004, 0.07, 0.025], [0.02, 0.112, 0.062], [0.085, 0.146, 0.09], [0.15, 0.157, 0.097]];   // inward, up, forward from a hub
+  for (const [dx, dy, dz] of arch) barPts.push(V(hl.x + dx, hl.y + dy, hl.z + dz));
+  barPts.push(V(0, hl.y + 0.163, hl.z + 0.101));   // the top of the arch, just above its shoulders
+  for (let k = arch.length - 1; k >= 0; k--) { const [dx, dy, dz] = arch[k]; barPts.push(V(hr.x - dx, hr.y + dy, hr.z + dz)); }
+  const barCurve = new THREE.CatmullRomCurve3(barPts);
+  cloth.push(paint(sageTube(barCurve, 30, 0.012, 7), SAGE));
+  // everything white or small: the frame, hubs, buckles, leaf toys
+  const parts = [];
+  const tube = (pts, r, col, segs = 14) => parts.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, r, 6, false), col));
+  const R = 0.0068;
+  tube([V(-0.215, 0.02, 0.335), V(-0.19, 0.035, 0.28), V(-0.09, 0.077, 0.13), V(0, 0.092, 0), V(0.09, 0.077, -0.13), V(0.168, 0.035, -0.28), V(0.19, 0.02, -0.335)], R, WHITE);
+  tube([V(0.215, 0.02, 0.335), V(0.19, 0.035, 0.28), V(0.09, 0.101, 0.13), V(0, 0.118, 0), V(-0.09, 0.101, -0.13), V(-0.168, 0.035, -0.28), V(-0.19, 0.02, -0.335)], R, WHITE);
+  for (const [fx, fz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {   // round rubber feet, lying along the leg
+    const ex = fz < 0 ? 0.19 : 0.215, dir = V(fx * ex, 0, fz * 0.335).normalize(), foot = new THREE.CapsuleGeometry(0.0185, 0.034, 2, 6).rotateX(Math.PI / 2).scale(1, 0.86, 1);
+    foot.rotateY(Math.atan2(dir.x, dir.z)).translate(fx * (ex + 0.007), 0.0165, fz * 0.343);
+    parts.push(paint(foot, 0xf6f6f2));
+  }
+  const joint = new RoundedBoxGeometry(0.05, 0.05, 0.062, 1, 0.014).translate(0, 0.105, 0);
+  parts.push(paint(joint, 0xe8e8e2), paint(new THREE.CylinderGeometry(0.006, 0.006, 0.056, 8).rotateZ(Math.PI / 2).translate(0, 0.105, 0), 0xb6bbc0));
+  for (const sx of [-1, 1]) {
+    const h = sx < 0 ? hl : hr;
+    parts.push(paint(new RoundedBoxGeometry(0.03, 0.058, 0.062, 1, 0.011).translate(h.x, h.y + 0.004, h.z), 0xf4f4f0));   // the side hub the bar clips into
+    parts.push(paint(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 8).rotateZ(Math.PI / 2).translate(h.x + sx * 0.016, h.y + 0.004, h.z), 0xc9ccd0));
+    tube([V(h.x * 0.92, h.y - 0.024, h.z), V(h.x * 0.55, h.y - 0.09, h.z - 0.02), V(sx * 0.03, 0.105, 0.012)], R, WHITE, 8);   // down from the hub to the joint
+    parts.push(paint(rod(V(sx * 0.19, 0.036, 0.28), V(sx * 0.17, 0.104, 0.305), R, 6), WHITE));   // up to the cross tube under the flap
+  }
+  parts.push(paint(rod(V(-0.185, 0.104, 0.305), V(0.185, 0.104, 0.305), R, 6), WHITE));
+  for (const sx of [-1, 1]) parts.push(paint(new RoundedBoxGeometry(0.03, 0.026, 0.03, 1, 0.008).translate(sx * 0.1, 0.104, 0.305), 0xe8e8e2));   // clamps on the cross tube
+  // the two white buckles on the harness's ears: an oval, domed, with a ribbed slot, lying on the sling
+  for (const u of [0.305, 0.695]) {
+    const t = 0.395, p = V(...at(u, t)), p2 = V(...at(u, t + 0.01)), p1 = V(...at(u, t - 0.01));
+    const nx = V(1, 0, 0), tz = p2.clone().sub(p1).normalize(), n = new THREE.Vector3().crossVectors(tz, nx).normalize();
+    const m = new THREE.Matrix4().makeBasis(nx, n, new THREE.Vector3().crossVectors(nx, n)).setPosition(p.clone().addScaledVector(n, 0.005));
+    const dome = new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.021, 0.0085, 0.0165);
+    parts.push(paint(dome.applyMatrix4(m), 0xf2f2f0));
+    for (const o of [-0.0018, 0.0018]) parts.push(paint(new THREE.BoxGeometry(0.014, 0.0012, 0.0012).translate(0, 0.0087, o).applyMatrix4(m), 0x8f959b));
+  }
+  // the leaf toys: a strap from the bar, a brown clip, a soft cream leaf with its veins
+  const sampled = barCurve.getPoints(240);
+  for (const [sx, tip] of [[-1, 0.6], [1, 0]]) {
+    const bx = sx * 0.075, bp = sampled.reduce((a, b) => (Math.abs(b.x - bx) < Math.abs(a.x - bx) && b.y > hl.y + 0.1 ? b : a), V(99, 0, 0));
+    const top = bp.clone().add(V(0, -0.012, 0.004)), LEN = 0.052, hang = top.y - 0.08;
+    parts.push(paint(new THREE.BoxGeometry(0.009, 0.06, 0.002).translate(top.x, top.y - 0.03, top.z + 0.002), 0xe9e4d4));
+    parts.push(paint(new RoundedBoxGeometry(0.011, 0.034, 0.005, 1, 0.002).translate(top.x, top.y - 0.06, top.z + 0.003), 0x77603a));
+    const leaf = new THREE.SphereGeometry(1, 8, 6);
+    { const p = leaf.attributes.position, rx = tip ? 0.03 : 0.024, ry = 0.04;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i); let w = 1 - 0.72 * Math.pow(Math.max(0, y), 1.6);
+        if (tip && Math.abs(p.getX(i)) > 0.5 && y > -0.2 && y < 0.5) w *= 0.93 + 0.07 * Math.cos(y * 18);   // the monstera's lobes
+        p.setXYZ(i, p.getX(i) * rx * w, y * ry, p.getZ(i) * 0.0075);
+      }
+      leaf.computeVertexNormals(); }
+    const lp = V(top.x, hang - 0.01, top.z + 0.004);
+    parts.push(paint(leaf.translate(lp.x, lp.y, lp.z), 0xf3eee0));
+    parts.push(paint(new THREE.BoxGeometry(0.0028, 0.072, 0.0016).translate(lp.x, lp.y, lp.z + 0.0072), 0xaaa89c));
+    for (const k of [-1, 1]) for (const yy of [-0.012, 0.008]) parts.push(paint(new THREE.BoxGeometry(0.0022, 0.022, 0.0014).rotateZ(k * 0.9).translate(lp.x + k * 0.009, lp.y + yy, lp.z + 0.0068), 0xaaa89c));
+  }
+  const { map, normal } = bouncerCloth();
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(merge(cloth), std({ map, normalMap: normal, normalScale: new THREE.Vector2(1, 1), roughness: 0.95, metalness: 0, side: THREE.DoubleSide })),
+    new THREE.Mesh(merge(parts), std({ roughness: 0.38, metalness: 0 })));
+  g.position.set(c.x, 0, c.z);
+  return g;
+}
+
+
 // The desk's power strip and smart speaker, after Chan's: the baked strip was a white bar with black blobs and the
 // speaker a bare grey disc clipping the monitor's leg. Now a white strip on the floor under the desk's back edge (four
 // sockets, a switch with a lit red rocker, a mains cable off its end to the wall, the speaker's plug in one socket), and
@@ -1855,6 +2029,7 @@ const BUILDERS = [
   ['Shell_116', buildToiletPaper, { deep: true }],   // the toilet paper roll: one of the bathroom shell's pieces
   ['Anime poster', buildBathroomArt],
   ['Towel bar', buildTowelBar],
+  ['Baby bouncer', buildBouncer],
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
