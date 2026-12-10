@@ -3,7 +3,7 @@
 // Get close and it ripples and lights up around you, so it reads as "you can't go this way".
 // One the camera has ended up behind (the boss arena's wall at your back as a fight starts) is
 // faded out, like furniture between the camera and the jelly (camera.js), till it's clear again.
-//   addForceField(scene, { min, max }, { hidden })  a field over a wall box (null for one that isn't a wall);
+//   addForceField(scene, { min, max, field? }, { hidden })  a field over a wall box (null for one that isn't a wall); `field` ({ min, max }) draws only that part;
 //                                       hidden: never drawn (a boss arena's, unless its stage sets forceField or look.css --boss-force-field is 1)
 //   showForceField(field, up)           put it up or take it down (a boss arena's: only in the fight)
 //   updateForceFields(playerPos, camPos) once a frame
@@ -69,7 +69,8 @@ function material() {
   return mat;
 }
 
-export function addForceField(scene, w, { hidden = false } = {}) {
+export function addForceField(scene, wall, { hidden = false } = {}) {
+  const w = wall.field || wall;   // a wall may draw its field over only part of itself (`field`: a closet's doorway, not the wall round it)
   const size = w.max.map((v, i) => v - w.min[i]);
   if (size[1] < 0.2 || Math.min(size[0], size[2]) > 0.1) return null;   // floors and thick blocks aren't fields
   const alongX = size[0] >= size[2];
