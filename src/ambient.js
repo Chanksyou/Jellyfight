@@ -49,8 +49,8 @@ export const FIRM = new WeakMap();
 const ROOM_MAX = 0.12, ROOM_GAP = '0.002';
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
-// soft things that give where the jelly lands (Mushroom_pillow is an Elite spot in act 4: it stays out)
-export const PILLOW = ['Blue_pillow', 'Mustard_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster',
+// soft things that give where the jelly lands (act 4's Mushroom_pillow is hidden while its Elite lives)
+export const PILLOW = ['Blue_pillow', 'Mustard_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster', 'Mushroom_pillow',
   'Black_cat_plush', 'Brown_plush', 'Crowned_cow_plush', 'Dinosaur_plush', 'Dragon_head_plush', 'Plush_and_crochet_friends'];
 export const SOFT = ['Corduroy_sofa', 'Lounge_chair', 'Bed', ...PILLOW];
 const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK, soft: SOFT };
