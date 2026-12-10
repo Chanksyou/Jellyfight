@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v913 adds the Great White One to the Deep End's Bad Night (rank 3, 3 Depth): it dives 5 times in place of 4 and keeps up to 8 pools in place of 6, with every Warning as in the plain fight.
+
 v912 adds the Clog to the Deep End's Bad Night (rank 2, 2 Depth): it leaps 4 times in place of 3 and combs 4 waves of hair in place of 3, with every Warning and windup as in the plain fight.
 
 v911 adds the Deep End's Bad Night Pressure, starting with the Vacuum (1 Depth): it sends 6 lanternflies in place of 4 and can raise its shield twice a fight, with every Warning and windup as in the plain fight.
