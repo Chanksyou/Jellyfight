@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v936 makes act 3's bedroom look real: the bed is a walnut frame with grain and inlaid corner joints, its mattress and sheets lie level, the vanity's balls are gone and its bins are frosted plastic, the nightstand's two jars are gone, the hook rail has S hooks, the thermostat is a digital one, and the changing pad has no slit.
+
+v935 swaps the kitchen counter's flat blender for a Vitamix 5200 (black base with a dial and two switches, a tall clear jar with measuring marks, a black lid and handle), and removes the silver stack of cans beside it. Also lines up three pairs of shoes (white sneakers, tan lace-up boots, blue slides) on the floor by the front door, against the end wall left of the front door, toes out into the hall.
+
+v934 redraws the houseplants as real plants: a Ficus rubber plant in a ceramic pot on a saucer, a Pilea with round coin leaves, the pothos on the toilet tank and above the bed with heart-shaped leaves on trailing vines, a banana-shaped planter with the pothos growing out of its open end (not a yellow tube), and a drawn terracotta pot and saucer for the snake plant by the desk.
+
+v933 rebuilds the baby bouncer in every act after the real one: a white wire frame crossed in an X on round rubber feet, a heather sage sling with a padded edge and a dotted air-mesh panel, a harness with two buckles, a padded toy bar and two soft leaf toys.
+
+v932 makes the bugs' floor map sweep each body size for itself under low furniture, so a small bug is no longer sent across an edge by the gas range's toe-kick that really stops it.
+
+v931 starts each run with no Burning bugs counted near the jelly, so Fuel never borrows the last run's count for a frame (and the burning-nearby story no longer fails after the Fuel wisps story).
+
+v930 tidies the desk corner and hall: the flat dotted panel and leaf poster under the desk are gone, the power strip is a real one (sockets, lit switch, cord) and the grey disc is a Google Home Mini with a cord down to it; act 2 loses the black blocks by the stroller and the green vase on the bench, the reed diffuser's sticks start in its neck, the closet force fields shimmer only across the doorways, and the hairline floor gaps at the bathroom and bedroom doorways no longer show the sky.
+
 v929 makes every vent hop one smooth arc from the grille to where it lands, instead of straight up, then sideways, then down.
 
 v928 turns Act 1's and Act 4's automatic pet feeder round to face out into the room, and rebuilds it in detail: a seamed body and smoked hopper with a kibble window, a lid with a handle, a control panel with a display and buttons, a chute over a rimmed tray and a steel bowl.

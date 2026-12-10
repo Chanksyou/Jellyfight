@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { DRESSED } from '../set-dressing.js';
 
-const standIns = () => G().APT.scene.children.filter((o) => DRESSED.includes(o.name));
+const standIns = () => G().APT.scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf);   // (a library prop's stand-in is named for the prop)
 const tris = (o) => { let n = 0, draws = 0; o.traverse((m) => { if (m.isMesh) { draws++; n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } }); return { n, draws }; };
 
 story('dressing/stand-ins-take-the-room-shading', {
@@ -62,7 +62,7 @@ story('dressing/pet-corner-is-detailed', {
 });
 
 story('dressing/living-room-props-are-detailed', {
-  about: "Act 1's coffee-table book stack, the board books on the shelf, the folded stroller and the hall's cubby bench are detailed stand-ins (books with covers, spines and page blocks; a stroller with wheels and frame; a walnut bench with a door and a basket), each within a small piece's budget (1,200 triangles, the bench 3,000) in one draw, plus the bench's own vase and ball, which stay on it and solid.",
+  about: "Act 1's coffee-table book stack, the board books on the shelf, the folded stroller and the hall's cubby bench are detailed stand-ins (books with covers, spines and page blocks; a stroller with wheels and frame; a walnut bench with a door and a basket), each within a small piece's budget (1,200 triangles, the bench 3,000) in one draw, plus the bench's own ball, which stays on it and solid (its green vase went).",
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
@@ -84,7 +84,7 @@ story('dressing/living-room-props-are-detailed', {
       onTop = run.world.cast(V(c.x, 1, c.z), V(0, -1, 0), 2)?.point.y ?? -1;
     }
     out.kept = kept.length; out.ballTop = +onTop.toFixed(3);
-    return ok(good && kept.length === 2 && onTop > 0.5, out);
+    return ok(good && kept.length === 1 && onTop > 0.5, out);
   },
 });
 
@@ -205,6 +205,29 @@ story('dressing/pet-fountain-runs-act-4', {
   },
 });
 
+// the baby bouncer is in every act's apartment, so every act gets the detailed one (the baked piece stays hidden)
+for (const act of [1, 2, 3, 4]) {
+  story(`dressing/baby-bouncer-is-detailed${act === 1 ? '' : `-in-act-${act}`}`, {
+    about: act === 1
+      ? "The baby bouncer is built after Chan's own: a white wire frame crossed in an X on round feet, a heather sage sling with a padded edge, a dotted white air-mesh panel, a harness with two buckles, a padded toy bar and two cream leaf toys. It is a detailed stand-in under 4,500 triangles in 2 draws (the baked box hidden, not solid), and the jelly can stand on its sling."
+      : `Act ${act}'s baby bouncer is the same detailed stand-in as act 1's (the baked box hidden), and solid where it stands.`,
+    act: act === 1 ? undefined : act,
+    setup() { fresh({ elites: false }); },
+    play() {
+      const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+      const baked = app.children.find((o) => o.name === 'Baby_bouncer'), made = standIns().find((o) => o.name === 'Baby_bouncer');
+      const t = made ? tris(made) : { n: 0, draws: 0 };
+      let solid = false;
+      baked?.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid = true; });
+      // the sling holds the jelly up: its seat (halfway down the sling) is well above the floor and below the toy bar
+      let seat = -1;
+      if (made) { const at = made.position; tp(at.x + 0.5, 0.05, at.z, 0); step(2); seat = run.world.cast(V(at.x, 1, at.z + 0.02), V(0, -1, 0), 2)?.point.y ?? -1; }
+      const out = { ...t, seat: +seat.toFixed(3) };
+      return ok(!!baked && !baked.visible && !solid && baked.userData.standIn === made && t.n > 0 && t.n <= 4500 && t.draws === 2 && seat > 0.17 && seat < 0.3, out);
+    },
+  });
+}
+
 // Chan's photos of the coffee table (a West Elm Marcio): a glass top square to a walnut base of side frames and a V trough
 for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s coffee table is the one in Chan's photos: a rounded glass top lying square to the base (as long as the base along x) with a green edge, over a walnut-veneered base (side frames of beam, V board and leg, a V trough between them). It is at most 3,000 triangles in 2 draws, its top is at the old height, the book stack lies on the glass's left end (the jelly can stand on both), and the old baked top, shelf and frame are hidden and not solid.`,
@@ -227,5 +250,220 @@ for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 
       && Math.abs(size.x - 1.3) < 0.02 && Math.abs(size.z - 0.78) < 0.02 && !!wood?.material.map
       && Math.abs(glass - 0.46) < 0.01 && stack > 0.55,
     { ...t, shown, size: [+size.x.toFixed(3), +size.z.toFixed(3)], glass: +glass.toFixed(3), stack: +stack.toFixed(3) });
+  },
+});
+
+// Chan's bedroom pass (act 3): a real Thuma bed with a level mattress, no stray spheres or jars, S hooks, a digital thermostat
+story('dressing/bed-is-level-with-real-joinery', {
+  about: "Act 3's bed is a walnut frame (veneer grain, tapered legs, inlay strips at each corner) in place of the baked block rails, and its mattress, sheet and pillows lie level and parallel along the whole bed instead of rising at the head; the frame is at most 3,000 triangles in 2 draws.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = app.children.find((o) => o.name === 'Bed'), made = standIns().find((o) => o.name === 'Bed');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const rails = baked?.children.find((m) => m.name === 'Bed_4');
+    tp(-0.1, 0.05, 9.6); step(2);
+    const at = (x, z) => run.world.cast(V(x, 1.2, z), V(0, -1, 0), 2)?.point.y ?? -1;
+    const tops = [9.3, 9.7, 10.1, 10.5].map((z) => at(-0.1, z));
+    const spread = Math.max(...tops) - Math.min(...tops);
+    const wood = made?.children.find((m) => m.material.map);
+    return ok(!!baked && !!made && !!rails && !rails.visible && t.n > 0 && t.n <= 3000 && t.draws <= 2 && !!wood && spread < 0.025 && Math.min(...tops) > 0.4,
+      { ...t, tops: tops.map((y) => +y.toFixed(3)), spread: +spread.toFixed(3), grain: !!wood });
+  },
+});
+
+story('dressing/bedroom-small-things-are-real', {
+  about: "Act 3's bedroom: the nightstand's two plain jars, the vanity's purple ball and two pink balls and the baked split hooks are gone; the vanity's drawer bins are frosted plastic, not clear glass (opacity at least 0.6); the hook rail is a stand-in with S hooks; the thermostat shows a lit digital display.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const baked = (n) => app.children.find((o) => o.name === n), made = (n) => standIns().find((o) => o.name === n);
+    const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    const shownTris = (o) => o.children.filter((m) => m.isMesh && m.visible).map(trisOf);
+    const hum = baked('Humidifier'), humJars = hum ? Math.max(0, ...shownTris(hum)) : -1;   // the baked cap alone is under 100
+    const van = baked('Vanity_desk'), vanMade = made('Vanity_desk');
+    const ball = van?.children.find((m) => m.name.endsWith('_2')), sticks = van?.children.find((m) => m.name.endsWith('_27'));
+    const clear = [];
+    van?.traverse((m) => { if (m.isMesh && m.visible && m.material.transparent && m.material.opacity < 0.6) clear.push(m.name); });
+    vanMade?.traverse((m) => { if (m.isMesh && m.material.transparent && m.material.opacity < 0.6) clear.push('made:' + m.name); });
+    const hooks = baked('Caps_and_hooks'), hooksMade = made('Caps_and_hooks');
+    const hookMeshes = hooks ? hooks.children.filter((m) => m.isMesh && m.visible && /_[34]$/.test(m.name)).length : -1;
+    const th = made('Thermostat');
+    const screen = th?.children.find((m) => m.material.emissiveMap);
+    return ok(humJars >= 0 && humJars < 100 && !!ball && !ball.visible && !!sticks && trisOf(sticks) < 1248 && !clear.length
+      && !!hooksMade && hookMeshes === 0 && tris(hooksMade).n <= 3000 && !!screen,
+    { humJars, ball: ball?.visible, sticks: sticks && trisOf(sticks), clear, hookMeshes, screen: !!screen });
+  },
+});
+
+// Chan: the silver stack of cans by the blender read as nothing (gone), and the blender is a Vitamix 5200
+for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s counter has no silver spice carousel (hidden, not solid), and its blender is a Vitamix: a black base and a tall clear jar with a handle, at most 3,000 triangles in 2 draws, standing on the counter in the old blender's bay below the wall cabinets, never fading for the camera. The baked blender is hidden and not solid.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, baked = (n) => app.children.find((o) => o.name === n);
+    const old = baked('Blender'), made = standIns().find((o) => o.name === 'Blender'), cans = baked('Spice_carousel');
+    const hiddenAndSoft = (o) => { let solid = 0; o.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid++; }); return !!o && !o.visible && solid === 0; };
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3(), h = b.max.y - b.min.y;
+    const oldBox = old ? new THREE.Box3().setFromObject(old, true) : new THREE.Box3();
+    const inBay = b.min.x >= oldBox.min.x - 0.03 && b.max.x <= oldBox.max.x + 0.03 && b.min.z >= oldBox.min.z - 0.03 && b.max.z <= oldBox.max.z + 0.03;
+    let fades = 0; made?.traverse((m) => { if (m.isMesh && !m.userData.noCameraFade) fades++; });
+    return ok(hiddenAndSoft(old) && hiddenAndSoft(cans) && !!made && t.n > 0 && t.n <= 3000 && t.draws === 2 && h > 0.38 && h < 0.46 && Math.abs(b.min.y - oldBox.min.y) < 0.01 && inBay && fades === 0,
+      { ...t, h: +h.toFixed(3), inBay, fades, oldHidden: hiddenAndSoft(old), cansHidden: hiddenAndSoft(cans) });
+  },
+});
+
+// Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, beside the fluted sideboard
+for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor against the end wall to the left of the front door (as you come in), toes out into the hallway: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door's wall, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+    const side = app.children.find((o) => o.name === 'Fluted_sideboard'), made = standIns().find((o) => o.name === 'Fluted_sideboard');
+    const t = made ? tris(made) : { n: 0, draws: 0 };
+    const b = made ? new THREE.Box3().setFromObject(made) : new THREE.Box3();
+    const sb = side ? new THREE.Box3().setFromObject(side, true) : new THREE.Box3();
+    let solid = 0, shown = 0; side?.traverse((m) => { if (m.isMesh) { if (m.visible) shown++; if (!m.userData.noCollide) solid++; } });
+    const clear = !b.isEmpty() && b.min.z >= sb.max.z - 0.01 && b.max.z < 9.0 && b.min.z > 8.55 && b.max.x < 3.64 && b.min.x > 2.7;   // against the end wall, clear of act 2's hall treasure spot at (2.9, 8.4)
+    const c = b.getCenter(V());
+    tp(c.x, 0.05, c.z - 0.5); step(2);   // the world checks what's near the jelly
+    const len = b.max.z - b.min.z;
+    return ok(!!side && !!made && shown > 0 && solid > 0 && t.n > 0 && t.n <= 6500 && t.draws === 2 && clear && len > 0.27 && len < 0.42 && b.max.y < 0.35 && b.getSize(V()).x > 0.65,
+      { ...t, clear, len: +len.toFixed(3), shown, solid, box: [b.min, b.max].map((v) => v.toArray().map((n) => +n.toFixed(2))) });
+  },
+});
+
+// the plants: a stand-in drawn at the plant's place, the baked (or prop) one hidden, a real shape in at most 3 draws and 9,000 triangles
+const plantsHere = (names) => {
+  const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+  let good = true;
+  for (const name of names) {
+    const made = standIns().filter((o) => o.userData.standInOf === name);
+    const baked = [...app.children].filter((o) => o.name === name || o.userData.prop === name);
+    const t = made.map(tris);
+    out[name] = { made: made.length, baked: baked.length, tris: t.map((x) => x.n), draws: t.map((x) => x.draws) };
+    // the pot stays still (weight 0) and the leaves and vine tips move (weight above 0.5): the room's wind reads this attribute
+    const w = made.map((m) => { let lo = 1, hi = 0; m.traverse((o) => { const a = o.isMesh && o.geometry.attributes.ambient; if (a) for (let i = 0; i < a.count; i++) { lo = Math.min(lo, a.getX(i)); hi = Math.max(hi, a.getX(i)); } }); return [lo, hi]; });
+    out[name].weights = w;
+    good &&= made.length > 0 && baked.length >= made.length && t.every((x) => x.n >= 500 && x.n <= 7000 && x.draws <= 1)
+      && w.every(([lo, hi]) => lo === 0 && (name === 'marbleSnake' || hi > 0.5))
+      && made.every((m) => m.visible) && baked.every((b) => b.userData.dressed);
+  }
+  return ok(good, out);
+};
+
+story('dressing/living-room-plants-are-drawn-as-real-plants', {
+  about: "Act 1's plants stand in a real shape: the rubber plant (a Ficus: stems, thick pointed glossy leaves, a red growing tip, in a ceramic pot on a saucer), the Pilea (round coin leaves on arching stalks in a glazed pot), the marble-pot snake plants (their own leaves in a drawn terracotta pot and saucer) and the pothos on the toilet tank (heart-shaped leaves, vines over the rim). Each is a detailed stand-in at the plant's place under 7,000 triangles in one draw, pots still and leaves swaying, shaded like the room, and the baked blocky one is hidden.",
+  setup() { fresh({ elites: false }); },
+  play() { return plantsHere(['rubberPlant', 'Pilea', 'marbleSnake', 'pothos']); },
+});
+
+story('dressing/living-room-plants-are-drawn-as-real-plants-in-act-4', {
+  about: "Act 4 has the same plants as act 1, drawn the same way: the rubber plant, the Pilea, both marble-pot snake plants and the pothos on the toilet tank.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() { return plantsHere(['rubberPlant', 'Pilea', 'marbleSnake', 'pothos']); },
+});
+
+story('dressing/banana-planter-is-a-banana-with-the-plant-coming-out-of-its-end', {
+  about: "Act 2's banana planter is a glossy yellow ceramic banana (five soft ridges, a brown blossom tip, a brown stalk end that is open with soil in it) with a golden pothos growing out of that end and trailing over the sideboard, not a yellow tube with black caps and a blue dot; a detailed stand-in under 7,000 triangles in one draw, its ceramic body still.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() { return plantsHere(['Banana_vase']); },
+});
+
+story('dressing/bedroom-pothos-is-drawn-and-its-loose-leaves-are-gone', {
+  about: "Act 3's pothos above the bed is a white planter on a walnut ledge with long trailing heart-leaf vines (a detailed stand-in, up high and not solid); the baked planter and the loose leaf instances that hung there are hidden, so no round green blobs are left in that corner.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), made = standIns().find((o) => o.userData.standInOf === 'Pothos_planter');
+    const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), region = new THREE.Box3(V(-1.7, 0.9, 10.8), V(-0.1, 2.1, 11.3));
+    let loose = 0;
+    APT.root.traverse((o) => {
+      if (!o.isInstancedMesh || !o.visible) return;
+      o.updateWorldMatrix(true, false);
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); if (m4.getMaxScaleOnAxis() < 1e-6) continue; p.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (region.containsPoint(p)) loose++; }
+    });
+    const t = made ? tris(made) : { n: 0, draws: 0 }, solid = [];
+    made?.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid.push(m.name); });
+    return ok(!!made && made.children.every((c) => c.visible) && t.n >= 1500 && t.n <= 9000 && t.draws <= 1 && loose === 0 && solid.length === 0, { tris: t, loose, solid });
+  },
+});
+
+// the desk corner's strays: the flat panels go, the power strip and the speaker are rebuilt (act 1 and, sharing its layout, act 4)
+const deskTidy = (run) => {
+  const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {}, bad = [];
+  const hidden = (o) => !!o && !o.visible && !!o.userData.noCollide;
+  const poster = app.children.find((o) => o.name === 'Poster'), stool = app.children.find((o) => o.name === 'Step_stool');
+  const desk = app.children.find((o) => o.name === 'Standing_desk'), made = standIns().find((o) => o.name === 'Standing_desk');
+  const panel = stool?.children.find((m) => m.name === 'Step_stool_1');
+  if (!poster || poster.visible) bad.push('poster');
+  if (!hidden(panel)) bad.push('panel');
+  if (stool?.children.filter((m) => m.visible).length < 2) bad.push('stool kept');
+  const t = made ? tris(made) : { n: 0, draws: 0 };
+  if (!made || !(t.n > 0 && t.n <= 3000 && t.draws <= 2)) bad.push('strip+speaker');
+  if (!desk || !desk.visible || !hidden(desk.children.find((m) => m.name === 'Standing_desk_3')) || !hidden(desk.children.find((m) => m.name === 'Standing_desk_4'))) bad.push('old strip/disc');
+  if (!desk?.children.find((m) => m.name === 'Standing_desk_5')?.visible) bad.push('desk top');   // the desktop and its legs stay
+  // the speaker sits behind the monitor's stand, on the desk top, clear of the leg
+  const sb = made ? new THREE.Box3().setFromObject(made) : null;   // its top is the Mini's, 4 cm over the desk's 0.75
+  out.top = sb ? +sb.max.y.toFixed(3) : null;
+  if (!sb || sb.max.y < 0.78 || sb.max.y > 0.82 || sb.min.y < -0.01 || sb.min.y > 0.01) bad.push('speaker height');
+  return { ok: !bad.length, out: { bad, ...t, ...out } };
+};
+story('dressing/desk-corner-strays-are-gone', {
+  about: "Act 1's desk corner after Chan's note: the black and white dotted panel by the step stool and the leaf-print poster under the desk are gone (not solid), the power strip is a real one (four sockets, a lit switch, a mains cord, the speaker's plug) and the grey disc is a Google Home Mini behind the monitor's stand with a cord over the desk's edge, in at most 2 draws and 3,000 triangles.",
+  setup() { fresh({ elites: false }); },
+  play() { const r = deskTidy(); return ok(r.ok, r.out); },
+});
+story('dressing/desk-corner-strays-are-gone-in-act-4', {
+  about: "Act 4 shares act 1's desk corner, so its dotted panel and poster are gone and its power strip and Home Mini are built too.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() { const r = deskTidy(); return ok(r.ok, r.out); },
+});
+
+story('dressing/hall-strays-are-gone', {
+  about: "Act 2's hallway after Chan's note: the two black blocks and the brown slab by the stroller are gone and not solid; the green vase on the cubby bench is gone while its ball stays; the reed diffuser's sticks start in the bottle's neck (five new sticks) and its old leaning ones are hidden; the closet force fields are drawn across the doorways only, just inside each closet.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {}, bad = [];
+    const gear = app.children.find((o) => o.name === 'Gear_by_the_end_wall');
+    let solid = 0; gear?.traverse((m) => { if (m.isMesh && !m.userData.noCollide) solid++; });
+    if (!gear || gear.visible || solid) bad.push('gear');
+    const bench = app.children.find((o) => o.name === 'Cubby_bench'), green = bench?.children.filter((m) => m.isMesh && m.visible && m.material.transparent).length;
+    if (green !== 0) bad.push('vase');
+    const dif = app.children.find((o) => o.name === 'Reed_diffuser'), reeds = standIns().find((o) => o.name === 'Reed_diffuser');
+    const old = dif?.children.find((m) => m.name === 'Reed_diffuser_3'), bottle = dif?.children.find((m) => m.name === 'Reed_diffuser_1');
+    if (!old || old.visible || !bottle?.visible || !reeds) bad.push('reeds');
+    else {
+      // the sticks pass through the neck: their box at the bottle's top lies inside the bottle's footprint
+      const bb = new THREE.Box3().setFromObject(bottle), rb = new THREE.Box3().setFromObject(reeds);
+      out.sticks = [rb.min.y, rb.max.y].map((n) => +n.toFixed(2));
+      if (rb.min.x < bb.min.x - 0.02 || rb.max.x > bb.max.x + 0.1 || rb.min.z < bb.min.z - 0.02 || rb.max.z > bb.max.z + 0.1 || rb.max.y < bb.max.y + 0.25) bad.push('sticks off the neck');
+    }
+    const fields = APT.scene.children.filter((o) => o.name === 'Force field').map((o) => new THREE.Box3().setFromObject(o));
+    const near = (x) => fields.filter((b) => Math.abs((b.min.x + b.max.x) / 2 - x) < 0.03);
+    const laundry = near(3.64)[0], coat = near(2.46)[0];
+    out.fields = [laundry, coat].map((b) => b && [+(b.max.z - b.min.z).toFixed(2), +b.min.x.toFixed(2)]);
+    if (!laundry || laundry.max.z - laundry.min.z > 0.8 || !coat || coat.max.z - coat.min.z > 0.6) bad.push('closet fields');
+    return ok(!bad.length, { bad, ...out });
+  },
+});
+
+story('dressing/doorways-have-no-floor-gap', {
+  about: "Act 3's bedroom doorway (and every other one) has a dark slab just under its floor, closing the hairline at each jamb's foot that let the sky show through; it takes no part in collision.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), slabs = APT.scene.children.filter((o) => /-sill$/.test(o.name));
+    const bed = slabs.find((o) => o.name === 'door-bedroom-sill'), b = bed && new THREE.Box3().setFromObject(bed);
+    return ok(slabs.length === 5 && !!b && b.max.y < 0 && b.min.z < 8.06 && b.max.z > 9.0 && slabs.every((o) => o.userData.noCollide), { slabs: slabs.map((o) => o.name), box: b && [b.min.z, b.max.z, b.max.y].map((n) => +n.toFixed(3)) });
   },
 });
