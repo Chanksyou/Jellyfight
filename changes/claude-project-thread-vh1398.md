@@ -1,1 +1,0 @@
-cleans up the baked light on the walls: the hallway walls get their own light map instead of the coarse furniture grid, ceiling spotlights cast soft shadows instead of hard toothed ones, and the grey clouds on dim walls are smoothed out (the wall under act 2's hallway mirror); the dark strip in the hallway corner behind the bin is lit. All four acts' light re-baked.

@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v945 cleans up the baked light on the walls: the hallway walls get their own light map instead of the coarse furniture grid, ceiling spotlights cast soft shadows instead of hard toothed ones, and the grey clouds on dim walls are smoothed out (the wall under act 2's hallway mirror); the dark strip in the hallway corner behind the bin is lit. All four acts' light re-baked.
+
 v944 smooths the mustard sofa pillow's velvet, so it reads as an even gold with a soft sheen instead of blotches.
 
 v943 fixes a Mosquito hovering just off the floor never biting a jelly on the floor: it aimed down at the jelly's middle and its dart hit the floor and stopped; it now aims no lower than it can fly.
