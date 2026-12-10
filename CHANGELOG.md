@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v935 swaps the kitchen counter's flat blender for a Vitamix 5200 (black base with a dial and two switches, a tall clear jar with measuring marks, a black lid and handle), and removes the silver stack of cans beside it. Also lines up three pairs of shoes (white sneakers, tan lace-up boots, blue slides) on the floor by the front door, against the end wall left of the front door, toes out into the hall.
+
 v934 redraws the houseplants as real plants: a Ficus rubber plant in a ceramic pot on a saucer, a Pilea with round coin leaves, the pothos on the toilet tank and above the bed with heart-shaped leaves on trailing vines, a banana-shaped planter with the pothos growing out of its open end (not a yellow tube), and a drawn terracotta pot and saucer for the snake plant by the desk.
 
 v933 rebuilds the baby bouncer in every act after the real one: a white wire frame crossed in an X on round rubber feet, a heather sage sling with a padded edge and a dotted air-mesh panel, a harness with two buckles, a padded toy bar and two soft leaf toys.
