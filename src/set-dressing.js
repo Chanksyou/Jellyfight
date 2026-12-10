@@ -836,6 +836,9 @@ function buildHumidifier(box, { baked }) {
   return g;
 }
 
+// a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
+const gone = () => new THREE.Group();
+
 const BUILDERS = [
   ['Candle', buildCandle(-1, ['EMME', 'NEW YORK CITY', 'LYCHEE'])],
   ['Black candle', buildCandle(1, null)],
@@ -859,6 +862,8 @@ const BUILDERS = [
   ['Cubby bench', buildCubbyBench],
   ['Bottle sterilizer', buildSterilizer],
   ['Humidifier', buildHumidifier],
+  ['Gold ring', gone],              // act 2: a wooden-looking ring stuck through the sterilizer
+  ['Washcloths', gone],             // act 2: flat blobs beside the sterilizer
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)
