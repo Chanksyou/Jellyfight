@@ -135,3 +135,19 @@ story('dressing/nursery-humidifier-is-detailed', {
     return ok(!!made && t.n > 0 && t.n <= 1200 && t.draws <= 2 && baked.visible && shown === 1, { ...t, shown });
   },
 });
+
+story('dressing/desk-corner-is-detailed-in-act-4', {
+  about: "Act 4 shares act 1's desk corner, so it gets the same detailed stand-ins: the Leap task chair, the PC tower, the headphones, the monitor's V-leg stand and the keyboard corner are built and their baked pieces hidden (the monitor keeps its screen).",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), app = APT.root.getObjectByName('Apartment') || APT.root, out = {};
+    let good = true;
+    for (const name of ['Task_chair', 'PC_tower', 'Headphones', 'Ultrawide_monitor', 'Keyboard_and_mouse']) {
+      const baked = app.children.find((o) => o.name === name), made = standIns().find((o) => o.name === name);
+      out[name] = !!made && (name === 'Ultrawide_monitor' || !baked?.visible);
+      good &&= !!baked && out[name];
+    }
+    return ok(good, out);
+  },
+});
