@@ -149,3 +149,14 @@ story('dressing/bathroom-wall-art-and-towels', {
     return ok(!bad.length && mapped === 1, { bad, mapped, ...out });
   },
 });
+
+story('dressing/pet-fountain-runs-act-4', {
+  about: "Act 4 keeps act 1's pet corner, so its fountain is there too: the stand-in carries one see-through water mesh with its own running-water shader.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const made = standIns().find((o) => o.name === 'Pet_corner');
+    const water = made ? made.children.filter((m) => m.isMesh && m.material.transparent && m.material.userData.ownShader) : [];
+    return ok(!!made && water.length === 1, { made: !!made, water: water.length });
+  },
+});
