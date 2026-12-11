@@ -228,6 +228,9 @@ The Encore's last stage, from 25% Health: waves two at a time, the crowd clappin
 **Mashup**:
 The Solo the Last song opens on: both DJs out at once, the silver DJ throwing records from the back of the floor while the gold DJ's flame lanes fire on the beats between. No record lands in the flames' reach, so a lane that just fired is always open to step into.
 
+**Ticket stub**:
+A keepsake on the Trophies' Ticket stubs page, one per jelly type: the day, fight time and Depth of that type's fastest win over the Encore. A win that got through every Solo without a hit makes it a **Gold Stub**, for good.
+
 **Showstopper**:
 A Solo the jelly gets through without a hit: the crowd cheers, the spotlight swings onto the jelly, and the bow is the long one.
 

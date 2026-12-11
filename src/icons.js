@@ -42,6 +42,7 @@ const ICONS = {
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   pearl: '<circle cx="12" cy="12" r="8"/><path d="M8.5 11a4 4 0 0 1 3-3.4"/>',
   trident: '<path d="M12 21V4"/><path d="m9.5 6.5 2.5-3 2.5 3"/><path d="M5 6v4a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4V6"/><path d="m3.5 8 1.5-3 1.5 3"/><path d="m17.5 8 1.5-3 1.5 3"/>',
+  ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
 };
 export const ICON_NAMES = Object.keys(ICONS);
 

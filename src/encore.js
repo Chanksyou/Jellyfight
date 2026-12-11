@@ -228,7 +228,8 @@ export class Encore {
     rememberSaid(this.callouts.filter(Boolean));
   }
   // beaten in `secs` s (run.js onBossDead, not in a dev run): it remembers the win
-  remember(secs) { if (this.jelly) rememberWin(this.jelly, secs); }
+  // (`depth`: the run's; `easy`: an Easy mode win, no stub; a Gold Stub if every solo it saw was got through without a hit)
+  remember(secs, depth = 0, easy = false) { if (this.jelly) rememberWin(this.jelly, secs, undefined, { depth, easy, gold: this.solosDone > 0 && this.solosClean === this.solosDone }); }
   // the win screen's line about this fight: its time, this jelly type's best (a new one says so), and the solos got through without a hit
   fightLine(secs) {
     const name = CONTENT.jellies?.[this.jelly]?.name, best = encoreMemory().types?.[this.jelly]?.best, fresh = best == null || secs < best;

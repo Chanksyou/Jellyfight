@@ -75,6 +75,7 @@ import { sheetHtml, whereHtml, statSnapshot } from './pause-summary.js';
 import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { depthRecords, runPressures } from './depth.js';
+import { ticketStubs } from './encore-memory.js';
 import { FieldPerf, loadFacts } from './field-perf.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
@@ -319,7 +320,7 @@ ui.innerHTML = `
 ${devSheetHtml(icon)}
 <section class="ui-sheet menu-trophies" role="dialog" aria-modal="true" aria-label="Trophies" hidden>
   <div class="ui-header"><h2>Trophies</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
-  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
+  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
 </section></div>
 <div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p></div>`;
 document.body.appendChild(ui);
@@ -1120,6 +1121,7 @@ function openSheet(name) {
   scrim.hidden = !name; scrim.classList.toggle('ui-enter', !!name);
   if (name === 'settings') { syncSettings(); showCloud(); }
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="tridents"]').hidden = !Object.keys(depthRecords()).length;   // only once some jelly type's Deep End is open
+  if (name === 'trophies') sheets.trophies.querySelector('[data-act="stubs"]').hidden = !Object.keys(ticketStubs()).length;   // only once the Encore has been beaten
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
 scrim.addEventListener('click', () => openSheet(null));
@@ -1194,6 +1196,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'board') { openSheet(null); overlay.hidden = true; run.showBoard(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'achievements') { openSheet(null); overlay.hidden = true; run.showAchievements(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'tridents') { openSheet(null); overlay.hidden = true; run.showTridents(() => { overlay.hidden = false; }); }
+  else if (b.dataset.act === 'stubs') { openSheet(null); overlay.hidden = true; run.showStubs(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'book') { overlay.hidden = true; run.showBook(() => { overlay.hidden = false; }); }
 });
 // dev: every lamp (a phone's shared light slots) dark or lit again. The light count changes, so
