@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v948 - Act 3 bedroom mirror: the far edge of the reflection no longer slides through the room as the camera moves (the dark band and the vent cover moving in the glass); the whole bedroom now shows, and furniture more than 4 m away is left out of the picture to keep its cost the same.
+
 v947 Makes the lounge chair's smiley throw in Acts 1 and 4 look like the real woven blanket: a cotton jacquard weave with fuzzy black squares, a stitched edge band, and a multicoloured fringe down both sides that sways with the cloth.
 
 v946 makes the mosquito half as big and fly like one: no more stop-start stutter, it weaves and swerves round you and eases into quick darts, its wings a buzzing blur (where it can be hit, and its bite, are unchanged).

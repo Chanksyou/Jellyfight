@@ -1,1 +1,0 @@
-- Act 3 bedroom mirror: the far edge of the reflection no longer slides through the room as the camera moves (the dark band and the vent cover moving in the glass); the whole bedroom now shows, and furniture more than 4 m away is left out of the picture to keep its cost the same.
