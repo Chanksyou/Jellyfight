@@ -5,9 +5,10 @@
 // The owner's supplied track for the Encore (assets/audio/README.md). Measured from the file: 128 BPM,
 // its first beat 0.052 s in, 159 whole bars before the end; the kick drops out for bars 75 to 79 (the
 // breakdown), where the floor rests; bars 32 to 39 are its drop (64 beats into the fight), where the
-// waves come two at a time. It starts (and loops back to) `start` beats in, skipping the intro; bars
+// waves come two at a time (by ear that is the bass dropping out: the big bass comes back at bar 48). It starts (and loops back to) `start` beats in, skipping the intro; bars
 // stay counted from the file's first beat. The Encore jumps it to a named bar (`seeks`) on a bar line: its breakdown
-// as the short-out ends (the kick back as its reboot field shatters), its drop as the last song starts. A jump
+// as the short-out ends (the kick back as its reboot field shatters), bar 44 as the last song starts (its build,
+// the bass coming back at bar 48, Chan's pick by ear). A jump
 // crossfades the file and never moves the beat count: the fight's beat goes only forward (SongTrack.seek).
 //
 // Acts 1 to 4 explore over a recorded bed (Soundza loops, AI-generated, assets/audio/credits.json) with the game's
@@ -21,7 +22,7 @@ export const TRACKS = {
   act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6, root: null },    // root: ear-check needed
   act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6, root: null },    // root: ear-check needed
   act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
-  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 32 } },
+  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 } },
 };
 
 // Seconds until the next 16th note of a bed at `beat` and `bpm` (0 if no live beat clock)
