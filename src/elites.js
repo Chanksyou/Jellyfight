@@ -222,6 +222,9 @@ const CTRL_STATIC = {
   dpad: [[0.016, 0.005], [0.005, 0.016]].map(([w, d]) => new RoundedBoxGeometry(w, 0.0045, d, 2, 0.0014)),
   cap: new THREE.LatheGeometry([[0, 0.005], [0.005, 0.0055], [0.0072, 0.0072], [0.0062, 0.0078], [0.003, 0.0068], [0, 0.0065]].map(([r, y]) => new THREE.Vector2(r, y)), 18),
 };
+// (marked shared: Elite.free leaves them on the GPU)
+const shared = (...xs) => xs.flat(Infinity).forEach((x) => { if (x) x.userData.shared = true; });
+shared(Object.values(CTRL_STATIC));
 
 function controllerModel() {
   const g = new THREE.Group();
@@ -421,6 +424,7 @@ const KETTLE_STATIC = {
   lipGeo: new THREE.TorusGeometry(0.0086, 0.0018, 6, 14),
   gaugeMat: typeof document !== 'undefined' ? std(0xffffff, { map: kettleGaugeTex(), roughness: 0.12 }) : null,
 };
+shared(Object.values(KETTLE_STATIC).filter((x) => x?.isBufferGeometry), KETTLE_STATIC.gaugeMat?.map);
 
 function kettleModel() {
   const g = new THREE.Group();
@@ -678,7 +682,31 @@ class Elite {
     // stand in for the real object while alive
     const hide = spec.hide ? owner.findObject(spec.hide) : null;
     this.hidden = hide?.userData.standIn || hide;   // a piece the set dressing replaced: its stand-in is what shows (set-dressing.js)
+    this.hideStandIn();
+  }
+
+  hideStandIn() {
     if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hiddenAt = this.hidden.position.clone(); this.hiddenQ = this.hidden.quaternion.clone(); this.hidden.visible = false; }
+  }
+
+  // kept decor back up for the next run (Elites.start), as remove() took it down
+  putBack() {
+    this.owner.scene.add(this.holder);
+    for (const o of this.model.loose || []) this.owner.scene.add(o);
+    this.hideStandIn();
+  }
+
+  // gone for good: its own shapes and pictures off the GPU (a model the camera drew stays there
+  // otherwise). Shared ones (userData.shared) stay, and materials never go: that would drop
+  // their warmed-up shaders (main.js warmUp) and build them again mid-play
+  free() {
+    const gone = new Set();
+    for (const root of [this.holder, ...(this.model.loose || [])]) root.traverse((o) => {
+      if (o.isInstancedMesh) gone.add(o);
+      if (o.geometry && !o.geometry.userData.shared) gone.add(o.geometry);
+      for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && !v.userData.shared) gone.add(v);
+    });
+    gone.forEach((x) => x.dispose());
   }
 
   get position() { return this.base; }
@@ -789,6 +817,7 @@ export class Elites {
     this.puddles = [];
     this.decor = [];         // things that only hang there (the hall clock when it isn't fighting)
     this.decorSpecs = [];    // set by the run: this act's decor (stage.decor)
+    this.kept = new Map();   // decor spec -> its Elite, kept between runs (start)
     this.thrown = [];        // the clock's wreath in flight
     this.returns = [];       // pieces coming back after their Elite is beaten (giveBack)
     this.balloons = [];      // the Cream Whipper's balloons, drifting after you
@@ -898,14 +927,26 @@ export class Elites {
 
   start(specs = [], beaten = []) {
     this.clear();
-    for (const s of beaten) if (s.returnTo) { const e = new Elite(this, s); e.remove(true); this.giveBack(e, false); }   // already beaten (a run picked up mid-act): its piece is back
+    for (const s of beaten) if (s.returnTo) { const e = new Elite(this, s); e.remove(true); this.giveBack(e, false); e.free(); }   // already beaten (a run picked up mid-act): its piece is back
     for (const s of specs) {
       const e = new Elite(this, s);
       e.entry = this.enemies.addProxy(e);
       this.list.push(e);
     }
     // what only hangs there (unless it's fighting this time)
-    for (const s of this.decorSpecs) if (!specs.some((q) => q.kind === s.kind)) { const d = new Elite(this, s); d.retire(); this.decor.push(d); }
+    // (the same one each run: the hall clock is ~580 parts merged, too slow to build every Try again)
+    for (const s of this.decorSpecs) {
+      if (specs.some((q) => q.kind === s.kind)) continue;
+      let d = this.kept.get(s);
+      if (d) { d.putBack(); for (let i = 0; i < d.rolls; i++) Math.random(); }   // the rolls its build took (three's uuids), so a seeded run plays on as before
+      else {
+        const real = Math.random; let n = 0;
+        Math.random = () => (n++, real());
+        try { d = new Elite(this, s); } finally { Math.random = real; }
+        d.rolls = n; d.retire(); this.kept.set(s, d);
+      }
+      this.decor.push(d);
+    }
   }
 
   // The real piece an Elite stood in for comes back where an earlier act has it (the spec's `returnTo`:
@@ -949,9 +990,9 @@ export class Elites {
     for (const p of this.controllerPulses) this.scene.remove(p.m);
     this.controllerPulses = [];
     this.pull = null;
-    this.list.forEach((e) => { e.remove(); if (e.entry) e.entry.dead = true; });
+    this.list.forEach((e) => { e.remove(); e.free(); if (e.entry) e.entry.dead = true; });
     this.list = [];
-    this.decor.forEach((e) => e.remove());
+    this.decor.forEach((e) => { e.remove(); if (this.kept.get(e.spec) !== e) e.free(); });   // (a beaten wall Elite back on its wall isn't kept)
     this.decor = [];
     for (const w of this.thrown) { this.scene.remove(w.m); this.fx.free(w.shot.m); }
     for (const r of this.rings) { this.scene.remove(r.m); this.scene.remove(r.vol); if (r.band) r.m.geometry.dispose(); }

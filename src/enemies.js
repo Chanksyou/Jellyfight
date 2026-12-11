@@ -115,6 +115,7 @@ const EYE = {
   glow: new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffc23a, emissiveIntensity: 1.2 }),
   halo: new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb020, emissiveIntensity: 1.6, roughness: 0.3 }),
 };
+EYE.ball.userData.shared = EYE.brow_.userData.shared = true;   // every face uses them: an Elite's free() leaves them
 // Bugs draw their eyes instanced and Elites plain: one material doing both makes three re-check its shader (getParameters)
 // at every switch, so the instanced draw uses a twin (batch.js group). standOut patches both together.
 {
