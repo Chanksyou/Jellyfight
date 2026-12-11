@@ -224,16 +224,17 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
     need(n, ['hp', 'contact'], where);
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
     const skills = {};
-    let night = null, phrases = null;
+    let night = null, phrases = null, lines = null;
     for (const s of n.children) {
       if (s.name === 'bad-night') { if (night) throw new Error(`${file}:${s.line}: "${id}" has two bad-night blocks`); night = s; continue; }
+      if (s.name === 'lines') { if (lines) throw new Error(`${file}:${s.line}: "${id}" has two lines blocks`); lines = linesOf(id, s, file); continue; }
       if (s.name === 'phrases') { if (phrases) throw new Error(`${file}:${s.line}: "${id}" has two phrases blocks`); phrases = phrasesOf(id, s, file); continue; }
       if (skills[s.name]) throw new Error(`${file}:${s.line}: "${id}" has two "${s.name}" blocks`);
       if (s.args.length || s.children.length) throw new Error(`${file}:${s.line}: "${id}" ${s.name} takes only key=number settings`);
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills, phrases, badNight: night && badNightOf(id, night, skills, file) };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills, phrases, lines, badNight: night && badNightOf(id, night, skills, file) };
   }
   return out;
 }
@@ -262,6 +263,23 @@ function phrasesOf(id, block, file) {
     const bars = p.args.map((a) => parsePhraseBar(a, at));
     if (bars.filter(Boolean).length !== 2) throw new Error(`${at}: "${id}" phrase ${p.name} must hold two waves (the plain set's one every other bar)`);
     (out[p.name] ||= []).push(bars);
+  }
+  return out;
+}
+
+// lines { <need> "<CALLOUT>" … }: the Encore's marquee callouts (src/encore-memory.js callouts), 3 to 6 words in capitals
+// (the DJs never speak). <need> is when it can show: first (never beaten yet), again ({n}: this will be win #n), type
+// ({type}: the jelly type's name), best and last ({best}, {last}: this jelly type's best and last fight time), any
+export const LINE_NEEDS = ['first', 'again', 'type', 'best', 'last', 'any'];
+function linesOf(id, block, file) {
+  const out = {};
+  for (const l of block.children) {
+    const at = `${file}:${l.line}`, text = l.args[0];
+    if (!LINE_NEEDS.includes(l.name)) throw new Error(`${at}: "${id}" line needs one of ${LINE_NEEDS.join(', ')}, not "${l.name}"`);
+    if (l.args.length !== 1 || typeof text !== 'string') throw new Error(`${at}: "${id}" ${l.name} takes one line, like ${l.name} "OPENING ACTS CLEARED"`);
+    const sample = text.replace('{type}', 'FIRE JELLY').replace(/\{(n|best|last)\}/g, '#3'), words = sample.split(/\s+/).filter((w) => w !== '·');
+    if (/\{/.test(sample) || words.length < 3 || words.length > 6 || sample !== sample.toUpperCase()) throw new Error(`${at}: "${text}" must be 3 to 6 words in capitals ({type}, {n}, {best}, {last} fill in)`);
+    (out[l.name] ||= []).push(text);
   }
   return out;
 }

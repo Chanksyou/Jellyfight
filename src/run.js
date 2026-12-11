@@ -2517,7 +2517,7 @@ export class Run {
       P.facing = -Math.PI / 2;
       this.tpc.snapTo(P.position);
       this.tpc.yaw = -Math.PI / 2 + Math.PI;
-      this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness });
+      this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly });
       if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
         this.boss.def = withBadNight(this.boss.def);
         if (this.boss.ghost) this.boss.ghost.def = this.boss.def;   // (the Great White One's illusion fights with the same numbers)
@@ -2553,6 +2553,7 @@ export class Run {
       if (!this.bossHurt) addFeats({ flawless: 1 });
     }
     this.bossTime = this.t - (this.bossStartT ?? this.t);
+    if (!this.dev) this.boss.remember?.(this.bossTime);   // (the Encore remembers its wins: encore-memory.js)
     this.tpc.fight = null;            // back to the player's own view
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake

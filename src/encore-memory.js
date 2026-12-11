@@ -1,0 +1,37 @@
+// What the Encore remembers between fights (localStorage `jellyrun.encore`, backed up by cloud-save.js):
+// how many times it was beaten, each jelly type's wins and last and best fight time, and the callouts it
+// showed last fight. Its callouts (bosses.kdl `lines`) are marquee banners on its title cards, never
+// words from the DJs: one as the fight opens, one at the first bow, picked from this run and the save.
+export const ENCORE_KEY = 'jellyrun.encore';
+
+export function encoreMemory(store = globalThis.localStorage) {
+  try { const m = JSON.parse(store?.getItem(ENCORE_KEY)); return m && typeof m === 'object' ? m : {}; } catch { return {}; }
+}
+const save = (m, store) => { try { store?.setItem(ENCORE_KEY, JSON.stringify(m)); } catch {} };
+// the Encore beaten by jelly type `type` in `secs` s
+export function rememberWin(type, secs, store = globalThis.localStorage) {
+  const m = encoreMemory(store), t = ((m.types ||= {})[type] ||= {});
+  m.wins = (m.wins | 0) + 1; t.wins = (t.wins | 0) + 1; t.last = Math.round(secs);
+  t.best = Math.min(t.best ?? Infinity, Math.round(secs));
+  save(m, store);
+  return m;
+}
+// the callouts shown this fight, so the next fight picks others
+export function rememberSaid(lines, store = globalThis.localStorage) { const m = encoreMemory(store); m.said = lines; save(m, store); }
+
+// 92 -> "1:32"
+export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+// this fight's two callouts [opening, first bow] from `lines` (bosses.kdl: { first, again, type, best, last, any }
+// lists of templates), for jelly type `type` (its name `typeName`) and the memory `m`: the opening about who is
+// back (first, again) or who this is (type); the bow about their times (best, last) or the night (any).
+// Never a line shown last fight, while another can be picked
+export function callouts(lines, { type, typeName = '', m = {}, random = Math.random }) {
+  if (!lines) return [null, null];
+  const t = m.types?.[type] || {}, said = new Set(m.said || []);
+  const fill = (s) => s.replace('{type}', typeName.toUpperCase()).replace('{n}', `#${(m.wins | 0) + 1}`).replace('{best}', clock(t.best ?? 0)).replace('{last}', clock(t.last ?? 0));
+  const pool = (...needs) => needs.flatMap((k) => (lines[k] || []).map(fill));
+  const pick = (list, not) => { const fresh = list.filter((l) => !said.has(l) && l !== not), from = fresh.length ? fresh : list.filter((l) => l !== not); return from.length ? from[Math.floor(random() * from.length) % from.length] : null; };
+  const open = pick(pool(m.wins ? 'again' : 'first', ...(typeName ? ['type'] : [])));
+  const bow = pick(pool(...(t.best != null && typeName ? ['best', 'last'] : []), 'any'), open);
+  return [open, bow];
+}
