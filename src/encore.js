@@ -926,7 +926,7 @@ export class SetList {
   constructor(floor, from, { random = Math.random, quiet = () => false, drop = () => false, target = () => [0, 0.3], lasers = null, disco = null,
     stage = () => 'set1', slot = () => {}, soloing = () => null, solo = 16, first = solo, soloLast = 10, discoEvery = 8, waveBars = 2, turn = { last: null }, phrases = null } = {}) {
     Object.assign(this, { floor, from, random, quiet, drop, target, lasers, disco, stage, slot, soloing, solo, first, soloLast, discoEvery, waveBars, turn, phrases });
-    this.phrase = null; this.phraseStage = null; this.lastPhrase = null;
+    this.phrase = null; this.lastPhrase = null; this.phrasePos = 0;
     this.next = 0; this.last = null; this.dj = 0; this.origin = null;
   }
   update(beat) {
@@ -962,14 +962,17 @@ export class SetList {
       if (!warm) this.lasers.cast(at, { corner, side, target: this.target });
     }
   }
-  // this bar of the stage's phrase (null: no wave): a new phrase every 4 bars, or at once when the stage changes,
-  // picked at random from the stage's own (never the one that just played, when it has more)
+  // the next bar of the stage's phrase (null: no wave): a new phrase every 4 bars it plays (a solo or a quiet bar
+  // holds it), picked at random from the stage's own (never the one that just played, when it has more). A stage
+  // that changes partway through a phrase lets it finish and starts its own on the next phrase line, so the waves
+  // keep their 8 beats apart. A phrase is its own spacing (2 waves in 4 bars): `waveBars` doesn't apply to it
   phraseBar(stage, list) {
-    const pos = this.next % PHRASE_BARS;
-    if (pos === 0 || stage !== this.phraseStage) {
+    const pos = this.phrasePos;
+    if (pos === 0 || !this.phrase) {
       const fresh = list.length > 1 ? list.filter((p) => p !== this.lastPhrase) : list;
-      this.phrase = this.lastPhrase = pick(fresh, this.random); this.phraseStage = stage;
+      this.phrase = this.lastPhrase = pick(fresh, this.random);
     }
+    this.phrasePos = (pos + 1) % PHRASE_BARS;
     return this.phrase[pos];
   }
   // `count` waves on beat `at`, different patterns. Two at once are one from each DJ: a wave from a
