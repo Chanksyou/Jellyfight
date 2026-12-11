@@ -56,7 +56,7 @@ import { EncoreHints } from './first-run.js';
 import { encoreMemory, rememberWin, rememberSaid, callouts, clock, veteran } from './encore-memory.js';
 
 // what it does, for the attack audit (src/stories/kit.js EVERY_ATTACK)
-export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
+export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall', 'mashup'], angry: [] };
 // the set-piece each stage opens with, at once (SetList), and the next stage's gate in bosses.kdl `stages`: while
 // that set-piece plays its Health holds just above the gate (Encore.hold)
 export const OPENERS = { set1: 'silver', set2: 'gold', set3: 'duet', last: 'mashup' }, NEXT_GATE = { set1: 'set2', set2: 'set3', set3: 'last' };
