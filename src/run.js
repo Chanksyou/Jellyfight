@@ -392,7 +392,7 @@ export class Run {
     this.duel = null;                 // dev: one on one with a single enemy (startDuel)
     calm();                           // a balloon's deep sound doesn't outlast the run
     this.enemies.clear();
-    this.elites?.start((this.stage.elites || []).filter((s) => !isRemoved('elite', s.kind) && !beaten.has(s.kind)));   // an elite the dev editor removed doesn't spawn (duels, which pick one on purpose, still can)
+    this.elites?.start((this.stage.elites || []).filter((s) => !isRemoved('elite', s.kind) && !beaten.has(s.kind)), (this.stage.elites || []).filter((s) => beaten.has(s.kind)));   // an elite the dev editor removed doesn't spawn (duels, which pick one on purpose, still can)
     // the act's wasp nests hang from the start, or from `nests.from` seconds in (spawnWaves)
     this.nestsAt = this.stage.nests?.from > 0 ? this.stage.nests.from : null;
     if (this.nestsAt == null) this.spawnNests();
