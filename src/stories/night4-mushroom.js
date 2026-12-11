@@ -315,3 +315,21 @@ night4('pillow-comes-back-where-act-1-has-it', {
     return ok(hiddenWhileAlive && waited && back && !inside && again, { hiddenWhileAlive, waited, back, again, ...info });
   },
 });
+
+night4('pillow-is-back-when-a-reload-finds-its-elite-beaten', {
+  about: 'A run picked up mid-act 4 with the Mushroom Pillow Elite already beaten does not bring the Elite back: the real pillow is simply in act 1\'s spot, shown at once.',
+  setup() { fresh(); },
+  play() {
+    const { run } = G(), was = run.carry, resumed = run.resumed;
+    try {
+      run.eliteLog.push(['pillow', 90]);
+      run.carry = { ...was, mid: { ...run.progress(), scene: 1, chests: [], treasureTimesLeft: [], bonusTreasureAt: [], recentTreasureSpots: [] } };
+      run.resumed = false;
+      run.start();
+      step(5);
+      const node = run.elites.findObject('Mushroom_pillow'), act1 = BAKED_LAYOUT[1]['Mushroom_pillow#1'].p;
+      const there = node.visible && node.position.distanceTo(new THREE.Vector3(...act1)) < 0.002 && Math.abs(node.scale.x - 1) < 0.001;
+      return ok(!pillow() && there, { elite: !!pillow(), visible: node.visible, pos: r3(node.position), scale: node.scale.x });
+    } finally { run.carry = was; run.resumed = resumed; fresh(); }
+  },
+});

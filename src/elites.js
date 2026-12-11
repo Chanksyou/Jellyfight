@@ -678,7 +678,7 @@ class Elite {
     // stand in for the real object while alive
     const hide = spec.hide ? owner.findObject(spec.hide) : null;
     this.hidden = hide?.userData.standIn || hide;   // a piece the set dressing replaced: its stand-in is what shows (set-dressing.js)
-    if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hiddenAt = this.hidden.position.clone(); this.hidden.visible = false; }
+    if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hiddenAt = this.hidden.position.clone(); this.hiddenQ = this.hidden.quaternion.clone(); this.hidden.visible = false; }
   }
 
   get position() { return this.base; }
@@ -770,7 +770,7 @@ class Elite {
     if (this.inflating) { this.owner.scene.remove(this.inflating.group); this.inflating = null; }   // a balloon half blown up
     this.owner.scene.remove(this.holder);
     for (const o of this.model.loose || []) this.owner.scene.remove(o);
-    if (this.hidden && !(defeated && this.spec.returnTo)) { this.hidden.position.copy(this.hiddenAt); this.hidden.visible = this.hiddenWas; }   // back as it was (it may be hidden in the layout)
+    if (this.hidden && !(defeated && this.spec.returnTo)) { this.hidden.position.copy(this.hiddenAt); this.hidden.quaternion.copy(this.hiddenQ); this.hidden.visible = this.hiddenWas; }   // back as it was (it may be hidden in the layout)
   }
 }
 
@@ -896,8 +896,9 @@ export class Elites {
     return found;
   }
 
-  start(specs = []) {
+  start(specs = [], beaten = []) {
     this.clear();
+    for (const s of beaten) if (s.returnTo) { const e = new Elite(this, s); e.remove(true); this.giveBack(e, false); }   // already beaten (a run picked up mid-act): its piece is back
     for (const s of specs) {
       const e = new Elite(this, s);
       e.entry = this.enemies.addProxy(e);
@@ -910,16 +911,18 @@ export class Elites {
   // The real piece an Elite stood in for comes back where an earlier act has it (the spec's `returnTo`:
   // act 4's Mushroom pillow, in act 1's spot on the sofa): it grows out of its base right after the death
   // puff. It is never put back before the Elite is beaten, and clear() resets it for the next run.
-  giveBack(e) {
+  giveBack(e, grow = true) {
     const node = e.hidden, act = e.spec.returnTo;
     if (!node || !act) return;
-    const key = movables(this.root).find((m) => m.node === node)?.key, to = BAKED_LAYOUT[act]?.[key]?.p;
-    if (!to) { node.visible = e.hiddenWas; return; }
+    const key = movables(this.root).find((m) => m.node === node)?.key, home = BAKED_LAYOUT[act]?.[key];
+    if (!home?.p) { node.visible = e.hiddenWas; return; }
+    const to = new THREE.Vector3().fromArray(home.p), r = { node, from: e.hiddenAt, fromQ: e.hiddenQ, to, t: 1, was: e.hiddenWas };
+    this.returns.push(r);
+    node.quaternion.fromArray(home.q);
+    if (!grow) { node.position.copy(to); node.visible = e.hiddenWas; markMoved(node); return; }   // (a run picked up with its Elite already beaten: just there)
     const box = new THREE.Box3().setFromObject(node, true);   // (it is hidden: the box still reads its geometry)
-    const pivot = box.getCenter(new THREE.Vector3()).setY(box.min.y).sub(node.position).add(new THREE.Vector3().fromArray(to));   // its base, once home
-    const shift = new THREE.Vector3().fromArray(to).sub(node.position);   // the box, as it will stand in its spot
-    this.returns.push({ node, from: e.hiddenAt, to: new THREE.Vector3().fromArray(to), pivot, t: 0, was: e.hiddenWas, box: box.clone().translate(shift) });
-    node.position.fromArray(to); node.scale.setScalar(0.01); markMoved(node);   // (still unseen: it waits for a clear spot)
+    Object.assign(r, { t: 0, pivot: box.getCenter(new THREE.Vector3()).setY(box.min.y).sub(node.position).add(to), box: box.clone().translate(to.clone().sub(node.position)) });   // its base, once home; the box as it will stand
+    node.position.copy(to); node.scale.setScalar(0.01); markMoved(node);   // (still unseen: it waits for a clear spot)
   }
 
   // it never grows round the jelly: it waits, unseen, while the jelly is inside its spot
@@ -941,7 +944,7 @@ export class Elites {
   }
 
   clear() {
-    for (const r of this.returns) { r.node.position.copy(r.from); r.node.scale.setScalar(1); r.node.visible = r.was; markMoved(r.node); }
+    for (const r of this.returns) { r.node.position.copy(r.from); r.node.quaternion.copy(r.fromQ); r.node.scale.setScalar(1); r.node.visible = r.was; markMoved(r.node); }
     this.returns = [];
     for (const p of this.controllerPulses) this.scene.remove(p.m);
     this.controllerPulses = [];
