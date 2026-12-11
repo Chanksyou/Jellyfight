@@ -1,1 +1,0 @@
-makes Act 3's bedroom curtains woven linen (fine threads, slubs, see-through gaps), lets each panel bend and sway on its own instead of swinging as one stiff sheet, and stops them passing through the window, its frame or the vanity desk.
