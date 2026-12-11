@@ -139,6 +139,29 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
     // out together, and the one target is between them, `duet` m round
     floor crouch=2 air=2 body=0.06 r=0.1 chest=0.17 keep=0.06 shove=0.5 knock=0.3 hop=0.4 duet=0.14
     wall dmg=6 height=0.4 records=3 apart=0.2 safe=0.1 behind=0.3 roll=2 knock=0.6 bow=2
+    // its floor waves as written phrases (src/content.js phrasesOf): four bars each, one picked at random per stage
+    // (never the same one twice running), two waves a phrase as before. "-" is a bar with no wave; "+" two at once
+    phrases {
+        // the sound check: the silver DJ plays a wave from his wing, the gold DJ answers from his
+        warmup "arrow:right" "-" "arrow:left" "-"
+        warmup "gate:right" "-" "gate:left" "-"
+        // set 1: call and answer, the same shape from one DJ then the other
+        set1 "sweep@silver" "-" "sweep@gold" "-"
+        set1 "arrow:right" "-" "arrow:left" "-"
+        set1 "gate:down@gold" "-" "gate:down@silver" "-"
+        // set 2: the floor-wide shapes, played under the disco ball's visits
+        set2 "pincer@silver" "-" "sweep@gold" "-"
+        set2 "sweep@gold" "-" "gate:right" "-"
+        set2 "gate:left" "-" "pincer@silver" "-"
+        // set 3, the broken booth: jagged, two waves a bar apart, then a rest
+        set3 "arrow:right" "arrow:left" "-" "-"
+        set3 "arrow:down@gold" "arrow:down@silver" "-" "-"
+        set3 "gate:left" "gate:right" "-" "-"
+        // the last song: the earlier motifs again, two at a time
+        last "arrow:right+arrow:down" "-" "arrow:left+arrow:down" "-"
+        last "sweep+gate:left" "-" "pincer+gate:right" "-"
+        last "gate:right+sweep" "-" "arrow:left+pincer" "-"
+    }
     bad-night {
         records every=1 max=16
     }

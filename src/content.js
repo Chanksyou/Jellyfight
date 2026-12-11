@@ -224,15 +224,44 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
     need(n, ['hp', 'contact'], where);
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
     const skills = {};
-    let night = null;
+    let night = null, phrases = null;
     for (const s of n.children) {
       if (s.name === 'bad-night') { if (night) throw new Error(`${file}:${s.line}: "${id}" has two bad-night blocks`); night = s; continue; }
+      if (s.name === 'phrases') { if (phrases) throw new Error(`${file}:${s.line}: "${id}" has two phrases blocks`); phrases = phrasesOf(id, s, file); continue; }
       if (skills[s.name]) throw new Error(`${file}:${s.line}: "${id}" has two "${s.name}" blocks`);
       if (s.args.length || s.children.length) throw new Error(`${file}:${s.line}: "${id}" ${s.name} takes only key=number settings`);
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills, badNight: night && badNightOf(id, night, skills, file) };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills, phrases, badNight: night && badNightOf(id, night, skills, file) };
+  }
+  return out;
+}
+
+// phrases { <stage> "<bar>" "<bar>" "<bar>" "<bar>" … }: the Encore's written floor-wave phrases (encore.js SetList), each
+// four bars, several per stage, one picked at random each time. A bar is "-" (no wave) or a wave, or two joined by "+":
+// a line shape (sweep, arrow, gate, pincer), then ":down", ":left" or ":right" for its way (an arrow or gate from a wing is
+// that side's DJ: right comes from the silver DJ's wing), and "@silver" or "@gold" for whose it is when it comes from no wing.
+// Every phrase holds two waves (as many as the plain set's one every other bar), so phrases change which shape comes when, never how many.
+export const PHRASE_SHAPES = ['sweep', 'arrow', 'gate', 'pincer'];
+export function parsePhraseBar(bar, at = 'a phrase') {
+  if (bar === '-') return null;
+  return bar.split('+').map((w) => {
+    const m = /^([a-z]+)(?::(down|left|right))?(?:@(silver|gold))?$/.exec(w);
+    if (!m || !PHRASE_SHAPES.includes(m[1])) throw new Error(`${at}: "${w}" is not a wave (a shape: ${PHRASE_SHAPES.join(', ')}; then :down, :left or :right; then @silver or @gold)`);
+    if (m[2] && !['arrow', 'gate'].includes(m[1])) throw new Error(`${at}: "${w}": only an arrow or a gate takes a way`);
+    if (m[3] && m[2] && m[2] !== 'down') throw new Error(`${at}: "${w}": a wave from a wing is that side's DJ already`);
+    return { name: m[1], dir: m[2] ?? null, dj: m[3] ?? null };
+  });
+}
+function phrasesOf(id, block, file) {
+  const out = {};
+  for (const p of block.children) {
+    const at = `${file}:${p.line}`;
+    if (p.args.length !== 4 || p.args.some((a) => typeof a !== 'string')) throw new Error(`${at}: "${id}" phrase ${p.name} needs four bars, like "arrow:right" "-" "gate:left" "-"`);
+    const bars = p.args.map((a) => parsePhraseBar(a, at));
+    if (bars.filter(Boolean).length !== 2) throw new Error(`${at}: "${id}" phrase ${p.name} must hold two waves (the plain set's one every other bar)`);
+    (out[p.name] ||= []).push(bars);
   }
   return out;
 }
