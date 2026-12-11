@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v957 gives the Encore a finish: a beat of silence after the last hit, then the crowd roars, confetti falls, a spotlight swings onto the jelly and the crowd chants EN-CORE into the win screen; dawn creeps into the arena's lights as the last song runs out; the win screen shows the fight's time, your best with that jelly type and how many solos you got through without a hit.
+
 v956 gives the Encore a memory: a marquee callout on its opening title card and at the first bow, picked from this run and past wins (your jelly type, your win number, your best and last fight time with that type), never the same line two fights running; wins and times are kept in the save and its cloud backup.
 
 v955 draws the act 3 floor mirror's live picture with about 15 fewer draw calls: furniture the glass can't show is left out of it (the picture is unchanged).
