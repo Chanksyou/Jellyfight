@@ -12,12 +12,14 @@
 // own drums on its beat (music.js `kit`: the track's `kit` song, Music.play's `at`). Each file was turned round to
 // start on a downbeat, so `offset` is 0 and the whole file is `bars` bars; the act's synthesized song (its stage's
 // `music`) plays while the file loads or if it can't. `volume`: its level under the effects (the files sit at -16 LUFS).
+import { LOOK } from './look.js';
+
 export const TRACKS = {
   act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', volume: 0.6, root: null },       // root: ear-check needed
   act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6, root: null },    // root: ear-check needed
   act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6, root: null },    // root: ear-check needed
   act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
-  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40 },
+  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true },
 };
 
 // Seconds until the next 16th note of a bed at `beat` and `bpm` (0 if no live beat clock)
@@ -45,7 +47,7 @@ const get = async (track, retry) => {
 };
 export const fetchTrack = (track) => (files[track.url] ||= get(track, track.retry ?? [1, 3]).catch((e) => { delete files[track.url]; throw e; }));
 
-const OPEN = 20000, MUFFLED = 700;   // Hz: the low-pass wide open, and at muffle(1)
+const OPEN = 20000;   // Hz: the low-pass wide open (look.css --encore-muffle-hz: at muffle(1))
 const latency = (c) => (c.outputLatency || 0) + (c.baseLatency || 0);
 
 export class SongTrack {
@@ -53,7 +55,8 @@ export class SongTrack {
     Object.assign(this, { ctx, track });
     this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(dest);
     // a low-pass the song plays through, wide open unless muffle() closes it (the Encore behind its force field)
-    this.lp = ctx.createBiquadFilter?.() ?? null; if (this.lp) { this.lp.frequency.value = OPEN; this.lp.connect(this.out); } this.muffled = 0;
+    // (only a track that asks for it, `muffles`: the Encore's)
+    this.lp = track.muffles ? ctx.createBiquadFilter?.() ?? null : null; if (this.lp) { this.lp.frequency.value = OPEN; this.lp.connect(this.out); } this.muffled = 0;
     this.buffer = null; this.src = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = track.volume ?? 0.9;
   }
   get bpm() { return this.track.bpm; }
@@ -91,7 +94,7 @@ export class SongTrack {
   // muffled by k (0 open, 1 behind a wall, more is further): the filter glides there, so opening is a sweep
   muffle(k = 0) {
     if (!this.lp || Math.abs(k - this.muffled) < 0.01) return;
-    this.muffled = k; this.lp.frequency.setTargetAtTime(OPEN * Math.pow(MUFFLED / OPEN, k), this.ctx.currentTime, k ? 0.08 : 0.3);
+    this.muffled = k; this.lp.frequency.setTargetAtTime(OPEN * Math.pow(LOOK.num('encore-muffle-hz', 700) / OPEN, k), this.ctx.currentTime, LOOK.num(k ? 'encore-muffle-close' : 'encore-muffle-open', k ? 0.08 : 0.3));
   }
   duck(on) { if (on === this.ducked) return; this.ducked = on; if (this.src) this.out.gain.setTargetAtTime(on ? this.volume * 0.3 : this.volume, this.ctx.currentTime, 0.2); }
   // beats since it started playing, as the speakers play it; counts on across loops (null until it plays)

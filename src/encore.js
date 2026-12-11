@@ -278,7 +278,7 @@ export class Encore {
   // each frame: the card on the moment's beat; which look shows (null: the beat of blackout)
   stageLook(beat) {
     const m = this.moment;
-    if (m && beat >= m.at && !m.shown) { m.shown = true; const [title, sub] = CARDS[m.to]; bus.emit('title_card', { title, sub, ms: 2600 }); }
+    if (m && beat >= m.at && !m.shown) { m.shown = true; const [title, sub] = CARDS[m.to]; bus.emit('title_card', { title, sub, ms: LOOK.num('encore-card-ms', 2600) }); }
     if (m && beat >= m.at + 1) { this.look = m.to; this.moment = null; }
     return m && beat >= m.at && this.look !== m.to ? null : STAGE_LOOK[this.look];
   }
@@ -440,12 +440,12 @@ export class Encore {
       const m = this.spots[d], h = this.spotHome[d], to = S.marks[d];
       if (M.out(d) && beat >= S.at) {
         M.rigs[d].body.getWorldPosition(m.position); this.arenaView.root.worldToLocal(m.position); m.position.y = 0.02;
-        // a clean bow: the soloist's spotlight (the first one's, in a duet) swings off him onto the jelly over a beat
-        const swing = S.clean && S.bowing && d === SOLOISTS[S.who][0] ? THREE.MathUtils.smoothstep(beat, S.bowAt ?? S.end, (S.bowAt ?? S.end) + 1) : 0;
-        if (swing > 0 && this.player) { this.arenaView.root.worldToLocal(_wb.copy(this.player.position)); m.position.x += (_wb.x - m.position.x) * swing; m.position.z += (_wb.z - m.position.z) * swing; }
       }
       else if (S.bowEnd !== null && beat >= S.bowEnd - 1) { m.position.copy(h); }
       else { const u = THREE.MathUtils.smoothstep(beat, S.at - 5, S.at - 4); m.position.set(h.x + (to[0] - h.x) * u, h.y + (0.02 - h.y) * u, h.z + (to[2] - h.z) * u); }
+      // a clean bow: the soloist's spotlight (the first one's, in a duet) swings off him onto the jelly over a beat, and stays on it to the end
+      const swing = S.clean && S.bowing && d === SOLOISTS[S.who][0] ? THREE.MathUtils.smoothstep(beat, S.bowAt ?? S.end, (S.bowAt ?? S.end) + 1) : 0;
+      if (swing > 0 && this.player) { this.arenaView.root.worldToLocal(_wb.copy(this.player.position)); _wb.y = 0.02; m.position.lerp(_wb, swing); }
     }
     this.flinchT = Math.max(0, this.flinchT - dt * 6);
     if (this.flinchT > 0) for (const d of outs) M.rigs[d].torso.rotation.x -= this.flinchT * LOOK.num('encore-floor-flinch', 0.22);
@@ -655,7 +655,7 @@ export class Encore {
       const S = this.def.skills.set || {};
       look = this.stageLook(beat); this.showLook(look);
       this.set ||= new SetList(this.floor, Math.ceil(beat / 4) * 4 + (this.broken ? 0 : 4), { quiet: (b) => this.quiet(b), drop: (b) => !!this.song?.drop?.(b), target: () => [player.position.x, player.position.z],
-        lasers: this.lasers, disco: this.disco, stage: () => this.stage, slot: (kind, at) => this.slot(kind, at), soloing: (at) => this.soloing(at), solo: S.solo, first: S.first, soloLast: S.last, discoEvery: S.disco, waveBars: S.wave, turn: this.soloTurn });
+        lasers: this.lasers, disco: this.disco, stage: () => this.stage, slot: (kind, at) => this.slot(kind, at), soloing: (at) => this.soloing(at), solo: S.solo, first: S.first, soloLast: S.last, discoEvery: S.disco, waveBars: S.wave, turn: this.soloTurn, phrases: this.def.phrases });
       this.set.update(beat);
       this.floor.update(beat, player);
       this.lasers.update(beat, player);
@@ -905,11 +905,14 @@ const sideDj = (o) => (o.dir === 'right' ? 'silver' : o.dir === 'left' ? 'gold' 
 // stage to stage (`turn.last`, kept by the Encore so a rebuilt set list keeps it), so set 3 can open on the duet: a fight that's over in a few slots still shows every solo.
 // The last song's slots come every `soloLast` bars from 2 bars in (a slot that finds a solo still playing
 // tries again the next bar): a solo and its bow, the next, a duet, with only the waves between.
+// a written phrase's length in bars (bosses.kdl `phrases`)
+const PHRASE_BARS = 4;
 const SOLOS = { set1: ['silver', 'gold'], set2: ['silver', 'gold'], set3: ['silver', 'gold', 'duet'], last: ['silver', 'gold', 'duet'] };
 export class SetList {
   constructor(floor, from, { random = Math.random, quiet = () => false, drop = () => false, target = () => [0, 0.3], lasers = null, disco = null,
-    stage = () => 'set1', slot = () => {}, soloing = () => null, solo = 16, first = solo, soloLast = 10, discoEvery = 8, waveBars = 2, turn = { last: null } } = {}) {
-    Object.assign(this, { floor, from, random, quiet, drop, target, lasers, disco, stage, slot, soloing, solo, first, soloLast, discoEvery, waveBars, turn });
+    stage = () => 'set1', slot = () => {}, soloing = () => null, solo = 16, first = solo, soloLast = 10, discoEvery = 8, waveBars = 2, turn = { last: null }, phrases = null } = {}) {
+    Object.assign(this, { floor, from, random, quiet, drop, target, lasers, disco, stage, slot, soloing, solo, first, soloLast, discoEvery, waveBars, turn, phrases });
+    this.phrase = null; this.lastPhrase = null; this.phrasePos = 0;
     this.next = 0; this.last = null; this.dj = 0; this.origin = null;
   }
   update(beat) {
@@ -936,20 +939,38 @@ export class SetList {
     // a solo: the lasers rest and the other DJ plays a wave every `waveBars` x 8 beats, a bar into it (a duet: no wave)
     const solo = warm ? null : this.soloing(at);
     if (solo) { if (solo.who !== 'duet' && (at - solo.at) % (WAVE_GAP * this.waveBars) === WAVE_GAP) this.wave(at, 1, solo.who === 'silver' ? 'gold' : 'silver'); return; }
-    if (this.next % this.waveBars === 0) this.wave(at, !warm && (stage === 'last' || this.drop(at)) ? 2 : 1);
+    const count = !warm && (stage === 'last' || this.drop(at)) ? 2 : 1, list = this.phrases?.[stage];
+    if (list?.length) { const bar = this.phraseBar(stage, list); if (bar) this.wave(at, count, null, bar); }
+    else if (this.next % this.waveBars === 0) this.wave(at, count);
     // (its corner and side are picked in the warm-up too, so the waves roll the same with lasers or without)
     if (this.lasers) {
       const corner = Math.floor(this.random() * 4) % 4, side = this.random() < 0.5 ? 1 : -1;
       if (!warm) this.lasers.cast(at, { corner, side, target: this.target });
     }
   }
+  // the next bar of the stage's phrase (null: no wave): a new phrase every 4 bars it plays (a solo or a quiet bar
+  // holds it), picked at random from the stage's own (never the one that just played, when it has more). A stage
+  // that changes partway through a phrase lets it finish and starts its own on the next phrase line, so the waves
+  // keep their 8 beats apart. A phrase is its own spacing (2 waves in 4 bars): `waveBars` doesn't apply to it
+  phraseBar(stage, list) {
+    const pos = this.phrasePos;
+    if (pos === 0 || !this.phrase) {
+      const fresh = list.length > 1 ? list.filter((p) => p !== this.lastPhrase) : list;
+      this.phrase = this.lastPhrase = pick(fresh, this.random);
+    }
+    this.phrasePos = (pos + 1) % PHRASE_BARS;
+    return this.phrase[pos];
+  }
   // `count` waves on beat `at`, different patterns. Two at once are one from each DJ: a wave from a
-  // wing is that side's DJ, so the other wave is turned away from that wing.
-  wave(at, count, dj = null) {
+  // wing is that side's DJ, so the other wave is turned away from that wing. `written`: the phrase's
+  // waves for this bar ({ name, dir, dj }); those it doesn't write are picked at random, as without one
+  wave(at, count, dj = null, written = null) {
     const names = LINE_WAVES, waves = [];
     for (let n = 0; n < count; n++) {
-      const name = pick(names.filter((x) => x !== this.last && !waves.some((w) => w.name === x)), this.random);
-      waves.push({ name, o: options(name, this.random) });
+      const w = written?.[n], name = w?.name ?? pick(names.filter((x) => x !== this.last && !waves.some((v) => v.name === x)), this.random), o = options(name, this.random);
+      if (w?.dir) o.dir = w.dir;
+      waves.push({ name, o });
+      if (w?.dj && count === 1 && !sideDj(o)) dj = w.dj;               // (whose it is, for a wave from no wing)
     }
     const [a, b] = waves;
     if (b) {
