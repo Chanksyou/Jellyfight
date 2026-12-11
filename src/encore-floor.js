@@ -128,13 +128,14 @@ function pincer() {
 
 // a gesture is asked for until its release settles (beats)
 const GESTURE_HOLD = 1.6;
-const _c = new THREE.Color(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const _c = new THREE.Color(), _t = new THREE.Color(), _t2 = new THREE.Color(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const PARTS = ['pyramid', 'leftWing', 'rightWing'];
 
 export class EncoreFloor {
-  // arena: buildAct4's; onHit(dmg, cast): the jelly was hit
-  constructor(arena, { onHit = () => {} } = {}) {
-    this.arena = arena; this.onHit = onHit;
+  // arena: buildAct4's; onHit(dmg, cast): the jelly was hit; onEnd(cast): a wave played out (cast.hit: it hit)
+  constructor(arena, { onHit = () => {}, onEnd = () => {} } = {}) {
+    this.arena = arena; this.onHit = onHit; this.onEnd = onEnd;
+    this.base = null;                                     // the idle tiles' colour (the Encore's stage look), or dark
     // each DJ's colour, and a tile going off in it: pushed towards white so the wave's edge reads
     const white = new THREE.Color('#ffffff'), toWhite = LOOK.num('encore-floor-hot-white', 0.08);
     this.colors = DJS.map((dj, i) => new THREE.Color(LOOK.color(`hostile-encore-${dj}`, ['#3d6bff', '#ffb01e'][i])));
@@ -204,12 +205,14 @@ export class EncoreFloor {
       // his gesture for this wave starts 4 beats ahead (the one with the earliest accent not already past)
       if (u >= -4 && u < GESTURE_HOLD && (!next[c.dj] || c.at < next[c.dj].at)) next[c.dj] = c;
     }
-    this.casts = this.casts.filter((c) => beat < this.endOf(c) + fade);
+    this.casts = this.casts.filter((c) => beat < this.endOf(c) + fade || (this.onEnd(c), false));
     for (const dj of DJS) this.arena.boss.dance?.(dj, dancing[dj] ? beat : null);
     for (const dj of DJS) this.gesture(dj, next[dj], beat);
     this.draw(band, boss);
   }
 
+  // the idle tiles' colour (null: dark), drawn from the next update
+  setBase(color) { this.base = color; this.lit = true; }
   // the DJ's move this frame: a reaction while it plays, else the gesture of his next wave, else none
   gesture(dj, c, beat) {
     const B = this.arena.boss, r = this.reacting[dj];
@@ -253,7 +256,9 @@ export class EncoreFloor {
     for (let i = 0; i < N * N; i++) {
       const h = this.hot[i], c = this.hotColors[this.who[i]];
       // the wave: a tile lit in its DJ's colour as it goes off, fading behind; its volume eases down as it fades
-      A.setTile((i / N) | 0, i % N, c, h * this.tileGain);
+      // (over the idle tile's colour, which it hides as it goes off)
+      if (this.base) A.setTile((i / N) | 0, i % N, _t.copy(this.base).lerp(_t2.copy(c).multiplyScalar(this.tileGain), h));
+      else A.setTile((i / N) | 0, i % N, c, h * this.tileGain);
       this.place(i, h > 0 ? band * (0.35 + 0.65 * Math.sqrt(h)) : 0);
       this.volumes.setColorAt(i, _c.copy(c).multiplyScalar(h * this.volumeGain));
       if (h > 0) hotAny = true;

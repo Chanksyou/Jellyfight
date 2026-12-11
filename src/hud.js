@@ -146,6 +146,14 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
   text-shadow: 0 3px 0 var(--ui-gold-deep), var(--hud-outline), 0 6px 22px var(--ui-deep); }
 #hud .toast.stamp.on { animation: jf-stamp var(--ui-slow) var(--ui-ease-arrive); }
 @keyframes jf-stamp { 0% { transform: translateX(-50%) scale(2.2) rotate(-4deg); opacity: 0; } 55% { opacity: 1; } 100% { transform: translateX(-50%) scale(1) rotate(0); } }
+/* a title card (card(title, sub)): the fight's stage name stamped wide, a line under it; transform and opacity only, a fade under Reduce effects */
+#hud .card { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); width: max-content; max-width: 92vw; text-align: center; pointer-events: none; opacity: 0; transition: opacity var(--ui-slow); }
+#hud .card b { display: block; font: 600 52px/1 var(--ui-font-display); letter-spacing: .14em; color: #fff; text-shadow: 0 3px 0 var(--ui-deep), var(--hud-outline), 0 0 26px var(--ui-xp); }
+#hud .card span { display: block; margin-top: 6px; font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); text-shadow: var(--hud-outline); }
+#hud .card.on { opacity: 1; transition: opacity var(--ui-fast); }
+#hud .card.on b { animation: jf-card var(--ui-slow) var(--ui-ease-arrive); }
+@keyframes jf-card { from { transform: scaleX(1.6); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+body.calm #hud .card.on b { animation: none; }
 /* a level-up: the ring pops and a gold ring leaves the jelly (levelDing) before the cards deal */
 #hud .lvl::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 30px var(--ui-xp); }
 #hud .lvl.ding { animation: jf-ding var(--ui-slow) var(--ui-ease-arrive); }
@@ -158,7 +166,7 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 body.calm #hud .toast.stamp.on, body.calm #hud .lvl.ding { animation: none; }
 body.calm #hud :is(.items span.pop, .items sub.bump, .combo.punch b) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  #hud .toast.stamp.on, #hud .lvl.ding, #hud .combo.punch b { animation: none; }
+  #hud .toast.stamp.on, #hud .lvl.ding, #hud .combo.punch b, #hud .card.on b { animation: none; }
   #hud :is(.items span.pop, .items sub.bump) { animation: none; }
 }
 #hud .hurt { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px #ff6a20; opacity: 0; transition: opacity var(--ui-slow); }
@@ -183,6 +191,8 @@ body.calm #hud .hurt.on { opacity: .25; }
   #hud .boss { top: calc(env(safe-area-inset-top, 0px) + 70px); }
   #hud .toast { top: 28%; padding: 6px 14px; font-size: var(--ui-size-body); }
   #hud .toast.stamp { font-size: 26px; }
+  #hud .card { top: 41%; }
+  #hud .card b { font-size: 32px; }
   #hud .hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
 }
 body.touch #hud .map { top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; right: calc(env(safe-area-inset-right, 0px) + 10px); width: 135px; height: 135px; }
@@ -194,6 +204,7 @@ export class Hud {
     this.plan = plan; // [[name, [[x, z], ...]], ...] for the rooms in this stage
     bus.on('boss_health', ({ name, hp, maxHp, shielded, shieldText, exposed, tag }) => this.setBoss(name, hp / maxHp, shielded, shieldText, exposed, tag));
     bus.on('toast', ({ text, ms }) => this.toast(text, ms));   // a system's note (the Encore's)
+    bus.on('title_card', ({ title, sub, ms }) => this.card(title, sub, ms));   // a fight's title card (the Encore's stages)
     bus.on('xp_collected', ({ amount }) => this.pulseXp(amount));
     this.el = document.createElement('div');
     this.el.id = 'hud';
@@ -208,7 +219,7 @@ export class Hud {
       <div class="boss" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i></div></div>
       <div class="elite" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i></div></div>
       <canvas class="map"></canvas>
-      <div class="hint"></div><div class="toast ui-toast" role="status"></div><div class="hurt"></div><div class="veil"></div><div class="debug" hidden></div>
+      <div class="hint"></div><div class="toast ui-toast" role="status"></div><div class="card" role="status"><b></b><span></span></div><div class="hurt"></div><div class="veil"></div><div class="debug" hidden></div>
       <div class="combo" hidden><b></b><span>combo</span><i></i></div>`;
     this._els = new Map();
     this.$ = (s) => {
@@ -519,6 +530,15 @@ export class Hud {
     t.classList.add('on');
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => t.classList.remove('on'), ms);
+  }
+
+  // A title card: a big heading and a line under it, in and out over `ms`
+  card(title, sub = '', ms = 2400) {
+    const c = this.$('.card');
+    c.querySelector('b').textContent = title; c.querySelector('span').textContent = sub;
+    c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
+    clearTimeout(this._cardT);
+    this._cardT = setTimeout(() => c.classList.remove('on'), ms);
   }
 
   // A level-up lands (run.levelUp): the badge pops, and a gold ring leaves the jelly at (x, y) on screen

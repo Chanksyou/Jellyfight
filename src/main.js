@@ -735,6 +735,7 @@ function updateMusic(dt) {
   song.playing = bed && !ready ? null : rec;   // a bed keeps time once it plays; until then the act's synthesized song does
   if (ready) rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
   rec?.track.duck(menuOpen() || run.paused);
+  rec?.track.muffle(st.muffle ?? 0);
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.master);
   if (music) {

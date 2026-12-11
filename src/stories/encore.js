@@ -1763,16 +1763,16 @@ story('encore/the-last-song-doubles-every-wave-and-books-a-slot-every-10-bars', 
   },
 });
 
-fight('the-last-song-starts-at-a-quarter-health-with-a-toast', {
-  about: 'Crossing 25% Health turns the stage to the last song and shows one toast, "The last song!", once however long it plays; above 25% there is none.',
+fight('the-last-song-starts-at-a-quarter-health-with-a-card', {
+  about: 'Crossing 25% Health turns the stage to the last song and shows its title card, LAST SONG ("Waves come two at a time."), once however long it plays; above 25% there is none.',
   setup() {},
   play() {
-    const { B, go } = soloFight(), { hud } = G(), toasts = [];
-    stub(hud, 'toast', (t) => toasts.push(t)); B.broken = true; B.hp = B.maxHp * 0.26;
-    go(10); const before = B.stage === 'set3' && !toasts.length;
-    B.damage(B.maxHp * 0.02); go(14); const now = B.stage === 'last' && toasts.filter((t) => /^The last song/.test(t)).length;
+    const { B, go } = soloFight(), { hud } = G(), shown = [];
+    stub(hud, 'card', (t, sub) => shown.push([t, sub])); B.broken = true; B.hp = B.maxHp * 0.26;
+    go(10); const before = B.stage === 'set3' && !shown.some(([t]) => t === 'LAST SONG');
+    B.damage(B.maxHp * 0.02); go(14); const now = B.stage === 'last' && shown.filter(([t, sub]) => t === 'LAST SONG' && /two at a time/.test(sub)).length;
     go(60);
-    return ok(before && now === 1 && toasts.length === 1, { before, now, toasts });
+    return ok(before && now === 1, { before, now, shown });
   },
 });
 
@@ -1821,7 +1821,7 @@ const worldOf = (o) => o.getWorldPosition(V(0, 0, 0));
 const markAt = (B) => V(SPOT()[0], 0, SPOT()[1]).applyMatrix4(B.arenaView.root.matrixWorld);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 for (const fps of [30, 60]) fight(`the-silver-dj-vaults-out-on-his-solo-and-home-in-his-bow-at-${fps}fps`, {
-  about: `At ${fps} fps, a silver solo booked on beat 40: the spotlight slides to his mark a beat after it is booked, he crouches and takes off 2 beats before the solo and lands on his mark on its first beat (within a frame), stands there through his solo and bow under his spotlight, and takes off 2 beats before his bow ends to land back in the booth, at rest, as it ends. The gold DJ stays in the booth.`,
+  about: `At ${fps} fps, a silver solo booked on beat 40: the spotlight slides to his mark a beat after it is booked, he crouches and takes off 2 beats before the solo and lands on his mark on its first beat (within a frame), stands there through his solo and bow, under his spotlight through the solo (a clean bow swings it onto the jelly), and takes off 2 beats before his bow ends to land back in the booth, at rest, as it ends. The gold DJ stays in the booth.`,
   setup() {},
   play() {
     const { B, go, slot } = soloFight(fps), M = B.arenaView.boss, r = M.rigs.silver, home = worldOf(r.body), mark = markAt(B), db = BPM / 60 / fps + 1e-6;
@@ -1834,7 +1834,7 @@ for (const fps of [30, 60]) fight(`the-silver-dj-vaults-out-on-his-solo-and-home
       if (spotEarly === null && b >= 36.5) spotEarly = flat(worldOf(B.spots.silver), mark);
       if (off === null && out) off = b;
       if (landed === null && out && flat(p, mark) < 0.002 && Math.abs(p.y - mark.y) < 0.002) landed = b;
-      if (landed !== null && B.solo && b > 40.1 && b < B.solo.bowEnd - 2.05) { still = Math.max(still, flat(p, mark)); spotOn = Math.max(spotOn, B.spots.silver.visible ? flat(worldOf(B.spots.silver), p) : 1); }
+      if (landed !== null && B.solo && b > 40.1 && b < B.solo.bowEnd - 2.05) { still = Math.max(still, flat(p, mark)); spotOn = Math.max(spotOn, B.solo.bowing ? 0 : B.spots.silver.visible ? flat(worldOf(B.spots.silver), p) : 1); }
       if (landed !== null && back === null && !out) { back = { b, at: worldOf(r.body).distanceTo(home), bowEnd: B.solo?.bowEnd ?? null }; return true; }
     });
     const bowEnd = 56 + 16;                                            // (no hit reached the jelly: the long bow)
@@ -2101,7 +2101,7 @@ for (const fps of [30, 60]) fight(`the-duet-djs-vault-out-together-and-home-toge
         if (off[d] == null && out) off[d] = b;
         if (landed[d] == null && out && flat(p, mark[d]) < 0.002) landed[d] = b;
         if (landed[d] != null && back[d] == null && !out) back[d] = { b, at: +p.distanceTo(home[d]).toFixed(4) };
-        if (B.solo && b > 40.1 && b < B.solo.bowEnd - 2.05) { still = Math.max(still, flat(p, mark[d])); spots = Math.max(spots, B.spots[d].visible ? flat(worldOf(B.spots[d]), p) : 1); }
+        if (B.solo && b > 40.1 && b < B.solo.bowEnd - 2.05) { still = Math.max(still, flat(p, mark[d])); spots = Math.max(spots, B.solo.bowing && d === 'silver' ? 0 : B.spots[d].visible ? flat(worldOf(B.spots[d]), p) : 1); }
       }
       if (M.out('silver') && M.out('gold')) {
         const mid = worldOf(M.rigs.silver.body).add(worldOf(M.rigs.gold.body)).multiplyScalar(0.5).add(V(0, F.chest, 0));
@@ -2239,7 +2239,7 @@ fight('the-short-out-or-a-rewind-bring-both-duet-djs-home', {
 // lanes, and stands in his own flames untouched; encore-pyro.js is as it was
 const GOLDAT = () => ENCORE.marks.gold, goldMark = (B) => V(GOLDAT()[0], 0, GOLDAT()[1]).applyMatrix4(B.arenaView.root.matrixWorld);
 for (const fps of [30, 60]) fight(`the-gold-dj-vaults-to-lane-4-and-stands-in-his-flames-unhurt-at-${fps}fps`, {
-  about: `At ${fps} fps, a gold solo booked on beat 40: the gold DJ lands on his mark (the stage front, inside the 24 cm lane 4) on beat 40 within a frame and stays on it, under his spotlight, while all 12 sets burst (lane 4 included); the flames neither hurt nor move him, he is still the Encore's target (on his chest), the silver DJ stays in the booth, and he lands back in the booth as his bow ends.`,
+  about: `At ${fps} fps, a gold solo booked on beat 40: the gold DJ lands on his mark (the stage front, inside the 24 cm lane 4) on beat 40 within a frame and stays on it, under his spotlight through the solo, while all 12 sets burst (lane 4 included); the flames neither hurt nor move him, he is still the Encore's target (on his chest), the silver DJ stays in the booth, and he lands back in the booth as his bow ends.`,
   setup() {},
   play() {
     const { B, go, slot } = soloFight(fps), M = B.arenaView.boss, g = M.rigs.gold, mark = goldMark(B), db = BPM / 60 / fps + 1e-6;
@@ -2252,7 +2252,7 @@ for (const fps of [30, 60]) fight(`the-gold-dj-vaults-to-lane-4-and-stands-in-hi
       silver ||= M.out('silver');
       if (landed === null && M.out('gold') && flat(p, mark) < 0.002 && Math.abs(p.y - mark.y) < 0.002) landed = b;
       if (landed !== null && B.solo && b > 40.1 && b < B.solo.bowEnd - 2.05) {
-        still = Math.max(still, flat(p, mark)); spot = Math.max(spot, B.spots.gold.visible ? flat(worldOf(B.spots.gold), p) : 1);
+        still = Math.max(still, flat(p, mark)); spot = Math.max(spot, B.solo.bowing ? 0 : B.spots.gold.visible ? flat(worldOf(B.spots.gold), p) : 1);
         if (B.pyro.burnAt[4] !== null) lane4Burst++;
         target = Math.max(target, B.position.distanceTo(p.add(V(0, FL().chest, 0))));
       }
@@ -2414,4 +2414,100 @@ story('phone/encore-fight-view-shows-each-dj-on-the-floor-head-to-feet', {
   phone: true, act: 4, scene: 2,
   setup() {},
   play: djsInFrame,
+});
+
+// ---- the fight as a story: stage moments, the crowd, the muffled song, the showstopper
+// title cards seen from now on ([{ title, sub, beat }]) and a function that stops listening
+function cards(B) {
+  const seen = [], off = bus.on('title_card', (c) => seen.push({ ...c, beat: B.beat }));
+  return { seen, off };
+}
+fight('each-stage-opens-on-its-beat-with-a-card-and-a-blackout', {
+  about: 'The fight opens on a SOUND CHECK card (not the intro toast). Each new stage plays its moment on the next whole beat, with no pause in play: its title card (SET 1 as the force field drops, SET 2 at 75%, LAST SONG at 25%), the idle floor dark for that beat, then lit faintly in the new stage\'s colour (look.css --encore-stage-*), and the arena\'s own lights leaning to it. No light is added.',
+  setup() {},
+  play() {
+    const scene = G().APT.scene, lights = () => { let n = 0; scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const B = encoreFight({ guard: true, hurt: false }), C = cards(B), lit0 = lights();
+    let beat = 10;
+    stub(B, 'song', { beat: () => beat, quiet: () => false, drop: () => false });
+    const go = (to, each) => { while (beat < to) { beat += 128 / 3600; step(1); each?.(); } };
+    try {
+      go(12);
+      const toast = document.querySelector('#hud .toast').textContent, opening = C.seen[0]?.title === 'SOUND CHECK' && !/takes the stage/.test(toast) && !B.floor.base?.getHex();
+      B.guardT = 0.01; go(20);
+      const set1 = C.seen.find((c) => c.title === 'SET 1'), base1 = B.floor.base?.getHex();
+      B.hp = B.maxHp * 0.7;
+      const at = Math.ceil(B.beat), fill = B.arenaView.root.children.find((o) => o.isHemisphereLight), was = fill.color.getHex();
+      let dark = true, before = null, lit = null;
+      go(at + 2.2, () => { if (beat < at - 0.1) before = B.floor.base?.getHex(); if (beat > at + 0.3 && beat < at + 0.8 && B.floor.base) dark = false; if (beat > at + 1.3) lit ??= B.floor.base?.getHex(); });
+      const set2 = C.seen.find((c) => c.title === 'SET 2'), want = new THREE.Color(LOOK.list('encore-stage-set2')[0]).multiplyScalar(+LOOK.list('encore-stage-set2')[1]).getHex();
+      const leaned = fill.color.getHex() !== was;
+      B.hp = B.maxHp * 0.2; B.broken = true; go(B.beat + 3);
+      const last = C.seen.find((c) => c.title === 'LAST SONG');
+      const onBeat = [set1, set2, last].every((c) => c && Math.abs(c.beat - Math.round(c.beat)) < 0.06);
+      return ok(opening && !!set1 && base1 > 0 && (before === null || before === base1) && dark && lit === want && set2 && Math.abs(set2.beat - at) < 0.06 && leaned && !!last && onBeat && lights() === lit0,
+        { opening, toast, cards: C.seen.map((c) => [c.title, +c.beat.toFixed(2)]), base1, before, dark, lit, want, at, leaned, lights: [lit0, lights()] });
+    } finally { C.off(); }
+  },
+});
+fight('the-crowd-changes-sides-at-the-short-out', {
+  about: 'Until the short-out the crowd is on the DJs\' side: it cheers when an Encore attack hits the jelly, and four dodged waves get nothing. After it, it is on the jelly\'s: a hit on the jelly gets no cheer, four floor waves dodged in a row do (a hit starts the count again), and so does a hit on an exposed bow. In the last song it claps on beats 2 and 4 of each bar, never off the beat. Sound only.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false }), heard = { crowdCheer: [], crowdClap: [] };
+    for (const k of Object.keys(heard)) stub(sfx, k, (...a) => heard[k].push([B.beat, ...a]));
+    stub(B.floor, 'cast', () => null); stub(B.lasers, 'cast', () => null); stub(B, 'slot', () => {});
+    const n = () => heard.crowdCheer.length, wave = (hit) => B.waveDone({ hit });
+    B.hurtPlayer(1); const djsSide = n() === 1;
+    for (let i = 0; i < 4; i++) wave(false); const noDodge = n() === 1;
+    B.broken = true;
+    B.hurtPlayer(1); const noHit = n() === 1;
+    wave(false); wave(false); wave(true); wave(false); wave(false); wave(false); const reset = n() === 1;
+    wave(false); const four = n() === 2;
+    Object.defineProperty(B, 'exposed', { value: true, configurable: true }); B.damage(1); const bow = n() === 3;
+    delete B.exposed;
+    let beat = 40;
+    stub(B, 'song', { beat: () => beat, quiet: () => false, drop: () => false });
+    B.hp = B.maxHp * 0.2; step(2);
+    for (let i = 0; i < 60 * 4; i++) { beat += 128 / 3600; step(1); }
+    const claps = heard.crowdClap.map(([b]) => b), onTheBackbeat = claps.length >= 3 && claps.every((b) => Math.floor(b) % 2 === 1 && b - Math.floor(b) < 0.25);
+    return ok(djsSide && noDodge && noHit && reset && four && bow && onTheBackbeat, { djsSide, noDodge, noHit, reset, four, bow, claps: claps.map((b) => +b.toFixed(2)) });
+  },
+});
+fight('its-song-is-muffled-behind-its-force-field', {
+  about: 'Behind its opening force field the Encore\'s song is muffled (the music asks the recording for muffle 1), more while it shorts out, and opens up (0) as the field shatters. The recording\'s low-pass glides there, so it sweeps open; it is still only the recording, at its own tempo.',
+  setup() {},
+  async play() {
+    const B = encoreFight({ guard: true, hurt: false }), { run } = G();
+    step(2);
+    const behind = run.musicState().muffle;
+    B.guardT = 0.01; step(3);
+    const open = run.musicState().muffle;
+    B.damage(B.hp - B.maxHp * 0.45); step(2);
+    const shorting = run.musicState().muffle;
+    const oc = new OfflineAudioContext(1, 4800, 48000), T = new SongTrack(oc, oc.destination, TRACKS.encore);
+    T.muffle(1); const was = T.muffled; T.muffle(0);
+    return ok(behind === 1 && open === 0 && shorting > 1 && !!T.lp && was === 1 && T.muffled === 0, { behind, open, shorting, lp: !!T.lp, was });
+  },
+});
+fight('a-clean-solo-is-a-showstopper', {
+  about: 'A solo with no hit on the jelly is a showstopper: on the bow\'s beat a SHOWSTOPPER card, the crowd\'s big cheer (twice the size), and the soloist\'s spotlight swings off him onto the jelly over a beat. A solo that hit the jelly gets none of it.',
+  setup() {},
+  play() {
+    const out = {};
+    for (const hurt of [false, true]) {
+      const { B, go, slot } = soloFight(), C = cards(B), cheers = [];
+      stub(sfx, 'crowdCheer', (k) => cheers.push(k));
+      stub(B, 'hurtPlayer', () => {});
+      try {
+        go(34); slot('silver', 40);
+        go(42); if (hurt) bus.emit('damage_taken', { targetId: PLAYER, amount: 4, source: 'boss' });
+        go(B.solo.bowAt ?? B.solo.end); go(B.beat + 1.5);
+        const spot = B.spots.silver.position, jelly = B.arenaView.root.worldToLocal(G().player.position.clone()), dj = B.arenaView.root.worldToLocal(B.arenaView.boss.rigs.silver.body.getWorldPosition(V(0, 0, 0)));
+        out[hurt ? 'hurt' : 'clean'] = { card: C.seen.some((c) => c.title === 'SHOWSTOPPER'), cheers, onJelly: Math.hypot(spot.x - jelly.x, spot.z - jelly.z) < 0.02, offDj: Math.hypot(spot.x - dj.x, spot.z - dj.z) > 0.02 };
+      } finally { C.off(); }
+    }
+    const { clean, hurt } = out;
+    return ok(clean.card && clean.cheers[0] === 2 && clean.onJelly && clean.offDj && !hurt.card && !hurt.cheers.length && !hurt.onJelly, out);
+  },
 });

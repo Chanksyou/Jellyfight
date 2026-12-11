@@ -6,7 +6,7 @@
 //   set 2 (75%): disco ball visits (encore-disco.js) too;
 //   set 3 (50%): the disco ball down for good (after the short-out), and the DJs' duet, the Wall of
 //   sound (encore-wall.js), in the solo slots;
-//   the last song (25%, a toast): waves always two at a time, and a solo slot every 10 bars: silver,
+//   the last song (25%): waves always two at a time, and a solo slot every 10 bars: silver,
 //   gold, duet, round again, with nothing between but the waves. The boss bar says whose solo it is, or
 //   BOW · EXPOSED; the first bow and the first standing record before a wall each get a hint, once ever
 //   (first-run.js EncoreHints).
@@ -20,6 +20,8 @@
 // together and the one target is between them, the floor rests: the silver DJ throws three records, the whole floor fills as a
 // Warning but for a strip behind each, the wall rolls, and both bow, exposed. The speaker pulse that
 // used to play in every set is gone (E5): the Wall of sound replaced it.
+// Each stage opens on a moment (stageMoment): its title card, a beat of blackout, then its own look. The crowd
+// (sound only) cheers the DJs until the short-out and the jelly after it; a clean solo is a Showstopper.
 // Its stage edge shocks a jelly that touches it (encore-contact.js).
 // It opens behind a force field (bosses.kdl start `guard`) that hits bounce off. Otherwise your attacks
 // hurt it like any boss (its hit sphere is in front of the booth, clear of the stage's collider), and
@@ -117,6 +119,22 @@ const FLOOR_BACK = (ENCORE.tiles * ENCORE.tileSize) / 2;   // the back of the fl
 const TARGET = [0, 0.13, -0.17], BOOTH_R = 0.14;
 // how far back the song's beat must go to count as a rewind (a new set); less than this, the beat holds
 const REWIND = 1;
+// each stage's title card (stageMoment): its name, and what it brings
+const CARDS = {
+  warmup: ['SOUND CHECK', 'The Encore takes the stage! Its force field is up.'],
+  set1: ['SET 1', 'The force field is down.'],
+  set2: ['SET 2', 'The disco ball joins in.'],
+  set3: ['SET 3', 'The booth is broken. The DJs can duet now.'],
+  last: ['LAST SONG', 'Waves come two at a time.'],
+};
+// each stage's look between waves (look.css --encore-stage-<stage>: colour, the idle floor's glow, the
+// panels' glow, how much more they flash on the beat (Reduce effects holds them still), and how far the
+// arena's own lights lean to its colour)
+const STAGE_LOOK = Object.fromEntries(Object.keys(CARDS).map((st) => {
+  const [c, floor, glow, beat, tint] = LOOK.list('encore-stage-' + st, ['#000000', 0, 0, 0, 0]);
+  const color = new THREE.Color(c);
+  return [st, { color, floorColor: color.clone().multiplyScalar(+floor), glow: +glow, beat: +beat, tint: +tint || 0 }];
+}));
 const _hit = new THREE.Vector3(), _wa = new THREE.Vector3(), _wb = new THREE.Vector3();
 
 export class Encore {
@@ -140,7 +158,7 @@ export class Encore {
     this.camera = { distance: LOOK.num('encore-camera-distance' + ph, 1), pitch: LOOK.num('encore-camera-tilt' + ph, 0.8), ahead: LOOK.num('encore-camera-ahead' + ph, 0.3) };
     const A = this.arenaView;
     // each hit lands with a flash and sparks at the jelly in that attack's colour
-    this.floor = new EncoreFloor(A, { onHit: (dmg, c) => this.hurtPlayer(dmg, hostile(`encore-${c?.dj === 'gold' ? 'gold' : 'silver'}`), c?.dj) });
+    this.floor = new EncoreFloor(A, { onHit: (dmg, c) => this.hurtPlayer(dmg, hostile(`encore-${c?.dj === 'gold' ? 'gold' : 'silver'}`), c?.dj), onEnd: (c) => this.waveDone(c) });
     this.lasers = new EncoreLasers(A, { fx, onHit: (dmg) => this.hurtPlayer(dmg, hostile('encore-laser')) });
     this.disco = new EncoreDisco(A, { fx, onHit: (dmg) => this.hurtPlayer(dmg, hostile('encore-disco')), quiet: (b) => this.quiet(b) || this.walling(b) });
     this.shove = { x: 0, z: 0 };
@@ -171,6 +189,7 @@ export class Encore {
     this.booth = boothBox(A.boss);
     this.broken = false; this.cut = null; this.hurtT = 0; this.sparkT = 0; this.home = A.boss.root.position.clone();
     this.boothSquash = 0; this.boothSquashV = 0; this.boothJoltX = 0; this.boothJoltZ = 0; this.lastStage = null;
+    this.look = 'warmup'; this.moment = null; this.dodged = 0; this.floorLook = null;
     this.sparks = new Sparks(A.root);
   }
 
@@ -179,6 +198,7 @@ export class Encore {
   // up while it warms up as the fight opens, and while it reboots after shorting out (guardT)
   get stompTop() { return this.holder.position.y + 0.03; }   // its hit sphere's top, within a jump (stomp, Pogo Stick)
   get shielded() { return this.guardT > 0; }
+  get cards() { return true; }       // it opens on its own title card (stageMoment), not run.js's intro toast
   get beatBound() { return true; }   // its set is the song's: a stun or chill never moves it
   get immune() { return !!(this.cut || this.falling) || this.shielded; }   // damage() does nothing now: attacks shouldn't pick it
 
@@ -236,18 +256,48 @@ export class Encore {
     if (this.exposed) return 'BOW · EXPOSED';
     return S && b !== null && b >= S.at && b < (S.bowAt ?? S.end) ? (S.who === 'duet' ? 'DUET' : `${S.who.toUpperCase()} DJ SOLO`) : null;
   }
-  // its first-time lines: the last song (a toast each fight), and the hints (once ever): the first bow,
+  // its lines: a stage moment each time its stage changes (stageMoment), and the hints (once ever): the first bow,
   // the first DJ landing on the floor, the first duet record standing before its wall
   announce() {
-    const st = this.stage, M = this.arenaView.boss;
-    if (this.lastStage && this.lastStage !== st && (st === 'set2' || st === 'last') && !this.solo && this.beat !== null) {
-      for (const who of DJS) { M.perform(who, 'hands-up', Math.ceil(this.beat), 1, 1); M.kickSpring?.(who, { squash: 1.5 }); }
-    }
+    const st = this.stage;
+    if (this.lastStage !== st && this.beat !== null) this.stageMoment(st, this.lastStage);
     this.lastStage = st;
-    if (st === 'last' && !this.toldLast) { this.toldLast = true; bus.emit('toast', { text: 'The last song! Waves come two at a time.', ms: 2800 }); }
     const S = this.solo, b = this.beat;
     const id = this.exposed && S?.bowing ? 'bow' : S?.mark && b !== null && b >= S.at && this.outDj() && !this.hints.seen.has('floor') ? 'floor' : S?.who === 'duet' && this.records.casts.some((c) => c.state === 'stand') ? 'cover' : null, text = id && this.hints.take(id);
     if (text) bus.emit('toast', { text, ms: 3600 });
+  }
+  // A new stage (and the fight opening): on the next beat its title card shows (CARDS), both DJs throw
+  // their hands up (unless one is out soloing), and the floor and panels black out for that beat, then
+  // light in the new stage's look (look.css --encore-stage-*). Play never pauses; the waves stay lit.
+  stageMoment(st, was) {
+    const at = Math.ceil(this.beat), M = this.arenaView.boss;
+    this.moment = { at, to: st, shown: false };
+    if (!was) this.look = st;                                        // (the fight opening: no blackout)
+    if (was && !this.solo) for (const who of DJS) { M.perform(who, 'hands-up', at, 1, 1); M.kickSpring?.(who, { squash: 1.5 }); }
+  }
+  // each frame: the card on the moment's beat; which look shows (null: the beat of blackout)
+  stageLook(beat) {
+    const m = this.moment;
+    if (m && beat >= m.at && !m.shown) { m.shown = true; const [title, sub] = CARDS[m.to]; bus.emit('title_card', { title, sub, ms: 2600 }); }
+    if (m && beat >= m.at + 1) { this.look = m.to; this.moment = null; }
+    return m && beat >= m.at && this.look !== m.to ? null : STAGE_LOOK[this.look];
+  }
+  // put a look on: the idle floor's tint (dark for the blackout beat) and the arena's lights' tint, each only when it changes
+  showLook(look) {
+    if (this.floor.base !== (look?.floorColor ?? null)) this.floor.setBase(look?.floorColor ?? null);
+    if (look && this.tinted !== look) { this.tinted = look; this.arenaView.setTint?.(look.color, look.tint); }
+  }
+  // how muffled its song is (run.js musicState, song-track.js muffle): behind its force field, more while it shorts
+  // out (with its sparks' crackle); opening as the field shatters
+  get muffle() { return this.cut && !this.falling ? 1.3 : this.shielded ? 1 : 0; }
+  // the crowd: on the DJs' side until the short-out (it cheers their hits on the jelly), then on the
+  // jelly's (four floor waves dodged in a row, each hit on an exposed bow), and in the last song it
+  // claps on the backbeat. Sound only, the synthesized crowd (sfx.js), each sound with its gap limit
+  crowdFor(jelly) { if (jelly === this.broken) sfx.crowdCheer(); }
+  // a floor wave played out (encore-floor.js onEnd): dodged, or it hit
+  waveDone(c) {
+    if (c.hit) { this.dodged = 0; return; }
+    if (++this.dodged % 4 === 0) this.crowdFor(true);
   }
   // where the jelly is ([x, z], one array reused)
   jellyAt() { const a = (this._at ||= [0, 0]); a[0] = this.player.position.x; a[1] = this.player.position.z; return a; }
@@ -309,7 +359,11 @@ export class Encore {
     }
     // the duet on the floor: both push the wall out as it rolls, then bow
     if (S.bowAt > S.end && S.bowing && !S.bowed && beat >= S.bowAt - 1) { S.bowed = true; for (const d of who) M.perform(d, 'bow', S.bowAt, 1, S.down); }
-    if (S.bowing && !S.exhaled && beat >= (S.bowAt ?? S.end)) { S.exhaled = true; if (beat < (S.bowAt ?? S.end) + 1) { sfx.bowExhale(); if (S.clean) sfx.crowdCheer(); } }
+    // a clean solo (no hit reached the jelly) is a showstopper: its card, the crowd's big cheer, and (floorFollow) the spotlight swings to the jelly
+    if (S.bowing && !S.exhaled && beat >= (S.bowAt ?? S.end)) {
+      S.exhaled = true;
+      if (beat < (S.bowAt ?? S.end) + 1) { sfx.bowExhale(); if (S.clean) { sfx.crowdCheer(2); bus.emit('title_card', { title: 'SHOWSTOPPER', sub: 'Not one hit in the whole solo.', ms: 2400 }); } }
+    }
     // the spotlight and his wing come up over the beat before his solo and fade out over the last beat
     const fadeOut = S.bowEnd !== null && beat > S.bowEnd - 1 ? Math.max(0, S.bowEnd - beat) : 1;
     S.on = S.mark ? Math.min(1, Math.max(0, beat - (S.at - 5))) * fadeOut : beat < S.at - 1 ? 0 : beat < S.at ? beat - (S.at - 1) : beat < S.end ? 1 : Math.max(0, 1 - (beat - S.end));
@@ -384,7 +438,12 @@ export class Encore {
     } else { this.holder.position.fromArray(TARGET); this.r = BOOTH_R; }
     if (S?.mark && beat !== null) for (const d of SOLOISTS[S.who]) {
       const m = this.spots[d], h = this.spotHome[d], to = S.marks[d];
-      if (M.out(d) && beat >= S.at) { M.rigs[d].body.getWorldPosition(m.position); this.arenaView.root.worldToLocal(m.position); m.position.y = 0.02; }
+      if (M.out(d) && beat >= S.at) {
+        M.rigs[d].body.getWorldPosition(m.position); this.arenaView.root.worldToLocal(m.position); m.position.y = 0.02;
+        // a clean bow: the soloist's spotlight (the first one's, in a duet) swings off him onto the jelly over a beat
+        const swing = S.clean && S.bowing && d === SOLOISTS[S.who][0] ? THREE.MathUtils.smoothstep(beat, S.bowAt ?? S.end, (S.bowAt ?? S.end) + 1) : 0;
+        if (swing > 0 && this.player) { this.arenaView.root.worldToLocal(_wb.copy(this.player.position)); m.position.x += (_wb.x - m.position.x) * swing; m.position.z += (_wb.z - m.position.z) * swing; }
+      }
       else if (S.bowEnd !== null && beat >= S.bowEnd - 1) { m.position.copy(h); }
       else { const u = THREE.MathUtils.smoothstep(beat, S.at - 5, S.at - 4); m.position.set(h.x + (to[0] - h.x) * u, h.y + (0.02 - h.y) * u, h.z + (to[2] - h.z) * u); }
     }
@@ -434,6 +493,7 @@ export class Encore {
     if (this.dead) return;
     if (dj && this.beat !== null) this.floor.react(dj, 'fist-pump', Math.ceil(this.beat));
     bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: 'boss' });
+    this.crowdFor(false);
     if (color && this.player) this.fx.impact(_hit.copy(this.player.position).setY(this.player.position.y + 0.03), color, 0.03, 10);
     // and leaves a scorch on the floor under it, harmless and fading (the hit's aftermath)
     if (this.player) this.fx.splat(_hit.copy(this.player.position).setY(0), LOOK.color('encore-scorch', '#1a1410'), LOOK.num('encore-hit-scorch', 0.035), 'scorch');
@@ -452,7 +512,7 @@ export class Encore {
     }   // it bounces off the force field
     const exposed = this.exposed, S = this.solo, b = this.beat;
     const performing = !exposed && S && S.wall?.state !== 'off' && b !== null && b >= S.at && b < (S.bowAt ?? S.end);
-    if (exposed) { amount *= this.def.skills.solo?.exposed ?? 1; sfx.encoreExposedHit?.(); }   // bowing: looks exposed, regular damage
+    if (exposed) { amount *= this.def.skills.solo?.exposed ?? 1; sfx.encoreExposedHit?.(); this.crowdFor(true); }   // bowing: looks exposed, regular damage
     else if (performing) amount *= this.def.skills.solo?.damage ?? 0.5;                       // solo or duet: 50% damage reduction
     this.hp -= amount;
     this.fx.number(this.center().setY(this.holder.position.y + 0.1), amount, color, exposed ? 19 : 16, feedback);
@@ -582,7 +642,7 @@ export class Encore {
     this.t += dt;
     this.shove.x = this.shove.z = 0;
     const A = this.arenaView, M = A.boss, calm = juice.calm || !!this.fx.reducedMotion?.matches;
-    let beat = this.dead ? null : this.beatNow(dt);
+    let beat = this.dead ? null : this.beatNow(dt), look = STAGE_LOOK[this.look];
     if (this.falling) { /* its fall: fallDown, after the model's update */ }
     else if (this.cut) this.shortOut(dt, beat);
     else if (!this.dead && beat !== null) {
@@ -593,6 +653,7 @@ export class Encore {
       } else if (this.beat !== null && beat < this.beat) beat = this.clock = this.beat;
       this.beat = beat;
       const S = this.def.skills.set || {};
+      look = this.stageLook(beat); this.showLook(look);
       this.set ||= new SetList(this.floor, Math.ceil(beat / 4) * 4 + (this.broken ? 0 : 4), { quiet: (b) => this.quiet(b), drop: (b) => !!this.song?.drop?.(b), target: () => [player.position.x, player.position.z],
         lasers: this.lasers, disco: this.disco, stage: () => this.stage, slot: (kind, at) => this.slot(kind, at), soloing: (at) => this.soloing(at), solo: S.solo, first: S.first, soloLast: S.last, discoEvery: S.disco, waveBars: S.wave, turn: this.soloTurn });
       this.set.update(beat);
@@ -609,6 +670,9 @@ export class Encore {
       this.shove.x += this.records.pushX; this.shove.z += this.records.pushZ;
       this.soloStep(beat);
       this.announce();
+      // the last song: the crowd claps on the backbeat (beats 2 and 4), on time or not at all
+      const k = Math.floor(beat);
+      if (k !== this.clapped && k % 2 && beat - k < 0.25 && this.stage === 'last' && !this.quiet(beat)) { this.clapped = k; sfx.crowdClap(); }
       // the song's breakdown: both DJs bow, from a beat in to a beat and a half before it ends
       const rest = this.quiet(beat);
       if (rest && !this.restBow) {
@@ -632,9 +696,9 @@ export class Encore {
     // its panels: a white flash when a hit lands; broken, a red pulse on the beat between floor waves
     this.hurtT = Math.max(0, this.hurtT - dt * 6);
     if (!this.cut && !this.dead) {
-      const red = this.broken && beat !== null ? Math.exp(-((beat % 1 + 1) % 1) * 4) * 0.8 : 0;
+      const red = beat !== null && !calm ? Math.exp(-((beat % 1 + 1) % 1) * 4) : 0;   // (the beat's flash)
       if (this.hurtT > 0) { M.setLighting('all', 0xffffff, this.hurtT); this.floor.lit = true; }   // (the floor waves' own lighting comes back after)
-      else if (this.broken && !this.floor.casts.length) M.setLighting('all', LOOK.color('encore-broken', '#ff2a3a'), 0.25 + red);
+      else if (!this.floor.casts.length) M.setLighting('all', look?.color ?? 0, look ? look.glow + red * look.beat : 0);
       // a solo: his wing lit his colour, pulsing on the beat
       const S = this.solo;
       if (S && S.on > 0 && !this.hurtT) { M.setLighting(WING[S.who], this.colors[S.who], S.on * (0.6 + 0.4 * Math.exp(-((beat % 1 + 1) % 1) * 4))); S.lit = true; }
@@ -714,7 +778,7 @@ export class Encore {
     this.sparks.dispose();
     this.floor.dispose(); this.lasers.dispose(); this.disco.dispose(); this.contact.dispose();
     this.field.removeFromParent(); this.field.material.dispose();
-    this.arenaView.boss.clearLighting?.();
+    this.arenaView.boss.clearLighting?.(); this.arenaView.setTint?.(null, 0);
     this.arenaView.boss.setSlump?.(0); this.arenaView.boss.setLedPulse?.(1);
     this.arenaView.boss.root.position.copy(this.home); this.arenaView.boss.root.rotation.z = 0; this.arenaView.boss.root.scale.setScalar(1);
   }
