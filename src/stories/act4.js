@@ -99,6 +99,7 @@ act4('it-calls-no-bugs', {
   setup() {},
   play() {
     const B = encoreFight({ beat: 28 }), { enemies } = G();
+    stub(B, 'slot', () => false);                                   // (no solo: its hits are halved)
     let most = 0, shielded = false;
     step(60 * 8, () => { most = Math.max(most, enemies.alive); shielded ||= B.shielded; });
     const hp = B.hp; B.damage(50);
@@ -163,7 +164,7 @@ act4('after-shorting-out-it-reboots-behind-its-force-field', {
 });
 
 act4('the-fight-opens-behind-its-force-field', {
-  about: 'The Encore\'s fight opens with its force field up for 15 s (bosses.kdl start `guard`): a bright blue dome over its whole booth, hits bounce off it, its Health bar reads "warming up" and counts down, and its set plays all the while; then the field shatters and hits land.',
+  about: 'The Encore\'s fight opens with its force field up for 7.5 s, 4 bars (bosses.kdl start `guard`): a bright blue dome over its whole booth, hits bounce off it, its Health bar reads "warming up" and counts down, and its set plays all the while; then the field shatters and hits land.',
   setup() {},
   play() {
     const B = encoreFight({ guard: true }), bars = record('boss_health');
@@ -179,7 +180,7 @@ act4('the-fight-opens-behind-its-force-field', {
     step(2);
     B.damage(100);
     const lands = B.hp === hp - 100 && !B.shielded;
-    return ok(Math.abs(guard - 15) < 0.1 && blocked && covers && /warming up/.test(text) && B.beat > 20 && lands, { guard, blocked, covers, text, beat: B.beat, lands });
+    return ok(Math.abs(guard - 7.5) < 0.1 && blocked && covers && /warming up/.test(text) && B.beat > 16 && lands, { guard, blocked, covers, text, beat: B.beat, lands });
   },
 });
 

@@ -41,7 +41,11 @@ const request = async (path, body) => {
 // act's details, score facts that add up to what the act earned (the Worker scores the run itself: src/score.js)
 function factsFor(points, won, time = 300, act = 1) {
   const gone = SCORE.cleanGone[act - 1];
-  const f = won ? { act, nightShare: 0, bossShare: 1, bugsOut: 100, bugsCleared: 0, damageTaken: gone, bossSeconds: Math.max(10, Math.min(180, time)) }
+  // (a fight time whose Boss pace is a round 10 points, so the other parts' steps can make up the rest)
+  let secs = Math.max(10, Math.min(180, time));
+  const pace = (t) => Math.round(SCORE.pace * Math.max(0, Math.min(1, (SCORE.paceNone - t) / (SCORE.paceNone - SCORE.paceFull[act - 1]))));
+  while (secs > 10 && pace(secs) % 10) secs--;
+  const f = won ? { act, nightShare: 0, bossShare: 1, bugsOut: 100, bugsCleared: 0, damageTaken: gone, bossSeconds: secs }
     : { act, nightShare: 0, bossShare: 0, bugsOut: 100, bugsCleared: 0, damageTaken: 0, bossSeconds: null };
   let r = points - actScore({ ...f, won, elites: 0 }), elites = Math.max(0, Math.min(3, Math.floor(r / 500)));
   r -= elites * 500;

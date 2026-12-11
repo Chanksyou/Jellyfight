@@ -27,8 +27,8 @@ export const SCORE = {
   bugs: 1000,           // Bugs cleared: all of it for every bug that came out
   clean: 2000,          // Clean play (a cleared act only): all of it with no damage taken,
   cleanGone: [100, 250, 300, 350],   //   none at this much damage taken, in acts 1 to 4 (later acts hit harder)
-  pace: 1000,           // Boss pace (a cleared act only): all of it at `paceFull` s or less,
-  paceFull: 60,         //   none at `paceNone` s
+  pace: 1000,           // Boss pace (a cleared act only): all of it at `paceFull` s or less (acts 1 to 4: the Encore holds
+  paceFull: [60, 60, 60, 75],   //   its Health at each stage's set-piece), none at `paceNone` s
   paceNone: 180,
   acts: 4,
 };
@@ -45,7 +45,7 @@ export function actParts(f) {
     ['elites', S.elite * Math.max(0, Math.min(S.elites, Math.floor(f.elites || 0)))],
     ['bugs', out ? S.bugs * share((f.bugsCleared || 0) / out) : 0],
     ['clean', won ? S.clean * share(1 - Math.max(0, f.damageTaken || 0) / S.cleanGone[Math.max(0, Math.min(S.acts, f.act || 1) - 1)]) : 0],
-    ['pace', won ? S.pace * share((S.paceNone - (f.bossSeconds ?? S.paceNone)) / (S.paceNone - S.paceFull)) : 0],
+    ['pace', won ? S.pace * share((S.paceNone - (f.bossSeconds ?? S.paceNone)) / (S.paceNone - S.paceFull[Math.max(0, Math.min(S.acts, f.act || 1) - 1)])) : 0],
   ].map(([k, v]) => [k, Math.round(v)]);
 }
 

@@ -1691,11 +1691,11 @@ function sheetD1() {
       knob: { at: at('src/score.js', /^ {2}cleanGone:/), change: `cleanGone: [${SCORE.cleanGone.join(', ')}] → [${want.join(', ')}]`, does: `the mean act in act 4 keeps ${pct(1 - lost[3] / want[3]).slice(1)} of the part, and a clean run still takes all of it` } });
   }
   // pace: the mean Boss fight sits near the top of the range in acts 1 to 3
-  const paceShare = RUN_LOG.bossSeconds.map((t) => Math.max(0, Math.min(1, (SCORE.paceNone - t) / (SCORE.paceNone - SCORE.paceFull))));
+  const paceShare = RUN_LOG.bossSeconds.map((t, i) => Math.max(0, Math.min(1, (SCORE.paceNone - t) / (SCORE.paceNone - SCORE.paceFull[i]))));
   if (Math.max(...paceShare.slice(0, 3)) > 0.85) {
     const m = RUN_LOG.bossSeconds.slice(0, 3).reduce((s, x) => s + x, 0) / 3, F = Math.round(0.45 * m / 5) * 5, N = Math.round((m - 0.55 * F) / 0.45 / 5) * 5;
-    flags.push({ text: `Boss pace gives full marks at ${SCORE.paceFull} s and the mean Boss fight takes ${RUN_LOG.bossSeconds.slice(0, 3).join(', ')} s in acts 1 to 3: ${paceShare.slice(0, 3).map((p) => pct(p).slice(1)).join(', ')} of the part, so it pays nearly everyone the same.`,
-      knob: { at: at('src/score.js', /^ {2}paceFull:/), change: `paceFull: ${SCORE.paceFull} → ${F}, paceNone: ${SCORE.paceNone} → ${N}`, does: `a ${r(m)} s fight earns ${pct((N - m) / (N - F)).slice(1)} of the part, with room above and below` } });
+    flags.push({ text: `Boss pace gives full marks at ${SCORE.paceFull[0]} s (acts 1 to 3) and the mean Boss fight takes ${RUN_LOG.bossSeconds.slice(0, 3).join(', ')} s in acts 1 to 3: ${paceShare.slice(0, 3).map((p) => pct(p).slice(1)).join(', ')} of the part, so it pays nearly everyone the same.`,
+      knob: { at: at('src/score.js', /^ {2}paceFull:/), change: `paceFull: [${SCORE.paceFull.join(', ')}] → [${F}, ${F}, ${F}, ${SCORE.paceFull[3]}], paceNone: ${SCORE.paceNone} → ${N}`, does: `a ${r(m)} s fight earns ${pct((N - m) / (N - F)).slice(1)} of the part, with room above and below` } });
   }
   return {
     id: 'D1', title: 'Score',

@@ -669,11 +669,14 @@ export const act4 = (name, s) => story('act4/' + name, { act: 4, scene: 2, ...s 
 export const night4 = (name, s) => story('night4/' + name, { act: 4, ...s });
 // the Encore (encore.js): an act with no night goes straight into its fight; `beat`: where its set starts
 // (guard: keep its opening force field, bosses.kdl start `guard`; most stories start past it)
-export const encoreFight = ({ beat = 0, guard = false, ...opts } = {}) => {
+// (`opens`: each stage opens on its set-piece, its Health held till it bows, as in play; off by default so a story
+// can play the solo it wants from the start)
+export const encoreFight = ({ beat = 0, guard = false, opens = false, ...opts } = {}) => {
   fresh({ hurt: true, bubbles: false, lash: false, elites: false, ...opts });
   const { run } = G();
   step(60 * 3, () => run.phase === 'boss' && run.boss);
   if (run.boss) run.boss.clock = beat;
+  if (run.boss && !opens) { run.boss.opens = {}; run.boss.hold = null; }
   if (run.boss && !guard) { run.boss.guardT = 0; run.boss.opening = false; }
   return run.boss;
 };
