@@ -2588,3 +2588,51 @@ fight('the-fight-opens-on-its-callout-and-the-first-bow-shows-the-next', {
     } finally { C.off(); }
   },
 });
+
+// ---- the finish
+fight('the-finish-a-beat-of-silence-then-the-crowd', {
+  about: 'On the last hit the music cuts dead. One beat later the crowd roars (its biggest cheer), confetti falls over the floor (the booth\'s spark pool, in the confetti colours), and a spotlight swings from the booth onto the jelly over two beats; from then the crowd chants EN-CORE every 2 beats of the song\'s old tempo, on into the win screen.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false }), { run } = G(), b = 60 / BPM, heard = { crowdCheer: [], crowdChant: [] };
+    for (const k of Object.keys(heard)) stub(sfx, k, (...a) => heard[k].push([B.falling?.t ?? B.after?.t, ...a]));
+    step(5); B.damage(B.hp + 1);
+    const cut = run.musicState().song === null || B.falling != null;
+    step(Math.round(60 * (b * 0.8)));
+    const silent = !heard.crowdCheer.length;
+    step(Math.round(60 * b * 3));
+    const roar = heard.crowdCheer.length === 1 && heard.crowdCheer[0][1] === 3 && heard.crowdCheer[0][0] >= b - 0.02 && heard.crowdCheer[0][0] < b + 0.05;
+    const confetti = B.sparks.list.filter((s) => s.c && s.t < s.life).length > 50;
+    const spot = B.spots.silver, jelly = B.arenaView.root.worldToLocal(G().player.position.clone()), onJelly = spot.visible && Math.hypot(spot.position.x - jelly.x, spot.position.z - jelly.z) < 0.01;
+    step(60 * 8);
+    const t = heard.crowdChant.map(([at]) => at), chants = t.length >= 6 && t.every((x, k) => k === 0 || Math.abs(x - t[k - 1] - 2 * b) < 0.04) && B.dead;
+    return ok(cut && silent && roar && confetti && onJelly && chants, { cut, silent, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
+  },
+});
+fight('dawn-creeps-into-the-last-song', {
+  about: 'In the last song the arena\'s own lights (no new light) lean further toward dawn\'s colour (look.css --encore-dawn) as the Encore\'s Health runs out: warmer at 2% than at 24%.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false }), fill = B.arenaView.root.children.find((o) => o.isHemisphereLight), dawn = new THREE.Color(LOOK.list('encore-dawn')[0]);
+    stub(B.floor, 'cast', () => null); stub(B.lasers, 'cast', () => null); stub(B, 'slot', () => {});
+    B.broken = true; B.hp = B.maxHp * 0.24; step(60 * 3);
+    const near = (c) => Math.hypot(c.r - dawn.r, c.g - dawn.g, c.b - dawn.b), early = near(fill.color);
+    B.hp = B.maxHp * 0.02; step(10);
+    const late = near(fill.color);
+    return ok(B.look === 'last' && late < early - 0.05, { look: B.look, early: +early.toFixed(3), late: +late.toFixed(3) });
+  },
+});
+fight('the-win-screen-has-the-encores-fight-line', {
+  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false }), had = localStorage.getItem(ENCORE_KEY);
+    try {
+      localStorage.setItem(ENCORE_KEY, JSON.stringify({ wins: 1, types: { [B.jelly]: { best: 80, last: 80, wins: 1 } } }));
+      B.solosDone = 3; B.solosClean = 2;
+      const slower = B.fightLine(95), faster = B.fightLine(70);
+      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster);
+      return ok(good, { slower, faster, jelly: B.jelly });
+    } finally { if (had == null) localStorage.removeItem(ENCORE_KEY); else localStorage.setItem(ENCORE_KEY, had); }
+  },
+});
