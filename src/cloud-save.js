@@ -67,7 +67,11 @@ function joinKey(k, a, b, cost) {
   }
   if (k === 'jellyrun.encore' && isObj(x) && isObj(y)) {   // (encore-memory.js: the most wins, but each jelly type's best is the fastest)
     const o = joinValue(x, y);
-    for (const t of Object.keys(o.types || {})) { const bs = [x.types?.[t]?.best, y.types?.[t]?.best].filter(Number.isFinite); if (bs.length) o.types[t].best = Math.min(...bs); }
+    for (const t of Object.keys(o.types || {})) {
+      const bs = [x.types?.[t]?.best, y.types?.[t]?.best].filter(Number.isFinite); if (bs.length) o.types[t].best = Math.min(...bs);
+      const ss = [x.types?.[t]?.stub, y.types?.[t]?.stub].filter((s) => Number.isFinite(s?.secs)); if (ss.length) o.types[t].stub = ss.reduce((a, b) => (b.secs < a.secs ? b : a));   // (its Ticket stub: the faster win)
+      if (x.types?.[t]?.gold || y.types?.[t]?.gold) o.types[t].gold = true;
+    }
     return JSON.stringify(o);
   }
   if (k === 'jellyrun.act1deaths' && typeof x === 'number' && typeof y === 'number') return String(Math.max(x, y));

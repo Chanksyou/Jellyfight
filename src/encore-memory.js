@@ -8,14 +8,19 @@ export function encoreMemory(store = globalThis.localStorage) {
   try { const m = JSON.parse(store?.getItem(ENCORE_KEY)); return m && typeof m === 'object' ? m : {}; } catch { return {}; }
 }
 const save = (m, store) => { try { store?.setItem(ENCORE_KEY, JSON.stringify(m)); } catch {} };
-// the Encore beaten by jelly type `type` in `secs` s
-export function rememberWin(type, secs, store = globalThis.localStorage) {
+// the Encore beaten by jelly type `type` in `secs` s, at Depth `depth`, `gold` if every solo of it was got through
+// without a hit. Its Ticket stub keeps that type's fastest win (its day, time and Depth); a gold win makes it a Gold Stub for good
+export function rememberWin(type, secs, store = globalThis.localStorage, { depth = 0, gold = false, day = new Date().toISOString().slice(0, 10) } = {}) {
   const m = encoreMemory(store), t = ((m.types ||= {})[type] ||= {});
   m.wins = (m.wins | 0) + 1; t.wins = (t.wins | 0) + 1; t.last = Math.round(secs);
   t.best = Math.min(t.best ?? Infinity, Math.round(secs));
+  if (!t.stub || Math.round(secs) < t.stub.secs) t.stub = { day, secs: Math.round(secs), depth: depth | 0 };
+  if (gold) t.gold = true;
   save(m, store);
   return m;
 }
+// the Ticket stubs: { <jelly type>: { day, secs, depth, gold } } for each type that has beaten the Encore
+export const ticketStubs = (store = globalThis.localStorage) => Object.fromEntries(Object.entries(encoreMemory(store).types || {}).filter(([, t]) => t.stub).map(([id, t]) => [id, { ...t.stub, gold: !!t.gold }]));
 // the callouts shown this fight, so the next fight picks others
 export function rememberSaid(lines, store = globalThis.localStorage) { const m = encoreMemory(store); m.said = lines; save(m, store); }
 

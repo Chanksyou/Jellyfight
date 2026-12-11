@@ -247,6 +247,15 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-tridents .tri-row { display: flex; gap: var(--ui-space-2); margin-bottom: var(--ui-space-1); }
 .jf-tridents .tri-row .de-tri { width: 30px; height: 30px; }
 .jf-tridents .tri-row .de-tri:not(.de-tri--won) { opacity: .4; }
+/* Ticket stubs: a plain keepsake slot per jelly type, torn-ticket edge; a Gold Stub in gold */
+.jf-stubs .stub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--ui-space-2); text-align: left; }
+.jf-stubs article.ui-panel { padding: var(--ui-space-3); border-radius: var(--ui-radius-m); box-shadow: none; border: 1px dashed #b4ecff2e; }
+.jf-stubs article.won { border-style: solid; border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.jf-stubs article.gold { border-color: var(--ui-gold); background: color-mix(in srgb, var(--ui-gold) 10%, transparent); }
+.jf-stubs article h3 { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-1); font-size: var(--ui-size-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jf-stubs .stub-ico { flex: none; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); font: 700 .95em/1 var(--ui-font-display); color: var(--accent); }
+.jf-stubs article p { margin: 0; font-size: var(--ui-size-label); line-height: 1.45; color: var(--ui-ink-dim); }
+.jf-stubs article.gold small { color: var(--ui-gold); font-weight: 700; }
 .jf-tridents article p { font-size: var(--ui-size-label); line-height: 1.4; margin: 0; color: var(--ui-ink-dim); }
 .jf-tridents article p b { color: var(--ui-ink); }
 .jf-achievements .challenges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--ui-space-2); text-align: left; }
@@ -679,6 +688,24 @@ export class UI {
       <div class="jf-scroll"><div class="tri-grid">${items.map((t) => `<article class="ui-panel${t.locked ? ' locked' : ''}${t.open ? ' open' : ''}" style="--accent:${esc(t.accent)}">
         <h3><span class="tri-ico" aria-hidden="true">${t.locked ? '?' : t.icon}</span>${esc(t.name)}</h3>
         ${t.locked ? '<p>Not unlocked yet.</p>' : `<div class="tri-row">${t.tris}</div><p>${t.best ? `Best: <b>Depth ${t.best}</b>` : t.open ? 'Won at Depth 0. Its Deep End is open.' : 'Win the whole game with it to open its Deep End.'}</p>`}</article>`).join('')}</div></div>
+      <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
+    this.modal.hidden = false;
+    const back = () => { this.close(); onBack(); };
+    this.modal.onclick = (e) => { if (e.target.closest('button')) { sfx.tap(); back(); } };
+    this.keyHandler = (e) => { if (e.code === 'Escape') { e.preventDefault(); back(); } };
+    this.modal.querySelector('.btns button').focus({ preventScroll: true });
+  }
+
+  // Trophies' Ticket stubs (run.showStubs): [{ name, icon, accent, stub: { day, time, depth, gold } | null }], one per jelly type
+  stubs(items, onBack) {
+    this._gen++;
+    const got = items.filter((t) => t.stub).length;
+    this.modal.innerHTML = `<section class="ui-panel jf-book jf-sheet jf-stubs" aria-label="Ticket stubs">
+      <div class="jf-head"><div class="ui-header"><h2>${icon('trophy')} Ticket stubs</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div>
+      <p class="sub">${got}/${items.length} kept · Beat the Encore with a jelly type to keep its stub. Get through every solo without a hit for a Gold Stub. Kept on this device.</p></div>
+      <div class="jf-scroll"><div class="stub-grid">${items.map((t) => `<article class="ui-panel${t.stub ? ' won' : ''}${t.stub?.gold ? ' gold' : ''}" style="--accent:${esc(t.accent)}">
+        <h3><span class="stub-ico" aria-hidden="true">${t.icon}</span>${esc(t.name)}</h3>
+        ${t.stub ? `<p>${esc(t.stub.day)} · <b>${esc(t.stub.time)}</b>${t.stub.depth ? ` · Depth ${t.stub.depth}` : ''}</p>${t.stub.gold ? '<p><small>Gold Stub</small></p>' : ''}` : '<p>No stub yet.</p>'}</article>`).join('')}</div></div>
       <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
     this.modal.hidden = false;
     const back = () => { this.close(); onBack(); };

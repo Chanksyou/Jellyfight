@@ -14,7 +14,7 @@ import { EncoreDisco, DISCO, DISCO_DMG } from '../encore-disco.js';
 import { LOOK } from '../look.js';
 import { CONTENT, compileBosses } from '../content.js';
 import { parse } from '../kdl.js';
-import { callouts, rememberWin, ENCORE_KEY } from '../encore-memory.js';
+import { callouts, rememberWin, ENCORE_KEY, ticketStubs } from '../encore-memory.js';
 import { mergeSaves } from '../cloud-save.js';
 import { buildEncoreBoss, MOVES } from '../encore-model.js';
 import { EncoreRecords, landing } from '../encore-records.js';
@@ -2644,6 +2644,30 @@ story('encore/its-callouts-remember-the-run-and-past-wins', {
     const merged = JSON.parse(mergeSaves({ [ENCORE_KEY]: JSON.stringify({ wins: 2, types: { fire: { best: 120, wins: 2 } } }) }, { [ENCORE_KEY]: JSON.stringify({ wins: 5, types: { fire: { best: 80, wins: 1 } } }) })[ENCORE_KEY]);
     const cloud = merged.wins === 5 && merged.types.fire.best === 80 && merged.types.fire.wins === 2;
     return ok(firstOk && remembered && back && times && fresh && words && cloud, { first, firstOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
+  },
+});
+story('encore/ticket-stubs-keep-each-types-fastest-win', {
+  about: 'Beating the Encore keeps a Ticket stub for that jelly type: its fastest win\'s day, time and Depth (a slower win doesn\'t replace it, a faster one does), a Gold Stub for good once a win got through every solo without a hit; a cloud merge keeps the faster stub and the gold. Trophies shows a Ticket stubs button only once there is one, and its plain page has a slot for every jelly type, filled ones showing the day, time and Depth, a Gold Stub in gold.',
+  setup() {},
+  play() {
+    const S = memStore();
+    rememberWin('fire', 120, S, { depth: 3, day: '2026-12-10' }); rememberWin('fire', 150, S, { gold: true, day: '2026-12-11' }); rememberWin('fire', 95, S, { depth: 1, day: '2026-12-12' });
+    rememberWin('normal', 200, S, { day: '2026-12-01' });
+    const st = ticketStubs(S), kept = st.fire.secs === 95 && st.fire.day === '2026-12-12' && st.fire.depth === 1 && st.fire.gold && st.normal.secs === 200 && !st.normal.gold && !st.wind;
+    const merged = JSON.parse(mergeSaves({ [ENCORE_KEY]: JSON.stringify({ types: { fire: { stub: { day: 'a', secs: 90, depth: 0 } } } }) }, { [ENCORE_KEY]: JSON.stringify({ types: { fire: { stub: { day: 'b', secs: 80, depth: 2 }, gold: true } } }) })[ENCORE_KEY]);
+    const cloud = merged.types.fire.stub.secs === 80 && merged.types.fire.gold === true;
+    const { run } = G(), btn = document.querySelector('[data-act="stubs"]'), menu = document.querySelector('[data-act="trophies"]'), shut = () => document.querySelector('.menu-trophies [data-act="sheet-close"]').click();
+    const was = localStorage.getItem(ENCORE_KEY);
+    try {
+      localStorage.removeItem(ENCORE_KEY); menu.click(); const none = btn.hidden; shut();
+      localStorage.setItem(ENCORE_KEY, S.getItem(ENCORE_KEY)); menu.click(); const some = !btn.hidden; shut();
+      run.showStubs(() => {});
+      const cards = [...document.querySelectorAll('.jf-stubs article')], fire = cards.find((c) => c.classList.contains('gold'));
+      const page = { cards: cards.length, won: cards.filter((c) => c.classList.contains('won')).length, fire: fire?.textContent.replace(/\s+/g, ' ').trim(), sub: document.querySelector('.jf-stubs .sub')?.textContent };
+      run.ui.close();
+      const shown = page.cards === Object.keys(CONTENT.jellies).length && page.won === 2 && /2026-12-12 · 1:35 · Depth 1/.test(page.fire) && /Gold Stub/.test(page.fire) && /^2\/11 kept/.test(page.sub);
+      return ok(kept && cloud && none && some && shown, { st, kept, cloud, none, some, page });
+    } finally { if (was == null) localStorage.removeItem(ENCORE_KEY); else localStorage.setItem(ENCORE_KEY, was); }
   },
 });
 fight('the-fight-opens-on-its-callout-and-the-first-bow-shows-the-next', {

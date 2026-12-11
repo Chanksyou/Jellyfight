@@ -11,6 +11,7 @@ import { Vacuum } from './vacuum.js';
 import { Clog } from './clog.js';
 import { Shark } from './shark.js';
 import { Encore } from './encore.js';
+import { ticketStubs, clock } from './encore-memory.js';
 import { TYPES } from './enemies.js';
 import { CONTENT, compileMods, isRemoved, withBadNight } from './content.js';
 import { NEST } from './critters.js';
@@ -2555,7 +2556,7 @@ export class Run {
     }
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
-    if (!this.dev) this.boss.remember?.(this.bossTime);   // (the Encore remembers its wins: encore-memory.js)
+    if (!this.dev) this.boss.remember?.(this.bossTime, this.depth);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
     this.tpc.fight = null;            // back to the player's own view
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
@@ -2947,6 +2948,16 @@ export class Run {
     const earned = earnedAchievements();
     this.ui.achievements(ACHIEVEMENTS.map(a => ({ ...a, text: a.typesText || a.text, earned: earned[a.id] })), back,
       () => this.showAchievementBoard(() => this.showAchievements(back)));
+  }
+
+  // Trophies' Ticket stubs: a slot per jelly type in roster order, filled once it has beaten the Encore (encore-memory.js)
+  showStubs(back) {
+    this.endView = 'stubs';
+    const stubs = ticketStubs();
+    this.ui.stubs(Object.keys(CONTENT.jellies).map((id) => {
+      const S = typeShown(id), s = stubs[id];
+      return { name: S.lock ? '?' : S.name, icon: S.lock ? '?' : CONTENT.jellies[id].icon, accent: S.lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), stub: s ? { ...s, time: clock(s.secs) } : null };
+    }), back);
   }
 
   // Trophies' Tridents: every jelly type in roster order, its three Tridents and the deepest it has won (depth.js)
