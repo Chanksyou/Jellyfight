@@ -293,7 +293,9 @@ export class Encore {
   // shows it growing) and lands as one burst on the bow (releaseHold)
   holdFor(st) {
     const gate = this.def.skills.stages?.[NEXT_GATE[st]];
-    this.hold = this.opens[st] && gate != null ? { st, who: this.opens[st], floor: gate * this.maxHp + 1, banked: 0, solo: null } : null;
+    // (a set-piece already booked this frame, by the set list laying out its bar before announce: it's this hold's)
+    const solo = this.solo && !this.solo.exhaled && this.solo.who === this.opens[st] ? this.solo : null;
+    this.hold = this.opens[st] && gate != null ? { st, who: this.opens[st], floor: gate * this.maxHp + 1, banked: 0, solo } : null;
   }
   // the hold's set-piece bowed (or was cut short): the banked damage lands at once, a big number and the exposed hit sound;
   // past the next gate too, the next stage holds what's left

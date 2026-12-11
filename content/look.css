@@ -1340,6 +1340,7 @@
   --encore-confetti: #ff4fa3 #ffd23a #4fd2ff #9dff6a #ffffff;   /* the finish's confetti (the booth's spark pool, recoloured) */
   --encore-confetti-burst: 6 16 2.2;   /* the finish's confetti: bursts, chips a burst, s each falls (bursts x chips stays well under encore.js SPARKS) */
   --encore-chants: 8;             /* how many EN-CORE chants the crowd gives after the finish */
+  --encore-banked: #ffd46c;       /* the burst number when a stage's held Health lands on its set-piece's bow (and the Boss bar's banked run) */
   --encore-stage-warmup: #3fd0ff 0 0 0 0;          /* sound check: dark, behind its force field */
   --encore-stage-set1: #cfe0ff 0.05 0.18 0.25 0.15; /* cool white */
   --encore-stage-set2: #ffd890 0.05 0.22 0.3 0.3;   /* gold */
