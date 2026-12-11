@@ -35,16 +35,16 @@ const fields = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, J
 
 // --- the four Pressure words
 story('words/bug-health', {
-  about: 'bug-health: with Hard Backs at rank 2 a bug the night sends out has 1.4 times the Health it would have (the act\'s toughness times 1.4).',
+  about: 'bug-health: with Hard Backs at rank 2 a bug the night sends out has 1.5 times the Health it would have (the act\'s toughness times 1.5).',
   setup() {},
   play() {
     return withDeep({ normal: 0 }, { normal: { hardBacks: 2 } }, () => {
       fresh({ waves: true, elites: false });
       const { run, enemies } = G();
       step(60 * 20, () => enemies.list.some((e) => !e.dead && e.type !== 'nest'));
-      const e = enemies.list.find((x) => !x.dead && x.type !== 'nest'), want = (run.stage.toughness || 1) * 1.4;
+      const e = enemies.list.find((x) => !x.dead && x.type !== 'nest'), want = (run.stage.toughness || 1) * 1.5;
       const scale = e && e.maxHp / e.T.hp;
-      return ok(e && Math.abs(scale - want) < 1e-6 && run.mods.bugHealth === 1.4, { bug: e?.type, scale, want });
+      return ok(e && Math.abs(scale - want) < 1e-6 && run.mods.bugHealth === 1.5, { bug: e?.type, scale, want });
     });
   },
 });
@@ -61,7 +61,7 @@ story('words/elite-health', {
 });
 
 story('words/boss-health', {
-  about: 'boss-health: with Big Finish at rank 2 the act\'s Boss comes with 1.4 times its Health.',
+  about: 'boss-health: with Big Finish at rank 2 the act\'s Boss comes with 1.5 times its Health.',
   setup() {},
   play() {
     const boss = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
@@ -72,7 +72,7 @@ story('words/boss-health', {
       return run.boss?.maxHp;
     });
     const plain = boss({}), big = boss({ bigFinish: 2 });
-    return ok(plain > 0 && Math.abs(big - plain * 1.4) <= 1, { plain, big });
+    return ok(plain > 0 && Math.abs(big - plain * 1.5) <= 1, { plain, big });
   },
 });
 
