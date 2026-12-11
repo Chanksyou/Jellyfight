@@ -14,6 +14,8 @@ import { EncoreDisco, DISCO, DISCO_DMG } from '../encore-disco.js';
 import { LOOK } from '../look.js';
 import { CONTENT, compileBosses } from '../content.js';
 import { parse } from '../kdl.js';
+import { callouts, rememberWin, ENCORE_KEY } from '../encore-memory.js';
+import { mergeSaves } from '../cloud-save.js';
 import { buildEncoreBoss, MOVES } from '../encore-model.js';
 import { EncoreRecords, landing } from '../encore-records.js';
 import { EncoreWall } from '../encore-wall.js';
@@ -383,14 +385,18 @@ story('encore/waves-play-as-written-phrases-per-stage', {
   },
 });
 
-story('encore/a-phrase-written-wrong-is-refused', {
-  about: 'bosses.kdl refuses a phrase that is not four bars, does not hold exactly two waves (the plain set\'s count), names a shape that is not a line wave, gives a way to a sweep or pincer, or names a DJ for a wave from a wing; a good one loads.',
+story('encore/a-phrase-or-line-written-wrong-is-refused', {
+  about: 'bosses.kdl refuses a callout line that is not 3 to 6 words in capitals or names no known need, and a phrase that is not four bars, does not hold exactly two waves (the plain set\'s count), names a shape that is not a line wave, gives a way to a sweep or pincer, or names a DJ for a wave from a wing; a good one loads.',
   setup() {},
   play() {
     const load = (line) => { try { return compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n phrases {\n ${line}\n }\n}`, 'test.kdl')).x.phrases; } catch (e) { return e.message; } };
     const bad = ['set1 "arrow:right" "-" "-"', 'set1 "arrow:right" "gate:left" "sweep" "-"', 'set1 "ring" "-" "sweep" "-"', 'set1 "sweep:left" "-" "sweep" "-"', 'set1 "arrow:right@gold" "-" "sweep" "-"'].map(load);
     const good = load('set1 "arrow:right" "-" "sweep@gold+gate:down" "-"');
-    return ok(bad.every((e) => typeof e === 'string') && good.set1?.[0]?.[2]?.[0]?.dj === 'gold' && good.set1[0][2][1].dir === 'down', { bad, good });
+    const line = (l) => { try { return compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n lines {\n ${l}\n }\n}`, 'test.kdl')).x.lines; } catch (e) { return e.message; } };
+    const badLines = ['any "TOO SHORT"', 'any "ONE TWO THREE FOUR FIVE SIX SEVEN"', 'any "not in capitals here"', 'soon "OPENING ACTS CLEARED"', 'type "{TYPE} MIND THE CABLES"'].map(line);
+    const goodLine = line('type "{type} · MIND THE CABLES"');
+    const lines = badLines.every((e) => typeof e === 'string') && goodLine.type?.[0] === '{type} · MIND THE CABLES';
+    return ok(lines && bad.every((e) => typeof e === 'string') && good.set1?.[0]?.[2]?.[0]?.dj === 'gold' && good.set1[0][2][1].dir === 'down', { bad, good, badLines, goodLine });
   },
 });
 
@@ -2544,5 +2550,49 @@ fight('a-clean-solo-is-a-showstopper', {
     }
     const { clean, hurt } = out;
     return ok(clean.card && clean.cheers[0] === 2 && clean.onJelly && clean.offDj && !hurt.card && !hurt.cheers.length && !hurt.onJelly, out);
+  },
+});
+
+// ---- what the Encore remembers (encore-memory.js): marquee callouts from the run and past wins
+const memStore = (init = {}) => { const d = { ...init }; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); } }; };
+story('encore/its-callouts-remember-the-run-and-past-wins', {
+  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name, but a returning player\'s (a saved best score, maybe from wins before it remembered) on the type\'s name or the night, never a first-time line; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
+  setup() {},
+  play() {
+    const L = CONTENT.bosses.encore.lines, lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const first = callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, random: lcg(3) });
+    const firstOk = [...L.first, ...L.type.map((t) => t.replace('{type}', 'FIRE JELLY'))].includes(first[0]) && L.any.includes(first[1]);
+    const vets = [1, 2, 3, 4, 5, 6].flatMap((s) => [callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, veteran: true, random: lcg(s) })[0], callouts(L, { type: 'x', m: {}, veteran: true, random: lcg(s) })[0]]);
+    const veteranOk = vets.every((o) => o && !L.first.includes(o)) && vets.some((o) => /FIRE JELLY/.test(o)) && vets.some((o) => L.any.includes(o));
+    const S = memStore();
+    rememberWin('fire', 100, S); rememberWin('fire', 92.4, S); const m = rememberWin('fire', 130, S);
+    const remembered = m.wins === 3 && m.types.fire.best === 92 && m.types.fire.last === 130 && m.types.fire.wins === 3;
+    const seen = new Set(), opens = new Set();
+    for (let s = 1; s < 40; s++) { const [o, b] = callouts(L, { type: 'fire', typeName: 'Fire Jelly', m, random: lcg(s) }); opens.add(o); seen.add(b); }
+    const back = [...opens].every((o) => /ENCORE #4|FIRE JELLY/.test(o)) && [...opens].some((o) => /#4/.test(o));
+    const times = [...seen].some((b) => /1:32/.test(b)) && [...seen].some((b) => /2:10/.test(b)) && [...seen].every((b) => !/[{}]/.test(b));
+    const said = callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: { ...m, said: [...opens] }, random: lcg(5) });
+    const fresh = !opens.has(said[0]) || opens.size >= L.again.length + L.type.length;
+    const words = [...opens, ...seen].every((l) => { const n = l.split(/\s+/).filter((w) => w !== '·').length; return n >= 3 && n <= 6 && l === l.toUpperCase(); });
+    const merged = JSON.parse(mergeSaves({ [ENCORE_KEY]: JSON.stringify({ wins: 2, types: { fire: { best: 120, wins: 2 } } }) }, { [ENCORE_KEY]: JSON.stringify({ wins: 5, types: { fire: { best: 80, wins: 1 } } }) })[ENCORE_KEY]);
+    const cloud = merged.wins === 5 && merged.types.fire.best === 80 && merged.types.fire.wins === 2;
+    return ok(firstOk && veteranOk && remembered && back && times && fresh && words && cloud, { first, firstOk, vets, veteranOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
+  },
+});
+fight('the-fight-opens-on-its-callout-and-the-first-bow-shows-the-next', {
+  about: 'In the fight the opening title card carries the first marquee callout and the first solo\'s bow the second (on the Showstopper card when the solo was clean); a later bow carries none.',
+  setup() {},
+  play() {
+    const { B, go, slot } = soloFight(), C = cards(B);
+    stub(B, 'hurtPlayer', () => {});
+    try {
+      B.lastStage = null; go(4);
+      const opening = C.seen.find((c) => c.marquee)?.marquee;
+      go(34); slot('silver', 40); go(62);
+      const bow = C.seen.filter((c) => c.marquee).map((c) => c.marquee);
+      go(74); slot('gold', 80); go(104);
+      const later = C.seen.filter((c) => c.marquee).length;
+      return ok(!!opening && opening === B.callouts[0] && bow[1] === B.callouts[1] && later === 2, { opening, bow, later, callouts: B.callouts, cards: C.seen.map((c) => c.title) });
+    } finally { C.off(); }
   },
 });

@@ -53,6 +53,7 @@ import { EncoreRecords, landing } from './encore-records.js';
 import { EncoreWall } from './encore-wall.js';
 import { EncorePyro } from './encore-pyro.js';
 import { EncoreHints } from './first-run.js';
+import { encoreMemory, rememberWin, rememberSaid, callouts, veteran } from './encore-memory.js';
 
 // what it does, for the attack audit (src/stories/kit.js EVERY_ATTACK)
 export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
@@ -191,7 +192,13 @@ export class Encore {
     this.boothSquash = 0; this.boothSquashV = 0; this.boothJoltX = 0; this.boothJoltZ = 0; this.lastStage = null;
     this.look = 'warmup'; this.moment = null; this.dodged = 0; this.floorLook = null;
     this.sparks = new Sparks(A.root);
+    // what it remembers (encore-memory.js): this fight's two marquee callouts, the opening's and the first bow's
+    this.jelly = ctx.jelly ?? null;
+    this.callouts = callouts(this.def.lines, { type: this.jelly, typeName: CONTENT.jellies?.[this.jelly]?.name, m: encoreMemory(), veteran: veteran() });
+    rememberSaid(this.callouts.filter(Boolean));
   }
+  // beaten in `secs` s (run.js onBossDead, not in a dev run): it remembers the win
+  remember(secs) { if (this.jelly) rememberWin(this.jelly, secs); }
 
   get position() { return this.holder.position; }
   center(out = new THREE.Vector3()) { return out.copy(this.holder.position); }
@@ -271,14 +278,14 @@ export class Encore {
   // light in the new stage's look (look.css --encore-stage-*). Play never pauses; the waves stay lit.
   stageMoment(st, was) {
     const at = Math.ceil(this.beat), M = this.arenaView.boss;
-    this.moment = { at, to: st, shown: false };
+    this.moment = { at, to: st, shown: false, opening: !was };
     if (!was) this.look = st;                                        // (the fight opening: no blackout)
     if (was && !this.solo) for (const who of DJS) { M.perform(who, 'hands-up', at, 1, 1); M.kickSpring?.(who, { squash: 1.5 }); }
   }
   // each frame: the card on the moment's beat; which look shows (null: the beat of blackout)
   stageLook(beat) {
     const m = this.moment;
-    if (m && beat >= m.at && !m.shown) { m.shown = true; const [title, sub] = CARDS[m.to]; bus.emit('title_card', { title, sub, ms: LOOK.num('encore-card-ms', 2600) }); }
+    if (m && beat >= m.at && !m.shown) { m.shown = true; const [title, sub] = CARDS[m.to]; bus.emit('title_card', { title, sub, ms: LOOK.num('encore-card-ms', 2600), marquee: m.opening ? this.callouts[0] : null }); }
     if (m && beat >= m.at + 1) { this.look = m.to; this.moment = null; }
     return m && beat >= m.at && this.look !== m.to ? null : STAGE_LOOK[this.look];
   }
@@ -362,7 +369,14 @@ export class Encore {
     // a clean solo (no hit reached the jelly) is a showstopper: its card, the crowd's big cheer, and (floorFollow) the spotlight swings to the jelly
     if (S.bowing && !S.exhaled && beat >= (S.bowAt ?? S.end)) {
       S.exhaled = true;
-      if (beat < (S.bowAt ?? S.end) + 1) { sfx.bowExhale(); if (S.clean) { sfx.crowdCheer(2); bus.emit('title_card', { title: 'SHOWSTOPPER', sub: 'Not one hit in the whole solo.', ms: 2400 }); } }
+      // (the first bow of the fight also carries its second callout)
+      const marquee = this.bowed ? null : this.callouts[1];
+      this.bowed = true;
+      if (beat < (S.bowAt ?? S.end) + 1) {
+        sfx.bowExhale();
+        if (S.clean) { sfx.crowdCheer(2); bus.emit('title_card', { title: 'SHOWSTOPPER', sub: 'Not one hit in the whole solo.', ms: 2400, marquee }); }
+        else if (marquee) bus.emit('title_card', { title: '', sub: '', ms: 2400, marquee });
+      }
     }
     // the spotlight and his wing come up over the beat before his solo and fade out over the last beat
     const fadeOut = S.bowEnd !== null && beat > S.bowEnd - 1 ? Math.max(0, S.bowEnd - beat) : 1;
