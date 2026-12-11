@@ -143,7 +143,7 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
     floor crouch=2 air=2 body=0.06 r=0.1 chest=0.17 keep=0.06 shove=0.5 knock=0.3 hop=0.4 duet=0.14
     wall dmg=6 height=0.4 records=3 apart=0.2 safe=0.1 behind=0.3 roll=2 knock=0.6 bow=2
     // its marquee callouts on its title cards (src/encore-memory.js): one as the fight opens, one at the first bow.
-    // 3 to 6 words in capitals; the DJs never speak. first, again or type open the fight; best, last or any at the bow
+    // 3 to 6 words in capitals; the DJs never speak. first (never for a returning player), again or type open the fight (any, with no type); best, last or any at the bow
     lines {
         first "FIRST NIGHT ON THIS STAGE"
         first "A NEW FACE TONIGHT"

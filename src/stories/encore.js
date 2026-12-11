@@ -2638,12 +2638,14 @@ fight('a-clean-solo-is-a-showstopper', {
 // ---- what the Encore remembers (encore-memory.js): marquee callouts from the run and past wins
 const memStore = (init = {}) => { const d = { ...init }; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); } }; };
 story('encore/its-callouts-remember-the-run-and-past-wins', {
-  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
+  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name, but a returning player\'s (a saved best score, maybe from wins before it remembered) on the type\'s name or the night, never a first-time line; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
   setup() {},
   play() {
     const L = CONTENT.bosses.encore.lines, lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     const first = callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, random: lcg(3) });
     const firstOk = [...L.first, ...L.type.map((t) => t.replace('{type}', 'FIRE JELLY'))].includes(first[0]) && L.any.includes(first[1]);
+    const vets = [1, 2, 3, 4, 5, 6].flatMap((s) => [callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, veteran: true, random: lcg(s) })[0], callouts(L, { type: 'x', m: {}, veteran: true, random: lcg(s) })[0]]);
+    const veteranOk = vets.every((o) => o && !L.first.includes(o)) && vets.some((o) => /FIRE JELLY/.test(o)) && vets.some((o) => L.any.includes(o));
     const S = memStore();
     rememberWin('fire', 100, S); rememberWin('fire', 92.4, S); const m = rememberWin('fire', 130, S);
     const remembered = m.wins === 3 && m.types.fire.best === 92 && m.types.fire.last === 130 && m.types.fire.wins === 3;
@@ -2656,7 +2658,7 @@ story('encore/its-callouts-remember-the-run-and-past-wins', {
     const words = [...opens, ...seen].every((l) => { const n = l.split(/\s+/).filter((w) => w !== '·').length; return n >= 3 && n <= 6 && l === l.toUpperCase(); });
     const merged = JSON.parse(mergeSaves({ [ENCORE_KEY]: JSON.stringify({ wins: 2, types: { fire: { best: 120, wins: 2 } } }) }, { [ENCORE_KEY]: JSON.stringify({ wins: 5, types: { fire: { best: 80, wins: 1 } } }) })[ENCORE_KEY]);
     const cloud = merged.wins === 5 && merged.types.fire.best === 80 && merged.types.fire.wins === 2;
-    return ok(firstOk && remembered && back && times && fresh && words && cloud, { first, firstOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
+    return ok(firstOk && veteranOk && remembered && back && times && fresh && words && cloud, { first, firstOk, vets, veteranOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
   },
 });
 fight('the-fight-opens-on-its-callout-and-the-first-bow-shows-the-next', {
@@ -2688,13 +2690,17 @@ fight('the-finish-a-beat-of-silence-then-the-crowd', {
     const cut = run.musicState().song === null || B.falling != null;
     step(Math.round(60 * (b * 0.8)));
     const silent = !heard.crowdCheer.length;
-    step(Math.round(60 * b * 3));
+    B.spark(true); B.spark(true);   // the fall's explosions just before the roar: the confetti must not take their sparks
+    const hot = B.sparks.list.filter((s) => !s.c && s.t < s.life);
+    step(Math.round(60 * b * 0.4));
+    const kept = hot.length >= 140 && hot.every((s) => !s.c);
+    step(Math.round(60 * b * 2.6));
     const roar = heard.crowdCheer.length === 1 && heard.crowdCheer[0][1] === 3 && heard.crowdCheer[0][0] >= b - 0.02 && heard.crowdCheer[0][0] < b + 0.05;
     const confetti = B.sparks.list.filter((s) => s.c && s.t < s.life).length > 50;
     const spot = B.spots.silver, jelly = B.arenaView.root.worldToLocal(G().player.position.clone()), onJelly = spot.visible && Math.hypot(spot.position.x - jelly.x, spot.position.z - jelly.z) < 0.01;
     step(60 * 8);
     const t = heard.crowdChant.map(([at]) => at), chants = t.length >= 6 && t.every((x, k) => k === 0 || Math.abs(x - t[k - 1] - 2 * b) < 0.04) && B.dead;
-    return ok(cut && silent && roar && confetti && onJelly && chants, { cut, silent, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
+    return ok(cut && silent && kept && roar && confetti && onJelly && chants, { cut, silent, kept, hot: hot.length, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
   },
 });
 fight('dawn-creeps-into-the-last-song', {
@@ -2711,7 +2717,7 @@ fight('dawn-creeps-into-the-last-song', {
   },
 });
 fight('the-win-screen-has-the-encores-fight-line', {
-  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit.',
+  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit (no line about solos when none were played).',
   setup() {},
   play() {
     const B = encoreFight({ hurt: false }), had = localStorage.getItem(ENCORE_KEY);
@@ -2719,8 +2725,10 @@ fight('the-win-screen-has-the-encores-fight-line', {
       localStorage.setItem(ENCORE_KEY, JSON.stringify({ wins: 1, types: { [B.jelly]: { best: 80, last: 80, wins: 1 } } }));
       B.solosDone = 3; B.solosClean = 2;
       const slower = B.fightLine(95), faster = B.fightLine(70);
-      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster);
-      return ok(good, { slower, faster, jelly: B.jelly });
+      B.solosDone = 0; B.solosClean = 0;
+      const none = B.fightLine(70);
+      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster) && !/solos/.test(none);
+      return ok(good, { slower, faster, none, jelly: B.jelly });
     } finally { if (had == null) localStorage.removeItem(ENCORE_KEY); else localStorage.setItem(ENCORE_KEY, had); }
   },
 });

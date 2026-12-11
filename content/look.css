@@ -1338,6 +1338,8 @@
   --encore-card-ms: 2600;         /* ms a stage's title card shows */
   --encore-dawn: #ffb877 0.5;     /* the last song: dawn's colour creeping into the arena's lights, and how far they lean to it at 0 Health */
   --encore-confetti: #ff4fa3 #ffd23a #4fd2ff #9dff6a #ffffff;   /* the finish's confetti (the booth's spark pool, recoloured) */
+  --encore-confetti-burst: 6 16 2.2;   /* the finish's confetti: bursts, chips a burst, s each falls (bursts x chips stays well under encore.js SPARKS) */
+  --encore-chants: 8;             /* how many EN-CORE chants the crowd gives after the finish */
   --encore-stage-warmup: #3fd0ff 0 0 0 0;          /* sound check: dark, behind its force field */
   --encore-stage-set1: #cfe0ff 0.05 0.18 0.25 0.15; /* cool white */
   --encore-stage-set2: #ffd890 0.05 0.22 0.3 0.3;   /* gold */
@@ -1507,6 +1509,11 @@
   --ambient-sheer-folds: 14;     /* rad/m: how close its folds are (2 pi / this: about 45 cm apart) */
   --ambient-sheer-reach: 0.6;    /* m: how far a gust reaches a sheer panel */
   --ambient-sheer-lag: 2.4;      /* rad/s: how slowly its hem follows the billow (lower lags and overshoots more) */
+  --ambient-sheer-row: 0.12;     /* m: the longest triangle edge a sheer panel is cut to at load, so it bends down its height (smaller: smoother, more triangles) */
+  --linen-tile: 0.16;            /* m: how much curtain one tile of the woven linen picture covers (128 threads each way) */
+  --linen-open: 0.3;             /* how much more see-through the gaps between threads are than the threads (0: an even sheet) */
+  --linen-tone: 0.06;            /* how much darker the gaps and thin threads read than the slubs (0: one flat colour) */
+  --linen-normal: 0.6;           /* how strongly the threads and slubs catch the light (normal map) */
   --ambient-hang: 4;             /* deg: an ornament's idle swing from where it hangs */
   --ambient-hang-gust: 12;       /* deg: the most it swings, in a full gust */
   --ambient-hang-rate: 0.5;      /* rad/s: how slowly its idle swing runs */
