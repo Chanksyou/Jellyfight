@@ -149,6 +149,8 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 /* a title card (card(title, sub)): the fight's stage name stamped wide, a line under it; transform and opacity only, a fade under Reduce effects */
 #hud .card { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); width: max-content; max-width: 92vw; text-align: center; pointer-events: none; opacity: 0; transition: opacity var(--ui-slow); }
 #hud .card b { display: block; font: 600 52px/1 var(--ui-font-display); letter-spacing: .14em; color: #fff; text-shadow: 0 3px 0 var(--ui-deep), var(--hud-outline), 0 0 26px var(--ui-xp); }
+#hud .card i { display: inline-block; margin-bottom: 8px; padding: 3px 12px; border: 2px solid var(--ui-gold); border-radius: 4px; font: 700 var(--ui-size-label)/1.2 var(--ui-font-text); font-style: normal; letter-spacing: .16em; color: var(--ui-gold); background: var(--ui-panel); box-shadow: 0 0 14px var(--ui-gold-deep); }
+#hud .card [hidden] { display: none; }
 #hud .card span { display: block; margin-top: 6px; font: 600 var(--ui-size-body)/1.3 var(--ui-font-text); text-shadow: var(--hud-outline); }
 #hud .card.on { opacity: 1; transition: opacity var(--ui-fast); }
 #hud .card.on b { animation: jf-card var(--ui-slow) var(--ui-ease-arrive); }
@@ -204,7 +206,7 @@ export class Hud {
     this.plan = plan; // [[name, [[x, z], ...]], ...] for the rooms in this stage
     bus.on('boss_health', ({ name, hp, maxHp, shielded, shieldText, exposed, tag }) => this.setBoss(name, hp / maxHp, shielded, shieldText, exposed, tag));
     bus.on('toast', ({ text, ms }) => this.toast(text, ms));   // a system's note (the Encore's)
-    bus.on('title_card', ({ title, sub, ms }) => this.card(title, sub, ms));   // a fight's title card (the Encore's stages)
+    bus.on('title_card', ({ title, sub, ms, marquee }) => this.card(title, sub, ms, marquee));   // a fight's title card (the Encore's stages)
     bus.on('xp_collected', ({ amount }) => this.pulseXp(amount));
     this.el = document.createElement('div');
     this.el.id = 'hud';
@@ -219,7 +221,7 @@ export class Hud {
       <div class="boss" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i></div></div>
       <div class="elite" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i></div></div>
       <canvas class="map"></canvas>
-      <div class="hint"></div><div class="toast ui-toast" role="status"></div><div class="card" role="status"><b></b><span></span></div><div class="hurt"></div><div class="veil"></div><div class="debug" hidden></div>
+      <div class="hint"></div><div class="toast ui-toast" role="status"></div><div class="card" role="status"><i></i><b></b><span></span></div><div class="hurt"></div><div class="veil"></div><div class="debug" hidden></div>
       <div class="combo" hidden><b></b><span>combo</span><i></i></div>`;
     this._els = new Map();
     this.$ = (s) => {
@@ -532,10 +534,11 @@ export class Hud {
     this._toastT = setTimeout(() => t.classList.remove('on'), ms);
   }
 
-  // A title card: a big heading and a line under it, in and out over `ms`
-  card(title, sub = '', ms = 2400) {
+  // A title card: a big heading and a line under it, in and out over `ms`; `marquee`: a banner callout over the heading
+  card(title, sub = '', ms = 2400, marquee = null) {
     const c = this.$('.card');
-    c.querySelector('b').textContent = title; c.querySelector('span').textContent = sub;
+    c.querySelector('b').textContent = title; c.querySelector('span').textContent = sub; c.querySelector('i').textContent = marquee || '';
+    for (const el of c.children) el.hidden = !el.textContent;
     c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
     clearTimeout(this._cardT);
     this._cardT = setTimeout(() => c.classList.remove('on'), ms);

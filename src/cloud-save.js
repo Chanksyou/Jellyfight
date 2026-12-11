@@ -65,6 +65,11 @@ function joinKey(k, a, b, cost) {
     const earned = Math.max((x.pearls | 0) + spentOn(ba, cost), (y.pearls | 0) + spentOn(bb, cost));   // the most either side ever had
     return JSON.stringify({ ...y, ...x, pearls: Math.max(0, earned - spentOn(bought, cost)), bought });
   }
+  if (k === 'jellyrun.encore' && isObj(x) && isObj(y)) {   // (encore-memory.js: the most wins, but each jelly type's best is the fastest)
+    const o = joinValue(x, y);
+    for (const t of Object.keys(o.types || {})) { const bs = [x.types?.[t]?.best, y.types?.[t]?.best].filter(Number.isFinite); if (bs.length) o.types[t].best = Math.min(...bs); }
+    return JSON.stringify(o);
+  }
   if (k === 'jellyrun.act1deaths' && typeof x === 'number' && typeof y === 'number') return String(Math.max(x, y));
   if (isObj(x) && isObj(y) || Array.isArray(x) && Array.isArray(y)) return JSON.stringify(joinValue(x, y));   // Treasure book, Achievements, feats
   return a;
