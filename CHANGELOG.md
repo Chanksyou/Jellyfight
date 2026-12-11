@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v963 retunes the Deep End Pressures: Bad Night, Thin Skin, Lean Pickings and No Take-Backs cost new Depth, Hard Backs and Sore Spots gain a fourth rank, Thin Skin a third, Big Finish, Rotten Luck and Quick Legs get new numbers, and Big Ones is gone (old saves that held it load cleanly). also sets the Trident thresholds to Depth 8, 16 and 24.
+
 v962 adds Ticket stubs to Trophies: one keepsake per jelly type for its fastest win over the Encore (the day, fight time and Depth; Easy mode wins don't count), and a Gold Stub for a win that got through every solo without a hit.
 
 v961 opens the Encore's last song on the Mashup: both DJs out at once, the silver DJ throwing records from the back of the floor while the gold DJ's flame lanes fire on the beats between, with no record ever landing in the flames' reach.
