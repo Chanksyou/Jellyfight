@@ -59,6 +59,23 @@ story('deaths/flyers-fall-and-shells-separate', {
   },
 });
 
+story('deaths/mosquito-dies-small', {
+  about: 'A killed mosquito falls at the size it was drawn while alive (look.css --mosquito-size), not its full radius: its body never grows as it dies.',
+  setup,
+  play() {
+    const { enemies, fx } = G();
+    const e = spawn('mosquito', near(0.3, 0, 0.25), { still: true });
+    step(30);
+    const alive = e.mesh.scale.x;
+    enemies.kill(e);
+    const c = fx.deaths.list.at(-1);
+    let biggest = 0;
+    const mesh = c.mesh;
+    for (let i = 0; i < 90 && c.mesh === mesh; i++) { biggest = Math.max(biggest, mesh.scale.x, mesh.scale.y, mesh.scale.z); step(1); }
+    return ok(alive < e.r * 0.6 && biggest <= alive * 1.25, { alive: +alive.toFixed(4), biggestWhileDying: +biggest.toFixed(4), r: e.r });
+  },
+});
+
 story('deaths/cleanup-floor-and-reduced-effects', {
   about: 'Bodies stay above their actual floor, expire, clear on restart, respect Reduce Effects, and never appear for silent removal.',
   setup,
