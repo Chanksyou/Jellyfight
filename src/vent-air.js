@@ -296,12 +296,12 @@ export class VentAir {
   build(vents) {
     for (const o of this.parts || []) { this.group.remove(o); o.geometry.dispose(); }
     if (this.heat) { this.heatScene.remove(this.heat); this.heat.material.dispose(); this.heat = null; }
-    this.parts = []; this.motes = null;   // (the arena has no vents)
+    this.parts = []; this.motes = this.wisps = null;   // (the arena has no vents)
     if (!vents.length) return;
     const boxes = [];
     for (const v of vents) grilleParts(boxes, v);
     this.parts = [new THREE.Mesh(merge(boxes), this.grilleMat), tailMesh(vents, this.look), wispMesh(vents, this.look), moteMesh(vents, this.look)];
-    this.motes = this.parts[3];
+    this.wisps = this.parts[2]; this.motes = this.parts[3];
     for (const o of this.parts) this.group.add(o);
     this.heat = heatMesh(this.parts[2], this.look);   // shares the wisps' shape: nothing more uploaded
     this.heatScene.add(this.heat);

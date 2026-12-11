@@ -150,6 +150,16 @@ story('boss/vacuum-arena-and-kill', {
   },
 });
 
+story('boss/vacuum-fights-leave-nothing-on-the-gpu', {
+  about: 'Try again after a Vacuum fight frees the shapes and top-plate picture that Vacuum made: three fights hold as many on the GPU as one.',
+  setup() {},
+  play() {
+    const { GAME, APT } = G(), M = APT.renderer.info.memory;
+    const fight = () => { startVacuum('spin'); step(40); GAME.render(); fresh({ bubbles: false, lash: false }); step(5); GAME.render(); return { geometries: M.geometries, textures: M.textures }; };
+    const one = fight(); fight(); const three = fight();
+    return ok(three.geometries <= one.geometries && three.textures <= one.textures, { one, three });
+  },
+});
 story('boss/vacuum-lanternfly-shield', {
   about: 'The Vacuum launches 4 lanternflies and is immune until they are all dead, then can be hurt again.',
   setup() { fresh({ bubbles: false, lash: false }); G().run.startBossIntro(); },

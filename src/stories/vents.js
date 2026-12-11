@@ -157,17 +157,17 @@ story('vents/ride-gusts-then-settles', {
 });
 
 story('vents/air-stops-in-a-boss-fight', {
-  about: 'With vents off in a Boss fight the air stops over --vent-off-time s (streaks and dust fade, ribbons lie limp) and its hiss goes quiet; with vents back on it starts again the same way.',
-  setup() { fresh({ elites: false }); },
+  about: 'With vents off in a Boss fight the air stops over --vent-off-time s (streaks and dust fade, ribbons lie limp, the faded wisps are not drawn) and its hiss goes quiet; with vents back on it starts again the same way.',
+  setup() { fresh({ elites: false }); step(36); },   // (the air back at full, whatever a Boss story before left it at)
   play() {
     const { traversal } = G(), U = air().look.uniforms, v = traversal.vents[0], on = V(v.x, v.y, v.z);
     const nearOn = traversal.near(on);
     traversal.bossMode = true;
     step(6); const fading = U.uFlow.value;
-    step(30); const off = U.uFlow.value, nearOff = traversal.near(on);
+    step(30); const off = U.uFlow.value, nearOff = traversal.near(on), wisps = air().parts[2], wispsOff = wisps.visible;
     traversal.bossMode = false;
-    step(36); const back = U.uFlow.value;
-    return ok(nearOn === 1 && fading > 0 && fading < 1 && off === 0 && nearOff === 0 && back === 1, { nearOn, fading, off, nearOff, back });
+    step(36); const back = U.uFlow.value, wispsBack = wisps.visible;
+    return ok(nearOn === 1 && fading > 0 && fading < 1 && off === 0 && nearOff === 0 && back === 1 && !wispsOff && wispsBack, { nearOn, fading, off, nearOff, back, wispsOff, wispsBack });
   },
 });
 
