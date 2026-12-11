@@ -656,6 +656,24 @@ fight('each-stage-opens-on-its-set-piece-and-holds-its-health-till-the-bow', {
   },
 });
 
+fight('a-set-piece-booked-before-its-stage-holds-still-releases-it', {
+  about: 'When the set list books a stage\'s set-piece in the same frame the stage begins, before the stage\'s hold is set up, the hold still belongs to that set-piece: its bow lands the banked damage, so Health never sticks at the stage line till a later solo.',
+  setup() {},
+  play() {
+    const B = encoreFight({ opens: true, hurt: false });
+    stub(B, 'song', { beat: () => null }); stub(B, 'hurtPlayer', () => {});
+    step(60 * 3, () => B.solo);
+    const S = B.solo; B.hold = null; B.holdFor(B.stage);           // (the order the race leaves: solo first, then the hold)
+    const adopted = S?.who === 'silver' && B.hold?.solo === S;
+    step(60 * 4, () => B.beat >= S.at + 0.5);
+    B.damage(B.maxHp * 0.8); step(2);   // (halved in the solo: past 75%, short of 50%)
+    const held = B.hp === B.maxHp * 0.75 + 1 && B.hold?.banked > 0;
+    step(60 * 20, () => S.exhaled); step(2);
+    const released = B.hp < B.maxHp * 0.75 && B.stage === 'set2';
+    return ok(adopted && held && released, { adopted, held, released, hp: Math.round(B.hp), stage: B.stage });
+  },
+});
+
 fight('a-clean-bow-takes-a-quarter-more', {
   about: 'A bow after a solo that never hit the jelly takes 1.25x (bosses.kdl solo `bonus`); a bow after a hit landed takes 1x, as does the song\'s breakdown bow.',
   setup() {},
