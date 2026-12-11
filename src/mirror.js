@@ -7,8 +7,8 @@
 //
 // Its own planar reflection, not three's Reflector: that one's oblique near plane draws nothing under the game's
 // reversed depth buffer. The reflection is cropped to the glass's outline (every texel lands on the glass) and
-// cut no nearer than --mirror-reach past the glass on any line of sight, so the cut never sweeps through the room as
-// the camera moves; the furniture wholly farther than that is left out of the picture (hideFar: or it draws the whole
+// cut about --mirror-reach past the glass (at least that on its corners' lines of sight), past the bedroom's walls, so the
+// cut never sweeps through the room as the camera moves; the furniture wholly farther than that is left out of the picture (hideFar: or it draws the whole
 // apartment). The furniture batches and the instanced bugs cull to the
 // camera, so while it's live they keep what's within that reach: the bugs drawn (batch.js keep), the furniture out of
 // the camera's view shown for the picture alone (static-batch.js keep, reveal).
@@ -131,7 +131,7 @@ export class FloorMirror {
     this.render(q, camera);
   }
 
-  // bugs within --mirror-crowd-reach of the glass, past --mirror-crowd: Medium holds its last picture
+  // bugs within --mirror-reach of the glass, past --mirror-crowd: Medium holds its last picture
   crowded() {
     const list = this.enemies?.list || [], r2 = this.reach * this.reach;
     _p.setFromMatrixPosition(this.glass.matrixWorld);
@@ -205,8 +205,9 @@ export class FloorMirror {
     // the near plane on the glass, the far one (below) about --mirror-reach out: depth runs from the glass (d = 0) to d = w / k
     _plane.setFromNormalAndCoplanarPoint(_n, _p).applyMatrix4(cam.matrixWorldInverse);
     _clip.set(_plane.normal.x, _plane.normal.y, _plane.normal.z, _plane.constant);
-    // k puts the cut at least --mirror-reach past the glass on every line of sight in it (the least k of its four corners'
-    // lines): the cut is one plane, slanted to the glass, so it lies farther on the others
+    // k puts the cut --mirror-reach past the glass on the nearest-cut of its four corners' lines of sight (the least k): one
+    // plane, slanted to the glass, so it lies farther on the other corners and can lie nearer on middle lines from very
+    // close up; from where the game's camera gets, it lies past the bedroom on every line (story floor-mirror-cut-lies-past-the-bedroom)
     const bias = 0.001;
     let k = Infinity;
     for (let i = 0; i < 4; i++) {
