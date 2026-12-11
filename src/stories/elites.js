@@ -9,6 +9,28 @@ import { bus } from '../events.js';
 import { FLOOR_SHAPES, floorShapeHits, shotTarget, hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { CONTROLLER_AT, G, JUMP_FEET, V, feelVoices, fresh, holdJelly, offs, ok, record, shownWarnings, startCoffeeLob, startController, startKettle, step, story, stub, theKettle, tp, warningsAt } from './kit.js';
 
+// --- Try again frees the Elites it built: a model the camera drew stays on the GPU otherwise
+story('elites/try-again-leaves-nothing-on-the-gpu', {
+  about: 'Try again in act 1 frees the shapes and pictures of the Elites it built (drawn, as when the camera has seen them), and the hall clock hangs on as the same one instead of being built again: three more restarts hold as many on the GPU as one.',
+  setup() {},
+  play() {
+    const { run, GAME, APT } = G(), M = APT.renderer.info.memory;
+    let clock = null, same = true;
+    const again = () => {
+      fresh({ bubbles: false, lash: false });
+      const E = run.elites, c = E.decor.find((d) => d.kind === 'clock'), culled = [];
+      same &&= !clock || c === clock; clock = c;
+      for (const e of [...E.list, ...E.decor]) e.holder.traverse((o) => { if (o.isMesh) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+      step(2); GAME.render();
+      for (const [o, f] of culled) o.frustumCulled = f;
+      return { geometries: M.geometries, textures: M.textures };
+    };
+    again();   // (once first: anything built the first time only is out of the count)
+    const one = again(); again(); const three = again();
+    return ok(clock && same && three.geometries <= one.geometries && three.textures <= one.textures, { one, three, clock: !!clock, same });
+  },
+});
+
 // --- elites: targetable, and every attack telegraphs before it lands
 const ELITE_SPOTS = { controller: [1.42, 0.61, 4.5], mug: [0.66, 0.78, 2.84], kettle: [4.6, 0.91, 3.8] };
 for (const kind of ['controller', 'mug', 'kettle']) {
