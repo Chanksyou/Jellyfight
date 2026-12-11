@@ -153,10 +153,10 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
         set2 "pincer@silver" "-" "sweep@gold" "-"
         set2 "sweep@gold" "-" "gate:right" "-"
         set2 "gate:left" "-" "pincer@silver" "-"
-        // set 3, the broken booth: jagged, two waves a bar apart, then a rest
-        set3 "arrow:right" "arrow:left" "-" "-"
-        set3 "arrow:down@gold" "arrow:down@silver" "-" "-"
-        set3 "gate:left" "gate:right" "-" "-"
+        // set 3, the broken booth: the DJs trade the same shape back the other way (8 beats apart, as everywhere)
+        set3 "arrow:right" "-" "arrow:left" "-"
+        set3 "arrow:down@gold" "-" "arrow:down@silver" "-"
+        set3 "gate:left" "-" "gate:right" "-"
         // the last song: the earlier motifs again, two at a time
         last "arrow:right+arrow:down" "-" "arrow:left+arrow:down" "-"
         last "sweep+gate:left" "-" "pincer+gate:right" "-"
