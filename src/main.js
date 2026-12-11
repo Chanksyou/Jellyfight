@@ -53,7 +53,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v950';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v958';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -482,6 +482,8 @@ const song = {
   beat() { if (audio()?.ctx.state !== 'running') return undefined; const t = this.playing; if (!t) return music?.beatNow() ?? undefined; if (t.state === 'loading') return null; return t.state === 'ready' ? (t.track.beatNow() ?? null) : undefined; },
   quiet(b) { return this.playing?.state === 'ready' && this.playing.track.quiet(b); },
   drop(b) { return this.playing?.state === 'ready' && this.playing.track.drop(b); },
+  // from beat `at` (a bar line ahead), the recording jumps to its bar `name` (song-track.js `seeks`); the beat counts on
+  seek(at, name) { return this.playing?.state === 'ready' && this.playing.track.seek(at, name); },
 };
 const run = new Run({
   scene, stage, plan, world, player, cfg: CONFIG.player, enemies, lash, xpDrops, gfx,

@@ -90,6 +90,22 @@ story('words/spit-pin-after-clear', {
     return ok(enemies.shots.at(-1).stuckT === 0, { stuck: enemies.shots.at(-1).stuckT });
   },
 });
+story('words/spit-pin-goes-back-to-its-pool', {
+  about: 'A pushpin that missed and stuck in the scenery gives its model back to the pool when it goes, so the next pin thrown reuses it.',
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const { enemies } = G(), e = spawn('ants', near(0.4, 0), { still: true });
+    enemies.spit(e, near(0, 0, -0.2), { speed: 0.8, life: 1, dmg: 2, shot: 'pin', height: -0.4 });   // straight down into the floor
+    const s = enemies.shots.at(-1);
+    step(60 * 2, () => s.stuckT > 0);
+    const stuck = s.stuckT > 0;
+    step(60 * 2.5, () => !enemies.shots.includes(s));
+    const gone = !enemies.shots.includes(s), free = s.pooled.free;
+    enemies.spit(e, near(0, 0, -0.2), { speed: 0.8, life: 1, dmg: 2, shot: 'pin', height: -0.4 });
+    const reused = enemies.shots.at(-1).m === s.m;
+    return ok(stuck && gone && free && reused, { stuck, gone, free, reused });
+  },
+});
 story('enemies/spider-web-ball', {
   about: 'The house spider walks on alternating sets of legs, rears up to aim, and lobs a web ball that arcs (rising, then falling) onto you: it stings and slows you.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('spider', near(0, -0.85)); e.shootT = 99; },
