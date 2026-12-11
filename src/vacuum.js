@@ -95,7 +95,8 @@ export class Vacuum {
     const bodyPts = [[0, 0.005], [R * 0.9, 0.005], [R * 0.98, 0.014], [R, 0.056], [R * 0.97, 0.072], [R * 0.9, 0.08], [0, 0.082]].map(([x, y]) => new THREE.Vector2(x, y));
     root.add(new THREE.Mesh(new THREE.LatheGeometry(bodyPts, 56), shell));
     // brushed gunmetal top plate with buttons and exhaust vents
-    const topPlate = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 56).rotateX(-Math.PI / 2), std(0xffffff, { map: vacuumTopTex(), roughness: 0.18, metalness: 0.45 }));
+    this.topTex = vacuumTopTex();
+    const topPlate = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 56).rotateX(-Math.PI / 2), std(0xffffff, { map: this.topTex, roughness: 0.18, metalness: 0.45 }));
     topPlate.position.y = 0.083;
     root.add(topPlate);
     // front rubber bumper with subtle recessed trim line
@@ -146,6 +147,8 @@ export class Vacuum {
       root.add(g);
       return g;
     });
+    this.ownGeos = new Set();   // the shapes made here, for dispose() (not the eyes': enemies.js shares those)
+    root.traverse((o) => { if (o.geometry) this.ownGeos.add(o.geometry); });
     // angry glowing eyes, like status LEDs gone wrong, on the front of the lid
     const face = angryEyes({ y: 0, z: 0, size: 0.34, gap: 0.42, glow: true });
     face.scale.setScalar(0.07);
@@ -202,6 +205,8 @@ export class Vacuum {
     scene.add(this.tethers);
     this.shotGeo = new THREE.IcosahedronGeometry(0.008, 1);
     this.shotMat = std(0x8a8278, { roughness: 1 });
+    for (const o of [this.line, this.swirl, this.dome, this.tethers]) this.ownGeos.add(o.geometry);
+    this.ownGeos.add(this.shotGeo);
   }
 
   get position() { return this.holder.position; }
@@ -688,5 +693,9 @@ export class Vacuum {
     this.scene.remove(this.dome);
     this.scene.remove(this.tethers);
     this.shots.forEach((s) => this.fx.free(s.m));
+    // its own shapes and top plate's picture leave the GPU; never a material, which would throw away the shaders
+    // built at load (main.js), nor the volumes' shapes (vfx.js shares them). The load's shelf re-uploads any it draws.
+    this.ownGeos.forEach((g) => g.dispose());
+    this.topTex.dispose();
   }
 }
