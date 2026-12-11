@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v961 opens the Encore's last song on the Mashup: both DJs out at once, the silver DJ throwing records from the back of the floor while the gold DJ's flame lanes fire on the beats between, with no record ever landing in the flames' reach.
+
 v960 jumps the Encore's recording on a bar line to fit the fight: its breakdown plays over the reboot after the short-out, so the kick comes back as the force field shatters, and the last song starts 4 bars before the big bass comes back; the fight's beat never jumps back.
 
 v959 opens each Encore stage on its set-piece (silver as the warm-up ends, gold at set 2, the duet as the reboot ends) and holds its Health at the stage line till that set-piece bows, the extra damage banked on the Boss bar and landing as one burst; the warm-up is 4 bars (7.5 s, was 15 s); a bow after a clean solo takes 1.25x; act 4's Boss pace is full at 75 s (was 60). The win screen leaves out its solos count when no solo was played.
