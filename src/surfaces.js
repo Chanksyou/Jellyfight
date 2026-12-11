@@ -31,6 +31,11 @@ export const SURFACES = [
   // set was reachable), the same 16 per tile as the drawn one, so the repeat is unchanged.
   { name: 'sofa', file: 'sofa-corduroy.webp', detail: 'cloth',
     match: (mesh, m) => mesh.parent?.name === 'Corduroy_sofa' && m.map?.image?.width === 128 },
+  // The lounge chair's throw (acts 1 and 4): Chan's woven smiley blanket, drawn in code after the photos
+  // (tools/textures.py smiley_throw): the jacquard weave, its fuzzy black squares and the stitched edge band.
+  // Its fringe is the set dressing's (set-dressing.js buildThrowFringe).
+  { name: 'smiley-throw', file: 'smiley-throw.webp', detail: 'cloth',
+    match: (mesh, m) => mesh.parent?.name === 'Lounge_chair' && m.map?.image?.width === 400 && m.map.image.height === 500 },
   // The sofa pillows (act 1 and 4), drawn after Chan's photo of the real ones (tools/textures.py): the mustard and
   // teal ones crushed velvet with wrinkles (the teal with its wavy marbling and cream piping), the mushroom a red
   // minky cap with stitched cream spots over a cream corduroy body with a stitched face. The cap already had a

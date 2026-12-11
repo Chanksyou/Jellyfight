@@ -535,7 +535,7 @@ story('dev/layout-duplicate-is-solid-and-saved', {
     document.querySelector('#g-over [data-act="layout"]').click(); step(30);
     const L = window.layout;
     if (!L) return ok(false, { layout: null });
-    const src = L.items.find((x) => x.key === 'Lounge_chair#1');
+    const src = L.items.find((x) => x.key === 'Cat_scratcher_and_box#1');   // (not a dressed piece: those can't be copied, layout.js isDressed)
     L.sel = src;
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', ctrlKey: true }));
     dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', ctrlKey: true }));
@@ -574,8 +574,8 @@ story('dev/layout-duplicate-is-solid-and-saved', {
     try { localStorage.removeItem('jf-layout-v1'); } catch {}
     world._focusAge = Infinity;
     L.onDone();
-    const entry = (e) => !!e && e.from === 'Lounge_chair#1' && e.p?.length === 3 && e.q?.length === 4;
-    return ok(/^copy:Lounge_chair#1#\d+$/.test(key) && Math.abs(aside - 0.1) < 0.002 && solid && entry(saved) && entry(exported) && deleted && undone && back && bootSolid,
+    const entry = (e) => !!e && e.from === 'Cat_scratcher_and_box#1' && e.p?.length === 3 && e.q?.length === 4;
+    return ok(/^copy:Cat_scratcher_and_box#1#\d+$/.test(key) && Math.abs(aside - 0.1) < 0.002 && solid && entry(saved) && entry(exported) && deleted && undone && back && bootSolid,
       { key, aside, solid, saved, exported: !!exported, deleted, undone, back, bootSolid });
   },
 });
@@ -584,7 +584,7 @@ story('dev/layout-baked-copy-prunes-and-deletes', {
   about: 'A copy baked into the layout is made at load like any added thing. A saved edit that matches the bake is pruned, as for the room\'s own furniture, and deleting the copy in the editor records it as deleted (so the bake drops it) instead of removing its entry.',
   setup() { fresh({ elites: false }); try { localStorage.removeItem('jf-layout-v1'); } catch {} },
   async play() {
-    const { APT } = G(), key = 'copy:Lounge_chair#1#9', at = { from: 'Lounge_chair#1', p: [0.6, 0, -0.4971], q: [0, 0, 0, 1] };
+    const { APT } = G(), key = 'copy:Cat_scratcher_and_box#1#9', at = { from: 'Cat_scratcher_and_box#1', p: [0.6, 0, -0.1053], q: [0, 0, 0, 1] };
     BAKED_LAYOUT[1][key] = at;
     let node = null;
     try {
@@ -597,7 +597,7 @@ story('dev/layout-baked-copy-prunes-and-deletes', {
       L.place(made);
       L.sel = L.byNode.get(node);
       L.deleteSelected();
-      const deleted = loadLayout(1)[key]?.deleted === true && loadLayout(1)[key].from === 'Lounge_chair#1' && !node.visible && L.items.some((x) => x.key === key);
+      const deleted = loadLayout(1)[key]?.deleted === true && loadLayout(1)[key].from === 'Cat_scratcher_and_box#1' && !node.visible && L.items.some((x) => x.key === key);
       L.putBack();
       const back = node.visible && !(key in loadLayout(1));
       L.onDone();

@@ -2445,6 +2445,74 @@ function buildStrayPanel(box, { baked }) {
   return new THREE.Group();
 }
 
+// The lounge chair's woven smiley throw (acts 1 and 4, after Chan's photos): the baked chair stays whole (its seat
+// holds act 4's Singing Bowl, its throw keeps its cloth sway and the light bake maps it by name); its woven picture is
+// a SURFACES texture (surfaces.js), and this adds only the throw's fringe: loose multicoloured strands knotted
+// along both side edges, hanging out and down. Three alpha-cut strand cards fanned about each edge (one flat with
+// the throw, one either side of it) in one mesh and one draw; each vertex carries the throw's own cloth weight
+// (ambient.y, as Ambient.soft gives the throw), so the fringe ripples and billows with the cloth it hangs from.
+let fringeTex = null;
+function buildThrowFringe(box, { baked }) {
+  baked.visible = true;
+  for (const c of baked.children) if (c.isMesh) c.userData.noCollide = !c.visible;   // as it was: the hidden seat pad stays not solid
+  const g = new THREE.Group();
+  const cloth = baked.children.find((c) => c.isMesh && c.visible && c.material.side === THREE.DoubleSide && c.material.map && c.geometry.attributes.uv);
+  if (!cloth) return g;
+  cloth.updateWorldMatrix(true, false);
+  const pos = cloth.geometry.attributes.position, uv = cloth.geometry.attributes.uv, at = (k) => V(0, 0, 0).fromBufferAttribute(pos, k).applyMatrix4(cloth.matrixWorld);
+  let k00 = 0, k11 = 0, k10 = 0, k01 = 0;   // its corners by texture coordinate (u = 0 and u = 1 are its side edges)
+  for (let k = 0; k < uv.count; k++) {
+    const u = uv.getX(k), v = uv.getY(k), s = (q) => uv.getX(q) + uv.getY(q), d = (q) => uv.getX(q) - uv.getY(q);
+    if (u + v < s(k00)) k00 = k; if (u + v > s(k11)) k11 = k; if (u - v > d(k10)) k10 = k; if (u - v < d(k01)) k01 = k;
+  }
+  const C = [at(k00), at(k01), at(k10), at(k11)], mid = C.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(0.25);
+  const bb = new THREE.Box3().setFromObject(cloth), top = bb.max.y, tall = Math.max(0.01, bb.max.y - bb.min.y);
+  const LEN = LOOK.num('throw-fringe-length', 0.09), TILE = 0.06, ALONG = 14, OUT = 3, FAN = [0, 0.55, -0.55];
+  const P = [], N = [], T = [], A = [], I = [];
+  for (const [a, b] of [[C[0], C[1]], [C[2], C[3]]]) {   // each side edge, from its top corner down
+    const [hi, lo] = a.y > b.y ? [a, b] : [b, a];
+    const down = V(0, 0, 0).subVectors(lo, hi), edge = down.length();
+    down.normalize();
+    const out = V(0, 0, 0).subVectors(hi.clone().lerp(lo, 0.5), mid);
+    out.addScaledVector(down, -out.dot(down)).normalize();
+    const n = V(0, 0, 0).crossVectors(down, out).normalize();
+    FAN.forEach((tilt, layer) => {
+      const dir = out.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(n, Math.sin(tilt));
+      const base = P.length / 3;
+      for (let i = 0; i <= ALONG; i++) {
+        const t = 0.015 + 0.985 * i / ALONG, root = hi.clone().lerp(lo, t).addScaledVector(out, -0.004);
+        for (let j = 0; j <= OUT; j++) {
+          const s = j / OUT, p = root.clone().addScaledVector(dir, LEN * 0.62 * s).addScaledVector(down, LEN * 0.78 * s ** 1.3);
+          P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z);
+          T.push(t * edge / TILE + layer * 0.37, 1 - s);
+          A.push(0, -THREE.MathUtils.clamp((top - p.y) / tall, 0, 1));   // the throw's cloth weight at this height
+        }
+      }
+      for (let i = 0; i < ALONG; i++) for (let j = 0; j < OUT; j++) {
+        const q = base + i * (OUT + 1) + j;
+        I.push(q, q + OUT + 1, q + 1, q + 1, q + OUT + 1, q + OUT + 2);
+      }
+    });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2));
+  geo.setAttribute('ambient', new THREE.Float32BufferAttribute(A, 2));
+  geo.setIndex(I);
+  if (!fringeTex) {
+    fringeTex = new THREE.TextureLoader().load(new URL('../assets/textures/throw-fringe.webp', import.meta.url).href);
+    fringeTex.colorSpace = THREE.SRGBColorSpace;
+    fringeTex.wrapS = THREE.RepeatWrapping;
+    fringeTex.anisotropy = 4;
+  }
+  const fringe = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: fringeTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 }));
+  fringe.name = 'Throw fringe';
+  fringe.userData.noCollide = true;   // loose strands: the jelly passes through them
+  g.add(fringe);
+  return g;
+}
+
 // a stray piece that only spoils the one beside it: hidden and not solid, nothing put in its place
 const gone = () => new THREE.Group();
 
@@ -2505,6 +2573,7 @@ const BUILDERS = [
   ['marbleSnake', buildSnakePot, { prop: true }],
   ['pothos', buildTankPothos, { prop: true }],
   ['Baby bouncer', buildBouncer],
+  ['Lounge chair', buildThrowFringe],   // keeps the baked chair whole: adds the throw's fringe
 ];
 
 // the baked pieces it replaces, by node name (the layout editor can't copy these: a copy would be the flat baked one)

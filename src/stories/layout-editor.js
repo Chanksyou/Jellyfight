@@ -100,7 +100,7 @@ story('dev/layout-deleted-copy-not-solid', {
   async play() {
     const L = openEditor(), { world } = G();
     try {
-      L.sel = L.items.find((x) => x.key === 'Lounge_chair#1');
+      L.sel = L.items.find((x) => x.key === 'Cat_scratcher_and_box#1');   // (not a dressed piece: those can't be copied, layout.js isDressed)
       L.duplicate();
       const c = L.sel, was = solid(world, c.node);
       L.deleteSelected();

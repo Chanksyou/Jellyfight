@@ -513,3 +513,34 @@ story('dressing/doorways-have-no-floor-gap', {
     return ok(slabs.length === 5 && !!b && b.max.y < 0 && b.min.z < 8.06 && b.max.z > 9.0 && slabs.every((o) => o.userData.noCollide), { slabs: slabs.map((o) => o.name), box: b && [b.min.z, b.max.z, b.max.y].map((n) => +n.toFixed(3)) });
   },
 });
+
+// The lounge chair's throw is Chan's woven smiley blanket (surfaces.js SURFACES 'smiley-throw', set-dressing.js
+// buildThrowFringe): the baked chair stays whole, so its seat, its cloth sway and the light bake are as they were.
+function throwIsWoven() {
+  const { APT, run } = G(), app = APT.root.getObjectByName('Apartment') || APT.root;
+  const baked = app.children.find((o) => o.name === 'Lounge_chair'), made = standIns().find((o) => o.name === 'Lounge_chair');
+  const cloth = baked?.children.find((m) => m.isMesh && m.visible && m.material.side === THREE.DoubleSide && m.material.map);
+  const fringe = made?.getObjectByName('Throw fringe'), t = made ? tris(made) : { n: 0, draws: 0 };
+  const amb = fringe?.geometry.attributes.ambient;
+  let pinned = 0, free = 0, bad = 0;
+  if (amb) for (let i = 0; i < amb.count; i++) { const y = amb.getY(i); if (amb.getX(i) !== 0 || y > 0 || y < -1) bad++; if (y > -0.1) pinned++; if (y < -0.9) free++; }
+  const hiddenPad = baked?.children.filter((m) => m.isMesh && !m.visible) || [];
+  const box = baked ? new THREE.Box3().setFromObject(baked, true) : null, c = box?.getCenter(V(0, 0, 0));
+  if (c) { tp(c.x + 0.4, 0.05, c.z + 0.4); step(2); }   // the world checks what's near the jelly
+  const seat = c ? run.world.cast(V(c.x, 0.5, c.z + 0.05), V(0, -1, 0), 1)?.point.y ?? -1 : -1;
+  const out = { surface: cloth?.material.userData.surface, picture: cloth?.material.map?.image?.width, swaying: !!cloth?.geometry.attributes.ambient,
+    ...t, pinned, free, bad, solidFringe: !fringe?.userData.noCollide, padSolid: hiddenPad.some((m) => !m.userData.noCollide), seat: +seat.toFixed(3) };
+  return ok(!!baked && baked.visible && baked.userData.standIn === made && out.surface === 'smiley-throw' && out.picture === 1024 && out.swaying
+    && !!fringe && t.draws === 1 && t.n > 0 && t.n <= 1000 && pinned > 0 && free > 0 && !bad && !out.solidFringe && !out.padSolid && seat > 0.3 && seat < 0.45, out);
+}
+story('dressing/lounge-throw-is-woven-with-fringe', {
+  about: "Act 1's lounge chair throw is Chan's woven smiley blanket: the jacquard weave picture (cream squares with a black smile over two dots, fuzzy black squares with a cream arch over two eyes, the stitched edge band) and a multicoloured fringe down both side edges, in one more draw and under 1,000 triangles. The fringe sways with the cloth (pinned at the top, free at the hem) and isn't solid; the chair's seat still holds the jelly.",
+  setup() { fresh({ elites: false }); },
+  play: throwIsWoven,
+});
+story('dressing/lounge-throw-is-woven-with-fringe-in-act-4', {
+  about: "Act 4 has act 1's lounge chair, so the same woven smiley throw and fringe, and the seat the Singing Bowl stands on is still solid.",
+  act: 4,
+  setup() { fresh({ elites: false }); },
+  play: throwIsWoven,
+});
