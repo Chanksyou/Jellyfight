@@ -444,7 +444,7 @@ if (!ARENA) {
   if (!['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
 }
 const lash = new Lash(scene, enemies, fx);
-{ const glass = scene.getObjectByName('Floor mirror glass'); if (glass) gfx.mirror = new FloorMirror(glass, { gfx, enemies, statics }); }   // act 3's bedroom mirror, live on High and Medium (mirror.js)
+{ const glass = scene.getObjectByName('Floor mirror glass'); if (glass) gfx.mirror = new FloorMirror(glass, { gfx, enemies, statics, rooms: [APT.root, ...scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf)] }); }   // act 3's bedroom mirror, live on High and Medium (mirror.js)
 lash.getRig = () => player.avatar?.tentacles || null;
 const xpDrops = new XpDrops(scene, world);
 

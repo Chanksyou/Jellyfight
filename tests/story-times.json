@@ -196,6 +196,7 @@
 "act3/every-elite-chest-reachable":0.5,
 "act3/fewer-regular-bugs":0.1,
 "act3/final-health-by-act":0,
+"act3/floor-mirror-cut-lies-past-the-bedroom":20,
 "act3/floor-mirror-first-live-frames-draw-in-a-crowd":23.1,
 "act3/floor-mirror-keeps-the-room-behind-the-camera":72.8,
 "act3/floor-mirror-medium-every-second-frame":5.3,
