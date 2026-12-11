@@ -1237,6 +1237,7 @@
   --pillow-spot-glow: 0.9;       /* the Mushroom Pillow: its cap's spots glowing as it gathers spores, */
   --pillow-inhale: 0.16;         /* how far its cap squashes as it breathes in, */
   --pillow-pop: 0.18;            /* and pops up as it puffs, */
+  --pillow-return-time: 0.5;      /* and the real pillow growing back into its place on the sofa once it is beaten (s) */
   --pillow-puff: #f0c8ff;        /* the pale spore cloud it puffs, and that rises off a burst, */
   --pillow-puff-size: 0.12;      /* the puff's size (m), */
   --pillow-puff-flash: 0.03;     /* the flash as it puffs (m), */

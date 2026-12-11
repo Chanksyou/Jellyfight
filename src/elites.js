@@ -165,6 +165,9 @@ import { buildCoffer, COFFER } from './coffer-model.js';
 import { buildBowl } from './bowl-model.js';
 import { buildPillow } from './pillow-model.js';
 import { buildHeadphones } from './headphones-model.js';
+import { BAKED_LAYOUT } from './layout-baked.js';
+import { movables } from './layout.js';
+import { markMoved } from './static-batch.js';
 
 // every elite's attacks, in the order it takes them (e.attack is the index); the clock strikes the
 // hour (its last) only once it's angry. The stories check each one's Warning (attacks/…, act2/attacks-…)
@@ -675,7 +678,7 @@ class Elite {
     // stand in for the real object while alive
     const hide = spec.hide ? owner.findObject(spec.hide) : null;
     this.hidden = hide?.userData.standIn || hide;   // a piece the set dressing replaced: its stand-in is what shows (set-dressing.js)
-    if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hidden.visible = false; }
+    if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hiddenAt = this.hidden.position.clone(); this.hidden.visible = false; }
   }
 
   get position() { return this.base; }
@@ -758,7 +761,8 @@ class Elite {
     this.state = 'idle'; this.stateT = 0; this.locked = false; this.cool = 0;
   }
 
-  remove() {
+  // defeated: the piece it stood in for isn't shown again here (Elites.giveBack puts it back)
+  remove(defeated = false) {
     this.clearTele();
     this.owner.fx.free(this.ball);   // the Kettle's steam ball, still charging
     if (this.kind === 'whipper' && this.owner.stream) this.owner.stream.visible = false;
@@ -766,7 +770,7 @@ class Elite {
     if (this.inflating) { this.owner.scene.remove(this.inflating.group); this.inflating = null; }   // a balloon half blown up
     this.owner.scene.remove(this.holder);
     for (const o of this.model.loose || []) this.owner.scene.remove(o);
-    if (this.hidden) this.hidden.visible = this.hiddenWas;   // back as it was (it may be hidden in the layout)
+    if (this.hidden && !(defeated && this.spec.returnTo)) { this.hidden.position.copy(this.hiddenAt); this.hidden.visible = this.hiddenWas; }   // back as it was (it may be hidden in the layout)
   }
 }
 
@@ -786,6 +790,7 @@ export class Elites {
     this.decor = [];         // things that only hang there (the hall clock when it isn't fighting)
     this.decorSpecs = [];    // set by the run: this act's decor (stage.decor)
     this.thrown = [];        // the clock's wreath in flight
+    this.returns = [];       // pieces coming back after their Elite is beaten (giveBack)
     this.balloons = [];      // the Cream Whipper's balloons, drifting after you
     this.beads = []; this.beadFree = [];   // and the pieces of cream it pipes along your path (fx pieces: drawn instanced, the bits' shader)
     this.stream = null;      // and the stream it pipes them with (one fx piece, made the first time)
@@ -902,7 +907,42 @@ export class Elites {
     for (const s of this.decorSpecs) if (!specs.some((q) => q.kind === s.kind)) { const d = new Elite(this, s); d.retire(); this.decor.push(d); }
   }
 
+  // The real piece an Elite stood in for comes back where an earlier act has it (the spec's `returnTo`:
+  // act 4's Mushroom pillow, in act 1's spot on the sofa): it grows out of its base right after the death
+  // puff. It is never put back before the Elite is beaten, and clear() resets it for the next run.
+  giveBack(e) {
+    const node = e.hidden, act = e.spec.returnTo;
+    if (!node || !act) return;
+    const key = movables(this.root).find((m) => m.node === node)?.key, to = BAKED_LAYOUT[act]?.[key]?.p;
+    if (!to) { node.visible = e.hiddenWas; return; }
+    const box = new THREE.Box3().setFromObject(node, true);   // (it is hidden: the box still reads its geometry)
+    const pivot = box.getCenter(new THREE.Vector3()).setY(box.min.y).sub(node.position).add(new THREE.Vector3().fromArray(to));   // its base, once home
+    const shift = new THREE.Vector3().fromArray(to).sub(node.position);   // the box, as it will stand in its spot
+    this.returns.push({ node, from: e.hiddenAt, to: new THREE.Vector3().fromArray(to), pivot, t: 0, was: e.hiddenWas, box: box.clone().translate(shift) });
+    node.position.fromArray(to); node.scale.setScalar(0.01); markMoved(node);   // (still unseen: it waits for a clear spot)
+  }
+
+  // it never grows round the jelly: it waits, unseen, while the jelly is inside its spot
+  returnTick(dt, player, cfg) {
+    const P = player.position;
+    for (const r of this.returns) {
+      if (r.t >= 1) continue;
+      if (!r.node.visible) {
+        const b = r.box, m = cfg.radius + 0.02;
+        if (P.x > b.min.x - m && P.x < b.max.x + m && P.z > b.min.z - m && P.z < b.max.z + m && P.y + cfg.height > b.min.y && P.y < b.max.y - 0.02) continue;
+        r.node.visible = r.was;
+      }
+      r.t = Math.min(1, r.t + dt / LOOK.num('pillow-return-time', 0.5));
+      const u = r.t - 1, s = 1 + 2.7 * u * u * u + 1.7 * u * u;   // ease-out-back: a small overshoot, then settled
+      r.node.scale.setScalar(Math.max(0.01, s));
+      r.node.position.copy(r.to).addScaledVector(r.pivot.clone().sub(r.to), 1 - s);
+      markMoved(r.node);
+    }
+  }
+
   clear() {
+    for (const r of this.returns) { r.node.position.copy(r.from); r.node.scale.setScalar(1); r.node.visible = r.was; markMoved(r.node); }
+    this.returns = [];
     for (const p of this.controllerPulses) this.scene.remove(p.m);
     this.controllerPulses = [];
     this.pull = null;
@@ -1328,6 +1368,7 @@ export class Elites {
     const hit = (amount, source, at) => bus.emit('damage_taken', { targetId: PLAYER, amount, source, at });   // at: where it struck from (the red arc on the jelly)
     const knock = (from, force) => { const dir = P.clone().sub(from).setY(0); bus.emit('knockback', { targetId: PLAYER, dir: dir.lengthSq() > 1e-8 ? dir.normalize() : dir.set(1, 0, 0), force, launch: 0.25 }); };   // (right under it: any way out)
     this.pull = null;
+    if (this.returns.length) this.returnTick(dt, player, cfg);
     if (this.washT > 0) { this.washT -= dt; this.pull = this.washDir; }   // washed along by the Mug's spill, or shoved by a Headphones wave
 
     // things that only hang there: a hanging elite goes back up its wall; clock hands keep time
@@ -1352,7 +1393,7 @@ export class Elites {
           else if (e.kind === 'kettle') { this.fx.burst(c, ['#dce0e4', '#16161a', '#ff7a3a'], 12, 0.004, 0.35, e.base.y); this.fx.puff(c, 0xffffff, e.r * 2.2, 0.65); }
           else if (e.kind === 'controller') this.fx.burst(c, ['#2a2a32', '#3a8aff', '#d83a3a', '#3ad86a'], 12, 0.0035, 0.32, e.base.y);
           if (e.wall) { e.retire(); this.decor.push(e); }   // back up on its wall, just a clock again
-          else e.remove();
+          else { e.remove(true); this.giveBack(e); }
           bus.emit('elite_defeated', { elite: e });
         }
         continue;
