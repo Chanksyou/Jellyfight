@@ -1,1 +1,0 @@
-frees the Controller, Mug and Kettle's shapes and pictures on Try again in act 1 (20 restarts no longer pile up ~100 MB on the GPU), and keeps the hall clock between runs instead of building it again, so Try again starts about twice as fast.

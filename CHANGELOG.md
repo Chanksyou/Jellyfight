@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v964 frees the Controller, Mug and Kettle's shapes and pictures on Try again in act 1 (20 restarts no longer pile up ~100 MB on the GPU), and keeps the hall clock between runs instead of building it again, so Try again starts about twice as fast.
+
 v963 retunes the Deep End Pressures: Bad Night, Thin Skin, Lean Pickings and No Take-Backs cost new Depth, Hard Backs and Sore Spots gain a fourth rank, Thin Skin a third, Big Finish, Rotten Luck and Quick Legs get new numbers, and Big Ones is gone (old saves that held it load cleanly). also sets the Trident thresholds to Depth 8, 16 and 24.
 
 v962 adds Ticket stubs to Trophies: one keepsake per jelly type for its fastest win over the Encore (the day, fight time and Depth; Easy mode wins don't count), and a Gold Stub for a win that got through every solo without a hit.
