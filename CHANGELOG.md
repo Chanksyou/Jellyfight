@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v956 gives the Encore a memory: a marquee callout on its opening title card and at the first bow, picked from this run and past wins (your jelly type, your win number, your best and last fight time with that type), never the same line two fights running; wins and times are kept in the save and its cloud backup.
+
 v955 draws the act 3 floor mirror's live picture with about 15 fewer draw calls: furniture the glass can't show is left out of it (the picture is unchanged).
 
 v954 fixes a slowdown from the sofa pillows' fabric: the mushroom pillow's seam fix bent 11 other pieces (kitchen, soundbar, candle, pitcher…) at vertices they didn't have, so every frame made twice the garbage and bugs' climb maps took up to 6x longer to build.
