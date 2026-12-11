@@ -1,0 +1,1 @@
+fixes a slowdown from the sofa pillows' fabric: the mushroom pillow's seam fix bent 11 other pieces (kitchen, soundbar, candle, pitcher…) at vertices they didn't have, so every frame made twice the garbage and bugs' climb maps took up to 6x longer to build.
