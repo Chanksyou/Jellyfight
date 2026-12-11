@@ -347,7 +347,7 @@ story('encore/the-gap-the-squeeze-and-the-closing-ring-hit-as-they-should', {
 // a stand-in floor that only records what it's asked to play
 const recorder = () => ({ casts: [], cast(name, at, o) { this.casts.push({ name, at, ...o }); } });
 story('encore/waves-play-as-written-phrases-per-stage', {
-  about: 'Each stage plays its floor waves as written four-bar phrases (bosses.kdl `phrases`): every phrase heard is one of that stage\'s own, shape for shape and way for way, never the same one twice running, more than one turning up; each holds two waves as before (the last song two at a time), only lines (never a ring or an arc), a wave from a wing always that side\'s DJ. The sound check opens with the silver DJ\'s wave from his wing, answered by the gold DJ from his; set 3 is jagged, its two waves a bar apart and then a rest. A set list with no phrases still draws at random, never the same pattern twice running.',
+  about: 'Each stage plays its floor waves as written four-bar phrases (bosses.kdl `phrases`): every phrase heard is one of that stage\'s own, shape for shape and way for way, never the same one twice running, more than one turning up; each holds two waves as before (the last song two at a time), only lines (never a ring or an arc), a wave from a wing always that side\'s DJ. The sound check opens with the silver DJ\'s wave from his wing, answered by the gold DJ from his; no stage plays two waves closer than 8 beats (the old spacing), and a stage that changes partway through a phrase lets it finish and opens its own on the next phrase line, keeping that spacing. A set list with no phrases still draws at random, never the same pattern twice running.',
   setup() {},
   play() {
     const lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -367,15 +367,21 @@ story('encore/waves-play-as-written-phrases-per-stage', {
         count: heard.every((h) => h.flat().filter(Boolean).length === per), lines: f.casts.every((c) => LINE_WAVES.includes(c.name)),
         sides: f.casts.every((c) => (c.dir === 'right' ? c.dj === 'silver' : c.dir === 'left' ? c.dj === 'gold' : true)),
         first: heard[0]?.map((b) => b && b.map((c) => `${c.name}:${c.dir ?? ''}@${c.dj}`).join('+')),
+        spaced: [...new Set(f.casts.map((c) => c.at))].every((at, k, a) => k === 0 || at - a[k - 1] >= 8),
       };
     }
     const callAnswer = out.warmup.first[0].endsWith('@silver') && out.warmup.first[2].endsWith('@gold');
-    const jagged = !!(out.set3.first[0] && out.set3.first[1] && !out.set3.first[2] && !out.set3.first[3]);
+    // set 2 to set 3 on the 2nd bar of a phrase (beat 36): set 2's phrase finishes, set 3's opens on the next line (beat 48)
+    const g = recorder(), turn = new SetList(g, 0, { random: lcg(3), stage: () => (turn.next >= 9 ? 'set3' : 'set2'), slot: () => false, phrases: P });
+    for (let b = -6; b <= 64; b += 0.5) turn.update(b);
+    const at = (t) => g.casts.filter((c) => c.at === t).map((c) => c.name);
+    const opened = at(36).length === 0 && P.set2.some((p) => p[0][0].name === at(32)[0] && p[2][0].name === at(40)[0]) && P.set3.some((p) => p[0][0].name === at(48)[0])
+      && g.casts.every((c, k) => k === 0 || c.at - g.casts[k - 1].at >= 8);
     const f = recorder(), set = new SetList(f, 0, { random: lcg(1) });
     for (let b = -6; b <= 400; b += 0.5) set.update(b);
     const names = f.casts.map((c) => c.name), random = names.length > 20 && names.every((n, k) => k === 0 || n !== names[k - 1]);
-    const good = Object.values(out).every((r) => r.written && r.fresh && r.variants && r.count && r.lines && r.sides);
-    return ok(good && callAnswer && jagged && random, { callAnswer, jagged, random, ...out });
+    const good = Object.values(out).every((r) => r.written && r.fresh && r.variants && r.count && r.lines && r.sides && r.spaced);
+    return ok(good && callAnswer && opened && random, { callAnswer, opened, random, turned: g.casts.map((c) => c.at), ...out });
   },
 });
 
