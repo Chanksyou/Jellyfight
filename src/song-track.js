@@ -45,12 +45,15 @@ const get = async (track, retry) => {
 };
 export const fetchTrack = (track) => (files[track.url] ||= get(track, track.retry ?? [1, 3]).catch((e) => { delete files[track.url]; throw e; }));
 
+const OPEN = 20000, MUFFLED = 700;   // Hz: the low-pass wide open, and at muffle(1)
 const latency = (c) => (c.outputLatency || 0) + (c.baseLatency || 0);
 
 export class SongTrack {
   constructor(ctx, dest, track) {
     Object.assign(this, { ctx, track });
     this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(dest);
+    // a low-pass the song plays through, wide open unless muffle() closes it (the Encore behind its force field)
+    this.lp = ctx.createBiquadFilter?.() ?? null; if (this.lp) { this.lp.frequency.value = OPEN; this.lp.connect(this.out); } this.muffled = 0;
     this.buffer = null; this.src = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = track.volume ?? 0.9;
   }
   get bpm() { return this.track.bpm; }
@@ -80,11 +83,16 @@ export class SongTrack {
     // (it sounds `lead` s from now, and the speakers lag `latency` more: pick up where that clock will be then)
     this.from = (Number.isFinite(at) ? at : 0) + (lead + latency(c)) / p;
     s.buffer = this.buffer; s.loop = true; s.loopStart = loopStart; s.loopEnd = T.offset + T.bars * 4 * p;
-    s.connect(this.out); this.t0 = c.currentTime + lead; s.start(this.t0, loopStart + (((this.from % L) + L) % L) * p);
+    s.connect(this.lp ?? this.out); this.t0 = c.currentTime + lead; s.start(this.t0, loopStart + (((this.from % L) + L) % L) * p);
     this.out.gain.setValueAtTime(0, c.currentTime); this.out.gain.linearRampToValueAtTime(this.ducked ? this.volume * 0.3 : this.volume, this.t0 + 0.3);
     this.src = s;
   }
   stop() { if (!this.src) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(0, t, 0.1); this.src.stop(t + 0.5); this.src = null; }
+  // muffled by k (0 open, 1 behind a wall, more is further): the filter glides there, so opening is a sweep
+  muffle(k = 0) {
+    if (!this.lp || Math.abs(k - this.muffled) < 0.01) return;
+    this.muffled = k; this.lp.frequency.setTargetAtTime(OPEN * Math.pow(MUFFLED / OPEN, k), this.ctx.currentTime, k ? 0.08 : 0.3);
+  }
   duck(on) { if (on === this.ducked) return; this.ducked = on; if (this.src) this.out.gain.setTargetAtTime(on ? this.volume * 0.3 : this.volume, this.ctx.currentTime, 0.2); }
   // beats since it started playing, as the speakers play it; counts on across loops (null until it plays)
   beatNow() { if (!this.src) return null; const c = this.ctx; return this.from + (c.currentTime - latency(c) - this.t0) * this.bpm / 60; }

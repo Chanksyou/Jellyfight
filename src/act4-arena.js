@@ -177,6 +177,11 @@ export function buildAct4(scene){
     speakerBlue.color.copy(blueTint).multiplyScalar(trim);speakerWarm.color.copy(amberTint).multiplyScalar(trim);
     return pulse;
   }
+  // the Encore's stage look (encore.js): its lights and shafts lean `k` of the way to `color` (null, 0: as built); no light added
+  const fillColor=fill.color.clone(),keyColor=key.color.clone(),blueBeam=beamMat.color.clone(),amberBeam=warmBeamMat.color.clone();
+  function setTint(color=null,k=0){
+    const c=color??fillColor;fill.color.copy(fillColor).lerp(c,k);key.color.copy(keyColor).lerp(c,k);beamMat.color.copy(blueBeam).lerp(c,k);warmBeamMat.color.copy(amberBeam).lerp(c,k);
+  }
   function setTile(row,col,color=null,strength=1){
     if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||col<0||row>=n||col>=n||!Number.isFinite(strength))return false;
     tint.set(color??0).multiplyScalar(THREE.MathUtils.clamp(strength,0,1));tiles.setColorAt(row*n+col,tint);tiles.instanceColor.needsUpdate=true;return true;
@@ -185,6 +190,6 @@ export function buildAct4(scene){
   // none of them ever fades for the camera (invisible, or rails too low to hide anything): the fight view can stand
   // outside the fence, and a faded piece takes the arena's instanced pieces (tiles, records, flames) with it (camera.js look)
   for(const m of solids)m.userData.noCameraFade=true;
-  return {root,floor,tiles,solids,shockSolids,span,setTile,clearTiles,boss,updateAmbience,
+  return {root,floor,tiles,solids,shockSolids,span,setTile,clearTiles,setTint,boss,updateAmbience,
     dispose(){boss.dispose();root.removeFromParent();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});ownedGeo.forEach(g=>g.dispose());ownedMat.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

@@ -216,6 +216,18 @@ What a DJ does when his Solo ends: 2 bars, or 4 if nothing hit the jelly during 
 **Exposed**:
 The Encore's state while a DJ bows, and in the song's breakdown: the Boss bar turns gold and says so, and hits do regular damage again (ending the solo's half-damage reduction).
 
+**Set**:
+One stage of the Encore's fight, set by its Health: Set 1, Set 2 (from 75%), Set 3 (from 50%, after its booth shorts out), then the Last song (from 25%). Each opens on a title card and has its own colours.
+
+**Sound check**:
+The start of the Encore's fight, while its force field is up: waves only, and the song muffled until the field shatters.
+
+**Last song**:
+The Encore's last stage, from 25% Health: waves two at a time, the crowd clapping along.
+
+**Showstopper**:
+A Solo the jelly gets through without a hit: the crowd cheers, the spotlight swings onto the jelly, and the bow is the long one.
+
 **Easy mode**:
 A choice in Settings for a whole run: the jelly deals double damage and takes half, and earns half the Pearls. An Easy run's score is never posted.
 

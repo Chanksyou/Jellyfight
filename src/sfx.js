@@ -794,7 +794,10 @@ export const sfx = {
   // a DJ bowing: a long breath out
   bowExhale() { if (!ready() || !gap('bowExhale', 300)) return; noise(1800, 0.7, 0.55, 0.05, 'bandpass', 0, 600); tone('sine', 200, 140, 0.4, 0.015); },
   // the crowd cheering a clean solo: a swell of noise with claps through it
-  crowdCheer() { if (!ready() || !gap('crowdCheer', 800)) return; noise(1400, 0.6, 1.2, 0.07, 'bandpass', 0, 2200); patter(20, 0.1, 1, 0.025); tone('sine', 500, 800, 0.5, 0.015, 0.1); },
+  // (k: how big, 2 for a showstopper: louder, longer, more claps)
+  crowdCheer(k = 1) { if (!ready() || !gap('crowdCheer', 800)) return; noise(1400, 0.6, 1.2 * Math.sqrt(k), 0.07 * Math.sqrt(k), 'bandpass', 0, 2200); patter(Math.round(20 * k), 0.1, Math.sqrt(k), 0.025); tone('sine', 500, 800, 0.5, 0.015, 0.1); },
+  // the crowd clapping along, once (the Encore's last song, on the backbeat)
+  crowdClap() { if (!ready() || !gap('crowdClap', 250)) return; patter(5, 0, 0.03, 0.03); },
   // an enemy hit: a short thud
   hit() { if (!ready() || !gap('hit', 30)) return; if (sample('bubble-hit', { ...EVERYDAY, rate: 0.92 + rng() * 0.16 })) return; tone('triangle', 200 * jitter(), 90, 0.06, 0.12); },
   // buff-looks.js: extra damage landing (Rolling Pin, Can Opener): a flat, heavy thud
