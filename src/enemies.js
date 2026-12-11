@@ -1635,7 +1635,7 @@ export class Enemies {
     for (const s of this.shots) {
       if (s.done) { this.scene.remove(s.m); this.projectiles.release(s.pooled); continue; }   // (popped by a swat, or hit the jelly: let go of it now)
       if (s.stuckT > 0) {                                // a pin stuck in the scenery, harmless, until it goes
-        if ((s.stuckT -= dt) <= 0) { s.done = true; this.scene.remove(s.m); }
+        if ((s.stuckT -= dt) <= 0) { s.done = true; this.scene.remove(s.m); this.projectiles.release(s.pooled); }
         else this.fx.glow.hold(s.m.position, s.c, 0.03, 0.5 * Math.min(1, s.stuckT));   // a missed pin glows where it stuck, then fades
         continue;
       }
