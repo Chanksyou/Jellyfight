@@ -2556,12 +2556,14 @@ fight('a-clean-solo-is-a-showstopper', {
 // ---- what the Encore remembers (encore-memory.js): marquee callouts from the run and past wins
 const memStore = (init = {}) => { const d = { ...init }; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); } }; };
 story('encore/its-callouts-remember-the-run-and-past-wins', {
-  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
+  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name, but a returning player\'s (a saved best score, maybe from wins before it remembered) on the type\'s name or the night, never a first-time line; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
   setup() {},
   play() {
     const L = CONTENT.bosses.encore.lines, lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     const first = callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, random: lcg(3) });
     const firstOk = [...L.first, ...L.type.map((t) => t.replace('{type}', 'FIRE JELLY'))].includes(first[0]) && L.any.includes(first[1]);
+    const vets = [1, 2, 3, 4, 5, 6].flatMap((s) => [callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, veteran: true, random: lcg(s) })[0], callouts(L, { type: 'x', m: {}, veteran: true, random: lcg(s) })[0]]);
+    const veteranOk = vets.every((o) => o && !L.first.includes(o)) && vets.some((o) => /FIRE JELLY/.test(o)) && vets.some((o) => L.any.includes(o));
     const S = memStore();
     rememberWin('fire', 100, S); rememberWin('fire', 92.4, S); const m = rememberWin('fire', 130, S);
     const remembered = m.wins === 3 && m.types.fire.best === 92 && m.types.fire.last === 130 && m.types.fire.wins === 3;
@@ -2574,7 +2576,7 @@ story('encore/its-callouts-remember-the-run-and-past-wins', {
     const words = [...opens, ...seen].every((l) => { const n = l.split(/\s+/).filter((w) => w !== '·').length; return n >= 3 && n <= 6 && l === l.toUpperCase(); });
     const merged = JSON.parse(mergeSaves({ [ENCORE_KEY]: JSON.stringify({ wins: 2, types: { fire: { best: 120, wins: 2 } } }) }, { [ENCORE_KEY]: JSON.stringify({ wins: 5, types: { fire: { best: 80, wins: 1 } } }) })[ENCORE_KEY]);
     const cloud = merged.wins === 5 && merged.types.fire.best === 80 && merged.types.fire.wins === 2;
-    return ok(firstOk && remembered && back && times && fresh && words && cloud, { first, firstOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
+    return ok(firstOk && veteranOk && remembered && back && times && fresh && words && cloud, { first, firstOk, vets, veteranOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
   },
 });
 fight('the-fight-opens-on-its-callout-and-the-first-bow-shows-the-next', {

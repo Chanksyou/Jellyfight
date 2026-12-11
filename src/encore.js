@@ -53,7 +53,7 @@ import { EncoreRecords, landing } from './encore-records.js';
 import { EncoreWall } from './encore-wall.js';
 import { EncorePyro } from './encore-pyro.js';
 import { EncoreHints } from './first-run.js';
-import { encoreMemory, rememberWin, rememberSaid, callouts } from './encore-memory.js';
+import { encoreMemory, rememberWin, rememberSaid, callouts, veteran } from './encore-memory.js';
 
 // what it does, for the attack audit (src/stories/kit.js EVERY_ATTACK)
 export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
@@ -194,7 +194,7 @@ export class Encore {
     this.sparks = new Sparks(A.root);
     // what it remembers (encore-memory.js): this fight's two marquee callouts, the opening's and the first bow's
     this.jelly = ctx.jelly ?? null;
-    this.callouts = callouts(this.def.lines, { type: this.jelly, typeName: CONTENT.jellies?.[this.jelly]?.name, m: encoreMemory() });
+    this.callouts = callouts(this.def.lines, { type: this.jelly, typeName: CONTENT.jellies?.[this.jelly]?.name, m: encoreMemory(), veteran: veteran() });
     rememberSaid(this.callouts.filter(Boolean));
   }
   // beaten in `secs` s (run.js onBossDead, not in a dev run): it remembers the win
