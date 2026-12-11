@@ -223,7 +223,10 @@ One stage of the Encore's fight, set by its Health: Set 1, Set 2 (from 75%), Set
 The start of the Encore's fight, while its force field is up: waves only, and the song muffled until the field shatters.
 
 **Last song**:
-The Encore's last stage, from 25% Health: waves two at a time, the crowd clapping along.
+The Encore's last stage, from 25% Health: waves two at a time, the crowd clapping along. It opens on the Mashup.
+
+**Mashup**:
+The Solo the Last song opens on: both DJs out at once, the silver DJ throwing records from the back of the floor while the gold DJ's flame lanes fire on the beats between. No record lands in the flames' reach, so a lane that just fired is always open to step into.
 
 **Showstopper**:
 A Solo the jelly gets through without a hit: the crowd cheers, the spotlight swings onto the jelly, and the bow is the long one.

@@ -59,8 +59,10 @@ import { encoreMemory, rememberWin, rememberSaid, callouts, clock } from './enco
 export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
 // the set-piece each stage opens with, at once (SetList), and the next stage's gate in bosses.kdl `stages`: while
 // that set-piece plays its Health holds just above the gate (Encore.hold)
-export const OPENERS = { set1: 'silver', set2: 'gold', set3: 'duet' }, NEXT_GATE = { set1: 'set2', set2: 'set3', set3: 'last' };
-const DJS = ['silver', 'gold'], WING = { silver: 'leftWing', gold: 'rightWing', duet: 'all' }, SOLOISTS = { silver: ['silver'], gold: ['gold'], duet: DJS };
+export const OPENERS = { set1: 'silver', set2: 'gold', set3: 'duet', last: 'mashup' }, NEXT_GATE = { set1: 'set2', set2: 'set3', set3: 'last' };
+const DJS = ['silver', 'gold'], WING = { silver: 'leftWing', gold: 'rightWing', duet: 'all', mashup: 'all' }, SOLOISTS = { silver: ['silver'], gold: ['gold'], duet: DJS, mashup: DJS };
+// does the gold DJ play his Pyro in a solo of `kind` (his own, or the Mashup)
+const PYRO_KINDS = new Set(['gold', 'mashup']);
 // each DJ's solo attack: books what he plays from bar line `at`
 const SOLO_ATTACKS = {
   // the silver DJ's Record toss: a record every `every` beats (from his mark, from the second bar: the first he vaults out)
@@ -80,6 +82,26 @@ const SOLO_ATTACKS = {
       const fire = at + 4 + k;
       if (this.quiet(fire)) continue;
       this.pyro.cast(fire, { lanes: [0, 1, 2].map((i) => i * 2 + (k % 2)), dmg: R.dmg ?? 4, height: R.height ?? 0.35, reach: R.reach ?? 0.48, warn: R.warn ?? 2, burn: R.burn ?? 0.5, scorch: R.scorch ?? 8 });
+    }
+  },
+  // the Mashup (the last song opens on it): both DJs out at once, the silver DJ's records from beyond the flames' reach
+  // and landing there too, the gold DJ's flame lanes on the beats between (odd lanes, then even); never both on one beat, and no record
+  // ever stands in a lane, so the lanes that just fired are always open to step into
+  mashup(at, S) {
+    const R = this.def.skills.records || {}, P = this.def.skills.pyro || {}, bars = this.def.skills.solo?.bars ?? 4, lands = new Set();
+    const past = LIP + (P.reach ?? 0.48) + this.records.r + 0.02;    // (a record stands wholly past the flames: encore-records.js `past`)
+    for (let b = 4; b < bars * 4; b += R.every ?? 4) {
+      const land = at + b;
+      if (this.quiet(land)) continue;
+      const c = this.records.cast(land, { from: () => this.hand('silver'), target: () => this.jellyAt(), past,
+        dmg: R.dmg ?? 4, height: R.height ?? 0.25, stand: (R.stand ?? 4) * 4, flight: R.flight ?? 1, windup: R.windup ?? 3, lock: R.lock ?? 1, max: R.max ?? 6 });
+      if (c) lands.add(land);
+    }
+    for (let k = 0, j = 0; k < (bars - 1) * 4; k++) {
+      const fire = at + 4 + k;
+      if (this.quiet(fire) || lands.has(fire)) continue;
+      const odd = j++ % 2;                                           // (even lanes, then odd, set by set)
+      this.pyro.cast(fire, { lanes: [0, 1, 2].map((i) => i * 2 + odd), dmg: P.dmg ?? 4, height: P.height ?? 0.35, reach: P.reach ?? 0.48, warn: P.warn ?? 2, burn: P.burn ?? 0.5, scorch: P.scorch ?? 8 });
     }
   },
   // the duet, the Wall of sound: the silver DJ throws `records` records a bar apart, facing the stage, each
@@ -118,6 +140,7 @@ function floorMarks(kind) {
 // that is that far from every record `before` it (towards the middle of the floor first), never so near
 // the back of the floor that its safe strip has no room
 const ROOM = 0.15, _spot = [0, 0], _try = [0, 0];
+const LIP = ENCORE.bossSpace.center[2] + ENCORE.bossSpace.depth / 2;   // the stage's front edge (z), where the flames start
 const FLOOR_BACK = (ENCORE.tiles * ENCORE.tileSize) / 2;   // the back of the floor (z): where the wall rolls to
 // where your attacks find it: in front of the booth, so a bubble reaches it before the stage's collider
 const TARGET = [0, 0.13, -0.17], BOOTH_R = 0.14;
@@ -129,7 +152,7 @@ const CARDS = {
   set1: ['SET 1', 'The force field is down.'],
   set2: ['SET 2', 'The disco ball joins in.'],
   set3: ['SET 3', 'The booth is broken. The DJs can duet now.'],
-  last: ['LAST SONG', 'Waves come two at a time.'],
+  last: ['LAST SONG', 'The Mashup: both DJs at once.'],
 };
 // each stage's look between waves (look.css --encore-stage-<stage>: colour, the idle floor's glow, the
 // panels' glow, how much more they flash on the beat (Reduce effects holds them still), and how far the
@@ -274,7 +297,7 @@ export class Encore {
   get tag() {
     const S = this.solo, b = this.beat;
     if (this.exposed) return 'BOW · EXPOSED';
-    return S && b !== null && b >= S.at && b < (S.bowAt ?? S.end) ? (S.who === 'duet' ? 'DUET' : `${S.who.toUpperCase()} DJ SOLO`) : null;
+    return S && b !== null && b >= S.at && b < (S.bowAt ?? S.end) ? (S.who === 'duet' || S.who === 'mashup' ? S.who.toUpperCase() : `${S.who.toUpperCase()} DJ SOLO`) : null;
   }
   // its lines: a stage moment each time its stage changes (stageMoment), and the hints (once ever): the first bow,
   // the first DJ landing on the floor, the first duet record standing before its wall
@@ -351,7 +374,7 @@ export class Encore {
   // where the jelly is ([x, z], one array reused)
   jellyAt() { const a = (this._at ||= [0, 0]); a[0] = this.player.position.x; a[1] = this.player.position.z; return a; }
   // whose fist pumps when the soloist's attack hits: his partner, watching from the booth (none in a duet)
-  watcher() { const S = this.solo; return S?.mark && S.who !== 'duet' ? (S.who === 'silver' ? 'gold' : 'silver') : null; }
+  watcher() { const S = this.solo; return S?.mark && SOLOISTS[S.who].length === 1 ? (S.who === 'silver' ? 'gold' : 'silver') : null; }
   // the DJs out on the floor (each from his take-off till he lands home): the Encore's one target (one array, reused)
   outDjs() {
     const a = (this._out ||= []), S = this.solo;
@@ -381,12 +404,12 @@ export class Encore {
     for (const c of this.records.casts) if (c.state === 'wind') { if (beat >= c.release - 4 && (!S.mark || beat >= S.at + 1)) M.perform('silver', 'throw', c.release); break; }
     // the floor slam as the first Warning shows (A+2), then he conducts each set of flames a beat before it fires with the
     // arm for its lanes (outer: lanes 0 2 4); the last set's conduct, then his bow
-    if (S.who === 'gold' && !S.bowing && beat >= S.at + 1) {
+    if (PYRO_KINDS.has(S.who) && !S.bowing && beat >= S.at + 1) {
       const j = Math.floor(beat - (S.at + 2.25)), sets = (this.def.skills.solo?.bars ?? 4) * 4 - 4;
       if (j < 0) M.perform('gold', 'slam', S.at + 2);
       else if (j < sets) M.perform('gold', 'conduct', S.at + 3 + j, 1, undefined, null, j % 2 ? 'inner' : 'outer');
     }
-    if (S.who === 'gold' && !S.slammed && beat >= S.at + 2) {
+    if (PYRO_KINDS.has(S.who) && !S.slammed && beat >= S.at + 2) {
       S.slammed = true;
       if (beat < S.at + 3) {
         sfx.floorSlam();
@@ -466,8 +489,9 @@ export class Encore {
       } else M.face(who, !next || beat < next.lockAt ? this.jellyAt() : null);
     }
     if (!home) {
-      const k = this.keep; k[0] = S.mark[0]; k[1] = S.mark[2]; k[2] = (F.body ?? 0.06) + this.records.r + (F.keep ?? 0.06);
-      k[3] = djs.length > 1 ? Math.abs(S.marks[djs[1]][0] - S.marks[djs[0]][0]) / 2 : 0;
+      // (the Mashup's records keep clear of the silver DJ only: the gold DJ stands in his flames, where none lands)
+      const m = S.who === 'mashup' ? S.marks.silver : S.mark, k = this.keep; k[0] = m[0]; k[1] = m[2]; k[2] = (F.body ?? 0.06) + this.records.r + (F.keep ?? 0.06);
+      k[3] = djs.length > 1 && S.who !== 'mashup' ? Math.abs(S.marks[djs[1]][0] - S.marks[djs[0]][0]) / 2 : 0;
       this.records.keep = k;
     } else this.records.keep = null;
     // the landing: a jelly on a mark is shoved off it, unhurt; dust at their feet
@@ -490,8 +514,10 @@ export class Encore {
     // (the duet's target is between the two of them)
     if (out) {
       const h = this.holder.position.set(0, 0, 0);
-      for (const d of outs) h.add(M.rigs[d].body.getWorldPosition(_wa));
-      h.divideScalar(outs.length); h.y += F.chest ?? 0.17; this.r = S.who === 'duet' ? F.duet ?? 0.14 : F.r ?? 0.1;
+      // (the Mashup's: whichever DJ is nearer the jelly, as they stand far apart)
+      const by = S?.who === 'mashup' && outs.length > 1 && this.player ? [outs.reduce((a, b) => (M.rigs[a].body.getWorldPosition(_wa).distanceToSquared(this.player.position) <= M.rigs[b].body.getWorldPosition(_wb).distanceToSquared(this.player.position) ? a : b))] : outs;
+      for (const d of by) h.add(M.rigs[d].body.getWorldPosition(_wa));
+      h.divideScalar(by.length); h.y += F.chest ?? 0.17; this.r = S.who === 'duet' ? F.duet ?? 0.14 : F.r ?? 0.1;
     } else { this.holder.position.fromArray(TARGET); this.r = BOOTH_R; }
     if (S?.mark && beat !== null) for (const d of SOLOISTS[S.who]) {
       const m = this.spots[d], h = this.spotHome[d], to = S.marks[d];
@@ -507,7 +533,7 @@ export class Encore {
     this.flinchT = Math.max(0, this.flinchT - dt * 6);
     if (this.flinchT > 0) for (const d of outs) M.rigs[d].torso.rotation.x -= this.flinchT * LOOK.num('encore-floor-flinch', 0.22);
     // (in the duet nobody is left in the booth to watch)
-    const W = this.watch, solo = out && S.who !== 'duet';
+    const W = this.watch, solo = out && SOLOISTS[S.who].length === 1;
     if (solo) { W.of = out; W.who = out === 'silver' ? 'gold' : 'silver'; }
     W.w += ((solo ? 1 : 0) - W.w) * (1 - Math.exp(-4 * dt));
     if (W.who && W.w > 1e-3) {
@@ -765,7 +791,7 @@ export class Encore {
       if (this.restExhale != null && beat >= this.restExhale) { if (rest && beat < this.restExhale + 1) sfx.bowExhale(); this.restExhale = null; }
       this.restBow = rest;
       // the wave gestures leave a DJ alone while the Encore moves him: his solo (from his first wind-up) and bow, the breakdown's bow
-      for (const who of DJS) this.floor.held[who] = rest || ((this.solo?.who === who || this.solo?.who === 'duet') && beat >= this.solo.at - (this.solo.mark ? 5 : 4));
+      for (const who of DJS) this.floor.held[who] = rest || (!!this.solo && SOLOISTS[this.solo.who].includes(who) && beat >= this.solo.at - (this.solo.mark ? 5 : 4));
       if (this.guardT > 0) { this.guardT = Math.max(0, this.guardT - dt); if (!this.guardT) this.opening = false; }   // warming up or rebooting: counts down while its set plays
       // broken: it keeps sparking and smoking, every second or two
       if (this.broken && (this.sparkT -= dt) <= 0) { this.sparkT = 0.8 + Math.random() * 1.4; this.spark(); }
@@ -1023,7 +1049,7 @@ export class SetList {
     if (this.quiet(at) || this.quiet(at + 8)) return;
     // a solo: the lasers rest and the other DJ plays a wave every `waveBars` x 8 beats, a bar into it (a duet: no wave)
     const solo = warm ? null : this.soloing(at);
-    if (solo) { if (solo.who !== 'duet' && (at - solo.at) % (WAVE_GAP * this.waveBars) === WAVE_GAP) this.wave(at, 1, solo.who === 'silver' ? 'gold' : 'silver'); return; }
+    if (solo) { if (SOLOISTS[solo.who]?.length === 1 && (at - solo.at) % (WAVE_GAP * this.waveBars) === WAVE_GAP) this.wave(at, 1, solo.who === 'silver' ? 'gold' : 'silver'); return; }
     const count = !warm && (stage === 'last' || this.drop(at)) ? 2 : 1, list = this.phrases?.[stage];
     if (list?.length) { const bar = this.phraseBar(stage, list); if (bar) this.wave(at, count, null, bar); }
     else if (this.next % this.waveBars === 0) this.wave(at, count);

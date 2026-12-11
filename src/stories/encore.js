@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildAct4 } from '../act4-arena.js';
 import { EncoreFloor, PATTERNS, FLOOR_DMG, FLOOR_STEP, tileX, tileZ } from '../encore-floor.js';
-import { SetList, LINE_WAVES } from '../encore.js';
+import { SetList, LINE_WAVES, OPENERS } from '../encore.js';
 import { ENCORE } from '../stage4.js';
 import { World } from '../collision.js';
 import { CONFIG } from '../config.js';
@@ -1487,6 +1487,31 @@ story('encore/a-jump-does-not-clear-the-flames-a-step-does', {
   },
 });
 
+story('encore/the-mashup-never-seals-off-the-safe-flame-lanes', { act: 4, scene: 2, phone: true,
+  about: 'The last song opens on the Mashup: both DJs out at once, the silver DJ\'s records and the gold DJ\'s flame lanes together. On the phone page, with the jelly standing anywhere (in each lane, in front, out by the silver DJ), no record ever lands on a beat a set of flames fires, every record stands wholly past the flames\' reach, and on every beat the flames fire at least half the lanes are open to step into (unfired, no record, no DJ in them); the silver DJ stands out past the flames too.',
+  setup() {},
+  play() {
+    const out = [];
+    for (const [x, z] of [[-0.6, 0], [-0.3, 0.2], [0, 0.1], [0.36, 0.3], [0.6, -0.05], [-0.3, 0.5], [0.2, 0.6]]) {
+      const { B, go, slot } = soloFight(60, { phone: true }), P = B.pyro, R = B.records;
+      stub(B, 'hurtPlayer', () => {});
+      B.hp = B.maxHp * 0.2; B.broken = true;
+      window.player.position.set(x, 0, z);
+      go(34); slot('mashup', 40);
+      const opens = OPENERS.last === 'mashup' && B.solo?.who === 'mashup';
+      const reach = LIP + B.def.skills.pyro.reach, fires = P.casts.map((c) => ({ fire: c.fire, lanes: c.lanes })), lands = R.casts.map((c) => c.land);
+      go(57, () => { window.player.position.set(x, 0, z); });
+      const stood = R.casts.filter((c) => c.state === 'stand');
+      const clear = stood.every((c) => c.to[1] - R.r >= reach - 1e-6), apart = fires.every((f) => !lands.includes(f.fire));
+      const silver = B.def && ENCORE.marks.mashup.silver[1] - (B.def.skills.floor?.body ?? 0.06) >= reach;
+      const lanesOpen = fires.every((f) => [0, 1, 2, 3, 4, 5].filter((l) => !f.lanes.includes(l) && !stood.some((c) => Math.abs(c.to[0] - P.laneX(l)) < P.w / 2 + R.r && c.to[1] - R.r < reach)).length >= 3);
+      const turns = fires.every((f, k) => k === 0 || f.lanes.join() !== fires[k - 1].lanes.join());
+      out.push({ at: [x, z], ok: opens && fires.length >= 5 && lands.length >= 3 && stood.length >= 2 && turns && clear && apart && silver && lanesOpen, opens, fires: fires.length, lands, stood: stood.map((c) => c.to.map((v) => +v.toFixed(2))), clear, apart, lanesOpen });
+    }
+    return ok(out.every((r) => r.ok), out);
+  },
+});
+
 fight('a-gold-solo-slams-then-burns-lane-sets-on-the-beat', {
   about: 'A gold solo: the spotlight on the gold DJ, his floor slam in the first bar as the first Warning shows (two beats before the first set, then he conducts the first set a beat ahead), then a set of lanes every beat for 3 bars (12 sets, odd then even), each a hit on the beat for 4 Health; no hit shows before it; then the bow and EXPOSED as for any solo. A short-out mid-solo clears the Warnings, flames and scorch.',
   setup() {},
@@ -1834,7 +1859,7 @@ fight('feel-every-encore-hit-leaves-a-fading-scorch', {
 
 // ---- the last song (25% Health): its set, its toast, the boss bar's words, the first-time hints
 story('encore/the-last-song-doubles-every-wave-and-books-a-slot-every-10-bars', {
-  about: 'In the last song every wave is two at a time (one from each DJ), where set 3 plays one; its solo slots come 2 bars in and then every 10 bars (silver, gold, duet, silver…), and a slot that finds a solo still playing is tried again the next bar, not skipped.',
+  about: 'In the last song every wave is two at a time (one from each DJ), where set 3 plays one; its solo slots come 2 bars in (the Mashup) and then every 10 bars (silver, gold, duet, silver…), and a slot that finds a solo still playing is tried again the next bar, not skipped.',
   setup() {},
   play() {
     const run = (stage, refuse) => {
@@ -1844,18 +1869,18 @@ story('encore/the-last-song-doubles-every-wave-and-books-a-slot-every-10-bars', 
       return { slots: slots.join(), waves: [...new Set(Object.values(per))].join() };
     };
     const last = run('last', 1), set3 = run('set3', 0);
-    return ok(last.waves === '2' && set3.waves === '1' && last.slots === 'silver@20,gold@60,duet@100,silver@140,gold@180', { last, set3 });
+    return ok(last.waves === '2' && set3.waves === '1' && last.slots === 'mashup@20,silver@60,gold@100,duet@140,silver@180', { last, set3 });
   },
 });
 
 fight('the-last-song-starts-at-a-quarter-health-with-a-card', {
-  about: 'Crossing 25% Health turns the stage to the last song and shows its title card, LAST SONG ("Waves come two at a time."), once however long it plays; above 25% there is none.',
+  about: 'Crossing 25% Health turns the stage to the last song and shows its title card, LAST SONG ("The Mashup: both DJs at once."), once however long it plays; above 25% there is none.',
   setup() {},
   play() {
     const { B, go } = soloFight(), { hud } = G(), shown = [];
     stub(hud, 'card', (t, sub) => shown.push([t, sub])); B.broken = true; B.hp = B.maxHp * 0.26;
     go(10); const before = B.stage === 'set3' && !shown.some(([t]) => t === 'LAST SONG');
-    B.damage(B.maxHp * 0.02); go(14); const now = B.stage === 'last' && shown.filter(([t, sub]) => t === 'LAST SONG' && /two at a time/.test(sub)).length;
+    B.damage(B.maxHp * 0.02); go(14); const now = B.stage === 'last' && shown.filter(([t, sub]) => t === 'LAST SONG' && /Mashup/.test(sub)).length;
     go(60);
     return ok(before && now === 1, { before, now, shown });
   },

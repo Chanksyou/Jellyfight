@@ -562,7 +562,10 @@ export const EVERY_ATTACK = {
       pyro: { is: 'volume', scene: 2, start: () => { const B = G().run.boss; B.slot('gold', Math.ceil((B.beat ?? B.clock) / 4) * 4 + 4); },
         during: () => G().run.boss.pyro.warnings.some((w) => w.band.visible), end: () => G().run.boss.stopActs() },
       wall: { is: 'volume', scene: 2, start: () => { const B = G().run.boss, at = Math.ceil((B.beat ?? B.clock) / 4) * 4 + 4; B.wall.cast(at, at + 8, [B.records.cast(at, { from: () => B.hand('silver'), target: () => B.jellyAt(), stand: 99, face: 0 })]); },
-        during: () => G().run.boss.wall.w?.state === 'warn', end: () => G().run.boss.stopActs() } },
+        during: () => G().run.boss.wall.w?.state === 'warn', end: () => G().run.boss.stopActs() },
+      // the Mashup: the records' Warnings and the flame lanes', both DJs out
+      mashup: { is: 'volume', scene: 2, start: () => { const B = G().run.boss; B.slot('mashup', Math.ceil((B.beat ?? B.clock) / 4) * 4 + 4); },
+        during: () => G().run.boss.pyro.warnings.some((w) => w.band.visible) || G().run.boss.records.casts.some((c) => c.warn), end: () => G().run.boss.stopActs() } },
     // the room's sun (sunrise.js): a floor hazard, its Warning always showing on its line
     sun: { light: { is: 'hazard' } },
     // the Singing Bowl on the lounge chair (elites.js), in the room: its rim rings' Warning (a disc and

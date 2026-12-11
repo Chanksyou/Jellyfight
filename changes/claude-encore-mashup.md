@@ -1,0 +1,1 @@
+opens the Encore's last song on the Mashup: both DJs out at once, the silver DJ throwing records from the back of the floor while the gold DJ's flame lanes fire on the beats between, with no record ever landing in the flames' reach.
