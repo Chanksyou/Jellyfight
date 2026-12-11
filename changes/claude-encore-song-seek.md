@@ -1,0 +1,1 @@
+jumps the Encore's recording on a bar line to fit the fight: its breakdown plays over the reboot after the short-out, so the kick comes back as the force field shatters, and the last song starts from bar 32; the fight's beat never jumps back.
