@@ -1,1 +1,0 @@
-gives the Encore a finish: a beat of silence after the last hit, then the crowd roars, confetti falls, a spotlight swings onto the jelly and the crowd chants EN-CORE into the win screen; dawn creeps into the arena's lights as the last song runs out; the win screen shows the fight's time, your best with that jelly type and how many solos you got through without a hit.

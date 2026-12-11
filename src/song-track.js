@@ -5,8 +5,11 @@
 // The owner's supplied track for the Encore (assets/audio/README.md). Measured from the file: 128 BPM,
 // its first beat 0.052 s in, 159 whole bars before the end; the kick drops out for bars 75 to 79 (the
 // breakdown), where the floor rests; bars 32 to 39 are its drop (64 beats into the fight), where the
-// waves come two at a time. It starts (and loops back to) `start` beats in, skipping the intro; bars
-// stay counted from the file's first beat.
+// waves come two at a time (by ear that is the bass dropping out: the big bass comes back at bar 48). It starts (and loops back to) `start` beats in, skipping the intro; bars
+// stay counted from the file's first beat. The Encore jumps it to a named bar (`seeks`) on a bar line: its breakdown
+// as the short-out ends (the kick back as its reboot field shatters), bar 44 as the last song starts (its build,
+// the bass coming back at bar 48, Chan's pick by ear). A jump
+// crossfades the file and never moves the beat count: the fight's beat goes only forward (SongTrack.seek).
 //
 // Acts 1 to 4 explore over a recorded bed (Soundza loops, AI-generated, assets/audio/credits.json) with the game's
 // own drums on its beat (music.js `kit`: the track's `kit` song, Music.play's `at`). Each file was turned round to
@@ -19,7 +22,7 @@ export const TRACKS = {
   act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6, root: null },    // root: ear-check needed
   act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6, root: null },    // root: ear-check needed
   act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
-  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true },
+  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 } },
 };
 
 // Seconds until the next 16th note of a bed at `beat` and `bpm` (0 if no live beat clock)
@@ -57,7 +60,8 @@ export class SongTrack {
     // a low-pass the song plays through, wide open unless muffle() closes it (the Encore behind its force field)
     // (only a track that asks for it, `muffles`: the Encore's)
     this.lp = track.muffles ? ctx.createBiquadFilter?.() ?? null : null; if (this.lp) { this.lp.frequency.value = OPEN; this.lp.connect(this.out); } this.muffled = 0;
-    this.buffer = null; this.src = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = track.volume ?? 0.9;
+    this.buffer = null; this.src = null; this.g = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = track.volume ?? 0.9;
+    this.jumps = [];   // seek()s so far, in beat order: from beat `at` on, the file plays `shift` beats on from where the count says
   }
   get bpm() { return this.track.bpm; }
   get loopBeats() { return this.track.bars * 4 - (this.track.start || 0); }   // from `start` to the end of its last whole bar
@@ -81,14 +85,38 @@ export class SongTrack {
   // kept its own clock while the file loaded), so beatNow() carries on from it instead of jumping back to 0
   play(at = 0) {
     if (this.src || !this.buffer) return;
+    this.jumps = [];   // (a fresh play, say a second Encore on this page, starts from the file's own bars)
     const c = this.ctx, T = this.track, s = c.createBufferSource(), L = this.loopBeats;
     const p = 60 / T.bpm, lead = 0.08, loopStart = T.offset + (T.start || 0) * p;
     // (it sounds `lead` s from now, and the speakers lag `latency` more: pick up where that clock will be then)
     this.from = (Number.isFinite(at) ? at : 0) + (lead + latency(c)) / p;
     s.buffer = this.buffer; s.loop = true; s.loopStart = loopStart; s.loopEnd = T.offset + T.bars * 4 * p;
-    s.connect(this.lp ?? this.out); this.t0 = c.currentTime + lead; s.start(this.t0, loopStart + (((this.from % L) + L) % L) * p);
+    this.g = c.createGain(); s.connect(this.g); this.g.connect(this.lp ?? this.out);
+    this.t0 = c.currentTime + lead; s.start(this.t0, this.at(this.from));
     this.out.gain.setValueAtTime(0, c.currentTime); this.out.gain.linearRampToValueAtTime(this.ducked ? this.volume * 0.3 : this.volume, this.t0 + 0.3);
     this.src = s;
+  }
+  // where in the file (s) beat `beat` plays, after any jumps
+  at(beat) { const L = this.loopBeats, b = beat + this.shift(beat); return this.track.offset + (this.track.start || 0) * 60 / this.bpm + (((b % L) + L) % L) * 60 / this.bpm; }
+  shift(beat) { let k = 0; for (const j of this.jumps) if (beat >= j.at) k = j.shift; return k; }
+  // from beat `at` (a bar line, a beat or more ahead), play the file from bar `seeks[name]` (or a bar number): the new
+  // source fades in over --encore-seek-fade s as the old one fades out, both on the beat; beatNow() counts on as before
+  seek(at, name) {
+    const bar = typeof name === 'number' ? name : this.track.seeks?.[name];
+    if (bar == null || !Number.isFinite(at)) return false;
+    const L = this.loopBeats, shift = ((((bar * 4 - (this.track.start || 0)) - at) % L) + L) % L;
+    this.jumps = this.jumps.filter((j) => j.at < at); this.jumps.push({ at, shift });
+    if (!this.src) return true;                                  // (not playing yet: play() starts from the new place)
+    const c = this.ctx, fade = LOOK.num('encore-seek-fade', 0.12), when = this.t0 + (at - this.from) * 60 / this.bpm;
+    const from = Math.max(c.currentTime, when - fade / 2), old = this.src, og = this.g;
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = this.buffer; s.loop = true; s.loopStart = old.loopStart; s.loopEnd = old.loopEnd;
+    s.connect(g); g.connect(this.lp ?? this.out);
+    g.gain.setValueAtTime(0, from); g.gain.linearRampToValueAtTime(1, when + fade / 2);
+    og.gain.setValueAtTime(1, from); og.gain.linearRampToValueAtTime(0, when + fade / 2);
+    s.start(from, Math.max(0, this.at(at) - (when - from))); old.stop(when + fade);
+    this.src = s; this.g = g;
+    return true;
   }
   stop() { if (!this.src) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(0, t, 0.1); this.src.stop(t + 0.5); this.src = null; }
   // muffled by k (0 open, 1 behind a wall, more is further): the filter glides there, so opening is a sweep
@@ -102,7 +130,7 @@ export class SongTrack {
   // when its beat 0 sounds, on the audio clock (null until it plays): drums locked to it land on its beats
   zero() { return this.src ? this.t0 - this.from * 60 / this.bpm : null; }
   // the file's bar at this beat (counting on across loops)
-  bar(beat) { const L = this.loopBeats; return Math.floor(((this.track.start || 0) + (((beat % L) + L) % L)) / 4); }
+  bar(beat) { const L = this.loopBeats, b = beat + this.shift(beat); return Math.floor(((this.track.start || 0) + (((b % L) + L) % L)) / 4); }
   // is the kick out at this beat (a breakdown): the floor rests
   quiet(beat) { return this.track.quiet.includes(this.bar(beat)); }
   // is this beat in a drop: the waves come two at a time

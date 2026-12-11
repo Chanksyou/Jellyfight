@@ -157,3 +157,20 @@ act3('floor-mirror-cut-lies-past-the-bedroom', {
     return ok(got.every((g) => g.live && g.lines > 15 && !g.cut) && far > 50 && back, { got, far, back });
   }),
 });
+
+act3('floor-mirror-draws-only-what-the-glass-sees', {
+  about: 'The floor mirror\'s picture leaves out the furniture the glass can\'t show: while it draws, each furniture batch culls its pieces to the mirror\'s own view (static-batch.js reveal), so a picture takes fewer draws than with every piece the camera sees, and the batches are back to the camera\'s own cull after it.',
+  setup() { fresh({ elites: false }); tp(...FRONT); },
+  play: () => onTier('high', (M) => {
+    const { statics, APT, gfx } = G(), R = APT.renderer, info = R.info;
+    fresh({ elites: false }); tp(...FRONT); frames(30);
+    const picture = () => { info.autoReset = false; const c0 = info.render.calls; try { M.render(gfx.quality, gfx.camera); } finally { info.autoReset = true; } return info.render.calls - c0; };
+    const culled = picture();
+    const reveal = statics.reveal;
+    statics.reveal = function (on) { reveal.call(this, on); if (on) for (const { batch } of this.batches) batch.perObjectFrustumCulled = false; };
+    let all;
+    try { all = picture(); } finally { delete statics.reveal; }
+    const after = statics.batches.every(({ batch }) => !batch.perObjectFrustumCulled);
+    return ok(M.live.visible && culled > 0 && culled < all && after, { culled, all, after });
+  }),
+});

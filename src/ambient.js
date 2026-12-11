@@ -16,7 +16,10 @@
 //    hem: a slow wave runs across it, and a gust billows it away from where it came from. Its attribute is y < 0: minus how far
 //    down the cloth the vertex hangs (0 at the rail, 1 at the hem).
 //  - The sheer curtains (SHEER) are looser cloth: travelling folds, a bigger drift and a billow whose hem lags and overshoots
-//    (sprung on the CPU per panel, ambientSheerPanel). Their attribute is y <= -2: -(2 + 2 * panel + how far down).
+//    (sprung on the CPU per panel, ambientSheerPanel, each panel on its own spring so they never sway as one sheet). Their attribute
+//    is y <= -2: -(2 + 2 * panel + how far down). At load each panel is cut into rows (so it bends down its height, not as one
+//    rigid sheet) and x packs the room each vertex has behind and in front of it (roomAround: the window, its frame, the desk):
+//    the cloth never moves further than that, so it never passes through them.
 //  - Joints (HANG: ornaments swinging from their top; HINGE: the door leaves shivering on their hinge; ROCK: light bottles tipping
 //    about their base) turn whole: the angle is sprung on the CPU each frame (update) and each vertex only names its joint,
 //    x = -(joint + 1), so the shader rotates it about the joint's pivot (ambientPivot, ambientTurn). Drawn only: no collider
@@ -47,6 +50,9 @@ export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'd
 export const FIRM = new WeakMap();
 // a soft vertex's room below (roomBelow): measured out to ROOM_MAX (m); the dent stops ROOM_GAP short of what's there
 const ROOM_MAX = 0.12, ROOM_GAP = '0.002';
+// a sheer panel vertex's room behind and in front (roomAround): ROOM_STEPS steps of ROOM_STEP m each way, packed in x as
+// (behind * ROOM_STEPS + in front + 1) * ROOM_PACK / (ROOM_STEPS² + 1), so x stays in (0, 1.5) (under the soft things' 2+)
+const ROOM_STEPS = 121, ROOM_STEP = '0.005', ROOM_PACK = '1.4', SHEER_GAP = 0.01, SHEER_SPREAD = 0.015;
 export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottle', 'Lotion_bottle', 'Mouthwash', 'Toilet_spray', 'Detergent'];
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
 // soft things that give where the jelly lands (act 4's Mushroom_pillow is hidden while its Elite lives)
@@ -152,9 +158,17 @@ export const AMBIENT_VERTEX = /* glsl */`
       float x = dot(p, along);
       float folds = sin(x * ambientSheer.w - t * r + h * 1.3) + 0.5 * sin(x * ambientSheer.w * 0.53 + t * r * 0.61 - h * 2.0);
       float drift = sin(t * r * 0.37 + x * 1.1 - h * 0.8);
-      off += face * (w * ambientSheer.x * (0.6 * folds + drift)) + along * (w * ambientSheer.x * 0.35 * sin(t * r * 0.5 + x * 0.8 - h * 1.5));
-      off += face * (w * ambientSheer.y * mix(P.z, P.w, h));
-      return off;
+      off += face * (w * ambientSheer.x * (0.6 * folds + drift));
+      vec3 slide = along * (w * ambientSheer.x * 0.35 * sin(t * r * 0.5 + x * 0.8 - h * 1.5));
+      float crest = 0.75 + 0.25 * sin(x * ambientSheer.w * 0.5 + i * 1.7 + h * 0.9);   // the folds across a panel billow unevenly
+      off += face * (w * ambientSheer.y * mix(P.z, P.w, h) * crest);
+      if (ambient.x > 0.0) {   // never further than the room it has: behind (the window and its frame) and in front (roomAround)
+        float k = floor(ambient.x * ${ROOM_STEPS * ROOM_STEPS + 1}.0 / ${ROOM_PACK} + 0.5) - 1.0, b = floor((k + 0.5) / ${ROOM_STEPS}.0);
+        float o = dot(off, face), back = b * ${ROOM_STEP}, front = (k - b * ${ROOM_STEPS}.0) * ${ROOM_STEP};
+        off += face * (clamp(o, -back, front) - o);
+        slide *= smoothstep(0.0, 0.02, min(back, front));   // (and hardly slides along itself where it touches something)
+      }
+      return off + slide;
     }
     if (ambient.y < 0.0) {   // cloth: out of its own plane (its normal, level), the hem most
       float w = ambient.y * ambient.y, side = dot(p.xz, vec2(0.7, 0.9));
@@ -195,6 +209,7 @@ export class Ambient {
     this.softMeshes = [];         // soft meshes still waiting for their room below (mark: roomBelow)
     this.joints = [];             // { kind, piece, pivot, at, ... }: one per hanging, door leaf or bottle, its slot its index
     this.panels = [];             // the sheer panels: { at, n, mid, hem }
+    this.sheerMeshes = [];        // sheer panel meshes still waiting for their room behind and in front (mark: roomAround)
     this.ajar = new Set(ajar);    // door nodes a stage leaves ajar (they drift in the jelly's wake): main.js from stage.doors
     this.read();
     bus.on('impact', ({ pos, size }) => this.gust(pos, size / LOOK.num('ambient-gust-size', 0.08)));
@@ -309,9 +324,9 @@ export class Ambient {
 
   panel(p, dt) {
     const k = this.blow(p.at, this.tune.sheer.reach, _d, 0), side = _d.x * p.n.x + _d.z * p.n.z;
-    const target = k * (side >= 0 ? 1 : -1);
-    p.mid.v += ((target - p.mid.x) * 16 - p.mid.v * 6) * dt; p.mid.x += p.mid.v * dt;   // the middle follows the gust closely
-    const w = this.tune.sheer.lag;   // the hem lags behind it and overshoots
+    const target = k * (side >= 0 ? 1 : -1), f = p.feel;   // each panel a touch heavier or lighter: neighbours fall out of step
+    p.mid.v += ((target - p.mid.x) * 16 * f - p.mid.v * 6) * dt; p.mid.x += p.mid.v * dt;   // the middle follows the gust closely
+    const w = this.tune.sheer.lag * f;   // the hem lags behind it and overshoots
     p.hem.v += ((p.mid.x - p.hem.x) * w * w - p.hem.v * w * 0.4) * dt; p.hem.x += p.hem.v * dt;
     p.mid.x = THREE.MathUtils.clamp(p.mid.x, -1.2, 1.2); p.hem.x = THREE.MathUtils.clamp(p.hem.x, -1.4, 1.4);
     uniforms.ambientSheerPanel.value[p.slot].set(p.n.x, p.n.z, p.mid.x, p.hem.x);
@@ -381,6 +396,7 @@ export class Ambient {
       }
     }
     if (this.softMeshes.length) { roomBelow(this.softMeshes, root, this.here); this.softMeshes = []; }
+    if (this.sheerMeshes.length) { roomAround(this.sheerMeshes, root); this.sheerMeshes = []; }
     return n;
   }
 
@@ -461,9 +477,12 @@ export class Ambient {
       if (!tall.length) continue;
       const top = Math.max(...tall.map((i) => boxes[i].max.y));
       for (const i of ids) {
-        const m = list[i], g = this.own(m), pos = g.attributes.position;
+        const m = list[i];
+        let g = this.own(m);
         if (g.attributes.ambient) continue;
-        const a = new Float32Array(pos.count * 2), panel = SHEER.includes(base(piece.name)) && tall.includes(i) ? this.sheerPanel(boxes[i]) : -1;
+        const panel = SHEER.includes(base(piece.name)) && tall.includes(i) ? this.sheerPanel(boxes[i]) : -1;
+        if (panel >= 0) { g = cutRows(m, LOOK.num('ambient-sheer-row', 0.12)); this.sheerMeshes.push({ m, n: this.panels[panel].n }); }   // rows to bend down its height
+        const pos = g.attributes.position, a = new Float32Array(pos.count * 2);
         if (m.isInstancedMesh) m.getMatrixAt(0, mat).premultiply(m.matrixWorld); else mat.copy(m.matrixWorld);
         for (let k = 0; k < pos.count; k++) {
           const h = THREE.MathUtils.clamp((top - v.fromBufferAttribute(pos, k).applyMatrix4(mat).y) / Math.max(0.01, top - box.min.y), 0, 1);
@@ -479,7 +498,8 @@ export class Ambient {
   sheerPanel(box) {
     if (this.panels.length >= PANELS) return -1;
     const size = box.getSize(new THREE.Vector3()), n = size.x < size.z ? V(1, 0, 0) : V(0, 0, 1);
-    this.panels.push({ slot: this.panels.length, at: box.getCenter(new THREE.Vector3()), n, mid: { x: 0, v: 0 }, hem: { x: 0, v: 0 } });
+    const slot = this.panels.length, feel = [1, 0.82, 1.12, 0.9, 1.06, 0.86, 1.16, 0.94][slot];
+    this.panels.push({ slot, feel, at: box.getCenter(new THREE.Vector3()), n, mid: { x: 0, v: 0 }, hem: { x: 0, v: 0 } });
     return this.panels.length - 1;
   }
 
@@ -674,6 +694,93 @@ function roomBelow(soft, root, here) {
     }
     amb.needsUpdate = true;
   }
+}
+
+// How far each sheer panel vertex can move out of its panel's plane before it meets something: one ray each way
+// along the panel's level normal n per vertex, and two beside it across the panel (the window frame and wall behind, the vanity desk and chair in front;
+// a vertex already inside something gets no room that way). Packed into the vertex's x (ROOM_*), less SHEER_GAP. At load only.
+function roomAround(list, root) {
+  let top = root;
+  while (top.parent) top = top.parent;
+  const reach = ROOM_STEPS * +ROOM_STEP, solid = [], trees = new Map(), box = new THREE.Box3();
+  const skip = (o) => { for (let q = o; q; q = q.parent) if (!q.visible || q.name === 'Traversal' || SHEER.includes(base(q.name))) return true; return false; };
+  top.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh || !o.geometry?.attributes.position || !o.layers.isEnabled(0) || skip(o)) return;
+    const mat = [].concat(o.material)[0];
+    if (mat && mat.visible !== false) solid.push({ o, box: new THREE.Box3().setFromObject(o) });   // (the window's glass too)
+  });
+  const ray = new THREE.Ray(), local = new THREE.Ray(), v = new THREE.Vector3(), hitW = new THREE.Vector3(), dir = new THREE.Vector3();
+  const steps = (d) => THREE.MathUtils.clamp(Math.floor((d - SHEER_GAP) / +ROOM_STEP), 0, ROOM_STEPS - 1);
+  for (const { m, n } of list) {
+    box.setFromObject(m).expandByScalar(reach);
+    const near = solid.filter((c) => c.box.intersectsBox(box)).map((c) => ({ ...c, inv: c.o.matrixWorld.clone().invert() }));
+    for (const c of near) if (!trees.has(c.o.geometry)) trees.set(c.o.geometry, c.o.geometry.boundsTree || new MeshBVH(c.o.geometry));
+    const pos = m.geometry.attributes.position, amb = m.geometry.attributes.ambient;
+    const room = (sign) => {   // metres along sign * n to the first surface (either face), at most reach: the least of three rays
+      let best = reach;   // 1.5 cm apart across the panel (the cloth also moves a little along itself, and an edge never slips between)
+      dir.copy(n).multiplyScalar(sign);
+      for (const s of [-SHEER_SPREAD, 0, SHEER_SPREAD]) best = Math.min(best, cast(s));
+      return best;
+    };
+    const cast = (s) => {
+      let best = reach;
+      ray.set(v, dir);
+      ray.origin.x -= n.z * s; ray.origin.z += n.x * s;
+      for (const c of near) {
+        if (!ray.intersectsBox(c.box) && !c.box.containsPoint(v)) continue;
+        local.copy(ray).applyMatrix4(c.inv);
+        const h = trees.get(c.o.geometry).raycastFirst(local, THREE.DoubleSide);
+        if (!h) continue;
+        const d = hitW.copy(h.point).applyMatrix4(c.o.matrixWorld).distanceTo(ray.origin);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+    for (let k = 0; k < pos.count; k++) {
+      if (amb.getY(k) > -2 || amb.getY(k) === 0) continue;   // (the rail row holds still anyway)
+      v.fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld);
+      amb.setX(k, (steps(room(-1)) * ROOM_STEPS + steps(room(1)) + 1) * +ROOM_PACK / (ROOM_STEPS * ROOM_STEPS + 1));
+    }
+    amb.needsUpdate = true;
+  }
+}
+
+// A hanging sheet modelled as one strip of columns (each a vertex at the rail and one at the hem, as act 3's sheer
+// panels are) cut into rows no taller than `row` m, so it can bend down its height: every attribute is carried
+// down each column in a straight line. Anything else is left as it is. Drawn only, at load.
+function cutRows(m, row) {
+  const g = m.geometry, pos = g.attributes.position;
+  if (!pos || pos.count < 4) return g;
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < pos.count; k++) { lo = Math.min(lo, pos.getY(k)); hi = Math.max(hi, pos.getY(k)); }
+  const tops = new Map(), bots = new Map(), key = (k) => `${pos.getX(k).toFixed(4)},${pos.getZ(k).toFixed(4)}`, eps = (hi - lo) * 1e-3;
+  for (let k = 0; k < pos.count; k++) {
+    const y = pos.getY(k);
+    if (Math.abs(y - hi) < eps) tops.set(key(k), k); else if (Math.abs(y - lo) < eps) bots.set(key(k), k); else return g;
+  }
+  if (tops.size !== bots.size || [...tops.keys()].some((c) => !bots.has(c))) return g;
+  const e = m.matrixWorld.elements, scaleY = Math.hypot(e[4], e[5], e[6]);
+  const rows = Math.max(1, Math.ceil(((hi - lo) * scaleY) / row));
+  const box = new THREE.Box3().setFromBufferAttribute(pos), wide = box.max.x - box.min.x >= box.max.z - box.min.z ? 'getX' : 'getZ';
+  const cols = [...tops.keys()].map((c) => [tops.get(c), bots.get(c)]).sort((a, b) => pos[wide](a[0]) - pos[wide](b[0]));
+  const out = new THREE.BufferGeometry(), n = cols.length * (rows + 1);
+  for (const [name, at] of Object.entries(g.attributes)) {
+    const sz = at.itemSize, arr = new Float32Array(n * sz);
+    cols.forEach(([t, b], c) => { for (let r = 0; r <= rows; r++) for (let j = 0; j < sz; j++) arr[(c * (rows + 1) + r) * sz + j] = at.getComponent(t, j) + (at.getComponent(b, j) - at.getComponent(t, j)) * (r / rows); });
+    out.setAttribute(name, new THREE.BufferAttribute(arr, sz));
+  }
+  const idx = [];
+  for (let c = 0; c + 1 < cols.length; c++) for (let r = 0; r < rows; r++) {
+    const a = c * (rows + 1) + r, b = a + rows + 1;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  out.setIndex(idx);
+  out.computeVertexNormals();
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  if (g.boundsTree) out.boundsTree = new g.boundsTree.constructor(out);
+  FIRM.set(m, g);
+  m.geometry = out;
+  return out;
 }
 
 // Longest-edge bisection on a soft mesh's visual geometry so flat cushion/pillow tops have interior vertices to dent (never touches boundsTree/colliders)

@@ -239,6 +239,27 @@ story('encore/the-track-loops-on-whole-bars-and-rests-in-its-breakdown', {
   },
 });
 
+story('encore/a-seek-jumps-the-recording-on-a-bar-line-and-the-beat-counts-on', {
+  about: 'The Encore\'s recording jumps to a named bar on a bar line (song-track.js `seeks`: its breakdown, bar 75, for the reboot; bar 44, the build to the bass coming back, for the last song): from that beat the file plays from that bar, a new source fading in as the old one fades out, and its breakdown and drop read from the new place; the beat count never moves (no jump back for the fight to mistake for a rewind), and beats before the jump read as they did. Played again (a second Encore on the page), none of the old jumps carry over.',
+  setup() {},
+  play() {
+    const ctx = new OfflineAudioContext(1, 44100, 44100), T = new SongTrack(ctx, ctx.destination, TRACKS.encore);
+    T.buffer = ctx.createBuffer(1, 44100 * 300, 44100); T.play(100);
+    const p = 60 / T.bpm, before = T.beatNow(), was = T.bar(119), old = T.src;
+    const jumped = T.seek(120, 'reboot');
+    const breakdown = T.bar(120) === 75 && T.quiet(120) && T.quiet(139) && !T.quiet(140) && T.bar(119) === was;
+    const swapped = T.src !== old && Math.abs(T.at(120) - (TRACKS.encore.offset + 75 * 4 * p)) < 1e-9;
+    T.seek(200, 'last');
+    const drop = T.bar(200) === 44 && T.bar(216) === 48 && !T.quiet(200) && T.bar(150) === 82;
+    const counts = T.beatNow() === before && T.beatNow() >= 100;
+    const named = T.seek(240, 'nowhere') === false;
+    T.stop(); T.play(300);                                                // (played again: none of the old jumps carry over)
+    const fresh = T.jumps.length === 0 && T.bar(300) === new SongTrack(ctx, ctx.destination, TRACKS.encore).bar(300);
+    T.stop();
+    return ok(jumped && breakdown && swapped && drop && counts && named && fresh, { jumped, breakdown, swapped, drop, counts, named, fresh, again: T.bar(300), bars: [T.bar(119), T.bar(120), T.bar(200)] });
+  },
+});
+
 story('encore/a-stuck-track-decode-is-tried-again', {
   about: 'A phone could get stuck decoding the Encore\'s 5 minute track. A decode not done within the track\'s `wait` is started again once (a second one that finishes is used); if both stick, load() is false and the fight plays on its own clock with no other song in its place.',
   setup() {},
@@ -656,6 +677,24 @@ fight('each-stage-opens-on-its-set-piece-and-holds-its-health-till-the-bow', {
   },
 });
 
+fight('a-set-piece-booked-before-its-stage-holds-still-releases-it', {
+  about: 'When the set list books a stage\'s set-piece in the same frame the stage begins, before the stage\'s hold is set up, the hold still belongs to that set-piece: its bow lands the banked damage, so Health never sticks at the stage line till a later solo.',
+  setup() {},
+  play() {
+    const B = encoreFight({ opens: true, hurt: false });
+    stub(B, 'song', { beat: () => null }); stub(B, 'hurtPlayer', () => {});
+    step(60 * 3, () => B.solo);
+    const S = B.solo; B.hold = null; B.holdFor(B.stage);           // (the order the race leaves: solo first, then the hold)
+    const adopted = S?.who === 'silver' && B.hold?.solo === S;
+    step(60 * 4, () => B.beat >= S.at + 0.5);
+    B.damage(B.maxHp * 0.8); step(2);   // (halved in the solo: past 75%, short of 50%)
+    const held = B.hp === B.maxHp * 0.75 + 1 && B.hold?.banked > 0;
+    step(60 * 20, () => S.exhaled); step(2);
+    const released = B.hp < B.maxHp * 0.75 && B.stage === 'set2';
+    return ok(adopted && held && released, { adopted, held, released, hp: Math.round(B.hp), stage: B.stage });
+  },
+});
+
 fight('a-clean-bow-takes-a-quarter-more', {
   about: 'A bow after a solo that never hit the jelly takes 1.25x (bosses.kdl solo `bonus`); a bow after a hit landed takes 1x, as does the song\'s breakdown bow.',
   setup() {},
@@ -669,6 +708,25 @@ fight('a-clean-bow-takes-a-quarter-more', {
     B.solo = null; const breakdown = hit();
     delete B.exposed;
     return ok(K.bonus === 1.25 && clean === 125 && hurt === 100 && breakdown === 100, { bonus: K.bonus, clean, hurt, breakdown });
+  },
+});
+
+fight('the-reboot-plays-over-the-breakdown-and-the-last-song-starts-on-the-drop', {
+  about: 'As the short-out cut scene ends the Encore asks its song to jump to the breakdown (`reboot`) on the next bar line a beat or more ahead, so the kick comes back about as its reboot field shatters; entering the last song it asks for bar 44 (`last`: the bass back 4 bars in). Its beat goes on forward through both: the set list is never rebuilt as for a rewind.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false }), asked = [];
+    let clock = 40;
+    stub(B, 'song', { beat: () => clock, quiet: () => false, drop: () => false, seek: (at, name) => { asked.push([name, at, +B.beat.toFixed(2)]); return true; } });
+    step(5); clock += 0.05;
+    B.damage(B.hp - B.maxHp * 0.45);
+    for (let i = 0; i < 60 * 8 && (B.cut || !asked.length); i++) { clock += 128 / 60 / 60; step(1); }
+    const reboot = asked[0]?.[0] === 'reboot' && asked[0][1] % 4 === 0 && asked[0][1] - asked[0][2] >= 1 && asked[0][1] - asked[0][2] <= 5;
+    for (let i = 0; i < 10; i++) { clock += 128 / 60 / 60; step(1); }
+    const set = B.set;
+    B.hp = B.maxHp * 0.2; for (let i = 0; i < 30; i++) { clock += 128 / 60 / 60; step(1); }
+    const last = asked[1]?.[0] === 'last' && asked[1][1] % 4 === 0 && asked[1][1] - asked[1][2] >= 1 && B.stage === 'last';
+    return ok(reboot && last && !!set && B.set === set, { reboot, last, kept: B.set === set, asked });
   },
 });
 
@@ -2625,12 +2683,14 @@ fight('a-clean-solo-is-a-showstopper', {
 // ---- what the Encore remembers (encore-memory.js): marquee callouts from the run and past wins
 const memStore = (init = {}) => { const d = { ...init }; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); } }; };
 story('encore/its-callouts-remember-the-run-and-past-wins', {
-  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
+  about: 'The Encore\'s two marquee callouts (bosses.kdl `lines`, 3 to 6 words, never words from the DJs) come from this run and the save: a first fight opens on a first-time line or the jelly type\'s name, but a returning player\'s (a saved best score, maybe from wins before it remembered) on the type\'s name or the night, never a first-time line; a returning one on its win number ("ENCORE #3") or the type, and the first bow on this type\'s best or last time ("1:32") or the night. A win is remembered (wins, each type\'s last and best time, the fastest kept on a cloud merge), and a line shown last fight is not picked again while another can be.',
   setup() {},
   play() {
     const L = CONTENT.bosses.encore.lines, lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     const first = callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, random: lcg(3) });
     const firstOk = [...L.first, ...L.type.map((t) => t.replace('{type}', 'FIRE JELLY'))].includes(first[0]) && L.any.includes(first[1]);
+    const vets = [1, 2, 3, 4, 5, 6].flatMap((s) => [callouts(L, { type: 'fire', typeName: 'Fire Jelly', m: {}, veteran: true, random: lcg(s) })[0], callouts(L, { type: 'x', m: {}, veteran: true, random: lcg(s) })[0]]);
+    const veteranOk = vets.every((o) => o && !L.first.includes(o)) && vets.some((o) => /FIRE JELLY/.test(o)) && vets.some((o) => L.any.includes(o));
     const S = memStore();
     rememberWin('fire', 100, S); rememberWin('fire', 92.4, S); const m = rememberWin('fire', 130, S);
     const remembered = m.wins === 3 && m.types.fire.best === 92 && m.types.fire.last === 130 && m.types.fire.wins === 3;
@@ -2643,7 +2703,7 @@ story('encore/its-callouts-remember-the-run-and-past-wins', {
     const words = [...opens, ...seen].every((l) => { const n = l.split(/\s+/).filter((w) => w !== '·').length; return n >= 3 && n <= 6 && l === l.toUpperCase(); });
     const merged = JSON.parse(mergeSaves({ [ENCORE_KEY]: JSON.stringify({ wins: 2, types: { fire: { best: 120, wins: 2 } } }) }, { [ENCORE_KEY]: JSON.stringify({ wins: 5, types: { fire: { best: 80, wins: 1 } } }) })[ENCORE_KEY]);
     const cloud = merged.wins === 5 && merged.types.fire.best === 80 && merged.types.fire.wins === 2;
-    return ok(firstOk && remembered && back && times && fresh && words && cloud, { first, firstOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
+    return ok(firstOk && veteranOk && remembered && back && times && fresh && words && cloud, { first, firstOk, vets, veteranOk, remembered, opens: [...opens], bows: [...seen], said, fresh, words, cloud });
   },
 });
 story('encore/ticket-stubs-keep-each-types-fastest-win', {
@@ -2699,13 +2759,17 @@ fight('the-finish-a-beat-of-silence-then-the-crowd', {
     const cut = run.musicState().song === null || B.falling != null;
     step(Math.round(60 * (b * 0.8)));
     const silent = !heard.crowdCheer.length;
-    step(Math.round(60 * b * 3));
+    B.spark(true); B.spark(true);   // the fall's explosions just before the roar: the confetti must not take their sparks
+    const hot = B.sparks.list.filter((s) => !s.c && s.t < s.life);
+    step(Math.round(60 * b * 0.4));
+    const kept = hot.length >= 140 && hot.every((s) => !s.c);
+    step(Math.round(60 * b * 2.6));
     const roar = heard.crowdCheer.length === 1 && heard.crowdCheer[0][1] === 3 && heard.crowdCheer[0][0] >= b - 0.02 && heard.crowdCheer[0][0] < b + 0.05;
     const confetti = B.sparks.list.filter((s) => s.c && s.t < s.life).length > 50;
     const spot = B.spots.silver, jelly = B.arenaView.root.worldToLocal(G().player.position.clone()), onJelly = spot.visible && Math.hypot(spot.position.x - jelly.x, spot.position.z - jelly.z) < 0.01;
     step(60 * 8);
     const t = heard.crowdChant.map(([at]) => at), chants = t.length >= 6 && t.every((x, k) => k === 0 || Math.abs(x - t[k - 1] - 2 * b) < 0.04) && B.dead;
-    return ok(cut && silent && roar && confetti && onJelly && chants, { cut, silent, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
+    return ok(cut && silent && kept && roar && confetti && onJelly && chants, { cut, silent, kept, hot: hot.length, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
   },
 });
 fight('dawn-creeps-into-the-last-song', {
@@ -2722,7 +2786,7 @@ fight('dawn-creeps-into-the-last-song', {
   },
 });
 fight('the-win-screen-has-the-encores-fight-line', {
-  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit.',
+  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit (no line about solos when none were played).',
   setup() {},
   play() {
     const B = encoreFight({ hurt: false }), had = localStorage.getItem(ENCORE_KEY);
@@ -2730,8 +2794,10 @@ fight('the-win-screen-has-the-encores-fight-line', {
       localStorage.setItem(ENCORE_KEY, JSON.stringify({ wins: 1, types: { [B.jelly]: { best: 80, last: 80, wins: 1 } } }));
       B.solosDone = 3; B.solosClean = 2;
       const slower = B.fightLine(95), faster = B.fightLine(70);
-      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster);
-      return ok(good, { slower, faster, jelly: B.jelly });
+      B.solosDone = 0; B.solosClean = 0;
+      const none = B.fightLine(70);
+      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster) && !/solos/.test(none);
+      return ok(good, { slower, faster, none, jelly: B.jelly });
     } finally { if (had == null) localStorage.removeItem(ENCORE_KEY); else localStorage.setItem(ENCORE_KEY, had); }
   },
 });

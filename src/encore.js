@@ -53,10 +53,10 @@ import { EncoreRecords, landing } from './encore-records.js';
 import { EncoreWall } from './encore-wall.js';
 import { EncorePyro } from './encore-pyro.js';
 import { EncoreHints } from './first-run.js';
-import { encoreMemory, rememberWin, rememberSaid, callouts, clock } from './encore-memory.js';
+import { encoreMemory, rememberWin, rememberSaid, callouts, clock, veteran } from './encore-memory.js';
 
 // what it does, for the attack audit (src/stories/kit.js EVERY_ATTACK)
-export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
+export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall', 'mashup'], angry: [] };
 // the set-piece each stage opens with, at once (SetList), and the next stage's gate in bosses.kdl `stages`: while
 // that set-piece plays its Health holds just above the gate (Encore.hold)
 export const OPENERS = { set1: 'silver', set2: 'gold', set3: 'duet', last: 'mashup' }, NEXT_GATE = { set1: 'set2', set2: 'set3', set3: 'last' };
@@ -223,7 +223,7 @@ export class Encore {
     this.sparks = new Sparks(A.root);
     // what it remembers (encore-memory.js): this fight's two marquee callouts, the opening's and the first bow's
     this.jelly = ctx.jelly ?? null; this.solosDone = 0; this.solosClean = 0;
-    this.callouts = callouts(this.def.lines, { type: this.jelly, typeName: CONTENT.jellies?.[this.jelly]?.name, m: encoreMemory() });
+    this.callouts = callouts(this.def.lines, { type: this.jelly, typeName: CONTENT.jellies?.[this.jelly]?.name, m: encoreMemory(), veteran: veteran() });
     rememberSaid(this.callouts.filter(Boolean));
   }
   // beaten in `secs` s (run.js onBossDead, not in a dev run): it remembers the win
@@ -233,7 +233,8 @@ export class Encore {
   fightLine(secs) {
     const name = CONTENT.jellies?.[this.jelly]?.name, best = encoreMemory().types?.[this.jelly]?.best, fresh = best == null || secs < best;
     const bestText = name ? (fresh ? ' <small class="jf-best">new best!</small>' : ` <small>· best with ${name} ${clock(best)}</small>`) : '';
-    return `${clock(secs)}${bestText} <small>· ${this.solosClean} of ${this.solosDone} solos without a hit</small>`;
+    const solos = this.solosDone ? ` <small>· ${this.solosClean} of ${this.solosDone} solos without a hit</small>` : '';   // (none played: no line about them)
+    return `${clock(secs)}${bestText}${solos}`;
   }
 
   get position() { return this.holder.position; }
@@ -304,6 +305,7 @@ export class Encore {
   // the first DJ landing on the floor, the first duet record standing before its wall
   announce() {
     const st = this.stage;
+    if (this.lastStage !== st && this.beat !== null && st === 'last') this.seekSong('last');   // (the last song starts on the song's drop)
     if (this.lastStage !== st && this.beat !== null) { this.stageMoment(st, this.lastStage); if (this.hold?.st !== st) this.holdFor(st); }
     this.lastStage = st;
     const S = this.solo, b = this.beat;
@@ -315,7 +317,9 @@ export class Encore {
   // shows it growing) and lands as one burst on the bow (releaseHold)
   holdFor(st) {
     const gate = this.def.skills.stages?.[NEXT_GATE[st]];
-    this.hold = this.opens[st] && gate != null ? { st, who: this.opens[st], floor: gate * this.maxHp + 1, banked: 0, solo: null } : null;
+    // (a set-piece already booked this frame, by the set list laying out its bar before announce: it's this hold's)
+    const solo = this.solo && !this.solo.exhaled && this.solo.who === this.opens[st] ? this.solo : null;
+    this.hold = this.opens[st] && gate != null ? { st, who: this.opens[st], floor: gate * this.maxHp + 1, banked: 0, solo } : null;
   }
   // the hold's set-piece bowed (or was cut short): the banked damage lands at once, a big number and the exposed hit sound;
   // past the next gate too, the next stage holds what's left
@@ -573,6 +577,8 @@ export class Encore {
   }
 
   quiet(b) { return !!this.song?.quiet?.(b); }
+  // the recording jumps to its bar `name` (song-track.js `seeks`) on the next bar line a beat or more ahead; the beat counts on
+  seekSong(name) { if (this.beat !== null) this.song?.seek?.(Math.ceil((this.beat + 1) / 4) * 4, name); }
   // `dj`: whose attack it was (a floor wave's), who pumps a fist on the next beat
   hurtPlayer(dmg, color = null, dj = null) {
     if (this.dead) return;
@@ -677,7 +683,8 @@ export class Encore {
     const b = 60 / TRACKS.encore.bpm, spot = this.spots.silver;
     if (!F.roared && F.t >= b) {
       F.roared = true; sfx.crowdCheer(3);
-      for (let k = 0; k < 6; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.5, 0.6, -0.3 + Math.random() * 0.5), 28, 0.3, CONFETTI, 2.2);
+      const [bursts, chips, life] = LOOK.list('encore-confetti-burst', [6, 16, 2.2]).map(Number);
+      for (let k = 0; k < bursts; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.5, 0.6, -0.3 + Math.random() * 0.5), chips, 0.3, CONFETTI, life);
       spot.visible = true;
     }
     if (F.roared && this.player) {
@@ -686,7 +693,7 @@ export class Encore {
       spot.position.copy(this.spotHome.silver).lerp(_wb, u);
       spot.material.opacity = LOOK.num('encore-spotlight-floor-opacity', 0.16) * Math.min(1, (F.t - b) / b);
     }
-    if (F.roared && F.t >= (F.chant ??= 2 * b) && F.chants !== 8) { F.chants = (F.chants | 0) + 1; F.chant += 2 * b; sfx.crowdChant(b); }
+    if (F.roared && F.t >= (F.chant ??= 2 * b) && (F.chants | 0) < LOOK.num('encore-chants', 8)) { F.chants = (F.chants | 0) + 1; F.chant += 2 * b; sfx.crowdChant(b); }
   }
   // each frame of its fall (after the model's own update, so the slump sticks)
   fallDown(dt) {
@@ -875,8 +882,10 @@ export class Encore {
     for (const h of M.heads) h.rotation.z = (Math.random() - 0.5) * 0.5 * (1 - u);
     if (C.t >= C.length) {
       for (const h of M.heads) h.rotation.z = 0; this.cut = null; M.root.position.copy(this.home); M.setLedPulse?.(1); this.floor.lit = true;
-      // it reboots behind its force field: it can't be hurt for a while (bosses.kdl meltdown `guard`)
+      // it reboots behind its force field: it can't be hurt for a while (bosses.kdl meltdown `guard`), over the
+      // song's breakdown, so the kick comes back about as the field shatters
       this.guardT = this.def.skills.meltdown?.guard ?? 10; this.opening = false;
+      this.seekSong('reboot');
     }
   }
 
@@ -899,8 +908,9 @@ export class Encore {
 // own cyber blue with big bright cells (`--encore-shield-hex`, `--encore-shield-glow`), flaring when a
 // hit bounces off it
 // Sparks: glowing streaks that spray out, fall, skip off the floor and fade from white-hot to orange.
-// One pooled, additive instanced draw (no lights); oldest reused when it's full
-const SPARKS = 220, _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(), _sc = new THREE.Color(), _sup = new THREE.Vector3(0, 1, 0);
+// One pooled, additive instanced draw (no lights); oldest reused when it's full. Sized for the fall's explosions
+// plus the finish's confetti (look.css --encore-confetti-burst) together, so the confetti never cuts a burst short
+const SPARKS = 320, _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(), _sc = new THREE.Color(), _sup = new THREE.Vector3(0, 1, 0);
 class Sparks {
   constructor(parent) {
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), SPARKS);
