@@ -2956,7 +2956,8 @@ export class Run {
     const stubs = ticketStubs();
     this.ui.stubs(Object.keys(CONTENT.jellies).map((id) => {
       const S = typeShown(id), s = stubs[id];
-      return { name: S.lock ? '?' : S.name, icon: S.lock ? '?' : CONTENT.jellies[id].icon, accent: S.lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), stub: s ? { ...s, time: clock(s.secs) } : null };
+      const hide = S.lock && !s;                                     // (a type with a stub has won: never hidden)
+      return { name: hide ? '?' : CONTENT.jellies[id].name, icon: hide ? '?' : CONTENT.jellies[id].icon, accent: hide ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), stub: s ? { ...s, time: clock(s.secs) } : null };
     }), back);
   }
 
