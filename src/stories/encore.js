@@ -239,6 +239,25 @@ story('encore/the-track-loops-on-whole-bars-and-rests-in-its-breakdown', {
   },
 });
 
+story('encore/a-seek-jumps-the-recording-on-a-bar-line-and-the-beat-counts-on', {
+  about: 'The Encore\'s recording jumps to a named bar on a bar line (song-track.js `seeks`: its breakdown, bar 75, for the reboot; bar 44, the build to the bass coming back, for the last song): from that beat the file plays from that bar, a new source fading in as the old one fades out, and its breakdown and drop read from the new place; the beat count never moves (no jump back for the fight to mistake for a rewind), and beats before the jump read as they did.',
+  setup() {},
+  play() {
+    const ctx = new OfflineAudioContext(1, 44100, 44100), T = new SongTrack(ctx, ctx.destination, TRACKS.encore);
+    T.buffer = ctx.createBuffer(1, 44100 * 300, 44100); T.play(100);
+    const p = 60 / T.bpm, before = T.beatNow(), was = T.bar(119), old = T.src;
+    const jumped = T.seek(120, 'reboot');
+    const breakdown = T.bar(120) === 75 && T.quiet(120) && T.quiet(139) && !T.quiet(140) && T.bar(119) === was;
+    const swapped = T.src !== old && Math.abs(T.at(120) - (TRACKS.encore.offset + 75 * 4 * p)) < 1e-9;
+    T.seek(200, 'last');
+    const drop = T.bar(200) === 44 && T.bar(216) === 48 && !T.quiet(200) && T.bar(150) === 82;
+    const counts = T.beatNow() === before && T.beatNow() >= 100;
+    const named = T.seek(240, 'nowhere') === false;
+    T.stop();
+    return ok(jumped && breakdown && swapped && drop && counts && named, { jumped, breakdown, swapped, drop, counts, named, bars: [T.bar(119), T.bar(120), T.bar(200)] });
+  },
+});
+
 story('encore/a-stuck-track-decode-is-tried-again', {
   about: 'A phone could get stuck decoding the Encore\'s 5 minute track. A decode not done within the track\'s `wait` is started again once (a second one that finishes is used); if both stick, load() is false and the fight plays on its own clock with no other song in its place.',
   setup() {},
@@ -687,6 +706,25 @@ fight('a-clean-bow-takes-a-quarter-more', {
     B.solo = null; const breakdown = hit();
     delete B.exposed;
     return ok(K.bonus === 1.25 && clean === 125 && hurt === 100 && breakdown === 100, { bonus: K.bonus, clean, hurt, breakdown });
+  },
+});
+
+fight('the-reboot-plays-over-the-breakdown-and-the-last-song-starts-on-the-drop', {
+  about: 'As the short-out cut scene ends the Encore asks its song to jump to the breakdown (`reboot`) on the next bar line a beat or more ahead, so the kick comes back about as its reboot field shatters; entering the last song it asks for bar 44 (`last`: the bass back 4 bars in). Its beat goes on forward through both: the set list is never rebuilt as for a rewind.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false }), asked = [];
+    let clock = 40;
+    stub(B, 'song', { beat: () => clock, quiet: () => false, drop: () => false, seek: (at, name) => { asked.push([name, at, +B.beat.toFixed(2)]); return true; } });
+    step(5); clock += 0.05;
+    B.damage(B.hp - B.maxHp * 0.45);
+    for (let i = 0; i < 60 * 8 && (B.cut || !asked.length); i++) { clock += 128 / 60 / 60; step(1); }
+    const reboot = asked[0]?.[0] === 'reboot' && asked[0][1] % 4 === 0 && asked[0][1] - asked[0][2] >= 1 && asked[0][1] - asked[0][2] <= 5;
+    for (let i = 0; i < 10; i++) { clock += 128 / 60 / 60; step(1); }
+    const set = B.set;
+    B.hp = B.maxHp * 0.2; for (let i = 0; i < 30; i++) { clock += 128 / 60 / 60; step(1); }
+    const last = asked[1]?.[0] === 'last' && asked[1][1] % 4 === 0 && asked[1][1] - asked[1][2] >= 1 && B.stage === 'last';
+    return ok(reboot && last && !!set && B.set === set, { reboot, last, kept: B.set === set, asked });
   },
 });
 

@@ -1334,6 +1334,7 @@
   --encore-muffle-hz: 700;        /* the Encore's song behind its force field: a low-pass at this many Hz (song-track.js muffle; more during the short-out) */
   --encore-muffle-close: 0.08;    /* s: how fast it closes (a time constant) */
   --encore-muffle-open: 0.3;      /* s: how fast it sweeps open as the field shatters */
+  --encore-seek-fade: 0.12;       /* s: the crossfade as the recording jumps to its breakdown (the reboot) or its drop (the last song) */
   --encore-card-ms: 2600;         /* ms a stage's title card shows */
   --encore-dawn: #ffb877 0.5;     /* the last song: dawn's colour creeping into the arena's lights, and how far they lean to it at 0 Health */
   --encore-confetti: #ff4fa3 #ffd23a #4fd2ff #9dff6a #ffffff;   /* the finish's confetti (the booth's spark pool, recoloured) */

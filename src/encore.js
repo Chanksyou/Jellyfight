@@ -281,6 +281,7 @@ export class Encore {
   // the first DJ landing on the floor, the first duet record standing before its wall
   announce() {
     const st = this.stage;
+    if (this.lastStage !== st && this.beat !== null && st === 'last') this.seekSong('last');   // (the last song starts on the song's drop)
     if (this.lastStage !== st && this.beat !== null) { this.stageMoment(st, this.lastStage); if (this.hold?.st !== st) this.holdFor(st); }
     this.lastStage = st;
     const S = this.solo, b = this.beat;
@@ -549,6 +550,8 @@ export class Encore {
   }
 
   quiet(b) { return !!this.song?.quiet?.(b); }
+  // the recording jumps to its bar `name` (song-track.js `seeks`) on the next bar line a beat or more ahead; the beat counts on
+  seekSong(name) { if (this.beat !== null) this.song?.seek?.(Math.ceil((this.beat + 1) / 4) * 4, name); }
   // `dj`: whose attack it was (a floor wave's), who pumps a fist on the next beat
   hurtPlayer(dmg, color = null, dj = null) {
     if (this.dead) return;
@@ -852,8 +855,10 @@ export class Encore {
     for (const h of M.heads) h.rotation.z = (Math.random() - 0.5) * 0.5 * (1 - u);
     if (C.t >= C.length) {
       for (const h of M.heads) h.rotation.z = 0; this.cut = null; M.root.position.copy(this.home); M.setLedPulse?.(1); this.floor.lit = true;
-      // it reboots behind its force field: it can't be hurt for a while (bosses.kdl meltdown `guard`)
+      // it reboots behind its force field: it can't be hurt for a while (bosses.kdl meltdown `guard`), over the
+      // song's breakdown, so the kick comes back about as the field shatters
       this.guardT = this.def.skills.meltdown?.guard ?? 10; this.opening = false;
+      this.seekSong('reboot');
     }
   }
 
