@@ -1,1 +1,0 @@
-gives the Encore a memory: a marquee callout on its opening title card and at the first bow, picked from this run and past wins (your jelly type, your win number, your best and last fight time with that type), never the same line two fights running; wins and times are kept in the save and its cloud backup.
