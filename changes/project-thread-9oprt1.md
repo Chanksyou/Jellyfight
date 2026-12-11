@@ -1,1 +1,0 @@
-Makes the lounge chair's smiley throw in Acts 1 and 4 look like the real woven blanket: a cotton jacquard weave with fuzzy black squares, a stitched edge band, and a multicoloured fringe down both sides that sways with the cloth.

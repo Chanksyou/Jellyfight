@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v947 Makes the lounge chair's smiley throw in Acts 1 and 4 look like the real woven blanket: a cotton jacquard weave with fuzzy black squares, a stitched edge band, and a multicoloured fringe down both sides that sways with the cloth.
+
 v946 makes the mosquito half as big and fly like one: no more stop-start stutter, it weaves and swerves round you and eases into quick darts, its wings a buzzing blur (where it can be hit, and its bite, are unchanged).
 
 v945 cleans up the baked light on the walls: the hallway walls get their own light map instead of the coarse furniture grid, ceiling spotlights cast soft shadows instead of hard toothed ones, and the grey clouds on dim walls are smoothed out (the wall under act 2's hallway mirror); the dark strip in the hallway corner behind the bin is lit. All four acts' light re-baked.
