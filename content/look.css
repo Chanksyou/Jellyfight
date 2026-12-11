@@ -1330,6 +1330,10 @@
   --encore-broken: #ff2a3a;      /* the Encore's panels after it shorts out at half Health (encore.js) */
   /* each stage's look between waves (encore.js STAGE_LOOK): colour, idle floor tile glow, panel glow, panel flash on the beat, and how far the arena's lights lean to it.
      A stage change blacks the floor and panels out for one beat, then lights the new look. Faint on the floor, so a wave (lit full) always stands out */
+  --encore-muffle-hz: 700;        /* the Encore's song behind its force field: a low-pass at this many Hz (song-track.js muffle; more during the short-out) */
+  --encore-muffle-close: 0.08;    /* s: how fast it closes (a time constant) */
+  --encore-muffle-open: 0.3;      /* s: how fast it sweeps open as the field shatters */
+  --encore-card-ms: 2600;         /* ms a stage's title card shows */
   --encore-stage-warmup: #3fd0ff 0 0 0 0;          /* sound check: dark, behind its force field */
   --encore-stage-set1: #cfe0ff 0.05 0.18 0.25 0.15; /* cool white */
   --encore-stage-set2: #ffd890 0.05 0.22 0.3 0.3;   /* gold */
