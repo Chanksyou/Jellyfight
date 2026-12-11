@@ -515,6 +515,7 @@ export class Run {
     this.logSnapshot = null;
     this.logId = this.carry?.logId || (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).toLowerCase();   // one run across its acts, in the run log
     this.newFinds = [];               // first-ever finds this run, for the end screen (collection.js)
+    this.fightLine = null;            // the Encore's line for the win screen (encore.js fightLine)
     this.pearls = 0;                  // Pearls this run has earned (cosmetics.js), already in the bank
     this.awardsBefore = this.dev ? [] : unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
     seenJellies();                    // an older save's open types count as met before this run can open one (jelly-types.js)
@@ -2553,6 +2554,7 @@ export class Run {
       if (!this.bossHurt) addFeats({ flawless: 1 });
     }
     this.bossTime = this.t - (this.bossStartT ?? this.t);
+    this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
     if (!this.dev) this.boss.remember?.(this.bossTime);   // (the Encore remembers its wins: encore-memory.js)
     this.tpc.fight = null;            // back to the player's own view
     this.tpc.dropKeep();
@@ -2732,6 +2734,7 @@ export class Run {
       const n = (v, pre = '', from = 0) => (result ? pre + v.toLocaleString() : counter(v, pre, from)), banked = bank().pearls;
       const firstClear = DW?.pearls ? [['First clear', `+${DW.pearls} <small>· Depth ${DW.from === DW.to ? DW.to : `${DW.from} to ${DW.to}`}</small>`]] : [];   // its own row: on a phone it cut off the Pearls line
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
+        ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
         ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`], ...firstClear]),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');

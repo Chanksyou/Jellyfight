@@ -53,7 +53,7 @@ import { EncoreRecords, landing } from './encore-records.js';
 import { EncoreWall } from './encore-wall.js';
 import { EncorePyro } from './encore-pyro.js';
 import { EncoreHints } from './first-run.js';
-import { encoreMemory, rememberWin, rememberSaid, callouts, veteran } from './encore-memory.js';
+import { encoreMemory, rememberWin, rememberSaid, callouts, clock, veteran } from './encore-memory.js';
 
 // what it does, for the attack audit (src/stories/kit.js EVERY_ATTACK)
 export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
@@ -136,6 +136,9 @@ const STAGE_LOOK = Object.fromEntries(Object.keys(CARDS).map((st) => {
   const color = new THREE.Color(c);
   return [st, { color, floorColor: color.clone().multiplyScalar(+floor), glow: +glow, beat: +beat, tint: +tint || 0 }];
 }));
+// dawn's colour, and how far the arena's lights lean to it at 0 Health; the finish's confetti colours (look.css)
+const [DAWN_C, DAWN_KS] = LOOK.list('encore-dawn', ['#ffb877', '0.5']), DAWN = new THREE.Color(DAWN_C), DAWN_K = +DAWN_KS, _dawn = new THREE.Color();
+const CONFETTI = LOOK.list('encore-confetti', ['#ff4fa3', '#ffd23a', '#4fd2ff', '#9dff6a', '#ffffff']).map((c) => new THREE.Color(c));
 const _hit = new THREE.Vector3(), _wa = new THREE.Vector3(), _wb = new THREE.Vector3();
 
 export class Encore {
@@ -193,12 +196,18 @@ export class Encore {
     this.look = 'warmup'; this.moment = null; this.dodged = 0; this.floorLook = null;
     this.sparks = new Sparks(A.root);
     // what it remembers (encore-memory.js): this fight's two marquee callouts, the opening's and the first bow's
-    this.jelly = ctx.jelly ?? null;
+    this.jelly = ctx.jelly ?? null; this.solosDone = 0; this.solosClean = 0;
     this.callouts = callouts(this.def.lines, { type: this.jelly, typeName: CONTENT.jellies?.[this.jelly]?.name, m: encoreMemory(), veteran: veteran() });
     rememberSaid(this.callouts.filter(Boolean));
   }
   // beaten in `secs` s (run.js onBossDead, not in a dev run): it remembers the win
   remember(secs) { if (this.jelly) rememberWin(this.jelly, secs); }
+  // the win screen's line about this fight: its time, this jelly type's best (a new one says so), and the solos got through without a hit
+  fightLine(secs) {
+    const name = CONTENT.jellies?.[this.jelly]?.name, best = encoreMemory().types?.[this.jelly]?.best, fresh = best == null || secs < best;
+    const bestText = name ? (fresh ? ' <small class="jf-best">new best!</small>' : ` <small>· best with ${name} ${clock(best)}</small>`) : '';
+    return `${clock(secs)}${bestText} <small>· ${this.solosClean} of ${this.solosDone} solos without a hit</small>`;
+  }
 
   get position() { return this.holder.position; }
   center(out = new THREE.Vector3()) { return out.copy(this.holder.position); }
@@ -371,7 +380,7 @@ export class Encore {
       S.exhaled = true;
       // (the first bow of the fight also carries its second callout)
       const marquee = this.bowed ? null : this.callouts[1];
-      this.bowed = true;
+      this.bowed = true; this.solosDone++; if (S.clean) this.solosClean++;
       if (beat < (S.bowAt ?? S.end) + 1) {
         sfx.bowExhale();
         if (S.clean) { sfx.crowdCheer(2); bus.emit('title_card', { title: 'SHOWSTOPPER', sub: 'Not one hit in the whole solo.', ms: 2400, marquee }); }
@@ -598,10 +607,29 @@ export class Encore {
     this.arenaView.boss.setLighting('all', 0xffffff, 1);
     juice.feel('boss-kill'); sfx.lightningBig?.(); sfx.boom();
   }
+  // The finish, over its fall and after it: the music is cut dead on the last hit; a beat of silence, then the
+  // crowd roars, confetti falls over the floor (the spark pool, recoloured), a spotlight swings from the booth
+  // onto the jelly, and the crowd chants EN-CORE every 2 beats (of the song's old tempo) into the win screen
+  finish(F) {
+    const b = 60 / TRACKS.encore.bpm, spot = this.spots.silver;
+    if (!F.roared && F.t >= b) {
+      F.roared = true; sfx.crowdCheer(3);
+      for (let k = 0; k < 6; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.5, 0.6, -0.3 + Math.random() * 0.5), 28, 0.3, CONFETTI, 2.2);
+      spot.visible = true;
+    }
+    if (F.roared && this.player) {
+      const u = THREE.MathUtils.smoothstep(F.t, b, 3 * b), A = this.arenaView.root;
+      A.worldToLocal(_wb.copy(this.player.position)); _wb.y = 0.02;
+      spot.position.copy(this.spotHome.silver).lerp(_wb, u);
+      spot.material.opacity = LOOK.num('encore-spotlight-floor-opacity', 0.16) * Math.min(1, (F.t - b) / b);
+    }
+    if (F.roared && F.t >= (F.chant ??= 2 * b) && F.chants !== 8) { F.chants = (F.chants | 0) + 1; F.chant += 2 * b; sfx.crowdChant(b); }
+  }
   // each frame of its fall (after the model's own update, so the slump sticks)
   fallDown(dt) {
     const F = this.falling, C = this.cut, M = this.arenaView.boss, D = this.disco, u = Math.min(1, F.t / F.length);
     F.t += dt; if (C) C.t = F.t;
+    this.finish(F);
     // explosions, faster and faster until the blow-out at 60%, then dying away
     if (F.t >= F.next) { F.next = F.t + (u < 0.6 ? 0.3 - 0.22 * (u / 0.6) : 0.25 + (u - 0.6)); if (u < 0.85) this.spark(u > 0.35 && Math.random() < 0.4); }
     if (!F.blown && u >= 0.6) {
@@ -636,6 +664,7 @@ export class Encore {
       }
     }
     if (F.t >= F.length) {
+      this.after = F;                                            // (the chant and the spotlight carry on into the win screen)
       this.falling = null; this.cut = null; this.dead = true; this.state = 'beaten';
       M.setSlump?.(1); M.setLedPulse?.(0);
       M.root.position.copy(this.home).add(_hit.set(0, -0.012, 0));
@@ -668,6 +697,8 @@ export class Encore {
       this.beat = beat;
       const S = this.def.skills.set || {};
       look = this.stageLook(beat); this.showLook(look);
+      // the last song: dawn creeps into the arena's lights as its Health runs out (look.css --encore-dawn)
+      if (look && this.look === 'last') { const d = THREE.MathUtils.clamp(1 - this.hp / (this.maxHp * (this.def.skills.stages?.last ?? 0.25)), 0, 1); this.arenaView.setTint?.(_dawn.copy(look.color).lerp(DAWN, d), look.tint + (DAWN_K - look.tint) * d); }
       this.set ||= new SetList(this.floor, Math.ceil(beat / 4) * 4 + (this.broken ? 0 : 4), { quiet: (b) => this.quiet(b), drop: (b) => !!this.song?.drop?.(b), target: () => [player.position.x, player.position.z],
         lasers: this.lasers, disco: this.disco, stage: () => this.stage, slot: (kind, at) => this.slot(kind, at), soloing: (at) => this.soloing(at), solo: S.solo, first: S.first, soloLast: S.last, discoEvery: S.disco, waveBars: S.wave, turn: this.soloTurn, phrases: this.def.phrases });
       this.set.update(beat);
@@ -707,6 +738,7 @@ export class Encore {
     M.update(dt, !!this.fx.reducedMotion?.matches, this.dead || this.falling ? null : beat);
     this.floorFollow(dt, this.dead || this.falling || this.cut ? null : beat);
     if (this.falling) this.fallDown(dt);
+    else if (this.after) { this.after.t += dt; this.finish(this.after); }
     // its panels: a white flash when a hit lands; broken, a red pulse on the beat between floor waves
     this.hurtT = Math.max(0, this.hurtT - dt * 6);
     if (!this.cut && !this.dead) {
@@ -815,13 +847,14 @@ class Sparks {
     for (let i = 0; i < SPARKS; i++) { this.mesh.setMatrixAt(i, _sm.makeScale(0, 0, 0)); this.mesh.setColorAt(i, _sc.set(0)); }
     parent.add(this.mesh);
   }
-  // n sparks from p, out toward the room (+z) and up, `speed` m/s or so
-  emit(p, n, speed) {
+  // n sparks from p, out toward the room (+z) and up, `speed` m/s or so; `colors`: each a colour of these
+  // (confetti) in place of white-hot cooling to orange, `life` s or so
+  emit(p, n, speed, colors = null, life = 0.55) {
     for (let k = 0; k < n; k++) {
       const s = this.list[this.next]; this.next = (this.next + 1) % SPARKS;
       const a = Math.random() * Math.PI * 2, up = 0.3 + Math.random() * 0.9, v = speed * (0.35 + Math.random() * 0.65);
       s.p.copy(p); s.v.set(Math.cos(a) * 0.8, up, 0.6 + Math.abs(Math.sin(a))).normalize().multiplyScalar(v);
-      s.t = 0; s.life = 0.35 + Math.random() * 0.55;
+      s.t = 0; s.life = life * (0.65 + Math.random()); s.c = colors ? colors[k % colors.length] : null;
     }
     this.live = SPARKS;
     this.mesh.visible = true;
@@ -834,9 +867,9 @@ class Sparks {
       any++;
       s.t += dt; s.v.y -= 2.4 * dt; s.p.addScaledVector(s.v, dt);
       if (s.p.y < 0.003 && s.v.y < 0) { s.p.y = 0.003; s.v.y *= -0.35; s.v.x *= 0.6; s.v.z *= 0.6; }   // skips off the floor
-      const k = s.t / s.life, len = Math.max(0.006, s.v.length() * 0.045);
-      this.mesh.setMatrixAt(i, _sm.compose(s.p, _sq.setFromUnitVectors(_sup, _sv.copy(s.v).normalize()), _ss.set(0.0026, len, 0.0026)));
-      this.mesh.setColorAt(i, _sc.copy(this.hot).lerp(this.cool, k).multiplyScalar(3 * (1 - k * k)));
+      const k = s.t / s.life, len = s.c ? 0.005 : Math.max(0.006, s.v.length() * 0.045), w = s.c ? 0.004 : 0.0026;   // (confetti: small chips, not streaks)
+      this.mesh.setMatrixAt(i, _sm.compose(s.p, _sq.setFromUnitVectors(_sup, _sv.copy(s.v).normalize()), _ss.set(w, len, w)));
+      this.mesh.setColorAt(i, s.c ? _sc.copy(s.c).multiplyScalar(1.5 * (1 - k * k)) : _sc.copy(this.hot).lerp(this.cool, k).multiplyScalar(3 * (1 - k * k)));
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
     if (!any) { this.live = 0; this.mesh.visible = false; }

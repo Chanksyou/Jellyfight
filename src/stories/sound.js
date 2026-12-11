@@ -281,7 +281,7 @@ story('sound/the-encore-moves-each-make-their-own-sound', {
     const { when } = S.preview(oc, dest);
     let made = 0;
     for (const k of ['createOscillator', 'createBufferSource']) { const real = oc[k].bind(oc); oc[k] = () => { made++; return real(); }; }
-    const cues = ['recordScratch', 'recordThrow', 'recordStick', 'recordShatter', 'floorSlam', 'flameJet', 'wallSwell', 'wallShield', 'bowExhale', 'crowdCheer', 'crowdClap', 'vaultWhoosh', 'landThud', 'crowdRise', 'wallShove'], made_ = {};
+    const cues = ['recordScratch', 'recordThrow', 'recordStick', 'recordShatter', 'floorSlam', 'flameJet', 'wallSwell', 'wallShield', 'bowExhale', 'crowdCheer', 'crowdClap', 'crowdChant', 'vaultWhoosh', 'landThud', 'crowdRise', 'wallShove'], made_ = {};
     let t = 0;
     for (const c of cues) { when(t += 0.5); made = 0; S.sfx[c](); made_[c] = made; }
     const silent = cues.filter((c) => !made_[c]);

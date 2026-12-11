@@ -796,6 +796,8 @@ export const sfx = {
   // the crowd cheering a clean solo: a swell of noise with claps through it
   // (k: how big, 2 for a showstopper: louder, longer, more claps)
   crowdCheer(k = 1) { if (!ready() || !gap('crowdCheer', 800)) return; noise(1400, 0.6, 1.2 * Math.sqrt(k), 0.07 * Math.sqrt(k), 'bandpass', 0, 2200); patter(Math.round(20 * k), 0.1, Math.sqrt(k), 0.025); tone('sine', 500, 800, 0.5, 0.015, 0.1); },
+  // the crowd chanting EN-CORE once: two shouted syllables a beat (`beat` s) apart, with claps under them
+  crowdChant(beat = 0.47) { if (!ready() || !gap('crowdChant', 600)) return; noise(650, 1.4, 0.22, 0.06, 'bandpass', 0, 700); noise(480, 1.4, 0.34, 0.07, 'bandpass', beat, 420); patter(6, 0, 0.05, 0.025); patter(6, beat, 0.05, 0.025); },
   // the crowd clapping along, once (the Encore's last song, on the backbeat)
   crowdClap() { if (!ready() || !gap('crowdClap', 250)) return; patter(5, 0, 0.03, 0.03); },
   // an enemy hit: a short thud
