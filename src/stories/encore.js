@@ -240,7 +240,7 @@ story('encore/the-track-loops-on-whole-bars-and-rests-in-its-breakdown', {
 });
 
 story('encore/a-seek-jumps-the-recording-on-a-bar-line-and-the-beat-counts-on', {
-  about: 'The Encore\'s recording jumps to a named bar on a bar line (song-track.js `seeks`: its breakdown, bar 75, for the reboot; bar 44, the build to the bass coming back, for the last song): from that beat the file plays from that bar, a new source fading in as the old one fades out, and its breakdown and drop read from the new place; the beat count never moves (no jump back for the fight to mistake for a rewind), and beats before the jump read as they did.',
+  about: 'The Encore\'s recording jumps to a named bar on a bar line (song-track.js `seeks`: its breakdown, bar 75, for the reboot; bar 44, the build to the bass coming back, for the last song): from that beat the file plays from that bar, a new source fading in as the old one fades out, and its breakdown and drop read from the new place; the beat count never moves (no jump back for the fight to mistake for a rewind), and beats before the jump read as they did. Played again (a second Encore on the page), none of the old jumps carry over.',
   setup() {},
   play() {
     const ctx = new OfflineAudioContext(1, 44100, 44100), T = new SongTrack(ctx, ctx.destination, TRACKS.encore);
@@ -253,8 +253,10 @@ story('encore/a-seek-jumps-the-recording-on-a-bar-line-and-the-beat-counts-on', 
     const drop = T.bar(200) === 44 && T.bar(216) === 48 && !T.quiet(200) && T.bar(150) === 82;
     const counts = T.beatNow() === before && T.beatNow() >= 100;
     const named = T.seek(240, 'nowhere') === false;
+    T.stop(); T.play(300);                                                // (played again: none of the old jumps carry over)
+    const fresh = T.jumps.length === 0 && T.bar(300) === new SongTrack(ctx, ctx.destination, TRACKS.encore).bar(300);
     T.stop();
-    return ok(jumped && breakdown && swapped && drop && counts && named, { jumped, breakdown, swapped, drop, counts, named, bars: [T.bar(119), T.bar(120), T.bar(200)] });
+    return ok(jumped && breakdown && swapped && drop && counts && named && fresh, { jumped, breakdown, swapped, drop, counts, named, fresh, again: T.bar(300), bars: [T.bar(119), T.bar(120), T.bar(200)] });
   },
 });
 

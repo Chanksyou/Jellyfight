@@ -85,6 +85,7 @@ export class SongTrack {
   // kept its own clock while the file loaded), so beatNow() carries on from it instead of jumping back to 0
   play(at = 0) {
     if (this.src || !this.buffer) return;
+    this.jumps = [];   // (a fresh play, say a second Encore on this page, starts from the file's own bars)
     const c = this.ctx, T = this.track, s = c.createBufferSource(), L = this.loopBeats;
     const p = 60 / T.bpm, lead = 0.08, loopStart = T.offset + (T.start || 0) * p;
     // (it sounds `lead` s from now, and the speakers lag `latency` more: pick up where that clock will be then)
