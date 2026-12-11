@@ -7,12 +7,16 @@
 //
 // Its own planar reflection, not three's Reflector: that one's oblique near plane draws nothing under the game's
 // reversed depth buffer. The reflection is cropped to the glass's outline (every texel lands on the glass) and
-// cut --mirror-reach m out (uncut it drew the whole apartment). The furniture batches and the instanced bugs cull to the
+// cut no nearer than --mirror-reach past the glass on any line of sight, so the cut never sweeps through the room as
+// the camera moves; the furniture wholly farther than that is left out of the picture (hideFar: or it draws the whole
+// apartment). The furniture batches and the instanced bugs cull to the
 // camera, so while it's live they keep what's within that reach: the bugs drawn (batch.js keep), the furniture out of
 // the camera's view shown for the picture alone (static-batch.js keep, reveal).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { batcher } from './batch.js';
+import { batcher, HIDDEN } from './batch.js';
+
+const PARKED = (1 << HIDDEN) >>> 0;   // a piece its furniture batch draws (static-batch.js)
 
 const VERT = /* glsl */`
 uniform mat4 textureMatrix;
@@ -44,8 +48,11 @@ const CX = [-1, 1, 1, -1], CY = [-1, -1, 1, 1];   // the glass's corners (indexe
 
 export class FloorMirror {
   // glass: the mirror's glass mesh (a PlaneGeometry facing +z into the room); statics: the furniture batches
-  constructor(glass, { gfx, enemies, statics }) {
-    Object.assign(this, { glass, gfx, enemies, statics });
+  // rooms: the apartment's root and the set dressing's pieces, whose far furniture the picture leaves out
+  constructor(glass, { gfx, enemies, statics, rooms = [] }) {
+    Object.assign(this, { glass, gfx, enemies, statics, rooms });
+    this.far = null;         // the furniture drawn by itself wholly past --mirror-reach (found the first time live)
+    this.hid = [];
     this.reach = LOOK.num('mirror-reach', 4);
     this.near = LOOK.num('mirror-near', 2.5);
     this.minScreen = LOOK.num('mirror-min-screen', 0.03);
@@ -124,7 +131,7 @@ export class FloorMirror {
     this.render(q, camera);
   }
 
-  // bugs within --mirror-reach of the glass, past --mirror-crowd: Medium holds its last picture
+  // bugs within --mirror-crowd-reach of the glass, past --mirror-crowd: Medium holds its last picture
   crowded() {
     const list = this.enemies?.list || [], r2 = this.reach * this.reach;
     _p.setFromMatrixPosition(this.glass.matrixWorld);
@@ -198,14 +205,14 @@ export class FloorMirror {
     // the near plane on the glass, the far one (below) about --mirror-reach out: depth runs from the glass (d = 0) to d = w / k
     _plane.setFromNormalAndCoplanarPoint(_n, _p).applyMatrix4(cam.matrixWorldInverse);
     _clip.set(_plane.normal.x, _plane.normal.y, _plane.normal.z, _plane.constant);
-    // k puts the cut at most --mirror-reach past the glass on every line of sight in it (the most k of its four corners' lines):
-    // the cut is one plane, slanted to the glass, so the middle sees a little less far
+    // k puts the cut at least --mirror-reach past the glass on every line of sight in it (the least k of its four corners'
+    // lines): the cut is one plane, slanted to the glass, so it lies farther on the others
     const bias = 0.001;
-    let k = 0;
+    let k = Infinity;
     for (let i = 0; i < 4; i++) {
       _t.set(CX[i] * P.width / 2, CY[i] * P.height / 2, 0).applyMatrix4(g.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
       _t.multiplyScalar(1 + this.reach / _t.length());   // that corner's line of sight, --mirror-reach past the glass
-      k = Math.max(k, -_t.z / Math.max(1e-3, _clip.x * _t.x + _clip.y * _t.y + _clip.z * _t.z + _clip.w));
+      k = Math.min(k, -_t.z / Math.max(1e-3, _clip.x * _t.x + _clip.y * _t.y + _clip.z * _t.z + _clip.w));
     }
     if (camera.reversedDepth) {   // z/w: 1 on the glass, 0 at the far cut
       e[2] = e[3] - k * _clip.x; e[6] = e[7] - k * _clip.y; e[10] = e[11] - k * _clip.z; e[14] = e[15] - k * (_clip.w - bias);
@@ -220,14 +227,35 @@ export class FloorMirror {
       r.state.buffers.depth.setMask(true);
       r.clear();
       this.statics?.reveal(true);   // the furniture behind the camera, which only the mirror sees
+      this.hideFar(true);
       r.render(scene, cam);
     } finally {
+      this.hideFar(false);
       this.statics?.reveal(false);
       r.setRenderTarget(was);
       g.visible = wasGlass; this.live.visible = true;
     }
     this.has = true;
     this.drawn++;
+  }
+
+  // The furniture drawn by itself and wholly past --mirror-reach, hidden for the picture (on) and back (off)
+  hideFar(on) {
+    if (!on) { for (const o of this.hid) o.visible = true; this.hid.length = 0; return; }
+    if (!this.far) {
+      this.far = [];
+      const s = new THREE.Sphere();
+      _p.setFromMatrixPosition(this.glass.matrixWorld);
+      for (const root of this.rooms) {
+        root.traverse((o) => {
+          if (!o.isMesh || o.children.length || o.layers.mask === PARKED || !o.geometry) return;   // (a batched piece: its batch draws it)
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+          if (s.center.distanceTo(_p) - s.radius > this.reach) this.far.push(o);
+        });
+      }
+    }
+    for (const o of this.far) if (o.visible) { o.visible = false; this.hid.push(o); }
   }
 }
 

@@ -130,3 +130,30 @@ act3('floor-mirror-first-live-frames-draw-in-a-crowd', {
     return ok(wasOff && M.crowded() && M.live.visible && drawn === 2, { wasOff, crowded: M.crowded(), drawn });
   }),
 });
+
+act3('floor-mirror-cut-lies-past-the-bedroom', {
+  about: 'The floor mirror\'s far cut never slices the bedroom: from close up, a metre back and two metres back, along every line of sight in the glass (a 5 by 5 grid) the first thing that line meets (wall, bed, vent, floor) is nearer than the cut, so nothing in the picture appears, vanishes or slides as the camera moves (Chan saw the vent and the far wall do that). The furniture left out of the picture, wholly past --mirror-reach, is all shown again for the room.',
+  setup() { fresh({ elites: false }); tp(...FRONT); },
+  play: () => onTier('high', (M) => {
+    const { world, gfx } = G(), cam = M.cam, rev = gfx.camera.reversedDepth, n = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Vector4();
+    const P = M.glass.geometry.parameters, got = [];
+    // how far along the line from `q` (on the glass) going `d` the mirror's picture is cut
+    const cutAt = () => { for (let t = 0.05; t < 20; t += 0.05) { c.set(q.x + d.x * t, q.y + d.y * t, q.z + d.z * t, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix); const z = c.z / c.w; if (rev ? z < 0 : z > 1) return t; } return 20; };
+    for (const [z, pitch] of [[10.55, 0.6], [10.2, 0.45], [9.7, 0.3]]) {
+      fresh({ elites: false, bubbles: false, lash: false }); tp(1.08, 0.05, z, Math.PI); G().tpc.pitch = pitch; frames(30);
+      n.set(0, 0, 1).transformDirection(M.glass.matrixWorld);
+      let lines = 0, cut = 0;
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+        q.set((i / 4 - 0.5) * P.width * 0.9, (j / 4 - 0.5) * P.height * 0.9, 0).applyMatrix4(M.glass.matrixWorld);
+        d.copy(q).sub(gfx.camera.position).normalize().reflect(n);
+        const hit = world.cast(q.clone().addScaledVector(d, 0.02), d, 15);
+        if (!hit) continue;
+        lines++;
+        if (cutAt() < hit.distance + 0.02) cut++;
+      }
+      got.push({ z, live: M.live.visible, lines, cut });
+    }
+    const far = M.far?.length || 0, back = !!M.far?.some((o) => o.visible) && !M.hid.length;   // (each picture hides every one shown)
+    return ok(got.every((g) => g.live && g.lines > 15 && !g.cut) && far > 50 && back, { got, far, back });
+  }),
+});
