@@ -209,7 +209,8 @@ export class Encore {
   fightLine(secs) {
     const name = CONTENT.jellies?.[this.jelly]?.name, best = encoreMemory().types?.[this.jelly]?.best, fresh = best == null || secs < best;
     const bestText = name ? (fresh ? ' <small class="jf-best">new best!</small>' : ` <small>· best with ${name} ${clock(best)}</small>`) : '';
-    return `${clock(secs)}${bestText} <small>· ${this.solosClean} of ${this.solosDone} solos without a hit</small>`;
+    const solos = this.solosDone ? ` <small>· ${this.solosClean} of ${this.solosDone} solos without a hit</small>` : '';   // (none played: no line about them)
+    return `${clock(secs)}${bestText}${solos}`;
   }
 
   get position() { return this.holder.position; }
@@ -650,7 +651,8 @@ export class Encore {
     const b = 60 / TRACKS.encore.bpm, spot = this.spots.silver;
     if (!F.roared && F.t >= b) {
       F.roared = true; sfx.crowdCheer(3);
-      for (let k = 0; k < 6; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.5, 0.6, -0.3 + Math.random() * 0.5), 28, 0.3, CONFETTI, 2.2);
+      const [bursts, chips, life] = LOOK.list('encore-confetti-burst', [6, 16, 2.2]).map(Number);
+      for (let k = 0; k < bursts; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.5, 0.6, -0.3 + Math.random() * 0.5), chips, 0.3, CONFETTI, life);
       spot.visible = true;
     }
     if (F.roared && this.player) {
@@ -659,7 +661,7 @@ export class Encore {
       spot.position.copy(this.spotHome.silver).lerp(_wb, u);
       spot.material.opacity = LOOK.num('encore-spotlight-floor-opacity', 0.16) * Math.min(1, (F.t - b) / b);
     }
-    if (F.roared && F.t >= (F.chant ??= 2 * b) && F.chants !== 8) { F.chants = (F.chants | 0) + 1; F.chant += 2 * b; sfx.crowdChant(b); }
+    if (F.roared && F.t >= (F.chant ??= 2 * b) && (F.chants | 0) < LOOK.num('encore-chants', 8)) { F.chants = (F.chants | 0) + 1; F.chant += 2 * b; sfx.crowdChant(b); }
   }
   // each frame of its fall (after the model's own update, so the slump sticks)
   fallDown(dt) {
@@ -872,8 +874,9 @@ export class Encore {
 // own cyber blue with big bright cells (`--encore-shield-hex`, `--encore-shield-glow`), flaring when a
 // hit bounces off it
 // Sparks: glowing streaks that spray out, fall, skip off the floor and fade from white-hot to orange.
-// One pooled, additive instanced draw (no lights); oldest reused when it's full
-const SPARKS = 220, _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(), _sc = new THREE.Color(), _sup = new THREE.Vector3(0, 1, 0);
+// One pooled, additive instanced draw (no lights); oldest reused when it's full. Sized for the fall's explosions
+// plus the finish's confetti (look.css --encore-confetti-burst) together, so the confetti never cuts a burst short
+const SPARKS = 320, _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(), _sc = new THREE.Color(), _sup = new THREE.Vector3(0, 1, 0);
 class Sparks {
   constructor(parent) {
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), SPARKS);

@@ -2652,13 +2652,17 @@ fight('the-finish-a-beat-of-silence-then-the-crowd', {
     const cut = run.musicState().song === null || B.falling != null;
     step(Math.round(60 * (b * 0.8)));
     const silent = !heard.crowdCheer.length;
-    step(Math.round(60 * b * 3));
+    B.spark(true); B.spark(true);   // the fall's explosions just before the roar: the confetti must not take their sparks
+    const hot = B.sparks.list.filter((s) => !s.c && s.t < s.life);
+    step(Math.round(60 * b * 0.4));
+    const kept = hot.length >= 140 && hot.every((s) => !s.c);
+    step(Math.round(60 * b * 2.6));
     const roar = heard.crowdCheer.length === 1 && heard.crowdCheer[0][1] === 3 && heard.crowdCheer[0][0] >= b - 0.02 && heard.crowdCheer[0][0] < b + 0.05;
     const confetti = B.sparks.list.filter((s) => s.c && s.t < s.life).length > 50;
     const spot = B.spots.silver, jelly = B.arenaView.root.worldToLocal(G().player.position.clone()), onJelly = spot.visible && Math.hypot(spot.position.x - jelly.x, spot.position.z - jelly.z) < 0.01;
     step(60 * 8);
     const t = heard.crowdChant.map(([at]) => at), chants = t.length >= 6 && t.every((x, k) => k === 0 || Math.abs(x - t[k - 1] - 2 * b) < 0.04) && B.dead;
-    return ok(cut && silent && roar && confetti && onJelly && chants, { cut, silent, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
+    return ok(cut && silent && kept && roar && confetti && onJelly && chants, { cut, silent, kept, hot: hot.length, roar: heard.crowdCheer, confetti, onJelly, chants: t.map((x) => +x.toFixed(2)), dead: B.dead });
   },
 });
 fight('dawn-creeps-into-the-last-song', {
@@ -2675,7 +2679,7 @@ fight('dawn-creeps-into-the-last-song', {
   },
 });
 fight('the-win-screen-has-the-encores-fight-line', {
-  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit.',
+  about: 'Beating the Encore puts its fight line on the win screen: the fight\'s time, then "new best!" or this jelly type\'s best time, and how many solos were got through without a hit (no line about solos when none were played).',
   setup() {},
   play() {
     const B = encoreFight({ hurt: false }), had = localStorage.getItem(ENCORE_KEY);
@@ -2683,8 +2687,10 @@ fight('the-win-screen-has-the-encores-fight-line', {
       localStorage.setItem(ENCORE_KEY, JSON.stringify({ wins: 1, types: { [B.jelly]: { best: 80, last: 80, wins: 1 } } }));
       B.solosDone = 3; B.solosClean = 2;
       const slower = B.fightLine(95), faster = B.fightLine(70);
-      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster);
-      return ok(good, { slower, faster, jelly: B.jelly });
+      B.solosDone = 0; B.solosClean = 0;
+      const none = B.fightLine(70);
+      const good = /^1:35 .*best with .* 1:20.*2 of 3 solos without a hit/.test(slower) && /^1:10 .*new best!.*2 of 3/.test(faster) && !/solos/.test(none);
+      return ok(good, { slower, faster, none, jelly: B.jelly });
     } finally { if (had == null) localStorage.removeItem(ENCORE_KEY); else localStorage.setItem(ENCORE_KEY, had); }
   },
 });
