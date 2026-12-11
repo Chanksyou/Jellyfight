@@ -2556,7 +2556,7 @@ export class Run {
     }
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
-    if (!this.dev) this.boss.remember?.(this.bossTime, this.depth);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
+    if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
     this.tpc.fight = null;            // back to the player's own view
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake

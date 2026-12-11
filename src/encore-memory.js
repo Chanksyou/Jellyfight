@@ -12,12 +12,13 @@ export function encoreMemory(store = globalThis.localStorage) {
 const save = (m, store) => { try { store?.setItem(ENCORE_KEY, JSON.stringify(m)); } catch {} };
 // the Encore beaten by jelly type `type` in `secs` s, at Depth `depth`, `gold` if every solo of it was got through
 // without a hit. Its Ticket stub keeps that type's fastest win (its day, time and Depth); a gold win makes it a Gold Stub for good
-export function rememberWin(type, secs, store = globalThis.localStorage, { depth = 0, gold = false, day = new Date().toISOString().slice(0, 10) } = {}) {
+export function rememberWin(type, secs, store = globalThis.localStorage, { depth = 0, gold = false, easy = false, day = new Date().toLocaleDateString('en-CA') } = {}) {
   const m = encoreMemory(store), t = ((m.types ||= {})[type] ||= {});
   m.wins = (m.wins | 0) + 1; t.wins = (t.wins | 0) + 1; t.last = Math.round(secs);
   t.best = Math.min(t.best ?? Infinity, Math.round(secs));
-  if (!t.stub || Math.round(secs) < t.stub.secs) t.stub = { day, secs: Math.round(secs), depth: depth | 0 };
-  if (gold) t.gold = true;
+  // (an Easy mode win counts for the callouts but earns no stub, as it posts no score: the player's local day)
+  if (!easy && (!t.stub || Math.round(secs) < t.stub.secs)) t.stub = { day, secs: Math.round(secs), depth: depth | 0 };
+  if (gold && !easy) t.gold = true;
   save(m, store);
   return m;
 }
