@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v954 fixes a slowdown from the sofa pillows' fabric: the mushroom pillow's seam fix bent 11 other pieces (kitchen, soundbar, candle, pitcher…) at vertices they didn't have, so every frame made twice the garbage and bugs' climb maps took up to 6x longer to build.
+
 v953 plays the Encore's floor waves as written four-bar phrases per stage (a call and answer from the two DJs, the DJs trading a shape back the other way in set 3, the old motifs two at a time in the last song) in place of a random draw, with the same shapes and the same number of waves; a clean bow's spotlight now stays on the jelly to the end.
 
 v952 makes Act 3's bedroom curtains woven linen (fine threads, slubs, see-through gaps), lets each panel bend and sway on its own instead of swinging as one stiff sheet, and stops them passing through the window, its frame or the vanity desk.
