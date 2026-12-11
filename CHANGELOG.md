@@ -2,6 +2,16 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v955 draws the act 3 floor mirror's live picture with about 15 fewer draw calls: furniture the glass can't show is left out of it (the picture is unchanged).
+
+v954 fixes a slowdown from the sofa pillows' fabric: the mushroom pillow's seam fix bent 11 other pieces (kitchen, soundbar, candle, pitcher…) at vertices they didn't have, so every frame made twice the garbage and bugs' climb maps took up to 6x longer to build.
+
+v953 plays the Encore's floor waves as written four-bar phrases per stage (a call and answer from the two DJs, the DJs trading a shape back the other way in set 3, the old motifs two at a time in the last song) in place of a random draw, with the same shapes and the same number of waves; a clean bow's spotlight now stays on the jelly to the end.
+
+v952 makes Act 3's bedroom curtains woven linen (fine threads, slubs, see-through gaps), lets each panel bend and sway on its own instead of swinging as one stiff sheet, and stops them passing through the window, its frame or the vanity desk.
+
+v951 gives each Encore stage its own moment: a title card on the beat (SOUND CHECK, SET 1, SET 2, SET 3, LAST SONG), a beat of blackout, then the floor, panels and arena lights in that stage's colour; the crowd cheers the DJs until the short-out and the jelly after it, and claps along in the last song; the song is muffled behind the force field and sweeps open as it shatters; a solo without a hit is a SHOWSTOPPER, with its spotlight swung onto the jelly and a bigger cheer.
+
 v950 brings the real Mushroom pillow back to act 1's spot on the sofa, growing in after you beat the Mushroom Pillow Elite in act 4; it waits while you stand in its spot, and a new night hides it again for the next Elite.
 
 v949 keeps a killed mosquito at the half size it flies at: its falling body no longer grows back to full size.

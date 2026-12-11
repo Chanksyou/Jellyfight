@@ -252,6 +252,25 @@ for (const act of [1, 4]) story(`dressing/sofa-pillows-are-fabric${act === 4 ? '
   },
 });
 
+// The mushroom pillow's seam mend once edited an index buffer the compressed apartment shares between meshes: other
+// pieces then named vertices they don't have, collision ran on NaN triangles, and every frame made twice the garbage
+story('dressing/every-piece-names-only-its-own-vertices', {
+  about: "Every piece of the apartment (pillows with fabric pictures included) draws and collides only with its own vertices: no index names a vertex past the end of its mesh, so no triangle has a missing corner.",
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, world } = G(), bad = [];
+    const check = (m) => {
+      const g = m.geometry, idx = g?.index;
+      if (!idx || !g.attributes.position) return;
+      const n = g.attributes.position.count;
+      for (let i = 0; i < idx.count; i++) if (idx.getX(i) >= n) { bad.push(`${m.parent?.name || ''}/${m.name}`); return; }
+    };
+    APT.root.traverse((m) => { if (m.isMesh) check(m); });
+    world.colliders.forEach(check);
+    return ok(bad.length === 0, { bad: [...new Set(bad)].slice(0, 10), count: new Set(bad).size });
+  },
+});
+
 // Chan's photos of the coffee table (a West Elm Marcio): a glass top square to a walnut base of side frames and a V trough
 for (const act of [1, 4]) story(`dressing/coffee-table-matches-photo${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s coffee table is the one in Chan's photos: a rounded glass top lying square to the base (as long as the base along x) with a green edge, over a walnut-veneered base (side frames of beam, V board and leg, a V trough between them). It is at most 3,000 triangles in 2 draws, its top is at the old height, the book stack lies on the glass's left end (the jelly can stand on both), and the old baked top, shelf and frame are hidden and not solid.`,

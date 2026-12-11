@@ -246,8 +246,11 @@ function meanLinear(image) {
 // round a cylinder the coordinate jumps from 1 back to 0 at the back: give each triangle that crosses it its own
 // copies of the low vertices, coordinates a whole turn higher (the picture repeats), so nothing smears across it
 function mendSeam(g) {
-  const uv = g.attributes.uv, idx = g.index;
-  if (!idx) return;
+  const uv = g.attributes.uv;
+  if (!g.index) return;
+  // edit a copy: the compressed apartment shares index buffers between meshes, and changing this one in
+  // place pointed the others at vertices they don't have (collision then ran on NaN triangles)
+  const idx = new THREE.BufferAttribute(new Uint32Array(g.index.array), 1);
   const copies = new Map(), add = [], base = g.attributes.position.count;
   for (let t = 0; t < idx.count; t += 3) {
     const u = [0, 1, 2].map((k) => uv.getX(idx.getX(t + k)));
@@ -268,8 +271,7 @@ function mendSeam(g) {
     if (name === 'uv') add.forEach((v, j) => out.setX(base + j, at.getX(v) + 1));
     g.setAttribute(name, out);
   }
-  const big = new Uint32Array(idx.array);
-  g.setIndex(new THREE.BufferAttribute(big, 1));
+  g.setIndex(idx);
 }
 
 // Synchronous fallback for the grain tile if detail-grain.png has not loaded yet: 256 px, every

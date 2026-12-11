@@ -229,8 +229,11 @@ export class StaticBatches {
   // A THREE.Sphere (or null): the pieces in it out of the camera's view are kept (this.kept) for the live floor mirror (mirror.js)
   get keep() { return this._keep; }
   set keep(s) { if (s !== this._keep) { this._keep = s; this.at.pos.x = Infinity; } }   // cull again on the next sync
-  // the kept pieces drawn (on), just for the mirror's picture, or back out (off)
+  // the kept pieces drawn (on), just for the mirror's picture, or back out (off). While on, each batch also culls its
+  // pieces to the mirror's own view (three's per-piece test against the camera it draws for): the main view's pieces
+  // the glass can't show are left out of the picture.
   reveal(on) {
+    for (const { batch } of this.batches) batch.perObjectFrustumCulled = on;
     const k = this.kept;
     for (let i = 0; i < k.length; i += 2) {
       const entry = k[i], p = k[i + 1];
