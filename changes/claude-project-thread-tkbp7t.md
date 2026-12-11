@@ -1,1 +1,0 @@
-frees three things the game held on to: a pushpin that missed now goes back to its pool once it fades, the vents' faded air is no longer drawn while a Boss fight has them off, and Try again after a Vacuum fight frees the shapes and top-plate picture that Vacuum made. Nothing looks, sounds or plays differently.
