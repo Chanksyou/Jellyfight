@@ -37,6 +37,7 @@ function aimAhead(e, c, en, p) {
 }
 const WHIRL_LEAD_MAX = 1.5;
 const LEAD_NEAR = 0.1, SWAP_LEAD = 0.3, JERK_SHARE = 0.2;   // the part of each `jerk` run the bug spends turning
+const FLIT_SNAP = 16, FLIT_ACCEL = 9, _flitV = new THREE.Vector3();   // the flit word: its spring (radians a second), how quickly a mosquito answers each swerve and dart; and the most its speed changes (m/s a second), so a dart eases in
 const STEER_EASE = 8;   // how fast a walking bug's heading follows the floor map's way (per second): no jitter between squares
 // An attack word starts its attack only through go(c): false while c.wait (the attack gap, or on-beat off the beat), and a start
 // or a wait held by the gap is noted for enemies.js (c.start, c.want), so two bugs never start their attacks together
@@ -500,6 +501,49 @@ export const ENEMY_WORDS = {
     }),
   },
 
+  flit: {
+    doc: 'Flies like a mosquito, never still and never stopping dead: it hangs about a spot `distance` m from you and `above` m higher, swerving from side to side round it (`zag` m each way, a new swerve every `swerve` s or so), and every `every` s or so darts to a new spot round you at up to `speed` m/s, easing into and out of each dart. From afar it weaves in the same way.',
+    props: { distance: 0.15, above: 0.05, speed: 0.9, zag: 0.025, swerve: 0.14, every: 0.8 },
+    make: (_, p) => ({
+      fly: true,
+      init(e) { e.flitA = null; e.flitD = p.distance; e.flitH = 0; e.flitT = 0; e.zagT = 0; e.zagSide = 1; e.flitZag = new THREE.Vector3(); },
+      tick(e, c, en) {
+        if (e.flyHeld) return;   // another word is holding it (its bite)
+        const live = c.slow > 0 ? 1 : 0;
+        if (e.flitA === null) e.flitA = Math.atan2(e.pos.x - c.pc.x, e.pos.z - c.pc.z);   // first, the side of you it came from
+        // a dart: a new spot round you, a little nearer or farther, higher or lower; kept out of furniture between you and it
+        if ((e.flitT -= c.dt * live) <= 0) {
+          e.flitT = p.every * (0.5 + Math.random());
+          e.flitA += (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random());
+          const dir = _away.set(Math.sin(e.flitA), 0, Math.cos(e.flitA));
+          const hit = en.world.cast(c.pc, dir, p.distance * 1.3 + e.r);
+          e.flitD = Math.min(p.distance * (0.7 + Math.random() * 0.6), hit ? Math.max(0.04, hit.distance - e.r) : Infinity);
+          e.flitH = (Math.random() - 0.5) * 0.06;
+        }
+        // a swerve: to the other side of its spot, a little up or down, nearer or farther
+        if ((e.zagT -= c.dt * live) <= 0) {
+          e.zagT = p.swerve * (0.6 + Math.random() * 0.8);
+          e.zagSide = -e.zagSide;
+          const k = p.zag * (0.5 + Math.random() * 0.5);
+          e.flitZag.set(Math.cos(e.flitA) * e.zagSide * k, (Math.random() - 0.5) * p.zag * 0.8, -Math.sin(e.flitA) * e.zagSide * k)
+            .addScaledVector(_away.set(Math.sin(e.flitA), 0, Math.cos(e.flitA)), (Math.random() - 0.5) * p.zag * 0.6);
+          if (live) en.zip(e);
+        }
+        // where it wants to be now: the spot follows you; no lower than its body clears your floor, no higher than a little over you
+        const to = _spot.set(c.pc.x + Math.sin(e.flitA) * e.flitD, c.pc.y + p.above + e.flitH, c.pc.z + Math.cos(e.flitA) * e.flitD).add(e.flitZag);
+        to.y = THREE.MathUtils.clamp(to.y, c.foot.y + e.r * 1.05, c.pc.y + p.above + 0.12);
+        to.sub(e.pos);
+        // pulled there by a stiff spring that damps itself, no faster than `speed`, its speed changing no faster than
+        // FLIT_ACCEL: it eases into and out of every dart and swerve, the same at any frame rate
+        const w = FLIT_SNAP, dt = Math.min(c.dt, 0.05), was = _flitV.copy(e.vel);
+        e.vel.addScaledVector(to, w * w * dt).multiplyScalar(Math.exp(-2 * 0.75 * w * dt)).clampLength(0, p.speed * c.slow);
+        e.vel.sub(was).clampLength(0, FLIT_ACCEL * dt).add(was);
+        if (!live) e.vel.set(0, 0, 0);   // frozen or stunned: it stops where it is
+        en.move(e, e.vel, c.dt);
+      },
+    }),
+  },
+
   evade: {
     doc: 'When you hit it, it darts away `distance` m in a random direction at `speed` m/s (breaking off a charge), at most once every `every` s.',
     props: { every: 5, distance: 0.25, speed: 2.2 },
@@ -903,7 +947,7 @@ export const ENEMY_WORDS = {
         if (e.state === 'approach') {
           if (c.dist < p.range && e.biteCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; en.biteWind(e, p.windup); }
         } else if (e.state === 'windup') {
-          if (e.stateT > p.windup * 0.5) e.biteDir.copy(c.toP).normalize();   // tracks you, then locks on
+          if (e.stateT > p.windup * 0.5) { e.biteDir.copy(c.toP); e.biteDir.y += Math.max(0, c.foot.y + e.r * 1.05 - c.pc.y); e.biteDir.normalize(); }   // tracks you (no lower than its body clears your floor, so the floor never stops the dart), then locks on
           else e.faceLock = true;
           e.biteK = 1 - Math.max(0, e.stateT) / p.windup;
           e.vel.copy(e.biteDir).multiplyScalar(-0.12 * live);                // drawing back

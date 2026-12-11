@@ -24,13 +24,13 @@
   ]
  },
  "mosquito": {
-  "frames": 25,
+  "frames": 27,
   "pos": [
-   3208,
-   74,
-   2970
+   3171,
+   56,
+   3038
   ],
-  "yaw": -265,
+  "yaw": 2494,
   "aim": null
  },
  "lanternfly": {

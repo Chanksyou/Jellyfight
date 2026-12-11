@@ -247,11 +247,11 @@ def _rim(img, n, m, rim_col, line=0.55):
 def mustard_velvet(n=512, seed=21):
     """The mustard pillow: crushed velvet, soft sheen and wrinkles, a plain seam edge."""
     rng = np.random.default_rng(seed)
-    shade, pile = _velvet(rng, n, 0.12, 0.3, 0.07)
+    shade, pile = _velvet(rng, n, 0.025, 0.05, 0.0)
     base = np.array([214, 163, 72], float)
     hi = np.array([240, 205, 124], float)
     lit = _smooth(shade + pile, 0.95, 1.5)[..., None]
-    img = base * (shade * (1 + pile))[..., None] + (hi - base) * lit * 0.22
+    img = base * (shade * (1 + pile))[..., None] + (hi - base) * lit * 0.03
     img *= 1 + 0.035 * rng.standard_normal((n, n, 1))   # fine pile
     img = _rim(img, n, 30, base * 0.92, 0.7)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))

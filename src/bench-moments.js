@@ -71,6 +71,13 @@ export const MOMENTS = {
   act3: {
     'bugs + Alligator angry': (c) => { c.K.startCroc(0, { angry: true }); immortal(c); crowd(c, ['dragonfly', 'mantis', 'beetle']); },
     'shark fight': (c) => { c.K.sharkFight(); immortal(c); },
+    // the floor mirror live (mirror.js): the jelly a step in front of it, six bugs round it (under --mirror-crowd, so Medium keeps redrawing)
+    'by the mirror': (c) => {
+      const { K } = c;
+      K.fresh({ elites: false }); K.tp(1.08, 0.05, 10.55, Math.PI); immortal(c);
+      const kinds = ['dragonfly', 'mantis', 'beetle'];
+      for (let i = 0; i < 6; i++) K.spawn(kinds[i % 3], K.near(-0.25 + i * 0.1, 0.12 + (i % 2) * 0.1), { hp: 1e6 });
+    },
   },
   night4: {
     'three bugs + 12 Firefly pools': (c) => {

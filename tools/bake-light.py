@@ -229,7 +229,10 @@ for name in L['sets']:
     px = np.empty(W * H * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(H, W, 4)[::-1]   # Blender's rows start at the bottom
-    pictures[name] = denoise(px[:, :, :3], px[:, :, 3] > 0.5) * float(L.get('exposure', 1))
+    cov = px[:, :, 3] > 0.5
+    # the fine noise first, then a wider pass for the soft grey clouds it leaves on a dim wall (10-20 cm: the
+    # wall under act 2's hallway mirror, Chan, Dec 10); shadow edges (over 35% apart) still hold
+    pictures[name] = denoise(denoise(px[:, :, :3], cov), cov, radius=6) * float(L.get('exposure', 1))
     if grid_img:
         gx = np.empty(GW * GH * 4, dtype=np.float32)
         grid_img.pixels.foreach_get(gx)

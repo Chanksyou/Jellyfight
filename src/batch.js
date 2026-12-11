@@ -61,6 +61,7 @@ export class Batcher {
     this.drawn = 0;              // instances drawn last sync (for the debug readout)
     this.whole = [];             // roots whose every visible part this sync gathered: nothing under them draws itself (park)
     this.pure = true;
+    this.keep = null;            // a THREE.Sphere whose roots stay drawn out of the camera's view (the live floor mirror sees them: mirror.js)
     this._visit = (o) => this.collect(o);
   }
 
@@ -133,7 +134,7 @@ export class Batcher {
         if (cr > 0) {
           _sphere.center.setFromMatrixPosition(root.matrixWorld);
           _sphere.radius = cr;
-          if (!_frustum.intersectsSphere(_sphere)) continue;
+          if (!_frustum.intersectsSphere(_sphere) && !this.keep?.intersectsSphere(_sphere)) continue;
         } else if (root.isMesh && !root.userData.noCull) {
           const geo = root.geometry;
           if (geo) {
@@ -144,7 +145,7 @@ export class Batcher {
               const s = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
               _sphere.center.copy(bs.center).applyMatrix4(root.matrixWorld);
               _sphere.radius = bs.radius * s * 1.25;
-              if (!_frustum.intersectsSphere(_sphere)) {
+              if (!_frustum.intersectsSphere(_sphere) && !this.keep?.intersectsSphere(_sphere)) {
                 if (root.layers.mask !== 1 << HIDDEN) root.layers.set(HIDDEN);
                 continue;
               }
