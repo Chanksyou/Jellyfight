@@ -449,6 +449,10 @@ export class Graphics {
     this.shimmer = null;
     if (this.composer) {
       this.composer.passes.forEach((p) => p.dispose?.());
+      // N8AO (vendor) has no dispose(): its own buffers and noise picture, ~26 MB a visit to High on a phone
+      // (not its materials: their shaders stay built for the next visit)
+      if (this.ao) for (const v of Object.values(this.ao)) if (v?.isWebGLRenderTarget || v?.isTexture) v.dispose();
+      this.ao = null;
       this.composer.renderTarget1.dispose();
       this.composer.renderTarget2.dispose();
       this.composer = null;

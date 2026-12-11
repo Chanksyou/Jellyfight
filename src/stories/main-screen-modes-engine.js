@@ -1042,6 +1042,25 @@ story('engine/reversed-depth', {
     return ok(good, { can, reversed: caps.reversedDepthBuffer, log: caps.logarithmicDepthBuffer, near: APT.camera.near, mode });
   },
 });
+story('engine/graphics-switches-leave-nothing-on-the-gpu', {
+  about: 'Switching graphics Low, High, Medium over and over frees each visit to High\'s ambient-occlusion buffers (N8AO has no dispose of its own): five more rounds hold as many textures on the GPU as one, and build no new shaders.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { APT, gfx, GAME } = G(), info = APT.renderer.info, was = gfx.choice;
+    await loadN8AO();
+    const round = async () => {
+      for (const q of ['low', 'high', 'medium']) { gfx.setQuality(q); await gfx.ready; for (let k = 0; k < 3; k++) { GAME.step(1 / 60); GAME.render(); } }
+      return { textures: info.memory.textures, shaders: info.programs.length };
+    };
+    try {
+      await round();   // (once first: what only the first visit builds is out of the count)
+      const one = await round();
+      for (let i = 0; i < 4; i++) await round();
+      const six = await round();
+      return ok(six.textures <= one.textures && six.shaders <= one.shaders, { one, six });
+    } finally { gfx.setQuality(was); await gfx.ready; }
+  },
+});
 story('hud/minimap-turns-with-the-camera', {
   about: 'The minimap is centred on the jelly and turned so up is where the camera looks: a treasure just ahead of the camera shows straight up from the middle at any heading, and one far away waits on the rim in its direction. The health and XP bars are big enough to read at a glance.',
   setup() { fresh({ elites: false }); tp(2.4, 0.05, 2.2, 0); },
