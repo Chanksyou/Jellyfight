@@ -23,7 +23,7 @@ import { EncorePyro } from '../encore-pyro.js';
 import { bus, PLAYER } from '../events.js';
 import { sfx } from '../sfx.js';
 import { EncoreHints, ENCORE_HINTS, ENCORE_HINTS_KEY } from '../first-run.js';
-import { story, ok, V, encoreFight, step, stub, G } from './kit.js';
+import { story, ok, V, encoreFight, step, stub, G, record } from './kit.js';
 
 const N = ENCORE.tiles, S = ENCORE.tileSize, BOSS = ENCORE.bossSpace;
 const BPM = TRACKS.encore.bpm, DT = 1 / 60;   // the floor plays to the Encore's track
@@ -555,7 +555,7 @@ story('encore/the-set-list-lays-out-its-waves-and-lasers-as-recorded', {
 });
 
 story('encore/the-set-list-adds-each-stages-attacks-bar-by-bar', {
-  about: 'Whatever stage a bar is laid out in decides what it holds: the warm-up only waves, one at a time (no lasers, no doubling at a drop); from set 1 a laser on every wave; disco ball visits only in set 2, every 8 bars halfway between solo slots; and from the end of the warm-up a solo slot every 16 bars, on a bar line, silver and gold in turn in sets 1 and 2, then silver, gold and a duet in set 3, the turn carrying on from stage to stage.',
+  about: 'Whatever stage a bar is laid out in decides what it holds: the warm-up only waves, one at a time (no lasers, no doubling at a drop); from set 1 a laser on every wave; disco ball visits only in set 2, every 8 bars from 4 bars into it (halfway between its slots); sets 1, 2 and 3 open on their set-piece (silver, gold, the duet) on their first bar, then a solo slot every 16 bars, on a bar line, silver and gold in turn in sets 1 and 2, then silver, gold and a duet in set 3, the turn carrying on from stage to stage.',
   setup() {},
   play() {
     // the stage by beat (a stand-in for the Encore's Health)
@@ -568,23 +568,28 @@ story('encore/the-set-list-adds-each-stages-attacks-bar-by-bar', {
     const o = set.origin;
     const warm = f.casts.filter((c) => c.at < o), single = warm.length > 0 && new Set(warm.map((c) => c.at)).size === warm.length;
     const noLasers = shots.every((at) => at >= o) && shots.length > 100 && f.casts.filter((c) => c.at >= o).every((c) => shots.includes(c.at));
-    const disco = visits.length > 3 && visits.every((at) => stageAt(at) === 'set2' && (at - o) % 32 === 16);
-    const want = []; let last = null;
-    for (let at = o + 64; at <= 900; at += 64) { const kinds = { set1: ['silver', 'gold'], set2: ['silver', 'gold'], set3: ['silver', 'gold', 'duet'] }[stageAt(at)]; last = kinds[(kinds.indexOf(last) + 1) % kinds.length]; want.push(`${last}@${at}`); }
-    const solos = slots.join() === want.join() && slots.some((x) => x.startsWith('duet'));
+    const disco = visits.length > 3 && visits.every((at) => stageAt(at) === 'set2' && (at - 300) % 32 === 16);
+    const want = [], opens = { set1: 'silver', set2: 'gold', set3: 'duet' };
+    let last = null, was = null, next = 0, open = null;
+    for (let at = o; at <= 900; at += 4) {
+      const st = stageAt(at), kinds = { set1: ['silver', 'gold'], set2: ['silver', 'gold'], set3: ['silver', 'gold', 'duet'] }[st];
+      if (st !== was) { was = st; open = opens[st]; next = at; }
+      if (at >= next) { last = open ?? kinds[(kinds.indexOf(last) + 1) % kinds.length]; open = null; want.push(`${last}@${at}`); next = at + 64; }
+    }
+    const solos = slots.join() === want.join() && slots[0] === 'silver@40' && slots.includes('gold@300') && slots.includes('duet@600');
     return ok(o === 40 && single && noLasers && disco && solos, { origin: o, single, noLasers, disco, visits: visits.slice(0, 6), solos, slots: slots.slice(0, 8) });
   },
 });
 
 story('encore/the-first-two-solos-come-in-set-1-with-the-real-set-list-numbers', { act: 4, scene: 2,
-  about: 'With the numbers in bosses.kdl a fight that never leaves set 1 sees the silver solo 4 bars after the warm-up and the gold solo 12 bars later, so a quick kill still shows both.',
+  about: 'With the numbers in bosses.kdl a fight that never leaves set 1 opens on the silver solo as the warm-up ends and sees the gold solo 12 bars later, so a quick kill still shows both.',
   setup() {},
   play() {
     const K = encoreFight({ hurt: false }).def.skills.set ?? {}, slots = [];
     let now = 0;
-    const set = new SetList(recorder(), 0, { random: lcg(7), stage: () => (now + 6 < 32 ? 'warmup' : 'set1'), first: K.first, solo: K.solo, slot: (kind, at) => { slots.push(`${kind}@${(at - set.origin) / 4}`); } });
+    const set = new SetList(recorder(), 0, { random: lcg(7), stage: () => (now + 6 < 32 ? 'warmup' : 'set1'), solo: K.solo, slot: (kind, at) => { slots.push(`${kind}@${(at - set.origin) / 4}`); } });
     for (now = -6; now <= 400; now += 0.25) set.update(now);
-    return ok(slots.slice(0, 2).join() === 'silver@4,gold@16', { slots: slots.slice(0, 4), K });
+    return ok(slots.slice(0, 2).join() === 'silver@0,gold@12', { slots: slots.slice(0, 4), K });
   },
 });
 
@@ -609,15 +614,15 @@ const counting = (B) => {
   return n;
 };
 fight('fight-stages-follow-its-health-not-the-clock', {
-  about: 'The Encore\'s stage comes from its Health, not the time: behind its opening force field it warms up with waves only (no lasers); then set 1 adds lasers; however long set 1 plays, its disco ball never visits, and a visit is booked within 12 bars of it reaching 75% (set 2). 50% is set 3 and 25% the last song.',
+  about: 'The Encore\'s stage comes from its Health, not the time: behind its opening force field it warms up with waves only (no lasers); then set 1 adds lasers; however long set 1 plays, its disco ball never visits, and a visit is booked within 6 bars of it reaching 75% (set 2). 50% is set 3 and 25% the last song.',
   setup() {},
   play() {
     const B = encoreFight({ guard: true, hurt: false });
     stub(B, 'song', { beat: () => null });
     const n = counting(B);
-    step(60 * 8);
+    step(60 * 6);
     const warm = B.stage === 'warmup' && n.floor >= 1 && n.laser === 0;
-    step(60 * 9, () => !B.opening); step(60 * 4);
+    step(60 * 9, () => !B.opening); step(60 * 24, () => n.laser > 0);   // (the lasers rest through set 1's opening solo)
     const set1 = B.stage === 'set1' && n.laser > 0;
     B.clock += 400; step(60 * 16);                                // a long set 1, far past where the old timer dropped the ball
     const noDisco = B.disco.visitAt == null && B.stage === 'set1';
@@ -627,6 +632,43 @@ fight('fight-stages-follow-its-health-not-the-clock', {
     const gates = [[0.76, 'set1'], [0.5, 'set3'], [0.26, 'set3'], [0.25, 'last'], [0.1, 'last']].map(([f, want]) => { B.hp = B.maxHp * f; return B.stage === want; });
     const kdl = B.def.skills.stages?.set2 === 0.75 && B.def.skills.stages?.set3 === 0.5 && B.def.skills.stages?.last === 0.25 && B.def.skills.set?.solo === 12 && B.def.skills.set?.disco === 12;
     return ok(kdl && warm && set1 && noDisco && set2 && booked && gates.every(Boolean), { kdl, warm, set1, noDisco, set2, booked, visit: B.disco.visitAt, beat: B.beat, gates, n });
+  },
+});
+
+fight('each-stage-opens-on-its-set-piece-and-holds-its-health-till-the-bow', {
+  about: 'Set 1 opens on the silver solo as the warm-up ends. A hit that would take the Encore past 75% stops its Health just above the line: the rest is banked, shown as a gold run on the Boss bar, and lands as one burst as the silver DJ bows. A burst that goes past 50% too is held again at that line (set 2 is never skipped, and the booth only shorts out once set 2\'s gold solo bows); set 2 opens on the gold solo.',
+  setup() {},
+  play() {
+    const B = encoreFight({ opens: true, hurt: false }), bars = record('boss_health');
+    stub(B, 'song', { beat: () => null }); stub(B, 'hurtPlayer', () => {});
+    step(60 * 3, () => B.solo);
+    const opener = B.solo?.who === 'silver' && B.stage === 'set1';
+    step(60 * 4, () => B.beat >= B.solo.at + 0.5);                   // into the solo (hits halved)
+    B.damage(B.maxHp * 1.6); step(2);
+    const line = B.maxHp * 0.75 + 1, held = B.hp === line && B.hold?.banked > 0 && B.stage === 'set1';
+    const banked = (bars.at(-1)?.banked ?? 0) > 0 && /scaleX\(0\.[1-9]/.test(G().hud.$('.boss .bar > b').style.transform);
+    const want = B.hold?.banked;
+    step(60 * 20, () => B.solo?.exhaled); step(2);
+    const landed = B.stage === 'set2' && B.hp === B.maxHp * 0.5 + 1 && Math.abs(B.hold?.banked - (want - (line - B.maxHp * 0.5 - 1))) < 1 && !B.cut;
+    step(60 * 30, () => B.solo?.who === 'gold');
+    const gold = B.solo?.who === 'gold' && B.stage === 'set2';
+    return ok(opener && held && banked && landed && gold, { opener, held, banked, landed, gold, hp: Math.round(B.hp), bank: Math.round(B.hold?.banked ?? 0), stage: B.stage });
+  },
+});
+
+fight('a-clean-bow-takes-a-quarter-more', {
+  about: 'A bow after a solo that never hit the jelly takes 1.25x (bosses.kdl solo `bonus`); a bow after a hit landed takes 1x, as does the song\'s breakdown bow.',
+  setup() {},
+  play() {
+    const B = encoreFight({ hurt: false });
+    const K = B.def.skills.solo, hit = () => { const was = B.hp; B.damage(100); return Math.round(was - B.hp); };
+    B.solo = { who: 'silver', at: -100, end: -90, bowing: true, clean: true, bowEnd: 1e9 }; stub(B, 'soloStep', () => {});
+    Object.defineProperty(B, 'exposed', { get: () => true, configurable: true });   // (bowing, as the bow's beats would say)
+    const clean = hit();
+    B.solo.clean = false; const hurt = hit();
+    B.solo = null; const breakdown = hit();
+    delete B.exposed;
+    return ok(K.bonus === 1.25 && clean === 125 && hurt === 100 && breakdown === 100, { bonus: K.bonus, clean, hurt, breakdown });
   },
 });
 
@@ -999,6 +1041,8 @@ fight('dj-rig-each-dj-vaults-to-a-point-and-back', {
   setup() {},
   play() {
     const B = encoreFight({ hurt: false }), M = B.arenaView.boss, { APT, GAME } = G();
+    stub(B, 'slot', () => false);                                   // (only the moves played here: no solo of the set list's)
+    B.stopActs(1e-3); step(5);                                       // (both DJs home, whatever the last fight in this arena left out)
     GAME.compile();
     const programs = APT.renderer.info.programs.length, res = {};
     for (const [who, to] of [['silver', [-0.3, 0, 0.1]], ['gold', [0.36, 0, -0.06]]]) {
@@ -1202,7 +1246,7 @@ story('bosses/bad-night-encore', {
   },
 });
 fight('solo-and-its-bow-exposed-2-bars-after-a-hit-4-after-a-clean-solo', {
-  about: 'A solo starts on its bar and lasts 4 bars, the spotlight on the soloing DJ (crouched to vault out to the floor 2 beats before it) and six records thrown from the second bar, one every 2 beats, each flung a beat before it lands (his wind-up leading to it); hits do 0.5x during the solo. Then he bows: the boss bar reads EXPOSED and hits do regular damage (1x), for 2 bars if a hit reached the jelly during his solo, 4 if none did; after, hits still do 1x.',
+  about: 'A solo starts on its bar and lasts 4 bars, the spotlight on the soloing DJ (crouched to vault out to the floor 2 beats before it) and six records thrown from the second bar, one every 2 beats, each flung a beat before it lands (his wind-up leading to it); hits do 0.5x during the solo. Then he bows: the boss bar reads EXPOSED and hits do regular damage (1x), for 2 bars if a hit reached the jelly during his solo; 4 bars at 1.25x (bosses.kdl solo `bonus`) if none did; after, hits do 1x.',
   setup() {},
   play() {
     const { B, go, slot } = soloFight(), { hud } = G();
@@ -1222,8 +1266,8 @@ fight('solo-and-its-bow-exposed-2-bars-after-a-hit-4-after-a-clean-solo', {
       return { lands, throwing, lit, inSolo, bowed, bar, bowing, late, after, barAfter, solo: B.solo, spot: B.spots.silver.visible };
     };
     const hurt = run1(40, true), clean = run1(80, false);
-    const good = (r, at) => r.lands === [4, 6, 8, 10, 12, 14].map((b) => at + b).join() && r.throwing && r.lit && r.inSolo === 50 && r.bowed === 100 && r.bar && r.bowing && r.late === 100 && r.after === 100 && r.barAfter && !r.solo && !r.spot;
-    return ok(good(hurt, 40) && good(clean, 80), { hurt, clean });
+    const good = (r, at, bow) => r.lands === [4, 6, 8, 10, 12, 14].map((b) => at + b).join() && r.throwing && r.lit && r.inSolo === 50 && r.bowed === bow && r.bar && r.bowing && r.late === bow && r.after === 100 && r.barAfter && !r.solo && !r.spot;
+    return ok(good(hurt, 40, 100) && good(clean, 80, 125), { hurt, clean });
   },
 });
 
@@ -1570,7 +1614,7 @@ story('encore/the-duet-rests-the-floor-and-comes-only-below-half', {
 });
 
 fight('the-duet-throws-three-records-rolls-the-wall-and-both-djs-bow', {
-  about: 'Below half Health a duet slot plays the Wall of sound on the floor: both DJs lit, both out on the floor for its first bar, then the silver DJ throws three records that land a bar apart on the bar lines of bars 2 to 4, at least 20 cm from each other even with the jelly standing still (and in a corner); all three stand as the 8-beat Warning starts, both DJs throw their hands up and the disco ball rests; the wall rolls on the bar line as the 5th bar ends (both DJs push it out on that beat, hits still 0.5x and the boss bar still DUET) and reaches a jelly out in the open; then both DJs bow and the Encore looks EXPOSED from the bow to its end (hits do regular 1x damage), and everything is gone after.',
+  about: 'Below half Health a duet slot plays the Wall of sound on the floor: both DJs lit, both out on the floor for its first bar, then the silver DJ throws three records that land a bar apart on the bar lines of bars 2 to 4, at least 20 cm from each other even with the jelly standing still (and in a corner); all three stand as the 8-beat Warning starts, both DJs throw their hands up and the disco ball rests; the wall rolls on the bar line as the 5th bar ends (both DJs push it out on that beat, hits still 0.5x and the boss bar still DUET) and reaches a jelly out in the open; then both DJs bow and the Encore looks EXPOSED from the bow to its end (hits do 1.25x after a duet that never hit the jelly), and everything is gone after.',
   setup() {},
   play() {
     const out = {};
@@ -1593,11 +1637,11 @@ fight('the-duet-throws-three-records-rolls-the-wall-and-both-djs-bow', {
       go(59.8); const before = hit();
       go(60.2); const push = M.rigs.silver.at === 60 && M.rigs.gold.at === 60, rolling = hit(), pushTag = B.tag;   // (pushing the wall out is not a bow: EXPOSED from the bow)
       go(62.2);
-      const bowed = M.rigs.silver.at === 62 && M.rigs.gold.at === 62 && B.exposed && hit() === 100;
+      const bowed = M.rigs.silver.at === 62 && M.rigs.gold.at === 62 && B.exposed && hit() === 125;
       const wallHit = hurt.filter((h) => h.wall);
       go(67.8); const late = hit();
       go(68.3); const after = hit(), clear = !B.solo && !B.records.casts.length && !B.wall.w && !B.spots.silver.visible && !B.disco.quiet(68.3) && !M.out('silver') && !M.out('gold');
-      out[k] = { ok: before === 50 && rolling === 50 && pushTag === 'DUET' && lands === '44,48,52' && warn === 8 && bar && lit && apart.filter((x) => x > 0.2 - 1e-6).length >= (spot ? 2 : 3) && standing && hands && disco && push && wallHit.length === 1 && wallHit[0].dmg === 6 && wallHit[0].beat > 60 && wallHit[0].beat < 62 && bowed && late === 100 && after === 100 && clear,
+      out[k] = { ok: before === 50 && rolling === 50 && pushTag === 'DUET' && lands === '44,48,52' && warn === 8 && bar && lit && apart.filter((x) => x > 0.2 - 1e-6).length >= (spot ? 2 : 3) && standing && hands && disco && push && wallHit.length === 1 && wallHit[0].dmg === 6 && wallHit[0].beat > 60 && wallHit[0].beat < 62 && bowed && late === 125 && after === 100 && clear,
         before, rolling, pushTag, lands, warn, bar, lit, apart, standing, hands, disco, push, wallHit, bowed, late, after, clear };
     }
     return ok(Object.values(out).every((r) => r.ok), out);
@@ -1913,7 +1957,7 @@ fight('no-dj-leaves-the-booth-while-its-force-field-is-up', {
 });
 
 fight('a-dj-on-the-floor-is-the-target-and-the-booth-cant-be-hit', {
-  about: 'From his take-off till he lands home, the Encore\'s one target is the silver DJ: it sits on his chest with his own radius, wherever he is (in the air too), so the jelly\'s attacks pick and hit him and the booth is out of reach. A hit does 0.5x in his solo (he flinches, the booth doesn\'t flash) and regular 1x in his bow while still looking EXPOSED; EXPOSED ends as he lands home, and the target is back in front of the booth.',
+  about: 'From his take-off till he lands home, the Encore\'s one target is the silver DJ: it sits on his chest with his own radius, wherever he is (in the air too), so the jelly\'s attacks pick and hit him and the booth is out of reach. A hit does 0.5x in his solo (he flinches, the booth doesn\'t flash) and 1.25x in his bow after a solo that never hit the jelly, looking EXPOSED; EXPOSED ends as he lands home, and the target is back in front of the booth.',
   setup() {},
   play() {
     const { B, go, slot } = soloFight(), M = B.arenaView.boss, r = M.rigs.silver, F = FL(), booth = B.position.clone(), proxy = G().enemies.list.find((e) => e.proxy === B);
@@ -1931,7 +1975,7 @@ fight('a-dj-on-the-floor-is-the-target-and-the-booth-cant-be-hit', {
     go(200, () => { if (B.exposed) lastExposed = B.beat; if (!M.out('silver')) { home = B.beat; return true; } });
     go(home + 0.2); const after = hit(), back = B.position.distanceTo(booth) < 1e-6 && B.r === 0.14;
     const res = { inAir: +inAir.toFixed(5), on, boothAway, solo, flinch, bow, exposed, home, lastExposed, after, back };
-    return ok(inAir < 1e-6 && on && boothAway && solo === 50 && flinch && bow === 100 && exposed && lastExposed < home && home - lastExposed < 0.1 && after === 100 && back, res);
+    return ok(inAir < 1e-6 && on && boothAway && solo === 50 && flinch && bow === 125 && exposed && lastExposed < home && home - lastExposed < 0.1 && after === 100 && back, res);
   },
 });
 
@@ -2382,7 +2426,7 @@ fight('the-gold-dj-goes-home-when-the-encore-shorts-out-mid-solo', {
 });
 
 fight('solos-and-duet-halve-damage-and-bows-take-regular-damage', {
-  about: 'During all three floor acts (silver solo, gold solo, and the duet), the Encore takes 50% reduced damage; when they bow, the boss bar still looks EXPOSED while hits deal regular 1x damage, and hits between acts deal 1x.',
+  about: 'During all three floor acts (silver solo, gold solo, and the duet), the Encore takes 50% reduced damage; when they bow after a solo that never hit the jelly, the boss bar looks EXPOSED and hits deal 1.25x (bosses.kdl solo `bonus`), and hits between acts deal 1x.',
   setup() {},
   play() {
     const out = {};
@@ -2398,7 +2442,7 @@ fight('solos-and-duet-halve-damage-and-bows-take-regular-damage', {
       const bow = hit(), exposed = B.exposed && hud.$('.boss').classList.contains('exposed') && /EXPOSED/.test(hud.$('.boss .nm').textContent);
       go(80, () => !B.solo);
       const after = hit();
-      out[kind] = { before, during, bow, exposed, after, ok: before === 100 && during === 50 && bow === 100 && exposed && after === 100 };
+      out[kind] = { before, during, bow, exposed, after, ok: before === 100 && during === 50 && bow === 125 && exposed && after === 100 };
     }
     return ok(Object.values(out).every((r) => r.ok), out);
   },

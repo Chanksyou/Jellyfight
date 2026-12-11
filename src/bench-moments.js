@@ -99,8 +99,9 @@ export const MOMENTS = {
     },
   },
   arena: {
-    'Encore disco': (c) => { c.K.encoreFight({ beat: 126 }); immortal(c); },
-    'Encore drop (two waves + lasers)': (c) => { c.K.encoreFight({ beat: 96 }); immortal(c); },
+    // (no solo: a set opens on one at once now, and its lasers rest through it; these moments measure the set itself)
+    'Encore disco': (c) => { c.K.stub(c.K.encoreFight({ beat: 126 }), 'slot', () => false); immortal(c); },
+    'Encore drop (two waves + lasers)': (c) => { c.K.stub(c.K.encoreFight({ beat: 96 }), 'slot', () => false); immortal(c); },
   },
 };
 export const busiest = (page) => Object.keys(MOMENTS[page]).find((n) => n !== 'quiet room');

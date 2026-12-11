@@ -57,6 +57,9 @@ import { encoreMemory, rememberWin, rememberSaid, callouts, clock } from './enco
 
 // what it does, for the attack audit (src/stories/kit.js EVERY_ATTACK)
 export const ATTACKS = { calm: ['floor', 'laser', 'disco', 'contact', 'records', 'pyro', 'wall'], angry: [] };
+// the set-piece each stage opens with, at once (SetList), and the next stage's gate in bosses.kdl `stages`: while
+// that set-piece plays its Health holds just above the gate (Encore.hold)
+export const OPENERS = { set1: 'silver', set2: 'gold', set3: 'duet' }, NEXT_GATE = { set1: 'set2', set2: 'set3', set3: 'last' };
 const DJS = ['silver', 'gold'], WING = { silver: 'leftWing', gold: 'rightWing', duet: 'all' }, SOLOISTS = { silver: ['silver'], gold: ['gold'], duet: DJS };
 // each DJ's solo attack: books what he plays from bar line `at`
 const SOLO_ATTACKS = {
@@ -192,7 +195,7 @@ export class Encore {
     this.field = forceField(A.boss); A.root.add(this.field); this.fieldScale = this.field.scale.clone(); this.fieldBounce = 0;
     this.booth = boothBox(A.boss);
     this.broken = false; this.cut = null; this.hurtT = 0; this.sparkT = 0; this.home = A.boss.root.position.clone();
-    this.boothSquash = 0; this.boothSquashV = 0; this.boothJoltX = 0; this.boothJoltZ = 0; this.lastStage = null;
+    this.boothSquash = 0; this.boothSquashV = 0; this.boothJoltX = 0; this.boothJoltZ = 0; this.lastStage = null; this.hold = null; this.opens = OPENERS;
     this.look = 'warmup'; this.moment = null; this.dodged = 0; this.floorLook = null;
     this.sparks = new Sparks(A.root);
     // what it remembers (encore-memory.js): this fight's two marquee callouts, the opening's and the first bow's
@@ -237,6 +240,7 @@ export class Encore {
     // `marks` where each stands, `mark` the middle of them
     if (marks) Object.assign(this.solo, { marks, mark: marks.mid, off: Math.min(at - 0.25, Math.max(at - air, this.beat ?? -Infinity)) });
     SOLO_ATTACKS[kind].call(this, at, this.solo);
+    if (this.hold?.who === kind && !this.hold.solo) this.hold.solo = this.solo;   // (the stage's set-piece: its Health holds till this bows)
     return true;
   }
   // who solos in the bar from beat `at` (the set list's question: the lasers rest, the other DJ plays a wave every 8 beats)
@@ -276,11 +280,40 @@ export class Encore {
   // the first DJ landing on the floor, the first duet record standing before its wall
   announce() {
     const st = this.stage;
-    if (this.lastStage !== st && this.beat !== null) this.stageMoment(st, this.lastStage);
+    if (this.lastStage !== st && this.beat !== null) { this.stageMoment(st, this.lastStage); if (this.hold?.st !== st) this.holdFor(st); }
     this.lastStage = st;
     const S = this.solo, b = this.beat;
     const id = this.exposed && S?.bowing ? 'bow' : S?.mark && b !== null && b >= S.at && this.outDj() && !this.hints.seen.has('floor') ? 'floor' : S?.who === 'duet' && this.records.casts.some((c) => c.state === 'stand') ? 'cover' : null, text = id && this.hints.take(id);
     if (text) bus.emit('toast', { text, ms: 3600 });
+  }
+  // The banked Health hold: a stage that opens on a set-piece (OPENERS) keeps its Health a hair above the next
+  // gate till that set-piece's bow, so a quick jelly can't skip it. Damage past the gate is banked (the Boss bar
+  // shows it growing) and lands as one burst on the bow (releaseHold)
+  holdFor(st) {
+    const gate = this.def.skills.stages?.[NEXT_GATE[st]];
+    this.hold = this.opens[st] && gate != null ? { st, who: this.opens[st], floor: gate * this.maxHp + 1, banked: 0, solo: null } : null;
+  }
+  // the hold's set-piece bowed (or was cut short): the banked damage lands at once, a big number and the exposed hit sound;
+  // past the next gate too, the next stage holds what's left
+  releaseHold() {
+    const H = this.hold;
+    if (!H) return;
+    this.hold = null;
+    if (!(H.banked > 0)) return;
+    this.hp -= H.banked;
+    this.fx.number(this.center().setY(this.holder.position.y + 0.14), Math.round(H.banked), LOOK.color('encore-banked', '#ffd46c'), 22);
+    sfx.encoreExposedHit?.(); this.flash = 1;
+    if (this.hp > 0 && this.stage !== H.st) {                       // (the next stage holds too, what went past its gate banked: none is skipped)
+      this.holdFor(NEXT_GATE[H.st]);
+      const N = this.hold;
+      if (N && this.hp < N.floor) { N.banked = N.floor - this.hp; this.hp = N.floor; }
+    }
+    this.landed();
+  }
+  // after Health went down: beaten at 0, the booth shorts out at its meltdown line
+  landed() {
+    if (this.hp <= 0) this.beaten();
+    else if (!this.broken && this.hp <= this.maxHp * (this.def.skills.meltdown?.at ?? 0.5)) this.meltdown();
   }
   // A new stage (and the fight opening): on the next beat its title card shows (CARDS), both DJs throw
   // their hands up (unless one is out soloing), and the floor and panels black out for that beat, then
@@ -378,6 +411,7 @@ export class Encore {
     // a clean solo (no hit reached the jelly) is a showstopper: its card, the crowd's big cheer, and (floorFollow) the spotlight swings to the jelly
     if (S.bowing && !S.exhaled && beat >= (S.bowAt ?? S.end)) {
       S.exhaled = true;
+      if (this.hold?.solo === S) this.hold.due = true;                // (the stage's set-piece bows: its banked damage lands, after this step)
       // (the first bow of the fight also carries its second callout)
       const marquee = this.bowed ? null : this.callouts[1];
       this.bowed = true; this.solosDone++; if (S.clean) this.solosClean++;
@@ -496,6 +530,7 @@ export class Encore {
     this.records.keep = null;
     if (S.lit) { this.arenaView.boss.setLighting(WING[S.who], 0, 0); this.floor.lit = true; }
     this.solo = null;
+    if (this.hold?.solo === S) this.releaseHold();                   // (cut short before its bow: it lands now)
   }
   // stop the DJs' acts: no solo, no records, no move (the short-out, its defeat, a song rewind); a DJ
   // out on the floor goes home in `hop` s on the clock (a trip out not yet begun is called off)
@@ -535,9 +570,11 @@ export class Encore {
     }   // it bounces off the force field
     const exposed = this.exposed, S = this.solo, b = this.beat;
     const performing = !exposed && S && S.wall?.state !== 'off' && b !== null && b >= S.at && b < (S.bowAt ?? S.end);
-    if (exposed) { amount *= this.def.skills.solo?.exposed ?? 1; sfx.encoreExposedHit?.(); this.crowdFor(true); }   // bowing: looks exposed, regular damage
+    if (exposed) { amount *= (this.def.skills.solo?.exposed ?? 1) * (S?.clean && S.bowing ? this.def.skills.solo?.bonus ?? 1 : 1); sfx.encoreExposedHit?.(); this.crowdFor(true); }   // bowing: looks exposed, regular damage (more after a clean solo)
     else if (performing) amount *= this.def.skills.solo?.damage ?? 0.5;                       // solo or duet: 50% damage reduction
+    const H = this.hold, before = this.hp;
     this.hp -= amount;
+    if (H && before >= H.floor && this.hp < H.floor) { H.banked += H.floor - this.hp; this.hp = H.floor; }   // (held at the gate: the rest is banked)
     this.fx.number(this.center().setY(this.holder.position.y + 0.1), amount, color, exposed ? 19 : 16, feedback);
     const outs = this.outDjs(), out = outs[0] ?? null, mult = exposed ? 1.55 : 1;
     this.flinchSide = -this.flinchSide;
@@ -563,8 +600,7 @@ export class Encore {
         this.floor.react(nearer, 'flinch', this.beat + 0.15);
       }
     }
-    if (this.hp <= 0) this.beaten();
-    else if (!this.broken && this.hp <= this.maxHp * (this.def.skills.meltdown?.at ?? 0.5)) this.meltdown();
+    this.landed();
   }
   // Half Health: the booth shorts out. Its set stops for the cut scene, then plays on, broken
   meltdown() {
@@ -700,7 +736,7 @@ export class Encore {
       // the last song: dawn creeps into the arena's lights as its Health runs out (look.css --encore-dawn)
       if (look && this.look === 'last') { const d = THREE.MathUtils.clamp(1 - this.hp / (this.maxHp * (this.def.skills.stages?.last ?? 0.25)), 0, 1); this.arenaView.setTint?.(_dawn.copy(look.color).lerp(DAWN, d), look.tint + (DAWN_K - look.tint) * d); }
       this.set ||= new SetList(this.floor, Math.ceil(beat / 4) * 4 + (this.broken ? 0 : 4), { quiet: (b) => this.quiet(b), drop: (b) => !!this.song?.drop?.(b), target: () => [player.position.x, player.position.z],
-        lasers: this.lasers, disco: this.disco, stage: () => this.stage, slot: (kind, at) => this.slot(kind, at), soloing: (at) => this.soloing(at), solo: S.solo, first: S.first, soloLast: S.last, discoEvery: S.disco, waveBars: S.wave, turn: this.soloTurn, phrases: this.def.phrases });
+        lasers: this.lasers, disco: this.disco, stage: () => this.stage, slot: (kind, at) => this.slot(kind, at), soloing: (at) => this.soloing(at), solo: S.solo, soloLast: S.last, discoEvery: S.disco, waveBars: S.wave, turn: this.soloTurn, phrases: this.def.phrases, opener: (st) => this.opens[st] });
       this.set.update(beat);
       this.floor.update(beat, player);
       this.lasers.update(beat, player);
@@ -714,6 +750,7 @@ export class Encore {
       this.wall.update(beat, player);
       this.shove.x += this.records.pushX; this.shove.z += this.records.pushZ;
       this.soloStep(beat);
+      if (this.hold?.due) this.releaseHold();
       this.announce();
       // the last song: the crowd claps on the backbeat (beats 2 and 4), on time or not at all
       const k = Math.floor(beat);
@@ -787,7 +824,7 @@ export class Encore {
     const beatPulse = beat !== null ? 0.88 + 0.12 * Math.cos(beat * Math.PI * 2) : 0.88 + 0.12 * Math.sin(this.t * 3);
     const warnDrop = this.shielded && this.guardT > 0 && this.guardT < 2 && !calm ? (0.65 + 0.35 * Math.sin(this.t * 28)) : 1;
     this.field.material.opacity = Math.min(1, LOOK.num('encore-shield-opacity', 0.62) * beatPulse * warnDrop + this.flash * 0.55);
-    bus.emit('boss_health', { name: this.B.name, hp: this.hp, maxHp: this.maxHp, shielded: this.shielded, shieldText: this.guardT > 0 ? `Shielded: ${this.opening ? 'warming up' : 'rebooting'} (${Math.ceil(this.guardT)} s)` : undefined, exposed: this.exposed, tag: this.tag });
+    bus.emit('boss_health', { name: this.B.name, hp: this.hp, maxHp: this.maxHp, shielded: this.shielded, shieldText: this.guardT > 0 ? `Shielded: ${this.opening ? 'warming up' : 'rebooting'} (${Math.ceil(this.guardT)} s)` : undefined, exposed: this.exposed, tag: this.tag, banked: this.hold?.banked || 0 });
     return { push: dt > 0 && (this.shove.x || this.shove.z) ? { x: this.shove.x / dt, z: this.shove.z / dt } : null };
   }
 
@@ -946,10 +983,11 @@ const sideDj = (o) => (o.dir === 'right' ? 'silver' : o.dir === 'left' ? 'gold' 
 //     `quiet(beat)` (its breakdown, the kick out) rests the floor; its `drop(beat)` doubles the waves
 //     (not in the warm-up), and in the last song they are always two at a time. `target()` is where the jelly is.
 //   a club laser from a random corner on every bar (`lasers`, encore-laser.js; not in the warm-up)
-//   in set 2, a disco ball visit every `discoEvery` bars, halfway between solo slots (`disco`)
-// From `first` bars after the warm-up (`origin`), then every `solo` bars, is a solo slot: `slot(kind, at)`,
-// silver and gold in turn in sets 1 and 2, then silver, gold and a duet in set 3. The turn carries on from
-// stage to stage (`turn.last`, kept by the Encore so a rebuilt set list keeps it), so set 3 can open on the duet: a fight that's over in a few slots still shows every solo.
+//   in set 2, a disco ball visit every `discoEvery` bars from halfway between its first two solo slots (`disco`)
+// Each of sets 1 to 3 opens on its set-piece (`opener(stage)`, OPENERS: silver, gold, the duet) at once, tried again each bar till it
+// starts (`slot(kind, at)`, false while a solo still plays or the reboot's force field is up); then every `solo` bars
+// a solo slot, silver and gold in turn in sets 1 and 2, then silver, gold and a duet in set 3. The turn carries on
+// (`turn.last`, kept by the Encore so a rebuilt set list keeps it).
 // The last song's slots come every `soloLast` bars from 2 bars in (a slot that finds a solo still playing
 // tries again the next bar): a solo and its bow, the next, a duet, with only the waves between.
 // a written phrase's length in bars (bosses.kdl `phrases`)
@@ -957,8 +995,8 @@ const PHRASE_BARS = 4;
 const SOLOS = { set1: ['silver', 'gold'], set2: ['silver', 'gold'], set3: ['silver', 'gold', 'duet'], last: ['silver', 'gold', 'duet'] };
 export class SetList {
   constructor(floor, from, { random = Math.random, quiet = () => false, drop = () => false, target = () => [0, 0.3], lasers = null, disco = null,
-    stage = () => 'set1', slot = () => {}, soloing = () => null, solo = 16, first = solo, soloLast = 10, discoEvery = 8, waveBars = 2, turn = { last: null }, phrases = null } = {}) {
-    Object.assign(this, { floor, from, random, quiet, drop, target, lasers, disco, stage, slot, soloing, solo, first, soloLast, discoEvery, waveBars, turn, phrases });
+    stage = () => 'set1', slot = () => {}, soloing = () => null, solo = 16, soloLast = 10, discoEvery = 8, waveBars = 2, turn = { last: null }, phrases = null, opener = (st) => OPENERS[st] } = {}) {
+    Object.assign(this, { floor, from, random, quiet, drop, target, lasers, disco, stage, slot, soloing, solo, soloLast, discoEvery, waveBars, turn, phrases, opener });
     this.phrase = null; this.lastPhrase = null; this.phrasePos = 0;
     this.next = 0; this.last = null; this.dj = 0; this.origin = null;
   }
@@ -976,11 +1014,11 @@ export class SetList {
     if (!warm) {
       this.origin ??= at;
       const n = (at - this.origin) / WAVE_GAP, kinds = SOLOS[stage];
-      if (stage !== this.soloStage) { this.soloStage = stage; this.nextSlot = n + 2; }
-      const kind = kinds[(kinds.indexOf(this.turn.last) + 1) % kinds.length];   // the one after the last that played (in this stage's list)
-      if (stage === 'last') { if (n >= this.nextSlot && this.slot(kind, at) !== false) { this.turn.last = kind; this.nextSlot = n + this.soloLast; } }   // (a slot that finds a solo still playing waits a bar)
-      else if (n >= this.first && (n - this.first) % this.solo === 0 && this.slot(kind, at) !== false) this.turn.last = kind;
-      if (stage === 'set2' && (n - this.first) % this.discoEvery === this.discoEvery / 2) this.disco?.visit(at);
+      if (stage !== this.soloStage) { this.soloStage = stage; this.stageN = n; this.nextSlot = n + (stage === 'last' ? 2 : 0); this.opens = this.opener(stage) ?? null; }
+      // the stage's set-piece first, at once (tried again each bar till it starts), then the one after the last that played (in this stage's list)
+      const kind = this.opens ?? kinds[(kinds.indexOf(this.turn.last) + 1) % kinds.length];
+      if (n >= this.nextSlot && this.slot(kind, at) !== false) { this.turn.last = kind; this.opens = null; this.nextSlot = n + (stage === 'last' ? this.soloLast : this.solo); }   // (a slot that finds a solo still playing waits a bar)
+      if (stage === 'set2' && (n - this.stageN) % this.discoEvery === this.discoEvery / 2) this.disco?.visit(at);   // (halfway between its slots, as booked)
     }
     if (this.quiet(at) || this.quiet(at + 8)) return;
     // a solo: the lasers rest and the other DJ plays a wave every `waveBars` x 8 beats, a bar into it (a duet: no wave)

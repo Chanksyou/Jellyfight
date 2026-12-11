@@ -34,6 +34,16 @@ story('score/each-part-earns-its-ceiling-or-nothing', {
   },
 });
 
+story('score/act-4-boss-pace-is-full-at-75-seconds', {
+  about: 'Boss pace pays all of it at 60 s in acts 1 to 3 and at 75 s in act 4 (the Encore holds its Health at each stage\'s set-piece), none at 180 s: a 75 s fight earns all of it in act 4 and less in act 3.',
+  setup: () => {},
+  play() {
+    const at = (act, bossSeconds) => part({ ...PERFECT, act, bossSeconds }, 'pace');
+    const four = at(4, 75) === SCORE.pace && at(4, 76) < SCORE.pace && at(4, 180) === 0, three = at(3, 60) === SCORE.pace && at(3, 75) < SCORE.pace;
+    return ok(four && three, { four: [at(4, 75), at(4, 76), at(4, 180)], three: [at(3, 60), at(3, 75)] });
+  },
+});
+
 story('score/clean-play-runs-out-later-in-later-acts', {
   about: 'Clean play falls to nothing at 100 / 250 / 300 / 350 Health taken in acts 1 to 4: the same 200 damage pays nothing in act 1 and 20% of it in act 2, and a missing act counts as act 1.',
   setup: () => {},
