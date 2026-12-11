@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v962 adds Ticket stubs to Trophies: one keepsake per jelly type for its fastest win over the Encore (the day, fight time and Depth; Easy mode wins don't count), and a Gold Stub for a win that got through every solo without a hit.
+
 v961 opens the Encore's last song on the Mashup: both DJs out at once, the silver DJ throwing records from the back of the floor while the gold DJ's flame lanes fire on the beats between, with no record ever landing in the flames' reach.
 
 v960 jumps the Encore's recording on a bar line to fit the fight: its breakdown plays over the reboot after the short-out, so the kick comes back as the force field shatters, and the last song starts 4 bars before the big bass comes back; the fight's beat never jumps back.
