@@ -225,6 +225,8 @@ const CTRL_STATIC = {
 // (marked shared: Elite.free leaves them on the GPU)
 const shared = (...xs) => xs.flat(Infinity).forEach((x) => { if (x) x.userData.shared = true; });
 shared(Object.values(CTRL_STATIC));
+// a pooled piece copied from one Elite and kept by the manager: its shapes and pictures stay too
+const keepShapes = (root) => { root.traverse((o) => shared(o.geometry, Object.values(o.material || {}).filter((v) => v?.isTexture))); return root; };
 
 function controllerModel() {
   const g = new THREE.Group();
@@ -1251,7 +1253,7 @@ export class Elites {
 
   wreath(source) {
     let m = this.wreathPool.find(m => !m.parent);
-    if (!m) { m = thrownWreath(source); this.wreathPool.push(m); }
+    if (!m) { m = thrownWreath(source); this.wreathPool.push(m); keepShapes(m); }   // (kept across runs: free() leaves its clock's shapes)
     m.visible = true; m.rotation.set(Math.PI/2,0,0); m.scale.setScalar(LOOK.num('wreath-scale',3.2));
     return m;
   }
@@ -2095,7 +2097,7 @@ export class Elites {
               this.platformTarget(e, at.set(e.base.x + Math.sin(a) * r, e.base.y + 0.05, e.base.z + Math.cos(a) * r), D.safe);
               if (Math.hypot(at.x - P.x, at.z - P.z) >= D.away && Math.hypot(at.x - e.base.x, at.z - e.base.z) <= D.reach - D.safe) break;
             }
-            const lid = (this.flyingLid ||= M.lid.clone());
+            const lid = (this.flyingLid ||= keepShapes(M.lid.clone()));   // (kept across runs, as the wreaths are)
             lid.scale.setScalar(e.size); lid.rotation.set(0, 0, 0);
             this.scene.add(lid); M.lid.visible = false;
             e.lidFly = { lid, from: M.lid.getWorldPosition(new THREE.Vector3()), at, steamed: false };
