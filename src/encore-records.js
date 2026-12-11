@@ -98,11 +98,12 @@ export class EncoreRecords {
   // a record landing on beat `land`, thrown from `from()` (where his hand is, a Vector3) at `target()`
   // ([x, z]: where the jelly is) until it locks; null if the pool is full. `face` (a yaw, 0 = straight
   // back at the stage): which way it stands, instead of along its lane (the Wall of sound's cover)
-  cast(land, { from, target, dmg = 4, height = 0.25, flight = 1, windup = 3, lock = 1, stand = 16, face = null, max = 6 } = {}) {
+  // (`past`: it lands no nearer the stage than this z, the Mashup's records clear of the flames' reach)
+  cast(land, { from, target, dmg = 4, height = 0.25, flight = 1, windup = 3, lock = 1, stand = 16, face = null, max = 6, past = null } = {}) {
     const slot = this.casts.length < max && this.slots.find((s) => !s.cast);   // at most `max` (records max=) out at once
     if (!slot) return null;
     const release = land - flight;
-    const c = { land, release, warnAt: release - windup, lockAt: release - lock, from, target, dmg, height, stand, face, slot, warn: null,
+    const c = { land, release, warnAt: release - windup, lockAt: release - lock, from, target, dmg, height, stand, face, past, slot, warn: null,
       start: new THREE.Vector3(), to: [0, 0], ux: 0, uz: 1, nx: 0, nz: 1, len: 0, s: 0, state: 'wind', hit: false, orb: null, spin: Math.random() * 6 };
     slot.cast = c; this.casts.push(c);
     return c;
@@ -112,6 +113,7 @@ export class EncoreRecords {
   aim(c, on) {
     const h = c.from();
     landing(on[0], on[1], this.r, this.edge, c.to, this.keep);
+    if (c.past != null && c.to[1] < c.past) c.to[1] = c.past;
     c.start.copy(h);
     const dx = c.to[0] - h.x, dz = c.to[1] - h.z, len = Math.hypot(dx, dz) || 1;
     c.ux = dx / len; c.uz = dz / len; c.len = len;
