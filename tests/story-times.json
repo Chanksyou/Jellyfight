@@ -342,6 +342,7 @@
 "ambient/rain-only-in-act-1":0.1,
 "ambient/roller-shades-hang-from-the-rail":0.2,
 "ambient/sheer-curtain-moves-looser-than-the-shower-curtain":0.6,
+"ambient/sheer-curtains-are-linen-bend-and-never-pass-the-window":6.0,
 "ambient/smoke-is-the-vent-wisp-shader-in-grey":0.1,
 "ambient/soft-things-dent-where-the-jelly-lands":21.2,
 "ambient/status-lights-and-smoke-are-one-draw-each":0.1,

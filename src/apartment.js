@@ -7,6 +7,7 @@ import { markMoved } from './static-batch.js';
 import { HIDDEN } from './batch.js';
 import { dressSurfaces } from './surfaces.js';
 import { LOOK } from './look.js';
+import { dressLinen } from './linen.js';
 
 // Probe once whether fetch() on blob: URLs is allowed (strict CSP sandboxes like claude.ai
 // artifacts block it, whereas Cloudflare/Chrome/Safari allow it and benefit from off-thread
@@ -167,6 +168,7 @@ function prepareMeshes(root, meta, renderer) {
     // The file stores positions as packed integers (smaller download). The collision BVH
     // needs plain floats, so unpack them once here (shared geometry only once).
     if (!unpacked.has(o.geometry)) { floatPositions(o.geometry); unpacked.add(o.geometry); }
+    if (TWO_PASS.test(o.name)) dressLinen(o);   // act 3's sheer curtains: woven linen, not a flat sheet (linen.js)
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if ('envMapIntensity' in m) m.envMapIntensity = meta.envMapIntensity;
       if (m.transparent && m.side === THREE.DoubleSide && !TWO_PASS.test(o.name)) m.forceSinglePass = true;   // glass and shades draw once, not back then front (camera.js faded() does the same)
