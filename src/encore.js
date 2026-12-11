@@ -614,14 +614,14 @@ export class Encore {
     const b = 60 / TRACKS.encore.bpm, spot = this.spots.silver;
     if (!F.roared && F.t >= b) {
       F.roared = true; sfx.crowdCheer(3);
-      for (let k = 0; k < 6; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.6, 0.9, -0.2 + Math.random() * 0.8), 28, 0.35, CONFETTI, 2.2);
+      for (let k = 0; k < 6; k++) this.sparks.emit(_hit.set((Math.random() * 2 - 1) * 0.5, 0.6, -0.3 + Math.random() * 0.5), 28, 0.3, CONFETTI, 2.2);
       spot.visible = true;
     }
     if (F.roared && this.player) {
       const u = THREE.MathUtils.smoothstep(F.t, b, 3 * b), A = this.arenaView.root;
       A.worldToLocal(_wb.copy(this.player.position)); _wb.y = 0.02;
       spot.position.copy(this.spotHome.silver).lerp(_wb, u);
-      spot.material.opacity = LOOK.num('encore-spotlight-opacity', 0.22) * Math.min(1, (F.t - b) / b);
+      spot.material.opacity = LOOK.num('encore-spotlight-floor-opacity', 0.16) * Math.min(1, (F.t - b) / b);
     }
     if (F.roared && F.t >= (F.chant ??= 2 * b) && F.chants !== 8) { F.chants = (F.chants | 0) + 1; F.chant += 2 * b; sfx.crowdChant(b); }
   }
@@ -867,8 +867,8 @@ class Sparks {
       any++;
       s.t += dt; s.v.y -= 2.4 * dt; s.p.addScaledVector(s.v, dt);
       if (s.p.y < 0.003 && s.v.y < 0) { s.p.y = 0.003; s.v.y *= -0.35; s.v.x *= 0.6; s.v.z *= 0.6; }   // skips off the floor
-      const k = s.t / s.life, len = Math.max(0.006, s.v.length() * 0.045);
-      this.mesh.setMatrixAt(i, _sm.compose(s.p, _sq.setFromUnitVectors(_sup, _sv.copy(s.v).normalize()), _ss.set(0.0026, len, 0.0026)));
+      const k = s.t / s.life, len = s.c ? 0.005 : Math.max(0.006, s.v.length() * 0.045), w = s.c ? 0.004 : 0.0026;   // (confetti: small chips, not streaks)
+      this.mesh.setMatrixAt(i, _sm.compose(s.p, _sq.setFromUnitVectors(_sup, _sv.copy(s.v).normalize()), _ss.set(w, len, w)));
       this.mesh.setColorAt(i, s.c ? _sc.copy(s.c).multiplyScalar(1.5 * (1 - k * k)) : _sc.copy(this.hot).lerp(this.cool, k).multiplyScalar(3 * (1 - k * k)));
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
