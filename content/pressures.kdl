@@ -17,7 +17,7 @@
 //
 // A new Pressure that combines these words needs no code: add it here. A new word needs its own story.
 
-tridents bronze=6 silver=12 gold=18
+tridents bronze=8 silver=16 gold=24
 
 // --- bugs
 pressure "hardBacks" name="Hard Backs" icon="🐞" text="Bugs have more Health." {

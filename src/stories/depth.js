@@ -282,13 +282,13 @@ story('depth/full-win-only', {
 });
 
 story('depth/tridents-and-first-clears', {
-  about: 'A win at Depth 13 earns Bronze and Silver together and pays 10 Pearls for each Depth newly won; a later win at Depth 9 earns and pays nothing new; a win at Depth 25 earns Gold and pays only up to Depth 20.',
+  about: 'A win at Depth 17 earns Bronze and Silver together and pays 10 Pearls for each Depth newly won; a later win at Depth 9 earns and pays nothing new; a win at Depth 26 earns Gold and pays only up to Depth 20.',
   setup() {},
   play() {
     return withDeep({}, {}, () => {
-      const a = deepWin('fire', 13), b = deepWin('fire', 9), c = deepWin('fire', 25), r = depthRecords().fire, other = depthRecords().normal;
-      return ok(a.opened && a.tridents.join() === 'bronze,silver' && a.pearls === 130 && !b.opened && !b.tridents.length && b.pearls === 0
-        && c.tridents.join() === 'gold' && c.pearls === 70 && r.best === 25 && r.paid === 20 && bestTrident('fire') === 'gold' && !other, { a, b, c, r });
+      const a = deepWin('fire', 17), b = deepWin('fire', 9), c = deepWin('fire', 26), r = depthRecords().fire, other = depthRecords().normal;
+      return ok(a.opened && a.tridents.join() === 'bronze,silver' && a.pearls === 170 && !b.opened && !b.tridents.length && b.pearls === 0
+        && c.tridents.join() === 'gold' && c.pearls === 30 && r.best === 26 && r.paid === 20 && bestTrident('fire') === 'gold' && !other, { a, b, c, r });
     });
   },
 });
@@ -348,7 +348,7 @@ phone('depth/deep-end-summary', {
     try { return withDeep({}, {}, () => {
       fresh();
       const { run } = G();
-      run.pressures = { hardBacks: 3, soreSpots: 3, quickLegs: 2, leanPickings: 1 }; run.depth = depthOf(run.pressures);
+      run.pressures = { hardBacks: 4, soreSpots: 4, quickLegs: 2, brushOff: 1, leanPickings: 1 }; run.depth = depthOf(run.pressures);
       run.bossWon = true; run.challenges = { ...run.challenges, ...won() }; run.settleDeep(4);
       run.phase = 'won';
       run.endRun('Run complete', '', 'Play again from act 1', { parts: true });
@@ -356,7 +356,7 @@ phone('depth/deep-end-summary', {
       // the Tridents earned rise into their row (deep-end.js tridentRise), solid, in their metals, with their chime
       const rise = document.querySelector('.jf-modal .de-rise[data-chime="trident"]'), metals = [...(rise?.querySelectorAll('.de-tri--won') || [])].map((t) => t.style.getPropertyValue('--metal'));
       run.phase = 'explore'; G().run.ui.close();
-      return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
+      return ok(/Depth 16/.test(text) && /×1\.8/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
     }); } finally { back(); if (keep === null) localStorage.removeItem('jellyrun.achievements'); else localStorage.setItem('jellyrun.achievements', keep); }
   },
 });
@@ -472,7 +472,7 @@ story('depth/sheet-deepens', {
     });
     const a = at({}), b = at(D12, { bronze: '2026-12-09' }), c = at(ALL(), { bronze: '1', silver: '1', gold: '1' });
     return ok(a.t === 0 && b.t === 0.6 && c.t === 1 && a.snow === 0 && b.snow > 0 && c.snow > b.snow && a.water !== b.water && b.water !== c.water && a.me < b.me && b.me < c.me
-      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2' && a.next === '6 more for Bronze' && b.next === '6 more for Gold' && c.next === 'Gold Depth'
+      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2' && a.next === '8 more for Bronze' && b.next === '4 more for Silver' && c.next === 'Gold Depth'
       && a.won === 0 && b.won === 1 && c.won === 3, { a, b, c });
   },
 });

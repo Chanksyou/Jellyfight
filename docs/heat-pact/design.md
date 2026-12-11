@@ -116,8 +116,8 @@ Launch total: 10 Pressures (Big Ones removed Dec 11), 22 ranks of the plain ones
 | Gold | Depth 18 or more |
 
 - Per jelly type only, not per Boss. Eleven types times three is already 33 things to earn; per Boss would be 132, and the bar (like Achievements) is the whole game, not one fight.
-- Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 13 earns Bronze and Silver together.
-- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=6 silver=12 gold=18` in `pressures.kdl`). Gold needs 18 of the list's 36 (Dec 11: the Trident thresholds 6 / 12 / 18 are unchanged; flagged to the owner, not retuned). Every Pressure is available from the start, so any mix that adds up to the threshold earns it. Earned Tridents are never taken back if thresholds move.
+- Awarded next to `awardAchievements` on the same gate: a full win from act 1, all four Bosses, not a dev run, and not Easy. A win at Depth 17 earns Bronze and Silver together.
+- The thresholds are the owner's (Dec 9) and live in content (`tridents bronze=8 silver=16 gold=24` in `pressures.kdl`). Gold needs 24 of the list's 36 (owner, Dec 11: 8 / 16 / 24, up from 6 / 12 / 18). Every Pressure is available from the start, so any mix that adds up to the threshold earns it. Earned Tridents are never taken back if thresholds move.
 
 **Where they show, so Gold on Fire reads as mastery of the Fire Jelly:**
 
@@ -282,7 +282,7 @@ The owner asked (Dec 9) for a UI that is professional and easy to use, backed by
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│ The Deep End · Fire Jelly     Depth 12   Score and Pearls ×1.6   6 more for Gold  ✕ │
+│ The Deep End · Fire Jelly     Depth 12   Score and Pearls ×1.6   4 more for Silver  ✕ │
 ├──┬──────────────────────────────────────┬───────────────────────────────────┤
 │ ╿│ 🐞 Hard Backs    40% more bug Health  │ 🫧 Thin Skin     Off              │
 │ ╿│    Next: 60%          ●●○ 2/3  − [+1] │    Next: 15% less Health ○○ − [+1]│
@@ -293,7 +293,7 @@ The owner asked (Dec 9) for a UI that is professional and easy to use, backed by
 ├──┴──────────────────────────────────────┴───────────────────────────────────┤
 │ [ Clear all ]                                                      [ Done ] │
 └─────────────────────────────────────────────────────────────────────────────┘
-   ↑ the sounding line: Tridents at 6, 12, 18 and your jelly (◉) at the current Depth
+   ↑ the sounding line: Tridents at 8, 16, 24 and your jelly (◉) at the current Depth
 ```
 
 (Icons here are placeholders; the build uses emoji no newer than Emoji 12, as everywhere else.)
@@ -330,7 +330,7 @@ Defaults are what gets built unless the owner says otherwise.
 1. **The names: decided.** The Deep End, Depth, Pressure, Trident (owner, Dec 9).
 2. **An Easy win does not open the Deep End** (default; it follows from the owner's rule that Easy mode and Depth never mix). Achievements do not check Easy today.
 3. **Wins from before this ships:** default is the one run in `jellyrun.best`. Alternative: also ask the board for this Season's won rows for the player, once.
-4. **Trident thresholds: decided.** 6 / 12 / 18 (owner, Dec 9).
+4. **Trident thresholds: decided.** 8 / 16 / 24 (owner, Dec 11; was 6 / 12 / 18).
 5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
 6. **A separate Deep board** (default) rather than one mixed board with a Depth chip on rows.
 7. **Reveal steps: decided.** There are none; all Pressures are available right away (owner, Dec 9).
