@@ -239,8 +239,8 @@ export const runFacts = (acts) => {
   return { score: facts.reduce((n, f) => n + actScore(f), 0), acts: acts.at(-1).act, clean: facts.filter((f) => f.won && f.damageTaken === 0).length };
 };
 // content/pressures.kdl: each Pressure's rank costs in Depth (tests check these match), for checking a Deep run's Depth
-export const PRESSURES = { hardBacks: [1, 1, 1], soreSpots: [1, 1, 1], quickLegs: [2, 2], brushOff: [2, 2], leanPickings: [1, 1], thinSkin: [1, 2],
-  bigOnes: [1, 1], noTakeBacks: [3], shortHand: [2], rottenLuck: [1, 1], toughFurniture: [1, 1], bigFinish: [1, 1], badNight: [1, 2, 3, 4] };
+export const PRESSURES = { hardBacks: [1, 1, 1, 1], soreSpots: [1, 1, 1, 1], quickLegs: [2, 2], brushOff: [2, 2], leanPickings: [2, 2], thinSkin: [1, 1, 1],
+  noTakeBacks: [1], shortHand: [2], rottenLuck: [1, 1], toughFurniture: [1, 1], bigFinish: [1, 1], badNight: [1, 1, 1, 1] };
 // the Depth a set of Pressures ({ id: rank }) adds up to, or null if any is unknown or past its top rank
 export const depthOfSet = (set) => {
   let n = 0;

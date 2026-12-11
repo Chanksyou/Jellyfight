@@ -574,7 +574,7 @@ test('a cold start clears rate-limit stamps older than a day and keeps recent on
 });
 
 // --- the Deep End's board (docs/heat-pact/design.md §5)
-const DEEP = { hardBacks: 2, soreSpots: 1, quickLegs: 1, brushOff: 1, leanPickings: 1, thinSkin: 1, noTakeBacks: 1 };   // Depth 12
+const DEEP = { hardBacks: 2, soreSpots: 1, quickLegs: 1, brushOff: 1, leanPickings: 1, thinSkin: 2, noTakeBacks: 1 };   // Depth 12
 const deepAct = (n, outcome, score, points, set = DEEP, depth = 12) => act(n, outcome, score, points, { details: { depth, pressures: set } });
 
 test('the Worker\'s Pressure costs match content/pressures.kdl', () => {
@@ -596,7 +596,7 @@ test('checkRun: a Deep run posts its logged score times the Depth bonus, with th
   assert.equal(checkRun(run, 19000), 'unverified');                                          // a Deep run posted as Depth 0
   const changed = [run[0], deepAct(2, 'died', 19000, 7000, { ...DEEP, hardBacks: 1, bigFinish: 1 })];     // same Depth, other Pressures in act 2
   assert.equal(checkRun(changed, deep, 'normal', SEASON, 12), 'unverified');
-  assert.equal(checkRun([deepAct(1, 'died', 7000, 7000, { hardBacks: 4, soreSpots: 3, quickLegs: 2 }, 12)], Math.round(7000 * 1.6), 'normal', SEASON, 12), 'unverified');   // past a top rank
+  assert.equal(checkRun([deepAct(1, 'died', 7000, 7000, { hardBacks: 5, soreSpots: 3, quickLegs: 2 }, 12)], Math.round(7000 * 1.6), 'normal', SEASON, 12), 'unverified');   // past a top rank
   assert.equal(checkRun([deepAct(1, 'died', 7000, 7000, { fullHouse: 1, hardBacks: 3, soreSpots: 3, quickLegs: 2, brushOff: 1 }, 12)], Math.round(7000 * 1.6), 'normal', SEASON, 12), 'unverified');   // an unknown Pressure
   const plain = [act(1, 'next-act', 12000, 12000), act(2, 'died', 19000, 7000)];
   assert.equal(checkRun(plain, 19000), null);

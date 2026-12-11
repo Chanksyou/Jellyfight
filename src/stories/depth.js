@@ -35,16 +35,16 @@ const fields = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, J
 
 // --- the four Pressure words
 story('words/bug-health', {
-  about: 'bug-health: with Hard Backs at rank 2 a bug the night sends out has 1.4 times the Health it would have (the act\'s toughness times 1.4).',
+  about: 'bug-health: with Hard Backs at rank 2 a bug the night sends out has 1.5 times the Health it would have (the act\'s toughness times 1.5).',
   setup() {},
   play() {
     return withDeep({ normal: 0 }, { normal: { hardBacks: 2 } }, () => {
       fresh({ waves: true, elites: false });
       const { run, enemies } = G();
       step(60 * 20, () => enemies.list.some((e) => !e.dead && e.type !== 'nest'));
-      const e = enemies.list.find((x) => !x.dead && x.type !== 'nest'), want = (run.stage.toughness || 1) * 1.4;
+      const e = enemies.list.find((x) => !x.dead && x.type !== 'nest'), want = (run.stage.toughness || 1) * 1.5;
       const scale = e && e.maxHp / e.T.hp;
-      return ok(e && Math.abs(scale - want) < 1e-6 && run.mods.bugHealth === 1.4, { bug: e?.type, scale, want });
+      return ok(e && Math.abs(scale - want) < 1e-6 && run.mods.bugHealth === 1.5, { bug: e?.type, scale, want });
     });
   },
 });
@@ -61,7 +61,7 @@ story('words/elite-health', {
 });
 
 story('words/boss-health', {
-  about: 'boss-health: with Big Finish at rank 2 the act\'s Boss comes with 1.4 times its Health.',
+  about: 'boss-health: with Big Finish at rank 2 the act\'s Boss comes with 1.5 times its Health.',
   setup() {},
   play() {
     const boss = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
@@ -72,7 +72,7 @@ story('words/boss-health', {
       return run.boss?.maxHp;
     });
     const plain = boss({}), big = boss({ bigFinish: 2 });
-    return ok(plain > 0 && Math.abs(big - plain * 1.4) <= 1, { plain, big });
+    return ok(plain > 0 && Math.abs(big - plain * 1.5) <= 1, { plain, big });
   },
 });
 
@@ -140,7 +140,7 @@ story('depth/totals-add-up', {
     const top = Object.fromEntries(CONTENT.pressures.map((p) => [p.id, p.ranks.length]));
     const all = CONTENT.pressures.reduce((n, p) => n + p.ranks.reduce((k, r) => k + r.depth, 0), 0);
     const got = { none: depthOf({}), quick: depthOf({ quickLegs: 1 }), mix: depthOf({ hardBacks: 2, thinSkin: 2 }), top: depthOf(top) };
-    return ok(got.none === 0 && got.quick === 2 && got.mix === 5 && got.top === all && all >= 20, { ...got, all });
+    return ok(got.none === 0 && got.quick === 2 && got.mix === 4 && got.top === all && all >= 20, { ...got, all });
   },
 });
 
@@ -205,9 +205,9 @@ story('depth/old-save-plays-at-zero', {
     const keys = [DEPTH_KEY, DEPTH_SET_KEY], was = keys.map((k) => localStorage.getItem(k));
     try {
       localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: { normal: { open: 'x', best: 'lots' }, ghost: { open: 'x' }, fire: { best: 9 } } }));
-      localStorage.setItem(DEPTH_SET_KEY, JSON.stringify({ normal: { hardBacks: 99, madeUp: 2, soreSpots: 0, thinSkin: 1.5 } }));
+      localStorage.setItem(DEPTH_SET_KEY, JSON.stringify({ normal: { hardBacks: 99, bigOnes: 2, madeUp: 2, soreSpots: 0, thinSkin: 1.5 } }));
       const recs = depthRecords(), set = chosenSet('normal');
-      return ok(Object.keys(recs).join() === 'normal' && recs.normal.best === 0 && JSON.stringify(set) === '{"hardBacks":3}' && JSON.stringify(cleanSet(null)) === '{}', { recs, set });
+      return ok(Object.keys(recs).join() === 'normal' && recs.normal.best === 0 && JSON.stringify(set) === '{"hardBacks":4}' && JSON.stringify(cleanSet(null)) === '{}', { recs, set });
     } finally { keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))); }
   },
 });
@@ -282,13 +282,13 @@ story('depth/full-win-only', {
 });
 
 story('depth/tridents-and-first-clears', {
-  about: 'A win at Depth 13 earns Bronze and Silver together and pays 10 Pearls for each Depth newly won; a later win at Depth 9 earns and pays nothing new; a win at Depth 25 earns Gold and pays only up to Depth 20.',
+  about: 'A win at Depth 17 earns Bronze and Silver together and pays 10 Pearls for each Depth newly won; a later win at Depth 9 earns and pays nothing new; a win at Depth 26 earns Gold and pays only up to Depth 20.',
   setup() {},
   play() {
     return withDeep({}, {}, () => {
-      const a = deepWin('fire', 13), b = deepWin('fire', 9), c = deepWin('fire', 25), r = depthRecords().fire, other = depthRecords().normal;
-      return ok(a.opened && a.tridents.join() === 'bronze,silver' && a.pearls === 130 && !b.opened && !b.tridents.length && b.pearls === 0
-        && c.tridents.join() === 'gold' && c.pearls === 70 && r.best === 25 && r.paid === 20 && bestTrident('fire') === 'gold' && !other, { a, b, c, r });
+      const a = deepWin('fire', 17), b = deepWin('fire', 9), c = deepWin('fire', 26), r = depthRecords().fire, other = depthRecords().normal;
+      return ok(a.opened && a.tridents.join() === 'bronze,silver' && a.pearls === 170 && !b.opened && !b.tridents.length && b.pearls === 0
+        && c.tridents.join() === 'gold' && c.pearls === 30 && r.best === 26 && r.paid === 20 && bestTrident('fire') === 'gold' && !other, { a, b, c, r });
     });
   },
 });
@@ -348,7 +348,7 @@ phone('depth/deep-end-summary', {
     try { return withDeep({}, {}, () => {
       fresh();
       const { run } = G();
-      run.pressures = { hardBacks: 3, soreSpots: 3, quickLegs: 2, leanPickings: 2 }; run.depth = depthOf(run.pressures);
+      run.pressures = { hardBacks: 4, soreSpots: 4, quickLegs: 2, brushOff: 1, leanPickings: 1 }; run.depth = depthOf(run.pressures);
       run.bossWon = true; run.challenges = { ...run.challenges, ...won() }; run.settleDeep(4);
       run.phase = 'won';
       run.endRun('Run complete', '', 'Play again from act 1', { parts: true });
@@ -356,13 +356,13 @@ phone('depth/deep-end-summary', {
       // the Tridents earned rise into their row (deep-end.js tridentRise), solid, in their metals, with their chime
       const rise = document.querySelector('.jf-modal .de-rise[data-chime="trident"]'), metals = [...(rise?.querySelectorAll('.de-tri--won') || [])].map((t) => t.style.getPropertyValue('--metal'));
       run.phase = 'explore'; G().run.ui.close();
-      return ok(/Depth 12/.test(text) && /×1\.6/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
+      return ok(/Depth 16/.test(text) && /×1\.8/.test(text) && /The Deep End/.test(text) && /Silver Trident/.test(text) && metals.join() === 'var(--trident-bronze),var(--trident-silver)', { text: text.slice(0, 400), submit, metals });
     }); } finally { back(); if (keep === null) localStorage.removeItem('jellyrun.achievements'); else localStorage.setItem('jellyrun.achievements', keep); }
   },
 });
 
 // --- the pick screen's Depth chip and the Deep End sheet (src/deep-end.js)
-const D12 = { hardBacks: 2, soreSpots: 1, quickLegs: 1, brushOff: 1, leanPickings: 1, thinSkin: 1, noTakeBacks: 1 };   // the approved mockup's Depth 12
+const D12 = { hardBacks: 2, soreSpots: 1, quickLegs: 1, brushOff: 1, leanPickings: 1, thinSkin: 2, noTakeBacks: 1 };   // the approved mockup's Depth 12
 const ALL = () => Object.fromEntries(CONTENT.pressures.map((p) => [p.id, p.ranks.length]));
 // the pick screen open on `jelly` as a returning player with this Deep End save
 function onPick(open, set, fn, { jelly = 'normal', player = {} } = {}) {
@@ -472,7 +472,7 @@ story('depth/sheet-deepens', {
     });
     const a = at({}), b = at(D12, { bronze: '2026-12-09' }), c = at(ALL(), { bronze: '1', silver: '1', gold: '1' });
     return ok(a.t === 0 && b.t === 0.6 && c.t === 1 && a.snow === 0 && b.snow > 0 && c.snow > b.snow && a.water !== b.water && b.water !== c.water && a.me < b.me && b.me < c.me
-      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2' && a.next === '6 more for Bronze' && b.next === '6 more for Gold' && c.next === 'Gold Depth'
+      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2' && a.next === '8 more for Bronze' && b.next === '4 more for Silver' && c.next === 'Gold Depth'
       && a.won === 0 && b.won === 1 && c.won === 3, { a, b, c });
   },
 });
@@ -543,26 +543,7 @@ story('depth/pause-shows-depth', {
     run.pressures = { hardBacks: 2, noTakeBacks: 1 }; run.depth = depthOf(run.pressures);
     const el = new DOMParser().parseFromString(sheetHtml(run), 'text/html').querySelector('.pz-deep'), line = el?.textContent || '', label = el?.getAttribute('aria-label') || '';
     run.pressures = {}; run.depth = 0;
-    return ok(!/pz-deep/.test(plain) && /Depth 5/.test(line) && line.includes('🐞2') && label === 'Depth 5: Hard Backs 2, No Take-Backs', { line, label });
-  },
-});
-
-story('words/tough-bugs', {
-  about: 'tough-bugs: with Big Ones at rank 2 about 1 bug in 5 the night sends out is a Big One (a third bigger, a glowing ring over it, 2.2 times the Health, 1 more damage, 4 times the XP), animated kinds too; at Depth 0 none are. A Big One is still an ordinary bug, never an Elite: it keeps the attack gap and chases decoys like any other (story words/tough-bugs-keep-the-gap).',
-  setup() {},
-  play() {
-    const count = (set) => withDeep({ normal: 0 }, { normal: set }, () => {
-      fresh({ waves: true, elites: false });
-      const { run, enemies } = G(), seen = new Map();
-      const facts = (e) => ({ type: e.type, big: !!e.big, elite: !!e.elite, anim: !!e.anim, halo: !!e.root.getObjectByName('halo'), r: e.r / TYPES[e.type].r, hp: e.maxHp / (TYPES[e.type].hp * (run.stage.toughness || 1)), xp: e.T.xp / TYPES[e.type].xp });
-      // each bug is noted as it comes out and then taken away, so the night keeps sending more
-      step(60 * 240, () => { for (const e of enemies.list) if (!e.dead && e.type !== 'nest' && !seen.has(e.id)) { seen.set(e.id, facts(e)); enemies.kill(e, true); } return seen.size >= 40; });
-      const all = [...seen.values()], big = all.filter((e) => e.big);
-      const shown = big.every((e) => !e.elite && e.halo && Math.abs(e.r - 1.35) < 1e-6 && Math.abs(e.hp - 2.2) < 1e-6 && e.xp === 4);
-      return { n: all.length, big: big.length, shown, kinds: [...new Set(big.map((e) => e.type))], animated: big.some((e) => e.anim) };
-    });
-    const plain = count({}), deep = count({ bigOnes: 2 });
-    return ok(plain.big === 0 && deep.n >= 40 && deep.big >= 3 && deep.big <= 16 && deep.shown, { plain, deep });
+    return ok(!/pz-deep/.test(plain) && /Depth 3/.test(line) && line.includes('🐞2') && label === 'Depth 3: Hard Backs 2, No Take-Backs', { line, label });
   },
 });
 

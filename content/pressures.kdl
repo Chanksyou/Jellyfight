@@ -17,37 +17,43 @@
 //
 // A new Pressure that combines these words needs no code: add it here. A new word needs its own story.
 
-tridents bronze=6 silver=12 gold=18
+tridents bronze=8 silver=16 gold=24
 
 // --- bugs
 pressure "hardBacks" name="Hard Backs" icon="🐞" text="Bugs have more Health." {
-    rank depth=1 text="Bugs have 20% more Health." short="Bug Health +20%" next="+20%" {
-        bug-health 1.2
+    rank depth=1 text="Bugs have 25% more Health." short="Bug Health +25%" next="+25%" {
+        bug-health 1.25
     }
-    rank depth=1 text="Bugs have 40% more Health." short="Bug Health +40%" next="+40%" {
-        bug-health 1.4
+    rank depth=1 text="Bugs have 50% more Health." short="Bug Health +50%" next="+50%" {
+        bug-health 1.5
     }
-    rank depth=1 text="Bugs have 60% more Health." short="Bug Health +60%" next="+60%" {
-        bug-health 1.6
+    rank depth=1 text="Bugs have 75% more Health." short="Bug Health +75%" next="+75%" {
+        bug-health 1.75
+    }
+    rank depth=1 text="Bugs have 100% more Health." short="Bug Health +100%" next="+100%" {
+        bug-health 2
     }
 }
 pressure "soreSpots" name="Sore Spots" icon="💢" text="Hits take more Health." {
-    rank depth=1 text="Hits take 20% more Health." short="Damage taken +20%" next="+20%" {
-        damage-taken 1.2
+    rank depth=1 text="Hits take 25% more Health." short="Damage taken +25%" next="+25%" {
+        damage-taken 1.25
     }
-    rank depth=1 text="Hits take 40% more Health." short="Damage taken +40%" next="+40%" {
-        damage-taken 1.4
+    rank depth=1 text="Hits take 50% more Health." short="Damage taken +50%" next="+50%" {
+        damage-taken 1.5
     }
-    rank depth=1 text="Hits take 60% more Health." short="Damage taken +60%" next="+60%" {
-        damage-taken 1.6
+    rank depth=1 text="Hits take 75% more Health." short="Damage taken +75%" next="+75%" {
+        damage-taken 1.75
+    }
+    rank depth=1 text="Hits take 100% more Health." short="Damage taken +100%" next="+100%" {
+        damage-taken 2
     }
 }
 pressure "quickLegs" name="Quick Legs" icon="💨" text="Bugs move faster." {
-    rank depth=2 text="Bugs move 10% faster. Not Elites or the Boss." short="Bug speed +10%" next="+10%" {
-        bug-speed 1.1
+    rank depth=2 text="Bugs move 15% faster. Not Elites or the Boss." short="Bug speed +15%" next="+15%" {
+        bug-speed 1.15
     }
-    rank depth=2 text="Bugs move 20% faster. Not Elites or the Boss." short="Bug speed +20%" next="+20%" {
-        bug-speed 1.2
+    rank depth=2 text="Bugs move 30% faster. Not Elites or the Boss." short="Bug speed +30%" next="+30%" {
+        bug-speed 1.3
     }
 }
 pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their first hits." {
@@ -58,34 +64,28 @@ pressure "brushOff" name="Brush-Off" icon="🛡️" text="Bugs shrug off their f
         bug-guard 2
     }
 }
-pressure "bigOnes" name="Big Ones" icon="🦏" text="Some bugs come out big." {
-    rank depth=1 text="1 bug in 10 is a Big One: a third bigger, with 2.2 times the Health, 1 more damage and 4 times the XP. Not Elites or the Boss." short="1 in 10 bugs big" next="1 in 10" {
-        tough-bugs 0.1
-    }
-    rank depth=1 text="1 bug in 5 is a Big One: a third bigger, with 2.2 times the Health, 1 more damage and 4 times the XP. Not Elites or the Boss." short="1 in 5 bugs big" next="1 in 5" {
-        tough-bugs 0.2
-    }
-}
-
 // --- the jelly and its run (the right column starts at Thin Skin)
 pressure "leanPickings" name="Lean Pickings" icon="💧" text="Bugs drop less XP." {
-    rank depth=1 text="Bugs drop 15% less XP." short="XP from bugs −15%" next="−15%" {
+    rank depth=2 text="Bugs drop 15% less XP." short="XP from bugs −15%" next="−15%" {
         xp-mult 0.85
     }
-    rank depth=1 text="Bugs drop 30% less XP." short="XP from bugs −30%" next="−30%" {
+    rank depth=2 text="Bugs drop 30% less XP." short="XP from bugs −30%" next="−30%" {
         xp-mult 0.7
     }
 }
 pressure "thinSkin" name="Thin Skin" icon="💔" text="Less max Health." {
-    rank depth=1 text="15% less max Health." short="Max Health −15%" next="−15%" {
-        stat health -15 percent=#true
+    rank depth=1 text="20% less max Health." short="Max Health −20%" next="−20%" {
+        stat health -20 percent=#true
     }
-    rank depth=2 text="30% less max Health." short="Max Health −30%" next="−30%" {
+    rank depth=1 text="30% less max Health." short="Max Health −30%" next="−30%" {
         stat health -30 percent=#true
+    }
+    rank depth=1 text="40% less max Health." short="Max Health −40%" next="−40%" {
+        stat health -40 percent=#true
     }
 }
 pressure "noTakeBacks" name="No Take-Backs" icon="🎲" text="Fewer level-up rerolls." {
-    rank depth=3 text="Each act starts with 1 fewer level-up reroll." short="1 fewer reroll each act" next="" {
+    rank depth=1 text="Each act starts with 1 fewer level-up reroll." short="1 fewer reroll each act" next="" {
         fewer-rerolls 1
     }
 }
@@ -95,14 +95,13 @@ pressure "shortHand" name="Short Hand" icon="🃏" text="Level-ups offer 1 fewer
     }
 }
 pressure "rottenLuck" name="Rotten Luck" icon="🍂" text="Less Luck." {
-    rank depth=1 text="15 less Luck: rarer cards and Treasures come up less often." short="Luck −15" next="−15" {
-        stat luck -15
+    rank depth=1 text="20 less Luck: rarer cards and Treasures come up less often." short="Luck −20" next="−20" {
+        stat luck -20
     }
-    rank depth=1 text="30 less Luck: rarer cards and Treasures come up less often." short="Luck −30" next="−30" {
-        stat luck -30
+    rank depth=1 text="40 less Luck: rarer cards and Treasures come up less often." short="Luck −40" next="−40" {
+        stat luck -40
     }
 }
-
 // --- Elites and Bosses (numbers only)
 pressure "toughFurniture" name="Tough Furniture" icon="☕" text="Elites have more Health." {
     rank depth=1 text="Elites have 25% more Health." short="Elite Health +25%" next="+25%" {
@@ -113,11 +112,11 @@ pressure "toughFurniture" name="Tough Furniture" icon="☕" text="Elites have mo
     }
 }
 pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health." {
-    rank depth=1 text="Bosses have 20% more Health." short="Boss Health +20%" next="+20%" {
-        boss-health 1.2
+    rank depth=1 text="Bosses have 25% more Health." short="Boss Health +25%" next="+25%" {
+        boss-health 1.25
     }
-    rank depth=1 text="Bosses have 40% more Health." short="Boss Health +40%" next="+40%" {
-        boss-health 1.4
+    rank depth=1 text="Bosses have 50% more Health." short="Boss Health +50%" next="+50%" {
+        boss-health 1.5
     }
 }
 // Bad Night: each rank adds the next act's Boss (in act order) to the Bosses fighting their
@@ -126,16 +125,16 @@ pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." 
     rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice." short="Vacuum: 6 flies" next="Vacuum" {
         bad-night "vacuum"
     }
-    rank depth=2 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3." short="+ Clog: 4 leaps, 4 combs" next="+ Clog" {
+    rank depth=1 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3." short="+ Clog: 4 leaps, 4 combs" next="+ Clog" {
         bad-night "vacuum"
         bad-night "clog"
     }
-    rank depth=3 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6." short="+ Shark: 5 dives, 8 pools" next="+ Shark" {
+    rank depth=1 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6." short="+ Shark: 5 dives, 8 pools" next="+ Shark" {
         bad-night "vacuum"
         bad-night "clog"
         bad-night "shark"
     }
-    rank depth=4 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat." short="+ Encore: a Record a beat" next="+ Encore" {
+    rank depth=1 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat." short="+ Encore: a Record a beat" next="+ Encore" {
         bad-night "vacuum"
         bad-night "clog"
         bad-night "shark"
