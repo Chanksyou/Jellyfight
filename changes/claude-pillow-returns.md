@@ -1,1 +1,0 @@
-brings the real Mushroom pillow back to act 1's spot on the sofa, growing in after you beat the Mushroom Pillow Elite in act 4; it waits while you stand in its spot, and a new night hides it again for the next Elite.
