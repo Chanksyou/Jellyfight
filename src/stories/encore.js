@@ -12,7 +12,7 @@ import { SongTrack, TRACKS, fetchTrack } from '../song-track.js';
 import { EncoreLasers, CORNERS, LASER_DMG } from '../encore-laser.js';
 import { EncoreDisco, DISCO, DISCO_DMG } from '../encore-disco.js';
 import { LOOK } from '../look.js';
-import { CONTENT, compileBosses } from '../content.js';
+import { CONTENT, compileBosses, withBadNight } from '../content.js';
 import { parse } from '../kdl.js';
 import { callouts, rememberWin, ENCORE_KEY } from '../encore-memory.js';
 import { mergeSaves } from '../cloud-save.js';
@@ -1546,13 +1546,14 @@ story('encore/a-jump-does-not-clear-the-flames-a-step-does', {
 });
 
 story('encore/the-mashup-never-seals-off-the-safe-flame-lanes', { act: 4, scene: 2, phone: true,
-  about: 'The last song opens on the Mashup: both DJs out at once, the silver DJ\'s records and the gold DJ\'s flame lanes together. On the phone page, with the jelly standing anywhere (in each lane, in front, out by the silver DJ), no record ever lands on a beat a set of flames fires, every record stands wholly past the flames\' reach, and on every beat the flames fire at least half the lanes are open to step into (unfired, no record, no DJ in them); the silver DJ stands out past the flames too.',
+  about: 'The last song opens on the Mashup: both DJs out at once, the silver DJ\'s records and the gold DJ\'s flame lanes together. On the phone page, with the jelly standing anywhere (in each lane, in front, out by the silver DJ), no record ever lands on a beat a set of flames fires, every record stands wholly past the flames\' reach, and on every beat the flames fire at least half the lanes are open to step into (unfired, no record, no DJ in them); the silver DJ stands out past the flames too. On a Bad Night (a record every beat) the records still take every other beat at most, so the flames keep their sets.',
   setup() {},
   play() {
     const out = [];
-    for (const [x, z] of [[-0.6, 0], [-0.3, 0.2], [0, 0.1], [0.36, 0.3], [0.6, -0.05], [-0.3, 0.5], [0.2, 0.6]]) {
+    for (const [x, z, bad] of [[-0.6, 0], [-0.3, 0.2], [0, 0.1], [0.36, 0.3], [0.6, -0.05], [-0.3, 0.5], [0.2, 0.6], [0, 0.1, true], [0.36, 0.3, true]]) {
       const { B, go, slot } = soloFight(60, { phone: true }), P = B.pyro, R = B.records;
       stub(B, 'hurtPlayer', () => {});
+      if (bad) B.def = withBadNight(B.def);                           // (a Bad Night: a record every beat, as far as the Mashup allows)
       B.hp = B.maxHp * 0.2; B.broken = true;
       window.player.position.set(x, 0, z);
       go(34); slot('mashup', 40);
@@ -1562,9 +1563,10 @@ story('encore/the-mashup-never-seals-off-the-safe-flame-lanes', { act: 4, scene:
       const stood = R.casts.filter((c) => c.state === 'stand');
       const clear = stood.every((c) => c.to[1] - R.r >= reach - 1e-6), apart = fires.every((f) => !lands.includes(f.fire));
       const silver = B.def && ENCORE.marks.mashup.silver[1] - (B.def.skills.floor?.body ?? 0.06) >= reach;
-      const lanesOpen = fires.every((f) => [0, 1, 2, 3, 4, 5].filter((l) => !f.lanes.includes(l) && !stood.some((c) => Math.abs(c.to[0] - P.laneX(l)) < P.w / 2 + R.r && c.to[1] - R.r < reach)).length >= 3);
+      const downBy = (f) => R.casts.filter((c) => c.land <= f.fire);   // (the records down by each set's beat)
+      const lanesOpen = fires.every((f) => [0, 1, 2, 3, 4, 5].filter((l) => !f.lanes.includes(l) && !downBy(f).some((c) => Math.abs(c.to[0] - P.laneX(l)) < P.w / 2 + R.r && c.to[1] - R.r < reach)).length >= 3);
       const turns = fires.every((f, k) => k === 0 || f.lanes.join() !== fires[k - 1].lanes.join());
-      out.push({ at: [x, z], ok: opens && fires.length >= 5 && lands.length >= 3 && stood.length >= 2 && turns && clear && apart && silver && lanesOpen, opens, fires: fires.length, lands, stood: stood.map((c) => c.to.map((v) => +v.toFixed(2))), clear, apart, lanesOpen });
+      out.push({ at: [x, z], bad: !!bad, ok: opens && fires.length >= 5 && lands.length >= 3 && stood.length >= 2 && turns && clear && apart && silver && lanesOpen, opens, fires: fires.length, lands, stood: stood.map((c) => c.to.map((v) => +v.toFixed(2))), clear, apart, lanesOpen });
     }
     return ok(out.every((r) => r.ok), out);
   },
