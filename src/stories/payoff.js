@@ -46,6 +46,8 @@ story('payoff/every-pick-is-the-one-kit-card', {
     const cards = () => [...modal().querySelectorAll('.jf-pick .ui-card')];
     const body = (c) => c.querySelector('.ui-card-body');
     // a Treasure pick: the number highlight, the text kept as text, the badges in one place
+    // (its New! as written: an earlier story in the same page may have found this Treasure already)
+    stub(run, 'markNew', (kind, choices) => choices);
     run.offer('Pick', '', [{ ...t, text: 'Fire 40% faster for 8 s, reach +22 cm, ×3 <i>hits</i>', fresh: true, delta: 'Lv 1 → Lv 2' }].map((c) => ({ ...c, tier: treasureTier(c) })));
     const [c] = cards(), tierName = treasureTier(t).name;
     const parts = {

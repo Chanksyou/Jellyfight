@@ -135,7 +135,7 @@ function clothMarks(name) {
   let hem = 0, rail = 0;
   for (const p of pieces) for (const a of clothOf(p)) for (let i = 0; i < a.count; i++) {
     const y = a.getY(i);
-    if (y > 0 || a.getX(i) !== 0) bad.push(p.name);
+    if (y > 0 || (a.getX(i) !== 0 && y > -2)) bad.push(p.name);   // (a sheer panel's x is its room behind and in front: roomAround)
     if (y < -0.95) hem++;
     if (y === 0) rail++;
   }
@@ -441,6 +441,65 @@ story('ambient/sheer-curtain-moves-looser-than-the-shower-curtain', {
       const held = most(sheer) + most(plain);
       return ok(gustS > gustC && gustS > 0.08 && idleS > idleC && over < -0.05 && held === 0 && cloth.join() === '0.006,0.05,0.9',
         { panels: panels.length, hem: sheer.length, idleSheer: idleS, idleCloth: idleC, gustSheer: gustS, gustCloth: gustC, overshoot: over, held, cloth });
+    });
+  },
+});
+
+story('ambient/sheer-curtains-are-linen-bend-and-never-pass-the-window', {
+  about: "Act 3's sheer curtains are woven linen (a weave picture with see-through gaps and a thread normal map) cut into rows so each panel bends down its height, each panel on its own spring; blown as far as they go, either way, at any moment of their idle drift, no part of a panel passes through the window, its frame or anything in front of it (with the room limit taken off, the same push would).",
+  act: 3,
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { ambient, APT } = G(), panels = ambient.panels, u = ambient.uniforms;
+    if (panels.length !== 4) return ok(false, { panels: panels.length });
+    const pts = [], meshes = [], heights = new Set(), v = new THREE.Vector3();
+    let linen = 0;
+    hangs('Sheer_curtain')[0].traverse((o) => {
+      const a = o.isMesh && o.geometry.attributes.ambient; if (!a) return;
+      meshes.push(o);
+      if (o.material.map && o.material.normalMap && o.geometry.attributes.uv) linen++;
+      const pos = o.geometry.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        const y = a.getY(k); if (y > -2) continue;
+        heights.add(Math.round((-y - 2) % 2 * 100));
+        v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+        pts.push({ p: [v.x, v.y, v.z], a: [a.getX(k), y] });
+      }
+    });
+    const feel = new Set(panels.map((p) => p.feel)).size;
+    // everything near the panels but the panels (and the vent air): what a panel must never pass through
+    const box = new THREE.Box3(); meshes.forEach((m) => box.expandByObject(m)); box.expandByScalar(0.3);
+    const near = [];
+    APT.scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || !o.layers.isEnabled(0) || meshes.includes(o)) return;
+      for (let q = o; q; q = q.parent) if (!q.visible || q.name === 'Traversal' || baseName(q.name) === 'Sheer_curtain') return;
+      if (new THREE.Box3().setFromObject(o).intersectsBox(box)) near.push(o);
+    });
+    const ray = new THREE.Raycaster();
+    const crossings = (list) => {   // vertices whose move from rest to where the shader puts them crosses a surface
+      const off = probe(list);
+      let n = 0, most = 0;
+      list.forEach((q, i) => {
+        const d = off[i].length(); most = Math.max(most, d);
+        if (d < 0.003) return;
+        ray.set(V(...q.p), off[i].clone().normalize()); ray.far = d;
+        if (ray.intersectObjects(near, false).length) n++;
+      });
+      return { n, most };
+    };
+    return moving(() => {
+      const worst = { window: 0, room: 0, free: 0, most: 0 };
+      for (const [side, far] of [['window', -1.4], ['room', 1.4]]) for (const t of [0, 3.1, 7.7]) {
+        drive(0.02);
+        u.ambientTime.value = t;
+        for (const p of panels) u.ambientSheerPanel.value[p.slot].set(p.n.x, p.n.z, far * 0.86, far);
+        const c = crossings(pts);
+        worst[side] = Math.max(worst[side], c.n); worst.most = Math.max(worst.most, c.most);
+        if (side === 'window' && t === 0) worst.free = crossings(pts.map((q) => ({ ...q, a: [0, q.a[1]] }))).n;   // the limit off
+      }
+      return ok(linen === 4 && heights.size >= 10 && feel === 4 && worst.window === 0 && worst.room === 0 && worst.free > 0 && worst.most > 0.08,
+        { linen, rows: heights.size, feel, points: pts.length, near: near.length, ...worst });
     });
   },
 });

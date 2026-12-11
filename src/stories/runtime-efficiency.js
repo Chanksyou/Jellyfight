@@ -391,10 +391,13 @@ const draw = (page, exceptions) => async () => {
   return ok(!bad.length, { found, unexpected: bad });
 };
 const ABOUT = 'No see-through two-sided piece shown in any phone-bench moment of this act is drawn twice, except the named exceptions (folded sheer curtains).';
-story('engine/see-through-pieces-draw-once', { about: ABOUT, setup() {}, play: draw('act1', /^$/) });
-story('engine/see-through-pieces-draw-once-act3', { act: 3, about: ABOUT, setup() {}, play: draw('act3', /^Sheer_curtain/) });
-story('engine/see-through-pieces-draw-once-act4', { act: 4, about: ABOUT, setup() {}, play: draw('night4', /^$/) });
-story('engine/see-through-pieces-draw-once-arena', { act: 4, scene: 2, about: ABOUT, setup() {}, play: draw('arena', /^$/) });
+// The curtains are the exception in every act: the whole apartment loads in each act, and in CI's shard order an
+// earlier story can leave the bedroom's curtains shown in an act 1 page.
+const TWO_PASS = /^Sheer_curtain/;
+story('engine/see-through-pieces-draw-once', { about: ABOUT, setup() {}, play: draw('act1', TWO_PASS) });
+story('engine/see-through-pieces-draw-once-act3', { act: 3, about: ABOUT, setup() {}, play: draw('act3', TWO_PASS) });
+story('engine/see-through-pieces-draw-once-act4', { act: 4, about: ABOUT, setup() {}, play: draw('night4', TWO_PASS) });
+story('engine/see-through-pieces-draw-once-arena', { act: 4, scene: 2, about: ABOUT, setup() {}, play: draw('arena', TWO_PASS) });
 
 // C4 (phone perf): a far or off-screen bug that's only walking sweeps on alternate frames with both frames' time
 // walk a Cockroach from 2.2 m off for `secs` at `fps`; lazy: false makes it sweep every frame (its attack words reach that far)
