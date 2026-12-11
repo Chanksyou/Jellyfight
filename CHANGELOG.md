@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v959 opens each Encore stage on its set-piece (silver as the warm-up ends, gold at set 2, the duet as the reboot ends) and holds its Health at the stage line till that set-piece bows, the extra damage banked on the Boss bar and landing as one burst; the warm-up is 4 bars (7.5 s, was 15 s); a bow after a clean solo takes 1.25x; act 4's Boss pace is full at 75 s (was 60). The win screen leaves out its solos count when no solo was played.
+
 v958 frees three things the game held on to: a pushpin that missed now goes back to its pool once it fades, the vents' faded air is no longer drawn while a Boss fight has them off, and Try again after a Vacuum fight frees the shapes and top-plate picture that Vacuum made. Nothing looks, sounds or plays differently.
 
 v957 gives the Encore a finish: a beat of silence after the last hit, then the crowd roars, confetti falls, a spotlight swings onto the jelly and the crowd chants EN-CORE into the win screen; dawn creeps into the arena's lights as the last song runs out; the win screen shows the fight's time, your best with that jelly type and how many solos you got through without a hit.

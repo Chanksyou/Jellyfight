@@ -90,7 +90,8 @@ const SOLO_ATTACKS = {
   mashup(at, S) {
     const R = this.def.skills.records || {}, P = this.def.skills.pyro || {}, bars = this.def.skills.solo?.bars ?? 4, lands = new Set();
     const past = LIP + (P.reach ?? 0.48) + this.records.r + 0.02;    // (a record stands wholly past the flames: encore-records.js `past`)
-    for (let b = 4; b < bars * 4; b += R.every ?? 4) {
+    // (every other beat at most, even on a Bad Night's record every beat: the beats between are always the flames')
+    for (let b = 4; b < bars * 4; b += Math.max(2, R.every ?? 4)) {
       const land = at + b;
       if (this.quiet(land)) continue;
       const c = this.records.cast(land, { from: () => this.hand('silver'), target: () => this.jellyAt(), past,
