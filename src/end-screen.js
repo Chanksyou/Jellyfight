@@ -33,6 +33,7 @@ const CSS = `
 .jf-end h2 > .ui-icon { color: var(--ui-gold); }
 .jf-end .sub { margin-bottom: var(--ui-space-3); }
 .jf-end .jf-stats small { white-space: nowrap; }   /* "· win a run" stays one piece */
+.jf-end .jf-stats .jf-wrap { white-space: normal; }
 .jf-end .jf-stats .ui-icon { margin-right: var(--ui-space-1); color: var(--ui-mint); }
 /* the one stamp of an act cleared: a molten-gold blown-glass seal slams down beside the heading */
 .jf-stamp {
@@ -66,16 +67,21 @@ export function endStyles() {
 // the gold seal that goes before an act's "complete" heading (message puts the title in an h2 as HTML)
 export const stamp = () => `<span class="jf-stamp">${icon('check')}</span>`;
 
-// "hair-lash" -> "Hair lash": a source with no name of its own is shown in plain words
+// What each damage source is called. A source is a word the game sends with a hit (a Treasure's, an Element's, a
+// jelly's own attack); one not listed here shows in plain words ("fire-trail" -> "Fire trail")
+const SOURCE_NAMES = {
+  bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', 'bomb-treasure': 'Bath Bomb', 'missile-treasure': 'Toy Rocket', 'toy-mouse': 'Cat Toy Mouse',
+  cradle: "Newton's Cradle", swatter: 'Fly Swatter', swat: 'Badminton Racket', tether: 'Tether Current', wake: 'Bioluminescent Wake',
+  marble: 'Marble', brick: 'Lego Brick', 'orbit-lights': 'Fairy Lights', flash: 'Camera Flash', squeak: 'Rubber Duck', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl',
+};
 const plain = (k) => { const t = String(k).replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
-const SOURCE_NAMES = { bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', touch: 'Touch' };
 
 // The three sources that dealt the most damage this act, as "Bubbles 54% · Fire 30% · Cat Toy Mouse 9%" (run.dealt)
 export function topDamage(dealt, n = 3) {
   const all = Object.entries(dealt || {}).filter(([, v]) => v > 0), sum = all.reduce((a, [, v]) => a + v, 0);
   if (!sum) return '';
   return all.sort((a, b) => b[1] - a[1]).slice(0, n)
-    .map(([k, v]) => `${esc(SOURCE_NAMES[k] || TREASURES.find((t) => t.id === k)?.name || plain(k))} ${Math.round((100 * v) / sum)}%`).join(' · ');
+    .map(([k, v]) => `${esc(SOURCE_NAMES[k] || plain(k))} ${Math.round((100 * v) / sum)}%`).join(' · ');
 }
 
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

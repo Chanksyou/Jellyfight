@@ -6,7 +6,7 @@ import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { bus, PLAYER } from '../events.js';
 import { TREASURES, treasureTier } from '../stats.js';
-import { G, V, fresh, ok, phone, step, story, stub } from './kit.js';
+import { G, V, fresh, ok, phone, spawn, near, step, story, stub } from './kit.js';
 
 const modal = () => document.querySelector('.jf-modal');
 function withEmpty(keys, fn) {
@@ -398,14 +398,28 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
     const { run } = G();
     run.owned.add(TREASURES[0].id);
     run.killedBy = { unit: 'mosquito', source: 'bite' };
-    run.dealt = { bubble: 60, fire: 30, [TREASURES[0].id]: 8, tiny: 2 };
+    run.dealt = { bubble: 60, fire: 30, 'bomb-treasure': 8, tiny: 2 };
+    run.lost = { mosquito: 6, drain: 2 };
     run.phase = 'dead'; run.driedOut.begin();
     run.endRun('You dried out', 'dead', 'Try again');
     const text = document.querySelector('.jf-end-right')?.innerText.replace(/\s+/g, ' ') || '';
-    const by = /Dried out by\s*Mosquito/.test(text), top = text.includes('Bubbles 60% · Fire 30% · ' + TREASURES[0].name + ' 8%') && !text.includes('Tiny');
+    const by = /Dried out by\s*Mosquito/.test(text), top = text.includes('Bubbles 60% · Fire 30% · Bath Bomb 8%') && !text.includes('Tiny');
+    const loss = /Hurt most by\s*Mosquito/.test(text);
     const tiles = document.querySelectorAll('.jf-end-left .jf-tile').length === 1;
     run.ui.close(); run.start();
-    return ok(by && top && tiles, { by, top, tiles, text: text.slice(0, 240) });
+    return ok(by && top && loss && tiles, { by, top, loss, tiles, text: text.slice(0, 240) });
+  },
+});
+
+story('payoff/damage-counts-health-really-taken', {
+  about: 'run.dealt adds up the Health a hit really took off a bug (a 25 hit on a bug with 10 left counts 10, not 25) and it is counted under the source that sent it.',
+  setup() { fresh({ elites: false, waves: false }); },
+  play() {
+    const { run } = G(), e = spawn('roach', near(0.3, 0), { still: true, hp: 10 });
+    run.dealt = {};
+    bus.emit('damage_taken', { targetId: e.id, amount: 25, source: 'bubble' });
+    const bug = run.dealt.bubble;
+    return ok(Math.abs(bug - 10) < 1e-6, { bug });
   },
 });
 

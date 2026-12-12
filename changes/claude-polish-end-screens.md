@@ -1,1 +1,1 @@
-adds "Dried out by" (what finished the jelly), the three sources that dealt the most damage, and the Treasures taken to the death screen; the damage line also shows on a win.
+adds "Dried out by" (what finished the jelly), "Hurt most by" (what took the most Health) and the three sources that dealt the most damage to the death screen, and keeps the Treasures taken on it; the damage line also shows on a win, and now counts the Health a hit really took, not the overkill.
