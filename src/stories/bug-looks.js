@@ -31,15 +31,14 @@ story('bugs/sizes-vary-but-hitboxes-do-not', {
 });
 
 story('bugs/finer-shapes-keep-their-paint', {
-  about: 'The act 2 bugs\' sculpted parts (critter-kit.js sculpt) keep every painted uv of the sphere they came from, and take real shapes: the House spider\'s carapace is narrower at the head than across its middle, and its abdomen tapers to the spinnerets.',
+  about: 'The act 2 and 3 bugs\' sculpted parts (critter-kit.js sculpt) keep every painted uv of the sphere they came from, and take real shapes: the House spider\'s carapace is narrower at the head than across its middle, and its abdomen tapers to the spinnerets.',
   setup() {},
   async play() {
     const THREE = await import('three'), { sculpt } = await import('../critter-kit.js');
     const plain = new THREE.SphereGeometry(1, 12, 8), done = sculpt(new THREE.SphereGeometry(1, 12, 8), (p) => { p.y *= 0.5; });
     const sameUv = done.attributes.uv.array.every((v, i) => v === plain.attributes.uv.array[i]);
     const e = spawn('spider', G().player.position.clone().add(new THREE.Vector3(0.3, 0, 0)), { still: true });
-    let cara = null, abd = null;
-    e.mesh.traverse((o) => { if (o.isMesh && o.material.map && !cara) cara = o; else if (o.isMesh && o.material.map && cara && !abd) abd = o; });
+    const cara = e.mesh.getObjectByName('carapace'), abd = e.mesh.getObjectByName('abdomen');
     const widthAt = (geo, z, tol) => { const p = geo.attributes.position; let w = 0; for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - z) < tol) w = Math.max(w, Math.abs(p.getX(i))); return w; };
     cara.geometry.computeBoundingBox(); abd.geometry.computeBoundingBox();
     const cb = cara.geometry.boundingBox, ab = abd.geometry.boundingBox;

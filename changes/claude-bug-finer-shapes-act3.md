@@ -1,0 +1,1 @@
+act 3's bugs take finer shapes: the Dragonfly's sloping thorax and ten-segment abdomen, the Praying mantis's and Wasp's segmented abdomens and the Wasp's domed thorax, and smoother jointed legs on all four (the Stag beetle's mandibles and feelers too); same sizes, colours and moves.
