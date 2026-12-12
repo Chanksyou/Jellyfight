@@ -162,8 +162,8 @@ story('engine/run-balance-facts', {
     let take, reroll; stub(run, 'onResume', () => {}); stub(run.ui, 'levelUp', (_l, _c, _s, _r, t, re) => { take = t; reroll = re; });
     stub(run, 'rollLevelUp', () => cards.map((c) => ({ ...c })));
     run.owedCards = [cards]; run.pendingLevels = 1; run.t = 20; run.levelUp(); reroll(); take(run.cardsOnOffer[0]);
-    bus.emit('damage_taken', { targetId: 99999, amount: 4, source: 'bubble' });
-    bus.emit('damage_taken', { targetId: 99999, amount: 2.5, source: 'bubble' });
+    bus.emit('damage_dealt', { source: 'bubble', amount: 4 });
+    bus.emit('damage_dealt', { source: 'bubble', amount: 2.5 });
     run.bossDoor = { level: run.level, fireRate: 1.76 };
     run.recordRun('in-progress');
     const d = rows.at(-1).details;

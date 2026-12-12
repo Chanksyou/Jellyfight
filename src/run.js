@@ -53,7 +53,7 @@ import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy
 import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
-import { endStyles, stamp, dressEnd } from './end-screen.js';
+import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
 import { loadLayout } from './layout.js';
@@ -263,10 +263,10 @@ export class Run {
     // the score's Bugs cleared (score.js): bugs that came out during the night, and which of those the jelly cleared
     bus.on('enemy_spawned', ({ targetId }) => { if (this.phase === 'explore') { this.bugsOut++; this.outIds.add(targetId); } });
     bus.on('enemy_killed', (k) => { this.touchAt.delete(k.targetId); if (this.outIds.delete(k.targetId) && !k.silent) this.bugsCleared++; if (!k.silent) this.onKill(k); });
+    bus.on('damage_dealt', ({ source, amount }) => { this.dealt[source] = (this.dealt[source] || 0) + amount; });   // Health the jelly's sources really took off bugs, Elites and Bosses (enemies.js dealtLog)
     // heal-on-hit (treasures): a chance that your bubble or tentacle hits give back health
     this._procOrigin = new THREE.Vector3();
     bus.on('damage_taken', (d) => {
-      if (d.targetId !== PLAYER && d.amount > 0 && d.source) this.dealt[d.source] = (this.dealt[d.source] || 0) + d.amount;
       if (d.targetId !== PLAYER) this.buff(d.source === 'lightning' ? 'arc' : d.source === 'bubble' || d.source === 'tentacle' ? 'hit' : null);   // stack-buff
       if (d.targetId !== PLAYER && d.feedback?.crit && !d.feedback.sameRoll) {   // (a Glitter splash's one Crit counts once, not once per bug)
         this.buff('crit');
@@ -506,7 +506,7 @@ export class Run {
     this.pickupLog = [];
     this.offerLog = [];               // each Treasure, Legendary and Attack upgrade pick shown: [kind, seconds, [ids], picked id] (recordRun; balance facts)
     this.cardLog = [];                // each level-up: [seconds, [stat-rarity shown], stat-rarity picked, rerolls spent on it]
-    this.dealt = {};                  // damage the jelly's sources dealt this act, by source (as sent, before marks and the like)
+    this.dealt = {};                  // damage the jelly's sources dealt this act, by source (what really came off their Health: after marks and bonuses, not the overkill)
     this.bossDoor = null;             // the jelly's level and stats as the Boss fight begins
     this.treasuresObtained = 0;
     this.killedBy = null;
@@ -2722,6 +2722,7 @@ export class Run {
     const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));
     // a death in act 1 or 2: one random hint for doing better next run (first-run.js)
     const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.stage.id <= 2 ? deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
+    const killer = dead ? this.killerName() : '', top = topDamage(this.dealt), loss = dead ? this.biggestLoss() : '';
     const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(esc).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
     let last = null;
@@ -2736,6 +2737,7 @@ export class Run {
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
         ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
         ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`], ...firstClear]),
+        ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss ? [['Hurt most by', `<b>${loss}</b>`]] : []),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
       if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
@@ -2771,7 +2773,7 @@ export class Run {
       // a death's numbers wait for the jelly to finish drying out behind it (dried-out.js)
       const settle = dead && this.driedOut.active && !this.driedOut.reduced ? Math.max(0, LOOK.num('death-dry-time', 0.8) - this.driedOut.t) * 1000 : 0;
       this.ui.message(title, result?.why === 'sending' ? 'Sending your score…' : sub, rows, buttons, dead ? 'jf-end jf-end-dead' : 'jf-end', hint, settle);
-      dressEnd(this.ui.modal, this, { tiles: !dead });   // time, Level and bugs; the Treasures taken (not on a death)
+      dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
     };
     show(null);
     // the game's own site keeps a board for each jelly type: read this run's, and offer Submit score only if it makes that one
@@ -2843,6 +2845,23 @@ export class Run {
   }
 
   // How near a death came to beating the act: the boss's time still to come, or its Health left
+  // what took Health (or landed the last hit), in words: a bug, an Elite, the act's Boss, else the source in plain words
+  sourceName(key) {
+    if (key === 'boss') return this.stage.boss.name;
+    const w = String(key).replace(/[-_]+/g, ' ').trim();
+    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || w.charAt(0).toUpperCase() + w.slice(1);
+  }
+  killerName() {
+    const k = this.killedBy;
+    return k ? this.sourceName(k.unit || k.source) : '';
+  }
+  // the source that took the most Health this act, "Mosquito 5 (60%)" (run.lost)
+  biggestLoss() {
+    const all = Object.entries(this.lost).filter(([, v]) => v > 0), sum = all.reduce((n, [, v]) => n + v, 0);
+    if (!sum) return '';
+    const [k, v] = all.sort((x, y) => y[1] - x[1])[0];
+    return `${esc(this.sourceName(k))} <small>· ${Math.round((100 * v) / sum)}% of the Health you lost</small>`;
+  }
   howClose() {
     const name = this.stage.stageDoor ? 'The stage door' : this.stage.boss.name, B = this.boss;   // a two-scene act's room: the door is what's coming
     if (B && !this.bossWon) return `${name} had ${Math.max(1, Math.round((100 * Math.max(0, B.hp)) / B.maxHp))}% Health left`;
