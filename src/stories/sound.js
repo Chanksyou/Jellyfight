@@ -61,7 +61,7 @@ story('sound/a-missing-pack-plays-the-synthesized-sound', {
 });
 
 story('sound/boss-warning-dips-the-music-a-little', {
-  about: "A Boss's wind-up sound (the Vacuum's charge, suction and spin, the cat's wind-up, a roll's) dips the act's music bed to --warning-dip for no longer than --warning-dip-max; a sound that is not a Boss Warning (a coin pick-up) does not.",
+  about: "A Boss's wind-up sound (the Vacuum's charge, suction and spin, the cat's wind-up, a roll's) dips the act's music bed to --warning-dip briefly (a repeat extends the dip, it never deepens it); a sound that is not a Boss Warning (a coin pick-up) does not.",
   setup() { setupFight(); },
   async play() {
     const S = await freshSfx(), ramps = [], Real = AudioParam.prototype.linearRampToValueAtTime;
@@ -72,9 +72,11 @@ story('sound/boss-warning-dips-the-music-a-little', {
     const coin = ramps.some(([v]) => v === S.warnDip.level);
     S.sfx.vacSpin(3);
     const dip = ramps.find(([v]) => v === S.warnDip.level);
-    const long = ramps.filter(([v, t]) => v === 1 && t > S.warnDip.max + 0.1).length;
+    S.sfx.vacSpin(3);
+    const deeper = ramps.filter(([v]) => v < S.warnDip.level).length;
+    const long = ramps.filter(([v, t]) => v === 1 && t > 1).length;
     await ctx?.close();
-    return ok(!coin && !!dip && long === 0 && S.warnDip.level < 0.77, { coin, dip, long, level: S.warnDip.level });
+    return ok(!coin && !!dip && long === 0 && deeper === 0 && S.warnDip.level >= 0.56 && S.warnDip.level < 0.77, { coin, dip, long, deeper, level: S.warnDip.level });
   },
 });
 
