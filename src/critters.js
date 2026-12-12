@@ -45,6 +45,14 @@ const smoothLimb = (a, b, r0, r1, hex, sides = 8) => {
   const m = a.clone().lerp(b, 0.5), j0 = a.clone().lerp(b, 0.08), j1 = a.clone().lerp(b, 0.9);
   return tint(taperedLimb([a, j0, m, j1, b], [r0 * 0.92, r0 * 1.1, (r0 + r1) * 0.5, r1 * 0.96, r1 * 1.06], hex, sides), hex);
 };
+// segment seams on a lathed abdomen running back along -z from z0 over len: each ring a little fuller than its seam
+const seamed = (geo, z0, len, n, depth = 0.06) => sculpt(geo, (p) => {
+  const f = (z0 - p.z) / len;
+  if (f <= 0.02 || f >= 0.98) return;
+  const d = Math.abs(((f * n) % 1) - 0.5) * 2;           // 1 at a seam, 0 mid-ring
+  const k = 1 - depth * Math.pow(d, 6);
+  p.x *= k; p.y *= k;
+});
 const merge = (parts) => { const g = mergeGeometries(parts); g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 
 const MAT = {};
@@ -904,9 +912,9 @@ export function buildSpider() {
   rear.position.set(0, 0.62, -0.25);
   body.add(rear);
   const add = (parent, geo, mat, at) => { const m = new THREE.Mesh(geo, mat); if (at) m.position.copy(at); parent.add(m); return m; };
-  add(front, G.carapaceGeo, M.spCarapace, V(0, -0.6, 0.2));
+  add(front, G.carapaceGeo, M.spCarapace, V(0, -0.6, 0.2)).name = 'carapace';
   add(front, G.head, M.spLeg, V(0, -0.6, 0.2));
-  add(rear, G.abdomenGeo, M.spAbdomen, V(0, -0.62, 0.25));
+  add(rear, G.abdomenGeo, M.spAbdomen, V(0, -0.62, 0.25)).name = 'abdomen';
   const face = eyeGroup(front);   // (its eyes are modelled in the carapace)
   const palps = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.12, -0.12, 0.85); p.scale.x = s; add(p, G.palp, M.spLeg); front.add(p); return p; });
 
@@ -1803,7 +1811,7 @@ function dragonflyParts() {
   // a leg on the +x side, built at its hip: femur forward and down, tibia folded back, a clawed foot, spines
   const legGeo = (fwd, sc) => {
     const a = V(0, 0, 0), b = V(0.14 * sc, -0.2 * sc, (0.05 + fwd * 0.1) * sc), c = V(0.2 * sc, -0.36 * sc, (0.22 + fwd * 0.12) * sc), d = V(0.15 * sc, -0.42 * sc, (0.38 + fwd * 0.1) * sc);
-    const parts = [rod(a, b, 0.035, 0.03, black), rod(b, c, 0.028, 0.02, black), rod(c, d, 0.018, 0.01, '#1a1d22'), ellipsoid(0.032, 0.032, 0.032, b, black, 8),
+    const parts = [smoothLimb(a, b, 0.035, 0.03, black), smoothLimb(b, c, 0.028, 0.02, black), smoothLimb(c, d, 0.018, 0.01, '#1a1d22'), ellipsoid(0.032, 0.032, 0.032, b, black, 8),
       ...[-1, 1].map((k) => rod(d, d.clone().add(V(k * 0.02, -0.035, 0.03)), 0.008, 0.002, black))];
     for (const [p, q, n] of [[a, b, 5], [b, c, 9]]) for (let k = 0; k < n; k++) {   // two rows of spines
       const at = p.clone().lerp(q, 0.1 + 0.85 * k / n), dir = V((k % 2 ? 1 : -0.3), -0.2, 0.8).normalize();
@@ -1831,8 +1839,12 @@ function dragonflyParts() {
   return {
     eye, thorax, abdomen, wing,
     eyeGeo: new THREE.SphereGeometry(1, 40, 28).scale(0.22, 0.22, 0.2),
-    thoraxGeo: new THREE.SphereGeometry(1, 36, 24).rotateY(Math.PI).scale(0.24, 0.27, 0.3).rotateX(-0.35).translate(0, 0, 0.38),
-    abdomenGeo: abdomenGeo.translate(0, 0.0, 0.1),
+    // the thorax: the synthorax's high sloping back, flat sides and a keel underneath (sculpted: the paint stays)
+    thoraxGeo: sculpt(new THREE.SphereGeometry(1, 40, 28), (p) => {
+      p.x *= 0.9 + 0.1 * Math.abs(p.y);
+      if (p.y > 0) p.y *= 1 + 0.1 * bump((p.z + 0.2) ** 2, 0.5); else p.y *= 1 - 0.12 * (1 - bump(p.x * p.x, 0.25));
+    }).rotateY(Math.PI).scale(0.24, 0.27, 0.3).rotateX(-0.35).translate(0, 0, 0.38),
+    abdomenGeo: seamed(abdomenGeo, 0, LEN, 10, 0.08).translate(0, 0.0, 0.1),   // its ten segments
     foreGeo: wingGeo(2.0, 0.42, false), hindGeo: wingGeo(1.9, 0.56, true),
     // the claspers at the tip of the abdomen (they ride on it)
     claspers: merge([...[-1, 1].map((s) => rod(V(s * 0.02, 0.02, -0.04), V(s * 0.05, 0.0, -0.18), 0.02, 0.006, black)), rod(V(0, -0.02, -0.04), V(0, -0.05, -0.12), 0.015, 0.005, black)]).translate(0, 0, 0.1 - LEN),
@@ -2001,6 +2013,7 @@ function mantisParts() {
   const LEN = 1.95, prof = [[0, 0.04], [0.04, 0.12], [0.15, 0.18], [0.4, 0.22], [0.65, 0.2], [0.85, 0.13], [0.97, 0.06], [1, 0.01]];
   const curve = new THREE.CatmullRomCurve3(prof.map(([v, r]) => V(r, v, 0)));
   const abdomenGeo = new THREE.LatheGeometry(curve.getPoints(60).map((p) => new THREE.Vector2(Math.max(0.006, p.x), p.y * LEN)), 20).rotateX(-Math.PI / 2).scale(1.15, 0.85, 1);
+  seamed(abdomenGeo, 0, LEN, 7, 0.05);   // seven overlapping segments (round its own axis, before it bends)
   const ap = abdomenGeo.attributes.position;
   for (let i = 0; i < ap.count; i++) ap.setY(i, ap.getY(i) + 0.58 + bend(ap.getZ(i)));
   abdomenGeo.translate(0, 0, 0.02).computeVertexNormals();
@@ -2037,13 +2050,13 @@ function mantisParts() {
   // a walking leg on the +x side, built at its hip: the femur up and out to the knee, the tibia down to the floor
   const walkLeg = (fwd, hipY) => {
     const a = V(0, 0, 0), b = V(0.42, 0.24, fwd * 0.12), c = V(0.72, -hipY + 0.04, fwd * 0.4), d = V(0.82, -hipY, fwd * 0.5);
-    const parts = [rod(a, b, 0.035, 0.03, green), rod(b, c, 0.026, 0.02, green), rod(c, d, 0.016, 0.012, '#a8c858'), ellipsoid(0.03, 0.03, 0.03, b, dark, 8)];
+    const parts = [smoothLimb(a, b, 0.035, 0.03, green), smoothLimb(b, c, 0.026, 0.02, green), smoothLimb(c, d, 0.016, 0.012, '#a8c858'), ellipsoid(0.03, 0.03, 0.03, b, dark, 8)];
     for (let k = 0; k < 5; k++) { const at = b.clone().lerp(c, 0.15 + k * 0.17); parts.push(rod(at, at.clone().add(V(0.02, 0.02, 0.03)), 0.006, 0.0015, spine)); }
     parts.push(rod(d, d.clone().add(V(0.03, -0.01, 0.05)), 0.008, 0.003, '#6a4a1c'));
     return merge(parts);
   };
   // the raptorial foreleg on the +x side, three segments each built along +z from its own joint
-  const coxa = merge([rod(V(0, 0, 0), V(0, 0, 0.38), 0.05, 0.045, green), ellipsoid(0.05, 0.05, 0.05, V(0, 0, 0.38), pale, 8)]);
+  const coxa = merge([smoothLimb(V(0, 0, 0), V(0, 0, 0.38), 0.05, 0.045, green), ellipsoid(0.05, 0.05, 0.05, V(0, 0, 0.38), pale, 8)]);
   const femurParts = [ellipsoid(0.055, 0.075, 0.27, V(0, -0.01, 0.25), green, 14)];
   for (let k = 0; k < 9; k++) for (const s of [-1, 1]) {               // two rows of spines along its inner edge
     const z = 0.08 + k * 0.045, at = V(s * 0.025, -0.07, z), len = 0.05 + (k % 3 === 1 ? 0.04 : 0) + R() * 0.015;
@@ -2237,7 +2250,7 @@ function beetleParts() {
   // the elbowed antennae: a long scape out to the side, the rest bent forward, a comb at the tip
   for (const s of [-1, 1]) {
     const a = V(s * 0.3, 0.46, 1.24), b = V(s * 0.5, 0.62, 1.4), c = V(s * 0.6, 0.58, 1.62);
-    body.push(rod(a, b, 0.022, 0.016, C.leg), rod(b, c, 0.016, 0.014, C.leg));
+    body.push(smoothLimb(a, b, 0.022, 0.016, C.leg, 6), smoothLimb(b, c, 0.016, 0.014, C.leg, 6));
     for (let k = 0; k < 4; k++) { const at = c.clone().add(V(s * 0.01 * k, -0.005 * k, -0.025 * k)); body.push(rod(at, at.clone().add(V(s * 0.07, 0.01, 0.03)), 0.01, 0.006, C.tip)); }
   }
   // a mandible on side s, built at its hinge: out and forward, then up and curving in, with prongs on the inside
@@ -2246,7 +2259,7 @@ function beetleParts() {
     const parts = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const r0 = 0.09 - i * 0.014, col = new THREE.Color(C.mandible).lerp(new THREE.Color(C.tip), i / (pts.length - 1)).getHex();
-      parts.push(rod(pts[i], pts[i + 1], r0, r0 - 0.014, col), ellipsoid(r0 - 0.01, r0 - 0.01, r0 - 0.01, pts[i + 1], col, 8));
+      parts.push(smoothLimb(pts[i], pts[i + 1], r0, r0 - 0.014, col), ellipsoid(r0 - 0.01, r0 - 0.01, r0 - 0.01, pts[i + 1], col, 8));
     }
     for (const [i, d] of [[2, V(-0.18, 0.05, 0.06)], [3, V(-0.15, 0.1, 0.03)], [4, V(0.03, 0.18, 0.04)]]) {   // prongs: two on the inside, a fork at the tip
       const at = pts[i], to = at.clone().add(d.setX(d.x * s));
@@ -2260,12 +2273,12 @@ function beetleParts() {
   };
   // Shared 2-bone armored leg segments along +X (femur L1=0.52, spiny tibia + hooked tarsus L2=0.76)
   const femur = merge([
-    rod(V(0, 0, 0), V(0.52, 0, 0), 0.052, 0.04, C.leg),
+    smoothLimb(V(0, 0, 0), V(0.52, 0, 0), 0.052, 0.04, C.leg),
     ellipsoid(0.046, 0.046, 0.046, V(0.52, 0, 0), C.leg, 8),
   ]);
   const tibiaParts = [
-    rod(V(0, 0, 0), V(0.52, 0, 0), 0.036, 0.026, C.leg),
-    rod(V(0.52, 0, 0), V(0.70, -0.02, 0), 0.022, 0.014, C.leg),
+    smoothLimb(V(0, 0, 0), V(0.52, 0, 0), 0.036, 0.026, C.leg),
+    smoothLimb(V(0.52, 0, 0), V(0.70, -0.02, 0), 0.022, 0.014, C.leg),
     rod(V(0.70, -0.02, 0), V(0.76, -0.04, 0), 0.012, 0.005, C.tip),
   ];
   for (let k = 0; k < 4; k++) { const x = 0.12 + k * 0.10; tibiaParts.push(rod(V(x, 0, 0), V(x + 0.04, -0.06, 0.02), 0.01, 0.002, C.tip)); }
@@ -2887,6 +2900,7 @@ function waspParts() {
   const curve = new THREE.CatmullRomCurve3(prof.map(([v, r]) => V(r, v, 0)));
   const gasterGeo = new THREE.LatheGeometry(curve.getPoints(60).map((p) => new THREE.Vector2(Math.max(0.006, p.x), p.y * LEN)), 28)
     .rotateX(-Math.PI / 2).scale(1, 0.95, 1);
+  seamed(gasterGeo, 0, LEN, 6, 0.05);   // its six bands, each overlapping the next
   const hairs = (n, c, rad, len, col = hair) => {
     const out = [];
     for (let k = 0; k < n; k++) {
@@ -2898,7 +2912,7 @@ function waspParts() {
   // a leg on the +x side from its hip: black coxa, yellow femur and tibia, orange tarsus in segments
   const legGeo = (fwd, sc) => {
     const a = V(0, 0, 0), b = V(0.12, -0.08, fwd * 0.05), c = V(0.3 * sc, -0.42 * sc, fwd * 0.18), d = V(0.34 * sc, -0.85 * sc, fwd * 0.12 - 0.05), f = V(0.36 * sc, -1.15 * sc, fwd * 0.1 - 0.1);
-    const parts = [rod(a, b, 0.05, 0.045, black), rod(b, c, 0.042, 0.035, yellow), rod(c, d, 0.032, 0.026, yellow), ellipsoid(0.038, 0.038, 0.038, c, orange, 8)];
+    const parts = [smoothLimb(a, b, 0.05, 0.045, black), smoothLimb(b, c, 0.042, 0.035, yellow), smoothLimb(c, d, 0.032, 0.026, yellow), ellipsoid(0.038, 0.038, 0.038, c, orange, 8)];
     for (let k = 0; k < 5; k++) { const p = d.clone().lerp(f, k / 5), q = d.clone().lerp(f, (k + 0.85) / 5); parts.push(rod(p, q, 0.022, 0.016, orange), ellipsoid(0.02, 0.02, 0.02, q, '#c86a14', 6)); }
     parts.push(...[-1, 1].map((k) => rod(f, f.clone().add(V(k * 0.02, -0.04, 0.03)), 0.008, 0.002, '#5a2a0c')));
     return merge(parts);
@@ -2919,7 +2933,12 @@ function waspParts() {
     gaster, thorax, eye, wing,
     gasterGeo: gasterGeo.translate(0, 0, 0.02),
     sting: merge([rod(V(0, 0, -LEN + 0.04), V(0, -0.03, -LEN - 0.1), 0.024, 0.003, '#3a2210')]),
-    thoraxGeo: new THREE.SphereGeometry(1, 32, 22).scale(0.3, 0.3, 0.4).translate(0, 0.02, 0.42),
+    // the thorax: the scutum domed high, narrowing to the neck, the scutellum's bump behind (sculpted: the paint stays)
+    thoraxGeo: sculpt(new THREE.SphereGeometry(1, 40, 28), (p) => {
+      const neck = THREE.MathUtils.smoothstep(p.z, 0.5, 1);
+      p.x *= 1 - 0.2 * neck; p.y *= 1 - 0.15 * neck;
+      if (p.y > 0) p.y *= 1 + 0.08 * bump((p.z - 0.1) ** 2, 0.4) + 0.06 * bump((p.z + 0.7) ** 2, 0.15); else p.y *= 0.85;
+    }).scale(0.3, 0.3, 0.4).translate(0, 0.02, 0.42),
     eyeGeo: new THREE.SphereGeometry(1, 24, 16).scale(0.1, 0.2, 0.13),
     foreGeo: wingGeo(1.55, 0.36), hindGeo: wingGeo(1.05, 0.28),
     body: merge(body),
