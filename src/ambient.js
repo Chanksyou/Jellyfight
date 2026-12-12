@@ -824,22 +824,27 @@ function subdivideSoft(m, maxEdge) {
   };
   let tris = [];
   for (let t = 0; t < triCount; t++) tris.push([readV(vi(3 * t)), readV(vi(3 * t + 1)), readV(vi(3 * t + 2))]);
+  // Each pass marks every too-long edge (by its corners' positions, so both triangles of a seam agree) and splits each
+  // triangle at all its marked edges: an edge split on one side only leaves a crack the dent opens into a dark slash
+  const at = (v) => `${v[pOff]},${v[pOff + 1]},${v[pOff + 2]}`, edge = (u, v) => { const p = at(u), q = at(v); return p < q ? p + '|' + q : q + '|' + p; };
+  const world = (v, o) => o.set(v[pOff], v[pOff + 1], v[pOff + 2]).applyMatrix4(M);
   for (let pass = 0; pass < 10 && tris.length < triCount + 12000; pass++) {
-    let split = false;
-    const next = [];
-    for (const [v0, v1, v2] of tris) {
-      a.set(v0[pOff], v0[pOff + 1], v0[pOff + 2]).applyMatrix4(M);
-      b.set(v1[pOff], v1[pOff + 1], v1[pOff + 2]).applyMatrix4(M);
-      c.set(v2[pOff], v2[pOff + 1], v2[pOff + 2]).applyMatrix4(M);
-      const d01 = a.distanceToSquared(b), d12 = b.distanceToSquared(c), d20 = c.distanceToSquared(a);
-      if (d01 <= max2 && d12 <= max2 && d20 <= max2) { next.push([v0, v1, v2]); continue; }
-      split = true;
-      if (d01 >= d12 && d01 >= d20) { const q = mid(v0, v1); next.push([v0, q, v2], [q, v1, v2]); }
-      else if (d12 >= d20) { const q = mid(v1, v2); next.push([v0, v1, q], [v0, q, v2]); }
-      else { const q = mid(v2, v0); next.push([v0, v1, q], [q, v1, v2]); }
-    }
+    const long = new Set();
+    for (const t of tris) for (let e = 0; e < 3; e++) if (world(t[e], a).distanceToSquared(world(t[(e + 1) % 3], b)) > max2) long.add(edge(t[e], t[(e + 1) % 3]));
+    if (!long.size) break;
+    const next = [], split = (t) => {
+      let best = -1, bestD = -1;
+      for (let e = 0; e < 3; e++) {
+        if (!long.has(edge(t[e], t[(e + 1) % 3]))) continue;
+        const d = world(t[e], a).distanceToSquared(world(t[(e + 1) % 3], b));
+        if (d > bestD) { bestD = d; best = e; }
+      }
+      if (best < 0) { next.push(t); return; }
+      const [v0, v1, v2] = [t[best], t[(best + 1) % 3], t[(best + 2) % 3]], q = mid(v0, v1);   // the halves and the new middle edge are unmarked
+      split([v0, q, v2]); split([q, v1, v2]);
+    };
+    for (const t of tris) split(t);
     tris = next;
-    if (!split) break;
   }
   const out = new THREE.BufferGeometry(), nVerts = tris.length * 3;
   let off = 0;
