@@ -496,7 +496,10 @@ story('payoff/share-card-is-made-only-on-the-tap', {
       const picture = !!bmp && bmp.width === 1080 && bmp.height === 1920 && file.type === 'image/png';
       const again = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
       fail = true;
-      [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent)).click();
+      // a death's buttons come back after the jelly finishes drying out (settle, run.js), which a slow machine stretches: wait for Share
+      let again2;
+      for (let i = 0; i < 30 && !(again2 = [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent))); i++) await new Promise((r) => setTimeout(r, 100));
+      again2.click();
       await new Promise((r) => setTimeout(r, 600));
       const still = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
       run.ui.close(); run.start();
