@@ -50,7 +50,7 @@ function makeBodySlot() {
     r: 0.03, floor: 0, t: 0, settleT: 0, landed: false, splatted: false,
     life: 1.8, hang: 0.03, yaw: 0, boost: 1, splatColor: null,
     localCenter: new THREE.Vector3(), localHalf: new THREE.Vector3(0.5, 0.5, 0.5),
-    grounded: false, squash: 0, fall: false, byPos: false, qx: 0, qz: 0, rest: false, at: new THREE.Vector3(),
+    grounded: false, squash: 0, fall: false, byPos: false, qx: 0, qz: 0, px: 0, py: 0, pz: 0, rest: false, at: new THREE.Vector3(),
     zapMatOn: 0, popped: false, sliced: false,
     origin: new THREE.Vector3(), pos: new THREE.Vector3(), dir: new THREE.Vector3(),
     vel: new THREE.Vector3(),
@@ -67,7 +67,7 @@ function makePartSlot() {
     active: false, mesh: null, owner: null, mode: 'pop',
     t: 0, delay: 0, settleT: 0, landed: false, splatted: false,
     life: 1.8, floor: 0, radius: 0.008, bounce: 0.36, splatColor: null,
-    bounces: 0, stuck: false, stuckAt: 0, squash: 0, seed: 0, floatLanded: false, qx: 0, qz: 0, rest: false, at: new THREE.Vector3(),
+    bounces: 0, stuck: false, stuckAt: 0, squash: 0, seed: 0, floatLanded: false, qx: 0, qz: 0, px: 0, py: 0, pz: 0, rest: false, at: new THREE.Vector3(),
     origin: new THREE.Vector3(), vel: new THREE.Vector3(),
     rot: new THREE.Euler(), rotVel: new THREE.Vector3(),
     baseScale: new THREE.Vector3(1, 1, 1),
@@ -158,6 +158,7 @@ export class DeathRemains {
     _seg.subVectors(pos, o.at).setY(0);
     const up = pos.y - o.at.y;
     if (_seg.lengthSq() + (up > 0 ? up * up : 0) < this.groundStep * this.groundStep) return false;
+    o.px = o.at.x; o.py = o.at.y; o.pz = o.at.z;   // where it was at this look (refloor: a top it came at from under)
     let hit = false;
     if (up > 0) {   // looked straight up first: what it rose into
       const h = this.hit(_g.set(pos.x, o.at.y, pos.z), pos);
@@ -183,17 +184,25 @@ export class DeathRemains {
 
   // Looks up the ground under a falling or sliding piece (o: a body or part slot) again once it has moved
   // `near` sideways since the last look (in flight --death-ground-step; on the ground, where it slides slowly
-  // and soon stops, every millimetre, so its middle never rests out past an edge). True when the ground fell
-  // away under it (it went past an edge).
-  refloor(o, at, near = o.landed ? 0.001 : this.groundStep) {
+  // and soon stops, every millimetre, so its middle never rests out past an edge). 1 when the ground fell away
+  // under it (it went past an edge); -1 when the ground found is a top it can't be on: higher than the piece is
+  // now or was at its last look (it came at it from under: a couch seat or a shelf over it whose underside isn't
+  // closed), or a step over 1 cm for one sliding on the floor; it goes back with a little of its speed, and drops; else 0.
+  refloor(o, at, near = o.landed ? 0.001 : this.groundStep, vel = null) {
     const dx = at.x - o.qx, dz = at.z - o.qz;
-    if (dx * dx + dz * dz < near * near) return false;
-    o.qx = at.x; o.qz = at.z;
+    if (dx * dx + dz * dz < near * near) return 0;
     const y = this.ground(_g.set(at.x, at.y + 0.01, at.z));
-    if (y == null) return false;
+    if (y == null) { o.qx = at.x; o.qz = at.z; return 0; }
+    if (y > o.floor + 0.003 && y > (o.landed ? o.floor + 0.01 : Math.min(at.y, o.py))) {   // (sliding, it climbs no step over 1 cm)
+      at.set(o.px, Math.min(at.y, o.py), o.pz);
+      o.at.copy(at);
+      if (vel) { vel.x *= -0.3; vel.z *= -0.3; if (vel.y > 0) vel.y *= -0.3; }
+      return -1;
+    }
+    o.qx = at.x; o.qz = at.z;
     const was = o.floor;
     o.floor = y;
-    return y < was - 0.003;
+    return y < was - 0.003 ? 1 : 0;
   }
 
   // Detach a single child mesh/group from a bug into the scene, tracked by Batcher (+0 draw calls).
@@ -236,7 +245,7 @@ export class DeathRemains {
     slot.seed = seed;
     slot.origin.copy(piece.position);
     slot.qx = piece.position.x; slot.qz = piece.position.z;
-    slot.at.copy(piece.position);
+    slot.at.copy(piece.position); slot.px = slot.at.x; slot.py = slot.at.y; slot.pz = slot.at.z;
     slot.baseScale.copy(piece.scale);
     slot.rot.copy(piece.rotation);
     slot.hasColor = !!piece.userData.color;
@@ -341,7 +350,7 @@ export class DeathRemains {
     c.floor = floor;
     c.byPos = airborne;   // its motion integrates c.pos/c.vel (falls by its own gravity); else it is posed from c.origin
     c.qx = root.position.x; c.qz = root.position.z;
-    c.at.copy(root.position);
+    c.at.copy(root.position); c.px = c.at.x; c.py = c.at.y; c.pz = c.at.z;
     c.t = 0;
     c.settleT = 0;
     // A body that dies in the air and isn't thrown (a zapped, squashed or crumpling flyer) still drops: gravity
@@ -448,7 +457,12 @@ export class DeathRemains {
       if (c.byPos) c.pos.copy(root.position);
       else { c.origin.x = root.position.x; c.origin.z = root.position.z; c.dir.set(0, 0, 0); }   // (posed from c.origin: its skid ends at the wall)
     }
-    if (dt > 0 && this.refloor(c, root.position)) {   // it slid or flew past an edge: it falls on, and settles only once down
+    const under = dt > 0 ? this.refloor(c, root.position, undefined, c.vel) : 0;
+    if (under < 0) {   // it came at a top from under it: back out it goes
+      if (c.byPos) c.pos.copy(root.position);
+      else { c.origin.x = root.position.x; c.origin.z = root.position.z; c.dir.set(0, 0, 0); }
+    }
+    if (under > 0) {   // it slid or flew past an edge: it falls on, and settles only once down
       c.landed = c.grounded = c.splatted = false;
       c.settleT = 0;
       if (!c.byPos) { c.fall = true; c.vel.y = 0; }
@@ -742,7 +756,7 @@ export class DeathRemains {
         m.position.x += p.vel.x * dt;
         m.position.z += p.vel.z * dt;
         p.vel.x *= Math.exp(-5 * dt); p.vel.z *= Math.exp(-5 * dt);
-        if (this.refloor(p, m.position)) { p.floatLanded = false; p.vel.y = 0; }   // drifted past an edge: down it goes
+        if (this.refloor(p, m.position, undefined, p.vel) > 0) { p.floatLanded = false; p.vel.y = 0; }   // drifted past an edge: down it goes
         const bob = k < 0.65 ? Math.sin(u * 10) * 0.0025 : -(k - 0.65) / 0.35 * p.radius * 1.4;
         const rest = Math.max(p.floor + 0.001, p.floor + p.radius * 0.6 + bob);
         if (!p.floatLanded) {   // dropped from the air first, then it bobs
@@ -791,7 +805,7 @@ export class DeathRemains {
       }
 
       if (this.bump(p, m.position, p.vel, p.radius)) p.rotVel.multiplyScalar(0.6);   // off a wall or furniture side
-      if (this.refloor(p, m.position) && p.landed) { p.landed = false; p.settleT = 0; p.bounces = 0; }   // it slid past an edge: it falls on
+      if (this.refloor(p, m.position, undefined, p.vel) > 0 && p.landed) { p.landed = false; p.settleT = 0; p.bounces = 0; }   // it slid past an edge: it falls on
       m.rotation.x += p.rotVel.x * dt;
       m.rotation.y += p.rotVel.y * dt;
       m.rotation.z += p.rotVel.z * dt;
@@ -809,7 +823,7 @@ export class DeathRemains {
       // The floor is met by its own lowest point as it is turned and sized now, not its pivot (a wing pivots
       // at its hinge): so it neither hangs over the floor nor sinks into it
       let gap = _box.setFromObject(m).min.y - (p.floor + 0.0018);
-      if (!p.landed && gap <= 0) { this.refloor(p, m.position, 0); gap = _box.min.y - (p.floor + 0.0018); }   // touching down: the ground right under it, not where it last looked
+      if (!p.landed && gap <= 0) { this.refloor(p, m.position, 0, p.vel); gap = _box.min.y - (p.floor + 0.0018); }   // touching down: the ground right under it, not where it last looked
       if (p.landed && gap > 0 && (p.mode === 'flutter' || p.mode === 'corkscrew' || p.vel.y <= 0)) { m.position.y -= gap; gap = 0; }   // down and not bouncing: it stays down as it turns and fades (shrinking round a hinge would lift it off the floor)
       if (gap <= 0) {
         m.position.y -= gap;
