@@ -541,6 +541,7 @@ const deepOf = (d) => {
 };
 const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) ? null : JSON.stringify({
   ...omitNull({ perf: perf(d.perf), settings: settings(d.settings) }),
+  ...omitNull({ from: word(d.from) || null }),   // the link tag the player arrived by (src/source.js)
   ...omitNull({ season: d.season == null ? null : int(d.season, 0, 1e6) }),   // src/score.js SEASON; an older client sends none
   ...omitNull(deepOf(d)),   // a Deep End run's Depth and Pressures; a Depth 0 run sends none, so its row is as before
   jelly: jellyOf(d.jelly), upgrades: wordList(d.upgrades), elitesBeaten: int(d.elitesBeaten, 0, 1000), elites: events(d.elites, 32),
