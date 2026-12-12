@@ -168,7 +168,10 @@ story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
   setup() { setupFight(); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('core'), packs = await packList();
+    // Test the shared fallback by itself, even if a Normal Jelly run already loaded its own sounds.
+    const S = await freshSfx(), { sfx, cueLog } = S;
+    S.unlock();
+    const loaded = await S.wantPacks(), packs = await packList();
     await wait(400);   // past the repeat gaps of earlier stories' sounds
     const calls = [['blow'], ['hit'], ['pop', false], ['pop', true], ['crit'], ['kill', 1], ['kill', 1.6], ['jump'], ['land', 0.5], ['hurt'], ['shieldReady'], ['shieldHit', true], ['shieldBreak', true]];
     const played = [];
@@ -189,6 +192,7 @@ story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
     cueLog(null);
     const vacuum = log.filter((c) => c.recorded).length + own.filter((c) => c.recorded).length;
     const want = ['bubble-blow', 'bubble-hit', 'bubble-pop', 'bubble-pop-big', 'crit', 'kill', 'kill-big', 'jump', 'land', 'hurt', 'shield-up', 'shield-hit', 'shield-break'];
+    await S.audio()?.ctx.close();
     const jump = packs.core.roles.jump.vol;
     return ok(loaded && played.join('|') === want.join('|') && vacuum === 0 && jump <= 0.1, { loaded, played, vacuum, jump });
   },
@@ -564,5 +568,34 @@ story('sound/pop-sound-matches-the-surface', {
     const b = { vel: V(1, 0, 0), m: { position: V(0, 0, 0) }, r: 0.01 };
     G().run.bubbles.ricochet(b, { normal: V(-1, 0, 0), point: V(0, 0, 0), mesh });
     return ok(seen[0] === 'glass', { seen });
+  },
+});
+
+story('sound/each-jelly-plays-its-attack-recordings', {
+  about: 'Each jelly loads its attack recordings. Switching jelly types retires the previous pack.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx(), packs = await packList(), missing = [];
+    S.unlock();
+    try {
+      let previous;
+      for (const id of ['normal', 'ice', 'wind', 'fire', 'tentacle', 'summoner', 'plunder', 'glitter', 'prism', 'poison', 'lightning']) {
+        const pack = packs[id === 'lightning' ? id : 'jelly-' + id];
+        if (!await S.wantPacks('jelly ' + id)) missing.push(id);
+        if (previous && S.sample(previous)) missing.push('stale ' + previous);
+        for (const [role, { cue }] of Object.entries(pack.roles)) {
+          S.freeVoices();
+          const log = S.cueLog(() => 0);
+          S.sfx[cue[0]](...cue.slice(1));
+          if (!log.some((entry) => entry.recorded && entry.cue === role)) missing.push(role);
+          previous = role;
+        }
+      }
+      return ok(!missing.length, { missing });
+    } finally {
+      S.cueLog(null);
+      S.freeVoices();
+      await S.audio()?.ctx.close();
+    }
   },
 });

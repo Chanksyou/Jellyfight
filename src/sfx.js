@@ -623,6 +623,7 @@ export const sfx = {
   // the gust leaving the bell: a whump of air, a whoosh sweeping down past you, a thin whistle on its edge
   windLaunch() {
     if (!ready() || !gap('windLaunch', 35)) return;
+    if (sample('wind-launch', EVERYDAY)) return;
     const j = jitter(0.1);
     tone('sine', 140 * j, 55, 0.12, 0.12);                                       // the whump
     noise(2300 * j, 0.6, 0.22, 0.26, 'bandpass', 0, 550);                        // the whoosh
@@ -657,7 +658,7 @@ export const sfx = {
     tone('sine', 630 * j, 1275 * j, 0.25, 0.04, 0.04);
     noise(3000 * j, 1.5, 0.2, 0.035, 'bandpass');
   },
-  blow() { if (!ready() || !gap('blow', 60)) return; if (sample('bubble-blow', EVERYDAY)) return; const j = jitter(0.12); tone('sine', 260 * j, 520 * j, 0.09, 0.07); },
+  blow() { if (!ready() || !gap('blow', 60)) return; if (sample('normal-launch', EVERYDAY)) return; if (sample('bubble-blow', EVERYDAY)) return; const j = jitter(0.12); tone('sine', 260 * j, 520 * j, 0.09, 0.07); },
   // a bubble flying off: a soft airy whoosh that falls away behind it (at most ~6 a second)
   whiz() { if (!ready() || !gap('whiz', 160)) return; const j = jitter(0.15); noise(2600 * j, 1.4, 0.24, 0.03, 'bandpass', 0.03, 900 * j); },
   // a bubble bursting on an enemy: a water-drop plink that rises (the music's drums and plucks all
@@ -666,6 +667,7 @@ export const sfx = {
     if (!ready() || !gap('pop', 25)) return;
     if (surface && !hostile) surfaceTick(surface, 0.6);
     const R = { ...EVERYDAY, rate: (0.92 + rng() * 0.16) * (big && !hostile ? 0.85 : 1) };   // a giant bubble pops lower
+    if (!hostile) { if (sample('normal-hit', R)) return; }
     if (big && !hostile) { if (sample('bubble-pop-big', R)) return; } else if (!hostile) { if (sample('bubble-pop', R)) return; }
     const j = jitter(0.12);
     tone('sine', (big ? 380 : 900) * j, (big ? 1300 : 2600) * j, big ? 0.07 : 0.035, big ? 0.2 : 0.13);
@@ -687,9 +689,10 @@ export const sfx = {
     [0, 4, 7, 12].forEach((s, i) => tone('triangle', 523*j*2**(s/12), 523*j*2**(s/12), 0.28, 0.07, i*0.055));
     noise(4200, 1.5, 0.18, 0.04, 'bandpass', 0.02);
   },
-  lashRelease() { if (!ready() || !gap('lashRelease', 55)) return; noise(1700*jitter(0.16), 2, 0.045, 0.045, 'bandpass', 0, 5800); },
+  lashRelease() { if (!ready() || !gap('lashRelease', 55)) return; if (sample('tentacle-launch', EVERYDAY)) return; noise(1700*jitter(0.16), 2, 0.045, 0.045, 'bandpass', 0, 5800); },
   sting() {
     if (!ready() || !gap('sting', 40)) return;
+    if (sample('tentacle-hit', EVERYDAY)) return;
     const j = jitter(0.15);
     noise(4200*j, 2, 0.018, 0.09, 'highpass');
     tone('sine', 210*j, 80*j, 0.065, 0.07);
@@ -1172,6 +1175,7 @@ export const sfx = {
   fire(weight = 1) {
     if (!ready() || !gap('fire', 95)) return;
     const w = Math.max(0.7, Math.min(1.6, weight)), j = jitter(0.14) / Math.sqrt(w), g = 0.85 + w * 0.3;
+    if (sample('fire-hit', { ...EVERYDAY, rate: 1 / Math.sqrt(w), vol: g })) return;
     // Crack first, then chest and midrange punch, then a ragged, falling flame tail.
     noise(4300 * j, 0.8, 0.045, 0.4 * g, 'highpass', 0, 1100);
     noise(700 * j, 0.8, 0.065, 0.18 * g, 'bandpass', 0.004, 180);
@@ -1196,33 +1200,39 @@ export const sfx = {
       for (let k = 0; k < 4; k++) noise(3500 + Math.random() * 3500, 4, 0.012, 0.05, 'bandpass', 0.03 + k * 0.035 + Math.random() * 0.02);
     });
     if (el === 'ice') {   // a cold crystalline ring with an airy rush behind it: a glassy chord, a breath of frost
+      if (sample('ice-launch', EVERYDAY)) return;
       tone('sine', 2600 * j, 2450 * j, 0.09, 0.045); tone('sine', 3900 * j, 3650 * j, 0.08, 0.03, 0.01); tone('triangle', 5200 * j, 5000 * j, 0.06, 0.012, 0.02);
       noise(5200 * j, 2.5, 0.02, 0.06, 'highpass');                                   // the crisp snap of it leaving
       noise(3000 * j, 1.2, 0.2, 0.05, 'bandpass', 0.02, 1100);                         // the cold whoosh
     }
     else if (el === 'acid' || el === 'poison') {   // a wet gloop out of the bell: a sliding bloop, a slosh, a bubble popping behind it
+      if (el === 'poison') { if (sample('poison-launch', EVERYDAY)) return; }
       tone('sine', 180 * j, 430 * j, 0.08, 0.08); tone('sine', 140 * j, 300 * j, 0.1, 0.05, 0.02);
       noise(700 * j, 1, 0.12, 0.06, 'lowpass', 0.01, 300);
       tone('sine', 900 * j, 1400 * j, 0.03, 0.03, 0.09);
     }
     else if (el === 'glitter') {   // a lob: a soft pop out of the bell, a twinkling run up a major arpeggio, an airy swish
+      if (sample('glitter-launch', EVERYDAY)) return;
       tone('sine', 520 * j, 900 * j, 0.06, 0.06); noise(2200 * j, 1, 0.04, 0.05, 'bandpass');
       for (let k = 0; k < 4; k++) tone('sine', [1568, 1976, 2349, 3136][k] * j, [1568, 1976, 2349, 3136][k] * j * 1.01, 0.07, 0.03, 0.02 + k * 0.03);
       noise(4200 * j, 1.4, 0.2, 0.035, 'bandpass', 0.03, 1600);
     }
     else if (el === 'prism') {   // the Prism Jelly's Light Beam: a punchy optical rail thump, a razor laser snap and a glassy harmonic chord ringing after it
+      if (sample('prism-launch', EVERYDAY)) return;
       tone('sine', 190 * j, 52 * j, 0.14, 0.11); tone('triangle', 360 * j, 110 * j, 0.07, 0.05);
       noise(8500 * j, 2.2, 0.016, 0.13, 'highpass');
       tone('sawtooth', 3600 * j, 950 * j, 0.06, 0.028);
       tone('sine', 2093 * j, 2093 * j, 0.26, 0.052, 0.008); tone('sine', 3136 * j, 3136 * j, 0.22, 0.032, 0.012); tone('sine', 4186 * j, 4186 * j, 0.16, 0.018, 0.015);
     }
     else if (el === 'plunder') {   // the Plunder Jelly's Doubloon: a bright coin flick off the thumb, a ringing metal ping and a soft whirr as it spins away
+      if (sample('plunder-launch', EVERYDAY)) return;
       noise(6500 * j, 2.5, 0.014, 0.1, 'highpass');
       tone('triangle', 1975 * j, 1760 * j, 0.11, 0.045); tone('sine', 2960 * j, 2790 * j, 0.09, 0.022, 0.006);
       noise(1800 * j, 4, 0.08, 0.03, 'bandpass', 0.02, 2600 * j);
       tone('sine', 220 * j, 90 * j, 0.06, 0.05);
     }
     else if (el === 'signal') {   // the Summoner's Signal Shot: a crisp sonar ping, a soft tick in front of it, a thin whistle as it goes
+      if (sample('summoner-launch', EVERYDAY)) return;
       noise(7000 * j, 2, 0.012, 0.05, 'highpass');
       tone('sine', 1760 * j, 1700 * j, 0.16, 0.05); tone('sine', 2640 * j, 2580 * j, 0.1, 0.018, 0.005);
       tone('sine', 3000 * j, 4200 * j, 0.08, 0.008, 0.03);
@@ -1242,12 +1252,14 @@ export const sfx = {
       for (let k = 0; k < 7; k++) noise(3000 + Math.random() * 4500, 4, 0.012 + Math.random() * 0.01, 0.06 * (1 - k * 0.1), 'bandpass', 0.05 + Math.random() * 0.35);
     });
     if (el === 'ice') {   // it shatters: a sharp crystal crack, a crunch, a low thud under it, then shards tinkling down
+      if (sample('ice-hit', EVERYDAY)) return;
       noise(7500 * j, 1, 0.018, 0.3, 'highpass');                                      // the crack
       noise(3200 * j, 1.5, 0.07, 0.17, 'bandpass', 0.004, 1800);                       // the crunch
       tone('sine', 130 * j, 55, 0.1, 0.14);                                             // the thud
       for (let k = 0; k < 6; k++) tone('triangle', (3000 + Math.random() * 3500) * j, 2800, 0.035 + Math.random() * 0.03, 0.025 * (1 - k * 0.1), 0.04 + k * 0.045 + Math.random() * 0.02);   // tinkling down
     }
     else if (el === 'poison') {   // the blob: a wet slap, a bloop, then the burst: a soft gassy whoomph and a long fizz
+      if (sample('poison-hit', EVERYDAY)) return;
       noise(800 * j, 0.9, 0.08, 0.16, 'lowpass', 0, 250);
       tone('sine', 340 * j, 200, 0.09, 0.06);
       noise(400 * j, 0.7, 0.3, 0.12, 'lowpass', 0.03, 1400);                           // the gas bursting out
@@ -1262,6 +1274,7 @@ export const sfx = {
       noise(6000 * j, 1, 0.45, 0.035, 'highpass', 0.08);
     }
     else if (el === 'glitter') {   // the bomb: a bright pop, a low boom under it, a hiss of flakes and a long shimmer of tinkles settling
+      if (sample('glitter-hit', EVERYDAY)) return;
       noise(6000 * j, 1, 0.025, 0.24, 'highpass');                                     // the pop
       tone('sine', 900 * j, 2400 * j, 0.05, 0.1);
       tone('sine', 120 * j, 45, 0.18, 0.16); noise(500 * j, 0.8, 0.2, 0.1, 'lowpass', 0.005, 120);   // the boom
@@ -1269,17 +1282,20 @@ export const sfx = {
       for (let k = 0; k < 10; k++) tone('sine', (2400 + Math.random() * 3600) * j, 2600, 0.05 + Math.random() * 0.06, 0.022 * (1 - k * 0.06), 0.05 + k * 0.05 + Math.random() * 0.03);   // the shimmer settling
     }
     else if (el === 'prism') {   // the beam lands: a sharp crystal crack, optical sizzle, high glass ping and meaty thud under it
+      if (sample('prism-hit', EVERYDAY)) return;
       noise(7800 * j, 1.8, 0.016, 0.17, 'highpass');
       noise(4800 * j, 2.5, 0.065, 0.055, 'bandpass', 0.008);
       tone('sine', 2637 * j, 2400 * j, 0.08, 0.052); tone('triangle', 3951 * j, 3520 * j, 0.06, 0.022, 0.01);
       tone('sine', 145 * j, 62, 0.11, 0.1);
     }
     else if (el === 'plunder') {   // the coin lands: a metal clink, a short ring and a small thud under it
+      if (sample('plunder-hit', EVERYDAY)) return;
       noise(5200 * j, 2, 0.02, 0.13, 'highpass');
       tone('triangle', 2489 * j, 2349 * j, 0.09, 0.04); tone('sine', 3729 * j, 3520 * j, 0.06, 0.016, 0.008);
       tone('sine', 170 * j, 80, 0.08, 0.08);
     }
     else if (el === 'signal') {   // the dart lands: a tight tick, a short bright blip and a little thud under it
+      if (sample('summoner-hit', EVERYDAY)) return;
       noise(6000 * j, 1.5, 0.015, 0.12, 'highpass');
       tone('sine', 2200 * j, 1500 * j, 0.06, 0.05); tone('sine', 160 * j, 90, 0.07, 0.06);
     }
@@ -1457,6 +1473,7 @@ export const sfx = {
   // a gust hitting a bug: a buffet of air, a thump, a flutter as the dust blows off
   wind() {
     if (!ready() || !gap('wind', 80)) return;
+    if (sample('wind-hit', EVERYDAY)) return;
     const j = jitter(0.12);
     noise(4500 * j, 0.8, 0.035, 0.18, 'highpass');
     noise(1200 * j, 0.7, 0.14, 0.16, 'bandpass', 0.01, 400);
