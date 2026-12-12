@@ -1070,6 +1070,7 @@ export function newMods() {
     growth: [], bugSpeed: 1, moreBugs: 1, cardChoices: 0,
     luckySave: null,                 // lucky-save: { most, health, invuln } (run.js hurt)
     twinCopy: null,                  // twin-copy: { share, most } (run.js offer)
+    endSweep: null,                  // end-sweep: { bonus } (run.js sweepXp)
     luckCrit: null,                  // crit-per-luck: { every, most, scopes, given } Crit chance from Luck, kept live by run.js S
     squeaks: [], onHurt: [], onAttack: [], landHeal: null, spotlight: null, burstOnKill: null, cardRarity: 0,
     crumbs: null,                    // crumb-on-kill: { chance, health }
@@ -1885,6 +1886,14 @@ export const TREASURE_WORDS = {
     make: (_, p) => {
       if (!(p.most > 0 && p.most <= 1 && p.health >= 1 && p.invuln >= 0)) throw new Error('lucky-save: most must be above 0 and at most 1, health 1 or more, invuln 0 or more');
       return (m) => { m.luckySave = { ...p }; };
+    },
+  },
+  'end-sweep': {
+    doc: 'At the end of each act, all XP still on the floor is collected for you, +`bonus` more (0.3 = +30%) of that swept XP only. It sweeps when the night ends (before the Boss door or the stage door) and again after the Boss, so the Encore win counts too.',
+    props: { bonus: 0.3 },
+    make: (_, p) => {
+      if (!(p.bonus >= 0)) throw new Error('end-sweep: bonus must be 0 or more');
+      return (m) => { m.endSweep = { ...p }; };
     },
   },
   'twin-copy': {
