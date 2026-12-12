@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v987 draws the Coffee Mug Elite with a fifth of the shape data (2.2 MB to 0.46 MB), looking the same.
+
+v986 act 3's bugs take finer shapes: the Dragonfly's sloping thorax and ten-segment abdomen, the Praying mantis's and Wasp's segmented abdomens and the Wasp's domed thorax, and smoother jointed legs on all four (the Stag beetle's mandibles and feelers too); same sizes, colours and moves.
+
 v985 act 2's bugs take finer shapes: the House spider's pear-shaped carapace and egg-shaped abdomen, the House fly's humped thorax and segmented abdomen, the Giant millipede's barrel rings with their seams, and smoother jointed legs on all four (Ladybug too); same sizes, colours and moves.
 
 v984 bugs glow less on their own (every bug's glow at 60%), for a more natural look in the dark room; they are a little harder to spot.
