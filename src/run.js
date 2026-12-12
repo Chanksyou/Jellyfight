@@ -47,6 +47,7 @@ import { cleanSet, deepWin, depthOf, depthRecords, runPressures, TRIDENTS, TRIDE
 import { trident, tridentRise } from './deep-end.js';
 import { juice } from './juice.js';
 import { sfx, calm, wantPacks } from './sfx.js';
+import { fromTag } from './source.js';
 import { soundOf } from './surfaces.js';
 import { bus, PLAYER } from './events.js';
 import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy.js';
@@ -2867,7 +2868,7 @@ export class Run {
       score: this.score(), time: Math.round(this.t), level: this.level, kills: this.kills, body: this.playerBody?.() || '',
       treasures: [...this.owned].map((id) => [id, this.owned.count(id)]), evolutions: [...this.evolved],
       lost: Object.fromEntries(Object.entries(this.lost).map(([k, v]) => [k, round(v)])),
-      details: { season: SEASON, easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
+      details: { season: SEASON, from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
         pickups: [...this.pickupLog], offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), bossDoor: this.bossDoor, killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
       bossLeft: B && !this.bossWon ? Math.round((100 * Math.max(0, B.hp)) / B.maxHp) : null,
       device: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop',

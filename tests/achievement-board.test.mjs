@@ -108,6 +108,16 @@ test('run details retain Elite defeats, pickup order and fatal attribution with 
   assert.equal(JSON.parse(sqlite.prepare('SELECT details FROM run_summaries WHERE run_id = ?').get('another-run-id').details).killedBy, null);
 });
 
+test('run details keep the link tag a player arrived by, cleaned, and none when absent', async () => {
+  clearRates();
+  const save = async (run, from) => { clearRates(); await request('/api/runs', { id: 'player-one', rows: [{ run, act: 1, revision: 1, outcome: 'died', details: { from } }] }); };
+  await save('run-fromtag1', 'reddit-webgames_0112<x>');
+  await save('run-fromtag2', undefined);
+  const from = (run) => JSON.parse(sqlite.prepare('SELECT details FROM run_summaries WHERE run_id = ?').get(run).details).from;
+  assert.equal(from('run-fromtag1'), 'reddit-webgames_0112x');
+  assert.equal(from('run-fromtag2'), undefined);
+});
+
 test('run details keep frame numbers and Settings picks as clamped numbers and fixed words, and drop anything else', async () => {
   clearRates();
   const perf = { ms: 16.74, p95: 900, slow: 0.04871, n: 1200, minRatio: 1.125, tier: 'medium', cap: 30, dpr: 3, w: 844, h: 390, loadMs: 4200.6, lost: 1, ua: 'discard' };
