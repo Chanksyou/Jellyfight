@@ -330,7 +330,7 @@ export class Enemies {
     bus.on('damage_taken', ({ targetId, amount, color, source, sound, feedback }) => {
       if (targetId !== PLAYER) this.applyDamage(this.byId.get(targetId), amount, color, sound || source, {
         targetId, element: ['fire', 'acid', 'lightning', 'poison'].includes(source) ? source : undefined,
-        tick: ['fire', 'acid', 'venom', 'poison'].includes(source), ...feedback, by: hitBy(source, feedback?.element),
+        tick: ['fire', 'acid', 'venom', 'poison'].includes(source), ...feedback, by: hitBy(source, feedback?.element), dealtBy: source,
       });
     });
     bus.on('status_applied', ({ targetId, status, duration, more, slip }) => {
@@ -606,6 +606,7 @@ export class Enemies {
       if (this.eliteDamage > 1 && !feedback.tick && !feedback.soft) this.bonusSign(e, 'elite');   // (a steady soft sting gets no thud)
       bonus += (this.eliteDamage ?? 1) - 1;   // elite-damage (treasures)
       const dealt = amount * (1 + bonus);
+      this.dealtLog(feedback, Math.min(dealt, Math.max(0, e.proxy.hp ?? dealt)));
       if (blast) this.statusBlast(e, blast, dealt * share);
       e.proxy.damage(dealt, color, feedback);
       const X = this.mods?.execute, P = e.proxy;   // execute (Pizza Cutter): an Elite low enough is finished off, never the boss
@@ -624,6 +625,7 @@ export class Enemies {
         sfx.clink();
       }
     }
+    this.dealtLog(feedback, Math.min(amount, Math.max(0, e.hp)));   // what really came off its Health: not the overkill
     e.hp -= amount;
     if (e.hp <= 0) this.overkill(e, -e.hp, feedback);   // Newton's Cradle: the leftover
     e.lastElement = feedback.element;     // what finished it, if this was the last hit (feedback.js: a glitter-finished bug bursts into glitter)
@@ -644,6 +646,11 @@ export class Enemies {
     const X = this.mods?.execute;
     if (X && e.hp > 0 && e.hp < e.maxHp * X.under) { this.sliced(e); e.hp = 0; }   // execute (Pizza Cutter)
     if (e.hp <= 0) this.kill(e);
+  }
+
+  // the run's damage by source (run.dealt): Health a hit really took, after marks and bonuses, never the overkill
+  dealtLog(feedback, amount) {
+    if (amount > 0 && feedback.dealtBy) bus.emit('damage_dealt', { source: feedback.dealtBy, amount });
   }
 
   // overkill (Newton's Cradle): what a killing hit had left over passes to the nearest bug in reach, a beat later

@@ -83,7 +83,7 @@ export function jellyPortrait(renderer, look, { turn = 0, room = 1, size = SIZE0
     ctx.putImageData(image, 0, 0);
     url = canvas.toDataURL('image/png');
   } catch { url = null; }
-  if (own) { kit.target.dispose(); kit = saved; }
+  if (own && kit !== saved) { kit.target.dispose(); kit = saved; }
   if (!own) cache.set(id, url);
   return url;
 }
