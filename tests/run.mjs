@@ -157,7 +157,7 @@ const secs = (n) => TIMES[n] ?? 0.45;
 const byPage = PAGES.map((P) => ({ P, names: all.filter(([n, k]) => k === P.key && wants(n)).map(([n]) => n) })).filter((p) => p.names.length);
 const solo = [];
 // n: what a task costs beyond its first boot, in seconds
-if (wants('first-run/survives-a-reload')) solo.push({ P: FIRST_RUN, label: 'first-run/survives-a-reload', n: 2 * BOOT_COST, run: firstRunReload });
+if (wants('first-run/survives-a-reload') || wants('first-run/sound-starts-on-the-first-click-anywhere')) solo.push({ P: FIRST_RUN, label: 'first-run/survives-a-reload', n: 2 * BOOT_COST, run: firstRunReload });
 if (MOBILE && wants('mobile/touch-controls')) solo.push({ P: TOUCH, label: 'mobile/touch-controls', n: 0, run: touchControls });
 const pageJob = ({ P, names }) => ({ P, names, label: `${P.key} (${names.length} stories)`, run: pageTask(P, names) });
 let jobs = [...byPage.map(pageJob), ...solo];
@@ -258,12 +258,19 @@ async function firstRunReload(e) {
   const out = { first: await page.evaluate(() => run.firstRun.active) };
   await reload();
   out.afterReload = await page.evaluate(() => run.firstRun.active);
+  // a just-loaded page is silent until its first click, tap or key, wherever it lands (the title's empty corner here, not Play)
+  const sound = async () => page.evaluate(async () => (await import('/src/sfx.js')).audio()?.ctx.state ?? 'none');
+  const heard = { before: await sound() };
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(async () => (await import('/src/sfx.js')).audio()?.ctx.state === 'running', null, { timeout: 10000 }).catch(() => {});
+  heard.after = await sound();
   await page.evaluate(() => run.die());
   await reload();
   out.afterARun = await page.evaluate(() => run.firstRun.active);
   const good = out.first && out.afterReload && !out.afterARun && !errors.length;
   await page.close();
-  return [result(good, 'first-run/survives-a-reload', null, { ...out, errors })];
+  return [result(good, 'first-run/survives-a-reload', null, { ...out, errors }),
+    result(heard.before === 'none' && heard.after === 'running', 'first-run/sound-starts-on-the-first-click-anywhere', null, heard)];
 }
 
 // --- on a phone: tap Play, swim with the joystick, jump

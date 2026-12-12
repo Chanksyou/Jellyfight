@@ -326,8 +326,8 @@ export function unlock() {
   } catch { /* no audio: the game still works */ }
 }
 
-// Turn sound on at the next tap, click or key, and keep listening until it's on. For a page the
-// game reloaded into (the next act): the reload lost the tap that allowed sound. Browsers only let
+// Turn sound on at the next tap, click or key, and keep listening until it's on. Every page arms it as it
+// loads (main.js), since browsers hold sound until the page's first gesture. Browsers only let
 // sound start on a pointerup, touchend, click or keydown, not on a finger's pointerdown.
 const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'];
 let listening = false;
