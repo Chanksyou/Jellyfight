@@ -324,9 +324,9 @@ ${devSheetHtml(icon)}
 <div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p></div>`;
 document.body.appendChild(ui);
 const overlay = ui.querySelector('#g-over');
-// a phone's frame-rate cap: look.css's default (30, cool) unless the player picked the other in the menu
+// a phone's frame-rate cap: look.css's default (60) unless the player picked the other in the menu
 const FPS_STORE = 'jellyrun.fps', FPS_CHOICES = [30, 60];
-let phoneFps = LOOK.num('phone-fps', 30);
+let phoneFps = LOOK.num('phone-fps', 60);
 try { const f = +localStorage.getItem(FPS_STORE); if (FPS_CHOICES.includes(f)) phoneFps = f; } catch {}
 // Settings' Text size (Normal or Large): ui-kit.css scales every kit size on html[data-text-size="large"]
 const TEXT_KEY = 'jellyrun.textSize';
@@ -1570,8 +1570,8 @@ export const ready = warmUp().then(() => {
   import('./stories.js').then((S) => (storyParams.has('story') ? S.mount(storyParams.get('story')) : S.list()));
 });
 
-// How often and how sharp (pacing.js): phones cap at 30 fps by default (a phone that keeps up at 60
-// runs its graphics chip flat out, heats up, then throttles itself; the pause menu offers 60),
+// How often and how sharp (pacing.js): phones cap at 60 fps by default, also on a 120 Hz screen (Settings offers 30,
+// the cooler pick for a long run),
 // everything draws slowly behind a menu, and the governor lowers the pixel ratio when frames run
 // long and raises it back with headroom.
 const pacer = new FramePacer({ fps: IS_TOUCH ? phoneFps : LOOK.num('desktop-fps', 0), menuFps: LOOK.num('menu-fps', 20) });

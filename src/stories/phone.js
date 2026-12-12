@@ -233,23 +233,23 @@ phone('text-cannot-be-selected', {
   },
 });
 
-phone('frame-rate-cool-by-default', {
-  about: 'Phones draw at most 30 frames a second unless the player picks 60 under Frame rate in the menu (a phone that keeps up at 60 runs hot, then throttles); the pick is remembered and the sharpness governor aims for it.',
+phone('frame-rate-60-by-default', {
+  about: 'Phones draw at most 60 frames a second unless the player picks 30 under Frame rate in the menu (cooler on a long run); the pick is remembered and the sharpness governor aims for it.',
   setup() { fresh({ elites: false }); },
   play() {
     const { pacer, governor } = window.pacing;
     let stored = null; try { stored = localStorage.getItem('jellyrun.fps'); localStorage.removeItem('jellyrun.fps'); } catch {}
-    const cool = pacer.fps === 30 || stored === '60';
+    const dflt = pacer.fps === 60 || stored === '30';
     const btn = (f) => document.querySelector(`#g-over [data-fps="${f}"]`);
     const offered = !!btn(30) && !!btn(60);
-    btn(60)?.click();
-    let kept = null; try { kept = localStorage.getItem('jellyrun.fps'); } catch {}
-    const smooth = pacer.fps === 60 && Math.round(governor.target) === 17 && kept === '60' && btn(60)?.getAttribute('aria-pressed') === 'true';
     btn(30)?.click();
-    const back = pacer.fps === 30 && Math.round(governor.target) === 33 && btn(30)?.getAttribute('aria-pressed') === 'true';
+    let kept = null; try { kept = localStorage.getItem('jellyrun.fps'); } catch {}
+    const cool = pacer.fps === 30 && Math.round(governor.target) === 33 && kept === '30' && btn(30)?.getAttribute('aria-pressed') === 'true';
+    btn(60)?.click();
+    const back = pacer.fps === 60 && Math.round(governor.target) === 17 && btn(60)?.getAttribute('aria-pressed') === 'true';
     try { if (stored) localStorage.setItem('jellyrun.fps', stored); else localStorage.removeItem('jellyrun.fps'); } catch {}
     if (stored) { pacer.fps = +stored; governor.base = governor.target = 1000 / +stored; }
-    return ok(cool && offered && smooth && back, { cool, fps: pacer.fps, offered, smooth, back, kept });
+    return ok(dflt && offered && cool && back, { dflt, fps: pacer.fps, offered, cool, back, kept });
   },
 });
 
