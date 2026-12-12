@@ -665,7 +665,7 @@ let bossScene = null;
 const countEl = document.getElementById('g-count'), count = { left: 0, shown: 0 };
 function countStart() {
   count.total = count.left = LOOK.num('resume-countdown', 1.5); count.shown = 0;
-  countEl.hidden = false;
+  countEl.textContent = ''; countEl.hidden = false;   // (no stale number for a frame)
 }
 function countStop() { count.left = 0; countEl.hidden = true; }
 function countTick(dt) {
@@ -1088,7 +1088,7 @@ const GAME = {
   step(dt) {
     updateMusic(dt);
     updateAmbience(dt);
-  countTick(dt);
+    countTick(dt);
     if (picker.isOpen) return;   // the pick screen covers the whole game and renders its own preview
     systems.traversal.update(dt, { pixelRatio: renderer.getPixelRatio(), low: gfx.quality === 'low', calm: juice.calm });
     systems.fx.update(dt);
