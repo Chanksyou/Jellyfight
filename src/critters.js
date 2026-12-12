@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { standOut as standOutAny } from './enemies.js';
-const standOut = (target, o = {}) => standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o });   // every bug's glow dims underneath (enemies.js)
+// every bug's glow dims underneath (enemies.js), and all of it is scaled by --bug-glow-scale (a more natural look; 1 = as each bug sets it)
+const standOut = (target, o = {}) => standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
 import { LOOK } from './look.js';
 import { hostile } from './vfx.js';
 import { coil, eyes, restEyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';

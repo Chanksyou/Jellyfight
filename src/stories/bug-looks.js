@@ -5,7 +5,7 @@ import { G, fresh, near, ok, spawn, story, tp } from './kit.js';
 const glowOf = (root) => { const out = []; root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.userData.standOut) out.push(m); }); return out; };
 
 story('bugs/glow-is-dimmer-underneath', {
-  about: 'A bug\'s glow dims on faces turned down (look.css --bug-glow-ground) so it sits on the floor; an Elite\'s glow stays even, and so do the cartoon eyes bugs share with Elites. The dimming is a uniform, so both share one shader.',
+  about: 'A bug\'s glow dims on faces turned down (look.css --bug-glow-ground) so it sits on the floor, and is scaled by --bug-glow-scale; an Elite\'s glow stays even, and so do the cartoon eyes bugs share with Elites. The dimming is a uniform, so both share one shader.',
   setup() { fresh({ bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
   play() {
     const want = LOOK.num('bug-glow-ground', 1);
@@ -14,7 +14,7 @@ story('bugs/glow-is-dimmer-underneath', {
     const sh = { uniforms: {}, fragmentShader: '#include <common>\n#include <emissivemap_fragment>', vertexShader: '' };
     bug[0].onBeforeCompile.call(bug[0], sh);
     const dims = sh.fragmentShader.includes('mix(1.0, soUp, uStandOut.w)') && sh.uniforms.uStandOut.value.w === want;
-    return ok(want > 0 && bug.length > 0 && bug.every((m) => m.userData.standOut.ground === want) && eliteMats.length > 0 && eliteMats.every((m) => !m.userData.standOut.ground) && dims,
+    return ok(want > 0 && bug.length > 0 && bug.every((m) => m.userData.standOut.ground === want && m.userData.standOut.base <= LOOK.num('bug-glow', 0.35) * LOOK.num('bug-glow-scale', 1) + 1e-6) && eliteMats.length > 0 && eliteMats.every((m) => !m.userData.standOut.ground) && dims,
       { bugMats: bug.length, eliteMats: eliteMats.length, want, dims });
   },
 });
