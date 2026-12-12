@@ -733,6 +733,9 @@
   --shot-cue-width: 7;           /* px: the arc's thickness */
   --shot-cue-inset: 6;           /* px from the screen's (safe area's) edge to its outer side */
   --shot-cue-fade: 0.12;         /* s it takes to fade in */
+  --shot-cue-scale: 0.75 1.2;    /* its size far away, then about to hit (Reduce effects: always 1) */
+  --shot-cue-dim: 0.7;           /* its opacity far away (full about to hit) */
+  --shot-cue-rim: #000000cc;     /* the dark rim that keeps it readable on any floor */
 
   /* Crowd limits: what a busy fight sheds first (phones) */
   --fx-hits-per-frame: 8;        /* hit effects with full sparks and ring in one frame; the rest keep just their flash */

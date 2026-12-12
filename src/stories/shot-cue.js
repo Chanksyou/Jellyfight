@@ -16,13 +16,16 @@ function fire(off, source = 'controller', { speed = 0.12, wide = 0 } = {}) {
   return G().run.elites.shoot(from, to, hostile(source), source, 1, { speed, life: 30 });
 }
 // where the Shot is on the screen: { on, x, y } with x right and y up from the middle (behind the lens: flipped)
-function seen(s) {
+function seen(s) { return seenAt(s.m.position); }
+function seenAt(pos) {
   const { camera } = G().tpc;
   camera.updateMatrixWorld();
-  _p.copy(s.m.position).applyMatrix4(camera.matrixWorldInverse);
+  _p.copy(pos).applyMatrix4(camera.matrixWorldInverse);
   const behind = _p.z >= 0, P = camera.projectionMatrix.elements, x = _p.x * P[0], y = _p.y * P[5];
   return { on: !behind && Math.abs(x / -_p.z) <= 1 && Math.abs(y / -_p.z) <= 1, x, y };
 }
+// the nearest offset along `dir` (from 0.6 m out) that is off the screen, plus 25 cm, whatever the window's shape
+function offscreen(dir) { for (let d = 0.6; d < 1.2; d += 0.05) { const off = dir.clone().multiplyScalar(d); if (!seenAt(middle().add(off)).on) return off.setLength(d + 0.25); } return dir.clone().multiplyScalar(1.45); }   // (and a margin, so it stays off a few frames)
 const mine = (s) => cue().shown().find((c) => c.shot === s);
 function setup() { setupFight({ bubbles: false, lash: false }); holdJelly(); stub(juice, 'calm', false); stub(G().run.fx, 'reducedMotion', { matches: false }); step(2); }
 
@@ -54,10 +57,10 @@ story('shot-cue/several-attackers', {
     const { tpc } = G(), camera = tpc.camera;
     tpc.yaw = 0; step(2);
     const back = middle().sub(camera.position).setY(0).normalize(), right = V(-back.z, 0, back.x);
-    const a = fire(right.clone().multiplyScalar(0.9), 'controller');
-    const b = fire(right.clone().multiplyScalar(-0.9), 'mug', { speed: 1 });
+    const a = fire(offscreen(right).multiplyScalar(1.1), 'controller');
+    const b = fire(offscreen(right.clone().negate()), 'mug', { speed: 1 });
     const c = fire(back.clone().multiplyScalar(-0.9), 'kettle');
-    const miss = fire(right.clone().multiplyScalar(1.0), 'soap', { wide: 0.3 });
+    const miss = fire(offscreen(right).multiplyScalar(1.15), 'soap', { wide: 0.3 });
     step(3);
     const ca = mine(a), cb = mine(b), cc = mine(c), cm = mine(miss);
     const colors = [ca, cb, cc].map((x) => x?.color), want = ['controller', 'mug', 'kettle'].map((k) => '#' + hostile(k).getHexString());
@@ -74,13 +77,13 @@ story('shot-cue/gone-with-the-shot', {
     const { tpc, run } = G(), camera = tpc.camera;
     tpc.yaw = 0; step(2);
     const back = middle().sub(camera.position).setY(0).normalize(), right = V(-back.z, 0, back.x);
-    const s = fire(right.clone().multiplyScalar(0.9)); step(2);
+    const s = fire(offscreen(right)); step(2);
     const before = !!mine(s);
     run.elites.clear(); step(1);
     const afterClear = cue().shown().length;
-    const t = fire(right.clone().multiplyScalar(-0.9), 'mug', { speed: 0.9 }); step(1);
+    const t = fire(offscreen(right.clone().negate()), 'mug', { speed: 1.2 }); step(1);
     const flying = !!mine(t);
-    step(60, () => t.done);
+    step(150, () => t.done);
     step(1);
     return ok(before && afterClear === 0 && flying && t.done && cue().shown().length === 0 && cue().shots.length === 0,
       { before, afterClear, flying, done: t.done, left: cue().shown().length });

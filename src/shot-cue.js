@@ -22,6 +22,9 @@ export class ShotCue {
     this.width = LOOK.num('shot-cue-width', 7);   // px: the arc's thickness
     this.inset = LOOK.num('shot-cue-inset', 6);
     this.fadeIn = LOOK.num('shot-cue-fade', 0.12);
+    this.grow = LOOK.nums('shot-cue-scale', [0.75, 1.2]);   // its size from far to about to hit (calm: 1)
+    this.dim = LOOK.num('shot-cue-dim', 0.7);                          // its opacity while far; full when about to hit
+    this.rim = LOOK.list('shot-cue-rim', ['#000000cc'])[0];   // (with its alpha, so a list, not LOOK.color)
     this.shots = [];      // { s, O, color, k, shown }
     this.pool = [];       // { el, wrote }
     this.feet = null; this.body = null; this.world = null;
@@ -89,11 +92,11 @@ export class ShotCue {
       this.box.appendChild(el);
       p = this.pool[n] = { el, wrote: {} };
     }
-    const scale = calm ? 1 : 0.75 + 0.45 * c.k;
-    const opacity = (0.7 + 0.3 * c.k) * c.a;
+    const scale = calm ? 1 : this.grow[0] + (this.grow[1] - this.grow[0]) * c.k;
+    const opacity = (this.dim + (1 - this.dim) * c.k) * c.a;
     set(p, 'display', '');
     set(p, 'borderTopColor', c.color);
-    set(p, 'filter', `drop-shadow(0 0 2px #000c) drop-shadow(0 0 5px ${c.color})`);   // a dark rim so it reads on any floor, and its colour's glow (fixed: per frame only transform and opacity move)
+    set(p, 'filter', `drop-shadow(0 0 2px ${this.rim}) drop-shadow(0 0 5px ${c.color})`);   // a dark rim so it reads on any floor, and its colour's glow (fixed: per frame only transform and opacity move)
     set(p, 'transform', `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) rotate(${c.angle.toFixed(3)}rad) scale(${scale.toFixed(3)})`);
     set(p, 'opacity', opacity.toFixed(3));
     p.cue = c;
