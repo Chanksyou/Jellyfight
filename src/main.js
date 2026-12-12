@@ -675,10 +675,10 @@ function countTick(dt) {
   if (count.left <= 0) return countStop();
   const n = Math.ceil(count.left / (count.total / 3));
   if (n === count.shown) return;
-  count.shown = n; countEl.textContent = n;
+  count.shown = n; countEl.textContent = n; sfx.countBeat(n);
   const fade = juice.calm || fx.reducedMotion.matches, ms = count.total / 3 * 1000;
   countEl.animate(fade ? [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }]
-    : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: 1, transform: 'scale(.92)', offset: .75 }, { opacity: 0, transform: 'scale(.8)' }], { duration: ms, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+    : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: 1, transform: 'scale(.92)', offset: .75 }, { opacity: 0, transform: 'scale(.8)' }], { duration: ms, easing: fade ? 'linear' : 'cubic-bezier(.34, 1.5, .64, 1)' });
 }
 const controlsCovered = () => upright.on || picker.isOpen || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
 const menuOpen = () => controlsCovered() || menus.open || count.left > 0;
