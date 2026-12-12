@@ -10,7 +10,7 @@ import { SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { BEST_KEY } from '../leaderboard.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
-import { STAGES, SAVE_KEY } from '../stages.js';
+import { STAGES } from '../stages.js';
 import { hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
@@ -64,7 +64,6 @@ export function restore() {
 export function fresh({ waves = false, treasures = false, hurt = false, levels = false, elites = true, bubbles = true, lash = true, firstRun = false, types = null, spin = false } = {}) {
   const { run, menus, enemies, mainMenu } = G();
   restore();
-  localStorage.removeItem(SAVE_KEY);   // no kept run from an earlier story (act 1 keeps its place every second while it plays)
   freeVoices();   // every recorded voice free (sfx.js)
   TYPE_PICK.start = types || 'normal';
   mainMenu.restore(); mainMenu.cancelLaunch();
