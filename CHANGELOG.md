@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v969 adds Settings choices: Sound and Music each take Off, Low, Medium or Full (your old On is Full, and Sound is now remembered), Camera speed (Slow, Normal, Fast), Invert Y, and a Reduce effects row (Auto follows your device, On always calms shakes and flashes).
+
 v968 updates the launch and impact sounds for all eleven jelly types, including softer Glitter bursts and layered Lightning strikes.
 
 v967 adds a Share button to the end screens: it makes a 1080x1920 picture of your jelly, score, time and what dried it out (or the win) and opens the share sheet, or saves it where there is none.
