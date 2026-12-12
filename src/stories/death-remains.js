@@ -1,8 +1,13 @@
 import { juice } from '../juice.js';
 import { bus } from '../events.js';
-import { G, near, ok, phone, prebuilt, record, setupFight, spawn, step, story } from './kit.js';
+import { G, near, ok, phone, prebuilt, record, setupFight, spawn, step, story, stub } from './kit.js';
 
-const setup = () => { setupFight({ bubbles: false, lash: false }); step(120); };
+const setup = () => {
+  setupFight({ bubbles: false, lash: false });
+  // Fragment directions depend on the running count of parts, including earlier stories' kills.
+  stub(G().fx.deaths, '_serial', 0);
+  step(120);
+};
 const kill = (type, offset = 0.24) => {
   const e = spawn(type, near(offset, 0, 0), { still: true });
   step(1);

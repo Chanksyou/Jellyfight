@@ -164,7 +164,7 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
 });
 
 story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
-  about: 'With the core pack in, the bubble\'s blow, pop (small and big), hit, a crit, a small and a large bug dying, a jump, a land, hurt and the jelly\'s Shield (up, hit, break) each play a recorded take; the Vacuum\'s Shield and a bug\'s own pop stay synthesized.',
+  about: 'With the core pack in, the bubble\'s blow, pop (small and big), hit, heavy hit, multikill, a crit, a small and a large bug dying, a jump, a land, hurt and the jelly\'s Shield (up, hit, break) each play a recorded take; the Vacuum\'s Shield and a bug\'s own pop stay synthesized.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
@@ -173,7 +173,7 @@ story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
     S.unlock();
     const loaded = await S.wantPacks(), packs = await packList();
     await wait(400);   // past the repeat gaps of earlier stories' sounds
-    const calls = [['blow'], ['hit'], ['pop', false], ['pop', true], ['crit'], ['kill', 1], ['kill', 1.6], ['jump'], ['land', 0.5], ['hurt'], ['shieldReady'], ['shieldHit', true], ['shieldBreak', true]];
+    const calls = [['blow'], ['hit'], ['heavyHit'], ['multiKill'], ['pop', false], ['pop', true], ['crit'], ['kill', 1], ['kill', 1.6], ['jump'], ['land', 0.5], ['hurt'], ['shieldReady'], ['shieldHit', true], ['shieldBreak', true]];
     const played = [];
     for (const [cue, ...args] of calls) {
       const log = cueLog(() => 0);
@@ -191,10 +191,46 @@ story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
     sfx.pop(false, true);   // the Bull's little bulls: a bug's own pop
     cueLog(null);
     const vacuum = log.filter((c) => c.recorded).length + own.filter((c) => c.recorded).length;
-    const want = ['bubble-blow', 'bubble-hit', 'bubble-pop', 'bubble-pop-big', 'crit', 'kill', 'kill-big', 'jump', 'land', 'hurt', 'shield-up', 'shield-hit', 'shield-break'];
+    const want = ['bubble-blow', 'bubble-hit', 'heavy-hit', 'multikill', 'bubble-pop', 'bubble-pop-big', 'crit', 'kill', 'kill-big', 'jump', 'land', 'hurt', 'shield-up', 'shield-hit', 'shield-break'];
     await S.audio()?.ctx.close();
     const jump = packs.core.roles.jump.vol;
     return ok(loaded && played.join('|') === want.join('|') && vacuum === 0 && jump <= 0.1, { loaded, played, vacuum, jump });
+  },
+});
+
+story('sound/hit-weight-follows-damage-without-doubling-finishes', {
+  about: 'A hit taking a third of maximum Health sounds heavy. A tick stays light. Crits and killing blows skip the ordinary hit, and two kills share one cascade.',
+  setup() { setupFight(); },
+  async play() {
+    const heard = [], { enemies } = G();
+    for (const cue of ['hit', 'heavyHit', 'kill', 'multiKill']) stub(sfx, cue, () => heard.push(cue));
+    const a = roachAt(0, -0.18), b = roachAt(0.12, -0.18);
+    enemies.applyDamage(a, 1);
+    enemies.applyDamage(a, a.maxHp / 3);
+    enemies.applyDamage(a, 1, '#fff', null, { crit: true });
+    enemies.applyDamage(b, b.maxHp / 3, '#fff', null, { tick: true });
+    enemies.applyDamage(a, a.hp);
+    enemies.applyDamage(b, b.hp);
+    await Promise.resolve();
+    return ok(heard.join() === 'hit,heavyHit,hit,multiKill', { heard });
+  },
+});
+
+story('sound/ordinary-deaths-share-one-cascade-per-burst', {
+  about: 'One ordinary death keeps its size. Several together play only the cascade, and each combat role rotates four takes.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx(), packs = await packList(), heard = [];
+    stub(S.sfx, 'kill', (size) => heard.push(size));
+    stub(S.sfx, 'multiKill', () => heard.push('cascade'));
+    S.queueKill(false);
+    await Promise.resolve();
+    S.queueKill(true);
+    await Promise.resolve();
+    S.queueKill(false); S.queueKill(true); S.queueKill(false);
+    await Promise.resolve();
+    const roles = ['bubble-hit', 'heavy-hit', 'crit', 'kill', 'kill-big', 'multikill'];
+    return ok(heard.join() === '1,1.6,cascade' && roles.every((r) => packs.core.roles[r].takes.length === 4), { heard });
   },
 });
 
