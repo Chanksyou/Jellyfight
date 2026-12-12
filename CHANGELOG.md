@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v975 gives each act its own XP melodies, combo accents and treasure reveals. Shield breaks, heavy hits, low health and healing have distinct sounds, and Legendary rewards land with a fuller chord.
+
 v974 adds a four-line opening to a brand-new player's first run ("Midnight. You're a 9 cm jellyfish. This apartment wants you dead. Survive until dawn."), shows the clock time on the act card ("Act 2 · 2:00 AM"), fades the sound out for a moment before an act change, and gives one line about vents the first time you are near one on a device that has never ridden one.
 
 v973 fixes the dark slash that tore across the sofa (and any soft fabric) when the jelly landed on it: the fabric now dents in one piece.
