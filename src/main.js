@@ -122,6 +122,7 @@ ui.innerHTML = `
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
   #g-over .cont-note { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-heading)/1.3 var(--ui-font-text); }
   #g-over:not(.cont) .cont-note { display: none; }
+  #g-over .save-warn { margin: 0; max-width: 420px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
   /* the mouse couldn't be captured (lockPointer): Try again or Drag to look */
   #g-over .lock-msg { max-width: 420px; padding: var(--ui-space-3) var(--ui-space-4); }
   #g-over .lock-msg p { margin: 0; }
@@ -293,6 +294,7 @@ ui.innerHTML = `
     <summary class="ui-btn ui-btn--ghost"><span class="menu-help-icon" aria-hidden="true">${icon('info')}</span>How to play</summary>
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
+  <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
   <button class="resume ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="lock-msg ui-panel" role="alert" hidden>
@@ -338,6 +340,11 @@ ui.innerHTML = `
   <p class="set-ver">Version ${BUILD.replace(/^v/, '')}<span id="g-fps"></span></p>
 </section>
 ${devSheetHtml(icon)}
+<section class="ui-sheet menu-fresh" role="dialog" aria-modal="true" aria-label="Start a new run?" hidden>
+  <div class="ui-header"><h2>Start a new run?</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
+  <p class="ui-text">Your <span class="fresh-act"></span> run will be replaced. Everything you've unlocked is kept.</p>
+  <div class="row"><button class="ui-btn ui-btn--primary" data-act="fresh-keep">Keep playing</button><button class="ui-btn" data-act="fresh-go">Start fresh</button></div>
+</section>
 <section class="ui-sheet menu-credits" role="dialog" aria-modal="true" aria-label="Credits" hidden>
   <div class="ui-header"><h2>Credits</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
   <dl class="credits">${creditsHtml()}</dl>
@@ -578,6 +585,7 @@ function play() {
   if (!IS_TOUCH && !input.drag) { lockPointer(); return; }
   overlay.hidden = true;
   mainMenu.launch();
+  inPlay();
   if (!IS_TOUCH) return;
   const d = document.documentElement;
   if (!document.fullscreenElement && d.requestFullscreen) {
@@ -586,10 +594,21 @@ function play() {
 }
 // The title's Play. With jelly types switched on a returning player picks one first (pick-screen.js); a
 // first-time player never does (first-run.js): their run is Normal. Pausing mid-run and Play resumes as before.
-function startRun() {
-  const begin = () => { if (stage.id === 1) { forgetRun(); showKept(); } play(); endContinue(); };
+// A run kept from another visit (Continue act N) is asked about first, and only let go once the new run is really
+// in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
+let forgetOnPlay = false;
+function inPlay() {
+  saveWarn.hidden = true;
+  if (!forgetOnPlay) return;
+  forgetOnPlay = false;
+  forgetRun(); showKept();
+}
+function startRun(fresh = false) {
+  const begin = () => { if (stage.id === 1) forgetOnPlay = true; play(); endContinue(); };
   if (stage.id !== 1 || !mainMenu.home) return begin();
-  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) { forgetRun(); showKept(); run.start(); } begin(); };   // a new type, or its Deep End changed since this run was readied: start it again
+  const k = keptRun();
+  if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
+  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(); };   // a new type, or its Deep End changed since this run was readied: start it again
   if (!picksType()) choose('normal');
   else picker.open({ start: TYPE_PICK.start, onPlay: choose, onBack: () => {} });
 }
@@ -602,6 +621,7 @@ run.pickType = () => {
 function pause() {
   if (menus.open || state.mode !== 'play') return;
   mainMenu.cancelLaunch();
+  input.dragging = false;   // Drag to look: a button held as the menu opens doesn't turn the camera after Resume
   overlay.hidden = false;
 }
 // As on the gameplay controls, cancel native two-thumb gestures on iOS.
@@ -612,6 +632,10 @@ overlay.addEventListener('touchstart', (e) => {
 const touch = new TouchControls(input, { onPause: pause });
 touch.mount(ui);
 // on an iPhone in the browser (not already opened from the home screen), say how to play full screen
+// a browser that keeps nothing (storage blocked, a private window that's full): said on the title once a tab, so lost progress is no surprise
+const saveWarn = overlay.querySelector('.save-warn');
+try { localStorage.setItem('jellyrun.probe', '1'); localStorage.removeItem('jellyrun.probe'); }
+catch { let seen = false; try { seen = !!sessionStorage.getItem('jellyrun.saveWarned'); sessionStorage.setItem('jellyrun.saveWarned', '1'); } catch {} saveWarn.hidden = seen; }
 const homeTip = overlay.querySelector('.home-tip'), HOME_TIP_KEY = 'jellyrun.homeTip';
 let homeTipOff = false; try { homeTipOff = localStorage.getItem(HOME_TIP_KEY) === 'off'; } catch {}
 homeTip.hidden = !/iPhone|iPod/.test(navigator.userAgent) || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || homeTipOff;
@@ -1182,7 +1206,7 @@ async function restoreCloud() {
   catch (e) { showCloud(e.message + '.'); }
 }
 // the sheets over the menu (Settings, Trophies), under one scrim
-const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), credits: overlay.querySelector('.menu-credits'), dev: overlay.querySelector('.menu-dev') };
+const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), credits: overlay.querySelector('.menu-credits'), fresh: overlay.querySelector('.menu-fresh'), dev: overlay.querySelector('.menu-dev') };
 function openSheet(name) {
   for (const [k, el] of Object.entries(sheets)) { el.hidden = k !== name; el.classList.toggle('ui-enter', k === name); }
   scrim.hidden = !name; scrim.classList.toggle('ui-enter', !!name);
@@ -1281,6 +1305,8 @@ overlay.addEventListener('click', (e) => {
   }
   else if (b.dataset.act === 'dev-unlock') unlockDev();
   else if (b.dataset.act === 'install') { installOffer?.prompt(); installOffer = null; installBtn.hidden = true; }
+  else if (b.dataset.act === 'fresh-keep') { openSheet(null); const k = keptRun(); if (k) goToAct(k.act, k.carry, { continue: true }, k.scene); }
+  else if (b.dataset.act === 'fresh-go') { openSheet(null); startRun(true); }
   else if (b.dataset.act === 'lock-retry') lockPointer();
   else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
   else if (b.dataset.act === 'home-tip') { homeTip.hidden = true; try { localStorage.setItem(HOME_TIP_KEY, 'off'); } catch {} }
@@ -1346,7 +1372,7 @@ document.addEventListener('pointerlockchange', () => {
   if (state.mode !== 'play' || IS_TOUCH) return;
   const locked = document.pointerLockElement === renderer.domElement;
   if (input.drag) { if (locked) document.exitPointerLock(); return; }   // Drag to look: a lock that lands late is let go, and never pauses
-  if (locked) { lockTry++; clearTimeout(lockWait); lockMsg.hidden = true; }
+  if (locked) { lockTry++; clearTimeout(lockWait); lockMsg.hidden = true; inPlay(); }
   if (locked && menus.open && !menus.closing) { document.exitPointerLock(); return; }   // a lock granted after a pick opened (the run's first Attack upgrade): give the mouse back to click with; not while the pick is closing, when resume() asks for the lock back
   overlay.hidden = locked || menus.open || run.phase === 'dead' || run.phase === 'won';   // a finished run shows its end screen, not the pause menu
   if (locked) mainMenu.launch();

@@ -6,7 +6,7 @@ import { FOUND_KEY, KINDS, isFound } from '../collection.js';
 import { TREASURES } from '../stats.js';
 import { CONTENT } from '../content.js';
 import { SAVE_KEY, STAGES, carried, currentAct, keepRun, keptRun, nav, peekAction } from '../stages.js';
-import { G, fresh, ok, spy, step, story, stub } from './kit.js';
+import { G, V, asPlayer, fresh, ok, spy, step, story, stub } from './kit.js';
 
 // run fn with these localStorage keys emptied, then put back what was there
 function withEmpty(keys, fn) {
@@ -299,6 +299,143 @@ story('act2/reload-picks-up-the-act', {
     } finally {
       run.carry = wasCarry; run.resumed = false;
       if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+    }
+  },
+});
+
+
+// --- Reloads keep a run once, and only once (stages.js keepAct, Run.progress) ---
+// the page reloading: the run is built again from what the tab kept (as act2/reload-picks-up-the-act)
+function reloadRun(run) { run.carry = carried(); run.resumed = false; run.start(); }
+const offered = () => [...document.querySelectorAll('.jf-modal .jf-card')].length;
+
+story('act2/reload-with-a-treasure-pick-open-offers-the-same-pick', {
+  act: 2,
+  about: 'Reloading while a chest\'s Treasure pick is on screen comes back with that same pick (the same Treasures, not a fresh roll) once the act is back; taking one and reloading again offers nothing more, and the Treasure is kept once. A chest still opening when the page goes comes back as a chest.',
+  setup() { fresh(); },
+  play() {
+    const { run } = G(), was = sessionStorage.getItem('jellyrun.act'), wasCarry = run.carry;
+    stub(run, 'later', () => {});
+    try {
+      return withEmpty([SAVE_KEY], () => {
+        const start = { ...run.carryOver(), level: 4, score: 5000, logId: 'reload-pick-story' };
+        sessionStorage.setItem('jellyrun.act', JSON.stringify({ act: 2, carry: start, then: null }));
+        keepRun(2, start);
+        run.carry = start;
+        // a chest touched and opening when the page goes
+        const chest = run.placeTreasure(run.player.position.clone().add(V(0.3, 0, 0)), Infinity, 0);
+        chest.opening = 0.05;
+        run.keepProgress();
+        reloadRun(run);
+        const chestBack = run.roomTreasures.filter((c) => c.active && c.opening === null).length === 1;
+        // the pick on screen when the page goes
+        run.roomTreasures.forEach((c) => c.hide());
+        run.pickTreasure('A Treasure!', 'Choose a Treasure.', 'room');
+        const ids = run.offerLog.at(-1)[2].slice().sort().join();
+        const opened = run.chestsOpened;
+        run.keepProgress();
+        run.ui.close();
+        reloadRun(run);
+        step(3);
+        const again = run.ui.open && offered() > 0 && run.offerLog.at(-1)[2].slice().sort().join() === ids;
+        const notCountedTwice = run.chestsOpened === opened;
+        const pick = run.offerLog.at(-1)[2][0];
+        document.querySelector('.jf-modal .jf-card')?.click();
+        run.ui.close();
+        const kept = run.owned.count(pick) >= 1;
+        run.keepProgress();
+        reloadRun(run);
+        step(3);
+        const once = !run.ui.open && run.owned.count(pick) === kept * 1;
+        return ok(chestBack && again && notCountedTwice && kept && once, { chestBack, again, notCountedTwice, kept, once, ids, opened, now: run.chestsOpened });
+      });
+    } finally {
+      run.ui.close(); run.carry = wasCarry; run.resumed = false;
+      if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+    }
+  },
+});
+
+story('act2/reload-during-the-act-change-goes-on-once', {
+  act: 2,
+  about: 'Moving on to act 3 keeps the run for act 3 straight away (the tab and the device), without the act 2 progress in it: reloading then, even twice, comes into act 3 once with the same level, score and Treasures, never back into act 2 and never with act 2\'s clock.',
+  setup() { fresh(); },
+  play() {
+    const { run, menus } = G(), was = sessionStorage.getItem('jellyrun.act'), wasCarry = run.carry;
+    let reloads = 0;
+    stub(nav, 'reload', () => { reloads++; });
+    stub(run, 'later', () => {});
+    try {
+      return withEmpty([SAVE_KEY], () => {
+        const start = { ...run.carryOver(), level: 4, score: 5000, logId: 'reload-change-story' };
+        sessionStorage.setItem('jellyrun.act', JSON.stringify({ act: 2, carry: start, then: null }));
+        keepRun(2, start);
+        run.carry = start;
+        Object.assign(run, { t: 150, level: 6 });
+        run.keepProgress();
+        run.actComplete(STAGES[2]);
+        [...modal().querySelectorAll('.btns button')].find((b) => /On to act 3/.test(b.textContent)).click();
+        menus.close();
+        const read = () => ({ act: currentAct(), carry: carried(), kept: keptRun() });
+        const first = read();
+        const second = read();   // a second reload reads the same: nothing was used up
+        const goesOn = reloads === 1 && first.act === 3 && first.kept?.act === 3 && first.carry?.level === 6 && first.kept.carry.level === 6;
+        const noOldClock = !first.carry?.mid && !first.kept?.carry?.mid;
+        const same = JSON.stringify(first) === JSON.stringify(second);
+        return ok(goesOn && noOldClock && same, { goesOn, noOldClock, same, act: first.act, kept: first.kept?.act, level: first.carry?.level });
+      });
+    } finally {
+      run.carry = wasCarry; run.resumed = false;
+      if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+    }
+  },
+});
+
+story('menu/new-run-asks-before-replacing-a-kept-run', {
+  about: 'With a run kept (Continue act 2), Play asks first ("Start a new run? Your act 2 run will be replaced."). Closing that, Back from the jelly pick, or a mouse lock the browser refuses all leave the kept run there; it goes only once the new run is really in play. Keep playing continues it.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { mainMenu, picker } = G(), over = document.getElementById('g-over'), canvas = document.querySelector('canvas');
+    const sheet = over.querySelector('.menu-fresh'), was = sessionStorage.getItem('jellyrun.act'), saved = localStorage.getItem(SAVE_KEY), back = asPlayer(true);
+    let lockedBy = null, reloads = 0;
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => lockedBy });
+    stub(canvas, 'requestPointerLock', () => Promise.reject(new Error('refused')));
+    stub(nav, 'reload', () => { reloads++; });
+    const title = () => { picker.close(); mainMenu.show(); over.hidden = false; };
+    const press = (sel) => over.querySelector(sel).click();
+    try {
+      {   // (withEmpty puts keys back before an await finishes)
+        keepRun(2, { level: 7, score: 900 });
+        title();
+        press('.play');
+        const asked = !sheet.hidden && /Your act 2 run will be replaced/.test(sheet.textContent) && !picker.isOpen;
+        press('.menu-fresh [data-act="sheet-close"]');
+        const closed = sheet.hidden && !!keptRun();
+        press('.play'); press('[data-act="fresh-go"]');
+        const picking = picker.isOpen;
+        picker.leave();   // Back from the jelly pick
+        const backKeeps = !!keptRun() && !picker.isOpen;
+        press('.play'); press('[data-act="fresh-go"]'); picker.play();
+        await new Promise((r) => setTimeout(r, 0));
+        const refusedKeeps = !!keptRun() && !over.querySelector('.lock-msg').hidden;
+        lockedBy = canvas; document.dispatchEvent(new Event('pointerlockchange'));   // the lock lands: the new run is in play
+        const goneInPlay = !keptRun();
+        // Keep playing goes on with the kept run
+        lockedBy = null;
+        keepRun(2, { level: 7, score: 900 });
+        title();
+        press('.play'); press('[data-act="fresh-keep"]');
+        const went = JSON.parse(sessionStorage.getItem('jellyrun.act') || 'null');
+        const keeps = reloads === 1 && went?.act === 2 && went.then?.continue && sheet.hidden;
+        return ok(asked && closed && picking && backKeeps && refusedKeeps && goneInPlay && keeps, { asked, closed, picking, backKeeps, refusedKeeps, goneInPlay, keeps });
+      }
+    } finally {
+      if (saved === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, saved);
+      delete document.pointerLockElement;
+      back(); picker.close();
+      if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+      sheet.hidden = true; over.querySelector('.ui-scrim').hidden = true; over.querySelector('.lock-msg').hidden = true;
+      mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
     }
   },
 });

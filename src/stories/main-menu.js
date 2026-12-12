@@ -183,7 +183,7 @@ const customizeWater = {
       const frozen = water.material.uniforms.time.value === held;
       document.querySelector('#creator [data-act="done"]').click();
       const done = !water.mesh.visible && menu.camera.layers.mask === mask && player.avatar.root.layers.mask === 1;
-      open(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape' }));
+      open(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
       const escaped = !water.mesh.visible && menu.camera.layers.mask === mask && document.querySelector('#creator').hidden;
       const enlarged = distances.every(d => d < 0.27) && player.position.equals(position);
       return ok(shared && checked.every(Boolean) && enlarged && frozen && done && escaped, { shared, checked, distances, enlarged, frozen, done, escaped });
@@ -393,7 +393,7 @@ const settingsSheet = {
       const closes = [];
       sheet.querySelector('[data-act="sheet-close"]').click(); closes.push(sheet.hidden && scrim.hidden);
       $('.menu-gear').click(); scrim.click(); closes.push(sheet.hidden && scrim.hidden);
-      $('.menu-gear').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape' })); closes.push(sheet.hidden && scrim.hidden);
+      $('.menu-gear').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); closes.push(sheet.hidden && scrim.hidden);
       // the pause menu's own Settings button opens the same sheet
       over.classList.remove('menu-home'); step(1);
       const gear = getComputedStyle($('.menu-gear')).display === 'none';
