@@ -1,7 +1,7 @@
 // Builds the game's sound packs (docs/agents/sound.md): for each pack in tools/sounds.json, every
 // take of every role is read from the sources folder, made mono 48 kHz, started 2 ms before its
 // onset (the first sample at 10% of its peak), cut to the role's `cap`, faded over its last 80 ms,
-// and joined with 300 ms of silence either side into one 96 kbps MP3, assets/audio/<pack>.mp3.
+// and joined with 300 ms of silence by default either side into one 96 kbps MP3, assets/audio/<pack>.mp3.
 // assets/audio/packs.json says where each take starts, how long it is and when its peak comes
 // (sfx.js lines a hit up by its peak, and re-finds each start after decoding: Safari may shift them).
 // Needs ffmpeg. The sources stay out of git (the repository is public): keep them in project files.
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'assets/audio');
-const RATE = 48000, GAP = 0.3, LEAD = 0.002, FADE = 0.08, KBPS = 96;
+const RATE = 48000, LEAD = 0.002, FADE = 0.08, KBPS = 96;
 const [src, ...flags] = process.argv.slice(2);
 if (!src || !fs.existsSync(src)) { console.log('usage: node tools/sounds.mjs <sources folder> [--only=<pack>]'); process.exit(1); }
 const only = flags.find((f) => f.startsWith('--only='))?.slice(7);
@@ -48,15 +48,16 @@ function take(file, cap) {
 
 for (const [name, pack] of Object.entries(manifest.packs)) {
   if (only && name !== only) continue;
-  const parts = [new Float32Array(GAP * RATE)], roles = {};
-  let at = GAP;
+  const gap = pack.gap ?? 0.3; // core uses 60 ms, beyond the 50 ms decoder onset search
+  const parts = [new Float32Array(gap * RATE)], roles = {};
+  let at = gap;
   for (const [role, r] of Object.entries(pack.roles)) {
     roles[role] = { cue: r.cue, vol: r.vol, mode: r.mode, takes: [] };
     for (const file of r.takes) {
       const t = take(file, r.cap);
       roles[role].takes.push({ start: +at.toFixed(4), length: +(t.pcm.length / RATE).toFixed(4), peak: +t.peak.toFixed(4) });
-      parts.push(t.pcm, new Float32Array(GAP * RATE));
-      at += t.pcm.length / RATE + GAP;
+      parts.push(t.pcm, new Float32Array(gap * RATE));
+      at += t.pcm.length / RATE + gap;
     }
   }
   const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
