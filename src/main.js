@@ -53,7 +53,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v978';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v981';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -443,6 +443,8 @@ const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 if (Graphics.wantsAO(IS_TOUCH ? 'medium' : 'high', !!APT.bakedAO)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
 const gfx = new Graphics(renderer, scene, camera, IS_TOUCH ? 'medium' : 'high', !!APT.bakedAO, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
+fx.ground = (p) => world.groundBelow(p);   // remains that fall past a table's edge land on the floor below (death-remains.js)
+fx.hitBetween = (a, b) => world.hitBetween(a, b);   // and bounce off walls and furniture sides on the way
 fx.cue.watch(player, world);   // the off-screen Shot edge cue measures against the jelly and the walls (shot-cue.js)
 picker.painter = new AuraPainter(renderer, () => gfx.quality);   // the pick screen's side cards drawn in shaders
 // Phones light the room with a few shared lights instead of every lamp (light-slots.js). Made

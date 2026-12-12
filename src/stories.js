@@ -32,6 +32,7 @@ import './stories/bug-facing.js';
 import './stories/bug-rhythm.js';
 import './stories/bug-ants.js';
 import './stories/bug-fliers.js';
+import './stories/bug-looks.js';
 import './stories/bug-awareness.js';
 import './stories/arrivals.js';
 import './stories/bug-pursuit.js';

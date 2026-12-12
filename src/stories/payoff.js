@@ -480,6 +480,8 @@ story('payoff/share-card-is-made-only-on-the-tap', {
   play: async () => {
     const { run } = G(), real = { share: navigator.share, can: navigator.canShare };
     const sent = []; let made = 0, fail = false;
+    // the card is drawn after the tap and the end screen comes back once sharing ends (slower late in a busy page)
+    const back = async () => { for (let i = 0; i < 100 && (run.sharing || !document.querySelector('.jf-modal .btns button')); i++) await new Promise((r) => setTimeout(r, 100)); };
     navigator.canShare = () => true;
     navigator.share = async (d) => { sent.push(d); if (fail) throw new Error('nope'); };
     try {
@@ -491,17 +493,13 @@ story('payoff/share-card-is-made-only-on-the-tap', {
       const idle = made === 0 && !sent.length;
       const share = [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent));
       share.click();
-      // the picture is made and shared, then the screen redraws (its buttons wait out the dry-out settle): a slow machine takes longer than a fixed wait
-      for (let i = 0; i < 50 && !(sent.length && [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent))); i++) await new Promise((r) => setTimeout(r, 100));
+      await back();
       const file = sent[0]?.files?.[0], bmp = file && await createImageBitmap(file);
       const picture = !!bmp && bmp.width === 1080 && bmp.height === 1920 && file.type === 'image/png';
       const again = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
       fail = true;
-      // a death's buttons come back after the jelly finishes drying out (settle, run.js), which a slow machine stretches: wait for Share
-      let again2;
-      for (let i = 0; i < 30 && !(again2 = [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent))); i++) await new Promise((r) => setTimeout(r, 100));
-      again2.click();
-      for (let i = 0; i < 50 && !([...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent)) && sent.length === 2); i++) await new Promise((r) => setTimeout(r, 100));
+      [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent)).click();
+      await back();
       const still = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
       run.ui.close(); run.start();
       return ok(idle && picture && again && still && made === 2, { idle, picture, again, still, made, w: bmp?.width });
