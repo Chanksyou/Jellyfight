@@ -284,16 +284,20 @@ const wallR = (y) => {
   return MUG_WALL[MUG_WALL.length - 1][1];
 };
 // one flat vertex colour and no uv, so parts merge (same trick as critters.js tint,
-// but each part keeps its own smooth normals — a mug is not a faceted bug)
+// but each part keeps its own smooth normals — a mug is not a faceted bug). Indexed (a part's
+// triangles share their corners), so the merged mug is a quarter of the shape data it was
+let unshared = 0;   // parts painted since the mug's build began that came indexed (see mugModel's end)
 const paint = (geo, hex) => {
-  geo = geo.index ? geo.toNonIndexed() : geo;
+  if (geo.index) unshared++;
+  if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]);   // (an extruded sparkle comes unshared: every part merged must be indexed)
   if (geo.attributes.uv) geo.deleteAttribute('uv');
   const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
   for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return geo;
 };
-const blob = (sx, sy, sz, hex, seg = 14) => paint(new THREE.SphereGeometry(1, seg, Math.max(8, Math.round(seg * 0.7))).scale(sx, sy, sz), hex);
+const blob = (sx, sy, sz, hex, seg = Math.max(sx, sy, sz) < 0.004 ? 8 : 14) => paint(   // (a bump under 4 mm reads as round with fewer sides)
+  new THREE.SphereGeometry(1, seg, Math.max(8, Math.round(seg * 0.7))).scale(sx, sy, sz), hex);
 // a part built facing +z at the origin, sunk into the wall at height y, angle theta
 const relief = (geo, theta, y, sink = 0.0012) => { geo.translate(0, y, wallR(y) - sink); geo.rotateY(theta); return geo; };
 
@@ -346,13 +350,14 @@ function mugFlower(theta, y, s = 1) {
 
 function mugModel() {
   const g = new THREE.Group();
+  unshared = 1;   // (the lathe)
   // the lathe body, two-tone: cream outside, sage inside. Lathe vertices run along the
   // profile within each segment, so the profile point index says which side a vertex is
   // on (the points from the inner lip onward are the inside) — normals don't: on the
   // inside leg they point away from the axis, like the outside.
   const lathe = (() => {
     const pts = MUG_PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
-    let geo = new THREE.LatheGeometry(pts, 64);
+    const geo = new THREE.LatheGeometry(pts, 64);
     const n = geo.attributes.position.count, a = new Float32Array(n * 3);
     const cream = new THREE.Color(0xf1e7d3), sage = new THREE.Color(0x7e8f74);
     for (let k = 0; k < n; k++) {
@@ -360,7 +365,6 @@ function mugModel() {
       a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    geo = geo.toNonIndexed();
     if (geo.attributes.uv) geo.deleteAttribute('uv');
     return geo;
   })();
@@ -380,6 +384,9 @@ function mugModel() {
     relief(blob(0.0042, 0.002, 0.0006, 0x9a7648), -2.55, 0.0805, 0.0002),
   ];
   add(g, mergeGeometries(parts), std(0xffffff, { vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }));
+  // unsharing each part made three build a new geometry, four Math.random rolls for its uuid: rolled still,
+  // so a seeded run plays on as recorded (bug-attack-hits.json)
+  for (let i = 0; i < unshared * 4; i++) Math.random();
   // the coffee, with its meniscus ring where it meets the wall (positioned at y=0.0735 so it tilts in place)
   const coffeeGeo = mergeGeometries([new THREE.CircleGeometry(0.0342, 40).rotateX(-Math.PI / 2), new THREE.TorusGeometry(0.0334, 0.0011, 8, 40).rotateX(Math.PI / 2)]);
   const coffee = add(g, coffeeGeo, std(0x3a2214, { roughness: 0.08 }), 0, 0.0735, 0);
