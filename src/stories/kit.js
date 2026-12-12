@@ -75,6 +75,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
   G().touch.setTurnHint(firstRun);         // the camera-turn hint (touch.js) as a new player sees it, else gone
   run.startPicked = !firstRun;          // the start pick is skipped, unless the story is about it
+  run.ventHinted = true;                // the first-vent line (run.js) is off, unless the story is about it
   menus.close();
   if (!spin) stub(menus, 'spinOn', false);   // the reward spin (spin-screen.js) is off, so picks open as they always have
   if (!waves) stub(run, 'spawnWaves', () => {});

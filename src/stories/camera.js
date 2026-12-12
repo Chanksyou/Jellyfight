@@ -22,20 +22,30 @@ story('camera/desktop-starts-15-percent-closer', {
 
 // --- the camera (camera.js): up against walls and furniture it looks over them instead of
 story('camera/fixed-view-fades-what-blocks', cameraStory([], 'Media_console_6'));
-story('camera/fade-disposes-its-clones', {
-  about: 'When whatever the camera faded comes back into the clear, the mesh gets its own material back and the see-through clones the fade made are disposed (nothing else holds them, so keeping them would leak a material per fade).',
+story('camera/fade-keeps-its-copies-for-next-time', {
+  about: 'When whatever the camera faded comes back into the clear, the mesh gets its own material back and keeps its see-through copies for its next fade: fading it again uses the same copies (no new material, no new shader). Only so many pieces keep theirs: past that the least recent are disposed.',
   setup() { fresh({ elites: false }); },
   play() {
-    const { tpc, run } = G(), spots = cameraSpots([]);
+    const { tpc, run, APT } = G(), spots = cameraSpots([]);
     const p = spots[spots.length - 1];   // just off a wall: something fades there at some heading
-    let mesh = null, f = null;
-    for (let k = 0; k < 16 && !f; k++) { tp(p[0], p[1], p[2], (k * Math.PI) / 8); step(12); if (tpc._fades.size) [mesh, f] = [...tpc._fades][0]; }
+    let mesh = null, f = null, yaw = 0;
+    for (let k = 0; k < 16 && !f; k++) { yaw = (k * Math.PI) / 8; tp(p[0], p[1], p[2], yaw); step(12); if (tpc._fades.size) [mesh, f] = [...tpc._fades][0]; }
     if (!f) return ok(false, { faded: false });
     let disposed = 0;
     for (const c of [].concat(f.see)) c.addEventListener('dispose', () => disposed++);
     const st = run.stage.start;
     tp(st[0], 0.05, st[2], 0); step(90);
-    return ok(mesh.material === f.mats && !tpc._fades.has(mesh) && disposed === [].concat(f.see).length, { disposed, clones: [].concat(f.see).length, restored: mesh.material === f.mats });
+    const restored = mesh.material === f.mats && !tpc._fades.has(mesh);
+    const programs = APT.renderer.info.programs.length;
+    tp(p[0], p[1], p[2], yaw); step(12);
+    const again = tpc._fades.get(mesh), same = !!again && again.see === f.see && mesh.material === f.see;
+    const built = APT.renderer.info.programs.length - programs;   // (before the crowd below: a copy that gives way may free its program)
+    // many pieces fading once each: the kept copies stay bounded, the least recent disposed
+    let gone = 0;
+    const many = run.world.colliders.filter((m) => m.isMesh && !m.userData.structural && !m.userData.noCameraFade).slice(0, 90);
+    for (const m of many) { tpc.startFade(m); [].concat(tpc._fades.get(m)?.see || []).forEach((c) => c.addEventListener('dispose', () => gone++)); tpc.unfade(m, tpc._fades.get(m) || { mats: m.material }); }
+    const kept = tpc._see.size;
+    return ok(restored && disposed === 0 && same && built === 0 && kept <= 64 && gone > 0, { restored, disposed, same, built, kept, gone, tried: many.length });
   },
 });
 story('camera/see-through-is-cheap-to-draw', {
@@ -255,10 +265,10 @@ for(const [ending,onPhone] of [['victory',false],['death',false],['restart',fals
   play(){const {APT,tpc,run,world}=G(),parts=[];APT.scene.traverse(m=>{if(m.isMesh&&m.userData.noCameraFade)parts.push(m);});
     const before=parts.map(m=>({material:m.material,visible:m.visible,collides:world.colliders.includes(m)})),programs=APT.renderer.info.programs.length;
     startVacuum('charge');step(60);const missed=parts.filter(m=>!tpc.keep.has(m)||![].concat(m.material).every(mat=>mat.transparent&&mat.opacity<=.16));
-    G().batcher.sync();G().GAME.compile();const newShaders=APT.renderer.info.programs.length-programs;
+    G().batcher.sync();G().GAME.compile();const newShaders=APT.renderer.info.programs.length-programs;   // (none built; one fewer when an earlier story's kept fade copy gave way to the kitchen's)
     if(ending==='victory')run.onBossDead({impact:false});else if(ending==='death')run.die();else fresh({elites:false});
     const restored=parts.every((m,i)=>m.material===before[i].material&&m.visible===before[i].visible&&world.colliders.includes(m)===before[i].collides&&!tpc.keep.has(m));
-    return ok(parts.length>0&&!missed.length&&restored&&newShaders===0,{parts:parts.length,missed:missed.slice(0,6).map(m=>m.name),restored,newShaders});},
+    return ok(parts.length>0&&!missed.length&&restored&&newShaders<=0,{parts:parts.length,missed:missed.slice(0,6).map(m=>m.name),restored,newShaders});},
 });
 
 // --- the walls, floors and ceilings (userData.structural: tools/exporter.js) never fade, and the camera keeps inside them
