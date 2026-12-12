@@ -201,7 +201,7 @@ phone('glass-loses-its-clearcoat', {
   },
 });
 phone('minimap-is-small', {
-  about: 'On a phone the minimap is small (135 px across, a third of a landscape phone\'s height), tucked under the pause button on the right, and still drawn sharp; a desktop keeps its 285 px map.',
+  about: 'On a phone the minimap is small (135 px across, a third of a landscape phone\'s height), tucked under the pause button on the right, and still drawn sharp; a desktop keeps its 285 px map (smaller in a short window: 40% of its height).',
   setup() { fresh({ elites: false }); },
   play() {
     const { hud } = G(), map = hud.$('.map');
@@ -211,7 +211,7 @@ phone('minimap-is-small', {
     document.body.classList.remove('touch');
     const desktop = map.clientWidth;
     document.body.classList.add('touch');
-    return ok(r.width === 135 && r.height <= innerHeight * 0.36 && r.right <= innerWidth && sharp && desktop === 285,
+    return ok(r.width === 135 && r.height <= innerHeight * 0.36 && r.right <= innerWidth && sharp && Math.abs(desktop - Math.min(285, innerHeight * 0.4)) <= 1,
       { size: [r.width, r.height], window: [innerWidth, innerHeight], sharp, canvas: map.width, desktop });
   },
 });

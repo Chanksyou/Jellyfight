@@ -107,6 +107,18 @@ story('hud/scales-with-the-window', {
   },
 });
 
+story('hud/minimap-fits-a-short-window', {
+  about: 'A desktop minimap is 285 px across, or 40% of the window\'s height when that is less, so a short window (a laptop with its browser bars, a window dragged small) never has it filling the corner. Drawn sharp at that size.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { hud } = G(), map = hud.$('.map');
+    hud.showMap(true); hud.fit(); step(2);
+    const want = Math.min(285, innerHeight * 0.4), size = map.clientWidth;
+    const sharp = Math.abs(map.width - Math.round(size * hud.scale * Math.min(3, devicePixelRatio || 1))) <= 1;
+    return ok(Math.abs(size - want) <= 1 && map.clientHeight === size && sharp, { size, want, window: [innerWidth, innerHeight], canvas: map.width });
+  },
+});
+
 story('hud/minimap-marks-what-matters', {
   about: 'The minimap is a glass disc of room outlines that marks only what is worth going to, each in its own shape and the kit\'s colour: a chest (gold square), an Elite (hot diamond), the boss (hot dot), the way out (mint door). Ordinary bugs get no dots.',
   setup() { fresh({ elites: false }); },
