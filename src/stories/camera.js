@@ -39,12 +39,13 @@ story('camera/fade-keeps-its-copies-for-next-time', {
     const programs = APT.renderer.info.programs.length;
     tp(p[0], p[1], p[2], yaw); step(12);
     const again = tpc._fades.get(mesh), same = !!again && again.see === f.see && mesh.material === f.see;
+    const built = APT.renderer.info.programs.length - programs;   // (before the crowd below: a copy that gives way may free its program)
     // many pieces fading once each: the kept copies stay bounded, the least recent disposed
     let gone = 0;
     const many = run.world.colliders.filter((m) => m.isMesh && !m.userData.structural && !m.userData.noCameraFade).slice(0, 90);
     for (const m of many) { tpc.startFade(m); [].concat(tpc._fades.get(m)?.see || []).forEach((c) => c.addEventListener('dispose', () => gone++)); tpc.unfade(m, tpc._fades.get(m) || { mats: m.material }); }
     const kept = tpc._see.size;
-    return ok(restored && disposed === 0 && same && programs === APT.renderer.info.programs.length && kept <= 64 && gone > 0, { restored, disposed, same, programs, kept, gone, tried: many.length });
+    return ok(restored && disposed === 0 && same && built === 0 && kept <= 64 && gone > 0, { restored, disposed, same, built, kept, gone, tried: many.length });
   },
 });
 story('camera/see-through-is-cheap-to-draw', {

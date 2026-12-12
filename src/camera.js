@@ -72,6 +72,7 @@ const refresh = (c, from) => {
     if (c[k]?.copy && (v?.isColor || v?.isVector2)) c[k].copy(v);
     else if (c[k] !== v) { if (!!c[k] !== !!v) c.needsUpdate = true; c[k] = v; }
   }
+  if (c.onBeforeCompile !== mat.onBeforeCompile) { c.onBeforeCompile = mat.onBeforeCompile; c.needsUpdate = true; }   // (baked-ao.js may have set a new one since)
   c.userData.solid = mat.opacity;
 };
 const SEE_KEPT = 64;   // pieces whose see-through copies are kept for their next fade (past it, the least recent go)
