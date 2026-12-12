@@ -8,7 +8,7 @@
 // 2. In its anim, read `const A = e.atk` and pose from A.phase ('idle' 'build' 'swing' 'recoil'), A.k (0 to 1
 //    through it), A.pt (s into it), A.hit (landed or missed), A.still, A.smear, A.lockT, A.vary, A.side.
 // 3. Shape with the curves here (coil in build, snap in swing, settle or heavy in recoil, quiver for
-//    tension), stretch() the body, mixPose() limb poses, eyes() for the face, spring() (swim.js) for lag.
+//    tension), stretch() the body, mixPose() limb poses, eyes() for the real eyes, spring() (swim.js) for lag.
 // 4. Never `new`, a literal, Math.random or performance.now in the anim: a pose is a function of A.
 // 5. Numbers go in content/look.css (--bug-attack-*); add a case to motion/attack-has-three-phases.
 import { LOOK } from './look.js';
@@ -80,15 +80,18 @@ export function mixPose(A, B, k, out, lag = 0) {
 }
 // the two frames after the aim locks (the lock beat)
 export const lockBeat = (A) => A.lockT >= 0 && A.lockT < knobs().beat;
-// the angry eyes (enemies.js angryEyes): narrow through the build-up, wide at the lock, shut on a landed hit,
-// drooping after a miss (not after a throw: whether a Shot hits is settled later)
+// a bug's real eyes (critters.js eyeGroup): each part keeps its own shape (userData.rest) and only grows
 export function eyes(face, A) {
-  let y = 1, droop = 0;
-  if (A.phase === 'build') y = lockBeat(A) ? 1.35 : 1 - 0.45 * clamp01(A.k / 0.6);
-  else if (A.phase === 'swing') y = A.hit ? 0.12 : 0.6;
-  else if (A.phase === 'recoil') { const q = 1 - A.k; y = A.hit ? 1 - 0.4 * q : 1 - 0.3 * q; droop = A.hit || A.thrown ? 0 : 0.25 * q; }
+  let k = 1;   // the real eyes swell a little as it winds up, pop on the locked beat, and settle back after
+  if (A.phase === 'build') k = lockBeat(A) ? 1.3 : 1 + 0.15 * clamp01(A.k / 0.6);
+  else if (A.phase === 'swing') k = A.hit ? 1.2 : 1.08;
+  else if (A.phase === 'recoil') k = 1 + 0.1 * (1 - A.k);
   const C = face.children;
-  for (let i = 0; i < C.length; i++) { C[i].scale.y = y; C[i].rotation.x = droop; }
+  for (let i = 0; i < C.length; i++) { const r = C[i].userData.rest; if (r) C[i].scale.copy(r).multiplyScalar(k); else C[i].scale.setScalar(k); }
+}
+export function restEyes(face) {
+  const C = face.children;
+  for (let i = 0; i < C.length; i++) { const r = C[i].userData.rest; if (r) C[i].scale.copy(r); else C[i].scale.setScalar(1); }
 }
 
 // ------------------------------------------------------------------ the clock

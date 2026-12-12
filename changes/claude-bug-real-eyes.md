@@ -1,0 +1,1 @@
+bugs lose their cartoon eyes and show only their real compound eyes (the Cockroach and Monarch butterfly get small dark ones), which swell as a bug winds up to attack; the Hair tangle, Elites and Bosses keep theirs.

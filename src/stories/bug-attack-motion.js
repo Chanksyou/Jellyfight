@@ -492,16 +492,16 @@ story('motion/touching-is-not-a-swing-landing', {
   },
 });
 
-story('motion/a-throw-does-not-droop-the-eyes', {
-  about: 'After a throw (the Ant, House spider, Firefly, Ladybug, Stag beetle and the Dragonfly\'s whirlwind) the bug\'s eyes do not droop, whether the thing thrown hits or not: it is not a miss yet. A Mosquito whose bite misses still droops its eyes.',
+story('motion/real-eyes-swell-through-the-build-up', {
+  about: 'A bug\'s real eyes (no cartoon eyes on bugs) swell as it winds up and pop on the locked beat, then are back to their own size once it has recovered: shown on the Cockroach, the Mosquito, the Wasp and a throw (the Firefly).',
   setup() {},
   play() {
-    const droop = (F) => Math.max(...of(F, 'recoil').map((f) => f.x));
-    // (the angry eyes: the group of two eye groups, each turned 0.25 and holding ball, iris, pupil and brow)
-    const eye = (e) => { let g = null; e.mesh.traverse((o) => { if (!g && o.children.length === 2 && o.children.every((c) => c.children.length === 4 && Math.abs(Math.abs(c.rotation.y) - 0.25) < 1e-6)) g = o; }); return g ? g.children[0].rotation.x : 0; }, out = {};
-    for (const id of [...THROWS, 'dragonfly-whirlwind']) out[id] = Math.max(...[false, true].map((miss) => droop(film(id, { miss, read: eye }))));
-    const missed = droop(film('mosquito', { miss: true, read: eye }));
-    return ok(Object.values(out).every((d) => d < 0.01) && missed > 0.1, { ...out, mosquitoMiss: +missed.toFixed(3) });
+    const eye = (e) => { const c = e.deathRig.eyes.children[0]; return c ? c.scale.x / (c.userData.rest?.x || 1) : 0; }, out = {};
+    for (const id of ['roach', 'mosquito', 'wasp', 'firefly']) {
+      const F = filmed(id, { read: eye });
+      out[id] = { swell: +Math.max(...of(F, 'build').map((f) => f.x)).toFixed(3), after: +F[F.length - 1].x.toFixed(3) };
+    }
+    return ok(Object.values(out).every((o) => o.swell > 1.1 && Math.abs(o.after - 1) < 0.01), out);
   },
 });
 
