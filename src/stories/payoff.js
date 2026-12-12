@@ -480,6 +480,8 @@ story('payoff/share-card-is-made-only-on-the-tap', {
   play: async () => {
     const { run } = G(), real = { share: navigator.share, can: navigator.canShare };
     const sent = []; let made = 0, fail = false;
+    // the card is drawn after the tap and the end screen comes back once sharing ends (slower late in a busy page)
+    const back = async () => { for (let i = 0; i < 100 && (run.sharing || !document.querySelector('.jf-modal .btns button')); i++) await new Promise((r) => setTimeout(r, 100)); };
     navigator.canShare = () => true;
     navigator.share = async (d) => { sent.push(d); if (fail) throw new Error('nope'); };
     try {
@@ -491,13 +493,13 @@ story('payoff/share-card-is-made-only-on-the-tap', {
       const idle = made === 0 && !sent.length;
       const share = [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent));
       share.click();
-      await new Promise((r) => setTimeout(r, 600));
+      await back();
       const file = sent[0]?.files?.[0], bmp = file && await createImageBitmap(file);
       const picture = !!bmp && bmp.width === 1080 && bmp.height === 1920 && file.type === 'image/png';
       const again = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
       fail = true;
       [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent)).click();
-      await new Promise((r) => setTimeout(r, 600));
+      await back();
       const still = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
       run.ui.close(); run.start();
       return ok(idle && picture && again && still && made === 2, { idle, picture, again, still, made, w: bmp?.width });
