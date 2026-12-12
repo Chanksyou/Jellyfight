@@ -291,7 +291,9 @@ const wallR = (y) => {
 // one flat vertex colour and no uv, so parts merge (same trick as critters.js tint,
 // but each part keeps its own smooth normals — a mug is not a faceted bug). Indexed (a part's
 // triangles share their corners), so the merged mug is a quarter of the shape data it was
+let unshared = 0;   // parts painted since the mug's build began that came indexed (see mugModel's end)
 const paint = (geo, hex) => {
+  if (geo.index) unshared++;
   if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]);   // (an extruded sparkle comes unshared: every part merged must be indexed)
   if (geo.attributes.uv) geo.deleteAttribute('uv');
   const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
@@ -353,6 +355,7 @@ function mugFlower(theta, y, s = 1) {
 
 function mugModel() {
   const g = new THREE.Group();
+  unshared = 1;   // (the lathe)
   // the lathe body, two-tone: cream outside, sage inside. Lathe vertices run along the
   // profile within each segment, so the profile point index says which side a vertex is
   // on (the points from the inner lip onward are the inside) — normals don't: on the
@@ -386,6 +389,9 @@ function mugModel() {
     relief(blob(0.0042, 0.002, 0.0006, 0x9a7648), -2.55, 0.0805, 0.0002),
   ];
   add(g, mergeGeometries(parts), std(0xffffff, { vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }));
+  // unsharing each part made three build a new geometry, four Math.random rolls for its uuid: rolled still,
+  // so a seeded run plays on as recorded (bug-attack-hits.json)
+  for (let i = 0; i < unshared * 4; i++) Math.random();
   // the coffee, with its meniscus ring where it meets the wall (positioned at y=0.0735 so it tilts in place)
   const coffeeGeo = mergeGeometries([new THREE.CircleGeometry(0.0342, 40).rotateX(-Math.PI / 2), new THREE.TorusGeometry(0.0334, 0.0011, 8, 40).rotateX(Math.PI / 2)]);
   const coffee = add(g, coffeeGeo, std(0x3a2214, { roughness: 0.08 }), 0, 0.0735, 0);
