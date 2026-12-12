@@ -311,7 +311,7 @@ const offered = () => [...document.querySelectorAll('.jf-modal .jf-card')].lengt
 
 story('act2/reload-with-a-treasure-pick-open-offers-the-same-pick', {
   act: 2,
-  about: 'Reloading while a chest\'s Treasure pick is on screen comes back with that same pick (the same Treasures, not a fresh roll) once the act is back; taking one and reloading again offers nothing more, and the Treasure is kept once. A chest still opening when the page goes comes back as a chest.',
+  about: 'Reloading while a chest\'s Treasure pick is on screen comes back with that same pick (the same Treasures, not a fresh roll, its Re-spins used still used, a Store Coupon\'s extra pick still to come) once the act is back; taking one and reloading again offers nothing more, and the Treasure is kept once. A chest still opening when the page goes comes back as a chest.',
   setup() { fresh(); },
   play() {
     const { run } = G(), was = sessionStorage.getItem('jellyrun.act'), wasCarry = run.carry;
@@ -347,7 +347,16 @@ story('act2/reload-with-a-treasure-pick-open-offers-the-same-pick', {
         reloadRun(run);
         step(3);
         const once = !run.ui.open && run.owned.count(pick) === kept * 1;
-        return ok(chestBack && again && notCountedTwice && kept && once, { chestBack, again, notCountedTwice, kept, once, ids, opened, now: run.chestsOpened });
+        // a Store Coupon's first pick, Re-spun once, on screen when the page goes: its spin count and the extra pick come back too
+        run.treasureMore = 1;
+        run.dealTreasures('A Treasure!', 'Choose a Treasure.', 'room', run.couponNext('room', 1), false, 1);
+        run.keepProgress();
+        reloadRun(run);
+        step(3);
+        const spunKept = run.ui.open && run.treasureOnOffer?.spun === 1 && run.treasureOnOffer?.more === 1;
+        document.querySelector('.jf-modal .jf-card')?.click();
+        const coupon = run.ui.open && run.treasureOnOffer?.title === 'Store Coupon!';
+        return ok(chestBack && again && notCountedTwice && kept && once && spunKept && coupon, { chestBack, again, notCountedTwice, kept, once, spunKept, coupon, ids, opened, now: run.chestsOpened });
       });
     } finally {
       run.ui.close(); run.carry = wasCarry; run.resumed = false;
@@ -436,6 +445,31 @@ story('menu/new-run-asks-before-replacing-a-kept-run', {
       if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
       sheet.hidden = true; over.querySelector('.ui-scrim').hidden = true; over.querySelector('.lock-msg').hidden = true;
       mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+});
+
+story('menu/title-says-when-the-browser-isnt-saving', {
+  about: 'When the browser refuses to save (storage blocked, or full part way through a visit), the title says "This browser isn\'t saving progress" the next time it shows, once a tab; it goes once a run is in play.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu } = G(), over = document.getElementById('g-over'), warn = over.querySelector('.save-warn');
+    const seen = sessionStorage.getItem('jellyrun.saveWarned'), real = Storage.prototype.setItem;
+    sessionStorage.removeItem('jellyrun.saveWarned');
+    try {
+      warn.hidden = true;
+      mainMenu.show(); over.hidden = false;
+      const fine = warn.hidden;   // saving works: nothing said
+      over.hidden = true;
+      Storage.prototype.setItem = function (k, v) { if (this === localStorage) throw new Error('QuotaExceededError'); return real.call(this, k, v); };
+      over.hidden = false;
+      return Promise.resolve().then(() => {   // the menu's visibility observer runs showKept
+        const said = !warn.hidden && getComputedStyle(warn).display !== 'none';
+        return ok(fine && said, { fine, said });
+      }).finally(() => { Storage.prototype.setItem = real; });
+    } finally {
+      if (seen === null) sessionStorage.removeItem('jellyrun.saveWarned'); else sessionStorage.setItem('jellyrun.saveWarned', seen);
+      setTimeout(() => { warn.hidden = true; mainMenu.restore(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true; }, 0);
     }
   },
 });

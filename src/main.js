@@ -632,10 +632,15 @@ overlay.addEventListener('touchstart', (e) => {
 const touch = new TouchControls(input, { onPause: pause });
 touch.mount(ui);
 // on an iPhone in the browser (not already opened from the home screen), say how to play full screen
-// a browser that keeps nothing (storage blocked, a private window that's full): said on the title once a tab, so lost progress is no surprise
+// a browser that keeps nothing (storage blocked, a private window that's full): said on the title once a tab, so lost progress
+// is no surprise; tested at load and each time the title shows (showKept), so storage that fills up mid-visit is caught too
 const saveWarn = overlay.querySelector('.save-warn');
-try { localStorage.setItem('jellyrun.probe', '1'); localStorage.removeItem('jellyrun.probe'); }
-catch { let seen = false; try { seen = !!sessionStorage.getItem('jellyrun.saveWarned'); sessionStorage.setItem('jellyrun.saveWarned', '1'); } catch {} saveWarn.hidden = seen; }
+function checkSaving() {
+  try { localStorage.setItem('jellyrun.probe', '1'); localStorage.removeItem('jellyrun.probe'); return; } catch {}
+  let seen = false; try { seen = !!sessionStorage.getItem('jellyrun.saveWarned'); sessionStorage.setItem('jellyrun.saveWarned', '1'); } catch {}
+  if (!seen) saveWarn.hidden = false;
+}
+checkSaving();
 const homeTip = overlay.querySelector('.home-tip'), HOME_TIP_KEY = 'jellyrun.homeTip';
 let homeTipOff = false; try { homeTipOff = localStorage.getItem(HOME_TIP_KEY) === 'off'; } catch {}
 homeTip.hidden = !/iPhone|iPod/.test(navigator.userAgent) || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || homeTipOff;
@@ -1662,6 +1667,7 @@ if (continuing) {
 }
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
 function showKept() {
+  if (mainMenu.home && !overlay.hidden) checkSaving();
   const k = stage.id === 1 && !continuing ? keptRun() : null, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
   if (k) btn.innerHTML = `Continue act ${k.act}<small>${stageOf(k.act, k.scene).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level} · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}</small>`;
