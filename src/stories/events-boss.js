@@ -1009,7 +1009,7 @@ story('engine/sound-comes-back-on-the-first-tap-after-an-act-change', {
     await wait();
     const down = ctx.state;
     if (down === 'suspended') dispatchEvent(new Event('touchend'));   // the finger lifting does
-    await wait();
+    for (let i = 0; i < 20 && ctx.state !== 'running'; i++) await wait();   // resuming is async: a busy machine can take more than one wait
     const up = ctx.state;
     return ok(up === 'running', { down, up });
   },
