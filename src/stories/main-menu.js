@@ -516,7 +516,7 @@ story('menu/trophies-career-totals', {
       back = asPlayer(true, { feats: { runs: 12, wins: 3, kills: 4210, elites: 17 } });
       localStorage.setItem(BEST_KEY, JSON.stringify({ score: 31250, level: 19, kills: 612, won: true }));
       open(); text = career().textContent; const shown = !career().hidden; shut();
-      return ok(none && shown && /Runs12/.test(text) && /Runs won3/.test(text) && /Bugs cleared4,210/.test(text) && /Elites beaten17/.test(text) && /Best score31,250/.test(text) && /Best Level19/.test(text) && /Most bugs in a run612/.test(text), { none, shown, text });
+      return ok(none && shown && /Runs12/.test(text) && /Runs won3/.test(text) && /Bugs beaten4,210/.test(text) && /Elites beaten17/.test(text) && /Best score \(this device\)31,250/.test(text) && /Best Level19/.test(text) && /Most bugs in a run612/.test(text), { none, shown, text });
     } finally { back(); bestWas === null ? localStorage.removeItem(BEST_KEY) : localStorage.setItem(BEST_KEY, bestWas); }
   },
 });

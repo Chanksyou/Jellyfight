@@ -1148,7 +1148,7 @@ function openSheet(name) {
 // Trophies' career totals: what this browser has played, from the lifetime totals and the saved best (cosmetics.js feats), nothing new tracked
 function showCareer() {
   const f = feats(), el = sheets.trophies.querySelector('.career'), n = (x) => x.toLocaleString('en-US');
-  const rows = [['Runs', f.runs], ['Runs won', f.wins], ['Bugs cleared', f.kills], ['Elites beaten', f.elites], ['Best score', f.bestScore], ['Best Level', f.bestLevel], ['Most bugs in a run', f.bestKills]];
+  const rows = [['Runs', f.runs], ['Runs won', f.wins], ['Bugs beaten', f.kills], ['Elites beaten', f.elites], ['Best score (this device)', f.bestScore], ['Best Level', f.bestLevel], ['Most bugs in a run', f.bestKills]];
   el.hidden = !f.runs && !f.bestScore;
   el.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${n(v)}</dd>`).join('');
 }
