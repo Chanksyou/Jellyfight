@@ -1160,6 +1160,8 @@
   /* --- enemies: a faint glow in their own colours and a warm rim, so they read in the dark */
   --bug-glow: 0.35;
   --bug-rim: 0.8;
+  --bug-glow-ground: 1;        /* how much a bug's glow dims on faces turned down (0 even glow, 1 none on the belly), so it sits on the floor */
+  --bug-size-vary: 0.06;       /* each bug drawn up to this share bigger or smaller than its kind (picture only, hitbox unchanged; 0 off) */
   --elite-glow: 0.2;
   --elite-rim: 0.6;
   --boss-stun: 0.1;            /* a stun or pin on an Elite or Boss holds it only this long (s) */

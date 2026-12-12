@@ -56,6 +56,7 @@ function iceCrown() {
   const g = mergeGeometries(parts); g.computeVertexNormals();
   return g;
 }
+const SIZE_VARY = LOOK.num('bug-size-vary', 0.06);                     // each bug drawn up to this much bigger or smaller than its kind
 const GOO = LOOK.list('hurt-goo', ['#8fd8ff', '#dff8ff']);              // drops of jelly a bug's hit knocks off (they splat and fade)
 const SCUFF = LOOK.color('bug-scuff', '#4a3c30');                      // a fading dust mark where a bug slammed or struck the floor
 const BURROW = { crack: LOOK.color('burrow-crack', '#1a120c'), floor: [0x3a2a1e, 0x5a4636, 0x8a7458, 0x2a2018], chunks: LOOK.num('burrow-chunks', 22) };   // the Cicada's cracks and the floor it throws up
@@ -65,23 +66,25 @@ const BALL_AT = { y: 0.72, z: 1.86 };                                 // where t
 // glow in its own colors plus a warm rim light along its silhouette. Pass a material or a whole
 // model (every lit material in it is patched once). It also takes a little of the baked light where the bug
 // stands (baked-light.js tintShader), unless `tint: false` (a bug drawn outside the apartment: the pick screen).
-export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0 } = {}) {
+// `ground` (0 to 1) dims the glow on faces turned down, so a bug's flanks and belly sit dark on the floor (bugs pass it; 0 = even glow).
+export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0 } = {}) {
   const rc = new THREE.Color(LOOK.color('rim-color', '#ffcc9e'));
   const patch = (m) => {
     if (!m || m.userData.standOut || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
-    m.userData.standOut = { base, rim, tint, sheen };
+    m.userData.standOut = { base, rim, tint, sheen, ground };
     if (m.userData.instancedTwin) patch(m.userData.instancedTwin);   // the twin takes the same patch at the same moment, so the two draw alike
-    const soVec = new THREE.Vector3(base, rim, sheen);
+    const soVec = new THREE.Vector4(base, rim, sheen, ground);   // a uniform, so every value shares one shader
     m.onBeforeCompile = function (sh) {
       if (tint) tintShader(sh, this);
       sh.uniforms.uStandOut = { value: soVec };
       sh.uniforms.uStandOutCol = { value: rc };
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uStandOut, uStandOutCol;')
+        .replace('#include <common>', '#include <common>\nuniform vec4 uStandOut; uniform vec3 uStandOutCol;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float soNdotV = saturate(abs(dot(normal, normalize(vViewPosition))));
         float soRim = pow(1.0 - soNdotV, 2.5);
-        totalEmissiveRadiance += diffuseColor.rgb * uStandOut.x + uStandOutCol * soRim * uStandOut.y;
+        float soUp = 0.5 + 0.5 * inverseTransformDirection(normal, viewMatrix).y;   // 1 facing up, 0 facing down
+        totalEmissiveRadiance += diffuseColor.rgb * uStandOut.x * mix(1.0, soUp, uStandOut.w) + uStandOutCol * soRim * uStandOut.y;
         if (uStandOut.z > 0.0) {
           float soChitin = pow(1.0 - soNdotV, 5.0) * uStandOut.z;
           totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(0.85, 0.92, 1.0), 0.15) * soChitin;
@@ -414,9 +417,9 @@ export class Enemies {
       }
       mesh.scale.multiplyScalar(T.r * (big ? 1.35 : 1));
       root.add(mesh, face);
-      return { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks };
+      return { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, size: mesh.scale.x };   // size: its kind's drawn size, before each life's variety
     });
-    const { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks } = model.value;
+    const { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, size } = model.value;
     if (big) {
       T = { ...T, xp: T.xp * 4, r: T.r * 1.35, dmg: T.dmg + 1 };
       hpScale *= 2.2;
@@ -431,10 +434,11 @@ export class Enemies {
       hp: T.hp * hpScale, maxHp: T.hp * hpScale,
       vel: new THREE.Vector3(), vy: 0, grounded: false,
       state: 'approach', stateT: 0, dashDir: new THREE.Vector3(),
-      slowT: 0, pop: 0, spawnT: 0, phase: Math.random() * 10, baseScale: mesh.scale.x,
+      slowT: 0, pop: 0, spawnT: 0, phase: Math.random() * 10, baseScale: size,   // (size variety below: picture only)
       ballR: ballRadius ? ballRadius * T.r : 0,   // a millipede's rolling ball (meters)
       atk: T.attackMotion && anim ? newAttack(T) : null,   // its attack's build-up, swing and recoil (attack-motion.js)
     };
+    e.baseScale *= 1 + SIZE_VARY * (2 * ((e.phase * 0.618) % 1) - 1);   // no two alike: drawn size only, from its phase (no new random roll); e.r stays
     mesh.scale.setScalar(0.001); // grows in
     face.scale.setScalar(0.001);
     for (const w of T.words) w.init?.(e);
