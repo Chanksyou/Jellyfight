@@ -1846,6 +1846,24 @@ export class Run {
     }
   }
 
+  // All the XP still on the floor (or on its way) is yours now; end-sweep (Lint Roller) adds its bonus to it and shows the sweep.
+  // Returns the XP gained
+  sweepXp() {
+    const left = this.xpDrops.list.reduce((n, d) => n + d.value, 0);
+    this.xpDrops.clear();
+    if (!left) return 0;
+    const ES = this.mods.endSweep, got = ES ? Math.round(left * (1 + ES.bonus)) : left;
+    this.gainXp(got);
+    if (ES) {
+      const P = this.player.position, h = this.cfg.height, c = LOOK.color('treasure-lintRoller', '#ffd25a');
+      this.fx.glow.emit(new THREE.Vector3(P.x, P.y + h * 0.8, P.z), c, h * 0.9, h * 0.4, 0.5, 0.8);
+      this.fx.number(new THREE.Vector3(P.x, P.y + h * 1.6, P.z), `+${got} XP`, c, 20);
+      this.player.avatar?.pulse?.(0.3);
+      sfx.xpSweep();
+    }
+    return got;
+  }
+
   levelUp() {
     this.pendingLevels--;
     this.buff('level-up');   // stack-buff "level-up" (Coffee Bean)
@@ -2453,6 +2471,7 @@ export class Run {
   openStageDoor() {
     if (this.doorOpen || this.doorWarming) return;
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
+    if (this.mods.endSweep) this.sweepXp();
     this.collectAll = true;
     this.doorWarming = true;
     if (!this.dress.door()) this.showStageDoor();   // the dressing's few beats of TV flare first, if the stage has it
@@ -2470,9 +2489,7 @@ export class Run {
   // act up as it stands here (progress(): Health, level, kills, the act's clock), with nothing of the
   // room's (its chests and their times) and no pick, since no boss was beaten
   throughStageDoor() {
-    const left = this.xpDrops.list.reduce((n, d) => n + d.value, 0);   // XP still on its way counts
-    this.xpDrops.clear();
-    if (left) { this.gainXp(left); if (this.pendingLevels) return; }   // its level-ups first, then the door
+    if (this.sweepXp() && this.pendingLevels) return;   // XP still on its way counts; its level-ups first, then the door
     this.phase = 'door';
     this.fade.style.opacity = 1;
     this.flushFeats();                // the room's bugs into the lifetime totals (and its Pearls into the carry)
@@ -2488,6 +2505,7 @@ export class Run {
     this.liftT = 0;
     if (this.duration) this.hud.toast(`⏰ Time's up! ${this.stage.boss.name} is coming…`, 2400);
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
+    if (this.mods.endSweep) this.sweepXp();
     this.xpDrops.magnetAll = true;
   }
 
@@ -2596,10 +2614,8 @@ export class Run {
     if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements = awardAchievements(this.challenges, true, this.dev);
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
-    const left = this.xpDrops.list.reduce((n, d) => n + d.value, 0);   // whatever XP hadn't reached you still counts
-    this.xpDrops.clear();
     this.collectAll = false;
-    if (left) this.gainXp(left);
+    this.sweepXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
     this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));
@@ -2624,10 +2640,8 @@ export class Run {
     if (!this.dev) markPlayed();      // a run ended: the player isn't new any more (first-run.js)
     this.bossDeadT = false;
     // whatever XP hadn't reached you yet still counts
-    const left = this.xpDrops.list.reduce((n, d) => n + d.value, 0);
-    this.xpDrops.clear();
     this.collectAll = false;
-    if (left) this.gainXp(left);
+    this.sweepXp();
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
     const next = STAGES[this.stage.id];           // the act after this one, if there is one

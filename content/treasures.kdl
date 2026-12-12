@@ -662,3 +662,8 @@ treasure "rabbitsFoot" name="Rabbit's Foot" icon="🐇" rarity="epic" stack=1 ne
 treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 needs-stat="luck" text="When you take a Treasure: a chance equal to 50% of your Luck, up to 50%, for 1 more copy." {
     twin-copy share=0.5 most=0.5
 }
+
+// --- End of act (Dec 12)
+treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 text="At the end of each act: collects every XP droplet on the floor, +30% XP on those only." {
+    end-sweep bonus=0.3
+}

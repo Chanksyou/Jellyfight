@@ -79,19 +79,6 @@
     "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
    },
    {
-    "role": "bubble-hit",
-    "soundza": "Crisp Splat Hit (cmvclppoz6igsiojqsibxqk9g)",
-    "date": "2026-11-19",
-    "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
-   },
-   {
-    "role": "bubble-hit",
-    "soundza": "Crisp Splat Hit variation (AI-made with vary_sound from cmvclppoz6igsiojqsibxqk9g)",
-    "date": "2026-11-19",
-    "edits": "AI-made variation of the library sound, trimmed, mono, 48 kHz, faded out",
-    "ai_content": "ai"
-   },
-   {
     "role": "bubble-pop",
     "soundza": "Bubble Bursting (cmw7qd4f62tzulohc9s57ilcy)",
     "date": "2026-11-19",
@@ -107,31 +94,6 @@
    {
     "role": "bubble-pop-big",
     "soundza": "Bubble 2 (cmuymqzse000l06n5sou4at7o)",
-    "date": "2026-11-19",
-    "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
-   },
-   {
-    "role": "crit",
-    "soundza": "Sparkle Shimmer Hit (cmvjojy6jx0szm70csa1llfej)",
-    "date": "2026-11-19",
-    "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
-   },
-   {
-    "role": "kill",
-    "soundza": "Step on Slug Splat Short (cmvfhzem2vem8zysvx3f9r2dx)",
-    "date": "2026-11-19",
-    "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
-   },
-   {
-    "role": "kill",
-    "soundza": "Step on Slug Splat Short variation (AI-made with vary_sound from cmvfhzem2vem8zysvx3f9r2dx)",
-    "date": "2026-11-19",
-    "edits": "AI-made variation of the library sound, trimmed, mono, 48 kHz, faded out",
-    "ai_content": "ai"
-   },
-   {
-    "role": "kill-big",
-    "soundza": "Step on Slug Splat Long (cmvfhz0ojrrqna6z4cdjnupq4)",
     "date": "2026-11-19",
     "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
    },
@@ -170,9 +132,13 @@
     "soundza": "Glass 3 (cmv0gjx4y000i06l8fvzgdtj2)",
     "date": "2026-11-19",
     "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
+   },
+   {
+    "role": "bubble-hit, heavy-hit, crit, kill, kill-big, multikill",
+    "edits": "Combat V2. Original synthesis mixed with cropped, pitched and filtered water and ice recordings via Minetest Game. AGFX https://freesound.org/people/AGFX/packs/1253/ · dheming https://freesound.org/people/dheming/sounds/268023/ · InspectorJ https://freesound.org/people/InspectorJ/sounds/416967/ · Angel_Perez_Grandi https://freesound.org/people/Angel_Perez_Grandi/sounds/49190/"
    }
   ],
-  "licence": "Soundza Standard License (https://soundza.com/license): commercial use and editing allowed, no attribution required, not to be shared on their own or used to train AI"
+  "licence": "Soundza Standard License (https://soundza.com/license): commercial use and editing allowed, no attribution required, not to be shared on their own or used to train AI (Soundza entries only). Combat V2 recordings under CC BY 3.0 https://creativecommons.org/licenses/by/3.0/"
  },
  "elite-controller.mp3": {
   "from": [

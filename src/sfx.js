@@ -426,6 +426,19 @@ function tremolo(t, end, rate, depth) {
   return { out, lfo };
 }
 
+// Damage events are synchronous. Fold ordinary deaths from one update into a single cue
+// before the next paint, without delaying individual kills to wait for a second one.
+let pendingKills = 0;
+export function queueKill(big) {
+  if (hush || ++pendingKills > 1) return;
+  queueMicrotask(() => {
+    const count = pendingKills;
+    pendingKills = 0;
+    if (count > 1) sfx.multiKill();
+    else sfx.kill(big ? 1.6 : 1);
+  });
+}
+
 export const sfx = {
   gadgetBubble(kind){
     if(!ready()||!gap('gadgetBubble-'+kind,100))return;const j=jitter(.08);
@@ -826,6 +839,17 @@ export const sfx = {
   // Thimble soaking part of a hit: a small silver tink
   thimbleTink() { if (!ready() || !gap('thimbleTink', 80)) return; tone('sine', 3200, 2900, 0.12, 0.04); tone('sine', 4800, 4600, 0.08, 0.02, 0.012); },
   // a critical hit: a bright metallic shing over the thud, a falling glint after it
+  heavyHit() {
+    if (!ready() || !gap('heavyHit', 45)) return;
+    if (sample('heavy-hit', EVERYDAY)) return;
+    tone('triangle', 310 * jitter(), 80, 0.12, 0.15);
+    noise(750, 1, 0.06, 0.08, 'lowpass');
+  },
+  multiKill() {
+    if (!ready() || !gap('multiKill', 150)) return;
+    if (sample('multikill', { max: 1 })) return;
+    for (let i = 0; i < 4; i++) tone('sine', 250 + i * 90, 590 + i * 150, 0.09, 0.09, i * 0.055);
+  },
   crit() {
     if (!ready() || !gap('crit', 60)) return;
     if (sample('crit')) return;
@@ -2264,6 +2288,8 @@ export const sfx = {
   envelopeBell() { if (!ready() || !gap('envelopeBell', 120)) return; tone('sine', 1480, 1480, 0.25, 0.032); tone('sine', 2220, 2220, 0.32, 0.022, 0.07); tone('triangle', 2960, 2960, 0.12, 0.008, 0.14); },
   // Rabbit's Foot: a lucky roll held you: one low heartbeat thump, then Lucky Cat's bell
   rabbitFoot() { if (!ready() || !gap('rabbitFoot', 500)) return; tone('sine', 70, 45, 0.18, 0.09); tone('sine', 140, 90, 0.12, 0.04); tone('sine', 1320, 1320, 0.3, 0.03, 0.2); tone('sine', 1980, 1980, 0.38, 0.022, 0.27); },
+  // Lint Roller: the act's leftover XP swept up, a soft swish under a rising three-note chime
+  xpSweep() { if (!ready() || !gap('xpSweep', 300)) return; const j = jitter(0.03); noise(3500 * j, 1, 0.3, 0.03, 'bandpass', 0); for (const [i, f] of [523, 659, 880].entries()) tone('triangle', f * j, f * j, 0.22, 0.03, 0.05 + i * 0.07); },
   // Twin Cherries: one more copy, a short bright win jingle (the Gamble's, in two notes)
   twinCherries() { if (!ready() || !gap('twinCherries', 200)) return; const j = jitter(0.03); tone('triangle', 1319 * j, 1319 * j, 0.12, 0.035); tone('triangle', 1976 * j, 1976 * j, 0.2, 0.03, 0.08); noise(8000 * j, 2, 0.15, 0.02, 'highpass', 0.1); },
   // Black Cat: one short meow (a sliding nasal tone) on its first level-up
