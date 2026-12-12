@@ -719,6 +719,7 @@ story('sound/threats-and-world-play-native-takes', {
             S.freeVoices();
             if (check) {
               if (cue[0] === 'land' || cue[0] === 'uiPress') await wait(140);
+              if (cue[0] === 'bossEntrance') await wait(1600);   // (it plays once per 1.5 s, however many ask)
               S.sfx[cue[0]](...cue.slice(1));
             } else S.sample(role);
             const last = log.at(-1);
