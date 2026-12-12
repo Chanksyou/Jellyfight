@@ -1466,6 +1466,7 @@ export class Elites {
         e.wakeHop = 1; e.eyePop = 1; e.springYV += 2.6;
         this.fx.puff(e.base.clone().setY(e.base.y + 0.008), 0xe8e0d0, e.r * 0.65, 0.32);
       }
+      if (awake && !e.wasAwake) sfx.eliteWake(e.kind);
       e.wasAwake = awake;
       e.awake = awake;
       const raining = e.kind === 'coffer' && e.attack === 2 && e.gems; // fixed landing spots for airborne jewels

@@ -66,6 +66,8 @@ const rng = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (se
 const live = {};                 // recorded takes sounding now, by role (sample's `max`)
 const CHIME_RATE = 0.886;   // the recorded clock bell's speed that puts its strongest partial (885 Hz) on the synthesized chime's second partial (392 Hz x 2): the recording is not a clean note, so this was measured, not heard
 const EVERYDAY = { soft: true, max: 2 };   // the sounds that come in swarms (blow, pop, hit, kill): at most 2 at once each, and never the last 2 ordinary voices
+// Source masters at 24 kHz stay at that rate in memory. Web Audio resamples on output.
+let nativeDecoder;
 let manifest = null;
 const wanted = new Set(['unlock']), packLoading = {};
 const audioFetch = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; });
@@ -97,7 +99,7 @@ function loadWanted() {
 }
 // one pack by name, whatever the run wants: true once its roles play recorded, false if it can't (or sound is off)
 export function loadPack(name) {
-  if (name.startsWith('palette-')) return wantPacks('act ' + name.slice(8));
+  if (name.startsWith('palette-') || name.startsWith('threats-')) return wantPacks('act ' + name.slice(8));
   loose.add(name);
   return fetchPack(name);
 }
@@ -108,7 +110,8 @@ function fetchPack(name) {
     if (!P) throw new Error(`no sound pack ${name}`);
     const bytes = await (await audioFetch(`/assets/audio/${P.file}`)).arrayBuffer();
     await running();                                   // decoding on a suspended context can stall (PR #281)
-    const buf = await ctx.decodeAudioData(bytes);
+    const decoder = P.native24 ? (nativeDecoder ||= new OfflineAudioContext(1, 1, 24000)) : ctx;
+    const buf = await decoder.decodeAudioData(bytes);
     if (packLoading[name] !== job) return false;       // let go while it loaded
     for (const [role, r] of Object.entries(P.roles)) ROLES[role] = { vol: r.vol, mode: r.mode, pack: name, takes: r.takes.map((t) => ({ buf, ...t, start: onset(buf, t) })) };
     return true;
@@ -143,14 +146,14 @@ export function freeVoices() {
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // (even when every voice is busy), false for a 'layer' role or one not loaded yet.
-export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, ticks = null } = {}) {
+export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
   const skip = r.mode === 'replace';
   if (voices >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0) || (max && (live[role] ?? 0) >= max)) return skip;
   const list = r.takes, take = list[index ?? (turn[role] = ((turn[role] ?? Math.floor(rng() * list.length)) + 1) % list.length)];
-  const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady || r.pack === 'world' || r.pack.startsWith('threats-') || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
   let t = now() + delay, from = take.start, len = take.length, cut = false;
   if (peakAt !== null) {
     t = peakAt - take.peak / speed;
@@ -160,7 +163,12 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   const level = vol * r.vol * loud;
   if (cut) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004); }   // joined part-way through: fade in, so it doesn't start with a click
   else g.gain.value = level;
-  src.connect(g).connect(urgent ? sfxBus : backing);
+  const output = urgent ? sfxBus : role === 'xp-pickup' || role === 'xp-big' ? xpBed : backing;
+  src.connect(g);
+  if (pan && ctx.createStereoPanner) {
+    const stereo = ctx.createStereoPanner(); stereo.pan.value = pan;
+    g.connect(stereo).connect(output);
+  } else g.connect(output);
   src.start(t, from, len);
   voices++; live[role] = (live[role] ?? 0) + 1; sounding.add(src);
   src.onended = () => { voices--; live[role]--; sounding.delete(src); src.disconnect(); g.disconnect(); };
@@ -230,21 +238,31 @@ const masterGain = () => (muted || soundLevel === 0 ? 0 : 0.55 * soundLevel);
 export function setSoundLevel(name) { soundLevel = LEVELS[name] ?? 1; if (master) master.gain.value = masterGain(); if (soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
 export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicBus) musicBus.gain.value = musicLevel; }
 // Leave user volume settings alone. Only music and non-urgent recordings dip.
-let backing, musicBed;
+let backing, musicBed, xpBed, recoverAt = 0;
 function newMusicBus(c) {
+  recoverAt = 0;
   backing = c.createGain(); backing.connect(sfxBus);
+  xpBed = c.createGain();
+  const soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 3600; soft.gain.value = -2;
+  xpBed.connect(soft).connect(sfxBus);
+  const bass = c.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 110; bass.gain.value = -2;
+  backing.connect(bass).connect(sfxBus);
   musicBed = c.createGain(); musicBed.connect(master);
   musicBus = c.createGain(); musicBus.gain.value = musicLevel;
   musicBus.connect(musicBed);
   return musicBus;
 }
+// Overlapping warnings extend one dip. A short hit cannot cancel a longer warning.
 function makeRoom(duration = 0.3) {
-  const t = now();
-  for (const { gain } of [backing, musicBed]) {
+  const t = now(), end = t + duration;
+  if (end <= recoverAt) return;
+  recoverAt = end;
+  for (const [node, level] of [[backing, 0.57], [xpBed, 0.5], [musicBed, 0.77]]) {
+    const gain = node.gain;
     holdAt(gain, t);
-    gain.linearRampToValueAtTime(0.66, t + 0.008);
-    gain.setValueAtTime(0.66, t + duration - 0.19);
-    gain.linearRampToValueAtTime(1, t + duration);
+    gain.linearRampToValueAtTime(level, t + 0.009);
+    gain.setValueAtTime(level, end - 0.194);
+    gain.linearRampToValueAtTime(1, end);
   }
 }
 function newSfxBus(c) { const g = c.createGain(); g.gain.value = SFX_LEVEL; g.connect(master); return g; }
@@ -432,7 +450,7 @@ let ticker = null, hum = null;   // hum: the vent hiss's one looped voice (ventH
 const TICK_GAP = 0.05;
 // Mix the short ticks into a single cancellable voice, including when the player skips.
 function playTicks(r, times) {
-  const rate = ctx.sampleRate, s = ctx.createBufferSource(), g = ctx.createGain();
+  const rate = r.takes[0].buf.sampleRate, s = ctx.createBufferSource(), g = ctx.createGain();
   const buf = ctx.createBuffer(1, Math.ceil((times.at(-1) + 0.06) * rate), rate);
   const out = buf.getChannelData(0);
   times.forEach((t, i) => {
@@ -483,6 +501,77 @@ export function queueKill(big) {
 }
 
 export const sfx = {
+  // Each threats pack owns its act's boss roles. The warning takes priority over the mix.
+  bossEntrance() {
+    if (!ready()) return;
+    makeRoom(0.85);
+    if (sample('boss-entrance', { urgent: true })) return;
+    tone('sine', 180, 60, 0.7, 0.1);
+  },
+  bossWind() {
+    if (!ready()) return;
+    makeRoom(0.88);
+    if (sample('boss-windup', { urgent: true, max: 1 })) return;
+    tone('triangle', 110, 330, 0.45, 0.06);
+  },
+  bossStrike() {
+    if (!ready()) return;
+    makeRoom(0.52);
+    if (sample('boss-strike', { urgent: true, max: 2 })) return;
+    tone('sine', 230, 65, 0.24, 0.1);
+  },
+  bossShift() {
+    if (!ready()) return;
+    makeRoom(0.88);
+    if (sample('boss-shift', { urgent: true })) return;
+    tone('triangle', 150, 90, 0.3, 0.08); tone('triangle', 200, 110, 0.3, 0.07, 0.19);
+  },
+  bossDefeat() {
+    if (!ready()) return;
+    if (sample('boss-defeat', { urgent: true })) return;
+    tone('triangle', 330, 660, 0.48, 0.08);
+  },
+  eliteWake(kind) {
+    if (!ready() || !gap('wake-' + kind, 4000)) return;
+    if (kind === 'controller') { if (sample('wake-controller')) return; }
+    if (kind === 'mug') { if (sample('wake-mug')) return; }
+    if (kind === 'kettle') { if (sample('wake-kettle')) return; }
+    if (kind === 'soap') { if (sample('wake-soap')) return; }
+    if (kind === 'clock') { if (sample('wake-clock')) return; }
+    if (kind === 'whipper') { if (sample('wake-whipper')) return; }
+    if (kind === 'croc') { if (sample('wake-croc')) return; }
+    if (kind === 'bull') { if (sample('wake-bull')) return; }
+    if (kind === 'coffer') { if (sample('wake-coffer')) return; }
+    if (kind === 'bowl') { if (sample('wake-bowl')) return; }
+    if (kind === 'pillow') { if (sample('wake-pillow')) return; }
+    if (kind === 'headphones') { if (sample('wake-headphones')) return; }
+    tone('triangle', 390, 210, 0.18, 0.035);
+  },
+  roomDetail(vol = 1) {
+    if (!ready()) return;
+    if (sample('room-detail', { soft: true, vol })) return;
+    noise(480, 0.5, 0.4, 0.008 * vol);
+  },
+  swim() {
+    if (!ready() || !gap('swim', 550)) return;
+    if (sample('swim', { soft: true })) return;
+    tone('sine', 170, 320, 0.11, 0.016);
+  },
+  dash() {
+    if (!ready() || !gap('dash', 180)) return;
+    if (sample('dash')) return;
+    sfx.moonSurge();
+  },
+  uiBack() {
+    if (!ready()) return;
+    if (sample('back')) return;
+    tone('sine', 610, 320, 0.1, 0.03);
+  },
+  purchase() {
+    if (!ready()) return;
+    if (sample('purchase')) return;
+    sfx.buy();
+  },
   gadgetBubble(kind){
     if(!ready()||!gap('gadgetBubble-'+kind,100))return;const j=jitter(.08);
     if(kind==='giant'){tone('sine',100*j,180*j,.18,.05);noise(700,1,.18,.025,'lowpass');}
@@ -492,8 +581,9 @@ export const sfx = {
   // Big Finish reached another bug: a bright rising plink and a shimmer of spray (on top of the pop)
   bigFinish() { if (!ready() || !gap('bigFinish', 120)) return; const j = jitter(0.1); tone('sine', 700 * j, 1900 * j, 0.09, 0.09); tone('triangle', 1400 * j, 2800 * j, 0.12, 0.05, 0.03); noise(6500 * j, 3, 0.1, 0.05, 'bandpass', 0.02); },
   // a jump: a soft bloop sliding up out of the bell, and a little bubbly fizz under it
-  jump() {
+  jump(jelly = false) {
     if (!ready() || !gap('jump', 90)) return;
+    if (jelly) { if (sample('jelly-jump')) return; }
     if (sample('jump')) return;
     const j = jitter(0.08);
     tone('sine', 260 * j, 620 * j, 0.11, 0.05);
@@ -502,6 +592,10 @@ export const sfx = {
   // a landing (k 0..1: how far it fell): a wet pat, a low plop under a harder one, droplets pattering
   land(k = 0.5, surface = null) {
     if (!ready() || !gap('land', 120)) return;
+    const vol = 0.6 + 0.4 * k;
+    if (surface === 'wood') { if (sample('land-wood', { vol })) return; }
+    if (surface === 'tile') { if (sample('land-tile', { vol })) return; }
+    if (surface === 'fabric') { if (sample('land-fabric', { vol })) return; }
     surfaceTick(surface, 0.5 + 0.5 * k);
     if (sample('land', { rate: 1.1 - 0.3 * k, vol: 0.6 + 0.4 * k })) return;   // a longer fall lands lower and louder
     const j = jitter(0.1);
@@ -542,7 +636,7 @@ export const sfx = {
     tone('triangle', 240 * up * j, 720 * up * j, 0.15, 0.045, 0.01);
     tone('sine', 720 * up * j, 480 * up * j, 0.12, 0.02, 0.08);
   },
-  gadgetSpring(){if(!ready()||!gap('gadgetSpring',150))return;const j=jitter();tone('triangle',260*j,900*j,.14,.045);tone('sine',900*j,500*j,.12,.025,.06);},
+  gadgetSpring(){if(!ready()||!gap('gadgetSpring',150))return;if (sample('ability')) return;const j=jitter();tone('triangle',260*j,900*j,.14,.045);tone('sine',900*j,500*j,.12,.025,.06);},
   gadgetFizz(){if(!ready()||!gap('gadgetFizz',150))return;const j=jitter();noise(4500*j,1,.3,.04,'highpass');tone('sine',180*j,80*j,.13,.045);},
   gadgetRemote(){if(!ready()||!gap('gadgetRemote',90))return;const j=jitter();tone('square',1100*j,700*j,.035,.025);noise(3000*j,2,.07,.03,'bandpass');},
   cradle(pass=1){if(!ready()||!gap('cradle',50))return;const f=2100*(1+.14*pass);tone('triangle',f,f*.9,.07,.05);tone('sine',f*1.5,f*1.4,.04,.025);},
@@ -657,6 +751,7 @@ export const sfx = {
   // a vent catching the jelly: a soft whump as the air takes it, a rush rising with it
   ventGust() {
     if (!ready() || !gap('ventGust', 300)) return;
+    if (sample('vent', { max: 2 })) return;
     const j = jitter(0.08);
     tone('sine', 120 * j, 60, 0.14, 0.09);                                       // the whump
     noise(500 * j, 0.7, 0.55, 0.13, 'bandpass', 0.02, 2600 * j);                 // the rush, rising
@@ -800,6 +895,7 @@ export const sfx = {
   },
   bossVictory() {
     if (!ready()) return;
+    if (ROLES['boss-defeat']) return sfx.bossDefeat();
     const j = jitter(0.025);
     const notes = [
       [523.25, 0, 0.34, 0.09],                                          // C5
@@ -817,7 +913,7 @@ export const sfx = {
     }
   },
   // the Encore's Wall of sound rolling out (act 4): a soft sub whomp with an airy rush
-  encoreWall() { if (!ready() || !gap('encoreWall', 120)) return; const j = jitter(0.08); tone('sine', 120 * j, 45 * j, 0.22, 0.09); noise(900 * j, 0.7, 0.2, 0.04, 'lowpass', 0, 300); },
+  encoreWall() { if (!ready() || !gap('encoreWall', 120)) return; if (ROLES['boss-strike']) return sfx.bossStrike(); const j = jitter(0.08); tone('sine', 120 * j, 45 * j, 0.22, 0.09); noise(900 * j, 0.7, 0.2, 0.04, 'lowpass', 0, 300); },
   // the Encore's disco ball spots striking (act 4): a glassy shimmer over a hard snap
   encoreDisco() { if (!ready() || !gap('encoreDisco', 120)) return; const j = jitter(0.06); for (let k = 0; k < 4; k++) tone('triangle', (1800 + k * 420) * j, (1700 + k * 400) * j, 0.22, 0.018, k * 0.012); noise(3200 * j, 0.9, 0.08, 0.05, 'bandpass'); tone('square', 180 * j, 70 * j, 0.09, 0.05); },
   // the Encore's club laser firing (act 4): a bright falling zap with a buzz and a hiss under it
@@ -1100,7 +1196,7 @@ export const sfx = {
     if (!ready() || !gap('xp', 45)) return;
     const step = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, Math.max(0, Math.floor(chain)))];
     if (big) { if (sample('xp-big', { max: 3 })) return; }
-    else if (sample('xp-pickup', { index: Math.max(0, Math.min(10, Math.floor(chain))), max: 3 })) return;
+    else if (sample('xp-pickup', { vol: 1 - 0.039 * Math.min(10, Math.max(0, chain)), index: Math.max(0, Math.min(10, Math.floor(chain))), max: 3 })) return;
     const f = 880 * Math.pow(2, step / 12);
     tone('sine', f, f, 0.12, 0.08);
     tone('triangle', f * 2, f * 2, 0.06, 0.03, 0.01);
@@ -1138,11 +1234,14 @@ export const sfx = {
   // subtle blown-glass UI micro-interaction cues (ui-juice.js): pitch-tiered hover chime & droplet press
   uiHover(tier = 0) {
     if (!ready() || !gap('uiHover', 45)) return;
+    if (sample('hover', { max: 2 })) return;
     const f = 980 * Math.pow(2, ([0, 2, 4, 7][Math.max(0, Math.min(3, tier))] || 0) / 12) * jitter(0.03);
     tone('sine', f, f * 1.06, 0.045, 0.022);
   },
   uiPress(primary = false) {
     if (!ready() || !gap('uiPress', 50)) return;
+    if (primary) { if (sample('confirm')) return; }
+    else if (sample('press')) return;
     const f = (primary ? 540 : 720) * jitter(0.04);
     tone('triangle', f, f * (primary ? 1.45 : 0.86), primary ? 0.085 : 0.055, primary ? 0.055 : 0.035);
     if (primary) tone('sine', f * 2, f * 2.15, 0.09, 0.028, 0.02);
@@ -1612,18 +1711,19 @@ export const sfx = {
   // booting up: a rising motor and a three-note startup chime
   vacPowerOn() {
     if (!ready()) return;
+    if (ROLES['boss-entrance']) return sfx.bossEntrance();
     tone('sawtooth', 50, 220, 1.3, 0.12); tone('sine', 80, 330, 1.3, 0.14);
     [660, 880, 1320].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, 0.9 + i * 0.13));
   },
   // the charge wind-up: a two-tone alarm over a motor revving up
   vacChargeWind(dur) {
-    if (!ready()) return;
+    if (!ready()) return; if (ROLES['boss-windup']) return sfx.bossWind();
     for (let k = 0; k * 0.12 < dur; k++) tone('square', k % 2 ? 900 : 1250, k % 2 ? 900 : 1250, 0.09, 0.05, k * 0.12);
     tone('sawtooth', 90, 520, dur, 0.1);
   },
   // the ram itself: a roaring whoosh
   vacRam() {
-    if (!ready()) return;
+    if (!ready()) return; if (ROLES['boss-strike']) return sfx.bossStrike();
     const j = jitter(0.08);
     tone('triangle', 260 * j, 90, 0.07, 0.14); noise(2200 * j, 1.5, 0.04, 0.12, 'bandpass');   // the clunk as its wheels bite
     noise(300 * j, 0.8, 0.8, 0.3, 'lowpass', 0, 3500 * j);
@@ -1760,7 +1860,7 @@ export const sfx = {
   },
   // below 45%: an angry two-tone siren
   vacAngry() {
-    if (!ready()) return;
+    if (!ready()) return; if (ROLES['boss-shift']) return sfx.bossShift();
     for (let k = 0; k < 6; k++) tone('sawtooth', k % 2 ? 620 : 830, k % 2 ? 620 : 830, 0.22, 0.07, k * 0.24);
   },
   // down: the motor winding down to nothing, crackles, a boom
@@ -1788,7 +1888,7 @@ export const sfx = {
     patter(3, 0.04, 0.12);
   },
   // the lanternfly springing off (a flick and a whirr of wings) and slamming down (a thud with bits pattering)
-  leapJump() { if (!ready() || !gap('leapJump', 80)) return; const j = jitter(0.12); tone('triangle', 500 * j, 1200 * j, 0.06, 0.05); noise(2600 * j, 1.5, 0.25, 0.05, 'bandpass', 0.02, 1400 * j); },
+  leapJump() { if (!ready() || !gap('leapJump', 80)) return; if (sample('leap', { max: 2, urgent: false })) return; const j = jitter(0.12); tone('triangle', 500 * j, 1200 * j, 0.06, 0.05); noise(2600 * j, 1.5, 0.25, 0.05, 'bandpass', 0.02, 1400 * j); },
   leapSlam() {
     if (!ready() || !gap('leapSlam', 70)) return;
     const j = jitter(0.12);
@@ -1798,6 +1898,7 @@ export const sfx = {
   // spit leaving the mouth: a web ball's wet thwip, or a pin's whoosh
   spit(kind = 'web') {
     if (!ready() || !gap('spit', 80)) return;
+    if (kind === 'web') { if (sample('spit', { max: 2 })) return; }
     const j = jitter(0.1);
     if (kind === 'web') { noise(1600 * j, 1.5, 0.1, 0.1, 'bandpass', 0, 600); tone('sine', 300 * j, 140, 0.08, 0.06); return; }
     noise(3200 * j, 2, 0.02, 0.08, 'bandpass'); noise(1800 * j, 1.2, 0.16, 0.05, 'bandpass', 0.02, 700 * j); tone('triangle', 900 * j, 1400 * j, 0.12, 0.02, 0.03);   // a pin: a click of jaws, a whirring whoosh
@@ -1961,6 +2062,8 @@ export const sfx = {
   // wasps: a buzz climbing as one rears to dive (the only warning), the sting, one crawling out of its nest
   waspWind(dur = 0.5) {
     if (!ready()) return;
+    if (gap('wing-alert', 420)) makeRoom(0.42);
+    if (sample('wasp-wind', { urgent: true, max: 2 })) return;
     const t = now(), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), k = pitch();
     o.type = 'sawtooth'; o2.type = 'square';
     o.frequency.setValueAtTime(190 * k, t); o.frequency.exponentialRampToValueAtTime(420 * k, t + dur);
@@ -1969,9 +2072,9 @@ export const sfx = {
     o.connect(g); o2.connect(g); g.connect(sfxBus);
     o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
   },
-  waspSting() { if (!ready() || !gap('waspSting', 60)) return; const j = jitter(0.1); noise(4200 * j, 2, 0.05, 0.25, 'bandpass'); tone('sawtooth', 900 * j, 120, 0.2, 0.08); noise(700 * j, 0.8, 0.2, 0.2, 'lowpass', 0.03, 200); patter(3, 0.1, 0.25); },
+  waspSting() { if (!ready() || !gap('waspSting', 60)) return; if (sample('wasp-sting', { max: 2, urgent: true })) return; const j = jitter(0.1); noise(4200 * j, 2, 0.05, 0.25, 'bandpass'); tone('sawtooth', 900 * j, 120, 0.2, 0.08); noise(700 * j, 0.8, 0.2, 0.2, 'lowpass', 0.03, 200); patter(3, 0.1, 0.25); },
   // a wasp setting off on its dive: a buzzing rip that climbs away
-  diveGo() { if (!ready() || !gap('diveGo', 80)) return; const j = jitter(0.12); noise(2000 * j, 1.5, 0.2, 0.07, 'bandpass', 0, 5000 * j); tone('sawtooth', 420 * j, 620 * j, 0.15, 0.03); },
+  diveGo() { if (!ready() || !gap('diveGo', 80)) return; if (sample('dive', { max: 2, urgent: true })) return; const j = jitter(0.12); noise(2000 * j, 1.5, 0.2, 0.07, 'bandpass', 0, 5000 * j); tone('sawtooth', 420 * j, 620 * j, 0.15, 0.03); },
   // a firefly's lob: a soft rising hum as it lifts its tail (the warning), a wet pop as the glow leaves
   // it with a slow whistle rising and falling over its flight, a fizzing splash where it lands (a
   // thump under it when it catches you), and a hiss while the jelly stands in a pool
@@ -2021,19 +2124,21 @@ export const sfx = {
   // taut then cracking down, a squelching roll, rustling hair, the drain glugging, a splat, death
   clogRise() {
     if (!ready()) return;
+    if (ROLES['boss-entrance']) return sfx.bossEntrance();
     for (let k = 0; k < 10; k++) { const f = 90 + Math.random() * 160; tone('sine', f, f * 1.8, 0.09, 0.12, k * 0.12 + Math.random() * 0.05); }
     noise(300, 0.8, 1.4, 0.18, 'lowpass', 0, 900);
   },
   clogRoar() {
+    if (ready() && ROLES['boss-shift']) return sfx.bossShift();
     if (!ready()) return;
     tone('sawtooth', 75, 52, 1.0, 0.16); tone('square', 112, 70, 0.9, 0.06);
     noise(500, 0.7, 1.0, 0.2, 'lowpass', 0, 200);
     for (let k = 0; k < 6; k++) { const f = 120 + Math.random() * 120; tone('sine', f, f * 1.6, 0.06, 0.07, 0.1 + k * 0.14); }   // gurgling in it
   },
-  clogLashWind() { if (!ready()) return; tone('sawtooth', 160, 420, 0.8, 0.04); noise(2200, 3, 0.8, 0.05, 'bandpass', 0, 4000); },
+  clogLashWind() { if (!ready()) return; if (ROLES['boss-windup']) return sfx.bossWind(); tone('sawtooth', 160, 420, 0.8, 0.04); noise(2200, 3, 0.8, 0.05, 'bandpass', 0, 4000); },
   // the crack (transient), the wet slap down (body), hair and gunk pattering after (debris)
   clogLash() {
-    if (!ready()) return; const j = jitter(0.1);
+    if (!ready()) return; if (ROLES['boss-strike']) return sfx.bossStrike(); const j = jitter(0.1);
     noise(6000 * j, 0.6, 0.06, 0.4, 'highpass'); noise(700 * j, 0.9, 0.25, 0.3, 'lowpass', 0.03, 150); tone('sine', 160 * j, 50, 0.25, 0.25, 0.03);
     for (let k = 0; k < 4; k++) noise(1400 + Math.random() * 2400, 3, 0.02, 0.05, 'bandpass', 0.09 + Math.random() * 0.25);
   },
@@ -2101,7 +2206,16 @@ export const sfx = {
   // a spent one landing, the explosion
   ladyBuzz() { if (!ready()) return; tone('sawtooth', 170, 230, 0.35, 0.035); tone('sawtooth', 176, 238, 0.35, 0.025); },
   ladyLand() { if (!ready() || !gap('ladyLand', 80)) return; tone('triangle', 600, 300, 0.05, 0.05); },
-  lockBeep(k = 0) { if (!ready()) return; const f = 1500 + k * 900; tone('square', f, f, 0.045, 0.035); },
+  lockBeep(k = 0, pan = 0) {
+    if (!ready()) return;
+    // Only the first beep is a full warning. Leave the accelerating countdown intact.
+    if (k === 0) {
+      makeRoom(0.45);
+      if (pan) { if (sample('offscreen', { pan, urgent: true, max: 2 })) return; }
+      else if (sample('lock', { urgent: true, max: 2 })) return;
+    }
+    const f = 1500 + k * 900; tone('square', f, f, 0.045, 0.035);
+  },
   missileLaunch() {
     if (!ready()) return;
     const j = jitter(0.1);
@@ -2179,7 +2293,7 @@ export const sfx = {
   // the whole shark crashing down (a leap, an eruption, heavy: the big ones): a sub boom, a slap
   // of water, the splash sheet hissing out and drops raining back
   sharkSlam(heavy = false) {
-    if (!ready() || !gap('sharkSlam', 80)) return; const j = jitter(0.08), k = heavy ? 1 : 0.65;
+    if (!ready() || !gap('sharkSlam', 80)) return; if (ROLES['boss-strike']) return sfx.bossStrike(); const j = jitter(0.08), k = heavy ? 1 : 0.65;
     tone('sine', 95 * j, 30, 0.55 * k, 0.36 * k); noise(240 * j, 0.7, 0.45 * k, 0.32 * k, 'lowpass', 0, 50);
     noise(3600 * j, 1, 0.05, 0.22 * k, 'highpass'); noise(1500 * j, 0.8, 0.5 * k, 0.12 * k, 'bandpass', 0.02, 4800 * j);
     for (let i = 0; i < 6; i++) noise((2400 + Math.random() * 2600) * j, 5, 0.014, 0.045 * k, 'bandpass', 0.16 + i * 0.05 + Math.random() * 0.04);
@@ -2192,7 +2306,7 @@ export const sfx = {
   },
   // something big rising under the water toward you: a low surge that swells to the moment it breaks
   sharkRumble(time = 0.6) {
-    if (!ready() || !gap('sharkRumble', 200)) return; const j = jitter(0.08);
+    if (!ready() || !gap('sharkRumble', 200)) return; if (ROLES['boss-windup']) return sfx.bossWind(); const j = jitter(0.08);
     tone('sawtooth', 48 * j, 70 * j, time, 0.05); noise(180 * j, 0.8, time, 0.12, 'lowpass', 0, 420 * j);
   },
   // a fish flung out of a whirlwind (a wet flip) and landing (a slap and a splash circle opening)

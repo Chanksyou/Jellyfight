@@ -375,6 +375,11 @@ export class UI {
     parent.appendChild(style);
     this.modal = document.createElement('div');
     this.modal.className = 'jf-modal';
+    this.modal.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse' || this.spinning || this._arm > 0) return;
+      const b = e.target.closest('button');
+      if (b && !b.disabled && !b.contains(e.relatedTarget)) sfx.uiHover();
+    });
     this.modal.hidden = true;
     // A second thumb gets pointer events but no click while the joystick thumb stays down.
     this.modal.addEventListener('pointerup', (e) => {
@@ -691,7 +696,7 @@ export class UI {
       <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
     this.modal.hidden = false;
     const back = () => { this.close(); onBack(); };
-    this.modal.onclick = (e) => { if (e.target.closest('button')) { sfx.tap(); back(); } };
+    this.modal.onclick = (e) => { if (e.target.closest('button')) { sfx.uiBack(); back(); } };
     this.keyHandler = (e) => { if (e.code === 'Escape') { e.preventDefault(); back(); } };
     this.modal.querySelector('.btns button').focus({ preventScroll: true });
   }
@@ -709,7 +714,7 @@ export class UI {
       <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
     this.modal.hidden = false;
     const back = () => { this.close(); onBack(); };
-    this.modal.onclick = (e) => { if (e.target.closest('button')) { sfx.tap(); back(); } };
+    this.modal.onclick = (e) => { if (e.target.closest('button')) { sfx.uiBack(); back(); } };
     this.keyHandler = (e) => { if (e.code === 'Escape') { e.preventDefault(); back(); } };
     this.modal.querySelector('.btns button').focus({ preventScroll: true });
   }

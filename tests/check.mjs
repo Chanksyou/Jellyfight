@@ -104,10 +104,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /^(apart
   for (const [, role] of SFX.matchAll(/sample\('([^']+)'/g)) if (!roles.includes(role)) { bad++; console.log(`✗ src/sfx.js plays sound role ${role}, which no pack has (tools/sounds.json)`); }
   // an act loads the 'unlock' packs, its own, and one jelly type's (count the biggest)
   const sum = (list, k) => list.reduce((n, P) => n + P[k], 0), jelly = Object.values(packs).filter((P) => P.for.every((t) => t.startsWith('jelly ')));
+  // The original 60 seconds of mono Float32 at 48 kHz = 2,880,000 frames.
+  // The source-rate decoder is verified by the sound stories, independently of the manifest.
+  const frames = P => Math.ceil(P.seconds * (P.native24 ? 24000 : 48000));
   for (let act = 1; act <= 4; act++) {
     const mine = Object.values(packs).filter((P) => P.for.some((t) => t === 'unlock' || t === `act ${act}`));
-    const bytes = sum(mine, 'bytes') + Math.max(0, ...jelly.map((P) => P.bytes)), secs = sum(mine, 'seconds') + Math.max(0, ...jelly.map((P) => P.seconds));
-    if (bytes > ACT_BYTES || secs > ACT_SECONDS) { bad++; console.log(`✗ act ${act}'s sound packs are ${(bytes / 1024).toFixed(0)} KB and ${secs.toFixed(0)} s decoded: at most ${ACT_BYTES / 1024} KB and ${ACT_SECONDS} s`); }
+    const bytes = sum(mine, 'bytes') + Math.max(0, ...jelly.map((P) => P.bytes)), samples = mine.reduce((n, p) => n + frames(p), 0) + Math.max(0, ...jelly.map(frames));
+    if (bytes > ACT_BYTES || samples > ACT_SECONDS * 48000) { bad++; console.log(`✗ act ${act}'s sound packs are ${(bytes / 1024).toFixed(0)} KB and ${samples} decoded frames: at most ${ACT_BYTES / 1024} KB and ${ACT_SECONDS * 48000} frames`); }
   }
   if (sum(Object.values(packs), 'bytes') > ALL_BYTES) { bad++; console.log(`✗ the sound packs add up to more than ${(ALL_BYTES / 1048576).toFixed(1)} MB`); }
   const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)).map((f) => `${e.name}/${f}`) : [e.name]);

@@ -132,7 +132,7 @@ export class Shark {
     g.heading=Math.atan2(player.position.x-g.position.x,player.position.z-g.position.z);
     g.arrivalT=a.barrier+a.flood;g.next=this.next+Math.ceil(ATTACKS.angry.length/2);g.summoned=true;g.holder.visible=true;
     this.waterSim?.splash(g.position.x,g.position.z,.24,.85,.85);
-    this.fx.number(g.position.clone().add(V(0,.3,0)),'ILLUSION',this.color,15);sfx.sharkRumble(a.breach);
+    this.fx.number(g.position.clone().add(V(0,.3,0)),'ILLUSION',this.color,15);sfx.bossShift();
   }
   vanish(){   // the real shark is beaten: its illusion goes with it, and so do its hazards
     const g=this.ghost;if(!g?.summoned||g.dead)return;
@@ -353,7 +353,7 @@ export class Shark {
     const barrierT=clamp(this.arrivalT/a.barrier,0,1);
     this.wallRise=barrierT;
     this.arenaWalls.setRise(barrierT);
-    if(barrierT>0&&!this._barrierRumbled){this._barrierRumbled=true;sfx.sharkRumble(a.barrier);}
+    if(barrierT>0&&!this._barrierRumbled){this._barrierRumbled=true;sfx.bossEntrance();}
     if(!calm&&barrierT>0.02&&barrierT<0.98&&(this._wallDustT-=dt)<=0){
       this._wallDustT=.09;
       const side=Math.floor(Math.random()*4),u=Math.random();

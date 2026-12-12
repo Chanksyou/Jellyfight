@@ -348,6 +348,7 @@ export class Encore {
   // their hands up (unless one is out soloing), and the floor and panels black out for that beat, then
   // light in the new stage's look (look.css --encore-stage-*). Play never pauses; the waves stay lit.
   stageMoment(st, was) {
+    if (was) sfx.bossShift();
     const at = Math.ceil(this.beat), M = this.arenaView.boss;
     this.moment = { at, to: st, shown: false, opening: !was };
     if (!was) this.look = st;                                        // (the fight opening: no blackout)

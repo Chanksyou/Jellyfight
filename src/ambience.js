@@ -3,7 +3,7 @@
 // and a few one-shots on a slow random timer, placed in the room near the thing that makes them
 // (a wall clock's tick, a wind chime, a drip) and faded by how far the jelly is from it.
 //
-// All of it is synthesized: nothing downloads, nothing loops audibly (the beds are filtered noise
+// The continuous layers are synthesized. Recorded details play between them (the beds are filtered noise
 // and sines), and a muted or not-yet-unlocked page makes no sound at all. It plays through the
 // same master as the effects, so the Sound setting is its volume. Act 4's Encore plays only its
 // own recording, so the room goes silent there.
@@ -11,6 +11,7 @@
 // To change what an act sounds like, edit BEDS (looping layers) or ONCE (one-shots) below.
 // Levels and fades are in content/look.css, `--ambience-*`. Stories: sound/ambience-*.
 import { LOOK } from './look.js';
+import { sfx } from './sfx.js';
 
 // ---- the beds -------------------------------------------------------------------------------
 // A layer builds its nodes into `out` and returns { stop(at), gain? }. `n` is the shared noise.
@@ -196,7 +197,12 @@ export class Ambience {
       return;
     }
     this.quiet = 0;
+    if (this.act !== state.act) this.detailAt = c.currentTime + 4;
     this.setAct(state.act);
+    if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5) {
+      this.detailAt = c.currentTime + 16 + 11 * rnd();
+      sfx.roomDetail(this.level);
+    }
     if (this.level < 0.01) return;
     const t = c.currentTime, list = ONCE[this.act] || [];
     for (let i = 0; i < list.length; i++) {

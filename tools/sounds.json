@@ -349,6 +349,7 @@
       }
     },
     "rewards": {
+      "native24": true,
       "for": [
         "unlock"
       ],
@@ -516,6 +517,7 @@
       }
     },
     "palette-1": {
+      "native24": true,
       "for": [
         "act 1"
       ],
@@ -749,6 +751,7 @@
       }
     },
     "palette-2": {
+      "native24": true,
       "for": [
         "act 2"
       ],
@@ -982,6 +985,7 @@
       }
     },
     "palette-3": {
+      "native24": true,
       "for": [
         "act 3"
       ],
@@ -1215,6 +1219,7 @@
       }
     },
     "palette-4": {
+      "native24": true,
       "for": [
         "act 4"
       ],
@@ -1443,6 +1448,672 @@
           "mode": "replace",
           "takes": [
             "05-Progression/Act-4/Stop-Legendary.wav"
+          ]
+        }
+      }
+    },
+    "world": {
+      "for": [
+        "unlock"
+      ],
+      "native24": true,
+      "kbps": 64,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wasp-wind": {
+          "cue": [
+            "waspWind"
+          ],
+          "vol": 0.24,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Wasp-wind-1.wav",
+            "06-Threats/Wasp-wind-2.wav",
+            "06-Threats/Wasp-wind-3.wav"
+          ]
+        },
+        "wasp-sting": {
+          "cue": [
+            "waspSting"
+          ],
+          "vol": 0.22,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Sting-1.wav",
+            "06-Threats/Sting-2.wav",
+            "06-Threats/Sting-3.wav"
+          ]
+        },
+        "spit": {
+          "cue": [
+            "spit"
+          ],
+          "vol": 0.14,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Spit-1.wav",
+            "06-Threats/Spit-2.wav",
+            "06-Threats/Spit-3.wav"
+          ]
+        },
+        "leap": {
+          "cue": [
+            "leapJump"
+          ],
+          "vol": 0.14,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Leap-1.wav",
+            "06-Threats/Leap-2.wav",
+            "06-Threats/Leap-3.wav"
+          ]
+        },
+        "dive": {
+          "cue": [
+            "diveGo"
+          ],
+          "vol": 0.18,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Dive-1.wav",
+            "06-Threats/Dive-2.wav",
+            "06-Threats/Dive-3.wav"
+          ]
+        },
+        "lock": {
+          "cue": [
+            "lockBeep",
+            0
+          ],
+          "vol": 0.2,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Lock-1.wav",
+            "06-Threats/Lock-2.wav",
+            "06-Threats/Lock-3.wav"
+          ]
+        },
+        "offscreen": {
+          "cue": [
+            "lockBeep",
+            0,
+            0.85
+          ],
+          "vol": 0.23,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Offscreen-1.wav",
+            "06-Threats/Offscreen-2.wav",
+            "06-Threats/Offscreen-3.wav"
+          ]
+        },
+        "swim": {
+          "cue": [
+            "swim"
+          ],
+          "vol": 0.057,
+          "mode": "replace",
+          "takes": [
+            "07-World/Pulse-1.wav",
+            "07-World/Pulse-2.wav",
+            "07-World/Pulse-3.wav"
+          ]
+        },
+        "jelly-jump": {
+          "cue": [
+            "jump",
+            true
+          ],
+          "vol": 0.099,
+          "mode": "replace",
+          "takes": [
+            "07-World/Jump-1.wav",
+            "07-World/Jump-2.wav",
+            "07-World/Jump-3.wav"
+          ]
+        },
+        "dash": {
+          "cue": [
+            "dash"
+          ],
+          "vol": 0.142,
+          "mode": "replace",
+          "takes": [
+            "07-World/Dash-1.wav",
+            "07-World/Dash-2.wav",
+            "07-World/Dash-3.wav"
+          ]
+        },
+        "vent": {
+          "cue": [
+            "ventGust"
+          ],
+          "vol": 0.147,
+          "mode": "replace",
+          "takes": [
+            "07-World/Vent-1.wav",
+            "07-World/Vent-2.wav",
+            "07-World/Vent-3.wav"
+          ]
+        },
+        "hover": {
+          "cue": [
+            "uiHover"
+          ],
+          "vol": 0.054,
+          "mode": "replace",
+          "takes": [
+            "07-World/UI-Hover.wav"
+          ]
+        },
+        "press": {
+          "cue": [
+            "uiPress"
+          ],
+          "vol": 0.091,
+          "mode": "replace",
+          "takes": [
+            "07-World/UI-Press.wav"
+          ]
+        },
+        "confirm": {
+          "cue": [
+            "uiPress",
+            true
+          ],
+          "vol": 0.126,
+          "mode": "replace",
+          "takes": [
+            "07-World/UI-Confirm.wav"
+          ]
+        },
+        "back": {
+          "cue": [
+            "uiBack"
+          ],
+          "vol": 0.103,
+          "mode": "replace",
+          "takes": [
+            "07-World/UI-Back.wav"
+          ]
+        },
+        "purchase": {
+          "cue": [
+            "purchase"
+          ],
+          "vol": 0.153,
+          "mode": "replace",
+          "takes": [
+            "07-World/UI-Buy.wav"
+          ]
+        },
+        "ability": {
+          "cue": [
+            "gadgetSpring"
+          ],
+          "vol": 0.139,
+          "mode": "replace",
+          "takes": [
+            "07-World/UI-Ability.wav"
+          ]
+        },
+        "land-wood": {
+          "cue": [
+            "land",
+            0.7,
+            "wood"
+          ],
+          "vol": 0.135,
+          "mode": "replace",
+          "takes": [
+            "07-World/Land-Wood-1.wav",
+            "07-World/Land-Wood-2.wav",
+            "07-World/Land-Wood-3.wav"
+          ]
+        },
+        "land-tile": {
+          "cue": [
+            "land",
+            0.7,
+            "tile"
+          ],
+          "vol": 0.135,
+          "mode": "replace",
+          "takes": [
+            "07-World/Land-Tile-1.wav",
+            "07-World/Land-Tile-2.wav",
+            "07-World/Land-Tile-3.wav"
+          ]
+        },
+        "land-fabric": {
+          "cue": [
+            "land",
+            0.7,
+            "fabric"
+          ],
+          "vol": 0.135,
+          "mode": "replace",
+          "takes": [
+            "07-World/Land-Fabric-1.wav",
+            "07-World/Land-Fabric-2.wav",
+            "07-World/Land-Fabric-3.wav"
+          ]
+        }
+      }
+    },
+    "threats-1": {
+      "for": [
+        "act 1"
+      ],
+      "native24": true,
+      "kbps": 64,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wake-controller": {
+          "cue": [
+            "eliteWake",
+            "controller"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Elite-Controller.wav"
+          ]
+        },
+        "wake-mug": {
+          "cue": [
+            "eliteWake",
+            "mug"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Elite-Mug.wav"
+          ]
+        },
+        "wake-kettle": {
+          "cue": [
+            "eliteWake",
+            "kettle"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Elite-Kettle.wav"
+          ]
+        },
+        "boss-entrance": {
+          "cue": [
+            "bossEntrance"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Entrance.wav"
+          ]
+        },
+        "boss-windup": {
+          "cue": [
+            "bossWind"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Windup.wav"
+          ]
+        },
+        "boss-strike": {
+          "cue": [
+            "bossStrike"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Strike.wav"
+          ]
+        },
+        "boss-shift": {
+          "cue": [
+            "bossShift"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Shift.wav"
+          ]
+        },
+        "boss-defeat": {
+          "cue": [
+            "bossDefeat"
+          ],
+          "vol": 0.203,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Vacuum/Defeat.wav"
+          ]
+        },
+        "room-detail": {
+          "cue": [
+            "roomDetail"
+          ],
+          "vol": 0.032,
+          "mode": "replace",
+          "takes": [
+            "07-World/Room-1.wav"
+          ]
+        }
+      }
+    },
+    "threats-2": {
+      "for": [
+        "act 2"
+      ],
+      "native24": true,
+      "kbps": 64,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wake-soap": {
+          "cue": [
+            "eliteWake",
+            "soap"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Elite-Soap.wav"
+          ]
+        },
+        "wake-clock": {
+          "cue": [
+            "eliteWake",
+            "clock"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Elite-Clock.wav"
+          ]
+        },
+        "wake-whipper": {
+          "cue": [
+            "eliteWake",
+            "whipper"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Elite-Whipper.wav"
+          ]
+        },
+        "boss-entrance": {
+          "cue": [
+            "bossEntrance"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Entrance.wav"
+          ]
+        },
+        "boss-windup": {
+          "cue": [
+            "bossWind"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Windup.wav"
+          ]
+        },
+        "boss-strike": {
+          "cue": [
+            "bossStrike"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Strike.wav"
+          ]
+        },
+        "boss-shift": {
+          "cue": [
+            "bossShift"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Shift.wav"
+          ]
+        },
+        "boss-defeat": {
+          "cue": [
+            "bossDefeat"
+          ],
+          "vol": 0.203,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Clog/Defeat.wav"
+          ]
+        },
+        "room-detail": {
+          "cue": [
+            "roomDetail"
+          ],
+          "vol": 0.032,
+          "mode": "replace",
+          "takes": [
+            "07-World/Room-2.wav"
+          ]
+        }
+      }
+    },
+    "threats-3": {
+      "for": [
+        "act 3"
+      ],
+      "native24": true,
+      "kbps": 64,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wake-croc": {
+          "cue": [
+            "eliteWake",
+            "croc"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Elite-Croc.wav"
+          ]
+        },
+        "wake-bull": {
+          "cue": [
+            "eliteWake",
+            "bull"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Elite-Bull.wav"
+          ]
+        },
+        "wake-coffer": {
+          "cue": [
+            "eliteWake",
+            "coffer"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Elite-Coffer.wav"
+          ]
+        },
+        "boss-entrance": {
+          "cue": [
+            "bossEntrance"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Entrance.wav"
+          ]
+        },
+        "boss-windup": {
+          "cue": [
+            "bossWind"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Windup.wav"
+          ]
+        },
+        "boss-strike": {
+          "cue": [
+            "bossStrike"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Strike.wav"
+          ]
+        },
+        "boss-shift": {
+          "cue": [
+            "bossShift"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Shift.wav"
+          ]
+        },
+        "boss-defeat": {
+          "cue": [
+            "bossDefeat"
+          ],
+          "vol": 0.203,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Shark/Defeat.wav"
+          ]
+        },
+        "room-detail": {
+          "cue": [
+            "roomDetail"
+          ],
+          "vol": 0.032,
+          "mode": "replace",
+          "takes": [
+            "07-World/Room-3.wav"
+          ]
+        }
+      }
+    },
+    "threats-4": {
+      "for": [
+        "act 4"
+      ],
+      "native24": true,
+      "kbps": 64,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wake-bowl": {
+          "cue": [
+            "eliteWake",
+            "bowl"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Elite-Bowl.wav"
+          ]
+        },
+        "wake-pillow": {
+          "cue": [
+            "eliteWake",
+            "pillow"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Elite-Pillow.wav"
+          ]
+        },
+        "wake-headphones": {
+          "cue": [
+            "eliteWake",
+            "headphones"
+          ],
+          "vol": 0.156,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Elite-Headphones.wav"
+          ]
+        },
+        "boss-entrance": {
+          "cue": [
+            "bossEntrance"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Entrance.wav"
+          ]
+        },
+        "boss-windup": {
+          "cue": [
+            "bossWind"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Windup.wav"
+          ]
+        },
+        "boss-strike": {
+          "cue": [
+            "bossStrike"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Strike.wav"
+          ]
+        },
+        "boss-shift": {
+          "cue": [
+            "bossShift"
+          ],
+          "vol": 0.245,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Shift.wav"
+          ]
+        },
+        "boss-defeat": {
+          "cue": [
+            "bossDefeat"
+          ],
+          "vol": 0.203,
+          "mode": "replace",
+          "takes": [
+            "06-Threats/Encore/Defeat.wav"
+          ]
+        },
+        "room-detail": {
+          "cue": [
+            "roomDetail"
+          ],
+          "vol": 0.032,
+          "mode": "replace",
+          "takes": [
+            "07-World/Room-4.wav"
           ]
         }
       }
