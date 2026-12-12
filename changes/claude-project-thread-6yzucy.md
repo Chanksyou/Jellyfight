@@ -1,1 +1,0 @@
-shrinks the desktop minimap in a short window (it never takes more than 40% of the window's height, and the HUD's own scaling makes it smaller still; a tall window keeps 285 px), so it never fills the corner.
