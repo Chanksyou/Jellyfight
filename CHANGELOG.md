@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1003 puts a first run's first Treasure on the floor right by the jelly, where it waits until it's taken. Later Treasures and returning players are unchanged.
+
 v1002 act 1 keeps its place: a reload or a dropped page in act 1 comes back once, like acts 2 to 4, with the clock, Health, Shield, level, Treasures, rerolls, chests, the same owed cards and the same first Attack upgrade offer (bugs and a fight under way restart), and the title shows "Continue act 1"; dev runs and a first-time player's guided run keep nothing.
 
 v1001 quiets the Encore song to 0.45 of its level (was 0.9), so the fight sits under the effects instead of about 13 dB louder than the act beds.
