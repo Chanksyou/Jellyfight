@@ -929,7 +929,7 @@ export class Run {
         this.fx.glow.emit(origin, this.xpDrops.ripeMat.emissive, LOOK.num('xp-collect-size', 0.012) * 1.8, 0, LOOK.num('xp-collect-life', 0.16) * 1.5, juice.calm || this.fx.reducedMotion.matches ? 0.25 : 0.6);
       }
       if (this.xpFeedbackT <= 0) {
-        this.xpChain = this.xpChainT > 0 ? Math.min(10, this.xpChain + 1) : 0;
+        this.xpChain = this.xpChainT > 0 ? (this.xpChain === 10 ? 6 : this.xpChain + 1) : 0;
         this.xpFeedbackT = LOOK.num('xp-feedback-gap', 0.075);
         sfx.xp(this.xpChain, got >= 5);
         bus.emit('xp_collected', { amount: got, chain: this.xpChain });
@@ -1413,7 +1413,9 @@ export class Run {
     amount = this.shield.absorb(amount, silent);
     if (amount <= 0) return;
     if (this.devGod) amount = Math.max(0, Math.min(amount, this.health - 1));   // dev test kit: can't die (hits still land, for treasures that react to them)
+    const wasSafe = this.health >= this.S.health * 0.3;
     this.health -= amount;
+    if (wasSafe && this.health > 0 && this.health < this.S.health * 0.3) sfx.lowHealth();
     const by = this.hurtBy || 'other';
     this.lost[by] = (this.lost[by] || 0) + amount;   // Health taken by each source this act (recordRun)
     if (amount > 0) this.challenges.hurt = true;
@@ -1530,7 +1532,10 @@ export class Run {
     const before = this.health;
     this.health = Math.min(this.S.health, this.health + amount);
     if (scale && this.health > before && this.mods.regenMult > 1) this.buffLooks.mist();   // regen-mult (Humidifier)
-    if (!quiet && this.health > before) this.healthPulse = true;
+    if (!quiet && this.health > before) {
+      this.healthPulse = true;
+      if (this.health - before >= 1) sfx.heal();
+    }
     return amount;
   }
 

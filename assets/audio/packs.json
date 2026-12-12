@@ -5,8 +5,8 @@
    "jelly lightning",
    "act 4"
   ],
-  "bytes": 174240,
-  "seconds": 14.47,
+  "bytes": 118368,
+  "seconds": 9.81,
   "roles": {
    "lightning-launch": {
     "cue": [
@@ -17,27 +17,27 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.055,
       "length": 0.229,
       "peak": 0.0159
      },
      {
-      "start": 0.829,
+      "start": 0.339,
       "length": 0.2299,
       "peak": 0.0141
      },
      {
-      "start": 1.3589,
+      "start": 0.6239,
       "length": 0.226,
       "peak": 0.0309
      },
      {
-      "start": 1.8849,
+      "start": 0.9049,
       "length": 0.23,
       "peak": 0.0465
      },
      {
-      "start": 2.4149,
+      "start": 1.1899,
       "length": 0.23,
       "peak": 0.0133
      }
@@ -52,27 +52,27 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.9449,
+      "start": 1.4749,
       "length": 0.67,
       "peak": 0.0077
      },
      {
-      "start": 3.9149,
+      "start": 2.1999,
       "length": 0.67,
       "peak": 0.0205
      },
      {
-      "start": 4.8849,
+      "start": 2.9249,
       "length": 0.67,
       "peak": 0.036
      },
      {
-      "start": 5.8549,
+      "start": 3.6499,
       "length": 0.67,
       "peak": 0.0246
      },
      {
-      "start": 6.8249,
+      "start": 4.3749,
       "length": 0.67,
       "peak": 0.0153
      }
@@ -87,27 +87,27 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 7.7949,
+      "start": 5.0999,
       "length": 0.17,
       "peak": 0.0151
      },
      {
-      "start": 8.2649,
+      "start": 5.3249,
       "length": 0.17,
       "peak": 0.0072
      },
      {
-      "start": 8.7349,
+      "start": 5.5499,
       "length": 0.17,
       "peak": 0.0144
      },
      {
-      "start": 9.2049,
+      "start": 5.7749,
       "length": 0.17,
       "peak": 0.0158
      },
      {
-      "start": 9.6749,
+      "start": 5.9999,
       "length": 0.17,
       "peak": 0.0114
      }
@@ -121,17 +121,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 10.1449,
+      "start": 6.2249,
       "length": 1.0456,
       "peak": 0.0762
      },
      {
-      "start": 11.4905,
+      "start": 7.3255,
       "length": 1.2378,
       "peak": 0.6241
      },
      {
-      "start": 13.0282,
+      "start": 8.6182,
       "length": 1.14,
       "peak": 0.3541
      }
@@ -144,170 +144,9 @@
   "for": [
    "unlock"
   ],
-  "bytes": 205965,
-  "seconds": 17.1,
+  "bytes": 116352,
+  "seconds": 9.64,
   "roles": {
-   "xp-pickup": {
-    "cue": [
-     "xp",
-     0
-    ],
-    "vol": 0.2,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 0.3,
-      "length": 0.1439,
-      "peak": 0.0012
-     }
-    ]
-   },
-   "treasure-pickup": {
-    "cue": [
-     "treasure"
-    ],
-    "vol": 0.2,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 0.7439,
-      "length": 1.2,
-      "peak": 0.1219
-     }
-    ]
-   },
-   "level-up": {
-    "cue": [
-     "levelUp"
-    ],
-    "vol": 0.22,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 2.2439,
-      "length": 0.8629,
-      "peak": 0.0847
-     }
-    ]
-   },
-   "chest-creak": {
-    "cue": [
-     "chestCreak",
-     0
-    ],
-    "vol": 0.2,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 3.4067,
-      "length": 0.2421,
-      "peak": 0.1288
-     }
-    ]
-   },
-   "chest-pop": {
-    "cue": [
-     "chestPop",
-     0
-    ],
-    "vol": 0.2,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 3.9489,
-      "length": 1,
-      "peak": 0.1021
-     }
-    ]
-   },
-   "reveal-0": {
-    "cue": [
-     "reveal",
-     0
-    ],
-    "vol": 0.14,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 5.2489,
-      "length": 0.45,
-      "peak": 0.1738
-     }
-    ]
-   },
-   "reveal-1": {
-    "cue": [
-     "reveal",
-     1
-    ],
-    "vol": 0.16,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 5.9989,
-      "length": 0.8,
-      "peak": 0.1738
-     }
-    ]
-   },
-   "reveal-2": {
-    "cue": [
-     "reveal",
-     2
-    ],
-    "vol": 0.18,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 7.0989,
-      "length": 1.3,
-      "peak": 0.1738
-     }
-    ]
-   },
-   "reveal-3": {
-    "cue": [
-     "reveal",
-     3
-    ],
-    "vol": 0.2,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 8.6989,
-      "length": 2.2,
-      "peak": 0.1738
-     }
-    ]
-   },
-   "award": {
-    "cue": [
-     "award"
-    ],
-    "vol": 0.22,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 11.1989,
-      "length": 2.6,
-      "peak": 0.1738
-     }
-    ]
-   },
-   "buy": {
-    "cue": [
-     "buy"
-    ],
-    "vol": 0.2,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 14.0989,
-      "length": 1.4,
-      "peak": 0.0283
-     }
-    ]
-   },
    "menu-tap": {
     "cue": [
      "tap"
@@ -316,23 +155,269 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 15.7989,
-      "length": 0.227,
+      "start": 0.055,
+      "length": 0.1913,
       "peak": 0.0044
      }
     ]
    },
-   "menu-pick": {
+   "hurt": {
     "cue": [
-     "pick"
+     "hurt",
+     0
     ],
-    "vol": 0.16,
+    "vol": 0.154194,
     "mode": "replace",
     "takes": [
      {
-      "start": 16.3259,
-      "length": 0.4754,
-      "peak": 0.1528
+      "start": 0.3013,
+      "length": 0.2399,
+      "peak": 0.0228
+     },
+     {
+      "start": 0.5962,
+      "length": 0.2266,
+      "peak": 0.0106
+     },
+     {
+      "start": 0.8778,
+      "length": 0.2344,
+      "peak": 0.0074
+     },
+     {
+      "start": 1.1672,
+      "length": 0.2314,
+      "peak": 0.0066
+     }
+    ]
+   },
+   "hurt-heavy": {
+    "cue": [
+     "hurt",
+     1
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.4535,
+      "length": 0.3356,
+      "peak": 0.0784
+     },
+     {
+      "start": 1.8441,
+      "length": 0.3384,
+      "peak": 0.0651
+     },
+     {
+      "start": 2.2375,
+      "length": 0.3183,
+      "peak": 0.0666
+     },
+     {
+      "start": 2.6108,
+      "length": 0.3369,
+      "peak": 0.0572
+     }
+    ]
+   },
+   "low-health": {
+    "cue": [
+     "lowHealth"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.0026,
+      "length": 0.9396,
+      "peak": 0.0103
+     }
+    ]
+   },
+   "shield-charge": {
+    "cue": [
+     "shieldCharge"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.9972,
+      "length": 0.5837,
+      "peak": 0.2375
+     }
+    ]
+   },
+   "shield-up": {
+    "cue": [
+     "shieldReady"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.6359,
+      "length": 0.3557,
+      "peak": 0.0046
+     }
+    ]
+   },
+   "shield-hit": {
+    "cue": [
+     "shieldHit",
+     true
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.0466,
+      "length": 0.2292,
+      "peak": 0.0064
+     },
+     {
+      "start": 5.3307,
+      "length": 0.2266,
+      "peak": 0.0128
+     },
+     {
+      "start": 5.6124,
+      "length": 0.2425,
+      "peak": 0.0104
+     },
+     {
+      "start": 5.9099,
+      "length": 0.2303,
+      "peak": 0.0126
+     }
+    ]
+   },
+   "shield-break": {
+    "cue": [
+     "shieldBreak",
+     true
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.1952,
+      "length": 0.3733,
+      "peak": 0.0236
+     },
+     {
+      "start": 6.6235,
+      "length": 0.3941,
+      "peak": 0.0247
+     },
+     {
+      "start": 7.0726,
+      "length": 0.3875,
+      "peak": 0.0185
+     },
+     {
+      "start": 7.5151,
+      "length": 0.3255,
+      "peak": 0.0177
+     }
+    ]
+   },
+   "card-deal": {
+    "cue": [
+     "deal"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.8956,
+      "length": 0.1042,
+      "peak": 0.0255
+     },
+     {
+      "start": 8.0548,
+      "length": 0.114,
+      "peak": 0.0246
+     },
+     {
+      "start": 8.2238,
+      "length": 0.1121,
+      "peak": 0.0229
+     }
+    ]
+   },
+   "reel-tick": {
+    "cue": [
+     "spinTick",
+     [
+      [
+       0,
+       0.08,
+       0.17
+      ]
+     ]
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.3909,
+      "length": 0.0397,
+      "peak": 0.0022
+     },
+     {
+      "start": 8.4856,
+      "length": 0.0407,
+      "peak": 0.0023
+     },
+     {
+      "start": 8.5813,
+      "length": 0.0405,
+      "peak": 0.0024
+     }
+    ]
+   },
+   "discard": {
+    "cue": [
+     "burn"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.6768,
+      "length": 0.1536,
+      "peak": 0.0544
+     }
+    ]
+   },
+   "reel-lever": {
+    "cue": [
+     "spinLever"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.8854,
+      "length": 0.3692,
+      "peak": 0.2569
+     }
+    ]
+   },
+   "chest-creak": {
+    "cue": [
+     "chestCreak",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.3096,
+      "length": 0.2726,
+      "peak": 0.0039
      }
     ]
    }
@@ -343,8 +428,8 @@
   "for": [
    "unlock"
   ],
-  "bytes": 146304,
-  "seconds": 12.14,
+  "bytes": 123264,
+  "seconds": 10.21,
   "roles": {
    "bubble-blow": {
     "cue": [
@@ -354,7 +439,7 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.06,
+      "start": 0.055,
       "length": 0.45,
       "peak": 0.0267
      }
@@ -368,22 +453,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.57,
+      "start": 0.56,
       "length": 0.115,
       "peak": 0.0078
      },
      {
-      "start": 0.745,
+      "start": 0.73,
       "length": 0.115,
       "peak": 0.0097
      },
      {
-      "start": 0.92,
+      "start": 0.9,
       "length": 0.115,
       "peak": 0.0048
      },
      {
-      "start": 1.095,
+      "start": 1.07,
       "length": 0.115,
       "peak": 0.0044
      }
@@ -398,12 +483,12 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 1.27,
+      "start": 1.24,
       "length": 0.28,
       "peak": 0.0099
      },
      {
-      "start": 1.61,
+      "start": 1.575,
       "length": 0.28,
       "peak": 0.0115
      }
@@ -418,7 +503,7 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 1.95,
+      "start": 1.91,
       "length": 0.3103,
       "peak": 0.0617
      }
@@ -432,22 +517,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.3203,
+      "start": 2.2753,
       "length": 0.262,
       "peak": 0.0099
      },
      {
-      "start": 2.6423,
+      "start": 2.5923,
       "length": 0.262,
       "peak": 0.0051
      },
      {
-      "start": 2.9643,
+      "start": 2.9093,
       "length": 0.262,
       "peak": 0.0046
      },
      {
-      "start": 3.2863,
+      "start": 3.2263,
       "length": 0.262,
       "peak": 0.014
      }
@@ -462,22 +547,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.6083,
+      "start": 3.5433,
       "length": 0.214,
       "peak": 0.0159
      },
      {
-      "start": 3.8823,
+      "start": 3.8123,
       "length": 0.214,
       "peak": 0.0106
      },
      {
-      "start": 4.1563,
+      "start": 4.0813,
       "length": 0.214,
       "peak": 0.0069
      },
      {
-      "start": 4.4303,
+      "start": 4.3503,
       "length": 0.214,
       "peak": 0.0076
      }
@@ -492,22 +577,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.7043,
+      "start": 4.6193,
       "length": 0.4,
       "peak": 0.0053
      },
      {
-      "start": 5.1643,
+      "start": 5.0743,
       "length": 0.4,
       "peak": 0.0369
      },
      {
-      "start": 5.6243,
+      "start": 5.5293,
       "length": 0.4,
       "peak": 0.0824
      },
      {
-      "start": 6.0843,
+      "start": 5.9843,
       "length": 0.4,
       "peak": 0.0054
      }
@@ -521,7 +606,7 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 6.5443,
+      "start": 6.4393,
       "length": 0.2997,
       "peak": 0.0341
      }
@@ -536,67 +621,9 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 6.904,
+      "start": 6.794,
       "length": 0.4,
       "peak": 0.03
-     }
-    ]
-   },
-   "hurt": {
-    "cue": [
-     "hurt"
-    ],
-    "vol": 0.28,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 7.364,
-      "length": 0.3576,
-      "peak": 0.185
-     }
-    ]
-   },
-   "shield-up": {
-    "cue": [
-     "shieldReady"
-    ],
-    "vol": 0.14,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 7.7816,
-      "length": 0.6,
-      "peak": 0.1234
-     }
-    ]
-   },
-   "shield-hit": {
-    "cue": [
-     "shieldHit",
-     true
-    ],
-    "vol": 0.16,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 8.4416,
-      "length": 0.2616,
-      "peak": 0.1517
-     }
-    ]
-   },
-   "shield-break": {
-    "cue": [
-     "shieldBreak",
-     true
-    ],
-    "vol": 0.24,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 8.7632,
-      "length": 0.315,
-      "peak": 0.0487
      }
     ]
    },
@@ -608,22 +635,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 9.1382,
+      "start": 7.249,
       "length": 0.23,
       "peak": 0.0138
      },
      {
-      "start": 9.4282,
+      "start": 7.534,
       "length": 0.23,
       "peak": 0.0092
      },
      {
-      "start": 9.7182,
+      "start": 7.819,
       "length": 0.23,
       "peak": 0.0125
      },
      {
-      "start": 10.0082,
+      "start": 8.104,
       "length": 0.23,
       "peak": 0.0095
      }
@@ -637,22 +664,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 10.2982,
+      "start": 8.389,
       "length": 0.4,
       "peak": 0.0657
      },
      {
-      "start": 10.7582,
+      "start": 8.844,
       "length": 0.4,
       "peak": 0.1203
      },
      {
-      "start": 11.2182,
+      "start": 9.299,
       "length": 0.4,
       "peak": 0.0099
      },
      {
-      "start": 11.6782,
+      "start": 9.754,
       "length": 0.4,
       "peak": 0.2569
      }
@@ -1801,6 +1828,1422 @@
       "start": 4.667,
       "length": 0.459,
       "peak": 0.0275
+     }
+    ]
+   }
+  }
+ },
+ "palette-1": {
+  "file": "palette-1.mp3",
+  "for": [
+   "act 1"
+  ],
+  "bytes": 169056,
+  "seconds": 14.02,
+  "roles": {
+   "xp-pickup": {
+    "cue": [
+     "xp",
+     0
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.171,
+      "peak": 0.0131
+     },
+     {
+      "start": 0.281,
+      "length": 0.1553,
+      "peak": 0.0135
+     },
+     {
+      "start": 0.4913,
+      "length": 0.1623,
+      "peak": 0.0097
+     },
+     {
+      "start": 0.7086,
+      "length": 0.1694,
+      "peak": 0.0108
+     },
+     {
+      "start": 0.9329,
+      "length": 0.1602,
+      "peak": 0.0117
+     },
+     {
+      "start": 1.1482,
+      "length": 0.1792,
+      "peak": 0.012
+     },
+     {
+      "start": 1.3823,
+      "length": 0.1602,
+      "peak": 0.0111
+     },
+     {
+      "start": 1.5975,
+      "length": 0.1758,
+      "peak": 0.0084
+     },
+     {
+      "start": 1.8284,
+      "length": 0.1792,
+      "peak": 0.0132
+     },
+     {
+      "start": 2.0625,
+      "length": 0.1594,
+      "peak": 0.0143
+     },
+     {
+      "start": 2.277,
+      "length": 0.1743,
+      "peak": 0.012
+     }
+    ]
+   },
+   "xp-big": {
+    "cue": [
+     "xp",
+     0,
+     true
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.5063,
+      "length": 0.2189,
+      "peak": 0.0091
+     }
+    ]
+   },
+   "combo-10": {
+    "cue": [
+     "combo",
+     10
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.7802,
+      "length": 0.6098,
+      "peak": 0.0062
+     }
+    ]
+   },
+   "combo-30": {
+    "cue": [
+     "combo",
+     30
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.445,
+      "length": 0.7194,
+      "peak": 0.006
+     }
+    ]
+   },
+   "combo-50": {
+    "cue": [
+     "combo",
+     50
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.2194,
+      "length": 1.0452,
+      "peak": 0.0155
+     }
+    ]
+   },
+   "heal": {
+    "cue": [
+     "heal"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.3195,
+      "length": 0.6733,
+      "peak": 0.3791
+     }
+    ]
+   },
+   "level-up": {
+    "cue": [
+     "levelUp"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.0479,
+      "length": 0.8812,
+      "peak": 0.0176
+     }
+    ]
+   },
+   "treasure-pickup": {
+    "cue": [
+     "treasure"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.9841,
+      "length": 0.4164,
+      "peak": 0.0355
+     }
+    ]
+   },
+   "menu-pick": {
+    "cue": [
+     "pick"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.4555,
+      "length": 0.2284,
+      "peak": 0.0184
+     }
+    ]
+   },
+   "chest-pop": {
+    "cue": [
+     "chestPop"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.7389,
+      "length": 0.4475,
+      "peak": 0.0102
+     }
+    ]
+   },
+   "award": {
+    "cue": [
+     "award"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.2414,
+      "length": 1.1553,
+      "peak": 0.2815
+     }
+    ]
+   },
+   "buy": {
+    "cue": [
+     "buy"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.4517,
+      "length": 0.3543,
+      "peak": 0.0028
+     }
+    ]
+   },
+   "reveal-0": {
+    "cue": [
+     "reveal",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.861,
+      "length": 0.1876,
+      "peak": 0.0149
+     }
+    ]
+   },
+   "stop-0": {
+    "cue": [
+     "spinStop",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.1036,
+      "length": 0.1393,
+      "peak": 0.0036
+     }
+    ]
+   },
+   "reveal-1": {
+    "cue": [
+     "reveal",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.2979,
+      "length": 0.4135,
+      "peak": 0.0589
+     }
+    ]
+   },
+   "stop-1": {
+    "cue": [
+     "spinStop",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.7665,
+      "length": 0.1802,
+      "peak": 0.0036
+     }
+    ]
+   },
+   "reveal-2": {
+    "cue": [
+     "reveal",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.0017,
+      "length": 0.6395,
+      "peak": 0.0139
+     }
+    ]
+   },
+   "stop-2": {
+    "cue": [
+     "spinStop",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.6962,
+      "length": 0.2026,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-3": {
+    "cue": [
+     "reveal",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.9538,
+      "length": 1.7351,
+      "peak": 0.0103
+     }
+    ]
+   },
+   "stop-3": {
+    "cue": [
+     "spinStop",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.7439,
+      "length": 0.222,
+      "peak": 0.0036
+     }
+    ]
+   }
+  }
+ },
+ "palette-2": {
+  "file": "palette-2.mp3",
+  "for": [
+   "act 2"
+  ],
+  "bytes": 165600,
+  "seconds": 13.75,
+  "roles": {
+   "xp-pickup": {
+    "cue": [
+     "xp",
+     0
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.1631,
+      "peak": 0.0074
+     },
+     {
+      "start": 0.2731,
+      "length": 0.1593,
+      "peak": 0.0145
+     },
+     {
+      "start": 0.4875,
+      "length": 0.1605,
+      "peak": 0.0188
+     },
+     {
+      "start": 0.7029,
+      "length": 0.1646,
+      "peak": 0.0073
+     },
+     {
+      "start": 0.9226,
+      "length": 0.1603,
+      "peak": 0.0117
+     },
+     {
+      "start": 1.1378,
+      "length": 0.184,
+      "peak": 0.0084
+     },
+     {
+      "start": 1.3768,
+      "length": 0.1603,
+      "peak": 0.0071
+     },
+     {
+      "start": 1.5921,
+      "length": 0.1641,
+      "peak": 0.0206
+     },
+     {
+      "start": 1.8111,
+      "length": 0.1728,
+      "peak": 0.0201
+     },
+     {
+      "start": 2.0389,
+      "length": 0.1767,
+      "peak": 0.0084
+     },
+     {
+      "start": 2.2707,
+      "length": 0.1575,
+      "peak": 0.0103
+     }
+    ]
+   },
+   "xp-big": {
+    "cue": [
+     "xp",
+     0,
+     true
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.4832,
+      "length": 0.2018,
+      "peak": 0.0131
+     }
+    ]
+   },
+   "combo-10": {
+    "cue": [
+     "combo",
+     10
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.74,
+      "length": 0.604,
+      "peak": 0.0068
+     }
+    ]
+   },
+   "combo-30": {
+    "cue": [
+     "combo",
+     30
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.399,
+      "length": 0.7754,
+      "peak": 0.0065
+     }
+    ]
+   },
+   "combo-50": {
+    "cue": [
+     "combo",
+     50
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.2294,
+      "length": 0.8857,
+      "peak": 0.4176
+     }
+    ]
+   },
+   "heal": {
+    "cue": [
+     "heal"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.1701,
+      "length": 0.6706,
+      "peak": 0.3011
+     }
+    ]
+   },
+   "level-up": {
+    "cue": [
+     "levelUp"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.8957,
+      "length": 0.8819,
+      "peak": 0.0097
+     }
+    ]
+   },
+   "treasure-pickup": {
+    "cue": [
+     "treasure"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.8326,
+      "length": 0.4244,
+      "peak": 0.0764
+     }
+    ]
+   },
+   "menu-pick": {
+    "cue": [
+     "pick"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.312,
+      "length": 0.2023,
+      "peak": 0.0131
+     }
+    ]
+   },
+   "chest-pop": {
+    "cue": [
+     "chestPop"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.5693,
+      "length": 0.4058,
+      "peak": 0.0104
+     }
+    ]
+   },
+   "award": {
+    "cue": [
+     "award"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.03,
+      "length": 1.1548,
+      "peak": 0.2864
+     }
+    ]
+   },
+   "buy": {
+    "cue": [
+     "buy"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.2398,
+      "length": 0.349,
+      "peak": 0.0031
+     }
+    ]
+   },
+   "reveal-0": {
+    "cue": [
+     "reveal",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.6438,
+      "length": 0.1836,
+      "peak": 0.0116
+     }
+    ]
+   },
+   "stop-0": {
+    "cue": [
+     "spinStop",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.8824,
+      "length": 0.1327,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-1": {
+    "cue": [
+     "reveal",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.07,
+      "length": 0.4061,
+      "peak": 0.0602
+     }
+    ]
+   },
+   "stop-1": {
+    "cue": [
+     "spinStop",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.5311,
+      "length": 0.1597,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-2": {
+    "cue": [
+     "reveal",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.7458,
+      "length": 0.6389,
+      "peak": 0.0656
+     }
+    ]
+   },
+   "stop-2": {
+    "cue": [
+     "spinStop",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.4397,
+      "length": 0.2001,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-3": {
+    "cue": [
+     "reveal",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.6949,
+      "length": 1.7085,
+      "peak": 0.0353
+     }
+    ]
+   },
+   "stop-3": {
+    "cue": [
+     "spinStop",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.4584,
+      "length": 0.2368,
+      "peak": 0.0036
+     }
+    ]
+   }
+  }
+ },
+ "palette-3": {
+  "file": "palette-3.mp3",
+  "for": [
+   "act 3"
+  ],
+  "bytes": 162144,
+  "seconds": 13.46,
+  "roles": {
+   "xp-pickup": {
+    "cue": [
+     "xp",
+     0
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.1594,
+      "peak": 0.0117
+     },
+     {
+      "start": 0.2694,
+      "length": 0.1587,
+      "peak": 0.0115
+     },
+     {
+      "start": 0.4831,
+      "length": 0.1707,
+      "peak": 0.0074
+     },
+     {
+      "start": 0.7088,
+      "length": 0.1508,
+      "peak": 0.013
+     },
+     {
+      "start": 0.9145,
+      "length": 0.1816,
+      "peak": 0.0084
+     },
+     {
+      "start": 1.1511,
+      "length": 0.1615,
+      "peak": 0.0143
+     },
+     {
+      "start": 1.3676,
+      "length": 0.1816,
+      "peak": 0.0096
+     },
+     {
+      "start": 1.6041,
+      "length": 0.1576,
+      "peak": 0.0117
+     },
+     {
+      "start": 1.8167,
+      "length": 0.1595,
+      "peak": 0.0143
+     },
+     {
+      "start": 2.0311,
+      "length": 0.1685,
+      "peak": 0.0141
+     },
+     {
+      "start": 2.2546,
+      "length": 0.1594,
+      "peak": 0.0143
+     }
+    ]
+   },
+   "xp-big": {
+    "cue": [
+     "xp",
+     0,
+     true
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.469,
+      "length": 0.1959,
+      "peak": 0.0118
+     }
+    ]
+   },
+   "combo-10": {
+    "cue": [
+     "combo",
+     10
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.7199,
+      "length": 0.5543,
+      "peak": 0.0069
+     }
+    ]
+   },
+   "combo-30": {
+    "cue": [
+     "combo",
+     30
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.3292,
+      "length": 0.6937,
+      "peak": 0.0067
+     }
+    ]
+   },
+   "combo-50": {
+    "cue": [
+     "combo",
+     50
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.0779,
+      "length": 0.8289,
+      "peak": 0.2558
+     }
+    ]
+   },
+   "heal": {
+    "cue": [
+     "heal"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.9618,
+      "length": 0.6719,
+      "peak": 0.3083
+     }
+    ]
+   },
+   "level-up": {
+    "cue": [
+     "levelUp"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.6886,
+      "length": 0.8441,
+      "peak": 0.0239
+     }
+    ]
+   },
+   "treasure-pickup": {
+    "cue": [
+     "treasure"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.5877,
+      "length": 0.412,
+      "peak": 0.0779
+     }
+    ]
+   },
+   "menu-pick": {
+    "cue": [
+     "pick"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.0548,
+      "length": 0.2065,
+      "peak": 0.0136
+     }
+    ]
+   },
+   "chest-pop": {
+    "cue": [
+     "chestPop"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.3163,
+      "length": 0.4112,
+      "peak": 0.0081
+     }
+    ]
+   },
+   "award": {
+    "cue": [
+     "award"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.7825,
+      "length": 1.113,
+      "peak": 0.2894
+     }
+    ]
+   },
+   "buy": {
+    "cue": [
+     "buy"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.9505,
+      "length": 0.3494,
+      "peak": 0.0049
+     }
+    ]
+   },
+   "reveal-0": {
+    "cue": [
+     "reveal",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.3549,
+      "length": 0.1717,
+      "peak": 0.0118
+     }
+    ]
+   },
+   "stop-0": {
+    "cue": [
+     "spinStop",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.5816,
+      "length": 0.135,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-1": {
+    "cue": [
+     "reveal",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.7716,
+      "length": 0.4091,
+      "peak": 0.0117
+     }
+    ]
+   },
+   "stop-1": {
+    "cue": [
+     "spinStop",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.2357,
+      "length": 0.1681,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-2": {
+    "cue": [
+     "reveal",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.4589,
+      "length": 0.6345,
+      "peak": 0.0117
+     }
+    ]
+   },
+   "stop-2": {
+    "cue": [
+     "spinStop",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.1484,
+      "length": 0.2033,
+      "peak": 0.0036
+     }
+    ]
+   },
+   "reveal-3": {
+    "cue": [
+     "reveal",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.4067,
+      "length": 1.7138,
+      "peak": 0.0137
+     }
+    ]
+   },
+   "stop-3": {
+    "cue": [
+     "spinStop",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.1754,
+      "length": 0.2281,
+      "peak": 0.0035
+     }
+    ]
+   }
+  }
+ },
+ "palette-4": {
+  "file": "palette-4.mp3",
+  "for": [
+   "act 4"
+  ],
+  "bytes": 163008,
+  "seconds": 13.51,
+  "roles": {
+   "xp-pickup": {
+    "cue": [
+     "xp",
+     0
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.1543,
+      "peak": 0.0108
+     },
+     {
+      "start": 0.2643,
+      "length": 0.1663,
+      "peak": 0.0136
+     },
+     {
+      "start": 0.4856,
+      "length": 0.1771,
+      "peak": 0.0169
+     },
+     {
+      "start": 0.7176,
+      "length": 0.1594,
+      "peak": 0.0197
+     },
+     {
+      "start": 0.932,
+      "length": 0.1691,
+      "peak": 0.0095
+     },
+     {
+      "start": 1.1561,
+      "length": 0.1728,
+      "peak": 0.02
+     },
+     {
+      "start": 1.3839,
+      "length": 0.1692,
+      "peak": 0.0112
+     },
+     {
+      "start": 1.6081,
+      "length": 0.1634,
+      "peak": 0.0197
+     },
+     {
+      "start": 1.8265,
+      "length": 0.1728,
+      "peak": 0.0074
+     },
+     {
+      "start": 2.0543,
+      "length": 0.1639,
+      "peak": 0.0164
+     },
+     {
+      "start": 2.2732,
+      "length": 0.1677,
+      "peak": 0.0089
+     }
+    ]
+   },
+   "xp-big": {
+    "cue": [
+     "xp",
+     0,
+     true
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.4959,
+      "length": 0.191,
+      "peak": 0.0103
+     }
+    ]
+   },
+   "combo-10": {
+    "cue": [
+     "combo",
+     10
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.7419,
+      "length": 0.5603,
+      "peak": 0.0679
+     }
+    ]
+   },
+   "combo-30": {
+    "cue": [
+     "combo",
+     30
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.3571,
+      "length": 0.7193,
+      "peak": 0.0069
+     }
+    ]
+   },
+   "combo-50": {
+    "cue": [
+     "combo",
+     50
+    ],
+    "vol": 0.168601,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.1314,
+      "length": 0.9504,
+      "peak": 0.0679
+     }
+    ]
+   },
+   "heal": {
+    "cue": [
+     "heal"
+    ],
+    "vol": 0.154194,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.1369,
+      "length": 0.6673,
+      "peak": 0.2952
+     }
+    ]
+   },
+   "level-up": {
+    "cue": [
+     "levelUp"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.8591,
+      "length": 0.8433,
+      "peak": 0.0589
+     }
+    ]
+   },
+   "treasure-pickup": {
+    "cue": [
+     "treasure"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.7574,
+      "length": 0.3834,
+      "peak": 0.0729
+     }
+    ]
+   },
+   "menu-pick": {
+    "cue": [
+     "pick"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.1958,
+      "length": 0.2248,
+      "peak": 0.0145
+     }
+    ]
+   },
+   "chest-pop": {
+    "cue": [
+     "chestPop"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.4756,
+      "length": 0.4209,
+      "peak": 0.0144
+     }
+    ]
+   },
+   "award": {
+    "cue": [
+     "award"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.9515,
+      "length": 1.12,
+      "peak": 0.2802
+     }
+    ]
+   },
+   "buy": {
+    "cue": [
+     "buy"
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.1265,
+      "length": 0.3511,
+      "peak": 0.0049
+     }
+    ]
+   },
+   "reveal-0": {
+    "cue": [
+     "reveal",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.5326,
+      "length": 0.1685,
+      "peak": 0.013
+     }
+    ]
+   },
+   "stop-0": {
+    "cue": [
+     "spinStop",
+     0
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.7561,
+      "length": 0.1289,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-1": {
+    "cue": [
+     "reveal",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.94,
+      "length": 0.4123,
+      "peak": 0.0131
+     }
+    ]
+   },
+   "stop-1": {
+    "cue": [
+     "spinStop",
+     1
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.4073,
+      "length": 0.1699,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "reveal-2": {
+    "cue": [
+     "reveal",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.6322,
+      "length": 0.6334,
+      "peak": 0.1105
+     }
+    ]
+   },
+   "stop-2": {
+    "cue": [
+     "spinStop",
+     2
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.3206,
+      "length": 0.1971,
+      "peak": 0.0036
+     }
+    ]
+   },
+   "reveal-3": {
+    "cue": [
+     "reveal",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.5727,
+      "length": 1.6057,
+      "peak": 0.0226
+     }
+    ]
+   },
+   "stop-3": {
+    "cue": [
+     "spinStop",
+     3
+    ],
+    "vol": 0.141089,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.2334,
+      "length": 0.2249,
+      "peak": 0.0035
      }
     ]
    }

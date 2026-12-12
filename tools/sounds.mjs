@@ -31,15 +31,17 @@ const ffmpeg = (args, input) => {
 const decode = (file) => { const b = ffmpeg(['-i', file, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-']); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); };
 
 // one take, ready to join: its samples and where its peak comes (s from its start)
-function take(file, cap) {
+function take(file, cap, trimQuiet) {
   const pcm = decode(path.join(src, file));
   let top = 0;
   for (const v of pcm) top = Math.max(top, Math.abs(v));
   if (!top) throw new Error(`${file} is silent`);
-  const onset = pcm.findIndex((v) => Math.abs(v) >= top * 0.1);
+  const threshold = top * (trimQuiet ? 0.015 : 0.1);
+  const onset = pcm.findIndex((v) => Math.abs(v) >= threshold);
   const from = Math.max(0, onset - Math.round(LEAD * RATE));
-  const out = pcm.slice(from, cap ? Math.min(pcm.length, from + Math.round(cap * RATE)) : pcm.length);
-  const fade = Math.min(out.length, Math.round(FADE * RATE));
+  const end = trimQuiet ? pcm.findLastIndex(v => Math.abs(v) >= threshold) + Math.round(0.01 * RATE) : pcm.length;
+  const out = pcm.slice(from, cap ? Math.min(end, from + Math.round(cap * RATE)) : end);
+  const fade = Math.min(out.length, Math.round((trimQuiet ? 0.01 : FADE) * RATE));
   for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= (i / fade) ** 2;
   let peak = 0;
   for (let i = 1; i < out.length; i++) if (Math.abs(out[i]) > Math.abs(out[peak])) peak = i;
@@ -48,13 +50,13 @@ function take(file, cap) {
 
 for (const [name, pack] of Object.entries(manifest.packs)) {
   if (only && name !== only) continue;
-  const gap = pack.gap ?? 0.3; // core uses 60 ms, beyond the 50 ms decoder onset search
+  const gap = pack.gap ?? 0.3; // compact packs keep at least 55 ms, beyond the 50 ms decoder onset search
   const parts = [new Float32Array(gap * RATE)], roles = {};
   let at = gap;
   for (const [role, r] of Object.entries(pack.roles)) {
     roles[role] = { cue: r.cue, vol: r.vol, mode: r.mode, takes: [] };
     for (const file of r.takes) {
-      const t = take(file, r.cap);
+      const t = take(file, r.cap, pack.trimQuiet);
       roles[role].takes.push({ start: +at.toFixed(4), length: +(t.pcm.length / RATE).toFixed(4), peak: +t.peak.toFixed(4) });
       parts.push(t.pcm, new Float32Array(gap * RATE));
       at += t.pcm.length / RATE + gap;

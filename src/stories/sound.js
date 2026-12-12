@@ -164,7 +164,7 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
 });
 
 story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
-  about: 'With the core pack in, the bubble\'s blow, pop (small and big), hit, heavy hit, multikill, a crit, a small and a large bug dying, a jump, a land, hurt and the jelly\'s Shield (up, hit, break) each play a recorded take; the Vacuum\'s Shield and a bug\'s own pop stay synthesized.',
+  about: 'With the core and rewards packs in, the bubble\'s blow, pop (small and big), hit, heavy hit, multikill, a crit, a small and a large bug dying, a jump, a land, hurt and the jelly\'s Shield (up, hit, break) each play a recorded take; the Vacuum\'s Shield and a bug\'s own pop stay synthesized.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
@@ -256,36 +256,47 @@ story('sound/everyday-sounds-leave-voices-for-the-rarer-ones', {
 });
 
 story('sound/rewards-play-recorded-before-a-run-starts', {
-  about: 'The rewards pack loads with sound itself (no run needed): the menu tap and pick, a pickup, the chest, level-up, reveal by tier, award and buying each play a recorded take instead of the synthesized sound, and the XP take plays faster the longer the chain.',
+  about: 'Unlock loads shared cues and Act 1 music. The four act palettes play their own reward notes, without changing XP playback speed or leaving stale palettes.',
   setup() { setupFight(); },
   async play() {
-    unlockAudio();
-    const S = await freshSfx();
+    const S = await freshSfx(), packs = await packList(), missing = [], rates = [];
     S.unlock();
-    const loaded = await S.wantPacks();   // no act or type tag: only the 'unlock' packs
-    const { ctx } = S.audio(), packs = await packList();
-    await wait(50);
-    const rates = [], make = ctx.createBufferSource.bind(ctx);
-    stub(ctx, 'createBufferSource', () => {
-      const s = make(), start = s.start.bind(s);
-      s.start = (...a) => { if (s.buffer?.duration > 5) rates.push(s.playbackRate.value); return start(...a); };
-      return s;
-    });
-    const log = S.cueLog(() => 0), roles = Object.keys(packs.rewards.roles);
-    await wait(100);
-    // at most 6 recorded voices at once, so the sounds go in groups, each left to ring out
-    const play = (...calls) => calls.forEach(([name, ...args]) => S.sfx[name](...args));
-    play(['tap'], ['pick'], ['treasure'], ['levelUp'], ['chestCreak', 0]);
-    await wait(1500);
-    play(['chestPop', 1], ['buy'], ['reveal', 0], ['reveal', 1], ['reveal', 2]);
-    await wait(1600);
-    play(['reveal', 3], ['award']);
-    rates.length = 0;
-    S.sfx.xp(0); await wait(60); S.sfx.xp(8);
-    S.cueLog(null);
-    const played = new Set(log.filter((c) => c.recorded).map((c) => c.cue)), missing = roles.filter((r) => r !== 'xp-pickup' && !played.has(r));
-    await ctx.close();
-    return ok(loaded && !missing.length && played.has('xp-pickup') && rates.length === 2 && rates[1] > rates[0] * 2, { loaded, missing, rates });
+    try {
+      if (!await S.wantPacks()) return ok(false, { load: 'unlock' });
+      const { ctx } = S.audio(), make = ctx.createBufferSource.bind(ctx);
+      stub(ctx, 'createBufferSource', () => {
+        const src = make(), start = src.start.bind(src);
+        src.start = (...args) => { rates.push(src.playbackRate.value); return start(...args); };
+        return src;
+      });
+      const log = S.cueLog(() => 0);
+      for (const act of [1, 2, 3, 4, 1]) {
+        if (act !== 1 || log.length) {
+          if (!await S.wantPacks('act ' + act)) missing.push('load ' + act);
+        }
+        const name = 'palette-' + act;
+        for (const [role, { cue }] of Object.entries(packs[name].roles)) {
+          S.freeVoices();
+          if (['xp', 'heal'].includes(cue[0])) await wait(cue[0] === 'heal' ? 620 : 65);
+          S.sfx[cue[0]](...cue.slice(1));
+          const last = log.at(-1);
+          if (last?.pack !== name || last.cue !== role) missing.push([name, role]);
+        }
+      }
+      for (const [role, { cue }] of Object.entries(packs.rewards.roles)) {
+        S.freeVoices();
+        if (cue[0] === 'hurt') await wait(175);
+        S.sfx[cue[0]](...cue.slice(1));
+        if (log.at(-1)?.cue !== role) missing.push(role);
+      }
+      S.sfx.spinTick([]);
+      S.freeVoices();
+      rates.length = 0;
+      await wait(75);
+      S.sfx.xp(0); await wait(75); S.sfx.xp(8);
+      const notes = log.filter(c => c.cue === 'xp-pickup').slice(-2).map(c => c.take);
+      return ok(!missing.length && notes.join() === '0,8' && rates.length === 2 && rates.every(v => v === 1), { missing, notes, rates });
+    } finally { S.cueLog(null); await S.audio()?.ctx.close(); }
   },
 });
 
