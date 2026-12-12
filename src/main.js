@@ -514,6 +514,7 @@ run.playerBody = () => state.look.body;
 addEventListener('pagehide', () => { run.flushFeats(); run.recordRun('in-progress'); run.keepProgress(); });   // a reload comes back to this act as it stands
 run.playerLook = () => state.look;
 run.onWear = (key, id) => { applyLook({ ...state.look, [key]: id }); saveLook(state.look); };   // an award's reveal: Wear it now
+run.shareFace = (look) => jellyPortrait(renderer, look, { size: 768 });   // the share card's big one, drawn on its tap (share-card.js)
 run.jellyFace = (look) => jellyPortrait(renderer, look);   // each player's jelly by their score (leaderboard, jelly-portrait.js)
 
 // Desktop plays with the mouse locked to the game; phones use on-screen controls

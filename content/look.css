@@ -624,6 +624,8 @@
   --menu-bob: 0.045;
   --menu-poke-squash: 0.15;
   --menu-launch-time: 0.28;
+  --share-ink: #f1fbff;   /* the share card (share-card.js): its words and its score */
+  --share-gold: #ffc94a;
   --menu-water-deep: #06162e;
   --menu-water-shallow: #175c70;
   --menu-water-glow: #70ddc7;

@@ -409,6 +409,37 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
   },
 });
 
+story('payoff/share-card-is-made-only-on-the-tap', {
+  about: 'The end screen has a Share button. Tapping it makes a 1080x1920 picture (score, time, outcome, what dried the jelly out) and hands it to the share sheet as a file; if sharing fails the end screen comes back with Try again still there, and nothing is made until the tap.',
+  setup() { fresh({ elites: false }); },
+  play: async () => {
+    const { run } = G(), real = { share: navigator.share, can: navigator.canShare };
+    const sent = []; let made = 0, fail = false;
+    navigator.canShare = () => true;
+    navigator.share = async (d) => { sent.push(d); if (fail) throw new Error('nope'); };
+    try {
+      stub(run, 'board', null); stub(run, 'jellyFace', null);
+      stub(run, 'shareFace', () => { made++; return null; });
+      run.killedBy = { unit: 'mosquito', source: 'bite' };
+      run.t = 125; run.phase = 'dead'; run.driedOut.begin();
+      run.endRun('You dried out', 'dead', 'Try again');
+      const idle = made === 0 && !sent.length;
+      const share = [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent));
+      share.click();
+      await new Promise((r) => setTimeout(r, 600));
+      const file = sent[0]?.files?.[0], bmp = file && await createImageBitmap(file);
+      const picture = !!bmp && bmp.width === 1080 && bmp.height === 1920 && file.type === 'image/png';
+      const again = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
+      fail = true;
+      [...document.querySelectorAll('.jf-modal .btns button')].find((b) => /Share/.test(b.textContent)).click();
+      await new Promise((r) => setTimeout(r, 600));
+      const still = [...document.querySelectorAll('.jf-modal .btns button')].some((b) => /Try again/.test(b.textContent));
+      run.ui.close(); run.start();
+      return ok(idle && picture && again && still && made === 2, { idle, picture, again, still, made, w: bmp?.width });
+    } finally { navigator.share = real.share; navigator.canShare = real.can; }
+  },
+});
+
 story('payoff/win-panel-shows-the-run', {
   about: 'The win screen is a kit panel beside the jelly up close: a trophy icon (no emoji) and "You won!", the run\'s time, Level, bugs and Treasures, and a gold Continue that comes after a moment and brings up the score.',
   setup() { fresh({ elites: false }); },
