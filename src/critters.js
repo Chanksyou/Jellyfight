@@ -45,7 +45,8 @@ const smoothLimb = (a, b, r0, r1, hex, sides = 8) => {
   const m = a.clone().lerp(b, 0.5), j0 = a.clone().lerp(b, 0.08), j1 = a.clone().lerp(b, 0.9);
   return tint(taperedLimb([a, j0, m, j1, b], [r0 * 0.92, r0 * 1.1, (r0 + r1) * 0.5, r1 * 0.96, r1 * 1.06], hex, sides), hex);
 };
-// segment seams on a lathed abdomen running back along -z from z0 over len: each ring a little fuller than its seam
+// segment seams on a lathed abdomen running back along -z from z0 over len: each ring a little fuller than its seam.
+// Call it after the lathe's rotateX (its axis on z through x = y = 0) and before any bend or translate; uv untouched.
 const seamed = (geo, z0, len, n, depth = 0.06) => sculpt(geo, (p) => {
   const f = (z0 - p.z) / len;
   if (f <= 0.02 || f >= 0.98) return;
@@ -2402,7 +2403,8 @@ function inCell(geo, cell, hex = '#ffffff') {
   return geo;
 }
 // a sphere's UVs: u runs round it from its left side (0) through the front (0.25), right (0.5) and back (0.75); v from top (0) to bottom (1)
-const ovoid = (sx, sy, sz, at, cell, seg = 20, hex) => inCell(new THREE.SphereGeometry(1, seg, Math.max(8, Math.round(seg * 0.6))).scale(sx, sy, sz).translate(at.x, at.y, at.z), cell, hex);
+// `shape` (optional) sculpts the unit sphere first (critter-kit.js sculpt: its uv, so the paint, stays)
+const ovoid = (sx, sy, sz, at, cell, seg = 20, hex, shape) => { const g = new THREE.SphereGeometry(1, seg, Math.max(8, Math.round(seg * 0.6))); if (shape) sculpt(g, shape); return inCell(g.scale(sx, sy, sz).translate(at.x, at.y, at.z), cell, hex); };
 const limb = (a, b, r0, r1, hex, cell = 'leg') => inCell(rodGeo(a, b, r0, r1, 7), cell, hex);
 
 // the skin, painted once: glossy black plates with sculpted seams and a sheen, the orange underside bands, the eyes, the legs, the tymbals' ribs
@@ -2531,12 +2533,13 @@ function cicadaParts() {
     ovoid(0.64, 0.42, 0.4, V(0, 0.84, 0.46), 'thorax', 24),                  // its sculpted shield, wide over the front
     ovoid(0.52, 0.17, 0.2, V(0, 1.04, 0.52), 'collar'),                      // the collar behind the head
     ovoid(0.7, 0.34, 0.27, V(0, 0.75, 0.8), 'head', 24),                     // the wide blunt head
-    ovoid(0.24, 0.22, 0.14, V(0, 0.6, 1.0), 'head'),                         // the face's swollen front, grooved across
+    ovoid(0.24, 0.22, 0.14, V(0, 0.6, 1.0), 'head', 24, undefined, (p) => { if (p.z > 0) { const k = 1 - 0.07 * Math.pow(Math.abs(Math.cos(p.y * Math.PI * 3)), 10) * p.z; p.x *= k; p.z *= k; } }),   // the face's swollen front, grooved across
     ovoid(0.25, 0.27, 0.25, V(-0.68, 0.82, 0.82), 'eye', 20),               // the big red-orange eyes, far apart on its sides
     ovoid(0.25, 0.27, 0.25, V(0.68, 0.82, 0.82), 'eye', 20),
     ...[V(-0.14, 1.0, 0.98), V(0.14, 1.0, 0.98), V(0, 1.06, 0.92)].map((p) => ovoid(0.05, 0.05, 0.05, p, 'plain', 8, red)),   // three small red eyes between
   ];
-  for (let i = 0; i < 5; i++) bodyParts.push(ovoid(0.5 - i * 0.045, 0.4 - i * 0.035, 0.3, V(0, 0.66, -0.35 - i * 0.28), 'abdomen'));   // the tapering ringed abdomen
+  const ringLip = (p) => { const k = 1 + 0.07 * THREE.MathUtils.smoothstep(p.z, 0.45, 0.9) - 0.05 * bump((p.z + 0.65) ** 2, 0.12); p.x *= k; p.y *= k; };   // each ring's front edge laps over the one ahead
+  for (let i = 0; i < 5; i++) bodyParts.push(ovoid(0.5 - i * 0.045, 0.4 - i * 0.035, 0.3, V(0, 0.66, -0.35 - i * 0.28), 'abdomen', 24, undefined, ringLip));   // the tapering ringed abdomen
   for (const s of [-1, 1]) bodyParts.push(limb(V(s * 0.28, 0.52, 0.4), V(s * 0.45, 0.86, 0.65), 0.03, 0.01, dark, 'plain'));   // short antennae
   // a leg: thick femur out and down (thicker on the front pair: the digging legs), short tibia to the ground, a dark foot; built at the hip
   const legGeo = (s, reach, fore) => keepNormals([
@@ -2742,7 +2745,8 @@ export function buildWorm() {
   if (!M.worm) {
     M.worm = new THREE.MeshStandardMaterial({ color: 0x1e130c, roughness: 0.22, metalness: 0.1, ...(low ? {} : { normalMap: bugNormalMap('velvet', 2), normalScale: new THREE.Vector2(0.3, 0.3) }) });
     standOut(M.worm, { base: 0.15, rim: 0.7, sheen: 0.22 });
-    GEO.wormBead ||= new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2);   // a unit piece along +z
+    // a unit piece along +z, a little fuller in the middle so the chain reads as a round, ringed hair
+    GEO.wormBead ||= sculpt(new THREE.CylinderGeometry(1, 1, 1, 12, 4, true), (p) => { const k = 1 + 0.06 * (1 - 4 * p.y * p.y); p.x *= k; p.z *= k; }).rotateX(Math.PI / 2);
   }
   const outer = new THREE.Group(), body = carcass.body;
   outer.add(body);
