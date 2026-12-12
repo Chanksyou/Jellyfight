@@ -71,7 +71,7 @@ story('attack/wind-floor-and-rooted', {
 });
 
 story('attack/wind-gust-feel', {
-  about: 'Wind lands like wind: the gust bursts out of the bell in speed lines, air rushes along with it, a hit buffets the bug with streaks, a little whirlwind and dust blown off its feet, a shoved bug kicks up dust as it slides, and a slam knocks dust off the wall. A bug finished by wind is blown away: its own body tumbles off along the gust, spinning and shrinking, then puffs into dust (its own sound, no guts, no body left), and its model is put back as it was. Nothing new to build mid-fight.',
+  about: 'Wind lands like wind: the gust bursts out of the bell in speed lines, air rushes along with it, a hit buffets the bug with streaks, a little whirlwind and dust blown off its feet, a shoved bug kicks up dust as it slides, and a slam knocks dust off the wall. A bug finished by wind is blown away: its own body tumbles off along the gust, spinning at full size, falls to the floor, and only then shrinks and puffs into dust (its own sound, no guts, no body left), and its model is put back as it was. Nothing new to build mid-fight.',
   setup() { setup(); roachAt(0.3, -0.25); step(2); },
   play() {
     const { run, enemies, fx, APT } = G(), W = fx.wind, B = run.bubbles, [e, other] = enemies.list;
@@ -92,7 +92,7 @@ story('attack/wind-gust-feel', {
       const bodies = fx.deaths.list.length, root = other.root, at = root.position.clone(), q = root.quaternion.clone(), h = root.scale.y;
       other.lastElement = 'wind'; (other.lastDir ||= V(0, 0, 0)).set(0, 0, -1);
       enemies.kill(other); step(20);
-      const flying = blows === 1 && W.blown.length === 1 && root.parent && root.position.z < at.z - 0.05 && root.scale.y < h && !root.quaternion.equals(q) && fx.deaths.list.length === bodies;
+      const flying = blows === 1 && W.blown.length === 1 && root.parent && root.position.z < at.z - 0.05 && root.scale.y === h && !root.quaternion.equals(q) && fx.deaths.list.length === bodies;
       step(40);
       const gone = W.blown.length === 0 && !root.parent && root.position.equals(at) && root.quaternion.equals(q) && root.scale.y === h;
       G().GAME.compile();

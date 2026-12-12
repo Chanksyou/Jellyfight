@@ -46,7 +46,8 @@ export class AcidLooks {
     this.scene.add(root);
     batcher.track(root);
     root.traverse((o) => { if (!o.isMesh) return; o.userData.acidMat = o.userData.mat || o.material; o.material = this.gooMat; });
-    this.melts.push({ root, t: 0, scale: root.scale.clone(), y: root.position.y, floor, fizz: 0 });
+    const y = root.position.y;
+    this.melts.push({ root, t: 0, scale: root.scale.clone(), y, floor, fizz: 0, down: Math.sqrt(2 * Math.max(0, y - floor) / LOOK.num('death-fall-gravity', 1.85)) });   // it melts once it has dropped to the floor
   }
   free(c) {
     this.scene.remove(c.root);
@@ -80,7 +81,7 @@ export class AcidLooks {
     const time = LOOK.num('acid-melt-time', 0.8);
     for (let i = this.melts.length - 1; i >= 0; i--) {
       const c = this.melts[i]; c.t += dt;
-      const k = Math.min(1, c.t / time), e = k * k;
+      const k = Math.min(1, Math.max(0, c.t - c.down) / time), e = k * k;
       c.root.scale.set(c.scale.x * (1 + 0.5 * e), c.scale.y * Math.max(0.04, 1 - e), c.scale.z * (1 + 0.5 * e));
       c.root.position.y = Math.max(c.floor, c.y - 0.5 * LOOK.num('death-fall-gravity', 1.85) * c.t * c.t) - 0.002 * e;   // a flyer drops to the floor first
       if ((c.fizz -= dt) <= 0) { c.fizz = 0.05; this.fx.glow.emit(_v.copy(c.root.position).add(_s.set((Math.random() - 0.5) * 0.02, 0.004 + 0.01 * (1 - e), (Math.random() - 0.5) * 0.02)), this.spotColor(), 0.004, 0.002, 0.35, 0.9, _s.set(0, 0.03, 0)); }
