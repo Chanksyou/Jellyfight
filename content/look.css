@@ -2005,6 +2005,8 @@
   --phone-fps: 60;             /* frame-rate cap on phones by default, also on 120 Hz screens (Settings offers 30 or 60): 30 is the cooler pick for long runs */
   --desktop-fps: 0;
   --resume-countdown: 1.5;     /* seconds of 3, 2, 1 when a phone run resumes from the pause menu (src/main.js countStart) */
+  --warning-dip: 0.7;          /* the act's music bed plays at this share while a Boss Warning's wind-up sound plays (src/sfx.js warnRoom; 1 = no dip) */
+  --warning-dip-max: 1.2;      /* the longest a Boss Warning dips the bed, seconds */
   --menu-fps: 20;              /* how often the game behind a menu redraws */
   --phone-pixel-ratio: 1.5;    /* the sharpest a phone draws (an iPhone's screen is 3) */
   --desktop-pixel-ratio: 2;

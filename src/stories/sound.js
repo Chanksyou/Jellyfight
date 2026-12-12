@@ -60,6 +60,24 @@ story('sound/a-missing-pack-plays-the-synthesized-sound', {
   },
 });
 
+story('sound/boss-warning-dips-the-music-a-little', {
+  about: "A Boss's wind-up sound (the Vacuum's charge, suction and spin, the cat's wind-up, a roll's) dips the act's music bed to --warning-dip for no longer than --warning-dip-max; a sound that is not a Boss Warning (a coin pick-up) does not.",
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx(), ramps = [], Real = AudioParam.prototype.linearRampToValueAtTime;
+    S.unlock();
+    const ctx = S.audio()?.ctx;
+    stub(AudioParam.prototype, 'linearRampToValueAtTime', function (v, t) { ramps.push([v, t - ctx.currentTime]); return Real.call(this, v, t); });
+    S.sfx.goldCoin();
+    const coin = ramps.some(([v]) => v === S.warnDip.level);
+    S.sfx.vacSpin(3);
+    const dip = ramps.find(([v]) => v === S.warnDip.level);
+    const long = ramps.filter(([v, t]) => v === 1 && t > S.warnDip.max + 0.1).length;
+    await ctx?.close();
+    return ok(!coin && !!dip && long === 0 && S.warnDip.level < 0.77, { coin, dip, long, level: S.warnDip.level });
+  },
+});
+
 story('sound/mixes-30-ms-ahead-so-a-busy-moment-does-not-crackle', {
   about: 'The audio context is made with a 30 ms latency hint instead of the smallest buffer, so a busy moment on the audio thread has room before it reaches the speakers (a missed buffer is the crackle).',
   setup() { setupFight(); },
