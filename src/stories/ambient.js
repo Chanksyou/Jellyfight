@@ -1,7 +1,7 @@
 // Ambient life (src/ambient.js): plants sway and glasses shiver in the room's shared shader patch.
 import * as THREE from 'three';
 import { G, V, fresh, tp, step, ok, stub, record, story } from './kit.js';
-import { AMBIENT_VERTEX, HANG, ROCK, SOFT } from '../ambient.js';
+import { AMBIENT_VERTEX, FIRM, HANG, ROCK, SOFT } from '../ambient.js';
 import { bus } from '../events.js';
 import { moves } from '../static-batch.js';
 import { GLOW_KIND } from '../treasure-glow.js';
@@ -938,6 +938,44 @@ story('ambient/act3-bed-dents-stop-above-what-lies-under', {
         { sheetUnder: +sheetUnder.toFixed(2), onThrow, onPillow });
     });
   },
+});
+// A soft mesh is split finer so it can dent; an edge split on one side and not on the other leaves a crack that opens
+// into a dark slash when the dent moves the new corner. Measured as the length of edges only one triangle uses.
+const openEdges = (g) => {
+  const pos = g.attributes.position, idx = g.index, n = idx ? idx.count : pos.count, seen = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const key = (k) => `${pos.getX(k)},${pos.getY(k)},${pos.getZ(k)}`;
+  for (let t = 0; t < n; t += 3) for (let e = 0; e < 3; e++) {
+    const i = idx ? idx.getX(t + e) : t + e, j = idx ? idx.getX(t + (e + 1) % 3) : t + (e + 1) % 3, ki = key(i), kj = key(j);
+    if (ki === kj) continue;
+    const k = ki < kj ? ki + '|' + kj : kj + '|' + ki, s = seen.get(k);
+    if (s) s.n++; else seen.set(k, { n: 1, len: a.fromBufferAttribute(pos, i).distanceTo(b.fromBufferAttribute(pos, j)) });
+  }
+  let len = 0;
+  for (const s of seen.values()) if (s.n === 1) len += s.len;
+  return len;
+};
+const softSplitsOpenNoCracks = () => {
+  const bad = [];
+  let meshes = 0;
+  for (const piece of marked('soft')) piece.traverse((m) => {
+    const before = m.isMesh && FIRM.get(m);
+    if (!before || m.geometry === before) return;
+    meshes++;
+    const grew = openEdges(m.geometry) - openEdges(before);
+    if (grew > 1e-4) bad.push(`${m.name || piece.name}: +${grew.toFixed(3)}`);
+  });
+  return ok(meshes > 2 && !bad.length, { meshes, bad: bad.slice(0, 8) });
+};
+story('ambient/soft-dents-never-tear-the-fabric', {
+  about: "The sofa, the lounge chair and the pillows are split finer so a landing can dent them, and every split edge is split on both of its triangles, so no crack opens into a dark slash across the fabric when it sinks.",
+  setup() { fresh({ elites: false }); },
+  play: softSplitsOpenNoCracks,
+});
+story('ambient/act3-soft-dents-never-tear-the-fabric', {
+  about: "The bed, its throw and the bedroom's pillows and plush are split so every split edge is shared, so a landing never tears a dark slash across them.",
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play: softSplitsOpenNoCracks,
 });
 story('ambient/lounge-chair-blanket-has-curtain-cloth-physics', {
   about: 'The lounge chair has no sheepskin or disc on its seat; its draped smiley checkerboard cloth stays, is pinned at its top and free at its hem, ripples on its own, billows in a gust, and holds its rest pose under Reduce effects.',
