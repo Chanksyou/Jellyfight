@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v970 shows a small crescent at the screen's edge, in its colour, when an Elite's or Boss's Shot flies at the jelly from off the screen; it brightens as the Shot nears and goes once the Shot is on screen or gone (only fades under Reduce effects; --shot-cue: 0 in look.css turns it off).
+
 v969 adds Settings choices: Sound and Music each take Off, Low, Medium or Full (your old On is Full, and Sound is now remembered), Camera speed (Slow, Normal, Fast), Invert Y, and a Reduce effects row (Auto follows your device, On always calms shakes and flashes).
 
 v968 updates the launch and impact sounds for all eleven jelly types, including softer Glitter bursts and layered Lightning strikes.
