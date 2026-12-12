@@ -8,11 +8,11 @@
 // and shared, and parts of the same material are merged, to keep draw calls down on phones.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { angryEyes, standOut as standOutAny } from './enemies.js';
+import { standOut as standOutAny } from './enemies.js';
 const standOut = (target, o = {}) => standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o });   // every bug's glow dims underneath (enemies.js)
 import { LOOK } from './look.js';
 import { hostile } from './vfx.js';
-import { coil, eyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
+import { coil, eyes, restEyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
 import { spring } from './swim.js';
 import { prismFacets } from './prism-balls.js';
 import { loft, segmentedAbdomen, taperedLimb, paintWithUV, bugNormalMap } from './critter-kit.js';
@@ -124,6 +124,35 @@ const ROACH_LEGS = [
   { z: -0.04, rx: 0.92, rz: -0.05 },
   { z: -0.44, rx: 0.96, rz: -0.92 },
 ];
+// A bug's real eyes, gathered in one group the attack cue swells (attack-motion.js eyes) and a death pops (deathRig.eyes).
+// `parts` are its modelled eye meshes, moved in where they stand; a merged pair is re-centred so it swells in place.
+function eyeGroup(parent, parts = []) {
+  const g = new THREE.Group();
+  parent.add(g);
+  for (const m of parts) {
+    const geo = m.geometry;
+    if (!geo.userData.centre) {   // a pair merged round the body's middle: moved round its own, once (the geometry is shared)
+      geo.computeBoundingBox();
+      const c = geo.userData.centre = geo.boundingBox.getCenter(new THREE.Vector3());
+      geo.translate(-c.x, -c.y, -c.z);
+    }
+    m.position.add(geo.userData.centre);
+    m.userData.rest = m.scale.clone();   // the size the cue swells from (attack-motion.js eyes)
+    g.add(m);
+  }
+  return g;
+}
+// simple dark glossy eyes for a bug modelled without any (the Cockroach, the Monarch butterfly)
+function plainEyes(parent, { y, z, size, gap }) {
+  const geo = (GEO.plainEye ||= paintWithUV(new THREE.SphereGeometry(1, 12, 10), '#140a06', 0.1));
+  return eyeGroup(parent, [-1, 1].map((s) => {
+    const m = new THREE.Mesh(geo, mats().compoundEye);
+    m.position.set(s * gap, y, z);
+    m.scale.set(size, size * 1.15, size * 0.85);
+    return m;
+  }));
+}
+
 export function buildRoach() {
   const G = (GEO.roach ||= roachGeometry()), M = mats();
   const outer = new THREE.Group(), body = new THREE.Group();
@@ -154,9 +183,8 @@ export function buildRoach() {
     return { p, spY: { x: 0, v: 0 }, spX: { x: 0, v: 0 }, s: j ? 1 : -1 };
   });
 
-  // the eyes sit on the front of the head
-  const face = angryEyes({ y: 0.4, z: 0.92, size: 0.16, gap: 0.13 });
-  body.add(face);
+  // the eyes sit on the sides of the head
+  const face = plainEyes(body, { y: 0.38, z: 0.86, size: 0.055, gap: 0.13 });
   let t = 0, k = 0;
   // its nip (attack-motion "nip", src/attack-motion.js): close to you it leans in, head low; its touch landing jabs
   // the head forward, then it hops back and rocks (it has no wind-up, so none is added)
@@ -195,7 +223,7 @@ export function buildRoach() {
     t = 0; k = 0; gait.reset();
     for (const a of antennae) { a.spY.x = a.spY.v = a.spX.x = a.spX.v = 0; a.p.rotation.set(0, 0, 0); }
     stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
-    face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; });
+    restEyes(face);
   };
   return {
     body: outer, face: new THREE.Group(), anim,
@@ -451,7 +479,8 @@ export function buildMosquito() {
   outer.scale.setScalar(LOOK.num('mosquito-size', 0.5));   // drawn smaller than its radius (where it can be hit and bite from don't change)
   outer.add(body);
   body.add(new THREE.Mesh(G.body, M.chitin));
-  body.add(new THREE.Mesh(G.eyes, M.compoundEye));
+  const eyeMesh = new THREE.Mesh(G.eyes, M.compoundEye);
+  body.add(eyeMesh);
   const legs = G.legs.map((L, i) => {
     const hip = new THREE.Group(), knee = new THREE.Group();
     hip.position.copy(L.hip);
@@ -471,9 +500,7 @@ export function buildMosquito() {
     body.add(pivot);
     return { pivot, s };
   });
-  // small angry brows over the compound eyes
-  const face = angryEyes({ y: 0.1, z: 0.56, size: 0.12, gap: 0.12 });
-  body.add(face);
+  const face = eyeGroup(body, [eyeMesh]);   // its compound eyes
   for (const L of legs) L.sp = { x: 0, v: 0 };
   let t = 0, fwd = 0, side = 0, beat = 0;
   // its bite (attack-motion "lunge", src/attack-motion.js): draws back and rears, holds quivering with the front
@@ -534,7 +561,7 @@ export function buildMosquito() {
     stretch(body, len);
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; fwd = 0; side = 0; beat = 0; legs.forEach(L => { L.sp.x = 0; L.sp.v = 0; L.sway = 0; }); stretch(body, 1); body.position.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };   // (a pooled model killed mid-bite)
+  anim.reset = () => { t = 0; fwd = 0; side = 0; beat = 0; legs.forEach(L => { L.sp.x = 0; L.sp.v = 0; L.sway = 0; }); stretch(body, 1); body.position.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-bite)
   return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: wings.map((W) => W.pivot), eyes: face } };
 }
 
@@ -652,7 +679,8 @@ export function buildLanternfly() {
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);
   body.add(new THREE.Mesh(G.body, M.chitin));
-  body.add(new THREE.Mesh(G.eyes, M.compoundEye));
+  const eyeMesh = new THREE.Mesh(G.eyes, M.compoundEye);
+  body.add(eyeMesh);
   const legs = [];
   for (const s of [-1, 1]) LF_LEGS.forEach((P, i) => {
     const hip = new THREE.Group();
@@ -679,8 +707,7 @@ export function buildLanternfly() {
   };
   const hindW = [-1, 1].map((s) => wing(G.hindGeo, M.lfHind, s, 0.6));
   const foreW = [-1, 1].map((s) => wing(G.foreGeo, M.lfFore, s, 0.66));
-  const face = angryEyes({ y: 0.48, z: 0.96, size: 0.13, gap: 0.12 });
-  body.add(face);
+  const face = eyeGroup(body, [eyeMesh]);   // its compound eyes
 
   let t = 0, k = 0;
   // its pounce (attack-motion "pounce", src/attack-motion.js): crouches deep and holds, flicks its forewings open
@@ -733,7 +760,7 @@ export function buildLanternfly() {
     for (const W of hindW) W.pivot.rotation.set(0, W.s * (0.02 + hind * 0.9), W.s * (-0.72 + crouch * 0.15 + hind * 1.45 - flap));
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; gait.reset(); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; k = 0; gait.reset(); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
   return {
     body: outer, face: new THREE.Group(), anim,
     deathRig: { limbs: legs.map((L) => L.hip), detach: [...hindW, ...foreW].map((w) => ({ mesh: w.pivot, mode: 'flutter' })), eyes: face },
@@ -854,9 +881,7 @@ export function buildSpider() {
   add(front, G.carapaceGeo, M.spCarapace, V(0, -0.6, 0.2));
   add(front, G.head, M.spLeg, V(0, -0.6, 0.2));
   add(rear, G.abdomenGeo, M.spAbdomen, V(0, -0.62, 0.25));
-  const face = angryEyes({ y: 0.82, z: 0.66, size: 0.11, gap: 0.08 });   // the big front pair of eyes, glaring
-  face.position.add(V(0, -0.6, 0.2));
-  front.add(face);
+  const face = eyeGroup(front);   // (its eyes are modelled in the carapace)
   const palps = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.12, -0.12, 0.85); p.scale.x = s; add(p, G.palp, M.spLeg); front.add(p); return p; });
 
   // legs: hip -> swing (body-space yaw) -> femur -> knee -> tibia -> ankle -> tarsus
@@ -939,7 +964,7 @@ export function buildSpider() {
     frontUp.x = frontUp.v = spread.x = spread.v = waistYaw.x = waistYaw.v = 0;
     rear.rotation.set(0, 0, 0);
     stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
-    face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; });
+    restEyes(face);
   };   // (a pooled model killed mid-throw)
   return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [rear], split: [front, rear], eyes: face } };
 }
@@ -1060,8 +1085,7 @@ export function buildHouseFly() {
   add(body, G.abdomenGeo, M.flyAbdomen);
   add(body, G.body, M.flyLeg);
   const eyeMeshes = [-1, 1].map((s) => { const e = add(body, G.eyeGeo, M.flyEye, V(s * 0.19, 0.08, 0.7)); e.rotation.y = s * 0.35; return e; });
-  const face = angryEyes({ y: 0.12, z: 0.88, size: 0.1, gap: 0.21 });   // glaring out of the big red eyes
-  body.add(face);
+  const face = eyeGroup(body);   // (its big red eyes come off on their own when it dies: deathRig detach)
   // the proboscis hangs from under the head; it swings up to aim and telescopes out to poke
   const straw = new THREE.Group();
   straw.position.set(0, -0.14, 0.74);
@@ -1169,7 +1193,7 @@ export function buildHouseFly() {
     stretch(body, len);
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); straw.rotation.set(AIM, 0, 0); trunk.scale.set(1, 1, LEN); pad.position.z = LEN; for (const W of wings) W.flap.rotation.z = 0; for (const L of legs) { L.hip.rotation.x = 0; L.hip.rotation.z = 0; } face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); straw.rotation.set(AIM, 0, 0); trunk.scale.set(1, 1, LEN); pad.position.z = LEN; for (const W of wings) W.flap.rotation.z = 0; for (const L of legs) { L.hip.rotation.x = 0; L.hip.rotation.z = 0; } restEyes(face); };
   return {
     body: outer, face: new THREE.Group(), anim,
     deathRig: { limbs: legs.map((L) => L.hip), detach: [...eyeMeshes, straw, ...wings.map((w) => w.sweep)], eyes: face },
@@ -1266,7 +1290,7 @@ export function buildMillipede() {
     seg.add(shell);
     let legs = null;
     if (i > 0 && i < N - 2) { legs = new THREE.Mesh(G.legs, M.milPart); seg.add(legs); }
-    if (i === 0) { face = angryEyes({ y: 0.14, z: 0.36, size: 0.12, gap: 0.16 }); seg.add(face); }
+    if (i === 0) face = eyeGroup(seg);   // (its eye-spots are modelled in the head)
     body.add(seg);
     segs.push({ seg, legs, shell });
   }
@@ -1369,7 +1393,7 @@ export function buildMillipede() {
     body.scale.set(w, (1 - squat) / Math.sqrt(len), len);
     if (K) eyes(face, K);
   };
-  anim.reset = () => { t = 0; move = 0; W.length = 0; body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.scale.set(1, 1, 1); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; move = 0; W.length = 0; body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.scale.set(1, 1, 1); restEyes(face); };
   return {
     body: outer, face: new THREE.Group(), anim, ballRadius: spiral.radius,
     shadowLinks: segs.map((S) => S.seg),   // its shadow: a soft spot under each link of the chain, so it bends as the body does (systems.js)
@@ -1501,8 +1525,7 @@ export function buildLadybug() {
   for (const s of [-1, 1]) { onShell(body, PC, PE, V(s * 0.75, 0.42, 0.5), 0.16, M.lbCream); onShell(body, PC, PE, V(s * 0.25, 0.4, 0.88), 0.07, M.lbCream); }
   for (const s of [-1, 1]) onShell(body, HC, HE, V(s * 0.6, 0.35, 0.7), 0.07, M.lbCream);
   const antennae = [-1, 1].map((s) => { const a = add(body, G.antenna, M.lbLeg, V(s * 0.12, -0.04, 1.2)); a.scale.x = s; return a; });
-  const face = angryEyes({ y: -0.06, z: 1.22, size: 0.1, gap: 0.12 });
-  body.add(face);
+  const face = eyeGroup(body);   // (its eye-spots are modelled in the head)
   // the elytra: each a half dome on a hinge at its front inner corner, its spots riding on it
   const EC = V(0, -0.02, -0.16), EE = V(0.92, 0.78, 1.0);
   G.halves ||= {};
@@ -1613,7 +1636,7 @@ export function buildLadybug() {
     pod.rotation.x = -0.25 * tilt.x;
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; shell = 0; fly = 0; flap = 0; shellSp.x = shellSp.v = tilt.x = tilt.v = 0; stretch(body, 1); body.position.set(0, 0, 0); pod.rotation.x = 0; for (const L of legs) L.hip.position.z = L.z0; face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };   // (a pooled model killed mid-sortie)
+  anim.reset = () => { t = 0; shell = 0; fly = 0; flap = 0; shellSp.x = shellSp.v = tilt.x = tilt.v = 0; stretch(body, 1); body.position.set(0, 0, 0); pod.rotation.x = 0; for (const L of legs) L.hip.position.z = L.z0; restEyes(face); };   // (a pooled model killed mid-sortie)
   return {
     body: outer, face: new THREE.Group(), anim,
     deathParts: [elytra[1].pivot],
@@ -1792,9 +1815,7 @@ export function buildDragonfly() {
   const add = (parent, geo, mat, at) => { const m = new THREE.Mesh(geo, mat); if (at) m.position.copy(at); parent.add(m); return m; };
   add(body, G.body, M.dfLeg);
   const thorax = add(body, G.thoraxGeo, M.dfThorax);
-  for (const s of [-1, 1]) { const e = add(body, G.eyeGeo, M.dfEye, V(s * 0.13, 0.1, 0.86)); e.rotation.set(0, s * 0.4, -s * 0.25); }
-  const face = angryEyes({ y: 0.14, z: 1.02, size: 0.09, gap: 0.14 });
-  body.add(face);
+  const face = eyeGroup(body, [-1, 1].map((s) => { const e = add(body, G.eyeGeo, M.dfEye, V(s * 0.13, 0.1, 0.86)); e.rotation.set(0, s * 0.4, -s * 0.25); return e; }));
   const legs = add(body, G.legs, M.dfLeg);
   // the abdomen hangs from the back of the thorax and sways a little
   const tail = new THREE.Group();
@@ -1875,7 +1896,7 @@ export function buildDragonfly() {
     stretch(body, len);
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; dart = 0; glide = 0; stretch(body, 1); body.position.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; dart = 0; glide = 0; stretch(body, 1); body.position.set(0, 0, 0); restEyes(face); };
   return {
     body: outer, face: new THREE.Group(), anim,
     deathRig: { detach: [...wings.map((w) => ({ mesh: w.hinge, mode: 'flutter' })), tail], split: [thorax, tail], eyes: face },
@@ -2018,9 +2039,8 @@ export function buildMantis({ dead = false } = {}) {
   neck.name = 'neck'; neck.position.copy(MANTIS.neck); skull.position.copy(MANTIS.neck).negate();
   neck.add(skull); body.add(neck);
   add(skull, G.head, M.mtBody);
-  for (const s of [-1, 1]) { const e = add(skull, G.eyeGeo, M.mtEye, V(s * 0.19, 1.24, 1.13)); e.rotation.y = s * 0.55; }
-  const face = dead ? null : angryEyes({ y: 1.28, z: 1.22, size: 0.075, gap: 0.19 });
-  if (face) skull.add(face);
+  const mtEyes = [-1, 1].map((s) => { const e = add(skull, G.eyeGeo, M.mtEye, V(s * 0.19, 1.24, 1.13)); e.rotation.y = s * 0.55; return e; });
+  const face = dead ? null : eyeGroup(skull, mtEyes);
   const tail = new THREE.Object3D();                                   // the tip of the abdomen (the worm comes out here)
   tail.position.copy(MANTIS.tail);
   body.add(tail);
@@ -2116,7 +2136,7 @@ export function buildMantis({ dead = false } = {}) {
     stretch(body, len);
     if (A && face) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; walk = 1; rocked = 0; headTurn = 0; neck.rotation.y = 0; body.rotation.y = 0; P.fill(0); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const F of fore) { F.shoulder.rotation.y = F.s * 0.08; F.tibia.scale.z = 1; } face?.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; k = 0; walk = 1; rocked = 0; headTurn = 0; neck.rotation.y = 0; body.rotation.y = 0; P.fill(0); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const F of fore) { F.shoulder.rotation.y = F.s * 0.08; F.tibia.scale.z = 1; } if (face) restEyes(face); };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { eyes: face } };
 }
 
@@ -2232,8 +2252,7 @@ export function buildBeetle() {
   body.add(new THREE.Mesh(G.body, M.stag));
   const shell = new THREE.Mesh(G.shell, M.stag);
   body.add(shell);
-  const face = angryEyes({ y: 0.5, z: 1.26, size: 0.085, gap: 0.27 });
-  body.add(face);
+  const face = eyeGroup(body);   // (its eyes are modelled in the head)
   const jaws = G.mandibles.map((geo, i) => {
     const s = i ? 1 : -1, hinge = new THREE.Group();
     hinge.position.set(s * 0.17, 0.38, 1.3);
@@ -2297,7 +2316,7 @@ export function buildBeetle() {
     gait.update(dt, e, { bodyY, bend: plant * 0.7 + bell * 0.5, skidZ: -slide * 0.85, pitchLift: bell * 0.7 * rk, trigPhase: t, trigAmp: k });
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; open = 0; pump = 0; gait.reset(); stretch(body, 1); shell.scale.y = 1; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };   // (a pooled model killed mid-shot)
+  anim.reset = () => { t = 0; k = 0; open = 0; pump = 0; gait.reset(); stretch(body, 1); shell.scale.y = 1; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-shot)
   return {
     body: outer, face: new THREE.Group(), anim,
     deathParts: [shell],
@@ -2882,9 +2901,7 @@ export function buildWasp() {
   const add = (parent, geo, mat, at) => { const m = new THREE.Mesh(geo, mat); if (at) m.position.copy(at); parent.add(m); return m; };
   add(body, G.body, M.wpBody);
   add(body, G.thoraxGeo, M.wpThorax);
-  for (const s of [-1, 1]) { const e = add(body, G.eyeGeo, M.wpEye, V(s * 0.24, 0.04, 0.88)); e.rotation.set(0.15, s * 0.5, 0); }
-  const face = angryEyes({ y: 0.16, z: 1.02, size: 0.09, gap: 0.17 });
-  body.add(face);
+  const face = eyeGroup(body, [-1, 1].map((s) => { const e = add(body, G.eyeGeo, M.wpEye, V(s * 0.24, 0.04, 0.88)); e.rotation.set(0.15, s * 0.5, 0); return e; }));
   // the abdomen hangs from the waist, a little low, and pumps as it flies
   const tail = new THREE.Group();
   tail.position.set(0, -0.04, 0.02);
@@ -2965,7 +2982,7 @@ export function buildWasp() {
     t = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); tail.rotation.x = -0.35;
     for (const W of wings) { W.flap.rotation.z = 0; W.hinge.rotation.y = W.sweep; }
     for (const L of legs) L.hip.rotation.x = 0.4 + L.pair * 0.15;
-    face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; });
+    restEyes(face);
   };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { detach: wings.map((w) => ({ mesh: w.hinge, mode: 'flutter' })), props: [{ mesh: tail, mode: 'stick' }], eyes: face } };
 }
@@ -3095,8 +3112,7 @@ export function buildButterfly() {
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);
   body.add(new THREE.Mesh(G.body, M.velvet));
-  const face = angryEyes({ y: 0.06, z: 0.6, size: 0.06, gap: 0.08 });
-  body.add(face);
+  const face = plainEyes(body, { y: 0.06, z: 0.58, size: 0.03, gap: 0.07 });
   const ball = new THREE.Mesh(G.ball, M.bfBall);
   ball.userData.color = new THREE.Color();
   ball.position.set(0, -0.22, 0.72); ball.scale.setScalar(0.001);
@@ -3153,7 +3169,7 @@ export function buildButterfly() {
     ball.userData.color.setScalar(LOOK.num('prism-glow', 1));
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; held = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); ball.scale.setScalar(0.001); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };
+  anim.reset = () => { t = 0; held = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); ball.scale.setScalar(0.001); restEyes(face); };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { detach: wings.map((w) => ({ mesh: w.hinge, mode: 'flutter' })), props: [{ mesh: ball, mode: 'pop' }], eyes: face } };
 }
 
@@ -3241,7 +3257,8 @@ export function buildFirefly() {
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);
   body.add(new THREE.Mesh(G.body, M.chitin));
-  body.add(new THREE.Mesh(G.eyes, M.compoundEye));
+  const eyeMesh = new THREE.Mesh(G.eyes, M.compoundEye);
+  body.add(eyeMesh);
   const lamp = new THREE.Mesh(G.lamp, M.ffLamp);
   lamp.userData.color = new THREE.Color();
   lamp.name = 'firefly-lamp';
@@ -3265,8 +3282,7 @@ export function buildFirefly() {
     pivot.name = 'firefly-wing';
     return { pivot, flap, s };
   });
-  const face = angryEyes({ y: 0.06, z: 1.0, size: 0.07, gap: 0.1 });
-  body.add(face);
+  const face = eyeGroup(body, [eyeMesh]);   // its compound eyes
   const dim = new THREE.Color(LOOK.color('firefly-dim', '#4e4018')), hot = new THREE.Color();
   const every = LOOK.num('firefly-blink-beats', 4), beat = 60 / 128;
   let t = 0, wind = 0, held = 0;
@@ -3318,7 +3334,7 @@ export function buildFirefly() {
     lamp.scale.setScalar(1 + wind * 0.25 - kick * 0.15 - bell * 0.30);  // the lamp swells as it aims, pinches down hard on mortar pop
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; wind = 0; held = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); face.children.forEach((c) => { c.scale.y = 1; c.rotation.x = 0; }); };   // (a pooled model killed mid-throw)
+  anim.reset = () => { t = 0; wind = 0; held = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-throw)
   return {
     body: outer, face: new THREE.Group(), anim,
     deathRig: { detach: [...covers.map((c) => c.pivot), ...wings.map((w) => ({ mesh: w.pivot, mode: 'flutter' }))], props: [{ mesh: lamp, mode: 'flicker' }], eyes: face },

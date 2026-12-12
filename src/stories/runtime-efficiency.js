@@ -270,7 +270,7 @@ story('engine/ladybug-and-missile-batches-plateau', {
 });
 
 // each kind's own draws at rest: its geometry and material pairs, the eyes every bug shares left out (before the merge: mosquito 15, ladybug 17)
-const OWN_DRAWS = { roach: 6, ants: 8, mosquito: 11, lanternfly: 6, ladybug: 16, spider: 7, housefly: 10, millipede: 4, cicada: 10, firefly: 6, butterfly: 4 };
+const OWN_DRAWS = { roach: 7, ants: 8, mosquito: 11, lanternfly: 6, ladybug: 16, spider: 7, housefly: 10, millipede: 4, cicada: 10, firefly: 6, butterfly: 5 };   // (roach and butterfly: +1, their plain real eyes)
 story('engine/bugs-merge-their-rigid-parts', {
   about: 'A bug\'s rigid parts of one material draw as one: each kind has no more of its own instanced draws than OWN_DRAWS (the shared eyes left out), and a loaded missile is one draw a material (7, with its flame). What moves on its own still does: a mosquito\'s three thighs a side share one geometry but swing apart, and a ladybug\'s wing cases and legs move off its merged front.',
   setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); },
