@@ -611,7 +611,7 @@ function checkAttack(who, name, a) {
   // what the scene already shows is built first, so only what the attack adds counts (a story
   // before this one can leave something not yet drawn, like a jelly rebuilt in the creator)
   batcher.sync(); G().GAME.compile();
-  const programs = APT.renderer.info.programs.length;
+  const programs = new Set(APT.renderer.info.programs);   // (counted by which, not how many: three can release an unused one mid-attack)
   a.start();
   const boss = who === bossKind() ? run.boss : null, e = boss || a.during ? null : eliteOf(who);
   const shows = {
@@ -633,7 +633,7 @@ function checkAttack(who, name, a) {
   });
   r.shown = now();
   compile();   // and with its volume, or its Shots
-  r.newShaders = APT.renderer.info.programs.length - programs;
+  r.newShaders = APT.renderer.info.programs.filter((p) => !programs.has(p)).length;
   if (a.is === 'volume') {
     // every volume showing sits over its floor Warning, and the two fill on together
     const p1 = volumePairs(), was = p1.map(([v]) => v.material.progress);

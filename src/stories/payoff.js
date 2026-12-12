@@ -4,6 +4,7 @@ import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import { DEATH_HINTS, TYPE_HINTS } from '../first-run.js';
 import { juice } from '../juice.js';
 import { sfx } from '../sfx.js';
+import { SongTrack, TRACKS } from '../song-track.js';
 import { LOOK } from '../look.js';
 import { bus, PLAYER } from '../events.js';
 import { TREASURES, treasureTier } from '../stats.js';
@@ -441,6 +442,20 @@ story('payoff/end-screens-keep-the-bed-very-quiet-and-muffled', {
     const q = (st) => !!st.hush && st.muffle === 1 && st.track === run.stage.track && st.intensity === 0;
     const level = LOOK.num('end-music-level', 0);
     return ok(q(seen.dead) && q(seen.won) && !seen.explore.hush && level > 0 && level <= 0.2, { seen, level });
+  },
+});
+
+story('payoff/a-bed-that-starts-under-an-end-screen-starts-hushed', {
+  about: 'A bed that begins playing under the death screen (a death in a Boss fight) fades in to the hushed level, never to full volume first.',
+  setup() {},
+  async play() {
+    const small = { ...TRACKS.act1, url: './assets/audio/fireball-flight.mp3', wait: 0.2 };
+    const ctx = new OfflineAudioContext(1, 44100, 44100), T = new SongTrack(ctx, ctx.destination, small);
+    if (!await T.load()) return ok(false, { load: 'failed' });
+    const ramps = []; stub(T.out.gain, 'linearRampToValueAtTime', (v) => { ramps.push(v); });
+    T.hush(true); T.play(0);
+    const want = small.volume * LOOK.num('end-music-level', 0.12);
+    return ok(ramps.length === 1 && Math.abs(ramps[0] - want) < 1e-6, { ramps, want });
   },
 });
 
