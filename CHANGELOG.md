@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v989 adds a Credits sheet to Settings: who made the game, the music and sound sources, the fonts and the libraries.
+
+v988 the Cicada's abdomen rings now lap over each other and its face is grooved across, and the Horsehair worm's body is rounder and ringed; same sizes, colours and moves.
+
 v987 draws the Coffee Mug Elite with a fifth of the shape data (2.2 MB to 0.46 MB), looking the same.
 
 v986 act 3's bugs take finer shapes: the Dragonfly's sloping thorax and ten-segment abdomen, the Praying mantis's and Wasp's segmented abdomens and the Wasp's domed thorax, and smoother jointed legs on all four (the Stag beetle's mandibles and feelers too); same sizes, colours and moves.
