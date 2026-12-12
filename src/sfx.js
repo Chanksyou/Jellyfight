@@ -243,7 +243,7 @@ export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicB
 // Leave user volume settings alone. Only music and non-urgent recordings dip.
 let backing, musicBed, xpBed, recoverAt = 0;
 function newMusicBus(c) {
-  recoverAt = 0;
+  recoverAt = 0; warnEnd = 0;
   backing = c.createGain(); backing.connect(sfxBus);
   xpBed = c.createGain();
   const soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 3600; soft.gain.value = -2;
@@ -256,6 +256,18 @@ function newMusicBus(c) {
   return musicBus;
 }
 // Overlapping warnings extend one dip. A short hit cannot cancel a longer warning.
+// A Boss Warning's wind-up sound dips the music bed (only the music, only a little): quick attack, short hold,
+// slower release; a Warning that repeats inside the hold extends the one dip, never deepens it. main.js sets these from look.css.
+export const warnDip = { level: 0.71, attack: 0.03, hold: 0.15, release: 0.32 };
+let warnEnd = 0;
+function warnRoom() {
+  const g = musicBed.gain, t = now(), { level, attack, hold, release } = warnDip, holdEnd = Math.max(t + attack + hold, warnEnd);
+  warnEnd = holdEnd;
+  holdAt(g, t);
+  g.linearRampToValueAtTime(level, t + attack);
+  g.setValueAtTime(level, holdEnd);
+  g.linearRampToValueAtTime(1, holdEnd + release);
+}
 function makeRoom(duration = 0.3) {
   const t = now(), end = t + duration;
   if (end <= recoverAt) return;
@@ -519,7 +531,7 @@ export const sfx = {
   },
   bossWind() {
     if (!ready()) return;
-    makeRoom(0.88);
+    makeRoom(0.88); warnRoom();   // (the pack's wind-up: the music takes the Warning dip, the backing keeps its own)
     if (sample('boss-windup', { urgent: true, max: 1 })) return;
     tone('triangle', 110, 330, 0.45, 0.06);
   },
@@ -888,7 +900,7 @@ export const sfx = {
     const j = jitter(.12); noise(260*j, 1, .07, .035, 'lowpass'); tone('sine',100*j,65*j,.07,.025);
   },
   catWind() {
-    if (!ready()) return;
+    if (!ready()) return; warnRoom();
     const j = jitter(0.08);
     noise(600 * j, 1.1, 0.38, 0.08, 'bandpass', 0, 3800 * j);           // rising airy paw whoosh
     tone('sine', 90 * j, 175 * j, 0.35, 0.04);                          // subtle rising sub-tension swell
@@ -1726,7 +1738,7 @@ export const sfx = {
   },
   // the charge wind-up: a two-tone alarm over a motor revving up
   vacChargeWind(dur) {
-    if (!ready()) return; if (ROLES['boss-windup']) return sfx.bossWind();
+    if (!ready()) return; if (ROLES['boss-windup']) return sfx.bossWind(); warnRoom();
     for (let k = 0; k * 0.12 < dur; k++) tone('square', k % 2 ? 900 : 1250, k % 2 ? 900 : 1250, 0.09, 0.05, k * 0.12);
     tone('sawtooth', 90, 520, dur, 0.1);
   },
@@ -1756,7 +1768,7 @@ export const sfx = {
   },
   // suction: a dub-wobbling roar that swells in, a sub that breathes in, and a rising whistle
   vacSuction(dur) {
-    if (!ready()) return;
+    if (!ready()) return; warnRoom();
     const t = now(), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     const lfo = ctx.createOscillator(), lg = ctx.createGain(), j = jitter(0.08);
     tone('triangle', 220 * j, 70, 0.1, 0.14); noise(1600 * j, 1.5, 0.05, 0.1, 'bandpass');   // the motor kicking in
@@ -1788,7 +1800,7 @@ export const sfx = {
   },
   // the side brushes whirring up (a rising, fluttering whine), and each sweep (a swish and a thump)
   vacBrushes(dur) {
-    if (!ready()) return;
+    if (!ready()) return; warnRoom();
     const t = now(), o = ctx.createOscillator(), g = ctx.createGain(), flutter = tremolo(t, t + dur + 0.05, 32, 0.83);
     o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(1400, t + dur * 0.6);
     g.gain.setValueAtTime(0.06, t); g.gain.setValueAtTime(0.06, t + dur - 0.1); g.gain.linearRampToValueAtTime(0, t + dur);
@@ -1805,7 +1817,7 @@ export const sfx = {
   // the bin dropping roaches: a clunk, the hatch hissing, a scatter of tiny legs
   // before it: the bin rattling as the hatch unlatches
   vacDumpWind() {
-    if (!ready()) return;
+    if (!ready()) return; warnRoom();
     const j = jitter(0.1);
     for (let k = 0; k < 6; k++) noise(1400 * j, 4, 0.025, 0.06, 'bandpass', k * 0.08);
     tone('triangle', 500 * j, 700 * j, 0.4, 0.025);
@@ -1819,7 +1831,7 @@ export const sfx = {
   },
   // spinning: a whirling siren with a whoosh going round, and a pft for every dust clump
   vacSpin(dur) {
-    if (!ready()) return;
+    if (!ready()) return; warnRoom();
     const t = now(), o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
     o.type = 'sawtooth'; o.frequency.value = 600 * jitter(0.06);
     lfo.frequency.value = 4.5; lg.gain.value = 260; lfo.connect(lg).connect(o.frequency);
@@ -1839,7 +1851,7 @@ export const sfx = {
   },
   // launching the lanternflies: a rising alarm wail, then four pops out of the bin
   vacFliesWind() {
-    if (!ready()) return;
+    if (!ready()) return; warnRoom();
     tone('square', 420, 980, 0.32, 0.06); tone('square', 420, 980, 0.32, 0.06, 0.36);
   },
   vacFliesLaunch() {
@@ -2143,14 +2155,14 @@ export const sfx = {
     noise(500, 0.7, 1.0, 0.2, 'lowpass', 0, 200);
     for (let k = 0; k < 6; k++) { const f = 120 + Math.random() * 120; tone('sine', f, f * 1.6, 0.06, 0.07, 0.1 + k * 0.14); }   // gurgling in it
   },
-  clogLashWind() { if (!ready()) return; if (ROLES['boss-windup']) return sfx.bossWind(); tone('sawtooth', 160, 420, 0.8, 0.04); noise(2200, 3, 0.8, 0.05, 'bandpass', 0, 4000); },
+  clogLashWind() { if (!ready()) return; if (ROLES['boss-windup']) return sfx.bossWind(); warnRoom(); tone('sawtooth', 160, 420, 0.8, 0.04); noise(2200, 3, 0.8, 0.05, 'bandpass', 0, 4000); },
   // the crack (transient), the wet slap down (body), hair and gunk pattering after (debris)
   clogLash() {
     if (!ready()) return; if (ROLES['boss-strike']) return sfx.bossStrike(); const j = jitter(0.1);
     noise(6000 * j, 0.6, 0.06, 0.4, 'highpass'); noise(700 * j, 0.9, 0.25, 0.3, 'lowpass', 0.03, 150); tone('sine', 160 * j, 50, 0.25, 0.25, 0.03);
     for (let k = 0; k < 4; k++) noise(1400 + Math.random() * 2400, 3, 0.02, 0.05, 'bandpass', 0.09 + Math.random() * 0.25);
   },
-  clogRollWind() { if (!ready()) return; tone('sawtooth', 80, 300, 1.0, 0.06); noise(900, 1, 1.0, 0.08, 'bandpass', 0, 2500); },
+  clogRollWind() { if (!ready()) return; warnRoom(); tone('sawtooth', 80, 300, 1.0, 0.06); noise(900, 1, 1.0, 0.08, 'bandpass', 0, 2500); },
   clogRoll() { if (!ready()) return; const j = jitter(0.1); noise(2200 * j, 1.2, 0.05, 0.12, 'bandpass'); noise(250 * j, 0.7, 1.1, 0.28, 'lowpass', 0, 600); for (let k = 0; k < 8; k++) noise(500 * jitter(0.15), 2, 0.06, 0.1, 'lowpass', k * 0.13); },
   clogRustle() { if (!ready()) return; for (let k = 0; k < 8; k++) noise(3000 + Math.random() * 2000, 2, 0.08, 0.05, 'bandpass', k * 0.1); },
   // the snap of hair springing up (transient), a wet thump (body), strands settling (debris)
@@ -2314,7 +2326,7 @@ export const sfx = {
   },
   // something big rising under the water toward you: a low surge that swells to the moment it breaks
   sharkRumble(time = 0.6) {
-    if (!ready() || !gap('sharkRumble', 200)) return; if (ROLES['boss-windup']) return sfx.bossWind(); const j = jitter(0.08);
+    if (!ready() || !gap('sharkRumble', 200)) return; if (ROLES['boss-windup']) return sfx.bossWind(); warnRoom(); const j = jitter(0.08);
     tone('sawtooth', 48 * j, 70 * j, time, 0.05); noise(180 * j, 0.8, time, 0.12, 'lowpass', 0, 420 * j);
   },
   // a fish flung out of a whirlwind (a wet flip) and landing (a slap and a splash circle opening)
