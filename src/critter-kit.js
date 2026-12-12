@@ -162,6 +162,30 @@ export function paintWithUV(geo, hex, undersideAO = 0.18) {
   return geo;
 }
 
+// Reshape a primitive in its own unit space (a SphereGeometry before it is scaled): fn(p) moves each vertex in place.
+// Its uv stays, so a painted texture lands where it did; normals are recomputed and welded across the seam and poles.
+export function sculpt(geo, fn) {
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
+  geo.computeVertexNormals();
+  const n = geo.attributes.normal, at = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+    if (!at.has(k)) at.set(k, []);
+    at.get(k).push(i);
+  }
+  for (const ids of at.values()) {
+    if (ids.length < 2) continue;
+    v.set(0, 0, 0);
+    for (const i of ids) v.x += n.getX(i), v.y += n.getY(i), v.z += n.getZ(i);
+    v.normalize();
+    for (const i of ids) n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return geo;
+}
+// a soft bump: 1 at the centre, 0 by `w` away (gaussian)
+export const bump = (d2, w) => Math.exp(-d2 / (w * w));
+
 // ------------------------------------------------------------------ procedural micro-surface normal maps
 // Shared 128x128 tileable normal maps generated once on a 2D canvas (< 3 ms total).
 // Kinds: 'chitin' (micro-punctures), 'striae' (elytra grooves), 'velvet' (organic fuzz),

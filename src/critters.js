@@ -16,7 +16,7 @@ import { hostile } from './vfx.js';
 import { coil, eyes, restEyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
 import { spring } from './swim.js';
 import { prismFacets } from './prism-balls.js';
-import { loft, segmentedAbdomen, taperedLimb, paintWithUV, bugNormalMap } from './critter-kit.js';
+import { loft, segmentedAbdomen, taperedLimb, paintWithUV, bugNormalMap, sculpt, bump } from './critter-kit.js';
 import { GaitRig } from './bug-gait.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -40,6 +40,11 @@ function rodGeo(a, b, r0, r1, sides = 6) {
   return g.translate(a.x, a.y, a.z);
 }
 const rod = (a, b, r0, r1, hex) => tint(rodGeo(a, b, r0, r1), hex);
+// a smooth limb segment from a to b, swelling a little at each joint (critter-kit.js taperedLimb, one flat colour)
+const smoothLimb = (a, b, r0, r1, hex, sides = 8) => {
+  const m = a.clone().lerp(b, 0.5), j0 = a.clone().lerp(b, 0.08), j1 = a.clone().lerp(b, 0.9);
+  return tint(taperedLimb([a, j0, m, j1, b], [r0 * 0.92, r0 * 1.1, (r0 + r1) * 0.5, r1 * 0.96, r1 * 1.06], hex, sides), hex);
+};
 const merge = (parts) => { const g = mergeGeometries(parts); g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 
 const MAT = {};
@@ -832,9 +837,12 @@ function spiderParts() {
     ...hairs(26, V(0, 0.62, 0.25), V(0.42, 0.22, 0.52), 0.06, 1.2),       // bristles on the carapace
     ...hairs(60, V(0, 0.72, -0.78), V(0.48, 0.44, 0.7), 0.07, 1.2),       // and the abdomen
   ];
-  // a leg segment along +x, `len` long, tapering, with a darker band at its end and bristles
+  // a leg segment along +x, `len` long, tapering with a swell at each joint, a darker band at its end and bristles
   const segment = (len, r0, r1, nHair) => {
-    const parts = [rod(V(0, 0, 0), V(len, 0, 0), r0, r1, leg), rod(V(len * 0.82, 0, 0), V(len, 0, 0), r1 * 1.08, r1 * 1.05, legDark)];
+    const parts = [
+      smoothLimb(V(0, 0, 0), V(len, 0, 0), r0, r1, leg),
+      smoothLimb(V(len * 0.82, 0, 0), V(len, 0, 0), r1 * 1.08, r1 * 1.05, legDark),
+    ];
     for (let k = 0; k < nHair; k++) {
       const x = len * (0.1 + R() * 0.85), a = R() * Math.PI * 2, d = V(0.35, Math.cos(a), Math.sin(a)).normalize();
       const at = V(x, Math.cos(a) * r0 * 0.9, Math.sin(a) * r0 * 0.9);
@@ -853,8 +861,25 @@ function spiderParts() {
   const palp = merge([rod(V(0, 0, 0), V(0.18, 0.12, 0.2), 0.04, 0.035, leg), rod(V(0.18, 0.12, 0.2), V(0.2, -0.12, 0.38), 0.035, 0.03, legDark), ...hairs(8, V(0.18, 0.05, 0.25), V(0.04, 0.1, 0.06), 0.06)]);
   return {
     head: merge(head), palp, legs, carapace, abdomen,
-    carapaceGeo: new THREE.SphereGeometry(1, 40, 24).scale(0.42, 0.22, 0.5).translate(0, 0.62, 0.25),
-    abdomenGeo: new THREE.SphereGeometry(1, 40, 28).scale(0.48, 0.42, 0.7).translate(0, 0.72, -0.78),
+    // the carapace: a pear-shaped shield, narrower at the head which rises in front, the dip of the fovea in the
+    // middle and faint grooves running out from it, flat underneath (sculpted from the sphere, so the paint stays)
+    carapaceGeo: sculpt(new THREE.SphereGeometry(1, 48, 32), (p) => {
+      const head = THREE.MathUtils.smoothstep(p.z, 0.1, 1);
+      p.x *= 1 - 0.28 * head + 0.06 * bump(p.z * p.z, 0.5);
+      if (p.y > 0) {
+        p.y *= 0.82 + 0.3 * head;
+        p.y -= 0.16 * bump(p.x * p.x + (p.z + 0.12) ** 2, 0.18);                                   // the fovea
+        p.y -= 0.035 * Math.max(0, Math.cos(8 * Math.atan2(p.x, p.z + 0.12))) * (1 - head) * p.y;   // grooves out from it
+      } else p.y *= 0.55;
+    }).scale(0.42, 0.22, 0.5).translate(0, 0.62, 0.25),
+    // the abdomen: an egg, fullest behind the middle, tapering to the spinnerets and in to the waist, a soft ridge down the back
+    abdomenGeo: sculpt(new THREE.SphereGeometry(1, 48, 32), (p) => {
+      const tail = THREE.MathUtils.smoothstep(-p.z, 0.3, 1), waist = THREE.MathUtils.smoothstep(p.z, 0.55, 1);
+      const k = (1 - 0.3 * tail) * (1 - 0.25 * waist) * (1 + 0.06 * bump((p.z + 0.15) ** 2, 0.4));
+      p.x *= k; p.y *= k;
+      if (p.y > 0) p.y += 0.05 * bump(p.x * p.x, 0.18) * (1 - tail);
+      else p.y *= 0.82;
+    }).scale(0.48, 0.42, 0.7).translate(0, 0.72, -0.78),
   };
 }
 
@@ -1043,7 +1068,7 @@ function flyParts() {
   // a leg, hanging down and out on the +x side from its hip; fwd tilts it toward the front (+z)
   const legGeo = (fwd, sc) => {
     const a = V(0, 0, 0), b = V(0.26 * sc, -0.1, fwd * 0.08), c = V(0.38 * sc, -0.42 * sc, fwd * 0.16), d = V(0.42 * sc, -0.7 * sc, fwd * 0.28);
-    const parts = [rod(a, b, 0.05, 0.042, leg), rod(b, c, 0.04, 0.03, leg), rod(c, d, 0.026, 0.014, legDark),
+    const parts = [smoothLimb(a, b, 0.05, 0.042, leg), smoothLimb(b, c, 0.04, 0.03, leg), smoothLimb(c, d, 0.026, 0.014, legDark),
       ellipsoid(0.045, 0.045, 0.045, b, legDark, 8), ellipsoid(0.034, 0.034, 0.034, c, legDark, 8),
       ...[-1, 1].map((k) => rod(d, d.clone().add(V(k * 0.03, -0.03, 0.04)), 0.01, 0.003, legDark))];   // the claws
     for (const [p, q, n] of [[a, b, 4], [b, c, 7], [c, d, 6]]) {   // spines along each segment
@@ -1059,9 +1084,19 @@ function flyParts() {
     // the proboscis: a unit-long trunk along +z (stretched to length) and the spongy pad at its tip
     trunk: merge([rod(V(0, 0, 0), V(0, 0, 1), 0.065, 0.045, '#5a3220'), rod(V(0, 0, 0.3), V(0, 0, 0.32), 0.072, 0.072, '#7a4a2c'), rod(V(0, 0, 0.65), V(0, 0, 0.67), 0.058, 0.058, '#7a4a2c')]),
     pad: merge([ellipsoid(0.075, 0.04, 0.065, V(0, 0, 0.02), '#4a2c1c', 12), ellipsoid(0.05, 0.02, 0.045, V(0, -0.02, 0.03), '#6a3a24', 10)]),
-    thoraxGeo: new THREE.SphereGeometry(1, 36, 24).scale(0.36, 0.32, 0.42).translate(0, 0.07, 0.16),
-    abdomenGeo: new THREE.SphereGeometry(1, 36, 24).rotateX(Math.PI / 2).scale(0.32, 0.26, 0.46).translate(0, -0.02, -0.5),
-    eyeGeo: new THREE.SphereGeometry(1, 28, 20).scale(0.19, 0.25, 0.2),
+    // the thorax: the scutum humped high behind the head, narrowing to the neck, flat underneath (sculpted: the paint stays)
+    thoraxGeo: sculpt(new THREE.SphereGeometry(1, 44, 30), (p) => {
+      const neck = THREE.MathUtils.smoothstep(p.z, 0.45, 1);
+      p.x *= 1 - 0.22 * neck; p.y *= 1 - 0.18 * neck;
+      if (p.y > 0) p.y *= 1 + 0.12 * bump((p.z - 0.15) ** 2, 0.45); else p.y *= 0.8;
+    }).scale(0.36, 0.32, 0.42).translate(0, 0.07, 0.16),
+    // the abdomen: four segments, each a little fuller than the seam before it, tapering to the tip, flatter underneath
+    abdomenGeo: sculpt(new THREE.SphereGeometry(1, 44, 30).rotateX(Math.PI / 2), (p) => {
+      let k = 1 - 0.18 * THREE.MathUtils.smoothstep(-p.z, 0.55, 1);
+      for (const z of [0.45, 0.05, -0.35]) k -= 0.045 * bump((p.z - z) ** 2, 0.09);
+      p.x *= k; p.y *= k * (p.y < 0 ? 0.85 : 1);
+    }).scale(0.32, 0.26, 0.46).translate(0, -0.02, -0.5),
+    eyeGeo: sculpt(new THREE.SphereGeometry(1, 32, 22), (p) => { if (p.z < 0) p.z *= 0.72; }).scale(0.19, 0.25, 0.2),   // flatter where it hugs the head
     wingGeo: wingGeometry(1.25, 0.46, 0.55),
     legs: [[0.22, 1, 1.05], [0.08, 0, 1], [-0.08, -1, 1.1]].map(([z, fwd, sc]) => ({ z, geo: legGeo(fwd, sc) })),
   };
@@ -1223,12 +1258,16 @@ function millipedeParts() {
     g.fillStyle = '#2a0e06'; g.fillRect(0, h * 0.86, w, h * 0.14);
     for (let k = 0; k < 120; k++) { g.fillStyle = `rgba(220,230,200,${0.1 + R() * 0.2})`; g.fillRect(R() * w, R() * h * 0.75, 1, 1); }   // a dusting of specks
   });
-  const ringGeo = new THREE.SphereGeometry(1, 22, 14).rotateX(Math.PI / 2).scale(0.46, 0.42, 0.42);
+  // a ring: a barrel with a flatter belly, a keel along each side and the groove where the ring in front overlaps it
+  const ringGeo = sculpt(new THREE.SphereGeometry(1, 26, 16).rotateX(Math.PI / 2), (p) => {
+    let k = 1 + 0.1 * (1 - p.z * p.z) - 0.07 * bump((p.z - 0.55) ** 2, 0.12);
+    p.x *= k * (1 + 0.07 * bump((p.y - 0.05) ** 2, 0.2)); p.y *= k * (p.y < 0 ? 0.8 : 1);
+  }).scale(0.46, 0.42, 0.42);
   // the legs under one ring: two pairs, splayed out and down to the floor
   const leg = '#c06a2c', legTip = '#8a3a14', legs = [];
   for (const s of [-1, 1]) for (const z of [-0.07, 0.08]) {
     const a = V(s * 0.2, -0.17, z), b = V(s * 0.36, -0.2, z + 0.03), c = V(s * 0.42, -0.36, z + 0.06);
-    legs.push(rod(a, b, 0.032, 0.026, leg), rod(b, c, 0.026, 0.012, legTip));
+    legs.push(smoothLimb(a, b, 0.032, 0.026, leg, 6), smoothLimb(b, c, 0.026, 0.012, legTip, 6));
   }
   // the head: a dark glossy dome, the orange collar behind it, jaws and segmented feelers
   const head = [
@@ -1239,7 +1278,7 @@ function millipedeParts() {
   ];
   for (const s of [-1, 1]) {
     const pts = [V(s * 0.12, 0.08, 0.26), V(s * 0.22, 0.2, 0.42), V(s * 0.3, 0.24, 0.6), V(s * 0.42, 0.2, 0.74)];
-    for (let k = 0; k < pts.length - 1; k++) head.push(rod(pts[k], pts[k + 1], 0.028 - k * 0.006, 0.022 - k * 0.006, '#2a1a10'), ellipsoid(0.03, 0.03, 0.03, pts[k + 1], '#5a3a20', 8));
+    for (let k = 0; k < pts.length - 1; k++) head.push(smoothLimb(pts[k], pts[k + 1], 0.028 - k * 0.006, 0.022 - k * 0.006, '#2a1a10', 6), ellipsoid(0.03, 0.03, 0.03, pts[k + 1], '#5a3a20', 8));
   }
   // the tail: the last ring tapering to a point
   const tail = [ellipsoid(0.27, 0.25, 0.28, V(0, 0, 0), '#161a10', 16), rod(V(0, 0.02, -0.22), V(0, 0.04, -0.46), 0.08, 0.008, '#2a2416')];
@@ -1476,7 +1515,7 @@ function ladybugParts() {
   });
   const leg = (s, fwd) => {
     const a = V(0, 0, 0), b = V(s * 0.45, -0.12, fwd * 0.1), c = V(s * 0.7, -0.42, fwd * 0.18), d = V(s * 0.82, -0.52, fwd * 0.34);
-    const parts = [rod(a, b, 0.07, 0.06, '#0e0e10'), rod(b, c, 0.055, 0.04, '#141416'), rod(c, d, 0.035, 0.022, '#2a1c14'), ellipsoid(0.06, 0.06, 0.06, b, '#0e0e10', 8)];
+    const parts = [smoothLimb(a, b, 0.07, 0.06, '#0e0e10'), smoothLimb(b, c, 0.055, 0.04, '#141416'), smoothLimb(c, d, 0.035, 0.022, '#2a1c14'), ellipsoid(0.06, 0.06, 0.06, b, '#0e0e10', 8)];
     for (const k of [-1, 1]) parts.push(rod(d, d.clone().add(V(k * 0.03, -0.04, 0.05)), 0.012, 0.004, '#2a1c14'));
     for (let k = 0; k < 4; k++) { const at = b.clone().lerp(c, 0.2 + k * 0.2); parts.push(rod(at, at.clone().add(V(s * 0.04, 0.01, 0.03)), 0.008, 0.002, '#3a2a20')); }   // fine spines
     return merge(parts);
@@ -1484,8 +1523,9 @@ function ladybugParts() {
   return {
     wing, wingGeo: wingGeometry(1.7, 0.7, 0.55),
     legs: [[0.42, 1], [0.12, 0], [-0.2, -1]].map(([z, fwd]) => ({ z, geo: [leg(-1, fwd), leg(1, fwd)] })),
-    under: merge([ellipsoid(0.72, 0.32, 0.9, V(0, -0.14, -0.12), '#121214', 20), ellipsoid(0.5, 0.2, 0.4, V(0, -0.2, 0.42), '#1a1a1c', 14)]),
-    antenna: merge([rod(V(0, 0, 0), V(0.08, 0.06, 0.16), 0.022, 0.018, '#5a2a14'), rod(V(0.08, 0.06, 0.16), V(0.16, 0.1, 0.3), 0.018, 0.016, '#8a3a18'), ellipsoid(0.04, 0.035, 0.07, V(0.18, 0.11, 0.34), '#7a3214', 8)]),
+    // the belly: segment seams across it, under the shell
+    under: merge([tint(sculpt(new THREE.SphereGeometry(1, 28, 16), (p) => { if (p.y < 0) for (const z of [-0.5, -0.15, 0.2]) p.y *= 1 - 0.08 * bump((p.z - z) ** 2, 0.06); }).scale(0.72, 0.32, 0.9).translate(0, -0.14, -0.12), '#121214'), ellipsoid(0.5, 0.2, 0.4, V(0, -0.2, 0.42), '#1a1a1c', 14)]),
+    antenna: merge([smoothLimb(V(0, 0, 0), V(0.08, 0.06, 0.16), 0.022, 0.018, '#5a2a14', 6), smoothLimb(V(0.08, 0.06, 0.16), V(0.16, 0.1, 0.3), 0.018, 0.016, '#8a3a18', 6), ellipsoid(0.04, 0.035, 0.07, V(0.18, 0.11, 0.34), '#7a3214', 8)]),
   };
 }
 
