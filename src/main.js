@@ -34,7 +34,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -791,6 +791,7 @@ const MUSIC_KEY = 'jellyrun.music', SOUND_KEY = 'jellyrun.sound';
 const savedLevel = (key) => { try { const v = localStorage.getItem(key); return v in LEVELS ? v : v === 'off' ? 'off' : 'full'; } catch { return 'full'; } };
 let music = null, musicLevel = savedLevel(MUSIC_KEY), soundLevel = savedLevel(SOUND_KEY), musicOn = musicLevel !== 'off';
 setMusicLevel(musicLevel); setSoundLevel(soundLevel);
+Object.assign(warnDip, { level: LOOK.num('warning-dip', 0.71), attack: LOOK.num('warning-dip-attack', 0.03), hold: LOOK.num('warning-dip-hold', 0.15), release: LOOK.num('warning-dip-release', 0.32) });
 // Browsers hold sound until the page is first clicked, tapped or typed on: that first gesture, anywhere (the title too,
 // or the page an act change reloaded into), turns sound and music on at the saved levels.
 unlockOnGesture();
