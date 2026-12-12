@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v982 Dead bug parts thrown up under a couch seat or shelf no longer end up inside it, and a part sliding on the floor no longer climbs a lip at the foot of furniture and drops in behind it: both go back out and fall to the floor.
+
 v981 keeps each furniture piece's see-through copy for its next camera fade instead of making a new one every time.
 
 v980 Makes every dead bug's body and parts fall with gravity on to whatever is under them and fade only once they are down: a crowd of kills no longer deletes bodies still in the air, parts thrown past a table's edge fall on to the floor instead of resting on thin air, a bug killed on furniture across the room lands on that furniture, and wind-blown, burning and melting bugs (and the guts bits) drop to the floor before they shrink, char or melt. Bodies and parts thrown at a wall or the side of furniture now bounce off it and fall to the floor (and stop under a table top or couch seat they fly up into), and a tumbling body rolls flat once it lands.

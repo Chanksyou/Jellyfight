@@ -1,1 +1,0 @@
-Dead bug parts thrown up under a couch seat or shelf no longer end up inside it, and a part sliding on the floor no longer climbs a lip at the foot of furniture and drops in behind it: both go back out and fall to the floor.
