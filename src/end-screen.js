@@ -25,6 +25,7 @@ const CSS = `
   /* its labels wrap before its values do, so "The Vacuum was 4:20 away" stays one line ("Next unlock" sits on two beside the unlock's face) */
   .jf-end-dead .jf-end-right > .jf-stats { grid-template-columns: fit-content(80px) minmax(0, 1fr); }
   .jf-end-dead .jf-stats > span { white-space: normal; }
+  .jf-end-dead .jf-tiles { max-height: 100px; }
 }
 /* the beta bubble sits in the top corner: on a short screen the panel starts below it */
 @media (max-height: 520px) { .jf-modal:has(.jf-end > .jf-beta) { padding-top: max(56px, env(safe-area-inset-top)); } }
@@ -65,6 +66,18 @@ export function endStyles() {
 // the gold seal that goes before an act's "complete" heading (message puts the title in an h2 as HTML)
 export const stamp = () => `<span class="jf-stamp">${icon('check')}</span>`;
 
+// "hair-lash" -> "Hair lash": a source with no name of its own is shown in plain words
+const plain = (k) => { const t = String(k).replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const SOURCE_NAMES = { bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', touch: 'Touch' };
+
+// The three sources that dealt the most damage this act, as "Bubbles 54% · Fire 30% · Cat Toy Mouse 9%" (run.dealt)
+export function topDamage(dealt, n = 3) {
+  const all = Object.entries(dealt || {}).filter(([, v]) => v > 0), sum = all.reduce((a, [, v]) => a + v, 0);
+  if (!sum) return '';
+  return all.sort((a, b) => b[1] - a[1]).slice(0, n)
+    .map(([k, v]) => `${esc(SOURCE_NAMES[k] || TREASURES.find((t) => t.id === k)?.name || plain(k))} ${Math.round((100 * v) / sum)}%`).join(' · ');
+}
+
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 // What a run has to show for itself: its time, Level and bugs as chips, and, with `tiles`, a kit tile for each
@@ -76,7 +89,7 @@ export function dressEnd(modal, run, { tiles = true } = {}) {
   const left = div('jf-end-left'), body = div('jf-end-body');
   left.append(...panel.querySelectorAll(':scope > .ui-header, :scope > .sub, :scope > .jf-hint'));
   const chips = div('jf-chips', `<span class="ui-chip">${icon('clock')} ${clock(run.t)}</span><span class="ui-chip">${icon('star')} Level ${run.level}</span><span class="ui-chip">${run.kills.toLocaleString()} bugs</span>`);
-  // a death has no Treasures to show: its chips go under the numbers, so the hint keeps the left column's room
+  // a death's chips go under the numbers, so the hint and the Treasures keep the left column's room
   const dead = panel.classList.contains('jf-end-dead'), right = div('jf-end-right');
   right.append(...panel.querySelectorAll(':scope > .jf-stats'));
   (dead ? right : left).append(chips);

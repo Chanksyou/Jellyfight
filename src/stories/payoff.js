@@ -391,6 +391,24 @@ phone('death-screen-fits-a-phone-and-reads-on-the-sand', {
   },
 });
 
+story('payoff/death-names-the-killer-damage-and-treasures', {
+  about: 'The death screen says what dried the jelly out (the unit that landed the last hit, by its name), the three sources that dealt the most damage this act as shares, and still shows the Treasures taken.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G();
+    run.owned.add(TREASURES[0].id);
+    run.killedBy = { unit: 'mosquito', source: 'bite' };
+    run.dealt = { bubble: 60, fire: 30, [TREASURES[0].id]: 8, tiny: 2 };
+    run.phase = 'dead'; run.driedOut.begin();
+    run.endRun('You dried out', 'dead', 'Try again');
+    const text = document.querySelector('.jf-end-right')?.innerText.replace(/\s+/g, ' ') || '';
+    const by = /Dried out by\s*Mosquito/.test(text), top = text.includes('Bubbles 60% · Fire 30% · ' + TREASURES[0].name + ' 8%') && !text.includes('Tiny');
+    const tiles = document.querySelectorAll('.jf-end-left .jf-tile').length === 1;
+    run.ui.close(); run.start();
+    return ok(by && top && tiles, { by, top, tiles, text: text.slice(0, 240) });
+  },
+});
+
 story('payoff/win-panel-shows-the-run', {
   about: 'The win screen is a kit panel beside the jelly up close: a trophy icon (no emoji) and "You won!", the run\'s time, Level, bugs and Treasures, and a gold Continue that comes after a moment and brings up the score.',
   setup() { fresh({ elites: false }); },

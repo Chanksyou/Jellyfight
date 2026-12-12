@@ -53,7 +53,7 @@ import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy
 import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
-import { endStyles, stamp, dressEnd } from './end-screen.js';
+import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
 import { loadLayout } from './layout.js';
@@ -2722,6 +2722,7 @@ export class Run {
     const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));
     // a death in act 1 or 2: one random hint for doing better next run (first-run.js)
     const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.stage.id <= 2 ? deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
+    const killer = dead ? this.killerName() : '', top = topDamage(this.dealt);
     const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(esc).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
     let last = null;
@@ -2736,6 +2737,7 @@ export class Run {
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
         ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
         ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`], ...firstClear]),
+        ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>`]] : []), ...(top ? [['Most damage', `<small>${top}</small>`]] : []),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
       if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
@@ -2771,7 +2773,7 @@ export class Run {
       // a death's numbers wait for the jelly to finish drying out behind it (dried-out.js)
       const settle = dead && this.driedOut.active && !this.driedOut.reduced ? Math.max(0, LOOK.num('death-dry-time', 0.8) - this.driedOut.t) * 1000 : 0;
       this.ui.message(title, result?.why === 'sending' ? 'Sending your score…' : sub, rows, buttons, dead ? 'jf-end jf-end-dead' : 'jf-end', hint, settle);
-      dressEnd(this.ui.modal, this, { tiles: !dead });   // time, Level and bugs; the Treasures taken (not on a death)
+      dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
     };
     show(null);
     // the game's own site keeps a board for each jelly type: read this run's, and offer Submit score only if it makes that one
@@ -2843,6 +2845,13 @@ export class Run {
   }
 
   // How near a death came to beating the act: the boss's time still to come, or its Health left
+  // what finished the jelly, named for the death screen (killedBy: the unit that hit, else the hit's own source)
+  killerName() {
+    const k = this.killedBy;
+    if (!k) return '';
+    const plain = (t) => { const w = String(t).replace(/[-_]+/g, ' ').trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
+    return CONTENT.enemies[k.unit]?.name || ELITE_NAMES[k.unit] || CONTENT.bosses[k.unit]?.name || plain(k.unit || k.source);
+  }
   howClose() {
     const name = this.stage.stageDoor ? 'The stage door' : this.stage.boss.name, B = this.boss;   // a two-scene act's room: the door is what's coming
     if (B && !this.bossWon) return `${name} had ${Math.max(1, Math.round((100 * Math.max(0, B.hp)) / B.maxHp))}% Health left`;
