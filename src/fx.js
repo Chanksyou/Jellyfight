@@ -20,6 +20,8 @@ const NUMBER_ACCENTS = { fire: '· ˙', ice: '◇ ·', lightning: 'ϟ', acid: '�
 // write a style only when it differs from what this number last wrote there (nothing else writes these)
 const styleOnce = (n, el, prop, value) => { const k = el === n.el ? prop : (el === n.flare ? 'f-' : 'a-') + prop; if (n.wrote[k] !== value) el.style[prop] = n.wrote[k] = value; };
 
+const _chunkAt = new THREE.Vector3();   // where a touching-down bit looks for the ground
+
 export class Fx {
   constructor(scene, camera, { showcase = false } = {}) {
     this.scene = scene;
@@ -37,6 +39,7 @@ export class Fx {
     // there; in play it stays false and an effect keeps today's budget: no added draws, lights or programs.
     this.showcase = showcase;
     this.low = () => false;   // Low graphics (main.js sets it): effects drop their trails, sparks and motes
+    this.ground = null;       // (p) => the floor or furniture top under p, or null (main.js: World.groundBelow): where falling remains land
     this.numberLook = {
       cap: LOOK.num('number-cap', 40), group: LOOK.num('number-tick-window', 0.6),
       hitWindow: LOOK.num('number-hit-window', 0.3),
@@ -68,7 +71,7 @@ export class Fx {
       } else if (!this.low() && mode !== 'flutter') {
         this.splat(pos, color || '#4a3c30', Math.max(0.008, r * 0.8), 'dust');
       }
-    });
+    }, (p) => this.ground?.(p) ?? null);
     this.fireAshMat = new THREE.MeshBasicMaterial({ color: LOOK.color('fire-ash', '#382b28') });
     this.deaths.ashMat = this.fireAshMat;
     this.chunkGeo = new THREE.TetrahedronGeometry(1, 0);
@@ -229,6 +232,7 @@ export class Fx {
       c.alive = true;
       c.t = 0;
       c.life = 0.7 + Math.random() * 0.4;
+      c.down = false;
       c.floor = floorY ?? pos.y - 0.03;
       c.m.visible = true;
       c.m.position.copy(pos);
@@ -386,7 +390,9 @@ export class Fx {
       o.userData.fireMat = o.userData.mat || o.material;
       o.material = this.fireAshMat;
     });
-    this.fireCorpses.push({ root, t: 0, r, y: root.position.y, floor: floor ?? root.position.y, scale: root.scale.clone(), rotation: root.rotation.z });
+    const y = root.position.y, under = floor ?? y;
+    this.fireCorpses.push({ root, t: 0, r, y, floor: under, scale: root.scale.clone(), rotation: root.rotation.z,
+      down: Math.sqrt(2 * Math.max(0, y - under) / LOOK.num('death-fall-gravity', 1.85)) });   // when a flyer reaches the floor: it chars and crumbles only from then
   }
 
   freeFireCorpse(c) {
@@ -408,7 +414,7 @@ export class Fx {
     this.numberClock += dt;
     for (let i = this.fireCorpses.length - 1; i >= 0; i--) {
       const c = this.fireCorpses[i]; c.t += dt;
-      const k = Math.min(1, c.t / 0.95);
+      const k = Math.min(1, Math.max(0, c.t - c.down) / 0.95);
       const hop = k < 0.34 ? Math.sin((k / 0.34) * Math.PI) * c.r * 1.9 : 0;
       c.root.position.y = Math.max(c.floor, c.y - 0.5 * LOOK.num('death-fall-gravity', 1.85) * c.t * c.t) + hop;   // a flyer falls to the floor as it chars
       const crumble = k < 0.76 ? 1 : Math.max(0.001, 1 - ((k - 0.76) / 0.24) ** 2);
@@ -421,13 +427,18 @@ export class Fx {
     for (const c of this.chunks) {
       if (!c.alive) continue;
       c.t += dt;
-      if (c.t > c.life) { c.alive = false; c.m.visible = false; continue; }
+      if (c.t > c.life && (c.down || c.t > 3)) { c.alive = false; c.m.visible = false; continue; }   // a bit fades only once it is down
       c.v.y -= 1.4 * dt;
       c.m.position.addScaledVector(c.v, dt);
+      if (c.m.position.y < c.floor && !c.down) {   // touching down: past a table's edge it falls on to the floor below
+        const under = this.ground?.(_chunkAt.copy(c.m.position).setY(c.floor + 0.005));
+        if (under != null && under < c.floor - 0.003) c.floor = under;
+        else { c.down = true; c.life = Math.max(c.life, c.t + 0.25); }
+      }
       if (c.m.position.y < c.floor) { c.m.position.y = c.floor; c.v.y = -c.v.y * 0.35; c.v.x *= 0.6; c.v.z *= 0.6; c.spin *= 0.5; }
       c.m.rotation.x += c.spin * dt;
       c.m.rotation.z += c.spin * 0.7 * dt;
-      c.m.userData.opacity = Math.min(1, (c.life - c.t) * 4);
+      c.m.userData.opacity = c.down ? Math.min(1, (c.life - c.t) * 4) : 1;
     }
     for (const r of this.rings) {
       if (!r.alive) continue;

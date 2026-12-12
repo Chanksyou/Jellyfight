@@ -459,6 +459,8 @@
   --death-body-cap-low: 6;
   --death-part-cap: 36;
   --death-part-cap-low: 14;
+  --death-body-most: 24;         /* bodies at most while a crowd is still falling: past the cap only resting ones go, so none vanishes in the air */
+  --death-ground-step: 0.02;     /* m a falling body or part moves sideways before the ground under it is looked up again (past a table's edge it falls on) */
   --death-body-life: 1.8;
   --death-settle-time: 0.95;
   --death-fade-time: 0.25;

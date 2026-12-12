@@ -11,6 +11,7 @@ const BVH_OPTIONS = { indirect: true };
 const CELL = 0.5; // metres: broad phase only; the triangle sweep still decides contact
 // a hit record to hand to World.cast as `out` (make it once, outside the frame loop)
 export const hitSpot = () => ({ distance: 0, point: new THREE.Vector3(), normal: new THREE.Vector3(), mesh: null });
+const GROUND_DOWN = new THREE.Vector3(0, -1, 0);
 
 // Raycast-based collision against the apartment meshes. Rays use each mesh's
 // current transform, so things that move (doors, the cat) still collide.
@@ -73,6 +74,8 @@ export class World {
     this.nearbySpheres = this.spheres;
     this._focus = new THREE.Vector3(Infinity, 0, 0);
     this._focusAge = 0;
+    this._focusR = 1.6;
+    this._groundO = new THREE.Vector3(); this._groundEnd = new THREE.Vector3(); this._groundHit = hitSpot();   // groundBelow's scratch
     checkBvhLayout(this);
   }
 
@@ -108,6 +111,7 @@ export class World {
     this._focusAge += dt;
     if (this._focus.distanceToSquared(center) < 0.04 && this._focusAge < 0.25) return;
     this._focus.copy(center);
+    this._focusR = radius;
     this._focusAge = 0;
     if (this.nearby === this.colliders) { this.nearby = []; this.nearbySpheres = []; }   // (they start as the whole list: never clear that)
     this.nearby.length = 0;
@@ -203,6 +207,17 @@ export class World {
       if (visibleChain(h.object)) return { distance: h.distance, point: h.point, normal: h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null };
     }
     return null;
+  }
+
+  // The height of the floor or furniture top under p (looking `reach` down from p), or null: where something
+  // falling there lands. Near the jelly it reads the nearby list and allocates nothing; a ray reaching outside
+  // that list (a bug dying across the room) checks every collider, so it lands on the table it was over
+  groundBelow(p, reach = 3) {
+    const o = this._groundO.copy(p), h = this.cast(o, GROUND_DOWN, reach, null, false, this._groundHit);
+    if (this.nearby === this.colliders) return h ? h.point.y : null;
+    const R2 = (this._focusR - 1e-3) ** 2, f = this._focus;
+    if (o.distanceToSquared(f) < R2 && (h ? h.point : this._groundEnd.copy(o).setY(o.y - reach)).distanceToSquared(f) < R2) return h ? h.point.y : null;   // the whole ray lies in the nearby sphere: nothing it could hit was left out
+    return this.castAll(o, GROUND_DOWN, reach)?.point.y ?? null;
   }
 
   // Nearest hit along a ray, or null. Returned normal is in world space.
