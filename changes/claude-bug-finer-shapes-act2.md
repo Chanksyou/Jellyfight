@@ -1,1 +1,0 @@
-act 2's bugs take finer shapes: the House spider's pear-shaped carapace and egg-shaped abdomen, the House fly's humped thorax and segmented abdomen, the Giant millipede's barrel rings with their seams, and smoother jointed legs on all four (Ladybug too); same sizes, colours and moves.

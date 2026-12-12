@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v985 act 2's bugs take finer shapes: the House spider's pear-shaped carapace and egg-shaped abdomen, the House fly's humped thorax and segmented abdomen, the Giant millipede's barrel rings with their seams, and smoother jointed legs on all four (Ladybug too); same sizes, colours and moves.
+
+v984 bugs glow less on their own (every bug's glow at 60%), for a more natural look in the dark room; they are a little harder to spot.
+
+v983 bugs lose their cartoon eyes and show only their real compound eyes (the Cockroach and Monarch butterfly get small dark ones), which swell as a bug winds up to attack; the Hair tangle, Elites and Bosses keep theirs.
+
 v982 Dead bug parts thrown up under a couch seat or shelf no longer end up inside it, and a part sliding on the floor no longer climbs a lip at the foot of furniture and drops in behind it: both go back out and fall to the floor.
 
 v981 keeps each furniture piece's see-through copy for its next camera fade instead of making a new one every time.
