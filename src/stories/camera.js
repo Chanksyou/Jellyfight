@@ -264,10 +264,10 @@ for(const [ending,onPhone] of [['victory',false],['death',false],['restart',fals
   play(){const {APT,tpc,run,world}=G(),parts=[];APT.scene.traverse(m=>{if(m.isMesh&&m.userData.noCameraFade)parts.push(m);});
     const before=parts.map(m=>({material:m.material,visible:m.visible,collides:world.colliders.includes(m)})),programs=APT.renderer.info.programs.length;
     startVacuum('charge');step(60);const missed=parts.filter(m=>!tpc.keep.has(m)||![].concat(m.material).every(mat=>mat.transparent&&mat.opacity<=.16));
-    G().batcher.sync();G().GAME.compile();const newShaders=APT.renderer.info.programs.length-programs;
+    G().batcher.sync();G().GAME.compile();const newShaders=APT.renderer.info.programs.length-programs;   // (none built; one fewer when an earlier story's kept fade copy gave way to the kitchen's)
     if(ending==='victory')run.onBossDead({impact:false});else if(ending==='death')run.die();else fresh({elites:false});
     const restored=parts.every((m,i)=>m.material===before[i].material&&m.visible===before[i].visible&&world.colliders.includes(m)===before[i].collides&&!tpc.keep.has(m));
-    return ok(parts.length>0&&!missed.length&&restored&&newShaders===0,{parts:parts.length,missed:missed.slice(0,6).map(m=>m.name),restored,newShaders});},
+    return ok(parts.length>0&&!missed.length&&restored&&newShaders<=0,{parts:parts.length,missed:missed.slice(0,6).map(m=>m.name),restored,newShaders});},
 });
 
 // --- the walls, floors and ceilings (userData.structural: tools/exporter.js) never fade, and the camera keeps inside them

@@ -214,10 +214,15 @@ export class ThirdPersonCamera {
     // a piece fades again and again as the jelly moves: its copies from last time, unless its material changed
     let was = this._see.get(m);
     this._see.delete(m);
-    if (was?.mats === mats) [].concat(was.see).forEach((c, i) => refresh(c, [].concat(mats)[i]));
-    else {
+    if (was?.mats === mats) {
+      [].concat(was.see).forEach((c, i) => refresh(c, [].concat(mats)[i]));
+      for (let i = 0; i < was.rolls; i++) Math.random();   // the rolls making them took (three's uuids), so a seeded run plays on as before
+    } else {
       if (was) for (const c of [].concat(was.see)) c.dispose();
-      was = { mats, see: Array.isArray(mats) ? mats.map(faded) : faded(mats) };
+      const real = Math.random; let n = 0;
+      Math.random = () => (n++, real());
+      try { was = { mats, see: Array.isArray(mats) ? mats.map(faded) : faded(mats) }; } finally { Math.random = real; }
+      was.rolls = n;
     }
     this._see.set(m, was);
     for (const [o, w] of this._see) {
