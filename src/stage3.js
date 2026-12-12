@@ -72,6 +72,10 @@ export const STAGE3 = {
   walls: [
     // a safety floor just under the real one
     { min: [-1.95, -0.05, 8.0], max: [1.65, 0, 11.25] },
+    // under the bed, from the floor to the top of its slats, out to the inner faces of the frame's rails (set-dressing.js
+    // buildBed): the jelly walked in under the rails and got up among the slats, where six layers of bed hid it from the
+    // camera. Under the rails stays open: a bug stands there to climb the bed's side (bug-climb.js links)
+    { min: [-0.929, 0, 9.077], max: [0.643, 0.29, 11.209] },
   ],
 
   // Floor vents: step on one and the air blows you up in an arc that lands on `land` (`over`, if given, is the
