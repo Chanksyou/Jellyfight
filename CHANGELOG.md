@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v992 turns sound and music on at the first click, tap or key anywhere on the page, so the title's music plays without pressing Play or touching Settings.
+
 v991 gives each Elite a wake-up sound, each boss its own warnings and finale, and the jelly different landings on wood, tile and fabric. The mix leaves room for danger, including the direction of a lock from off screen.
 
 v990 bugs of the same kind now differ very slightly in shade (a few percent lighter or darker, a touch warmer or cooler); same draws, same speed.
