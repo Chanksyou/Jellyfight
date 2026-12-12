@@ -1,1 +1,0 @@
-adds Settings choices: Sound and Music each take Off, Low, Medium or Full (your old On is Full, and Sound is now remembered), Camera speed (Slow, Normal, Fast), Invert Y, and a Reduce effects row (Auto follows your device, On always calms shakes and flashes).

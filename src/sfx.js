@@ -428,6 +428,19 @@ function tremolo(t, end, rate, depth) {
   return { out, lfo };
 }
 
+// Damage events are synchronous. Fold ordinary deaths from one update into a single cue
+// before the next paint, without delaying individual kills to wait for a second one.
+let pendingKills = 0;
+export function queueKill(big) {
+  if (hush || ++pendingKills > 1) return;
+  queueMicrotask(() => {
+    const count = pendingKills;
+    pendingKills = 0;
+    if (count > 1) sfx.multiKill();
+    else sfx.kill(big ? 1.6 : 1);
+  });
+}
+
 export const sfx = {
   gadgetBubble(kind){
     if(!ready()||!gap('gadgetBubble-'+kind,100))return;const j=jitter(.08);
@@ -828,6 +841,17 @@ export const sfx = {
   // Thimble soaking part of a hit: a small silver tink
   thimbleTink() { if (!ready() || !gap('thimbleTink', 80)) return; tone('sine', 3200, 2900, 0.12, 0.04); tone('sine', 4800, 4600, 0.08, 0.02, 0.012); },
   // a critical hit: a bright metallic shing over the thud, a falling glint after it
+  heavyHit() {
+    if (!ready() || !gap('heavyHit', 45)) return;
+    if (sample('heavy-hit', EVERYDAY)) return;
+    tone('triangle', 310 * jitter(), 80, 0.12, 0.15);
+    noise(750, 1, 0.06, 0.08, 'lowpass');
+  },
+  multiKill() {
+    if (!ready() || !gap('multiKill', 150)) return;
+    if (sample('multikill', { max: 1 })) return;
+    for (let i = 0; i < 4; i++) tone('sine', 250 + i * 90, 590 + i * 150, 0.09, 0.09, i * 0.055);
+  },
   crit() {
     if (!ready() || !gap('crit', 60)) return;
     if (sample('crit')) return;

@@ -61,6 +61,7 @@ import './stories/sound.js';
 import './stories/elite-sounds-act1.js';
 import './stories/elite-sounds-act2.js';
 import './stories/damage-numbers.js';
+import './stories/shot-cue.js';
 import './stories/death-remains.js';
 import './stories/hud-health.js';
 import './stories/wind.js';

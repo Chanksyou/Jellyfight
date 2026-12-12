@@ -1689,7 +1689,7 @@ story('engine/baked-light-lights-the-furniture', {
   async play() {
     const { gfx, APT, GAME, tpc } = G(), { camera } = APT, gl = APT.renderer.getContext(), px = new Uint8Array(4);
     if (!BAKED_LIGHT.meta?.grid) return ok(false, { grid: false });
-    tpc.pitch = 0.42; tpc.distance = 1.1; step(2);
+    stub(tpc, 'pitch', 0.42); stub(tpc, 'distance', 1.1); step(2);
     // a pixel that shows a solid, lit piece of furniture: rays from the camera across the screen
     const ray = new THREE.Raycaster(), solids = [];
     ray.layers.enableAll();

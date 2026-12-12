@@ -3,15 +3,18 @@
 import * as THREE from 'three';
 import { bus } from './events.js';
 import { juice } from './juice.js';
-import { sfx } from './sfx.js';
+import { sfx, queueKill } from './sfx.js';
 import { GUTS } from './enemies.js';
 import { LOOK } from './look.js';
 
 let PRINT = null;   // the Prism kill's print of light (GlowPoints keep the colour object, so one shared)
 
 export function wireFeedback(fx, isBurning = () => false) {
-  bus.on('enemy_hit', ({ targetId, amount, color, pos, sound, feedback }) => {
-    if (sound !== 'fire' && sound !== 'fireball' && sound !== 'wind-collision') sfx.hit();
+  bus.on('enemy_hit', ({ targetId, amount, color, pos, sound, feedback, lethal, heavy }) => {
+    if (!lethal && !feedback?.crit && sound !== 'fire' && sound !== 'fireball' && sound !== 'wind-collision') {
+      if (heavy && !feedback?.soft && !feedback?.tick && !feedback?.dot) sfx.heavyHit();
+      else sfx.hit();
+    }
     fx.number(pos, amount, color, 14, { targetId, ...feedback });
   });
 
@@ -113,7 +116,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight,
       fx.splat(pos.clone().setY(floor), LOOK.color('splat', '#9fd8ff'), r * 1.6, 'splash');
       sfx.deathPop(big);
     } else {
-      sfx.kill(big ? 1.6 : 1);
+      queueKill(big);
     }
     if (hasBody && fx.deaths.list.at(-1)?.fragments?.length) {
       sfx.partClatter(fx.deaths.list.at(-1).fragments.length);

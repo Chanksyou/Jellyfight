@@ -642,9 +642,11 @@ export class Enemies {
     // (a soft hit, a Treasure's steady sting: no white flash, so a crowd under it doesn't strobe; a short glow in the hit's colour round the bug instead)
     if (feedback.soft) this.fx.glow.emit(this.center(e, SOFT_AT), SOFT[color] ||= new THREE.Color(color), (e.r || 0.03) * 2, (e.r || 0.03) * 2.6, LOOK.num('soft-hit-life', 0.14), LOOK.num('soft-hit-glow', 0.3));
     else if (!(e.flashCd > 0)) { e.flashT = LOOK.num('hit-flash', 0.07); e.flashCd = LOOK.num('hit-flash-gap', 0.2); }
-    bus.emit('enemy_hit', { targetId: e.id, amount, color, pos: this.center(e), sound, feedback });
     const X = this.mods?.execute;
-    if (X && e.hp > 0 && e.hp < e.maxHp * X.under) { this.sliced(e); e.hp = 0; }   // execute (Pizza Cutter)
+    const execute = X && e.hp > 0 && e.hp < e.maxHp * X.under;
+    bus.emit('enemy_hit', { targetId: e.id, amount, color, pos: this.center(e), sound, feedback,
+      lethal: e.hp <= 0 || !!execute, heavy: e.maxHp > 0 && amount >= e.maxHp / 3 });
+    if (execute) { this.sliced(e); e.hp = 0; }   // execute (Pizza Cutter)
     if (e.hp <= 0) this.kill(e);
   }
 
