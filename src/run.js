@@ -1875,6 +1875,10 @@ export class Run {
 
   // All the XP still on the floor (or on its way) is yours now; end-sweep (Lint Roller) adds its bonus to it and shows the sweep.
   // Returns the XP gained
+  // The night ends: XP still on the floor is lost, unless end-sweep (Lint Roller) gathers it
+  endNightXp() {
+    if (this.mods.endSweep) this.sweepXp(); else this.xpDrops.clear();
+  }
   sweepXp() {
     const left = this.xpDrops.list.reduce((n, d) => n + d.value, 0);
     this.xpDrops.clear();
@@ -2522,7 +2526,7 @@ export class Run {
   openStageDoor() {
     if (this.doorOpen || this.doorWarming) return;
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
-    if (this.mods.endSweep) this.sweepXp();
+    this.endNightXp();
     this.collectAll = true;
     this.doorWarming = true;
     if (!this.dress.door()) this.showStageDoor();   // the dressing's few beats of TV flare first, if the stage has it
@@ -2556,14 +2560,12 @@ export class Run {
     this.liftT = 0;
     if (this.duration) this.hud.toast(`⏰ Time's up! ${this.stage.boss.name} is coming…`, 2400);
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
-    if (this.mods.endSweep) this.sweepXp();
-    this.xpDrops.magnetAll = true;
+    this.endNightXp();
   }
 
   updateBossIntro(dt) {
     this.liftT += dt;
     const P = this.player;
-    this.xpDrops.magnetAll = true;
     if (this.liftT < 1.4) {
       P.position.y += dt * 0.1;
       P.syncMesh();
