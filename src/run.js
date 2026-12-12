@@ -54,6 +54,7 @@ import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
 import { icon } from './icons.js';
 import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
+import { shareCard } from './share-card.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
 import { loadLayout } from './layout.js';
@@ -2766,6 +2767,14 @@ export class Run {
       if (!dead) buttons.push(tryAgain);
       if (B) buttons.push({ label: `${icon('trophy')} Leaderboard`, onClick: () => this.showBoard(() => { typed = B.mine?.name || typed; show(result); }, entry.jelly, !!deep) });
       buttons.push({ label: `${icon('medal')} Achievements`, onClick: () => this.showAchievements(() => { typed = B?.mine?.name || savedName() || typed; show(result); }) });
+      // Share: a picture of how the run ended, made on this tap only; if it fails, the screen comes back as it was
+      if (!this.dev) buttons.push({ label: `${icon('share')} Share`, onClick: () => {
+        if (this.sharing) return show(last);   // a second tap while the first is still being made
+        this.sharing = true;
+        const card = { score: shown, time: this.t, won, jelly: CONTENT.jellies[this.jelly]?.name || '', line: won ? 'Survived until dawn' : killer ? `Dried out by ${killer}` : 'Dried out', face: null };
+        try { card.face = this.shareFace?.(this.playerLook?.() || {}) || null; } catch {}
+        shareCard(card).catch(() => {}).finally(() => { this.sharing = false; if (this.endView === 'summary') show(last); });
+      } });
       if (this.onMainMenu) buttons.push({ label: `${icon('home')} Main menu`, onClick: () => this.onMainMenu() });
       // the beta bubble: only the game's own site keeps feedback (leaderboard.js feedback)
       if (B?.web) buttons.push({ label: 'Jelly Run is still in beta! Tap to bloop us your thoughts', corner: true, onClick: () => this.showFeedback(() => show(last), entry) });

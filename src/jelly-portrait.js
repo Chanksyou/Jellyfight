@@ -7,11 +7,11 @@ import * as THREE from 'three';
 import { buildCharacter, normalizeLook } from './character.js';
 import { LOOK } from './look.js';
 
-const SIZE = LOOK.num('portrait-resolution', 256);
+const SIZE0 = LOOK.num('portrait-resolution', 256);
 const cache = new Map();
 let kit = null;
 // the scene, camera, lights and target, made the first time a portrait is asked for
-function setup() {
+function setup(SIZE = SIZE0) {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#b4dfed', '#254156', 2.2));
   const key = new THREE.DirectionalLight('#b8e8f0', 2.5); key.position.set(-1, 2, 1.5);
@@ -56,13 +56,16 @@ function stand(look, turn, room) {
 // it round); null if it can't be drawn. `turn` is how far round it is (radians; the pick screen draws
 // a few turns of the same jelly and fades between them), `room` how much further back the camera
 // stands (the pick screen leaves room round the jelly for its element: pick-aura.js)
-export function jellyPortrait(renderer, look, { turn = 0, room = 1 } = {}) {
-  const id = JSON.stringify([normalizeLook(look), turn, room]);
-  if (cache.has(id)) return cache.get(id);
+// `size` (px) draws a bigger one, once, with a kit of its own that is freed after (the share card: share-card.js; never cached)
+export function jellyPortrait(renderer, look, { turn = 0, room = 1, size = SIZE0 } = {}) {
+  const SIZE = size, own = size !== SIZE0, id = JSON.stringify([normalizeLook(look), turn, room]);
+  if (!own && cache.has(id)) return cache.get(id);
   let url = null;
+  const saved = kit;
   try {
-    kit ||= setup();
-    const { scene, camera, target, canvas, ctx, pixels, image } = kit;
+    const k = own ? setup(SIZE) : (kit ||= setup());
+    if (own) kit = k;
+    const { scene, camera, target, canvas, ctx, pixels, image } = k;
     const avatar = stand(look, turn, room);
     const was = renderer.getRenderTarget(), clear = renderer.getClearAlpha(), color = renderer.getClearColor(new THREE.Color());
     // the menu's deep water behind it (linear here: it's encoded back on the way out)
@@ -80,7 +83,8 @@ export function jellyPortrait(renderer, look, { turn = 0, room = 1 } = {}) {
     ctx.putImageData(image, 0, 0);
     url = canvas.toDataURL('image/png');
   } catch { url = null; }
-  cache.set(id, url);
+  if (own && kit !== saved) { kit.target.dispose(); kit = saved; }
+  if (!own) cache.set(id, url);
   return url;
 }
 
