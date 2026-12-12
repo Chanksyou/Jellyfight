@@ -367,6 +367,7 @@
   --treasure-twinCherries: #ff5c8a;  /* Twin Cherries: the two cherries over the jelly and its "×2" */
   --treasure-twinCherries-stem: #9dff8a;   /* their stem */
   --treasure-twinCherries-size: 0.35;   /* a cherry's size, x the jelly's height */
+  --treasure-lintRoller: #ffd25a;   /* Lint Roller: the end-of-act sweep glow and its "+N XP" */
   --treasure-pocketWatch: #ffd978;   /* Pocket Watch: the gold clock hand that sweeps when a timed Treasure fires early */
   --treasure-pocketWatch-gap: 0.14;  /* Pocket Watch: s the hand shows; also the least s between sweeps */
   --treasure-humidifier: #ccf4ff;    /* Humidifier: the cool mist puff while healing */
