@@ -75,8 +75,10 @@ story('sound/boss-warning-dips-the-music-a-little', {
     S.sfx.vacSpin(3);
     const deeper = ramps.filter(([v]) => v < S.warnDip.level).length;
     const long = ramps.filter(([v, t]) => v === 1 && t > 1).length;
+    ramps.length = 0; S.sfx.bossWind();                    // a pack's wind-up (bossWind) takes the same dip
+    const wind = ramps.some(([v]) => v === S.warnDip.level);
     await ctx?.close();
-    return ok(!coin && !!dip && long === 0 && deeper === 0 && S.warnDip.level >= 0.56 && S.warnDip.level < 0.77, { coin, dip, long, deeper, level: S.warnDip.level });
+    return ok(wind && !coin && !!dip && long === 0 && deeper === 0 && S.warnDip.level >= 0.56 && S.warnDip.level < 0.77, { wind, coin, dip, long, deeper, level: S.warnDip.level });
   },
 });
 

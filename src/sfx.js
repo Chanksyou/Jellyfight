@@ -243,7 +243,7 @@ export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicB
 // Leave user volume settings alone. Only music and non-urgent recordings dip.
 let backing, musicBed, xpBed, recoverAt = 0;
 function newMusicBus(c) {
-  recoverAt = 0;
+  recoverAt = 0; warnEnd = 0;
   backing = c.createGain(); backing.connect(sfxBus);
   xpBed = c.createGain();
   const soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 3600; soft.gain.value = -2;
@@ -531,7 +531,7 @@ export const sfx = {
   },
   bossWind() {
     if (!ready()) return;
-    makeRoom(0.88);
+    makeRoom(0.88); warnRoom();   // (the pack's wind-up: the music takes the Warning dip, the backing keeps its own)
     if (sample('boss-windup', { urgent: true, max: 1 })) return;
     tone('triangle', 110, 330, 0.45, 0.06);
   },
