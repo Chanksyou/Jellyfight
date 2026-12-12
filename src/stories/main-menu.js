@@ -520,3 +520,21 @@ story('menu/trophies-career-totals', {
     } finally { back(); bestWas === null ? localStorage.removeItem(BEST_KEY) : localStorage.setItem(BEST_KEY, bestWas); }
   },
 });
+
+story('menu/settings-credits', {
+  about: 'Settings has a Credits button: the sheet names who made the game, the music and sound sources, the fonts and the libraries, every Freesound author the audio record credits, and closes again.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { mainMenu: menu } = G(), over = menu.overlay, sheet = over.querySelector('.menu-credits');
+    menu.show(); over.hidden = false;
+    over.querySelector('[data-act="settings"]').click();
+    over.querySelector('.menu-settings [data-act="credits"]').click();
+    const opened = !sheet.hidden && over.querySelector('.menu-settings').hidden, text = sheet.textContent;
+    const record = await (await fetch('assets/audio/credits.json')).text();
+    const authors = ['AGFX', 'Angel_Perez_Grandi', 'Benboncan', 'dheming', 'Dynamicell', 'HerbertBoland', 'InspectorJ'];
+    const missing = authors.filter((a) => !text.includes(a) || !record.includes(a));
+    const names = ['Chan', 'Soundza', 'Inter', 'Fredoka', 'three.js', 'n8ao', 'three-mesh-bvh'].filter((n) => !text.includes(n));
+    over.querySelector('.menu-credits [data-act="sheet-close"]').click();
+    return ok(opened && !missing.length && !names.length && sheet.hidden, { opened, missing, names });
+  },
+});

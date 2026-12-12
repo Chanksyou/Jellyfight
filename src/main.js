@@ -64,6 +64,7 @@ import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
 import { CloudSave, showCode, keepStorage } from './cloud-save.js';
 import { price, feats } from './cosmetics.js';
+import { creditsHtml } from './credits.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
 import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
@@ -240,6 +241,9 @@ ui.innerHTML = `
   #g-over .career { display: grid; grid-template-columns: 1fr auto; gap: var(--ui-space-1) var(--ui-space-3); margin: var(--ui-space-3) 0 0; font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
   #g-over .career dt { color: var(--ui-ink-dim); }
   #g-over .career dd { margin: 0; text-align: right; }
+  #g-over .credits { margin: var(--ui-space-3) 0 0; font: 500 var(--ui-size-label)/1.4 var(--ui-font-text); }
+  #g-over .credits dt { margin-top: var(--ui-space-3); font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink-dim); }
+  #g-over .credits dd { margin: var(--ui-space-1) 0 0; }
   #g-over .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); justify-content: center; align-items: center; margin-top: var(--ui-space-3); }
   /* dev tools: one Dev button; the password opens the rest */
   #g-over .dev-lock, #g-over .dev-btn, #g-over #g-fps { display: none; }
@@ -317,10 +321,15 @@ ui.innerHTML = `
   </div>
   <button class="ui-btn" data-act="install" hidden>${icon('install')}Install app</button>
   <div class="row dev-lock"><input type="password" name="dev-pass" placeholder="Dev password" autocomplete="off"><button class="ui-btn" data-act="dev-unlock">Unlock</button></div>
+  <div class="row"><button class="ui-btn ui-btn--ghost" data-act="credits">Credits</button></div>
   <div class="row"><button class="ui-btn ui-btn--ghost dev-btn" data-act="dev">${icon('lock')}Dev</button></div>
   <p class="set-ver">Version ${BUILD.replace(/^v/, '')}<span id="g-fps"></span></p>
 </section>
 ${devSheetHtml(icon)}
+<section class="ui-sheet menu-credits" role="dialog" aria-modal="true" aria-label="Credits" hidden>
+  <div class="ui-header"><h2>Credits</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
+  <dl class="credits">${creditsHtml()}</dl>
+</section>
 <section class="ui-sheet menu-trophies" role="dialog" aria-modal="true" aria-label="Trophies" hidden>
   <div class="ui-header"><h2>Trophies</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
   <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
@@ -1135,7 +1144,7 @@ async function restoreCloud() {
   catch (e) { showCloud(e.message + '.'); }
 }
 // the sheets over the menu (Settings, Trophies), under one scrim
-const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), dev: overlay.querySelector('.menu-dev') };
+const scrim = overlay.querySelector('.ui-scrim'), sheets = { settings: overlay.querySelector('.menu-settings'), trophies: overlay.querySelector('.menu-trophies'), credits: overlay.querySelector('.menu-credits'), dev: overlay.querySelector('.menu-dev') };
 function openSheet(name) {
   for (const [k, el] of Object.entries(sheets)) { el.hidden = k !== name; el.classList.toggle('ui-enter', k === name); }
   scrim.hidden = !name; scrim.classList.toggle('ui-enter', !!name);
@@ -1223,6 +1232,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'move-undo') undoLastCode();
   else if (b.dataset.act === 'settings') openSheet('settings');
   else if (b.dataset.act === 'trophies') openSheet('trophies');
+  else if (b.dataset.act === 'credits') openSheet('credits');
   else if (b.dataset.act === 'sheet-close') openSheet(null);
   else if (b.dataset.act === 'main-menu') {
     if (leaveBtn.dataset.sure) { askLeave(false); run.onMainMenu(); } else { askLeave(true); setTimeout(() => askLeave(false), 4000); }
