@@ -776,7 +776,7 @@ export class Run {
     this.enemies.mods = this.mods;      // status-damage (Shatter too) is worked out where hits land
     this.keepTime(dt);
     this.dress.update(dt);   // the room's lit props on the beat, and the stage door's moment
-    if (this.phase === 'dead' || this.phase === 'won' || this.phase === 'metamorph' || this.phase === 'door') { this.touchAction = null; return; }
+    if (this.phase === 'dead' || this.phase === 'won' || this.phase === 'metamorph' || this.phase === 'door') { return; }
     if (!this.startPicked && this.phase === 'explore') {
       this.startPicked = true;
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
@@ -959,8 +959,6 @@ export class Run {
     this.hud.setCombo(juice.combo, juice.comboT / 2.5, juice.bonus);
 
     // --- hints
-    this.input.consumeInteract();
-    this.touchAction = null;
     const jumpKey = this.touch ? '⤴' : '<kbd>Space</kbd>';
     if (tr.vent) this.lastVent = tr.vent.to;
     // the first time near a vent on a device that has never ridden one: how it works, once

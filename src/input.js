@@ -15,7 +15,6 @@ export class Input {
       if (e.repeat) return; // recover held keys after blur without repeating button actions
       if (e.code === 'Space') this.jumpQueued = true;
       if (e.code === 'KeyR') this.resetQueued = true;
-      if (e.code === 'KeyE') this.interactQueued = true;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
@@ -52,5 +51,4 @@ export class Input {
 
   consumeJump() { const j = this.jumpQueued; this.jumpQueued = false; return j; }
   consumeReset() { const r = this.resetQueued; this.resetQueued = false; return r; }
-  consumeInteract() { const r = this.interactQueued; this.interactQueued = false; return r; }
 }
