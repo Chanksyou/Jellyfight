@@ -1,7 +1,7 @@
 {
   "name": "Jelly Run",
   "short_name": "Jelly Run",
-  "description": "A jellyfish roguelike in a giant apartment: fight bugs, grab Treasures and survive until the boss arrives.",
+  "description": "A jellyfish roguelike in a giant apartment: fight bugs, grab Treasures and survive until dawn.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
