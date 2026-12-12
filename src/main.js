@@ -63,7 +63,7 @@ import { initUiJuice } from './ui-juice.js';
 import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
 import { CloudSave, showCode, keepStorage } from './cloud-save.js';
-import { price } from './cosmetics.js';
+import { price, feats } from './cosmetics.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
 import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
@@ -237,6 +237,9 @@ ui.innerHTML = `
   #g-over .trophy-btns { display: grid; gap: var(--ui-space-2); }
   #g-over .trophy-btns .ui-btn { justify-content: flex-start; min-height: 56px; }
   #g-over .trophy-btns .ui-btn[hidden] { display: none; }
+  #g-over .career { display: grid; grid-template-columns: 1fr auto; gap: var(--ui-space-1) var(--ui-space-3); margin: var(--ui-space-3) 0 0; font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
+  #g-over .career dt { color: var(--ui-ink-dim); }
+  #g-over .career dd { margin: 0; text-align: right; }
   #g-over .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); justify-content: center; align-items: center; margin-top: var(--ui-space-3); }
   /* dev tools: one Dev button; the password opens the rest */
   #g-over .dev-lock, #g-over .dev-btn, #g-over #g-fps { display: none; }
@@ -321,6 +324,7 @@ ${devSheetHtml(icon)}
 <section class="ui-sheet menu-trophies" role="dialog" aria-modal="true" aria-label="Trophies" hidden>
   <div class="ui-header"><h2>Trophies</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
   <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
+  <dl class="career" aria-label="Career totals" hidden></dl>
 </section></div>
 <div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p></div>`;
 document.body.appendChild(ui);
@@ -1138,7 +1142,15 @@ function openSheet(name) {
   if (name === 'settings') { syncSettings(); showCloud(); }
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="tridents"]').hidden = !Object.keys(depthRecords()).length;   // only once some jelly type's Deep End is open
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="stubs"]').hidden = !Object.keys(ticketStubs()).length;   // only once the Encore has been beaten
+  if (name === 'trophies') showCareer();
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
+}
+// Trophies' career totals: what this browser has played, from the lifetime totals and the saved best (cosmetics.js feats), nothing new tracked
+function showCareer() {
+  const f = feats(), el = sheets.trophies.querySelector('.career'), n = (x) => x.toLocaleString('en-US');
+  const rows = [['Runs', f.runs], ['Runs won', f.wins], ['Bugs beaten', f.kills], ['Elites beaten', f.elites], ['Best score (this device)', f.bestScore], ['Best Level', f.bestLevel], ['Most bugs in a run', f.bestKills]];
+  el.hidden = !f.runs && !f.bestScore;
+  el.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${n(v)}</dd>`).join('');
 }
 scrim.addEventListener('click', () => openSheet(null));
 // a page reload for an act change lets the sound die away first (a harness that swaps nav.reload out skips the wait)
