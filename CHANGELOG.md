@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v996 asks before Play replaces a kept run ("Start a new run? Your act N run will be replaced."), keeps that run until the new one is really in play, brings back the same Treasure pick after a reload with it on screen (with its Re-spins used and a Store Coupon pick still to come, and a chest that was still opening), and says on the title when the browser isn't saving progress.
+
 v995 adds a 3, 2, 1 countdown when a phone run resumes from the pause menu: the game stays held, so nothing hurts the jelly before control returns.
 
 v994 makes Play and Resume on a desktop say so when the browser won't hand over the mouse (Chrome just after Escape, a page inside another page), with Try again or Drag to look: hold a mouse button to turn the camera, Esc pauses.
