@@ -473,3 +473,87 @@ story('menu/title-says-when-the-browser-isnt-saving', {
     }
   },
 });
+
+// --- Act 1 keeps its place too (Run.keepProgress with no carry: the device's kept run, Continue act 1) ---
+// the page reloaded and Continue act 1 pressed: the act comes back from the kept run
+function continueAct1(run) {
+  const k = keptRun();
+  sessionStorage.setItem('jellyrun.act', JSON.stringify({ act: 1, scene: 1, carry: k.carry, then: { continue: true } }));
+  run.carry = carried(); run.resumed = false; run.start();
+}
+
+story('menu/act-1-reload-picks-up-once', {
+  about: 'Act 1 keeps its place like the later acts: a reload part way through offers Continue act 1 on the title, which comes back to the same clock, Health, level, Treasures, rerolls and owed level-up cards, in the same run (its run log id); once only: Try again after it is a new run. A dev run and a guided first run keep nothing.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, GAME, mainMenu } = G(), was = sessionStorage.getItem('jellyrun.act'), over = document.getElementById('g-over'), btn = over.querySelector('.resume');
+    stub(run, 'later', () => {});
+    try {
+      return withEmpty([SAVE_KEY], () => {
+        const nothingYet = (run.keepProgress(), !keptRun());   // not under way yet: nothing kept
+        run.logStarted = true;
+        const t = TREASURES.find((x) => x.id === 'lemon').id, logId = run.logId;
+        Object.assign(run, { t: 90, kills: 12, level: 3, rerolls: 0 });
+        run.owned.add(t); run.health = 5;
+        run.choosingCard = true;
+        run.cardsOnOffer = [{ stat: 'regen', rarity: { id: 'rare' }, amount: 1 }];
+        run.keepProgress();
+        const k = keptRun(), kept = k?.act === 1 && k.carry.score === 0 && k.carry.mid?.t === 90;
+        run.choosingCard = false;
+        mainMenu.show(); over.hidden = false; GAME.showKept();
+        const offered = !btn.hidden && /Continue act 1/.test(btn.textContent) && /Level 3/.test(btn.textContent);
+        mainMenu.home = false; over.classList.remove('menu-home', 'menu-launching'); GAME.showKept();   // the pause menu in act 1: the save exists, the button stays off
+        const notInPause = getComputedStyle(btn).display === 'none';
+        mainMenu.restore(); over.hidden = true;
+        continueAct1(run);
+        const back = run.t === 90 && run.health === 5 && run.level === 3 && run.kills === 12 && run.owned.has(t) && run.rerolls === 0 && run.logId === logId;
+        const cards = run.pendingLevels === 1 && run.owedCards[0]?.[0]?.stat === 'regen';
+        const scoreOnce = !run.scoreParts().some(([k2]) => k2 === 'Earlier acts');
+        run.start();   // Try again
+        const fresh1 = run.t === 0 && !run.carry && run.level === 1 && run.logId !== logId;
+        localStorage.removeItem(SAVE_KEY);
+        run.logStarted = true; run.dev = true; run.keepProgress(); run.dev = false;
+        const devNothing = !keptRun();
+        const fr = run.firstRun; run.firstRun = { ...fr, active: true }; run.keepProgress(); run.firstRun = fr;
+        const firstRunNothing = !keptRun();
+        return ok(nothingYet && kept && offered && notInPause && back && cards && scoreOnce && fresh1 && devNothing && firstRunNothing,
+          { nothingYet, kept, offered, notInPause, back, cards, scoreOnce, fresh1, devNothing, firstRunNothing, t: run.t });
+      });
+    } finally {
+      run.carry = null; run.resumed = false;
+      if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+      GAME.showKept();
+    }
+  },
+});
+
+story('menu/act-1-reload-cannot-deal-a-new-first-upgrade', {
+  about: 'Reloading act 1 while the run\'s first Attack upgrade pick is on screen offers the same three upgrades again, never a fresh three; once one is taken a reload offers none, and the run has it once.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), was = sessionStorage.getItem('jellyrun.act');
+    stub(run, 'later', () => {});
+    try {
+      return withEmpty([SAVE_KEY], () => {
+        run.logStarted = true;
+        run.pickUpgrade(null, () => run.resume());
+        const ids = run.offerLog.at(-1)[2].slice().sort().join();
+        run.keepProgress();
+        continueAct1(run);
+        step(3);
+        const again = run.ui.open && run.offerLog.at(-1)[0] === 'upgrade' && run.offerLog.at(-1)[2].slice().sort().join() === ids;
+        document.querySelector('.jf-modal .jf-card')?.click();
+        run.ui.close();
+        const took = run.upgrades.length === 1 ? run.upgrades[0] : null;
+        run.keepProgress();
+        continueAct1(run);
+        step(3);
+        const once = !run.ui.open && run.upgrades.length === 1 && run.upgrades[0] === took;
+        return ok(again && !!took && once, { again, took, once, ids, upgrades: run.upgrades });
+      });
+    } finally {
+      run.ui.close(); run.carry = null; run.resumed = false;
+      if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+    }
+  },
+});

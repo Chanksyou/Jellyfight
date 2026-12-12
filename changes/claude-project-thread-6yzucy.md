@@ -1,0 +1,1 @@
+act 1 keeps its place: a reload or a dropped page in act 1 comes back once, like acts 2 to 4, with the clock, Health, Shield, level, Treasures, rerolls, chests, the same owed cards and the same first Attack upgrade offer (bugs and a fight under way restart), and the title shows "Continue act 1"; dev runs and a first-time player's guided run keep nothing.

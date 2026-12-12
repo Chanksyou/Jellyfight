@@ -298,7 +298,7 @@ ui.innerHTML = `
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
-  <button class="resume ui-btn ui-btn--primary" hidden></button>
+  <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="lock-msg ui-panel" role="alert" hidden>
     <p class="ui-text">The browser didn't let the game use the mouse.</p>
@@ -608,11 +608,11 @@ function inPlay() {
   forgetRun(); showKept();
 }
 function startRun(fresh = false) {
-  const begin = () => { if (stage.id === 1) forgetOnPlay = true; play(); endContinue(); };
+  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
   if (stage.id !== 1 || !mainMenu.home) return begin();
   const k = keptRun();
   if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
-  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(); };   // a new type, or its Deep End changed since this run was readied: start it again
+  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(true); };   // a new type, or its Deep End changed since this run was readied: start it again
   if (!picksType()) choose('normal');
   else picker.open({ start: TYPE_PICK.start, onPlay: choose, onBack: () => {} });
 }
