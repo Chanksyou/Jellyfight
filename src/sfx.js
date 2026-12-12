@@ -78,9 +78,12 @@ const packList = () => (manifest ||= audioFetch('/assets/audio/packs.json').then
   manifest = null; console.warn('Sound packs unavailable; using synthesized sounds.', error); return {};
 }));
 const loose = new Set();         // packs asked for by name (loadPack: stories, sounds.html) until the next wantPacks
-const isWanted = (name, P) => loose.has(name) || P.for.some((t) => wanted.has(t));
+// Menu previews use Act 1. Exactly one act owns the pitched reward roles at a time.
+let palette = 'palette-1';
+const isWanted = (name, P) => name.startsWith('palette-') ? name === palette : loose.has(name) || P.for.some((t) => wanted.has(t));
 // the packs for these tags (and 'unlock') from now on (a run's start: 'act N', 'jelly <type>'); others are let go
 export function wantPacks(...tags) {
+  palette = 'palette-' + (tags.find(t => /^act [1-4]$/.test(t))?.slice(4) || '1');
   wanted.clear(); wanted.add('unlock'); tags.forEach((t) => wanted.add(t)); loose.clear();
   return loadWanted();
 }
@@ -93,7 +96,11 @@ function loadWanted() {
   }).then((done) => done.every(Boolean));
 }
 // one pack by name, whatever the run wants: true once its roles play recorded, false if it can't (or sound is off)
-export function loadPack(name) { loose.add(name); return fetchPack(name); }
+export function loadPack(name) {
+  if (name.startsWith('palette-')) return wantPacks('act ' + name.slice(8));
+  loose.add(name);
+  return fetchPack(name);
+}
 function fetchPack(name) {
   if (!ctx || isMuted() || at !== null) return Promise.resolve(false);
   const job = packLoading[name] ||= packList().then(async (packs) => {
@@ -136,14 +143,15 @@ export function freeVoices() {
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // (even when every voice is busy), false for a 'layer' role or one not loaded yet.
-export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false } = {}) {
+export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, ticks = null } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
+  if (ticks) return playTicks(r, ticks);
   const skip = r.mode === 'replace';
   if (voices >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0) || (max && (live[role] ?? 0) >= max)) return skip;
-  const list = r.takes, take = list[(turn[role] = ((turn[role] ?? Math.floor(rng() * list.length)) + 1) % list.length)];
-  const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady ? 1 : 1 + (rng() - 0.5) * 0.08);
-  let t = now(), from = take.start, len = take.length, cut = false;
+  const list = r.takes, take = list[index ?? (turn[role] = ((turn[role] ?? Math.floor(rng() * list.length)) + 1) % list.length)];
+  const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
+  let t = now() + delay, from = take.start, len = take.length, cut = false;
   if (peakAt !== null) {
     t = peakAt - take.peak / speed;
     if (t < now()) { const late = Math.min(len, (now() - t) * speed); from += late; len -= late; t = now(); cut = true; }
@@ -152,11 +160,11 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   const level = vol * r.vol * loud;
   if (cut) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004); }   // joined part-way through: fade in, so it doesn't start with a click
   else g.gain.value = level;
-  src.connect(g).connect(sfxBus);
+  src.connect(g).connect(urgent ? sfxBus : backing);
   src.start(t, from, len);
   voices++; live[role] = (live[role] ?? 0) + 1; sounding.add(src);
   src.onended = () => { voices--; live[role]--; sounding.delete(src); src.disconnect(); g.disconnect(); };
-  cues?.push({ cue: role, frame: cueFrame(), recorded: true });
+  cues?.push({ cue: role, frame: cueFrame(), recorded: true, pack: r.pack, take: list.indexOf(take) });
   return skip;
 }
 
@@ -221,7 +229,24 @@ export const LEVELS = { off: 0, low: 0.35, medium: 0.65, full: 1 };
 const masterGain = () => (muted || soundLevel === 0 ? 0 : 0.55 * soundLevel);
 export function setSoundLevel(name) { soundLevel = LEVELS[name] ?? 1; if (master) master.gain.value = masterGain(); if (soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
 export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicBus) musicBus.gain.value = musicLevel; }
-function newMusicBus(c) { musicBus = c.createGain(); musicBus.gain.value = musicLevel; musicBus.connect(master); return musicBus; }
+// Leave user volume settings alone. Only music and non-urgent recordings dip.
+let backing, musicBed;
+function newMusicBus(c) {
+  backing = c.createGain(); backing.connect(sfxBus);
+  musicBed = c.createGain(); musicBed.connect(master);
+  musicBus = c.createGain(); musicBus.gain.value = musicLevel;
+  musicBus.connect(musicBed);
+  return musicBus;
+}
+function makeRoom(duration = 0.3) {
+  const t = now();
+  for (const { gain } of [backing, musicBed]) {
+    holdAt(gain, t);
+    gain.linearRampToValueAtTime(0.66, t + 0.008);
+    gain.setValueAtTime(0.66, t + duration - 0.19);
+    gain.linearRampToValueAtTime(1, t + duration);
+  }
+}
 function newSfxBus(c) { const g = c.createGain(); g.gain.value = SFX_LEVEL; g.connect(master); return g; }
 
 // Previews: play the sounds into another (offline) context, each at the time given by when(t)
@@ -404,7 +429,23 @@ function noise(freq, q, dur, vol, type = 'bandpass', delay = 0, sweepTo = null) 
 
 // the reward spin's one ticking voice (sfx.spinTick); a new schedule or a tap stops the last
 let ticker = null, hum = null;   // hum: the vent hiss's one looped voice (ventHum)
-const TICK_GAP = 0.03;
+const TICK_GAP = 0.05;
+// Mix the short ticks into a single cancellable voice, including when the player skips.
+function playTicks(r, times) {
+  const rate = ctx.sampleRate, s = ctx.createBufferSource(), g = ctx.createGain();
+  const buf = ctx.createBuffer(1, Math.ceil((times.at(-1) + 0.06) * rate), rate);
+  const out = buf.getChannelData(0);
+  times.forEach((t, i) => {
+    const take = r.takes[i % r.takes.length], from = Math.round(take.start * rate);
+    const pcm = take.buf.getChannelData(0);
+    out.set(pcm.subarray(from, from + Math.round(take.length * rate)), Math.round(t * rate));
+  });
+  s.buffer = buf; g.gain.value = r.vol * loud;
+  s.connect(g).connect(backing);
+  s.start(now()); ticker = { s, g };
+  cues?.push({ cue: 'reel-tick', frame: cueFrame(), recorded: true });
+  return true;
+}
 function stopTicker() {
   if (!ticker) return;
   const { s, g } = ticker, t = now();
@@ -1058,7 +1099,8 @@ export const sfx = {
   xp(chain = 0, big = false) {
     if (!ready() || !gap('xp', 45)) return;
     const step = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, Math.max(0, Math.floor(chain)))];
-    if (sample('xp-pickup', { rate: 0.75 * Math.pow(2, step / 12), vol: big ? 1.3 : 1 })) return;   // the recording's pitch climbs with the chain
+    if (big) { if (sample('xp-big', { max: 3 })) return; }
+    else if (sample('xp-pickup', { index: Math.max(0, Math.min(10, Math.floor(chain))), max: 3 })) return;
     const f = 880 * Math.pow(2, step / 12);
     tone('sine', f, f, 0.12, 0.08);
     tone('triangle', f * 2, f * 2, 0.06, 0.03, 0.01);
@@ -1068,10 +1110,25 @@ export const sfx = {
   hurt(weight = 0) {
     if (!ready() || !gap('hurt', 150)) return;
     const w = Math.min(1, Math.max(0, weight));
-    if (sample('hurt', { urgent: true, rate: 1.04 - 0.26 * w, vol: 0.95 + 0.35 * w })) return;
+    makeRoom();
+    if (w >= 7 / 9) { if (sample('hurt-heavy', { urgent: true })) return; }
+    else if (sample('hurt', { urgent: true, vol: 1 + 0.2 * w })) return;
     tone('sawtooth', 220 - 50 * w, 70 - 20 * w, 0.22 + 0.08 * w, 0.14 + 0.04 * w);
     noise(400 - 100 * w, 1, 0.15 + 0.06 * w, 0.15 + 0.05 * w, 'lowpass');
     if (w > 0.3) tone('sine', 110, 42, 0.14 + 0.06 * w, 0.12 * w);
+  },
+  lowHealth() {
+    if (!ready() || !gap('lowHealth', 2400)) return;
+    makeRoom(0.97);
+    if (sample('low-health', { urgent: true, steady: true })) return;
+    for (const t of [0, 0.16, 0.61, 0.78]) tone('sine', 178, 82, 0.16, 0.1, t);
+  },
+  heal() {
+    if (!ready() || !gap('heal', 600)) return;
+    makeRoom();
+    if (sample('heal', { urgent: true })) return;
+    tone('sine', 330, 660, 0.24, 0.05);
+    tone('sine', 495, 990, 0.28, 0.035, 0.08);
   },
   // level up / treasure: a bright arpeggio
   levelUp() { if (!ready()) return; if (sample('level-up', { urgent: true })) return; [0, 4, 7, 12].forEach((s, i) => tone('triangle', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.18, 0.12, i * 0.07)); },
@@ -1090,15 +1147,14 @@ export const sfx = {
     tone('triangle', f, f * (primary ? 1.45 : 0.86), primary ? 0.085 : 0.055, primary ? 0.055 : 0.035);
     if (primary) tone('sine', f * 2, f * 2.15, 0.09, 0.028, 0.02);
   },
-  deal(delay = 0) { if (!ready()) return; noise(2600 * jitter(0.1), 1.2, 0.09, 0.035, 'bandpass', delay, 900); },
+  deal(delay = 0) { if (!ready()) return; if (sample('card-deal', { delay })) return; noise(2600 * jitter(0.1), 1.2, 0.09, 0.035, 'bandpass', delay, 900); },
   // a pick card landing, grander the rarer: tier 0 Common … 3 Legendary
   reveal(tier = 0, delay = 0) {
     if (!ready()) return;
-    const peakAt = now() + delay + 0.1;
-    if (tier === 0) if (sample('reveal-0', { peakAt })) return;
-    if (tier === 1) if (sample('reveal-1', { peakAt })) return;
-    if (tier === 2) if (sample('reveal-2', { peakAt })) return;
-    if (tier === 3) if (sample('reveal-3', { peakAt })) return;
+    if (tier === 0) if (sample('reveal-0', { delay, urgent: true })) return;
+    if (tier === 1) if (sample('reveal-1', { delay, urgent: true })) return;
+    if (tier === 2) if (sample('reveal-2', { delay, urgent: true })) return;
+    if (tier === 3) if (sample('reveal-3', { delay, urgent: true })) return;
     [[0], [0, 7], [0, 4, 7, 12], [0, 4, 7, 12, 16, 19]][tier].forEach((s, i) => { const f = 784 * Math.pow(2, s / 12); tone('triangle', f, f, 0.25 + tier * 0.1, 0.04 + tier * 0.012, delay + i * 0.045); });
     if (tier === 3) noise(7000, 1, 0.6, 0.03, 'highpass', delay + 0.1);
   },
@@ -1107,6 +1163,7 @@ export const sfx = {
   // landing (tier 0 Common … 3 Legendary)
   spinLever(down = 0.25) {                                 // down: s until the lever bottoms out (--spin-lever)
     if (!ready()) return;
+    if (sample('reel-lever', { steady: true, rate: 0.25 / Math.max(0.1, down) })) return;
     noise(500, 0.8, 0.12, 0.05, 'lowpass');                  // the grip
     tone('triangle', 150, 70, 0.14, 0.12, down);             // the clunk as it bottoms out
     noise(1800, 1, 0.05, 0.05, 'bandpass', down);
@@ -1117,6 +1174,7 @@ export const sfx = {
     let last = -1;
     const times = reels.flat().sort((a, b) => a - b).filter((t) => t - last >= TICK_GAP && (last = t, true));   // a fast reel's cells blur into one buzz
     if (!times.length) return;
+    if (sample('reel-tick', { ticks: times })) return;
     const t0 = now(), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = noiseBuf; s.loop = true;                      // one voice for the whole roll, a gain event per tick
     f.type = 'bandpass'; f.Q.value = 3;
@@ -1133,6 +1191,10 @@ export const sfx = {
   },
   spinStop(tier = 0, delay = 0) {
     if (!ready()) return;
+    if (tier === 0) { if (sample('stop-0', { delay })) return; }
+    if (tier === 1) { if (sample('stop-1', { delay })) return; }
+    if (tier === 2) { if (sample('stop-2', { delay })) return; }
+    if (tier === 3) { if (sample('stop-3', { delay })) return; }
     const f = 120 * Math.pow(2, tier * 3 / 12);              // a thunk, pitched up by rarity
     tone('sine', f * 1.8, f, 0.16, 0.1, delay);
     noise(900 + tier * 500, 1, 0.05, 0.06, 'bandpass', delay);
@@ -1140,7 +1202,7 @@ export const sfx = {
     if (tier === 3) noise(7000, 1, 0.3, 0.02, 'highpass', delay + 0.04);
   },
   pick() { if (!ready()) return; if (sample('menu-pick')) return; tone('sine', 320, 140, 0.12, 0.16); noise(900, 1, 0.05, 0.06, 'lowpass'); },
-  burn() { if (!ready()) return; noise(3200, 0.7, 0.38, 0.03, 'highpass', 0.06, 1200); },
+  burn() { if (!ready()) return; if (sample('discard')) return; noise(3200, 0.7, 0.38, 0.03, 'highpass', 0.06, 1200); },
   // a number counting up (k 0..1: how far along), then where it lands
   count(k = 0) { if (!ready() || !gap('count', 45)) return; const f = 520 * (1 + k); tone('square', f, f, 0.025, 0.02); },
   counted() { if (!ready()) return; tone('sine', 523, 523, 0.3, 0.09); tone('sine', 1046, 1046, 0.22, 0.07, 0.02); },
@@ -1162,7 +1224,7 @@ export const sfx = {
   // shakes, then the lid pops with a thump and a little jingle. kind 1 (an Elite's chest)
   // creaks for longer and rings higher; every jingle note is jittered so repeats differ
   chestCreak(kind = 0) { if (!ready()) return; if (sample('chest-creak', { rate: kind ? 0.8 : 1 })) return; const d = kind ? 0.4 : 0.12; noise(320, 7, d, 0.045, 'bandpass', 0, 150); tone('sawtooth', 130, 65, d, 0.028); },
-  chestPop(kind = 0) { if (!ready()) return; if (sample('chest-pop', { rate: kind ? 1.15 : 1, urgent: true })) return; tone('sine', 150, 45, 0.16, 0.3); noise(1000, 1, 0.07, 0.09); const base = kind ? 1560 : 1240; [0, 4, 7, 12].forEach((s, i) => { const f = base * Math.pow(2, s / 12) * jitter(0.03); tone('sine', f, f, 0.14, 0.055, 0.03 + i * 0.05); }); },
+  chestPop(kind = 0) { if (!ready()) return; if (sample('chest-pop', { urgent: true })) return; tone('sine', 150, 45, 0.16, 0.3); noise(1000, 1, 0.07, 0.09); const base = kind ? 1560 : 1240; [0, 4, 7, 12].forEach((s, i) => { const f = base * Math.pow(2, s / 12) * jitter(0.03); tone('sine', f, f, 0.14, 0.055, 0.03 + i * 0.05); }); },
   // elements
   fireLaunch(weight = 1) {
     if (!ready() || !gap('fireLaunch', 35)) return;
@@ -1527,7 +1589,7 @@ export const sfx = {
     noise(700 * j, 1, 0.12, 0.08, 'lowpass', 0.55, 300);
   },
   // a big moment: boss or elite down
-  shieldCharge() { if (!ready() || !gap('shieldCharge', 300)) return; const j = jitter(0.04); tone('sine', 420 * j, 840 * j, 0.5, 0.025); noise(2600 * j, 3, 0.4, 0.015, 'bandpass', 0, 5200 * j); },   // the Shield starting to refill: a soft rising hum
+  shieldCharge() { if (!ready() || !gap('shieldCharge', 300)) return; if (sample('shield-charge', { steady: true })) return; const j = jitter(0.04); tone('sine', 420 * j, 840 * j, 0.5, 0.025); noise(2600 * j, 3, 0.4, 0.015, 'bandpass', 0, 5200 * j); },   // the Shield starting to refill: a soft rising hum
   shieldReady() { if (!ready() || !gap('shieldReady', 150)) return; if (sample('shield-up')) return; const j = jitter(0.04); tone('sine', 700 * j, 1400 * j, 0.2, 0.06); tone('sine', 1400 * j, 2100 * j, 0.2, 0.04, 0.08); },
   // Damp Sponge: a soft squelch as the healing pool opens; Houseplant: a gentle bell-like bloom
   spongeSoak() { if (!ready() || !gap('spongeSoak', 300)) return; const j = jitter(0.08); noise(900 * j, 1.5, 0.16, 0.04, 'bandpass', 0, 420 * j); tone('sine', 380 * j, 620 * j, 0.14, 0.03); },
@@ -1691,7 +1753,7 @@ export const sfx = {
   },
   shieldBreak(own = false) {
     if (!ready()) return;
-    if (own) { if (sample('shield-break', { urgent: true })) return; }
+    if (own) { makeRoom(); if (sample('shield-break', { urgent: true })) return; }
     noise(6000, 0.8, 0.6, 0.35, 'highpass');
     [2400, 1800, 1300, 900].forEach((f, i) => tone('triangle', f, f * 0.7, 0.3, 0.07, i * 0.05));
     tone('sine', 140, 40, 0.5, 0.3);
@@ -2301,7 +2363,11 @@ export const sfx = {
   combo(n, { root = null, delay = 0 } = {}) {
     if (!ready()) return;
     const steps = n >= 50 ? [1, 1.5, 2, 1.5, 2] : n >= 25 ? [1, 1.5, 2, 1.5] : n >= 10 ? [1, 1.5, 2] : [1, 1.5];
-    const d0 = Math.max(0, Math.min(0.15, delay || 0)), j = jitter(0.01);
+    const d0 = Math.max(0, Math.min(0.15, delay || 0));
+    if (n >= 50) { if (sample('combo-50', { delay: d0 })) return; }
+    else if (n >= 30) { if (sample('combo-30', { delay: d0 })) return; }
+    else if (n >= 10) { if (sample('combo-10', { delay: d0 })) return; }
+    const j = 1 + (rng() - 0.5) * 0.02;
     if (root == null) {
       steps.forEach((_, i) => noise(2600 + i * 320, 7, 0.08, 0.03, 'bandpass', d0 + i * 0.045));
       return;
