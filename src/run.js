@@ -2350,9 +2350,11 @@ export class Run {
     if (!T || !this.treasureTimesLeft.length || this.t < this.treasureTimesLeft[0]) return;
     if (this.roomTreasures.some((t) => t.active && t.timed)) return;   // one scheduled at a time: the next waits
     const at = this.treasureTimesLeft.shift(), bonus = this.bonusTreasureAt.delete(at);
-    const spot = this.nextTreasureSpot();
+    const gift = this.firstRun.takeGift() ? this.giftSpot() : null;   // a first run's first Treasure: right by you, waits (first-run.js)
+    const spot = gift || this.nextTreasureSpot();
     if (!spot) return;
-    const chest = this.placeTreasure(spot, T.stay);
+    const chest = this.placeTreasure(spot, gift ? Infinity : T.stay);
+    chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
@@ -2363,7 +2365,20 @@ export class Run {
     }
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
-    this.hud.toast(`A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, 2800);
+    this.hud.toast(gift ? 'A Treasure appeared right by you. Touch it!' : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, 2800);
+  }
+
+  // On the floor the jelly stands on, as far ahead as the camera still shows it (about 0.4 m, in the
+  // middle of the picture under the HUD): open (openSpot) and, where the floor map is built, walkable
+  // from here. Returns a spot, or null (the usual spot is used instead)
+  giftSpot() {
+    const cam = this.tpc.camera, P = this.player.position, d = cam.getWorldDirection(new THREE.Vector3()), a0 = Math.atan2(d.z, d.x), nav = this.enemies.nav, n = new THREE.Vector3();
+    for (const r of [0.4, 0.5, 0.3, 0.6]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+      const x = P.x + Math.cos(a0 + da) * r, z = P.z + Math.sin(a0 + da) * r, o = this.openSpot([x, P.y, z]);
+      n.set(x, o.y, z).project(cam);
+      if (o.ok && Math.abs(n.x) < 0.4 && n.y > -0.2 && n.y < 0.7 && Math.abs(o.y - P.y) < 0.05 && (!nav?.ready || nav.distAt(x, o.y, z, 0.069) < Infinity)) return { at: [x, o.y, z], y: o.y, label: 'right by you' };
+    }
+    return null;
   }
 
   // A beaten elite leaves its treasure where it fell, on the nearest open spot (openSpot: open
@@ -2411,6 +2426,7 @@ export class Run {
     let t = this.roomTreasures.find((x) => !x.active);
     if (!t) this.roomTreasures.push(t = new RoomTreasure(this.scene, this.fx));
     t.show(at, stay, facing);
+    t.gift = false;
     t.scheduledSlot = null;   // pooled chests must never inherit an earlier scheduled reward
     this.firstRun.treasureAppeared();
     return t;
@@ -2425,7 +2441,7 @@ export class Run {
           if (!slots.includes(t.scheduledSlot)) slots.push(t.scheduledSlot);
         }
         this.treasureOpened();
-        this.pickTreasure('A Treasure!', 'Choose a Treasure.', t.timed ? 'room' : 'elite');
+        this.pickTreasure('A Treasure!', 'Choose a Treasure.', t.timed || t.gift ? 'room' : 'elite');
       }
       else if (r === 'gone') this.hud.toast('The Treasure faded away…', 1800);
     }

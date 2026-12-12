@@ -75,6 +75,24 @@ story('first-run/minimap-with-the-first-treasure', {
       { hiddenAtStart, shownWithChest, stays, hiddenAgain, shownWithScheduled, other });
   },
 });
+story('first-run/gift-treasure-by-the-jelly', {
+  about: 'A player\'s first scheduled Treasure turns up on the floor within about 0.7 m of the jelly, in view with a line saying so, and is still there a minute in; a returning player\'s waits somewhere else and fades after its 22 s.',
+  setup() { fresh({ elites: false, firstRun: true, treasures: true }); tp(3.2, 0.05, 3.0, 0); G().run.startPicked = true; },
+  play() {
+    const { run } = G(), P = run.player.position;
+    step(60 * 16, () => run.roomTreasures.some((t) => t.active));
+    const c = run.roomTreasures.find((t) => t.active);
+    const dist = c ? Math.hypot(c.pos.x - P.x, c.pos.z - P.z) : -1, kept = c && !c.timed && Math.abs(c.pos.y - P.y) < 0.06;
+    step(60 * 50);
+    const still = run.roomTreasures.some((t) => t.active && !t.timed);
+    fresh({ elites: false, treasures: true }); tp(3.2, 0.05, 3.0, 0); G().run.startPicked = true;
+    step(60 * 16, () => G().run.roomTreasures.some((t) => t.active));
+    const r = G().run.roomTreasures.find((t) => t.active), timed = !!r?.timed;
+    step(60 * 25);
+    const gone = !G().run.roomTreasures.some((t) => t.active);
+    return ok(c && dist > 0.5 && dist < 0.7 && kept && still && timed && gone, { dist, kept, still, timed, gone });
+  },
+});
 story('first-run/the-first-minute', {
   about: 'A player\'s first minute, in order: swimming among roaches with bubbles firing on their own (no menu, no minimap), the Health hint on the first hit, then the first Treasure with the minimap at its first scheduled time.',
   setup() {},
