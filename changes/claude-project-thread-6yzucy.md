@@ -1,0 +1,1 @@
+makes Play and Resume on a desktop say so when the browser won't hand over the mouse (Chrome just after Escape, a page inside another page), with Try again or Drag to look: hold a mouse button to turn the camera, Esc pauses.

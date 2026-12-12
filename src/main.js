@@ -122,6 +122,13 @@ ui.innerHTML = `
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
   #g-over .cont-note { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-heading)/1.3 var(--ui-font-text); }
   #g-over:not(.cont) .cont-note { display: none; }
+  /* the mouse couldn't be captured (lockPointer): Try again or Drag to look */
+  #g-over .lock-msg { max-width: 420px; padding: var(--ui-space-3) var(--ui-space-4); }
+  #g-over .lock-msg p { margin: 0; }
+  #g-over .lock-msg .row { margin: var(--ui-space-3) 0; }
+  #g-over .lock-msg .lock-how { color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
+  body.drag-look canvas { cursor: grab; }
+  body.drag-look canvas:active { cursor: grabbing; }
   /* the pause menu */
   #g-over .pause-title { margin: 0; }
   #g-over .pause-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-space-3); }
@@ -288,6 +295,11 @@ ui.innerHTML = `
   </details>
   <button class="resume ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
+  <div class="lock-msg ui-panel" role="alert" hidden>
+    <p class="ui-text">The browser didn't let the game use the mouse.</p>
+    <div class="row"><button class="ui-btn ui-btn--primary" data-act="lock-retry">Try again</button><button class="ui-btn" data-act="lock-drag">Drag to look</button></div>
+    <p class="ui-text lock-how">Drag to look: hold a mouse button and move to turn the camera. <kbd>Esc</kbd> pauses.</p>
+  </div>
   <div class="menu-tiles home-only">
     <button class="ui-tile" data-act="book">${icon('book')}Treasure book</button>
     <button class="ui-tile" data-act="trophies">${icon('trophy')}Trophies</button>
@@ -539,13 +551,34 @@ if (IS_TOUCH) {
   tpc.distance = LOOK.num('camera-distance-phone', 0.595);
 }
 input.touchOnly = IS_TOUCH;
-// Chrome refuses a lock asked for too soon after the last one (a rejected promise); the next click asks again
-const lockPointer = () => renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+// The browser can refuse the lock (Chrome just after Escape, a page inside another page) or never answer: then the
+// menu says so and offers Try again, or Drag to look (no capture: the camera turns while a mouse button is held)
+const lockMsg = overlay.querySelector('.lock-msg'), DRAG_KEY = 'jellyrun.dragLook', LOCK_WAIT_MS = 1000;
+let lockTry = 0, lockWait = 0;
+const lockRefused = (t) => { if (t === lockTry && !document.pointerLockElement && !overlay.hidden) lockMsg.hidden = false; };   // only the latest try's answer counts
+function lockPointer() {
+  if (input.drag) return;
+  const t = ++lockTry, canvas = renderer.domElement;
+  clearTimeout(lockWait);
+  lockMsg.hidden = true;
+  if (!canvas.requestPointerLock) return lockRefused(t);
+  lockWait = setTimeout(() => lockRefused(t), LOCK_WAIT_MS);
+  try { canvas.requestPointerLock()?.catch?.(() => lockRefused(t)); } catch { lockRefused(t); }
+}
+document.addEventListener('pointerlockerror', () => lockRefused(lockTry));
+function dragLook() {
+  input.drag = true;
+  document.body.classList.add('drag-look');
+  lockTry++; clearTimeout(lockWait); lockMsg.hidden = true;   // a late answer to the last try is ignored
+  try { sessionStorage.setItem(DRAG_KEY, '1'); } catch {}   // the next act (a page reload) plays the same way
+}
+try { if (sessionStorage.getItem(DRAG_KEY) && !IS_TOUCH) { input.drag = true; document.body.classList.add('drag-look'); } } catch {}
 function play() {
   unlockAudio();
-  if (!IS_TOUCH) { lockPointer(); return; }
+  if (!IS_TOUCH && !input.drag) { lockPointer(); return; }
   overlay.hidden = true;
   mainMenu.launch();
+  if (!IS_TOUCH) return;
   const d = document.documentElement;
   if (!document.fullscreenElement && d.requestFullscreen) {
     d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
@@ -1178,7 +1211,7 @@ const sheet = overlay.querySelector('.pz-cards'), bossChip = overlay.querySelect
 let shownAt = 0;
 let seenStats = null, seenRun = null;   // the stats as the last pause of this run showed them: tiles that moved since pulse
 new MutationObserver(() => {
-  if (overlay.hidden) { openSheet(null); askLeave(false); return; }
+  if (overlay.hidden) { openSheet(null); askLeave(false); lockMsg.hidden = true; return; }
   shownAt = performance.now();
   backUp();
   let face = '';
@@ -1248,6 +1281,8 @@ overlay.addEventListener('click', (e) => {
   }
   else if (b.dataset.act === 'dev-unlock') unlockDev();
   else if (b.dataset.act === 'install') { installOffer?.prompt(); installOffer = null; installBtn.hidden = true; }
+  else if (b.dataset.act === 'lock-retry') lockPointer();
+  else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
   else if (b.dataset.act === 'home-tip') { homeTip.hidden = true; try { localStorage.setItem(HOME_TIP_KEY, 'off'); } catch {} }
   else if (b.dataset.act === 'creator') openCreator();
   else if (b.dataset.act === 'board') { openSheet(null); overlay.hidden = true; run.showBoard(() => { overlay.hidden = false; }); }
@@ -1310,6 +1345,8 @@ try { if (sessionStorage.getItem(DEV_KEY)) overlay.classList.add('dev-open'); } 
 document.addEventListener('pointerlockchange', () => {
   if (state.mode !== 'play' || IS_TOUCH) return;
   const locked = document.pointerLockElement === renderer.domElement;
+  if (input.drag) { if (locked) document.exitPointerLock(); return; }   // Drag to look: a lock that lands late is let go, and never pauses
+  if (locked) { lockTry++; clearTimeout(lockWait); lockMsg.hidden = true; }
   if (locked && menus.open && !menus.closing) { document.exitPointerLock(); return; }   // a lock granted after a pick opened (the run's first Attack upgrade): give the mouse back to click with; not while the pick is closing, when resume() asks for the lock back
   overlay.hidden = locked || menus.open || run.phase === 'dead' || run.phase === 'won';   // a finished run shows its end screen, not the pause menu
   if (locked) mainMenu.launch();
@@ -1318,6 +1355,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', (e) => {
   if (e.repeat || e.target.closest?.('input, textarea, select')) return;
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
+  if (e.code === 'Escape' && input.drag && scrim.hidden && overlay.hidden && run.phase !== 'dead' && run.phase !== 'won') pause();   // no capture to let go of: Escape pauses itself
   if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') { saveLook(state.look); closeCreator(); }
   if (e.code === 'KeyM') {
