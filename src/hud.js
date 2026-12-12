@@ -135,7 +135,7 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 #hud .elite .bar { height: 12px; }
 #hud :is(.boss, .elite) .nm { margin-bottom: 4px; font: 700 var(--ui-size-label)/1.2 var(--ui-font-text); letter-spacing: .1em; text-shadow: var(--hud-outline); }
 #hud .map { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 18px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: 285px; height: 285px; }
-#hud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 60px); transform: translateX(-50%); padding: 6px 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-pill);
+#hud .hint { text-align: center; position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 60px); transform: translateX(-50%); padding: 6px 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-pill);
   background: var(--ui-panel); box-shadow: 0 4px 16px var(--ui-shade); opacity: 0; transition: opacity var(--ui-mid); }
 #hud .hint.on { opacity: 1; }
 #hud kbd { background: var(--ui-glass-strong); border: 1px solid var(--ui-line); border-radius: 4px; padding: 0 5px; font: inherit; }
