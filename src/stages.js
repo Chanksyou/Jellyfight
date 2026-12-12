@@ -42,8 +42,7 @@ export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(M
 // `scene`: 2 for the act's second scene
 export function goToAct(act, carry = null, then = null, scene = 1) {
   save({ act, scene, carry, then });
-  const wait = nav.fade?.() || 0;   // the sound dies away first (main.js), then the page reloads
-  if (wait) setTimeout(() => nav.reload(), wait); else nav.reload();
+  nav.reload();
 }
 // A run kept on the device (localStorage) from the start of the act it reached, so a closed tab or a
 // phone dropping the page can pick it up again: the act 1 menu offers "Continue act N". Written as

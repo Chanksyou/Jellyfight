@@ -1139,7 +1139,9 @@ function openSheet(name) {
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
 scrim.addEventListener('click', () => openSheet(null));
-nav.fade = () => { fadeOut(0.4); return 400; };   // an act change lets the sound die away before the page reloads (stages.js goToAct)
+// a page reload for an act change lets the sound die away first (a harness that swaps nav.reload out skips the wait)
+const reloadNow = nav.reload;
+nav.reload = () => { fadeOut(0.4); setTimeout(reloadNow, 400); };
 // the pause menu's Main menu leaves the run: it asks to be tapped twice
 const leaveBtn = overlay.querySelector('[data-act="main-menu"]');
 function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChild.textContent = on ? 'Leave this run? Tap again' : 'Main menu'; }

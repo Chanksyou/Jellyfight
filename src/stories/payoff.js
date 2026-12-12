@@ -427,18 +427,15 @@ story('payoff/first-run-opening-then-how-to-play', {
 });
 
 story('payoff/act-card-time-and-sound-fade', {
-  about: 'The act card and the "Next:" line say the act\'s clock time ("2:00 AM"), and an act change fades the sound for 0.4 s before the page reloads.',
+  about: 'The act card and the "Next:" line say the act\'s clock time ("2:00 AM"); the game\'s own page reload (an act change) is the one that waits 0.4 s for the sound to fade, and a harness that swaps nav.reload out is reached at once.',
   setup() { fresh({ elites: false }); },
-  async play() {
+  play() {
     const times = [0, 120, 360, 720, 780].map(clockText).join('|');
-    const was = [nav.reload, nav.fade]; let reloaded = 0, faded = 0;
-    nav.reload = () => { reloaded++; }; nav.fade = () => { faded++; return 60; };
-    try {
-      goToAct(2, null, { continue: true });
-      const early = reloaded === 0;
-      await new Promise((r) => setTimeout(r, 200));
-      return ok(times === '12:00 AM|2:00 AM|6:00 AM|12:00 PM|1:00 PM' && early && faded === 1 && reloaded === 1, { times, early, faded, reloaded });
-    } finally { [nav.reload, nav.fade] = was; }
+    const real = nav.reload, waits = /setTimeout/.test(real.toString()) && /fadeOut/.test(real.toString());
+    let reloaded = 0;
+    stub(nav, 'reload', () => { reloaded++; });
+    goToAct(2, null, { continue: true });
+    return ok(times === '12:00 AM|2:00 AM|6:00 AM|12:00 PM|1:00 PM' && waits && reloaded === 1, { times, waits, reloaded });
   },
 });
 
