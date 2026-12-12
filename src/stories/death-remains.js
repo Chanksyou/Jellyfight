@@ -345,8 +345,10 @@ story('deaths/remains-bounce-off-a-wall', {
       bus.emit('damage_taken', { targetId: e.id, amount: 1e5, source: 'tentacle', feedback: { dir: wall.d.clone() } });
       for (let i = 0; i < 200; i++) {
         W.play(1);
+        // (the wall's face may stand up to 2 cm back from where it was found at bug height, as the search above allows:
+        // a part that lands on a skirting board's top sits behind the board's front without passing through anything)
         for (const c of fx.deaths.list) if (side(c.root.position) < -0.005) through.push(`${type} body`);
-        for (const p of fx.deaths.detached) { if (!began.has(p.mesh)) began.set(p.mesh, side(p.mesh.position)); if (began.get(p.mesh) > 0 && side(p.mesh.position) < -0.005) through.push(`${type} ${p.mode} part`); }   // (a long Millipede can start with a link in the wall)
+        for (const p of fx.deaths.detached) { if (!began.has(p.mesh)) began.set(p.mesh, side(p.mesh.position)); if (began.get(p.mesh) > 0 && side(p.mesh.position) < (p.landed && p.floor > P.y + 0.02 ? -0.02 : -0.005)) through.push(`${type} ${p.mode} part`); }   // (a long Millipede can start with a link in the wall)
       }
     }
     const { out } = W;
