@@ -10,7 +10,7 @@ import { unlock as unlockAudio, audio, sfx } from '../sfx.js';
 import { juice } from '../juice.js';
 import { ATTACKS as SHARK_ATTACKS } from '../shark.js';
 import { buildShark } from '../shark-model.js';
-import { G, JUMP_FEET, V, act3, bossHits, cameraStory, cameraTour, everyAttack, fresh, bossFrame, holdJelly, near, ok, offs, sharkFight, r3, record, shownWarnings, sim, spawn, spy, step, stripLine, stub, tp, volumePairs } from './kit.js';
+import { G, JUMP_FEET, V, act3, keptOut, bossHits, cameraStory, cameraTour, everyAttack, fresh, bossFrame, holdJelly, near, ok, offs, sharkFight, r3, record, shownWarnings, sim, spawn, spy, step, stripLine, stub, tp, volumePairs } from './kit.js';
 
 // --- act 3: the bedroom (stage3.js). These play in a page opened on act 3, carrying a level-10
 act3('carries-the-run', {
@@ -23,6 +23,17 @@ act3('carries-the-run', {
       { act: run.stage.id, level: run.level, owned: [...run.owned], evolved: run.evolved, score: run.score(), at: r3(player.position) });
   },
 });
+act3('nothing-under-the-bed', keptOut({
+  about: 'The jelly can\'t get in under the bed: swimming at it from the side or the foot, even jumping, it gets no further than under the frame\'s rails (it used to walk on in and up among the slats, where six layers of bed hid it and the camera saw only a brown blur), and the camera stays clear of it there.',
+  from: [[1.0, 9.5], [1.0, 10.4], [1.0, 9.2]], yaw: Math.PI / 2, look: [0, Math.PI / 2, 2.5],
+  inside: (p) => { const r = G().player.cfg.radius; return p.x - r < 0.63 && p.x + r > -0.92 && p.z + r > 9.09 && p.z - r < 11.2 && p.y < 0.29; },
+}));
+act3('nothing-under-the-foot-of-the-bed', keptOut({
+  about: 'Nor from the foot of the bed.',
+  from: [[0.2, 8.7], [-0.5, 8.7]], yaw: Math.PI, look: [Math.PI, 2.5, -2.5],
+  inside: (p) => { const r = G().player.cfg.radius; return p.x < 0.64 && p.x > -0.92 && p.z - r > 9.065 && p.y < 0.29; },
+}));
+
 act3('night-dragonflies-mantises-then-nests', {
   about: 'The act 3 night: dragonflies from the start, praying mantises from 0:45, and from 1:30 two wasp nests at two of the spots the act lists (none before). Only act 3\'s Bugs come.',
   // on the open floor at the act's start: a mantis walks, so it only spawns on floor level with the jelly

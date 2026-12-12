@@ -217,6 +217,30 @@ export function cameraTour(spots) {
   const newShaders = APT.renderer.info.programs.filter((p) => !before.has(p) && used.has(p)).length;
   return { views, moved, pulled, blocked, jumps, maxJump: +maxJump.toFixed(3), newShaders, seeThrough: [...seen] };
 }
+// Swim at a closed gap from the open floor (`from`: [x, z] starts, `yaw` facing it), jumping now and then; `inside(pos)`
+// says where the jelly must never get. Then the camera, turned each `look` way, stays clear of the lens (`clear` m from the jelly).
+export const keptOut = ({ about, from, yaw, inside, look, clear = 0.3 }) => ({
+  about,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { player, tpc, input } = G(), got = [];
+    let near = Infinity;
+    for (const [x, z] of from) for (const jumpEvery of [0, 25]) {
+      tp(x, 0.05, z, yaw);
+      input.keys = new Set(['KeyW']);
+      step(180, (i) => { if (jumpEvery && i % jumpEvery === 0) input.jumpQueued = true; if (inside(player.position)) got.push(r3(player.position)); });
+      input.keys = new Set();
+      for (const y of [].concat(look)) { tpc.yaw = y; step(40); near = Math.min(near, tpc.camera.position.distanceTo(player.position)); }
+    }
+    return ok(!got.length && near > clear, { got: got.slice(0, 4), near: +near.toFixed(3) });
+  },
+});
+// the kitchen's toe kick, closed in act 1 and act 4 (the same room)
+export const toeKick = () => keptOut({
+  about: 'The jelly can\'t swim under the kitchen cabinets (their 6 cm toe kick, along the counter from the corner to the fridge): its middle gets no more than 1 cm past the cabinet fronts, even jumping, so bugs can reach it there and the cabinet front never fills the screen.',
+  from: [[4.1, 0.7], [4.1, 1.2], [4.1, 1.6], [4.1, 2.5], [4.1, 3.4], [4.1, 4.0], [4.1, 4.2]], yaw: -Math.PI / 2, look: [-1.22, -Math.PI / 2, -2],
+  inside: (p) => p.x > 4.356 && p.z > 0.6 && p.z < 4.25 && p.y < 0.1,
+});
 // `under`: a piece of furniture the jelly gets underneath on the tour, which it should see through
 export const cameraStory = (extra, under) => ({
   about: `The camera keeps the tilt and distance you asked for at every spot and heading, no snaps while turning, except where a wall, floor or ceiling would be in the way (then it comes in along the same view: camera/stays-inside-the-shell). Furniture that blocks the view fades out instead (the ${under.replace(/_\d+$/, '').replace(/_/g, ' ').toLowerCase()} over the jelly), with no shader built on the spot, and turns solid again once clear.`,

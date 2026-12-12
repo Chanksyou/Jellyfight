@@ -1,7 +1,7 @@
 // Stories: the camera. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, tp } from './kit.js';
+import { G, V, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
 
 story('camera/desktop-starts-15-percent-closer', {
   about: 'Desktop gameplay starts at 0.765 m, 15% inside the 0.9 m outer limit; the wheel zooms in, and out only as far as that limit.',
@@ -237,6 +237,8 @@ story('camera/kitchen-counter-stays-opaque', {
       { missing, parts: parts.length, faded, transparent });
   },
 });
+
+story('camera/kitchen-toe-kick-is-closed', toeKick());
 
 story('camera/kitchen-in-the-way-tilts-and-clears', {
   about: 'With the camera on the far side of the kitchen counters, the view tilts steeper and the lens stays in front of them (they never fade); in the open it is the player\'s own tilt again.',

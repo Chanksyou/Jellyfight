@@ -8,7 +8,7 @@ import { SONGS } from '../music.js';
 import { movables, visibleBox } from '../layout.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import * as kit from './kit.js';
-import { G, V, fresh, night4, ok, sim, step, stub, tp } from './kit.js';
+import { G, V, fresh, night4, ok, sim, step, stub, toeKick, tp } from './kit.js';
 import { LOOK } from '../look.js';
 import { BAKED_LIGHT } from '../baked-light.js';
 
@@ -51,6 +51,8 @@ night4('the-act-opens-in-the-living-room-at-dawn', {
     { room, at: [P.x, P.z], facing: player.facing, phase: run.phase, level: run.level, duration: run.duration, clock });
   },
 });
+
+night4('kitchen-toe-kick-is-closed', toeKick());   // the same room as act 1 (stage4.js walls)
 
 night4('bug-health-is-constant-all-night', {
   about: 'Act 4\'s regular bugs have the same Health however late in the night they spawn: Firefly 700, Monarch butterfly 1000, Cicada 1200, exactly.',
