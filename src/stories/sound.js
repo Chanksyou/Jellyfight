@@ -646,3 +646,59 @@ story('sound/each-jelly-plays-its-attack-recordings', {
     }
   },
 });
+
+story('sound/threats-and-world-play-native-takes', {
+  about: 'Every new cue plays its recording. Act changes evict stale signatures. Packs fit the mono frame cap even with lightning, and the first offscreen lock pans.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx(), packs = await packList(), missing = [], pans = [];
+    S.unlock();
+    try {
+      const { ctx } = S.audio(), make = ctx.createBufferSource.bind(ctx), stereo = ctx.createStereoPanner.bind(ctx);
+      const buffers = new Map();
+      stub(ctx, 'createStereoPanner', () => { const p = stereo(); pans.push(p); return p; });
+      stub(ctx, 'createBufferSource', () => {
+        const src = make(), start = src.start.bind(src);
+        src.start = (...args) => {
+          if (src.buffer) buffers.set(src.buffer, src.playbackRate.value);
+          return start(...args);
+        };
+        return src;
+      });
+      const log = S.cueLog(() => 0);
+      let previous;
+      for (const act of [1, 2, 3, 4]) {
+        if (!await S.wantPacks('act ' + act, 'jelly lightning')) missing.push('load ' + act);
+        if (previous && S.sample(previous)) missing.push('stale ' + previous);
+        const name = 'threats-' + act;
+        previous = Object.keys(packs[name].roles)[0];
+        buffers.clear();
+        for (const [id, pack] of Object.entries(packs)) {
+          if (!pack.for.some(t => ['unlock', 'act ' + act, 'jelly lightning'].includes(t))) continue;
+          const check = (id === 'world' && act === 1) || id === name;
+          for (const [role, { cue }] of Object.entries(pack.roles)) {
+            S.freeVoices();
+            if (check) {
+              if (cue[0] === 'land' || cue[0] === 'uiPress') await wait(140);
+              S.sfx[cue[0]](...cue.slice(1));
+            } else S.sample(role);
+            const last = log.at(-1);
+            if (last?.pack !== id || last.cue !== role) missing.push([id, role]);
+            const [buf, rate] = [...buffers].at(-1) || [];
+            if (pack.native24 && (buf?.sampleRate !== 24000 || rate !== 1)) missing.push('rate ' + role);
+          }
+        }
+        const frames = [...buffers.keys()].reduce((n, b) => n + b.length * b.numberOfChannels, 0);
+        if (frames > 2880000) missing.push({ act, frames });
+      }
+      S.freeVoices();
+      for (let i = 0; i < 8; i++) S.sample('boss-entrance', { urgent: true });
+      let fallback = false;
+      const oscillator = ctx.createOscillator.bind(ctx);
+      stub(ctx, 'createOscillator', () => { fallback = true; return oscillator(); });
+      S.sfx.lockBeep(0, -0.85);
+      if (!fallback) missing.push('lock warning under full load');
+      return ok(!missing.length && pans.some(p => p.pan.value > 0.8), { missing });
+    } finally { S.cueLog(null); S.freeVoices(); await S.audio().ctx.close(); }
+  },
+});

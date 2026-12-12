@@ -922,7 +922,17 @@ export class Enemies {
   }
   ladyLand(e) { this.fx.puff(e.pos.clone().setY(e.pos.y - 0.7 * e.r), 0xd8c8b4, e.r * 1.5, 0.35); sfx.ladyLand(); }
   ladyTakeoff(e) { sfx.ladyBuzz(); }
-  lockBeep(k) { sfx.lockBeep(k); }
+  lockBeep(k, e) {
+    let pan = null;
+    const camera = this.fx?.camera;
+    if (!k && camera && e) {
+      // Camera-space x keeps its sign behind the player, where projection flips it.
+      const v = e.pos.clone().applyMatrix4(camera.matrixWorldInverse);
+      const side = Math.sign(v.x);
+      if (v.z >= 0 || Math.abs(v.applyMatrix4(camera.projectionMatrix).x) > 1 || Math.abs(v.y) > 1) pan = side * 0.85;
+    }
+    sfx.lockBeep(k, pan);
+  }
 
   // the missile leaves the rail on its back: a flash, a cloud of smoke, the ignition roar. It
   // climbs for a moment, then turns to hunt you.

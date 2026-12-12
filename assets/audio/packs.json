@@ -421,7 +421,8 @@
      }
     ]
    }
-  }
+  },
+  "native24": true
  },
  "core": {
   "file": "core.mp3",
@@ -2185,7 +2186,8 @@
      }
     ]
    }
-  }
+  },
+  "native24": true
  },
  "palette-2": {
   "file": "palette-2.mp3",
@@ -2539,7 +2541,8 @@
      }
     ]
    }
-  }
+  },
+  "native24": true
  },
  "palette-3": {
   "file": "palette-3.mp3",
@@ -2893,7 +2896,8 @@
      }
     ]
    }
-  }
+  },
+  "native24": true
  },
  "palette-4": {
   "file": "palette-4.mp3",
@@ -3244,6 +3248,1009 @@
       "start": 13.2334,
       "length": 0.2249,
       "peak": 0.0035
+     }
+    ]
+   }
+  },
+  "native24": true
+ },
+ "world": {
+  "file": "world.mp3",
+  "for": [
+   "unlock"
+  ],
+  "bytes": 103872,
+  "seconds": 12.92,
+  "native24": true,
+  "roles": {
+   "wasp-wind": {
+    "cue": [
+     "waspWind"
+    ],
+    "vol": 0.24,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.4014,
+      "peak": 0.311
+     },
+     {
+      "start": 0.5114,
+      "length": 0.4023,
+      "peak": 0.3034
+     },
+     {
+      "start": 0.9686,
+      "length": 0.4003,
+      "peak": 0.3169
+     }
+    ]
+   },
+   "wasp-sting": {
+    "cue": [
+     "waspSting"
+    ],
+    "vol": 0.22,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.424,
+      "length": 0.1299,
+      "peak": 0.0029
+     },
+     {
+      "start": 1.6089,
+      "length": 0.1319,
+      "peak": 0.0154
+     },
+     {
+      "start": 1.7958,
+      "length": 0.1196,
+      "peak": 0.025
+     }
+    ]
+   },
+   "spit": {
+    "cue": [
+     "spit"
+    ],
+    "vol": 0.14,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.9704,
+      "length": 0.1585,
+      "peak": 0.01
+     },
+     {
+      "start": 2.184,
+      "length": 0.1591,
+      "peak": 0.0139
+     },
+     {
+      "start": 2.398,
+      "length": 0.1581,
+      "peak": 0.0111
+     }
+    ]
+   },
+   "leap": {
+    "cue": [
+     "leapJump"
+    ],
+    "vol": 0.14,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.6111,
+      "length": 0.199,
+      "peak": 0.0029
+     },
+     {
+      "start": 2.8651,
+      "length": 0.199,
+      "peak": 0.037
+     },
+     {
+      "start": 3.1191,
+      "length": 0.199,
+      "peak": 0.0109
+     }
+    ]
+   },
+   "dive": {
+    "cue": [
+     "diveGo"
+    ],
+    "vol": 0.18,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.3731,
+      "length": 0.2867,
+      "peak": 0.2432
+     },
+     {
+      "start": 3.7149,
+      "length": 0.2862,
+      "peak": 0.1934
+     },
+     {
+      "start": 4.0561,
+      "length": 0.2885,
+      "peak": 0.2009
+     }
+    ]
+   },
+   "lock": {
+    "cue": [
+     "lockBeep",
+     0
+    ],
+    "vol": 0.2,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.3996,
+      "length": 0.1951,
+      "peak": 0.0025
+     },
+     {
+      "start": 4.6496,
+      "length": 0.1968,
+      "peak": 0.0057
+     },
+     {
+      "start": 4.9014,
+      "length": 0.1919,
+      "peak": 0.011
+     }
+    ]
+   },
+   "offscreen": {
+    "cue": [
+     "lockBeep",
+     0,
+     0.85
+    ],
+    "vol": 0.23,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.1483,
+      "length": 0.2116,
+      "peak": 0.0942
+     },
+     {
+      "start": 5.4149,
+      "length": 0.2138,
+      "peak": 0.0994
+     },
+     {
+      "start": 5.6837,
+      "length": 0.2087,
+      "peak": 0.0982
+     }
+    ]
+   },
+   "swim": {
+    "cue": [
+     "swim"
+    ],
+    "vol": 0.057,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.9475,
+      "length": 0.1212,
+      "peak": 0.0163
+     },
+     {
+      "start": 6.1237,
+      "length": 0.1257,
+      "peak": 0.0149
+     },
+     {
+      "start": 6.3044,
+      "length": 0.1239,
+      "peak": 0.0097
+     }
+    ]
+   },
+   "jelly-jump": {
+    "cue": [
+     "jump",
+     true
+    ],
+    "vol": 0.099,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.4833,
+      "length": 0.2023,
+      "peak": 0.0136
+     },
+     {
+      "start": 6.7407,
+      "length": 0.2036,
+      "peak": 0.0221
+     },
+     {
+      "start": 6.9993,
+      "length": 0.202,
+      "peak": 0.0099
+     }
+    ]
+   },
+   "dash": {
+    "cue": [
+     "dash"
+    ],
+    "vol": 0.142,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.2563,
+      "length": 0.2126,
+      "peak": 0.0605
+     },
+     {
+      "start": 7.5238,
+      "length": 0.2104,
+      "peak": 0.0979
+     },
+     {
+      "start": 7.7893,
+      "length": 0.2119,
+      "peak": 0.0625
+     }
+    ]
+   },
+   "vent": {
+    "cue": [
+     "ventGust"
+    ],
+    "vol": 0.147,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.0561,
+      "length": 0.3765,
+      "peak": 0.2098
+     },
+     {
+      "start": 8.4877,
+      "length": 0.3784,
+      "peak": 0.2124
+     },
+     {
+      "start": 8.9211,
+      "length": 0.3762,
+      "peak": 0.2103
+     }
+    ]
+   },
+   "hover": {
+    "cue": [
+     "uiHover"
+    ],
+    "vol": 0.054,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.3522,
+      "length": 0.0894,
+      "peak": 0.0105
+     }
+    ]
+   },
+   "press": {
+    "cue": [
+     "uiPress"
+    ],
+    "vol": 0.091,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.4967,
+      "length": 0.1079,
+      "peak": 0.0062
+     }
+    ]
+   },
+   "confirm": {
+    "cue": [
+     "uiPress",
+     true
+    ],
+    "vol": 0.126,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.6596,
+      "length": 0.2779,
+      "peak": 0.0102
+     }
+    ]
+   },
+   "back": {
+    "cue": [
+     "uiBack"
+    ],
+    "vol": 0.103,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.9924,
+      "length": 0.1436,
+      "peak": 0.0128
+     }
+    ]
+   },
+   "purchase": {
+    "cue": [
+     "purchase"
+    ],
+    "vol": 0.153,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.191,
+      "length": 0.3444,
+      "peak": 0.0348
+     }
+    ]
+   },
+   "ability": {
+    "cue": [
+     "gadgetSpring"
+    ],
+    "vol": 0.139,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.5904,
+      "length": 0.3196,
+      "peak": 0.065
+     }
+    ]
+   },
+   "land-wood": {
+    "cue": [
+     "land",
+     0.7,
+     "wood"
+    ],
+    "vol": 0.135,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.965,
+      "length": 0.1472,
+      "peak": 0.0103
+     },
+     {
+      "start": 11.1672,
+      "length": 0.1581,
+      "peak": 0.011
+     },
+     {
+      "start": 11.3803,
+      "length": 0.1552,
+      "peak": 0.0138
+     }
+    ]
+   },
+   "land-tile": {
+    "cue": [
+     "land",
+     0.7,
+     "tile"
+    ],
+    "vol": 0.135,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.5905,
+      "length": 0.1694,
+      "peak": 0.0036
+     },
+     {
+      "start": 11.8149,
+      "length": 0.1721,
+      "peak": 0.0079
+     },
+     {
+      "start": 12.042,
+      "length": 0.1693,
+      "peak": 0.0127
+     }
+    ]
+   },
+   "land-fabric": {
+    "cue": [
+     "land",
+     0.7,
+     "fabric"
+    ],
+    "vol": 0.135,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 12.2662,
+      "length": 0.1589,
+      "peak": 0.0154
+     },
+     {
+      "start": 12.4801,
+      "length": 0.1646,
+      "peak": 0.0231
+     },
+     {
+      "start": 12.6997,
+      "length": 0.1615,
+      "peak": 0.0036
+     }
+    ]
+   }
+  }
+ },
+ "threats-1": {
+  "file": "threats-1.mp3",
+  "for": [
+   "act 1"
+  ],
+  "bytes": 57024,
+  "seconds": 7.06,
+  "native24": true,
+  "roles": {
+   "wake-controller": {
+    "cue": [
+     "eliteWake",
+     "controller"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.3014,
+      "peak": 0.0677
+     }
+    ]
+   },
+   "wake-mug": {
+    "cue": [
+     "eliteWake",
+     "mug"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.4114,
+      "length": 0.3518,
+      "peak": 0.0127
+     }
+    ]
+   },
+   "wake-kettle": {
+    "cue": [
+     "eliteWake",
+     "kettle"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.8181,
+      "length": 0.3823,
+      "peak": 0.2421
+     }
+    ]
+   },
+   "boss-entrance": {
+    "cue": [
+     "bossEntrance"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.2554,
+      "length": 1.1755,
+      "peak": 0.7225
+     }
+    ]
+   },
+   "boss-windup": {
+    "cue": [
+     "bossWind"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.486,
+      "length": 0.7426,
+      "peak": 0.6148
+     }
+    ]
+   },
+   "boss-strike": {
+    "cue": [
+     "bossStrike"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.2836,
+      "length": 0.363,
+      "peak": 0.0111
+     }
+    ]
+   },
+   "boss-shift": {
+    "cue": [
+     "bossShift"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.7016,
+      "length": 0.9686,
+      "peak": 0.4489
+     }
+    ]
+   },
+   "boss-defeat": {
+    "cue": [
+     "bossDefeat"
+    ],
+    "vol": 0.203,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.7252,
+      "length": 1.2628,
+      "peak": 0.0465
+     }
+    ]
+   },
+   "room-detail": {
+    "cue": [
+     "roomDetail"
+    ],
+    "vol": 0.032,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.0429,
+      "length": 0.9639,
+      "peak": 0.1399
+     }
+    ]
+   }
+  }
+ },
+ "threats-2": {
+  "file": "threats-2.mp3",
+  "for": [
+   "act 2"
+  ],
+  "bytes": 56640,
+  "seconds": 7.03,
+  "native24": true,
+  "roles": {
+   "wake-soap": {
+    "cue": [
+     "eliteWake",
+     "soap"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.2833,
+      "peak": 0.0121
+     }
+    ]
+   },
+   "wake-clock": {
+    "cue": [
+     "eliteWake",
+     "clock"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.3933,
+      "length": 0.3652,
+      "peak": 0.1885
+     }
+    ]
+   },
+   "wake-whipper": {
+    "cue": [
+     "eliteWake",
+     "whipper"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.8136,
+      "length": 0.3121,
+      "peak": 0.1425
+     }
+    ]
+   },
+   "boss-entrance": {
+    "cue": [
+     "bossEntrance"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.1806,
+      "length": 1.1771,
+      "peak": 0.1218
+     }
+    ]
+   },
+   "boss-windup": {
+    "cue": [
+     "bossWind"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.4127,
+      "length": 0.7326,
+      "peak": 0.1904
+     }
+    ]
+   },
+   "boss-strike": {
+    "cue": [
+     "bossStrike"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.2003,
+      "length": 0.3964,
+      "peak": 0.0107
+     }
+    ]
+   },
+   "boss-shift": {
+    "cue": [
+     "bossShift"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.6517,
+      "length": 0.9723,
+      "peak": 0.0452
+     }
+    ]
+   },
+   "boss-defeat": {
+    "cue": [
+     "bossDefeat"
+    ],
+    "vol": 0.203,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.679,
+      "length": 1.3072,
+      "peak": 0.1854
+     }
+    ]
+   },
+   "room-detail": {
+    "cue": [
+     "roomDetail"
+    ],
+    "vol": 0.032,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.0412,
+      "length": 0.9351,
+      "peak": 0.0544
+     }
+    ]
+   }
+  }
+ },
+ "threats-3": {
+  "file": "threats-3.mp3",
+  "for": [
+   "act 3"
+  ],
+  "bytes": 56064,
+  "seconds": 6.95,
+  "native24": true,
+  "roles": {
+   "wake-croc": {
+    "cue": [
+     "eliteWake",
+     "croc"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.2543,
+      "peak": 0.0819
+     }
+    ]
+   },
+   "wake-bull": {
+    "cue": [
+     "eliteWake",
+     "bull"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.3643,
+      "length": 0.3536,
+      "peak": 0.1975
+     }
+    ]
+   },
+   "wake-coffer": {
+    "cue": [
+     "eliteWake",
+     "coffer"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.773,
+      "length": 0.3513,
+      "peak": 0.1799
+     }
+    ]
+   },
+   "boss-entrance": {
+    "cue": [
+     "bossEntrance"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.1793,
+      "length": 1.1778,
+      "peak": 0.5748
+     }
+    ]
+   },
+   "boss-windup": {
+    "cue": [
+     "bossWind"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.412,
+      "length": 0.7409,
+      "peak": 0.523
+     }
+    ]
+   },
+   "boss-strike": {
+    "cue": [
+     "bossStrike"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.2079,
+      "length": 0.4214,
+      "peak": 0.05
+     }
+    ]
+   },
+   "boss-shift": {
+    "cue": [
+     "bossShift"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.6843,
+      "length": 0.9427,
+      "peak": 0.5715
+     }
+    ]
+   },
+   "boss-defeat": {
+    "cue": [
+     "bossDefeat"
+    ],
+    "vol": 0.203,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.682,
+      "length": 1.2253,
+      "peak": 0.1904
+     }
+    ]
+   },
+   "room-detail": {
+    "cue": [
+     "roomDetail"
+    ],
+    "vol": 0.032,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.9623,
+      "length": 0.9346,
+      "peak": 0.2849
+     }
+    ]
+   }
+  }
+ },
+ "threats-4": {
+  "file": "threats-4.mp3",
+  "for": [
+   "act 4"
+  ],
+  "bytes": 58176,
+  "seconds": 7.22,
+  "native24": true,
+  "roles": {
+   "wake-bowl": {
+    "cue": [
+     "eliteWake",
+     "bowl"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.5705,
+      "peak": 0.0234
+     }
+    ]
+   },
+   "wake-pillow": {
+    "cue": [
+     "eliteWake",
+     "pillow"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.6805,
+      "length": 0.3475,
+      "peak": 0.2568
+     }
+    ]
+   },
+   "wake-headphones": {
+    "cue": [
+     "eliteWake",
+     "headphones"
+    ],
+    "vol": 0.156,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.0829,
+      "length": 0.3477,
+      "peak": 0.2418
+     }
+    ]
+   },
+   "boss-entrance": {
+    "cue": [
+     "bossEntrance"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.4856,
+      "length": 1.1817,
+      "peak": 0.7109
+     }
+    ]
+   },
+   "boss-windup": {
+    "cue": [
+     "bossWind"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.7223,
+      "length": 0.735,
+      "peak": 0.5953
+     }
+    ]
+   },
+   "boss-strike": {
+    "cue": [
+     "bossStrike"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.5123,
+      "length": 0.3581,
+      "peak": 0.0105
+     }
+    ]
+   },
+   "boss-shift": {
+    "cue": [
+     "bossShift"
+    ],
+    "vol": 0.245,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.9255,
+      "length": 0.9049,
+      "peak": 0.5003
+     }
+    ]
+   },
+   "boss-defeat": {
+    "cue": [
+     "bossDefeat"
+    ],
+    "vol": 0.203,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.8853,
+      "length": 1.2904,
+      "peak": 0.1854
+     }
+    ]
+   },
+   "room-detail": {
+    "cue": [
+     "roomDetail"
+    ],
+    "vol": 0.032,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.2307,
+      "length": 0.9294,
+      "peak": 0.0791
      }
     ]
    }

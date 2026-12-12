@@ -316,7 +316,8 @@ export const ENEMY_WORDS = {
           e.vel.set(0, 0, 0);
           (e.lockAt ||= new THREE.Vector3()).copy(c.foot);
           const k = 1 - Math.max(0, e.stateT) / e.aimMax;
-          if ((e.beepT -= c.dt) <= 0) { e.beepT = 0.26 - 0.2 * k; en.lockBeep(k); }
+          const firstBeep = e.beepT === 0;
+          if ((e.beepT -= c.dt) <= 0) { e.beepT = 0.26 - 0.2 * k; en.lockBeep(firstBeep ? 0 : k, e); }
           if (e.stateT <= 0) { en.launchMissile(e, p); e.loaded = false; e.firedT = 0.35; e.state = 'close'; e.stateT = 0.5; }
         } else if (e.state === 'close') {
           e.vel.set(0, 0, 0);

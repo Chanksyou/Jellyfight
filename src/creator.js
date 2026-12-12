@@ -164,7 +164,7 @@ export class Creator {
   click(e) {
     const b = e.target.closest('button');
     if (!b) return;
-    if (!b.dataset.buy) sfx.tap();
+    if (!b.dataset.buy) sfx.uiPress(b.dataset.act === 'done');
     if (b.dataset.need) {                   // locked: try it on and say what it takes
       const note = this.note;
       note.dataset.for = b.dataset.k;
@@ -182,7 +182,7 @@ export class Creator {
       return;
     }
     if (b.dataset.buy) {
-      if (buy(b.dataset.buy, b.dataset.v)) { sfx.buy(); this.set(b.dataset.buy, b.dataset.v); }   // bought: wear it straight away
+      if (buy(b.dataset.buy, b.dataset.v)) { sfx.purchase(); this.set(b.dataset.buy, b.dataset.v); }   // bought: wear it straight away
       return;
     }
     if (b.dataset.act === 'random') {

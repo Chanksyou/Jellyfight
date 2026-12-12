@@ -119,7 +119,7 @@ export class EncoreWall {
     }
     if (!w.shields.length) { w.state = 'off'; this.swell = 0; return; }
     w.state = 'warn';
-    if (!skip) this.riser = sfx.wallSwell((w.rollAt - w.warnAt) * 60 / TRACKS.encore.bpm);
+    if (!skip) { sfx.bossWind(); this.riser = sfx.wallSwell((w.rollAt - w.warnAt) * 60 / TRACKS.encore.bpm); }
     this.band.visible = this.slab.visible = true;
     this.slab.scale.set(2 * HALF, w.height, Z1 - Z0);
     this.band.material.progress = this.slab.material.progress = 0;

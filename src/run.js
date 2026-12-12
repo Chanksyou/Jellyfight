@@ -310,7 +310,7 @@ export class Run {
     this.player.onJump = () => {
       const P = this.player.position, r = this.cfg.radius, c = LOOK.color('jump-splash', '#cfefff');
       this.fx.burst(_drop.set(P.x, P.y + r * 0.3, P.z), [c, '#ffffff'], 5, r * 0.09, 0.22, P.y);
-      sfx.jump();
+      sfx.jump(true);
       this.dress.skip();   // a jump skips the stage door's warm-up
       this.wake.ignite();   // wake (Bioluminescent Wake): a jump off the ground sets the trail off
     };
@@ -358,7 +358,8 @@ export class Run {
   dash(k, time, ef) {
     this.dashK = k; this.dashT = time; this.dashEf = ef || null; this.dashHit = new Set();
     juice.fovKick(LOOK.num('feel-fov-dash', 1.6));
-    if (ef?.dmg) { sfx.moonSurge(); this.player.avatar?.pulse(0.3); }
+    sfx.dash();
+    if (ef?.dmg) { this.player.avatar?.pulse(0.3); }
   }
   surgeThrough() {
     const P = this.player.position, D = this.dashEf, f = this.player.facing, side = _near.set(Math.cos(f), 0, -Math.sin(f));
@@ -800,7 +801,7 @@ export class Run {
     }
     if (this.phase !== 'intro') {
       this.world.focus(P.position, dt);
-      const riding = !!P.flight;
+      const riding = !!P.flight, moving = P.fullSpeed;
       P.update(dt, this.input, this.tpc.yaw, {
         speedMul: s.moveSpeed, jumpMul: s.jumpHeight, vent: this.phase === 'explore' ? tr.vent : null, climb: !!tr.climb,
         airJumps: this.mods.extraJumps + (this.eliteJumpT > 0 && this.mods.eliteJump ? this.mods.eliteJump.jumps : 0),       // no mid-air jump until Pen Spring or Gold Medal
@@ -811,6 +812,7 @@ export class Run {
         onWalk: this.fireTrail.config || this.mods.wake ? this.onWalk : null,
         onWall: this.mods.wallSpring && this.t >= this.wallSpringAt ? this.onWall : null,
       });
+      if (!moving && P.fullSpeed && P.grounded && !this.dashT) sfx.swim();
       if (!riding && P.flight && tr.vent) bus.emit('vent_ride', { vent: tr.vent });
       this.tpc.lag = this.tumbleT > 0 && !this.stillScreen() ? LOOK.num('camera-thrown-lag', 0.75) : 0;   // thrown: the camera falls a touch behind, then catches up
       if (this.phase === 'boss' && this.boss) this.keepInArena(P);
@@ -2564,6 +2566,7 @@ export class Run {
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
       this.later(() => { this.fade.style.opacity = 0; }, 150);
       this.phase = 'boss';
+      if (B.kind === 'encore') sfx.bossEntrance();
       this.bossStartT = this.t;
       this.bossStarted = false;
       this.bossHurt = false;
@@ -2587,7 +2590,7 @@ export class Run {
     this.tpc.fight = null;            // back to the player's own view
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
-    if (impact) { juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
+    if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
     this.fx.puff(c, 0x5a4030, 0.12, 0.8);
     this.xpDrops.drop(c, 1, 30);
