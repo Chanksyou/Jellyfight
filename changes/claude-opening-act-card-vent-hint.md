@@ -1,1 +1,0 @@
-adds a four-line opening to a brand-new player's first run ("Midnight. You're a 9 cm jellyfish. This apartment wants you dead. Survive until dawn."), shows the clock time on the act card ("Act 2 · 2:00 AM"), fades the sound out for a moment before an act change, and gives one line about vents the first time you are near one on a device that has never ridden one.
