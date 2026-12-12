@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v991 gives each Elite a wake-up sound, each boss its own warnings and finale, and the jelly different landings on wood, tile and fabric. The mix leaves room for danger, including the direction of a lock from off screen.
+
 v990 bugs of the same kind now differ very slightly in shade (a few percent lighter or darker, a touch warmer or cooler); same draws, same speed.
 
 v989 adds a Credits sheet to Settings: who made the game, the music and sound sources, the fonts and the libraries.

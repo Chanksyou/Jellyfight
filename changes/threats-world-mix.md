@@ -1,1 +1,0 @@
-gives each Elite a wake-up sound, each boss its own warnings and finale, and the jelly different landings on wood, tile and fabric. The mix leaves room for danger, including the direction of a lock from off screen.
