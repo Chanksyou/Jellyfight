@@ -330,6 +330,38 @@ story('ui/death-screen-fits-at-large-text', {
   },
 });
 
+// --- the fullest death screen and the Achievements list, on a phone held sideways (844 x 390 here; 667 x 375 by hand)
+story('ui/end-screens-fit-a-phone', {
+  phone: true,
+  about: 'On a phone held sideways, a death with every row (who dried you out, most damage, hurt most by, so close, Next unlock) keeps each label on one line with nothing scrolled out of sight, and the Achievements footer sits below the cards instead of over them.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), bad = [];
+    const box = (e) => e.getBoundingClientRect(), meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    try {
+      await document.fonts.ready;
+      run.t = run.duration - 260; run.phase = 'dead'; run.driedOut.begin();
+      run.killedBy = { unit: 'mosquito' }; run.lost = { mosquito: 6, bubble: 2 }; run.dealt = { bubble: 54, tentacle: 30, marble: 9 };
+      run.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'); step(2); settle();
+      const body = document.querySelector('.jf-end-body'), labels = [...document.querySelectorAll('.jf-end .jf-stats > span')];
+      if (body.scrollHeight > body.clientHeight + 1) bad.push(`death scrolls ${body.scrollHeight - body.clientHeight} px`);
+      for (const l of labels) if (box(l).height > 1.8 * px(l)) bad.push(`label wraps: ${l.textContent.trim()}`);
+      if (labels.length < 6) bad.push(`only ${labels.length} rows`);
+      const chips = box(document.querySelector('.jf-chips')), stats = box(document.querySelector('.jf-stats')), hint = document.querySelector('.jf-hint');
+      if (meet(chips, stats)) bad.push('chips cover the numbers');
+      if (hint && meet(box(hint), chips)) bad.push('hint covers the chips');
+      if (chips.bottom > box(document.querySelector('.jf-end > .btns')).top) bad.push('chips under the buttons');
+      run.ui.close();
+      run.showAchievements(() => {}); step(2); settle();
+      const cards = box(document.querySelector('.jf-achievements .jf-scroll')), sub = box(document.querySelector('.jf-achievements .sub')), foot = box(document.querySelector('.jf-achievements .btns'));
+      if (meet(cards, sub)) bad.push('count line over the cards');
+      if (meet(cards, foot) || meet(sub, foot)) bad.push('footer over the cards');
+      if (foot.bottom > innerHeight + 1) bad.push('footer off the screen');
+      return ok(!bad.length, { bad });
+    } finally { try { run.ui.close(); } catch {} step(1); }
+  },
+});
+
 // --- motion guards (the motion-design plan): what moves on each screen, and how
 // The HUD's own moving states, set going the way the game does; each screen's own animations come from SCREENS.
 const HUD_STATES = {
