@@ -1175,7 +1175,8 @@ story('engine/act2-rooms-load-when-needed', {
     try { localStorage.setItem('jf-layout-v1', JSON.stringify({ 1: { 'copy:Toilet#1#1': { from: 'Toilet#1' } } })); } catch {}
     const has = (n) => !!APT.root.getObjectByName(n);
     const lights = () => { let n = 0; APT.scene.traverse((o) => { if (o.isPointLight || o.isSpotLight) n++; }); return n; };
-    const before = { act1Only: [...APT.loaded].join() === 'act1', sofa: has('Corduroy_sofa'), hallLights: has('Hall_lights'), washer: has('Washer'), toilet: has('Toilet'), lights: lights(), colliders: world.colliders.length };
+    const before = { act1Only: APT.loaded.has('act1') && !APT.loaded.has('act2'),   // (an earlier story may have loaded act 3's rooms)
+      sofa: has('Corduroy_sofa'), hallLights: has('Hall_lights'), washer: has('Washer'), toilet: has('Toilet'), lights: lights(), colliders: world.colliders.length };
     const t0 = performance.now();
     const added = await GAME.loadRooms(['act2']);
     const ms = Math.round(performance.now() - t0);
