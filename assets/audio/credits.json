@@ -1,11 +1,11 @@
 {
  "lightning.mp3": {
-  "from": "Hove Audio, Lightning Magic sound effects pack (free version), https://hoveaudio.itch.io/lightning-magic-sound-effects-pack-free-version: LightningStrikeSolo_08, _13, _16, _26; LightningStrikeWoutRum_08, _13, _16, _21, _26, _28; LightningStrikeFull_28",
+  "from": "Hove Audio, Lightning Magic sound effects pack (free version), https://hoveaudio.itch.io/lightning-magic-sound-effects-pack-free-version: LightningStrikeSolo_08, _13, _16, _26; LightningStrikeWoutRum_08, _13, _16, _21, _26, _28; LightningStrikeFull_28. V8 blends edited excerpts with V7 synthesis and Zap.ogg by egomassive, from Jacobs Ladder from Side by Parabolix (CC0, https://freesound.org/people/egomassive/sounds/536741/). Big thunder retained.",
   "licence": "Royalty-free (not CC0), supplied by the owner; confirm the pack's licence covers shipping them in the game"
  },
  "fireball-flight.mp3": {
-  "from": "koiroylers-fireball-impact-351961.mp3, supplied by the owner",
-  "licence": "None supplied; confirm redistribution rights before a production release"
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Benboncan flint and steel (66457), Dynamicell fire (17548). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "encore-around-the-world.mp3": {
   "from": "Westend's edit of Daft Punk's \"Around the World\", a free download on SoundCloud, supplied by the owner",
@@ -393,5 +393,45 @@
  "act4-liquid-breaks.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 4: an ambient liquid breakbeat bed, 128 BPM, 16 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act4/wav/a4-liquid-breaks.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "jelly-normal.mp3": {
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+ },
+ "jelly-fire.mp3": {
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Dynamicell fire (17548), HerbertBoland sea waves (28135, via ESC-10). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+ },
+ "jelly-ice.mp3": {
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Angel_Perez_Grandi (49190), dheming (268023), InspectorJ (416967). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+ },
+ "jelly-poison.mp3": {
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+ },
+ "jelly-wind.mp3": {
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by HerbertBoland sea waves (28135, via ESC-10), worthahep88 sand (319224, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+ },
+ "jelly-glitter.mp3": {
+  "from": "Original Jellyfight synthesis, Glitter V5",
+  "licence": "Original game audio"
+ },
+ "jelly-summoner.mp3": {
+  "from": "Original Jellyfight synthesis, element prototypes",
+  "licence": "Original game audio"
+ },
+ "jelly-prism.mp3": {
+  "from": "Original Jellyfight synthesis, element prototypes",
+  "licence": "Original game audio"
+ },
+ "jelly-plunder.mp3": {
+  "from": "Original Jellyfight synthesis, element prototypes",
+  "licence": "Original game audio"
+ },
+ "jelly-tentacle.mp3": {
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253), InspectorJ (416967), blukotek (251660, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  }
 }
