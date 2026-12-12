@@ -2769,9 +2769,11 @@ export class Run {
       buttons.push({ label: `${icon('medal')} Achievements`, onClick: () => this.showAchievements(() => { typed = B?.mine?.name || savedName() || typed; show(result); }) });
       // Share: a picture of how the run ended, made on this tap only; if it fails, the screen comes back as it was
       if (!this.dev) buttons.push({ label: `${icon('share')} Share`, onClick: () => {
+        if (this.sharing) return show(last);   // a second tap while the first is still being made
+        this.sharing = true;
         const card = { score: shown, time: this.t, won, jelly: CONTENT.jellies[this.jelly]?.name || '', line: won ? 'Survived until dawn' : killer ? `Dried out by ${killer}` : 'Dried out', face: null };
         try { card.face = this.shareFace?.(this.playerLook?.() || {}) || null; } catch {}
-        shareCard(card).catch(() => {}).finally(() => { if (this.endView === 'summary') show(last); });
+        shareCard(card).catch(() => {}).finally(() => { this.sharing = false; if (this.endView === 'summary') show(last); });
       } });
       if (this.onMainMenu) buttons.push({ label: `${icon('home')} Main menu`, onClick: () => this.onMainMenu() });
       // the beta bubble: only the game's own site keeps feedback (leaderboard.js feedback)
