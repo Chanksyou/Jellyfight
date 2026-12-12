@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v998 dips the act's music a little while a Boss Warning's wind-up sound plays (the Vacuum, the cat, rolls); depth and length are --warning-dip and --warning-dip-max in look.css.
+
 v997 remembers a `?from=<tag>` on the link a player arrived by (first one wins) and saves it with the run log, so the owner can tell which post brought players; nothing changes in play or look.
 
 v996 asks before Play replaces a kept run ("Start a new run? Your act N run will be replaced."), keeps that run until the new one is really in play, brings back the same Treasure pick after a reload with it on screen (with its Re-spins used and a Store Coupon pick still to come, and a chest that was still opening), and says on the title when the browser isn't saving progress.
