@@ -2059,11 +2059,11 @@ story('engine/room-numbers-upload-once-a-frame', {
 
 story('engine/tint-numbers-upload-once-a-frame', {
   readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
-  about: 'The numbers the bugs\' and the jelly\'s tint shares (baked-light.js tintShader: the light grid\'s, the mist\'s, the tint\'s own) sit in one uniform block, on Medium and Low, with a crowd of bugs and the Controller on screen: three lays it out where the graphics card reads it, every tinted material drawn (the bugs\' eyes and their instanced twin too) holds it, a change to the tint shows on the next frame and undoing it gives back the same picture, and a quiet frame re-checks no material\'s shader.',
+  about: 'The numbers the bugs\' and the jelly\'s tint shares (baked-light.js tintShader: the light grid\'s, the mist\'s, the tint\'s own) sit in one uniform block, on Medium and Low, with a crowd of bugs and the Controller on screen: three lays it out where the graphics card reads it, every tinted material drawn (the Hair tangle\'s cartoon eyes and their instanced twin too) holds it, a change to the tint shows on the next frame and undoing it gives back the same picture, and a quiet frame re-checks no material\'s shader.',
   setup() { startController(0); },
   async play() {
     const { gfx, APT, GAME, batcher } = G(), R = APT.renderer, gl = R.getContext(), was = gfx.choice, out = {};
-    for (const t of ['roach', 'ants', 'spider', 'beetle']) spawn(t, near((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6), { still: true, hp: 9999 });
+    for (const t of ['roach', 'ants', 'spider', 'beetle', 'hair']) spawn(t, near((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6), { still: true, hp: 9999 });
     const shot = () => { batcher.sync(); gfx.render(); const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     const differ = (A, B) => { let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n; };
     const rechecked = () => {
