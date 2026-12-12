@@ -723,6 +723,17 @@
   --preview-shafts: 0.5;               /* the slow shafts of light from the surface */
   --preview-specks: 0.22;              /* how bright the specks drifting through the water are */
 
+  /* The edge cue (src/shot-cue.js): a Shot flying at the jelly from off the screen shows as a crescent at
+     the screen's edge in its source's --hostile-* colour, brighter and bigger as it nears (only brighter
+     under Reduce effects) */
+  --shot-cue: 1;                 /* 0 turns the edge cue off */
+  --shot-cue-max: 4;             /* at most this many at once */
+  --shot-cue-window: 1.2;        /* s before impact over which it brightens and grows to full */
+  --shot-cue-size: 56;           /* px across */
+  --shot-cue-width: 7;           /* px: the arc's thickness */
+  --shot-cue-inset: 6;           /* px from the screen's (safe area's) edge to its outer side */
+  --shot-cue-fade: 0.12;         /* s it takes to fade in */
+
   /* Crowd limits: what a busy fight sheds first (phones) */
   --fx-hits-per-frame: 8;        /* hit effects with full sparks and ring in one frame; the rest keep just their flash */
   --bug-rhythm-from: 0.5;        /* m from the jelly: nearer than this a bug walks steadily (its rhythm is for the approach) */
