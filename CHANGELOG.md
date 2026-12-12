@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v978 keeps the act 1 Elites' models between runs instead of building them again on every Try again.
+
+v977 adds career totals to the Trophies sheet: runs, runs won, bugs beaten, Elites beaten, best score, best Level and most bugs in a run, read from what the game already saves.
+
 v976 adds a browser tab icon, a page description and a link preview picture for jellyrun.org, retakes the app-install screenshots (they showed the old Element pick), and removes a touch action button that never appeared.
 
 v975 gives each act its own XP melodies, combo accents and treasure reveals. Shield breaks, heavy hits, low health and healing have distinct sounds, and Legendary rewards land with a fuller chord.
