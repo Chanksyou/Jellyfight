@@ -237,9 +237,9 @@ export const keptOut = ({ about, from, yaw, inside, look, clear = 0.3 }) => ({
 });
 // the kitchen's toe kick, closed in act 1 and act 4 (the same room)
 export const toeKick = () => keptOut({
-  about: 'The jelly can\'t swim under the kitchen cabinets (their 6 cm toe kick, along the counter to the fridge): its middle gets no more than 1 cm past the cabinet fronts, even jumping, so bugs can reach it there and the cabinet front never fills the screen.',
-  from: [[4.1, 1.6], [4.1, 2.5], [4.1, 3.4], [4.1, 4.0], [4.1, 4.2]], yaw: -Math.PI / 2, look: [-1.22, -Math.PI / 2, -2],
-  inside: (p) => p.x > 4.356 && p.z > 0.82 && p.z < 4.25 && p.y < 0.1,
+  about: 'The jelly can\'t swim under the kitchen cabinets (their 6 cm toe kick, along the counter from the corner to the fridge): its middle gets no more than 1 cm past the cabinet fronts, even jumping, so bugs can reach it there and the cabinet front never fills the screen.',
+  from: [[4.1, 0.7], [4.1, 1.2], [4.1, 1.6], [4.1, 2.5], [4.1, 3.4], [4.1, 4.0], [4.1, 4.2]], yaw: -Math.PI / 2, look: [-1.22, -Math.PI / 2, -2],
+  inside: (p) => p.x > 4.356 && p.z > 0.6 && p.z < 4.25 && p.y < 0.1,
 });
 // `under`: a piece of furniture the jelly gets underneath on the tour, which it should see through
 export const cameraStory = (extra, under) => ({
