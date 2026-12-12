@@ -298,7 +298,7 @@ ui.innerHTML = `
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
-  <button class="resume ui-btn ui-btn--primary" hidden></button>
+  <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="lock-msg ui-panel" role="alert" hidden>
     <p class="ui-text">The browser didn't let the game use the mouse.</p>

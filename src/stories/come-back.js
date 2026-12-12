@@ -502,7 +502,9 @@ story('menu/act-1-reload-picks-up-once', {
         run.choosingCard = false;
         mainMenu.show(); over.hidden = false; GAME.showKept();
         const offered = !btn.hidden && /Continue act 1/.test(btn.textContent) && /Level 3/.test(btn.textContent);
-        mainMenu.restore(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+        mainMenu.home = false; over.classList.remove('menu-home', 'menu-launching'); GAME.showKept();   // the pause menu in act 1: the save exists, the button stays off
+        const notInPause = getComputedStyle(btn).display === 'none';
+        mainMenu.restore(); over.hidden = true;
         continueAct1(run);
         const back = run.t === 90 && run.health === 5 && run.level === 3 && run.kills === 12 && run.owned.has(t) && run.rerolls === 0 && run.logId === logId;
         const cards = run.pendingLevels === 1 && run.owedCards[0]?.[0]?.stat === 'regen';
@@ -514,8 +516,8 @@ story('menu/act-1-reload-picks-up-once', {
         const devNothing = !keptRun();
         const fr = run.firstRun; run.firstRun = { ...fr, active: true }; run.keepProgress(); run.firstRun = fr;
         const firstRunNothing = !keptRun();
-        return ok(nothingYet && kept && offered && back && cards && scoreOnce && fresh1 && devNothing && firstRunNothing,
-          { nothingYet, kept, offered, back, cards, scoreOnce, fresh1, devNothing, firstRunNothing, t: run.t });
+        return ok(nothingYet && kept && offered && notInPause && back && cards && scoreOnce && fresh1 && devNothing && firstRunNothing,
+          { nothingYet, kept, offered, notInPause, back, cards, scoreOnce, fresh1, devNothing, firstRunNothing, t: run.t });
       });
     } finally {
       run.carry = null; run.resumed = false;
