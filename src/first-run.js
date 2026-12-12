@@ -73,8 +73,13 @@ export class FirstRun {
   // Run.start: a player's first run is act 1, for a new player
   static forStage(stage) { return new FirstRun(stage.id === 1 && isNewPlayer()); }
 
-  // the run just began: the tip to show (a first run's opening line), or null
+  // the run just began: a first run's opening, four short lines, once (then playHint)
   get startHint() {
+    return this.active ? 'Midnight.<br>You\'re a 9 cm jellyfish.<br>This apartment wants you dead.<br>Survive until dawn.' : null;
+  }
+
+  // what follows the opening: how it's played
+  get playHint() {
     return this.active ? 'Your jelly attacks bugs within Range on its own. Collect XP droplets to level up, and survive until the Boss arrives.' : null;
   }
 

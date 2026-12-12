@@ -5,7 +5,7 @@ import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
-import { STAGES, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
+import { STAGES, clockText, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
 import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
 import { Clog } from './clog.js';
@@ -304,7 +304,7 @@ export class Run {
     });
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
-    bus.on('vent_ride', () => { sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
+    bus.on('vent_ride', () => { this.ventHintSeen(); sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
     this.player.onAirJump=()=>{this.gadgets.looks.spring(this.player.position);this.gadgets.looks.arc(this.player.position,.035);sfx.gadgetSpring();};
     // a jump's takeoff: a pop of droplets under the bell and a bloop (no floor ring: those are for Warnings and area reach)
     this.player.onJump = () => {
@@ -436,7 +436,8 @@ export class Run {
     this.hitPush = null; this.frame = 0; this.shovedAt = -1;
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
     this.startPicked = false;         // the run's opening tip is shown on its first frame
-    this.hint = null; this.hintT = 0;
+    this.hint = null; this.hintT = 0; this.hintAfter = null;
+    this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY) || this.dev; } catch {}   // (dev runs never show it)
     this.dev = false;                 // a dev mode's run (1 on 1, fight the boss): never a first run, never counts as played
     this.easy = this.carry ? !!this.carry.easy : easyChosen();   // Easy mode (easy.js): fixed for the whole run
     this.easyPearls = 0;
@@ -781,7 +782,7 @@ export class Run {
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && !this.dev && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
-      if (hint) { this.hint = hint; this.hintT = 7; }
+      if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began
     const P = this.player, s = this.S;
@@ -962,6 +963,11 @@ export class Run {
     this.touchAction = null;
     const jumpKey = this.touch ? '⤴' : '<kbd>Space</kbd>';
     if (tr.vent) this.lastVent = tr.vent.to;
+    // the first time near a vent on a device that has never ridden one: how it works, once
+    if (this.hintT <= 0 && !this.ventHinted && this.phase === 'explore' && !P.flight && this.traversal.near(P.position) > LOOK.num('vent-hint-near', 0.35)) {
+      this.hint = 'Step onto a vent to ride it up.'; this.hintT = 5; this.ventHintSeen();
+    }
+    if (this.hintT <= 0 && this.hintAfter) { this.hint = this.hintAfter; this.hintT = 7; this.hintAfter = null; }
     if (this.hintT <= 0) { const tip = this.firstRun.jumpTip(this.t); if (tip) { this.hint = tip; this.hintT = 4.5; } }   // a first run: how to jump higher (first-run.js)
     if (this.hintT > 0) { this.hintT -= dt; this.hud.hint(this.hint); }   // a timed line (first-run.js) wins for its few seconds
     else if (tr.climb && !P.climbing && this.phase === 'explore') this.hud.hint(`Hold ${jumpKey} to climb the ${tr.climb.name.toLowerCase()}`);
@@ -2854,6 +2860,12 @@ export class Run {
   }
 
   // How near a death came to beating the act: the boss's time still to come, or its Health left
+  // the vent hint is for a device that has never ridden one or been told: either one settles it for good
+  ventHintSeen() {
+    this.ventHinted = true;
+    try { localStorage.setItem(VENT_HINT_KEY, '1'); } catch {}
+  }
+
   // what took Health (or landed the last hit), in words: a bug, an Elite, the act's Boss, else the source in plain words
   sourceName(key) {
     if (key === 'boss') return this.stage.boss.name;
@@ -2940,7 +2952,7 @@ export class Run {
     const carry = this.carryOver(), score = carry.score;
     this.recordRun('next-act');
     endStyles();
-    this.ui.message(`${stamp()} Act ${this.stage.id} complete`, `Next: ${next.subtitle}`,
+    this.ui.message(`${stamp()} Act ${this.stage.id} complete`, `Next: ${next.subtitle}, ${clockText(next.clock[0])}`,
       [['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
       [{ label: `On to act ${next.id} →`, go: true, onClick: () => { this.flushFeats(); this.recordRun('next-act'); if (!this.dev) keepRun(next.id, carry); goToAct(next.id, carry, { continue: true }); } }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
     dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
@@ -3214,6 +3226,7 @@ export class Run {
 
 // The name you put on the leaderboard, kept in this browser for next time ('' = Guest)
 const NAME_KEY = 'jellyrun.name';
+const VENT_HINT_KEY = 'jellyrun.ventHint';   // a device that has seen the vent line or ridden a vent
 const SCORE_HINT_KEY = 'jellyrun.scoreHint';   // the end screen has explained Clean play and Boss pace
 // A number an end screen counts up (ui.js tally): from `from`, written with `pre` in front
 const counter = (n, pre = '', from = 0) => `<span class="jf-count" data-n="${n}" data-pre="${pre}" data-from="${from}">${pre}${n.toLocaleString()}</span>`;

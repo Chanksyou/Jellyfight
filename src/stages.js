@@ -37,9 +37,13 @@ export const nav = { reload: () => location.reload() };
 // Go to an act (with the run's carry, or none for a fresh run) and reload into it. `then`: what
 // to do once it's loaded (the dev 1 on 1 picker: { duel: name }), read once with pendingAction();
 // `scene`: 2 for the act's second scene
+// the clock in minutes after midnight as the card shows it: 120 is "2:00 AM"
+export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(Math.round(min % 60)).padStart(2, '0')} ${min % 1440 < 720 ? 'AM' : 'PM'}`;
+
 export function goToAct(act, carry = null, then = null, scene = 1) {
   save({ act, scene, carry, then });
-  nav.reload();
+  const wait = nav.fade?.() || 0;   // the sound dies away first (main.js), then the page reloads
+  if (wait) setTimeout(() => nav.reload(), wait); else nav.reload();
 }
 // A run kept on the device (localStorage) from the start of the act it reached, so a closed tab or a
 // phone dropping the page can pick it up again: the act 1 menu offers "Continue act N". Written as

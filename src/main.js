@@ -18,7 +18,7 @@ import { Creator } from './creator.js';
 import { MainMenu } from './main-menu.js';
 import { ADORNMENTS } from './words.js';
 import { Hud, inPoly } from './hud.js';
-import { STAGES, currentStage, carried, forgetRun, goToAct, keptRun, pendingAction, peekAction, stageOf } from './stages.js';
+import { STAGES, clockText, nav, currentStage, carried, forgetRun, goToAct, keptRun, pendingAction, peekAction, stageOf } from './stages.js';
 import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './traversal.js';
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
@@ -34,7 +34,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, setSoundLevel, setMusicLevel, LEVELS, audio, sfx } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -1139,6 +1139,7 @@ function openSheet(name) {
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
 scrim.addEventListener('click', () => openSheet(null));
+nav.fade = () => { fadeOut(0.4); return 400; };   // an act change lets the sound die away before the page reloads (stages.js goToAct)
 // the pause menu's Main menu leaves the run: it asks to be tapped twice
 const leaveBtn = overlay.querySelector('[data-act="main-menu"]');
 function askLeave(on) { leaveBtn.dataset.sure = on ? '1' : ''; leaveBtn.lastChild.textContent = on ? 'Leave this run? Tap again' : 'Main menu'; }
@@ -1561,7 +1562,7 @@ const continuing = !!peekAction()?.continue && !!carried();
 const titleEl = overlay.querySelector('h1');
 if (continuing) {
   overlay.classList.add('cont');
-  titleEl.textContent = `Act ${stage.id}`;
+  titleEl.textContent = `Act ${stage.id} · ${clockText(stage.clock[0])}`;
   overlay.querySelector('.cont-note').textContent = stage.subtitle;
 }
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
