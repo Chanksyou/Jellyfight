@@ -75,6 +75,32 @@ story('first-run/minimap-with-the-first-treasure', {
       { hiddenAtStart, shownWithChest, stays, hiddenAgain, shownWithScheduled, other });
   },
 });
+story('first-run/opens-on-the-room', {
+  about: 'A first run opens with the camera further back and higher, easing to the normal view in about 2 s; any camera input cuts it short; Reduce effects and returning players get the normal view from the first frame.',
+  setup() { fresh({ elites: false, firstRun: true }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const T = () => G().run.tpc, d = () => T().currentDistance, normal = T().distance;
+    step(3);
+    const start = d(), high = T().viewPitch;
+    step(60 * 1);
+    const mid = d();
+    step(60 * 2);
+    const end = d(), settled = Math.abs(end - normal) < 0.02;
+    // input cuts it short
+    fresh({ elites: false, firstRun: true }); tp(3.2, 0.05, 3.0, 0); step(20);
+    const before = d();
+    for (let i = 0; i < 20; i++) T().update(1 / 60, { x: 0.01, y: 0, wheel: 0 }, G().run.player.position);
+    const cut = Math.abs(d() - T().distance) < 0.02;
+    // Reduce effects and a returning player: normal from the start
+    document.body.classList.add('calm');
+    fresh({ elites: false, firstRun: true }); tp(3.2, 0.05, 3.0, 0); step(3);
+    const calm = Math.abs(d() - T().distance) < 0.02;
+    document.body.classList.remove('calm');
+    fresh({ elites: false }); step(3);
+    const other = Math.abs(d() - T().distance) < 0.02;
+    return ok(start > normal + 1 && mid < start && mid > normal && settled && before > normal + 0.1 && cut && calm && other, { normal, start, mid, end, before, cut, calm, other, high });
+  },
+});
 story('first-run/the-first-minute', {
   about: 'A player\'s first minute, in order: swimming among roaches with bubbles firing on their own (no menu, no minimap), the Health hint on the first hit, then the first Treasure with the minimap at its first scheduled time.',
   setup() {},

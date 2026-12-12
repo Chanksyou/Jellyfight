@@ -97,6 +97,10 @@ export class ThirdPersonCamera {
     this.fight = null;
     this.fightK = 0;           // 0: the player's view .. 1: the fight's
     this._fightView = null;    // the last fight view, to ease back out of
+    // A first run's opening look at the room (run.js): `intro` is how far back and up the view still is
+    // (0..1, eased out over its seconds); any camera input from the player cuts it short
+    this.intro = 0;
+    this.introSeconds = 2;
     this.focus = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this._side = new THREE.Vector3();
@@ -280,6 +284,12 @@ export class ThirdPersonCamera {
     const F = this._fightView, k = F ? this.fightK : 0;
     this.viewPitch = k ? this.pitch + (F.pitch - this.pitch) * k : this.pitch;
     this.currentDistance = k ? this.distance + (F.distance - this.distance) * k : this.distance;
+    if (this.intro) {
+      this.intro = Math.max(0, this.intro - dt / ((mouse.x || mouse.y || mouse.wheel) ? 0.25 : this.introSeconds));
+      const e = this.intro * this.intro * (3 - 2 * this.intro);   // smoothstep: settles gently
+      this.viewPitch += c.introPitch * e;
+      this.currentDistance += c.introDistance * e;
+    }
 
     // Smooth follow on the focus point
     this._jelly.set(target.x, target.y + c.height, target.z);
@@ -334,6 +344,9 @@ export class ThirdPersonCamera {
     });
   }
 
+  // the first run's opening: start high and back, ease to the normal view (see `intro`)
+  startIntro() { this.intro = 1; }
+
   snapTo(target) {
     this.focus.set(target.x, target.y + this.cfg.height, target.z);
     this._jelly.copy(this.focus);
@@ -341,5 +354,5 @@ export class ThirdPersonCamera {
   }
 
   // Back to the player's own view at once (a new run)
-  endFight() { this.fight = null; this.fightK = 0; this.pull = 0; this.dropKeep(); }
+  endFight() { this.intro = 0; this.fight = null; this.fightK = 0; this.pull = 0; this.dropKeep(); }
 }
