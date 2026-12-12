@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v981 keeps each furniture piece's see-through copy for its next camera fade instead of making a new one every time.
+
+v980 Makes every dead bug's body and parts fall with gravity on to whatever is under them and fade only once they are down: a crowd of kills no longer deletes bodies still in the air, parts thrown past a table's edge fall on to the floor instead of resting on thin air, a bug killed on furniture across the room lands on that furniture, and wind-blown, burning and melting bugs (and the guts bits) drop to the floor before they shrink, char or melt. Bodies and parts thrown at a wall or the side of furniture now bounce off it and fall to the floor (and stop under a table top or couch seat they fly up into), and a tumbling body rolls flat once it lands.
+
+v979 bugs glow less on their flanks and bellies so they sit on the floor instead of glowing evenly, and each bug is drawn a little bigger or smaller than the next (up to 6%, hitboxes unchanged).
+
+v978 keeps the act 1 Elites' models between runs instead of building them again on every Try again.
+
+v977 adds career totals to the Trophies sheet: runs, runs won, bugs beaten, Elites beaten, best score, best Level and most bugs in a run, read from what the game already saves.
+
+v976 adds a browser tab icon, a page description and a link preview picture for jellyrun.org, retakes the app-install screenshots (they showed the old Element pick), and removes a touch action button that never appeared.
+
+v975 gives each act its own XP melodies, combo accents and treasure reveals. Shield breaks, heavy hits, low health and healing have distinct sounds, and Legendary rewards land with a fuller chord.
+
 v974 adds a four-line opening to a brand-new player's first run ("Midnight. You're a 9 cm jellyfish. This apartment wants you dead. Survive until dawn."), shows the clock time on the act card ("Act 2 · 2:00 AM"), fades the sound out for a moment before an act change, and gives one line about vents the first time you are near one on a device that has never ridden one.
 
 v973 fixes the dark slash that tore across the sofa (and any soft fabric) when the jelly landed on it: the fabric now dents in one piece.

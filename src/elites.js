@@ -222,11 +222,6 @@ const CTRL_STATIC = {
   dpad: [[0.016, 0.005], [0.005, 0.016]].map(([w, d]) => new RoundedBoxGeometry(w, 0.0045, d, 2, 0.0014)),
   cap: new THREE.LatheGeometry([[0, 0.005], [0.005, 0.0055], [0.0072, 0.0072], [0.0062, 0.0078], [0.003, 0.0068], [0, 0.0065]].map(([r, y]) => new THREE.Vector2(r, y)), 18),
 };
-// (marked shared: Elite.free leaves them on the GPU)
-const shared = (...xs) => xs.flat(Infinity).forEach((x) => { if (x) x.userData.shared = true; });
-shared(Object.values(CTRL_STATIC));
-// a pooled piece copied from one Elite and kept by the manager: its shapes and pictures stay too
-const keepShapes = (root) => { root.traverse((o) => shared(o.geometry, Object.values(o.material || {}).filter((v) => v?.isTexture))); return root; };
 
 function controllerModel() {
   const g = new THREE.Group();
@@ -433,7 +428,6 @@ const KETTLE_STATIC = {
   lipGeo: new THREE.TorusGeometry(0.0086, 0.0018, 6, 14),
   gaugeMat: typeof document !== 'undefined' ? std(0xffffff, { map: kettleGaugeTex(), roughness: 0.12 }) : null,
 };
-shared(Object.values(KETTLE_STATIC).filter((x) => x?.isBufferGeometry), KETTLE_STATIC.gaugeMat?.map);
 
 function kettleModel() {
   const g = new THREE.Group();
@@ -637,16 +631,21 @@ class Elite {
     this.dead = false;
     this.base = new THREE.Vector3(...spec.at);
     this.home = this.base.clone();       // its spot: one that moves (rush, pounce) walks back here
-    const m = K.build();
     this.size = K.scale || 1;             // a bit bigger than life, so it reads from the game camera
-    m.r *= this.size;
-    m.muzzle.multiplyScalar(this.size);
-    this.model = m;
-    this.r = m.r;
-    this.holder = new THREE.Group();
+    // its model, holder and Health bar: built once per spec and kept between runs (owner.bodies), as
+    // they stood when built (a Try again rebuilt them, slow: the hall clock is ~580 parts merged)
+    let b = owner.bodies.get(spec);
+    if (b) { b.reset(); for (let i = 0; i < b.rolls; i++) Math.random(); }   // the rolls its build took (three's uuids), so a seeded run plays on as before
+    else {
+      const real = Math.random; let n = 0;
+      Math.random = () => (n++, real());
+      try { b = this.body(K); } finally { Math.random = real; }
+      b.rolls = n; owner.bodies.set(spec, b);
+    }
+    const m = this.model = b.model;
+    Object.assign(this, { holder: b.holder, bar: b.bar, fill: b.fill, r: m.r });
     this.holder.position.copy(this.base);
-    if (spec.face != null) this.holder.rotation.y = spec.face;   // how it rests while it sleeps
-    this.holder.add(m.group);
+    this.holder.rotation.set(0, spec.face ?? 0, 0);   // how it rests while it sleeps
     if (K.wall) {
       // hung on a wall (spec.wall): it faces out from it and never turns; it comes down to fight
       const w = spec.wall;
@@ -656,23 +655,9 @@ class Elite {
       this.holder.position.set(w.x, w.y, w.z);
       this.holder.rotation.y = w.yaw;
     }
-    standOut(m.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });   // readable in the dark room
     followLite(m.group);   // Low's plain extras (lite-materials.js): it may be built after the graphics were prepared
     owner.scene.add(this.holder);
     for (const o of m.loose || []) { followLite(o); owner.scene.add(o); }   // what it sends out into the room (the Coffer's tongue and jewels), hidden till then
-    // its health bar over it, facing the camera: big, outlined and drawn over everything, going
-    // green -> yellow -> red as it loses health (the HUD shows it too while it fights you)
-    this.bar = new THREE.Group();
-    const W = 0.11, H = 0.014;
-    const edge = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.006, H + 0.006), new THREE.MeshBasicMaterial({ color: 0xfff2d0, depthTest: false, toneMapped: false }));
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.002, H + 0.002), new THREE.MeshBasicMaterial({ color: 0x14121a, depthTest: false }));
-    this.fill = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(W / 2, 0, 0), new THREE.MeshBasicMaterial({ color: 0x5ae05a, depthTest: false, toneMapped: false }));
-    back.position.z = 0.0003;
-    this.fill.position.set(-W / 2, 0, 0.0006);
-    edge.renderOrder = 10; back.renderOrder = 11; this.fill.renderOrder = 12;
-    this.bar.add(edge, back, this.fill);
-    this.bar.position.y = m.barY ?? m.r * 2.2 + 0.03;
-    this.holder.add(this.bar);
     this.t = 0;
     this.cool = 1.5;
     this.state = 'idle';
@@ -694,28 +679,44 @@ class Elite {
     this.hideStandIn();
   }
 
+  // what it is drawn with (kept: Elites.bodies), and reset() to put every part back as built
+  body(K) {
+    const m = K.build();
+    m.r *= this.size;
+    m.muzzle.multiplyScalar(this.size);
+    const holder = new THREE.Group();
+    holder.add(m.group);
+    standOut(m.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });   // readable in the dark room
+    // its health bar over it, facing the camera: big, outlined and drawn over everything, going
+    // green -> yellow -> red as it loses health (the HUD shows it too while it fights you)
+    const bar = new THREE.Group();
+    const W = 0.11, H = 0.014;
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.006, H + 0.006), new THREE.MeshBasicMaterial({ color: 0xfff2d0, depthTest: false, toneMapped: false }));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.002, H + 0.002), new THREE.MeshBasicMaterial({ color: 0x14121a, depthTest: false }));
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(W / 2, 0, 0), new THREE.MeshBasicMaterial({ color: 0x5ae05a, depthTest: false, toneMapped: false }));
+    back.position.z = 0.0003;
+    fill.position.set(-W / 2, 0, 0.0006);
+    edge.renderOrder = 10; back.renderOrder = 11; fill.renderOrder = 12;
+    bar.add(edge, back, fill);
+    bar.position.y = m.barY ?? m.r * 2.2 + 0.03;
+    holder.add(bar);
+    // as built: every part's place, size and show, every material's colours and fade (what fights change)
+    const parts = [], mats = new Set();
+    for (const root of [holder, ...(m.loose || [])]) root.traverse((o) => {
+      parts.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o.visible, o.isInstancedMesh ? o.count : null]);
+      for (const x of [o.material].flat()) if (x) mats.add(x);
+    });
+    const looks = [...mats].map((x) => [x, x.color?.clone(), x.emissive?.clone(), x.emissiveIntensity, x.opacity, x.visible]);
+    const reset = () => {
+      for (const [o, p, q, s, v, n] of parts) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); o.visible = v; if (n !== null) o.count = n; }
+      for (const [x, c, e, i, a, v] of looks) { c && x.color.copy(c); e && x.emissive.copy(e); if (i !== undefined) x.emissiveIntensity = i; x.opacity = a; x.visible = v; }
+      m.reset?.();   // what a model keeps besides (the Coffer's bellows)
+    };
+    return { model: m, holder, bar, fill, reset };
+  }
+
   hideStandIn() {
     if (this.hidden) { this.hiddenWas = this.hidden.visible; this.hiddenAt = this.hidden.position.clone(); this.hiddenQ = this.hidden.quaternion.clone(); this.hidden.visible = false; }
-  }
-
-  // kept decor back up for the next run (Elites.start), as remove() took it down
-  putBack() {
-    this.owner.scene.add(this.holder);
-    for (const o of this.model.loose || []) this.owner.scene.add(o);
-    this.hideStandIn();
-  }
-
-  // gone for good: its own shapes and pictures off the GPU (a model the camera drew stays there
-  // otherwise). Shared ones (userData.shared) stay, and materials never go: that would drop
-  // their warmed-up shaders (main.js warmUp) and build them again mid-play
-  free() {
-    const gone = new Set();
-    for (const root of [this.holder, ...(this.model.loose || [])]) root.traverse((o) => {
-      if (o.isInstancedMesh) gone.add(o);
-      if (o.geometry && !o.geometry.userData.shared) gone.add(o.geometry);
-      for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && !v.userData.shared) gone.add(v);
-    });
-    gone.forEach((x) => x.dispose());
   }
 
   get position() { return this.base; }
@@ -826,7 +827,7 @@ export class Elites {
     this.puddles = [];
     this.decor = [];         // things that only hang there (the hall clock when it isn't fighting)
     this.decorSpecs = [];    // set by the run: this act's decor (stage.decor)
-    this.kept = new Map();   // decor spec -> its Elite, kept between runs (start)
+    this.bodies = new Map(); // spec -> what its Elite is drawn with, kept between runs (Elite.body)
     this.thrown = [];        // the clock's wreath in flight
     this.returns = [];       // pieces coming back after their Elite is beaten (giveBack)
     this.balloons = [];      // the Cream Whipper's balloons, drifting after you
@@ -936,26 +937,14 @@ export class Elites {
 
   start(specs = [], beaten = []) {
     this.clear();
-    for (const s of beaten) if (s.returnTo) { const e = new Elite(this, s); e.remove(true); this.giveBack(e, false); e.free(); }   // already beaten (a run picked up mid-act): its piece is back
+    for (const s of beaten) if (s.returnTo) { const e = new Elite(this, s); e.remove(true); this.giveBack(e, false); }   // already beaten (a run picked up mid-act): its piece is back
     for (const s of specs) {
       const e = new Elite(this, s);
       e.entry = this.enemies.addProxy(e);
       this.list.push(e);
     }
     // what only hangs there (unless it's fighting this time)
-    // (the same one each run: the hall clock is ~580 parts merged, too slow to build every Try again)
-    for (const s of this.decorSpecs) {
-      if (specs.some((q) => q.kind === s.kind)) continue;
-      let d = this.kept.get(s);
-      if (d) { d.putBack(); for (let i = 0; i < d.rolls; i++) Math.random(); }   // the rolls its build took (three's uuids), so a seeded run plays on as before
-      else {
-        const real = Math.random; let n = 0;
-        Math.random = () => (n++, real());
-        try { d = new Elite(this, s); } finally { Math.random = real; }
-        d.rolls = n; d.retire(); this.kept.set(s, d);
-      }
-      this.decor.push(d);
-    }
+    for (const s of this.decorSpecs) if (!specs.some((q) => q.kind === s.kind)) { const d = new Elite(this, s); d.retire(); this.decor.push(d); }
   }
 
   // The real piece an Elite stood in for comes back where an earlier act has it (the spec's `returnTo`:
@@ -999,9 +988,9 @@ export class Elites {
     for (const p of this.controllerPulses) this.scene.remove(p.m);
     this.controllerPulses = [];
     this.pull = null;
-    this.list.forEach((e) => { e.remove(); e.free(); if (e.entry) e.entry.dead = true; });
+    this.list.forEach((e) => { e.remove(); if (e.entry) e.entry.dead = true; });
     this.list = [];
-    this.decor.forEach((e) => { e.remove(); if (this.kept.get(e.spec) !== e) e.free(); });   // (a beaten wall Elite back on its wall isn't kept)
+    this.decor.forEach((e) => e.remove());
     this.decor = [];
     for (const w of this.thrown) { this.scene.remove(w.m); this.fx.free(w.shot.m); }
     for (const r of this.rings) { this.scene.remove(r.m); this.scene.remove(r.vol); if (r.band) r.m.geometry.dispose(); }
@@ -1260,7 +1249,7 @@ export class Elites {
 
   wreath(source) {
     let m = this.wreathPool.find(m => !m.parent);
-    if (!m) { m = thrownWreath(source); this.wreathPool.push(m); keepShapes(m); }   // (kept across runs: free() leaves its clock's shapes)
+    if (!m) { m = thrownWreath(source); this.wreathPool.push(m); }
     m.visible = true; m.rotation.set(Math.PI/2,0,0); m.scale.setScalar(LOOK.num('wreath-scale',3.2));
     return m;
   }
@@ -2104,7 +2093,7 @@ export class Elites {
               this.platformTarget(e, at.set(e.base.x + Math.sin(a) * r, e.base.y + 0.05, e.base.z + Math.cos(a) * r), D.safe);
               if (Math.hypot(at.x - P.x, at.z - P.z) >= D.away && Math.hypot(at.x - e.base.x, at.z - e.base.z) <= D.reach - D.safe) break;
             }
-            const lid = (this.flyingLid ||= keepShapes(M.lid.clone()));   // (kept across runs, as the wreaths are)
+            const lid = (this.flyingLid ||= M.lid.clone());   // (kept across runs, as the wreaths are)
             lid.scale.setScalar(e.size); lid.rotation.set(0, 0, 0);
             this.scene.add(lid); M.lid.visible = false;
             e.lidFly = { lid, from: M.lid.getWorldPosition(new THREE.Vector3()), at, steamed: false };

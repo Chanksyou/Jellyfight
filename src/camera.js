@@ -62,6 +62,20 @@ const faded = (from) => {
   c.userData.solid = mat.opacity;
   return c;
 };
+// A kept copy brought up to date with its material before it's used again (a lamp's glow or a texture
+// may have changed since): a new texture slot rebuilds its shader, as a new copy would have
+const refresh = (c, from) => {
+  const mat = original(from);
+  for (const k of LAMBERT) {
+    if (!(k in c) || !(k in mat)) continue;
+    const v = mat[k];
+    if (c[k]?.copy && (v?.isColor || v?.isVector2)) c[k].copy(v);
+    else if (c[k] !== v) { if (!!c[k] !== !!v) c.needsUpdate = true; c[k] = v; }
+  }
+  if (c.onBeforeCompile !== mat.onBeforeCompile) { c.onBeforeCompile = mat.onBeforeCompile; c.needsUpdate = true; }   // (baked-ao.js may have set a new one since)
+  c.userData.solid = mat.opacity;
+};
+const SEE_KEPT = 64;   // pieces whose see-through copies are kept for their next fade (past it, the least recent go)
 
 // The player's Settings picks for turning the view: speed (Slow .6, Normal 1, Fast 1.5 times) and Invert Y
 export const view = { speed: 1, invertY: false };
@@ -94,6 +108,7 @@ export class ThirdPersonCamera {
     this._jelly = new THREE.Vector3();   // where the jelly is now (the focus follows a little behind it)
     this.keep = new Map();     // mesh -> how solid: kept faint whether in the way or not (a boss fight's seeThrough: the Clog's curtain and door)
     this._fades = new Map();   // mesh -> { mats: its own material(s), see: the fading copies, k: opacity }
+    this._see = new Map();     // mesh -> { mats, see }: its see-through copies, kept for its next fade (least recent first)
     // true while the jelly rides a vent (systems.js): nothing new starts fading, what's faded stays
     // faded while it's in the way. The ride sweeps the jelly up through a whole cabinet in a second,
     // and on a phone the 20 to 30 see-through copies that started at once dropped frames
@@ -196,7 +211,28 @@ export class ThirdPersonCamera {
   startFade(m) {
     const kept = this.keep.has(m);
     if (m.userData.structural || (!kept && (m.userData.noCameraFade || staysSolid(m, this.cfg.minFadeSize ?? MIN_FADE))) || this._fades.has(m)) return;
-    const mats = m.material, see = Array.isArray(mats) ? mats.map(faded) : faded(mats);
+    const mats = m.material;
+    // a piece fades again and again as the jelly moves: its copies from last time, unless its material changed
+    let was = this._see.get(m);
+    this._see.delete(m);
+    if (was?.mats === mats) {
+      [].concat(was.see).forEach((c, i) => refresh(c, [].concat(mats)[i]));
+      for (let i = 0; i < was.rolls; i++) Math.random();   // the rolls making them took (three's uuids), so a seeded run plays on as before
+    } else {
+      if (was) for (const c of [].concat(was.see)) c.dispose();
+      const real = Math.random; let n = 0;
+      Math.random = () => (n++, real());
+      try { was = { mats, see: Array.isArray(mats) ? mats.map(faded) : faded(mats) }; } finally { Math.random = real; }
+      was.rolls = n;
+    }
+    this._see.set(m, was);
+    for (const [o, w] of this._see) {
+      if (this._see.size <= SEE_KEPT) break;
+      if (this._fades.has(o) || o === m) continue;
+      for (const c of [].concat(w.see)) c.dispose();
+      this._see.delete(o);
+    }
+    const see = was.see;
     this._fades.set(m, { mats, see, k: 1, hold: 0 });
     m.material = see;
     // High's N8AO draws every see-through thing again to keep its shading off them; a faded piece
@@ -204,11 +240,10 @@ export class ThirdPersonCamera {
     m.userData.treatAsOpaque = true;
   }
 
-  // the piece on its own material again; the clones are this fade's alone: free them, or every fade leaks materials
+  // the piece on its own material again (its see-through copies wait in _see for its next fade)
   unfade(m, f) {
     m.material = f.mats;
     delete m.userData.treatAsOpaque;
-    for (const c of [].concat(f.see)) c.dispose();
     this._fades.delete(m);
   }
 

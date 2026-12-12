@@ -9,25 +9,58 @@ import { bus } from '../events.js';
 import { FLOOR_SHAPES, floorShapeHits, shotTarget, hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { CONTROLLER_AT, G, JUMP_FEET, V, feelVoices, fresh, holdJelly, offs, ok, record, shownWarnings, startCoffeeLob, startController, startKettle, step, story, stub, theKettle, tp, warningsAt } from './kit.js';
 
-// --- Try again frees the Elites it built: a model the camera drew stays on the GPU otherwise
+// --- Try again keeps the Elites it built: the same models come back, as they were built
 story('elites/try-again-leaves-nothing-on-the-gpu', {
-  about: 'Try again in act 1 frees the shapes and pictures of the Elites it built (drawn, as when the camera has seen them), and the hall clock hangs on as the same one instead of being built again: three more restarts hold as many on the GPU as one.',
+  about: 'Try again in act 1 builds nothing new: the Controller, Mug, Kettle and hall clock come back as the same models (drawn, as when the camera has seen them), so three more restarts hold as many shapes and pictures on the GPU as one.',
   setup() {},
   play() {
     const { run, GAME, APT } = G(), M = APT.renderer.info.memory;
-    let clock = null, same = true;
+    let holders = null, same = true;
     const again = () => {
       fresh({ bubbles: false, lash: false });
-      const E = run.elites, c = E.decor.find((d) => d.kind === 'clock'), culled = [];
-      same &&= !clock || c === clock; clock = c;
-      for (const e of [...E.list, ...E.decor]) e.holder.traverse((o) => { if (o.isMesh) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+      const E = run.elites, now = [...E.list, ...E.decor].map((e) => e.holder), culled = [];
+      same &&= !holders || (now.length === holders.length && now.every((h, i) => h === holders[i])); holders = now;
+      for (const h of now) h.traverse((o) => { if (o.isMesh) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
       step(2); GAME.render();
       for (const [o, f] of culled) o.frustumCulled = f;
       return { geometries: M.geometries, textures: M.textures };
     };
     again();   // (once first: anything built the first time only is out of the count)
     const one = again(); again(); const three = again();
-    return ok(clock && same && three.geometries <= one.geometries && three.textures <= one.textures, { one, three, clock: !!clock, same });
+    return ok(holders.length === 4 && same && three.geometries <= one.geometries && three.textures <= one.textures, { one, three, models: holders.length, same });
+  },
+});
+
+// --- a kept Elite model starts each run as it was built, whatever the last fight left on it
+story('elites/try-again-elites-start-as-built', {
+  about: 'Every act 1 Elite fights, takes hits and is beaten, then Try again: each one (and the hall clock) starts the new run with every part where it was, the same colours and glow, and a full Health bar, exactly as on the first run.',
+  setup() {},
+  play() {
+    const { run } = G();
+    const look = () => {
+      const E = run.elites, out = [];
+      for (const e of [...E.list, ...E.decor]) {
+        out.push(e.kind, e.hp === e.maxHp, e.state);
+        for (const root of [e.holder, ...(e.model.loose || [])]) root.traverse((o) => {
+          out.push(o.visible, ...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray());
+          for (const m of [o.material].flat()) if (m) out.push(m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.opacity);
+        });
+      }
+      return out.map((v) => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : v));
+    };
+    fresh({ bubbles: false, lash: false });
+    const first = look();
+    for (const at of [CONTROLLER_AT, [0.66, 0.78, 2.84], [4.5, 0.91, 3.45]]) {   // each Elite: wake it, let it attack, hit it, beat it
+      tp(at[0], at[1] + 0.05, at[2], 0);
+      const e = run.elites.list.find((x) => Math.hypot(x.base.x - at[0], x.base.z - at[2]) < 0.6);
+      e.cool = 0; step(90);
+      e.damage(Math.floor(e.hp / 2)); step(20);
+      e.damage(e.hp); step(30);
+    }
+    const beaten = run.elites.list.every((e) => e.dead);
+    fresh({ bubbles: false, lash: false });
+    const second = look(), diff = first.findIndex((v, i) => v !== second[i]);
+    return ok(beaten && first.length === second.length && diff === -1, { beaten, parts: first.length, diff, was: first[diff], now: second[diff] });
   },
 });
 
