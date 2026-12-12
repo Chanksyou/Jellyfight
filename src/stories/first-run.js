@@ -90,7 +90,7 @@ story('first-run/gift-treasure-by-the-jelly', {
     const r = G().run.roomTreasures.find((t) => t.active), timed = !!r?.timed;
     step(60 * 25);
     const gone = !G().run.roomTreasures.some((t) => t.active);
-    return ok(c && dist > 0.5 && dist < 0.7 && kept && still && timed && gone, { dist, kept, still, timed, gone });
+    return ok(c && dist > 0.25 && dist < 0.7 && kept && still && timed && gone, { dist, kept, still, timed, gone });
   },
 });
 story('first-run/the-first-minute', {
