@@ -241,7 +241,7 @@ export const SCREENS = {
   'leaderboard-past': { open: pastOpen, close: boardClose },
   'leaderboard-type': { open() { boardOpen('ice', true); }, close: boardClose },
   'change-look': { open() { over().hidden = false; over().querySelector('[data-act="creator"]').click(); }, close() { document.querySelector('#creator [data-act="done"]').click(); over().hidden = true; } },
-  'act-complete': { open() { const { run } = G(); run.devRun(); run.actComplete({ id: 2, subtitle: 'the bathroom' }); }, close() { G().run.ui.close(); } },
+  'act-complete': { open() { const { run } = G(); run.devRun(); run.actComplete({ id: 2, subtitle: 'the bathroom', clock: [120, 240] }); }, close() { G().run.ui.close(); } },
   death: { open() { const { run } = G(); run.devRun(); run.phase = 'dead'; run.driedOut.begin(); run.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'); }, close() { G().run.ui.close(); G().run.start(); } },
   // a second death in act 1, never cleared: the death screen offers Easy mode (easy.js)
   'death-easy-offer': { open() { const { run } = G(); easySaved = Object.entries(localStorage); localStorage.setItem('jellyrun.act1deaths', '2'); localStorage.removeItem('jellyrun.found'); localStorage.removeItem('jellyrun.easy'); run.phase = 'dead'; run.driedOut.begin(); run.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'); },
