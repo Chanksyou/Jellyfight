@@ -59,7 +59,6 @@ export class TouchSystem {
   update(dt) {
     if (this.state.mode !== 'play') return;
     this.touch.show(this.isTouch && !this.menuOpen());
-    this.touch.setAction(this.run.touchAction);
     this.touch.update(dt);
   }
 }
@@ -80,7 +79,7 @@ export class InputSystem {
   constructor({ state, input, menuOpen }) { Object.assign(this, { state, input, menuOpen }); }
   update() {
     if (this.state.mode !== 'play') return;
-    if (this.menuOpen()) { this.input.consumeJump(); this.input.consumeInteract(); }
+    if (this.menuOpen()) { this.input.consumeJump(); }
     this.input.consumeReset();
   }
 }

@@ -16,8 +16,8 @@
   ],
   "screenshots": [
     { "src": "assets/screens/phone-title.jpg", "sizes": "1688x780", "type": "image/jpeg", "label": "Title screen" },
-    { "src": "assets/screens/phone-pick.jpg", "sizes": "1688x780", "type": "image/jpeg", "label": "Picking an Element mid-run" },
+    { "src": "assets/screens/phone-pick.jpg", "sizes": "1688x780", "type": "image/jpeg", "label": "Choosing a jelly type" },
     { "src": "assets/screens/title.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Title screen" },
-    { "src": "assets/screens/pick.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Picking an Element mid-run" }
+    { "src": "assets/screens/pick.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Choosing a jelly type" }
   ]
 }
