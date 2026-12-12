@@ -289,16 +289,18 @@ const wallR = (y) => {
   return MUG_WALL[MUG_WALL.length - 1][1];
 };
 // one flat vertex colour and no uv, so parts merge (same trick as critters.js tint,
-// but each part keeps its own smooth normals — a mug is not a faceted bug)
+// but each part keeps its own smooth normals — a mug is not a faceted bug). Indexed (a part's
+// triangles share their corners), so the merged mug is a quarter of the shape data it was
 const paint = (geo, hex) => {
-  geo = geo.index ? geo.toNonIndexed() : geo;
+  if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]);   // (an extruded sparkle comes unshared: every part merged must be indexed)
   if (geo.attributes.uv) geo.deleteAttribute('uv');
   const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
   for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return geo;
 };
-const blob = (sx, sy, sz, hex, seg = 14) => paint(new THREE.SphereGeometry(1, seg, Math.max(8, Math.round(seg * 0.7))).scale(sx, sy, sz), hex);
+const blob = (sx, sy, sz, hex, seg = Math.max(sx, sy, sz) < 0.004 ? 8 : 14) => paint(   // (a bump under 4 mm reads as round with fewer sides)
+  new THREE.SphereGeometry(1, seg, Math.max(8, Math.round(seg * 0.7))).scale(sx, sy, sz), hex);
 // a part built facing +z at the origin, sunk into the wall at height y, angle theta
 const relief = (geo, theta, y, sink = 0.0012) => { geo.translate(0, y, wallR(y) - sink); geo.rotateY(theta); return geo; };
 
@@ -357,7 +359,7 @@ function mugModel() {
   // inside leg they point away from the axis, like the outside.
   const lathe = (() => {
     const pts = MUG_PROFILE.map(([r, y]) => new THREE.Vector2(r, y));
-    let geo = new THREE.LatheGeometry(pts, 64);
+    const geo = new THREE.LatheGeometry(pts, 64);
     const n = geo.attributes.position.count, a = new Float32Array(n * 3);
     const cream = new THREE.Color(0xf1e7d3), sage = new THREE.Color(0x7e8f74);
     for (let k = 0; k < n; k++) {
@@ -365,7 +367,6 @@ function mugModel() {
       a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    geo = geo.toNonIndexed();
     if (geo.attributes.uv) geo.deleteAttribute('uv');
     return geo;
   })();

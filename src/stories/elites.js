@@ -689,3 +689,20 @@ story('elites/a-beaten-elite-drops-no-xp', {
     return ok(drops() === before && run.xp === xp0, { before, after: drops(), xp: run.xp });
   },
 });
+
+// --- the Coffee Mug's model stays light: its painted parts share their corners (indexed), as built for a phone
+story('elites/mug-model-is-light', {
+  about: 'The Coffee Mug Elite is drawn with under 0.6 MB of shape data (it was 2.2 MB: every little painted bump had its own copy of each corner, and the tiniest had as many sides as the big ones).',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const e = G().run.elites.list.find((x) => x.kind === 'mug');
+    let bytes = 0, verts = 0;
+    e.holder.traverse((o) => {
+      if (!o.geometry) return;
+      for (const a of Object.values(o.geometry.attributes)) bytes += a.array.byteLength;
+      if (o.geometry.index) bytes += o.geometry.index.array.byteLength;
+      verts += o.geometry.attributes.position.count;
+    });
+    return ok(bytes < 0.6e6, { mb: +(bytes / 1e6).toFixed(3), verts });
+  },
+});
