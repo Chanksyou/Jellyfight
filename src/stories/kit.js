@@ -256,7 +256,7 @@ export function firstMinute() {
     if (T.hint === undefined && /That's your Health/.test(hintShown())) T.hint = t;
     if (menus.open) pickFirstCard();
     if (T.map === undefined && mapShown()) T.map = t;
-    if (run.roomTreasures.some((x) => x.active && x.timed)) T.treasure = t;
+    if (run.roomTreasures.some((x) => x.active)) T.treasure = t;
   }
   run.bubbles.onBlow = was;
   menus.close();
