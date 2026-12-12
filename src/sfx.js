@@ -529,6 +529,13 @@ export const sfx = {
     if (sample('boss-entrance', { urgent: true })) return;
     tone('sine', 180, 60, 0.7, 0.1);
   },
+  // the jelly drying out (run.die, as the hit lands): one soft sinking tone and a slow breath of air going out of it, under the 0.7 s before the panel
+  deathDry() {
+    if (!ready()) return;
+    makeRoom(0.6);
+    tone('sine', 300, 70, 0.8, 0.07);
+    noise(1800, 0.7, 0.8, 0.05, 'bandpass', 0.05, 380);
+  },
   bossWind() {
     if (!ready()) return;
     makeRoom(0.88); warnRoom();   // (the pack's wind-up: the music takes the Warning dip, the backing keeps its own)

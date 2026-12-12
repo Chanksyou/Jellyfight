@@ -112,11 +112,10 @@ export class DriedOut {
       m.opacity = f.opacity * (1 - 0.15 * u);
     }
     // the camera looks down on it from above, a step away; it lies low on the screen, off to the side on a wide one
-    const w = innerWidth, ht = innerHeight, wide = w > ht, d = h * LOOK.num('death-camera-distance', 2.6);
+    const w = innerWidth, ht = innerHeight, wide = w > ht, short = ht < 500 ? '-short' : '', d = h * LOOK.num(`death-camera-distance${short}`, 2.6);
     this.camera.position.set(P.x, P.y + d * 0.7, P.z + d);
     this.camera.lookAt(P.x, P.y, P.z);
     // (a phone on its side: the end screen fills its height, so it lies in the margin past the words)
-    const short = ht < 500 ? '-short' : '';
     const x = wide ? LOOK.num(`death-jelly-x${short}`, 0.8) : 0.5, y = LOOK.num(`death-jelly-y${short}`, 0.9);
     this.camera.setViewOffset(w, ht, (0.5 - x) * w, (0.5 - y) * ht, w, ht);
     this.run.gfx.focus = d;

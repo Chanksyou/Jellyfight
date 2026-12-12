@@ -857,11 +857,12 @@ function updateMusic(dt) {
   if (ready) rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
   rec?.track.duck(menuOpen() || run.paused);
   rec?.track.muffle(st.muffle ?? 0);
+  rec?.track.hush(!!st.hush);
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
     music.play(synthSong, undefined, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
-    music.duck(menuOpen() || run.paused);
+    music.duck(menuOpen() || run.paused || !!st.hush);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);
   }

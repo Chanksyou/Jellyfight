@@ -3,6 +3,7 @@
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import { DEATH_HINTS, TYPE_HINTS } from '../first-run.js';
 import { juice } from '../juice.js';
+import { sfx } from '../sfx.js';
 import { LOOK } from '../look.js';
 import { bus, PLAYER } from '../events.js';
 import { TREASURES, treasureTier } from '../stats.js';
@@ -409,6 +410,52 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
     const tiles = document.querySelectorAll('.jf-end-left .jf-tile').length === 1;
     run.ui.close(); run.start();
     return ok(by && top && loss && tiles, { by, top, loss, tiles, text: text.slice(0, 240) });
+  },
+});
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+story('payoff/death-beat-starts-at-the-hit', {
+  about: 'The jelly starts drying out (with its one soft sound) the moment the last hit lands; the death panel still opens at 700 ms, no later than before.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { run } = G();
+    let sounds = 0; stub(sfx, 'deathDry', () => { sounds++; });
+    run.die();
+    const at = { dried: run.driedOut.active, panel: !!document.querySelector('.jf-end'), sounds };
+    await wait(800);
+    const later = { panel: !!document.querySelector('.jf-end'), sounds };
+    run.die();   // (a second hit changes nothing)
+    const again = sounds;
+    run.ui.close(); run.start();
+    return ok(at.dried && !at.panel && at.sounds === 1 && later.panel && again === 1, { at, later, again });
+  },
+});
+
+story('payoff/end-screens-keep-the-bed-very-quiet-and-muffled', {
+  about: 'Under the death and win screens the act\'s bed keeps playing, hushed and muffled; while playing, and in the Encore\'s arena, nothing changes.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), was = run.phase, seen = {};
+    for (const phase of ['explore', 'dead', 'won']) { run.phase = phase; seen[phase] = run.musicState(); }
+    run.phase = was;
+    const q = (st) => !!st.hush && st.muffle === 1 && st.track === run.stage.track && st.intensity === 0;
+    const level = LOOK.num('end-music-level', 0);
+    return ok(q(seen.dead) && q(seen.won) && !seen.explore.hush && level > 0 && level <= 0.2, { seen, level });
+  },
+});
+
+story('phone/dried-out-jelly-lies-in-the-strip-the-panel-leaves-free', {
+  about: 'On a phone held sideways, the dried-out jelly lies right of the death panel, in the strip it leaves free.',
+  phone: true,
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { run } = G();
+    run.die();
+    await wait(1000);
+    const panel = document.querySelector('.jf-end')?.getBoundingClientRect(), D = run.driedOut;
+    D.camera.updateMatrixWorld(); const p = D.at.clone().project(D.camera), x = (p.x + 1) / 2 * innerWidth;
+    run.ui.close(); run.start();
+    return ok(!!panel && D.active !== undefined && x > panel.right && x < innerWidth - 20, { x, right: panel?.right, width: innerWidth });
   },
 });
 

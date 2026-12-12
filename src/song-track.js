@@ -18,10 +18,10 @@
 import { LOOK } from './look.js';
 
 export const TRACKS = {
-  act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', volume: 0.6, root: null },       // root: ear-check needed
-  act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6, root: null },    // root: ear-check needed
-  act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6, root: null },    // root: ear-check needed
-  act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
+  act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', muffles: true, volume: 0.6, root: null },       // root: ear-check needed
+  act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', muffles: true, volume: 0.6, root: null },    // root: ear-check needed
+  act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', muffles: true, volume: 0.6, root: null },    // root: ear-check needed
+  act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', muffles: true, volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
   encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 } },
 };
 
@@ -58,9 +58,9 @@ export class SongTrack {
     Object.assign(this, { ctx, track });
     this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(dest);
     // a low-pass the song plays through, wide open unless muffle() closes it (the Encore behind its force field)
-    // (only a track that asks for it, `muffles`: the Encore's)
+    // (only a track that asks for it, `muffles`: the Encore's, and the beds, hushed under an end screen)
     this.lp = track.muffles ? ctx.createBiquadFilter?.() ?? null : null; if (this.lp) { this.lp.frequency.value = OPEN; this.lp.connect(this.out); } this.muffled = 0;
-    this.buffer = null; this.src = null; this.g = null; this.t0 = 0; this.from = 0; this.ducked = false; this.volume = track.volume ?? 0.9;
+    this.buffer = null; this.src = null; this.g = null; this.t0 = 0; this.from = 0; this.ducked = false; this.hushed = 1; this.volume = track.volume ?? 0.9;
     this.jumps = [];   // seek()s so far, in beat order: from beat `at` on, the file plays `shift` beats on from where the count says
   }
   get bpm() { return this.track.bpm; }
@@ -93,7 +93,7 @@ export class SongTrack {
     s.buffer = this.buffer; s.loop = true; s.loopStart = loopStart; s.loopEnd = T.offset + T.bars * 4 * p;
     this.g = c.createGain(); s.connect(this.g); this.g.connect(this.lp ?? this.out);
     this.t0 = c.currentTime + lead; s.start(this.t0, this.at(this.from));
-    this.out.gain.setValueAtTime(0, c.currentTime); this.out.gain.linearRampToValueAtTime(this.ducked ? this.volume * 0.3 : this.volume, this.t0 + 0.3);
+    this.out.gain.setValueAtTime(0, c.currentTime); this.out.gain.linearRampToValueAtTime(this.level(), this.t0 + 0.3);
     this.src = s;
   }
   // where in the file (s) beat `beat` plays, after any jumps
@@ -124,7 +124,10 @@ export class SongTrack {
     if (!this.lp || Math.abs(k - this.muffled) < 0.01) return;
     this.muffled = k; this.lp.frequency.setTargetAtTime(OPEN * Math.pow(LOOK.num('encore-muffle-hz', 700) / OPEN, k), this.ctx.currentTime, LOOK.num(k ? 'encore-muffle-close' : 'encore-muffle-open', k ? 0.08 : 0.3));
   }
-  duck(on) { if (on === this.ducked) return; this.ducked = on; if (this.src) this.out.gain.setTargetAtTime(on ? this.volume * 0.3 : this.volume, this.ctx.currentTime, 0.2); }
+  level() { return this.volume * (this.ducked ? 0.3 : 1) * this.hushed; }
+  duck(on) { if (on === this.ducked) return; this.ducked = on; if (this.src) this.out.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.2); }
+  // under an end screen (run.js musicState `hush`): the bed at `--end-music-level` of its level, slowly, muffled by muffle()
+  hush(on) { const k = on ? LOOK.num('end-music-level', 0.12) : 1; if (k === this.hushed) return; this.hushed = k; if (this.src) this.out.gain.setTargetAtTime(this.level(), this.ctx.currentTime, LOOK.num('end-music-fade', 0.8)); }
   // beats since it started playing, as the speakers play it; counts on across loops (null until it plays)
   beatNow() { if (!this.src) return null; const c = this.ctx; return this.from + (c.currentTime - latency(c) - this.t0) * this.bpm / 60; }
   // when its beat 0 sounds, on the audio clock (null until it plays): drums locked to it land on its beats
