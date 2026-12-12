@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1005 XP still on the floor when the night ends (time's up, or act 4's stage door) is now lost instead of flying to you. The Lint Roller still gathers it, with its bonus.
+
+v1004 closes two places the jelly could hide where the camera couldn't follow: the gap under the kitchen cabinets (acts 1 and 4), where a cabinet front filled the screen and no bug could reach you, and the space under the act 3 bed, where the view was a brown blur.
+
 v1003 puts a first run's first Treasure on the floor right by the jelly, where it waits until it's taken. Later Treasures and returning players are unchanged.
 
 v1002 act 1 keeps its place: a reload or a dropped page in act 1 comes back once, like acts 2 to 4, with the clock, Health, Shield, level, Treasures, rerolls, chests, the same owed cards and the same first Attack upgrade offer (bugs and a fight under way restart), and the title shows "Continue act 1"; dev runs and a first-time player's guided run keep nothing.

@@ -1,1 +1,0 @@
-closes two places the jelly could hide where the camera couldn't follow: the gap under the kitchen cabinets (acts 1 and 4), where a cabinet front filled the screen and no bug could reach you, and the space under the act 3 bed, where the view was a brown blur.
