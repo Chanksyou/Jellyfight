@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v990 bugs of the same kind now differ very slightly in shade (a few percent lighter or darker, a touch warmer or cooler); same draws, same speed.
+
 v989 adds a Credits sheet to Settings: who made the game, the music and sound sources, the fonts and the libraries.
 
 v988 the Cicada's abdomen rings now lap over each other and its face is grooved across, and the Horsehair worm's body is rounder and ringed; same sizes, colours and moves.
