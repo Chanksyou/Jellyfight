@@ -923,7 +923,7 @@ export class Enemies {
   ladyLand(e) { this.fx.puff(e.pos.clone().setY(e.pos.y - 0.7 * e.r), 0xd8c8b4, e.r * 1.5, 0.35); sfx.ladyLand(); }
   ladyTakeoff(e) { sfx.ladyBuzz(); }
   lockBeep(k, e) {
-    let pan = 0;
+    let pan = null;
     const camera = this.fx?.camera;
     if (!k && camera && e) {
       // Camera-space x keeps its sign behind the player, where projection flips it.

@@ -67,7 +67,7 @@ const live = {};                 // recorded takes sounding now, by role (sample
 const CHIME_RATE = 0.886;   // the recorded clock bell's speed that puts its strongest partial (885 Hz) on the synthesized chime's second partial (392 Hz x 2): the recording is not a clean note, so this was measured, not heard
 const EVERYDAY = { soft: true, max: 2 };   // the sounds that come in swarms (blow, pop, hit, kill): at most 2 at once each, and never the last 2 ordinary voices
 // Source masters at 24 kHz stay at that rate in memory. Web Audio resamples on output.
-let nativeDecoder;
+let nativeDecoder, standardDecoder;
 let manifest = null;
 const wanted = new Set(['unlock']), packLoading = {};
 const audioFetch = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; });
@@ -110,7 +110,9 @@ function fetchPack(name) {
     if (!P) throw new Error(`no sound pack ${name}`);
     const bytes = await (await audioFetch(`/assets/audio/${P.file}`)).arrayBuffer();
     await running();                                   // decoding on a suspended context can stall (PR #281)
-    const decoder = P.native24 ? (nativeDecoder ||= new OfflineAudioContext(1, 1, 24000)) : ctx;
+    let decoder = ctx;
+    if (P.native24) decoder = nativeDecoder ||= new OfflineAudioContext(1, 1, 24000);
+    else if (ctx.sampleRate > 48000) decoder = standardDecoder ||= new OfflineAudioContext(1, 1, 48000);
     const buf = await decoder.decodeAudioData(bytes);
     if (packLoading[name] !== job) return false;       // let go while it loaded
     for (const [role, r] of Object.entries(P.roles)) ROLES[role] = { vol: r.vol, mode: r.mode, pack: name, takes: r.takes.map((t) => ({ buf, ...t, start: onset(buf, t) })) };
@@ -145,13 +147,14 @@ export function freeVoices() {
 // steady: no random speed (a tuned sound, like the clock's bell, that has to stay in tune with a note beside it).
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
-// (even when every voice is busy), false for a 'layer' role or one not loaded yet.
+// unless an urgent cue needs synthesis because all voices are busy.
 export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
   const skip = r.mode === 'replace';
-  if (voices >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0) || (max && (live[role] ?? 0) >= max)) return skip;
+  if (max && (live[role] ?? 0) >= max) return skip;
+  if (voices >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0)) return skip && !(urgent && (r.pack === 'world' || r.pack.startsWith('threats-')));
   const list = r.takes, take = list[index ?? (turn[role] = ((turn[role] ?? Math.floor(rng() * list.length)) + 1) % list.length)];
   const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady || r.pack === 'world' || r.pack.startsWith('threats-') || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
   let t = now() + delay, from = take.start, len = take.length, cut = false;
@@ -2129,7 +2132,6 @@ export const sfx = {
     noise(300, 0.8, 1.4, 0.18, 'lowpass', 0, 900);
   },
   clogRoar() {
-    if (ready() && ROLES['boss-shift']) return sfx.bossShift();
     if (!ready()) return;
     tone('sawtooth', 75, 52, 1.0, 0.16); tone('square', 112, 70, 0.9, 0.06);
     noise(500, 0.7, 1.0, 0.2, 'lowpass', 0, 200);
@@ -2206,12 +2208,12 @@ export const sfx = {
   // a spent one landing, the explosion
   ladyBuzz() { if (!ready()) return; tone('sawtooth', 170, 230, 0.35, 0.035); tone('sawtooth', 176, 238, 0.35, 0.025); },
   ladyLand() { if (!ready() || !gap('ladyLand', 80)) return; tone('triangle', 600, 300, 0.05, 0.05); },
-  lockBeep(k = 0, pan = 0) {
+  lockBeep(k = 0, pan = null) {
     if (!ready()) return;
     // Only the first beep is a full warning. Leave the accelerating countdown intact.
     if (k === 0) {
       makeRoom(0.45);
-      if (pan) { if (sample('offscreen', { pan, urgent: true, max: 2 })) return; }
+      if (pan !== null) { if (sample('offscreen', { pan, urgent: true, max: 2 })) return; }
       else if (sample('lock', { urgent: true, max: 2 })) return;
     }
     const f = 1500 + k * 900; tone('square', f, f, 0.045, 0.035);
@@ -2293,7 +2295,7 @@ export const sfx = {
   // the whole shark crashing down (a leap, an eruption, heavy: the big ones): a sub boom, a slap
   // of water, the splash sheet hissing out and drops raining back
   sharkSlam(heavy = false) {
-    if (!ready() || !gap('sharkSlam', 80)) return; if (ROLES['boss-strike']) return sfx.bossStrike(); const j = jitter(0.08), k = heavy ? 1 : 0.65;
+    if (!ready() || !gap('sharkSlam', 80)) return; if (heavy && ROLES['boss-strike']) return sfx.bossStrike(); const j = jitter(0.08), k = heavy ? 1 : 0.65;
     tone('sine', 95 * j, 30, 0.55 * k, 0.36 * k); noise(240 * j, 0.7, 0.45 * k, 0.32 * k, 'lowpass', 0, 50);
     noise(3600 * j, 1, 0.05, 0.22 * k, 'highpass'); noise(1500 * j, 0.8, 0.5 * k, 0.12 * k, 'bandpass', 0.02, 4800 * j);
     for (let i = 0; i < 6; i++) noise((2400 + Math.random() * 2600) * j, 5, 0.014, 0.045 * k, 'bandpass', 0.16 + i * 0.05 + Math.random() * 0.04);

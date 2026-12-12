@@ -691,6 +691,13 @@ story('sound/threats-and-world-play-native-takes', {
         const frames = [...buffers.keys()].reduce((n, b) => n + b.length * b.numberOfChannels, 0);
         if (frames > 2880000) missing.push({ act, frames });
       }
+      S.freeVoices();
+      for (let i = 0; i < 8; i++) S.sample('boss-entrance', { urgent: true });
+      let fallback = false;
+      const oscillator = ctx.createOscillator.bind(ctx);
+      stub(ctx, 'createOscillator', () => { fallback = true; return oscillator(); });
+      S.sfx.lockBeep(0, -0.85);
+      if (!fallback) missing.push('lock warning under full load');
       return ok(!missing.length && pans.some(p => p.pan.value > 0.8), { missing });
     } finally { S.cueLog(null); S.freeVoices(); await S.audio().ctx.close(); }
   },

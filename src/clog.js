@@ -917,7 +917,7 @@ export class Clog {
     this.syncVolumes();
     if (this.state !== 'acid') this.placeDucks(dt);
     this.prevT = this.stateT;
-    if (angry && !this.wasAngry) { sfx.clogRoar(); this.enrageT = 0.55; this.bristle = 1.3; this.squashV += 6; }
+    if (angry && !this.wasAngry) { sfx.bossShift(); this.enrageT = 0.55; this.bristle = 1.3; this.squashV += 6; }
     this.wasAngry = angry;
     if ((this.chomp = Math.max(0, (this.chomp || 0) - dt)) > 0) mouth = 1;
     this.place(dt);
