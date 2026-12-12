@@ -468,6 +468,9 @@ export class Run {
     this.wishedIn = null;               // wish: the act its free level-up was used in
     this.choosingCard = false;        // a level-up's cards are open (keepProgress)
     this.owedCards = [];              // cards a reload owes, offered before any new roll
+    this.treasureOnOffer = null;      // a chest's Treasure pick on screen (keepProgress): { title, sub, source, bonus, spun, more, ids }
+    this.treasureMore = 0;            // Store Coupon picks still to come after the one being dealt
+    this.owedTreasure = null;         // that pick, owed by a reload: the same Treasures come back
     this.iFrames = 0; this.grace = 0; this.graceFrom = null;   // grace: the part of iFrames a plain hit left (hit)
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
     this.burningNear = 0;             // per of="burning-nearby" (Fuel): counted only while a run has it, so a new run starts at none
@@ -604,11 +607,11 @@ export class Run {
   progress() {
     return {
       scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened, actBonus: this.actBonus, treasureSaved: this.treasureSaved, luckySaved: this.luckySaved,
-      levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, rerolls: this.rerolls, bleeds: this.bleeds,
+      levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, treasure: this.treasureOnOffer, rerolls: this.rerolls, bleeds: this.bleeds,
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
-      chests: this.roomTreasures.filter((c) => c.active && c.opening === null)
+      chests: this.roomTreasures.filter((c) => c.active)   // one still opening comes back shut: its pick wasn't dealt yet
         .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot })),
     };
   }
@@ -622,6 +625,7 @@ export class Run {
       actBonus: { ...M.actBonus }, treasureSaved: !!M.treasureSaved, luckySaved: !!M.luckySaved,
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
     });
+    this.owedTreasure = M.treasure || null;
     if (M.cards) this.owedCards = [M.cards.map((c) => ({ ...c, rarity: RARITY.find((r) => r.id === c.rarity?.id) || RARITY[0] }))];
     this.health = Math.min(this.S.health, M.health);
     this.shield.max = this.S.shield;
@@ -976,6 +980,7 @@ export class Run {
     else this.hud.hint(null);
 
     if (this.phase === 'intro') this.updateBossIntro(dt);
+    if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
     if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
     this.refreshHud();
   }
@@ -1935,6 +1940,7 @@ export class Run {
   }
 
   resume() {
+    this.treasureOnOffer = null;   // however a Treasure pick ended (a take, Skip, Trade, Gamble), it isn't owed any more; a Store Coupon's next pick deals its own
     if (!this.ui.open || this.ui.closing) this.onResume?.();
   }
 
@@ -1951,16 +1957,20 @@ export class Run {
     this.chestsOpened++;
     if (bonusLeft === null) this.actTreasuresOpened++;
     const extra = bonusLeft === null ? (this.actTreasuresOpened === 1 ? this.mods.firstTreasureBonus : 0) : bonusLeft;
-    const then = extra > 0 ? () => this.pickTreasure('Store Coupon!', 'Choose an extra Treasure.', source, extra - 1) : undefined;
-    this.dealTreasures(title, sub, source, then, bonusLeft !== null, 0);
+    this.treasureMore = extra;   // Store Coupon picks still to come after this one (kept with the pick, keepProgress)
+    this.dealTreasures(title, sub, source, this.couponNext(source, extra), bonusLeft !== null, 0);
   }
+  couponNext(source, extra) { return extra > 0 ? () => this.pickTreasure('Store Coupon!', 'Choose an extra Treasure.', source, extra - 1) : undefined; }
 
-  // One deal of a Treasure pick: `spun` Re-spins (treasure-respin) used on it so far, each adding its Luck
-  dealTreasures(title, sub, source, then, bonus, spun) {
+  // One deal of a Treasure pick: `spun` Re-spins (treasure-respin) used on it so far, each adding its Luck.
+  // owed: the ids a reload owes (keepProgress), dealt again as they were instead of a fresh roll
+  dealTreasures(title, sub, source, then, bonus, spun, owed = null) {
     const M = this.mods, luck = spun * M.treasureRespin.luck;
     // three of a kind (or spin-match's pair): one goes up a rarity, from anything takeable (chest weight or not)
-    let left = shuffle(threeOfAKindTreasures(this.rollChest(source, 3, Math.random, luck), TREASURES.filter((t) => this.takeable(t)), Math.random, M.spinMatch));
-    if (!left.length) { if (bonus) this.resume(); return; }
+    let left = owed ? owed.map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && this.takeable(t))
+      : shuffle(threeOfAKindTreasures(this.rollChest(source, 3, Math.random, luck), TREASURES.filter((t) => this.takeable(t)), Math.random, M.spinMatch));
+    if (!left.length) { if (bonus || owed) this.resume(); return; }
+    this.treasureOnOffer = { title, sub, source, bonus, spun, more: this.treasureMore || 0, ids: left.map((t) => t.id) };   // owed if the page goes before the pick ends (keepProgress)
     // stackable ones say how many you'd have; levelled ones which level it'd be and what it adds
     left = left.map((t) => {
       const next = this.owned.count(t.id) + 1, levelled = t.levels.length > 1, cap = this.stackCap(t);
