@@ -70,7 +70,7 @@ export async function startAct4Preview({scene,renderer,camera}){
     fighting=on;arena.updateAmbience();floor.reset();lasers.reset();disco.reset();contact.reset();set=null;health=maxHealth;showHealth();healthEl.hidden=overview&&!on;
     const b=panel.querySelector('[data-fight]');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Stop the fight':'Fight: floor patterns';
     if(on){unlockAudio();const A=audio();if(lit)panel.querySelector('[data-tiles]').click();view(false);
-      if(A){waiting=true;track||=new SongTrack(A.ctx,A.master,TRACKS.encore);track.load().then(ok=>{waiting=false;if(!fighting)return;if(ok){track.play();source=track;}else{music||=new Music(A.ctx,A.master);music.play('encore');source=music;}});}}
+      if(A){waiting=true;track||=new SongTrack(A.ctx,A.music,TRACKS.encore);track.load().then(ok=>{waiting=false;if(!fighting)return;if(ok){track.play();source=track;}else{music||=new Music(A.ctx,A.music);music.play('encore');source=music;}});}}
     else{track?.stop();music?.play(null);source=null;waiting=false;}
   }
   panel.querySelector('[data-fight]').onclick=()=>fight(!fighting);

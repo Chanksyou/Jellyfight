@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { World } from './collision.js';
 import { Player } from './player.js';
-import { ThirdPersonCamera } from './camera.js';
+import { ThirdPersonCamera, view } from './camera.js';
 import { Input } from './input.js';
 import { Graphics, CHOICES, GRADE, loadN8AO } from './graphics.js';
 import { FramePacer, FrameGovernor, titlePixelRatio } from './pacing.js';
@@ -34,7 +34,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, audio, sfx } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, setSoundLevel, setMusicLevel, LEVELS, audio, sfx } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -472,7 +472,7 @@ if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) fetchTrack(TR
 function trackFor(name) {
   const A = audio(), T = TRACKS[name];
   if (!A || !T || (!tracks[name] && A.ctx.state !== 'running')) return null;
-  if (!tracks[name]) { const t = tracks[name] = { track: new SongTrack(A.ctx, A.master, T), state: 'loading' }; t.track.load().then((ok) => { t.state = ok ? 'ready' : 'failed'; t.track.loaded?.then(() => { t.state = 'ready'; }); }); }   // (a decode that lands after load() gave up still plays)
+  if (!tracks[name]) { const t = tracks[name] = { track: new SongTrack(A.ctx, A.music, T), state: 'loading' }; t.track.load().then((ok) => { t.state = ok ? 'ready' : 'failed'; t.track.loaded?.then(() => { t.state = 'ready'; }); }); }   // (a decode that lands after load() gave up still plays)
   return tracks[name];
 }
 // The run's beat source: loading or unavailable audio lets the boss (and the run) keep its own time.
@@ -712,20 +712,31 @@ async function loadRooms(parts, onProgress) {
 
 // The soundtrack (music.js): which song and how intense comes from the run; muffled behind menus.
 // It starts once audio is unlocked (the Play button), and the 🎵 button turns it off.
-const MUSIC_KEY = 'jellyrun.music';
-let music = null, musicOn = true;
-try { musicOn = localStorage.getItem(MUSIC_KEY) !== 'off'; } catch {}
-// Reduce effects: no screen shake, a softer hurt glow (juice.calm). Follows the device's own
-// reduced-motion setting; there's no button for it (the Graphics row is the one visual setting).
+const MUSIC_KEY = 'jellyrun.music', SOUND_KEY = 'jellyrun.sound';
+// Sound and Music levels (Off, Low, Medium, Full): what an older save's 'on' was is Full
+const savedLevel = (key) => { try { const v = localStorage.getItem(key); return v in LEVELS ? v : v === 'off' ? 'off' : 'full'; } catch { return 'full'; } };
+let music = null, musicLevel = savedLevel(MUSIC_KEY), soundLevel = savedLevel(SOUND_KEY), musicOn = musicLevel !== 'off';
+setMusicLevel(musicLevel); setSoundLevel(soundLevel);
+// Reduce effects: no screen shake, a softer hurt glow (juice.calm). Follows the device's own reduced-motion
+// setting (Auto), or the Settings row's On.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function setCalm(on) {
   juice.calm = on;
   if (on) { juice.trauma = juice.bloom = juice.fov = juice.fovV = 0; juice.kick.x = juice.kick.y = juice.kick.z = juice.kickV.x = juice.kickV.y = juice.kickV.z = 0; }
   document.body.classList.toggle('calm', on);
 }
-setCalm(reducedMotion.matches);
-reducedMotion.addEventListener?.('change', (e) => setCalm(e.matches));
-try { localStorage.removeItem('jellyrun.effects'); } catch {}   // the old button's pick
+const CALM_KEY = 'jellyrun.calm';
+let calmPick = 'auto';
+try { calmPick = localStorage.getItem(CALM_KEY) === 'on' ? 'on' : 'auto'; } catch {}
+const applyCalm = () => setCalm(calmPick === 'on' || reducedMotion.matches);
+applyCalm();
+reducedMotion.addEventListener?.('change', applyCalm);
+// camera speed and Invert Y (camera.js view)
+const VIEW_KEY = 'jellyrun.view', SPEEDS = { slow: 0.6, normal: 1, fast: 1.5 };
+let lookSpeed = 'normal';
+try { const L = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}'); if (L.speed in SPEEDS) lookSpeed = L.speed; view.invertY = !!L.invert; } catch {}
+view.speed = SPEEDS[lookSpeed];
+const saveView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ speed: lookSpeed, invert: view.invertY })); } catch {} };
 function updateMusic(dt) {
   const A = audio();
   if (!A) return;
@@ -740,7 +751,7 @@ function updateMusic(dt) {
   rec?.track.duck(menuOpen() || run.paused);
   rec?.track.muffle(st.muffle ?? 0);
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
-  if (!music && synthSong) music = new Music(A.ctx, A.master);
+  if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
     music.play(synthSong, undefined, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
     music.duck(menuOpen() || run.paused);
@@ -1045,12 +1056,14 @@ GAME.startRun = startRun;
 // Settings: each row is a segmented choice (kit .ui-seg); syncSettings shows what is on now
 const settingsGrid = overlay.querySelector('.set-grid');
 const segRow = (label, attr, choices) => `<div class="set-row"><span class="ui-label">${label}</span><div class="ui-seg" role="group" aria-label="${label}">${choices.map(([v, text]) => `<button type="button" ${attr}="${v}" aria-pressed="false">${text}</button>`).join('')}</div></div>`;
-settingsGrid.innerHTML = segRow('Sound', 'data-sound', [['on', 'On'], ['off', 'Off']]) + segRow('Music', 'data-music', [['on', 'On'], ['off', 'Off']])
+const LEVEL_CHOICES = [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['full', 'Full']];
+settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('Music', 'data-music', LEVEL_CHOICES)
   + segRow('Graphics', 'data-q', CHOICES.map((q) => [q, q[0].toUpperCase() + q.slice(1)])) + (IS_TOUCH ? segRow('Frame rate', 'data-fps', FPS_CHOICES.map((f) => [f, f])) : '')
-  + segRow('Text size', 'data-text', [['normal', 'Normal'], ['large', 'Large']])
+  + segRow('Camera speed', 'data-cam', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]) + segRow('Invert Y', 'data-inv', [['off', 'Off'], ['on', 'On']])
+  + segRow('Text size', 'data-text', [['normal', 'Normal'], ['large', 'Large']]) + segRow('Reduce effects', 'data-calm', [['auto', 'Auto'], ['on', 'On']])
   + `<div class="set-easy">${segRow('Easy mode', 'data-easy', [['off', 'Off'], ['on', 'On']])}<p class="ui-text">From your next run: you do 2x damage, take 50% less and earn 50% fewer Pearls. No leaderboard score.</p></div>`;
 function syncSettings() {
-  const now = { sound: isMuted() ? 'off' : 'on', music: musicOn ? 'on' : 'off', q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
+  const now = { sound: soundLevel, music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
   for (const b of settingsGrid.querySelectorAll('button')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', String(now[k] === v)); }
 }
 syncSettings();
@@ -1160,11 +1173,22 @@ overlay.addEventListener('click', (e) => {
   }
   else if (b.dataset.q) { gfx.setQuality(b.dataset.q); field.reset(); syncSettings(); }
   else if (b.dataset.fps) { setFps(+b.dataset.fps); syncSettings(); }
-  else if (b.dataset.sound) { unlockAudio(); setMuted(b.dataset.sound === 'off'); syncSettings(); }
+  else if (b.dataset.sound) {
+    unlockAudio(); soundLevel = b.dataset.sound; setSoundLevel(soundLevel);
+    try { localStorage.setItem(SOUND_KEY, soundLevel); } catch {}
+    syncSettings();
+  }
+  else if (b.dataset.cam) { lookSpeed = b.dataset.cam; view.speed = SPEEDS[lookSpeed]; saveView(); syncSettings(); }
+  else if (b.dataset.inv) { view.invertY = b.dataset.inv === 'on'; saveView(); syncSettings(); }
+  else if (b.dataset.calm) {
+    calmPick = b.dataset.calm;
+    try { if (calmPick === 'on') localStorage.setItem(CALM_KEY, 'on'); else localStorage.removeItem(CALM_KEY); } catch {}
+    applyCalm(); syncSettings();
+  }
   else if (b.dataset.music) {
     unlockAudio();
-    musicOn = b.dataset.music === 'on';
-    try { localStorage.setItem(MUSIC_KEY, musicOn ? 'on' : 'off'); } catch {}
+    musicLevel = b.dataset.music; musicOn = musicLevel !== 'off'; setMusicLevel(musicLevel);
+    try { localStorage.setItem(MUSIC_KEY, musicLevel); } catch {}
     syncSettings();
   }
   else if (b.dataset.easy) { chooseEasy(b.dataset.easy === 'on'); syncSettings(); }
@@ -1263,7 +1287,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
   if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') { saveLook(state.look); closeCreator(); }
-  if (e.code === 'KeyM') { setMuted(!isMuted()); syncSettings(); hud.toast(isMuted() ? 'Sound off (M turns it back on)' : 'Sound on'); }   // said, so a stray M never reads as the sound breaking
+  if (e.code === 'KeyM') {
+    if (soundLevel === 'off') hud.toast('Sound is Off in Settings');
+    else { setMuted(!isKeyMuted()); syncSettings(); hud.toast(isKeyMuted() ? 'Sound off (M turns it back on)' : 'Sound on'); }
+  }   // said, so a stray M never reads as the sound breaking
   if (e.code === 'F3') { e.preventDefault(); state.debug = !state.debug; hud.setDebug(''); }
 });
 

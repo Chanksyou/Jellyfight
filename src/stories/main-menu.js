@@ -1,6 +1,7 @@
 // Menu presentation must never move the actual player or replay when resuming a run.
 import { story, phone, G, fresh, ok, step, stub, give } from './kit.js';
-import { isMuted, setMuted } from '../sfx.js';
+import { isMuted, setMuted, audio, LEVELS } from '../sfx.js';
+import { juice as J } from '../juice.js';
 import { SPECIES } from '../character.js';
 import { moveSaves, forwardFor, takeSaves, HOME } from '../rename.js';
 
@@ -366,7 +367,7 @@ const settingsSheet = {
     const { mainMenu: menu, gfx } = G(), over = menu.overlay, $ = (s) => over.querySelector(s), sheet = $('.menu-settings'), scrim = $('.ui-scrim');
     const phoneSized = matchMedia('(pointer: coarse)').matches;
     const pressed = (attr) => [...sheet.querySelectorAll(`[${attr}]`)].find((b) => b.getAttribute('aria-pressed') === 'true')?.getAttribute(attr);
-    const wasMuted = isMuted(), wasMusic = localStorage.getItem('jellyrun.music');
+    const wasMuted = isMuted(), wasMusic = localStorage.getItem('jellyrun.music'), wasSound = localStorage.getItem('jellyrun.sound');
     try {
       menu.show(); over.hidden = false; step(1);
       const shut = sheet.hidden && scrim.hidden;
@@ -376,16 +377,16 @@ const settingsSheet = {
       const open = !sheet.hidden && !scrim.hidden && r.height > 0;
       const placed = phoneSized ? Math.abs(r.bottom - innerHeight) < 1 && r.width === innerWidth : Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 2 && r.width < innerWidth;
       const rows = [...sheet.querySelectorAll('.set-row .ui-label')].map((l) => l.textContent).join();
-      const wanted = phoneSized ? 'Sound,Music,Graphics,Frame rate,Text size,Easy mode,Cloud save,Move progress' : 'Sound,Music,Graphics,Text size,Easy mode,Cloud save,Move progress';
-      const shows = pressed('data-sound') === (wasMuted ? 'off' : 'on') && pressed('data-q') === gfx.choice && pressed('data-text') === 'normal';
+      const wanted = phoneSized ? 'Sound,Music,Graphics,Frame rate,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress' : 'Sound,Music,Graphics,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress';
+      const shows = pressed('data-sound') === (wasSound ?? 'full') && pressed('data-q') === gfx.choice && pressed('data-text') === 'normal';
       sheet.querySelector('[data-sound="off"]').click();
       const muted = isMuted() && pressed('data-sound') === 'off';
-      sheet.querySelector('[data-sound="on"]').click();
-      const unmuted = !isMuted() && pressed('data-sound') === 'on';
+      sheet.querySelector('[data-sound="full"]').click();
+      const unmuted = !isMuted() && pressed('data-sound') === 'full';
       sheet.querySelector('[data-music="off"]').click();
       const musicOff = localStorage.getItem('jellyrun.music') === 'off' && pressed('data-music') === 'off';
-      sheet.querySelector('[data-music="on"]').click();
-      const musicOn = localStorage.getItem('jellyrun.music') === 'on' && pressed('data-music') === 'on';
+      sheet.querySelector('[data-music="full"]').click();
+      const musicOn = localStorage.getItem('jellyrun.music') === 'full' && pressed('data-music') === 'full';
       const install = $('[data-act="install"]').hidden;
       const closes = [];
       sheet.querySelector('[data-act="sheet-close"]').click(); closes.push(sheet.hidden && scrim.hidden);
@@ -401,11 +402,49 @@ const settingsSheet = {
         { shut, open, placed, rows, shows, muted, unmuted, musicOff, musicOn, install, closes, gear, fromPause });
     } finally {
       setMuted(wasMuted);
+      sheet.querySelector(`[data-sound="${wasSound ?? 'full'}"]`).click(); if (wasSound === null) localStorage.removeItem('jellyrun.sound');
       if (wasMusic === null) localStorage.removeItem('jellyrun.music'); else localStorage.setItem('jellyrun.music', wasMusic);
       menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
     }
   },
 };
+story('menu/settings-levels-camera-effects', {
+  about: 'Settings: Sound and Music take Off, Low, Medium or Full (Full is what an old On was) and set the master and the music\'s own bus, a pick is kept, M mutes and brings back the chosen level; Camera speed scales how far a drag turns the view and Invert Y flips the tilt; Reduce effects On sets calm and Auto goes back to the device.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu: menu } = G(), over = menu.overlay, sheet = over.querySelector('.menu-settings');
+    const click = (attr, v) => sheet.querySelector(`[${attr}="${v}"]`).click();
+    const keep = Object.fromEntries(['sound', 'music', 'view', 'calm'].map((k) => [k, localStorage.getItem('jellyrun.' + k)])), calmWas = J.calm;
+    try {
+      menu.show(); over.hidden = false; step(1);
+      click('data-sound', 'full'); const A = audio(), full = A.master.gain.value;
+      click('data-sound', 'low'); const low = A.master.gain.value;
+      click('data-music', 'medium'); const bus = A.music.gain.value;
+      click('data-music', 'full');
+      const levels = full > low && low > 0 && Math.abs(bus - LEVELS.medium) < 1e-6 && localStorage.getItem('jellyrun.sound') === 'low';
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); const muted = A.master.gain.value === 0;
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); const back = Math.abs(A.master.gain.value - low) < 1e-6;
+      click('data-sound', 'off'); const off = A.master.gain.value === 0 && isMuted();
+      click('data-sound', 'full');
+      // the view
+      const cam = G().run.tpc, turn = () => { const y = cam.yaw, p = cam.pitch; cam.update(0.016, { x: 100, y: 40, wheel: 0 }, G().player.position); return [y - cam.yaw, cam.pitch - p]; };
+      click('data-cam', 'normal'); click('data-inv', 'off'); cam.pitch = 0.9; const [yn, pn] = turn();
+      click('data-cam', 'fast'); cam.pitch = 0.9; const [yf] = turn();
+      click('data-inv', 'on'); cam.pitch = 0.9; const [, pi] = turn();
+      const look = yf / yn > 1.4 && yf / yn < 1.6 && pn > 0 && pi < 0 && JSON.parse(localStorage.getItem('jellyrun.view')).invert === true;
+      click('data-cam', 'normal'); click('data-inv', 'off');
+      // Reduce effects
+      click('data-calm', 'on'); const on = J.calm && document.body.classList.contains('calm') && localStorage.getItem('jellyrun.calm') === 'on';
+      click('data-calm', 'auto'); const auto = J.calm === matchMedia('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('jellyrun.calm') === null;
+      return ok(levels && muted && back && off && look && on && auto, { levels, muted, back, off, look, on, auto, full, low, bus, yn, yf, pn, pi });
+    } finally {
+      for (const [k, v] of Object.entries(keep)) { if (v === null) localStorage.removeItem('jellyrun.' + k); else localStorage.setItem('jellyrun.' + k, v); }
+      click('data-sound', keep.sound ?? 'full'); click('data-music', keep.music ?? 'full'); click('data-cam', 'normal'); click('data-inv', 'off'); click('data-calm', calmWas ? 'on' : 'auto');
+      for (const [k, v] of Object.entries(keep)) { if (v === null) localStorage.removeItem('jellyrun.' + k); }
+      menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+});
 story('menu/settings-sheet', settingsSheet);
 phone('settings-sheet', settingsSheet);
 
