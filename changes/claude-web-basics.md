@@ -1,1 +1,0 @@
-adds a browser tab icon, a page description and a link preview picture for jellyrun.org, retakes the app-install screenshots (they showed the old Element pick), and removes a touch action button that never appeared.
