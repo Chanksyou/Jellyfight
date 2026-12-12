@@ -728,12 +728,15 @@ async function loadRooms(parts, onProgress) {
 }
 
 // The soundtrack (music.js): which song and how intense comes from the run; muffled behind menus.
-// It starts once audio is unlocked (the Play button), and the 🎵 button turns it off.
+// It starts once audio is unlocked, and the 🎵 button turns it off.
 const MUSIC_KEY = 'jellyrun.music', SOUND_KEY = 'jellyrun.sound';
 // Sound and Music levels (Off, Low, Medium, Full): what an older save's 'on' was is Full
 const savedLevel = (key) => { try { const v = localStorage.getItem(key); return v in LEVELS ? v : v === 'off' ? 'off' : 'full'; } catch { return 'full'; } };
 let music = null, musicLevel = savedLevel(MUSIC_KEY), soundLevel = savedLevel(SOUND_KEY), musicOn = musicLevel !== 'off';
 setMusicLevel(musicLevel); setSoundLevel(soundLevel);
+// Browsers hold sound until the page is first clicked, tapped or typed on: that first gesture, anywhere (the title too,
+// or the page an act change reloaded into), turns sound and music on at the saved levels.
+unlockOnGesture();
 // Reduce effects: no screen shake, a softer hurt glow (juice.calm). Follows the device's own reduced-motion
 // setting (Auto), or the Settings row's On.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1620,7 +1623,6 @@ export const ready = warmUp().then(() => {
     if (IS_TOUCH) {
       play();
       endContinue();
-      unlockOnGesture();   // the reload lost the tap that allowed sound: the next touch turns it back on
     } else playBtn.textContent = 'Click to dive in';
   }
   if (then?.duel) { const pick = run.duelChoices().find((p) => p.name === then.duel); if (pick) run.startDuel(pick); }
