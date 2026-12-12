@@ -235,7 +235,7 @@ export function buildCoffer() {
   pose(0, 0.002, 0);
   return {
     group: g, body, base: baseMesh, lid: lidMesh, lidPivot, bellows, arm, eyes, legs, tendrils, tongue, tip, jewels, loose: [tongue, tip, jewels], mat,
-    pose, reach, gap: () => state.gap, lift: () => state.lift, jaw: () => state.jaw,
+    pose, reach, reset: () => pose(0, 0.002, 0), gap: () => state.gap, lift: () => state.lift, jaw: () => state.jaw,
     size: { w: W, d: D },
     mouthY: () => state.lift + B + state.gap * 0.5,   // the middle of its mouth, at its front (z = D / 2)
   };

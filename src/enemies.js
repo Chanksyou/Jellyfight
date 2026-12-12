@@ -118,7 +118,6 @@ const EYE = {
   glow: new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffc23a, emissiveIntensity: 1.2 }),
   halo: new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb020, emissiveIntensity: 1.6, roughness: 0.3 }),
 };
-EYE.ball.userData.shared = EYE.brow_.userData.shared = true;   // every face uses them: an Elite's free() leaves them
 // Bugs draw their eyes instanced and Elites plain: one material doing both makes three re-check its shader (getParameters)
 // at every switch, so the instanced draw uses a twin (batch.js group). standOut patches both together.
 {
@@ -778,7 +777,7 @@ export class Enemies {
     this.scene.remove(e.root);
     if (!e.proxy) e.pos = e.pos.clone();   // keep the gameplay death position while feedback moves the body
     // the ground under it (a flyer dies up in the air): where its parts, splats and corpse land
-    const ground = e.proxy ? e.pos.y : this.world.cast(S.o.copy(e.pos).setY(e.pos.y + 0.005), DOWN, 3, null, false, FLOOR_HIT)?.point.y ?? e.pos.y;
+    const ground = e.proxy ? e.pos.y : this.world.groundBelow(S.o.copy(e.pos).setY(e.pos.y + 0.005)) ?? e.pos.y;   // (any distance from the jelly: a bug on a far table lands on it)
     bus.emit('enemy_killed', { targetId: e.id, type: e.type, elite: !!e.elite, pos: this.center(e), floor: e.pos.y, ground, r: e.r, xp: e.T.xp, silent, golden: !!e.lastGolden, chilled: e.chillT > 0, element: e.lastElement, dir: e.lastDir, by: e.lastBy, source: e.lastSource, crit: !!e.lastCrit, overkill: e.lastOverkill || 0, slam: !!e.lastSlam, sliced: !!e.wasSliced, trapped: (e.trapT || 0) > 0, statuses: this.statusesOf(e), bug: e, body: e.proxy ? null : e.root,
       remains: e.deathMotion ? { root: e.root, mesh: e.mesh, parts: e.deathParts, rig: e.deathRig, style: e.deathMotion, weight: e.deathWeight || 'mid', r: e.baseScale, velocity: e.vel,   // r: its drawn size (a mosquito is drawn smaller than its radius, look.css --mosquito-size)
         floor: ground } : null });

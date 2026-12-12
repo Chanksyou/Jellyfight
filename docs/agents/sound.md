@@ -39,3 +39,9 @@ The repository is public, so only edited takes joined into packs are committed, 
 Soundza sounds may ship inside the game and be edited, but not be shared on their own; AI-made takes say so (`ai_content`).
 For each Soundza take, `credits.json` records its Soundza id, the date it was downloaded and the edits (`from` may be a list of `{ role, soundza, date, edits }`).
 A sound with no clear licence is listed as such in `credits.json`, and the owner decides.
+
+## Rewards, survival and progression
+
+The rewards pack holds the shared UI, shield and damage recordings. The menu uses palette-1. Each act replaces the previous palette with its own XP, healing, combo and progression recordings. Only one palette may own these roles. The eleven XP takes are ordered notes, with the last five repeating on long chains. Reels share one cancellable ticking voice.
+
+All takes use normal speed. The compact packs have 55 ms separators, beyond the 50 ms onset search. For the new masters, trimQuiet retains 2 ms before the first sample above 1.5% of peak, with a 10 ms fade after the last one. Source paths are relative to the combined Phases 3–5 V2 folder alongside the previous source folders.

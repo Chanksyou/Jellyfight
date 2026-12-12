@@ -37,9 +37,6 @@ const CSS = `
   background: var(--ui-scrim); border: 2px solid var(--ui-mint); color: var(--ui-mint); box-shadow: 0 4px 14px var(--ui-shade); transition: transform var(--ui-fast); }
 #touch .jump .ui-icon { width: 38px; height: 38px; stroke-width: 2.4; }
 #touch .jump.down { transform: scale(.92); background: var(--ui-mint); color: var(--ui-deep); }
-#touch .act { right: calc(env(safe-area-inset-right, 0px) + 122px); bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); min-width: 64px; height: 64px;
-  border-radius: 32px; padding: 0 16px; background: var(--ui-gold); color: var(--ui-gold-ink); box-shadow: 0 4px 14px var(--ui-shade); }
-#touch .act[hidden] { display: none; }
 #touch .pause { top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); width: 44px; height: 44px;
   background: var(--ui-scrim); border: 1px solid var(--ui-line); }
 #touch .pause .ui-icon { width: 20px; height: 20px; }
@@ -55,12 +52,11 @@ export class TouchControls {
     this.el.hidden = true;
     this.el.innerHTML = `<style>${CSS}</style><div class="ghost"></div><div class="stick"><i></i></div>
       <div class="turn off" aria-hidden="true">‹<i></i>›</div>
-      <button class="act" hidden></button><button class="jump" aria-label="Jump">${icon('jump')}</button><button class="pause" aria-label="Pause">${icon('pause')}</button>`;
+      <button class="jump" aria-label="Jump">${icon('jump')}</button><button class="pause" aria-label="Pause">${icon('pause')}</button>`;
     this.stick = this.el.querySelector('.stick');
     this.knob = this.stick.firstChild;
     this.ghost = this.el.querySelector('.ghost');
     this.jumpBtn = this.el.querySelector('.jump');
-    this.actBtn = this.el.querySelector('.act');
     this.move = null;   // { id, x, y }
     this.look = null;   // { id, x, y }
     this.lookSpeed = 2.2;
@@ -131,7 +127,6 @@ export class TouchControls {
       btn.addEventListener('pointercancel', release);
     };
     press(this.jumpBtn, () => { input.jumpQueued = true; input.touchJump = true; }, () => { input.touchJump = false; });
-    press(this.actBtn, () => { input.interactQueued = true; });
     press(this.el.querySelector('.pause'), () => onPause?.());
     // iOS can zoom positioned controls despite touch-action; cancel native gestures only in play.
     el.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
@@ -183,12 +178,5 @@ export class TouchControls {
     if (this.turnT >= TURN_SWEEP * 2) this.turnDemo = false;
     this.turnX = x;
     this.finger.style.transform = `translateX(${x.toFixed(1)}px)`;
-  }
-
-  // label: text for the context button, or null to hide it
-  setAction(label) {
-    if (!label) { this.actBtn.hidden = true; return; }
-    if (this.actBtn.textContent !== label) this.actBtn.textContent = label;
-    this.actBtn.hidden = false;
   }
 }

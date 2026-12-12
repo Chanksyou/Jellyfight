@@ -6,6 +6,7 @@ import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { bus, PLAYER } from '../events.js';
 import { TREASURES, treasureTier } from '../stats.js';
+import { clockText, goToAct, nav } from '../stages.js';
 import { G, V, fresh, ok, phone, spawn, near, step, story, stub } from './kit.js';
 
 const modal = () => document.querySelector('.jf-modal');
@@ -355,7 +356,7 @@ story('payoff/act-complete-celebrates', {
     return withEmpty([FEATS_KEY, PEARLS_KEY], () => {
       run.owned.add('bobbyPin'); run.owned.add('rubberDuck'); run.owned.add('rubberDuck');
       run.kills = 12; run.bugsOut = 20; run.bugsCleared = 12; run.t = 125; run.level = 4;
-      run.actComplete({ id: 2, subtitle: 'the bathroom' });
+      run.actComplete({ id: 2, subtitle: 'the bathroom', clock: [120, 240] });
       const m = modal(), heading = m.querySelector('h2'), tiles = [...m.querySelectorAll('.jf-tiles .ui-tile')];
       const stamped = !!heading.querySelector('.jf-stamp svg') && /^Act 1 complete$/.test(heading.textContent.trim());
       const taken = tiles.length === 2 && tiles.some((t) => /×2/.test(t.textContent)) && tiles.every((t) => t.getAttribute('aria-label'));
@@ -408,6 +409,56 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
     const tiles = document.querySelectorAll('.jf-end-left .jf-tile').length === 1;
     run.ui.close(); run.start();
     return ok(by && top && loss && tiles, { by, top, loss, tiles, text: text.slice(0, 240) });
+  },
+});
+
+story('payoff/first-run-opening-then-how-to-play', {
+  about: 'A first run opens with four short lines (midnight, a 9 cm jellyfish, the apartment, survive until dawn) for 5 s, then the line on how it is played; any other run shows neither.',
+  setup() { fresh({ elites: false, firstRun: true }); },
+  play() {
+    const { run } = G();
+    step(2);
+    const opening = /Midnight\./.test(run.hint) && /9 cm jellyfish/.test(run.hint) && /dawn/.test(run.hint) && run.hintT > 4;
+    step(60 * 6);
+    const after = /attacks bugs within Range/.test(run.hint || '');
+    fresh({ elites: false }); run.startPicked = false; step(2);
+    return ok(opening && after && !run.hint, { opening, after, hint: run.hint });
+  },
+});
+
+story('payoff/act-card-time-and-sound-fade', {
+  about: 'The act card and the "Next:" line say the act\'s clock time ("2:00 AM"); the game\'s own page reload (an act change) is the one that waits 0.4 s for the sound to fade, and a harness that swaps nav.reload out is reached at once.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const times = [0, 120, 360, 720, 780].map(clockText).join('|');
+    const real = nav.reload, waits = /setTimeout/.test(real.toString()) && /fadeOut/.test(real.toString());
+    let reloaded = 0;
+    stub(nav, 'reload', () => { reloaded++; });
+    goToAct(2, null, { continue: true });
+    return ok(times === '12:00 AM|2:00 AM|6:00 AM|12:00 PM|1:00 PM' && waits && reloaded === 1, { times, waits, reloaded });
+  },
+});
+
+story('payoff/vent-hint-once', {
+  about: 'Near a vent on a device that has never ridden one, one line says how it works (5 s); once seen or after a ride it never shows again.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), key = 'jellyrun.ventHint', was = localStorage.getItem(key);
+    try {
+      localStorage.removeItem(key);
+      const v = run.traversal.vents[0];
+      run.ventHinted = false; run.hintT = 0; run.hint = null;
+      G().player.position.set(v.x + v.radius + 0.05, v.y, v.z); G().player.velocity.set(0, 0, 0);
+      step(3);
+      const shown = /vent/.test(run.hint || '') && run.hintT > 3 && localStorage.getItem(key) === '1';
+      run.hintT = 0; run.hint = null; step(3);
+      const once = !run.hint;
+      run.ventHinted = false; localStorage.removeItem(key);
+      run.dev = true; step(3); const dev = !run.hint && localStorage.getItem(key) === null; run.dev = false;   // a dev run never shows it or marks the device
+      bus.emit('vent_ride', { vent: v });
+      const rode = run.ventHinted && localStorage.getItem(key) === '1';
+      return ok(shown && once && dev && rode, { shown, once, dev, rode, hint: run.hint });
+    } finally { if (was === null) localStorage.removeItem(key); else localStorage.setItem(key, was); }
   },
 });
 
