@@ -40,6 +40,7 @@ export class Fx {
     this.showcase = showcase;
     this.low = () => false;   // Low graphics (main.js sets it): effects drop their trails, sparks and motes
     this.ground = null;       // (p) => the floor or furniture top under p, or null (main.js: World.groundBelow): where falling remains land
+    this.hitBetween = null;   // (a, b) => the first wall or furniture side between a and b, or null (main.js: World.hitBetween): what flying remains bounce off
     this.numberLook = {
       cap: LOOK.num('number-cap', 40), group: LOOK.num('number-tick-window', 0.6),
       hitWindow: LOOK.num('number-hit-window', 0.3),
@@ -71,7 +72,7 @@ export class Fx {
       } else if (!this.low() && mode !== 'flutter') {
         this.splat(pos, color || '#4a3c30', Math.max(0.008, r * 0.8), 'dust');
       }
-    }, (p) => this.ground?.(p) ?? null);
+    }, (p) => this.ground?.(p) ?? null, (a, b) => this.hitBetween?.(a, b) ?? null);
     this.fireAshMat = new THREE.MeshBasicMaterial({ color: LOOK.color('fire-ash', '#382b28') });
     this.deaths.ashMat = this.fireAshMat;
     this.chunkGeo = new THREE.TetrahedronGeometry(1, 0);

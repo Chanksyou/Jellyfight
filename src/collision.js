@@ -76,6 +76,7 @@ export class World {
     this._focusAge = 0;
     this._focusR = 1.6;
     this._groundO = new THREE.Vector3(); this._groundEnd = new THREE.Vector3(); this._groundHit = hitSpot();   // groundBelow's scratch
+    this._sweepD = new THREE.Vector3(); this._sweepHit = hitSpot();   // hitBetween's
     checkBvhLayout(this);
   }
 
@@ -218,6 +219,22 @@ export class World {
     const R2 = (this._focusR - 1e-3) ** 2, f = this._focus;
     if (o.distanceToSquared(f) < R2 && (h ? h.point : this._groundEnd.copy(o).setY(o.y - reach)).distanceToSquared(f) < R2) return h ? h.point.y : null;   // the whole ray lies in the nearby sphere: nothing it could hit was left out
     return this.castAll(o, GROUND_DOWN, reach)?.point.y ?? null;
+  }
+
+  // The first solid thing on the straight line from a to b, or null; else a hit with its point and its world
+  // normal (null when the mesh can't tell): what a flying piece runs into. Chooses its colliders like groundBelow
+  hitBetween(a, b) {
+    const d = this._sweepD.subVectors(b, a), len = d.length();
+    if (len < 1e-6) return null;
+    d.divideScalar(len);
+    const h = this.cast(a, d, len, null, false, this._sweepHit);
+    if (this.nearby === this.colliders) return h;
+    const R2 = (this._focusR - 1e-3) ** 2, f = this._focus;
+    if (a.distanceToSquared(f) < R2 && b.distanceToSquared(f) < R2) return h;
+    const all = this.castAll(a, d, len);
+    if (!all) return null;
+    this._sweepHit.point.copy(all.point); this._sweepHit.distance = all.distance;
+    return all.normal ? (this._sweepHit.normal.copy(all.normal), this._sweepHit) : { ...this._sweepHit, normal: null };
   }
 
   // Nearest hit along a ray, or null. Returned normal is in world space.

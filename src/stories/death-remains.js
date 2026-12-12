@@ -1,6 +1,6 @@
 import { juice } from '../juice.js';
 import { bus } from '../events.js';
-import { G, fresh, near, ok, phone, prebuilt, record, setupFight, spawn, step, story, stub } from './kit.js';
+import { G, fresh, near, ok, phone, prebuilt, record, setupFight, spawn, step, story, stub, tp } from './kit.js';
 
 const setup = () => {
   setupFight({ bubbles: false, lash: false });
@@ -322,6 +322,35 @@ story('deaths/remains-fall-past-a-table-edge', {
     }
     const { out } = W;
     return ok(out.bodies >= 5 && out.parts > 0 && !out.upInTheAir.length && !out.shrankInTheAir.length, { top: +spot.top.toFixed(3), ...out });
+  },
+});
+
+story('deaths/remains-bounce-off-a-wall', {
+  about: 'A bug killed against a wall, its body and parts thrown at the wall (a tentacle whip into it), bounce off the wall and fall to the floor on the room side: nothing passes through the wall or up into furniture over it, and nothing comes to rest up in the air.',
+  setup,
+  play() {
+    const { world, player, fx, THREE } = G(), P = player.position, o = new THREE.Vector3();
+    let wall = null;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {   // the nearest wall (or tall side) straight out from the jelly at bug height
+      const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), h = world.castAll(o.copy(P).setY(P.y + 0.03), d, 5);
+      if (h?.normal && Math.abs(h.normal.y) < 0.3 && (world.castAll(o.copy(P).setY(P.y + 0.15), d, 5)?.distance ?? 9) < h.distance + 0.02 && (!wall || h.distance < wall.dist))
+        wall = { d, dist: h.distance, point: h.point.clone(), n: h.normal.clone().multiplyScalar(h.normal.dot(d) > 0 ? -1 : 1) };
+    }
+    if (wall) { const at = wall.point.clone().addScaledVector(wall.d, -0.45); tp(at.x, P.y, at.z, 0); step(30); }   // the jelly half a metre from it
+    if (!wall) return ok(false, { wall: 'no wall in sight of the jelly' });
+    const W = watchRemains(), through = [], began = new Map();
+    const side = (v) => v.clone().sub(wall.point).dot(wall.n);   // > 0: the room side of the wall
+    for (const type of ['beetle', 'ladybug', 'roach', 'millipede', 'mosquito']) {
+      const e = spawn(type, wall.point.clone().addScaledVector(wall.n, 0.06).setY(P.y + (type === 'mosquito' ? 0.1 : 0)), { still: true }); step(1);
+      bus.emit('damage_taken', { targetId: e.id, amount: 1e5, source: 'tentacle', feedback: { dir: wall.d.clone() } });
+      for (let i = 0; i < 200; i++) {
+        W.play(1);
+        for (const c of fx.deaths.list) if (side(c.root.position) < -0.005) through.push(`${type} body`);
+        for (const p of fx.deaths.detached) { if (!began.has(p.mesh)) began.set(p.mesh, side(p.mesh.position)); if (began.get(p.mesh) > 0 && side(p.mesh.position) < -0.005) through.push(`${type} ${p.mode} part`); }   // (a long Millipede can start with a link in the wall)
+      }
+    }
+    const { out } = W;
+    return ok(out.bodies >= 5 && !through.length && !out.upInTheAir.length && !out.shrankInTheAir.length, { through: [...new Set(through)], ...out });
   },
 });
 

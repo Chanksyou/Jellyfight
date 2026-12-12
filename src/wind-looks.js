@@ -108,11 +108,11 @@ export class WindLooks {
     d.normalize();
     const g = LOOK.num('death-fall-gravity', 1.85);
     this.blown.push({ root, t: 0, dir: d, r, floor, pos: root.position.clone(), quat: root.quaternion.clone(), scale: root.scale.clone(), spin: new THREE.Vector3(Math.random() - 0.5, 1, Math.random() - 0.5).normalize(), wisp: 0,
-      y: root.position.y, vy: Math.sqrt(2 * g * r * 3), turn: 0, down: false, fade: 0, qx: root.position.x, qz: root.position.z });   // thrown about 3 of its own sizes up
+      y: root.position.y, vy: Math.sqrt(2 * g * r * 3), turn: 0, down: false, fade: 0, qx: root.position.x, qz: root.position.z, at: root.position.clone(), home: root.position.clone() });   // thrown about 3 of its own sizes up; home: its transform, put back after
   }
   free(c) {
     this.scene.remove(c.root);
-    c.root.position.copy(c.pos); c.root.quaternion.copy(c.quat); c.root.scale.copy(c.scale);
+    c.root.position.copy(c.home); c.root.quaternion.copy(c.quat); c.root.scale.copy(c.scale);
   }
 
   update(dt) {
@@ -173,6 +173,16 @@ export class WindLooks {
       const c = this.blown[i]; c.t += dt;
       const k = Math.min(1, c.t / time), e = 1 - (1 - k) ** 2, P = c.root.position;
       P.copy(c.pos).addScaledVector(c.dir, c.r * 7 * e);
+      P.y = c.y;
+      if (P.distanceToSquared(c.at) > 0.0004) {   // it stops at a wall or furniture side in its way (then falls on)
+        const h = this.fx.hitBetween?.(c.at, P);
+        if (h?.normal && Math.abs(h.normal.y) < 0.7) {
+          _v.copy(h.normal); if (_v.dot(_s.subVectors(P, c.at)) > 0) _v.negate();
+          P.copy(h.point).addScaledVector(_v, c.r * 0.5);
+          c.pos.set(P.x, c.pos.y, P.z); c.dir.set(0, 0, 0);
+        }
+        c.at.copy(P);
+      }
       const dx = P.x - c.qx, dz = P.z - c.qz;
       if (dx * dx + dz * dz > 0.0004) {
         c.qx = P.x; c.qz = P.z;
