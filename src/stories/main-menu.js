@@ -1,5 +1,6 @@
 // Menu presentation must never move the actual player or replay when resuming a run.
-import { story, phone, G, fresh, ok, step, stub, give } from './kit.js';
+import { story, phone, G, fresh, ok, step, stub, give, asPlayer } from './kit.js';
+import { BEST_KEY } from '../leaderboard.js';
 import { isMuted, setMuted, audio, LEVELS } from '../sfx.js';
 import { juice as J } from '../juice.js';
 import { SPECIES } from '../character.js';
@@ -498,5 +499,24 @@ story('menu/pause-summary', {
     leave.click(); over.hidden = true; await Promise.resolve();
     const forgets = leave.textContent.trim() === 'Main menu';   // the question doesn't wait on the next pause
     return ok(pause && !title && health && facts && icons && asks && leaves && forgets, { pause, title, text, health, facts, icons, asks, leaves, forgets });
+  },
+});
+
+story('menu/trophies-career-totals', {
+  about: 'Trophies ends with the career totals read from what is already saved (runs, wins, bugs, Elites, best score, best Level, most bugs in a run); a browser that has never played shows none.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu: menu } = G(), over = menu.overlay, career = () => over.querySelector('.menu-trophies .career');
+    const open = () => { menu.show(); over.hidden = false; over.querySelector('[data-act="trophies"]').click(); };
+    const shut = () => over.querySelector('.menu-trophies [data-act="sheet-close"]').click();
+    const bestWas = localStorage.getItem(BEST_KEY);
+    let back = asPlayer(false), none, text;
+    try {
+      open(); none = career().hidden; shut(); back();
+      back = asPlayer(true, { feats: { runs: 12, wins: 3, kills: 4210, elites: 17 } });
+      localStorage.setItem(BEST_KEY, JSON.stringify({ score: 31250, level: 19, kills: 612, won: true }));
+      open(); text = career().textContent; const shown = !career().hidden; shut();
+      return ok(none && shown && /Runs12/.test(text) && /Runs won3/.test(text) && /Bugs cleared4,210/.test(text) && /Elites beaten17/.test(text) && /Best score31,250/.test(text) && /Best Level19/.test(text) && /Most bugs in a run612/.test(text), { none, shown, text });
+    } finally { back(); bestWas === null ? localStorage.removeItem(BEST_KEY) : localStorage.setItem(BEST_KEY, bestWas); }
   },
 });
