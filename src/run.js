@@ -437,7 +437,7 @@ export class Run {
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
     this.startPicked = false;         // the run's opening tip is shown on its first frame
     this.hint = null; this.hintT = 0; this.hintAfter = null;
-    this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY) || this.dev; } catch {}   // (dev runs never show it)
+    this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
     this.dev = false;                 // a dev mode's run (1 on 1, fight the boss): never a first run, never counts as played
     this.easy = this.carry ? !!this.carry.easy : easyChosen();   // Easy mode (easy.js): fixed for the whole run
     this.easyPearls = 0;
@@ -964,7 +964,7 @@ export class Run {
     const jumpKey = this.touch ? '⤴' : '<kbd>Space</kbd>';
     if (tr.vent) this.lastVent = tr.vent.to;
     // the first time near a vent on a device that has never ridden one: how it works, once
-    if (this.hintT <= 0 && !this.ventHinted && this.phase === 'explore' && !P.flight && this.traversal.near(P.position) > LOOK.num('vent-hint-near', 0.35)) {
+    if (this.hintT <= 0 && !this.ventHinted && !this.dev && this.phase === 'explore' && !P.flight && this.traversal.near(P.position) > LOOK.num('vent-hint-near', 0.35)) {
       this.hint = 'Step onto a vent to ride it up.'; this.hintT = 5; this.ventHintSeen();
     }
     if (this.hintT <= 0 && this.hintAfter) { this.hint = this.hintAfter; this.hintT = 7; this.hintAfter = null; }
@@ -2859,7 +2859,6 @@ export class Run {
     this.board.saveRun({ ...row, revision: this.logRevision });
   }
 
-  // How near a death came to beating the act: the boss's time still to come, or its Health left
   // the vent hint is for a device that has never ridden one or been told: either one settles it for good
   ventHintSeen() {
     this.ventHinted = true;
@@ -2883,6 +2882,7 @@ export class Run {
     const [k, v] = all.sort((x, y) => y[1] - x[1])[0];
     return `${esc(this.sourceName(k))} <small>· ${Math.round((100 * v) / sum)}% of the Health you lost</small>`;
   }
+  // How near a death came to beating the act: the boss's time still to come, or its Health left
   howClose() {
     const name = this.stage.stageDoor ? 'The stage door' : this.stage.boss.name, B = this.boss;   // a two-scene act's room: the door is what's coming
     if (B && !this.bossWon) return `${name} had ${Math.max(1, Math.round((100 * Math.max(0, B.hp)) / B.maxHp))}% Health left`;

@@ -34,12 +34,12 @@ export const carried = () => load()?.carry || null;
 // how the page reloads (a story swaps it out to see where a run goes next without leaving the page)
 export const nav = { reload: () => location.reload() };
 
-// Go to an act (with the run's carry, or none for a fresh run) and reload into it. `then`: what
-// to do once it's loaded (the dev 1 on 1 picker: { duel: name }), read once with pendingAction();
-// `scene`: 2 for the act's second scene
 // the clock in minutes after midnight as the card shows it: 120 is "2:00 AM"
 export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(Math.round(min % 60)).padStart(2, '0')} ${min % 1440 < 720 ? 'AM' : 'PM'}`;
 
+// Go to an act (with the run's carry, or none for a fresh run) and reload into it. `then`: what
+// to do once it's loaded (the dev 1 on 1 picker: { duel: name }), read once with pendingAction();
+// `scene`: 2 for the act's second scene
 export function goToAct(act, carry = null, then = null, scene = 1) {
   save({ act, scene, carry, then });
   const wait = nav.fade?.() || 0;   // the sound dies away first (main.js), then the page reloads

@@ -457,9 +457,10 @@ story('payoff/vent-hint-once', {
       run.hintT = 0; run.hint = null; step(3);
       const once = !run.hint;
       run.ventHinted = false; localStorage.removeItem(key);
+      run.dev = true; step(3); const dev = !run.hint && localStorage.getItem(key) === null; run.dev = false;   // a dev run never shows it or marks the device
       bus.emit('vent_ride', { vent: v });
       const rode = run.ventHinted && localStorage.getItem(key) === '1';
-      return ok(shown && once && rode, { shown, once, rode, hint: run.hint });
+      return ok(shown && once && dev && rode, { shown, once, dev, rode, hint: run.hint });
     } finally { if (was === null) localStorage.removeItem(key); else localStorage.setItem(key, was); }
   },
 });
