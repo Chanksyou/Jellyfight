@@ -1,0 +1,1 @@
+shows a small crescent at the screen's edge, in its colour, when an Elite's or Boss's Shot flies at the jelly from off the screen; it brightens as the Shot nears and goes once the Shot is on screen or gone (only fades under Reduce effects; --shot-cue: 0 in look.css turns it off).

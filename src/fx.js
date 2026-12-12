@@ -10,6 +10,7 @@ import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { juice } from './juice.js';
 import { DeathRemains } from './death-remains.js';
+import { ShotCue } from './shot-cue.js';
 import { MARKS, paintFloorMarks } from './floor-marks.js';
 import { GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRIT } from './vfx.js';
 
@@ -103,9 +104,10 @@ export class Fx {
     this._c = new THREE.Color();
     this._w = new THREE.Vector3();
     this._v = new THREE.Vector3();
+    this.cue = new ShotCue(this);   // the edge cue for a Shot flying at the jelly from off the screen (shot-cue.js)
   }
 
-  mount(parent) { parent.appendChild(this.layer); }
+  mount(parent) { parent.appendChild(this.layer); this.cue.mount(parent); }
 
   // a pooled piece: in the scene for its transform, drawn instanced. It starts at size 0: its
   // geometry is 1 m across, and a new piece drawn before its first update was a huge white flash
@@ -305,7 +307,9 @@ export class Fx {
     m.position.copy(from);
     const v = to.clone().sub(from);
     v.multiplyScalar(speed / (v.length() || 1));
-    return { m, v, t: life, size, color, done: false };
+    const s = { m, v, t: life, size, color, done: false };
+    this.cue.track(s);
+    return s;
   }
   // Moves a Shot one frame; true the frame it touches the jelly's body (`feet` = player.position,
   // `body` = CONFIG.player). It ends (an impact, then back to the pool) on the jelly, a wall
@@ -528,6 +532,7 @@ export class Fx {
     this.chunks.forEach((c) => { c.alive = false; c.m.visible = false; });
     this.splats.forEach((s) => { s.alive = false; s.m.visible = false; });
     this.orbs.forEach((o) => { o.alive = false; o.m.visible = false; });
+    this.cue.clear();
     this.glow.clear();
   }
 }

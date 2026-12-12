@@ -430,6 +430,7 @@ const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 if (Graphics.wantsAO(IS_TOUCH ? 'medium' : 'high', !!APT.bakedAO)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
 const gfx = new Graphics(renderer, scene, camera, IS_TOUCH ? 'medium' : 'high', !!APT.bakedAO, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
+fx.cue.watch(player, world);   // the off-screen Shot edge cue measures against the jelly and the walls (shot-cue.js)
 picker.painter = new AuraPainter(renderer, () => gfx.quality);   // the pick screen's side cards drawn in shaders
 // Phones light the room with a few shared lights instead of every lamp (light-slots.js). Made
 // before the shaders are built (warmUp) so they're built for this light count, once.
@@ -1029,6 +1030,7 @@ const GAME = {
     systems.avatar.update(dt);
     systems.input.update(dt);
     systems.camera.update(dt);
+    fx.cue.update(dt);       // after the Shots moved and the camera turned, so a cue is never a frame behind (shot-cue.js)
     frameBossCut();
     mainMenu.update(dt, !overlay.hidden && state.mode === 'play', state.mode === 'creator');
     run.evolutionReveal.update(dt);   // the portrait animates while gameplay and menus hold the run still
