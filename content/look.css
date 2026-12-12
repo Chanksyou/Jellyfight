@@ -2004,6 +2004,7 @@
   /* --- how often and how sharp (src/pacing.js, src/light-slots.js) ------------- */
   --phone-fps: 60;             /* frame-rate cap on phones by default, also on 120 Hz screens (Settings offers 30 or 60): 30 is the cooler pick for long runs */
   --desktop-fps: 0;
+  --resume-countdown: 1.5;     /* seconds of 3, 2, 1 when a phone run resumes from the pause menu (src/main.js countStart) */
   --menu-fps: 20;              /* how often the game behind a menu redraws */
   --phone-pixel-ratio: 1.5;    /* the sharpest a phone draws (an iPhone's screen is 3) */
   --desktop-pixel-ratio: 2;

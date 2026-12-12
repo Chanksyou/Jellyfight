@@ -83,6 +83,32 @@ phone('held-upright-pauses-under-the-cover', {
   },
 });
 
+phone('resume-counts-3-2-1', {
+  about: 'Resuming from the pause menu on a phone shows 3, 2, 1 over the held game: the act clock stands still, nothing hurts the jelly, thumbs on the controls move nothing; then play carries on. Resuming from a pick shows no countdown.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, player, input } = G(), over = document.getElementById('g-over'), num = document.getElementById('g-count');
+    step(5);
+    over.hidden = false; step(1);                          // paused
+    over.querySelector('.pause-resume').click();           // Resume
+    const shown = !num.hidden && over.hidden;
+    const t = run.t, hp = run.health, at = player.position.clone();
+    input.keys = new Set(['KeyW']);
+    step(40);                                              // 0.67 s of 1.5
+    const first = num.textContent;
+    step(30);
+    const second = num.textContent;
+    const held = run.t === t && run.health === hp && player.position.distanceTo(at) < 0.01;
+    step(40);                                              // past the end
+    input.keys = new Set();
+    const done = num.hidden, going = run.t > t;
+    run.pickTreasure(); step(1);
+    document.querySelector('.jf-card').click(); step(5);
+    const noneAfterPick = num.hidden;
+    return ok(shown && held && done && going && noneAfterPick && first !== second, { shown, held, done, going, noneAfterPick, first, second });
+  },
+});
+
 phone('leaving-the-game-pauses-it', {
   about: 'Switching to another app or locking the phone mid-run pauses the game, so coming back shows the pause menu instead of a fight already underway.',
   setup() { fresh({ elites: false }); },
