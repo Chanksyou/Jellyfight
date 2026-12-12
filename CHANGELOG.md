@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v973 fixes the dark slash that tore across the sofa (and any soft fabric) when the jelly landed on it: the fabric now dents in one piece.
+
 v972 adds the Lint Roller, an Epic Treasure: at the end of each act it collects all XP still on the floor with +30% more XP, with a swish, a glow and a "+N XP" number.
 
 v971 adds more weight to heavy hits and a glassy snap to critical hits. Large enemies burst with a splash, and groups of enemies pop in a single cascade.
