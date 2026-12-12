@@ -5,6 +5,7 @@ import { isMuted, setMuted, audio, LEVELS } from '../sfx.js';
 import { juice as J } from '../juice.js';
 import { SPECIES } from '../character.js';
 import { moveSaves, forwardFor, takeSaves, HOME } from '../rename.js';
+import { SAVE_KEY } from '../stages.js';
 
 const gameplaySummary = {
   about: 'How to play starts closed, toggles the gameplay summary before Play, fits its text column, and hides when paused.',
@@ -182,7 +183,7 @@ const customizeWater = {
       const frozen = water.material.uniforms.time.value === held;
       document.querySelector('#creator [data-act="done"]').click();
       const done = !water.mesh.visible && menu.camera.layers.mask === mask && player.avatar.root.layers.mask === 1;
-      open(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+      open(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape' }));
       const escaped = !water.mesh.visible && menu.camera.layers.mask === mask && document.querySelector('#creator').hidden;
       const enlarged = distances.every(d => d < 0.27) && player.position.equals(position);
       return ok(shared && checked.every(Boolean) && enlarged && frozen && done && escaped, { shared, checked, distances, enlarged, frozen, done, escaped });
@@ -392,7 +393,7 @@ const settingsSheet = {
       const closes = [];
       sheet.querySelector('[data-act="sheet-close"]').click(); closes.push(sheet.hidden && scrim.hidden);
       $('.menu-gear').click(); scrim.click(); closes.push(sheet.hidden && scrim.hidden);
-      $('.menu-gear').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); closes.push(sheet.hidden && scrim.hidden);
+      $('.menu-gear').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape' })); closes.push(sheet.hidden && scrim.hidden);
       // the pause menu's own Settings button opens the same sheet
       over.classList.remove('menu-home'); step(1);
       const gear = getComputedStyle($('.menu-gear')).display === 'none';
@@ -536,5 +537,103 @@ story('menu/settings-credits', {
     const names = ['Chan', 'Soundza', 'Inter', 'Fredoka', 'three.js', 'n8ao', 'three-mesh-bvh'].filter((n) => !text.includes(n));
     over.querySelector('.menu-credits [data-act="sheet-close"]').click();
     return ok(opened && !missing.length && !names.length && sheet.hidden, { opened, missing, names });
+  },
+});
+
+
+// --- Play and Resume when the browser won't capture the mouse (main.js lockPointer / Drag to look) ---
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+// paused mid-run with the browser's lock stubbed; fn gets the pieces and a click on Resume (a kept run is put back after)
+async function withRefusedLock(request, fn) {
+  const { input } = G(), over = document.getElementById('g-over'), canvas = document.querySelector('canvas');
+  const msg = over.querySelector('.lock-msg'), save = localStorage.getItem(SAVE_KEY);
+  let lockedBy = null;
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => lockedBy });
+  stub(canvas, 'requestPointerLock', request);
+  stub(document, 'exitPointerLock', () => { lockedBy = null; document.dispatchEvent(new Event('pointerlockchange')); });
+  input.locked = false;   // as an earlier story's stubbed lock may have left it
+  over.hidden = false;   // paused
+  const resume = () => over.querySelector('.pause-resume').click();
+  const lockOn = () => { lockedBy = canvas; document.dispatchEvent(new Event('pointerlockchange')); };
+  try { return await fn({ input, over, canvas, msg, resume, lockOn, shown: () => !msg.hidden && !over.hidden }); }
+  finally {
+    delete document.pointerLockElement;
+    input.drag = false; input.dragging = false; document.body.classList.remove('drag-look');
+    try { sessionStorage.removeItem('jellyrun.dragLook'); } catch {}
+    if (save === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, save);
+    msg.hidden = true; over.hidden = true;
+  }
+}
+
+story('main-menu/resume-refused-offers-try-again-or-drag-to-look', {
+  about: 'Resume pressed right after Escape: Chrome refuses the mouse lock. The pause menu stays up and says so, with Try again and Drag to look. Drag to look starts play without the lock; the camera turns only while a mouse button is held on the game, Escape pauses, and Resume then plays on without asking for the lock again.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    let asked = 0;
+    return withRefusedLock(() => { asked++; return Promise.reject(new Error('refused')); }, async ({ input, over, canvas, msg, resume, shown }) => {
+      resume();
+      await tick();
+      const told = shown() && !msg.querySelector('[data-act="lock-retry"]').hidden;
+      msg.querySelector('[data-act="lock-drag"]').click();
+      const playing = over.hidden && msg.hidden && input.drag;
+      input.consumeMouse();
+      dispatchEvent(new MouseEvent('mousemove', { movementX: 9 }));
+      const loose = input.consumeMouse().x;   // no button held: no turn
+      canvas.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      dispatchEvent(new MouseEvent('mousemove', { movementX: 9 }));
+      dispatchEvent(new MouseEvent('mouseup'));
+      dispatchEvent(new MouseEvent('mousemove', { movementX: 9 }));
+      const held = input.consumeMouse().x;
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape' }));
+      const paused = !over.hidden;
+      const before = asked;
+      resume();
+      await tick();
+      const back = over.hidden && asked === before && msg.hidden;
+      return ok(told && playing && loose === 0 && held === 9 && paused && back, { told, playing, loose, held, paused, back, asked });
+    });
+  },
+});
+
+story('main-menu/mouse-lock-that-never-answers-shows-the-message', {
+  about: 'Where the browser neither grants nor refuses the mouse lock, the menu says so after about a second. Try again asks once more; an answer that comes late from the first try is ignored, and when the lock lands the menu goes and play starts.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const tries = [];
+    return withRefusedLock(() => new Promise((_ok, no) => tries.push(no)), async ({ over, msg, resume, lockOn, shown }) => {
+      resume();
+      const early = shown();
+      await tick(1150);
+      const late = shown();
+      msg.querySelector('[data-act="lock-retry"]').click();
+      const cleared = msg.hidden;
+      tries[0](new Error('late'));   // the first try's late refusal
+      await tick();
+      const ignored = msg.hidden;
+      lockOn();
+      await tick(1150);
+      const playing = over.hidden && msg.hidden;
+      return ok(!early && late && cleared && ignored && playing && tries.length === 2, { early, late, cleared, ignored, playing, tries: tries.length });
+    });
+  },
+});
+
+story('main-menu/drag-to-look-survives-a-pick', {
+  about: 'Playing with Drag to look, an Attack upgrade pick closing (run.onResume) never asks for the mouse lock and never pauses, and a lock that lands late is let go without opening the pause menu.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    let asked = 0;
+    return withRefusedLock(() => { asked++; return new Promise(() => {}); }, async ({ input, over, msg, lockOn }) => {
+      msg.querySelector('[data-act="lock-drag"]').click();
+      const { run } = G();
+      run.pickUpgrade(null, () => {});
+      const open = run.ui.open;
+      run.ui.close?.();
+      run.onResume();
+      lockOn();   // a lock from some earlier try lands now
+      await tick(1150);
+      const still = over.hidden && msg.hidden && asked === 0 && !document.pointerLockElement && input.drag;
+      return ok(open && still, { open, still, asked, hidden: over.hidden });
+    });
   },
 });
