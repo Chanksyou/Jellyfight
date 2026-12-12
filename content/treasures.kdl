@@ -664,6 +664,6 @@ treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 n
 }
 
 // --- End of act (Dec 12)
-treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 text="At the end of each act: collects all XP on the floor, +30% XP." {
+treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 text="At the end of each act: collects every XP droplet on the floor, +30% XP on those only." {
     end-sweep bonus=0.3
 }

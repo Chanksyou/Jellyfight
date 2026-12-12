@@ -1857,7 +1857,7 @@ export class Run {
     if (ES) {
       const P = this.player.position, h = this.cfg.height, c = LOOK.color('treasure-lintRoller', '#ffd25a');
       this.fx.glow.emit(new THREE.Vector3(P.x, P.y + h * 0.8, P.z), c, h * 0.9, h * 0.4, 0.5, 0.8);
-      this.fx.number(new THREE.Vector3(P.x, P.y + h * 1.6, P.z), `+${got} XP 🧻`, c, 20);
+      this.fx.number(new THREE.Vector3(P.x, P.y + h * 1.6, P.z), `+${got} XP`, c, 20);
       this.player.avatar?.pulse?.(0.3);
       sfx.xpSweep();
     }
