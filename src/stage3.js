@@ -123,6 +123,7 @@ export const STAGE3 = {
     name: 'The Great White One',
     kind: 'shark',
     intro: 'Something is moving beneath the quilt…',
+    line: 'A fin under the quilt.',                 // under its name card as the fade clears (run.js updateBossIntro)
     spawn: [-0.15, 0.65, 10.05],       // the middle of the open bed, in front of the pillows
     faceBoss: true,
     // the flat of the bed, edge to edge (x -0.95 to 0.67, where the sheet starts to roll over the sides) and from its

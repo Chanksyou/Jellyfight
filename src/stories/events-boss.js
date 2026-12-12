@@ -150,6 +150,22 @@ story('boss/vacuum-arena-and-kill', {
   },
 });
 
+story('boss/entrance-name-card-and-sound', {
+  about: 'Acts 1 to 3 open their Boss fight on a name card (the Boss in capitals, a line under it) and one entrance sound as the fade clears; the first Boss attack waits no longer than before.',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G();
+    const cards = [], off = bus.on('title_card', (c) => cards.push(c));
+    let sounds = 0; stub(sfx, 'bossEntrance', () => { sounds++; });
+    run.startBossIntro();
+    step(180, () => run.phase === 'boss');
+    off();
+    const B = run.stage.boss, lines = STAGES.slice(0, 3).map((x) => x.boss.line);
+    return ok(run.phase === 'boss' && cards.length === 1 && cards[0].title === B.name.toUpperCase() && cards[0].sub === B.line && sounds === 1 && lines.every((l) => l && l.length < 40),
+      { phase: run.phase, cards, sounds, lines });
+  },
+});
+
 story('boss/vacuum-fights-leave-nothing-on-the-gpu', {
   about: 'Try again after a Vacuum fight frees the shapes and top-plate picture that Vacuum made: three fights hold as many on the GPU as one.',
   setup() {},

@@ -118,6 +118,7 @@ export const STAGE2 = {
     name: 'The Clog',
     kind: 'hair',
     intro: 'The Clog rises from the drain!',
+    line: 'Something in the drain is awake.',                 // under its name card as the fade clears (run.js updateBossIntro)
     arenaMin: [0.14, 0.15, 6.81],
     arenaMax: [1.5, 0.6, 7.78],
     playerStart: [1.2, 0.15, 7.3],

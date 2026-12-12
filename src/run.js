@@ -2577,11 +2577,12 @@ export class Run {
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
       this.later(() => { this.fade.style.opacity = 0; }, 150);
       this.phase = 'boss';
-      if (B.kind === 'encore') sfx.bossEntrance();
+      sfx.bossEntrance();   // (each act's own recording: the threats pack's boss-entrance)
       this.bossStartT = this.t;
       this.bossStarted = false;
       this.bossHurt = false;
-      if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with title cards opens on its own)
+      if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: B.line, ms: LOOK.num('boss-card-ms', 2200) });   // the name card (a stage's boss entry names its line)
+      else if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
     }
   }
 

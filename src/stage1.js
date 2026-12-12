@@ -107,6 +107,7 @@ export const STAGE1 = {
     name: 'The Vacuum',
     kind: 'vacuum',
     intro: 'The Vacuum powers on!',
+    line: 'Cleaning day.',                 // under its name card as the fade clears (run.js updateBossIntro)
     // Only during this fight, the kitchen stops hiding the arena from the camera.
     seeThrough: ['Kitchen', 'Gas_range', 'Range_controls', 'Saute_pan', 'Saucepan',
       'Water_filter_pitcher', 'Oils_and_grinders', 'Blender', 'Kettle',

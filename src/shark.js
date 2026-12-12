@@ -81,7 +81,7 @@ export class Shark {
     U.uCenter.value.set(cx,cz);U.uExtent.value.set(width/2,length/2);U.uSource.value.set(cx,cz);U.uFill.value=0;
     U.uDepth.value=arrival.depth;U.uReach.value=Math.hypot(width/2,length/2)+.05;U.uWaveMap.value=this.waterSim.texture;
     this._prevPlayer=V(1e4,0,1e4);this._prevGrounded=true;this._prevShark=this.position.clone();this._prevGhost=V(1e4,0,1e4);
-    this._wallDustT=0;this._barrierRumbled=false;this._breachSplashed=false;
+    this._wallDustT=0;this._breachSplashed=false;
     }
     this.start=V();this.target=V();this.warning=null;this.pools=[];this.tornadoes=[];this.shots=[];
     this.color=hostile('shark');this.dust=new THREE.Color(LOOK.color('shark-dust','#d6c5a7'));
@@ -353,7 +353,6 @@ export class Shark {
     const barrierT=clamp(this.arrivalT/a.barrier,0,1);
     this.wallRise=barrierT;
     this.arenaWalls.setRise(barrierT);
-    if(barrierT>0&&!this._barrierRumbled){this._barrierRumbled=true;sfx.bossEntrance();}
     if(!calm&&barrierT>0.02&&barrierT<0.98&&(this._wallDustT-=dt)<=0){
       this._wallDustT=.09;
       const side=Math.floor(Math.random()*4),u=Math.random();
