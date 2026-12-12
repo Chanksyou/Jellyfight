@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v995 adds a 3, 2, 1 countdown when a phone run resumes from the pause menu: the game stays held, so nothing hurts the jelly before control returns.
+
 v994 makes Play and Resume on a desktop say so when the browser won't hand over the mouse (Chrome just after Escape, a page inside another page), with Try again or Drag to look: hold a mouse button to turn the camera, Esc pauses.
 
 v993 makes phones draw at 60 frames a second by default (Medium graphics was already the phone default). A player's saved Frame rate pick is kept, and Settings still offers 30 for a cooler long run.

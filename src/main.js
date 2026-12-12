@@ -53,7 +53,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v994';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v995';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -266,6 +266,9 @@ ui.innerHTML = `
   #g-over .dev-pane[hidden] { display: none; }
   #g-over .dev-lock input { font: var(--ui-size-body) var(--ui-font-text); width: 150px; min-height: var(--ui-target); box-sizing: border-box; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-s); border: 1px solid var(--ui-line); background: var(--ui-shade); color: var(--ui-ink); }
   #g-over .dev-lock input.wrong { border-color: var(--ui-boss); }
+  /* the 3, 2, 1 when a phone run resumes: over the held game, under the pause menu */
+  #g-count { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; pointer-events: none; font: 800 28vmin/1 var(--ui-font-display, var(--ui-font-text)); color: var(--ui-ink); text-shadow: 0 .02em .12em rgba(0, 0, 0, .55); will-change: transform, opacity; }
+  #g-count[hidden] { display: none; }
   /* phones play sideways only: held upright, the game is covered until it's turned (iOS can't lock orientation) */
   #g-turn { display: none; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: var(--ui-space-3);
     background: var(--ui-deep, #0b1622); color: var(--ui-ink); padding: var(--ui-space-5); text-align: center; }
@@ -354,6 +357,7 @@ ${devSheetHtml(icon)}
   <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
   <dl class="career" aria-label="Career totals" hidden></dl>
 </section></div>
+<div id="g-count" aria-hidden="true" hidden></div>
 <div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p></div>`;
 document.body.appendChild(ui);
 const overlay = ui.querySelector('#g-over');
@@ -621,6 +625,7 @@ run.pickType = () => {
 function pause() {
   if (menus.open || state.mode !== 'play') return;
   mainMenu.cancelLaunch();
+  countStop();
   input.dragging = false;   // Drag to look: a button held as the menu opens doesn't turn the camera after Resume
   overlay.hidden = false;
 }
@@ -685,8 +690,27 @@ if (stage.id !== 1 || peekAction()?.continue || peekAction()?.duel || peekAction
   mainMenu.home = false; overlay.classList.remove('menu-home');
 }
 let bossScene = null;
+// A phone's Resume holds the run still for 3, 2, 1 (thumbs may already rest on the controls); picks don't
+const countEl = document.getElementById('g-count'), count = { left: 0, shown: 0 };
+function countStart() {
+  count.total = count.left = LOOK.num('resume-countdown', 1.5); count.shown = 0;
+  countEl.textContent = ''; countEl.hidden = false;   // (no stale number for a frame)
+}
+function countStop() { count.left = 0; countEl.hidden = true; }
+function countTick(dt) {
+  if (count.left <= 0) return;
+  if (!overlay.hidden) return countStop();
+  count.left = Math.max(0, count.left - dt);
+  if (count.left <= 0) return countStop();
+  const n = Math.ceil(count.left / (count.total / 3));
+  if (n === count.shown) return;
+  count.shown = n; countEl.textContent = n; sfx.countBeat(n);
+  const fade = juice.calm || fx.reducedMotion.matches, ms = count.total / 3 * 1000;
+  countEl.animate(fade ? [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }]
+    : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: 1, transform: 'scale(.92)', offset: .75 }, { opacity: 0, transform: 'scale(.8)' }], { duration: ms, easing: fade ? 'linear' : 'cubic-bezier(.34, 1.5, .64, 1)' });
+}
 const controlsCovered = () => upright.on || picker.isOpen || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
-const menuOpen = () => controlsCovered() || menus.open;
+const menuOpen = () => controlsCovered() || menus.open || count.left > 0;
 
 // --- Frame systems, in the order they run (systems.js) ---------------------------------
 const camSys = new CameraSystem({ state, camera, tpc, input, player, gfx, playerHeight: CONFIG.player.height, dom: renderer.domElement });
@@ -1093,6 +1117,7 @@ const GAME = {
   step(dt) {
     updateMusic(dt);
     updateAmbience(dt);
+    countTick(dt);
     if (picker.isOpen) return;   // the pick screen covers the whole game and renders its own preview
     systems.traversal.update(dt, { pixelRatio: renderer.getPixelRatio(), low: gfx.quality === 'low', calm: juice.calm });
     systems.fx.update(dt);
@@ -1260,7 +1285,7 @@ overlay.addEventListener('click', (e) => {
   if (e.isTrusted && b.classList.contains('pause-resume') && performance.now() - shownAt < 400) return;
   sfx.tap();
   if (b.classList.contains('resume')) { const k = keptRun(); if (k) goToAct(k.act, k.carry, { continue: true }, k.scene); }
-  else if (b.classList.contains('play') || b.classList.contains('pause-resume')) startRun();
+  else if (b.classList.contains('play') || b.classList.contains('pause-resume')) { startRun(); if (IS_TOUCH && b.classList.contains('pause-resume') && overlay.hidden) countStart(); }
   else if (b.dataset.pick != null) {   // the Treasure shelf: read one at a time
     for (const t of sheet.querySelectorAll('.pz-t')) t.setAttribute('aria-pressed', String(t === b));
     sheet.querySelectorAll('.pz-detail').forEach((d, i) => { d.hidden = i !== +b.dataset.pick; });

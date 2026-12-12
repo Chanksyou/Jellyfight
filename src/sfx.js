@@ -505,6 +505,12 @@ export function queueKill(big) {
 
 export const sfx = {
   // Each threats pack owns its act's boss roles. The warning takes priority over the mix.
+  // the resume countdown's 3, 2, 1: three soft sine beats, each a step higher, like a bubble rising
+  countBeat(n) {
+    if (!ready()) return;
+    const f = { 3: 262, 2: 330, 1: 392 }[n] || 330;
+    tone('sine', f * 0.9, f, 0.3, 0.05); tone('sine', f * 1.5, f * 1.5, 0.22, 0.012, 0.03);
+  },
   bossEntrance() {
     if (!ready()) return;
     makeRoom(0.85);
