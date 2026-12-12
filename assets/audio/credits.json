@@ -367,5 +367,17 @@
  "threats-4.mp3": {
   "from": "Organic 6-8 V2. Synthesized layers and edited water, ice, fire and surf. https://github.com/luanti-org/minetest_game/tree/master/mods/\nAGFX water footsteps 1-3 https://freesound.org/people/AGFX/packs/1253/\ndheming ice dig https://freesound.org/people/dheming/sounds/268023/\nAngel_Perez_Grandi ice dug https://freesound.org/people/Angel_Perez_Grandi/sounds/49190/\nInspectorJ ice step https://freesound.org/people/InspectorJ/sounds/416967/\nDynamicell fire https://freesound.org/people/Dynamicell/sounds/17548/\nBenboncan flint and steel https://freesound.org/people/Benboncan/sounds/66457/\nFrom Karol Piczak ESC-10 https://github.com/karolpiczak/ESC-50/blob/master/LICENSE\nHerbertBoland Branding_kort.wav https://freesound.org/people/HerbertBoland/sounds/28135/",
   "licence": "Foley CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ • trims, pitch design, EQ, room reflections and layering."
+ },
+ "boss-vacuum.mp3": {
+  "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-12-12 for the fight with the Vacuum (act 1): an industrial vacuum-machine loop, pulsing mechanical bass and clanking metal percussion, 112 BPM, 12 bars (Soundza id cmxkymj7v00go07jsndx3bczn). Levelled to about -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (boss-music/wav/vacuum.wav).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "boss-clog.mp3": {
+  "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-12-12 for the fight with the Clog (act 2): a dark wet loop, dripping echoes, sloshing sub bass and hollow toms, 112 BPM, 12 bars (Soundza id cmxkyn2f000gr07jse2xlm4wu). Levelled to about -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (boss-music/wav/clog.wav).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "boss-shark.mp3": {
+  "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-12-12 for the fight with the Great White One (act 3): a predatory loop, low pulsing synth bass, sonar pings and driving percussion, 124 BPM, 12 bars (Soundza id cmxkynn8w00gt07jslhpwkgwt). Levelled to about -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (boss-music/wav/shark.wav).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }

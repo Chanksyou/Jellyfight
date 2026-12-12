@@ -122,6 +122,7 @@ export const STAGE3 = {
   boss: {
     name: 'The Great White One',
     kind: 'shark',
+    track: 'boss-shark',                 // its fight's recorded loop (song-track.js TRACKS); the synthesized 'machinery' plays until it loads
     intro: 'Something is moving beneath the quilt…',
     spawn: [-0.15, 0.65, 10.05],       // the middle of the open bed, in front of the pillows
     faceBoss: true,
