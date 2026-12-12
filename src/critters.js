@@ -10,7 +10,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { standOut as standOutAny } from './enemies.js';
 // every bug's glow dims underneath (enemies.js), and all of it is scaled by --bug-glow-scale (a more natural look; 1 = as each bug sets it)
-const standOut = (target, o = {}) => standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
+// and every opaque body material takes each bug's own shade (batch.js userData.tint, set in enemies.js spawn); eyes pass `eye: true` and keep theirs
+const standOut = (target, o = {}) => {
+  const mark = (m) => { if (m?.isMaterial && !o.eye && !m.transparent && !m.userData.perInstance) m.userData.tint = true; };
+  if (target.isMaterial) mark(target); else target.traverse((x) => { if (x.isMesh) [].concat(x.material).forEach(mark); });
+  return standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
+};
 import { LOOK } from './look.js';
 import { hostile } from './vfx.js';
 import { coil, eyes, restEyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
@@ -58,7 +63,7 @@ const merge = (parts) => { const g = mergeGeometries(parts); g.computeVertexNorm
 
 const MAT = {};
 const isLowGfx = () => typeof window !== 'undefined' && (window.gfx?.quality === 'low' || window.GAME?.gfx?.quality === 'low');
-function mats() {
+export function mats() {
   const low = isLowGfx();
   MAT.shell ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.1 });
   MAT.matte ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
@@ -74,7 +79,7 @@ function mats() {
   standOut(MAT.chitin, { ...lit, sheen: 0.14 });
   standOut(MAT.striae, { base: lit.base * 0.85, rim: lit.rim * 0.6, sheen: 0.18 });
   standOut(MAT.velvet, { ...lit, sheen: 0.06 });
-  standOut(MAT.compoundEye, { base: 0.14, rim: 0.45, sheen: 0.35 });
+  standOut(MAT.compoundEye, { base: 0.14, rim: 0.45, sheen: 0.35, eye: true });
   return MAT;
 }
 
@@ -1120,7 +1125,7 @@ export function buildHouseFly() {
   };
   M.flyThorax ||= skin(G.thorax, 0.45, { base: 0.2, rim: 0.55, sheen: 0.08 }, 'velvet', 0.4);
   M.flyAbdomen ||= skin(G.abdomen, 0.3, { base: 0.2, rim: 0.55, sheen: 0.14 }, 'velvet', 0.32);
-  if (!M.flyEye) { M.flyEye = skin(G.eye, 0.18, { base: 0.35, rim: 0.5, sheen: 0.32 }, 'ommatidia', 0.7); M.flyEye.emissive = new THREE.Color(0x3a0a02); }
+  if (!M.flyEye) { M.flyEye = skin(G.eye, 0.18, { base: 0.35, rim: 0.5, sheen: 0.32, eye: true }, 'ommatidia', 0.7); M.flyEye.emissive = new THREE.Color(0x3a0a02); }
   M.flyWing ||= new THREE.MeshStandardMaterial({ map: G.wing, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, roughness: 0.15, depthWrite: false });
   if (!M.flyLeg) { M.flyLeg = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.05 }); standOut(M.flyLeg, { base: 0.1, rim: 0.25, sheen: 0.14 }); }
   const outer = new THREE.Group(), body = new THREE.Group();
@@ -1861,7 +1866,7 @@ export function buildDragonfly() {
     M.dfAbdomen = new THREE.MeshStandardMaterial({ map: G.abdomen, roughness: 0.26, metalness: 0.14, ...(low ? {} : { normalMap: bugNormalMap('chitin', 3), normalScale: new THREE.Vector2(0.38, 0.38) }) });
     M.dfWing = new THREE.MeshStandardMaterial({ map: G.wing, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, roughness: 0.12, metalness: 0.2, depthWrite: false });
     M.dfLeg = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.05 });
-    standOut(M.dfEye, { base: 0.3, rim: 0.5, sheen: 0.32 }); standOut(M.dfThorax, { base: 0.2, rim: 0.45, sheen: 0.16 }); standOut(M.dfAbdomen, { base: 0.25, rim: 0.45, sheen: 0.22 });
+    standOut(M.dfEye, { base: 0.3, rim: 0.5, sheen: 0.32, eye: true }); standOut(M.dfThorax, { base: 0.2, rim: 0.45, sheen: 0.16 }); standOut(M.dfAbdomen, { base: 0.25, rim: 0.45, sheen: 0.22 });
     standOut(M.dfWing, { base: 0.25, rim: 0.4 }); standOut(M.dfLeg, { base: 0.12, rim: 0.3, sheen: 0.12 });
   }
   const outer = new THREE.Group(), body = new THREE.Group();
@@ -2081,7 +2086,7 @@ export function buildMantis({ dead = false } = {}) {
     M.mtWing = new THREE.MeshStandardMaterial({ map: G.wing, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, roughness: 0.35, depthWrite: false });
     M.mtEye = new THREE.MeshPhysicalMaterial({ map: G.eye, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, ...(low ? {} : { normalMap: bugNormalMap('ommatidia', 3), normalScale: new THREE.Vector2(0.7, 0.7) }) });
     M.mtBody = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 });
-    standOut(M.mtAbdomen, { base: 0.25, rim: 0.5, sheen: 0.14 }); standOut(M.mtWing, { base: 0.25, rim: 0.4 }); standOut(M.mtEye, { base: 0.3, rim: 0.4, sheen: 0.3 }); standOut(M.mtBody, { base: 0.2, rim: 0.45, sheen: 0.14 });
+    standOut(M.mtAbdomen, { base: 0.25, rim: 0.5, sheen: 0.14 }); standOut(M.mtWing, { base: 0.25, rim: 0.4 }); standOut(M.mtEye, { base: 0.3, rim: 0.4, sheen: 0.3, eye: true }); standOut(M.mtBody, { base: 0.2, rim: 0.45, sheen: 0.14 });
   }
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);
@@ -2958,7 +2963,7 @@ export function buildWasp() {
     M.wpEye = new THREE.MeshPhysicalMaterial({ map: G.eye, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, ...(low ? {} : { normalMap: bugNormalMap('ommatidia', 3), normalScale: new THREE.Vector2(0.7, 0.7) }) });
     M.wpWing = new THREE.MeshStandardMaterial({ map: G.wing, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, roughness: 0.15, depthWrite: false });
     M.wpBody = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
-    for (const [m, l] of [[M.wpGaster, { base: 0.25, rim: 0.5, sheen: 0.16 }], [M.wpThorax, { base: 0.2, rim: 0.5, sheen: 0.08 }], [M.wpEye, { base: 0.15, rim: 0.4, sheen: 0.3 }], [M.wpWing, { base: 0.25, rim: 0.4 }], [M.wpBody, { base: 0.2, rim: 0.45, sheen: 0.14 }]]) standOut(m, l);
+    for (const [m, l] of [[M.wpGaster, { base: 0.25, rim: 0.5, sheen: 0.16 }], [M.wpThorax, { base: 0.2, rim: 0.5, sheen: 0.08 }], [M.wpEye, { base: 0.15, rim: 0.4, sheen: 0.3, eye: true }], [M.wpWing, { base: 0.25, rim: 0.4 }], [M.wpBody, { base: 0.2, rim: 0.45, sheen: 0.14 }]]) standOut(m, l);
   }
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);

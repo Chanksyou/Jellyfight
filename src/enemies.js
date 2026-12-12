@@ -57,6 +57,7 @@ function iceCrown() {
   return g;
 }
 const SIZE_VARY = LOOK.num('bug-size-vary', 0.06);                     // each bug drawn up to this much bigger or smaller than its kind
+const TINT_VARY = { light: LOOK.num('bug-tint-light', 0.04), warm: LOOK.num('bug-tint-warm', 0.02) };   // each bug's own shade: lighter/darker, warmer/cooler
 const GOO = LOOK.list('hurt-goo', ['#8fd8ff', '#dff8ff']);              // drops of jelly a bug's hit knocks off (they splat and fade)
 const SCUFF = LOOK.color('bug-scuff', '#4a3c30');                      // a fading dust mark where a bug slammed or struck the floor
 const BURROW = { crack: LOOK.color('burrow-crack', '#1a120c'), floor: [0x3a2a1e, 0x5a4636, 0x8a7458, 0x2a2018], chunks: LOOK.num('burrow-chunks', 22) };   // the Cicada's cracks and the floor it throws up
@@ -439,6 +440,10 @@ export class Enemies {
       atk: T.attackMotion && anim ? newAttack(T) : null,   // its attack's build-up, swing and recoil (attack-motion.js)
     };
     e.baseScale *= 1 + SIZE_VARY * (2 * ((e.phase * 0.618) % 1) - 1);   // no two alike: drawn size only, from its phase (no new random roll); e.r stays
+    // and its own shade, as subtle: a little lighter or darker, warmer or cooler (batch.js userData.tint, the bug materials only)
+    const lit = 1 + TINT_VARY.light * (2 * ((e.phase * 0.377) % 1) - 1), warm = TINT_VARY.warm * (2 * ((e.phase * 0.859) % 1) - 1);
+    if (!model.value.tint) { model.value.tint = new THREE.Color(); mesh.traverse((o) => { if (o.isMesh) o.userData.tint = model.value.tint; }); }
+    model.value.tint.setRGB(lit * (1 + warm), lit, lit * (1 - warm));
     mesh.scale.setScalar(0.001); // grows in
     face.scale.setScalar(0.001);
     for (const w of T.words) w.init?.(e);
