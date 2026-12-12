@@ -298,6 +298,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ct
 // the audio context and master volume, for the music (music.js); null until unlocked
 export const audio = () => (ctx ? { ctx, master, music: musicBus || master } : null);
 
+// the whole sound eases to nothing over `sec` seconds (before an act's page reload)
+export function fadeOut(sec) { if (master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, sec / 4); }
 export function setMuted(m) { muted = m; if (master) master.gain.value = masterGain(); if (!m && soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
 export const isMuted = () => muted || soundLevel === 0;   // (silent either way: M, or Sound set to Off)
 export const isKeyMuted = () => muted;
