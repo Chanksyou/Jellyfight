@@ -16,7 +16,7 @@ function resetTrial(seed, undo) {
   const { run, player, enemies, input, fx } = G();
   // These clocks/counters survive Run.start(), but affect movement, firing positions or random draw order.
   Object.assign(player, { time: 0, swim: 0, speed: 0, facing: 0, coyote: 0, jumpBuffered: 0, airJumps: 0, held: false, cut: false, climbing: false });
-  Object.assign(input, { jumpQueued: false, resetQueued: false, interactQueued: false, mouseDX: 0, mouseDY: 0, wheel: 0 });
+  Object.assign(input, { jumpQueued: false, resetQueued: false, mouseDX: 0, mouseDY: 0, wheel: 0 });
   run.bubbles.clock = 0; enemies.frame = 0;
   const cosmetic = seededRandom(seedFor('cosmetics', seed));
   // Blinks, pooled visuals and wall-clock sound throttles must not advance combat randomness.

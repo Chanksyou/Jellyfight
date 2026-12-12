@@ -73,7 +73,7 @@ export class Shield {
     const blocked = Math.min(amount, this.hp), run = this.run, mitt = this.full && run.mods.shield.fullDamage > 0;
     this.hp -= blocked;
     const at = run.player.position.clone().setY(run.player.position.y + run.cfg.height * 0.6);
-    if (!silent) { run.fx.impact(at, this.color, 0.01, 4); sfx.shieldHit(true); if (run.mods.shield.fromHealth) run.buffLooks.clang(at); }
+    if (!silent) { run.fx.impact(at, this.color, 0.01, 4); if (this.hp > 1e-8) sfx.shieldHit(true); if (run.mods.shield.fromHealth) run.buffLooks.clang(at); }
     if (mitt && this.hp > 1e-8 && !run.gadgets.looks.quiet) run.fx.puff(at, this.color, 0.02, 0.3);   // shield-full-damage: its bonus just ended, a puff snuffs it
     if (this.hp <= 1e-8) {
       this.hp = 0;

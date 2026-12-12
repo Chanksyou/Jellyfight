@@ -8,8 +8,9 @@
 //   skid(from, to, floor, r)                  a shoved bug's skid: dust kicked up along the way it slid
 //   swirl(pos, r)                             a little whirlwind where it hits: wisps curling up a spiral
 //   blowAway(root, dir, r)                     a bug finished by wind is blown away: its own body tumbles
-//                                             off along the gust, up and spinning, shrinking, then puffs
-//                                             into dust (a transform on the real model; at most 8 at once)
+//                                             off along the gust, up and spinning, falls to whatever is
+//                                             under it, and only then shrinks and puffs into dust (a
+//                                             transform on the real model; at most 8 at once)
 // Colours and timings in content/look.css (--wind-*).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
@@ -17,7 +18,7 @@ import { batcher } from './batch.js';
 
 const STREAKS = 120, FLECKS = 160, SWIRLS = 12, BLOWN = 8;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color();
-const FWD = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
+const FWD = new THREE.Vector3(0, 0, 1);
 
 // two crossed bands, unit long (z -0.5..0.5) and two wide (x or y -1..1), brightest on the middle line and in the middle of their length
 function ribbonGeometry() {
@@ -98,18 +99,20 @@ export class WindLooks {
   }
 
   blowAway(root, dir, r = 0.02, floor = root.position.y) {
-    if (this.blown.length >= BLOWN) this.free(this.blown.shift());
+    if (this.blown.length >= BLOWN) { const i = Math.max(0, this.blown.findIndex((c) => c.down)); this.free(this.blown[i]); this.blown.splice(i, 1); }   // one already down goes first
     root.visible = true;
     this.scene.add(root);
     batcher.track(root);
     const d = new THREE.Vector3().copy(dir).setY(0);
     if (d.lengthSq() < 1e-8) d.set(Math.random() - 0.5, 0, Math.random() - 0.5);
     d.normalize();
-    this.blown.push({ root, t: 0, dir: d, r, floor, pos: root.position.clone(), quat: root.quaternion.clone(), scale: root.scale.clone(), spin: new THREE.Vector3(Math.random() - 0.5, 1, Math.random() - 0.5).normalize(), wisp: 0 });
+    const g = LOOK.num('death-fall-gravity', 1.85);
+    this.blown.push({ root, t: 0, dir: d, r, floor, pos: root.position.clone(), quat: root.quaternion.clone(), scale: root.scale.clone(), spin: new THREE.Vector3(Math.random() - 0.5, 1, Math.random() - 0.5).normalize(), wisp: 0,
+      y: root.position.y, vy: Math.sqrt(2 * g * r * 3), turn: 0, down: false, fade: 0, qx: root.position.x, qz: root.position.z, at: root.position.clone(), home: root.position.clone() });   // thrown about 3 of its own sizes up; home: its transform, put back after
   }
   free(c) {
     this.scene.remove(c.root);
-    c.root.position.copy(c.pos); c.root.quaternion.copy(c.quat); c.root.scale.copy(c.scale);
+    c.root.position.copy(c.home); c.root.quaternion.copy(c.quat); c.root.scale.copy(c.scale);
   }
 
   update(dt) {
@@ -162,19 +165,44 @@ export class WindLooks {
       if (dirtyF) this.flecks.instanceMatrix.needsUpdate = true;
       this.busy = anyL || anyF || anyW;
     }
-    // bugs blown away: tumbling up and off along the gust, shrinking to nothing, then a puff of dust
-    const time = LOOK.num('wind-blow-time', 0.7);
+    // bugs blown away: tumbling up and off along the gust (about 7 of its own sizes), falling with gravity on to
+    // the floor or furniture top under where it is (looked up again every 2 cm, so it drops past an edge), and
+    // only once it is down and the gust is spent does it shrink and puff into dust
+    const time = LOOK.num('wind-blow-time', 0.7), g = LOOK.num('death-fall-gravity', 1.85), fade = LOOK.num('death-fade-time', 0.25);
     for (let i = this.blown.length - 1; i >= 0; i--) {
       const c = this.blown[i]; c.t += dt;
-      const k = Math.min(1, c.t / time), e = 1 - (1 - k) ** 2;
-      c.root.position.copy(c.pos).addScaledVector(c.dir, c.r * 7 * e).addScaledVector(UP, c.r * 3 * Math.sin(k * Math.PI * 0.8));   // about 7 of its own sizes off, 3 up
-      c.root.position.y += Math.max(c.floor, c.pos.y - 0.5 * LOOK.num('death-fall-gravity', 1.85) * c.t * c.t) - c.pos.y;   // gravity pulls a flyer down as it tumbles
-      c.root.quaternion.copy(c.quat).premultiply(_q.setFromAxisAngle(c.spin, k * 14));
-      c.root.scale.copy(c.scale).multiplyScalar(Math.max(0.001, 1 - k * k));
-      if ((c.wisp -= dt) <= 0) { c.wisp = 0.04; this.fx.glow.emit(c.root.position, this.wisps[(Math.random() * 3) | 0], 0.006, 0.002, 0.25, 0.6); }
-      if (k === 1) {
-        this.fx.puff(c.root.position, 0xd8d0c2, 0.02, 0.4);
-        this.debris(c.root.position, c.dir, 5, 0.2, c.pos.y);
+      const k = Math.min(1, c.t / time), e = 1 - (1 - k) ** 2, P = c.root.position;
+      P.copy(c.pos).addScaledVector(c.dir, c.r * 7 * e);
+      P.y = c.y;
+      if (P.distanceToSquared(c.at) > 0.0004) {   // it stops at a wall or furniture side in its way (then falls on)
+        const h = this.fx.hitBetween?.(c.at, P);
+        if (h?.normal && Math.abs(h.normal.y) < 0.7) {
+          _v.copy(h.normal); if (_v.dot(_s.subVectors(P, c.at)) > 0) _v.negate();
+          P.copy(h.point).addScaledVector(_v, c.r * 0.5);
+          c.pos.set(P.x, c.pos.y, P.z); c.dir.set(0, 0, 0);
+        }
+        c.at.copy(P);
+      }
+      const dx = P.x - c.qx, dz = P.z - c.qz;
+      if (dx * dx + dz * dz > 0.0004) {
+        c.qx = P.x; c.qz = P.z;
+        const under = this.fx.ground?.(_w.set(P.x, c.y + 0.01, P.z));
+        if (under != null) { if (under < c.floor - 0.003) c.down = false; c.floor = under; }
+      }
+      if (!c.down) {
+        c.vy -= g * dt; c.y += c.vy * dt;
+        if (c.y <= c.floor) { c.y = c.floor; c.vy = 0; c.down = true; }
+        else c.turn += dt * 14 / time;   // it tumbles only while in the air
+      }
+      if (c.y < c.floor) c.y = c.floor;
+      P.y = c.y;
+      c.root.quaternion.copy(c.quat).premultiply(_q.setFromAxisAngle(c.spin, c.turn));
+      if (c.down && k === 1) c.fade += dt;
+      c.root.scale.copy(c.scale).multiplyScalar(Math.max(0.001, 1 - (c.fade / fade) ** 2));
+      if (!c.down && (c.wisp -= dt) <= 0) { c.wisp = 0.04; this.fx.glow.emit(P, this.wisps[(Math.random() * 3) | 0], 0.006, 0.002, 0.25, 0.6); }
+      if (c.fade >= fade || c.t > 4) {
+        this.fx.puff(P, 0xd8d0c2, 0.02, 0.4);
+        this.debris(P, c.dir, 5, 0.2, c.floor);
         this.free(c); this.blown.splice(i, 1);
       }
     }
