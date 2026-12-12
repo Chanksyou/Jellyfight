@@ -694,6 +694,17 @@ export class Run {
     return S;
   }
 
+  // What taking a level-up card would do to one stat, treasures and caps included: { from, to } (the card's "48% → 54%")
+  cardPreview(card) {
+    const live = this.stats, from = this.S[card.stat];
+    this.stats = { ...live };
+    applyCard(this.stats, card, this.baseStats);
+    const to = this.S[card.stat];
+    this.stats = live;
+    void this.S;   // read again, so what the preview moved (a Crit that follows Luck) is put back
+    return { from, to, cap: card.stat === 'dodge' ? this.S.dodgeCap : 0 };
+  }
+
   // What taking one more of treasure `t` would change in your stats: [{ stat, from, to }], for the pick card's "now → after" line
   statChanges(t) {
     const live = this.mods, now = { ...this.S };
@@ -1876,7 +1887,7 @@ export class Run {
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
     { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
-    this.challenges.cards, this.mods.cardChoices < 0 ? { walk: !this.catWalked && (this.catWalked = true) } : null);   // card-choices -1 (Black Cat): the empty slot, its cat walking it once
+    this.challenges.cards, this.mods.cardChoices < 0 ? { walk: !this.catWalked && (this.catWalked = true) } : null, (card) => this.cardPreview(card));   // card-choices -1 (Black Cat): the empty slot, its cat walking it once
   }
 
   // The level-up roll: n cards as a level-up offers them (rng: the reward spin's own dice for its

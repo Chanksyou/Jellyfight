@@ -411,6 +411,37 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
   },
 });
 
+story('payoff/level-up-card-shows-before-and-after', {
+  about: 'A level-up card\'s last line reads "48% → 54%" (what that stat is now and what the pick makes it, treasures included): a Focus pick shows its doubled gain, Dodge near its cap shows the cap and never a gain past it, a capped Dodge shows no gain, and the stat after the pick is the number the card showed.',
+  setup() { fresh({ elites: false, levels: true }); },
+  play() {
+    const { run } = G(), out = {};
+    stub(run, 'onResume', () => {});
+    const card = (stat, amount) => ({ stat, amount, rarity: { id: 'common', name: 'Common' } });
+    const line = () => [...document.querySelectorAll('.jf-pick .ui-card')][0]?.querySelector('.ui-card-body')?.innerText.replace(/\s+/g, ' ').trim() || '';
+    const open = (c) => { run.owedCards = [[c]]; run.pendingLevels = 1; run.levelUp(); step(30); return line(); };
+    const take = () => { document.querySelector('.jf-pick .ui-card').click(); step(60); };
+    // plain: the line matches the stat after the pick
+    const c1 = card('bubbleDamage', 20), was = run.S.bubbleDamage;
+    out.plain = open(c1); take();
+    const f = (v) => `${+v.toFixed(1)}`;
+    const plainOk = out.plain === `${f(was)} → ${f(run.S.bubbleDamage)}` && run.S.bubbleDamage > was;
+    // Focus (the third pick of a card counts double)
+    run.challenges.cards.fireRate = 2;
+    const c2 = card('fireRate', 5), r0 = run.S.fireRate;
+    out.focus = open(c2); take(); run.challenges.cards.fireRate = 0;
+    const gain = run.S.fireRate - r0, focusOk = out.focus.includes(`${r0.toFixed(2)}/s → ${run.S.fireRate.toFixed(2)}/s`) && gain > 0;
+    // Dodge: partly capped, then capped
+    run.stats.dodge = 55;
+    out.part = open(card('dodge', 8)); take();
+    run.stats.dodge = 60;
+    out.full = open(card('dodge', 5));
+    const partOk = /^.*55% → 60% \(cap 60%\)/.test(out.part) && run.S.dodge === 60, fullOk = out.full.includes('60% (cap 60%)') && !out.full.includes('→');
+    run.ui.close();
+    return ok(plainOk && focusOk && partOk && fullOk, { plainOk, focusOk, partOk, fullOk, ...out });
+  },
+});
+
 story('payoff/damage-counts-health-really-taken', {
   about: 'run.dealt adds up the Health a hit really took off a bug (a 25 hit on a bug with 10 left counts 10, not 25) and it is counted under the source that sent it.',
   setup() { fresh({ elites: false, waves: false }); },

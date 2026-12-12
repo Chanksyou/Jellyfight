@@ -27,6 +27,13 @@ const tierCard = ({ i, tier, icon: ic, name, body, badges = '', foot = '', d, cl
     <span class="ui-card-body">${body}</span>${foot}</button>`;
 };
 // A treasure pick card's "Dodge 30% → 45%" lines (run.statChanges): the stats it changes, now and after
+// A level-up card's last line: "48% → 54%" (with the cap when Dodge is near it), or what you have if it can't change
+const cardChange = (stat, now, a) => {
+  const info = STAT_INFO[stat], f = stat === 'bubbles' ? String : info.fmt;   // (Attacks: just the count)
+  if (!a) return `now ${info.fmt(now)}`;
+  const cap = a.cap && a.to >= a.cap - 1e-6 ? ` (cap ${f(a.cap)})` : '';
+  return Math.abs(a.to - a.from) > 1e-6 ? `${f(a.from)} → ${f(a.to)}${cap}` : `${f(a.from)}${cap || ' (no change)'}`;
+};
 const changeLines = (list) => (list || []).map((c) => { const f = STAT_INFO[c.stat].fmt, show = (v) => (c.stat === 'bubbles' ? `${v}` : f(v)); return `<br><span class="jf-now">${STAT_INFO[c.stat].icon} ${STAT_INFO[c.stat].name} ${show(c.from)} → <b>${show(c.to)}</b></span>`; }).join('');
 const BEAT = 300;     // a level-up's beat (ms) before the first card is dealt (when no spin plays)
 const COUNT = 0.7;    // an end screen's tally: seconds a number counts up
@@ -445,7 +452,7 @@ export class UI {
   // not for cards a reload owes) and again on a reroll, the cards dealt the moment it hands over
   // cat: { walk } when card-choices took a card away (Black Cat): an empty slot holds the third card's place, and the
   // first time a black cat walks across it (walk), with a meow
-  levelUp(level, cards, stats, rerolls, onPick, onReroll, to = null, spin = null, picks = {}, cat = null) {
+  levelUp(level, cards, stats, rerolls, onPick, onReroll, to = null, spin = null, picks = {}, cat = null, after = null) {
     const gen = ++this._gen;
     this.dropSpin();
     this._arm = 0;
@@ -457,7 +464,7 @@ export class UI {
           const info = STAT_INFO[c.stat], n = picks[c.stat] || 0, focus = isFocus(n), shown = focus ? focused(c) : c;
           const [head, ...more] = cardText(shown).split(' · ');   // (the Attacks card's "· 20% less damage each" goes under its name)
           const dots = `<span class="jf-dots" aria-label="${focus ? 'Focus pick' : `${n % FOCUS_EVERY} of ${FOCUS_EVERY} toward Focus`}">${Array.from({ length: FOCUS_EVERY }, (_, k) => `<i${focus || k < n % FOCUS_EVERY ? ' class="on"' : ''}></i>`).join('')}</span>`;
-          return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>'), foot: dots, d: at[i],
+          return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, cardChange(c.stat, stats[c.stat], after?.(shown))].map(hi).join('<br>'), foot: dots, d: at[i],
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}" aria-hidden="true"><span>🐈</span><i>🐾</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
