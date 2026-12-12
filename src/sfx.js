@@ -7,6 +7,7 @@
 let ctx = null, master = null, sfxBus = null, noiseBuf = null, deep = null;   // deep: a lowpass in the master chain (deepen)
 const last = {};                 // throttle: the last time each sound played
 let muted = false;
+let soundLevel = 1, musicLevel = 1, musicBus = null;   // the Settings levels (LEVELS): 1 is Full
 let at = null;                   // previews (tools/music.mjs): a fixed time to play sounds at, on an offline context
 let fireFlight = null;
 let fireFlightOffset = 0;
@@ -84,7 +85,7 @@ export function wantPacks(...tags) {
   return loadWanted();
 }
 function loadWanted() {
-  if (!ctx || muted || at !== null) return Promise.resolve(false);
+  if (!ctx || isMuted() || at !== null) return Promise.resolve(false);
   return packList().then((packs) => {
     for (const [role, r] of Object.entries(ROLES)) if (!packs[r.pack] || !isWanted(r.pack, packs[r.pack])) delete ROLES[role];
     for (const name in packLoading) if (!packs[name] || !isWanted(name, packs[name])) delete packLoading[name];
@@ -94,7 +95,7 @@ function loadWanted() {
 // one pack by name, whatever the run wants: true once its roles play recorded, false if it can't (or sound is off)
 export function loadPack(name) { loose.add(name); return fetchPack(name); }
 function fetchPack(name) {
-  if (!ctx || muted || at !== null) return Promise.resolve(false);
+  if (!ctx || isMuted() || at !== null) return Promise.resolve(false);
   const job = packLoading[name] ||= packList().then(async (packs) => {
     const P = packs[name];
     if (!P) throw new Error(`no sound pack ${name}`);
@@ -214,15 +215,23 @@ function recordedFireFlight(weight) {
 // every sound effect plays through this bus into master (which the music shares), so the effects can
 // sit lower than the music without touching it
 export const SFX_LEVEL = 0.8;
+// Sound and Music levels (Settings): the Sound pick sets the master (effects, ambience and, through it, music);
+// the Music pick sets only the music's own bus. Off is 0.
+export const LEVELS = { off: 0, low: 0.35, medium: 0.65, full: 1 };
+const masterGain = () => (muted || soundLevel === 0 ? 0 : 0.55 * soundLevel);
+export function setSoundLevel(name) { soundLevel = LEVELS[name] ?? 1; if (master) master.gain.value = masterGain(); if (soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
+export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicBus) musicBus.gain.value = musicLevel; }
+function newMusicBus(c) { musicBus = c.createGain(); musicBus.gain.value = musicLevel; musicBus.connect(master); return musicBus; }
 function newSfxBus(c) { const g = c.createGain(); g.gain.value = SFX_LEVEL; g.connect(master); return g; }
 
 // Previews: play the sounds into another (offline) context, each at the time given by when(t)
 export function preview(c, dest) {
   ctx = c;
   master = c.createGain();
-  master.gain.value = 0.55;
+  master.gain.value = masterGain();
   master.connect(dest);
   sfxBus = newSfxBus(c);
+  newMusicBus(c);
   noiseBuf = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -251,12 +260,13 @@ export function unlock() {
     if (!ctx) {
       ctx = newContext();
       master = ctx.createGain();
-      master.gain.value = 0.55;
+      master.gain.value = masterGain();
       const comp = ctx.createDynamicsCompressor();     // keeps a big fight from clipping
       deep = ctx.createBiquadFilter();                  // wide open until something deepens the sound
       deep.type = 'lowpass'; deep.frequency.value = 20000; deep.Q.value = 0.9;
       master.connect(deep).connect(comp).connect(ctx.destination);
       sfxBus = newSfxBus(ctx);
+      newMusicBus(ctx);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -265,7 +275,7 @@ export function unlock() {
       ctx.addEventListener('statechange', () => { if (ctx.state === 'suspended' || ctx.state === 'interrupted') unlockOnGesture(); });
     }
     if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
-    if (!muted) loadFireFlight();
+    if (!isMuted()) loadFireFlight();
     loadWanted();
   } catch { /* no audio: the game still works */ }
 }
@@ -286,16 +296,17 @@ export function unlockOnGesture() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running' && ctx.state !== 'closed' && at === null) ctx.resume().catch(() => {}); });
 
 // the audio context and master volume, for the music (music.js); null until unlocked
-export const audio = () => (ctx ? { ctx, master } : null);
+export const audio = () => (ctx ? { ctx, master, music: musicBus || master } : null);
 
-export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.55; if (!m && ctx) { loadFireFlight(); loadWanted(); } }
-export const isMuted = () => muted;
+export function setMuted(m) { muted = m; if (master) master.gain.value = masterGain(); if (!m && soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
+export const isMuted = () => muted || soundLevel === 0;   // (silent either way: M, or Sound set to Off)
+export const isKeyMuted = () => muted;
 
 let hush = 0;
 // fn's sounds don't play (the pick screen's attack preview runs the real attacks, quietly)
 export function hushed(fn) { hush++; try { return fn(); } finally { hush--; } }
 
-const ready = () => ctx && (at !== null || ctx.state === 'running') && !muted && !hush;
+const ready = () => ctx && (at !== null || ctx.state === 'running') && !isMuted() && !hush;
 
 // Deepened sound (the Cream Whipper's balloon): for `hold` s everything (music and sound effects)
 // plays low and muffled, then eases back to normal over `ease` s. pitch() is the factor every

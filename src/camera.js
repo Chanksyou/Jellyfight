@@ -63,6 +63,9 @@ const faded = (from) => {
   return c;
 };
 
+// The player's Settings picks for turning the view: speed (Slow .6, Normal 1, Fast 1.5 times) and Invert Y
+export const view = { speed: 1, invertY: false };
+
 export class ThirdPersonCamera {
   constructor(camera, world, cfg) {
     this.camera = camera;
@@ -232,8 +235,9 @@ export class ThirdPersonCamera {
 
   update(dt, mouse, target) {
     const c = this.cfg;
-    this.yaw -= mouse.x * c.sensitivity;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + mouse.y * c.sensitivity, c.minPitch, c.maxPitch);
+    const turn = c.sensitivity * view.speed;
+    this.yaw -= mouse.x * turn;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + mouse.y * turn * (view.invertY ? -1 : 1), c.minPitch, c.maxPitch);
     this.distance = THREE.MathUtils.clamp(this.distance * (1 + mouse.wheel * 0.1), c.minDistance, c.maxDistance);
     if (this.fight) this._fightView = this.fight;
     this.fightK += ((this.fight ? 1 : 0) - this.fightK) * (1 - Math.exp(-2.5 * dt));
