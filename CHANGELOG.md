@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1000 fits the death screen and the Achievements list on a phone held sideways: the death numbers keep each label on one line with the time, Level and bugs chips beside the hint, and the Achievements count line and buttons sit below the cards instead of on them.
+
 v999 shrinks the desktop minimap in a short window (it never takes more than 40% of the window's height, and the HUD's own scaling makes it smaller still; a tall window keeps 285 px), so it never fills the corner.
 
 v998 dips the act's music a little while a Boss Warning's wind-up sound plays (the Vacuum, the cat, rolls); depth and length are --warning-dip and --warning-dip-max in look.css.

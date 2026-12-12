@@ -1,1 +1,0 @@
-fits the death screen and the Achievements list on a phone held sideways: the death numbers keep each label on one line with the time, Level and bugs chips beside the hint, and the Achievements count line and buttons sit below the cards instead of on them.
