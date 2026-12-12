@@ -383,12 +383,13 @@ story('words/flit', {
   },
 });
 story('enemies/mosquito-drawn-small', {
-  about: 'The mosquito is drawn at half its old size (look.css --mosquito-size) while where it can be hit, and bite from, stays its radius of 5 cm.',
+  about: 'The mosquito is drawn at half its old size (look.css --mosquito-size, give or take its own --bug-size-vary) while where it can be hit, and bite from, stays its radius of 5 cm.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
   play() {
     const e = spawn('mosquito', near(0.3, 0, 0.1), { still: true });
     step(2);
-    return ok(e.r === 0.05 && Math.abs(e.mesh.scale.x - 0.025) < 1e-6, { r: e.r, drawn: e.mesh.scale.x });
+    const kind = e.model.value.size, vary = Math.abs(e.mesh.scale.x / kind - 1);
+    return ok(e.r === 0.05 && Math.abs(kind - 0.025) < 1e-6 && vary <= LOOK.num('bug-size-vary', 0.06) + 1e-6, { r: e.r, kind, drawn: e.mesh.scale.x });
   },
 });
 const S2 = new THREE.Vector3();

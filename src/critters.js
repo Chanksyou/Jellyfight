@@ -8,7 +8,8 @@
 // and shared, and parts of the same material are merged, to keep draw calls down on phones.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { angryEyes, standOut } from './enemies.js';
+import { angryEyes, standOut as standOutAny } from './enemies.js';
+const standOut = (target, o = {}) => standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o });   // every bug's glow dims underneath (enemies.js)
 import { LOOK } from './look.js';
 import { hostile } from './vfx.js';
 import { coil, eyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
