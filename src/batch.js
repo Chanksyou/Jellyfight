@@ -10,6 +10,8 @@
 // effects can share one material while every puff has its own tint and fade. A ShaderMaterial does its
 // own instancing (it reads instanceColor and instanceOpacity itself, bubble-film.js) and keeps its uniforms;
 // one that also sets `userData.extra` gets an `instanceExtra` float from each mesh's `userData.extra` (0 if unset).
+// Opaque tint: a material marked `material.userData.tint = true` stays opaque and unchanged (no shader patch: three's own
+// instanceColor) and multiplies each mesh's colour by its `userData.tint` (a THREE.Color; white if unset): every bug its own shade.
 import * as THREE from 'three';
 
 export const HIDDEN = 31;          // the layer tracked meshes move to; the camera never enables it
@@ -75,8 +77,8 @@ export class Batcher {
     if (!byMat) { byMat = new Map(); this.groups.set(geo.id, byMat); }
     let g = byMat.get(mat.id);
     if (!g) {
-      const per = !!mat.userData.perInstance;
-      g = { geo, src: mat, per, mat: per ? withInstanceOpacity(mat) : mat, mesh: null, cap: 0, n: 0, list: [] };
+      const per = !!mat.userData.perInstance, tint = !per && !!mat.userData.tint;
+      g = { geo, src: mat, per, tint, mat: per ? withInstanceOpacity(mat) : mat, mesh: null, cap: 0, n: 0, list: [] };
       byMat.set(mat.id, g); this.all.push(g);
     }
     return g;
@@ -91,8 +93,8 @@ export class Batcher {
     m.renderOrder = g.src.userData.renderOrder || 0;   // a material can say where it draws among the transparent things
     m.frustumCulled = false;           // instances move every frame; the GPU clips them
     m.matrixAutoUpdate = false;
+    if (g.per || g.tint) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     if (g.per) {
-      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
       m.geometry = g.geo.clone();      // the opacity attribute lives on this group's own copy
       m.geometry.setAttribute('instanceOpacity', new THREE.InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(THREE.DynamicDrawUsage));
       if (g.src.userData.extra) m.geometry.setAttribute('instanceExtra', new THREE.InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(THREE.DynamicDrawUsage));
@@ -168,7 +170,7 @@ export class Batcher {
       m.visible = g.n > 0;
       if (!g.n) continue;
       const op = g.per ? m.geometry.attributes.instanceOpacity : null, ex = g.per ? m.geometry.attributes.instanceExtra : null;
-      const M = m.instanceMatrix.array, C = g.per ? m.instanceColor.array : null, O = op ? op.array : null, E = ex ? ex.array : null;
+      const M = m.instanceMatrix.array, C = g.per || g.tint ? m.instanceColor.array : null, O = op ? op.array : null, E = ex ? ex.array : null;
       let dM = false, dC = false, dO = false, dE = false;   // each buffer goes up only if a value differs from what it holds (stored as float32, so compare after the write)
       for (let i = 0; i < g.n; i++) {
         const o = g.list[i], el = o.matrixWorld.elements, b = i * 16;
@@ -180,6 +182,11 @@ export class Batcher {
           was = C[c3 + 2]; C[c3 + 2] = c.b; if (C[c3 + 2] !== was) dC = true;
           was = O[i]; O[i] = o.userData.opacity ?? 1; if (O[i] !== was) dO = true;
           if (E) { was = E[i]; E[i] = o.userData.extra || 0; if (E[i] !== was) dE = true; }
+        } else if (g.tint) {
+          const c = o.userData.tint || WHITE, c3 = i * 3;
+          let was = C[c3]; C[c3] = c.r; if (C[c3] !== was) dC = true;
+          was = C[c3 + 1]; C[c3 + 1] = c.g; if (C[c3 + 1] !== was) dC = true;
+          was = C[c3 + 2]; C[c3 + 2] = c.b; if (C[c3 + 2] !== was) dC = true;
         }
       }
       if (dM) upload(m.instanceMatrix, g.n * 16);

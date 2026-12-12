@@ -1,6 +1,7 @@
 // How bugs look apart from what they do: the glow that dims underneath and each bug's own size (enemies.js standOut, spawn)
 import { LOOK } from '../look.js';
 import { G, fresh, near, ok, spawn, story, tp } from './kit.js';
+import { mats } from '../critters.js';
 
 const glowOf = (root) => { const out = []; root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.userData.standOut) out.push(m); }); return out; };
 
@@ -45,5 +46,25 @@ story('bugs/finer-shapes-keep-their-paint', {
     const headW = widthAt(cara.geometry, cb.max.z - 0.1 * (cb.max.z - cb.min.z), 0.03), midW = widthAt(cara.geometry, (cb.max.z + cb.min.z) / 2, 0.03);
     const tipW = widthAt(abd.geometry, ab.min.z + 0.15 * (ab.max.z - ab.min.z), 0.04), fullW = widthAt(abd.geometry, (ab.max.z + ab.min.z) / 2 - 0.1, 0.04);
     return ok(sameUv && headW < midW * 0.75 && tipW < fullW * 0.7, { sameUv, headW: +headW.toFixed(3), midW: +midW.toFixed(3), tipW: +tipW.toFixed(3), fullW: +fullW.toFixed(3) });
+  },
+});
+
+story('bugs/each-bug-has-its-own-shade', {
+  about: 'Every bug of a kind takes its own very subtle shade (look.css --bug-tint-light, --bug-tint-warm) on its body, drawn through the same instanced draws: twenty Cockroaches differ, every shade within the range, their eyes untouched, and no draw or shader is added.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const { batcher, GAME } = G(), L = LOOK.num('bug-tint-light', 0.04), W = LOOK.num('bug-tint-warm', 0.02);
+    const one = spawn('roach', near(0.3, 0), { still: true }); GAME.step(1 / 60); GAME.render();
+    const groups = batcher.all.filter((g) => g.n).length, progs = G().APT.renderer.info.programs.length;
+    const es = [one];
+    for (let i = 1; i < 20; i++) es.push(spawn('roach', near(0.3 + 0.05 * (i % 5), 0.1 * Math.floor(i / 5)), { still: true }));
+    GAME.step(1 / 60); GAME.render();
+    const tints = es.map((e) => e.model.value.tint.clone()), lits = tints.map((c) => c.g);
+    const inRange = tints.every((c) => Math.abs(c.g - 1) <= L + 1e-6 && Math.abs(c.r / c.g - 1) <= W + 1e-6 && Math.abs(c.b / c.g - 1) <= W + 1e-6);
+    let bodyTinted = true, eyesPlain = true;
+    one.mesh.traverse((o) => { if (!o.isMesh) return; if (o.material.userData.tint && o.userData.tint !== one.model.value.tint) bodyTinted = false; if (o.material === mats().compoundEye && o.material.userData.tint) eyesPlain = false; });
+    const after = batcher.all.filter((g) => g.n).length, progs2 = G().APT.renderer.info.programs.length;
+    return ok(inRange && Math.max(...lits) - Math.min(...lits) > L && bodyTinted && eyesPlain && after === groups && progs2 === progs,
+      { spread: +(Math.max(...lits) - Math.min(...lits)).toFixed(3), inRange, bodyTinted, eyesPlain, groups: [groups, after], programs: [progs, progs2] });
   },
 });

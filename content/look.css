@@ -1163,6 +1163,8 @@
   --bug-glow-scale: 0.6;       /* every bug's own glow times this (act 2/3 bugs set theirs in critters.js, not from --bug-glow): lower = more natural, harder to spot */
   --bug-glow-ground: 1;        /* how much a bug's glow dims on faces turned down (0 even glow, 1 none on the belly), so it sits on the floor */
   --bug-size-vary: 0.06;       /* each bug drawn up to this share bigger or smaller than its kind (picture only, hitbox unchanged; 0 off) */
+  --bug-tint-light: 0.04;      /* each bug a shade up to this much lighter or darker than its kind (0 off) */
+  --bug-tint-warm: 0.02;       /* and up to this much warmer or cooler (red up and blue down, or the other way) */
   --elite-glow: 0.2;
   --elite-rim: 0.6;
   --boss-stun: 0.1;            /* a stun or pin on an Elite or Boss holds it only this long (s) */
