@@ -429,6 +429,14 @@ story('progression/regen-card-reads-every-5-seconds', {
     return ok(amounts.join() === '0.12,0.18,0.24' && texts.every((t, i) => t === want[i]), { amounts, texts });
   },
 });
+story('progression/health-card-says-max-health', {
+  about: 'The Health level-up card reads "+5 Max Health": its current value only, with no before and after.',
+  setup() {},
+  play() {
+    const text = cardText({ stat: 'health', amount: 5 });
+    return ok(text === '+5 Max Health', { text });
+  },
+});
 story('progression/range-card-stretches-tentacle-reach', {
   about: 'The Range card adds its percentage to Range and to Tentacle reach, and its text says Range; other cards leave reach alone.',
   setup() {},

@@ -175,11 +175,11 @@ night4('dying-in-the-room-says-how-far-the-stage-door-was', {
   play() {
     const { run } = G();
     run.t = run.duration - 83;
-    const close = run.howClose();
+    const close = run.howClose().join(' ');
     return keepingSaves(() => {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ act: 4, carry: { level: 15, score: 24000, mid: { t: 40, now: { level: 19, score: 30000 } } } }));
       const k = keptRun();
-      return ok(close === 'The stage door was 1:23 away' && k.scene === undefined && !k.carry.mid && k.carry.level === 15, { close, kept: k });
+      return ok(close === 'Time to the stage door · 1:23' && k.scene === undefined && !k.carry.mid && k.carry.level === 15, { close, kept: k });
     });
   },
 });

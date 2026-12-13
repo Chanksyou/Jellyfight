@@ -33,7 +33,8 @@ story('end/death-pulls-you-back', {
       run.endRun('You dried out', 'dead', 'Try again');
       const text = modal().innerText;
       const btns = [...modal().querySelectorAll('.btns button')];
-      const away = text.includes(`${run.stage.boss.name} was 0:42 away`);
+      const bn = run.stage.boss.name, row = (t, l, v) => new RegExp(`${l}\\s*${v}`).test(t);
+      const away = row(text, 'Time to', `${bn.replace(/^The /, 'the ')} · 0:42`) && !/So close/.test(text);
       const best = /Your best\s*9,999/.test(text);
       const unlock = /Next unlock\s*Golden laurel · 812 of 1,000 bugs/.test(text);
       const pictured = /^data:image/.test(modal().querySelector('.jf-stats .jf-unlock')?.src || '');   // your jelly wearing it
@@ -44,9 +45,44 @@ story('end/death-pulls-you-back', {
       // in the boss fight: its Health left
       stub(run, 'boss', { hp: 380, maxHp: 1000 });
       run.endRun('You dried out', 'dead', 'Try again');
-      const left = modal().innerText.includes(`${run.stage.boss.name} had 38% Health left`);
+      const left = row(modal().innerText, 'Health left', `${bn} · 38%`) && !/So close/.test(modal().innerText);
       menus.close();
       return ok(away && best && unlock && pictured && order && entered && left, { away, best, unlock, pictured, order, entered, left, text: text.slice(0, 300) });
+    });
+  },
+});
+
+story('end/so-close-is-a-real-near-miss', {
+  about: 'The recap says "So close" only for a death in the last 15 s before the boss arrives or with the boss at 10% Health or less; an early death says "Time to <boss>" with the time left, and a boss fight above 10% says the boss\'s Health left.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, menus } = G();
+    const bn = run.stage.boss.name, text = () => modal().innerText;
+    const die = () => { run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); const t = text(); menus.close(); return t; };
+    return withEmpty([FEATS_KEY], () => {
+      stub(run, 'board', fakeBoard([]));
+      run.t = run.duration - 200; const t1 = die(), early = new RegExp(`Time to\\s*${bn.replace(/^The /, 'the ')} · 3:20`).test(t1) && !/So close/.test(t1);
+      run.t = run.duration - 10; const t2 = die(), ten = /So close\s*\S.* · 0:10/.test(t2);
+      stub(run, 'boss', { hp: 500, maxHp: 1000 }); const t3 = die(); const half = new RegExp(`Health left\\s*${bn} · 50%`).test(t3) && !/So close/.test(t3);
+      stub(run, 'boss', { hp: 80, maxHp: 1000 }); const t4 = die(); const low = new RegExp(`So close\\s*${bn} had 8% Health left`).test(t4);
+      return ok(early && ten && half && low, { early, ten, half, low, t2: t2.slice(0, 200) });
+    });
+  },
+});
+
+story('end/first-recap-points-at-the-attack-pick', {
+  about: 'A first run\'s recap has one line, "Next run: Choose how your attack grows", where Next unlock would be; a returning player\'s recap keeps Next unlock and has no such line.',
+  setup() { fresh({ elites: false, firstRun: true }); },
+  play() {
+    const { run, menus } = G();
+    return withEmpty([FEATS_KEY], () => {
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 3, wins: 0, kills: 812, elites: 0 }));
+      stub(run, 'board', fakeBoard([]));
+      const die = () => { run.t = run.duration - 42; run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); const t = modal().innerText; menus.close(); return t; };
+      const first = die(), hooked = /Next run\s*Choose how your attack grows/.test(first) && !/Next unlock/.test(first);
+      run.firstRun.active = false;
+      const later = die(), kept = /Next unlock/.test(later) && !/Next run/.test(later);
+      return ok(hooked && kept, { hooked, kept, first: first.slice(0, 300) });
     });
   },
 });
