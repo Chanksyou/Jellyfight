@@ -117,6 +117,7 @@ export const STAGE2 = {
   boss: {
     name: 'The Clog',
     kind: 'hair',
+    track: 'boss-clog',                 // its fight's recorded loop (song-track.js TRACKS); the synthesized 'machinery' plays until it loads
     intro: 'The Clog rises from the drain!',
     arenaMin: [0.14, 0.15, 6.81],
     arenaMax: [1.5, 0.6, 7.78],

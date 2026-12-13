@@ -22,8 +22,16 @@ export const TRACKS = {
   act2: { url: './assets/audio/act2-liquid-breaks.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: 'kit112', volume: 0.6, root: null },    // root: ear-check needed
   act3: { url: './assets/audio/act3-liquid-breaks.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: 'kit124', volume: 0.6, root: null },    // root: ear-check needed
   act4: { url: './assets/audio/act4-liquid-breaks.mp3', bpm: 128, offset: 0, bars: 16, quiet: [], kit: 'kit128', volume: 0.6, root: 40 },      // E minor (the Encore keeps its own)
+  // Boss fight loops (Soundza, AI-generated), one per act's Boss (its stage's `boss.track`). No drums on top (`kit: null`: they carry their own); the
+  // synthesized 'machinery' plays while one loads or if it can't. 12 bars each, from the downbeat; the Boss Warning dip (sfx.js warnDip) applies to the music bus, so it covers them.
+  'boss-vacuum': { url: './assets/audio/boss-vacuum.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
+  'boss-clog': { url: './assets/audio/boss-clog.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
+  'boss-shark': { url: './assets/audio/boss-shark.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
   encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 }, volume: 0.45 },
 };
+
+// A bed (an act's, or a Boss's loop) is a recording the act's synthesized song gives way to: it has a `kit` key (the drums on its beat, or null for none)
+export const isBed = (T) => !!T && 'kit' in T;
 
 // Seconds until the next 16th note of a bed at `beat` and `bpm` (0 if no live beat clock)
 export function nextSixteenthDelay(beat, bpm) {

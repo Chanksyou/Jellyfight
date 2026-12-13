@@ -598,6 +598,29 @@ story('sound/acts-explore-over-recorded-beds', {
   },
 });
 
+story('sound/each-boss-fights-over-its-own-recorded-loop', {
+  about: 'The Vacuum, the Clog and the Great White One each fight over their own recorded loop (whole bars, under 0.6 MB), with the synthesized "machinery" playing only until it loads and no drums over it; the Encore keeps its own recording.',
+  setup() { setupFight(); },
+  async play() {
+    const { TRACKS, recordingOf, synthFor, isBed } = await import('../song-track.js');
+    const { run } = G(), real = { stage: run.stage, phase: run.phase, boss: run.boss }, want = ['boss-vacuum', 'boss-clog', 'boss-shark'], got = [];
+    try {
+      run.phase = 'boss'; run.boss = { hp: 10, maxHp: 10, dead: false, falling: false, state: 'idle' };
+      for (const S of STAGES.slice(0, 3)) { run.stage = S; const st = run.musicState(); got.push([recordingOf(st), synthFor(st, false), synthFor(st, true)]); }
+    } finally { Object.assign(run, real); }
+    const used = got.every(([rec, loading, ready], i) => rec === want[i] && loading === 'machinery' && ready === null);
+    const files = {};
+    for (const name of want) {
+      const T = TRACKS[name], bytes = await (await fetch(T.url)).arrayBuffer();
+      const buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes);
+      files[name] = { mb: +(bytes.byteLength / 1e6).toFixed(2), bars: +(buf.duration * T.bpm / 240).toFixed(3), bpm: T.bpm };
+    }
+    const whole = want.every((n) => isBed(TRACKS[n]) && files[n].mb < 0.6 && Math.abs(files[n].bars - TRACKS[n].bars) < 0.01);
+    const tempo = files['boss-vacuum'].bpm === 112 && files['boss-clog'].bpm === 112 && files['boss-shark'].bpm === 124;
+    return ok(used && whole && tempo && recordingOf({ song: 'encore' }) === 'encore', { got, files });
+  },
+});
+
 // ---- surfaces you can hear (src/surfaces.js soundOf, src/sfx.js surfaceTick)
 const find = (name) => { let hit = null; G().APT.scene.traverse((o) => { if (!hit && o.name === name) hit = o; }); return hit; };
 const kindsOf = (names) => Object.fromEntries(names.map((n) => { const p = find(n); let m = null; p?.traverse((o) => { if (!m && o.isMesh) m = o; }); return [n, m ? soundOf(m) : null]; }));
