@@ -2,7 +2,7 @@
 import { STAT_INFO, cardText, FOCUS_EVERY, isFocus, focused } from './stats.js';
 import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 import { Spin } from './spin-screen.js';
 import { flipFromRects } from './ui-juice.js';
 
@@ -26,8 +26,9 @@ const tierCard = ({ i, tier, icon: ic, name, body, badges = '', foot = '', d, cl
     <span class="jf-card-glint" aria-hidden="true"></span><span class="jf-badges">${badges}</span><span class="ui-card-icon ic">${ic}</span>${tier ? `<span class="ui-card-rarity rar">${esc(tier.name)}</span>` : ''}<span class="ui-card-name">${name}</span>
     <span class="ui-card-body">${body}</span>${foot}</button>`;
 };
+const rewardArt = (t) => art(t.upgrade ? 'upgrades' : 'treasures', t.id, t.icon);
 // A treasure pick card's "Dodge 30% → 45%" lines (run.statChanges): the stats it changes, now and after
-const changeLines = (list) => (list || []).map((c) => { const f = STAT_INFO[c.stat].fmt, show = (v) => (c.stat === 'bubbles' ? `${v}` : f(v)); return `<br><span class="jf-now">${STAT_INFO[c.stat].icon} ${STAT_INFO[c.stat].name} ${show(c.from)} → <b>${show(c.to)}</b></span>`; }).join('');
+const changeLines = (list) => (list || []).map((c) => { const f = STAT_INFO[c.stat].fmt, show = (v) => (c.stat === 'bubbles' ? `${v}` : f(v)); return `<br><span class="jf-now">${art('stats', c.stat, STAT_INFO[c.stat].icon, true)} ${STAT_INFO[c.stat].name} ${show(c.from)} → <b>${show(c.to)}</b></span>`; }).join('');
 const BEAT = 300;     // a level-up's beat (ms) before the first card is dealt (when no spin plays)
 const COUNT = 0.7;    // an end screen's tally: seconds a number counts up
 const DEAL_MAX = 360; // a deal or a cascade of rows is over inside this many ms (the skill's staggers stay under 400)
@@ -468,7 +469,7 @@ export class UI {
           const info = STAT_INFO[c.stat], n = picks[c.stat] || 0, focus = isFocus(n), shown = focus ? focused(c) : c;
           const [head, ...more] = cardText(shown).split(' · ');   // (the Attacks card's "· 20% less damage each" goes under its name)
           const dots = `<span class="jf-dots" aria-label="${focus ? 'Focus pick' : `${n % FOCUS_EVERY} of ${FOCUS_EVERY} toward Focus`}">${Array.from({ length: FOCUS_EVERY }, (_, k) => `<i${focus || k < n % FOCUS_EVERY ? ' class="on"' : ''}></i>`).join('')}</span>`;
-          return tierCard({ i, tier: c.rarity, icon: info.icon, name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>'), foot: dots, d: at[i],
+          return tierCard({ i, tier: c.rarity, icon: art('stats', c.stat, info.icon), name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>'), foot: dots, d: at[i],
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}" aria-hidden="true"><span>🐈</span><i>🐾</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
@@ -480,7 +481,7 @@ export class UI {
     const pick = (i) => { const c = cards[i]; if (!c || out) return; out = true; this.outro(gen, i, to); onPick(c); };
     const spins = spin && this.spinOn;
     const play = (lead) => this.spin({ ...spin, hint: lead ? null : spin.hint, kind: 'levelup', title: `Level ${level}!`, offer: cards, lead, done: (fromRects) => render(0, fromRects),
-      cell: (c) => ({ icon: STAT_INFO[c.stat].icon, name: hi(cardText(c).split(' · ')[0]) }) });
+      cell: (c) => ({ icon: art('stats', c.stat, STAT_INFO[c.stat].icon), name: hi(cardText(c).split(' · ')[0]) }) });
     const reroll = () => {
       if (rerolls <= 0 || out) return;
       rerolls--;
@@ -519,13 +520,13 @@ export class UI {
     const render = (fromRects = null) => {
       const at = dealDelays(choices.map((c) => c.tier?.name));
       this.modal.innerHTML = `<div><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
-        <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: c.icon, name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
+        <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
           badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, choices.map((c) => c.tier?.name));
     };
     this.modal.hidden = false;
-    if (spin && this.spinOn) this.spin({ ...spin, title: bare(title), offer: choices, done: render, cell: (t) => ({ icon: t.icon, name: esc(t.name) }) });
+    if (spin && this.spinOn) this.spin({ ...spin, title: bare(title), offer: choices, done: render, cell: (t) => ({ icon: rewardArt(t), name: esc(t.name) }) });
     else render();
     let out = false;
     const pick = (i) => {
@@ -697,7 +698,7 @@ export class UI {
       <div class="jf-head"><div class="ui-header"><h2>${icon('trident')} Tridents</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div>
       <p class="sub">${got}/${items.length * 3} earned · A full win at Depth 6, 12 or 18 earns that jelly type's Bronze, Silver or Gold. Kept on this device.</p></div>
       <div class="jf-scroll"><div class="tri-grid">${items.map((t) => `<article class="ui-panel${t.locked ? ' locked' : ''}${t.open ? ' open' : ''}" style="--accent:${esc(t.accent)}">
-        <h3><span class="tri-ico" aria-hidden="true">${t.locked ? '?' : t.icon}</span>${esc(t.name)}</h3>
+        <h3><span class="tri-ico" aria-hidden="true">${t.locked ? '?' : art('jellies', t.id, t.icon, true)}</span>${esc(t.name)}</h3>
         ${t.locked ? '<p>Not unlocked yet.</p>' : `<div class="tri-row">${t.tris}</div><p>${t.best ? `Best: <b>Depth ${t.best}</b>` : t.open ? 'Won at Depth 0. Its Deep End is open.' : 'Win the whole game with it to open its Deep End.'}</p>`}</article>`).join('')}</div></div>
       <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
     this.modal.hidden = false;
@@ -715,7 +716,7 @@ export class UI {
       <div class="jf-head"><div class="ui-header"><h2>${icon('trophy')} Ticket stubs</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div>
       <p class="sub">${got}/${items.length} kept · Beat the Encore with a jelly type to keep its stub. Get through every solo without a hit for a Gold Stub. Kept on this device.</p></div>
       <div class="jf-scroll"><div class="stub-grid">${items.map((t) => `<article class="ui-panel${t.stub ? ' won' : ''}${t.stub?.gold ? ' gold' : ''}" style="--accent:${esc(t.accent)}">
-        <h3><span class="stub-ico" aria-hidden="true">${t.icon}</span>${esc(t.name)}</h3>
+        <h3><span class="stub-ico" aria-hidden="true">${art('jellies', t.id, t.icon, true)}</span>${esc(t.name)}</h3>
         ${t.stub ? `<p>${esc(t.stub.day)} · <b>${esc(t.stub.time)}</b>${t.stub.depth ? ` · Depth ${t.stub.depth}` : ''}</p>${t.stub.gold ? '<p><small>Gold Stub</small></p>' : ''}` : '<p>No stub yet.</p>'}</article>`).join('')}</div></div>
       <div class="btns"><button class="ui-btn ui-btn--primary go">${icon('back')} Back</button></div></section>`;
     this.modal.hidden = false;
@@ -824,7 +825,7 @@ export class UI {
     this._gen++;
     const key = (s) => (s.title.includes(': ') ? 'Upgrades' : s.title), tabs = [...new Set(sections.map(key))];
     const cell = (it, s) => (it.found
-      ? `<button class="ui-tile" data-say="${esc(`${it.icon} ${it.name}: ${it.text}`)}" style="--c:${it.color || 'var(--ui-mint)'}"><span class="ic">${it.icon}</span><span>${esc(it.name)}</span></button>`
+      ? `<button class="ui-tile" data-say="${esc(`${it.icon} ${it.name}: ${it.text}`)}" style="--c:${it.color || 'var(--ui-mint)'}"><span class="ic">${art(it.kind, it.id, it.icon, true)}</span><span>${esc(it.name)}</span></button>`
       : it.locked ? `<button class="ui-tile locked" style="--c:${it.color || 'var(--ui-line)'}" aria-label="${esc(`Locked jelly: ${it.locked}`)}" data-say="${esc(`${it.name}: ${it.locked}`)}"><span class="ic">${it.icon}</span><span>${esc(it.locked)}</span></button>`   // locked: a silhouette with its goal
         : `<button class="ui-tile" disabled aria-label="Not found yet">${icon((WHERE[key(s)] || WHERE.Treasures)[0])}<span>${(WHERE[key(s)] || WHERE.Treasures)[1]}</span></button>`);
     this.modal.innerHTML = `<div class="ui-panel jf-book jf-sheet"><div class="jf-head"><div class="ui-header"><h2>${icon('book')} ${bare(title)}</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div></div>
@@ -852,7 +853,7 @@ export class UI {
   // twin: Twin Cherries gave one more copy (the pop names it)
   treasure(t, count = 1, twin = false) {
     const amount = t.levels?.length > 1 ? `Level ${count}` : t.stack > 1 ? `×${count}` : '';
-    this.pop.innerHTML = `<span class="ic">${t.icon}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? '<span class="jf-twin">🍒 Twin Cherries: one more!</span>' : ''}</div>`;
+    this.pop.innerHTML = `<span class="ic">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: one more!</span>` : ''}</div>`;
     this.pop.classList.remove('ui-pop'); void this.pop.offsetWidth; this.pop.classList.add('ui-pop');   // (replays the pop for a second pick)
     this.pop.hidden = false;
     clearTimeout(this._popT);

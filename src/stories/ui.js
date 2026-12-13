@@ -1,7 +1,7 @@
 // Stories: the UI kit (src/ui-kit.css, content/look.css --ui-*, src/icons.js) and the guards every
 // screen is held to on a phone: no text under 12 px, nothing to tap under 44 px.
 import { story, G, fresh, ok, step, offs, give } from './kit.js';
-import { icon, ICON_NAMES } from '../icons.js';
+import { art, icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
 import { progressCode, takeProgress, undoProgress, hasBackup } from '../move-progress.js';
@@ -116,6 +116,29 @@ const kitStory = (phone) => ({
   },
 });
 story('ui/kit', kitStory(false));
+
+story('ui/illustrated-icons', {
+  about: 'The HUD and pickup use different sheets, stacked counts survive, and matching IDs in other families keep their own symbols.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { run } = G();
+    const ring = { id: 'goldRing', name: 'Gold Ring', icon: '💍', count: 2, text: '' };
+    run.hud.setItems([ring]);
+    run.ui.treasure(ring);
+    const tile = document.querySelector('#hud .items [data-id="goldRing"]');
+    const read = async (root) => {
+      const el = root.querySelector('.ui-art'), css = getComputedStyle(el);
+      const img = new Image();
+      img.src = css.backgroundImage.split('"')[1];
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight, css.backgroundPositionY];
+    };
+    const small = await read(tile), large = await read(run.ui.pop);
+    const distinct = art('jellies', 'prism', 'A') !== 'A' && art('treasures', 'prism', 'B') === 'B';
+    return ok(distinct && tile.querySelector('sub')?.textContent === '×2'
+      && small.join() === '740,370,100%' && large.join() === '1360,680,100%', { small, large, distinct });
+  },
+});
 story('ui/kit-on-a-phone', kitStory(true));
 
 // --- iPhone home-screen shortcuts read `display` and skip display_override: "fullscreen" there opens in Safari
