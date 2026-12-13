@@ -54,7 +54,7 @@ export function bagRows(run) {
   const rows = [];
   for (const id of run.evolved || []) {
     const e = EVOLUTIONS.find((x) => x.id === id);
-    if (e) rows.push({ id, icon: e.icon, name: e.name, tag: 'Evolution', text: e.text, lines: growing(run, id) });
+    if (e) rows.push({ id, evolution: true, icon: e.icon, name: e.name, tag: 'Evolution', text: e.text, lines: growing(run, id) });
   }
   for (const id of run.owned) {
     const t = TREASURES.find((x) => x.id === id);

@@ -460,7 +460,7 @@ export class Hud {
   // A Treasure new to the row pops in; one taken again bumps its count (not the first fill of a row)
   setItems(items) {
     const before = this.cache.items;
-    this.set('items', '.items', () => items.map((t) => `<span data-id="${t.id}" title="${t.name}: ${t.text}"><b>${art('treasures', t.id, t.icon, true)}${t.count > 1 ? `<sub>×${t.count}</sub>` : ''}</b></span>`).join(''));
+    this.set('items', '.items', () => items.map((t) => `<span data-id="${t.id}" title="${t.name}: ${t.text}"><b>${art(t.evolution ? 'evolutions' : 'treasures', t.id, t.icon, true)}${t.count > 1 ? `<sub>×${t.count}</sub>` : ''}</b></span>`).join(''));
     if (this.cache.items === before) return;
     this.cd = {};     // new spans: draw every face again
     const was = this.itemCounts, now = this.itemCounts = {};

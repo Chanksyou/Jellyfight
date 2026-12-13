@@ -1,6 +1,8 @@
 // Stories: the UI kit (src/ui-kit.css, content/look.css --ui-*, src/icons.js) and the guards every
 // screen is held to on a phone: no text under 12 px, nothing to tap under 44 px.
 import { story, G, fresh, ok, step, offs, give } from './kit.js';
+import { CONTENT } from '../content.js';
+import { TREASURES, EVOLUTIONS, STAT_INFO } from '../stats.js';
 import { art, icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
@@ -139,6 +141,51 @@ story('ui/illustrated-icons', {
       && small.join() === '740,370,100%' && large.join() === '1360,680,100%', { small, large, distinct });
   },
 });
+story('ui/icon-coverage', {
+  about: 'All active entries get distinct illustrations in both sizes, including both Big Finishes. Unknown IDs fall back to text.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const groups = {
+      stats: [...Object.keys(STAT_INFO), 'crit'], jellies: Object.keys(CONTENT.jellies),
+      upgrades: CONTENT.upgrades, treasures: TREASURES, evolutions: EVOLUTIONS,
+      elites: Object.values(CONTENT.elites).filter((e) => e.id), bosses: Object.keys(CONTENT.bosses), pressures: CONTENT.pressures,
+    };
+    const probe = document.createElement('div'), seen = new Set(), missing = [], sheets = new Map();
+    document.body.append(probe);
+    try {
+      for (const [family, items] of Object.entries(groups)) for (const item of items) {
+        if (item.retired) continue;
+        const id = item.id || item;
+        for (const small of [true, false]) {
+          probe.innerHTML = art(family, id, '?', small);
+          const el = probe.firstElementChild;
+          if (!el) { missing.push([family, id]); continue; }
+          const css = getComputedStyle(el), url = css.backgroundImage.split('"')[1];
+          const cell = url + ' ' + css.backgroundPosition;
+          if (!url || seen.has(cell)) missing.push([family, id]);
+          seen.add(cell);
+          sheets.set(url, css.backgroundSize);
+        }
+      }
+      for (const [url, size] of sheets) {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const [cols, rows] = size.split(' ').map((v) => parseFloat(v) / 100);
+        const side = url.includes('-hud.') ? 74 : 136;
+        if (img.width !== cols * side || img.height !== rows * side) missing.push(url);
+      }
+      const { run } = G(), choices = EVOLUTIONS.filter((e) => !e.retired).slice(0, 3);
+      run.dealLegendary('Legendary', '', () => {}, choices, choices);
+      const offered = run.ui.modal.querySelectorAll('.jf-pick .ui-art--discoveries').length;
+      run.ui.close();
+      if (offered !== 3) missing.push({ offered });
+      return ok(!missing.length && sheets.size === 6 && art('stats', 'unknown', '?') === '?',
+        { missing, entries: seen.size / 2, sheets: sheets.size });
+    } finally { probe.remove(); }
+  },
+});
+
 story('ui/kit-on-a-phone', kitStory(true));
 
 // --- iPhone home-screen shortcuts read `display` and skip display_override: "fullscreen" there opens in Safari

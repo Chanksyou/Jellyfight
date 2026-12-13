@@ -10,7 +10,7 @@ import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 import { easyChosen } from './easy.js';
 import { picksType } from './first-run.js';
 import { choose, chosenSet, deepOpen, depthOf, depthRecords, TRIDENTS } from './depth.js';
@@ -182,7 +182,7 @@ export class DeepEndSheet {
     this.el = { water: $('.de-water'), snow: $('.de-snow'), title: $('#de-title'), depth: $('.de-depth b'), pill: $('.de-pill'), next: $('.de-next'),
       line: $('.de-line'), cols: $('.de-cols'), clear: $('.de-clear'), hint: $('.de-hint'), done: $('.de-done') };
     this.el.cols.innerHTML = CONTENT.pressures.map((p) => `<div class="de-row" data-id="${p.id}" title="${esc(p.text)}">
-        <div class="de-ico" aria-hidden="true">${p.icon}</div>
+        <div class="de-ico" aria-hidden="true">${art('pressures', p.id, p.icon, true)}</div>
         <div class="de-txt"><div class="de-name">${esc(p.name)}</div><div class="de-eff"></div></div>
         <div class="de-rank" aria-hidden="true"><div class="de-bub">${p.ranks.map(() => '<i></i>').join('')}</div><small></small></div>
         <button type="button" class="de-btn down" data-step="-1">−</button>
