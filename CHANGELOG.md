@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1012 redraws 11 attack upgrades, from Rapid Pop to Backboard. Tentacle Jelly uses the shared attack stats and shows its actual Range on cards and pause.
+
 v1011 starts the dried-out jelly at the last hit with a soft sound, keeps the act's music very quiet and muffled under the death and win screens, and lays the dried-out jelly in the free strip beside the death panel on a phone.
 
 v1010 adds a name card (the Boss's name and one line) and an entrance sound to the Vacuum, the Clog and the Great White One as their fights open.
