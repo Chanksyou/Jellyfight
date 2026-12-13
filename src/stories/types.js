@@ -1051,3 +1051,28 @@ story('types/pick-card-hugs-its-contents-on-a-tall-screen', {
     } finally { back(); picker.close(); G().mainMenu.home = false; }
   },
 });
+
+// Try again on the death screen: with one jelly type open there is nothing to pick, so it goes straight to the Attack upgrade pick
+const tryAgain = () => { const run = G().run; run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); [...document.querySelectorAll('.jf-modal button')].find((b) => /Try again/.test(b.textContent))?.click(); };
+story('types/try-again-skips-the-jelly-screen-with-one-type-open', {
+  about: 'With only the Normal jelly open, Try again on the death screen starts the run and shows the Attack upgrade pick without the jelly screen; with two or more types open it opens the jelly screen; the title\'s Play always shows the jelly screen, locked types included.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { picker, menus, mainMenu, GAME } = G();
+    const back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
+    try {
+      picker.close();
+      tryAgain(); step(3);   // the pick is dealt on the run's first frame
+      const txt = document.querySelector('.jf-modal')?.innerText || '', one = !picker.isOpen && /Attack upgrade/.test(txt) && TYPE_PICK.start === 'normal';
+      menus.close();
+      const wide = asPlayer(true);   // 15 Elites and every boss: every type open
+      try {
+        picker.close(); tryAgain();
+        var many = picker.isOpen;
+      } finally { wide(); picker.close(); menus.close(); }
+      mainMenu.home = true; picker.close(); GAME.startRun();
+      const title = picker.isOpen && !!document.querySelector('#type-pick').innerText.includes('?');
+      return ok(one && many && title, { one, many, title, txt: txt.slice(0, 80), start: TYPE_PICK.start, open: picker.isOpen });
+    } finally { picker.close(); back(); }
+  },
+});

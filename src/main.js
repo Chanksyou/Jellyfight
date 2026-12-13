@@ -67,7 +67,8 @@ import { price, feats } from './cosmetics.js';
 import { creditsHtml } from './credits.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
-import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
+import { TYPE_PICK, openTypes, savedJelly, saveJelly } from './jelly-types.js';
+import { deepShown } from './deep-end.js';
 import { TypePicker } from './pick-screen.js';
 import { AttackPreview } from './attack-preview.js';
 import { picksType } from './first-run.js';
@@ -619,6 +620,8 @@ function startRun(fresh = false) {
 // the end screen's Try again: a returning player picks a type again (true: the screen took it over)
 run.pickType = () => {
   if (!picksType()) { TYPE_PICK.start = 'normal'; return false; }   // a first-time player's run is Normal
+  const [only, ...more] = openTypes();   // one jelly type open and no Deep End to choose: nothing to pick, so Try again goes to the Attack upgrade pick (the title's Play still shows the screen, locked types and all)
+  if (only && !more.length && !deepShown(only)) { TYPE_PICK.start = only; saveJelly(only); return false; }
   picker.open({ start: TYPE_PICK.start, onPlay: (id) => { TYPE_PICK.start = id; saveJelly(id); run.start(); run.resume(); } });
   return true;
 };
