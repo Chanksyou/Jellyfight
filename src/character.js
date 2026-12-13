@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TentacleRig } from './tentacles.js';
 import { ArmRig, depth } from './arms.js';
-import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from './swim.js';
+import { squeeze, thrust, thrustPeak, holdOf, advanceStroke, strokeStrength, sinkOf, spring } from './swim.js';
 import { bellFlex, flexWeights, FLEXK, patchBell, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
@@ -613,7 +613,7 @@ export function buildCharacter(look, heightMeters) {
     }
   }
   // the bell bends from its rim (bell-flex.js): every piece drawn on it so far gets the patch
-  const flex = { value: new THREE.Vector3(0, 0, crownH) }, flexAt = { k: 1, dy: 0 }, rimAt = { k: 1, dy: 0 };
+  const flex = { value: new THREE.Vector4(0, 0, crownH, 0) }, flexAt = { k: 1, dy: 0 }, rimAt = { k: 1, dy: 0 };
   // (the small pieces round the rim, off the bell's axis, ride on it instead: baking their placement
   // would round their vertices differently, and look/rest-pose-unchanged would see it)
   for (const o of bell.children) if (o.isMesh) { if (o.position.x || o.position.z) riders.push([o, o.position.clone()]); else patchBell(o, flex); }
@@ -860,7 +860,7 @@ export function buildCharacter(look, heightMeters) {
       const toBell = new THREE.Matrix4().multiplyMatrices(bell.matrixWorld.clone().invert(), o.matrixWorld);
       const fromBell = toBell.clone().invert();
       const positions = o.geometry.attributes.position, e = fromBell.elements, moved = [];
-      faceBent.set(o, { wrapped: null, moved: null, y: [e[4], e[5], e[6]] });
+      faceBent.set(o, { wrapped: null, moved: null, x: [e[0], e[1], e[2]], y: [e[4], e[5], e[6]] });
       for (let i = 0; i < positions.count; i++) {
         point.fromArray(faceVertices.get(o), i * 3).applyMatrix4(toBell);
         const y = point.y / R;
@@ -888,15 +888,16 @@ export function buildCharacter(look, heightMeters) {
   let faceFlat = true;
   const faceBent = new Map(), weight = {};
   function bendFace(u) {
-    if (!u.x && !u.y) { if (!faceFlat) for (const [o, b] of faceBent) { o.geometry.attributes.position.array.set(b.wrapped); o.geometry.attributes.position.needsUpdate = true; } faceFlat = true; return; }
+    if (!u.x && !u.y && !u.w) { if (!faceFlat) for (const [o, b] of faceBent) { o.geometry.attributes.position.array.set(b.wrapped); o.geometry.attributes.position.needsUpdate = true; } faceFlat = true; return; }
     faceFlat = false;
     for (const [o, b] of faceBent) {
       // (bell-flex.js bend, written out: k - 1 scales the offset from the axis, dy moves along the bell's up)
-      const a = o.geometry.attributes.position.array, W = b.wrapped, M = b.moved, [yx, yy, yz] = b.y;
+      const a = o.geometry.attributes.position.array, W = b.wrapped, M = b.moved, [yx, yy, yz] = b.y, [xx, xy, xz] = b.x;
       for (let j = 0; j < M.length; j += 7) {
         const i = M[j], c = u.x + (u.y - u.x) * M[j + 1], m = c * M[j + 2];
         const k1 = -(FLEXK.squeeze * m + (c > 0 ? FLEXK.curl * c * M[j + 3] : 0)), dy = -FLEXK.stretch * u.z * m;
-        a[i] = W[i] + k1 * M[j + 4] + dy * yx; a[i + 1] = W[i + 1] + k1 * M[j + 5] + dy * yy; a[i + 2] = W[i + 2] + k1 * M[j + 6] + dy * yz;
+        const dx = u.w * M[j + 2];
+        a[i] = W[i] + dx * xx + k1 * M[j + 4] + dy * yx; a[i + 1] = W[i + 1] + dx * xy + k1 * M[j + 5] + dy * yy; a[i + 2] = W[i + 2] + dx * xz + k1 * M[j + 6] + dy * yz;
       }
       const positions = o.geometry.attributes.position;
       positions.needsUpdate = true;
@@ -1677,6 +1678,10 @@ export function buildCharacter(look, heightMeters) {
   // long a page has been open (and when the jelly last blinked) can't change what the night rolls
   const blinkDice = rng(hash(look.body + 'blink'));
   let t = 0, phase = 0, impact = 0, impactV = 0, blinkIn = 1 + blinkDice() * 2;
+  const turn = THREE.MathUtils.clamp(LOOK.num('jelly-motion-turn', 0), 0, 0.18);
+  const variety = THREE.MathUtils.clamp(LOOK.num('jelly-motion-variety', 0), 0, 0.08);
+  let cycle = 0;
+  const crownClock = { p: 0, at: 0 }, rimClock = { p: 0, at: 0 };
   let kick = 0, idleSwim = 0, surge = 0;
   let winceT = 0, joyT = 0, dryK = 0, lowHp = 0, heatK = 0;
   // body weight: lean (pitch) and roll are springs chasing a goal that speed sets, and every change
@@ -1693,12 +1698,14 @@ export function buildCharacter(look, heightMeters) {
   const localVel = new THREE.Vector3(), q = new THREE.Quaternion();
   const baseSpin = spinners.map(([o, ax]) => o.rotation[ax]), baseScroll = scrollers.map(([tex]) => tex.offset.y);
 
-  const contractAt = (p, move) => kick > 0.05 ? Math.max(kick, squeeze(p)) : squeeze(p) * (0.45 + 0.55 * move);
+  const contractAt = (p, move, index) => kick > 0.05 ? Math.max(kick, squeeze(p)) : squeeze(p) * (0.45 + 0.55 * move) * (variety ? strokeStrength(index, variety) : 1);
   const gumAt = gum ? gum.position.clone() : null;
 
   // s.rest (see restPose): the pose with every clock, spring and input at zero
   function update(dt, s) {
     if (s.rest) {
+      cycle = 0;
+      crownClock.p = crownClock.at = rimClock.p = rimClock.at = 0;
       t = phase = kick = impact = impactV = idleSwim = surge = 0;
       winceT = joyT = lowHp = heatK = 0;
       pitch.x = pitch.v = roll.x = roll.v = recoilX.x = recoilX.v = recoilZ.x = recoilZ.v = 0; haveV = false;
@@ -1721,22 +1728,12 @@ export function buildCharacter(look, heightMeters) {
       kick = Math.max(0, kick - dt * 3);
       // power stroke: the bell squeezes narrow and tall; glide: it relaxes open, wide and flat
       // when it's still the stroke is quicker and the rest of the cycle a hold (swim.js)
-      const hold = s.rest ? 0 : holdOf(1 - move), stroke = strokeAt(swim, hold);
-      contract = s.rest ? 0 : contractAt(stroke, move);
+      if (swim < crownClock.p) cycle++;
+      const hold = s.rest ? 0 : holdOf(1 - move), stroke = advanceStroke(crownClock, swim, hold);
+      contract = s.rest ? 0 : contractAt(stroke, move, cycle);
       // (bell-flex.js bends the bell itself, crown first, the rim a moment behind)
       const wk = !s.rest && winceT > 0 ? Math.min(1, winceT / GLOW.wince) : 0;
       const sh = wk ? Math.sin(wk * Math.PI * 3) * wk * GLOW.winceShudder : 0;
-      flex.value.x = contract + sh * 0.5;
-      flex.value.y = (s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move)) + sh;
-      bell.position.y = BELL_Y + 0.05 * Math.max(0, contract);
-      bellFlex(0, flex.value, flexAt);   // the rim: where the tentacles hang from
-      rimAt.k = flexAt.k; rimAt.dy = flexAt.dy + bell.position.y - BELL_Y;
-      for (const [o, p] of riders) { bellFlex(p.y, flex.value, flexAt); o.position.set(p.x * flexAt.k, p.y + flexAt.dy, p.z * flexAt.k); }
-      if (gum) { bellFlex(gumAt.y, flex.value, flexAt); gum.position.set(0, gumAt.y + flexAt.dy, gumAt.z * flexAt.k); }
-      // the thrust lifts the body and tips it into the swim; it sinks back as it glides
-      surge = thrust(stroke) / thrustPeak() * move;
-      lean.position.y = 0.035 + Math.sin(t * 1.8) * 0.012 * (1 - move) + 0.07 * surge - sinkOf(swim, hold);
-      // lean into the swim, and bank into turns (sideways speed, since facing lags behind)
       localVel.set(0, 0, 0);
       dv.set(0, 0, 0);
       if (s.vel) {
@@ -1747,6 +1744,21 @@ export function buildCharacter(look, heightMeters) {
         pvx = s.vel.x; pvz = s.vel.z; haveV = true;
       } else haveV = false;   // no velocity this frame (a menu): the next one isn't a start
       const C = THREE.MathUtils.clamp;
+      flex.value.x = contract + sh * 0.5;
+      flex.value.y = (s.rest ? 0 : contractAt(advanceStroke(rimClock, (swim + 1 - RIM_LAG) % 1, hold), move, swim < RIM_LAG ? cycle - 1 : cycle)) + sh;
+      // The inside edge leads the rim by part of the crown/rim delay. Shift each
+      // section toward the outside, narrowing the inside by the same amount.
+      const side = turn && !s.rest ? C(localVel.x / ((s.walkSpeed || 0.35) * toUnits), -1, 1) : 0;
+      flex.value.w = -R * turn * side * C(0.55 + flex.value.x - flex.value.y, 0, 1);
+      bell.position.y = BELL_Y + 0.05 * Math.max(0, contract);
+      bellFlex(0, flex.value, flexAt);   // the rim: where the tentacles hang from
+      rimAt.dx = flexAt.dx; rimAt.k = flexAt.k; rimAt.dy = flexAt.dy + bell.position.y - BELL_Y;
+      for (const [o, p] of riders) { bellFlex(p.y, flex.value, flexAt); o.position.set(p.x * flexAt.k + flexAt.dx, p.y + flexAt.dy, p.z * flexAt.k); }
+      if (gum) { bellFlex(gumAt.y, flex.value, flexAt); gum.position.set(flexAt.dx, gumAt.y + flexAt.dy, gumAt.z * flexAt.k); }
+      // the thrust lifts the body and tips it into the swim; it sinks back as it glides
+      surge = thrust(stroke) / thrustPeak() * move;
+      lean.position.y = 0.035 + Math.sin(t * 1.8) * 0.012 * (1 - move) + 0.07 * surge - sinkOf(swim, hold);
+      // lean into the swim, and bank into turns (sideways speed, since facing lags behind)
       if (Math.abs(dv.x) + Math.abs(dv.z) > 6) dv.set(0, 0, 0);   // more than swimming can change in a frame: a teleport or a shove isn't a start
       roll.v -= dv.x * BODY.rollKick;
       spring(roll, C(-localVel.x * 0.05, -0.35, 0.35), BODY.rollHalf, BODY.rollFreq, dt);
@@ -1759,6 +1771,7 @@ export function buildCharacter(look, heightMeters) {
       lean.position.z = s.rest ? 0 : C(recoilZ.x, -0.26, 0.26);
       // the hat rides on the crown as the bell squeezes and relaxes (a soft one squeezes with it)
       bellFlex(crownH * 0.85, flex.value, flexAt);
+      top.position.x = flexAt.dx;
       top.position.y = shape.topY + (bell.position.y - BELL_Y);   // (the crown itself barely moves)
       if (soft) top.scale.set(flexAt.k, 1, flexAt.k);
     }

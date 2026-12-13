@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { SPECIES, buildCharacter } from '../character.js';
 import { bellFlex, freezeBell } from '../bell-flex.js';
 import { freezeArm } from '../arms.js';
+import { advanceStroke, holdOf, strokeRate, strokeStrength } from '../swim.js';
+import { LOOK } from '../look.js';
 import { ok, story } from './kit.js';
 
 story('motion/rim-leads-crown', {
@@ -98,5 +100,57 @@ story('motion/bell-light-follows-the-bend', {
     const v = shader.vertexShader, normal = v.indexOf('objectNormal.y ='), vertex = v.indexOf('bellSection(transformed.y)');
     c.dispose();
     return ok(peak > 0.99 && !u.x && !u.y && normal > 0 && normal < v.indexOf('#include <defaultnormal_vertex>') && vertex > normal, { peak, normal, vertex });
+  },
+});
+
+story('motion/stroke-stays-forward', {
+  about: 'Accelerating out of idle never rewinds the drawn stroke, including the delayed rim crossing its own wrap.',
+  setup() {},
+  play() {
+    for (const fps of [30, 60, 120]) for (let i = 0; i < 1000; i++) {
+      const clock = { p: 0, at: 0 };
+      for (let frame = 0; frame <= fps / 2; frame++) {
+        const p = (i / 1000 + frame * strokeRate(1) / fps) % 1;
+        const before = clock.at, wrap = p < clock.p;
+        const at = advanceStroke(clock, p, holdOf(Math.exp(-15 * frame / fps)));
+        if (!(at >= 0 && at <= 1 && (wrap ? at < 0.11 : at >= before))) return ok(false, { fps, i, frame, before, at });
+      }
+    }
+    return ok(true, {});
+  },
+});
+
+story('motion/stroke-variety', {
+  about: 'The optional strength variation is bounded, repeatable and exactly neutral when off.',
+  setup() {},
+  play() {
+    const values = Array.from({ length: 100 }, (_, i) => strokeStrength(i, 0.04));
+    const low = Math.min(...values), high = Math.max(...values);
+    return ok(low >= 0.96 && low < 0.98 && high > 1.02 && high <= 1.04 &&
+      values.every((v, i) => v === strokeStrength(i, 0.04) && strokeStrength(i, 0) === 1), { low, high });
+  },
+});
+
+story('motion/inside-rim-leads', {
+  about: 'Opposite turns mirror the rim shift, the crown stays put and returning to rest clears the shift.',
+  setup() {},
+  play() {
+    const saved = LOOK.vars;
+    try {
+      LOOK.vars = { ...saved, 'jelly-motion-turn': '0.14' };
+      for (const body of Object.keys(SPECIES)) {
+        const c = buildCharacter({ body }, 1);
+        const shift = x => {
+          c.update(1 / 60, { speed: 1, walkSpeed: 1, grounded: true, swim: 0.1, vel: new THREE.Vector3(x, 0, 0) });
+          return bellFlex(0, c.bend).dx;
+        };
+        const left = shift(-1), right = shift(1), crown = bellFlex(c.crownH, c.bend).dx;
+        c.restPose();
+        const rest = c.bend.w;
+        c.dispose();
+        if (!(left > 0 && left === -right && crown === 0 && rest === 0)) return ok(false, { body, left, right, crown, rest });
+      }
+      return ok(true, {});
+    } finally { LOOK.vars = saved; }
   },
 });
