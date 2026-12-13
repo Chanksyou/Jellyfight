@@ -182,3 +182,18 @@ story('first-run/dev-runs-dont-count', {
     return ok(!r.duelActive && r.stillNew && !r.bossActive, r);
   },
 });
+story('first-run/gift-line-back-after-level-2', {
+  about: 'A first run\'s first Treasure (right by the jelly) and Level 2 in the same second: once the card is picked, the Treasure\'s own line comes back once.',
+  setup() { fresh({ elites: false, firstRun: true, treasures: true, levels: true }); tp(3.2, 0.05, 3.0, 0); G().run.startPicked = true; G().run.t = 12; },
+  play() {
+    const { run, menus } = G(), seen = [];
+    stub(run.hud, 'toast', (text) => { if (/Treasure appeared/.test(text)) seen.push(text); });
+    step(60 * 4, () => run.t >= 14.99);   // the opening look at the room settles first (giftSpot reads the camera)
+    run.pendingLevels = 1;
+    step(1);
+    const covered = menus.open && seen.length === 1;
+    for (let i = 0; i < 120 && menus.open; i++) { document.querySelector('.jf-modal .jf-card')?.click(); step(1); }
+    step(60 * 4);
+    return ok(covered && seen.length === 2 && seen[1] === 'A Treasure appeared right by you. Touch it!', { covered, seen });
+  },
+});

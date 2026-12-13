@@ -41,7 +41,7 @@ export class GameplaySystem {
   constructor({ state, run, menuOpen }) { Object.assign(this, { state, run, menuOpen }); }
   update(dt) {
     if (this.state.mode === 'play' && !this.menuOpen()) this.run.update(dt);
-    else this.run.bubbles?.silenceAttacks?.();
+    else { this.run.bubbles?.silenceAttacks?.(); this.run.covered?.(); }   // covered: a Treasure's line under it comes back (run.treasureLineBack)
   }
 }
 
