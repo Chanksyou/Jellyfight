@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1019 fixes the picture looking squeezed sideways in a Chrome tab on Android phones: Chrome could report the screen's old size as it went fullscreen, and the picture kept that shape for the whole run. It now takes its size from the game's own canvas on screen.
+
 v1018 keeps the illustrated icon in flight when you pick a Treasure, gives Legendary Treasures a gold ring and Evolutions a mint frame, and smooths the way Treasure icons land, stack and fire.
 
 v1017 sends Try again on the death screen straight to the Attack upgrade pick while only one jelly type is open (and no Deep End to choose), instead of a jelly screen with one choice; the title's Play still shows the jelly screen with its locked types.

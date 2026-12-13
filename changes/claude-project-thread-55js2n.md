@@ -1,1 +1,0 @@
-fixes the picture looking squeezed sideways in a Chrome tab on Android phones: Chrome could report the screen's old size as it went fullscreen, and the picture kept that shape for the whole run. It now takes its size from the game's own canvas on screen.
