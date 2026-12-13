@@ -15,7 +15,7 @@
 //
 // Writes <scene>_s<seed>.mp4 (H.264 + AAC, 30 fps), <scene>_s<seed>-strip.jpg (6 frames) and
 // <scene>_s<seed>.check.txt. The run fails if a check does: a constant 30 fps, the frame count, sound as long
-// as the picture, every frame 1/30 s of game time, and no still over 0.5 s that the scene didn't plan (`still`).
+// as the picture, every frame 1/30 s of game time, the file under 15 MB, and no still over 0.5 s that the scene didn't plan (`still`).
 // About 2 s a frame at full size (software GL): a 12 s clip takes about 12 minutes. One page at a time:
 // desktop High crashes with 3 or more Chromiums.
 import fs from 'node:fs';
@@ -127,7 +127,8 @@ try {
     const mp4 = path.join(out, base + '.mp4'), from = (preroll / 60).toFixed(6), len = c.secs;
     const pcmIn = (ss, t) => ['-f', 's16le', '-ar', String(RATE), '-ac', '2', '-ss', (+from + ss).toFixed(6), '-t', String(t), '-i', raw];
     const inputs = ['-framerate', '30', '-i', path.join(frames, 'f%04d.png'), ...pcmIn(0, len)];
-    const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', String(RATE), '-movflags', '+faststart'];
+    const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '7.5M', '-bufsize', '15M', '-profile:v', 'high',   // (7.5 Mb/s at most, plus 192 kb/s sound: a 15 s clip stays under 15 MB)
+     '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', String(RATE), '-movflags', '+faststart'];
     if (c.loop) {
       // the clip opens FADE s in and its last FADE s melt into that opening, so it plays round without a seam
       const f = `[0:v]split[va][vb];[va]trim=${FADE}:${len},setpts=PTS-STARTPTS[a];[vb]trim=0:${FADE},setpts=PTS-STARTPTS[b];` +
@@ -153,6 +154,7 @@ try {
       [even, `every frame 1/30 s of game time (${clocks.length} frames, steps ${Math.min(...steps).toFixed(3)} to ${Math.max(...steps).toFixed(3)} ms)`],
       [stillSecs <= c.still + 0.05, `stills over 0.5 s: ${stillSecs.toFixed(2)} s, planned ${c.still} s`],
       [true, `recordings loaded into the sound: ${heard.join(', ') || 'none'}`],
+      [fs.statSync(mp4).size < 15e6, `file ${(fs.statSync(mp4).size / 1e6).toFixed(1)} MB, under 15 MB`],
       [check.ok, `the moment happened (story check): ${JSON.stringify(check.info)}`],
     ];
     const bad = lines.filter((l) => !l[0]).length;
