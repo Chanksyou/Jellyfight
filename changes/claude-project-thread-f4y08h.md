@@ -1,1 +1,0 @@
-lets a first-time player submit a score with the name left empty: they get a free Guest number instead of the taken "Guest", and a name that is in use is said under the Name box, which the end screen scrolls to with the cursor in it.
