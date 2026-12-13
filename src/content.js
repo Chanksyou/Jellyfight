@@ -29,6 +29,15 @@ export const isRemoved = (kind, id) => REMOVED.has(`${kind}:${id}`);
 const need = (node, keys, where) => { for (const k of keys) if (typeof node.props[k] !== 'number') throw new Error(`${where}: "${node.args[0]}" needs a number for ${k}=`); };
 
 // enemy "id" name="…" hp= r= dmg= xp= model="…" { words… }
+// tip="…" proof="story/name" on a bug, an Elite or a Boss: the death screen's tip when it took the most of your Health.
+// A tip says what a jelly can do to take no hit, so it names the story that plays that out (the guard story content/death-tips-are-proved checks it).
+function tipOf(n, where) {
+  const { tip, proof } = n.props;
+  if ((tip == null) !== (proof == null)) throw new Error(`${where}: tip="…" and proof="story name" go together`);
+  if (tip != null && (typeof tip !== 'string' || typeof proof !== 'string')) throw new Error(`${where}: tip= and proof= must be text`);
+  return tip == null ? null : { tip, proof };
+}
+
 export function compileEnemies(nodes, file = 'content/enemies.kdl') {
   const out = {};
   for (const n of nodes) {
@@ -41,6 +50,7 @@ export function compileEnemies(nodes, file = 'content/enemies.kdl') {
     if (!words.some((w) => w.ground || w.fly)) throw new Error(`${where}: "${id}" has no way to move (give it chase, hover or sortie)`);
     out[id] = {
       id, name: n.props.name || id, hp: n.props.hp, r: n.props.r, dmg: n.props.dmg, xp: n.props.xp, model: n.props.model || id,
+      ...tipOf(n, where),
       words,
       fly: words.some((w) => w.fly),
       rolls: words.some((w) => w.rolls),
@@ -234,7 +244,7 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, skills, phrases, lines, badNight: night && badNightOf(id, night, skills, file) };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, ...tipOf(n, where), skills, phrases, lines, badNight: night && badNightOf(id, night, skills, file) };
   }
   return out;
 }
@@ -350,7 +360,7 @@ export function compileElites(nodes, file = 'content/elites.kdl') {
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, aggro: n.props.aggro, angry: n.props.angry ?? null, step: n.props.step ?? null, skills };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, aggro: n.props.aggro, angry: n.props.angry ?? null, step: n.props.step ?? null, ...tipOf(n, where), skills };
   }
   if (!out.pace) throw new Error(`${file}: no pace block (recover= and tempo= for every elite)`);
   for (const k of ELITE_KINDS) if (!out[k]) throw new Error(`${file}: no elite called "${k}"`);

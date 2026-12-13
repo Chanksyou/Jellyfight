@@ -64,6 +64,7 @@ import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const WALL_REST = 15;    // s a failed wall search waits before the next
+const TIP_SHARE = 0.4, TIP_MIN = 5;   // the death tip follows the source that took this share of the Health you lost, and at least this much
 const NEAR_SECONDS = 15, NEAR_BOSS_PCT = 10;   // a death this close to the boss (its arrival, or its last Health) reads "So close" on the recap
 const WALL_TRIES = 15;   // floor spots a wall arrival tries (each looks for a wall beside it: a few ray casts a try)
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
@@ -1546,9 +1547,7 @@ export class Run {
     }
     if (this.health <= 0) {
       // Resolve attack aliases only for a fatal hit, never for every contact/i-frame attempt.
-      const unit = this.hurtUnit || (by === 'boss' ? this.stage.boss.kind
-        : ({ coffee: 'mug', cream: 'whipper', balloon: 'whipper' }[by]) || by.split('-')[0]);
-      this.killedBy = { unit, source: by };
+      this.killedBy = { unit: this.hurtUnit || this.unitOf(by), source: by };
       this.die();
     }
   }
@@ -2832,8 +2831,9 @@ export class Run {
     // Easy mode offered after a second act 1 death by a player who has never cleared it (easy.js)
     const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));
     // a death in act 1 or 2: one random hint for doing better next run (first-run.js)
-    const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.stage.id <= 2 ? deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
+    const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.stage.id <= 2 ? this.deathTip() || deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
     const killer = dead ? this.killerName() : '', top = topDamage(this.dealt), loss = dead ? this.biggestLoss() : '';
+    const one = dead && killer && this.killedBy.source === this.topLoss()?.[0];   // the same source dried you out and took the most: one row says both
     const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(esc).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
     let last = null;
@@ -2848,7 +2848,7 @@ export class Run {
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
         ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
         ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`], ...firstClear]),
-        ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss ? [['Hurt most by', `<b>${loss}</b>`]] : []),
+        ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>${one ? ` <small>· ${Math.round(100 * this.topLoss()[2])}% of the Health you lost</small>` : ''}`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss && !one ? [['Hurt most by', `<b>${loss}</b>`]] : []),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
       if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
@@ -2969,6 +2969,10 @@ export class Run {
     try { localStorage.setItem(VENT_HINT_KEY, '1'); } catch {}
   }
 
+  // the bug, Elite or Boss behind a damage source ('boss', 'coffee', 'ants-pin' …)
+  unitOf(by) {
+    return by === 'boss' ? this.stage.boss.kind : ({ coffee: 'mug', cream: 'whipper', balloon: 'whipper' }[by]) || by.split('-')[0];
+  }
   // what took Health (or landed the last hit), in words: a bug, an Elite, the act's Boss, else the source in plain words
   sourceName(key) {
     if (key === 'boss') return this.stage.boss.name;
@@ -2979,12 +2983,24 @@ export class Run {
     const k = this.killedBy;
     return k ? this.sourceName(k.unit || k.source) : '';
   }
-  // the source that took the most Health this act, "Mosquito 5 (60%)" (run.lost)
-  biggestLoss() {
+  // the source that took the most Health this act: [key, Health, share of all Health lost], or null (run.lost)
+  topLoss() {
     const all = Object.entries(this.lost).filter(([, v]) => v > 0), sum = all.reduce((n, [, v]) => n + v, 0);
-    if (!sum) return '';
+    if (!sum) return null;
     const [k, v] = all.sort((x, y) => y[1] - x[1])[0];
-    return `${esc(this.sourceName(k))} <small>· ${Math.round((100 * v) / sum)}% of the Health you lost</small>`;
+    return [k, v, v / sum];
+  }
+  // "Mosquito · 60% of the Health you lost" (run.lost)
+  biggestLoss() {
+    const t = this.topLoss();
+    return t ? `${esc(this.sourceName(t[0]))} <small>· ${Math.round(100 * t[2])}% of the Health you lost</small>` : '';
+  }
+  // the death tip of the bug, Elite or Boss that took the most Health, when it took TIP_SHARE of it and at least TIP_MIN (content tip=); else null
+  deathTip() {
+    const t = this.topLoss();
+    if (!t || t[2] < TIP_SHARE || t[1] < TIP_MIN) return null;
+    const u = this.unitOf(t[0]);
+    return (CONTENT.enemies[u] || CONTENT.elites[u] || CONTENT.bosses[u])?.tip || null;
   }
   // Where a death left the act, as a recap row: "So close" only for a real near miss (the last NEAR_SECONDS
   // before the boss, or the boss at NEAR_BOSS_PCT Health or less); else the time still to come, or the boss's Health left
