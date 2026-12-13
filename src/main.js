@@ -82,6 +82,7 @@ import { FieldPerf, loadFacts } from './field-perf.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH } from './touch.js';
+import { MenuCursor } from './menu-cursor.js';
 
 const APT = window.APT;
 const { scene, renderer, camera } = APT;
@@ -682,7 +683,7 @@ screen.orientation?.addEventListener?.('change', turned);
 portrait.addEventListener('change', turned);
 addEventListener('resize', turned);
 window.upright = upright;
-run.onResume = () => { if (!IS_TOUCH) lockPointer(); };
+run.onResume = () => { if (!IS_TOUCH && document.pointerLockElement !== renderer.domElement) lockPointer(); };   // a pick keeps the mouse held: asking again would show the browser's banner again
 
 // --- Modes: 'play' (paused while a menu is up), 'creator' and 'layout' --------------
 const mainMenu = new MainMenu({ overlay, player, camera, gfx, scene, height: CONFIG.player.height, calm: () => juice.calm, board,
@@ -714,6 +715,8 @@ function countTick(dt) {
 }
 const controlsCovered = () => upright.on || picker.isOpen || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
 const menuOpen = () => controlsCovered() || menus.open || count.left > 0;
+// Picks keep the mouse held (each new hold shows the browser's "has control of your cursor" banner) and draw their own cursor
+const menuCursor = new MenuCursor({ canvas: renderer.domElement, input, active: () => menus.open && !menus.closing });
 
 // --- Frame systems, in the order they run (systems.js) ---------------------------------
 const camSys = new CameraSystem({ state, camera, tpc, input, player, gfx, playerHeight: CONFIG.player.height, dom: renderer.domElement });
@@ -1133,6 +1136,7 @@ const GAME = {
     if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt))) systems.gameplay.update(dt);
     menus.tick(dt);          // the pick screen's outro runs on this clock
+    menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {
       if (dendi) startBossScene(run.boss); else run.boss.die();   // a stage with no cat: it just dies
     }
@@ -1409,7 +1413,6 @@ document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
   if (input.drag) { if (locked) document.exitPointerLock(); return; }   // Drag to look: a lock that lands late is let go, and never pauses
   if (locked) { lockTry++; clearTimeout(lockWait); lockMsg.hidden = true; inPlay(); }
-  if (locked && menus.open && !menus.closing) { document.exitPointerLock(); return; }   // a lock granted after a pick opened (the run's first Attack upgrade): give the mouse back to click with; not while the pick is closing, when resume() asks for the lock back
   overlay.hidden = locked || menus.open || run.phase === 'dead' || run.phase === 'won';   // a finished run shows its end screen, not the pause menu
   if (locked) mainMenu.launch();
   else mainMenu.cancelLaunch();
