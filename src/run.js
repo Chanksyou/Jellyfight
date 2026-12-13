@@ -2848,7 +2848,7 @@ export class Run {
       this.endView = 'summary';
       last = result;
       const said = !result ? '' : result.posted ? ' <small>· on the leaderboard</small>'
-        : { taken: ' <small>· that name is already in use; choose another</small>', slow: ' <small>· please wait 15 s and try again</small>', lower: ' <small>· not posted: your best on the board is higher</small>', unverified: ' <small>· not posted: this run couldn\'t be checked</small>', readonly: ' <small>· view-only here, not posted</small>' }[result.why] || ' <small>· couldn\'t post, try again</small>';
+        : { taken: '', slow: ' <small>· please wait 15 s and try again</small>', lower: ' <small>· not posted: your best on the board is higher</small>', unverified: ' <small>· not posted: this run couldn\'t be checked</small>', readonly: ' <small>· view-only here, not posted</small>' }[result.why] ?? ' <small>· couldn\'t post, try again</small>';
       // the first time it's shown, its numbers count up (ui.js tally): the score, the Pearls going into your bank, each part
       const n = (v, pre = '', from = 0) => (result ? pre + v.toLocaleString() : counter(v, pre, from)), banked = bank().pearls;
       const firstClear = DW?.pearls ? [['First clear', `+${DW.pearls} <small>· Depth ${DW.from === DW.to ? DW.to : `${DW.from} to ${DW.to}`}</small>`]] : [];   // its own row: on a phone it cut off the Pearls line
@@ -2868,7 +2868,8 @@ export class Run {
       else if (this.dev) rows.push(['Dev run', '<small>score not on the leaderboard</small>']);
       else if (B && B.status !== 'offline' && !high && !result) { const on = `${B.web ? ' with this jelly type' : ''}${deep ? ' in the Deep End' : ''}`; rows.push(['Leaderboard', B.mineOf(entry.jelly, !!deep)?.score >= shown ? `<small>your best on the board${on} is higher</small>` : `<small>not enough for the top 10${on} this time (#10: ${B.cutoff(entry.jelly, !!deep).toLocaleString()})</small>`]); }
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
-      if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">`]);
+      // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
+      if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
       const buttons = [];
       // a run always starts over from act 1; after a death, starting again is the big button (Enter still submits)
       const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.stage.id > 1) goToAct(1); else if (!this.pickType?.()) { this.start(); this.resume(); } } };
@@ -2900,6 +2901,8 @@ export class Run {
       const settle = dead && this.driedOut.active && !this.driedOut.reduced ? Math.max(0, LOOK.num('death-dry-time', 0.8) - this.driedOut.t) * 1000 : 0;
       this.ui.message(title, result?.why === 'sending' ? 'Sending your score…' : sub, rows, buttons, dead ? 'jf-end jf-end-dead' : 'jf-end', hint, settle);
       dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
+      const box = result?.why === 'taken' && this.ui.modal.querySelector('input[name="player"]');
+      if (box) { box.parentElement.scrollIntoView({ block: 'nearest' }); box.focus({ preventScroll: true }); box.select(); }
     };
     show(null);
     // the game's own site keeps a board for each jelly type: read this run's, and offer Submit score only if it makes that one

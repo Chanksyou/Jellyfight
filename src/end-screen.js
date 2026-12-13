@@ -48,6 +48,7 @@ const CSS = `
 .jf-end .sub { margin-bottom: var(--ui-space-3); }
 .jf-end .jf-stats small { white-space: nowrap; }   /* "· win a run" stays one piece */
 .jf-end .jf-stats .jf-wrap { white-space: normal; }
+.jf-end .jf-stats .jf-taken { display: block; margin-top: 4px; text-align: right; color: var(--ui-ink); }   /* a name in use: said under the Name box */
 .jf-end .jf-stats .ui-icon { margin-right: var(--ui-space-1); color: var(--ui-mint); }
 /* the one stamp of an act cleared: a molten-gold blown-glass seal slams down beside the heading */
 .jf-stamp {

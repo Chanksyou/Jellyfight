@@ -326,6 +326,20 @@ test('names are unique across scores and achievements, including case and spaces
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM achievement_unlocks').get().n, 0);
 });
 
+test('a player who leaves the name empty gets a free Guest name, and a named player keeps theirs', async () => {
+  const named = (id) => sqlite.prepare('SELECT name FROM player_names WHERE id = ?').get(id).name;
+  assert.equal((await postScore({ id: 'player-one', name: 'Guest', score: 500 })).data.posted, true);
+  assert.equal((await postScore({ id: 'player-two', name: '  ', score: 700 })).data.posted, true);
+  assert.equal((await submit('player-three', ['perfect-boss'], 'Guest')).data.posted, true);
+  assert.deepEqual(['player-one', 'player-two', 'player-three'].map(named), ['Guest', 'Guest 2', 'Guest 3']);
+  assert.equal(sqlite.prepare('SELECT name FROM board WHERE id = ?').get('player-two').name, 'Guest 2');
+  await postScore({ id: 'player-four', name: 'Squid', score: 400 });
+  clearRates(); sqlite.exec("DELETE FROM board WHERE id = 'player-four'");
+  assert.equal((await postScore({ id: 'player-four', name: 'Guest', score: 600 })).data.posted, true);
+  assert.equal(sqlite.prepare('SELECT name FROM board WHERE id = ?').get('player-four').name, 'Squid');
+  assert.equal((await postScore({ id: 'player-five', name: 'guest 2', score: 300 })).data.why, 'taken');   // a numbered Guest is someone's own name
+});
+
 test('renaming preserves the run and achievement dates and frees the old name', async () => {
   await postScore({ id: 'player-one', name: 'Original', score: 500, look: { body: 'moon' } });
   await submit('player-one', ['perfect-boss'], 'Original');
