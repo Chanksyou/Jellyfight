@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1022 keeps the mouse held through level-up, Treasure and Attack upgrade picks on desktop and points with a drawn cursor, so the browser no longer shows "has control of your cursor" after every pick.
+
 v1021 explains a new player's first Treasure spin and first level-up on the slot machine's sign, once each, and tells them the upgrade lasts the whole run.
 
 v1020 fixes the vent hiss playing about 40 times too loud in Firefox: it now plays at the same quiet level as in Chrome, and holds steady near a vent in Chrome too.
