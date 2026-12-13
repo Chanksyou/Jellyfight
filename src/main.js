@@ -38,7 +38,7 @@ import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, 
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
-import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor } from './song-track.js';
+import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './song-track.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard } from './leaderboard.js';
@@ -53,7 +53,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1002';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1006';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -505,7 +505,7 @@ applyLook(state.look);
 // audio starts (silent if the file won't load: Chan wants no other track there); its beat is what a boss on
 // the beat reads (`song`)
 const tracks = {};
-if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads (not the acts' beds)
+if (stage.arena) for (const name in TRACKS) if (!isBed(TRACKS[name])) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads (not the acts' beds)
 // It loads once sound is on: a phone reloaded into the arena makes its audio before the tap that turns it
 // on, and decoding into that silent context could hang (song-track.js `wait` tries it again).
 function trackFor(name) {
@@ -844,14 +844,16 @@ let lookSpeed = 'normal';
 try { const L = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}'); if (L.speed in SPEEDS) lookSpeed = L.speed; view.invertY = !!L.invert; } catch {}
 view.speed = SPEEDS[lookSpeed];
 const saveView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ speed: lookSpeed, invert: view.invertY })); } catch {} };
+let bossLoop = false;
 function updateMusic(dt) {
   const A = audio();
   if (!A) return;
   const st = musicOn ? run.musicState() : { song: null, intensity: 0 };
-  if (stage.arena) for (const name in TRACKS) if (!TRACKS[name].kit) trackFor(name);   // start decoding the act's recording early
+  if (stage.arena) for (const name in TRACKS) if (!isBed(TRACKS[name])) trackFor(name);   // start decoding the act's recording early
   // the song's own recording (the Encore's), or the act's bed (acts 1 to 3: st.track), loaded the first time it's asked for
   const recName = recordingOf(st);
-  const rec = recName ? trackFor(recName) : null, ready = rec?.state === 'ready', bed = !!(recName && TRACKS[recName].kit);
+  const rec = recName ? trackFor(recName) : null, ready = rec?.state === 'ready', bed = isBed(TRACKS[recName]);
+  if (ready && bed && !bossLoop && stage.boss?.track) { bossLoop = true; trackFor(stage.boss.track); }   // the act's bed has played: now fetch and decode its Boss's loop, ready before the fight
   for (const name in tracks) if (tracks[name] !== rec) tracks[name].track.stop();
   song.playing = bed && !ready ? null : rec;   // a bed keeps time once it plays; until then the act's synthesized song does
   rec?.track.hush(!!st.hush); rec?.track.muffle(st.muffle ?? 0);   // (before play: a bed that starts under an end screen starts hushed, not at full level)

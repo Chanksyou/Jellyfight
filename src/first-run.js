@@ -7,6 +7,7 @@
 //   - a few seconds in, one tip: hold jump to jump higher
 //   - the first reward spin says how to stop the reels, once
 //   - the minimap stays hidden until the first Treasure appears in the room, then stays
+//   - the first scheduled Treasure turns up on the floor right by the jelly (in view) and waits until it's taken
 //   - a first run is always the Normal jelly: the type pick screen is skipped (picksType)
 //
 // Who's new: no finished run on record and no saved best score (a run that posted a score). The
@@ -58,7 +59,11 @@ export class FirstRun {
     this.mapShown = !this.active;
     this.jumpTipShown = false;
     this.spinHintShown = !this.active;
+    this.giftGiven = !this.active;
   }
+
+  // the first scheduled Treasure: true once, on a first run (it is put right by the jelly (in view) and waits)
+  takeGift() { const g = !this.giftGiven; this.giftGiven = true; return g; }
 
   // the first reward spin: the line on how to stop it, once, or null
   spinHint() {

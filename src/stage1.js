@@ -55,6 +55,10 @@ export const STAGE1 = {
     { min: [2.45, 0, 4.83], max: [3.65, 2.7, 4.87] },
     // a safety floor just under the real one
     { min: [0, -0.05, 0], max: [5.0, 0, 4.9] },
+    // the kitchen cabinets' toe kick (6 cm deep, 10 cm high, along the counter to the fridge): the jelly fitted
+    // under the cabinets, where no bug could reach it and the cabinet front (never faded) filled the screen. Its
+    // face is 3.4 cm in from the cabinet fronts, so the stove vent's grille plate stays clear in acts 1 and 4 (vent-grilles-clear-the-furniture)
+    { min: [4.38, 0, 0.82], max: [4.41, 0.1, 4.25] },
   ],
 
   // Floor vents: step on one and the air blows you up in an arc that lands on `land`
@@ -106,6 +110,7 @@ export const STAGE1 = {
   boss: {
     name: 'The Vacuum',
     kind: 'vacuum',
+    track: 'boss-vacuum',                 // its fight's recorded loop (song-track.js TRACKS); the synthesized 'machinery' plays until it loads
     intro: 'The Vacuum powers on!',
     // Only during this fight, the kitchen stops hiding the arena from the camera.
     seeThrough: ['Kitchen', 'Gas_range', 'Range_controls', 'Saute_pan', 'Saucepan',
