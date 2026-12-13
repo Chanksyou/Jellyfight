@@ -1,3 +1,4 @@
+import { refundStarters } from './cloud-save.js';
 // Earned and bought cosmetics: which creator options a player has unlocked, and what a locked
 // one asks for. The registry is plain data keyed by the same option ids the look
 // descriptor uses (character.js OPTIONS), so an option means the same thing in the
@@ -35,7 +36,7 @@ import { BEST_KEY } from './leaderboard.js';
 import { found } from './collection.js';
 import { CONTENT } from './content.js';
 import { STAGES } from './stages.js';
-import { SPECIES } from './character.js';
+import { OPTIONS, SPECIES } from './character.js';
 
 export const NEEDS = {
   top: {
@@ -55,10 +56,10 @@ export const PRICES = {
   top: { bottlecap: 60, thimble: 60, paperboat: 60, stickynote: 60, showercap: 150, shell: 150, starfish: 150, sock: 150, lampshade: 300, fishbowl: 300, coral: 300 },
   eyes: { googly: 60, hearts: 60, stars: 150, snorkel: 150, monocle: 150, glasses3d: 150 },
   mouth: { moustache: 60, tongue: 60, bubblegum: 150 },
-  pattern: { rings: 100, stripes: 100, freckles: 100, spots: 100, hearts: 100, stars: 100, zigzag: 100, spiral: 100 },
+  pattern: { spots: 100, hearts: 100, stars: 100, zigzag: 100, spiral: 100 },
   body: { onion: 150, bubble: 150, gem: 150, comb: 300 },
-  arms: { curly: 60, streamers: 60, pompoms: 100 },
-  tentacles: { curly: 100, beaded: 100, ribbon: 100 },
+  arms: { streamers: 60, pompoms: 100 },
+  tentacles: { beaded: 100, ribbon: 100 },
 };
 
 // What a run pays in Pearls (run.js credits it as it goes: bugs and Elites as they fall, a boss when
@@ -114,17 +115,20 @@ export const addPearls = (n) => { const b = bank(); if (n > 0) b.pearls += n | 0
 // buy a shop look; false when it isn't for sale, is already yours or costs more than you have
 export function buy(key, id) {
   const b = bank(), cost = price(key, id), k = `${key}:${id}`;
-  if (!cost || b.bought.includes(k) || b.pearls < cost) return false;
+  if (!cost || unlocked(key, id, null, b.bought) || b.pearls < cost) return false;
   b.pearls -= cost; b.bought.push(k);
   keepBank(b);
-  return true;
+  return bank().bought.includes(k);
 }
 
 // f: feats (an award); bought: the bank's list (a shop look)
 export function unlocked(key, id, f = null, bought = null) {
   const need = requirement(key, id);
   if (need) return meets(need, f || feats());
-  if (price(key, id)) return (bought || bank().bought).includes(`${key}:${id}`);
+  if (price(key, id)) {
+    const list = bought || bank().bought;
+    return list.includes(key + ':' + id) || list.includes('gift:' + key + ':' + id);
+  }
   return true;
 }
 
@@ -174,4 +178,49 @@ export function needText(need, f = null) {
     return k;
   });
   return parts.join(' and ');
+}
+
+// A former purchase and its refund marker travel together when backups are merged.
+export function starterCredit() {
+  const b = bank(), credit = refundStarters(b);
+  if (credit) keepBank(b);
+  return credit && bank().pearls === b.pearls ? credit : 0;
+}
+export const gifts = ['top:paperboat','top:bottlecap','eyes:googly'];
+export function hasGift(b = bank()) {
+  return lifetime().runs > 0 && !b.bought.some(k => gifts.includes(String(k).slice(5)) && String(k).startsWith('gift:'))
+    && gifts.some(k => !b.bought.includes(k));
+}
+export function claim(k) {
+  const b = bank();
+  if (!gifts.includes(k) || b.bought.includes(k) || !hasGift(b)) return false;
+  b.bought.push('gift:' + k);
+  keepBank(b);
+  return bank().bought.includes('gift:' + k);
+}
+export const GOAL = 'jellyrun.wardrobeGoal';
+export function trackedLook() {
+  try {
+    const [key,id] = (localStorage.getItem(GOAL) || '').split(':');
+    const name = OPTIONS[key]?.find(([v]) => v === id)?.[1];
+    if (!name) return '';
+    if (unlocked(key,id)) return '';
+    const cost = price(key,id), have = bank().pearls;
+    return name + ' · ' + (cost ? (have >= cost ? 'Ready to buy' : have + ' / ' + cost + ' Pearls') : needShort(requirement(key,id), feats()));
+  } catch { return ''; }
+}
+
+// Keep the most recent 16 named jelly histories. Only the end screen writes them.
+const HISTORY = 'jellyrun.jellyHistory';
+export function histories() {
+  try { const a = JSON.parse(localStorage.getItem(HISTORY)); if (Array.isArray(a)) return a.filter(x => typeof x?.name === 'string').slice(0,16); } catch {}
+  return [];
+}
+export function recordLook(look, entry, won) {
+  const list = histories(), stat = list.find(x => x.name === look.name) || { name:look.name };
+  if (entry.run && stat.last === entry.run) return;
+  stat.last = entry.run; stat.runs = (stat.runs | 0) + 1; stat.wins = (stat.wins | 0) + Number(won);
+  stat.kills = (stat.kills | 0) + entry.kills;
+  if (won && !stat.first) stat.first = new Date().toISOString().slice(0,10);
+  try { localStorage.setItem(HISTORY,JSON.stringify([stat,...list.filter(x => x !== stat)].slice(0,16))); } catch {}
 }

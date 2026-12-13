@@ -54,12 +54,33 @@ function joinValue(a, b) {
   if (typeof a === 'boolean' && typeof b === 'boolean') return a || b;
   return a;
 }
+const refunds = {'pattern:rings':100,'pattern:stripes':100,'pattern:freckles':100,'arms:curly':60,'tentacles:curly':100};
+export function refundStarters(b) {
+  let credit = 0;
+  if (!Array.isArray(b.bought)) return 0;
+  for (const [item, value] of Object.entries(refunds)) {
+    if (b.bought.includes(item) && !b.bought.includes('returned:' + item)) {
+      credit += value; b.bought.push('returned:' + item);
+    }
+  }
+  b.pearls = Math.max(0, b.pearls | 0) + credit;
+  return credit;
+}
 function joinKey(k, a, b, cost) {
-  if (WHOLE.has(k)) return a;
+  if (WHOLE.has(k) || k.startsWith('jellyrun.outfit.')) return a;
   if (k === 'jellyrun.encoreHints') return [...new Set([...a.split(','), ...b.split(',')])].filter(Boolean).join(',');
   const x = parse(a), y = parse(b);
   if (k === 'jellyrun.best') return ((y?.score ?? -1) > (x?.score ?? -1)) ? b : a;
+  if (k === 'jellyrun.jellyHistory' && Array.isArray(x) && Array.isArray(y)) {
+    const unique = new Map();
+    for (const entry of [...x,...y]) {
+      if (typeof entry?.name !== 'string') continue;
+      if (!unique.has(entry.name) || unique.get(entry.name).runs < entry.runs) unique.set(entry.name, entry);
+    }
+    return JSON.stringify([...unique.values()].slice(0,16));
+  }
   if (k === 'jellyrun.pearls' && isObj(x) && isObj(y)) {
+    refundStarters(x); refundStarters(y);
     const ba = Array.isArray(x.bought) ? x.bought : [], bb = Array.isArray(y.bought) ? y.bought : [];
     const bought = [...new Set([...ba, ...bb])];
     const earned = Math.max((x.pearls | 0) + spentOn(ba, cost), (y.pearls | 0) + spentOn(bb, cost));   // the most either side ever had

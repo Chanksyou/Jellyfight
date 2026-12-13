@@ -100,11 +100,15 @@ export class CameraSystem {
   }
 
   // leave room for the creator's panel: beside the jelly on wide screens, under it on narrow ones
-  setCreatorView() {
-    const w = innerWidth, h = innerHeight, wide = w > 640;
-    this.camera.setViewOffset(w, h, wide ? Math.min(360, w) / 2 : 0, wide ? 0 : h * 0.29, w, h);
+  focusLook(key) {
+    this.detail = key;
+    this.spin = key === 'run' ? Math.PI : 0;
   }
-  clearCreatorView() { this.camera.clearViewOffset(); }
+  setCreatorView() {
+    const w = innerWidth, h = innerHeight, wide = w > 640 || w >= h;
+    this.camera.setViewOffset(w, h, wide ? Math.min(410, w * (w <= 640 ? 0.53 : 0.47)) / 2 : 0, wide ? 0 : h * 0.30, w, h);
+  }
+  clearCreatorView() { this.drag = null; this.camera.clearViewOffset(); }
 
   update(dt) {
     const { mode } = this.state;
@@ -121,9 +125,14 @@ export class CameraSystem {
   }
 
   orbit(dt) {
-    if (!this.drag) this.spin += dt * 0.35;
+    // Keep the selected detail facing the player until they drag.
     const p = this.player.position, size = this.state.look.size * (this.player.avatar?.root.scale.x || 1);
-    const d = LOOK.num(innerWidth > 640 ? 'creator-camera-distance' : 'creator-camera-distance-narrow', innerWidth > 640 ? 0.22 : 0.26) * size, fy = this.playerHeight * 0.55 * size;
+    const narrow = innerWidth <= 640 && innerWidth < innerHeight;
+    const key = this.detail, face = ['eyes','mouth','eyeColor','pattern'].includes(key);
+    const hat = key === 'top' || key === 'topColor', lower = key === 'tentacles' || key === 'arms';
+    const distance = LOOK.num(narrow ? 'creator-camera-distance-narrow' : 'creator-camera-distance', narrow ? 0.42 : 0.22);
+    const zoom = key === 'run' ? LOOK.num('creator-rear', 2.8) : face ? LOOK.num('creator-face', 0.55) : hat || lower ? LOOK.num('creator-detail', 0.78) : 1;
+    const d = distance * zoom * size, fy = this.playerHeight * (face ? 0.8 : hat ? 0.92 : lower ? 0.32 : 0.55) * size;
     const yaw = this.player.facing + this.spin;
     this.camera.position.set(p.x + Math.sin(yaw) * d, p.y + fy + 0.02, p.z + Math.cos(yaw) * d);
     this.camera.lookAt(p.x, p.y + fy, p.z);

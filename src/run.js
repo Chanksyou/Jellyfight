@@ -31,7 +31,7 @@ import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
 import { SONGS } from './music.js';
 import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
-import { addFeats, unlockedAwards, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
+import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
 import { OPTIONS, drawScale } from './character.js';
 import { LOOK } from './look.js';
@@ -2814,6 +2814,7 @@ export class Run {
     // can unlock one mid-run), with the Pearls it earned
     const had = new Set(this.awardsBefore), won = this.phase === 'won';
     this.flushFeats({ runs: 1, wins: won ? 1 : 0, ...(won ? { [`won_${entry.body}`]: 1 } : {}) });
+    if (!this.dev && entry.look) recordLook(entry.look, entry, won);
     const earned = unlockedAwards().filter((k) => !had.has(k)).map((k) => { const [key, id] = k.split(':'); return { key, id, name: OPTIONS[key].find(([v]) => v === id)?.[1] || id }; });
     // jelly types this run opened (jelly-types.js typeLock), named with the awards
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
@@ -2822,7 +2823,9 @@ export class Run {
     const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, next = dead && !hook ? nextAward() : null;   // a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
+    const goal = !this.dev && trackedLook();
     const pull = [
+      ...(goal ? [['Wardrobe', goal]] : !this.dev && hasGift() ? [['Wardrobe', 'Free gift in Change your look']] : []),
       ...(near ? [near] : []),
       ...(dead && B?.localBest && !best ? [['Your best', B.localBest.score.toLocaleString()]] : []),
       ...(hook ? [['Next run', 'Choose how your attack grows.']] : []),

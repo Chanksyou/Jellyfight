@@ -380,9 +380,26 @@ fx.mount(ui);
 const menus = new UI(ui);
 initUiJuice();
 const creator = new Creator({
-  onChange: (l) => applyLook(l, true),
-  onDone: (l) => { saveLook(l); closeCreator(); },
-  onPreview: (l) => showLook(l, true),   // a locked option tried on: drawn, never state.look
+  portrait: l => jellyPortrait(renderer,l,{size:112,room:1.22,turn:0.5}),
+  onChange: (look, key) => {
+    if (key === 'name') {
+      state.look = normalizeLook(look);
+      player.avatar.look[key] = state.look[key];
+    } else applyLook(look);
+    if (!juice.calm && key !== 'name') {
+      if (key === 'mouth' || key === 'eyes' || key === 'mood') player.avatar.joy();
+      else if (key === 'top') player.avatar.land(0.6);
+      else player.avatar.pulse(0.45);
+    }
+  },
+  onFrame: key => { camSys.focusLook(key); mainMenu.previewRoom = key === 'run'; },
+  onDone: l => {
+    if (JSON.stringify(player.avatar.look) !== JSON.stringify(l)) applyLook(l);
+    saveLook(l);
+    closeCreator();
+  },
+  onCancel: l => { applyLook(l); closeCreator(); },
+  onPreview: (l, hop) => showLook(l, hop && !juice.calm),
 });
 creator.mount(ui);
 // the jelly type pick screen (pick-screen.js), shown by the title's Play while jelly types are switched on
@@ -782,6 +799,8 @@ function closeCreator() {
   state.mode = 'play';
   input.enabled = true;
   creator.close();
+  mainMenu.previewRoom = false;
+  mainMenu.refreshWardrobe();
   hud.el.hidden = false;
   camSys.clearCreatorView();
   tpc.snapTo(player.position);
@@ -1419,7 +1438,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
   if (e.code === 'Escape' && input.drag && scrim.hidden && overlay.hidden && run.phase !== 'dead' && run.phase !== 'won') pause();   // no capture to let go of: Escape pauses itself
   if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
-  else if (e.code === 'Escape' && state.mode === 'creator') { saveLook(state.look); closeCreator(); }
+  else if (e.code === 'Escape' && state.mode === 'creator') creator.cancel();
   if (e.code === 'KeyM') {
     if (soundLevel === 'off') hud.toast('Sound is Off in Settings');
     else { setMuted(!isKeyMuted()); syncSettings(); hud.toast(isKeyMuted() ? 'Sound off (M turns it back on)' : 'Sound on'); }
