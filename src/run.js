@@ -2732,7 +2732,9 @@ export class Run {
     this.health = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     this.hud.setBoss(null);
-    this.later(() => { this.driedOut.begin(); this.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'); }, 700);
+    this.driedOut.begin();   // the jelly starts drying out at the hit; the panel still opens at 700 ms
+    sfx.deathDry();
+    this.later(() => this.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'), 700);
   }
 
   // ------------------------------------------------------------ score
@@ -3200,6 +3202,8 @@ export class Run {
       return { song: this.stage.music || 'drift', track: this.stage.track, intensity: Math.min(1, 0.12 + 0.6 * Math.min(1, near / 10) + 0.3 * this.night) };
     }
     if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
+    // under the death and win screens: the act's bed, very quiet and muffled (Music Off keeps it silent, main.js); the Encore's arena plays only its recording
+    if ((this.phase === 'dead' || this.phase === 'won') && this.stage.track && !this.stage.arena) return { song: this.stage.music || 'drift', track: this.stage.track, intensity: 0, hush: 1, muffle: 1 };
     return { song: null, intensity: 0 };
   }
 

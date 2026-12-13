@@ -1408,9 +1408,12 @@
   --death-jelly-yaw: 0.3;         /* turned a little as it lies */
   --death-jelly-x: 0.85;          /* where it lies on a wide screen (0-1 across, 0-1 down); centred on a tall one */
   --death-jelly-y: 0.83;
-  --death-jelly-x-short: 0.93;    /* the same on a screen under 500 px tall (a phone on its side) */
+  --death-jelly-x-short: 0.915;    /* the same on a screen under 500 px tall (a phone on its side) */
   --death-jelly-y-short: 0.7;
   --death-camera-distance: 3.2;   /* jelly heights */
+  --death-camera-distance-short: 4;   /* ...and on a phone on its side, further, so the whole jelly lies in the strip the panel leaves free */
+  --end-music-level: 0.12;        /* the act's bed under the death and win screens, as a share of its level (muffled too) */
+  --end-music-fade: 0.8;          /* s it takes to sink there */
   --encore-shield: #3fd0ff;      /* the Encore's force field while warming up or rebooting (encore.js) */
   --encore-shield-opacity: 0.62;
   --encore-shield-hex: 28;        /* its hex cells per metre: big enough to read across the arena */
