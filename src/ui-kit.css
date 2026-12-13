@@ -318,8 +318,8 @@ body.calm :is(.ui-btn:active, .ui-btn:is(:hover, .ui-aim), .ui-btn--primary:acti
 .ui-art--discoveries { background-image: url("../assets/ui/discoveries-full.webp"); background-size: 1200% 1200%; }
 .ui-art--discoveries.ui-art--small { background-image: url("../assets/ui/discoveries-hud.webp"); }
 
-/* the cursor a pick draws while the mouse stays held (menu-cursor.js): an arrow whose tip is the point */
-.menu-cursor { position: fixed; left: 0; top: 0; z-index: 1000; width: 24px; height: 24px; margin: -1px 0 0 -1px; pointer-events: none;
+/* the cursor a pick draws while the mouse stays held (menu-cursor.js): an arrow whose tip is the point, over every screen but the held-upright cover (100) */
+.menu-cursor { position: fixed; left: 0; top: 0; z-index: 99; width: 24px; height: 24px; margin: -1px 0 0 -1px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.5 1.5v18l4.8-4.4 3.3 7.2 3-1.4-3.3-7.1h6.6z' fill='%23fff' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
   filter: drop-shadow(0 1px 2px #0008); }
 .menu-cursor[hidden] { display: none; }
