@@ -1,1 +1,0 @@
-starts the dried-out jelly at the last hit with a soft sound, keeps the act's music very quiet and muffled under the death and win screens, and lays the dried-out jelly in the free strip beside the death panel on a phone.
