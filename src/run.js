@@ -77,11 +77,12 @@ export const UNHURT = 4;   // while "unhurt": seconds without a hit before it ho
 const UPGRADE_TIER = { name: 'Attack upgrade', color: '#7ff6ee' };   // how an Attack upgrade's pick card reads (no rarity)
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
-// not a rug or a threshold
 const TREASURE_LINE = 2.8;     // seconds a scheduled Treasure's line is up; covered with more than TREASURE_UNREAD unread, it comes back (treasureLineBack)
 const TREASURE_UNREAD = 1;
 const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
+
+// Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
+// not a rug or a threshold
 const ROOTED = 1;          // seconds standing still on the ground before a `while "rooted"` holds
 
 // The treasures you own; counts changes so the combined effects are rebuilt only when needed
