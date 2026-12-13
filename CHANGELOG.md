@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1021 explains a new player's first Treasure spin and first level-up on the slot machine's sign, once each, and tells them the upgrade lasts the whole run.
+
 v1020 fixes the vent hiss playing about 40 times too loud in Firefox: it now plays at the same quiet level as in Chrome, and holds steady near a vent in Chrome too.
 
 v1019 fixes the picture looking squeezed sideways in a Chrome tab on Android phones: Chrome could report the screen's old size as it went fullscreen, and the picture kept that shape for the whole run. It now takes its size from the game's own canvas on screen.
