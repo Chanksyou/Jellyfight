@@ -896,6 +896,20 @@ story('words/spit-dodge', {
     return ok(shot && run.health === m0, { shot, lost: m0 - run.health });
   },
 });
+story('enemies/spider-web-dodge', {
+  about: 'The house spider lobs its web where you are when its aim locks, so slipping to the side after that makes the web land beside you and cost no Health.',
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('spider', near(0, -0.3)); e.shootT = 1; },
+  play() {
+    const { run, enemies } = G(), e = enemies.list[0], P = G().player.position;
+    run.iFrames = 0;
+    const m0 = run.health;
+    let shot = false;
+    step(120, () => e.aimT > 0 && e.aimT < e.aimMax * 0.4);
+    tp(P.x + 0.12, P.y, P.z);
+    step(150, () => { if (enemies.shots.length) shot = true; });
+    return ok(shot && run.health === m0, { shot, lost: m0 - run.health });
+  },
+});
 story('words/bite', {
   about: 'bite: a mosquito up close stops and draws back, darts in and bites you, then bounces off.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); holdJelly(); stub(G().run, 'contactDamage', () => {}); G().run.S.dodge = 0; spawn('mosquito', near(0, -0.18, 0.05)).biteCd = 0.3; },

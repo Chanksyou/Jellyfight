@@ -16,7 +16,7 @@ enemy "roach" name="Cockroach" hp=20 r=0.034 dmg=1 xp=1 model="roach" {
 // little off; then it stands, braces and coils back (its aim locks halfway through, and a dotted glow
 // line shows where the pin will fly), and throws it spinning at you. A new pin appears in its jaws. Step aside
 // as it coils. A pin that misses sticks in whatever it hits for a moment.
-enemy "ants" name="Ant" hp=40 r=0.029 dmg=1 xp=2 model="ants" {
+enemy "ants" name="Ant" hp=40 r=0.029 dmg=1 xp=2 model="ants" tip="Ants coil back before they throw a pushpin. Step aside once it is coiled and the pin misses." proof="words/spit-dodge" {
     death-motion "crumple" weight="light"
     attack-motion "throw" tier="light"
     chase 0.3 stop=0.3 file=0.5 fan=0.12   // follow each other in a file, then spread along the ring to throw
@@ -27,7 +27,7 @@ enemy "ants" name="Ant" hp=40 r=0.029 dmg=1 xp=2 model="ants" {
 // in quick little swerves, legs dangling, darting from spot to spot. Up close it
 // stops and draws back with its whine climbing (its aim locks halfway through), then darts in and
 // bites: a small hit, and you bleed for 2 s. Bites stack. Move off as the whine climbs.
-enemy "mosquito" name="Mosquito" hp=40 r=0.05 dmg=1 xp=3 model="mosquito" {
+enemy "mosquito" name="Mosquito" hp=40 r=0.05 dmg=1 xp=3 model="mosquito" tip="A Mosquito draws back with its whine climbing before it bites. Move off then and the bite misses." proof="words/bite-dodge" {
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     flit distance=0.15 above=0.05 speed=0.9 zag=0.035 swerve=0.14 every=0.8
@@ -47,7 +47,7 @@ enemy "lanternfly" name="Spotted lanternfly" hp=80 r=0.045 dmg=2 xp=4 model="lan
 // Act 2. The giant house spider: it stalks after you on eight long legs; at range it rears
 // up, front legs raised, and lobs a ball of web that arcs down onto where you were. A hit stings
 // and webs you: you swim slowly for a moment. Keep moving and it lands behind you.
-enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" {
+enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" tip="A House spider lobs its web where you are now. Keep swimming and it lands behind you." proof="enemies/spider-web-dodge" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "curl-pop" weight="mid"
     attack-motion "throw" tier="mid"
@@ -59,7 +59,7 @@ enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" {
 // Act 2. The house fly (from 0:30): it buzzes in close beside you, hangs there rubbing its front
 // legs and draws its head back while a short line on the floor shows where it will strike, then
 // pokes you with its straw of a mouth. A melee bug: step off the line, or back out of its reach.
-enemy "housefly" name="House fly" hp=65 r=0.05 dmg=2 xp=4 model="housefly" {
+enemy "housefly" name="House fly" hp=65 r=0.05 dmg=2 xp=4 model="housefly" tip="A House fly shows a line on the floor before it pokes. Back out of its reach and the poke misses." proof="enemies/housefly-poke-dodge" {
     death-motion "eye-pop" weight="light"
     attack-motion "lunge" tier="light"
     hover 0.05 above=0.01 speed=0.42 circle=0.9
@@ -70,7 +70,7 @@ enemy "housefly" name="House fly" hp=65 r=0.05 dmg=2 xp=4 model="housefly" {
 // tapping, its legs rippling in waves. Up close it curls into an armoured ball standing on its edge (hits do 75% less
 // while it's curled), revs up spinning in place while its lane lights up on the floor, then rolls
 // down it at you. Get out of the lane; hit it once it uncurls.
-enemy "millipede" name="Giant millipede" hp=75 r=0.035 dmg=2 xp=8 model="millipede" {
+enemy "millipede" name="Giant millipede" hp=75 r=0.035 dmg=2 xp=8 model="millipede" tip="A Giant millipede lights its lane before it rolls. Step out of the lane and it rolls past." proof="enemies/millipede-dodge" {
     death-motion "bead-scatter" weight="heavy"
     attack-motion "roll" tier="mid"
     chase 0.27 weave=0.12 rate=0.6 turn=3   // glides nearly straight, its head sweeping slowly; walking speed set so it closes on you as fast as before (story bugs/millipede-closes-as-fast-as-before)
@@ -81,7 +81,7 @@ enemy "millipede" name="Giant millipede" hp=75 r=0.035 dmg=2 xp=8 model="millipe
 // locks on (a red reticle closes in round you, beeping faster), and fires a homing missile from
 // its back. The missile hunts you for 4 s, turning only so fast: outrun it or break sharply, and
 // it sputters out and falls. Hit it while it's grounded and locking on.
-enemy "ladybug" name="Ladybug" hp=80 r=0.045 dmg=2 xp=9 model="ladybug" {
+enemy "ladybug" name="Ladybug" hp=80 r=0.045 dmg=2 xp=9 model="ladybug" tip="A Ladybug missile turns only so fast. Swim hard across its path and it overshoots." proof="enemies/ladybug-missile-can-be-shaken" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "shell" weight="heavy"
     attack-motion "throw" tier="mid"

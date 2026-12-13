@@ -17,7 +17,7 @@
 //            windup, lock, tell, Warning, time, speed or size. A lowered number is refused, but for
 //            `every` in beats (NIGHT_SOONER: the Encore's), which may come down to a whole beat.
 
-boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 {
+boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 tip="The Vacuum lights a lane before it charges. Jump as it rams underneath and the charge misses." proof="boss/vacuum-charge-jumped-clear" {
     chase   time=2.6 speed=0.3
     charge  windup=1.0 time=1.02 speed=1.05 dmg=4
     suction time=5 pull=0.36 dmg=2

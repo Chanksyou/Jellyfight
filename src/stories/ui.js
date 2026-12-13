@@ -408,7 +408,8 @@ story('ui/death-screen-fits-at-large-text', {
       const $ = (s) => document.querySelector('.jf-end ' + s), box = (e) => e.getBoundingClientRect();
       const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       const body = $('.jf-end-body'), hint = $('.jf-hint'), btns = box($('.btns')), bad = [];
-      for (const h of new Set([...DEATH_HINTS, ...TYPE_HINTS])) {
+      const tips = [...Object.values(CONTENT.enemies), ...Object.values(CONTENT.elites), ...Object.values(CONTENT.bosses)].map((x) => x.tip).filter(Boolean);   // the death tips (run.js deathTip)
+      for (const h of new Set([...DEATH_HINTS, ...TYPE_HINTS, ...tips])) {
         hint.lastChild.textContent = ' ' + h;   // after its icon
         const parts = { hint, chips: $('.jf-chips'), numbers: $('.jf-stats') };
         if (body.scrollHeight > body.clientHeight + 1) bad.push(`scrolls ${body.scrollHeight - body.clientHeight} px: ${h}`);
