@@ -524,7 +524,7 @@ export const sfx = {
     tone('sine', f * 0.9, f, 0.3, 0.05); tone('sine', f * 1.5, f * 1.5, 0.22, 0.012, 0.03);
   },
   bossEntrance() {
-    if (!ready()) return;
+    if (!ready() || !gap('bossEntrance', 1500)) return;   // (the Vacuum's power-on and the Clog's rise play it too: once, however many ask)
     makeRoom(0.85);
     if (sample('boss-entrance', { urgent: true })) return;
     tone('sine', 180, 60, 0.7, 0.1);

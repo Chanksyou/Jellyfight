@@ -692,6 +692,23 @@ story('sound/each-jelly-plays-its-attack-recordings', {
   },
 });
 
+story('sound/boss-entrance-plays-once-however-many-ask', {
+  about: 'The Vacuum power-on, the Clog rise and the run\'s own entrance cue all ask for the act\'s boss-entrance take together: it plays once.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    S.unlock();
+    try {
+      if (!await S.wantPacks('act 1')) return ok(false, { load: 'act 1' });
+      S.freeVoices();
+      const log = S.cueLog(() => 0);
+      S.sfx.vacPowerOn(); S.sfx.bossEntrance(); S.sfx.clogRise();
+      const takes = log.filter((c) => c.recorded && c.cue === 'boss-entrance').length;
+      return ok(takes === 1, { takes });
+    } finally { S.cueLog(null); S.freeVoices(); await S.audio().ctx.close(); }
+  },
+});
+
 story('sound/threats-and-world-play-native-takes', {
   about: 'Every new cue plays its recording. Act changes evict stale signatures. Packs fit the mono frame cap even with lightning, and the first offscreen lock pans.',
   setup() { setupFight(); },
@@ -725,6 +742,7 @@ story('sound/threats-and-world-play-native-takes', {
             S.freeVoices();
             if (check) {
               if (cue[0] === 'land' || cue[0] === 'uiPress') await wait(140);
+              if (cue[0] === 'bossEntrance') await wait(1600);   // (it plays once per 1.5 s, however many ask)
               S.sfx[cue[0]](...cue.slice(1));
             } else S.sample(role);
             const last = log.at(-1);
