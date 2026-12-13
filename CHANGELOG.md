@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1016 makes the death screen's tip follow what actually hurt you: when one bug, Elite or Boss took at least 40% of the Health you lost (and at least 5), the tip says how to avoid it (Ant, Mosquito, House spider, House fly, Giant millipede, Ladybug, The Controller, The Mug, The Vacuum so far), and one row names who dried you out when that is also who took the most.
+
 v1015 extends Tentacle Jelly’s Range with Lucky Seven, enlarges icons on pause, cards and the HUD, and illustrates stat gains, treasure notices and new discoveries.
 
 v1014 brings back a scheduled Treasure's line after a level-up, a pick, pause or a reload covered it, once, with the chest's real seconds left (no time added).
