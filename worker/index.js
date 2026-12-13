@@ -112,6 +112,18 @@ const claimName = (db, id, name, at) => db.prepare(`INSERT INTO player_names (id
   ON CONFLICT(id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key,
     at = CASE WHEN player_names.name_key = excluded.name_key THEN player_names.at ELSE excluded.at END`)
   .bind(id, cleanName(name), nameKey(name), at);
+// A player who leaves the name empty (the client sends Guest): the name they already have, else
+// the first free Guest, Guest 2, Guest 3… ('Guest' is one player's name, so a shared default clashed)
+async function nameFor(db, id, asked) {
+  const name = cleanName(asked);
+  if (nameKey(name) !== 'guest') return name;
+  const had = await db.prepare('SELECT name FROM player_names WHERE id = ?').bind(id).first();
+  if (had) return had.name;
+  const used = new Set((await db.prepare("SELECT name_key FROM player_names WHERE name_key LIKE 'guest%'").all()).results.map(r => r.name_key));
+  let n = 1;
+  while (used.has(n === 1 ? 'guest' : 'guest ' + n)) n++;
+  return n === 1 ? 'Guest' : 'Guest ' + n;
+}
 const nameConflict = e => /UNIQUE constraint failed: player_names.name_key/i.test(String(e));
 const syncName = (db, id, name) => [
   db.prepare('UPDATE board SET name = ? WHERE id = ?').bind(cleanName(name), id),
@@ -327,18 +339,19 @@ async function post(request, env) {
   const stamp = db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at')
     .bind('id:' + b.id, now, 'ip:' + ip, now);
   if (was && was.score >= score) { await stamp.run(); return json({ posted: false, why: 'lower' }); }
+  const name = await nameFor(db, b.id, b.name);
   try { await db.batch([
-    claimName(db, b.id, b.name, now),
+    claimName(db, b.id, name, now),
     db.prepare(`INSERT INTO ${table} (season, id, jelly, name, body, look, score, level, kills, time, won, acts, clean, build, at, ip${depth ? ', depth, pressures' : ''})
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${depth ? ', ?, ?' : ''})
                 ON CONFLICT(season, id, jelly) DO UPDATE SET name = excluded.name, body = excluded.body, look = excluded.look, score = excluded.score,
                   level = excluded.level, kills = excluded.kills, time = excluded.time, won = excluded.won, acts = excluded.acts, clean = excluded.clean,
                   build = excluded.build, at = excluded.at, ip = excluded.ip${depth ? ', depth = excluded.depth, pressures = excluded.pressures' : ''}
                 WHERE excluded.score > ${table}.score`)
-      .bind(SEASON, b.id, jelly, cleanName(b.name), String(b.body || 'nettle').slice(0, 16), cleanLook(b.look), score, int(b.level, 1, 999),
+      .bind(SEASON, b.id, jelly, name, String(b.body || 'nettle').slice(0, 16), cleanLook(b.look), score, int(b.level, 1, 999),
         int(b.kills, 0, 100000), int(b.time, 0, 100000), acts.at(-1).outcome === 'won' ? 1 : 0, run.acts, run.clean, String(b.build || '').slice(0, 12), now, ip,
         ...(depth ? [depth, JSON.stringify(detailsOf(acts[0]).pressures)] : [])),
-    ...syncName(db, b.id, b.name),
+    ...syncName(db, b.id, name),
     stamp,
   ]); } catch (e) { if (nameConflict(e)) return json({ posted: false, why: 'taken' }, 409); throw e; }
   return json({ posted: true });
@@ -384,11 +397,12 @@ async function postAchievements(request, env) {
   const keys = ['achievements:id:' + b.id, 'achievements:ip:' + ip];
   const recent = await db.prepare('SELECT key, at FROM posts WHERE key IN (?, ?)').bind(...keys).all();
   if (recent.results.some(r => now - r.at < (r.key === keys[0] ? PER_ID_MS : PER_IP_MS))) return json({ posted: false, why: 'slow' }, 429);
+  const name = await nameFor(db, b.id, b.name);
   try { await db.batch([
-    claimName(db, b.id, b.name, now),
+    claimName(db, b.id, name, now),
     db.prepare(`INSERT INTO achievement_players (id, name, look) VALUES (?, (SELECT name FROM player_names WHERE id = ?), ?)
       ON CONFLICT(id) DO UPDATE SET name = excluded.name, look = COALESCE(excluded.look, achievement_players.look)`).bind(b.id, b.id, cleanLook(b.look)),
-    ...syncName(db, b.id, b.name),
+    ...syncName(db, b.id, name),
     ...ids.map(id => db.prepare('INSERT OR IGNORE INTO achievement_unlocks (player_id, achievement_id, at) VALUES (?, ?, ?)').bind(b.id, id, now)),
     db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(keys[0], now, keys[1], now),
   ]); } catch (e) { if (nameConflict(e)) return json({ posted: false, why: 'taken' }, 409); throw e; }

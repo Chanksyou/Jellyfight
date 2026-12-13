@@ -40,6 +40,32 @@ story('act2/shower-curtain-cannot-be-climbed', {
   },
 });
 
+// a player said the hall and the bathroom looked unconnected on the minimap: each room is its own outline, with the wall between them
+story('act2/minimap-opens-the-bathroom-doorway', {
+  about: "On act 2's minimap the bathroom doorway is an opening between the hall and the bathroom: no outline across it, a jamb either side, and the wall outlines still drawn past it.",
+  act: 2,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { hud } = G(), c = hud.map, g = c.getContext('2d'), at = { x: 2.5, y: 0, z: 6.5 };
+    hud.showMap(true);
+    hud.mapAt = undefined;                // drawn now, not on the map's own clock
+    hud.update(at, 0, Math.PI / 2, []);   // looking west, into the bathroom
+    const W = c.width, R = W / 2, b = hud.bounds, s = W / Math.max(b.x1 - b.x0, b.z1 - b.z0), t = hud.mapTurn, d = g.getImageData(0, 0, W, W).data;
+    // the brightest pixel along a line on the floor (outlines are the map's only bright ink there)
+    const line = (x0, z0, x1, z1) => {
+      let top = 0;
+      for (let k = 0; k <= 200; k++) {
+        const dx = (x0 + (x1 - x0) * k / 200 - at.x) * s, dz = (z0 + (z1 - z0) * k / 200 - at.z) * s;
+        const i = (Math.round(R + dx * Math.sin(t) + dz * Math.cos(t)) * W + Math.round(R + dx * Math.cos(t) - dz * Math.sin(t))) * 4;
+        top = Math.max(top, d[i]);
+      }
+      return top;
+    };
+    const doorway = line(1.45, 6.52, 1.9, 6.52), wall = line(1.45, 7.5, 1.9, 7.5), jamb = line(1.68, 6.7, 1.68, 7.1);
+    return ok(doorway < 120 && wall > 160 && jamb > 160, { doorway, wall, jamb });
+  },
+});
+
 // --- act 2: the hallway and the bathroom (stage2.js). These play in a page opened on act 2,
 // carrying a level-6 run with a Candle (tests/run.mjs)
 // Beat every elite in this act and walk (jumping now and then) to the chest it leaves, from an

@@ -73,14 +73,14 @@ const CSS = `
 }
 /* Sibling staging & 3D specular glass tilt while deliberating (desktop hover + keyboard focus) */
 @media (hover: hover) {
-  .jf-pick:has(.ui-card:hover) .ui-card:not(:hover) { transform: scale(.975); opacity: .76; }
-  .jf-cards .ui-card:hover {
+  .jf-pick:has(.ui-card:is(:hover, .ui-aim)) .ui-card:not(:hover, .ui-aim) { transform: scale(.975); opacity: .76; }
+  .jf-cards .ui-card:is(:hover, .ui-aim) {
     z-index: 2;
     transform: perspective(900px) translateY(-8px) scale(1.035) rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
     box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 18px 36px var(--ui-shade), inset 0 0 48px color-mix(in srgb, var(--rarity) var(--tint, 18%), transparent), 0 0 36px -2px var(--rarity);
   }
-  .jf-cards .ui-card:hover .jf-card-glint { opacity: .72; }
-  .jf-cards .ui-card:hover .ui-card-icon { transform: translateY(-3px) scale(1.12); }
+  .jf-cards .ui-card:is(:hover, .ui-aim) .jf-card-glint { opacity: .72; }
+  .jf-cards .ui-card:is(:hover, .ui-aim) .ui-card-icon { transform: translateY(-3px) scale(1.12); }
 }
 .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible) { transform: scale(.975); opacity: .76; }
 .jf-cards .ui-card:focus-visible .jf-card-glint { opacity: .65; }
@@ -156,12 +156,12 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 body.calm .jf-sheen::before, body.calm .jf-pick .jf-card.jf-burn, body.calm .jf-pick .jf-card.jf-won, body.calm .jf-pick .jf-card::after { animation: none; }
 body.calm .jf-btn-in { animation-name: ui-fade-in; }
 body.calm .jf-card-glint { display: none; }
-body.calm :is(.jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:hover) { transform: none; }
+body.calm :is(.jf-pick:has(.ui-card:is(:hover, .ui-aim)) .ui-card:not(:hover, .ui-aim), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:is(:hover, .ui-aim)) { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .jf-sheen::before, .jf-pick .jf-card.jf-burn, .jf-pick .jf-card.jf-won, .jf-pick .jf-card::after { animation: none; }
   .jf-btn-in { animation-name: ui-fade-in; }
   .jf-card-glint { display: none; }
-  .jf-pick:has(.ui-card:hover) .ui-card:not(:hover), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:hover { transform: none; }
+  .jf-pick:has(.ui-card:is(:hover, .ui-aim)) .ui-card:not(:hover, .ui-aim), .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible), .jf-cards .ui-card:is(:hover, .ui-aim) { transform: none; }
 }
 /* the end screens tally (tick): rows arrive one by one and numbers count up. The real number stays
    in the page (only hidden while it counts), so what the screen says is always the final one */
@@ -464,7 +464,7 @@ export class UI {
     let out = false, walk = !!cat?.walk;   // the cat walks the first time the cards show, not again on a reroll
     const render = (beat, fromRects = null) => {
       const at = dealDelays(cards.map((c) => c.rarity?.name), beat);
-      this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">Choose an upgrade.</p>
+      this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">${spin?.hint ? 'Choose an upgrade. It lasts the whole run.' : 'Choose an upgrade.'}</p>
         <div class="jf-cards jf-pick">${cards.map((c, i) => {
           const info = STAT_INFO[c.stat], n = picks[c.stat] || 0, focus = isFocus(n), shown = focus ? focused(c) : c;
           const [head, ...more] = cardText(shown).split(' · ');   // (the Attacks card's "· 20% less damage each" goes under its name)

@@ -443,6 +443,7 @@ story('menu/dev-tools-locked', {
     stub(window, 'fetch', async (url, init) => {
       if (String(url).endsWith('api/runs')) return new Response(JSON.stringify({ saved: true }));   // an earlier story's run log retrying on its own timer: not the password
       if (String(url).endsWith('api/cloud')) return new Response('no backup here');                // the cloud save backing up as a menu opens: not the password
+      if (/\/assets\//.test(String(url))) return new Response('', { status: 404 });                  // a sound pack loading on its own (sfx.js): not the password
       asked.push(String(url)); const { pass } = JSON.parse(init.body); return new Response(JSON.stringify({ open: pass === 'sea-secret' }));
     });
     over.classList.remove('dev-ask', 'dev-open');
@@ -974,16 +975,17 @@ story('engine/governor-keeps-sharpness-on-late-30-hz-callbacks', {
   },
 });
 story('engine/graphics-switch-prepares-shaders', {
-  about: 'Only the shaders for the graphics in use are built behind Play. Switching to Low builds the other set behind the menu (Play waits), after which every bug and the evolutions draw without a new shader.',
+  about: 'Only the shaders for the graphics in use are built behind Play. Switching to Low builds the other set behind the menu (Play waits), after which every bug of the act and the evolutions draw without a new shader.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   async play() {
-    const { gfx, APT, GAME, batcher } = G(), was = gfx.choice, btn = document.querySelector('#g-over .play');
+    const { gfx, APT, GAME, batcher, enemies } = G(), was = gfx.choice, btn = document.querySelector('#g-over .play');
     try {
       gfx.setQuality('low');
       const waited = btn.disabled;
       await gfx.ready;
       GAME.render(); const before = APT.renderer.info.programs.length;
-      Object.keys(TYPES).forEach((t, i) => spawn(t, near(0.2 + 0.03 * i, 0.1)));
+      // every bug this act sends (warmUp's list): another act's bugs are prepared when that act loads
+      enemies.warmed.forEach((t, i) => spawn(t, near(0.2 + 0.03 * i, 0.1)));
       evolve('aegis'); evolve('cinder'); evolve('rebound'); evolve('mirage');
       step(30); batcher.sync(); GAME.render();
       const added = APT.renderer.info.programs.length - before;

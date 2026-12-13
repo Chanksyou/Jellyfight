@@ -2,6 +2,16 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1024 lets a first-time player submit a score with the name left empty: they get a free Guest number instead of the taken "Guest", and a name that is in use is said under the Name box, which the end screen scrolls to with the cursor in it.
+
+v1023 opens the bathroom doorway on Act 2's minimap, so the hall and the bathroom show as connected rooms instead of two closed outlines.
+
+v1022 keeps the mouse held through level-up, Treasure and Attack upgrade picks on desktop and points with a drawn cursor, so the browser no longer shows "has control of your cursor" after every pick.
+
+v1021 explains a new player's first Treasure spin and first level-up on the slot machine's sign, once each, and tells them the upgrade lasts the whole run.
+
+v1020 fixes the vent hiss playing about 40 times too loud in Firefox: it now plays at the same quiet level as in Chrome, and holds steady near a vent in Chrome too.
+
 v1019 fixes the picture looking squeezed sideways in a Chrome tab on Android phones: Chrome could report the screen's old size as it went fullscreen, and the picture kept that shape for the whole run. It now takes its size from the game's own canvas on screen.
 
 v1018 keeps the illustrated icon in flight when you pick a Treasure, gives Legendary Treasures a gold ring and Evolutions a mint frame, and smooths the way Treasure icons land, stack and fire.

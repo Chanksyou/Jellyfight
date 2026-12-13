@@ -1922,8 +1922,7 @@ export class Run {
     this.cardsOnOffer = owed || roll();
     this.choosingCard = true;
     let rerolled = 0;   // rerolls spent on this level-up, for the run log
-    sfx.levelUp();
-    if (document.pointerLockElement) document.exitPointerLock();
+    sfx.levelUp();   // (the mouse stays held: the pick draws its own cursor, menu-cursor.js)
     // the ding: a gold ring leaves the jelly and the badge pops while the cards wait a beat (ui.js),
     // and the picked card's icon flies into the badge
     const at = this.player.position.clone().setY(this.player.position.y + this.cfg.height * 0.5).project(this.tpc.camera);
@@ -1941,7 +1940,7 @@ export class Run {
       this.resume();
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
-    { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
+    { first: !owed, hint: !owed && this.spinHint('levelup'), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
     this.challenges.cards, this.mods.cardChoices < 0 ? { walk: !this.catWalked && (this.catWalked = true) } : null);   // card-choices -1 (Black Cat): the empty slot, its cat walking it once
   }
 
@@ -2012,7 +2011,7 @@ export class Run {
     });
     const pool = TREASURES.filter((t) => CHEST_WEIGHTS[source][t.rarity] > 0 && this.takeable(t));   // what the chest could hold (the Luck panel's odds)
     const L = this.S.luck + luck;
-    this.offer(title, sub, left, then, { kind: 'treasure', hint: spun ? null : this.spinHint(), rollOne: (rng) => this.rollChest(source, 1, rng, luck), luck: L, odds: tierOdds('treasure', { luck: L, source, pool, rarityMult: M.chestRarityMult }) }, false,
+    this.offer(title, sub, left, then, { kind: 'treasure', hint: spun ? null : this.spinHint('treasure'), rollOne: (rng) => this.rollChest(source, 1, rng, luck), luck: L, odds: tierOdds('treasure', { luck: L, source, pool, rarityMult: M.chestRarityMult }) }, false,
       (shown) => this.treasureActions(title, sub, source, then, bonus, spun, shown));
   }
 
@@ -2224,8 +2223,8 @@ export class Run {
     _featherUp.set(0, 0.05 + Math.random() * 0.03, 0);
     this.fx.glow.emit(_featherAt, _featherCol.set(LOOK.color('treasure-feather', '#e6f7ff')), 0.014, 0.004, 0.6, 0.8, _featherUp);
   }
-  // a first run's one extra line on its first spin (first-run.js); null once told, or when no spin plays
-  spinHint() { return this.ui.spinOn && !document.body.classList.contains('calm') ? this.firstRun.spinHint() : null; }
+  // a first run's one extra line on its first spin of each kind (first-run.js); null once told, or when no spin plays
+  spinHint(kind) { return this.ui.spinOn && !document.body.classList.contains('calm') ? this.firstRun.spinHint(kind) : null; }
 
   // needs-stat: a treasure offered only once that stat is above 0 (shield treasures need a Shield bar)
   hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsChance || this.mods.chancy) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit)); }   // needs-chance: some effect of yours rolls a chance; needs-crit: some attack of yours can Crit
@@ -2245,7 +2244,6 @@ export class Run {
     if (!next) this.upgradeOnOffer = left.map((u) => u.id);   // the run's first: owed if the page goes before it's taken
     sfx.treasure();
     this.logOffer('upgrade', left);
-    if (document.pointerLockElement) document.exitPointerLock();   // the mouse comes back to click a card with
     this.ui.choose('An Attack upgrade', next ? `Choose how your attack grows for act ${next.id}.` : 'Choose how your attack grows to start the run.', left, (u) => {
       const before = this.S.health;
       this.pickedOffer(u.id);
@@ -2275,7 +2273,6 @@ export class Run {
   // skip-treasure (Price Tag): every Treasure pick has a Skip, and skipping pays (skipTreasurePick)
   offer(title, sub, choices, then = () => this.resume(), spin = null, skip = false, actions = null) {
     const K = this.mods.skipTreasure;
-    if (document.pointerLockElement) document.exitPointerLock();
     sfx.treasure();
     this.logOffer(spin?.kind === 'treasure' ? 'chest' : 'legendary', choices);
     const shown = this.markNew('treasures', choices).map((c) => (c.evolution ? c : { ...c, changes: this.statChanges(c) }));
@@ -2823,13 +2820,14 @@ export class Run {
     const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, next = dead && !hook ? nextAward() : null;   // a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
-    const goal = !this.dev && trackedLook();
+    // Keep one progress row. The first run keeps its attack hint and shows the reward beside Pearls.
+    const goal = dead && !hook && !this.dev && trackedLook();
+    const freeAccessory = hook && !this.dev && hasGift();
     const pull = [
-      ...(goal ? [['Wardrobe', goal]] : !this.dev && hasGift() ? [['Wardrobe', 'Free accessory in Change your look']] : []),
       ...(near ? [near] : []),
       ...(dead && B?.localBest && !best ? [['Your best', B.localBest.score.toLocaleString()]] : []),
       ...(hook ? [['Next run', 'Choose how your attack grows.']] : []),
-      ...(next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
+      ...(goal ? [['Wardrobe', esc(goal)]] : next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
     ];
     // Easy mode offered after a second act 1 death by a player who has never cleared it (easy.js)
     const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));
@@ -2851,13 +2849,13 @@ export class Run {
       this.endView = 'summary';
       last = result;
       const said = !result ? '' : result.posted ? ' <small>· on the leaderboard</small>'
-        : { taken: ' <small>· that name is already in use; choose another</small>', slow: ' <small>· please wait 15 s and try again</small>', lower: ' <small>· not posted: your best on the board is higher</small>', unverified: ' <small>· not posted: this run couldn\'t be checked</small>', readonly: ' <small>· view-only here, not posted</small>' }[result.why] || ' <small>· couldn\'t post, try again</small>';
+        : { taken: '', slow: ' <small>· please wait 15 s and try again</small>', lower: ' <small>· not posted: your best on the board is higher</small>', unverified: ' <small>· not posted: this run couldn\'t be checked</small>', readonly: ' <small>· view-only here, not posted</small>' }[result.why] ?? ' <small>· couldn\'t post, try again</small>';
       // the first time it's shown, its numbers count up (ui.js tally): the score, the Pearls going into your bank, each part
       const n = (v, pre = '', from = 0) => (result ? pre + v.toLocaleString() : counter(v, pre, from)), banked = bank().pearls;
       const firstClear = DW?.pearls ? [['First clear', `+${DW.pearls} <small>· Depth ${DW.from === DW.to ? DW.to : `${DW.from} to ${DW.to}`}</small>`]] : [];   // its own row: on a phone it cut off the Pearls line
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
         ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
-        ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${n(banked, '', Math.max(0, banked - this.pearls))} in all</small>`], ...firstClear]),
+        ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${freeAccessory ? 'Free accessory' : n(banked, '', Math.max(0, banked - this.pearls)) + ' in all'}</small>`], ...firstClear]),
         ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>${one ? ` <small>· ${Math.round(100 * this.topLoss()[2])}% of the Health you lost</small>` : ''}`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss && !one ? [['Hurt most by', `<b>${loss}</b>`]] : []),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
@@ -2871,7 +2869,8 @@ export class Run {
       else if (this.dev) rows.push(['Dev run', '<small>score not on the leaderboard</small>']);
       else if (B && B.status !== 'offline' && !high && !result) { const on = `${B.web ? ' with this jelly type' : ''}${deep ? ' in the Deep End' : ''}`; rows.push(['Leaderboard', B.mineOf(entry.jelly, !!deep)?.score >= shown ? `<small>your best on the board${on} is higher</small>` : `<small>not enough for the top 10${on} this time (#10: ${B.cutoff(entry.jelly, !!deep).toLocaleString()})</small>`]); }
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
-      if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">`]);
+      // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
+      if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
       const buttons = [];
       // a run always starts over from act 1; after a death, starting again is the big button (Enter still submits)
       const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.stage.id > 1) goToAct(1); else if (!this.pickType?.()) { this.start(); this.resume(); } } };
@@ -2903,6 +2902,8 @@ export class Run {
       const settle = dead && this.driedOut.active && !this.driedOut.reduced ? Math.max(0, LOOK.num('death-dry-time', 0.8) - this.driedOut.t) * 1000 : 0;
       this.ui.message(title, result?.why === 'sending' ? 'Sending your score…' : sub, rows, buttons, dead ? 'jf-end jf-end-dead' : 'jf-end', hint, settle);
       dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
+      const box = result?.why === 'taken' && this.ui.modal.querySelector('input[name="player"]');
+      if (box) { box.parentElement.scrollIntoView({ block: 'nearest' }); box.focus({ preventScroll: true }); box.select(); }
     };
     show(null);
     // the game's own site keeps a board for each jelly type: read this run's, and offer Submit score only if it makes that one

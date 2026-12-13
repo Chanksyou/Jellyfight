@@ -207,8 +207,9 @@ body.touch #hud .hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 124px); 
 `;
 
 export class Hud {
-  constructor(plan) {
+  constructor(plan, doorways = []) {
     this.plan = plan; // [[name, [[x, z], ...]], ...] for the rooms in this stage
+    this.doorways = doorways;   // [[x0, z0, x1, z1], ...]: where two of them meet through a wall (stage.doorways)
     bus.on('boss_health', ({ name, hp, maxHp, shielded, shieldText, exposed, tag, banked }) => this.setBoss(name, hp / maxHp, shielded, shieldText, exposed, tag, (banked || 0) / maxHp));
     bus.on('toast', ({ text, ms }) => this.toast(text, ms));   // a system's note (the Encore's)
     bus.on('title_card', ({ title, sub, ms, marquee }) => this.card(title, sub, ms, marquee));   // a fight's title card (the Encore's stages)
@@ -622,9 +623,18 @@ export class Hud {
     const out = this._pt || (this._pt = { x: 0, y: 0, d: 0 });
     const toMap = (x, z) => { const dx = X(x) - px, dz = Z(z) - pz; out.x = R + dx * cs - dz * sn; out.y = R + dx * sn + dz * cs; out.d = Math.hypot(dx, dz); return out; };
     if (!this.planPath) {
-      const path = new Path2D();
+      const path = new Path2D(), floor = new Path2D(), walls = new Path2D(), jambs = new Path2D(), e = 1.5 * u;
       for (const [, poly] of this.plan) { poly.forEach(([x, z], k) => (k ? path.lineTo(X(x), Z(z)) : path.moveTo(X(x), Z(z)))); path.closePath(); }
-      this.planPath = path;
+      // a doorway: its floor across the wall joins the rooms, their outlines open there, and a jamb closes each side
+      floor.addPath(path);
+      walls.rect(-W * 10, -W * 10, W * 20, W * 20);
+      for (const [x0, z0, x1, z1] of this.doorways) {
+        const a = X(x0), b = Z(z0), w = X(x1) - a, h = Z(z1) - b, across = w < h;   // the short side crosses the wall
+        floor.rect(a, b, w, h);
+        if (across) { walls.rect(a - e, b, w + 2 * e, h); jambs.moveTo(a, b); jambs.lineTo(a + w, b); jambs.moveTo(a, b + h); jambs.lineTo(a + w, b + h); }
+        else { walls.rect(a, b - e, w, h + 2 * e); jambs.moveTo(a, b); jambs.lineTo(a, b + h); jambs.moveTo(a + w, b); jambs.lineTo(a + w, b + h); }
+      }
+      this.planPath = path; this.planFloor = floor; this.planWalls = walls; this.planJambs = jambs;
     }
 
     // the glass: dark water, the rooms' outlines on it, a light rim and a sheen across the top
@@ -634,8 +644,9 @@ export class Hud {
     g.globalAlpha = 0.62; g.fillStyle = C.deep; g.fill();
     g.clip();
     g.translate(R, R); g.rotate(turn); g.translate(-px, -pz);
-    g.globalAlpha = 0.1; g.fillStyle = C.ink; g.fill(this.planPath);
-    g.globalAlpha = 0.75; g.lineWidth = 1.5 * u; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke(this.planPath);
+    g.globalAlpha = 0.1; g.fillStyle = C.ink; g.fill(this.planFloor);
+    g.globalAlpha = 0.75; g.lineWidth = 1.5 * u; g.lineJoin = 'round'; g.lineCap = 'square'; g.strokeStyle = C.ink; g.stroke(this.planJambs);
+    g.clip(this.planWalls, 'evenodd'); g.stroke(this.planPath);   // (everywhere but the doorways)
     g.restore();
     g.strokeStyle = C.ink;
     g.globalAlpha = 0.6; g.lineWidth = 2 * u; g.beginPath(); g.arc(R, R, R - 2 * u, 0, TAU); g.stroke();

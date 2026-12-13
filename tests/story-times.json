@@ -1291,7 +1291,7 @@
 "spin/calm-only-fades":0.2,
 "spin/cards-follow-the-spin":0.3,
 "spin/does-not-move-the-roll":3,
-"spin/first-run-says-how-to-stop":0.4,
+"spin/first-run-explains-each-spin":0.8,
 "spin/four-reels-with-notebook":0.2,
 "spin/luck-panel-matches-the-roll":13.6,
 "spin/no-treasure-left-no-upgrade":0.1,
