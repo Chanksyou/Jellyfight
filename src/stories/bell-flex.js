@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { SPECIES, buildCharacter } from '../character.js';
 import { bellFlex, freezeBell } from '../bell-flex.js';
 import { freezeArm } from '../arms.js';
+import { advanceStroke, holdOf, strokeRate } from '../swim.js';
 import { ok, story } from './kit.js';
 
 story('motion/rim-leads-crown', {
@@ -98,5 +99,22 @@ story('motion/bell-light-follows-the-bend', {
     const v = shader.vertexShader, normal = v.indexOf('objectNormal.y ='), vertex = v.indexOf('bellSection(transformed.y)');
     c.dispose();
     return ok(peak > 0.99 && !u.x && !u.y && normal > 0 && normal < v.indexOf('#include <defaultnormal_vertex>') && vertex > normal, { peak, normal, vertex });
+  },
+});
+
+story('motion/stroke-stays-forward', {
+  about: 'Accelerating out of idle never rewinds the drawn stroke, including the delayed rim crossing its own wrap.',
+  setup() {},
+  play() {
+    for (const fps of [30, 60, 120]) for (let i = 0; i < 1000; i++) {
+      const clock = { p: 0, at: 0 };
+      for (let frame = 0; frame <= fps / 2; frame++) {
+        const p = (i / 1000 + frame * strokeRate(1) / fps) % 1;
+        const before = clock.at, wrap = p < clock.p;
+        const at = advanceStroke(clock, p, holdOf(Math.exp(-15 * frame / fps)));
+        if (!(at >= 0 && at <= 1 && (wrap ? at < 0.11 : at >= before))) return ok(false, { fps, i, frame, before, at });
+      }
+    }
+    return ok(true, {});
   },
 });

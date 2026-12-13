@@ -49,6 +49,14 @@ export const thrustPeak = () => shape().peak;
 // cycle that is held, the phase to play the stroke at, and how far the held jelly has sunk.
 export function holdOf(idle) { return knobs().hold * idle; }
 export function strokeAt(p, hold) { return hold > 0 ? Math.min(1, p / (1 - hold)) : p; }
+// Speeding up shortens the idle hold. Don't rewind the stroke already drawn:
+// at minimum, cover the remaining distance evenly up to this clock's own wrap.
+export function advanceStroke(clock, p, hold) {
+  const target = strokeAt(p, hold);
+  const floor = p > clock.p ? clock.at + (1 - clock.at) * (p - clock.p) / (1 - clock.p) : p === clock.p ? clock.at : 0;
+  clock.p = p;
+  return clock.at = Math.max(target, floor);
+}
 export function sinkOf(p, hold) {
   if (hold <= 0) return 0;
   const u = p > 1 - hold ? (p - 1 + hold) / hold : p < 0.15 ? 1 - p / 0.15 : 0;   // sinks through the hold, rises as the next pulse starts

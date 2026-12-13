@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TentacleRig } from './tentacles.js';
 import { ArmRig, depth } from './arms.js';
-import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from './swim.js';
+import { squeeze, thrust, thrustPeak, holdOf, advanceStroke, sinkOf, spring } from './swim.js';
 import { bellFlex, flexWeights, FLEXK, patchBell, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
@@ -1677,6 +1677,7 @@ export function buildCharacter(look, heightMeters) {
   // long a page has been open (and when the jelly last blinked) can't change what the night rolls
   const blinkDice = rng(hash(look.body + 'blink'));
   let t = 0, phase = 0, impact = 0, impactV = 0, blinkIn = 1 + blinkDice() * 2;
+  const crownClock = { p: 0, at: 0 }, rimClock = { p: 0, at: 0 };
   let kick = 0, idleSwim = 0, surge = 0;
   let winceT = 0, joyT = 0, dryK = 0, lowHp = 0, heatK = 0;
   // body weight: lean (pitch) and roll are springs chasing a goal that speed sets, and every change
@@ -1699,6 +1700,7 @@ export function buildCharacter(look, heightMeters) {
   // s.rest (see restPose): the pose with every clock, spring and input at zero
   function update(dt, s) {
     if (s.rest) {
+      crownClock.p = crownClock.at = rimClock.p = rimClock.at = 0;
       t = phase = kick = impact = impactV = idleSwim = surge = 0;
       winceT = joyT = lowHp = heatK = 0;
       pitch.x = pitch.v = roll.x = roll.v = recoilX.x = recoilX.v = recoilZ.x = recoilZ.v = 0; haveV = false;
@@ -1721,13 +1723,13 @@ export function buildCharacter(look, heightMeters) {
       kick = Math.max(0, kick - dt * 3);
       // power stroke: the bell squeezes narrow and tall; glide: it relaxes open, wide and flat
       // when it's still the stroke is quicker and the rest of the cycle a hold (swim.js)
-      const hold = s.rest ? 0 : holdOf(1 - move), stroke = strokeAt(swim, hold);
+      const hold = s.rest ? 0 : holdOf(1 - move), stroke = advanceStroke(crownClock, swim, hold);
       contract = s.rest ? 0 : contractAt(stroke, move);
       // (bell-flex.js bends the bell itself, crown first, the rim a moment behind)
       const wk = !s.rest && winceT > 0 ? Math.min(1, winceT / GLOW.wince) : 0;
       const sh = wk ? Math.sin(wk * Math.PI * 3) * wk * GLOW.winceShudder : 0;
       flex.value.x = contract + sh * 0.5;
-      flex.value.y = (s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move)) + sh;
+      flex.value.y = (s.rest ? 0 : contractAt(advanceStroke(rimClock, (swim + 1 - RIM_LAG) % 1, hold), move)) + sh;
       bell.position.y = BELL_Y + 0.05 * Math.max(0, contract);
       bellFlex(0, flex.value, flexAt);   // the rim: where the tentacles hang from
       rimAt.k = flexAt.k; rimAt.dy = flexAt.dy + bell.position.y - BELL_Y;
