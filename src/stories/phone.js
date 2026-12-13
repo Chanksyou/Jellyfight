@@ -384,12 +384,13 @@ phone('book-close-is-in-view-and-sections-are-tabs', {
 });
 
 phone('change-your-look-uses-kit-buttons', {
-  about: 'Change your look is headed "Change your look", its Surprise me and Let\'s go! are kit buttons, and every option chip is a kit chip at least 44 px tall.',
+  about: 'Change your look is headed "Change your look", its Mix and Save look are kit buttons, and every option chip is a kit chip at least 44 px tall.',
   setup() { fresh({ elites: false }); },
   play() {
     const over = document.getElementById('g-over');
     over.hidden = false;
     over.querySelector('[data-act="creator"]').click(); step(2);
+    document.querySelector('#creator [data-tab=Hats]').click();
     const panel = document.querySelector('#creator'), chips = [...panel.querySelectorAll('.chips button')];
     const m = { heading: panel.querySelector('h2').textContent, chips: chips.length, short: chips.filter((c) => c.getBoundingClientRect().height < 43.5).length, kit: !!panel.querySelector('footer .ui-btn--primary[data-act="done"]') && !!panel.querySelector('footer .ui-btn[data-act="random"]') && chips.every((c) => c.classList.contains('ui-chip')) };
     panel.querySelector('[data-act="done"]').click(); over.hidden = true; step(2);

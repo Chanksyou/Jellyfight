@@ -1,0 +1,1 @@
+adds a five-tab wardrobe with illustrated choices, palettes, saved looks, menu personalities and a first-run gift. Try and track cosmetics, mix or undo changes and see your jelly from behind. Existing owners get Pearls back for the new free starter choices.

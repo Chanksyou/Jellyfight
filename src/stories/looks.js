@@ -177,3 +177,57 @@ for (const phone of [true, false]) story(`${phone ? 'phone/' : 'look/'}jelly-dra
     return ok(want > 1 && Math.abs(root.scale.x - want) < 1e-6 && Math.abs(drawn - want) < 1e-6 && tall > 0 && same, { scale: root.scale.x, drawn, tall, hit });
   },
 });
+
+story('look/wardrobe-draft-and-gift', {
+  about: 'Try looks safely, pin a species, keep a name, save a slot and claim one gift. Cancel reverts only the draft.',
+  setup() {},
+  async play() {
+    const { bank, FEATS_KEY, PEARLS_KEY, claim, GOAL } = await import('../cosmetics.js');
+    const keys = [FEATS_KEY,PEARLS_KEY,GOAL,'jellyrun.outfit.0','jellyrun.look.v2','jf.wardrobeCounts'];
+    const was = keys.map(k=>localStorage.getItem(k));
+    const over = document.querySelector('#g-over'), hidden = over.hidden, panel = document.querySelector('#creator');
+    const tap = s => panel.querySelector(s).click(), act = a => tap('[data-act="'+a+'"]');
+    const tab = t => tap('[data-tab="'+t+'"]');
+    const avatar = () => window.player.avatar.look;
+    const info = {};
+    try {
+      localStorage.setItem(FEATS_KEY,JSON.stringify({runs:1}));
+      localStorage.setItem(PEARLS_KEY,JSON.stringify({pearls:0,bought:['pattern:rings']}));
+      localStorage.removeItem('jellyrun.outfit.0');
+      const original = JSON.stringify(avatar());
+      over.hidden=false; over.querySelector('[data-act=creator]').click();
+      act('gift');
+      info.gift = bank().pearls===100 && !claim('eyes:googly') && avatar().top==='paperboat';
+      const input = panel.querySelector('input[type=text]'), model = window.player.avatar;
+      input.value='Jellina'; input.dispatchEvent(new Event('input',{bubbles:true}));
+      info.name = model===window.player.avatar && avatar().name==='Jellina';
+      act('start'); act('store'); tab('Body'); act('lock'); act('random');
+      info.pinned = avatar().body==='moon' && avatar().name==='Jellina';
+      tab('Face'); tap('[data-v=angry]'); act('undo');
+      info.undo = avatar().eyes!=='angry'; act('redo'); info.redo = avatar().eyes==='angry';
+      tab('Looks'); act('load'); info.slot=avatar().eyes==='big' && avatar().name==='Jellina';
+      tap('[data-v=headset]'); act('track'); tap('[data-v=sassy]');
+      info.safe=avatar().top==='sprout' && avatar().mood==='sassy' && localStorage.getItem(GOAL)==='top:headset';
+      act('view'); act('view'); act('cancel');
+      info.cancel = JSON.stringify(avatar())===original && bank().bought.includes('gift:top:paperboat');
+      return ok(Object.values(info).every(Boolean), info);
+    } finally {
+      if (!panel.hidden) act('cancel');
+      over.hidden=hidden;
+      keys.forEach((k,i)=>was[i]===null?localStorage.removeItem(k):localStorage.setItem(k,was[i]));
+    }
+  },
+});
+
+story('look/finish-render-budget', {
+  about: 'Finishes reuse the existing bell meshes, vertex count and materials, without adding lights or passes.',
+  setup() {},
+  play() {
+    const stats = OPTIONS.finish.map(([id])=>{
+      const c = build({finish:id}), budget = [0,0,0];
+      c.root.traverse(o=>{ if (o.isMesh) { budget[0]++; budget[1]+=o.geometry.attributes.position.count; } if (o.isLight) budget[2]++; });
+      c.dispose(); return budget.join('/');
+    });
+    return ok(new Set(stats).size===1,stats);
+  },
+});

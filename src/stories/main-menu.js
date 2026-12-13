@@ -168,7 +168,7 @@ const customizeWater = {
     let calm = false;
     stub(menu, 'calm', () => calm);
     menu.restore(); const mask = menu.camera.layers.mask;
-    const open = () => { over.hidden = false; over.querySelector('[data-act="creator"]').click(); step(1); };
+    const open = () => { over.hidden = false; over.querySelector('[data-act="creator"]').click(); document.querySelector('#creator [data-tab=Body]').click(); step(1); };
     try {
       menu.show(); over.hidden = false; step(1);
       const water = menu.water, time = water.material.uniforms.time.value;

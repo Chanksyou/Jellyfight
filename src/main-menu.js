@@ -1,4 +1,5 @@
 // The title screen borrows the player's real avatar. No duplicate model or gameplay motion.
+import { hasGift, trackedLook } from './cosmetics.js';
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { isNewPlayer } from './first-run.js';
@@ -173,12 +174,23 @@ export class MainMenu {
     this.hero.disabled = false;
     this.overlay.querySelector('h1').innerHTML = 'Jelly <span>Run</span>';
     this.refreshGreeting();
+    this.refreshWardrobe();
   }
 
   // A returning player is greeted over their jelly by the name on their leaderboard
   // entry: the name they last submitted is kept in this browser, and the board's own
   // row for them is the backup (on the claude.ai home their board entry can outlive
   // this browser's storage). 'Guest' and no name at all get no greeting.
+  refreshWardrobe() {
+    const tile = this.overlay.querySelector('[data-act="creator"]');
+    if (!tile) return;
+    const line = trackedLook() || (hasGift() ? 'Free first run accessory' : '');
+    tile.toggleAttribute('data-reward', !!line);
+    tile.title = line;
+    const name = this.player.avatar?.look?.name;
+    this.hero.setAttribute('aria-label', name && name !== 'Jelly' ? 'Poke ' + name : 'Poke your jellyfish');
+  }
+
   refreshGreeting() {
     let name = '';
     try { name = localStorage.getItem('jellyrun.name') || ''; } catch {}
@@ -252,7 +264,8 @@ export class MainMenu {
     if (customizing) {
       if (this.root) this.restore();
       this.float(true);
-      this.water?.update(dt, this.player.avatar.root, this.calm());
+      if (this.previewRoom) this.water?.hide();
+      else this.water?.update(dt, this.player.avatar.root, this.calm());
       return;
     }
     if (this.launching) {
@@ -298,6 +311,19 @@ export class MainMenu {
     root.rotation.copy(this.baseRotation);
     root.rotation.y += (calm ? 0 : Math.sin(this.time * 0.7) * 0.12);
     root.rotation.z += calm ? 0 : Math.sin(this.time * 1.1) * 0.035 + poke * 0.5;
+    if (!calm) {
+      // One slow gesture per cycle. restore() clears every menu transform before play.
+      const t = this.time, wave = Math.pow(Math.max(0,Math.sin(t * 0.74)),4);
+      switch (this.player.avatar.look?.mood) {
+        case 'curious': root.rotation.z += 0.22 * wave; break;
+        case 'sleepy': root.position.y -= 0.1 * h * wave; break;
+        case 'sassy': root.rotation.z -= 0.13; root.rotation.y += 0.26 * wave; break;
+        case 'goofy': root.scale.y *= 1 + wave * Math.sin(5*t) * 0.09; break;
+        case 'shy': root.rotation.y -= wave * 0.58; break;
+        case 'royal': root.position.y += h * 0.09; root.rotation.y += wave * 0.35; break;
+        case 'chaotic': root.rotation.z += wave * 0.27 * Math.cos(t*3); break;
+      }
+    }
     const w = innerWidth, ht = innerHeight, wide = w > ht;
     const p = this.player.position;
     const yaw = this.player.facing + LOOK.num('menu-camera-yaw', 0.22);

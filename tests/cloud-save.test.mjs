@@ -107,3 +107,14 @@ test('the Worker refuses bad codes, saves it does not keep, and quick guessing',
   assert.equal((await call({ code, save: { 'jellyrun.name': 'a' }, rev: 0 })).status, 200);
   assert.equal((await call({ code, save: { 'jellyrun.name': 'b' }, rev: 1 })).status, 429, 'one write per code every 5 s');
 });
+
+test('free starter refunds are counted once before merging and jelly histories stay bounded', () => {
+  const key = 'jellyrun.pearls', log = 'jellyrun.jellyHistory';
+  const one = { [key]: JSON.stringify({pearls:100,bought:['pattern:rings']}), [log]:JSON.stringify([{name:'Mochi',runs:1}]) };
+  const two = { [key]: JSON.stringify({pearls:200,bought:[]}), [log]:JSON.stringify([{name:'Mochi',runs:2}]) };
+  const saved = mergeSaves(one,two);
+  assert.equal(JSON.parse(saved[key]).pearls,200);
+  assert.deepEqual(JSON.parse(saved[log]),[{name:'Mochi',runs:2}]);
+  assert.equal(JSON.parse(mergeSaves(saved,one)[key]).pearls,200);
+  assert.equal(JSON.parse(mergeSaves(two,one)[key]).pearls,200);
+});

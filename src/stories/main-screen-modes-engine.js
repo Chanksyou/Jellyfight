@@ -685,14 +685,14 @@ story('modes/cosmetics-framework', {
       localStorage.setItem(FEATS_KEY, JSON.stringify(zero));
       const over = document.querySelector('#g-over');
       over.hidden = false;
-      document.querySelector('#g-over [data-act="creator"]').click(); step(30);
+      document.querySelector('#g-over [data-act="creator"]').click(); document.querySelector('#creator [data-tab=Hats]').click(); step(30);
       const crown = document.querySelector('#creator [data-k="top"][data-v="goldcrown"]');
       const bow = document.querySelector('#creator [data-k="top"][data-v="bow"]');
       crown?.click();
       const note = document.querySelector('#creator .need[data-for="top"]')?.textContent || '';
       const wearing = run.playerLook().top;
       creatorOk = !!crown && crown.classList.contains('locked') && crown.querySelectorAll('svg').length === 2   // the star (earned) and the lock
-        && /^Golden crown · Earned: win a run$/.test(note.trim()) && wearing !== 'goldcrown' && !!bow && !bow.classList.contains('locked');
+        && /^Golden crown · Earned: win a runTrack$/.test(note.trim()) && wearing !== 'goldcrown' && !!bow && !bow.classList.contains('locked');
       info.note = note;
       dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
       over.hidden = true;
@@ -726,7 +726,7 @@ story('modes/try-on-locked-cosmetics', {
       localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 0, wins: 0, kills: 0, elites: 0 }));
       localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 0, bought: [] }));
       const over = document.querySelector('#g-over');
-      const open = () => { over.hidden = false; document.querySelector('#g-over [data-act="creator"]').click(); step(2); };
+      const open = () => { over.hidden = false; document.querySelector('#g-over [data-act="creator"]').click(); document.querySelector('#creator [data-tab=Hats]').click(); step(2); };
       const chip = (k, v) => document.querySelector(`#creator [data-k="${k}"][data-v="${v}"]`);
       const note = () => document.querySelector('#creator .need[data-for="top"]').textContent;
       const hint = () => document.querySelector('.cr-hint').textContent;
@@ -796,7 +796,7 @@ story('modes/pearls-and-the-shop', {
       // the creator: a shop look shows its price, says what you have, offers Buy only when you can, and buying wears it
       const over = document.querySelector('#g-over');
       over.hidden = false;
-      document.querySelector('#g-over [data-act="creator"]').click(); step(30);
+      document.querySelector('#g-over [data-act="creator"]').click(); document.querySelector('#creator [data-tab=Hats]').click(); step(30);
       const chip = (k, v) => document.querySelector(`#creator [data-k="${k}"][data-v="${v}"]`);
       const lamp = chip('top', 'lampshade'), cap = chip('top', 'bottlecap');
       lamp.click();
@@ -1255,7 +1255,7 @@ for (const phone of [false, true]) story((phone ? 'phone/' : 'modes/') + 'cosmet
     try {
       localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 70, bought: [] }));
       over.hidden = false;
-      document.querySelector('#g-over [data-act="creator"]').click(); step(2);
+      document.querySelector('#g-over [data-act="creator"]').click(); document.querySelector('#creator [data-tab=Hats]').click(); step(2);
       const panel = document.querySelector('#creator'), scroll = panel.querySelector('.scroll');
       const chip = (v) => panel.querySelector('[data-k="top"][data-v="' + v + '"]');
       chip('bottlecap').click();

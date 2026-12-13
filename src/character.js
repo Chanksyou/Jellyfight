@@ -124,10 +124,12 @@ export const OPTIONS = {
     ['goldbook', 'Golden book'], ['goldkettle', 'Golden kettle'], ['tiara', 'Diamond tiara'],
     ['crown_nettle', 'Nettle crown'], ['crown_moon', 'Moon crown'], ['crown_lion', 'Mane crown'], ['crown_box', 'Box crown'], ['crown_crystal', 'Crystal crown'], ['crown_egg', 'Yolk crown']],
   pattern: [['none', 'None'], ['rings', 'Rings'], ['stripes', 'Stripes'], ['freckles', 'Freckles'],
-    ['spots', 'Spots'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['zigzag', 'Zigzag'], ['spiral', 'Spiral']],   // drawn on the inner bell in the second color
+    ['spots', 'Spots'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['zigzag', 'Zigzag'], ['spiral', 'Spiral'],
+    ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang']],   // drawn on the inner bell in the second color
   arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
   tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
-  finish: [['glow', 'Glow'], ['gilded', 'Gilded']],
+  finish: [['glow', 'Glow'], ['glass','Glass'], ['pearl','Pearlescent'], ['frost','Frosted'], ['neon','Neon'],
+    ['gummy','Gummy'], ['opal','Opal'], ['obsidian','Obsidian'], ['gilded', 'Gilded']],
 };
 // tops that keep their own colour (the Hat colour row is hidden for them)
 export const OWN_COLOR_TOPS = ['none', 'sprout', 'chef', 'goldcrown', 'laurel', 'goldantlers', 'thimble', 'shell', 'fishbowl', 'coral',
@@ -135,8 +137,15 @@ export const OWN_COLOR_TOPS = ['none', 'sprout', 'chef', 'goldcrown', 'laurel', 
 
 export const SWATCHES = ['#ff6fb5', '#ff5a4e', '#ffa23a', '#ffd23a', '#8ee07a', '#37c6a8', '#4fb3ff', '#6b6bff', '#b77bff', '#f4efe6', '#6b5b4f', '#2a2a33'];
 
+const FINISH = {
+  glass: [0.12, 0.02, 0.25, '#d4ffff', 0.08], pearl: [0.59, 0.23, 0.52, '#ffbaf2', 0.32],
+  frost: [0.65, 0.86, 0, '#dafaff', 0.18], neon: [0.48, 0.1, 0.22, '#170a40', 1.15],
+  gummy: [0.72, 0.12, 0, '#f75984', 0.12], opal: [0.53, 0.38, 0.35, '#86fcca', 0.32],
+  obsidian: [0.78, 0.18, 0.87, '#080316', 0.07],
+};
+export const MOODS = ['chill', 'curious', 'sleepy', 'sassy', 'goofy', 'shy', 'royal', 'chaotic'];
 export const DEFAULT_LOOK = {
-  name: 'Jelly',
+  name: 'Jelly', mood: 'chill',
   body: 'nettle',
   finish: 'glow',
   color: LOOK.color('jelly-color', '#2ff0c4'),     // content/look.css
@@ -163,6 +172,7 @@ export function normalizeLook(look) {
     if (typeof v !== typeof DEFAULT_LOOK[k]) continue;
     out[k] = v;
   }
+  if (!MOODS.includes(out.mood)) out.mood = 'chill';
   out.name = String(out.name).slice(0, 16) || DEFAULT_LOOK.name;
   // every jelly is the same size (a finish and a pattern not in OPTIONS, from an older save, went above)
   out.size = DEFAULT_LOOK.size;
@@ -456,15 +466,15 @@ export function buildCharacter(look, heightMeters) {
     // the bell pattern, in the arm color, glowing through the clear outer bell (the texture wraps
     // round the bell, so a shape near an edge is drawn again on the other side)
     g.fillStyle = css(acc.clone().lerp(new THREE.Color('#ffffff'), 0.25)); g.globalAlpha = 1;
-    if (look.pattern === 'rings') for (const [y, t] of [[0.3, 7], [0.5, 9], [0.7, 11]]) g.fillRect(0, h * y - t / 2, w, t);
-    if (look.pattern === 'stripes') for (let k = 0; k < 12; k++) {
-      const x = (k + 0.5) / 12 * w;
+    if (look.pattern === 'rings') for (const [y, t] of [[0.31, 14], [0.67, 17]]) g.fillRect(0, h * y - t / 2, w, t);
+    if (look.pattern === 'stripes') for (let k = 0; k < 8; k++) {
+      const x = (k + 0.5) / 8 * w;
       g.beginPath(); g.moveTo(x - 2.5, h * 0.06); g.lineTo(x + 2.5, h * 0.06); g.lineTo(x + 8, h * 0.88); g.lineTo(x - 8, h * 0.88); g.fill();
     }
     if (look.pattern === 'freckles') {
       const fr = rng(hash(look.body + 'freckles'));
       for (let k = 0; k < 46; k++) {
-        const x = fr() * w, y = h * (0.12 + fr() * 0.72), r = 3 + fr() * 4;
+        const x = fr() * w, y = h * (0.12 + fr() * 0.43), r = 3 + fr() * 4;
         for (const dx of [-w, 0, w]) { g.beginPath(); g.arc(x + dx, y, r, 0, 7); g.fill(); }
       }
     }
@@ -475,25 +485,67 @@ export function buildCharacter(look, heightMeters) {
         for (const dx of [-w, 0, w]) draw(x + dx, y);
       }
     };
-    if (look.pattern === 'spots') rows(3, 6, (x, y) => { g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); });
-    if (look.pattern === 'hearts') rows(3, 7, (x, y) => {
-      const r = 7; g.beginPath(); g.moveTo(x, y + r);
+    if (look.pattern === 'spots') rows(2, 5, (x, y) => { g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); });
+    if (look.pattern === 'hearts') rows(2, 5, (x, y) => {
+      const r = 14; g.beginPath(); g.moveTo(x, y + r);
       g.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.8, y - r * 1.5, x, y - r * 0.5);
       g.bezierCurveTo(x + r * 0.8, y - r * 1.5, x + r * 1.6, y - r * 0.2, x, y + r); g.fill();
     });
-    if (look.pattern === 'stars') rows(3, 7, (x, y) => {
+    if (look.pattern === 'stars') rows(2, 5, (x, y) => {
       g.beginPath();
-      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.5 : 9; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 15; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
       g.fill();
     });
     if (look.pattern === 'zigzag') {
-      g.strokeStyle = g.fillStyle; g.lineWidth = 5; g.lineJoin = 'round';
-      for (const y of [0.3, 0.55, 0.8]) { g.beginPath(); for (let k = 0; k <= 16; k++) g.lineTo(k / 16 * w, h * y + (k % 2 ? -7 : 7)); g.stroke(); }
+      g.strokeStyle = g.fillStyle; g.lineWidth = 11; g.lineJoin = 'round';
+      for (const y of [0.35, 0.69]) { g.beginPath(); for (let k = 0; k <= 16; k++) g.lineTo(k / 16 * w, h * y + (k % 2 ? -7 : 7)); g.stroke(); }
     }
     if (look.pattern === 'spiral') {
       // stripes that wind round the bell from the crown to the rim
-      g.strokeStyle = g.fillStyle; g.lineWidth = 7;
-      for (let k = 0; k < 4; k++) for (const dx of [-w, 0]) { const x = k / 4 * w + dx; g.beginPath(); g.moveTo(x, h * 0.06); g.lineTo(x + w, h * 0.9); g.stroke(); }
+      g.strokeStyle = g.fillStyle; g.lineWidth = 14;
+      for (let k = 0; k < 2; k++) for (const dx of [-w, 0]) { const x = k / 2 * w + dx; g.beginPath(); g.moveTo(x, h * 0.06); g.lineTo(x + w, h * 0.9); g.stroke(); }
+    }
+    // Bake markings into the existing bell texture. No second layer to animate or draw.
+    const mark = look.pattern;
+    g.strokeStyle = g.fillStyle;
+    if (mark === 'koi' || mark === 'lava' || mark === 'rosette') {
+      const spots = rng(hash(mark));
+      for (let j = 0; j < (mark === 'rosette' ? 24 : 10); j++) {
+        const x = w * spots(), y = h * (0.14 + spots() * 0.68), r = 10 + 16 * spots();
+        g.fillStyle = mark === 'koi' && j % 3 === 0 ? '#fff2c6' : g.strokeStyle;
+        for (const dx of [-w, 0, w]) {
+          g.beginPath(); g.ellipse(x + dx, y, mark === 'rosette' ? 10 : r, mark === 'lava' ? 35 : 13, j, 0, 6.29);
+          if (mark === 'rosette') { g.lineWidth = 5; g.stroke(); } else g.fill();
+        }
+      }
+    }
+    if (mark === 'galaxy') {
+      const sky = rng(hash(mark));
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#080424'); grad.addColorStop(0.55, css(acc)); grad.addColorStop(1, '#210e46');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h * 0.9); g.fillStyle = '#fff';
+      for (let i = 0; i < 72; i++) { const r = i % 7 ? 2 : 6; g.fillRect(sky()*w, sky()*h*0.86, r, r); }
+    }
+    if (mark === 'orca' || mark === 'yin') {
+      g.fillStyle = mark === 'orca' ? '#07122a' : css(base); g.fillRect(0, 0, w, h * 0.9);
+      g.fillStyle = mark === 'orca' ? '#ffffff' : css(acc);
+      for (let i = 0; i < w; i++) g.fillRect(i, 0, 1, h * (0.45 + 0.25 * Math.sin(i * 4 * Math.PI / w)));
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = mark === 'orca' ? '#ffffff' : css(i % 2 ? acc : base);
+        g.beginPath(); g.ellipse(32 + i * 64, i % 2 || mark === 'orca' ? 84 : 42, mark === 'orca' ? 20 : 10, 10, -0.4, 0, 7); g.fill();
+      }
+    }
+    if (mark === 'bone' || mark === 'glass') {
+      g.lineWidth = mark === 'bone' ? 6 : 3;
+      for (let i = 0; i <= 8; i++) {
+        const x = 32*i;
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 112);
+        for (const y of [30, 60, 90]) {
+          g.moveTo(x-16, y-14); g.lineTo(x, y); g.lineTo(x+16, y-14);
+          if (mark === 'glass') { g.lineTo(x,y-30); g.closePath(); g.fillStyle = (i+y/30)%2 ? css(acc) : css(base); g.fill(); }
+        }
+        g.stroke();
+      }
     }
     g.globalAlpha = 1;
   });
@@ -504,6 +556,14 @@ export function buildCharacter(look, heightMeters) {
   const outer = gilded
     ? new THREE.MeshPhysicalMaterial({ color: M.award.color.clone(), metalness: 1, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, emissive: new THREE.Color('#a86c00'), emissiveIntensity: 0.9 })
     : new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: sp.outer, depthWrite: false, emissive: base, emissiveIntensity: 0.25 * glow });
+  // Same shader and geometry on every tier. Only existing material values change.
+  const finish = FINISH[look.finish];
+  if (finish) {
+    const [opacity, roughness, metal, tint, light] = finish;
+    outer.opacity = opacity; outer.roughness = roughness; outer.metalness = metal;
+    outer.color.lerp(new THREE.Color(tint), 0.68);
+    outer.emissive.copy(acc); outer.emissiveIntensity = light;
+  }
   const shell = mesh(lathe(1), outer, bell);
   shell.renderOrder = 2;
   // underside (the subumbrella), seen when it jumps
