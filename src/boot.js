@@ -53,12 +53,22 @@ watchCanvas(canvas);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.002, 200);
+// The picture is sized from the canvas as laid out on screen, not from innerWidth/innerHeight: Chrome on
+// Android going fullscreen from a tab (the Play tap, main.js) can fire its resize while those still hold
+// the size from before, which left the picture squeezed sideways for the whole run. The canvas being
+// resized with no event after it (or a late one) is caught by watching the canvas itself, which then
+// tells everything else that sizes from the window (graphics.js's buffers, the HUD) with a fresh resize.
+const drawn = new THREE.Vector2();
 function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  if (renderer.getSize(drawn).x === w && drawn.y === h && camera.aspect === w / h) return false;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  return true;
 }
 addEventListener('resize', resize);
+new ResizeObserver(() => { if (resize()) dispatchEvent(new Event('resize')); }).observe(canvas);
 resize();
 
 // The loading screen stays up until the game is ready to play, saying what it's doing. Loading

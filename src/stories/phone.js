@@ -437,3 +437,32 @@ phone('picker-and-book-fit-a-short-phone', {
     return ok(out.pickerClear && out.bookInside && out.oneRow, out);
   },
 });
+
+phone('picture-keeps-its-shape-through-a-stale-resize', {
+  about: 'Chrome on Android going fullscreen from a tab can fire its resize while the window still reports the size from before. The picture is sized from the canvas as laid out, so it keeps the screen\'s shape (not squeezed sideways); and a canvas resized with no event at all is caught too, with the graphics buffers following.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { APT, gfx } = G(), c = APT.renderer.domElement, frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+    const shape = () => {
+      const box = c.clientWidth / c.clientHeight, buf = c.width / c.height, cam = APT.camera.aspect;
+      const passes = gfx.composer ? gfx.composer.readBuffer.width / gfx.composer.readBuffer.height : buf;
+      return { box: +box.toFixed(3), buf: +buf.toFixed(3), cam: +cam.toFixed(3), passes: +passes.toFixed(3), good: Math.abs(buf - box) < 0.02 && Math.abs(cam - box) < 0.001 && Math.abs(passes - box) < 0.02 };
+    };
+    // the window reports a smaller, older size (Chrome's bars still counted) when the resize comes
+    const stale = { innerWidth: innerWidth - 80, innerHeight: innerHeight - 100 };
+    const real = {};
+    for (const k in stale) { real[k] = Object.getOwnPropertyDescriptor(window, k); Object.defineProperty(window, k, { value: stale[k], configurable: true }); }
+    dispatchEvent(new Event('resize'));
+    for (const k in stale) Object.defineProperty(window, k, real[k]);
+    await frame();
+    const staleEvent = shape();
+    // the canvas changes size with no window resize at all
+    c.style.height = '70%';
+    await frame(); await frame();
+    const noEvent = shape();
+    c.style.height = '';
+    await frame(); await frame();
+    const back = shape();
+    return ok(staleEvent.good && noEvent.good && noEvent.box > back.box + 0.3 && back.good, { staleEvent, noEvent, back });
+  },
+});
