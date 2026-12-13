@@ -20,15 +20,26 @@ const FLUTTER = LOOK.num('jelly-motion-fringe-flutter', 0.8);   // the fringe's 
 export const RIM_LAG = LOOK.num('jelly-motion-rim-lag', 0.06);   // the rim's stroke behind the crown's, in cycles
 
 const f = (x) => x.toFixed(6);   // (the CPU mirror uses the full numbers: keep enough places that they agree)
-const GLSL = /* glsl */ `{
-  float bfD = clamp(-transformed.y, 0.0, ${f(HANG)});   // how far below the rim (the fringe)
-  float bfS = 1.0 - clamp(transformed.y / bellFlex.z, 0.0, 1.0);
+const GLSL = /* glsl */ `
+vec2 bellSection(float y) {
+  float bfD = clamp(-y, 0.0, ${f(HANG)});   // how far below the rim (the fringe)
+  float bfS = 1.0 - clamp(y / bellFlex.z, 0.0, 1.0);
   float bfC = mix(bellFlex.x, bellFlex.y, bfS);
   float bfW = ${f(CROWN)} * bfS * bfS + ${f(1 - CROWN)} * smoothstep(${f(FLEX - 0.15)}, 1.0, bfS);
   float bfT = clamp((bfS - ${f(FLEX)}) / ${f(1 - FLEX)}, 0.0, 1.0);
-  transformed.xz *= 1.0 - ${f(SQUEEZE)} * bfC * bfW - ${f(CURL)} * max(bfC, 0.0) * bfT * bfT * bfT;
-  transformed.y -= ${f(STRETCH)} * bellFlex.z * bfC * bfW;
-  transformed.xz *= 1.0 + ${f(FLUTTER)} * (bellFlex.x - bellFlex.y) * bfD;
+  float k = 1.0 - ${f(SQUEEZE)} * bfC * bfW - ${f(CURL)} * max(bfC, 0.0) * bfT * bfT * bfT;
+  float drop = -${f(STRETCH)} * bellFlex.z * bfC * bfW;
+  k *= 1.0 + ${f(FLUTTER)} * (bellFlex.x - bellFlex.y) * bfD;
+  return vec2(k, drop);
+}`;
+
+// Inverse transpose of (x*k(y), y+drop(y), z*k(y)), up to a common scale.
+// Sample the same bend as the position so curl and fringe stay in sync.
+const NORMAL = /* glsl */ `{
+  float h = bellFlex.z * 0.001;
+  vec2 slope = (bellSection(position.y + h) - bellSection(position.y - h)) / (2.0 * h);
+  objectNormal.y = objectNormal.y * bellSection(position.y).x - slope.x * dot(position.xz, objectNormal.xz);
+  objectNormal.xz *= 1.0 + slope.y;
 }`;
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -57,8 +68,9 @@ const owner = new WeakMap(), still = { value: { x: 0, y: 0, z: 1 } };
 function onBeforeCompile(shader) {
   shader.uniforms.bellFlex = owner.get(this) || still;   // (a copy of a patched material keeps the rest shape)
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform vec3 bellFlex;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GLSL);
+    .replace('#include <common>', '#include <common>\nuniform vec3 bellFlex;\n' + GLSL)
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + NORMAL)
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 section = bellSection(transformed.y); transformed.xz *= section.x; transformed.y += section.y;');
 }
 const cacheKey = () => 'bell-flex';
 

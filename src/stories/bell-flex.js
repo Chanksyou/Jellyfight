@@ -82,3 +82,21 @@ story('motion/frozen-copy-keeps-its-bend', {
     return ok(Math.abs(moved - before) > 0.02 && Math.abs(kept.x - c.bend.x) > 0.01 && armOk, { before, moved, kept: kept.toArray(), armMoved, armKept: armKept.toArray() });
   },
 });
+
+story('motion/bell-light-follows-the-bend', {
+  about: 'The glossy shell uses the live bend for both its normal and its position, including after a return to rest.',
+  setup() {},
+  play() {
+    const c = buildCharacter({ body: 'moon' }, 1);
+    let shell;
+    c.root.traverse(o => { if (o.material?.isMeshPhysicalMaterial && o.material.customProgramCacheKey() === 'bell-flex') shell = o.material; });
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader };
+    shell.onBeforeCompile(shader);
+    c.update(1 / 60, { speed: 1, walkSpeed: 1, grounded: true, swim: 0.21 });
+    const u = shader.uniforms.bellFlex.value, peak = u.y;
+    c.restPose();
+    const v = shader.vertexShader, normal = v.indexOf('objectNormal.y ='), vertex = v.indexOf('bellSection(transformed.y)');
+    c.dispose();
+    return ok(peak > 0.99 && !u.x && !u.y && normal > 0 && normal < v.indexOf('#include <defaultnormal_vertex>') && vertex > normal, { peak, normal, vertex });
+  },
+});
