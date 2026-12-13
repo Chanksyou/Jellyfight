@@ -163,6 +163,48 @@ story('ui/illustrated-feedback', {
   },
 });
 
+story('ui/stack-bumps-on-landing', {
+  about: 'A second copy keeps the original icon visible and waits for the flight before bumping the count.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { run } = G(), h = run.hud, t = TREASURES.find((x) => x.stack > 1);
+    h.setItems([t]);
+    const flight = run.treasureSlot(t);
+    h.setItems([{ ...t, count: 2 }]);
+    await Promise.resolve();
+    const tile = h.$('.items span'), count = tile.querySelector('sub');
+    const held = tile.classList.contains('jf-landing') && getComputedStyle(tile).opacity === '1' && getComputedStyle(count).animationName === 'none';
+    flight?.done();
+    const landed = !tile.classList.contains('jf-landing') && count.classList.contains('bump');
+    return ok(held && landed, { held, landed });
+  },
+});
+
+story('ui/reward-frames-and-pulse', {
+  about: 'Legendary Treasures and Evolutions keep distinct frames on cards and in the HUD. Only firing, with motion on, pulses a timed icon.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), h = run.hud, old = juice.calm;
+    const items = [TREASURES.find((t) => t.rarity === 'legendary'), EVOLUTIONS[0], TREASURES.find((t) => t.rarity !== 'legendary')];
+    const framed = (nodes) => nodes.length === 3 && nodes[0].matches('.ui-legendary') && nodes[1].matches('.ui-evolution') && !nodes[2].matches('.ui-legendary, .ui-evolution');
+    try {
+      run.ui.choose('Treasure', '', items.map((t) => ({ ...t, tier: { name: t.rarity === 'legendary' ? 'Legendary' : 'Rare' } })), () => {});
+      const cards = framed(run.ui.modal.querySelectorAll('.ui-card-icon'));
+      h.setItems(items);
+      const row = h.$('.items').children, hud = framed(row), tile = row[0];
+      const cd = (left) => h.setCooldowns({ [items[0].id]: { left } });
+      const pulses = () => tile.getAnimations().filter((a) => !a.animationName);
+      juice.calm = true;
+      cd(0); cd(1);
+      const still = !pulses().length;
+      juice.calm = false;
+      cd(0); cd(1); cd(.98);
+      const fired = pulses().length === (h.reduced.matches ? 0 : 1);
+      return ok(cards && hud && still && fired, { cards, hud, still, fired });
+    } finally { juice.calm = old; run.ui.close(); }
+  },
+});
+
 story('ui/icon-coverage', {
   about: 'All active entries get distinct illustrations in both sizes, including both Big Finishes. Unknown IDs fall back to text.',
   setup() { fresh({ elites: false }); },

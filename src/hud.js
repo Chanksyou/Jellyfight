@@ -3,7 +3,7 @@
 import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
-import { art, icon } from './icons.js';
+import { art, icon, rewardFrame } from './icons.js';
 
 // Colours, type and spacing are the UI kit's (--ui-* in content/look.css, src/ui-kit.css: .ui-bar, .ui-toast).
 // Text over the floor wears --hud-outline, so it reads on wood, tile and rug alike.
@@ -110,14 +110,15 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 #hud .items span.timed:not(.wait) { border-color: var(--ui-mint); box-shadow: 0 0 10px var(--ui-mint); }
 #hud .items span.timed.spent b { filter: grayscale(1) brightness(.5); }
 #hud .items span.timed.spent { border-color: var(--ui-line); box-shadow: none; }
-/* a Treasure arriving or going off pops in (the arrive curve overshoots to about 1.06) and flashes a pre-painted glow;
-   taken again, only its count bumps */
+#hud .items span.ui-legendary:not(.spent) { border-color: var(--ui-gold); border-radius: 50%; }
+#hud .items span.ui-evolution:not(.spent) { border-color: var(--ui-mint); border-radius: 45% 16%; }
+/* Hold the arrival until the flying icon lands. A stack only lifts the count. */
 #hud .items span::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px var(--ui-ink), 0 0 16px var(--ui-mint); }
-#hud .items span.pop { animation: jf-pop var(--ui-mid) var(--ui-ease-arrive); }
-#hud .items span.pop::before { animation: jf-glow var(--ui-slow) ease-out; }
-#hud .items sub.bump { animation: jf-bump var(--ui-mid) var(--ui-ease-arrive); }
-@keyframes jf-pop { from { transform: scale(.6); } to { transform: scale(1); } }
-@keyframes jf-bump { from { transform: scale(1.5); } to { transform: scale(1); } }
+#hud .items span.pop:where(:not(.jf-landing)) { animation: jf-pop var(--ui-mid) var(--ui-ease-settle); }
+#hud .items span.pop:where(:not(.jf-landing))::before { animation: jf-glow var(--ui-slow) ease-out; }
+#hud .items :where(span:not(.jf-landing)) sub.bump { animation: jf-bump var(--ui-mid) var(--ui-ease-arrive); }
+@keyframes jf-pop { from { transform: scale(.72, .86); } 45% { transform: scale(1.1, .94); } 72% { transform: scale(.98, 1.06); } }
+@keyframes jf-bump { from { transform: translateY(-3px) scale(1.28); } to { transform: none; } }
 @keyframes jf-glow { from { opacity: 1; } to { opacity: 0; } }
 /* top centre: how long until the boss, and the night's time and boss under it */
 #hud .tc { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translateX(-50%); text-align: center; white-space: nowrap; text-shadow: var(--hud-outline); }
@@ -170,10 +171,10 @@ body.calm #hud .card.on b { animation: none; }
 @keyframes jf-ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
 /* reduced motion: nothing scales or turns; the toast fades (its transition), a Treasure going off and the combo glow instead */
 body.calm #hud .toast.stamp.on, body.calm #hud .lvl.ding { animation: none; }
-body.calm #hud :is(.items span.pop, .items sub.bump, .combo.punch b) { animation: none; }
+body.calm #hud .items span.pop::before, body.calm #hud :is(.items span.pop, .items sub.bump, .combo.punch b) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #hud .toast.stamp.on, #hud .lvl.ding, #hud .combo.punch b, #hud .card.on b { animation: none; }
-  #hud :is(.items span.pop, .items sub.bump) { animation: none; }
+  #hud .items span.pop::before, #hud :is(.items span.pop, .items sub.bump) { animation: none; }
 }
 #hud .hurt { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px #ff6a20; opacity: 0; transition: opacity var(--ui-slow); }
 #hud .hurt.on { opacity: .5; transition: none; }
@@ -462,7 +463,7 @@ export class Hud {
   // A Treasure new to the row pops in; one taken again bumps its count (not the first fill of a row)
   setItems(items) {
     const before = this.cache.items;
-    this.set('items', '.items', () => items.map((t) => `<span data-id="${t.id}" title="${t.name}: ${t.text}"><b>${art(t.evolution ? 'evolutions' : 'treasures', t.id, t.icon, true)}${t.count > 1 ? `<sub>×${t.count}</sub>` : ''}</b></span>`).join(''));
+    this.set('items', '.items', () => items.map((t) => `<span class="${rewardFrame(t)}" data-id="${t.id}" title="${t.name}: ${t.text}"><b>${art(t.evolution ? 'evolutions' : 'treasures', t.id, t.icon, true)}${t.count > 1 ? `<sub>×${t.count}</sub>` : ''}</b></span>`).join(''));
     if (this.cache.items === before) return;
     this.cd = {};     // new spans: draw every face again
     const was = this.itemCounts, now = this.itemCounts = {};
@@ -487,7 +488,10 @@ export class Hud {
       el.classList.toggle('wait', left > 0 && !spent);
       el.classList.toggle('spent', spent);
       el.style.setProperty('--cd', c ? String(left) : '0');
-      if (prev && prev.left >= 0 && prev.left < 0.15 && left > 0.85 && !spent) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }   // it just went off
+      // Pulse when it fires without forcing layout to restart the arrival animation.
+      if (prev && prev.left >= 0 && prev.left < 0.15 && left > 0.85 && !spent && !juice.calm && !this.reduced.matches) {
+        el.animate({ transform: ['scale(1)', 'scale(1.13)', 'scale(1)'] }, { duration: this.ui.mid, easing: this.ui.settle });
+      }
       was[id] = { left, spent };
     }
   }

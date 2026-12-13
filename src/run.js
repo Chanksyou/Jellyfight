@@ -2359,18 +2359,18 @@ export class Run {
     const row = this.hud.$('.items'), at = row.querySelector(`[data-id="${t.id}"]`), box = row.getBoundingClientRect(), last = row.lastElementChild?.getBoundingClientRect();
     const size = last?.width || at?.getBoundingClientRect().width || (innerHeight < 500 ? 28 : 34), gap = parseFloat(getComputedStyle(row).columnGap) || 5;   // (an empty row: the phone's slot size or the desktop's)
     if (!box.width || this.hud.el.hidden) return null;
-    let to = at?.getBoundingClientRect(), hide = null;
+    let to = at?.getBoundingClientRect();
     if (!to) {
       const x = last ? last.right + gap : box.left, wrap = last && x + size > box.right + 1;
       to = new DOMRect(wrap ? box.left : x, wrap ? last.bottom + gap : last ? last.top : box.top, size, size);
-      // its slot is drawn by the HUD a moment from now: hold it empty (ui.js .jf-landing) from the frame it appears
-      hide = new MutationObserver(() => { const el = row.querySelector(`[data-id="${t.id}"]`); if (el) { el.classList.add('jf-landing'); hide.disconnect(); } });
-      hide.observe(row, { childList: true });
     }
+    // Keep an existing item visible. Only its count bump waits for the flight.
+    const slot = () => row.querySelector(`[data-id="${t.id}"]`);
+    const hold = new MutationObserver(() => slot()?.classList.add('jf-landing'));
+    hold.observe(row, { childList: true });
     const land = () => {
-      hide?.disconnect();
-      const el = row.querySelector(`[data-id="${t.id}"]`);
-      if (el) { el.classList.remove('jf-landing', 'pop'); void el.offsetWidth; el.classList.add('pop'); }   // the HUD's pop (hud.js) as it arrives
+      hold.disconnect();
+      slot()?.classList.remove('jf-landing');
     };
     return { to, done: land };
   }
