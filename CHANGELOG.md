@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1006 gives the Vacuum, the Clog and the Great White One each their own recorded fight music (AI-generated loops at 112, 112 and 124 BPM); the old synthesized fight song plays only while a loop loads.
+
 v1005 XP still on the floor when the night ends (time's up, or act 4's stage door) is now lost instead of flying to you. The Lint Roller still gathers it, with its bonus.
 
 v1004 closes two places the jelly could hide where the camera couldn't follow: the gap under the kitchen cabinets (acts 1 and 4), where a cabinet front filled the screen and no bug could reach you, and the space under the act 3 bed, where the view was a brown blur.
