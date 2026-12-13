@@ -31,7 +31,7 @@ story('treasures/red-envelope', {
     run.onKill({ targetId: null, pos: near(-0.2, 0.1, 0.02), r: 0.03, xp: 0, elite: true });
     const bug = +(luck() - l0).toFixed(3);
     step(70);
-    const landed = gadgets.luck.envelopes.every((m) => !m.visible), shown = nums.filter((a) => a[1] === '+8 🍀').length;
+    const landed = gadgets.luck.envelopes.every((m) => !m.visible), shown = nums.filter((a) => a[1] === '+8' && a[4]?.stat === 'luck').length;
     const lines = bagLines('redEnvelope');
     return ok(plain === 0 && high === 8 && bug === 16 && flying && rose > 0.05 && landed && shown === 2 && flick.length >= 2 && bell.length >= 2
       && lines.some((t) => /next Elite/.test(t)) && !!mistake('grow-on-kills "luck" 4 look="fog"'), { plain, high, bug, flying, rose: +rose.toFixed(3), landed, shown, flicks: flick.length, bells: bell.length, lines });

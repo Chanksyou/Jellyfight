@@ -98,7 +98,7 @@ story('book/finds-are-recorded', {
       run.offer('Pick', '', [t]);
       const newBadge = !!modal().querySelector('.jf-card .jf-new');
       pick();
-      const recorded = isFound('treasures', 'lemon') && run.newFinds.some((n) => n.includes(t.name));
+      const recorded = isFound('treasures', 'lemon') && run.newFinds.some((n) => n.kind === 'treasures' && n.id === t.id && n.label === t.name);
       run.offer('Pick', '', [t]);
       const notNewAgain = !modal().querySelector('.jf-card .jf-new');
       pick();
@@ -113,11 +113,13 @@ story('book/finds-are-recorded', {
       const unfound = modal().querySelectorAll('.jf-book-grid button:disabled').length > 50;
       modal().querySelector('[data-back]').click();
       const closed = !menus.open;
-      // the end screen lists the find
+      // The end screen lists a new find next to a legacy label from a carried run.
+      run.newFinds.push('🍒 Twin Cherries');
       stub(run, 'board', null);
       run.phase = 'dead';
       run.endRun('You dried out', 'dead', 'Try again');
-      const listed = /New in your book\s*🍋 Lemon Slice/.test(modal().innerText);
+      const listed = /New in your book\s*Lemon Slice, Twin Cherries/.test(modal().innerText)
+        && [...modal().querySelectorAll('.ui-art')].some((el) => el.parentElement.textContent.includes(t.name));
       menus.close();
       // a dev run records nothing
       run.dev = true;

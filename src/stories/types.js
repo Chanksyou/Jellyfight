@@ -964,6 +964,24 @@ story('types/bobby-pin-pierces-element-shots', {
     return ok(plain === 1 && pinned === 4, { plain, pinned });
   },
 });
+story('types/lucky-seven-range', {
+  about: 'Lucky Seven gives 7% of starting Range to both lash and projectile attacks, even after Tape Measure.',
+  setup() { fresh({ types: 'tentacle' }); },
+  play() {
+    const { run } = G(), base = run.tentacleStats.reach;
+    give('luckySeven');
+    const freshReach = run.tentacleStats.reach;
+    run.upgrades.push('tapeMeasureReel');
+    const extended = run.tentacleStats.reach;
+    fresh({ types: 'normal' });
+    const before = run.S.range;
+    give('luckySeven');
+    const after = run.S.range, near = (a, b) => Math.abs(a - b) < 1e-8;
+    return ok(near(base, 0.13) && near(freshReach, 0.1391) && near(extended, base * 1.67) && near(after, before * 1.07),
+      { base, freshReach, extended, before, after });
+  },
+});
+
 story('types/shared-attack-stats', {
   about: 'Tentacle uses the same Range, Attack damage and Fire rate tiles as other jellies. Tape Measure and Hot Chili show the real lash distance.',
   setup() { fresh({ types: 'tentacle' }); },
