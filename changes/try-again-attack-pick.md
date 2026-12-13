@@ -1,1 +1,0 @@
-sends Try again on the death screen straight to the Attack upgrade pick while only one jelly type is open (and no Deep End to choose), instead of a jelly screen with one choice; the title's Play still shows the jelly screen with its locked types.
