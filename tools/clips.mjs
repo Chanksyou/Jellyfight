@@ -127,7 +127,7 @@ try {
     const mp4 = path.join(out, base + '.mp4'), from = (preroll / 60).toFixed(6), len = c.secs;
     const pcmIn = (ss, t) => ['-f', 's16le', '-ar', String(RATE), '-ac', '2', '-ss', (+from + ss).toFixed(6), '-t', String(t), '-i', raw];
     const inputs = ['-framerate', '30', '-i', path.join(frames, 'f%04d.png'), ...pcmIn(0, len)];
-    const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '8M', '-bufsize', '16M', '-profile:v', 'high',   // (8 Mb/s at most: a 15 s clip stays under 15 MB)
+    const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '7.5M', '-bufsize', '15M', '-profile:v', 'high',   // (7.5 Mb/s at most, plus 192 kb/s sound: a 15 s clip stays under 15 MB)
      '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', String(RATE), '-movflags', '+faststart'];
     if (c.loop) {
       // the clip opens FADE s in and its last FADE s melt into that opening, so it plays round without a seam
