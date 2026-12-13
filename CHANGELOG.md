@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1009 opens a first run on a higher, further-back look at the room that eases to the normal view in about 2 seconds. Moving the camera ends it at once, and Reduce effects skips it.
+
 v1008 adds 262 illustrations across attack upgrades, treasures, evolutions, enemies, Deep End pressures and Crit chance.
 
 v1007 adds 50 hand-drawn icons for stats, jellies, Normal Jelly upgrades and nine treasures, with simpler versions for small displays.
