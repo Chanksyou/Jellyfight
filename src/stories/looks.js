@@ -201,7 +201,19 @@ story('look/wardrobe-draft-and-gift', {
       const input = panel.querySelector('input[type=text]'), model = window.player.avatar;
       input.value='Jellina'; input.dispatchEvent(new Event('input',{bubbles:true}));
       info.name = model===window.player.avatar && avatar().name==='Jellina';
-      act('start'); act('store'); tab('Body'); act('lock'); act('random');
+      tap('[data-act=jump][data-i="1"]');
+      info.jump = document.activeElement.textContent==='Signature sets';
+      const { signatures } = await import('../wardrobe.js');
+      const { unlocked } = await import('../cosmetics.js');
+      info.sets = signatures.length === 7 && signatures.every((look,i) => {
+        tap('[data-act="signature"][data-i="'+i+'"]');
+        return avatar().name==='Jellina' && Object.keys(OPTIONS).every(k =>
+          avatar()[k]===look[k] && unlocked(k,look[k],{},[]));
+      });
+      tab('Face'); tap('[data-v=purr]');
+      info.mixed = avatar().mouth==='purr' && avatar().body==='parasol';
+      act('undo'); info.reverted = avatar().mouth==='grin';
+      tab('Looks'); act('start'); act('store'); tab('Body'); act('lock'); act('random');
       info.pinned = avatar().body==='moon' && avatar().name==='Jellina';
       tab('Face'); tap('[data-v=angry]'); act('undo');
       info.undo = avatar().eyes!=='angry'; act('redo'); info.redo = avatar().eyes==='angry';
@@ -229,5 +241,30 @@ story('look/finish-render-budget', {
       c.dispose(); return budget.join('/');
     });
     return ok(new Set(stats).size===1,stats);
+  },
+});
+
+story('look/signature-budget', {
+  about: 'With the same hat and finish, new faces and shells stay within the default rig and rendering budget.',
+  setup() {},
+  async play() {
+    const { signatures } = await import('../wardrobe.js');
+    const budget = look => {
+      const c = build(look), totals = [0,0,0];
+      c.root.traverse(o => {
+        if (o.isMesh) { totals[0]++; totals[1] += o.geometry.index?.count ?? o.geometry.attributes.position.count; }
+        if (o.isLight) totals[2]++;
+      });
+      c.dispose();
+      return totals;
+    };
+    const bad = [];
+    for (const look of signatures) {
+      const sp = SPECIES[look.body], base = SPECIES.nettle;
+      const limit = budget({...look,body:'nettle',eyes:'big',mouth:'open'});
+      if (sp.arms !== base.arms || sp.tentacles !== base.tentacles || sp.R !== base.R ||
+          sp.profile[0][0] !== 1 || sp.sides || budget(look).some((v,i)=>v>limit[i])) bad.push(look.name);
+    }
+    return ok(!bad.length,{bad});
   },
 });

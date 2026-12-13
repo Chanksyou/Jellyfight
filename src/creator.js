@@ -4,14 +4,14 @@ import { esc } from './leaderboard.js';
 import { requirement, unlocked, requirementText, feats, price, bank, buy, starterCredit, gifts, claim, hasGift, GOAL, trackedLook, histories } from './cosmetics.js';
 import { icon } from './icons.js';
 import { sfx } from './sfx.js';
-import { starters, atlas, palettes, collections } from './wardrobe.js';
+import { starters, signatures, atlas, atlasRows, palettes, collections } from './wardrobe.js';
 
 const tabs = ['Looks','Body','Colors','Face','Hats'];
 const parts = { body:'Species', arms:'Arms', tentacles:'Tentacles', pattern:'Bell pattern', finish:'Finish', eyes:'Eyes', mouth:'Mouth', top:'Hats' };
 const names = ['Rose','Coral','Orange','Gold','Lime','Mint','Blue','Indigo','Lilac','Ivory','Brown','Charcoal'];
 const art = (key,id) => {
   const n = atlas.findIndex(([k,v]) => key === k && id === v);
-  return `<span class="portrait" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/9}%"></span>`;
+  return `<span class="portrait" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(atlasRows-1)}%"></span>`;
 };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 function write(k,v) {
@@ -190,6 +190,7 @@ export class Creator {
         `<label class="identity">Jelly name<input type="text" data-k="name" maxlength="16" value="${esc(L.name)}"></label>
         ${stat ? `<p>${stat.runs|0} runs · ${stat.wins|0} wins · ${stat.kills|0} bugs${stat.first?' · First escape '+esc(String(stat.first)):''}</p>`:''}
         <h3>Try a look</h3><div class="chips starters">${starters.map((a,i)=>button('start',art('starter',String(i))+a.name,`class="ui-chip" data-i="${i}"`)).join('')}</div>
+        <h3>Signature sets</h3><div class="chips starters">${signatures.map((a,i)=>button('signature',art('signature',String(i))+a.name,`class="ui-chip" data-i="${i}"`)).join('')}</div>
         <h3>My jellies</h3><div class="slots">${[0,1,2].map(i=>{
           const a=outfit(i), attr=`data-i="${i}"`;
           return `<div>${a?button('load',this.thumbnail(i,a)+esc(a.name),attr):''}${button('store',a?(this.replace===i?'Confirm replace':'Replace'):'Save here',attr)}</div>`;
@@ -212,7 +213,9 @@ export class Creator {
         section('top',OPTIONS.top.filter(([v])=>this.filter==='All'||(this.filter==='Owned'?unlocked('top',v,F,B.bought):this.filter==='Shop'?price('top',v):requirement('top',v))));
     }
     const expanded = [...this.body.querySelectorAll('details')].map(d=>d.open);
-    const sections = { Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Finish','Bell','Arms'] };
+    const sections = {
+      Looks:[...(gift ? ['Gift'] : []),'Starters','Sets','Saved','Mood','Groups'],
+      Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Finish','Bell','Arms'] };
     const links = sections[tab];
     const jumps = links ? '<div class="jump">'+links.map((n,i)=>button('jump',n,'data-i="'+i+'"')).join('')+'</div>' : '';
     this.body.innerHTML = jumps + html;
@@ -311,7 +314,10 @@ export class Creator {
       }
       this.named=true; return this.push(a,'body');
     }
-    if (act==='start') return this.push({...starters[i],name:this.named?L.name:starters[i].name},'body');
+    if (act==='start' || act==='signature') {
+      const preset = (act==='start' ? starters : signatures)[i];
+      return this.push({...preset,name:this.named?L.name:preset.name},'body');
+    }
     if (act==='invert') return this.push({...L,color:L.accent,accent:L.color},'color');
     if (act==='palette') return this.push({...L,color:palettes[i][1],accent:palettes[i][2]},'color');
     if (act==='random' || act==='shuffle') {
@@ -372,7 +378,7 @@ const CSS = `
 #creator .palettes i {width:28px;height:28px;border-radius:50%;box-shadow:inset 0 2px 4px #ffffff99;flex:none}
 #creator .chips .ui-chip,#creator .slots button {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:start;width:100%;padding:3px 3px 7px;gap:4px;color:var(--ui-ink);white-space:normal;overflow-wrap:anywhere;font-size:var(--ui-size-label);line-height:1.15}
 #creator .slots button {justify-content:center}
-#creator .portrait {display:block;width:min(100%,86px);aspect-ratio:1;background:url("./assets/ui/wardrobe.webp") 0 0 / 1200% 1000%;border-radius:11px}
+#creator .portrait {display:block;width:min(100%,86px);aspect-ratio:1;background:url("./assets/ui/wardrobe.webp") 0 0 / 1200% ${atlasRows*100}%;border-radius:11px}
 #creator .starters .portrait {width:100%}
 #creator .jump {display:flex;gap:4px;overflow:auto;padding-top:4px}
 #creator .jump button {flex:1;color:var(--ui-mint);background:none;border:0;padding:0 3px;white-space:nowrap}

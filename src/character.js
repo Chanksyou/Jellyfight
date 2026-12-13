@@ -106,12 +106,33 @@ export const SPECIES = {
   },
 };
 
+// Signature bells share the Nettle's rim, arms and hunting rig. Only the shell changes.
+Object.assign(SPECIES, {
+  lantern: {
+    ...SPECIES.nettle, name: 'Lantern', blurb: 'A narrow waist under a round lantern cap.',
+    profile: [[1,-0.07],[0.78,0.12],[0.69,0.31],[0.76,0.52],[1,0.83],[1,1.05],[0.86,1.28],[0.56,1.42],[0,1.46]],
+    canals: 8, crownSpots: 0,
+  },
+  parasol: {
+    ...SPECIES.nettle, name: 'Parasol', blurb: 'A flared skirt and a small raised dome.',
+    profile: [[1,-0.07],[1.15,0.04],[1.12,0.16],[0.85,0.32],[0.61,0.44],[0.59,0.65],[0.45,0.81],[0.24,0.9],[0,0.92]],
+    canals: 12, crownSpots: 0,
+  },
+  spool: {
+    ...SPECIES.nettle, name: 'Spool', blurb: 'A sharply tapered base and a broad, flat crown.',
+    profile: [[1,-0.07],[0.72,0.18],[1.06,0.6],[1.06,1.05],[0.78,1.29],[0,1.31]],
+    canals: 8, crownSpots: 0,
+  },
+});
+
 export const OPTIONS = {
   body: Object.entries(SPECIES).map(([id, s]) => [id, s.name]),
   eyes: [['round', 'Dots'], ['big', 'Big'], ['sleepy', 'Sleepy'], ['angry', 'Fierce'], ['cyclops', 'Cyclops'],
+    ['lynx','Cat eyes'], ['wink','Wink'], ['joy','Joy'], ['nova','Starstruck'], ['oracle','Third eye'],
     ['googly', 'Googly eyes'], ['hearts', 'Heart eyes'], ['stars', 'Star eyes'], ['snorkel', 'Snorkel mask'], ['monocle', 'Monocle'], ['glasses3d', '3D glasses'],
     ['goldmask', 'Golden mask'], ['shades', 'Gold shades'], ['goldspecs', 'Bookworm specs'], ['pixelshades', 'Pixel shades']],
-  mouth: [['smile', 'Smile'], ['open', 'Open'], ['fangs', 'Fangs'], ['none', 'None'], ['moustache', 'Moustache'], ['tongue', 'Tongue out'], ['bubblegum', 'Bubble gum'], ['goldtooth', 'Gold tooth']],
+  mouth: [['smile', 'Smile'], ['open', 'Open'], ['fangs', 'Fangs'], ['purr','Whiskers'], ['smirk','Smirk'], ['grin','Grin'], ['pout','Pout'],
+    ['none', 'None'], ['moustache', 'Moustache'], ['tongue', 'Tongue out'], ['bubblegum', 'Bubble gum'], ['goldtooth', 'Gold tooth']],
   top: [['none', 'None'], ['antennae', 'Antennae'], ['sprout', 'Sprout'], ['partyhat', 'Party hat'], ['bow', 'Bow'], ['crown', 'Crown'], ['horns', 'Horns'],
     ['tophat', 'Top hat'], ['beanie', 'Beanie'], ['witch', 'Witch hat'], ['cowboy', 'Cowboy hat'], ['halo', 'Halo'], ['flower', 'Flower'],
     ['propeller', 'Propeller cap'], ['chef', 'Chef hat'], ['catears', 'Cat ears'], ['unicorn', 'Unicorn horn'],
@@ -125,6 +146,7 @@ export const OPTIONS = {
     ['crown_nettle', 'Nettle crown'], ['crown_moon', 'Moon crown'], ['crown_lion', 'Mane crown'], ['crown_box', 'Box crown'], ['crown_crystal', 'Crystal crown'], ['crown_egg', 'Yolk crown']],
   pattern: [['none', 'None'], ['rings', 'Rings'], ['stripes', 'Stripes'], ['freckles', 'Freckles'],
     ['spots', 'Spots'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['zigzag', 'Zigzag'], ['spiral', 'Spiral'],
+    ['petals','Petals'], ['mirror','Disco tiles'], ['tabby','Tabby'],
     ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang']],   // drawn on the inner bell in the second color
   arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
   tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
@@ -519,6 +541,31 @@ export function buildCharacter(look, heightMeters) {
         }
       }
     }
+    if (mark === 'petals') {
+      for (let j = 0; j < 8; j++) {
+        const x = (j + 0.5) * w / 8, y = h * (j % 2 ? 0.62 : 0.3);
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 0.4 + j;
+          g.beginPath(); g.ellipse(x + 8*Math.cos(a), y + 8*Math.sin(a), 8, 4, a, 0, 7); g.fill();
+        }
+        g.fillStyle = '#ffb237'; g.beginPath(); g.arc(x,y,3,0,7); g.fill(); g.fillStyle = g.strokeStyle;
+      }
+    }
+    if (mark === 'mirror') {
+      const tiles = [css(acc), css(base), '#fffaff', '#91f8ff', '#be85ff'];
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 16; i++) {
+        g.fillStyle = tiles[(i*i + 3*j + i*j) % tiles.length];
+        g.fillRect(i*w/16, j*h/8, w/16-2, h/8-2);
+      }
+    }
+    if (mark === 'tabby') {
+      g.fillStyle = css(acc);
+      for (let j = 0; j < 12; j++) {
+        const x = (j + 0.5) * w / 12;
+        g.beginPath(); g.moveTo(x-9,0); g.lineTo(x+9,0);
+        g.quadraticCurveTo(x+2,32,x+4,h*(j%2 ? 0.42 : 0.72)); g.closePath(); g.fill();
+      }
+    }
     if (mark === 'galaxy') {
       const sky = rng(hash(mark));
       const grad = g.createLinearGradient(0, 0, 0, h);
@@ -730,6 +777,35 @@ export function buildCharacter(look, heightMeters) {
     g.position.set(x, 0, -R * 0.12);
     face.add(g);
     eyes.push(g);
+    if (look.eyes === 'joy' || (look.eyes === 'wink' && x > 0)) {
+      const arc = new THREE.Shape();
+      arc.moveTo(-R,-0.35*R); arc.quadraticCurveTo(0,1.65*R,R,-0.35*R);
+      arc.lineTo(0.79*R,-0.55*R); arc.quadraticCurveTo(0,0.83*R,-0.79*R,-0.55*R);
+      flat(arc,M.black,g);
+      return g;
+    }
+    if (look.eyes === 'oracle') {
+      const almond = new THREE.Shape();
+      almond.moveTo(-R,0); almond.quadraticCurveTo(0,1.52*R,R,0);
+      almond.quadraticCurveTo(0,-1.52*R,-R,0);
+      flat(almond,M.eyeWhite,g);
+      mesh(new THREE.CircleGeometry(R*0.65,24), M.iris, g).scale.x = 0.6;
+      return g;
+    }
+    if (look.eyes === 'lynx' || look.eyes === 'nova') {
+      const cat = look.eyes === 'lynx';
+      const disc = (mat, w, h, dx=0, dy=0) => {
+        const lens = mesh(new THREE.CircleGeometry(R,24), mat, g, dx*R, dy*R);
+        lens.scale.set(w,h,1);
+        if (cat) lens.rotation.z = Math.sign(x)*0.25;
+      };
+      disc(M.black,1,cat ? 0.72 : 1);
+      disc(M.iris,0.85,cat ? 0.58 : 0.85);
+      if (look.eyes === 'nova') flat(starShape(R*0.8,R*0.3,4),M.eyeWhite,g);
+      else disc(M.black,0.19,0.62);
+      disc(M.eyeWhite,0.16,0.16,-0.3,0.32);
+      return g;
+    }
     if (look.eyes === 'googly') {
       // craft-box googly eyes: a white dome with a dark rim, its loose pupil rolling round inside
       mesh(new THREE.SphereGeometry(R, 28, 16), M.eyeWhite, g).scale.z = 0.4;
@@ -858,8 +934,35 @@ export function buildCharacter(look, heightMeters) {
     }
   }
 
+  if (look.eyes === 'oracle') eyeAt(0).position.y = eyeR * 1.74;
   const mouthY = (look.eyes === 'cyclops' ? -0.23 : -0.16) * k;
-  if (look.mouth === 'smile' || look.mouth === 'fangs' || look.mouth === 'goldtooth') {
+  if (['purr','smirk','grin','pout'].includes(look.mouth)) {
+    const lip = new THREE.Shape(), lines = [lip];
+    if (look.mouth === 'purr') {
+      for (const side of [-1,1]) {
+        const curl = new THREE.Shape();
+        curl.moveTo(0,0.02); curl.quadraticCurveTo(side*0.04,-0.043,side*0.083,0.01);
+        curl.quadraticCurveTo(side*0.06,-0.078,0,-0.018);
+        lines.push(curl);
+        for (const tilt of [-1,1]) {
+          const whisker = new THREE.Shape();
+          whisker.moveTo(side*0.10,tilt*0.005); whisker.lineTo(side*0.19,tilt*0.035);
+          whisker.lineTo(side*0.105,tilt*0.022); lines.push(whisker);
+        }
+      }
+      lip.moveTo(-0.032,0.028); lip.lineTo(0.032,0.028); lip.lineTo(0,-0.01);
+    } else if (look.mouth === 'smirk') {
+      lip.moveTo(-0.075,-0.01); lip.quadraticCurveTo(0.04,-0.035,0.09,0.048);
+      lip.quadraticCurveTo(0.062,-0.071,-0.075,-0.01);
+    } else if (look.mouth === 'grin') {
+      lip.moveTo(-0.11,0.03); lip.lineTo(0.11,0.03); lip.quadraticCurveTo(0,-0.15,-0.11,0.03);
+    } else {
+      lip.moveTo(-0.074,-0.035); lip.quadraticCurveTo(0,0.09,0.074,-0.035);
+      lip.quadraticCurveTo(0,0.025,-0.074,-0.035);
+    }
+    flat(lines,M.mouth,face,0,mouthY);
+    if (look.mouth === 'grin') flat(roundRect(0.15,0.029,0.01),M.eyeWhite,face,0,mouthY+0.01);
+  } else if (look.mouth === 'smile' || look.mouth === 'fangs' || look.mouth === 'goldtooth') {
     const m = mesh(new THREE.TorusGeometry(0.06 * k, 0.014 * k, 6, 16, Math.PI), M.mouth, face, 0, mouthY + 0.03 * k, 0.005);
     m.rotation.z = Math.PI;
     if (look.mouth === 'goldtooth') mesh(new THREE.BoxGeometry(0.042 * k, 0.05 * k, 0.016 * k), M.award, face, 0.03 * k, mouthY - 0.032 * k, 0.014);   // one shining gold tooth, hanging from the smile
