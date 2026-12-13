@@ -5,11 +5,10 @@ const app = await start();
 try {
   const { page, errors } = await openGame(app);
   const data = await page.evaluate(async () => {
-    const { atlas } = await import('./src/wardrobe.js');
+    const { atlas, atlasRows } = await import('./src/wardrobe.js');
     const { jellyPortrait } = await import('./src/jelly-portrait.js');
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    canvas.width = 12*96; canvas.height = 10*96;
-    if (atlas.length > 120) throw Error('Expand the wardrobe atlas');
+    canvas.width = 12*96; canvas.height = atlasRows*96;
     for (const [i,[key,id,look]] of atlas.entries()) {
       const image = new Image();
       image.src = jellyPortrait(window.APT.renderer, look, {turn: key === 'pattern' ? 3.64 : 0.5, room: 1.24});

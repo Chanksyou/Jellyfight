@@ -1222,7 +1222,10 @@ story('look/face-fits-every-head', {
   setup() {},
   play() {
     const failures = [];
-    for (const body of Object.keys(SPECIES)) for (const eyes of ['round', 'big', 'sleepy', 'angry', 'cyclops']) for (const mouth of ['smile', 'open', 'fangs', 'none']) {
+    for (const body of Object.keys(SPECIES)) for (const [eyes,mouth] of [
+      ...['round','big','sleepy','angry','cyclops'].flatMap(e => ['smile','open','fangs','none'].map(m => [e,m])),
+      ['lynx','purr'], ['joy','smile'], ['wink','smirk'], ['nova','grin'], ['oracle','pout'],
+    ]) {
       const c = buildCharacter({ body, eyes, mouth }, 1);
       const face = c.root.getObjectByName('Face'), bell = face.parent;
       c.pulse();
@@ -1265,7 +1268,7 @@ story('look/face-fits-every-head', {
       if (!good) failures.push(`${body}/${eyes}/${mouth}`);
       c.dispose();
     }
-    return ok(failures.length === 0, { variations: 120, failures });
+    return ok(failures.length === 0, { variations: Object.keys(SPECIES).length * 25, failures });
   },
 });
 story('look/tokens-reach-the-game', {

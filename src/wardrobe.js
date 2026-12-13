@@ -19,6 +19,19 @@ export const starters = [
   const [,color,accent] = palettes[p];
   return { ...DEFAULT_LOOK, name, body, color, accent, eyes, mouth, top, topColor: accent, mood };
 });
+// Each signature is a draft of ordinary, independently wearable pieces.
+export const signatures = [
+  ['Deep Sea','lantern','#151946','#16f7cc','#58ffee','obsidian','rings','lynx','pout','antennae','shy'],
+  ['Disco Jelly','spool','#7244ed','#ff48bf','#2a0b88','pearl','mirror','nova','grin','tophat','goofy'],
+  ['Dendi','nettle','#eab880','#55354a','#baf063','gummy','tabby','lynx','purr','catears','sassy'],
+  ['Sakura','parasol','#f04684','#fff1ed','#59204d','opal','petals','joy','smile','flower','chill'],
+  ['Royal Jelly','lantern','#e45c12','#ffdc54','#8b2346','gummy','glass','wink','smirk','crown','royal'],
+  ['Cosmic Horror','spool','#301054','#ad32ff','#ff7854','glass','galaxy','oracle','fangs','horns','chaotic'],
+  ['Apt. Survivor','parasol','#168d88','#ff932e','#152645','frost','stripes','wink','grin','beanie','curious'],
+].map(([name,body,color,accent,eyeColor,finish,pattern,eyes,mouth,top,mood]) => ({
+  ...DEFAULT_LOOK, name, body, color, accent, eyeColor, finish, pattern, eyes, mouth, top, topColor: accent, mood,
+}));
+
 export const collections = {
   Kitchen: ['chef','goldkettle','bottlecap','moustache','koi'],
   Bathroom: ['duck','showercap','bubble','bubblegum','frost'],
@@ -29,9 +42,11 @@ export const collections = {
   Dendi: ['catears','fangs','freckles','fishbowl','hearts'],
 };
 export const atlas = [
+  ...signatures.map((look,i) => ['signature',String(i),look]),
   ...starters.map((look,i) => ['starter',String(i),look]),
   ...Object.entries(OPTIONS).flatMap(([k,list]) => list.map(([id]) => [k,id,{
     ...DEFAULT_LOOK, color:'#267598', accent:'#ffaf70', topColor:'#ffba52',
     eyes: k === 'pattern' ? 'round' : 'big', [k]:id,
   }])),
 ];
+export const atlasRows = Math.ceil(atlas.length / 12);
