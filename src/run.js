@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
-import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
+import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, clockText, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
 import { fitMark } from './floor-marks.js';
@@ -711,14 +711,21 @@ export class Run {
     return S;
   }
 
+  // A snapshot for cards. The Range a Tentacle jelly can use is its lash distance.
+  get shownStats() {
+    const stats = { ...this.S };
+    if (this.attack?.kind === 'tentacle') stats.range = stats.reach;
+    return stats;
+  }
+
   // What taking one more of treasure `t` would change in your stats: [{ stat, from, to }], for the pick card's "now → after" line
   statChanges(t) {
-    const live = this.mods, now = { ...this.S };
+    const live = this.mods, now = this.shownStats;
     const ids = { count: (id) => this.owned.count(id) + (id === t.id ? 1 : 0), has: (id) => id === t.id || this.owned.has(id) };
     this._mods = compileMods(ids, this.evolved || [], this.upgrades || [], this.attack ? this.jelly : null, this.pressures);
-    const next = { ...this.S };
+    const next = this.shownStats;
     this._mods = live;
-    return Object.keys(STAT_INFO).filter((k) => Math.abs(next[k] - now[k]) > 1e-6).slice(0, 3).map((stat) => ({ stat, from: now[stat], to: next[stat] }));
+    return DISPLAY_STATS.filter((k) => Math.abs(next[k] - now[k]) > 1e-6).slice(0, 3).map((stat) => ({ stat, from: now[stat], to: next[stat] }));
   }
 
   // The stats this jelly starts with: what a % in a treasure or upgrade is a % of (Normal's)
@@ -1912,7 +1919,7 @@ export class Run {
     // and the picked card's icon flies into the badge
     const at = this.player.position.clone().setY(this.player.position.y + this.cfg.height * 0.5).project(this.tpc.camera);
     this.hud.levelDing((at.x + 1) / 2 * innerWidth, (1 - at.y) / 2 * innerHeight);
-    this.ui.levelUp(this.level - this.pendingLevels, this.cardsOnOffer, this.S, this.rerolls, (card) => {
+    this.ui.levelUp(this.level - this.pendingLevels, this.cardsOnOffer, this.shownStats, this.rerolls, (card) => {
       const before = this.stats.health;
       this.choosingCard = false;
       const tag = (c) => `${c.stat}-${c.rarity?.id || 'common'}`;

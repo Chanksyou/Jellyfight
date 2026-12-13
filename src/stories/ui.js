@@ -2,7 +2,7 @@
 // screen is held to on a phone: no text under 12 px, nothing to tap under 44 px.
 import { story, G, fresh, ok, step, offs, give } from './kit.js';
 import { CONTENT } from '../content.js';
-import { TREASURES, EVOLUTIONS, STAT_INFO } from '../stats.js';
+import { TREASURES, EVOLUTIONS, DISPLAY_STATS } from '../stats.js';
 import { art, icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
@@ -146,7 +146,7 @@ story('ui/icon-coverage', {
   setup() { fresh({ elites: false }); },
   async play() {
     const groups = {
-      stats: [...Object.keys(STAT_INFO), 'crit'], jellies: Object.keys(CONTENT.jellies),
+      stats: [...DISPLAY_STATS, 'crit'], jellies: Object.keys(CONTENT.jellies),
       upgrades: CONTENT.upgrades, treasures: TREASURES, evolutions: EVOLUTIONS,
       elites: Object.values(CONTENT.elites).filter((e) => e.id), bosses: Object.keys(CONTENT.bosses), pressures: CONTENT.pressures,
     };

@@ -4,6 +4,7 @@ import { CONTENT, compileJellies, compileMods, compileTreasures } from '../conte
 import { PLAYER } from '../events.js';
 import { juice } from '../juice.js';
 import { parse } from '../kdl.js';
+import { statTiles } from '../pause-summary.js';
 import { BASE_STATS } from '../stats.js';
 import { jellyStats, typeBars, typeDetails, barSegments, TYPE_PICK, LAST_JELLY_KEY, FAV_JELLIES_KEY, savedJelly, favJellies } from '../jelly-types.js';
 import { picksType } from '../first-run.js';
@@ -963,6 +964,23 @@ story('types/bobby-pin-pierces-element-shots', {
     return ok(plain === 1 && pinned === 4, { plain, pinned });
   },
 });
+story('types/shared-attack-stats', {
+  about: 'Tentacle uses the same Range, Attack damage and Fire rate tiles as other jellies. Tape Measure and Hot Chili show the real lash distance.',
+  setup() { fresh({ types: 'tentacle' }); },
+  play() {
+    const { run } = G(), start = run.shownStats.range;
+    run.upgrades.push('tapeMeasureReel');
+    const tiles = statTiles(run), range = tiles.find((t) => t.k === 'range');
+    const changes = run.statChanges(CONTENT.treasures.find((t) => t.id === 'chili'));
+    const cost = changes.find((c) => c.stat === 'range');
+    const keys = tiles.map((t) => t.k);
+    return ok(keys.includes('bubbleDamage') && keys.includes('fireRate') && !keys.includes('reach')
+      && range?.name === 'Range' && range.gain === '+60%' && range.value === '20.8 cm'
+      && Math.abs(start - 0.13) < 1e-6 && cost?.from === range.n && Math.abs(cost.to - 0.169) < 1e-6,
+    { keys, range, start, changes });
+  },
+});
+
 story('types/range-costs-cut-tentacle-reach', {
   about: 'A Range cost bites the Tentacle jelly too: Hot Chili takes 30% off its Tentacle reach and Cinder Jelly 20%, as they take Range off a shot type.',
   setup() { fresh({ types: 'tentacle' }); },
