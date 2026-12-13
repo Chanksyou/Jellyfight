@@ -2825,7 +2825,7 @@ export class Run {
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
     const goal = !this.dev && trackedLook();
     const pull = [
-      ...(goal ? [['Wardrobe', goal]] : !this.dev && hasGift() ? [['Wardrobe', 'Free gift in Change your look']] : []),
+      ...(goal ? [['Wardrobe', goal]] : !this.dev && hasGift() ? [['Wardrobe', 'Free accessory in Change your look']] : []),
       ...(near ? [near] : []),
       ...(dead && B?.localBest && !best ? [['Your best', B.localBest.score.toLocaleString()]] : []),
       ...(hook ? [['Next run', 'Choose how your attack grows.']] : []),

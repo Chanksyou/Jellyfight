@@ -62,7 +62,15 @@ export class Creator {
     this.panel.addEventListener('click',e => this.click(e));
     this.panel.addEventListener('input',e => this.input(e.target));
     this.panel.addEventListener('focusout', () => { this.lastInput = null; });
-    this.panel.addEventListener('change',e => { if (e.target.dataset.k === 'name') e.target.value = this.look.name; });
+    this.panel.addEventListener('change',e => {
+      if (e.target.dataset.k === 'name') e.target.value = this.look.name;
+      if (e.target.type === 'color') {
+        cancelAnimationFrame(this.pending);
+        const k = e.target.dataset.k;
+        if (e.target.value !== this.look[k]) this.push({...this.look,[k]:e.target.value}, k, e.target);
+        this.render();
+      }
+    });
     this.panel.addEventListener('keydown', e => {
       e.stopPropagation();
       if (e.key === 'Escape') this.cancel();
@@ -79,7 +87,7 @@ export class Creator {
     this.original = this.look = normalizeLook(look);
     this.past = []; this.future = []; this.locks = new Set();
     this.tab = 'Looks'; this.runView = false; this.comparing = false; this.trying = null;
-    this.lastInput = null; this.replace = null; this.filter = 'All'; this.focus = 'body';
+    this.named = this.look.name !== 'Jelly'; this.lastInput = null; this.replace = null; this.filter = 'All'; this.focus = 'body';
     this.opener = document.activeElement;
     this.thumbs = new Map();
     const credit = starterCredit();
@@ -135,12 +143,14 @@ export class Creator {
     }
     this.lastInput = input;
     if (focus === 'name') {
+      this.named=true;
       this.restore(); this.onChange(this.look,'name'); return;
     }
     this.clear();
     if (!input) this.render();
     this.frame(focus);
     this.onChange(this.look,focus);
+    if (focus === 'mood') this.hint.textContent = title(this.look.mood) + ' · See your new pose on the title screen';
     if (!input) count('cosmetic_equip',focus);
   }
   input(t) {
@@ -169,7 +179,7 @@ export class Creator {
     const section = (k,list=OPTIONS[k]) => `<section><h3>${parts[k]}${button('shuffle','Mix','data-key="'+k+'"')}${button('lock',this.locks.has(k)?'Pinned':'Pin','data-key="'+k+'" aria-pressed="'+this.locks.has(k)+'"')}</h3>
       <div class="chips">${list.map(([v,n])=>tile(k,v,n)).join('')}</div></section>`;
     const colors = (k,label) => `<h3>${label}</h3><div class="sw">${SWATCHES.map((v,i)=>`<button data-k="${k}" data-v="${v}" aria-label="${names[i]}" style="--c:${v}" aria-pressed="${L[k].toLowerCase()===v}"></button>`).join('')}<input type="color" aria-label="Custom ${label}" data-k="${k}" value="${L[k]}"></div>`;
-    const gift = hasGift(B) ? `<h3>First run gift · pick one free</h3><div class="chips">${gifts.filter(g=>!B.bought.includes(g)).map(g=>{
+    const gift = hasGift(B) ? `<h3>First run · pick one free</h3><div class="chips">${gifts.filter(g=>!B.bought.includes(g)).map(g=>{
       const [k,v]=g.split(':');
       return button('gift',art(k,v)+OPTIONS[k].find(x=>x[0]===v)[1],`class="ui-chip" data-item="${g}"`);
     }).join('')}</div>` : '';
@@ -202,9 +212,9 @@ export class Creator {
         section('top',OPTIONS.top.filter(([v])=>this.filter==='All'||(this.filter==='Owned'?unlocked('top',v,F,B.bought):this.filter==='Shop'?price('top',v):requirement('top',v))));
     }
     const expanded = [...this.body.querySelectorAll('details')].map(d=>d.open);
-    const sections = { Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Finish','Bell','Arms'], Looks:['Starters','Saved','Mood','Sets'] };
+    const sections = { Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Finish','Bell','Arms'] };
     const links = sections[tab];
-    const jumps = links && tab !== 'Looks' ? '<div class="jump">'+links.map((n,i)=>button('jump',n,'data-i="'+i+'"')).join('')+'</div>' : '';
+    const jumps = links ? '<div class="jump">'+links.map((n,i)=>button('jump',n,'data-i="'+i+'"')).join('')+'</div>' : '';
     this.body.innerHTML = jumps + html;
     this.body.querySelectorAll('details').forEach((d,i)=>d.open=!!expanded[i]);
     this.body.scrollTop = scroll;
@@ -234,8 +244,7 @@ export class Creator {
     if (act!=='store') this.replace=null;
     if (act!=='buy') sfx.uiPress(act==='done');
     if (act==='jump') {
-      const heads=this.body.querySelectorAll('h3');
-      const el=heads[i + (tab === 'Looks' && this.body.querySelector('[data-act=gift]') ? 1 : 0)];
+      const el=this.body.querySelectorAll('h3')[i];
       if (el) {
         this.body.scrollTop += el.getBoundingClientRect().top - this.body.getBoundingClientRect().top;
         el.tabIndex=-1; el.focus({preventScroll:true});
@@ -261,7 +270,7 @@ export class Creator {
       count('creator_category',this.tab); return;
     }
     if (act==='track' || act==='untrack') {
-      const id=this.trying?.join(':');
+      const id=act==='untrack'?null:this.trying?.join(':');
       const off=!id || id===read(GOAL);
       if (!write(GOAL,off?'':id)) { this.hint.textContent='Storage unavailable'; return; }
       count('cosmetic_track',off?'off':id);
@@ -300,9 +309,9 @@ export class Creator {
       if (!a || Object.keys(OPTIONS).some(field=>a[field]!==this.original[field] && !unlocked(field,a[field]))) {
         this.hint.textContent='This look needs a cosmetic you don’t own'; return;
       }
-      return this.push(a,'body');
+      this.named=true; return this.push(a,'body');
     }
-    if (act==='start') return this.push({...starters[i],name:L.name==='Jelly'||starters.some(a=>a.name===L.name)?starters[i].name:L.name},'body');
+    if (act==='start') return this.push({...starters[i],name:this.named?L.name:starters[i].name},'body');
     if (act==='invert') return this.push({...L,color:L.accent,accent:L.color},'color');
     if (act==='palette') return this.push({...L,color:palettes[i][1],accent:palettes[i][2]},'color');
     if (act==='random' || act==='shuffle') {

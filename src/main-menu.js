@@ -184,7 +184,7 @@ export class MainMenu {
   refreshWardrobe() {
     const tile = this.overlay.querySelector('[data-act="creator"]');
     if (!tile) return;
-    const line = trackedLook() || (hasGift() ? 'Free first run gift' : '');
+    const line = trackedLook() || (hasGift() ? 'Free first run accessory' : '');
     tile.toggleAttribute('data-reward', !!line);
     tile.title = line;
     const name = this.player.avatar?.look?.name;
