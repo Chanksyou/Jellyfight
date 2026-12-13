@@ -1,5 +1,5 @@
 // The UI's icons: one hidden SVG sprite of rounded, 2 px line icons, drawn in the text's own colour
-// (currentColor) and sized with it (src/ui-kit.css .ui-icon). For UI chrome only: Treasures keep their emoji.
+// (currentColor) and sized with it (src/ui-kit.css .ui-icon). For UI chrome. Illustrated game content follows below.
 // Paths are Lucide's (lucide-static 1.74.0, ISC licence: Copyright (c) Lucide Icons and Contributors);
 // `pearl` is ours. A new icon is one entry here, a 24x24 drawing in the same style.
 //
@@ -65,8 +65,17 @@ export function icon(name, label = '') {
   return `<svg class="ui-icon" ${says} focusable="false"><use href="#ui-i-${name}"/></svg>`;
 }
 
-// Volume 01. Both sheets use this same row-major order. IDs can repeat across families.
-const cells = new Map([
+// Each full/compact pair shares a row-major layout. IDs can repeat across families.
+// Only the sheets used on a screen are requested. Cache positions, including the last row.
+const cells = new Map();
+function sheet(name, cols, rows, keys) {
+  keys.forEach((key, i) => {
+    const x = (i % cols) * 100 / (cols - 1), y = Math.floor(i / cols) * 100 / (rows - 1);
+    cells.set(key, { name, position: x + '% ' + y + '%' });
+  });
+}
+
+sheet('illustrated', 10, 5, [
   'stats/bubbles', 'stats/range', 'stats/bubbleDamage', 'stats/fireRate', 'stats/bubbleSize',
   'stats/health', 'stats/shield', 'stats/moveSpeed', 'stats/jumpHeight', 'stats/regen',
   'stats/dodge', 'stats/luck', 'stats/pierce', 'stats/burnDamage', 'stats/tentacles',
@@ -77,12 +86,61 @@ const cells = new Map([
   'jellies/wind', 'jellies/glitter', 'jellies/summoner', 'jellies/prism', 'jellies/plunder',
   'jellies/tentacle', 'treasures/goldRing', 'treasures/rubberDuck', 'treasures/whale', 'treasures/discoBall',
   'treasures/toyMouse', 'treasures/jellyMould', 'treasures/espressoCup', 'treasures/cassetteTape', 'treasures/twinCherries',
-].map((key, i) => [key, i]));
+]);
 
-// For labelled UI only. Plain text, canvas and entries without artwork keep their symbol.
+sheet('attacks', 12, 10, [
+  'upgrades/flashpoint', 'upgrades/slowBurn', 'upgrades/fireBreath', 'upgrades/wildfire', 'upgrades/hotHead', 'upgrades/stoke',
+  'upgrades/inferno', 'upgrades/fannedFlames', 'upgrades/fuel', 'upgrades/blueFlame', 'upgrades/flareUp', 'upgrades/melt',
+  'upgrades/permafrost', 'upgrades/brittle', 'upgrades/shatterShards', 'upgrades/coldSnap', 'upgrades/glacierShell', 'upgrades/icicleLance',
+  'upgrades/frostbite', 'upgrades/hoarfrost', 'upgrades/snowball', 'upgrades/deepFreeze', 'upgrades/cryoSleep', 'upgrades/avalanche',
+  'upgrades/stingingNettle', 'upgrades/tapeMeasureReel', 'upgrades/spaghettiSweep', 'upgrades/toasterCord', 'upgrades/chopstickRush', 'upgrades/paperclipHop',
+  'upgrades/whipCrack', 'upgrades/anchor', 'upgrades/inkCloud', 'upgrades/venomSac', 'upgrades/coil', 'upgrades/bellPulse',
+  'upgrades/wither', 'upgrades/lingeringDose', 'upgrades/overdose', 'upgrades/splatter', 'upgrades/festering', 'upgrades/wasteAway',
+  'upgrades/toxicCloud', 'upgrades/burstSac', 'upgrades/leech', 'upgrades/contagion', 'upgrades/poisonRain', 'upgrades/splitBlob',
+  'upgrades/prism', 'upgrades/rainbow', 'upgrades/luckySparkle', 'upgrades/confettiPop', 'upgrades/midasTouch', 'upgrades/discoBomb',
+  'upgrades/mirrorGlitter', 'upgrades/wish', 'upgrades/jackpot', 'upgrades/hotStreak', 'upgrades/partyPopper', 'upgrades/starBurst',
+  'upgrades/cyclone', 'upgrades/bowling', 'upgrades/tailwind', 'upgrades/updraft', 'upgrades/gale', 'upgrades/slipstream',
+  'upgrades/crosswind', 'upgrades/eyeOfTheStorm', 'upgrades/slamDunk', 'upgrades/secondWind', 'upgrades/jetStream', 'upgrades/glide',
+  'upgrades/overcharge', 'upgrades/conductor', 'upgrades/staticSkin', 'upgrades/stormCell', 'upgrades/thunderclap', 'upgrades/ballLightning',
+  'upgrades/chainReaction', 'upgrades/lightningRod', 'upgrades/overload', 'upgrades/staticCharge', 'upgrades/surge', 'upgrades/grounded',
+  'upgrades/cinderMould', 'upgrades/frostMould', 'upgrades/sporeMould', 'upgrades/highFive', 'upgrades/graduation', 'upgrades/secondHelping',
+  'upgrades/budding', 'upgrades/relay', 'upgrades/crossPollination', 'upgrades/martyrPop', 'upgrades/choir', 'upgrades/thickGlass',
+  'upgrades/backboard', 'upgrades/crystalWeb', 'upgrades/splitSpectrum', 'upgrades/farFocus', 'upgrades/steadyLens', 'upgrades/shatterLight',
+  'upgrades/ribbonBeam', 'upgrades/focusLock', 'upgrades/burstRay', 'upgrades/dazzle', 'upgrades/afterimage', 'upgrades/whiteout',
+  'upgrades/loadedDice', 'upgrades/pairUp', 'upgrades/pawnShop', 'upgrades/doubleDown', 'upgrades/allIn', 'upgrades/cursedDoubloon',
+  'upgrades/broadside', 'upgrades/overclockedHoard', 'upgrades/smugglersCut', 'upgrades/treasureMap', 'upgrades/blackSpot', 'upgrades/deadMansHoard',
+]);
+
+sheet('discoveries', 12, 12, [
+  'treasures/bobbyPin', 'treasures/reedStick', 'treasures/nailClipper', 'treasures/stickyNote', 'treasures/penSpring', 'treasures/cottonBall',
+  'treasures/babyBottle', 'treasures/bathSalt', 'treasures/guitarPick', 'treasures/bathBomb', 'treasures/iceCube', 'treasures/remote',
+  'treasures/legoBrick', 'treasures/marble', 'treasures/fairyLights', 'treasures/magnifier', 'treasures/glowStick', 'treasures/coin',
+  'treasures/dice', 'treasures/handCream', 'treasures/sock', 'treasures/bandage', 'treasures/coffeeBean', 'treasures/straw',
+  'treasures/lemon', 'treasures/bubbleWand', 'treasures/magnet', 'treasures/shotGlass', 'treasures/chili', 'treasures/flipFlop',
+  'treasures/fangs', 'treasures/trophy', 'treasures/stopwatch', 'treasures/houseplant', 'treasures/notebook', 'treasures/snailShell',
+  'treasures/sugar', 'treasures/medicineBall', 'treasures/rollerSkate', 'treasures/piggyBank', 'treasures/drySock', 'treasures/dustpan',
+  'treasures/meatball', 'treasures/cactus', 'treasures/staticBalloon', 'treasures/thumbtack', 'treasures/handMirror', 'treasures/snooze',
+  'treasures/bubbleBath', 'treasures/hotWaterBottle', 'treasures/newtonsCradle', 'treasures/spareChange', 'treasures/teaBag', 'treasures/flySwatter',
+  'treasures/insole', 'treasures/windUpKey', 'treasures/canOpener', 'treasures/pizzaCutter', 'treasures/rollingPin', 'treasures/thimble',
+  'treasures/fishFood', 'treasures/nightLight', 'treasures/choreList', 'treasures/pedometer', 'treasures/bloodyFangs', 'treasures/luckyCat',
+  'treasures/pocketVacuum', 'treasures/tetherCurrent', 'treasures/bioWake', 'treasures/glowStar', 'treasures/crankFlashlight', 'treasures/ovenMitt',
+  'treasures/bubbleWrap', 'treasures/potLid', 'treasures/goodieBag', 'treasures/racket', 'treasures/pogoStick', 'treasures/juiceBox',
+  'treasures/luckySeven', 'treasures/laserPointer', 'treasures/humidifier', 'treasures/readingGlasses', 'treasures/letterOpener', 'treasures/storeCoupon',
+  'treasures/goldMedal', 'treasures/dampSponge', 'treasures/popRocks', 'treasures/toyRocket', 'treasures/pocketWatch', 'treasures/feather',
+  'treasures/stepStool', 'treasures/dartboard', 'treasures/cheeseWedge', 'treasures/doorstop', 'treasures/metronome', 'treasures/sewingMachine',
+  'treasures/cameraFlash', 'treasures/domino', 'treasures/priceTag', 'treasures/receipt', 'treasures/redEnvelope', 'treasures/pressedClover',
+  'treasures/blackCat', 'treasures/rabbitsFoot', 'treasures/lintRoller', 'evolutions/cinder', 'evolutions/rebound', 'evolutions/mirage',
+  'evolutions/manOWar', 'evolutions/immortal', 'evolutions/moonJelly', 'evolutions/lionsMane', 'evolutions/upsideDown', 'elites/controller',
+  'elites/mug', 'elites/kettle', 'elites/soap', 'elites/clock', 'elites/whipper', 'elites/croc',
+  'elites/bull', 'elites/coffer', 'elites/bowl', 'elites/pillow', 'elites/headphones', 'bosses/vacuum',
+  'bosses/clog', 'bosses/shark', 'bosses/encore', 'pressures/hardBacks', 'pressures/soreSpots', 'pressures/quickLegs',
+  'pressures/brushOff', 'pressures/leanPickings', 'pressures/thinSkin', 'pressures/noTakeBacks', 'pressures/shortHand', 'pressures/rottenLuck',
+  'pressures/toughFurniture', 'pressures/bigFinish', 'pressures/badNight', 'stats/crit',
+]);
+
+// Plain text, canvas and entries without artwork keep their symbol.
 export function art(family, id, symbol, compact = false) {
-  const i = cells.get(family + '/' + id);
-  if (i == null) return symbol;
-  const position = (i % 10) * 100 / 9 + '% ' + Math.floor(i / 10) * 25 + '%';
-  return `<bdi class="ui-art${compact ? ' ui-art--small' : ''}" aria-hidden="true" style="background-position:${position}">${symbol}</bdi>`;
+  const cell = cells.get(family + '/' + id);
+  if (!cell) return symbol;
+  return `<bdi class="ui-art ui-art--${cell.name}${compact ? ' ui-art--small' : ''}" aria-hidden="true" style="background-position:${cell.position}">${symbol}</bdi>`;
 }

@@ -118,7 +118,7 @@ export function dressEnd(modal, run, { tiles = true } = {}) {
     ...[...run.owned].map((id) => TREASURES.find((t) => t.id === id)).filter(Boolean).map((t) => ({ ...t, n: run.owned.count(t.id) })),
   ];
   const s = stagger();   // the tiles arrive one after another, all within a third of a second
-  if (list.length) left.append(div('jf-tiles', list.map((x, i) => `<span class="ui-tile jf-tile${x.evo ? ' jf-evo' : ''}" style="--d:${Math.min(i * s, 360)}ms" role="img" aria-label="${esc(x.name)}${x.n > 1 ? ` ×${x.n}` : ''}">${art('treasures', x.id, x.icon, true)}${x.n > 1 ? `<small>×${x.n}</small>` : ''}</span>`).join('')));
+  if (list.length) left.append(div('jf-tiles', list.map((x, i) => `<span class="ui-tile jf-tile${x.evo ? ' jf-evo' : ''}" style="--d:${Math.min(i * s, 360)}ms" role="img" aria-label="${esc(x.name)}${x.n > 1 ? ` ×${x.n}` : ''}">${art(x.evo ? 'evolutions' : 'treasures', x.id, x.icon, true)}${x.n > 1 ? `<small>×${x.n}</small>` : ''}</span>`).join('')));
   body.append(left, right);
   panel.querySelector(':scope > .btns').before(body);
 }

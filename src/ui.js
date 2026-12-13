@@ -26,7 +26,7 @@ const tierCard = ({ i, tier, icon: ic, name, body, badges = '', foot = '', d, cl
     <span class="jf-card-glint" aria-hidden="true"></span><span class="jf-badges">${badges}</span><span class="ui-card-icon ic">${ic}</span>${tier ? `<span class="ui-card-rarity rar">${esc(tier.name)}</span>` : ''}<span class="ui-card-name">${name}</span>
     <span class="ui-card-body">${body}</span>${foot}</button>`;
 };
-const rewardArt = (t) => art(t.upgrade ? 'upgrades' : 'treasures', t.id, t.icon);
+const rewardArt = (t) => art(t.evolution ? 'evolutions' : t.upgrade ? 'upgrades' : 'treasures', t.id, t.icon);
 // A treasure pick card's "Dodge 30% → 45%" lines (run.statChanges): the stats it changes, now and after
 const changeLines = (list) => (list || []).map((c) => { const f = STAT_INFO[c.stat].fmt, show = (v) => (c.stat === 'bubbles' ? `${v}` : f(v)); return `<br><span class="jf-now">${art('stats', c.stat, STAT_INFO[c.stat].icon, true)} ${STAT_INFO[c.stat].name} ${show(c.from)} → <b>${show(c.to)}</b></span>`; }).join('');
 const BEAT = 300;     // a level-up's beat (ms) before the first card is dealt (when no spin plays)
@@ -825,7 +825,7 @@ export class UI {
     this._gen++;
     const key = (s) => (s.title.includes(': ') ? 'Upgrades' : s.title), tabs = [...new Set(sections.map(key))];
     const cell = (it, s) => (it.found
-      ? `<button class="ui-tile" data-say="${esc(`${it.icon} ${it.name}: ${it.text}`)}" style="--c:${it.color || 'var(--ui-mint)'}"><span class="ic">${art(it.kind, it.id, it.icon, true)}</span><span>${esc(it.name)}</span></button>`
+      ? `<button class="ui-tile" data-say="${esc(`${it.name}: ${it.text}`)}" style="--c:${it.color || 'var(--ui-mint)'}"><span class="ic">${art(it.kind, it.artId || it.id, it.icon, true)}</span><span>${esc(it.name)}</span></button>`
       : it.locked ? `<button class="ui-tile locked" style="--c:${it.color || 'var(--ui-line)'}" aria-label="${esc(`Locked jelly: ${it.locked}`)}" data-say="${esc(`${it.name}: ${it.locked}`)}"><span class="ic">${it.icon}</span><span>${esc(it.locked)}</span></button>`   // locked: a silhouette with its goal
         : `<button class="ui-tile" disabled aria-label="Not found yet">${icon((WHERE[key(s)] || WHERE.Treasures)[0])}<span>${(WHERE[key(s)] || WHERE.Treasures)[1]}</span></button>`);
     this.modal.innerHTML = `<div class="ui-panel jf-book jf-sheet"><div class="jf-head"><div class="ui-header"><h2>${icon('book')} ${bare(title)}</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div></div>

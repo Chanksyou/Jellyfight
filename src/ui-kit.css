@@ -292,10 +292,15 @@ body.calm :is(.ui-btn::after, .ui-tile::after) { display: none; }
 body.calm :is(.ui-btn, .ui-btn .ui-icon, .ui-tile, .ui-tile .ui-icon, button.ui-card, .ui-card-icon, button.ui-chip, .ui-seg > button, .ui-bar > i) { transition-property: background-color, opacity, color, border-color; }
 body.calm :is(.ui-btn:active, .ui-btn:hover, .ui-btn--primary:active, .ui-btn--primary:hover, .ui-btn--icon:hover, .ui-btn:hover .ui-icon, .ui-tile:active, button.ui-tile:hover, button.ui-tile:hover .ui-icon, button.ui-card:active, button.ui-card:hover, button.ui-card:hover .ui-card-icon, button.ui-chip:active, button.ui-chip:hover, .ui-seg > button:active) { transform: none; }
 
-/* Ten columns, five rows. Each cell includes its own bleed margin. */
+/* Each cell includes its own bleed margin. */
 .ui-art {
   display: inline-block; width: 1em; height: 1em; vertical-align: middle;
   overflow: hidden; text-indent: -9999px; white-space: nowrap; pointer-events: none;
-  background: url("../assets/ui/illustrated-full.webp") no-repeat 0 0 / 1000% 500%;
+  background-repeat: no-repeat;
 }
-.ui-art--small { background-image: url("../assets/ui/illustrated-hud.webp"); }
+.ui-art--illustrated { background-image: url("../assets/ui/illustrated-full.webp"); background-size: 1000% 500%; }
+.ui-art--illustrated.ui-art--small { background-image: url("../assets/ui/illustrated-hud.webp"); }
+.ui-art--attacks { background-image: url("../assets/ui/attacks-full.webp"); background-size: 1200% 1000%; }
+.ui-art--attacks.ui-art--small { background-image: url("../assets/ui/attacks-hud.webp"); }
+.ui-art--discoveries { background-image: url("../assets/ui/discoveries-full.webp"); background-size: 1200% 1200%; }
+.ui-art--discoveries.ui-art--small { background-image: url("../assets/ui/discoveries-hud.webp"); }

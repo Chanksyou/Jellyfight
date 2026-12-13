@@ -3039,7 +3039,10 @@ export class Run {
       sec('Treasures', 'treasures', [...treasures, ...(types ? evolutions : [])].sort((a, b) => a.rank - b.rank)),
       ...(types ? [] : [sec('Evolutions', 'evolutions', evolutions)]),
       sec('Elites', 'elites', Object.values(CONTENT.elites).filter((e) => e.id).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: 'beaten.' }))),
-      sec('Bosses', 'bosses', STAGES.map((st) => ({ id: st.boss.kind, icon: Object.values(CONTENT.bosses).find((b) => b.name === st.boss.name)?.icon, name: st.boss.name, text: 'beaten.' }))),   // by name: the Clog's kind is 'hair'
+      sec('Bosses', 'bosses', STAGES.map((st) => {
+        const boss = Object.values(CONTENT.bosses).find((b) => b.name === st.boss.name);   // the Clog's discovery key differs from its content ID
+        return { id: st.boss.kind, artId: boss?.id, icon: boss?.icon, name: st.boss.name, text: 'beaten.' };
+      })),
     ], back);
   }
 

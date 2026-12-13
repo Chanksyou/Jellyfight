@@ -13,7 +13,7 @@ import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 import { DeepEndSheet, deepShown, trident } from './deep-end.js';
 import { bestTrident, chosenSet, depthOf, depthRecords, TRIDENT_NAMES } from './depth.js';
 import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
@@ -377,7 +377,7 @@ export class TypePicker {
     P.deep.hidden = !shown;
     P.play.textContent = depth ? `Play · Depth ${depth}` : 'Play';
     if (!shown) return;
-    const on = CONTENT.pressures.filter((p) => set[p.id]).map((p) => p.icon).join('');
+    const on = CONTENT.pressures.filter((p) => set[p.id]).map((p) => art('pressures', p.id, p.icon, true)).join('');
     P.deep.innerHTML = `${icon('trident')}<span>${depth ? `Depth ${depth}` : 'The Deep End'}</span>${on ? `<span class="tp-deep-on" aria-hidden="true">${on}</span>` : ''}`;
     P.deep.setAttribute('aria-label', depth ? `The Deep End: Depth ${depth}` : 'The Deep End');
   }
