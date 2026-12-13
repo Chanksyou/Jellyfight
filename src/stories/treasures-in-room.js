@@ -172,3 +172,107 @@ story('treasures/chest-has-a-wide-hitbox', {
     return ok(farOk && t.opening !== null, { farOk, opening: t.opening });
   },
 });
+
+// --- a scheduled Treasure's line, covered by a level-up, a pick, pause or a reload, comes back once
+// on the first frame the jelly is in control, with the chest's real seconds left (run.treasureLineBack)
+const LINE = /^(A Treasure appeared|Treasure: )/;
+const lineSetup = (firstRun = false) => () => { fresh({ elites: false, treasures: true, levels: true, firstRun }); tp(3.2, 0.05, 3.0, 0); G().run.startPicked = true; G().run.t = 14.99; };
+// the Treasure lines shown from now on: { text, t (the act clock), left (the chest's seconds then) }
+function lines() {
+  const { run } = G(), out = [];
+  stub(run.hud, 'toast', (text) => { if (LINE.test(text)) out.push({ text, t: run.t, left: waiting()[0]?.left }); });
+  return out;
+}
+const pick = () => { for (let i = 0; i < 120 && G().menus.open; i++) { document.querySelector('.jf-modal .jf-card')?.click(); step(1); } };
+story('treasures/line-back-after-a-level-up', {
+  about: 'A Treasure and a level-up in the same second: once the card is picked, the Treasure\'s line comes back once with the chest\'s real seconds left, and the chest\'s 22 s ran only while the jelly could move (no time added). Read through, it stays gone.',
+  setup: lineSetup(),
+  play() {
+    const { run, menus } = G(), seen = lines();
+    run.pendingLevels = 1;
+    step(1);
+    const c = waiting(true)[0], covered = menus.open && seen.length === 1, t0 = run.t;
+    step(90);
+    const frozen = run.t === t0 && seen.length === 1;
+    pick();
+    step(2);
+    const back = seen[1], want = c && `Treasure: ${c.spot.label}. ${Math.ceil(back?.left)} s left!`;
+    const fair = c && Math.abs((c.stay - c.left) - (run.t - seen[0].t)) < 0.02;   // the chest's clock = the act clock since it appeared
+    step(60 * 4);
+    return ok(covered && frozen && back?.text === want && back.left > 20 && fair && seen.length === 2, { covered, frozen, seen, want, fair, left: c?.left });
+  },
+});
+story('treasures/line-back-once-after-two-level-ups', {
+  about: 'A Treasure with two level-ups back to back: its line comes back once, after the second card, not between them.',
+  setup: lineSetup(),
+  play() {
+    const { run, menus } = G(), seen = lines();
+    run.pendingLevels = 2;
+    step(1);
+    const one = () => { for (let i = 0; i < 120 && menus.open && run.choosingCard; i++) { document.querySelector('.jf-modal .jf-card')?.click(); step(1); } };
+    one();
+    step(60, () => run.choosingCard);   // the first card's outro, then the second level-up's cards
+    const between = menus.open && run.choosingCard && seen.length === 1, info = { open: menus.open, choosing: run.choosingCard, pending: run.pendingLevels };
+    one();
+    step(60, () => !menus.open);
+    step(2);
+    const after = seen.length === 2 && /^Treasure: .* s left!$/.test(seen[1].text);
+    step(60 * 4);
+    return ok(between && after && seen.length === 2, { between, after, info, seen });
+  },
+});
+story('treasures/read-line-not-back', {
+  about: 'A Treasure line read for 2 s of play (under 1 s unread) does not come back after a level-up.',
+  setup: lineSetup(),
+  play() {
+    const { run } = G(), seen = lines();
+    step(60 * 2);
+    run.pendingLevels = 1;
+    step(1); pick(); step(60);
+    return ok(seen.length === 1 && waiting(true).length === 1, { seen });
+  },
+});
+story('treasures/line-not-back-for-a-chest-gone', {
+  about: 'A Treasure whose line was covered by a level-up gets no line back if it is gone by then, or if the jelly is touching it on the first frame back.',
+  setup: lineSetup(),
+  play() {
+    const { run } = G();
+    let seen = lines();
+    run.pendingLevels = 1;
+    step(1);
+    waiting(true)[0].hide();   // gone (as if it had faded) while the card was up
+    pick(); step(60);
+    const gone = seen.length === 1;
+    lineSetup()(); seen = lines();
+    run.pendingLevels = 1;
+    step(1);
+    const c = waiting(true)[0];
+    stub(run.ui, 'choose', () => {});   // its own Treasure pick: not needed here
+    tp(c.pos.x, c.pos.y + 0.005, c.pos.z);
+    pick(); step(30);
+    const touched = c.opening !== null || !c.active;
+    return ok(gone && touched && seen.length === 1, { gone, touched, seen });
+  },
+});
+story('treasures/line-back-after-pause-and-reload', {
+  about: 'A Treasure line covered by pause comes back once on resume; after a reload (the act kept part way) it comes back once with the chest\'s seconds as they were kept.',
+  setup: lineSetup(),
+  play() {
+    const { run } = G();
+    let seen = lines();
+    step(20);
+    document.getElementById('g-over').hidden = false; step(60);
+    document.getElementById('g-over').hidden = true; step(2);
+    const paused = seen.length === 2 && /^Treasure: .* s left!$/.test(seen[1].text);
+    step(60 * 4);
+    const pausedOnce = seen.length === 2;
+    lineSetup()(); step(20);
+    const M = run.progress(), kept = M.chests[0]?.left, hasLine = !!M.chests[0]?.line;
+    lineSetup()(); G().run.t = M.t; seen = lines();
+    run.resumeAct(M);
+    step(2);
+    const reload = seen.length === 1 && seen[0].text === `Treasure: ${M.chests[0]?.line?.label}. ${Math.ceil(kept)} s left!`;
+    step(60 * 4);
+    return ok(paused && pausedOnce && hasLine && reload && seen.length === 1, { paused, pausedOnce, hasLine, reload, kept, seen });
+  },
+});
