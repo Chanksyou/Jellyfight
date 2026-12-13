@@ -1,0 +1,1 @@
+makes the recap say "So close" only for a real near miss (the last 15 s before the Boss, or the Boss at 10% Health or less), otherwise the time to the Boss or its Health left, adds a line to a first run's recap about choosing how your attack grows next run, and names the Health level-up card "Max Health".
