@@ -53,7 +53,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1008';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1011';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -856,14 +856,14 @@ function updateMusic(dt) {
   if (ready && bed && !bossLoop && stage.boss?.track) { bossLoop = true; trackFor(stage.boss.track); }   // the act's bed has played: now fetch and decode its Boss's loop, ready before the fight
   for (const name in tracks) if (tracks[name] !== rec) tracks[name].track.stop();
   song.playing = bed && !ready ? null : rec;   // a bed keeps time once it plays; until then the act's synthesized song does
+  rec?.track.hush(!!st.hush); rec?.track.muffle(st.muffle ?? 0);   // (before play: a bed that starts under an end screen starts hushed, not at full level)
   if (ready) rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
   rec?.track.duck(menuOpen() || run.paused);
-  rec?.track.muffle(st.muffle ?? 0);
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
     music.play(synthSong, undefined, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
-    music.duck(menuOpen() || run.paused);
+    music.duck(menuOpen() || run.paused || !!st.hush);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);
   }

@@ -59,7 +59,7 @@ export class TouchSystem {
   update(dt) {
     if (this.state.mode !== 'play') return;
     this.touch.show(this.isTouch && !this.menuOpen());
-    this.touch.update(dt);
+    if (!this.run.tpc.intro) this.touch.update(dt);   // the turn demo waits for a first run's opening look (camera.js intro): it would count as the player's own input
   }
 }
 

@@ -45,6 +45,8 @@ export const CONFIG = {
     pitch: LOOK.num('camera-tilt', 1.05),         // starting tilt (~60 degrees down): mostly top-down, still behind the player
     minDistance: 0.2,
     maxDistance: 0.9,
+    introDistance: LOOK.num('intro-camera-distance', 1.4),   // a first run's opening look at the room: m further back and radians higher, easing to the normal view
+    introPitch: LOOK.num('intro-camera-pitch', 0.25),
     height: 0.051,       // look-at point above the player's feet
     minPitch: 0.45,      // never lower than ~26 degrees, so the floor around you stays in view
     maxPitch: 1.3,       // never fully overhead (~75 degrees)

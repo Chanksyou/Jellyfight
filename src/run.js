@@ -804,6 +804,7 @@ export class Run {
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && !this.dev && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
+      if (hint && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began
@@ -2615,11 +2616,12 @@ export class Run {
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
       this.later(() => { this.fade.style.opacity = 0; }, 150);
       this.phase = 'boss';
-      if (B.kind === 'encore') sfx.bossEntrance();
+      sfx.bossEntrance();   // (each act's own recording: the threats pack's boss-entrance)
       this.bossStartT = this.t;
       this.bossStarted = false;
       this.bossHurt = false;
-      if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with title cards opens on its own)
+      if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: B.line, ms: LOOK.num('boss-card-ms', 2200) });   // the name card (a stage's boss entry names its line)
+      else if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
     }
   }
 
@@ -2737,7 +2739,9 @@ export class Run {
     this.health = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     this.hud.setBoss(null);
-    this.later(() => { this.driedOut.begin(); this.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'); }, 700);
+    this.driedOut.begin();   // the jelly starts drying out at the hit; the panel still opens at 700 ms
+    sfx.deathDry();
+    this.later(() => this.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'), 700);
   }
 
   // ------------------------------------------------------------ score
@@ -3205,6 +3209,8 @@ export class Run {
       return { song: this.stage.music || 'drift', track: this.stage.track, intensity: Math.min(1, 0.12 + 0.6 * Math.min(1, near / 10) + 0.3 * this.night) };
     }
     if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
+    // under the death and win screens: the act's bed, very quiet and muffled (Music Off keeps it silent, main.js); the Encore's arena plays only its recording
+    if ((this.phase === 'dead' || this.phase === 'won') && this.stage.track && !this.stage.arena) return { song: this.stage.music || 'drift', track: this.stage.track, intensity: 0, hush: 1, muffle: 1 };
     return { song: null, intensity: 0 };
   }
 

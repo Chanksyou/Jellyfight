@@ -128,6 +128,9 @@
   --shark-wall-rune: #6ec6d4;       /* moonlit wet waterline & central spring glow */
   --shark-motion-jiggle-k: 130;     /* plush squash-and-stretch spring stiffness (1/s^2) */
   --shark-motion-jiggle-c: 7.5;     /* plush squash-and-stretch spring damping (bouncy stuffed-toy settle) */
+  --intro-camera-distance: 1.4;      /* a first run opens this many m further back ... */
+  --intro-camera-pitch: 0.25;        /* ... and this many radians higher, easing to the normal view */
+  --intro-camera-seconds: 2;
   --shark-camera-distance: 1.15;     /* the fight view: about the Vacuum fight's angle (--camera-tilt) */
   --shark-camera-tilt: 0.98;
   --shark-camera-ahead: 0.25;        /* m it aims past the jelly: more puts the jelly lower on screen */
@@ -1360,6 +1363,7 @@
   --encore-muffle-open: 0.3;      /* s: how fast it sweeps open as the field shatters */
   --encore-seek-fade: 0.12;       /* s: the crossfade as the recording jumps to its breakdown (the reboot) or its drop (the last song) */
   --encore-card-ms: 2600;         /* ms a stage's title card shows */
+  --boss-card-ms: 2200;           /* ms the Vacuum, Clog and Great White One name card shows */
   --encore-dawn: #ffb877 0.5;     /* the last song: dawn's colour creeping into the arena's lights, and how far they lean to it at 0 Health */
   --encore-confetti: #ff4fa3 #ffd23a #4fd2ff #9dff6a #ffffff;   /* the finish's confetti (the booth's spark pool, recoloured) */
   --encore-confetti-burst: 6 16 2.2;   /* the finish's confetti: bursts, chips a burst, s each falls (bursts x chips stays well under encore.js SPARKS) */
@@ -1404,9 +1408,12 @@
   --death-jelly-yaw: 0.3;         /* turned a little as it lies */
   --death-jelly-x: 0.85;          /* where it lies on a wide screen (0-1 across, 0-1 down); centred on a tall one */
   --death-jelly-y: 0.83;
-  --death-jelly-x-short: 0.93;    /* the same on a screen under 500 px tall (a phone on its side) */
+  --death-jelly-x-short: 0.915;    /* the same on a screen under 500 px tall (a phone on its side) */
   --death-jelly-y-short: 0.7;
   --death-camera-distance: 3.2;   /* jelly heights */
+  --death-camera-distance-short: 4;   /* ...and on a phone on its side, further, so the whole jelly lies in the strip the panel leaves free */
+  --end-music-level: 0.12;        /* the act's bed under the death and win screens, as a share of its level (muffled too) */
+  --end-music-fade: 0.8;          /* s it takes to sink there */
   --encore-shield: #3fd0ff;      /* the Encore's force field while warming up or rebooting (encore.js) */
   --encore-shield-opacity: 0.62;
   --encore-shield-hex: 28;        /* its hex cells per metre: big enough to read across the arena */

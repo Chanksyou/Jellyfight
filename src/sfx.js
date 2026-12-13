@@ -524,10 +524,17 @@ export const sfx = {
     tone('sine', f * 0.9, f, 0.3, 0.05); tone('sine', f * 1.5, f * 1.5, 0.22, 0.012, 0.03);
   },
   bossEntrance() {
-    if (!ready()) return;
+    if (!ready() || !gap('bossEntrance', 1500)) return;   // (the Vacuum's power-on and the Clog's rise play it too: once, however many ask)
     makeRoom(0.85);
     if (sample('boss-entrance', { urgent: true })) return;
     tone('sine', 180, 60, 0.7, 0.1);
+  },
+  // the jelly drying out (run.die, as the hit lands): one soft sinking tone and a slow breath of air going out of it, under the 0.7 s before the panel
+  deathDry() {
+    if (!ready()) return;
+    makeRoom(0.6);
+    tone('sine', 300, 70, 0.8, 0.07);
+    noise(1800, 0.7, 0.8, 0.05, 'bandpass', 0.05, 380);
   },
   bossWind() {
     if (!ready()) return;

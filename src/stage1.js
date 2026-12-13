@@ -112,6 +112,7 @@ export const STAGE1 = {
     kind: 'vacuum',
     track: 'boss-vacuum',                 // its fight's recorded loop (song-track.js TRACKS); the synthesized 'machinery' plays until it loads
     intro: 'The Vacuum powers on!',
+    line: 'Cleaning day.',                 // under its name card as the fade clears (run.js updateBossIntro)
     // Only during this fight, the kitchen stops hiding the arena from the camera.
     seeThrough: ['Kitchen', 'Gas_range', 'Range_controls', 'Saute_pan', 'Saucepan',
       'Water_filter_pitcher', 'Oils_and_grinders', 'Blender', 'Kettle',
