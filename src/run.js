@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
-import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, STAT_INFO, CHEST_WEIGHTS, RARITY } from './stats.js';
+import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, clockText, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
 import { fitMark } from './floor-marks.js';
@@ -226,12 +226,12 @@ export class Run {
         else this.hit(amount, from, contact, knock, at, body ? (from ?? source ?? 'other') : null);
       } finally { this.hurtBy = beforeBy; this.hurtUnit = beforeUnit; this.hurtTouch = beforeTouch; }
     });
-    // Lucky Cat: a second roll that hit shows a paw and rings a soft bell, at most twice a second
+    // Lucky Cat: a second roll that hit shows the cat and rings a soft bell, at most twice a second
     bus.on('lucky_roll', () => {
       if (this.t - this.pawT < 0.5) return;
       this.pawT = this.t;
       const P = this.player.position;
-      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.3), '🐾', LOOK.color('friendly', '#5ff0ff'), 16);
+      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.3), '', LOOK.color('friendly', '#5ff0ff'), 20, { treasure: 'luckyCat' });
       sfx.luckyBell();
     });
     // slow: you swim `strength` slower (0.4 unless it says; an Aerial root's hold is 0.5)
@@ -992,7 +992,7 @@ export class Run {
     this.hud.setCombo(juice.combo, juice.comboT / 2.5, juice.bonus);
 
     // --- hints
-    const jumpKey = this.touch ? '⤴' : '<kbd>Space</kbd>';
+    const jumpKey = this.touch ? (this._jumpIcon ||= icon('jump')) : '<kbd>Space</kbd>';
     if (tr.vent) this.lastVent = tr.vent.to;
     // the first time near a vent on a device that has never ridden one: how it works, once
     if (this.hintT <= 0 && !this.ventHinted && !this.dev && this.phase === 'explore' && !P.flight && this.traversal.near(P.position) > LOOK.num('vent-hint-near', 0.35)) {
@@ -1513,7 +1513,7 @@ export class Run {
       this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
       this.fx.impact(P.clone().setY(P.y + this.cfg.height * 0.5), this.friendly, 0.05, 16);
       this.gadgets.legends.snooze(P, this.cfg.height);sfx.gadgetSnooze();this.player.avatar?.pulse(.6);
-      this.hud.toast('⏰ Snooze! Back up with half your Health.', 2400);
+      this.hud.toast('Snooze! Back up with half your Health.', 2400, 'clock');
       return;
     }
     // rebirth (Immortal Jelly): once an act, back to a polyp instead, then bloom with full Health
@@ -1542,7 +1542,7 @@ export class Run {
       this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
       this.fx.burst(P.clone().setY(P.y + this.cfg.height * 0.5), ['#ffd86a', '#fff4c0', '#4de0c8'], 14, 0.004, 0.45);
       sfx.treasureSave?.(); this.player.avatar?.pulse(0.6);
-      this.hud.toast(`Dead Man's Hoard! Gave up ${t.icon} ${t.name} to hold on with half your Health.`, 2600);
+      this.hud.toast(`Dead Man's Hoard! Gave up ${t.name} to hold on with half your Health.`, 2600, '', [t]);
       return;
     }
     if (this.health <= 0) {
@@ -1649,7 +1649,7 @@ export class Run {
       this.gadgets.bountyPaid(c);
       this.grown[B.stat] = (this.grown[B.stat] || 0) + B.amount;
       this.growTotal.bounty = (this.growTotal.bounty || 0) + B.amount;   // what the pause menu shows (treasure-bag.js)
-      this.fx.number(c.clone().setY(c.y + r * 3), `+${B.amount} ${STAT_INFO[B.stat]?.icon || ''}`, '#ffd23a', 18);
+      this.fx.number(c.clone().setY(c.y + r * 3), `+${B.amount}`, '#ffd23a', 18, { stat: B.stat });
     }
     // ghosts (Glow-in-the-Dark Star): now and then a cleared bug rises again on your side
     const Gh = this.mods.ghosts;
@@ -1728,9 +1728,9 @@ export class Run {
       if (g.look) { const F = ((flown ||= {})[g.look] ||= { amount: 0, stat: g.stat }); F.amount += g.amount; continue; }   // its own flight to the jelly, below
       if (!this.fx.low()) this.fx.glow.emit(_foot.set(P.x, P.y + this.cfg.height * 0.7, P.z), this._mileCol ||= new THREE.Color(LOOK.color('milestone-glow', '#f2ffb0')), this.cfg.height * 0.7, this.cfg.height * 0.15, 0.3, 0.9);   // a mint-gold burst at the bell
       this.player.avatar?.pulse?.(0.22); sfx.xp(3, false);
-      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.2), `+${g.amount} ${STAT_INFO[g.stat]?.icon || ''}`, '#c6ffb0', 15);
+      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.2), `+${g.amount}`, '#c6ffb0', 17, { stat: g.stat });
     }
-    for (const look in flown) this.gadgets.luck.grew(look, at, flown[look].amount, STAT_INFO[flown[look].stat]?.icon || '', this.player, this.cfg.height);   // (luck-looks.js)
+    for (const look in flown) this.gadgets.luck.grew(look, at, flown[look].amount, flown[look].stat, this.player, this.cfg.height);   // (luck-looks.js)
   }
 
   // The Wanted bug is killed (wanted, wanted-up): the next room Treasure comes `pull` s sooner, Hot Hand, Treasure cooldowns
@@ -2046,7 +2046,7 @@ export class Run {
   trade(n) {
     const can = shuffle(this.tradeable()).sort((a, b) => (b.levels.length > 1) - (a.levels.length > 1)).slice(0, n);
     for (const t of can) this.gain(t);
-    this.hud.toast(`Traded up: ${can.map((t) => `${t.icon} ${t.name}`).join(', ')}.`, 2400);
+    this.hud.toast(`Traded up: ${can.map((t) => t.name).join(', ')}.`, 2400, '', can);
   }
   // spin-option "gamble": a 1 in 2 chance of yours (Lucky Cat's extra try too). Won: take `takes` of the offered Treasures
   // (every one when it's all of them); lost: none, and its stats for the act. Never costs Health
@@ -2250,7 +2250,7 @@ export class Run {
       const before = this.S.health;
       this.pickedOffer(u.id);
       this.upgrades.push(u.id);
-      this.found('upgrades', u.id, `${u.icon} ${u.name}`);
+      this.found('upgrades', u.id, u.name);
       if (this.S.health > before) this.heal(this.S.health - before, false, false);
       this.health = Math.min(this.health, this.S.health);
       this.ui.treasure(u);
@@ -2261,7 +2261,7 @@ export class Run {
   // The Treasure book (collection.js): note a find, and list it for the end screen when it's a first
   markNew(kind, choices) { return choices.map((c) => ({ ...c, fresh: !this.dev && !isFound(c.evolution ? 'evolutions' : kind, c.id) })); }
   // (true when it's a first)
-  found(kind, id, label = id) { if (!this.dev && discover(kind, id)) { this.newFinds.push(label); return true; } return false; }
+  found(kind, id, label = id) { if (!this.dev && discover(kind, id)) { this.newFinds.push({ kind, id, label }); return true; } return false; }
 
   // spin: the reward spin's { kind, rollOne, odds, luck } (ui.choose), or none
   // Balance facts: what a pick showed and what was taken (the entry's last item is filled in by the pick; a Skip leaves it empty)
@@ -2330,7 +2330,7 @@ export class Run {
       this.challenges.treasures++;
       if (this.challenges.seen.includes(t.id)) this.challenges.duplicate = true;
       else this.challenges.seen.push(t.id);
-      this.found('treasures', t.id, `${t.icon} ${t.name}`);
+      this.found('treasures', t.id, t.name);
     }
     if (this.S.health > before) this.heal(this.S.health - before, false, false);
     this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
@@ -2571,7 +2571,7 @@ export class Run {
   // the door is open (a toast, a hint, a marker on the map)
   showStageDoor() {
     this.doorOpen = true;
-    this.hud.toast(this.stage.stageDoor.opens, 2600);
+    this.hud.toast(this.stage.stageDoor.opens, 2600, 'clock');
   }
   atStageDoor(p) {
     const { min, max } = this.stage.stageDoor;
@@ -2595,7 +2595,7 @@ export class Run {
   startBossIntro() {
     this.phase = 'intro';
     this.liftT = 0;
-    if (this.duration) this.hud.toast(`⏰ Time's up! ${this.stage.boss.name} is coming…`, 2400);
+    if (this.duration) this.hud.toast(`Time's up! ${this.stage.boss.name} is coming…`, 2400, 'clock');
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
     this.endNightXp();
   }
@@ -2690,7 +2690,7 @@ export class Run {
     if (!n) return;
     const can = shuffle([...this.owned].map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && t.levels.length > 1 && this.owned.count(t.id) < t.stack)).slice(0, n);
     for (const t of can) this.owned.add(t.id);
-    if (can.length) this.hud.toast(`Fish Food: ${can.map((t) => `${t.icon} ${t.name}`).join(' and ')} level up!`, 2600);
+    if (can.length) this.hud.toast(`Fish Food: ${can.map((t) => t.name).join(' and ')} level up!`, 2600, '', can);
     return can;
   }
 
@@ -2746,7 +2746,7 @@ export class Run {
   evolve(evo, then) {
     const before = this.mods;
     this.evolved.push(evo.id);
-    this.found('evolutions', evo.id, `${evo.icon} ${evo.name}`);
+    this.found('evolutions', evo.id, evo.name);
     this.health = this.S.health;
     this.evolutionReveal.begin(evo, before, then);
   }
@@ -2834,7 +2834,14 @@ export class Run {
     const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.stage.id <= 2 ? this.deathTip() || deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
     const killer = dead ? this.killerName() : '', top = topDamage(this.dealt), loss = dead ? this.biggestLoss() : '';
     const one = dead && killer && this.killedBy.source === this.topLoss()?.[0];   // the same source dried you out and took the most: one row says both
-    const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(esc).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
+    const discovery = (entry) => {
+      // Carried runs from older builds saved plain labels, sometimes with an emoji prefix.
+      if (typeof entry === 'string') return esc(entry.replace(/^\p{Extended_Pictographic}\S* /u, ''));
+      const { kind, id, label } = entry;
+      const key = kind === 'bosses' ? Object.values(CONTENT.bosses).find((b) => b.name === label)?.id : id;
+      return art(kind, key, '', true) + ' ' + esc(label);
+    };
+    const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(discovery).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
     let last = null;
     const show = (result) => {

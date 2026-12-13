@@ -141,6 +141,28 @@ story('ui/illustrated-icons', {
       && small.join() === '740,370,100%' && large.join() === '1360,680,100%', { small, large, distinct });
   },
 });
+story('ui/illustrated-feedback', {
+  about: 'Treasure toasts and stat gains use illustrations. A recycled damage number and a later plain toast clear the art.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), { hud, fx, player } = run;
+    hud.toast('Trade <b>test</b>', 1800, '', [{ id: 'lemon' }, { id: 'goldRing' }]);
+    const el = hud.$('.toast'), count = el.querySelectorAll('.ui-art').length;
+    const literal = el.textContent.includes('<b>test</b>') && !el.querySelector('b');
+    hud.toast('Clock', 1800, 'clock');
+    const clock = !!el.querySelector('.ui-icon');
+    hud.toast('Plain');
+    const plain = !el.children.length && el.textContent === 'Plain';
+    const stat = fx.number(player.position, '+8', '#fff', 18, { stat: 'luck' });
+    const illustrated = !!stat.glyph.querySelector('.ui-art--small');
+    stat.alive = false;
+    const next = fx.number(player.position, 15);
+    const clean = next === stat && next.glyph.textContent === '15' && !next.glyph.children.length;
+    return ok(count === 2 && literal && clock && plain && illustrated && clean,
+      { count, literal, clock, plain, illustrated, clean });
+  },
+});
+
 story('ui/icon-coverage', {
   about: 'All active entries get distinct illustrations in both sizes, including both Big Finishes. Unknown IDs fall back to text.',
   setup() { fresh({ elites: false }); },

@@ -84,7 +84,7 @@ const CSS = `
 }
 .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible) { transform: scale(.975); opacity: .76; }
 .jf-cards .ui-card:focus-visible .jf-card-glint { opacity: .65; }
-.jf-cards .ui-card-icon { width: 54px; height: 54px; font-size: 34px; }
+.jf-cards .ui-card-icon { width: 54px; height: 54px; font-size: 44px; }
 .jf-cards .ui-card-name b { color: var(--ui-mint); font-weight: inherit; }
 .jf-cards .ui-card-body { color: var(--ui-ink); }
 .jf-card.ui-enter { animation-fill-mode: backwards; animation-delay: var(--d, 0ms); }
@@ -107,7 +107,7 @@ const CSS = `
    Reduce effects: it fades in and out where it stands */
 .jf-cat-slot { flex: 0 1 280px; min-width: 0; position: relative; overflow: hidden; border: 2px dashed color-mix(in srgb, var(--ui-ink-dim) 40%, transparent); border-radius: var(--ui-radius-m); opacity: .6; }
 .jf-cat-slot span, .jf-cat-slot i { position: absolute; left: 0; right: 0; bottom: var(--ui-space-3); text-align: center; font-style: normal; line-height: 1; }
-.jf-cat-slot span { font-size: 40px; filter: brightness(0) drop-shadow(0 0 6px #ffe27a99); opacity: 0; }
+.jf-cat-slot span { font-size: 40px; filter: drop-shadow(0 0 6px #ffe27a99); opacity: 0; }
 .jf-cat-slot i { font-size: 18px; opacity: .35; filter: grayscale(1); }
 .jf-cat-slot.walk span { animation: jfCatWalk 2.2s var(--ui-ease-float, ease-in-out) var(--ui-mid) both; }
 @keyframes jfCatWalk {
@@ -349,7 +349,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   .jf-modal .sub { margin: 2px 0 10px; }
   .jf-cards { gap: var(--ui-space-2); flex-wrap: nowrap; padding: 0 var(--ui-space-2); }
   .jf-cards .ui-card { padding: var(--ui-space-3); }
-  .jf-cards .ui-card-icon { width: 44px; height: 44px; font-size: 30px; }
+  .jf-cards .ui-card-icon { width: 44px; height: 44px; font-size: 37px; }
   .jf-modal .btns { margin-top: 10px; }
   .jf-modal .btns .jf-key { display: none; }
   .jf-stats .jf-unlock { width: 40px; height: 40px; }
@@ -471,7 +471,7 @@ export class UI {
           const dots = `<span class="jf-dots" aria-label="${focus ? 'Focus pick' : `${n % FOCUS_EVERY} of ${FOCUS_EVERY} toward Focus`}">${Array.from({ length: FOCUS_EVERY }, (_, k) => `<i${focus || k < n % FOCUS_EVERY ? ' class="on"' : ''}></i>`).join('')}</span>`;
           return tierCard({ i, tier: c.rarity, icon: art('stats', c.stat, info.icon), name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>'), foot: dots, d: at[i],
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
-        }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}" aria-hidden="true"><span>🐈</span><i>🐾</i></div>` : ''}</div>
+        }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}" aria-hidden="true"><span>${art('treasures', 'blackCat', '')}</span><i><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="4" cy="10" r="2.5"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.5"/><path d="M5 18Q12 3 19 18Q20 23 12 20Q4 23 5 18Z"/></svg></i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));

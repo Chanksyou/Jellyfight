@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1015 extends Tentacle Jelly’s Range with Lucky Seven, enlarges icons on pause, cards and the HUD, and illustrates stat gains, treasure notices and new discoveries.
+
 v1014 brings back a scheduled Treasure's line after a level-up, a pick, pause or a reload covered it, once, with the chest's real seconds left (no time added).
 
 v1013 makes the recap say "So close" only for a real near miss (the last 15 s before the Boss, or the Boss at 10% Health or less), otherwise the time to the Boss or its Health left, adds a line to a first run's recap about choosing how your attack grows next run, and names the Health level-up card "Max Health".
