@@ -117,6 +117,7 @@ story('payoff/picked-treasure-flies-to-its-row-slot', {
     const cx = +x + flyer.offsetWidth / 2, cy = +y + flyer.offsetHeight / 2, box = row.getBoundingClientRect();   // where the last frame centres it
     const atRow = cx > box.left - 40 && cx < box.right + 40 && cy > box.top - 40 && cy < box.bottom + 40;   // (the row, one slot's room round it)
     const curved = frames.length >= 4;
+    const illustrated = flyer?.querySelector('.ui-art')?.isEqualNode(cards[0].querySelector('.ui-art'));
     run.refreshHud();                                     // the HUD draws the new Treasure (on the next frame, in play)
     await wait(0);                                        // (the HUD's new slot is held empty a microtask later)
     const id = [...run.owned].find((t) => !was.has(t)), slot = row.querySelector(`[data-id="${id}"]`);
@@ -132,7 +133,7 @@ story('payoff/picked-treasure-flies-to-its-row-slot', {
     try { run.pickTreasure(); [...modal().querySelectorAll('.jf-pick .jf-card')][0].click(); } finally { document.body.classList.remove('calm'); }
     const calmFlight = !!document.querySelector('.jf-flyer');
     step(5);
-    return ok(!!anim && [...props].join() === 'transform' && atRow && curved && empty && landed && gone && !calmFlight, { props: [...props], atRow, curved, empty, landed, gone, calmFlight, to: [cx, cy], box: [box.left, box.top, box.right, box.bottom] });
+    return ok(illustrated && !!anim && [...props].join() === 'transform' && atRow && curved && empty && landed && gone && !calmFlight, { illustrated, props: [...props], atRow, curved, empty, landed, gone, calmFlight, to: [cx, cy], box: [box.left, box.top, box.right, box.bottom] });
   },
 });
 

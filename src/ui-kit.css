@@ -293,6 +293,19 @@ body.calm :is(.ui-btn, .ui-btn .ui-icon, .ui-tile, .ui-tile .ui-icon, button.ui-
 body.calm :is(.ui-btn:active, .ui-btn:hover, .ui-btn--primary:active, .ui-btn--primary:hover, .ui-btn--icon:hover, .ui-btn:hover .ui-icon, .ui-tile:active, button.ui-tile:hover, button.ui-tile:hover .ui-icon, button.ui-card:active, button.ui-card:hover, button.ui-card:hover .ui-card-icon, button.ui-chip:active, button.ui-chip:hover, .ui-seg > button:active) { transform: none; }
 
 /* Each cell includes its own bleed margin. */
+/* Gold double rim for Legendary rewards, pointed mint pearl for Evolutions. */
+.ic.ui-legendary, .ic.ui-evolution { position: relative; }
+:is(.ic, .pz-t):is(.ui-legendary, .ui-evolution)::before {
+  content: ''; position: absolute; inset: -2px; pointer-events: none;
+  border: 1px solid var(--ui-gold); border-radius: 50%; box-shadow: 0 0 8px -2px var(--ui-gold);
+}
+:is(.ic, .pz-t).ui-evolution::before {
+  border-color: var(--ui-mint); border-radius: 45% 16%; box-shadow: 0 0 8px -2px var(--ui-mint);
+}
+.pz-t:is(.ui-legendary, .ui-evolution)::before { inset: 1px; }
+.ui-card-icon.ui-legendary { outline: 1px solid var(--ui-gold); outline-offset: 2px; }
+.ui-card-icon.ui-evolution { border-radius: 45% 16%; background: radial-gradient(var(--ui-panel), var(--ui-mint) 155%); }
+
 .ui-art {
   display: inline-block; width: 1em; height: 1em; vertical-align: middle;
   overflow: hidden; text-indent: -9999px; white-space: nowrap; pointer-events: none;

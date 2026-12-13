@@ -2,7 +2,7 @@
 import { STAT_INFO, cardText, FOCUS_EVERY, isFocus, focused } from './stats.js';
 import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
-import { art, icon } from './icons.js';
+import { art, icon, rewardFrame } from './icons.js';
 import { Spin } from './spin-screen.js';
 import { flipFromRects } from './ui-juice.js';
 
@@ -18,12 +18,12 @@ const NUM = /(?<![\w.])[+×−]?\d+(?:[.,]\d+)*(?:\s?(?:%|cm|s|m)(?!\w))?/g;
 const hi = (text) => { let out = '', at = 0; for (const m of String(text).matchAll(NUM)) { out += esc(text.slice(at, m.index)) + `<b>${esc(m[0])}</b>`; at = m.index + m[0].length; } return out + esc(text.slice(at)); };
 // One pick card (the kit's .ui-card): its frame and label by rarity (the label says it, so colour is never
 // the only sign), tint, wash, the Legendary sheen and its deal-in delay (ms). A pick that isn't a rarity (an
-// Attack upgrade) wears mint. icon: an emoji; badges: HTML for the top (count, New!, Focus x2); foot: HTML for the bottom; three of a
+// Attack upgrade) wears mint. icon: artwork; badges: HTML for the top (count, New!, Focus x2); foot: HTML for the bottom; three of a
 // kind made it a rarity better (the spin says so). Everything is centred: badges on top, foot (the Focus dots) at the bottom
-const tierCard = ({ i, tier, icon: ic, name, body, badges = '', foot = '', d, cls = '' }) => {
+const tierCard = ({ i, tier, icon: ic, frame = '', name, body, badges = '', foot = '', d, cls = '' }) => {
   const [tint, wash] = TIER_TINT[tier?.name] || [18, 0], rarity = TIERS.includes(tier?.name) ? tier.name.toLowerCase() : '';
   return `<button class="ui-card jf-card ui-enter${tier?.name === 'Legendary' ? ' jf-sheen' : ''}${cls}" data-i="${i}" data-rarity="${rarity}" style="--d:${calm() ? 0 : d}ms; --tint:${tint}%; --wash:${wash}%${rarity ? '' : '; --rarity:var(--ui-mint)'}">
-    <span class="jf-card-glint" aria-hidden="true"></span><span class="jf-badges">${badges}</span><span class="ui-card-icon ic">${ic}</span>${tier ? `<span class="ui-card-rarity rar">${esc(tier.name)}</span>` : ''}<span class="ui-card-name">${name}</span>
+    <span class="jf-card-glint" aria-hidden="true"></span><span class="jf-badges">${badges}</span><span class="ui-card-icon ic${frame}">${ic}</span>${tier ? `<span class="ui-card-rarity rar">${esc(tier.name)}</span>` : ''}<span class="ui-card-name">${name}</span>
     <span class="ui-card-body">${body}</span>${foot}</button>`;
 };
 const rewardArt = (t) => art(t.evolution ? 'evolutions' : t.upgrade ? 'upgrades' : 'treasures', t.id, t.icon);
@@ -149,7 +149,7 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 @keyframes jfBurnTint { to { opacity: .75; } }
 /* the picked icon, flying to its slot in the HUD (flyIcon): a new Treasure's own slot waits empty until it lands */
 .jf-flyer { position: fixed; left: 0; top: 0; z-index: 40; display: grid; place-items: center; pointer-events: none; will-change: transform; }
-#hud .items span.jf-landing { opacity: 0; }
+#hud .items span.pop.jf-landing { opacity: 0; }
 .jf-btn-in { animation: jfRow var(--ui-mid) var(--ui-ease-arrive) both; }
 /* reduced motion (the device setting, or Reduce effects): the deal-in and the title only fade (the kit's
    .ui-enter / .ui-pop), the sheen and the won / burn outro stand still (the pick closes at once) */
@@ -520,7 +520,7 @@ export class UI {
     const render = (fromRects = null) => {
       const at = dealDelays(choices.map((c) => c.tier?.name));
       this.modal.innerHTML = `<div><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
-        <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
+        <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), frame: rewardFrame(c), name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
           badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, choices.map((c) => c.tier?.name));
@@ -646,7 +646,8 @@ export class UI {
     if (!ic || calm()) { done?.(); return null; }
     const r = ic.getBoundingClientRect(), el = document.createElement('span'), end = to || new DOMRect(innerWidth / 2 - r.width * 0.325, innerHeight * 0.13 - r.height * 0.325, r.width * 0.65, r.height * 0.65);
     el.className = 'jf-flyer';
-    el.textContent = ic.textContent;
+    el.setAttribute('aria-hidden', 'true');
+    el.append(...Array.from(ic.childNodes, (node) => node.cloneNode(true)));
     el.style.cssText = `width:${r.width}px; height:${r.height}px; font-size:${getComputedStyle(ic).fontSize}`;
     document.body.appendChild(el);
     // the flight: from the icon's centre to the target's, scaled about its centre to the target's size, along a curve
@@ -853,7 +854,7 @@ export class UI {
   // twin: Twin Cherries gave one more copy (the pop names it)
   treasure(t, count = 1, twin = false) {
     const amount = t.levels?.length > 1 ? `Level ${count}` : t.stack > 1 ? `×${count}` : '';
-    this.pop.innerHTML = `<span class="ic">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: one more!</span>` : ''}</div>`;
+    this.pop.innerHTML = `<span class="ic${rewardFrame(t)}">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: one more!</span>` : ''}</div>`;
     this.pop.classList.remove('ui-pop'); void this.pop.offsetWidth; this.pop.classList.add('ui-pop');   // (replays the pop for a second pick)
     this.pop.hidden = false;
     clearTimeout(this._popT);

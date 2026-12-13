@@ -1,7 +1,7 @@
 // The UI's icons: one hidden SVG sprite of rounded, 2 px line icons, drawn in the text's own colour
 // (currentColor) and sized with it (src/ui-kit.css .ui-icon). For UI chrome. Illustrated game content follows below.
 // Paths are Lucide's (lucide-static 1.74.0, ISC licence: Copyright (c) Lucide Icons and Contributors);
-// `pearl` is ours. A new icon is one entry here, a 24x24 drawing in the same style.
+// `pearl`, `jump` and `trident` are ours. A new icon is one entry here, a 24x24 drawing in the same style.
 //
 //   button.innerHTML = icon('close');                 decorative, beside a word or under an aria-label
 //   el.innerHTML = icon('lock', 'Locked');            an icon that says something on its own
@@ -21,7 +21,7 @@ const ICONS = {
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
   pause: '<rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/>',
-  jump: '<path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"/>',
+  jump: '<path d="M5 10 12 3l7 7h-4v6H9v-6zM4 20q4-2 8 0t8 0"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
   install: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -40,7 +40,7 @@ const ICONS = {
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
-  pearl: '<circle cx="12" cy="12" r="8"/><path d="M8.5 11a4 4 0 0 1 3-3.4"/>',
+  pearl: '<circle cx="10.5" cy="13.5" r="7.5"/><path d="M7 13a4 4 0 0 1 3-3.2M18 2v6m-3-3h6"/>',
   trident: '<path d="M12 21V4"/><path d="m9.5 6.5 2.5-3 2.5 3"/><path d="M5 6v4a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4V6"/><path d="m3.5 8 1.5-3 1.5 3"/><path d="m17.5 8 1.5-3 1.5 3"/>',
   ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
 };
@@ -63,6 +63,11 @@ export function icon(name, label = '') {
   if (!sprite?.isConnected) mount();
   const says = label ? `role="img" aria-label="${label.replace(/[&"<]/g, (c) => `&#${c.charCodeAt(0)};`)}"` : 'aria-hidden="true"';
   return `<svg class="ui-icon" ${says} focusable="false"><use href="#ui-i-${name}"/></svg>`;
+}
+
+// Evolutions share the Legendary pool but keep their own silhouette.
+export function rewardFrame(t) {
+  return t.evolution ? ' ui-evolution' : t.rarity === 'legendary' ? ' ui-legendary' : '';
 }
 
 // Each full/compact pair shares a row-major layout. IDs can repeat across families.
