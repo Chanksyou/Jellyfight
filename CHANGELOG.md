@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1018 keeps the illustrated icon in flight when you pick a Treasure, gives Legendary Treasures a gold ring and Evolutions a mint frame, and smooths the way Treasure icons land, stack and fire.
+
 v1017 sends Try again on the death screen straight to the Attack upgrade pick while only one jelly type is open (and no Deep End to choose), instead of a jelly screen with one choice; the title's Play still shows the jelly screen with its locked types.
 
 v1016 makes the death screen's tip follow what actually hurt you: when one bug, Elite or Boss took at least 40% of the Health you lost (and at least 5), the tip says how to avoid it (Ant, Mosquito, House spider, House fly, Giant millipede, Ladybug, The Controller, The Mug, The Vacuum so far), and one row names who dried you out when that is also who took the most.
