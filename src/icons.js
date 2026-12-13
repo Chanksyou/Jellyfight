@@ -70,6 +70,7 @@ export function icon(name, label = '') {
 const cells = new Map();
 function sheet(name, cols, rows, keys) {
   keys.forEach((key, i) => {
+    if (!key) return;   // reserved cells keep the other icons at stable positions
     const x = (i % cols) * 100 / (cols - 1), y = Math.floor(i / cols) * 100 / (rows - 1);
     cells.set(key, { name, position: x + '% ' + y + '%' });
   });
@@ -79,7 +80,7 @@ sheet('illustrated', 10, 5, [
   'stats/bubbles', 'stats/range', 'stats/bubbleDamage', 'stats/fireRate', 'stats/bubbleSize',
   'stats/health', 'stats/shield', 'stats/moveSpeed', 'stats/jumpHeight', 'stats/regen',
   'stats/dodge', 'stats/luck', 'stats/pierce', 'stats/burnDamage', 'stats/tentacles',
-  'stats/reach', 'stats/tentacleDamage', 'stats/tentacleSpeed', 'upgrades/doubleBubble', 'upgrades/popcorn',
+  null, null, null, 'upgrades/doubleBubble', 'upgrades/popcorn',
   'upgrades/bubbleTrap', 'upgrades/bigBubble', 'upgrades/homing', 'upgrades/wobble', 'upgrades/bubbleChain',
   'upgrades/rapidPop', 'upgrades/bigFinish', 'upgrades/wakeBubbles', 'upgrades/bubbleRing', 'upgrades/weeby',
   'jellies/normal', 'jellies/fire', 'jellies/lightning', 'jellies/ice', 'jellies/poison',

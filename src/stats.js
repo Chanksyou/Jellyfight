@@ -32,7 +32,7 @@ export const knockFor = (dmg) => Math.min(0.03, 0.001 * dmg);
 // How each stat is shown on a card and in the stats panel
 export const STAT_INFO = {
   bubbles:         { name: 'Attacks',         icon: '🔘', fmt: (v) => (v > 1 ? `${v} side by side · ${Math.round(bubbleShare(v) * 100)}% damage each` : `${v}`) },
-  range:           { name: 'Range',           icon: '📏', fmt: (v) => `${Math.round(v * 100)} cm` },
+  range:           { name: 'Range',           icon: '📏', fmt: (v) => `${+(v * 100).toFixed(1)} cm` },
   bubbleDamage:    { name: 'Attack damage',   icon: '💥', fmt: (v) => `${+v.toFixed(1)}` },
   fireRate:        { name: 'Fire rate',       icon: '💨', fmt: (v) => `${v.toFixed(2)}/s` },
   bubbleSize:      { name: 'Attack size',     icon: '🔵', fmt: (v) => `${Math.round(v * 100)}%` },
@@ -50,6 +50,9 @@ export const STAT_INFO = {
   tentacleDamage:  { name: 'Tentacle damage', icon: '⚡', fmt: (v) => `${Math.round(v)}` },
   tentacleSpeed:   { name: 'Tentacle speed',  icon: '🌀', fmt: (v) => `${v.toFixed(2)}/s` },
 };
+
+// Old saves still use the lash fields. Players see Range, Attack damage and Fire rate.
+export const DISPLAY_STATS = Object.keys(STAT_INFO).filter((k) => !['reach', 'tentacleDamage', 'tentacleSpeed'].includes(k));
 
 // Level-up card rarities. How often each rolls with no luck lives in content/levelups.kdl
 // (rarities), read fresh by rollCards; this is just how a rarity reads.

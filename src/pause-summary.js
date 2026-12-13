@@ -20,7 +20,7 @@ export function whereHtml(run) {
 // The jelly's stats as they stand now (Treasures and upgrades included), as tiles: Attack damage, Fire rate, Range
 // (a tentacle jelly's reach), Move speed, Crit chance once there is any, then any other stat that differs from where the jelly
 // started. group: a = what it deals, b = how it moves and holds up, c = luck. gain: how far it has moved from the start.
-const PCT = new Set(['bubbleDamage', 'fireRate', 'range', 'reach', 'moveSpeed', 'jumpHeight', 'burnDamage']);
+const PCT = new Set(['bubbleDamage', 'fireRate', 'range', 'moveSpeed', 'jumpHeight', 'burnDamage']);
 const EXTRA = [['shield', 'b'], ['dodge', 'b'], ['regen', 'b'], ['jumpHeight', 'b'], ['bubbles', 'a'], ['pierce', 'a'], ['burnDamage', 'a'], ['luck', 'c']];
 const sign = (d, unit = '') => `${d >= 0 ? '+' : '−'}${+Math.abs(d).toFixed(1)}${unit}`;
 const move = (now, was, k) => (Math.abs(now - was) < 1e-6 ? '' : PCT.has(k) ? sign((now / was - 1) * 100, '%') : sign(k === 'regen' ? (now - was) * 5 : now - was, k === 'dodge' ? '%' : ''));
@@ -30,7 +30,7 @@ export function statTiles(run) {
   const tiles = [
     tile('bubbleDamage', 'a', S.bubbleDamage * hit, base.bubbleDamage * hit),
     tile('fireRate', 'a'),
-    melee ? tile('reach', 'a') : tile('range', 'a'),
+    melee ? tile('range', 'a', S.reach, base.reach) : tile('range', 'a'),
     tile('moveSpeed', 'b'),
   ];
   const crit = Math.max(...Object.values(run.mods.hits).map((h) => h.crit?.chance || 0));

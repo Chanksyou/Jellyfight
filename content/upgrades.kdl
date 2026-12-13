@@ -102,7 +102,7 @@ upgrade "avalanche" jelly="ice" name="Avalanche" icon="🏔️" needs="permafros
 upgrade "stingingNettle" jelly="tentacle" name="Stinging Nettle" icon="🌿" text="Stings Bleed: 25% of Attack damage a second for 3 s, up to 5 stacks." {
     venom dps=0.25 time=3 stacks=5
 }
-upgrade "tapeMeasureReel" jelly="tentacle" name="Tape Measure" icon="📏" text="+60% Tentacle reach. Every 2 s: reels in the toughest bug within 30 cm for 3x Attack damage, hitting bugs on the way. Not the Boss." {
+upgrade "tapeMeasureReel" jelly="tentacle" name="Tape Measure" icon="📏" text="+60% Range. Every 2 s: reels in the toughest bug within 30 cm for 3x Attack damage, hitting bugs on the way. Not the Boss." {
     stat tentacle-reach 60 percent=#true
     every 2 {
         grab range=0.3 dmg=3
