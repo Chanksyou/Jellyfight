@@ -48,6 +48,7 @@ story('act2/minimap-opens-the-bathroom-doorway', {
   play() {
     const { hud } = G(), c = hud.map, g = c.getContext('2d'), at = { x: 2.5, y: 0, z: 6.5 };
     hud.showMap(true);
+    hud.mapAt = undefined;                // drawn now, not on the map's own clock
     hud.update(at, 0, Math.PI / 2, []);   // looking west, into the bathroom
     const W = c.width, R = W / 2, b = hud.bounds, s = W / Math.max(b.x1 - b.x0, b.z1 - b.z0), t = hud.mapTurn, d = g.getImageData(0, 0, W, W).data;
     // the brightest pixel along a line on the floor (outlines are the map's only bright ink there)
