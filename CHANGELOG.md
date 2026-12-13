@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1025 adds a five-tab wardrobe with illustrated choices, palettes, saved looks, menu personalities and a first-run gift. Try and track cosmetics, mix or undo changes and see your jelly from behind. Existing owners get Pearls back for the new free starter choices.
+
 v1024 lets a first-time player submit a score with the name left empty: they get a free Guest number instead of the taken "Guest", and a name that is in use is said under the Name box, which the end screen scrolls to with the cursor in it.
 
 v1023 opens the bathroom doorway on Act 2's minimap, so the hall and the bathroom show as connected rooms instead of two closed outlines.
