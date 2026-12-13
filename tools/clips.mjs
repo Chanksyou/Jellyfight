@@ -20,7 +20,7 @@
 // desktop High crashes with 3 or more Chromiums.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { start, openGame, ROOT } from '../tests/lib.mjs';
 import { DEFAULT_SEED, seedFor } from '../src/story-random.mjs';
 
@@ -92,7 +92,11 @@ try {
       };
       Math.random = seededRandom(seed);   // the story's own roll
       return K.clipStart(name);
-    }, { name: c.name, seed, RATE });
+    }, { name: c.name, seed, RATE }).catch((e) => ({ error: e.message.split('\n')[0] }));
+    if (preroll.error) {   // the moment never came (or the setup threw): no clip, and the run fails
+      failed++; console.log(`✗ ${c.name}: ${preroll.error}`);
+      await page.close(); fs.rmSync(frames, { recursive: true, force: true }); continue;
+    }
     const total = Math.round(c.secs * 30), clocks = [];
     for (let i = 0; i < total; i++) {
       clocks.push(await page.evaluate(async ({ name, i }) => {
@@ -140,7 +144,7 @@ try {
     const rate = probe(mp4, ['-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate,avg_frame_rate']).split('\n');
     const vDur = +probe(mp4, ['-select_streams', 'v:0', '-show_entries', 'stream=duration']), aDur = +probe(mp4, ['-select_streams', 'a:0', '-show_entries', 'stream=duration']);
     const steps = clocks.slice(1).map((t, i) => t - clocks[i]), even = steps.every((d) => Math.abs(d - 1000 / 30) < 1e-6);
-    const freeze = execFileSync('sh', ['-c', `ffmpeg -hide_banner -i "${mp4}" -vf freezedetect=n=0.002:d=0.5 -map 0:v -f null - 2>&1 | grep freeze_duration || true`]).toString().trim();
+    const freeze = spawnSync('ffmpeg', ['-hide_banner', '-i', mp4, '-vf', 'freezedetect=n=0.002:d=0.5', '-map', '0:v', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
     const stillSecs = [...freeze.matchAll(/freeze_duration: ([\d.]+)/g)].reduce((t, m) => t + +m[1], 0);
     const lines = [
       [rate.every((r) => r === '30/1'), `frame rate constant 30/1 (${rate.join(', ')})`],

@@ -5,7 +5,7 @@
 // with `keys` held, and check() says the moment really happened. The camera is one a player can reach with the
 // mouse and wheel (camera.js minPitch..maxPitch, minDistance..maxDistance; `camera` an object or a function of the
 // state the pre-roll left). No numbers are changed.
-import { G, fresh, ok, story } from './kit.js';
+import { G, fresh, ok, story, stub } from './kit.js';
 
 export const FPS = 30, STEPS = 2;   // filmed at 30 frames a second, the game stepped at 1/60 like every story
 export const CLIPS = {};
@@ -33,9 +33,12 @@ export async function clipStart(name) {
   c.setup();
   let n = 0;
   const most = (c.prerollMax || 10) * 60;
-  while (n < most && !c.ready()) { await tick.step(); n++; }
+  while (!c.ready()) {
+    if (n >= most) throw new Error(`clips/${name}: its moment never came (ready() still false after ${most / 60} s of pre-roll)`);
+    await tick.step(); n++;
+  }
   input.keys = new Set();
-  Object.assign(tpc, typeof c.camera === 'function' ? c.camera() : c.camera);
+  for (const [k, v] of Object.entries(typeof c.camera === 'function' ? c.camera() : c.camera)) stub(tpc, k, v);   // (put back after the story)
   return n;
 }
 // frame i of the filmed seconds: the keys held then, and 1/30 s of play
@@ -54,7 +57,7 @@ export async function clipFrame(name, i) {
 // --- the scenes
 
 clip('vacuum-charge', {
-  about: 'The Vacuum fight (act 1 Boss): filming starts as its charge Warning lights up; the jelly hops the lane and fights on with its bubbles for 12 s.',
+  about: 'The Vacuum fight (act 1 Boss): filming starts as its charge Warning lights up, and the fight goes on for 12 s with the jelly bubbling it (its Health goes down).',
   secs: 12,
   // behind the jelly, looking at the Vacuum
   camera: () => { const { player: P, run } = G(), B = run.boss.position; return { pitch: 0.62, distance: 0.9, yaw: Math.atan2(P.position.x - B.x, P.position.z - B.z) }; },
