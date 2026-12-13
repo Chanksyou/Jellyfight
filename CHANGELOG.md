@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1013 makes the recap say "So close" only for a real near miss (the last 15 s before the Boss, or the Boss at 10% Health or less), otherwise the time to the Boss or its Health left, adds a line to a first run's recap about choosing how your attack grows next run, and names the Health level-up card "Max Health".
+
 v1012 redraws 11 attack upgrades, from Rapid Pop to Backboard. Tentacle Jelly uses the shared attack stats and shows its actual Range on cards and pause.
 
 v1011 starts the dried-out jelly at the last hit with a soft sound, keeps the act's music very quiet and muffled under the death and win screens, and lays the dried-out jelly in the free strip beside the death panel on a phone.
