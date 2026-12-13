@@ -796,14 +796,18 @@ export const sfx = {
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       s.buffer = noiseBuf; s.loop = true;
       f.type = 'bandpass'; f.frequency.value = 800; f.Q.value = 0.7;
-      g.gain.value = 0;
       s.connect(f).connect(g).connect(sfxBus);
       s.start(t);
-      hum = { ctx, s, f, g, quiet: t };
+      hum = { ctx, s, f, g, quiet: t, at: t, from: 0, to: 0 };
     }
-    holdAt(hum.g.gain, t);
+    // Start each frame's ramp from where our own last ramp is now, never from the gain read back: Firefox
+    // reads back a stale value (often the default 1), and re-read every frame that held the hiss ~40x too loud.
+    const d = t - hum.at, from = d < 0.12 ? hum.from + (hum.to - hum.from) * Math.max(0, d) / 0.12 : hum.to * Math.max(0, 0.6 - d) / 0.48;
+    hum.g.gain.cancelScheduledValues(t);
+    hum.g.gain.setValueAtTime(from, t);
     hum.g.gain.linearRampToValueAtTime(v, t + 0.12);
     hum.g.gain.linearRampToValueAtTime(0, t + 0.6);
+    Object.assign(hum, { at: t, from, to: v });
     if (v) hum.quiet = t;
     else if (t - hum.quiet > 2) {                                                // far from every vent a while: let the voice go
       const h = hum; hum = null;

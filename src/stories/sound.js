@@ -493,6 +493,31 @@ story('sound/vent-gust-and-hum', {
   },
 });
 
+story('sound/vent-hiss-as-loud-in-firefox', {
+  about: 'The vent hiss is as loud where the browser has no cancelAndHoldAtTime and reads a gain back stale (Firefox) as in Chrome: each frame\'s ramp starts from the hiss\'s own schedule, never the gain read back, which once held it about 40 times too loud in Firefox.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx(), R = 16000, frame = 256 / R, valueOf = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value');
+    // the hiss called every frame at the audio clock's time, as in play (a suspended offline render stands in for the clock)
+    const render = async (firefox) => {
+      const oc = new OfflineAudioContext(1, R * 1.5, R), { when } = S.preview(oc, oc.destination), make = oc.createGain.bind(oc);
+      if (firefox) stub(oc, 'createGain', () => {
+        const g = make();
+        g.gain.cancelAndHoldAtTime = undefined;
+        Object.defineProperty(g.gain, 'value', { get: () => g.gain.defaultValue, set: (v) => valueOf.set.call(g.gain, v) });
+        return g;
+      });
+      for (let t = frame; t < 1; t += frame) oc.suspend(t).then(() => { when(t); S.sfx.ventHum(1); oc.resume(); });
+      const d = (await oc.startRendering()).getChannelData(0);
+      let m = 0;
+      for (let i = 0.4 * R; i < R; i++) m = Math.max(m, Math.abs(d[i]));
+      return +m.toFixed(4);
+    };
+    const chrome = await render(false), firefox = await render(true);
+    return ok(chrome > 0.002 && firefox < chrome * 1.5 && firefox > chrome * 0.67, { chrome, firefox });
+  },
+});
+
 story('sound/burrow-builds-and-bursts', {
   about: 'The cicada\'s burrow is heard: the inhale climbs to its end and stops there, the burst is much louder than the trail\'s thump and still has its shriek (high energy) after the thud, the jelly\'s throw and landing sound, and a hush leaves 0.4 s later silent.',
   setup() { setupFight(); },
