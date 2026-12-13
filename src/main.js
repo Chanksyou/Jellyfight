@@ -373,7 +373,7 @@ try { if (localStorage.getItem(TEXT_KEY) === 'large') textSize = 'large'; } catc
 document.documentElement.dataset.textSize = textSize;
 
 const plan = APT.plan.filter(([name]) => stage.rooms.includes(name));
-const hud = new Hud(plan);
+const hud = new Hud(plan, stage.doorways);
 hud.mount(ui);
 const fx = new Fx(scene, camera);
 fx.mount(ui);

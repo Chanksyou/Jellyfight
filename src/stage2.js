@@ -19,6 +19,7 @@ export const STAGE2 = {
   name: 'Ephyra',
   subtitle: 'Hallway & bathroom',
   rooms: ['Hallway', 'Bathroom'],
+  doorways: [[1.5985, 6.1, 1.7595, 6.94]],   // the minimap's opening between them (hud.js): the bathroom door's floor across the wall, [x0, z0, x1, z1] (jambs measured at z 6.1 and 6.94)
   parts: ['act1', 'act2'],           // apartment files to load (apartment.js): act 2 adds the bathroom and closets
   evolve: 'Your ephyra grows into a young <b>Medusa</b>.',   // the metamorphosis after the Clog
   start: [2.75, 0, 6.6],             // the middle of the hall
