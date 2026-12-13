@@ -8,6 +8,7 @@ export class Input {
     this.jumpQueued = false;
     this.resetQueued = false;
     this.locked = false;
+    this.pointing = false;   // a pick's cursor is up (menu-cursor.js): the captured mouse moves it, not the camera
 
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input, textarea, select')) return;
@@ -23,7 +24,7 @@ export class Input {
     // Drag to look (main.js, where the browser won't capture the mouse): the camera turns while a button is held on the game
     this.drag = false;
     this.dragging = false;
-    element.addEventListener('click', () => { if (this.enabled && !this.touchOnly && !this.drag) element.requestPointerLock?.()?.catch?.(() => {}); });
+    element.addEventListener('click', () => { if (this.enabled && !this.touchOnly && !this.drag && document.pointerLockElement !== element) element.requestPointerLock?.()?.catch?.(() => {}); });   // (never again while held: a new capture shows the browser's banner)
     element.addEventListener('mousedown', () => { if (this.drag && this.enabled) this.dragging = true; });
     element.addEventListener('contextmenu', (e) => { if (this.drag) e.preventDefault(); });   // a right-button drag turns the camera too
     addEventListener('mouseup', () => { this.dragging = false; });
@@ -31,7 +32,7 @@ export class Input {
       this.locked = document.pointerLockElement === element;
     });
     addEventListener('mousemove', (e) => {
-      if (!this.locked && !(this.dragging && this.enabled)) return;
+      if (this.pointing || (!this.locked && !(this.dragging && this.enabled))) return;
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
     });

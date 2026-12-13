@@ -260,42 +260,54 @@ story('main-menu/no-pause-menu-behind-the-end-screen', {
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const { run } = G(), overlay = document.getElementById('g-over'), unlock = () => document.dispatchEvent(new Event('pointerlockchange'));
-    overlay.hidden = true; unlock();
-    const midRun = !overlay.hidden;                       // paused, as before
-    overlay.hidden = true; run.phase = 'dead'; unlock();
-    const dead = overlay.hidden;
-    run.phase = 'won'; unlock();
-    const won = overlay.hidden;
-    run.phase = 'explore';
-    return ok(midRun && dead && won, { midRun, dead, won });
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => null });   // let go (a real lock an earlier story's click took may still be held: picks no longer let it go)
+    try {
+      overlay.hidden = true; unlock();
+      const midRun = !overlay.hidden;                       // paused, as before
+      overlay.hidden = true; run.phase = 'dead'; unlock();
+      const dead = overlay.hidden;
+      run.phase = 'won'; unlock();
+      const won = overlay.hidden;
+      run.phase = 'explore';
+      return ok(midRun && dead && won, { midRun, dead, won });
+    } finally { delete document.pointerLockElement; }
   },
 });
 
 
-story('main-menu/mouse-lock-granted-during-a-pick-is-given-back-but-kept-after-a-card', {
-  about: 'The browser can grant the mouse lock a moment after the run has already opened its first Attack upgrade pick; the mouse would then turn the camera and no card could be clicked. When a lock lands while a pick is open the game lets go of it at once; but once a card is taken, the lock the run asks for as the pick fades out is kept, so the mouse moves the camera again.',
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+story('main-menu/picks-keep-the-mouse-held-and-point-with-their-own-cursor', {
+  about: 'Every new mouse lock makes the browser show its "has control of your cursor" banner (Firefox and Chrome), so a level-up pick never lets the mouse go: it draws its own cursor, which the held mouse moves instead of the camera, lights the card it points at, and picks it on a click. The lock is never asked for again when the pick closes, and the cursor goes with it. A lock that lands after a pick opened (the run\'s first Attack upgrade) is kept too.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false, levels: true }); },
   play() {
-    const { run } = G(), canvas = document.querySelector('canvas');
-    let released = 0, lockedBy = null;
+    const { run, input } = G(), canvas = document.querySelector('canvas'), cursor = document.querySelector('.menu-cursor');
+    let released = 0, asked = 0, lockedBy = canvas;
     stub(document, 'exitPointerLock', () => { released++; lockedBy = null; });
+    stub(canvas, 'requestPointerLock', () => { asked++; return Promise.resolve(); });
     Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => lockedBy });
+    const move = (dx, dy) => dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: dy }));
     try {
+      input.locked = true; input.consumeMouse();
+      run.pendingLevels = 1; run.levelUp();
+      step(1);
+      const held = lockedBy === canvas && released === 0, shown = !cursor.hidden && input.pointing;
+      const card = document.querySelector('.jf-modal .jf-card'), r = card.getBoundingClientRect();
+      move(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2);
+      const aimed = card.classList.contains('ui-aim'), still = input.consumeMouse().x === 0;
+      const before = run.choosingCard;
+      canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));   // under a lock the click lands on the canvas
+      const took = before && !run.choosingCard;
+      step(60);
+      const gone = cursor.hidden && !input.pointing && !run.ui.open;
+      const kept = lockedBy === canvas && released === 0 && asked === 0;
+      // the run's first Attack upgrade: the lock lands after the pick opened, and stays
+      lockedBy = null; step(1);
       run.pickUpgrade(null, () => {});
-      const open = run.ui.open;
-      lockedBy = canvas;                                // the lock lands after the pick opened
-      document.dispatchEvent(new Event('pointerlockchange'));
-      const first = released;
-      // a card taken: the pick fades out and the run asks for the lock back, which must stay
-      lockedBy = null; released = 0;
-      run.ui._outro = 1; run.ui._outroGen = run.ui._gen;
-      const closing = run.ui.closing;
-      lockedBy = canvas;
-      document.dispatchEvent(new Event('pointerlockchange'));
-      return ok(open && closing && released === 0 && first === 1, { open, closing, released, first });
+      lockedBy = canvas; document.dispatchEvent(new Event('pointerlockchange')); step(1);
+      const late = released === 0 && !cursor.hidden;
+      return ok(held && shown && aimed && still && took && gone && kept && late, { held, shown, aimed, still, took, gone, kept, late, released, asked });
     } finally {
       delete document.pointerLockElement;
-      run.ui._outro = 0; run.ui.modal.hidden = true;
+      input.locked = false; run.ui.close(); step(1);
     }
   },
 });

@@ -1922,8 +1922,7 @@ export class Run {
     this.cardsOnOffer = owed || roll();
     this.choosingCard = true;
     let rerolled = 0;   // rerolls spent on this level-up, for the run log
-    sfx.levelUp();
-    if (document.pointerLockElement) document.exitPointerLock();
+    sfx.levelUp();   // (the mouse stays held: the pick draws its own cursor, menu-cursor.js)
     // the ding: a gold ring leaves the jelly and the badge pops while the cards wait a beat (ui.js),
     // and the picked card's icon flies into the badge
     const at = this.player.position.clone().setY(this.player.position.y + this.cfg.height * 0.5).project(this.tpc.camera);
@@ -2245,7 +2244,6 @@ export class Run {
     if (!next) this.upgradeOnOffer = left.map((u) => u.id);   // the run's first: owed if the page goes before it's taken
     sfx.treasure();
     this.logOffer('upgrade', left);
-    if (document.pointerLockElement) document.exitPointerLock();   // the mouse comes back to click a card with
     this.ui.choose('An Attack upgrade', next ? `Choose how your attack grows for act ${next.id}.` : 'Choose how your attack grows to start the run.', left, (u) => {
       const before = this.S.health;
       this.pickedOffer(u.id);
@@ -2275,7 +2273,6 @@ export class Run {
   // skip-treasure (Price Tag): every Treasure pick has a Skip, and skipping pays (skipTreasurePick)
   offer(title, sub, choices, then = () => this.resume(), spin = null, skip = false, actions = null) {
     const K = this.mods.skipTreasure;
-    if (document.pointerLockElement) document.exitPointerLock();
     sfx.treasure();
     this.logOffer(spin?.kind === 'treasure' ? 'chest' : 'legendary', choices);
     const shown = this.markNew('treasures', choices).map((c) => (c.evolution ? c : { ...c, changes: this.statChanges(c) }));
