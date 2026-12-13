@@ -1941,7 +1941,7 @@ export class Run {
       this.resume();
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
     // the reward spin (spin-screen.js): not for cards a reload owes; its filler is real rolls on its own dice
-    { first: !owed, hint: !owed && this.spinHint(), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
+    { first: !owed, hint: !owed && this.spinHint('levelup'), rollOne: (rng) => this.rollLevelUp(1, rng), luck: this.S.luck, odds: tierOdds('levelup', { luck: this.S.luck, bonus: this.mods.cardRarity }) },
     this.challenges.cards, this.mods.cardChoices < 0 ? { walk: !this.catWalked && (this.catWalked = true) } : null);   // card-choices -1 (Black Cat): the empty slot, its cat walking it once
   }
 
@@ -2012,7 +2012,7 @@ export class Run {
     });
     const pool = TREASURES.filter((t) => CHEST_WEIGHTS[source][t.rarity] > 0 && this.takeable(t));   // what the chest could hold (the Luck panel's odds)
     const L = this.S.luck + luck;
-    this.offer(title, sub, left, then, { kind: 'treasure', hint: spun ? null : this.spinHint(), rollOne: (rng) => this.rollChest(source, 1, rng, luck), luck: L, odds: tierOdds('treasure', { luck: L, source, pool, rarityMult: M.chestRarityMult }) }, false,
+    this.offer(title, sub, left, then, { kind: 'treasure', hint: spun ? null : this.spinHint('treasure'), rollOne: (rng) => this.rollChest(source, 1, rng, luck), luck: L, odds: tierOdds('treasure', { luck: L, source, pool, rarityMult: M.chestRarityMult }) }, false,
       (shown) => this.treasureActions(title, sub, source, then, bonus, spun, shown));
   }
 
@@ -2224,8 +2224,8 @@ export class Run {
     _featherUp.set(0, 0.05 + Math.random() * 0.03, 0);
     this.fx.glow.emit(_featherAt, _featherCol.set(LOOK.color('treasure-feather', '#e6f7ff')), 0.014, 0.004, 0.6, 0.8, _featherUp);
   }
-  // a first run's one extra line on its first spin (first-run.js); null once told, or when no spin plays
-  spinHint() { return this.ui.spinOn && !document.body.classList.contains('calm') ? this.firstRun.spinHint() : null; }
+  // a first run's one extra line on its first spin of each kind (first-run.js); null once told, or when no spin plays
+  spinHint(kind) { return this.ui.spinOn && !document.body.classList.contains('calm') ? this.firstRun.spinHint(kind) : null; }
 
   // needs-stat: a treasure offered only once that stat is above 0 (shield treasures need a Shield bar)
   hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsChance || this.mods.chancy) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit)); }   // needs-chance: some effect of yours rolls a chance; needs-crit: some attack of yours can Crit

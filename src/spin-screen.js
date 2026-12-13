@@ -318,7 +318,7 @@ export class Spin {
       this.root.classList.remove('sp-rolling');
       this.foot$.textContent = '';
       if (this.up >= 0) { this.phase = 'upgrade'; this.root.classList.add('sp-rolling'); this.upgrade(); }
-      else { this.line$.textContent = this.line(); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
+      else { this.line$.textContent = this.o.hint || this.line(); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
     } else if (this.phase === 'upgrade' && all) { this.root.classList.remove('sp-rolling'); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
     if (this.phase === 'hold' && this.t >= this.holdEnd && !this.stay) {
       this.phase = 'leave';

@@ -464,7 +464,7 @@ export class UI {
     let out = false, walk = !!cat?.walk;   // the cat walks the first time the cards show, not again on a reroll
     const render = (beat, fromRects = null) => {
       const at = dealDelays(cards.map((c) => c.rarity?.name), beat);
-      this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">Choose an upgrade.</p>
+      this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">${spin?.hint ? 'Choose an upgrade. It lasts the whole run.' : 'Choose an upgrade.'}</p>
         <div class="jf-cards jf-pick">${cards.map((c, i) => {
           const info = STAT_INFO[c.stat], n = picks[c.stat] || 0, focus = isFocus(n), shown = focus ? focused(c) : c;
           const [head, ...more] = cardText(shown).split(' · ');   // (the Attacks card's "· 20% less damage each" goes under its name)

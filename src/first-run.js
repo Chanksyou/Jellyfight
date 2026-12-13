@@ -5,7 +5,7 @@
 //   - the run opens with one tip about how it's played: attacks are automatic, XP, the boss
 //   - the first hit shows one plain line about the Health bar, once
 //   - a few seconds in, one tip: hold jump to jump higher
-//   - the first reward spin says how to stop the reels, once
+//   - the first Treasure spin and the first level-up spin each say what the reels are rolling, once
 //   - the minimap stays hidden until the first Treasure appears in the room, then stays
 //   - the first scheduled Treasure turns up on the floor right by the jelly (in view) and waits until it's taken
 //   - a first run is always the Normal jelly: the type pick screen is skipped (picksType)
@@ -58,18 +58,19 @@ export class FirstRun {
     this.hitHintShown = !this.active;
     this.mapShown = !this.active;
     this.jumpTipShown = false;
-    this.spinHintShown = !this.active;
+    this.spinHintShown = new Set(this.active ? [] : ['treasure', 'levelup']);
     this.giftGiven = !this.active;
   }
 
   // the first scheduled Treasure: true once, on a first run (it is put right by the jelly (in view) and waits)
   takeGift() { const g = !this.giftGiven; this.giftGiven = true; return g; }
 
-  // the first reward spin: the line on how to stop it, once, or null
-  spinHint() {
-    if (this.spinHintShown) return null;
-    this.spinHintShown = true;
-    return 'Tap to stop the reels.';
+  // a reward spin of this kind ('treasure' or 'levelup'): the line on what its reels are rolling, the first time, or null
+  // (it also keeps the player's first level-up from passing unexplained when a Treasure came first)
+  spinHint(kind) {
+    if (this.spinHintShown.has(kind)) return null;
+    this.spinHintShown.add(kind);
+    return kind === 'levelup' ? 'XP filled your bar. The reels roll the upgrades you can choose from.' : 'You picked up a Treasure. The reels roll which ones you can choose from.';
   }
 
   // a Treasure just appeared in the room (scheduled, or left by an Elite): the minimap comes with it
