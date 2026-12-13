@@ -226,3 +226,48 @@ story('board/deep-run-posts-to-the-deep-board', {
     }));
   },
 });
+
+// A name someone else has (a first run left empty is sent as Guest): the end screen says so under the Name box,
+// scrolls that box into sight and puts the cursor in it, and the score posts under the next name typed
+const takenNameStory = {
+  about: 'When Submit score is refused because the name is in use, the end screen says so under the Name box (not cut off beside the score), scrolls the box into view with the cursor in it, and the score posts once another name is typed.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const boards = fixture();
+    boards.all = { ...boards.all, mine: null, top: boards.all.top.filter((r) => r.id !== 'me') };   // a first-time player: no name on the board yet
+    return withBoard(boards, async ({ run, B, worker }) => {
+      B.mine = null;
+      const oldName = localStorage.getItem('jellyrun.name'), names = [];
+      localStorage.removeItem('jellyrun.name');
+      const fake = window.fetch;
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).startsWith('api/scores') && opts.method === 'POST') {
+          const { name } = JSON.parse(opts.body); names.push(name);
+          if (name === 'Guest') return Response.json({ posted: false, why: 'taken' }, { status: 409 });
+        }
+        return fake(url, opts);
+      };
+      const submit = () => [...modal().querySelectorAll('button')].find((b) => /Submit score/.test(b.textContent)).click();
+      try {
+        run.jelly = 'normal'; run.t = run.duration;
+        run.endRun('Finished', '', 'Again'); await wait(250);
+        submit();
+        for (let i = 0; i < 40 && !modal().querySelector('.jf-taken'); i++) await wait(100);
+        const box = modal().querySelector('input[name="player"]'), note = modal().querySelector('.jf-taken');
+        const scroller = modal().querySelector('.jf-end-body') || modal().querySelector('.jf-panel'), view = scroller.getBoundingClientRect(), at = box?.getBoundingClientRect();
+        const told = !!note && /already in use/.test(note.textContent) && note.parentElement === box?.parentElement && !/couldn't post/.test(modal().innerText);
+        const inSight = !!at && at.top >= view.top - 1 && at.bottom <= view.bottom + 1;
+        const focused = document.activeElement === box || matchMedia('(pointer: coarse)').matches;   // a phone shows it; the keyboard comes up on a tap
+        if (box) box.value = 'Black';
+        submit();
+        for (let i = 0; i < 40 && !/on the leaderboard/.test(modal().innerText); i++) await wait(100);
+        const posted = names.join() === 'Guest,Black' && /on the leaderboard/.test(modal().innerText) && localStorage.getItem('jellyrun.name') === 'Black';
+        return ok(told && inSight && focused && posted, { told, inSight, focused, posted, names, posts: worker.log.posts.length });
+      } finally {
+        if (oldName === null) localStorage.removeItem('jellyrun.name'); else localStorage.setItem('jellyrun.name', oldName);
+      }
+    });
+  },
+};
+story('board/taken-name-points-at-the-name-box', takenNameStory);
+story('phone/taken-name-points-at-the-name-box', { ...takenNameStory, phone: true });
