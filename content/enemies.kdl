@@ -47,7 +47,7 @@ enemy "lanternfly" name="Spotted lanternfly" hp=80 r=0.045 dmg=2 xp=4 model="lan
 // Act 2. The giant house spider: it stalks after you on eight long legs; at range it rears
 // up, front legs raised, and lobs a ball of web that arcs down onto where you were. A hit stings
 // and webs you: you swim slowly for a moment. Keep moving and it lands behind you.
-enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" tip="A House spider lobs its web where you are now. Keep swimming and it lands behind you." proof="words/spit-dodge" {
+enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" tip="A House spider lobs its web where you are now. Keep swimming and it lands behind you." proof="enemies/spider-web-dodge" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "curl-pop" weight="mid"
     attack-motion "throw" tier="mid"

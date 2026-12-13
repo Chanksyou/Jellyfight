@@ -1,0 +1,1 @@
+makes the death screen's tip follow what actually hurt you: when one bug, Elite or Boss took at least 40% of the Health you lost (and at least 5), the tip says how to avoid it (Ant, Mosquito, House spider, House fly, Giant millipede, Ladybug, The Controller, The Mug, The Vacuum so far), and one row names who dried you out when that is also who took the most.
