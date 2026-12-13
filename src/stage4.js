@@ -144,8 +144,8 @@ export const STAGE4 = {
     min: [0.9, 0.55, 4.35],
     max: [2.4, 1.3, 4.83],
     to: ENCORE,
-    starts: '⏰ 8:00 AM! The show is starting…',   // the TV flares and the console lights up for a few beats (concert-dressing.js), then:
-    opens: '⏰ 8:00 AM! The stage door is open on the media console',
+    starts: '8:00 AM! The show is starting…',   // the TV flares and the console lights up for a few beats (concert-dressing.js), then:
+    opens: '8:00 AM! The stage door is open on the media console',
     hint: 'The stage door is open: get onto the media console by the TV',
   },
 

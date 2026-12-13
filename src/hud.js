@@ -98,6 +98,8 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
   box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 3px 8px var(--ui-shade);
 }
 #hud .items span b { font-weight: 400; }
+#hud .items .ui-art { display: block; font-size: 1.25em; }
+#hud .toast .ui-art { font-size: 1.2em; }
 #hud .items sub { position: absolute; right: -5px; bottom: -5px; z-index: 1; box-sizing: border-box; min-width: 18px; padding: 0 4px; border-radius: var(--ui-radius-pill);
   background: var(--ui-deep); border: 1px solid var(--ui-line); font: 700 var(--ui-size-label)/15px var(--ui-font-text); font-variant-numeric: tabular-nums; text-align: center; color: var(--ui-ink); }
 /* a timed treasure: a clock face over it. The dark wedge is the wait still to go, sweeping away
@@ -528,9 +530,11 @@ export class Hud {
   }
 
   // kind 'stamp': big and gold, stamped in (a boss cleared)
-  toast(text, ms = 1800, kind = '') {
+  toast(text, ms = 1800, kind = '', treasures = []) {
     const t = this.$('.toast');
     t.textContent = text;
+    const prefix = kind === 'clock' ? icon('clock') : treasures.map((item) => art('treasures', item.id, '', true)).join('');
+    if (prefix) t.insertAdjacentHTML('afterbegin', prefix + ' ');
     t.classList.remove('on');
     t.classList.toggle('stamp', kind === 'stamp');
     void t.offsetWidth;   // restart the stamp's animation

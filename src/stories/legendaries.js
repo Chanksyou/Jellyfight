@@ -159,11 +159,11 @@ story('treasures/lucky-rolls-offer', {
   },
 });
 story('treasures/lucky-rolls-paw', {
-  about: 'lucky-rolls: a second roll that hits shows a paw over the jelly, at most twice a second; a first-roll hit shows none.',
+  about: 'lucky-rolls: a second roll that hits shows Lucky Cat over the jelly, at most twice a second; a first-roll hit shows none.',
   setup() { fresh({ elites: false }); give('nailClipper', 'luckyCat'); },
   play() {
     const { run } = G(), paws = [];
-    stub(run.fx, 'number', (pos, text) => { if (text === '🐾') paws.push(text); });
+    stub(run.fx, 'number', (pos, text, color, size, info) => { if (info?.treasure === 'luckyCat') paws.push(info); });
     randoms(0.1); rollChance(0.2, run.mods); const first = paws.length;
     randoms(0.9, 0.1, 0.9, 0.1); rollChance(0.2, run.mods); rollChance(0.2, run.mods); const quick = paws.length;
     step(40); randoms(0.9, 0.1); rollChance(0.2, run.mods);

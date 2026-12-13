@@ -162,7 +162,7 @@ ui.innerHTML = `
   /* what you can do: one tile per stat, the number first */
   #g-over .pz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow-y: auto; min-height: 0; align-content: start; }   /* a long list scrolls inside its card */
   #g-over .pz-stat { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 4px; padding: 7px 5px 8px 7px; border-radius: 14px; background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; min-width: 0; }
-  #g-over .pz-stat i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 16px; background: radial-gradient(circle at 35% 25%, #ffffff3a, transparent 60%), var(--tint); }
+  #g-over .pz-stat i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 26px; background: radial-gradient(circle at 35% 25%, #ffffff3a, transparent 60%), var(--tint); }
   #g-over .pz-stat[data-g="a"] { --tint: #ffd46c33; } #g-over .pz-stat[data-g="b"] { --tint: #7ef7df2e; } #g-over .pz-stat[data-g="c"] { --tint: #d99cff33; }
   #g-over .pz-stat b { font: 600 19px/1.1 var(--ui-font-display); color: var(--ui-ink); }
   #g-over .pz-stat em { justify-self: end; padding: 3px 6px; border-radius: 999px; background: #7ef7df24; font: 700 12px/1 var(--ui-font-text); font-style: normal; color: var(--ui-mint); }
@@ -173,7 +173,7 @@ ui.innerHTML = `
   #g-over .pz-h small { font: 600 var(--ui-size-label)/1 var(--ui-font-text); color: var(--ui-ink-dim); }
   #g-over .pz-ups { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 6px; margin: -4px; }
   #g-over .pz-shelf { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow-y: auto; flex: 1 1 0; min-height: 108px; padding: 4px 4px 6px; margin: -4px; }   /* never less than two rows of icons: the card grows to fit it, and a long bag scrolls here */
-  #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 24px; border-radius: 14px; cursor: pointer; color: inherit;
+  #g-over .pz-t { transition: transform var(--ui-fast) var(--ui-ease-arrive); position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; font-size: 34px; border-radius: 14px; cursor: pointer; color: inherit;
     background: radial-gradient(circle at 30% 20%, #ffffff2e, transparent 55%), color-mix(in srgb, var(--r) 16%, #0b1830); border: 1.5px solid color-mix(in srgb, var(--r) 55%, transparent); box-shadow: inset 0 1px 0 var(--ui-glass-spec); }
   #g-over :is(.pz-t, .pz-detail)[data-r="common"] { --r: var(--ui-common); } #g-over :is(.pz-t, .pz-detail)[data-r="rare"] { --r: var(--ui-rare); }
   #g-over :is(.pz-t, .pz-detail)[data-r="upgrade"] { --r: var(--ui-mint); } #g-over :is(.pz-t, .pz-detail)[data-r="epic"] { --r: var(--ui-epic); } #g-over :is(.pz-t, .pz-detail)[data-r="legendary"] { --r: var(--ui-legendary); }
@@ -213,7 +213,7 @@ ui.innerHTML = `
     #g-over .pz-h { font-size: var(--ui-size-body); }
     #g-over .pz-face { --face: 68px; }
     #g-over .pz-stat { padding: 5px 7px 6px; gap: 1px 4px; }
-    #g-over .pz-stat i { width: 24px; height: 24px; font-size: 13px; }
+    #g-over .pz-stat i { width: 24px; height: 24px; font-size: 21px; }
     #g-over .pz-stat b { font-size: 17px; }
     #g-over .pz-t { width: 44px; height: 44px; }
     #g-over .pz-shelf { min-height: 58px; }   /* one row always shows; the description box below gives way first */

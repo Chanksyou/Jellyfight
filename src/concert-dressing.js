@@ -77,7 +77,7 @@ export class ConcertDressing {
     this.from = this.run.beat ?? 0;
     this.age = 0;
     this.beats = this.calm ? this.K.beatsCalm : this.K.beats;
-    this.run.hud.toast(this.run.stage.stageDoor.starts, 2400);
+    this.run.hud.toast(this.run.stage.stageDoor.starts, 2400, 'clock');
     sfx.bassDrop();
     return true;
   }

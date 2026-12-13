@@ -34,7 +34,7 @@ export class LuckLooks {
       const face = part(c, L.geo.tag, red); face.scale.set(s * 0.62, s, s * 0.6);
       const top = part(c, L.geo.tag, flap); top.scale.set(s * 0.44, s * 0.44, s * 0.6); top.rotation.z = Math.PI / 4; top.position.set(0, s * 0.3, s * 0.02);
       const seal = part(c, L.geo.stud, this.gold); seal.rotation.x = Math.PI / 2; seal.scale.set(s * 0.13, s * 0.05, s * 0.13); seal.position.set(0, s * 0.1, s * 0.05);
-      c.userData.fly = { t: -1, from: new THREE.Vector3(), up: new THREE.Vector3(), to: null, h: 0, amount: 0, icon: '', avatar: null, spin: 0 };
+      c.userData.fly = { t: -1, from: new THREE.Vector3(), up: new THREE.Vector3(), to: null, h: 0, amount: 0, stat: '', avatar: null, spin: 0 };
       g.group.add(c); return c;
     });
     this.leaf = new THREE.Color(LOOK.color('treasure-pressedClover', '#7dff9a'));
@@ -52,11 +52,11 @@ export class LuckLooks {
   }
 
   // Red Envelope: a run-long gain from an Elite kill at `at` flies to `player` (its position and avatar), h tall
-  grew(look, at, amount, icon, player, h) {
+  grew(look, at, amount, stat, player, h) {
     if (look !== 'envelope') return;
     const m = this.envelopes.find((x) => x.userData.fly.t < 0) || this.envelopes.reduce((a, b) => (a.userData.fly.t >= b.userData.fly.t ? a : b));
     const F = m.userData.fly;
-    F.t = 0; F.from.copy(at); F.from.y += h * 0.6; F.to = player.position; F.h = h; F.amount = amount; F.icon = icon; F.avatar = player.avatar; F.spin = Math.random() * Math.PI * 2;
+    F.t = 0; F.from.copy(at); F.from.y += h * 0.6; F.to = player.position; F.h = h; F.amount = amount; F.stat = stat; F.avatar = player.avatar; F.spin = Math.random() * Math.PI * 2;
     F.up.copy(F.from); F.up.y += LOOK.num('treasure-envelope-rise', 0.09);
     m.position.copy(F.from); m.visible = true;
     if (!this.fx.low()) this.fx.burst(_a.copy(F.from), [this.gold, m.children[0].userData.color, '#fff4c0'], 10, 0.003, 0.3, at.y);
@@ -70,7 +70,7 @@ export class LuckLooks {
     const s = Math.max(LOOK.num('treasure-pressedClover-size', 0.022), r * 2.5), up = this.looks.quiet ? 0 : s * 1.5;
     this.fx.glow.emit(_a.set(pos.x, pos.y + r, pos.z), this.leaf, s * 0.9, s * 0.3, 0.32, 1, _b.set(0, up, 0));
     this.fx.glow.emit(_a, this.leafCore, s * 0.35, s * 0.1, 0.18, 1);
-    this.fx.number(_a.set(pos.x, pos.y + r * 2.5, pos.z), '☘️', LOOK.color('treasure-pressedClover', '#7dff9a'), 13);   // the leaf itself, beside the Crit's number
+    this.fx.number(_a.set(pos.x, pos.y + r * 2.5, pos.z), '', LOOK.color('treasure-pressedClover', '#7dff9a'), 17, { treasure: 'pressedClover' });   // the leaf itself, beside the Crit's number
   }
 
   // Rabbit's Foot: a lucky roll held `player` (its position and avatar), h tall, at 1 Health
@@ -96,7 +96,7 @@ export class LuckLooks {
     const c = new THREE.Vector3(P.x, P.y + h * 1.45, P.z), rise = _b.set(0, this.looks.quiet ? 0 : h * 0.6, 0);
     for (const x of [-0.55, 0.55]) this.fx.glow.emit(c.clone().addScaledVector(right, x * s), this.cherry, s * 0.8, s * 0.35, 0.8, 1, rise);
     this.fx.glow.emit(c.clone().setY(c.y + s * 0.9), this.stem, s * 0.35, s * 0.15, 0.8, 0.9, rise);
-    this.fx.number(c.clone().setY(c.y + s * 1.6), `×2 ${t.icon}`, LOOK.color('treasure-twinCherries', '#ff5c8a'), 20);
+    this.fx.number(c.clone().setY(c.y + s * 1.6), '×2', LOOK.color('treasure-twinCherries', '#ff5c8a'), 20, { treasure: t.id });
     player.avatar?.pulse?.(0.35);
     sfx.twinCherries();
   }
@@ -127,7 +127,7 @@ export class LuckLooks {
       // it lands in the jelly: a gold glow at the bell, the gain in gold, the bell a step above Lucky Cat's
       F.t = -1; m.visible = false;
       this.fx.glow.emit(_b, this.gold, F.h * 0.8, F.h * 0.2, 0.35, 1);
-      this.fx.number(_a.copy(_b).setY(_b.y + F.h * 0.7), `+${F.amount} ${F.icon}`, LOOK.color('treasure-redEnvelope-gold', '#ffd45a'), 18);
+      this.fx.number(_a.copy(_b).setY(_b.y + F.h * 0.7), `+${F.amount}`, LOOK.color('treasure-redEnvelope-gold', '#ffd45a'), 18, { stat: F.stat });
       F.avatar?.pulse?.(0.3);
       sfx.envelopeBell();
     }

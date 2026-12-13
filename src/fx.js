@@ -1,5 +1,6 @@
 // Little bits of feedback: floating damage numbers, poofs and expanding rings, and the combat
 // visual language's pieces (vfx.js): glowing projectiles, impacts, floor warnings.
+import { art } from './icons.js';
 import { IceLooks } from './ice-looks.js';
 import { GlitterLooks } from './glitter-looks.js';
 import { AcidLooks } from './acid-looks.js';
@@ -180,6 +181,14 @@ export class Fx {
     const m = this.camera.matrixWorld.elements;
     n.windSign = info.dir ? Math.sign(info.dir.x * m[0] + info.dir.z * m[2]) || 1 : (n.serial % 2 ? 1 : -1);
     this.numberText(n);
+    // numberText clears the pooled glyph on reuse. Only non-damage feedback gets a picture.
+    if (!numeric && (info.stat || info.treasure)) {
+      const picture = art(info.stat ? 'stats' : 'treasures', info.stat || info.treasure, '', true);
+      if (picture) {
+        n.glyph.insertAdjacentHTML('beforeend', (text ? ' ' : '') + picture);
+        n.len += 3;
+      }
+    }
     n.el.style.display = '';
     return n;
   }
