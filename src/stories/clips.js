@@ -77,7 +77,7 @@ export async function clipFrame(name, i) {
 // --- the scenes
 
 clip('vacuum-charge', {
-  about: 'The Vacuum fight (act 1 Boss): filming starts as its charge Warning lights up; the jelly side-steps out of the lane as it rams past, then circles it bubbling, flees its suction and hops its brushes for 12 s, and the Vacuum loses Health without ever reaching the jelly.',
+  about: 'The Vacuum fight (act 1 Boss): filming starts as its charge Warning lights up; a pilot plays the jelly (circling, hopping the charge, out of the suction) for 12 s, and the Vacuum loses Health while the jelly takes at most 2 hits from it (the pre-roll\'s included).',
   secs: 12,
   // behind the jelly, looking at the Vacuum, close enough that the jelly reads
   camera: () => { const { player: P, run } = G(), B = run.boss.position; return { pitch: 0.6, distance: 0.75, yaw: Math.atan2(P.position.x - B.x, P.position.z - B.z) }; },
@@ -113,6 +113,6 @@ clip('vacuum-charge', {
   },
   check() {
     const { run } = G();
-    return ok(run.phase === 'boss' && run.boss && run.boss.hp < run.boss.maxHp, { phase: run.phase, hp: run.boss?.hp, max: run.boss?.maxHp, hitsTaken: this.hits });
+    return ok(run.phase === 'boss' && run.boss && run.boss.hp < run.boss.maxHp && this.hits <= 2, { phase: run.phase, hp: run.boss?.hp, max: run.boss?.maxHp, hitsTaken: this.hits });
   },
 });
