@@ -456,23 +456,36 @@ story('spin/boss-reward-has-no-spin', {
   },
 });
 
-story('spin/first-run-says-how-to-stop', {
-  about: 'A first run\'s first spin says "Tap to stop the reels." on its sign, once; the next spin, and any spin of a later run, does not.',
+story('spin/first-run-explains-each-spin', {
+  about: 'A first run\'s first Treasure spin and first level-up spin each say on the sign what the reels are rolling, once, even when the Treasure came first; the first level-up\'s cards say the upgrade lasts the run. Later spins, and later runs, say nothing extra.',
   setup() { fresh({ spin: true, firstRun: true }); },
   play() {
-    const { run } = G(), line = () => machine()?.querySelector('.sp-sign p').textContent;
-    openLevelUp();
-    const first = line();
-    untilCards();
+    const { run } = G(), line = () => machine()?.querySelector('.sp-sign p').textContent, sub = () => document.querySelector('.jf-modal .jf-level .sub')?.textContent;
+    run.pickTreasure('A treasure!', 'Choose a treasure.', 'room');
+    const treasure = line();
+    step(60 * 8, () => !spinning());
     G().menus.close();
     openLevelUp();
-    const second = line();
+    const levelup = line();
+    step(60 * 8, () => spinning()?.phase === 'hold' || !spinning());
+    const held = line();
     untilCards();
+    const cardsSub = sub();
+    G().menus.close();
+    run.pickTreasure('A treasure!', 'Choose a treasure.', 'room');
+    const treasure2 = line();
+    step(60 * 8, () => !spinning());
+    G().menus.close();
+    openLevelUp();
+    const levelup2 = line();
+    untilCards();
+    const later = sub();
     G().menus.close();
     run.firstRun = new FirstRun(false);
     openLevelUp();
-    const later = line();
-    return ok(first === 'Tap to stop the reels.' && second === 'The reels are rolling…' && later === 'The reels are rolling…', { first, second, later });
+    const other = line();
+    return ok(/^You picked up a Treasure\. The reels roll which ones/.test(treasure) && /^XP filled your bar\. The reels roll the upgrades/.test(levelup) && (held === levelup || /^Three /.test(held)) && cardsSub === 'Choose an upgrade. It lasts the whole run.'
+      && treasure2 === 'The reels are rolling…' && levelup2 === 'The reels are rolling…' && later === 'Choose an upgrade.' && other === 'The reels are rolling…', { treasure, levelup, held, cardsSub, treasure2, levelup2, later, other });
   },
 });
 
