@@ -64,6 +64,7 @@ import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const WALL_REST = 15;    // s a failed wall search waits before the next
+const NEAR_SECONDS = 15, NEAR_BOSS_PCT = 10;   // a death this close to the boss (its arrival, or its last Health) reads "So close" on the recap
 const WALL_TRIES = 15;   // floor spots a wall arrival tries (each looks for a wall beside it: a few ray casts a try)
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3(), _hitDir = new THREE.Vector3();
@@ -2783,12 +2784,13 @@ export class Run {
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
-    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, next = dead ? nextAward() : null;
+    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, next = dead && !hook ? nextAward() : null;   // a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
     const pull = [
-      ...(near ? [['So close', near]] : []),
+      ...(near ? [near] : []),
       ...(dead && B?.localBest && !best ? [['Your best', B.localBest.score.toLocaleString()]] : []),
+      ...(hook ? [['Next run', 'Choose how your attack grows.']] : []),
       ...(next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
     ];
     // Easy mode offered after a second act 1 death by a player who has never cleared it (easy.js)
@@ -2948,12 +2950,17 @@ export class Run {
     const [k, v] = all.sort((x, y) => y[1] - x[1])[0];
     return `${esc(this.sourceName(k))} <small>· ${Math.round((100 * v) / sum)}% of the Health you lost</small>`;
   }
-  // How near a death came to beating the act: the boss's time still to come, or its Health left
+  // Where a death left the act, as a recap row: "So close" only for a real near miss (the last NEAR_SECONDS
+  // before the boss, or the boss at NEAR_BOSS_PCT Health or less); else the time still to come, or the boss's Health left
   howClose() {
     const name = this.stage.stageDoor ? 'The stage door' : this.stage.boss.name, B = this.boss;   // a two-scene act's room: the door is what's coming
-    if (B && !this.bossWon) return `${name} had ${Math.max(1, Math.round((100 * Math.max(0, B.hp)) / B.maxHp))}% Health left`;
+    if (B && !this.bossWon) {
+      const pct = Math.max(1, Math.round((100 * Math.max(0, B.hp)) / B.maxHp));
+      return pct <= NEAR_BOSS_PCT ? ['So close', `${name} had ${pct}% Health left`] : ['Health left', `${name} · ${pct}%`];
+    }
     const left = Math.ceil(this.duration - this.t);
-    return left > 0 ? `${name} was ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} away` : null;
+    if (left <= 0) return null;
+    return [left <= NEAR_SECONDS ? 'So close' : 'Time to', `${name.replace(/^The /, 'the ')} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`];
   }
 
   // What the run takes into the next act (stages.js; Run.start reads it back as this.carry)

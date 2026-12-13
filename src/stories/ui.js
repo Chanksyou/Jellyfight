@@ -373,7 +373,7 @@ guard('targets', 'On a phone held sideways, nothing to tap on the main screens i
 // --- the death screen at Large text on a phone held sideways: the fullest end screen on the smallest one
 story('ui/death-screen-fits-at-large-text', {
   phone: true,
-  about: 'On a phone held sideways with Large text, the death screen holds every hint whole: the hint, the time/Level/bugs chips and the numbers all fit above the buttons with nothing scrolled out of sight or overlapping, and "The Vacuum was 4:20 away" stays on one line.',
+  about: 'On a phone held sideways with Large text, the death screen holds every hint whole: the hint, the time/Level/bugs chips and the numbers all fit above the buttons with nothing scrolled out of sight or overlapping, and "Time to the Vacuum · 4:20" stays on one line.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   async play() {
     const root = document.documentElement, was = root.dataset.textSize;
@@ -393,7 +393,7 @@ story('ui/death-screen-fits-at-large-text', {
         for (const [k, e] of Object.entries(parts)) if (box(e).bottom > btns.top || box(e).bottom > box(body).bottom + 1) bad.push(`${k} under the buttons: ${h}`);
         if (meet(box(hint), box(parts.chips)) || meet(box(parts.chips), box(parts.numbers))) bad.push(`overlap: ${h}`);
       }
-      const close = [...document.querySelectorAll('.jf-end .jf-stats > b')].find((b) => b.textContent.includes('away'));
+      const close = [...document.querySelectorAll('.jf-end .jf-stats > b')].find((b) => /^Time to/.test(b.previousElementSibling?.textContent || ''));
       const oneLine = !!close && box(close).height < 2 * px(close);   // one line of text is ~1.35 its size
       return ok(!bad.length && oneLine, { bad: bad.slice(0, 5), close: close?.textContent, height: Math.round(close ? box(close).height : 0) });
     } finally { try { SCREENS.death.close(); } catch {} step(1); root.dataset.textSize = was || 'normal'; }

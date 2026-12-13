@@ -111,7 +111,7 @@ export function cardText(card) {
   if (v.per) return `+${+(card.amount * v.per).toFixed(2)} Health every ${v.per} s`;
   const amount = v.pct ? `${card.amount}%` : `${card.amount}${v.suffix || ''}`;
   if (card.stat === 'bubbles') return `+${amount} ${card.amount === 1 ? 'Attack' : 'Attacks'} side by side · ${Math.round((1 - bubbleShare(card.amount + 1)) * 100)}% less damage each`;
-  return `+${amount} ${info.name}`;
+  return `+${amount} ${card.stat === 'health' ? 'Max Health' : info.name}`;   // the card raises the most Health the jelly can hold
 }
 
 // Fire rate multiplier from the unified Attack Speed pool: floored at 0.25x, linear up to 2.5x
