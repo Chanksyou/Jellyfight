@@ -453,7 +453,7 @@ story('engine/far-bug-sweeping-alternate-frames-stays-behind-a-wall', {
       if (h && h.distance > 1.7 && h.normal && Math.abs(h.normal.y) < 0.3) wall = h;
     }
     if (!wall) return ok(false, { error: 'no wall found' });
-    const at = wall.point.clone().addScaledVector(dir, 0.12).setY(P.y + 0.02);
+    const at = wall.point.clone().addScaledVector(dir, 0.3).setY(P.y + 0.02);   // (30 cm: past a thin wall too, the hallway opening's 4 cm, with room to walk up to it)
     const e = spawn('roach', at), from = e.pos.clone();
     let sweeps = 0, frames = 0, through = false;
     const was = enemies.moveGround;

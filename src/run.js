@@ -385,6 +385,7 @@ export class Run {
     // night (no scene) was in the arena, so its room starts the act afresh from the act's carry.
     const mid = this.carry?.mid, M = (!this.resumed && mid && (mid.scene ?? (s.stageDoor ? 2 : 1)) === (s.scene || 1) && mid) || null;
     if (M) this.resumed = true;
+    else if (this.carry?.act1) this.carry = null;   // act 1 picked up once (keepProgress): its Try again or Main menu is a new run
     const beaten = new Set((M?.eliteLog || []).map(([kind]) => kind));
     // the Deep End's Pressures (depth.js): read once as the run begins, then carried with it; Depth 0 is {}
     this.pressures = this.carry ? cleanSet(this.carry.pressures) : runPressures(this.carry?.jelly || startingJelly(), { easy: easyChosen(), firstRun: FirstRun.forStage(s).active });
@@ -471,6 +472,8 @@ export class Run {
     this.owedCards = [];              // cards a reload owes, offered before any new roll
     this.treasureOnOffer = null;      // a chest's Treasure pick on screen (keepProgress): { title, sub, source, bonus, spun, more, ids }
     this.treasureMore = 0;            // Store Coupon picks still to come after the one being dealt
+    this.upgradeOnOffer = null;       // the run's first Attack upgrade pick on screen (keepProgress): its ids
+    this.owedUpgrade = null;          // that pick, owed by a reload of act 1: the same upgrades come back
     this.owedTreasure = null;         // that pick, owed by a reload: the same Treasures come back
     this.iFrames = 0; this.grace = 0; this.graceFrom = null;   // grace: the part of iFrames a plain hit left (hit)
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
@@ -598,9 +601,14 @@ export class Run {
   // phone dropping the page comes back to the same act clock, Health, kills, Treasures and chests
   // waiting: refreshing can't buy a fresh act. What's kept is only the run's own numbers; the bugs
   // around you, an Elite or boss fight under way and XP on the floor start over. Act 1 has
-  // nothing carried to keep (a reload there is a new run), and a dev run or a beaten boss keeps nothing.
+  // Act 1 keeps itself on the device the same way (the title then offers Continue act 1), once the run is under way;
+  // a guided first run keeps nothing. A dev run or a beaten boss keeps nothing.
   keepProgress() {
-    if (this.dev || !this.carry || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
+    if (this.dev || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
+    if (!this.carry) {
+      if (this.stage.id === 1 && this.logStarted && !this.firstRun.active) keepRun(1, { ...this.carryOver(), score: 0, act1: true, mid: this.progress() });   // score 0: no earlier acts
+      return;
+    }
     const { mid, ...C } = this.carry;
     keepAct({ ...C, mid: this.progress() });
   }
@@ -608,7 +616,7 @@ export class Run {
   progress() {
     return {
       scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened, actBonus: this.actBonus, treasureSaved: this.treasureSaved, luckySaved: this.luckySaved,
-      levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, treasure: this.treasureOnOffer, rerolls: this.rerolls, bleeds: this.bleeds,
+      levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, treasure: this.treasureOnOffer, upgrade: this.upgradeOnOffer, rerolls: this.rerolls, bleeds: this.bleeds,
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
@@ -627,6 +635,7 @@ export class Run {
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
     });
     this.owedTreasure = M.treasure || null;
+    this.owedUpgrade = M.upgrade || null;
     if (M.cards) this.owedCards = [M.cards.map((c) => ({ ...c, rarity: RARITY.find((r) => r.id === c.rarity?.id) || RARITY[0] }))];
     this.health = Math.min(this.S.health, M.health);
     this.shield.max = this.S.shield;
@@ -982,6 +991,7 @@ export class Run {
     else this.hud.hint(null);
 
     if (this.phase === 'intro') this.updateBossIntro(dt);
+    if (this.owedUpgrade && !this.ui.open && this.phase !== 'intro') { const ids = this.owedUpgrade; this.owedUpgrade = null; this.pickUpgrade(null, () => this.resume(), ids); }
     if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
     if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
     this.refreshHud();
@@ -1866,6 +1876,10 @@ export class Run {
 
   // All the XP still on the floor (or on its way) is yours now; end-sweep (Lint Roller) adds its bonus to it and shows the sweep.
   // Returns the XP gained
+  // The night ends: XP still on the floor is lost, unless end-sweep (Lint Roller) gathers it
+  endNightXp() {
+    if (this.mods.endSweep) this.sweepXp(); else this.xpDrops.clear();
+  }
   sweepXp() {
     const left = this.xpDrops.list.reduce((n, d) => n + d.value, 0);
     this.xpDrops.clear();
@@ -1942,7 +1956,7 @@ export class Run {
   }
 
   resume() {
-    this.treasureOnOffer = null;   // however a Treasure pick ended (a take, Skip, Trade, Gamble), it isn't owed any more; a Store Coupon's next pick deals its own
+    this.treasureOnOffer = this.upgradeOnOffer = null;   // however a Treasure pick ended (a take, Skip, Trade, Gamble), it isn't owed any more; a Store Coupon's next pick deals its own
     if (!this.ui.open || this.ui.closing) this.onResume?.();
   }
 
@@ -2207,10 +2221,13 @@ export class Run {
   // The end of an act (with jelly types): 1 of 3 Attack upgrades from the jelly's pool
   // (content/upgrades.kdl), without ones taken or whose needs= isn't; then: what happens after.
   // next: the act it is for, or null at the start of a run
-  pickUpgrade(next, then) {
+  // owed: the ids a reload of act 1 owes (keepProgress), offered again as they were
+  pickUpgrade(next, then, owed = null) {
     const pool = CONTENT.upgrades.filter((u) => u.jelly === this.jelly && !this.upgrades.includes(u.id) && (!u.needs || this.upgrades.includes(u.needs)) && this.fitsHealth(u));
     const left = shuffle(pool).slice(0, 3).map((u) => ({ ...u, tier: UPGRADE_TIER }));
+    if (owed) left.splice(0, left.length, ...owed.map((id) => pool.find((u) => u.id === id)).filter(Boolean).map((u) => ({ ...u, tier: UPGRADE_TIER })));
     if (!left.length) { then(); return; }
+    if (!next) this.upgradeOnOffer = left.map((u) => u.id);   // the run's first: owed if the page goes before it's taken
     sfx.treasure();
     this.logOffer('upgrade', left);
     if (document.pointerLockElement) document.exitPointerLock();   // the mouse comes back to click a card with
@@ -2351,9 +2368,11 @@ export class Run {
     if (!T || !this.treasureTimesLeft.length || this.t < this.treasureTimesLeft[0]) return;
     if (this.roomTreasures.some((t) => t.active && t.timed)) return;   // one scheduled at a time: the next waits
     const at = this.treasureTimesLeft.shift(), bonus = this.bonusTreasureAt.delete(at);
-    const spot = this.nextTreasureSpot();
+    const gift = this.firstRun.takeGift() ? this.giftSpot() : null;   // a first run's first Treasure: right by you, waits (first-run.js)
+    const spot = gift || this.nextTreasureSpot();
     if (!spot) return;
-    const chest = this.placeTreasure(spot, T.stay);
+    const chest = this.placeTreasure(spot, gift ? Infinity : T.stay);
+    chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
@@ -2364,7 +2383,20 @@ export class Run {
     }
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
-    this.hud.toast(`A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, 2800);
+    this.hud.toast(gift ? 'A Treasure appeared right by you. Touch it!' : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, 2800);
+  }
+
+  // On the floor the jelly stands on, as far ahead as the camera still shows it (about 0.4 m, in the
+  // middle of the picture under the HUD): open (openSpot) and, where the floor map is built, walkable
+  // from here. Returns a spot, or null (the usual spot is used instead)
+  giftSpot() {
+    const cam = this.tpc.camera, P = this.player.position, d = cam.getWorldDirection(new THREE.Vector3()), a0 = Math.atan2(d.z, d.x), nav = this.enemies.nav, n = new THREE.Vector3();
+    for (const r of [0.4, 0.5, 0.3, 0.6]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+      const x = P.x + Math.cos(a0 + da) * r, z = P.z + Math.sin(a0 + da) * r, o = this.openSpot([x, P.y, z]);
+      n.set(x, o.y, z).project(cam);
+      if (o.ok && Math.abs(n.x) < 0.4 && n.y > -0.2 && n.y < 0.7 && Math.abs(o.y - P.y) < 0.05 && (!nav?.ready || nav.distAt(x, o.y, z, 0.069) < Infinity)) return { at: [x, o.y, z], y: o.y, label: 'right by you' };
+    }
+    return null;
   }
 
   // A beaten elite leaves its treasure where it fell, on the nearest open spot (openSpot: open
@@ -2412,6 +2444,7 @@ export class Run {
     let t = this.roomTreasures.find((x) => !x.active);
     if (!t) this.roomTreasures.push(t = new RoomTreasure(this.scene, this.fx));
     t.show(at, stay, facing);
+    t.gift = false;
     t.scheduledSlot = null;   // pooled chests must never inherit an earlier scheduled reward
     this.firstRun.treasureAppeared();
     return t;
@@ -2426,7 +2459,7 @@ export class Run {
           if (!slots.includes(t.scheduledSlot)) slots.push(t.scheduledSlot);
         }
         this.treasureOpened();
-        this.pickTreasure('A Treasure!', 'Choose a Treasure.', t.timed ? 'room' : 'elite');
+        this.pickTreasure('A Treasure!', 'Choose a Treasure.', t.timed || t.gift ? 'room' : 'elite');
       }
       else if (r === 'gone') this.hud.toast('The Treasure faded away…', 1800);
     }
@@ -2494,7 +2527,7 @@ export class Run {
   openStageDoor() {
     if (this.doorOpen || this.doorWarming) return;
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
-    if (this.mods.endSweep) this.sweepXp();
+    this.endNightXp();
     this.collectAll = true;
     this.doorWarming = true;
     if (!this.dress.door()) this.showStageDoor();   // the dressing's few beats of TV flare first, if the stage has it
@@ -2528,14 +2561,12 @@ export class Run {
     this.liftT = 0;
     if (this.duration) this.hud.toast(`⏰ Time's up! ${this.stage.boss.name} is coming…`, 2400);
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
-    if (this.mods.endSweep) this.sweepXp();
-    this.xpDrops.magnetAll = true;
+    this.endNightXp();
   }
 
   updateBossIntro(dt) {
     this.liftT += dt;
     const P = this.player;
-    this.xpDrops.magnetAll = true;
     if (this.liftT < 1.4) {
       P.position.y += dt * 0.1;
       P.syncMesh();
@@ -2717,7 +2748,7 @@ export class Run {
   scoreParts() {
     const boss = this.stage.boss.name;
     const label = { night: 'Night survived', bossDamage: `${boss} damage`, bossBeaten: `${boss} beaten`, elites: 'Elites beaten', bugs: 'Bugs cleared', clean: 'Clean play', pace: 'Boss pace' };
-    return [...(this.carry ? [['Earlier acts', this.carry.score]] : []), ...actParts(this.scoreFacts()).map(([k, v]) => [label[k], v])];
+    return [...(this.carry && this.stage.id > 1 ? [['Earlier acts', this.carry.score]] : []), ...actParts(this.scoreFacts()).map(([k, v]) => [label[k], v])];
   }
   // a short line on the two parts that need one, the first time an end screen shows them
   scoreHint(parts) {

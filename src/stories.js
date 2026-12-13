@@ -8,7 +8,7 @@
 //
 // When you add a behaviour, add a story that proves it. When a story breaks, the game did.
 
-import { currentAct, currentScene, goToAct } from './stages.js';
+import { SAVE_KEY, currentAct, currentScene, goToAct } from './stages.js';
 import { G, STORIES, restore, stillMismatch } from './stories/kit.js';
 import { DEFAULT_SEED, seededRandom, seedFor } from './story-random.mjs';
 import './stories/traversal.js';
@@ -151,6 +151,7 @@ export async function runStory(name, baseSeed = DEFAULT_SEED) {
   Math.random = seededRandom(seed);
   const t0 = performance.now();
   try {
+    localStorage.removeItem(SAVE_KEY);   // no kept run left by an earlier story (act 1 keeps its place every second while one plays)
     s.setup();
     const r = await s.play();
     const moved = stillMismatch();   // a furniture mover that skipped markMoved (static-batch.js)

@@ -335,6 +335,12 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   .jf-book .jf-scroll { grid-column: 1 / -1; grid-row: 2; }
   .jf-book .say { grid-column: 1 / -1; grid-row: 3; margin: var(--ui-space-1) 0 var(--ui-space-2); }
   .jf-book-grid .ui-tile { min-height: 64px; }
+  /* Achievements has more than the Treasure book: its count line and Share/Back footer take their own rows, so nothing lands on the cards */
+  .jf-achievements { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  .jf-achievements [data-info] { grid-column: 2; grid-row: 1; justify-self: end; }
+  .jf-achievements .jf-head .sub { grid-column: 1 / -1; grid-row: 3; margin: var(--ui-space-1) 0 0; }
+  .jf-achievements .jf-info { grid-column: 1 / -1; grid-row: 4; margin: var(--ui-space-1) 0 0; }
+  .jf-modal .jf-achievements .btns { grid-column: 1 / -1; grid-row: 5; margin: var(--ui-space-2) calc(-1 * var(--ui-space-3)) 0; padding: var(--ui-space-2) var(--ui-space-3); gap: var(--ui-space-2) var(--ui-space-3); }
 }
 @media (max-height: 520px), (max-width: 700px) {
   .jf-modal > div { max-height: 100%; overflow-y: auto; padding: 10px 0; box-sizing: border-box; }

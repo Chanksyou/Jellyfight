@@ -27,6 +27,20 @@ const CSS = `
   .jf-end-dead .jf-stats > span { white-space: normal; }
   .jf-end-dead .jf-tiles { max-height: 100px; }
 }
+/* a phone on its side (a death's numbers are the longest list): the chips join the words on the left so the numbers have the
+   whole right column (not at Large text, where the words are the taller side), and their labels stay on one line ("Dried out by", "Hurt most by", "Next unlock") */
+@media (min-aspect-ratio: 4/3) and (max-height: 520px) {
+  html:not([data-text-size="large"]) .jf-end-dead .jf-end-body { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); grid-template-rows: auto 1fr; column-gap: var(--ui-space-4); }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-end-right { display: contents; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-end-left { grid-column: 1; grid-row: 1; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-end-right > .jf-stats { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: auto minmax(0, 1fr); align-content: start; row-gap: 2px; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-end-right > .jf-chips { grid-column: 1; grid-row: 2; justify-content: center; gap: var(--ui-space-1); margin: 0; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-chips .ui-chip { padding-inline: var(--ui-space-2); }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-stats > span { white-space: nowrap; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-stats > :is(b, div) { min-width: 0; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-stats small { white-space: normal; }
+  html:not([data-text-size="large"]) .jf-end-dead .jf-stats { align-items: center; line-height: 1.25; }
+}
 /* the beta bubble sits in the top corner: on a short screen the panel starts below it */
 @media (max-height: 520px) { .jf-modal:has(.jf-end > .jf-beta) { padding-top: max(56px, env(safe-area-inset-top)); } }
 .jf-end h2 { display: flex; align-items: center; justify-content: center; gap: var(--ui-space-3); }

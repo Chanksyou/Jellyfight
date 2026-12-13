@@ -112,7 +112,7 @@ export const STAGE4 = {
   decor: [HALL_CLOCK],
   fade: {},
   doors: STAGE1.doors,
-  walls: STAGE1.walls,                // the hallway opening and the safety floor, as in act 1
+  walls: STAGE1.walls,                // the hallway opening, the safety floor and the kitchen toe kick, as in act 1
   vents: STAGE1.vents.map((v) => ({ ...v, ...VENT_PLACEMENTS[v.name] })), // the three Elite vent overrides are in layout-baked.js
   climbs: [],
   // act 1's spots, less the two the Elites' props now crowd (the sofa seat under the Mushroom pillow, the lounge chair seat)

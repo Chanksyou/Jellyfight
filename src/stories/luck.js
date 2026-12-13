@@ -138,14 +138,14 @@ story('treasures/twin-copy', {
 });
 
 story('treasures/end-sweep', {
-  about: 'end-sweep bonus=0.3 (Lint Roller): when the night ends, all XP still on the floor is gathered at once with +30% of that swept XP (1 XP drops worth 10 give 13), shown as "+13 XP" with a chime; without the Treasure the night end gathers it by the plain flight for no bonus; XP lost after the Boss is swept the same way (metamorph); a negative bonus is a mistake.',
+  about: 'end-sweep bonus=0.3 (Lint Roller): when the night ends, all XP still on the floor is gathered at once with +30% of that swept XP (1 XP drops worth 10 give 13), shown as "+13 XP" with a chime; without the Treasure the night end leaves it lost (nothing gathered); XP lost after the Boss is swept the same way (metamorph); a negative bonus is a mistake.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   async play() {
     const { run } = G(), sw = spy(sfx, 'xpSweep'), nums = spy(run.fx, 'number');
     const floor = (n) => run.xpDrops.drop(near(0.2, 0.1), 1, n);
     floor(10);
     const p0 = run.purse; run.startBossIntro();
-    const plain = { left: run.xpDrops.list.length, got: run.purse - p0, chime: sw.length };   // no Treasure: it still flies in (magnet), nothing swept
+    const plain = { left: run.xpDrops.list.length, got: run.purse - p0, chime: sw.length };   // no Treasure: the XP on the floor is lost
     run.xpDrops.clear();
     give('lintRoller');
     run.phase = 'explore'; floor(10);
@@ -153,7 +153,7 @@ story('treasures/end-sweep', {
     const swept = { left: run.xpDrops.list.length, got: run.purse - p1, chime: sw.length, shown: nums.filter((a) => a[1] === '+13 XP').length };
     floor(10);
     const p2 = run.purse; const after = run.sweepXp();
-    return ok(plain.left > 0 && plain.got === 0 && plain.chime === 0 && swept.left === 0 && swept.got === 13 && swept.chime === 1 && swept.shown === 1 && after === 13 && run.purse - p2 === 13
+    return ok(plain.left === 0 && plain.got === 0 && plain.chime === 0 && swept.left === 0 && swept.got === 13 && swept.chime === 1 && swept.shown === 1 && after === 13 && run.purse - p2 === 13
       && !!mistake('end-sweep bonus=-1'), { plain, swept, after });
   },
 });
