@@ -8,6 +8,7 @@
 //   new Spin(modal, { kind, title, offer, cell, rollOne, odds, luck, calm, lead, done })
 //   spin.tick(ms) -> false once it has handed over to the cards (done()); spin.tap() lands or skips
 // Reduce effects (calm): the machine fades in already landed, holds, and fades out.
+import { art } from './icons.js';
 import { buildStrips, spinCells, spinTimes } from './spin.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
@@ -252,7 +253,7 @@ export class Spin {
       : `<div class="sp-odds">${[...odds].reverse().map((r) => `<div class="sp-odd" style="--c:var(--ui-${r.id})"><span class="n">${r.name}</span>`
         + `<span class="v${r.now < r.was ? ' down' : ''}">${luck ? `${pct(r.was)} → ` : ''}<b>${pct(r.now)}</b></span>`
         + `<span class="bar"><i class="now" style="width:${r.now * 100}%"></i>${luck ? `<i class="was" style="width:${r.was * 100}%"></i>` : ''}</span></div>`).join('')}</div>`;
-    return `<aside class="sp-luck"><div class="top"><span class="clover" aria-hidden="true">🍀</span><span><span class="lab">Your Luck</span><b class="num">${Math.round(luck)}</b></span></div>${rows}</aside>`;
+    return `<aside class="sp-luck"><div class="top"><span class="clover" aria-hidden="true">${art('stats', 'luck', '🍀', true)}</span><span><span class="lab">Your Luck</span><b class="num">${Math.round(luck)}</b></span></div>${rows}</aside>`;
   }
 
   // the sign's line once every reel has landed: three of a kind, or what's on offer

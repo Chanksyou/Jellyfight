@@ -2,7 +2,7 @@
 // with what it has gained since the run began), and what you carry (a shelf of Treasure icons, one read at a time).
 // It only reads the run; treasure-bag.js says what each Treasure does.
 import { bagRows } from './treasure-bag.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 import { esc } from './leaderboard.js';
 import { STAT_INFO, TREASURES, xpToNext } from './stats.js';
 import { CONTENT } from './content.js';
@@ -58,9 +58,10 @@ export function sheetHtml(run, { face = '', name = 'Jelly', seen = null } = {}) 
   const ups = (run.upgrades || []).map((id) => CONTENT.upgrades.find((u) => u.id === id)).filter(Boolean).map((u) => ({ id: u.id, icon: u.icon, name: u.name, tag: 'Attack upgrade', text: u.text, lines: [], rarity: 'upgrade' }));
   const treasures = bagRows(run).map((r) => ({ ...r, rarity: TREASURES.find((t) => t.id === r.id)?.rarity || 'legendary' }));
   const rows = [...ups, ...treasures];
-  const tiles = statTiles(run).map((t, i) => `<div class="pz-stat ui-enter${seen && seen[t.k] !== +t.n.toFixed(4) ? ' changed' : ''}" style="--i:${i + 1}" data-g="${t.g}" data-k="${t.k}"><i aria-hidden="true">${t.icon}</i>${t.gain ? `<em>${esc(t.gain)}</em>` : ''}<b>${esc(t.value)}</b><span>${esc(t.name)}</span></div>`).join('');
-  const btn = (r, i) => `<button class="pz-t" data-id="${esc(r.id)}" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${r.icon}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`;
-  const detail = rows.map((r, i) => `<div class="pz-detail" data-id="${esc(r.id)}" data-r="${r.rarity}"${i ? ' hidden' : ''}><i aria-hidden="true">${r.icon}</i><div><div class="n">${esc(r.name)}<span class="tag">${esc(r.tag.startsWith('×') ? `${RARITY_NAME[r.rarity]} ${r.tag}` : r.tag || RARITY_NAME[r.rarity])}</span></div><p>${esc(r.text)}</p>`
+  const tiles = statTiles(run).map((t, i) => `<div class="pz-stat ui-enter${seen && seen[t.k] !== +t.n.toFixed(4) ? ' changed' : ''}" style="--i:${i + 1}" data-g="${t.g}" data-k="${t.k}"><i aria-hidden="true">${art('stats', t.k, t.icon, true)}</i>${t.gain ? `<em>${esc(t.gain)}</em>` : ''}<b>${esc(t.value)}</b><span>${esc(t.name)}</span></div>`).join('');
+  const picture = (r, small) => art(r.rarity === 'upgrade' ? 'upgrades' : 'treasures', r.id, r.icon, small);
+  const btn = (r, i) => `<button class="pz-t" data-id="${esc(r.id)}" data-pick="${i}" data-r="${r.rarity}" aria-pressed="${i === 0}" aria-label="${esc(r.name)}">${picture(r, true)}${r.tag.startsWith('×') ? `<sub>${esc(r.tag.slice(1))}</sub>` : ''}</button>`;
+  const detail = rows.map((r, i) => `<div class="pz-detail" data-id="${esc(r.id)}" data-r="${r.rarity}"${i ? ' hidden' : ''}><i aria-hidden="true">${picture(r, false)}</i><div><div class="n">${esc(r.name)}<span class="tag">${esc(r.tag.startsWith('×') ? `${RARITY_NAME[r.rarity]} ${r.tag}` : r.tag || RARITY_NAME[r.rarity])}</span></div><p>${esc(r.text)}</p>`
     + r.lines.map((l) => `<div class="g">${esc(l.text)}${l.k != null ? `<u style="--k:${Math.max(0, Math.min(1, l.k)).toFixed(3)}"></u>` : ''}</div>`).join('') + '</div></div>').join('');
   return `<section class="pz-card ui-panel ui-enter">
     <div class="pz-id">

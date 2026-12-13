@@ -64,3 +64,25 @@ export function icon(name, label = '') {
   const says = label ? `role="img" aria-label="${label.replace(/[&"<]/g, (c) => `&#${c.charCodeAt(0)};`)}"` : 'aria-hidden="true"';
   return `<svg class="ui-icon" ${says} focusable="false"><use href="#ui-i-${name}"/></svg>`;
 }
+
+// Volume 01. Both sheets use this same row-major order. IDs can repeat across families.
+const cells = new Map([
+  'stats/bubbles', 'stats/range', 'stats/bubbleDamage', 'stats/fireRate', 'stats/bubbleSize',
+  'stats/health', 'stats/shield', 'stats/moveSpeed', 'stats/jumpHeight', 'stats/regen',
+  'stats/dodge', 'stats/luck', 'stats/pierce', 'stats/burnDamage', 'stats/tentacles',
+  'stats/reach', 'stats/tentacleDamage', 'stats/tentacleSpeed', 'upgrades/doubleBubble', 'upgrades/popcorn',
+  'upgrades/bubbleTrap', 'upgrades/bigBubble', 'upgrades/homing', 'upgrades/wobble', 'upgrades/bubbleChain',
+  'upgrades/rapidPop', 'upgrades/bigFinish', 'upgrades/wakeBubbles', 'upgrades/bubbleRing', 'upgrades/weeby',
+  'jellies/normal', 'jellies/fire', 'jellies/lightning', 'jellies/ice', 'jellies/poison',
+  'jellies/wind', 'jellies/glitter', 'jellies/summoner', 'jellies/prism', 'jellies/plunder',
+  'jellies/tentacle', 'treasures/goldRing', 'treasures/rubberDuck', 'treasures/whale', 'treasures/discoBall',
+  'treasures/toyMouse', 'treasures/jellyMould', 'treasures/espressoCup', 'treasures/cassetteTape', 'treasures/twinCherries',
+].map((key, i) => [key, i]));
+
+// For labelled UI only. Plain text, canvas and entries without artwork keep their symbol.
+export function art(family, id, symbol, compact = false) {
+  const i = cells.get(family + '/' + id);
+  if (i == null) return symbol;
+  const position = (i % 10) * 100 / 9 + '% ' + Math.floor(i / 10) * 25 + '%';
+  return `<bdi class="ui-art${compact ? ' ui-art--small' : ''}" aria-hidden="true" style="background-position:${position}">${symbol}</bdi>`;
+}

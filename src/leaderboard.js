@@ -9,7 +9,7 @@
 // The score itself is Run.score() (run.js). A run only replaces your entry when it beats it.
 export const BEST_KEY = 'jellyrun.best';   // also read by first-run.js: a saved best means a returning player
 import { RunLog } from './run-log.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 import { MAX_SCORE, DEPTH_MAX_BONUS } from './score.js';   // the most a run can score (a Deep End run: times the most its bonus pays)
 const PLAYER_KEY = 'jellyrun.player';
 const API = 'api/scores';  // relative: works wherever the game is served from
@@ -294,8 +294,8 @@ export class Leaderboard {
     if (!data) return { note: 'Couldn\'t load this season. Try again in a moment.', rows: [], cls: '' };
     const { who, pic, score } = this.lines(face, name, 'champions'), champ = this.lines(face, masked(types), 'champions').who;
     const head = (t) => [`<b class="jf-sec">${t}</b>`, ''];
-    const champs = types.map((t) => [t.locked ? { ...t, icon: '?' } : t, data.champions.find((r) => r.jelly === t.id)]).filter(([, r]) => r)
-      .map(([t, r]) => [`<i class="jf-type-ic" aria-hidden="true">${t.icon}</i>${pic(r)}${champ(r, true)}`, score(r)]);
+    const champs = types.map((t) => [t, data.champions.find((r) => r.jelly === t.id)]).filter(([, r]) => r)
+      .map(([t, r]) => [`<i class="jf-type-ic" aria-hidden="true">${t.locked ? '?' : art('jellies', t.id, t.icon, true)}</i>${pic(r)}${champ(r, true)}`, score(r)]);
     const best = data.all.map((r, i) => [`<i class="jf-rank" data-place="${i + 1}">${i + 1}.</i>${pic(r)}${who(r, true)}`, score(r)]);
     const rows = champs.length || best.length ? [head('Champions'), ...champs, head('Top 3'), ...best] : [];
     return { note: rows.length ? `How Season ${n} ended.` : `Nobody finished a run in Season ${n}.`, rows, cls: 'jf-past' };
@@ -315,7 +315,7 @@ export class Leaderboard {
     if (tab === 'champions') {
       const held = types.filter((t) => c.top.some((r) => r.jelly === t.id && r.id === this.id)).length;
       return { cls: 'jf-champs', note: `The best ${deep ? 'Deep End run' : 'run'} with each jelly type this season. You hold ${held} of ${types.length}.`, rows: types.map((t) => {
-        const r = c.top.find((x) => x.jelly === t.id), ic = `<i class="jf-type-ic" aria-hidden="true">${t.locked ? '?' : t.icon}</i>`;
+        const r = c.top.find((x) => x.jelly === t.id), ic = `<i class="jf-type-ic" aria-hidden="true">${t.locked ? '?' : art('jellies', t.id, t.icon, true)}</i>`;
         return r ? [`${ic}${pic(r)}${who(r, true)}`, score(r)]
           : [`${ic}<span class="jf-who jf-nobody">Nobody yet<small class="jf-sub">${esc(t.locked ? '???' : t.name)} · be the first</small></span>`, '<span class="jf-none" aria-label="No score yet">–</span>'];
       }) };

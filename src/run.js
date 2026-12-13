@@ -53,7 +53,7 @@ import { bus, PLAYER } from './events.js';
 import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy.js';
 import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
 import { shareCard } from './share-card.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } from './achievements.js';
@@ -3027,12 +3027,12 @@ export class Run {
   // Treasures and takes the former evolutions in with the Legendaries; no Evolutions page
   showBook(back) {
     const f = found(), RANK = ['common', 'rare', 'epic', 'legendary'], types = true;
-    const sec = (title, kind, list) => ({ title, items: list.map((x) => ({ ...x, found: isFound(x.kind || kind, x.id, f) })) });
+    const sec = (title, kind, list) => ({ title, items: list.map((x) => ({ kind, ...x, found: isFound(x.kind || kind, x.id, f) })) });
     const treasures = TREASURES.filter((t) => !t.retired).map((t) => ({ id: t.id, icon: t.icon, name: t.name, text: t.text, color: treasureTier(t).color, rank: RANK.indexOf(t.rarity) }));
     const evolutions = EVOLUTIONS.filter((e) => !e.retired).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: e.text, ...(types ? { kind: 'evolutions', color: treasureTier({ rarity: 'legendary' }).color, rank: RANK.length - 1 } : {}) }));
     const jellies = types ? [
-      { title: 'Jellies', items: Object.values(CONTENT.jellies).map((J) => { const S = typeShown(J.id); return { id: J.id, icon: S.icon, name: S.name, text: S.about, found: !S.lock, locked: S.lock?.goal, color: S.mark }; }) },
-      ...Object.values(CONTENT.jellies).filter((J) => !typeLock(J.id)).map((J) => sec(`${J.icon} ${J.name}: Attack upgrades`, 'upgrades', CONTENT.upgrades.filter((u) => u.jelly === J.id).map((u) => ({ id: u.id, icon: u.icon, name: u.name, text: u.text })))).filter((s) => s.items.length),
+      { title: 'Jellies', items: Object.values(CONTENT.jellies).map((J) => { const S = typeShown(J.id); return { kind: 'jellies', id: J.id, icon: S.icon, name: S.name, text: S.about, found: !S.lock, locked: S.lock?.goal, color: S.mark }; }) },
+      ...Object.values(CONTENT.jellies).filter((J) => !typeLock(J.id)).map((J) => sec(`${art('jellies', J.id, J.icon, true)} ${J.name}: Attack upgrades`, 'upgrades', CONTENT.upgrades.filter((u) => u.jelly === J.id).map((u) => ({ id: u.id, icon: u.icon, name: u.name, text: u.text })))).filter((s) => s.items.length),
     ] : [];
     this.ui.book('Treasure book', [
       ...jellies,
@@ -3058,7 +3058,7 @@ export class Run {
     this.ui.stubs(Object.keys(CONTENT.jellies).map((id) => {
       const S = typeShown(id), s = stubs[id];
       const hide = S.lock && !s;                                     // (a type with a stub has won: never hidden)
-      return { name: hide ? '?' : CONTENT.jellies[id].name, icon: hide ? '?' : CONTENT.jellies[id].icon, accent: hide ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), stub: s ? { ...s, time: clock(s.secs) } : null };
+      return { id: hide ? null : id, name: hide ? '?' : CONTENT.jellies[id].name, icon: hide ? '?' : CONTENT.jellies[id].icon, accent: hide ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), stub: s ? { ...s, time: clock(s.secs) } : null };
     }), back);
   }
 
@@ -3068,7 +3068,7 @@ export class Run {
     const rec = depthRecords();
     this.ui.tridents(Object.keys(CONTENT.jellies).map((id) => {
       const S = typeShown(id), r = rec[id], got = r?.tridents || {};
-      return { name: S.name, icon: CONTENT.jellies[id].icon, accent: S.lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), locked: !!S.lock, open: !!r, best: r?.best || 0,
+      return { id, name: S.name, icon: CONTENT.jellies[id].icon, accent: S.lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'), locked: !!S.lock, open: !!r, best: r?.best || 0,
         tris: TRIDENTS.map((k) => trident(k, !!got[k])).join(''), earned: TRIDENTS.filter((k) => got[k]).length };
     }), back);
   }
@@ -3126,7 +3126,7 @@ export class Run {
   showTabs(back, tab, deep = false) {
     const B = this.board, pre = deep ? 'deep:' : '';
     const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon, locked: !!typeLock(id) }));
-    const tabs = [{ id: 'champions', label: `${icon('trophy')} Champions` }, { id: 'all', label: 'All' }, ...types.filter((t) => !typeLock(t.id)).map((t) => ({ id: t.id, label: t.icon, name: t.name }))];
+    const tabs = [{ id: 'champions', label: `${icon('trophy')} Champions` }, { id: 'all', label: 'All' }, ...types.filter((t) => !typeLock(t.id)).map((t) => ({ id: t.id, label: art('jellies', t.id, t.icon, true), name: t.name }))];
     if (!tabs.some((t) => t.id === tab)) tab = 'champions';
     const T = CONTENT.tridents, tri = (r) => { const k = r.won && [...TRIDENTS].reverse().find((m) => r.depth >= T[m]); return k ? trident(k, true) : ''; };   // the Trident that row's win earned
     const body = (fade) => { if (this.endView !== 'board') return; const v = B.view(pre + tab, { face: this.jellyFace, types, tri }); this.ui.boardBody(v.note, v.rows, { cls: v.cls, fade }); };
@@ -3253,7 +3253,7 @@ export class Run {
     h.setXp(this.level, this.xp, xpToNext(this.level), this.purse);
     if (this._hudItemsOf !== this.owned || this._hudItemsV !== this.owned.version || this._hudItemsE !== this.evolved.length) {
       this._hudItemsOf = this.owned; this._hudItemsV = this.owned.version; this._hudItemsE = this.evolved.length;
-      h.setItems([...this.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)), ...[...this.owned].map((id) => { const t = TREASURES.find((x) => x.id === id), n = this.owned.count(id); return n > 1 ? { ...t, icon: `${t.icon}<sub>×${n}</sub>` } : t; })]);
+      h.setItems([...this.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)), ...[...this.owned].map((id) => { const t = TREASURES.find((x) => x.id === id), n = this.owned.count(id); return n > 1 ? { ...t, count: n } : t; })]);
     }
     h.setCooldowns(this.cooldowns());
     const [c0, c1] = this.stage.clock;

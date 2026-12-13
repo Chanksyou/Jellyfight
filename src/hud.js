@@ -3,7 +3,7 @@
 import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
-import { icon } from './icons.js';
+import { art, icon } from './icons.js';
 
 // Colours, type and spacing are the UI kit's (--ui-* in content/look.css, src/ui-kit.css: .ui-bar, .ui-toast).
 // Text over the floor wears --hud-outline, so it reads on wood, tile and rug alike.
@@ -460,7 +460,7 @@ export class Hud {
   // A Treasure new to the row pops in; one taken again bumps its count (not the first fill of a row)
   setItems(items) {
     const before = this.cache.items;
-    this.set('items', '.items', () => items.map((t) => `<span data-id="${t.id}" title="${t.name}: ${t.text}"><b>${t.icon}</b></span>`).join(''));
+    this.set('items', '.items', () => items.map((t) => `<span data-id="${t.id}" title="${t.name}: ${t.text}"><b>${art('treasures', t.id, t.icon, true)}${t.count > 1 ? `<sub>×${t.count}</sub>` : ''}</b></span>`).join(''));
     if (this.cache.items === before) return;
     this.cd = {};     // new spans: draw every face again
     const was = this.itemCounts, now = this.itemCounts = {};
