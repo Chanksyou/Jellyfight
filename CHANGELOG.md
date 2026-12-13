@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1026 adds seven free signature sets to Change your look, with three new bell shapes, five eye styles, four mouths and three markings to mix and match.
+
 v1025 adds a five-tab wardrobe with illustrated choices, palettes, saved looks, menu personalities and a first-run gift. Try and track cosmetics, mix or undo changes and see your jelly from behind. Existing owners get Pearls back for the new free starter choices.
 
 v1024 lets a first-time player submit a score with the name left empty: they get a free Guest number instead of the taken "Guest", and a name that is in use is said under the Name box, which the end screen scrolls to with the cursor in it.
