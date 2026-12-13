@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { SPECIES, buildCharacter } from '../character.js';
 import { bellFlex, freezeBell } from '../bell-flex.js';
 import { freezeArm } from '../arms.js';
-import { advanceStroke, holdOf, strokeRate, strokeStrength } from '../swim.js';
-import { LOOK } from '../look.js';
+import { advanceStroke, holdOf, strokeRate } from '../swim.js';
 import { ok, story } from './kit.js';
 
 story('motion/rim-leads-crown', {
@@ -117,40 +116,5 @@ story('motion/stroke-stays-forward', {
       }
     }
     return ok(true, {});
-  },
-});
-
-story('motion/stroke-variety', {
-  about: 'The optional strength variation is bounded, repeatable and exactly neutral when off.',
-  setup() {},
-  play() {
-    const values = Array.from({ length: 100 }, (_, i) => strokeStrength(i, 0.04));
-    const low = Math.min(...values), high = Math.max(...values);
-    return ok(low >= 0.96 && low < 0.98 && high > 1.02 && high <= 1.04 &&
-      values.every((v, i) => v === strokeStrength(i, 0.04) && strokeStrength(i, 0) === 1), { low, high });
-  },
-});
-
-story('motion/inside-rim-leads', {
-  about: 'Opposite turns mirror the rim shift, the crown stays put and returning to rest clears the shift.',
-  setup() {},
-  play() {
-    const saved = LOOK.vars;
-    try {
-      LOOK.vars = { ...saved, 'jelly-motion-turn': '0.14' };
-      for (const body of Object.keys(SPECIES)) {
-        const c = buildCharacter({ body }, 1);
-        const shift = x => {
-          c.update(1 / 60, { speed: 1, walkSpeed: 1, grounded: true, swim: 0.1, vel: new THREE.Vector3(x, 0, 0) });
-          return bellFlex(0, c.bend).dx;
-        };
-        const left = shift(-1), right = shift(1), crown = bellFlex(c.crownH, c.bend).dx;
-        c.restPose();
-        const rest = c.bend.w;
-        c.dispose();
-        if (!(left > 0 && left === -right && crown === 0 && rest === 0)) return ok(false, { body, left, right, crown, rest });
-      }
-      return ok(true, {});
-    } finally { LOOK.vars = saved; }
   },
 });

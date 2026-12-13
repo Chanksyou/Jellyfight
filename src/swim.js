@@ -77,8 +77,3 @@ export function spring(s, goal, halflife, freq, dt) {
   s.x = e * (j0 * c + (w > 0 ? (j1 / w) * n : j1 * dt)) + goal;
   s.v = e * (s.v * c - (j0 * w + (w > 0 ? (y * j1) / w : 0)) * n) + (w > 0 ? 0 : -e * y * j1 * dt);
 }
-
-// Two slow beats vary the strength across strokes. No game dice, no change to cadence.
-export function strokeStrength(cycle, amount) {
-  return 1 + amount * (0.65 * Math.sin(cycle * 1.7) + 0.35 * Math.sin(cycle * 0.61));
-}
