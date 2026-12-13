@@ -78,6 +78,10 @@ export const UNHURT = 4;   // while "unhurt": seconds without a hit before it ho
 const UPGRADE_TIER = { name: 'Attack upgrade', color: '#7ff6ee' };   // how an Attack upgrade's pick card reads (no rarity)
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+const TREASURE_LINE = 2.8;     // seconds a scheduled Treasure's line is up; covered with more than TREASURE_UNREAD unread, it comes back (treasureLineBack)
+const TREASURE_UNREAD = 1;
+const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
+
 // Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
 // not a rug or a threshold
 const ROOTED = 1;          // seconds standing still on the ground before a `while "rooted"` holds
@@ -407,6 +411,7 @@ export class Run {
     this.bonusTreasureAt = new Set();                                  // which of those a Wind-Up Key added (they don't bring more)
     this.lastTreasureSpot = null;
     this.recentTreasureSpots = [];   // the last few spots, so each one turns up somewhere new
+    this.treasureLine = null;        // the last scheduled Treasure's line while it's unread: { chest, label, unread, covered } (treasureLineBack)
     this.xpDrops.clear();
     this.xpChain = this.xpChainT = this.xpFeedbackT = 0;
     this.hud.resetXp();
@@ -622,7 +627,8 @@ export class Run {
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
       chests: this.roomTreasures.filter((c) => c.active)   // one still opening comes back shut: its pick wasn't dealt yet
-        .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot })),
+        .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot,
+          line: c === this.treasureLine?.chest ? { label: this.treasureLine.label, unread: this.treasureLine.unread } : null })),   // its line, unread: back after the reload
     };
   }
 
@@ -645,6 +651,7 @@ export class Run {
       const t = this.placeTreasure(new THREE.Vector3(...c.at), c.stay ?? Infinity, c.facing);
       if (c.stay != null) t.left = c.left;
       t.scheduledSlot = c.slot ?? null;
+      if (c.line) this.treasureLine = { chest: t, ...c.line, covered: true };
     }
     this.setNight(this.stage.clock[0] + (this.stage.clock[1] - this.stage.clock[0]) * this.night);
   }
@@ -1002,6 +1009,7 @@ export class Run {
     if (this.owedUpgrade && !this.ui.open && this.phase !== 'intro') { const ids = this.owedUpgrade; this.owedUpgrade = null; this.pickUpgrade(null, () => this.resume(), ids); }
     if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
     if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
+    this.treasureLineBack(dt);   // after the picks above: a line comes back only once none is about to open
     this.refreshHud();
   }
 
@@ -2391,7 +2399,28 @@ export class Run {
     }
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
-    this.hud.toast(gift ? 'A Treasure appeared right by you. Touch it!' : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, 2800);
+    this.hud.toast(gift ? GIFT_LINE : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, TREASURE_LINE * 1000);
+    this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
+  }
+
+  // The game stood still behind a menu, a pick, pause or the resume count (GameplaySystem): an unread line's
+  // real-time toast ran out under it
+  covered() { if (this.treasureLine) this.treasureLine.covered = true; }
+
+  // A scheduled Treasure's line, covered with more than TREASURE_UNREAD s unread, comes back on the first frame
+  // you're in control, with the chest's real seconds left (the chest's own clock is never touched). Read through
+  // (counted only on frames you play), or the chest taken, touched or gone: it's done. Never in a Boss's intro or
+  // fight, or once the stage door is open (their own lines stand)
+  treasureLineBack(dt) {
+    const L = this.treasureLine, c = L?.chest;
+    if (!L) return;
+    if (!c.active || c.opening !== null || L.unread <= 0) { this.treasureLine = null; return; }
+    if (this.phase !== 'explore' || this.ui.open || this.doorOpen) return;
+    if (!L.covered) { L.unread -= dt; return; }
+    L.covered = false;
+    if (L.unread <= TREASURE_UNREAD) { this.treasureLine = null; return; }
+    this.hud.toast(c.timed ? `Treasure: ${L.label}. ${Math.ceil(c.left)} s left!` : GIFT_LINE, TREASURE_LINE * 1000);
+    L.unread = TREASURE_LINE;
   }
 
   // On the floor the jelly stands on, as far ahead as the camera still shows it (about 0.4 m, in the
