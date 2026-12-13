@@ -1064,6 +1064,7 @@
   --jelly-face-layer: 0.003;   /* separate eye layers without protruding eyeballs */
 
   /* --- how the jelly moves (src/swim.js, character.js update): its look at rest never changes --- */
+  --jelly-motion-variety: 0;          /* preview at 0.04 for up to 4% stronger or softer strokes; 0 keeps the approved pulse */
   --jelly-motion-second-surge: 0.33;  /* the bell's recoil push late in each stroke, as a share of the main surge (the average push stays 1) */
   --jelly-motion-second-at: 0.8;      /* where in the stroke it comes (0-1) */
   --jelly-motion-second-width: 0.09;  /* how long it lasts (share of a stroke) */

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SPECIES, buildCharacter } from '../character.js';
 import { bellFlex, freezeBell } from '../bell-flex.js';
 import { freezeArm } from '../arms.js';
-import { advanceStroke, holdOf, strokeRate } from '../swim.js';
+import { advanceStroke, holdOf, strokeRate, strokeStrength } from '../swim.js';
 import { ok, story } from './kit.js';
 
 story('motion/rim-leads-crown', {
@@ -116,5 +116,16 @@ story('motion/stroke-stays-forward', {
       }
     }
     return ok(true, {});
+  },
+});
+
+story('motion/stroke-variety', {
+  about: 'The optional strength variation is bounded, repeatable and exactly neutral when off.',
+  setup() {},
+  play() {
+    const values = Array.from({ length: 100 }, (_, i) => strokeStrength(i, 0.04));
+    const low = Math.min(...values), high = Math.max(...values);
+    return ok(low >= 0.96 && low < 0.98 && high > 1.02 && high <= 1.04 &&
+      values.every((v, i) => v === strokeStrength(i, 0.04) && strokeStrength(i, 0) === 1), { low, high });
   },
 });
