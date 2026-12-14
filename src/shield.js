@@ -51,7 +51,9 @@ export class Shield {
     this.calm += dt;
     if (max > 0 && this.hp < max && this.calm >= this.wait) {
       if (!this.charging) { this.charging = true; this.state = 'charging'; sfx.shieldCharge(); }
+      const was = this.hp;
       this.hp = Math.min(max, this.hp + max / this.fill * dt);
+      run.shieldRefilled += this.hp - was;   // the run log's shieldRefilled
       if (this.hp >= max) { this.charging = false; this.state = 'full'; this.flash = 0.35; sfx.shieldReady(); }
     }
     const h = run.cfg.height * (run.player.avatar?.root.scale.x || 1);

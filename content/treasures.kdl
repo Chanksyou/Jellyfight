@@ -53,8 +53,8 @@ treasure "goldRing" name="Gold Ring" icon="💍" rarity="common" text="Every 10t
 }
 treasure "reedStick" name="Reed Stick" icon="🎋" rarity="epic" attack=#true not-for="fire lightning ice poison wind glitter signal prism plunder tentacle" text="Every 6th bubble: a bubble 2.5x bigger and 40% slower does 5x damage and splashes for 80% of the hit." {
     giant-bubble every=6 size=2.5 dmg=5 speed=0.6
-    level 2 text="Every 5th bubble: a bubble 2.5x bigger and 40% slower does 4x damage and splashes for 80% of the hit." {
-        giant-bubble every=5 size=2.5 dmg=4 speed=0.6
+    level 2 text="Every 5th bubble: a bubble 2.5x bigger and 40% slower does 4.5x damage and splashes for 80% of the hit." {
+        giant-bubble every=5 size=2.5 dmg=4.5 speed=0.6
     }
     level 3 text="Every 3rd bubble: a bubble 2.8x bigger and 40% slower does 4.5x damage and splashes for 80% of the hit." {
         giant-bubble every=3 size=2.8 dmg=4.5 speed=0.6
@@ -351,8 +351,8 @@ treasure "sugar" name="Spilled Sugar" icon="🍬" rarity="epic" text="Bugs drop 
 treasure "medicineBall" name="Medicine Ball" icon="🏐" rarity="epic" text="+1 Attack damage per 10 max Health." stack=3 {
     per "bubble-damage" 1 every=10 of="max-health"
 }
-treasure "rollerSkate" name="Roller Skate" icon="🛹" rarity="epic" text="+3% Fire rate per 10% Move speed above your start." stack=3 {
-    per "fire-rate" 3 every=10 of="move-speed-bonus" percent=#true
+treasure "rollerSkate" name="Roller Skate" icon="🛹" rarity="epic" text="+5% Fire rate per 10% Move speed above your start, up to +30% a copy." stack=3 {
+    per "fire-rate" 5 every=10 of="move-speed-bonus" percent=#true most=6
 }
 treasure "paperclipChain" name="Paperclip Chain" icon="📎" rarity="epic" text="+1 Tentacle damage per Level gained." stack=3 retired=#true {
     per "tentacle-damage" 1 every=1 of="levels"
@@ -407,9 +407,9 @@ treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once 
 treasure "discoBall" name="Disco Ball" icon="💿" rarity="legendary" attack=#true text="Every 4 s: a spotlight picks the toughest enemy within 40 cm (Elites and the Boss first). It takes 100% more damage for 4 s." {
     spotlight every=4 time=4 more=1 range=0.4
 }
-treasure "bubbleBath" name="Bubble Bath" icon="🛁" rarity="legendary" attack=#true text="Every 5 s: a bubble flies out in each of 8 directions for 1x Attack damage." {
+treasure "bubbleBath" name="Bubble Bath" icon="🛁" rarity="legendary" attack=#true text="Every 5 s: a bubble flies out in each of 8 directions for 1.5x Attack damage." {
     every 5 {
-        bubble-ring 8
+        bubble-ring 8 dmg=1.5
     }
 }
 treasure "hotWaterBottle" low-health=#true name="Hot Water Bottle" icon="🍶" rarity="epic" stack=1 text="Below 65% Health: +50% Fire rate, +40% Attack damage and +20% Move speed." {
@@ -459,8 +459,8 @@ treasure "nettle" name="Stinging Nettle" icon="🌿" rarity="common" attack=#tru
 treasure "windUpKey" name="Wind-Up Key" icon="🔑" rarity="epic" text="15% more Treasures turn up in the room." stack=3 {
     more-treasures 15
 }
-treasure "canOpener" name="Can Opener" icon="🥫" rarity="rare" text="+15% damage to Elites and the Boss." stack=3 {
-    elite-damage 15
+treasure "canOpener" name="Can Opener" icon="🥫" rarity="rare" text="+25% damage to Elites and the Boss." stack=3 {
+    elite-damage 25
 }
 treasure "pizzaCutter" name="Pizza Cutter" icon="🍕" rarity="rare" text="Hits kill bugs under 15% Health. Elites under 8%. Not the Boss." stack=1 {
     execute under=0.15 elites=0.08
@@ -491,9 +491,9 @@ treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true 
             turret time=12 health=70 dmg=0.8
         }
     }
-    level 3 text="Every 4 s: a little jelly for 16 s. It has 105 Health and fires your attack for 100% of the hit." {
+    level 3 text="Every 4 s: a little jelly for 12 s. It has 105 Health and fires your attack for 100% of the hit." {
         every 4 {
-            turret time=16 health=105 dmg=1
+            turret time=12 health=105 dmg=1
         }
     }
 }
@@ -647,8 +647,8 @@ treasure "cassetteTape" name="Cassette Tape" icon="📼" rarity="rare" stack=2 t
 
 // --- Luck (Dec 8): ways to earn Luck, and Treasures that spend it in play. The spenders wait for some Luck
 // (needs-stat="luck") so they are never a dead pick; their chances roll through chance.js, so Lucky Cat helps
-treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On an Elite kill: +4 Luck." stack=3 {
-    grow-on-kills "luck" 4 kills=1 elite=#true look="envelope"
+treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On an Elite kill: +6 Luck." stack=3 {
+    grow-on-kills "luck" 6 kills=1 elite=#true look="envelope"
 }
 treasure "pressedClover" name="Pressed Clover" icon="☘️" rarity="rare" stack=1 needs-stat="luck" text="+1% Crit chance per 10 Luck, up to +15%." {
     crit-per-luck every=10 most=0.15 mult=3

@@ -15,7 +15,7 @@ const bagLines = (id) => (bagRows(G().run).find((r) => r.id === id)?.lines || []
 const fakeElite = (at) => ({ kind: 'mug', name: 'The Mug', spec: { kind: 'mug', area: 'test' }, base: at, r: 0.04 });
 
 story('treasures/red-envelope', {
-  about: 'grow-on-kills "luck" 4 kills=1 elite=#true look="envelope" (Red Envelope): each Elite beaten (a high-ground one or a bug Elite) adds 4 Luck for the rest of the run, copies add, a plain kill adds nothing; one envelope (for all copies) pops up where the Elite fell, flies into the jelly and "+8 🍀" (two copies) shows as it lands, with a paper flick and a bell; the pause menu says the next one comes with the next Elite; an unknown look is a mistake.',
+  about: 'grow-on-kills "luck" 6 kills=1 elite=#true look="envelope" (Red Envelope): each Elite beaten (a high-ground one or a bug Elite) adds 6 Luck for the rest of the run, copies add, a plain kill adds nothing; one envelope (for all copies) pops up where the Elite fell, flies into the jelly and "+12 🍀" (two copies) shows as it lands, with a paper flick and a bell; the pause menu says the next one comes with the next Elite; an unknown look is a mistake.',
   setup() { setupFight({ bubbles: false, lash: false }); give('redEnvelope', 'redEnvelope'); },
   async play() {
     const { run } = G(), { gadgets } = run, flick = spy(sfx, 'envelopeFlick'), bell = spy(sfx, 'envelopeBell'), nums = spy(run.fx, 'number');
@@ -31,9 +31,9 @@ story('treasures/red-envelope', {
     run.onKill({ targetId: null, pos: near(-0.2, 0.1, 0.02), r: 0.03, xp: 0, elite: true });
     const bug = +(luck() - l0).toFixed(3);
     step(70);
-    const landed = gadgets.luck.envelopes.every((m) => !m.visible), shown = nums.filter((a) => a[1] === '+8' && a[4]?.stat === 'luck').length;
+    const landed = gadgets.luck.envelopes.every((m) => !m.visible), shown = nums.filter((a) => a[1] === '+12' && a[4]?.stat === 'luck').length;
     const lines = bagLines('redEnvelope');
-    return ok(plain === 0 && high === 8 && bug === 16 && flying && rose > 0.05 && landed && shown === 2 && flick.length >= 2 && bell.length >= 2
+    return ok(plain === 0 && high === 12 && bug === 24 && flying && rose > 0.05 && landed && shown === 2 && flick.length >= 2 && bell.length >= 2
       && lines.some((t) => /next Elite/.test(t)) && !!mistake('grow-on-kills "luck" 4 look="fog"'), { plain, high, bug, flying, rose: +rose.toFixed(3), landed, shown, flicks: flick.length, bells: bell.length, lines });
   },
 });

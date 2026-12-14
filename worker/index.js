@@ -561,7 +561,7 @@ const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) 
   jelly: jellyOf(d.jelly), upgrades: wordList(d.upgrades), elitesBeaten: int(d.elitesBeaten, 0, 1000), elites: events(d.elites, 32),
   treasuresObtained: int(d.treasuresObtained, 0, 10000), pickups: events(d.pickups, 128, true),
   ...omitNull({ score: scoreFacts(d.score) }),
-  offers: offers(d.offers), cards: cardPicks(d.cards), dealt: JSON.parse(amounts(d.dealt)), ...omitNull({ bossDoor: d.bossDoor ? JSON.parse(amounts(d.bossDoor)) : null }),
+  offers: offers(d.offers), cards: cardPicks(d.cards), dealt: JSON.parse(amounts(d.dealt)), ...omitNull({ healed: d.healed ? JSON.parse(amounts(d.healed)) : null, overheal: d.overheal ? JSON.parse(amounts(d.overheal)) : null, prevented: d.prevented ? JSON.parse(amounts(d.prevented)) : null, shieldRefilled: d.shieldRefilled == null ? null : num(d.shieldRefilled, 0, 1e6, 1) }), ...omitNull({ bossDoor: d.bossDoor ? JSON.parse(amounts(d.bossDoor)) : null }),
   killedBy: outcome === 'died' && d.killedBy && typeof d.killedBy === 'object'
     ? { unit: word(d.killedBy.unit) || 'unknown', source: word(d.killedBy.source) || 'other' } : null,
 });

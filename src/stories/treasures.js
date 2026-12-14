@@ -535,7 +535,7 @@ story('treasures/per', {
     run.chestsOpened = 20;                                     // capped at 10 treasures: +30%, not +60%
     const piggyCap = (S().bubbleDamage - bd1) / bd1 * 100;
     const near = (a, b) => Math.abs(a - b) < 1e-6;
-    return ok(near(ball, hp / 10) && near(ballAfterCard, (hp + 10) / 10) && clip0 === 0 && clip2 === 2 && skate0 === 0 && near(skate, 6) && near(piggy, 15) && near(piggyCap, 30),
+    return ok(near(ball, hp / 10) && near(ballAfterCard, (hp + 10) / 10) && clip0 === 0 && clip2 === 2 && skate0 === 0 && near(skate, 10) && near(piggy, 15) && near(piggyCap, 30),
       { ball, ballAfterCard, clip0, clip2, skate0, skate: +skate.toFixed(3), piggy: +piggy.toFixed(3), piggyCap: +piggyCap.toFixed(3) });
   },
 });
@@ -713,7 +713,7 @@ story('treasures/more-treasures', {
   },
 });
 story('treasures/elite-damage', {
-  about: 'elite-damage (Can Opener): hits on Elites and the boss do 15% more; ordinary bugs take the same as before.',
+  about: 'elite-damage (Can Opener): hits on Elites and the boss do 25% more; ordinary bugs take the same as before.',
   setup() { setupFight({ lash: false, bubbles: false }); give('canOpener'); roachAt(0.3, 0); },
   play() {
     const { enemies } = G(), roach = enemies.list[0];
@@ -724,7 +724,7 @@ story('treasures/elite-damage', {
     bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'story' });
     bus.emit('damage_taken', { targetId: roach.id, amount: 10, source: 'story' });
     big.dead = e.dead = true; enemies.list.splice(enemies.list.indexOf(e), 1); enemies.byId.delete(e.id);
-    return ok(Math.abs(1000 - big.hp - 11.5) < 1e-9 && hp0 - roach.hp === 10, { elite: 1000 - big.hp, bug: hp0 - roach.hp });
+    return ok(Math.abs(1000 - big.hp - 12.5) < 1e-9 && hp0 - roach.hp === 10, { elite: 1000 - big.hp, bug: hp0 - roach.hp });
   },
 });
 // the run's effects plus a few words that no Treasure uses as written any more (undo() puts the real ones back)
@@ -1297,6 +1297,21 @@ story('treasures/xp-fraction-carries', {
     give('coin');
     const penny = paid(10), none = paid(10, 0);
     return ok(plain === 10 && penny === 12 && none === 0, { plain, penny, none });
+  },
+});
+story('treasures/run-log-healing', {
+  about: 'The run log counts Health by source: a hurt jelly logs healed, a full one logs overheal, and a dodged hit, a Thimble and the Shield log the damage that never landed.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), real = Math.random;
+    run.healed = {}; run.overheal = {}; run.prevented = {};
+    run.health = run.S.health; run.heal(2, true, false, 'regen');
+    const full = { healed: run.healed.regen || 0, overheal: run.overheal.regen || 0 };
+    run.health = run.S.health - 1; run.heal(2, true, false, 'regen');
+    const hurt = { healed: run.healed.regen, overheal: run.overheal.regen };
+    run.stats.dodge = 100; run.S.dodge = 100; run.iFrames = 0;
+    try { Math.random = () => 0; run.hit(1.5); } finally { Math.random = real; }
+    return ok(full.healed === 0 && full.overheal === 2 && Math.abs(hurt.healed - 1) < 1e-6 && Math.abs(hurt.overheal - 3) < 1e-6 && Math.abs((run.prevented.dodge || 0) - 1.5) < 1e-6, { full, hurt, prevented: run.prevented });
   },
 });
 story('treasures/crit-damage', {

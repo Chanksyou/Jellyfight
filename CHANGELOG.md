@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1029 adds healing facts to the run log's end-of-act details (Health healed and wasted by source, damage prevented by dodge, Thimble, Shield and Hand Mirror, Shield recharged), so later balance work can see what each Treasure's healing is worth; nothing in play changes.
+
+v1028 Balance tunes from the Dec 14 audit: Reed Stick level 2 does 4.5x (was 4x, weaker than level 1), Jelly Mould level 3 lasts 12 s (was 16 s), Roller Skate gives +5% Fire rate per 10% Move speed up to +30% a copy (was +3%), Can Opener +25% to Elites and the Boss (was +15%), Red Envelope +6 Luck per Elite (was +4), Bubble Bath bubbles do 1.5x damage (was 1x).
+
 v1027 lights the wardrobe with a soft spotlight, previews each personality as you choose it, adds shareable Jelly portraits with optional names and unlocks a bell print for each of the 13 achievements, including ones already earned.
 
 v1026 adds seven free signature sets to Change your look, with three new bell shapes, five eye styles, four mouths and three markings to mix and match.
