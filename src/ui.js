@@ -675,6 +675,7 @@ export class UI {
       <p class="jf-info" hidden>Earned achievements stay on this browser. Shields and Dodge are allowed; healing never erases Health lost.${onTop ? ` ${count ? 'Share your earned total with the achievement leaderboard.' : 'Earn an achievement to share your total with the leaderboard.'}` : ''}</p></div>
       <div class="jf-scroll"><div class="challenges">${items.map(a => `<article class="ui-panel ${a.earned ? 'earned' : ''}">
         <h3>${a.earned ? icon('check') : '<span class="jf-dot"></span>'} ${esc(a.name)}</h3><p>${esc(a.text)}</p>
+        ${a.print ? `<p class="print-reward">${a.earned ? "Unlocked" : "Unlocks"} ${esc(a.print)} in Colors → Prints</p>` : ''}
         ${a.earned ? `<small>Earned · ${esc(new Date(a.earned).toLocaleDateString())}</small>` : ''}</article>`).join('')}</div></div>
       <div class="btns">${onTop ? `<button class="ui-btn" data-share ${count ? '' : 'disabled'}>${icon('share')} Share achievements</button><button class="ui-btn" data-top>${icon('trophy')} Top 5 players</button>` : ''}<button class="ui-btn ui-btn--primary go">${icon('back')} Back</button>${onTop && !count ? '<p class="jf-share-note">Earn one to share your total.</p>' : ''}</div></section>`;
     this.modal.hidden = false;

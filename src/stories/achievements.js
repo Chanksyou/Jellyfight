@@ -174,7 +174,7 @@ const panel = {
     const { run, menus } = G(); let back = false;
     run.showAchievements(() => { back = true; });
     const box = menus.modal.querySelector('.jf-achievements'), rect = box.getBoundingClientRect();
-    const shown = box.querySelectorAll('article').length === 13 && /four-boss win/.test(box.textContent);
+    const shown = box.querySelectorAll('article').length === 13 && box.querySelectorAll('.print-reward').length === 13 && /four-boss win/.test(box.textContent);
     const noProgress = [...box.querySelectorAll('article:not(.earned)')].every(a => !a.querySelector('small'));
     const share = box.querySelector('[data-share]'), shareRect = share?.getBoundingClientRect();
     const shareVisible = share?.textContent.trim() === 'Share achievements' && shareRect.top >= 0 && shareRect.bottom <= innerHeight;
@@ -340,5 +340,27 @@ night4('achievements-count-act-4-elites-and-carry-them-through-the-stage-door', 
     run.eliteDefeated({ kind: 'bowl', name: 'bowl', spec: { kind: 'bowl', area: 'test' }, base: V(3.2, 0, 1), r: .04 });
     const noted = (run.challenges.elites[4] || []).length === 1, carried = (run.carryOver().challenges.elites[4] || []).length === 1;
     return ok(noted && carried, { noted, carried });
+  },
+});
+
+story('achievements/trophy-prints', {
+  about: 'Every trophy opens its own pattern for old and new winners. Prints stay out of the shop and golden set.',
+  setup() {},
+  async play() {
+    const { PRINTS, normalizeLook } = await import('../character.js');
+    const { feats, unlocked, price, buy, unlockedAwards, requirement, needText } = await import('../cosmetics.js');
+    return protectEarned(() => {
+      localStorage.removeItem(ACHIEVEMENTS_KEY);
+      const before = unlockedAwards().join(), ids = Object.keys(PRINTS);
+      const good = ids.length === ACHIEVEMENTS.length && ACHIEVEMENTS.every(a => {
+        const key = ids.find(id=>PRINTS[id][1]===a.id);
+        if (!key || price('pattern',key) || buy('pattern',key) || normalizeLook({pattern:key}).pattern !== key) return false;
+        localStorage.setItem(ACHIEVEMENTS_KEY,JSON.stringify({[a.id]:'2026-01-01'}));
+        const f = feats();
+        return ids.every(id=>unlocked('pattern',id,f) === (id===key)) &&
+          needText(requirement('pattern',key)).includes(a.name) && unlockedAwards().join()===before;
+      });
+      return ok(good,{ids});
+    });
   },
 });

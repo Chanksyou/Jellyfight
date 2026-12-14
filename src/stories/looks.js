@@ -268,3 +268,45 @@ story('look/signature-budget', {
     return ok(!bad.length,{bad});
   },
 });
+
+story('look/photo-preview-and-share', {
+  readback: true,
+  about: 'A photo preserves the draft, skips locked previews, shares only on request and includes the Jelly name only by choice.',
+  setup() {},
+  async play() {
+    const panel = document.querySelector('#creator'), dialog = panel.querySelector('.studio');
+    const over = document.querySelector('#g-over'), hidden = over.hidden, sent = [];
+    const before = window.player.avatar.look, tap = s=>panel.querySelector(s).click();
+    const real = [navigator.share,navigator.canShare];
+    const ready = async()=> {
+      for(let i=0;i<150 && dialog.querySelector('[data-act=share]').disabled;i++) await new Promise(r=>setTimeout(r,50));
+      await dialog.querySelector('img').decode();
+    };
+    try {
+      navigator.canShare=()=>true;
+      navigator.share=async data=>{sent.push(data);};
+      over.hidden=false; over.querySelector('[data-act=creator]').click();
+      tap('[data-tab=Colors]'); tap('[data-v=clover]');
+      const locked = !panel.querySelector('[data-v=clover]').classList.contains('locked') || panel.querySelector('[data-act=photo]').disabled;
+      tap('[data-tab=Looks]');
+      const name = panel.querySelector('[data-k=name]');
+      name.value='Secret jelly'; name.dispatchEvent(new Event('input',{bubbles:true}));
+      tap('[data-act=photo]'); await ready();
+      const image=dialog.querySelector('img'), check=dialog.querySelector('input');
+      const preview=dialog.open && !check.checked && !sent.length && image.naturalWidth===1080 && image.naturalHeight===1350;
+      tap('[data-act=share]');
+      const privateFile=sent[0]?.files[0];
+      check.click(); await ready(); tap('[data-act=share]');
+      const namedFile=sent[1]?.files[0];
+      const shared=sent.length===2 && privateFile?.type==='image/png' && !sent[0].text.includes(name.value) && namedFile?.size>0 && privateFile.size!==namedFile.size;
+      tap('[data-act=back]');
+      const draft=!dialog.open && !panel.hidden && window.player.avatar.look.name===name.value;
+      tap('[data-act=cancel]');
+      return ok(locked && preview && shared && draft && window.player.avatar.look.name===before.name,{locked,preview,shared,draft});
+    } finally {
+      [navigator.share,navigator.canShare]=real;
+      if (!panel.hidden) tap('[data-act=cancel]');
+      over.hidden=hidden;
+    }
+  },
+});

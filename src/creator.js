@@ -1,11 +1,17 @@
 // Creator changes stay in the draft until Save. Purchases, gifts and explicit slot saves persist.
-import { SPECIES, SWATCHES, MOODS, OPTIONS, OWN_COLOR_TOPS, normalizeLook, randomLook } from './character.js';
+import { PRINTS, SPECIES, SWATCHES, MOODS, OPTIONS, OWN_COLOR_TOPS, normalizeLook, randomLook } from './character.js';
 import { esc } from './leaderboard.js';
 import { requirement, unlocked, requirementText, feats, price, bank, buy, starterCredit, gifts, claim, hasGift, GOAL, trackedLook, histories } from './cosmetics.js';
 import { icon } from './icons.js';
+import { portraitCard, sendPicture } from './share-card.js';
 import { sfx } from './sfx.js';
 import { starters, signatures, atlas, atlasRows, palettes, collections } from './wardrobe.js';
 
+const gestures = {
+  chill:'Drifts gently', curious:'Tilts to listen', sleepy:'Sinks and nods',
+  sassy:'Leans and turns', goofy:'Squashes and stretches', shy:'Turns away',
+  royal:'Floats high', chaotic:'Rocks side to side',
+};
 const tabs = ['Looks','Body','Colors','Face','Hats'];
 const parts = { body:'Species', arms:'Arms', tentacles:'Tentacles', pattern:'Bell pattern', finish:'Finish', eyes:'Eyes', mouth:'Mouth', top:'Hats' };
 const names = ['Rose','Coral','Orange','Gold','Lime','Mint','Blue','Indigo','Lilac','Ivory','Brown','Charcoal'];
@@ -52,10 +58,24 @@ export class Creator {
         ${button('random',icon('reroll')+' Mix','class="ui-btn" aria-label="Surprise me"')}
         ${button('done','Save look','class="ui-btn ui-btn--primary"')}
       </footer>
-      <aside>${button('compare','Original') }${button('view','Run view')}</aside>
+      <aside>${button('compare','Original') }${button('view','Run view')}${button('photo','Photo')}</aside>
+      <dialog class="studio" aria-label="Jelly portrait">
+        <img alt="Portrait preview" hidden>
+        <div>
+          <h2>Jelly portrait</h2>
+          <p role="status"></p>
+          <label><input type="checkbox"> Include Jelly name</label>
+          ${button('share',icon('share')+' Share','class="ui-btn ui-btn--primary"')}
+          ${button('download','Save PNG')}
+          ${button('back','Back to wardrobe')}
+        </div>
+      </dialog>
       <div class="cr-hint" role="status"></div>
     </div>`;
     this.panel = this.el.querySelector('#creator');
+    this.studio = this.panel.querySelector('.studio');
+    this.studio.addEventListener('close',()=>{ if (!this.studio.open) this.discardPhoto(); });
+    this.studio.querySelector('input').addEventListener('change',()=>this.exposePhoto());
     this.body = this.panel.querySelector('.scroll');
     this.hint = this.panel.querySelector('.cr-hint');
     this.note = this.panel.querySelector('.need');
@@ -73,6 +93,7 @@ export class Creator {
     });
     this.panel.addEventListener('keydown', e => {
       e.stopPropagation();
+      if (this.studio.open) return;
       if (e.key === 'Escape') this.cancel();
       if (e.key === 'Enter' && e.target.matches('input')) e.target.blur();
       if (e.key === 'Tab') {
@@ -98,7 +119,36 @@ export class Creator {
     if (credit) this.hint.textContent = '+' + credit + ' Pearls back for new starter items';
     count('creator_open');
   }
+  discardPhoto() {
+    this.snapshot = null;
+    this.picture = null;
+    const image = this.studio.querySelector('img');
+    if (image.src) URL.revokeObjectURL(image.src);
+    image.removeAttribute('src'); image.hidden = true;
+  }
+  async exposePhoto() {
+    const d = this.studio, status = d.querySelector('p'), image = d.querySelector('img');
+    const shot = this.snapshot, version = ++shot.version;
+    const actions = d.querySelectorAll('[data-act=share],[data-act=download]');
+    actions.forEach(b=>b.disabled=true);
+    this.picture = null; image.hidden = true;
+    status.textContent='Making portrait…';
+    try {
+      const blob = await portraitCard(shot.face,shot.look,SPECIES[shot.look.body].name,d.querySelector('input').checked);
+      if (!blob) throw Error('No file');
+      if (!d.open || this.snapshot!==shot || version!==shot.version) return;
+      if (image.src) URL.revokeObjectURL(image.src);
+      image.src = URL.createObjectURL(blob);
+      image.hidden = false; this.picture = blob;
+      status.textContent='1080 × 1350 PNG';
+      actions.forEach(b=>b.disabled=false);
+    } catch {
+      if (shot===this.snapshot && version===shot.version) status.textContent='Could not make this portrait. Go back and try again.';
+    }
+  }
   close() {
+    if (this.studio.open) this.studio.close();
+    this.discardPhoto();
     cancelAnimationFrame(this.pending);
     this.panel.hidden = true;
     this.thumbs = null;
@@ -117,6 +167,7 @@ export class Creator {
     return url ? '<img class="portrait" alt="" src="'+url+'">' : art('body',a.body);
   }
   controls() {
+    this.panel.querySelector('[data-act="photo"]').disabled = !!this.trying;
     this.panel.querySelector('[data-act="undo"]').disabled = !this.past.length;
     this.panel.querySelector('[data-act="redo"]').disabled = !this.future.length;
     this.panel.querySelector('[data-act="compare"]').textContent = this.comparing ? 'My edits' : 'Original';
@@ -148,9 +199,10 @@ export class Creator {
     }
     this.clear();
     if (!input) this.render();
+    if (focus === 'mood') this.runView = false;
     this.frame(focus);
     this.onChange(this.look,focus);
-    if (focus === 'mood') this.hint.textContent = title(this.look.mood) + ' · See your new pose on the title screen';
+    if (focus === 'mood') this.hint.textContent = title(this.look.mood) + ' · ' + gestures[this.look.mood];
     if (!input) count('cosmetic_equip',focus);
   }
   input(t) {
@@ -195,7 +247,7 @@ export class Creator {
           const a=outfit(i), attr=`data-i="${i}"`;
           return `<div>${a?button('load',this.thumbnail(i,a)+esc(a.name),attr):''}${button('store',a?(this.replace===i?'Confirm replace':'Replace'):'Save here',attr)}</div>`;
         }).join('')}</div>
-        <h3>Personality</h3><p>See how your jelly floats on the title screen. All moods play the same.</p>
+        <h3>Personality</h3><p>Tap a mood to preview its title pose. All moods play the same.</p>
         <div class="filters">${MOODS.map(v=>`<button data-k="mood" data-v="${v}" aria-pressed="${L.mood===v}">${title(v)}</button>`).join('')}</div>
         <h3>Apartment collections</h3>${Object.entries(collections).map(([n,ids])=>{
           const items=ids.map(id=>Object.entries(OPTIONS).find(([,list])=>list.some(x=>x[0]===id))).filter(Boolean);
@@ -204,7 +256,11 @@ export class Creator {
     } else if (tab === 'Body') html = section('body') + `<p class="blurb">${SPECIES[L.body].blurb}</p><p>Species changes your look. Choose your abilities when you play.</p>` + section('arms') + section('tentacles');
     else if (tab === 'Colors') html = `<h3>Palettes ${button('invert','Swap colors')}${button('lock',this.locks.has('color')?'Pinned':'Pin','data-key="color"')}</h3>
       <div class="palettes">${palettes.map(([name,a,b],i)=>button('palette',`<i style="background:linear-gradient(115deg,${a} 50%,${b} 50%)"></i>${name}`,`data-i="${i}" aria-pressed="${a===L.color&&b===L.accent}"`)).join('')}</div>`
-      + section('pattern') + section('finish') + colors('color','Bell and tentacles') + colors('accent','Arms and rim');
+      + section('pattern',OPTIONS.pattern.filter(([id])=>!Object.hasOwn(PRINTS,id)))
+      + `<h3>Trophy prints · ${F.achievements.filter(id=>Object.values(PRINTS).some(([,a])=>a===id)).length}/${Object.keys(PRINTS).length}</h3>
+        <p>Win a challenge in Trophies to unlock its print. Tap any print to try it on.</p>
+        <div class="chips">${Object.entries(PRINTS).map(([id,[name]])=>tile('pattern',id,name)).join('')}</div>`
+      + section('finish') + colors('color','Bell and tentacles') + colors('accent','Arms and rim');
     else if (tab === 'Face') html = section('eyes') + section('mouth') + colors('eyeColor','Eye color');
     else {
       const filter = ['All','Owned','Shop','Awards'];
@@ -215,7 +271,7 @@ export class Creator {
     const expanded = [...this.body.querySelectorAll('details')].map(d=>d.open);
     const sections = {
       Looks:[...(gift ? ['Gift'] : []),'Starters','Sets','Saved','Mood','Groups'],
-      Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Finish','Bell','Arms'] };
+      Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Prints','Finish','Bell','Arms'] };
     const links = sections[tab];
     const jumps = links ? '<div class="jump">'+links.map((n,i)=>button('jump',n,'data-i="'+i+'"')).join('')+'</div>' : '';
     this.body.innerHTML = jumps + html;
@@ -228,7 +284,7 @@ export class Creator {
     this.clear();
     const name = OPTIONS[k].find(x=>x[0]===v)[1], cost=price(k,v), have=bank().pearls;
     const says = name + ' · ' + (cost ? cost+' Pearls' : requirementText(requirement(k,v),feats()));
-    this.trying = [k,v]; b.classList.add('try');
+    this.trying = [k,v]; this.controls(); b.classList.add('try');
     this.note.dataset.for = k;
     this.note.innerHTML = `<span>${esc(says)}${cost>have?' · '+(cost-have)+' more':''}</span>` +
       (cost && cost<=have ? button('buy','Buy & equip',`data-buy="${k}" data-v="${v}"`) :
@@ -246,6 +302,21 @@ export class Creator {
     this.lastInput = null;
     if (act!=='store') this.replace=null;
     if (act!=='buy') sfx.uiPress(act==='done');
+    if (act==='photo') {
+      const look = this.comparing ? this.original : L;
+      this.studio.querySelector('input').checked = false;
+      this.snapshot = { look, face:this.photograph(look), version:0 };
+      this.exposePhoto();
+      this.studio.showModal();
+      return;
+    }
+    if (act==='back') return this.studio.close();
+    if (act==='share' || act==='download') {
+      const shot = this.snapshot;
+      sendPicture(this.picture,'jelly-portrait.png','My Jelly · jellyrun.org',act==='download')
+        .catch(()=>{ if (this.snapshot===shot) this.studio.querySelector('p').textContent='Could not save. Try again.'; });
+      return;
+    }
     if (act==='jump') {
       const el=this.body.querySelectorAll('h3')[i];
       if (el) {
@@ -349,7 +420,22 @@ const CSS = `
   display:flex; flex-direction:column; box-sizing:border-box;
   border:1px solid var(--ui-glass-rim); box-shadow:0 0 30px var(--ui-shade);
 }
-#creator[hidden] {display:none}
+#creator[hidden],#creator .studio [hidden] {display:none}
+#creator .studio {color:var(--ui-ink);background:var(--ui-deep);border:1px solid var(--ui-glass-rim);border-radius:22px;padding:14px;max-height:90dvh;max-width:94vw;box-sizing:border-box;text-align:center}
+#creator .studio[open] {display:flex;align-items:center;gap:14px}
+#creator .studio::backdrop {background:#010917d9}
+#creator .studio img {width:min(52vw,65dvh,480px);height:auto;border-radius:12px}
+#creator .studio div {display:grid;gap:7px;min-width:0}
+#creator .studio h2,#creator .studio p {margin:0}
+#creator .studio p {color:var(--ui-mint)}
+#creator .studio label {display:flex;align-items:center;gap:6px;justify-content:center;cursor:pointer}
+#creator .studio [type=checkbox] {width:21px;min-height:21px;height:21px;accent-color:var(--ui-mint)}
+#creator .studio .ui-btn {color:var(--ui-gold-ink)}
+@media(orientation:portrait) {
+  #creator .studio[open] {flex-direction:column}
+  #creator .studio img {width:min(80vw,40dvh,480px)}
+  #creator .studio div {width:100%}
+}
 #creator :is(header,footer,nav,h3,.need,.identity,.filters) {display:flex;align-items:center;gap:6px;flex:none}
 #creator button,#creator summary,#creator input {font:inherit;color:inherit;cursor:pointer;min-height:var(--ui-target);box-sizing:border-box}
 #creator button {border-radius:14px;min-width:44px;padding:4px 8px}
@@ -411,7 +497,7 @@ const CSS = `
 #creator footer .ui-btn--primary {flex:1}
 #creator footer button:is([data-act=undo],[data-act=redo]) {font-size:23px}
 #creator aside,#creator .cr-hint {position:fixed;left:0;right:var(--width);text-align:center}
-#creator aside {top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;justify-content:center}
+#creator aside {flex-wrap:wrap;top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;justify-content:center}
 #creator .cr-hint {bottom:10px;pointer-events:none;text-shadow:0 1px 3px #001;padding:0 8px}
 @media(max-width:640px) and (orientation:portrait) {
   #creator {--width:0px;top:40%;width:100%;border-radius:20px 20px 0 0}

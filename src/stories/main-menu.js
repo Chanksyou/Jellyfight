@@ -167,13 +167,15 @@ const customizeWater = {
     const position = player.position.clone();
     let calm = false;
     stub(menu, 'calm', () => calm);
-    menu.restore(); const mask = menu.camera.layers.mask;
+    menu.restore(); const mask = menu.camera.layers.mask, env = menu.scene.environmentIntensity;
     const open = () => { over.hidden = false; over.querySelector('[data-act="creator"]').click(); document.querySelector('#creator [data-tab=Body]').click(); step(1); };
     try {
       menu.show(); over.hidden = false; step(1);
       const water = menu.water, time = water.material.uniforms.time.value;
       open();
-      const shared = menu.water === water && water.mesh.visible && water.material.uniforms.time.value > time;
+      const spot = water.material.uniforms.studio.value;
+      const centered = spot.z > 0 && (spot.x < 0.5 || spot.y > 0.5);
+      const shared = centered && menu.water === water && water.mesh.visible && water.material.uniforms.time.value > time;
       for (const body of Object.keys(SPECIES)) {
         document.querySelector(`#creator [data-k="body"][data-v="${body}"]`).click(); step(1);
         checked.push(menu.camera.layers.test(player.avatar.root.layers) && !menu.camera.layers.test(APT.root.layers));
@@ -182,7 +184,7 @@ const customizeWater = {
       calm = true; const held = water.material.uniforms.time.value; step(30);
       const frozen = water.material.uniforms.time.value === held;
       document.querySelector('#creator [data-act="done"]').click();
-      const done = !water.mesh.visible && menu.camera.layers.mask === mask && player.avatar.root.layers.mask === 1;
+      const done = menu.scene.environmentIntensity===env && !water.mesh.visible && menu.camera.layers.mask === mask && player.avatar.root.layers.mask === 1;
       open(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
       const escaped = !water.mesh.visible && menu.camera.layers.mask === mask && document.querySelector('#creator').hidden;
       const enlarged = distances.every(d => d < 0.27) && player.position.equals(position);
@@ -647,5 +649,39 @@ story('main-menu/drag-to-look-survives-a-pick', {
       const still = over.hidden && msg.hidden && asked === 0 && !document.pointerLockElement && input.drag;
       return ok(open && still, { open, still, asked, hidden: over.hidden });
     });
+  },
+});
+
+story('menu/personality-preview', {
+  about: 'All eight title poses preview immediately, hold still with Reduce effects and reset when leaving the preview.',
+  setup() { fresh({ elites:false }); },
+  play() {
+    const { mainMenu:menu, player } = G(), over=menu.overlay, hidden=over.hidden;
+    const tap=selector=>document.querySelector('#creator '+selector).click();
+    const pose=()=>{
+      const root=player.avatar.root;
+      return [root.position.y,root.rotation.x,root.rotation.y,root.rotation.z,root.scale.y].map(n=>n.toFixed(5)).join('/');
+    };
+    const position=player.position.clone();
+    let reduced=false;
+    stub(menu,'calm',()=>reduced);
+    try {
+      over.hidden=false; over.querySelector('[data-act=creator]').click(); step(1);
+      const base=pose(), poses=new Set();
+      for(const id of ['chill','curious','sleepy','sassy','goofy','shy','royal','chaotic']) {
+        tap('[data-k=mood][data-v='+id+']'); step(1); poses.add(pose());
+      }
+      tap('[data-act=view]'); step(1);
+      const rear = menu.previewRoom && !menu.water.mesh.visible && pose()===base;
+      tap('[data-act=view]'); step(1);
+      const back = !menu.previewRoom && menu.water.mesh.visible && pose()!==base;
+      reduced=true; step(1); const still=pose(); step(20);
+      const held=pose()===still;
+      tap('[data-tab=Body]'); step(1);
+      const reset=pose()===base && player.position.equals(position);
+      return ok(poses.size===8 && rear && back && held && reset,{poses:[...poses],held,reset,rear,back,base});
+    } finally {
+      tap('[data-act=cancel]'); over.hidden=hidden;
+    }
   },
 });

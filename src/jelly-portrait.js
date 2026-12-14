@@ -69,11 +69,14 @@ export function jellyPortrait(renderer, look, { turn = 0, room = 1, size = SIZE0
     const avatar = stand(look, turn, room);
     const was = renderer.getRenderTarget(), clear = renderer.getClearAlpha(), color = renderer.getClearColor(new THREE.Color());
     // the menu's deep water behind it (linear here: it's encoded back on the way out)
-    renderer.setRenderTarget(target); renderer.setClearColor(new THREE.Color(LOOK.color('menu-water-deep', '#06162e')).convertSRGBToLinear(), 1);
-    renderer.clear(); renderer.render(scene, camera);
-    renderer.readRenderTargetPixels(target, 0, 0, SIZE, SIZE, pixels);
-    renderer.setRenderTarget(was); renderer.setClearColor(color, clear);
-    scene.remove(avatar.root); avatar.dispose?.();
+    try {
+      renderer.setRenderTarget(target); renderer.setClearColor(new THREE.Color(LOOK.color('menu-water-deep', '#06162e')).convertSRGBToLinear(), 1);
+      renderer.clear(); renderer.render(scene, camera);
+      renderer.readRenderTargetPixels(target, 0, 0, SIZE, SIZE, pixels);
+    } finally {
+      renderer.setRenderTarget(was); renderer.setClearColor(color, clear);
+      scene.remove(avatar.root); avatar.dispose?.();
+    }
     const half = THREE.DataUtils.fromHalfFloat, d = image.data, exposure = LOOK.num('portrait-exposure', renderer.toneMappingExposure || 1);
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       const s = ((SIZE - 1 - y) * SIZE + x) * 4, o = (y * SIZE + x) * 4;     // the target reads bottom row first

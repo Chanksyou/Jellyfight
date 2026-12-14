@@ -621,6 +621,12 @@
   --creator-face: 0.55;
   --creator-detail: 0.78;
   --creator-rear: 2.8;
+  --creator-reflections: 0.87;
+  --creator-spot: 0.42;
+  --creator-water: #071838;
+  --print-edge: #091437;
+  --portrait-paper: #091633;
+  --portrait-rim: #abf9e9;
   --board-jelly-size: 80px;
   --board-jelly-size-phone: 56px;
   --board-champion-jelly-size: 56px;        /* the Champions tab's portraits (eight rows at once) */
