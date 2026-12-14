@@ -360,8 +360,8 @@ story('progression/one-reroll-per-act', {
   },
 });
 story('progression/focus-third-pick-doubles', {
-  about: 'Level-up Focus: each card shows three dots that fill as you take it; the third pick of the same card gets the Focus look (rainbow border, "Focus x2", old amount struck through) and counts double. No hint line under the cards.',
-  setup() { fresh({ elites: false, levels: true }); },
+  about: 'Level-up Focus: each card shows three dots that fill as you take it; the third pick of the same card gets the Focus look (rainbow border, "Focus x2", old amount struck through) and counts double. The first level-up with a filled dot says what the dots mean, once ever, in place of "Choose an upgrade."; never again after.',
+  setup() { fresh({ elites: false, levels: true }); localStorage.removeItem('jellyrun.focus'); },
   play() {
     const { run, menus } = G();
     const rows = [];
@@ -369,16 +369,18 @@ story('progression/focus-third-pick-doubles', {
       run.owedCards = [[{ stat: 'health', rarity: RARITY[0], amount: 3 }]];
       run.pendingLevels = 1; run.levelUp();
       const card = document.querySelector('.jf-modal .jf-card');
-      rows.push({ dots: card.querySelectorAll('.jf-dots i.on').length, focus: card.classList.contains('jf-focus'), tag: !!card.querySelector('.jf-focus-tag'), was: !!card.querySelector('.jf-was') });
+      rows.push({ dots: card.querySelectorAll('.jf-dots i.on').length, focus: card.classList.contains('jf-focus'), tag: !!card.querySelector('.jf-focus-tag'), was: !!card.querySelector('.jf-was'),
+        tip: /third pick counts double/.test(document.querySelector('.jf-modal .jf-level .sub')?.textContent || '') });
       const before = run.stats.health;
       card.click(); step(50);
       rows[rows.length - 1].gain = run.stats.health - before;
     };
-    take(); take(); take(); take();
+    take(); take(); take(); take(); take();
     menus.close();
-    const [a, b, c, d] = rows;
+    const [a, b, c, d, e] = rows;
     return ok(a.dots === 0 && !a.focus && a.gain === 3 && b.dots === 1 && b.gain === 3
-      && c.focus && c.tag && c.was && c.dots === 3 && c.gain === 6 && !d.focus && d.dots === 0 && d.gain === 3, { rows });
+      && c.focus && c.tag && c.was && c.dots === 3 && c.gain === 6 && !d.focus && d.dots === 0 && d.gain === 3
+      && !a.tip && b.tip && !c.tip && !d.tip && e.dots === 1 && !e.tip && localStorage.getItem('jellyrun.focus') === '1', { rows });
   },
 });
 story('progression/disabled-cards-never-offered', {
