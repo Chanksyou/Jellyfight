@@ -1,6 +1,8 @@
 // Compact act summaries only. Retry timers run only while an upload is pending.
 const PREFIX = 'jellyrun.log:';
 const MAX_PENDING = 32, MAX_AGE = 7 * 86400000, MAX_BYTES = 48000;
+const START_WAIT = 6000;   // a run's 'started' row waits this long: the Worker takes one post a player every 5 s, so a leave in the first seconds is its first post, not a refused second one
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 export const finalOutcome = outcome => ['died', 'won', 'ended', 'next-act'].includes(outcome);
 
 export class RunLog {
@@ -48,12 +50,17 @@ export class RunLog {
     this.pending.set(key, row);
     try { localStorage.setItem(key, JSON.stringify(row)); } catch {}
     this.trim();
-    void this.flush(typeof document !== 'undefined' && document.visibilityState === 'hidden');
+    if (row.outcome === 'started' && !hidden()) { this.later(START_WAIT); return; }
+    void this.flush(hidden());
+  }
+
+  later(ms) {
+    if (!this.retry && !this.busy && this.pending.size) this.retry = setTimeout(() => { this.retry = null; void this.flush(); }, ms);
   }
 
   // leaving: the page is hidden or closing, so send now even while another upload is in flight or waiting
-  // to retry: a hidden phone page may never run its timers again (a player who leaves seconds into a
-  // run otherwise stays 'started' in the log). The server keeps the highest revision, so overlap is safe.
+  // to retry: a hidden phone page may never run its timers again (a player who left seconds into a run
+  // stayed 'started' in the log). The server keeps the highest revision, so overlap is safe.
   async flush(leaving = false) {
     if (!this.pending.size || !leaving && (this.busy || this.retry)) return;
     this.trim();
@@ -79,10 +86,8 @@ export class RunLog {
     } catch {
       if (!leaving) this.delay = Math.min(this.delay * 2, 300000);
     } finally {
-      if (!leaving) {
-        this.busy = false;
-        if (this.pending.size) this.retry = setTimeout(() => { this.retry = null; void this.flush(); }, this.delay + Math.random() * 1000);
-      }
+      if (!leaving) this.busy = false;
+      this.later(this.delay + Math.random() * 1000);   // (a refused leave tries again too, on a page that still runs timers)
     }
   }
 }

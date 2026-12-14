@@ -1,1 +1,1 @@
-sends the run log's leave row as soon as the page hides, even while the run's first row is still uploading, so a player who leaves seconds into a run no longer stays 'started' in the log.
+holds a run's 'started' row in the run log for 6 s and sends the leave row the moment the page hides, so a player who leaves in the first seconds is logged with how long they stayed instead of only 'started'.
