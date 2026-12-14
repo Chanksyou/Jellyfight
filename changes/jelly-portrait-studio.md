@@ -1,1 +1,0 @@
-lights the wardrobe with a soft spotlight, previews each personality as you choose it, adds shareable Jelly portraits with optional names and unlocks a bell print for each of the 13 achievements, including ones already earned.

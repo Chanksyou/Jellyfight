@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1027 lights the wardrobe with a soft spotlight, previews each personality as you choose it, adds shareable Jelly portraits with optional names and unlocks a bell print for each of the 13 achievements, including ones already earned.
+
 v1026 adds seven free signature sets to Change your look, with three new bell shapes, five eye styles, four mouths and three markings to mix and match.
 
 v1025 adds a five-tab wardrobe with illustrated choices, palettes, saved looks, menu personalities and a first-run gift. Try and track cosmetics, mix or undo changes and see your jelly from behind. Existing owners get Pearls back for the new free starter choices.
