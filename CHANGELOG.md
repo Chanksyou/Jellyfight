@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1031 carries the part of a kill's XP that Treasures and combos add but isn't a whole point to the next kill, so Lucky Penny and Spilled Sugar pay out on 1 and 2 XP bugs (each act's own XP rate is unchanged), and makes Juice Box heal 1 Health on a Crit plus 0.25 per extra copy, so five copies heal 2 instead of 5.
+
 v1030 Tea Bag stops growing past +1.5 Health every 5 s a copy (six steps of 0.25; it used to keep rising with every 2 Levels gained).
 
 v1029 adds healing facts to the run log's end-of-act details (Health healed and wasted by source, damage prevented by dodge, Thimble, Shield and Hand Mirror, Shield recharged), so later balance work can see what each Treasure's healing is worth; nothing in play changes.
