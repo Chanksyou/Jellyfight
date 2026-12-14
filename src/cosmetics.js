@@ -36,7 +36,8 @@ import { BEST_KEY } from './leaderboard.js';
 import { found } from './collection.js';
 import { CONTENT } from './content.js';
 import { STAGES } from './stages.js';
-import { OPTIONS, SPECIES } from './character.js';
+import { ACHIEVEMENTS, earnedAchievements } from './achievements.js';
+import { OPTIONS, SPECIES, PRINTS } from './character.js';
 
 export const NEEDS = {
   top: {
@@ -90,7 +91,8 @@ export function feats() {
   try { b = JSON.parse(localStorage.getItem(BEST_KEY)) || null; } catch {}
   const L = lifetime(), book = found(), all = CONTENT.treasures.length;
   const f = {
-    ...L, won: !!b?.won, bestScore: b?.score || 0, bestLevel: b?.level || 0, bestKills: b?.kills || 0,
+    ...L, achievements: Object.entries(earnedAchievements()).filter(([,date])=>date).map(([id])=>id),
+    won: !!b?.won, bestScore: b?.score || 0, bestLevel: b?.level || 0, bestKills: b?.kills || 0,
     boss: Array.isArray(book.bosses) ? book.bosses : [],
     winAs: Object.keys(L).filter((k) => k.startsWith('won_') && L[k] > 0).map((k) => k.slice(4)),
     book: all ? CONTENT.treasures.filter((t) => book.treasures?.includes(t.id)).length / all : 0,
@@ -101,7 +103,9 @@ export function feats() {
 
 const meets = (need, f) => Object.entries(need).every(([k, v]) => (v === true ? !!f[k] : typeof v === 'string' ? (f[k] || []).includes(v) : (f[k] || 0) >= v));
 
-export const requirement = (key, id) => NEEDS[key]?.[id] || null;
+// Trophy prints follow existing wins. Keep them out of the golden set and its end-of-run queue.
+export const requirement = (key, id) => key === 'pattern' && Object.hasOwn(PRINTS,id)
+  ? { achievements: PRINTS[id][1] } : NEEDS[key]?.[id] || null;
 export const price = (key, id) => PRICES[key]?.[id] || 0;
 
 // The Pearl bank: how many a player has and which shop looks they've bought ('key:id')
@@ -161,6 +165,7 @@ export function needText(need, f = null) {
   if (!need) return '';
   const so = (k, v) => (f && typeof v === 'number' && v > 1 && k in f ? ` (${Number(f[k] || 0).toLocaleString()} so far)` : '');
   const parts = Object.entries(need).map(([k, v]) => {
+    if (k === 'achievements') return 'win with ' + ACHIEVEMENTS.find(a => a.id === v).name;
     if (k === 'won') return 'win a run';
     if (k === 'wins') return (v === 1 ? 'win a run' : `win ${v} runs`) + so(k, v);
     if (k === 'runs') return `play ${v} runs` + so(k, v);

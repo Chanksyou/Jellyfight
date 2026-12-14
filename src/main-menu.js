@@ -16,6 +16,8 @@ export class UnderwaterBackdrop {
     this.material = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: {
+        studio: { value: new THREE.Vector3() },
+        studioDeep: { value: new THREE.Color(LOOK.color('creator-water','#071838')) },
         time: { value: 0 }, aspect: { value: 1 },
         deep: { value: new THREE.Color(LOOK.color(`${look}-deep`, '#06162e')) },
         shallow: { value: new THREE.Color(LOOK.color(`${look}-shallow`, '#175c70')) },
@@ -30,7 +32,7 @@ export class UnderwaterBackdrop {
         void main() { uvWater = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
       fragmentShader: `varying vec2 uvWater;
         uniform float time, aspect, rayStrength, shimmer, cracks, horizon;
-        uniform vec3 deep, shallow, glow, ground;
+        uniform vec3 deep, shallow, glow, ground, studio, studioDeep;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() {
           vec2 uv = uvWater;
@@ -73,6 +75,11 @@ export class UnderwaterBackdrop {
             color = mix(color, land, smoothstep(0.0, 0.012, below));
           }
           color *= 0.76 + 0.24 * pow(max(0.0, 1.0 - length(uv - 0.5)), 0.5);
+          if (studio.z > 0.0) {
+            vec2 q = (uv - studio.xy) * vec2(aspect, 1.0);
+            float focus = exp(-dot(q,q) * (studio.y > 0.6 ? 54.0 : 10.0));
+            color = mix(studioDeep, color, 0.16 + focus * 0.22) + glow * studio.z * focus;
+          }
           gl_FragColor = vec4(color, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -86,7 +93,7 @@ export class UnderwaterBackdrop {
     scene.add(this.mesh);
   }
 
-  update(dt, subject, calm) {
+  update(dt, subject, calm, studio = false) {
     if (this.cameraMask !== null && this.subject !== subject) this.hide();
     if (this.cameraMask === null) {
       this.subject = subject;
@@ -102,6 +109,11 @@ export class UnderwaterBackdrop {
     this.camera.layers.set(30);
     this.mesh.visible = true;
     this.material.uniforms.aspect.value = innerWidth / innerHeight;
+    const v = this.camera.view;
+    this.material.uniforms.studio.value.set(
+      0.5 - (v?.enabled ? v.offsetX / v.fullWidth : 0),
+      0.5 + (v?.enabled ? v.offsetY / v.fullHeight : 0),
+      studio ? LOOK.num('creator-spot',0.42) : 0);
     if (!calm) this.material.uniforms.time.value += dt;
   }
 
@@ -233,39 +245,120 @@ export class MainMenu {
 
   // The title's jelly hangs free in the water (no floor under its tentacles and arms), and the
   // room's reflections are lifted so its gold catches light; restore() puts both back.
-  float(on) {
+  float(on, studio = false) {
     const a = this.player.avatar;
     if (a?.tentacles) a.tentacles.float = on;
     if (a?.arms) a.arms.float = on;
     if (on && this.fineAvatar !== a) { this.fineAvatar?.finer?.(false); a?.finer?.(true); this.fineAvatar = a; }
     else if (!on && this.fineAvatar) { this.fineAvatar.finer?.(false); this.fineAvatar = null; }
     if (!this.scene) return;
-    if (on && this.envWas === null) {
-      this.envWas = this.scene.environmentIntensity;
-      this.scene.environmentIntensity = Math.max(this.envWas, LOOK.num('menu-env', 0.6));
+    if (on) {
+      this.envWas ??= this.scene.environmentIntensity;
+      this.scene.environmentIntensity = Math.max(this.envWas, studio ? LOOK.num('creator-reflections',0.87) : LOOK.num('menu-env', 0.6));
     } else if (!on && this.envWas !== null) {
       this.scene.environmentIntensity = this.envWas;
       this.envWas = null;
     }
   }
 
-  restore() {
-    this.float(false);
-    this.water?.hide();
+  // Each mood owns its rhythm. Only the menu animates the avatar root.
+  pose(root, h, t, calm) {
+    const mood = this.player.avatar.look?.mood;
+    const ease = THREE.MathUtils.smoothstep;
+    const rate = calm ? 0 : t;
+    switch (mood) {
+      case 'curious': {
+        // Inspect one side, move closer, then inspect the other.
+        const lean = Math.sin(rate * 2.1 + 0.6);
+        root.rotation.z += lean * 0.42;
+        root.rotation.y += lean * 0.32;
+        root.position.z += h * 0.18 * lean * lean;
+        break;
+      }
+      case 'sleepy': {
+        const nod = calm ? 0.86 : 0.5 + Math.sin(rate * 1.35 + 0.38) * 0.5;
+        root.rotation.x += nod * 0.48;
+        root.scale.y *= 1 - nod * 0.16;
+        root.rotation.z += nod * 0.15;
+        break;
+      }
+      case 'sassy': {
+        // Hold the side-eye, flick to the opposite shoulder, hold again.
+        const side = calm ? 1 : THREE.MathUtils.clamp(Math.cos(rate * 2.3) * 2.4,-1,1);
+        root.rotation.z -= 0.28 * side;
+        root.rotation.y += 0.82 * side;
+        break;
+      }
+      case 'goofy': {
+        const bounce = calm ? 0 : Math.abs(Math.sin(rate * 2.8));
+        const stretch = 0.72 + 0.38 * ease(bounce,0,0.78);
+        root.scale.y *= stretch;
+        root.position.y += h * (0.18 * bounce * bounce - 0.08);
+        break;
+      }
+      case 'shy': {
+        const phase = rate % 4.4;
+        const hide = calm ? 0.38 : ease(phase,0,0.85) - ease(phase,1.52,2.38);
+        root.rotation.y -= 0.32 + 2.42 * hide;
+        root.rotation.z += 0.2 * (1-hide);
+        root.position.y -= h * 0.12 * hide;
+        break;
+      }
+      case 'royal':
+        root.position.y += h * (0.1 + 0.025 * Math.sin(rate * 1.6));
+        root.rotation.x -= 0.14;
+        root.rotation.y += 0.45 + Math.sin(rate * 1.18) * 0.68;
+        break;
+      case 'chaotic': {
+        // Roll around the bell's middle rather than swinging from the tentacle tips.
+        const roll = calm ? -0.46 : -2 * Math.PI * ease(rate % 3.5,0,1.65);
+        root.rotation.z += roll;
+        root.position.x += h * 0.55 * Math.sin(roll);
+        root.position.y += h * 0.55 * (1 - Math.cos(roll));
+        break;
+      }
+      default:
+        root.position.y += Math.sin(rate * 1.5) * h * LOOK.num('menu-bob',0.045);
+        root.rotation.z += Math.sin(rate * 1.05) * 0.09;
+    }
+  }
+
+  resetPose() {
     if (!this.root) return;
     this.root.position.copy(this.basePosition);
     this.root.rotation.copy(this.baseRotation);
     this.root.scale.copy(this.baseScale);
     this.root = null;
+  }
+
+  rememberPose(root) {
+    this.root = root;
+    this.basePosition.copy(root.position);
+    this.baseRotation.copy(root.rotation);
+    this.baseScale.copy(root.scale);
+  }
+
+  restore() {
+    this.float(false);
+    this.water?.hide();
+    if (!this.root) return;
+    this.resetPose();
     this.camera.clearViewOffset();
   }
 
   update(dt, visible, customizing = false) {
     if (customizing) {
-      if (this.root) this.restore();
-      this.float(true);
+      this.resetPose();
+      this.float(true, !this.previewRoom);
+      if (this.previewMood) {
+        const root = this.player.avatar.root, h = this.height * root.scale.x;
+        this.rememberPose(root);
+        this.previewTime += dt;
+        const calm = this.calm();
+        this.pose(root, h, this.previewTime, calm);
+      }
       if (this.previewRoom) this.water?.hide();
-      else this.water?.update(dt, this.player.avatar.root, this.calm());
+      else this.water?.update(dt, this.player.avatar.root, this.calm(), true);
       return;
     }
     if (this.launching) {
@@ -292,10 +385,7 @@ export class MainMenu {
     this.float(true);
     if (root !== this.root) {
       this.restore();
-      this.root = root;
-      this.basePosition.copy(root.position);
-      this.baseRotation.copy(root.rotation);
-      this.baseScale.copy(root.scale);
+      this.rememberPose(root);
     }
     this.time += dt;
     this.pokeAge = Math.min(1, this.pokeAge + dt);
@@ -307,23 +397,9 @@ export class MainMenu {
     root.scale.x *= 1 + poke * 0.5;
     root.scale.z *= 1 + poke * 0.5;
     root.position.copy(this.basePosition);
-    root.position.y += calm ? 0 : Math.sin(this.time * 1.8) * h * LOOK.num('menu-bob', 0.045);
     root.rotation.copy(this.baseRotation);
-    root.rotation.y += (calm ? 0 : Math.sin(this.time * 0.7) * 0.12);
-    root.rotation.z += calm ? 0 : Math.sin(this.time * 1.1) * 0.035 + poke * 0.5;
-    if (!calm) {
-      // One slow gesture per cycle. restore() clears every menu transform before play.
-      const t = this.time, wave = Math.pow(Math.max(0,Math.sin(t * 0.74)),4);
-      switch (this.player.avatar.look?.mood) {
-        case 'curious': root.rotation.z += 0.22 * wave; break;
-        case 'sleepy': root.position.y -= 0.1 * h * wave; break;
-        case 'sassy': root.rotation.z -= 0.13; root.rotation.y += 0.26 * wave; break;
-        case 'goofy': root.scale.y *= 1 + wave * Math.sin(5*t) * 0.09; break;
-        case 'shy': root.rotation.y -= wave * 0.58; break;
-        case 'royal': root.position.y += h * 0.09; root.rotation.y += wave * 0.35; break;
-        case 'chaotic': root.rotation.z += wave * 0.27 * Math.cos(t*3); break;
-      }
-    }
+    root.rotation.z += poke * 0.5;
+    this.pose(root, h, this.time, calm);
     const w = innerWidth, ht = innerHeight, wide = w > ht;
     const p = this.player.position;
     const yaw = this.player.facing + LOOK.num('menu-camera-yaw', 0.22);

@@ -42,14 +42,59 @@ export async function drawShareCard(card) {
 
 // Share it, or save it. A closed share sheet is the player's choice, not a failure.
 export async function shareCard(card) {
-  const blob = await drawShareCard(card);
+  return sendPicture(await drawShareCard(card), 'jelly-run.png', `I scored ${card.score.toLocaleString()} in Jelly Run. jellyrun.org`);
+}
+
+export async function sendPicture(blob, filename, text, download = false) {
   if (!blob) return false;
-  const file = new File([blob], 'jelly-run.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: `I scored ${card.score.toLocaleString()} in Jelly Run. jellyrun.org` }); return true; }
-    catch (e) { if (e?.name === 'AbortError') return true; }
+  if (!download && navigator.share && navigator.canShare) {
+    try {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text });
+        return true;
+      }
+    } catch (e) { if (e?.name === 'AbortError') return true; }
   }
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'jelly-run.png' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: filename });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return true;
+}
+
+// A 4:5 wardrobe portrait. The player sees the exact PNG before saving or sharing.
+export async function portraitCard(face, look, species, includeName) {
+  const photo = face && await load(face);
+  if (!photo) throw Error('No portrait');
+  const c = Object.assign(document.createElement('canvas'), { width: W, height: 1350 });
+  const g = c.getContext('2d'), ink = LOOK.color('share-ink','#f1fbff');
+  const deep = LOOK.color('portrait-paper','#091633'), rim = LOOK.color('portrait-rim','#abf9e9');
+  const display = '"Fredoka","Trebuchet MS",system-ui,sans-serif';
+  const water = g.createLinearGradient(0,0,W,c.height);
+  water.addColorStop(0,look.color); water.addColorStop(0.48,deep); water.addColorStop(1,look.accent);
+  g.fillStyle = water; g.fillRect(0,0,W,c.height);
+  g.fillStyle = deep+'ad'; g.fillRect(0,0,W,c.height);
+  g.strokeStyle = ink+'66'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(32,32,W-64,c.height-64,68); g.stroke();
+  const circle = (x,y,r) => { g.beginPath(); g.arc(x,y,r,0,Math.PI*2); };
+  const aura = g.createRadialGradient(540,572,280,540,572,560);
+  aura.addColorStop(0,look.color); aura.addColorStop(1,look.color+'00');
+  g.fillStyle = aura; g.fillRect(0,0,W,1140);
+  g.save(); circle(540,572,414); g.clip(); g.drawImage(photo,126,158,828,828); g.restore();
+  const edge = g.createLinearGradient(130,158,940,990);
+  edge.addColorStop(0,rim); edge.addColorStop(0.5,look.color); edge.addColorStop(1,look.accent);
+  g.strokeStyle = edge; g.lineWidth = 9; circle(540,572,414); g.stroke();
+  g.strokeStyle = ink+'70'; g.lineWidth = 2; circle(540,572,436); g.stroke();
+  for (const [x,y,r] of [[178,306,36],[138,360,11],[903,833,31],[943,774,13]]) {
+    g.fillStyle = ink; g.beginPath(); g.moveTo(x,y-r);
+    for (const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]) g.quadraticCurveTo(x,y,x+dx*r,y+dy*r);
+    g.fill();
+  }
+  g.textAlign='center'; g.fillStyle=ink;
+  g.font='600 58px '+display; g.fillText('Jelly Run',540,106);
+  g.font='600 90px '+display; g.fillText(includeName ? look.name : species,540,1110,896);
+  const mood = look.mood[0].toUpperCase()+look.mood.slice(1);
+  g.font='500 42px '+display; g.fillStyle=rim;
+  g.fillText(includeName ? species+'  ·  '+mood : mood,540,1176,900);
+  g.font='500 36px '+display; g.fillStyle=ink; g.fillText('jellyrun.org',540,1274);
+  return new Promise(resolve=>c.toBlob(resolve,'image/png'));
 }

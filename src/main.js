@@ -381,19 +381,25 @@ fx.mount(ui);
 const menus = new UI(ui);
 initUiJuice();
 const creator = new Creator({
+  photograph: l => jellyPortrait(renderer,l,{size:960,room:1.52,turn:0.5-camSys.spin}),
   portrait: l => jellyPortrait(renderer,l,{size:112,room:1.22,turn:0.5}),
   onChange: (look, key) => {
     if (key === 'name') {
       state.look = normalizeLook(look);
       player.avatar.look[key] = state.look[key];
     } else applyLook(look);
-    if (!juice.calm && key !== 'name') {
-      if (key === 'mouth' || key === 'eyes' || key === 'mood') player.avatar.joy();
+    if (!juice.calm && key !== 'name' && key !== 'mood') {
+      if (key === 'mouth' || key === 'eyes') player.avatar.joy();
       else if (key === 'top') player.avatar.land(0.6);
       else player.avatar.pulse(0.45);
     }
   },
-  onFrame: key => { camSys.focusLook(key); mainMenu.previewRoom = key === 'run'; },
+  onFrame: key => {
+    camSys.focusLook(key);
+    mainMenu.previewRoom = key === 'run';
+    mainMenu.previewMood = key === 'mood';
+    mainMenu.previewTime = 0.12;
+  },
   onDone: l => {
     if (JSON.stringify(player.avatar.look) !== JSON.stringify(l)) applyLook(l);
     saveLook(l);

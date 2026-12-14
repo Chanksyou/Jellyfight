@@ -33,7 +33,7 @@ import { SONGS } from './music.js';
 import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
 import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
-import { OPTIONS, drawScale } from './character.js';
+import { OPTIONS, PRINTS, drawScale } from './character.js';
 import { LOOK } from './look.js';
 import { tierOdds } from './spin.js';
 import { meshesNamed } from './traversal.js';
@@ -3124,7 +3124,9 @@ export class Run {
   showAchievements(back) {
     this.endView = 'achievements';
     const earned = earnedAchievements();
-    this.ui.achievements(ACHIEVEMENTS.map(a => ({ ...a, text: a.typesText || a.text, earned: earned[a.id] })), back,
+    const prints = Object.values(PRINTS);
+    this.ui.achievements(ACHIEVEMENTS.map(a => ({ ...a, text: a.typesText || a.text, earned: earned[a.id],
+      print: prints.find(([,id]) => id === a.id)?.[0] })), back,
       () => this.showAchievementBoard(() => this.showAchievements(back)));
   }
 

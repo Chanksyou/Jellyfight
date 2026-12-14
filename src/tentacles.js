@@ -376,8 +376,13 @@ export class TentacleRig {
     const open = this.float ? OPEN : 0;   // (floating: the floor is far below)
     const floorY = this.floorRoot.getWorldPosition(_o).y + 0.015 * (1 - fall) * unit - open * unit;
     const Me = M.elements;
-    const m1 = Me[1] / Me[5], m9 = Me[9] / Me[5], m0 = (floorY - Me[13]) / Me[5];
-    this.uniforms.uFloorPlane.value.set(m0, m1, m9);
+    if (this.float) {
+      // No floor underwater. A world plane flips through the rig during a menu roll.
+      this.uniforms.uFloorPlane.value.set(-OPEN, 0, 0);
+    } else {
+      const m1 = Me[1] / Me[5], m9 = Me[9] / Me[5], m0 = (floorY - Me[13]) / Me[5];
+      this.uniforms.uFloorPlane.value.set(m0, m1, m9);
+    }
     const st = STYLES[this.style];
     this.uniforms.uStyle.value.set(st.wide, st.thin, st.twist);
 
@@ -504,7 +509,7 @@ export class TentacleRig {
     }
     _m.compose(T.tip.position, T.tip.quaternion, T.tip.scale);
     const W = this.tipWorld.multiplyMatrices(this.parent.matrixWorld, _m).elements;
-    const tipFloor = (floorY + Math.hypot(W[1], W[5], W[9]) - M[1] * T.tip.position.x - M[9] * T.tip.position.z - M[13]) / M[5];
+    const tipFloor = this.float ? -OPEN : (floorY + Math.hypot(W[1], W[5], W[9]) - M[1] * T.tip.position.x - M[9] * T.tip.position.z - M[13]) / M[5];
     if (T.tip.position.y < tipFloor) {
       T.tip.position.y = tipFloor;
       _m.setPosition(T.tip.position);

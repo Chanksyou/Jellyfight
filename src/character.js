@@ -125,6 +125,24 @@ Object.assign(SPECIES, {
   },
 });
 
+// Trophy prints are painted once on the same texture as ordinary patterns.
+// Each stamp is a 32-unit silhouette with optional cutouts.
+export const PRINTS = {
+  tide: ['Low tide','floor-dweller','M1 17 Q8 2 18 11 Q26 18 31 9 Q26 30 13 20 Q6 14 1 23Z'],
+  sweep: ['Supernova','full-clearance','M16 0L20 10L29 4L23 14L32 18L21 20L25 31L16 24L7 31L11 20L0 18L9 14L3 4L12 10Z'],
+  flawless: ['Halo diamond','perfect-run','M16 0L31 16L16 32L1 16Z M16 6L25 16L16 26L7 16Z M16 11L20 16L16 21L12 16Z'],
+  shield: ['Aegis','perfect-boss','M16 1L29 6Q29 24 16 31Q3 24 3 6Z M16 7V24Q23 19 23 10Z'],
+  twins: ['Twin moons','perfect-pair','M13 2Q-10 16 13 30Q3 16 13 2 M19 2Q42 16 19 30Q29 16 19 2 M16 9L20 16L16 23L12 16Z'],
+  mosaic: ['Mosaic','one-of-everything','M1 1H14V14H1Z M23 1L31 14H16Z M8 16L15 23L8 31L1 23Z M17 17H31V31H17Z'],
+  bolt: ['Flash','early-retirement','M16 1H28L19 12H29L7 32L13 19H3Z'],
+  keyhole: ['Skeleton key','everything-must-go','M5 5A9 9 0 1 1 17 18L30 30H21L19 26H14V21L10 20A9 9 0 0 1 5 5 M8 10A4 4 0 1 0 16 10A4 4 0 1 0 8 10'],
+  clover: ['Four-leaf','make-your-own-luck','M16 11C9 -9 -9 9 11 16C-9 23 9 41 16 21C23 41 41 23 21 16C41 9 23 -9 16 11Z'],
+  stronghold: ['Stronghold','built-to-last','M2 3H9V10H13V3H19V10H23V3H30V15H26V29H19V20H13V29H6V15H2Z'],
+  shards: ['Shards','glass-cannon','M2 4L19 1L12 19Z M24 4L31 18L16 21Z M3 14L13 30L1 26Z M17 25L30 22L22 31Z'],
+  feather: ['Feather','pack-light','M1 30L7 21Q6 3 31 1L26 13L17 16L24 17Q19 25 10 24L4 31Z'],
+  spade: ['Ace','trust-the-hand','M16 1C12 8 -4 16 4 23Q9 27 14 22L10 31H22L18 22Q23 27 28 23C36 16 20 8 16 1Z'],
+};
+
 export const OPTIONS = {
   body: Object.entries(SPECIES).map(([id, s]) => [id, s.name]),
   eyes: [['round', 'Dots'], ['big', 'Big'], ['sleepy', 'Sleepy'], ['angry', 'Fierce'], ['cyclops', 'Cyclops'],
@@ -147,7 +165,8 @@ export const OPTIONS = {
   pattern: [['none', 'None'], ['rings', 'Rings'], ['stripes', 'Stripes'], ['freckles', 'Freckles'],
     ['spots', 'Spots'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['zigzag', 'Zigzag'], ['spiral', 'Spiral'],
     ['petals','Petals'], ['mirror','Disco tiles'], ['tabby','Tabby'],
-    ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang']],   // drawn on the inner bell in the second color
+    ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang'],
+    ...Object.entries(PRINTS).map(([id,[name]]) => [id,name])],   // drawn on the inner bell in the second color
   arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
   tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
   finish: [['glow', 'Glow'], ['glass','Glass'], ['pearl','Pearlescent'], ['frost','Frosted'], ['neon','Neon'],
@@ -540,6 +559,17 @@ export function buildCharacter(look, heightMeters) {
           if (mark === 'rosette') { g.lineWidth = 5; g.stroke(); } else g.fill();
         }
       }
+    }
+    if (Object.hasOwn(PRINTS,mark)) {
+      const stamp = new Path2D(PRINTS[mark][2]);
+      g.save();
+      g.fillStyle = css(acc); g.fillRect(0,0,w,13); g.fillRect(0,103,w,8);
+      g.strokeStyle = LOOK.color('print-edge','#091437'); g.lineWidth = 3; g.lineJoin = 'round';
+      for (let j = 0; j < 6; j++) {
+        g.save(); g.translate((j+0.5)*w/6, j%2 ? 67 : 46); g.scale(1.12,1.34); g.translate(-16,-16);
+        g.stroke(stamp); g.fill(stamp,'evenodd'); g.restore();
+      }
+      g.restore();
     }
     if (mark === 'petals') {
       for (let j = 0; j < 8; j++) {
