@@ -1,0 +1,1 @@
+adds healing facts to the run log's end-of-act details (Health healed and wasted by source, damage prevented by dodge, Thimble, Shield and Hand Mirror, Shield recharged), so later balance work can see what each Treasure's healing is worth; nothing in play changes.
