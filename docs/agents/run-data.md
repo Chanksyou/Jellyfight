@@ -159,12 +159,16 @@ Before raw history needs pruning, export it and preserve daily aggregates groupe
 
 ## Balance facts: offers, level-up picks, damage dealt, stats at the Boss door
 
-Four more per-act fields in `details`, all small and clamped by the Worker (`offers`, `cards`, `dealt`, `bossDoor`).
+Per-act fields in `details`, all small and clamped by the Worker (`offers`, `cards`, `dealt`, `bossDoor`, and the healing fields below).
 Older reports have none; null means unknown.
 
 - `offers`: `[kind, seconds, [offered ids], picked id]` per pick, in order, up to 48. `kind` is `chest` (a room chest or Elite Treasure), `legendary` (the Boss reward, evolutions included) or `upgrade` (an Attack upgrade).
 - `cards`: `[seconds, [stat-rarity shown], stat-rarity picked]` per level-up, up to 48. A reroll shows new cards; only the set the player chose from is kept.
 - `dealt`: damage the jelly's sources dealt this act, by `source` (`bubble`, `tentacle`, `fire`, `lightning`, each gadget's label…). It is the Health a hit really took off (after marks, Brittle and the like), never the overkill past a bug's last Health, so shares of it add up. Boss and Elite hits count. Runs logged before build 966 counted the amount as sent, overkill included.
+- `healed`: Health the jelly really got back this act, by source: `regen` (cards and regen Treasures), `heal-on-crit`, `heal-on-hit`, `heal-on-kill`, `land-heal`, `crumb`, `leave-on-kill`, `effect` (other Treasure effects), and `max-health` (a higher Health bar that fills in). Rounded to 1 decimal.
+- `overheal`: the Health a heal would have given but the bar was full, by the same sources. A Treasure with a big `overheal` and a small `healed` is wasted.
+- `prevented`: damage that never landed, by source: `dodge`, `hit-less` (Thimble), `shield` (absorbed), `reflect` (Hand Mirror's reflected hit). Grace after a hit is not counted.
+- `shieldRefilled`: Shield the recharge put back, one number.
 - `bossDoor`: the jelly's `level` and every base stat (as the Treasures and cards made them, rounded to 2 places) as the Boss fight begins. Absent if the act ended before the Boss.
 
 Pick rate when offered, by build (a Treasure's id appears in `offers` each time it was shown):

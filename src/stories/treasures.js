@@ -1282,6 +1282,21 @@ story('treasures/heal-on-crit', {
     return ok(Math.abs(h1 - 11) < 1e-6 && Math.abs(h2 - 12) < 1e-6, { h1, h2 });
   },
 });
+story('treasures/run-log-healing', {
+  about: 'The run log counts Health by source: a hurt jelly logs healed, a full one logs overheal, and a dodged hit, a Thimble and the Shield log the damage that never landed.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), real = Math.random;
+    run.healed = {}; run.overheal = {}; run.prevented = {};
+    run.health = run.S.health; run.heal(2, true, false, 'regen');
+    const full = { healed: run.healed.regen || 0, overheal: run.overheal.regen || 0 };
+    run.health = run.S.health - 1; run.heal(2, true, false, 'regen');
+    const hurt = { healed: run.healed.regen, overheal: run.overheal.regen };
+    run.stats.dodge = 100; run.S.dodge = 100; run.iFrames = 0;
+    try { Math.random = () => 0; run.hit(1.5); } finally { Math.random = real; }
+    return ok(full.healed === 0 && full.overheal === 2 && Math.abs(hurt.healed - 1) < 1e-6 && Math.abs(hurt.overheal - 3) < 1e-6 && Math.abs((run.prevented.dodge || 0) - 1.5) < 1e-6, { full, hurt, prevented: run.prevented });
+  },
+});
 story('treasures/crit-damage', {
   about: 'crit-damage and needs-crit (Laser Pointer): not offered before owning a Crit source; once owned with Nail Clipper, Crits deal 4x damage instead of 3x.',
   setup() { setupFight({ lash: false }); G().run.stats.bubbles = 1; roachAt(0, -0.12); },

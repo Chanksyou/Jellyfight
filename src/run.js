@@ -282,14 +282,14 @@ export class Run {
         if (this.mods.healOnCrit > 0) {
           const t = this.enemies.byId.get(d.targetId);
           if (t && this.health < this.S.health) this.buffLooks.sip(this.enemies.center(t), this.buffLooks.juice);
-          this.heal(this.mods.healOnCrit);
+          this.heal(this.mods.healOnCrit, false, true, 'heal-on-crit');
         }
       }
       const H = this.mods.healOnHit;
       if (H && d.targetId !== PLAYER && (d.source === 'bubble' || d.source === 'tentacle') && rollChance(H.chance, this.mods)) {
         const t = this.enemies.byId.get(d.targetId);
         if (t && this.health < this.S.health) this.buffLooks.bite(this.enemies.center(t));
-        this.heal(H.health);
+        this.heal(H.health, false, true, 'heal-on-hit');
       }
       const hit = d.targetId !== PLAYER && !d.feedback?.tick && !d.feedback?.pass && (d.source === 'bubble' || d.source === 'tentacle' || d.source === 'splash');
       const Bl = this.mods.bleedOnHit;
@@ -346,7 +346,7 @@ export class Run {
       const W = M.landHeal, cd = M.cooldownScale ?? 1;   // land-heal (Whale Bath Toy): a landing spouts water and gives Health back
       if (W && drop > 0.04 && this.t - this.spoutAt >= W.every * cd) {
         const P = this.player.position;
-        this.spoutAt = this.t; const healed = this.heal(W.health);
+        this.spoutAt = this.t; const healed = this.heal(W.health, false, true, 'land-heal');
         this.gadgets.looks.spout(P.clone(), this.cfg.radius); sfx.whaleSpout(); this.player.avatar?.pulse(0.5);
         this.fx.number(P.clone().setY(P.y + this.cfg.height), `+${healed} Health`, '#c6ffb0', 14);
       }
@@ -523,6 +523,7 @@ export class Run {
     this.pickupLog = [];
     this.offerLog = [];               // each Treasure, Legendary and Attack upgrade pick shown: [kind, seconds, [ids], picked id] (recordRun; balance facts)
     this.cardLog = [];                // each level-up: [seconds, [stat-rarity shown], stat-rarity picked, rerolls spent on it]
+    this.healed = {}; this.overheal = {}; this.prevented = {}; this.shieldRefilled = 0;   // run log: Health restored, Health a full bar wasted, damage that never landed (by source), Shield recharged
     this.dealt = {};                  // damage the jelly's sources dealt this act, by source (what really came off their Health: after marks and bonuses, not the overkill)
     this.bossDoor = null;             // the jelly's level and stats as the Boss fight begins
     this.treasuresObtained = 0;
@@ -625,7 +626,7 @@ export class Run {
       scene: this.stage.scene || 1, now: this.carryOver(), t: this.t, health: this.health, shield: this.shield.hp, polypT: this.polypT, rebornThisAct: this.rebornThisAct, onceUsed: [...this.onceUsed], wishedIn: this.wishedIn, actTreasuresOpened: this.actTreasuresOpened, actBonus: this.actBonus, treasureSaved: this.treasureSaved, luckySaved: this.luckySaved,
       levels: this.pendingLevels + (this.choosingCard ? 1 : 0), cards: this.choosingCard ? this.cardsOnOffer : null, treasure: this.treasureOnOffer, upgrade: this.upgradeOnOffer, rerolls: this.rerolls, bleeds: this.bleeds,
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
-      lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
+      lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, healed: this.healed, overheal: this.overheal, prevented: this.prevented, shieldRefilled: this.shieldRefilled, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
       chests: this.roomTreasures.filter((c) => c.active)   // one still opening comes back shut: its pick wasn't dealt yet
         .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot,
@@ -637,7 +638,7 @@ export class Run {
     this.t = M.t;
     Object.assign(this, {
       kills: M.kills, featKills: M.kills, elitesBeaten: M.elitesBeaten, bossHurt: !!M.bossHurt, bugsOut: M.bugsOut || 0, bugsCleared: M.bugsCleared || 0, taken: M.taken || 0,
-      lost: M.lost || {}, eliteLog: M.eliteLog || [], pickupLog: M.pickupLog || [], offerLog: M.offerLog || [], cardLog: M.cardLog || [], dealt: M.dealt || {}, bossDoor: M.bossDoor || null, treasuresObtained: M.treasuresObtained || 0,
+      lost: M.lost || {}, eliteLog: M.eliteLog || [], pickupLog: M.pickupLog || [], offerLog: M.offerLog || [], cardLog: M.cardLog || [], dealt: M.dealt || {}, healed: M.healed || {}, overheal: M.overheal || {}, prevented: M.prevented || {}, shieldRefilled: M.shieldRefilled || 0, bossDoor: M.bossDoor || null, treasuresObtained: M.treasuresObtained || 0,
       pendingLevels: M.levels || 0, rerolls: M.rerolls ?? 1, bleeds: M.bleeds || [], polypT: M.polypT || 0, rebornThisAct: !!M.rebornThisAct, onceUsed: new Set(M.onceUsed || []), wishedIn: M.wishedIn ?? null, actTreasuresOpened: M.actTreasuresOpened || 0,
       actBonus: { ...M.actBonus }, treasureSaved: !!M.treasureSaved, luckySaved: !!M.luckySaved,
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
@@ -948,7 +949,7 @@ export class Run {
     for (const b of this.bursts.splice(0)) this.burst(b);
 
     // --- treasure effects that tick here (timed and area ones run in gadgets.js)
-    if (s.regen > 0 && this.phase !== 'intro') this.heal(s.regen * dt, true, false);   // health regen (cards, treasures; S.regen already scaled by regenMult)
+    if (s.regen > 0 && this.phase !== 'intro') this.heal(s.regen * dt, true, false, 'regen');   // health regen (cards, treasures; S.regen already scaled by regenMult)
     if (this.phase === 'explore' || this.phase === 'boss') { this.drain(dt); this.pedometer(); }
     this.sunrise.update(dt);   // a stage's sun: drying the jelly while it stands in it
 
@@ -973,13 +974,13 @@ export class Run {
       this.xpChainT = LOOK.num('xp-chain-window', 0.65);
     }
     const crumbs = this.crumbs.update(dt, origin, this.mods.xpReach);   // each crumb is worth its Health
-    if (crumbs) { const healed = this.heal(crumbs); this.fx.number(origin.clone().setY(origin.y + this.cfg.height), `+${healed} Health`, '#c6ffb0', 14); }
+    if (crumbs) { const healed = this.heal(crumbs, false, true, 'crumb'); this.fx.number(origin.clone().setY(origin.y + this.cfg.height), `+${healed} Health`, '#c6ffb0', 14); }
     for (const L of this.mods.leaves) {   // leave-on-kill: only swimming onto one picks it up (well inside XP's reach, never Fridge Magnet's)
       const pool = this.left[L.look]; pool.life = L.last;
       const n = pool.update(dt, origin, 0.6);
       if (L.look === 'meatball') this.meatballSteam(dt, pool);
       if (!n) continue;
-      if (L.health) { const healed = this.heal(n * L.health); this.fx.number(origin.clone().setY(origin.y + this.cfg.height), `+${healed} Health`, '#c6ffb0', 14); }
+      if (L.health) { const healed = this.heal(n * L.health, false, true, 'leave-on-kill'); this.fx.number(origin.clone().setY(origin.y + this.cfg.height), `+${healed} Health`, '#c6ffb0', 14); }
       for (let i = 0; i < n; i++) this.buff(L.event);
       this.leftFlare(L.look, origin);
       if (L.look === 'meatball') sfx.snackChomp(); else sfx.dustSweep();
@@ -1018,7 +1019,7 @@ export class Run {
   gadgetCtx() {
     const P = () => this.player;
     return {
-      heal: (n) => this.heal(n, true),
+      heal: (n) => this.heal(n, true, true, 'effect'),
       pulse: (k) => P().avatar?.pulse(k),
       grab: (ef) => this.lash.grab(this._origin, this.tentacleStats, this.mods.hits.tentacles, ef),
       flare: (mult) => { this.lash.flare = Math.max(this.lash.flare, mult); return this.tentacleStats.reach * mult; },
@@ -1308,13 +1309,14 @@ export class Run {
     this.iFrames = this.grace = 0.4; this.graceFrom = toucher ?? from;
     const M = this.mods;
     amount *= M.damageTaken;
-    if (M.hitLess && amount > M.hitLeast) { amount = Math.max(M.hitLeast, amount - M.hitLess); this.buffLooks.tink(); }   // hit-less (Thimble)
+    if (M.hitLess && amount > M.hitLeast) { const was = amount; amount = Math.max(M.hitLeast, amount - M.hitLess); this.tally(this.prevented, 'hit-less', was - amount); this.buffLooks.tink(); }   // hit-less (Thimble)
     // dodge: the hit misses (and a moment of grace, so touching a bug doesn't re-roll every frame)
     // ink (Ink Cloud): while the cloud lasts, a hit from a bug close to you misses more often
     const I = this.ink, inked = I && this.t < I.until && from != null && this.enemies.list.some((e) => e.id === from && !e.dead && e.pos.distanceTo(this.player.position) <= I.radius);
     // (two independent chances to be missed, so Dodge and the ink together never reach 100%)
     if (Math.random() < 1 - (1 - this.S.dodge / 100) * (1 - (inked ? I.miss : 0))) {
       this.iFrames = this.grace = 0.4;
+      this.tally(this.prevented, 'dodge', amount);
       const P = this.player.position;
       this.fx.number(P.clone().setY(P.y + this.cfg.height), 'DODGE', '#bfffd0', 15);
       const slip = M.dodgeSlip && from != null && this.enemies.list.find((e) => e.id === from && !e.dead && !e.proxy);   // dodge-slip (Odd Sock): the attacker skids
@@ -1325,6 +1327,7 @@ export class Run {
     const cd = M.cooldownScale ?? 1;
     if (M.reflect && this.t >= this.reflectAt) {
       this.reflectAt = this.t + M.reflect.every * cd;
+      this.tally(this.prevented, 'reflect', amount);
       this.iFrames = M.reflect.invuln;
       this.mirrorUntil=this.t+M.reflect.invuln;
       const P = this.player.position, at = P.clone().setY(P.y + this.cfg.height * 0.5);
@@ -1450,7 +1453,9 @@ export class Run {
     if (this.polypT > 0 || this.duel?.roam) return;      // rebirth: nothing hurts a polyp (not even puddles and suction); nor anything in free roam
     if (this.phase === 'dead') return;
     if (amount > 0 && !this.bossWon) this.taken += amount;   // before the Shield takes its share, until the boss falls (score: Clean play)
+    const asked = amount;
     amount = this.shield.absorb(amount, silent);
+    this.tally(this.prevented, 'shield', asked - amount);
     if (amount <= 0) return;
     if (this.devGod) amount = Math.max(0, Math.min(amount, this.health - 1));   // dev test kit: can't die (hits still land, for treasures that react to them)
     const wasSafe = this.health >= this.S.health * 0.3;
@@ -1565,10 +1570,12 @@ export class Run {
     this.hud.toast('You bloom again, whole.', 2000);
   }
 
-  heal(amount, quiet = false, scale = true) {
+  // `source` names where the Health came from (the run log's healed / overheal, by source)
+  heal(amount, quiet = false, scale = true, source = 'other') {
     if (scale && amount > 0) amount *= this.mods.regenMult || 1;
     const before = this.health;
     this.health = Math.min(this.S.health, this.health + amount);
+    if (amount > 0) { this.tally(this.healed, source, this.health - before); this.tally(this.overheal, source, amount - (this.health - before)); }
     if (scale && this.health > before && this.mods.regenMult > 1) this.buffLooks.mist();   // regen-mult (Humidifier)
     if (!quiet && this.health > before) {
       this.healthPulse = true;
@@ -1576,6 +1583,8 @@ export class Run {
     }
     return amount;
   }
+
+  tally(map, key, n) { if (n > 1e-9) map[key] = (map[key] || 0) + n; }
 
   // an enemy_killed event: { pos, r, xp, elite }
   // The act's wasp nests (stage.nests): `count` of its spots, each a different one, get a nest
@@ -1658,7 +1667,7 @@ export class Run {
     for (const K of this.mods.killsOf) {
       if ((K.status && !(statuses[K.status] >= K.stacks)) || (K.by && K.by !== by)) continue;
       const feet = new THREE.Vector3(c.x, floor, c.z);
-      const ctx = { feet, center: c, facing: this.player.facing, power: this.power, mods: this.mods, statuses, heal: (n) => this.heal(n),
+      const ctx = { feet, center: c, facing: this.player.facing, power: this.power, mods: this.mods, statuses, heal: (n) => this.heal(n, false, true, 'effect'),
         dropXp: (n) => this.xpDrops.drop(feet, 1, n), bubbleRing: (n, k) => this.bubbles.ring(c, n, this.S.bubbleDamage * k, this.S, this.mods),
         splash: (k) => this.bubbles.confetti(c, k, this.S, this.mods),
         dash: (k, time, ef) => this.dash(k, time, ef), pulse: (k) => this.player.avatar?.pulse(k) };
@@ -1685,7 +1694,7 @@ export class Run {
       this.xpDrops.drop(c, 1, xp);
       this.fx.number(c.clone().setY(c.y + r * 1.5), `+${xp} XP`, '#ffe27a', elite ? 20 : 14);
     }
-    if (this.mods.healOnKill) { if (this.health < this.S.health) this.buffLooks.sip(c); this.heal(this.mods.healOnKill); }
+    if (this.mods.healOnKill) { if (this.health < this.S.health) this.buffLooks.sip(c); this.heal(this.mods.healOnKill, false, true, 'heal-on-kill'); }
     this.grow(c, !!elite);
     // crumb-on-kill: now and then a bug leaves a Health crumb to pick up
     const cr = this.mods.crumbs;
@@ -1722,7 +1731,7 @@ export class Run {
       this.growTotal[g.key] = (this.growTotal[g.key] || 0) + step;
       const amount = g.percent ? this.baseStats[g.stat] * step / 100 : step;
       this.grown[g.stat] = (this.grown[g.stat] || 0) + amount;
-      if (g.stat === 'health') this.heal(amount, false, false);
+      if (g.stat === 'health') this.heal(amount, false, false, 'max-health');
       if (g.percent) continue;             // a percent grows in small steps: no number (or burst) for each one
       const P = this.player.position;
       if (g.look) { const F = ((flown ||= {})[g.look] ||= { amount: 0, stat: g.stat }); F.amount += g.amount; continue; }   // its own flight to the jelly, below
@@ -1935,7 +1944,7 @@ export class Run {
       const focus = isFocus(this.challenges.cards[card.stat]);   // the third pick of a card counts double
       applyCard(this.stats, focus ? focused(card) : card, this.baseStats);
       this.challenges.cards[card.stat] = (this.challenges.cards[card.stat] || 0) + 1;
-      if (this.stats.health > before) this.heal(this.stats.health - before, false, false);
+      if (this.stats.health > before) this.heal(this.stats.health - before, false, false, 'max-health');
       if (!this.pendingLevels) { this.player.avatar?.joy?.(); juice.bloomPulse(LOOK.num('bloom-pulse-level', 0.45)); }
       this.resume();
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
@@ -2249,7 +2258,7 @@ export class Run {
       this.pickedOffer(u.id);
       this.upgrades.push(u.id);
       this.found('upgrades', u.id, u.name);
-      if (this.S.health > before) this.heal(this.S.health - before, false, false);
+      if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
       this.health = Math.min(this.health, this.S.health);
       this.ui.treasure(u);
       then();
@@ -2292,7 +2301,7 @@ export class Run {
     G.bubbleDamage = (G.bubbleDamage || 0) + K.dmg;
     G.fireRate = (G.fireRate || 0) + this.baseStats.fireRate * K.rate / 100;
     G.health = (G.health || 0) + K.health;
-    if (this.S.health > before) this.heal(this.S.health - before, false, false);
+    if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
     this.health = Math.min(this.health, this.S.health);   // (health-to-shield keeps it at 1)
     sfx.goldCoin();
     const at = this.player.position;
@@ -2329,7 +2338,7 @@ export class Run {
       else this.challenges.seen.push(t.id);
       this.found('treasures', t.id, t.name);
     }
-    if (this.S.health > before) this.heal(this.S.health - before, false, false);
+    if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
     this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
     this.ui.treasure(t, this.owned.count(t.id), twin);
   }
@@ -2344,7 +2353,7 @@ export class Run {
     const O = M.onTreasureStats;
     if (!O) return;
     const A = this.actBonus, shield = Math.max(0, Math.min(O.shield, O.shieldMost - (A.shield || 0)));
-    if (O.health) { A.health = (A.health || 0) + O.health; this.heal(O.health, false, false); }
+    if (O.health) { A.health = (A.health || 0) + O.health; this.heal(O.health, false, false, 'max-health'); }
     if (shield) A.shield = (A.shield || 0) + shield;
   }
 
@@ -2956,14 +2965,14 @@ export class Run {
     }
     if (['died', 'won', 'ended', 'next-act'].includes(outcome)) this.logFinal = outcome;
     outcome = this.logFinal || outcome;
-    const B = this.boss, round = (n) => Math.round(n * 10) / 10, field = (() => { try { return this.fieldNumbers?.(); } catch { return null; } })();
+    const B = this.boss, round = (n) => Math.round(n * 10) / 10, tens = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, round(v)])), field = (() => { try { return this.fieldNumbers?.(); } catch { return null; } })();
     const row = {
       run: this.logId, build: (typeof window !== 'undefined' && window.JF_BUILD) || '', act: this.stage.id, outcome,
       score: this.score(), time: Math.round(this.t), level: this.level, kills: this.kills, body: this.playerBody?.() || '',
       treasures: [...this.owned].map((id) => [id, this.owned.count(id)]), evolutions: [...this.evolved],
       lost: Object.fromEntries(Object.entries(this.lost).map(([k, v]) => [k, round(v)])),
       details: { season: SEASON, from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
-        pickups: [...this.pickupLog], offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), bossDoor: this.bossDoor, killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
+        pickups: [...this.pickupLog], offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
       bossLeft: B && !this.bossWon ? Math.round((100 * Math.max(0, B.hp)) / B.maxHp) : null,
       device: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop',
     };
