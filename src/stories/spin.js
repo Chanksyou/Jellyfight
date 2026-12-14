@@ -6,7 +6,7 @@ import { RARITY, TREASURES, CHEST_WEIGHTS, rollCards, cardAmount } from '../stat
 import { tierOdds, buildStrips, spinCells, spinTimes } from '../spin.js';
 import { seededRandom } from '../story-random.mjs';
 import { FirstRun } from '../first-run.js';
-import { G, story, ok, fresh, stub, give, step } from './kit.js';
+import { G, story, ok, fresh, offs, stub, give, step } from './kit.js';
 import { sfx } from '../sfx.js';
 import { LOOK } from '../look.js';
 
@@ -458,7 +458,12 @@ story('spin/boss-reward-has-no-spin', {
 
 story('spin/first-run-explains-each-spin', {
   about: 'A first run\'s first Treasure spin and first level-up spin each say on the sign what the reels are rolling, once, even when the Treasure came first; the first level-up\'s cards say the upgrade lasts the run. Later spins, and later runs, say nothing extra.',
-  setup() { fresh({ spin: true, firstRun: true }); },
+  setup() {
+    fresh({ spin: true, firstRun: true });
+    const was = localStorage.getItem('jellyrun.focus');   // the Focus dots line, once ever, has its own story: off here, put back after
+    localStorage.setItem('jellyrun.focus', '1');
+    offs.push(() => (was === null ? localStorage.removeItem('jellyrun.focus') : localStorage.setItem('jellyrun.focus', was)));
+  },
   play() {
     const { run } = G(), line = () => machine()?.querySelector('.sp-sign p').textContent, sub = () => document.querySelector('.jf-modal .jf-level .sub')?.textContent;
     run.pickTreasure('A treasure!', 'Choose a treasure.', 'room');

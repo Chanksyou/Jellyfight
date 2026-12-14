@@ -134,6 +134,14 @@ export function fireRateMult(rawMult) {
 export const FOCUS_EVERY = 3;
 export const isFocus = (picks = 0) => picks % FOCUS_EVERY === FOCUS_EVERY - 1;
 export const focused = (card) => ({ ...card, amount: card.amount * 2 });
+// the first level-up where a card has a filled dot says once, ever, what the dots mean (ui.js levelUp)
+export const FOCUS_KEY = 'jellyrun.focus';
+export const FOCUS_TIP = 'Choose an upgrade. A card\'s dots fill each time you take it. The third pick counts 2x (Focus x2).';
+export function focusTipDue(picks = {}) {
+  if (!Object.values(picks).some((n) => n % FOCUS_EVERY > 0)) return false;
+  try { if (localStorage.getItem(FOCUS_KEY)) return false; localStorage.setItem(FOCUS_KEY, '1'); } catch { return false; }
+  return true;
+}
 
 export function applyCard(stats, card, base = BASE_STATS) {
   const v = CARD_FLAGS[card.stat] || {};
