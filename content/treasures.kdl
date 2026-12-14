@@ -428,8 +428,8 @@ treasure "newtonsCradle" name="Newton's Cradle" icon="🎱" rarity="legendary" a
 treasure "spareChange" name="Spare Change" icon="💰" rarity="common" text="+3 Luck per Treasure found." stack=3 {
     per "luck" 3 every=1 of="chests"
 }
-treasure "teaBag" heals="regen" name="Tea Bag" icon="🍵" rarity="common" text="+0.25 Health every 5 s per 2 Levels gained." stack=3 {
-    per "health-regen" 0.05 every=2 of="levels"
+treasure "teaBag" heals="regen" name="Tea Bag" icon="🍵" rarity="common" text="+0.25 Health every 5 s per 2 Levels gained, up to +1.5 Health a copy." stack=3 {
+    per "health-regen" 0.05 every=2 of="levels" most=6
 }
 treasure "flySwatter" name="Fly Swatter" icon="🦟" rarity="rare" attack=#true text="Every 6 s: swats the nearest flying bug within 30 cm for 5.4x Attack damage and Stuns it for 1 s. With no flyer: the nearest bug, for 3.6x Attack damage." stack=2 {
     every 6 {
