@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1033 explains the Focus dots once, ever: the first level-up where a card has a filled dot says under its title that a card's dots fill each time you take it and the third pick counts double.
+
 v1032 holds a run's 'started' row in the run log for up to 30 s and sends the leave row the moment the page hides, so a player who leaves early is logged with how long they stayed instead of only 'started'.
 
 v1031 carries the part of a kill's XP that Treasures and combos add but isn't a whole point to the next kill, so Lucky Penny and Spilled Sugar pay out on 1 and 2 XP bugs (each act's own XP rate is unchanged), and makes Juice Box heal 1 Health on a Crit plus 0.25 per extra copy, so five copies heal 2 instead of 5.
