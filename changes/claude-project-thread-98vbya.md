@@ -1,0 +1,1 @@
+Balance tunes from the Dec 14 audit: Reed Stick level 2 does 4.5x (was 4x, weaker than level 1), Jelly Mould level 3 lasts 12 s (was 16 s), Roller Skate gives +5% Fire rate per 10% Move speed up to +30% a copy (was +3%), Can Opener +25% to Elites and the Boss (was +15%), Red Envelope +6 Luck per Elite (was +4), Bubble Bath bubbles do 1.5x damage (was 1x).
