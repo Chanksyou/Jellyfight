@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RunLog } from '../src/run-log.js';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
-const summary = (extra = {}) => ({ run: 'run-abcdefgh', act: 1, outcome: 'started', revision: Date.now(), ...extra });
+const summary = (extra = {}) => ({ run: 'run-abcdefgh', act: 1, outcome: 'in-progress', revision: Date.now(), ...extra });
 function setup(t, send = async () => Response.json({ saved: true })) {
   const storage = {};
   Object.defineProperties(storage, {
@@ -109,5 +109,68 @@ test('larger choice histories remain deliverable within the batch byte limit', a
   await tick();
   assert.equal(fetch.mock.calls.length, 1);
   assert.ok(new TextEncoder().encode(fetch.mock.calls[0].arguments[1].body).length < 48000);
+  assert.equal(log.pending.size, 0);
+});
+
+test("a run's 'started' row waits, so leaving in the first seconds makes the leave row the run's first post", async t => {
+  const { fetch, timers } = setup(t);
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'visible' } });
+  t.after(() => { delete globalThis.document; });
+  const log = new RunLog('player-one'), revision = Date.now();
+  log.save(summary({ revision, outcome: 'started' }));
+  assert.equal(fetch.mock.calls.length, 0);
+  assert.ok(timers[0].delay >= 30000);
+  globalThis.document.visibilityState = 'hidden';   // the player left two seconds into the run
+  log.save(summary({ revision: revision + 1, time: 2 }));
+  assert.equal(fetch.mock.calls.length, 1);
+  assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body).rows.map(r => [r.outcome, r.time]), [['in-progress', 2]]);
+  await tick();
+  assert.equal(log.pending.size, 0);
+  timers[0].fn();   // the started row's timer finds nothing left to send
+  await tick();
+  assert.equal(fetch.mock.calls.length, 1);
+});
+
+test("a row saved while a 'started' row waits goes at once (a tab closed or reloaded, still visible; a death)", async t => {
+  const { fetch } = setup(t);
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'visible' } });
+  t.after(() => { delete globalThis.document; });
+  const log = new RunLog('player-one'), revision = Date.now();
+  log.save(summary({ revision, outcome: 'started' }));
+  log.save(summary({ revision: revision + 1, time: 3 }));
+  assert.equal(fetch.mock.calls.length, 1);
+  assert.equal(JSON.parse(fetch.mock.calls[0].arguments[1].body).rows[0].time, 3);
+});
+
+test('a row saved as the page hides goes out at once, even while another upload is still in flight', async t => {
+  const answers = [];
+  const { fetch } = setup(t, () => new Promise(r => { answers.push(r); }));
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'visible' } });
+  t.after(() => { delete globalThis.document; });
+  const log = new RunLog('player-one'), revision = Date.now();
+  log.save(summary({ revision }));
+  assert.equal(fetch.mock.calls.length, 1);
+  globalThis.document.visibilityState = 'hidden';
+  log.save(summary({ revision: revision + 1, outcome: 'died', time: 40 }));
+  assert.equal(fetch.mock.calls.length, 2);
+  assert.equal(JSON.parse(fetch.mock.calls[1].arguments[1].body).rows[0].outcome, 'died');
+  answers.forEach(r => r(Response.json({ saved: true })));
+  await tick(); await tick();
+  assert.equal(log.pending.size, 0);
+});
+
+test('a refused leave row is tried again on a page that still runs timers', async t => {
+  const { fetch, timers } = setup(t, async () => Response.json({ saved: false, why: 'slow' }, { status: 429 }));
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'hidden' } });
+  t.after(() => { delete globalThis.document; });
+  const log = new RunLog('player-one');
+  log.save(summary());
+  await tick();
+  assert.equal(fetch.mock.calls.length, 1);
+  assert.equal(log.pending.size, 1);
+  assert.equal(timers.length, 1);
+  fetch.mock.mockImplementation(async () => Response.json({ saved: true }));
+  timers[0].fn();
+  await tick();
   assert.equal(log.pending.size, 0);
 });

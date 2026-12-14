@@ -1,6 +1,11 @@
 // Compact act summaries only. Retry timers run only while an upload is pending.
 const PREFIX = 'jellyrun.log:';
 const MAX_PENDING = 32, MAX_AGE = 7 * 86400000, MAX_BYTES = 48000;
+// A run's 'started' row waits this long unless another row comes first: the Worker takes one post a player every
+// 5 s, and a hidden phone page never retries, so a leave in the first 30 s must be the run's first post. (A leave
+// 30-35 s in is still refused; a page that dies in its first 30 s logs nothing until the player comes back.)
+const START_HOLD = 30000;
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 export const finalOutcome = outcome => ['died', 'won', 'ended', 'next-act'].includes(outcome);
 
 export class RunLog {
@@ -8,6 +13,7 @@ export class RunLog {
     this.id = id;
     this.pending = new Map();
     this.retry = null;
+    this.hold = null;   // a 'started' row waiting (START_HOLD)
     this.busy = false;
     this.delay = 5000;
     try {
@@ -48,11 +54,16 @@ export class RunLog {
     this.pending.set(key, row);
     try { localStorage.setItem(key, JSON.stringify(row)); } catch {}
     this.trim();
-    void this.flush();
+    clearTimeout(this.hold); this.hold = null;
+    if (row.outcome === 'started' && !hidden()) { this.hold = setTimeout(() => { this.hold = null; void this.flush(); }, START_HOLD); return; }
+    void this.flush(hidden());
   }
 
-  async flush() {
-    if (this.busy || this.retry || !this.pending.size) return;
+  // leaving: the page is hidden or closing, so send now even while another upload is in flight or waiting
+  // to retry: a hidden phone page may never run its timers again (a player who left seconds into a run
+  // stayed 'started' in the log). The server keeps the highest revision, so overlap is safe.
+  async flush(leaving = false) {
+    if (!this.pending.size || !leaving && (this.busy || this.retry)) return;
     this.trim();
     const entries = [];
     for (const entry of this.pending) {
@@ -61,7 +72,7 @@ export class RunLog {
       entries.push(entry);
     }
     if (!entries.length) return;
-    this.busy = true;
+    if (!leaving) this.busy = true;
     try {
       const response = await fetch('api/runs', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id: this.id, rows: entries.map(([, row]) => row) }), signal: AbortSignal.timeout(15000) });
@@ -72,12 +83,13 @@ export class RunLog {
         // Another checkpoint or tab may have saved a newer revision while this request was in flight.
         try { if (localStorage.getItem(key) === JSON.stringify(row)) localStorage.removeItem(key); } catch {}
       }
-      this.delay = 5000;
+      if (!leaving) this.delay = 5000;
     } catch {
-      this.delay = Math.min(this.delay * 2, 300000);
+      if (!leaving) this.delay = Math.min(this.delay * 2, 300000);
     } finally {
-      this.busy = false;
-      if (this.pending.size) this.retry = setTimeout(() => { this.retry = null; void this.flush(); }, this.delay + Math.random() * 1000);
+      if (!leaving) this.busy = false;
+      // (a refused leave tries again too, on a page that still runs timers)
+      if (this.pending.size && !this.busy && !this.retry) this.retry = setTimeout(() => { this.retry = null; void this.flush(); }, this.delay + Math.random() * 1000);
     }
   }
 }
