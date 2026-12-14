@@ -2274,11 +2274,14 @@ export const TREASURE_WORDS = {
     },
   },
   'heal-on-crit': {
-    doc: 'Each Crit gives back `health` Health. Copies add.',
+    doc: 'Each Crit gives back `health` Health. Extra copies add `per-stack` (default: the same again).',
     args: ['health'],
-    make: ([n]) => {
+    props: { 'per-stack': null },
+    make: ([n], p) => {
       if (!(n > 0)) throw new Error('heal-on-crit: health must be above 0');
-      return (m) => { m.healOnCrit += n; };
+      const extra = p['per-stack'] ?? n;
+      if (!(extra >= 0)) throw new Error('heal-on-crit: per-stack must be 0 or more');
+      return (m) => { m.healOnCrit += m.healOnCrit > 0 ? extra : n; };
     },
   },
   'crit-damage': {
