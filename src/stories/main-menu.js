@@ -672,7 +672,11 @@ story('menu/personality-preview', {
         tap('[data-k=mood][data-v='+id+']'); step(1); poses.add(pose());
         const root = player.avatar.root;
         menu.previewTime=0.82; step(1);
-        if (id==='chaotic') actions.push(Math.abs(root.rotation.z)>3);
+        if (id==='chaotic') {
+          step(1);
+          const plane=player.avatar.tentacles.uniforms.uFloorPlane.value;
+          actions.push(Math.abs(root.rotation.z)>3 && Number.isFinite(plane.x) && plane.x<0 && plane.y===0 && plane.z===0);
+        }
         if (id==='sleepy') actions.push(root.rotation.x>0.4);
         if (id==='shy') {
           const away = Math.abs(root.rotation.y)>2;
