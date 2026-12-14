@@ -388,8 +388,8 @@ const creator = new Creator({
       state.look = normalizeLook(look);
       player.avatar.look[key] = state.look[key];
     } else applyLook(look);
-    if (!juice.calm && key !== 'name') {
-      if (key === 'mouth' || key === 'eyes' || key === 'mood') player.avatar.joy();
+    if (!juice.calm && key !== 'name' && key !== 'mood') {
+      if (key === 'mouth' || key === 'eyes') player.avatar.joy();
       else if (key === 'top') player.avatar.land(0.6);
       else player.avatar.pulse(0.45);
     }
@@ -398,7 +398,7 @@ const creator = new Creator({
     camSys.focusLook(key);
     mainMenu.previewRoom = key === 'run';
     mainMenu.previewMood = key === 'mood';
-    mainMenu.previewTime = 0.55;
+    mainMenu.previewTime = 0.12;
   },
   onDone: l => {
     if (JSON.stringify(player.avatar.look) !== JSON.stringify(l)) applyLook(l);

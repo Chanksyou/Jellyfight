@@ -261,17 +261,65 @@ export class MainMenu {
     }
   }
 
-  // A menu-only pose relative to the unposed avatar. No timers or effects run during play.
+  // Each mood owns its rhythm. Only the menu animates the avatar root.
   pose(root, h, t, calm) {
-    const wave = calm ? 0.65 : (1 + Math.sin(t * 1.65)) / 2;
-    switch (this.player.avatar.look?.mood) {
-      case 'curious': root.rotation.z += 0.08 + 0.24 * wave; break;
-      case 'sleepy': root.position.y -= h * (0.05 + 0.09 * wave); root.rotation.x += 0.18 * wave; break;
-      case 'sassy': root.rotation.z -= 0.21; root.rotation.y += 0.36 * wave; break;
-      case 'goofy': root.scale.y *= 0.87 + 0.25 * wave; root.rotation.z += 0.16 * (1-wave); break;
-      case 'shy': root.rotation.y -= 0.24 + 0.52 * wave; break;
-      case 'royal': root.position.y += h * 0.09; root.rotation.y += 0.35 * wave; break;
-      case 'chaotic': root.rotation.z += calm ? -0.3 : 0.32 * Math.sin(2.8*t); break;
+    const mood = this.player.avatar.look?.mood;
+    const ease = THREE.MathUtils.smoothstep;
+    const rate = calm ? 0 : t;
+    switch (mood) {
+      case 'curious': {
+        // Inspect one side, move closer, then inspect the other.
+        const lean = Math.sin(rate * 2.1 + 0.6);
+        root.rotation.z += lean * 0.42;
+        root.rotation.y += lean * 0.32;
+        root.position.z += h * 0.18 * lean * lean;
+        break;
+      }
+      case 'sleepy': {
+        const nod = calm ? 0.86 : 0.5 + Math.sin(rate * 1.35 + 0.38) * 0.5;
+        root.rotation.x += nod * 0.48;
+        root.scale.y *= 1 - nod * 0.16;
+        root.rotation.z += nod * 0.15;
+        break;
+      }
+      case 'sassy': {
+        // Hold the side-eye, flick to the opposite shoulder, hold again.
+        const side = calm ? 1 : THREE.MathUtils.clamp(Math.cos(rate * 2.3) * 2.4,-1,1);
+        root.rotation.z -= 0.28 * side;
+        root.rotation.y += 0.82 * side;
+        break;
+      }
+      case 'goofy': {
+        const bounce = calm ? 0 : Math.abs(Math.sin(rate * 2.8));
+        const stretch = 0.72 + 0.38 * ease(bounce,0,0.78);
+        root.scale.y *= stretch;
+        root.position.y += h * (0.18 * bounce * bounce - 0.08);
+        break;
+      }
+      case 'shy': {
+        const phase = rate % 4.4;
+        const hide = calm ? 0.38 : ease(phase,0,0.85) - ease(phase,1.52,2.38);
+        root.rotation.y -= 0.32 + 2.42 * hide;
+        root.rotation.z += 0.2 * (1-hide);
+        root.position.y -= h * 0.12 * hide;
+        break;
+      }
+      case 'royal':
+        root.position.y += h * (0.1 + 0.025 * Math.sin(rate * 1.6));
+        root.rotation.x -= 0.14;
+        root.rotation.y += 0.45 + Math.sin(rate * 1.18) * 0.68;
+        break;
+      case 'chaotic': {
+        // Roll around the bell's middle rather than swinging from the tentacle tips.
+        const roll = calm ? -0.46 : -2 * Math.PI * ease(rate % 3.5,0,1.65);
+        root.rotation.z += roll;
+        root.position.x += h * 0.55 * Math.sin(roll);
+        root.position.y += h * 0.55 * (1 - Math.cos(roll));
+        break;
+      }
+      default:
+        root.position.y += Math.sin(rate * 1.5) * h * LOOK.num('menu-bob',0.045);
+        root.rotation.z += Math.sin(rate * 1.05) * 0.09;
     }
   }
 
@@ -307,7 +355,6 @@ export class MainMenu {
         this.rememberPose(root);
         this.previewTime += dt;
         const calm = this.calm();
-        if (!calm) root.position.y += Math.sin(this.previewTime * 1.8) * h * LOOK.num('menu-bob', 0.045);
         this.pose(root, h, this.previewTime, calm);
       }
       if (this.previewRoom) this.water?.hide();
@@ -350,10 +397,8 @@ export class MainMenu {
     root.scale.x *= 1 + poke * 0.5;
     root.scale.z *= 1 + poke * 0.5;
     root.position.copy(this.basePosition);
-    root.position.y += calm ? 0 : Math.sin(this.time * 1.8) * h * LOOK.num('menu-bob', 0.045);
     root.rotation.copy(this.baseRotation);
-    root.rotation.y += (calm ? 0 : Math.sin(this.time * 0.7) * 0.12);
-    root.rotation.z += calm ? 0 : Math.sin(this.time * 1.1) * 0.035 + poke * 0.5;
+    root.rotation.z += poke * 0.5;
     this.pose(root, h, this.time, calm);
     const w = innerWidth, ht = innerHeight, wide = w > ht;
     const p = this.player.position;

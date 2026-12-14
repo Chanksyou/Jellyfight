@@ -8,9 +8,9 @@ import { sfx } from './sfx.js';
 import { starters, signatures, atlas, atlasRows, palettes, collections } from './wardrobe.js';
 
 const gestures = {
-  chill:'Drifts gently', curious:'Tilts to listen', sleepy:'Sinks and nods',
-  sassy:'Leans and turns', goofy:'Squashes and stretches', shy:'Turns away',
-  royal:'Floats high', chaotic:'Rocks side to side',
+  chill:'Drifts gently', curious:'Leans in to investigate', sleepy:'Nods off',
+  sassy:'Gives the side-eye', goofy:'Squashes and bounces', shy:'Hides and peeks back',
+  royal:'Glides chin up', chaotic:'Does a barrel roll',
 };
 const tabs = ['Looks','Body','Colors','Face','Hats'];
 const parts = { body:'Species', arms:'Arms', tentacles:'Tentacles', pattern:'Bell pattern', finish:'Finish', eyes:'Eyes', mouth:'Mouth', top:'Hats' };

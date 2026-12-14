@@ -667,9 +667,23 @@ story('menu/personality-preview', {
     stub(menu,'calm',()=>reduced);
     try {
       over.hidden=false; over.querySelector('[data-act=creator]').click(); step(1);
-      const base=pose(), poses=new Set();
+      const base=pose(), poses=new Set(), actions=[];
       for(const id of ['chill','curious','sleepy','sassy','goofy','shy','royal','chaotic']) {
         tap('[data-k=mood][data-v='+id+']'); step(1); poses.add(pose());
+        const root = player.avatar.root;
+        menu.previewTime=0.82; step(1);
+        if (id==='chaotic') actions.push(Math.abs(root.rotation.z)>3);
+        if (id==='sleepy') actions.push(root.rotation.x>0.4);
+        if (id==='shy') {
+          const away = Math.abs(root.rotation.y)>2;
+          menu.previewTime=2.7; step(1);
+          actions.push(away && Math.abs(root.rotation.y)<0.5);
+        }
+        if (id==='goofy') {
+          const tall=root.scale.y;
+          menu.previewTime=1.1; step(1);
+          actions.push(tall>root.scale.y*1.35);
+        }
       }
       tap('[data-act=view]'); step(1);
       const rear = menu.previewRoom && !menu.water.mesh.visible && pose()===base;
@@ -679,7 +693,7 @@ story('menu/personality-preview', {
       const held=pose()===still;
       tap('[data-tab=Body]'); step(1);
       const reset=pose()===base && player.position.equals(position);
-      return ok(poses.size===8 && rear && back && held && reset,{poses:[...poses],held,reset,rear,back,base});
+      return ok(poses.size===8 && actions.every(Boolean) && rear && back && held && reset,{actions,poses:[...poses],held,reset,rear,back,base});
     } finally {
       tap('[data-act=cancel]'); over.hidden=hidden;
     }
