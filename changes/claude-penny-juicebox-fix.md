@@ -1,1 +1,1 @@
-carries the part of a kill's XP that isn't a whole point to the next kill, so Lucky Penny and Spilled Sugar pay out on 1 and 2 XP bugs (plain XP moves under 3%), and makes Juice Box heal 1 Health on a Crit plus 0.25 per extra copy, so five copies heal 2 instead of 5.
+carries the part of a kill's XP that Treasures and combos add but isn't a whole point to the next kill, so Lucky Penny and Spilled Sugar pay out on 1 and 2 XP bugs (each act's own XP rate is unchanged), and makes Juice Box heal 1 Health on a Crit plus 0.25 per extra copy, so five copies heal 2 instead of 5.

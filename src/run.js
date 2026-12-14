@@ -1681,8 +1681,8 @@ export class Run {
         juice.bloomPulse(LOOK.num('bloom-pulse-combo', 0.25));
       }
     }
-    // the act's own xpMult too; the fraction carries to the next kill, so Lucky Penny pays on 1 XP bugs
-    const exact = baseXp * this.mods.xpMult * (this.stage.xpMult || 1) * juice.bonus + this.xpFrac;
+    // the act's own xpMult rounds as before (act rates stay); Treasure and combo bonuses carry their fraction to the next kill, so Lucky Penny pays on 1 XP bugs
+    const exact = Math.round(baseXp * (this.stage.xpMult || 1)) * this.mods.xpMult * juice.bonus + this.xpFrac;
     const xp = Math.floor(exact + 1e-9);
     this.xpFrac = exact > 0 ? Math.max(0, exact - xp) : 0;
     if (xp > 0) {                     // some bugs are worth nothing (a nest's wasps)
