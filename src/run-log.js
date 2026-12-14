@@ -48,11 +48,14 @@ export class RunLog {
     this.pending.set(key, row);
     try { localStorage.setItem(key, JSON.stringify(row)); } catch {}
     this.trim();
-    void this.flush();
+    void this.flush(typeof document !== 'undefined' && document.visibilityState === 'hidden');
   }
 
-  async flush() {
-    if (this.busy || this.retry || !this.pending.size) return;
+  // leaving: the page is hidden or closing, so send now even while another upload is in flight or waiting
+  // to retry: a hidden phone page may never run its timers again (a player who leaves seconds into a
+  // run otherwise stays 'started' in the log). The server keeps the highest revision, so overlap is safe.
+  async flush(leaving = false) {
+    if (!this.pending.size || !leaving && (this.busy || this.retry)) return;
     this.trim();
     const entries = [];
     for (const entry of this.pending) {
@@ -61,7 +64,7 @@ export class RunLog {
       entries.push(entry);
     }
     if (!entries.length) return;
-    this.busy = true;
+    if (!leaving) this.busy = true;
     try {
       const response = await fetch('api/runs', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id: this.id, rows: entries.map(([, row]) => row) }), signal: AbortSignal.timeout(15000) });
@@ -72,12 +75,14 @@ export class RunLog {
         // Another checkpoint or tab may have saved a newer revision while this request was in flight.
         try { if (localStorage.getItem(key) === JSON.stringify(row)) localStorage.removeItem(key); } catch {}
       }
-      this.delay = 5000;
+      if (!leaving) this.delay = 5000;
     } catch {
-      this.delay = Math.min(this.delay * 2, 300000);
+      if (!leaving) this.delay = Math.min(this.delay * 2, 300000);
     } finally {
-      this.busy = false;
-      if (this.pending.size) this.retry = setTimeout(() => { this.retry = null; void this.flush(); }, this.delay + Math.random() * 1000);
+      if (!leaving) {
+        this.busy = false;
+        if (this.pending.size) this.retry = setTimeout(() => { this.retry = null; void this.flush(); }, this.delay + Math.random() * 1000);
+      }
     }
   }
 }

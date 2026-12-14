@@ -111,3 +111,20 @@ test('larger choice histories remain deliverable within the batch byte limit', a
   assert.ok(new TextEncoder().encode(fetch.mock.calls[0].arguments[1].body).length < 48000);
   assert.equal(log.pending.size, 0);
 });
+
+test('a row saved as the page hides goes out at once, even while the first upload is still in flight', async t => {
+  const answers = [];
+  const { fetch } = setup(t, () => new Promise(r => { answers.push(r); }));
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'visible' } });
+  t.after(() => { delete globalThis.document; });
+  const log = new RunLog('player-one'), revision = Date.now();
+  log.save(summary({ revision }));
+  assert.equal(fetch.mock.calls.length, 1);
+  globalThis.document.visibilityState = 'hidden';   // the player left a second into the run
+  log.save(summary({ revision: revision + 1, outcome: 'in-progress', time: 1 }));
+  assert.equal(fetch.mock.calls.length, 2);
+  assert.equal(JSON.parse(fetch.mock.calls[1].arguments[1].body).rows[0].outcome, 'in-progress');
+  answers.forEach(r => r(Response.json({ saved: true })));
+  await tick(); await tick();
+  assert.equal(log.pending.size, 0);
+});
