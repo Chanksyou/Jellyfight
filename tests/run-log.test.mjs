@@ -112,14 +112,14 @@ test('larger choice histories remain deliverable within the batch byte limit', a
   assert.equal(log.pending.size, 0);
 });
 
-test("a run's 'started' row waits out the server's 5 s limit, so leaving in the first seconds sends the leave row instead", async t => {
+test("a run's 'started' row waits, so leaving in the first seconds makes the leave row the run's first post", async t => {
   const { fetch, timers } = setup(t);
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'visible' } });
   t.after(() => { delete globalThis.document; });
   const log = new RunLog('player-one'), revision = Date.now();
   log.save(summary({ revision, outcome: 'started' }));
   assert.equal(fetch.mock.calls.length, 0);
-  assert.ok(timers[0].delay > 5000);
+  assert.ok(timers[0].delay >= 30000);
   globalThis.document.visibilityState = 'hidden';   // the player left two seconds into the run
   log.save(summary({ revision: revision + 1, time: 2 }));
   assert.equal(fetch.mock.calls.length, 1);
@@ -129,6 +129,17 @@ test("a run's 'started' row waits out the server's 5 s limit, so leaving in the 
   timers[0].fn();   // the started row's timer finds nothing left to send
   await tick();
   assert.equal(fetch.mock.calls.length, 1);
+});
+
+test("a row saved while a 'started' row waits goes at once (a tab closed or reloaded, still visible; a death)", async t => {
+  const { fetch } = setup(t);
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'visible' } });
+  t.after(() => { delete globalThis.document; });
+  const log = new RunLog('player-one'), revision = Date.now();
+  log.save(summary({ revision, outcome: 'started' }));
+  log.save(summary({ revision: revision + 1, time: 3 }));
+  assert.equal(fetch.mock.calls.length, 1);
+  assert.equal(JSON.parse(fetch.mock.calls[0].arguments[1].body).rows[0].time, 3);
 });
 
 test('a row saved as the page hides goes out at once, even while another upload is still in flight', async t => {
