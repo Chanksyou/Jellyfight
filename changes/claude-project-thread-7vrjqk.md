@@ -1,1 +1,0 @@
-holds a run's 'started' row in the run log for up to 30 s and sends the leave row the moment the page hides, so a player who leaves early is logged with how long they stayed instead of only 'started'.
