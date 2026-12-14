@@ -557,9 +557,9 @@ treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=
 treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on a bug: hits it for 1.8x Attack damage, Stuns it for 1 s and springs you up. Each stomp in a row adds 1.8x, up to 7.2x." {
     stomp dmg=1 step=1 most=4 stun=1 safe=0.3 reach=0.02 drop=0.03
 }
-treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: +1 Health." stack=5 {
+treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: +1 Health, +0.25 per extra copy." stack=5 {
     crit chance=0.05 mult=3
-    heal-on-crit 1
+    heal-on-crit 1 per-stack=0.25
 }
 treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+5% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +45%." stack=5 {
     crit chance=0.05 mult=3

@@ -5,6 +5,7 @@ import { CONTENT, compileMods, compileTreasures } from '../content.js';
 import { rollCards, RARITY, BASE_STATS } from '../stats.js';
 import { elementParams } from '../words.js';
 import { parse } from '../kdl.js';
+import { juice } from '../juice.js';
 import { bagRows } from '../treasure-bag.js';
 import { seededRandom } from '../story-random.mjs';
 import { BASE_FIRE_RATE, G, V, dmgBy, fresh, give, holdJelly, near, ok, record, restore, roachAt, setupFight, spawn, startVacuum, spy, steadyBugs, step, story, stub, tp, withElement } from './kit.js';
@@ -1262,7 +1263,7 @@ story('treasures/on-attack', {
   },
 });
 story('treasures/heal-on-crit', {
-  about: 'heal-on-crit (Juice Box): each Crit gives back +1 Health with 1 copy and +2 Health with 2 copies.',
+  about: 'heal-on-crit (Juice Box): each Crit gives back +1 Health with 1 copy, and 2 Health with 5 copies (+0.25 per extra copy).',
   setup() { setupFight({ lash: false }); give('juiceBox'); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), log = record('damage_taken'), real = Math.random;
@@ -1273,13 +1274,29 @@ story('treasures/heal-on-crit', {
       run.health = 10;
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > 0; });
       h1 = run.health;
-      give('juiceBox');
+      for (let i = 0; i < 4; i++) give('juiceBox');
       run.health = 10;
       const n1 = dmgBy(log, 'bubble').length;
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > n1; });
       h2 = run.health;
     } finally { Math.random = real; }
     return ok(Math.abs(h1 - 11) < 1e-6 && Math.abs(h2 - 12) < 1e-6, { h1, h2 });
+  },
+});
+story('treasures/xp-fraction-carries', {
+  about: 'XP fractions carry between kills: ten Cockroaches (1 XP) give 10 XP, and 12 XP with a Lucky Penny (x1.2) instead of rounding to 10; a bug worth 0 XP drops nothing.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run, xpDrops } = G();
+    const paid = (n, xp = 1) => {
+      const log = spy(xpDrops, 'drop'); run.xpFrac = 0;
+      for (let i = 0; i < n; i++) { juice.combo = 0; bus.emit('enemy_killed', { type: 'roach', pos: near(0.05, 0, 0.02), floor: G().player.position.y, r: 0.02, xp }); }
+      return log.reduce((t, a) => t + a[2], 0);
+    };
+    const plain = paid(10);
+    give('coin');
+    const penny = paid(10), none = paid(10, 0);
+    return ok(plain === 10 && penny === 12 && none === 0, { plain, penny, none });
   },
 });
 story('treasures/run-log-healing', {
