@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1046 a new player's first run now stops the game, dims the picture and lights one thing with one short line, once, at four moments: how to swim, the first XP droplet, the first Treasure and how to jump (Skip tips turns them all off).
+
+v1045 stops showing players a red panel of code: a script error is sent to the server instead (only dev mode shows the panel), and when loading fails or the frame loop dies a calm card offers Reload and Show details.
+
+v1044 gives the jellies on the jelly type pick screen tiles a slight idle motion: they bob, the bell breathes and the tentacles sway toward their tips (still under Reduce effects).
+
+v1043 names the jelly type nearest to opening on the death screen (as its "?" with only the requirement) when one more act or 3 Elites would do it, and hides the phone clock lines while a level-up or Treasure pick is open.
+
+v1042 adds Sound on silent to Settings on iPhones: On plays the game's sound even with the silent switch on, and the first Play says once where to find it.
+
+v1041 records how far each page load gets before and just after Play (loading step, Play, first move, time held upright), what a new player's thumbs did in an act 1's first minute, and where the loading wait goes; numbers only, nothing changes in play.
+
+v1040 keeps a player's progress through Safari's 7-day storage wipe: the server remembers the cloud save's restore code in a cookie, a wiped browser gets its backup back as the game loads, and the title says so.
+
 v1039 makes the leaderboard list Deep End runs with everyone else's, each with its Depth, and removes the separate Deep End board and its switch.
 
 v1038 makes a Treasure turning up in the room louder and easier to spot: a rising shimmer, a bigger gold flash with motes, and the chest pops in. While it waits, its minimap mark breathes with a ring spreading from it, faster as its time runs out, and a soft ping plays about every 5 s, quickening to under a second near the end (Reduce effects keeps the mark still; Settings' Sound level sets the ping's volume).

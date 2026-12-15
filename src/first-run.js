@@ -4,7 +4,8 @@
 //
 //   - the run opens with one tip about how it's played: attacks are automatic, XP, the boss
 //   - the first hit shows one plain line about the Health bar, once
-//   - a few seconds in, one tip: hold jump to jump higher
+//   - stops: a few times (move, XP, jump, Treasure) the game freezes, dims, lights one thing and says one line, once per
+//     device (TAUGHT_KEY); at least STOP_GAP played seconds apart, and after any pick (teach-card.js is the card)
 //   - the first Treasure spin and the first level-up spin each say what the reels are rolling, once
 //   - the minimap stays hidden until the first Treasure appears in the room, then stays
 //   - the first scheduled Treasure turns up on the floor right by the jelly (in view) and waits until it's taken
@@ -18,7 +19,21 @@
 import { BEST_KEY } from './leaderboard.js';
 
 export const PLAYED_KEY = 'jellyrun.played';
-const JUMP_TIP_AT = 12;         // seconds into a first run
+export const TAUGHT_KEY = 'jellyrun.taught';   // the stops a device has closed, as ids
+export const STOP_GAP = 8;                      // played seconds a closed stop or pick keeps the next stop away
+const MOVE_AT = 5;                              // the move stop comes once the opening lines are done
+const JUMP_AT = 12;                             // the jump stop: this far in, once the Treasure stop has been closed (or by JUMP_LATE)
+const JUMP_LATE = 40;
+
+// The stops (one card each), in the order a first run meets them. `lit` is what the card lights; text(touch) its line.
+export const STOPS = {
+  move: { text: (touch) => touch ? "That's you. Drag on the left to swim, on the right to look around." : "That's you. Swim with W\u00a0A\u00a0S\u00a0D and look with the mouse." },
+  xp: { text: () => 'Bugs drop XP. Swim over it to fill this bar and level up.' },
+  treasure: { text: () => 'A Treasure. Touch it to choose 1 of 3. Each one changes your run.' },
+  jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
+  map: { text: () => 'Gold on the map is a Treasure. You have 22 s. Red diamonds are Elites: beat one for a rarer Treasure and XP.' },
+};
+const readTaught = () => { try { return new Set((localStorage.getItem(TAUGHT_KEY) || '').split(',').filter(Boolean)); } catch { return new Set(); } };
 
 // Hints on the death screen of acts 1 and 2 (run.js endRun): one, picked at random, per death
 // (with jelly types on, TYPE_HINTS join them)
@@ -60,7 +75,38 @@ export class FirstRun {
     this.jumpTipShown = false;
     this.spinHintShown = new Set(this.active ? [] : ['treasure', 'levelup']);
     this.giftGiven = !this.active;
+    this.taught = this.active ? readTaught() : new Set(Object.keys(STOPS));   // the stops this device has closed
+    this.skipped = false;      // Skip tips: no more stops this run (the ids are saved too)
+    this.jumpDone = false;     // the jelly has jumped on its own: the jump stop has nothing to say
+    this.lastClosed = -Infinity;   // run time a stop or pick last closed
+    this.log = [];             // every stop shown: { id, seconds, skip } (the run log)
   }
+
+  // the line for stop `id`, if it is due at run time t: a first run, not taught or skipped, STOP_GAP after the last stop or pick
+  stop(id, t, touch = false) {
+    if (!this.active || this.skipped || this.taught.has(id) || t - this.lastClosed < STOP_GAP) return null;
+    if (id === 'move' && t < MOVE_AT) return null;
+    if (id === 'jump') {
+      if (this.jumpDone) { this.taught.add('jump'); return null; }
+      if (t < JUMP_AT || !(this.taught.has('treasure') || t >= JUMP_LATE)) return null;
+    }
+    return STOPS[id].text(touch);
+  }
+
+  // the card for `id` closed at run time t after `seconds`; skip: Skip tips (it ends the rest of them too)
+  closed(id, t, { seconds = 0, skip = false } = {}) {
+    this.taught.add(id);
+    if (skip) { this.skipped = true; for (const k in STOPS) this.taught.add(k); }
+    this.lastClosed = t;
+    this.log.push({ id, seconds: +seconds.toFixed(1), skip });
+    try { localStorage.setItem(TAUGHT_KEY, [...this.taught].join(',')); } catch {}
+  }
+
+  // a pick closed at run time t: the next stop waits too
+  picked(t) { this.lastClosed = t; }
+
+  // the first Treasure waits while a stop or pick is fresh (it is not scheduled until then)
+  giftWaits(t) { return this.active && !this.skipped && !this.giftGiven && t - this.lastClosed < STOP_GAP; }
 
   // the first scheduled Treasure: true once, on a first run (it is put right by the jelly (in view) and waits)
   takeGift() { const g = !this.giftGiven; this.giftGiven = true; return g; }
@@ -86,7 +132,7 @@ export class FirstRun {
 
   // what follows the opening: how it's played
   get playHint() {
-    return this.active ? 'Your jelly attacks bugs within Range on its own. Collect XP droplets to level up, and survive until the Boss arrives.' : null;
+    return this.active ? 'Your jelly attacks bugs within Range on its own.' : null;
   }
 
   // the jelly was just hurt: the hint to show (once, on the first hit), or null
@@ -94,13 +140,6 @@ export class FirstRun {
     if (this.hitHintShown) return null;
     this.hitHintShown = true;
     return "That's your Health, top left. Run out and the run ends.";
-  }
-
-  // the run is at time t: the jump tip, once, a few seconds after the opening tip is gone (and not over another line)
-  jumpTip(t) {
-    if (!this.active || this.jumpTipShown || t < JUMP_TIP_AT) return null;
-    this.jumpTipShown = true;
-    return 'Hold jump to jump higher.';
   }
 }
 

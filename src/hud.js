@@ -193,6 +193,7 @@ body.calm #hud .hurt.on { opacity: .25; }
   #hud .items { margin-top: 8px; gap: 5px; }
   #hud .items span { width: 28px; height: 28px; font-size: 18px; }
   #hud .tc { top: calc(env(safe-area-inset-top, 0px) + 6px); }
+  body:has(.jf-modal .jf-pick) #hud .tc { visibility: hidden; }   /* a level-up or Treasure pick's title sat on the clock */
   #hud .clock { font-size: 19px; }
   #hud .stage { margin-top: 2px; }
   #hud .boss { top: calc(env(safe-area-inset-top, 0px) + 70px); }
