@@ -467,3 +467,29 @@ phone('picture-keeps-its-shape-through-a-stale-resize', {
     return ok(staleEvent.good && noEvent.good && noEvent.box > back.box + 0.3 && back.good, { staleEvent, noEvent, back });
   },
 });
+
+phone('picture-keeps-its-shape-after-play-from-the-title', {
+  about: 'A first run goes straight from the title\'s Play into the game, while Chrome going fullscreen still reports the window\'s old size. The title view and its hand-off to play set the camera\'s view offset from that size, and three.js sets the camera\'s shape from it too: the picture stayed squeezed (angled and zoomed out) until a pause. The camera keeps the canvas\'s shape through the title, the hand-off and after it.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, mainMenu: menu } = G(), c = APT.renderer.domElement, over = menu.overlay;
+    const shape = () => ({ box: +(c.clientWidth / c.clientHeight).toFixed(3), cam: +APT.camera.aspect.toFixed(3) });
+    const good = (s) => Math.abs(s.cam - s.box) < 0.001;
+    // the window reports Chrome's tab size (its bars still counted), the canvas already fills the screen
+    const stale = { innerWidth: innerWidth, innerHeight: innerHeight - 80 }, real = {};
+    for (const k in stale) { real[k] = Object.getOwnPropertyDescriptor(window, k); Object.defineProperty(window, k, { value: stale[k], configurable: true }); }
+    let title, launching, played;
+    try {
+      menu.show(); over.hidden = false; step(2);
+      title = shape();
+      menu.launch(); step(2);
+      launching = shape();
+      step(60);
+      played = { ...shape(), done: !menu.launching };
+    } finally {
+      for (const k in stale) Object.defineProperty(window, k, real[k]);
+      menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+    return ok(good(title) && good(launching) && played.done && good(played), { title, launching, played });
+  },
+});
