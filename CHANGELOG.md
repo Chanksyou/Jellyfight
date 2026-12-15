@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1036 Treasure book: the header counts what you've found, a "Recently found" row shows your latest Treasures, and Treasures you haven't found are tinted by rarity.
+
 v1035 makes the level-up and Treasure pick cards bigger on a phone held sideways: the level-up cards now fill the screen's width instead of bunching in the middle, and icons, names and numbers are drawn larger (a little less on the shortest phones, so Skip and Reroll stay on screen). On a computer the level-up cards are now as wide as the Treasure cards (280 px, up from about 130).
 
 v1034 keeps the picture its true shape when a first run goes straight from the title into play on a phone in Chrome: it no longer stays squeezed, looking tilted and zoomed out, until a pause.
