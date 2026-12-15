@@ -822,7 +822,7 @@ story('enemies/ladybug-missile-glows', {
   },
 });
 story('enemies/ladybug-missile-runs-out', {
-  about: 'A homing missile hunts you for 4 s; if it hasn\'t caught you by then it sputters out, falls to the floor and fizzles away.',
+  about: 'A homing missile hunts you for 3 s; if it hasn\'t caught you by then it sputters out, falls to the floor and fizzles away.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('ladybug', near(0.3, 0, 0.12)); e.stateT = 0.3; },
   play() {
     const { enemies } = G(), log = record('damage_taken');
@@ -837,7 +837,7 @@ story('enemies/ladybug-missile-runs-out', {
       }
       return gone;
     });
-    return ok(m && Math.abs(sputterAt - 4) < 0.05 && down && gone && !log.some((d) => d.source === 'missile'), { sputterAt: sputterAt && +sputterAt.toFixed(2), down, gone, hits: log.map((d) => d.source) });
+    return ok(m && Math.abs(sputterAt - 3) < 0.05 && down && gone && !log.some((d) => d.source === 'missile'), { sputterAt: sputterAt && +sputterAt.toFixed(2), down, gone, hits: log.map((d) => d.source) });
   },
 });
 story('enemies/ladybug-missile-can-be-shaken', {

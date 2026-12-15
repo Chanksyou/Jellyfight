@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1047 the Ladybug missile carries less fuel, so it chases for less time before it runs dry.
+
+v1046 a new player's first run now stops the game, dims the picture and lights one thing with one short line, once, at four moments: how to swim, the first XP droplet, the first Treasure and how to jump (Skip tips turns them all off).
+
 v1045 stops showing players a red panel of code: a script error is sent to the server instead (only dev mode shows the panel), and when loading fails or the frame loop dies a calm card offers Reload and Show details.
 
 v1044 gives the jellies on the jelly type pick screen tiles a slight idle motion: they bob, the bell breathes and the tentacles sway toward their tips (still under Reduce effects).
