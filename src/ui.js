@@ -684,7 +684,7 @@ export class UI {
     this._gen++;
     const count = items.filter(a => a.earned).length;
     this.modal.innerHTML = `<section class="ui-panel jf-book jf-sheet jf-achievements" aria-label="Achievements">
-      <div class="jf-head"><div class="ui-header"><h2>${icon('medal')} Achievements</h2><button class="ui-btn ui-btn--ghost ui-btn--icon" data-info aria-expanded="false" aria-label="About achievements">${icon('info')}</button><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div><p class="sub">${count}/${items.length} earned · Every challenge needs a full four-boss win.</p>
+      <div class="jf-head"><div class="ui-header"><h2>${icon('medal')} Achievements</h2><button class="ui-btn ui-btn--ghost ui-btn--icon" data-info aria-expanded="false" aria-label="About achievements">${icon('info')}</button><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div><p class="sub">${count}/${items.length} earned · The first five are earned mid-run; the rest need a full four-boss win.</p>
       <p class="jf-info" hidden>Earned achievements stay on this browser. Shields and Dodge are allowed; healing never erases Health lost.${onTop ? ` ${count ? 'Share your earned total with the achievement leaderboard.' : 'Earn an achievement to share your total with the leaderboard.'}` : ''}</p></div>
       <div class="jf-scroll"><div class="challenges">${items.map(a => `<article class="ui-panel ${a.earned ? 'earned' : ''}">
         <h3>${a.earned ? icon('check') : '<span class="jf-dot"></span>'} ${esc(a.name)}</h3><p>${esc(a.text)}</p>

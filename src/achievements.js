@@ -1,4 +1,5 @@
-// Win-gated challenges. Run history travels with the act; earned achievements stay on this device.
+// Challenges. Most are won at a full four-boss win; the ones marked `early` are earned the moment the run does
+// them (awardEarly). Run history travels with the act; earned achievements stay on this device.
 // typesText: the text with jelly types on (run.js showAchievements), where there are no Elements
 export const ACHIEVEMENTS_KEY = 'jellyrun.achievements';
 const defense = s => (s.cards.health || 0) + (s.cards.regen || 0) + (s.cards.dodge || 0);
@@ -6,6 +7,12 @@ const offense = s => (s.cards.bubbleDamage || 0) + (s.cards.fireRate || 0);
 const allRooms = (s, key, count, acts = [1, 2, 3]) => acts.every(act => (s[key][act] || []).length === count);
 
 export const ACHIEVEMENTS = [
+  // early: earned in the first nights, mid-run (awardEarly)
+  { id: 'dust-settles', name: 'Dust Settles', text: 'Defeat the Vacuum.', early: true, test: s => s.bosses.includes(1) },
+  { id: 'plunged', name: 'Plunged', text: 'Defeat the Clog.', early: true, test: s => s.bosses.includes(2) },
+  { id: 'bigger-boat', name: 'Bigger Boat', text: 'Defeat the Great White One.', early: true, test: s => s.bosses.includes(3) },
+  { id: 'rough-crowd', name: 'Rough Crowd', text: 'Defeat three household Elites in one run.', early: true, test: s => s.eliteKills >= 3 },
+  { id: 'pack-rat', name: 'Pack Rat', text: 'Collect eight Treasures in one run.', early: true, test: s => s.treasures >= 8 },
   { id: 'floor-dweller', name: 'Floor Dweller', text: 'Defeat no household Elites.', test: s => s.eliteKills === 0 },
   { id: 'full-clearance', name: 'Full Clearance', text: 'Defeat all twelve household Elites before their act\'s Boss arrives or its stage door opens.', test: s => allRooms(s, 'elites', 3, [1, 2, 3, 4]) },
   { id: 'perfect-run', name: 'The Perfect Run', text: 'Complete the entire game without losing Health at any point. Shields and Dodge are allowed.', test: s => !s.hurt },
@@ -36,12 +43,21 @@ export function earnedAchievements() {
   } catch { return {}; }
 }
 
+// the early ones, any time in an eligible run: the ones done now and not yet earned
+export const awardEarly = (state, dev) => (dev || !state.eligible ? [] : grant(state, ACHIEVEMENTS.filter(a => a.early)));
+
 export function awardAchievements(state, won, dev) {
   if (!won || dev || !state.eligible || state.awarded || ![1, 2, 3, 4].every(act => state.bosses.includes(act))) return [];
-  const earned = earnedAchievements(), fresh = ACHIEVEMENTS.filter(a => !earned[a.id] && a.test(state));
+  const fresh = grant(state, ACHIEVEMENTS);
+  state.awarded = true;
+  return fresh;
+}
+
+function grant(state, list) {
+  const earned = earnedAchievements(), fresh = list.filter(a => !earned[a.id] && a.test(state));
+  if (!fresh.length) return fresh;
   const at = new Date().toISOString();
   for (const a of fresh) earned[a.id] = at;
   try { localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(earned)); } catch {}
-  state.awarded = true;
   return fresh;
 }

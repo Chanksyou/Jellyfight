@@ -2,7 +2,7 @@ import { ACHIEVEMENTS, ACHIEVEMENTS_KEY, newChallenges, awardAchievements, earne
 import { TREASURES } from '../stats.js';
 import { applyBalance } from '../balance-editor.js';
 import { Leaderboard } from '../leaderboard.js';
-import { G, fresh, ok, story, phone, act4, night4, stub, V } from './kit.js';
+import { G, fresh, ok, story, phone, act4, night4, stub, spy, V } from './kit.js';
 
 const passes = (id, s) => ACHIEVEMENTS.find(a => a.id === id).test(s);
 const protectEarned = fn => {
@@ -11,11 +11,11 @@ const protectEarned = fn => {
 };
 
 story('achievements/exact-requirements', {
-  about: 'All 13 challenges use the chosen thresholds; negative restrictions fail after the first violation.',
+  about: 'All 18 challenges use the chosen thresholds; negative restrictions fail after the first violation.',
   setup() { fresh({ elites: false }); },
   play() {
     const s = newChallenges(1), results = [];
-    results.push(ACHIEVEMENTS.length === 13, passes('floor-dweller', s)); s.eliteKills++; results.push(!passes('floor-dweller', s));
+    results.push(ACHIEVEMENTS.length === 18, passes('floor-dweller', s)); s.eliteKills++; results.push(!passes('floor-dweller', s));
     for (const a of [1, 2, 3, 4]) s.elites[a] = ['a', 'b', 'c']; results.push(passes('full-clearance', s)); s.elites[4].pop(); results.push(!passes('full-clearance', s));
     results.push(passes('perfect-run', s)); s.hurt = true; results.push(!passes('perfect-run', s));
     s.perfect = [1]; results.push(passes('perfect-boss', s), !passes('perfect-pair', s)); s.perfect.push(2); results.push(passes('perfect-pair', s));
@@ -27,6 +27,10 @@ story('achievements/exact-requirements', {
     s.cards = { bubbleDamage: 5, fireRate: 4 }; results.push(!passes('glass-cannon', s)); s.cards.fireRate++; results.push(passes('glass-cannon', s)); s.cards.health = 1; results.push(!passes('glass-cannon', s));
     s.treasures = 6; results.push(passes('pack-light', s)); s.treasures++; results.push(!passes('pack-light', s));
     results.push(passes('trust-the-hand', s)); s.rerolls++; results.push(!passes('trust-the-hand', s));
+    const e = newChallenges(1); e.bosses = [1]; e.eliteKills = 2; e.treasures = 7;
+    results.push(passes('dust-settles', e), !passes('plunged', e), !passes('bigger-boat', e), !passes('rough-crowd', e), !passes('pack-rat', e));
+    e.bosses = [1, 2, 3]; e.eliteKills++; e.treasures++;
+    results.push(passes('plunged', e), passes('bigger-boat', e), passes('rough-crowd', e), passes('pack-rat', e));
     return ok(results.every(Boolean), { results });
   },
 });
@@ -167,14 +171,37 @@ story('achievements/tuner-invalidates-current-run', {
   },
 });
 
+story('achievements/early-ones-are-earned-mid-run', {
+  about: 'The five early Achievements are earned the moment a run does them (a Boss down, 3 Elites, 8 Treasures), once, with a toast; a dev run, an Easy run and an ineligible run earn none.',
+  setup() { fresh({ elites: false }); },
+  play() { return protectEarned(() => {
+    localStorage.removeItem(ACHIEVEMENTS_KEY);
+    const { run } = G(), toasts = spy(run.hud, 'toast');
+    run.dev = false; run.easy = false; run.newAchievements = [];
+    const C = run.challenges; C.eligible = true;
+    C.eliteKills = 2; run.earnEarly(); const none = Object.keys(earnedAchievements()).length === 0;
+    C.eliteKills = 3; run.earnEarly();
+    const trio = !!earnedAchievements()['rough-crowd'] && toasts.some(([t]) => /Achievement: Rough Crowd/.test(t));
+    run.earnEarly(); const once = run.newAchievements.length === 1;
+    C.bosses = [1]; run.earnEarly(); const boss = !!earnedAchievements()['dust-settles'];
+    C.treasures = 8; run.earnEarly(); const pack = !!earnedAchievements()['pack-rat'];
+    const count = Object.keys(earnedAchievements()).length;
+    localStorage.removeItem(ACHIEVEMENTS_KEY);
+    run.easy = true; run.earnEarly(); const easy = !Object.keys(earnedAchievements()).length;
+    run.easy = false; run.dev = true; run.earnEarly(); const dev = !Object.keys(earnedAchievements()).length;
+    run.dev = false; C.eligible = false; run.earnEarly(); const inelig = !Object.keys(earnedAchievements()).length;
+    return ok(none && trio && once && boss && pack && count === 3 && easy && dev && inelig, { none, trio, once, boss, pack, count, easy, dev, inelig });
+  }); },
+});
+
 const panel = {
-  about: 'The Achievements section shows all 13 requirements, earned count and win gate, no in-run progress on unearned ones, fits the viewport and returns to its menu.',
+  about: 'The Achievements section shows all 18 requirements, earned count and win gate, no in-run progress on unearned ones, fits the viewport and returns to its menu.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run, menus } = G(); let back = false;
     run.showAchievements(() => { back = true; });
     const box = menus.modal.querySelector('.jf-achievements'), rect = box.getBoundingClientRect();
-    const shown = box.querySelectorAll('article').length === 13 && box.querySelectorAll('.print-reward').length === 13 && /four-boss win/.test(box.textContent);
+    const shown = box.querySelectorAll('article').length === 18 && box.querySelectorAll('.print-reward').length === 18 && /four-boss win/.test(box.textContent);
     const noProgress = [...box.querySelectorAll('article:not(.earned)')].every(a => !a.querySelector('small'));
     const share = box.querySelector('[data-share]'), shareRect = share?.getBoundingClientRect();
     const shareVisible = share?.textContent.trim() === 'Share achievements' && shareRect.top >= 0 && shareRect.bottom <= innerHeight;
@@ -234,7 +261,7 @@ story('achievements/sharing-is-independent-of-score', {
       const available = share && !share.disabled;
       share?.click();
       await Promise.resolve(); await Promise.resolve();
-      const confirmsTotal = sent === null && /Your earned total/.test(menus.modal.textContent) && /2\/13/.test(menus.modal.textContent);
+      const confirmsTotal = sent === null && /Your earned total/.test(menus.modal.textContent) && /2\/18/.test(menus.modal.textContent);
       menus.modal.querySelector('input').value = 'Beta Jelly';
       menus.keyHandler(new KeyboardEvent('keydown', { code: 'Enter' }));
       await Promise.resolve(); await Promise.resolve();
