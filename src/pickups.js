@@ -35,12 +35,6 @@ function heartCrumbGeo(r) {
 }
 
 const flat = (g) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; };
-function tint(g, hex) {
-  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g;
-}
 
 // Dustpan's dust bunny: a cluster of four lumpy low-poly puffs (still 1 instanced draw via Batcher)
 function dustBunnyGeo(r) {
@@ -52,15 +46,38 @@ function dustBunnyGeo(r) {
   ]);
 }
 
-// Leftover Meatball: a bumpy ball with a glossy sauce cap, vertex-coloured so it is still 1 draw
+// Leftover Meatball: a browned, lumpy ball with a crust, herb and onion flecks and a wavy cap of glossy sauce.
+// One fixed shape, coloured per triangle (vertex colours), so it is still 1 instanced draw.
+const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return h - Math.floor(h); };
+const wave = (x, y, z, f, o) => Math.sin(x * f + o) * Math.sin(y * f * 1.3 + o * 2) * Math.sin(z * f * 0.8 - o);   // smooth -1..1 lumps
 function meatballGeo(r, meat, sauce) {
-  const ball = flat(new THREE.IcosahedronGeometry(r * 1.05, 1)), p = ball.attributes.position;
-  for (let i = 0; i < p.count; i++) {   // a fixed bump per spot, so every meatball is the same lumpy shape
-    const k = 0.88 + 0.24 * Math.abs(Math.sin(p.getX(i) * 400 + p.getY(i) * 300 + p.getZ(i) * 500));
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+  const ball = new THREE.IcosahedronGeometry(1, 3).toNonIndexed(), p = ball.attributes.position, n = p.count;
+  ball.deleteAttribute('uv');
+  const dir = [];
+  for (let i = 0; i < n; i++) {   // lumps (big and small) plus fine pitting, squashed a little like a real one
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + 0.1 * wave(x, y, z, 5, 1) + 0.06 * wave(x, y, z, 11, 2) + 0.025 * wave(x, y, z, 29, 3);
+    dir.push(k);
+    p.setXYZ(i, x * k * 1.04, y * k * 0.92, z * k * 1.04);
   }
-  const cap = flat(new THREE.SphereGeometry(r * 0.8, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.42)).translate(0, r * 0.55, 0);
-  return mergeGeometries([tint(ball, meat), tint(cap, sauce)]);
+  ball.computeVertexNormals();   // flat per triangle: a rough crust
+  ball.scale(r * 1.05, r * 1.05, r * 1.05);
+  const col = new Float32Array(n * 3), c = new THREE.Color(), crust = new THREE.Color(meat), pale = crust.clone().lerp(new THREE.Color('#d8a56e'), 0.55), dark = crust.clone().multiplyScalar(0.55);
+  const herb = new THREE.Color('#4d6a2a'), onion = new THREE.Color('#c4ad78'), sauceC = new THREE.Color(sauce);
+  for (let t = 0; t < n; t += 3) {
+    let x = 0, y = 0, z = 0, k = 0;
+    for (let j = 0; j < 3; j++) { x += p.getX(t + j) / 3; y += p.getY(t + j) / 3; z += p.getZ(t + j) / 3; k += dir[t + j] / 3; }
+    const len = Math.hypot(x, y, z), up = y / len, h = hash(x * 90, y * 90, z * 90);
+    c.copy(crust).lerp(k < 1 ? dark : pale, Math.min(1, Math.abs(k - 1) * 6));   // low spots toasted dark, high ones lighter
+    c.lerp(dark, 0.3 * (0.5 + 0.5 * wave(x * 40, y * 40, z * 40, 3, 5)));         // browned patches
+    c.multiplyScalar(0.72 + 0.24 * h);
+    if (h > 0.955) c.copy(herb).multiplyScalar(0.8 + h * 0.4 - 0.7);              // herb flecks
+    else if (h < 0.025) c.copy(onion);                                              // onion bits
+    if (up > 0.55 + 0.6 * wave(x * 50, y * 50, z * 50, 3, 7)) c.copy(sauceC).multiplyScalar(0.85 + 0.3 * h);   // sauce poured on top, wavy edge
+    for (let j = 0; j < 3; j++) { col[(t + j) * 3] = c.r; col[(t + j) * 3 + 1] = c.g; col[(t + j) * 3 + 2] = c.b; }
+  }
+  ball.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return ball;
 }
 
 // ---------------------------------------------------------------- XP
