@@ -2876,10 +2876,10 @@ export class Run {
       if (earned.length || types.length) rows.unshift([`${icon('star')} Unlocked`, `<b>${[...types, ...earned.map((a) => a.name)].map(esc).join(', ')}</b>`]);
       if (this.newAchievements.length) rows.unshift([`${icon('medal')} Achievements earned`, this.newAchievements.map(a => esc(a.name)).join(', ')]);
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
-      const high = !B || B.qualifies(shown, entry.jelly, !!deep), canPost = B && !this.dev && !this.easy && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
+      const high = !B || B.qualifies(shown, entry.jelly), canPost = B && !this.dev && !this.easy && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
       if (this.easy) rows.push(['Easy mode', '<small>score not on the leaderboard</small>']);
       else if (this.dev) rows.push(['Dev run', '<small>score not on the leaderboard</small>']);
-      else if (B && B.status !== 'offline' && !high && !result) { const on = `${B.web ? ' with this jelly type' : ''}${deep ? ' in the Deep End' : ''}`; rows.push(['Leaderboard', B.mineOf(entry.jelly, !!deep)?.score >= shown ? `<small>your best on the board${on} is higher</small>` : `<small>not enough for the top 10${on} this time (#10: ${B.cutoff(entry.jelly, !!deep).toLocaleString()})</small>`]); }
+      else if (B && B.status !== 'offline' && !high && !result) { const on = `${B.web ? ' with this jelly type' : ''}`; rows.push(['Leaderboard', B.mineOf(entry.jelly)?.score >= shown ? `<small>your best on the board${on} is higher</small>` : `<small>not enough for the top 10${on} this time (#10: ${B.cutoff(entry.jelly).toLocaleString()})</small>`]); }
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
       // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
       if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
@@ -2896,7 +2896,7 @@ export class Run {
         } });
       }
       if (!dead) buttons.push(tryAgain);
-      if (B) buttons.push({ label: `${icon('trophy')} Leaderboard`, onClick: () => this.showBoard(() => { typed = B.mine?.name || typed; show(result); }, entry.jelly, !!deep) });
+      if (B) buttons.push({ label: `${icon('trophy')} Leaderboard`, onClick: () => this.showBoard(() => { typed = B.mine?.name || typed; show(result); }, entry.jelly) });
       buttons.push({ label: `${icon('medal')} Achievements`, onClick: () => this.showAchievements(() => { typed = B?.mine?.name || savedName() || typed; show(result); }) });
       // Share: a picture of how the run ended, made on this tap only; if it fails, the screen comes back as it was
       if (!this.dev) buttons.push({ label: `${icon('share')} Share`, onClick: () => {
@@ -2920,10 +2920,10 @@ export class Run {
     show(null);
     // the game's own site keeps a board for each jelly type: read this run's, and offer Submit score only if it makes that one
     if (B?.web && !this.dev && !this.easy) {
-      const could = B.qualifies(shown, entry.jelly, !!deep);
+      const could = B.qualifies(shown, entry.jelly);
       B.open();
-      B.load(`${deep ? 'deep:' : ''}${entry.jelly}`).then(() => {
-        if (this.endView !== 'summary' || B.qualifies(shown, entry.jelly, !!deep) === could) return;
+      B.load(entry.jelly).then(() => {
+        if (this.endView !== 'summary' || B.qualifies(shown, entry.jelly) === could) return;
         const box = this.ui.modal.querySelector('input[name="player"]');
         if (box) typed = box.value.trim().slice(0, 20);   // what was typed so far survives the redraw
         show(last);
@@ -3198,11 +3198,10 @@ export class Run {
   }
 
   // tab: the board to open on (a jelly type's id, 'all' or 'champions'); only the game's own site has tabs
-  // deep: open the Deep End's board (the game's own site, once some jelly type's Deep End is open)
-  showBoard(back, tab = 'champions', deep = false) {
+  showBoard(back, tab = 'champions') {
     const B = this.board;
     this.endView = 'board';
-    if (B.web) return this.showTabs(back, tab, deep && Object.keys(depthRecords()).length > 0);
+    if (B.web) return this.showTabs(back, tab);
     const draw = () => {
       if (this.endView !== 'board') return;
       const buttons = [{ label: 'Back', go: true, onClick: () => { B.onChange = null; back(); } }];
@@ -3214,25 +3213,22 @@ export class Run {
   }
 
   // The tabbed board: Champions, All, then a tab for each open jelly type (a locked one stays a surprise).
-  // deep: the Deep End's board (the same tabs, each row with its Depth, on the deepest water); a switch between the two
-  // shows only once some jelly type's Deep End is open, so a new player sees one board and no switch
-  showTabs(back, tab, deep = false) {
-    const B = this.board, pre = deep ? 'deep:' : '';
+  // A Deep End run is a row like any other, with its Depth (and the Trident its win earned) beside the score
+  showTabs(back, tab) {
+    const B = this.board;
     const types = Object.entries(CONTENT.jellies).map(([id, j]) => ({ id, name: j.name, icon: j.icon, locked: !!typeLock(id) }));
     const tabs = [{ id: 'champions', label: `${icon('trophy')} Champions` }, { id: 'all', label: 'All' }, ...types.filter((t) => !typeLock(t.id)).map((t) => ({ id: t.id, label: art('jellies', t.id, t.icon, true), name: t.name }))];
     if (!tabs.some((t) => t.id === tab)) tab = 'champions';
     const T = CONTENT.tridents, tri = (r) => { const k = r.won && [...TRIDENTS].reverse().find((m) => r.depth >= T[m]); return k ? trident(k, true) : ''; };   // the Trident that row's win earned
-    const body = (fade) => { if (this.endView !== 'board') return; const v = B.view(pre + tab, { face: this.jellyFace, types, tri }); this.ui.boardBody(v.note, v.rows, { cls: v.cls, fade }); };
+    const body = (fade) => { if (this.endView !== 'board') return; const v = B.view(tab, { face: this.jellyFace, types, tri }); this.ui.boardBody(v.note, v.rows, { cls: v.cls, fade }); };
     const buttons = [{ label: 'Back', go: true, onClick: () => { B.onChange = null; back(); } }];
-    if (B.mine) buttons.unshift({ label: 'Change name', onClick: () => { B.onChange = null; this.changeBoardName(() => this.showBoard(back, tab, deep)); } });
-    if (!deep && (B.season ?? SEASON) > 1) buttons.unshift({ label: 'Past seasons', onClick: () => { B.onChange = null; this.showPast(back, tab); } });
-    if (Object.keys(depthRecords()).length) buttons.unshift(deep ? { label: `${icon('trophy')} Leaderboard`, onClick: () => { B.onChange = null; this.showTabs(back, tab, false); } }
-      : { label: `${icon('trident')} The Deep End`, onClick: () => { B.onChange = null; this.showTabs(back, tab, true); } });
+    if (B.mine) buttons.unshift({ label: 'Change name', onClick: () => { B.onChange = null; this.changeBoardName(() => this.showBoard(back, tab)); } });
+    if ((B.season ?? SEASON) > 1) buttons.unshift({ label: 'Past seasons', onClick: () => { B.onChange = null; this.showPast(back, tab); } });
     B.open();                           // this visit reads each tab afresh
-    this.ui.board({ title: deep ? 'The Deep End' : 'Leaderboard', season: B.season ?? SEASON, tabs, active: tab, buttons, cls: deep ? 'jf-deep' : '', onTab: (id) => { tab = id; this.ui.setTab(id); body(true); B.load(pre + id); } });
+    this.ui.board({ title: 'Leaderboard', season: B.season ?? SEASON, tabs, active: tab, buttons, onTab: (id) => { tab = id; this.ui.setTab(id); body(true); B.load(id); } });
     body(false);
     B.onChange = () => body(false);     // redraw as a tab's scores come in
-    B.ready.then(() => B.load(pre + tab));
+    B.ready.then(() => B.load(tab));
   }
 
   // Past seasons: a tab for each (newest first), its Champions and the top 3 of All. Read-only; back returns to the board on `tab`
