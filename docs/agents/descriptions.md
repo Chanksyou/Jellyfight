@@ -88,4 +88,4 @@ The text states what the code does: never change a number to fit a sentence, and
 (The numbers in the After column are examples of the form; the real ones come from the content files.)
 
 Words GLOSSARY.md lists under _Avoid_ (Bounce, Bubbles as a stat, item, chest...) stay out; the story `vocabulary/no-retired-words` checks it.
-The stories `vocabulary/descriptions-follow-the-formula` and `vocabulary/type-descriptions-follow-the-formula` fail on the paraphrases these rules name, and on a trigger followed by a bare noun.
+The stories `vocabulary/descriptions-follow-the-formula` and `vocabulary/type-descriptions-follow-the-formula` fail on the paraphrases these rules name, and on a trigger followed by a bare noun when it ends in "for N s", "at your feet" or "where you are"; other bare nouns need a human eye.
