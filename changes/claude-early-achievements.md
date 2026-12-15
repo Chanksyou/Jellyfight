@@ -1,1 +1,0 @@
-adds five early Achievements, earned mid-run: Dust Settles (beat the Vacuum), Plunged (the Clog), Bigger Boat (the Great White One), Rough Crowd (3 Elites in one run) and Pack Rat (8 Treasures in one run), each with its own print in Colors.
