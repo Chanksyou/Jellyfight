@@ -4,8 +4,8 @@
 // progress). Right: a scrollable 2D grid starting with a Random (?) roulette tile, then Favorites,
 // remaining unlocked jellies, and locked jellies dimmed at the end.
 //
-// Each roster tile renders a one-shot aura-lit portrait snapshot (pick-aura.js) so all element
-// shaders shine on the grid at zero per-frame GPU cost. Only the Spotlight animates: its live 3D
+// Each roster tile draws its element's shader over the jelly's shared still picture (pick-auras/), up to
+// --pick-aura-fps a second; the shader bends that picture a little (bob, breath, sway) so no jelly is frozen. The Spotlight's live 3D
 // attack preview (attack-preview.js) runs when settled and unlocked, and its animated element aura
 // fills in while loading, on locked jellies, or when live preview is off. Reduce effects (juice.calm)
 // keeps still/frozen frames and instant selection. Nothing here starts a run: Play calls onPlay(id).
@@ -582,7 +582,7 @@ export class TypePicker {
     if (!covered) {
       const id = this.centre, kind = this.spotAura.dataset.aura, colour = LOOK.color(`type-${id}`, '#8fd9ff');
       let lit = false;
-      try { lit = !typeLock(id) && !!this.painter?.has(kind) && !!this.frames[id][0] && this.painter.draw(this.spotAura, kind, this.look(), t + this.index * 0.37, colour, strength); } catch (e) { console.warn('pick aura', e); }
+      try { lit = !typeLock(id) && !!this.painter?.has(kind) && !!this.frames[id][0] && this.painter.draw(this.spotAura, kind, this.look(), t + this.index * 0.37, colour, strength, calm); } catch (e) { console.warn('pick aura', e); }
       if (!lit) { this.spotAura.getContext('2d').clearRect(0, 0, this.spotAura.width, this.spotAura.height); if (calm && this.frames[id][0] !== '') this.auraAt = -1; }
       this.spotAura.classList.toggle('lit', lit);
     }
@@ -598,7 +598,7 @@ export class TypePicker {
       }
       const colour = LOOK.color(`type-${id}`, '#8fd9ff');
       let lit = false;
-      try { lit = this.painter.draw(c, kind, this.look(), t + i * 0.37, colour, strength); } catch (e) { console.warn('pick tile aura', e); }
+      try { lit = this.painter.draw(c, kind, this.look(), t + i * 0.37, colour, strength, calm); } catch (e) { console.warn('pick tile aura', e); }
       if (lit) { this.tileLit[id] = true; c.classList.add('lit'); }
       else if (calm && this.frames[id][0] !== '') pendingCalm = true;
     });

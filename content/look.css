@@ -675,6 +675,10 @@
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
   --pick-aura-fps: 30;         /* frames a second the elements round the jellies on the cards draw at */
   --pick-aura-strength: 1;     /* how bright those elements are (0 hides them) */
+  --pick-pose-bob: 0.012;      /* the jelly on each card drifts up and down by this fraction of the card (0 keeps it still; Reduce effects holds it still anyway) */
+  --pick-pose-breath: 0.035;   /* its bell widens and narrows by this fraction */
+  --pick-pose-sway: 0.022;     /* its tentacles sway sideways by this fraction of the card, most at the tips */
+  --pick-pose-speed: 1;        /* how fast all three move (1: a slow breath every few seconds) */
   --pick-portrait-size: 512;   /* px square, the jelly's pictures the side cards' shaders relight (src/jelly-portrait.js portraitLayers) */
   /* the side cards' elements drawn in shaders (src/pick-auras/<kind>.js): each kind's colour ramp, white hot to its deep edge */
   --aura-flames-ramp: #fff6dc #ffc85a #ff6a1f #8a1a0a;
