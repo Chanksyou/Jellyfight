@@ -1,6 +1,6 @@
 // Act 1's Elites (Controller, Mug, Kettle) play recorded sounds layered over their synthesized ones
 // (docs/agents/sound.md, packs elite-controller / elite-mug / elite-kettle).
-import { sfx, unlock as unlockAudio, loadPack, cueLog } from '../sfx.js';
+import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { G, V, fresh, holdJelly, ok, record, startCoffeeLob, startController, startKettle, step, story, stub, theKettle } from './kit.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,14 +47,16 @@ story('sound/controller-hit-sound-plays-only-on-a-real-hit', {
     const { run } = G(), E = run.elites, e = E.list.find((x) => x.kind === 'controller'), player = holdJelly(), hits = record('damage_taken');
     let frame = 0;
     const log = cueLog(() => frame);
-    const play = () => {   // one whole barrage: from its windup to the Controller idle again
+    // One whole barrage: from its windup to the Controller idle again. The steps run far faster than the
+    // audio clock, so no take would ever end: every take of a frame before counts as rung out (freeVoices),
+    // else the wake, charge, hurt, a room sound and the clicks pile into the 8 voices and a click goes unheard.
+    const play = () => {
       let began = false;
-      for (let i = 0; i < 600; i++) { step(1); frame++; began ||= e.state === 'windup'; if (began && e.state === 'idle') return; }
+      for (let i = 0; i < 600; i++) { freeVoices(); step(1); frame++; began ||= e.state === 'windup'; if (began && e.state === 'idle') return; }
     };
     // standing in the first symbol
     play();
     const standing = { hit: log.filter((c) => c.cue === 'controller-hit' && c.recorded).length, hurt: hits.filter((d) => d.source === 'controller').length };
-    await wait(1500);   // the steps ran faster than the clock: let those takes ring out so the next barrage has voices
     // up and out of every symbol
     e.next = 0; e.cool = 0; player.position.y += 0.3; player.grounded = false;
     const before = log.filter((c) => c.cue === 'controller-hit').length;
