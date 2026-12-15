@@ -228,6 +228,12 @@ await Promise.all(envs.slice(1).map((e) => quit(e.close())));
 async function playAll(page, errors, names, out = []) {
   for (const name of names) {
     const before = errors.length;
+    // a mouse the game really captured (a story pressed Play) is let go first: under a capture headless Chrome sends the
+    // page thousands of mouse events a second, and while a long story holds the page they pile up in the page and the
+    // browser until the browser dies (Dec 2026: "browser has been closed" in shard 4's bug stories)
+    await page.evaluate(() => document.pointerLockElement && new Promise((done) => {
+      document.addEventListener('pointerlockchange', done, { once: true }); setTimeout(done, 1000); document.exitPointerLock();
+    })).catch(() => {});
     // frames are drawn in software and their cost is paid later, in bulk: stories that never look at the picture draw it small
     await page.evaluate(async ({ ratio }) => { APT.renderer.setPixelRatio(ratio); (await import('/src/stories/kit.js')).G().gfx.resize(); }, { ratio: readback.has(name) ? 1 : SMALL }).catch(() => {});
     let timer;
