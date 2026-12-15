@@ -51,8 +51,7 @@ function dustBunnyGeo(r) {
 const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return h - Math.floor(h); };
 const wave = (x, y, z, f, o) => Math.sin(x * f + o) * Math.sin(y * f * 1.3 + o * 2) * Math.sin(z * f * 0.8 - o);   // smooth -1..1 lumps
 function meatballGeo(r, meat, sauce) {
-  const ball = new THREE.IcosahedronGeometry(1, 3).toNonIndexed(), p = ball.attributes.position, n = p.count;
-  ball.deleteAttribute('uv');
+  const ball = flat(new THREE.IcosahedronGeometry(1, 3)), p = ball.attributes.position, n = p.count;
   const dir = [];
   for (let i = 0; i < n; i++) {   // lumps (big and small) plus fine pitting, squashed a little like a real one
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -94,7 +93,7 @@ export class XpDrops {
     this.wobble = dust;   // the dust bunny rocks gently while it waits
     this.geo = dust ? dustBunnyGeo(this.r) : meat ? meatballGeo(this.r, LOOK.color(look, '#8a4a2c'), LOOK.color('left-sauce', '#5a1414')) : look ? heartCrumbGeo(this.r) : gem(this.r);
     this.mat = meat
-      ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.3, roughness: 0.35 })
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.15, roughness: 0.35 })
       : look
       ? new THREE.MeshStandardMaterial({ color: LOOK.color(look, '#ffb47a'), emissive: LOOK.color(look, '#ffb47a'), emissiveIntensity: 0.35, roughness: 0.5 })
       : new THREE.MeshStandardMaterial({ color: LOOK.color('xp-color', '#ffd25a'), emissive: LOOK.color('xp-glow', '#e8a21b'), emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.9, flatShading: true });
