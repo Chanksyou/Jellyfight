@@ -140,6 +140,11 @@ export const PRINTS = {
   stronghold: ['Stronghold','built-to-last','M2 3H9V10H13V3H19V10H23V3H30V15H26V29H19V20H13V29H6V15H2Z'],
   shards: ['Shards','glass-cannon','M2 4L19 1L12 19Z M24 4L31 18L16 21Z M3 14L13 30L1 26Z M17 25L30 22L22 31Z'],
   feather: ['Feather','pack-light','M1 30L7 21Q6 3 31 1L26 13L17 16L24 17Q19 25 10 24L4 31Z'],
+  dust: ['Dust puff','dust-settles','M7 25A6 6 0 1 1 10 14A7 7 0 0 1 23 11A6 6 0 0 1 26 25Z'],
+  plunger: ['Plunger','plunged','M14 1H18V15H14Z M3 17Q16 10 29 17L26 31H6Z'],
+  fin: ['Fin','bigger-boat','M2 30Q10 22 12 3Q24 14 30 30Z'],
+  trio: ['Trio','rough-crowd','M16 1L21 8L16 15L11 8Z M7 16L12 23L7 30L2 23Z M25 16L30 23L25 30L20 23Z'],
+  gem: ['Gem','pack-rat','M8 4H24L31 13L16 30L1 13Z M9 13H23L16 24Z'],
   spade: ['Ace','trust-the-hand','M16 1C12 8 -4 16 4 23Q9 27 14 22L10 31H22L18 22Q23 27 28 23C36 16 20 8 16 1Z'],
 };
 

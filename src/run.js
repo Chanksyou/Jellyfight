@@ -57,7 +57,7 @@ import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
 import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
 import { shareCard } from './share-card.js';
-import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements } from './achievements.js';
+import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements, awardEarly } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
 import { loadLayout } from './layout.js';
 import { actParts, depthBonus, SEASON } from './score.js';
@@ -1789,6 +1789,7 @@ export class Run {
     this.grow(e.base, true, true);
     if (this.mods.eliteJump) this.eliteJumpT = this.mods.eliteJump.time;
     this.challenges.eliteKills++;
+    this.earnEarly();
     const list = this.challenges.elites[this.stage.id] ||= [];
     if (this.phase === 'explore' && this.t < this.duration && !list.includes(e.spec.kind)) {
       list.push(e.spec.kind);
@@ -2356,6 +2357,7 @@ export class Run {
     if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);   // (a twin copy logs as a second take at the same moment)
     if (!twin) {
       this.challenges.treasures++;
+      this.earnEarly();
       if (this.challenges.seen.includes(t.id)) this.challenges.duplicate = true;
       else this.challenges.seen.push(t.id);
       this.found('treasures', t.id, t.name);
@@ -2747,7 +2749,7 @@ export class Run {
     this.phase = 'won';
     if (!this.dev) forgetRun();
     this.settleDeep();
-    if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements = awardAchievements(this.challenges, true, this.dev);
+    if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
@@ -3077,6 +3079,16 @@ export class Run {
     if (!this.bossWon || this.challenges.bosses.includes(this.stage.id)) return;
     this.challenges.bosses.push(this.stage.id);
     if (!this.bossHurt) this.challenges.perfect.push(this.stage.id);
+    this.earnEarly();
+  }
+
+  // the early Achievements (achievements.js): earned the moment a run does them, never in a dev or Easy run
+  earnEarly() {
+    if (this.easy) return;
+    const fresh = awardEarly(this.challenges, this.dev);
+    if (!fresh.length) return;
+    this.newAchievements.push(...fresh);
+    this.hud.toast(`Achievement: ${fresh.map(a => a.name).join(', ')}`, 3200);
   }
 
   carryOver() {

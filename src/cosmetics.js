@@ -165,7 +165,7 @@ export function needText(need, f = null) {
   if (!need) return '';
   const so = (k, v) => (f && typeof v === 'number' && v > 1 && k in f ? ` (${Number(f[k] || 0).toLocaleString()} so far)` : '');
   const parts = Object.entries(need).map(([k, v]) => {
-    if (k === 'achievements') return 'win with ' + ACHIEVEMENTS.find(a => a.id === v).name;
+    if (k === 'achievements') { const a = ACHIEVEMENTS.find(a => a.id === v); return (a.early ? 'earn ' : 'win with ') + a.name; }
     if (k === 'won') return 'win a run';
     if (k === 'wins') return (v === 1 ? 'win a run' : `win ${v} runs`) + so(k, v);
     if (k === 'runs') return `play ${v} runs` + so(k, v);

@@ -236,7 +236,7 @@ test('achievement board returns only five leaders, hides other IDs, and includes
 });
 
 test('invalid achievement IDs, empty submissions, oversized lists and invalid player IDs are rejected', async () => {
-  for (const [id, ids] of [['bad', ['perfect-boss']], ['player-one', ['invented']], ['player-one', []], ['player-one', Array(14).fill('perfect-boss')], ['player-one', [null]]]) {
+  for (const [id, ids] of [['bad', ['perfect-boss']], ['player-one', ['invented']], ['player-one', []], ['player-one', Array(ACHIEVEMENTS.length + 1).fill('perfect-boss')], ['player-one', [null]]]) {
     assert.equal((await submit(id, ids)).status, 400);
   }
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM achievement_players').get().n, 0);
