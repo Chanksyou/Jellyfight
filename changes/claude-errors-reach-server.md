@@ -1,0 +1,1 @@
+stops showing players a red panel of code: a script error is sent to the server instead (only dev mode shows the panel), and when loading fails or the frame loop dies a calm card offers Reload and Show details.
