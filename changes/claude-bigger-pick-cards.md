@@ -1,0 +1,1 @@
+makes the level-up and Treasure pick cards bigger on a phone held sideways: the level-up cards now fill the screen's width instead of bunching in the middle, and icons, names and numbers are drawn larger.
