@@ -719,11 +719,16 @@ const upright = {
   update() {
     if (this.matches === this.on) return;
     document.body.classList.toggle('upright', this.on = !this.on);
+    if (this.on) pause();
+    this.arm();
+  },
+  arm() {   // (also at load: a phone that opens upright gets the line too)
     clearTimeout(this.hint); turnLock.hidden = true;
-    if (this.on) { pause(); this.hint = setTimeout(() => { turnLock.textContent = lockLine(); turnLock.hidden = false; }, this.hintMs); }
+    if (this.on) this.hint = setTimeout(() => { turnLock.textContent = lockLine(); turnLock.hidden = false; }, this.hintMs);
   },
 };
 document.body.classList.toggle('upright', upright.on = upright.matches);   // the title is already up
+upright.arm();
 const turned = () => upright.update();
 screen.orientation?.addEventListener?.('change', turned);
 portrait.addEventListener('change', turned);
