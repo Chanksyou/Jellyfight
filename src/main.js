@@ -1,4 +1,5 @@
 // Jelly Run: wires the game together on top of the baked apartment (src/boot.js loads it).
+import { inAppBrowser, chromeLink } from './in-app.js';
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { World } from './collision.js';
@@ -231,6 +232,9 @@ ui.innerHTML = `
   /* iPhones can't go full screen from the page: point them at Add to Home Screen (manifest.webmanifest) */
   #g-over .home-tip { display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 0 0 var(--ui-space-3); border-radius: var(--ui-radius-m); background: var(--ui-panel); border: 1px solid var(--ui-line); font: 400 var(--ui-size-label)/1.3 var(--ui-font-text); }
   #g-over.cont .home-tip { display: none; }
+  #g-over .app-note { display: flex; flex-direction: column; gap: var(--ui-space-2); max-width: 420px; padding: var(--ui-space-3); border-radius: var(--ui-radius-m); background: var(--ui-panel); border: 1px solid var(--ui-line); font: 400 var(--ui-size-label)/1.3 var(--ui-font-text); }
+  #g-over.cont .app-note, #g-over .app-note[hidden] { display: none; }
+  #g-over .app-note .row { display: flex; gap: var(--ui-space-2); flex-wrap: wrap; }
   #g-over .home-tip svg { width: 15px; height: 18px; vertical-align: -3px; }
   #g-over .home-tip button { min-width: var(--ui-target); min-height: var(--ui-target); background: none; border: 0; color: var(--ui-ink-dim); font-size: 20px; cursor: pointer; }
   /* Settings (and the Trophies chooser): sheets inside the menu, over its own scrim */
@@ -276,6 +280,8 @@ ui.innerHTML = `
     background: var(--ui-deep, #0b1622); color: var(--ui-ink); padding: var(--ui-space-5); text-align: center; }
   #g-turn p { margin: 0; }
   #g-turn .ui-text { color: var(--ui-ink-dim); }
+  #g-turn .turn-lock { max-width: 320px; margin-top: var(--ui-space-3); }
+  #g-turn .turn-lock[hidden] { display: none; }
   #g-turn .ph { width: 44px; height: 76px; margin-bottom: var(--ui-space-2); box-sizing: border-box; border: 4px solid var(--ui-mint); border-radius: 10px; animation: g-turn 2.8s var(--ui-ease-float) infinite; }
   @keyframes g-turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
   /* reduced motion: the phone is already on its side and only fades */
@@ -300,6 +306,7 @@ ui.innerHTML = `
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
+  <div class="app-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="copy-link">Copy link</button><button class="ui-btn" data-act="open-chrome" hidden>Open in Chrome</button><button class="ui-btn ui-btn--ghost" data-act="app-note" aria-label="Hide this notice">Got it</button></div></div>
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="lock-msg ui-panel" role="alert" hidden>
@@ -360,7 +367,7 @@ ${devSheetHtml(icon)}
   <dl class="career" aria-label="Career totals" hidden></dl>
 </section></div>
 <div id="g-count" aria-hidden="true" hidden></div>
-<div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p></div>`;
+<div id="g-turn" role="alert"><div class="ph"></div><p class="ui-title">Turn your phone sideways</p><p class="ui-text">Jelly Run plays in landscape</p><p class="ui-text turn-lock" hidden></p></div>`;
 document.body.appendChild(ui);
 const overlay = ui.querySelector('#g-over');
 // a phone's frame-rate cap: look.css's default (60) unless the player picked the other in the menu
@@ -673,6 +680,17 @@ function checkSaving() {
   if (!seen) saveWarn.hidden = false;
 }
 checkSaving();
+// in another app's browser (Instagram…): a notice that doesn't block play; hidden for the rest of the session once dismissed
+const appNote = overlay.querySelector('.app-note'), APP_URL = 'https://jellyrun.org';
+function showAppNote(ua = navigator.userAgent) {
+  const app = inAppBrowser(ua);
+  let off = false; try { off = !!sessionStorage.getItem('jellyrun.appNote'); } catch {}
+  appNote.hidden = !app || off;
+  if (!app) return;
+  appNote.querySelector('.app-note-text').textContent = `You're in ${app}'s browser. Progress saved here stays here. Open jellyrun.org in Safari or Chrome for full screen and a kept save.`;
+  appNote.querySelector('[data-act="open-chrome"]').hidden = !chromeLink(ua);
+}
+showAppNote();
 const homeTip = overlay.querySelector('.home-tip'), HOME_TIP_KEY = 'jellyrun.homeTip';
 let homeTipOff = false; try { homeTipOff = localStorage.getItem(HOME_TIP_KEY) === 'off'; } catch {}
 homeTip.hidden = !/iPhone|iPod/.test(navigator.userAgent) || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || homeTipOff;
@@ -685,6 +703,9 @@ addEventListener('appinstalled', () => { installOffer = null; installBtn.hidden 
 // held upright: the turn-sideways cover goes over everything and the run holds still under it, so nothing
 // hits the jelly unseen. A phone is a touch screen whose short side is under 600 px, read from the screen,
 // not the page: iOS can keep the page at its landscape width after the phone turns back upright.
+const turnLock = ui.querySelector('#g-turn .turn-lock');
+const lockLine = (ua = navigator.userAgent) => /iPhone|iPad|iPod/.test(ua) ? 'Still upright? Swipe down from the top right corner and tap the rotation lock to turn it off.'
+  : /Android/.test(ua) ? 'Still upright? Swipe down from the top and turn on Auto-rotate.' : 'Still upright? Turn off your phone\'s rotation lock.';
 const portrait = matchMedia('(orientation: portrait)');
 const upright = {
   test: null,   // stories hold the phone one way or the other (phone/held-upright-...)
@@ -694,10 +715,12 @@ const upright = {
     return IS_TOUCH && Math.min(screen.width, screen.height) < 600 && (type ? type.startsWith('portrait') : portrait.matches);
   },
   on: false,     // as last read: the frame loop asks every frame
+  hintMs: 4000,  // upright this long with no turn: the cover says how to switch rotation lock off
   update() {
     if (this.matches === this.on) return;
     document.body.classList.toggle('upright', this.on = !this.on);
-    if (this.on) pause();
+    clearTimeout(this.hint); turnLock.hidden = true;
+    if (this.on) { pause(); this.hint = setTimeout(() => { turnLock.textContent = lockLine(); turnLock.hidden = false; }, this.hintMs); }
   },
 };
 document.body.classList.toggle('upright', upright.on = upright.matches);   // the title is already up
@@ -706,6 +729,7 @@ screen.orientation?.addEventListener?.('change', turned);
 portrait.addEventListener('change', turned);
 addEventListener('resize', turned);
 window.upright = upright;
+upright.lockLine = lockLine;
 run.onResume = () => { if (!IS_TOUCH && document.pointerLockElement !== renderer.domElement) lockPointer(); };   // a pick keeps the mouse held: asking again would show the browser's banner again
 
 // --- Modes: 'play' (paused while a menu is up), 'creator' and 'layout' --------------
@@ -1374,6 +1398,9 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'fresh-go') { openSheet(null); startRun(true); }
   else if (b.dataset.act === 'lock-retry') lockPointer();
   else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
+  else if (b.dataset.act === 'app-note') { appNote.hidden = true; try { sessionStorage.setItem('jellyrun.appNote', '1'); } catch {} }
+  else if (b.dataset.act === 'open-chrome') location.href = chromeLink();
+  else if (b.dataset.act === 'copy-link') navigator.clipboard?.writeText(APP_URL).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = APP_URL; });
   else if (b.dataset.act === 'home-tip') { homeTip.hidden = true; try { localStorage.setItem(HOME_TIP_KEY, 'off'); } catch {} }
   else if (b.dataset.act === 'creator') openCreator();
   else if (b.dataset.act === 'board') { openSheet(null); overlay.hidden = true; run.showBoard(() => { overlay.hidden = false; }); }
@@ -1733,6 +1760,7 @@ function showKept() {
 }
 showKept();
 GAME.showKept = showKept;
+GAME.showAppNote = showAppNote;
 function endContinue() {
   if (!overlay.classList.contains('cont')) return;
   overlay.classList.remove('cont');

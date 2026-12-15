@@ -493,3 +493,44 @@ phone('picture-keeps-its-shape-after-play-from-the-title', {
     return ok(good(title) && good(launching) && played.done && good(played), { title, launching, played });
   },
 });
+
+phone('rotation-lock-line-comes-after-a-while-upright', {
+  about: 'Held upright for a few seconds with no turn, the turn-sideways cover adds a line on switching rotation lock off, worded for iPhone or Android; turning the phone clears it.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { upright } = G(), line = document.querySelector('#g-turn .turn-lock'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    upright.hintMs = 40; upright.test = true; upright.update();
+    const early = line.hidden;
+    await wait(200);
+    const shown = !line.hidden && /rotation lock|Auto-rotate/.test(line.textContent);
+    upright.test = false; upright.update();
+    const cleared = line.hidden;
+    upright.test = null; upright.hintMs = 4000; upright.update();
+    const words = /rotation lock/.test(upright.lockLine('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')) && /Auto-rotate/.test(upright.lockLine('Mozilla/5.0 (Linux; Android 14; Pixel 8)'));
+    return ok(early && shown && cleared && words, { early, shown, cleared, words });
+  },
+});
+
+phone('in-app-browser-notice-does-not-block-play', {
+  about: 'In Instagram, Facebook or TikTok\'s browser the title screen shows a notice (progress stays in this app, open jellyrun.org in Safari or Chrome) with Copy link, plus Open in Chrome on Android only; dismissing it keeps it away for the session. A normal browser shows nothing, and Play still works.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { GAME } = G(), note = document.querySelector('#g-over .app-note'), chrome = note.querySelector('[data-act="open-chrome"]'), play = document.querySelector('#g-over .play');
+    const IG_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Instagram 300.0.0.0', IG_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Mobile/15E148 Instagram 300.0.0.0';
+    sessionStorage.removeItem('jellyrun.appNote');
+    GAME.showAppNote('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1');
+    const quiet = note.hidden;
+    GAME.showAppNote(IG_ANDROID);
+    const android = !note.hidden && /Instagram/.test(note.textContent) && /Safari or Chrome/.test(note.textContent) && !chrome.hidden;
+    GAME.showAppNote(IG_IPHONE);
+    const iphone = !note.hidden && chrome.hidden;
+    GAME.showAppNote('Mozilla/5.0 (Linux; Android 14) FBAN/FB4A;FBAV/440');
+    const facebook = /Facebook/.test(note.textContent);
+    note.querySelector('[data-act="app-note"]').click();
+    const gone = note.hidden;
+    GAME.showAppNote(IG_ANDROID);
+    const stays = note.hidden;
+    sessionStorage.removeItem('jellyrun.appNote'); GAME.showAppNote();
+    return ok(quiet && android && iphone && facebook && gone && stays && !play.disabled, { quiet, android, iphone, facebook, gone, stays, play: !play.disabled });
+  },
+});
