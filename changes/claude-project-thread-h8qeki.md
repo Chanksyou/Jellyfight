@@ -1,0 +1,1 @@
+keeps a player's progress through Safari's 7-day storage wipe: the server remembers the cloud save's restore code in a cookie, a wiped browser gets its backup back as the game loads, and the title says so.

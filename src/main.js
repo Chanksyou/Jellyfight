@@ -62,7 +62,7 @@ import { UI } from './ui.js';
 import { initUiJuice } from './ui-juice.js';
 import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
-import { CloudSave, showCode, keepStorage } from './cloud-save.js';
+import { CloudSave, showCode, keepStorage, welcome } from './cloud-save.js';
 import { price, feats } from './cosmetics.js';
 import { creditsHtml } from './credits.js';
 import { navStore } from './nav-store.js';
@@ -124,7 +124,7 @@ ui.innerHTML = `
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
   #g-over .cont-note { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-heading)/1.3 var(--ui-font-text); }
   #g-over:not(.cont) .cont-note { display: none; }
-  #g-over .save-warn { margin: 0; max-width: 420px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
+  #g-over .save-warn, #g-over .welcome-back { margin: 0; max-width: 420px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
   /* the mouse couldn't be captured (lockPointer): Try again or Drag to look */
   #g-over .lock-msg { max-width: 420px; padding: var(--ui-space-3) var(--ui-space-4); }
   #g-over .lock-msg p { margin: 0; }
@@ -300,6 +300,7 @@ ui.innerHTML = `
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
+  <p class="welcome-back ui-text home-only" role="status" hidden>Your progress is restored from its backup.</p>
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="lock-msg ui-panel" role="alert" hidden>
@@ -328,7 +329,7 @@ ui.innerHTML = `
   <div class="set-cloud">
     <div class="set-row"><span class="ui-label">Cloud save</span><button class="ui-btn" data-act="cloud-copy">Copy code</button></div>
     <p class="cloud-code" aria-label="Your restore code"></p>
-    <p class="ui-text cloud-note">Your progress is backed up to this code. Screenshot it or write it down: on a new or wiped phone, type it here to get your progress back.</p>
+    <p class="ui-text cloud-note">Your progress is backed up to this code, and this browser remembers it too. Screenshot it or write it down: on a new or wiped phone, type it here to get your progress back.</p>
     <p class="ui-text cloud-state" aria-live="polite"></p>
     <div class="row"><input name="cloud-code" placeholder="Restore code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="ui-btn" data-act="cloud-in">Restore</button></div>
   </div>
@@ -627,7 +628,7 @@ function play() {
 // in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
 let forgetOnPlay = false;
 function inPlay() {
-  saveWarn.hidden = true;
+  saveWarn.hidden = welcomeBack.hidden = true;
   if (!forgetOnPlay) return;
   forgetOnPlay = false;
   forgetRun(); showKept();
@@ -673,6 +674,12 @@ function checkSaving() {
   if (!seen) saveWarn.hidden = false;
 }
 checkSaving();
+// a save the server remembered came back (cloud-save.js rememberSave, or the page loaded again for it below): said on the title once
+const welcomeBack = overlay.querySelector('.welcome-back');
+function sayWelcome() {
+  try { welcomeBack.hidden = !(welcome.back || sessionStorage.getItem('jellyrun.welcomeBack')); sessionStorage.removeItem('jellyrun.welcomeBack'); } catch {}
+}
+sayWelcome();
 const homeTip = overlay.querySelector('.home-tip'), HOME_TIP_KEY = 'jellyrun.homeTip';
 let homeTipOff = false; try { homeTipOff = localStorage.getItem(HOME_TIP_KEY) === 'off'; } catch {}
 homeTip.hidden = !/iPhone|iPod/.test(navigator.userAgent) || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || homeTipOff;
@@ -1237,6 +1244,10 @@ function undoLastCode() {
 let cloud = null;
 try { cloud = new CloudSave(localStorage, undefined, (k) => price(...k.split(':'))); } catch {}
 GAME.cloud = cloud;
+GAME.sayWelcome = sayWelcome;   // (stories)
+// a remembered backup found only now (the read before loading was missed) joins in on the title or while loading, never
+// mid-run, and the page loads again so the game reads it (and nothing still held from before writes over it)
+if (cloud) cloud.mayJoin = () => !document.getElementById('loading')?.hidden || (mainMenu.home && !overlay.hidden);
 const cloudState = overlay.querySelector('.cloud-state'), cloudInput = overlay.querySelector('[name="cloud-code"]'), cloudUse = overlay.querySelector('[data-act="cloud-in"]');
 function showCloud(note = null) {
   if (!cloud) { cloudState.textContent = 'Cloud save needs this browser to keep data.'; return; }
@@ -1248,7 +1259,10 @@ let cloudTried = 0;
 function backUp(force = false) {
   if (!cloud || (!force && performance.now() - cloudTried < 30000)) return;
   cloudTried = performance.now();
-  void cloud.sync().then(() => showCloud());
+  void cloud.sync().then(() => {
+    showCloud();
+    if (cloud.joined) { try { sessionStorage.setItem('jellyrun.welcomeBack', '1'); } catch {} location.reload(); }
+  });
 }
 setTimeout(() => { backUp(true); void keepStorage(); }, 3000);   // after loading, not during it
 addEventListener('pagehide', () => cloud?.flush());
