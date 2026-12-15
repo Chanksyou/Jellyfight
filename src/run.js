@@ -319,6 +319,7 @@ export class Run {
       this.fx.burst(_drop.set(P.x, P.y + r * 0.3, P.z), [c, '#ffffff'], 5, r * 0.09, 0.22, P.y);
       sfx.jump(true);
       this.dress.skip();   // a jump skips the stage door's warm-up
+      this.firstRun.jumpDone = true;   // a first run: it found jumping on its own (first-run.js)
       this.wake.ignite();   // wake (Bioluminescent Wake): a jump off the ground sets the trail off
     };
     this.player.onLand = (drop) => {
@@ -1001,7 +1002,9 @@ export class Run {
       this.hint = 'Step onto a vent to ride it up.'; this.hintT = 5; this.ventHintSeen();
     }
     if (this.hintT <= 0 && this.hintAfter) { this.hint = this.hintAfter; this.hintT = 7; this.hintAfter = null; }
-    if (this.hintT <= 0) { const tip = this.firstRun.jumpTip(this.t); if (tip) { this.hint = tip; this.hintT = 4.5; } }   // a first run: how to jump higher (first-run.js)
+    if (this.firstRun.active && !this.ui.open && !this.teach?.open) {   // a first run: how to swim, then how to jump (first-run.js has each stop's rules)
+      if (!this.stop('move', () => [{ at: this.litPlayer() }])) this.stop('jump', () => [this.touch ? { sel: '#touch .jump', round: true } : { at: this.litPlayer() }]);
+    }
     if (this.hintT > 0) { this.hintT -= dt; this.hud.hint(this.hint); }   // a timed line (first-run.js) wins for its few seconds
     else if (tr.climb && !P.climbing && this.phase === 'explore') this.hud.hint(`Hold ${jumpKey} to climb the ${tr.climb.name.toLowerCase()}`);
     else if (P.flight) this.hud.hint(`Whoosh! Up to ${this.lastVent}`);
@@ -1697,6 +1700,7 @@ export class Run {
     if (xp > 0) {                     // some bugs are worth nothing (a nest's wasps)
       this.xpDrops.drop(c, 1, xp);
       this.fx.number(c.clone().setY(c.y + r * 1.5), `+${xp} XP`, '#ffe27a', elite ? 20 : 14);
+      this.stop('xp', () => [{ at: new THREE.Vector3(c.x, floor, c.z) }, { sel: '#hud .xp' }]);   // a first run: the first droplet, and the bar it fills
     }
     if (this.mods.healOnKill) { if (this.health < this.S.health) this.buffLooks.sip(c); this.heal(this.mods.healOnKill, false, true, 'heal-on-kill'); }
     this.grow(c, !!elite);
@@ -1983,6 +1987,7 @@ export class Run {
   }
 
   resume() {
+    this.firstRun.picked(this.t);   // a first run: the next stop (and its first Treasure) waits after a pick (first-run.js)
     this.treasureOnOffer = this.upgradeOnOffer = null;   // however a Treasure pick ended (a take, Skip, Trade, Gamble), it isn't owed any more; a Store Coupon's next pick deals its own
     if (!this.ui.open || this.ui.closing) this.onResume?.();
   }
@@ -2237,7 +2242,7 @@ export class Run {
     this.fx.glow.emit(_featherAt, _featherCol.set(LOOK.color('treasure-feather', '#e6f7ff')), 0.014, 0.004, 0.6, 0.8, _featherUp);
   }
   // a first run's one extra line on its first spin of each kind (first-run.js); null once told, or when no spin plays
-  spinHint(kind) { return this.ui.spinOn && !document.body.classList.contains('calm') ? this.firstRun.spinHint(kind) : null; }
+  spinHint(kind) { return this.ui.spinOn ? this.firstRun.spinHint(kind) : null; }
 
   // needs-stat: a treasure offered only once that stat is above 0 (shield treasures need a Shield bar)
   hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsChance || this.mods.chancy) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit)); }   // needs-chance: some effect of yours rolls a chance; needs-crit: some attack of yours can Crit
@@ -2385,6 +2390,19 @@ export class Run {
     return { to, done: land };
   }
 
+  // ------------------------------------------------------------ a first run's stops (first-run.js, teach-card.js)
+  // Freeze the game, dim the picture, light `lit()` (a list of { at: point } or { sel, round }) and say the stop's line,
+  // if first-run.js says it is due (once per device, STOP_GAP after the last one, never over a pick or a Boss). True if shown
+  stop(id, lit) {
+    if (!this.teach || this.ui.open || this.teach.open || this.phase !== 'explore') return false;
+    const text = this.firstRun.stop(id, this.t, this.touch);
+    if (!text) return false;
+    this.teach.show({ id, text, lit: lit(), touch: this.touch, onClose: (o) => this.firstRun.closed(id, this.t, o) });
+    return true;
+  }
+  // the middle of the jelly: what the move and jump stops light
+  litPlayer() { return this.player.position.clone().setY(this.player.position.y + this.cfg.height * 0.5); }
+
   // ------------------------------------------------------------ treasures in the room
   // At each time in stage.treasures.at a treasure turns up somewhere else in the room and waits
   // stage.treasures.stay seconds; touch it in time for a treasure pick
@@ -2392,6 +2410,7 @@ export class Run {
     const T = this.stage.treasures;
     if (!T || !this.treasureTimesLeft.length || this.t < this.treasureTimesLeft[0]) return;
     if (this.roomTreasures.some((t) => t.active && t.timed)) return;   // one scheduled at a time: the next waits
+    if (this.firstRun.giftWaits(this.t)) return;   // a first run's first Treasure waits for a fresh stop or pick to settle (first-run.js)
     const at = this.treasureTimesLeft.shift(), bonus = this.bonusTreasureAt.delete(at);
     const gift = this.firstRun.takeGift() ? this.giftSpot() : null;   // a first run's first Treasure: right by you, waits (first-run.js)
     const spot = gift || this.nextTreasureSpot();
@@ -2408,6 +2427,7 @@ export class Run {
     }
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
+    if (gift && this.stop('treasure', () => [{ at: chest.pos.clone().setY(chest.pos.y + 0.03) }])) return;   // the first Treasure says it in a stop instead (first-run.js)
     this.hud.toast(gift ? GIFT_LINE : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, TREASURE_LINE * 1000);
     this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
   }

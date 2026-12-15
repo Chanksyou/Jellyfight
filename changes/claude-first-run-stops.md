@@ -1,0 +1,1 @@
+a new player's first run now stops the game, dims the picture and lights one thing with one short line, once, at four moments: how to swim, the first XP droplet, the first Treasure and how to jump (Skip tips turns them all off).

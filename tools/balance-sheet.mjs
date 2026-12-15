@@ -1726,7 +1726,7 @@ function sheetD2() {
   const norm = peak({ k: 1 }), easy = peak({ k: 1, off: EASY_DEALT });
   const lines = [['Normal, cards only', ...norm.map((v) => r(v, 2))], ['Easy (x2 dealt)', ...easy.map((v) => r(v, 2))]];
   if (tB != null && tB > 0.25 * A.night) flags.push({ text: `A first-timer's jelly, with cards only, cannot spend what a cleared act 1 costs on the run log (${lost} Health) until level ${r(needB)}, about ${r(tB)} s into a ${A.night} s night, if it keeps the Shield down as a brawler does; as a careful player it needs level ${r(need('careful') ?? 0)}.`,
-    knob: { at: at('src/first-run.js', /^const JUMP_TIP_AT/), change: 'a first run takes x0.75 from hits (a new number here, read by the damage step)', does: `a first run's Defence is a third more: the same ${lost} Health lasts about ${r(lost / 0.75)}` } });
+    knob: { at: at('src/first-run.js', /^export const STOP_GAP/), change: 'a first run takes x0.75 from hits (a new number here, read by the damage step)', does: `a first run's Defence is a third more: the same ${lost} Health lasts about ${r(lost / 0.75)}` } });
   const offX = 1 / EASY_TAKEN;
   return {
     id: 'D2', title: 'First run and Easy',
