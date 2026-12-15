@@ -4,6 +4,7 @@ export class Input {
     this.keys = new Set();
     this.mouseDX = 0;
     this.mouseDY = 0;
+    this.looked = false;
     this.wheel = 0;
     this.jumpQueued = false;
     this.resetQueued = false;
@@ -34,6 +35,7 @@ export class Input {
     addEventListener('mousemove', (e) => {
       if (this.pointing || (!this.locked && !(this.dragging && this.enabled))) return;
       this.mouseDX += e.movementX;
+      this.looked = true;   // the player's own turn (thumbs.js): the first-run hint's demo moves the camera without it
       this.mouseDY += e.movementY;
     });
     addEventListener('wheel', (e) => { if (!e.target?.closest?.('[role="dialog"]')) this.wheel += Math.sign(e.deltaY); }, { passive: true });   // a wheel over a screen (the pick screen's roster) scrolls it, never the camera behind

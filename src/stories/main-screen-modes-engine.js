@@ -20,7 +20,9 @@ import { normalizeLook, buildCharacter, DEFAULT_LOOK, OPTIONS, SPECIES } from '.
 import { TYPES } from '../enemies.js';
 import { TREASURES } from '../stats.js';
 import { bus, PLAYER } from '../events.js';
-import { FieldPerf, loadFacts } from '../field-perf.js';
+import { FieldPerf, loadFacts, loadSplit } from '../field-perf.js';
+import { Visit, visit } from '../visit.js';
+import { hook, reportError, reportDied, fatal } from '../errors.js';
 import { loadN8AO } from '../graphics.js';
 import { markMoved } from '../static-batch.js';
 import { Batcher } from '../batch.js';
@@ -86,6 +88,104 @@ story('engine/field-numbers-tell-our-work-from-the-browser', {
       && f.works === 0 && f.calls === 0 && f.longest === 0 && f.gaps === 0, { s });
   },
 });
+story('engine/visit-moves-forward', {
+  about: 'A page load posts a visit (visit.js) as it opens, when the page is hidden or leaving (naming the loading step it had reached) and at each step: loading finished, Play, first move. A step is only told once and never goes back, the upright time adds up, and the loading wait splits into its parts. (The Worker side: tests/visits.test.mjs.)',
+  setup() {},
+  play() {
+    const posts = [], v = new Visit((b) => posts.push(b));
+    const opened = posts.length === 1 && posts[0].step === 0 && posts[0].id === v.id && posts[0].open >= 0;
+    v.set({ build: 'v1', first: 1, load: { split: { prep: 5 } } });
+    v.upright(true); v.upright(false); v.upright(true);
+    v.leave();                               // hidden while loading: where it had got to
+    const left = posts.length === 2 && posts.at(-1).step === 0 && posts.at(-1).build === 'v1' && posts.at(-1).first === 1 && posts.at(-1).upright >= 0 && !('ready' in posts.at(-1)) && typeof posts.at(-1).last === 'string';
+    v.mark('ready'); v.mark('move'); v.mark('play'); v.mark('ready');   // out of order, and twice
+    const forward = posts.length === 5 && posts.at(-1).step === 3 && posts.at(-1).ready >= 0 && posts.at(-1).play >= 0 && posts.at(-1).move >= 0 && posts.at(-1).id === v.id;
+    // the real visit: this page's loading finished, and leaving posts its row
+    const real = [];
+    stub(visit, 'post', (b) => real.push(b));
+    dispatchEvent(new Event('pagehide'));
+    const wired = visit.step >= 1 && real.length === 1 && real[0].id === visit.id && real[0].ready >= 0;
+    const split = loadSplit({ import0: 100, warm0: 2100, prep0: 2600, prep1: 12600, up0: 13000, up1: 13400, map0: 13500 });
+    const parts = JSON.stringify(split) === JSON.stringify({ import: 2000, spawn: 500, prep: 10000, upload: 400 });
+    return ok(opened && left && forward && wired && parts, { opened, left, forward, wired, parts, split, last: posts.at(-1), real: real[0] });
+  },
+});
+
+story('engine/error-posts-once-and-shows-no-panel', {
+  about: 'An error posts to the server once (a repeat is not sent again, and only the first three different ones of a page load go), carrying where it was caught, the visit and up to three stack lines, and a player sees no red panel; the panel shows only in dev mode. The browser\'s noise (a bare "Script error." with no stack, ResizeObserver notices) sends nothing, and a page that never said goodbye reports "page died". (The Worker side: tests/errors.test.mjs.)',
+  setup() {},
+  play() {
+    const posts = [], panel = () => [...document.querySelectorAll('div')].some((d) => d.textContent.includes('⚠ ')), was = hook.post;
+    hook.post = (b) => posts.push(b); hook.sent.clear();
+    try {
+      const boom = new Error('boom one'); boom.stack = 'Error: boom one\n  at a (x.js:1:1)\n  at b (x.js:2:2)\n  at c (x.js:3:3)\n  at d (x.js:4:4)';
+      reportError(boom, 'frame'); reportError(boom, 'frame');
+      const once = posts.length === 1 && posts[0].msg === 'boom one' && posts[0].where === 'frame' && posts[0].visit === visit.id && posts[0].stack.split('\n').length === 3;
+      const hidden = !panel();
+      reportError({ message: 'Script error.', error: null }, 'x'); reportError(new Error('ResizeObserver loop completed with undelivered notifications.'));
+      const noise = posts.length === 1;
+      reportError(new Error('two')); reportError(new Error('three')); reportError(new Error('four'));
+      const capped = posts.length === 3 && !posts.some((p) => p.msg === 'four');
+      reportDied('visit-aaaaaaaa');
+      const died = posts.length === 4 && posts[3].where === 'page died' && posts[3].visit === 'visit-aaaaaaaa';
+      // dev mode (the dev tools unlocked): the panel shows, and nothing is sent
+      sessionStorage.setItem('jellyrun.dev', '1');
+      reportError(new Error('dev only'));
+      const dev = panel() && posts.length === 4;
+      return ok(once && hidden && noise && capped && died && dev, { once, hidden, noise, capped, died, dev, posts: posts.length });
+    } finally {
+      sessionStorage.removeItem('jellyrun.dev'); hook.post = was; hook.sent.clear();
+      document.querySelectorAll('div').forEach((d) => { if (d.textContent.startsWith('⚠ ') || d.children[0]?.textContent === '✕') d.closest('.jf-keep')?.remove(); });
+    }
+  },
+});
+
+story('engine/loading-failure-shows-a-calm-card', {
+  about: 'When the game cannot go on (loading failed), a calm card says what happened in one line with a Reload button, and Show details opens the message and stack to screenshot; it shows no code until asked and no red panel, and shows once.',
+  setup() {},
+  play() {
+    const was = hook.post, posts = [];
+    hook.post = (b) => posts.push(b); hook.sent.clear();
+    try {
+      const e = new Error('texture missing'); e.stack = 'Error: texture missing\n  at load (apartment.js:9:9)';
+      fatal(e, 'loading'); fatal(e, 'loading');
+      const card = document.getElementById('jf-fatal'), one = document.querySelectorAll('#jf-fatal').length === 1;
+      const [reload, more] = card.querySelectorAll('button'), pre = card.querySelector('pre');
+      const calm = /couldn't finish loading/.test(card.textContent) && pre.hidden && reload.textContent === 'Reload';
+      more.click();
+      const details = !pre.hidden && /texture missing/.test(pre.textContent) && /apartment\.js/.test(pre.textContent);
+      const sent = posts.length === 1 && posts[0].where === 'loading';
+      card.remove();
+      return ok(one && calm && details && sent, { one, calm, details, sent });
+    } finally { hook.post = was; hook.sent.clear(); document.getElementById('jf-fatal')?.remove(); }
+  },
+});
+
+story('engine/first-minute-thumbs', {
+  about: 'The act 1 report carries what the thumbs did in the first 60 s: when the first move came, seconds with move input, whether the camera turned and the jump presses (numbers only); after the minute nothing more is counted, and the first move is told once to the visit row.',
+  setup: () => fresh({ elites: false, bubbles: false, lash: false }),
+  play() {
+    const { run, input } = G(), rows = [];
+    stub(run, 'telemetryDisabled', false);
+    stub(run, 'board', { runLog: {}, saveRun: (row) => rows.push(row) });
+    let firsts = 0; stub(run, 'onFirstMove', () => firsts++);
+    step(60);                                               // a second standing still
+    const still = run.thumbs.details.first === null && run.thumbs.details.move === 0 && firsts === 0;
+    input.keys = new Set(['KeyW']); step(60); input.keys = new Set();
+    input.mouseDX = 30; step(1);                            // the first-run hint's demo turns the camera too, but no thumb did
+    const demo = run.thumbs.details.turned === 0;
+    input.looked = true; step(1);                            // a real mouse move or look drag
+    input.jumpQueued = true; step(1);
+    const d = run.thumbs.details;
+    const counted = d.first > 0.9 && d.first < 1.2 && d.move > 0.9 && d.move < 1.2 && d.turned === 1 && d.jumps === 1 && firsts === 1 && demo;
+    run.recordRun('in-progress');
+    const sent = JSON.stringify(rows.at(-1)?.details?.thumbs) === JSON.stringify(d);
+    run.t = 61; input.keys = new Set(['KeyW']); step(30); input.keys = new Set();
+    const stops = run.thumbs.details.move === d.move && firsts === 1;
+    return ok(still && counted && sent && stops, { still, counted, sent, stops, demo, d, rows: rows.length });
+  },
+});
+
 story('engine/run-log', {
   about: 'Actual play starts one act report, Health loss is summarized by source, hiding checkpoints without counting a death, completed outcomes survive hiding, and dev runs send nothing.',
   setup: () => fresh({ hurt: true }),

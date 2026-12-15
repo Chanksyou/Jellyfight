@@ -13,12 +13,14 @@
 //   cut(v, edge, soft)   a soft threshold: 0 below edge, 1 above edge + soft (erosion)
 //   glint(d, r)          a four-point star glint at offset d, size r
 //   rim(uv, dir, width)  light on the jelly's edges facing `dir` (2D, screen space, y up)
+//   (both portrait() and jelly() read the jelly through pose(uv): its idle motion, --pick-pose-* in look.css)
 //   bend(uv, by)         uv moved by `by` (the portrait seen through heat or ice)
 //
 // UVs run 0-1 with y up; the jelly fills the middle (pick-portrait-room in look.css frames it).
 export const KIT = /* glsl */`
 uniform sampler2D uPortrait, uJelly;
 uniform float uTime, uStrength, uLayers;
+uniform vec4 uPose;   // the jelly's idle motion: bob, bell breath, tentacle sway (fractions of the card), speed (0 under Reduce effects)
 uniform vec3 uColor, uWater, uWaterHigh;
 uniform vec3 uRamp[4];
 varying vec2 vUv;
@@ -27,8 +29,18 @@ vec3 water(vec2 uv) {
   vec2 d = (uv - vec2(0.5, 0.62)) * vec2(1.0, 1.15);
   return mix(uWaterHigh, uWater, smoothstep(0.0, 0.75, length(d)));
 }
-vec4 portrait(vec2 uv) { return texture2D(uPortrait, uv); }
-vec4 jelly(vec2 uv) { vec4 j = texture2D(uJelly, uv); return vec4(j.x, j.y, j.zw * 2.0 - 1.0); }
+// The one still jelly picture, bent a little so it never freezes: it bobs, the bell breathes (widens above
+// the waist) and the tentacles sway, more toward their tips. uv in the card -> where to read the picture.
+vec2 pose(vec2 uv) {
+  float t = uTime * uPose.w;
+  uv.y -= uPose.x * sin(t * 1.5);
+  uv.x = 0.5 + (uv.x - 0.5) / (1.0 + uPose.y * sin(t * 1.3) * smoothstep(0.5, 0.62, uv.y));
+  float tip = smoothstep(0.56, 0.1, uv.y);
+  uv.x += uPose.z * tip * tip * sin(t * 1.9 - uv.y * 8.0);
+  return uv;
+}
+vec4 portrait(vec2 uv) { return texture2D(uPortrait, pose(uv)); }
+vec4 jelly(vec2 uv) { vec4 j = texture2D(uJelly, pose(uv)); return vec4(j.x, j.y, j.zw * 2.0 - 1.0); }
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }

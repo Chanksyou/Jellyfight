@@ -206,3 +206,48 @@ FROM run_summaries
 WHERE build = 'vNNN' AND json_extract(details, '$.bossDoor') IS NOT NULL
 GROUP BY act, outcome;
 ```
+
+## The doorway: visits, first-minute thumbs and the load split
+
+Nothing before Play was recorded until the `visits` table. `src/visit.js` (started from `src/boot.js`, so it runs while `main.js` is still loading) posts one small row per page load to `POST api/visits` when the page opens, at each step, and when the page is hidden or leaving (`keepalive`, because a hidden phone page may never run a timer again). It never waits and never throws. Story pages, the bench, the act 4 preview and dev tabs post nothing.
+The row is keyed by a random per-page-load id and only moves forward: `step` (0 opened, 1 loading finished and Play works, 2 Play pressed, 3 first move in an act's first minute) only grows, each `t_*` time (ms since the page began opening) and `build`, `first`, `from_tag`, `app` and `load` keep the first value told, `last_step`/`last_f` hold the loading step the page had reached (furthest wins), `upright_ms` (time held upright under the sideways cover) only grows. `ua` is the browser's user agent trimmed to 200 characters, as `perf_reports` does; `app` is for the in-app browser's name and is empty until a check sets it. `build` is the server's, asked while loading (`fresh.js`), until `main.js` can say it.
+`details.thumbs` rides every act 1 summary, including the `in-progress` row a leaving player sends: `first` (act seconds to the first move input, null if none), `move` (seconds with move input), `turned` (1 if the camera ever turned), `jumps` (presses), all for the first 60 s only (`src/thumbs.js`). Numbers only: no positions, no per-touch log.
+`details.perf.load` and the visit's `load` gain `split` (ms in `import` of `main.js` up to the warm-up, `spawn` before the graphics, `prep` for `prepareGraphics`, `upload` for `uploadAll`, `composer` for the composer's passes, `map` waiting on the bug floor map), `programs` (shaders built), `parallel` (1 if `KHR_parallel_shader_compile` is offered), `gpu` (the name the browser gives; Safari says only "Apple GPU"), and `map` (`stored` or `marked`) with `mapMs`. A part with a missing mark is left out.
+
+Where do visits stop (phones, one build):
+
+```sql
+SELECT step, COUNT(*) AS visits, ROUND(AVG(t_ready) / 1000, 1) AS ready_s, ROUND(AVG(upright_ms) / 1000, 1) AS upright_s
+FROM visits WHERE build = 'vNNN' AND device = 'phone'
+GROUP BY step ORDER BY step;
+```
+
+Which loading step visits that never got to Play were in:
+
+```sql
+SELECT last_step, COUNT(*) AS visits FROM visits
+WHERE build = 'vNNN' AND device = 'phone' AND step = 0 AND at < strftime('%s','now') * 1000 - 600000
+GROUP BY last_step ORDER BY visits DESC;
+```
+
+Did a new player's thumbs move in the first minute (act 1):
+
+```sql
+SELECT COUNT(*) AS acts, SUM(json_extract(details, '$.thumbs.first') IS NOT NULL) AS moved,
+       SUM(json_extract(details, '$.thumbs.turned') = 1) AS turned, ROUND(AVG(json_extract(details, '$.thumbs.move')), 1) AS move_s
+FROM run_summaries WHERE act = 1 AND device = 'phone' AND build = 'vNNN' AND json_extract(details, '$.thumbs') IS NOT NULL;
+```
+
+`visits` has no ceiling beyond the per-address limit (one post every 300 ms): prune old rows by hand in the D1 console if it grows.
+
+## Errors
+
+`src/errors.js` sends the first three different errors of a page load to `POST api/errors` (table `errors`: `at`, `visit` the visit id of `visits`, `build`, `device`, `ua`, `act`, `phase` loading, menu or run, `ms` since the page opened, `place` where it was caught, `message` up to 200 characters, `stack` up to three lines). A repeat is not sent again. Noise is dropped: a bare "Script error." with no stack and the browser's ResizeObserver notices. Story pages, the bench, the act 4 preview and dev tabs send nothing; per address, one post every 250 ms.
+Players see no code: the red panel shows only in dev mode (dev tools unlocked, `#debug`, or the pause menu's debug readout). When the game cannot go on (loading failed, or the same frame error 120 frames running) `fatal` shows a calm card with Reload and Show details.
+A row with `place = 'page died'` means the tab's previous page never said goodbye (no `pagehide`) while a run was kept: a phone reloading a page it dropped from memory. Best effort; `visit` is the earlier page's visit id.
+
+```sql
+SELECT build, device, place, message, COUNT(*) AS n, COUNT(DISTINCT visit) AS visits
+FROM errors WHERE at > strftime('%s','now') * 1000 - 7 * 86400000
+GROUP BY build, device, place, message ORDER BY n DESC LIMIT 30;
+```
