@@ -590,7 +590,9 @@ export class Hud {
       const a = last[i], b = markers[i];
       changed = a.kind !== b.kind || a.x !== b.x || a.y !== b.y || a.z !== b.z;
     }
-    if (!changed && now - this.mapAt < 1000 / Math.max(1, LOOK.num('map-fps', 15))) return false;
+    let fps = LOOK.num('map-fps', 15);
+    for (const m of markers) if (m.u >= 0) { fps = Math.max(fps, LOOK.num('map-breath-fps', 30)); break; }   // a breathing Treasure mark needs smoother frames
+    if (!changed && now - this.mapAt < 1000 / Math.max(1, fps)) return false;
     this.mapAt = now;
     if (changed) { last.length = markers.length; for (let i = 0; i < markers.length; i++) { const m = markers[i]; const a = last[i] || (last[i] = {}); a.kind = m.kind; a.x = m.x; a.y = m.y; a.z = m.z; } }
     return true;
@@ -661,9 +663,20 @@ export class Hud {
       const kind = MARK_SIZE[m.kind] ? m.kind : 'treasure', color = m.color || C[kind];
       const p = toMap(m.x, m.z);
       if (p.d > rim) { p.x = R + (p.x - R) * rim / p.d; p.y = R + (p.y - R) * rim / p.d; }
-      const x = p.x, y = p.y, r = MARK_SIZE[kind] * u * (kind === 'treasure' ? LOOK.num('map-treasure-scale', 1.33) : 1);
+      const x = p.x, y = p.y; let r = MARK_SIZE[kind] * u * (kind === 'treasure' ? LOOK.num('map-treasure-scale', 1.33) : 1);
       g.fillStyle = color;
-      if (kind !== 'elite') { g.globalAlpha = pulse; g.beginPath(); g.arc(x, y, r * 2.2, 0, TAU); g.fill(); g.globalAlpha = 1; }   // a soft glow: worth going to
+      let grow = 1;
+      if (kind === 'treasure' && m.u >= 0) {   // a Treasure that will fade: it breathes, faster as its time runs out, with a ring spreading from it each breath
+        const rate = LOOK.num('map-breath-slow', 1.2) + (LOOK.num('map-breath-fast', 4.5) - LOOK.num('map-breath-slow', 1.2)) * m.u;   // breaths per second
+        const ph = (performance.now() / 1000 * rate) % 1, beat = still ? 0 : Math.sin(ph * TAU);
+        grow = 1 + LOOK.num('map-breath-size', 0.3) * beat;
+        r *= LOOK.num('map-breath-mark', 1.3);
+        g.globalAlpha = Math.min(0.9, (still ? 0.45 : 0.35 + 0.3 * (0.5 + 0.5 * beat)) * (1 + m.u * 0.6)); g.beginPath(); g.arc(x, y, r * 2.6 * grow, 0, TAU); g.fill();
+        if (!still) { g.globalAlpha = (1 - ph) * 0.95; g.lineWidth = 2.5 * u; g.strokeStyle = color; g.beginPath(); g.arc(x, y, r * (1.2 + ph * 5), 0, TAU); g.stroke(); g.lineWidth = 1.5 * u; g.strokeStyle = C.deep; }
+        g.globalAlpha = 1;
+      }
+      else if (kind !== 'elite') { g.globalAlpha = pulse; g.beginPath(); g.arc(x, y, r * 2.2, 0, TAU); g.fill(); g.globalAlpha = 1; }   // a soft glow: worth going to
+      r *= grow;
       g.beginPath();
       if (kind === 'treasure') g.roundRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6, r * 0.35);
       else if (kind === 'elite') { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }

@@ -41,7 +41,7 @@ import { BossSet } from './boss-set.js';
 import { Elites, ELITE_NAMES, ELITE_DOWN } from './elites.js';
 import { Bubbles } from './bubbles.js';
 import { rollChance } from './chance.js';
-import { RoomTreasure, XpDrops } from './pickups.js';
+import { RoomTreasure, XpDrops, treasureUrgency } from './pickups.js';
 import { FirstRun, markPlayed, deathHint } from './first-run.js';
 import { cleanSet, deepWin, depthOf, depthRecords, runPressures, TRIDENTS, TRIDENT_NAMES } from './depth.js';
 import { trident, tridentRise } from './deep-end.js';
@@ -3369,8 +3369,8 @@ export class Run {
   markers() {
     const out = this._markers || (this._markers = []), pool = this._markPool || (this._markPool = []);
     out.length = 0;
-    const add = this._markAdd ||= (kind, x, y, z) => { const m = pool[out.length] || (pool[out.length] = {}); m.kind = kind; m.x = x; m.y = y; m.z = z; out.push(m); };
-    if (this.phase === 'explore') for (const t of this.roomTreasures) if (t.active) add('treasure', t.pos.x, t.pos.y, t.pos.z);
+    const add = this._markAdd ||= (kind, x, y, z, u = 0) => { const m = pool[out.length] || (pool[out.length] = {}); m.kind = kind; m.x = x; m.y = y; m.z = z; m.u = u; out.push(m); };
+    if (this.phase === 'explore') for (const t of this.roomTreasures) if (t.active) add('treasure', t.pos.x, t.pos.y, t.pos.z, t.timed && !t.gift ? treasureUrgency(t.left, t.stay) : -1);   // u: how near it is to fading (-1: it waits for good)
     if (this.phase === 'explore') for (const e of this.elites.alive) add('elite', e.base.x, e.base.y, e.base.z);
     // a bug a Treasure or jelly needs killed (Chore List's gold target, the Plunder Jelly's Wanted): its own shape, so colour isn't the only clue
     const G = this.gadgets, B = G.bountyBug, W = G.wantedBug;
