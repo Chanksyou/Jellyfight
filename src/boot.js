@@ -14,6 +14,7 @@ import { currentStage } from './stages.js';
 import { serverBuild, reloadIfStale } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
+import { rememberSave } from './cloud-save.js';
 
 // The apartment's colors and lights were authored for three.js r128 conventions
 THREE.ColorManagement.enabled = false;
@@ -114,8 +115,11 @@ document.addEventListener('visibilitychange', () => {
 });
 // which version the server has now, asked while the rest loads (fresh.js)
 const asked = serverBuild();
+// a browser with no restore code asks the server which backup it remembers (Safari's 7-day wipe), while the rest loads (cloud-save.js)
+const remembered = rememberSave();
 // main.js: the game, then its graphics prepared (warmUp); old code with new content reloads first
 async function startGame() {
+  await remembered;   // the save joined in before the game reads it
   const game = await import('./main.js');
   if (await reloadIfStale(asked)) await new Promise(() => {});
   await game.ready;

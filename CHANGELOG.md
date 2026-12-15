@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1040 keeps a player's progress through Safari's 7-day storage wipe: the server remembers the cloud save's restore code in a cookie, a wiped browser gets its backup back as the game loads, and the title says so.
+
 v1039 makes the leaderboard list Deep End runs with everyone else's, each with its Depth, and removes the separate Deep End board and its switch.
 
 v1038 makes a Treasure turning up in the room louder and easier to spot: a rising shimmer, a bigger gold flash with motes, and the chest pops in. While it waits, its minimap mark breathes with a ring spreading from it, faster as its time runs out, and a soft ping plays about every 5 s, quickening to under a second near the end (Reduce effects keeps the mark still; Settings' Sound level sets the ping's volume).
