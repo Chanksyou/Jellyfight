@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1035 makes the level-up and Treasure pick cards bigger on a phone held sideways: the level-up cards now fill the screen's width instead of bunching in the middle, and icons, names and numbers are drawn larger (a little less on the shortest phones, so Skip and Reroll stay on screen). On a computer the level-up cards are now as wide as the Treasure cards (280 px, up from about 130).
+
 v1034 keeps the picture its true shape when a first run goes straight from the title into play on a phone in Chrome: it no longer stays squeezed, looking tilted and zoomed out, until a pause.
 
 v1033 explains the Focus dots once, ever: the first level-up where a card has a filled dot says under its title that a card's dots fill each time you take it and the third pick counts double.
