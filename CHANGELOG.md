@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1041 records how far each page load gets before and just after Play (loading step, Play, first move, time held upright), what a new player's thumbs did in an act 1's first minute, and where the loading wait goes; numbers only, nothing changes in play.
+
 v1040 keeps a player's progress through Safari's 7-day storage wipe: the server remembers the cloud save's restore code in a cookie, a wiped browser gets its backup back as the game loads, and the title says so.
 
 v1039 makes the leaderboard list Deep End runs with everyone else's, each with its Depth, and removes the separate Deep End board and its switch.

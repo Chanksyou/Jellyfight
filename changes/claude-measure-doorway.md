@@ -1,1 +1,0 @@
-records how far each page load gets before and just after Play (loading step, Play, first move, time held upright), what a new player's thumbs did in an act 1's first minute, and where the loading wait goes; numbers only, nothing changes in play.
