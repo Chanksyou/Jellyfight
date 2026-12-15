@@ -1,0 +1,1 @@
+names the jelly type nearest to opening on the death screen (as its "?" with only the requirement) when one more act or 3 Elites would do it, and hides the phone clock lines while a level-up or Treasure pick is open.

@@ -289,6 +289,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-stats > span { color: var(--ui-ink-dim); }
 .jf-stats b { text-align: right; font-variant-numeric: tabular-nums; }
 .jf-stats small { font-weight: 600; color: var(--ui-ink-dim); }
+.jf-stats .jf-lockq { display: inline-block; width: 56px; height: 56px; line-height: 56px; margin-right: var(--ui-space-3); border-radius: 50%; text-align: center; vertical-align: middle; font-weight: 700; font-size: 30px; background: var(--ui-shade); box-shadow: 0 0 0 2px currentColor; }
 .jf-stats .jf-unlock { width: 56px; height: 56px; border-radius: 50%; vertical-align: middle; margin-right: var(--ui-space-3); box-shadow: 0 0 0 2px var(--ui-gold), 0 4px 14px var(--ui-shade); }
 /* the leaderboard: big rows, each player's own jelly by their name */
 .jf-empty { margin: var(--ui-space-2) 0 var(--ui-space-1); color: var(--ui-ink-dim); }
@@ -367,6 +368,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   .jf-modal .btns { margin-top: 10px; }
   .jf-modal .btns .jf-key { display: none; }
   .jf-stats .jf-unlock { width: 40px; height: 40px; }
+  .jf-stats .jf-lockq { width: 40px; height: 40px; line-height: 40px; font-size: 22px; }
   .jf-board .jf-stats { font-size: 16px; gap: 6px 20px; }
   .jf-board .jf-stats > b { font-size: 17px; }
   .jf-board .jf-jelly { width: var(--board-jelly-size-phone, 56px); height: var(--board-jelly-size-phone, 56px); }
