@@ -47,7 +47,7 @@ export class AuraPainter {
     const K = SHADERS[kind], ramp = LOOK.list(K.RAMP, K.RAMP_FALLBACK).map(lin);
     return new THREE.ShaderMaterial({
       uniforms: {
-        uPortrait: { value: null }, uJelly: { value: null }, uTime: { value: 0 }, uStrength: { value: 1 }, uLayers: { value: 4 },
+        uPortrait: { value: null }, uJelly: { value: null }, uTime: { value: 0 }, uStrength: { value: 1 }, uLayers: { value: 4 }, uPose: { value: new THREE.Vector4() },
         uColor: { value: new THREE.Color() }, uRamp: { value: ramp }, uTint: { value: (K.TINT ? LOOK.list(K.TINT, K.TINT_FALLBACK) : ['#ffffff', '#ffffff']).map(lin) },
         uWater: { value: lin(LOOK.color('menu-water-deep', '#06162e')) }, uWaterHigh: { value: lin(LOOK.color('menu-water-shallow', '#175c70')).lerp(lin(LOOK.color('menu-water-deep', '#06162e')), 0.85) },
       },
@@ -71,14 +71,15 @@ export class AuraPainter {
   }
 
   // Draw `kind` onto `canvas` for the player's jelly `look`, its type's `colour`, at `t` seconds.
-  // false if it can't (yet): the card then shows its still portrait
-  draw(canvas, kind, look, t, colour, strength = 1) {
+  // `still`: Reduce effects, the jelly holds its pose. false if it can't (yet): the card then shows its still portrait
+  draw(canvas, kind, look, t, colour, strength = 1, still = false) {
     const R = this.renderer, gl = R.domElement, size = canvas.width;
     if (!size || R.getContext().isContextLost?.()) { this.release(); return false; }   // the chip was reset (gpu-recovery.js): built again once it's back
     if (!this.ready(kind)) return false;
     const L = portraitLayers(R, look, { room: LOOK.num('pick-portrait-room', 1.3) }), m = this.mats[kind], u = m.uniforms;
     u.uPortrait.value = L.color.texture; u.uJelly.value = L.jelly.texture;
     u.uTime.value = t; u.uStrength.value = strength; u.uColor.value.set(colour).convertSRGBToLinear();
+    u.uPose.value.set(LOOK.num('pick-pose-bob', 0.012), LOOK.num('pick-pose-breath', 0.035), LOOK.num('pick-pose-sway', 0.022), still ? 0 : LOOK.num('pick-pose-speed', 1));
     u.uLayers.value = this.tier() === 'low' ? 2 : 4;
     this.quad.material = m;
     drawToCard(R, canvas.getContext('2d'), Math.min(gl.width, gl.height, size), size, (corner) => { corner(); R.render(this.scene, this.camera); });
