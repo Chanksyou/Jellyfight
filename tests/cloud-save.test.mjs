@@ -3,8 +3,8 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../worker/index.js';
-import { CloudSave, CODE_KEY, cleanCode, mergeSaves, showCode } from '../src/cloud-save.js';
-import { BACKUP_KEY, undoProgress } from '../src/move-progress.js';
+import { CloudSave, CODE_KEY, cleanCode, mergeSaves, showCode, rememberSave, welcome } from '../src/cloud-save.js';
+import { BACKUP_KEY, PICK_KEY, undoProgress } from '../src/move-progress.js';
 
 const sqlite = new DatabaseSync(':memory:');
 const statement = (sql, values = []) => ({
@@ -117,4 +117,90 @@ test('free starter refunds are counted once before merging and jelly histories s
   assert.deepEqual(JSON.parse(saved[log]),[{name:'Mochi',runs:2}]);
   assert.equal(JSON.parse(mergeSaves(saved,one)[key]).pearls,200);
   assert.equal(JSON.parse(mergeSaves(two,one)[key]).pearls,200);
+});
+
+// a browser's cookie jar for /api/cloud: what the Worker set comes back on the next call (as a browser would)
+function browser(ip) {
+  const jar = { cookie: null, set: [] };
+  jar.send = async (body) => {
+    const headers = { 'content-type': 'application/json', 'cf-connecting-ip': ip };
+    if (jar.cookie) headers.cookie = jar.cookie;
+    const r = await worker.fetch(new Request('https://game.test/api/cloud', { method: 'POST', headers, body: JSON.stringify(body) }), env);
+    const set = r.headers.get('set-cookie');
+    if (set) { jar.set.push(set); jar.cookie = set.split(';')[0]; }
+    return r;
+  };
+  return jar;
+}
+const cookieCode = (jar) => jar.cookie?.split('=')[1];
+
+test('the browser remembers its code in a cookie the server sets, and a wiped browser gets its backup back before the game loads', async () => {
+  const safari = browser('safari');
+  const phone = store({ 'jellyrun.player': 'player-cccccccc', 'jellyrun.name': 'Nemo', 'jellyrun.found': '{"treasures":["candle"]}', 'jellyrun.graphics': 'low' });
+  await new CloudSave(phone, safari.send).sync();
+  const code = phone.getItem(CODE_KEY);
+  assert.equal(cookieCode(safari), code);
+  assert.match(safari.set[0], /HttpOnly/); assert.match(safari.set[0], /Secure/); assert.match(safari.set[0], /SameSite=Lax/);
+  assert.match(safari.set[0], /Path=\/api\/cloud/); assert.match(safari.set[0], /Max-Age=34560000/);
+  unlimit();
+  // Safari's 7-day rule: everything the page stored is gone, the cookie is not
+  const wiped = store({ 'jellyrun.graphics': 'high' });
+  welcome.back = false;
+  assert.equal(await rememberSave(wiped, safari.send), true);
+  assert.equal(welcome.back, true);
+  assert.equal(wiped.getItem(CODE_KEY), code, 'it backs up to the same code again');
+  assert.equal(wiped.getItem('jellyrun.player'), 'player-cccccccc', 'the run log id comes back');
+  assert.equal(wiped.getItem('jellyrun.name'), 'Nemo');
+  assert.equal(wiped.getItem('jellyrun.graphics'), 'high', 'what a backup never held stays');
+  unlimit();
+  assert.equal(await rememberSave(wiped, safari.send), false, 'a browser that has a code asks nothing');
+  // no cookie (a new browser, cookies blocked, private browsing): nothing, quietly
+  unlimit();
+  const other = browser('other');
+  assert.deepEqual(await (await other.send({ remembered: true })).json(), { save: null, rev: 0 });
+  assert.equal(await rememberSave(store(), other.send), false);
+  assert.equal(other.cookie, null);
+  // a plain file server (no Worker): nothing
+  assert.equal(await rememberSave(store(), async () => new Response('<html>', { headers: { 'content-type': 'text/html' } })), false);
+});
+
+test('a new code never replaces a remembered one that holds a backup unless the player chose it', async () => {
+  const safari = browser('tab');
+  const first = store({ 'jellyrun.found': '{"treasures":["candle"]}' });
+  await new CloudSave(first, safari.send).sync();
+  const kept = first.getItem(CODE_KEY);
+  unlimit();
+  // the read before loading was missed (offline): the page minted a new code and played a little
+  const wiped = store({ 'jellyrun.found': '{"treasures":["sock"]}' });
+  const c = new CloudSave(wiped, safari.send);
+  c.mayJoin = () => false;   // mid-run: not now
+  assert.equal(await c.sync(), false);
+  assert.equal(cookieCode(safari), kept, 'the cookie still names the backup');
+  assert.equal(c.rev, null, 'it asks again later');
+  unlimit();
+  c.mayJoin = () => true;
+  assert.equal(await c.sync(), true);
+  assert.equal(wiped.getItem(CODE_KEY), kept, 'it went back to the remembered code');
+  assert.ok(c.joined, 'and brought progress (main.js loads the page again)');
+  assert.deepEqual(JSON.parse(wiped.getItem('jellyrun.found')).treasures.sort(), ['candle', 'sock'], 'neither side lost anything');
+  assert.equal(cookieCode(safari), kept);
+
+  // typing another code in Restore moves the cookie to it; Undo last code moves it back
+  unlimit();
+  const elsewhere = store({ 'jellyrun.found': '{"treasures":["mould"]}' });
+  await new CloudSave(elsewhere, browser('desk').send).sync();
+  const typed = elsewhere.getItem(CODE_KEY);
+  unlimit();
+  const r = new CloudSave(wiped, safari.send);
+  await r.restore(typed);
+  assert.equal(cookieCode(safari), typed);
+  unlimit();
+  undoProgress(wiped);
+  assert.equal(wiped.getItem(CODE_KEY), kept);
+  assert.equal(wiped.getItem(PICK_KEY), kept, 'Undo marks the code as chosen');
+  const u = new CloudSave(wiped, safari.send);
+  assert.equal(await u.sync(), true);
+  assert.equal(wiped.getItem(CODE_KEY), kept, 'not switched back to the typed code');
+  assert.equal(cookieCode(safari), kept);
+  assert.equal(wiped.getItem(PICK_KEY), null);
 });

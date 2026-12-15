@@ -27,6 +27,7 @@
 //
 //   POST /api/perf             { build, device, bench }: the phone bench's results (src/bench.js Send), under 8 KB
 //   POST /api/cloud            { code }: a player's cloud save (src/cloud-save.js): { save | null, rev }
+//                              { remembered: true }: the one this browser's cookie remembers: { code, save, rev } or { save: null }
 //                              { code, save, rev }: back it up when rev is the one held: { saved, rev }; else 409 { why: 'stale', save, rev }
 //                              (the code is the only key: rows hold its SHA-256, never the code; the last save
 //                              replaced stays in prev; the save is never read as proof of anything)
@@ -446,27 +447,47 @@ const cleanSave = (save) => {
   return n && n <= CLOUD_KEYS && JSON.stringify(out).length <= MAX_SAVE ? out : null;
 };
 const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
+// The browser remembers its restore code in a cookie only the server reads, so a wipe of what scripts can write
+// (Safari deletes it after 7 days without a visit; a cookie the server sets is not capped) leaves a way back:
+// a read with no code ({ remembered: true }) answers from the cookie. The cookie never moves to a different code
+// while it names one that holds a backup, unless the player chose the new one (`typed`: a code typed in Restore,
+// a Move progress code, Undo last code); a device that read with another code gets the remembered backup instead.
+const COOKIE = 'jr_cloud', COOKIE_DAYS = 400;
+const cookieCode = (request) => cleanCode((request.headers.get('cookie') || '').match(/(?:^|;\s*)jr_cloud=([^;]*)/)?.[1]);
+const remember = (res, code) => {
+  res.headers.append('set-cookie', `${COOKIE}=${code}; Max-Age=${COOKIE_DAYS * 86400}; Path=/api/cloud; HttpOnly; Secure; SameSite=Lax`);
+  return res;
+};
 async function cloud(request, env) {
   let b;
   try { b = await request.json(); } catch { return json({ why: 'bad' }, 400); }
-  const code = cleanCode(b?.code);
-  if (!code) return json({ why: 'bad' }, 400);
-  const db = env.DB, now = Date.now(), slot = await slotOf(code);
-  const held = async () => {
-    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(slot).first();
+  const kept = cookieCode(request), asked = b?.remembered === true;
+  const code = asked ? kept : cleanCode(b?.code);
+  if (!code && !asked) return json({ why: 'bad' }, 400);
+  const db = env.DB, now = Date.now();
+  const held = async (c) => {
+    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(await slotOf(c)).first();
     return { save: row ? JSON.parse(row.save) : null, rev: row?.rev || 0 };
   };
   const stamp = (key) => db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now);
-  if (!('save' in b)) {
+  // the backup the cookie remembers, when it is another code's and the player didn't choose this one
+  const other = async () => (kept && kept !== code && b.typed !== true ? (await held(kept)) : null);
+  if (asked || !('save' in b)) {
     const key = 'cloud:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
     const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
     if (recent && now - recent.at < CLOUD_READ_MS) return json({ why: 'slow' }, 429);
     await stamp(key).run();
-    return json(await held());
+    if (!code) return json({ save: null, rev: 0 });   // nothing remembered (no cookie, or cookies blocked)
+    const was = await other();
+    if (was?.save) return remember(json({ ...was, code: kept, remembered: true }), kept);
+    const got = await held(code);
+    if (asked) return got.save ? remember(json({ ...got, code }), code) : json({ save: null, rev: 0 });
+    return remember(json(got), code);
   }
+  const slot = await slotOf(code);
   const save = cleanSave(b.save), rev = Number.isSafeInteger(b.rev) && b.rev >= 0 ? b.rev : null;
   if (!save || rev === null) return json({ why: 'bad' }, 400);
-  const current = await held();
+  const current = await held(code);
   if (current.rev !== rev) return json({ why: 'stale', ...current }, 409);   // first, so a device behind another merges at once
   const key = 'cloud:slot:' + slot;
   const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
@@ -476,9 +497,10 @@ async function cloud(request, env) {
   const wrote = await (rev === 0
     ? db.prepare('INSERT INTO cloud_saves (slot, rev, save, prev, player_id, at) VALUES (?, 1, ?, NULL, ?, ?) ON CONFLICT(slot) DO NOTHING').bind(slot, text, player, now)
     : db.prepare('UPDATE cloud_saves SET rev = rev + 1, prev = save, save = ?, player_id = ?, at = ? WHERE slot = ? AND rev = ?').bind(text, player, now, slot, rev)).run();
-  if (!changes(wrote)) return json({ why: 'stale', ...(await held()) }, 409);
+  if (!changes(wrote)) return json({ why: 'stale', ...(await held(code)) }, 409);
   await stamp(key).run();
-  return json({ saved: true, rev: rev + 1 });
+  const res = json({ saved: true, rev: rev + 1 });
+  return (await other())?.save ? res : remember(res, code);   // each backup keeps the cookie fresh
 }
 
 async function postPerf(request, env) {

@@ -7,10 +7,14 @@
 // side bought. Plain choices (name, look, settings) take one side whole: this device's when it backs
 // up, the backup's when the player restores it.
 //
+// The server also remembers the code in a cookie only it can read (worker/index.js), because Safari deletes
+// everything a script stored after 7 days without a visit, the code included. A browser with no code asks
+// first (rememberSave, before the game reads its save) and gets its backup back.
+//
 // The server keeps only the save and a hash of the code, and never trusts the save for anything:
 // scores and Achievements are still checked on their own (the run log), so a cloud save can't forge
 // more than editing this browser's storage already could.
-import { moves, BACKUP_KEY, progressCode } from './move-progress.js';
+import { moves, BACKUP_KEY, PICK_KEY, progressCode } from './move-progress.js';
 
 export const CODE_KEY = 'jellyrun.cloud';   // travels in a Move progress code, so Safari and the home-screen app share one backup
 const API = 'api/cloud';
@@ -121,6 +125,8 @@ export class CloudSave {
     this.at = 0;              // when it was
     this.state = 'idle';      // 'idle' | 'ok' | 'offline' | 'busy'
     this.busy = null;
+    this.mayJoin = () => true;   // may a remembered backup join this page's save now? (main.js: not mid-run)
+    this.joined = false;         // it did, and brought something: the page should load again to use it
   }
   get code() { return codeOf(this.store); }
   async call(body, keepalive = false) {
@@ -131,13 +137,23 @@ export class CloudSave {
   // pull once, merge it in, push what the backup lacks; a stale push merges the newer backup and goes again
   sync() { return (this.busy ||= this.syncNow().finally(() => { this.busy = null; })); }
   async syncNow() {
-    const code = this.code;
+    let code = this.code, switched = false;
     try {
       let cloud = null;
-      if (this.rev === null) { const { status, data } = await this.call({ code }); if (status !== 200) throw new Error(data.why); cloud = data.save; this.rev = data.rev; }
+      if (this.rev === null) {
+        const pick = this.store.getItem(PICK_KEY), typed = pick === code || pick === '*';   // the player chose this code: the server's cookie follows it
+        const { status, data } = await this.call(typed ? { code, typed } : { code });
+        if (status !== 200) throw new Error(data.why);
+        if (data.remembered && cleanCode(data.code)) {   // this browser remembers another backup (the read before loading was missed): join it, back up there
+          if (!this.mayJoin()) throw new Error('later');
+          code = cleanCode(data.code); this.store.setItem(CODE_KEY, code); switched = true;
+        }
+        if (typed) this.store.removeItem(PICK_KEY);
+        cloud = data.save; this.rev = data.rev;
+      }
       for (let tries = 0; tries < 3; tries++) {
         const save = cloud ? mergeSaves(saveOf(this.store), cloud, this.cost) : saveOf(this.store);
-        applySave(save, this.store);
+        if (applySave(save, this.store) && switched) this.joined = true;
         if (same(save, this.sent) || same(save, cloud)) { this.sent = save; this.at = Date.now(); this.state = 'ok'; return true; }
         const { status, data } = await this.call({ code, save, rev: this.rev });
         if (status === 200) { this.rev = data.rev; this.sent = save; this.at = Date.now(); this.state = 'ok'; return true; }
@@ -145,7 +161,7 @@ export class CloudSave {
         cloud = data.save; this.rev = data.rev;   // another device backed up first: take its progress too
       }
       throw new Error('stale');
-    } catch (e) { this.state = e.message === 'away' ? 'away' : 'offline'; return false; }
+    } catch (e) { this.state = { away: 'away', later: 'idle' }[e.message] || 'offline'; return false; }
   }
   // the page is going away: back up what changed since, without waiting (only once this page has merged the backup)
   flush() {
@@ -160,7 +176,7 @@ export class CloudSave {
     const code = cleanCode(typed);
     if (!code) throw new Error('A restore code has 16 letters and numbers');
     let got;
-    try { got = await this.call({ code }); } catch (e) { throw new Error(e.message === 'away' ? 'Restore works on jellyrun.org' : 'Can\'t reach the backup: try again online'); }
+    try { got = await this.call({ code, typed: true }); } catch (e) { throw new Error(e.message === 'away' ? 'Restore works on jellyrun.org' : 'Can\'t reach the backup: try again online'); }
     if (got.status === 429) throw new Error('Too quick: wait a moment and try again');
     if (got.status !== 200) throw new Error('Can\'t reach the backup: try again later');
     if (!got.data.save) throw new Error('No backup has that code');
@@ -172,6 +188,28 @@ export class CloudSave {
     await this.sync();
     return code;
   }
+}
+
+// At load, before the game reads its save: a browser with no restore code (a new one, or one Safari wiped)
+// asks which backup the server's cookie remembers, and joins it in, the backup's choices winning as with a
+// typed restore. True when one came back (`welcome.back`: the title says so once). Never throws; gives up
+// after `wait` ms; nothing happens where there's no Worker or no cookie.
+export const welcome = { back: false };
+export async function rememberSave(store, send = (body, signal) => fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', signal }), wait = 4000) {
+  let timer = 0;
+  try {
+    store ??= localStorage;   // (inside: reading it throws where storage is blocked)
+    if (cleanCode(store.getItem(CODE_KEY))) return false;
+    const stop = new AbortController();
+    timer = setTimeout(() => stop.abort(), wait);
+    const r = await send({ remembered: true }, stop.signal);
+    if (r.status !== 200 || !(r.headers.get('content-type') || '').includes('json')) return false;
+    const data = await r.json(), code = cleanCode(data?.code);
+    if (!code || !data.save || typeof data.save !== 'object') return false;
+    applySave(mergeSaves(data.save, saveOf(store)), store);
+    store.setItem(CODE_KEY, code);
+    return (welcome.back = true);
+  } catch { return false; } finally { clearTimeout(timer); }
 }
 
 // ask the browser not to clear this site's storage when space runs low (Safari's 7-day rule doesn't apply
