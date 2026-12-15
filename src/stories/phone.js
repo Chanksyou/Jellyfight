@@ -504,9 +504,9 @@ phone('loading-bar-creeps-and-never-goes-back', {
     bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)';   // (the real load left it full)
     at(0.3, 0.6, 600);
     const started = scale(), creeping = bar.style.transition.includes('600s') && started >= 0.3 && started < 0.6;
-    at(0.1, 0.5, 600);
-    const kept = scale() >= started - 0.001;
-    const parked = parseFloat(bar.style.transform.slice(7)) <= 0.5;
+    at(0.7, 0.5, 600);   // the step ended past the creep mark: the bar stays there, never eases back
+    const kept = scale() >= 0.7 - 0.001;
+    const parked = parseFloat(bar.style.transform.slice(7)) === 0.7;
     loading.classList.add('gone');
     const oneTitle = getComputedStyle(loading.querySelector('h1')).visibility === 'hidden';
     loading.classList.remove('gone'); loading.hidden = true;

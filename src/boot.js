@@ -107,7 +107,7 @@ window.JF_LOAD = {
       bar.style.transform = `scaleX(${Math.max(f, now)})`;
       void bar.offsetWidth;
       bar.style.transition = `transform ${secs}s cubic-bezier(.2, .6, .4, 1)`;
-      bar.style.transform = `scaleX(${to})`;
+      bar.style.transform = `scaleX(${Math.max(to, f, now)})`;   // (never back down: a step that ends past its creep mark just stays)
     } else { bar.style.transition = ''; bar.style.transform = `scaleX(${f})`; }
     if (text && said.textContent !== text) { said.textContent = text; this.steps.push([text, f, performance.now()]); }
     else if (this.steps.length) this.steps.at(-1)[1] = f;
