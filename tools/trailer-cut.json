@@ -1,0 +1,351 @@
+{
+ "bpm": 128,
+ "clips": "/mnt/project-files/trailer/clips",
+ "music": "/mnt/project-files/trailer/music/trailer-60s.mp3",
+ "out": "/mnt/project-files/trailer/cut",
+ "credit": "Music: soundza.com (AI-generated)",
+ "outputs": {
+  "main": {
+   "size": [
+    1920,
+    1080
+   ],
+   "wide": true,
+   "bars": 32,
+   "musicBar": 1,
+   "thumb": 1.5,
+   "shots": [
+    {
+     "bar": 1,
+     "bars": 2,
+     "scene": "cold-open",
+     "text": [
+      {
+       "t": "You are 9 cm tall.",
+       "beat": 2,
+       "style": "lower"
+      }
+     ]
+    },
+    {
+     "bar": 3,
+     "bars": 2,
+     "scene": "living-room-swim",
+     "clock": "12:00 AM",
+     "text": [
+      {
+       "t": "Survive until sunrise.",
+       "beat": 4,
+       "style": "lower"
+      }
+     ]
+    },
+    {
+     "bar": 5,
+     "bars": 2,
+     "scene": "first-fight",
+     "hud": true
+    },
+    {
+     "bar": 7,
+     "bars": 1,
+     "scene": "vent-treasure",
+     "text": "121 Treasures"
+    },
+    {
+     "bar": 8,
+     "bars": 1,
+     "scene": "slot-spin",
+     "hud": true
+    },
+    {
+     "bar": 9,
+     "bars": 2,
+     "scene": "stacked-wave",
+     "text": "Stack upgrades.",
+     "hud": true
+    },
+    {
+     "bar": 11.0,
+     "bars": 0.5,
+     "scene": "type-fire",
+     "text": [
+      {
+       "t": "11 jellies",
+       "beats": 16,
+       "style": "lower"
+      }
+     ]
+    },
+    {
+     "bar": 11.5,
+     "bars": 0.5,
+     "scene": "type-lightning"
+    },
+    {
+     "bar": 12.0,
+     "bars": 0.5,
+     "scene": "type-ice"
+    },
+    {
+     "bar": 12.5,
+     "bars": 0.5,
+     "scene": "type-poison"
+    },
+    {
+     "bar": 13.0,
+     "bars": 0.5,
+     "scene": "type-wind"
+    },
+    {
+     "bar": 13.5,
+     "bars": 0.5,
+     "scene": "type-glitter"
+    },
+    {
+     "bar": 14.0,
+     "bars": 0.5,
+     "scene": "type-prism"
+    },
+    {
+     "bar": 14.5,
+     "bars": 0.5,
+     "scene": "type-tentacle"
+    },
+    {
+     "bar": 15,
+     "bars": 1,
+     "scene": "elite-kettle",
+     "text": [
+      {
+       "t": "The whole apartment fights back.",
+       "beats": 16,
+       "style": "lower"
+      }
+     ]
+    },
+    {
+     "bar": 16,
+     "bars": 1,
+     "scene": "elite-controller"
+    },
+    {
+     "bar": 17,
+     "bars": 1,
+     "scene": "elite-mug"
+    },
+    {
+     "bar": 18,
+     "bars": 1,
+     "scene": "elite-bowl"
+    },
+    {
+     "bar": 19,
+     "bars": 2,
+     "scene": "quilt-fin",
+     "clock": "4:00 AM"
+    },
+    {
+     "bar": 21,
+     "bars": 2,
+     "scene": "quilt-fin",
+     "in": 3.75
+    },
+    {
+     "bar": 23,
+     "bars": 2,
+     "scene": "duck-ride"
+    },
+    {
+     "bar": 25,
+     "bars": 2,
+     "scene": "vacuum-suction"
+    },
+    {
+     "bar": 27,
+     "bars": 1,
+     "scene": "stage-lasers",
+     "clock": "6:00 AM"
+    },
+    {
+     "bar": 28,
+     "bars": 0.25,
+     "scene": "quilt-fin",
+     "in": 4.5
+    },
+    {
+     "bar": 28.25,
+     "bars": 0.25,
+     "scene": "duck-ride",
+     "in": 1.0
+    },
+    {
+     "bar": 28.5,
+     "bars": 0.25,
+     "scene": "vacuum-suction",
+     "in": 1.0
+    },
+    {
+     "bar": 28.75,
+     "bars": 0.25,
+     "scene": "stage-lasers",
+     "in": 1.0,
+     "flash": true
+    },
+    {
+     "bar": 29,
+     "bars": 3,
+     "scene": "title-jelly",
+     "text": [
+      {
+       "t": "JELLY RUN",
+       "style": "title",
+       "beats": 12
+      },
+      {
+       "t": "Play free in your browser. No download.",
+       "style": "sub",
+       "beat": 4,
+       "y": 0.55
+      },
+      {
+       "t": "jellyrun.org",
+       "style": "sub",
+       "beat": 8,
+       "y": 0.64
+      }
+     ]
+    },
+    {
+     "bar": 32,
+     "bars": 1,
+     "scene": "button",
+     "text": [
+      {
+       "t": "jellyrun.org",
+       "style": "sub",
+       "y": 0.64
+      }
+     ]
+    }
+   ]
+  },
+  "vertical": {
+   "size": [
+    1080,
+    1920
+   ],
+   "wide": false,
+   "bars": 12,
+   "musicBar": 11,
+   "maxrate": "4.5M",
+   "maxMB": 15,
+   "shots": [
+    {
+     "bar": 1,
+     "bars": 2,
+     "scene": "cold-open",
+     "text": [
+      {
+       "t": "You are 9 cm tall.",
+       "beat": 2,
+       "style": "lower"
+      }
+     ]
+    },
+    {
+     "bar": 3.0,
+     "bars": 0.5,
+     "scene": "type-fire"
+    },
+    {
+     "bar": 3.5,
+     "bars": 0.5,
+     "scene": "type-ice"
+    },
+    {
+     "bar": 4.0,
+     "bars": 0.5,
+     "scene": "type-poison"
+    },
+    {
+     "bar": 4.5,
+     "bars": 0.5,
+     "scene": "type-prism"
+    },
+    {
+     "bar": 5,
+     "bars": 1,
+     "scene": "quilt-fin",
+     "in": 3.75
+    },
+    {
+     "bar": 6,
+     "bars": 1,
+     "scene": "duck-ride"
+    },
+    {
+     "bar": 7,
+     "bars": 1,
+     "scene": "vacuum-suction"
+    },
+    {
+     "bar": 8,
+     "bars": 1,
+     "scene": "stage-lasers"
+    },
+    {
+     "bar": 9,
+     "bars": 4,
+     "scene": "title-jelly",
+     "text": [
+      {
+       "t": "JELLY RUN",
+       "style": "title",
+       "beats": 12
+      },
+      {
+       "t": "Play free in your browser. No download.",
+       "style": "sub",
+       "beat": 4
+      },
+      {
+       "t": "jellyrun.org",
+       "style": "sub",
+       "beat": 8,
+       "y": 0.64
+      }
+     ]
+    }
+   ]
+  },
+  "loop": {
+   "size": [
+    1920,
+    1080
+   ],
+   "wide": true,
+   "bars": 3,
+   "musicBar": 29,
+   "shots": [
+    {
+     "bar": 1,
+     "bars": 2,
+     "scene": "cold-open"
+    },
+    {
+     "bar": 3,
+     "bars": 1,
+     "scene": "title-jelly",
+     "text": [
+      {
+       "t": "JELLY RUN",
+       "style": "title",
+       "beats": 4
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
