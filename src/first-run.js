@@ -4,7 +4,7 @@
 //
 //   - the run opens with one tip about how it's played: attacks are automatic, XP, the boss
 //   - the first hit shows one plain line about the Health bar, once
-//   - stops: a few times (move, XP, jump, Treasure) the game freezes, dims, lights one thing and says one line, once per
+//   - stops: a few times (move, XP, jump, Treasure, map) the game freezes, dims, lights one thing and says one line, once per
 //     device (TAUGHT_KEY); at least STOP_GAP played seconds apart, and after any pick (teach-card.js is the card)
 //   - the first Treasure spin and the first level-up spin each say what the reels are rolling, once
 //   - the minimap stays hidden until the first Treasure appears in the room, then stays
@@ -25,13 +25,13 @@ const MOVE_AT = 5;                              // the move stop comes once the 
 const JUMP_AT = 12;                             // the jump stop: this far in, once the Treasure stop has been closed (or by JUMP_LATE)
 const JUMP_LATE = 40;
 
-// The stops (one card each), in the order a first run meets them. `lit` is what the card lights; text(touch) its line.
+// The stops (one card each), in the order a first run meets them; text(touch, stay) is its line (stay: a Treasure's seconds).
 export const STOPS = {
   move: { text: (touch) => touch ? "That's you. Drag on the left to swim, on the right to look around." : "That's you. Swim with W\u00a0A\u00a0S\u00a0D and look with the mouse." },
   xp: { text: () => 'Bugs drop XP. Swim over it to fill this bar and level up.' },
   treasure: { text: () => 'A Treasure. Touch it to choose 1 of 3. Each one changes your run.' },
   jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
-  map: { text: () => 'Gold on the map is a Treasure. You have 22 s. Red diamonds are Elites: beat one for a rarer Treasure and XP.' },
+  map: { text: (touch, stay) => `Gold on the map is a Treasure. You have ${stay} s. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
 };
 const readTaught = () => { try { return new Set((localStorage.getItem(TAUGHT_KEY) || '').split(',').filter(Boolean)); } catch { return new Set(); } };
 
@@ -83,14 +83,14 @@ export class FirstRun {
   }
 
   // the line for stop `id`, if it is due at run time t: a first run, not taught or skipped, STOP_GAP after the last stop or pick
-  stop(id, t, touch = false) {
+  stop(id, t, touch = false, stay = 22) {
     if (!this.active || this.skipped || this.taught.has(id) || t - this.lastClosed < STOP_GAP) return null;
     if (id === 'move' && t < MOVE_AT) return null;
     if (id === 'jump') {
       if (this.jumpDone) { this.taught.add('jump'); return null; }
       if (t < JUMP_AT || !(this.taught.has('treasure') || t >= JUMP_LATE)) return null;
     }
-    return STOPS[id].text(touch);
+    return STOPS[id].text(touch, stay);
   }
 
   // the card for `id` closed at run time t after `seconds`; skip: Skip tips (it ends the rest of them too)

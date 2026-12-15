@@ -657,6 +657,9 @@ const scoreFacts = (f) => !f || typeof f !== 'object' ? null : {
 // Balance facts: [kind, seconds, [offered ids], picked id], [seconds, [stat-rarity shown], stat-rarity picked]
 const offers = (list) => (Array.isArray(list) ? list : []).slice(0, 48).filter((o) => Array.isArray(o) && Array.isArray(o[2]))
   .map((o) => [pick(o[0], ['chest', 'legendary', 'upgrade']) || 'chest', num(o[1], 0, 100000, 1) ?? 0, o[2].slice(0, 6).map(word).filter(Boolean), word(o[3])]);
+// a first run's stop cards shown (src/first-run.js): [id, seconds the card was up, 1 if Skip tips closed it]
+const stopsOf = (list) => (Array.isArray(list) ? list : []).slice(0, 8).filter((x) => Array.isArray(x) && word(x[0]))
+  .map((x) => [word(x[0]), num(x[1], 0, 3600, 1) ?? 0, x[2] ? 1 : 0]);
 const cardPicks = (list) => (Array.isArray(list) ? list : []).slice(0, 48).filter((c) => Array.isArray(c) && Array.isArray(c[1]))
   .map((c) => [num(c[0], 0, 100000, 1) ?? 0, c[1].slice(0, 6).map(word).filter(Boolean), word(c[2]), int(c[3], 0, 9)]);   // [time, shown, picked, rerolls spent]
 // a Deep End run's { depth, pressures: { id: rank } }: known-shaped words and small whole numbers only (checkRun judges them)
@@ -673,6 +676,7 @@ const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) 
   jelly: jellyOf(d.jelly), upgrades: wordList(d.upgrades), elitesBeaten: int(d.elitesBeaten, 0, 1000), elites: events(d.elites, 32),
   treasuresObtained: int(d.treasuresObtained, 0, 10000), pickups: events(d.pickups, 128, true),
   ...omitNull({ score: scoreFacts(d.score) }),
+  ...omitNull({ stops: stopsOf(d.stops).length ? stopsOf(d.stops) : null }),
   offers: offers(d.offers), cards: cardPicks(d.cards), dealt: JSON.parse(amounts(d.dealt)), ...omitNull({ healed: d.healed ? JSON.parse(amounts(d.healed)) : null, overheal: d.overheal ? JSON.parse(amounts(d.overheal)) : null, prevented: d.prevented ? JSON.parse(amounts(d.prevented)) : null, shieldRefilled: d.shieldRefilled == null ? null : num(d.shieldRefilled, 0, 1e6, 1) }), ...omitNull({ bossDoor: d.bossDoor ? JSON.parse(amounts(d.bossDoor)) : null }),
   killedBy: outcome === 'died' && d.killedBy && typeof d.killedBy === 'object'
     ? { unit: word(d.killedBy.unit) || 'unknown', source: word(d.killedBy.source) || 'other' } : null,
