@@ -30,10 +30,14 @@ body.calm .teach-ring i { animation: none; opacity: 0; }
 .teach-line { display: block; }
 .teach-line + .teach-line { margin-top: var(--ui-space-2); }
 .teach-skip[hidden] { display: none; }
+.teach-card.beside { translate: none; }
+.teach-card.beside.top { top: max(var(--ui-space-4), env(safe-area-inset-top)); }
 .teach-card.long { width: min(var(--teach-long-width, 520px), calc(100vw - 32px)); }
 .teach-card.long .teach-text { font: 500 var(--ui-size-body)/1.4 var(--ui-font-text); text-align: left; text-wrap: pretty; }
 `;
 
+// the box the card sits beside, when the spec asks (the first lit selector's)
+const spec_first = (spec) => spec?.beside && document.querySelector(spec.lit?.find((l) => l.sel)?.sel)?.getBoundingClientRect();
 const pad = (r, n) => ({ x: r.left - n, y: r.top - n, w: r.width + n * 2, h: r.height + n * 2 });
 
 export class TeachCard {
@@ -43,7 +47,7 @@ export class TeachCard {
     this.el = document.createElement('div');
     this.el.className = 'teach';
     this.el.hidden = true;
-    this.el.style.zIndex = z;   // (the type pick screen, 15, sets it above itself)
+    this.el.style.zIndex = this.z0 = z;   // (the type pick screen, 15, sets it above itself)
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-modal', 'true');
     this.el.innerHTML = `<style>${CSS}</style><svg class="teach-dim" aria-hidden="true"><path/></svg><div class="teach-rings"></div>
@@ -75,9 +79,10 @@ export class TeachCard {
   get open() { return !this.el.hidden; }
   get armed() { return this.open && this.t >= LOOK.num('teach-guard', 0.7); }
 
-  // spec: { id, text (a line, or a list of them), lit: [{ sel, round } | { at: Vector3 }], touch, noSkip (no Skip tips button), onClose({ seconds, skip }) }
+  // spec: { id, text (a line, or a list of them), lit: [{ sel, round } | { at: Vector3 }], touch, noSkip (no Skip tips button), z (over the default), beside (the card sits right of the first lit box instead of over it: the Spin's Luck panel), onClose({ seconds, skip }) }
   show(spec) {
     this.spec = spec; this.t = 0; this.down = null;
+    this.el.style.zIndex = spec.z ?? this.z0;   // (a spin explainer sits above the modal)
     const lines = [].concat(spec.text);
     this.card.querySelector('.teach-text').innerHTML = lines.map((l) => `<span class="teach-line">${esc(l)}</span>`).join('');
     this.card.classList.toggle('long', lines.length > 1);   // an explainer: smaller type, wider card, a gap between its lines
@@ -134,6 +139,9 @@ export class TeachCard {
     }
     this.path.setAttribute('d', d);
     const low = lowest > H * 0.5;   // something lit sits in the lower half: the card goes on top, out of its way
+    const first = spec_first(this.spec);
+    this.card.classList.toggle('beside', !!first);
+    this.card.style.cssText = first ? `left: ${first.right + 14}px; width: ${Math.min(520, W - first.right - 28)}px;` : '';
     this.card.classList.toggle('top', low);
     this.card.classList.toggle('bottom', !low);
   }
