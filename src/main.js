@@ -1163,6 +1163,8 @@ const GAME = {
     updateMusic(dt);
     updateAmbience(dt);
     countTick(dt);
+    teach.tick(dt);          // a first run's stop card counts its guard on it (the pick screen's own explainer too)
+    picker.intro.tick(dt);
     if (picker.isOpen) return;   // the pick screen covers the whole game and renders its own preview
     systems.traversal.update(dt, { pixelRatio: renderer.getPixelRatio(), low: gfx.quality === 'low', calm: juice.calm });
     systems.fx.update(dt);
@@ -1172,7 +1174,6 @@ const GAME = {
     if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt))) systems.gameplay.update(dt);
     menus.tick(dt);          // the pick screen's outro runs on this clock
-    teach.tick(dt);          // a first run's stop card counts its guard on it
     menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {
       if (dendi) startBossScene(run.boss); else run.boss.die();   // a stage with no cat: it just dies

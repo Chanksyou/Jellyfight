@@ -27,17 +27,23 @@ body.calm .teach-ring i { animation: none; opacity: 0; }
 .teach-go { margin: 0; font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink-dim); opacity: 0; transition: opacity var(--ui-mid) linear; }
 .teach-go.ready { opacity: 1; }
 .teach-skip { min-height: var(--ui-target); }
+.teach-line { display: block; }
+.teach-line + .teach-line { margin-top: var(--ui-space-2); }
+.teach-skip[hidden] { display: none; }
+.teach-card.long { width: min(var(--teach-long-width, 520px), calc(100vw - 32px)); }
+.teach-card.long .teach-text { font: 500 var(--ui-size-body)/1.4 var(--ui-font-text); text-align: left; text-wrap: pretty; }
 `;
 
 const pad = (r, n) => ({ x: r.left - n, y: r.top - n, w: r.width + n * 2, h: r.height + n * 2 });
 
 export class TeachCard {
   // camera: projects a room point (a THREE.Vector3) to the screen; parent: where the card is added
-  constructor({ camera, parent = document.body }) {
+  constructor({ camera, parent = document.body, z = 9 }) {
     this.camera = camera;
     this.el = document.createElement('div');
     this.el.className = 'teach';
     this.el.hidden = true;
+    this.el.style.zIndex = z;   // (the type pick screen, 15, sets it above itself)
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-modal', 'true');
     this.el.innerHTML = `<style>${CSS}</style><svg class="teach-dim" aria-hidden="true"><path/></svg><div class="teach-rings"></div>
@@ -69,10 +75,13 @@ export class TeachCard {
   get open() { return !this.el.hidden; }
   get armed() { return this.open && this.t >= LOOK.num('teach-guard', 0.7); }
 
-  // spec: { id, text, lit: [{ sel, round } | { at: Vector3 }], touch, onClose({ seconds, skip }) }
+  // spec: { id, text (a line, or a list of them), lit: [{ sel, round } | { at: Vector3 }], touch, noSkip (no Skip tips button), onClose({ seconds, skip }) }
   show(spec) {
     this.spec = spec; this.t = 0; this.down = null;
-    this.card.querySelector('.teach-text').innerHTML = esc(spec.text);
+    const lines = [].concat(spec.text);
+    this.card.querySelector('.teach-text').innerHTML = lines.map((l) => `<span class="teach-line">${esc(l)}</span>`).join('');
+    this.card.classList.toggle('long', lines.length > 1);   // an explainer: smaller type, wider card, a gap between its lines
+    this.card.querySelector('.teach-skip').hidden = !!spec.noSkip;
     this.go.textContent = spec.touch ? 'Tap to continue' : 'Click or press a key';
     this.go.classList.remove('ready');
     this.el.hidden = false;

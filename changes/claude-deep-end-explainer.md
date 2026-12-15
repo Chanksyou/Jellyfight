@@ -1,0 +1,1 @@
+the first time a Deep End chip shows on a device, the type pick screen dims round it with four short lines: what the Deep End is, what you choose, what it pays (score and Pearls per Depth, first-clear Pearls) and the Trident Depths.

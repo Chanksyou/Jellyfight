@@ -9,6 +9,7 @@ import { DEPTH_KEY, DEPTH_SET_KEY, bestTrident, chosenSet, choose, cleanSet, dee
 import { BEST_KEY } from '../leaderboard.js';
 import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
+import { DEEP_INTRO_KEY } from '../deep-end.js';
 import { EASY_KEY } from '../easy.js';
 import { G, STORIES, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
 import { typeLock } from '../jelly-types.js';
@@ -377,6 +378,31 @@ function onPick(open, set, fn, { jelly = 'normal', player = {} } = {}) {
   } finally { picker.deep.close(); picker.close(); back(); }
 }
 const key = (code, k = code) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true }));
+
+story('depth/first-unlock-explainer', {
+  about: 'The first time a Deep End chip shows on this device, the pick screen dims round it with four lines (what it is, Pressures, the 5% score and Pearls per Depth up to Depth 20 with 10 Pearls per newly cleared Depth, the Trident Depths from content). A press after its 0.7 s guard closes it, it is saved for good and never opens again; a type with no Deep End never shows it.',
+  setup() {},
+  play() {
+    localStorage.removeItem(DEEP_INTRO_KEY);
+    try {
+      const none = onPick({}, {}, (p) => { p.deepIntro(); return p.intro.open; });
+      const T = CONTENT.tridents;
+      return onPick({ normal: 0 }, {}, (p) => {
+        p.deepIntro();
+        const open = p.intro.open, text = p.intro.card.textContent, holes = (p.intro.path.getAttribute('d').match(/M/g) || []).length - 1, noSkip = p.intro.card.querySelector('.teach-skip').hidden;
+        const press = () => { for (const type of ['pointerdown', 'pointerup']) p.intro.el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 4, pointerType: 'touch' })); };
+        press();                                              // inside the guard: ignored
+        const guarded = p.intro.open;
+        p.intro.tick(1); press();
+        const closed = !p.intro.open, saved = localStorage.getItem(DEEP_INTRO_KEY) === '1';
+        p.deepIntro();
+        const again = p.intro.open;
+        const facts = text.includes('5% to your score and Pearls') && text.includes('Depth 20') && text.includes('10 Pearls') && text.includes(`Depth ${T.bronze}, ${T.silver} and ${T.gold}`);
+        return ok(!none && open && holes === 1 && noSkip && facts && guarded && closed && saved && !again, { none, open, holes, noSkip, facts, guarded, closed, saved, again, text });
+      });
+    } finally { localStorage.removeItem(DEEP_INTRO_KEY); G().picker.intro.close(); }
+  },
+});
 
 story('depth/locked-type-shows-nothing', {
   about: 'On the pick screen a type that has not won the whole game shows no Depth chip and Play says just "Play"; a locked type shows none even with a Deep End record.',
