@@ -5,7 +5,7 @@ import { requirement, unlocked, requirementText, feats, price, bank, buy, starte
 import { icon } from './icons.js';
 import { portraitCard, sendPicture } from './share-card.js';
 import { sfx } from './sfx.js';
-import { starters, signatures, atlas, atlasRows, palettes, collections } from './wardrobe.js';
+import { starters, signatures, atlas, atlasRows, palettes } from './wardrobe.js';
 
 const gestures = {
   chill:'Drifts gently', curious:'Leans in to investigate', sleepy:'Nods off',
@@ -248,11 +248,7 @@ export class Creator {
           return `<div>${a?button('load',this.thumbnail(i,a)+esc(a.name),attr):''}${button('store',a?(this.replace===i?'Confirm replace':'Replace'):'Save here',attr)}</div>`;
         }).join('')}</div>
         <h3>Personality</h3><p>Tap a mood to preview its title pose. All moods play the same.</p>
-        <div class="filters">${MOODS.map(v=>`<button data-k="mood" data-v="${v}" aria-pressed="${L.mood===v}">${title(v)}</button>`).join('')}</div>
-        <h3>Apartment collections</h3>${Object.entries(collections).map(([n,ids])=>{
-          const items=ids.map(id=>Object.entries(OPTIONS).find(([,list])=>list.some(x=>x[0]===id))).filter(Boolean);
-          return `<details><summary>${n} · ${items.filter(([k],i)=>unlocked(k,ids[i],F,B.bought)).length}/${ids.length}</summary><div class="chips">${items.map(([k,list],i)=>tile(k,...list.find(x=>x[0]===ids[i]))).join('')}</div></details>`;
-        }).join('')}`;
+        <div class="filters">${MOODS.map(v=>`<button data-k="mood" data-v="${v}" aria-pressed="${L.mood===v}">${title(v)}</button>`).join('')}</div>`;
     } else if (tab === 'Body') html = section('body') + `<p class="blurb">${SPECIES[L.body].blurb}</p><p>Species changes your look. Choose your abilities when you play.</p>` + section('arms') + section('tentacles');
     else if (tab === 'Colors') html = `<h3>Palettes ${button('invert','Swap colors')}${button('lock',this.locks.has('color')?'Pinned':'Pin','data-key="color"')}</h3>
       <div class="palettes">${palettes.map(([name,a,b],i)=>button('palette',`<i style="background:linear-gradient(115deg,${a} 50%,${b} 50%)"></i>${name}`,`data-i="${i}" aria-pressed="${a===L.color&&b===L.accent}"`)).join('')}</div>`
@@ -270,7 +266,7 @@ export class Creator {
     }
     const expanded = [...this.body.querySelectorAll('details')].map(d=>d.open);
     const sections = {
-      Looks:[...(gift ? ['Gift'] : []),'Starters','Sets','Saved','Mood','Groups'],
+      Looks:[...(gift ? ['Gift'] : []),'Starters','Sets','Saved','Mood'],
       Body:['Species','Arms','Tentacles'], Face:['Eyes','Mouth','Eye color'], Colors:['Palettes','Pattern','Prints','Finish','Bell','Arms'] };
     const links = sections[tab];
     const jumps = links ? '<div class="jump">'+links.map((n,i)=>button('jump',n,'data-i="'+i+'"')).join('')+'</div>' : '';

@@ -218,7 +218,7 @@ story('look/wardrobe-draft-and-gift', {
       tab('Face'); tap('[data-v=angry]'); act('undo');
       info.undo = avatar().eyes!=='angry'; act('redo'); info.redo = avatar().eyes==='angry';
       tab('Looks'); act('load'); info.slot=avatar().eyes==='big' && avatar().name==='Jellina';
-      tap('[data-v=headset]'); act('track'); tap('[data-v=sassy]');
+      tab('Hats'); tap('[data-v=headset]'); act('track'); tab('Looks'); tap('[data-v=sassy]');
       info.safe=avatar().top==='sprout' && avatar().mood==='sassy' && localStorage.getItem(GOAL)==='top:headset';
       act('view'); act('view'); act('cancel');
       info.cancel = JSON.stringify(avatar())===original && bank().bought.includes('gift:top:paperboat');
