@@ -244,10 +244,6 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-book-grid .ui-tile.tint:disabled .ui-icon { color: var(--c); opacity: .5; }
 .jf-book-grid .ui-tile.locked { border-style: dashed; color: var(--ui-ink-dim); }
 .jf-book-grid .ui-tile.locked .ic { color: var(--c); font-weight: 800; }   /* a locked jelly type: a "?" in its colour */
-/* the Deep End's board (run.showTabs deep): the Deep End sheet's deepest water, so it is plainly another place than the Depth 0 board */
-.jf-board.jf-deep { background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--depth-mid) 85%, transparent), color-mix(in srgb, var(--depth-abyss) 96%, transparent) 70%), var(--depth-abyss);
-  border-image: url("./assets/ui/panel-glass.webp") 46 / 16px stretch; }   /* the glass frame without its fill, so the water shows */
-.jf-board.jf-deep .ui-header h2 { text-shadow: 0 0 18px color-mix(in srgb, var(--ui-mint) 40%, transparent); }
 .jf-stats .jf-depth { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; font-size: .62em; color: var(--ui-ink-dim); vertical-align: middle; }
 .jf-stats .jf-depth .de-tri { width: 1.5em; height: 1.5em; }
 /* Trophies' Tridents (tridents): one deep-water card per jelly type, its three Tridents (outline until earned) and its best Depth */
