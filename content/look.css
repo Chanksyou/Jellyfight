@@ -2175,6 +2175,10 @@ body.calm #g-over *, body.calm #g-over { animation: none !important; transition:
 @media (pointer: coarse) and (max-height: 440px) and (min-aspect-ratio: 1/1) {
   :root { --pick-scale: 1.15; --pick-text-scale: 1.05; --pick-card-min: 50dvh; }
 }
+/* the shortest phones (375 tall, iPhone 13 mini): the main-branch sizes, since a long Attack upgrade description already fills the height and Skip must stay on screen */
+@media (pointer: coarse) and (max-height: 380px) and (min-aspect-ratio: 1/1) {
+  :root { --pick-scale: 1; --pick-text-scale: 1; --pick-card-min: 0px; }
+}
 /* a phone held sideways: everything on the left, tight, no scrolling */
 @media (max-height: 620px) and (min-aspect-ratio: 1/1) {
   #g-over:is(.menu-home, .menu-launching) > .menu-col { padding-block: var(--ui-space-2); margin-left: max(0px, calc(6% - 14px)); width: calc(50% + 28px); gap: var(--ui-space-2); }
