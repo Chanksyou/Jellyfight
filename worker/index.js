@@ -5,8 +5,7 @@
 //   GET  /api/scores?tab=champions|all|<jelly>&me=<id>   this season's board (`board`): { season, tab, top: [...], mine: {..., place} | null }
 //                              champions: the best row of each jelly type (mine null); all: each player's best row of any
 //                              type, top 10; a jelly type: that type's top 10. No tab = all. Ties: the earlier run first
-//   GET  /api/scores?board=deep&tab=…        the Deep End's board (`deep_board`, docs/heat-pact/design.md §5): the same tabs and
-//                              rows, each with the run's depth; runs at Depth 0 never go there, Deep runs never go on `board`
+//                              (the same list holds Deep End runs, kept in `deep_board` and read through the `all_board` view; a Deep End row carries its depth)
 //   GET  /api/scores?season=N&tab=champions|all   a past season (N below the current one), read-only: its Champions, or the top 3 of All;
 //                              any other tab reads as all; mine is null
 //   POST /api/scores           { id, run, season, name, body, look, score, level, kills, time, won, build, jelly }
@@ -29,6 +28,7 @@
 //                              page load's furthest step (src/visit.js; the visits table), only ever moving forward: { saved, why? }
 //   POST /api/perf             { build, device, bench }: the phone bench's results (src/bench.js Send), under 8 KB
 //   POST /api/cloud            { code }: a player's cloud save (src/cloud-save.js): { save | null, rev }
+//                              { remembered: true }: the one this browser's cookie remembers: { code, save, rev } or { save: null }
 //                              { code, save, rev }: back it up when rev is the one held: { saved, rev }; else 409 { why: 'stale', save, rev }
 //                              (the code is the only key: rows hold its SHA-256, never the code; the last save
 //                              replaced stays in prev; the save is never read as proof of anything)
@@ -88,6 +88,11 @@ const SCHEMA = [
     score INTEGER NOT NULL, level INTEGER, kills INTEGER, time INTEGER, won INTEGER, acts INTEGER, clean INTEGER, build TEXT, at INTEGER NOT NULL, ip TEXT,
     depth INTEGER NOT NULL, pressures TEXT, PRIMARY KEY (season, id, jelly))`,
   'CREATE INDEX IF NOT EXISTS deep_board_by_score ON deep_board (season, jelly, score DESC)',
+  // what the leaderboard reads: both tables as one, each player's best run per season and jelly type (a Deep End row carries its depth, a plain one has none)
+  `CREATE VIEW IF NOT EXISTS all_board AS SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth
+    FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY season, id, jelly ORDER BY score DESC, at ASC) AS n
+      FROM (SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, NULL AS depth FROM board
+            UNION ALL SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth FROM deep_board)) WHERE n = 1`,
   'CREATE TABLE IF NOT EXISTS cloud_saves (slot TEXT PRIMARY KEY, rev INTEGER NOT NULL, save TEXT NOT NULL, prev TEXT, player_id TEXT, at INTEGER NOT NULL)',
 ];
 let ready = null;
@@ -187,32 +192,30 @@ async function hashIp(ip, salt) {
   return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const ROW = 'id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at';
-const BOARDS = { board: ROW, deep_board: `${ROW}, depth` };   // ?board=deep reads the Deep End's (its rows carry their Depth)
-export const boardOf = (v) => (v === 'deep' ? 'deep_board' : 'board');
+const ROW = 'id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth';   // depth: a Deep End row's Depth (null for a plain one)
 const withLook = (r) => {
   if (!r) return r;
   let look = null;
   try { look = r.look ? JSON.parse(r.look) : null; } catch {}
   return { ...r, look };
 };
-const shape = r => r ? { ...withLook(r), won: !!r.won } : r;
+const shape = r => { if (!r) return r; const o = { ...withLook(r), won: !!r.won }; if (o.depth == null) delete o.depth; return o; };   // a plain row carries no depth
 
 // This season's board for one tab (see the top of this file). `best` keeps one row per `per` (player or jelly type):
 // its highest score, the earlier run on a tie. A place is how many rows beat yours, plus one.
 const TABS = ['champions', 'all'];
-const best = (per, table) => `SELECT ${BOARDS[table]} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY ${per} ORDER BY score DESC, at ASC) AS n
-  FROM ${table} WHERE season = ?) WHERE n = 1`;
+const best = (per) => `SELECT ${ROW} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY ${per} ORDER BY score DESC, at ASC) AS n
+  FROM all_board WHERE season = ?) WHERE n = 1`;
 const placed = (rows) => `SELECT r.*, (SELECT COUNT(*) FROM (${rows}) b WHERE b.score > r.score OR (b.score = r.score AND b.at < r.at)) + 1 AS place
   FROM (${rows}) r WHERE r.id = ?`;
 export const tabOf = (v) => TABS.includes(v) ? v : v ? jellyOf(v) : 'all';
 // A past season (1 to SEASON - 1) is read-only: Champions, or the top 3 of All (task: docs/agents/seasons.md)
 export const seasonOf = (v, now = SEASON) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n < now ? n : now; };
-export async function top(db, me, tab = 'all', season = SEASON, now = SEASON, table = 'board') {
+export async function top(db, me, tab = 'all', season = SEASON, now = SEASON) {
   me = me && ID.test(me) ? me : '';
   const past = season !== now;
   if (past && tab !== 'champions') tab = 'all';
-  const rows = tab === 'champions' ? best('jelly', table) : tab === 'all' ? best('id', table) : `SELECT ${BOARDS[table]} FROM ${table} WHERE season = ? AND jelly = ?`;
+  const rows = tab === 'champions' ? best('jelly') : tab === 'all' ? best('id') : `SELECT ${ROW} FROM all_board WHERE season = ? AND jelly = ?`;
   const args = tab === 'champions' || tab === 'all' ? [season] : [season, tab];
   const [list, mine] = await db.batch([
     db.prepare(`${rows} ORDER BY score DESC, at ASC LIMIT ${tab === 'champions' ? 16 : past ? 3 : 10}`).bind(...args),
@@ -326,7 +329,7 @@ async function post(request, env) {
   try { b = await request.json(); } catch { return json({ posted: false, why: 'bad' }, 400); }
   if (!ID.test(b?.id || '')) return json({ posted: false, why: 'bad' }, 400);
   if (!ID.test(b.run || '')) return json({ posted: false, why: 'unverified' }, 422);
-  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run goes on its own board
+  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run is kept in its own table; the leaderboard reads both (all_board)
   const score = int(b.score, 0, depth ? Math.round(MAX_SCORE * DEPTH_MAX_BONUS) : MAX_SCORE);
   const now = Date.now();
   const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
@@ -343,7 +346,7 @@ async function post(request, env) {
   const check = checkRun(acts, score, b.jelly, b.season ?? null, depth);
   if (check) return json({ posted: false, why: check }, check === 'pending' ? 409 : 422);
   const jelly = jellyOf(b.jelly), run = runFacts(acts);
-  const was = await db.prepare(`SELECT score FROM ${table} WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
+  const was = await db.prepare(`SELECT score FROM all_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
   const stamp = db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at')
     .bind('id:' + b.id, now, 'ip:' + ip, now);
   if (was && was.score >= score) { await stamp.run(); return json({ posted: false, why: 'lower' }); }
@@ -454,27 +457,48 @@ const cleanSave = (save) => {
   return n && n <= CLOUD_KEYS && JSON.stringify(out).length <= MAX_SAVE ? out : null;
 };
 const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
+// The browser remembers its restore code in a cookie only the server reads, so a wipe of what scripts can write
+// (Safari deletes it after 7 days without a visit; a cookie the server sets is not capped) leaves a way back:
+// a read with no code ({ remembered: true }) answers from the cookie. The cookie never moves to a different code
+// while it names one that holds a backup, unless the player chose the new one (`typed`: a code typed in Restore,
+// a Move progress code, Undo last code); a device that read with another code gets the remembered backup instead.
+const COOKIE = 'jr_cloud', COOKIE_DAYS = 400;
+const cookieCode = (request) => cleanCode((request.headers.get('cookie') || '').match(/(?:^|;\s*)jr_cloud=([^;]*)/)?.[1]);
+const remember = (res, code) => {
+  res.headers.append('set-cookie', `${COOKIE}=${code}; Max-Age=${COOKIE_DAYS * 86400}; Path=/api/cloud; HttpOnly; Secure; SameSite=Lax`);
+  return res;
+};
 async function cloud(request, env) {
   let b;
   try { b = await request.json(); } catch { return json({ why: 'bad' }, 400); }
-  const code = cleanCode(b?.code);
-  if (!code) return json({ why: 'bad' }, 400);
-  const db = env.DB, now = Date.now(), slot = await slotOf(code);
-  const held = async () => {
-    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(slot).first();
+  const kept = cookieCode(request), asked = b?.remembered === true;
+  const code = asked ? kept : cleanCode(b?.code);
+  if (!code && !asked) return json({ why: 'bad' }, 400);
+  const db = env.DB, now = Date.now();
+  const held = async (c) => {
+    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(await slotOf(c)).first();
     return { save: row ? JSON.parse(row.save) : null, rev: row?.rev || 0 };
   };
   const stamp = (key) => db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now);
-  if (!('save' in b)) {
+  // the backup the cookie remembers, when it is another code's and the player didn't choose this one
+  const other = async () => (kept && kept !== code && b.typed !== true ? (await held(kept)) : null);
+  if (asked || !('save' in b)) {
     const key = 'cloud:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
     const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
     if (recent && now - recent.at < CLOUD_READ_MS) return json({ why: 'slow' }, 429);
     await stamp(key).run();
-    return json(await held());
+    if (!code) return json({ save: null, rev: 0 });   // nothing remembered (no cookie, or cookies blocked)
+    const was = await other();
+    if (was?.save) return remember(json({ ...was, code: kept, remembered: true }), kept);
+    const got = await held(code);
+    // a code with no backup takes the cookie only from no cookie at all (a typo in Restore mustn't point it at an empty slot);
+    // a chosen code with no backup yet takes it with its first backup, below
+    return got.save || !kept ? remember(json(asked ? { ...got, code } : got), code) : json(asked ? { save: null, rev: 0 } : got);
   }
+  const slot = await slotOf(code);
   const save = cleanSave(b.save), rev = Number.isSafeInteger(b.rev) && b.rev >= 0 ? b.rev : null;
   if (!save || rev === null) return json({ why: 'bad' }, 400);
-  const current = await held();
+  const current = await held(code);
   if (current.rev !== rev) return json({ why: 'stale', ...current }, 409);   // first, so a device behind another merges at once
   const key = 'cloud:slot:' + slot;
   const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
@@ -484,9 +508,10 @@ async function cloud(request, env) {
   const wrote = await (rev === 0
     ? db.prepare('INSERT INTO cloud_saves (slot, rev, save, prev, player_id, at) VALUES (?, 1, ?, NULL, ?, ?) ON CONFLICT(slot) DO NOTHING').bind(slot, text, player, now)
     : db.prepare('UPDATE cloud_saves SET rev = rev + 1, prev = save, save = ?, player_id = ?, at = ? WHERE slot = ? AND rev = ?').bind(text, player, now, slot, rev)).run();
-  if (!changes(wrote)) return json({ why: 'stale', ...(await held()) }, 409);
+  if (!changes(wrote)) return json({ why: 'stale', ...(await held(code)) }, 409);
   await stamp(key).run();
-  return json({ saved: true, rev: rev + 1 });
+  const res = json({ saved: true, rev: rev + 1 });
+  return (await other())?.save ? res : remember(res, code);   // each backup keeps the cookie fresh
 }
 
 // A page load's visit (src/visit.js): the furthest step it reached and when. The row only moves forward: a step's time and
@@ -681,7 +706,7 @@ export default {
         if (request.method === 'POST') return await postAchievements(request, env);
         return json({ error: 'method' }, 405);
       }
-      if (request.method === 'GET') return json(await top(env.DB, url.searchParams.get('me'), tabOf(url.searchParams.get('tab')), seasonOf(url.searchParams.get('season')), SEASON, boardOf(url.searchParams.get('board'))));
+      if (request.method === 'GET') return json(await top(env.DB, url.searchParams.get('me'), tabOf(url.searchParams.get('tab')), seasonOf(url.searchParams.get('season')), SEASON));
       if (request.method === 'POST') return await post(request, env);
       return json({ error: 'method' }, 405);
     } catch (e) {

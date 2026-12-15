@@ -16,6 +16,7 @@ import { currentStage } from './stages.js';
 import { serverBuild, reloadIfStale } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
+import { rememberSave } from './cloud-save.js';
 
 // The apartment's colors and lights were authored for three.js r128 conventions
 THREE.ColorManagement.enabled = false;
@@ -121,8 +122,11 @@ const asked = serverBuild();
 // the visit row (visit.js) wants the build before main.js can say it: the server's, which is this page's unless a deploy landed mid-load
 visit.set({ from: fromTag() });
 asked.then((b) => { if (!b) return; let first = null; try { first = localStorage.getItem('jf-loaded-build') !== b ? 1 : 0; } catch {} visit.set({ build: b, first }); });
+// a browser with no restore code asks the server which backup it remembers (Safari's 7-day wipe), while the rest loads (cloud-save.js)
+const remembered = rememberSave();
 // main.js: the game, then its graphics prepared (warmUp); old code with new content reloads first
 async function startGame() {
+  await remembered;   // the save joined in before the game reads it
   loading.mark('import0');
   const game = await import('./main.js');
   if (await reloadIfStale(asked)) await new Promise(() => {});

@@ -15,6 +15,9 @@ export function progressCode(store = localStorage) {
 
 // the save a code replaced, kept as a code outside jellyrun.* so a code never carries or wipes it
 export const BACKUP_KEY = 'jf-move-backup';
+// a restore code the player chose (a code or Undo put it here): the cloud save's next read says so, so the
+// server's cookie moves to it (cloud-save.js; '*' when the save put back has no code yet)
+export const PICK_KEY = 'jf-cloud-pick';
 export const hasBackup = (store = localStorage) => !!store.getItem(BACKUP_KEY);
 // puts back the save the last code replaced (and keeps the one it replaces, so Undo undoes itself)
 export const undoProgress = (store = localStorage) => takeProgress(store.getItem(BACKUP_KEY), store);
@@ -31,5 +34,6 @@ export function takeProgress(code, store = localStorage) {
   if (old.length) store.setItem(BACKUP_KEY, progressCode(store));
   for (const k of old) store.removeItem(k);
   for (const k of keys) store.setItem(k, save[k]);
+  store.setItem(PICK_KEY, store.getItem('jellyrun.cloud') || '*');   // (cloud-save.js CODE_KEY)
   return keys.length;
 }
