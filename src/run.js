@@ -2718,7 +2718,7 @@ export class Run {
     this.phase = 'won';
     if (!this.dev) forgetRun();
     this.settleDeep();
-    if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements = awardAchievements(this.challenges, true, this.dev);
+    if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
