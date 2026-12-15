@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1055 makes Treasure and Attack upgrade descriptions read as sentences: "Every 8 s: summons a little jelly for 8 s" instead of "a little jelly for 8 s", with drops, leaves and fires where things appear (numbers unchanged).
+
 v1054 makes the Leftover Meatball look like a real one: a browned, lumpy crust with herb and onion flecks and a wavy cap of glossy sauce (looks only; it still heals and speeds you up the same).
 
 v1053 adds five early Achievements, earned mid-run: Dust Settles (beat the Vacuum), Plunged (the Clog), Bigger Boat (the Great White One), Rough Crowd (3 Elites in one run) and Pack Rat (8 Treasures in one run), each with its own print in Colors.
