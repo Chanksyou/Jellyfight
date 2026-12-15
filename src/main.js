@@ -78,7 +78,8 @@ import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { depthRecords, runPressures } from './depth.js';
 import { ticketStubs } from './encore-memory.js';
-import { FieldPerf, loadFacts } from './field-perf.js';
+import { FieldPerf, loadFacts, loadSplit, gpuName } from './field-perf.js';
+import { visit } from './visit.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH } from './touch.js';
@@ -565,6 +566,7 @@ wireFeedback(fx, targetId => {
 // The leaderboard (leaderboard.js): runs post their score when they end; the pause menu shows it
 const board = new Leaderboard();
 run.board = board;
+run.onFirstMove = () => visit.mark('move');   // the visit row's last step (visit.js)
 run.telemetryDisabled = ['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k));
 addEventListener('online', () => { void board.runLog?.flush(); });
 // the end-of-run screen's 🏠 Main menu: back to act 1's menu (a later act reloads into act 1)
@@ -612,6 +614,7 @@ function dragLook() {
 try { if (sessionStorage.getItem(DRAG_KEY) && !IS_TOUCH) { input.drag = true; document.body.classList.add('drag-look'); } } catch {}
 function play() {
   unlockAudio();
+  visit.mark('play');
   if (!IS_TOUCH && !input.drag) { lockPointer(); return; }
   overlay.hidden = true;
   mainMenu.launch();
@@ -704,10 +707,12 @@ const upright = {
   update() {
     if (this.matches === this.on) return;
     document.body.classList.toggle('upright', this.on = !this.on);
+    visit.upright(this.on);
     if (this.on) pause();
   },
 };
 document.body.classList.toggle('upright', upright.on = upright.matches);   // the title is already up
+visit.upright(upright.on);
 const turned = () => upright.update();
 screen.orientation?.addEventListener?.('change', turned);
 portrait.addEventListener('change', turned);
@@ -1475,6 +1480,7 @@ addEventListener('keydown', (e) => {
 const playBtn = overlay.querySelector('.play');
 let warming = true;   // no frames drawn meanwhile: a frame would build every program it sees at once
 async function warmUp() {
+  JF_LOAD.mark('warm0');
   playBtn.disabled = true;
   playBtn.textContent = 'Loading…';
   const mapped = enemies.nav?.build(nextTask);   // alongside the shaders building (the GPU's work leaves the CPU free)
@@ -1547,9 +1553,13 @@ async function warmUp() {
   seeThrough.forEach((m) => scene.add(m));
   shelve();
   try {
+    JF_LOAD.mark('prep0');
     await prepareGraphics((f) => JF_LOAD.step(0.65 + 0.3 * f, 'Preparing the graphics…'));
+    JF_LOAD.mark('prep1');
     await JF_LOAD.step(0.97, 'Almost ready…');
+    JF_LOAD.mark('up0');
     uploadAll(false);
+    JF_LOAD.mark('up1');
   } catch (e) {
     reportError(e, 'preparing graphics');
   }
@@ -1589,11 +1599,15 @@ async function warmUp() {
   // Warm the composer's passes (N8AO, DOF, bloom) once on the clean scene with culling & HIDDEN restored
   if (gfx.composer) {
     await JF_LOAD.step(0.99, 'Almost ready…');
+    JF_LOAD.mark('comp0');
     const mask = camera.layers.mask;
     camera.layers.enable(0);
     try { gfx.render(); } catch (e) { reportError(e, 'preparing graphics'); } finally { camera.layers.mask = mask; }
+    JF_LOAD.mark('comp1');
   }
+  JF_LOAD.mark('map0');
   await mapped;
+  JF_LOAD.mark('map1');
   playBtn.disabled = false;
   playBtn.textContent = 'Play';
   warming = false;
@@ -1757,8 +1771,13 @@ const storyParams = new URLSearchParams(location.search);
 export const ready = warmUp().then(() => {
   if (window.requestIdleCallback) requestIdleCallback(() => loadN8AO(), { timeout: 4000 }); else setTimeout(loadN8AO, 2000);   // a pick of High later then finds it here
   field.loadMs = performance.now();   // since navigation start: how long until Play worked
-  field.load = loadFacts(JF_LOAD.steps, JF_LOAD.hiddenMs, firstOfBuild(),
-    performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)));
+  const first = firstOfBuild(), gl = renderer.getContext(), made = enemies.nav?.made;
+  field.load = loadFacts(JF_LOAD.steps, JF_LOAD.hiddenMs, first,
+    performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)),
+    // where the wait went, and what the phone offers (the Safari GPU name is only "Apple GPU"); the visit row (visit.js) carries it too
+    { split: loadSplit(JF_LOAD.marks), programs: renderer.info.programs?.length ?? 0, parallel: !!gl.getExtension('KHR_parallel_shader_compile'),
+      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}) });
+  visit.set({ first, load: field.load });
   JF_LOAD.settled = true;
   // the dev 1 on 1 picker reloaded into this act to fight an elite here: set that fight up
   const then = pendingAction();

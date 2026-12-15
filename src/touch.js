@@ -99,6 +99,7 @@ export class TouchControls {
         const len = Math.max(Math.hypot(dx, dy), 1e-6);
         input.touchMove = L > 0 ? { x: (dx / len) * m, y: -(dy / len) * m } : null;
       } else if (this.look && e.pointerId === this.look.id) {
+        input.looked = true;   // a real drag (thumbs.js), unlike the hint's demo below
         input.mouseDX += (e.clientX - this.look.x) * this.lookSpeed;
         input.mouseDY += (e.clientY - this.look.y) * this.lookSpeed;
         this.look.moved += Math.abs(e.clientX - this.look.x);
