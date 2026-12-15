@@ -22,6 +22,7 @@ import { TREASURES } from '../stats.js';
 import { bus, PLAYER } from '../events.js';
 import { FieldPerf, loadFacts, loadSplit } from '../field-perf.js';
 import { Visit, visit } from '../visit.js';
+import { hook, reportError, reportDied, fatal } from '../errors.js';
 import { loadN8AO } from '../graphics.js';
 import { markMoved } from '../static-batch.js';
 import { Batcher } from '../batch.js';
@@ -107,6 +108,56 @@ story('engine/visit-moves-forward', {
     const split = loadSplit({ import0: 100, warm0: 2100, prep0: 2600, prep1: 12600, up0: 13000, up1: 13400, map0: 13500 });
     const parts = JSON.stringify(split) === JSON.stringify({ import: 2000, spawn: 500, prep: 10000, upload: 400 });
     return ok(opened && left && forward && wired && parts, { opened, left, forward, wired, parts, split, last: posts.at(-1), real: real[0] });
+  },
+});
+
+story('engine/error-posts-once-and-shows-no-panel', {
+  about: 'An error posts to the server once (a repeat is not sent again, and only the first three different ones of a page load go), carrying where it was caught, the visit and up to three stack lines, and a player sees no red panel; the panel shows only in dev mode. The browser\'s noise (a bare "Script error." with no stack, ResizeObserver notices) sends nothing, and a page that never said goodbye reports "page died". (The Worker side: tests/errors.test.mjs.)',
+  setup() {},
+  play() {
+    const posts = [], panel = () => [...document.querySelectorAll('div')].some((d) => d.textContent.includes('⚠ ')), was = hook.post;
+    hook.post = (b) => posts.push(b); hook.sent.clear();
+    try {
+      const boom = new Error('boom one'); boom.stack = 'Error: boom one\n  at a (x.js:1:1)\n  at b (x.js:2:2)\n  at c (x.js:3:3)\n  at d (x.js:4:4)';
+      reportError(boom, 'frame'); reportError(boom, 'frame');
+      const once = posts.length === 1 && posts[0].msg === 'boom one' && posts[0].where === 'frame' && posts[0].visit === visit.id && posts[0].stack.split('\n').length === 3;
+      const hidden = !panel();
+      reportError({ message: 'Script error.', error: null }, 'x'); reportError(new Error('ResizeObserver loop completed with undelivered notifications.'));
+      const noise = posts.length === 1;
+      reportError(new Error('two')); reportError(new Error('three')); reportError(new Error('four'));
+      const capped = posts.length === 3 && !posts.some((p) => p.msg === 'four');
+      reportDied('visit-aaaaaaaa');
+      const died = posts.length === 4 && posts[3].where === 'page died' && posts[3].visit === 'visit-aaaaaaaa';
+      // dev mode (the dev tools unlocked): the panel shows, and nothing is sent
+      sessionStorage.setItem('jellyrun.dev', '1');
+      reportError(new Error('dev only'));
+      const dev = panel() && posts.length === 4;
+      return ok(once && hidden && noise && capped && died && dev, { once, hidden, noise, capped, died, dev, posts: posts.length });
+    } finally {
+      sessionStorage.removeItem('jellyrun.dev'); hook.post = was; hook.sent.clear();
+      document.querySelectorAll('div').forEach((d) => { if (d.textContent.startsWith('⚠ ') || d.children[0]?.textContent === '✕') d.closest('.jf-keep')?.remove(); });
+    }
+  },
+});
+
+story('engine/loading-failure-shows-a-calm-card', {
+  about: 'When the game cannot go on (loading failed), a calm card says what happened in one line with a Reload button, and Show details opens the message and stack to screenshot; it shows no code until asked and no red panel, and shows once.',
+  setup() {},
+  play() {
+    const was = hook.post, posts = [];
+    hook.post = (b) => posts.push(b); hook.sent.clear();
+    try {
+      const e = new Error('texture missing'); e.stack = 'Error: texture missing\n  at load (apartment.js:9:9)';
+      fatal(e, 'loading'); fatal(e, 'loading');
+      const card = document.getElementById('jf-fatal'), one = document.querySelectorAll('#jf-fatal').length === 1;
+      const [reload, more] = card.querySelectorAll('button'), pre = card.querySelector('pre');
+      const calm = /couldn't finish loading/.test(card.textContent) && pre.hidden && reload.textContent === 'Reload';
+      more.click();
+      const details = !pre.hidden && /texture missing/.test(pre.textContent) && /apartment\.js/.test(pre.textContent);
+      const sent = posts.length === 1 && posts[0].where === 'loading';
+      card.remove();
+      return ok(one && calm && details && sent, { one, calm, details, sent });
+    } finally { hook.post = was; hook.sent.clear(); document.getElementById('jf-fatal')?.remove(); }
   },
 });
 

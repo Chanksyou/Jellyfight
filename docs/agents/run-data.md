@@ -238,3 +238,15 @@ FROM run_summaries WHERE act = 1 AND device = 'phone' AND build = 'vNNN' AND jso
 ```
 
 `visits` has no ceiling beyond the per-address limit (one post every 300 ms): prune old rows by hand in the D1 console if it grows.
+
+## Errors
+
+`src/errors.js` sends the first three different errors of a page load to `POST api/errors` (table `errors`: `at`, `visit` the visit id of `visits`, `build`, `device`, `ua`, `act`, `phase` loading, menu or run, `ms` since the page opened, `place` where it was caught, `message` up to 200 characters, `stack` up to three lines). A repeat is not sent again. Noise is dropped: a bare "Script error." with no stack and the browser's ResizeObserver notices. Story pages, the bench, the act 4 preview and dev tabs send nothing; per address, one post every 250 ms.
+Players see no code: the red panel shows only in dev mode (dev tools unlocked, `#debug`, or the pause menu's debug readout). When the game cannot go on (loading failed, or the same frame error 120 frames running) `fatal` shows a calm card with Reload and Show details.
+A row with `place = 'page died'` means the tab's previous page never said goodbye (no `pagehide`) while a run was kept: a phone reloading a page it dropped from memory. Best effort; `visit` is the earlier page's visit id.
+
+```sql
+SELECT build, device, place, message, COUNT(*) AS n, COUNT(DISTINCT visit) AS visits
+FROM errors WHERE at > strftime('%s','now') * 1000 - 7 * 86400000
+GROUP BY build, device, place, message ORDER BY n DESC LIMIT 30;
+```

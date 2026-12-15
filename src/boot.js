@@ -1,6 +1,6 @@
 // Sets up three.js, loads the baked apartment, then starts the game.
 import './rename.js';   // first: moves old saves to their new names before anything reads them
-import { reportError, watchCanvas } from './errors.js';
+import { reportError, reportDied, fatal, watchCanvas } from './errors.js';
 import { visit } from './visit.js';
 import { fromTag } from './source.js';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { loadSkylineAtlas } from './skyline.js';
 import { IS_TOUCH } from './touch.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
-import { currentStage } from './stages.js';
+import { currentStage, keptRun } from './stages.js';
 import { serverBuild, reloadIfStale } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
@@ -47,7 +47,7 @@ try {
     antialias: startTier === 'low', powerPreference: 'high-performance',
     reversedDepthBuffer: clipControl, logarithmicDepthBuffer: !clipControl && !IS_TOUCH,
   }));
-} catch (e) { showNoGraphics(e); await new Promise(() => {}); }
+} catch (e) { reportError(e, 'graphics'); showNoGraphics(e); await new Promise(() => {}); }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = EXPERIMENTS.tone === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
@@ -117,6 +117,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = performance.now();
   else if (hiddenAt) { loading.hiddenMs += performance.now() - hiddenAt; hiddenAt = 0; }
 });
+// A page that never said goodbye (no pagehide) while a run was kept: a phone dropping the page from memory, found on its reload
+try {
+  const before = sessionStorage.getItem('jf-alive');
+  if (before && keptRun()) reportDied(before);
+  sessionStorage.setItem('jf-alive', visit.id);
+  addEventListener('pagehide', () => { try { sessionStorage.removeItem('jf-alive'); } catch {} });
+} catch {}
 // which version the server has now, asked while the rest loads (fresh.js)
 const asked = serverBuild();
 // the visit row (visit.js) wants the build before main.js can say it: the server's, which is this page's unless a deploy landed mid-load
@@ -167,6 +174,5 @@ try {
   hideLoading();
   visit.mark('ready');
 } catch (e) {
-  reportError(e, 'loading');
-  said.textContent = 'Something went wrong while loading. Details below.';
+  fatal(e, 'loading');
 }
