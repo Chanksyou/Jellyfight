@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1034 keeps the picture its true shape when a first run goes straight from the title into play on a phone in Chrome: it no longer stays squeezed, looking tilted and zoomed out, until a pause.
+
 v1033 explains the Focus dots once, ever: the first level-up where a card has a filled dot says under its title that a card's dots fill each time you take it and the third pick counts double.
 
 v1032 holds a run's 'started' row in the run log for up to 30 s and sends the leave row the moment the page hides, so a player who leaves early is logged with how long they stayed instead of only 'started'.
