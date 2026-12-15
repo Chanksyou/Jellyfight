@@ -735,6 +735,30 @@ story('types/pick-side-card-frost', {
   },
 });
 
+story('types/pick-card-jelly-idle-motion', {
+  about: 'The jelly on a pick card is never frozen: its one shared picture bobs, the bell breathes and the tentacles sway (pose() in pick-auras/kit.js, --pick-pose-* in look.css), so the same card drawn at the same moment differs from its held pose; under Reduce effects (still) the jelly holds that pose.',
+  readback: true,
+  setup() {},
+  async play() {
+    const { picker } = G(), back = asPlayer(true), P = picker.painter;
+    let t = picker.last;
+    const tick = () => picker.tick(t += 50);
+    try {
+      pressPlay('ice');
+      stub(picker, 'live', null);
+      stub(picker, 'calm', () => false);
+      const c = picker.spotAura;
+      for (let i = 0; i < 400 && !c.classList.contains('lit'); i++) { tick(); await new Promise((r) => setTimeout(r, 50)); }
+      const lit = c.classList.contains('lit');
+      const shot = (time, still) => { P.draw(c, 'frost', picker.look(), time, '#8fd9ff', 1, still); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice(); };
+      const diff = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 24) n++; return n; };
+      const moving = shot(1.6, false), held = shot(1.6, true), again = shot(1.6, true);
+      const moves = diff(moving, held), steady = diff(held, again);
+      return ok(lit && moves > 200 && steady === 0, { lit, moves, steady });
+    } finally { back(); picker.close(); G().mainMenu.home = false; }
+  },
+});
+
 story('types/pick-side-card-gust', {
   about: 'Wind\'s card (aura="gust", pick-auras/gust.js) is painted by its shader, with no 2D drawing left: soft ribbons of air, dust and leaves round the jelly, which stays lit in the middle and dark in the corners.',
   setup() {},

@@ -2,7 +2,7 @@
 // the ones elites drop), then beat the stage's boss and evolve.
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
-import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
+import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, clockText, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
@@ -48,6 +48,7 @@ import { trident, tridentRise } from './deep-end.js';
 import { juice } from './juice.js';
 import { sfx, calm, wantPacks } from './sfx.js';
 import { fromTag } from './source.js';
+import { Thumbs } from './thumbs.js';
 import { soundOf } from './surfaces.js';
 import { bus, PLAYER } from './events.js';
 import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy.js';
@@ -443,6 +444,7 @@ export class Run {
     this.phase = 'explore';
     this.doorOpen = false;            // a two-scene act's stage door (openStageDoor)
     this.doorWarming = false;         // time's up: the door's few beats of flare before it opens (concert-dressing.js)
+    this.thumbs = new Thumbs(() => this.onFirstMove?.());   // the first minute's input (thumbs.js)
     this.t = 0; this.hurtAt = 0; this.spoutAt = -1e9; this.pawT = -1e9;
     this.hitPush = null; this.frame = 0; this.shovedAt = -1;
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
@@ -820,6 +822,7 @@ export class Run {
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began
+    this.thumbs?.step(this.t, dt, this.input);
     const P = this.player, s = this.S;
     this.crowdCue(dt);
 
@@ -2851,17 +2854,16 @@ export class Run {
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
-    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, next = dead && !hook ? nextAward() : null;   // a first run's recap points at the Attack upgrade pick instead of an unlock
+    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, goal = dead && !hook && !this.dev && trackedLook(), jelly = dead && !hook && !goal && !this.dev ? nearestLock() : null, next = dead && !hook && !jelly ? nextAward() : null;   // a tracked Wardrobe goal comes first, then a jelly type within reach (as its "?"), then the nearest cosmetic; a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
     // Keep one progress row. The first run keeps its attack hint and shows the reward beside Pearls.
-    const goal = dead && !hook && !this.dev && trackedLook();
     const freeAccessory = hook && !this.dev && hasGift();
     const pull = [
       ...(near ? [near] : []),
       ...(dead && B?.localBest && !best ? [['Your best', B.localBest.score.toLocaleString()]] : []),
       ...(hook ? [['Next run', 'Choose how your attack grows.']] : []),
-      ...(goal ? [['Wardrobe', esc(goal)]] : next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
+      ...(goal ? [['Wardrobe', esc(goal)]] : jelly ? [['Next jelly', `<span class="jf-lockq" style="color:${typeShown(jelly.id).mark}">?</span> ${jelly.goal}${jelly.left ? ` <small>· ${jelly.left} to go</small>` : ''}`]] : next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
     ];
     // Easy mode offered after a second act 1 death by a player who has never cleared it (easy.js)
     const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));
@@ -2997,7 +2999,7 @@ export class Run {
       treasures: [...this.owned].map((id) => [id, this.owned.count(id)]), evolutions: [...this.evolved],
       lost: Object.fromEntries(Object.entries(this.lost).map(([k, v]) => [k, round(v)])),
       details: { season: SEASON, from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
-        pickups: [...this.pickupLog], ...(this.firstRun.log.length ? { stops: this.firstRun.log.map((x) => [x.id, x.seconds, +x.skip]) } : {}), offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
+        pickups: [...this.pickupLog], ...(this.firstRun.log.length ? { stops: this.firstRun.log.map((x) => [x.id, x.seconds, +x.skip]) } : {}), offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, ...(this.stage.id === 1 ? { thumbs: this.thumbs?.details } : {}), killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
       bossLeft: B && !this.bossWon ? Math.round((100 * Math.max(0, B.hp)) / B.maxHp) : null,
       device: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop',
     };

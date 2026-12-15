@@ -1,6 +1,8 @@
 // Sets up three.js, loads the baked apartment, then starts the game.
 import './rename.js';   // first: moves old saves to their new names before anything reads them
-import { reportError, watchCanvas } from './errors.js';
+import { reportError, reportDied, fatal, watchCanvas } from './errors.js';
+import { visit } from './visit.js';
+import { fromTag } from './source.js';
 import * as THREE from 'three';
 import { patchLegacyFalloff, scaleLightsOnRender } from './legacy-lighting.js';
 import { loadApartment } from './apartment.js';
@@ -10,7 +12,7 @@ import { loadSkylineAtlas } from './skyline.js';
 import { IS_TOUCH } from './touch.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
-import { currentStage } from './stages.js';
+import { currentStage, keptRun } from './stages.js';
 import { serverBuild, reloadIfStale } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
@@ -45,7 +47,7 @@ try {
     antialias: startTier === 'low', powerPreference: 'high-performance',
     reversedDepthBuffer: clipControl, logarithmicDepthBuffer: !clipControl && !IS_TOUCH,
   }));
-} catch (e) { showNoGraphics(e); await new Promise(() => {}); }
+} catch (e) { reportError(e, 'graphics'); showNoGraphics(e); await new Promise(() => {}); }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = EXPERIMENTS.tone === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
@@ -96,6 +98,8 @@ function hideLoading() {
 const shown = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 100); });   // (a hidden tab draws no frames)
 window.JF_LOAD = {
   steps: [],
+  marks: {},   // named moments of the wait (ms since the page opened), for the load split (field-perf.js loadSplit)
+  mark(name) { this.marks[name] = Math.round(performance.now()); },
   hiddenMs: 0, settled: false,   // how long the page was hidden while loading (field-perf.js reports it); main.js sets `settled`
   // f: how far along the whole load is, 0 to 1
   at(f, text) {
@@ -113,13 +117,24 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = performance.now();
   else if (hiddenAt) { loading.hiddenMs += performance.now() - hiddenAt; hiddenAt = 0; }
 });
+// A page that never said goodbye (no pagehide) while a run was kept: a phone dropping the page from memory, found on its reload
+try {
+  const before = sessionStorage.getItem('jf-alive');
+  if (before && keptRun()) reportDied(before);
+  sessionStorage.setItem('jf-alive', visit.id);
+  addEventListener('pagehide', () => { try { sessionStorage.removeItem('jf-alive'); } catch {} });
+} catch {}
 // which version the server has now, asked while the rest loads (fresh.js)
 const asked = serverBuild();
+// the visit row (visit.js) wants the build before main.js can say it: the server's, which is this page's unless a deploy landed mid-load
+visit.set({ from: fromTag() });
+asked.then((b) => { if (!b) return; let first = null; try { first = localStorage.getItem('jf-loaded-build') !== b ? 1 : 0; } catch {} visit.set({ build: b, first }); });
 // a browser with no restore code asks the server which backup it remembers (Safari's 7-day wipe), while the rest loads (cloud-save.js)
 const remembered = rememberSave();
 // main.js: the game, then its graphics prepared (warmUp); old code with new content reloads first
 async function startGame() {
   await remembered;   // the save joined in before the game reads it
+  loading.mark('import0');
   const game = await import('./main.js');
   if (await reloadIfStale(asked)) await new Promise(() => {});
   await game.ready;
@@ -157,7 +172,7 @@ try {
   await startGame();
   }
   hideLoading();
+  visit.mark('ready');
 } catch (e) {
-  reportError(e, 'loading');
-  said.textContent = 'Something went wrong while loading. Details below.';
+  fatal(e, 'loading');
 }
