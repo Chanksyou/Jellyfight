@@ -34,7 +34,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -633,7 +633,7 @@ function inPlay() {
   forgetRun(); showKept();
 }
 function startRun(fresh = false) {
-  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
+  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
   if (stage.id !== 1 || !mainMenu.home) return begin();
   const k = keptRun();
   if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
@@ -851,6 +851,26 @@ const MUSIC_KEY = 'jellyrun.music', SOUND_KEY = 'jellyrun.sound';
 const savedLevel = (key) => { try { const v = localStorage.getItem(key); return v in LEVELS ? v : v === 'off' ? 'off' : 'full'; } catch { return 'full'; } };
 let music = null, musicLevel = savedLevel(MUSIC_KEY), soundLevel = savedLevel(SOUND_KEY), musicOn = musicLevel !== 'off';
 setMusicLevel(musicLevel); setSoundLevel(soundLevel);
+// Sound on silent (Settings, iPhones only): Off follows the silent switch, On plays anyway (sfx.js soundOnSilent)
+const SILENT_KEY = 'jellyrun.silent', SILENT_TOLD_KEY = 'jellyrun.silent-told';
+let silentOn = false;
+try { silentOn = localStorage.getItem(SILENT_KEY) === 'on'; } catch {}
+soundOnSilent(silentOn);
+const silentAsks = () => IS_TOUCH && canSoundOnSilent();   // a phone whose browser lets the page choose (iPhone Safari)
+// a player who may be on silent hears nothing and may never look in Settings: tell them once, at their first Play.
+// The note waits for play itself (noteSilent, each frame): the run's opening pick covers the HUD at Play, and a first run opens on its tips.
+let silentPending = false;
+function tellSilent() {
+  if (!silentAsks() || silentOn) return false;
+  try { if (localStorage.getItem(SILENT_TOLD_KEY)) return false; localStorage.setItem(SILENT_TOLD_KEY, '1'); } catch { return false; }
+  return (silentPending = true);
+}
+function noteSilent(playing) {
+  if (!silentPending || !playing) return false;
+  silentPending = false;
+  hud.toast('Phone on silent? Turn on Sound on silent in Settings.', 4000);
+  return true;
+}
 Object.assign(warnDip, { level: LOOK.num('warning-dip', 0.71), attack: LOOK.num('warning-dip-attack', 0.03), hold: LOOK.num('warning-dip-hold', 0.15), release: LOOK.num('warning-dip-release', 0.32) });
 // Browsers hold sound until the page is first clicked, tapped or typed on: that first gesture, anywhere (the title too,
 // or the page an act change reloaded into), turns sound and music on at the saved levels.
@@ -1194,19 +1214,22 @@ window.GAME = GAME;
 window.mainMenu = mainMenu;
 window.picker = picker;
 GAME.startRun = startRun;
+GAME.tellSilent = tellSilent;
+GAME.noteSilent = noteSilent;
 
 // --- Menus + keys ---------------------------------------------------------------
 // Settings: each row is a segmented choice (kit .ui-seg); syncSettings shows what is on now
 const settingsGrid = overlay.querySelector('.set-grid');
 const segRow = (label, attr, choices) => `<div class="set-row"><span class="ui-label">${label}</span><div class="ui-seg" role="group" aria-label="${label}">${choices.map(([v, text]) => `<button type="button" ${attr}="${v}" aria-pressed="false">${text}</button>`).join('')}</div></div>`;
 const LEVEL_CHOICES = [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['full', 'Full']];
-settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('Music', 'data-music', LEVEL_CHOICES)
+settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('Sound on silent', 'data-silent', [['off', 'Off'], ['on', 'On']]) + segRow('Music', 'data-music', LEVEL_CHOICES)
   + segRow('Graphics', 'data-q', CHOICES.map((q) => [q, q[0].toUpperCase() + q.slice(1)])) + (IS_TOUCH ? segRow('Frame rate', 'data-fps', FPS_CHOICES.map((f) => [f, f])) : '')
   + segRow('Camera speed', 'data-cam', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]) + segRow('Invert Y', 'data-inv', [['off', 'Off'], ['on', 'On']])
   + segRow('Text size', 'data-text', [['normal', 'Normal'], ['large', 'Large']]) + segRow('Reduce effects', 'data-calm', [['auto', 'Auto'], ['on', 'On']])
   + `<div class="set-easy">${segRow('Easy mode', 'data-easy', [['off', 'Off'], ['on', 'On']])}<p class="ui-text">From your next run: you do 2x damage, take 50% less and earn 50% fewer Pearls. No leaderboard score.</p></div>`;
 function syncSettings() {
-  const now = { sound: soundLevel, music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
+  settingsGrid.querySelector('[data-silent]').closest('.set-row').hidden = !silentAsks();
+  const now = { sound: soundLevel, silent: silentOn ? 'on' : 'off', music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
   for (const b of settingsGrid.querySelectorAll('button')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', String(now[k] === v)); }
 }
 syncSettings();
@@ -1330,6 +1353,11 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.sound) {
     unlockAudio(); soundLevel = b.dataset.sound; setSoundLevel(soundLevel);
     try { localStorage.setItem(SOUND_KEY, soundLevel); } catch {}
+    syncSettings();
+  }
+  else if (b.dataset.silent) {
+    silentOn = b.dataset.silent === 'on'; soundOnSilent(silentOn);
+    try { localStorage.setItem(SILENT_KEY, b.dataset.silent); } catch {}
     syncSettings();
   }
   else if (b.dataset.cam) { lookSpeed = b.dataset.cam; view.speed = SPEEDS[lookSpeed]; saveView(); syncSettings(); }
@@ -1856,6 +1884,7 @@ GAME.frame = (now) => {
   const playing = !covered && state.mode === 'play' && !run.paused;
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due);
+  noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
   const t0 = playing ? performance.now() : 0;
   const ms = now - lastFrame;

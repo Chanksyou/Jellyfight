@@ -392,7 +392,7 @@ const settingsSheet = {
       const r = sheet.getBoundingClientRect();
       const open = !sheet.hidden && !scrim.hidden && r.height > 0;
       const placed = phoneSized ? Math.abs(r.bottom - innerHeight) < 1 && r.width === innerWidth : Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 2 && r.width < innerWidth;
-      const rows = [...sheet.querySelectorAll('.set-row .ui-label')].map((l) => l.textContent).join();
+      const rows = [...sheet.querySelectorAll('.set-row .ui-label')].filter((l) => !l.closest('[hidden]')).map((l) => l.textContent).join();   // (Sound on silent shows only on an iPhone)
       const wanted = phoneSized ? 'Sound,Music,Graphics,Frame rate,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress' : 'Sound,Music,Graphics,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress';
       const shows = pressed('data-sound') === (wasSound ?? 'full') && pressed('data-q') === gfx.choice && pressed('data-text') === 'normal';
       sheet.querySelector('[data-sound="off"]').click();
@@ -424,6 +424,47 @@ const settingsSheet = {
     }
   },
 };
+// Sound on silent (iPhone Safari's audio session: sfx.js soundOnSilent). Neither test browser has one, so the story
+// lends the page a stand-in and takes it back.
+const soundOnSilent = {
+  about: 'On a phone whose browser lets the page choose (an iPhone), Settings shows Sound on silent: Off follows the silent switch, On plays sound anyway, and the pick is kept. The first Play says once where it is (as play starts, not under the first pick), and never to a player who already turned it on. A computer, or a browser with no choice, never shows it or says it.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu: menu, GAME } = G(), over = menu.overlay, $ = (q) => over.querySelector(q), sheet = $('.menu-settings');
+    const phoneSized = matchMedia('(pointer: coarse)').matches, session = { type: 'auto' };
+    const row = () => sheet.querySelector('[data-silent]').closest('.set-row');
+    const pressed = () => sheet.querySelector('[data-silent][aria-pressed="true"]')?.dataset.silent;
+    const open = () => { $('.menu-gear').click(); return !row().hidden; }, shut = () => sheet.querySelector('[data-act="sheet-close"]').click();
+    const toast = () => document.querySelector('#hud .toast').textContent;
+    const was = { silent: localStorage.getItem('jellyrun.silent'), told: localStorage.getItem('jellyrun.silent-told') };
+    try {
+      menu.show(); over.hidden = false; step(1);
+      localStorage.removeItem('jellyrun.silent-told');
+      const without = { row: open(), told: GAME.tellSilent() }; shut();
+      Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true });
+      const shown = open(), off = pressed() === 'off' && session.type === 'auto';
+      sheet.querySelector('[data-silent="on"]').click();
+      const on = session.type === 'playback' && pressed() === 'on' && localStorage.getItem('jellyrun.silent') === 'on';
+      const quietWhenOn = GAME.tellSilent();   // already on: nothing to tell
+      sheet.querySelector('[data-silent="off"]').click();
+      const back = session.type === 'auto' && pressed() === 'off' && localStorage.getItem('jellyrun.silent') === 'off';
+      shut();
+      const told = [GAME.tellSilent(), GAME.tellSilent()];
+      const waits = !GAME.noteSilent(false);   // a pick or menu still covers the HUD: not yet
+      const shows = [GAME.noteSilent(true), GAME.noteSilent(true)], said = toast();
+      const pass = phoneSized
+        ? !without.row && !without.told && shown && off && on && !quietWhenOn && back && told[0] && !told[1] && waits && shows[0] && !shows[1] && said.includes('Sound on silent')
+        : !without.row && !without.told && !shown && !told[0] && !told[1] && !shows[0];
+      return ok(pass, { phoneSized, without, shown, off, on, quietWhenOn, back, told, waits, shows, said });
+    } finally {
+      delete navigator.audioSession;
+      for (const [k, v] of [['jellyrun.silent', was.silent], ['jellyrun.silent-told', was.told]]) if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+      menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+};
+story('menu/sound-on-silent', soundOnSilent);
+phone('sound-on-silent', soundOnSilent);
 story('menu/settings-levels-camera-effects', {
   about: 'Settings: Sound and Music take Off, Low, Medium or Full (Full is what an old On was) and set the master and the music\'s own bus, a pick is kept, M mutes and brings back the chosen level; Camera speed scales how far a drag turns the view and Invert Y flips the tilt; Reduce effects On sets calm and Auto goes back to the device.',
   setup() { fresh({ elites: false }); },
