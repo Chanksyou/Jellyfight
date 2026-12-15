@@ -254,7 +254,7 @@ story('ui/kit-on-a-phone', kitStory(true));
 
 // --- the level-up and Treasure pick fill a phone held sideways (844x390)
 story('phone/pick-cards-fill-the-screen', {
-  about: 'On a phone held sideways the level-up cards and the Treasure cards each take over 25% of the screen\'s width and over half its height, stay inside the screen, and the Reroll button (and the Attack upgrade pick's Skip) stays on screen.',
+  about: 'On a phone held sideways the level-up cards and the Treasure cards each take over 25% of the screen\'s width and over half its height, stay inside the screen, and the Reroll button (and the Attack upgrade pick\'s Skip) stays on screen.',
   phone: true,
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   async play() {
