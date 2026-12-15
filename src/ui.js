@@ -228,6 +228,9 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-book-grid .ui-tile .ic { font-size: 26px; line-height: 1.1; }
 .jf-book-grid .ui-tile:disabled { cursor: default; border-color: var(--ui-line); background: var(--ui-shade); color: var(--ui-ink-dim); }
 .jf-book-grid .ui-tile:disabled .ui-icon { color: var(--ui-ink-dim); opacity: .45; }   /* not found yet: a dim silhouette of its section's icon, and where to find it */
+.jf-book .jf-found { font-size: var(--ui-size-label); font-weight: 600; color: var(--ui-ink-dim); margin-left: var(--ui-space-2); }
+.jf-book-grid .ui-tile.tint:disabled { border-color: color-mix(in srgb, var(--c) 55%, var(--ui-line)); background: color-mix(in srgb, var(--c) 8%, var(--ui-shade)); font-size: var(--ui-size-label); }
+.jf-book-grid .ui-tile.tint:disabled .ui-icon { color: var(--c); opacity: .5; }
 .jf-book-grid .ui-tile.locked { border-style: dashed; color: var(--ui-ink-dim); }
 .jf-book-grid .ui-tile.locked .ic { color: var(--c); font-weight: 800; }   /* a locked jelly type: a "?" in its colour */
 /* the Deep End's board (run.showTabs deep): the Deep End sheet's deepest water, so it is plainly another place than the Depth 0 board */
@@ -824,16 +827,19 @@ export class UI {
   // The Treasure book (run.showBook): sections [{ title, items: [{ icon, name, text, color?, found, locked? }] }].
   // The sections are tabs (every jelly's Attack upgrades share one). Tap a found one to read what it does;
   // an unfound one is a dim silhouette of its section's icon and where to find it.
-  book(title, sections, onBack) {
+  // recent: Treasures found last, newest first, shown above the Treasures page. Unfound ones with a rarity colour are tinted by it.
+  book(title, sections, onBack, recent = []) {
     this._gen++;
     const key = (s) => (s.title.includes(': ') ? 'Upgrades' : s.title), tabs = [...new Set(sections.map(key))];
     const cell = (it, s) => (it.found
       ? `<button class="ui-tile" data-say="${esc(`${it.name}: ${it.text}`)}" style="--c:${it.color || 'var(--ui-mint)'}"><span class="ic">${art(it.kind, it.artId || it.id, it.icon, true)}</span><span>${esc(it.name)}</span></button>`
       : it.locked ? `<button class="ui-tile locked" style="--c:${it.color || 'var(--ui-line)'}" aria-label="${esc(`Locked jelly: ${it.locked}`)}" data-say="${esc(`${it.name}: ${it.locked}`)}"><span class="ic">${it.icon}</span><span>${esc(it.locked)}</span></button>`   // locked: a silhouette with its goal
-        : `<button class="ui-tile" disabled aria-label="Not found yet">${icon((WHERE[key(s)] || WHERE.Treasures)[0])}<span>${(WHERE[key(s)] || WHERE.Treasures)[1]}</span></button>`);
-    this.modal.innerHTML = `<div class="ui-panel jf-book jf-sheet"><div class="jf-head"><div class="ui-header"><h2>${icon('book')} ${bare(title)}</h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div></div>
+        : `<button class="ui-tile${it.rarity ? ' tint' : ''}" disabled aria-label="Not found yet"${it.rarity ? ` style="--c:${it.color}"` : ''}>${icon((WHERE[key(s)] || WHERE.Treasures)[0])}<span>${it.rarity ? `${it.rarity}<br>` : ''}${(WHERE[key(s)] || WHERE.Treasures)[1]}</span></button>`);
+    const all = sections.filter((s) => s.title !== 'Jellies').flatMap((s) => s.items), have = all.filter((it) => it.found).length;
+    const recentRow = (t) => (t === 'Treasures' && recent.length ? `<h3>Recently found</h3><div class="jf-book-grid jf-recent">${recent.map((it) => cell(it, { title: 'Treasures' })).join('')}</div>` : '');
+    this.modal.innerHTML = `<div class="ui-panel jf-book jf-sheet"><div class="jf-head"><div class="ui-header"><h2>${icon('book')} ${bare(title)} <small class="jf-found">${have} of ${all.length} found</small></h2><button class="ui-btn ui-btn--ghost ui-btn--icon jf-x" data-back aria-label="Close">${icon('close')}</button></div></div>
       <div class="ui-seg jf-tabs" role="group" aria-label="Sections">${tabs.map((t, i) => `<button data-tab="${i}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
-      <div class="jf-scroll">${tabs.map((t, i) => `<div data-pane="${i}"${i ? ' hidden' : ''}>${sections.filter((s) => key(s) === t).map((s) => `<h3>${s.title} <small>${s.items.filter((it) => it.found).length} / ${s.items.length}</small></h3><div class="jf-book-grid">${s.items.map((it) => cell(it, s)).join('')}</div>`).join('')}</div>`).join('')}</div>
+      <div class="jf-scroll">${tabs.map((t, i) => `<div data-pane="${i}"${i ? ' hidden' : ''}>${recentRow(t)}${sections.filter((s) => key(s) === t).map((s) => `<h3>${s.title} <small>${s.items.filter((it) => it.found).length} / ${s.items.length}</small></h3><div class="jf-book-grid">${s.items.map((it) => cell(it, s)).join('')}</div>`).join('')}</div>`).join('')}</div>
       <p class="say" aria-live="polite">Select a discovery to read more.</p></div>`;
     this.modal.hidden = false;
     const back = () => { this.close(); onBack(); };
