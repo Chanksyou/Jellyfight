@@ -353,6 +353,11 @@ export function unlockOnGesture() {
 // coming back to the page: a context the browser stopped while it was away starts again if the browser lets it
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running' && ctx.state !== 'closed' && at === null) ctx.resume().catch(() => {}); });
 
+// iPhone Safari mutes the page's sound with the silent switch: its default audio session follows the switch.
+// 'playback' plays anyway, as a video does (iOS 17+, WebKit bug 237322). Settings > Sound on silent.
+export const canSoundOnSilent = () => !!navigator.audioSession;
+export function soundOnSilent(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch {} }
+
 // the audio context and master volume, for the music (music.js); null until unlocked
 export const audio = () => (ctx ? { ctx, master, music: musicBus || master } : null);
 

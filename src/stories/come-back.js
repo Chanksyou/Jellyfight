@@ -1,8 +1,9 @@
 // Reasons to play another run: the death screen (how close it came, your best, the unlock you're
 // nearest, Try again first), the Treasure book (collection.js: what you've found across runs) and a
 // run kept across a closed tab (stages.js: Continue act N).
-import { FEATS_KEY } from '../cosmetics.js';
+import { FEATS_KEY, GOAL, nextAward, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY, KINDS, isFound } from '../collection.js';
+import { openTypes } from '../jelly-types.js';
 import { TREASURES } from '../stats.js';
 import { CONTENT } from '../content.js';
 import { SAVE_KEY, STAGES, carried, currentAct, keepRun, keptRun, nav, peekAction } from '../stages.js';
@@ -14,6 +15,8 @@ function withEmpty(keys, fn) {
   try { keys.forEach((k) => localStorage.removeItem(k)); return fn(); }
   finally { keys.forEach((k, i) => (saved[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, saved[i]))); }
 }
+// every act's boss beaten and 15 Elites: no jelly type left to unlock (jelly-types.js typeLock)
+const allOpen = (feats = {}) => { localStorage.setItem(FEATS_KEY, JSON.stringify({ ...feats, elites: 15 })); localStorage.setItem(FOUND_KEY, JSON.stringify({ bosses: STAGES.map((st) => st.boss.kind) })); const { run } = G(); run.awardsBefore = unlockedAwards(); run.typesBefore = openTypes(); };   // as if open before this run, so no reveal screen
 const modal = () => document.querySelector('.jf-modal');
 // a board that takes any score and remembers a best of 9,999 (leaderboard.js's shape)
 const fakeBoard = (posts) => ({ status: 'online', localBest: { score: 9999 }, mine: null, mineOf: () => null, keepBest: () => false, qualifies: () => true, cutoff: () => 0, post: (e) => { posts.push(e); return new Promise(() => {}); } });
@@ -23,8 +26,8 @@ story('end/death-pulls-you-back', {
   setup() { fresh({ elites: false }); },
   play() {
     const { run, menus } = G();
-    return withEmpty([FEATS_KEY], () => {
-      localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 3, wins: 0, kills: 812, elites: 0 }));
+    return withEmpty([FEATS_KEY, FOUND_KEY], () => {
+      allOpen({ runs: 3, wins: 0, kills: 812 });
       const posts = [];
       stub(run, 'board', fakeBoard(posts));
       // before the boss: its time still to come
@@ -52,6 +55,29 @@ story('end/death-pulls-you-back', {
   },
 });
 
+story('end/death-names-the-nearest-jelly-goal', {
+  about: 'A death names the locked jelly type nearest to opening as its "?" with only the requirement: "Finish act 1" for a player with nothing beaten, "Defeat N Elites · K to go" within 3 Elites, a tracked Wardrobe goal wins over it, and with no jelly in reach the Next unlock cosmetic row returns. A locked jelly\'s name never shows.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, menus } = G();
+    return withEmpty([FEATS_KEY, FOUND_KEY, GOAL], () => {
+      stub(run, 'board', fakeBoard([]));
+      const die = () => { run.t = run.duration - 42; run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); const t = modal().innerText, q = modal().querySelector('.jf-lockq')?.textContent; menus.close(); return { t, q }; };
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 3, kills: 812 }));
+      const a = die(), act = /Next jelly\s*\?\s*Finish act 1/.test(a.t) && a.q === '?' && !/Fire Jelly|Next unlock/.test(a.t);
+      localStorage.setItem(FOUND_KEY, JSON.stringify({ bosses: [STAGES[0].boss.kind] }));
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 3, kills: 812, elites: 1 }));
+      const b = die(), elites = /Next jelly\s*\?\s*Defeat 3 Elites\s*· 2 to go/.test(b.t) && !/Ice Jelly/.test(b.t);
+      const n = nextAward(); localStorage.setItem(GOAL, n.key + ':' + n.id);
+      const c = die(), tracked = /Wardrobe/.test(c.t) && !/Next jelly/.test(c.t);
+      localStorage.removeItem(GOAL);
+      allOpen({ runs: 3, kills: 812 });
+      const d = die(), fallback = /Next unlock/.test(d.t) && !/Next jelly/.test(d.t);
+      return ok(act && elites && tracked && fallback, { act, elites, tracked, fallback, a: a.t.slice(0, 300), b: b.t.slice(0, 300), c: c.t.slice(0, 300) });
+    });
+  },
+});
+
 story('end/so-close-is-a-real-near-miss', {
   about: 'The recap says "So close" only for a death in the last 15 s before the boss arrives or with the boss at 10% Health or less; an early death says "Time to <boss>" with the time left, and a boss fight above 10% says the boss\'s Health left.',
   setup() { fresh({ elites: false }); },
@@ -75,8 +101,8 @@ story('end/first-recap-points-at-the-attack-pick', {
   setup() { fresh({ elites: false, firstRun: true }); },
   play() {
     const { run, menus } = G();
-    return withEmpty([FEATS_KEY], () => {
-      localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 3, wins: 0, kills: 812, elites: 0 }));
+    return withEmpty([FEATS_KEY, FOUND_KEY], () => {
+      allOpen({ runs: 3, wins: 0, kills: 812 });
       stub(run, 'board', fakeBoard([]));
       const die = () => { run.t = run.duration - 42; run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); const t = modal().innerText; menus.close(); return t; };
       const first = die(), hooked = /Next run\s*Choose how your attack grows/.test(first) && !/Next unlock/.test(first);

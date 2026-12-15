@@ -34,7 +34,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -42,7 +42,7 @@ import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './s
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard } from './leaderboard.js';
-import { reportError, enableDebug } from './errors.js';
+import { reportError, fatal, enableDebug } from './errors.js';
 import { BAKED_AO, shadeWithBakedAO } from './baked-ao.js';
 import { BAKED_LIGHT, followGlow, setBakedLight } from './baked-light.js';
 import { mapPieces } from './piece-light.js';
@@ -53,7 +53,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1039';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1046';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -62,7 +62,7 @@ import { UI } from './ui.js';
 import { initUiJuice } from './ui-juice.js';
 import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
 import { progressCode, takeProgress, hasBackup, undoProgress } from './move-progress.js';
-import { CloudSave, showCode, keepStorage } from './cloud-save.js';
+import { CloudSave, showCode, keepStorage, welcome } from './cloud-save.js';
 import { price, feats } from './cosmetics.js';
 import { creditsHtml } from './credits.js';
 import { navStore } from './nav-store.js';
@@ -78,11 +78,13 @@ import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { depthRecords, runPressures } from './depth.js';
 import { ticketStubs } from './encore-memory.js';
-import { FieldPerf, loadFacts } from './field-perf.js';
+import { FieldPerf, loadFacts, loadSplit, gpuName } from './field-perf.js';
+import { visit } from './visit.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH } from './touch.js';
 import { MenuCursor } from './menu-cursor.js';
+import { TeachCard } from './teach-card.js';
 
 const APT = window.APT;
 const { scene, renderer, camera } = APT;
@@ -124,7 +126,7 @@ ui.innerHTML = `
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
   #g-over .cont-note { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-heading)/1.3 var(--ui-font-text); }
   #g-over:not(.cont) .cont-note { display: none; }
-  #g-over .save-warn { margin: 0; max-width: 420px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
+  #g-over .save-warn, #g-over .welcome-back { margin: 0; max-width: 420px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
   /* the mouse couldn't be captured (lockPointer): Try again or Drag to look */
   #g-over .lock-msg { max-width: 420px; padding: var(--ui-space-3) var(--ui-space-4); }
   #g-over .lock-msg p { margin: 0; }
@@ -300,6 +302,7 @@ ui.innerHTML = `
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
+  <p class="welcome-back ui-text home-only" role="status" hidden>Your progress is restored from its backup.</p>
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="lock-msg ui-panel" role="alert" hidden>
@@ -328,7 +331,7 @@ ui.innerHTML = `
   <div class="set-cloud">
     <div class="set-row"><span class="ui-label">Cloud save</span><button class="ui-btn" data-act="cloud-copy">Copy code</button></div>
     <p class="cloud-code" aria-label="Your restore code"></p>
-    <p class="ui-text cloud-note">Your progress is backed up to this code. Screenshot it or write it down: on a new or wiped phone, type it here to get your progress back.</p>
+    <p class="ui-text cloud-note">Your progress is backed up to this code, and this browser remembers it too. Screenshot it or write it down: on a new or wiped phone, type it here to get your progress back.</p>
     <p class="ui-text cloud-state" aria-live="polite"></p>
     <div class="row"><input name="cloud-code" placeholder="Restore code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="ui-btn" data-act="cloud-in">Restore</button></div>
   </div>
@@ -564,6 +567,7 @@ wireFeedback(fx, targetId => {
 // The leaderboard (leaderboard.js): runs post their score when they end; the pause menu shows it
 const board = new Leaderboard();
 run.board = board;
+run.onFirstMove = () => visit.mark('move');   // the visit row's last step (visit.js)
 run.telemetryDisabled = ['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k));
 addEventListener('online', () => { void board.runLog?.flush(); });
 // the end-of-run screen's 🏠 Main menu: back to act 1's menu (a later act reloads into act 1)
@@ -611,6 +615,7 @@ function dragLook() {
 try { if (sessionStorage.getItem(DRAG_KEY) && !IS_TOUCH) { input.drag = true; document.body.classList.add('drag-look'); } } catch {}
 function play() {
   unlockAudio();
+  visit.mark('play');
   if (!IS_TOUCH && !input.drag) { lockPointer(); return; }
   overlay.hidden = true;
   mainMenu.launch();
@@ -627,13 +632,13 @@ function play() {
 // in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
 let forgetOnPlay = false;
 function inPlay() {
-  saveWarn.hidden = true;
+  saveWarn.hidden = welcomeBack.hidden = true;
   if (!forgetOnPlay) return;
   forgetOnPlay = false;
   forgetRun(); showKept();
 }
 function startRun(fresh = false) {
-  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
+  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
   if (stage.id !== 1 || !mainMenu.home) return begin();
   const k = keptRun();
   if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
@@ -673,6 +678,12 @@ function checkSaving() {
   if (!seen) saveWarn.hidden = false;
 }
 checkSaving();
+// a save the server remembered came back (cloud-save.js rememberSave, or the page loaded again for it below): said on the title once
+const welcomeBack = overlay.querySelector('.welcome-back');
+function sayWelcome() {
+  try { welcomeBack.hidden = !(welcome.back || sessionStorage.getItem('jellyrun.welcomeBack')); sessionStorage.removeItem('jellyrun.welcomeBack'); } catch {}
+}
+sayWelcome();
 const homeTip = overlay.querySelector('.home-tip'), HOME_TIP_KEY = 'jellyrun.homeTip';
 let homeTipOff = false; try { homeTipOff = localStorage.getItem(HOME_TIP_KEY) === 'off'; } catch {}
 homeTip.hidden = !/iPhone|iPod/.test(navigator.userAgent) || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || homeTipOff;
@@ -697,10 +708,12 @@ const upright = {
   update() {
     if (this.matches === this.on) return;
     document.body.classList.toggle('upright', this.on = !this.on);
+    visit.upright(this.on);
     if (this.on) pause();
   },
 };
 document.body.classList.toggle('upright', upright.on = upright.matches);   // the title is already up
+visit.upright(upright.on);
 const turned = () => upright.update();
 screen.orientation?.addEventListener?.('change', turned);
 portrait.addEventListener('change', turned);
@@ -737,9 +750,12 @@ function countTick(dt) {
     : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: 1, transform: 'scale(.92)', offset: .75 }, { opacity: 0, transform: 'scale(.8)' }], { duration: ms, easing: fade ? 'linear' : 'cubic-bezier(.34, 1.5, .64, 1)' });
 }
 const controlsCovered = () => upright.on || picker.isOpen || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
-const menuOpen = () => controlsCovered() || menus.open || count.left > 0;
+// a first run's stop card (teach-card.js): the game stands still under it like under a pick, and a held thumb keeps its stick (touch's own list leaves it out)
+const teach = new TeachCard({ camera });
+run.teach = teach;
+const menuOpen = () => controlsCovered() || menus.open || count.left > 0 || teach.open;
 // Picks keep the mouse held (each new hold shows the browser's "has control of your cursor" banner) and draw their own cursor
-const menuCursor = new MenuCursor({ canvas: renderer.domElement, input, active: () => menus.open && !menus.closing });
+const menuCursor = new MenuCursor({ canvas: renderer.domElement, input, active: () => (menus.open && !menus.closing) || teach.open });
 
 // --- Frame systems, in the order they run (systems.js) ---------------------------------
 const camSys = new CameraSystem({ state, camera, tpc, input, player, gfx, playerHeight: CONFIG.player.height, dom: renderer.domElement });
@@ -851,6 +867,26 @@ const MUSIC_KEY = 'jellyrun.music', SOUND_KEY = 'jellyrun.sound';
 const savedLevel = (key) => { try { const v = localStorage.getItem(key); return v in LEVELS ? v : v === 'off' ? 'off' : 'full'; } catch { return 'full'; } };
 let music = null, musicLevel = savedLevel(MUSIC_KEY), soundLevel = savedLevel(SOUND_KEY), musicOn = musicLevel !== 'off';
 setMusicLevel(musicLevel); setSoundLevel(soundLevel);
+// Sound on silent (Settings, iPhones only): Off follows the silent switch, On plays anyway (sfx.js soundOnSilent)
+const SILENT_KEY = 'jellyrun.silent', SILENT_TOLD_KEY = 'jellyrun.silent-told';
+let silentOn = false;
+try { silentOn = localStorage.getItem(SILENT_KEY) === 'on'; } catch {}
+soundOnSilent(silentOn);
+const silentAsks = () => IS_TOUCH && canSoundOnSilent();   // a phone whose browser lets the page choose (iPhone Safari)
+// a player who may be on silent hears nothing and may never look in Settings: tell them once, at their first Play.
+// The note waits for play itself (noteSilent, each frame): the run's opening pick covers the HUD at Play, and a first run opens on its tips.
+let silentPending = false;
+function tellSilent() {
+  if (!silentAsks() || silentOn) return false;
+  try { if (localStorage.getItem(SILENT_TOLD_KEY)) return false; localStorage.setItem(SILENT_TOLD_KEY, '1'); } catch { return false; }
+  return (silentPending = true);
+}
+function noteSilent(playing) {
+  if (!silentPending || !playing) return false;
+  silentPending = false;
+  hud.toast('Phone on silent? Turn on Sound on silent in Settings.', 4000);
+  return true;
+}
 Object.assign(warnDip, { level: LOOK.num('warning-dip', 0.71), attack: LOOK.num('warning-dip-attack', 0.03), hold: LOOK.num('warning-dip-hold', 0.15), release: LOOK.num('warning-dip-release', 0.32) });
 // Browsers hold sound until the page is first clicked, tapped or typed on: that first gesture, anywhere (the title too,
 // or the page an act change reloaded into), turns sound and music on at the saved levels.
@@ -1161,6 +1197,7 @@ const GAME = {
     if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt))) systems.gameplay.update(dt);
     menus.tick(dt);          // the pick screen's outro runs on this clock
+    teach.tick(dt);          // a first run's stop card counts its guard on it
     menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {
       if (dendi) startBossScene(run.boss); else run.boss.die();   // a stage with no cat: it just dies
@@ -1194,19 +1231,22 @@ window.GAME = GAME;
 window.mainMenu = mainMenu;
 window.picker = picker;
 GAME.startRun = startRun;
+GAME.tellSilent = tellSilent;
+GAME.noteSilent = noteSilent;
 
 // --- Menus + keys ---------------------------------------------------------------
 // Settings: each row is a segmented choice (kit .ui-seg); syncSettings shows what is on now
 const settingsGrid = overlay.querySelector('.set-grid');
 const segRow = (label, attr, choices) => `<div class="set-row"><span class="ui-label">${label}</span><div class="ui-seg" role="group" aria-label="${label}">${choices.map(([v, text]) => `<button type="button" ${attr}="${v}" aria-pressed="false">${text}</button>`).join('')}</div></div>`;
 const LEVEL_CHOICES = [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['full', 'Full']];
-settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('Music', 'data-music', LEVEL_CHOICES)
+settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('Sound on silent', 'data-silent', [['off', 'Off'], ['on', 'On']]) + segRow('Music', 'data-music', LEVEL_CHOICES)
   + segRow('Graphics', 'data-q', CHOICES.map((q) => [q, q[0].toUpperCase() + q.slice(1)])) + (IS_TOUCH ? segRow('Frame rate', 'data-fps', FPS_CHOICES.map((f) => [f, f])) : '')
   + segRow('Camera speed', 'data-cam', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]) + segRow('Invert Y', 'data-inv', [['off', 'Off'], ['on', 'On']])
   + segRow('Text size', 'data-text', [['normal', 'Normal'], ['large', 'Large']]) + segRow('Reduce effects', 'data-calm', [['auto', 'Auto'], ['on', 'On']])
   + `<div class="set-easy">${segRow('Easy mode', 'data-easy', [['off', 'Off'], ['on', 'On']])}<p class="ui-text">From your next run: you do 2x damage, take 50% less and earn 50% fewer Pearls. No leaderboard score.</p></div>`;
 function syncSettings() {
-  const now = { sound: soundLevel, music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
+  settingsGrid.querySelector('[data-silent]').closest('.set-row').hidden = !silentAsks();
+  const now = { sound: soundLevel, silent: silentOn ? 'on' : 'off', music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
   for (const b of settingsGrid.querySelectorAll('button')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', String(now[k] === v)); }
 }
 syncSettings();
@@ -1237,6 +1277,10 @@ function undoLastCode() {
 let cloud = null;
 try { cloud = new CloudSave(localStorage, undefined, (k) => price(...k.split(':'))); } catch {}
 GAME.cloud = cloud;
+GAME.sayWelcome = sayWelcome;   // (stories)
+// a remembered backup found only now (the read before loading was missed) joins in on the title or while loading, never
+// mid-run, and the page loads again so the game reads it (and nothing still held from before writes over it)
+if (cloud) cloud.mayJoin = () => !document.getElementById('loading')?.hidden || (mainMenu.home && !overlay.hidden);
 const cloudState = overlay.querySelector('.cloud-state'), cloudInput = overlay.querySelector('[name="cloud-code"]'), cloudUse = overlay.querySelector('[data-act="cloud-in"]');
 function showCloud(note = null) {
   if (!cloud) { cloudState.textContent = 'Cloud save needs this browser to keep data.'; return; }
@@ -1248,7 +1292,10 @@ let cloudTried = 0;
 function backUp(force = false) {
   if (!cloud || (!force && performance.now() - cloudTried < 30000)) return;
   cloudTried = performance.now();
-  void cloud.sync().then(() => showCloud());
+  void cloud.sync().then(() => {
+    showCloud();
+    if (cloud.joined) { try { sessionStorage.setItem('jellyrun.welcomeBack', '1'); } catch {} location.reload(); }
+  });
 }
 setTimeout(() => { backUp(true); void keepStorage(); }, 3000);   // after loading, not during it
 addEventListener('pagehide', () => cloud?.flush());
@@ -1330,6 +1377,11 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.sound) {
     unlockAudio(); soundLevel = b.dataset.sound; setSoundLevel(soundLevel);
     try { localStorage.setItem(SOUND_KEY, soundLevel); } catch {}
+    syncSettings();
+  }
+  else if (b.dataset.silent) {
+    silentOn = b.dataset.silent === 'on'; soundOnSilent(silentOn);
+    try { localStorage.setItem(SILENT_KEY, b.dataset.silent); } catch {}
     syncSettings();
   }
   else if (b.dataset.cam) { lookSpeed = b.dataset.cam; view.speed = SPEEDS[lookSpeed]; saveView(); syncSettings(); }
@@ -1461,6 +1513,7 @@ addEventListener('keydown', (e) => {
 const playBtn = overlay.querySelector('.play');
 let warming = true;   // no frames drawn meanwhile: a frame would build every program it sees at once
 async function warmUp() {
+  JF_LOAD.mark('warm0');
   playBtn.disabled = true;
   playBtn.textContent = 'Loading…';
   const mapped = enemies.nav?.build(nextTask);   // alongside the shaders building (the GPU's work leaves the CPU free)
@@ -1533,9 +1586,13 @@ async function warmUp() {
   seeThrough.forEach((m) => scene.add(m));
   shelve();
   try {
+    JF_LOAD.mark('prep0');
     await prepareGraphics((f) => JF_LOAD.step(0.4 + 0.38 * f, 'Preparing the graphics…', 0.76, 12));
+    JF_LOAD.mark('prep1');
     await JF_LOAD.step(0.78, 'Almost ready…', 0.96, 9);
+    JF_LOAD.mark('up0');
     uploadAll(false);
+    JF_LOAD.mark('up1');
   } catch (e) {
     reportError(e, 'preparing graphics');
   }
@@ -1575,11 +1632,15 @@ async function warmUp() {
   // Warm the composer's passes (N8AO, DOF, bloom) once on the clean scene with culling & HIDDEN restored
   if (gfx.composer) {
     await JF_LOAD.step(0.98, 'Almost ready…');
+    JF_LOAD.mark('comp0');
     const mask = camera.layers.mask;
     camera.layers.enable(0);
     try { gfx.render(); } catch (e) { reportError(e, 'preparing graphics'); } finally { camera.layers.mask = mask; }
+    JF_LOAD.mark('comp1');
   }
+  JF_LOAD.mark('map0');
   await mapped;
+  JF_LOAD.mark('map1');
   playBtn.disabled = false;
   playBtn.textContent = 'Play';
   warming = false;
@@ -1743,8 +1804,13 @@ const storyParams = new URLSearchParams(location.search);
 export const ready = warmUp().then(() => {
   if (window.requestIdleCallback) requestIdleCallback(() => loadN8AO(), { timeout: 4000 }); else setTimeout(loadN8AO, 2000);   // a pick of High later then finds it here
   field.loadMs = performance.now();   // since navigation start: how long until Play worked
-  field.load = loadFacts(JF_LOAD.steps, JF_LOAD.hiddenMs, firstOfBuild(),
-    performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)));
+  const first = firstOfBuild(), gl = renderer.getContext(), made = enemies.nav?.made;
+  field.load = loadFacts(JF_LOAD.steps, JF_LOAD.hiddenMs, first,
+    performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)),
+    // where the wait went, and what the phone offers (the Safari GPU name is only "Apple GPU"); the visit row (visit.js) carries it too
+    { split: loadSplit(JF_LOAD.marks), programs: renderer.info.programs?.length ?? 0, parallel: !!gl.getExtension('KHR_parallel_shader_compile'),
+      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}) });
+  visit.set({ first, load: field.load });
   JF_LOAD.settled = true;
   // the dev 1 on 1 picker reloaded into this act to fight an elite here: set that fight up
   const then = pendingAction();
@@ -1830,7 +1896,8 @@ function firstOfBuild() {
 }
 
 const clock = new Clock();
-let lastFrame = 0;
+let lastFrame = 0, frameFails = 0;
+const DEAD_FRAMES = 120;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
 const titleView = () => state.mode === 'creator' || ((mainMenu.home || mainMenu.launching) && !overlay.hidden && state.mode === 'play');
@@ -1856,6 +1923,7 @@ GAME.frame = (now) => {
   const playing = !covered && state.mode === 'play' && !run.paused;
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due);
+  noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
   const t0 = playing ? performance.now() : 0;
   const ms = now - lastFrame;
@@ -1866,11 +1934,13 @@ GAME.frame = (now) => {
     GAME.step(dt);
     if (!picker.isOpen) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
     if (playing) field.work(performance.now() - t0);
+    frameFails = 0;
   } catch (e) {
-    reportError(e, 'frame');
+    // one bad frame is reported and the game goes on; the same failure 120 frames running (2 s at 60) means the loop is dead
+    if (++frameFails >= DEAD_FRAMES) fatal(e, 'frame'); else reportError(e, 'frame');
   }
 };
 renderer.setAnimationLoop((now) => GAME.frame(now));
 
 // Handy for poking at things from the browser console
-Object.assign(window, { pacer, batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });
+Object.assign(window, { teach, pacer, batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });

@@ -19,6 +19,7 @@ import { MOMENTS, PAGES, busiest, pageFor } from './bench-moments.js';
 import { experimentQuery, experimentWords } from './experiments.js';
 import { currentAct, currentScene, goToAct, nav } from './stages.js';
 import { FramePacer } from './pacing.js';
+import { gpuName } from './field-perf.js';
 
 const G = window;
 const SETTLE = 2, SECS = 8, STEP_SETTLE = 1, STEP_SECS = 3, FPS = 60;
@@ -73,12 +74,12 @@ const cadence = (ms = 1000) => new Promise((done) => {
 });
 
 async function environment(R, timer) {
-  const gl = R.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+  const gl = R.getContext();
   let framed = true; try { framed = top !== self; } catch {}
   return {
     build: G.JF_BUILD, act: currentAct(), scene: currentScene(), ua: navigator.userAgent, dpr: devicePixelRatio, screen: `${screen.width}x${screen.height}`,
     cores: navigator.hardwareConcurrency || null, memory: navigator.deviceMemory ?? null,
-    gpu: (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER), multiDraw: !!gl.getExtension('WEBGL_multi_draw'),
+    gpu: gpuName(gl), multiDraw: !!gl.getExtension('WEBGL_multi_draw'),
     gpuTime: timer ? 'offered' : 'not offered', tier: G.gfx.quality, framed, raf: await cadence(), experiments: experimentWords(), lights: G.pacing?.lightSlots?.count ?? 0,
   };
 }

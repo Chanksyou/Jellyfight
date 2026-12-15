@@ -24,8 +24,13 @@
 //                              evolutions, lost, bossLeft, device, details: { jelly, upgrades, … } }] }: up to 8 acts of the
 //                              owner's run log (src/run-log.js; the run_summaries table, read in the D1 console): { saved, why? }
 //
+//   POST /api/visits           { id, build, device, step, open, ready, play, move, first, from, app, last, lastF, upright, load }: one
+//                              page load's furthest step (src/visit.js; the visits table), only ever moving forward: { saved, why? }
+//   POST /api/errors           { visit, where, msg, stack, build, device, act, phase, ms }: an error a page hit (src/errors.js; the errors
+//                              table): its message and up to three stack lines, or where 'page died' when the page before never said goodbye: { saved, why? }
 //   POST /api/perf             { build, device, bench }: the phone bench's results (src/bench.js Send), under 8 KB
 //   POST /api/cloud            { code }: a player's cloud save (src/cloud-save.js): { save | null, rev }
+//                              { remembered: true }: the one this browser's cookie remembers: { code, save, rev } or { save: null }
 //                              { code, save, rev }: back it up when rev is the one held: { saved, rev }; else 409 { why: 'stale', save, rev }
 //                              (the code is the only key: rows hold its SHA-256, never the code; the last save
 //                              replaced stays in prev; the save is never read as proof of anything)
@@ -66,6 +71,16 @@ const SCHEMA = [
     PRIMARY KEY (player_id, run_id, act))`,
   // the phone bench's Send (src/bench.js): a device's results; no player id, one per address every 30 s
   'CREATE TABLE IF NOT EXISTS perf_reports (at INTEGER NOT NULL, build TEXT, device TEXT, ua TEXT, json TEXT NOT NULL)',
+  // one row per page load (src/visit.js): how far each visit got before and just after Play; only ever moves forward
+  `CREATE TABLE IF NOT EXISTS visits (
+    id TEXT PRIMARY KEY, at INTEGER NOT NULL, updated_at INTEGER NOT NULL, build TEXT, device TEXT, ua TEXT, step INTEGER NOT NULL,
+    t_open INTEGER, t_ready INTEGER, t_play INTEGER, t_move INTEGER, first INTEGER, from_tag TEXT, app TEXT,
+    last_step TEXT, last_f REAL, upright_ms INTEGER, load TEXT)`,
+  // errors a page hit (src/errors.js): the first three different ones of a page load, and a "page died" row when the page before never said goodbye
+  `CREATE TABLE IF NOT EXISTS errors (
+    at INTEGER NOT NULL, visit TEXT, build TEXT, device TEXT, ua TEXT, act INTEGER, phase TEXT, ms INTEGER, place TEXT, message TEXT, stack TEXT)`,
+  'CREATE INDEX IF NOT EXISTS errors_by_build ON errors (build, at)',
+  'CREATE INDEX IF NOT EXISTS visits_by_build ON visits (build, device, at)',
   'CREATE INDEX IF NOT EXISTS run_summaries_by_build ON run_summaries (build, act, device, at)',
   // the board: each player's best run per season and jelly type (`scores` is the old one-list board, no longer read or written)
   // acts: the act the run reached (1-4); clean: acts cleared taking no damage
@@ -448,27 +463,48 @@ const cleanSave = (save) => {
   return n && n <= CLOUD_KEYS && JSON.stringify(out).length <= MAX_SAVE ? out : null;
 };
 const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
+// The browser remembers its restore code in a cookie only the server reads, so a wipe of what scripts can write
+// (Safari deletes it after 7 days without a visit; a cookie the server sets is not capped) leaves a way back:
+// a read with no code ({ remembered: true }) answers from the cookie. The cookie never moves to a different code
+// while it names one that holds a backup, unless the player chose the new one (`typed`: a code typed in Restore,
+// a Move progress code, Undo last code); a device that read with another code gets the remembered backup instead.
+const COOKIE = 'jr_cloud', COOKIE_DAYS = 400;
+const cookieCode = (request) => cleanCode((request.headers.get('cookie') || '').match(/(?:^|;\s*)jr_cloud=([^;]*)/)?.[1]);
+const remember = (res, code) => {
+  res.headers.append('set-cookie', `${COOKIE}=${code}; Max-Age=${COOKIE_DAYS * 86400}; Path=/api/cloud; HttpOnly; Secure; SameSite=Lax`);
+  return res;
+};
 async function cloud(request, env) {
   let b;
   try { b = await request.json(); } catch { return json({ why: 'bad' }, 400); }
-  const code = cleanCode(b?.code);
-  if (!code) return json({ why: 'bad' }, 400);
-  const db = env.DB, now = Date.now(), slot = await slotOf(code);
-  const held = async () => {
-    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(slot).first();
+  const kept = cookieCode(request), asked = b?.remembered === true;
+  const code = asked ? kept : cleanCode(b?.code);
+  if (!code && !asked) return json({ why: 'bad' }, 400);
+  const db = env.DB, now = Date.now();
+  const held = async (c) => {
+    const row = await db.prepare('SELECT rev, save FROM cloud_saves WHERE slot = ?').bind(await slotOf(c)).first();
     return { save: row ? JSON.parse(row.save) : null, rev: row?.rev || 0 };
   };
   const stamp = (key) => db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now);
-  if (!('save' in b)) {
+  // the backup the cookie remembers, when it is another code's and the player didn't choose this one
+  const other = async () => (kept && kept !== code && b.typed !== true ? (await held(kept)) : null);
+  if (asked || !('save' in b)) {
     const key = 'cloud:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
     const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
     if (recent && now - recent.at < CLOUD_READ_MS) return json({ why: 'slow' }, 429);
     await stamp(key).run();
-    return json(await held());
+    if (!code) return json({ save: null, rev: 0 });   // nothing remembered (no cookie, or cookies blocked)
+    const was = await other();
+    if (was?.save) return remember(json({ ...was, code: kept, remembered: true }), kept);
+    const got = await held(code);
+    // a code with no backup takes the cookie only from no cookie at all (a typo in Restore mustn't point it at an empty slot);
+    // a chosen code with no backup yet takes it with its first backup, below
+    return got.save || !kept ? remember(json(asked ? { ...got, code } : got), code) : json(asked ? { save: null, rev: 0 } : got);
   }
+  const slot = await slotOf(code);
   const save = cleanSave(b.save), rev = Number.isSafeInteger(b.rev) && b.rev >= 0 ? b.rev : null;
   if (!save || rev === null) return json({ why: 'bad' }, 400);
-  const current = await held();
+  const current = await held(code);
   if (current.rev !== rev) return json({ why: 'stale', ...current }, 409);   // first, so a device behind another merges at once
   const key = 'cloud:slot:' + slot;
   const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
@@ -478,9 +514,70 @@ async function cloud(request, env) {
   const wrote = await (rev === 0
     ? db.prepare('INSERT INTO cloud_saves (slot, rev, save, prev, player_id, at) VALUES (?, 1, ?, NULL, ?, ?) ON CONFLICT(slot) DO NOTHING').bind(slot, text, player, now)
     : db.prepare('UPDATE cloud_saves SET rev = rev + 1, prev = save, save = ?, player_id = ?, at = ? WHERE slot = ? AND rev = ?').bind(text, player, now, slot, rev)).run();
-  if (!changes(wrote)) return json({ why: 'stale', ...(await held()) }, 409);
+  if (!changes(wrote)) return json({ why: 'stale', ...(await held(code)) }, 409);
   await stamp(key).run();
-  return json({ saved: true, rev: rev + 1 });
+  const res = json({ saved: true, rev: rev + 1 });
+  return (await other())?.save ? res : remember(res, code);   // each backup keeps the cookie fresh
+}
+
+// A page load's visit (src/visit.js): the furthest step it reached and when. The row only moves forward: a step's time and
+// the first facts stay as first told, the step and the upright time only grow. Per address one post every 300 ms.
+const VISIT_MAX = 4096, VISIT_IP_MS = 300, VISIT_MS = 3600000;
+async function postVisit(request, env) {
+  let raw, b;
+  try { raw = await request.text(); } catch { return json({ saved: false, why: 'bad' }, 400); }
+  if (new TextEncoder().encode(raw).length > VISIT_MAX) return json({ saved: false, why: 'large' }, 413);   // before parsing
+  try { b = JSON.parse(raw); } catch { return json({ saved: false, why: 'bad' }, 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.id !== 'string' || !ID.test(b.id)) return json({ saved: false, why: 'bad' }, 400);
+  const now = Date.now(), db = env.DB;
+  const key = 'visit:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
+  const last = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
+  if (last && now - last.at < VISIT_IP_MS) return json({ saved: false, why: 'slow' }, 429);
+  const t = (v) => (v == null ? null : int(v, 0, VISIT_MS));
+  const load = loadFacts(b.load);
+  const last_f = Number.isFinite(+b.lastF) ? Math.max(0, Math.min(1, +b.lastF)) : 0;
+  await db.batch([
+    db.prepare(`INSERT INTO visits (id, at, updated_at, build, device, ua, step, t_open, t_ready, t_play, t_move, first, from_tag, app, last_step, last_f, upright_ms, load)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, step = MAX(visits.step, excluded.step),
+        build = COALESCE(visits.build, excluded.build), t_open = COALESCE(visits.t_open, excluded.t_open), t_ready = COALESCE(visits.t_ready, excluded.t_ready),
+        t_play = COALESCE(visits.t_play, excluded.t_play), t_move = COALESCE(visits.t_move, excluded.t_move), first = COALESCE(visits.first, excluded.first),
+        from_tag = COALESCE(visits.from_tag, excluded.from_tag), app = COALESCE(visits.app, excluded.app),
+        last_step = CASE WHEN excluded.last_f >= visits.last_f THEN COALESCE(excluded.last_step, visits.last_step) ELSE visits.last_step END,
+        last_f = MAX(visits.last_f, excluded.last_f), upright_ms = MAX(visits.upright_ms, excluded.upright_ms), load = COALESCE(visits.load, excluded.load)`)
+      .bind(b.id, now, now, String(b.build ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null, b.device === 'phone' ? 'phone' : 'desktop',
+        (request.headers.get('user-agent') || '').slice(0, 200), int(b.step, 0, 3), t(b.open), t(b.ready), t(b.play), t(b.move),
+        b.first === 1 || b.first === 0 ? b.first : null, word(b.from) || null, word(b.app) || null,
+        typeof b.last === 'string' ? b.last.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 40) || null : null, last_f, int(b.upright, 0, VISIT_MS), load ? JSON.stringify(load) : null),
+    db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now),
+  ]);
+  return json({ saved: true });
+}
+
+// An error a page hit (src/errors.js): its message and up to three stack lines, where it was caught, and the visit it belongs to.
+// Capped by size and, per address, one post every 250 ms (a page sends at most three, plus one "page died").
+const ERROR_MAX = 4096, ERROR_IP_MS = 250;
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, n);
+async function postError(request, env) {
+  let raw, b;
+  try { raw = await request.text(); } catch { return json({ saved: false, why: 'bad' }, 400); }
+  if (new TextEncoder().encode(raw).length > ERROR_MAX) return json({ saved: false, why: 'large' }, 413);
+  try { b = JSON.parse(raw); } catch { return json({ saved: false, why: 'bad' }, 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.msg !== 'string' || !b.msg) return json({ saved: false, why: 'bad' }, 400);
+  const now = Date.now(), db = env.DB;
+  const key = 'error:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
+  const last = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
+  if (last && now - last.at < ERROR_IP_MS) return json({ saved: false, why: 'slow' }, 429);
+  const stack = typeof b.stack === 'string' ? b.stack.split('\n').slice(0, 3).map((l) => clean(l, 200)).join('\n') : null;
+  await db.batch([
+    db.prepare('INSERT INTO errors (at, visit, build, device, ua, act, phase, ms, place, message, stack) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(now, typeof b.visit === 'string' && ID.test(b.visit) ? b.visit : null, String(b.build ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null,
+        b.device === 'phone' ? 'phone' : 'desktop', (request.headers.get('user-agent') || '').slice(0, 200),
+        b.act == null ? null : int(b.act, 1, 4), pick(b.phase, ['loading', 'menu', 'run']), int(b.ms, 0, 86400000), clean(b.where, 24) || null,
+        clean(b.msg, 200), stack),
+    db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now),
+  ]);
+  return json({ saved: true });
 }
 
 async function postPerf(request, env) {
@@ -530,11 +627,24 @@ const perf = (p) => !p || typeof p !== 'object' ? null : {
     longest: p.longest == null ? null : int(p.longest, 0, 250), gaps: p.gaps == null ? null : int(p.gaps, 0, 1e6), load: loadFacts(p.load),
   }),   // an older client sends none
 };
+// the first minute's input (src/thumbs.js): when the first move came (s), seconds moving, whether the camera turned, jump presses
+const thumbsOf = (t) => !t || typeof t !== 'object' ? null : {
+  first: t.first == null ? null : num(t.first, 0, 60, 1), move: num(t.move, 0, 60, 1) ?? 0, turned: t.turned ? 1 : 0, jumps: int(t.jumps, 0, 999),
+};
 // how a load went (src/field-perf.js loadFacts): the begin time of each step, time hidden, first of its build, files from the network and from cache
 const loadFacts = (l) => !l || typeof l !== 'object' ? null : {
   steps: (Array.isArray(l.steps) ? l.steps : []).slice(0, 16).map((v) => int(v, 0, 600000)), hiddenMs: int(l.hiddenMs, 0, 600000),
   first: l.first === 1 || l.first === 0 ? l.first : null, net: int(l.net, 0, 1e4), cache: int(l.cache, 0, 1e4), bytes: int(l.bytes, 0, 1e9),
+  ...omitNull(loadWhere(l)),
 };
+// where the wait went (src/field-perf.js loadSplit and what main.js adds): ms per part, programs built, parallel compile offered, the GPU's name, how the bug floor map came
+const SPLIT = ['import', 'spawn', 'prep', 'upload', 'composer', 'map'];
+const loadWhere = (l) => ({
+  split: l.split && typeof l.split === 'object' ? Object.fromEntries(SPLIT.filter((k) => Number.isFinite(l.split[k])).map((k) => [k, int(l.split[k], 0, 600000)])) : null,
+  programs: l.programs == null ? null : int(l.programs, 0, 9999), parallel: l.parallel == null ? null : l.parallel ? 1 : 0,
+  gpu: typeof l.gpu === 'string' ? l.gpu.replace(/[^\w .,()\/:+-]/g, '').slice(0, 60) : null,
+  map: pick(l.map, ['stored', 'marked']), mapMs: l.mapMs == null ? null : int(l.mapMs, 0, 600000),
+});
 const settings = (s) => !s || typeof s !== 'object' ? null : {
   graphics: pick(s.graphics, ['low', 'medium', 'high']), fps: pick(s.fps, [0, 30, 60]), text: pick(s.text, ['normal', 'large']),
   easy: !!s.easy, music: !!s.music, sound: !!s.sound, calm: !!s.calm, calmOs: !!s.calmOs,
@@ -557,7 +667,7 @@ const deepOf = (d) => {
 };
 const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) ? null : JSON.stringify({
   ...omitNull({ perf: perf(d.perf), settings: settings(d.settings) }),
-  ...omitNull({ from: word(d.from) || null }),   // the link tag the player arrived by (src/source.js)
+  ...omitNull({ from: word(d.from) || null, thumbs: thumbsOf(d.thumbs) }),   // the link tag the player arrived by (src/source.js)
   ...omitNull({ season: d.season == null ? null : int(d.season, 0, 1e6) }),   // src/score.js SEASON; an older client sends none
   ...omitNull(deepOf(d)),   // a Deep End run's Depth and Pressures; a Depth 0 run sends none, so its row is as before
   jelly: jellyOf(d.jelly), upgrades: wordList(d.upgrades), elitesBeaten: int(d.elitesBeaten, 0, 1000), elites: events(d.elites, 32),
@@ -613,13 +723,15 @@ async function postSummaries(b, request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
+    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/visits', '/api/errors', '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
     try {
       await setUp(env.DB);
       if (url.pathname === '/api/cloud') return request.method === 'POST' ? await cloud(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/dev') return request.method === 'POST' ? await devUnlock(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/name') return request.method === 'POST' ? await rename(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/perf') return request.method === 'POST' ? await postPerf(request, env) : json({ error: 'method' }, 405);
+      if (url.pathname === '/api/visits') return request.method === 'POST' ? await postVisit(request, env) : json({ error: 'method' }, 405);
+      if (url.pathname === '/api/errors') return request.method === 'POST' ? await postError(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/runs') return request.method === 'POST' ? await postRun(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/feedback') return request.method === 'POST' ? await postFeedback(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/achievements') {

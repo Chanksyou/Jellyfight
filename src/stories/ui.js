@@ -7,7 +7,7 @@ import { art, icon, ICON_NAMES } from '../icons.js';
 import { juice } from '../juice.js';
 import * as benchMod from '../bench.js';
 import { progressCode, takeProgress, undoProgress, hasBackup } from '../move-progress.js';
-import { CloudSave, CODE_KEY } from '../cloud-save.js';
+import { CloudSave, CODE_KEY, rememberSave, welcome } from '../cloud-save.js';
 import { fixture, pastFixture, fakeWorker, webBoard } from './board.js';
 
 // --- every piece of the kit on one sheet (index.html?story=ui/kit)
@@ -344,6 +344,42 @@ story('ui/cloud-save', {
     input.dispatchEvent(new Event('input')); const resets = !use.dataset.sure; input.value = '';
     over.querySelector('.menu-settings [data-act="sheet-close"]').click(); over.hidden = true;
     return ok(/No backup/.test(wrong) && kept && undone && /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test(shown) && asks && resets, { wrong, kept, undone, shown, asks, resets, book });
+  },
+});
+
+story('ui/cloud-save-survives-a-wipe', {
+  about: 'Safari deletes everything a page stored after 7 days without a visit, the restore code too. The server remembers the code in a cookie it sets on each backup, so a browser with no code asks it first, before the game reads its save: the backup comes back (the player id, name and Treasure book; this browser\'s graphics stay), it backs up to the same code again, and the title says "Your progress is restored from its backup." until a run starts (beside its usual "Welcome back, name"). A browser the server remembers nothing for gets nothing and no line. (The Worker side, the cookie and when it may change code: tests/cloud-save.test.mjs.)',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    // a pretend Worker: backups by code, and this browser's cookie (what a backup last set)
+    const held = new Map(); let cookie = null;
+    const send = async (body) => {
+      if (body.remembered) return Response.json(cookie && held.has(cookie) ? { code: cookie, save: held.get(cookie), rev: 1 } : { save: null, rev: 0 });
+      if (body.save) { held.set(body.code, body.save); cookie = body.code; return Response.json({ saved: true, rev: 1 }); }
+      cookie ||= body.code; return Response.json({ save: held.get(body.code) || null, rev: held.has(body.code) ? 1 : 0 });
+    };
+    const phone = fakeStore({ 'jellyrun.player': 'player-safari01', 'jellyrun.name': 'Marlin', 'jellyrun.found': '{"treasures":["candle","sock"]}', 'jellyrun.graphics': 'low' });
+    await new CloudSave(phone, send).sync();
+    const code = phone.getItem(CODE_KEY);
+    const wiped = fakeStore({ 'jellyrun.graphics': 'high' });   // eight days later: only what the game wrote since this visit began
+    const was = welcome.back; welcome.back = false;
+    const { GAME, mainMenu } = G(), over = document.getElementById('g-over'), line = over.querySelector('.welcome-back');
+    try {
+      const back = await rememberSave(wiped, send);
+      const kept = wiped.getItem(CODE_KEY) === code && wiped.getItem('jellyrun.player') === 'player-safari01' && wiped.getItem('jellyrun.name') === 'Marlin'
+        && JSON.parse(wiped.getItem('jellyrun.found')).treasures.length === 2 && wiped.getItem('jellyrun.graphics') === 'high';
+      const stranger = fakeStore({}); cookie = null;
+      const nothing = !(await rememberSave(stranger, send)) && !stranger.getItem(CODE_KEY);
+      // the title says it once
+      GAME.sayWelcome(); mainMenu.show(); over.hidden = false;
+      const said = welcome.back && !line.hidden && getComputedStyle(line).display !== 'none' && /Your progress is restored from its backup\./.test(line.textContent);
+      welcome.back = false; GAME.sayWelcome();
+      const quiet = line.hidden;
+      return ok(back && kept && nothing && said && quiet, { back, kept, nothing, said, quiet });
+    } finally {
+      welcome.back = was; line.hidden = true;
+      mainMenu.restore(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
   },
 });
 
