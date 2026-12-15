@@ -163,6 +163,7 @@ Per-act fields in `details`, all small and clamped by the Worker (`offers`, `car
 Older reports have none; null means unknown.
 
 - `offers`: `[kind, seconds, [offered ids], picked id]` per pick, in order, up to 48. `kind` is `chest` (a room chest or Elite Treasure), `legendary` (the Boss reward, evolutions included) or `upgrade` (an Attack upgrade).
+- `stops`: only on a new player's first run: `[id, seconds the card was up, 1 if Skip tips closed it]` per first-run stop card shown (`move`, `xp`, `treasure`, `jump`, `map`), up to 8. Tells whether the cards are read or skipped.
 - `cards`: `[seconds, [stat-rarity shown], stat-rarity picked]` per level-up, up to 48. A reroll shows new cards; only the set the player chose from is kept.
 - `dealt`: damage the jelly's sources dealt this act, by `source` (`bubble`, `tentacle`, `fire`, `lightning`, each gadget's label…). It is the Health a hit really took off (after marks, Brittle and the like), never the overkill past a bug's last Health, so shares of it add up. Boss and Elite hits count. Runs logged before build 966 counted the amount as sent, overkill included.
 - `healed`: Health the jelly really got back this act, by source: `regen` (cards and regen Treasures), `heal-on-crit`, `heal-on-hit`, `heal-on-kill`, `land-heal`, `crumb`, `leave-on-kill`, `effect` (other Treasure effects), and `max-health` (a higher Health bar that fills in). Rounded to 1 decimal.

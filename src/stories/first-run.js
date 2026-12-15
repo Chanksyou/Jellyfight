@@ -228,6 +228,28 @@ story('first-run/jump-stop', {
     return ok(!early && opened && /^Press Space to jump\. Hold it to jump higher\.$/.test(desk) && /^Tap Jump to jump/.test(phone) && knew && waits && late && !teach.open, { early, opened, desk, phone, knew, waits, late });
   },
 });
+story('first-run/map-stop', {
+  about: 'A first run\'s first Treasure to race for (the second, 75 s in; the first is the gift) freezes the game with the minimap lit and one line on gold Treasures and red Elites, after its usual toast; the run log records each stop shown (id, seconds up, whether Skip tips closed it); returning players see nothing.',
+  setup() { stopRun(['move', 'xp', 'treasure', 'jump']); },
+  play() {
+    const { run, teach } = G(), rows = [];
+    fresh({ elites: false, firstRun: true, stops: true, treasures: true }); tp(3.2, 0.05, 3.0, 0); run.startPicked = true;
+    ['move', 'xp', 'treasure', 'jump'].forEach((id) => run.firstRun.taught.add(id));
+    stub(run, 'telemetryDisabled', false);
+    stub(run, 'board', { runLog: {}, saveRun: (row) => rows.push(row) });
+    step(60 * 74);
+    const early = teach.open;
+    step(60 * 3, () => teach.open);
+    const opened = teach.open, text = stopText(), lit = holes(), toast = !!run.treasureLine;
+    const closed = dismissStop();
+    step(60); run.recordRun('in-progress');
+    const stops = rows.at(-1)?.details?.stops;
+    fresh({ elites: false, treasures: true }); tp(3.2, 0.05, 3.0, 0); G().run.startPicked = true;
+    step(60 * 78);
+    const other = teach.open;
+    return ok(!early && opened && /^Gold on the map is a Treasure\. You have 22 s\. Red diamonds are Elites/.test(text) && lit === 1 && toast && closed && JSON.stringify(stops) === '[["map",1,0]]' && !other, { early, opened, text, lit, toast, closed, stops, other });
+  },
+});
 story('first-run/who-is-new', {
   about: 'A player is new until a run of theirs ends (dried out, or the boss beaten); one with a saved best score is not new; a new run (as after a reload) keeps them new.',
   setup() { fresh({ elites: false }); },

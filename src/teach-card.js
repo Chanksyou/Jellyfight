@@ -58,7 +58,7 @@ export class TeachCard {
     this.el.addEventListener('pointerup', up);
     this.el.addEventListener('click', up);   // (a captured mouse sends pointerdown and click only: menu-cursor.js)
     addEventListener('keydown', (e) => {
-      if (!this.open) return;
+      if (!this.open || document.getElementById('g-over')?.hidden === false) return;   // (the pause menu's own keys, Enter on Resume, are its own)
       if (e.code === 'Escape' || e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta)/.test(e.code)) return;   // Escape still pauses
       e.stopImmediatePropagation();   // the key that closes it does nothing else (no jump from Space)
       if (!e.repeat && this.armed) this.close();
