@@ -237,6 +237,11 @@ function chestParts(fx) {
   return CHEST;
 }
 
+// How close a timed Treasure is to fading, 0 (just turned up) to 1 (gone): the minimap's breathing and ping follow it
+export const treasureUrgency = (left, stay) => (Number.isFinite(stay) && stay > 0 ? Math.min(1, Math.max(0, 1 - left / stay)) : 0);
+// Seconds to the next ping: 5 s at first, quickening to --treasure-ping-fast as it nears fading
+export const pingGap = (u) => LOOK.num('treasure-ping-slow', 5) + (LOOK.num('treasure-ping-fast', 0.7) - LOOK.num('treasure-ping-slow', 5)) * Math.pow(u, 1.3);
+
 export class RoomTreasure {
   constructor(scene, fx) {
     this.scene = scene;
@@ -289,7 +294,19 @@ export class RoomTreasure {
     this.ring.visible = this.timed;
     this.g.visible = true;
     this.g.updateMatrixWorld(true);
+    this.pingT = 1.2;             // the first ping a moment after it turns up
+    this.appeared = 0;
     this.fx.impact(_v.copy(this.g.position).setY(this.g.position.y + 0.02), this.tierColor, 0.04, 16);
+    if (this.timed) {             // a scheduled Treasure turning up: a shimmer, a bigger flash, rising motes, the chest popping in
+      sfx.treasureAppear();
+      this.fx.impact(_v.copy(this.g.position).setY(this.g.position.y + 0.03), this.tierColor, 0.07, 28);
+      for (let k = 0; k < 10; k++) {   // a fountain of motes rising off it (no floor ring: those are for danger Warnings)
+        _w.set((Math.random() - 0.5) * 0.03, 0.12 + Math.random() * 0.1, (Math.random() - 0.5) * 0.03);
+        this.fx.glow.emit(_v.copy(this.g.position).setY(this.g.position.y + 0.02), this.tierColor, 0.008, 0.002, 0.9 + Math.random() * 0.4, 1, _w, -0.05);
+      }
+      this.fx.burst(_v.copy(this.g.position).setY(this.g.position.y + 0.02), [this.tierColor, 0xffffff], 12, 0.005, 0.5);
+      if (!juice.calm) this.chest.scale.setScalar(0.01);
+    }
   }
 
   hide() {
@@ -307,6 +324,16 @@ export class RoomTreasure {
     const p = this.g.position;
     if (this.opening !== null) return this.stepOpening(dt);
     this.left -= dt;
+    if (this.appeared < 0.35 && !juice.calm) {   // pops in: up past full size, then settles
+      this.appeared += dt;
+      const k = Math.min(1, this.appeared / 0.35);
+      this.chest.scale.setScalar(1.5 * (1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2));   // ease out back
+    }
+    if (this.timed && (this.pingT -= dt) <= 0) {   // a small ping, quicker as it runs out
+      const u = treasureUrgency(this.left, this.stay);
+      sfx.treasurePing(u);
+      this.pingT = pingGap(u);
+    }
     // blink for the last 4 seconds, faster as it goes
     const blink = this.timed && this.left < 4 ? (Math.sin(t * (10 + (4 - this.left) * 6)) > 0 ? 1 : 0.25) : 1;
     if (this.timed) { this.ring.geometry.setDrawRange(0, Math.ceil(48 * Math.max(0, this.left / this.stay)) * 6); this.ring.material.opacity = blink; }   // 6 indices per segment

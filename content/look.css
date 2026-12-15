@@ -859,6 +859,13 @@
   --swat-spare-reach: 0.3;
   --map-fps: 15;                /* how often the minimap is redrawn (at once when a mark appears, moves or goes) */
   --map-max-dpr: 2;             /* the most pixels per CSS pixel the minimap is drawn with */
+  --map-breath-slow: 1.2;       /* a fading Treasure's minimap mark breathes this many times a second when it turns up… */
+  --map-breath-fast: 4.5;       /* …and this many when it's about to fade */
+  --map-breath-fps: 30;         /* the minimap's redraws a second while a fading Treasure's mark breathes */
+  --map-breath-mark: 1.3;       /* a fading Treasure's mark, this much bigger than a waiting one's */
+  --map-breath-size: 0.3;       /* how much the mark swells at each breath (0.3 = 30%) */
+  --treasure-ping-slow: 5;      /* seconds between a fading Treasure's pings when it turns up… */
+  --treasure-ping-fast: 0.7;    /* …and as it's about to fade */
   --map-treasure-scale: 1.33;   /* a treasure's dot (and its glow) on the minimap, next to an elite's */
   /* Player HUD Health feedback only; boss/elite bars retain their own appearance. */
   --hp-trail: #ffc0a0;

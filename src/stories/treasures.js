@@ -1,5 +1,7 @@
 // Stories: treasure effect words. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import * as THREE from 'three';
+import { sfx } from '../sfx.js';
 import { bus, PLAYER } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
 import { rollCards, RARITY, BASE_STATS } from '../stats.js';
@@ -1653,5 +1655,30 @@ story('treasures/cooldown-scale', {
       && duckReadyAt3s,
       { scale, initNorm, midNorm, afterNorm, t1: +t1.toFixed(3), t2: +t2.toFixed(3), period, duckWait, duckReadyAt3s },
     );
+  },
+});
+story('treasures/room-ping', {
+  about: 'A Treasure turning up in the room plays its shimmer; while it waits it pings about every 5 s, quicker as it nears fading (never faster than 0.7 s), and its minimap mark carries how near it is to fading (0 to 1). One that waits for good never pings and has no breathing mark.',
+  setup() { fresh({ treasures: false, elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), stay = run.stage.treasures.stay, far = new THREE.Vector3(50, 50, 50);
+    run.roomTreasures.forEach((t) => t.hide());
+    const appear = spy(sfx, 'treasureAppear'), ping = spy(sfx, 'treasurePing');
+    const chest = run.placeTreasure({ at: [3.2, 0, 3.0], y: 0, label: 'test' }, stay);
+    const shimmer = appear.length === 1;
+    const times = []; let t = 0, mid = null;
+    while (chest.active && t < stay + 1) {
+      const n = ping.length; chest.update(0.05, t, far); t += 0.05;
+      if (ping.length > n) times.push(+t.toFixed(2));
+      if (mid === null && t >= stay / 2) mid = run.markers().find((m) => m.kind === 'treasure')?.u;
+    }
+    const gaps = times.slice(1).map((x, i) => +(x - times[i]).toFixed(2));
+    const firstGap = gaps[0], lastGap = gaps[gaps.length - 1];
+    const quickens = gaps.every((g, i) => !i || g <= gaps[i - 1] + 0.06);
+    // one that waits for good: no pings, no breathing mark
+    const still = run.placeTreasure({ at: [3.5, 0, 1.8], y: 0, label: 'test' }, Infinity);
+    const before = ping.length; for (let i = 0; i < 400; i++) still.update(0.05, i * 0.05, far);
+    const quiet = ping.length === before, flat = run.markers().find((m) => m.kind === 'treasure' && m.x === still.pos.x)?.u === -1;
+    return ok(shimmer && firstGap > 4 && firstGap < 5.2 && lastGap < 1.5 && lastGap >= 0.6 && quickens && mid > 0.4 && mid < 0.6 && quiet && flat, { shimmer, times, firstGap, lastGap, quickens, mid, quiet, flat });
   },
 });

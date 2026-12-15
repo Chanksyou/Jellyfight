@@ -1355,6 +1355,10 @@ export const sfx = {
   // shakes, then the lid pops with a thump and a little jingle. kind 1 (an Elite's chest)
   // creaks for longer and rings higher; every jingle note is jittered so repeats differ
   chestCreak(kind = 0) { if (!ready()) return; if (sample('chest-creak', { rate: kind ? 0.8 : 1 })) return; const d = kind ? 0.4 : 0.12; noise(320, 7, d, 0.045, 'bandpass', 0, 150); tone('sawtooth', 130, 65, d, 0.028); },
+  // a scheduled Treasure turning up in the room (pickups.js show): a rising glassy shimmer, louder than the pings after it
+  treasureAppear() { if (!ready() || !gap('treasureAppear', 300)) return; [0, 4, 7, 12, 16].forEach((s, i) => { const f = 880 * Math.pow(2, s / 12); tone('sine', f, f * 1.01, 0.5 - i * 0.03, 0.11, i * 0.07); }); tone('triangle', 440, 1320, 0.3, 0.07); noise(7000, 1, 0.35, 0.05, 'highpass', 0.05); },
+  // the minimap's ping for a Treasure waiting in the room: small and high, climbing as its time runs out (u 0..1)
+  treasurePing(u = 0) { if (!ready() || !gap('treasurePing', 250)) return; const f = 1318 * Math.pow(2, u * 5 / 12); tone('sine', f, f, 0.22, 0.05); tone('sine', f * 2, f * 2, 0.12, 0.018); },
   chestPop(kind = 0) { if (!ready()) return; if (sample('chest-pop', { urgent: true })) return; tone('sine', 150, 45, 0.16, 0.3); noise(1000, 1, 0.07, 0.09); const base = kind ? 1560 : 1240; [0, 4, 7, 12].forEach((s, i) => { const f = base * Math.pow(2, s / 12) * jitter(0.03); tone('sine', f, f, 0.14, 0.055, 0.03 + i * 0.05); }); },
   // elements
   fireLaunch(weight = 1) {
