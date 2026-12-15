@@ -26,6 +26,8 @@
 //
 //   POST /api/visits           { id, build, device, step, open, ready, play, move, first, from, app, last, lastF, upright, load }: one
 //                              page load's furthest step (src/visit.js; the visits table), only ever moving forward: { saved, why? }
+//   POST /api/errors           { visit, where, msg, stack, build, device, act, phase, ms }: an error a page hit (src/errors.js; the errors
+//                              table): its message and up to three stack lines, or where 'page died' when the page before never said goodbye: { saved, why? }
 //   POST /api/perf             { build, device, bench }: the phone bench's results (src/bench.js Send), under 8 KB
 //   POST /api/cloud            { code }: a player's cloud save (src/cloud-save.js): { save | null, rev }
 //                              { remembered: true }: the one this browser's cookie remembers: { code, save, rev } or { save: null }
@@ -74,6 +76,10 @@ const SCHEMA = [
     id TEXT PRIMARY KEY, at INTEGER NOT NULL, updated_at INTEGER NOT NULL, build TEXT, device TEXT, ua TEXT, step INTEGER NOT NULL,
     t_open INTEGER, t_ready INTEGER, t_play INTEGER, t_move INTEGER, first INTEGER, from_tag TEXT, app TEXT,
     last_step TEXT, last_f REAL, upright_ms INTEGER, load TEXT)`,
+  // errors a page hit (src/errors.js): the first three different ones of a page load, and a "page died" row when the page before never said goodbye
+  `CREATE TABLE IF NOT EXISTS errors (
+    at INTEGER NOT NULL, visit TEXT, build TEXT, device TEXT, ua TEXT, act INTEGER, phase TEXT, ms INTEGER, place TEXT, message TEXT, stack TEXT)`,
+  'CREATE INDEX IF NOT EXISTS errors_by_build ON errors (build, at)',
   'CREATE INDEX IF NOT EXISTS visits_by_build ON visits (build, device, at)',
   'CREATE INDEX IF NOT EXISTS run_summaries_by_build ON run_summaries (build, act, device, at)',
   // the board: each player's best run per season and jelly type (`scores` is the old one-list board, no longer read or written)
@@ -548,6 +554,32 @@ async function postVisit(request, env) {
   return json({ saved: true });
 }
 
+// An error a page hit (src/errors.js): its message and up to three stack lines, where it was caught, and the visit it belongs to.
+// Capped by size and, per address, one post every 250 ms (a page sends at most three, plus one "page died").
+const ERROR_MAX = 4096, ERROR_IP_MS = 250;
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, n);
+async function postError(request, env) {
+  let raw, b;
+  try { raw = await request.text(); } catch { return json({ saved: false, why: 'bad' }, 400); }
+  if (new TextEncoder().encode(raw).length > ERROR_MAX) return json({ saved: false, why: 'large' }, 413);
+  try { b = JSON.parse(raw); } catch { return json({ saved: false, why: 'bad' }, 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.msg !== 'string' || !b.msg) return json({ saved: false, why: 'bad' }, 400);
+  const now = Date.now(), db = env.DB;
+  const key = 'error:ip:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
+  const last = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
+  if (last && now - last.at < ERROR_IP_MS) return json({ saved: false, why: 'slow' }, 429);
+  const stack = typeof b.stack === 'string' ? b.stack.split('\n').slice(0, 3).map((l) => clean(l, 200)).join('\n') : null;
+  await db.batch([
+    db.prepare('INSERT INTO errors (at, visit, build, device, ua, act, phase, ms, place, message, stack) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(now, typeof b.visit === 'string' && ID.test(b.visit) ? b.visit : null, String(b.build ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null,
+        b.device === 'phone' ? 'phone' : 'desktop', (request.headers.get('user-agent') || '').slice(0, 200),
+        b.act == null ? null : int(b.act, 1, 4), pick(b.phase, ['loading', 'menu', 'run']), int(b.ms, 0, 86400000), clean(b.where, 24) || null,
+        clean(b.msg, 200), stack),
+    db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now),
+  ]);
+  return json({ saved: true });
+}
+
 async function postPerf(request, env) {
   let b, raw;
   try { raw = await request.text(); } catch { return json({ sent: false, why: 'bad' }, 400); }
@@ -691,7 +723,7 @@ async function postSummaries(b, request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/visits', '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
+    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/visits', '/api/errors', '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
     try {
       await setUp(env.DB);
       if (url.pathname === '/api/cloud') return request.method === 'POST' ? await cloud(request, env) : json({ error: 'method' }, 405);
@@ -699,6 +731,7 @@ export default {
       if (url.pathname === '/api/name') return request.method === 'POST' ? await rename(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/perf') return request.method === 'POST' ? await postPerf(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/visits') return request.method === 'POST' ? await postVisit(request, env) : json({ error: 'method' }, 405);
+      if (url.pathname === '/api/errors') return request.method === 'POST' ? await postError(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/runs') return request.method === 'POST' ? await postRun(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/feedback') return request.method === 'POST' ? await postFeedback(request, env) : json({ error: 'method' }, 405);
       if (url.pathname === '/api/achievements') {

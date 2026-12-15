@@ -42,7 +42,7 @@ import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './s
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard } from './leaderboard.js';
-import { reportError, enableDebug } from './errors.js';
+import { reportError, fatal, enableDebug } from './errors.js';
 import { BAKED_AO, shadeWithBakedAO } from './baked-ao.js';
 import { BAKED_LIGHT, followGlow, setBakedLight } from './baked-light.js';
 import { mapPieces } from './piece-light.js';
@@ -1863,7 +1863,8 @@ function firstOfBuild() {
 }
 
 const clock = new Clock();
-let lastFrame = 0;
+let lastFrame = 0, frameFails = 0;
+const DEAD_FRAMES = 120;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
 const titleView = () => state.mode === 'creator' || ((mainMenu.home || mainMenu.launching) && !overlay.hidden && state.mode === 'play');
@@ -1899,8 +1900,10 @@ GAME.frame = (now) => {
     GAME.step(dt);
     if (!picker.isOpen) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
     if (playing) field.work(performance.now() - t0);
+    frameFails = 0;
   } catch (e) {
-    reportError(e, 'frame');
+    // one bad frame is reported and the game goes on; the same failure 120 frames running (2 s at 60) means the loop is dead
+    if (++frameFails >= DEAD_FRAMES) fatal(e, 'frame'); else reportError(e, 'frame');
   }
 };
 renderer.setAnimationLoop((now) => GAME.frame(now));
