@@ -13,11 +13,24 @@ import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
 import { easyChosen } from './easy.js';
 import { picksType } from './first-run.js';
-import { choose, chosenSet, deepOpen, depthOf, depthRecords, TRIDENTS } from './depth.js';
-import { depthBonus, DEPTH_PAID_TO } from './score.js';
+import { choose, chosenSet, deepOpen, depthOf, depthRecords, FIRST_CLEAR, TRIDENTS } from './depth.js';
+import { depthBonus, DEPTH_PAID_TO, DEPTH_STEP } from './score.js';
 
 // The pick screen shows the Deep End for a type only once that type has won, never in Easy mode or a first run
 export const deepShown = (jelly) => picksType() && !easyChosen() && deepOpen(jelly);
+
+// The first time a Deep End chip shows (pick-screen.js: once per device, DEEP_INTRO_KEY), a dimmed explainer: what it is,
+// what you choose, what it pays and the Tridents. Every number is read from the code and content, not typed here.
+export const DEEP_INTRO_KEY = 'jellyrun.deepIntro';
+export function deepExplainer() {
+  const P = CONTENT.pressures, T = CONTENT.tridents, e = P[0], ex = e ? `${e.name}: ${e.ranks[0].text.charAt(0).toLowerCase()}${e.ranks[0].text.slice(1).replace(/\.$/, '')}` : '';
+  return [
+    'The Deep End makes this jelly\'s runs harder on purpose. It is off in Easy mode, and Depth 0 is the normal game.',
+    `Turn on Pressures (${P.length} to choose from, like ${ex}). Each rank adds Depth.`,
+    `Each Depth adds ${Math.round(DEPTH_STEP * 100)}% to your score and Pearls, up to Depth ${DEPTH_PAID_TO}. Winning at a new best Depth pays ${FIRST_CLEAR.pearls} Pearls for each new Depth, up to Depth ${FIRST_CLEAR.most}.`,
+    `Win at Depth ${T.bronze}, ${T.silver} and ${T.gold} to earn a ${METAL.bronze}, ${METAL.silver} and ${METAL.gold} Trident for this jelly type.`,
+  ];
+}
 
 // the trident drawn solid (earned) or as an outline (still to earn), in its metal's colour
 const TRI = '<path d="M12 2l2.2 3.6H13V13h3.2c1 0 1.8-.8 1.8-1.8V7.4h-1.3L19 4l2.3 3.4H20v3.8A3.8 3.8 0 0 1 16.2 15H13v7h-2v-7H7.8A3.8 3.8 0 0 1 4 11.2V7.4H2.7L5 4l2.3 3.4H6v3.8c0 1 .8 1.8 1.8 1.8H11V5.6H9.8z"/>';

@@ -14,7 +14,8 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
-import { DeepEndSheet, deepShown, trident } from './deep-end.js';
+import { DeepEndSheet, DEEP_INTRO_KEY, deepExplainer, deepShown, trident } from './deep-end.js';
+import { TeachCard } from './teach-card.js';
 import { bestTrident, chosenSet, depthOf, depthRecords, TRIDENT_NAMES } from './depth.js';
 import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
@@ -247,6 +248,7 @@ export class TypePicker {
     this.barEls = [...root.querySelectorAll('.tp-spot .tp-bar')];
     this.panel = { diff: root.querySelector('.tp-diff'), about: root.querySelector('.tp-about'), play: root.querySelector('.tp-play'), goal: root.querySelector('.tp-goal'), deep: root.querySelector('.tp-deep') };
     this.deep = new DeepEndSheet();
+    this.intro = new TeachCard({ z: 16 });   // the Deep End's first-time explainer (above this screen, 15)
     this.deep.mount(root);
     this.roster = root.querySelector('.tp-roster');
     this.grid = root.querySelector('.tp-grid');
@@ -360,6 +362,7 @@ export class TypePicker {
   }
 
   close() {
+    this.intro.close();   // (the Deep End's first-time explainer never outlives the screen)
     this.root.hidden = true;
     if (this.deep.isOpen) this.deep.root.hidden = true;
     this.confirming = false;
@@ -380,6 +383,16 @@ export class TypePicker {
     const on = CONTENT.pressures.filter((p) => set[p.id]).map((p) => art('pressures', p.id, p.icon, true)).join('');
     P.deep.innerHTML = `${icon('trident')}<span>${depth ? `Depth ${depth}` : 'The Deep End'}</span>${on ? `<span class="tp-deep-on" aria-hidden="true">${on}</span>` : ''}`;
     P.deep.setAttribute('aria-label', depth ? `The Deep End: Depth ${depth}` : 'The Deep End');
+    setTimeout(() => this.deepIntro(), 600);   // (once the screen has settled)
+  }
+
+  // The first Deep End chip this device sees: the picture dims round it and four lines say what it is (once, deep-end.js deepExplainer)
+  deepIntro() {
+    let seen = true;
+    try { seen = !!localStorage.getItem(DEEP_INTRO_KEY); } catch {}
+    if (seen || !this.isOpen || this.intro.open || this.deep.isOpen || this.panel.deep.hidden) return;
+    this.intro.show({ id: 'deep', text: deepExplainer(), lit: [{ sel: '#type-pick .tp-deep' }], touch: matchMedia('(pointer: coarse)').matches, noSkip: true,
+      onClose: () => { try { localStorage.setItem(DEEP_INTRO_KEY, '1'); } catch {} } });
   }
 
   openDeep() {
