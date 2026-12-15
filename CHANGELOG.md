@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1051 explains the first Treasure and level-up Spins on a stop card: each has 3 possible choices, the rarity is up to chance, and more Luck gives you higher chances of a rarer one.
+
 v1050 the first time a Deep End chip shows on a device, the type pick screen dims round it with four short lines: what the Deep End is, what you choose, what it pays (score and Pearls per Depth, first-clear Pearls) and the Trident Depths.
 
 v1049 helps a stuck player at the door: a phone held upright for a few seconds is told how to switch rotation lock off, and inside Instagram, Facebook or TikTok's browser the title screen shows a notice (with Copy link, and Open in Chrome on Android) about opening jellyrun.org in Safari or Chrome.
