@@ -493,7 +493,7 @@ export class UI {
     };
     const pick = (i) => { const c = cards[i]; if (!c || out) return; out = true; this.outro(gen, i, to); onPick(c); };
     const spins = spin && this.spinOn;
-    const play = (lead) => this.spin({ ...spin, hint: lead ? null : spin.hint, kind: 'levelup', title: `Level ${level}!`, offer: cards, lead, done: (fromRects) => render(0, fromRects),
+    const play = (lead) => this.spin({ ...spin, hint: lead ? null : spin.hint, explain: lead ? null : spin.explain, kind: 'levelup', title: `Level ${level}!`, offer: cards, lead, done: (fromRects) => render(0, fromRects),
       cell: (c) => ({ icon: art('stats', c.stat, STAT_INFO[c.stat].icon), name: hi(cardText(c).split(' · ')[0]) }) });
     const reroll = () => {
       if (rerolls <= 0 || out) return;

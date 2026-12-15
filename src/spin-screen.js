@@ -187,7 +187,7 @@ const style = () => {
 export class Spin {
   // host: the modal it draws into. o: { kind 'levelup'|'treasure'|'legendary', title, offer (the cards
   // as offered, three of a kind's upgrade included), cell(card) -> { icon, name (HTML) }, rollOne(rng)
-  // (one real roll, for the filler), odds (tierOdds), luck, calm, hint (a first run's line for the sign), lead (ms the old cards take to leave
+  // (one real roll, for the filler), odds (tierOdds), luck, calm, hint (a first run's line for the sign), explain(close) (a first run's stop card over the landed machine: it stays until `close` is called), lead (ms the old cards take to leave
   // first: a reroll), seed (stories), done() (draw the cards) }
   constructor(host, o) {
     style();
@@ -320,6 +320,10 @@ export class Spin {
       if (this.up >= 0) { this.phase = 'upgrade'; this.root.classList.add('sp-rolling'); this.upgrade(); }
       else { this.line$.textContent = this.o.hint || this.line(); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
     } else if (this.phase === 'upgrade' && all) { this.root.classList.remove('sp-rolling'); this.phase = 'hold'; this.holdEnd = this.t + this.times.hold; }
+    if (this.phase === 'hold' && this.o.explain && !this.explained) {
+      this.explained = this.stay = true;   // the machine waits, landed, under the stop card
+      this.o.explain(() => { this.stay = false; this.holdEnd = this.t + 0.3; });
+    }
     if (this.phase === 'hold' && this.t >= this.holdEnd && !this.stay) {
       this.phase = 'leave';
       this.fromRects = this.o.calm ? null : [...this.root.querySelectorAll('.sp-cell.win > div')].map((el) => el.getBoundingClientRect());

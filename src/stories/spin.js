@@ -5,7 +5,7 @@ import { CONTENT } from '../content.js';
 import { RARITY, TREASURES, CHEST_WEIGHTS, rollCards, cardAmount } from '../stats.js';
 import { tierOdds, buildStrips, spinCells, spinTimes } from '../spin.js';
 import { seededRandom } from '../story-random.mjs';
-import { FirstRun } from '../first-run.js';
+import { FirstRun, STOPS } from '../first-run.js';
 import { G, story, ok, fresh, offs, stub, give, step } from './kit.js';
 import { sfx } from '../sfx.js';
 import { LOOK } from '../look.js';
@@ -457,40 +457,48 @@ story('spin/boss-reward-has-no-spin', {
 });
 
 story('spin/first-run-explains-each-spin', {
-  about: 'A first run\'s first Treasure spin and first level-up spin each say on the sign what the reels are rolling, once, even when the Treasure came first; the first level-up\'s cards say the upgrade lasts the run. Later spins, and later runs, say nothing extra.',
+  about: 'A first run\'s first Treasure spin and first level-up spin each hold the landed machine under a stop card (the Luck panel lit): each has 3 possible choices, the rarity is up to chance, and more Luck gives higher chances of a rarer one. A press after its guard closes it and the cards come up; it is saved per kind, never shows twice, and a reroll or later run says nothing extra. The first level-up\'s cards say the upgrade lasts the run.',
   setup() {
     fresh({ spin: true, firstRun: true });
+    const fr = G().run.firstRun;
+    fr.skipped = false;   // (the kit skips a first run's stops) the Spin's own two stay on, every other one is already taught
+    for (const k in STOPS) if (!k.startsWith('spin')) fr.taught.add(k);
     const was = localStorage.getItem('jellyrun.focus');   // the Focus dots line, once ever, has its own story: off here, put back after
     localStorage.setItem('jellyrun.focus', '1');
     offs.push(() => (was === null ? localStorage.removeItem('jellyrun.focus') : localStorage.setItem('jellyrun.focus', was)));
   },
   play() {
-    const { run } = G(), line = () => machine()?.querySelector('.sp-sign p').textContent, sub = () => document.querySelector('.jf-modal .jf-level .sub')?.textContent;
+    const { run } = G(), teach = run.teach, line = () => machine()?.querySelector('.sp-sign p').textContent, sub = () => document.querySelector('.jf-modal .jf-level .sub')?.textContent;
+    const press = () => { for (const type of ['pointerdown', 'pointerup']) teach.el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 4, pointerType: 'touch' })); };
+    const closeCard = () => { press(); teach.tick(1); press(); };   // (the first press lands inside the guard)
+    const settle = () => step(60 * 8, () => teach.open || !spinning());
     run.pickTreasure('A treasure!', 'Choose a treasure.', 'room');
     const treasure = line();
+    settle();
+    const shown = teach.open, text = teach.card.textContent, lit = (teach.path.getAttribute('d').match(/M/g) || []).length - 1, held = !!spinning();
+    closeCard();
     step(60 * 8, () => !spinning());
+    const closed = !teach.open && !spinning();
     G().menus.close();
     openLevelUp();
     const levelup = line();
-    step(60 * 8, () => spinning()?.phase === 'hold' || !spinning());
-    const held = line();
+    settle();
+    const shown2 = teach.open, text2 = teach.card.textContent;
+    closeCard();
     untilCards();
     const cardsSub = sub();
     G().menus.close();
     run.pickTreasure('A treasure!', 'Choose a treasure.', 'room');
-    const treasure2 = line();
+    const again = line();
     step(60 * 8, () => !spinning());
-    G().menus.close();
-    openLevelUp();
-    const levelup2 = line();
-    untilCards();
-    const later = sub();
+    const never = !teach.open;
     G().menus.close();
     run.firstRun = new FirstRun(false);
     openLevelUp();
     const other = line();
-    return ok(/^You picked up a Treasure\. The reels roll which ones/.test(treasure) && /^XP filled your bar\. The reels roll the upgrades/.test(levelup) && (held === levelup || /^Three /.test(held)) && cardsSub === 'Choose an upgrade. It lasts the whole run.'
-      && treasure2 === 'The reels are rolling…' && levelup2 === 'The reels are rolling…' && later === 'Choose an upgrade.' && other === 'The reels are rolling…', { treasure, levelup, held, cardsSub, treasure2, levelup2, later, other });
+    return ok(treasure === 'The reels roll your chances.' && levelup === 'The reels roll your chances.' && shown && held && lit === 1 && /Every Treasure has 3 possible choices\. The rarity is up to chance\./.test(text) && /More Luck gives you higher chances of a rarer Treasure\./.test(text)
+      && closed && shown2 && /Every level-up has 3 possible choices/.test(text2) && /rarer upgrade\./.test(text2) && cardsSub === 'Choose an upgrade. It lasts the whole run.' && again === 'The reels are rolling…' && never && other === 'The reels are rolling…',
+      { treasure, levelup, shown, held, lit, text, closed, shown2, text2, cardsSub, again, never, other });
   },
 });
 

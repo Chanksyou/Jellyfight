@@ -173,7 +173,7 @@ story('first-run/xp-stop', {
   },
 });
 story('first-run/skip-tips', {
-  about: 'Skip tips on a stop closes it and turns every other stop off for good (this run and later ones).',
+  about: 'Skip tips on a stop closes it and turns every other stop (the two Spin explainers too) off for good (this run and later ones).',
   setup() { stopRun(); },
   play() {
     const { run, teach } = G();
@@ -182,7 +182,7 @@ story('first-run/skip-tips', {
     press(teach.el.querySelector('.teach-skip'));
     const closed = !teach.open, skipped = run.firstRun.skipped, saved = localStorage.getItem(TAUGHT_KEY).split(',').length;
     kill(); step(60 * 3);
-    return ok(closed && skipped && saved === 5 && !teach.open, { closed, skipped, saved });
+    return ok(closed && skipped && saved === 7 && !teach.open, { closed, skipped, saved });
   },
 });
 story('first-run/treasure-stop', {

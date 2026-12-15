@@ -6,7 +6,7 @@
 //   - the first hit shows one plain line about the Health bar, once
 //   - stops: a few times (move, XP, jump, Treasure, map) the game freezes, dims, lights one thing and says one line, once per
 //     device (TAUGHT_KEY); at least STOP_GAP played seconds apart, and after any pick (teach-card.js is the card)
-//   - the first Treasure spin and the first level-up spin each say what the reels are rolling, once
+//   - the first Treasure spin and the first level-up spin each say, on a stop card over the landed machine, that the reels show chance rolls and that Luck shifts them, once per device
 //   - the minimap stays hidden until the first Treasure appears in the room, then stays
 //   - the first scheduled Treasure turns up on the floor right by the jelly (in view) and waits until it's taken
 //   - a first run is always the Normal jelly: the type pick screen is skipped (picksType)
@@ -25,12 +25,17 @@ const MOVE_AT = 5;                              // the move stop comes once the 
 const JUMP_AT = 12;                             // the jump stop: this far in, once the Treasure stop has been closed (or by JUMP_LATE)
 const JUMP_LATE = 40;
 
+// The Spin's explainer: what the reels are (chance rolls) and what Luck does (luckWeights, stats.js)
+const SPIN_LINES = (what, rarer) => [`Every ${what} has 3 possible choices. The rarity is up to chance.`, `More Luck gives you higher chances of a rarer ${rarer}.`];
+
 // The stops (one card each), in the order a first run meets them; text(touch, stay) is its line (stay: a Treasure's seconds).
 export const STOPS = {
   move: { text: (touch) => touch ? "That's you. Drag on the left to swim, on the right to look around." : "That's you. Swim with W\u00a0A\u00a0S\u00a0D and look with the mouse." },
   xp: { text: () => 'Bugs drop XP. Swim over it to fill this bar and level up.' },
   treasure: { text: () => 'A Treasure. Touch it to choose 1 of 3. Each one changes your run.' },
   jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
+  spinTreasure: { text: () => SPIN_LINES('Treasure', 'Treasure') },
+  spinLevelup: { text: () => SPIN_LINES('level-up', 'upgrade') },
   map: { text: (touch, stay) => `Gold on the map is a Treasure. You have ${stay} s. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
 };
 const readTaught = () => { try { return new Set((localStorage.getItem(TAUGHT_KEY) || '').split(',').filter(Boolean)); } catch { return new Set(); } };
@@ -111,12 +116,14 @@ export class FirstRun {
   // the first scheduled Treasure: true once, on a first run (it is put right by the jelly (in view) and waits)
   takeGift() { const g = !this.giftGiven; this.giftGiven = true; return g; }
 
-  // a reward spin of this kind ('treasure' or 'levelup'): the line on what its reels are rolling, the first time, or null
-  // (it also keeps the player's first level-up from passing unexplained when a Treasure came first)
+  // a reward spin of this kind ('treasure' or 'levelup'), the first time this run: the sign's line and the stop id for its explainer
+  // (null when none: not a first run, or it is taught or skipped). It keeps the player's first level-up from passing unexplained
+  // when a Treasure came first
   spinHint(kind) {
     if (this.spinHintShown.has(kind)) return null;
     this.spinHintShown.add(kind);
-    return kind === 'levelup' ? 'XP filled your bar. The reels roll the upgrades you can choose from.' : 'You picked up a Treasure. The reels roll which ones you can choose from.';
+    const id = kind === 'levelup' ? 'spinLevelup' : 'spinTreasure';
+    return { line: 'The reels roll your chances.', id: this.skipped || this.taught.has(id) ? null : id };
   }
 
   // a Treasure just appeared in the room (scheduled, or left by an Elite): the minimap comes with it
