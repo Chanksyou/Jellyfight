@@ -1,0 +1,1 @@
+helps a stuck player at the door: a phone held upright for a few seconds is told how to switch rotation lock off, and inside Instagram, Facebook or TikTok's browser the title screen shows a notice (with Copy link, and Open in Chrome on Android) about opening jellyrun.org in Safari or Chrome.
