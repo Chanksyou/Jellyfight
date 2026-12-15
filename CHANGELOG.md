@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1038 makes a Treasure turning up in the room louder and easier to spot: a rising shimmer, a bigger gold flash with motes, and the chest pops in. While it waits, its minimap mark breathes with a ring spreading from it, faster as its time runs out, and a soft ping plays about every 5 s, quickening to under a second near the end (Reduce effects keeps the mark still; Settings' Sound level sets the ping's volume).
+
 v1037 removes the Groups section (Apartment collections, with its Groups jump link) from the Looks tab of Change your look.
 
 v1036 Treasure book: the header counts what you've found, a "Recently found" row shows your latest Treasures, and Treasures you haven't found are tinted by rarity.
