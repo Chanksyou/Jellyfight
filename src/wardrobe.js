@@ -32,15 +32,6 @@ export const signatures = [
   ...DEFAULT_LOOK, name, body, color, accent, eyeColor, finish, pattern, eyes, mouth, top, topColor: accent, mood,
 }));
 
-export const collections = {
-  Kitchen: ['chef','goldkettle','bottlecap','moustache','koi'],
-  Bathroom: ['duck','showercap','bubble','bubblegum','frost'],
-  Bedroom: ['sleepy','sock','lampshade','beanie','stars'],
-  'Lost & found': ['thimble','paperboat','bow','monocle','rosette'],
-  Office: ['stickynote','goldbook','goldspecs','stripes','rings'],
-  'After hours': ['headset','pixelshades','comb','neon','galaxy'],
-  Dendi: ['catears','fangs','freckles','fishbowl','hearts'],
-};
 export const atlas = [
   ...signatures.map((look,i) => ['signature',String(i),look]),
   ...starters.map((look,i) => ['starter',String(i),look]),
