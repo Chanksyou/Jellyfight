@@ -2122,6 +2122,7 @@
   background: linear-gradient(175deg, #e8fffb 0%, var(--ui-mint) 52%, #7cc8ff 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+#g-over .menu-links { display: flex; flex-wrap: wrap; gap: var(--ui-gap-s, 8px); }
 #g-over .menu-help summary { list-style: none; width: fit-content; color: var(--ui-ink); }
 #g-over .menu-help summary::-webkit-details-marker { display: none; }
 #g-over .menu-help-icon { display: inline-flex; }

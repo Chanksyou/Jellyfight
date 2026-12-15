@@ -10,3 +10,7 @@ export function fromTag() {
     return clean(localStorage.getItem(KEY)) || null;
   } catch { return null; }
 }
+
+// The game's own link with a tag saying where it was shared from (?from=share-end…), the same tag fromTag() reads
+// on the other side. Tagging only ever adds the tag; the first link a player opens still wins.
+export const shareUrl = (where) => `https://jellyrun.org/?from=${clean(where) || 'share'}`;

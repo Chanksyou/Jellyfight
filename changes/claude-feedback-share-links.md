@@ -1,0 +1,1 @@
+adds a Send feedback button to the title screen and to Settings (so the pause menu reaches it too), a Share Jelly Run button on the title, and tags every shared link (?from=share-end, share-title, share-look); the feedback table now keeps the tag and the screen it was sent from.
