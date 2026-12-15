@@ -306,9 +306,9 @@ ui.innerHTML = `
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
-  <div class="app-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="copy-link">Copy link</button><button class="ui-btn" data-act="open-chrome" hidden>Open in Chrome</button><button class="ui-btn ui-btn--ghost" data-act="app-note" aria-label="Hide this notice">Got it</button></div></div>
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
+  <div class="app-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="copy-link">Copy link</button><button class="ui-btn" data-act="open-chrome" hidden>Open in Chrome</button><button class="ui-btn ui-btn--ghost" data-act="app-note" aria-label="Hide this notice">Got it</button></div></div>
   <div class="lock-msg ui-panel" role="alert" hidden>
     <p class="ui-text">The browser didn't let the game use the mouse.</p>
     <div class="row"><button class="ui-btn ui-btn--primary" data-act="lock-retry">Try again</button><button class="ui-btn" data-act="lock-drag">Drag to look</button></div>
@@ -1405,7 +1405,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
   else if (b.dataset.act === 'app-note') { appNote.hidden = true; try { sessionStorage.setItem('jellyrun.appNote', '1'); } catch {} }
   else if (b.dataset.act === 'open-chrome') location.href = chromeLink();
-  else if (b.dataset.act === 'copy-link') navigator.clipboard?.writeText(APP_URL).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = APP_URL; });
+  else if (b.dataset.act === 'copy-link') (navigator.clipboard?.writeText(APP_URL) ?? Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = APP_URL; });
   else if (b.dataset.act === 'home-tip') { homeTip.hidden = true; try { localStorage.setItem(HOME_TIP_KEY, 'off'); } catch {} }
   else if (b.dataset.act === 'creator') openCreator();
   else if (b.dataset.act === 'board') { openSheet(null); overlay.hidden = true; run.showBoard(() => { overlay.hidden = false; }); }
