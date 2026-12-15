@@ -5,8 +5,7 @@
 //   GET  /api/scores?tab=champions|all|<jelly>&me=<id>   this season's board (`board`): { season, tab, top: [...], mine: {..., place} | null }
 //                              champions: the best row of each jelly type (mine null); all: each player's best row of any
 //                              type, top 10; a jelly type: that type's top 10. No tab = all. Ties: the earlier run first
-//   GET  /api/scores?board=deep&tab=…        the Deep End's board (`deep_board`, docs/heat-pact/design.md §5): the same tabs and
-//                              rows, each with the run's depth; runs at Depth 0 never go there, Deep runs never go on `board`
+//                              (the same list holds Deep End runs, kept in `deep_board` and read through the `all_board` view; a Deep End row carries its depth)
 //   GET  /api/scores?season=N&tab=champions|all   a past season (N below the current one), read-only: its Champions, or the top 3 of All;
 //                              any other tab reads as all; mine is null
 //   POST /api/scores           { id, run, season, name, body, look, score, level, kills, time, won, build, jelly }
@@ -80,6 +79,11 @@ const SCHEMA = [
     score INTEGER NOT NULL, level INTEGER, kills INTEGER, time INTEGER, won INTEGER, acts INTEGER, clean INTEGER, build TEXT, at INTEGER NOT NULL, ip TEXT,
     depth INTEGER NOT NULL, pressures TEXT, PRIMARY KEY (season, id, jelly))`,
   'CREATE INDEX IF NOT EXISTS deep_board_by_score ON deep_board (season, jelly, score DESC)',
+  // what the leaderboard reads: both tables as one, each player's best run per season and jelly type (a Deep End row carries its depth, a plain one has none)
+  `CREATE VIEW IF NOT EXISTS all_board AS SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth
+    FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY season, id, jelly ORDER BY score DESC, at ASC) AS n
+      FROM (SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, NULL AS depth FROM board
+            UNION ALL SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth FROM deep_board)) WHERE n = 1`,
   'CREATE TABLE IF NOT EXISTS cloud_saves (slot TEXT PRIMARY KEY, rev INTEGER NOT NULL, save TEXT NOT NULL, prev TEXT, player_id TEXT, at INTEGER NOT NULL)',
 ];
 let ready = null;
@@ -179,32 +183,30 @@ async function hashIp(ip, salt) {
   return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const ROW = 'id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at';
-const BOARDS = { board: ROW, deep_board: `${ROW}, depth` };   // ?board=deep reads the Deep End's (its rows carry their Depth)
-export const boardOf = (v) => (v === 'deep' ? 'deep_board' : 'board');
+const ROW = 'id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth';   // depth: a Deep End row's Depth (null for a plain one)
 const withLook = (r) => {
   if (!r) return r;
   let look = null;
   try { look = r.look ? JSON.parse(r.look) : null; } catch {}
   return { ...r, look };
 };
-const shape = r => r ? { ...withLook(r), won: !!r.won } : r;
+const shape = r => { if (!r) return r; const o = { ...withLook(r), won: !!r.won }; if (o.depth == null) delete o.depth; return o; };   // a plain row carries no depth
 
 // This season's board for one tab (see the top of this file). `best` keeps one row per `per` (player or jelly type):
 // its highest score, the earlier run on a tie. A place is how many rows beat yours, plus one.
 const TABS = ['champions', 'all'];
-const best = (per, table) => `SELECT ${BOARDS[table]} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY ${per} ORDER BY score DESC, at ASC) AS n
-  FROM ${table} WHERE season = ?) WHERE n = 1`;
+const best = (per) => `SELECT ${ROW} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY ${per} ORDER BY score DESC, at ASC) AS n
+  FROM all_board WHERE season = ?) WHERE n = 1`;
 const placed = (rows) => `SELECT r.*, (SELECT COUNT(*) FROM (${rows}) b WHERE b.score > r.score OR (b.score = r.score AND b.at < r.at)) + 1 AS place
   FROM (${rows}) r WHERE r.id = ?`;
 export const tabOf = (v) => TABS.includes(v) ? v : v ? jellyOf(v) : 'all';
 // A past season (1 to SEASON - 1) is read-only: Champions, or the top 3 of All (task: docs/agents/seasons.md)
 export const seasonOf = (v, now = SEASON) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n < now ? n : now; };
-export async function top(db, me, tab = 'all', season = SEASON, now = SEASON, table = 'board') {
+export async function top(db, me, tab = 'all', season = SEASON, now = SEASON) {
   me = me && ID.test(me) ? me : '';
   const past = season !== now;
   if (past && tab !== 'champions') tab = 'all';
-  const rows = tab === 'champions' ? best('jelly', table) : tab === 'all' ? best('id', table) : `SELECT ${BOARDS[table]} FROM ${table} WHERE season = ? AND jelly = ?`;
+  const rows = tab === 'champions' ? best('jelly') : tab === 'all' ? best('id') : `SELECT ${ROW} FROM all_board WHERE season = ? AND jelly = ?`;
   const args = tab === 'champions' || tab === 'all' ? [season] : [season, tab];
   const [list, mine] = await db.batch([
     db.prepare(`${rows} ORDER BY score DESC, at ASC LIMIT ${tab === 'champions' ? 16 : past ? 3 : 10}`).bind(...args),
@@ -318,7 +320,7 @@ async function post(request, env) {
   try { b = await request.json(); } catch { return json({ posted: false, why: 'bad' }, 400); }
   if (!ID.test(b?.id || '')) return json({ posted: false, why: 'bad' }, 400);
   if (!ID.test(b.run || '')) return json({ posted: false, why: 'unverified' }, 422);
-  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run goes on its own board
+  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run is kept in its own table; the leaderboard reads both (all_board)
   const score = int(b.score, 0, depth ? Math.round(MAX_SCORE * DEPTH_MAX_BONUS) : MAX_SCORE);
   const now = Date.now();
   const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
@@ -335,7 +337,7 @@ async function post(request, env) {
   const check = checkRun(acts, score, b.jelly, b.season ?? null, depth);
   if (check) return json({ posted: false, why: check }, check === 'pending' ? 409 : 422);
   const jelly = jellyOf(b.jelly), run = runFacts(acts);
-  const was = await db.prepare(`SELECT score FROM ${table} WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
+  const was = await db.prepare(`SELECT score FROM all_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
   const stamp = db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at')
     .bind('id:' + b.id, now, 'ip:' + ip, now);
   if (was && was.score >= score) { await stamp.run(); return json({ posted: false, why: 'lower' }); }
@@ -625,7 +627,7 @@ export default {
         if (request.method === 'POST') return await postAchievements(request, env);
         return json({ error: 'method' }, 405);
       }
-      if (request.method === 'GET') return json(await top(env.DB, url.searchParams.get('me'), tabOf(url.searchParams.get('tab')), seasonOf(url.searchParams.get('season')), SEASON, boardOf(url.searchParams.get('board'))));
+      if (request.method === 'GET') return json(await top(env.DB, url.searchParams.get('me'), tabOf(url.searchParams.get('tab')), seasonOf(url.searchParams.get('season')), SEASON));
       if (request.method === 'POST') return await post(request, env);
       return json({ error: 'method' }, 405);
     } catch (e) {

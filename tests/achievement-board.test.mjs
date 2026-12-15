@@ -627,7 +627,7 @@ test('checkRun: a Deep run posts its logged score times the Depth bonus, with th
   assert.equal(checkRun(plain, Math.round(19000 * 1.6), 'normal', SEASON, 12), 'unverified');   // no Pressures logged, so no Depth
 });
 
-test('a Deep run goes on deep_board (up to twice the plain ceiling) and never on the plain board; ?board=deep reads it with each row\'s Depth', async () => {
+test('a Deep run is kept in deep_board (up to twice the plain ceiling) and the one leaderboard reads it with the row\'s Depth, best row per player and type', async () => {
   const deep = JSON.stringify({ jelly: 'fire', depth: 12, pressures: DEEP });
   logAct('player-one', 'run-deep1', 1, 'next-act', { score: 12000, details: deep });
   logAct('player-one', 'run-deep1', 2, 'died', { score: 19000, details: deep });
@@ -637,11 +637,17 @@ test('a Deep run goes on deep_board (up to twice the plain ceiling) and never on
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM board').get().n, 0);
   const row = sqlite.prepare('SELECT score, depth, pressures, jelly FROM deep_board').get();
   assert.deepEqual({ ...row }, { score: 30400, depth: 12, pressures: JSON.stringify(DEEP), jelly: 'fire' });
-  const read = await worker.fetch(new Request('https://game.test/api/scores?board=deep&tab=fire&me=player-one'), env).then((r) => r.json());
+  const read = await worker.fetch(new Request('https://game.test/api/scores?tab=fire&me=player-one'), env).then((r) => r.json());
   assert.equal(read.top[0].depth, 12);
   assert.equal(read.mine.place, 1);
-  const plain = await worker.fetch(new Request('https://game.test/api/scores?tab=fire&me=player-one'), env).then((r) => r.json());
-  assert.equal(plain.top.length, 0);
+  const all = await worker.fetch(new Request('https://game.test/api/scores?tab=all&me=player-one'), env).then((r) => r.json());
+  assert.equal(all.top.length, 1);
+  assert.equal(all.top[0].score, 30400);
+  // a plain row below it for the same type does not show twice: the better one stands
+  sqlite.prepare("INSERT INTO board (season, id, jelly, name, score, at) VALUES (?, 'player-one', 'fire', 'Jelly', 9000, 1)").run(SEASON);
+  const both = await worker.fetch(new Request('https://game.test/api/scores?tab=fire&me=player-one'), env).then((r) => r.json());
+  assert.deepEqual(both.top.map((r) => r.score), [30400]);
+  sqlite.exec('DELETE FROM board');
   // the Depth 0 board's ceiling still holds a plain post to MAX_SCORE; a deep one may go to twice it
   logAct('player-two', 'run-deep2', 1, 'died', { score: 7000, details: JSON.stringify({ depth: 12, pressures: DEEP }) });
   clearRates();
