@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 
+// paint(geo, colour): one colour on every vertex of a part (a lit body is merged from painted parts, so it is still one draw)
+export function paint(geo,color){geo=geo.index?geo.toNonIndexed():geo;const c=new THREE.Color(color),n=geo.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);geo.setAttribute('color',new THREE.BufferAttribute(a,3));geo.deleteAttribute('uv');return geo;}
 const UP = new THREE.Vector3(0,1,0), delta = new THREE.Vector3(), Z = new THREE.Vector3(0,0,1), toCam = new THREE.Vector3(), spin = new THREE.Quaternion();
 export class GadgetLooks {
   constructor(fx) {
@@ -16,6 +18,12 @@ export class GadgetLooks {
       hurt:new THREE.RingGeometry(.78,1,20,1,-.9,1.8)};
     this.mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true});   // see-through two-sided, drawn once (engine/see-through-pieces-draw-once)
     this.mat.userData.perInstance=true;
+    // Lit bodies (a duck, an alarm clock, a steel ball…): shaded like the room, coloured per vertex (paint) and
+    // tinted per piece (userData.color; white keeps the paint). One program for every body; a little self-light
+    // keeps them readable at night. metal: the same with a mirror finish (steel balls, chrome bells).
+    const lit=(o)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,forceSinglePass:true,emissive:0xffffff,...o});m.userData.perInstance=m.userData.selfLit=true;return m;};
+    this.solid=lit({roughness:.45,emissiveIntensity:LOOK.num('treasure-body-glow',.35)});
+    this.metal=lit({roughness:.18,metalness:.85,emissiveIntensity:LOOK.num('treasure-body-glow',.35)});
     this.pools=Object.fromEntries(Object.keys(this.geo).map(k=>[k,[]]));
     this.caps={arc:LOOK.num('gadget-arcs',16),rod:LOOK.num('gadget-streaks',64),needle:LOOK.num('gadget-needles',32),stud:LOOK.num('gadget-studs',24),spring:2,hurt:4,crystal:LOOK.num('gadget-crystals',32),foam:LOOK.num('gadget-foam',16),tag:LOOK.num('gadget-tags',24)};
     this.color=new THREE.Color(LOOK.color('gadget-friendly','#a6f6ed'));

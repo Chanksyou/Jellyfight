@@ -315,6 +315,7 @@
   --treasure-cradle-roll: 0.4;       /* s it rolls on the floor after the last pass, fading */
   --cradle-swing: 0.5;               /* how far a bug the ball knocks swings away, x its radius (a look: it never moves) */
   --cradle-swing-speed: 4;           /* how fast it swings back (1/s) */
+  --treasure-body-glow: 0.35;       /* Treasure bodies (duck, clock, steel ball…): how much they glow in their own colour, so they read at night */
   --treasure-snooze: #d3eaff;        /* Snooze Button: the alarm clock over the jelly and its "Zzz" */
   --treasure-snooze-ink: #4a5d80;    /* its hands, feet and hammer */
   --treasure-clock-size: 0.02;       /* m: the clock's radius */

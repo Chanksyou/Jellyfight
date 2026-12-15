@@ -9,6 +9,7 @@
 // takes each mesh's `userData.color` (a THREE.Color) and `userData.opacity` (0..1), so pooled
 // effects can share one material while every puff has its own tint and fade. A ShaderMaterial does its
 // own instancing (it reads instanceColor and instanceOpacity itself, bubble-film.js) and keeps its uniforms;
+// A lit material with `userData.selfLit` glows in its own colour (emissive times its colour), so a body stays readable at night.
 // one that also sets `userData.extra` gets an `instanceExtra` float from each mesh's `userData.extra` (0 if unset).
 // Opaque tint: a material marked `material.userData.tint = true` stays opaque and unchanged (no shader patch: three's own
 // instanceColor) and multiplies each mesh's colour by its `userData.tint` (a THREE.Color; white if unset): every bug its own shade.
@@ -23,7 +24,7 @@ const _sphere = new THREE.Sphere();
 // instanced copy of a per-instance material: multiplies the output alpha by an instance attribute
 // (a material with userData.soft also fades toward its silhouette: a soft puff, not a ball)
 function withInstanceOpacity(src) {
-  const m = src.clone(), soft = src.userData.soft;
+  const m = src.clone(), soft = src.userData.soft, selfLit = !!src.userData.selfLit;
   if (src.isShaderMaterial) { m.uniforms = src.uniforms; return m; }   // shared: its clock and knobs move once for every copy
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
@@ -32,6 +33,7 @@ function withInstanceOpacity(src) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vInstanceOpacity;')
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= vInstanceOpacity;');
+    if (selfLit) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= diffuseColor.rgb;');   // glows in its own colour, so darks stay dark
     if (soft) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFacing;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacing = abs(dot(normalize(mat3(modelViewMatrix * instanceMatrix) * normal), normalize(-(modelViewMatrix * instanceMatrix * vec4(position, 1.0)).xyz)));');
@@ -39,7 +41,7 @@ function withInstanceOpacity(src) {
         .replace('gl_FragColor.a *= vInstanceOpacity;', `gl_FragColor.a *= vInstanceOpacity * smoothstep(0.0, ${Math.max(0.01, soft).toFixed(2)}, vFacing);`);
     }
   };
-  m.customProgramCacheKey = () => 'instanceOpacity' + (soft ? `Soft${soft}` : '');
+  m.customProgramCacheKey = () => 'instanceOpacity' + (soft ? `Soft${soft}` : '') + (selfLit ? 'SelfLit' : '');
   m.transparent = true;
   return m;
 }
