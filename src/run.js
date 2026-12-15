@@ -2,7 +2,7 @@
 // the ones elites drop), then beat the stage's boss and evolve.
 import * as THREE from 'three';
 import { addForceField, showForceField } from './forcefield.js';
-import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
+import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
 import { STAGES, clockText, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
@@ -2833,17 +2833,16 @@ export class Run {
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
-    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, next = dead && !hook ? nextAward() : null;   // a first run's recap points at the Attack upgrade pick instead of an unlock
+    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, goal = dead && !hook && !this.dev && trackedLook(), jelly = dead && !hook && !goal && !this.dev ? nearestLock() : null, next = dead && !hook && !jelly ? nextAward() : null;   // a tracked Wardrobe goal comes first, then a jelly type within reach (as its "?"), then the nearest cosmetic; a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
     // Keep one progress row. The first run keeps its attack hint and shows the reward beside Pearls.
-    const goal = dead && !hook && !this.dev && trackedLook();
     const freeAccessory = hook && !this.dev && hasGift();
     const pull = [
       ...(near ? [near] : []),
       ...(dead && B?.localBest && !best ? [['Your best', B.localBest.score.toLocaleString()]] : []),
       ...(hook ? [['Next run', 'Choose how your attack grows.']] : []),
-      ...(goal ? [['Wardrobe', esc(goal)]] : next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
+      ...(goal ? [['Wardrobe', esc(goal)]] : jelly ? [['Next jelly', `<span class="jf-lockq" style="color:${typeShown(jelly.id).mark}">?</span> ${jelly.goal}${jelly.left ? ` <small>· ${jelly.left} to go</small>` : ''}`]] : next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
     ];
     // Easy mode offered after a second act 1 death by a player who has never cleared it (easy.js)
     const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));

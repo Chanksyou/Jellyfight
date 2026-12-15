@@ -121,6 +121,22 @@ export function typeLock(id) {
   const have = lifetime().elites;
   return have >= U.elites ? null : { goal: `Defeat ${U.elites} Elites`, have, need: U.elites };
 }
+// The locked type nearest to opening, if one more act or a few more Elites would do it: { id, goal, left }
+// (left: Elites still to go, 0 for an act type), or null. The death screen shows it as its "?" card.
+// An act type is in reach when it is the only act in 1..N not yet beaten; one act weighs about 3 Elites.
+export function nearestLock() {
+  const beaten = found().bosses, did = (n) => Array.isArray(beaten) && beaten.includes(STAGES[n - 1]?.boss.kind);
+  let best = null;
+  for (const [id, J] of Object.entries(CONTENT.jellies)) {
+    const lock = typeLock(id);
+    if (!lock) continue;
+    const U = J.unlock, acts = U.act ? Array.from({ length: U.act }, (_, i) => i + 1).filter((n) => !did(n)).length : 0;
+    const left = U.act ? 0 : lock.need - lock.have, cost = U.act ? acts * 3 : left;
+    if (U.act ? acts > 1 : left > 3) continue;
+    if (!best || cost < best.cost) best = { id, goal: lock.goal, left, cost };
+  }
+  return best && { id: best.id, goal: best.goal, left: best.left };
+}
 // How far a locked type's goal is met, 0 to 1 (the "?" cards sort nearest first and fill a bar with it)
 export const lockProgress = (lock) => (lock ? Math.min(1, lock.have / lock.need) : 1);
 // What any screen may show of a type: its name, icon and about text, or a mask while it is locked, so a
