@@ -22,3 +22,8 @@ test('validate names a gap and a long card', () => {
   assert.match(bad[1], /over 5 words/);
   assert.deepEqual(frameSpan({ bar: 28.25, bars: 0.25 }, 128), [1533, 1547]);
 });
+test('validate rejects a card that runs past its shot', () => {
+  const bad = validate('x', { bars: 1, shots: [{ bar: 1, bars: 1, scene: 'a', text: [{ t: 'Hi', beats: 8, style: 'lower' }] }] }, 128);
+  assert.equal(bad.length, 1);
+  assert.match(bad[0], /runs past the shot/);
+});

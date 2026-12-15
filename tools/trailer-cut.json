@@ -72,45 +72,110 @@
      "text": [
       {
        "t": "11 jellies",
-       "beats": 16,
-       "style": "lower"
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "in"
       }
      ]
     },
     {
      "bar": 11.5,
      "bars": 0.5,
-     "scene": "type-lightning"
+     "scene": "type-lightning",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 12.0,
      "bars": 0.5,
-     "scene": "type-ice"
+     "scene": "type-ice",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 12.5,
      "bars": 0.5,
-     "scene": "type-poison"
+     "scene": "type-poison",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 13.0,
      "bars": 0.5,
-     "scene": "type-wind"
+     "scene": "type-wind",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 13.5,
      "bars": 0.5,
-     "scene": "type-glitter"
+     "scene": "type-glitter",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 14.0,
      "bars": 0.5,
-     "scene": "type-prism"
+     "scene": "type-prism",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 14.5,
      "bars": 0.5,
-     "scene": "type-tentacle"
+     "scene": "type-tentacle",
+     "text": [
+      {
+       "t": "11 jellies",
+       "style": "lower",
+       "beat": 0,
+       "beats": 2.0,
+       "fade": "out"
+      }
+     ]
     },
     {
      "bar": 15,
@@ -119,25 +184,54 @@
      "text": [
       {
        "t": "The whole apartment fights back.",
-       "beats": 16,
-       "style": "lower"
+       "style": "lower",
+       "beat": 0,
+       "beats": 4,
+       "fade": "in"
       }
      ]
     },
     {
      "bar": 16,
      "bars": 1,
-     "scene": "elite-controller"
+     "scene": "elite-controller",
+     "text": [
+      {
+       "t": "The whole apartment fights back.",
+       "style": "lower",
+       "beat": 0,
+       "beats": 4,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 17,
      "bars": 1,
-     "scene": "elite-mug"
+     "scene": "elite-mug",
+     "text": [
+      {
+       "t": "The whole apartment fights back.",
+       "style": "lower",
+       "beat": 0,
+       "beats": 4,
+       "fade": "none"
+      }
+     ]
     },
     {
      "bar": 18,
      "bars": 1,
-     "scene": "elite-bowl"
+     "scene": "elite-bowl",
+     "text": [
+      {
+       "t": "The whole apartment fights back.",
+       "style": "lower",
+       "beat": 0,
+       "beats": 4,
+       "fade": "out"
+      }
+     ]
     },
     {
      "bar": 19,

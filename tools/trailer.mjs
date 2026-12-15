@@ -19,7 +19,8 @@
 // round((bar-1+bars)*56.25), so shots never drift off the bar line, and together must cover the output with no gap.
 // `in`: seconds into the film. `seed`: the number in the film's file name (left out when one film matches).
 // `text`: a string (a lower third, at most 5 words) or a list of { t, beat, beats, style } (the end card;
-// `beat` and `beats` count from the shot's start, styles lower | title | sub). `clock`: "12:00 AM" in a corner.
+// `beat` and `beats` count from the shot's start and must end inside the shot; styles lower | title | sub;
+// `fade`: both (default) | in | out | none). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
 // `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white.
 // The music's bars start at `musicBar` of the track. The effects sit about 12 dB under it, the mix is
 // normalised to -14 LUFS (peak -1 dB), and the run fails if length, loudness, size or frame rate is off.
@@ -47,7 +48,10 @@ export function validate(name, o, bpm) {
     if (a !== at) bad.push(`${id}: starts at frame ${a}, the last shot ended at ${at}`);
     if (b <= a) bad.push(`${id}: no frames`);
     at = b;
-    for (const c of cards(s)) if (c.style === 'lower' && wordCount(c.t) > 5) bad.push(`${id}: card "${c.t}" is over 5 words`);
+    for (const c of cards(s)) {
+      if (c.style === 'lower' && wordCount(c.t) > 5) bad.push(`${id}: card "${c.t}" is over 5 words`);
+      if ((c.beat || 0) + (c.beats || 0) > s.bars * 4 + 1e-9) bad.push(`${id}: card "${c.t}" runs past the shot (beat ${c.beat || 0} + ${c.beats} beats, the shot is ${s.bars * 4}); repeat it on the next shots`);
+    }
   }
   if (at !== total) bad.push(`${name}: shots end at frame ${at}, the output is ${total} frames (${o.bars} bars)`);
   return bad;
@@ -65,7 +69,7 @@ async function main() {
   const run = (cmd, a, o = {}) => execFileSync(cmd, a, { maxBuffer: 1 << 28, ...o });
   const ff = (a) => run('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
   const probe = (f, a) => run('ffprobe', ['-v', 'error', ...a, '-of', 'default=nw=1:nk=1', f]).toString().trim();
-  const pcm = (a) => { const b = run('ffmpeg', ['-loglevel', 'error', ...a, '-f', 'f32le', '-ac', '2', '-ar', String(RATE), '-']); return new Float32Array(b.buffer, b.byteOffset, b.length >> 2); };
+  const pcm = (a) => { const b = run('ffmpeg', ['-loglevel', 'error', ...a, '-f', 'f32le', '-ac', '2', '-ar', String(RATE), '-']); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); };
   const font = path.join(HERE, 'trailer-font.ttf');
   fs.mkdirSync(out, { recursive: true });
   let failed = 0;
@@ -96,18 +100,18 @@ async function main() {
       const [a, b] = frameSpan(s, bpm), n_ = b - a, dur = n_ / FPS, f = [];
       const have = s.file && +probe(s.file, ['-select_streams', 'v:0', '-show_entries', 'format=duration', '-show_entries', 'stream=duration']);
       if (s.file && (s.in || 0) + dur > have + 0.05) throw new Error(`${s.scene}: the film is ${have.toFixed(2)} s, the shot wants ${(s.in || 0).toFixed(2)} to ${((s.in || 0) + dur).toFixed(2)} s`);
-      if (s.file && s.hud !== undefined) { const rep = fs.readFileSync(s.file.replace(/\.mp4$/, '.check.txt'), 'utf8'); lines.push([/HUD/.test(rep.split('\n')[0]) === s.hud, `${s.scene}: HUD ${s.hud ? 'shown' : 'hidden'} in the film`]); }
+      if (s.file && s.hud !== undefined) { const rep = fs.readFileSync(s.file.replace(/\.mp4$/, '.check.txt'), 'utf8'); lines.push([/ {2}HUD$/.test(rep.split('\n')[0]) === s.hud, `${s.scene}: HUD ${s.hud ? 'shown' : 'hidden'} in the film`]); }
       if (s.file) f.push(`scale=${W}:${H}:flags=lanczos`, `fps=${FPS}`, 'setsar=1');   // (a shot with no scene is black)
-      const draw = (text, size, x, y, extra, from, to) => {
+      const draw = (text, size, x, y, extra, from, to, fade = 'both') => {
         const file = path.join(work, `t${i}-${draw.n = (draw.n || 0) + 1}.txt`); fs.writeFileSync(file, text);
         const fit = Math.min(size, (0.88 * W) / (text.length * 0.55));   // (a long line shrinks to fit the width)
-        f.push(`drawtext=fontfile=${font}:textfile=${file}:fontsize=${fit.toFixed(1)}:fontcolor=white:x=${x}:y=${y}:${extra}:enable='between(t,${from},${to})':alpha='min(1,min((t-${from})/0.15,(${to}-t)/0.15))'`);
+        f.push(`drawtext=fontfile=${font}:textfile=${file}:fontsize=${fit.toFixed(1)}:fontcolor=white:x=${x}:y=${y}:${extra}:enable='between(t,${from},${to})':alpha='min(1,min(${fade === 'in' || fade === 'both' ? `(t-${from})/0.15` : 1},${fade === 'out' || fade === 'both' ? `(${to}-t)/0.15` : 1}))'`);
       };
       for (const c of cards(s)) {
         const from = ((c.beat || 0) * 60) / bpm, to = c.beats ? from + (c.beats * 60) / bpm : dur;
-        if (c.style === 'title') draw(c.t, unit * 0.16, '(w-text_w)/2', `${(H * 0.36).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=3:shadowy=3`, from, to);
-        else if (c.style === 'sub') draw(c.t, unit * 0.05, '(w-text_w)/2', `${(H * (c.y ?? 0.55)).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=2:shadowy=2`, from, to);
-        else draw(c.t, unit * 0.06, '(w-text_w)/2', `${(H * 0.8).toFixed(0)}`, `box=1:boxcolor=black@0.45:boxborderw=${Math.round(unit * 0.02)}`, from, to);
+        if (c.style === 'title') draw(c.t, unit * 0.16, '(w-text_w)/2', `${(H * 0.36).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=3:shadowy=3`, from, to, c.fade);
+        else if (c.style === 'sub') draw(c.t, unit * 0.05, '(w-text_w)/2', `${(H * (c.y ?? 0.55)).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=2:shadowy=2`, from, to, c.fade);
+        else draw(c.t, unit * 0.06, '(w-text_w)/2', `${(H * 0.8).toFixed(0)}`, `box=1:boxcolor=black@0.45:boxborderw=${Math.round(unit * 0.02)}`, from, to, c.fade);
       }
       if (s.clock) draw(s.clock, unit * 0.04, `w-text_w-${Math.round(W * 0.03)}`, `${Math.round(H * 0.04)}`, 'shadowcolor=black@0.7:shadowx=2:shadowy=2', 0, dur);
       if (s.flash) f.push(`fade=t=out:st=${(dur - 4 / FPS).toFixed(4)}:d=${(4 / FPS).toFixed(4)}:color=white`);
@@ -162,7 +166,7 @@ async function main() {
       [rates.every((r) => r === `${FPS}/1`), `constant frame rate ${rates.join(', ')}`],
       [size === `${W}x${H}`, `size ${size}, want ${W}x${H}`],
       [Math.abs(lufs + 14) <= 1, `loudness ${lufs} LUFS, want -14 (within 1)`],
-      [peak <= -0.5, `sample peak ${peak} dBFS, want -1 (to -0.5)`],
+      [peak <= -0.5, `sample peak ${peak} dBFS, aimed at -1, fails over -0.5 (AAC can overshoot a little)`],
       [mb < (o.maxMB || Infinity), `file ${mb.toFixed(1)} MB${o.maxMB ? `, under ${o.maxMB} MB` : ''}`]);
     if (o.thumb !== undefined) ff(['-ss', String(o.thumb), '-i', mp4, '-frames:v', '1', '-q:v', '2', path.join(out, `${n}-thumbnail.jpg`)]);
     const bad = lines.filter((l) => !l[0]).length; failed += bad ? 1 : 0;
