@@ -4,14 +4,15 @@
 // ready() says the moment is about to start (the pre-roll, played but not filmed), then `secs` seconds are filmed
 // with `keys` held, and check() says the moment really happened. The camera is one a player can reach with the
 // mouse and wheel (camera.js minPitch..maxPitch, minDistance..maxDistance; `camera` an object or a function of the
-// state the pre-roll left). No numbers are changed.
+// state the pre-roll left and of `wide`, true when filmed 16:9). No numbers are changed.
 import { bus, PLAYER } from '../events.js';
 import { G, fresh, offs, ok, story, stub } from './kit.js';
 
 export const FPS = 30, STEPS = 2;   // filmed at 30 frames a second, the game stepped at 1/60 like every story
 export const CLIPS = {};
 
-// `keys`: [[from second, [held keys], jump?]] over the filmed seconds; `still`: seconds of a planned freeze (a blackout)
+// `keys`: [[from second, [held keys], jump?]] over the filmed seconds; `still`: seconds of a planned freeze (a blackout);
+// `hud: true` keeps the game's HUD in the film; `music: false` films the effects and room tone only
 function clip(name, c) {
   CLIPS[name] = c;
   story(`clips/${name}`, {
@@ -40,7 +41,7 @@ export async function clipStart(name) {
     await tick.step(); n++;
   }
   input.keys = new Set();
-  for (const [k, v] of Object.entries(typeof c.camera === 'function' ? c.camera() : c.camera)) stub(tpc, k, v);   // (put back after the story)
+  for (const [k, v] of Object.entries(typeof c.camera === 'function' ? c.camera(innerWidth > innerHeight) : c.camera)) stub(tpc, k, v);   // (put back after the story)
   return n;
 }
 // The jelly steered the way a player's keys do: the keys (W A S D, eight ways, relative to the camera) closest to
