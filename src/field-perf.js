@@ -1,7 +1,7 @@
 // Frame numbers from real play, sent with the act summary (run.js recordRun → details.perf).
 // Counts the same frames the governor judges (played, not paused, not behind a menu) in a fixed
 // 64-bucket histogram (0 to 128 ms, 2 ms each), so a long act costs no memory and no per-frame allocation.
-// Frame times and screen size only: nothing typed, no location.
+// Frame times and screen size only: nothing typed, no location. (The load split below adds step times, the GPU name and program count.)
 // Also, to tell our work from the browser's pacing: the script time of a drawn frame (`work`, 1 ms buckets),
 // the gaps between browser callbacks before the pacer (`raf`) and the share it held back (`held`), the longest
 // counted interval, how many hitches (over 250 ms) were thrown away, and how the load went (`load`).
@@ -16,12 +16,28 @@ const median = (hist, n, q, step = 1, mid = 0.5) => {   // the bucket middle bel
 // How the load went, from what main.js knows: when each step began (`JF_LOAD.steps` third values), how long the page
 // was hidden meanwhile, whether this BUILD had loaded here before, and the game files that came over the network
 // against from cache (Resource Timing: a cached file reports no transfer). Numbers only.
-export function loadFacts(steps, hiddenMs, first, entries) {
+export function loadFacts(steps, hiddenMs, first, entries, extra = null) {
   let net = 0, cache = 0, bytes = 0;
   for (const e of entries) {
     if (e.transferSize > 0) { net++; bytes += e.transferSize; } else cache++;
   }
-  return { steps: steps.map((s) => Math.round(s[2] || 0)), hiddenMs: Math.round(hiddenMs), first, net, cache, bytes };
+  return { steps: steps.map((s) => Math.round(s[2] || 0)), hiddenMs: Math.round(hiddenMs), first, net, cache, bytes, ...extra };
+}
+
+// Where the wait went, in ms, from the moments boot.js and main.js marked (JF_LOAD.mark): the import of main.js up to the
+// warm-up's start, the warm-up spawning bugs before the graphics, prepareGraphics, uploadAll, the composer's passes, and
+// the wait on the bug floor map. A part with a missing mark is left out.
+export function loadSplit(marks) {
+  const parts = { import: ['import0', 'warm0'], spawn: ['warm0', 'prep0'], prep: ['prep0', 'prep1'], upload: ['up0', 'up1'], composer: ['comp0', 'comp1'], map: ['map0', 'map1'] };
+  const out = {};
+  for (const [name, [a, b]] of Object.entries(parts)) if (marks[a] != null && marks[b] != null) out[name] = Math.max(0, marks[b] - marks[a]);
+  return out;
+}
+
+// The GPU's name as the browser tells it (Safari says only "Apple GPU"); the phone bench reads it the same way
+export function gpuName(gl) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER);
 }
 
 export class FieldPerf {
