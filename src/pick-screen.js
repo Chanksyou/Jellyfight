@@ -362,6 +362,7 @@ export class TypePicker {
   }
 
   close() {
+    this.intro.close();   // (the Deep End's first-time explainer never outlives the screen)
     this.root.hidden = true;
     if (this.deep.isOpen) this.deep.root.hidden = true;
     this.confirming = false;

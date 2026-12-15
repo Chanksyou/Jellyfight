@@ -27,7 +27,7 @@ export function deepExplainer() {
   return [
     'The Deep End makes this jelly\'s runs harder on purpose. It is off in Easy mode, and Depth 0 is the normal game.',
     `Turn on Pressures (${P.length} to choose from, like ${ex}). Each rank adds Depth.`,
-    `Each Depth adds ${Math.round(DEPTH_STEP * 100)}% to your score and Pearls, up to Depth ${DEPTH_PAID_TO}. Winning at a new best Depth pays ${FIRST_CLEAR.pearls} Pearls for each new Depth.`,
+    `Each Depth adds ${Math.round(DEPTH_STEP * 100)}% to your score and Pearls, up to Depth ${DEPTH_PAID_TO}. Winning at a new best Depth pays ${FIRST_CLEAR.pearls} Pearls for each new Depth, up to Depth ${FIRST_CLEAR.most}.`,
     `Win at Depth ${T.bronze}, ${T.silver} and ${T.gold} to earn a ${METAL.bronze}, ${METAL.silver} and ${METAL.gold} Trident for this jelly type.`,
   ];
 }
