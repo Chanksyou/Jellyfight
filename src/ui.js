@@ -360,7 +360,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   .jf-modal .sub { margin: 2px 0 10px; }
   .jf-cards { gap: var(--ui-space-2); flex-wrap: nowrap; padding: 0 var(--ui-space-2); }
   .jf-cards .ui-card { padding: var(--ui-space-3); }
-  .jf-cards .ui-card-icon { width: 44px; height: 44px; font-size: 37px; }
+  .jf-cards .ui-card-icon { width: calc(44px * var(--pick-scale, 1)); height: calc(44px * var(--pick-scale, 1)); font-size: calc(37px * var(--pick-scale, 1)); }
   .jf-modal .btns { margin-top: 10px; }
   .jf-modal .btns .jf-key { display: none; }
   .jf-stats .jf-unlock { width: 40px; height: 40px; }
