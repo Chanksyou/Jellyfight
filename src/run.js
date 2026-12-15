@@ -2393,9 +2393,9 @@ export class Run {
   // ------------------------------------------------------------ a first run's stops (first-run.js, teach-card.js)
   // Freeze the game, dim the picture, light `lit()` (a list of { at: point } or { sel, round }) and say the stop's line,
   // if first-run.js says it is due (once per device, STOP_GAP after the last one, never over a pick or a Boss). True if shown
-  stop(id, lit) {
+  stop(id, lit, stay) {
     if (!this.teach || this.ui.open || this.teach.open || this.phase !== 'explore') return false;
-    const text = this.firstRun.stop(id, this.t, this.touch);
+    const text = this.firstRun.stop(id, this.t, this.touch, stay);
     if (!text) return false;
     this.teach.show({ id, text, lit: lit(), touch: this.touch, onClose: (o) => this.firstRun.closed(id, this.t, o) });
     return true;
@@ -2430,6 +2430,7 @@ export class Run {
     if (gift && this.stop('treasure', () => [{ at: chest.pos.clone().setY(chest.pos.y + 0.03) }])) return;   // the first Treasure says it in a stop instead (first-run.js)
     this.hud.toast(gift ? GIFT_LINE : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, TREASURE_LINE * 1000);
     this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
+    if (!gift) this.stop('map', () => [{ sel: '#hud .map', round: true }], T.stay);   // a first run: the first Treasure to race for explains the minimap and the Elites on it
   }
 
   // The game stood still behind a menu, a pick, pause or the resume count (GameplaySystem): an unread line's
@@ -2996,7 +2997,7 @@ export class Run {
       treasures: [...this.owned].map((id) => [id, this.owned.count(id)]), evolutions: [...this.evolved],
       lost: Object.fromEntries(Object.entries(this.lost).map(([k, v]) => [k, round(v)])),
       details: { season: SEASON, from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
-        pickups: [...this.pickupLog], offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
+        pickups: [...this.pickupLog], ...(this.firstRun.log.length ? { stops: this.firstRun.log.map((x) => [x.id, x.seconds, +x.skip]) } : {}), offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
       bossLeft: B && !this.bossWon ? Math.round((100 * Math.max(0, B.hp)) / B.maxHp) : null,
       device: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop',
     };
