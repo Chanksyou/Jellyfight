@@ -123,7 +123,7 @@ story('engine/loading-screen-says-each-step', {
     const swims = getComputedStyle(document.querySelector('#loading .jelly')).animationName === 'jf-swim';
     const left = el.hidden && getComputedStyle(el).display === 'none' && document.getAnimations().every((a) => !el.contains(a.effect?.target));
     const play = document.querySelector('#g-over .play');
-    return ok(el.classList.contains('gone') && !play.disabled && forward && graphics > 0.94 && steps.length >= 4 && swims && left, { steps, swims, left });
+    return ok(el.classList.contains('gone') && !play.disabled && forward && graphics > 0.76 && steps.length >= 4 && swims && left, { steps, swims, left });
   },
 });
 

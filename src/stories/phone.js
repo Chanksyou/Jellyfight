@@ -554,3 +554,24 @@ phone('in-app-browser-notice-does-not-block-play', {
     return ok(quiet && android && iphone && facebook && gone && stays && !play.disabled, { quiet, android, iphone, facebook, gone, stays, play: !play.disabled });
   },
 });
+
+phone('loading-bar-creeps-and-never-goes-back', {
+  about: 'The loading bar keeps easing toward the next step while the page is blocked, never goes back, and never reaches the next mark by itself. Fading the loading screen out hides its own "Jelly Run" so the title is not shown twice. The controls picture and the sideways line are on the loading screen.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const loading = document.getElementById('loading'), bar = loading.querySelector('.bar i'), at = (f, to, s) => window.JF_LOAD.at(f, undefined, to, s);
+    const scale = () => new DOMMatrix(getComputedStyle(bar).transform).a;
+    loading.hidden = false;   // (a hidden element has no transform to read)
+    bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)';   // (the real load left it full)
+    at(0.3, 0.6, 600);
+    const started = scale(), creeping = bar.style.transition.includes('600s') && started >= 0.3 && started < 0.6;
+    at(0.7, 0.5, 600);   // the step ended past the creep mark: the bar stays there, never eases back
+    const kept = scale() >= 0.7 - 0.001;
+    const parked = parseFloat(bar.style.transform.slice(7)) === 0.7;
+    loading.classList.add('gone');
+    const oneTitle = getComputedStyle(loading.querySelector('h1')).visibility === 'hidden';
+    loading.classList.remove('gone'); loading.hidden = true;
+    const there = !!loading.querySelector('.how .phone') && !!loading.querySelector('.turn b');
+    return ok(creeping && kept && parked && oneTitle && there, { started, creeping, kept, parked, oneTitle, there });
+  },
+});
