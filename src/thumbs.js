@@ -8,12 +8,13 @@ export class Thumbs {
   // once a frame while playing: t is the act's clock (s), dt the frame (s)
   step(t, dt, input) {
     if (t > MINUTE) return;
+    if (!this.begun) { this.begun = true; input.looked = false; }   // a look at the title doesn't count
     const a = input.moveAxes();
     if (a.x || a.y) {
       if (this.first === null) { this.first = t; this.onFirst?.(); }
       this.move += dt;
     }
-    if (input.mouseDX || input.mouseDY) this.turned = 1;
+    if (input.looked) this.turned = 1;   // only the player's own turns: the first-run hint's finger turns the camera by itself
     if (input.jumpQueued) this.jumps++;
   }
 

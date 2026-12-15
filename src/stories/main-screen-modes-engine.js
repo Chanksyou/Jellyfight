@@ -121,15 +121,17 @@ story('engine/first-minute-thumbs', {
     step(60);                                               // a second standing still
     const still = run.thumbs.details.first === null && run.thumbs.details.move === 0 && firsts === 0;
     input.keys = new Set(['KeyW']); step(60); input.keys = new Set();
-    input.mouseDX = 30; step(1);
+    input.mouseDX = 30; step(1);                            // the first-run hint's demo turns the camera too, but no thumb did
+    const demo = run.thumbs.details.turned === 0;
+    input.looked = true; step(1);                            // a real mouse move or look drag
     input.jumpQueued = true; step(1);
     const d = run.thumbs.details;
-    const counted = d.first > 0.9 && d.first < 1.2 && d.move > 0.9 && d.move < 1.2 && d.turned === 1 && d.jumps === 1 && firsts === 1;
+    const counted = d.first > 0.9 && d.first < 1.2 && d.move > 0.9 && d.move < 1.2 && d.turned === 1 && d.jumps === 1 && firsts === 1 && demo;
     run.recordRun('in-progress');
     const sent = JSON.stringify(rows.at(-1)?.details?.thumbs) === JSON.stringify(d);
     run.t = 61; input.keys = new Set(['KeyW']); step(30); input.keys = new Set();
     const stops = run.thumbs.details.move === d.move && firsts === 1;
-    return ok(still && counted && sent && stops, { still, counted, sent, stops, d, rows: rows.length });
+    return ok(still && counted && sent && stops, { still, counted, sent, stops, demo, d, rows: rows.length });
   },
 });
 
