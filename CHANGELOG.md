@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1048 adds a first-run stop for the minimap and its Elites (the first Treasure to race for, 75 s in), and the run log records each stop shown.
+
 v1047 the Ladybug missile carries less fuel, so it chases for less time before it runs dry.
 
 v1046 a new player's first run now stops the game, dims the picture and lights one thing with one short line, once, at four moments: how to swim, the first XP droplet, the first Treasure and how to jump (Skip tips turns them all off).
