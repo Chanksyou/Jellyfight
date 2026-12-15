@@ -70,6 +70,16 @@ function resize() {
 addEventListener('resize', resize);
 new ResizeObserver(() => { if (resize()) dispatchEvent(new Event('resize')); }).observe(canvas);
 resize();
+// three's setViewOffset also sets the camera's shape (aspect) from the full size it's given, and clearing the
+// offset leaves that shape behind. Its callers (the title, the creator, the win and death views) pass the window's
+// size, which is just as stale at the Play tap: a first run, straight from the title into play, stayed squeezed
+// (angled and zoomed out) until a pause. The offset is kept as asked; the shape is always the picture's.
+const setViewOffset = camera.setViewOffset;
+camera.setViewOffset = function (...args) {
+  setViewOffset.apply(this, args);
+  renderer.getSize(drawn);
+  if (this.aspect !== drawn.x / drawn.y) { this.aspect = drawn.x / drawn.y; this.updateProjectionMatrix(); }
+};
 
 // The loading screen stays up until the game is ready to play, saying what it's doing. Loading
 // blocks the page for seconds at a time (building the rooms, the graphics), so each step waits for
