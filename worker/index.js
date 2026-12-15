@@ -481,8 +481,9 @@ async function cloud(request, env) {
     const was = await other();
     if (was?.save) return remember(json({ ...was, code: kept, remembered: true }), kept);
     const got = await held(code);
-    if (asked) return got.save ? remember(json({ ...got, code }), code) : json({ save: null, rev: 0 });
-    return remember(json(got), code);
+    // a code with no backup takes the cookie only from no cookie at all (a typo in Restore mustn't point it at an empty slot);
+    // a chosen code with no backup yet takes it with its first backup, below
+    return got.save || !kept ? remember(json(asked ? { ...got, code } : got), code) : json(asked ? { save: null, rev: 0 } : got);
   }
   const slot = await slotOf(code);
   const save = cleanSave(b.save), rev = Number.isSafeInteger(b.rev) && b.rev >= 0 ? b.rev : null;

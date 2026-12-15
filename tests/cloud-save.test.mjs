@@ -192,6 +192,9 @@ test('a new code never replaces a remembered one that holds a backup unless the 
   const typed = elsewhere.getItem(CODE_KEY);
   unlimit();
   const r = new CloudSave(wiped, safari.send);
+  await assert.rejects(r.restore('ZZZZ-ZZZZ-ZZZZ-ZZZY'), /No backup/);
+  assert.equal(cookieCode(safari), kept, 'a mistyped code leaves the cookie on the backup it had');
+  unlimit();
   await r.restore(typed);
   assert.equal(cookieCode(safari), typed);
   unlimit();
@@ -203,4 +206,19 @@ test('a new code never replaces a remembered one that holds a backup unless the 
   assert.equal(wiped.getItem(CODE_KEY), kept, 'not switched back to the typed code');
   assert.equal(cookieCode(safari), kept);
   assert.equal(wiped.getItem(PICK_KEY), null);
+});
+
+test('Undo to a save with no code: the new code takes the cookie with its first backup', async () => {
+  const tab = browser('undo');
+  const one = store({ 'jellyrun.found': '{"treasures":["a"]}' });
+  await new CloudSave(one, tab.send).sync();
+  const first = one.getItem(CODE_KEY);
+  unlimit();
+  const fresh = store({ 'jellyrun.found': '{"treasures":["b"]}', [PICK_KEY]: '*' });   // what takeProgress leaves when the save put back had no code
+  const c = new CloudSave(fresh, tab.send);
+  assert.equal(await c.sync(), true);
+  const mine = fresh.getItem(CODE_KEY);
+  assert.notEqual(mine, first);
+  assert.equal(cookieCode(tab), mine, 'the chosen code holds a backup now, and the cookie follows it');
+  assert.equal(fresh.getItem(PICK_KEY), null);
 });

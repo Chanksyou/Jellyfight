@@ -148,15 +148,16 @@ export class CloudSave {
           if (!this.mayJoin()) throw new Error('later');
           code = cleanCode(data.code); this.store.setItem(CODE_KEY, code); switched = true;
         }
-        if (typed) this.store.removeItem(PICK_KEY);
+        if (typed && data.save) this.store.removeItem(PICK_KEY);   // (a chosen code with no backup yet: its first backup moves the cookie)
         cloud = data.save; this.rev = data.rev;
       }
       for (let tries = 0; tries < 3; tries++) {
         const save = cloud ? mergeSaves(saveOf(this.store), cloud, this.cost) : saveOf(this.store);
         if (applySave(save, this.store) && switched) this.joined = true;
         if (same(save, this.sent) || same(save, cloud)) { this.sent = save; this.at = Date.now(); this.state = 'ok'; return true; }
-        const { status, data } = await this.call({ code, save, rev: this.rev });
-        if (status === 200) { this.rev = data.rev; this.sent = save; this.at = Date.now(); this.state = 'ok'; return true; }
+        const pick = this.store.getItem(PICK_KEY), typed = pick === code || pick === '*';
+        const { status, data } = await this.call(typed ? { code, save, rev: this.rev, typed } : { code, save, rev: this.rev });
+        if (status === 200) { if (typed) this.store.removeItem(PICK_KEY); this.rev = data.rev; this.sent = save; this.at = Date.now(); this.state = 'ok'; return true; }
         if (status !== 409) throw new Error(data.why);
         cloud = data.save; this.rev = data.rev;   // another device backed up first: take its progress too
       }
