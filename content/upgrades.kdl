@@ -169,7 +169,7 @@ upgrade "festering" jelly="poison" name="Festering" icon="🧟" text="The Poison
 upgrade "wasteAway" jelly="poison" name="Waste Away" icon="🦴" text="Poisoned bugs lose 2% of their max Health a second. Elites too." {
     percent-dot "poisoned" share=0.02
 }
-upgrade "toxicCloud" jelly="poison" name="Toxic Cloud" icon="🌫️" text="When a Poisoned bug dies: a Poison cloud for 3 s Poisons bugs within 5 cm." {
+upgrade "toxicCloud" jelly="poison" name="Toxic Cloud" icon="🌫️" text="When a Poisoned bug dies: leaves a Poison cloud for 3 s that Poisons bugs within 5 cm." {
     on-kill-of status="poisoned" {
         cloud radius=0.05 time=3
     }
@@ -226,7 +226,7 @@ upgrade "mirrorGlitter" jelly="glitter" name="Mirror Glitter" icon="🔆" text="
 upgrade "wish" jelly="glitter" name="Wish" icon="🌠" text="Once per act: a splash that kills at least 10 bugs gives a free level-up." {
     wish 10
 }
-upgrade "jackpot" jelly="glitter" name="Jackpot" icon="🎰" text="1 in 50 kills: a big XP droplet worth the rest of your Level." {
+upgrade "jackpot" jelly="glitter" name="Jackpot" icon="🎰" text="1 in 50 kills: drops a big XP droplet worth the rest of your Level." {
     crumb-on-kill drop="level" chance=0.02
 }
 // "until a splash kills fewer" said with stack-buff's time: each big splash adds 50% Attack size for 4 s, up to 3
@@ -396,7 +396,7 @@ upgrade "frostMould" jelly="summoner" name="Frost Mould" icon="❄️" text="Lit
         ring 0.12 dmg=0 chill=1.2 color="#9cc4ff" show=0.3
     }
 }
-upgrade "sporeMould" jelly="summoner" name="Spore Mould" icon="🍄" text="Little jellies fire Poison blobs. When a little jelly is gone: a Poison cloud for 4 s Poisons bugs within 10 cm. Little jellies stay 8 s longer." {
+upgrade "sporeMould" jelly="summoner" name="Spore Mould" icon="🍄" text="Little jellies fire Poison blobs. When a little jelly is gone: leaves a Poison cloud for 4 s that Poisons bugs within 10 cm. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-element "poison"
     turret-on "end" {
@@ -449,10 +449,10 @@ upgrade "thickGlass" jelly="summoner" name="Thick Glass" icon="🔮" text="Littl
 upgrade "backboard" jelly="prism" name="Backboard" icon="🏀" text="Light Beams go on to the wall behind and bounce off it at the nearest bug within 25 cm for 30% more damage." {
     element-up "prism" bounce=1
 }
-upgrade "crystalWeb" jelly="prism" name="Crystal Web" icon="🕸️" text="Every 5 s of moving: a crystal for 15 s, up to 3 at once. On each Light Beam: every crystal fires one at the nearest bug within 25 cm for 50% of the hit." {
+upgrade "crystalWeb" jelly="prism" name="Crystal Web" icon="🕸️" text="Every 5 s of moving: leaves a crystal for 15 s, up to 3 at once. On each Light Beam: every crystal fires one at the nearest bug within 25 cm for 50% of the hit." {
     prism-node every=5 time=15 most=3 range=0.25 dmg=0.5
 }
-upgrade "splitSpectrum" jelly="prism" name="Split Spectrum" icon="🌈" text="On a Crit: 4 rays, not 2, reaching 50% farther." {
+upgrade "splitSpectrum" jelly="prism" name="Split Spectrum" icon="🌈" text="On a Crit: fires 4 rays, not 2, reaching 50% farther." {
     element-up "prism" rays=2 rayReach=1.5
 }
 upgrade "farFocus" jelly="prism" name="Far Focus" icon="🔭" text="+25% Range. Light Beams aim at the farthest bug (Elites and the Boss first) and do up to 60% more damage at the end of Range, not 10%." {
@@ -462,7 +462,7 @@ upgrade "farFocus" jelly="prism" name="Far Focus" icon="🔭" text="+25% Range. 
 upgrade "steadyLens" jelly="prism" name="Steady Lens" icon="🔍" text="After 1 s standing still: your next Light Beam is a Crit, 2x as wide, and goes through every bug in its line." {
     charged-shot "rooted" 1
 }
-upgrade "shatterLight" jelly="prism" name="Shatter Light" icon="💠" text="On a Crit kill: 4 more rays all round, each hitting a bug within 18 cm for 45% of the hit." {
+upgrade "shatterLight" jelly="prism" name="Shatter Light" icon="💠" text="On a Crit kill: fires 4 more rays all round, each hitting a bug within 18 cm for 45% of the hit." {
     element-up "prism" killRays=4
 }
 upgrade "ribbonBeam" jelly="prism" name="Ribbon Beam" icon="🎀" text="Light Beams hang for 0.6 s, hitting bugs that cross them for 0.8x Attack damage a second." {
@@ -471,13 +471,13 @@ upgrade "ribbonBeam" jelly="prism" name="Ribbon Beam" icon="🎀" text="Light Be
 upgrade "focusLock" jelly="prism" name="Focus Lock" icon="🎯" text="+15% damage per hit in a row on one bug, up to +120%." {
     focus-ramp 0.15 most=1.2
 }
-upgrade "burstRay" jelly="prism" name="Burst Ray" icon="✴️" text="Every 3rd shot: 3 Light Beams 0.1 s apart, each for 60% of the hit." {
+upgrade "burstRay" jelly="prism" name="Burst Ray" icon="✴️" text="Every 3rd shot: fires 3 Light Beams 0.1 s apart, each for 60% of the hit." {
     element-up "prism" burst=3 burstEvery=3
 }
 upgrade "dazzle" jelly="prism" name="Dazzle" icon="📸" text="On a Crit: Stuns bugs within 8 cm for 0.8 s. Elites and the Boss too, for 0.1 s." {
     element-up "prism" dazzle=0.08
 }
-upgrade "afterimage" jelly="prism" name="Afterimage" icon="👻" text="Every 4 s of moving: a light node for 4 s. Your next Light Beam also fires from it at the nearest bug within 39 cm for 70% of the hit." {
+upgrade "afterimage" jelly="prism" name="Afterimage" icon="👻" text="Every 4 s of moving: leaves a light node for 4 s. Your next Light Beam also fires from it at the nearest bug within 39 cm for 70% of the hit." {
     prism-node every=4 time=4 most=1 range=0.39 dmg=0.7 once=#true
 }
 upgrade "whiteout" jelly="prism" name="Whiteout" icon="⚪" text="When hit: shoves bugs within 15 cm 8 cm away, and your next 2 Light Beams are Crits. 6 s cooldown." {
@@ -509,7 +509,7 @@ upgrade "allIn" jelly="plunder" name="All In" icon="👑" text="+12% Attack dama
 upgrade "cursedDoubloon" jelly="plunder" name="Cursed Doubloon" icon="☠️" text="7 in 10 Doubloons do 35% more damage; the rest do 50% less." {
     roll-damage chance=0.7 high=1.35 low=0.5
 }
-upgrade "broadside" jelly="plunder" name="Broadside" icon="⚓" text="Every 6th attack: 1 more Doubloon per Epic or Legendary Treasure you own, up to 6." {
+upgrade "broadside" jelly="plunder" name="Broadside" icon="⚓" text="Every 6th attack: fires 1 more Doubloon per Epic or Legendary Treasure you own, up to 6." {
     broadside every=6 most=6 spread=28
 }
 upgrade "overclockedHoard" jelly="plunder" name="Overclocked Hoard" icon="⏳" text="On a Wanted kill: every Treasure cooldown 3 s shorter." {
@@ -519,13 +519,13 @@ upgrade "smugglersCut" jelly="plunder" name="Smuggler's Cut" icon="🗝️" text
     stack-cap 8
     on-stack "bubble-damage" 8 percent=#true
 }
-upgrade "treasureMap" jelly="plunder" name="Treasure Map" icon="🗺️" text="35% more Treasures turn up in the room. Opening one: a Blast within 20 cm for 4x Attack damage that Stuns for 1 s." {
+upgrade "treasureMap" jelly="plunder" name="Treasure Map" icon="🗺️" text="35% more Treasures turn up in the room. Opening one: a Blast hits bugs within 20 cm for 4x Attack damage and Stuns them for 1 s." {
     more-treasures 35
     on-treasure {
         ring 0.2 dmg=2.2 stun=1
     }
 }
-upgrade "blackSpot" jelly="plunder" name="Black Spot" icon="🏴" text="A bug is Wanted every 7.5 s, not 15, and takes 40% more damage; Elites can be Wanted. A Wanted Elite killed: 1 in 2 for an extra Treasure." {
+upgrade "blackSpot" jelly="plunder" name="Black Spot" icon="🏴" text="A bug is Wanted every 7.5 s, not 15, and takes 40% more damage; Elites can be Wanted. A Wanted Elite you kill has a 1 in 2 chance to drop an extra Treasure." {
     wanted-up every=0.5 vuln=0.4 elites=#true elite-drop=0.5
 }
 upgrade "deadMansHoard" jelly="plunder" name="Dead Man's Hoard" icon="💎" text="Opening a Treasure: +3 Health and +3 Shield for the act (Shield up to +12). Once an act, a killing hit gives up 1 random non-Legendary Treasure and leaves you at 50% Health." {

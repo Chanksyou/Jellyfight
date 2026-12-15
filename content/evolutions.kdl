@@ -24,7 +24,7 @@ evolution "rebound" name="Rebound Jelly" icon="🔁" not-for="fire lightning ice
     adorn "rebound-bands"
 }
 
-evolution "mirage" name="Mirage Jelly" icon="👻" text="Every 8 s of moving: a ghost for 4 s that bugs within 45 cm aim at. -15% max Health. Not Elites, the Boss or locked attacks." {
+evolution "mirage" name="Mirage Jelly" icon="👻" text="Every 8 s of moving: leaves a ghost for 4 s that bugs within 45 cm aim at. -15% max Health. Not Elites, the Boss or locked attacks." {
     decoy every=8 time=4 range=0.45
     stat health -15 percent=#true
     adorn "mirage-rim"
