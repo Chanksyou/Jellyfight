@@ -17,6 +17,7 @@ const BANNED = [
   [/\blasts?\b|\blasting\b/, 'for N s / stay'],
   [/\b(pushes|pushed|push|knock\w*|throws? back)\b/, 'shoves / pulls / throws up'],
   [/\bup to \d+ stacks\b.*\+\d|\bfor each\b/, 'a total (up to +N%), or per <thing>'],
+  [/: (an?|\d+) [^.,:;]{1,40}? (for \d+(\.\d+)? s|at your feet|where you are)(?= [A-Z]|[.,]|$| that)|: a chance equal/, 'a verb after the trigger: "leaves", "drops", "summons", "fires"'],
 ];
 
 story('vocabulary/type-descriptions-follow-the-formula', {

@@ -1,0 +1,1 @@
+makes Treasure and Attack upgrade descriptions read as sentences: "Every 8 s: summons a little jelly for 8 s" instead of "a little jelly for 8 s", with drops, leaves and fires where things appear (numbers unchanged).
