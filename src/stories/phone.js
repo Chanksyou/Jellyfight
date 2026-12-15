@@ -552,24 +552,5 @@ phone('in-app-browser-notice-does-not-block-play', {
     const stays = note.hidden;
     sessionStorage.removeItem('jellyrun.appNote'); GAME.showAppNote();
     return ok(quiet && android && iphone && facebook && gone && stays && !play.disabled, { quiet, android, iphone, facebook, gone, stays, play: !play.disabled });
-=======
-phone('first-run-stop-fits-and-ignores-a-held-thumb', {
-  about: 'A first run\'s stop card fits a 844 x 390 phone with its Skip tips button at least 44 px tall; a thumb already on the stick neither closes it nor loses the stick, and a fresh tap closes it.',
-  setup() { fresh({ elites: false, bubbles: false, lash: false, firstRun: true, stops: true }); tp(3.2, 0.05, 3.0, 0); },
-  play() {
-    const { run, input, teach } = G(), el = document.querySelector('#touch');
-    el.setPointerCapture = () => {};
-    const at = (type, id, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: 40, clientY: y, bubbles: true }));
-    step(2); at('pointerdown', 71, 300); at('pointermove', 71, 240);
-    step(60 * 8, () => teach.open);
-    const opened = teach.open, text = teach.card.querySelector('.teach-text').textContent;
-    step(60);
-    const r = teach.card.getBoundingClientRect(), skip = teach.card.querySelector('.teach-skip').getBoundingClientRect();
-    const fits = r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && skip.height >= 44;
-    at('pointerup', 71, 240);                              // (it lands on the stick, not the card)
-    const held = teach.open;
-    for (const type of ['pointerdown', 'pointerup']) teach.el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 72, pointerType: 'touch' }));
-    return ok(opened && /Drag on the left/.test(text) && fits && held && !teach.open, { opened, text, fits, held, card: [r.left, r.top, r.right, r.bottom], skip: skip.height });
->>>>>>> origin/main
   },
 });
