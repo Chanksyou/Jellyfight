@@ -1,0 +1,1 @@
+makes the first wait honest: the loading bar keeps easing on through the long steps instead of parking, a first visit or an update says it takes about 20 seconds (about 3 next time), a picture shows the controls, a phone held upright is asked to turn sideways, and "Jelly Run" no longer shows twice as the loading screen fades.

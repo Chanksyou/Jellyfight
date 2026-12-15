@@ -89,6 +89,7 @@ const bar = document.querySelector('#loading .bar i'), said = document.querySele
 // kept the compositor drawing a full-screen layer over the game every frame, for the whole session.
 function hideLoading() {
   const el = document.getElementById('loading');
+  bar.style.transition = ''; bar.style.transform = 'scaleX(1)';
   el.classList.add('gone');
   setTimeout(() => { el.hidden = true; }, 450);   // after its .4 s fade (index.html)
 }
@@ -97,12 +98,21 @@ window.JF_LOAD = {
   steps: [],
   hiddenMs: 0, settled: false,   // how long the page was hidden while loading (field-perf.js reports it); main.js sets `settled`
   // f: how far along the whole load is, 0 to 1
-  at(f, text) {
-    bar.style.transform = `scaleX(${f})`;
+  // to, secs: the page is blocked for seconds, so the bar eases on toward `to` over `secs` on the compositor
+  // (it parks just short of the next step's mark; the real step ending snaps it forward)
+  at(f, text, to, secs) {
+    if (to) {
+      const now = new DOMMatrix(getComputedStyle(bar).transform).a;
+      bar.style.transition = 'none';
+      bar.style.transform = `scaleX(${Math.max(f, now)})`;
+      void bar.offsetWidth;
+      bar.style.transition = `transform ${secs}s cubic-bezier(.2, .6, .4, 1)`;
+      bar.style.transform = `scaleX(${to})`;
+    } else { bar.style.transition = ''; bar.style.transform = `scaleX(${f})`; }
     if (text && said.textContent !== text) { said.textContent = text; this.steps.push([text, f, performance.now()]); }
     else if (this.steps.length) this.steps.at(-1)[1] = f;
   },
-  step(f, text) { this.at(f, text); return shown(); },
+  step(f, text, to, secs) { this.at(f, text, to, secs); return shown(); },
 };
 const loading = window.JF_LOAD;
 loading.steps.push([said.textContent, 0, performance.now()]);
@@ -114,6 +124,13 @@ document.addEventListener('visibilitychange', () => {
 });
 // which version the server has now, asked while the rest loads (fresh.js)
 const asked = serverBuild();
+// the honest wait: a first visit, or the first after an update, downloads everything (main.js notes the build it loaded)
+try {
+  const seen = localStorage.getItem('jf-loaded-build'), first = document.querySelector('#loading .first');
+  const line = (text) => { first.textContent = text; first.hidden = false; };
+  if (!seen) line('First visit: about 20 seconds. Next time, about 3.');
+  else asked.then((b) => { if (b && b !== seen) line('Updating to the new version: about 20 seconds. Then back to about 3.'); });
+} catch {}
 // main.js: the game, then its graphics prepared (warmUp); old code with new content reloads first
 async function startGame() {
   const game = await import('./main.js');
@@ -132,7 +149,7 @@ try {
   const {buildAct4}=await import('./act4-arena.js'), stage=currentStage(), arena=buildAct4(scene);
   window.APT = { root: arena.root, plan: stage.plan, arena, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
   await loadContent();
-  await loading.step(0.55, 'Building the stage…');
+  await loading.step(0.26, 'Building the stage…', 0.38, 8);
   await startGame();
   }else{
   // only the rooms this act is played in (apartment.js; stages.js picks the act)
@@ -141,7 +158,7 @@ try {
   const skylineAtlas = loadSkylineAtlas();
   const lookReady = loadLook();                     // content/look.css: colours and render numbers
   const contentReady = loadContent();               // content/*.kdl: the bugs and the waves
-  const apt = await loadApartment(scene, renderer, (f) => loading.at(0.45 * f, f >= 1 ? 'Unpacking the apartment…' : undefined), currentStage().parts, currentStage().id);
+  const apt = await loadApartment(scene, renderer, (f) => (f >= 1 ? loading.at(0.18, 'Unpacking the apartment…', 0.24, 3) : loading.at(0.18 * f)), currentStage().parts, currentStage().id);
   apt.bakedAO = await bakedAO;
   apt.bakedLight = await bakedLight;
   apt.skylineAtlas = await skylineAtlas;
@@ -149,7 +166,7 @@ try {
   window.APT = Object.assign(apt, { scene, renderer, camera, lights });
   await lookReady;
   await contentReady;
-  await loading.step(0.55, 'Building the rooms…');
+  await loading.step(0.26, 'Building the rooms…', 0.38, 8);
   await startGame();
   }
   hideLoading();

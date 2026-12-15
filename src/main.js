@@ -1533,8 +1533,8 @@ async function warmUp() {
   seeThrough.forEach((m) => scene.add(m));
   shelve();
   try {
-    await prepareGraphics((f) => JF_LOAD.step(0.65 + 0.3 * f, 'Preparing the graphics…'));
-    await JF_LOAD.step(0.97, 'Almost ready…');
+    await prepareGraphics((f) => JF_LOAD.step(0.4 + 0.38 * f, 'Preparing the graphics…', 0.76, 12));
+    await JF_LOAD.step(0.78, 'Almost ready…', 0.96, 9);
     uploadAll(false);
   } catch (e) {
     reportError(e, 'preparing graphics');
@@ -1574,7 +1574,7 @@ async function warmUp() {
   tentacles.forEach((m) => { m.visible = false; m.material = lash.mat; lash.pool.push(m); });
   // Warm the composer's passes (N8AO, DOF, bloom) once on the clean scene with culling & HIDDEN restored
   if (gfx.composer) {
-    await JF_LOAD.step(0.99, 'Almost ready…');
+    await JF_LOAD.step(0.98, 'Almost ready…');
     const mask = camera.layers.mask;
     camera.layers.enable(0);
     try { gfx.render(); } catch (e) { reportError(e, 'preparing graphics'); } finally { camera.layers.mask = mask; }

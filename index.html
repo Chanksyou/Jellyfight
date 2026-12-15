@@ -49,6 +49,19 @@
   #loading h1 { margin: 0 0 12px; font: 600 44px/1.1 var(--ui-font-display, "Fredoka", "Trebuchet MS", system-ui, sans-serif); letter-spacing: -.01em; }
   #loading .bar { width: min(260px, 70vw); height: 10px; border-radius: 999px; border: 1px solid #b4ecff3d; background: #030914cc; overflow: hidden; margin: 0 auto; box-shadow: inset 0 2px 4px #0008; }
   #loading .bar { position: relative; }
+  #loading .how { display: block; margin: 18px auto 0; width: min(300px, 80vw); }
+  #loading .how text { fill: var(--ui-ink-dim, #a9c7da); font: 600 11px var(--ui-font-text, "Inter", system-ui, sans-serif); text-anchor: middle; }
+  #loading .how .ring { fill: none; stroke: #b4ecff88; stroke-width: 1.5; stroke-dasharray: 4 4; }
+  #loading .how .dot { fill: #7ef7df; animation: jf-glow 2s var(--ui-ease-float, cubic-bezier(.37, 0, .63, 1)) infinite; }
+  #loading .how .phone, #loading .turn { display: none; }
+  #loading .how .desk { display: inline; }
+  @media (pointer: coarse) { #loading .how .phone { display: inline; } #loading .how .desk { display: none; } }
+  /* held upright, a phone is asked to turn before it can play (main.js has the same cover once it loads) */
+  @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) { #loading .turn { display: block; margin-top: 16px; } #loading .how { display: none; } }
+  #loading .turn b { display: block; font-size: 16px; color: var(--ui-ink, #f1fbff); }
+  #loading .turn span { font-size: 13px; color: var(--ui-ink-dim, #a9c7da); }
+  #loading .first { margin-top: 4px; }
+  #loading.gone h1 { visibility: hidden; }   /* the title screen's own "Jelly Run" arrives under the fade: one title at a time */
   #loading .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #1fa8e0, var(--ui-mint, #7ef7df)); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
   #loading .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, #ffffff66, transparent); animation: jf-shine 1.4s linear infinite; }
   #loading p { color: var(--ui-ink-dim, #a9c7da); font-size: 14px; margin-top: 10px; }
@@ -66,9 +79,11 @@
   @media (prefers-reduced-motion: reduce) {
     #loading .jelly, #loading .jelly i { animation: jf-glow 2s var(--ui-ease-float, cubic-bezier(.37, 0, .63, 1)) infinite; }
     #loading .bar::after { display: none; }
+    #loading .how .dot { animation: none; }
   }
   body.calm #loading .jelly, body.calm #loading .jelly i { animation: jf-glow 2s var(--ui-ease-float, cubic-bezier(.37, 0, .63, 1)) infinite; }
   body.calm #loading .bar::after { display: none; }
+  body.calm #loading .how .dot { animation: none; }
 </style>
 <script type="importmap">{"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
@@ -297,7 +312,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="loading"><div><div class="jelly" aria-hidden="true"><i></i><i></i><i></i></div><h1>Jelly Run</h1><div class="bar"><i></i></div><p role="status">Downloading the apartment…</p></div></div>
+<div id="loading"><div><div class="jelly" aria-hidden="true"><i></i><i></i><i></i></div><h1>Jelly Run</h1><div class="bar"><i></i></div><p role="status">Downloading the apartment…</p><p class="first" hidden></p><svg class="how" viewBox="0 0 300 96" aria-hidden="true"><g class="phone"><circle class="ring" cx="62" cy="40" r="26"/><circle class="dot" cx="62" cy="40" r="7"/><text x="62" y="86">Left thumb: swim</text><rect class="ring" x="196" y="28" width="62" height="24" rx="12"/><circle class="dot" cx="227" cy="40" r="7"/><text x="227" y="86">Right thumb: look</text><circle class="ring" cx="150" cy="40" r="14"/><text x="150" y="86">Jump</text></g><g class="desk"><text x="62" y="46">W A S D</text><text x="62" y="86">swim</text><text x="150" y="46">Mouse</text><text x="150" y="86">look</text><text x="238" y="46">Space</text><text x="238" y="86">jump</text></g></svg><div class="turn"><b>Turn your phone sideways</b><span>Jelly Run plays in landscape</span></div></div></div>
 <script type="module" src="./src/boot.js"></script>
 </body>
 </html>
