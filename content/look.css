@@ -2031,6 +2031,10 @@
   /* --- how often and how sharp (src/pacing.js, src/light-slots.js) ------------- */
   --phone-fps: 60;             /* frame-rate cap on phones by default, also on 120 Hz screens (Settings offers 30 or 60): 30 is the cooler pick for long runs */
   --desktop-fps: 0;
+  --teach-dim: #02060ed1;      /* a first run's stop card (src/teach-card.js): the dark dim round what is lit */
+  --teach-hole: 56;            /* px: the lit circle round a room point */
+  --teach-card-width: 340px;
+  --teach-guard: 0.7;          /* seconds a stop ignores input after it opens */
   --resume-countdown: 1.5;     /* seconds of 3, 2, 1 when a phone run resumes from the pause menu (src/main.js countStart) */
   --warning-dip: 0.71;         /* the music bed's level (about -3 dB; never below 0.56, -5 dB) while a Boss Warning's wind-up sound plays (src/sfx.js warnRoom; 1 = no dip) */
   --warning-dip-attack: 0.03;  /* seconds to dip */

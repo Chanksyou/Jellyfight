@@ -84,6 +84,7 @@ import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH } from './touch.js';
 import { MenuCursor } from './menu-cursor.js';
+import { TeachCard } from './teach-card.js';
 
 const APT = window.APT;
 const { scene, renderer, camera } = APT;
@@ -749,9 +750,12 @@ function countTick(dt) {
     : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: 1, transform: 'scale(.92)', offset: .75 }, { opacity: 0, transform: 'scale(.8)' }], { duration: ms, easing: fade ? 'linear' : 'cubic-bezier(.34, 1.5, .64, 1)' });
 }
 const controlsCovered = () => upright.on || picker.isOpen || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
-const menuOpen = () => controlsCovered() || menus.open || count.left > 0;
+// a first run's stop card (teach-card.js): the game stands still under it like under a pick, and a held thumb keeps its stick (touch's own list leaves it out)
+const teach = new TeachCard({ camera });
+run.teach = teach;
+const menuOpen = () => controlsCovered() || menus.open || count.left > 0 || teach.open;
 // Picks keep the mouse held (each new hold shows the browser's "has control of your cursor" banner) and draw their own cursor
-const menuCursor = new MenuCursor({ canvas: renderer.domElement, input, active: () => menus.open && !menus.closing });
+const menuCursor = new MenuCursor({ canvas: renderer.domElement, input, active: () => (menus.open && !menus.closing) || teach.open });
 
 // --- Frame systems, in the order they run (systems.js) ---------------------------------
 const camSys = new CameraSystem({ state, camera, tpc, input, player, gfx, playerHeight: CONFIG.player.height, dom: renderer.domElement });
@@ -1193,6 +1197,7 @@ const GAME = {
     if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt))) systems.gameplay.update(dt);
     menus.tick(dt);          // the pick screen's outro runs on this clock
+    teach.tick(dt);          // a first run's stop card counts its guard on it
     menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {
       if (dendi) startBossScene(run.boss); else run.boss.die();   // a stage with no cat: it just dies
@@ -1938,4 +1943,4 @@ GAME.frame = (now) => {
 renderer.setAnimationLoop((now) => GAME.frame(now));
 
 // Handy for poking at things from the browser console
-Object.assign(window, { pacer, batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });
+Object.assign(window, { teach, pacer, batcher, statics, ambient, floorLight, powered, THREE, touch, player, world, tpc, input, gfx, hud, run, enemies, lash, shadows: systems.shadow, xpDrops, traversal, menus, fx, gpu, kit });

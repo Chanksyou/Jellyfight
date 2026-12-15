@@ -5,7 +5,7 @@ import { bus, PLAYER } from '../events.js';
 import { ENEMY_WORDS, elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
 import { BASE_STATS, xpToNext } from '../stats.js';
-import { FirstRun, PLAYED_KEY } from '../first-run.js';
+import { FirstRun, PLAYED_KEY, TAUGHT_KEY } from '../first-run.js';
 import { SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { BEST_KEY } from '../leaderboard.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
@@ -61,7 +61,7 @@ export function restore() {
 // A clean run with the noise switched off: no waves, no scheduled treasures, no level-ups, no dying
 // (each can be turned back on), the reward spin off, and the start pick skipped. types: '<id>'
 // starts the run as that type (src/jelly-types.js); left out, Normal.
-export function fresh({ waves = false, treasures = false, hurt = false, levels = false, elites = true, bubbles = true, lash = true, firstRun = false, types = null, spin = false } = {}) {
+export function fresh({ waves = false, treasures = false, hurt = false, levels = false, elites = true, bubbles = true, lash = true, firstRun = false, stops = false, types = null, spin = false } = {}) {   // stops: a first run's stop cards (first-run.js) are on; else they are skipped
   const { run, menus, enemies, mainMenu } = G();
   restore();
   freeVoices();   // every recorded voice free (sfx.js)
@@ -72,7 +72,10 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   document.getElementById('g-over').hidden = true;   // the game doesn't step behind the pause menu
   menus.close();
   run.start();
+  G().teach.close();   // (a card left open by the last story)
+  localStorage.removeItem(TAUGHT_KEY);
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
+  run.firstRun.skipped = firstRun && !stops;   // (its stop cards stay out of the way of stories about other things)
   G().touch.setTurnHint(firstRun);         // the camera-turn hint (touch.js) as a new player sees it, else gone
   run.startPicked = !firstRun;          // the start pick is skipped, unless the story is about it
   run.ventHinted = true;                // the first-vent line (run.js) is off, unless the story is about it
@@ -289,9 +292,16 @@ export function firstMinute() {
     && Math.abs(T.treasure - due) <= 0.1 && Math.abs(T.map - T.treasure) <= 0.1;
   return ok(good, { ...T, due, blown });
 }
+// a first run's stop card (teach-card.js): press it like a thumb or a click would, past its guard. True if it closed
+export function dismissStop() {
+  const t = G().teach;
+  step(60);
+  for (const type of ['pointerdown', 'pointerup']) t.el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: 'touch' }));
+  return !t.open;
+}
 // play as a brand-new player for a moment: no record of a finished run, no saved best (put back after)
 export function asNewPlayer(fn) {
-  const keys = [PLAYED_KEY, BEST_KEY], saved = keys.map((k) => localStorage.getItem(k));
+  const keys = [PLAYED_KEY, BEST_KEY, TAUGHT_KEY], saved = keys.map((k) => localStorage.getItem(k));
   try { keys.forEach((k) => localStorage.removeItem(k)); return fn(); }
   finally { keys.forEach((k, i) => (saved[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, saved[i]))); }
 }
