@@ -134,6 +134,24 @@ story('book/finds-are-recorded', {
   },
 });
 
+story('book/progress-recent-and-rarity', {
+  about: 'The Treasure book header says how many are found of the total, a Recently found row lists the last Treasures found newest first, and an unfound Treasure tile names its rarity in its colour.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G();
+    return withEmpty([FOUND_KEY, FEATS_KEY], () => {
+      ['lemon', 'bobbyPin', 'twinCherries'].forEach((id) => run.found('treasures', id));
+      run.showBook(() => {});
+      const head = modal().querySelector('.jf-found')?.textContent || '';
+      const header = /^3 of \d+ found$/.test(head);
+      const names = [...modal().querySelectorAll('.jf-recent button')].map((b) => b.textContent);
+      const order = names.length === 3 && ['Twin Cherries', 'Bobby Pin', 'Lemon Slice'].every((n, i) => names[i].includes(n));
+      const tinted = [...modal().querySelectorAll('.ui-tile.tint:disabled')].some((b) => /Common|Rare|Epic|Legendary/.test(b.textContent));
+      return ok(header && order && tinted, { head, names, tinted });
+    });
+  },
+});
+
 story('book/every-entry-has-its-own-icon', {
   about: 'With everything found, every Treasure book entry (Treasures, evolutions, Elites, bosses; the Attack upgrades and Jellies pages aside) shows an icon of its own: none blank, none shared.',
   setup() { fresh({ elites: false }); },
@@ -152,7 +170,7 @@ story('book/every-entry-has-its-own-icon', {
       localStorage.setItem(FOUND_KEY, JSON.stringify(all));
       run.showBook(() => {});
       const upgradeNames = [...CONTENT.upgrades, ...Object.values(CONTENT.jellies)].map((u) => u.name);   // Attack upgrades and jelly types may share emoji: judged apart
-      const cells = [...modal().querySelectorAll('.jf-book-grid button:not(.locked)')].filter((b) => !upgradeNames.some((n) => b.textContent.endsWith(n)));
+      const cells = [...modal().querySelectorAll('.jf-book-grid:not(.jf-recent) button:not(.locked)')].filter((b) => !upgradeNames.some((n) => b.textContent.endsWith(n)));
       const icons = cells.map((b) => b.querySelector('.ic').textContent.replace(/\uFE0F/g, '').trim());
       menus.close();
       const allFound = cells.length > 80 && cells.every((b) => !b.disabled);

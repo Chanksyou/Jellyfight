@@ -3115,12 +3115,14 @@ export class Run {
   showBook(back) {
     const f = found(), RANK = ['common', 'rare', 'epic', 'legendary'], types = true;
     const sec = (title, kind, list) => ({ title, items: list.map((x) => ({ kind, ...x, found: isFound(x.kind || kind, x.id, f) })) });
-    const treasures = TREASURES.filter((t) => !t.retired).map((t) => ({ id: t.id, icon: t.icon, name: t.name, text: t.text, color: treasureTier(t).color, rank: RANK.indexOf(t.rarity) }));
-    const evolutions = EVOLUTIONS.filter((e) => !e.retired).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: e.text, ...(types ? { kind: 'evolutions', color: treasureTier({ rarity: 'legendary' }).color, rank: RANK.length - 1 } : {}) }));
+    const treasures = TREASURES.filter((t) => !t.retired).map((t) => ({ id: t.id, icon: t.icon, name: t.name, text: t.text, color: treasureTier(t).color, rank: RANK.indexOf(t.rarity), rarity: t.rarity[0].toUpperCase() + t.rarity.slice(1) }));
+    const evolutions = EVOLUTIONS.filter((e) => !e.retired).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: e.text, ...(types ? { kind: 'evolutions', color: treasureTier({ rarity: 'legendary' }).color, rank: RANK.length - 1, rarity: 'Legendary' } : {}) }));
     const jellies = types ? [
       { title: 'Jellies', items: Object.values(CONTENT.jellies).map((J) => { const S = typeShown(J.id); return { kind: 'jellies', id: J.id, icon: S.icon, name: S.name, text: S.about, found: !S.lock, locked: S.lock?.goal, color: S.mark }; }) },
       ...Object.values(CONTENT.jellies).filter((J) => !typeLock(J.id)).map((J) => sec(`${art('jellies', J.id, J.icon, true)} ${J.name}: Attack upgrades`, 'upgrades', CONTENT.upgrades.filter((u) => u.jelly === J.id).map((u) => ({ id: u.id, icon: u.icon, name: u.name, text: u.text })))).filter((s) => s.items.length),
     ] : [];
+    // found() lists ids in the order they were found, so the last few are the newest
+    const recent = (f.treasures || []).slice(-6).reverse().map((id) => treasures.find((t) => t.id === id)).filter(Boolean).map((t) => ({ kind: 'treasures', ...t, found: true }));
     this.ui.book('Treasure book', [
       ...jellies,
       sec('Treasures', 'treasures', [...treasures, ...(types ? evolutions : [])].sort((a, b) => a.rank - b.rank)),
@@ -3130,7 +3132,7 @@ export class Run {
         const boss = Object.values(CONTENT.bosses).find((b) => b.name === st.boss.name);   // the Clog's discovery key differs from its content ID
         return { id: st.boss.kind, artId: boss?.id, icon: boss?.icon, name: st.boss.name, text: 'beaten.' };
       })),
-    ], back);
+    ], back, recent);
   }
 
   // The leaderboard as a dialog; back() returns to where it was opened from
