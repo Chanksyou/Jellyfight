@@ -26,7 +26,7 @@ const JUMP_AT = 12;                             // the jump stop: this far in, o
 const JUMP_LATE = 40;
 
 // The Spin's explainer: what the reels are (chance rolls) and what Luck does (luckWeights, stats.js)
-const SPIN_LINES = (what) => [`The rarity of each ${what} you can choose from is a chance roll. The reels just show it.`, 'More Luck makes rarer ones more likely. The panel shows your chances with it. Luck cards and some Treasures raise it.'];
+const SPIN_LINES = (what, rarer) => [`Every ${what} has 3 possible choices. The rarity is up to chance.`, `More Luck gives you higher chances of a rarer ${rarer}.`];
 
 // The stops (one card each), in the order a first run meets them; text(touch, stay) is its line (stay: a Treasure's seconds).
 export const STOPS = {
@@ -34,8 +34,8 @@ export const STOPS = {
   xp: { text: () => 'Bugs drop XP. Swim over it to fill this bar and level up.' },
   treasure: { text: () => 'A Treasure. Touch it to choose 1 of 3. Each one changes your run.' },
   jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
-  spinTreasure: { text: () => SPIN_LINES('Treasure') },
-  spinLevelup: { text: () => SPIN_LINES('upgrade') },
+  spinTreasure: { text: () => SPIN_LINES('Treasure', 'Treasure') },
+  spinLevelup: { text: () => SPIN_LINES('level-up', 'upgrade') },
   map: { text: (touch, stay) => `Gold on the map is a Treasure. You have ${stay} s. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
 };
 const readTaught = () => { try { return new Set((localStorage.getItem(TAUGHT_KEY) || '').split(',').filter(Boolean)); } catch { return new Set(); } };

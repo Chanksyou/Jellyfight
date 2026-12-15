@@ -457,7 +457,7 @@ story('spin/boss-reward-has-no-spin', {
 });
 
 story('spin/first-run-explains-each-spin', {
-  about: 'A first run\'s first Treasure spin and first level-up spin each hold the landed machine under a stop card (the Luck panel lit): the reels show chance rolls and Luck makes rarer ones likelier. A press after its guard closes it and the cards come up; it is saved per kind, never shows twice, and a reroll or later run says nothing extra. The first level-up\'s cards say the upgrade lasts the run.',
+  about: 'A first run\'s first Treasure spin and first level-up spin each hold the landed machine under a stop card (the Luck panel lit): each has 3 possible choices, the rarity is up to chance, and more Luck gives higher chances of a rarer one. A press after its guard closes it and the cards come up; it is saved per kind, never shows twice, and a reroll or later run says nothing extra. The first level-up\'s cards say the upgrade lasts the run.',
   setup() {
     fresh({ spin: true, firstRun: true });
     const fr = G().run.firstRun;
@@ -496,8 +496,8 @@ story('spin/first-run-explains-each-spin', {
     run.firstRun = new FirstRun(false);
     openLevelUp();
     const other = line();
-    return ok(treasure === 'The reels roll your chances.' && levelup === 'The reels roll your chances.' && shown && held && lit === 1 && /chance roll/.test(text) && /More Luck makes rarer ones more likely/.test(text) && /Treasure you can choose/.test(text)
-      && closed && shown2 && /upgrade you can choose/.test(text2) && cardsSub === 'Choose an upgrade. It lasts the whole run.' && again === 'The reels are rolling…' && never && other === 'The reels are rolling…',
+    return ok(treasure === 'The reels roll your chances.' && levelup === 'The reels roll your chances.' && shown && held && lit === 1 && /Every Treasure has 3 possible choices\. The rarity is up to chance\./.test(text) && /More Luck gives you higher chances of a rarer Treasure\./.test(text)
+      && closed && shown2 && /Every level-up has 3 possible choices/.test(text2) && /rarer upgrade\./.test(text2) && cardsSub === 'Choose an upgrade. It lasts the whole run.' && again === 'The reels are rolling…' && never && other === 'The reels are rolling…',
       { treasure, levelup, shown, held, lit, text, closed, shown2, text2, cardsSub, again, never, other });
   },
 });
