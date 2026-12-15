@@ -252,6 +252,30 @@ story('ui/icon-coverage', {
 
 story('ui/kit-on-a-phone', kitStory(true));
 
+// --- the level-up and Treasure pick fill a phone held sideways (844x390)
+story('phone/pick-cards-fill-the-screen', {
+  about: 'On a phone held sideways the level-up cards and the Treasure cards each take over 25% of the screen\'s width and over half its height, stay inside the screen, and the Reroll button (and the Attack upgrade pick\'s Skip) stays on screen.',
+  phone: true,
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), shape = () => {
+      const cards = [...document.querySelectorAll('.jf-modal .jf-pick .jf-card')].map((c) => c.getBoundingClientRect());
+      const btn = document.querySelector('.jf-modal .btns .ui-btn, .jf-modal .jf-skip .ui-btn')?.getBoundingClientRect();
+      return { n: cards.length, w: Math.min(...cards.map((r) => r.width)), h: Math.min(...cards.map((r) => r.height)), left: Math.min(...cards.map((r) => r.left)), right: Math.max(...cards.map((r) => r.right)),
+        bottom: Math.max(...cards.map((r) => r.bottom)), btnBottom: btn?.bottom ?? 0 };
+    };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    Object.getPrototypeOf(run).levelUp.call(run); await wait(1500);
+    const level = shape(); run.ui.close();
+    run.pickTreasure(); await wait(1500);
+    const treasure = shape(); run.ui.close();
+    run.pickUpgrade(null, () => {}); await wait(1500);
+    const upgrade = shape(), skipBottom = document.querySelector('.jf-modal .jf-skip .ui-btn')?.getBoundingClientRect().bottom ?? 0; run.ui.close();
+    const fits = (x) => x.n >= 3 && x.left >= 0 && x.right <= innerWidth && x.bottom <= innerHeight && x.w > innerWidth * 0.25 && x.h > innerHeight * 0.5;
+    return ok(fits(level) && fits(treasure) && fits(upgrade) && level.btnBottom <= innerHeight && skipBottom > 0 && skipBottom <= innerHeight, { level, treasure, upgrade, skipBottom, innerWidth, innerHeight });
+  },
+});
+
 // --- iPhone home-screen shortcuts read `display` and skip display_override: "fullscreen" there opens in Safari
 story('ui/home-screen-opens-as-app', {
   about: 'The web app manifest says display: standalone (what iPhone reads for a home-screen shortcut with no Safari bars), keeps fullscreen first in display_override for Android, and index.html asks for the notch area and an iOS web app.',

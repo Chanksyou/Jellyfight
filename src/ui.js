@@ -135,6 +135,17 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 /* a pick card reads as one centred column: badges, icon, rarity, name, numbers, then the Focus dots */
 .jf-cards .ui-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: var(--ui-space-1); }
 .jf-cards .ui-card-body { margin-top: 0; }
+.jf-modal > div:has(> .jf-pick) { width: calc(100% - 2 * var(--ui-space-5)); max-width: calc(3 * 280px * var(--pick-scale, 1) + 4 * var(--ui-space-4)); }   /* a pick fills the screen's width (the cards flex down to fit), not just its words */
+/* a phone held sideways: the pick takes the room it has (look.css --pick-scale / --pick-text-scale; desktop leaves both at 1) */
+.jf-pick .ui-card-icon { width: calc(54px * var(--pick-scale, 1)); height: calc(54px * var(--pick-scale, 1)); font-size: calc(44px * var(--pick-scale, 1)); }
+.jf-pick .ui-card-rarity { font-size: calc(var(--ui-size-label) * var(--pick-text-scale, 1)); }
+.jf-pick .ui-card-name { font-size: calc(var(--ui-size-heading) * var(--pick-scale, 1)); }
+.jf-pick .ui-card-body, .jf-pick .jf-now { font-size: calc(var(--ui-size-body) * var(--pick-text-scale, 1)); }
+.jf-pick .jf-dots i { width: calc(9px * var(--pick-scale, 1)); height: calc(9px * var(--pick-scale, 1)); }
+.jf-pick .ui-card { min-height: var(--pick-card-min, 0px); }
+.jf-modal:has(.jf-pick) h2 { font-size: calc(var(--ui-size-title) * var(--pick-text-scale, 1)); }
+.jf-modal:has(.jf-pick) .sub { margin-bottom: var(--pick-gap, var(--ui-space-5)); }
+.jf-modal:has(.jf-pick) .btns .ui-btn, .jf-modal:has(.jf-pick) .jf-skip .ui-btn { min-height: calc(var(--ui-target) * var(--pick-text-scale, 1)); font-size: calc(var(--ui-size-body) * var(--pick-text-scale, 1)); }
 .jf-card .jf-new { padding: 2px 8px; border-radius: var(--ui-radius-pill); background: var(--ui-gold); color: var(--ui-gold-ink); font: 700 var(--ui-size-label)/1.3 var(--ui-font-text); }
 .jf-pick .jf-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
 /* the picked card swells while a glow layer (its rarity, pre-painted) fades in and out; the others drop away under a dark ember tint.
@@ -349,7 +360,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   .jf-modal .sub { margin: 2px 0 10px; }
   .jf-cards { gap: var(--ui-space-2); flex-wrap: nowrap; padding: 0 var(--ui-space-2); }
   .jf-cards .ui-card { padding: var(--ui-space-3); }
-  .jf-cards .ui-card-icon { width: 44px; height: 44px; font-size: 37px; }
+  .jf-cards .ui-card-icon { width: calc(44px * var(--pick-scale, 1)); height: calc(44px * var(--pick-scale, 1)); font-size: calc(37px * var(--pick-scale, 1)); }
   .jf-modal .btns { margin-top: 10px; }
   .jf-modal .btns .jf-key { display: none; }
   .jf-stats .jf-unlock { width: 40px; height: 40px; }
