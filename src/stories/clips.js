@@ -209,12 +209,24 @@ function crowd(c, types, n, perWave = 4) {
     e.hold = false;
   }
 }
-// the jelly kites round a point: a waypoint ring, the camera turning with it
-function circle(c, dt, centre, r, { turn = 1.6, step = 0.5 } = {}) {
-  const P = G().player.position;
-  c.a = (c.a ?? Math.atan2(P.x - centre[0], P.z - centre[1])) ;
-  if (Math.hypot(P.x - (centre[0] + Math.sin(c.a) * r), P.z - (centre[1] + Math.cos(c.a) * r)) < 0.1) c.a += step;
-  swim([[centre[0] + Math.sin(c.a) * r, centre[1] + Math.cos(c.a) * r]], dt, { turn });
+// the jelly fights like a player: darts to a new spot every half second or so (away from the nearest bug, never far
+// from `centre`), hops on the way and hops again in mid-air (Pen Spring), the camera turning after it
+export function skirmish(c, dt, centre, r = 0.3) {
+  const { player, input, enemies } = G(), P = player.position;
+  c.dart = (c.dart ?? 0) - dt; c.hopT = (c.hopT ?? 0.2) - dt;
+  if (c.dart <= 0 || !c.to || Math.hypot(c.to[0] - P.x, c.to[1] - P.z) < 0.05) {
+    let near = null, best = Infinity;
+    for (const e of enemies.list) { const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (!e.dead && d < best) { best = d; near = e; } }
+    let a = Math.random() * Math.PI * 2;
+    if (near && best < 0.3) a = Math.atan2(P.x - near.pos.x, P.z - near.pos.z) + (Math.random() - 0.5) * 1.6;   // break away from it
+    const d = 0.15 + Math.random() * 0.2;
+    let x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
+    const k = Math.hypot(x - centre[0], z - centre[1]); if (k > r) { x = centre[0] + (x - centre[0]) * r / k; z = centre[1] + (z - centre[1]) * r / k; }
+    c.to = [x, z]; c.dart = 0.4 + Math.random() * 0.4;
+  }
+  swim([c.to], dt, { turn: 2.5, reach: 0.03 });
+  if (player.grounded && c.hopT <= 0) { input.jumpQueued = true; c.hopT = 0.55 + Math.random() * 0.5; c.air = 0.22 + Math.random() * 0.1; }
+  else if (!player.grounded && c.air !== undefined && (c.air -= dt) <= 0) { input.jumpQueued = true; c.air = undefined; }   // the mid-air hop
 }
 const kills = (c) => { c.kills = 0; offs.push(bus.on('enemy_killed', () => { c.kills++; })); };
 
@@ -223,10 +235,10 @@ trailer('first-fight', {
   about: 'Trailer: the first fight. Cockroaches and Ants come in round the jelly, its bubbles pop them and XP flies in; the HUD stays (5.6 s).',
   secs: 3 * BAR, hud: true,
   camera: () => behind(0.55, 0.75),
-  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); give('lemon', 'lemon', 'chili'); Object.assign(this, { sent: 0, t: 0, yaw0: undefined }); kills(this); },
+  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); loadout(); Object.assign(this, { sent: 0, t: 0, yaw0: undefined }); kills(this); },
   ready() { return true; },
-  pilot(dt) { this.t += dt; crowd(this, ['roach', 'roach', 'ants'], 6); circle(this, dt, [3.2, 3.0], 0.28); moves(this, this.t, 3 * BAR, 'sweep'); },
-  check() { return ok(this.kills >= 2, { kills: this.kills }); },
+  pilot(dt) { this.t += dt; crowd(this, ['roach', 'roach', 'ants'], 10); skirmish(this, dt, [3.2, 3.0], 0.35); moves(this, this.t, 3 * BAR, 'sweep'); },
+  check() { return ok(this.kills >= 3, { kills: this.kills }); },
 });
 
 trailer('vent-treasure', {
@@ -272,16 +284,16 @@ trailer('stacked-wave', {
   camera: () => behind(0.55, 0.85),
   setup() {
     fresh({ elites: false, levels: true }); tp(3.2, 0.05, 3.0, 0);
-    G().run.upgrades.push('popcorn', 'bigBubble'); give('rollerSkate', 'guitarPick', 'trophy', 'bubbleWand', 'lemon', 'lemon', 'chili');
+    loadout();
     Object.assign(this, { sent: 0, t: 0, yaw0: undefined, lv: false, level: G().run.level }); kills(this);
   },
   ready() { return true; },
   pilot(dt) {
     const { run } = G(); this.t += dt;
-    crowd(this, ['roach', 'ants', 'roach'], 20, 10); circle(this, dt, [3.2, 3.0], 0.3); moves(this, this.t, 3 * BAR, 'crane');
-    if (!this.lv && this.kills >= 12) { this.lv = true; run.gainXp(Math.max(1, Math.ceil(xpToNext(run.level) - run.xp))); }
+    crowd(this, ['roach', 'ants', 'roach'], 20, 10); skirmish(this, dt, [3.2, 3.0], 0.4); moves(this, this.t, 3 * BAR, 'crane');
+    if (!this.lv && this.kills >= 6) { this.lv = true; run.gainXp(Math.max(1, Math.ceil(xpToNext(run.level) - run.xp))); }
   },
-  check() { return ok(this.kills >= 12 && G().run.level > this.level, { kills: this.kills, level: G().run.level, was: this.level }); },
+  check() { return ok(this.kills >= 6 && G().run.level > this.level, { kills: this.kills, level: G().run.level, was: this.level }); },
 });
 
 // one jelly type: it stands at the same spot, a line of 6 bugs in front, and its attack goes at them
@@ -321,7 +333,7 @@ export function moves(c, t, secs, move) {
 export function loadout() {
   const { run } = G();
   run.upgrades.push('popcorn', 'doubleBubble');
-  give('fairyLights', 'glowStick', 'guitarPick', 'bathBomb', 'marble', 'legoBrick', 'remote', 'iceCube', 'trophy', 'magnifier', 'rollerSkate', 'lemon', 'lemon', 'chili', 'bubbleWand', 'thumbtack');
+  give('penSpring', 'fairyLights', 'glowStick', 'guitarPick', 'bathBomb', 'marble', 'legoBrick', 'remote', 'iceCube', 'trophy', 'magnifier', 'rollerSkate', 'lemon', 'lemon', 'chili', 'bubbleWand', 'thumbtack');
 }
 // the bugs of each act, as content/waves.kdl sends them
 const ACT_BUGS = { 1: ['roach', 'ants', 'mosquito', 'lanternfly'], 2: ['housefly', 'spider', 'millipede', 'ladybug'], 3: ['dragonfly', 'mantis', 'beetle'], 4: ['firefly', 'butterfly', 'cicada'] };
@@ -338,7 +350,7 @@ function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera
     piloting() { return true; },
     ready() { return ++this.n > wait * 60; },
     pilot(dt) {
-      this.t += dt; crowd(this, kinds, n, per); circle(this, dt, this.c, r);
+      this.t += dt; crowd(this, kinds, n, per); skirmish(this, dt, this.c, r + 0.1);
       if (move && this.n > wait * 60) { moves(this, this.ft, secs, move); this.ft += dt; }   // (filming)
     },
     check() { return ok(this.hits >= 3, { hits: this.hits, kills: this.kills }); },
