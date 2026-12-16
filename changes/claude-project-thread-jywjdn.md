@@ -1,1 +1,0 @@
-adds a ?soon=1 test switch for a faster first load: the loading screen builds only what the title shows, the rest is built behind the title and menus, and a run starts once it is done (shows "Getting ready…" if Play comes first). Off for players.

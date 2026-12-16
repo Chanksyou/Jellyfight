@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1067 adds a ?soon=1 test switch for a faster first load: the loading screen builds only what the title shows, the rest is built behind the title and menus, and a run starts once it is done (shows "Getting ready…" if Play comes first). Off for players.
+
 v1066 fixes the jelly getting stuck inside the kitchen blender's jar (acts 1 and 4): the glass now stops it from outside, and a jelly that ends up inside swims straight out.
 
 v1065 keeps the bugs' stored floor and climb map across updates that leave its code alone, so phones no longer spend a few seconds marking it again before Play after every deploy, and bends the jelly's face with its bell in the shader instead of rewriting its nine pieces on the CPU every frame (a frame sent the face 23 KB; now nothing).
