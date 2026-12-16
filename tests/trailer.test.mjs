@@ -9,7 +9,7 @@ const cut = JSON.parse(fs.readFileSync(new URL('../tools/trailer-cut.json', impo
 
 test('a bar is 56.25 frames at 128 BPM and the three cuts have the planned lengths', () => {
   assert.equal(barFrames(1, 128), 56.25);
-  assert.deepEqual(['main', 'vertical', 'loop'].map((n) => Math.round(barFrames(cut.outputs[n].bars, cut.bpm))), [1800, 675, 169]);
+  assert.deepEqual(['main', 'vertical', 'loop'].map((n) => Math.round(barFrames(cut.outputs[n].bars, cut.bpm))), [1238, 675, 169]);
 });
 test('every shot starts where the last ended', () => {
   for (const [n, o] of Object.entries(cut.outputs)) assert.deepEqual(validate(n, o, cut.bpm), [], n);

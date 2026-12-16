@@ -1,9 +1,9 @@
 {
  "bpm": 128,
  "clips": "/mnt/project-files/trailer/clips",
- "music": "/mnt/project-files/trailer/music/trailer-60s.mp3",
+ "music": "/mnt/project-files/trailer/music/trailer-41s.mp3",
  "out": "/mnt/project-files/trailer/cut",
- "credit": "Music: soundza.com (AI-generated)",
+ "credit": "Music: \"360 No Scope\" by The Soundlings (YouTube Audio Library)",
  "outputs": {
   "main": {
    "size": [
@@ -11,314 +11,165 @@
     1080
    ],
    "wide": true,
-   "bars": 32,
+   "bars": 22,
    "musicBar": 1,
-   "thumb": 1.5,
+   "thumb": 29.3,
    "shots": [
     {
      "bar": 1,
      "bars": 2,
-     "scene": "cold-open",
+     "scene": "roam-bed",
      "text": [
       {
-       "t": "You are 9 cm tall.",
-       "beat": 2,
-       "style": "lower"
+       "t": "JELLY RUN",
+       "style": "title",
+       "beat": 0,
+       "beats": 4
+      },
+      {
+       "t": "An action roguelike",
+       "style": "lower",
+       "beat": 4,
+       "beats": 4
       }
      ]
     },
     {
      "bar": 3,
-     "bars": 2,
-     "scene": "living-room-swim",
+     "bars": 1,
+     "scene": "roam-livingroom",
+     "text": "You are a tiny jellyfish"
+    },
+    {
+     "bar": 4,
+     "bars": 1,
+     "scene": "roam-hall",
      "clock": "12:00 AM",
-     "text": [
-      {
-       "t": "Survive until sunrise.",
-       "beat": 4,
-       "style": "lower"
-      }
-     ]
+     "text": "Survive until sunrise"
     },
     {
      "bar": 5,
      "bars": 2,
-     "scene": "first-fight",
-     "hud": true
+     "scene": "horde-act1",
+     "text": "Level up",
+     "flashIn": true
     },
     {
      "bar": 7,
      "bars": 1,
-     "scene": "vent-treasure",
-     "text": "121 Treasures"
+     "scene": "vacuum-angry",
+     "punch": true
     },
     {
      "bar": 8,
-     "bars": 1,
-     "scene": "slot-spin",
-     "hud": true
-    },
-    {
-     "bar": 9,
      "bars": 2,
-     "scene": "stacked-wave",
-     "text": "Stack upgrades.",
-     "hud": true
+     "scene": "lightning-storm",
+     "text": "Get stronger",
+     "punch": true
     },
     {
-     "bar": 11.0,
-     "bars": 0.5,
-     "scene": "type-fire",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "in"
-      }
-     ]
+     "bar": 10,
+     "bars": 1,
+     "scene": "treasure-pickup",
+     "in": 0.46875,
+     "text": "Collect Treasures",
+     "flashIn": true
     },
     {
-     "bar": 11.5,
-     "bars": 0.5,
-     "scene": "type-lightning",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
+     "bar": 11,
+     "bars": 1,
+     "scene": "vent-fight",
+     "punch": true
     },
     {
-     "bar": 12.0,
-     "bars": 0.5,
-     "scene": "type-ice",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
+     "bar": 12,
+     "bars": 1,
+     "scene": "duck-ride",
+     "punch": true
     },
     {
-     "bar": 12.5,
-     "bars": 0.5,
-     "scene": "type-poison",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 13.0,
-     "bars": 0.5,
-     "scene": "type-wind",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 13.5,
-     "bars": 0.5,
-     "scene": "type-glitter",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 14.0,
-     "bars": 0.5,
-     "scene": "type-prism",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 14.5,
-     "bars": 0.5,
-     "scene": "type-tentacle",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "out"
-      }
-     ]
+     "bar": 13,
+     "bars": 2,
+     "scene": "quilt-fin",
+     "in": 2.31,
+     "speed": 0.3707
     },
     {
      "bar": 15,
      "bars": 1,
-     "scene": "elite-kettle",
-     "text": [
-      {
-       "t": "The whole apartment fights back.",
-       "style": "lower",
-       "beat": 0,
-       "beats": 4,
-       "fade": "in"
-      }
-     ]
+     "scene": "quilt-fin",
+     "in": 3.7,
+     "punch": true,
+     "text": "Become overpowered"
     },
     {
      "bar": 16,
-     "bars": 1,
-     "scene": "elite-controller",
-     "text": [
-      {
-       "t": "The whole apartment fights back.",
-       "style": "lower",
-       "beat": 0,
-       "beats": 4,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 17,
-     "bars": 1,
-     "scene": "elite-mug",
-     "text": [
-      {
-       "t": "The whole apartment fights back.",
-       "style": "lower",
-       "beat": 0,
-       "beats": 4,
-       "fade": "none"
-      }
-     ]
+     "bars": 2,
+     "scene": "overpowered",
+     "punch": true
     },
     {
      "bar": 18,
-     "bars": 1,
-     "scene": "elite-bowl",
-     "text": [
-      {
-       "t": "The whole apartment fights back.",
-       "style": "lower",
-       "beat": 0,
-       "beats": 4,
-       "fade": "out"
-      }
-     ]
-    },
-    {
-     "bar": 19,
-     "bars": 2,
-     "scene": "quilt-fin",
-     "clock": "4:00 AM"
-    },
-    {
-     "bar": 21,
-     "bars": 2,
-     "scene": "quilt-fin",
-     "in": 3.75
-    },
-    {
-     "bar": 23,
-     "bars": 2,
-     "scene": "duck-ride"
-    },
-    {
-     "bar": 25,
-     "bars": 2,
-     "scene": "vacuum-suction"
-    },
-    {
-     "bar": 27,
-     "bars": 1,
-     "scene": "stage-lasers",
-     "clock": "6:00 AM"
-    },
-    {
-     "bar": 28,
-     "bars": 0.25,
-     "scene": "quilt-fin",
-     "in": 4.5
-    },
-    {
-     "bar": 28.25,
-     "bars": 0.25,
-     "scene": "duck-ride",
-     "in": 1.0
-    },
-    {
-     "bar": 28.5,
-     "bars": 0.25,
-     "scene": "vacuum-suction",
-     "in": 1.0
-    },
-    {
-     "bar": 28.75,
      "bars": 0.25,
      "scene": "stage-lasers",
-     "in": 1.0,
+     "in": 0.9375
+    },
+    {
+     "bar": 18.25,
+     "bars": 0.25,
+     "scene": "elite-kettle",
+     "in": 0.9375
+    },
+    {
+     "bar": 18.5,
+     "bars": 0.25,
+     "scene": "vacuum-angry",
+     "in": 2.8125
+    },
+    {
+     "bar": 18.75,
+     "bars": 0.25,
+     "scene": "horde-act4",
+     "in": 3.28125,
      "flash": true
     },
     {
-     "bar": 29,
+     "bar": 19,
      "bars": 3,
      "scene": "title-jelly",
      "text": [
       {
        "t": "JELLY RUN",
        "style": "title",
-       "beats": 12
+       "beats": 12,
+       "x": 0.3
       },
       {
-       "t": "Play free in your browser. No download.",
+       "t": "Play free in your browser",
        "style": "sub",
        "beat": 4,
-       "y": 0.55
+       "y": 0.55,
+       "x": 0.3
       },
       {
        "t": "jellyrun.org",
        "style": "sub",
        "beat": 8,
-       "y": 0.64
+       "y": 0.64,
+       "x": 0.3
       }
      ]
     },
     {
-     "bar": 32,
+     "bar": 22,
      "bars": 1,
      "scene": "button",
      "text": [
       {
        "t": "jellyrun.org",
        "style": "sub",
-       "y": 0.64
+       "y": 0.64,
+       "x": 0.3
       }
      ]
     }
@@ -337,56 +188,64 @@
    "shots": [
     {
      "bar": 1,
+     "bars": 1,
+     "scene": "vent-fight",
+     "text": "An action roguelike",
+     "flashIn": true
+    },
+    {
+     "bar": 2,
+     "bars": 1,
+     "scene": "lightning-storm",
+     "in": 1.875,
+     "text": "Get stronger",
+     "punch": true
+    },
+    {
+     "bar": 3,
      "bars": 2,
-     "scene": "cold-open",
-     "text": [
-      {
-       "t": "You are 9 cm tall.",
-       "beat": 2,
-       "style": "lower"
-      }
-     ]
-    },
-    {
-     "bar": 3.0,
-     "bars": 0.5,
-     "scene": "type-fire"
-    },
-    {
-     "bar": 3.5,
-     "bars": 0.5,
-     "scene": "type-ice"
-    },
-    {
-     "bar": 4.0,
-     "bars": 0.5,
-     "scene": "type-poison"
-    },
-    {
-     "bar": 4.5,
-     "bars": 0.5,
-     "scene": "type-prism"
+     "scene": "quilt-fin",
+     "in": 2.31,
+     "speed": 0.3707
     },
     {
      "bar": 5,
      "bars": 1,
      "scene": "quilt-fin",
-     "in": 3.75
+     "in": 3.7,
+     "punch": true,
+     "text": "Become overpowered"
     },
     {
      "bar": 6,
-     "bars": 1,
-     "scene": "duck-ride"
-    },
-    {
-     "bar": 7,
-     "bars": 1,
-     "scene": "vacuum-suction"
+     "bars": 2,
+     "scene": "overpowered",
+     "punch": true
     },
     {
      "bar": 8,
-     "bars": 1,
-     "scene": "stage-lasers"
+     "bars": 0.25,
+     "scene": "stage-lasers",
+     "in": 0.9375
+    },
+    {
+     "bar": 8.25,
+     "bars": 0.25,
+     "scene": "elite-kettle",
+     "in": 0.9375
+    },
+    {
+     "bar": 8.5,
+     "bars": 0.25,
+     "scene": "vacuum-angry",
+     "in": 2.8125
+    },
+    {
+     "bar": 8.75,
+     "bars": 0.25,
+     "scene": "horde-act4",
+     "in": 3.28125,
+     "flash": true
     },
     {
      "bar": 9,
@@ -396,12 +255,13 @@
       {
        "t": "JELLY RUN",
        "style": "title",
-       "beats": 12
+       "beats": 16
       },
       {
-       "t": "Play free in your browser. No download.",
+       "t": "Play free in your browser",
        "style": "sub",
-       "beat": 4
+       "beat": 4,
+       "y": 0.55
       },
       {
        "t": "jellyrun.org",
@@ -409,7 +269,8 @@
        "beat": 8,
        "y": 0.64
       }
-     ]
+     ],
+     "speed": 0.75
     }
    ]
   },
@@ -420,24 +281,17 @@
    ],
    "wide": true,
    "bars": 3,
-   "musicBar": 29,
+   "musicBar": 16,
    "shots": [
     {
      "bar": 1,
      "bars": 2,
-     "scene": "cold-open"
+     "scene": "overpowered"
     },
     {
      "bar": 3,
      "bars": 1,
-     "scene": "title-jelly",
-     "text": [
-      {
-       "t": "JELLY RUN",
-       "style": "title",
-       "beats": 4
-      }
-     ]
+     "scene": "vent-fight"
     }
    ]
   }

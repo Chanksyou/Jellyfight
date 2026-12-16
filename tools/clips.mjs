@@ -43,7 +43,7 @@ let failed = 0;
 try {
   // the list (from a plain act 1 page), then one page per clip on its own act
   const list = await openGame(env, { viewport: { width: 400, height: 400 } });
-  const clips = (await list.page.evaluate(async () => Object.entries((await import('/src/stories/clips.js')).CLIPS)
+  const clips = (await list.page.evaluate(async () => Object.entries((await import('/src/stories/clips-all.js')).CLIPS)
     .map(([name, c]) => ({ name, act: c.act, scene: c.scene, secs: c.secs, loop: c.loop !== false, still: c.still || 0, hud: !!c.hud, music: c.music !== false }))))
     .filter((c) => c.name.includes(filter)).map((c) => (arg('secs') ? { ...c, secs: +arg('secs') } : c));
   await list.page.close();
@@ -63,7 +63,7 @@ try {
       const { gfx } = (await import('/src/stories/kit.js')).G();
       gfx.setQuality('high'); await gfx.ready;
       const { seededRandom } = await import('/src/story-random.mjs');
-      const S = await import('/src/sfx.js'), K = await import('/src/stories/clips.js');
+      const S = await import('/src/sfx.js'), K = await import('/src/stories/clips-all.js');
       const c = K.CLIPS[name];
       // the page clock follows the game's steps
       let clock = performance.now();
@@ -81,6 +81,8 @@ try {
       // its recordings into it, as it does to the speakers once sound is on)
       const ctx = new OfflineAudioContext(2, Math.ceil(RATE * ((c.prerollMax || 10) + c.secs + 2)), RATE);
       Object.defineProperty(ctx, 'state', { get: () => 'running' });
+      // only this tool resumes the render (ctx.go): a pick's click makes the game call resume() on its sound, which would let the render run on past its next pause
+      const go = ctx.resume.bind(ctx); ctx.go = go; ctx.resume = () => Promise.resolve();
       const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);   // as unlock() builds it
       S.preview(ctx, comp);
       if (!music) S.setMusicLevel('off');   // the music's own bus at 0: effects and room tone stay
@@ -90,9 +92,11 @@ try {
         await idle();
         clock += 1000 / 60;
         window.GAME.step(1 / 60);
+        // the page's animations (CSS and WAAPI: the reward spin's reels, the HUD's) follow the game's clock too, not this machine's
+        for (const a of document.getAnimations()) { if (a.__t0 === undefined) { a.__t0 = clock - (a.currentTime || 0); a.pause(); } a.currentTime = clock - a.__t0; }
         n++;
         const reached = ctx.suspend(n / 60);
-        if (!started) { started = true; window.__clip.done = ctx.startRendering(); } else ctx.resume();
+        if (!started) { started = true; window.__clip.done = ctx.startRendering(); } else ctx.go();
         await reached;
       };
       Math.random = seededRandom(seed);   // the story's own roll
@@ -105,7 +109,7 @@ try {
     const total = Math.round(c.secs * 30), clocks = [];
     for (let i = 0; i < total; i++) {
       clocks.push(await page.evaluate(async ({ name, i }) => {
-        await (await import('/src/stories/clips.js')).clipFrame(name, i);
+        await (await import('/src/stories/clips-all.js')).clipFrame(name, i);
         window.GAME.render();
         return window.__clip.clock();
       }, { name: c.name, i }));
@@ -113,11 +117,11 @@ try {
       if (i % 60 === 59) console.log(`  ${c.name}: ${i + 1}/${total} frames`);
     }
     const heard = await page.evaluate(() => [...new Set(window.__clip.heard)]);
-    const check = await page.evaluate(async ({ name }) => (await import('/src/stories/clips.js')).CLIPS[name].check(), { name: c.name })
+    const check = await page.evaluate(async ({ name }) => (await import('/src/stories/clips-all.js')).CLIPS[name].check(), { name: c.name })
       .catch((e) => ({ ok: false, info: { error: e.message.split('\n')[0] } }));
     // the sound: let the render finish, then hand it over as 16-bit PCM
     const pcm = await page.evaluate(async () => {
-      const C = window.__clip; C.ctx.resume(); const b = await C.done;
+      const C = window.__clip; C.ctx.go(); const b = await C.done;
       const L = b.getChannelData(0), R = b.getChannelData(1), o = new Int16Array(b.length * 2);
       for (let i = 0; i < b.length; i++) { o[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; o[2 * i + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
       const u = new Uint8Array(o.buffer); let s = '';
@@ -159,7 +163,7 @@ try {
       [Math.abs(vDur - aDur) < 0.05, `sound ${aDur.toFixed(3)} s, picture ${vDur.toFixed(3)} s`],
       [even, `every frame 1/30 s of game time (${clocks.length} frames, steps ${Math.min(...steps).toFixed(3)} to ${Math.max(...steps).toFixed(3)} ms)`],
       [stillSecs <= c.still + 0.05, `stills over 0.5 s: ${stillSecs.toFixed(2)} s, planned ${c.still} s`],
-      [true, `recordings loaded into the sound: ${heard.join(', ') || 'none'}`],
+      [!heard.some((h) => /encore-around-the-world/.test(h)), `recordings loaded into the sound: ${heard.join(', ') || 'none'} (never the Encore song: it has no licence)`],
       [fs.statSync(mp4).size < 15e6, `file ${(fs.statSync(mp4).size / 1e6).toFixed(1)} MB, under 15 MB`],
       [check.ok, `the moment happened (story check): ${JSON.stringify(check.info)}`],
     ];
