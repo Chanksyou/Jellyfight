@@ -17,7 +17,7 @@
    "shots": [
     {
      "bar": 1,
-     "bars": 1,
+     "bars": 2,
      "scene": "roam-bedroom",
      "text": [
       {
@@ -25,26 +25,26 @@
        "style": "title",
        "beat": 0,
        "beats": 4
+      },
+      {
+       "t": "You are 9 cm tall.",
+       "style": "lower",
+       "beat": 4,
+       "beats": 4
       }
      ]
     },
     {
-     "bar": 2,
-     "bars": 1,
-     "scene": "roam-livingroom",
-     "text": "You are 9 cm tall."
-    },
-    {
      "bar": 3,
      "bars": 1,
-     "scene": "roam-hall",
+     "scene": "roam-livingroom",
      "clock": "12:00 AM",
      "text": "Survive until sunrise."
     },
     {
      "bar": 4,
      "bars": 1,
-     "scene": "roam-vent",
+     "scene": "roam-hall",
      "clock": "12:00 AM"
     },
     {
@@ -194,7 +194,7 @@
     {
      "bar": 19,
      "bars": 1,
-     "scene": "roam-bedroom",
+     "scene": "roam-hall",
      "in": 1.875,
      "clock": "4:00 AM"
     },

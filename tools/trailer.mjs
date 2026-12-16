@@ -155,13 +155,13 @@ async function main() {
     const rawIn = ['-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', raw];
     const m = spawnSync('ffmpeg', ['-hide_banner', ...rawIn, '-af', 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
     const ms = JSON.parse(m.slice(m.lastIndexOf('{')));
-    const norm = `loudnorm=I=-14:TP=-2:LRA=11:measured_I=${ms.input_i}:measured_TP=${ms.input_tp}:measured_LRA=${ms.input_lra}:measured_thresh=${ms.input_thresh}:offset=${ms.target_offset}:linear=false`;   // (dynamic mode: its own true-peak limiter holds what a plain gain would push over)
+    const norm = `volume=${(-14 - +ms.input_i).toFixed(2)}dB,alimiter=limit=0.75:attack=5:release=50:level=false`;   // a plain gain to -14 LUFS (measured above), then a limiter 2.5 dB under full scale; the AAC is 320k because ffmpeg's encoder overshoots the drop by 3 dB at 192k: loudnorm's own modes let the drop's first hits through
 
     // 3. one encode: the shots end to end, the mix, exactly `total` frames
     const mp4 = path.join(out, `${n}.mp4`), rate = o.maxrate || (draft ? '4M' : '12M');
     ff(['-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), ...rawIn, '-af', norm, '-map', '0:v', '-map', '1:a', '-frames:v', String(total), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', draft ? 'veryfast' : 'slow', '-crf', draft ? '24' : '18', '-maxrate', rate, '-bufsize', `${parseFloat(rate) * 2}M`, '-profile:v', 'high', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '192k', '-ar', String(RATE), '-t', secs.toFixed(6), '-movflags', '+faststart', mp4]);
+      '-c:a', 'aac', '-b:a', '320k', '-ar', String(RATE), '-t', secs.toFixed(6), '-movflags', '+faststart', mp4]);
 
     // 4. the checks
     const nb = +probe(mp4, ['-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames']);
