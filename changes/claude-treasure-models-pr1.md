@@ -1,1 +1,0 @@
-makes four more Treasure bodies real, lit objects: the Rubber Duck has eyes, an orange bill and turns to look at you, the Snooze alarm clock has chrome bells and a dial with ticks and hands, Newton's Cradle's ball is polished steel, and the Glow Stick has a bright core and dark end caps.
