@@ -1203,7 +1203,7 @@ story('engine/bvh-layout-checked-at-boot', {
   },
 });
 story('engine/raycast-matches-reference', {
-  about: 'world.cast (our own BVH walk) gives the same hits, distances and normals as three.js Raycaster.',
+  about: 'world.cast (our own BVH walk) gives the same hits, distances and normals as three.js Raycaster (a piece marked solid from outside only, apartment.js SOLID_OUTSIDE, met by its front faces as a FrontSide one).',
   setup() { fresh({ elites: false }); },
   play() {
     const { world } = G();
@@ -1211,8 +1211,12 @@ story('engine/raycast-matches-reference', {
     const ref = (origin, dir, far) => {
       const rc = world.raycaster; rc.set(origin, dir); rc.near = 0; rc.far = far;
       const list = world.nearby.filter((m, i) => { const sp = world.nearbySpheres[i]; return rc.ray.distanceSqToPoint(sp.center) <= sp.radius * sp.radius && sp.center.distanceTo(origin) - sp.radius <= far; });
-      for (const h of rc.intersectObjects(list, false)) if (vis(h.object)) return { distance: h.distance, normal: h.face.normal.clone().transformDirection(h.object.matrixWorld) };
-      return null;
+      const outside = list.filter((m) => m.userData.solidOutside && !Array.isArray(m.material)), sides = outside.map((m) => m.material.side);
+      outside.forEach((m) => { m.material.side = THREE.FrontSide; });
+      try {
+        for (const h of rc.intersectObjects(list, false)) if (vis(h.object)) return { distance: h.distance, normal: h.face.normal.clone().transformDirection(h.object.matrixWorld) };
+        return null;
+      } finally { outside.forEach((m, i) => { m.material.side = sides[i]; }); }
     };
     let rays = 0, same = 0, maxD = 0, normals = 0;
     for (const s of [[3.2, 0.05, 3.0], [1.4, 0.55, 2.2], [0.6, 0.8, 3.2], [4.5, 0.95, 3.4], [2.6, 0.5, 3.0], [1.2, 0.65, 4.4]]) {
