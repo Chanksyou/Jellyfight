@@ -17,22 +17,22 @@
    "shots": [
     {
      "bar": 1,
-     "bars": 1,
-     "scene": "roam-bedroom",
+     "bars": 2,
+     "scene": "roam-bed",
      "text": [
       {
        "t": "JELLY RUN",
        "style": "title",
        "beat": 0,
        "beats": 4
+      },
+      {
+       "t": "An action roguelike",
+       "style": "lower",
+       "beat": 4,
+       "beats": 4
       }
      ]
-    },
-    {
-     "bar": 2,
-     "bars": 1,
-     "scene": "roam-bed",
-     "text": "An action roguelike"
     },
     {
      "bar": 3,
@@ -77,16 +77,8 @@
     },
     {
      "bar": 11,
-     "bars": 0.5,
-     "scene": "elite-kettle",
-     "in": 0.9375,
-     "punch": true
-    },
-    {
-     "bar": 11.5,
-     "bars": 0.5,
-     "scene": "elite-bowl",
-     "in": 0.9375,
+     "bars": 1,
+     "scene": "vent-fight",
      "punch": true
     },
     {
@@ -125,8 +117,8 @@
     {
      "bar": 18.25,
      "bars": 0.25,
-     "scene": "bug-mantis",
-     "in": 1.875
+     "scene": "elite-kettle",
+     "in": 0.9375
     },
     {
      "bar": 18.5,
@@ -153,7 +145,7 @@
        "x": 0.3
       },
       {
-       "t": "Play free in your browser, no download",
+       "t": "Play free in your browser",
        "style": "sub",
        "beat": 4,
        "y": 0.55,
@@ -258,7 +250,7 @@
        "beats": 12
       },
       {
-       "t": "Play free in your browser, no download",
+       "t": "Play free in your browser",
        "style": "sub",
        "beat": 4
       },

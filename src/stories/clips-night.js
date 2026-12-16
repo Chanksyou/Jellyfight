@@ -331,11 +331,12 @@ clip('stage-lasers', {
 
 // "Multiple jelly types": the Lightning Jelly with a high Fire rate and a long Range, its arcs chaining through a crowd
 clip('lightning-storm', {
-  about: 'Trailer: the Lightning Jelly with 4x Fire rate, 2.5x Range, four Lightning Attack upgrades and Treasures darts and hops across the living room floor while 40 bugs of five kinds come at it; its arcs chain through them (at least 15 die in 3.75 s).',
-  secs: 3.75, loop: false, music: false,
+  about: 'Trailer: the Lightning Jelly with 4x Fire rate, 2.5x Range, four Lightning Attack upgrades and Treasures darts and hops across the bathroom floor (act 2) while 40 bugs of five kinds come at it; its arcs chain through them (at least 15 die in 3.75 s).',
+  secs: 3.75, act: 2, loop: false, music: false,
+  home: [0.95, 6.45], reach: [0.2, 0.25], crowd: 0.42,
   camera: () => ({ pitch: 0.6, distance: 0.75 }),
   setup() {
-    fresh({ elites: false, types: 'lightning' }); tp(3.2, 0.05, 3.0, 0);
+    fresh({ elites: false, types: 'lightning' }); tp(this.home[0], (this.up || 0) + 0.05, this.home[1], 0);
     const { run } = G();
     run.upgrades.push('conductor', 'chainReaction', 'overcharge', 'surge'); give(...GEAR);
     run.stats.fireRate *= 4; run.stats.range *= 2.5;
@@ -346,10 +347,10 @@ clip('lightning-storm', {
   pilot(dt) { move(this, dt, 3.75, [0.45, 0.9], [0.5, 0.75]);   // a pull back as the storm spreads
    
     const P = G().player.position;
-    swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly'], 40, { r: 0.55, hp: 30, per: 5 });
+    swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly'], 40, { r: this.crowd, hp: 30, per: 5 });
     // darts between points round the floor (a new one on every beat, across the middle) and hops as it turns
     if (onBeat(this, dt)) { this.a += 2.5; if (G().player.grounded) G().input.jumpQueued = true; }
-    const x = 3.2 + Math.sin(this.a) * 0.35, z = 3.0 + Math.cos(this.a) * 0.35;
+    const x = this.home[0] + Math.sin(this.a) * this.reach[0], z = this.home[1] + Math.cos(this.a) * this.reach[1];
     steer(x - P.x, z - P.z, this.yaw = (this.yaw ?? 0) + dt * 0.5, 1.6, dt);
   },
   check() { return ok(this.kills >= 15, { kills: this.kills, sent: this.sent }); },
@@ -359,10 +360,11 @@ clip('lightning-storm', {
 // a shelf of area Treasures all going off, in the middle of a crowd of 90 that keeps coming
 clip('overpowered', {
   ...CLIPS['lightning-storm'],
-  about: 'Trailer: an overpowered build mid-fight. The Lightning Jelly with 8x Fire rate, 3x Range, eight Lightning Attack upgrades and ten area Treasures (Guitar Pick, Bath Bomb, Bath Salt, Ice Cube, TV Remote, Marble and more) darts and hops on the beat while 90 bugs of six kinds pour in; at least 40 die in 3.75 s. Filming starts once 12 are already dead.',
-  prerollMax: 15,
+  about: 'Trailer: an overpowered build mid-fight on the sofa seat (act 1). The Lightning Jelly with 8x Fire rate, 3x Range, eight Lightning Attack upgrades and ten area Treasures (Guitar Pick, Bath Bomb, Bath Salt, Ice Cube, TV Remote, Marble and more) darts and hops on the beat while 90 bugs of six kinds pour in; at least 40 die in 3.75 s. Filming starts once 12 are already dead.',
+  prerollMax: 15, act: undefined,
+  home: [2.0, 1.55], reach: [0.42, 0.07], crowd: 0.4, up: 0.51,   // along the sofa seat
   setup() {
-    fresh({ elites: false, types: 'lightning' }); tp(3.2, 0.05, 3.0, 0);
+    fresh({ elites: false, types: 'lightning' }); tp(this.home[0], this.up + 0.05, this.home[1], 0);
     const { run } = G();
     run.upgrades.push('conductor', 'chainReaction', 'overcharge', 'surge', 'stormCell', 'ballLightning', 'overload', 'staticCharge');
     give(...GEAR, 'bathSalt', 'bathBomb', 'iceCube', 'remote', 'marble', 'guitarPick', 'guitarPick');
@@ -373,12 +375,36 @@ clip('overpowered', {
   pilot(dt) {
     move(this, dt, 3.75, [0.5, 0.9], [0.5, 0.8]);
     const P = G().player.position;
-    swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly', 'beetle'], 90, { r: 0.6, hp: 30, per: 8 });
+    swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly', 'beetle'], 90, { r: this.crowd, hp: 30, per: 8 });
     if (onBeat(this, dt)) { this.a += 2.5; if (G().player.grounded) G().input.jumpQueued = true; }
-    const x = 3.2 + Math.sin(this.a) * 0.35, z = 3.0 + Math.cos(this.a) * 0.35;
+    const x = this.home[0] + Math.sin(this.a) * this.reach[0], z = this.home[1] + Math.cos(this.a) * this.reach[1];
     steer(x - P.x, z - P.z, this.yaw = (this.yaw ?? 0) + dt * 0.5, 1.6, dt);
   },
   check() { return ok(this.kills >= 40, { kills: this.kills, sent: this.sent }); },
+});
+
+// an air shot: the Fire Jelly takes the hall vent and fights flying bugs all the way up its arc, landing on the sideboard
+clip('vent-fight', {
+  about: 'Trailer: the Fire Jelly with 5x Fire rate, 2x Range and Treasures steps on the hall vent by the sideboard (act 2) and rides it 0.8 m up to the sideboard top while House flies, Mosquitoes and Dragonflies come at it in the air; it kills them on the way up (3.75 s). Staged: the jelly cannot be hurt here.',
+  secs: 3.75, act: 2, loop: false, music: false, prerollMax: 12,
+  camera: () => ({ pitch: 0.45, distance: 0.6, yaw: -Math.PI / 2 }),   // from the middle of the hall, looking at the sideboard
+  setup() {
+    fresh({ elites: false, types: 'fire' }); const v = this.v = G().traversal.vents[2];
+    tp(v.x - 0.4, 0.06, v.z, 0); give(...GEAR);
+    const { run } = G(); run.stats.fireRate *= 5; run.stats.range *= 2;
+    Object.assign(this, { top: 0, yaw: Math.PI / 2 }); kills(this); wear({ body: 'lantern', color: '#ff7a3a', accent: '#ffe27a', eyes: 'angry', top: 'horns' });
+  },
+  piloting() { return true; },
+  ready() { return this.kills >= 2; },
+  pilot(dt) {
+    const { player, tpc } = G(), P = player.position, v = this.v;
+    this.top = Math.max(this.top, P.y);
+    swarm(this, dt, ['housefly', 'mosquito', 'dragonfly'], 36, { r: 0.3, dy: 0.12, hp: 20, per: 4 });
+    if (!this.rolling) return steer(Math.sin(this.swarmT * 4) * 0.1, 0, tpc.yaw, 0, dt);   // fights on the floor until the film starts
+    move(this, dt, 3.75, [0.6, 0.8], [0.45, 0.6]);
+    if (this.top < 0.3) steer(v.x - P.x, v.z - P.z, tpc.yaw, 0, dt); else steer(v.land[0] - P.x, v.land[2] - P.z, tpc.yaw + dt * 0.3, 1, dt);
+  },
+  check() { const P = G().player.position; return ok(this.kills >= 8 && P.y > 0.7, { kills: this.kills, y: P.y, top: this.top }); },
 });
 
 // a calm opener: the empty bedroom from far back, the jelly alone on top of the bed, bouncing along the quilt toward the pillows
