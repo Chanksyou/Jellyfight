@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1072 makes two wasps always guard each Act 3 nest: they hover by its entrance and only come for you within 35 cm, when you hurt one, or when you hit or destroy the nest, while the rest still chase you.
+
 v1071 makes the Cicada arrive the way real ones do: a mound rises out of open floor, maybe right in view, and it climbs out of it over one bar of the song, unable to attack or be hit until it is out.
 
 v1070 makes the Firefly fly a J on each lamp flash: it sinks before the flash and climbs back with its lamp lit, on the same beat as before.
