@@ -301,11 +301,12 @@ test('counts come from grants rather than a supplied count, and ties have stable
 });
 
 test('beta feedback is kept as plain text with its run, rate limited, and never readable over the API', async () => {
-  const send = (body) => request('/api/feedback', { id: 'player-one', build: 'v361', act: 2, won: false, score: 1234, device: 'phone', ...body });
+  const send = (body) => request('/api/feedback', { id: 'player-one', build: 'v361', act: 2, won: false, score: 1234, device: 'phone', from: 'friends', screen: 'title', ...body });
   assert.equal((await send({ text: '  The Mug is too hard\nloved the jelly \u0007 ' })).data.sent, true);
   const row = sqlite.prepare('SELECT * FROM feedback').get();
   assert.equal(row.text, 'The Mug is too hard\nloved the jelly');
   assert.deepEqual([row.player_id, row.build, row.act, row.won, row.score, row.device], ['player-one', 'v361', 2, 0, 1234, 'phone']);
+  assert.deepEqual([row.from_tag, row.screen], ['friends', 'title']);
   assert.equal((await send({ text: 'again' })).status, 429);
   clearRates();
   assert.equal((await send({ text: 'x'.repeat(5000) })).data.sent, true);

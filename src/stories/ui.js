@@ -717,3 +717,40 @@ story('ui/pause-sheet-lists-attack-upgrades-above-the-treasures', {
     } finally { over.hidden = true; step(1); }
   },
 });
+
+// --- the beta feedback box from the title screen and the pause menu's Settings, and tagged share links
+story('ui/feedback-from-title-and-pause', {
+  about: 'Send feedback opens the beta box from the title screen and from Settings (the pause menu\'s way in); what is sent carries the link tag the player arrived with and the screen it was sent from (title or pause); the title\'s Share and the end screen\'s share text use the game\'s link tagged with where it was shared.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), over = document.getElementById('g-over'), sent = [], real = window.fetch, realBoard = run.board, was = localStorage.getItem('jf-from');
+    window.fetch = async (url, opts = {}) => { if (String(url).startsWith('api/feedback')) { sent.push(JSON.parse(opts.body)); return Response.json({ sent: true }); } return Response.json({}); };
+    run.board = webBoard(fixture());
+    localStorage.setItem('jf-from', 'friends');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), modal = () => document.querySelector('.jf-modal');
+    const sendFrom = async (cls, text) => {
+      over.hidden = false; over.classList.toggle('menu-home', cls === 'title');
+      over.querySelectorAll('[data-act="feedback"]').forEach((b) => { b.hidden = false; });   // (the title hides them off the game's own site)
+      if (cls === 'pause') over.querySelector('.pause-actions [data-act="settings"]').click();   // the pause menu's way in is its Settings sheet
+      const btns = [...over.querySelectorAll('[data-act="feedback"]')].filter((b) => b.offsetParent !== null);
+      btns[0]?.click(); await wait(50);
+      const box = modal()?.querySelector('textarea[name="feedback"]');
+      if (box) { box.value = text; modal().querySelector('button.go')?.click(); }
+      await wait(100);
+      const thanks = /Message received/.test(modal()?.textContent || '');
+      modal()?.querySelector('button')?.click(); await wait(50);
+      return { visible: btns.length, box: !!box, thanks };
+    };
+    try {
+      const title = await sendFrom('title', 'from the title'), pause = await sendFrom('pause', 'from the pause menu');
+      const { shareUrl } = await import('../source.js');
+      const tagged = shareUrl('share-title') === 'https://jellyrun.org/?from=share-title';
+      const rows = sent.map((s) => [s.text, s.from, s.screen]);
+      return ok(title.box && pause.box && title.thanks && pause.thanks && title.visible >= 1 && pause.visible >= 1 && tagged
+        && JSON.stringify(rows) === JSON.stringify([['from the title', 'friends', 'title'], ['from the pause menu', 'friends', 'pause']]), { title, pause, rows, tagged });
+    } finally {
+      window.fetch = real; run.board = realBoard; over.hidden = true; over.classList.remove('menu-home');
+      if (was === null) localStorage.removeItem('jf-from'); else localStorage.setItem('jf-from', was);
+    }
+  },
+});
