@@ -16,8 +16,8 @@ import * as THREE from 'three';
 import { moves } from './static-batch.js';
 import { inPoly } from './hud.js';
 import { LOOK } from './look.js';
-import { Climb, CLIMB_KNOBS } from './bug-climb.js';
-import { mapKey } from './nav-store.js';
+import { Climb } from './bug-climb.js';
+import { mapKey, mapCode } from './nav-store.js';
 
 export const CELL = 0.05;                 // a square's side (m)
 export const SIZES = [0.035, 0.069];      // body radii the map is marked for (a bug takes the first that fits it)
@@ -91,8 +91,11 @@ export class BugNav {
   async build(pause = null) {
     let until = performance.now() + 12;
     const breathe = async () => { if (pause && performance.now() > until) { await pause(); until = performance.now() + 12; } };
-    const t0 = performance.now(), key = this.store ? this.mapKey() : null, t1 = performance.now(), saved = key && await this.store.load(key), t2 = performance.now();
-    if (saved && this.restore(saved)) { this.snapshot(); this.ready = true; this.dirty = true; this.made = { how: 'stored', ms: performance.now() - t0, key: t1 - t0, read: t2 - t1 }; return; }
+    // the key and the stored read side by side (each waits for the page's long tasks; one after the other, the read can land in a longer one and lose its wait)
+    let t1 = 0;
+    const t0 = performance.now(), keyed = this.store ? this.mapKey().then((k) => { t1 = performance.now(); return k; }) : null;
+    const saved = keyed && await this.store.load(keyed), key = await keyed, t2 = performance.now();
+    if (saved && this.restore(saved)) { this.snapshot(); this.ready = true; this.dirty = true; this.made = { how: 'stored', ms: performance.now() - t0, key: t1 - t0, read: t2 - t0 }; return; }
     for (const L of this.levels) {
       for (let j = 0; j < L.nz; j++) { for (let i = 0; i < L.nx; i++) this.markFloor(L, j * L.nx + i); await breathe(); }
       for (let j = 0; j < L.nz; j++) { for (let i = 0; i < L.nx; i++) this.markEdges(L, i, j); await breathe(); }
@@ -100,18 +103,17 @@ export class BugNav {
     }
     await this.climb.build(breathe);
     // kept only if nothing it was made from moved while it was being marked
-    if (key && this.mapKey() === key) void this.store.save(key, this.arrays().map((a) => a.slice()));   // (copies: a piece moved right after load must not change what is kept)
+    if (key && await this.mapKey() === key) void this.store.save(key, this.arrays().map((a) => a.slice()));   // (copies: a piece moved right after load must not change what is kept)
     this.snapshot();
     this.ready = true;
     this.dirty = true;
-    this.made = { how: 'marked', ms: performance.now() - t0, key: t1 - t0, read: t2 - t1 };
+    this.made = { how: 'marked', ms: performance.now() - t0, key: t1 - t0, read: t2 - t0 };
   }
 
-  // what the maps are made from (nav-store.js): this build, the marking code and every collider
-  mapKey() {
-    const P = BugNav.prototype, C = Climb.prototype;
-    return mapKey(this, window.JF_BUILD, [P.markFloor, P.markEdges, P.markEdge, P.canStep, P.markSteps, C.markTop, C.markLinks],
-      [CELL, ...SIZES, LIFT, CLIMB, COVER, PROBE, DOORWAY, ...CLIMB_KNOBS]);
+  // what the maps are made from (nav-store.js): the code that marks them and every collider; null if the code can't be read
+  async mapKey() {
+    const code = await mapCode();
+    return code && mapKey(this, code);
   }
 
   // every array the marking fills, in a fixed order (the rest is made by the floods, or from the plan)

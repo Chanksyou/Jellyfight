@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SPECIES, buildCharacter } from '../character.js';
 import { bellFlex, freezeBell } from '../bell-flex.js';
 import { freezeArm } from '../arms.js';
-import { ok, story } from './kit.js';
+import { G, ok, story } from './kit.js';
 
 story('motion/rim-leads-crown', {
   about: 'Through a power stroke every species\' rim pulls in at least 3 times as far as its crown, and reaches its narrowest after the crown does.',
@@ -80,5 +80,31 @@ story('motion/frozen-copy-keeps-its-bend', {
     c.dispose();
     const armOk = armCopy !== A.mat && armMoved > 1e-4 && armKept.distanceTo(armThen) < 1e-9;
     return ok(Math.abs(moved - before) > 0.02 && Math.abs(kept.x - c.bend.x) > 0.01 && armOk, { before, moved, kept: kept.toArray(), armMoved, armKept: armKept.toArray() });
+  },
+});
+
+story('motion/face-bends-on-the-gpu', {
+  about: 'The face bends with the bell in its shader: through a stroke its points\' positions never go up again (no position upload a frame) while the bend moves, the drawn program reads the live jelly\'s bend, and a hat that shares the face\'s black keeps a plain material.',
+  setup() {},
+  play() {
+    const faceOf = (c) => { const list = []; c.root.getObjectByName('Face').traverse((o) => { if (o.isMesh) list.push(o); }); return list; };
+    // a jelly with a top hat (it wears the face's black): 40 frames of a stroke, before its first blink
+    const c = buildCharacter({ body: 'nettle', top: 'tophat' }, 1), face = faceOf(c), onFace = new Set(face);
+    const versions = () => face.map((o) => o.geometry.attributes.position.version + o.geometry.attributes.normal.version).join();
+    const was = versions(), bends = [];
+    for (let i = 0; i < 40; i++) { c.update(1 / 60, { speed: 0.35, walkSpeed: 0.35, grounded: true, vy: 0, swim: i / 150 }); bends.push(c.bend.x); }
+    const kept = versions() === was, moved = Math.max(...bends) - Math.min(...bends);
+    const patched = face.every((o) => o.material.customProgramCacheKey() === 'face-flex' && o.geometry.attributes.faceBend?.count === o.geometry.attributes.position.count);
+    const dummy = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>' };
+    face[0].material.onBeforeCompile(dummy);
+    const reads = dummy.uniforms.bellFlex?.value === c.bend && dummy.vertexShader.includes('faceBend');
+    let hatPlain = true;
+    c.root.traverse((o) => { if (o.isMesh && !onFace.has(o) && o.material.customProgramCacheKey() === 'face-flex') hatPlain = false; });
+    c.dispose();
+    // the live jelly, as the game draws it: its face's program reads its bend
+    G().GAME.render();
+    const live = faceOf(G().player.avatar), R = G().APT.renderer;
+    const drawn = live.every((o) => R.properties.get(o.material).uniforms?.bellFlex?.value === G().player.avatar.bend && R.properties.get(o.material).currentProgram?.getAttributes().faceBend !== undefined);
+    return ok(kept && moved > 0.1 && patched && reads && hatPlain && drawn, { kept, moved: +moved.toFixed(3), patched, reads, hatPlain, drawn, pieces: face.length });
   },
 });
