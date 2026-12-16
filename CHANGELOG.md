@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1056 adds a Send feedback button to the title screen and to Settings (so the pause menu reaches it too), a Share Jelly Run button on the title, and tags every shared link (?from=share-end, share-title, share-look); the feedback table now keeps the tag and the screen it was sent from.
+
+v1055 makes Treasure and Attack upgrade descriptions read as sentences: "Every 8 s: summons a little jelly for 8 s" instead of "a little jelly for 8 s", with drops, leaves and fires where things appear (numbers unchanged).
+
+v1054 makes the Leftover Meatball look like a real one: a browned, lumpy crust with herb and onion flecks and a wavy cap of glossy sauce (looks only; it still heals and speeds you up the same).
+
 v1053 adds five early Achievements, earned mid-run: Dust Settles (beat the Vacuum), Plunged (the Clog), Bigger Boat (the Great White One), Rough Crowd (3 Elites in one run) and Pack Rat (8 Treasures in one run), each with its own print in Colors.
 
 v1052 makes the first wait honest: the loading bar keeps easing on through the long steps instead of parking, a first visit or an update says it takes about 20 seconds (about 3 next time), a picture shows the controls, a phone held upright is asked to turn sideways, and "Jelly Run" no longer shows twice as the loading screen fades.

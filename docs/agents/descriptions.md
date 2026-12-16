@@ -31,6 +31,7 @@ The text states what the code does: never change a number to fit a sentence, and
    | Once | `Once per act:` · `Once per run:` |
 
    A stat that only holds somewhere can trail instead: `+40% Attack damage in the air.`
+   **After the colon comes a verb, never a bare noun.** Something that appears reads `summons a little jelly for 8 s` (a helper or ghost), `drops a dust bunny for 6 s` (a pickup, brick or XP droplets), `leaves a 25 cm ice puddle for 5 s` (an area or marker), `fires 3 Light Beams` (more shots). "Every 8 s: a little jelly for 8 s." reads as missing words.
    A sentence with no trigger is always on: `Bubbles curve toward the nearest bug.`
 2. **Stat changes use the stat's own name (GLOSSARY.md), sign first.** `+40% Attack damage`, `+1 mid-air jump`, `+3 Luck per Treasure found`.
    Not "attacks fire 15% faster" (that is `+15% Fire rate`) or "reach 30% less far" (`-30% Range`).
@@ -81,10 +82,10 @@ The text states what the code does: never change a number to fit a sentence, and
 | When hit (8 s cooldown): ... | When hit: ... 8 s cooldown. |
 | Chilled bugs, Elites and Bosses take 40% more damage. | Chilled enemies take 40% more damage. |
 | Each kill: +20% Fire rate for 3 s, up to 5 stacks. | On a kill: +20% Fire rate for 3 s, up to +100%. |
-| 1 in 4 kills leaves a dust bunny for 6 s. | 1 in 4 kills: a dust bunny for 6 s. |
+| 1 in 4 kills leaves a dust bunny for 6 s. | 1 in 4 kills: drops a dust bunny for 6 s. |
 | Stand still for 1 s: a damp zone heals 5% max Health a second. | After 1 s standing still: +5% max Health a second. |
 
 (The numbers in the After column are examples of the form; the real ones come from the content files.)
 
 Words GLOSSARY.md lists under _Avoid_ (Bounce, Bubbles as a stat, item, chest...) stay out; the story `vocabulary/no-retired-words` checks it.
-The story `vocabulary/descriptions-follow-the-formula` fails on the paraphrases these rules name.
+The stories `vocabulary/descriptions-follow-the-formula` and `vocabulary/type-descriptions-follow-the-formula` fail on the paraphrases these rules name, and on a trigger followed by a bare noun when it ends in "for N s", "at your feet" or "where you are"; other bare nouns need a human eye.

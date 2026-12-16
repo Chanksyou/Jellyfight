@@ -17,7 +17,7 @@
 //                              keeps your row for this season and jelly type only when it beats it: { posted, why? }
 //                              (depth: a Deep End run's Depth; its score is the logged score times src/score.js depthBonus, and
 //                              every act's log must carry the same Pressures adding up to that Depth (checkRun); it goes on deep_board)
-//   POST /api/feedback         { id, text, build, act, won, score, device }: a player's beta
+//   POST /api/feedback         { id, text, build, act, won, score, device, from, screen }: a player's beta
 //                              feedback from an end screen, kept in the feedback table: { sent, why? }
 //                              (read it in the D1 console: SELECT * FROM feedback ORDER BY at DESC)
 //   POST /api/runs             { id, rows: [{ run, act, outcome, revision, build, score, time, level, kills, body, treasures,
@@ -62,7 +62,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS runs (at INTEGER NOT NULL, player_id TEXT NOT NULL, run_id TEXT NOT NULL, build TEXT, act INTEGER,
     outcome TEXT, score INTEGER, time INTEGER, level INTEGER, kills INTEGER, body TEXT, treasures TEXT, evolutions TEXT,
     health_lost TEXT, boss_left INTEGER, device TEXT, agent TEXT, ip TEXT)`,
-  'CREATE TABLE IF NOT EXISTS feedback (at INTEGER NOT NULL, player_id TEXT NOT NULL, text TEXT NOT NULL, build TEXT, act INTEGER, won INTEGER, score INTEGER, device TEXT, agent TEXT, ip TEXT)',
+  'CREATE TABLE IF NOT EXISTS feedback (at INTEGER NOT NULL, player_id TEXT NOT NULL, text TEXT NOT NULL, build TEXT, act INTEGER, won INTEGER, score INTEGER, device TEXT, agent TEXT, ip TEXT, from_tag TEXT, screen TEXT)',
   // (`scores` above and `runs`: the old board and the old one-act run log, kept as history; nothing writes them)
   `CREATE TABLE IF NOT EXISTS run_summaries (
     player_id TEXT NOT NULL, run_id TEXT NOT NULL, act INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
@@ -113,6 +113,11 @@ const setUp = (db) => (ready ||= (async () => {
   if (!columns.results.some(c => c.name === 'details')) {
     try { await db.prepare('ALTER TABLE run_summaries ADD COLUMN details TEXT').run(); }
     catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }   // another cold Worker may have added it first
+  }
+  const fb = await db.prepare('PRAGMA table_info(feedback)').all();
+  for (const col of ['from_tag', 'screen']) if (!fb.results.some(c => c.name === col)) {
+    try { await db.prepare(`ALTER TABLE feedback ADD COLUMN ${col} TEXT`).run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
   await migrateNames(db);
   // rate-limit stamps older than a day (every wait is 30 s or less): the table stays small
@@ -440,9 +445,10 @@ async function postFeedback(request, env) {
   const recent = await db.prepare('SELECT key, at FROM posts WHERE key IN (?, ?)').bind(...keys).all();
   if (recent.results.some(r => now - r.at < (r.key === keys[0] ? FEEDBACK_ID_MS : FEEDBACK_IP_MS))) return json({ sent: false, why: 'slow' }, 429);
   await db.batch([
-    db.prepare('INSERT INTO feedback (at, player_id, text, build, act, won, score, device, agent, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    db.prepare('INSERT INTO feedback (at, player_id, text, build, act, won, score, device, agent, ip, from_tag, screen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(now, b.id, text, String(b.build || '').slice(0, 12), int(b.act, 0, 9), b.won ? 1 : 0, int(b.score, 0, MAX_SCORE),
-        b.device === 'phone' ? 'phone' : 'desktop', (request.headers.get('user-agent') || '').slice(0, 200), ip),
+        b.device === 'phone' ? 'phone' : 'desktop', (request.headers.get('user-agent') || '').slice(0, 200), ip,
+        String(b.from ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 32) || null, ['end', 'pause', 'title'].includes(b.screen) ? b.screen : null),
     db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(keys[0], now, keys[1], now),
   ]);
   return json({ sent: true });

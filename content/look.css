@@ -1947,7 +1947,7 @@
   --left-dust: #a9a6b8;          /* Dustpan's dust bunny: a fuzzy lavender-grey cluster that waits on the floor, and its pickup lint */
   --left-dust-wobble: 0.14;      /* how far (radians) the waiting dust bunny rocks */
   --left-meatball: #8a4a2c;      /* Leftover Meatball: a brown meatball that waits on the floor */
-  --left-sauce: #5a1414;         /* the glossy dark-red sauce cap on the meatball */
+  --left-sauce: #3d0b0b;         /* the glossy dark-red sauce cap on the meatball */
   --left-steam: #f3d9b8;         /* warm pale steam off a waiting meatball, and its pickup burst */
   --left-steam-gap: 0.35;        /* seconds between steam wisps (off on Low graphics and Reduce effects) */
   --left-steam-rise: 0.025;      /* how fast a wisp rises (m/s) */
@@ -2122,6 +2122,8 @@
   background: linear-gradient(175deg, #e8fffb 0%, var(--ui-mint) 52%, #7cc8ff 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+/* Send feedback and Share sit in the top corner by the gear, out of the title column, so the short landscape phone still fits without scrolling */
+#g-over .menu-links { position: fixed; z-index: 2; display: flex; gap: var(--ui-space-2, 8px); top: max(var(--ui-space-3), env(safe-area-inset-top)); right: calc(max(var(--ui-space-3), env(safe-area-inset-right)) + 56px); }
 #g-over .menu-help summary { list-style: none; width: fit-content; color: var(--ui-ink); }
 #g-over .menu-help summary::-webkit-details-marker { display: none; }
 #g-over .menu-help-icon { display: inline-flex; }
