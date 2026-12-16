@@ -9,6 +9,39 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { glowPool } from './treasure-glow.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Disco Ball: rows of small square mirror tiles (flat quads with dark grout between them) and a little cap
+// and loop on top, coloured per vertex: one mesh, one draw.
+function mirrorBallGeo(R, tint) {
+  const pos = [], col = [], c = new THREE.Color(), silver = new THREE.Color('#dfe6ef'), glint = new THREE.Color(tint), grout = new THREE.Color('#25232c'), metal = new THREE.Color('#9aa0aa');
+  const at = (lat, lon, r) => [r * Math.cos(lat) * Math.cos(lon), r * Math.sin(lat), r * Math.cos(lat) * Math.sin(lon)];
+  const quad = (a, b, d, e, rgb) => { for (const v of [a, b, d, a, d, e]) { pos.push(...v); col.push(rgb.r, rgb.g, rgb.b); } };
+  const rows = 14, gap = 0.09;
+  for (let i = 1; i < rows - 1; i++) {   // the pole rows are the cap (top) and grout (bottom)
+    const la0 = -Math.PI / 2 + (i / rows) * Math.PI, la1 = la0 + Math.PI / rows, n = Math.max(6, Math.round(2 * rows * Math.cos((la0 + la1) / 2)));
+    const g = (la1 - la0) * gap, off = i * 0.37;
+    for (let j = 0; j < n; j++) {
+      const lo0 = off + (j / n) * Math.PI * 2, lo1 = lo0 + Math.PI * 2 / n, gl = (lo1 - lo0) * gap;
+      const h = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
+      c.copy(silver).multiplyScalar(0.75 + 0.35 * h);
+      if (h > 0.88) c.lerp(glint, 0.6);   // a few tiles catch the coloured light
+      quad(at(la0 + g, lo0 + gl, R), at(la1 - g, lo0 + gl, R), at(la1 - g, lo1 - gl, R), at(la0 + g, lo1 - gl, R), c);
+    }
+  }
+  const parts = [new THREE.IcosahedronGeometry(R * 0.975, 2)];   // the dark grout under the tiles
+  const tiles = new THREE.BufferGeometry();
+  tiles.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  tiles.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const paint = (g, rgb) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const a = []; for (let i = 0; i < g.attributes.position.count; i++) a.push(rgb.r, rgb.g, rgb.b); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return g; };
+  parts[0].deleteAttribute('uv'); paint(parts[0], grout);
+  parts.push(paint(new THREE.CylinderGeometry(R * 0.2, R * 0.26, R * 0.2, 10).translate(0, R * 0.98, 0), metal));
+  parts.push(paint(new THREE.TorusGeometry(R * 0.13, R * 0.035, 4, 10).translate(0, R * 1.22, 0), metal));
+  for (const p of parts) p.deleteAttribute('normal');
+  const g = mergeGeometries([tiles, ...parts]);
+  g.computeVertexNormals();   // non-indexed: every tile flat
+  return g;
+}
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const SWING = 0.12, FLIGHT = 0.3, GRAVITY = 1.0;   // enemies.js moveGround: bugs fall at 1 m/s²
@@ -57,7 +90,7 @@ export class HouseGadgets {
     });
     // Disco Ball: a mirror ball over you and a cone of coloured light down onto its pick
     const disco = LOOK.color('treasure-discoBall', '#d8beff');
-    this.ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.009, 1), new THREE.MeshStandardMaterial({ color: 0xdfe6ef, metalness: 0.9, roughness: 0.15, flatShading: true, emissive: disco, emissiveIntensity: 0.25 }));
+    this.ball = new THREE.Mesh(mirrorBallGeo(0.009, disco), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.9, roughness: 0.15, flatShading: true, emissive: disco, emissiveIntensity: 0.25 }));
     this.ball.visible = false; group.add(this.ball);
     this.cone = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 1, 1, 20, 1, true).translate(0, -0.5, 0),
       new THREE.MeshBasicMaterial({ color: disco, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }));
