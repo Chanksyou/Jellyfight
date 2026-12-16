@@ -3,7 +3,7 @@
  "clips": "/mnt/project-files/trailer/clips",
  "music": "/mnt/project-files/trailer/music/trailer-60s.mp3",
  "out": "/mnt/project-files/trailer/cut",
- "credit": "Music: soundza.com (AI-generated)",
+ "credit": "Music: \"360 No Scope\" by The Soundlings (YouTube Audio Library)",
  "outputs": {
   "main": {
    "size": [
@@ -294,19 +294,22 @@
       {
        "t": "JELLY RUN",
        "style": "title",
-       "beats": 12
+       "beats": 12,
+       "x": 0.3
       },
       {
        "t": "Play free in your browser. No download.",
        "style": "sub",
        "beat": 4,
-       "y": 0.55
+       "y": 0.55,
+       "x": 0.3
       },
       {
        "t": "jellyrun.org",
        "style": "sub",
        "beat": 8,
-       "y": 0.64
+       "y": 0.64,
+       "x": 0.3
       }
      ]
     },
@@ -318,7 +321,8 @@
       {
        "t": "jellyrun.org",
        "style": "sub",
-       "y": 0.64
+       "y": 0.64,
+       "x": 0.3
       }
      ]
     }
@@ -435,7 +439,8 @@
       {
        "t": "JELLY RUN",
        "style": "title",
-       "beats": 4
+       "beats": 4,
+       "x": 0.3
       }
      ]
     }

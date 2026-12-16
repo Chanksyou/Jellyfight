@@ -20,7 +20,7 @@
 // `in`: seconds into the film. `seed`: the number in the film's file name (left out when one film matches).
 // `text`: a string (a lower third, at most 5 words) or a list of { t, beat, beats, style } (the end card;
 // `beat` and `beats` count from the shot's start and must end inside the shot; styles lower | title | sub;
-// `fade`: both (default) | in | out | none). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
+// `fade`: both (default) | in | out | none; `x`: the text's middle as a share of the width, default 0.5). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
 // `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white.
 // The music's bars start at `musicBar` of the track. The effects sit about 12 dB under it, the mix is
 // normalised to -14 LUFS (peak -1 dB), and the run fails if length, loudness, size or frame rate is off.
@@ -109,9 +109,9 @@ async function main() {
       };
       for (const c of cards(s)) {
         const from = ((c.beat || 0) * 60) / bpm, to = c.beats ? from + (c.beats * 60) / bpm : dur;
-        if (c.style === 'title') draw(c.t, unit * 0.16, '(w-text_w)/2', `${(H * 0.36).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=3:shadowy=3`, from, to, c.fade);
-        else if (c.style === 'sub') draw(c.t, unit * 0.05, '(w-text_w)/2', `${(H * (c.y ?? 0.55)).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=2:shadowy=2`, from, to, c.fade);
-        else draw(c.t, unit * 0.06, '(w-text_w)/2', `${(H * 0.8).toFixed(0)}`, `box=1:boxcolor=black@0.45:boxborderw=${Math.round(unit * 0.02)}`, from, to, c.fade);
+        if (c.style === 'title') draw(c.t, unit * 0.16, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * 0.36).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=3:shadowy=3`, from, to, c.fade);
+        else if (c.style === 'sub') draw(c.t, unit * 0.05, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * (c.y ?? 0.55)).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=2:shadowy=2`, from, to, c.fade);
+        else draw(c.t, unit * 0.06, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * 0.8).toFixed(0)}`, `box=1:boxcolor=black@0.45:boxborderw=${Math.round(unit * 0.02)}`, from, to, c.fade);
       }
       if (s.clock) draw(s.clock, unit * 0.04, `w-text_w-${Math.round(W * 0.03)}`, `${Math.round(H * 0.04)}`, 'shadowcolor=black@0.7:shadowx=2:shadowy=2', 0, dur);
       if (s.flash) f.push(`fade=t=out:st=${(dur - 4 / FPS).toFixed(4)}:d=${(4 / FPS).toFixed(4)}:color=white`);
