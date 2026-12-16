@@ -365,6 +365,30 @@ for (const act of [1, 4]) story(`dressing/kitchen-blender-is-a-vitamix${act === 
   },
 });
 
+// A beta tester fighting the Kettle ran into the blender's jar and couldn't get out: its walls faced inward, so they
+// let the jelly in and then held it (collision.js meets only the side a piece draws)
+for (const act of [1, 4]) story(`dressing/kitchen-blender-jar-keeps-the-jelly-out${act === 4 ? '-in-act-4' : ''}`, {
+  about: `Act ${act}'s blender jar is solid from outside: the jelly moving at it at jar height stops against the glass. Put inside it anyway, the jelly walks straight out.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { player, world } = G(), made = standIns().find((o) => o.name === 'Blender');
+    let glass = null; made?.traverse((m) => { if (m.isMesh && m.material.transparent) glass = m; });
+    if (!glass) return ok(false, { glass: false });
+    const jar = new THREE.Box3().setFromObject(glass), c = jar.getCenter(new THREE.Vector3()), r = player.cfg.radius;
+    const put = (x, y, z) => { player.spawn(V(x, y, z)); world.focus(player.position, 1); world._focusAge = Infinity; };
+    // from the room side, at the jar's middle height, 20 cm toward its middle
+    put(jar.min.x - 0.05, c.y - player.cfg.height * 0.5, c.z);
+    player.moveHorizontal(0.2, 0);
+    const stopped = player.position.x, outside = stopped < jar.min.x;
+    // from inside, on the blade hub, 25 cm back toward the room
+    put(c.x, jar.min.y + 0.01, c.z);
+    player.moveHorizontal(-0.25, 0);
+    const left = player.position.x, out = left < jar.min.x - r;
+    return ok(outside && out, { jarFront: +jar.min.x.toFixed(3), stopped: +stopped.toFixed(3), left: +left.toFixed(3) });
+  },
+});
+
 // Chan: 2 or 3 pairs of really realistic shoes lined up by the front door, beside the fluted sideboard
 for (const act of [1, 4]) story(`dressing/entry-shoes-are-lined-up${act === 4 ? '-in-act-4' : ''}`, {
   about: `Act ${act}'s entry has three pairs of shoes (sneakers, boots, slides) on the floor against the east wall between the hall sideboard and the front door (to the left of the door as you come in), heels to the wall and toes out into the hallway: two draws (fabric, leather), at most 6,500 triangles (more than the usual 3,000: they are meant to look real up close), each shoe about 29 cm long, none inside the sideboard or the front door, low enough for the jelly to walk over. The baked sideboard stays shown and solid.`,
