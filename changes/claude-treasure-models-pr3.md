@@ -1,0 +1,1 @@
+remakes four Treasure bodies: the dust bunny is a fluffy grey lint tuft with fibres, coloured threads and a stray hair, the Disco Ball a real mirror ball of small square tiles with a loop on top, the Toy Rocket a rounded lit rocket with a stripe and a porthole, and Pop Rocks a cluster of sugary candy shards.

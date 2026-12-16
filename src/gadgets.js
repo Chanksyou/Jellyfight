@@ -102,23 +102,59 @@ function sproutGeo(green, vein, stem, soil) {
     leafGeo(0.36, 0.13, 1.3, 2.0, 0.55, green, vein), leafGeo(0.32, 0.12, 1.4, 2.0 + Math.PI, 0.56, green, vein),   // the first true pair, newer
   ]);
 }
-// Pop Rocks: three jagged candy crystals stuck together (one mesh)
+// Pop Rocks: a cluster of jagged candy shards with sugary facets, shaded per face in greys so the bomb's own
+// colour (it heats toward white) tints them all: one mesh
 function popRocksGeo() {
-  return mergeGeometries([
-    new THREE.OctahedronGeometry(0.0085, 0).scale(1, 1.35, 0.85),
-    new THREE.OctahedronGeometry(0.0062, 0).rotateZ(0.6).rotateY(0.9).translate(0.006, 0.0025, 0.0025),
-    new THREE.OctahedronGeometry(0.0055, 0).rotateX(-0.5).rotateZ(-0.7).translate(-0.0052, -0.0012, -0.0028),
-  ]);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pos = [], col = [];
+  const shard = (cx, cy, cz, r, len, ax, ay) => {   // a lopsided five-sided crystal: a jittered ring between two points
+    const n = 5, ring = [], q = new THREE.Quaternion().setFromEuler(new THREE.Euler(ax, ay, rnd() * 3));
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rnd() * 0.5, k = r * (0.7 + 0.5 * rnd()); ring.push(new THREE.Vector3(Math.cos(a) * k, (rnd() - 0.5) * r * 0.5, Math.sin(a) * k)); }
+    const top = new THREE.Vector3((rnd() - 0.5) * r * 0.5, len * (0.8 + 0.4 * rnd()), (rnd() - 0.5) * r * 0.5), bot = new THREE.Vector3(0, -len * (0.45 + 0.25 * rnd()), 0);
+    const put = (v) => { const w = v.clone().applyQuaternion(q); pos.push(w.x + cx, w.y + cy, w.z + cz); };
+    for (let i = 0; i < n; i++) {
+      const A = ring[i], B = ring[(i + 1) % n];
+      for (const [tri, lit] of [[[A, top, B], 1], [[B, bot, A], 0.8]]) {
+        const h = rnd(), v = h > 0.8 ? 1.25 : (0.62 + 0.3 * h) * lit;   // a few sugary facets catch the light white
+        for (const t of tri) { put(t); col.push(v, v, v); }
+      }
+    }
+  };
+  shard(0, 0, 0, 0.0052, 0.0085, 0.1, 0);
+  shard(0.0062, 0.0015, 0.002, 0.0038, 0.0062, 0.2, 0.3 - 0.9);
+  shard(-0.0058, -0.0005, -0.0022, 0.0036, 0.0058, -0.5, 0.4);
+  shard(0.0018, -0.0012, 0.0062, 0.0032, 0.005, 0.9, 1.2);
+  shard(-0.0022, 0.001, -0.006, 0.003, 0.0052, -0.9, -0.6);
+  shard(0.0045, -0.003, -0.004, 0.0026, 0.0042, 0.6, -1.8);
+  shard(-0.0046, -0.0028, 0.0042, 0.0026, 0.004, -0.7, 2.4);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.scale(1.2, 1.2, 1.2);   // about the old three-crystal cluster's size
+  g.computeVertexNormals();   // non-indexed: flat facets
+  return g;
 }
-// Toy Rocket: body, nose cone, nozzle and three fins, nose along +z (lookAt points it where it flies)
-function toyRocketGeo(body, trim) {
+// Toy Rocket: a rounded body with a deeper stripe band and a round porthole, a rounded nose, nozzle and three swept
+// fins, nose along +z (lookAt points it where it flies); one mesh, coloured per vertex
+function toyRocketGeo(body, trim, glass) {
+  const shade = body.clone().multiplyScalar(0.7), lathe = (pts, c) => tint(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 16).rotateX(Math.PI / 2), c);
+  const nose = [];
+  for (let i = 0; i <= 6; i++) { const t = i / 6; nose.push([0.0034 * Math.cos(t * Math.PI / 2) ** 0.8 + 0.00001, 0.007 + 0.008 * Math.sin(t * Math.PI / 2) ** 1.2]); }
+  nose[6][0] = 0;
   const parts = [
-    tint(new THREE.CylinderGeometry(0.0034, 0.0038, 0.014, 8).rotateX(Math.PI / 2), body),
-    tint(new THREE.ConeGeometry(0.0034, 0.008, 8).rotateX(Math.PI / 2).translate(0, 0, 0.011), trim),
-    tint(new THREE.CylinderGeometry(0.0034, 0.0026, 0.003, 8).rotateX(Math.PI / 2).translate(0, 0, -0.0085), trim),
+    lathe([[0, -0.007], [0.0038, -0.007], [0.00372, -0.0035]], shade),
+    lathe([[0.00372, -0.0035], [0.00362, 0.0015]], body.clone().multiplyScalar(0.3)),   // the stripe band, a deeper shade of the body
+    lathe([[0.00362, 0.0015], [0.0034, 0.007]], shade),
+    lathe(nose, trim),                                              // rounded nose
+    lathe([[0, -0.010], [0.0026, -0.010], [0.0034, -0.007]], trim), // nozzle
+    tint(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0006, 14).rotateZ(Math.PI / 2).translate(0.0035, 0, 0.0042), trim),     // porthole rim
+    tint(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0008, 14).rotateZ(Math.PI / 2).translate(0.0037, 0, 0.0042), glass),    // porthole glass
   ];
-  for (let i = 0; i < 3; i++) parts.push(tint(new THREE.BoxGeometry(0.0008, 0.0042, 0.006).translate(0, 0.0052, -0.0045).rotateZ((i / 3) * Math.PI * 2), trim));
-  return mergeGeometries(parts);
+  const fin = new THREE.Shape([[-0.0015, 0.0033], [-0.0072, 0.0033], [-0.0098, 0.0074], [-0.0068, 0.0072]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.0008, bevelEnabled: false }).translate(0, 0, -0.0004).rotateY(-Math.PI / 2);
+  for (let i = 0; i < 3; i++) parts.push(tint(finGeo.clone().rotateZ((i / 3) * Math.PI * 2), trim));
+  for (const g of parts) { g.deleteAttribute('uv'); }
+  return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
 }
 
 export class Gadgets {
@@ -261,12 +297,13 @@ export class Gadgets {
     this.bombColor = new THREE.Color(this.bombColorStr);
     this.rocketColorStr = LOOK.color('treasure-toyRocket', '#7ce8ff');
     this.rocketColor = new THREE.Color(this.rocketColorStr);
-    const bombMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const bombMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, emissive: this.bombColorStr, emissiveIntensity: 0.45, flatShading: true });
     bombMat.userData.perInstance = true;   // each bomb its own colour: it heats toward white as its fuse runs down
     const bombGeo = popRocksGeo();
     this.bombPool = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(bombGeo, bombMat); Object.assign(m.userData, { color: this.bombColor.clone(), opacity: 1 }); m.visible = false; this.group.add(m); return m; });
     this.bombHot = new THREE.Color(LOOK.color('treasure-popRocks-hot', '#fff4fb'));
-    const rocketGeo = toyRocketGeo(this.rocketColor, new THREE.Color(LOOK.color('treasure-toyRocket-trim', '#f2fcff'))), rocketMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    const rocketGeo = toyRocketGeo(this.rocketColor, new THREE.Color(LOOK.color('treasure-toyRocket-trim', '#f2fcff')), new THREE.Color(LOOK.color('treasure-toyRocket-window', '#2a4f8a')));
+    const rocketMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: this.rocketColorStr, emissiveIntensity: 0.4 });   // lit, but its own cyan carries it at night
     this.rocketPool = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(rocketGeo, rocketMat); m.visible = false; this.group.add(m); return m; });
     this.stickyBombs = [];
     this.rockets = [];
