@@ -704,7 +704,7 @@ story('ambient/city-twinkles-at-night', {
       const shader = { uniforms: {}, fragmentShader: '#include <map_fragment>' };
       mat.onBeforeCompile(shader);
       const patched = shader.uniforms.ambientOn === U.ambientOn && shader.uniforms.ambientTime === U.ambientTime
-        && shader.uniforms.cityDay.value === mat.userData.dayMap && shader.fragmentShader.includes('carLights(');
+        && shader.uniforms.cityDay.value === mat.userData.dayMap && shader.fragmentShader.split('carLights(p,').length === 5;
       return ok(runs && held && patched, { runs, held, patched });
     } finally { ambient.calm = calm; ambient.update(0, V(99, 0, 99), 0); }
   },

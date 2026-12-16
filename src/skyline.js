@@ -125,13 +125,14 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
         float sky = smoothstep(0.0, 0.06, high) * smoothstep(0.18, 0.44, day.b);
         vec2 toSun = vec2((vMapUv.x * 1528.0 - citySunAt.x) / 150.0, (high - citySunAt.y) * 2.6);
         float halo = exp(-dot(toSun, toSun) * 1.4);
-        vec3 sunrise = mix(cityHorizon, citySky, sqrt(high)) + citySun * (halo * 0.55 + 1.0 - smoothstep(0.1, 0.16, length(toSun)));
+        vec3 sunrise = mix(cityHorizon, citySky, sqrt(high));
         diffuseColor.rgb = mix(diffuseColor.rgb, sunrise, sky * citySkyMix * (1.0 - citySunUp));
+        diffuseColor.rgb += sky * citySkyMix * cityDaylight * citySun * (halo * 0.55 + 1.0 - smoothstep(0.1, 0.16, length(toSun)));
       }
       diffuseColor.rgb = mix(diffuseColor.rgb, cityHazeColor + diffuseColor.rgb * 0.35, cityHaze);   // rain: lower contrast, a little haze
     `).replace('#include <colorspace_fragment>', `
       #include <colorspace_fragment>
-      float skyEdge = smoothstep(0.86, 1.0, vMapUv.y);
+      float skyEdge = smoothstep(0.97, 1.0, vMapUv.y);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, citySky, skyEdge);   // the top blends into the sky colour overhead
     `);
   };
