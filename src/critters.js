@@ -2656,6 +2656,7 @@ export function buildCicada() {
   const K = (GEO.cicadaBurrow ||= Object.fromEntries(['rear', 'heave', 'hush', 'chimney', 'swell', 'still', 'rise', 'stretch', 'up', 'hang', 'fall', 'overshoot', 'back', 'crater']
     .map((n) => [n, LOOK.num('burrow-' + n, { rear: 0.55, heave: 0.3, hush: 0.8, chimney: 1.1, swell: 2.3, still: 0.9, rise: 2, stretch: 2.1, up: 0.06, hang: 0.1, fall: 0.1, overshoot: 1.3, back: 0.47, crater: 1.8 }[n])])));
   let t = 0, k = 0, mt = 0, shellYaw = 0;
+  const outAt = LOOK.num('dig-out-climb', 0.5);
   // its burrow (attack-motion "pounce" tier="heavy", src/attack-motion.js), on the word's own clocks (digK, burrowBeats,
   // burrowK, burstT: never the wall clock). Digging in it rears back first, wings flared and tymbals flashing, then its
   // forelegs scoop in turn and it shimmies down in three pulses. Under, the mound humps after you on every beat. Locked,
@@ -2671,10 +2672,11 @@ export function buildCicada() {
     mt += dt;
     const A = e.atk, S = THREE.MathUtils.smoothstep, calm = A ? A.quiet < 1 : false;
     const dig = e.state === 'dig' ? e.digK || 0 : 0, P = Math.PI * 6;   // (three pulses: 6π)
-    const rear = dig > 0 ? S(dig, 0, 0.12) * (1 - S(dig, 0.28, 0.4)) : 0, d2 = Math.max(0, (dig - 0.35) / 0.65);
+    const out = e.state === 'dig-out' ? e.digOutK || 0 : -1, climb = out >= 0 ? S(out, outAt, 1) : 0;   // arriving (the digs-out word): the mound rises, then it climbs out, forelegs scooping
+    const rear = dig > 0 ? S(dig, 0, 0.12) * (1 - S(dig, 0.28, 0.4)) : 0, d2 = out >= 0 ? climb : Math.max(0, (dig - 0.35) / 0.65);
     const locked = e.under && e.burrowLocked, lock = locked ? e.burrowK || 0 : 0;
     const hush = locked ? S(lock, 0, 0.2) : 0, swell = locked ? S(lock, 0.5, 0.85) : 0, still = calm || (locked && lock >= K.still);
-    let sink = e.under ? 1 : d2 - Math.sin(d2 * P) / P, up = 0, len = 1, open = rear * 0.9, daze = 0, shut = 0, squash = 0, shake = 0, flip = 0, kick = 0, air = 0, after = -1;
+    let sink = out >= 0 ? 1 - climb : e.under ? 1 : d2 - Math.sin(d2 * P) / P, up = 0, len = 1, open = rear * 0.9, daze = 0, shut = 0, squash = 0, shake = 0, flip = 0, kick = 0, air = 0, after = -1;
     if (e.state === 'dazed') {
       const bt = e.burstT || 0, miss = A && !A.hit, top = K.rise * (miss ? K.overshoot : 1), land = K.up + K.hang + K.fall;
       if (bt < K.up) { const u = bt / K.up; up = (1 - (1 - u) ** 3) * top; len = 1 + (K.stretch - 1) * u; }   // out of the floor (on the hit frame still at it)
@@ -2707,7 +2709,7 @@ export function buildCicada() {
     } else {
       shell.visible = crater.visible = false;
       // the mound: swells as it digs, humps on every beat as it travels, sinks flat on the hush, bulges wide on the swell
-      const rise = Math.min(1, sink * 1.6), move = e.under && !locked ? 1 : 0, heave = move ? Math.exp(-((e.burrowBeats || 0) % 1) * 7) : 0;
+      const rise = Math.min(1, sink * 1.6) * (out >= 0 ? S(out, 0, outAt) : 1), move = e.under && !locked && !climb ? 1 : 0, heave = move ? Math.exp(-(((out >= 0 ? e.digOutBeats : e.burrowBeats) || 0) % 1) * 7) : 0;
       const shiver = still ? 0 : 1, wide = 1.3 * rise * (1 + (K.swell / 1.3 - 1) * swell) * (1 + 0.08 * lock * Math.sin(mt * 40) * shiver);
       mound.visible = rise > 0.02;
       mound.scale.set(wide, rise * (0.55 + K.heave * heave + 0.08 * move * Math.sin(mt * 9)) * (1 - K.hush * hush + 0.9 * swell), wide);

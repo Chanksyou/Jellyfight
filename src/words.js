@@ -681,6 +681,29 @@ export const ENEMY_WORDS = {
     }),
   },
 
+  'digs-out': {
+    doc: 'A wave bug arrives by digging out of the floor, which may be in view (open floor in the arrive band, no cover or vent): for `beats` beats of the song a mound rises and humps where it will come up, then it climbs out of it. Until it is out it is under the floor (it can\'t be hit, touched, frozen or stunned, and it starts no attack). Bugs placed any other way start out as ever. List it after the walking word.',
+    props: { beats: 4 },
+    make: (_, p, where) => {
+      if (!(Number.isInteger(p.beats) && p.beats >= 1)) throw new Error(`${where}: digs-out beats= must be a whole number of beats, 1 or more`);
+      return {
+        digsOut: true,
+        arrive(e) { e.state = 'dig-out'; e.under = true; e.spawnT = 1; e.digOutBeats = 0; e.digOutK = 0; e.digOutClimb = false; e.digOutN = 0; e.beatSeen = null; },   // (run.js spawnWaves)
+        tick(e, c, en) {
+          if (e.state !== 'dig-out') return;
+          c.speed = 0; e.vel.set(0, 0, 0);
+          if (e.beatSeen === null) { e.beatSeen = c.beat; en.burrowHeave?.(e, 0); }   // the floor humps where it will come up
+          e.digOutBeats += THREE.MathUtils.clamp(c.beat - e.beatSeen, 0, 0.5);   // a song handing over can't keep it down
+          e.beatSeen = c.beat;
+          e.digOutK = Math.min(1, e.digOutBeats / p.beats);
+          if (!e.digOutClimb && e.digOutK >= LOOK.num('dig-out-climb', 0.5)) { e.digOutClimb = true; en.burrowDig(e); }   // it breaks the surface: the dig's scrape and dirt
+          else if (!e.digOutClimb && Math.floor(e.digOutBeats) > e.digOutN) { e.digOutN = Math.floor(e.digOutBeats); en.burrowHeave?.(e, e.digOutK); }   // and humps higher on each beat
+          if (e.digOutK >= 1) { e.state = 'approach'; e.under = false; e.digOutK = 0; en.burrowGo(e); }
+        },
+      };
+    },
+  },
+
   'charge-shot': {
     doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word.',
     phases: { charge: 'build', rest: 'fire' }, lock: { charge: (p) => p.lock }, thrown: true,   // how its attack moves (src/attack-motion.js)

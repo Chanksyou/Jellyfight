@@ -107,8 +107,8 @@ story('attacks/animation-never-moves-a-hit', {
 // ------------------------------------------------------------------ how an attack moves (src/attack-motion.js)
 // Bugs whose attack still moves the old way: wave 1 of the plan converts them, then this list is empty.
 const KNOWN_UNCONVERTED = [];
-// Words that set a state but aren't an attack with a build-up: the worm bursting out of the mantis once
-const NOT_ATTACK_STATES = ['burst', 'perch'];
+// Words that set a state but aren't an attack with a build-up: the worm bursting out of the mantis once, the cicada digging out of the floor as it arrives
+const NOT_ATTACK_STATES = ['burst', 'perch', 'digs-out'];
 
 // One attack filmed frame by frame on the fixed seed of `attacks/animation-never-moves-a-hit` (stage above):
 // the clock and the body group's pose each frame, from before it begins until it is idle again (and `probe(e)`,
