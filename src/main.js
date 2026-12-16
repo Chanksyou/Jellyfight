@@ -308,7 +308,7 @@ ui.innerHTML = `
     <summary class="ui-btn ui-btn--ghost"><span class="menu-help-icon" aria-hidden="true">${icon('info')}</span>How to play</summary>
     <p class="menu-loop ui-text">Move and dodge while your jelly attacks automatically. Collect XP to level up, choose upgrades, and find Treasures. Survive the countdown, beat the Boss, and grow into the next act.</p>
   </details>
-  <div class="menu-links home-only"><button class="ui-btn ui-btn--ghost" data-act="feedback">${icon('info')}Send feedback</button><button class="ui-btn ui-btn--ghost" data-act="share-game">${icon('share')}Share Jelly Run</button></div>
+  <div class="menu-links home-only"><button class="ui-btn ui-btn--ghost" data-act="feedback">${icon('heart')}Send feedback</button><button class="ui-btn ui-btn--ghost" data-act="share-game">${icon('share')}Share Jelly Run</button></div>
   <p class="save-warn ui-text home-only" role="status" hidden>This browser isn't saving progress. Unlocks and runs will be gone when the page closes.</p>
   <p class="welcome-back ui-text home-only" role="status" hidden>Your progress is restored from its backup.</p>
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
@@ -575,7 +575,9 @@ wireFeedback(fx, targetId => {
 
 // The leaderboard (leaderboard.js): runs post their score when they end; the pause menu shows it
 const board = new Leaderboard();
-if (!board.web) overlay.querySelectorAll('[data-act="feedback"]').forEach((b) => { b.hidden = true; });   // only the game's own site keeps feedback
+// only the game's own site keeps feedback: the buttons wait hidden until the board says it is on that site
+overlay.querySelectorAll('[data-act="feedback"]').forEach((b) => { b.hidden = true; });
+Promise.resolve(board.ready).then(() => { if (board.web) overlay.querySelectorAll('[data-act="feedback"]').forEach((b) => { b.hidden = false; }); }, () => {});
 run.board = board;
 run.onFirstMove = () => visit.mark('move');   // the visit row's last step (visit.js)
 run.telemetryDisabled = ['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k));
@@ -693,7 +695,7 @@ checkSaving();
 async function shareGame(btn) {
   const url = shareUrl('share-title');
   try { if (navigator.share) { await navigator.share({ title: 'Jelly Run', text: 'A jellyfish roguelike in a real apartment.', url }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; } catch { btn.textContent = url; }
+  try { await navigator.clipboard.writeText(url); btn.lastChild.textContent = 'Link copied'; } catch { btn.lastChild.textContent = 'Copy: jellyrun.org'; }
 }
 const appNote = overlay.querySelector('.app-note'), APP_URL = 'https://jellyrun.org';
 function showAppNote(ua = navigator.userAgent) {
@@ -1451,7 +1453,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'settings') openSheet('settings');
   else if (b.dataset.act === 'trophies') openSheet('trophies');
   else if (b.dataset.act === 'credits') openSheet('credits');
-  else if (b.dataset.act === 'feedback') {   // the beta box from the title or the pause menu's Settings: the menu hides while it is up and comes back on Back
+  else if (b.dataset.act === 'feedback') {   // the beta box from the title or the pause menu's Settings: the box sits over the menu; Back closes it
     const screen = overlay.matches('.menu-home, .menu-launching, .cont') ? 'title' : 'pause';
     openSheet(null);
     run.showFeedback(() => {}, { build: BUILD, won: false, score: screen === 'pause' ? run.score() : 0, screen });
