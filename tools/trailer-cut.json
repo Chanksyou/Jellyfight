@@ -38,14 +38,16 @@
      "bar": 4,
      "bars": 1,
      "scene": "first-fight",
-     "hud": true
+     "hud": true,
+     "punch": true
     },
     {
      "bar": 5,
      "bars": 2,
      "scene": "horde-act1",
      "in": 1.0,
-     "text": "121 Treasures"
+     "text": "121 Treasures",
+     "flashIn": true
     },
     {
      "bar": 7,
@@ -62,13 +64,15 @@
      "bar": 8,
      "bars": 0.5,
      "scene": "bug-spider",
-     "in": 1.0
+     "in": 1.0,
+     "punch": true
     },
     {
      "bar": 8.5,
      "bars": 0.5,
      "scene": "bug-housefly",
-     "in": 1.0
+     "in": 1.0,
+     "punch": true
     },
     {
      "bar": 9,
@@ -81,103 +85,36 @@
      "bar": 10,
      "bars": 1,
      "scene": "horde-act3",
-     "in": 1.5
+     "in": 1.5,
+     "punch": true
     },
     {
-     "bar": 11.0,
-     "bars": 0.5,
-     "scene": "type-fire",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "in"
-      }
-     ]
+     "bar": 11,
+     "bars": 2,
+     "scene": "lightning-storm",
+     "text": "Multiple jelly types",
+     "flashIn": true
     },
     {
-     "bar": 11.5,
-     "bars": 0.5,
-     "scene": "type-lightning",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 12.0,
-     "bars": 0.5,
-     "scene": "type-ice",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 12.5,
-     "bars": 0.5,
-     "scene": "type-poison",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 13.0,
-     "bars": 0.5,
-     "scene": "type-prism",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 13.5,
-     "bars": 0.5,
-     "scene": "type-tentacle",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "out"
-      }
-     ]
+     "bar": 13,
+     "bars": 1,
+     "scene": "horde-act4",
+     "in": 1.5,
+     "punch": true
     },
     {
      "bar": 14,
      "bars": 0.5,
      "scene": "bug-mantis",
-     "in": 1.0
+     "in": 1.0,
+     "punch": true
     },
     {
      "bar": 14.5,
      "bars": 0.5,
      "scene": "bug-dragonfly",
-     "in": 1.0
+     "in": 1.0,
+     "punch": true
     },
     {
      "bar": 15,
@@ -191,7 +128,8 @@
        "beats": 4,
        "fade": "in"
       }
-     ]
+     ],
+     "flashIn": true
     },
     {
      "bar": 16,
@@ -205,7 +143,8 @@
        "beats": 4,
        "fade": "none"
       }
-     ]
+     ],
+     "punch": true
     },
     {
      "bar": 17,
@@ -219,7 +158,8 @@
        "beats": 4,
        "fade": "none"
       }
-     ]
+     ],
+     "punch": true
     },
     {
      "bar": 18,
@@ -233,7 +173,8 @@
        "beats": 4,
        "fade": "out"
       }
-     ]
+     ],
+     "punch": true
     },
     {
      "bar": 19,
@@ -245,29 +186,34 @@
      "bar": 21,
      "bars": 1,
      "scene": "quilt-fin",
-     "in": 3.75
+     "in": 3.75,
+     "flashIn": true
     },
     {
      "bar": 22,
      "bars": 1,
-     "scene": "horde-act4",
-     "in": 1.5
+     "scene": "horde-act3",
+     "in": 3.4,
+     "punch": true
     },
     {
      "bar": 23,
      "bars": 2,
-     "scene": "duck-ride"
+     "scene": "duck-ride",
+     "flashIn": true
     },
     {
      "bar": 25,
      "bars": 2,
-     "scene": "vacuum-suction"
+     "scene": "vacuum-suction",
+     "flashIn": true
     },
     {
      "bar": 27,
      "bars": 1,
      "scene": "stage-lasers",
-     "clock": "6:00 AM"
+     "clock": "6:00 AM",
+     "punch": true
     },
     {
      "bar": 28,

@@ -5,9 +5,10 @@
 // tools/trailer-cut.json, which names each scene. `camera` is a function of `wide`.
 import { bus, PLAYER } from '../events.js';
 import { TeleMaterial } from '../vfx.js';
-import { G, V, fresh, offs, ok, step, stub, tp } from './kit.js';
+import { G, V, fresh, give, near, offs, ok, spawn, step, stub, tp } from './kit.js';
 import { CLIPS, clip, steer } from './clips.js';
 import { CORNERS } from '../encore-laser.js';
+import { buildCharacter, drawnBigger, normalizeLook } from '../character.js';
 
 // a hit on the jelly from `source` counts here (a scene's check wants none)
 const countHits = (c, ...sources) => { c.hits = 0; offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER && !d.drain && (!sources.length || sources.includes(d.source))) { c.hits++; c.by = (c.by || '') + ' ' + d.source + ':' + d.amount + '@' + (G().run.boss?.clock ?? 0).toFixed(1); } })); };
@@ -45,19 +46,46 @@ function dance(kind, { want = 0.32, swap = 0.55, turn = 2.5, hop = true } = {}) 
 }
 
 // an Elite scene: act 1's (or act 4's) Elite starts attack `atk`; filming begins as it winds up
-function eliteScene(name, { kind, at, atk = 0, act, scene, about, secs = 2, camera, ready, check, want, swap, up = 0.05, hop = true }) {
+// bugs out round the jelly, a few every 0.3 s, `n` in all (weak ones: the jelly's attack pops them as they come)
+function swarm(c, dt, types, n, { r = 0.3, dy = 0.04, hp = 24, per = 3 } = {}) {
+  c.swarmT = (c.swarmT || 0) + dt; c.sent ||= 0;
+  while (c.sent < n && c.swarmT >= Math.floor(c.sent / per) * 0.3) {
+    const a = c.sent * 2.4 + 0.7, d = r * (0.8 + 0.12 * (c.sent % 4));
+    spawn(types[c.sent % types.length], near(Math.sin(a) * d, Math.cos(a) * d, dy), { hp }); c.sent++;
+  }
+}
+const kills = (c) => { c.kills = 0; offs.push(bus.on('enemy_killed', () => { c.kills++; })); };
+// a customised jelly for this scene: a look as the character creator saves it (character.js OPTIONS), on top of the player's own; put back after
+export function wear(look) {
+  const { player, run } = G(), was = player.avatar.look, put = (l) => player.setAvatar(drawnBigger(buildCharacter(normalizeLook(l), run.cfg.height)));
+  put({ ...was, ...look }); offs.push(() => put(was));
+}
+// a camera move a player's mouse and wheel can make: from the first filmed frame, distance and pitch ease from [a, b] over `secs`
+function move(c, dt, secs, dist, pitch) {
+  const { tpc } = G();
+  if (!c.rolling) return;   // (the pre-roll leaves the camera alone: the film tool sets the scene's camera as filming starts)
+  c.moveT = (c.moveT || 0) + dt;
+  const u = Math.min(1, (c.moveT || 0) / secs), k = u * u * (3 - 2 * u);
+  if (dist) tpc.distance = dist[0] + (dist[1] - dist[0]) * k;
+  if (pitch) tpc.pitch = pitch[0] + (pitch[1] - pitch[0]) * k;
+}
+const GEAR = ['guitarPick', 'bubbleWand', 'lemon', 'chili', 'trophy'];   // Treasures whose effects show
+
+function eliteScene(name, { kind, at, atk = 0, act, scene, about, secs = 2, camera, ready, check, want, swap, up = 0.05, hop = true, jelly = null, ups = [], look = null, bugs = ['roach', 'ants', 'spider'], swarmR = 0.36 }) {
   clip(name, {
     about, secs, act, scene, loop: false, camera,
     setup() {
-      fresh({ hurt: true, bubbles: false, lash: false });
+      fresh({ types: jelly });   // (the jelly attacks: its type's attack, Attack upgrades and Treasures. Staged: with a crowd on the platform the jelly cannot be hurt in these shots, as in most stories)
+      G().run.upgrades.push(...ups); give(...GEAR); if (look) wear(look);
+      kills(this);
       if (act === 4) stub(G().run, 'song', null);   // (act 4: the run counts its own beats at the act's tempo, as the filming clock does not drive the song)
       tp(at[0], at[1] + up, at[2], 0);
-      const e = elite(kind); e.next = atk; e.cool = 0;
+      const e = elite(kind); e.next = atk; e.cool = 0; e.hp = e.maxHp *= 20;   // (it outlasts the shot)
       countHits(this);
       this.pilotFn = dance(kind, { want, swap, hop });
     },
     piloting() { return true; },
-    pilot(dt) { this.pilotFn(dt); },
+    pilot(dt) { swarm(this, dt, bugs, 12, { hp: 8, r: swarmR }); this.pilotFn(dt); move(this, dt, secs, [0.8, 0.42], [0.85, 0.45]); },   // the camera pushes in and down
     ready: ready || (() => { const e = elite(kind); return e.state === 'windup' && e.stateT > 0.1; }),
     check() { const e = elite(kind); return check(e, this); },
   });
@@ -69,28 +97,28 @@ const behind = (kind, d = 0.5, pitch = 0.5) => (wide) => {
 };
 
 eliteScene('elite-kettle', {
-  kind: 'kettle', at: [4.5, 0.91, 3.45], atk: 0, about: 'The Kettle (act 1 Elite) charges its steam ball and fires three at the swimming jelly, which keeps changing direction round the counter; the balls burst in gusts and none hit.',
+  kind: 'kettle', look: { body: 'lion', color: '#ff5a4e', accent: '#ffd23a', top: 'chef' }, jelly: 'fire', ups: ['wildfire', 'fireBreath'], at: [4.5, 0.91, 3.45], atk: 0, about: 'The Kettle (act 1 Elite) charges its steam ball and fires three at the swimming jelly, which keeps changing direction round the counter while its fire burns the bugs coming at it. Staged: the jelly cannot be hurt.',
   camera: behind('kettle', 0.52, 0.5), swap: 0.45,
-  check(e, c) { return ok((e.fired || 0) >= 1 && c.hits === 0, { fired: e.fired, hits: c.hits }); },
+  check(e, c) { return ok((e.fired || 0) >= 1 && c.kills >= 1, { fired: e.fired, state: e.state, hits: c.hits, by: c.by, kills: c.kills }); },
 });
 
 eliteScene('elite-controller', {
-  kind: 'controller', at: [1.62, 0.61, 4.47], atk: 0, about: 'The Controller (act 1 Elite) lays its four button symbols round the jelly; the jelly swims out of one and hops another as it fills, and none hit.',
-  camera: behind('controller', 0.5, 0.55), swap: 0.6, want: 0.28,
-  check(e, c) { return ok(c.hits === 0 && (e.fired || 0) >= 1, { fired: e.fired, hits: c.hits }); },
+  kind: 'controller', look: { body: 'box', color: '#ffd23a', accent: '#6b6bff', eyes: 'pixelshades', top: 'headset' }, jelly: 'lightning', ups: ['conductor', 'chainReaction'], at: [1.62, 0.61, 4.47], atk: 0, about: 'The Controller (act 1 Elite) lays its four button symbols round the jelly; the jelly swims out and hops one as it fills, its lightning arcing through the bugs round it. Staged: the jelly cannot be hurt.',
+  camera: behind('controller', 0.5, 0.55), swap: 0.75, want: 0.28,
+  check(e, c) { return ok(c.kills >= 1 && (e.fired || 0) >= 1, { fired: e.fired, state: e.state, hits: c.hits, by: c.by, kills: c.kills }); },
 });
 eliteScene('elite-mug', {
-  kind: 'mug', at: [0.62, 0.78, 2.95], atk: 0, about: 'The Mug (act 1 Elite) lobs coffee at the jelly; each lob lands in a circle the jelly has already swum out of, and none hit.',
+  kind: 'mug', look: { body: 'moon', color: '#4fb3ff', accent: '#f4efe6', finish: 'frost', top: 'beanie', topColor: '#ff6fb5' }, jelly: 'ice', ups: ['shatterShards', 'icicleLance'], at: [0.62, 0.78, 2.95], atk: 0, about: 'The Mug (act 1 Elite) lobs coffee at the jelly; the jelly swims out of the circles and freezes the bugs round it. Staged: the jelly cannot be hurt.',
   camera: behind('mug', 0.5, 0.5), swap: 0.5,
-  check(e, c) { return ok(c.hits === 0, { state: e.state, hits: c.hits }); },
+  check(e, c) { return ok(c.kills >= 1, { state: e.state, hits: c.hits, by: c.by, kills: c.kills }); },
 });
 // act 4: the Singing Bowl's rim ring, filmed from two beats before the strike so the strike lands on the third beat of
 // the shot (128 BPM: a bar is 1.875 s) and the ring rolls out over the rest
 eliteScene('elite-bowl', {
-  kind: 'bowl', at: [3.17, 0.48, 1.275], atk: 0, act: 4, about: 'The Singing Bowl (act 4 Elite) rings its rim on the bar: the jelly, on the lounge chair, hops the ring wall as it rolls out; filming starts two beats before the first strike. No hits.',
+  kind: 'bowl', swarmR: 0.18, look: { body: 'crystal', color: '#b77bff', accent: '#ff6fb5', finish: 'opal', top: 'tiara' }, jelly: 'prism', ups: ['splitSpectrum', 'crystalWeb'], at: [3.17, 0.48, 1.275], atk: 0, act: 4, about: 'The Singing Bowl (act 4 Elite) rings its rim on the bar: the jelly, on the lounge chair, hops the ring wall as it rolls out; filming starts two beats before the first strike; its light beam cuts the bugs round it. Staged: the jelly cannot be hurt.',
   camera: behind('bowl', 0.45, 0.5), swap: 0.7, want: 0.3,
   ready() { const e = elite('bowl'), E = G().run.elites; return !!e.strikes && e.strikes[0] - E.beat <= 2 && e.strikes[0] - E.beat > 1.9; },
-  check(e, c) { return ok(c.hits === 0 && e.struckN >= 1, { struck: e.struckN, hits: c.hits }); },
+  check(e, c) { return ok(c.kills >= 1 && e.struckN >= 1, { struck: e.struckN, hits: c.hits, by: c.by, kills: c.kills }); },
 });
 
 // --- Bosses
@@ -117,11 +145,12 @@ clip('quilt-fin', {
     step(60 * 6, () => { if (menus.open) document.querySelector('.jf-card')?.click(); return run.phase === 'boss' && run.boss?.ready; });
     const { tpc } = G(); tpc.fight = null; tpc.fightK = 0;
     Object.assign(this, { wx: 0, wz: 0, started: false });
-    countHits(this);
+    countHits(this); wear({ color: '#ff6fb5', accent: '#f4efe6', eyes: 'snorkel', top: 'sharkfin' });
   },
   piloting() { return G().run.phase === 'boss' && !!G().run.boss; },
   ready() { const B = G().run.boss; if (!this.started) { this.started = true; B.begin('dive'); } return B.state === 'dive' && B.phase === 'track'; },
-  pilot(dt) {
+  pilot(dt) { move(this, dt, 3.75, [0.9, 0.45], [1.0, 0.5]);   // a crane down to the water as the fin comes
+   
     const { run, player } = G(), B = run.boss, P = player.position, A = run.stage.boss, F = B.position;
     const ring = B.warning?.floor ? [[B.target.x, B.target.z, B.def.skills.dive.radius]] : [];
     let best = null, score = -Infinity;
@@ -151,7 +180,7 @@ clip('duck-ride', {
     step(60 * 6, () => { if (menus.open) document.querySelector('.jf-card')?.click(); return run.phase === 'boss' && run.boss?.rise >= 1; });
     const B = run.boss; B.acidDone = 1; B.hp = B.maxHp * 0.24;   // its second acid phase begins (the whirlpool)
     Object.assign(this, { hop: 0 });
-    countHits(this);
+    countHits(this); wear({ body: 'egg', color: '#8ee07a', accent: '#ffd23a', top: 'duck' });
   },
   piloting() { const B = G().run.boss; return !!B?.acid && B.acid.phase === 'volley'; },
   ready() { const B = G().run.boss; return B.state === 'acid' && B.acid.phase === 'volley' && B.acid.round >= 1 && B.acid.next > 0.4; },
@@ -231,11 +260,12 @@ clip('stage-lasers', {
     B.floor.reset(); stub(B.floor, 'update', () => {});   // (the floor waves rest for this shot: the ball's spots and the lasers play)
     tp(-0.3, 0.01, 0.52);   // on the floor beside the ball, with room behind for the camera inside the rail
     Object.assign(this, { c: -1, cyc: '', goal: null, spots: [] });
-    countHits(this);
+    countHits(this); wear({ body: 'gem', color: '#6b6bff', accent: '#ff6fb5', pattern: 'mirror', eyes: 'shades', finish: 'neon' });
   },
   piloting() { const B = G().run.boss; return !!B && B.disco.show != null; },
   ready() { const D = G().run.boss.disco; return D.show != null && D.beat - D.show >= 1 && D.beat - D.show < 1.1; },   // a beat into the show: the strike lands on the shot's fourth beat
-  pilot(dt) {
+  pilot(dt) { move(this, dt, 2, [0.6, 0.3], [0.8, 0.5]);   // a push in under the ball
+   
     const { run, player } = G(), D = run.boss.disco, P = player.position, u = Math.max(0, D.beat - D.show), c = Math.floor(u / 4);
     if (c !== this.c) {   // where this cycle's spots stop (and strike)
       this.c = c; this.goal = null; this.spots = [];
@@ -261,3 +291,36 @@ clip('stage-lasers', {
   },
   check() { const D = G().run.boss.disco; const P = G().player.position; return ok(this.hits === 0 && D.show != null && Math.hypot(P.x + 0.3, P.z - 0.52) < 0.4, { hits: this.hits, by: this.by, show: D.show, beat: D.beat, at: [P.x, P.z] }); },
 });
+
+// "Multiple jelly types": the Lightning Jelly with a high Fire rate and a long Range, its arcs chaining through a crowd
+clip('lightning-storm', {
+  about: 'Trailer: the Lightning Jelly with 4x Fire rate, 2.5x Range, four Lightning Attack upgrades and Treasures circles the living room floor while 40 bugs of five kinds come at it; its arcs chain through them (at least 15 die in 3.75 s).',
+  secs: 3.75, loop: false, music: false,
+  camera: () => ({ pitch: 0.6, distance: 0.75 }),
+  setup() {
+    fresh({ elites: false, types: 'lightning' }); tp(3.2, 0.05, 3.0, 0);
+    const { run } = G();
+    run.upgrades.push('conductor', 'chainReaction', 'overcharge', 'surge'); give(...GEAR);
+    run.stats.fireRate *= 4; run.stats.range *= 2.5;
+    Object.assign(this, { a: 0 }); kills(this); wear({ body: 'comb', color: '#ffd23a', accent: '#4fb3ff', eyes: 'glasses3d', top: 'propeller' });
+  },
+  piloting() { return true; },
+  ready() { return this.kills >= 3; },
+  pilot(dt) { move(this, dt, 3.75, [0.45, 0.9], [0.5, 0.75]);   // a pull back as the storm spreads
+   
+    const P = G().player.position;
+    swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly'], 40, { r: 0.55, hp: 30, per: 5 });
+    this.a += dt * 1.6;   // a slow loop round the middle of the floor
+    const x = 3.2 + Math.sin(this.a) * 0.3, z = 3.0 + Math.cos(this.a) * 0.3;
+    steer(x - P.x, z - P.z, this.a + Math.PI / 2, 1.6, dt);
+  },
+  check() { return ok(this.kills >= 15, { kills: this.kills, sent: this.sent }); },
+});
+
+// every scene here: `rolling` from the first filmed frame (move() waits for it), reset by its setup
+for (const c of Object.values(CLIPS)) if (!c.moves) {
+  c.moves = true;
+  const { setup, ready } = c;
+  c.setup = function () { this.rolling = false; this.moveT = 0; this.sent = 0; this.swarmT = 0; return setup.call(this); };
+  c.ready = function () { const r = ready.call(this); if (r) this.rolling = true; return r; };
+}

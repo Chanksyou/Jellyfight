@@ -21,7 +21,8 @@
 // `text`: a string (a lower third, at most 5 words) or a list of { t, beat, beats, style } (the end card;
 // `beat` and `beats` count from the shot's start and must end inside the shot; styles lower | title | sub;
 // `fade`: both (default) | in | out | none; `x`: the text's middle as a share of the width, default 0.5). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
-// `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white.
+// `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white;
+// `flashIn: true`: starts from white; `punch: true`: a quick zoom punch as the shot starts.
 // The music's bars start at `musicBar` of the track. The effects sit about 12 dB under it, the mix is
 // normalised to -14 LUFS (peak -1 dB), and the run fails if length, loudness, size or frame rate is off.
 import fs from 'node:fs';
@@ -102,6 +103,9 @@ async function main() {
       if (s.file && (s.in || 0) + dur > have + 0.05) throw new Error(`${s.scene}: the film is ${have.toFixed(2)} s, the shot wants ${(s.in || 0).toFixed(2)} to ${((s.in || 0) + dur).toFixed(2)} s`);
       if (s.file && s.hud !== undefined) { const at = s.file.replace(/\.mp4$/, '.check.txt'), rep = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : '' /* no report beside the film: the check fails, the cut is still made */; lines.push([/ {2}HUD$/.test(rep.split('\n')[0]) === s.hud, `${s.scene}: HUD ${s.hud ? 'shown' : 'hidden'} in the film`]); }
       if (s.file) f.push(`scale=${W}:${H}:flags=lanczos`, `fps=${FPS}`, 'setsar=1');   // (a shot with no scene is black)
+      // a zoom punch on the cut: 14% in, back out over a quarter second (under the cards, which stay still)
+      if (s.file && s.punch) f.push(`scale=w='2*trunc(${W}*(1+0.14*pow(max(0,1-t/0.25),2))/2)':h='2*trunc(${H}*(1+0.14*pow(max(0,1-t/0.25),2))/2)':eval=frame:flags=bilinear`, `crop=${W}:${H}`);
+      if (s.flashIn) f.push(`fade=t=in:st=0:d=${(4 / FPS).toFixed(4)}:color=white`);
       const draw = (text, size, x, y, extra, from, to, fade = 'both') => {
         const file = path.join(work, `t${i}-${draw.n = (draw.n || 0) + 1}.txt`); fs.writeFileSync(file, text);
         const fit = Math.min(size, (0.88 * W) / (text.length * 0.55));   // (a long line shrinks to fit the width)
