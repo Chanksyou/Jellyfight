@@ -81,6 +81,8 @@ try {
       // its recordings into it, as it does to the speakers once sound is on)
       const ctx = new OfflineAudioContext(2, Math.ceil(RATE * ((c.prerollMax || 10) + c.secs + 2)), RATE);
       Object.defineProperty(ctx, 'state', { get: () => 'running' });
+      // only this tool resumes the render (ctx.go): a pick's click makes the game call resume() on its sound, which would let the render run on past its next pause
+      const go = ctx.resume.bind(ctx); ctx.go = go; ctx.resume = () => Promise.resolve();
       const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);   // as unlock() builds it
       S.preview(ctx, comp);
       if (!music) S.setMusicLevel('off');   // the music's own bus at 0: effects and room tone stay
@@ -90,9 +92,11 @@ try {
         await idle();
         clock += 1000 / 60;
         window.GAME.step(1 / 60);
+        // the page's animations (CSS and WAAPI: the reward spin's reels, the HUD's) follow the game's clock too, not this machine's
+        for (const a of document.getAnimations()) { if (a.__t0 === undefined) { a.__t0 = clock - (a.currentTime || 0); a.pause(); } a.currentTime = clock - a.__t0; }
         n++;
         const reached = ctx.suspend(n / 60);
-        if (!started) { started = true; window.__clip.done = ctx.startRendering(); } else ctx.resume();
+        if (!started) { started = true; window.__clip.done = ctx.startRendering(); } else ctx.go();
         await reached;
       };
       Math.random = seededRandom(seed);   // the story's own roll
@@ -117,7 +121,7 @@ try {
       .catch((e) => ({ ok: false, info: { error: e.message.split('\n')[0] } }));
     // the sound: let the render finish, then hand it over as 16-bit PCM
     const pcm = await page.evaluate(async () => {
-      const C = window.__clip; C.ctx.resume(); const b = await C.done;
+      const C = window.__clip; C.ctx.go(); const b = await C.done;
       const L = b.getChannelData(0), R = b.getChannelData(1), o = new Int16Array(b.length * 2);
       for (let i = 0; i < b.length; i++) { o[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; o[2 * i + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
       const u = new Uint8Array(o.buffer); let s = '';

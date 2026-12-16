@@ -19,6 +19,7 @@ export const BANNED = [
   [/\b(finish(es|ed)? off|clear(s|ed)?|falls)\b/i, '"kill", "dies"'],
   [/\bStand still\b|\b(After each|Each|Every) level-up\b/i, '"After 1 s standing still:", "On a level-up:"'],
   [/\b(this run|nonstop|continuously)\b/i, 'cut the filler'],
+  [/: (an?|\d+) [^.,:;]{1,40}? (for \d+(\.\d+)? s|at your feet|where you are)(?= [A-Z]|[.,]|$| that)|: a chance equal/, 'a verb after the trigger: "leaves", "drops", "summons", "fires"'],
 ];
 
 // each source lists its live texts as [where, text]
@@ -38,7 +39,7 @@ story('vocabulary/descriptions-follow-the-formula', {
   setup() {},
   play() {
     const texts = DESCRIPTION_SOURCES.flatMap((s) => s()), hits = formulaOffenders(texts);
-    const caught = formulaOffenders([['sample', 'Every 6 s: a bath bomb stings nearby enemies for 2x damage (4 s cooldown).']]).length;   // the check itself bites
-    return ok(texts.length > 100 && caught >= 4 && !hits.length, { texts: texts.length, caught, hits: hits.slice(0, 12) });
+    const caught = formulaOffenders([['sample', 'Every 6 s: a bath bomb stings nearby enemies for 2x damage (4 s cooldown).'], ['verbless', 'Every 8 s: a little jelly for 8 s. It has 35 Health.']]).length;   // the check itself bites
+    return ok(texts.length > 100 && caught >= 5 && !hits.length, { texts: texts.length, caught, hits: hits.slice(0, 12) });
   },
 });

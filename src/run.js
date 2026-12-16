@@ -2975,7 +2975,7 @@ export class Run {
 
   // The beta feedback box (the end screens' bubble): what the player types goes to the Worker's
   // feedback table with this run's build, act, score and device; back() returns to the end screen
-  showFeedback(back, entry, note = '', text = '') {
+  showFeedback(back, entry, note = '', text = '') {   // entry.screen: where the box was opened (end, pause or title)
     this.endView = 'feedback';
     const title = 'Bloop us a message';
     const send = { label: 'Send', go: true, onClick: (v) => {
@@ -2983,7 +2983,7 @@ export class Run {
       if (!typed) { this.showFeedback(back, entry, 'Type something first.'); return; }
       this.ui.message(title, 'Sending…', [], [{ label: 'Back', onClick: back }]);
       const device = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop';
-      this.board.feedback({ text: typed, build: entry.build, act: this.stage.id, won: entry.won, score: entry.score, device }).then((r) => {
+      this.board.feedback({ text: typed, build: entry.build, act: this.stage.id, won: entry.won, score: entry.score, device, from: fromTag(), screen: entry.screen || 'end' }).then((r) => {
         if (this.endView !== 'feedback') return;
         if (r.sent) this.ui.message('Message received!', 'Your note just floated up to us. Thanks for helping the jelly grow!', [], [{ label: 'Back', go: true, onClick: back }]);
         else this.showFeedback(back, entry, r.why === 'slow' ? 'Please wait a moment before sending more.' : 'Couldn\'t send it. Check your connection and try again.', typed);
