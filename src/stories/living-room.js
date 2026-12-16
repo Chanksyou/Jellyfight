@@ -84,7 +84,7 @@ story('engine/the-view-is-from-the-33rd-floor', {
       && geometry.groups.length === 0 && triangles <= 320 && min.y <= -90 && max.y >= 25
       && image?.width === 2048 && image.height === 600 && day !== image
       && [2048, 4096].includes(day?.width) && day.height * 2048 === day.width * 600
-      && geometry.attributes.uv.getY(65) === 0.625 && material.userData.daylight.value === 0,
+      && geometry.attributes.uv.getY(82) === 0.625 && material.userData.daylight.value === 0,
       { triangles, height: [min.y, max.y], atlas: [image?.width, image?.height], solid });
   },
 });

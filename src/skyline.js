@@ -21,7 +21,7 @@ export async function loadSkylineAtlas(compact = false) {
 
 function panorama(radius, above, below) {
   const first = 106, span = 236;
-  const g = new THREE.CylinderGeometry(radius, radius, above + below, 64, 2, true,
+  const g = new THREE.CylinderGeometry(radius, radius, above + below, 40, 4, true,
     THREE.MathUtils.degToRad(first), THREE.MathUtils.degToRad(span));
   const position = g.attributes.position, uv = g.attributes.uv, index = g.index;
   for (let i = 0; i < position.count; i++) {
@@ -32,10 +32,12 @@ function panorama(radius, above, below) {
       : angle > 304 ? (first + span - angle) * 0.04 / (first + span - 304)
       : 0.04 + (304 - angle) * 0.92 / 150;
     const v = uv.getY(i);
-    // Bring the streets inward so the city stays under steep looks through the lower glass.
-    const reach = v === 0 ? 0.62 : 1;
-    position.setXYZ(i, position.getX(i) * reach, v === 0 ? -below : v === 1 ? above : 0, position.getZ(i) * reach);
-    uv.setXY(i, u, v === 0 ? 0 : v === 1 ? 1 : 0.625);
+    // Keep the photographed horizon at 37.5% from the top. Confine the
+    // stretch for steep views through the lower panes to the last street row.
+    const reach = v === 0 ? 0.86 : 1;
+    const height = v === 0 ? -below : v === 0.25 ? -below * 0.73 : v === 0.5 ? 0 : v === 0.75 ? above * 0.52 : above;
+    position.setXYZ(i, position.getX(i) * reach, height, position.getZ(i) * reach);
+    uv.setXY(i, u, v === 0.25 ? 0.155 : v === 0.5 ? 0.625 : v === 0.75 ? 0.98 : v);
   }
   for (let i = 0; i < index.count; i += 3) {
     const back = index.getX(i + 1);
@@ -89,7 +91,7 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
       // Street centre lines in the 1024 x 300 reference. One light pair per lane.
       // Integer trips per 600 seconds keep the room clock wrap invisible.
       vec3 carLights(vec2 p, vec2 start, vec2 end, float trips, float phase, vec3 tint) {
-        float t = fract(ambientTime * (trips / 600.0) + phase);
+        float t = fract(fract((ambientTime / 600.0) * trips) + phase);
         vec2 delta = p - mix(start, end, t);
         delta.x = abs(delta.x) - 0.65;
         float d = dot(delta, delta);
@@ -104,10 +106,10 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
         if (p.y > 165.0 && ((p.x > 170.0 && p.x < 250.0) || (p.x > 539.0 && p.x < 690.0))) {
           vec3 head = vec3(1.0, 0.91, 0.73), tail = vec3(1.0, 0.045, 0.012);
           night += cityTraffic * (
-            carLights(p, vec2(176, 203), vec2(233, 296), 37.0, 0.25, head)
-            + carLights(p, vec2(239, 296), vec2(180, 203), 31.0, 0.68, tail)
-            + carLights(p, vec2(670, 171), vec2(546, 296), 26.0, 0.58, head)
-            + carLights(p, vec2(553, 296), vec2(675, 171), 28.0, 0.2, tail));
+            carLights(p, vec2(176, 203), vec2(233, 288), 37.0, 0.25, head)
+            + carLights(p, vec2(238, 288), vec2(180, 203), 31.0, 0.68, tail)
+            + carLights(p, vec2(673, 171), vec2(557, 296), 26.0, 0.58, head)
+            + carLights(p, vec2(563, 296), vec2(678, 171), 28.0, 0.2, tail));
         } else if (night.r > 0.14 && (p.x < 145.0 || p.x > 718.0)) {
           vec2 cell = floor(p / vec2(5.0, 6.0));
           float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
@@ -132,7 +134,7 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
       diffuseColor.rgb = mix(diffuseColor.rgb, cityHazeColor + diffuseColor.rgb * 0.35, cityHaze);   // rain: lower contrast, a little haze
     `).replace('#include <colorspace_fragment>', `
       #include <colorspace_fragment>
-      float skyEdge = smoothstep(0.97, 1.0, vMapUv.y);
+      float skyEdge = smoothstep(0.98, 1.0, vMapUv.y);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, citySky, skyEdge);   // the top blends into the sky colour overhead
     `);
   };
