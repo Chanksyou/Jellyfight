@@ -449,6 +449,27 @@ clip('treasure-pickup', {
   check() { return ok(this.opened && !!this.taken, { opened: this.opened, taken: !!this.taken }); },
 });
 
+// the trailer's thumbnail: one frame to pick from. The jelly close and low, facing the camera, the enraged Vacuum looming right behind it
+clip('thumbnail', {
+  about: 'The trailer thumbnail (a still is taken from it): the jelly close to the camera and facing it, the enraged act 1 Vacuum right behind, ring orange. Staged: the Vacuum is held still once enraged, the arena force field is not drawn, and the jelly cannot be hurt.',
+  secs: 1, loop: false, music: false, prerollMax: 14, still: 1,
+  camera: () => { const { player: P, run } = G(); return { pitch: 0.45, distance: 0.2, yaw: away(P.position, run.boss.position) }; },
+  setup() { fresh({ bubbles: false, lash: false }); G().run.startBossIntro(); },
+  piloting() { return true; },
+  ready() {
+    const B = G().run.boss;
+    if (!B || B.rise < 1) return false;
+    if (!this.forced) { this.forced = true; noField(); B.hp = B.maxHp * 0.49; }
+    if (!B.wasAngry) return false;
+    stub(B, 'update', () => ({ push: null }));
+    const x = B.position.x + Math.sin(B.heading) * 0.27, z = B.position.z + Math.cos(B.heading) * 0.27;
+    tp(x, 0.05, z, B.heading);   // in front of it, its back to the Vacuum
+    return true;
+  },
+  pilot() { const { player: P, run } = G(); if (run.boss?.wasAngry) P.facing = away(P.position, run.boss.position) + (this.turn || 0); },   // faces the camera
+  check() { const B = G().run.boss; return ok(B.wasAngry && B.position.distanceTo(G().player.position) < 0.6, { angry: B.wasAngry }); },
+});
+
 // every scene here: `rolling` from the first filmed frame (move() waits for it), reset by its setup
 for (const c of Object.values(CLIPS)) if (!c.moves) {
   c.moves = true;
