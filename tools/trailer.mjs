@@ -18,7 +18,7 @@
 // 1.875 s and 32 bars exactly 60.0 s (1800 frames at 30). A shot's frames run from round((bar-1)*56.25) to
 // round((bar-1+bars)*56.25), so shots never drift off the bar line, and together must cover the output with no gap.
 // `in`: seconds into the film. `seed`: the number in the film's file name (left out when one film matches).
-// `text`: a string (a lower third, at most 5 words) or a list of { t, beat, beats, style } (the end card;
+// `text`: a string (a kinetic card: capitals that slam in and kick on the beat, at most 5 words) or a list of { t, beat, beats, style } (the end card;
 // `beat` and `beats` count from the shot's start and must end inside the shot; styles lower | title | sub;
 // `fade`: both (default) | in | out | none; `x`: the text's middle as a share of the width, default 0.5). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
 // `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white;
@@ -111,11 +111,18 @@ async function main() {
         const fit = Math.min(size, (0.88 * W) / (text.length * 0.55));   // (a long line shrinks to fit the width)
         f.push(`drawtext=fontfile=${font}:textfile=${file}:fontsize=${fit.toFixed(1)}:fontcolor=white:x=${x}:y=${y}:${extra}:enable='between(t,${from},${to})':alpha='min(1,min(${fade === 'in' || fade === 'both' ? `(t-${from})/0.15` : 1},${fade === 'out' || fade === 'both' ? `(${to}-t)/0.15` : 1}))'`);
       };
+      // a kinetic card: capitals that slam in (1.9x down to size in 0.18 s), kick a little on every beat, and cut out fast
+      const slam = (text, size, x, y, from, to, fade = 'both') => {
+        const file = path.join(work, `t${i}-${draw.n = (draw.n || 0) + 1}.txt`); fs.writeFileSync(file, text.toUpperCase());
+        const fit = Math.min(size, (0.86 * W) / (text.length * 0.62)), beat = 60 / bpm, into = fade === 'in' || fade === 'both';
+        const grow = `${fit.toFixed(1)}*(1${into ? `+0.9*pow(max(0,1-(t-${from})/0.18),2)` : ''}+0.06*pow(max(0,1-mod(max(0,t-${from}),${beat})/0.14),2))`;
+        f.push(`drawtext=fontfile=${font}:textfile=${file}:fontsize='${grow}':fontcolor=white:bordercolor=black@0.85:borderw=${Math.max(2, Math.round(fit * 0.07))}:x=${x}:y=${y}-text_h/2:enable='between(t,${from},${to})':alpha='min(1,min(${into ? `(t-${from})/0.06` : 1},${fade === 'out' || fade === 'both' ? `(${to}-t)/0.08` : 1}))'`);
+      };
       for (const c of cards(s)) {
         const from = ((c.beat || 0) * 60) / bpm, to = c.beats ? from + (c.beats * 60) / bpm : dur;
-        if (c.style === 'title') draw(c.t, unit * 0.16, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * 0.36).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=3:shadowy=3`, from, to, c.fade);
+        if (c.style === 'title') slam(c.t, unit * 0.16, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * 0.42).toFixed(0)}`, from, to, c.fade);
         else if (c.style === 'sub') draw(c.t, unit * 0.05, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * (c.y ?? 0.55)).toFixed(0)}`, `shadowcolor=black@0.6:shadowx=2:shadowy=2`, from, to, c.fade);
-        else draw(c.t, unit * 0.06, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * 0.8).toFixed(0)}`, `box=1:boxcolor=black@0.45:boxborderw=${Math.round(unit * 0.02)}`, from, to, c.fade);
+        else slam(c.t, unit * 0.13, c.x == null ? '(w-text_w)/2' : `w*${c.x}-text_w/2`, `${(H * (c.y ?? 0.74)).toFixed(0)}`, from, to, c.fade);
       }
       if (s.clock) draw(s.clock, unit * 0.04, `w-text_w-${Math.round(W * 0.03)}`, `${Math.round(H * 0.04)}`, 'shadowcolor=black@0.7:shadowx=2:shadowy=2', 0, dur);
       if (s.flash) f.push(`fade=t=out:st=${(dur - 4 / FPS).toFixed(4)}:d=${(4 / FPS).toFixed(4)}:color=white`);
@@ -148,7 +155,7 @@ async function main() {
     const rawIn = ['-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', raw];
     const m = spawnSync('ffmpeg', ['-hide_banner', ...rawIn, '-af', 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
     const ms = JSON.parse(m.slice(m.lastIndexOf('{')));
-    const norm = `loudnorm=I=-14:TP=-1:LRA=11:measured_I=${ms.input_i}:measured_TP=${ms.input_tp}:measured_LRA=${ms.input_lra}:measured_thresh=${ms.input_thresh}:offset=${ms.target_offset}:linear=true`;
+    const norm = `loudnorm=I=-14:TP=-2:LRA=11:measured_I=${ms.input_i}:measured_TP=${ms.input_tp}:measured_LRA=${ms.input_lra}:measured_thresh=${ms.input_thresh}:offset=${ms.target_offset}:linear=false`;   // (dynamic mode: its own true-peak limiter holds what a plain gain would push over)
 
     // 3. one encode: the shots end to end, the mix, exactly `total` frames
     const mp4 = path.join(out, `${n}.mp4`), rate = o.maxrate || (draft ? '4M' : '12M');

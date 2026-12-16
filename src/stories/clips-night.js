@@ -41,6 +41,7 @@ function dance(kind, { want = 0.32, swap = 0.55, turn = 2.5, hop = true } = {}) 
     }
     [st.wx, st.wz] = best;
     if (hop && player.grounded && st.hopT <= 0 && ring.some(([cx, cz, cr, pr]) => pr > 0.6 && Math.hypot(P.x - cx, P.z - cz) < cr + 0.01)) { input.jumpQueued = true; st.hopT = 0.7; }
+    if (hop && player.grounded && st.hopT <= 0) { input.jumpQueued = true; st.hopT = 0.75; }   // and it hops as it goes, as players do
     steer(best[0], best[1], away(P, B), turn, dt);
   };
 }
@@ -103,7 +104,7 @@ eliteScene('elite-kettle', {
 });
 
 eliteScene('elite-controller', {
-  kind: 'controller', look: { body: 'box', color: '#ffd23a', accent: '#6b6bff', eyes: 'pixelshades', top: 'headset' }, jelly: 'lightning', ups: ['conductor', 'chainReaction'], at: [1.62, 0.61, 4.47], atk: 0, about: 'The Controller (act 1 Elite) lays its four button symbols round the jelly; the jelly swims out and hops one as it fills, its lightning arcing through the bugs round it. Staged: the jelly cannot be hurt.',
+  kind: 'controller', hop: false, look: { body: 'box', color: '#ffd23a', accent: '#6b6bff', eyes: 'pixelshades', top: 'headset' }, jelly: 'lightning', ups: ['conductor', 'chainReaction'], at: [1.62, 0.61, 4.47], atk: 0, about: 'The Controller (act 1 Elite) lays its four button symbols round the jelly; the jelly swims out and hops one as it fills, its lightning arcing through the bugs round it. Staged: the jelly cannot be hurt.',
   camera: behind('controller', 0.5, 0.55), swap: 0.75, want: 0.28,
   check(e, c) { return ok(c.kills >= 1 && (e.fired || 0) >= 1, { fired: e.fired, state: e.state, hits: c.hits, by: c.by, kills: c.kills }); },
 });
@@ -287,6 +288,7 @@ clip('stage-lasers', {
     }
     this.goal ??= [P.x, P.z];
     const gx = this.goal[0] - P.x, gz = this.goal[1] - P.z, gd = Math.hypot(gx, gz), best = gd > 0.02 ? [gx / gd, gz / gd] : [0, 0];
+    this.hopT = (this.hopT || 0) - dt; if (gd > 0.02 && player.grounded && this.hopT <= 0) { G().input.jumpQueued = true; this.hopT = 0.7; }   // it hops between gaps
     steer(best[0], best[1], Math.atan2(P.x - 0, P.z - 0.3), 2.0, dt);
   },
   check() { const D = G().run.boss.disco; const P = G().player.position; return ok(this.hits === 0 && D.show != null && Math.hypot(P.x + 0.3, P.z - 0.52) < 0.4, { hits: this.hits, by: this.by, show: D.show, beat: D.beat, at: [P.x, P.z] }); },
@@ -294,7 +296,7 @@ clip('stage-lasers', {
 
 // "Multiple jelly types": the Lightning Jelly with a high Fire rate and a long Range, its arcs chaining through a crowd
 clip('lightning-storm', {
-  about: 'Trailer: the Lightning Jelly with 4x Fire rate, 2.5x Range, four Lightning Attack upgrades and Treasures circles the living room floor while 40 bugs of five kinds come at it; its arcs chain through them (at least 15 die in 3.75 s).',
+  about: 'Trailer: the Lightning Jelly with 4x Fire rate, 2.5x Range, four Lightning Attack upgrades and Treasures darts and hops across the living room floor while 40 bugs of five kinds come at it; its arcs chain through them (at least 15 die in 3.75 s).',
   secs: 3.75, loop: false, music: false,
   camera: () => ({ pitch: 0.6, distance: 0.75 }),
   setup() {
@@ -302,7 +304,7 @@ clip('lightning-storm', {
     const { run } = G();
     run.upgrades.push('conductor', 'chainReaction', 'overcharge', 'surge'); give(...GEAR);
     run.stats.fireRate *= 4; run.stats.range *= 2.5;
-    Object.assign(this, { a: 0 }); kills(this); wear({ body: 'comb', color: '#ffd23a', accent: '#4fb3ff', eyes: 'glasses3d', top: 'propeller' });
+    Object.assign(this, { a: 0, dartT: 0, yaw: 0 }); kills(this); wear({ body: 'comb', color: '#ffd23a', accent: '#4fb3ff', eyes: 'glasses3d', top: 'propeller' });
   },
   piloting() { return true; },
   ready() { return this.kills >= 3; },
@@ -310,9 +312,11 @@ clip('lightning-storm', {
    
     const P = G().player.position;
     swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly'], 40, { r: 0.55, hp: 30, per: 5 });
-    this.a += dt * 1.6;   // a slow loop round the middle of the floor
-    const x = 3.2 + Math.sin(this.a) * 0.3, z = 3.0 + Math.cos(this.a) * 0.3;
-    steer(x - P.x, z - P.z, this.a + Math.PI / 2, 1.6, dt);
+    // darts between points round the floor (a new one every 0.6 s, across the middle) and hops as it lands on each
+    this.dartT = (this.dartT || 0) - dt;
+    if (this.dartT <= 0) { this.dartT = 0.6; this.a += 2.5; if (G().player.grounded) G().input.jumpQueued = true; }
+    const x = 3.2 + Math.sin(this.a) * 0.35, z = 3.0 + Math.cos(this.a) * 0.35;
+    steer(x - P.x, z - P.z, this.yaw = (this.yaw ?? 0) + dt * 0.5, 1.6, dt);
   },
   check() { return ok(this.kills >= 15, { kills: this.kills, sent: this.sent }); },
 });
