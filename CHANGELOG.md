@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1066 fixes the jelly getting stuck inside the kitchen blender's jar (acts 1 and 4): the glass now stops it from outside, and a jelly that ends up inside swims straight out.
+
 v1065 keeps the bugs' stored floor and climb map across updates that leave its code alone, so phones no longer spend a few seconds marking it again before Play after every deploy, and bends the jelly's face with its bell in the shader instead of rewriting its nine pieces on the CPU every frame (a frame sent the face 23 KB; now nothing).
 
 v1064 replaces the home screen icon (and the browser tab's) with a render of the game's own jelly swimming through bubbles, with a separate Android icon that keeps the jelly inside any launcher's shape.
