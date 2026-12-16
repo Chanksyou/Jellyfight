@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1061 adds the browser's main language tag (e.g. en-US) to each visit row, so the run log shows which languages players' browsers use.
+
 v1060 makes four more Treasure bodies real, lit objects: the Rubber Duck has eyes, an orange bill and turns to look at you, the Snooze alarm clock has chrome bells and a dial with ticks and hands, Newton's Cradle's ball is polished steel, and the Glow Stick has a bright core and dark end caps.
 
 v1059 remakes four Treasure bodies: the dust bunny is a fluffy grey lint tuft with fibres, coloured threads and a stray hair, the Disco Ball a real mirror ball of small square tiles with a loop on top, the Toy Rocket a rounded lit rocket with a stripe and a porthole, and Pop Rocks a cluster of sugary candy shards.
