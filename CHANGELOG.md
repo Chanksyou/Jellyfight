@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1059 remakes four Treasure bodies: the dust bunny is a fluffy grey lint tuft with fibres, coloured threads and a stray hair, the Disco Ball a real mirror ball of small square tiles with a loop on top, the Toy Rocket a rounded lit rocket with a stripe and a porthole, and Pop Rocks a cluster of sugary candy shards.
+
 v1058 makes five Treasure bodies real, lit objects: the Damp Sponge is a porous yellow sponge with a green scrubber, the Houseplant sprout a seedling with veined leaves in a clump of soil, the Guitar Pick marbled celluloid with a grip ring, the Magnifying Glass a chrome rim on a wooden handle, and the Red Envelope a hongbao with a gold border and seal.
 
 v1057 adds a press kit page at jellyrun.org/press: fast facts, short and long descriptions, features, screenshots and links for people writing about the game.
