@@ -24,7 +24,7 @@ export const SURFACES = [
   // Poly Haven laminate_floor_02, made paler to the drawn floor's colour (tools/textures.mjs). One floor
   // material runs through every room, so acts 1 to 4 change together. The drawn one tiles every 2 m with
   // 11 boards (18 cm); the photo has 8 boards, so it tiles every 1.5 m for 19 cm boards.
-  { name: 'floor', file: 'floor-laminate.webp', repeat: 1.3, detail: 'wood',
+  { name: 'floor', finish: true, file: 'floor-laminate.webp', repeat: 1.3, detail: 'wood',
     match: (mesh, m) => mesh.parent?.name === 'Shell' && m.map?.image?.width === 512 && m.map.image.height === 512 && m.map.repeat.x === 0.5 },
 
   // The corduroy sofa (act 1 and 4): ridges drawn in code (tools/textures.py corduroy; no CC0 fabric
@@ -52,7 +52,7 @@ export const SURFACES = [
     match: (mesh, m) => mesh.parent?.name === 'Mushroom_pillow' && !m.map && !m.userData.noFabric && m.roughness === 1 },
   // Wood veneers (Poly Haven oak_veneer_03, oak_veneer_01, natural_walnut_veneer), each colour-matched
   // to the drawn wood it replaces. The kitchen's and the Media console's are one picture.
-  { name: 'veneer-kitchen', file: 'veneer-kitchen.webp', detail: 'wood',
+  { name: 'veneer-kitchen', finish: true, file: 'veneer-kitchen.webp', detail: 'wood',
     match: (mesh, m) => isWood(m) && (['Kitchen', 'Refrigerator', 'Vanity'].includes(mesh.parent?.name) || (mesh.parent?.name === 'Media_console' && m.map.repeat.x === 1)) },
   { name: 'veneer-oak', file: 'veneer-oak.webp', detail: 'wood',
     match: (mesh, m) => isWood(m) && ['Standing_desk', 'Cat_window_perches', 'Ladder_bookshelf', 'Plushie_shelf'].includes(mesh.parent?.name) },
@@ -61,15 +61,15 @@ export const SURFACES = [
   // Act 2's bathroom: white wall tile (Poly Haven long_white_tiles; 0.5 makes its tiles 5 by 7.5 cm like
   // the drawn ones) and the floor: the photographed charcoal 2 by 8 cm mosaic (tools/textures.py mosaic,
   // drawn in code; 16 columns by 4 rows per picture, so 0.8125 of the drawn 3.5 repeat gives 2.2 by 8.8 cm cells).
-  { name: 'tile-white', file: 'tile-white.webp', repeat: 0.5,
+  { name: 'tile-white', finish: true, file: 'tile-white.webp', repeat: 0.5,
     match: (mesh, m) => mesh.parent?.name === 'Shell' && isTexture(m, 256) && Math.abs(m.map.repeat.y - 4.58) < 0.01 },
   { name: 'tile-dark', file: 'tile-dark.webp', repeat: 0.8125,
     match: (mesh, m) => mesh.parent?.name === 'Shell' && isTexture(m, 256) && m.map.repeat.x === 3.5 },
   // The kitchen's and bathroom vanity's counter (granite_tile_03, cropped and mirrored to tile) and glazed backsplash
   // (rounded_square_tiled_wall).
-  { name: 'counter', file: 'counter-stone.webp', detail: 'stone',
+  { name: 'counter', finish: true, file: 'counter-stone.webp', detail: 'stone',
     match: (mesh, m) => ['Kitchen', 'Vanity'].includes(mesh.parent?.name) && isTexture(m, 256) && m.map.repeat.x === 6 },
-  { name: 'backsplash', file: 'backsplash.webp', repeat: 0.4,
+  { name: 'backsplash', finish: true, file: 'backsplash.webp', repeat: 0.4,
     match: (mesh, m) => mesh.parent?.name === 'Kitchen' && isTexture(m, 256) && m.map.repeat.x === 9 },
 ];
 
@@ -178,6 +178,7 @@ export async function dressSurfaces(root) {
     const old = m.map, key = `${surface.file}|${old.repeat.x},${old.repeat.y}`;
     if (!copies.has(key)) {
       const t = image.clone();   // (copies share one image and one upload)
+      if (surface.finish) t.userData.finish = true;
       t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.copy(old.repeat).multiplyScalar(surface.repeat || 1);
