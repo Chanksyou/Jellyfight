@@ -3,6 +3,7 @@
 // It holds nothing that names the player or their device: no name, ids, build or numbers beyond the
 // ones printed on it. Sent through the share sheet where the browser has one for files, else downloaded.
 import { LOOK } from './look.js';
+import { shareUrl } from './source.js';
 
 const W = 1080, H = 1920;
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -42,7 +43,7 @@ export async function drawShareCard(card) {
 
 // Share it, or save it. A closed share sheet is the player's choice, not a failure.
 export async function shareCard(card) {
-  return sendPicture(await drawShareCard(card), 'jelly-run.png', `I scored ${card.score.toLocaleString()} in Jelly Run. jellyrun.org`);
+  return sendPicture(await drawShareCard(card), 'jelly-run.png', `I scored ${card.score.toLocaleString()} in Jelly Run. ${shareUrl('share-end')}`);
 }
 
 export async function sendPicture(blob, filename, text, download = false) {

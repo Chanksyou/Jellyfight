@@ -315,6 +315,7 @@
   --treasure-cradle-roll: 0.4;       /* s it rolls on the floor after the last pass, fading */
   --cradle-swing: 0.5;               /* how far a bug the ball knocks swings away, x its radius (a look: it never moves) */
   --cradle-swing-speed: 4;           /* how fast it swings back (1/s) */
+  --treasure-body-glow: 0.35;       /* Treasure bodies (duck, clock, steel ball…): how much they glow in their own colour, so they read at night */
   --treasure-snooze: #d3eaff;        /* Snooze Button: the alarm clock over the jelly and its "Zzz" */
   --treasure-snooze-ink: #4a5d80;    /* its hands, feet and hammer */
   --treasure-clock-size: 0.02;       /* m: the clock's radius */
@@ -329,13 +330,19 @@
   --treasure-guitarPick: #e0c8ff;
   --treasure-fairyLights: #ffe7a8;
   --treasure-magnifier: #c6f6ff;
+  --treasure-magnifier-rim: #dbe9f0; /* Magnifying Glass: its chrome rim and ferrule */
+  --treasure-magnifier-handle: #3a2418; /* its dark-wood handle */
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
   --treasure-sponge-size: 0.02;      /* m: the sponge prop beside your base while it heals */
   --treasure-sponge-body: #f2ff6a;   /* Damp Sponge: its yellow-green kitchen-sponge body */
+  --treasure-sponge-scrub: #3f9a3c;  /* its green scrubber layer on top */
   --treasure-sponge-squish: 5;       /* rad/s: how fast the sponge squishes (still when calm) */
   --treasure-sponge-drop-gap: 0.18;  /* s between healing droplets rising off the pool (none on Low) */
   --treasure-sponge-drop-size: 0.016; /* m: a rising droplet */
   --treasure-houseplant: #7eff9a;    /* Houseplant: its leaf-green sprout and motes */
+  --treasure-sprout-vein: #d8ffc8;   /* Houseplant: the pale midrib down each sprout leaf */
+  --treasure-sprout-stem: #8fd06a;   /* its stem */
+  --treasure-sprout-soil: #3b2719;   /* the clump of soil it sprouts from */
   --treasure-houseplant-gold: #ffe27a; /* Houseplant: the gold motes beside its leaf-green ones */
   --treasure-sprout-size: 0.04;      /* m: the sprout that blooms at your feet */
   --treasure-sprout-offset: 0.03;    /* m: how far beside the bell it blooms (the sponge sits on the other side) */
@@ -2123,6 +2130,8 @@
   background: linear-gradient(175deg, #e8fffb 0%, var(--ui-mint) 52%, #7cc8ff 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+/* Send feedback and Share sit in the top corner by the gear, out of the title column, so the short landscape phone still fits without scrolling */
+#g-over .menu-links { position: fixed; z-index: 2; display: flex; gap: var(--ui-space-2, 8px); top: max(var(--ui-space-3), env(safe-area-inset-top)); right: calc(max(var(--ui-space-3), env(safe-area-inset-right)) + 56px); }
 #g-over .menu-help summary { list-style: none; width: fit-content; color: var(--ui-ink); }
 #g-over .menu-help summary::-webkit-details-marker { display: none; }
 #g-over .menu-help-icon { display: inline-flex; }

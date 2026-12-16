@@ -201,7 +201,7 @@ export class Leaderboard {
   }
 
   // Beta feedback from an end screen (run.showFeedback): only the game's own site keeps it (the
-  // Worker's feedback table). note: { text, build, act, won, score, device }. Resolves { sent, why }
+  // Worker's feedback table). note: { text, build, act, won, score, device, from, screen }. Resolves { sent, why }
   async feedback(note) {
     await this.ready;
     if (!this.web) return { sent: false, why: 'offline' };
