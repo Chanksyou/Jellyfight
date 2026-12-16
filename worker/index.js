@@ -24,7 +24,7 @@
 //                              evolutions, lost, bossLeft, device, details: { jelly, upgrades, … } }] }: up to 8 acts of the
 //                              owner's run log (src/run-log.js; the run_summaries table, read in the D1 console): { saved, why? }
 //
-//   POST /api/visits           { id, build, device, step, open, ready, play, move, first, from, app, last, lastF, upright, load }: one
+//   POST /api/visits           { id, build, device, step, open, ready, play, move, first, from, app, last, lastF, upright, load, lang }: one
 //                              page load's furthest step (src/visit.js; the visits table), only ever moving forward: { saved, why? }
 //   POST /api/errors           { visit, where, msg, stack, build, device, act, phase, ms }: an error a page hit (src/errors.js; the errors
 //                              table): its message and up to three stack lines, or where 'page died' when the page before never said goodbye: { saved, why? }
@@ -75,7 +75,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS visits (
     id TEXT PRIMARY KEY, at INTEGER NOT NULL, updated_at INTEGER NOT NULL, build TEXT, device TEXT, ua TEXT, step INTEGER NOT NULL,
     t_open INTEGER, t_ready INTEGER, t_play INTEGER, t_move INTEGER, first INTEGER, from_tag TEXT, app TEXT,
-    last_step TEXT, last_f REAL, upright_ms INTEGER, load TEXT)`,
+    last_step TEXT, last_f REAL, upright_ms INTEGER, load TEXT, lang TEXT)`,
   // errors a page hit (src/errors.js): the first three different ones of a page load, and a "page died" row when the page before never said goodbye
   `CREATE TABLE IF NOT EXISTS errors (
     at INTEGER NOT NULL, visit TEXT, build TEXT, device TEXT, ua TEXT, act INTEGER, phase TEXT, ms INTEGER, place TEXT, message TEXT, stack TEXT)`,
@@ -113,6 +113,11 @@ const setUp = (db) => (ready ||= (async () => {
   if (!columns.results.some(c => c.name === 'details')) {
     try { await db.prepare('ALTER TABLE run_summaries ADD COLUMN details TEXT').run(); }
     catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }   // another cold Worker may have added it first
+  }
+  const visitColumns = await db.prepare('PRAGMA table_info(visits)').all();
+  if (!visitColumns.results.some(c => c.name === 'lang')) {
+    try { await db.prepare('ALTER TABLE visits ADD COLUMN lang TEXT').run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
   await migrateNames(db);
   // rate-limit stamps older than a day (every wait is 30 s or less): the table stays small
@@ -537,18 +542,19 @@ async function postVisit(request, env) {
   const load = loadFacts(b.load);
   const last_f = Number.isFinite(+b.lastF) ? Math.max(0, Math.min(1, +b.lastF)) : 0;
   await db.batch([
-    db.prepare(`INSERT INTO visits (id, at, updated_at, build, device, ua, step, t_open, t_ready, t_play, t_move, first, from_tag, app, last_step, last_f, upright_ms, load)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    db.prepare(`INSERT INTO visits (id, at, updated_at, build, device, ua, step, t_open, t_ready, t_play, t_move, first, from_tag, app, last_step, last_f, upright_ms, load, lang)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, step = MAX(visits.step, excluded.step),
         build = COALESCE(visits.build, excluded.build), t_open = COALESCE(visits.t_open, excluded.t_open), t_ready = COALESCE(visits.t_ready, excluded.t_ready),
         t_play = COALESCE(visits.t_play, excluded.t_play), t_move = COALESCE(visits.t_move, excluded.t_move), first = COALESCE(visits.first, excluded.first),
         from_tag = COALESCE(visits.from_tag, excluded.from_tag), app = COALESCE(visits.app, excluded.app),
         last_step = CASE WHEN excluded.last_f >= visits.last_f THEN COALESCE(excluded.last_step, visits.last_step) ELSE visits.last_step END,
-        last_f = MAX(visits.last_f, excluded.last_f), upright_ms = MAX(visits.upright_ms, excluded.upright_ms), load = COALESCE(visits.load, excluded.load)`)
+        last_f = MAX(visits.last_f, excluded.last_f), upright_ms = MAX(visits.upright_ms, excluded.upright_ms), load = COALESCE(visits.load, excluded.load), lang = COALESCE(visits.lang, excluded.lang)`)
       .bind(b.id, now, now, String(b.build ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || null, b.device === 'phone' ? 'phone' : 'desktop',
         (request.headers.get('user-agent') || '').slice(0, 200), int(b.step, 0, 3), t(b.open), t(b.ready), t(b.play), t(b.move),
         b.first === 1 || b.first === 0 ? b.first : null, word(b.from) || null, word(b.app) || null,
-        typeof b.last === 'string' ? b.last.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 40) || null : null, last_f, int(b.upright, 0, VISIT_MS), load ? JSON.stringify(load) : null),
+        typeof b.last === 'string' ? b.last.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 40) || null : null, last_f, int(b.upright, 0, VISIT_MS), load ? JSON.stringify(load) : null,
+        typeof b.lang === 'string' ? b.lang.replace(/[^a-z0-9-]/gi, '').slice(0, 12) || null : null),
     db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now),
   ]);
   return json({ saved: true });
