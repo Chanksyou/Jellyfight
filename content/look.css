@@ -1247,6 +1247,9 @@
   --hostile-firefly: #e6ff00;    /* the firefly's lamp as it blinks, its lobbed glow, the Warning and the pool it leaves: hot acid yellow */
   --firefly-dim: #4e4018;        /* its lamp between flashes: a dull pale yellow, like the real one's lantern unlit */
   --firefly-blink-beats: 4;      /* beats from one lamp flash to the next (128 bpm: 4 beats = 1.875 s); a whole number */
+  --firefly-swoop-dip-beats: 1;  /* beats before a flash that it sinks (the J's down stroke) */
+  --firefly-swoop-rise-beats: 1.5;   /* beats after the flash starts that it climbs back, lamp lit (the J's up stroke) */
+  --firefly-swoop-depth: 0.8;    /* model units (1 = 3.6 cm): how far it sinks; 0 = no dip */
   --firefly-glow: 2.4;           /* how far past white its lamp burns at a flash (bloom lifts it) */
   --firefly-lob-size: 0.007;     /* m: the glowing blob it lobs (its core; the halo is about 9x) */
   --firefly-warning-opacity: 0.32;   /* the circle filling where a lob will land */

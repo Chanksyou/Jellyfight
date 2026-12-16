@@ -165,3 +165,24 @@ night4('firefly-from-the-start', {
     return ok(types.has('firefly') && !types.has('dragonfly'), { types: [...types] });
   },
 });
+
+story('bugs/firefly-j-swoop', {
+  act: 4,
+  about: 'A flying firefly flies a J on each lamp flash: its body sinks over the beat before the flash, is lowest as the lamp starts to light, then climbs back while the lamp is lit; the flash itself still starts on the bar, once every 4 beats.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); settle(); spawn('firefly', near(0.22, 0, 0.17)).lobCd = 1e9; },
+  play() {
+    const { run } = G(), e = G().enemies.list[0], lamp = e.mesh.getObjectByName('firefly-lamp');
+    const body = lamp.parent, lum = () => { const c = lamp.userData.color; return c.r + c.g + c.b; };
+    step(30);
+    const rows = [];
+    step(60 * 8, () => { rows.push({ b: run.beat % 4, y: body.position.y, on: lum() > 1.5 }); });
+    const lowest = rows.reduce((m, r) => (r.y < m.y ? r : m)), highest = rows.reduce((m, r) => (r.y > m.y ? r : m));
+    if (!rows.length) return ok(false, { rows: 0 });
+    if (!rows.some((r) => r.b > 2.9)) return ok(false, { n: rows.length, b0: rows[0].b, b1: rows.at(-1).b, y0: rows[0].y });
+    const before = rows.filter((r) => r.b > 2.9), after = rows.filter((r) => r.b > 0.6 && r.b < 1.9);
+    const sinks = before.at(-1).y < before[0].y - 0.3, climbs = after.at(-1).y > after[0].y + 0.2;
+    const flashes = rows.filter((r, i) => r.on && !rows[i - 1]?.on).map((r) => +r.b.toFixed(2));
+    return ok(sinks && climbs && (lowest.b > 3.6 || lowest.b < 0.5) && highest.y - lowest.y > 0.6 && flashes.length >= 3 && flashes.every((b) => b < 0.3),
+      { sinks, climbs, lowestAt: +lowest.b.toFixed(2), swing: +(highest.y - lowest.y).toFixed(2), flashes });
+  },
+});

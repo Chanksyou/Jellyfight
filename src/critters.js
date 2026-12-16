@@ -3316,6 +3316,13 @@ export function fireflyFlash(beat, every) {
   return u < 0.25 ? THREE.MathUtils.smoothstep(u, 0, 0.25) : Math.exp(-(u - 0.25) * 2.2);
 }
 
+// the J a flashing firefly flies (0 level, 1 the bottom of the dip): it sinks over the `dip` beats before the
+// flash starts, hits bottom as the lamp starts to light, and climbs back over the `rise` beats the lamp is lit
+export function fireflySwoop(beat, every, dip, rise) {
+  const u = ((beat % every) + every) % every, S = THREE.MathUtils.smoothstep;
+  return u >= every - dip ? Math.sin((u - (every - dip)) / dip * Math.PI / 2) : 1 - S(u, 0, rise);
+}
+
 export function buildFirefly() {
   const G = (GEO.firefly ||= fireflyParts()), M = mats();
   if (!M.ffLamp) {   // one shared glow, tinted per bug (batch.js perInstance); unlit, so bloom lifts it
@@ -3354,6 +3361,7 @@ export function buildFirefly() {
   const face = eyeGroup(body, [eyeMesh]);   // its compound eyes
   const dim = new THREE.Color(LOOK.color('firefly-dim', '#4e4018')), hot = new THREE.Color();
   const every = LOOK.num('firefly-blink-beats', 4), beat = 60 / 128;
+  const dipBeats = LOOK.num('firefly-swoop-dip-beats', 1), riseBeats = LOOK.num('firefly-swoop-rise-beats', 1.5), dipDepth = LOOK.num('firefly-swoop-depth', 0.09);
   let t = 0, wind = 0, held = 0;
   // flying: the covers held up and out, trembling with the beat of the hind wings (about 15 a second), the
   // body hanging tail down and bobbing gently, leaning into where it's going.
@@ -3396,7 +3404,8 @@ export function buildFirefly() {
     }
     const calm = 1 - Math.max(wind, still);                  // it stops bobbing as it aims
     const speed = e?.vel ? Math.hypot(e.vel.x, e.vel.z) : 0;
-    body.position.set(shake * 0.03, (Math.sin(t * 3 + (e?.phase || 0)) * 0.1 + beatW * 0.012) * calm + bell * 0.24 * rk, jolt * 0.48 * rk);   // mortar pop blasts it forward & up off its tail
+    const swoop = document.body.classList.contains('calm') ? 0 : fireflySwoop(e?.beatAt ?? t / beat, every, dipBeats, riseBeats) * dipDepth;   // the J: down, then up as the lamp lights (Reduce effects: none)
+    body.position.set(shake * 0.03, (Math.sin(t * 3 + (e?.phase || 0)) * 0.1 + beatW * 0.012 - swoop) * calm + bell * 0.24 * rk, jolt * 0.48 * rk);   // mortar pop blasts it forward & up off its tail
     body.rotation.x = -0.35 * calm + Math.min(0.25, speed * 1.2) * calm + lift * 0.55 - tumble * 0.92 * rk;   // exaggerated cork-pop nose-up tumble
     body.rotation.z = shake * 0.06 + Math.sin(t * 1.7 + (e?.phase || 0)) * 0.06 * calm + (A ? A.side : 1) * bell * 0.28 * rk;
     stretch(body, len);
