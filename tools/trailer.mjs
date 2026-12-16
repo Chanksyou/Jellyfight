@@ -18,7 +18,7 @@
 // 1.875 s and 32 bars exactly 60.0 s (1800 frames at 30). A shot's frames run from round((bar-1)*56.25) to
 // round((bar-1+bars)*56.25), so shots never drift off the bar line, and together must cover the output with no gap.
 // `in`: seconds into the film. `seed`: the number in the film's file name (left out when one film matches).
-// `text`: a string (a kinetic card: capitals that slam in and kick on the beat, at most 5 words) or a list of { t, beat, beats, style } (the end card;
+// `text`: a string (a kinetic card: capitals that slam in and hold still, at most 5 words) or a list of { t, beat, beats, style } (the end card;
 // `beat` and `beats` count from the shot's start and must end inside the shot; styles lower | title | sub;
 // `fade`: both (default) | in | out | none; `x`: the text's middle as a share of the width, default 0.5). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
 // `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white;
@@ -111,11 +111,11 @@ async function main() {
         const fit = Math.min(size, (0.88 * W) / (text.length * 0.55));   // (a long line shrinks to fit the width)
         f.push(`drawtext=fontfile=${font}:textfile=${file}:fontsize=${fit.toFixed(1)}:fontcolor=white:x=${x}:y=${y}:${extra}:enable='between(t,${from},${to})':alpha='min(1,min(${fade === 'in' || fade === 'both' ? `(t-${from})/0.15` : 1},${fade === 'out' || fade === 'both' ? `(${to}-t)/0.15` : 1}))'`);
       };
-      // a kinetic card: capitals that slam in (1.9x down to size in 0.18 s), kick a little on every beat, and cut out fast
+      // a kinetic card: capitals that slam in (1.9x down to size in 0.18 s), then hold still, and cut out fast
       const slam = (text, size, x, y, from, to, fade = 'both') => {
         const file = path.join(work, `t${i}-${draw.n = (draw.n || 0) + 1}.txt`); fs.writeFileSync(file, text.toUpperCase());
-        const fit = Math.min(size, (0.86 * W) / (text.length * 0.62)), beat = 60 / bpm, into = fade === 'in' || fade === 'both';
-        const grow = `${fit.toFixed(1)}*(1${into ? `+0.9*pow(max(0,1-(t-${from})/0.18),2)` : ''}+0.06*pow(max(0,1-mod(max(0,t-${from}),${beat})/0.14),2))`;
+        const fit = Math.min(size, (0.86 * W) / (text.length * 0.62)), into = fade === 'in' || fade === 'both';
+        const grow = `${fit.toFixed(1)}*(1${into ? `+0.9*pow(max(0,1-(t-${from})/0.18),2)` : ''})`;
         f.push(`drawtext=fontfile=${font}:textfile=${file}:fontsize='${grow}':fontcolor=white:bordercolor=black@0.85:borderw=${Math.max(2, Math.round(fit * 0.07))}:x=${x}:y=${y}-text_h/2:enable='between(t,${from},${to})':alpha='min(1,min(${into ? `(t-${from})/0.06` : 1},${fade === 'out' || fade === 'both' ? `(${to}-t)/0.08` : 1}))'`);
       };
       for (const c of cards(s)) {
