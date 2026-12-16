@@ -1,1 +1,0 @@
-keeps the bugs' stored floor and climb map across updates that leave its code alone, so phones no longer spend a few seconds marking it again before Play after every deploy, and bends the jelly's face with its bell in the shader instead of rewriting its nine pieces on the CPU every frame (a frame sent the face 23 KB; now nothing).

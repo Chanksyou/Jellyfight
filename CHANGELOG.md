@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1065 keeps the bugs' stored floor and climb map across updates that leave its code alone, so phones no longer spend a few seconds marking it again before Play after every deploy, and bends the jelly's face with its bell in the shader instead of rewriting its nine pieces on the CPU every frame (a frame sent the face 23 KB; now nothing).
+
 v1064 replaces the home screen icon (and the browser tab's) with a render of the game's own jelly swimming through bubbles, with a separate Android icon that keeps the jelly inside any launcher's shape.
 
 v1063 makes bug crowds cheaper to run: a bug's collision sweep skips triangles it can't reach and stops once it already touches something, and the renderer draws pieces that share a shader back to back (about a quarter fewer shader switches in a crowd). The picture and every bug's path are unchanged.
