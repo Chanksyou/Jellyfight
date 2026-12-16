@@ -36,20 +36,74 @@ function heartCrumbGeo(r) {
 
 const flat = (g) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; };
 
-// Dustpan's dust bunny: a cluster of four lumpy low-poly puffs (still 1 instanced draw via Batcher)
-function dustBunnyGeo(r) {
-  return mergeGeometries([
-    flat(new THREE.IcosahedronGeometry(r * 0.9, 0).scale(1.15, 0.75, 1.0)),
-    flat(new THREE.IcosahedronGeometry(r * 0.65, 0).translate(r * 0.65, r * 0.15, r * 0.2)),
-    flat(new THREE.IcosahedronGeometry(r * 0.6, 0).translate(-r * 0.55, r * 0.1, -r * 0.3)),
-    flat(new THREE.IcosahedronGeometry(r * 0.5, 0).translate(0.1 * r, r * 0.45, -r * 0.2)),
-  ]);
+const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return h - Math.floor(h); };
+const wave = (x, y, z, f, o) => Math.sin(x * f + o) * Math.sin(y * f * 1.3 + o * 2) * Math.sin(z * f * 0.8 - o);   // smooth -1..1 lumps
+// Dustpan's dust bunny: a soft clumpy tuft of grey fluff with short fibre wisps poking out, a few coloured lint
+// threads and a stray hair or two. One fixed shape, coloured per vertex, so it is still 1 instanced draw.
+function dustBunnyGeo(r, base) {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pos = [], nor = [], col = [], c = new THREE.Color(), grey = new THREE.Color(base);
+  const light = grey.clone().lerp(new THREE.Color('#e4e2ea'), 0.5), dark = grey.clone().multiplyScalar(0.55);
+  const lint = ['#5d7fd6', '#d0596a', '#d9c25a', '#6fb08a'].map((h) => new THREE.Color(h)), hair = new THREE.Color('#3a302a');
+  const clump = (cx, cy, cz, s, detail, o) => {   // a lumpy, squashed puff with soft (radial) normals
+    const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const k = 1 + 0.16 * wave(x, y, z, 4, o) + 0.1 * wave(x, y, z, 9, o + 2) + 0.1 * wave(x, y, z, 23, o + 4);
+      pos.push(cx + x * k * s * 1.15, cy + y * k * s * 0.8, cz + z * k * s);
+      const j = 0.45;   // a little rough in the normals: fuzz, not plastic
+      nor.push(x + (hash(x * 70, y * 70 + o, z * 70) - 0.5) * j, y + (hash(y * 70, z * 70, x * 70 + o) - 0.5) * j, z + (hash(z * 70 + o, x * 70, y * 70) - 0.5) * j);
+      c.copy(grey).lerp(k > 1 ? light : dark, Math.min(1, Math.abs(k - 1) * 5)).lerp(dark, 0.4 * (0.5 + 0.5 * wave(x, y, z, 13, o + 6))).multiplyScalar(0.7 + 0.35 * hash(x * 40 + o, y * 40, z * 40));   // fuzzy grey, darker in the folds
+      col.push(c.r, c.g, c.b);
+    }
+  };
+  clump(0, 0, 0, r * 0.95, 2, 1);
+  clump(r * 0.7, r * 0.12, r * 0.25, r * 0.55, 1, 3);
+  clump(-r * 0.6, r * 0.08, -r * 0.35, r * 0.5, 1, 5);
+  clump(-r * 0.2, r * 0.45, r * 0.3, r * 0.42, 1, 7);
+  clump(r * 0.25, r * 0.38, -r * 0.4, r * 0.38, 1, 9);
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Vector3();
+  const tri = (a, b, cc, rgb, soft) => {   // one triangle, lit flat, or along `soft` (a fibre lit like the fluff it grows from)
+    if (soft) _n.copy(soft); else _n.subVectors(b, a).cross(_t.subVectors(cc, a)).normalize();
+    for (const v of [a, b, cc]) { pos.push(v.x, v.y, v.z); nor.push(_n.x, _n.y, _n.z); col.push(rgb.r, rgb.g, rgb.b); }
+  };
+  const wisp = (from, dir, len, w, rgb, soft) => {   // a thin three-sided spike from `from` along `dir`
+    _u.set(Math.abs(dir.y) < 0.9 ? 0 : 1, Math.abs(dir.y) < 0.9 ? 1 : 0, 0).cross(dir).normalize(); _t.crossVectors(dir, _u);
+    const tip = _q.copy(from).addScaledVector(dir, len).clone(), ring = [0, 1, 2].map((i) => {
+      const a = (i / 3) * Math.PI * 2; return from.clone().addScaledVector(_u, Math.cos(a) * w).addScaledVector(_t, Math.sin(a) * w);
+    });
+    for (let i = 0; i < 3; i++) tri(ring[i], ring[(i + 1) % 3], tip, rgb, soft);
+  };
+  const skin = pos.length / 3, up = new THREE.Vector3();
+  for (let i = 0; i < 280; i++) {   // short fibres growing out of the fluff's own surface, every which way
+    const v = Math.floor(rnd() * skin) * 3;
+    _p.set(pos[v], pos[v + 1], pos[v + 2]); _d.set(nor[v], nor[v + 1], nor[v + 2]).normalize();
+    _p.addScaledVector(_d, -r * 0.04);
+    _a.copy(_d).add(_b.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(3)).normalize();
+    const h = rnd();
+    c.copy(grey).lerp(h > 0.5 ? light : dark, rnd() * 0.7);
+    if (h > 0.96) c.copy(lint[i % 4]);
+    wisp(_p, _a, r * (0.15 + 0.3 * rnd()), r * 0.03, c, up.copy(_d).setY(_d.y + 0.8).normalize());   // lit like the fluff, a touch from above
+  }
+  for (const [y0, turn] of [[0.2, 1], [-0.05, -1]]) {   // two long stray hairs curling across the tuft
+    let a = new THREE.Vector3(-r * 1.2 * turn, r * y0, r * 0.3);
+    for (let i = 0; i < 6; i++) {
+      const ang = i * 0.55 * turn, b = a.clone().add(_d.set(Math.cos(ang) * turn, 0.25 - i * 0.08, Math.sin(ang) * 0.6).multiplyScalar(r * 0.5));
+      _a.subVectors(b, a); const len = _a.length(); _a.normalize();
+      wisp(a, _a, len * 1.1, r * 0.045, hair);
+      a = b;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeBoundingSphere();
+  return g;
 }
 
 // Leftover Meatball: a browned, lumpy ball with a crust, herb and onion flecks and a wavy cap of glossy sauce.
 // One fixed shape, coloured per triangle (vertex colours), so it is still 1 instanced draw.
-const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return h - Math.floor(h); };
-const wave = (x, y, z, f, o) => Math.sin(x * f + o) * Math.sin(y * f * 1.3 + o * 2) * Math.sin(z * f * 0.8 - o);   // smooth -1..1 lumps
 function meatballGeo(r, meat, sauce) {
   const ball = flat(new THREE.IcosahedronGeometry(1, 3)), p = ball.attributes.position, n = p.count;
   const dir = [];
@@ -91,8 +145,10 @@ export class XpDrops {
     const gem = (r) => hexCrystalGeo(r * LOOK.num('xp-gem-scale', 1.25), LOOK.num('xp-gem-height', 1.35));
     const dust = look === 'left-dust', meat = look === 'left-meatball';
     this.wobble = dust;   // the dust bunny rocks gently while it waits
-    this.geo = dust ? dustBunnyGeo(this.r) : meat ? meatballGeo(this.r, LOOK.color(look, '#8a4a2c'), LOOK.color('left-sauce', '#5a1414')) : look ? heartCrumbGeo(this.r) : gem(this.r);
-    this.mat = meat
+    this.geo = dust ? dustBunnyGeo(this.r, LOOK.color(look, '#a9a6b8')) : meat ? meatballGeo(this.r, LOOK.color(look, '#8a4a2c'), LOOK.color('left-sauce', '#5a1414')) : look ? heartCrumbGeo(this.r) : gem(this.r);
+    this.mat = dust
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#a9a6b8'), emissiveIntensity: 0.1, roughness: 1 })
+      : meat
       ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.15, roughness: 0.35 })
       : look
       ? new THREE.MeshStandardMaterial({ color: LOOK.color(look, '#ffb47a'), emissive: LOOK.color(look, '#ffb47a'), emissiveIntensity: 0.35, roughness: 0.5 })

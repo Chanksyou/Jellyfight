@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { paint } from './gadget-looks.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
 const Z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -24,18 +25,30 @@ export class TreasureCompanions {
     this.wire = new THREE.LineLoop(geo, new THREE.LineBasicMaterial({ color: this.fairyColor, transparent: true, opacity: LOOK.num('treasure-wire-opacity', 0.5), depthWrite: false, toneMapped: false }));
     this.wire.frustumCulled = false; this.wire.visible = false; g.group.add(this.wire);
     this.lag = new THREE.Vector3();   // where the wire's sag trails to as you swim
-    // Magnifying Glass: rim + ferrule + tapered handle merged into one piece, plus thin pane
-    const size = LOOK.num('treasure-lens-size', 0.011), mk = (name, geo2, color, opacity) => g.props.prop(name, () => {
-      const m = g.fx.piece(geo2, g.looks.mat); m.userData.size = size; m.userData.color.copy(color); m.userData.opacity = opacity; return m;
+    // Magnifying Glass: a chrome rim and ferrule (lit metal), a turned dark-wood handle under it (lit, painted),
+    // and the thin see-through glass pane (the kit's glass)
+    const size = LOOK.num('treasure-lens-size', 0.011), mk = (name, geo2, mat, color, opacity) => g.props.prop(name, () => {
+      const m = g.fx.piece(geo2, mat); m.userData.size = size; m.userData.color.copy(color); m.userData.opacity = opacity; return m;
     });
-    const glass = new THREE.Color(LOOK.color('treasure-magnifier', '#c6f6ff'));
+    const glass = new THREE.Color(LOOK.color('treasure-magnifier', '#c6f6ff')), chrome = LOOK.color('treasure-magnifier-rim', '#dbe9f0'), wood = LOOK.color('treasure-magnifier-handle', '#3a2418');
     const rimGeo = mergeGeometries([
-      new THREE.TorusGeometry(1, 0.1, 8, 24).toNonIndexed(),
-      new THREE.CylinderGeometry(0.14, 0.16, 0.24, 10).translate(0, -1.16, 0).toNonIndexed(),
-      new THREE.CylinderGeometry(0.13, 0.19, 1.35, 10).translate(0, -1.94, 0).toNonIndexed(),
+      paint(new THREE.TorusGeometry(1, 0.1, 8, 32), chrome),
+      paint(new THREE.TorusGeometry(0.93, 0.035, 5, 32).translate(0, 0, 0.06), chrome),   // the bezel lip that holds the glass
+      paint(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 10).translate(0, -1.07, 0), chrome),   // the neck
+      paint(new THREE.CylinderGeometry(0.15, 0.17, 0.26, 12).translate(0, -1.24, 0), chrome),   // the ferrule
+      paint(new THREE.TorusGeometry(0.165, 0.03, 5, 12).rotateX(Math.PI / 2).translate(0, -1.37, 0), chrome),
     ]);
-    this.rim = mk('lens-rim', rimGeo, glass, 0.85);
-    this.pane = mk('lens-pane', new THREE.CircleGeometry(0.92, 24), glass, 0.16);
+    const handle = new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.18, -0.2], [0.17, -0.7], [0.19, -1.05], [0.21, -1.2], [0.15, -1.3], [0, -1.32]].map(([x, y]) => new THREE.Vector2(x, y)), 12).translate(0, -1.38, 0);
+    const H = paint(handle, wood), hp = H.attributes.position, hc = H.attributes.color;
+    for (let i = 0; i < hc.count; i += 3) {   // wood grain: lighter and darker bands along it
+      const k = 0.8 + 0.35 * (0.5 + 0.5 * Math.sin((hp.getY(i) * 23 + Math.atan2(hp.getZ(i), hp.getX(i)) * 2)));
+      for (let j = 0; j < 3; j++) hc.setXYZ(i + j, hc.getX(i + j) * k, hc.getY(i + j) * k, hc.getZ(i + j) * k);
+    }
+    H.computeVertexNormals();
+    this.rim = mk('lens-rim', rimGeo, g.looks.metal, new THREE.Color(1, 1, 1), 1);
+    this.handle = new THREE.Mesh(H, g.looks.solid); this.handle.userData.color = new THREE.Color(1, 1, 1); this.handle.userData.opacity = 1;
+    this.rim.add(this.handle);   // rides the rim (one transform), drawn with the other lit bodies
+    this.pane = mk('lens-pane', new THREE.CircleGeometry(0.92, 24), g.looks.mat, glass, 0.16);
     this.tilt = new THREE.Quaternion(); this.aimed = false; this.scorchT = 0;
     this.scorch = LOOK.color('beetle-scorch', '#2a1a12');
     this.wisp = new THREE.Color(0xe8e0d8);
