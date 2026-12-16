@@ -871,26 +871,26 @@ export const ENEMY_WORDS = {
     }),
   },
 
-  guard: {
-    doc: 'Of a nest\'s brood, the first `count` out stay by its entrance as guards, hovering `circle` m out from it at up to `speed` m/s and starting no attack; a guard joins the rest (the flying word takes over) once you come within `range` m of it, its nest is hit (defend) or its nest dies. A wasp coming out while fewer than `count` guards are left takes the place of one that left or died. List it before the flying word.',
+  sentry: {
+    doc: 'Of a nest\'s brood, the first `count` out stay by its entrance as sentries, hovering `circle` m out from it at up to `speed` m/s and starting no attack; a sentry joins the rest (the flying word takes over) once you come within `range` m of it, it is hurt, its nest is hit (defend) or its nest dies. A wasp coming out while fewer than `count` sentries are left takes the place of one that left or died. List it before the flying word.',
     args: ['count'],
     props: { range: 0.35, circle: 0.07, speed: 0.15 },
     make: ([count], p) => ({
       tick(e, c, en) {
-        if (e.guarding === undefined) {     // its first frame out: is its nest short of guards?
-          e.guarding = false;
+        if (e.onSentry === undefined) {     // its first frame out: is its nest short of sentries?
+          e.onSentry = false;
           if (e.motherId == null) return;
           let n = 0, mother = null;
-          for (const o of en.list) if (o.id === e.motherId) mother = o; else if (!o.dead && o.guarding && o.motherId === e.motherId) n++;
+          for (const o of en.list) if (o.id === e.motherId) mother = o; else if (!o.dead && o.onSentry && o.motherId === e.motherId) n++;
           if (!mother || mother.dead || n >= count) return;
           const ry = mother.root.rotation.y;   // its entrance, `circle` out from the wall it hangs on
-          e.guardAt = (mother.emergeAt || mother.pos).clone().add(_want.set(Math.sin(ry), -0.4, Math.cos(ry)).multiplyScalar(p.circle));
-          e.guardOf = mother; e.guarding = true; e.flyHeld = true;
+          e.sentryAt = (mother.emergeAt || mother.pos).clone().add(_want.set(Math.sin(ry), -0.4, Math.cos(ry)).multiplyScalar(p.circle));
+          e.sentryOf = mother; e.onSentry = true; e.flyHeld = true;
         }
-        if (!e.guarding) return;
-        if (c.dist < p.range || e.provokedT > 0 || e.guardOf.dead) { e.guarding = false; e.flyHeld = false; return; }   // it goes for you
+        if (!e.onSentry) return;
+        if (c.dist < p.range || e.provokedT > 0 || e.sentryOf.dead || e.hp < e.maxHp) { e.onSentry = false; e.flyHeld = false; return; }   // it goes for you
         const a = c.t * 0.9 + e.phase * 6, s = p.speed * c.slow;
-        const to = _spot.set(e.guardAt.x + Math.cos(a) * p.circle, e.guardAt.y + Math.sin(c.t * 2.3 + e.phase) * p.circle * 0.3, e.guardAt.z + Math.sin(a) * p.circle).sub(e.pos);
+        const to = _spot.set(e.sentryAt.x + Math.cos(a) * p.circle, e.sentryAt.y + Math.sin(c.t * 2.3 + e.phase) * p.circle * 0.3, e.sentryAt.z + Math.sin(a) * p.circle).sub(e.pos);
         e.vel.lerp(to.clampLength(0, 1).multiplyScalar(s * 6).clampLength(0, s), 1 - Math.exp(-3 * c.dt));
         en.move(e, e.vel, c.dt);
       },

@@ -3036,7 +3036,7 @@ export function buildWasp() {
       bob = S(p, 0.3, 0.6);
     } else {
       pitch += Math.min(1, speed * 4) * 0.15;
-      if (e?.guarding) { foreAmp = hindAmp = LOOK.num('bug-guard-wings', 0.4); bob = 0.5; }   // guarding its nest: a low, idle buzz
+      if (e?.onSentry) { foreAmp = hindAmp = LOOK.num('bug-sentry-wings', 0.4); bob = 0.5; }   // on sentry by its nest: a low, idle buzz
     }
     for (const W of wings) {
       const amp = W.fore ? foreAmp : hindAmp;

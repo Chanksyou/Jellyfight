@@ -203,10 +203,10 @@ enemy "nest" name="Wasp nest" hp=250 r=0.025 dmg=2 xp=15 model="nest" {
 // The wasps from a nest. They circle you, and now and then one stops and rears up with a rising
 // buzz, then nosedives at you: a sting is a big hit (4), and the wasp dies doing it. Move off its
 // line as it rears and it shoots past, pulls up and circles again. Wasps are worth no XP.
-// Two always guard the nest: they hover by its entrance and only come for you within 35 cm of them.
+// Two always guard the nest: they hover by its entrance and only come for you within 35 cm of them or once hurt.
 enemy "wasp" name="Wasp" hp=40 r=0.04 dmg=1 xp=0 model="wasp" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
-    guard 2 range=0.35   // the first 2 out stay by the nest (the next one out replaces one that leaves or dies); hit the nest and they come too
+    sentry 2 range=0.35   // the first 2 out stay by the nest (the next one out replaces one that leaves or dies); hurt one, or hit the nest, and they come too
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     hover 0.2 above=0.08 speed=0.55 circle=1.6 swap=3 jerk=0.8   // straight runs and sudden turns, either way round
