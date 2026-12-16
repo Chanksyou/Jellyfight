@@ -8,6 +8,7 @@ import { TeleMaterial } from '../vfx.js';
 import { G, V, fresh, give, near, offs, ok, spawn, step, stub, tp } from './kit.js';
 import { CLIPS, clip, steer } from './clips.js';
 import { CORNERS } from '../encore-laser.js';
+import { showForceField } from '../forcefield.js';
 import { buildCharacter, drawnBigger, normalizeLook } from '../character.js';
 
 // a hit on the jelly from `source` counts here (a scene's check wants none)
@@ -21,8 +22,8 @@ const circles = () => G().APT.scene.children.filter((o) => o.visible && o.materi
 // A player's dance round an Elite: keeps about `want` m from it, on its platform, swings to the other side every
 // `swap` s (a ball aimed where you are heading finds nothing), steps out of a filling circle, and hops one it is
 // stuck in. Returns the pilot(dt) for a scene.
-function dance(kind, { want = 0.32, swap = 0.55, turn = 2.5, hop = true } = {}) {
-  const st = { wx: 0, wz: 0, side: 1, left: 0, hopT: 0 };
+function dance(kind, { want = 0.32, swap = 0.55, turn = 2.5, hop = true, clip: owner = {} } = {}) {
+  const st = { wx: 0, wz: 0, side: 1, left: 0, hopT: 0, clip: owner };
   return (dt) => {
     const { player, input } = G(), e = elite(kind), P = player.position, W = e.spec.wake, B = e.base;
     st.left -= dt; st.hopT -= dt;
@@ -41,7 +42,7 @@ function dance(kind, { want = 0.32, swap = 0.55, turn = 2.5, hop = true } = {}) 
     }
     [st.wx, st.wz] = best;
     if (hop && player.grounded && st.hopT <= 0 && ring.some(([cx, cz, cr, pr]) => pr > 0.6 && Math.hypot(P.x - cx, P.z - cz) < cr + 0.01)) { input.jumpQueued = true; st.hopT = 0.7; }
-    if (hop && player.grounded && st.hopT <= 0) { input.jumpQueued = true; st.hopT = 0.75; }   // and it hops as it goes, as players do
+    if (hop && onBeat(st.clip, dt) && player.grounded) input.jumpQueued = true;   // and it hops on the beat as it goes
     steer(best[0], best[1], away(P, B), turn, dt);
   };
 }
@@ -70,6 +71,15 @@ function move(c, dt, secs, dist, pitch) {
   if (dist) tpc.distance = dist[0] + (dist[1] - dist[0]) * k;
   if (pitch) tpc.pitch = pitch[0] + (pitch[1] - pitch[0]) * k;
 }
+// true once per beat of the trailer's music (128 BPM), counted from the first filmed frame: the jelly's hops take off on the beat
+const BEAT = 60 / 128;
+function onBeat(c, dt) {
+  if (!c.rolling) return false;
+  c.beatT = (c.beatT ?? 0) + dt;
+  const n = Math.floor(c.beatT / BEAT + 1e-6);
+  if (n === c.beatN) return false;
+  c.beatN = n; return true;
+}
 const GEAR = ['guitarPick', 'bubbleWand', 'lemon', 'chili', 'trophy'];   // Treasures whose effects show
 
 function eliteScene(name, { kind, at, atk = 0, act, scene, about, secs = 2, camera, ready, check, want, swap, up = 0.05, hop = true, jelly = null, ups = [], look = null, bugs = ['roach', 'ants', 'spider'], swarmR = 0.36 }) {
@@ -83,7 +93,7 @@ function eliteScene(name, { kind, at, atk = 0, act, scene, about, secs = 2, came
       tp(at[0], at[1] + up, at[2], 0);
       const e = elite(kind); e.next = atk; e.cool = 0; e.hp = e.maxHp *= 20;   // (it outlasts the shot)
       countHits(this);
-      this.pilotFn = dance(kind, { want, swap, hop });
+      this.pilotFn = dance(kind, { want, swap, hop, clip: this });
     },
     piloting() { return true; },
     pilot(dt) { swarm(this, dt, bugs, 12, { hp: 8, r: swarmR }); this.pilotFn(dt); move(this, dt, secs, [0.8, 0.42], [0.85, 0.45]); },   // the camera pushes in and down
@@ -133,6 +143,29 @@ clip('vacuum-suction', {
   ready() { const B = G().run.boss; if (B && !this.forced) { B.next = 1; this.forced = true; } return !!B && B.state === 'suction' && B.stateT > 0.1; },   // (its first turn is the charge, its second the suction)
 });
 
+// the picture only: the arena's force field is not drawn (its walls still hold the jelly in)
+const noField = () => G().run.bossWalls?.forEach((m) => { if (m.userData.field) showForceField(m.userData.field, false); });
+
+// the Vacuum loses its temper: a close-up as it drops under half Health, sparks off its lid and the ring turning orange,
+// then its faster attacks; the charge scene's pilot, the camera low and close and pushing in
+clip('vacuum-angry', {
+  about: 'The Vacuum (act 1 Boss) drops under half Health and enrages: sparks, a whirling lidar, its ring goes orange, and it attacks twice as fast. A low close-up: the jelly darts and hops round it 30 cm out. Staged: the arena force field is not drawn and the jelly cannot be hurt.',
+  secs: 3.75, loop: false, prerollMax: 12,
+  camera: () => { const { player: P, run } = G(); return { pitch: 0.45, distance: 0.26, yaw: away(P.position, run.boss.position) }; },
+  setup() { fresh({}); G().run.startBossIntro(); Object.assign(this, { forced: false, a: 0, hopT: 0, side: 1, sideT: 0 }); },
+  piloting() { return G().run.phase === 'boss' && !!G().run.boss; },
+  ready() { const B = G().run.boss; if (!B || B.rise < 1) return false; if (!this.forced) { this.forced = true; noField(); B.hp = B.maxHp * 0.49; } return !!B.wasAngry; },
+  pilot(dt) {
+    const { run, player, input } = G(), B = run.boss.position, P = player.position;
+    this.sideT -= dt; this.hopT -= dt;
+    if (this.sideT <= 0) { this.sideT = 0.7; this.side *= -1; }   // it swings one way round it, then back
+    const out = Math.hypot(P.x - B.x, P.z - B.z) || 1, ox = (P.x - B.x) / out, oz = (P.z - B.z) / out, pull = (0.32 - out) * 4;
+    if (onBeat(this, dt) && player.grounded) input.jumpQueued = true;   // a hop on every beat
+    steer(ox * pull - oz * this.side, oz * pull + ox * this.side, away(P, B), 2.5, dt);
+  },
+  check() { const B = G().run.boss, d = Math.hypot(G().player.position.x - B.position.x, G().player.position.z - B.position.z); return ok(B.wasAngry && d < 0.6, { angry: B.wasAngry, d, state: B.state }); },
+});
+
 // act 3: the Great White One's dive. The fin slides under the quilt to where the jelly is (it follows 1 s), a Warning
 // fills, and it bursts out; four times. A pilot swims clear of the fin and out of the burst circle.
 clip('quilt-fin', {
@@ -145,12 +178,13 @@ clip('quilt-fin', {
     run.startBossIntro();
     step(60 * 6, () => { if (menus.open) document.querySelector('.jf-card')?.click(); return run.phase === 'boss' && run.boss?.ready; });
     const { tpc } = G(); tpc.fight = null; tpc.fightK = 0;
-    Object.assign(this, { wx: 0, wz: 0, started: false });
+    Object.assign(this, { wx: 0, wz: 0, started: false, marks: null, clock: 0, ph: null });
     countHits(this); wear({ color: '#ff6fb5', accent: '#f4efe6', eyes: 'snorkel', top: 'sharkfin' });
   },
   piloting() { return G().run.phase === 'boss' && !!G().run.boss; },
   ready() { const B = G().run.boss; if (!this.started) { this.started = true; B.begin('dive'); } return B.state === 'dive' && B.phase === 'track'; },
-  pilot(dt) { move(this, dt, 3.75, [0.9, 0.45], [1.0, 0.5]);   // a crane down to the water as the fin comes
+  pilot(dt) { { const B = G().run.boss; if (this.rolling) { this.clock = (this.clock || 0) + dt; if (B.phase !== this.ph) { this.ph = B.phase; (this.marks ||= []).push(B.phase + '@' + this.clock.toFixed(2)); } } }
+    move(this, dt, 3.75, [0.9, 0.45], [1.0, 0.5]);   // a crane down to the water as the fin comes
    
     const { run, player } = G(), B = run.boss, P = player.position, A = run.stage.boss, F = B.position;
     const ring = B.warning?.floor ? [[B.target.x, B.target.z, B.def.skills.dive.radius]] : [];
@@ -166,7 +200,7 @@ clip('quilt-fin', {
     [this.wx, this.wz] = best;
     steer(best[0], best[1], away(P, F), 2.0, dt);
   },
-  check() { const B = G().run.boss; return ok(this.hits === 0 && (B.repeats || 0) >= 1, { hits: this.hits, by: this.by, cam: [G().tpc.currentDistance, G().tpc.distance, G().tpc.viewPitch, !!G().tpc.fight, G().tpc.fightK], repeats: B.repeats, state: B.state }); },
+  check() { const B = G().run.boss; return ok(this.hits === 0 && (B.repeats || 0) >= 1 && !!this.marks, { hits: this.hits, by: this.by, marks: this.marks, repeats: B.repeats, state: B.state }); },
 });
 
 // act 2: the Clog's second acid phase: the tub is full of acid, the ducks circle the whirlpool, and the jelly rides them
@@ -226,6 +260,7 @@ clip('button', {
     const B = G().run.boss;
     if (!B || B.rise < 1) return false;
     stub(B, 'update', () => ({ push: null })); stub(B, 'setLight', () => {}); B.ringMat.emissiveIntensity = 0;   // (it stands as it is, ring off)
+    noField();
     stub(G().gfx.renderer, 'toneMappingExposure', G().gfx.renderer.toneMappingExposure * 0.3);   // the room goes dark for the last frame (the picture only)
     tp(B.position.x + Math.sin(B.heading) * 0.4, 0.05, B.position.z + Math.cos(B.heading) * 0.4);   // in front of it, close
     return true;
@@ -288,7 +323,7 @@ clip('stage-lasers', {
     }
     this.goal ??= [P.x, P.z];
     const gx = this.goal[0] - P.x, gz = this.goal[1] - P.z, gd = Math.hypot(gx, gz), best = gd > 0.02 ? [gx / gd, gz / gd] : [0, 0];
-    this.hopT = (this.hopT || 0) - dt; if (gd > 0.02 && player.grounded && this.hopT <= 0) { G().input.jumpQueued = true; this.hopT = 0.7; }   // it hops between gaps
+    if (onBeat(this, dt) && player.grounded) G().input.jumpQueued = true;   // it hops on the beat
     steer(best[0], best[1], Math.atan2(P.x - 0, P.z - 0.3), 2.0, dt);
   },
   check() { const D = G().run.boss.disco; const P = G().player.position; return ok(this.hits === 0 && D.show != null && Math.hypot(P.x + 0.3, P.z - 0.52) < 0.4, { hits: this.hits, by: this.by, show: D.show, beat: D.beat, at: [P.x, P.z] }); },
@@ -312,9 +347,8 @@ clip('lightning-storm', {
    
     const P = G().player.position;
     swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly'], 40, { r: 0.55, hp: 30, per: 5 });
-    // darts between points round the floor (a new one every 0.6 s, across the middle) and hops as it lands on each
-    this.dartT = (this.dartT || 0) - dt;
-    if (this.dartT <= 0) { this.dartT = 0.6; this.a += 2.5; if (G().player.grounded) G().input.jumpQueued = true; }
+    // darts between points round the floor (a new one on every beat, across the middle) and hops as it turns
+    if (onBeat(this, dt)) { this.a += 2.5; if (G().player.grounded) G().input.jumpQueued = true; }
     const x = 3.2 + Math.sin(this.a) * 0.35, z = 3.0 + Math.cos(this.a) * 0.35;
     steer(x - P.x, z - P.z, this.yaw = (this.yaw ?? 0) + dt * 0.5, 1.6, dt);
   },
@@ -325,6 +359,6 @@ clip('lightning-storm', {
 for (const c of Object.values(CLIPS)) if (!c.moves) {
   c.moves = true;
   const { setup, ready } = c;
-  c.setup = function () { this.rolling = false; this.moveT = 0; this.sent = 0; this.swarmT = 0; return setup.call(this); };
+  c.setup = function () { this.rolling = false; this.moveT = 0; this.sent = 0; this.swarmT = 0; this.beatT = 0; this.beatN = -1; return setup.call(this); };
   c.ready = function () { const r = ready.call(this); if (r) this.rolling = true; return r; };
 }
