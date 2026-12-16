@@ -2709,7 +2709,7 @@ export function buildCicada() {
     } else {
       shell.visible = crater.visible = false;
       // the mound: swells as it digs, humps on every beat as it travels, sinks flat on the hush, bulges wide on the swell
-      const rise = Math.min(1, sink * 1.6) * (out >= 0 ? S(out, 0, outAt) : 1), move = e.under && !locked && !climb ? 1 : 0, heave = move ? Math.exp(-(((out >= 0 ? e.digOutBeats : e.burrowBeats) || 0) % 1) * 7) : 0;
+      const rise = Math.min(1, sink * 1.6) * (out >= 0 ? S(out, 0, outAt) : 1), move = e.under && !locked && !climb ? 1 : 0, heave = move ? Math.exp(-(Math.max(0, (out >= 0 ? e.digOutBeats : e.burrowBeats) || 0) % 1) * 7) : 0;
       const shiver = still ? 0 : 1, wide = 1.3 * rise * (1 + (K.swell / 1.3 - 1) * swell) * (1 + 0.08 * lock * Math.sin(mt * 40) * shiver);
       mound.visible = rise > 0.02;
       mound.scale.set(wide, rise * (0.55 + K.heave * heave + 0.08 * move * Math.sin(mt * 9)) * (1 - K.hush * hush + 0.9 * swell), wide);

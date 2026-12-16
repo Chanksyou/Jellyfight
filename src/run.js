@@ -1196,7 +1196,7 @@ export class Run {
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
       if (e && pos.drop != null) this.enemies.startDrop(e, pos.drop);
-      if (e) for (const w of e.T.words) w.arrive?.(e);   // it digs out of the floor (the digs-out word)
+      if (e && hidden) for (const w of e.T.words) w.arrive?.(e);   // it digs out of the floor (the digs-out word), only where arriveFrom found open floor: the fallback spot may be a table top, where it walks in as ever
       if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);   // it notices you first (a first run's bugs don't wait)
     }
   }

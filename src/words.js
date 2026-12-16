@@ -651,8 +651,8 @@ export const ENEMY_WORDS = {
       init(e) { e.burrowCd = 1 + Math.random() * 2; e.burrowAt = new THREE.Vector3(); e.burrowK = 0; e.digK = 0; e.under = false; e.burstT = 0; },
       tick(e, c, en) {
         const live = c.slow > 0 ? 1 : 0;
-        e.burrowCd -= c.dt;
         if (e.state === 'approach') {
+          e.burrowCd -= c.dt;   // (only while it walks: a Cicada just out of the floor doesn't dive straight back in)
           if (c.dist < p.range && e.burrowCd <= 0 && live && e.grounded && go(c)) { e.state = 'dig'; e.stateT = p.dig * c.spb; e.vel.set(0, 0, 0); en.burrowDig(e); }
         } else if (e.state === 'dig') {
           c.speed = 0;
@@ -682,22 +682,22 @@ export const ENEMY_WORDS = {
   },
 
   'digs-out': {
-    doc: 'A wave bug arrives by digging out of the floor, which may be in view (open floor in the arrive band, no cover or vent): for `beats` beats of the song a mound rises and humps where it will come up, then it climbs out of it. Until it is out it is under the floor (it can\'t be hit, touched, frozen or stunned, and it starts no attack). Bugs placed any other way start out as ever. List it after the walking word.',
+    doc: 'A wave bug arrives by digging out of the floor, which may be in view (open floor in the arrive band, no cover or vent): for `beats` beats of the song a mound rises and humps where it will come up, then it climbs out of it. Until it is out it is under the floor (it can\'t be hit, touched, frozen or stunned, and it starts no attack). Bugs placed any other way (the fallback with no floor map too) start out as ever. List it after the walking word.',
     props: { beats: 4 },
     make: (_, p, where) => {
       if (!(Number.isInteger(p.beats) && p.beats >= 1)) throw new Error(`${where}: digs-out beats= must be a whole number of beats, 1 or more`);
       return {
         digsOut: true,
-        arrive(e) { e.state = 'dig-out'; e.under = true; e.spawnT = 1; e.digOutBeats = 0; e.digOutK = 0; e.digOutClimb = false; e.digOutN = 0; e.beatSeen = null; },   // (run.js spawnWaves)
+        arrive(e) { e.state = 'dig-out'; e.under = true; e.spawnT = 1; e.digOutBeats = 0; e.digOutK = 0; e.digOutClimb = false; e.digOutN = -1; e.beatSeen = null; },   // (run.js spawnWaves)
         tick(e, c, en) {
           if (e.state !== 'dig-out') return;
           c.speed = 0; e.vel.set(0, 0, 0);
-          if (e.beatSeen === null) { e.beatSeen = c.beat; en.burrowHeave?.(e, 0); }   // the floor humps where it will come up
+          if (e.beatSeen === null) { e.beatSeen = c.beat; e.digOutBeats = c.beat - Math.ceil(c.beat); }   // its count starts on the song's next beat (negative till then), so every hump and the climb land on the music
           e.digOutBeats += THREE.MathUtils.clamp(c.beat - e.beatSeen, 0, 0.5);   // a song handing over can't keep it down
           e.beatSeen = c.beat;
-          e.digOutK = Math.min(1, e.digOutBeats / p.beats);
+          e.digOutK = Math.min(1, Math.max(0, e.digOutBeats) / p.beats);
           if (!e.digOutClimb && e.digOutK >= LOOK.num('dig-out-climb', 0.5)) { e.digOutClimb = true; en.burrowDig(e); }   // it breaks the surface: the dig's scrape and dirt
-          else if (!e.digOutClimb && Math.floor(e.digOutBeats) > e.digOutN) { e.digOutN = Math.floor(e.digOutBeats); en.burrowHeave?.(e, e.digOutK); }   // and humps higher on each beat
+          else if (!e.digOutClimb && Math.floor(e.digOutBeats) > e.digOutN) { e.digOutN = Math.floor(e.digOutBeats); en.burrowHeave?.(e, e.digOutK); }   // the floor humps where it will come up, higher on each beat
           if (e.digOutK >= 1) { e.state = 'approach'; e.under = false; e.digOutK = 0; en.burrowGo(e); }
         },
       };
