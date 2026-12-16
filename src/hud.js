@@ -668,12 +668,10 @@ export class Hud {
       g.fillStyle = color;
       let grow = 1;
       if (kind === 'treasure' && m.u >= 0) {   // a Treasure that will fade: it breathes, faster as its time runs out, with a ring spreading from it each breath
-        const rate = LOOK.num('map-breath-slow', 1.2) + (LOOK.num('map-breath-fast', 4.5) - LOOK.num('map-breath-slow', 1.2)) * m.u;   // breaths per second
-        const ph = (performance.now() / 1000 * rate) % 1, beat = still ? 0 : Math.sin(ph * TAU);
-        grow = 1 + LOOK.num('map-breath-size', 0.3) * beat;
+        const ease = still ? 0.5 : 0.5 - 0.5 * Math.cos(performance.now() / 1000 * LOOK.num('map-breath-rate', 0.5) * TAU);   // one steady slow breath, 0..1 and back (a fixed rate: a rate that moves with u makes the phase jump)
+        grow = 1 + LOOK.num('map-breath-size', 0.2) * ease;
         r *= LOOK.num('map-breath-mark', 1.3);
-        g.globalAlpha = Math.min(0.9, (still ? 0.45 : 0.35 + 0.3 * (0.5 + 0.5 * beat)) * (1 + m.u * 0.6)); g.beginPath(); g.arc(x, y, r * 2.6 * grow, 0, TAU); g.fill();
-        if (!still) { g.globalAlpha = (1 - ph) * 0.95; g.lineWidth = 2.5 * u; g.strokeStyle = color; g.beginPath(); g.arc(x, y, r * (1.2 + ph * 5), 0, TAU); g.stroke(); g.lineWidth = 1.5 * u; g.strokeStyle = C.deep; }
+        g.globalAlpha = Math.min(0.9, (0.3 + 0.35 * ease) * (1 + m.u * 0.5)); g.beginPath(); g.arc(x, y, r * 2.6 * grow, 0, TAU); g.fill();
         g.globalAlpha = 1;
       }
       else if (kind !== 'elite') { g.globalAlpha = pulse; g.beginPath(); g.arc(x, y, r * 2.2, 0, TAU); g.fill(); g.globalAlpha = 1; }   // a soft glow: worth going to
