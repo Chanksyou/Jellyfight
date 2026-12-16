@@ -23,7 +23,7 @@ import { CONTENT } from './content.js';   // bad-night checks the Boss has a Bad
 const WALL_HIT = hitSpot();   // a dive's or bite's wall ahead, cast every frame (World.cast `out`: no hit allocated)
 
 const _away = new THREE.Vector3(), _spot = new THREE.Vector3(), _want = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0), _lead = new THREE.Vector3(), LEAD_PROBE = [0.12, 0.25, 0.4];   // (the Mantis's lead: how far along it the floor map must reach)
+const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), _lead = new THREE.Vector3(), LEAD_PROBE = [0.12, 0.25, 0.4];   // (the Mantis's lead: how far along it the floor map must reach)
 const RHYTHM_FROM = () => LOOK.num('bug-rhythm-from', 0.5), SIDE_AFTER = 3;   // rhythms only farther out than this (m); a ranged bug side-steps after holding this long (s)
 const FILE_PULL = 3, FAN_SPEED = 0.6;   // how hard a file's leader pulls a bug round, and how fast a fan slides (of its speed)
 // Where a rotor flung now should go: you, led by `lead` of the way you will move before it arrives (its flight time, found in two steps, no more than WHIRL_LEAD_MAX)
@@ -749,7 +749,7 @@ export const ENEMY_WORDS = {
   },
 
   perch: {
-    doc: 'After its whirlwind volley it flies to the nearest top edge (a bed frame, a desk) within `reach` m, 2 to 35 cm below it, lands and sits wings flat for `time` s, then takes off again. It starts no attack while it sits, and a hit makes it take off at once. Nothing near to land on: it carries on as ever. A look-and-feel rule: no speed, reach or damage changes. List it after the whirlwind word.',
+    doc: 'After its whirlwind volley it flies to the nearest top edge (a bed frame, a desk) within `reach` m, 2 to 35 cm below it, lands with its feet on the edge and sits for `time` s, then takes off again. It starts no attack while it sits, and a hit makes it take off at once. Nothing near to land on: it carries on as ever. A look-and-feel rule: no speed, reach or damage changes. List it after the whirlwind word.',
     props: { time: 1.5, reach: 0.8, speed: 0.8 },
     make: (_, p) => ({
       tick(e, c, en) {
@@ -757,26 +757,38 @@ export const ENEMY_WORDS = {
         if (e.state === 'perch-go' || e.state === 'perch') {
           const hurt = e.hp < e.perchHp;
           e.perchHp = e.hp;
+          const d = _want.copy(e.perchAt).sub(e.pos), len = d.length(), step = Math.min(len, p.speed * c.slow * c.dt);
+          if (e.state === 'perch-go') e.vel.copy(d).normalize().multiplyScalar(p.speed * c.slow);
+          if (len > 1e-4) en.move(e, d.normalize(), step);   // (sitting, it settles the last 2 cm onto its spot, so its feet are where the floor was read)
           if (e.state === 'perch-go') {
-            const d = _want.copy(e.perchAt).sub(e.pos), len = d.length(), step = Math.min(len, p.speed * c.slow * c.dt);
-            e.vel.copy(d).normalize().multiplyScalar(p.speed * c.slow);
-            if (len > 1e-4) en.move(e, d.normalize(), step);
             e.perchGoT -= c.dt * live;
             if (len < 0.02) { e.state = 'perch'; e.perchT = p.time; e.perched = true; e.vel.set(0, 0, 0); }
-            else if (e.perchGoT <= 0) { e.state = 'approach'; e.flyHeld = false; }   // it couldn't get there: it never perches in mid-air
+            else if (e.perchGoT <= 0) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; }   // it couldn't get there: it never perches in mid-air
           } else {
             e.vel.set(0, 0, 0);
             e.perchT -= c.dt * live;
           }
-          if (hurt || (e.state === 'perch' && e.perchT <= 0)) { e.state = 'approach'; e.flyHeld = false; e.perched = false; e.vel.set(0, 0.35, 0); }
+          if (hurt || (e.state === 'perch' && e.perchT <= 0)) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.perched = false; e.vel.set(0, 0.35, 0); }
           e.perchPrev = e.state;
           return;
         }
         // its volley has just ended: look for a top edge near it
         if (e.state === 'approach' && e.perchPrev === 'whirl-rest' && !e.flyHeld && C && c.pc === c.realPc && C.perchSpot(e.pos.x, e.pos.y, e.pos.z, p.reach, _spot)) {
-          e.perchAt = (e.perchAt || new THREE.Vector3()).copy(_spot).setY(_spot.y + e.r * 1.1);
+          e.perchAt = (e.perchAt || new THREE.Vector3()).copy(_spot).setY(_spot.y + e.r * 1.1);   // (its hit sphere just clears the top)
+          // the top under each of its claws (anim.feet.claws: model units round its middle, the way it faces, which it now
+          // holds while it perches): its model stands them on the highest, so none sinks in
+          const F = e.anim?.feet, s = e.baseScale, a = e.root.rotation.y, ca = Math.cos(a), sa = Math.sin(a);
+          e.perchFloor = NaN;
+          if (F) {
+            e.faceLock = true;
+            for (const [x, z] of F.claws) {
+              const h = en.world.cast(_away.set(_spot.x + (x * ca + z * sa) * s, _spot.y + 0.05, _spot.z + (z * ca - x * sa) * s), DOWN, 0.1);
+              if (h && !(h.point.y <= e.perchFloor)) e.perchFloor = h.point.y;
+            }
+          }
           const d = _want.copy(e.perchAt).sub(e.pos);
           if (!en.world.cast(e.pos, d.clone().normalize(), d.length())) { e.state = 'perch-go'; e.flyHeld = true; e.perchGoT = 2; e.perchHp = e.hp; }
+          else e.faceLock = false;
         }
         e.perchPrev = e.state;
       },
