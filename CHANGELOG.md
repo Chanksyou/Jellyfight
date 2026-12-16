@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1063 makes bug crowds cheaper to run: a bug's collision sweep skips triangles it can't reach and stops once it already touches something, and the renderer draws pieces that share a shader back to back (about a quarter fewer shader switches in a crowd). The picture and every bug's path are unchanged.
+
 v1062 smooths the minimap's fading-Treasure mark into one slow, steady breathing glow: it no longer speeds up or ripples near the end, it just glows a little brighter.
 
 v1061 adds the browser's main language tag (e.g. en-US) to each visit row, so the run log shows which languages players' browsers use.
