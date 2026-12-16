@@ -381,7 +381,7 @@
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  },
  "encore-stand-in.mp3": {
-  "from": "Soundza generate_music (Stable model, a seamless 12-bar loop; AI-generated, id goklcnky13yit8fqs3gkss0s), made for this game on 2026-12-16 as the Encore's Streamer-safe music: a French-house club loop, E minor, 128 BPM. Repeated and placed on the Westend edit's beat grid (first beat 0.052 s, 159 bars, 300.09 s), its kick and bass high-passed out for bars 75 to 79 (the breakdown), raised and limited to the edit's loudness, encoded to MP3 at 128 kbps. The WAV masters and the build script stay out of git, in the project's files (marketing/streamer-safe-music/master/).",
+  "from": "Soundza generate_music (Stable model, four seamless loops; AI-generated, ids ctgfsup9gofd2fmha4ldl23w sparse intro, galvy7xpn9w7q7vaxe1sw2fg build, kn7qg3ejcpkt9s5n199vb71j drop, ojh11hxhg6dmz8b7grlar77r melodic breakdown), made for this game on 2026-12-16 as the Encore's Streamer-safe music: E minor, 128 BPM. Arranged into the Westend edit's sections on its beat grid (first beat 0.052 s, 159 bars, 300.09 s): a sparse intro, a build with a riser, a lighter bass-out stretch, the drop with the bass back at bar 48, the kick-out breakdown at bars 75 to 79, then drops and builds again, with synthesized risers and impacts between them; raised and limited to near the edit's loudness, encoded to MP3 at 128 kbps. The WAV loops and the arrangement script stay out of git, in the project's files (marketing/streamer-safe-music/v2/).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }
