@@ -4,6 +4,7 @@ import { esc } from './leaderboard.js';
 import { requirement, unlocked, requirementText, feats, price, bank, buy, starterCredit, gifts, claim, hasGift, GOAL, trackedLook, histories } from './cosmetics.js';
 import { icon } from './icons.js';
 import { portraitCard, sendPicture } from './share-card.js';
+import { shareUrl } from './source.js';
 import { sfx } from './sfx.js';
 import { starters, signatures, atlas, atlasRows, palettes } from './wardrobe.js';
 
@@ -309,7 +310,7 @@ export class Creator {
     if (act==='back') return this.studio.close();
     if (act==='share' || act==='download') {
       const shot = this.snapshot;
-      sendPicture(this.picture,'jelly-portrait.png','My Jelly · jellyrun.org',act==='download')
+      sendPicture(this.picture,'jelly-portrait.png',`My Jelly · ${shareUrl('share-look')}`,act==='download')
         .catch(()=>{ if (this.snapshot===shot) this.studio.querySelector('p').textContent='Could not save. Try again.'; });
       return;
     }
