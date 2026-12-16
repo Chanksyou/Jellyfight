@@ -13,7 +13,7 @@ export const CLIPS = {};
 
 // `keys`: [[from second, [held keys], jump?]] over the filmed seconds; `still`: seconds of a planned freeze (a blackout);
 // `hud: true` keeps the game's HUD in the film; `music: false` films the effects and room tone only
-function clip(name, c) {
+export function clip(name, c) {
   CLIPS[name] = c;
   story(`clips/${name}`, {
     about: c.about, act: c.act, scene: c.scene,
