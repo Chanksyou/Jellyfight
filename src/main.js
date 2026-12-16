@@ -87,6 +87,7 @@ import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH } from './touch.js';
 import { MenuCursor } from './menu-cursor.js';
 import { TeachCard } from './teach-card.js';
+import { WarmLater } from './warm-later.js';
 
 const APT = window.APT;
 const { scene, renderer, camera } = APT;
@@ -1562,6 +1563,10 @@ addEventListener('keydown', (e) => {
 // several mid-game stalled phones for long enough that the browser reset the GPU.
 const playBtn = overlay.querySelector('.play');
 let warming = true;   // no frames drawn meanwhile: a frame would build every program it sees at once
+// ?soon=1 (experiments.js): Play works once what the title shows is built; the rest is built while the game stands still
+const SOON = EXPERIMENTS.soon === 1;
+const later = new WarmLater({ renderer, scene, camera, drawnInto: () => drawnInto(), target: () => gfx.sceneTarget() });
+GAME.later = later;
 async function warmUp() {
   JF_LOAD.mark('warm0');
   playBtn.disabled = true;
@@ -1635,17 +1640,20 @@ async function warmUp() {
   const seeThrough = tpc.seeThroughWarmers(null, (stage.boss.seeThrough || []).flatMap((n) => meshesNamed(scene, n)));
   seeThrough.forEach((m) => scene.add(m));
   shelve();
-  try {
-    JF_LOAD.mark('prep0');
-    await prepareGraphics((f) => JF_LOAD.step(0.4 + 0.38 * f, 'Preparing the graphics…', 0.76, 12));
-    JF_LOAD.mark('prep1');
-    await JF_LOAD.step(0.78, 'Almost ready…', 0.96, 9);
-    JF_LOAD.mark('up0');
-    uploadAll(false);
-    JF_LOAD.mark('up1');
-  } catch (e) {
-    reportError(e, 'preparing graphics');
-  }
+  const prepared = async (only) => {
+    try {
+      JF_LOAD.mark('prep0');
+      await prepareGraphics((f) => JF_LOAD.step(0.4 + 0.38 * f, 'Preparing the graphics…', 0.76, 12), only);
+      JF_LOAD.mark('prep1');
+      await JF_LOAD.step(0.78, 'Almost ready…', 0.96, 9);
+      JF_LOAD.mark('up0');
+      uploadAll(false, !only);
+      JF_LOAD.mark('up1');
+    } catch (e) {
+      reportError(e, 'preparing graphics');
+    }
+  };
+  if (!SOON) await prepared();
   seeThrough.forEach((m) => scene.remove(m));   // not disposed: that would throw the built shaders away
   run.gadgets.warm(false);
   run.shield.update(0);
@@ -1679,6 +1687,12 @@ async function warmUp() {
   xpDrops.clear();
   fx.clear();
   tentacles.forEach((m) => { m.visible = false; m.material = lash.mat; lash.pool.push(m); });
+  // ?soon=1: with the warm-up's things gone, build only what the title shows (the scene as it is); the
+  // shelf, which holds everything warmUp showed, is built while the game stands still (warm-later.js)
+  if (SOON) {
+    batcher.sync();   // the emptied batches hide (a batch shows only while it has something to draw)
+    await prepared(true);
+  }
   // Warm the composer's passes (N8AO, DOF, bloom) once on the clean scene with culling & HIDDEN restored
   if (gfx.composer) {
     await JF_LOAD.step(0.98, 'Almost ready…');
@@ -1694,6 +1708,10 @@ async function warmUp() {
   playBtn.disabled = false;
   playBtn.textContent = 'Play';
   warming = false;
+  if (SOON) {   // what the opening built and drew is left out
+    const shown = new Set(standIns(new THREE.Group(), true).children.map((p) => p.userData.warmKey));
+    later.start(shelf.children.filter((p) => !shown.has(p.userData.warmKey)));
+  }
 }
 
 // renderer.compileAsync, a few programs at a time: the GPU builds them all in the background, and
@@ -1705,7 +1723,7 @@ async function warmUp() {
 // render target (linear, no tone mapping), and each needs its own program for every material.
 // Switching between them in the pause menu prepares the other set then (retier), from the scene
 // and the shelf of what warmUp showed.
-async function prepareGraphics(progress) {
+async function prepareGraphics(progress, only = false) {
   const lite = gfx.quality === 'low' || EXPERIMENTS.lite === 1;   // Low's plain materials (lite-materials.js)
   if (lite !== liteOn()) tpc.unfadeAll();   // a fade puts back the material it took, from the other set
   setLite(lite, { scene, shelf, apartment: APT.root, batches: statics.batches });
@@ -1714,7 +1732,7 @@ async function prepareGraphics(progress) {
   try {
     camera.layers.enable(0);   // as uploadAll draws it: the home portrait may have isolated its own layer
     renderer.setRenderTarget(drawnInto());
-    for (const root of [scene, shelf]) for (const m of renderer.compile(root, camera, scene)) programs.add(renderer.properties.get(m).currentProgram);
+    for (const root of only ? [standIns(new THREE.Group(), true)] : [scene, shelf]) for (const m of renderer.compile(root, camera, scene)) programs.add(renderer.properties.get(m).currentProgram);
   } finally {
     renderer.setRenderTarget(was);
     camera.layers.mask = layers;
@@ -1739,13 +1757,17 @@ const drawnInto = () => (gfx.composer ? tiny : null);
 // One stand-in per material and kind of mesh warmUp showed, kept so the other graphics set can be
 // prepared after those things have left the scene (a bug type, the boss, an evolution's look).
 const shelf = new THREE.Group();
-function shelve() {
+const shelve = () => standIns(shelf);
+// (shown: only what a frame can draw now, on the game's layer or the title portrait's: ?soon=1's opening)
+const SHOWN = new THREE.Layers();
+SHOWN.enable(30);
+function standIns(into, shown = false) {
   const seen = new Set();
-  scene.traverse((o) => {
-    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || o.isBatchedMesh) return;
+  scene[shown ? 'traverseVisible' : 'traverse']((o) => {
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || o.isBatchedMesh || (shown && !o.layers.test(SHOWN))) return;
     const g = o.geometry, shape = g ? [Object.keys(g.attributes), Object.keys(g.morphAttributes), g.attributes.color?.itemSize] : '';
     for (const m of [].concat(o.material || [])) {
-      const key = `${m.uuid}|${o.type}|${!!o.instanceColor}|${!!o.morphTexture}|${shape}`;
+      const key = `${m.uuid}|${o.type}|${!!o.isInstancedMesh}|${!!o.instanceColor}|${!!o.morphTexture}|${shape}`;   // (an InstancedMesh's type is 'Mesh': a batch shares its pieces' material, and needs its own program)
       if (seen.has(key)) continue;
       seen.add(key);
       let p;
@@ -1756,9 +1778,11 @@ function shelve() {
       } else if (o.isSkinnedMesh) { p = new THREE.SkinnedMesh(g, m); p.bind(o.skeleton, o.bindMatrix); }
       else if (o.isSprite) p = new THREE.Sprite(m);
       else p = new (o.isPoints ? THREE.Points : o.isLineSegments ? THREE.LineSegments : o.isLineLoop ? THREE.LineLoop : o.isLine ? THREE.Line : THREE.Mesh)(g, m);
-      shelf.add(p);
+      p.userData.warmKey = key;
+      into.add(p);
     }
   });
+  return into;
 }
 
 // Graphics switched between Low and Medium/High: build the other set behind the menu before play goes on
@@ -1773,6 +1797,7 @@ gfx.onRetarget = () => {
 gfx.onRewarm = () => uploadAll(true);   // Medium <-> High: the room and the passes into High's buffers or back
 async function retier() {
   warming = true;
+  later.stop();   // the scene and the whole shelf are built here
   try {
     await prepareGraphics(nextTask);
     uploadAll(true);
@@ -1787,7 +1812,7 @@ async function retier() {
 
 // Put every texture and mesh on the GPU now. Otherwise each goes up the first time it comes into
 // view, and a turn of the camera that brings in a corner of the room stalls a phone for a frame.
-function uploadAll(gamePasses = false) {
+function uploadAll(gamePasses = false, hidden = true) {
   const cameraMask = camera.layers.mask;
   gfx.mirror?.warm(scene, camera);   // the floor mirror's picture buffer, and the room's surfaces drawn into it
   const seenTex = new Set();
@@ -1807,7 +1832,7 @@ function uploadAll(gamePasses = false) {
   const clip = target && { test: target.scissorTest, rect: target.scissor.clone() };
   try {
     camera.layers.enable(0);   // the home portrait may already have isolated its own layer
-    camera.layers.enable(HIDDEN);   // and the batched pieces' own meshes, drawn by themselves when the camera fades one (static-batch.js)
+    if (hidden) camera.layers.enable(HIDDEN);   // and the batched pieces' own meshes, drawn by themselves when the camera fades one (static-batch.js; ?soon=1's opening leaves them to warm-later.js)
     if (target) { target.scissorTest = true; target.scissor.set(0, 0, 4, 4); }
     else { renderer.setScissorTest(true); renderer.setScissor(0, 0, 4, 4); }   // Low: the screen, under the loading screen or menu
     renderer.setRenderTarget(target);
@@ -1860,7 +1885,7 @@ export const ready = warmUp().then(() => {
     performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)),
     // where the wait went, and what the phone offers (the Safari GPU name is only "Apple GPU"); the visit row (visit.js) carries it too
     { split: loadSplit(JF_LOAD.marks), programs: renderer.info.programs?.length ?? 0, parallel: !!gl.getExtension('KHR_parallel_shader_compile'),
-      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}) });
+      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}), ...(SOON ? { soon: 1 } : {}) });
   visit.set({ first, load: field.load });
   JF_LOAD.settled = true;
   // the dev 1 on 1 picker reloaded into this act to fight an elite here: set that fight up
@@ -1921,7 +1946,7 @@ function pacingReadout() {
 window.pacing = { pacer, governor, lightSlots, field };
 
 // The graphics chip resetting (iOS backgrounding, out of GPU memory): pause, rebuild, resume
-const gpu = recoverGpu({ renderer, scene, camera, gfx, prepare: () => prepareGraphics(nextTask), pause: () => { if (document.pointerLockElement) document.exitPointerLock(); pause(); } });
+const gpu = recoverGpu({ renderer, scene, camera, gfx, prepare: () => { later.stop(); return prepareGraphics(nextTask); }, pause: () => { if (document.pointerLockElement) document.exitPointerLock(); pause(); } });
 // iOS can lose the context while the page is hidden without telling the page: check on return
 // and leaving the game (another tab or app, the phone locked) pauses it, so nothing hits the jelly unseen
 document.addEventListener('visibilitychange', () => {
@@ -1947,7 +1972,7 @@ function firstOfBuild() {
 }
 
 const clock = new Clock();
-let lastFrame = 0, frameFails = 0;
+let lastFrame = 0, frameFails = 0, holding = false, heldSince = 0;
 const DEAD_FRAMES = 120;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
@@ -1971,18 +1996,30 @@ GAME.frame = (now) => {
   const title = titleView();
   pacer.menuFps = title ? LOOK.num(IS_TOUCH ? 'title-fps-phone' : 'title-fps-desktop', IS_TOUCH ? 30 : 60) : LOOK.num('menu-fps', 20);
   sharpenTitle(title);
-  const playing = !covered && state.mode === 'play' && !run.paused;
+  let playing = !covered && state.mode === 'play' && !run.paused;
+  // ?soon=1: the rest of the warm-up is built while the game stands still; the run's first moving frame (after its
+  // first step, which opens the opening pick) waits for it, so nothing is built during play
+  // (a build that never finishes can't keep the run waiting: past --soon-hold-max what is left is built when first drawn)
+  if (holding && now - heldSince > LOOK.num('soon-hold-max', 20) * 1000) later.stop();
+  const warm = later.pending && (!playing || run.startPicked), held = warm && playing;
+  if (held && !holding) heldSince = now;
+  if (held) playing = false;
+  if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due);
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
+  if (warm) {   // on a frame that is drawn: on Low its corner of the screen is drawn over at once (warm-later.js)
+    later.tick(held ? 60 : 30, !picker.isOpen);
+    if (later.failed) { reportError(later.failed, 'preparing graphics'); later.failed = null; }
+  }
   const t0 = playing ? performance.now() : 0;
   const ms = now - lastFrame;
   lastFrame = now;
   const dt = clock.tick(now);
   try {
     if (playing) adapt(ms);
-    GAME.step(dt);
+    if (!held) GAME.step(dt);
     if (!picker.isOpen) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
     if (playing) field.work(performance.now() - t0);
     frameFails = 0;

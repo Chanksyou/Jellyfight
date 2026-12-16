@@ -549,6 +549,8 @@ export class Hud {
     this._toastT = setTimeout(() => t.classList.remove('on'), ms);
   }
 
+  untoast() { clearTimeout(this._toastT); this.$('.toast').classList.remove('on'); }
+
   // A title card: a big heading and a line under it, in and out over `ms`; `marquee`: a banner callout over the heading
   card(title, sub = '', ms = 2400, marquee = null) {
     const c = this.$('.card');
