@@ -21,22 +21,28 @@ const RAIN_FRAGMENT = /* glsl */`
     float r = rainDrops.z * mix(0.45, 1.0, rainHash(id + 4.1));
     vec2 d = (f - off * 0.45) * vec2(1.0, 0.85);
     float has = step(rainHash(id), rainDrops.y);
-    float water = has * smoothstep(r, r * 0.55, length(d));
-    float glint = has * smoothstep(r * 0.4, 0.0, length(d - vec2(-0.3, 0.35) * r));
+    float water = has * (1.0 - smoothstep(r * 0.55, r, length(d)));
+    float glint = has * (1.0 - smoothstep(0.0, r * 0.4, length(d - vec2(-0.3, 0.35) * r)));
     // a running drop in some columns, with its thin trail above it
     float col = floor(p.x / rainStreaks.x), fx = fract(p.x / rainStreaks.x) - 0.5;
     float runs = step(rainHash(vec2(col, 9.1)), rainStreaks.y) * step(0.5, ambientOn);
     if (runs > 0.5) {
-      float speed = rainStreaks.z * mix(0.6, 1.4, rainHash(vec2(col, 3.3)));
-      float head = 2.6 - mod(ambientTime * speed + rainHash(vec2(col, 5.7)) * 3.0, 3.0);
-      float wob = (rainHash(vec2(col, 7.7)) - 0.5) * 0.4 + sin(p.y * 37.0 + col) * 0.06;
-      float hx = (fx - wob) * rainStreaks.x, hy = p.y - head, hr = rainDrops.x * rainDrops.z * 0.8;
-      float drop = smoothstep(hr, hr * 0.55, length(vec2(hx, hy * 0.75)));
-      float trail = step(0.0, hy) * smoothstep(rainStreaks.w, 0.0, hy) * smoothstep(hr * 0.35, hr * 0.12, abs(hx));
+      // A bead catches, then slips. Whole trips per 600 s keep the ambient clock wrap seamless.
+      float seed = rainHash(vec2(col, 3.3));
+      float trips = floor(rainStreaks.z * mix(0.65, 1.35, seed) * 200.0 + 0.5);
+      float phase = fract(ambientTime / 600.0 * trips + rainHash(vec2(col, 5.7)));
+      float head = 2.75 - phase * 3.0 + 0.04 * sin(phase * 62.83185);
+      float wob = (rainHash(vec2(col, 7.7)) - 0.5) * 0.4 + sin(p.y * 24.0 + col) * 0.06;
+      float hx = (fx - wob) * rainStreaks.x, hy = p.y - head, hr = rainDrops.x * rainDrops.z * mix(0.72, 1.05, seed);
+      float drop = 1.0 - smoothstep(hr * 0.55, hr, length(vec2(hx, hy * 0.75)));
+      float trail = step(0.0, hy) * (1.0 - smoothstep(0.0, rainStreaks.w, hy)) * (1.0 - smoothstep(hr * 0.12, hr * 0.35, abs(hx)));
       water = max(water, max(drop, trail * 0.6));
-      glint = max(glint, drop * smoothstep(hr * 0.5, 0.0, length(vec2(hx + hr * 0.3, hy - hr * 0.4))));
+      glint = max(glint, drop * (1.0 - smoothstep(0.0, hr * 0.5, length(vec2(hx + hr * 0.3, hy - hr * 0.4)))));
     }
-    return vec2(water, glint * rainDrops.w);
+    // Fade subpixel highlights before they sparkle like city lights across the room.
+    float footprint = max(fwidth(c.x), fwidth(c.y));
+    float detail = 1.0 - smoothstep(0.08, 0.32, footprint);
+    return vec2(water * mix(0.35, 1.0, detail), glint * rainDrops.w * detail);
   }
 `;
 
@@ -57,9 +63,9 @@ export function addRain(root) {
   // (after shadeWithBakedAO, if the room has one: this wraps its patch)
   const panes = windowPanes(root);
   const uniforms = {
-    rainDrops: { value: new THREE.Vector4(LOOK.num('rain-cell', 0.02), LOOK.num('rain-drops', 0.4), LOOK.num('rain-drop-size', 0.3), LOOK.num('rain-glint', 0.5)) },
-    rainStreaks: { value: new THREE.Vector4(LOOK.num('rain-column', 0.035), LOOK.num('rain-streaks', 0.3), LOOK.num('rain-speed', 0.09), LOOK.num('rain-trail', 0.2)) },
-    rainTint: { value: new THREE.Vector4(...new THREE.Color(LOOK.color('rain-tint', '#25303d')).toArray(), LOOK.num('rain-opacity', 0.4)) },
+    rainDrops: { value: new THREE.Vector4(LOOK.num('rain-cell', 0.02), LOOK.num('rain-drops', 0.21), LOOK.num('rain-drop-size', 0.24), LOOK.num('rain-glint', 0.28)) },
+    rainStreaks: { value: new THREE.Vector4(LOOK.num('rain-column', 0.035), LOOK.num('rain-streaks', 0.19), LOOK.num('rain-speed', 0.09), LOOK.num('rain-trail', 0.15)) },
+    rainTint: { value: new THREE.Vector4(...new THREE.Color(LOOK.color('rain-tint', '#25303d')).toArray(), LOOK.num('rain-opacity', 0.24)) },
   };
   const glints = new THREE.Color(LOOK.color('rain-glint-color', '#d8e6ff'));
   for (const pane of panes) {
