@@ -1539,7 +1539,8 @@ function buildBlender(box) {
   // measuring ticks up the front of the jar, on the left
   const hx = (y) => 0.056 + (y - 0.3) / 0.145 * 0.018;   // the jar's half depth at a height
   for (let i = 0; i < 6; i++) { const y = 0.3 + i * 0.026; plastic.push(bx(0.0016, 0.0012, i % 2 ? 0.014 : 0.024, hx(y) + 0.0008, y, 0.05, 0x5d6166)); }
-  // the jar: a rounded square in section, narrow at the bottom, wide at the top; open at the top, shut at the bottom
+  // the jar: a rounded square in section, narrow at the bottom, wide at the top; open at the top, shut at the bottom.
+  // Its faces point out: collision.js meets only the side a piece draws, and inward faces let the jelly in and held it there
   const rings = [[0.235, 0.042, 0.042], [0.3, 0.06, 0.056], [0.375, 0.075, 0.066], [0.445, 0.083, 0.074]], N = 28, P = 4.2;
   const pos = [], idx = [];
   for (const [y, hz, hxx] of rings) for (let i = 0; i < N; i++) {
@@ -1548,10 +1549,10 @@ function buildBlender(box) {
   }
   for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < N; i++) {
     const a = r * N + i, b = r * N + (i + 1) % N, c = a + N, d = b + N;
-    idx.push(a, b, c, b, d, c);
+    idx.push(a, c, b, b, c, d);
   }
   pos.push(0, rings[0][0], 0);
-  for (let i = 0; i < N; i++) idx.push(rings.length * N, (i + 1) % N, i);
+  for (let i = 0; i < N; i++) idx.push(rings.length * N, i, (i + 1) % N);
   let jar = new THREE.BufferGeometry();
   jar.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   jar.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
