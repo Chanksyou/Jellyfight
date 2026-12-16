@@ -11,7 +11,7 @@ import { LOOK } from '../look.js';
 import { sfx, unlock as unlockAudio, audio, cueLog } from '../sfx.js';
 import { juice } from '../juice.js';
 import { SPECIES, buildCharacter, normalizeLook, bellFront, bellHalfWidth } from '../character.js';
-import { bellFlex } from '../bell-flex.js';
+import { bellFlex, bend, flexWeights } from '../bell-flex.js';
 import { TeleMaterial } from '../vfx.js';
 import { buildNest, buildWasp, NEST } from '../critters.js';
 import { applyState } from '../cat.js';
@@ -1234,14 +1234,17 @@ story('look/face-fits-every-head', {
       const p = new THREE.Vector3();
       const sp = SPECIES[body], top = sp.profile.at(-1)[1] * sp.R;
       let good = c.bend.x > 0.5;   // squeezing (bell-flex.js bends the bell, and the face with it)
-      const f = { k: 1, dy: 0 };
+      const f = { k: 1, dy: 0 }, W = {}, g = { k: 1, dy: 0 };
       let closed = false, reopened = false;
       const check = () => face.traverse((o) => {
         if (!o.isMesh) return;
         const matrix = new THREE.Matrix4().multiplyMatrices(bell.matrixWorld.clone().invert(), o.matrixWorld);
-        const positions = o.geometry.attributes.position;
+        const { position: positions, faceBend: at, faceUp: up } = o.geometry.attributes;
         for (let i = 0; i < positions.count; i++) {
-          p.fromBufferAttribute(positions, i).applyMatrix4(matrix);
+          // where the shader draws the point (bell-flex.js patchFace): its bend along its offset from the axis and the bell's up
+          flexWeights((1 - at.getW(i)) * c.crownH, c.crownH, W); bend(W.s, W.w, W.t3, c.bend, g);
+          p.fromBufferAttribute(positions, i);
+          p.set(p.x + (g.k - 1) * at.getX(i) + g.dy * up.getX(i), p.y + (g.k - 1) * at.getY(i) + g.dy * up.getY(i), p.z + (g.k - 1) * at.getZ(i) + g.dy * up.getZ(i)).applyMatrix4(matrix);
           let ry = p.y;   // where that point of the bell is at rest (the bend moves it down by dy(rest height))
           for (let n = 0; n < 40; n++) ry = p.y - bellFlex(ry, c.bend, f).dy;
           p.y = ry; p.x /= f.k; p.z /= f.k;
