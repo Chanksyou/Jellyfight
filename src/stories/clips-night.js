@@ -7,9 +7,10 @@ import { bus, PLAYER } from '../events.js';
 import { TeleMaterial } from '../vfx.js';
 import { G, V, fresh, offs, ok, step, stub, tp } from './kit.js';
 import { CLIPS, clip, steer } from './clips.js';
+import { CORNERS } from '../encore-laser.js';
 
 // a hit on the jelly from `source` counts here (a scene's check wants none)
-const countHits = (c, ...sources) => { c.hits = 0; offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER && !d.drain && (!sources.length || sources.includes(d.source))) c.hits++; })); };
+const countHits = (c, ...sources) => { c.hits = 0; offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER && !d.drain && (!sources.length || sources.includes(d.source))) { c.hits++; c.by = (c.by || '') + ' ' + d.source + ':' + d.amount + '@' + (G().run.boss?.clock ?? 0).toFixed(1); } })); };
 const elite = (kind) => G().run.elites.list.find((e) => e.kind === kind);
 const away = (a, b) => Math.atan2(a.x - b.x, a.z - b.z);   // the yaw that looks from `a` to `b` is this + pi: the camera sits behind the jelly
 // the floor circles an Elite has drawn that are filling now: [x, z, r, progress]
@@ -106,9 +107,9 @@ clip('vacuum-suction', {
 // act 3: the Great White One's dive. The fin slides under the quilt to where the jelly is (it follows 1 s), a Warning
 // fills, and it bursts out; four times. A pilot swims clear of the fin and out of the burst circle.
 clip('quilt-fin', {
-  about: 'The Great White One (act 3 Boss) dives: only its fin shows, sliding under the quilt after the jelly, then it bursts out where the jelly was; the jelly keeps moving and takes at most 1 hit over 7.5 s.',
+  about: 'The Great White One (act 3 Boss) dives: only its fin shows, sliding under the quilt after the jelly, then it bursts out where the jelly was; the jelly keeps moving and takes no hit over 7.5 s.',
   secs: 7.5, act: 3, loop: false, prerollMax: 20,
-  camera: bossBehind(0.62, 0.5),   // (not the fight's own high view (setup drops it): a low one a player can reach)
+  camera: bossBehind(0.45, 0.5),   // (not the fight's own high view (setup drops it): a low one a player can reach)
   setup() {
     fresh({ hurt: true, bubbles: false, lash: false, elites: false });
     const { run, menus } = G();
@@ -129,13 +130,13 @@ clip('quilt-fin', {
       const wall = Math.min(x - A.arenaMin[0], A.arenaMax[0] - x, z - A.arenaMin[2], A.arenaMax[2] - z);
       const d = Math.hypot(x - F.x, z - F.z);
       let s = Math.min(d, 0.6) * 4 - Math.max(0, 0.12 - wall) * 30 + (wx * this.wx + wz * this.wz) * 0.3;
-      for (const [cx, cz, cr] of ring) if (Math.hypot(x - cx, z - cz) < cr + 0.05) s -= 8;
+      for (const [cx, cz, cr] of ring) { const o = Math.hypot(x - cx, z - cz); if (o < cr + 0.12) s -= 40 + (cr + 0.12 - o) * 100; }
       if (s > score) { score = s; best = [wx, wz]; }
     }
     [this.wx, this.wz] = best;
     steer(best[0], best[1], away(P, F), 2.0, dt);
   },
-  check() { const B = G().run.boss; return ok(this.hits <= 1 && (B.repeats || 0) >= 1, { hits: this.hits, repeats: B.repeats, state: B.state }); },
+  check() { const B = G().run.boss; return ok(this.hits === 0 && (B.repeats || 0) >= 1, { hits: this.hits, by: this.by, cam: [G().tpc.currentDistance, G().tpc.distance, G().tpc.viewPitch, !!G().tpc.fight, G().tpc.fightK], repeats: B.repeats, state: B.state }); },
 });
 
 // act 2: the Clog's second acid phase: the tub is full of acid, the ducks circle the whirlpool, and the jelly rides them
@@ -183,8 +184,8 @@ clip('title-jelly', {
 // the jelly (out of its way) looks at it; the ring comes on with a flash, as the game lights it, and settles blue.
 clip('button', {
   about: 'The act 1 Vacuum waits, its ring light off, in front of the jelly; at 0.5 s the ring blinks on (a flash, then its blue) and the Vacuum stays still. No attack runs.',
-  secs: 1.875, loop: false, prerollMax: 12,
-  camera: () => { const { player: P, run } = G(); return { pitch: 0.45, distance: 0.32, yaw: away(P.position, run.boss.position) }; },
+  secs: 2, loop: false, prerollMax: 12,
+  camera: () => { const { player: P, run } = G(); return { pitch: 0.45, distance: 0.2, yaw: away(P.position, run.boss.position) }; },
   setup() {
     fresh({ hurt: true, bubbles: false, lash: false });
     G().run.startBossIntro();
@@ -195,6 +196,8 @@ clip('button', {
     const B = G().run.boss;
     if (!B || B.rise < 1) return false;
     stub(B, 'update', () => ({ push: null })); stub(B, 'setLight', () => {}); B.ringMat.emissiveIntensity = 0;   // (it stands as it is, ring off)
+    stub(G().gfx.renderer, 'toneMappingExposure', G().gfx.renderer.toneMappingExposure * 0.3);   // the room goes dark for the last frame (the picture only)
+    tp(B.position.x + Math.sin(B.heading) * 0.4, 0.05, B.position.z + Math.cos(B.heading) * 0.4);   // in front of it, close
     return true;
   },
   pilot(dt) {
@@ -204,17 +207,17 @@ clip('button', {
     B.ringMat.color.setHex(0x4ab8ff); B.ringMat.emissive.setHex(0x4ab8ff);
     B.ringMat.emissiveIntensity = on ? 2 + 7 * flash : 0;
   },
-  check() { const B = G().run.boss; return ok(B.ringMat.emissiveIntensity >= 2 && B.hp === B.maxHp, { ring: B.ringMat.emissiveIntensity }); },
+  check() { const B = G().run.boss; const d = B.position.distanceTo(G().player.position); return ok(B.ringMat.emissiveIntensity >= 2 && B.hp === B.maxHp && d < 0.8, { ring: B.ringMat.emissiveIntensity, d, at: [G().player.position.x, G().player.position.z], boss: [B.position.x, B.position.z, B.heading] }); },
 });
 
 // act 4's stage (the Encore's arena): the disco ball drops and throws 32 light spots that wheel for 3 beats, stop, flash and
-// strike on the 4th; the jelly weaves between the spots where they will stop. Filmed over the first 4 beats of the show (one bar,
-// 1.875 s at 128 BPM), ending on the strike. The two DJs stay out of the frame (the camera looks at the floor and the ball);
+// strike on the 4th; the jelly weaves between the spots where they will stop. Filmed from the show's second beat (2 s; a bar is
+// 1.875 s at 128 BPM), so the strike lands on the shot's fourth beat. The two DJs stay out of the frame (the camera looks at the floor and the ball);
 // the Encore's recorded song is never loaded (run.song is off, the fight keeps its own clock) and the film tool checks that.
 clip('stage-lasers', {
   about: 'The Encore\'s stage (act 4, scene 2), set 2: the disco ball drops and its 32 spots wheel, stop and strike on the fourth beat; the jelly weaves between where they stop and takes no hit. The song is off.',
-  secs: 1.875, act: 4, scene: 2, loop: false, prerollMax: 20,
-  camera: (wide) => { const P = G().player.position; return { pitch: 0.55, distance: wide ? 0.7 : 0.6, yaw: Math.atan2(P.x - 0, P.z - 0.3) }; },
+  secs: 2, act: 4, scene: 2, loop: false, prerollMax: 20,
+  camera: () => { const P = G().player.position; return { pitch: 0.5, distance: 0.34, yaw: Math.atan2(P.x - 0, P.z - 0.3) }; },   // (not the fight's own high view (setup drops it): low, behind the jelly from the floor's side, the ball ahead, the booth off to the left)
   setup() {
     fresh({ hurt: true, bubbles: false, lash: false, elites: false });
     const { run } = G();
@@ -223,27 +226,38 @@ clip('stage-lasers', {
     const B = run.boss;
     B.opens = {}; B.hold = null; B.guardT = 0; B.opening = false; B.hp = B.maxHp * 0.74;
     B.disco.visit(Math.ceil(B.clock / 4) * 4 + 8);
-    Object.assign(this, { wx: 0, wz: 0, cyc: -1, spots: [] });
+    const { tpc } = G(); tpc.fight = null; tpc.fightK = 0;
+    stub(B, 'slot', () => false);   // (no DJ solo starts)
+    B.floor.reset(); stub(B.floor, 'update', () => {});   // (the floor waves rest for this shot: the ball's spots and the lasers play)
+    tp(-0.3, 0.01, 0.52);   // on the floor beside the ball, with room behind for the camera inside the rail
+    Object.assign(this, { c: -1, cyc: '', goal: null, spots: [] });
     countHits(this);
   },
   piloting() { const B = G().run.boss; return !!B && B.disco.show != null; },
-  ready() { const D = G().run.boss.disco; return D.show != null && D.beat - D.show >= 0 && D.beat - D.show < 0.1; },
+  ready() { const D = G().run.boss.disco; return D.show != null && D.beat - D.show >= 1 && D.beat - D.show < 1.1; },   // a beat into the show: the strike lands on the shot's fourth beat
   pilot(dt) {
     const { run, player } = G(), D = run.boss.disco, P = player.position, u = Math.max(0, D.beat - D.show), c = Math.floor(u / 4);
-    if (c !== this.cyc) {   // where this cycle's spots stop (and strike)
-      this.cyc = c; this.spots = [];
+    if (c !== this.c) {   // where this cycle's spots stop (and strike)
+      this.c = c; this.goal = null; this.spots = [];
       const t = D.turn(c * 4 + 3);
       for (let i = 0; i < 32; i++) { const q = D.spot(i, t, V(0, 0, 0)); if (q) this.spots.push([q.x, q.z]); }
     }
-    let best = null, score = -Infinity;
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2, wx = Math.sin(a), wz = Math.cos(a), x = P.x + wx * 0.15, z = P.z + wz * 0.15;
-      let s = -Math.hypot(x - 0, z - 0.3) * 1.5 + (wx * this.wx + wz * this.wz) * 0.4;
-      for (const [sx, sz] of this.spots) { const d = Math.hypot(x - sx, z - sz); if (d < 0.12) s -= (0.12 - d) * 60; }
-      if (s > score) { score = s; best = [wx, wz]; }
+    // the laser planes aimed by now: [corner x, z, across x, z] (each sweeps 10 cm to its side over a beat)
+    const L = run.boss.lasers, beams = L.casts.filter((k) => k.on && D.beat < k.at + 1.2).map((k) => { const [cx, cz] = CORNERS[k.corner], { nx, nz } = L.line(k, 0); return [cx, cz, nx, nz, k.at]; });
+    const key = c + '|' + beams.map((b) => b[4]).join();
+    if (key !== this.cyc || !this.goal) {   // the gap nearest home that no stopped spot and no laser covers (home swaps sides each 4 beats, so the jelly keeps weaving)
+      this.cyc = key;
+      let far = Infinity; const hx = -0.3 + (c % 2 ? 0.12 : -0.12);
+      for (let gx = -0.6; gx <= 0; gx += 0.03) for (let gz = 0.42; gz <= 0.64; gz += 0.03) {   // (past the stage flames' reach)
+        if (this.spots.some(([sx, sz]) => Math.hypot(gx - sx, gz - sz) < D.spotR + 0.07)) continue;
+        if (beams.some(([cx, cz, nx, nz]) => { const a = (gx - cx) * nx + (gz - cz) * nz; return a > -0.08 && a < 0.18; })) continue;
+        const d = Math.hypot(gx - hx, gz - 0.52);
+        if (d < far) { far = d; this.goal = [gx, gz]; }
+      }
     }
-    [this.wx, this.wz] = best;
+    this.goal ??= [P.x, P.z];
+    const gx = this.goal[0] - P.x, gz = this.goal[1] - P.z, gd = Math.hypot(gx, gz), best = gd > 0.02 ? [gx / gd, gz / gd] : [0, 0];
     steer(best[0], best[1], Math.atan2(P.x - 0, P.z - 0.3), 2.0, dt);
   },
-  check() { const D = G().run.boss.disco; return ok(this.hits === 0 && D.show != null, { hits: this.hits, show: D.show, beat: D.beat }); },
+  check() { const D = G().run.boss.disco; const P = G().player.position; return ok(this.hits === 0 && D.show != null && Math.hypot(P.x + 0.3, P.z - 0.52) < 0.4, { hits: this.hits, by: this.by, show: D.show, beat: D.beat, at: [P.x, P.z] }); },
 });
