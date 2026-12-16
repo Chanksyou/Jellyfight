@@ -23,6 +23,7 @@ function panorama(radius, above, below) {
   const first = 106, span = 236;
   const g = new THREE.CylinderGeometry(radius, radius, above + below, 40, 4, true,
     THREE.MathUtils.degToRad(first), THREE.MathUtils.degToRad(span));
+  g.clearGroups();   // one material covers the whole open cylinder
   const position = g.attributes.position, uv = g.attributes.uv, index = g.index;
   for (let i = 0; i < position.count; i++) {
     // The desk faces -X, the couch -Z. Stretch the outer slivers at grazing angles
