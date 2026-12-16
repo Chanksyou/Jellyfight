@@ -389,7 +389,8 @@
   --treasure-rocket-scale: 3;           /* Toy Rocket: drawn this many times its true size */
   --treasure-rocket-rise: 0.4;          /* Toy Rocket: seconds it climbs straight up before homing */
   --treasure-rocket-rise-speed: 0.8;    /* Toy Rocket: lift-off speed as a share of its flight speed */
-  --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
+  --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, porthole rim, nozzle and fins */
+  --treasure-toyRocket-window: #2a4f8a; /* Toy Rocket: the glass of its round porthole */
   --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
   --treasure-popRocks-hot: #fff4fb;    /* Pop Rocks: the white-hot candy it heats toward as the fuse runs out */
   --treasure-popRocks-ride: 0.9;       /* Pop Rocks: how far above the bug's middle the candy sits, in bug radii */
