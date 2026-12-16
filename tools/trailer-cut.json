@@ -64,7 +64,7 @@
      "bar": 8,
      "bars": 0.5,
      "scene": "bug-spider",
-     "in": 1.0,
+     "in": 1.9,
      "punch": true
     },
     {
@@ -85,7 +85,7 @@
      "bar": 10,
      "bars": 1,
      "scene": "horde-act3",
-     "in": 1.5,
+     "in": 1.2,
      "punch": true
     },
     {
@@ -99,14 +99,14 @@
      "bar": 13,
      "bars": 1,
      "scene": "horde-act4",
-     "in": 1.5,
+     "in": 2.5,
      "punch": true
     },
     {
      "bar": 14,
      "bars": 0.5,
      "scene": "bug-mantis",
-     "in": 1.0,
+     "in": 1.9,
      "punch": true
     },
     {
