@@ -810,6 +810,9 @@
   --spider-drop-speed: 0.35; /* m a second it slides down the thread */
   --spider-silk: #e8e4f0; /* the silk thread's colour */
   --spider-feel-rate: 5; /* radians a second */
+  --dragonfly-perch-tail: 1.1; /* radians a perched Dragonfly lifts its tail (abdomen) up over its back */
+  --dragonfly-wings-held: 0.4; /* radians up off flat a Dragonfly holds its wings while still (perched, gliding) */
+  --dragonfly-perch-ease: 8; /* how fast it settles into (and out of) its perched pose: the higher, the quicker (about 3/this s) */
   --beetle-roll: 0.05; /* radians the Stag beetle's body rolls with each step (heavier than the others) */
   --mantis-rock-rate: 5; /* radians a second its body rocks side to side while it stalks (the angle is chase sway in enemies.kdl) */
   --mantis-head-turn: 1.3; /* radians its head can turn on its neck to follow the jelly */
