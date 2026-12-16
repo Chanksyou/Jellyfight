@@ -221,7 +221,20 @@ export class Gadgets {
     this.aura = glowPool('glow', this.stickColor);
     this.group.add(this.aura);
     this.auraPulse = 1;
-    this.stick = this.props.prop('glow-stick', () => { const m = fx.piece(new THREE.CapsuleGeometry(0.15, 1, 2, 6), this.looks.mat); m.userData.size = LOOK.num('treasure-stick-size', 0.024); return m; });
+    // the stick: a glowing tube (the kit's unlit glow, so it shines) with a brighter core, and lit dark plastic caps
+    // and a hanging loop at its ends, so it reads as a real snapped glow stick
+    this.stick = this.props.prop('glow-stick', () => {
+      const m = fx.piece(new THREE.CylinderGeometry(0.15, 0.15, 1, 14), this.looks.mat); m.userData.size = LOOK.num('treasure-stick-size', 0.024);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.98, 8), this.looks.mat); core.userData.color = new THREE.Color('#f4fff6'); core.userData.opacity = 0.9; m.add(core);
+      const cap = LOOK.color('treasure-stick-cap', '#2b3036');
+      const caps = new THREE.Mesh(mergeGeometries([
+        ...[-1, 1].map((k) => paint(new THREE.CylinderGeometry(0.165, 0.17, 0.12, 14).translate(0, k * 0.53, 0), cap)),
+        ...[-1, 1].map((k) => paint(new THREE.SphereGeometry(0.165, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(k < 0 ? Math.PI : 0).translate(0, k * 0.59, 0), cap)),
+        paint(new THREE.TorusGeometry(0.1, 0.025, 6, 16).translate(0, 0.78, 0), cap),
+      ]), this.looks.solid);
+      caps.userData.color = new THREE.Color('#ffffff'); caps.userData.opacity = 1; m.add(caps);
+      return m;
+    });
     // Lego bricks and marbles
     this.brickGeo = new THREE.BoxGeometry(0.02, 0.012, 0.01).translate(0, 0.006, 0);
     this.studGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.003, 10).translate(0, 0.0135, 0);
