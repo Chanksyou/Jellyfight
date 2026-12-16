@@ -6,14 +6,15 @@
 // mouse and wheel (camera.js minPitch..maxPitch, minDistance..maxDistance; `camera` an object or a function of the
 // state the pre-roll left and of `wide`, true when filmed 16:9). No numbers are changed.
 import { bus, PLAYER } from '../events.js';
-import { G, fresh, offs, ok, story, stub } from './kit.js';
+import { G, fresh, give, near, offs, ok, spawn, spy, story, stub, tp, V } from './kit.js';
+import { TREASURES, xpToNext } from '../stats.js';
 
 export const FPS = 30, STEPS = 2;   // filmed at 30 frames a second, the game stepped at 1/60 like every story
 export const CLIPS = {};
 
 // `keys`: [[from second, [held keys], jump?]] over the filmed seconds; `still`: seconds of a planned freeze (a blackout);
 // `hud: true` keeps the game's HUD in the film; `music: false` films the effects and room tone only
-function clip(name, c) {
+export function clip(name, c) {
   CLIPS[name] = c;
   story(`clips/${name}`, {
     about: c.about, act: c.act, scene: c.scene,
@@ -68,7 +69,7 @@ export async function clipFrame(name, i) {
   if (!c.pilot) input.keys = new Set(k?.[1] || []);
   if (k && k[2] && Math.abs(k[0] - t) < 1e-6) input.jumpQueued = true;
   for (let s = 0; s < STEPS; s++) {
-    if (menus.open) document.querySelector('.jf-card')?.click();   // a pick that opens is taken, as a player would
+    if (menus.open && !menus._spin) document.querySelector('.jf-card')?.click();   // a pick that opens is taken, as a player would (once its reward spin is done)
     if (c.pilot) c.pilot(1 / 60);
     await tick.step();
   }
@@ -77,7 +78,7 @@ export async function clipFrame(name, i) {
 
 // --- the scenes
 
-clip('vacuum-charge', {
+const VACUUM = {
   about: 'The Vacuum fight (act 1 Boss): filming starts as its charge Warning lights up; a pilot plays the jelly (circling, hopping the charge, out of the suction) for 12 s, and the Vacuum loses Health while the jelly takes at most 2 hits from it (the pre-roll\'s included).',
   secs: 12,
   // behind the jelly, looking at the Vacuum, close enough that the jelly reads
@@ -116,4 +117,158 @@ clip('vacuum-charge', {
     const { run } = G();
     return ok(run.phase === 'boss' && run.boss && run.boss.hp < run.boss.maxHp && this.hits <= 2, { phase: run.phase, hp: run.boss?.hp, max: run.boss?.maxHp, hitsTaken: this.hits });
   },
+};
+clip('vacuum-charge', VACUUM);
+
+// --- the trailer's scenes (docs/agents/where-things-live.md, "The trailer"): real play filmed 16:9 with `--wide --no-music`,
+// cut to bars of 128 BPM (1.875 s) by tools/trailer.mjs. Not loops, no HUD unless a scene asks, the jelly takes no hit.
+export const BAR = 1.875;
+export const trailer = (name, c) => clip(name, { loop: false, music: false, ...c });
+// a camera behind the jelly's way of travel, low and close (inside CONFIG.camera's range), eased by steer()
+export const behind = (pitch, distance) => ({ pitch, distance });
+// waypoints as a player's swim: head for the next one (keys), camera turning toward the heading no faster than a drag; true when the last is reached
+export function swim(pts, dt, { turn = 2.2, jump = 0, reach = 0.12 } = {}) {
+  const { player, input } = G(), P = player.position;
+  while (pts.length > 1 && Math.hypot(pts[0][0] - P.x, pts[0][1] - P.z) < reach) pts.shift();
+  const [tx, tz] = pts[0], dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz);
+  steer(dx / (d || 1), dz / (d || 1), Math.atan2(dx, dz) + Math.PI, turn, dt);   // (yaw: the camera looks along -z of its yaw, so behind the jelly)
+  if (jump && player.grounded && (swim.hop = (swim.hop || 0) - dt) <= 0) { input.jumpQueued = true; swim.hop = jump; }
+  return pts.length === 1 && d < reach;
+}
+
+trailer('living-room-swim', {
+  about: 'Trailer: the jelly swims out from under the couch and across the living room floor, the camera low and far behind it, the furniture towering (3.75 s, two bars).',
+  secs: 2 * BAR,
+  camera: () => behind(0.5, 0.9),
+  setup() { fresh({ elites: false }); tp(1.8, 0.05, 1.9, Math.atan2(0.4, 0.7) + Math.PI); Object.assign(this, { pts: [[2.2, 2.6], [3.0, 3.1], [3.2, 3.9]], start: V(1.8, 0, 1.9) }); },
+  ready() { return true; },
+  pilot(dt) { swim(this.pts, dt); },
+  check() { const P = G().player.position; return ok(Math.hypot(P.x - this.start.x, P.z - this.start.z) > 1.2, { at: [P.x, P.z].map((n) => +n.toFixed(2)) }); },
 });
+
+// the Vacuum's charge, filmed wide: the hop lands on the second bar's downbeat (BAR s in), where the music's riff comes back in
+trailer('cold-open', {
+  ...VACUUM,
+  about: 'Trailer cold open: the Vacuum\'s charge Warning lights up and the jelly hops the ram 1.875 s later (bar 2, beat 1); wide, no HUD, no hit taken.',
+  secs: 4 * BAR,
+  camera: () => ({ ...VACUUM.camera(), distance: 0.9 }),
+  setup() { VACUUM.setup.call(this); this.t = 0; this.hopT = 0; this.D = 0; },
+  // the film opens 0.4 s before the first charge's Warning, with the jelly put in the lane (a cut, so nothing shows) at a
+  // distance the ram (about 2 m/s) covers so that the hop lands BAR s in
+  ready() {
+    const B = G().run.boss;
+    if (!(B && B.state === 'chase' && B.next === 0 && B.stateT <= 0.4)) return false;
+    this.t = 0; this.hopT = 0; this.D = B.r + 1.2;
+    const h = Math.atan2(G().player.position.x - B.position.x, G().player.position.z - B.position.z);
+    tp(B.position.x + Math.sin(h) * this.D, B.position.y, B.position.z + Math.cos(h) * this.D, h);
+    return true;
+  },
+  // the jelly stands in the lane as a player does who has read the strip: far enough that the ram reaches it BAR s in, then hops it
+  pilot(dt) {
+    const { run, player, input } = G(), B = run.boss, P = player.position;
+    if (this.D && !this.hopT && (B.state === 'charge' || B.state === 'chase')) {
+      const d = Math.hypot(P.x - B.position.x, P.z - B.position.z), away = this.D - d;
+      steer(away > 0.03 && !B.locked ? (P.x - B.position.x) / d : 0, away > 0.03 && !B.locked ? (P.z - B.position.z) / d : 0, Math.atan2(P.x - B.position.x, P.z - B.position.z), 2.5, dt);
+      if (B.locked && d - B.r < 0.12 + 0.05 && player.grounded) { input.jumpQueued = true; this.hopT = this.t + dt; }
+    } else VACUUM.pilot.call(this, dt);
+    this.t += dt;
+  },
+  check() { const r = VACUUM.check.call(this); return ok(r.ok && Math.abs(this.hopT - BAR) < 0.25, { ...r.info, hopT: +this.hopT.toFixed(2) }); },
+});
+
+// bugs out of cover round the jelly, as the waves send them: `n` of `types` at 0.45 to 0.9 m, a few every 0.4 s
+function crowd(c, types, n, perWave = 4) {
+  const { enemies, player } = G();
+  c.t = (c.t || 0);
+  if (c.sent >= n || c.t < (c.sent / perWave) * 0.4) return;
+  for (let i = 0; i < perWave && c.sent < n; i++, c.sent++) {
+    const a = c.sent * 2.4 + 0.7, r = 0.45 + 0.1 * (c.sent % 5), e = spawn(types[c.sent % types.length], near(Math.sin(a) * r, Math.cos(a) * r));
+    e.hold = false;
+  }
+}
+// the jelly kites round a point: a waypoint ring, the camera turning with it
+function circle(c, dt, centre, r, { turn = 1.6, step = 0.5 } = {}) {
+  const P = G().player.position;
+  c.a = (c.a ?? Math.atan2(P.x - centre[0], P.z - centre[1])) ;
+  if (Math.hypot(P.x - (centre[0] + Math.sin(c.a) * r), P.z - (centre[1] + Math.cos(c.a) * r)) < 0.1) c.a += step;
+  swim([[centre[0] + Math.sin(c.a) * r, centre[1] + Math.cos(c.a) * r]], dt, { turn });
+}
+const kills = (c) => { c.kills = 0; offs.push(bus.on('enemy_killed', () => { c.kills++; })); };
+
+trailer('first-fight', {
+  about: 'Trailer: the first fight. Cockroaches and Ants come in round the jelly, its bubbles pop them and XP flies in; the HUD stays (5.6 s).',
+  secs: 3 * BAR, hud: true,
+  camera: () => behind(0.55, 0.75),
+  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); give('lemon', 'lemon', 'chili'); Object.assign(this, { sent: 0, t: 0 }); kills(this); },
+  ready() { return true; },
+  pilot(dt) { this.t += dt; crowd(this, ['roach', 'roach', 'ants'], 6); circle(this, dt, [3.2, 3.0], 0.28); },
+  check() { return ok(this.kills >= 2, { kills: this.kills }); },
+});
+
+trailer('vent-treasure', {
+  about: 'Trailer: the jelly steps on the vent by the coffee table, rides it up, and walks to a Treasure chest on the table top; the pick opens (7.5 s).',
+  secs: 4 * BAR,
+  camera: () => behind(0.6, 0.8),
+  setup() {
+    fresh({ elites: false }); const v = G().traversal.vents[1];
+    tp(v.x + 0.5, 0.05, v.z + 0.35, Math.atan2(-0.5, -0.35) + Math.PI);
+    G().run.placeTreasure(V(2.05, 0.46, 2.2), Infinity, 0.6);
+    Object.assign(this, { pts: [[v.x, v.z]], phase: 0 }); this.taken = spy(G().run, 'treasureOpened');
+  },
+  ready() { return true; },
+  pilot(dt) {
+    const { player } = G(), v = G().traversal.vents[1];
+    if (this.phase === 0 && player.position.y > 0.2) { this.phase = 1; this.pts = [[2.2, 2.3], [2.05, 2.2]]; }
+    swim(this.pts, dt, { reach: this.phase ? 0.04 : 0.02 });
+  },
+  check() { return ok(this.phase === 1 && this.taken.length === 1, { phase: this.phase, taken: this.taken.length }); },
+});
+
+trailer('slot-spin', {
+  about: 'Trailer: a Treasure chest\'s reward spin lands three Commons and one of them rolls on to a Rare, and the pick is taken; the HUD stays (1.9 s).',
+  secs: BAR, hud: true,
+  camera: () => behind(0.6, 0.8),
+  setup() {
+    fresh({ elites: false, spin: true }); tp(3.2, 0.05, 3.0, 0);
+    const three = TREASURES.filter((t) => t.rarity === 'common' && G().run.takeable(t)).slice(0, 3);
+    stub(G().run, 'rollChest', () => [...three]);
+    G().run.pickTreasure();
+  },
+  ready() { return true; },
+  pilot() {},
+  check() { return ok(!!document.querySelector('.jf-modal') || G().menus.open === false, { open: G().menus.open }); },
+});
+
+trailer('stacked-wave', {
+  about: 'Trailer: Normal Jelly with stacked Attack upgrades and Treasures clears a wave of 20 and levels up; the HUD stays (5.6 s).',
+  secs: 3 * BAR, hud: true,
+  camera: () => behind(0.55, 0.85),
+  setup() {
+    fresh({ elites: false, levels: true }); tp(3.2, 0.05, 3.0, 0);
+    G().run.upgrades.push('popcorn', 'bigBubble'); give('rollerSkate', 'guitarPick', 'trophy', 'bubbleWand', 'lemon', 'lemon', 'chili');
+    Object.assign(this, { sent: 0, t: 0, lv: false, level: G().run.level }); kills(this);
+  },
+  ready() { return true; },
+  pilot(dt) {
+    const { run } = G(); this.t += dt;
+    crowd(this, ['roach', 'ants', 'roach'], 20, 10); circle(this, dt, [3.2, 3.0], 0.3);
+    if (!this.lv && this.kills >= 12) { this.lv = true; run.gainXp(Math.max(1, Math.ceil(xpToNext(run.level) - run.xp))); }
+  },
+  check() { return ok(this.kills >= 12 && G().run.level > this.level, { kills: this.kills, level: G().run.level, was: this.level }); },
+});
+
+// one jelly type: it stands at the same spot, a line of 6 bugs in front, and its attack goes at them
+for (const type of ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'prism', 'tentacle']) {
+  trailer(`type-${type}`, {
+    about: `Trailer: the ${type} jelly's attack against a line of six Cockroaches in front of it (1.9 s, one bar).`,
+    secs: BAR,
+    camera: (wide) => behind(0.55, wide ? 0.7 : 0.55),
+    setup() {
+      fresh({ elites: false, types: type }); tp(3.2, 0.05, 3.0, 0);
+      this.n = 0; this.bugs = [0, 1, 2, 3, 4, 5].map((i) => spawn('roach', near(0.02 * (i % 2 ? 1 : -1), -(type === 'tentacle' ? 0.08 + 0.04 * i : 0.2 + 0.1 * i)), { still: true, hp: 4 }));
+    },
+    ready() { return ++this.n > 45; },   // (the attack has found its first bug)
+    pilot() { G().input.keys = new Set([Math.floor(G().run.t * 2) % 2 ? 'KeyA' : 'KeyD']); },   // a slow sway, about the same spot
+    check() { const dead = this.bugs.filter((e) => e.hp <= 0 || e.dead).length, hit = this.bugs.filter((e) => e.hp < e.maxHp || e.dead).length; return ok(dead >= 1 && hit >= (type === 'poison' ? 1 : 2), { dead, hit }); },   // (some types hurt over time: one dead, two touched (the Poison shot is one bug at a time))
+  });
+}
