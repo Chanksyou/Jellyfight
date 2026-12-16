@@ -2044,6 +2044,7 @@
   --teach-card-width: 340px;
   --teach-guard: 0.7;          /* seconds a stop ignores input after it opens */
   --resume-countdown: 1.5;     /* seconds of 3, 2, 1 when a phone run resumes from the pause menu (src/main.js countStart) */
+  --soon-hold-max: 20;         /* ?soon=1: seconds a run's first moving frame waits for the rest of the warm-up before it goes on without it (src/main.js GAME.frame, warm-later.js) */
   --warning-dip: 0.71;         /* the music bed's level (about -3 dB; never below 0.56, -5 dB) while a Boss Warning's wind-up sound plays (src/sfx.js warnRoom; 1 = no dip) */
   --warning-dip-attack: 0.03;  /* seconds to dip */
   --warning-dip-hold: 0.15;    /* seconds held; a repeated Warning extends it */

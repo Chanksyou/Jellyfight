@@ -1972,7 +1972,7 @@ function firstOfBuild() {
 }
 
 const clock = new Clock();
-let lastFrame = 0, frameFails = 0, holding = false;
+let lastFrame = 0, frameFails = 0, holding = false, heldSince = 0;
 const DEAD_FRAMES = 120;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
@@ -1999,7 +1999,10 @@ GAME.frame = (now) => {
   let playing = !covered && state.mode === 'play' && !run.paused;
   // ?soon=1: the rest of the warm-up is built while the game stands still; the run's first moving frame (after its
   // first step, which opens the opening pick) waits for it, so nothing is built during play
+  // (a build that never finishes can't keep the run waiting: past --soon-hold-max what is left is built when first drawn)
+  if (holding && now - heldSince > LOOK.num('soon-hold-max', 20) * 1000) later.stop();
   const warm = later.pending && (!playing || run.startPicked), held = warm && playing;
+  if (held && !holding) heldSince = now;
   if (held) playing = false;
   if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
   const due = pacer.due(now, covered);

@@ -8,6 +8,7 @@ import { TYPES } from '../enemies.js';
 import { ENEMY_WORDS } from '../words.js';
 import { BOSSES } from '../run.js';
 import * as THREE from 'three';
+import { readExperiments } from '../experiments.js';
 import { G, act2, act3, act4, fresh, near, night4, ok, spawn, step, story, stub } from './kit.js';
 
 // Every kind the act can send, found again from where each comes from: its night's waves, its wasp
@@ -71,7 +72,7 @@ function unbuilt(tag) {
   return new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), mat);
 }
 story('warm/soon-builds-the-rest-while-the-game-stands-still', {
-  about: 'With ?soon=1 (experiments.js) Play works once what the title shows is built; the rest (warm-later.js) is built and drawn once while the game stands still (title, menus, pause), a run\'s first moving frame waits for it under "Getting ready…", then the run moves and that thing appearing in play builds no shader program.',
+  about: 'With ?soon=1 (experiments.js) Play works once what the title shows is built; the rest (warm-later.js) is built and drawn once while the game stands still (title, menus, pause), a run\'s first moving frame waits for it under "Getting ready…", then the run moves and that thing appearing in play builds no shader program; a build that never finishes holds the run at most --soon-hold-max. Off unless the page asks for it.',
   setup() { fresh({ elites: false }); },
   play() {
     const { GAME, APT, run, hud, player } = G(), scene = APT.scene, later = GAME.later, R = APT.renderer, over = document.getElementById('g-over');
@@ -99,8 +100,17 @@ story('warm/soon-builds-the-rest-while-the-game-stands-still', {
     GAME.render();
     const builtInPlay = programs() - before;
     shown.forEach((o) => scene.remove(o));
+    // and a build that never finishes holds the run only up to --soon-hold-max
+    const stuck = unbuilt(`${tag}-stuck`), t2 = run.t;
+    later.start([stuck]);
+    stub(later, 'tick', () => {});
+    GAME.frame(now += 16);
+    const stuckHeld = run.t === t2 && later.pending;
+    GAME.frame(now += 25000); GAME.frame(now += 16);
+    const letGo = !later.pending && run.t > t2;
+    const offByDefault = readExperiments('').soon === null && readExperiments('?soon=1').soon === 1;
     later.stop();
-    return ok(calmBuilt === 1 && calmDrawn && calmStill && calmFrames < 300 && stoodStill && waitNote && heldFrames < 300 && moved && noteGone && builtInPlay === 0,
-      { calmBuilt, calmDrawn, calmStill, calmFrames, stoodStill, waitNote, heldFrames, moved, noteGone, builtInPlay });
+    return ok(stuckHeld && letGo && offByDefault && calmBuilt === 1 && calmDrawn && calmStill && calmFrames < 300 && stoodStill && waitNote && heldFrames < 300 && moved && noteGone && builtInPlay === 0,
+      { stuckHeld, letGo, offByDefault, calmBuilt, calmDrawn, calmStill, calmFrames, stoodStill, waitNote, heldFrames, moved, noteGone, builtInPlay });
   },
 });
