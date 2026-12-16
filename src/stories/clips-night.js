@@ -355,6 +355,74 @@ clip('lightning-storm', {
   check() { return ok(this.kills >= 15, { kills: this.kills, sent: this.sent }); },
 });
 
+// "Become overpowered": the same Lightning Jelly far into a run, 8x Fire rate and 3x Range, every Lightning Attack upgrade it can stack and
+// a shelf of area Treasures all going off, in the middle of a crowd of 90 that keeps coming
+clip('overpowered', {
+  ...CLIPS['lightning-storm'],
+  about: 'Trailer: an overpowered build mid-fight. The Lightning Jelly with 8x Fire rate, 3x Range, eight Lightning Attack upgrades and ten area Treasures (Guitar Pick, Bath Bomb, Bath Salt, Ice Cube, TV Remote, Marble and more) darts and hops on the beat while 90 bugs of six kinds pour in; at least 40 die in 3.75 s. Filming starts once 12 are already dead.',
+  prerollMax: 15,
+  setup() {
+    fresh({ elites: false, types: 'lightning' }); tp(3.2, 0.05, 3.0, 0);
+    const { run } = G();
+    run.upgrades.push('conductor', 'chainReaction', 'overcharge', 'surge', 'stormCell', 'ballLightning', 'overload', 'staticCharge');
+    give(...GEAR, 'bathSalt', 'bathBomb', 'iceCube', 'remote', 'marble', 'guitarPick', 'guitarPick');
+    run.stats.fireRate *= 8; run.stats.range *= 3;
+    Object.assign(this, { a: 0, dartT: 0, yaw: 0 }); kills(this); wear({ body: 'crystal', color: '#b77bff', accent: '#ffd23a', eyes: 'nova', top: 'goldcrown', finish: 'neon' });
+  },
+  ready() { return this.kills >= 12; },
+  pilot(dt) {
+    move(this, dt, 3.75, [0.5, 0.9], [0.5, 0.8]);
+    const P = G().player.position;
+    swarm(this, dt, ['roach', 'ants', 'mosquito', 'spider', 'housefly', 'beetle'], 90, { r: 0.6, hp: 30, per: 8 });
+    if (onBeat(this, dt)) { this.a += 2.5; if (G().player.grounded) G().input.jumpQueued = true; }
+    const x = 3.2 + Math.sin(this.a) * 0.35, z = 3.0 + Math.cos(this.a) * 0.35;
+    steer(x - P.x, z - P.z, this.yaw = (this.yaw ?? 0) + dt * 0.5, 1.6, dt);
+  },
+  check() { return ok(this.kills >= 40, { kills: this.kills, sent: this.sent }); },
+});
+
+// a calm opener: the empty bedroom from far back, the jelly alone on top of the bed, bouncing along the quilt toward the pillows
+clip('roam-bed', {
+  about: 'Trailer: the quiet bedroom (act 3, no bugs, no Elites), seen from far back and low: the jelly alone on top of the bed, swimming along the quilt and hopping on every other beat (3.75 s).',
+  secs: 3.75, act: 3, loop: false, music: false,
+  camera: () => ({ pitch: 0.5, distance: 0.9, yaw: Math.PI * 0.85 }),
+  setup() { fresh({ elites: false }); tp(0.25, 0.7, 9.45, 0); this.n = 0; },
+  piloting() { return true; },
+  ready() { return ++this.n > 30; },
+  pilot(dt) {
+    const { player, input, tpc } = G(), P = player.position;
+    if (onBeat(this, dt) && this.beatN % 2 === 0 && player.grounded) input.jumpQueued = true;
+    steer(-0.45 - P.x, 10.2 - P.z, tpc.yaw + (this.rolling ? dt * 0.12 : 0), 1, dt);   // across the quilt, the camera drifting round
+  },
+  check() { const P = G().player.position; return ok(P.y > 0.55 && Math.abs(P.x) < 0.95 && P.z > 9.1, { at: [P.x, P.y, P.z] }); },
+});
+
+// "Collect Treasures": the jelly hops up to a golden chest on the living room floor, it strains, pops open
+clip('treasure-pickup', {
+  about: 'Trailer: the jelly swims and hops up to a golden Treasure chest on the living room floor (act 1, no bugs); the chest strains and pops open in a gold burst (3.75 s; the pick screen that follows is left out).',
+  secs: 3.75, loop: false, music: false,
+  camera: () => ({ pitch: 0.5, distance: 0.3, yaw: Math.PI / 2 }),   // side on: the jelly comes in from one side, the chest stays in view
+  setup() {
+    fresh({ elites: false }); tp(3.2, 0.05, 2.75, 0);
+    const { run } = G(), y = run.openSpot([3.2, 0.05, 3.2]).y ?? 0;
+    this.chest = run.placeTreasure(V(3.2, y, 3.2), Infinity, Math.PI);
+    stub(run, 'pickTreasure', () => { this.taken = true; });
+    this.n = 0; this.opened = false; wear({ body: 'moon', color: '#ff8ad0', accent: '#ffe27a', eyes: 'sparkle', top: 'bow' });
+  },
+  piloting() { return true; },
+  ready() { return ++this.n > 30; },
+  pilot(dt) {
+    const { player, input, tpc } = G(), P = player.position, d = Math.hypot(3.2 - P.x, 3.2 - P.z);
+    if (this.chest.opening !== null) this.opened = true;
+    if (!this.rolling) return steer(0, 0, tpc.yaw, 0, dt);   // waits for the camera, then goes
+    move(this, dt, 1.4, [0.3, 0.24], [0.5, 0.48]);
+    if (onBeat(this, dt) && player.grounded && d > 0.2) input.jumpQueued = true;
+    if (this.opened) steer(d < 0.14 ? P.x - 3.2 : 0, d < 0.14 ? P.z - 3.2 : 0, tpc.yaw, 0, dt);   // a step back so the pop isn't under it
+    else steer(3.2 - P.x, 3.2 - P.z, tpc.yaw, 0, dt);
+  },
+  check() { return ok(this.opened && !!this.taken, { opened: this.opened, taken: !!this.taken }); },
+});
+
 // every scene here: `rolling` from the first filmed frame (move() waits for it), reset by its setup
 for (const c of Object.values(CLIPS)) if (!c.moves) {
   c.moves = true;

@@ -22,7 +22,8 @@
 // `beat` and `beats` count from the shot's start and must end inside the shot; styles lower | title | sub;
 // `fade`: both (default) | in | out | none; `x`: the text's middle as a share of the width, default 0.5). A card over several shots is repeated on each, with `fade` in, none…, out. `clock`: "12:00 AM" in a corner.
 // `hud`: whether the film shows the game's HUD (checked against the film's report). `flash: true`: ends on white;
-// `flashIn: true`: starts from white; `punch: true`: a quick zoom punch as the shot starts.
+// `flashIn: true`: starts from white; `punch: true`: a quick zoom punch as the shot starts; `speed`: 0.5 plays the
+// film at half speed (silent).
 // The music's bars start at `musicBar` of the track. The effects sit about 12 dB under it, the mix is
 // normalised to -14 LUFS (peak -1 dB), and the run fails if length, loudness, size or frame rate is off.
 import fs from 'node:fs';
@@ -100,8 +101,9 @@ async function main() {
     for (const [i, s] of o.shots.entries()) {
       const [a, b] = frameSpan(s, bpm), n_ = b - a, dur = n_ / FPS, f = [];
       const have = s.file && +probe(s.file, ['-select_streams', 'v:0', '-show_entries', 'format=duration', '-show_entries', 'stream=duration']);
-      if (s.file && (s.in || 0) + dur > have + 0.05) throw new Error(`${s.scene}: the film is ${have.toFixed(2)} s, the shot wants ${(s.in || 0).toFixed(2)} to ${((s.in || 0) + dur).toFixed(2)} s`);
+      if (s.file && (s.in || 0) + dur * (s.speed || 1) > have + 0.05) throw new Error(`${s.scene}: the film is ${have.toFixed(2)} s, the shot wants ${(s.in || 0).toFixed(2)} to ${((s.in || 0) + dur).toFixed(2)} s`);
       if (s.file && s.hud !== undefined) { const at = s.file.replace(/\.mp4$/, '.check.txt'), rep = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : '' /* no report beside the film: the check fails, the cut is still made */; lines.push([/ {2}HUD$/.test(rep.split('\n')[0]) === s.hud, `${s.scene}: HUD ${s.hud ? 'shown' : 'hidden'} in the film`]); }
+      if (s.file && s.speed) f.push(`setpts=PTS/${s.speed}`, `framerate=fps=${FPS}`);   // slow motion (speed under 1): the film's seconds stretched, frames blended; its effects are left out of the mix
       if (s.file) f.push(`scale=${W}:${H}:flags=lanczos`, `fps=${FPS}`, 'setsar=1');   // (a shot with no scene is black)
       // a zoom punch on the cut: 14% in, back out over a quarter second (under the cards, which stay still)
       if (s.file && s.punch) f.push(`scale=w='2*trunc(${W}*(1+0.14*pow(max(0,1-t/0.25),2))/2)':h='2*trunc(${H}*(1+0.14*pow(max(0,1-t/0.25),2))/2)':eval=frame:flags=bilinear`, `crop=${W}:${H}`);
@@ -142,7 +144,7 @@ async function main() {
     let fx = 0;
     for (const s of o.shots) {
       const wav = s.file?.replace(/\.mp4$/, '.wav');
-      if (!wav || !fs.existsSync(wav)) continue;
+      if (!wav || !fs.existsSync(wav) || s.speed) continue;
       const [a, b] = frameSpan(s, bpm), len = (b - a) / FPS, e = pcm(['-ss', String(s.in || 0), '-t', len.toFixed(6), '-i', wav]), at = Math.round((a / FPS) * RATE) * 2, ramp = Math.round(RATE * 0.008);
       for (let j = 0; j < e.length && at + j < mix.length; j++) {
         const fr = j >> 1, g = Math.min(1, fr / ramp, (e.length / 2 - fr) / ramp);   // 8 ms in and out: no click at a cut

@@ -31,8 +31,7 @@
     {
      "bar": 2,
      "bars": 1,
-     "scene": "roam-bedroom",
-     "in": 1.875,
+     "scene": "roam-bed",
      "text": "An action roguelike"
     },
     {
@@ -70,50 +69,17 @@
     },
     {
      "bar": 10,
-     "bars": 0.5,
-     "scene": "elite-kettle",
-     "in": 0.9375,
-     "text": [
-      {
-       "t": "Collect Treasures",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "in"
-      }
-     ],
+     "bars": 1,
+     "scene": "treasure-pickup",
+     "in": 0.46875,
+     "text": "Collect Treasures",
      "flashIn": true
-    },
-    {
-     "bar": 10.5,
-     "bars": 0.5,
-     "scene": "elite-controller",
-     "in": 0.9375,
-     "text": [
-      {
-       "t": "Collect Treasures",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ],
-     "punch": true
     },
     {
      "bar": 11,
      "bars": 0.5,
-     "scene": "elite-mug",
+     "scene": "elite-kettle",
      "in": 0.9375,
-     "text": [
-      {
-       "t": "Collect Treasures",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ],
      "punch": true
     },
     {
@@ -121,15 +87,6 @@
      "bars": 0.5,
      "scene": "elite-bowl",
      "in": 0.9375,
-     "text": [
-      {
-       "t": "Collect Treasures",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "out"
-      }
-     ],
      "punch": true
     },
     {
@@ -140,48 +97,30 @@
     },
     {
      "bar": 13,
-     "bars": 1.125,
-     "text": [
-      {
-       "t": "4:00 AM",
-       "style": "title",
-       "beat": 0.5,
-       "beats": 4
-      }
-     ]
-    },
-    {
-     "bar": 14.125,
-     "bars": 0.875,
+     "bars": 2,
      "scene": "quilt-fin",
-     "in": 2.31
+     "in": 2.31,
+     "speed": 0.3707
     },
     {
      "bar": 15,
      "bars": 1,
      "scene": "quilt-fin",
-     "in": 3.95,
-     "punch": true
-    },
-    {
-     "bar": 16,
-     "bars": 1,
-     "scene": "horde-act3",
-     "in": 1.40625,
+     "in": 3.7,
      "punch": true,
      "text": "Become overpowered"
     },
     {
-     "bar": 17,
-     "bars": 1,
-     "scene": "stage-lasers",
+     "bar": 16,
+     "bars": 2,
+     "scene": "overpowered",
      "punch": true
     },
     {
      "bar": 18,
      "bars": 0.25,
-     "scene": "horde-act4",
-     "in": 2.34375
+     "scene": "stage-lasers",
+     "in": 0.9375
     },
     {
      "bar": 18.25,
