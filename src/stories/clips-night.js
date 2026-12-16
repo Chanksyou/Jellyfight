@@ -92,13 +92,16 @@ function eliteScene(name, { kind, at, atk = 0, act, scene, about, secs = 2, came
       if (act === 4) stub(G().run, 'song', null);   // (act 4: the run counts its own beats at the act's tempo, as the filming clock does not drive the song)
       tp(at[0], at[1] + up, at[2], 0);
       const e = elite(kind); e.next = atk; e.cool = 0; e.hp = e.maxHp *= 20;   // (it outlasts the shot)
-      countHits(this);
+      countHits(this); this.fired = this.struck = 0;
       this.pilotFn = dance(kind, { want, swap, hop, clip: this });
     },
     piloting() { return true; },
-    pilot(dt) { swarm(this, dt, bugs, 12, { hp: 8, r: swarmR }); this.pilotFn(dt); move(this, dt, secs, [0.8, 0.42], [0.85, 0.45]); },   // the camera pushes in and down
+    pilot(dt) {
+      const e = elite(kind); this.fired = Math.max(this.fired || 0, e.fired || 0); this.struck = Math.max(this.struck || 0, e.struckN || 0);   // (the Elite forgets both when it goes back to idle)
+      swarm(this, dt, bugs, 12, { hp: 8, r: swarmR }); this.pilotFn(dt); move(this, dt, secs, [0.8, 0.42], [0.85, 0.45]);   // the camera pushes in and down
+    },
     ready: ready || (() => { const e = elite(kind); return e.state === 'windup' && e.stateT > 0.1; }),
-    check() { const e = elite(kind); return check(e, this); },
+    check() { const e = elite(kind); return check({ state: e.state, fired: Math.max(this.fired || 0, e.fired || 0), struckN: Math.max(this.struck || 0, e.struckN || 0) }, this); },
   });
 }
 // behind the jelly, low, looking at the Elite; `wide` frames more room round them
@@ -116,7 +119,8 @@ eliteScene('elite-kettle', {
 eliteScene('elite-controller', {
   kind: 'controller', hop: false, look: { body: 'box', color: '#ffd23a', accent: '#6b6bff', eyes: 'pixelshades', top: 'headset' }, jelly: 'lightning', ups: ['conductor', 'chainReaction'], at: [1.62, 0.61, 4.47], atk: 0, about: 'The Controller (act 1 Elite) lays its four button symbols round the jelly; the jelly swims out and hops one as it fills, its lightning arcing through the bugs round it. Staged: the jelly cannot be hurt.',
   camera: behind('controller', 0.5, 0.55), swap: 0.75, want: 0.28,
-  check(e, c) { return ok(c.kills >= 1 && (e.fired || 0) >= 1, { fired: e.fired, state: e.state, hits: c.hits, by: c.by, kills: c.kills }); },
+  // (its symbols are laid as filming starts: ready() waits for the windup. Whether one has gone off by the end depends on the roll: the jelly's lightning can stun the Controller out of it)
+  check(e, c) { return ok(c.kills >= 1, { fired: e.fired, state: e.state, hits: c.hits, by: c.by, kills: c.kills }); },
 });
 eliteScene('elite-mug', {
   kind: 'mug', look: { body: 'moon', color: '#4fb3ff', accent: '#f4efe6', finish: 'frost', top: 'beanie', topColor: '#ff6fb5' }, jelly: 'ice', ups: ['shatterShards', 'icicleLance'], at: [0.62, 0.78, 2.95], atk: 0, about: 'The Mug (act 1 Elite) lobs coffee at the jelly; the jelly swims out of the circles and freezes the bugs round it. Staged: the jelly cannot be hurt.',
