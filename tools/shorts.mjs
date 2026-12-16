@@ -7,6 +7,7 @@
 //   node tools/shorts.mjs --draft         half size, quick encode
 //   node tools/shorts.mjs --clips=DIR --out=DIR --list=FILE
 //
+// Only films made with --no-music count (they alone leave a .wav beside the .mp4), so no music bed gets in.
 // A short is { id, scene, seed?, in, secs, title, text: [{ t, from, to }], tags }. Captions are burned in,
 // at most 6 words, and the first one starts inside 1 s (the hook). The sound is the film's own game sound,
 // normalised to -14 LUFS. No music, so nothing here carries the Encore song; Encore scenes are refused.
@@ -55,7 +56,7 @@ async function main() {
   const problems = shorts.flatMap(validate);
   const film = (s) => {
     const hit = fs.existsSync(clipsDir) ? fs.readdirSync(clipsDir).filter((f) => !f.endsWith('_wide.mp4') && f.endsWith('.mp4') && f.startsWith(`${s.scene}_s`)
-      && /^\d+$/.test(f.slice(s.scene.length + 2, -4)) && (s.seed === undefined || f === `${s.scene}_s${s.seed}.mp4`)) : [];
+      && /^\d+$/.test(f.slice(s.scene.length + 2, -4)) && fs.existsSync(path.join(clipsDir, f.replace(/\.mp4$/, '.wav'))) && (s.seed === undefined || f === `${s.scene}_s${s.seed}.mp4`)) : [];
     if (hit.length === 1) return path.join(clipsDir, hit[0]);
     problems.push(`${s.scene}: ${hit.length ? 'several films, name a seed' : 'no film'}. node tools/clips.mjs ${s.scene} --no-music${draft ? ' --draft' : ''} --out=${clipsDir}`);
   };
@@ -92,6 +93,6 @@ async function main() {
     console.log(`${bad ? '✗' : '✓'} ${mp4}\n${lines.map(([g, t]) => `    ${g ? 'ok  ' : 'FAIL'} ${t}`).join('\n')}`);
     if (!bad) fs.rmSync(work, { recursive: true, force: true });
   }
-  fs.writeFileSync(path.join(out, 'posts.md'), `# Posts (nothing is sent: copy these when uploading)\n\n${shorts.map((s) => post(s, list.link)).join('\n')}`);
+  fs.writeFileSync(path.join(out, 'posts.md'), `# Posts (nothing is sent: copy these when uploading)\n\n${list.shorts.map((s) => post(s, list.link)).join('\n')}`);
   process.exit(failed ? 1 : 0);
 }
