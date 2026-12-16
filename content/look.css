@@ -1365,6 +1365,7 @@
   --burrow-shell: #9a7448;       /* the papery shell it leaves beside it */
   --burrow-crack: #1a120c;       /* the cracks it leaves in the floor (trail, Warning, crater): harmless marks */
   --burrow-chunks: 22;           /* floor chunks thrown out by the burst (Low: half) */
+  --dig-out-climb: 0.5;          /* share of its digs-out beats the mound rises before it climbs out (4 beats: 2 up, 2 out) */
   --jelly-thrown-squash: 0.45;   /* the jelly squashed flat in the freeze when a burst throws it */
   --jelly-thrown-turns: 1;       /* somersaults while it tumbles (none under Reduce effects) */
   --camera-thrown-lag: 0.75;     /* how far behind the camera falls while the jelly tumbles (none under Reduce effects) */

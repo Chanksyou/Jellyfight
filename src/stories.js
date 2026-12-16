@@ -38,6 +38,7 @@ import './stories/bug-awareness.js';
 import './stories/arrivals.js';
 import './stories/bug-pursuit.js';
 import './stories/lifelike-bugs.js';
+import './stories/cicada-digs-out.js';
 import './stories/bug-attack-motion.js';
 import './stories/runtime-efficiency.js';
 import './stories/warm.js';
