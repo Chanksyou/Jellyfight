@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1057 adds a press kit page at jellyrun.org/press: fast facts, short and long descriptions, features, screenshots and links for people writing about the game.
+
 v1056 adds a Send feedback button to the title screen and to Settings (so the pause menu reaches it too), a Share Jelly Run button on the title, and tags every shared link (?from=share-end, share-title, share-look); the feedback table now keeps the tag and the screen it was sent from.
 
 v1055 makes Treasure and Attack upgrade descriptions read as sentences: "Every 8 s: summons a little jelly for 8 s" instead of "a little jelly for 8 s", with drops, leaves and fires where things appear (numbers unchanged).
