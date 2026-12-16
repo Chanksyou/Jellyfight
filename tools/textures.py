@@ -399,6 +399,54 @@ def to_srgb(v):
     return round(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
 
 
+def finish(im, name):
+    """Keep the opaque surface's finish in the same WebP. 192 is neutral, lower is smoother."""
+    if name not in ('floor-laminate', 'counter-stone', 'tile-white', 'backsplash', 'veneer-kitchen'):
+        return im
+    from PIL import ImageDraw
+    rng = np.random.default_rng(172)
+    n = im.width
+    y, x = np.indices((n, n))
+    cloud = _noise(rng, (n, n), n / 22)
+    if name == 'floor-laminate':
+        # The eight boards in laminate_floor_02 wrap at the top. Each has one end joint.
+        row = ((y - 66) % n) // 128
+        joint = np.array([60, 930, 771, 596, 922, 769, 616, 210])[row]
+        across = (y - 66 + 64) % 128 - 64.5
+        along = (x - joint + n // 2) % n - n / 2 - 0.5
+        d = np.where(abs(across) < abs(along), across, along)
+        lip = np.exp(-((d - 1.7) / 1.1) ** 2) - np.exp(-((d + 1.2) / 1.3) ** 2)
+        board = np.array([.6, -.45, .15, -.9, .8, -.2, -.55, .55])[row]
+        # Short, broken scuffs, usually along the grain.
+        marks = Image.new('L', im.size)
+        draw = ImageDraw.Draw(marks)
+        for _ in range(42):
+            u, v = rng.integers(85, n - 85, 2)
+            draw.line((u, v, u + rng.integers(13, 82), v + rng.integers(-24, 25)), int(rng.integers(80, 250)))
+        scratch = _blur(np.asarray(marks), .65) / 128
+        gain = 1 + .047 * board + .085 * lip + .009 * cloud + .09 * scratch
+        rgb = np.asarray(im) * gain[:, :, None]
+        im = Image.fromarray(np.clip(rgb + .5, 0, 255).astype('uint8'))
+        wear = 20 * board + 8 * cloud + 32 * (abs(d) < 1.6) + 48 * scratch
+    elif name == 'veneer-kitchen':
+        # Satin finish streaked in the direction of the veneer.
+        wear = 7 * cloud + 8 * _noise(rng, (n, 1), 2)
+    else:
+        # Soft wipe arcs on stone, dried droplet edges on glaze. No painted white rings.
+        wear = 8 * cloud
+        if name == 'counter-stone':
+            radius = np.hypot(x - .45 * n, y + .22 * n)
+            wipe = np.sin(radius * .33 + .35 * cloud) + .5 * np.sin(radius * .91)
+            wear += 9 * wipe * np.sin(np.pi * x / n) * np.sin(np.pi * y / n)
+        for _ in range(14 if name == 'counter-stone' else 28):
+            u, v = rng.integers(14, n - 14, 2)
+            r = rng.uniform(2, 9)
+            dist = np.hypot(x[v-12:v+13, u-12:u+13] - u, y[v-12:v+13, u-12:u+13] - v)
+            wear[v-12:v+13, u-12:u+13] += 34 * np.exp(-((dist - r) / 1.25) ** 2)
+    im.putalpha(Image.fromarray(np.clip(192 + 6 * np.rint(wear / 6), 128, 252).astype('uint8')))
+    return im
+
+
 def make(t):
     OUT.mkdir(parents=True, exist_ok=True)
     if callable(t['src']):
@@ -428,7 +476,7 @@ def make(t):
         k = t['mean'][c] / mean
         bands.append(im.getchannel(c).point([to_srgb(lin[i][0] * k) for i in range(256)]))
     path = OUT / f"{t['out']}.webp"
-    Image.merge('RGB', bands).save(path, 'WEBP', quality=t['quality'], method=6)
+    finish(Image.merge('RGB', bands), t['out']).save(path, 'WEBP', quality=t['quality'], method=6)
     print(f"{path.relative_to(OUT.parent.parent)}  {path.stat().st_size // 1024} KB")
 
 

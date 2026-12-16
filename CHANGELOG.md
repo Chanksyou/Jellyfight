@@ -2,6 +2,14 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1071 makes the Cicada arrive the way real ones do: a mound rises out of open floor, maybe right in view, and it climbs out of it over one bar of the song, unable to attack or be hit until it is out.
+
+v1070 makes the Firefly fly a J on each lamp flash: it sinks before the flash and climbs back with its lamp lit, on the same beat as before.
+
+v1069 the Dragonfly now perches like one: its legs reach down so its claws stand on the edge it lands on (they floated 2 to 3 cm over it, and on the bed's rail they hung off the edge while its tail lay in the mattress), and while it sits its tail lifts up over its back and its wings stay held up, easing in and out.
+
+v1068 gives the apartment floor varied boards, fine scuffs and beveled seams. Kitchen wood, glazed tile and stone catch the light differently across their surfaces on Medium and High.
+
 v1067 adds a ?soon=1 test switch for a faster first load: the loading screen builds only what the title shows, the rest is built behind the title and menus, and a run starts once it is done (shows "Getting ready…" if Play comes first). Off for players.
 
 v1066 fixes the jelly getting stuck inside the kitchen blender's jar (acts 1 and 4): the glass now stops it from outside, and a jelly that ends up inside swims straight out.

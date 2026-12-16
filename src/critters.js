@@ -1854,8 +1854,24 @@ function dragonflyParts() {
     foreGeo: wingGeo(2.0, 0.42, false), hindGeo: wingGeo(1.9, 0.56, true),
     // the claspers at the tip of the abdomen (they ride on it)
     claspers: merge([...[-1, 1].map((s) => rod(V(s * 0.02, 0.02, -0.04), V(s * 0.05, 0.0, -0.18), 0.02, 0.006, black)), rod(V(0, -0.02, -0.04), V(0, -0.05, -0.12), 0.015, 0.005, black)]).translate(0, 0, 0.1 - LEN),
-    body: merge(parts), legs: merge(legs.map(([s, z, fwd, sc]) => { const g = legGeo(fwd, sc); if (s < 0) g.scale(-1, 1, 1); return g.translate(s * 0.07, -0.2, z); })),
+    body: merge(parts), legs: merge(legs.map(([s, z, fwd, sc]) => { const g = legGeo(fwd, sc); if (s < 0) g.scale(-1, 1, 1); return g.translate(s * 0.07, -0.2, z); })).translate(0, -DF_HIP.y, -DF_HIP.z),   // (built about the hips: they swing from there)
   };
+}
+// Perched, its legs swing down and back about the hips by DF_PERCH_LEGS radians, which brings all six claws level.
+// Where they stand then, read off the legs (model units): `y` under its middle, `z` ahead of it, and each claw (x, z)
+// round that point. Perched, its body is drawn back by `z` so its claws stand round its middle (the perch spot).
+const DF_HIP = V(0, -0.2, 0.46), DF_PERCH_LEGS = 0.34;
+function dragonflyFeet(legs) {
+  const p = legs.attributes.position, c = Math.cos(DF_PERCH_LEGS), s = Math.sin(DF_PERCH_LEGS), ys = [], zs = [];
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); ys.push(y * c - z * s + DF_HIP.y); zs.push(y * s + z * c + DF_HIP.z); }
+  const low = Math.min(...ys), tips = [];   // each claw's lowest point
+  for (let i = 0; i < p.count; i++) {
+    if (ys[i] > low + 0.05) continue;
+    const t = tips.find((q) => Math.hypot(q.x - p.getX(i), q.z - zs[i]) < 0.1);
+    if (!t) tips.push({ x: p.getX(i), y: ys[i], z: zs[i] }); else if (ys[i] < t.y) Object.assign(t, { x: p.getX(i), y: ys[i], z: zs[i] });
+  }
+  const z = tips.reduce((a, q) => a + q.z, 0) / tips.length;
+  return { y: -low, z, claws: tips.map((q) => [q.x, q.z - z]) };
 }
 
 export function buildDragonfly() {
@@ -1875,7 +1891,9 @@ export function buildDragonfly() {
   add(body, G.body, M.dfLeg);
   const thorax = add(body, G.thoraxGeo, M.dfThorax);
   const face = eyeGroup(body, [-1, 1].map((s) => { const e = add(body, G.eyeGeo, M.dfEye, V(s * 0.13, 0.1, 0.86)); e.rotation.set(0, s * 0.4, -s * 0.25); return e; }));
-  const legs = add(body, G.legs, M.dfLeg);
+  const legs = add(body, G.legs, M.dfLeg, DF_HIP);
+  legs.name = 'legs';
+  const feet = (G.feet ||= dragonflyFeet(G.legs));
   // the abdomen hangs from the back of the thorax and sways a little
   const tail = new THREE.Group();
   tail.position.set(0, -0.02, 0.12);
@@ -1896,7 +1914,7 @@ export function buildDragonfly() {
     wings.push({ s, fore, hinge });
   }
 
-  let t = 0, dart = 0, glide = 0;
+  let t = 0, dart = 0, glide = 0, perch = 0;
   // its beam and whirlwind (attack-motion "throw", src/attack-motion.js). Winding up the rotor, its wings
   // stop dead and its tail curls up and forward over its back, holding quivering; the beam snaps the tail straight,
   // stretched along it, then it rocks back (knocked back if it hit, nose dipping if it missed) and the wings restart,
@@ -1931,23 +1949,29 @@ export function buildDragonfly() {
       else { lean = 0.2 * b; curl = 0.3 * b; back = 0.1 * b; }
     }
     const roll = ph === 'recoil' && whirl ? A.side * 0.28 * knobs().recoilKick * recoilBell(Math.min(1, A.k / A.tier.end)) : 0;
-    const g = ph === 'idle' && (e.perched || Math.sin(t * 0.9 + e.phase) > 0.8) ? 1 : 0;   // every few seconds it holds its wings out flat and glides for a moment
+    const g = ph === 'idle' && (e.perched || Math.sin(t * 0.9 + e.phase) > 0.8) ? 1 : 0;   // every few seconds it holds its wings up still and glides for a moment
     glide += (g - glide) * (1 - Math.exp(-10 * dt));
+    // perched (the perch word): its legs reach down to grip, its body settles onto them, still, its tail lifts and its wings
+    // stay up; eased in as it lands and out as it takes off (Reduce effects: no easing, it just sits)
+    const sits = e.perched ? 1 : 0;
+    perch = A?.quiet < 1 ? sits : perch + (sits - perch) * (1 - Math.exp(-LOOK.num('dragonfly-perch-ease', 8) * dt));
     const speed = Math.hypot(e.vel.x, e.vel.z);
     dart += (Math.min(1, speed * 4) - dart) * (1 - Math.exp(-6 * dt));
-    const idle = 1 - held;
+    const idle = (1 - held) * (1 - perch), wingUp = LOOK.num('dragonfly-wings-held', 0.4);
     for (const W of wings) {
       // fore and hind beat out of step, a quarter turn apart; a dragonfly's wings are a blur
       const a = Math.sin(t * (70 + 40 * fast) + (W.fore ? 0 : Math.PI * 0.6)), amp = (W.fore ? restart : hindRestart) * (1 - glide);
-      W.hinge.rotation.z = W.s * (0.05 + a * 0.55 * amp);
+      W.hinge.rotation.z = W.s * (0.05 + (wingUp - 0.05) * glide + a * 0.55 * amp);   // held still (gliding, perched), they are held up
       W.hinge.rotation.x = a * 0.25 * amp * (W.fore ? 1 : -1);        // the wings twist through the stroke
       W.hinge.rotation.y = W.s * ((W.fore ? -0.1 : 0.14) - sweep);
     }
-    legs.rotation.x = -0.1 + Math.sin(t * 2.1 + e.phase) * 0.05;
-    tail.rotation.x = (Math.sin(t * 1.7 + e.phase) * 0.05 + dart * 0.08) * idle + curl + shake * 0.1;
+    legs.rotation.x = (-0.1 + Math.sin(t * 2.1 + e.phase) * 0.05) * (1 - perch) + DF_PERCH_LEGS * perch;
+    tail.rotation.x = (Math.sin(t * 1.7 + e.phase) * 0.05 + dart * 0.08) * idle + curl + shake * 0.1 + LOOK.num('dragonfly-perch-tail', 1.1) * perch;
     tail.rotation.y = Math.sin(t * 1.3 + e.phase) * 0.04 * idle;
-    body.position.y = Math.sin(t * 3 + e.phase) * 0.06 * (1 - dart * 0.5) * idle + up;
-    body.position.z = back;
+    // its claws on the top read under them (e.perchFloor), round its middle: its body is drawn that far down and back (its hit sphere stays where it is)
+    const sc = e.mesh?.scale.y, plant = perch && Number.isFinite(e.perchFloor) && sc > 1e-4 ? (e.perchFloor - e.pos.y) / sc + feet.y : 0;
+    body.position.y = Math.sin(t * 3 + e.phase) * 0.06 * (1 - dart * 0.5) * idle + up + plant * perch;
+    body.position.z = back - feet.z * perch;
     const kick = A ? 0 : Math.max(0, e.firedT || 0, e.whirlKick || 0) * 1.6;   // (a model with no attack clock, a preview: its beam or whirlwind fired, it rocks back, tail flicking)
     body.rotation.x = 0.1 * dart * idle + Math.sin(t * 2.3 + e.phase) * 0.03 * idle + lean - kick + shake * 0.04;   // nose down to dart
     tail.rotation.x += kick * 0.8;
@@ -1955,7 +1979,8 @@ export function buildDragonfly() {
     stretch(body, len);
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; dart = 0; glide = 0; stretch(body, 1); body.position.set(0, 0, 0); restEyes(face); };
+  anim.reset = () => { t = 0; dart = 0; glide = 0; perch = 0; stretch(body, 1); body.position.set(0, 0, 0); restEyes(face); };
+  anim.feet = feet;
   return {
     body: outer, face: new THREE.Group(), anim,
     deathRig: { detach: [...wings.map((w) => ({ mesh: w.hinge, mode: 'flutter' })), tail], split: [thorax, tail], eyes: face },
@@ -2656,6 +2681,7 @@ export function buildCicada() {
   const K = (GEO.cicadaBurrow ||= Object.fromEntries(['rear', 'heave', 'hush', 'chimney', 'swell', 'still', 'rise', 'stretch', 'up', 'hang', 'fall', 'overshoot', 'back', 'crater']
     .map((n) => [n, LOOK.num('burrow-' + n, { rear: 0.55, heave: 0.3, hush: 0.8, chimney: 1.1, swell: 2.3, still: 0.9, rise: 2, stretch: 2.1, up: 0.06, hang: 0.1, fall: 0.1, overshoot: 1.3, back: 0.47, crater: 1.8 }[n])])));
   let t = 0, k = 0, mt = 0, shellYaw = 0;
+  const outAt = LOOK.num('dig-out-climb', 0.5);
   // its burrow (attack-motion "pounce" tier="heavy", src/attack-motion.js), on the word's own clocks (digK, burrowBeats,
   // burrowK, burstT: never the wall clock). Digging in it rears back first, wings flared and tymbals flashing, then its
   // forelegs scoop in turn and it shimmies down in three pulses. Under, the mound humps after you on every beat. Locked,
@@ -2671,10 +2697,11 @@ export function buildCicada() {
     mt += dt;
     const A = e.atk, S = THREE.MathUtils.smoothstep, calm = A ? A.quiet < 1 : false;
     const dig = e.state === 'dig' ? e.digK || 0 : 0, P = Math.PI * 6;   // (three pulses: 6π)
-    const rear = dig > 0 ? S(dig, 0, 0.12) * (1 - S(dig, 0.28, 0.4)) : 0, d2 = Math.max(0, (dig - 0.35) / 0.65);
+    const out = e.state === 'dig-out' ? e.digOutK || 0 : -1, climb = out >= 0 ? S(out, outAt, 1) : 0;   // arriving (the digs-out word): the mound rises, then it climbs out, forelegs scooping
+    const rear = dig > 0 ? S(dig, 0, 0.12) * (1 - S(dig, 0.28, 0.4)) : 0, d2 = out >= 0 ? climb : Math.max(0, (dig - 0.35) / 0.65);
     const locked = e.under && e.burrowLocked, lock = locked ? e.burrowK || 0 : 0;
     const hush = locked ? S(lock, 0, 0.2) : 0, swell = locked ? S(lock, 0.5, 0.85) : 0, still = calm || (locked && lock >= K.still);
-    let sink = e.under ? 1 : d2 - Math.sin(d2 * P) / P, up = 0, len = 1, open = rear * 0.9, daze = 0, shut = 0, squash = 0, shake = 0, flip = 0, kick = 0, air = 0, after = -1;
+    let sink = out >= 0 ? 1 - climb : e.under ? 1 : d2 - Math.sin(d2 * P) / P, up = 0, len = 1, open = rear * 0.9, daze = 0, shut = 0, squash = 0, shake = 0, flip = 0, kick = 0, air = 0, after = -1;
     if (e.state === 'dazed') {
       const bt = e.burstT || 0, miss = A && !A.hit, top = K.rise * (miss ? K.overshoot : 1), land = K.up + K.hang + K.fall;
       if (bt < K.up) { const u = bt / K.up; up = (1 - (1 - u) ** 3) * top; len = 1 + (K.stretch - 1) * u; }   // out of the floor (on the hit frame still at it)
@@ -2707,7 +2734,7 @@ export function buildCicada() {
     } else {
       shell.visible = crater.visible = false;
       // the mound: swells as it digs, humps on every beat as it travels, sinks flat on the hush, bulges wide on the swell
-      const rise = Math.min(1, sink * 1.6), move = e.under && !locked ? 1 : 0, heave = move ? Math.exp(-((e.burrowBeats || 0) % 1) * 7) : 0;
+      const rise = Math.min(1, sink * 1.6) * (out >= 0 ? S(out, 0, outAt) : 1), move = e.under && !locked && !climb ? 1 : 0, heave = move ? Math.exp(-(Math.max(0, (out >= 0 ? e.digOutBeats : e.burrowBeats) || 0) % 1) * 7) : 0;
       const shiver = still ? 0 : 1, wide = 1.3 * rise * (1 + (K.swell / 1.3 - 1) * swell) * (1 + 0.08 * lock * Math.sin(mt * 40) * shiver);
       mound.visible = rise > 0.02;
       mound.scale.set(wide, rise * (0.55 + K.heave * heave + 0.08 * move * Math.sin(mt * 9)) * (1 - K.hush * hush + 0.9 * swell), wide);
@@ -3319,6 +3346,13 @@ export function fireflyFlash(beat, every) {
   return u < 0.25 ? THREE.MathUtils.smoothstep(u, 0, 0.25) : Math.exp(-(u - 0.25) * 2.2);
 }
 
+// the J a flashing firefly flies (0 level, 1 the bottom of the dip): it sinks over the `dip` beats before the
+// flash starts, hits bottom as the lamp starts to light, and climbs back over the `rise` beats the lamp is lit
+export function fireflySwoop(beat, every, dip, rise) {
+  const u = ((beat % every) + every) % every, S = THREE.MathUtils.smoothstep;
+  return u >= every - dip ? Math.sin((u - (every - dip)) / dip * Math.PI / 2) : 1 - S(u, 0, rise);
+}
+
 export function buildFirefly() {
   const G = (GEO.firefly ||= fireflyParts()), M = mats();
   if (!M.ffLamp) {   // one shared glow, tinted per bug (batch.js perInstance); unlit, so bloom lifts it
@@ -3357,6 +3391,7 @@ export function buildFirefly() {
   const face = eyeGroup(body, [eyeMesh]);   // its compound eyes
   const dim = new THREE.Color(LOOK.color('firefly-dim', '#4e4018')), hot = new THREE.Color();
   const every = LOOK.num('firefly-blink-beats', 4), beat = 60 / 128;
+  const dipBeats = LOOK.num('firefly-swoop-dip-beats', 1), riseBeats = LOOK.num('firefly-swoop-rise-beats', 1.5), dipDepth = LOOK.num('firefly-swoop-depth', 0.09);
   let t = 0, wind = 0, held = 0;
   // flying: the covers held up and out, trembling with the beat of the hind wings (about 15 a second), the
   // body hanging tail down and bobbing gently, leaning into where it's going.
@@ -3399,7 +3434,8 @@ export function buildFirefly() {
     }
     const calm = 1 - Math.max(wind, still);                  // it stops bobbing as it aims
     const speed = e?.vel ? Math.hypot(e.vel.x, e.vel.z) : 0;
-    body.position.set(shake * 0.03, (Math.sin(t * 3 + (e?.phase || 0)) * 0.1 + beatW * 0.012) * calm + bell * 0.24 * rk, jolt * 0.48 * rk);   // mortar pop blasts it forward & up off its tail
+    const swoop = document.body.classList.contains('calm') ? 0 : fireflySwoop(e?.beatAt ?? t / beat, every, dipBeats, riseBeats) * dipDepth;   // the J: down, then up as the lamp lights (Reduce effects: none)
+    body.position.set(shake * 0.03, (Math.sin(t * 3 + (e?.phase || 0)) * 0.1 + beatW * 0.012 - swoop) * calm + bell * 0.24 * rk, jolt * 0.48 * rk);   // mortar pop blasts it forward & up off its tail
     body.rotation.x = -0.35 * calm + Math.min(0.25, speed * 1.2) * calm + lift * 0.55 - tumble * 0.92 * rk;   // exaggerated cork-pop nose-up tumble
     body.rotation.z = shake * 0.06 + Math.sin(t * 1.7 + (e?.phase || 0)) * 0.06 * calm + (A ? A.side : 1) * bell * 0.28 * rk;
     stretch(body, len);

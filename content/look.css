@@ -811,6 +811,9 @@
   --spider-drop-speed: 0.35; /* m a second it slides down the thread */
   --spider-silk: #e8e4f0; /* the silk thread's colour */
   --spider-feel-rate: 5; /* radians a second */
+  --dragonfly-perch-tail: 1.1; /* radians a perched Dragonfly lifts its tail (abdomen) up over its back */
+  --dragonfly-wings-held: 0.4; /* radians up off flat a Dragonfly holds its wings while still (perched, gliding) */
+  --dragonfly-perch-ease: 8; /* how fast it settles into (and out of) its perched pose: the higher, the quicker (about 3/this s) */
   --beetle-roll: 0.05; /* radians the Stag beetle's body rolls with each step (heavier than the others) */
   --mantis-rock-rate: 5; /* radians a second its body rocks side to side while it stalks (the angle is chase sway in enemies.kdl) */
   --mantis-head-turn: 1.3; /* radians its head can turn on its neck to follow the jelly */
@@ -1248,6 +1251,9 @@
   --hostile-firefly: #e6ff00;    /* the firefly's lamp as it blinks, its lobbed glow, the Warning and the pool it leaves: hot acid yellow */
   --firefly-dim: #4e4018;        /* its lamp between flashes: a dull pale yellow, like the real one's lantern unlit */
   --firefly-blink-beats: 4;      /* beats from one lamp flash to the next (128 bpm: 4 beats = 1.875 s); a whole number */
+  --firefly-swoop-dip-beats: 1;  /* beats before a flash that it sinks (the J's down stroke) */
+  --firefly-swoop-rise-beats: 1.5;   /* beats after the flash starts that it climbs back, lamp lit (the J's up stroke) */
+  --firefly-swoop-depth: 0.8;    /* model units (1 = 3.6 cm): how far it sinks; 0 = no dip */
   --firefly-glow: 2.4;           /* how far past white its lamp burns at a flash (bloom lifts it) */
   --firefly-lob-size: 0.007;     /* m: the glowing blob it lobs (its core; the halo is about 9x) */
   --firefly-warning-opacity: 0.32;   /* the circle filling where a lob will land */
@@ -1360,6 +1366,7 @@
   --burrow-shell: #9a7448;       /* the papery shell it leaves beside it */
   --burrow-crack: #1a120c;       /* the cracks it leaves in the floor (trail, Warning, crater): harmless marks */
   --burrow-chunks: 22;           /* floor chunks thrown out by the burst (Low: half) */
+  --dig-out-climb: 0.5;          /* share of its digs-out beats the mound rises before it climbs out (4 beats: 2 up, 2 out) */
   --jelly-thrown-squash: 0.45;   /* the jelly squashed flat in the freeze when a burst throws it */
   --jelly-thrown-turns: 1;       /* somersaults while it tumbles (none under Reduce effects) */
   --camera-thrown-lag: 0.75;     /* how far behind the camera falls while the jelly tumbles (none under Reduce effects) */

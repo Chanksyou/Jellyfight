@@ -1196,6 +1196,7 @@ export class Run {
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
       if (e && pos.drop != null) this.enemies.startDrop(e, pos.drop);
+      if (e && hidden) for (const w of e.T.words) w.arrive?.(e);   // it digs out of the floor (the digs-out word), only where arriveFrom found open floor: the fallback spot may be a table top, where it walks in as ever
       if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);   // it notices you first (a first run's bugs don't wait)
     }
   }
@@ -1228,6 +1229,7 @@ export class Run {
       return null;
     }
     const out = new THREE.Vector3();
+    if (T.digsOut) return nav.spot(T.r, A.near, A.far, false, () => true, out) ? out : null;   // it digs out of open floor: in view is fine, you see the mound rise
     // a bug that climbs (its `wall` share) comes down a wall instead, in view: it starts partway up the wall beside a floor spot a walk off, and `startDescent` walks it down
     if (T.wallShare && nav.climb && this.t >= (this.wallAfter || 0) && Math.random() < T.wallShare) {
       const wall = {};

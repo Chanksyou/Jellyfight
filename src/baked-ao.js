@@ -79,6 +79,7 @@ export function setBakedAOTier(quality) {
 const AO_FRAGMENT = /* glsl */`
   uniform sampler3D aoVolume;
   uniform vec3 aoMin, aoInvSize;
+  uniform bool hasFinish;
   uniform float aoStrength, aoOpen, liteEnv, bakedShine, detailRough, iblBaked;
   uniform vec2 specAA;
   varying vec3 vAoPos, vAoNormal;
@@ -152,6 +153,7 @@ export const roomBlock = () => room;   // (null until a room material compiles; 
 
 function patch(shader) {
   const { detailSize, ...grain } = detailUniforms(this.userData.detail), R = roomShared(detailSize);   // (and this material's grain: surfaces.js)
+  shader.uniforms.hasFinish = { value: !!this.map?.userData.finish };
   Object.assign(shader.uniforms, R.rest, grain);   // the textures, and what the block doesn't hold
   this.uniformsGroups = [R.group];   // set here, not when marked: a copy (Low's plain one, a camera fade) compiles through this too
   shader.vertexShader = shader.vertexShader
@@ -176,6 +178,16 @@ function patch(shader) {
       vLightUv = lightUv;`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + R.block + R.fragment)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      float wear = 0.0;
+      #ifdef USE_MAP
+        // Opaque finishes share the colour fetch. Restore the camera's fade even on Low.
+        if (hasFinish) {
+          // Old cached RGB pictures read as 255. The finish bake stops at 252.
+          if (sampledDiffuseColor.a < 0.995) wear = (sampledDiffuseColor.a * 255.0 - 192.0) / 64.0;
+          diffuseColor.a = opacity;
+        }
+      #endif`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       float sDet = 1.0;
       #ifndef LAMBERT
@@ -184,7 +196,7 @@ function patch(shader) {
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       #ifdef STANDARD
         float lbRough = roughnessFactor;   // the material's own: whether a baked point skips the lamps (lampLoops) can't flip pixel by pixel with the grain or the edge AA below
-        roughnessFactor = clamp(roughnessFactor - (sDet - 1.0) * detailRough, 0.04, 1.0);
+        roughnessFactor = clamp(roughnessFactor + (wear - (sDet - 1.0)) * detailRough, 0.04, 1.0);
         {
           vec3 dndu = dFdx(vAoNormal), dndv = dFdy(vAoNormal);
           float specVar = specAA.x * (dot(dndu, dndu) + dot(dndv, dndv));

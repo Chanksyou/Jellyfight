@@ -2,6 +2,7 @@
 import { CONTENT } from '../content.js';
 import * as THREE from 'three';
 import { G, V, holdJelly, ok, setupFight, spawn, step, story, stub, tp } from './kit.js';
+import { juice } from '../juice.js';
 
 // The chase word's own output, stepped by hand with nothing in the way: seconds for a bug starting `from` m from a still jelly to get within 0.4 m of it, and the largest turn of its direction away from straight at the jelly.
 function closing(type, from = 2) {
@@ -414,7 +415,7 @@ story('enemies/wasp-sentries-nest-hit', {
 });
 
 story('words/perch', {
-  about: 'In act 3, a Dragonfly that has just thrown its three rotors beside the edge of a bed or desk flies to that edge, sits on it (within 12 cm of the top, wings flat) for about 1.5 s starting no attack, then takes off and flies on; a hit while it sits makes it take off at once. Where there is nothing near to land on it carries on without perching.',
+  about: 'In act 3, a Dragonfly that has just thrown its three rotors beside the edge of a bed or desk flies to that edge, sits on it (within 12 cm of the top, its feet on it, tail and wings up) for about 1.5 s starting no attack, then takes off and flies on; a hit while it sits makes it take off at once. Where there is nothing near to land on it carries on without perching.',
   act: 3,
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
@@ -451,5 +452,107 @@ story('words/perch', {
     const left = f.state === 'approach';
     enemies.kill(f, true);
     return ok(go && sat > 1.2 && sat < 2.1 && !attacked && flewOn && was === 'perch' && left && low < 0.12 && spots >= 5 && !air, { spots, air, go, sat: +sat.toFixed(2), attacked, flewOn, was, left, low });
+  },
+});
+
+
+// Dragonflies sent to perch on top edges low (the bed's rail, under 45 cm up) or high (a desk or shelf, over 60 cm up), as
+// words/perch sends one: its volley just over, the jelly 70 cm off, one edge after another till `n` have perched.
+// `watch(e, f)` is called every frame; returns how high each perch was
+function dragonflyPerch(high, watch = () => {}, n = 1) {
+  const ups = [];
+  const { enemies, run } = G(), C = enemies.nav.climb, L = enemies.nav.levels[0], out = V(0, 0, 0);
+  holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {});
+  for (const T of C.tops) for (let k = 0; k < T.n; k += 23) {
+    const h = T.floor[k];
+    if (Number.isNaN(h)) continue;
+    const up = h - (Number.isNaN(T.base.floor[k]) ? L.y : T.base.floor[k]);
+    if (high ? up < 0.6 : up > 0.45) continue;
+    if (!(Number.isNaN(T.floor[k - 1]) || Number.isNaN(T.floor[k + 1]) || Number.isNaN(T.floor[k - T.nx]) || Number.isNaN(T.floor[k + T.nx]))) continue;
+    const x = T.x0 + (k % T.nx + 0.5) * 0.05, z = T.z0 + (((k / T.nx) | 0) + 0.5) * 0.05;
+    tp(x + 0.5, h - 0.2, z, 0); holdJelly(); step(8);
+    if (!C.perchSpot(x, h + 0.12, z, 0.25, out) || run.world.cast(V(x, h + 0.12, z), V(0, 1, 0), 0.2)) continue;
+    const at = V(out.x, out.y + 0.12, out.z);
+    tp(at.x + 0.7, at.y - 0.05, at.z, 0); holdJelly(); step(10);
+    const e = spawn('dragonfly', at, { hp: 1e7 }); e.noticeT = 0; e.state = 'whirl-rest'; e.whirlT = 0.3; e.whirlVol = 0; e.flyHeld = true; e.whirlCd = 9;
+    let sat = false;
+    step(60 * 5, (f) => { watch(e, f); if (e.state === 'perch') sat = true; return sat && e.state === 'approach' && e.perchT <= 0 && f > 0 && watch.done?.(e); });
+    enemies.kill(e, true);
+    if (sat && ups.push(+up.toFixed(2)) >= n) return ups;
+  }
+  return ups;
+}
+
+// How a perched Dragonfly's model meets the top under it (mm): how near its legs come to the top under them (gap: its
+// claws on it, 0), and how far any part but its wings sinks under the top over or under it (sunk: 0 when nothing does)
+function perchContact(e) {
+  const W = G().run.world, p = V(0, 0, 0);
+  e.root.updateMatrixWorld(true);
+  let gap = Infinity, sunk = 0;
+  e.mesh.traverse((o) => {
+    if (!o.isMesh || o.parent?.name === 'wing') return;
+    const b = o.geometry.attributes.position, legs = o.name === 'legs';
+    for (let i = 0; i < b.count; i += legs ? 1 : 5) {
+      p.fromBufferAttribute(b, i).applyMatrix4(o.matrixWorld);
+      const h = W.cast(V(p.x, p.y + 0.08, p.z), V(0, -1, 0), 0.2);
+      if (!h) continue;
+      sunk = Math.max(sunk, h.point.y - p.y);
+      if (legs) gap = Math.min(gap, p.y - h.point.y);
+    }
+  });
+  return { gap: gap < Infinity ? +(gap * 1000).toFixed(1) : null, sunk: +(sunk * 1000).toFixed(1) };
+}
+
+story('enemies/dragonfly-perch-sits-on-surface', {
+  about: 'Dragonflies perched on three low top edges (the bed\'s rail, under 45 cm up, one beside the higher mattress) and two high ones (a desk or shelf, over 60 cm up) stand on them: once settled, each one\'s legs come within 2 mm of the top under them (its claws on it), and no part of it but its wings is more than 1 mm into the top under it (its raised tail clears the mattress behind the rail). Its middle, where it is hit, is where it always was: just clear of the top.',
+  act: 3,
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const out = {};
+    for (const [high, n] of [[false, 3], [true, 2]]) {
+      const seen = new Map();
+      const watch = (e) => { if (e.state === 'perch' && e.perchT < 0.4 && !seen.has(e)) seen.set(e, { ...perchContact(e), mid: +((e.pos.y - e.perchAt.y) * 1000).toFixed(1) }); };
+      watch.done = (e) => seen.has(e);
+      const ups = dragonflyPerch(high, watch, n);
+      out[high ? 'high' : 'low'] = [...seen.values()].map((m, i) => ({ up: ups[i], ...m }));
+    }
+    const good = (r) => r.gap !== null && r.gap >= -1 && r.gap <= 2 && r.sunk <= 1 && Math.abs(r.mid) < 3;
+    return ok(out.low.length === 3 && out.high.length === 2 && [...out.low, ...out.high].every(good), out);
+  },
+});
+
+story('enemies/dragonfly-perch-tail-up', {
+  about: 'A perched Dragonfly lifts its tail up over its back (over 0.9 radians) and holds its wings up (every one over 0.3 radians up off flat), easing into and out of it (its tail never moving more than 0.35 radians in a frame once its volley\'s recoil is over) and still; a second after it takes off it is back in its flying pose: tail down, legs tucked, body over its middle. With Reduce effects it takes the pose at once.',
+  act: 3,
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const pose = (e) => {
+      const o = { wings: [] };
+      e.mesh.traverse((x) => { if (x.name === 'tail') o.tail = x.rotation.x; else if (x.name === 'wing') o.wings.push(Math.sign(x.position.x) * x.rotation.z); else if (x.name === 'legs') { o.legs = x.rotation.x; o.body = x.parent.position.y; } });
+      return o;
+    };
+    const run = (calm) => {
+      const was = juice.calm; juice.calm = calm;
+      let last = null, jump = 0, sat = null, first = null, n = 0, offAt = -1, after = null;
+      const watch = (e, f) => {
+        const p = pose(e);
+        if (last && e.state !== 'whirl-rest' && Math.abs(p.tail - last.tail) > jump) jump = Math.abs(p.tail - last.tail);   // (its volley's own recoil aside)
+        last = p;
+        if (e.state === 'perch' && ++n === 2) first = p;   // (a bug off screen is posed every other frame)
+        if (e.state === 'perch' && e.perchT < 0.3) sat = p;
+        if (sat && e.state !== 'perch' && offAt < 0) offAt = f;
+        if (offAt >= 0 && f - offAt === 60) after = p;
+      };
+      watch.done = () => !!after;
+      try { dragonflyPerch(false, watch); } finally { juice.calm = was; }
+      const r = (v) => +v.toFixed(2);
+      return {
+        sat: sat && { tail: r(sat.tail), wings: r(Math.min(...sat.wings)) }, first: first && r(first.tail), jump: r(jump),
+        after: after && { tail: r(after.tail), legs: r(after.legs), body: r(after.body) },
+      };
+    };
+    const eased = run(false), calm = run(true);
+    const good = eased.sat && eased.sat.tail > 0.9 && eased.sat.wings > 0.3 && eased.jump < 0.35 && eased.after && eased.after.tail < 0.3 && eased.after.legs < 0 && Math.abs(eased.after.body) < 0.15;
+    return ok(good && calm.first > 0.9 && calm.sat?.tail > 0.9, { eased, calm });
   },
 });

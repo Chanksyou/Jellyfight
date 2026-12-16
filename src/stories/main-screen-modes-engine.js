@@ -1432,7 +1432,11 @@ story('engine/floor-is-a-photo-texture', {
     });
     const m = floors.length && [].concat(G().APT.scene.getObjectByName(floors[0]).material)[0];
     const photo = !!m && /floor-laminate\.webp$/.test(m.map?.image?.src || '') && m.map.image.width === 1024;
-    return ok(floors.length >= 4 && other.length === 0 && photo && m.userData.detail === 'wood', { floors: floors.length, other, photo, detail: m?.userData.detail });
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (photo) ctx.drawImage(m.map.image, 0, 0, 32, 32);
+    const alpha = ctx.getImageData(0, 0, 32, 32).data.filter((_, i) => i % 4 === 3);
+    const finish = m?.map?.userData.finish && Math.min(...alpha) < 188 && Math.max(...alpha) > 196 && Math.max(...alpha) < 255;
+    return ok(floors.length >= 4 && other.length === 0 && photo && finish && m.userData.detail === 'wood', { floors: floors.length, other, photo, finish, detail: m?.userData.detail });
   },
 });
 story('engine/furniture-and-tile-are-photo-textures', {
@@ -1445,7 +1449,8 @@ story('engine/furniture-and-tile-are-photo-textures', {
       if (!o.isMesh) return;
       for (const m of [].concat(o.material)) {
         const k = m.userData.surface;
-        if (k in want) (got[k] ||= []).push(new RegExp(`${want[k]}\\.webp$`).test(m.map?.image?.src || '') && m.map.image.width === 512);
+        const finish = ['veneer-kitchen', 'counter', 'backsplash', 'tile-white'].includes(k);
+        if (k in want) (got[k] ||= []).push(!!m.map?.userData.finish === finish && new RegExp(`${want[k]}\\.webp$`).test(m.map?.image?.src || '') && m.map.image.width === 512);
       }
     });
     const missing = Object.keys(want).filter((k) => !got[k]?.length || got[k].some((v) => !v));
