@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1062 smooths the minimap's fading-Treasure mark into one slow, steady breathing glow: it no longer speeds up or ripples near the end, it just glows a little brighter.
+
 v1061 adds the browser's main language tag (e.g. en-US) to each visit row, so the run log shows which languages players' browsers use.
 
 v1060 makes four more Treasure bodies real, lit objects: the Rubber Duck has eyes, an orange bill and turns to look at you, the Snooze alarm clock has chrome bells and a dial with ticks and hands, Newton's Cradle's ball is polished steel, and the Glow Stick has a bright core and dark end caps.
