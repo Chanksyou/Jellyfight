@@ -1,6 +1,6 @@
 // One small row per page load (POST api/visits): how far a visit got before Play, and the first move after it.
 // It lives here, not in main.js, because main.js has not loaded yet during the wait this measures.
-// Times are ms since the page began opening. Numbers and a few words only: nothing typed, no location.
+// Times are ms since the page began opening. Numbers and a few words only (the browser's main language tag, e.g. en-US): nothing typed, no location.
 // It never throws, is never waited on and never delays loading.
 import { IS_TOUCH } from './touch.js';
 
@@ -44,7 +44,7 @@ export class Visit {
   body() {
     const last = window.JF_LOAD?.steps?.at?.(-1);
     return {
-      id: this.id, device: IS_TOUCH ? 'phone' : 'desktop', step: this.step, ...this.t, ...this.facts,
+      id: this.id, device: IS_TOUCH ? 'phone' : 'desktop', lang: String(navigator.language || '').slice(0, 12), step: this.step, ...this.t, ...this.facts,
       ...(last ? { last: String(last[0]).slice(0, 40), lastF: last[1] } : {}),
       upright: Math.round(this.upMs + (this.upAt ? performance.now() - this.upAt : 0)),
     };
