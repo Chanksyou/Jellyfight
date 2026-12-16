@@ -9,6 +9,8 @@ import { bus, PLAYER } from '../events.js';
 import { G, fresh, give, near, offs, ok, spawn, spy, story, stub, tp, V } from './kit.js';
 import { TREASURES, xpToNext } from '../stats.js';
 import { CONTENT } from '../content.js';
+import { CONFIG } from '../config.js';
+import { buildCharacter, normalizeLook, drawnBigger } from '../character.js';
 const CONTENT_NAME = (id) => CONTENT.enemies[id]?.name || id;
 
 export const FPS = 30, STEPS = 2;   // filmed at 30 frames a second, the game stepped at 1/60 like every story
@@ -125,7 +127,25 @@ clip('vacuum-charge', VACUUM);
 // --- the trailer's scenes (docs/agents/where-things-live.md, "The trailer"): real play filmed 16:9 with `--wide --no-music`,
 // cut to bars of 128 BPM (1.875 s) by tools/trailer.mjs. Not loops, no HUD unless a scene asks, the jelly takes no hit.
 export const BAR = 1.875;
-export const trailer = (name, c) => clip(name, { loop: false, music: false, ...c });
+// `look`: the jelly in a player's own customised look for this film (character.js OPTIONS), put back after the story
+export const trailer = (name, c) => clip(name, { loop: false, music: false, ...c, ...(c.look && { setup() { c.setup.call(this); dress(c.look); } }) });
+export function dress(look) {
+  const { player } = G(), was = player.avatar.look, put = (l) => player.setAvatar(drawnBigger(buildCharacter(normalizeLook(l), CONFIG.player.height)));
+  put({ ...was, ...look }); offs.push(() => put(was));
+}
+// looks players make, one per film so no two shots in a row share one
+export const LOOKS = [
+  { body: 'lion', color: '#ff5a4e', accent: '#ffd23a', top: 'crown', eyes: 'shades', pattern: 'stars', finish: 'neon' },
+  { body: 'moon', color: '#b77bff', accent: '#4fb3ff', top: 'witch', eyes: 'stars', pattern: 'galaxy', finish: 'opal' },
+  { body: 'crystal', color: '#37c6a8', accent: '#f4efe6', top: 'halo', eyes: 'big', pattern: 'glass', finish: 'glass' },
+  { body: 'egg', color: '#ffa23a', accent: '#ff6fb5', top: 'chef', eyes: 'googly', pattern: 'spots', finish: 'gummy' },
+  { body: 'nettle', color: '#ff6fb5', accent: '#ffd23a', top: 'partyhat', eyes: 'hearts', pattern: 'hearts', finish: 'pearl' },
+  { body: 'gem', color: '#4fb3ff', accent: '#8ee07a', top: 'propeller', eyes: 'pixelshades', pattern: 'zigzag', finish: 'frost' },
+  { body: 'box', color: '#8ee07a', accent: '#2a2a33', top: 'cowboy', eyes: 'angry', pattern: 'tabby', finish: 'gilded' },
+  { body: 'lantern', color: '#ffd23a', accent: '#ff5a4e', top: 'horns', eyes: 'cyclops', pattern: 'lava', finish: 'obsidian' },
+];
+let dressed = 0;
+const nextLook = () => LOOKS[dressed++ % LOOKS.length];
 // a camera behind the jelly's way of travel, low and close (inside CONFIG.camera's range), eased by steer()
 export const behind = (pitch, distance) => ({ pitch, distance });
 // waypoints as a player's swim: head for the next one (keys), camera turning toward the heading no faster than a drag; true when the last is reached
@@ -139,6 +159,7 @@ export function swim(pts, dt, { turn = 2.2, jump = 0, reach = 0.12 } = {}) {
 }
 
 trailer('living-room-swim', {
+  look: nextLook(),
   about: 'Trailer: the jelly swims out from under the couch and across the living room floor, the camera low and far behind it, the furniture towering (3.75 s, two bars).',
   secs: 2 * BAR,
   camera: () => behind(0.5, 0.9),
@@ -198,16 +219,18 @@ function circle(c, dt, centre, r, { turn = 1.6, step = 0.5 } = {}) {
 const kills = (c) => { c.kills = 0; offs.push(bus.on('enemy_killed', () => { c.kills++; })); };
 
 trailer('first-fight', {
+  look: nextLook(),
   about: 'Trailer: the first fight. Cockroaches and Ants come in round the jelly, its bubbles pop them and XP flies in; the HUD stays (5.6 s).',
   secs: 3 * BAR, hud: true,
   camera: () => behind(0.55, 0.75),
-  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); give('lemon', 'lemon', 'chili'); Object.assign(this, { sent: 0, t: 0 }); kills(this); },
+  setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0); give('lemon', 'lemon', 'chili'); Object.assign(this, { sent: 0, t: 0, yaw0: undefined }); kills(this); },
   ready() { return true; },
-  pilot(dt) { this.t += dt; crowd(this, ['roach', 'roach', 'ants'], 6); circle(this, dt, [3.2, 3.0], 0.28); },
+  pilot(dt) { this.t += dt; crowd(this, ['roach', 'roach', 'ants'], 6); circle(this, dt, [3.2, 3.0], 0.28); moves(this, this.t, 3 * BAR, 'sweep'); },
   check() { return ok(this.kills >= 2, { kills: this.kills }); },
 });
 
 trailer('vent-treasure', {
+  look: nextLook(),
   about: 'Trailer: the jelly steps on the vent by the coffee table, rides it up, and walks to a Treasure chest on the table top; the pick opens (7.5 s).',
   secs: 4 * BAR,
   camera: () => behind(0.6, 0.8),
@@ -227,6 +250,7 @@ trailer('vent-treasure', {
 });
 
 trailer('slot-spin', {
+  look: nextLook(),
   about: 'Trailer: a Treasure chest\'s reward spin lands three Commons and one of them rolls on to a Rare, and the pick is taken; the HUD stays (1.9 s).',
   secs: BAR, hud: true,
   camera: () => behind(0.6, 0.8),
@@ -242,18 +266,19 @@ trailer('slot-spin', {
 });
 
 trailer('stacked-wave', {
+  look: nextLook(),
   about: 'Trailer: Normal Jelly with stacked Attack upgrades and Treasures clears a wave of 20 and levels up; the HUD stays (5.6 s).',
   secs: 3 * BAR, hud: true,
   camera: () => behind(0.55, 0.85),
   setup() {
     fresh({ elites: false, levels: true }); tp(3.2, 0.05, 3.0, 0);
     G().run.upgrades.push('popcorn', 'bigBubble'); give('rollerSkate', 'guitarPick', 'trophy', 'bubbleWand', 'lemon', 'lemon', 'chili');
-    Object.assign(this, { sent: 0, t: 0, lv: false, level: G().run.level }); kills(this);
+    Object.assign(this, { sent: 0, t: 0, yaw0: undefined, lv: false, level: G().run.level }); kills(this);
   },
   ready() { return true; },
   pilot(dt) {
     const { run } = G(); this.t += dt;
-    crowd(this, ['roach', 'ants', 'roach'], 20, 10); circle(this, dt, [3.2, 3.0], 0.3);
+    crowd(this, ['roach', 'ants', 'roach'], 20, 10); circle(this, dt, [3.2, 3.0], 0.3); moves(this, this.t, 3 * BAR, 'crane');
     if (!this.lv && this.kills >= 12) { this.lv = true; run.gainXp(Math.max(1, Math.ceil(xpToNext(run.level) - run.xp))); }
   },
   check() { return ok(this.kills >= 12 && G().run.level > this.level, { kills: this.kills, level: G().run.level, was: this.level }); },
@@ -275,6 +300,22 @@ for (const type of ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'pr
   });
 }
 
+// Camera moves a player makes with the mouse and wheel, inside CONFIG.camera's range: `spin` rad/s round the jelly,
+// pitch and distance eased from the first to the second value over the filmed seconds
+export const MOVES = {
+  sweep: { spin: 0.9, pitch: [0.5, 0.5], dist: [0.88, 0.5] },    // a low orbit that pushes in
+  crane: { spin: 0.35, pitch: [1.15, 0.55], dist: [0.9, 0.6] },  // from high above down to the jelly's level
+  whip: { spin: -1.4, pitch: [0.62, 0.47], dist: [0.62, 0.45] },  // a fast turn round it, close
+  pull: { spin: 0.5, pitch: [0.5, 0.85], dist: [0.4, 0.9] },     // close on the jelly, pulling out to show the crowd
+};
+// put the camera where `move` has it `t` s into a `secs` s film (after the pilot's steer, which only nudges the yaw)
+export function moves(c, t, secs, move) {
+  const { tpc } = G(), m = MOVES[move], k = Math.min(1, t / secs), e = k * k * (3 - 2 * k);
+  c.yaw0 ??= tpc.yaw;
+  tpc.yaw = c.yaw0 + m.spin * t;
+  tpc.pitch = m.pitch[0] + (m.pitch[1] - m.pitch[0]) * e;
+  tpc.distance = m.dist[0] + (m.dist[1] - m.dist[0]) * e;
+}
 // A run's worth of Treasures you can see working (orbiting lights, chords, bombs, marbles, the glow stick…), given through the
 // game's own Treasure list, and two Attack upgrades: what a jelly late in a good run has
 export function loadout() {
@@ -286,25 +327,30 @@ export function loadout() {
 const ACT_BUGS = { 1: ['roach', 'ants', 'mosquito', 'lanternfly'], 2: ['housefly', 'spider', 'millipede', 'ladybug'], 3: ['dragonfly', 'mantis', 'beetle'], 4: ['firefly', 'butterfly', 'cicada'] };
 // a fight in act `act`: `n` of `kinds` come out round the jelly, a few at a time, and go for it with their real attacks; the
 // jelly, loaded with Treasures, kites round and fights back; filmed once they're in (after `wait` s)
-function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera = behind(0.5, 0.65), per = 3, r = 0.25 }) {
+function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera = behind(0.5, 0.65), per = 3, r = 0.25, move = null }) {
   trailer(name, {
-    about, act, secs, camera: () => camera,
+    about, act, secs, camera: () => camera, look: nextLook(),
     setup() {
       fresh({ elites: false }); const s = G().run.stage.start; tp(s[0], (s[1] || 0) + 0.05, s[2], 0); loadout();
-      Object.assign(this, { sent: 0, t: 0, n: 0, c: [s[0], s[2]], a: undefined }); this.hits = 0; kills(this);
+      Object.assign(this, { sent: 0, t: 0, n: 0, ft: 0, yaw0: undefined, c: [s[0], s[2]], a: undefined }); this.hits = 0; kills(this);
       offs.push(bus.on('enemy_hit', (d) => { if (G().enemies.list.some((e) => e.id === d.targetId && kinds.includes(e.type))) this.hits++; }));
     },
     piloting() { return true; },
     ready() { return ++this.n > wait * 60; },
-    pilot(dt) { this.t += dt; crowd(this, kinds, n, per); circle(this, dt, this.c, r); },
+    pilot(dt) {
+      this.t += dt; crowd(this, kinds, n, per); circle(this, dt, this.c, r);
+      if (move && this.n > wait * 60) { moves(this, this.ft, secs, move); this.ft += dt; }   // (filming)
+    },
     check() { return ok(this.hits >= 3, { hits: this.hits, kills: this.kills }); },
   });
 }
 // act 2's hall is narrow: a tighter circle and a higher, closer camera so the walls and the plant stand don't fill the view
 const ROOM = { 2: { camera: behind(0.8, 0.6), r: 0.15 } };
+const MOVE_OF = Object.keys(MOVES), HORDE_MOVE = { 1: 'sweep', 2: 'crane', 3: 'whip', 4: 'pull' };
+let nth = 0;
 for (const [act, kinds] of Object.entries(ACT_BUGS)) {
-  brawl(`horde-act${act}`, { act: +act, kinds, n: 16, per: 4, secs: 3 * BAR, wait: 1.6, camera: behind(0.6, 0.85), r: 0.3, ...ROOM[act],
+  brawl(`horde-act${act}`, { act: +act, kinds, n: 16, per: 4, secs: 3 * BAR, wait: 1.6, camera: behind(0.6, 0.85), r: 0.3, ...ROOM[act], move: HORDE_MOVE[act],
     about: `Trailer: a horde of act ${act}'s bugs (${kinds.map(CONTENT_NAME).join(', ')}) round a jelly loaded with Treasures; it kites and clears them (5.6 s).` });
   for (const kind of kinds) if (kind !== 'roach' && kind !== 'ants')
-    brawl(`bug-${kind}`, { act: +act, kinds: [kind], n: 5, ...ROOM[act], about: `Trailer: five ${CONTENT_NAME(kind)}s come at a jelly loaded with Treasures in act ${act}, with their real attacks, and it fights back (3.75 s).` });
+    brawl(`bug-${kind}`, { act: +act, kinds: [kind], n: 5, ...ROOM[act], move: MOVE_OF[nth++ % 4], about: `Trailer: five ${CONTENT_NAME(kind)}s come at a jelly loaded with Treasures in act ${act}, with their real attacks, and it fights back (3.75 s).` });
 }
