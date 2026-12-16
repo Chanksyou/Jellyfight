@@ -52,7 +52,7 @@
      "bar": 5,
      "bars": 2,
      "scene": "horde-act1",
-     "text": "121 Treasures",
+     "text": "Level up",
      "flashIn": true
     },
     {
@@ -65,7 +65,7 @@
      "bar": 8,
      "bars": 2,
      "scene": "lightning-storm",
-     "text": "Multiple jelly types",
+     "text": "Get stronger",
      "punch": true
     },
     {
@@ -75,7 +75,7 @@
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back",
+       "t": "Collect Treasures",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -91,7 +91,7 @@
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back",
+       "t": "Collect Treasures",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -107,7 +107,7 @@
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back",
+       "t": "Collect Treasures",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -123,7 +123,7 @@
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back",
+       "t": "Collect Treasures",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -168,7 +168,8 @@
      "bars": 1,
      "scene": "horde-act3",
      "in": 1.40625,
-     "punch": true
+     "punch": true,
+     "text": "Become overpowered"
     },
     {
      "bar": 17,
