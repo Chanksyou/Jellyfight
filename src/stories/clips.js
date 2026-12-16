@@ -8,6 +8,8 @@
 import { bus, PLAYER } from '../events.js';
 import { G, fresh, give, near, offs, ok, spawn, spy, story, stub, tp, V } from './kit.js';
 import { TREASURES, xpToNext } from '../stats.js';
+import { CONTENT } from '../content.js';
+const CONTENT_NAME = (id) => CONTENT.enemies[id]?.name || id;
 
 export const FPS = 30, STEPS = 2;   // filmed at 30 frames a second, the game stepped at 1/60 like every story
 export const CLIPS = {};
@@ -271,4 +273,38 @@ for (const type of ['fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'pr
     pilot() { G().input.keys = new Set([Math.floor(G().run.t * 2) % 2 ? 'KeyA' : 'KeyD']); },   // a slow sway, about the same spot
     check() { const dead = this.bugs.filter((e) => e.hp <= 0 || e.dead).length, hit = this.bugs.filter((e) => e.hp < e.maxHp || e.dead).length; return ok(dead >= 1 && hit >= (type === 'poison' ? 1 : 2), { dead, hit }); },   // (some types hurt over time: one dead, two touched (the Poison shot is one bug at a time))
   });
+}
+
+// A run's worth of Treasures you can see working (orbiting lights, chords, bombs, marbles, the glow stick…), given through the
+// game's own Treasure list, and two Attack upgrades: what a jelly late in a good run has
+export function loadout() {
+  const { run } = G();
+  run.upgrades.push('popcorn', 'doubleBubble');
+  give('fairyLights', 'glowStick', 'guitarPick', 'bathBomb', 'marble', 'legoBrick', 'remote', 'iceCube', 'trophy', 'magnifier', 'rollerSkate', 'lemon', 'lemon', 'chili', 'bubbleWand', 'thumbtack');
+}
+// the bugs of each act, as content/waves.kdl sends them
+const ACT_BUGS = { 1: ['roach', 'ants', 'mosquito', 'lanternfly'], 2: ['housefly', 'spider', 'millipede', 'ladybug'], 3: ['dragonfly', 'mantis', 'beetle'], 4: ['firefly', 'butterfly', 'cicada'] };
+// a fight in act `act`: `n` of `kinds` come out round the jelly, a few at a time, and go for it with their real attacks; the
+// jelly, loaded with Treasures, kites round and fights back; filmed once they're in (after `wait` s)
+function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera = behind(0.5, 0.65), per = 3, r = 0.25 }) {
+  trailer(name, {
+    about, act, secs, camera: () => camera,
+    setup() {
+      fresh({ elites: false }); const s = G().run.stage.start; tp(s[0], (s[1] || 0) + 0.05, s[2], 0); loadout();
+      Object.assign(this, { sent: 0, t: 0, n: 0, c: [s[0], s[2]], a: undefined }); this.hits = 0; kills(this);
+      offs.push(bus.on('enemy_hit', (d) => { if (G().enemies.list.some((e) => e.id === d.targetId && kinds.includes(e.type))) this.hits++; }));
+    },
+    piloting() { return true; },
+    ready() { return ++this.n > wait * 60; },
+    pilot(dt) { this.t += dt; crowd(this, kinds, n, per); circle(this, dt, this.c, r); },
+    check() { return ok(this.hits >= 3, { hits: this.hits, kills: this.kills }); },
+  });
+}
+// act 2's hall is narrow: a tighter circle and a higher, closer camera so the walls and the plant stand don't fill the view
+const ROOM = { 2: { camera: behind(0.8, 0.6), r: 0.15 } };
+for (const [act, kinds] of Object.entries(ACT_BUGS)) {
+  brawl(`horde-act${act}`, { act: +act, kinds, n: 16, per: 4, secs: 3 * BAR, wait: 1.6, camera: behind(0.6, 0.85), r: 0.3, ...ROOM[act],
+    about: `Trailer: a horde of act ${act}'s bugs (${kinds.map(CONTENT_NAME).join(', ')}) round a jelly loaded with Treasures; it kites and clears them (5.6 s).` });
+  for (const kind of kinds) if (kind !== 'roach' && kind !== 'ants')
+    brawl(`bug-${kind}`, { act: +act, kinds: [kind], n: 5, ...ROOM[act], about: `Trailer: five ${CONTENT_NAME(kind)}s come at a jelly loaded with Treasures in act ${act}, with their real attacks, and it fights back (3.75 s).` });
 }
