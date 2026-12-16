@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1069 the Dragonfly now perches like one: its legs reach down so its claws stand on the edge it lands on (they floated 2 to 3 cm over it, and on the bed's rail they hung off the edge while its tail lay in the mattress), and while it sits its tail lifts up over its back and its wings stay held up, easing in and out.
+
 v1068 gives the apartment floor varied boards, fine scuffs and beveled seams. Kitchen wood, glazed tile and stone catch the light differently across their surfaces on Medium and High.
 
 v1067 adds a ?soon=1 test switch for a faster first load: the loading screen builds only what the title shows, the rest is built behind the title and menus, and a run starts once it is done (shows "Getting ready…" if Play comes first). Off for players.
