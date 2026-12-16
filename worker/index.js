@@ -724,30 +724,44 @@ async function postSummaries(b, request, env) {
   return json({ saved: true });
 }
 
+// A portal build (tools/portal.mjs: the game on itch.io, CrazyGames…) calls these from another site. Any page may use
+// them, never with cookies (no allow-credentials): they hold nothing a page from anywhere couldn't already post. The
+// cloud save (its cookie, jr_cloud) and the dev unlock stay same-origin only: no CORS headers, so another site can't read them.
+const OPEN = ['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/visits', '/api/errors'];
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!['/api/scores', '/api/name', '/api/achievements', '/api/feedback', '/api/runs', '/api/perf', '/api/visits', '/api/errors', '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
-    try {
-      await setUp(env.DB);
-      if (url.pathname === '/api/cloud') return request.method === 'POST' ? await cloud(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/dev') return request.method === 'POST' ? await devUnlock(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/name') return request.method === 'POST' ? await rename(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/perf') return request.method === 'POST' ? await postPerf(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/visits') return request.method === 'POST' ? await postVisit(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/errors') return request.method === 'POST' ? await postError(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/runs') return request.method === 'POST' ? await postRun(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/feedback') return request.method === 'POST' ? await postFeedback(request, env) : json({ error: 'method' }, 405);
-      if (url.pathname === '/api/achievements') {
-        if (request.method === 'GET') return json(await achievementTop(env.DB, url.searchParams.get('me')));
-        if (request.method === 'POST') return await postAchievements(request, env);
-        return json({ error: 'method' }, 405);
-      }
-      if (request.method === 'GET') return json(await top(env.DB, url.searchParams.get('me'), tabOf(url.searchParams.get('tab')), seasonOf(url.searchParams.get('season')), SEASON));
-      if (request.method === 'POST') return await post(request, env);
-      return json({ error: 'method' }, 405);
-    } catch (e) {
-      return json({ error: 'unavailable' }, 503);
-    }
+    if (!OPEN.includes(url.pathname)) return route(request, env, url);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });   // the preflight for a JSON post
+    const res = await route(request, env, url);
+    res.headers.set('access-control-allow-origin', '*');
+    return res;
   },
 };
+
+async function route(request, env, url) {
+  if (![...OPEN, '/api/dev', '/api/cloud'].includes(url.pathname)) return env.ASSETS.fetch(request);
+  try {
+    await setUp(env.DB);
+    if (url.pathname === '/api/cloud') return request.method === 'POST' ? await cloud(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/dev') return request.method === 'POST' ? await devUnlock(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/name') return request.method === 'POST' ? await rename(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/perf') return request.method === 'POST' ? await postPerf(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/visits') return request.method === 'POST' ? await postVisit(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/errors') return request.method === 'POST' ? await postError(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/runs') return request.method === 'POST' ? await postRun(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/feedback') return request.method === 'POST' ? await postFeedback(request, env) : json({ error: 'method' }, 405);
+    if (url.pathname === '/api/achievements') {
+      if (request.method === 'GET') return json(await achievementTop(env.DB, url.searchParams.get('me')));
+      if (request.method === 'POST') return await postAchievements(request, env);
+      return json({ error: 'method' }, 405);
+    }
+    if (request.method === 'GET') return json(await top(env.DB, url.searchParams.get('me'), tabOf(url.searchParams.get('tab')), seasonOf(url.searchParams.get('season')), SEASON));
+    if (request.method === 'POST') return await post(request, env);
+    return json({ error: 'method' }, 405);
+  } catch (e) {
+    return json({ error: 'unavailable' }, 503);
+  }
+}

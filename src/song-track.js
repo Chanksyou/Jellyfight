@@ -20,6 +20,9 @@
 // start on a downbeat, so `offset` is 0 and the whole file is `bars` bars; the act's synthesized song (its stage's
 // `music`) plays while the file loads or if it can't. `volume`: its level under the effects (the files sit at -16 LUFS).
 import { LOOK } from './look.js';
+import { PORTAL } from './portal.js';
+
+export const ENCORE_SONG = './assets/audio/encore-around-the-world.mp3', ENCORE_STAND_IN = './assets/audio/encore-stand-in.mp3';
 
 export const TRACKS = {
   act1: { url: './assets/audio/act1-deep-house.mp3', bpm: 112, offset: 0, bars: 20, quiet: [], kit: 'kit112', muffles: true, volume: 0.6, root: null },       // root: ear-check needed
@@ -31,11 +34,12 @@ export const TRACKS = {
   'boss-vacuum': { url: './assets/audio/boss-vacuum.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
   'boss-clog': { url: './assets/audio/boss-clog.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
   'boss-shark': { url: './assets/audio/boss-shark.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
-  encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 }, volume: 0.45 },
+  encore: { url: ENCORE_SONG, bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 }, volume: 0.45 },
 };
 
-export const ENCORE_SONG = './assets/audio/encore-around-the-world.mp3', ENCORE_STAND_IN = './assets/audio/encore-stand-in.mp3';
-export const streamerSafe = (on) => { TRACKS.encore.url = on ? ENCORE_STAND_IN : ENCORE_SONG; };
+// (a portal build holds it on: its zip has no Westend edit)
+export const streamerSafe = (on) => { TRACKS.encore.url = on || PORTAL?.safeMusic ? ENCORE_STAND_IN : ENCORE_SONG; };
+streamerSafe(false);
 
 // A bed (an act's, or a Boss's loop) is a recording the act's synthesized song gives way to: it has a `kit` key (the drums on its beat, or null for none)
 export const isBed = (T) => !!T && 'kit' in T;

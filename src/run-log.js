@@ -1,3 +1,4 @@
+import { api } from './portal.js';
 // Compact act summaries only. Retry timers run only while an upload is pending.
 const PREFIX = 'jellyrun.log:';
 const MAX_PENDING = 32, MAX_AGE = 7 * 86400000, MAX_BYTES = 48000;
@@ -74,7 +75,7 @@ export class RunLog {
     if (!entries.length) return;
     if (!leaving) this.busy = true;
     try {
-      const response = await fetch('api/runs', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+      const response = await fetch(api('api/runs'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id: this.id, rows: entries.map(([, row]) => row) }), signal: AbortSignal.timeout(15000) });
       const data = await response.json();
       if (!response.ok || !data.saved) throw new Error('Run log unavailable');

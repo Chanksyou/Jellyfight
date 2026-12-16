@@ -11,8 +11,9 @@ export const BEST_KEY = 'jellyrun.best';   // also read by first-run.js: a saved
 import { RunLog } from './run-log.js';
 import { art, icon } from './icons.js';
 import { MAX_SCORE, DEPTH_MAX_BONUS } from './score.js';   // the most a run can score (a Deep End run: times the most its bonus pays)
+import { api } from './portal.js';
 const PLAYER_KEY = 'jellyrun.player';
-const API = 'api/scores';  // relative: works wherever the game is served from
+const API = api('api/scores');  // relative on jellyrun.org; jellyrun.org's from a portal build (portal.js)
 const PENDING_WAIT = 4000;  // ms between tries while the run log's last act is still on its way
 
 // a jelly type's name for the Champions list: "???" while the player has not unlocked it (types: [{ id, name, locked }])
@@ -185,7 +186,7 @@ export class Leaderboard {
     await this.ready;
     if (!this.web) return { renamed: false, why: 'offline' };
     try {
-      const response = await fetch('api/name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: this.id, name }) });
+      const response = await fetch(api('api/name'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: this.id, name }) });
       const result = await response.json();
       if (result.renamed) {
         if (this.mine) this.mine.name = result.name;
@@ -206,7 +207,7 @@ export class Leaderboard {
     await this.ready;
     if (!this.web) return { sent: false, why: 'offline' };
     try {
-      const r = await fetch('api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...note, id: this.id }) });
+      const r = await fetch(api('api/feedback'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...note, id: this.id }) });
       const d = await r.json().catch(() => ({}));
       return d.sent ? { sent: true } : { sent: false, why: d.why === 'slow' ? 'slow' : 'error' };
     } catch { return { sent: false, why: 'error' }; }
@@ -223,7 +224,7 @@ export class Leaderboard {
     // The artifact's database only has the score board; the shared achievement board is on the game's own site.
     if (this.db || !this.id) return { error: 'offline' };
     try {
-      const r = await fetch(entry ? 'api/achievements' : `api/achievements?me=${encodeURIComponent(this.id)}`, entry
+      const r = await fetch(api(entry ? 'api/achievements' : `api/achievements?me=${encodeURIComponent(this.id)}`), entry
         ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...entry, id: this.id }) }
         : { cache: 'no-store' });
       const data = await r.json();

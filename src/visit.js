@@ -3,6 +3,7 @@
 // Times are ms since the page began opening. Numbers and a few words only: nothing typed, no location.
 // It never throws, is never waited on and never delays loading.
 import { IS_TOUCH } from './touch.js';
+import { api } from './portal.js';
 
 const STEPS = { ready: 1, play: 2, move: 3 };   // 0 is the page opening; the Worker's row only moves forward
 const MAX_POSTS = 12;                           // a page flipping between hidden and shown must not flood
@@ -60,7 +61,7 @@ export class Visit {
 const defaultPost = (body) => {
   if (['story', 'stories', 'bench', 'arena'].some((k) => new URLSearchParams(location.search).has(k))) return;
   try { if (sessionStorage.getItem('jellyrun.dev')) return; } catch {}   // a dev tab (run.js DEV_KEY) is not a player
-  fetch('api/visits', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  fetch(api('api/visits'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
 };
 
 export const visit = new Visit();

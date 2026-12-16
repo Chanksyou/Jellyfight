@@ -40,6 +40,7 @@ import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
 import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed, streamerSafe } from './song-track.js';
+import { PORTAL } from './portal.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard } from './leaderboard.js';
@@ -1288,7 +1289,8 @@ settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('
   + `<div class="set-easy">${segRow('Easy mode', 'data-easy', [['off', 'Off'], ['on', 'On']])}<p class="ui-text">From your next run: you do 2x damage, take 50% less and earn 50% fewer Pearls. No leaderboard score.</p></div>`;
 function syncSettings() {
   settingsGrid.querySelector('[data-silent]').closest('.set-row').hidden = !silentAsks();
-  const now = { sound: soundLevel, silent: silentOn ? 'on' : 'off', music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off', safe: safeMusic ? 'on' : 'off' };
+  settingsGrid.querySelector('.set-safe').hidden = !!PORTAL?.safeMusic;   // (a portal build has only the stand-in)
+  const now = { sound: soundLevel, silent: silentOn ? 'on' : 'off', music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off', safe: safeMusic || PORTAL?.safeMusic ? 'on' : 'off' };
   for (const b of settingsGrid.querySelectorAll('button')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', String(now[k] === v)); }
 }
 syncSettings();

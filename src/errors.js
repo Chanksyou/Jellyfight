@@ -3,6 +3,7 @@
 // panel with the code is for dev mode (the dev tools unlocked, #debug or the pause menu's debug readout). When the game
 // can't go on (loading failed, the frame loop is dead) `fatal` shows a calm card with Reload and "Show details".
 import { visit } from './visit.js';
+import { api } from './portal.js';
 
 const seen = new Set();
 let panel = null;
@@ -35,7 +36,7 @@ function show(msg) {
 const sent = hook.sent = new Set();
 const post = (body) => {
   if (hook.post) return hook.post(body);
-  try { fetch('api/errors', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {}); } catch {}
+  try { fetch(api('api/errors'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {}); } catch {}
 };
 // where the page was: loading, the menu, or a run (the game objects are on window)
 const phase = () => (!window.JF_LOAD?.settled ? 'loading' : window.run?.logStarted ? 'run' : 'menu');

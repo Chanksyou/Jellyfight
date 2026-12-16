@@ -20,6 +20,7 @@ import { experimentQuery, experimentWords } from './experiments.js';
 import { currentAct, currentScene, goToAct, nav } from './stages.js';
 import { FramePacer } from './pacing.js';
 import { gpuName } from './field-perf.js';
+import { api } from './portal.js';
 
 const G = window;
 const SETTLE = 2, SECS = 8, STEP_SETTLE = 1, STEP_SECS = 3, FPS = 60;
@@ -239,7 +240,7 @@ export function showResults(res) {
     const note = el.querySelector('[data-bench=note]');
     send.disabled = true;
     try {
-      const r = await fetch('api/perf', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000),
+      const r = await fetch(api('api/perf'), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000),
         body: JSON.stringify({ build: e.build, device: matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop', bench: res }) });
       note.textContent = r.ok ? 'Sent. Thank you!' : r.status === 429 ? 'Please wait a moment before sending again.' : 'Couldn\'t send it. Copy the results instead.';
       send.disabled = r.ok;
