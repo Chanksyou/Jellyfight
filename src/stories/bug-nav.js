@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { markMoved } from '../static-batch.js';
 import { BugNav, CELL, SIZES } from '../bug-nav.js';
-import { navStore } from '../nav-store.js';
+import { SOURCES, codeKey, mapCode, mapKey, navStore } from '../nav-store.js';
 import { CONTENT } from '../content.js';
 import { G, V, act2, act3, fresh, holdJelly, night4, ok, setupFight, spawn, step, story, stub, tp } from './kit.js';
 
@@ -163,13 +163,13 @@ act2('bug-map-covers-the-floor-and-the-tub', {
 });
 
 story('nav/stored-map-equals-a-fresh-map', {
-  about: 'The floor map and climb map kept in IndexedDB (src/nav-store.js) come back byte for byte as they were marked, and a map built from them marks nothing again. Any change to what they are made from (a piece moved, a piece hidden, the build) gives another key, so a stale map is never loaded; with no working IndexedDB the map is marked as before.',
+  about: 'The floor map and climb map kept in IndexedDB (src/nav-store.js) come back byte for byte as they were marked, and a map built from them marks nothing again. Any change to what they are made from (a piece moved, a piece hidden) gives another key, so a stale map is never loaded; with no working IndexedDB the map is marked as before.',
   setup() {},
   async play() {
     const { world, run } = G(), mk = () => new BugNav(world, run.rooms, run.stage);
     const fresh = mk();
     await fresh.build(null);
-    const key = fresh.mapKey(), arrays = fresh.arrays();
+    const key = await fresh.mapKey(), arrays = fresh.arrays();
     const store = navStore('story');
     const saved = await store.save(key, arrays);
     const loaded = await store.load(key);
@@ -177,7 +177,7 @@ story('nav/stored-map-equals-a-fresh-map', {
     // a map built with the store restores instead of marking
     const again = mk(); again.store = store;
     let swept = 0;
-    const sweep = world.sweepSphere;   // (on the world itself: the key reads the prototype's text)
+    const sweep = world.sweepSphere;
     stub(world, 'sweepSphere', function (...a) { swept++; return sweep.apply(this, a); });
     await again.build(null);
     const sweptRestoring = swept;
@@ -185,20 +185,39 @@ story('nav/stored-map-equals-a-fresh-map', {
     // each input changes the key, and putting it back brings the key back
     // (a collider shown all the way up: hiding one under an already hidden piece changes nothing the key reads)
     const up = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-    const m = world.colliders.find((c, i) => i >= world.colliders.length >> 1 && up(c)), e = m.matrixWorld.elements, was = e[13], shown = m.visible, build = window.JF_BUILD;
-    e[13] += 0.01; const moved = fresh.mapKey(); e[13] = was;
-    m.visible = !shown; const hidden = fresh.mapKey(); m.visible = shown;
-    window.JF_BUILD = 'other'; const rebuilt = fresh.mapKey(); window.JF_BUILD = build;
-    const keys = [key, moved, hidden, rebuilt];
-    const back = fresh.mapKey() === key;
+    const m = world.colliders.find((c, i) => i >= world.colliders.length >> 1 && up(c)), e = m.matrixWorld.elements, was = e[13], shown = m.visible;
+    e[13] += 0.01; const moved = await fresh.mapKey(); e[13] = was;
+    m.visible = !shown; const hidden = await fresh.mapKey(); m.visible = shown;
+    const keys = [key, moved, hidden];
+    const back = await fresh.mapKey() === key;
     // no IndexedDB: a miss and a failed save, and the map is swept as before
     stub(indexedDB, 'open', () => { throw new Error('blocked'); });
     const broken = mk(); broken.store = store;
     await broken.build(null);
     const noDb = [await store.load(key), await store.save(key, arrays)];
     return ok(saved && sameBytes(loaded, arrays) && stale === null && restored && sweptRestoring === 0
-      && new Set(keys).size === 4 && back && broken.ready && swept > 0 && noDb[0] === null && noDb[1] === false && sameBytes(broken.arrays(), arrays),
+      && new Set(keys).size === 3 && back && broken.ready && swept > 0 && noDb[0] === null && noDb[1] === false && sameBytes(broken.arrays(), arrays),
     { saved, loaded: !!loaded, stale, restored, sweptWhenRestoring: sweptRestoring, keys: new Set(keys).size, back, sweptWithoutDb: swept, noDb });
+  },
+});
+
+story('nav/map-key-follows-the-code-not-the-build', {
+  about: 'The stored map\'s key (src/nav-store.js) stays the same across a deploy that leaves the marking alone (another BUILD), so a returning phone reads its map instead of marking it again; and it changes when anything in the code the map is made with changes: a knob or helper in bug-nav.js or bug-climb.js, the body sweep in collision.js, the vendored BVH.',
+  setup() {},
+  async play() {
+    const { world, run } = G(), nav = new BugNav(world, run.rooms, run.stage), build = window.JF_BUILD;
+    const key = await nav.mapKey();
+    window.JF_BUILD = 'other'; const rebuilt = await nav.mapKey(); window.JF_BUILD = build;
+    // the code part is the whole text of the files (so a helper or constant outside the marking functions counts too)
+    const texts = await Promise.all(SOURCES.map((f) => fetch(f).then((r) => r.text())));
+    const same = codeKey(texts) === await mapCode();
+    const edits = [[0, 'const LIFT = 0.012;', 'const LIFT = 0.013;'], [1, 'const HEAD = 0.06;', 'const HEAD = 0.07;'],
+      [1, 'const v = (x, y, z) => V1.set(x, y, z)', 'const v = (x, y, z) => V1.set(x, y + 1e-3, z)'], [2, 'const CELL = 0.5;', 'const CELL = 0.25;'],
+      [2, 'tri.closestPointToPoint(s.onLine, s.point);', 'tri.closestPointToPoint(s.line.end, s.point);'], [3, 'three-mesh-bvh 0.8.3', 'three-mesh-bvh 0.8.4']];
+    const keys = edits.map(([i, from, to]) => { if (!texts[i].includes(from)) return null; const t = texts.slice(); t[i] = t[i].replace(from, to); return mapKey(nav, codeKey(t)); });
+    const changed = keys.filter((k) => k && k !== key).length;
+    return ok(!!key && rebuilt === key && same && changed === edits.length && new Set(keys).size === edits.length,
+      { key, rebuilt: rebuilt === key, same, changed, of: edits.length, missing: edits.filter((_, n) => !keys[n]).map(([, from]) => from) });
   },
 });
 

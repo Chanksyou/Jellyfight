@@ -1,11 +1,12 @@
 // The bugs' floor map and climb map (bug-nav.js, bug-climb.js) kept in IndexedDB between visits:
 // marking them at load costs seconds on a phone, and for the same room, code and furniture the
-// answer is the same. One entry per act; its key says what it was made from (mapKey): the game's
-// BUILD, the marking code itself, the knobs, the levels, and every collider the body sweep can
-// touch (its triangles, transform and whether it is shown). Anything else changing means a new
-// key, so a stale map never loads. Any trouble with the storage (missing, blocked, slow) is a miss:
-// the map is marked as before.
-import { World } from './collision.js';
+// answer is the same. One entry per act; its key says what it was made from (mapKey): the code
+// (mapCode: the whole text of the modules that mark it and of the body sweep, the vendored BVH,
+// three.js's version), the levels, and every collider the body sweep can touch (its triangles,
+// transform and whether it is shown). Not the game's BUILD: a deploy that leaves all of that alone
+// keeps the stored map. Anything else changing means a new key, so a stale map never loads. Any
+// trouble with the storage or the code's text (missing, blocked, slow) is a miss: the map is marked as before.
+import * as THREE from 'three';
 
 const DB = 'jelly-nav', TABLE = 'maps', SLOW = 1500;   // ms: slower than this is a miss
 
@@ -27,12 +28,23 @@ class Hash {
   done() { return (this.a >>> 0).toString(16).padStart(8, '0') + (this.b >>> 0).toString(16).padStart(8, '0'); }
 }
 
-// `code`: the functions whose results the maps are made of (their text), `knobs`: the numbers they read
-export function mapKey(nav, build, code, knobs) {
+// The code's part of the key: every function, helper and constant in these files, so a change anywhere in them re-marks
+export const SOURCES = ['./bug-nav.js', './bug-climb.js', './collision.js', '../vendor/three-mesh-bvh.module.js'].map((f) => new URL(f, import.meta.url).href);
+export function codeKey(texts) {
+  const h = new Hash();
+  h.text(THREE.REVISION + (document.querySelector('script[type=importmap]')?.textContent || ''));   // (the import map names three.js's exact version)
+  for (const t of texts) { h.word(t.length); h.text(t); }
+  return h.done();
+}
+// read once, from the HTTP cache the page loaded the modules through (navStore starts it early); null if it can't be
+let code = null;
+export const mapCode = () => code || (code = Promise.all(SOURCES.map((f) => fetch(f, { cache: 'force-cache' })
+  .then((r) => r.ok ? r.text() : Promise.reject(new Error(r.status))))).then(codeKey).catch(() => null));
+
+// `code`: mapCode's answer
+export function mapKey(nav, code) {
   const h = new Hash(), W = nav.world;
-  h.text(String(build));
-  for (const f of [...code, World.prototype.sweepSphere, World.prototype.sweepTriangle, World.prototype.sweepNearby]) h.text(f.toString());
-  h.nums(knobs);
+  h.text(code);
   for (const L of nav.levels) { h.nums([L.y, L.x0, L.z0, L.nx, L.nz, L.top]); h.bytes(L.region); }
   const geometry = new Map();   // a geometry shared by many meshes is read once
   for (let i = 0; i < W.colliders.length; i++) {
@@ -72,16 +84,18 @@ const openWithin = () => {
   return within(p).catch((e) => { p.then((db) => db.close(), () => {}); throw e; });
 };
 
-// The storage for one act: load(key) gives the saved arrays when the saved key is this one (else null), save(key, arrays) replaces them
+// The storage for one act: load(key) gives the saved arrays when the saved key is this one (else null; the key may be a promise, so the read needn't wait for it), save(key, arrays) replaces them
 export function navStore(act) {
   const name = 'act' + act;
+  void mapCode();
   return {
     async load(key) {
       try {
         const db = await openWithin();
         try {
           const got = await within(request(db, 'readonly', (s) => s.get(name)));
-          return got && got.key === key && Array.isArray(got.arrays) ? got.arrays : null;
+          key = await key;
+          return !!key && got && got.key === key && Array.isArray(got.arrays) ? got.arrays : null;
         } finally { db.close(); }
       } catch { return null; }
     },

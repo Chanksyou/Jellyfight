@@ -28,7 +28,6 @@ const RING = 256;                         // buckets (a power of two over the de
 const NONE = 0xffff;
 const CLIMB_WORK = 1200;                  // squares a flood settles in one frame
 const FLOOD_EVERY = 0.2;                  // seconds: at most 5 floods a second
-export const CLIMB_KNOBS = [TOP_MIN, TOP_MAX, PROBE, HEAD, SIDE];   // (the numbers the marking reads: nav-store.js keys the saved map by them)
 export const WALL_START_HEIGHT = [0.3, 0.5];   // m up the wall a wall arrival starts (run.js)
 const WALL_REACH = 0.3, WALL_TALL = 0.45, WALL_START = WALL_START_HEIGHT;   // m: a wall arrival's wall is within this of its floor spot, at least this tall, and it starts this high up
 const UNDER = 0.08;                       // m: the top squares this close round the jelly start the flood
