@@ -10,30 +10,50 @@
 // through the prop registry so the warm-up shows them. Reduce effects: no flutter, a straight glide; Low:
 // no confetti or trail motes.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { paint } from './gadget-looks.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1);
 const backOut = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
 
+// Red Envelope's body, 1 m tall, its face toward +z: paper 0.62 wide, the flap's point a third of the way down
+function envelopeGeo(red, flap, gold) {
+  const W = 0.62, T = 0.05, parts = [paint(new THREE.BoxGeometry(W, 1, T), red)];
+  const strip = (w, h, x, y, z = T / 2 + 0.004) => parts.push(paint(new THREE.BoxGeometry(w, h, 0.008).translate(x, y, z), gold));
+  // the printed gold border and two bands near the bottom
+  strip(W - 0.08, 0.018, 0, -0.45); strip(0.018, 0.9, -(W / 2 - 0.04), 0); strip(0.018, 0.9, W / 2 - 0.04, 0);
+  strip(W - 0.2, 0.012, 0, -0.33); strip(W - 0.2, 0.012, 0, -0.29);
+  // the folded flap: a darker triangle from the top corners to a point, lifted off the face, with a gold edge
+  const tip = 0.12, f = new THREE.Shape([new THREE.Vector2(-W / 2, 0.5), new THREE.Vector2(W / 2, 0.5), new THREE.Vector2(0, tip)]);
+  parts.push(paint(new THREE.ExtrudeGeometry(f, { depth: 0.02, bevelEnabled: false }).translate(0, 0, T / 2), flap));
+  for (const sx of [-1, 1]) {   // the flap's gold edge
+    const dx = sx * W / 2, len = Math.hypot(dx, 0.5 - tip), ang = Math.atan2(0.5 - tip, dx);
+    parts.push(paint(new THREE.BoxGeometry(len, 0.014, 0.006).rotateZ(ang).translate(dx / 2, (0.5 + tip) / 2, T / 2 + 0.023), gold));
+  }
+  // the seal at the flap's point: a gold coin with a raised ring and a red diamond on it
+  parts.push(paint(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 20).rotateX(Math.PI / 2).translate(0, tip, T / 2 + 0.035), gold));
+  parts.push(paint(new THREE.TorusGeometry(0.095, 0.012, 4, 20).translate(0, tip, T / 2 + 0.05), new THREE.Color(gold).multiplyScalar(0.8)));
+  parts.push(paint(new THREE.BoxGeometry(0.075, 0.075, 0.01).rotateZ(Math.PI / 4).translate(0, tip, T / 2 + 0.053), red));
+  for (const m of parts.splice(1)) parts.push(m, m.clone().rotateY(Math.PI));   // the same both sides: it turns as it flutters
+  return mergeGeometries(parts);
+}
+
 export class LuckLooks {
   constructor(g) {
     this.g = g; this.fx = g.fx; this.looks = g.looks;
-    const L = g.looks, part = (parent, geo, color) => {
-      const m = new THREE.Mesh(geo, L.mat);
-      m.userData.color = new THREE.Color(color); m.userData.opacity = 1;
-      parent.add(m); return m;
-    };
-    // the envelope: a red face, a darker flap folded over its top half, a round gold seal
+    const L = g.looks;
+    // the envelope: a hongbao, one lit body (painted parts merged): a red paper face, a darker folded flap
+    // over its top with a gold edge, a gold printed border and a round gold seal with a ring and a diamond
     const red = LOOK.color('treasure-redEnvelope', '#d81f3f'), flap = LOOK.color('treasure-redEnvelope-flap', '#9e1430');
     this.gold = new THREE.Color(LOOK.color('treasure-redEnvelope-gold', '#ffd45a'));
+    const body = envelopeGeo(red, flap, this.gold);
     this.envelopes = g.props.pool('red-envelope', 3, () => {
       const c = new THREE.Group(), s = LOOK.num('treasure-envelope-size', 0.034);
       c.userData.size = 1;
-      const face = part(c, L.geo.tag, red); face.scale.set(s * 0.62, s, s * 0.6);
-      const top = part(c, L.geo.tag, flap); top.scale.set(s * 0.44, s * 0.44, s * 0.6); top.rotation.z = Math.PI / 4; top.position.set(0, s * 0.3, s * 0.02);
-      const seal = part(c, L.geo.stud, this.gold); seal.rotation.x = Math.PI / 2; seal.scale.set(s * 0.13, s * 0.05, s * 0.13); seal.position.set(0, s * 0.1, s * 0.05);
+      const m = new THREE.Mesh(body, L.solid); m.scale.setScalar(s); m.userData.color = new THREE.Color(1, 1, 1); m.userData.opacity = 1; c.add(m);
       c.userData.fly = { t: -1, from: new THREE.Vector3(), up: new THREE.Vector3(), to: null, h: 0, amount: 0, stat: '', avatar: null, spin: 0 };
       g.group.add(c); return c;
     });
