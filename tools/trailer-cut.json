@@ -1,7 +1,7 @@
 {
  "bpm": 128,
  "clips": "/mnt/project-files/trailer/clips",
- "music": "/mnt/project-files/trailer/music/trailer-60s-v2.mp3",
+ "music": "/mnt/project-files/trailer/music/trailer-41s.mp3",
  "out": "/mnt/project-files/trailer/cut",
  "credit": "Music: \"360 No Scope\" by The Soundlings (YouTube Audio Library)",
  "outputs": {
@@ -11,13 +11,13 @@
     1080
    ],
    "wide": true,
-   "bars": 32,
+   "bars": 22,
    "musicBar": 1,
    "thumb": 1.5,
    "shots": [
     {
      "bar": 1,
-     "bars": 2,
+     "bars": 1,
      "scene": "roam-bedroom",
      "text": [
       {
@@ -25,33 +25,33 @@
        "style": "title",
        "beat": 0,
        "beats": 4
-      },
-      {
-       "t": "You are 9 cm tall.",
-       "style": "lower",
-       "beat": 4,
-       "beats": 4
       }
      ]
+    },
+    {
+     "bar": 2,
+     "bars": 1,
+     "scene": "roam-bedroom",
+     "in": 1.875,
+     "text": "An action roguelike"
     },
     {
      "bar": 3,
      "bars": 1,
      "scene": "roam-livingroom",
-     "clock": "12:00 AM",
-     "text": "Survive until sunrise."
+     "text": "You are a tiny jellyfish"
     },
     {
      "bar": 4,
      "bars": 1,
      "scene": "roam-hall",
-     "clock": "12:00 AM"
+     "clock": "12:00 AM",
+     "text": "Survive until sunrise"
     },
     {
      "bar": 5,
      "bars": 2,
      "scene": "horde-act1",
-     "in": 0.9375,
      "text": "121 Treasures",
      "flashIn": true
     },
@@ -63,57 +63,19 @@
     },
     {
      "bar": 8,
-     "bars": 1,
-     "scene": "first-fight",
-     "hud": true,
-     "punch": true
-    },
-    {
-     "bar": 9,
-     "bars": 1,
-     "scene": "duck-ride",
-     "flashIn": true
-    },
-    {
-     "bar": 10,
-     "bars": 0.5,
-     "scene": "vent-treasure",
-     "punch": true
-    },
-    {
-     "bar": 10.5,
-     "bars": 0.5,
-     "scene": "slot-spin",
-     "hud": true
-    },
-    {
-     "bar": 11,
      "bars": 2,
      "scene": "lightning-storm",
      "text": "Multiple jelly types",
-     "flashIn": true
-    },
-    {
-     "bar": 13,
-     "bars": 1,
-     "scene": "stage-lasers",
      "punch": true
     },
     {
-     "bar": 14,
-     "bars": 1,
-     "scene": "horde-act3",
-     "in": 1.40625,
-     "punch": true
-    },
-    {
-     "bar": 15,
+     "bar": 10,
      "bars": 0.5,
      "scene": "elite-kettle",
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back.",
+       "t": "The whole apartment fights back",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -123,13 +85,13 @@
      "flashIn": true
     },
     {
-     "bar": 15.5,
+     "bar": 10.5,
      "bars": 0.5,
      "scene": "elite-controller",
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back.",
+       "t": "The whole apartment fights back",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -139,13 +101,13 @@
      "punch": true
     },
     {
-     "bar": 16,
+     "bar": 11,
      "bars": 0.5,
      "scene": "elite-mug",
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back.",
+       "t": "The whole apartment fights back",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -155,13 +117,13 @@
      "punch": true
     },
     {
-     "bar": 16.5,
+     "bar": 11.5,
      "bars": 0.5,
      "scene": "elite-bowl",
      "in": 0.9375,
      "text": [
       {
-       "t": "The whole apartment fights back.",
+       "t": "The whole apartment fights back",
        "style": "lower",
        "beat": 0,
        "beats": 2.0,
@@ -171,132 +133,76 @@
      "punch": true
     },
     {
-     "bar": 17,
-     "bars": 0.5,
-     "scene": "bug-mantis",
-     "in": 1.875,
+     "bar": 12,
+     "bars": 1,
+     "scene": "duck-ride",
      "punch": true
     },
     {
-     "bar": 17.5,
-     "bars": 0.5,
-     "scene": "bug-spider",
-     "in": 1.875,
-     "punch": true
+     "bar": 13,
+     "bars": 1.125,
+     "text": [
+      {
+       "t": "4:00 AM",
+       "style": "title",
+       "beat": 0.5,
+       "beats": 4
+      }
+     ]
     },
     {
-     "bar": 18,
-     "bars": 1,
-     "scene": "horde-act4",
-     "in": 2.34375,
-     "punch": true
-    },
-    {
-     "bar": 19,
-     "bars": 1,
-     "scene": "roam-hall",
-     "in": 1.875,
-     "clock": "4:00 AM"
-    },
-    {
-     "bar": 20,
-     "bars": 1,
+     "bar": 14.125,
+     "bars": 0.875,
      "scene": "quilt-fin",
-     "in": 2.075,
-     "clock": "4:00 AM"
+     "in": 2.31
     },
     {
-     "bar": 21,
+     "bar": 15,
      "bars": 1,
      "scene": "quilt-fin",
      "in": 3.95,
      "punch": true
     },
     {
-     "bar": 22,
+     "bar": 16,
      "bars": 1,
-     "scene": "stacked-wave",
-     "text": "Stack upgrades.",
-     "hud": true,
+     "scene": "horde-act3",
+     "in": 1.40625,
      "punch": true
     },
     {
-     "bar": 23,
+     "bar": 17,
      "bars": 1,
-     "scene": "vacuum-angry",
-     "in": 1.875,
+     "scene": "stage-lasers",
      "punch": true
     },
     {
-     "bar": 24,
-     "bars": 0.5,
-     "scene": "bug-beetle",
-     "in": 0.9375,
-     "punch": true
-    },
-    {
-     "bar": 24.5,
-     "bars": 0.5,
-     "scene": "bug-cicada",
-     "in": 0.9375,
-     "punch": true
-    },
-    {
-     "bar": 25,
-     "bars": 1,
-     "scene": "duck-ride",
-     "in": 1.875,
-     "flashIn": true
-    },
-    {
-     "bar": 26,
-     "bars": 0.5,
-     "scene": "bug-housefly",
-     "in": 0.9375,
-     "punch": true
-    },
-    {
-     "bar": 26.5,
-     "bars": 0.5,
-     "scene": "bug-dragonfly",
-     "in": 0.9375,
-     "punch": true
-    },
-    {
-     "bar": 27,
-     "bars": 1,
-     "scene": "horde-act1",
-     "in": 3.28125,
-     "clock": "6:00 AM",
-     "punch": true
-    },
-    {
-     "bar": 28,
+     "bar": 18,
      "bars": 0.25,
-     "scene": "quilt-fin",
-     "in": 6.05
+     "scene": "horde-act4",
+     "in": 2.34375
     },
     {
-     "bar": 28.25,
+     "bar": 18.25,
      "bars": 0.25,
-     "scene": "duck-ride",
-     "in": 0.9375
+     "scene": "bug-mantis",
+     "in": 1.875
     },
     {
-     "bar": 28.5,
+     "bar": 18.5,
      "bars": 0.25,
      "scene": "vacuum-angry",
      "in": 2.8125
     },
     {
-     "bar": 28.75,
+     "bar": 18.75,
      "bars": 0.25,
-     "scene": "stage-lasers",
-     "in": 0.9375,
+     "scene": "horde-act4",
+     "in": 3.28125,
      "flash": true
     },
     {
-     "bar": 29,
+     "bar": 19,
      "bars": 3,
      "scene": "title-jelly",
      "text": [
@@ -307,7 +213,7 @@
        "x": 0.3
       },
       {
-       "t": "Play free in your browser. No download.",
+       "t": "Play free in your browser, no download",
        "style": "sub",
        "beat": 4,
        "y": 0.55,
@@ -323,7 +229,7 @@
      ]
     },
     {
-     "bar": 32,
+     "bar": 22,
      "bars": 1,
      "scene": "button",
      "text": [
@@ -354,7 +260,7 @@
      "scene": "vacuum-angry",
      "text": [
       {
-       "t": "You are 9 cm tall.",
+       "t": "You are a tiny jellyfish",
        "beat": 2,
        "style": "lower"
       }
@@ -412,7 +318,7 @@
        "beats": 12
       },
       {
-       "t": "Play free in your browser. No download.",
+       "t": "Play free in your browser, no download",
        "style": "sub",
        "beat": 4
       },
@@ -433,7 +339,7 @@
    ],
    "wide": true,
    "bars": 3,
-   "musicBar": 29,
+   "musicBar": 19,
    "shots": [
     {
      "bar": 1,

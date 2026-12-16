@@ -138,7 +138,7 @@ async function main() {
     const need = Math.round((total / FPS) * RATE), mix = new Float32Array(need * 2);
     const bar = (240 / bpm), track = pcm(['-ss', ((o.musicBar - 1) * bar).toFixed(6), '-t', secs.toFixed(6), '-i', music]);
     mix.set(track.subarray(0, mix.length));
-    lines.push([track.length >= mix.length - 2 * 480, `music long enough: ${(track.length / 2 / RATE).toFixed(2)} s of ${secs.toFixed(2)} s`]);
+    lines.push([track.length >= mix.length - 2 * (RATE / FPS), `music long enough: ${(track.length / 2 / RATE).toFixed(2)} s of ${secs.toFixed(2)} s`]);
     let fx = 0;
     for (const s of o.shots) {
       const wav = s.file?.replace(/\.mp4$/, '.wav');
