@@ -393,7 +393,7 @@ const settingsSheet = {
       const open = !sheet.hidden && !scrim.hidden && r.height > 0;
       const placed = phoneSized ? Math.abs(r.bottom - innerHeight) < 1 && r.width === innerWidth : Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 2 && r.width < innerWidth;
       const rows = [...sheet.querySelectorAll('.set-row .ui-label')].filter((l) => !l.closest('[hidden]')).map((l) => l.textContent).join();   // (Sound on silent shows only on an iPhone)
-      const wanted = phoneSized ? 'Sound,Music,Graphics,Frame rate,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress' : 'Sound,Music,Graphics,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress';
+      const wanted = phoneSized ? 'Sound,Music,Streamer-safe music,Graphics,Frame rate,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress' : 'Sound,Music,Streamer-safe music,Graphics,Camera speed,Invert Y,Text size,Reduce effects,Easy mode,Cloud save,Move progress';
       const shows = pressed('data-sound') === (wasSound ?? 'full') && pressed('data-q') === gfx.choice && pressed('data-text') === 'normal';
       sheet.querySelector('[data-sound="off"]').click();
       const muted = isMuted() && pressed('data-sound') === 'off';

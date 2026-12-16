@@ -39,7 +39,7 @@ import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, 
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
-import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './song-track.js';
+import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed, streamerSafe } from './song-track.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard } from './leaderboard.js';
@@ -244,8 +244,8 @@ ui.innerHTML = `
   #g-over .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: var(--ui-space-3) var(--ui-space-5); }
   #g-over .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); }
   #g-over .set-row .ui-label { color: var(--ui-ink); }
-  #g-over .set-easy { grid-column: 1 / -1; }
-  #g-over .set-easy p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
+  #g-over .set-easy, #g-over .set-safe { grid-column: 1 / -1; }
+  #g-over .set-easy p, #g-over .set-safe p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
   #g-over .set-move, #g-over .set-cloud { margin-top: var(--ui-space-3); }
   #g-over .set-move p, #g-over .set-cloud p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-dim); }
   #g-over .set-cloud .cloud-code { color: var(--ui-ink); font: 700 var(--ui-size-heading)/1.3 ui-monospace, Menlo, monospace; letter-spacing: .06em; user-select: all; -webkit-user-select: all; }
@@ -540,6 +540,17 @@ applyLook(state.look);
 // audio starts (silent if the file won't load: Chan wants no other track there); its beat is what a boss on
 // the beat reads (`song`)
 const tracks = {};
+// Streamer-safe music (Settings): the Encore's stand-in on the same beat grid (song-track.js streamerSafe)
+const SAFE_MUSIC_KEY = 'jellyrun.safeMusic';
+let safeMusic = false;
+try { safeMusic = localStorage.getItem(SAFE_MUSIC_KEY) === 'on'; } catch {}
+streamerSafe(safeMusic);
+// a switch mid-act drops the loaded song: the other loads and picks up on the fight's beat, which never moves (song.beat waits meanwhile)
+function setSafeMusic(on) {
+  safeMusic = on; streamerSafe(on);
+  try { if (on) localStorage.setItem(SAFE_MUSIC_KEY, 'on'); else localStorage.removeItem(SAFE_MUSIC_KEY); } catch {}
+  if (tracks.encore) { tracks.encore.track.stop(); delete tracks.encore; }
+}
 if (stage.arena) for (const name in TRACKS) if (!isBed(TRACKS[name])) fetchTrack(TRACKS[name]).catch(() => {});   // the file downloads while the act loads (not the acts' beds)
 // It loads once sound is on: a phone reloaded into the arena makes its audio before the tap that turns it
 // on, and decoding into that silent context could hang (song-track.js `wait` tries it again).
@@ -1270,13 +1281,14 @@ const settingsGrid = overlay.querySelector('.set-grid');
 const segRow = (label, attr, choices) => `<div class="set-row"><span class="ui-label">${label}</span><div class="ui-seg" role="group" aria-label="${label}">${choices.map(([v, text]) => `<button type="button" ${attr}="${v}" aria-pressed="false">${text}</button>`).join('')}</div></div>`;
 const LEVEL_CHOICES = [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['full', 'Full']];
 settingsGrid.innerHTML = segRow('Sound', 'data-sound', LEVEL_CHOICES) + segRow('Sound on silent', 'data-silent', [['off', 'Off'], ['on', 'On']]) + segRow('Music', 'data-music', LEVEL_CHOICES)
+  + `<div class="set-safe">${segRow('Streamer-safe music', 'data-safe', [['off', 'Off'], ['on', 'On']])}<p class="ui-text">The Encore plays music made for Jelly Run, safe to stream or record.</p></div>`
   + segRow('Graphics', 'data-q', CHOICES.map((q) => [q, q[0].toUpperCase() + q.slice(1)])) + (IS_TOUCH ? segRow('Frame rate', 'data-fps', FPS_CHOICES.map((f) => [f, f])) : '')
   + segRow('Camera speed', 'data-cam', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]) + segRow('Invert Y', 'data-inv', [['off', 'Off'], ['on', 'On']])
   + segRow('Text size', 'data-text', [['normal', 'Normal'], ['large', 'Large']]) + segRow('Reduce effects', 'data-calm', [['auto', 'Auto'], ['on', 'On']])
   + `<div class="set-easy">${segRow('Easy mode', 'data-easy', [['off', 'Off'], ['on', 'On']])}<p class="ui-text">From your next run: you do 2x damage, take 50% less and earn 50% fewer Pearls. No leaderboard score.</p></div>`;
 function syncSettings() {
   settingsGrid.querySelector('[data-silent]').closest('.set-row').hidden = !silentAsks();
-  const now = { sound: soundLevel, silent: silentOn ? 'on' : 'off', music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off' };
+  const now = { sound: soundLevel, silent: silentOn ? 'on' : 'off', music: musicLevel, cam: lookSpeed, inv: view.invertY ? 'on' : 'off', calm: calmPick, q: gfx.choice, fps: String(phoneFps), text: textSize, easy: easyChosen() ? 'on' : 'off', safe: safeMusic ? 'on' : 'off' };
   for (const b of settingsGrid.querySelectorAll('button')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', String(now[k] === v)); }
 }
 syncSettings();
@@ -1427,6 +1439,7 @@ overlay.addEventListener('click', (e) => {
     try { localStorage.setItem(MUSIC_KEY, musicLevel); } catch {}
     syncSettings();
   }
+  else if (b.dataset.safe) { setSafeMusic(b.dataset.safe === 'on'); syncSettings(); }
   else if (b.dataset.easy) { chooseEasy(b.dataset.easy === 'on'); syncSettings(); }
   else if (b.dataset.text) {
     textSize = b.dataset.text;

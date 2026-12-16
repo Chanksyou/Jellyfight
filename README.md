@@ -396,7 +396,7 @@ On phones: left thumb moves (full speed anywhere past 70% of the ring, however f
 The whole page blocks browser zoom during two-thumb play, including missed presses beside Jump or the map.
 The pause menu also blocks pinch and double-tap zoom, while its buttons and vertical scrolling stay usable; the home menu retains deliberate pinch zoom.
 The title is slim: How to play, Play, and three tiles (Treasure book, Trophies, which opens a small chooser for Achievements and the Leaderboard, and Change your look), with a gear in the top corner that opens Settings.
-Settings is a sheet (`src/main.js`, built from the UI kit in `src/ui-kit.css`) with Sound, Music, Graphics, Frame rate on phones, Text size (Normal or Large, kept in `jellyrun.textSize`), Install app when the browser offers it, and the Dev unlock.
+Settings is a sheet (`src/main.js`, built from the UI kit in `src/ui-kit.css`) with Sound, Music, Streamer-safe music (the Encore plays `assets/audio/encore-stand-in.mp3` instead of the Westend edit, kept in `jellyrun.safeMusic`), Graphics, Frame rate on phones, Text size (Normal or Large, kept in `jellyrun.textSize`), Install app when the browser offers it, and the Dev unlock.
 The pause menu is a character sheet that deals itself in and rings the stat tiles that moved since the last pause: Resume, Settings and Main menu (tap twice to leave the run) beside the time to the Boss, then a card with your jelly's portrait, Level, Health and XP above one tile per stat (with how far each has moved since the run began), and a card with a shelf of the Treasures you carry where tapping one shows what it does (`src/pause-summary.js`).
 
 ## Hosting on Cloudflare (public leaderboard)
@@ -574,6 +574,8 @@ The bosses only go *doomed* on their own (`dying` in `src/vacuum.js` / `src/clog
 
 ## Credits
 
+Every audio file's source and licence is in `assets/audio/credits.json` (the Credits sheet in Settings names them).
+The Encore's Streamer-safe music (`assets/audio/encore-stand-in.mp3`) is AI-generated with [Soundza](https://soundza.com), free to use in the game; the Westend edit of Daft Punk's "Around the World" it stands in for is not licensed (`assets/audio/README.md`).
 The floor's laminate texture (`assets/textures/floor-laminate.webp`) is ["Laminate Floor 02"](https://polyhaven.com/a/laminate_floor_02) from Poly Haven, CC0; `tools/textures.py` resized it and matched its colour to the drawn floor.
 The wood furniture's veneers (`veneer-kitchen`, `veneer-oak`, `veneer-walnut`) are ["Oak Veneer 03"](https://polyhaven.com/a/oak_veneer_03), ["Oak Veneer 01"](https://polyhaven.com/a/oak_veneer_01) and ["Natural Walnut Veneer"](https://polyhaven.com/a/natural_walnut_veneer) from Poly Haven, CC0.
 The bathroom's wall tile (`tile-white`) is ["Long White Tiles"](https://polyhaven.com/a/long_white_tiles), its floor tile (`tile-dark`) is ["Granite Tile"](https://polyhaven.com/a/granite_tile), the kitchen's backsplash is ["Rounded Square Tiled Wall"](https://polyhaven.com/a/rounded_square_tiled_wall) and its counter (`counter-stone`) is ["Granite Tile 03"](https://polyhaven.com/a/granite_tile_03), all from Poly Haven, CC0.

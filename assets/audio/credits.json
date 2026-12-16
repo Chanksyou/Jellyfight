@@ -379,5 +379,9 @@
  "boss-shark.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-12-12 for the fight with the Great White One (act 3): a predatory loop, low pulsing synth bass, sonar pings and driving percussion, 124 BPM, 12 bars (Soundza id cmxkynn8w00gt07jslhpwkgwt). Levelled to about -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (boss-music/wav/shark.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "encore-stand-in.mp3": {
+  "from": "Soundza generate_music (Stable model, a seamless 12-bar loop; AI-generated, id goklcnky13yit8fqs3gkss0s), made for this game on 2026-12-16 as the Encore's Streamer-safe music: a French-house club loop, E minor, 128 BPM. Repeated and placed on the Westend edit's beat grid (first beat 0.052 s, 159 bars, 300.09 s), its kick and bass high-passed out for bars 75 to 79 (the breakdown), raised and limited to the edit's loudness, encoded to MP3 at 128 kbps. The WAV masters and the build script stay out of git, in the project's files (marketing/streamer-safe-music/master/).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }

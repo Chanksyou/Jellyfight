@@ -23,7 +23,7 @@ import { EncorePyro } from '../encore-pyro.js';
 import { bus, PLAYER } from '../events.js';
 import { sfx } from '../sfx.js';
 import { EncoreHints, ENCORE_HINTS, ENCORE_HINTS_KEY } from '../first-run.js';
-import { story, ok, V, encoreFight, step, stub, G, record } from './kit.js';
+import { story, ok, V, encoreFight, step, stub, G, record, fresh } from './kit.js';
 
 const N = ENCORE.tiles, S = ENCORE.tileSize, BOSS = ENCORE.bossSpace;
 const BPM = TRACKS.encore.bpm, DT = 1 / 60;   // the floor plays to the Encore's track
@@ -313,20 +313,58 @@ story('encore/a-failed-track-download-is-tried-again', {
   },
 });
 
+// a song file (url) on the Encore's grid: its duration, and how much louder the low end is just after each beat than
+// halfway between (bar `quiet` beats left out), and in the file's breakdown against the bars round it
+async function kicksOn(url) {
+  const T = TRACKS.encore, data = await (await fetch(url)).arrayBuffer();
+  const rate = 11025, buf = await new OfflineAudioContext(1, 1, rate).decodeAudioData(data);
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * rate), rate), src = off.createBufferSource(), lp = off.createBiquadFilter();
+  src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = 150; src.connect(lp).connect(off.destination); src.start();
+  const x = (await off.startRendering()).getChannelData(0), p = 60 / T.bpm;
+  const loud = (t) => { let e = 0; const a = Math.round(t * rate); for (let i = a; i < a + rate * 0.04; i++) e += x[i] * x[i]; return e; };
+  let on = 0, between = 0, rest = 0, round = 0;
+  for (let k = 8; k < T.bars * 4 - 8; k++) {
+    const t = T.offset + k * p, bar = Math.floor(k / 4);
+    if (T.quiet.includes(bar)) { rest += loud(t); continue; }
+    on += loud(t); between += loud(t + p / 2);
+    if (bar >= T.quiet[0] - 5 && bar <= T.quiet.at(-1) + 5) round += loud(t);
+  }
+  return { duration: buf.duration, fits: T.offset + T.bars * 4 * p <= buf.duration, ratio: on / between, rests: (rest / T.quiet.length) / (round / 10) };
+}
+
 story('encore/the-track-beat-grid-lands-on-its-kicks', {
   about: 'The track loads and its measured grid (128 BPM, first beat 0.052 s) sits on the kicks: the low end is far louder just after each beat than halfway between beats, through the whole song.',
   setup() {},
   async play() {
-    const T = TRACKS.encore, data = await (await fetch(T.url)).arrayBuffer();
-    const rate = 11025, buf = await new OfflineAudioContext(1, 1, rate).decodeAudioData(data);
-    const off = new OfflineAudioContext(1, Math.ceil(buf.duration * rate), rate), src = off.createBufferSource(), lp = off.createBiquadFilter();
-    src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = 150; src.connect(lp).connect(off.destination); src.start();
-    const x = (await off.startRendering()).getChannelData(0), p = 60 / T.bpm;
-    const loud = (t) => { let e = 0; const a = Math.round(t * rate); for (let i = a; i < a + rate * 0.04; i++) e += x[i] * x[i]; return e; };
-    let on = 0, between = 0;
-    for (let k = 8; k < T.bars * 4 - 8; k++) { const t = T.offset + k * p; if (T.quiet.includes(Math.floor(k / 4))) continue; on += loud(t); between += loud(t + p / 2); }
-    const ratio = on / between;
-    return ok(Math.abs(buf.duration - 300) < 1 && T.offset + T.bars * 4 * p <= buf.duration && ratio > 2, { duration: buf.duration, ratio });
+    const { duration, fits, ratio } = await kicksOn(TRACKS.encore.url);
+    return ok(Math.abs(duration - 300) < 1 && fits && ratio > 2, { duration, ratio });
+  },
+});
+
+story('encore/streamer-safe-music-swaps-the-song-and-keeps-its-beat', {
+  about: 'Settings > Streamer-safe music On (kept in `jellyrun.safeMusic`): the Encore plays its stand-in (encore-stand-in.mp3) instead of the Westend edit, on the same grid. The beat, bars, seeks, breakdown and drop read the same either way, and the stand-in\'s kicks land on that grid (128 BPM, first beat 0.052 s, 159 bars) with the kick out in bars 75 to 79. Off puts the Westend edit back.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { mainMenu: menu } = G(), over = menu.overlay, sheet = over.querySelector('.menu-settings');
+    const pressed = () => sheet.querySelector('[data-safe][aria-pressed="true"]')?.dataset.safe;
+    const was = localStorage.getItem('jellyrun.safeMusic'), T = TRACKS.encore, grid = JSON.stringify({ ...T, url: 0 });
+    const ctx = new OfflineAudioContext(1, 44100, 44100);
+    const clock = () => { const t = new SongTrack(ctx, ctx.destination, T); t.buffer = ctx.createBuffer(1, 44100 * 300, 44100); t.play(100); t.seek(120, 'reboot'); t.seek(200, 'last'); const r = [t.beatNow(), t.at(120), t.at(200), t.bar(119), t.bar(120), t.bar(216), t.quiet(130), t.drop(-32)]; t.stop(); return JSON.stringify(r); };
+    try {
+      menu.show(); over.hidden = false; step(1);
+      over.querySelector('.menu-gear').click();
+      const before = { url: T.url, pressed: pressed(), clock: clock() };
+      sheet.querySelector('[data-safe="on"]').click();
+      const on = T.url.endsWith('encore-stand-in.mp3') && pressed() === 'on' && localStorage.getItem('jellyrun.safeMusic') === 'on';
+      const same = JSON.stringify({ ...T, url: 0 }) === grid && clock() === before.clock;
+      const kicks = await kicksOn(T.url), fits = Math.abs(kicks.duration - 300) < 1 && kicks.fits && kicks.ratio > 1.8 && kicks.rests < 0.3;   // (its bass plays the off-beats, so halfway is louder than in the edit)
+      sheet.querySelector('[data-safe="off"]').click();
+      const off = T.url === before.url && T.url.endsWith('encore-around-the-world.mp3') && pressed() === 'off' && localStorage.getItem('jellyrun.safeMusic') === null;
+      sheet.querySelector('[data-act="sheet-close"]').click();
+      return ok(before.pressed === 'off' && on && same && fits && off, { before, on, same, kicks, off });
+    } finally {
+      if (was == null) localStorage.removeItem('jellyrun.safeMusic'); else localStorage.setItem('jellyrun.safeMusic', was);
+    }
   },
 });
 

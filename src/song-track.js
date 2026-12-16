@@ -11,6 +11,10 @@
 // the bass coming back at bar 48, Chan's pick by ear). A jump
 // crossfades the file and never moves the beat count: the fight's beat goes only forward (SongTrack.seek).
 //
+// Streamer-safe music (Settings, `jellyrun.safeMusic`): the Encore plays its stand-in instead (assets/audio/encore-stand-in.mp3,
+// a Soundza loop, AI-generated, built on this file's grid: 128 BPM, first beat 0.052 s, 159 bars, the kick out for bars 75 to 79),
+// so every bar, seek and breakdown above holds for either file.
+//
 // Acts 1 to 4 explore over a recorded bed (Soundza loops, AI-generated, assets/audio/credits.json) with the game's
 // own drums on its beat (music.js `kit`: the track's `kit` song, Music.play's `at`). Each file was turned round to
 // start on a downbeat, so `offset` is 0 and the whole file is `bars` bars; the act's synthesized song (its stage's
@@ -29,6 +33,9 @@ export const TRACKS = {
   'boss-shark': { url: './assets/audio/boss-shark.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
   encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 }, volume: 0.45 },
 };
+
+export const ENCORE_SONG = './assets/audio/encore-around-the-world.mp3', ENCORE_STAND_IN = './assets/audio/encore-stand-in.mp3';
+export const streamerSafe = (on) => { TRACKS.encore.url = on ? ENCORE_STAND_IN : ENCORE_SONG; };
 
 // A bed (an act's, or a Boss's loop) is a recording the act's synthesized song gives way to: it has a `kit` key (the drums on its beat, or null for none)
 export const isBed = (T) => !!T && 'kit' in T;

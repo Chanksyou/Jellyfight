@@ -42,6 +42,14 @@ play, knowing this repository is public. `src/song-track.js` (`TRACKS.encore`) h
 grid (128 BPM, first beat 0.052 s, 159 bars, breakdown bars 75 to 79; it starts and loops back 64 beats in); the act 4 preview falls back
 to the synthesized `SONGS.encore` (`src/music.js`) if it can't load.
 
+## encore-stand-in.mp3
+
+The Encore's song with Settings > Streamer-safe music on (`streamerSafe` in `src/song-track.js`, kept in `jellyrun.safeMusic`), for streams, videos and game portals.
+A 12-bar French-house loop in E minor at 128 BPM from Soundza's music generator (AI-generated, free to use), made on Dec 16 2026.
+It is repeated and placed on the Westend edit's grid, so `TRACKS.encore` reads the same for both files: first beat 0.052 s, 159 bars, 300.09 s long, the kick and bass high-passed out for bars 75 to 79 (the breakdown).
+It was raised and limited to about the edit's loudness and encoded at 128 kbps; the WAV masters and the build script are in the project's files (`marketing/streamer-safe-music/master/`).
+The story `encore/streamer-safe-music-swaps-the-song-and-keeps-its-beat` checks its kicks land on that grid.
+
 ## core.mp3
 
 The jelly's everyday sounds, from the Soundza library (https://soundza.com), loaded as soon as sound is on.

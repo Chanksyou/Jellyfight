@@ -1,0 +1,1 @@
+adds Settings > Streamer-safe music: the Encore plays an AI-generated stand-in on the same 128 BPM beat grid instead of the Westend edit of Daft Punk's "Around the World", so streams and videos stay clear of copyright claims.
