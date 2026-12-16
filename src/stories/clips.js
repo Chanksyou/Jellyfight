@@ -10,6 +10,7 @@ import { G, fresh, give, near, offs, ok, spawn, spy, story, stub, tp, V } from '
 import { TREASURES, xpToNext } from '../stats.js';
 import { CONTENT } from '../content.js';
 import { CONFIG } from '../config.js';
+import { showForceField } from '../forcefield.js';
 import { buildCharacter, normalizeLook, drawnBigger } from '../character.js';
 const CONTENT_NAME = (id) => CONTENT.enemies[id]?.name || id;
 
@@ -37,6 +38,7 @@ export const tick = { step: () => G().GAME.step(1 / 60) };
 // the setup and the pre-roll: returns the pre-roll's length in steps
 export async function clipStart(name) {
   const c = CLIPS[name], { tpc, input } = G();
+  c.filmT = c.lastBeat = undefined;   // (the film's clock: none in the pre-roll)
   c.setup();
   let n = 0;
   const most = (c.prerollMax || 10) * 60;
@@ -74,6 +76,7 @@ export async function clipFrame(name, i) {
   if (k && k[2] && Math.abs(k[0] - t) < 1e-6) input.jumpQueued = true;
   for (let s = 0; s < STEPS; s++) {
     if (menus.open && !menus._spin) document.querySelector('.jf-card')?.click();   // a pick that opens is taken, as a player would (once its reward spin is done)
+    c.filmT = t + s / 60;
     if (c.pilot) c.pilot(1 / 60);
     await tick.step();
   }
@@ -149,6 +152,15 @@ const nextLook = () => LOOKS[dressed++ % LOOKS.length];
 // a camera behind the jelly's way of travel, low and close (inside CONFIG.camera's range), eased by steer()
 export const behind = (pitch, distance) => ({ pitch, distance });
 // waypoints as a player's swim: head for the next one (keys), camera turning toward the heading no faster than a drag; true when the last is reached
+// The trailer's beat (128 BPM) counted from the first filmed frame, so a shot cut on a beat keeps its hops on the music:
+// on the step a beat starts, its number (else null); null in the pre-roll
+export const BEAT = 60 / 128;
+export function onBeat(c) {
+  if (c.filmT === undefined) return null;
+  const k = Math.floor(c.filmT / BEAT + 1e-6);
+  if (k === c.lastBeat) return null;
+  c.lastBeat = k; return k;
+}
 export function swim(pts, dt, { turn = 2.2, jump = 0, reach = 0.12 } = {}) {
   const { player, input } = G(), P = player.position;
   while (pts.length > 1 && Math.hypot(pts[0][0] - P.x, pts[0][1] - P.z) < reach) pts.shift();
@@ -169,34 +181,19 @@ trailer('living-room-swim', {
   check() { const P = G().player.position; return ok(Math.hypot(P.x - this.start.x, P.z - this.start.z) > 1.2, { at: [P.x, P.z].map((n) => +n.toFixed(2)) }); },
 });
 
-// the Vacuum's charge, filmed wide: the hop lands on the second bar's downbeat (BAR s in), where the music's riff comes back in
+// the cold open: the Vacuum, angry, close up
 trailer('cold-open', {
   ...VACUUM,
-  about: 'Trailer cold open: the Vacuum\'s charge Warning lights up and the jelly hops the ram 1.875 s later (bar 2, beat 1); wide, no HUD, no hit taken.',
+  about: 'Trailer cold open: close on the Vacuum as it ENRAGES (below half Health) and comes at the jelly, which dodges and hops it; the camera high and close so the arena\'s force field isn\'t behind it (7.5 s, no HUD, the default jelly).',
   secs: 4 * BAR,
-  camera: () => ({ ...VACUUM.camera(), distance: 0.9 }),
-  setup() { VACUUM.setup.call(this); this.t = 0; this.hopT = 0; this.D = 0; },
-  // the film opens 0.4 s before the first charge's Warning, with the jelly put in the lane (a cut, so nothing shows) at a
-  // distance the ram (about 2 m/s) covers so that the hop lands BAR s in
-  ready() {
-    const B = G().run.boss;
-    if (!(B && B.state === 'chase' && B.next === 0 && B.stateT <= 0.4)) return false;
-    this.t = 0; this.hopT = 0; this.D = B.r + 1.2;
-    const h = Math.atan2(G().player.position.x - B.position.x, G().player.position.z - B.position.z);
-    tp(B.position.x + Math.sin(h) * this.D, B.position.y, B.position.z + Math.cos(h) * this.D, h);
+  // close and looking down on it: the Vacuum and the floor fill the picture, not the arena's walls
+  camera: () => ({ ...VACUUM.camera(), pitch: 0.85, distance: 0.42 }),
+  // the film opens as it chases, about to cross half Health (a fight's middle, reached in setup: no numbers change)
+  ready() { const B = G().run.boss; if (!(B && B.state === 'chase' && B.stateT < 1.6)) return false; B.hp = B.maxHp * B.def.skills.enrage.at - 1;
+    G().run.bossWalls.forEach((m) => { if (m.userData.field) showForceField(m.userData.field, false); });   // (the arena's force field out of the picture, as Chan asked: its walls still stop the jelly)
     return true;
   },
-  // the jelly stands in the lane as a player does who has read the strip: far enough that the ram reaches it BAR s in, then hops it
-  pilot(dt) {
-    const { run, player, input } = G(), B = run.boss, P = player.position;
-    if (this.D && !this.hopT && (B.state === 'charge' || B.state === 'chase')) {
-      const d = Math.hypot(P.x - B.position.x, P.z - B.position.z), away = this.D - d;
-      steer(away > 0.03 && !B.locked ? (P.x - B.position.x) / d : 0, away > 0.03 && !B.locked ? (P.z - B.position.z) / d : 0, Math.atan2(P.x - B.position.x, P.z - B.position.z), 2.5, dt);
-      if (B.locked && d - B.r < 0.12 + 0.05 && player.grounded) { input.jumpQueued = true; this.hopT = this.t + dt; }
-    } else VACUUM.pilot.call(this, dt);
-    this.t += dt;
-  },
-  check() { const r = VACUUM.check.call(this); return ok(r.ok && Math.abs(this.hopT - BAR) < 0.25, { ...r.info, hopT: +this.hopT.toFixed(2) }); },
+  check() { const r = VACUUM.check.call(this), B = G().run.boss; return ok(r.ok && B.wasAngry, { ...r.info, enraged: !!B.wasAngry }); },
 });
 
 // bugs out of cover round the jelly, as the waves send them: `n` of `types` at 0.45 to 0.9 m, a few every 0.4 s
@@ -210,10 +207,10 @@ function crowd(c, types, n, perWave = 4) {
   }
 }
 // the jelly fights like a player: darts to a new spot every half second or so (away from the nearest bug, never far
-// from `centre`), hops on the way and hops again in mid-air (Pen Spring), the camera turning after it
+// from `centre`), hops on every beat of the trailer's music (again in mid-air with Pen Spring), the camera turning after it
 export function skirmish(c, dt, centre, r = 0.3) {
   const { player, input, enemies } = G(), P = player.position;
-  c.dart = (c.dart ?? 0) - dt; c.hopT = (c.hopT ?? 0.2) - dt;
+  c.dart = (c.dart ?? 0) - dt;
   if (c.dart <= 0 || !c.to || Math.hypot(c.to[0] - P.x, c.to[1] - P.z) < 0.05) {
     let near = null, best = Infinity;
     for (const e of enemies.list) { const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (!e.dead && d < best) { best = d; near = e; } }
@@ -225,8 +222,7 @@ export function skirmish(c, dt, centre, r = 0.3) {
     c.to = [x, z]; c.dart = 0.4 + Math.random() * 0.4;
   }
   swim([c.to], dt, { turn: 2.5, reach: 0.03 });
-  if (player.grounded && c.hopT <= 0) { input.jumpQueued = true; c.hopT = 0.55 + Math.random() * 0.5; c.air = 0.22 + Math.random() * 0.1; }
-  else if (!player.grounded && c.air !== undefined && (c.air -= dt) <= 0) { input.jumpQueued = true; c.air = undefined; }   // the mid-air hop
+  if (onBeat(c) !== null) input.jumpQueued = true;   // a hop on every beat (a mid-air hop when it's still up)
 }
 const kills = (c) => { c.kills = 0; offs.push(bus.on('enemy_killed', () => { c.kills++; })); };
 
@@ -319,6 +315,7 @@ export const MOVES = {
   crane: { spin: 0.35, pitch: [1.15, 0.55], dist: [0.9, 0.6] },  // from high above down to the jelly's level
   whip: { spin: -1.4, pitch: [0.62, 0.47], dist: [0.62, 0.45] },  // a fast turn round it, close
   pull: { spin: 0.5, pitch: [0.5, 0.85], dist: [0.4, 0.9] },     // close on the jelly, pulling out to show the crowd
+  top: { spin: 0.7, pitch: [1.25, 0.95], dist: [0.8, 0.6] },     // looking down from above, turning: for tight rooms, where a low camera sees through walls
 };
 // put the camera where `move` has it `t` s into a `secs` s film (after the pilot's steer, which only nudges the yaw)
 export function moves(c, t, secs, move) {
@@ -339,11 +336,11 @@ export function loadout() {
 const ACT_BUGS = { 1: ['roach', 'ants', 'mosquito', 'lanternfly'], 2: ['housefly', 'spider', 'millipede', 'ladybug'], 3: ['dragonfly', 'mantis', 'beetle'], 4: ['firefly', 'butterfly', 'cicada'] };
 // a fight in act `act`: `n` of `kinds` come out round the jelly, a few at a time, and go for it with their real attacks; the
 // jelly, loaded with Treasures, kites round and fights back; filmed once they're in (after `wait` s)
-function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera = behind(0.5, 0.65), per = 3, r = 0.25, move = null }) {
+function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera = behind(0.5, 0.65), per = 3, r = 0.25, move = null, at = null }) {
   trailer(name, {
     about, act, secs, camera: () => camera, look: nextLook(),
     setup() {
-      fresh({ elites: false }); const s = G().run.stage.start; tp(s[0], (s[1] || 0) + 0.05, s[2], 0); loadout();
+      fresh({ elites: false }); const s = at ? [at[0], 0, at[1]] : G().run.stage.start; tp(s[0], (s[1] || 0) + 0.05, s[2], 0); loadout();
       Object.assign(this, { sent: 0, t: 0, n: 0, ft: 0, yaw0: undefined, c: [s[0], s[2]], a: undefined }); this.hits = 0; kills(this);
       offs.push(bus.on('enemy_hit', (d) => { if (G().enemies.list.some((e) => e.id === d.targetId && kinds.includes(e.type))) this.hits++; }));
     },
@@ -357,12 +354,33 @@ function brawl(name, { act, kinds, n, about, secs = 2 * BAR, wait = 1.25, camera
   });
 }
 // act 2's hall is narrow: a tighter circle and a higher, closer camera so the walls and the plant stand don't fill the view
-const ROOM = { 2: { camera: behind(0.8, 0.6), r: 0.15 } };
-const MOVE_OF = Object.keys(MOVES), HORDE_MOVE = { 1: 'sweep', 2: 'crane', 3: 'whip', 4: 'pull' };
+// act 2's hall is tight: looked down on from above, so the camera isn't behind walls and cupboards (faded see-through);
+// act 4 fights in the open living room, away from the stage door's force field
+const ROOM = { 2: { camera: behind(1.2, 0.7), r: 0.15, move: 'top' }, 4: { at: [3.2, 3.0] } };
+const MOVE_OF = ['sweep', 'crane', 'whip', 'pull'], HORDE_MOVE = { 1: 'sweep', 2: 'crane', 3: 'whip', 4: 'pull' };
 let nth = 0;
 for (const [act, kinds] of Object.entries(ACT_BUGS)) {
-  brawl(`horde-act${act}`, { act: +act, kinds, n: 16, per: 4, secs: 3 * BAR, wait: 1.6, camera: behind(0.6, 0.85), r: 0.3, ...ROOM[act], move: HORDE_MOVE[act],
+  brawl(`horde-act${act}`, { act: +act, kinds, n: 16, per: 4, secs: 3 * BAR, wait: act === '1' ? 2.4 : 1.6, camera: behind(0.6, 0.85), r: 0.3, move: HORDE_MOVE[act], ...ROOM[act],
     about: `Trailer: a horde of act ${act}'s bugs (${kinds.map(CONTENT_NAME).join(', ')}) round a jelly loaded with Treasures; it kites and clears them (5.6 s).` });
   for (const kind of kinds) if (kind !== 'roach' && kind !== 'ants')
-    brawl(`bug-${kind}`, { act: +act, kinds: [kind], n: 5, ...ROOM[act], move: MOVE_OF[nth++ % 4], about: `Trailer: five ${CONTENT_NAME(kind)}s come at a jelly loaded with Treasures in act ${act}, with their real attacks, and it fights back (3.75 s).` });
+    brawl(`bug-${kind}`, { act: +act, kinds: [kind], n: 5, move: MOVE_OF[nth++ % 4], ...ROOM[act], about: `Trailer: five ${CONTENT_NAME(kind)}s come at a jelly loaded with Treasures in act ${act}, with their real attacks, and it fights back (3.75 s).` });
 }
+
+// Calm wide shots for the trailer's opening bars: the jelly (the default look) swims and hops through an empty room along
+// `pts`, the camera at the far end of the wheel's range and low so the room shows, drifting slowly round from `yaw`
+function roam(name, { act, about, pts, yaw, drift = 0.12, pitch = 0.5 }) {
+  trailer(name, {
+    about, act, secs: 2 * BAR,
+    camera: () => ({ pitch, distance: 0.9, yaw }),
+    setup() { fresh({ elites: false }); const [x, z] = pts[0]; tp(x, 0.05, z, yaw); Object.assign(G().tpc, { pitch, distance: 0.9 }); Object.assign(this, { left: pts.slice(1).map((p) => [...p]), t: 0, n: 0, from: [x, z] }); },
+    ready() { return ++this.n > 45; },   // (the camera has eased out to where it starts)
+    pilot(dt) { swim(this.left, dt, { reach: 0.08 }); { const b = onBeat(this); if (b !== null && b % 2 === 0) G().input.jumpQueued = true; } this.t += dt; G().tpc.yaw = yaw + drift * this.t; },   // a hop every other beat
+    check() { const P = G().player.position; return ok(Math.hypot(P.x - this.from[0], P.z - this.from[1]) > 0.5, { at: [+P.x.toFixed(2), +P.z.toFixed(2)] }); },
+  });
+}
+roam('roam-bedroom', { act: 3, yaw: Math.PI / 2, pts: [[0.95, 8.75], [0.4, 8.85], [-0.3, 8.8], [-0.9, 8.75]],
+  about: 'Trailer: the bedroom seen from its door, looking in; the jelly swims and hops in across the empty room (3.75 s).' });
+roam('roam-livingroom', { act: 1, yaw: Math.PI / 4, pts: [[4.0, 3.7], [3.5, 3.1], [3.1, 2.5], [2.9, 2.1]],
+  about: 'Trailer: the empty living room at midnight, the jelly swimming and hopping across it toward the sofa (3.75 s).' });
+roam('roam-hall', { act: 2, yaw: 0, pts: [[2.75, 8.4], [2.75, 7.4], [2.7, 6.4], [2.7, 5.6]],
+  about: 'Trailer: down the empty hallway, the jelly swimming and hopping toward the living room (3.75 s).' });
