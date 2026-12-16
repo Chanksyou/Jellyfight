@@ -1,4 +1,5 @@
-// Stories: a load builds only its own act's bugs and Elites (main.js warmUp, run.js stageBugs,
+// Stories: ?soon=1's rest of the warm-up is built only while the game stands still (warm-later.js), and
+// a load builds only its own act's bugs and Elites (main.js warmUp, run.js stageBugs,
 // elites.js warm), and nothing the act can send shows up without its shaders built. One story per
 // page: act 1, act 2, act 3, act 4's night and act 4's arena.
 
@@ -6,7 +7,8 @@ import { CONTENT } from '../content.js';
 import { TYPES } from '../enemies.js';
 import { ENEMY_WORDS } from '../words.js';
 import { BOSSES } from '../run.js';
-import { G, act2, act3, act4, fresh, near, night4, ok, spawn, step, story } from './kit.js';
+import * as THREE from 'three';
+import { G, act2, act3, act4, fresh, near, night4, ok, spawn, step, story, stub } from './kit.js';
 
 // Every kind the act can send, found again from where each comes from: its night's waves, its wasp
 // nests, what its boss's own file spawns (when the boss is in this page), and what those bring.
@@ -60,3 +62,45 @@ act2('warm/every-bug-and-elite-comes-warm', { about: about('Act 2'), setup() { f
 act3('warm/every-bug-and-elite-comes-warm', { about: about('Act 3'), setup() { fresh(); }, play: comesWarm });
 night4('warm/every-bug-and-elite-comes-warm', { about: about('Act 4\'s living room'), setup() { fresh(); }, play: comesWarm });
 act4('warm/every-bug-and-elite-comes-warm', { about: about('Act 4\'s arena'), setup() { fresh(); }, play: comesWarm });
+
+// A material no program exists for yet, on a stand-in as main.js warmUp shelves them
+function unbuilt(tag) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x33ccaa });
+  mat.customProgramCacheKey = () => tag;
+  mat.onBeforeCompile = (sh) => { sh.fragmentShader = `// ${tag}\n${sh.fragmentShader}`; };
+  return new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), mat);
+}
+story('warm/soon-builds-the-rest-while-the-game-stands-still', {
+  about: 'With ?soon=1 (experiments.js) Play works once what the title shows is built; the rest (warm-later.js) is built and drawn once while the game stands still (title, menus, pause), a run\'s first moving frame waits for it under "Getting ready…", then the run moves and that thing appearing in play builds no shader program.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { GAME, APT, run, hud, player } = G(), scene = APT.scene, later = GAME.later, R = APT.renderer, over = document.getElementById('g-over');
+    const toast = () => (hud.$('.toast').classList.contains('on') ? hud.$('.toast').textContent : '');
+    stub(window.pacing.pacer, 'due', () => true);
+    let now = performance.now() + 1000;
+    const frames = (n, until) => { for (let i = 0; i < n; i++) { GAME.frame(now += 16); if (until()) return i + 1; } return n; };
+    const programs = () => R.info.programs.length, start = programs(), tag = `soon-${start}-${now | 0}`;
+    // the title (the menu over the game): built while it shows, the run standing where it was
+    const calm = unbuilt(`${tag}-calm`), t0 = run.t;
+    later.start([calm]);
+    over.hidden = false;
+    const calmFrames = frames(300, () => !later.pending);
+    over.hidden = true;
+    const calmBuilt = programs() - start, calmDrawn = later.drawn.has(R.properties.get(calm.material).currentProgram), calmStill = run.t === t0;
+    // in play: the run's first moving frame waits under a note, then moves
+    const held = unbuilt(`${tag}-held`), t1 = run.t, notes = [];
+    later.start([held]);
+    const heldFrames = frames(300, () => { notes.push(toast()); return !later.pending; });
+    const stoodStill = run.t === t1, waitNote = notes.includes('Getting ready…');
+    frames(2, () => false);
+    const moved = run.t > t1, noteGone = toast() !== 'Getting ready…';
+    // both appear in play: drawing them builds nothing
+    const before = programs(), shown = [calm, held].map((m) => { const o = new THREE.Mesh(m.geometry, m.material); o.position.copy(player.position); scene.add(o); return o; });
+    GAME.render();
+    const builtInPlay = programs() - before;
+    shown.forEach((o) => scene.remove(o));
+    later.stop();
+    return ok(calmBuilt === 1 && calmDrawn && calmStill && calmFrames < 300 && stoodStill && waitNote && heldFrames < 300 && moved && noteGone && builtInPlay === 0,
+      { calmBuilt, calmDrawn, calmStill, calmFrames, stoodStill, waitNote, heldFrames, moved, noteGone, builtInPlay });
+  },
+});
