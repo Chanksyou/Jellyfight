@@ -66,7 +66,7 @@ story('room/the-monitor-shows-the-canyon-wallpaper', {
 });
 
 story('engine/the-view-is-from-the-33rd-floor', {
-  about: 'The 33rd-floor view shares one opaque draw and one atlas for the painted panorama and close towers. Its geometry never joins the collision world.',
+  about: 'The 33rd-floor view blends the matching night and day panoramas in one opaque draw. Its geometry never joins the collision world.',
   setup() {},
   play() {
     const { APT, world, run } = G(), ring = APT.scene.getObjectByName('Skyline');
@@ -76,28 +76,32 @@ story('engine/the-view-is-from-the-33rd-floor', {
     geometry.computeBoundingBox();
     const triangles = geometry.index.count / 3, { min, max } = geometry.boundingBox;
     const image = material.map?.image;
+    const day = material.userData.dayMap?.image;
     const solid = world.colliders.includes(ring);
     return ok(ring.isMesh && material.isMeshBasicMaterial && material.depthWrite && !material.transparent
       && !material.fog && !ring.castShadow && ring.userData.noCollide && !solid
       && APT.scene.children.filter((o) => o.name === 'Skyline').length === 1
       && geometry.groups.length === 0 && triangles <= 320 && min.y <= -90 && max.y >= 25
-      && image?.width === 2048 && image.height === 512 && material.userData.daylight.value === 0,
+      && image?.width === 2048 && image.height === 600 && day !== image
+      && [2048, 4096].includes(day?.width) && day.height * 2048 === day.width * 600
+      && geometry.attributes.uv.getY(65) === 0.625 && material.userData.daylight.value === 0,
       { triangles, height: [min.y, max.y], atlas: [image?.width, image?.height], solid });
   },
 });
 
 story('engine/the-window-sky-follows-the-clock', {
-  about: 'The photo\'s dusk sky stays untouched through acts 1 to 3 (up to 4:00 AM). By act 4\'s 6:00 AM it is swapped for a sunrise sky with a low sun and a warm horizon, and by 8:00 AM for a bright morning with the sun high and a pale horizon. The same atlas and the same draw: no new texture, no light added.',
+  about: 'The photo\'s dusk sky stays untouched through acts 1 to 3 (up to 4:00 AM). By act 4\'s 6:00 AM it is swapped for a sunrise sky with a low sun and a warm horizon, and by 8:00 AM for a bright morning with the sun high and a pale horizon. Two fixed textures share the same draw and add no lights.',
   setup() {},
   play() {
     const { APT, run } = G(), city = APT.scene.getObjectByName('Skyline');
     if (!city) return ok(false, { city: false });
     const map = city.material.map, sky = city.material.userData.sky, hex = (c) => '#' + c.getHexString();
-    const at = (m) => { run.setNight(m); return { mix: sky.mix.value, up: sky.up.value, sunY: sky.sunAt.value.y, horizon: hex(sky.horizon.value), sun: hex(sky.sun.value) }; };
+    const at = (m) => { run.setNight(m); return { day: city.material.userData.daylight.value, mix: sky.mix.value, up: sky.up.value, sunY: sky.sunAt.value.y, horizon: hex(sky.horizon.value), sun: hex(sky.sun.value) }; };
     const dark = at(0), late = at(240), dawn = at(360), noon = at(480);
     run.setNight(0);
     const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-    return ok(dark.mix === 0 && late.mix === 0 && dawn.mix === 1 && noon.mix === 1
+    return ok(dark.day === 0 && dawn.day > 0 && dawn.day < 1 && noon.day === 1
+      && dark.mix === 0 && late.mix === 0 && dawn.mix === 1 && noon.mix === 1
       && dawn.up === 0 && noon.up === 1 && dawn.sunY < noon.sunY
       && same(dawn.horizon, LOOK.color('skyline-horizon')) && same(noon.horizon, LOOK.color('skyline-horizon-late'))
       && same(dawn.sun, LOOK.color('skyline-sun')) && same(noon.sun, LOOK.color('skyline-sun-late'))

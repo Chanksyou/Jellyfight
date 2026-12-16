@@ -963,8 +963,6 @@
   --skyline-radius: 132;       /* metres from the room to the distant city backdrop */
   --skyline-up: 84;            /* sky coverage in metres above the window horizon */
   --skyline-down: 100;         /* streets about 100 m below the apartment */
-  --skyline-night-gain: 0.30;  /* dark surfaces at midnight, with brighter windows retained */
-  --skyline-day-gain: 2.2;     /* fill on dark surfaces after sunrise */
   --skyline-dawn-start: 315;   --skyline-dawn-end: 475;  /* local clock minutes */
   --skyline-dusk-start: 1090;  --skyline-dusk-end: 1230;
   /* the morning sky (act 4): the photo's dusk sky is swapped for a gradient from the scene's own sky colour
@@ -1608,7 +1606,7 @@
   --floor-light-screen: 0.32;    /* how bright the TV's own screensaver is */
   --city-windows: 0.12;          /* share of the city's lit windows that switch on and off */
   --city-window-dim: 0.12;       /* how dark a window goes when it is off, 0..1 */
-  --city-beacon-dim: 0.2;        /* how dim a red beacon goes between blinks, 0..1 */
+  --city-traffic: 0.85;         /* headlight and taillight brightness at night */
   /* The powered apartment (powered.js): little lights on what is plugged in, smoke and mist off what burns or steams */
   --status-green: #6fe0a0;       /* a status light's colours: soft, never the hostile red or orange */
   --status-blue: #7fb4ff;
