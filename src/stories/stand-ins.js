@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { DRESSED } from '../set-dressing.js';
+import { SOLID_OUTSIDE } from '../apartment.js';
 
 const standIns = () => G().APT.scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf);   // (a library prop's stand-in is named for the prop)
 const tris = (o) => { let n = 0, draws = 0; o.traverse((m) => { if (m.isMesh) { draws++; n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } }); return { n, draws }; };
@@ -386,6 +387,35 @@ for (const act of [1, 4]) story(`dressing/kitchen-blender-jar-keeps-the-jelly-ou
     player.moveHorizontal(-0.25, 0);
     const left = player.position.x, out = left < jar.min.x - r;
     return ok(outside && out, { jarFront: +jar.min.x.toFixed(3), stopped: +stopped.toFixed(3), left: +left.toFixed(3) });
+  },
+});
+
+// Chan: the jelly could get shut inside the pots on the stove (and, a sweep of every small piece found, the wavy vase,
+// and the face bowl): their walls and lids held it from inside as well as out
+for (const act of [1, 2, 3, 4]) story(`dressing/hollow-pieces-let-the-jelly-out${act === 1 ? '' : `-in-act-${act}`}`, {
+  about: `In act ${act}, the stove's saute pan and saucepan (and any other lidded or narrow-mouthed piece there: the wavy vase, the face bowl) are solid from outside: a ray at their middle height from beside them stops on them. A jelly put inside one swims out within 2 seconds.`,
+  act,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, player, world, input, tpc } = G(), info = {};
+    const pieces = [...SOLID_OUTSIDE].map((n) => APT.scene.getObjectByName(n)).filter((o) => o && o.visible);
+    let good = pieces.some((o) => o.name === 'Saucepan') && pieces.some((o) => o.name === 'Saute_pan');
+    for (const o of pieces) {
+      const b = new THREE.Box3().setFromObject(o, true), c = b.getCenter(new THREE.Vector3()), y = b.min.y + Math.min(0.04, (b.max.y - b.min.y) / 2);
+      world.focus(c, 0); world._focusAge = Infinity; world.focus(c, 0);
+      const mine = (m) => { for (; m; m = m.parent) if (m === o) return true; return false; };
+      const side = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dz]) => mine(world.cast(V(c.x + dx * 0.4, y, c.z + dz * 0.4), V(-dx, 0, -dz), 0.4)?.mesh)).length;   // sides where the first thing met is the piece
+      let out = false;
+      for (let a = 0; a < 4 && !out; a++) {
+        player.spawn(V(c.x, b.min.y + 0.004, c.z)); player.velocity.set(0, 0, 0); world.focus(player.position, 1); world._focusAge = Infinity;
+        input.keys = new Set(['KeyW']);
+        step(120, (i) => { tpc.yaw = a * Math.PI / 2; if (i % 18 === 2) input.jumpQueued = true; const P = player.position; return (out = P.x < b.min.x - 0.01 || P.x > b.max.x + 0.01 || P.z < b.min.z - 0.01 || P.z > b.max.z + 0.01); });
+        input.keys = new Set();
+      }
+      info[o.name] = { side, out };
+      good &&= side > 0 && out;
+    }
+    return ok(good, info);
   },
 });
 

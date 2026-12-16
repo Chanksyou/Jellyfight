@@ -120,6 +120,10 @@ const OPAQUE_COUNTER = new Set([
   'Spice_carousel', 'Cutting_board', 'Glass_dish', 'Dish_cloth',
 ]);
 
+// Hollow pieces with a lid or a narrow mouth: the jelly meets their surfaces only from outside (collision.js), so
+// one that ends up inside (a knock, a fall) swims out through the wall instead of being shut in (stories/stand-ins.js)
+export const SOLID_OUTSIDE = new Set(['Saute_pan', 'Saucepan', 'Wavy_black_vase', 'Face_bowl']);
+
 // Flat floor rugs/mats and the open Baby play gym never fade for the camera (unlike noCameraFade, the camera does not dolly round them).
 const STAY_SOLID = new Set(['Baby_play_gym', 'Kitchen_mat', 'Duck_rug', 'Bath_mat', 'Round_bath_rug']);
 
@@ -145,6 +149,7 @@ function prepareMeshes(root, meta, renderer) {
   root.traverse((o) => {
     if (OPAQUE_COUNTER.has(o.name) || o.parent?.userData.noCameraFade) o.userData.noCameraFade = true;
     if (STAY_SOLID.has(o.name) || o.parent?.userData.staySolid) o.userData.staySolid = true;
+    if (SOLID_OUTSIDE.has(o.name) || o.parent?.userData.solidOutside) o.userData.solidOutside = true;
     if (!o.isMesh) return;
     // The soft-shadow cards under furniture (flat see-through pictures) are left out: the baked AO already darkens
     // the floor there, and they were the room's biggest see-through cost on a phone.
