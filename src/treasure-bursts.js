@@ -20,15 +20,35 @@ function racketGeo() {
   return mergeGeometries(parts).translate(0, 0.25, 0);   // held by the end of its shaft: it swings about there
 }
 
-// rounded guitar-pick silhouette (classic teardrop triangle)
-function guitarPickGeo() {
+// Guitar Pick: the classic rounded-triangle pick, domed thin to its edge with a raised grip ring on each face,
+// in celluloid marbled with darker and lighter swirls of its colour (vertex colours: one draw)
+function guitarPickGeo(color) {
   const s = new THREE.Shape();
   s.moveTo(0, -1.05);
   s.bezierCurveTo(0.85, -0.3, 1.05, 0.55, 0.72, 0.9);
   s.bezierCurveTo(0.35, 1.12, -0.35, 1.12, -0.72, 0.9);
   s.bezierCurveTo(-1.05, 0.55, -0.85, -0.3, 0, -1.05);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 8 });
-  g.center();
+  const rim = s.getSpacedPoints(48).slice(0, 48), N = rim.length, R = 10, cy = 0.28, pos = [], col = [], idx = [];
+  const base = new THREE.Color(color), dark = base.clone().multiplyScalar(0.5), light = base.clone().lerp(new THREE.Color('#ffffff'), 0.45), ring = base.clone().multiplyScalar(0.8), c = new THREE.Color();
+  for (const side of [1, -1]) {
+    const o = pos.length / 3;
+    for (let r = 0; r <= R; r++) for (let i = 0; i < N; i++) {
+      const t = r / R, x = rim[i].x * t, y = cy + (rim[i].y - cy) * t;
+      const grip = 0.035 * Math.exp(-(((t - 0.52) / 0.07) ** 2));   // the raised grip ring
+      pos.push(x, y, side * (0.13 * Math.sqrt(Math.max(0, 1 - t ** 6)) + grip));
+      const m = Math.sin(x * 3.1 + 2.2 * Math.sin(y * 2.7 + x * 1.3) + 0.8 * Math.sin(y * 7.5 - x * 5)), k = m > 0.35 ? (m - 0.35) / 0.65 : m < -0.55 ? (-0.55 - m) / 0.45 : 0;
+      c.copy(base).lerp(m > 0 ? dark : light, Math.min(1, k * 1.6));   // tortoiseshell swirls
+      if (grip > 0.02) c.lerp(ring, 0.5);
+      c.toArray(col, col.length);
+    }
+    for (let r = 0; r < R; r++) for (let i = 0; i < N; i++) {
+      const a = o + r * N + i, b = o + r * N + (i + 1) % N, d = a + N, e = b + N;
+      if (side > 0) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals(); g.center();   // smooth: glossy celluloid
   return g;
 }
 
@@ -48,8 +68,7 @@ export class TreasureBursts {
     this.duck = [props.prop('duck-body', piece(duckBodyGeo, 0.02)), props.prop('duck-head', piece(geo.foam, 0.012)), props.prop('duck-beak', piece(geo.needle, 0.004))];
     this.duck.forEach((m) => m.userData.color.copy(duck));
     this.duck[2].userData.color.set(LOOK.color('treasure-duck-beak', '#ffcf9e'));
-    this.pick = props.prop('pick', piece(guitarPickGeo(), LOOK.num('treasure-pick-size', 0.02)));
-    this.pick.userData.color.set(LOOK.color('treasure-guitarPick', '#e0c8ff'));
+    this.pick = props.prop('pick', () => { const m = fx.piece(guitarPickGeo(LOOK.color('treasure-guitarPick', '#e0c8ff')), looks.solid); m.userData.size = LOOK.num('treasure-pick-size', 0.02); m.userData.color.set(0xffffff); return m; });
     this.racket = props.prop('racket', piece(racketGeo(), LOOK.num('treasure-racket-size', 0.05)));
     this.racket.userData.color.set(LOOK.color('treasure-racket', '#bff6ff'));
     this.racketDir = new THREE.Vector3(); this.racketAt = new THREE.Vector3();

@@ -330,13 +330,19 @@
   --treasure-guitarPick: #e0c8ff;
   --treasure-fairyLights: #ffe7a8;
   --treasure-magnifier: #c6f6ff;
+  --treasure-magnifier-rim: #dbe9f0; /* Magnifying Glass: its chrome rim and ferrule */
+  --treasure-magnifier-handle: #3a2418; /* its dark-wood handle */
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
   --treasure-sponge-size: 0.02;      /* m: the sponge prop beside your base while it heals */
   --treasure-sponge-body: #f2ff6a;   /* Damp Sponge: its yellow-green kitchen-sponge body */
+  --treasure-sponge-scrub: #3f9a3c;  /* its green scrubber layer on top */
   --treasure-sponge-squish: 5;       /* rad/s: how fast the sponge squishes (still when calm) */
   --treasure-sponge-drop-gap: 0.18;  /* s between healing droplets rising off the pool (none on Low) */
   --treasure-sponge-drop-size: 0.016; /* m: a rising droplet */
   --treasure-houseplant: #7eff9a;    /* Houseplant: its leaf-green sprout and motes */
+  --treasure-sprout-vein: #d8ffc8;   /* Houseplant: the pale midrib down each sprout leaf */
+  --treasure-sprout-stem: #8fd06a;   /* its stem */
+  --treasure-sprout-soil: #3b2719;   /* the clump of soil it sprouts from */
   --treasure-houseplant-gold: #ffe27a; /* Houseplant: the gold motes beside its leaf-green ones */
   --treasure-sprout-size: 0.04;      /* m: the sprout that blooms at your feet */
   --treasure-sprout-offset: 0.03;    /* m: how far beside the bell it blooms (the sponge sits on the other side) */
