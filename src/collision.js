@@ -68,7 +68,7 @@ export class World {
     this.sweepCandidates = [];
     this.sweepSeen = [];
     this.sweepQuery = 0; this.sweepN = 0;
-    this._take = (i) => { if (this.sweepSeen[i] !== this._q) { this.sweepSeen[i] = this._q; this.sweepCandidates[this.sweepN++] = i; } };
+    this._take = (i) => { if (this.sweepSeen[i] !== this._q) { this.sweepSeen[i] = this._q; if (this._qBox.intersectsBox(this.sweepBounds[i].box)) this.sweepCandidates[this.sweepN++] = i; } };
     this.sweepBounds.forEach((_, i) => this.indexCollider(i));
     this.nearby = this.colliders;
     this.nearbySpheres = this.spheres;
@@ -175,7 +175,7 @@ export class World {
       this.sweepN = n;
       return out;
     }
-    const query = this._q = ++this.sweepQuery;
+    const query = this._q = ++this.sweepQuery; this._qBox = box;
     for (let x = minX; x <= maxX; x++) {
       const column = this.sweepCells.get(x);
       if (!column) continue;
@@ -398,6 +398,10 @@ export class World {
       s.out.normal.copy(s.normal); s.out.point.copy(s.point);
       return;
     }
+    if (s.best === 0) return;   // a contact at the start already: anything found below starts at lo >= 0 and is never better
+    // farther from the start than the radius plus the whole path (with a margin far above rounding): no point of the path comes within the radius
+    const reach = s.radius * (1 + 1e-6) + 1e-9 + s.length;
+    if (s.normal.lengthSq() >= reach * reach) return;
     let hi;
     if (s.ray.intersectTriangle(tri.a, tri.b, tri.c, false, s.point) && s.point.distanceToSquared(s.line.start) <= s.length ** 2) {
       hi = s.point.distanceTo(s.line.start) / s.length;

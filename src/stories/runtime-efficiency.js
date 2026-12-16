@@ -559,3 +559,46 @@ story('engine/a-steady-glow-uploads-nothing', {
     return ok(steady && moveSends && regrew, { first, second, third, moved, back });
   },
 });
+
+story('engine/opaque-pieces-draw-grouped-by-program', {
+  about: 'The renderer sorts opaque pieces by shader program before material (boot.js), so materials sharing a program draw back to back: in a drawn frame of a 14-bug crowd, the opaque list never returns to a program it already left within one render order.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, GAME } = G();
+    for (let i = 0; i < 14; i++) spawn(['roach', 'ants', 'mosquito', 'lanternfly'][i % 4], near(Math.cos(i) * 0.3, Math.sin(i) * 0.3), { hp: 1e6 });
+    step(2);
+    const R = APT.renderer, props = R.properties, rbd = R.renderBufferDirect;
+    const pid = (m) => props.get(m).currentProgram?.id ?? 1e9;
+    let list = [];   // the main picture's opaque list as it is drawn (read at once: three reuses its items)
+    R.renderBufferDirect = function (cam, scene, ...rest) { const l = scene?.isScene ? R.renderLists.get(scene, 0).opaque : list; if (l.length > list.length) list = l.map((it) => ({ groupOrder: it.groupOrder, renderOrder: it.renderOrder, program: pid(it.material) })); return rbd.call(this, cam, scene, ...rest); };
+    try { GAME.render(); } finally { R.renderBufferDirect = rbd; }
+    let back = 0, runs = 0;
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i];
+      if (a.groupOrder !== b.groupOrder || a.renderOrder !== b.renderOrder) continue;
+      if (b.program < a.program) back++;
+      if (b.program !== a.program) runs++;
+    }
+    return ok(list.length > 20 && back === 0, { pieces: list.length, switches: runs, back });
+  },
+});
+
+story('collision/a-sweep-ignores-triangles-out-of-reach', {
+  about: 'A sphere swept into a wall beside tilted boxes (whose bounds overlap the sweep but whose faces stay out of its reach) hits the wall at the same distance, point and normal as with the wall alone, and misses alike: skipping triangles farther than the radius plus the path, and colliders whose box misses the sweep, changes no result.',
+  setup() {},
+  play() {
+    const mat = new THREE.MeshBasicMaterial(), wallGeo = new THREE.BoxGeometry(0.02, 0.4, 0.4), cube = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    const build = (clutter) => {
+      const g = new THREE.Group(), wall = new THREE.Mesh(wallGeo, mat); wall.position.set(0.5, 0.2, 0); g.add(wall);
+      if (clutter) for (let i = 0; i < 10; i++) { const b = new THREE.Mesh(cube, mat); b.position.set(0.05 + i * 0.045, 0.2, i % 2 ? 0.15 : -0.15); b.rotation.set(0.6, 0.785, 0.5); g.add(b); }
+      g.updateMatrixWorld(true);
+      const w = new World(g, { staticScene: true }); w.focus(V(0.25, 0.2, 0), 2); return w;
+    };
+    const sweep = (w, from, d, r) => { const hit = { normal: V(), point: V() }; const h = w.sweepSphere(from, d, r, hit); return { h, d: +(hit.distance ?? 0).toFixed(9), n: hit.normal.toArray().map((x) => +x.toFixed(9)), p: hit.point.toArray().map((x) => +x.toFixed(9)) }; };
+    const lone = build(false), busy = build(true), rows = [];
+    for (const [from, d, r] of [[V(0, 0.2, 0), V(1, 0, 0), 0.05], [V(0, 0.2, 0.02), V(0.8, 0, -0.04), 0.03], [V(0.47, 0.2, 0), V(0.1, 0, 0), 0.04], [V(0, 0.2, 0), V(0.2, 0, 0), 0.02]]) rows.push([sweep(lone, from, d, r), sweep(busy, from, d, r)]);
+    const same = rows.every(([a, b]) => JSON.stringify(a) === JSON.stringify(b));
+    const wallAt = Math.abs(rows[0][1].d - 0.44) < 1e-4 && rows[0][1].h && !rows[3][1].h;
+    return ok(same && wallAt, { rows });
+  },
+});
