@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1068 gives the apartment floor varied boards, fine scuffs and beveled seams. Kitchen wood, glazed tile and stone catch the light differently across their surfaces on Medium and High.
+
 v1067 adds a ?soon=1 test switch for a faster first load: the loading screen builds only what the title shows, the rest is built behind the title and menus, and a run starts once it is done (shows "Getting ready…" if Play comes first). Off for players.
 
 v1066 fixes the jelly getting stuck inside the kitchen blender's jar (acts 1 and 4): the glass now stops it from outside, and a jelly that ends up inside swims straight out.
