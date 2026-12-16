@@ -3034,7 +3034,10 @@ export function buildWasp() {
       foreAmp = S(p, 0.1, 0.25); hindAmp = S(p, 0.2, 0.35);              // the wings restart, fore then hind
       len = 1 + (A.tier.stretch - 1) * Math.max(0, u);
       bob = S(p, 0.3, 0.6);
-    } else pitch += Math.min(1, speed * 4) * 0.15;
+    } else {
+      pitch += Math.min(1, speed * 4) * 0.15;
+      if (e?.guarding) { foreAmp = hindAmp = LOOK.num('bug-guard-wings', 0.4); bob = 0.5; }   // guarding its nest: a low, idle buzz
+    }
     for (const W of wings) {
       const amp = W.fore ? foreAmp : hindAmp;
       W.flap.rotation.z = W.s * (0.1 + Math.sin(t * 80 + (W.fore ? 0 : 0.5)) * 0.7 * amp);   // a blur of wings

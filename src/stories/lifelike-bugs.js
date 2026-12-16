@@ -323,12 +323,81 @@ story('words/defend', {
     const { enemies, player, run } = G(), P = player.position;
     holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
     const nest = spawn('nest', V(P.x + 1.5, P.y + 0.3, P.z), { hp: 1e7 });
-    const w = spawn('wasp', V(P.x + 0.9, P.y + 0.1, P.z), { hp: 1e7 }); w.motherId = nest.id; w.noticeT = 0; w.diveCd = 5;
+    const w = spawn('wasp', V(P.x + 0.9, P.y + 0.1, P.z), { hp: 1e7 }); w.motherId = nest.id; w.noticeT = 0; w.diveCd = 5; w.guarding = false;   // (one of the wasps that chase, not a guard: words/guard)
     let quiet = true; step(40, () => { if (w.state === 'windup') quiet = false; });
     enemies.applyDamage(nest, 1);
     let rearedAt = null; step(30, (f) => { if (w.state === 'windup' && rearedAt === null) rearedAt = f; });
     enemies.kill(w, true); enemies.kill(nest, true);
     return ok(quiet && rearedAt !== null && rearedAt <= 15, { quiet, rearedAt });
+  },
+});
+
+// A nest's next `n` wasps, out one by one (the brood word's timer run down), 23 frames apart
+function hatch(nest, n) {
+  const { enemies } = G(), out = [];
+  nest.noticeT = 0;
+  for (let i = 0; i < n; i++) { nest.broodT = 0.02; step(3); out.push(enemies.list.findLast((x) => x.motherId === nest.id)); step(20); }
+  return out;
+}
+
+story('words/guard', {
+  about: 'The first wasp out of a nest stays by its entrance as a guard, starting no dive, while the jelly is 0.6 m from it; once the jelly comes within 0.35 m (guard range=) it leaves its post within a few frames and comes for the jelly like any wasp.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { player, run } = G(), P = player.position;
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const nest = spawn('nest', V(P.x + 1, P.y + 0.3, P.z), { hp: 1e7 });
+    step(2);
+    const [g] = hatch(nest, 1);
+    step(60 * 2);
+    const post = g.pos.distanceTo(nest.emergeAt);
+    P.copy(g.pos).add(V(0, 0, -0.6));
+    let dived = false; step(60, () => { if (g.state !== 'approach') dived = true; });
+    const held = g.guarding && !dived;
+    P.copy(g.pos).add(V(0, 0, -0.2));
+    const left = step(10, () => !g.guarding);
+    const rears = step(60, () => g.dead || g.state !== 'approach');   // and it rears to dive at you
+    return ok(post < 0.2 && held && left < 10 && rears < 60, { post: +post.toFixed(3), held, dived, leftAfter: left, rears });
+  },
+});
+
+story('enemies/wasp-guards', {
+  about: 'Of four wasps out of a nest 1 m from the jelly, the first two stay by its entrance as guards and the other two go for the jelly; when a guard dies, the next wasp out takes its place, so two guard the nest again.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { player, run, enemies } = G(), P = player.position;
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const nest = spawn('nest', V(P.x + 1, P.y + 0.3, P.z), { hp: 1e7 });
+    step(2);
+    const ws = hatch(nest, 4);
+    step(60 * 3);
+    const guards = ws.map((w) => w.guarding), posts = ws.slice(0, 2).map((w) => +w.pos.distanceTo(nest.emergeAt).toFixed(2));
+    const chase = ws.slice(2).every((w) => w.dead || w.pos.distanceTo(P) < 0.6), far = ws.slice(2).map((w) => w.dead ? 'stung' : +w.pos.distanceTo(P).toFixed(2));   // (one may have stung and gone)
+    enemies.kill(ws[0], true);
+    const [next] = hatch(nest, 1);
+    step(60 * 2);
+    const two = enemies.list.filter((x) => !x.dead && x.guarding && x.motherId === nest.id).length;
+    return ok(guards.join() === 'true,true,false,false' && posts.every((d) => d < 0.2) && chase && next.guarding && two === 2 && next.pos.distanceTo(nest.emergeAt) < 0.2, { guards, posts, chase, next: next.guarding, two, far });
+  },
+});
+
+story('enemies/wasp-guards-nest-hit', {
+  about: 'Hit a nest and its guards leave their post with the rest: every wasp it sent out comes for the jelly and dives, as the defend word always did.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { player, run, enemies } = G(), P = player.position;
+    holdJelly(); stub(run, 'hurt', () => {}); stub(run, 'hit', () => {}); run.health = 1e6;
+    const nest = spawn('nest', V(P.x + 1, P.y + 0.3, P.z), { hp: 1e7 });
+    step(2);
+    const ws = hatch(nest, 3);
+    step(60);
+    const before = ws.filter((w) => w.guarding).length;
+    enemies.applyDamage(nest, 1);
+    step(2);
+    const after = ws.filter((w) => w.guarding).length;
+    const reared = new Set();
+    step(60 * 3, () => { ws.forEach((w, i) => { if (w.state !== 'approach' || w.dead) reared.add(i); }); });
+    return ok(before === 2 && after === 0 && reared.size === 3, { before, after, reared: reared.size });
   },
 });
 

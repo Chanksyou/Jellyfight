@@ -871,6 +871,32 @@ export const ENEMY_WORDS = {
     }),
   },
 
+  guard: {
+    doc: 'Of a nest\'s brood, the first `count` out stay by its entrance as guards, hovering `circle` m out from it at up to `speed` m/s and starting no attack; a guard joins the rest (the flying word takes over) once you come within `range` m of it, its nest is hit (defend) or its nest dies. A wasp coming out while fewer than `count` guards are left takes the place of one that left or died. List it before the flying word.',
+    args: ['count'],
+    props: { range: 0.35, circle: 0.07, speed: 0.15 },
+    make: ([count], p) => ({
+      tick(e, c, en) {
+        if (e.guarding === undefined) {     // its first frame out: is its nest short of guards?
+          e.guarding = false;
+          if (e.motherId == null) return;
+          let n = 0, mother = null;
+          for (const o of en.list) if (o.id === e.motherId) mother = o; else if (!o.dead && o.guarding && o.motherId === e.motherId) n++;
+          if (!mother || mother.dead || n >= count) return;
+          const ry = mother.root.rotation.y;   // its entrance, `circle` out from the wall it hangs on
+          e.guardAt = (mother.emergeAt || mother.pos).clone().add(_want.set(Math.sin(ry), -0.4, Math.cos(ry)).multiplyScalar(p.circle));
+          e.guardOf = mother; e.guarding = true; e.flyHeld = true;
+        }
+        if (!e.guarding) return;
+        if (c.dist < p.range || e.provokedT > 0 || e.guardOf.dead) { e.guarding = false; e.flyHeld = false; return; }   // it goes for you
+        const a = c.t * 0.9 + e.phase * 6, s = p.speed * c.slow;
+        const to = _spot.set(e.guardAt.x + Math.cos(a) * p.circle, e.guardAt.y + Math.sin(c.t * 2.3 + e.phase) * p.circle * 0.3, e.guardAt.z + Math.sin(a) * p.circle).sub(e.pos);
+        e.vel.lerp(to.clampLength(0, 1).multiplyScalar(s * 6).clampLength(0, s), 1 - Math.exp(-3 * c.dt));
+        en.move(e, e.vel, c.dt);
+      },
+    }),
+  },
+
   dive: {
     doc: 'Within `range` m every `every` s or so, stops and rears for `windup` s (a rising buzz), then nosedives at where you were when it set off, at `speed` m/s for up to `reach` m: if it reaches you it stings for `dmg` and dies doing it. If it misses or hits a wall, it pulls up, rests `rest` s and goes back to circling. List it after the flying word.',
     phases: { windup: 'build', dive: 'swing', rest: 'recoil' }, span: { dive: (p) => p.reach / p.speed },   // how its attack moves (src/attack-motion.js)
