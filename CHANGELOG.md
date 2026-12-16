@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1058 makes five Treasure bodies real, lit objects: the Damp Sponge is a porous yellow sponge with a green scrubber, the Houseplant sprout a seedling with veined leaves in a clump of soil, the Guitar Pick marbled celluloid with a grip ring, the Magnifying Glass a chrome rim on a wooden handle, and the Red Envelope a hongbao with a gold border and seal.
+
 v1057 adds a press kit page at jellyrun.org/press: fast facts, short and long descriptions, features, screenshots and links for people writing about the game.
 
 v1056 adds a Send feedback button to the title screen and to Settings (so the pause menu reaches it too), a Share Jelly Run button on the title, and tags every shared link (?from=share-end, share-title, share-look); the feedback table now keeps the tag and the screen it was sent from.
