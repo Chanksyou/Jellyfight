@@ -1,0 +1,1 @@
+makes bug crowds cheaper to run: a bug's collision sweep skips triangles it can't reach and stops once it already touches something, and the renderer draws pieces that share a shader back to back (about a quarter fewer shader switches in a crowd). The picture and every bug's path are unchanged.
