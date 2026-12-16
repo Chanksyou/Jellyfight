@@ -45,9 +45,9 @@ to the synthesized `SONGS.encore` (`src/music.js`) if it can't load.
 ## encore-stand-in.mp3
 
 The Encore's song with Settings > Streamer-safe music on (`streamerSafe` in `src/song-track.js`, kept in `jellyrun.safeMusic`), for streams, videos and game portals.
-A 12-bar French-house loop in E minor at 128 BPM from Soundza's music generator (AI-generated, free to use), made on Dec 16 2026.
-It is repeated and placed on the Westend edit's grid, so `TRACKS.encore` reads the same for both files: first beat 0.052 s, 159 bars, 300.09 s long, the kick and bass high-passed out for bars 75 to 79 (the breakdown).
-It was raised and limited to about the edit's loudness and encoded at 128 kbps; the WAV masters and the build script are in the project's files (`marketing/streamer-safe-music/master/`).
+Four AI-generated Soundza loops (a sparse intro, a build, a drop and a melodic breakdown, all E minor at 128 BPM, free to use), made on Dec 16 2026, arranged into the edit's sections with synthesized risers and impacts between them.
+It sits on the Westend edit's grid, so `TRACKS.encore` reads the same for both files: first beat 0.052 s, 159 bars, 300.09 s long, the bass out for bars 32 to 47 and back at bar 48, the kick out for bars 75 to 79 (the breakdown).
+It is near the edit's loudness and encoded at 128 kbps; the WAV loops and the arrangement script are in the project's files (`marketing/streamer-safe-music/v2/`).
 The story `encore/streamer-safe-music-swaps-the-song-and-keeps-its-beat` checks its kicks land on that grid.
 
 ## core.mp3

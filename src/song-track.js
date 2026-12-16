@@ -12,7 +12,7 @@
 // crossfades the file and never moves the beat count: the fight's beat goes only forward (SongTrack.seek).
 //
 // Streamer-safe music (Settings, `jellyrun.safeMusic`): the Encore plays its stand-in instead (assets/audio/encore-stand-in.mp3,
-// a Soundza loop, AI-generated, built on this file's grid: 128 BPM, first beat 0.052 s, 159 bars, the kick out for bars 75 to 79),
+// four Soundza loops arranged on this file's grid, AI-generated: 128 BPM, first beat 0.052 s, 159 bars, the kick out for bars 75 to 79),
 // so every bar, seek and breakdown above holds for either file.
 //
 // Acts 1 to 4 explore over a recorded bed (Soundza loops, AI-generated, assets/audio/credits.json) with the game's
