@@ -100,7 +100,7 @@ async function main() {
       const [a, b] = frameSpan(s, bpm), n_ = b - a, dur = n_ / FPS, f = [];
       const have = s.file && +probe(s.file, ['-select_streams', 'v:0', '-show_entries', 'format=duration', '-show_entries', 'stream=duration']);
       if (s.file && (s.in || 0) + dur > have + 0.05) throw new Error(`${s.scene}: the film is ${have.toFixed(2)} s, the shot wants ${(s.in || 0).toFixed(2)} to ${((s.in || 0) + dur).toFixed(2)} s`);
-      if (s.file && s.hud !== undefined) { const rep = fs.readFileSync(s.file.replace(/\.mp4$/, '.check.txt'), 'utf8'); lines.push([/ {2}HUD$/.test(rep.split('\n')[0]) === s.hud, `${s.scene}: HUD ${s.hud ? 'shown' : 'hidden'} in the film`]); }
+      if (s.file && s.hud !== undefined) { const at = s.file.replace(/\.mp4$/, '.check.txt'), rep = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : '' /* no report beside the film: the check fails, the cut is still made */; lines.push([/ {2}HUD$/.test(rep.split('\n')[0]) === s.hud, `${s.scene}: HUD ${s.hud ? 'shown' : 'hidden'} in the film`]); }
       if (s.file) f.push(`scale=${W}:${H}:flags=lanczos`, `fps=${FPS}`, 'setsar=1');   // (a shot with no scene is black)
       const draw = (text, size, x, y, extra, from, to, fade = 'both') => {
         const file = path.join(work, `t${i}-${draw.n = (draw.n || 0) + 1}.txt`); fs.writeFileSync(file, text);

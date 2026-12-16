@@ -29,41 +29,59 @@
     },
     {
      "bar": 3,
-     "bars": 2,
+     "bars": 1,
      "scene": "living-room-swim",
      "clock": "12:00 AM",
-     "text": [
-      {
-       "t": "Survive until sunrise.",
-       "beat": 4,
-       "style": "lower"
-      }
-     ]
+     "text": "Survive until sunrise."
     },
     {
-     "bar": 5,
-     "bars": 2,
+     "bar": 4,
+     "bars": 1,
      "scene": "first-fight",
      "hud": true
     },
     {
-     "bar": 7,
-     "bars": 1,
-     "scene": "vent-treasure",
+     "bar": 5,
+     "bars": 2,
+     "scene": "horde-act1",
+     "in": 1.0,
      "text": "121 Treasures"
     },
     {
-     "bar": 8,
-     "bars": 1,
+     "bar": 7,
+     "bars": 0.5,
+     "scene": "vent-treasure"
+    },
+    {
+     "bar": 7.5,
+     "bars": 0.5,
      "scene": "slot-spin",
      "hud": true
     },
     {
+     "bar": 8,
+     "bars": 0.5,
+     "scene": "bug-spider",
+     "in": 1.0
+    },
+    {
+     "bar": 8.5,
+     "bars": 0.5,
+     "scene": "bug-housefly",
+     "in": 1.0
+    },
+    {
      "bar": 9,
-     "bars": 2,
+     "bars": 1,
      "scene": "stacked-wave",
      "text": "Stack upgrades.",
      "hud": true
+    },
+    {
+     "bar": 10,
+     "bars": 1,
+     "scene": "horde-act3",
+     "in": 1.5
     },
     {
      "bar": 11.0,
@@ -124,7 +142,7 @@
     {
      "bar": 13.0,
      "bars": 0.5,
-     "scene": "type-wind",
+     "scene": "type-prism",
      "text": [
       {
        "t": "11 jellies",
@@ -138,34 +156,6 @@
     {
      "bar": 13.5,
      "bars": 0.5,
-     "scene": "type-glitter",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 14.0,
-     "bars": 0.5,
-     "scene": "type-prism",
-     "text": [
-      {
-       "t": "11 jellies",
-       "style": "lower",
-       "beat": 0,
-       "beats": 2.0,
-       "fade": "none"
-      }
-     ]
-    },
-    {
-     "bar": 14.5,
-     "bars": 0.5,
      "scene": "type-tentacle",
      "text": [
       {
@@ -176,6 +166,18 @@
        "fade": "out"
       }
      ]
+    },
+    {
+     "bar": 14,
+     "bars": 0.5,
+     "scene": "bug-mantis",
+     "in": 1.0
+    },
+    {
+     "bar": 14.5,
+     "bars": 0.5,
+     "scene": "bug-dragonfly",
+     "in": 1.0
     },
     {
      "bar": 15,
@@ -241,9 +243,15 @@
     },
     {
      "bar": 21,
-     "bars": 2,
+     "bars": 1,
      "scene": "quilt-fin",
      "in": 3.75
+    },
+    {
+     "bar": 22,
+     "bars": 1,
+     "scene": "horde-act4",
+     "in": 1.5
     },
     {
      "bar": 23,
