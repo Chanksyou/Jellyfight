@@ -50,6 +50,20 @@ test('a visit row only moves forward: steps and times keep the first told, the s
   assert.equal(load.programs, 152); assert.equal(load.parallel, 1); assert.equal(load.gpu, 'Apple GPU'); assert.equal(load.map, 'marked');
 });
 
+test('a visit keeps the first language tag, cleaned, and an old client without one still saves', async () => {
+  await visit({ id: 'visit-langaaaa', step: 0, lang: 'en-US' });
+  unlimit();
+  await visit({ id: 'visit-langaaaa', step: 1, lang: 'fr' });
+  assert.equal(row('visit-langaaaa').lang, 'en-US', 'the first told stays');
+  unlimit();
+  await visit({ id: 'visit-langbbbb', step: 0, lang: '<b>zh-Hant-TW</b>-extra-long' });
+  assert.equal(row('visit-langbbbb').lang, 'bzh-Hant-TWb');
+  assert.match(row('visit-langbbbb').lang, /^[A-Za-z0-9-]{1,12}$/);
+  unlimit();
+  await visit({ id: 'visit-langcccc', step: 0 });
+  assert.equal(row('visit-langcccc').lang, null, 'an old client sends none');
+});
+
 test('bad visits are refused and an address posts at most every 300 ms', async () => {
   for (const body of [{}, { id: 'x' }, { id: 'Visit With Spaces!' }, [], 'not json', { id: 12345678 }]) assert.equal((await visit(body)).status, 400, JSON.stringify(body));
   unlimit();

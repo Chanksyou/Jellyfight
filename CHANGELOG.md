@@ -2,6 +2,24 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1065 keeps the bugs' stored floor and climb map across updates that leave its code alone, so phones no longer spend a few seconds marking it again before Play after every deploy, and bends the jelly's face with its bell in the shader instead of rewriting its nine pieces on the CPU every frame (a frame sent the face 23 KB; now nothing).
+
+v1064 replaces the home screen icon (and the browser tab's) with a render of the game's own jelly swimming through bubbles, with a separate Android icon that keeps the jelly inside any launcher's shape.
+
+v1063 makes bug crowds cheaper to run: a bug's collision sweep skips triangles it can't reach and stops once it already touches something, and the renderer draws pieces that share a shader back to back (about a quarter fewer shader switches in a crowd). The picture and every bug's path are unchanged.
+
+v1062 smooths the minimap's fading-Treasure mark into one slow, steady breathing glow: it no longer speeds up or ripples near the end, it just glows a little brighter.
+
+v1061 adds the browser's main language tag (e.g. en-US) to each visit row, so the run log shows which languages players' browsers use.
+
+v1060 makes four more Treasure bodies real, lit objects: the Rubber Duck has eyes, an orange bill and turns to look at you, the Snooze alarm clock has chrome bells and a dial with ticks and hands, Newton's Cradle's ball is polished steel, and the Glow Stick has a bright core and dark end caps.
+
+v1059 remakes four Treasure bodies: the dust bunny is a fluffy grey lint tuft with fibres, coloured threads and a stray hair, the Disco Ball a real mirror ball of small square tiles with a loop on top, the Toy Rocket a rounded lit rocket with a stripe and a porthole, and Pop Rocks a cluster of sugary candy shards.
+
+v1058 makes five Treasure bodies real, lit objects: the Damp Sponge is a porous yellow sponge with a green scrubber, the Houseplant sprout a seedling with veined leaves in a clump of soil, the Guitar Pick marbled celluloid with a grip ring, the Magnifying Glass a chrome rim on a wooden handle, and the Red Envelope a hongbao with a gold border and seal.
+
+v1057 adds a press kit page at jellyrun.org/press: fast facts, short and long descriptions, features, screenshots and links for people writing about the game.
+
 v1056 adds a Send feedback button to the title screen and to Settings (so the pause menu reaches it too), a Share Jelly Run button on the title, and tags every shared link (?from=share-end, share-title, share-look); the feedback table now keeps the tag and the screen it was sent from.
 
 v1055 makes Treasure and Attack upgrade descriptions read as sentences: "Every 8 s: summons a little jelly for 8 s" instead of "a little jelly for 8 s", with drops, leaves and fires where things appear (numbers unchanged).

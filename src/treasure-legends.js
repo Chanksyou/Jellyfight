@@ -11,38 +11,47 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paint } from './gadget-looks.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1);
 
 export class TreasureLegends {
   constructor(g) {
     this.g = g; this.fx = g.fx; this.looks = g.looks; this.enemies = g.enemies;
-    const L = g.looks, part = (parent, geo, color) => {
-      const m = new THREE.Mesh(geo, L.mat);
+    const L = g.looks, part = (parent, geo, color, mat = L.solid) => {
+      const m = new THREE.Mesh(geo, mat);
       m.userData.color = new THREE.Color(color); m.userData.opacity = 1;
       parent.add(m); return m;
     };
-    // the alarm clock: a round face, two bells, the hammer between them, two hands and two feet
-    const shell = new THREE.Color(LOOK.color('treasure-snooze', '#d3eaff')), dark = LOOK.color('treasure-snooze-ink', '#4a5d80');
+    // the alarm clock: a chrome case with a white dial (twelve ticks), two chrome bells, the hammer between them,
+    // two black hands and two feet; lit, so it reads as a real clock (paint holds the dial's detail)
+    const shell = new THREE.Color(LOOK.color('treasure-snooze', '#d3eaff')), dark = LOOK.color('treasure-snooze-ink', '#4a5d80'), W = '#ffffff';
+    const caseGeo = mergeGeometries([paint(new THREE.CylinderGeometry(1, 1, 1, 28), W), paint(new THREE.TorusGeometry(0.96, 0.08, 6, 28).rotateX(Math.PI / 2).translate(0, 0.5, 0), W)]);
+    const ticks = [];
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, l = i % 3 ? 0.12 : 0.22; ticks.push(paint(new THREE.BoxGeometry(0.06, 0.2, l).translate(0, 0.5, 0.86 - l / 2).rotateY(a), dark)); }
+    const dialGeo = mergeGeometries([paint(new THREE.CylinderGeometry(1, 1, 1, 28), '#fbfbf6'), ...ticks, paint(new THREE.CylinderGeometry(0.08, 0.08, 1.3, 8), dark)]);
+    const bellGeo = paint(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), W), knobGeo = paint(new THREE.SphereGeometry(1, 10, 8), W), rodGeo = paint(new THREE.CylinderGeometry(1, 1, 1, 8), W);
     this.clock = g.props.prop('alarm-clock', () => {
       const c = new THREE.Group(), s = LOOK.num('treasure-clock-size', 0.02);
       c.userData.size = 1;
-      const face = part(c, L.geo.stud, shell); face.rotation.x = Math.PI / 2; face.scale.set(s, s * 0.5, s);
-      const dial = part(c, L.geo.stud, '#ffffff'); dial.rotation.x = Math.PI / 2; dial.position.z = s * 0.2; dial.scale.set(s * 0.78, s * 0.2, s * 0.78);
-      c.userData.bells = [-1, 1].map((k) => { const b = part(c, L.geo.foam, shell); b.position.set(k * s * 0.62, s * 0.95, 0); b.scale.setScalar(s * 0.42); return b; });
+      const face = part(c, caseGeo, shell, L.metal); face.rotation.x = Math.PI / 2; face.scale.set(s, s * 0.5, s);
+      const dial = part(c, dialGeo, W); dial.rotation.x = Math.PI / 2; dial.position.z = s * 0.2; dial.scale.set(s * 0.82, s * 0.2, s * 0.82);
+      c.userData.bells = [-1, 1].map((k) => { const b = part(c, bellGeo, shell, L.metal); b.position.set(k * s * 0.62, s * 0.8, 0); b.rotation.z = -k * 0.5; b.scale.setScalar(s * 0.42); return b; });
       const hammer = c.userData.hammer = new THREE.Group(); hammer.position.y = s * 0.95; c.add(hammer);
-      const stem = part(hammer, L.geo.rod, dark); stem.scale.set(s * 0.06, s * 0.55, s * 0.06); stem.position.y = s * 0.28;
-      const head = part(hammer, L.geo.foam, dark); head.scale.setScalar(s * 0.14); head.position.y = s * 0.55;
-      for (const [len, a] of [[0.5, 0.4], [0.35, -1.9]]) { const h = part(c, L.geo.rod, dark); h.scale.set(s * 0.07, s * len, s * 0.07); h.rotation.z = a; h.position.set(-Math.sin(a) * s * len * 0.5, Math.cos(a) * s * len * 0.5, s * 0.32); }
-      for (const k of [-1, 1]) { const f = part(c, L.geo.rod, dark); f.scale.set(s * 0.09, s * 0.45, s * 0.09); f.rotation.z = k * 0.6; f.position.set(k * s * 0.6, -s * 1.05, 0); }
+      const stem = part(hammer, rodGeo, dark, L.metal); stem.scale.set(s * 0.06, s * 0.55, s * 0.06); stem.position.y = s * 0.28;
+      const head = part(hammer, knobGeo, shell, L.metal); head.scale.setScalar(s * 0.14); head.position.y = s * 0.55;
+      for (const [len, a] of [[0.5, 0.4], [0.35, -1.9]]) { const h = part(c, rodGeo, '#1d2330'); h.scale.set(s * 0.06, s * len, s * 0.03); h.rotation.z = a; h.position.set(-Math.sin(a) * s * len * 0.5, Math.cos(a) * s * len * 0.5, s * 0.32); }
+      for (const k of [-1, 1]) { const f = part(c, rodGeo, shell, L.metal); f.scale.set(s * 0.09, s * 0.45, s * 0.09); f.rotation.z = k * 0.6; f.position.set(k * s * 0.6, -s * 1.05, 0); const toe = part(c, knobGeo, shell, L.metal); toe.scale.setScalar(s * 0.12); toe.position.set(k * s * 0.73, -s * 1.24, 0); }
       g.group.add(c); return c;
     });
     this.save = null;
     // the Cradle's steel balls: one carries a chain of passes; a few chains can run at once
     this.steel = new THREE.Color(LOOK.color('treasure-newtonsCradle', '#9ff3ff'));
     this.glint = new THREE.Color('#ffffff');
+    const ballGeo = paint(new THREE.SphereGeometry(1, 24, 16), '#ffffff');   // polished steel: smooth, lit, mirror finish
     this.balls = g.props.pool('cradle-ball', 4, () => {
-      const m = part(g.group, L.geo.foam, this.steel); m.userData.size = LOOK.num('treasure-cradle-ball', 0.0055);
+      const m = part(g.group, ballGeo, this.steel, L.metal); m.userData.size = LOOK.num('treasure-cradle-ball', 0.0055);
       m.userData.ball = { state: 'idle', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), dir: new THREE.Vector3(), target: null, at: null, floor: 0, vy: 0 };
       return m;
     });

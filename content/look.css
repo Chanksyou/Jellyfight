@@ -298,6 +298,7 @@
   --ghost: #b4ffd6;              /* Glow-in-the-Dark Star: the ghosts, glow-in-the-dark green (friendly, cool) */
   --slice: #f4fbff;              /* Pizza Cutter: the white slash that finishes a low bug */
   /* A Treasure's own colour (friendly: cool or pastel, never a --hostile-* hue), one per Treasure id */
+  --treasure-stick-cap: #2b3036;     /* Glow Stick: its dark plastic end caps and loop */
   --treasure-glowStick: #6aff8a;     /* Glow Stick: its floor glow, the stick circling the bell and its sparks */
   --treasure-nightLight: #bfe2ff;    /* Night-Light: the lamp dome, its pool on the floor and the motes (glowing meshes, not a real light) */
   --treasure-iceCube: #5ab4ff;       /* Ice Cube: the slippery puddle (water, with a frosty rim) */
@@ -315,6 +316,7 @@
   --treasure-cradle-roll: 0.4;       /* s it rolls on the floor after the last pass, fading */
   --cradle-swing: 0.5;               /* how far a bug the ball knocks swings away, x its radius (a look: it never moves) */
   --cradle-swing-speed: 4;           /* how fast it swings back (1/s) */
+  --treasure-body-glow: 0.35;       /* Treasure bodies (duck, clock, steel ball…): how much they glow in their own colour, so they read at night */
   --treasure-snooze: #d3eaff;        /* Snooze Button: the alarm clock over the jelly and its "Zzz" */
   --treasure-snooze-ink: #4a5d80;    /* its hands, feet and hammer */
   --treasure-clock-size: 0.02;       /* m: the clock's radius */
@@ -322,20 +324,26 @@
   --save-slow: 0.6 0.3;              /* Snooze's save: s (real time) of slow motion, and the game's speed meanwhile */
   --save-grey: 0.85;                 /* how much colour drains from the screen as it saves you (none when Reduce effects is on) */
   --treasure-rubberDuck: #ffe27a;   /* Rubber Duck: the duck and its arcs, the same soft yellow as SQUEAK and XP (friendly, softer than the hot hostile yellows) */
-  --treasure-duck-beak: #ffcf9e;     /* its beak: soft apricot */
+  --treasure-duck-beak: #ff9f45;     /* its bill: rubber-duck orange */
   --treasure-duck-forward: 0.045;    /* m: how far in front of the bell (toward the camera) the duck pops up */
   --treasure-pick-size: 0.02;        /* m: the Guitar Pick flicking across the bell */
   --treasure-note-size: 1.8;         /* the Guitar Pick's notes, times their first size */
   --treasure-guitarPick: #e0c8ff;
   --treasure-fairyLights: #ffe7a8;
   --treasure-magnifier: #c6f6ff;
+  --treasure-magnifier-rim: #dbe9f0; /* Magnifying Glass: its chrome rim and ferrule */
+  --treasure-magnifier-handle: #3a2418; /* its dark-wood handle */
   --treasure-dampSponge: #6effc8;    /* Damp Sponge: soft mint-aqua healing pool under the jelly */
   --treasure-sponge-size: 0.02;      /* m: the sponge prop beside your base while it heals */
   --treasure-sponge-body: #f2ff6a;   /* Damp Sponge: its yellow-green kitchen-sponge body */
+  --treasure-sponge-scrub: #3f9a3c;  /* its green scrubber layer on top */
   --treasure-sponge-squish: 5;       /* rad/s: how fast the sponge squishes (still when calm) */
   --treasure-sponge-drop-gap: 0.18;  /* s between healing droplets rising off the pool (none on Low) */
   --treasure-sponge-drop-size: 0.016; /* m: a rising droplet */
   --treasure-houseplant: #7eff9a;    /* Houseplant: its leaf-green sprout and motes */
+  --treasure-sprout-vein: #d8ffc8;   /* Houseplant: the pale midrib down each sprout leaf */
+  --treasure-sprout-stem: #8fd06a;   /* its stem */
+  --treasure-sprout-soil: #3b2719;   /* the clump of soil it sprouts from */
   --treasure-houseplant-gold: #ffe27a; /* Houseplant: the gold motes beside its leaf-green ones */
   --treasure-sprout-size: 0.04;      /* m: the sprout that blooms at your feet */
   --treasure-sprout-offset: 0.03;    /* m: how far beside the bell it blooms (the sponge sits on the other side) */
@@ -382,7 +390,8 @@
   --treasure-rocket-scale: 3;           /* Toy Rocket: drawn this many times its true size */
   --treasure-rocket-rise: 0.4;          /* Toy Rocket: seconds it climbs straight up before homing */
   --treasure-rocket-rise-speed: 0.8;    /* Toy Rocket: lift-off speed as a share of its flight speed */
-  --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, nozzle and fins */
+  --treasure-toyRocket-trim: #f2fcff;  /* Toy Rocket: its white nose cone, porthole rim, nozzle and fins */
+  --treasure-toyRocket-window: #2a4f8a; /* Toy Rocket: the glass of its round porthole */
   --treasure-rocket-trail-gap: 0.025;  /* Toy Rocket: s between exhaust glows in flight (none on Low) */
   --treasure-popRocks-hot: #fff4fb;    /* Pop Rocks: the white-hot candy it heats toward as the fuse runs out */
   --treasure-popRocks-ride: 0.9;       /* Pop Rocks: how far above the bug's middle the candy sits, in bug radii */
@@ -863,11 +872,10 @@
   --swat-spare-reach: 0.3;
   --map-fps: 15;                /* how often the minimap is redrawn (at once when a mark appears, moves or goes) */
   --map-max-dpr: 2;             /* the most pixels per CSS pixel the minimap is drawn with */
-  --map-breath-slow: 1.2;       /* a fading Treasure's minimap mark breathes this many times a second when it turns up… */
-  --map-breath-fast: 4.5;       /* …and this many when it's about to fade */
+  --map-breath-rate: 0.5;       /* a fading Treasure's minimap mark breathes this many times a second, always (steady; it glows brighter as it nears fading) */
   --map-breath-fps: 30;         /* the minimap's redraws a second while a fading Treasure's mark breathes */
   --map-breath-mark: 1.3;       /* a fading Treasure's mark, this much bigger than a waiting one's */
-  --map-breath-size: 0.3;       /* how much the mark swells at each breath (0.3 = 30%) */
+  --map-breath-size: 0.2;       /* how much the mark swells at each breath (0.2 = 20%) */
   --treasure-ping-slow: 5;      /* seconds between a fading Treasure's pings when it turns up… */
   --treasure-ping-fast: 0.7;    /* …and as it's about to fade */
   --map-treasure-scale: 1.33;   /* a treasure's dot (and its glow) on the minimap, next to an elite's */

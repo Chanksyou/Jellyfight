@@ -14,7 +14,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TentacleRig } from './tentacles.js';
 import { ArmRig, depth } from './arms.js';
 import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from './swim.js';
-import { bellFlex, flexWeights, FLEXK, patchBell, RIM_LAG } from './bell-flex.js';
+import { bellFlex, flexWeights, patchBell, patchFace, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 const FINE_SIDES = 8;   // sides of a fringe hair on the title
@@ -1057,8 +1057,10 @@ export function buildCharacter(look, heightMeters) {
       o.renderOrder = 3;
       const toBell = new THREE.Matrix4().multiplyMatrices(bell.matrixWorld.clone().invert(), o.matrixWorld);
       const fromBell = toBell.clone().invert();
-      const positions = o.geometry.attributes.position, e = fromBell.elements, moved = [];
-      faceBent.set(o, { wrapped: null, moved: null, y: [e[4], e[5], e[6]] });
+      const positions = o.geometry.attributes.position, e = fromBell.elements;
+      // where each point sits on the bell, for the bend (bell-flex.js patchFace): its offset from the bell's axis and its height, and the bell's up, in this piece's frame
+      if (!o.geometry.attributes.faceBend) { o.geometry.setAttribute('faceBend', new THREE.BufferAttribute(new Float32Array(positions.count * 4), 4)); o.geometry.setAttribute('faceUp', new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3)); }
+      const bendAt = o.geometry.attributes.faceBend, up = o.geometry.attributes.faceUp;
       for (let i = 0; i < positions.count; i++) {
         point.fromArray(faceVertices.get(o), i * 3).applyMatrix4(toBell);
         const y = point.y / R;
@@ -1069,50 +1071,26 @@ export function buildCharacter(look, heightMeters) {
         if (Math.abs(point.x) >= bellHalfWidth(sp, radius) * 0.98) faceFits = false;
         const z = bellFront(sp, radius, point.x);
         point.z = z + faceOffset + o.parent.children.indexOf(o) * faceLayer;
-        // each point the bend reaches: [index, s, w, t3, and its rest offset from the bell's axis, in the face's frame]
         const W = flexWeights(point.y, crownH, weight);
-        if (W.w > 1e-5) moved.push(i * 3, W.s, W.w, W.t3, e[0] * point.x + e[8] * point.z, e[1] * point.x + e[9] * point.z, e[2] * point.x + e[10] * point.z);
+        bendAt.setXYZW(i, e[0] * point.x + e[8] * point.z, e[1] * point.x + e[9] * point.z, e[2] * point.x + e[10] * point.z, W.s);
+        up.setXYZ(i, e[4], e[5], e[6]);
         point.applyMatrix4(fromBell);
         positions.setXYZ(i, point.x, point.y, point.z);
       }
-      positions.needsUpdate = true;
+      positions.needsUpdate = bendAt.needsUpdate = up.needsUpdate = true;
       o.geometry.computeVertexNormals();
-      Object.assign(faceBent.get(o), { wrapped: positions.array.slice(), moved: new Float32Array(moved) });
     });
-    faceFlat = true;
   }
-  // the face bends with the bell beneath it (bell-flex.js), point by point from where it was wrapped at rest
+  // the face bends with the bell beneath it on the GPU (bell-flex.js patchFace), from where it was wrapped at rest
   // (normals stay as wrapped: the face sits on the upper bell, which barely bends)
-  let faceFlat = true;
-  const faceBent = new Map(), weight = {};
-  function bendFace(u) {
-    if (!u.x && !u.y) { if (!faceFlat) for (const [o, b] of faceBent) { o.geometry.attributes.position.array.set(b.wrapped); o.geometry.attributes.position.needsUpdate = true; } faceFlat = true; return; }
-    faceFlat = false;
-    for (const [o, b] of faceBent) {
-      // (bell-flex.js bend, written out: k - 1 scales the offset from the axis, dy moves along the bell's up)
-      const a = o.geometry.attributes.position.array, W = b.wrapped, M = b.moved, [yx, yy, yz] = b.y;
-      for (let j = 0; j < M.length; j += 7) {
-        const i = M[j], c = u.x + (u.y - u.x) * M[j + 1], m = c * M[j + 2];
-        const k1 = -(FLEXK.squeeze * m + (c > 0 ? FLEXK.curl * c * M[j + 3] : 0)), dy = -FLEXK.stretch * u.z * m;
-        a[i] = W[i] + k1 * M[j + 4] + dy * yx; a[i + 1] = W[i + 1] + k1 * M[j + 5] + dy * yy; a[i + 2] = W[i + 2] + k1 * M[j + 6] + dy * yz;
-      }
-      const positions = o.geometry.attributes.position;
-      positions.needsUpdate = true;
-    }
-  }
+  const weight = {};
   // A blink wraps the face again, but only ever two ways (open, shut): the first time of each is kept
   // and put back after (the wrap is the same every time, so nothing is rebuilt or allocated per blink).
-  const wraps = new Map();
+  const wraps = new Map(), WRAPPED = ['position', 'normal', 'faceBend', 'faceUp'];
   function wrapFaceFor(key) {
     let w = wraps.get(key);
-    if (!w) { wrapFace(); wraps.set(key, [...faceBent].map(([o, b]) => [o, b, o.geometry.attributes.normal.array.slice()])); return; }
-    for (const [o, b, n] of w) {
-      faceBent.set(o, b);
-      const g = o.geometry.attributes;
-      g.position.array.set(b.wrapped); g.position.needsUpdate = true;
-      g.normal.array.set(n); g.normal.needsUpdate = true;
-    }
-    faceFlat = true;
+    if (!w) { wrapFace(); const kept = []; face.traverse((o) => { if (o.isMesh) kept.push([o, WRAPPED.map((k) => o.geometry.attributes[k].array.slice())]); }); wraps.set(key, kept); return; }
+    for (const [o, arrays] of w) WRAPPED.forEach((k, i) => { const a = o.geometry.attributes[k]; a.array.set(arrays[i]); a.needsUpdate = true; });
   }
   wrapFace();
   for (let i = 0; !faceFits && i < 32; i++) {
@@ -1870,6 +1848,17 @@ export function buildCharacter(look, heightMeters) {
   root.updateMatrixWorld(true);
   const hatTop = top.children.length ? new THREE.Box3().setFromObject(top).max.y / (heightMeters * look.size) : 0;
 
+  // the face bends on the GPU (bell-flex.js patchFace): its materials are its own, so where a piece off the face
+  // shares one (a hat's black or white) the face takes a copy (made only then)
+  const onFace = new Set(), offFace = new Set(), faceMats = new Map();
+  face.traverse((o) => { if (o.isMesh) onFace.add(o); });
+  root.traverse((o) => { if (o.isMesh && !onFace.has(o)) offFace.add(o.material); });
+  for (const o of onFace) {
+    if (!faceMats.has(o.material)) faceMats.set(o.material, offFace.has(o.material) ? o.material.clone() : o.material);
+    o.material = faceMats.get(o.material);
+  }
+  for (const m of faceMats.values()) patchFace(m, flex);
+
   // --- Animation --------------------------------------------------------------
   // blinks have their own dice: a face's animation never draws on the game's Math.random, so how
   // long a page has been open (and when the jelly last blinked) can't change what the night rolls
@@ -2009,7 +1998,6 @@ export function buildCharacter(look, heightMeters) {
       eyes.forEach((e) => { e.scale.y = eyeHeight; });
       wrapFaceFor(eyeHeight);
     }
-    bendFace(flex.value);
     applyGlow(s.rest);
   }
 
