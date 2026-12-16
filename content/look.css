@@ -298,6 +298,7 @@
   --ghost: #b4ffd6;              /* Glow-in-the-Dark Star: the ghosts, glow-in-the-dark green (friendly, cool) */
   --slice: #f4fbff;              /* Pizza Cutter: the white slash that finishes a low bug */
   /* A Treasure's own colour (friendly: cool or pastel, never a --hostile-* hue), one per Treasure id */
+  --treasure-stick-cap: #2b3036;     /* Glow Stick: its dark plastic end caps and loop */
   --treasure-glowStick: #6aff8a;     /* Glow Stick: its floor glow, the stick circling the bell and its sparks */
   --treasure-nightLight: #bfe2ff;    /* Night-Light: the lamp dome, its pool on the floor and the motes (glowing meshes, not a real light) */
   --treasure-iceCube: #5ab4ff;       /* Ice Cube: the slippery puddle (water, with a frosty rim) */
@@ -323,7 +324,7 @@
   --save-slow: 0.6 0.3;              /* Snooze's save: s (real time) of slow motion, and the game's speed meanwhile */
   --save-grey: 0.85;                 /* how much colour drains from the screen as it saves you (none when Reduce effects is on) */
   --treasure-rubberDuck: #ffe27a;   /* Rubber Duck: the duck and its arcs, the same soft yellow as SQUEAK and XP (friendly, softer than the hot hostile yellows) */
-  --treasure-duck-beak: #ffcf9e;     /* its beak: soft apricot */
+  --treasure-duck-beak: #ff9f45;     /* its bill: rubber-duck orange */
   --treasure-duck-forward: 0.045;    /* m: how far in front of the bell (toward the camera) the duck pops up */
   --treasure-pick-size: 0.02;        /* m: the Guitar Pick flicking across the bell */
   --treasure-note-size: 1.8;         /* the Guitar Pick's notes, times their first size */

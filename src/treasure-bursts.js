@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { paint } from './gadget-looks.js';
 import { bus } from './events.js';
 
 const UP = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _a = new THREE.Vector3();
@@ -57,17 +58,23 @@ export class TreasureBursts {
     this.g = gadgets; this.looks = gadgets.looks; this.fx = gadgets.fx;
     const { props, looks } = gadgets, fx = gadgets.fx, geo = looks.geo;
     const piece = (g, size) => () => { const m = fx.piece(g, looks.mat); m.userData.size = size; return m; };
-    const duck = new THREE.Color(LOOK.color('treasure-rubberDuck', '#a8e9ce'));
-    // sculpted duck body: ovoid torso + upturned tail cone + twin folded wings merged into one piece
+    // a real rubber duck, lit: a plump body with an upturned tail and folded wings, and a head with two eyes and
+    // an orange bill (the head turns to face where the duck looks). Painted parts, so each is still one piece.
+    const lit = (g, size) => () => { const m = fx.piece(g, looks.solid); m.userData.size = size; return m; };
+    const yellow = LOOK.color('treasure-rubberDuck', '#ffe27a'), bill = LOOK.color('treasure-duck-beak', '#ffa040'), deep = new THREE.Color(yellow).multiplyScalar(0.82);
     const duckBodyGeo = mergeGeometries([
-      new THREE.SphereGeometry(1, 12, 8).toNonIndexed(),
-      new THREE.ConeGeometry(0.42, 0.85, 8).rotateX(-0.9).translate(0, 0.45, -0.85).toNonIndexed(),
-      new THREE.SphereGeometry(1, 10, 6).scale(0.28, 0.52, 0.78).translate(0.85, 0.08, -0.05).toNonIndexed(),
-      new THREE.SphereGeometry(1, 10, 6).scale(0.28, 0.52, 0.78).translate(-0.85, 0.08, -0.05).toNonIndexed(),
+      paint(new THREE.SphereGeometry(1, 24, 16).scale(1, 0.85, 1.1), yellow),
+      paint(new THREE.SphereGeometry(0.5, 14, 10).scale(0.9, 0.8, 1.3).rotateX(-0.7).translate(0, 0.42, -0.95), yellow),
+      paint(new THREE.SphereGeometry(1, 14, 10).scale(0.2, 0.4, 0.62).rotateX(-0.25).translate(0.84, 0.1, -0.15), deep),
+      paint(new THREE.SphereGeometry(1, 14, 10).scale(0.2, 0.4, 0.62).rotateX(-0.25).translate(-0.84, 0.1, -0.15), deep),
     ]);
-    this.duck = [props.prop('duck-body', piece(duckBodyGeo, 0.02)), props.prop('duck-head', piece(geo.foam, 0.012)), props.prop('duck-beak', piece(geo.needle, 0.004))];
-    this.duck.forEach((m) => m.userData.color.copy(duck));
-    this.duck[2].userData.color.set(LOOK.color('treasure-duck-beak', '#ffcf9e'));
+    const duckHeadGeo = mergeGeometries([
+      paint(new THREE.SphereGeometry(1, 20, 14), yellow),
+      paint(new THREE.SphereGeometry(0.62, 14, 8).scale(1, 0.36, 1).translate(0, -0.12, 0.85), bill),    // the bill
+      ...[-1, 1].map((k) => paint(new THREE.SphereGeometry(0.17, 10, 8).translate(k * 0.42, 0.28, 0.82), '#161616')),   // eyes
+      ...[-1, 1].map((k) => paint(new THREE.SphereGeometry(0.06, 6, 4).translate(k * 0.45, 0.36, 0.96), '#ffffff')),     // their glints
+    ]);
+    this.duck = [props.prop('duck-body', lit(duckBodyGeo, 0.02)), props.prop('duck-head', lit(duckHeadGeo, 0.012))];   // painted: white tint keeps it
     this.pick = props.prop('pick', () => { const m = fx.piece(guitarPickGeo(LOOK.color('treasure-guitarPick', '#e0c8ff')), looks.solid); m.userData.size = LOOK.num('treasure-pick-size', 0.02); m.userData.color.set(0xffffff); return m; });
     this.racket = props.prop('racket', piece(racketGeo(), LOOK.num('treasure-racket-size', 0.05)));
     this.racket.userData.color.set(LOOK.color('treasure-racket', '#bff6ff'));
@@ -183,13 +190,13 @@ export class TreasureBursts {
     this.clock += dt;
     for (let i = this.later.length - 1; i >= 0; i--) { const l = this.later[i]; if ((l.t -= dt) <= 0) { this.later.splice(i, 1); l.fn(); } }
     if (this.duckT >= 0) {   // pop up from under the bell: squash 0.08 s, overshoot back over 0.25 s, then fade
-      const t = (this.duckT += dt), [body, head, beak] = this.duck, quiet = this.looks.quiet;
+      const t = (this.duckT += dt), [body, head] = this.duck, quiet = this.looks.quiet;
       if (t > DUCK_LIFE) { this.duckT = -1; for (const m of this.duck) m.visible = false; } else {
         const u = Math.min(1, Math.max(0, (t - 0.08) / 0.25)), y = quiet ? 1 : t < 0.08 ? 1 - 0.4 * t / 0.08 : 0.6 + 0.4 * backOut(u), xz = 1 + (1 - y) * 0.5;
         const rise = 0.02 * Math.min(1, t / 0.2), op = Math.min(1, (DUCK_LIFE - t) / 0.15), s = body.userData.size;
         body.position.set(this.duckX, this.duckY + 0.008 + rise, this.duckZ); body.scale.set(s * xz * 1.2, s * y, s * xz);
         head.position.set(this.duckX + this.duckFX * 0.2, this.duckY + 0.008 + rise + s * y + 0.006, this.duckZ + this.duckFZ * 0.2); head.scale.setScalar(head.userData.size * (0.5 + 0.5 * y));
-        beak.position.set(this.duckX + this.duckFX * 0.5, head.position.y - 0.001, this.duckZ + this.duckFZ * 0.5); beak.quaternion.setFromUnitVectors(UP, _a.set(this.duckFX, 0, this.duckFZ).normalize()); beak.scale.set(0.004, 0.007, 0.004);
+        _a.set(this.duckFX, 0, this.duckFZ); if (_a.lengthSq() > 1e-12) { body.quaternion.setFromUnitVectors(Z, _a.normalize()); head.quaternion.copy(body.quaternion); }   // it looks where it squeaks
         for (const m of this.duck) { m.visible = true; m.userData.opacity = op; }
       }
     }
