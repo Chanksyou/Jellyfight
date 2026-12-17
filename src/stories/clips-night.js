@@ -1,6 +1,6 @@
 // Clips for the trailer, second half (src/stories/clips.js has the first): the Elites, the Bosses of acts 1 to 4,
 // the stage, the end card plate. Same rules as there: a pilot plays the jelly like a player (never a held key script),
-// the camera stays inside CONFIG.camera's range, nothing hits the jelly, and each scene is also the story `clips/<name>`.
+// the camera stays inside CONFIG.camera's range, nothing hits the jelly; Game checks never play them.
 // Filmed wide (and, for some, portrait) by `node tools/clips.mjs <name> --wide --no-music`; the cut list is
 // tools/trailer-cut.json, which names each scene. `camera` is a function of `wide`.
 import { bus, PLAYER } from '../events.js';

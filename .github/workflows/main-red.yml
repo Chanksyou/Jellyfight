@@ -1,8 +1,9 @@
 name: Main red alarm
 
 # When "Game checks" or "Number the build" fails on main, opens one issue labelled main-red for
-# that workflow (or comments on the one already open). When the same workflow next passes on main,
-# it closes the issue. Agents read open main-red issues before starting work (CLAUDE.md).
+# that workflow (or comments on the one already open). When the same workflow next passes on main
+# on that commit or a later one, it closes the issue (an older commit's run that finishes late doesn't).
+# Agents read open main-red issues before starting work (CLAUDE.md).
 on:
   workflow_run:
     workflows: ['Game checks', 'Number the build']
@@ -43,12 +44,19 @@ jobs:
           short="${SHA:0:7}"
           if [ "$CONCLUSION" = success ]; then
             [ -z "$open" ] && { echo "Green, nothing open"; exit 0; }
+            # runs finish out of order: a green run on a commit older than the last red one says nothing about it
+            red="$(gh issue view "$open" --json body,comments --jq '[.body, .comments[].body] | map(capture("red-sha: (?<s>[0-9a-f]{40})").s? // empty) | last // empty')"
+            if [ -n "$red" ]; then
+              rel="$(gh api "repos/$GH_REPO/compare/$red...$SHA" --jq .status || echo unknown)"
+              case "$rel" in ahead|identical) ;; *) echo "Green on $short, but it is $rel of the red commit ${red:0:7}: left open"; exit 0;; esac
+            fi
             gh issue close "$open" --comment "Green again on $short: $RUN_URL"
             exit 0
           fi
           body="\`$WORKFLOW\` ended \`$CONCLUSION\` on main at $short ($TITLE_MSG).
 
           Run: $RUN_URL
+          <!-- red-sha: $SHA -->
 
           Fix this before merging anything else. It closes itself when \`$WORKFLOW\` next passes on main."
           if [ -n "$open" ]; then

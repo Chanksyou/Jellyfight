@@ -1,12 +1,13 @@
-// Clips: short vertical scenes for social posts, played in the real game. Each one is a story too (`clips/<name>`),
-// so a game change that breaks a scene fails Game checks; `node tools/clips.mjs` films them (frames + sound, ffmpeg).
+// Clips: short vertical scenes for social posts and the trailer, played in the real game. They are not stories and
+// Game checks never play them (the trailer is its own thing); `node tools/clips.mjs` films them (frames + sound, ffmpeg)
+// and fails a scene whose check() says its moment didn't happen. A scene's rolls are seeded by the name `clips/<name>`.
 // A clip: setup() reaches the state through the game's own systems (like any story), the game plays on until
 // ready() says the moment is about to start (the pre-roll, played but not filmed), then `secs` seconds are filmed
 // with `keys` held, and check() says the moment really happened. The camera is one a player can reach with the
 // mouse and wheel (camera.js minPitch..maxPitch, minDistance..maxDistance; `camera` an object or a function of the
 // state the pre-roll left and of `wide`, true when filmed 16:9). No numbers are changed.
 import { bus, PLAYER } from '../events.js';
-import { G, fresh, give, near, offs, ok, spawn, spy, story, stub, tp, V } from './kit.js';
+import { G, fresh, give, near, offs, ok, spawn, spy, stub, tp, V } from './kit.js';
 import { TREASURES, xpToNext } from '../stats.js';
 import { CONTENT } from '../content.js';
 import { CONFIG } from '../config.js';
@@ -21,15 +22,6 @@ export const CLIPS = {};
 // `hud: true` keeps the game's HUD in the film; `music: false` films the effects and room tone only
 export function clip(name, c) {
   CLIPS[name] = c;
-  story(`clips/${name}`, {
-    about: c.about, act: c.act, scene: c.scene,
-    setup() {},
-    async play() {
-      await clipStart(name);
-      for (let i = 0; i < c.secs * FPS; i++) await clipFrame(name, i);
-      return c.check();
-    },
-  });
 }
 
 // one game step (the filming tool swaps in one that keeps the sound in lockstep and waits for it)

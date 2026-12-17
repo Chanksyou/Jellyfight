@@ -1,4 +1,4 @@
-// Social clips: films the scenes in src/stories/clips.js (each also a story, `clips/<name>`) as vertical
+// Social clips: films the scenes in src/stories/clips.js (not stories: Game checks never play them) as vertical
 // 9:16 MP4s with the game's own sound, for Instagram Reels. Frame by frame: every frame is exactly 1/30 s of
 // play, so a clip can't stutter however slowly this machine draws, and the same commit, scene and seed give
 // the same clip. The sound is the game's real mix (effects, the act's music, the room tone) rendered by an
