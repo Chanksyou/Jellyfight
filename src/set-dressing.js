@@ -32,6 +32,16 @@ const merge = (parts) => {
   return out;
 };
 
+// Loose belongings share one mesh per host. They never enter the collision or camera sweeps.
+function keepsake(group, name, parts) {
+  // The camera already fades instanced siblings with the solid piece that carries them.
+  const m = new THREE.InstancedMesh(merge(parts), std({ roughness: 0.55 }), 1);
+  m.name = name;
+  m.userData.noCollide = true;
+  group.add(m);
+  return m;
+}
+
 // The wall TV and its soundbar, after the real ones: a near-frameless glossy panel
 // on a wall mount, and a slim fabric-fronted bar under it. The front faces -z (the
 // room), the wall is at the box's +z face.
@@ -223,7 +233,7 @@ const buildCandle = (face, label) => (box, { baked }) => {
 };
 
 // Round glass side table: 3 tapered splayed oak legs, brass mounting collars, beveled glass disc (2 draws).
-function buildSideTable(box) {
+function buildSideTable(box, { contact }) {
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const g = new THREE.Group();
   const r = Math.min(s.x, s.z) / 2, h = s.y, bot = -h / 2;
@@ -233,6 +243,8 @@ function buildSideTable(box) {
     leg.rotateZ(-Math.cos(a) * 0.12); leg.rotateX(Math.sin(a) * 0.12);
     leg.translate(Math.cos(a) * r * 0.62, bot + (h - 0.016) / 2, Math.sin(a) * r * 0.62);
     parts.push(paint(leg, 0xb88f60));
+    const inset = r * 0.62 - (h - 0.016) * 0.06;
+    contact(c.x + Math.cos(a) * inset, box.min.y, c.z + Math.sin(a) * inset, 0.016);
     parts.push(paint(new THREE.CylinderGeometry(0.018, 0.014, 0.014, 12).translate(Math.cos(a) * r * 0.56, bot + h - 0.02, Math.sin(a) * r * 0.56), 0xc8a454));
   }
   // subtle cross-brace ring tying legs together
@@ -259,7 +271,7 @@ function buildTrashCan(box) {
   ];
   for (const sz of [-1, 1]) {
     parts.push(paint(new RoundedBoxGeometry(w * 0.9, 0.028, d * 0.45, 2, 0.012).translate(0, bot + h - 0.016, sz * d * 0.24), 0x383a40));
-    parts.push(paint(new THREE.BoxGeometry(0.018, 0.026, 0.095).translate(-w / 2 - 0.002, bot + 0.026, sz * d * 0.24), 0x16171a));
+    parts.push(paint(new RoundedBoxGeometry(0.018, 0.026, 0.095, 1, 0.003).translate(-w / 2 - 0.002, bot + 0.026, sz * d * 0.24), 0x16171a));
     parts.push(paint(new RoundedBoxGeometry(0.052, 0.016, 0.082, 2, 0.004).rotateZ(0.18).translate(-w / 2 - 0.024, bot + 0.02, sz * d * 0.24), 0xc8ced4));
   }
   g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.34, metalness: 0.65 })));
@@ -268,7 +280,7 @@ function buildTrashCan(box) {
 }
 
 // Walnut nightstand: overhanging beveled top, proud drawer front with shadow reveal, brass pull & splayed legs (1 draw).
-function buildNightstand(box) {
+function buildNightstand(box, { contact }) {
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const g = new THREE.Group();
   const w = s.x, h = s.y, d = s.z, bot = -h / 2, legH = 0.09, bodyH = h - legH - 0.022;
@@ -286,8 +298,19 @@ function buildNightstand(box) {
     leg.rotateZ(-sx * 0.08); leg.rotateX(sz * 0.08);
     leg.translate(sx * (w * 0.4), bot + legH / 2, sz * (d * 0.38));
     parts.push(paint(leg, W2));
+    contact(c.x + sx * (w * 0.4 - 0.0036), box.min.y, c.z + sz * (d * 0.38 - 0.0036), 0.01);
   }
   g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.52, metalness: 0.12 })));
+  // A stretched hair elastic with a crimp and a pair of pins at the front of the nightstand.
+  const bits = [
+    paint(new THREE.TorusGeometry(0.024, 0.0018, 5, 22).scale(1.2, 0.8, 1).rotateX(-Math.PI / 2).translate(0, 0.0018, 0), 0x492f39),
+    paint(new THREE.CylinderGeometry(0.002, 0.002, 0.006, 6).rotateX(Math.PI / 2).translate(0.0288, 0.002, 0), BRASS),
+  ];
+  for (const [x, a] of [[0.048, 0.35], [0.061, 0.18]]) {
+    for (const side of [-1, 1]) bits.push(paint(new THREE.CylinderGeometry(0.0007, 0.0007, 0.045, 5).rotateX(Math.PI / 2).translate(side * 0.0014, 0, 0).rotateY(a).translate(x, 0.0007, 0), W2));
+    bits.push(paint(new THREE.TorusGeometry(0.0014, 0.0007, 4, 6, Math.PI).rotateX(-Math.PI / 2).translate(0, 0, -0.0225).rotateY(a).translate(x, 0.0007, 0), W2));
+  }
+  keepsake(g, 'Bedside hair elastic and pins', bits).position.set(-w * 0.29, bot + h, d * 0.35);
   g.position.copy(c);
   return g;
 }
@@ -401,7 +424,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // gold bar pulls, an overhanging top on tapered legs, and a contoured changing pad: quilted foam that rises
 // into a rolled wall along both long sides, a blue liner in the dip and a folded muslin on it (2 draws).
 // The baked piece faces +z: its pulls are on the +z face.
-function buildDresser(box) {
+function buildDresser(box, { contact }) {
   const { min, max } = box, cx = (min.x + max.x) / 2, W = 0.74, D = 0.44, zc = min.z + 0.01 + D / 2, front = zc + D / 2;
   const legH = 0.12, topY = 1.018, padY = topY + 0.022, WOOD = 0xe2c9a2, OAK = 0xc9a06a, BRASS = 0xd2a84e;
   const wood = [
@@ -411,6 +434,7 @@ function buildDresser(box) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const leg = new THREE.CylinderGeometry(0.016, 0.01, legH + 0.004, 12).rotateZ(-sx * 0.05).rotateX(sz * 0.05);
     wood.push(paint(leg.translate(cx + sx * 0.33, legH / 2, zc + sz * 0.17), OAK));
+    contact(cx + sx * 0.327, 0, zc + sz * 0.167, 0.011);
   }
   // five drawer fronts, each a strip of rounded flutes standing 2 to 7 mm proud of the carcass, 3 mm shadow gaps between
   const FLUTES = 30, rows = [[0.13, 0.297], [0.303, 0.467], [0.473, 0.637], [0.643, 0.807], [0.813, 1.0]];
@@ -474,7 +498,7 @@ function wovenChecks() {
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
   return t;
 }
-function buildVanityChair(box) {
+function buildVanityChair(box, { contact }) {
   const { min, max } = box, cx = (min.x + max.x) / 2 - 0.005, cz = (min.z + max.z) / 2, top = max.y;
   const rx = max.x - cx - 0.002, rz = (max.z - min.z) / 2 - 0.004, T = 0.055, BOT = 0.4, TH = 3.84, TILE = 0.28;
   const height = (a) => 0.6 + (top - 0.6) * Math.pow((1 + Math.cos(a)) / 2, 1.5);
@@ -511,6 +535,7 @@ function buildVanityChair(box) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const foot = new THREE.Vector3(cx + sx * 0.2, 0, cz + sz * 0.22), head = new THREE.Vector3(cx + sx * 0.15, BOT + 0.005, cz + sz * 0.17);
     const leg = new THREE.CylinderGeometry(0.014, 0.009, foot.distanceTo(head), 10);
+    contact(foot.x, foot.y, foot.z, 0.01);
     leg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), head.clone().sub(foot).normalize()));
     parts.push(paint(leg.translate((foot.x + head.x) / 2, (foot.y + head.y) / 2, (foot.z + head.z) / 2), 0xc9a06a));
   }
@@ -561,7 +586,7 @@ function buildPetCorner(box) {
   // the mat: a rounded slab with a raised lip, two paw prints
   plastic.push(paint(new RoundedBoxGeometry(0.5, 0.006, 0.4, 1, 0.003).translate(x0 + 0.25, 0.003, z0 + 0.22), 0x8e9298));
   for (const [w, d, x, z] of [[0.5, 0.008, 0, -0.196], [0.5, 0.008, 0, 0.196], [0.008, 0.4, -0.246, 0], [0.008, 0.4, 0.246, 0]])
-    plastic.push(paint(new THREE.BoxGeometry(w, 0.01, d).translate(x0 + 0.25 + x, 0.005, z0 + 0.22 + z), 0x82868c));
+    plastic.push(paint((x === 0 ? new RoundedBoxGeometry(w, 0.01, d, 1, 0.002) : new THREE.BoxGeometry(w, 0.01, d)).translate(x0 + 0.25 + x, 0.005, z0 + 0.22 + z), 0x82868c));
   for (const [px, pz, a] of [[x0 + 0.08, z0 + 0.12, 0.4], [x0 + 0.42, z0 + 0.34, -0.5]]) {
     const paw = [[0, 0, 0.022, 0.018], [-0.026, 0.026, 0.009, 0.011], [-0.009, 0.036, 0.009, 0.011], [0.009, 0.036, 0.009, 0.011], [0.026, 0.026, 0.009, 0.011]];
     for (const [dx, dz, rx, rz] of paw) {
@@ -778,19 +803,21 @@ function buildStroller(box) {
 // The hall's cubby bench (its front faces +x): a walnut cabinet on a set-back plinth, a top with eased edges,
 // a door on the -z half (a reveal gap round it, a brass knob) and an open cubby on the +z half with a woven basket
 // in it. What stands on top (the ball; the green vase went) stays the baked piece's own, where it was. One draw.
-function buildCubbyBench(box, { baked }) {
+function buildCubbyBench(box, { baked, contact }) {
   const { min, max } = box, x0 = min.x, x1 = max.x, z0 = min.z, z1 = max.z, D = x1 - x0, H = 0.46, PLINTH = 0.07, T = 0.018;
   const WALNUT = 0x4a2c1c, INSIDE = 0x2e1b11, cx = (x0 + x1) / 2, zm = (z0 + z1) / 2;
   const grain = (geo) => shade(geo, (x, y, z) => 0.9 + 0.1 * Math.sin(z * 180 + Math.sin(y * 40) * 3));
   const parts = [
     grain(paint(new RoundedBoxGeometry(D, 0.026, z1 - z0, 1, 0.006).translate(cx, H - 0.013, zm), WALNUT)),               // top
     paint(new THREE.BoxGeometry(D - 0.03, PLINTH, z1 - z0 - 0.04).translate(cx - 0.015, PLINTH / 2, zm), 0x24150d),        // plinth, set back
-    paint(new THREE.BoxGeometry(D - 0.01, T, z1 - z0 - 0.004).translate(cx - 0.005, PLINTH + T / 2, zm), WALNUT),          // bottom
+    paint(new RoundedBoxGeometry(D - 0.01, T, z1 - z0 - 0.004, 1, 0.002).translate(cx - 0.005, PLINTH + T / 2, zm), WALNUT),          // bottom
     paint(new THREE.BoxGeometry(D - 0.01, H - PLINTH - 0.026, 0.01).translate(cx - 0.005, (H - 0.026 + PLINTH) / 2, z0 + 0.007), WALNUT),
     paint(new THREE.BoxGeometry(D - 0.01, H - PLINTH - 0.026, 0.01).translate(cx - 0.005, (H - 0.026 + PLINTH) / 2, z1 - 0.007), WALNUT),
     paint(new THREE.BoxGeometry(0.01, H - PLINTH - 0.026, z1 - z0).translate(x0 + 0.005, (H - 0.026 + PLINTH) / 2, zm), INSIDE),        // back
-    paint(new THREE.BoxGeometry(D - 0.02, H - PLINTH - 0.026, T).translate(cx - 0.01, (H - 0.026 + PLINTH) / 2, zm + 0.01), WALNUT),    // divider
+    paint(new RoundedBoxGeometry(D - 0.02, H - PLINTH - 0.026, T, 1, 0.002).translate(cx - 0.01, (H - 0.026 + PLINTH) / 2, zm + 0.01), WALNUT),    // divider
   ];
+  // The set-back plinth meets the hall floor just behind the door.
+  contact(x1 - 0.035, 0, zm, 0.023, (z1 - z0) / 2 - 0.023);
   // the door on the -z half, a 3 mm gap all round, and its knob
   const dz0 = z0 + 0.017, dz1 = zm + 0.003, dh = H - PLINTH - 0.032;
   parts.push(grain(paint(new RoundedBoxGeometry(T, dh, dz1 - dz0, 1, 0.004).translate(x1 - T / 2, PLINTH + 0.003 + dh / 2, (dz0 + dz1) / 2), 0x55331f)));
@@ -981,7 +1008,7 @@ function buildHeadphones(box) {
 // The ultrawide's stand, after Chan's: a black neck up the screen's back on two long flat legs in a wide V that
 // open toward the desk's front. The screen, its bezel and the webcam stay the baked piece's own (the wallpaper story
 // and the light bake find them there); only the old steel base is hidden. One draw.
-function buildMonitorStand(box, { baked }) {
+function buildMonitorStand(box, { baked, contact }) {
   const base = baked.children.find((m) => m.isMesh && !m.material.map && m.geometry.attributes.position.count < 80 && new THREE.Box3().setFromObject(m).min.y <= box.min.y + 0.01);
   const b = base ? new THREE.Box3().setFromObject(base) : box, c = b.getCenter(new THREE.Vector3()), y = b.min.y, BLACK = 0x111214;
   baked.visible = true;
@@ -990,13 +1017,31 @@ function buildMonitorStand(box, { baked }) {
   for (const m of baked.children) if (m.isMesh) { const gone = m === base || blob(m); m.visible = !gone; m.userData.noCollide = gone; }
   const hub = new THREE.Vector3(c.x - 0.075, y, c.z), parts = [];
   parts.push(paint(new RoundedBoxGeometry(0.026, 0.29, 0.075, 1, 0.01).rotateZ(0.06).translate(hub.x - 0.01, y + 0.15, hub.z), BLACK));   // the neck
+  contact(hub.x, y, hub.z, 0.036, 0.046);
   parts.push(paint(new RoundedBoxGeometry(0.07, 0.016, 0.09, 1, 0.007).translate(hub.x, y + 0.008, hub.z), BLACK));
   for (const s of [-1, 1]) {
     const end = new THREE.Vector3(hub.x + 0.19, y, hub.z + s * 0.43), d = end.clone().sub(hub), len = d.length();
     parts.push(paint(new RoundedBoxGeometry(len, 0.013, 0.036, 1, 0.006).rotateY(-Math.atan2(d.z, d.x)).translate((hub.x + end.x) / 2, y + 0.0065, (hub.z + end.z) / 2), BLACK));
+    contact((hub.x + end.x) / 2, y, (hub.z + end.z) / 2, len / 2, 0.021, Math.atan2(d.z, d.x));
   }
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge(parts), std({ roughness: 0.45, metalness: 0.35 })));
+  // A DJ's backup stick between the monitor feet, with a tape label and a lanyard.
+  const usb = [
+    paint(new RoundedBoxGeometry(0.018, 0.006, 0.038, 1, 0.002).translate(0, 0.003, 0), 0x243437),
+    paint(new RoundedBoxGeometry(0.012, 0.0045, 0.013, 1, 0.0006).translate(0, 0.003, 0.025), 0xacaeae),
+    paint(new THREE.BoxGeometry(0.014, 0.0004, 0.023).translate(0, 0.0061, -0.001), 0xd3c49e),
+    paint(new THREE.TorusGeometry(0.007, 0.0009, 4, 14).scale(0.7, 1.4, 1).rotateX(-Math.PI / 2).translate(0, 0.001, -0.027), 0x3c3430),
+  ];
+  for (const side of [-1, 1]) usb.push(paint(new THREE.BoxGeometry(0.002, 0.0003, 0.002).translate(side * 0.003, 0.00525, 0.026), 0x333536));
+  // Block lettering faces the front of the desk (+x).
+  const ink = ['10101110111', '11100010101', '10101110101', '10101000101', '10101110111'];
+  ink.forEach((line, i) => [...line].forEach((bit, j) => {
+    if (bit === '1') usb.push(paint(new THREE.PlaneGeometry(0.0018, 0.0018).rotateX(-Math.PI / 2).translate((i - 2) * 0.0018, 0.0064, (5 - j) * 0.0018 - 0.001), 0x32322c));
+  }));
+  const stick = keepsake(g, 'M2O backup USB', usb);
+  stick.position.set(hub.x + 0.114, y, hub.z + 0.115);
+  stick.rotation.y = -0.34;
   return g;
 }
 
@@ -1008,7 +1053,7 @@ function buildKeyboard(box, { baked }) {
   const kb = baked.children.find((m) => m.isMesh && m.material.map && m.geometry.attributes.position.count < 30 && new THREE.Box3().setFromObject(m).max.y > box.min.y + 0.01);
   const kbox = kb ? new THREE.Box3().setFromObject(kb) : box, k = kbox.getCenter(new THREE.Vector3()), y = box.min.y;
   const matte = [], metal = [];
-  matte.push(paint(new THREE.BoxGeometry(0.3, 0.003, 0.72).translate(k.x + 0.015, y + 0.0015, k.z - 0.05), 0x9a6238));   // the mat
+  matte.push(paint(new RoundedBoxGeometry(0.3, 0.003, 0.72, 1, 0.001).translate(k.x + 0.015, y + 0.0015, k.z - 0.05), 0x9a6238));   // the mat
   const top = y + 0.003, KX = 0.15, KZ = 0.335;
   matte.push(paint(new RoundedBoxGeometry(KX, 0.024, KZ, 1, 0.006).translate(k.x, top + 0.012, k.z), 0x1a1b1e));
   // the keys: rows of [width in units, colour]; a negative width is a gap
@@ -1155,7 +1200,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // grain along each piece. The baked card and pen stay on the glass; the baked top, frame, shelf and stray balls
 // go, and the book stack moves from the old lower shelf onto the glass's left end (the trough can't hold it).
 // One draw for the wood, one for the glass. Top at the baked height, so the vent landing is unchanged.
-function buildCoffeeTable(box, { baked }) {
+function buildCoffeeTable(box, { baked, contact }) {
   const tb = new THREE.Box3().setFromObject(part(baked, 1));
   const cx = (tb.min.x + tb.max.x) / 2, cz = (tb.min.z + tb.max.z) / 2, TOP = tb.max.y, GT = 0.012, TY = TOP - GT;   // glass top, thickness, underside
   const GL = 1.3, GW = 0.78, GR = 0.12, ZS = 0.3, T = 0.038, B = 0.004;   // glass size and corner; frames at ±ZS, T thick; bevel
@@ -1173,12 +1218,14 @@ function buildCoffeeTable(box, { baked }) {
   const plank = (pts, z, dx, dy) => {
     const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(cx + x, Math.min(Math.max(y, B), TY - B))));
     const g = new THREE.ExtrudeGeometry(sh, { depth: T - 2 * B, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelSegments: 2, curveSegments: 1 });
-    wood.push(grainUV(g.translate(0, 0, z - (T - 2 * B) / 2), dx, dy));
+    wood.push(shade(grainUV(g.translate(0, 0, z - (T - 2 * B) / 2), dx, dy), (x, y) => 0.7 + 0.3 * smooth(0, 0.012, y)));
   };
   // the beam's top edge: y = Y0 + (x + 0.62) * K
   const K = 0.385, Y0 = 0.055, beamTop = (x) => Y0 + (x + 0.62) * K;
   for (const sz of [-1, 1]) {
     const z = cz + sz * ZS;
+    contact(cx - 0.62, 0, z, 0.024, T / 2);
+    contact(cx + 0.5975, 0, z, 0.031, T / 2);
     plank([[-0.64, 0], [-0.6, 0], [-0.6 + TY / 0.386, TY], [-0.62 + (TY - Y0) / K, TY], [-0.62, Y0]], z, 1, K);   // the long beam, foot to glass
     plank([[-0.585, TY], [-0.5, TY], [-0.26, beamTop(-0.26) - 0.025], [-0.34, beamTop(-0.34) - 0.025]], z, 0.24, -0.29);   // the V's left board edge
     plank([[0.18, 0.36], [0.28, 0.36], [0.625, 0], [0.57, 0]], z, 0.39, -0.36);   // the leg at the right (its foot clear of act 4's vent grille)
@@ -1480,6 +1527,7 @@ function buildTowelBar(box, { baked }) {
     steel.push(paint(rod(V(WALL, BY, z), V(BX, BY, z), 0.009, 14), 0xb9bdc2));
     steel.push(paint(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 20).rotateZ(Math.PI / 2).translate(WALL + 0.006, BY, z), 0xc4c8cc));
   }
+  const threads = [];
   const towel = (z0, z1, front, back, col, seedPh) => {
     const T = 0.006, over = (u, v) => {   // v: 0 bottom of the back panel -> over the bar -> 1 bottom of the front panel
       const L = back + Math.PI * (R + T) + front, s = v * L, z = z0 + u * (z1 - z0), rip = 0.004 * Math.sin(u * Math.PI * 5 + seedPh);
@@ -1489,12 +1537,20 @@ function buildTowelBar(box, { baked }) {
       return [BX + R + T + rip * (d / front) + 0.01 * (d / front) ** 2, BY - d + hem, z];
     };
     cloth.push(shade(paint(sheet(10, 24, over), col), (px, py, pz) => 0.88 + 0.12 * Math.sin(pz * 900 + py * 300)));
+    // A loose loop and a short broken thread, rooted at actual vertices of the hem.
+    for (const u of [0.2, 0.8]) {
+      const [x, y, z] = over(u, 1), end = over(u + 0.1, 1);
+      const path = [V(x, y, z), V(x + 0.002, y - 0.009, z + 0.002), V(x, y - 0.017, z + 0.007)];
+      if (u === 0.2) path.push(V(...end));
+      threads.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 8, 0.0007, 4), 0x777477));
+    }
   };
   const mid = (za + zb) / 2;
   towel(mid + 0.008, zb - 0.03, 0.45, 0.3, 0x111114, 0.6);
   towel(za + 0.03, mid - 0.008, 0.4, 0.27, 0x55585e, 2.1);
   const g = new THREE.Group();
   g.add(new THREE.Mesh(merge(steel), std({ roughness: 0.3, metalness: 0.9 })), new THREE.Mesh(merge(cloth), std({ roughness: 1, side: THREE.DoubleSide })));
+  keepsake(g, 'Loose towel threads', threads);
   return g;
 }
 
@@ -1788,7 +1844,7 @@ function pieceIds(geo) {
 // dark) down the leg's face from its top, with a dark cap on the rail end. The baked rails and legs (Bed_4) go, and so
 // do the pinned blocks of the deck's mesh (Bed_5), folded flat inside the rails. Two draws for the frame.
 export const BED = { hinge: 10.37, slope: 0.3 };
-function buildBed(box, { baked }) {
+function buildBed(box, { baked, contact }) {
   const X0 = -0.993, X1 = 0.707, Z0 = 9.013, Z1 = 11.213, RAIL = 0.05, RY0 = 0.17, RY1 = 0.33, LEG = 0.088, LEG_TOP = 0.33;   // the baked frame's own box (Bed_4), centred under the mattress and headboard; rails up to the mattress's underside (it sat 5 cm above them) and the legs flush with the rails, as in the Thuma photo
   const up = baked.parent;
   keepBaked(baked, (c) => c === part(baked, 4));
@@ -1858,10 +1914,11 @@ function buildBed(box, { baked }) {
   for (const [i, [sx, sz]] of [[-1, -1], [1, -1], [-1, 1], [1, 1]].entries()) {
     const cx = sx < 0 ? X0 + LEG / 2 : X1 - LEG / 2, cz = sz < 0 ? Z0 + LEG / 2 : Z1 - LEG / 2;
     const leg = new THREE.BoxGeometry(LEG, LEG_TOP, LEG, 1, 4, 1);
+    contact(cx, 0, cz, LEG * 0.42);
     const q = leg.attributes.position;
     for (let k = 0; k < q.count; k++) { const f = 0.72 + 0.28 * ((q.getY(k) + LEG_TOP / 2) / LEG_TOP); q.setX(k, q.getX(k) * f); q.setZ(k, q.getZ(k) * f); }
     leg.computeVertexNormals();
-    wood.push(grain(leg.translate(cx, LEG_TOP / 2, cz), 1, 0.2 + i * 0.23));
+    wood.push(shade(grain(leg.translate(cx, LEG_TOP / 2, cz), 1, 0.2 + i * 0.23), (x, y) => 0.65 + 0.35 * smooth(0, 0.06, y)));
     // the joint's strips (dark / maple / dark) down the top 8.5 cm of the leg's outer faces, 1.2 cm in from the rail's corner;
     // each is 8 mm thick, so it stands 1.2 mm proud at the top and still meets the tapering face at its foot
     const hi = LEG_TOP - 0.0425, SW = [[0.005, dark], [0.007, maple], [0.005, dark]], face = LEG / 2 - 0.0028;
@@ -2606,7 +2663,40 @@ function plugSills(scene, app) {
 // Call after the layout is applied and before the collision world is built (boot:
 // every loaded act is present, since acts reload the page rather than stream in).
 // Returns nothing; safe to call again (already-dressed pieces are skipped).
+// A tight core and two soft rings under a foot. Positions are in room metres.
+// All the footprints in a loaded part share one transparent draw and no texture.
+function contactShadows() {
+  const positions = [], colours = [], indices = [], N = 12;
+  function foot(x, y, z, rx, rz = rx, yaw = 0) {
+    const start = positions.length / 3, c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const [pad, alpha] of [[-0.003, 0.44], [0.004, 0.28], [0.014, 0.1], [0.034, 0]]) {
+      const row = positions.length / 3;
+      for (let i = 0; i < N; i++) {
+        const a = i * 2 * Math.PI / N, u = (rx + pad) * Math.cos(a), v = (rz + pad) * Math.sin(a);
+        positions.push(x + c * u - s * v, y + 0.00045, z + s * u + c * v);
+        colours.push(0, 0, 0, alpha);
+        const j = row + i, k = row + (i + 1) % N;
+        if (row > start) indices.push(j - N, k, j, j - N, k - N, k);
+        else if (i > 0 && i < N - 1) indices.push(start, k, j);
+      }
+    }
+  }
+  function addTo(scene) {
+    if (!positions.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 4));
+    geo.setIndex(indices);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
+    mesh.name = 'Furniture contact shadows';
+    mesh.userData.noCollide = true;
+    scene.add(mesh);
+  }
+  return { foot, addTo };
+}
+
 export function dressSet(scene, root, { tvScreensaver = false } = {}) {
+  const shadows = contactShadows();
   const app = root.getObjectByName('Apartment') || root;
   for (const [name, build, { deep = false, prop = false } = {}] of BUILDERS) {
     const want = THREE.PropertyBinding.sanitizeNodeName(name);
@@ -2619,7 +2709,7 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
       baked.visible = false;
       baked.userData.dressed = true;
       baked.traverse((m) => { if (m.isMesh) m.userData.noCollide = true; });   // not shown, not solid: the replacement is
-      const g = build(box, { screensaver: tvScreensaver, baked });   // (a builder may show again what it keeps of the baked piece)
+      const g = build(box, { screensaver: tvScreensaver, baked, contact: shadows.foot });   // (a builder may show again what it keeps of the baked piece)
       if (baked.userData.home) baked.userData.home.v = baked.visible;   // the layout editor's "put back" keeps it as it is now
       baked.userData.standIn = g;          // what an Elite standing in for the piece hides (elites.js)
       g.name = want;                       // stage treatments look pieces up by this name (traversal.js)
@@ -2628,6 +2718,7 @@ export function dressSet(scene, root, { tvScreensaver = false } = {}) {
       scene.add(g);
     }
   }
+  shadows.addTo(scene);
   plugSills(scene, app);
   // a piece that carries another (the coffee table, its books) puts it in place once both are built
   for (const g of scene.children) {

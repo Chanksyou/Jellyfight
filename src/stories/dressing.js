@@ -1,7 +1,7 @@
 // Stories: act 4's concert dressing and the stage door moment (concert-dressing.js, stage4.js `dressing`).
 import { STAGE4 } from '../stage4.js';
 import { juice } from '../juice.js';
-import { G, fresh, night4, ok, step, tp } from './kit.js';
+import { story, G, fresh, night4, ok, step, tp } from './kit.js';
 
 const lightCount = (scene) => { let n = 0; scene.traverse((o) => { if (o.isLight) n++; }); return n; };
 
@@ -69,3 +69,21 @@ night4('with-reduce-effects-the-stage-door-moment-is-short', {
     return ok(run.doorOpen && frames > 30 && frames < 60 * 2.5, { frames });
   },
 });
+
+for (const [act, name] of [[1, 'M2O backup USB'], [2, 'Loose towel threads'], [3, 'Bedside hair elastic and pins'], [4, 'M2O backup USB']]) {
+  story('dressing/room-details-act-' + act, {
+    act,
+    about: 'Small belongings and the soft shadows beneath furniture stay out of collision and camera sweeps.',
+    setup() { fresh({ elites: false }); },
+    play() {
+      const { APT, world } = G(), detail = APT.scene.getObjectByName(name);
+      const shadows = APT.scene.getObjectByName('Furniture contact shadows');
+      const visual = (o) => o?.isMesh && o.userData.noCollide && !world.colliders.includes(o)
+        && o.geometry.attributes.position.array.every(Number.isFinite);
+      const colours = shadows?.geometry.attributes.color;
+      const soft = visual(shadows) && shadows.material.transparent && !shadows.material.depthWrite
+        && colours.itemSize === 4 && colours.getW(0) > 0 && colours.getW(colours.count - 1) === 0;
+      return ok(visual(detail) && detail.isInstancedMesh && soft, { name, found: !!detail, soft, vertices: colours?.count });
+    },
+  });
+}

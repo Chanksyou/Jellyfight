@@ -401,6 +401,24 @@ async function renderBed(act, state = {}, secs = 5) {
   return { rms: Math.sqrt(sum / (d.length - from)), peak, zcr: cross / (d.length - from), bad, layers: A.layers.length };
 }
 
+story('sound/ambience-turns-with-the-listener', {
+  about: 'The fridge hum follows the camera, recedes across the room and stays audible. Moving uses the same loop.',
+  setup() { setupFight(); },
+  async play() {
+    const { BEDS } = await import('../ambience.js');
+    const render = async (x, rx, z = 2.2) => {
+      const c = new OfflineAudioContext(2, 32000, 16000);
+      const fridge = BEDS[1][0](c, c.destination);
+      fridge.listen({ x, z, rx, rz: 0 }, 0);
+      const sound = await c.startRendering();
+      return [0, 1].map((i) => sound.getChannelData(i).subarray(16000).reduce((sum, a) => sum + a * a, 0));
+    };
+    const right = await render(3.8, 1), left = await render(3.8, -1), far = await render(0, 1);
+    const inside = await render(3, 1, 4.8), hall = await render(3, 1, 4.9);
+    return ok(hall[1] < inside[1] * 0.55 && right[1] > 2 * right[0] && left[0] > 2 * left[1] && far[1] > 0 && far[1] < right[1] * 0.6, { right, left, far, inside, hall });
+  },
+});
+
 story('sound/ambience-has-a-bed-per-act', {
   about: 'Each act\'s room has its own quiet, steady bed: audible, never loud, never NaN, and acts 2 and 3 sound unlike act 1 (a deep fridge hum, tile-room air, a humidifier\'s high hiss). Act 4 is act 1\'s room, so it plays act 1\'s bed, without act 1\'s rain.',
   setup() { setupFight(); },
