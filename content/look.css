@@ -31,6 +31,12 @@
   --ui-epic: #cf85ff;
   --ui-legendary: #ffb838;
   /* blown art-glass material accents */
+  --ui-frame-shop: #bfeaff;          /* a Look screen tile for a shop item: a pearl rim */
+  --ui-frame-shop-glow: #bfeaff38;
+  --ui-frame-award: #ffd46c;         /* a golden award: gold foil rim and a slow sheen */
+  --ui-frame-award-glow: #ffd46c40;
+  --ui-frame-award-sheen: #ffe9a24d;
+  --ui-frame-sheen-time: 4.5s;
   --ui-glass-spec: #ffffff78;
   --ui-glass-rim: #c4f6ff66;
   --ui-glass-caustic: #56f0ff24;

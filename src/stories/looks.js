@@ -2,7 +2,7 @@
 // and the tentacle tips, the tentacles keep their color, and every arm style, tentacle style, bell
 // pattern and new bell (character.js OPTIONS, SPECIES) builds into something you can see.
 import * as THREE from 'three';
-import { SPECIES, OPTIONS, buildCharacter } from '../character.js';
+import { SPECIES, OPTIONS, DEFAULT_LOOK, buildCharacter } from '../character.js';
 import { LOOK } from '../look.js';
 import { ok, story } from './kit.js';
 
@@ -312,13 +312,40 @@ story('look/photo-preview-and-share', {
 });
 
 story('look/wardrobe-sheet-matches-atlas', {
-  about: 'assets/ui/wardrobe.webp holds one 96 px tile for every atlas entry in src/wardrobe.js, so no tile is cropped from the wrong place. When this fails, run node tools/wardrobe.mjs.',
+  about: 'assets/ui/wardrobe.webp holds one TILE px tile for every atlas entry in src/wardrobe.js, so no tile is cropped from the wrong place. When this fails, run node tools/wardrobe.mjs.',
   setup() {},
   async play() {
-    const { atlas, atlasRows } = await import('../wardrobe.js');
+    const { atlas, atlasRows, TILE } = await import('../wardrobe.js');
     const image = new Image();
     image.src = 'assets/ui/wardrobe.webp';
     await image.decode();
-    return ok(image.naturalWidth === 12 * 96 && image.naturalHeight === atlasRows * 96, { tiles: atlas.length, rows: atlasRows, sheet: `${image.naturalWidth}x${image.naturalHeight}` });
+    return ok(image.naturalWidth === 12 * TILE && image.naturalHeight === atlasRows * TILE, { tiles: atlas.length, rows: atlasRows, sheet: `${image.naturalWidth}x${image.naturalHeight}` });
+  },
+});
+
+story('look/tiles-are-framed-by-kind', {
+  about: 'On the Look screen a free item has a plain tile, a shop item a pearl rim and a golden award a gold one. A hat starts in its own colour unless the player picked one.',
+  setup() {},
+  async play() {
+    const { FEATS_KEY, PEARLS_KEY } = await import('../cosmetics.js');
+    const { wearHat, HAT_COLORS } = await import('../wardrobe.js');
+    const keys = [FEATS_KEY, PEARLS_KEY], was = keys.map(k => localStorage.getItem(k));
+    const over = document.querySelector('#g-over'), hidden = over.hidden, panel = document.querySelector('#creator');
+    const info = {};
+    try {
+      over.hidden = false; over.querySelector('[data-act=creator]').click();
+      panel.querySelector('[data-tab="Hats"]').click();
+      const kind = v => panel.querySelector(`.chips [data-k=top][data-v=${v}]`)?.dataset.kind;
+      info.kinds = [kind('bow'), kind('fishbowl'), kind('goldcrown')].join() === 'free,shop,award';
+      const own = { ...DEFAULT_LOOK, top: 'bow', topColor: HAT_COLORS.bow };
+      info.suited = wearHat(own, 'tophat').topColor === HAT_COLORS.tophat;
+      info.hop = wearHat(wearHat(own, 'goldcrown'), 'tophat').topColor === HAT_COLORS.tophat;
+      info.kept = wearHat({ ...own, topColor: '#123456' }, 'tophat').topColor === '#123456';
+      return ok(Object.values(info).every(Boolean), info);
+    } finally {
+      panel.querySelector('[data-act=cancel]')?.click();
+      over.hidden = hidden;
+      keys.forEach((k, i) => was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]));
+    }
   },
 });
