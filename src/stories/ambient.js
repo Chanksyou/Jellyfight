@@ -595,6 +595,24 @@ story('ambient/rain-only-in-act-1', {
     return ok(panes.length >= 2 && own && sound, { panes: panes.map((p) => p.name), own, sound });
   },
 });
+story('ambient/light-rain-keeps-the-view-clear', {
+  about: 'The wet panes share light, sparse drops, and the city keeps its contrast in Act 1.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const panes = rainyPanes(), rain = panes[0]?.material.userData.rain, city = cityHaze();
+    if (!rain || !city) return ok(false, { panes: panes.length, city: !!city });
+    const shader = { uniforms: {}, fragmentShader: '#include <map_fragment>' };
+    city.onBeforeCompile(shader);
+    const haze = shader.uniforms.cityHaze.value;
+    const { y: density, z: radius, w: glint } = rain.rainDrops.value;
+    const opacity = rain.rainTint.value.w, streaks = rain.rainStreaks.value.y;
+    return ok(panes.every(p => p.material.userData.rain === rain)
+      && haze > 0 && haze <= 0.12 && density > 0 && density <= 0.25
+      && radius > 0 && radius <= 0.26 && glint > 0 && glint <= 0.32
+      && opacity > 0 && opacity <= 0.28 && streaks > 0 && streaks <= 0.22,
+      { haze, density, radius, glint, opacity, streaks });
+  },
+});
 story('ambient/act4-glass-is-dry', {
   about: 'Act 4 is act 1\'s room at dawn: no rain on its glass.',
   act: 4,

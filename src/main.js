@@ -488,7 +488,7 @@ bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'hinge') sfx.doorRattl
 if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
 const floorLight = !ARENA && EXPERIMENTS.ambient !== 0 ? new FloorLight(APT.root, stage.floorLight, () => ambient.calm(), () => AMBIENT.uniforms.ambientTime.value) : null;   // the screens' and the night light's pools on the floor (floor-light.js)
 const powered = !ARENA && EXPERIMENTS.ambient !== 0 && (stage.status?.length || stage.smoke?.length) ? new Powered(APT.root, stage, { calm: () => ambient.calm(), low: () => gfx.quality === 'low' }) : null;   // the little lights on what is plugged in, the smoke off what burns (powered.js)
-const cityTime = APT.skylineAtlas && addSkyline(scene, [1.5, 5.5], APT.skylineAtlas, { haze: raining ? LOOK.num('rain-haze', 0.35) : 0 });
+const cityTime = APT.skylineAtlas && addSkyline(scene, [1.5, 5.5], APT.skylineAtlas, { haze: raining ? LOOK.num('rain-haze', 0.09) : 0 });
 function setNight(minutes) {
   cityTime?.(minutes);
   if (SKY) skyNow(THREE.MathUtils.clamp((minutes - stage.clock[0]) / (stage.clock[1] - stage.clock[0]), 0, 1));
