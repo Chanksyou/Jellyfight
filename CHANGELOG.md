@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1086 softens the Lightning jelly's strike sound: it now plays the gentler arc zap instead of the harsh impact crack, a little louder so the first hit still lands.
+
 v1085 adds weight to the Shark jaw wall coming up: a long low grind while it rises, a ripple of clicks as the teeth snap up, then a thud, a small shake and a ring of dust when it seats.
 
 v1084 turns the Shark fight's barricade into the shark's own jaw: a grey-and-white skin wall with gill slits and bite scars under a gum ridge, ragged rows of serrated teeth (fangs, chipped and missing teeth, stained roots) that snap up last in a wave round the ring, and a dorsal fin at each corner that surfaces first (the fight starts 1.1 s later).
