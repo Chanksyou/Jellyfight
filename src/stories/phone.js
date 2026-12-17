@@ -1,5 +1,6 @@
 // Stories: on a phone (played in a page that looks like a phone). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import { softwareRenderer } from '../gl-context.js';
 import { G, asPlayer, firstMinute, fresh, bossFrame, ok, phone, sharkFight, step, tp } from './kit.js';
 
 phone('held-stick-survives-treasure-pick', {
@@ -552,6 +553,30 @@ phone('in-app-browser-notice-does-not-block-play', {
     const stays = note.hidden;
     sessionStorage.removeItem('jellyrun.appNote'); GAME.showAppNote();
     return ok(quiet && android && iphone && facebook && gone && stays && !play.disabled, { quiet, android, iphone, facebook, gone, stays, play: !play.disabled });
+  },
+});
+
+phone('software-graphics-notice-does-not-block-play', {
+  about: 'A browser drawing on the processor instead of a graphics card (Chrome with acceleration off says "Microsoft Basic Render Driver"; SwiftShader, llvmpipe) gets a title notice that Jelly Run will run slowly, with that browser\'s steps to turn acceleration on and a Play anyway button that hides it. A real graphics card shows nothing, and the test browser (itself software) never sees it on its own.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { GAME } = G(), note = document.querySelector('#g-over .gpu-note'), play = document.querySelector('#g-over .play');
+    const names = softwareRenderer('ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)')
+      && softwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)') && softwareRenderer('llvmpipe (LLVM 15.0.7, 256 bits)')
+      && !softwareRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)') && !softwareRenderer('Apple GPU') && !softwareRenderer('Adreno (TM) 740') && !softwareRenderer('');
+    const quiet = note.hidden;   // the test browser draws in software, but never gets the notice
+    GAME.showGpuNote(true, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36');
+    const chrome = !note.hidden && /isn't using your graphics card/.test(note.textContent) && /graphics acceleration/.test(note.textContent) && /Play anyway/.test(note.textContent);
+    GAME.showGpuNote(true, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0');
+    const edge = /In Edge/.test(note.textContent);
+    GAME.showGpuNote(true, 'Mozilla/5.0 (Windows NT 10.0; rv:133.0) Gecko/20100101 Firefox/133.0');
+    const firefox = /In Firefox/.test(note.textContent);
+    play.disabled = true;   // (Play anyway only hides it while loading; here it must not start a run mid-story)
+    note.querySelector('[data-act="gpu-note"]').click();
+    play.disabled = false;
+    const gone = note.hidden;
+    GAME.showGpuNote(false);
+    return ok(names && quiet && chrome && edge && firefox && gone && note.hidden, { names, quiet, chrome, edge, firefox, gone });
   },
 });
 
