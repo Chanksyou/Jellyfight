@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1079 straightens the buildings outside the apartment and keeps rooftops visible when you look down through the windows.
+
 v1078 extends the street view under the windows so steep camera angles no longer reveal a dark circle, and keeps the skyline in focus on mobile.
 
 v1077 gives fabrics a soft edge sheen and leaves a backlit glow, lets the jelly brush foliage and press individual keyboard keys, and syncs bedroom appliance mist, lights and sound.
