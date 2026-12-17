@@ -1,1 +1,0 @@
-turns the Shark fight's barricade into the shark's own jaw: a grey-and-white skin wall with gill slits and bite scars under a gum ridge, ragged rows of serrated teeth (fangs, chipped and missing teeth, stained roots) that snap up last in a wave round the ring, and a dorsal fin at each corner that surfaces first (the fight starts 1.1 s later).
