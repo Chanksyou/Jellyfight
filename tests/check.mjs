@@ -16,7 +16,7 @@ import { BAKED_LAYOUT, ACT4_OWN, HIDDEN_SHELL } from '../src/layout-baked.js';
 import { ELITES4 } from '../src/stage4.js';
 
 let bad = 0;
-const files = ['src', 'src/stories', 'tests', 'tools', 'worker'].flatMap((d) => {
+const files = ['src', 'src/stories', 'tests', 'tools', 'tools/clips', 'worker'].flatMap((d) => {
   const dir = path.join(ROOT, d);
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(m?js)$/.test(f)).map((f) => path.join(dir, f)) : [];
 });

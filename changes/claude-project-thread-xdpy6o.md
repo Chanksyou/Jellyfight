@@ -1,1 +1,1 @@
-the jelly's auto-attacks keep their check of which bugs are in the open for a quarter second of play, not of real time, so a slow frame no longer leaves an old answer standing; the trailer's scenes are no longer part of the game's checks.
+the jelly's auto-attacks keep their check of which bugs are in the open for a quarter second of play, not of real time, so a slow frame no longer leaves an old answer standing; the trailer and social-clip scenes move out of the game into tools/clips/, so the site no longer ships them and the game's checks no longer play them.

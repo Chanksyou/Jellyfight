@@ -1,4 +1,4 @@
-// Social clips: films the scenes in src/stories/clips.js (not stories: Game checks never play them) as vertical
+// Social clips: films the scenes in tools/clips/scenes.js (not stories: Game checks never play them) as vertical
 // 9:16 MP4s with the game's own sound, for Instagram Reels. Frame by frame: every frame is exactly 1/30 s of
 // play, so a clip can't stutter however slowly this machine draws, and the same commit, scene and seed give
 // the same clip. The sound is the game's real mix (effects, the act's music, the room tone) rendered by an
@@ -43,7 +43,7 @@ let failed = 0;
 try {
   // the list (from a plain act 1 page), then one page per clip on its own act
   const list = await openGame(env, { viewport: { width: 400, height: 400 } });
-  const clips = (await list.page.evaluate(async () => Object.entries((await import('/src/stories/clips-all.js')).CLIPS)
+  const clips = (await list.page.evaluate(async () => Object.entries((await import('/tools/clips/all.js')).CLIPS)
     .map(([name, c]) => ({ name, act: c.act, scene: c.scene, secs: c.secs, loop: c.loop !== false, still: c.still || 0, hud: !!c.hud, music: c.music !== false }))))
     .filter((c) => c.name.includes(filter)).map((c) => (arg('secs') ? { ...c, secs: +arg('secs') } : c));
   await list.page.close();
@@ -63,7 +63,7 @@ try {
       const { gfx } = (await import('/src/stories/kit.js')).G();
       gfx.setQuality('high'); await gfx.ready;
       const { seededRandom } = await import('/src/story-random.mjs');
-      const S = await import('/src/sfx.js'), K = await import('/src/stories/clips-all.js');
+      const S = await import('/src/sfx.js'), K = await import('/tools/clips/all.js');
       const c = K.CLIPS[name];
       // the page clock follows the game's steps
       let clock = performance.now();
@@ -109,7 +109,7 @@ try {
     const total = Math.round(c.secs * 30), clocks = [];
     for (let i = 0; i < total; i++) {
       clocks.push(await page.evaluate(async ({ name, i }) => {
-        await (await import('/src/stories/clips-all.js')).clipFrame(name, i);
+        await (await import('/tools/clips/all.js')).clipFrame(name, i);
         window.GAME.render();
         return window.__clip.clock();
       }, { name: c.name, i }));
@@ -117,7 +117,7 @@ try {
       if (i % 60 === 59) console.log(`  ${c.name}: ${i + 1}/${total} frames`);
     }
     const heard = await page.evaluate(() => [...new Set(window.__clip.heard)]);
-    const check = await page.evaluate(async ({ name }) => (await import('/src/stories/clips-all.js')).CLIPS[name].check(), { name: c.name })
+    const check = await page.evaluate(async ({ name }) => (await import('/tools/clips/all.js')).CLIPS[name].check(), { name: c.name })
       .catch((e) => ({ ok: false, info: { error: e.message.split('\n')[0] } }));
     // the sound: let the render finish, then hand it over as 16-bit PCM
     const pcm = await page.evaluate(async () => {

@@ -1,15 +1,15 @@
-// Clips for the trailer, second half (src/stories/clips.js has the first): the Elites, the Bosses of acts 1 to 4,
+// Clips for the trailer, second half (scenes.js has the first): the Elites, the Bosses of acts 1 to 4,
 // the stage, the end card plate. Same rules as there: a pilot plays the jelly like a player (never a held key script),
 // the camera stays inside CONFIG.camera's range, nothing hits the jelly; Game checks never play them.
 // Filmed wide (and, for some, portrait) by `node tools/clips.mjs <name> --wide --no-music`; the cut list is
 // tools/trailer-cut.json, which names each scene. `camera` is a function of `wide`.
-import { bus, PLAYER } from '../events.js';
-import { TeleMaterial } from '../vfx.js';
-import { G, V, fresh, give, near, offs, ok, spawn, step, stub, tp } from './kit.js';
-import { CLIPS, clip, steer } from './clips.js';
-import { CORNERS } from '../encore-laser.js';
-import { showForceField } from '../forcefield.js';
-import { buildCharacter, drawnBigger, normalizeLook } from '../character.js';
+import { bus, PLAYER } from '/src/events.js';
+import { TeleMaterial } from '/src/vfx.js';
+import { G, V, fresh, give, near, offs, ok, spawn, step, stub, tp } from '/src/stories/kit.js';
+import { CLIPS, clip, steer } from './scenes.js';
+import { CORNERS } from '/src/encore-laser.js';
+import { showForceField } from '/src/forcefield.js';
+import { buildCharacter, drawnBigger, normalizeLook } from '/src/character.js';
 
 // a hit on the jelly from `source` counts here (a scene's check wants none)
 const countHits = (c, ...sources) => { c.hits = 0; offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER && !d.drain && (!sources.length || sources.includes(d.source))) { c.hits++; c.by = (c.by || '') + ' ' + d.source + ':' + d.amount + '@' + (G().run.boss?.clock ?? 0).toFixed(1); } })); };

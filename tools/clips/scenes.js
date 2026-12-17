@@ -1,18 +1,18 @@
-// Clips: short vertical scenes for social posts and the trailer, played in the real game. They are not stories and
-// Game checks never play them (the trailer is its own thing); `node tools/clips.mjs` films them (frames + sound, ffmpeg)
-// and fails a scene whose check() says its moment didn't happen. A scene's rolls are seeded by the name `clips/<name>`.
+// Clips: short vertical scenes for social posts and the trailer, played in the real game by `node tools/clips.mjs`
+// (frames + sound, ffmpeg), which fails a scene whose check() says its moment didn't happen. They live outside the
+// game: not stories, not in Game checks, not served by the site. A scene's rolls are seeded by the name `clips/<name>`.
 // A clip: setup() reaches the state through the game's own systems (like any story), the game plays on until
 // ready() says the moment is about to start (the pre-roll, played but not filmed), then `secs` seconds are filmed
 // with `keys` held, and check() says the moment really happened. The camera is one a player can reach with the
 // mouse and wheel (camera.js minPitch..maxPitch, minDistance..maxDistance; `camera` an object or a function of the
 // state the pre-roll left and of `wide`, true when filmed 16:9). No numbers are changed.
-import { bus, PLAYER } from '../events.js';
-import { G, fresh, give, near, offs, ok, spawn, spy, stub, tp, V } from './kit.js';
-import { TREASURES, xpToNext } from '../stats.js';
-import { CONTENT } from '../content.js';
-import { CONFIG } from '../config.js';
-import { showForceField } from '../forcefield.js';
-import { buildCharacter, normalizeLook, drawnBigger } from '../character.js';
+import { bus, PLAYER } from '/src/events.js';
+import { G, fresh, give, near, offs, ok, spawn, spy, stub, tp, V } from '/src/stories/kit.js';
+import { TREASURES, xpToNext } from '/src/stats.js';
+import { CONTENT } from '/src/content.js';
+import { CONFIG } from '/src/config.js';
+import { showForceField } from '/src/forcefield.js';
+import { buildCharacter, normalizeLook, drawnBigger } from '/src/character.js';
 const CONTENT_NAME = (id) => CONTENT.enemies[id]?.name || id;
 
 export const FPS = 30, STEPS = 2;   // filmed at 30 frames a second, the game stepped at 1/60 like every story
