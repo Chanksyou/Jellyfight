@@ -2366,6 +2366,11 @@ export class Run {
     }
     if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
     this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
+    if (!twin && this.mods.healOnTreasure && this.health < this.S.health) {   // heal-on-treasure (Get Well Card): a share of max Health back, not scaled by regen-mult
+      const P = this.player.position, got = this.health;
+      this.heal(this.S.health * this.mods.healOnTreasure, false, false, 'heal-on-treasure');
+      this.fx.number(_flashAt.copy(P).setY(P.y + this.cfg.height * 1.6), `+${Math.round(this.health - got)} Health`, '#c6ffb0', 14);
+    }
     this.ui.treasure(t, this.owned.count(t.id), twin);
   }
 
