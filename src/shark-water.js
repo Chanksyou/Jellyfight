@@ -595,12 +595,12 @@ export function buildSharkArena(arena, waterFloor) {
   // a serrated triangular tooth in its own XY plane, base on y=0, blade thinning to the tip
   const toothGeo = (bw, th) => {
     // gently convex edges with fine serrations, like a great white's tooth
-    const s = new THREE.Shape(), n = 6, amp = bw * 0.022, half = (f) => (bw / 2) * Math.pow(1 - f, 0.75);
+    const s = new THREE.Shape(), n = 4, amp = bw * 0.026, half = (f) => (bw / 2) * Math.pow(1 - f, 0.75);
     s.moveTo(-bw / 2, 0);
     for (let i = 1; i <= n; i++) { const f = (i - 0.5) / n, g = i / n; s.lineTo(-half(f) - amp, th * f); s.lineTo(-half(g), th * g); }
     for (let i = n - 1; i >= 0; i--) { const f = (i + 0.5) / n, g = i / n; s.lineTo(half(f) + amp, th * f); s.lineTo(half(g), th * g); }
     const depth = bw * 0.22;
-    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 1 }).toNonIndexed();
+    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 1 });
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setZ(i, (p.getZ(i) - depth / 2) * (1 - 0.8 * Math.min(1, p.getY(i) / th)));
     g.computeVertexNormals();
