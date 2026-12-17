@@ -108,8 +108,7 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
       // street level. Only this narrow strip needs a second texture lookup.
       float ground = 1.0 - smoothstep(0.01, 0.095, vMapUv.y);
       vec2 blocks = vec2(0.377, 0.25) + blockPos.xy * vec2(-0.059, -0.132) / max(blockPos.z, 1.0);
-      vec2 cityUV = ground == 1.0 ? blocks : vMapUv;
-      vec3 night = texture2D(map, cityUV, -0.45).rgb;
+      vec3 night = ground == 1.0 ? textureLod(map, blocks, 0.0).rgb : texture2D(map, vMapUv, -0.45).rgb;
       vec2 p = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(1024.0, 300.0);
       if (ground < 1.0 && ambientOn > 0.5 && cityDaylight < 1.0) {
         if (p.y > 165.0 && ((p.x > 170.0 && p.x < 250.0) || (p.x > 539.0 && p.x < 690.0))) {
@@ -130,7 +129,7 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
       if (ground > 0.0 && ground < 1.0) night = mix(night, textureLod(map, blocks, 0.0).rgb, ground);
       diffuseColor.rgb = night;
       if (cityDaylight > 0.0 || (citySkyMix > 0.0 && citySunUp < 1.0)) {
-        vec3 day = texture2D(cityDay, cityUV, -0.45).rgb;
+        vec3 day = ground == 1.0 ? textureLod(cityDay, blocks, 0.0).rgb : texture2D(cityDay, vMapUv, -0.45).rgb;
         if (ground > 0.0 && ground < 1.0) day = mix(day, textureLod(cityDay, blocks, 0.0).rgb, ground);
         diffuseColor.rgb = mix(night, day, cityDaylight);
         // Keep the photographed clouds and silhouette. The sunrise crosses open sky only.
