@@ -306,7 +306,9 @@ export function buildShark() {
   for(let i=0;i<2;i++)if(stitches[i].length>1)(i?tail:cloth).push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stitches[i]),64,.0008,5),solid(seam)));
   const group = new THREE.Group(); group.name = 'Blahaj shark boss';
   const merge = parts => {
-    for (const g of parts) if (!g.userData.keepUV && g.attributes.uv) { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, .5, PLAIN_V); }
+    // Parts with no cloth UVs keep their own spread, squeezed into the white band: a single UV point would leave the
+    // fleece normal map no direction to lie along (it speckled the mouth)
+    for (const g of parts) if (!g.userData.keepUV && g.attributes.uv) { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i), PLAIN_V + .008 * (THREE.MathUtils.euclideanModulo(a.getY(i), 1) - .5)); }
     const flat = parts.map(g => g.index ? g.toNonIndexed() : g);
     const result = mergeGeometries(flat);
     for (const g of new Set([...parts,...flat])) g.dispose();
