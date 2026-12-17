@@ -42,8 +42,8 @@ export const HAT_COLORS = {
 };
 // `look` wearing hat `id`: in its own colour, unless the player picked a colour of their own
 export const wearHat = (look, id) => {
-  const mine = look.topColor.toLowerCase(), was = HAT_COLORS[look.top] || DEFAULT_LOOK.topColor;
-  return { ...look, top: id, topColor: HAT_COLORS[id] && (mine === was.toLowerCase() || mine === DEFAULT_LOOK.topColor.toLowerCase()) ? HAT_COLORS[id] : look.topColor };
+  const mine = look.topColor.toLowerCase(), picked = ![DEFAULT_LOOK.topColor, ...Object.values(HAT_COLORS)].some(c => c.toLowerCase() === mine);
+  return { ...look, top: id, topColor: HAT_COLORS[id] && !picked ? HAT_COLORS[id] : look.topColor };
 };
 
 export const atlas = [

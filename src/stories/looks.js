@@ -339,6 +339,7 @@ story('look/tiles-are-framed-by-kind', {
       info.kinds = [kind('bow'), kind('fishbowl'), kind('goldcrown')].join() === 'free,shop,award';
       const own = { ...DEFAULT_LOOK, top: 'bow', topColor: HAT_COLORS.bow };
       info.suited = wearHat(own, 'tophat').topColor === HAT_COLORS.tophat;
+      info.hop = wearHat(wearHat(own, 'goldcrown'), 'tophat').topColor === HAT_COLORS.tophat;
       info.kept = wearHat({ ...own, topColor: '#123456' }, 'tophat').topColor === '#123456';
       return ok(Object.values(info).every(Boolean), info);
     } finally {
