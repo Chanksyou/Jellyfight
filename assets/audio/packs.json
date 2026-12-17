@@ -43,41 +43,6 @@
      }
     ]
    },
-   "lightning-hit": {
-    "cue": [
-     "elementHit",
-     "lightning"
-    ],
-    "vol": 0.47,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 1.4749,
-      "length": 0.67,
-      "peak": 0.0077
-     },
-     {
-      "start": 2.1999,
-      "length": 0.67,
-      "peak": 0.0205
-     },
-     {
-      "start": 2.9249,
-      "length": 0.67,
-      "peak": 0.036
-     },
-     {
-      "start": 3.6499,
-      "length": 0.67,
-      "peak": 0.0246
-     },
-     {
-      "start": 4.3749,
-      "length": 0.67,
-      "peak": 0.0153
-     }
-    ]
-   },
    "lightning-chain": {
     "cue": [
      "chainZap",

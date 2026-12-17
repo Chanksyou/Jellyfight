@@ -94,21 +94,6 @@
             "Hybrid/Launch-5.wav"
           ]
         },
-        "lightning-hit": {
-          "cue": [
-            "elementHit",
-            "lightning"
-          ],
-          "vol": 0.47,
-          "mode": "replace",
-          "takes": [
-            "Hybrid/Impact-1.wav",
-            "Hybrid/Impact-2.wav",
-            "Hybrid/Impact-3.wav",
-            "Hybrid/Impact-4.wav",
-            "Hybrid/Impact-5.wav"
-          ]
-        },
         "lightning-chain": {
           "cue": [
             "chainZap",

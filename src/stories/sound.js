@@ -155,7 +155,7 @@ story('sound/cue-log-says-which-cue-played-on-which-frame', {
     for (frame = 1; frame < 90 && B.list.length; frame++) { B.fly(1 / 60, run.S, run.mods); B.effects(1 / 60, run.S); }
     cueLog(null);
     const at = (cue, recorded) => log.find((c) => c.cue === cue && !!c.recorded === recorded)?.frame;
-    const f = { launch: at('elementLaunch', false), launchTake: at('lightning-launch', true), hit: at('elementHit', false), hitTake: at('lightning-hit', true) };
+    const f = { launch: at('elementLaunch', false), launchTake: at('lightning-launch', true), hit: at('elementHit', false), hitTake: at('lightning-chain', true) };
     return ok(loaded && f.launch === 0 && f.launchTake === 0 && f.hit > 0 && f.hitTake === f.hit, { loaded, ...f });
   },
 });
@@ -174,8 +174,8 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
       return s;
     });
     const peakAt = ctx.currentTime + 0.5;
-    sample('lightning-hit', { peakAt });
-    const first = started[0], take = packs.lightning.roles['lightning-hit'].takes.find((t) => Math.abs(t.start - first?.from) < 0.06);
+    sample('lightning-chain', { peakAt });
+    const first = started[0], take = packs.lightning.roles['lightning-chain'].takes.find((t) => Math.abs(t.start - first?.from) < 0.06);
     const lands = first && take ? +(first.when + take.peak / first.rate - peakAt).toFixed(4) : null;
     for (let i = 0; i < 10; i++) sample('lightning-chain');
     const ordinary = started.length;
