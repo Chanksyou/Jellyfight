@@ -187,7 +187,7 @@ act3('shark-arena-wall-is-a-jaw-with-teeth-and-fins',{
   play(){const B=sharkFight({hurt:false}),W=B.arenaWalls,g=W.wallMesh.geometry,d=g.attributes.aDelay;let fins=0,wall=0,teeth=0;for(let i=0;i<d.count;i++){const k=d.getX(i);k<.5?fins++:k<1.5?wall++:teeth++;}
     const tri=g.attributes.position.count/3,own=[];W.group.traverse(o=>{if(o.isMesh)own.push(o);});
     W.setRise(0);const hidden=!W.wallMesh.visible;W.setRise(.2);const u=W.wallMesh.material.uniforms.uRise.value;W.setRise(1);
-    return ok(fins>0&&wall>0&&teeth>wall&&tri<30000&&hidden&&u===.2&&own.length===2,{fins,wall,teeth,tri,meshes:own.length});},
+    return ok(fins>0&&wall>0&&teeth>wall&&tri<22000&&hidden&&u===.2&&own.length===2,{fins,wall,teeth,tri,meshes:own.length});},
 });
 act3('shark-arena-wall-grinds-up-and-thuds-when-seated',{
   about:'The rising wall plays a stone grind once when it starts, then a thud, a small shake and a ring of dust once when it seats.',setup(){fresh({bubbles:false,lash:false,elites:false});},
@@ -198,7 +198,7 @@ act3('shark-arena-wall-grinds-up-and-thuds-when-seated',{
     return ok(early.join()==='sharkWallRise'&&calls.join()==='sharkWallRise,sharkWallSeat'&&seated,{early,calls,seated});},
 });
 act3('shark-arrival-raises-the-barrier-then-floods-the-bed',{
-  about:'The carved stone wall rises over 2.4 s (corner towers first, then all four walls level), then 3 cm water fills outward from the center of the bed, then the shark breaches out of it before attacks begin.',setup(){fresh({bubbles:false,lash:false,elites:false});},
+  about:'The shark jaw wall rises over 2.4 s (corner fins first, then the wall, then the teeth), then 3 cm water fills outward from the center of the bed, then the shark breaches out of it before attacks begin.',setup(){fresh({bubbles:false,lash:false,elites:false});},
   play(){const {run}=G();run.startBossIntro();step(180,()=>run.phase==='boss'&&run.boss);const B=run.boss,fields=run.bossWalls.map(m=>m.userData.field),U=B.water.material.uniforms,A=B.arena;holdJelly();
     const cx=(A.arenaMin[0]+A.arenaMax[0])/2,cz=(A.arenaMin[2]+A.arenaMax[2])/2;
     step(35);const mat=B.arenaWalls.wallMesh.material.uniforms,barrier=fields.every(f=>f.scale.y>0&&f.scale.y<1)&&B.wallRise>0&&B.wallRise<1&&mat.uRise.value===B.wallRise&&B.flooded===0&&B.rise===0;
