@@ -45,16 +45,41 @@ const hum = (base, level, harmonics = [1, 2, 3], wobble = 0.05) => (c, out) => {
   return { stop: (at) => stops.forEach((s) => s.stop(at)), gain: g.gain, level };
 };
 
-const FRIDGE = hum(54, 0.05, [1, 2, 3, 5], 0.12);
+// A point appliance or a span of window glass. Pan towards the nearest part of a wide source.
+// Keep the original modulation on the layer and smooth only the listener's contribution.
+const placed = (make, x, z, reach, halfWidth = 0, behindDoor = null) => (c, out, n) => {
+  const gain = c.createGain(), pan = c.createStereoPanner?.(), filter = c.createBiquadFilter();
+  filter.type = 'lowpass'; filter.Q.value = -3; filter.frequency.value = 8000;
+  gain.connect(filter);
+  if (pan) filter.connect(pan).connect(out);
+  else filter.connect(out);
+  const layer = make(c, gain, n);
+  layer.listen = (p, t) => {
+    const dx = x - p.x, side = Math.sign(dx) * Math.max(0, Math.abs(dx) - halfWidth), dz = z - p.z;
+    const distance = Math.hypot(side, dz), near = 1 / (1 + (distance / reach) ** 2);
+    // Across a doorway the room falls away. Smooth both changes so crossing the threshold never clicks.
+    const muffled = behindDoor?.(p);
+    gain.gain.setTargetAtTime((0.52 + 0.72 * near) * (muffled ? 0.62 : 1), t, 0.12);
+    filter.frequency.setTargetAtTime(muffled ? 650 : 1050 + 6950 * near, t, 0.16);
+    const right = (side * p.rx + dz * p.rz) / Math.max(distance, 0.65);
+    pan?.pan.setTargetAtTime(right * (halfWidth ? 0.28 : 0.56), t, 0.12);
+  };
+  return layer;
+};
+
+// Beyond the living room's back wall, or outside the bathroom in the tiled hall.
+const inHall = (p) => p.z > 4.85;
+const FRIDGE = placed(hum(54, 0.05, [1, 2, 3, 5], 0.12), 4.8, 2.2, 2.4, 0, inHall);
 const CITY = air('lowpass', 420, 0.4, 0.08, 0.07, 0.35);
-const TRAFFIC = air('bandpass', 1500, 0.5, 0.012, 0.043, 0.5);
-// act 1 and act 4 are the same room: one list. Act 1 adds its rain on the glass (rain.js; act 4 is dry).
+const windows = (sound) => placed(sound, 2.45, 0.15, 3.2, 2.15, inHall);
+const TRAFFIC = windows(air('bandpass', 1500, 0.5, 0.012, 0.043, 0.5));
+// Acts 1 and 4 share a room. The rain stays at the glass in act 1.
 const LIVING_ROOM = [FRIDGE, CITY, TRAFFIC];
-const RAIN = [air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3), air('lowpass', 900, 0.5, 0.035, 0.03, 0.25)];   // the patter on the glass, its softer body
+const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpass', 900, 0.5, 0.035, 0.03, 0.25)];
 export const BEDS = {
   1: [...LIVING_ROOM, ...RAIN],
-  2: [air('bandpass', 700, 0.6, 0.05, 0.05, 0.3), hum(120, 0.012, [1, 2], 0.2), air('lowpass', 300, 0.5, 0.05, 0.03, 0.4)],   // tile-room air, a pipe's hum
-  3: [air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), hum(96, 0.012, [1, 2], 0.1)],   // the humidifier's hiss, the air purifier's fan
+  2: [air('bandpass', 700, 0.6, 0.05, 0.05, 0.3), placed(hum(120, 0.012, [1, 2], 0.2), 1.4, 5.6, 2, 0, (p) => p.x > 1.68), air('lowpass', 300, 0.5, 0.05, 0.03, 0.4)],
+  3: [placed(air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), -1.28, 11.03, 2.6), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), placed(hum(96, 0.012, [1, 2], 0.1), -1.52, 9.78, 2)],
   4: LIVING_ROOM,
 };
 
@@ -176,7 +201,7 @@ export class Ambience {
     if (act === this.act) return;
     const c = this.ctx, t = c.currentTime;
     for (const L of this.layers) L.stop(t + 0.1);
-    this.layers = []; this.act = act; this.next = [];
+    this.layers = []; this.act = act; this.next = []; this.listenAt = 0;
     if (!act || !BEDS[act]) return;
     this.noise ||= this.makeNoise();
     for (const make of BEDS[act]) this.layers.push(make(c, this.bus, this.noise));
@@ -199,6 +224,10 @@ export class Ambience {
     this.quiet = 0;
     if (this.act !== state.act) this.detailAt = c.currentTime + 4;
     this.setAct(state.act);
+    if (listener && c.currentTime >= this.listenAt) {
+      this.listenAt = c.currentTime + 0.1;
+      for (const layer of this.layers) layer.listen?.(listener, c.currentTime);
+    }
     if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5) {
       this.detailAt = c.currentTime + 16 + 11 * rnd();
       sfx.roomDetail(this.level);
@@ -240,6 +269,12 @@ export class Ambience {
     tail.connect(this.bus);
     this.noise ||= this.makeNoise();
     e.play(c, g, c.currentTime + 0.02, this.noise);
+    if (e === FRIDGE_KICK && BEDS[this.act]?.includes(FRIDGE)) {
+      // The compressor catches, then settles back into its steady hum.
+      const motor = this.layers[BEDS[this.act].indexOf(FRIDGE)];
+      motor.gain.setTargetAtTime(motor.level * 1.32, c.currentTime + 0.1, 0.4);
+      motor.gain.setTargetAtTime(motor.level, c.currentTime + 3, 1.4);
+    }
     this.fired.push({ name: e.name, near, pan });
     if (this.fired.length > 64) this.fired.shift();
     return true;
