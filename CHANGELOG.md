@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1085 adds weight to the Shark jaw wall coming up: a long low grind while it rises, a ripple of clicks as the teeth snap up, then a thud, a small shake and a ring of dust when it seats.
+
 v1084 turns the Shark fight's barricade into the shark's own jaw: a grey-and-white skin wall with gill slits and bite scars under a gum ridge, ragged rows of serrated teeth (fangs, chipped and missing teeth, stained roots) that snap up last in a wave round the ring, and a dorsal fin at each corner that surfaces first (the fight starts 1.1 s later).
 
 v1083 gives Act 3's plush Shark a menacing face: bigger embroidered eyes over a red felt ring, thick felt teeth in two lengths, a red felt mouth with a tongue, and a sewn-on patch and a sutured scar. Looks only: hitbox, attacks and timings are unchanged.
