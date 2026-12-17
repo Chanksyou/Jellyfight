@@ -2352,13 +2352,15 @@ export const sfx = {
     for (let i = 0; i < 5; i++) tone('sine', (520 + Math.random() * 500) * j, (900 + Math.random() * 500) * j, 0.04, 0.035, 0.2 + i * 0.06);
   },
   // something big rising under the water toward you: a low surge that swells to the moment it breaks
-  // the arena wall coming up: a long low stone grind, then a heavy thud and a dust patter as it seats
+  // the jaw wall coming up: a long low grind while the fins and wall rise, then the teeth clicking up in a ripple
   sharkWallRise(time = 2.4) {
     if (!ready() || !gap('sharkWallRise', 400)) return; const j = jitter(0.06);
     noise(150 * j, 2.2, time, 0.30, 'bandpass', 0, 260 * j); noise(520 * j, 3, time * 0.9, 0.07, 'bandpass', 0.05, 380 * j);
     tone('sawtooth', 48 * j, 62 * j, time, 0.05);
     for (let i = 0; i < 9; i++) noise((900 + Math.random() * 1800) * j, 6, 0.04, 0.05, 'bandpass', Math.random() * time * 0.9);
+    for (let i = 0; i < 10; i++) noise((2600 + i * 240) * j, 7, 0.025, 0.07, 'bandpass', time * (0.72 + i * 0.027));   // the teeth clicking up round the ring
   },
+  // the jaw seated: a heavy thud and a dust patter
   sharkWallSeat() {
     if (!ready() || !gap('sharkWallSeat', 400)) return; const j = jitter(0.06);
     tone('sine', 78 * j, 34, 0.5, 0.42); noise(220 * j, 0.7, 0.4, 0.3, 'lowpass', 0, 60);
