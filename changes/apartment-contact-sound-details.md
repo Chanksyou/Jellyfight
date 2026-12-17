@@ -1,1 +1,0 @@
-grounds tables, the desk stand, hall bench and bedroom furniture with soft contact shadows, rounds small edges and leaves a few personal touches around the apartment. Rain and appliances now change with your position and the camera, and the fridge motor settles after it kicks on.

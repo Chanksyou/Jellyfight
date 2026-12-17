@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1076 grounds tables, the desk stand, hall bench and bedroom furniture with soft contact shadows, rounds small edges and leaves a few personal touches around the apartment. Rain and appliances now change with your position and the camera, and the fridge motor settles after it kicks on.
+
 v1075 keeps the city in view through Act 1’s rain. Beads catch and slide on the glass, with softer highlights from across the room.
 
 v1074 brings a photographic skyline to the windows, with a gradual sunrise, scattered apartment lights and passing traffic at night. Reduce effects keeps the traffic and windows still.
