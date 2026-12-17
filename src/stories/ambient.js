@@ -685,11 +685,11 @@ story('ambient/night-light-pool-in-act-3', {
   },
 });
 
-// The city's own windows and beacons are worked out in the skyline's shader from the room's one clock (ambient.js).
+// The city's own windows and traffic are worked out in the skyline's shader from the room's one clock (ambient.js).
 // A picture of it is not taken here: drawing the skyline into a target of its own recompiled its heavy shader and took
 // minutes under CI's software renderer. What is checked is what the shader is given.
 story('ambient/city-twinkles-at-night', {
-  about: "The city outside runs on the room's one clock: its windows switch and its beacons blink while that clock runs, and with Reduce effects it is held (the clock's \"on\" is 0), so the city keeps the picture it was painted with.",
+  about: "The city outside runs on the room's one clock: its windows switch and headlights move on two streets while that clock runs, and with Reduce effects it is held (the clock's \"on\" is 0), so the city holds its original photograph.",
   setup() { fresh({ elites: false }); },
   play() {
     const { ambient, APT } = G(), calm = ambient.calm, sky = APT.scene.getObjectByName('Skyline');
@@ -701,7 +701,10 @@ story('ambient/city-twinkles-at-night', {
       const runs = on === 1 && U.ambientTime.value > t0;
       ambient.calm = () => true; ambient.update(0.5, V(99, 0, 99), 0);
       const held = U.ambientOn.value === 0;
-      const patched = mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && /ambientOn/.test(String(mat.onBeforeCompile));
+      const shader = { uniforms: {}, fragmentShader: '#include <map_fragment>' };
+      mat.onBeforeCompile(shader);
+      const patched = shader.uniforms.ambientOn === U.ambientOn && shader.uniforms.ambientTime === U.ambientTime
+        && shader.uniforms.cityDay.value === mat.userData.dayMap && shader.fragmentShader.split('carLights(p,').length === 5;
       return ok(runs && held && patched, { runs, held, patched });
     } finally { ambient.calm = calm; ambient.update(0, V(99, 0, 99), 0); }
   },

@@ -1,35 +1,44 @@
-// The 33rd-floor view, seen only from indoors. Near towers and the distant panorama
-// share one opaque mesh, one texture and one draw. The atlas has no private photography.
+// One opaque draw for both exposures. The nearby towers are already in the photographs.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { AMBIENT } from './ambient.js';
 
-export async function loadSkylineAtlas() {
-  try {
-    const map = await new THREE.TextureLoader().loadAsync(new URL('../assets/greenpoint.webp', import.meta.url).href);
-    map.colorSpace = THREE.SRGBColorSpace;
-    return map;
-  } catch {
-    return null;   // the room can still play with its usual sky color
+export async function loadSkylineAtlas(compact = false) {
+  const loader = new THREE.TextureLoader();
+  async function load(name) {
+    try {
+      const map = await loader.loadAsync(new URL('../assets/greenpoint-' + name + '.webp', import.meta.url).href);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    } catch {
+      return null;
+    }
   }
+  const [night, day] = await Promise.all([load('night'), load(compact ? 'mobile' : 'day')]);
+  // Keep a static view if either download fails. With neither, the room retains its sky colour.
+  return night || day ? { night: night || day, day: day || night } : null;
 }
 
 function panorama(radius, above, below) {
   const first = 106, span = 236;
-  const g = new THREE.CylinderGeometry(radius, radius, above + below, 64, 2, true,
+  const g = new THREE.CylinderGeometry(radius, radius, above + below, 40, 4, true,
     THREE.MathUtils.degToRad(first), THREE.MathUtils.degToRad(span));
+  g.clearGroups();   // one material covers the whole open cylinder
   const position = g.attributes.position, uv = g.attributes.uv, index = g.index;
   for (let i = 0; i < position.count; i++) {
-    // Model -X is the desk pane, -Z is the couch pane. Reflect the narrow margins
-    // at the sides to cover glancing indoor angles beyond the painted composition.
-    const column = 1 - (first + span * uv.getX(i) - 154) / 156;
-    const u = 1 - Math.abs(1 - Math.abs(column));
+    // The desk faces -X, the couch -Z. Stretch the outer slivers at grazing angles
+    // so the neighbouring towers never repeat around the ends of the room.
+    const angle = first + span * uv.getX(i);
+    const u = angle < 154 ? 1 - (angle - first) * 0.04 / (154 - first)
+      : angle > 304 ? (first + span - angle) * 0.04 / (first + span - 304)
+      : 0.04 + (304 - angle) * 0.92 / 150;
     const v = uv.getY(i);
-    // Bring the painted streets inward so the city stays under steep looks through the lower glass.
-    const reach = v === 0 ? 0.62 : 1;
-    position.setXYZ(i, position.getX(i) * reach, v === 0 ? -below : v === 1 ? above : 0, position.getZ(i) * reach);
-    uv.setXY(i, (4 + u * 1527) / 2048, v === 0 ? 0 : v === 1 ? 1 : 0.6875);
+    // Keep the photographed horizon at 37.5% from the top. Confine the
+    // stretch for steep views through the lower panes to the last street row.
+    const reach = v === 0 ? 0.86 : 1;
+    const height = v === 0 ? -below : v === 0.25 ? -below * 0.73 : v === 0.5 ? 0 : v === 0.75 ? above * 0.52 : above;
+    position.setXYZ(i, position.getX(i) * reach, height, position.getZ(i) * reach);
+    uv.setXY(i, u, v === 0.25 ? 0.155 : v === 0.5 ? 0.625 : v === 0.75 ? 0.98 : v);
   }
   for (let i = 0; i < index.count; i += 3) {
     const back = index.getX(i + 1);
@@ -39,41 +48,14 @@ function panorama(radius, above, below) {
   return g;
 }
 
-function tower(centre, x, z, width, depth, low, high, type, topRow, bottomRow) {
-  const g = new THREE.BoxGeometry(width, high - low, depth);
-  const uv = g.attributes.uv, tile = 1538 + type * 254;
-  for (let i = 0; i < uv.count; i++) {
-    const face = Math.floor(i / 4);
-    const roof = face === 2 || face === 3;
-    const x = face === 1 || face === 5 ? 1 - uv.getX(i) : uv.getX(i);
-    const y = uv.getY(i);
-    uv.setXY(i, (tile + 4 + x * 244) / 2048,
-      1 - (roof ? 505 - y * 49 : bottomRow + y * (topRow - bottomRow)) / 512);
-  }
-  g.translate(x - centre[0], (low + high) / 2, z - centre[1]);
-  return g;
-}
-
-export function addSkyline(scene, centre, map, { haze = 0 } = {}) {   // haze: rain on the glass (rain.js) softens the city, 0..1
+export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {   // haze: rain on the glass (rain.js) softens the city, 0..1
   const above = LOOK.num('skyline-up', 84), below = LOOK.num('skyline-down', 100);
-  const parts = [
-    // Photo-matched masses. Window bays, crown lights and roof equipment are painted.
-    tower(centre, -28, 28, 16, 14, -below, 23, 0, 4, 445),
-    tower(centre, 32, -66, 18, 21, -below, 21, 1, 13, 445),
-    tower(centre, 33, -67, 15.5, 18.5, 21, 24, 1, 1, 13),
-    panorama(LOOK.num('skyline-radius', 132), above, below),
-  ];
-  const geometry = mergeGeometries(parts);
-  parts.forEach((part) => part.dispose());
-  const material = new THREE.MeshBasicMaterial({ map, fog: false, toneMapped: false });
+  const geometry = panorama(LOOK.num('skyline-radius', 132), above, below);
+  const material = new THREE.MeshBasicMaterial({ map: night, fog: false, toneMapped: false });
   const daylight = { value: 0 };
-  const nightGain = LOOK.num('skyline-night-gain', 0.30);
-  const dayGain = LOOK.num('skyline-day-gain', 2.2);
+  material.userData.dayMap = day;
   const dawnStart = LOOK.num('skyline-dawn-start', 315), dawnEnd = LOOK.num('skyline-dawn-end', 475);
   const duskStart = LOOK.num('skyline-dusk-start', 1090), duskEnd = LOOK.num('skyline-dusk-end', 1230);
-  // Daytime sky: the photo is a dusk, so after sunrise its sky pixels (blue, and above the roofs) are swapped
-  // for a gradient from the scene's own sky colour (overhead) down to a pale horizon, with the sun low on it.
-  // Nothing is downloaded: the same atlas, the same draw.
   const sky = {
     mix: { value: 0 }, up: { value: 0 }, horizon: { value: new THREE.Color() }, sun: { value: new THREE.Color() },
     sunAt: { value: new THREE.Vector2(LOOK.num('skyline-sun-x', 640), 0) },
@@ -87,63 +69,73 @@ export function addSkyline(scene, centre, map, { haze = 0 } = {}) {   // haze: r
   material.onBeforeCompile = (shader) => {
     shader.uniforms.cityDaylight = daylight;
     shader.uniforms.citySky = { value: scene.background };
-    shader.uniforms.cityNightGain = { value: nightGain };
-    shader.uniforms.cityDayGain = { value: dayGain };
+    shader.uniforms.cityDay = { value: day };
+    shader.uniforms.cityTraffic = { value: LOOK.num('city-traffic', 0.85) };
     shader.uniforms.citySkyMix = sky.mix;
     shader.uniforms.citySunUp = sky.up;
     shader.uniforms.cityHorizon = sky.horizon;
     shader.uniforms.citySun = sky.sun;
     shader.uniforms.citySunAt = sky.sunAt;
     shader.uniforms.cityHaze = { value: haze };
-    shader.uniforms.ambientOn = AMBIENT.uniforms.ambientOn;   // the room's one clock (ambient.js): windows switch, beacons blink
+    shader.uniforms.ambientOn = day === night ? { value: 0 } : AMBIENT.uniforms.ambientOn;   // the room's one clock (ambient.js): traffic and windows
     shader.uniforms.ambientTime = AMBIENT.uniforms.ambientTime;
-    shader.uniforms.cityLife = { value: new THREE.Vector3(LOOK.num('city-windows', 0.12), LOOK.num('city-window-dim', 0.12), LOOK.num('city-beacon-dim', 0.2)) };
+    shader.uniforms.cityLife = { value: new THREE.Vector2(LOOK.num('city-windows', 0.12), LOOK.num('city-window-dim', 0.12)) };
     shader.uniforms.cityHazeColor = { value: new THREE.Color(LOOK.color('rain-haze-color', '#2a3442')) };
     shader.fragmentShader = `
-      uniform float cityDaylight, cityNightGain, cityDayGain, citySkyMix, citySunUp;
+      uniform sampler2D cityDay;
+      uniform float cityDaylight, cityTraffic, citySkyMix, citySunUp;
       uniform vec3 citySky, cityHorizon, citySun, cityHazeColor;
       uniform float cityHaze, ambientOn, ambientTime;
-      uniform vec3 cityLife;
+      uniform vec2 cityLife;
       uniform vec2 citySunAt;
+
+      // Street centre lines in the 1024 x 300 reference. One light pair per lane.
+      // Integer trips per 600 seconds keep the room clock wrap invisible.
+      vec3 carLights(vec2 p, vec2 start, vec2 end, float trips, float phase, vec3 tint) {
+        float t = fract(fract((ambientTime / 600.0) * trips) + phase);
+        vec2 delta = p - mix(start, end, t);
+        delta.x = abs(delta.x) - 0.65;
+        float d = dot(delta, delta);
+        float fade = smoothstep(0.0, 0.08, min(t, 1.0 - t));
+        return tint * fade * (exp(-d * 2.5) + 0.16 * exp(-d * 0.26));
+      }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      vec3 art = diffuseColor.rgb;
-      float luma = dot(art, vec3(0.2126, 0.7152, 0.0722));
-      float light = smoothstep(0.14, 0.65, luma);
-      vec3 night = art * mix(cityNightGain, 1.05, light);
-      if (ambientOn > 0.5 && light > 0.0) {
-        // a living city at night: some lit windows switch off and on (a cell is a window, each on its own slow beat; the beat
-        // is a whole number of turns per 600 s, the clock's wrap), the red beacons on the tall roofs blink every two seconds
-        vec2 cell = floor(vMapUv * vec2(2048.0, 512.0) / 3.0);
-        float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h * 91.7);
-        float beat = ambientTime * 0.010471976 * (3.0 + floor(h2 * 6.0)) + h * 6.2831853;   // 0.010471976 = 2 pi / 600
-        float flick = step(h, cityLife.x) * smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(beat));
-        float redLamp = step(0.55, art.r) * step(art.g, 0.38) * step(art.b, 0.38);
-        float blink = smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(ambientTime * 3.14159265 + h * 0.5));   // period 2 s (600 / 2 is whole)
-        night *= mix(1.0, cityLife.y, flick * light * (1.0 - redLamp));
-        night *= mix(1.0, mix(cityLife.z, 1.0, blink), redLamp);
+      vec3 night = diffuseColor.rgb;
+      vec2 p = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(1024.0, 300.0);
+      if (ambientOn > 0.5 && cityDaylight < 1.0) {
+        if (p.y > 165.0 && ((p.x > 170.0 && p.x < 250.0) || (p.x > 539.0 && p.x < 690.0))) {
+          vec3 head = vec3(1.0, 0.91, 0.73), tail = vec3(1.0, 0.045, 0.012);
+          night += cityTraffic * (
+            carLights(p, vec2(176, 203), vec2(233, 288), 37.0, 0.25, head)
+            + carLights(p, vec2(238, 288), vec2(180, 203), 31.0, 0.68, tail)
+            + carLights(p, vec2(673, 171), vec2(557, 296), 26.0, 0.58, head)
+            + carLights(p, vec2(563, 296), vec2(678, 171), 28.0, 0.2, tail));
+        } else if (night.r > 0.14 && (p.x < 145.0 || p.x > 718.0)) {
+          vec2 cell = floor(p / vec2(5.0, 6.0));
+          float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+          float beat = ambientTime * 0.010471976 * (3.0 + floor(fract(h * 91.7) * 6.0)) + h * 52.0;
+          float off = step(h, cityLife.x) * smoothstep(-0.05, 0.05, sin(beat));
+          night *= mix(1.0, cityLife.y, off);
+        }
       }
       diffuseColor.rgb = night;
-      if (cityDaylight > 0.0) {
-        float warmLamp = light * smoothstep(0.05, 0.42, art.r - art.b);
-        vec3 day = art * mix(cityDayGain, 0.95, light) + citySky * (0.14 * (1.0 - light));
-        day = mix(day, vec3(luma * 0.66), warmLamp * 0.7);
-        day *= mix(vec3(1.0, 0.8, 0.62), vec3(1.0), citySunUp);   // the first light is warm
+      if (cityDaylight > 0.0 || (citySkyMix > 0.0 && citySunUp < 1.0)) {
+        vec3 day = texture2D(cityDay, vMapUv).rgb;
         diffuseColor.rgb = mix(night, day, cityDaylight);
-      }
-      if (citySkyMix > 0.0) {
-        // the photo's sky: blue, above the roofs, in the painted panorama (the towers' tiles start at 0.75)
-        float skyness = smoothstep(0.15, 0.22, art.b - art.r) * (1.0 - step(0.745, vMapUv.x)) * smoothstep(0.64, 0.68, vMapUv.y);
-        float high = clamp((vMapUv.y - 0.69) / 0.31, 0.0, 1.0);
-        vec2 toSun = vec2((vMapUv.x * 2048.0 - citySunAt.x) / 150.0, (high - citySunAt.y) * 2.6);
-        float halo = exp(-dot(toSun, toSun) * 1.4), disc = smoothstep(0.16, 0.1, length(toSun));
-        vec3 dayHigh = mix(cityHorizon, citySky, pow(high, 0.55)) + citySun * (halo * 0.55 + disc);
-        diffuseColor.rgb = mix(diffuseColor.rgb, dayHigh, skyness * citySkyMix);
+        // Keep the photographed clouds and silhouette. The sunrise crosses open sky only.
+        float high = clamp((vMapUv.y - 0.625) / 0.375, 0.0, 1.0);
+        float sky = smoothstep(0.0, 0.06, high) * smoothstep(0.18, 0.44, day.b);
+        vec2 toSun = vec2((vMapUv.x * 1528.0 - citySunAt.x) / 150.0, (high - citySunAt.y) * 2.6);
+        float halo = exp(-dot(toSun, toSun) * 1.4);
+        vec3 sunrise = mix(cityHorizon, citySky, sqrt(high));
+        diffuseColor.rgb = mix(diffuseColor.rgb, sunrise, sky * citySkyMix * (1.0 - citySunUp));
+        diffuseColor.rgb += sky * citySkyMix * cityDaylight * citySun * (halo * 0.55 + 1.0 - smoothstep(0.1, 0.16, length(toSun)));
       }
       diffuseColor.rgb = mix(diffuseColor.rgb, cityHazeColor + diffuseColor.rgb * 0.35, cityHaze);   // rain: lower contrast, a little haze
     `).replace('#include <colorspace_fragment>', `
       #include <colorspace_fragment>
-      float skyEdge = (1.0 - step(0.75, vMapUv.x)) * smoothstep(0.86, 1.0, vMapUv.y);
+      float skyEdge = smoothstep(0.98, 1.0, vMapUv.y);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, citySky, skyEdge);   // the top blends into the sky colour overhead
     `);
   };

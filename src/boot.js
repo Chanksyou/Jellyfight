@@ -182,7 +182,7 @@ try {
   // only the rooms this act is played in (apartment.js; stages.js picks the act)
   const bakedAO = loadBakedAO(currentStage().id);   // its corner shadows (baked-ao.js), alongside
   const bakedLight = loadBakedLight(currentStage().id);   // and its shell's baked light (baked-light.js)
-  const skylineAtlas = loadSkylineAtlas();
+  const skylineAtlas = loadSkylineAtlas(IS_TOUCH || startTier === 'low' || renderer.capabilities.maxTextureSize < 4096);
   const lookReady = loadLook();                     // content/look.css: colours and render numbers
   const contentReady = loadContent();               // content/*.kdl: the bugs and the waves
   const apt = await loadApartment(scene, renderer, (f) => (f >= 1 ? loading.at(0.18, 'Unpacking the apartment…', 0.24, 3) : loading.at(0.18 * f)), currentStage().parts, currentStage().id);
