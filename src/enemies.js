@@ -569,12 +569,12 @@ export class Enemies {
 
   // Is a bug in the open from `from`: nothing solid (a wall, furniture) between there and the edge of its body?
   // The jelly's auto-attacks only pick such bugs, since a shot at one behind a wall would only hit the wall.
-  // Bosses and Elites always count. One ray, kept 0.25 s while neither end has moved 4 cm (a phone looks at every bug in range each frame).
+  // Bosses and Elites always count. One ray, kept 0.25 s of game time (not the wall clock: stories step faster than real time) while neither end has moved 4 cm (a phone looks at every bug in range each frame).
   sees(from, e) {
     const w = this.world;
     if (!w || e.proxy) return true;
-    const c = this.center(e, S.o), L = e._los ||= { t: -9, ok: true, fx: 0, fy: 0, fz: 0, cx: 0, cy: 0, cz: 0 }, now = performance.now() / 1000;
-    if (now - L.t < 0.25 && Math.abs(from.x - L.fx) + Math.abs(from.y - L.fy) + Math.abs(from.z - L.fz) < 0.04 && Math.abs(c.x - L.cx) + Math.abs(c.y - L.cy) + Math.abs(c.z - L.cz) < 0.04) return L.ok;
+    const c = this.center(e, S.o), L = e._los ||= { t: -9, ok: true, fx: 0, fy: 0, fz: 0, cx: 0, cy: 0, cz: 0 }, now = this.now ?? 0;
+    if (now >= L.t && now - L.t < 0.25 && Math.abs(from.x - L.fx) + Math.abs(from.y - L.fy) + Math.abs(from.z - L.fz) < 0.04 && Math.abs(c.x - L.cx) + Math.abs(c.y - L.cy) + Math.abs(c.z - L.cz) < 0.04) return L.ok;
     const d = c.distanceTo(from) - e.r;
     L.ok = d <= 0.01 || !w.cast(from, S.ray.copy(c).sub(from).normalize(), d);
     L.t = now; L.fx = from.x; L.fy = from.y; L.fz = from.z; L.cx = c.x; L.cy = c.y; L.cz = c.z;
