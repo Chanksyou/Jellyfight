@@ -189,6 +189,14 @@ act3('shark-arena-wall-is-a-jaw-with-teeth-and-fins',{
     W.setRise(0);const hidden=!W.wallMesh.visible;W.setRise(.2);const u=W.wallMesh.material.uniforms.uRise.value;W.setRise(1);
     return ok(fins>0&&wall>0&&teeth>wall&&tri<22000&&hidden&&u===.2&&own.length===2,{fins,wall,teeth,tri,meshes:own.length});},
 });
+act3('shark-arena-wall-grinds-up-and-thuds-when-seated',{
+  about:'The rising wall plays a stone grind once when it starts, then a thud, a small shake and a ring of dust once when it seats.',setup(){fresh({bubbles:false,lash:false,elites:false});},
+  play(){const {run}=G();run.startBossIntro();step(180,()=>run.phase==='boss'&&run.boss);const B=run.boss;holdJelly();
+    const calls=[];for(const k of ['sharkWallRise','sharkWallSeat']){const f=sfx[k];stub(sfx,k,(...a)=>{calls.push(k);return f.apply(sfx,a);});}
+    let shook=0;const sh=juice.shake;stub(juice,'shake',k=>{shook++;return sh.call(juice,k);});
+    step(40);const early=[...calls];step(120);const seated=B.wallRise===1&&shook>0;step(60);
+    return ok(early.join()==='sharkWallRise'&&calls.join()==='sharkWallRise,sharkWallSeat'&&seated,{early,calls,seated});},
+});
 act3('shark-arrival-raises-the-barrier-then-floods-the-bed',{
   about:'The shark jaw wall rises over 2.4 s (corner fins first, then the wall, then the teeth), then 3 cm water fills outward from the center of the bed, then the shark breaches out of it before attacks begin.',setup(){fresh({bubbles:false,lash:false,elites:false});},
   play(){const {run}=G();run.startBossIntro();step(180,()=>run.phase==='boss'&&run.boss);const B=run.boss,fields=run.bossWalls.map(m=>m.userData.field),U=B.water.material.uniforms,A=B.arena;holdJelly();

@@ -352,6 +352,13 @@ export class Shark {
     const barrierT=clamp(this.arrivalT/a.barrier,0,1);
     this.wallRise=barrierT;
     this.arenaWalls.setRise(barrierT);
+    if(barrierT===0)this._wallSnd=0;
+    else if(!this._wallSnd){this._wallSnd=1;sfx.sharkWallRise(a.barrier);}
+    if(barrierT===1&&this._wallSnd===1){
+      this._wallSnd=2;sfx.sharkWallSeat();juice.shake(.18);
+      if(!calm)for(let i=0;i<14;i++){const u=i/14,side=i%4,px=side<2?mix(A.arenaMin[0],A.arenaMax[0],u):(side===2?A.arenaMin[0]:A.arenaMax[0]),pz=side>=2?mix(A.arenaMin[2],A.arenaMax[2],u):(side===0?A.arenaMin[2]:A.arenaMax[2]);
+        this.fx.puff(this._pos.set(px,this.waterFloor+.02,pz),this.dust,.03,.5);}
+    }
     if(!calm&&barrierT>0.02&&barrierT<0.98&&(this._wallDustT-=dt)<=0){
       this._wallDustT=.09;
       const side=Math.floor(Math.random()*4),u=Math.random();
