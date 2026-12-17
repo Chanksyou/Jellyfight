@@ -143,7 +143,6 @@ import './stories/ui.js';
 import './stories/props.js';
 import './stories/ambient.js';
 import './stories/mist.js';
-import './stories/clips-all.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
 
 // Headless: play one story, return { name, ok, info, ms } (errors fail the story). A story's play()
