@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1081 lets the act 1 Controller attack a jelly on or behind the props on its media console (the cake stand, the plant pot, the decor): they no longer hide you from it.
+
 v1080 the jelly's auto-attacks keep their check of which bugs are in the open for a quarter second of play, not of real time, so a slow frame no longer leaves an old answer standing; the trailer and social-clip scenes move out of the game into tools/clips/, so the site no longer ships them and the game's checks no longer play them.
 
 v1079 straightens the buildings outside the apartment and keeps rooftops visible when you look down through the windows.
