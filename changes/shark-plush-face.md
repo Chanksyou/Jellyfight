@@ -1,0 +1,1 @@
+gives Act 3's plush Shark a menacing face: bigger embroidered eyes over a red felt ring, thick felt teeth in two lengths, a red felt mouth with a tongue, and a sewn-on patch and a sutured scar. Looks only: hitbox, attacks and timings are unchanged.
