@@ -310,3 +310,15 @@ story('look/photo-preview-and-share', {
     }
   },
 });
+
+story('look/wardrobe-sheet-matches-atlas', {
+  about: 'assets/ui/wardrobe.webp holds one 96 px tile for every atlas entry in src/wardrobe.js, so no tile is cropped from the wrong place. When this fails, run node tools/wardrobe.mjs.',
+  setup() {},
+  async play() {
+    const { atlas, atlasRows } = await import('../wardrobe.js');
+    const image = new Image();
+    image.src = 'assets/ui/wardrobe.webp';
+    await image.decode();
+    return ok(image.naturalWidth === 12 * 96 && image.naturalHeight === atlasRows * 96, { tiles: atlas.length, rows: atlasRows, sheet: `${image.naturalWidth}x${image.naturalHeight}` });
+  },
+});
