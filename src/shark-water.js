@@ -606,9 +606,16 @@ export function buildSharkArena(arena, waterFloor) {
     g.computeVertexNormals();
     return g;
   };
-  const toothColour = (g, th) => {
+  // ivory from the gum up; stain yellows a tooth from the root, broken ones show a darker snapped top
+  const stained = new THREE.Color(LOOK.color('shark-wall-tooth-stain', '#b8a374'));
+  const toothColour = (g, th, stain = 0, broken = false) => {
     const p = g.attributes.position, c = new THREE.Color();
-    return (i) => { const k = Math.min(1, p.getY(i) / th); return k < 0.18 ? c.copy(gum).lerp(tooth, k / 0.18) : c.copy(tooth).multiplyScalar(0.92 + 0.1 * k); };
+    return (i) => {
+      const k = Math.min(1, p.getY(i) / th);
+      if (k < 0.18) return c.copy(gum).lerp(tooth, k / 0.18);
+      c.copy(tooth).lerp(stained, stain * (1 - k * 0.7)).multiplyScalar(0.9 + 0.12 * k);
+      return broken && k > 0.9 ? c.multiplyScalar(0.7) : c;
+    };
   };
   const rows = [
     { th: toothH, bw: toothH * 0.8, gap: toothH * 0.86, out: 0.009, lean: 0.2, shift: 0 },
@@ -633,14 +640,30 @@ export function buildSharkArena(arena, waterFloor) {
     let along = new THREE.Vector3(alongX ? 1 : 0, 0, alongX ? 0 : 1);
     if (new THREE.Vector3().crossVectors(along, up).dot(inward) < 0) along.negate();
     basis.makeBasis(along, up, inward);
+    // every tooth its own: a slow wave of bigger and smaller stretches along each wall, a fang now and
+    // then, lean, twist and roll jitter, chipped and snapped teeth, stains, gaps where one is missing
+    let seed = Math.round((fixed * 977 + start * 131) * 1000) >>> 0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const wave = rnd() * 6.3, nextFang = () => 4 + Math.floor(rnd() * 6);
     for (const r of teeth) {
       const from = start + 0.07, to = end - 0.07, count = Math.floor((to - from) / r.gap), pad = (to - from - count * r.gap) / 2;
+      let fang = r.shift ? Infinity : nextFang();
       for (let i = 0; i <= count - (r.shift ? 1 : 0); i++) {
-        const a = from + pad + (i + r.shift) * r.gap, q = fixed + sign * r.out;
-        const tx = (alongX ? a : q) - cx, tz = (alongX ? q : a) - cz, size = 0.9 + 0.2 * Math.abs(Math.sin(a * 41.3 + fixed * 7.1));
-        const g = r.geo.clone().scale(size, size, 1).rotateX(r.lean);
-        g.applyMatrix4(M.copy(basis).setPosition(tx, H - 0.006, tz));
-        put(g, toothColour(r.geo, r.th * size), ring(tx, tz));
+        const isFang = --fang <= 0;
+        if (isFang) fang = nextFang();
+        if (!isFang && rnd() < (r.shift ? 0.18 : 0.08)) continue;   // a missing tooth
+        const a = from + pad + (i + r.shift + (rnd() - 0.5) * 0.35) * r.gap, q = fixed + sign * (r.out + (rnd() - 0.5) * 0.008);
+        const tx = (alongX ? a : q) - cx, tz = (alongX ? q : a) - cz;
+        const stretch = 0.85 + 0.3 * Math.sin(a * 7.3 + wave) * Math.sin(a * 2.1 + wave * 1.7);
+        let size = stretch * (0.85 + rnd() * 0.45), tall = 0.85 + rnd() * 0.35, lean = r.lean + (rnd() - 0.5) * 0.3;
+        if (isFang) { size = 1.25 + rnd() * 0.3; tall = 1.35 + rnd() * 0.3; lean = r.lean + 0.12; }
+        const broken = !isFang && rnd() < 0.12;
+        if (broken) tall *= 0.35 + rnd() * 0.25;   // snapped off short
+        const g = r.geo.clone().scale(size, size * tall, 1)
+          .rotateZ((rnd() - 0.5) * 0.35).rotateY((rnd() - 0.5) * 0.6).rotateX(lean);
+        g.applyMatrix4(M.copy(basis).setPosition(tx, H - 0.006 - rnd() * 0.006, tz));
+        const stain = rnd() < 0.25 ? 0.25 + rnd() * 0.4 : rnd() * 0.12;
+        put(g, toothColour(r.geo, r.th, stain, broken), ring(tx, tz));
         g.dispose();
       }
     }
