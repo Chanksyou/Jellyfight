@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1087 fixes the wardrobe picture sheet: five trophy prints had shifted every tile after them, so Look screen tiles showed the wrong crops.
+
 v1086 softens the Lightning jelly's strike sound: it now plays the gentler arc zap instead of the harsh impact crack, a little louder so the first hit still lands.
 
 v1085 adds weight to the Shark jaw wall coming up: a long low grind while it rises, a ripple of clicks as the teeth snap up, then a thud, a small shake and a ring of dust when it seats.
