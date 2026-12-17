@@ -77,6 +77,18 @@ story('engine/the-view-is-from-the-33rd-floor', {
     const triangles = geometry.index.count / 3, { min, max } = geometry.boundingBox;
     const image = material.map?.image;
     const day = material.userData.dayMap?.image;
+    // Look through the lower panes from the couch and desk, down to the nadir.
+    ring.updateWorldMatrix(true, false);
+    const ray = new THREE.Raycaster();
+    ray.far = APT.camera.far;
+    for (const [x, z] of [[0, -1], [-1, 0], [-1, -1]]) {
+      const eye = ring.position.clone().add(new THREE.Vector3(3 * x, 1.3, 4 * z));
+      for (const slope of [1, 2, 5, 12, 50]) {
+        ray.set(eye, new THREE.Vector3(x, -slope, z).normalize());
+        const hit = ray.intersectObject(ring)[0];
+        if (!hit || hit.uv.y <= 0 || hit.uv.y >= 0.625) return ok(false, { x, z, slope, uv: hit?.uv });
+      }
+    }
     const solid = world.colliders.includes(ring);
     return ok(ring.isMesh && material.isMeshBasicMaterial && material.depthWrite && !material.transparent
       && !material.fog && !ring.castShadow && ring.userData.noCollide && !solid
