@@ -421,7 +421,7 @@ function stoneWallMaterial() {
       attribute vec2 aCourse;
       uniform float uRise, uDrop, uCalm;
       void main() {
-        // towers come up first, then each wall grows from its two towers to close in the middle
+        // towers come up first, then all four walls rise level together
         float d = aDelay * (1.0 - uCalm);
         float t = clamp((uRise - d * 0.25) / mix(0.4, 0.75, d), 0.0, 1.0);
         float e = t * t * (3.0 - 2.0 * t);
@@ -561,7 +561,6 @@ export function buildSharkArena(arena, waterFloor) {
     [towerR + 0.008, 0], [towerR + 0.008, 0.014], [towerR, 0.022], [towerR - 0.002, towerH - 0.024],
     [towerR + 0.007, towerH - 0.018], [towerR + 0.007, towerH - 0.006], [towerR * 0.8, towerH], [0.0001, towerH + 0.012],
   ].map(([r, y]) => new THREE.Vector2(r, y)), 14).toNonIndexed();
-  lathe.computeVertexNormals();
   for (const [tx, tz] of [[x0 - T * 0.5, z0 - T * 0.5], [x1 + T * 0.5, z0 - T * 0.5], [x0 - T * 0.5, z1 + T * 0.5], [x1 + T * 0.5, z1 + T * 0.5]]) {
     const lp = lathe.attributes.position, ln = lathe.attributes.normal;
     for (let i = 0; i < lp.count; i++) {
