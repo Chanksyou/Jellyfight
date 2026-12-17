@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1075 keeps the city in view through Act 1’s rain. Beads catch and slide on the glass, with softer highlights from across the room.
+
 v1074 brings a photographic skyline to the windows, with a gradual sunrise, scattered apartment lights and passing traffic at night. Reduce effects keeps the traffic and windows still.
 
 v1073 fixes the jelly getting shut inside the stove's saute pan and saucepan, the wavy black vase and the face bowl: they stay solid from outside, and a jelly that ends up inside swims out.
