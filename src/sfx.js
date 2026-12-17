@@ -1489,7 +1489,7 @@ export const sfx = {
     if (!ready() || !gap('elHit' + el, 50)) return;
     const j = jitter(0.12) * (el === 'poison' ? 1.2 : 1);
     if (el === 'lightning') return quieter(LIGHTNING, () => {   // the crack, a falling zap, a low thump with a rumble of thunder under it, sizzling crackles
-      if (sample('lightning-hit')) return;
+      if (sample('lightning-chain', { vol: 1.25 })) return;   // the strike plays the arc's softer zap, a little louder (Chan)
       noise(7000 * j, 0.7, 0.025, 0.34, 'highpass');
       noise(2600 * j, 1.2, 0.06, 0.2, 'bandpass', 0.005);
       tone('sawtooth', 2400 * j, 220, 0.12, 0.07);

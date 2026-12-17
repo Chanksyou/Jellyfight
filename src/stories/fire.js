@@ -213,7 +213,7 @@ story('attack/lightning-sounds-quieter', {
     // The takes have different mastered levels. Check the family trim against each role's mix.
     const packs = await (await fetch('/assets/audio/packs.json')).json();
     const trimmed = (name) => packs.lightning.roles['lightning-' + name].vol * 0.7;
-    const want = { launch: trimmed('launch'), hit: trimmed('hit'), chain: trimmed('chain'), big: trimmed('big'), after: 0.3 };
+    const want = { launch: trimmed('launch'), hit: trimmed('chain') * 1.25, chain: trimmed('chain'), big: trimmed('big'), after: 0.3 };
     return ok(loaded && Object.keys(want).every((k) => Math.abs(got[k] - want[k]) < 1e-3), { loaded, got, want });
   },
 });
