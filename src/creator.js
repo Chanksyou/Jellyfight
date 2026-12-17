@@ -466,10 +466,11 @@ const CSS = `
 #creator .portrait {display:block;width:min(100%,86px);aspect-ratio:1;background:url("./assets/ui/wardrobe.webp") 0 0 / 1200% ${atlasRows*100}%;border-radius:11px}
 #creator .starters .portrait {width:100%}
 #creator .chips [data-kind=shop] {border-color:var(--ui-frame-shop);box-shadow:inset 0 0 0 1px var(--ui-frame-shop-glow),0 0 8px var(--ui-frame-shop-glow)}
-#creator .chips [data-kind=award] {border-color:var(--ui-frame-award);box-shadow:inset 0 0 0 1px var(--ui-frame-award-glow),0 0 10px var(--ui-frame-award-glow);background-image:linear-gradient(115deg,transparent 40%,var(--ui-frame-award-sheen) 50%,transparent 60%);background-size:260% 100%;background-position:120% 0;animation:cr-sheen var(--ui-frame-sheen-time) linear infinite}
-@keyframes cr-sheen {to {background-position:-60% 0}}
-body.calm #creator .chips [data-kind=award] {animation:none}
-@media (prefers-reduced-motion:reduce) {#creator .chips [data-kind=award] {animation:none}}
+#creator .chips [data-kind=award] {border-color:var(--ui-frame-award);box-shadow:inset 0 0 0 1px var(--ui-frame-award-glow),0 0 10px var(--ui-frame-award-glow);overflow:hidden}
+#creator .chips [data-kind=award]::before {content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(115deg,transparent,var(--ui-frame-award-sheen),transparent);transform:translateX(-120%);animation:cr-sheen var(--ui-frame-sheen-time) linear infinite;pointer-events:none}
+@keyframes cr-sheen {60%,100% {transform:translateX(300%)}}
+body.calm #creator .chips [data-kind=award]::before {animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce) {#creator .chips [data-kind=award]::before {animation:none;opacity:0}}
 #creator .jump {display:flex;gap:4px;overflow:auto;padding-top:4px}
 #creator .jump button {flex:1;color:var(--ui-mint);background:none;border:0;padding:0 3px;white-space:nowrap}
 #creator footer .ui-btn--primary {font:600 var(--ui-size-body)/1.1 var(--ui-font-display);color:var(--ui-gold-ink)}
