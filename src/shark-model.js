@@ -164,6 +164,11 @@ function plushSkin(profile, rings, centreY, blue) {
   stitch(side.map(([u, v]) => [(1 - u) * W, Y(v)]), 6, 10);
   for (const u of [.002, .998, .5]) stitch([[u * W, Y(.03)], [u * W, Y(BODY_V - .03)]], 4, 8);   // spine and belly seams
   for (const z of NECK_TAIL) { const e = edge.reduce((a, b) => Math.abs(b[2] - z) < Math.abs(a[2] - z) ? b : a); stitch([[0, Y(e[1])], [W, Y(e[1])]], 4, 9); }   // gathered rings at the neck and tail joints
+  // Wear: a sewn-on patch on one flank and a sutured scar over the snout
+  const tilt = .18, px0 = .2 * W, py0 = Y(.42), q = (a, b) => [px0 + a * Math.cos(tilt) - b * Math.sin(tilt), py0 + a * Math.sin(tilt) + b * Math.cos(tilt)];
+  x.save(); x.translate(px0, py0); x.rotate(tilt); x.fillStyle = LOOK.color('shark-patch', '#375674'); x.fillRect(-34, -30, 68, 60); x.restore();
+  stitch([q(-34, -30), q(34, -30), q(34, 30), q(-34, 30), q(-34, -30)], 5, 11);
+  stitch([[.86 * W, Y(.735)], [.90 * W, Y(.70)], [.93 * W, Y(.655)]], 8, 9);
   x.fillStyle = LOOK.color('shark-fin-cloth', '#93a9c2'); x.fillRect(0, 0, W, Y(FIN_V0 - .005));
   x.strokeStyle = shade; x.lineWidth = 2.5; x.setLineDash([9, 6]); x.beginPath(); x.moveTo(0, Y(FIN_V0 + .112)); x.lineTo(W, Y(FIN_V0 + .112)); x.stroke(); x.setLineDash([]);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
@@ -207,7 +212,8 @@ export function buildShark() {
   if(SHARED)return riggedClone(SHARED);
   const blue = new THREE.Color(LOOK.color('shark-blue', '#476f91'));
   const cream = new THREE.Color(LOOK.color('shark-belly', '#e7e3d6'));
-  const pink = new THREE.Color(LOOK.color('shark-mouth', '#bc7c83'));
+  const pink = new THREE.Color(LOOK.color('shark-mouth', '#8c2830'));
+  const ring = new THREE.Color(LOOK.color('hostile-shark', '#ff6548'));
   const dark = new THREE.Color(LOOK.color('shark-eye', '#181d23'));
   const seam = blue.clone().multiplyScalar(0.64), white = new THREE.Color(1, 1, 1);
   const solid = color => (x, y, z, out) => out.copy(color);
@@ -269,29 +275,31 @@ export function buildShark() {
   const chinLens=fin(jawOutline,V(0,1,0),.036/1.4),chinPos=chinLens.attributes.position;
   for(let i=0;i<chinPos.count;i++)if(chinPos.getY(i)>.101)chinPos.setY(i,.106);
   chinLens.computeVertexNormals();chinLens.userData.keepUV=false;jaw.push(tint(chinLens,solid(cream)));
+  // Red felt lines the mouth, with a felt tongue on its floor
   jaw.push(tint(ellipsoid(0,.106,.328,.105,.003,.096),solid(pink)));
-  jaw.push(tint(ellipsoid(0,.109,.318,.050,.002,.063), solid(pink.clone().multiplyScalar(.83))));
+  jaw.push(tint(ellipsoid(0,.110,.322,.042,.0055,.058), solid(new THREE.Color(LOOK.color('shark-tongue', '#b8434d')))));
   head.push(tint(ellipsoid(0,.124,.324,.103,.004,.100), solid(pink)));
   head.push(tint(ellipsoid(0,.12,.245,.105,.038,.012), solid(pink.clone().multiplyScalar(.45))));
-  // Flat triangular fabric teeth, with a little thickness so they read from below too.
+  // Thick felt teeth in two lengths, long and short in turn, each leaning a little.
   for (const row of [-1, 1]) for (let i = -4; i <= 4; i++) {
-    const x = i * .021, y = row>0?.125:.109;
+    const x = i * .021, y = row>0?.125:.109, long = !(i & 1), L = long ? .023 : .016;
     const shape = new THREE.Shape();
-    shape.moveTo(x-.008,y); shape.lineTo(x+.008,y); shape.lineTo(x,y-row*.013); shape.closePath();
-    (row>0?head:jaw).push(tint(new THREE.ExtrudeGeometry(shape,{depth:.003,bevelEnabled:false}).translate(0,0,.431-.13*(x/.12)**2),solid(cream)));
+    shape.moveTo(x-.0105,y); shape.lineTo(x+.0105,y); shape.lineTo(x+(long?-.002:.002),y-row*L); shape.closePath();
+    (row>0?head:jaw).push(tint(new THREE.ExtrudeGeometry(shape,{depth:.006,bevelEnabled:false}).translate(0,0,.431-.13*(x/.12)**2),solid(cream)));
   }
   for (const s of [-1, 1]) {
-    // Embroidered eye patches sit flush to the side of the snout, facing slightly forward.
-    const eye = ellipsoid(0,0,0,.004,.013,.015).rotateY(s * -.38).translate(s*.126,.167,.276);
+    // Embroidered eyes sit flush to the side of the snout, facing slightly forward, over a red felt ring.
+    eyes.push(tint(ellipsoid(0,0,0,.003,.021,.024).rotateY(s * -.38).translate(s*.1255,.167,.276), solid(ring)));
+    const eye = ellipsoid(0,0,0,.0045,.017,.020).rotateY(s * -.38).translate(s*.126,.167,.276);
     eyes.push(tint(eye, solid(dark)));
-    eyes.push(tint(ellipsoid(s*.130,.163,.279,.002,.003,.003),solid(cream)));
+    eyes.push(tint(ellipsoid(s*.1305,.162,.280,.002,.004,.004),solid(cream)));
     // An angry fabric lid covers the top of each eye, sloping down toward the nose,
     // with a dark stitched brow along its edge. Both close with the blink.
-    const browY=z=>.0085-z*.62,arc=Array.from({length:17},(_,i)=>{const z=(i/8-1)*.018;return[z,Math.max(.0001,.016*Math.sqrt(1-(z/.018)**2))];});
+    const browY=z=>.011-z*.62,arc=Array.from({length:17},(_,i)=>{const z=(i/8-1)*.0235;return[z,Math.max(.0001,.021*Math.sqrt(1-(z/.0235)**2))];});
     const lid=new THREE.Shape([...arc,...arc.reverse().map(([z,y])=>[z,Math.min(y,browY(z))])].map(([z,y])=>new THREE.Vector2(z,y)));
     const toEye=g=>g.rotateY(s*-.38).translate(s*.126,.167,.276);
     eyes.push(tint(toEye(new THREE.ExtrudeGeometry(lid,{depth:.009,bevelEnabled:false}).translate(0,0,-.0045).rotateY(-Math.PI/2)),solid(blue.clone().multiplyScalar(.88))));
-    const brow=[-.021,0,.024].map(z=>V(s*(z?.005:.0058),browY(z),z));
+    const brow=[-.027,0,.031].map(z=>V(s*(z?.005:.0058),browY(z),z));
     eyes.push(tint(toEye(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(brow),12,.0028,6)),solid(dark)));
     // Three short, stitched gill arcs behind each eye.
     for (let k=0;k<3;k++) {

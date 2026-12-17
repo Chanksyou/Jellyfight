@@ -249,13 +249,16 @@ act3('low-shark-drops-its-fleece-and-builds-no-shader',{
     finally{gfx.setQuality(was);await gfx.ready;}},
 });
 act3('shark-has-angry-brows',{
-  about:'Each eye has a dark stitched brow longer than the eye that slopes down toward the nose (its back end higher than its front), over a fabric lid, and they close with the blink.',setup(){},
+  about:'Each eye has a dark stitched brow longer than the eye that slopes down toward the nose (its back end higher than its front), over a fabric lid, and they close with the blink. The menacing face: each eye sits on a red felt ring in the Shark\'s hostile colour, and the felt teeth are long enough to read from the fight camera.',setup(){},
   play(){const M=buildShark(),E=M.rig.eyes,g=E.geometry,p=g.attributes.position,c=g.attributes.color,dark=new THREE.Color(LOOK.color('shark-eye','#181d23'));const sides={};
     for(let i=0;i<p.count;i++){if(Math.abs(c.getX(i)-dark.r)+Math.abs(c.getY(i)-dark.g)+Math.abs(c.getZ(i)-dark.b)>.01)continue;const k=p.getX(i)<0?'left':'right',S=sides[k]||={top:null,front:null},v=[p.getY(i),p.getZ(i)];
       if(!S.top||v[0]>S.top[0])S.top=v;if(!S.front||v[1]>S.front[1])S.front=v;}
     const slope=Object.fromEntries(Object.entries(sides).map(([k,S])=>[k,S.front[1]-S.top[1]>.03?+((S.top[0]-S.front[0])/(S.front[1]-S.top[1])).toFixed(2):0]));
+    const hot=new THREE.Color(LOOK.color('hostile-shark','#ff6548')),rings={};for(let i=0;i<p.count;i++)if(Math.abs(c.getX(i)-hot.r)+Math.abs(c.getY(i)-hot.g)+Math.abs(c.getZ(i)-hot.b)<.01)rings[p.getX(i)<0?'left':'right']=true;
+    const J=M.rig.jaw.geometry,jp=J.attributes.position,jc=J.attributes.color,cream=new THREE.Color(LOOK.color('shark-belly','#e7e3d6'));let tooth=0;
+    for(let i=0;i<jp.count;i++)if(Math.abs(jc.getX(i)-cream.r)+Math.abs(jc.getY(i)-cream.g)+Math.abs(jc.getZ(i)-cream.b)<.01)tooth=Math.max(tooth,jp.getY(i));
     M.pose({time:2.6});const blink=E.scale.y;
-    return ok(Object.keys(slope).length===2&&Object.values(slope).every(v=>v>.4)&&blink<.5,{slope,blink:+blink.toFixed(2)});},
+    return ok(Object.keys(slope).length===2&&Object.values(slope).every(v=>v>.4)&&blink<.5&&rings.left&&rings.right&&tooth>.028,{slope,blink:+blink.toFixed(2),rings,tooth:+tooth.toFixed(3)});},
 });
 for(const attack of [...new Set([...SHARK_ATTACKS.calm,...SHARK_ATTACKS.angry])])act3('shark-'+attack+'-warning-and-recovery',{
   about:`${attack} has a floor warning and matching finite volume, animates, then returns to a recovery window.`,setup(){},
