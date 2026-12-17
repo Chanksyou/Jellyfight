@@ -1,1 +1,1 @@
-gives the Shark fight a real arena wall: one moulded stone wall with cut joints and round corner towers that rise slowly, towers first and then all four walls level, instead of 42 loose blocks popping up (the fight starts 1.1 s later).
+turns the Shark fight's barricade into the shark's own jaw: a grey-and-white skin wall with gill slits and bite scars under a gum ridge, rows of serrated teeth that snap up last in a wave round the ring, and a dorsal fin at each corner that surfaces first (the fight starts 1.1 s later).

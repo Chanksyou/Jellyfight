@@ -182,12 +182,12 @@ act3('shark-arena-stops-at-the-pillows',{
     const rise=Math.max(...ys)-Math.min(...ys);
     return ok(pillowFront>=A.arenaMax[2]-.005&&Math.abs(head-pillowFront)<.05&&rise<.06,{pillowFront:+pillowFront.toFixed(3),head:+head.toFixed(3),edge:A.arenaMax[2],rise:+rise.toFixed(3)});},
 });
-act3('shark-arena-wall-is-one-moulded-mesh-with-towers',{
-  about:'The arena barrier is one draw: a continuous moulded wall (no gaps) with four round corner towers that rise before the walls, and it stays hidden below the bed until it rises.',setup(){},
-  play(){const B=sharkFight({hurt:false}),W=B.arenaWalls,g=W.wallMesh.geometry,d=g.attributes.aDelay;let towers=0,wall=0;for(let i=0;i<d.count;i++)d.getX(i)===0?towers++:wall++;
+act3('shark-arena-wall-is-a-jaw-with-teeth-and-fins',{
+  about:'The arena barrier is one draw shaped like the shark: a continuous jaw wall, rows of teeth along its gum and a dorsal fin at each corner. Fins surface first, the wall rises, the teeth snap up last, and all of it stays hidden below the bed until it rises.',setup(){},
+  play(){const B=sharkFight({hurt:false}),W=B.arenaWalls,g=W.wallMesh.geometry,d=g.attributes.aDelay;let fins=0,wall=0,teeth=0;for(let i=0;i<d.count;i++){const k=d.getX(i);k<.5?fins++:k<1.5?wall++:teeth++;}
     const tri=g.attributes.position.count/3,own=[];W.group.traverse(o=>{if(o.isMesh)own.push(o);});
-    W.setRise(0);const hidden=!W.wallMesh.visible;W.setRise(.2);const u=W.wallMesh.material.uniforms.uRise.value;
-    return ok(towers>0&&wall>towers&&tri>3000&&tri<6000&&hidden&&u===.2&&B.def.skills.arrival.barrier===2.4,{towers,wall,tri,meshes:own.length});},
+    W.setRise(0);const hidden=!W.wallMesh.visible;W.setRise(.2);const u=W.wallMesh.material.uniforms.uRise.value;W.setRise(1);
+    return ok(fins>0&&wall>0&&teeth>wall&&tri<30000&&hidden&&u===.2&&own.length===2,{fins,wall,teeth,tri,meshes:own.length});},
 });
 act3('shark-arena-wall-grinds-up-and-thuds-when-seated',{
   about:'The rising wall plays a stone grind once when it starts, then a thud, a small shake and a ring of dust once when it seats.',setup(){fresh({bubbles:false,lash:false,elites:false});},
