@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1088 makes the Look screen tiles show the item itself in a sharper picture, frames shop items with a pearl rim and golden awards with a slowly shining gold one, and starts each hat in a colour that suits it (your own hat colour is kept).
+
 v1087 fixes the wardrobe picture sheet: five trophy prints had shifted every tile after them, so Look screen tiles showed the wrong crops.
 
 v1086 softens the Lightning jelly's strike sound: it now plays the gentler arc zap instead of the harsh impact crack, a little louder so the first hit still lands.
