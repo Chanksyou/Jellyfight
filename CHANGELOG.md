@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1082 makes Act 3's Shark look like a real sewn plush: a painted fabric skin with a stitched belly panel, seams and a fleece pile, stuffed lumps and puckers, fat pillow fins with a stitched edge, a bluer colour and a soft rim light so it no longer turns into a dark shape in the bedroom. The fin that circles above the quilt and the half-Health illusion wear the same cloth; Low graphics leaves out the fleece. Looks only: hitbox, attacks and timings are unchanged.
+
 v1081 lets the act 1 Controller attack a jelly on or behind the props on its media console (the cake stand, the plant pot, the decor): they no longer hide you from it.
 
 v1080 the jelly's auto-attacks keep their check of which bugs are in the open for a quarter second of play, not of real time, so a slow frame no longer leaves an old answer standing; the trailer and social-clip scenes move out of the game into tools/clips/, so the site no longer ships them and the game's checks no longer play them.
