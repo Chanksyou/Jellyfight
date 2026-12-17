@@ -280,7 +280,7 @@ export class World {
     // world meters per local unit along this ray (meshes can be scaled)
     const k = this._p.copy(lray.direction).add(lray.origin).applyMatrix4(mw).distanceTo(origin);
     const mat = Array.isArray(m.material) ? null : m.material;
-    const side = mat ? mat.side : THREE.DoubleSide;
+    const side = m.userData.solidOutside ? THREE.FrontSide : mat ? mat.side : THREE.DoubleSide;   // (a hollow piece met only from outside: apartment.js SOLID_OUTSIDE)
     const cull = side === THREE.FrontSide, flip = side === THREE.BackSide;
     const pos = g.attributes.position.array, idx = g.index ? g.index.array : null;
     R.ox = lray.origin.x; R.oy = lray.origin.y; R.oz = lray.origin.z;
