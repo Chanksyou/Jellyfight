@@ -41,3 +41,19 @@ story('combat/line-of-sight-is-cached', {
     return ok(a === false && b === false && c === false && casts === 1, { casts, a, b, c });
   },
 });
+
+story('combat/line-of-sight-cache-keeps-game-time', {
+  about: 'The kept answer lasts a quarter second of game time, not of the wall clock: however slow or fast the frames run, the same play looks again at the same moments (a story stepping faster than real time once picked other targets on a fast machine).',
+  setup() { setupFight(); holdJelly(); },
+  play() {
+    const { enemies } = G(), bug = roachAt(0, -0.2), o = near(0, 0), t = enemies.now ?? 0;
+    wall();
+    let casts = 0; const real = enemies.world.cast.bind(enemies.world);
+    enemies.world.cast = (...a) => { casts++; return real(...a); };
+    enemies.sees(o, bug);
+    const until = performance.now() + 300; while (performance.now() < until) {}   // a slow frame: 0.3 s of wall clock, no game time
+    enemies.sees(o, bug); const kept = casts;
+    stub(enemies, 'now', t + 0.3); enemies.sees(o, bug);   // 0.3 s of game time
+    return ok(kept === 1 && casts === 2, { kept, casts });
+  },
+});
