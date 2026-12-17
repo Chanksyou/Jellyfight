@@ -325,18 +325,24 @@ story('deaths/remains-fall-past-a-table-edge', {
   },
 });
 
+// the nearest wall (or tall side) straight out from the jelly at bug height, the jelly moved half a metre from it
+function wallNear() {
+  const { world, player, THREE } = G(), P = player.position, o = new THREE.Vector3();
+  let wall = null;
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+    const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), h = world.castAll(o.copy(P).setY(P.y + 0.03), d, 5);
+    if (h?.normal && Math.abs(h.normal.y) < 0.3 && (world.castAll(o.copy(P).setY(P.y + 0.15), d, 5)?.distance ?? 9) < h.distance + 0.02 && (!wall || h.distance < wall.dist))
+      wall = { d, dist: h.distance, point: h.point.clone(), n: h.normal.clone().multiplyScalar(h.normal.dot(d) > 0 ? -1 : 1) };
+  }
+  if (wall) { const at = wall.point.clone().addScaledVector(wall.d, -0.45); tp(at.x, P.y, at.z, 0); step(30); }
+  return wall;
+}
+
 story('deaths/remains-bounce-off-a-wall', {
   about: 'A bug killed against a wall, its body and parts thrown at the wall (a tentacle whip into it), bounce off the wall and fall to the floor on the room side: nothing passes through the wall or up into furniture over it, and nothing comes to rest up in the air.',
   setup,
   play() {
-    const { world, player, fx, THREE } = G(), P = player.position, o = new THREE.Vector3();
-    let wall = null;
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {   // the nearest wall (or tall side) straight out from the jelly at bug height
-      const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), h = world.castAll(o.copy(P).setY(P.y + 0.03), d, 5);
-      if (h?.normal && Math.abs(h.normal.y) < 0.3 && (world.castAll(o.copy(P).setY(P.y + 0.15), d, 5)?.distance ?? 9) < h.distance + 0.02 && (!wall || h.distance < wall.dist))
-        wall = { d, dist: h.distance, point: h.point.clone(), n: h.normal.clone().multiplyScalar(h.normal.dot(d) > 0 ? -1 : 1) };
-    }
-    if (wall) { const at = wall.point.clone().addScaledVector(wall.d, -0.45); tp(at.x, P.y, at.z, 0); step(30); }   // the jelly half a metre from it
+    const { fx } = G(), P = G().player.position, wall = wallNear();
     if (!wall) return ok(false, { wall: 'no wall in sight of the jelly' });
     const W = watchRemains(), through = [], began = new Map();
     const side = (v) => v.clone().sub(wall.point).dot(wall.n);   // > 0: the room side of the wall
@@ -353,6 +359,30 @@ story('deaths/remains-bounce-off-a-wall', {
     }
     const { out } = W;
     return ok(out.bodies >= 5 && !through.length && !out.upInTheAir.length && !out.shrankInTheAir.length, { through: [...new Set(through)], ...out });
+  },
+});
+
+story('deaths/parts-never-sink-into-a-wall-between-looks', {
+  about: 'A part thrown at a wall at any speed (here 0.3 to 1.5 m/s, from 2 to 14 cm out, at floor and bug height) never sinks into it, not even for one frame: no frame\'s move crosses a wall or furniture side. It looks for walls only every 2 cm it travels, and one a look finds within the next 2 cm makes it look again next frame.',
+  setup,
+  play() {
+    const { fx, world, THREE } = G(), scene = G().APT.scene, P = G().player.position, wall = wallNear();
+    if (!wall) return ok(false, { wall: 'no wall in sight of the jelly' });
+    const D = fx.deaths, holder = new THREE.Group(), was = new THREE.Vector3(), d = new THREE.Vector3(), sank = [];
+    const crossed = (from, to) => { d.subVectors(to, from).setY(0); const len = d.length(); if (len < 1e-5) return false; from.y = to.y; const h = world.castAll(from, d.divideScalar(len), len); return !!h && Math.abs(h.normal?.y ?? 0) < 0.7; };   // level, at its height now: a wall or side between last frame and this one
+    scene.add(holder);
+    let throws = 0;
+    for (const speed of [0.3, 0.5, 0.7, 0.9, 1.1, 1.5]) for (const out of [0.02, 0.05, 0.08, 0.11, 0.14]) for (const y of [0.02, 0.08]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.012), new THREE.MeshBasicMaterial());
+      m.position.copy(wall.point).addScaledVector(wall.n, out).setY(P.y + y); holder.add(m);
+      const p = D.detachOne(m, { floor: P.y, r: 0.03 });
+      if (!p) continue;
+      p.vel.copy(wall.d).multiplyScalar(speed).setY(0.4); p.rotVel.set(0, 0, 0); throws++;
+      for (let i = 0; i < 25 && p.active; i++) { was.copy(m.position); step(1); if (crossed(was, m.position)) sank.push(`${speed} m/s from ${out} m at ${y} m, frame ${i}`); }
+      if (p.active) D.freePart(p);
+    }
+    scene.remove(holder);
+    return ok(throws === 60 && !sank.length, { throws, sank: sank.slice(0, 8), sankCount: sank.length });
   },
 });
 
