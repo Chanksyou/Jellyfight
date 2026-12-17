@@ -35,7 +35,7 @@ export const STAGE1 = {
   status: [
     { at: [0.797, 0.42, 2.804], colour: 'blue', pattern: 'pulse', period: 6 },                      // the PC tower's alien head, breathing
     { at: [1.42, 0.40, 4.385], colour: 'blue', pattern: 'pulse', period: 5, phase: 0.3 },          // the game console, in standby
-    { at: [1.5, 0.40, 4.385], colour: 'white', pattern: 'blink', period: 10, phase: 0.6 },         // ... its disc light
+    { at: [1.5, 0.40, 4.385], colour: 'white', pattern: 'activity', period: 30, phase: 0.6 },         // ... its disc light
     { at: [1.725, 0.686, 4.439], colour: 'flame', pattern: 'flicker', period: 4, size: 1.6 },      // the candle's flame, glowing
   ],
   smoke: [

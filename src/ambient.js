@@ -70,6 +70,8 @@ const uniforms = {
   ambientGust: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
   ambientReach: { value: 0.3 },
   ambientSway: { value: new THREE.Vector4() },     // idle lean, idle flutter, gust push, gust flutter (m at a plant's tip)
+  ambientKeys: { value: new THREE.Vector4() },   // pressed key id and depth, releasing id and depth
+  ambientFinish: { value: new THREE.Vector4() },   // cloth, velvet, leaf transmission, close brush (m)
   ambientRattle: { value: new THREE.Vector2() },   // m, rad/s
   ambientCloth: { value: new THREE.Vector3() },    // idle ripple (m at the hem), gust billow (m at the hem), ripple rate (rad/s)
   ambientSheer: { value: new THREE.Vector4() },    // idle drift (m at the hem), billow (m at the hem), rate (rad/s), folds (rad/m)
@@ -88,6 +90,23 @@ export const AMBIENT_VERTEX = /* glsl */`
   uniform float ambientOn, ambientTime, ambientReach, ambientDentShade;
   uniform vec4 ambientGust[4], ambientSway, ambientDent, ambientDentShape;
   uniform vec2 ambientRattle;
+  uniform vec4 ambientKeys, ambientFinish;
+  // Extra diffuse light, so the fibres and thin leaves go dark with the room.
+  float ambientSheen(vec3 p, vec3 normalW, vec3 eye) {
+    if (ambient.x > 1.5 || ambient.y < 0.0) {
+      float rim = 1.0 - min(1.0, abs(dot(normalize(eye - p), normalize(normalW))));
+      float pile = ambient.x > 1.5 ? ambient.y : 0.0;
+      return mix(ambientFinish.x, ambientFinish.y, pile) * rim * rim * rim;
+    }
+    if (ambient.x > 0.0 && ambient.y == 0.0) {
+      // Window walls: -x in the bedroom, -z in the living room.
+      vec3 windowDir = p.z > 8.0 ? vec3(-0.8, 0.6, 0.0) : vec3(0.0, 0.6, -0.8);
+      vec3 n = normalize(normalW);
+      float back = max(0.0, -dot(n, normalize(eye - p)) * dot(n, windowDir));
+      return ambientFinish.z * ambient.x * back;
+    }
+    return 0.0;
+  }
   uniform vec3 ambientCloth;
   uniform vec4 ambientSheer, ambientSheerPanel[${PANELS}], ambientPivot[${JOINTS}], ambientTurn[${JOINTS}];
   float ambientDentCrease(vec3 p, vec3 n) {
@@ -114,6 +133,10 @@ export const AMBIENT_VERTEX = /* glsl */`
   }
   vec3 ambientOffset(vec3 p, vec3 n) {
     if (ambientOn <= 0.0 || (ambient.x == 0.0 && ambient.y == 0.0)) return vec3(0.0);
+    if (ambient.y >= 2.0) {   // a whole key moves together, never its collision triangles
+      float down = ambient.y == ambientKeys.x ? ambientKeys.y : (ambient.y == ambientKeys.z ? ambientKeys.w : 0.0);
+      return vec3(0.0, -down, 0.0);
+    }
     if (ambient.x > 1.5) {   // something soft: sinks under the jelly and puffs outward around it (y = 1 for pillows and plush; position-only so hard-normal seams never tear)
       float pil = ambient.y;
       float reach = ambientDentShape.x * mix(1.0, ambientDentShape.y, pil);
@@ -188,6 +211,10 @@ export const AMBIENT_VERTEX = /* glsl */`
     }
     if (ambient.x > 0.0) {
       float w = ambient.x * ambient.x, ph = dot(p.xz, vec2(1.7, 2.3));   // the tips bend most; neighbours out of step
+      // The existing wake ignores height. Only leaves within reach of the bell part on contact.
+      vec3 delta = p - ambientGust[0].xyz - vec3(0.0, 0.02, 0.0);
+      float brush = 1.0 - smoothstep(0.015, 0.082, length(delta));
+      off.xz += delta.xz * (w * brush * ambientFinish.w / (length(delta.xz) + 0.012));
       off.xz += vec2(sin(t * 0.9 + ph) + 0.4 * sin(t * 2.3 + ph * 1.7), cos(t * 0.7 + ph * 1.3)) * (w * ambientSway.x);
       float fl = sin(t * 7.0 + dot(p, vec3(31.0, 17.0, 23.0)));   // each leaf edge on its own beat
       off += vec3(fl, 0.5 * fl, -fl) * (w * (ambientSway.y + ambientSway.w * g));
@@ -220,6 +247,8 @@ export class Ambient {
   read() {
     uniforms.ambientReach.value = LOOK.num('ambient-reach', 0.3);
     uniforms.ambientSway.value.set(LOOK.num('ambient-lean', 0.004), LOOK.num('ambient-flutter', 0.0008), LOOK.num('ambient-push', 0.015), LOOK.num('ambient-gust-flutter', 0.003));
+    uniforms.ambientFinish.value.set(LOOK.num('ambient-fibre', 0.36), LOOK.num('ambient-velvet', 0.68), LOOK.num('ambient-leaf-light', 0.72), LOOK.num('ambient-brush', 0.012));
+    this.travel = LOOK.num('ambient-key-travel', 0.0028);
     uniforms.ambientRattle.value.set(LOOK.num('ambient-rattle', 0.0015), LOOK.num('ambient-rattle-rate', 60));
     uniforms.ambientCloth.value.set(LOOK.num('ambient-cloth', 0.006), LOOK.num('ambient-cloth-billow', 0.05), LOOK.num('ambient-cloth-rate', 0.9));
     const deg = Math.PI / 180;
@@ -333,6 +362,26 @@ export class Ambient {
   }
 
   // once a frame: the clock, the jelly's wake (gust 0), the hits fading out, and soft-surface give
+  pressKey(board, at, dt) {
+    const keys = uniforms.ambientKeys.value;
+    let id = 0;
+    if (board && Math.abs(at.y - board.height) < 0.004) {
+      for (let i = 0; i < board.caps.length; i++) {
+        const cap = board.caps[i];
+        if (Math.abs(cap.x - at.x) <= board.pitch / 2 && Math.abs(cap.z - at.z) <= cap.halfWidth) { id = i + 2; break; }
+      }
+    }
+    if (id !== keys.x) {
+      const resume = id && id === keys.z ? keys.w : 0;
+      if (keys.x) { keys.z = keys.x; keys.w = keys.y; }
+      keys.x = id; keys.y = resume;
+      if (id && !resume) bus.emit('stir', { kind: 'key', name: 'Keyboard', pos: at, k: 1 });
+    }
+    if (id) keys.y += (this.travel - keys.y) * (1 - Math.exp(-65 * dt));
+    keys.w *= Math.exp(-33 * dt);
+    if (keys.w < 0.00004) keys.z = keys.w = 0;
+  }
+
   update(dt, at, speed, groundMesh = null) {
     uniforms.ambientOn.value = this.enabled && !this.calm() ? 1 : 0;
     uniforms.ambientTime.value = (uniforms.ambientTime.value + dt) % 600;   // shortcut: wraps every 10 min (one tiny twitch) so the sines stay precise on a phone
@@ -340,6 +389,9 @@ export class Ambient {
     wake.set(at.x, at.y, at.z, Math.min(1, speed / this.wake));
     for (const h of hits) h.w = Math.max(0, h.w - dt / this.fade);
     const on = uniforms.ambientOn.value, step = Math.min(dt, 1 / 30), t = uniforms.ambientTime.value;
+    const keys = uniforms.ambientKeys.value, board = groundMesh?.userData?.keyboard;
+    if (!on) keys.set(0, 0, 0, 0);
+    else if (board || keys.x || keys.z) this.pressKey(board, at, dt);
     const D = this.dentAt, T = this.dentTune;
     if (on) {
       const resting = isSoftPiece(groundMesh);

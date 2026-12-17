@@ -636,6 +636,13 @@ export const sfx = {
     tone('sine', 170 * j, 80, 0.09 + 0.05 * k, 0.03 + 0.05 * k);
     for (let i = 0; i < 2 + Math.round(2 * k); i++) noise((2200 + Math.random() * 1600) * j, 3, 0.015, 0.015 + 0.015 * k, 'bandpass', 0.04 + i * 0.035);
   },
+  // A cap bottoms out over a hollow switch. Keep a quick slide across several keys quiet.
+  keyTap() {
+    if (!ready() || !gap('keyTap', 95)) return;
+    noise(2700, 1.7, 0.014, 0.025, 'bandpass');
+    tone('triangle', 490, 310, 0.038, 0.023, 0.004);
+    noise(1200, 2, 0.021, 0.014, 'bandpass', 0.009);
+  },
   // a door leaf shivering on its hinge (ambient.js, a big hit near it; k 0..1 how hard): a short low rattle, a few knocks in the frame dying away
   doorRattle(k = 1) {
     if (!ready() || !gap('doorRattle', 250)) return;

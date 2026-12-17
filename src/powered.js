@@ -18,7 +18,7 @@ import { airLook, wispMesh } from './vent-air.js';
 
 const WRAP = 600;   // s: the clock wraps here, so a period must divide it (a blink never jumps)
 
-const KIND = { steady: 0, blink: 1, pulse: 2, flicker: 3 };
+const KIND = { steady: 0, blink: 1, pulse: 2, flicker: 3, activity: 4 };
 
 function lightMesh(spots) {
   const P = [], C = [], T = [];
@@ -43,6 +43,10 @@ function lightMesh(spots) {
         float on = 1.0;                                                             // steady
         if (pat.x > 0.5 && pat.x < 1.5) on = 1.0 - step(0.12, t);                   // blink: a short flash, then dark
         else if (pat.x < 2.5 && pat.x > 1.5) on = 0.55 + 0.45 * sin(6.2831853 * t); // pulse: a slow breath
+        else if (pat.x > 3.5) {  // a short pair of disc reads, then a long rest
+          float s = t * pat.y;
+          on = 0.12 + 0.88 * (1.0 - smoothstep(0.06, 0.24, min(abs(s - 0.35), abs(s - 0.94))));
+        }
         else if (pat.x > 2.5) on = 0.3 + 0.7 * step(0.45, hash(floor(uTime * 6.0 + pat.z * 50.0) + pat.z));   // flicker
         on = mix(on, 1.0, uCalm);                                                   // Reduce effects: on, no blinking
         vec4 mv = viewMatrix * vec4(position, 1.0);
@@ -69,12 +73,16 @@ export class Powered {
     this.calm = calm; this.low = low;
     this.time = 0;
     this.parts = [];
+    // The bedroom's single mist source and purifier LED have independent, quiet duty cycles.
+    this.bedroom = stage.smoke?.some((s) => s.kind === 'mist');
+    this.mist = this.fan = 1;
     if (stage.status?.length) { this.lights = lightMesh(stage.status); this.parts.push(this.lights); }
     if (stage.smoke?.length) {
       const look = airLook(stage.id);
       const U = look.uniforms;
       U.uColor.value.set(LOOK.color('smoke-colour', '#d9d9dc'));
-      U.uWisp.value = LOOK.num('smoke-opacity', 0.2);
+      U.uWisp.value = this.opacity = LOOK.num('smoke-opacity', 0.2);
+      this.cycleDepth = LOOK.num('mist-cycle-depth', 0.36);
       U.uSpread.value = LOOK.num('smoke-spread', 2.4);
       this.look = look;
       const row = (kind) => ({ r: LOOK.num(`smoke-${kind}-radius`, 0.012) });
@@ -90,8 +98,15 @@ export class Powered {
     if (!this.parts.length) return;
     const calm = this.calm();
     this.time = (this.time + dt * (calm ? LOOK.num('smoke-calm-speed', 0.3) : 1)) % WRAP;
+    if (this.bedroom) {
+      const phase = this.time * Math.PI * 2;
+      this.mist = calm ? 1 : 1 + this.cycleDepth * Math.sin(phase / 20) * (0.8 + 0.2 * Math.cos(phase / 75));
+      this.fan = calm ? 1 : 1 + 0.22 * Math.tanh(2 * Math.sin(phase / 50));
+      this.look.uniforms.uWisp.value = this.opacity * this.mist;
+    }
     if (this.lights) {
       const u = this.lights.material.uniforms;
+      if (this.bedroom) u.uLevel.value = LOOK.num('status-level', 1) * this.fan;
       u.uTime.value = calm ? 0 : (this.time % WRAP);
       u.uCalm.value = calm ? 1 : 0;
       u.uPr.value = pixelRatio; u.uPx.value = LOOK.num('status-size', 3) * pixelRatio;

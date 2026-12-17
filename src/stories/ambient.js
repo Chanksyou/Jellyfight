@@ -193,20 +193,21 @@ story('ambient/clog-fight-curtain-still-faint-and-moving', {
 // in, its offset (m, world) out, one pixel each of a float target. The same code the room draws with, on the same uniforms.
 const probe = (() => {
   let mat, rt;
-  return (pts) => {
+  return (pts, eye = null) => {
     const { APT } = G(), R = APT.renderer, W = 256, H = Math.max(1, Math.ceil(pts.length / W));
     mat ||= new THREE.ShaderMaterial({
       uniforms: G().ambient.uniforms,
       vertexShader: AMBIENT_VERTEX + `
-        attribute float cell; uniform vec2 probeSize; varying vec3 vOff;
+        attribute float cell; uniform vec2 probeSize; uniform vec4 probeEye; varying vec3 vOff;
         void main() {
-          vOff = ambientOffset(position, normal);
+          vOff = probeEye.w > 0.0 ? vec3(ambientSheen(position, normal, probeEye.xyz)) : ambientOffset(position, normal);
           float c = mod(cell, probeSize.x), r = floor(cell / probeSize.x);
           gl_Position = vec4((c + 0.5) / probeSize.x * 2.0 - 1.0, (r + 0.5) / probeSize.y * 2.0 - 1.0, 0.0, 1.0);
           gl_PointSize = 1.0;
         }`,
       fragmentShader: 'varying vec3 vOff; void main() { gl_FragColor = vec4(vOff, 1.0); }',
     });
+    mat.uniforms.probeEye = { value: eye ? new THREE.Vector4(eye.x, eye.y, eye.z, 1) : new THREE.Vector4(0, 0, 0, 0) };
     mat.uniforms.probeSize = { value: new THREE.Vector2(W, H) };
     if (!rt || rt.height !== H) { rt?.dispose(); rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
     const g = new THREE.BufferGeometry();
@@ -222,6 +223,68 @@ const probe = (() => {
     return pts.map((_, i) => V(px[4 * i], px[4 * i + 1], px[4 * i + 2]));
   };
 })();
+story('ambient/fibres-and-leaves-catch-light', {
+  about: 'The room shader gives velvet more grazing light than plain cloth. Thin leaves light from the opposite side, with no change on a pot or wall.',
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const p = [0, 0, 0], n = [0, 0, 1];
+    const [flat, fabric, velvet, through, pot] = probe([
+      { p, n, a: [0, 0] }, { p, n: [0, 1, 0], a: [2, 0] }, { p, n: [0, 1, 0], a: [2, 1] },
+      { p, n, a: [1, 0] }, { p, n, a: [0, 0] },
+    ], V(0, 0, 1)).map((v) => v.x);
+    const [face, front] = probe([{ p, n, a: [2, 1] }, { p, n, a: [1, 0] }], V(0, 0, -1)).map((v) => v.x);
+    return ok(velvet > fabric && fabric > 0 && through > 0 && !flat && !pot && !front && !face, { fabric, velvet, through, flat, pot, face, front });
+  },
+});
+
+story('ambient/leaf-brush-is-local', {
+  about: 'A bell resting beside a leaf parts it gently without moving foliage a metre above it or moving the pot.',
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { ambient } = G(), u = ambient.uniforms, wake = u.ambientGust.value[0], saved = wake.clone(), on = u.ambientOn.value;
+    const pts = [{ p: [0.026, 0.02, 0], a: [1, 0] }, { p: [0.026, 1, 0], a: [1, 0] }, { p: [0.026, 0.02, 0], a: [0, 0] }];
+    try {
+      u.ambientOn.value = 1;
+      wake.set(3, 0, 0, 0); const far = probe(pts);
+      wake.set(0, 0, 0, 0); const near = probe(pts);
+      const shift = near[0].x - far[0].x;
+      return ok(shift > 0.002 && shift < 0.014 && near[1].equals(far[1]) && near[2].length() === 0, { shift });
+    } finally { wake.copy(saved); u.ambientOn.value = on; }
+  },
+});
+
+story('ambient/keyboard-press-and-release', {
+  about: 'A cap clicks once, stays down and eases back up without changing the collider. Adjacent keys and Reduce effects stay still.',
+  readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, ambient } = G(), keys = ambient.uniforms.ambientKeys.value, calm = ambient.calm;
+    let mesh;
+    APT.scene.traverse((o) => { if (o.userData.keyboard) mesh = o; });
+    if (!mesh) return ok(false, { missing: true });
+    const { caps, height } = mesh.userData.keyboard, a = mesh.geometry.attributes.ambient;
+    const ids = new Set(); for (let i = 0; i < a.count; i++) ids.add(a.getY(i));
+    const pt = V(caps[0].x, height, caps[0].z), events = record('stir'), pos = mesh.geometry.attributes.position, version = pos.version;
+    const probes = [2, 3].map((id) => ({ p: pt.toArray(), a: [0, id] }));
+    try {
+      ambient.calm = () => false;
+      keys.set(0, 0, 0, 0);
+      for (let i = 0; i < 8; i++) ambient.update(1 / 60, pt, 0, mesh);
+      const [down, still] = probe(probes).map((v) => v.y);
+      ambient.update(1 / 60, pt, 0);
+      const easing = probe(probes)[0].y;
+      for (let i = 0; i < 24; i++) ambient.update(1 / 60, pt, 0);
+      const up = probe(probes)[0].y;
+      ambient.calm = () => true; ambient.update(1 / 60, pt, 0, mesh);
+      const taps = events.filter((e) => e.kind === 'key').length;
+      return ok(ids.size === caps.length + 1 && taps === 1 && down < -0.002 && still === 0 && easing > down && easing < 0 && up === 0 && keys.length() === 0 && pos.version === version,
+        { taps, down, still, easing, up, caps: caps.length, ids: ids.size });
+    } finally { ambient.calm = calm; keys.set(0, 0, 0, 0); ambient.update(0, G().player.position, 0); }
+  },
+});
+
 const joints = (kind) => G().ambient.joints.filter((j) => !kind || j.kind === kind);
 // every vertex of a joint's meshes: world position and its mark
 function jointPoints(j) {
@@ -801,6 +864,23 @@ story('ambient/act2-no-steam-over-the-tub', {
   play() {
     const smoke = G().run.stage.smoke;
     return ok(smoke.length === 2 && smoke.every((x) => x.kind !== 'steam'), { smoke: smoke.map((x) => x.kind) });
+  },
+});
+
+story('ambient/bedroom-appliance-cycles', {
+  about: 'The humidifier and purifier rise and settle independently, driving their plume and LED. Reduce effects keeps both steady.',
+  act: 3,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { powered: p } = G(), t = p.time, calm = p.calm;
+    try {
+      p.calm = () => false;
+      p.time = 5; p.update(0); const thick = p.look.uniforms.uWisp.value, fast = p.lights.material.uniforms.uLevel.value;
+      p.time = 15; p.update(0); const thin = p.look.uniforms.uWisp.value;
+      p.time = 40; p.update(0); const slow = p.lights.material.uniforms.uLevel.value;
+      p.calm = () => true; p.update(1);
+      return ok(thick > thin && fast > slow && p.mist === 1 && p.fan === 1 && p.look.uniforms.uWisp.value === p.opacity, { thick, thin, fast, slow });
+    } finally { p.time = t; p.calm = calm; p.update(0); }
   },
 });
 

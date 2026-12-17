@@ -1067,13 +1067,17 @@ function buildKeyboard(box, { baked }) {
     row([[1, 2.25, M], [10, 1, A], [1, 1.75, M], [1, 1, M], [1, 1, M]]),
     row([[3, 1.25, M], [1, 6.25, A], [3, 1, M], [3, 1, M]]),
   ];
+  // Remember each cap's run of vertices in the merged matte mesh, including wide keys.
+  const caps = [];
   ROWS.forEach((keys, r) => {
     const kx = k.x - 0.052 + r * U;
     let at = 0;
     for (const [w, col] of keys) {
       if (w > 0) {
         const cap = new THREE.CylinderGeometry(0.0062 * Math.SQRT2, 0.0085 * Math.SQRT2, 0.009, 4).rotateY(Math.PI / 4).scale(1, 1, (w * U - 0.0025) / 0.017);
-        matte.push(paint(cap.translate(kx, top + 0.026, k.z + KZ / 2 - 0.016 - (at + w / 2) * U), col));
+        const z = k.z + KZ / 2 - 0.016 - (at + w / 2) * U;
+        caps.push({ x: kx, z, halfWidth: w * U / 2, part: matte.length });
+        matte.push(paint(cap.translate(kx, top + 0.026, z), col));
       }
       at += Math.abs(w);
     }
@@ -1109,7 +1113,16 @@ function buildKeyboard(box, { baked }) {
   matte.push(paint(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 8).rotateX(Math.PI / 2).translate(mc.x - 0.03, top + 0.03, mc.z), 0x050506));
   matte.push(paint(new THREE.CircleGeometry(0.008, 10).scale(1, 1, 0.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(mc.x + 0.03, top + 0.0335, mc.z), 0x8e949c));
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(merge(matte), std({ roughness: 0.6 })), new THREE.Mesh(merge(metal), std({ roughness: 0.35, metalness: 0.7 })));
+  let count = 0;
+  const starts = matte.map((p) => { const start = count; count += p.index?.count ?? p.attributes.position.count; return start; });
+  const marks = new Float32Array(count * 2);
+  caps.forEach(({ part }, i) => {
+    for (let j = starts[part]; j < starts[part + 1]; j++) marks[2 * j + 1] = i + 2;
+  });
+  const keyboard = new THREE.Mesh(merge(matte), std({ roughness: 0.6 }));
+  keyboard.geometry.setAttribute('ambient', new THREE.BufferAttribute(marks, 2));
+  keyboard.userData.keyboard = { caps, pitch: U, height: top + 0.0305 };
+  g.add(keyboard, new THREE.Mesh(merge(metal), std({ roughness: 0.35, metalness: 0.7 })));
   return g;
 }
 // The bottle sterilizer on the bathroom rack (act 2): a white base with its controls on the room side (+x: a dial,

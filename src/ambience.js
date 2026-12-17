@@ -47,19 +47,20 @@ const hum = (base, level, harmonics = [1, 2, 3], wobble = 0.05) => (c, out) => {
 
 // A point appliance or a span of window glass. Pan towards the nearest part of a wide source.
 // Keep the original modulation on the layer and smooth only the listener's contribution.
-const placed = (make, x, z, reach, halfWidth = 0, behindDoor = null) => (c, out, n) => {
+const placed = (make, x, z, reach, halfWidth = 0, behindDoor = null, drive = null) => (c, out, n) => {
   const gain = c.createGain(), pan = c.createStereoPanner?.(), filter = c.createBiquadFilter();
   filter.type = 'lowpass'; filter.Q.value = -3; filter.frequency.value = 8000;
   gain.connect(filter);
   if (pan) filter.connect(pan).connect(out);
   else filter.connect(out);
   const layer = make(c, gain, n);
-  layer.listen = (p, t) => {
+  layer.listen = (p, t, powered) => {
     const dx = x - p.x, side = Math.sign(dx) * Math.max(0, Math.abs(dx) - halfWidth), dz = z - p.z;
     const distance = Math.hypot(side, dz), near = 1 / (1 + (distance / reach) ** 2);
     // Across a doorway the room falls away. Smooth both changes so crossing the threshold never clicks.
     const muffled = behindDoor?.(p);
-    gain.gain.setTargetAtTime((0.52 + 0.72 * near) * (muffled ? 0.62 : 1), t, 0.12);
+    const level = drive ? powered?.[drive] ?? 1 : 1;
+    gain.gain.setTargetAtTime(level * (0.52 + 0.72 * near) * (muffled ? 0.62 : 1), t, 0.12);
     filter.frequency.setTargetAtTime(muffled ? 650 : 1050 + 6950 * near, t, 0.16);
     const right = (side * p.rx + dz * p.rz) / Math.max(distance, 0.65);
     pan?.pan.setTargetAtTime(right * (halfWidth ? 0.28 : 0.56), t, 0.12);
@@ -79,7 +80,7 @@ const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpas
 export const BEDS = {
   1: [...LIVING_ROOM, ...RAIN],
   2: [air('bandpass', 700, 0.6, 0.05, 0.05, 0.3), placed(hum(120, 0.012, [1, 2], 0.2), 1.4, 5.6, 2, 0, (p) => p.x > 1.68), air('lowpass', 300, 0.5, 0.05, 0.03, 0.4)],
-  3: [placed(air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), -1.28, 11.03, 2.6), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), placed(hum(96, 0.012, [1, 2], 0.1), -1.52, 9.78, 2)],
+  3: [placed(air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), -1.28, 11.03, 2.6, 0, null, 'mist'), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), placed(hum(96, 0.012, [1, 2], 0.1), -1.52, 9.78, 2, 0, null, 'fan')],
   4: LIVING_ROOM,
 };
 
@@ -211,7 +212,7 @@ export class Ambience {
 
   // each frame. state: { act, dawn (0..1), off, boss, intensity, paused }; listener: { x, z, rx, rz }
   // (where the jelly is, and the camera's right in the floor plane, for left/right).
-  update(dt, state, listener, muted = false) {
+  update(dt, state, listener, muted = false, powered = null) {
     const c = this.ctx;
     const fade = LOOK.num('ambience-fade', 1.5), on = !!state && !state.off && !muted;
     this.level = on ? ambienceLevel(state) * LOOK.num('ambience-level', 1) : 0;
@@ -226,7 +227,7 @@ export class Ambience {
     this.setAct(state.act);
     if (listener && c.currentTime >= this.listenAt) {
       this.listenAt = c.currentTime + 0.1;
-      for (const layer of this.layers) layer.listen?.(listener, c.currentTime);
+      for (const layer of this.layers) layer.listen?.(listener, c.currentTime, powered);
     }
     if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5) {
       this.detailAt = c.currentTime + 16 + 11 * rnd();

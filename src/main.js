@@ -484,7 +484,7 @@ const raining = !!stage.rain && !ARENA && EXPERIMENTS.ambient !== 0;   // rain o
 if (raining) addRain(APT.root);   // (after the bake's patch, which it wraps)
 const statics = new StaticBatches(scene, camera);   // the furniture drawn a material at a time (static-batch.js)
 const ambient = new Ambient(() => juice.calm, Object.keys(stage.doors || {}).filter((id) => typeof stage.doors[id] === 'number').map((id) => 'door-' + id), (x, z) => plan.some(([, poly]) => inPoly(x, z, poly)));   // plants that sway, glasses that shiver, ornaments, doors and bottles (ambient.js): marked before the batches copy their vertices; ajar doors drift
-bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'hinge') sfx.doorRattle(k); ambience?.stir(name, pos, ambListener); });   // a door's rattle, the wind chime's notes
+bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'key') return sfx.keyTap(); if (kind === 'hinge') sfx.doorRattle(k); ambience?.stir(name, pos, ambListener); });   // a door's rattle, the wind chime's notes
 if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
 const floorLight = !ARENA && EXPERIMENTS.ambient !== 0 ? new FloorLight(APT.root, stage.floorLight, () => ambient.calm(), () => AMBIENT.uniforms.ambientTime.value) : null;   // the screens' and the night light's pools on the floor (floor-light.js)
 const powered = !ARENA && EXPERIMENTS.ambient !== 0 && (stage.status?.length || stage.smoke?.length) ? new Powered(APT.root, stage, { calm: () => ambient.calm(), low: () => gfx.quality === 'low' }) : null;   // the little lights on what is plugged in, the smoke off what burns (powered.js)
@@ -985,7 +985,7 @@ function updateAmbience(dt) {
   if (!ambience) { const A = audio(); if (!A) return; ambience = new Ambience(A.ctx, A.master); window.ambience = ambience; }
   ambListener.x = player.position.x; ambListener.z = player.position.z;
   ambListener.rx = Math.cos(tpc.yaw); ambListener.rz = -Math.sin(tpc.yaw);   // the camera's right, along the floor
-  ambience.update(dt, run.ambienceState(), ambListener, isMuted());
+  ambience.update(dt, run.ambienceState(), ambListener, isMuted(), powered);
 }
 
 // --- The boss finish --------------------------------------------------------
