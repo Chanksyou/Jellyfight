@@ -1,7 +1,7 @@
 // Act 3's moving plush shark. Damage/state numbers live in content/bosses.kdl.
 // The quilt is its sea: only a dorsal fin remains above it during a dive.
 import * as THREE from 'three';
-import { buildShark, ghostly } from './shark-model.js';
+import { buildShark, ghostly, finCloth } from './shark-model.js';
 import { sharkWaterMaterial, SharkWaterSim, buildSharkArena } from './shark-water.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
@@ -92,8 +92,7 @@ export class Shark {
     const finShape=new THREE.Shape();finShape.moveTo(0,0);finShape.quadraticCurveTo(-.03*K,.09*K,-.075*K,.155*K);finShape.quadraticCurveTo(.025*K,.115*K,.065*K,0);finShape.closePath();
     const finGeo=new THREE.ExtrudeGeometry(finShape,{depth:.014*K,bevelEnabled:true,bevelThickness:.006*K,bevelSize:.004*K,bevelSegments:2,curveSegments:8});
     finGeo.translate(0,-.075*K,-.007*K).rotateY(Math.PI/2);
-    this.fin=new THREE.Mesh(finGeo,this.model.rig.mat);
-    this.fin.geometry.setAttribute('color',new THREE.Float32BufferAttribute(Array(this.fin.geometry.attributes.position.count).fill([.23,.38,.48]).flat(),3));
+    this.fin=new THREE.Mesh(finCloth(finGeo),this.model.rig.mat);
     this.fin.userData.noCollide=true;this.fin.visible=false;scene.add(this.fin);
     this.circleGeo=new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2);
     Object.assign(this,hazardAssets(this.color));

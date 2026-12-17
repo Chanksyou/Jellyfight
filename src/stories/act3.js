@@ -241,14 +241,39 @@ act3('shark-jaws-and-fins-are-articulated',{
   play(){const B=sharkFight(),R=B.model.rig;B.model.pose({gape:.8,headTurn:.2,left:.8,right:-.3,tailSwing:.4});B.holder.updateMatrixWorld(true);
     return ok(R.jaw.rotation.x===.8&&R.spine[4].rotation.y!==0&&R.eyes.parent===R.head.parent&&R.fins[0].rotation.y!==R.fins[1].rotation.y&&R.tail.rotation.y===.4&&R.jaw.position.z<R.head.geometry.boundingSphere.center.z+1,{jaw:R.jaw.rotation.x,tail:R.tail.rotation.y});},
 });
+act3('shark-is-a-sewn-plush',{
+  about:'The Shark is cut from a painted cloth skin (belly panel, stitched seams) with a fleece pile, stuffed lumpy rather than a smooth tube, lit to stand out in the dark room; the circling fin and the illusion wear the same cloth, in the same 7 draws.',setup(){},
+  play(){const B=sharkFight({hurt:false}),R=B.model.rig,mat=R.mat,skin=mat.map?.image,parts=[];B.model.traverse(o=>o.isMesh&&parts.push(o));
+    // the body is no longer a perfect tube: the same ring's radius varies round it (stuffing lumps, seam puckers)
+    // (the middle ring, found by its skin v: a smooth tube's half-width x/sin(angle round, from skin u) is the same all round)
+    const p=R.trunk.geometry.attributes.position,uv=R.trunk.geometry.attributes.uv;let lo=1e9,hi=0;
+    for(let i=0;i<p.count;i++){if(Math.abs(uv.getY(i)-.4)>1e-4)continue;const a=uv.getX(i)*Math.PI*2;if(Math.abs(Math.sin(a))<.5)continue;const w=p.getX(i)/Math.sin(a);lo=Math.min(lo,w);hi=Math.max(hi,w);}
+    const lumpy=hi>0&&(hi-lo)/hi>.03,finUV=B.fin.geometry.attributes.uv.getY(0),ghost=B.ghost.model.rig.mat;
+    const cloth=!!skin&&skin.width===1024&&skin.height===512&&!!mat.normalMap&&!!mat.userData.standOut&&mat.sheen>.5;
+    return ok(cloth&&lumpy&&B.fin.material===mat&&finUV>.84&&parts.length===7&&parts.every(m=>m.material===mat||m===R.eyes)&&ghost.map===mat.map&&ghost.onBeforeCompile===mat.onBeforeCompile,{cloth,lumpy:+((hi-lo)/hi).toFixed(3),finUV,draws:parts.length});},
+});
+act3('low-shark-drops-its-fleece-and-builds-no-shader',{
+  about:'On Low graphics the plush Shark keeps its painted skin but drops the fleece normal map and sheen (lite-materials.js userData.liteOff), and its fight builds no shader in play; back on Medium the fleece returns.',setup(){},
+  async play(){const {gfx,APT,GAME}=G(),was=gfx.choice;
+    try{gfx.setQuality('low');await gfx.ready;const before=new Set(APT.renderer.info.programs);
+      const B=sharkFight({hurt:false}),m=B.model.rig.mat;step(30);GAME.render();
+      const mine=new Set();B.holder.traverse(o=>{for(const x of [].concat(o.material||[]))mine.add(APT.renderer.properties.get(x).currentProgram);});
+      const built=APT.renderer.info.programs.filter(p=>!before.has(p)&&mine.has(p)).length,low={fleece:!!m.normalMap,sheen:m.sheen,skin:!!m.map};
+      gfx.setQuality('medium');await gfx.ready;const medium={fleece:!!m.normalMap,sheen:m.sheen};
+      return ok(built===0&&!low.fleece&&low.sheen===0&&low.skin&&medium.fleece&&medium.sheen>0,{built,low,medium});}
+    finally{gfx.setQuality(was);await gfx.ready;}},
+});
 act3('shark-has-angry-brows',{
-  about:'Each eye has a dark stitched brow longer than the eye that slopes down toward the nose (its back end higher than its front), over a fabric lid, and they close with the blink.',setup(){},
+  about:'Each eye has a dark stitched brow longer than the eye that slopes down toward the nose (its back end higher than its front), over a fabric lid, and they close with the blink. The menacing face: each eye sits on a red felt ring in the Shark\'s hostile colour, and the felt teeth are long enough to read from the fight camera.',setup(){},
   play(){const M=buildShark(),E=M.rig.eyes,g=E.geometry,p=g.attributes.position,c=g.attributes.color,dark=new THREE.Color(LOOK.color('shark-eye','#181d23'));const sides={};
     for(let i=0;i<p.count;i++){if(Math.abs(c.getX(i)-dark.r)+Math.abs(c.getY(i)-dark.g)+Math.abs(c.getZ(i)-dark.b)>.01)continue;const k=p.getX(i)<0?'left':'right',S=sides[k]||={top:null,front:null},v=[p.getY(i),p.getZ(i)];
       if(!S.top||v[0]>S.top[0])S.top=v;if(!S.front||v[1]>S.front[1])S.front=v;}
     const slope=Object.fromEntries(Object.entries(sides).map(([k,S])=>[k,S.front[1]-S.top[1]>.03?+((S.top[0]-S.front[0])/(S.front[1]-S.top[1])).toFixed(2):0]));
+    const hot=new THREE.Color(LOOK.color('hostile-shark','#ff6548')),rings={};for(let i=0;i<p.count;i++)if(Math.abs(c.getX(i)-hot.r)+Math.abs(c.getY(i)-hot.g)+Math.abs(c.getZ(i)-hot.b)<.01)rings[p.getX(i)<0?'left':'right']=true;
+    const J=M.rig.jaw.geometry,jp=J.attributes.position,jc=J.attributes.color,cream=new THREE.Color(LOOK.color('shark-belly','#e7e3d6'));let tooth=0;
+    for(let i=0;i<jp.count;i++)if(Math.abs(jc.getX(i)-cream.r)+Math.abs(jc.getY(i)-cream.g)+Math.abs(jc.getZ(i)-cream.b)<.01)tooth=Math.max(tooth,jp.getY(i));
     M.pose({time:2.6});const blink=E.scale.y;
-    return ok(Object.keys(slope).length===2&&Object.values(slope).every(v=>v>.4)&&blink<.5,{slope,blink:+blink.toFixed(2)});},
+    return ok(Object.keys(slope).length===2&&Object.values(slope).every(v=>v>.4)&&blink<.5&&rings.left&&rings.right&&tooth>.028,{slope,blink:+blink.toFixed(2),rings,tooth:+tooth.toFixed(3)});},
 });
 for(const attack of [...new Set([...SHARK_ATTACKS.calm,...SHARK_ATTACKS.angry])])act3('shark-'+attack+'-warning-and-recovery',{
   about:`${attack} has a floor warning and matching finite volume, animates, then returns to a recovery window.`,setup(){},

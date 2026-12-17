@@ -1686,7 +1686,7 @@ export class Elites {
 
       // start the next attack
       if (e.state === 'idle') {
-        if (!awake || e.cool > 0 || (e.wall && !e.ready) || !this.canSee(e,pc,cfg.radius)) continue;
+        if (!awake || e.cool > 0 || (e.wall && !e.ready) || (e.def.sight !== false && !this.canSee(e,pc,cfg.radius))) continue;   // sight=#false (elites.kdl): props on its ground can't hide you
         // snap round the rest of the way, so the telegraph points where you are. (Waiting to face
         // you stalled it forever: its easing turn never catches a jelly circling it close)
         if (!e.wall) {

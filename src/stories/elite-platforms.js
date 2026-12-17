@@ -60,15 +60,15 @@ story('elites/platform-released-coffee-keeps-flying', {
   },
 });
 story('elites/platform-sight-and-ground-targets', {
-  about:'A nearby elite cannot start through an obstruction; every fixed Controller symbol stays inside the console even when the jelly is near its edge.',
+  about:'A nearby elite that needs to see you (sight on, as for every Elite but the Controller, which is put back on it here) cannot start through an obstruction; every fixed Controller symbol stays inside the console even when the jelly is near its edge.',
   setup(){ prepare('controller',cases[0][2],0); },
   play(){
     const {run,player}=G(), E=run.elites,e=E.list.find(e=>e.kind==='controller'),W=e.spec.wake;
     // Report an obstruction through the world query; verify eligibility actually uses its result.
     const original=E.world.castAll, pc=player.position.clone().setY(player.position.y+CONFIG.player.height/2);
     const from=e.model.muzzle.clone().applyAxisAngle(V(0,1,0),e.holder.rotation.y).add(e.base), delta=pc.clone().sub(from), far=delta.length();
-    E.world.castAll=()=>({distance:far/2});
-    let hidden; try {step(30);hidden=e.state==='idle'&&e.next===0;} finally{E.world.castAll=original;}
+    const def=e.def; e.def={...def,sight:true}; E.world.castAll=()=>({distance:far/2});
+    let hidden; try {step(30);hidden=e.state==='idle'&&e.next===0;} finally{E.world.castAll=original; e.def=def;}
     player.position.set(1.62,player.position.y,W.min[2]+.02); e.cool=0;
     step(400,()=>e.tele.length===8);
     const R=e.def.skills.barrage.radius, spots=e.tele.filter(m=>m.material instanceof VolumeMaterial);

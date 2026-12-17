@@ -98,11 +98,18 @@
 
 :root {
   --portrait-resolution: 256;
-  --shark-blue: #506f83;
+  --shark-blue: #476f91;            /* a bluer denim than the old grey-blue, so the warm bedroom lamps don't turn it tan */
   --shark-belly: #e7e3d6;
-  --shark-mouth: #bc7c83;
+  --shark-mouth: #8c2830;           /* red felt lining the mouth */
+  --shark-tongue: #b8434d;          /* the felt tongue on the mouth's floor */
+  --shark-patch: #375674;           /* the sewn-on patch on its flank */
   --shark-eye: #181d23;
-  --shark-grain: 0.0003;
+  --shark-belly-panel: #eeebe2;     /* the plush skin's sewn belly panel, a little whiter than the chin's cream */
+  --shark-thread: #f1ead8;          /* the plush skin's zig-zag stitching (src/shark-model.js plushSkin) */
+  --shark-fin-cloth: #93a9c2;       /* the fins' strip of the skin; multiplies the fins' own blue */
+  --shark-fleece: 0.9;              /* strength of the fleece pile normal map (none on Low graphics) */
+  --shark-glow: 0.2;                /* standOut: the plush's own glow in the dark room */
+  --shark-rim: 0.3;                 /* standOut: the rim light along its outline */
   --hostile-shark: #ff6548;
   --shark-dust: #d6c5a7;
   --shark-fish: #ff5a36;
