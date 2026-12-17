@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { LOOK } from './look.js';
+import { standOut } from './enemies.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const NECK_WEIGHTS=[0,0,.1,.3,.6];
@@ -81,16 +82,19 @@ function tint(geometry, color) {
 }
 
 // A stuffed fin: rounded outline, two convex fabric panels meeting at the perimeter.
+// The fat pillow profile and its UVs are the plush pass (docs/agents/where-things-live.md, the Shark).
 function fin(points, normal, thickness) {
+  thickness *= 1.4;
   const edge = new THREE.CatmullRomCurve3(points.map(p => V(...p)), true, 'centripetal');
-  const N = 48, R = 8, centre = points.reduce((c, p) => c.add(V(...p)), V(0, 0, 0)).multiplyScalar(1 / points.length);
+  const N = 48, R = 12, centre = points.reduce((c, p) => c.add(V(...p)), V(0, 0, 0)).multiplyScalar(1 / points.length);
   const positions = [], uv = [], indices = [];
   for (const side of [-1, 1]) {
     const base = positions.length / 3;
     for (let r = 0; r <= R; r++) for (let i = 0; i <= N; i++) {
       const t = r / R, p = edge.getPoint(i / N).lerp(centre, 1 - t);
-      p.addScaledVector(normal, side * thickness * Math.cos(t * Math.PI / 2));
-      positions.push(p.x, p.y, p.z); uv.push(i / N, t);
+      // a rounded pillow edge, pulled in a little along the stitch row set in from the rim
+      p.addScaledVector(normal, side * thickness * Math.sqrt(Math.cos(t * Math.PI / 2)) * (1 - .38 * Math.exp(-(((t - .8) / .07) ** 2))));
+      positions.push(p.x, p.y, p.z); uv.push(i / N, FIN_V0 + .14 * t);
       if (r < R && i < N) {
         const a = base + r * (N + 1) + i, b = a + N + 1;
         indices.push(a, b, a + 1, b, b + 1, a + 1);
@@ -117,21 +121,72 @@ function fin(points, normal, thickness) {
       [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
     }
   }
-  g.setIndex(indices);
+  g.setIndex(indices); g.userData.keepUV = true;
   return g;
 }
 
-function fabricGrain() {
-  const S = 128, pixels = new Uint8Array(S * S * 4);
-  let seed = 73;
-  for (let i = 0; i < S * S; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const v = 112 + (seed >>> 27);
-    pixels.set([v, v, v, 255], i * 4);
+// The painted skin, 1024x512, painted once. u goes round the body from the back seam; v runs tail to nose in
+// the lower 80%. Above that: a white band (parts with no cloth UVs sample it, so their vertex colours show as they are)
+// and the fins' strip, cloth with one row of stitches a little in from the edge.
+const BODY_V = .8, PLAIN_V = .815, FIN_V0 = .84;
+const rnd = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+function plushSkin(profile, rings, centreY, blue) {
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), Y = v => (1 - v) * H, hex = k => '#' + k.getHexString(), r = rnd(11);
+  const thread = LOOK.color('shark-thread', '#f1ead8'), shade = 'rgba(8,16,28,.55)';
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = hex(blue); x.fillRect(0, Y(BODY_V), W, H);
+  // The belly panel: where the old vertex paint turned cream (y under .082 on the round body)
+  const edge = [];
+  for (let i = 0; i <= rings; i++) {
+    const p = profile.getPoint(i / rings), ca = THREE.MathUtils.clamp((.082 - centreY(p.x)) / Math.max(p.z, 1e-4), -1, 1);
+    edge.push([Math.acos(ca) / (Math.PI * 2), i / rings * BODY_V, p.x]);
   }
-  const t = new THREE.DataTexture(pixels, S, S);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 5); t.needsUpdate = true;
-  return t;
+  x.fillStyle = LOOK.color('shark-belly-panel', '#eeebe2'); x.beginPath();
+  edge.forEach(([u, v], i) => x[i ? 'lineTo' : 'moveTo'](u * W, Y(v))); [...edge].reverse().forEach(([u, v]) => x.lineTo((1 - u) * W, Y(v))); x.closePath(); x.fill();
+  // A darker back down the spine seam, and soft mottling in the pile
+  for (const u0 of [0, 1]) { const g = x.createLinearGradient(u0 * W, 0, (u0 ? .78 : .22) * W, 0); g.addColorStop(0, 'rgba(10,22,40,.38)'); g.addColorStop(1, 'rgba(10,22,40,0)'); x.fillStyle = g; x.fillRect(u0 ? .78 * W : 0, Y(BODY_V), .22 * W, H); }
+  for (let i = 0; i < 900; i++) { const px = r() * W, py = Y(r() * BODY_V), s = 6 + r() * 22; x.fillStyle = r() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,10,25,.045)'; x.beginPath(); x.ellipse(px, py, s * .6, s * 1.6, 0, 0, 7); x.fill(); }
+  // A seam: a dark crease with cream zig-zag stitches across it
+  const stitch = (pts, zig = 5, step = 9) => {
+    x.strokeStyle = shade; x.lineWidth = 3.2; x.beginPath(); pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); x.stroke();
+    x.strokeStyle = thread; x.lineWidth = 2; x.lineCap = 'round';
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], d = Math.hypot(bx - ax, by - ay); if (!d) continue;
+      const nx = -(by - ay) / d, ny = (bx - ax) / d;
+      for (; acc < d; acc += step) { const t = acc / d, mx = ax + (bx - ax) * t, my = ay + (by - ay) * t; x.beginPath(); x.moveTo(mx - nx * zig, my - ny * zig); x.lineTo(mx + nx * zig, my + ny * zig); x.stroke(); }
+      acc -= d;
+    }
+  };
+  const side = edge.filter(e => e[0] > .02 && e[0] < .48);
+  stitch(side.map(([u, v]) => [u * W, Y(v)]), 6, 10);
+  stitch(side.map(([u, v]) => [(1 - u) * W, Y(v)]), 6, 10);
+  for (const u of [.002, .998, .5]) stitch([[u * W, Y(.03)], [u * W, Y(BODY_V - .03)]], 4, 8);   // spine and belly seams
+  for (const z of NECK_TAIL) { const e = edge.reduce((a, b) => Math.abs(b[2] - z) < Math.abs(a[2] - z) ? b : a); stitch([[0, Y(e[1])], [W, Y(e[1])]], 4, 9); }   // gathered rings at the neck and tail joints
+  x.fillStyle = LOOK.color('shark-fin-cloth', '#93a9c2'); x.fillRect(0, 0, W, Y(FIN_V0 - .005));
+  x.strokeStyle = shade; x.lineWidth = 2.5; x.setLineDash([9, 6]); x.beginPath(); x.moveTo(0, Y(FIN_V0 + .112)); x.lineTo(W, Y(FIN_V0 + .112)); x.stroke(); x.setLineDash([]);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+// Short fleece pile as a tiling normal map (not on Low graphics)
+function fleeceNormal() {
+  const S = 256, h = new Float32Array(S * S), r = rnd(5);
+  for (let k = 0; k < 2600; k++) { const cx = r() * S, cy = r() * S, rad = 2 + r() * 3.5, d = .4 + r() * .6, ri = Math.ceil(rad);
+    for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) { const q = (dx * dx + dy * dy) / (rad * rad); if (q < 1) h[((cy + dy + S | 0) % S) * S + ((cx + dx + S | 0) % S)] += d * (1 - q); } }
+  const px = new Uint8Array(S * S * 4), at = (a, b) => h[((b + S) % S) * S + (a + S) % S];
+  for (let y = 0; y < S; y++) for (let xx = 0; xx < S; xx++) { const nx = (at(xx - 1, y) - at(xx + 1, y)) * 1.6, ny = (at(xx, y - 1) - at(xx, y + 1)) * 1.6, l = Math.hypot(nx, ny, 1);
+    px.set([(nx / l * .5 + .5) * 255, (ny / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255, 255], (y * S + xx) * 4); }
+  const t = new THREE.DataTexture(px, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14);
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+const NECK_TAIL = [.23, -.25];   // z of the head and tail joints (the body's index split below)
+
+// The fin that circles above the quilt (shark.js) is cut from the same cloth as the real fins.
+export function finCloth(geometry) {
+  const n = geometry.attributes.position.count, blue = new THREE.Color(LOOK.color('shark-blue', '#476f91'));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [blue.r, blue.g, blue.b]).flat(), 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [.5, FIN_V0 + .05]).flat(), 2));
+  return geometry;
 }
 
 // The shark's illusion (src/shark.js): see-through copies of its materials, with their own floor
@@ -141,7 +196,7 @@ export function ghostly(group, opacity) {
   group.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = false;
-    if (!made.has(o.material)) made.set(o.material, Object.assign(o.material.clone(), { transparent: true, opacity, clippingPlanes: [plane] }));
+    if (!made.has(o.material)) made.set(o.material, Object.assign(o.material.clone(), { transparent: true, opacity, clippingPlanes: [plane], onBeforeCompile: o.material.onBeforeCompile, customProgramCacheKey: o.material.customProgramCacheKey }));   // a clone drops standOut's patch
     o.material = made.get(o.material);
   });
   group.rig.mat = group.rig.trunk.material; group.rig.clipPlane = plane;
@@ -150,11 +205,11 @@ export function ghostly(group, opacity) {
 
 export function buildShark() {
   if(SHARED)return riggedClone(SHARED);
-  const blue = new THREE.Color(LOOK.color('shark-blue', '#506f83'));
+  const blue = new THREE.Color(LOOK.color('shark-blue', '#476f91'));
   const cream = new THREE.Color(LOOK.color('shark-belly', '#e7e3d6'));
   const pink = new THREE.Color(LOOK.color('shark-mouth', '#bc7c83'));
   const dark = new THREE.Color(LOOK.color('shark-eye', '#181d23'));
-  const seam = blue.clone().multiplyScalar(0.64);
+  const seam = blue.clone().multiplyScalar(0.64), white = new THREE.Color(1, 1, 1);
   const solid = color => (x, y, z, out) => out.copy(color);
   const cloth = [], head = [], jaw = [], eyes = [], flippers = [[], []], tail = [];
   const paint = (x, y, z, out) => {
@@ -169,28 +224,34 @@ export function buildShark() {
     V(0.36, 0.101, 0.087), V(0.425, 0.06, 0.052), V(0.452, 0.001, 0.001),
   ]);
   const pos = [], uv = [], index = [], headIndex = [], tailIndex=[], rings = 96, sides = 64;
+  const centreY = z => .045 + .10 * THREE.MathUtils.smoothstep(z,-.4,.1) + .012 * THREE.MathUtils.smoothstep(z,.25,.45);
   for (let r = 0; r <= rings; r++) {
-    const p = profile.getPoint(r / rings), cy = .045 + .10 * THREE.MathUtils.smoothstep(p.x,-.4,.1) + .012 * THREE.MathUtils.smoothstep(p.x,.25,.45);
+    const p = profile.getPoint(r / rings), cy = centreY(p.x);
     for (let i = 0; i <= sides; i++) {
-      const a = i / sides * Math.PI * 2;
-      pos.push(Math.sin(a) * p.y, Math.max(0.004, cy + Math.cos(a) * p.z), p.x);
-      uv.push(i / sides, r / rings);
+      const a = i / sides * Math.PI * 2, u = i / sides;
+      // Stuffing: soft lumps along the body, puckers where the spine and belly seams pull, gathers at the neck and tail rings
+      const seamPull = Math.exp(-((Math.min(u, 1 - u) / .02) ** 2)) + Math.exp(-(((u - .5) / .02) ** 2));
+      const ringPull = NECK_TAIL.reduce((sum, z) => sum + Math.exp(-(((p.x - z) / .014) ** 2)), 0);
+      const k = (1 + .035 * Math.sin(r * .21 + 1.3) * Math.sin(a * 2 + .5) + .022 * Math.sin(r * .47) * Math.cos(a * 3))
+        * (1 - .05 * seamPull * (.6 + .4 * Math.cos(r / rings * Math.PI * 92))) * (1 - .05 * ringPull * (.7 + .3 * Math.cos(a * 22)));
+      pos.push(Math.sin(a) * p.y * k, Math.max(0.004, cy + Math.cos(a) * p.z * k), p.x);
+      uv.push(u, r / rings * BODY_V);
       if (r < rings && i < sides) {
         const k = r * (sides + 1) + i, j = k + sides + 1;
-        (p.x > .23 ? headIndex : p.x<-.25?tailIndex:index).push(k, j, k + 1, j, j + 1, k + 1);
+        (p.x > NECK_TAIL[0] ? headIndex : p.x<NECK_TAIL[1]?tailIndex:index).push(k, j, k + 1, j, j + 1, k + 1);
       }
     }
   }
   const body = new THREE.BufferGeometry();
   body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   body.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  body.setIndex([...index,...headIndex,...tailIndex]);tint(body,paint);
+  body.setIndex([...index,...headIndex,...tailIndex]);body.userData.keepUV=true;
   const bodyPos=body.attributes.position;
   for(let i=0;i<bodyPos.count;i++){
     const floorY=THREE.MathUtils.lerp(.004,.128,THREE.MathUtils.smoothstep(bodyPos.getZ(i),.08,.23));
     bodyPos.setY(i,Math.max(bodyPos.getY(i),floorY));
   }
-  tint(body,paint);body.computeVertexNormals();
+  tint(body,solid(white));body.computeVertexNormals();   // the skin carries the colour
   const skull=body.clone(); skull.setIndex(headIndex); head.push(skull);
   const stock=body.clone();stock.setIndex(tailIndex);tail.push(stock);
   body.setIndex(index); cloth.push(body);
@@ -205,9 +266,9 @@ export function buildShark() {
   // A broad chin joining the cheek hinges, with horizontal mouth floor and roof.
   // The old front-facing pink oval was a plate floating in front of a closed snout.
   const jawOutline=Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return[Math.sin(a)*.12,.101,.328+Math.cos(a)*.11];});
-  const chinLens=fin(jawOutline,V(0,1,0),.036),chinPos=chinLens.attributes.position;
+  const chinLens=fin(jawOutline,V(0,1,0),.036/1.4),chinPos=chinLens.attributes.position;
   for(let i=0;i<chinPos.count;i++)if(chinPos.getY(i)>.101)chinPos.setY(i,.106);
-  chinLens.computeVertexNormals();jaw.push(tint(chinLens,solid(cream)));
+  chinLens.computeVertexNormals();chinLens.userData.keepUV=false;jaw.push(tint(chinLens,solid(cream)));
   jaw.push(tint(ellipsoid(0,.106,.328,.105,.003,.096),solid(pink)));
   jaw.push(tint(ellipsoid(0,.109,.318,.050,.002,.063), solid(pink.clone().multiplyScalar(.83))));
   head.push(tint(ellipsoid(0,.124,.324,.103,.004,.100), solid(pink)));
@@ -241,18 +302,23 @@ export function buildShark() {
   }
   // The sewn centre line continues over the tail; subtle, not a hard cartoon outline.
   const stitches=[[],[]];
-  for(let i=6;i<=76;i+=3){const p=profile.getPoint(i/96);if(p.x>.23)continue;const cy=.045+.10*THREE.MathUtils.smoothstep(p.x,-.4,.1)+.012*THREE.MathUtils.smoothstep(p.x,.25,.45);stitches[p.x<-.25?1:0].push(V(0,cy+p.z+.0006,p.x));}
+  for(let i=6;i<=76;i+=3){const p=profile.getPoint(i/96);if(p.x>NECK_TAIL[0])continue;const cy=centreY(p.x);stitches[p.x<NECK_TAIL[1]?1:0].push(V(0,cy+p.z+.0006,p.x));}
   for(let i=0;i<2;i++)if(stitches[i].length>1)(i?tail:cloth).push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stitches[i]),64,.0008,5),solid(seam)));
   const group = new THREE.Group(); group.name = 'Blahaj shark boss';
   const merge = parts => {
+    for (const g of parts) if (!g.userData.keepUV && g.attributes.uv) { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, .5, PLAIN_V); }
     const flat = parts.map(g => g.index ? g.toNonIndexed() : g);
     const result = mergeGeometries(flat);
     for (const g of new Set([...parts,...flat])) g.dispose();
     result.computeBoundingSphere(); return result;
   };
   const floorPlane=new THREE.Plane(V(0,1,0),1000);
+  const fleece=LOOK.num('shark-fleece',.9);
   const mat = new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.96,metalness:0,clippingPlanes:[floorPlane],clipShadows:true,
-    sheen:.35,sheenRoughness:.9,sheenColor:blue,side:THREE.DoubleSide,bumpMap:fabricGrain(),bumpScale:LOOK.num('shark-grain',.0003)});
+    sheen:.9,sheenRoughness:.55,sheenColor:blue.clone().lerp(white,.45),side:THREE.DoubleSide,map:plushSkin(profile,rings,centreY,blue),
+    normalMap:fleeceNormal(),normalScale:new THREE.Vector2(fleece,fleece)});
+  mat.userData.liteOff=['normalMap'];   // Low graphics draws it without the fleece (lite-materials.js)
+  standOut(mat,{base:LOOK.num('shark-glow',.2),rim:LOOK.num('shark-rim',.3)});   // the fabric shows in the dark bedroom
   const piece=(parts,pivot,parent=group,material=mat)=>{
     for(const g of parts)g.translate(-pivot.x,-pivot.y,-pivot.z);
     const mesh=new THREE.Mesh(merge(parts),material);mesh.position.copy(pivot);parent.add(mesh);return mesh;

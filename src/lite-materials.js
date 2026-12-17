@@ -34,17 +34,21 @@ function plain(mat) {
 export const original = (m) => ORIGINAL.get(m) || m;
 export const liteOn = () => on;
 
-// A Physical material's shiny extras off while lite is on, back on when it isn't
+// A Physical material's shiny extras off while lite is on, back on when it isn't. A material may name
+// more maps Low leaves off in `userData.liteOff` (the Shark's fleece normal map, shark-model.js).
 function shine(o) {
   for (const m of [].concat(o.material || [])) {
-    if (!m.isMeshPhysicalMaterial) continue;
-    const had = EXTRAS.get(m);
-    if (on && !had && SHINE.some((k) => m[k] > 0)) {
-      EXTRAS.set(m, Object.fromEntries(SHINE.map((k) => [k, m[k]])));
-      for (const k of SHINE) m[k] = 0;
+    const maps = m.userData?.liteOff || [];
+    if (!m.isMeshPhysicalMaterial && !maps.length) continue;
+    const keys = [...(m.isMeshPhysicalMaterial ? SHINE : []), ...maps], had = EXTRAS.get(m);
+    if (on && !had && keys.some((k) => m[k] > 0 || m[k]?.isTexture)) {
+      EXTRAS.set(m, Object.fromEntries(keys.map((k) => [k, m[k]])));
+      for (const k of keys) m[k] = typeof m[k] === 'number' ? 0 : null;
+      if (maps.length) m.needsUpdate = true;
     } else if (!on && had) {
       Object.assign(m, had);
       EXTRAS.delete(m);
+      if (maps.length) m.needsUpdate = true;
     }
   }
 }
