@@ -664,7 +664,7 @@ story('ambient/light-rain-keeps-the-view-clear', {
   play() {
     const panes = rainyPanes(), rain = panes[0]?.material.userData.rain, city = cityHaze();
     if (!rain || !city) return ok(false, { panes: panes.length, city: !!city });
-    const shader = { uniforms: {}, fragmentShader: '#include <map_fragment>' };
+    const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>' };
     city.onBeforeCompile(shader);
     const haze = shader.uniforms.cityHaze.value;
     const { y: density, z: radius, w: glint } = rain.rainDrops.value;
@@ -782,7 +782,7 @@ story('ambient/city-twinkles-at-night', {
       const runs = on === 1 && U.ambientTime.value > t0;
       ambient.calm = () => true; ambient.update(0.5, V(99, 0, 99), 0);
       const held = U.ambientOn.value === 0;
-      const shader = { uniforms: {}, fragmentShader: '#include <map_fragment>' };
+      const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>' };
       mat.onBeforeCompile(shader);
       const patched = shader.uniforms.ambientOn === U.ambientOn && shader.uniforms.ambientTime === U.ambientTime
         && shader.uniforms.cityDay.value === mat.userData.dayMap && shader.fragmentShader.split('carLights(p,').length === 5;

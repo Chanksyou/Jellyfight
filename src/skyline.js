@@ -20,27 +20,23 @@ export async function loadSkylineAtlas(compact = false) {
 }
 
 function panorama(radius, above, below) {
-  const first = 106, span = 236;
+  const first = 70, span = 310;
   const g = new THREE.CylinderGeometry(radius, radius, above + below, 40, 4, true,
     THREE.MathUtils.degToRad(first), THREE.MathUtils.degToRad(span));
   g.clearGroups();   // one material covers the whole open cylinder
   const position = g.attributes.position, uv = g.attributes.uv, index = g.index;
   for (let i = 0; i < position.count; i++) {
-    // The desk faces -X, the couch -Z. Stretch the outer slivers at grazing angles
-    // so the neighbouring towers never repeat around the ends of the room.
-    const angle = first + span * uv.getX(i);
-    const u = angle < 154 ? 1 - (angle - first) * 0.04 / (154 - first)
-      : angle > 304 ? (first + span - angle) * 0.04 / (first + span - 304)
-      : 0.04 + (304 - angle) * 0.92 / 150;
+    // Ease the ends gradually so buildings at the sides keep their proportions.
+    const x = uv.getX(i) - 0.5;
+    const u = 0.5 - x * (1.22 - 0.22 * Math.pow(Math.abs(x * 2), 3));
     const v = uv.getY(i);
-    // Bring the street edge under both windows (+X, +Z from the city). A
-    // concentric cylinder leaves a circular hole when looking steeply down.
-    // Shift and taper together so the towers stay straight below the horizon.
-    const depth = v === 0 ? 1 : v === 0.25 ? 0.73 : 0;
-    const reach = 1 - 0.45 * depth, shift = radius * 0.5 * depth;
-    const height = depth ? -below * depth : v === 0.5 ? 0 : v === 0.75 ? above * 0.52 : above;
-    position.setXYZ(i, position.getX(i) * reach + shift, height, position.getZ(i) * reach + shift);
-    uv.setXY(i, u, v <= 0.5 ? 0.625 * (1 - depth) : v === 0.75 ? 0.98 : v);
+    // Keep every column vertical all the way down the photographed facade.
+    // The last strip lies flat under the room and samples the lower blocks.
+    // Close the base with a fan whose tip is behind both window walls.
+    const height = v <= 0.25 ? -below : v === 0.5 ? 0 : v === 0.75 ? above * 0.68 : above;
+    if (v === 0) position.setXYZ(i, radius * 0.18, height, radius * 0.18);
+    else position.setY(i, height);
+    uv.setXY(i, u, v <= 0.25 ? 0.005 : v === 0.5 ? 0.625 : v === 0.75 ? 0.98 : v);
   }
   for (let i = 0; i < index.count; i += 3) {
     const back = index.getX(i + 1);
@@ -83,7 +79,12 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
     shader.uniforms.ambientTime = AMBIENT.uniforms.ambientTime;
     shader.uniforms.cityLife = { value: new THREE.Vector2(LOOK.num('city-windows', 0.12), LOOK.num('city-window-dim', 0.12)) };
     shader.uniforms.cityHazeColor = { value: new THREE.Color(LOOK.color('rain-haze-color', '#2a3442')) };
+    shader.vertexShader = 'varying vec3 blockPos;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      blockPos = vec3(position.x - position.z, position.x + position.z, -position.y);
+    `);
     shader.fragmentShader = `
+      varying vec3 blockPos;
       uniform sampler2D cityDay;
       uniform float cityDaylight, cityTraffic, citySkyMix, citySunUp;
       uniform vec3 citySky, cityHorizon, citySun, cityHazeColor;
@@ -103,9 +104,13 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
       }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       // Favour the finer mip on small screens without disabling filtering.
-      vec3 night = texture2D(map, vMapUv, -0.45).rgb;
+      // Project the central rooftop crop onto the flat base. Blend just at
+      // street level. Only this narrow strip needs a second texture lookup.
+      float ground = 1.0 - smoothstep(0.01, 0.095, vMapUv.y);
+      vec2 blocks = vec2(0.377, 0.25) + blockPos.xy * vec2(-0.059, -0.132) / max(blockPos.z, 1.0);
+      vec3 night = ground == 1.0 ? textureLod(map, blocks, 0.0).rgb : texture2D(map, vMapUv, -0.45).rgb;
       vec2 p = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(1024.0, 300.0);
-      if (ambientOn > 0.5 && cityDaylight < 1.0) {
+      if (ground < 1.0 && ambientOn > 0.5 && cityDaylight < 1.0) {
         if (p.y > 165.0 && ((p.x > 170.0 && p.x < 250.0) || (p.x > 539.0 && p.x < 690.0))) {
           vec3 head = vec3(1.0, 0.91, 0.73), tail = vec3(1.0, 0.045, 0.012);
           night += cityTraffic * (
@@ -121,9 +126,11 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
           night *= mix(1.0, cityLife.y, off);
         }
       }
+      if (ground > 0.0 && ground < 1.0) night = mix(night, textureLod(map, blocks, 0.0).rgb, ground);
       diffuseColor.rgb = night;
       if (cityDaylight > 0.0 || (citySkyMix > 0.0 && citySunUp < 1.0)) {
-        vec3 day = texture2D(cityDay, vMapUv, -0.45).rgb;
+        vec3 day = ground == 1.0 ? textureLod(cityDay, blocks, 0.0).rgb : texture2D(cityDay, vMapUv, -0.45).rgb;
+        if (ground > 0.0 && ground < 1.0) day = mix(day, textureLod(cityDay, blocks, 0.0).rgb, ground);
         diffuseColor.rgb = mix(night, day, cityDaylight);
         // Keep the photographed clouds and silhouette. The sunrise crosses open sky only.
         float high = clamp((vMapUv.y - 0.625) / 0.375, 0.0, 1.0);

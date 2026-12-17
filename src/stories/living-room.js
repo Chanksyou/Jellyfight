@@ -83,6 +83,16 @@ story('engine/the-view-is-from-the-33rd-floor', {
     ray.far = APT.camera.far;
     for (const [x, z] of [[0, -1], [-1, 0], [-1, -1]]) {
       const eye = ring.position.clone().add(new THREE.Vector3(3 * x, 1.3, 4 * z));
+      // At fixed bearing a tower must stay on the same photo column above
+      // and below the horizon. A shifted lower ring bends it at the skyline.
+      let column;
+      for (const slope of [-0.2, 0, 0.2, 0.5]) {
+        ray.set(eye, new THREE.Vector3(x, -slope, z).normalize());
+        const hit = ray.intersectObject(ring)[0];
+        if (!hit || (column !== undefined && Math.abs(hit.uv.x - column) > 0.0001))
+          return ok(false, { x, z, slope, column, uv: hit?.uv });
+        column = hit.uv.x;
+      }
       for (const slope of [1, 2, 5, 12, 50]) {
         ray.set(eye, new THREE.Vector3(x, -slope, z).normalize());
         const hit = ray.intersectObject(ring)[0];
