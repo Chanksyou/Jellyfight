@@ -1,0 +1,1 @@
+gives the Shark fight a real arena wall: one moulded stone wall with cut joints and round corner towers that rise slowly, towers first and then all four walls level, instead of 42 loose blocks popping up (the fight starts 1.1 s later).

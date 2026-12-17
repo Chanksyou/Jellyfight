@@ -182,13 +182,20 @@ act3('shark-arena-stops-at-the-pillows',{
     const rise=Math.max(...ys)-Math.min(...ys);
     return ok(pillowFront>=A.arenaMax[2]-.005&&Math.abs(head-pillowFront)<.05&&rise<.06,{pillowFront:+pillowFront.toFixed(3),head:+head.toFixed(3),edge:A.arenaMax[2],rise:+rise.toFixed(3)});},
 });
+act3('shark-arena-wall-is-one-moulded-mesh-with-towers',{
+  about:'The arena barrier is one draw: a continuous moulded wall (no gaps) with four round corner towers that rise before the walls, and it stays hidden below the bed until it rises.',setup(){},
+  play(){const B=sharkFight({hurt:false}),W=B.arenaWalls,g=W.wallMesh.geometry,d=g.attributes.aDelay;let towers=0,wall=0;for(let i=0;i<d.count;i++)d.getX(i)===0?towers++:wall++;
+    const tri=g.attributes.position.count/3,own=[];W.group.traverse(o=>{if(o.isMesh)own.push(o);});
+    W.setRise(0);const hidden=!W.wallMesh.visible;W.setRise(.2);const u=W.wallMesh.material.uniforms.uRise.value;
+    return ok(towers>0&&wall>towers&&tri>3000&&tri<6000&&hidden&&u===.2&&B.def.skills.arrival.barrier===2.4,{towers,wall,tri,meshes:own.length});},
+});
 act3('shark-arrival-raises-the-barrier-then-floods-the-bed',{
-  about:'The carved stone walls rise first, then 3 cm water fills outward from the center of the bed, then the shark breaches out of it before attacks begin.',setup(){fresh({bubbles:false,lash:false,elites:false});},
+  about:'The carved stone wall rises over 2.4 s (corner towers first, then all four walls level), then 3 cm water fills outward from the center of the bed, then the shark breaches out of it before attacks begin.',setup(){fresh({bubbles:false,lash:false,elites:false});},
   play(){const {run}=G();run.startBossIntro();step(180,()=>run.phase==='boss'&&run.boss);const B=run.boss,fields=run.bossWalls.map(m=>m.userData.field),U=B.water.material.uniforms,A=B.arena;holdJelly();
     const cx=(A.arenaMin[0]+A.arenaMax[0])/2,cz=(A.arenaMin[2]+A.arenaMax[2])/2;
-    step(35);const barrier=fields.every(f=>f.scale.y>0&&f.scale.y<1)&&B.wallRise>0&&B.wallRise<1&&B.flooded===0&&B.rise===0;
-    step(80);const flooding=B.wallRise===1&&fields.every(f=>f.scale.y===1)&&B.flooded>0&&B.flooded<1&&B.rise===0;
-    step(95);const emerging=B.flooded===1&&B.rise>0&&B.rise<1&&B.phase==='rest';
+    step(35);const mat=B.arenaWalls.wallMesh.material.uniforms,barrier=fields.every(f=>f.scale.y>0&&f.scale.y<1)&&B.wallRise>0&&B.wallRise<1&&mat.uRise.value===B.wallRise&&B.flooded===0&&B.rise===0;
+    step(120);const flooding=B.wallRise===1&&fields.every(f=>f.scale.y===1)&&B.flooded>0&&B.flooded<1&&B.rise===0;
+    step(100);const emerging=B.flooded===1&&B.rise>0&&B.rise<1&&B.phase==='rest';
     step(120,()=>B.ready);const depth=U.uDepth.value,centered=Math.hypot(U.uSource.value.x-cx,U.uSource.value.y-cz)<1e-5;
     return ok(barrier&&flooding&&emerging&&B.ready&&centered&&Math.abs(depth-.03)<1e-6&&B.arenaWalls.wallMesh.visible,{barrier,flooding,emerging,ready:B.ready,centered,depth});},
 });
