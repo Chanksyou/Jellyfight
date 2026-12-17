@@ -189,6 +189,14 @@ act3('shark-arena-wall-is-one-moulded-mesh-with-towers',{
     W.setRise(0);const hidden=!W.wallMesh.visible;W.setRise(.2);const u=W.wallMesh.material.uniforms.uRise.value;
     return ok(towers>0&&wall>towers&&tri>3000&&tri<6000&&hidden&&u===.2&&B.def.skills.arrival.barrier===2.4,{towers,wall,tri,meshes:own.length});},
 });
+act3('shark-arena-wall-grinds-up-and-thuds-when-seated',{
+  about:'The rising wall plays a stone grind once when it starts, then a thud, a small shake and a ring of dust once when it seats.',setup(){fresh({bubbles:false,lash:false,elites:false});},
+  play(){const {run}=G();run.startBossIntro();step(180,()=>run.phase==='boss'&&run.boss);const B=run.boss;holdJelly();
+    const calls=[];for(const k of ['sharkWallRise','sharkWallSeat']){const f=sfx[k];sfx[k]=(...a)=>{calls.push(k);return f.apply(sfx,a);};}
+    let shook=0;const sh=juice.shake;juice.shake=k=>{shook++;return sh.call(juice,k);};
+    step(40);const early=[...calls];step(120);const seated=B.wallRise===1&&shook>0;step(60);juice.shake=sh;
+    return ok(early.join()==='sharkWallRise'&&calls.join()==='sharkWallRise,sharkWallSeat'&&seated,{early,calls,seated});},
+});
 act3('shark-arrival-raises-the-barrier-then-floods-the-bed',{
   about:'The carved stone wall rises over 2.4 s (corner towers first, then all four walls level), then 3 cm water fills outward from the center of the bed, then the shark breaches out of it before attacks begin.',setup(){fresh({bubbles:false,lash:false,elites:false});},
   play(){const {run}=G();run.startBossIntro();step(180,()=>run.phase==='boss'&&run.boss);const B=run.boss,fields=run.bossWalls.map(m=>m.userData.field),U=B.water.material.uniforms,A=B.arena;holdJelly();
