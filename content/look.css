@@ -126,6 +126,7 @@
   --shark-wall-belly: #c4c9cd;      /* the jaw wall's pale belly under its ragged edge, and bite scars */
   --shark-wall-gum: #6e2632;        /* the gum ridge along the wall top the teeth stand in */
   --shark-wall-tooth: #efe9dc;      /* serrated teeth along the jaw wall */
+  --shark-wall-tooth-stain: #b8a374; /* the yellowed roots of old teeth along the jaw wall */
   --shark-wall-fin: #2c343d;        /* dorsal fin tips at the arena corners */
   --shark-wall-gill: #1c1215;       /* gill slits cut along the jaw wall */
   --shark-wall-tooth-height: 0.055; /* m: front-row tooth height (back row is 62%) */
