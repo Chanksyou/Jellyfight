@@ -352,6 +352,7 @@ export function compileElites(nodes, file = 'content/elites.kdl') {
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
     if (n.props.angry !== undefined && typeof n.props.angry !== 'number') throw new Error(`${where}: "${id}" angry= must be a number`);
     if (n.props.step !== undefined && typeof n.props.step !== 'number') throw new Error(`${where}: "${id}" step= must be a number`);
+    if (n.props.sight !== undefined && typeof n.props.sight !== 'boolean') throw new Error(`${where}: "${id}" sight= must be #true or #false`);
     const skills = {};
     let night = null;
     for (const s of n.children) {
@@ -361,7 +362,7 @@ export function compileElites(nodes, file = 'content/elites.kdl') {
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, aggro: n.props.aggro, angry: n.props.angry ?? null, step: n.props.step ?? null, ...tipOf(n, where), skills };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, aggro: n.props.aggro, angry: n.props.angry ?? null, step: n.props.step ?? null, sight: n.props.sight ?? true, ...tipOf(n, where), skills };
   }
   if (!out.pace) throw new Error(`${file}: no pace block (recover= and tempo= for every elite)`);
   for (const k of ELITE_KINDS) if (!out[k]) throw new Error(`${file}: no elite called "${k}"`);
