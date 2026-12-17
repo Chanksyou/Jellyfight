@@ -129,8 +129,15 @@
   --shark-pool-boundary: #ff5a42;   /* crisp hostile coral rim around each feeding-frenzy pool */
   --shark-wall-height: 0.095;       /* m: height of the carved stone basin walls rising around the bed */
   --shark-wall-thick: 0.052;        /* m: thickness of the stone blocks framing the shark arena */
-  --shark-wall-stone: #2b3340;      /* moonlit dark slate base of the tide-pool stone walls */
-  --shark-wall-highlight: #526072;  /* chiseled bevel & coping edge highlight */
+  --shark-wall-skin: #56636f;       /* the jaw wall's grey shark back (and the fins' base) */
+  --shark-wall-belly: #c4c9cd;      /* the jaw wall's pale belly under its ragged edge, and bite scars */
+  --shark-wall-gum: #6e2632;        /* the gum ridge along the wall top the teeth stand in */
+  --shark-wall-tooth: #efe9dc;      /* serrated teeth along the jaw wall */
+  --shark-wall-tooth-stain: #b8a374; /* the yellowed roots of old teeth along the jaw wall */
+  --shark-wall-fin: #2c343d;        /* dorsal fin tips at the arena corners */
+  --shark-wall-gill: #1c1215;       /* gill slits cut along the jaw wall */
+  --shark-wall-tooth-height: 0.055; /* m: front-row tooth height (back row is 62%) */
+  --shark-wall-fin-height: 0.16;    /* m: how far each corner dorsal fin stands above the wall */
   --shark-wall-moss: #1d3a3a;       /* damp tide-pool lichen tint near the wet waterline */
   --shark-wall-rune: #6ec6d4;       /* moonlit wet waterline & central spring glow */
   --shark-motion-jiggle-k: 130;     /* plush squash-and-stretch spring stiffness (1/s^2) */

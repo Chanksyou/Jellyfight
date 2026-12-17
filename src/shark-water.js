@@ -3,8 +3,8 @@
 // Zero extra render passes or lights: CPU 2D damped wave solver -> RGBA DataTexture (height,
 // slopes, foam) feeding vertex displacement, wave-coupled caustics, and bedroom-lit reflections.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BAKED_LIGHT, GRID_GLSL } from './baked-light.js';
 import { IS_TOUCH } from './touch.js';
 
@@ -403,6 +403,14 @@ function stoneWallMaterial() {
       uWaterY: { value: 0 },
       uFill: { value: 0 },
       uCalm: { value: 0 },
+      uRise: { value: 0 },
+      uDrop: { value: 0.14 },
+      uFinDrop: { value: 0.23 },
+      uToothDrop: { value: 0.05 },
+      uH: { value: 0.095 },
+      uSkin: { value: new THREE.Color(LOOK.color('shark-wall-skin', '#56636f')) },
+      uBelly: { value: new THREE.Color(LOOK.color('shark-wall-belly', '#c4c9cd')) },
+      uGill: { value: new THREE.Color(LOOK.color('shark-wall-gill', '#1c1215')) },
       uMoss: { value: new THREE.Color(LOOK.color('shark-wall-moss', '#1d3a3a')) },
       uRune: { value: new THREE.Color(LOOK.color('shark-wall-rune', '#6ec6d4')) },
       uCenter: { value: new THREE.Vector2() },
@@ -414,8 +422,33 @@ function stoneWallMaterial() {
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
+      varying vec2 vCourse;
+      varying float vSunk;
+      varying float vKind;
+      attribute float aDelay;
+      attribute vec2 aCourse;
+      uniform float uRise, uDrop, uFinDrop, uToothDrop, uCalm;
       void main() {
-        vec4 w = modelMatrix * vec4(position, 1.0);
+        // fins surface first, then the jaw wall rises, then the teeth snap up in a wave round the ring
+        // (Reduce effects: everything slides up together, no snap)
+        float k = aDelay * (1.0 - uCalm);
+        vKind = aDelay < 0.5 ? 0.0 : aDelay < 1.5 ? 1.0 : 2.0;
+        float tw = clamp((uRise - 0.15 * (1.0 - uCalm)) / mix(1.0, 0.55, 1.0 - uCalm), 0.0, 1.0);
+        float ew = tw * tw * (3.0 - 2.0 * tw);
+        vec3 p = position;
+        if (vKind < 0.5) {
+          float tf = clamp(uRise / mix(1.0, 0.4, 1.0 - uCalm), 0.0, 1.0);
+          p.y -= (1.0 - tf * tf * (3.0 - 2.0 * tf)) * uFinDrop;
+        } else if (vKind < 1.5) {
+          p.y -= (1.0 - ew) * uDrop;
+        } else {
+          float tt = clamp((uRise - 0.7 - clamp(k - 2.0, 0.0, 1.0) * 0.12) / 0.18, 0.0, 1.0);
+          float s = tt - 1.0, snap = 1.0 + 2.70158 * s * s * s + 1.70158 * s * s;   // ease-out-back: a little overshoot
+          if (uCalm > 0.5) snap = ew;
+          p.y -= (1.0 - ew) * uDrop + (1.0 - snap) * uToothDrop;
+        }
+        vSunk = p.y; vCourse = aCourse;
+        vec4 w = modelMatrix * vec4(p, 1.0);
         vWorld = w.xyz;
         vNormal = normalize(mat3(modelMatrix) * normal);
         vColor = color;
@@ -432,8 +465,13 @@ function stoneWallMaterial() {
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
+      varying vec2 vCourse;
+      varying float vSunk;
+      varying float vKind;
+      uniform vec3 uSkin, uBelly, uGill;
+      uniform float uH;
 
-      // fine chiseled stone grain
+      // fine skin grain
       float grain(vec3 p) {
         float g = sin(p.x * 165.0 + p.z * 95.0) * cos(p.y * 210.0 - p.z * 140.0);
         g += 0.5 * sin(p.x * 340.0 - p.y * 290.0 + p.z * 260.0);
@@ -445,7 +483,33 @@ function stoneWallMaterial() {
         vec3 n = normalize(vNormal);
         vec3 view = normalize(cameraPosition - vWorld);
         float g = grain(vWorld);
-        vec3 base = vColor * (0.90 + 0.14 * g);
+        if (vSunk < -0.001) discard;   // still inside the bed
+        vec3 base = vColor * (0.92 + 0.1 * g);
+        float specBoost = 0.0;
+        if (vKind > 0.5 && vKind < 1.5 && vCourse.y >= 0.0 && vCourse.y < uH - 0.018) {
+          // shark skin: grey back over a pale belly with a ragged edge, fine denticles, gill slits, old bite scars
+          float x = vCourse.x, y = vCourse.y;
+          float edge = 0.036 + 0.007 * sin(x * 23.0) + 0.004 * sin(x * 61.0 + 1.3);
+          vec3 sk = mix(uBelly, uSkin, smoothstep(edge - 0.003, edge + 0.003, y));
+          float den = abs(fract(x * 520.0 + y * 260.0) - 0.5) + abs(fract(y * 520.0 - x * 260.0) - 0.5);
+          sk *= 0.95 + 0.07 * smoothstep(0.35, 0.65, den);
+          float gx = mod(x + 0.16, 0.48) - 0.1, yy = clamp((y - 0.03) / 0.042, 0.0, 1.0), inY = step(0.03, y) * step(y, 0.072);
+          float gill = 0.0, rim = 0.0;
+          for (int i = 0; i < 5; i++) {
+            float off = abs(gx - float(i) * 0.018 + 0.008 * sin(yy * 3.14159)), wd = 0.0017 * sin(yy * 3.14159) + 0.0003;
+            gill = max(gill, (1.0 - smoothstep(wd * 0.5, wd, off)) * inY);
+            rim = max(rim, (1.0 - smoothstep(wd, wd + 0.0014, off)) * inY);
+          }
+          sk = mix(sk, sk * 0.62, rim * (1.0 - gill));
+          sk = mix(sk, uGill, gill);
+          float cell = floor(x / 0.31), h = fract(sin(cell * 91.7) * 4375.85), lx = fract(x / 0.31);
+          float scar = 0.0;
+          for (int j = 0; j < 3; j++) scar = max(scar, 1.0 - smoothstep(0.0004, 0.0011, abs(y - 0.05 - (lx - 0.5) * 0.31 * 0.3 - float(j) * 0.006 - h * 0.012)));
+          sk = mix(sk, uBelly * 1.05, scar * step(0.62, h) * step(0.35, lx) * step(lx, 0.65) * 0.55);
+          base = sk * (0.94 + 0.08 * g);
+          base *= 0.72 + 0.28 * smoothstep(0.0, 0.03, y);   // darker where it meets the bed
+        }
+        if (vKind > 1.5) specBoost = 1.0;   // wet enamel
 
         // Strictly inward-facing wall check so wet sheen & waterline stay inside the basin
         float innerFace = smoothstep(-0.1, -0.55, dot(n.xz, normalize(vWorld.xz - uCenter + vec2(1e-4))));
@@ -458,13 +522,13 @@ function stoneWallMaterial() {
 
         // Real bedroom baked light + Act 3 west-window moonlight + chiseled rim highlight
         vec4 gL = gridLight(vWorld, n);
-        vec3 ambient = max(gL.rgb * 0.95, vec3(0.14, 0.18, 0.25));
+        vec3 ambient = max(gL.rgb * 0.95, mix(vec3(0.14, 0.18, 0.25), vec3(0.5, 0.5, 0.52), specBoost));
         vec3 moonDir = normalize(vec3(-0.85, 0.55, -0.15));
         vec3 moonCol = vec3(0.68, 0.84, 1.0);
         float NdotL = max(dot(n, moonDir), 0.0);
         float topRim = smoothstep(0.65, 0.98, n.y) * 0.22;
-        float specPow = mix(18.0, 72.0, wet);
-        float specGain = mix(0.08, 0.48, wet);
+        float specPow = mix(mix(18.0, 60.0, specBoost), 72.0, wet);
+        float specGain = mix(mix(0.08, 0.45, specBoost), 0.48, wet);
         float spec = pow(max(dot(reflect(-moonDir, n), view), 0.0), specPow) * specGain;
 
         // Live jelly glow on the stone blocks
@@ -489,91 +553,174 @@ function stoneWallMaterial() {
   return sharedStoneMat;
 }
 
-function paintGeo(geo, hex, topHex = null, botHex = null) {
-  const c = new THREE.Color(hex), ct = topHex ? new THREE.Color(topHex) : c, cb = botHex ? new THREE.Color(botHex) : c;
-  const pos = geo.attributes.position, nrm = geo.attributes.normal;
-  const arr = new Float32Array(pos.count * 3);
-  const tmp = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const ny = nrm ? nrm.getY(i) : 0;
-    tmp.copy(ny > 0.55 ? ct : ny < -0.55 ? cb : c);
-    arr[i * 3] = tmp.r; arr[i * 3 + 1] = tmp.g; arr[i * 3 + 2] = tmp.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  return geo.index ? geo.toNonIndexed() : geo;
-}
-
 export function buildSharkArena(arena, waterFloor) {
   const [x0, , z0] = arena.arenaMin, [x1, , z1] = arena.arenaMax;
   const cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
   const w = x1 - x0, l = z1 - z0;
-  const wallH = LOOK.num('shark-wall-height', 0.095);
-  const thick = LOOK.num('shark-wall-thick', 0.052);
-  const stoneHex = LOOK.color('shark-wall-stone', '#2b3340');
-  const hiHex = LOOK.color('shark-wall-highlight', '#526072');
-  const darkHex = '#1a2029';
+  const H = LOOK.num('shark-wall-height', 0.095);
+  const T = LOOK.num('shark-wall-thick', 0.052);
+  const skin = new THREE.Color(LOOK.color('shark-wall-skin', '#56636f'));
+  const gum = new THREE.Color(LOOK.color('shark-wall-gum', '#6e2632'));
+  const tooth = new THREE.Color(LOOK.color('shark-wall-tooth', '#efe9dc'));
+  const finTip = new THREE.Color(LOOK.color('shark-wall-fin', '#2c343d'));
+  const toothH = LOOK.num('shark-wall-tooth-height', 0.055), finH = LOOK.num('shark-wall-fin-height', 0.16);
+  const wallH = H;
 
-  const parts = [];
-  // Deterministic subtle stone block variation (carved ashlar look, no Math.random drift)
-  const hash = (i) => Math.sin(i * 127.1 + 311.7) * 0.5;
-
-  const addSide = (alongX, fixedCoord, start, end, sign) => {
-    const span = end - start;
-    const count = Math.max(8, Math.round(span / 0.145));
-    const step = span / count;
-    for (let i = 0; i < count; i++) {
-      const jitterH = hash(i + fixedCoord * 13) * 0.008;
-      const jitterT = hash(i * 3.1 + fixedCoord * 7) * 0.005;
-      const bh = wallH + jitterH;
-      const bt = thick + jitterT;
-      const mid = start + (i + 0.5) * step;
-      const blen = step * 0.96; // tiny mortar seam between carved stone blocks
-      const bx = alongX ? blen : bt;
-      const bz = alongX ? bt : blen;
-      const block = new THREE.BoxGeometry(bx, bh, bz);
-      const px = alongX ? mid : fixedCoord + sign * (thick * 0.42);
-      const pz = alongX ? fixedCoord + sign * (thick * 0.42) : mid;
-      block.translate(px - cx, bh * 0.5, pz - cz);
-      parts.push(paintGeo(block, stoneHex, hiHex, darkHex));
-
-      // Beveled stone coping cap slightly overhanging the top of each block
-      const capH = 0.015;
-      const cap = new THREE.BoxGeometry(bx + (alongX ? 0.002 : 0.009), capH, bz + (alongX ? 0.009 : 0.002));
-      cap.translate(px - cx, bh + capH * 0.35, pz - cz);
-      parts.push(paintGeo(cap, hiHex, hiHex, stoneHex));
+  // The arena is the shark's own jaw closing round the bed: a skin-covered wall (its pale belly, grey back
+  // and gill slits are drawn in the shader) under a gum ridge, rows of serrated teeth along the top, and a
+  // dorsal fin at each corner, all four swept the same way round, like sharks circling.
+  // Every part goes in one mesh (one draw); aDelay says when it rises: 0 fins, 1 jaw wall, 2..3 teeth.
+  // Wall profile [out, up, gum 0/1]
+  const prof = [
+    [-0.010, 0, 0], [-0.010, 0.012, 0], [-0.002, 0.020, 0], [0.003, H - 0.022, 0],
+    [-0.007, H - 0.017, 1], [-0.007, H - 0.005, 1], [-0.002, H, 1], [T + 0.002, H, 1],
+    [T + 0.007, H - 0.005, 1], [T + 0.007, H - 0.017, 1], [T - 0.003, H - 0.022, 0],
+    [T + 0.002, 0.020, 0], [T + 0.010, 0.012, 0], [T + 0.010, 0, 0],
+  ];
+  const P = [], N = [], C = [], D = [], UV = [];
+  const tri = (a, b, c, flip) => {
+    const n = new THREE.Vector3().subVectors(b.p, a.p).cross(new THREE.Vector3().subVectors(c.p, a.p)).normalize();
+    for (const v of flip ? [a, c, b] : [a, b, c]) { P.push(v.p.x, v.p.y, v.p.z); N.push(flip ? -n.x : n.x, flip ? -n.y : n.y, flip ? -n.z : n.z); C.push(v.c.r, v.c.g, v.c.b); D.push(v.d); UV.push(v.u, v.p.y); }
+  };
+  // a ready geometry (already placed) into the mesh: colour(y, i) per vertex, rise delay, course
+  const put = (geo, colour, delay) => {
+    const p = geo.attributes.position, n = geo.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const c = colour(i); P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(c.r, c.g, c.b); D.push(delay); UV.push(0, -1);
     }
   };
+  const up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4(), M = new THREE.Matrix4();
+  const ring = (x, z) => 2 + (Math.atan2(z, x) / (Math.PI * 2) + 0.5) * 0.999;   // teeth snap up in a wave round the ring
 
-  addSide(true, z0, x0, x1, -1); // foot of the bed (near wall)
-  addSide(true, z1, x0, x1, +1); // along front of the pillows (far wall)
-  addSide(false, x0, z0, z1, -1); // west wall (by bassinet)
-  addSide(false, x1, z0, z1, +1); // east wall
-
-  // 4 carved corner bollards anchoring the arena rectangle
-  const postW = thick * 1.48, postH = wallH + 0.026;
-  const corners = [
-    [x0 - thick * 0.35, z0 - thick * 0.35],
-    [x1 + thick * 0.35, z0 - thick * 0.35],
-    [x0 - thick * 0.35, z1 + thick * 0.35],
-    [x1 + thick * 0.35, z1 + thick * 0.35],
+  // a serrated triangular tooth in its own XY plane, base on y=0, blade thinning to the tip
+  const toothGeo = (bw, th) => {
+    // gently convex edges with fine serrations, like a great white's tooth
+    const s = new THREE.Shape(), n = 4, amp = bw * 0.026, half = (f) => (bw / 2) * Math.pow(1 - f, 0.75);
+    s.moveTo(-bw / 2, 0);
+    for (let i = 1; i <= n; i++) { const f = (i - 0.5) / n, g = i / n; s.lineTo(-half(f) - amp, th * f); s.lineTo(-half(g), th * g); }
+    for (let i = n - 1; i >= 0; i--) { const f = (i + 0.5) / n, g = i / n; s.lineTo(half(f) + amp, th * f); s.lineTo(half(g), th * g); }
+    const depth = bw * 0.22;
+    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 1 });
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, (p.getZ(i) - depth / 2) * (1 - 0.8 * Math.min(1, p.getY(i) / th)));
+    g.computeVertexNormals();
+    return g;
+  };
+  // ivory from the gum up; stain yellows a tooth from the root, broken ones show a darker snapped top
+  const stained = new THREE.Color(LOOK.color('shark-wall-tooth-stain', '#b8a374'));
+  const toothColour = (g, th, stain = 0, broken = false) => {
+    const p = g.attributes.position, c = new THREE.Color();
+    return (i) => {
+      const k = Math.min(1, p.getY(i) / th);
+      if (k < 0.18) return c.copy(gum).lerp(tooth, k / 0.18);
+      c.copy(tooth).lerp(stained, stain * (1 - k * 0.7)).multiplyScalar(0.9 + 0.12 * k);
+      return broken && k > 0.9 ? c.multiplyScalar(0.7) : c;
+    };
+  };
+  const rows = [
+    { th: toothH, bw: toothH * 0.8, gap: toothH * 0.86, out: 0.009, lean: 0.2, shift: 0 },
+    { th: toothH * 0.64, bw: toothH * 0.56, gap: toothH * 0.86, out: 0.03, lean: 0.1, shift: 0.5 },
   ];
-  for (const [px, pz] of corners) {
-    const post = new THREE.BoxGeometry(postW, postH, postW);
-    post.translate(px - cx, postH * 0.5, pz - cz);
-    parts.push(paintGeo(post, stoneHex, hiHex, darkHex));
-    const cap = new THREE.BoxGeometry(postW * 1.14, 0.018, postW * 1.14);
-    cap.translate(px - cx, postH + 0.006, pz - cz);
-    parts.push(paintGeo(cap, hiHex, hiHex, stoneHex));
-  }
+  const teeth = rows.map((r) => ({ ...r, geo: toothGeo(r.bw, r.th) }));
 
-  const mergedGeo = mergeGeometries(parts);
-  parts.forEach((g) => g.dispose());
+  const side = (alongX, fixed, start, end, sign) => {
+    const span = end - start, segs = Math.max(8, Math.round(span / 0.05));
+    const at = (i, j) => {
+      const u = i / segs, a = start + span * u, [o, y, k] = prof[j];
+      const q = fixed + sign * o;
+      return { p: new THREE.Vector3((alongX ? a : q) - cx, y, (alongX ? q : a) - cz), c: k ? gum : skin, d: 1, u: span * u };
+    };
+    const flip = alongX ? sign > 0 : sign < 0;
+    for (let i = 0; i < segs; i++) for (let j = 0; j < prof.length - 1; j++) {
+      const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+      tri(a, b, c, flip); tri(a, c, d, flip);
+    }
+    // teeth along the gum, tips leaning into the arena
+    const inward = new THREE.Vector3(alongX ? 0 : -sign, 0, alongX ? -sign : 0);
+    let along = new THREE.Vector3(alongX ? 1 : 0, 0, alongX ? 0 : 1);
+    if (new THREE.Vector3().crossVectors(along, up).dot(inward) < 0) along.negate();
+    basis.makeBasis(along, up, inward);
+    // every tooth its own: a slow wave of bigger and smaller stretches along each wall, a fang now and
+    // then, lean, twist and roll jitter, chipped and snapped teeth, stains, gaps where one is missing
+    let seed = Math.round((fixed * 977 + start * 131) * 1000) >>> 0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const wave = rnd() * 6.3, nextFang = () => 4 + Math.floor(rnd() * 6);
+    for (const r of teeth) {
+      const from = start + 0.07, to = end - 0.07, count = Math.floor((to - from) / r.gap), pad = (to - from - count * r.gap) / 2;
+      let fang = r.shift ? Infinity : nextFang();
+      for (let i = 0; i <= count - (r.shift ? 1 : 0); i++) {
+        const isFang = --fang <= 0;
+        if (isFang) fang = nextFang();
+        if (!isFang && rnd() < (r.shift ? 0.18 : 0.08)) continue;   // a missing tooth
+        const a = from + pad + (i + r.shift + (rnd() - 0.5) * 0.35) * r.gap, q = fixed + sign * (r.out + (rnd() - 0.5) * 0.008);
+        const tx = (alongX ? a : q) - cx, tz = (alongX ? q : a) - cz;
+        const stretch = 0.85 + 0.3 * Math.sin(a * 7.3 + wave) * Math.sin(a * 2.1 + wave * 1.7);
+        let size = stretch * (0.85 + rnd() * 0.45), tall = 0.85 + rnd() * 0.35, lean = r.lean + (rnd() - 0.5) * 0.3;
+        if (isFang) { size = 1.25 + rnd() * 0.3; tall = 1.35 + rnd() * 0.3; lean = r.lean + 0.12; }
+        const broken = !isFang && rnd() < 0.12;
+        if (broken) tall *= 0.35 + rnd() * 0.25;   // snapped off short
+        const g = r.geo.clone().scale(size, size * tall, 1)
+          .rotateZ((rnd() - 0.5) * 0.35).rotateY((rnd() - 0.5) * 0.6).rotateX(lean);
+        g.applyMatrix4(M.copy(basis).setPosition(tx, H - 0.006 - rnd() * 0.006, tz));
+        const stain = rnd() < 0.25 ? 0.25 + rnd() * 0.4 : rnd() * 0.12;
+        put(g, toothColour(r.geo, r.th, stain, broken), ring(tx, tz));
+        g.dispose();
+      }
+    }
+  };
+  side(true, z0, x0, x1, -1); // foot of the bed (near wall)
+  side(true, z1, x0, x1, +1); // along front of the pillows (far wall)
+  side(false, x0, z0, z1, -1); // west wall (by bassinet)
+  side(false, x1, z0, z1, +1); // east wall
+  teeth.forEach((r) => r.geo.dispose());
+
+  // at each corner a skin hump the walls run into, and a dorsal fin standing out of it
+  const towerR = T * 1.02, towerH = H + 0.004;
+  const lathe = new THREE.LatheGeometry([
+    [towerR + 0.008, 0], [towerR + 0.008, 0.014], [towerR, 0.022], [towerR - 0.002, towerH - 0.02],
+    [towerR + 0.004, towerH - 0.012], [towerR * 0.75, towerH], [0.0001, towerH + 0.008],
+  ].map(([r, y]) => new THREE.Vector2(r, y)), 14).toNonIndexed();
+  const fs = new THREE.Shape(), fb = towerR * 0.85;   // the fin's stem stays inside the hump
+  fs.moveTo(-fb, 0); fs.lineTo(-fb, H);
+  fs.quadraticCurveTo(-fb * 0.3, H + finH * 0.8, fb * 1.5, H + finH);          // leading edge sweeps back to the tip
+  fs.quadraticCurveTo(fb * 0.55, H + finH * 0.42, fb * 0.95, H + finH * 0.12); // concave trailing edge
+  fs.lineTo(fb * 0.8, H + finH * 0.08); fs.lineTo(fb, H);                       // an old bite notch
+  fs.lineTo(fb, 0);
+  const finDepth = 0.012;
+  let finGeo = new THREE.ExtrudeGeometry(fs, { depth: finDepth, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 10 });
+  finGeo.deleteAttribute('uv'); finGeo.deleteAttribute('normal');
+  finGeo = mergeVertices(finGeo);
+  { const p = finGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getZ(i) - finDepth / 2) * (1 - 0.6 * Math.min(1, Math.max(0, p.getY(i) - H) / finH))); }
+  finGeo.computeVertexNormals();
+  finGeo = finGeo.toNonIndexed();
+  for (const [tx, tz] of [[x0 - T * 0.5, z0 - T * 0.5], [x1 + T * 0.5, z0 - T * 0.5], [x0 - T * 0.5, z1 + T * 0.5], [x1 + T * 0.5, z1 + T * 0.5]]) {
+    const lx = tx - cx, lz = tz - cz;
+    const lp = lathe.attributes.position, ln = lathe.attributes.normal;
+    for (let i = 0; i < lp.count; i++) {
+      const y = lp.getY(i), c = y > towerH - 0.01 ? gum : skin;
+      P.push(lp.getX(i) + lx, y, lp.getZ(i) + lz); N.push(ln.getX(i), ln.getY(i), ln.getZ(i)); C.push(c.r, c.g, c.b); D.push(1);
+      UV.push(Math.atan2(lp.getZ(i), lp.getX(i)) * towerR + 7.3, y);
+    }
+    // all four swim the same way round the arena
+    const swim = new THREE.Vector3(-lz, 0, lx).normalize().negate(), across = new THREE.Vector3().crossVectors(swim, up);
+    const g = finGeo.clone().applyMatrix4(M.makeBasis(swim, up, across).setPosition(lx, 0, lz));
+    const p = finGeo.attributes.position, c = new THREE.Color();
+    put(g, (i) => c.copy(skin).lerp(finTip, Math.min(1, Math.max(0, p.getY(i) - H) / finH)), 0);
+    g.dispose();
+  }
+  lathe.dispose(); finGeo.dispose();
+  const mergedGeo = new THREE.BufferGeometry();
+  mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  mergedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  mergedGeo.setAttribute('aDelay', new THREE.Float32BufferAttribute(D, 1));
+  mergedGeo.setAttribute('aCourse', new THREE.Float32BufferAttribute(UV, 2));
   const wallMat = stoneWallMaterial();
   wallMat.uniforms.uCenter.value.set(cx, cz);
   wallMat.uniforms.uExtent.value.set(w * 0.5, l * 0.5);
 
   const wallMesh = new THREE.Mesh(mergedGeo, wallMat);
-  wallMesh.name = 'Shark stone arena walls';
+  wallMesh.name = 'Shark jaw arena walls';
   wallMesh.userData.noCollide = true;
   wallMesh.userData.noCameraFade = true;
 
@@ -594,16 +741,18 @@ export function buildSharkArena(arena, waterFloor) {
   group.position.set(cx, waterFloor, cz);
   group.add(wallMesh, springRing);
 
-  const hiddenY = -(wallH + 0.032);
-  wallMesh.position.y = hiddenY;
+  wallMat.uniforms.uDrop.value = wallH + 0.05;
+  wallMat.uniforms.uFinDrop.value = H + finH + 0.02;
+  wallMat.uniforms.uToothDrop.value = toothH * 1.15;
+  wallMat.uniforms.uH.value = H;
+  wallMesh.position.y = -0.002;
+  wallMesh.frustumCulled = false;
 
   return {
     group, wallMesh, springRing, wallH,
     setRise(k) {
       const t = clamp(k, 0, 1);
-      // smooth ease-out with heavy stone settle
-      const eased = 1 - Math.pow(1 - t, 3);
-      wallMesh.position.y = THREE.MathUtils.lerp(hiddenY, -0.008, eased);
+      wallMat.uniforms.uRise.value = t;
       wallMesh.visible = t > 0.001;
     },
     update(time, waterY, fill, calm) {
