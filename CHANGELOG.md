@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1083 gives Act 3's plush Shark a menacing face: bigger embroidered eyes over a red felt ring, thick felt teeth in two lengths, a red felt mouth with a tongue, and a sewn-on patch and a sutured scar. Looks only: hitbox, attacks and timings are unchanged.
+
 v1082 makes Act 3's Shark look like a real sewn plush: a painted fabric skin with a stitched belly panel, seams and a fleece pile, stuffed lumps and puckers, fat pillow fins with a stitched edge, a bluer colour and a soft rim light so it no longer turns into a dark shape in the bedroom. The fin that circles above the quilt and the half-Health illusion wear the same cloth; Low graphics leaves out the fleece. Looks only: hitbox, attacks and timings are unchanged.
 
 v1081 lets the act 1 Controller attack a jelly on or behind the props on its media console (the cake stand, the plant pot, the decor): they no longer hide you from it.
