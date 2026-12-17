@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { portraitCard, sendPicture } from './share-card.js';
 import { shareUrl } from './source.js';
 import { sfx } from './sfx.js';
-import { starters, signatures, atlas, atlasRows, palettes } from './wardrobe.js';
+import { starters, signatures, atlas, atlasRows, palettes, wearHat } from './wardrobe.js';
 
 const gestures = {
   chill:'Drifts gently', curious:'Leans in to investigate', sleepy:'Nods off',
@@ -227,7 +227,8 @@ export class Creator {
     const tile = (k,v,label) => {
       const cost = price(k,v), need = requirement(k,v), open = unlocked(k,v,F,B.bought);
       const extra = open ? '' : need ? icon('star')+icon('lock') : icon('pearl')+' '+cost;
-      return `<button class="ui-chip ${open?'':'locked'}" data-k="${k}" data-v="${v}" aria-pressed="${L[k]===v}" aria-label="${esc(label+(open?'':need?', locked':', '+cost+' Pearls'))}">${art(k,v)}<span>${esc(label)}</span>${extra ? '<small>'+extra+'</small>':''}</button>`;
+      const kind = need ? 'award' : cost ? 'shop' : 'free';
+      return `<button class="ui-chip ${open?'':'locked'}" data-kind="${kind}" data-k="${k}" data-v="${v}" aria-pressed="${L[k]===v}" aria-label="${esc(label+(open?'':need?', locked':', '+cost+' Pearls'))}">${art(k,v)}<span>${esc(label)}</span>${extra ? '<small>'+extra+'</small>':''}</button>`;
     };
     const section = (k,list=OPTIONS[k]) => `<section><h3>${parts[k]}${button('shuffle','Mix','data-key="'+k+'"')}${button('lock',this.locks.has(k)?'Pinned':'Pin','data-key="'+k+'" aria-pressed="'+this.locks.has(k)+'"')}</h3>
       <div class="chips">${list.map(([v,n])=>tile(k,v,n)).join('')}</div></section>`;
@@ -289,7 +290,7 @@ export class Creator {
     this.hint.textContent = 'Trying it on · '+says;
     if (k==='body' && this.body.querySelector('.blurb')) this.body.querySelector('.blurb').textContent = SPECIES[v].blurb;
     this.frame(k);
-    this.onPreview({...this.look,[k]:v},true);
+    this.onPreview(this.wear(this.look,k,v),true);
     count('cosmetic_preview',k+':'+v);
   }
   click(e) {
@@ -352,7 +353,7 @@ export class Creator {
     if (act==='buy' || act==='gift') {
       const [part,id]=item ? item.split(':') : this.trying;
       if (!(item ? claim(item) : buy(part,id))) { this.hint.textContent='Could not save this choice'; return; }
-      sfx.purchase(); this.push({...L,[part]:id},part);
+      sfx.purchase(); this.push(this.wear(L,part,id),part);
       this.hint.textContent='Unlocked · '+OPTIONS[part].find(x=>x[0]===id)[1];
       this.hint.animate?.([{opacity:0.3},{opacity:1}],{duration:300});
       count(item?'first_gift':'cosmetic_purchase',part+':'+id); return;
@@ -404,8 +405,9 @@ export class Creator {
     }
     if (!k) return;
     if (!unlocked(k,v)) return this.tryOn(b,k,v);
-    this.push({...L,[k]:v},k);
+    this.push(this.wear(L,k,v),k);
   }
+  wear(look,k,v) { return k === 'top' ? wearHat(look,v) : {...look,[k]:v}; }
 }
 
 const CSS = `
@@ -463,6 +465,11 @@ const CSS = `
 #creator .slots button {justify-content:center}
 #creator .portrait {display:block;width:min(100%,86px);aspect-ratio:1;background:url("./assets/ui/wardrobe.webp") 0 0 / 1200% ${atlasRows*100}%;border-radius:11px}
 #creator .starters .portrait {width:100%}
+#creator .chips [data-kind=shop] {border-color:var(--ui-frame-shop);box-shadow:inset 0 0 0 1px var(--ui-frame-shop-glow),0 0 8px var(--ui-frame-shop-glow)}
+#creator .chips [data-kind=award] {border-color:var(--ui-frame-award);box-shadow:inset 0 0 0 1px var(--ui-frame-award-glow),0 0 10px var(--ui-frame-award-glow);background-image:linear-gradient(115deg,transparent 40%,var(--ui-frame-award-sheen) 50%,transparent 60%);background-size:260% 100%;background-position:120% 0;animation:cr-sheen var(--ui-frame-sheen-time) linear infinite}
+@keyframes cr-sheen {to {background-position:-60% 0}}
+body.calm #creator .chips [data-kind=award] {animation:none}
+@media (prefers-reduced-motion:reduce) {#creator .chips [data-kind=award] {animation:none}}
 #creator .jump {display:flex;gap:4px;overflow:auto;padding-top:4px}
 #creator .jump button {flex:1;color:var(--ui-mint);background:none;border:0;padding:0 3px;white-space:nowrap}
 #creator footer .ui-btn--primary {font:600 var(--ui-size-body)/1.1 var(--ui-font-display);color:var(--ui-gold-ink)}

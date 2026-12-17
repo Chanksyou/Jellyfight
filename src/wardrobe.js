@@ -32,11 +32,25 @@ export const signatures = [
   ...DEFAULT_LOOK, name, body, color, accent, eyeColor, finish, pattern, eyes, mouth, top, topColor: accent, mood,
 }));
 
+// The picture sheet's tile size in px (tools/wardrobe.mjs draws it, 96 px shown at twice the sharpness)
+export const TILE = 192;
+// The colour each hat starts in when picked (the Hat color row still overrides it); a hat not listed keeps the current one
+export const HAT_COLORS = {
+  antennae:'#8ee07a', partyhat:'#4fb3ff', bow:'#ff6fb5', horns:'#f4efe6', tophat:'#2a2a33', beanie:'#ff5a4e', witch:'#6b6bff',
+  cowboy:'#c48a4a', halo:'#ffd23a', flower:'#ff6fb5', propeller:'#ff5a4e', catears:'#b77bff', unicorn:'#f4efe6',
+  bottlecap:'#ff5a4e', paperboat:'#f4efe6', stickynote:'#ffd23a', showercap:'#4fb3ff', starfish:'#ffa23a', sock:'#ff6fb5', lampshade:'#f4efe6',
+};
+// `look` wearing hat `id`: in its own colour, unless the player picked a colour of their own
+export const wearHat = (look, id) => {
+  const mine = look.topColor.toLowerCase(), was = HAT_COLORS[look.top] || DEFAULT_LOOK.topColor;
+  return { ...look, top: id, topColor: HAT_COLORS[id] && (mine === was.toLowerCase() || mine === DEFAULT_LOOK.topColor.toLowerCase()) ? HAT_COLORS[id] : look.topColor };
+};
+
 export const atlas = [
   ...signatures.map((look,i) => ['signature',String(i),look]),
   ...starters.map((look,i) => ['starter',String(i),look]),
   ...Object.entries(OPTIONS).flatMap(([k,list]) => list.map(([id]) => [k,id,{
-    ...DEFAULT_LOOK, color:'#267598', accent:'#ffaf70', topColor:'#ffba52',
+    ...DEFAULT_LOOK, color:'#267598', accent:'#ffaf70', topColor: k === 'top' ? HAT_COLORS[id] || '#ffba52' : '#ffba52',
     eyes: k === 'pattern' ? 'round' : 'big', [k]:id,
   }])),
 ];
