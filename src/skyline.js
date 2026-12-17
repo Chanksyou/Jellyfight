@@ -33,12 +33,14 @@ function panorama(radius, above, below) {
       : angle > 304 ? (first + span - angle) * 0.04 / (first + span - 304)
       : 0.04 + (304 - angle) * 0.92 / 150;
     const v = uv.getY(i);
-    // Keep the photographed horizon at 37.5% from the top. Confine the
-    // stretch for steep views through the lower panes to the last street row.
-    const reach = v === 0 ? 0.86 : 1;
-    const height = v === 0 ? -below : v === 0.25 ? -below * 0.73 : v === 0.5 ? 0 : v === 0.75 ? above * 0.52 : above;
-    position.setXYZ(i, position.getX(i) * reach, height, position.getZ(i) * reach);
-    uv.setXY(i, u, v === 0.25 ? 0.155 : v === 0.5 ? 0.625 : v === 0.75 ? 0.98 : v);
+    // Bring the street edge under both windows (+X, +Z from the city). A
+    // concentric cylinder leaves a circular hole when looking steeply down.
+    // Shift and taper together so the towers stay straight below the horizon.
+    const depth = v === 0 ? 1 : v === 0.25 ? 0.73 : 0;
+    const reach = 1 - 0.45 * depth, shift = radius * 0.5 * depth;
+    const height = depth ? -below * depth : v === 0.5 ? 0 : v === 0.75 ? above * 0.52 : above;
+    position.setXYZ(i, position.getX(i) * reach + shift, height, position.getZ(i) * reach + shift);
+    uv.setXY(i, u, v <= 0.5 ? 0.625 * (1 - depth) : v === 0.75 ? 0.98 : v);
   }
   for (let i = 0; i < index.count; i += 3) {
     const back = index.getX(i + 1);
@@ -100,8 +102,8 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
         return tint * fade * (exp(-d * 2.5) + 0.16 * exp(-d * 0.26));
       }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
-      #include <map_fragment>
-      vec3 night = diffuseColor.rgb;
+      // Favour the finer mip on small screens without disabling filtering.
+      vec3 night = texture2D(map, vMapUv, -0.45).rgb;
       vec2 p = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(1024.0, 300.0);
       if (ambientOn > 0.5 && cityDaylight < 1.0) {
         if (p.y > 165.0 && ((p.x > 170.0 && p.x < 250.0) || (p.x > 539.0 && p.x < 690.0))) {
@@ -121,7 +123,7 @@ export function addSkyline(scene, centre, { night, day }, { haze = 0 } = {}) {  
       }
       diffuseColor.rgb = night;
       if (cityDaylight > 0.0 || (citySkyMix > 0.0 && citySunUp < 1.0)) {
-        vec3 day = texture2D(cityDay, vMapUv).rgb;
+        vec3 day = texture2D(cityDay, vMapUv, -0.45).rgb;
         diffuseColor.rgb = mix(night, day, cityDaylight);
         // Keep the photographed clouds and silhouette. The sunrise crosses open sky only.
         float high = clamp((vMapUv.y - 0.625) / 0.375, 0.0, 1.0);

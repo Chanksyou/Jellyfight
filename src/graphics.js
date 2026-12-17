@@ -89,7 +89,10 @@ export class HalfResDofPass extends Pass {
           vec3 col = finite(texture2D(tDiffuse, vUv).rgb);
           float d = texture2D(tDepth, vUv).x;
           float fz = depthMode == 1.0 ? focus / max(exp2(d * logFar) - 1.0, 1e-4) : d * cocA + cocB;
-          float coc = (1.0 - fz) * strength;
+          // Beyond the apartment the panorama already has photographic depth.
+          // fz is focus / distance for all three depth modes. Keep the original
+          // full-resolution sample there instead of blurring it a second time.
+          float coc = fz < focus / 32.0 ? 0.0 : (1.0 - fz) * strength;
           coc = clamp(coc < 0.0 ? coc * nearBlur : coc, -1.0, 1.0);   // (in front of the jelly: the play gym's toys, a chair's arm stay nearly sharp)
           gl_FragColor = vec4(col * max(abs(coc), 0.01), coc);
         }`,
