@@ -173,6 +173,9 @@ function patch(shader) {
       vec3 worldN = mat3(modelMatrix) * aoNormal;
       vDentShade = ambientDentCrease(vAoPos, worldN);
       vAoNormal = ambientDentNormal(vAoPos, worldN);
+      #ifdef STANDARD
+        vDentShade -= ambientSheen(vAoPos, vAoNormal, cameraPosition);
+      #endif
       vec3 ambOff = ambientOffset(vAoPos, worldN);   // a plant's sway, a glass's shiver (ambient.js); zero at rest
       if (ambOff != vec3(0.0)) { mvPosition.xyz += mat3(viewMatrix) * ambOff; gl_Position = projectionMatrix * mvPosition; vAoPos += ambOff; }
       vLightUv = lightUv;`);
@@ -238,7 +241,7 @@ function patch(shader) {
           reflectedLight.indirectSpecular *= mix(1.0, smoothstep(0.0, 0.35, lbLum), iblBaked);
         }
         if (lb.w < 1.5) reflectedLight.directDiffuse += lbKeep;   // (the shell's bake has its own shadows)
-        if (vDentShade > 0.0) {
+        if (vDentShade != 0.0) {
           float ds = 1.0 - vDentShade;
           reflectedLight.directDiffuse *= ds;
           reflectedLight.indirectDiffuse *= ds;

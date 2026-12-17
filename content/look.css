@@ -1591,6 +1591,11 @@
   --ambient-hinge-settle: 0.35;  /* s: how fast the shiver dies away */
   --ambient-hinge-drift: 0.004;  /* m: how far an ajar door's free edge drifts in the jelly's full wake */
   --ambient-hinge-reach: 1.2;    /* m: how far from the leaf a hit still shivers it */
+  --ambient-fibre: 0.36;       /* extra grazing light on woven fabric */
+  --ambient-velvet: 0.68;      /* longer pile catches more at the edge */
+  --ambient-leaf-light: 0.72;  /* transmission through the window-facing canopy */
+  --ambient-brush: 0.012;      /* m: how far a leaf gives as the bell brushes it */
+  --ambient-key-travel: 0.0028; /* m: visual only, below the height of the keycap */
   --ambient-dent: 0.02;          /* m: how deep the jelly's hardest landing presses a sofa, chair or bed (drawn only: nothing solid moves) */
   --ambient-dent-from: 0.04;     /* m: the smallest fall that dents */
   --ambient-dent-settle: 0.22;   /* s: decay time of the plush spring rebound */
@@ -1627,6 +1632,7 @@
   --status-size: 3;              /* a light's size in screen px at 1 m (smaller with distance, kept between --status-min and 9 px) */
   --status-min: 2.5;             /* px: the smallest a light gets */
   --smoke-colour: #d9d9dc;       /* neutral grey-white, drawn with normal blending, never additive */
+  --mist-cycle-depth: 0.36;   /* bedroom humidifier's change around its steady output */
   --smoke-opacity: 0.2;          /* how thick a thread is where it is thickest */
   --smoke-spread: 2.4;           /* how far it fans out as it rises (a vent's air is 1.6) */
   --smoke-wisps: 2;              /* long curls a source sends up... */
