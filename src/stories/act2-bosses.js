@@ -426,7 +426,7 @@ act2('clog-snare', {
   },
 });
 act2('clog-roll', {
-  about: 'Roll: it spins up while its lane lights up on the floor, then rolls down it at you: 4.',
+  about: 'Roll: it spins up while its lane lights up on the floor, then rolls down it at you: 8.',
   setup() {},
   play() {
     const B = clogFight(), log = record('damage_taken');
@@ -434,7 +434,7 @@ act2('clog-roll', {
     let lane = false, rolled = false;
     step(60 * 3, () => { if (B.state === 'roll' && B.lines[0].visible) lane = true; if (B.locked) rolled = true; return log.some((d) => d.source === 'boss'); });
     const hit = log.find((d) => d.source === 'boss');
-    return ok(lane && rolled && hit?.amount === 4, { lane, rolled, hit: hit?.amount });
+    return ok(lane && rolled && hit?.amount === 8, { lane, rolled, hit: hit?.amount });
   },
 });
 // the jelly floating in the acid beside duck i (`out`: m further from the middle than the duck), or
@@ -668,7 +668,7 @@ act2('clog-lash-jumped-clear', {
   },
 });
 act2('clog-roll-lane-is-as-tall-as-it-is', {
-  about: "The roll's Warning is its floor strip with a lane volume as tall as the hairball (20 cm) over it, filling together. A jelly in the air inside the lane (feet 15 cm up) is still hit (4); one 20 cm beside it on the floor isn't.",
+  about: "The roll's Warning is its floor strip with a lane volume as tall as the hairball (20 cm) over it, filling together. A jelly in the air inside the lane (feet 15 cm up) is still hit (8); one 20 cm beside it on the floor isn't.",
   setup() {},
   play() {
     const B = clogFight(), hits = bossHits(), out = {};
@@ -685,7 +685,7 @@ act2('clog-roll-lane-is-as-tall-as-it-is', {
       out[side ? 'beside' : 'jumping'] = { hits: hits.slice(h0).map((h) => h.amount), rolled: +B.position.distanceTo(from).toFixed(2) };
     }
     const W = out.warning;
-    return ok(W.floors === 1 && W.volumes === 1 && Math.abs(W.tall - 0.2) < 0.005 && W.filling && out.jumping.hits[0] === 4 && out.beside.hits.length === 0 && out.beside.rolled > 0.45, out);
+    return ok(W.floors === 1 && W.volumes === 1 && Math.abs(W.tall - 0.2) < 0.005 && W.filling && out.jumping.hits[0] === 8 && out.beside.hits.length === 0 && out.beside.rolled > 0.45, out);
   },
 });
 act2('clog-snare-is-a-floor-blast', {
@@ -807,7 +807,7 @@ act2('clog-pinball', {
   },
 });
 act2('clog-pinball-dodged', {
-  about: 'Pinball dodged: a jelly that steps 30 cm aside after each landing spot locks is never hit by the slams; the ring wave then hits one standing on the floor (2) but not one in the air over it (feet 5 cm up, over a 2.5 cm wall).',
+  about: 'Pinball dodged: a jelly that steps 30 cm aside after each landing spot locks is never hit by the slams; the ring wave then hits one standing on the floor (4) but not one in the air over it (feet 5 cm up, over a 2.5 cm wall).',
   setup() {},
   play() {
     const B = clogFight(), hits = bossHits(), S = B.def.skills.pinball, out = {};
@@ -824,7 +824,7 @@ act2('clog-pinball-dodged', {
       out[up ? 'jumping' : 'standing'] = { slamHits, waveHits: hits.slice(h0 + slamHits).map((h) => h.amount) };
       out.landed = false;
     }
-    return ok(out.standing.slamHits === 0 && out.jumping.slamHits === 0 && out.standing.waveHits[0] === 2 && out.jumping.waveHits.length === 0, out);
+    return ok(out.standing.slamHits === 0 && out.jumping.slamHits === 0 && out.standing.waveHits[0] === 4 && out.jumping.waveHits.length === 0, out);
   },
 });
 act2('clog-comb', {
@@ -889,7 +889,7 @@ act2('feel-clog-roll', {
     step(60 * 3, () => { if (B.locked && i0 < 0) i0 = spy.impacts.length; return hits.length > 0; });
     step(10);
     const out = { hit: hits[0]?.amount, released: i0 > 0, slam: spy.impacts.length > i0, ...seen(spy) };
-    return ok(out.hit === 4 && out.released && out.slam && out.splats >= 3 && ['hit', 'impact-big'].every((k) => out.feels.includes(k)) && ['clogRoll', 'clogSlam'].every((k) => out.sounds.includes(k)), out);
+    return ok(out.hit === 8 && out.released && out.slam && out.splats >= 3 && ['hit', 'impact-big'].every((k) => out.feels.includes(k)) && ['clogRoll', 'clogSlam'].every((k) => out.sounds.includes(k)), out);
   },
 });
 act2('feel-clog-spray', {
