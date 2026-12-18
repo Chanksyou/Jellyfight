@@ -71,6 +71,8 @@ export async function openGame({ url, browser }, { act, seed, newPlayer = false,
   // a fresh browser is a brand-new player to the game (first-run.js); pages play as a returning one
   // unless a test asks for a first run
   if (!newPlayer) await page.addInitScript(() => { try { localStorage.setItem('jellyrun.played', '1'); } catch {} });
+  // the start split (experiments.js splitSoon) would put half the test pages on ?soon=1 by chance: keep them on the game as shipped
+  await page.addInitScript(() => { try { localStorage.setItem('jellyrun.soon-split', '0'); } catch {} });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|KHR_parallel/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));

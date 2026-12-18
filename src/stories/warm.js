@@ -8,7 +8,7 @@ import { TYPES } from '../enemies.js';
 import { ENEMY_WORDS } from '../words.js';
 import { BOSSES } from '../run.js';
 import * as THREE from 'three';
-import { readExperiments } from '../experiments.js';
+import { readExperiments, splitSoon, SPLIT_KEY, EXPERIMENTS } from '../experiments.js';
 import { G, act2, act3, act4, fresh, near, night4, ok, spawn, step, story, stub } from './kit.js';
 
 // Every kind the act can send, found again from where each comes from: its night's waves, its wasp
@@ -72,7 +72,7 @@ function unbuilt(tag) {
   return new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), mat);
 }
 story('warm/soon-builds-the-rest-while-the-game-stands-still', {
-  about: 'With ?soon=1 (experiments.js) Play works once what the title shows is built; the rest (warm-later.js) is built and drawn once while the game stands still (title, menus, pause), a run\'s first moving frame waits for it under "Getting ready…", then the run moves and that thing appearing in play builds no shader program; a build that never finishes holds the run at most --soon-hold-max. Off unless the page asks for it.',
+  about: 'With ?soon=1 (experiments.js) Play works once what the title shows is built; the rest (warm-later.js) is built and drawn once while the game stands still (title, menus, pause), a run\'s first moving frame waits for it under "Getting ready…", then the run moves and that thing appearing in play builds no shader program; a build that never finishes holds the run at most --soon-hold-max. Off unless the page asks for it or the start split chose it.',
   setup() { fresh({ elites: false }); },
   play() {
     const { GAME, APT, run, hud, player } = G(), scene = APT.scene, later = GAME.later, R = APT.renderer, over = document.getElementById('g-over');
@@ -112,5 +112,21 @@ story('warm/soon-builds-the-rest-while-the-game-stands-still', {
     later.stop();
     return ok(stuckHeld && letGo && offByDefault && calmBuilt === 1 && calmDrawn && calmStill && calmFrames < 300 && stoodStill && waitNote && heldFrames < 300 && moved && noteGone && builtInPlay === 0,
       { stuckHeld, letGo, offByDefault, calmBuilt, calmDrawn, calmStill, calmFrames, stoodStill, waitNote, heldFrames, moved, noteGone, builtInPlay });
+  },
+});
+
+story('warm/start-split-keeps-each-browser-on-one-side', {
+  setup() {},
+  about: 'The start split (experiments.js splitSoon): a page that didn\'t choose ?soon gets it on or off by a coin, kept per browser, so the same browser stays on one side (and the visit row\'s load.soon says which); ?soon=0 or ?soon=1 in the link wins and saves nothing; story, bench and arena pages never split; storage that throws leaves the game as shipped. Test pages are kept off it (tests/lib.mjs).',
+  play() {
+    const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; };
+    const a = mem(), heads = splitSoon(readExperiments(''), '', a, () => 0.2), again = splitSoon(readExperiments(''), '', a, () => 0.9);
+    const b = mem(), tails = splitSoon(readExperiments(''), '', b, () => 0.9);
+    const kept = heads.soon === 1 && again.soon === 1 && a.m.get(SPLIT_KEY) === '1' && tails.soon === 0 && b.m.get(SPLIT_KEY) === '0';
+    const c = mem(), asked = splitSoon(readExperiments('?soon=0'), '?soon=0', c, () => 0.2).soon === 0 && splitSoon(readExperiments('?soon=1'), '?soon=1', c, () => 0.9).soon === 1 && !c.m.size;
+    const d = mem(), exempt = ['?story=x', '?stories', '?bench', '?arena=act4'].every((q) => splitSoon(readExperiments(q), q, d, () => 0.2).soon === null) && !d.m.size;
+    const blocked = splitSoon(readExperiments(''), '', { getItem() { throw new Error('blocked'); } }, () => 0.2).soon === null;
+    const testsOff = EXPERIMENTS.soon !== 1;   // this page: tests/lib.mjs keeps every test page on the shipped side
+    return ok(kept && asked && exempt && blocked && testsOff, { kept, asked, exempt, blocked, testsOff, soon: EXPERIMENTS.soon });
   },
 });
