@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { portraitCard, sendPicture } from './share-card.js';
 import { shareUrl } from './source.js';
 import { sfx } from './sfx.js';
+import { LOOK } from './look.js';
 import { starters, signatures, atlas, atlasRows, palettes, wearHat } from './wardrobe.js';
 
 const gestures = {
@@ -25,6 +26,9 @@ function write(k,v) {
   try { localStorage.setItem(k,v); return true; } catch { return false; }
 }
 const slot = i => 'jellyrun.outfit.' + i;
+// pieces bought or claimed since the wardrobe was last opened: their tiles keep a New mark until it next opens
+const FRESH = 'jellyrun.freshLooks';
+const freshList = () => { try { const a = JSON.parse(read(FRESH)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } };
 function outfit(i) {
   try { const a = JSON.parse(read(slot(i))); if (a && typeof a === 'object') return normalizeLook(a); } catch {}
 }
@@ -112,6 +116,7 @@ export class Creator {
     this.named = this.look.name !== 'Jelly'; this.lastInput = null; this.replace = null; this.filter = 'All'; this.focus = 'body';
     this.opener = document.activeElement;
     this.thumbs = new Map();
+    this.fresh = new Set(freshList()); write(FRESH,'[]');
     const credit = starterCredit();
     this.panel.hidden = false;
     this.render(); this.body.scrollTop = 0;
@@ -228,7 +233,8 @@ export class Creator {
       const cost = price(k,v), need = requirement(k,v), open = unlocked(k,v,F,B.bought);
       const extra = open ? '' : need ? icon('star')+icon('lock') : icon('pearl')+' '+cost;
       const kind = need ? 'award' : cost ? 'shop' : 'free';
-      return `<button class="ui-chip ${open?'':'locked'}" data-kind="${kind}" data-k="${k}" data-v="${v}" aria-pressed="${L[k]===v}" aria-label="${esc(label+(open?'':need?', locked':', '+cost+' Pearls'))}">${art(k,v)}<span>${esc(label)}</span>${extra ? '<small>'+extra+'</small>':''}</button>`;
+      const fresh = this.fresh?.has(k+':'+v);
+      return `<button class="ui-chip ${open?'':'locked'}" data-kind="${kind}" data-k="${k}" data-v="${v}" aria-pressed="${L[k]===v}" aria-label="${esc(label+(fresh?', new':'')+(open?'':need?', locked':', '+cost+' Pearls'))}">${art(k,v)}<span>${esc(label)}</span>${extra ? '<small>'+extra+'</small>':''}${fresh ? '<i class="new" aria-hidden="true">New</i>':''}</button>`;
     };
     const section = (k,list=OPTIONS[k]) => `<section><h3>${parts[k]}${button('shuffle','Mix','data-key="'+k+'"')}${button('lock',this.locks.has(k)?'Pinned':'Pin','data-key="'+k+'" aria-pressed="'+this.locks.has(k)+'"')}</h3>
       <div class="chips">${list.map(([v,n])=>tile(k,v,n)).join('')}</div></section>`;
@@ -353,7 +359,10 @@ export class Creator {
     if (act==='buy' || act==='gift') {
       const [part,id]=item ? item.split(':') : this.trying;
       if (!(item ? claim(item) : buy(part,id))) { this.hint.textContent='Could not save this choice'; return; }
-      sfx.purchase(); this.push(this.wear(L,part,id),part);
+      const from = b.getBoundingClientRect();
+      sfx.purchase(); this.fresh.add(part+':'+id); write(FRESH,JSON.stringify([...new Set([...freshList(),part+':'+id])]));
+      this.push(this.wear(L,part,id),part);
+      this.onBought?.(part,id); this.burst(from);
       this.hint.textContent='Unlocked · '+OPTIONS[part].find(x=>x[0]===id)[1];
       this.hint.animate?.([{opacity:0.3},{opacity:1}],{duration:300});
       count(item?'first_gift':'cosmetic_purchase',part+':'+id); return;
@@ -406,6 +415,18 @@ export class Creator {
     if (!k) return;
     if (!unlocked(k,v)) return this.tryOn(b,k,v);
     this.push(this.wear(L,k,v),k);
+  }
+  // Pearls burst from where the price was (transform and opacity only; none under Reduce effects)
+  burst(from) {
+    if (document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const n = LOOK.num('creator-buy-pearls', 10), x = from.left + from.width / 2, y = from.top + from.height / 2;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i'); p.className = 'cr-pearl'; p.style.left = x + 'px'; p.style.top = y + 'px';
+      this.el.appendChild(p);
+      const a = -Math.PI / 2 + (i / n - 0.5) * 2.4, d = 50 + 40 * ((i * 7) % 5) / 4;
+      p.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1)`, opacity: 1, offset: 0.6 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d + 24}px)) scale(.6)`, opacity: 0 }],
+        { duration: LOOK.num('creator-buy-burst-ms', 700), easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove();
+    }
   }
   wear(look,k,v) { return k === 'top' ? wearHat(look,v) : {...look,[k]:v}; }
 }
@@ -465,6 +486,8 @@ const CSS = `
 #creator .slots button {justify-content:center}
 #creator .portrait {display:block;width:min(100%,86px);aspect-ratio:1;background:url("./assets/ui/wardrobe.webp") 0 0 / 1200% ${atlasRows*100}%;border-radius:11px}
 #creator .starters .portrait {width:100%}
+#creator .chips .new {position:absolute;top:4px;left:4px;font:700 10px/1 var(--ui-font-text);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--ui-gold-ink);background:var(--ui-gold);border-radius:20px;padding:3px 6px}
+.cr-pearl {position:fixed;z-index:40;width:10px;height:10px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff,var(--ui-frame-shop) 45%,#7aa6c4)}
 #creator .chips [data-kind=shop] {border-color:var(--ui-frame-shop);box-shadow:inset 0 0 0 1px var(--ui-frame-shop-glow),0 0 8px var(--ui-frame-shop-glow)}
 #creator .chips [data-kind=award] {border-color:var(--ui-frame-award);box-shadow:inset 0 0 0 1px var(--ui-frame-award-glow),0 0 10px var(--ui-frame-award-glow);overflow:hidden}
 #creator .chips [data-kind=award]::before {content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(115deg,transparent,var(--ui-frame-award-sheen),transparent);transform:translateX(-120%);animation:cr-sheen var(--ui-frame-sheen-time) linear infinite;pointer-events:none}

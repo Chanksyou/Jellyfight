@@ -456,3 +456,40 @@ story('look/hats-come-alive-and-hold-still-when-calm', {
     return ok(Object.values(info).every((k) => k.moves && !k.calm), info);
   },
 });
+
+story('look/buying-is-a-moment', {
+  about: 'Buying a piece puts it on with a burst of Pearls from its price, and its tile keeps a New mark until the wardrobe is next opened.',
+  setup() {},
+  async play() {
+    const { FEATS_KEY, PEARLS_KEY } = await import('../cosmetics.js');
+    const keys = [FEATS_KEY, PEARLS_KEY, 'jellyrun.freshLooks', 'jellyrun.look.v2'], was = keys.map((k) => localStorage.getItem(k));
+    const over = document.querySelector('#g-over'), hidden = over.hidden, panel = document.querySelector('#creator');
+    const open = () => { over.hidden = false; over.querySelector('[data-act=creator]').click(); panel.querySelector('[data-tab="Hats"]').click(); };
+    const tile = () => panel.querySelector('.chips [data-k=top][data-v=bottlecap]');
+    const info = {};
+    const calm = document.body.classList.contains('calm');
+    document.body.classList.remove('calm');
+    try {
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ runs: 1 }));
+      localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 500, bought: ['gift:none'] }));
+      localStorage.removeItem('jellyrun.freshLooks');
+      open();
+      tile().click();
+      panel.querySelector('[data-act=buy]').click();
+      info.worn = window.player.avatar.look.top === 'bottlecap';
+      info.burst = document.querySelectorAll('.cr-pearl').length > 0;
+      info.markNow = !!tile()?.querySelector('.new');
+      // (Cancel, not Done: the jelly goes back to the look it had, so no later story draws the bought hat)
+      panel.querySelector('[data-act=cancel]').click();
+      open(); info.markNext = !!tile()?.querySelector('.new');
+      panel.querySelector('[data-act=cancel]').click();
+      open(); info.goneAfter = !tile()?.querySelector('.new');
+      return ok(Object.values(info).every(Boolean), info);
+    } finally {
+      panel.querySelector('[data-act=cancel]')?.click();
+      if (calm) document.body.classList.add('calm');
+      over.hidden = hidden;
+      keys.forEach((k, i) => was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]));
+    }
+  },
+});

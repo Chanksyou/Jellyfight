@@ -36,7 +36,11 @@
   --ui-frame-award: #ffd46c;         /* a golden award: gold foil rim and a slow sheen */
   --ui-frame-award-glow: #ffd46c40;
   --ui-frame-award-sheen: #ffe9a24d;
+  --ui-award-foil: #fff3cc99;   /* the foil glint sweeping a golden award's picture as it is revealed */
   --ui-frame-sheen-time: 4.5s;
+  --creator-buy-spin: 0.7;          /* s: the happy turn the jelly does when a piece is bought */
+  --creator-buy-pearls: 10;         /* Pearls that burst from the price */
+  --creator-buy-burst-ms: 700;
   --ui-glass-spec: #ffffff78;
   --ui-glass-rim: #c4f6ff66;
   --ui-glass-caustic: #56f0ff24;
@@ -648,8 +652,8 @@
   --mirage-opacity: 0.38;
   --mirage-glow: 1.1;
   /* Main menu: presentation only. Distances are multiples of the jelly's height. */
-  --creator-camera-distance: 0.22;
-  --creator-camera-distance-narrow: 0.42;
+  --creator-camera-distance: 0.16;
+  --creator-camera-distance-narrow: 0.32;
   --creator-face: 0.55;
   --creator-detail: 0.78;
   --creator-rear: 2.8;

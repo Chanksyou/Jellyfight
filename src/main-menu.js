@@ -139,6 +139,7 @@ export class MainMenu {
     this.rotation = new THREE.Quaternion();
     this.basePosition = new THREE.Vector3();
     this.baseRotation = new THREE.Euler();
+    this.happy = 0;                            // seconds left of the happy turn after a purchase (main.js onBought)
     this.baseScale = new THREE.Vector3();
     this.target = new THREE.Vector3();
     this.duration = LOOK.num('menu-launch-time', 0.28);
@@ -357,10 +358,19 @@ export class MainMenu {
         const calm = this.calm();
         this.pose(root, h, this.previewTime, calm);
       }
+      if (this.happy > 0) {
+        // a piece was just bought: one eased turn round
+        const root = this.player.avatar.root, T = LOOK.num('creator-buy-spin', 0.7);
+        if (this.root !== root) this.rememberPose(root);
+        this.happy = this.calm() ? 0 : Math.max(0, this.happy - dt);
+        const u = 1 - this.happy / T;
+        root.rotation.y = this.baseRotation.y + Math.PI * 2 * u * u * (3 - 2 * u);
+      }
       if (this.previewRoom) this.water?.hide();
       else this.water?.update(dt, this.player.avatar.root, this.calm(), true);
       return;
     }
+    this.happy = 0;   // the wardrobe closed: a turn cut short doesn't replay next time
     if (this.launching) {
       this.elapsed += dt;
       const u = this.calm() ? 1 : Math.min(1, this.elapsed / this.duration);
