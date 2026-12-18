@@ -25,7 +25,11 @@ export const STAGE1 = {
   clock: [0, 120],                    // in-game minutes after midnight: 12:00 AM -> 2:00 AM
   music: 'drift',                     // the song while you explore (music.js SONGS): "Puddle Drift"
   track: 'act1',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
-  power: 0.8,                         // act 1 is 20% easier: every hit you take here (bugs, Elites, the Vacuum, bleeds) does 80% (run.js)
+  // act 1 is 20% easier: every bug, Elite and the Vacuum has 80% of its Health, and every hit you take does 80% damage (run.js)
+  toughness: 0.8,                     // the regular bugs' Health (run.js spawnWaves)
+  eliteHp: 0.8,                       // the Elites' Health (elites.js hpScale)
+  bossHp: 0.8,                        // the Vacuum's Health (run.js boss setup)
+  power: 0.8,                         // every hit you take here, bugs, Elites, the Vacuum and bleeds, does 80% (run.js)
 
   // Dendi asleep on the cat scratcher all night (cat.js addDendi; he gets up only to finish the boss)
   cat: { at: [3.775, 0.058, 4.498], yaw: Math.PI / 2 - 0.12 },
