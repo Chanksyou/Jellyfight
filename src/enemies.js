@@ -1594,12 +1594,21 @@ export class Enemies {
     for (let i = n; i < this.leapMarks.length; i++) this.leapMarks[i].visible = false;
   }
 
-  // a web ball or pin that reached the player this frame
-  shotHits(pc, radius) {
+  // the first web ball or pin in flight within radius of pc, used up (an impact where it lands), or null.
+  // A pin stuck in the scenery and a swatted Shot (the jelly's now) hit nothing. No allocation.
+  takeShot(pc, radius) {
     for (const s of this.shots) {
-      if (s.done || s.stuckT > 0 || s.back !== null || s.m.position.distanceTo(pc) >= radius + 0.005) continue;   // (a swatted Shot is the jelly's now)
+      if (s.done || s.stuckT > 0 || s.back !== null || s.m.position.distanceTo(pc) >= radius + 0.005) continue;
       s.done = true;
       this.fx.impact(s.m.position, s.c, 0.02, 10);
+      return s;
+    }
+    return null;
+  }
+
+  // every web ball or pin that reached the player this frame (a Jelly Mould's jellies take theirs: turrets.js shots)
+  shotHits(pc, radius) {
+    for (let s; (s = this.takeShot(pc, radius)); ) {
       bus.emit('damage_taken', { targetId: PLAYER, amount: s.dmg ?? 1, source: s.source, from: s.from, unit: s.unit, at: s.m.position });
       if (s.slow) {                                                      // webbed: stuck for a moment
         bus.emit('status_applied', { targetId: PLAYER, status: 'slow', duration: s.slow });

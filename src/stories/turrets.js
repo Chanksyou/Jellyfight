@@ -1,4 +1,5 @@
 // Stories: Jelly Mould (the turret word, src/turrets.js).
+import { PLAYER } from '../events.js';
 import { G, dmgBy, give, holdJelly, near, ok, record, roachAt, setupFight, spawn, spy, step, story, stub } from './kit.js';
 import { elementParams } from '../words.js';
 
@@ -45,6 +46,30 @@ story('treasures/turret-takes-the-bugs-hits', {
     step(60 * 2);
     const comes = roach.pos.distanceTo(run.player.position) < before;
     return ok(swatted >= 4 && popped && !hurtBefore && comes, { swatted, popped, hurt: hurtBefore, comes, mantis: mantis.state });
+  },
+});
+
+story('treasures/turret-takes-bug-shots', {
+  about: 'turret: an Ant going for the little jelly throws its pushpin at it, and a pin that reaches it is used up there and takes the pin\'s damage (x the act\'s power) off its Health, never yours. Once it has popped, the Ant\'s pins hit you as before.',
+  setup: () => setup(),
+  play() {
+    const { run } = G(); quiet();
+    const E = run.enemies, power = run.stage.power || 1, log = record('damage_taken'), hurts = spy(run.turrets, 'hurt');
+    const T = place(0, -0.35, { ...EF, health: 30, time: 60 });
+    spawn('ants', near(0.05, -0.6), { hp: 9999 });
+    let pin = null, usedUp = false;   // the pin in flight the frame before the hit: done on the hit's frame, not stuck in the scenery
+    step(60 * 10, () => {
+      if (T.health < 30) { usedUp = !!pin && pin.done && !(pin.stuckT > 0); return true; }
+      pin = E.shots.find((s) => s.roll && !s.done && !(s.stuckT > 0)) || null;
+    });
+    const shot = hurts.filter((a) => a.length === 2), took = 30 - T.health;   // (a touch passes the toucher's id too)
+    const notYou = !log.some((d) => d.source === 'pin');
+    run.turrets.end(T, true);
+    run.iFrames = 0;
+    step(60 * 10, () => log.some((d) => d.source === 'pin'));
+    const you = log.find((d) => d.source === 'pin');
+    return ok(shot.length === 1 && Math.abs(shot[0][1] - 2 * power) < 1e-6 && Math.abs(took - 2 * power) < 1e-6 && usedUp && notYou && you?.targetId === PLAYER && you.amount === 2,
+      { shotHits: shot.map((a) => a[1]), took, power, usedUp, notYou, you: you?.amount });
   },
 });
 

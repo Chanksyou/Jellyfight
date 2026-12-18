@@ -1,7 +1,8 @@
 // Jelly Mould (the turret word): little jellies set down on the floor that fire the jelly type's own attack
 // (bubbles.js turretShot: its starting numbers, none of the run's Treasures) at the jelly's Fire rate and
 // Range. Each has its own Health: ordinary bugs nearer one than the jelly go for it (enemies.update decoys),
-// their hits land on it (run.js hands them over while enemies.striking) and so do their touches.
+// their hits land on it (run.js hands them over while enemies.striking), and so do their touches and
+// Shots (enemies.takeShot: a pin or web ball reaching it is used up there).
 // One draw for all of them: an instanced bell, legs, eyes and a floor puddle in one shader (no light, rule 7).
 // The Summoner Jelly's Attack upgrades raise them through the run's effects (words.js): turret-element (the
 // Element each fires, taken in turn, tinting its bell in that Element's --type- colour), turret-up (sooner,
@@ -181,6 +182,13 @@ export class Turrets {
     if (popped) this.on('popped', T);
   }
 
+  // a bug's Shot (an Ant's pin, a House spider's web ball) reaching it: used up, its damage off this jelly's
+  // Health (x the act's power, as a hit redirected in run.js). A web's slow does nothing to it.
+  shots(T) {
+    const E = this.run.enemies, power = this.run.stage.power || 1;
+    for (let s; T.health > 0 && (s = E.takeShot(T.center, this.R)); ) this.hurt(T, (s.dmg ?? 1) * power);
+  }
+
   // ordinary bugs touching it hurt it, as they would the jelly (run.js contactDamage)
   touches(T) {
     const E = this.run.enemies, power = this.run.stage.power || 1;
@@ -221,6 +229,7 @@ export class Turrets {
       T.flash = Math.max(0, T.flash - dt * 8); T.kick = Math.max(0, T.kick - dt * 5);
       if (T.t <= 0) { this.end(T, false); continue; }
       this.touches(T);
+      if (T.health > 0) this.shots(T);
       if (T.health <= 0) continue;
       this.contact(T, dt);
       if (!this.list.includes(T)) continue;
