@@ -42,6 +42,7 @@ story('movement/hit-pushes-the-jelly-back', {
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('roach', near(0.15, 0), { still: true, hp: 9999 }); },
   play() {
     const { run, player, enemies } = G(), e = enemies.list[0], P = player.position;
+    run.stage.power = 1;   // exact damage numbers below: act 1 takes 80% damage (stage1.js power), so pin it here
     stub(juice, 'calm', false);
     const hitBy = (amount, extra = {}, before, after) => {
       tp(3.2, 0.05, 3.0, 0); step(20); run.iFrames = 0; run.health = 99; juice.trauma = 0;

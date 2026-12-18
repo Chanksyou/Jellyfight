@@ -997,6 +997,7 @@ story('words/leap', {
   play() {
     const { run, enemies } = G(), e = enemies.list[0], y0 = e.pos.y;
     run.iFrames = 0;
+    run.stage.power = 1;   // leap damage 5 exactly: act 1 takes 80% damage (stage1.js power), so pin it here
     const m0 = run.health, seen = new Set();
     let top = 0, mark = null;
     step(60 * 8, () => {
