@@ -187,6 +187,7 @@ export const SWATCHES = ['#ff6fb5', '#ff5a4e', '#ffa23a', '#ffd23a', '#8ee07a', 
 // [opacity, roughness, metalness, tint, glow, tint share, glow in the bell's own colour?, canal glow]
 // (the glow is otherwise in the second colour; the tint share is how far the shell's colour moves to
 // `tint`; the canal glow scales the inner bell's glowing canals that show through)
+const GOLD_GLOW = '#a86c00';   // the warm glow inside polished gold (Gilded's shell, arms and tentacles)
 const FINISH = {
   glass: [0.12, 0.02, 0.25, '#d4ffff', 0.08, 0.68],
   pearl: [0.42, 0.3, 0.4, '#fff2fa', 0.3, 0.12],             // soft satin with a light sheen
@@ -321,7 +322,11 @@ function makeMaterials(look) {
   return {
     body: body(look.color),
     accent: body(look.accent),
-    top: std(look.topColor, { roughness: 0.35, metalness: look.top === 'crown' ? 0.8 : 0 }),
+    top: hatSurface(look) || std(look.topColor, { roughness: 0.35, metalness: look.top === 'crown' ? 0.8 : 0 }),
+    // a hat band: satin with a sheen across it (the Top hat), or stitched leather (the Cowboy hat)
+    band: (look.top === 'tophat' || look.top === 'cowboy') && new THREE.MeshStandardMaterial({ map: look.top === 'tophat' ? satinBand() : stitchedBand(), roughness: look.top === 'tophat' ? 0.25 : 0.7 }),
+    // the open Golden book's pages, ruled with lines of writing
+    pages: look.top === 'goldbook' && new THREE.MeshStandardMaterial({ map: ruledPages(), roughness: 0.8, side: THREE.DoubleSide, emissive: new THREE.Color('#fff4d0'), emissiveIntensity: 0.2 }),
     white: std('#ffffff', { roughness: 0.15 }),
     eyeWhite: std('#ffffff', { roughness: 0.2, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.35 }),   // reads white in a warm room
     iris: std(look.eyeColor, { roughness: 0.2, emissive: new THREE.Color(look.eyeColor), emissiveIntensity: 0.15 }),
@@ -395,6 +400,75 @@ function dimples() {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#6a6a6a';
     for (let y = 6; y < h * 0.8; y += 7) for (let x = (y / 7) % 2 ? 3.5 : 0; x < w; x += 7) { g.beginPath(); g.arc(x, h - y, 2.2, 0, 7); g.fill(); }
+  });
+}
+// A hat's own surface, in the hat colour (each draws a grey canvas the colour multiplies, so the Hat
+// color row still works): felt, knit ribs, woven straw, foil stripes. Only the worn hat's is made
+function hatSurface(look) {
+  const make = { tophat: [felt, 0.95, 0], witch: [felt, 0.95, 0], beanie: [knit, 0.9, 0], cowboy: [straw, 0.8, 0], partyhat: [foil, 0.28, 0.55] }[look.top];
+  if (!make) return null;
+  const [draw, roughness, metalness] = make;
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(look.topColor).convertSRGBToLinear(), map: draw(), roughness, metalness });
+}
+function felt() {
+  return canvasTexture(128, 128, (g, w, h) => {
+    const rnd = rng(7);
+    g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, w, h);
+    g.lineWidth = 1; g.lineCap = 'round';
+    for (let k = 0; k < 900; k++) {
+      const x = rnd() * w, y = rnd() * h, a = rnd() * Math.PI, l = 2 + rnd() * 4, v = 180 + rnd() * 75 | 0;
+      g.strokeStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+  });
+}
+function knit() {
+  return canvasTexture(256, 64, (g, w, h) => {
+    g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, h);
+    // columns of V stitches, a dark groove between each rib
+    for (let x = 0; x < w; x += 8) for (let y = 0; y < h; y += 6) {
+      g.fillStyle = '#f2f2f2';
+      g.beginPath(); g.moveTo(x + 0.5, y); g.lineTo(x + 4, y + 5); g.lineTo(x + 4, y + 2.5); g.lineTo(x + 1.5, y - 1); g.fill();
+      g.beginPath(); g.moveTo(x + 7.5, y); g.lineTo(x + 4, y + 5); g.lineTo(x + 4, y + 2.5); g.lineTo(x + 6.5, y - 1); g.fill();
+    }
+  });
+}
+function straw() {
+  return canvasTexture(256, 128, (g, w, h) => {
+    g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, w, h);
+    // a basket weave: strands over and under in a checker, each shaded round
+    for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
+      const across = ((x + y) / 8) % 2 === 0, grad = across ? g.createLinearGradient(0, y, 0, y + 8) : g.createLinearGradient(x, 0, x + 8, 0);
+      grad.addColorStop(0, '#bdbdbd'); grad.addColorStop(0.5, '#ffffff'); grad.addColorStop(1, '#a8a8a8');
+      g.fillStyle = grad; g.fillRect(x + 0.5, y + 0.5, 7, 7);
+    }
+  });
+}
+function foil() {
+  return canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9c9c9c';
+    for (let k = -h; k < w; k += 32) { g.beginPath(); g.moveTo(k, h); g.lineTo(k + 14, h); g.lineTo(k + 14 + h, 0); g.lineTo(k + h, 0); g.fill(); }   // diagonal stripes
+  });
+}
+function satinBand() {
+  return canvasTexture(16, 64, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#141218'); grad.addColorStop(0.45, '#4a4656'); grad.addColorStop(0.55, '#4a4656'); grad.addColorStop(1, '#141218');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  });
+}
+function stitchedBand() {
+  return canvasTexture(256, 32, (g, w, h) => {
+    g.fillStyle = '#2a1a12'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e8d6b4';
+    for (let x = 2; x < w; x += 10) { g.fillRect(x, 5, 5, 2); g.fillRect(x, h - 7, 5, 2); }   // stitches along both edges
+  });
+}
+function ruledPages() {
+  return canvasTexture(64, 64, (g, w, h) => {
+    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9a8a70';
+    for (let y = 10; y < h - 6; y += 6) g.fillRect(8, y, w - 16 - ((y * 7) % 13), 1.5);   // lines of writing
   });
 }
 function stickyNote(hex) {
@@ -643,7 +717,7 @@ export function buildCharacter(look, heightMeters) {
   // outer bell: clear and glossy, a tint of the body color
   // (gilded: an earned finish, cosmetics.js: a thin shell of polished gold the glow shows through)
   const outer = gilded
-    ? new THREE.MeshPhysicalMaterial({ color: M.award.color.clone(), metalness: 1, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, emissive: new THREE.Color('#a86c00'), emissiveIntensity: 0.9 })
+    ? new THREE.MeshPhysicalMaterial({ color: M.award.color.clone(), metalness: 1, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, emissive: new THREE.Color(GOLD_GLOW), emissiveIntensity: 0.9 })
     : new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: sp.outer, depthWrite: false, emissive: base, emissiveIntensity: 0.25 * glow });
   // Same shader and geometry on every tier. Only existing material values change.
   const finish = FINISH[look.finish];
@@ -701,8 +775,8 @@ export function buildCharacter(look, heightMeters) {
   }
   // oral arms twisting down from the middle
   // (gilded: the arms and tentacles are polished gold too, so it never reads as a yellow bell)
-  const gold = M.award.color, goldGlow = new THREE.Color('#a86c00');
-  const armMat = new THREE.MeshStandardMaterial({ color: gilded ? gold : acc, emissive: gilded ? goldGlow : acc, emissiveIntensity: LOOK.num('jelly-arm-glow', 0.55) * glow, roughness: gilded ? 0.22 : 0.4, metalness: gilded ? 0.9 : 0, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.9 });
+  const gold = { color: M.award.color, emissive: new THREE.Color(GOLD_GLOW), roughness: 0.22, metalness: 0.9 };
+  const armMat = new THREE.MeshStandardMaterial({ color: acc, emissive: acc, roughness: 0.4, ...(gilded && gold), emissiveIntensity: LOOK.num('jelly-arm-glow', 0.55) * glow, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.9 });
   // the arms' style (look.arms) stretches the species' own arms: longer, narrower, coiled, or ending in a puff
   const AS = ARM_STYLES[look.arms] || ARM_STYLES.frilly;
   const A = { ...sp.arms, len: sp.arms.len * AS.len, width: sp.arms.width * AS.width, frill: sp.arms.frill * AS.frill, twist: sp.arms.twist * AS.twist };
@@ -775,7 +849,7 @@ export function buildCharacter(look, heightMeters) {
   rig = new TentacleRig(lean, {
     count: T.count, radius: (box ? edge(Math.PI / 4) * 0.92 : R * rim0 * 0.92 * (sp.sides ? Math.cos(Math.PI / sp.sides) : 1)), y: BELL_Y, length: T.length, thickness: T.thickness, flare: T.flare, floorRoot: root,
     angles: corners && corners.map((a) => Math.PI / 2 - a),   // rig angles: x = sin, z = cos
-    material: gilded ? new THREE.MeshStandardMaterial({ color: gold, emissive: goldGlow, emissiveIntensity: LOOK.num('jelly-tentacle-glow', 0.75) * glow, roughness: 0.22, metalness: 0.9 }) : lit(base, LOOK.num('jelly-tentacle-glow', 0.75)),
+    material: gilded ? new THREE.MeshStandardMaterial({ ...gold, emissiveIntensity: LOOK.num('jelly-tentacle-glow', 0.75) * glow }) : lit(base, LOOK.num('jelly-tentacle-glow', 0.75)),
     tipMaterial: lit(trimCol, LOOK.num('jelly-tip-glow', 0.9)), tipSize: LOOK.num('jelly-tip-size', 0.8),
     style: look.tentacles,
   });
@@ -1230,6 +1304,7 @@ export function buildCharacter(look, heightMeters) {
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         mesh(new THREE.ConeGeometry(0.03, 0.08, 8), M.top, top, Math.sin(a) * 0.155, 0.1, Math.cos(a) * 0.155);
+        mesh(new THREE.SphereGeometry(i ? 0.012 : 0.022, 10, 8), M.ruby, top, Math.sin(a) * 0.163, 0.025, Math.cos(a) * 0.163);   // a gem under each point, a big one at the front
       }
       break;
     }
@@ -1251,7 +1326,7 @@ export function buildCharacter(look, heightMeters) {
       top.add(hat);
       mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.016, 28), M.top, hat, 0, 0.008, 0);
       mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.22, 24), M.top, hat, 0, 0.12, 0);
-      mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.035, 24), M.black, hat, 0, 0.035, 0);
+      mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.035, 24), M.band, hat, 0, 0.035, 0);
       break;
     }
     case 'beanie': {
@@ -1283,7 +1358,8 @@ export function buildCharacter(look, heightMeters) {
       hat.add(bend);
       mesh(new THREE.ConeGeometry(0.06, 0.17, 16).translate(0, 0.085, 0), M.top, bend);
       mesh(new THREE.CylinderGeometry(0.117, 0.117, 0.03, 20), M.black, hat, 0, 0.025, 0);
-      mesh(new THREE.BoxGeometry(0.04, 0.035, 0.01), M.gold, hat, 0, 0.025, 0.117);
+      for (const [w, h, x, y] of [[0.044, 0.008, 0, 0.0395], [0.044, 0.008, 0, 0.0105], [0.008, 0.037, -0.018, 0.025], [0.008, 0.037, 0.018, 0.025]]) mesh(new THREE.BoxGeometry(w, h, 0.01), M.gold, hat, x, y, 0.119);   // a square buckle
+      mesh(new THREE.BoxGeometry(0.004, 0.026, 0.012), M.gold, hat, -0.004, 0.025, 0.12);   // its prong
       break;
     }
     case 'cowboy': {
@@ -1298,7 +1374,7 @@ export function buildCharacter(look, heightMeters) {
       const crown = mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.2, 20), M.top, hat, 0, 0.1, 0);
       crown.scale.z = 0.8;
       mesh(new THREE.BoxGeometry(0.03, 0.02, 0.16), M.lid, hat, 0, 0.2, 0);   // the pinch on top
-      mesh(new THREE.CylinderGeometry(0.102, 0.102, 0.025, 20), M.black, hat, 0, 0.022, 0).scale.z = 0.85;
+      mesh(new THREE.CylinderGeometry(0.102, 0.102, 0.025, 20), M.band, hat, 0, 0.022, 0).scale.z = 0.85;
       break;
     }
     case 'halo': {
@@ -1704,24 +1780,24 @@ export function buildCharacter(look, heightMeters) {
       break;
     }
     case 'goldbook': {
-      // for a full Treasure book: an open golden book floating over the bell, turning slowly, a ruby ribbon
+      // for a full Treasure book: an open golden book resting on the bell, tipped to the front so its
+      // ruled pages show, a ruby ribbon hanging from the spine
       const b = new THREE.Group();
-      b.position.y = Math.max(0.12, seat(0.02) + 0.13);
-      b.scale.setScalar(1.6);
+      b.position.set(0, seat(0.12) + 0.006, 0.01);
+      b.rotation.x = 0.5;
+      b.scale.setScalar(1.75);
       top.add(b);
-      spinners.push([b, 'y', 0.6]);
-      floaters.push([b, b.position.y, 0.012]);
       for (const s of [-1, 1]) {
         const half = new THREE.Group();
-        half.rotation.z = s * 0.32;
+        half.rotation.z = s * 0.22;
         b.add(half);
-        mesh(new THREE.BoxGeometry(0.1, 0.006, 0.14), M.award, half, s * 0.05, 0, 0);
-        const pages = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.13, 16, 1, false, 0, Math.PI), M.white, half, s * 0.048, 0.004, 0);
-        pages.rotation.set(Math.PI / 2, 0, s < 0 ? 0 : Math.PI); pages.scale.set(1, 1, 0.18);
+        mesh(new THREE.BoxGeometry(0.1, 0.007, 0.14), M.award, half, s * 0.051, 0, 0);   // the golden cover
+        const leaf = mesh(new THREE.BoxGeometry(0.092, 0.014, 0.128), M.pages, half, s * 0.048, 0.011, 0);   // its stack of pages
+        leaf.rotation.z = -s * 0.04;
       }
-      mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 8), M.award, b, 0, -0.002, 0).rotation.x = Math.PI / 2;
-      const ribbon = mesh(new THREE.PlaneGeometry(0.012, 0.04), M.ruby, b, 0.004, -0.018, 0.072);
-      ribbon.material.side = THREE.DoubleSide;
+      mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.142, 10), M.award, b, 0, -0.002, 0).rotation.x = Math.PI / 2;   // the spine
+      const ribbon = mesh(new THREE.BoxGeometry(0.012, 0.002, 0.06), M.ruby, b, 0.006, 0.02, 0.085);
+      ribbon.rotation.x = 0.9;
       break;
     }
     case 'goldkettle': {
@@ -1781,9 +1857,15 @@ export function buildCharacter(look, heightMeters) {
         }
         break;
       }
-      const ring = mesh(new THREE.CylinderGeometry(rc * 1.02, rc, 0.045, 40, 1, true), M.award, top, 0, y0 + 0.022, 0);
+      // each species' band has its own outline: a nettle's waves at the top, a moon's low and slim, a
+      // lion's flared out, a crystal's cut into facets, an egg's soft and round
+      const [bh, flare, sides] = { nettle: [0.05, 1.02, 40], moon: [0.028, 1, 40], lion: [0.055, 1.14, 40], crystal: [0.05, 1.02, 8], egg: [0.04, 0.96, 40] }[kind];
+      const bandGeo = new THREE.CylinderGeometry(rc * flare, rc, bh, sides, 2, true);
+      if (kind === 'nettle') { const p = bandGeo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) + 0.012 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 7)); bandGeo.computeVertexNormals(); }
+      const ring = mesh(kind === 'crystal' ? bandGeo.toNonIndexed() : bandGeo, M.award, top, 0, y0 + bh / 2, 0);
+      if (kind === 'crystal') ring.geometry.computeVertexNormals();
       ring.material.side = THREE.DoubleSide;
-      mesh(new THREE.TorusGeometry(rc, 0.009, 8, 40), M.award, top, 0, y0, 0).rotation.x = Math.PI / 2;
+      mesh(new THREE.TorusGeometry(rc, kind === 'egg' ? 0.014 : 0.009, 8, sides), M.award, top, 0, y0, 0).rotation.x = Math.PI / 2;
       if (kind === 'nettle') {
         // seven tall curling points, like a nettle's tentacles, pearls at their tips
         for (let i = 0; i < 7; i++) {
@@ -1791,7 +1873,7 @@ export function buildCharacter(look, heightMeters) {
           const curl = new THREE.CatmullRomCurve3([c(0, y0 + 0.04, 0), c(0.012, y0 + 0.09, 0.012), c(-0.008, y0 + 0.13, -0.008), c(0.02, y0 + 0.16, 0.02)]);
           taper(new THREE.TubeGeometry(curl, 16, 0.012, 6, false), curl, 1, 0.35, M.award);
           const tip = curl.getPointAt(1);
-          mesh(new THREE.SphereGeometry(0.011, 10, 8), M.white, top, tip.x, tip.y, tip.z);
+          mesh(new THREE.SphereGeometry(0.012, 10, 8), M.emerald, top, tip.x, tip.y, tip.z);   // a nettle's green, at each tip
         }
       } else if (kind === 'moon') {
         // four gold rings stood round the band, a glowing moonstone in each
@@ -1802,6 +1884,8 @@ export function buildCharacter(look, heightMeters) {
           mesh(new THREE.SphereGeometry(0.018, 12, 10), M.moonstone, top, x, y0 + 0.08, z);
         }
         for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4 + Math.PI / 4 + Math.PI / 4, [x, z] = out(a, rc * 1.03); mesh(new THREE.SphereGeometry(0.009, 8, 6), M.moonstone, top, x, y0 + 0.022, z); }
+        const crescent = mesh(new THREE.TorusGeometry(0.05, 0.013, 8, 24, Math.PI * 1.25), M.moonstone, top, 0, y0 + 0.08, rc * 1.08);   // a moonstone crescent at the front
+        crescent.rotation.z = -Math.PI * 0.12;
       } else if (kind === 'lion') {
         // a sunburst mane of golden rays, long and short, amber stones round the band
         for (let i = 0; i < 18; i++) {

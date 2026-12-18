@@ -351,7 +351,7 @@ story('look/tiles-are-framed-by-kind', {
 });
 
 story('look/finishes-keep-the-bell-colour', {
-  about: 'A red bell stays red under every finish that tints its shell: a finish changes the surface, not the colour the player picked.',
+  about: 'A red bell stays red under Glow and under each finish that used to wash it out (Pearlescent, Frosted, Neon, Gummy, Opal): a finish changes the surface, not the colour the player picked.',
   readback: true,
   setup() {},
   async play() {
@@ -383,5 +383,24 @@ story('look/gilded-gilds-arms-and-tentacles', {
     const info = { arms: metal(c), plainArms: metal(plain), tentacles: c.tentacles.tubeMat.metalness, plainTentacles: plain.tentacles.tubeMat.metalness };
     c.dispose(); plain.dispose();
     return ok(info.arms >= 4 && !info.plainArms && info.tentacles > 0.5 && !info.plainTentacles, info);
+  },
+});
+
+story('look/hat-surfaces-only-for-the-worn-hat', {
+  about: 'The Top hat, Beanie, Cowboy hat, Party hat and Witch hat wear a drawn surface (felt, knit, straw, foil) in the hat colour, and only the worn hat\'s surface is drawn: another hat costs no canvas.',
+  setup() {},
+  play() {
+    const make = document.createElement.bind(document);
+    let canvases = 0;
+    document.createElement = (tag, ...rest) => { if (String(tag).toLowerCase() === 'canvas') canvases++; return make(tag, ...rest); };
+    const info = {};
+    try {
+      const drawn = (look) => { canvases = 0; const c = build(look); const n = canvases; let mapped = false; c.root.traverse((o) => { if (o.isMesh && o.material.map && o.material.color?.equals(new THREE.Color(look.topColor || '#ffffff').convertSRGBToLinear())) mapped = true; }); c.dispose(); return [n, mapped]; };
+      const [plain] = drawn({ top: 'bow' });
+      for (const top of ['tophat', 'beanie', 'cowboy', 'partyhat', 'witch']) { const [n, mapped] = drawn({ top, topColor: '#2050ff' }); info[top] = [n - plain, mapped]; }
+      info.none = drawn({ top: 'none' })[0] - plain;
+    } finally { document.createElement = make; }
+    const ok1 = ['tophat', 'beanie', 'cowboy', 'partyhat', 'witch'].every((k) => info[k][0] >= 1 && info[k][0] <= 2 && info[k][1]);
+    return ok(ok1 && info.none === 0, info);
   },
 });
