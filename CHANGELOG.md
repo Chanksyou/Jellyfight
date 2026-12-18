@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1096 adds the Toy Telescope, a Common Treasure (stacks 3x): +40% damage to enemies more than 30 cm away, with a pale tracer on each long-range hit.
+
 v1095 Hats come a little alive: the Halo bobs as it turns and the gems on hats catch a slow glint now and then. Under Reduce effects every moving hat part (the propeller included) and the glints hold still.
 
 v1094 Spots, Hearts and Stars now scatter across the bell in three sizes instead of two neat rows, and every trophy print is stamped all round the bell in gold foil, two staggered rows between thin foil bands, so it reads from behind in a run as well as in the wardrobe.
