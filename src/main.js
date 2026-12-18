@@ -1902,7 +1902,7 @@ export const ready = warmUp().then(() => {
     performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)),
     // where the wait went, and what the phone offers (the Safari GPU name is only "Apple GPU"); the visit row (visit.js) carries it too
     { split: loadSplit(JF_LOAD.marks), programs: renderer.info.programs?.length ?? 0, parallel: !!gl.getExtension('KHR_parallel_shader_compile'),
-      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}), ...(SOON ? { soon: 1 } : {}), ...(SOFT ? { soft: 1 } : {}) });
+      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}), ...(EXPERIMENTS.soon !== null ? { soon: EXPERIMENTS.soon } : {}), ...(SOFT ? { soft: 1 } : {}) });
   visit.set({ first, load: field.load });
   JF_LOAD.settled = true;
   // the dev 1 on 1 picker reloaded into this act to fight an elite here: set that fight up

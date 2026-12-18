@@ -9,7 +9,8 @@
 // rt: packed (R11G11B10F) or half (RGBA16F) picture buffers (graphics.js); msaa: smooth edges on Medium, at --msaa-pixel-ratio on a phone (graphics.js, main.js);
 // tone: agx or aces tone mapping A/B switch;
 // soon: 1 = the loading screen builds only what the title shows, the rest is built while the game stands still and
-// the run's first moving frame waits for it (main.js warmUp, warm-later.js).
+// the run's first moving frame waits for it (main.js warmUp, warm-later.js); 0 = the whole warm-up before Play.
+// The start split (Dec 18, splitSoon below) sets soon for a page that didn't choose, so real first loads measure it.
 export function readExperiments(search) {
   const q = new URLSearchParams(search);
   const pick = (k, ok) => (ok.includes(q.get(k)) ? q.get(k) : null);
@@ -23,10 +24,24 @@ export function readExperiments(search) {
     shimmer: q.get('shimmer') === '1' ? 1 : null,
     shine: pick('shine', ['all', 'none']),
     tone: pick('tone', ['agx', 'aces']),
-    soon: q.get('soon') === '1' ? 1 : null,
+    soon: pick('soon', ['0', '1']) && +q.get('soon'),   // 0, 1 or null
   };
 }
-export const EXPERIMENTS = readExperiments(location.search);
+
+// The start split: a page that didn't choose ?soon gets it on or off by a coin kept per browser (half and half), so
+// real first loads on real phones say whether it starts sooner (the visit row's load.soon is 1 or 0; run-data.md).
+// Stories, the bench, the arena and browsers driven by a program (navigator.webdriver: the test pages, most crawlers) never split. A measurement, not a feature: remove it once the numbers are in.
+export const SPLIT_KEY = 'jellyrun.soon-split';
+const NO_SPLIT = ['story', 'stories', 'bench', 'arena'];
+export function splitSoon(x, search, store, coin = Math.random, driven = false) {
+  if (x.soon !== null || driven || NO_SPLIT.some((k) => new URLSearchParams(search).has(k))) return x;
+  try {
+    let arm = store.getItem(SPLIT_KEY);
+    if (arm !== '0' && arm !== '1') { arm = coin() < 0.5 ? '1' : '0'; store.setItem(SPLIT_KEY, arm); }
+    return { ...x, soon: +arm };
+  } catch { return x; }   // storage blocked: the game as shipped
+}
+export const EXPERIMENTS = splitSoon(readExperiments(location.search), location.search, globalThis.localStorage, Math.random, !!navigator.webdriver);
 
 // the options that are on, as a query string to carry across a bench link ("&lights=4")
 export const experimentQuery = (x = EXPERIMENTS) => Object.entries(x).filter(([, v]) => v !== null).map(([k, v]) => `&${k}=${v}`).join('');
