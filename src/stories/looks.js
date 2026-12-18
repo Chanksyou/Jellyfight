@@ -349,3 +349,39 @@ story('look/tiles-are-framed-by-kind', {
     }
   },
 });
+
+story('look/finishes-keep-the-bell-colour', {
+  about: 'A red bell stays red under every finish that tints its shell: a finish changes the surface, not the colour the player picked.',
+  readback: true,
+  setup() {},
+  async play() {
+    const { jellyPortrait } = await import('../jelly-portrait.js');
+    const ids = ['glow', 'pearl', 'frost', 'neon', 'gummy', 'opal'], seen = {};
+    for (const finish of ids) {
+      const url = jellyPortrait(window.APT.renderer, { ...DEFAULT_LOOK, color: '#e8323a', accent: '#ffb0b8', eyes: 'round', mouth: 'none', finish });
+      const img = new Image(); img.src = url; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      // the bell's upper middle, above the face
+      const d = g.getImageData(img.width * 0.35, img.height * 0.18, img.width * 0.3, img.height * 0.12).data;
+      let r = 0, gr = 0, b = 0, l2 = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; l2 += (d[i] + d[i + 1] + d[i + 2]) ** 2 / 9; }
+      const n = d.length / 4, l = (r + gr + b) / 3 / n;
+      seen[finish] = [r / n, gr / n, b / n, Math.sqrt(Math.max(0, l2 / n - l * l))].map(Math.round);   // mean colour, and how much it varies (shown, not judged)
+    }
+    const red = Object.entries(seen).filter(([, [r, g, b]]) => !(r > g * 1.25 && r > b * 1.15)).map(([id]) => id);
+    return ok(!red.length, { notRed: red, seen });
+  },
+});
+
+story('look/gilded-gilds-arms-and-tentacles', {
+  about: 'The Gilded finish turns the oral arms and the hunting tentacles polished gold, so it never reads as a yellow bell.',
+  setup() {},
+  play() {
+    const c = build({ finish: 'gilded', color: '#2050ff', accent: '#20ff50' }), plain = build({ color: '#2050ff', accent: '#20ff50' });
+    const metal = (x) => { let arms = 0; x.root.traverse((o) => { if (o.isMesh && o.material.side === THREE.DoubleSide && o.material.metalness > 0.5) arms++; }); return arms; };
+    const info = { arms: metal(c), plainArms: metal(plain), tentacles: c.tentacles.tubeMat.metalness, plainTentacles: plain.tentacles.tubeMat.metalness };
+    c.dispose(); plain.dispose();
+    return ok(info.arms >= 4 && !info.plainArms && info.tentacles > 0.5 && !info.plainTentacles, info);
+  },
+});
