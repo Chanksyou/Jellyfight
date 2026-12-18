@@ -316,7 +316,7 @@ ui.innerHTML = `
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="app-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="copy-link">Copy link</button><button class="ui-btn" data-act="open-chrome" hidden>Open in Chrome</button><button class="ui-btn ui-btn--ghost" data-act="app-note" aria-label="Hide this notice">Got it</button></div></div>
-  <div class="app-note gpu-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="gpu-note">Play anyway</button></div></div>
+  <div class="app-note soft-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="soft-note">Play anyway</button></div></div>
   <div class="lock-msg ui-panel" role="alert" hidden>
     <p class="ui-text">The browser didn't let the game use the mouse.</p>
     <div class="row"><button class="ui-btn ui-btn--primary" data-act="lock-retry">Try again</button><button class="ui-btn" data-act="lock-drag">Drag to look</button></div>
@@ -715,7 +715,7 @@ function showAppNote(ua = navigator.userAgent) {
 }
 showAppNote();
 // the browser draws on the processor (SOFT): said on every visit until acceleration is on; Play anyway hides it for this page
-const gpuNote = overlay.querySelector('.gpu-note');
+const gpuNote = overlay.querySelector(".soft-note");
 function showGpuNote(soft = SOFT, ua = navigator.userAgent) {
   gpuNote.hidden = !soft;
   if (soft) gpuNote.querySelector('.app-note-text').textContent = `Your browser isn't using your graphics card, so Jelly Run will run slowly. ${accelHint(ua)}`;
@@ -1487,7 +1487,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'fresh-go') { openSheet(null); startRun(true); }
   else if (b.dataset.act === 'lock-retry') lockPointer();
   else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
-  else if (b.dataset.act === 'gpu-note') { gpuNote.hidden = true; if (!playBtn.disabled) playBtn.click(); }
+  else if (b.dataset.act === "soft-note") { gpuNote.hidden = true; if (!playBtn.disabled) playBtn.click(); }
   else if (b.dataset.act === 'app-note') { appNote.hidden = true; try { sessionStorage.setItem('jellyrun.appNote', '1'); } catch {} }
   else if (b.dataset.act === 'open-chrome') location.href = chromeLink();
   else if (b.dataset.act === 'copy-link') (navigator.clipboard?.writeText(APP_URL) ?? Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = APP_URL; });
