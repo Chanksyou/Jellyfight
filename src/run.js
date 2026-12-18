@@ -207,7 +207,8 @@ export class Run {
     });
     this.rooms = ctx.plan;
     this.fade = document.createElement('div');
-    this.fade.style.cssText = 'position:fixed;inset:0;background:radial-gradient(#fffbe8,#cfe2ff);opacity:0;pointer-events:none;z-index:20;transition:opacity .5s';
+    // z-index 9: over the HUD and the touch controls (8), under the pause menu (10), so a pause while it's up still shows the menu
+    this.fade.style.cssText = 'position:fixed;inset:0;background:radial-gradient(#fffbe8,#cfe2ff);opacity:0;pointer-events:none;z-index:9;transition:opacity .5s';
     document.body.appendChild(this.fade);
 
     // The run owns the jelly's health, slow and knockback, and what kills are worth
@@ -2658,6 +2659,7 @@ export class Run {
       this.fade.style.opacity = Math.min(1, this.liftT / 1.2);
     } else if (!this.bossStarted) {
       this.bossStarted = true;
+      this.later(() => { this.fade.style.opacity = 0; }, 150);   // set first: if anything below throws, the fade still comes down
       this.bossDoor = { level: this.level, ...Object.fromEntries(Object.keys(BASE_STATS).map((k) => [k, Math.round(this.S[k] * 100) / 100])) };
       const B = this.stage.boss;
       this.enemies.clear();
@@ -2691,7 +2693,6 @@ export class Run {
         if (this.boss.camera) this.tpc.fight = this.boss.camera;
       }
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
-      this.later(() => { this.fade.style.opacity = 0; }, 150);
       this.phase = 'boss';
       sfx.bossEntrance();   // (each act's own recording: the threats pack's boss-entrance)
       this.bossStartT = this.t;

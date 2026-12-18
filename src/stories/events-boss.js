@@ -166,6 +166,31 @@ story('boss/entrance-name-card-and-sound', {
   },
 });
 
+story('boss/pause-during-arrival-shows-the-menu', {
+  about: 'Pausing (leaving the tab) while the Boss arrival fade is up shows the pause menu over the fade, not a white screen; resuming lets the fight start and the fade clear.',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), over = document.getElementById('g-over'), fade = run.fade;
+    run.t = run.duration - 0.05;
+    step(120, () => run.liftT > 1.3);                     // time's up, the fade nearly full
+    const intro = run.phase === 'intro', up = +fade.style.opacity > 0.9;
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });   // the player left
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+    step(120);                                            // held: the fade stays up while paused
+    const held = run.phase === 'intro' && +fade.style.opacity > 0.9;
+    fade.style.pointerEvents = 'auto';                    // (so the hit test sees it, if it were on top)
+    const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    fade.style.pointerEvents = 'none';
+    const menuOnTop = !over.hidden && over.contains(top);
+    over.hidden = true;                                   // Resume
+    step(60, () => run.phase === 'boss');
+    await new Promise((r) => setTimeout(r, 250));         // the fade comes down 150 ms after the fight starts
+    const fought = run.phase === 'boss', cleared = +fade.style.opacity === 0;
+    return ok(intro && up && held && menuOnTop && fought && cleared, { intro, up, held, menuOnTop, top: top?.className || top?.id || top?.tagName, fought, cleared, opacity: fade.style.opacity });
+  },
+});
+
 story('boss/vacuum-fights-leave-nothing-on-the-gpu', {
   about: 'Try again after a Vacuum fight frees the shapes and top-plate picture that Vacuum made: three fights hold as many on the GPU as one.',
   setup() {},
