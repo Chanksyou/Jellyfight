@@ -81,6 +81,7 @@ import { easyChosen, chooseEasy } from './easy.js';
 import { depthRecords, runPressures } from './depth.js';
 import { ticketStubs } from './encore-memory.js';
 import { FieldPerf, loadFacts, loadSplit, gpuName } from './field-perf.js';
+import { accelHint, softwareRenderer } from './gl-context.js';
 import { visit } from './visit.js';
 import { Ambient, AMBIENT } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
@@ -315,6 +316,7 @@ ui.innerHTML = `
   <button class="resume home-only ui-btn ui-btn--primary" hidden></button>
   <button class="play ui-btn ui-btn--primary title-only">Play</button>
   <div class="app-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="copy-link">Copy link</button><button class="ui-btn" data-act="open-chrome" hidden>Open in Chrome</button><button class="ui-btn ui-btn--ghost" data-act="app-note" aria-label="Hide this notice">Got it</button></div></div>
+  <div class="app-note soft-note home-only" role="status" hidden><span class="app-note-text"></span><div class="row"><button class="ui-btn" data-act="soft-note">Play anyway</button></div></div>
   <div class="lock-msg ui-panel" role="alert" hidden>
     <p class="ui-text">The browser didn't let the game use the mouse.</p>
     <div class="row"><button class="ui-btn ui-btn--primary" data-act="lock-retry">Try again</button><button class="ui-btn" data-act="lock-drag">Drag to look</button></div>
@@ -503,8 +505,12 @@ const input = new Input(renderer.domElement);
 const player = new Player(world, CONFIG.player);
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
-if (Graphics.wantsAO(IS_TOUCH ? 'medium' : 'high', !!APT.bakedAO)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
-const gfx = new Graphics(renderer, scene, camera, IS_TOUCH ? 'medium' : 'high', !!APT.bakedAO, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
+// the processor drawing instead of a graphics card (acceleration off): start on Low, say so on the title (showGpuNote).
+// (not in the test browser, which always draws in software)
+const SOFT = !navigator.webdriver && softwareRenderer(gpuName(renderer.getContext()));
+const START_TIER = SOFT ? 'low' : IS_TOUCH ? 'medium' : 'high';
+if (Graphics.wantsAO(START_TIER, !!APT.bakedAO)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
+const gfx = new Graphics(renderer, scene, camera, START_TIER, !!APT.bakedAO, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
 fx.ground = (p) => world.groundBelow(p);   // remains that fall past a table's edge land on the floor below (death-remains.js)
 fx.hitBetween = (a, b) => world.hitBetween(a, b);   // and bounce off walls and furniture sides on the way
@@ -710,6 +716,13 @@ function showAppNote(ua = navigator.userAgent) {
   appNote.querySelector('[data-act="open-chrome"]').hidden = !chromeLink(ua);
 }
 showAppNote();
+// the browser draws on the processor (SOFT): said on every visit until acceleration is on; Play anyway hides it for this page
+const gpuNote = overlay.querySelector(".soft-note");
+function showGpuNote(soft = SOFT, ua = navigator.userAgent) {
+  gpuNote.hidden = !soft;
+  if (soft) gpuNote.querySelector('.app-note-text').textContent = `Your browser isn't using your graphics card, so Jelly Run will run slowly. ${accelHint(ua)}`;
+}
+showGpuNote();
 // a save the server remembered came back (cloud-save.js rememberSave, or the page loaded again for it below): said on the title once
 const welcomeBack = overlay.querySelector('.welcome-back');
 function sayWelcome() {
@@ -1476,6 +1489,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'fresh-go') { openSheet(null); startRun(true); }
   else if (b.dataset.act === 'lock-retry') lockPointer();
   else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
+  else if (b.dataset.act === "soft-note") { gpuNote.hidden = true; if (!playBtn.disabled) playBtn.click(); }
   else if (b.dataset.act === 'app-note') { appNote.hidden = true; try { sessionStorage.setItem('jellyrun.appNote', '1'); } catch {} }
   else if (b.dataset.act === 'open-chrome') location.href = chromeLink();
   else if (b.dataset.act === 'copy-link') (navigator.clipboard?.writeText(APP_URL) ?? Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = APP_URL; });
@@ -1872,6 +1886,7 @@ function showKept() {
 showKept();
 GAME.showKept = showKept;
 GAME.showAppNote = showAppNote;
+GAME.showGpuNote = showGpuNote;
 function endContinue() {
   if (!overlay.classList.contains('cont')) return;
   overlay.classList.remove('cont');
@@ -1887,7 +1902,7 @@ export const ready = warmUp().then(() => {
     performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && /\.(js|css|glb|json|kdl|mp3|png|jpg|webp|woff2)(\?|$)/.test(e.name)),
     // where the wait went, and what the phone offers (the Safari GPU name is only "Apple GPU"); the visit row (visit.js) carries it too
     { split: loadSplit(JF_LOAD.marks), programs: renderer.info.programs?.length ?? 0, parallel: !!gl.getExtension('KHR_parallel_shader_compile'),
-      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}), ...(SOON ? { soon: 1 } : {}) });
+      gpu: String(gpuName(gl) || '').slice(0, 60), ...(made ? { map: made.how, mapMs: Math.round(made.ms) } : {}), ...(SOON ? { soon: 1 } : {}), ...(SOFT ? { soft: 1 } : {}) });
   visit.set({ first, load: field.load });
   JF_LOAD.settled = true;
   // the dev 1 on 1 picker reloaded into this act to fight an elite here: set that fight up
@@ -1915,10 +1930,11 @@ const pacer = new FramePacer({ fps: IS_TOUCH ? phoneFps : LOOK.num('desktop-fps'
 // ?msaa=2|4 (src/experiments.js) trades pixels for smooth edges: a phone then draws at most --msaa-pixel-ratio
 const maxRatio = Math.min(devicePixelRatio || 1, IS_TOUCH ? LOOK.num('phone-pixel-ratio', 1.5) : LOOK.num('desktop-pixel-ratio', 2),
   IS_TOUCH && EXPERIMENTS.msaa ? LOOK.num('msaa-pixel-ratio', 1.25) : Infinity);
-const governor = new FrameGovernor({
-  fps: pacer.fps || 60, scale: maxRatio, max: maxRatio, min: Math.min(maxRatio, LOOK.num('min-pixel-ratio', 1)),
-});
-renderer.setPixelRatio(maxRatio);
+// a desktop drawing in software (SOFT) may go under pixel ratio 1, and starts there: every pixel costs the processor
+const minRatio = SOFT && !IS_TOUCH ? LOOK.num('soft-min-pixel-ratio', 0.5) : Math.min(maxRatio, LOOK.num('min-pixel-ratio', 1));
+const startRatio = SOFT && !IS_TOUCH ? Math.min(maxRatio, LOOK.num('soft-pixel-ratio', 0.75)) : maxRatio;
+const governor = new FrameGovernor({ fps: pacer.fps || 60, scale: startRatio, max: maxRatio, min: Math.min(minRatio, startRatio) });
+renderer.setPixelRatio(startRatio);
 gfx.resize();
 // the player's frame-rate pick (phones only): the governor now aims for it
 function setFps(f) {

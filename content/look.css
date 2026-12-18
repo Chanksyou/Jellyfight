@@ -2103,6 +2103,8 @@
   --medium-msaa: 2;            /* Medium graphics default MSAA sample count (smooth edges without High's full cost) */
   --msaa-pixel-ratio: 1.25;    /* the sharpest a phone draws with ?msaa=2|4 (smooth edges instead of more pixels) */
   --min-pixel-ratio: 1;        /* the governor never draws blurrier than this */
+  --soft-pixel-ratio: 0.75;    /* a desktop browser drawing on the processor (acceleration off) starts at this pixel ratio */
+  --soft-min-pixel-ratio: 0.5; /* ...and may go down to this one (gl-context.js softwareRenderer) */
   --phone-lights: 6;           /* lamps lit at once on a phone: the ones nearest the jelly (0 = every lamp) */
   --desktop-lights: 0;
   --lite-fill: 1.6;            /* Low graphics: the spotlights are off, the room's fill light is this many times brighter (lite-materials.js) */

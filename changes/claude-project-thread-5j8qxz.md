@@ -1,0 +1,1 @@
+tells players whose browser draws without the graphics card (hardware acceleration off) why the game is slow and how to turn it on, starts them on Low at a lower resolution, and counts these visits in the run log.
