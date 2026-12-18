@@ -526,16 +526,21 @@ phone('depth/sheet-fits', {
 
 // --- where Tridents and Depth show outside the sheet: roster tiles, the Spotlight, Trophies, the pause screen
 story('depth/roster-tridents', {
-  about: 'A type that has won at Depth 18 shows a solid gold Trident pip on its roster tile (named for screen readers) and "Best: Depth 18" with that Trident beside its name in the Spotlight; a type that has only won at Depth 0 shows neither.',
+  about: 'A type that has won at Depth 18 shows a solid gold Trident pip on its roster tile (named for screen readers) and "Best: Depth 18" with that Trident beside its name in the Spotlight, and its tile and the Spotlight wear its best Trident\'s metal as their border (silver for a type whose best is silver); a type that has only won at Depth 0 shows none of it.',
   setup() {},
   play() {
     const look = (open) => onPick(open, {}, (picker) => {
       const t = picker.tiles[picker.ids.indexOf('normal')], pip = t.querySelector('.tp-pip-tri');
-      return { pip: !pip.hidden, metal: pip.querySelector('.de-tri--won')?.style.getPropertyValue('--metal') || '', label: t.getAttribute('aria-label'), best: picker.bestEl.hidden ? '' : picker.bestEl.textContent, bestTri: !!picker.bestEl.querySelector('.de-tri--won') };
+      const border = (el) => el.classList.contains('tri') ? el.style.getPropertyValue('--tri') : '';
+      return { pip: !pip.hidden, metal: pip.querySelector('.de-tri--won')?.style.getPropertyValue('--metal') || '', label: t.getAttribute('aria-label'), best: picker.bestEl.hidden ? '' : picker.bestEl.textContent, bestTri: !!picker.bestEl.querySelector('.de-tri--won'),
+        tile: border(t), spot: border(picker.spot), colour: getComputedStyle(t).getPropertyValue('--tri').trim(), want: getComputedStyle(t).getPropertyValue('--trident-gold').trim() };
     });
     const gold = look({ normal: { best: 18, tridents: { bronze: '1', silver: '1', gold: '1' } } }), zero = look({ normal: 0 });
+    const silver = look({ normal: { best: 16, tridents: { bronze: '1', silver: '1' } } });
     return ok(gold.pip && gold.metal === 'var(--trident-gold)' && /Gold Trident/.test(gold.label) && gold.best === 'Best: Depth 18' && gold.bestTri
-      && !zero.pip && !zero.best && !/Trident/.test(zero.label), { gold, zero });
+      && gold.tile === 'var(--trident-gold)' && gold.spot === 'var(--trident-gold)' && !!gold.want && gold.colour === gold.want
+      && silver.tile === 'var(--trident-silver)' && silver.spot === 'var(--trident-silver)'
+      && !zero.pip && !zero.best && !/Trident/.test(zero.label) && !zero.tile && !zero.spot, { gold, silver, zero });
   },
 });
 
