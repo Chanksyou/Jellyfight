@@ -31,7 +31,7 @@
 // Range, Attack size and extra Attacks all apply to them as they do to bubbles.
 // Effect damage scales with "power" (attack damage x 4.5); ELEMENT says each element's share of it.
 import * as THREE from 'three';
-import { sfx } from './sfx.js';
+import { sfx, attackSfx } from './sfx.js';
 import { soundOf } from './surfaces.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
@@ -219,7 +219,7 @@ export class Bubbles {
 
   silenceAttacks() {
     this.cancelWind();
-    sfx.stopFire();
+    attackSfx.stopFire();
     for (const b of this.list) { b.stopFireAudio?.(true); b.stopFireAudio = null; }
   }
 
@@ -286,7 +286,7 @@ export class Bubbles {
       if (id === 'wind') {
         if (!this.windCharge && t >= 1 && this.inRange(origin, stats.range * P.range, undefined, true).length) {
           const duration = Math.min(P.windup, 0.65 * BASE_FIRE_RATE / (P.rate * stats.fireRate));
-          this.windCharge = { t: 0, duration, stop: sfx.windCharge(duration) };
+          this.windCharge = { t: 0, duration, stop: attackSfx.windCharge(duration) };
           t -= 1;
         }
         if (this.windCharge) {
@@ -299,7 +299,7 @@ export class Bubbles {
             charge.stop?.(); this.windCharge = null;
             if (this.elementVolley(id, P, origin, stats, mods)) {
               this.onAttack?.();
-              this.onWindRelease?.(); sfx.windLaunch(); juice.feel('hit');
+              this.onWindRelease?.(); attackSfx.windLaunch(); juice.feel('hit');
               this.looks.windRelease(origin, stats.bubbleSize, this.list[this.list.length - 1]?.vel);
             } else t = 1;
           }
@@ -379,7 +379,7 @@ export class Bubbles {
   // wake-bubble: a bubble left floating at `at` for W.life s, popping for W.dmg times Attack damage on the first bug that touches it
   leaveBubble(at, stats, W) {
     this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life, blast: W.reach, wake: true });
-    sfx.blow();   // a bloop as it is left; the ring is the size it will burst to
+    attackSfx.blow();   // a bloop as it is left; the ring is the size it will burst to
     this.fx.ring(at, this.tint.wake.getHex(), W.reach, this.upLook.wakeRingLife);
   }
 
@@ -471,7 +471,7 @@ export class Bubbles {
     // element's look (fire's own launch is per fireball, in blow; wind has its own windup and release)
     if (id !== 'wind') {
       this.onElementRelease?.(id);
-      if (id !== 'fire') { this.looks.launch(id, origin, stats.bubbleSize); sfx.elementLaunch(id); }
+      if (id !== 'fire') { this.looks.launch(id, origin, stats.bubbleSize); attackSfx.elementLaunch(id); }
     }
     this.volleyTouch(origin, mods.attackScale);
     return true;
@@ -513,7 +513,7 @@ export class Bubbles {
       this.blow(origin, null, { size: stats.bubbleSize, dmg, pierce: mods.bubbles.pierce, dir });
       this.treasureLooks?.streak(origin,origin.clone().addScaledVector(dir,.035),this.treasureLooks.color,.0009,.16);
     }
-    this.treasureLooks?.arc(origin,.035,this.treasureLooks.color,.22);sfx.gadgetBath();
+    this.treasureLooks?.arc(origin,.035,this.treasureLooks.color,.22);attackSfx.gadgetBath();
     this.onBlow?.();
   }
 
@@ -532,9 +532,9 @@ export class Bubbles {
       : this.blow(origin, target, { size, dmg: each * this.hit, pierce: 1 });
     this.mods = keep;
     b.turret = true; b.pushMul = 1; b.crit = crit;
-    if (id === 'wind') sfx.windLaunch();
-    else if (id && id !== 'fire') { this.looks.launch(id, origin, size * 0.6); sfx.elementLaunch(id); }
-    else if (!id) sfx.blow();
+    if (id === 'wind') attackSfx.windLaunch();
+    else if (id && id !== 'fire') { this.looks.launch(id, origin, size * 0.6); attackSfx.elementLaunch(id); }
+    else if (!id) attackSfx.blow();
     return target;
   }
 
@@ -624,7 +624,7 @@ export class Bubbles {
       if (bounce) {
         const at = to.clone().addScaledVector(dir, -b.r * 2), next = this.inRange(at, ep.bounceReach ?? 0.25, b.hit)[0];
         if (next) {
-          sfx.prismReflect(o.bounces || 0);
+          attackSfx.prismReflect(o.bounces || 0);
           this.beam(at, next, { ...o, dir: null, off: null, spread: 0, dmg: o.dmg * (1 + (ep.bounceMore || 0)), pw: (o.pw ?? o.dmg * 4.5) * (1 + (ep.bounceMore || 0)), bounces: (o.bounces || 0) + 1, skip: b.hit, range: (ep.bounceReach ?? 0.25) * 1.5, charged: false });
         }
       }
@@ -647,7 +647,7 @@ export class Bubbles {
       const turn = round ? (k + 0.5) / n * Math.PI * 2 : side * ang * step / Math.max(1, Math.ceil(n / 2));
       this.beam(from, null, { ...o, dir: flat.clone().applyAxisAngle(_yAxis, turn), dmg: base * ep.rayDmg, pw: (o.pw ?? o.dmg * 4.5) * ep.rayDmg, range: ep.rayReach, pierce: 1, ray: true, skip: b.hit, off: null, spread: 0, golden: 0, big: false, split: true, charged: false });
     }
-    sfx.prismCrit();
+    attackSfx.prismCrit();
   }
 
   // dazzle: a Crit's flash Stuns every bug within ep.dazzle of the one it hit (an Elite or the Boss: their own short stun, enemies.js)
@@ -656,7 +656,7 @@ export class Bubbles {
     this.fx.glow.emit(at, this.beams.colors.crit, ep.dazzle, ep.dazzle * 0.4, 0.12, 1.1);
     if (!juice.calm) this.fx.ring(at, EL.prism.color, ep.dazzle, 0.2);
     for (const n of E.list) if (!n.dead && E.center(n, c).distanceTo(at) < ep.dazzle + n.r) bus.emit('status_applied', { targetId: n.id, status: 'stun', duration: ep.dazzleStun ?? 0.8 });
-    sfx.prismDazzle();
+    attackSfx.prismDazzle();
   }
 
   // Ribbon Beam (linger): each hanging beam hits every bug crossing it but the ones it hit, 5 times a second
@@ -702,7 +702,7 @@ export class Bubbles {
       if (mine.length >= N.most) { const old = mine[0]; this.beams.unnode(old.m); this.nodes.splice(this.nodes.indexOf(old), 1); }
       const at = origin.clone();
       this.nodes.push({ at, t: N.time, N, m: this.beams.node(at, !!N.once) });
-      sfx.prismNode();
+      attackSfx.prismNode();
     }
   }
   fromNodes(o) {
@@ -751,11 +751,11 @@ export class Bubbles {
     m.scale.setScalar(0.001);
     this.list.push(b);
     if(!o.tint&&(o.golden||o.big)){
-      sfx.gadgetBubble(o.big?'giant':'gold');
+      attackSfx.gadgetBubble(o.big?'giant':'gold');
     }
     if (o.tint === 'fire') {
       b.fireWeight = Math.min(1.6, Math.sqrt(o.size) * (1 + Math.max(0, (o.ep?.burn ?? 1) - 1) * 0.2 + Math.min(3, o.ep?.count ?? 0) * 0.12));
-      this.looks.fireLaunch(origin, b.r, this.looks.isBlue(o.ep)); b.stopFireAudio = sfx.fireLaunch(b.fireWeight);
+      this.looks.fireLaunch(origin, b.r, this.looks.isBlue(o.ep)); b.stopFireAudio = attackSfx.fireLaunch(b.fireWeight);
     }
     return b;
   }
@@ -939,7 +939,7 @@ export class Bubbles {
     for (let i = this.shells.length - 1; i >= 0; i--) {
       const S = this.shells[i], m = S.m, was = S.t;
       S.t += dt;
-      if (S.late && was < 0 && S.t >= 0) { this.fx.puff(m.position, m.userData.color === this.tint.gold ? 0xffe8a0 : 0xdff4ff, S.r * 2.2, 0.25, LOOK.num('bubble-pop-puff', 0.2)); sfx.pop(false); }   // the ripple's turn: the same mostly clear puff as a hit's
+      if (S.late && was < 0 && S.t >= 0) { this.fx.puff(m.position, m.userData.color === this.tint.gold ? 0xffe8a0 : 0xdff4ff, S.r * 2.2, 0.25, LOOK.num('bubble-pop-puff', 0.2)); attackSfx.pop(false); }   // the ripple's turn: the same mostly clear puff as a hit's
       if (S.t < 0) continue;
       const u = Math.min(1, S.t / L.time);
       if (juice.calm) m.userData.opacity = S.op * (1 - u);   // Reduce effects: a quick fade, no tearing motion
@@ -956,7 +956,7 @@ export class Bubbles {
     b.returning = true; b.homing = false; b.hit.clear();
     b.outTravel = b.travel;   // travel-boost (Weeby) counts the way out only
     b.vel.negate();
-    sfx.rebound();
+    attackSfx.rebound();
   }
 
   // wobble: a sideways swing off its line, the slope of a sine so the path is `width` m either side
@@ -998,7 +998,7 @@ export class Bubbles {
     b.m.position.addScaledVector(n, b.r);   // off the wall, so the next look along its way is clear of it
     b.homing = false; b.seeking = null; b.bounces = (b.bounces || 0) + 1;
     this.fx.puff(wall.point, this.friendly, b.r * 1.6, 0.15);
-    sfx.pop(false, false, soundOf(wall.mesh));
+    attackSfx.pop(false, false, soundOf(wall.mesh));
   }
 
   // a bubble that ran out of Range or time: it pops
@@ -1028,7 +1028,7 @@ export class Bubbles {
     if(!b.tint&&b.pierce>1){
       const L=this.treasureLooks,at=this.enemies.center(e);
       L?.streak(at.clone().addScaledVector(b.vel,-.025),at.clone().addScaledVector(b.vel,.025),L.silver,.001,.16,'needle');
-      sfx.gadgetBubble('pierce');
+      attackSfx.gadgetBubble('pierce');
     }
     const H = mods.hits.bubbles, C = b.crit || H.crit;   // b.crit: a little jelly's own (turret-up crit=)
     let dmg = b.dmg * (b.golden || 1), color = b.golden ? '#ffd23a' : '#bfe8ff', crit = false;
@@ -1037,7 +1037,7 @@ export class Bubbles {
     if ((!b.ray && C && rollChance(C.chance, mods)) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam); a Crit's ray never Crits
       dmg *= (C?.mult ?? 3) + (mods.critBonus || 0); color = '#e6fbff';
       crit = true;
-      this.fx.crit(this.enemies.center(e), e.r); sfx.crit();
+      this.fx.crit(this.enemies.center(e), e.r); attackSfx.crit();
       if (mods.critBonus > 0) bus.emit('crit_bonus', { pos: this.enemies.center(e), r: e.r });   // crit-damage (Laser Pointer): a laser glint on the target
       if (H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit
     }
@@ -1046,14 +1046,14 @@ export class Bubbles {
     if (mods.travelBoost) {   // travel-boost (Weeby); a long hit lands with a glint and a thud
       const far = (b.returning ? b.outTravel : b.travel) || 0;   // (a Rebound bubble's way back adds nothing)
       bonus += mods.travelBoost.step * far / mods.travelBoost.per;
-      if (far >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); sfx.bonusThud(); }
+      if (far >= this.weeby.popAt) { this.treasureLooks?.contact(this.enemies.center(e, this._wb), this.weeby.col, Math.max(0.014, e.r * 0.8)); attackSfx.bonusThud(); }
     }
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
       lucky = rollChance(mods.rollDamage.chance, mods);
       dmg *= lucky ? mods.rollDamage.high : mods.rollDamage.low;
       if (!crit) color = lucky ? EL.plunder.text : '#8fa6a0';
-      sfx.plunderRoll?.(lucky);
+      attackSfx.plunderRoll?.(lucky);
     }
     if (H.mark) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: H.mark, more: H.markMore });
     const el = b.elems, c = this.enemies.center(e), dir = b.vel.clone().setY(0).normalize();
@@ -1066,7 +1066,7 @@ export class Bubbles {
       if (!was) this.enemies.freshBurn = e;   // this hit lit it: status-damage doesn't count it as a hit on a Burning bug
       b.stopFireAudio?.();
       this.looks.fireHit(c, b.r, b.vel, this.fx.showcase ? this.enemies.floorBelow(c, c.y - e.r) : undefined, this.looks.isBlue(b.ep));
-      sfx.fire(b.fireWeight);
+      attackSfx.fire(b.fireWeight);
     }
     if (el.has('ice')) {   // (an Elite or Boss takes only the light Chill: enemies.js; Permafrost never Freezes it)
       this.fx.puff(c, 0xdff8ff, e.r * 1.6, 0.4);
@@ -1086,7 +1086,7 @@ export class Bubbles {
       }
     }
     if (el.has('wind') && !e.proxy) {
-      sfx.wind();
+      attackSfx.wind();
       // the gust buffets it: air streaming past, a little whirlwind round it, dust blown off its feet
       const W = this.fx.wind;
       W.streaks(c, dir, 5, 1.1, e.r * 3.5);
@@ -1112,7 +1112,7 @@ export class Bubbles {
   signal(e, ep) {
     const S = this.signalled, fresh = S?.e !== e;
     this.signalled = { e, t: ep.signal, more: ep.signalMore ?? 0, pulse: fresh ? 0 : S.pulse };
-    if (fresh) sfx.signalMark();
+    if (fresh) attackSfx.signalMark();
   }
   // its look while it holds: a cool glow round the bug and a ring pulsing out from it (still in Reduce effects)
   signalTick(dt) {
@@ -1138,7 +1138,7 @@ export class Bubbles {
       b.elems.add(T.element);
       b.ep = { ...b.ep, ...elementParams(T.element), signal: b.ep?.signal, signalMore: b.ep?.signalMore, main: false };
       this.looks.launch(T.element, p, 0.8);
-      sfx.elementLaunch(T.element);
+      attackSfx.elementLaunch(T.element);
       return;
     }
   }
@@ -1160,7 +1160,7 @@ export class Bubbles {
     const had = this.traps.find((T) => T.e === e);
     if (had) { had.t = time; return; }
     this.traps.push({ e, m: this.mesh(this.tint.plain, this.trapOpacity), t: time, age: 0 });
-    sfx.pop(true);
+    attackSfx.pop(true);
   }
 
   freeTrap(T, burst = false) {   // a burst trap's shell tears open like a popped bubble
@@ -1179,7 +1179,7 @@ export class Bubbles {
       if (e.dead || T.t <= 0) {
         this.fx.burst(c, ['#dff4ff', '#9fd8ff', '#ffffff'], 8, e.r * 0.4, 0.3, c.y - e.r);
         this.fx.puff(c, 0xdff4ff, e.r * 2.2, 0.25, LOOK.num('bubble-pop-puff', 0.2) * 1.5);
-        sfx.pop(false);
+        attackSfx.pop(false);
         this.freeTrap(T, true);
         continue;
       }
@@ -1196,7 +1196,7 @@ export class Bubbles {
     E.push(e, dir, S.distance);
     const to = e.pos, seg = to.clone().sub(from).setY(0), len2 = seg.lengthSq();
     this.fx.ice.bloom(from, e.r * 3, 0.5);
-    sfx.iceShatter(false);
+    attackSfx.iceShatter(false);
     if (len2 < 1e-10) return;
     for (const n of E.list) {
       if (n === e || n.dead || n.proxy || Math.abs(n.pos.y - e.pos.y) > e.r + n.r) continue;
@@ -1222,7 +1222,7 @@ export class Bubbles {
       this.looks.fireBurn(c.setY(c.y + e.r * 0.5), e.r * LOOK.num('fire-flare-lick', 1.4), { blue, stacks: f.n });
       others++;
     }
-    if (others) sfx.fireFlare(0.85);
+    if (others) attackSfx.fireFlare(0.85);
   }
 
   // Burning enemies, lightning arcs and acid puddles
@@ -1244,7 +1244,7 @@ export class Bubbles {
         this.burning.delete(e);
         if (f.t > 0 && !e.fireDeathSilent) {
           this.looks.fireDeath(E.center(e, c), e.r, blue);
-          sfx.fireDeath();
+          attackSfx.fireDeath();
         }
         if (!e.proxy) this.spreadFire(e, f, blue);
         continue;
@@ -1265,7 +1265,7 @@ export class Bubbles {
       if (f.n > 1 && rich && !juice.calm) this.stackEmbers(e, f, blue);
       if (f.tick <= 0) {
         // each stack burns; Burn damage (stat) and burn-ramp (how long it has burned) on top
-        f.tick = 0.5; sfx.fireBurn();
+        f.tick = 0.5; attackSfx.fireBurn();
         bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * (stats?.burnDamage ?? 1) * ramp * 0.5, color: blue ? this.looks.fireBlue.text : '#ffa65a', source: 'fire', feedback: { dot: true } });
       }
       if (f.t <= 0) this.burning.delete(e);
@@ -1291,7 +1291,7 @@ export class Bubbles {
           if (Math.hypot(c.x - p.m.position.x, c.z - p.m.position.z) < p.r + e.r && Math.abs(c.y - e.r - p.m.position.y) < e.r + 0.03) {
             bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 0.6, more: 0.3 });   // softened: +30% damage from everything
             bus.emit('damage_taken', { targetId: e.id, amount: p.dmg * 0.5, color: '#a8ff7a', source: 'acid', feedback: { dot: true } });
-            this.looks.acidBite(this._t.copy(c).setY(c.y - e.r * 0.6), e.r); sfx.acidSizzle();
+            this.looks.acidBite(this._t.copy(c).setY(c.y - e.r * 0.6), e.r); attackSfx.acidSizzle();
           }
         }
       }
@@ -1336,7 +1336,7 @@ export class Bubbles {
       if (e.dead || (f.t -= dt) <= 0) { this.poisoned.delete(e); continue; }
       f.age += dt;
       if ((f.tick -= dt) <= 0) {
-        f.tick = 0.5; sfx.acidSizzle();
+        f.tick = 0.5; attackSfx.acidSizzle();
         bus.emit('damage_taken', { targetId: e.id, amount: f.dps * f.n * 0.5, color: '#9dffc8', source: 'poison', feedback: { dot: true } });
       }
       if ((f.drip -= dt) <= 0) { f.drip = every / Math.sqrt(f.n); E.center(e, c); this.looks.poisoned(c, e.r, e.T?.fly ? c.y - e.r * 4 : e.pos.y); }
@@ -1388,7 +1388,7 @@ export class Bubbles {
   strikeAround(p, S, dmg, skip) {
     const E = this.enemies, c = this._c;
     this.fx.ring(V3.set(p.x, E.floorBelow(p, p.y - 0.03), p.z), STRIKE, S.strike, 0.35);
-    juice.feel('hit-big'); sfx.lightningBig();
+    juice.feel('hit-big'); attackSfx.lightningBig();
     let k = 0;
     for (const e of this.inRange(p, S.strike, skip)) {
       this.zap(p, E.center(e, c), k++);
@@ -1399,7 +1399,7 @@ export class Bubbles {
   // a bolt jumping from one thing to the next (a chain's k-th jump: each one higher-pitched)
   zap(from, to, k = 0) {
     this.looks.strike(from, to);
-    sfx.chainZap(k);
+    attackSfx.chainZap(k);
     this.fx.puff(to, 0xfff6a0, 0.012, 0.15);
   }
 
@@ -1445,7 +1445,7 @@ export class Bubbles {
     const L = this.upLook;
     this.fx.ring(_fp.copy(p).setY(p.y - b.r), this.finishCol.getHex(), splash * L.finishInner, L.finishLife);
     if (!this.fx.low() && !juice.calm) this.dropletRing(b, p, splash * L.finishDrops, true);
-    sfx.bigFinish();
+    attackSfx.bigFinish();
   }
 
   // the Poison blob bursts: a sphere round where it popped (flying bugs too) that does no damage but
@@ -1474,7 +1474,7 @@ export class Bubbles {
     this.looks.sparkleCloud(p, r, floor, roll ? STATUS_TINT[roll] : null, crit);
     this.looks.glitterPop(p, r);
     E.swatShots(p, r);   // Badminton Racket
-    if (crit) { this.fx.crit(p, Math.min(0.02, r * 0.3)); sfx.crit(); }
+    if (crit) { this.fx.crit(p, Math.min(0.02, r * 0.3)); attackSfx.crit(); }
     else juice.feel('hit-big');
     const amount = b.pw * ELEMENT.glitter * (b.ep?.splash ?? 1) * (crit ? C.mult + (M.critBonus || 0) : 1);
     const inside = [];
@@ -1499,7 +1499,7 @@ export class Bubbles {
         const k = this.blow(p, e, { size: b.r / RADIUS * 0.5, dmg: b.dmg * S.dmg, pierce: 1, speed: 1.6 });
         k.child = true; k.splashed = true;   // a little shot: its own pop, no splash of its own
       }
-      if (to.length) sfx.gadgetEcho();
+      if (to.length) attackSfx.gadgetEcho();
     }
     // splash-reflect (Mirror Glitter): the burst reaches a wall, so it goes off again, thrown back off it
     if (M?.splashReflect && !b.mirrored) {
@@ -1525,7 +1525,7 @@ export class Bubbles {
   gild(e, G, b) {
     this.gilded.push({ e, t: G.time, bombs: G.bombs, b: { r: b.r * 0.6, dmg: b.dmg * 0.5, pw: b.pw * 0.5, ep: b.ep } });
     bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: G.time });
-    sfx.gadgetBubble('gold');
+    attackSfx.gadgetBubble('gold');
   }
   gildTick(dt) {
     const E = this.enemies, c = this._c;
@@ -1539,7 +1539,7 @@ export class Bubbles {
       for (const e of this.inRange(from, 0.2, new Set([g.e])).slice(0, g.bombs)) {
         this.blow(from, e, { size: B.r / RADIUS, dmg: B.dmg, pw: B.pw, elems: ['glitter'], tint: 'glitter', ep: B.ep, pierce: 1, speed: B.ep?.speed, range: 0.2 }).small = true;   // a gold bomb never gilds again
       }
-      sfx.elementLaunch('glitter');
+      attackSfx.elementLaunch('glitter');
     }
     this.gilded = this.gilded.filter((g) => g.t > 0);
   }
@@ -1571,7 +1571,7 @@ export class Bubbles {
       const at = c.clone().setY(c.y + (hit ? Math.max(r * 2, hit.distance - r * 2) : _up.y));
       this.blow(at, e, { size: stats.bubbleSize, dmg: each * P.dmg, pw: each * 4.5, elems: ['poison'], tint: 'poison', ep: P, pierce: 1, speed: P.speed, range: 0.3 });
     }
-    if (bugs.length) { this.looks.launch('poison', origin, stats.bubbleSize); sfx.elementLaunch('poison'); this.onElementRelease?.('poison'); }
+    if (bugs.length) { this.looks.launch('poison', origin, stats.bubbleSize); attackSfx.elementLaunch('poison'); this.onElementRelease?.('poison'); }
     return bugs.length;
   }
 
@@ -1621,9 +1621,9 @@ export class Bubbles {
       if (!b.tint && this.fx.showcase) this.fx.ring(p, b.golden ? GOLD : 0xdff4ff, b.r * (heavy ? 4 : 3), 0.3);   // the film bursting outward (the pick screen's stage only)
       if (b.tint && b.tint !== 'wind') {   // each element lands its own way (ice: its shards skip off the floor under it)
         const floor = b.tint === 'ice' || b.tint === 'acid' || b.tint === 'poison' ? this.world.castAll(p.clone(), _down, 0.5)?.point.y ?? p.y - 0.05 : undefined;
-        this.looks.contact(b.tint, p, b.r, floor); sfx.elementHit(b.tint);
+        this.looks.contact(b.tint, p, b.r, floor); attackSfx.elementHit(b.tint);
       }
-      else if (!b.elems.has('wind')) sfx.pop(heavy);
+      else if (!b.elems.has('wind')) attackSfx.pop(heavy);
       // the wet mark it leaves on the floor, fading (only a plain bubble's: an Element's colour
       // on the floor would look like an acid puddle)
       if (!b.tint) this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (heavy ? 2.2 : 1.6));
@@ -1649,7 +1649,7 @@ export class Bubbles {
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ep?.stun ?? 0.5 });
         from = to;
       }
-      if (jumps >= 2) { juice.feel('hit-big'); sfx.lightningBig(); }      // a chain that really jumps lands harder
+      if (jumps >= 2) { juice.feel('hit-big'); attackSfx.lightningBig(); }      // a chain that really jumps lands harder
       // a charged shot (charged-shot): everything within its strike range is struck too
       if (b.strike) this.strikeAround(p, b.strike, b.dmg, b.hit);
     }
@@ -1673,19 +1673,19 @@ export class Bubbles {
     if (Z && rollChance(Z.chance, mods)) {
       for (const e of this.inRange(p, Z.range, b.hit).slice(0, Z.count)) {
         E.center(e,c);
-        if(this.treasureLooks){this.treasureLooks.signal(p,c,true);sfx.gadgetStatic();}else this.zap(p,c);
+        if(this.treasureLooks){this.treasureLooks.signal(p,c,true);attackSfx.gadgetStatic();}else this.zap(p,c);
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: Z.stun });
         if (Z.dmg) bus.emit('damage_taken', { targetId: e.id, amount: b.pw * Z.dmg, color: '#cfe8ff', source: 'static' });
       }
     }
     if (mods.split && !b.split && !b.splitDone) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn); a piercing bubble already split at its first hit
-    if(b.child){this.treasureLooks?.echo(p,b.r);sfx.gadgetEcho(true);}
+    if(b.child){this.treasureLooks?.echo(p,b.r);attackSfx.gadgetEcho(true);}
     // echo-bubble: the pop fires again at the next enemy close by (once), at a share of its damage
     // (it starts inside the enemy it popped on: it skips the ones its parent already hit)
     const echo = mods.bubbles.echo;
     if (echo && (!b.child || echo.onKill) && (!echo.onKill || hitEnemy.dead)) {   // on="kill": only a bubble that killed, and what it fires goes on the same way
       const next = this.inRange(p, 0.2, b.hit)[0];
-      if (next) { const k = this.blow(p, next, { size: b.r / RADIUS, dmg: b.dmg * echo.dmg, golden: b.golden, pierce: 1 }); k.child = true; k.hit = new Set(b.hit); k.pierce += b.hit.size;this.treasureLooks?.echo(p,b.r);sfx.gadgetEcho(); }
+      if (next) { const k = this.blow(p, next, { size: b.r / RADIUS, dmg: b.dmg * echo.dmg, golden: b.golden, pierce: 1 }); k.child = true; k.hit = new Set(b.hit); k.pierce += b.hit.size;this.treasureLooks?.echo(p,b.r);attackSfx.gadgetEcho(); }
     }
   }
 }

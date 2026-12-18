@@ -1,6 +1,6 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
-import { sfx, unlock as unlockAudio, loadPack, sample, cueLog, audio } from '../sfx.js';
+import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio } from '../sfx.js';
 import * as THREE from 'three';
 import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp } from './kit.js';
 import { soundOf } from '../surfaces.js';
@@ -806,5 +806,20 @@ story('sound/threats-and-world-play-native-takes', {
       if (!fallback) missing.push('lock warning under full load');
       return ok(!missing.length && pans.some(p => p.pan.value > 0.8), { missing });
     } finally { S.cueLog(null); S.freeVoices(); await S.audio().ctx.close(); }
+  },
+});
+
+story('sound/jelly-attack-cues-are-30-percent-quieter-others-are-not', {
+  about: 'The jelly\'s own attack sounds go through attackSfx, which turns them down by 30% (Chan: they covered the music). A cue it does not list (a Treasure or a bug) is the same function as sfx, so its level is unchanged, and a listed cue still forwards its arguments and returns what sfx returns.',
+  setup() { setupFight(); },
+  async play() {
+    const seen = [];
+    const real = sfx.blow;
+    sfx.blow = (...a) => { seen.push(a.join(',')); return 'ret'; };
+    const out = attackSfx.blow(1, 2);
+    sfx.blow = real;
+    const sameUnlisted = attackSfx.gadgetBath === sfx.gadgetBath && attackSfx.bonusThud === sfx.bonusThud;
+    const wrapped = attackSfx.pop !== sfx.pop;
+    return ok(seen.join() === '1,2' && out === 'ret' && sameUnlisted && wrapped, { seen, out, sameUnlisted, wrapped });
   },
 });

@@ -46,7 +46,7 @@ import { FirstRun, STOPS, markPlayed, deathHint } from './first-run.js';
 import { cleanSet, deepWin, depthOf, depthRecords, runPressures, TRIDENTS, TRIDENT_NAMES } from './depth.js';
 import { trident, tridentRise } from './deep-end.js';
 import { juice } from './juice.js';
-import { sfx, calm, wantPacks } from './sfx.js';
+import { sfx, attackSfx, calm, wantPacks } from './sfx.js';
 import { fromTag } from './source.js';
 import { Thumbs } from './thumbs.js';
 import { soundOf } from './surfaces.js';
@@ -176,7 +176,7 @@ export class Run {
     this.crumbs = new XpDrops(ctx.scene, ctx.world, 'health-crumb');   // Health crumbs bugs drop (crumb-on-kill)
     this.left = { dust: new XpDrops(ctx.scene, ctx.world, 'left-dust'), meatball: new XpDrops(ctx.scene, ctx.world, 'left-meatball') };   // leave-on-kill: they wait, you swim to them
     this.adorn = new Adornments(ctx.scene, ctx.player, { ...ctx.cfg, height: ctx.cfg.height * drawScale() });          // what evolutions add to the jelly's look
-    this.bubbles.onBlow = () => { this.player.avatar?.pulse?.(0.6); sfx.blow(); sfx.whiz(); };   // the bell squeezes as it blows
+    this.bubbles.onBlow = () => { this.player.avatar?.pulse?.(0.6); attackSfx.blow(); attackSfx.whiz(); };   // the bell squeezes as it blows
     this.lash.onLash = () => this.player.avatar?.pulse?.(0.3);   // and twitches as its tentacles whip out
     this.bubbles.onAttack = this.lash.onAttack = () => this.attacked();   // on-attack rolls (Pocket Vacuum)
     this.bubbles.onWindCharge = k => this.player.avatar?.pulse?.(0.15 + k * 0.55);
