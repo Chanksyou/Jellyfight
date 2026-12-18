@@ -107,6 +107,10 @@ body.calm #type-pick .tp-tile:hover, body.calm #type-pick .tp-tile:active { tran
   box-shadow: 0 0 0 1px var(--tile-accent, var(--ui-mint)), 0 6px 18px color-mix(in srgb, var(--tile-accent, var(--ui-mint)) 28%, transparent); }
 #type-pick .tp-tile.rolling { border-color: var(--ui-gold); box-shadow: 0 0 0 2px var(--ui-gold), 0 0 18px color-mix(in srgb, var(--ui-gold) 45%, transparent); transform: scale(1.04); }
 #type-pick .tp-tile.locked { opacity: .9; }
+/* a type that has won a Trident wears its best Trident's metal as its border, on its tile and in the Spotlight */
+#type-pick .tp-tile.tri:not(.rolling) { border-color: var(--tri); }
+#type-pick .tp-tile.tri:not(.on, .rolling) { box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 0 10px -2px color-mix(in srgb, var(--tri) 55%, transparent), 0 6px 16px var(--ui-shade); }
+#type-pick .tp-spot.tri { box-shadow: inset 0 1px 0 var(--ui-glass-spec), 0 16px 46px var(--ui-shade), 0 0 0 2px var(--tri), 0 0 18px -2px color-mix(in srgb, var(--tri) 60%, transparent), inset 0 0 42px color-mix(in srgb, var(--accent) 18%, transparent); }
 #type-pick .tp-thumb { position: relative; width: 100%; aspect-ratio: 1; border-radius: var(--ui-radius-s); overflow: hidden; background: var(--ui-deep); }
 #type-pick .tp-tile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #type-pick .tp-pip { position: absolute; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ui-scrim); pointer-events: none; }
@@ -310,6 +314,8 @@ export class TypePicker {
       const tri = lock ? null : bestTrident(id), pip = t.querySelector('.tp-pip-tri');
       t.setAttribute('aria-label', lock ? `Locked jelly: ${S.lock.goal}` : tri ? `${S.name}, ${TRIDENT_NAMES[tri]}` : S.name);
       pip.hidden = !tri;
+      t.classList.toggle('tri', !!tri);
+      if (tri) t.style.setProperty('--tri', `var(--trident-${tri})`); else t.style.removeProperty('--tri');
       if (tri && pip.dataset.k !== tri) { pip.dataset.k = tri; pip.innerHTML = trident(tri, true); }
       t.style.setProperty('--tile-accent', lock ? S.mark : LOOK.color(`type-${id}`, '#8fd9ff'));
       t.querySelector('.tp-tile-name').textContent = lock ? S.name : shortName(S.name);
@@ -563,6 +569,8 @@ export class TypePicker {
     // the deepest this type has won, with its best Trident (nothing until it has won deeper than Depth 0)
     const rec = lock ? null : depthRecords()[id], tri = rec && bestTrident(id);
     this.bestEl.hidden = !rec?.best;
+    this.spot.classList.toggle('tri', !!tri);
+    if (tri) this.spot.style.setProperty('--tri', `var(--trident-${tri})`); else this.spot.style.removeProperty('--tri');
     this.bestEl.innerHTML = rec?.best ? `${tri ? trident(tri, true) : ''}<span>Best: <b>Depth ${rec.best}</b></span>` : '';
     this.bestEl.setAttribute('aria-label', rec?.best ? `${tri ? `${TRIDENT_NAMES[tri]}. ` : ''}Best: Depth ${rec.best}` : '');
     P.goal.hidden = !lock;
