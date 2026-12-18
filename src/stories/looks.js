@@ -2,7 +2,7 @@
 // and the tentacle tips, the tentacles keep their color, and every arm style, tentacle style, bell
 // pattern and new bell (character.js OPTIONS, SPECIES) builds into something you can see.
 import * as THREE from 'three';
-import { SPECIES, OPTIONS, DEFAULT_LOOK, buildCharacter } from '../character.js';
+import { SPECIES, OPTIONS, DEFAULT_LOOK, PRINTS, buildCharacter } from '../character.js';
 import { LOOK } from '../look.js';
 import { ok, story } from './kit.js';
 
@@ -351,7 +351,7 @@ story('look/tiles-are-framed-by-kind', {
 });
 
 story('look/finishes-keep-the-bell-colour', {
-  about: 'A red bell stays red under every finish that tints its shell: a finish changes the surface, not the colour the player picked.',
+  about: 'A red bell stays red under Glow and under each finish that used to wash it out (Pearlescent, Frosted, Neon, Gummy, Opal): a finish changes the surface, not the colour the player picked.',
   readback: true,
   setup() {},
   async play() {
@@ -383,5 +383,50 @@ story('look/gilded-gilds-arms-and-tentacles', {
     const info = { arms: metal(c), plainArms: metal(plain), tentacles: c.tentacles.tubeMat.metalness, plainTentacles: plain.tentacles.tubeMat.metalness };
     c.dispose(); plain.dispose();
     return ok(info.arms >= 4 && !info.plainArms && info.tentacles > 0.5 && !info.plainTentacles, info);
+  },
+});
+
+story('look/hat-surfaces-only-for-the-worn-hat', {
+  about: 'The Top hat, Beanie, Cowboy hat, Party hat and Witch hat wear a drawn surface (felt, knit, straw, foil) in the hat colour, and only the worn hat\'s surface is drawn: another hat costs no canvas.',
+  setup() {},
+  play() {
+    const make = document.createElement.bind(document);
+    let canvases = 0;
+    document.createElement = (tag, ...rest) => { if (String(tag).toLowerCase() === 'canvas') canvases++; return make(tag, ...rest); };
+    const info = {};
+    try {
+      const drawn = (look) => { canvases = 0; const c = build(look); const n = canvases; let mapped = false; c.root.traverse((o) => { if (o.isMesh && o.material.map && o.material.color?.equals(new THREE.Color(look.topColor || '#ffffff').convertSRGBToLinear())) mapped = true; }); c.dispose(); return [n, mapped]; };
+      const [plain] = drawn({ top: 'bow' });
+      for (const top of ['tophat', 'beanie', 'cowboy', 'partyhat', 'witch']) { const [n, mapped] = drawn({ top, topColor: '#2050ff' }); info[top] = [n - plain, mapped]; }
+      info.none = drawn({ top: 'none' })[0] - plain;
+    } finally { document.createElement = make; }
+    const ok1 = ['tophat', 'beanie', 'cowboy', 'partyhat', 'witch'].every((k) => info[k][0] >= 1 && info[k][0] <= 2 && info[k][1]);
+    return ok(ok1 && info.none === 0, info);
+  },
+});
+
+story('look/prints-go-round-the-bell', {
+  about: 'A trophy print is stamped all round the bell in gold foil (seen from the front, the sides and behind), and spots scatter in three sizes, not two neat rows.',
+  setup() {},
+  play() {
+    // the inner bell's canvas (the bell pattern is painted on it), as pixels
+    const ink = (look) => {
+      const c = build(look); let img = null;
+      c.root.traverse((o) => { const m = o.material; if (o.isMesh && m?.map && m.map === m.emissiveMap) img = m.map.image; });
+      const px = img.getContext('2d').getImageData(0, 0, img.width, img.height); c.dispose(); return px;
+    };
+    // the share of each quarter of the way round the bell whose pixels the pattern changed
+    const quarters = (look) => {
+      const a = ink({ ...look, pattern: 'none' }), b = ink(look), w = a.width, q = [0, 0, 0, 0], rgb = [0, 0, 0];
+      for (let i = 0; i < a.data.length; i += 4) if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) > 30) {
+        q[Math.floor(((i / 4) % w) / w * 4)]++; for (let k = 0; k < 3; k++) rgb[k] += b.data[i + k];
+      }
+      const n = q.reduce((s, v) => s + v, 0) || 1;
+      return { round: q.map((v) => +(v / (w * a.height / 4)).toFixed(3)), gold: rgb[0] / n - rgb[2] / n };
+    };
+    const print = Object.keys(PRINTS)[0];
+    const info = { print: quarters({ pattern: print }), spots: quarters({ pattern: 'spots' }) };
+    // gold foil, not the arms' colour (magenta here): the ink runs well redder than blue
+    return ok(info.print.round.every((s) => s > 0.04) && info.print.gold > 60 && info.spots.round.filter((s) => s > 0.02).length >= 3, info);
   },
 });
