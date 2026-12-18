@@ -50,7 +50,7 @@ function makeBodySlot() {
     r: 0.03, floor: 0, t: 0, settleT: 0, landed: false, splatted: false,
     life: 1.8, hang: 0.03, yaw: 0, boost: 1, splatColor: null,
     localCenter: new THREE.Vector3(), localHalf: new THREE.Vector3(0.5, 0.5, 0.5),
-    grounded: false, squash: 0, fall: false, byPos: false, qx: 0, qz: 0, px: 0, py: 0, pz: 0, rest: false, at: new THREE.Vector3(),
+    grounded: false, squash: 0, fall: false, byPos: false, qx: 0, qz: 0, px: 0, py: 0, pz: 0, rest: false, near: false, at: new THREE.Vector3(),
     zapMatOn: 0, popped: false, sliced: false,
     origin: new THREE.Vector3(), pos: new THREE.Vector3(), dir: new THREE.Vector3(),
     vel: new THREE.Vector3(),
@@ -67,7 +67,7 @@ function makePartSlot() {
     active: false, mesh: null, owner: null, mode: 'pop',
     t: 0, delay: 0, settleT: 0, landed: false, splatted: false,
     life: 1.8, floor: 0, radius: 0.008, bounce: 0.36, splatColor: null,
-    bounces: 0, stuck: false, stuckAt: 0, squash: 0, seed: 0, floatLanded: false, qx: 0, qz: 0, px: 0, py: 0, pz: 0, rest: false, at: new THREE.Vector3(),
+    bounces: 0, stuck: false, stuckAt: 0, squash: 0, seed: 0, floatLanded: false, qx: 0, qz: 0, px: 0, py: 0, pz: 0, rest: false, near: false, at: new THREE.Vector3(),
     origin: new THREE.Vector3(), vel: new THREE.Vector3(),
     rot: new THREE.Euler(), rotVel: new THREE.Vector3(),
     baseScale: new THREE.Vector3(1, 1, 1),
@@ -153,23 +153,30 @@ export class DeathRemains {
   // A flying or sliding piece (o: a body or part slot at pos, moving at vel) that ran into a wall or the side of
   // a piece of furniture since its last look (every --death-ground-step) stops at it and bounces back off with
   // a third of its speed, then falls on; one thrown up into the underside of something (a table top, a couch
-  // seat over it) stops under it and drops. True when it hit something.
+  // seat over it) stops under it and drops. True when it hit something. Each look sees a step further on too:
+  // one that will reach a wall or underside before its next look looks again next frame, so it never sinks
+  // into one between looks.
   bump(o, pos, vel, size) {
     _seg.subVectors(pos, o.at).setY(0);
-    const up = pos.y - o.at.y;
-    if (_seg.lengthSq() + (up > 0 ? up * up : 0) < this.groundStep * this.groundStep) return false;
+    const up = pos.y - o.at.y, step = this.groundStep;
+    if (!o.near && _seg.lengthSq() + (up > 0 ? up * up : 0) < step * step) return false;
     o.px = o.at.x; o.py = o.at.y; o.pz = o.at.z;   // where it was at this look (refloor: a top it came at from under)
+    o.near = false;
     let hit = false;
     if (up > 0) {   // looked straight up first: what it rose into
-      const h = this.hit(_g.set(pos.x, o.at.y, pos.z), pos);
-      if (h && (!h.normal || Math.abs(h.normal.y) > 0.5)) {
+      const h = this.hit(_g.set(pos.x, o.at.y, pos.z), _v.set(pos.x, pos.y + step + size, pos.z));
+      if (h && h.distance > up) o.near = true;   // above it, within a step: look again next frame
+      else if (h && (!h.normal || Math.abs(h.normal.y) > 0.5)) {
         pos.y = h.point.y - size;
         if (vel.y > 0) vel.y *= -0.3;
         hit = true;
       }
     }
     o.at.y = pos.y;   // then along level at its height: a wall is upright, and the floor it drops to is the ground lookup's
-    const h = this.hit(o.at, pos), n = h?.normal ? _n.copy(h.normal) : null;
+    const len = _seg.length(), far = len > 1e-6 ? (len + step + size) / len : 0;
+    const h = far ? this.hit(o.at, _v.copy(o.at).addScaledVector(_seg, far)) : null;
+    if (h && h.distance > len) { o.near = true; o.at.copy(pos); return hit; }   // ahead of it, within a step
+    const n = h?.normal ? _n.copy(h.normal) : null;
     if (n && n.dot(_seg) > 0) n.negate();
     if (n && n.y <= 0.7) {   // (a floor or top: the ground lookup lands it there)
       pos.copy(h.point).addScaledVector(n, size);
@@ -245,7 +252,7 @@ export class DeathRemains {
     slot.seed = seed;
     slot.origin.copy(piece.position);
     slot.qx = piece.position.x; slot.qz = piece.position.z;
-    slot.at.copy(piece.position); slot.px = slot.at.x; slot.py = slot.at.y; slot.pz = slot.at.z;
+    slot.near = false; slot.at.copy(piece.position); slot.px = slot.at.x; slot.py = slot.at.y; slot.pz = slot.at.z;
     slot.baseScale.copy(piece.scale);
     slot.rot.copy(piece.rotation);
     slot.hasColor = !!piece.userData.color;
@@ -350,7 +357,7 @@ export class DeathRemains {
     c.floor = floor;
     c.byPos = airborne;   // its motion integrates c.pos/c.vel (falls by its own gravity); else it is posed from c.origin
     c.qx = root.position.x; c.qz = root.position.z;
-    c.at.copy(root.position); c.px = c.at.x; c.py = c.at.y; c.pz = c.at.z;
+    c.near = false; c.at.copy(root.position); c.px = c.at.x; c.py = c.at.y; c.pz = c.at.z;
     c.t = 0;
     c.settleT = 0;
     // A body that dies in the air and isn't thrown (a zapped, squashed or crumpling flyer) still drops: gravity
