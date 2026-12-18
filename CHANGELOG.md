@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1100 tries the faster start (only what the title shows is built before Play, the rest behind the title) on half of browsers, kept per browser, so real first loads can show whether it starts sooner.
+
 v1099 pausing (or leaving the tab) in the second the screen fades white for the Boss now shows the pause menu over the fade, and Resume starts the fight, instead of leaving a blank white screen.
 
 v1098 tells players whose browser draws without the graphics card (hardware acceleration off) why the game is slow and how to turn it on, starts them on Low at a lower resolution, and counts these visits in the run log.
