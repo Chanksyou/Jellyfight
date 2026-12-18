@@ -14,6 +14,9 @@
 // for the apartment's own simple clock, which every act hides (`hide`). Act 1 sees it down the hall.
 export const HALL_CLOCK = { kind: 'clock', at: [1.8, 0.46, 7.415], wall: { x: 1.76, y: 1.12, z: 7.415, yaw: Math.PI / 2 }, area: 'cubby bench', wake: { min: [1.78, 0.41, 7.04], max: [2.18, 1.16, 7.79] } };
 
+// act 1's hit damage, 80% of the usual (every hit the jelly takes here, see `power` below)
+export const ACT1_POWER = 0.8;
+
 export const STAGE1 = {
   id: 1,
   name: 'Polyp',
@@ -29,7 +32,7 @@ export const STAGE1 = {
   toughness: 0.8,                     // the regular bugs' Health (run.js spawnWaves)
   eliteHp: 0.8,                       // the Elites' Health (elites.js hpScale)
   bossHp: 0.8,                        // the Vacuum's Health (run.js boss setup)
-  power: 0.8,                         // every hit you take here, bugs, Elites, the Vacuum and bleeds, does 80% (run.js)
+  power: ACT1_POWER,                  // every hit you take here, bugs, Elites, the Vacuum and bleeds, does 80% (run.js)
 
   // Dendi asleep on the cat scratcher all night (cat.js addDendi; he gets up only to finish the boss)
   cat: { at: [3.775, 0.058, 4.498], yaw: Math.PI / 2 - 0.12 },

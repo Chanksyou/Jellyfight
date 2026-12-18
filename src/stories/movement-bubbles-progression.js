@@ -9,6 +9,7 @@ import { sfx } from '../sfx.js';
 import { juice } from '../juice.js';
 import { jellyStats } from '../jelly-types.js';
 import { G, V, fresh, give, holdJelly, near, offs, ok, record, restore, spawn, spy, startVacuum, steadyBugs, step, story, stub, tp } from './kit.js';
+import { ACT1_POWER } from '../stage1.js';
 
 // --- movement
 story('movement/jelly-steady-speed', {
@@ -42,7 +43,6 @@ story('movement/hit-pushes-the-jelly-back', {
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('roach', near(0.15, 0), { still: true, hp: 9999 }); },
   play() {
     const { run, player, enemies } = G(), e = enemies.list[0], P = player.position;
-    run.stage.power = 1;   // exact damage numbers below: act 1 takes 80% damage (stage1.js power), so pin it here
     stub(juice, 'calm', false);
     const hitBy = (amount, extra = {}, before, after) => {
       tp(3.2, 0.05, 3.0, 0); step(20); run.iFrames = 0; run.health = 99; juice.trauma = 0;
@@ -67,6 +67,19 @@ story('movement/hit-pushes-the-jelly-back', {
     const edgeCases = into.moved > 0.02 && atOrigin.dirX < -0.9 && atOrigin.moved > 0.1
       && ownAfter.shoves.length === 1 && ownAfter.shoves[0] === 0.3 && ownBefore.shoves.length === 1 && ownBefore.shoves[0] === 0.3 && boss.shoves.length === 0;
     return ok(scaled && feelLadder && edgeCases, { small, mid, heavy, into, atOrigin, ownAfter, ownBefore, boss });
+  },
+});
+story('act1/hits-take-80-percent', {
+  about: 'Act 1 is 20% easier: the jelly takes 80% of every hit there (stage1.js power), so a 10 hit costs 8 Health.',
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const { run } = G();
+    const stage = ACT1_POWER;   // the act's own power (stage1.js), applied to the run's act 1 stage
+    run.stage.power = stage;
+    run.iFrames = 0; run.health = 99;
+    bus.emit('damage_taken', { targetId: PLAYER, amount: 10, source: 'story' });
+    const lost = +(99 - run.health).toFixed(3);
+    return ok(run.stage.id === 1 && stage === 0.8 && ACT1_POWER === 0.8 && Math.abs(lost - 8) < 1e-6, { stage: run.stage.id, power: stage, lost });
   },
 });
 story('attack/bubble-stream', {
