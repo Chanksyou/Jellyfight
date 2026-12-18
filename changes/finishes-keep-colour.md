@@ -1,1 +1,0 @@
-makes Pearlescent, Frosted, Neon, Gummy and Opal keep the bell colour you picked and differ by surface instead (satin, milky matte, a dark shell with glowing canals, thick gloss, pale with a strong rim glow), and turns a Gilded jelly's arms and tentacles polished gold.

@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1090 makes Pearlescent, Frosted, Neon, Gummy and Opal keep the bell colour you picked and differ by surface instead (satin, milky matte, a dark shell with glowing canals, thick gloss, pale with a strong rim glow), and turns a Gilded jelly's arms and tentacles polished gold.
+
 v1089 stops a dead bug's flying parts from sinking into a wall or couch side for a frame between their wall checks: one heading for a wall checks again every frame until it bounces off.
 
 v1088 makes the Look screen tiles show the item itself in a sharper picture, frames shop items with a pearl rim and golden awards with a slowly shining gold one, and starts each hat in a colour that suits it (your own hat colour is kept).
