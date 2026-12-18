@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1095 Hats come a little alive: the Halo bobs as it turns and the gems on hats catch a slow glint now and then. Under Reduce effects every moving hat part (the propeller included) and the glints hold still.
+
 v1094 Spots, Hearts and Stars now scatter across the bell in three sizes instead of two neat rows, and every trophy print is stamped all round the bell in gold foil, two staggered rows between thin foil bands, so it reads from behind in a run as well as in the wardrobe.
 
 v1093 gives a jelly type's pick-screen card a border in its best Trident's metal (bronze, silver or gold), on its roster tile and on the Spotlight while it is chosen.

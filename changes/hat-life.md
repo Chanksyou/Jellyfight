@@ -1,1 +1,0 @@
-Hats come a little alive: the Halo bobs as it turns and the gems on hats catch a slow glint now and then. Under Reduce effects every moving hat part (the propeller included) and the glints hold still.
