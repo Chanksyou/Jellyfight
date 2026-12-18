@@ -1201,6 +1201,7 @@ export function newMods() {
     execute: null,                   // execute: { under, elites } (enemies.js applyDamage)
     freshMore: 0, freshAbove: 0.9,   // fresh-damage: hits on a bug above freshAbove of its Health do this much more (enemies.js)
     closeMore: 0, closeRange: 0,     // close-damage: hits within closeRange m do this much more (enemies.js)
+    farMore: 0, farRange: 0,         // far-damage: hits beyond farRange m do this much more (enemies.js)
     bleedOnHit: null,                // bleed-on-hit: { chance, dmg, time, stacks } (run.js -> combat.bleed)
     hitLess: 0, hitLeast: 0.5,       // hit-less: each hit on you takes this much less, never below hitLeast (run.js hit)
     bossLevels: 0,                   // boss-levels: Treasures that level up when an act's boss falls (run.js onBossDead)
@@ -2377,6 +2378,15 @@ export const TREASURE_WORDS = {
     make: ([n], p) => {
       if (!(n > 0 && p.range > 0)) throw new Error('close-damage: percent and range must be above 0');
       return (m) => { m.closeMore += n / 100; m.closeRange = Math.max(m.closeRange, p.range); };
+    },
+  },
+  'far-damage': {
+    doc: 'Hits (not damage over time) on anything more than `range` m from you do `percent`% more damage. Copies add.',
+    args: ['percent'],
+    props: { range: 0.3 },
+    make: ([n], p) => {
+      if (!(n > 0 && p.range > 0)) throw new Error('far-damage: percent and range must be above 0');
+      return (m) => { m.farMore += n / 100; m.farRange = Math.max(m.farRange, p.range); };
     },
   },
   'bleed-on-hit': {

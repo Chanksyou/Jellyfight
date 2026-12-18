@@ -431,6 +431,9 @@
   --bonus-plunge-width: 0.002;       /* Step Stool: the plunge streak's width (m) */
   --bonus-glint: 1.1;                /* Reading Glasses: the glint arms, x the bug's radius */
   --bonus-glint-width: 0.0014;       /* Reading Glasses: the glint arms' width (m) */
+  --treasure-telescope: #bfe8ff;     /* Toy Telescope: the tracer and ring on a far hit */
+  --bonus-tracer: 0.08;              /* Toy Telescope: the tracer's length back toward the jelly (m) */
+  --bonus-tracer-width: 0.0016;      /* Toy Telescope: the tracer's width (m) */
   --bonus-ring: 1.4;                 /* Rolling Pin: the ring, x the bug's radius */
   --slime-mote: #d9c8ff;             /* Snail Shell: pale-lilac slime beads behind slowed walking bugs */
   --slime-mote-gap: 0.5;             /* Snail Shell: seconds between rounds of beads (one shared timer) */

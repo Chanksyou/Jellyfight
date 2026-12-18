@@ -1436,6 +1436,27 @@ story('treasures/bleed-on-hit', {
     );
   },
 });
+story('treasures/far-damage', {
+  about: 'far-damage (Toy Telescope): hits on enemies more than 30 cm away deal +40% damage per copy, up to 3 copies; closer ones take normal damage.',
+  setup() {
+    setupFight({ lash: false, bubbles: false });
+    give('telescope');
+    spawn('mantis', near(0.22, 0), { still: true });
+    spawn('mantis', near(0.40, 0), { still: true });
+  },
+  play() {
+    step(1);
+    const [nearBug, farBug] = G().enemies.list;
+    nearBug.hp = nearBug.maxHp = farBug.hp = farBug.maxHp = 1000;
+    const hit = (e) => { const hp0 = e.hp; G().enemies._bonusAt = 0; bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'story' }); return +(hp0 - e.hp).toFixed(6); };
+    const far1 = hit(farBug), near1 = hit(nearBug);
+    give('telescope'); give('telescope');
+    step(1);
+    const far3 = hit(farBug), near3 = hit(nearBug);
+    const T = CONTENT.treasures.find((t) => t.id === 'telescope');
+    return ok(far1 === 14 && near1 === 10 && far3 === 22 && near3 === 10 && T.stack === 3 && T.rarity === 'common', { far1, near1, far3, near3, stack: T.stack });
+  },
+});
 story('treasures/first-treasure-bonus', {
   about: 'first-treasure-bonus (Store Coupon): first Treasure opened each act chains a second pick, second Treasure does not, resets on new act, persists via progress/resumeAct, and resumes cleanly if pool is exhausted.',
   setup() { setupFight({ lash: false, bubbles: false }); give('storeCoupon'); },

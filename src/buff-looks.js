@@ -34,7 +34,7 @@ export class BuffLooks {
     this.tint = null;         // the Color the shots and the lash glow in while a buff is on
     this.cols = { air: color('buff-air', '#dff6ff'), fireRate: color('buff-fireRate', '#ffe2a8'), moveSpeed: color('buff-moveSpeed', '#b9ffd6'), other: color('buff-other', '#d8f3ff'), unhurt: color('buff-unhurt', '#d8ffe6'), fuel: color('fire-fuel-wisp', '#ffae42') };
     this.meltCol = color('fire-melt-color', '#ffbe4a');
-    this.dough = color('buff-dough', '#ffe6a8'); this.glint = color('treasure-readingGlasses', '#e8f8ff');
+    this.dough = color('buff-dough', '#ffe6a8'); this.glint = color('treasure-readingGlasses', '#e8f8ff'); this.scope = color('treasure-telescope', '#bfe8ff');
     this.heal = color('buff-heal', '#b8ffc8');
     this.silver = color('buff-silver', '#e4f0ff');
     this.half = color('buff-slice-half', '#e8d9c0');
@@ -140,7 +140,7 @@ export class BuffLooks {
     for (const k of [-1, 1]) fx.glow.emit(_p.set(pos.x, pos.y + k * r * 0.4, pos.z), color || this.half, r * 1.6, r * 1.1, 0.35, 0.8, _v.set(k * slide, k * slide * 0.3, 0));
   }
 
-  // Rolling Pin / Reading Glasses / Step Stool / Can Opener: each its own tell where the extra damage landed
+  // Rolling Pin / Reading Glasses / Toy Telescope / Step Stool / Can Opener: each its own tell where the extra damage landed
   bonus(pos, r, kind) {
     const L = this.run.gadgets.looks;
     if (kind === 'high') {   // a pale plunge from above
@@ -151,6 +151,11 @@ export class BuffLooks {
       L.streak(_a.set(pos.x - s, pos.y, pos.z), _b.set(pos.x + s, pos.y, pos.z), this.glint, LOOK.num('bonus-glint-width', 0.0014), 0.14);
       L.streak(_a.set(pos.x, pos.y - s, pos.z), _b.set(pos.x, pos.y + s, pos.z), this.glint, LOOK.num('bonus-glint-width', 0.0014), 0.14);
       L.contact(pos, this.glint, Math.max(0.012, r * 0.6));
+    } else if (kind === 'far') {   // a long-shot tracer: a thin line trailing back toward the jelly, and a small pale ring
+      const P = this.run.player.position;
+      _b.subVectors(P, pos).setY(0); const d = _b.length();
+      if (d > 1e-4) L.streak(pos, _a.copy(pos).addScaledVector(_b, Math.min(d, LOOK.num('bonus-tracer', 0.08)) / d), this.scope, LOOK.num('bonus-tracer-width', 0.0016), 0.16);
+      L.contact(pos, this.scope, Math.max(0.012, r * 0.7));
     } else if (kind === 'elite') {   // silver studs
       L.studs(pos, this.silver, 4);
       L.contact(pos, this.silver, Math.max(0.018, r));
