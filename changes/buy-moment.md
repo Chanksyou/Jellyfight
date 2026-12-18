@@ -1,1 +1,0 @@
-Buying or claiming a look is a moment now: Pearls burst from the price, the jelly cheers and does one happy turn, and the piece keeps a New mark until the wardrobe next opens. A golden award's reveal gets a foil glint across its picture, and the wardrobe stage sits closer so the jelly fills it. Reduce effects keeps all of it still.

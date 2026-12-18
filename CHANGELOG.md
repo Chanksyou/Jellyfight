@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1097 Buying or claiming a look is a moment now: Pearls burst from the price, the jelly cheers and does one happy turn, and the piece keeps a New mark until the wardrobe next opens. A golden award's reveal gets a foil glint across its picture, and the wardrobe stage sits closer so the jelly fills it. Reduce effects keeps all of it still.
+
 v1096 adds the Toy Telescope, a Common Treasure (stacks 3x): +40% damage to enemies more than 30 cm away, with a pale tracer on each long-range hit.
 
 v1095 Hats come a little alive: the Halo bobs as it turns and the gems on hats catch a slow glint now and then. Under Reduce effects every moving hat part (the propeller included) and the glints hold still.
