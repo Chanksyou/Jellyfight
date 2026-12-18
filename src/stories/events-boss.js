@@ -171,8 +171,8 @@ story('boss/pause-during-arrival-shows-the-menu', {
   setup() { fresh({ bubbles: false, lash: false }); },
   async play() {
     const { run } = G(), over = document.getElementById('g-over'), fade = run.fade;
-    run.t = run.duration - 0.05;
-    step(120, () => run.liftT > 1.3);                     // time's up, the fade nearly full
+    run.startBossIntro();                                 // time's up
+    step(120, () => run.liftT > 1.3);                     // the fade nearly full
     const intro = run.phase === 'intro', up = +fade.style.opacity > 0.9;
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });   // the player left
     document.dispatchEvent(new Event('visibilitychange'));
