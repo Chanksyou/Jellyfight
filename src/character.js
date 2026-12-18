@@ -1300,11 +1300,14 @@ export function buildCharacter(look, heightMeters) {
       mesh(new THREE.SphereGeometry(0.042, 12, 8), M.top, top, 0.14, -0.018, 0.055);
       break;
     case 'crown': {
-      mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.09, 24, 1, true), M.top, top, 0, 0.02, 0).material.side = THREE.DoubleSide;
+      // the gems are painted into the crown's own vertex colours, so the whole crown stays one draw
+      const paint = (geo, hex) => { const c = new THREE.Color(hex).toArray(), n = geo.attributes.position.count; geo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, k) => c[k % 3]), 3)); return geo; };
+      M.top.vertexColors = true;
+      mesh(paint(new THREE.CylinderGeometry(0.16, 0.15, 0.09, 24, 1, true), '#ffffff'), M.top, top, 0, 0.02, 0).material.side = THREE.DoubleSide;
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        mesh(new THREE.ConeGeometry(0.03, 0.08, 8), M.top, top, Math.sin(a) * 0.155, 0.1, Math.cos(a) * 0.155);
-        mesh(new THREE.SphereGeometry(i ? 0.012 : 0.022, 10, 8), M.ruby, top, Math.sin(a) * 0.163, 0.025, Math.cos(a) * 0.163);   // a gem under each point, a big one at the front
+        mesh(paint(new THREE.ConeGeometry(0.03, 0.08, 8), '#ffffff'), M.top, top, Math.sin(a) * 0.155, 0.1, Math.cos(a) * 0.155);
+        mesh(paint(new THREE.SphereGeometry(i ? 0.012 : 0.022, 10, 8), LOOK.color('crown-gem', '#ff2a4a')), M.top, top, Math.sin(a) * 0.163, 0.025, Math.cos(a) * 0.163);   // a gem under each point, a big one at the front
       }
       break;
     }
@@ -1928,7 +1931,7 @@ export function buildCharacter(look, heightMeters) {
     top.traverse((o) => { if (o.isMesh && still(o)) (byMat.get(o.material) || byMat.set(o.material, []).get(o.material)).push(o); });
     for (const [mat, list] of byMat) {
       if (list.length < 2) continue;
-      const geos = list.map((o) => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; });
+      const geos = list.map((o) => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k); return g; });
       const merged = mergeGeometries(geos);
       geos.forEach((g) => g.dispose());
       if (!merged) continue;
