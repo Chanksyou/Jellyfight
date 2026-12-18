@@ -196,8 +196,9 @@ body.calm :is(.jf-pick:has(.ui-card:is(:hover, .ui-aim)) .ui-card:not(:hover, .u
 .jf-award .face::before { content: ''; position: absolute; inset: -40px; border-radius: 50%; animation: jfRays 12s linear 2;   /* two slow turns, then still */
   background: repeating-conic-gradient(color-mix(in srgb, var(--ui-gold) 33%, transparent) 0 10deg, transparent 10deg 30deg); -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); }
 /* a foil glint sweeping round the award's disc: a turning circle stays inside its own edge, so the rays behind aren't clipped */
-.jf-award:not(.jelly) .face::after { content: ''; position: absolute; inset: 20px; border-radius: 50%; pointer-events: none; background: linear-gradient(115deg, transparent 16%, var(--ui-award-foil) 26%, transparent 36%); opacity: 0; animation: jfFoil var(--ui-frame-sheen-time) var(--ui-slow) ease-in-out 2; }
+.jf-award .face::after { content: ''; position: absolute; inset: 20px; border-radius: 50%; pointer-events: none; background: linear-gradient(115deg, transparent 16%, var(--ui-award-foil) 26%, transparent 36%); opacity: 0; animation: jfFoil var(--ui-frame-sheen-time) var(--ui-slow) ease-in-out 2; }
 @keyframes jfFoil { 15% { opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(1turn); opacity: 0; } }
+.jf-award.jelly .face::after { content: none; }
 body.calm .jf-award .face::after { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .jf-award .face::after { animation: none; opacity: 0; } }
 .jf-award .face img { position: relative; width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ui-gold), 0 0 40px color-mix(in srgb, var(--ui-gold) 55%, transparent); animation: jfRise var(--ui-slow) var(--ui-ease-arrive) var(--ui-fast) backwards; }

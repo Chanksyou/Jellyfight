@@ -139,6 +139,7 @@ export class MainMenu {
     this.rotation = new THREE.Quaternion();
     this.basePosition = new THREE.Vector3();
     this.baseRotation = new THREE.Euler();
+    this.happy = 0;                            // seconds left of the happy turn after a purchase (main.js onBought)
     this.baseScale = new THREE.Vector3();
     this.target = new THREE.Vector3();
     this.duration = LOOK.num('menu-launch-time', 0.28);
@@ -369,6 +370,7 @@ export class MainMenu {
       else this.water?.update(dt, this.player.avatar.root, this.calm(), true);
       return;
     }
+    this.happy = 0;   // the wardrobe closed: a turn cut short doesn't replay next time
     if (this.launching) {
       this.elapsed += dt;
       const u = this.calm() ? 1 : Math.min(1, this.elapsed / this.duration);
