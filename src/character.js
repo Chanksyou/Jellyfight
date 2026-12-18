@@ -605,22 +605,25 @@ export function buildCharacter(look, heightMeters) {
         for (const dx of [-w, 0, w]) { g.beginPath(); g.arc(x + dx, y, r, 0, 7); g.fill(); }
       }
     }
-    // the shapes below sit in staggered rows; each is drawn at (x, y) with size r, again across the seam
-    const rows = (n, perRow, draw) => {
-      for (let i = 0; i < n; i++) for (let k = 0; k < perRow; k++) {
-        const x = (k + (i % 2) * 0.5) / perRow * w, y = h * (0.16 + 0.66 * i / Math.max(1, n - 1));
-        for (const dx of [-w, 0, w]) draw(x + dx, y);
+    // a scattered set in three sizes, kept above the frill: each spot, heart or star drawn at (x, y), size r
+    const scatter = (draw) => {
+      const rnd = rng(hash(look.pattern + 'scatter')), placed = [];
+      for (const [r, n] of [[16, 5], [10, 7], [6, 10]]) for (let k = 0, tries = 0; k < n && tries < 400; tries++) {
+        const x = rnd() * w, y = h * 0.12 + r + rnd() * (h * 0.52 - 2 * r);
+        if (placed.some(([px, py, pr]) => Math.min(Math.abs(px - x), w - Math.abs(px - x)) ** 2 + (py - y) ** 2 < (pr + r + 4) ** 2)) continue;
+        placed.push([x, y, r]); k++;
+        for (const dx of [-w, 0, w]) draw(x + dx, y, r);
       }
     };
-    if (look.pattern === 'spots') rows(2, 5, (x, y) => { g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); });
-    if (look.pattern === 'hearts') rows(2, 5, (x, y) => {
-      const r = 14; g.beginPath(); g.moveTo(x, y + r);
+    if (look.pattern === 'spots') scatter((x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+    if (look.pattern === 'hearts') scatter((x, y, r) => {
+      r *= 0.95; g.beginPath(); g.moveTo(x, y + r);
       g.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.8, y - r * 1.5, x, y - r * 0.5);
       g.bezierCurveTo(x + r * 0.8, y - r * 1.5, x + r * 1.6, y - r * 0.2, x, y + r); g.fill();
     });
-    if (look.pattern === 'stars') rows(2, 5, (x, y) => {
+    if (look.pattern === 'stars') scatter((x, y, r) => {
       g.beginPath();
-      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 15; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.4 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
       g.fill();
     });
     if (look.pattern === 'zigzag') {
@@ -647,12 +650,16 @@ export function buildCharacter(look, heightMeters) {
       }
     }
     if (Object.hasOwn(PRINTS,mark)) {
+      // a trophy print in gold foil ink, repeated round the whole bell in two staggered rows, so it
+      // reads from the front, from behind in a run and in a portrait
       const stamp = new Path2D(PRINTS[mark][2]);
       g.save();
-      g.fillStyle = css(acc); g.fillRect(0,0,w,13); g.fillRect(0,103,w,8);
-      g.strokeStyle = LOOK.color('print-edge','#091437'); g.lineWidth = 3; g.lineJoin = 'round';
-      for (let j = 0; j < 6; j++) {
-        g.save(); g.translate((j+0.5)*w/6, j%2 ? 67 : 46); g.scale(1.12,1.34); g.translate(-16,-16);
+      const foil = g.createLinearGradient(0, 0, 0, h);
+      foil.addColorStop(0, LOOK.color('print-foil', '#ffc840')); foil.addColorStop(0.5, LOOK.color('print-foil-deep', '#8a5200')); foil.addColorStop(1, LOOK.color('print-foil', '#ffc840'));
+      g.fillStyle = foil; g.fillRect(0, 10, w, 4); g.fillRect(0, 92, w, 4);
+      g.strokeStyle = LOOK.color('print-edge','#091437'); g.lineWidth = 2.5; g.lineJoin = 'round';
+      for (let row = 0; row < 2; row++) for (let j = 0; j < 8; j++) for (const dx of [-w, 0]) {
+        g.save(); g.translate((j + 0.5 + row * 0.5) * w / 8 + dx, row ? 70 : 38); g.scale(0.78, 0.86); g.translate(-16,-16);
         g.stroke(stamp); g.fill(stamp,'evenodd'); g.restore();
       }
       g.restore();

@@ -655,6 +655,8 @@
   --creator-water: #071838;
   --print-edge: #091437;
   --crown-gem: #ff2a4a;
+  --print-foil: #ffc840;       /* trophy prints: gold foil ink, light edge of its sheen */
+  --print-foil-deep: #8a5200;  /* and its deep middle */
   --portrait-paper: #091633;
   --portrait-rim: #abf9e9;
   --board-jelly-size: 80px;

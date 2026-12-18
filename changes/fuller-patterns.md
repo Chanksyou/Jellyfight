@@ -1,0 +1,1 @@
+Spots, Hearts and Stars now scatter across the bell in three sizes instead of two neat rows, and every trophy print is stamped all round the bell in gold foil, two staggered rows between thin foil bands, so it reads from behind in a run as well as in the wardrobe.
