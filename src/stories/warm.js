@@ -117,7 +117,7 @@ story('warm/soon-builds-the-rest-while-the-game-stands-still', {
 
 story('warm/start-split-keeps-each-browser-on-one-side', {
   setup() {},
-  about: 'The start split (experiments.js splitSoon): a page that didn\'t choose ?soon gets it on or off by a coin, kept per browser, so the same browser stays on one side (and the visit row\'s load.soon says which); ?soon=0 or ?soon=1 in the link wins and saves nothing; story, bench and arena pages never split; storage that throws leaves the game as shipped. Test pages are kept off it (tests/lib.mjs).',
+  about: 'The start split (experiments.js splitSoon): a page that didn\'t choose ?soon gets it on or off by a coin, kept per browser, so the same browser stays on one side (and the visit row\'s load.soon says which); ?soon=0 or ?soon=1 in the link wins and saves nothing; story, bench and arena pages and browsers driven by a program (navigator.webdriver, as test pages are) never split; storage that throws leaves the game as shipped.',
   play() {
     const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; };
     const a = mem(), heads = splitSoon(readExperiments(''), '', a, () => 0.2), again = splitSoon(readExperiments(''), '', a, () => 0.9);
@@ -126,7 +126,8 @@ story('warm/start-split-keeps-each-browser-on-one-side', {
     const c = mem(), asked = splitSoon(readExperiments('?soon=0'), '?soon=0', c, () => 0.2).soon === 0 && splitSoon(readExperiments('?soon=1'), '?soon=1', c, () => 0.9).soon === 1 && !c.m.size;
     const d = mem(), exempt = ['?story=x', '?stories', '?bench', '?arena=act4'].every((q) => splitSoon(readExperiments(q), q, d, () => 0.2).soon === null) && !d.m.size;
     const blocked = splitSoon(readExperiments(''), '', { getItem() { throw new Error('blocked'); } }, () => 0.2).soon === null;
-    const testsOff = EXPERIMENTS.soon !== 1;   // this page: tests/lib.mjs keeps every test page on the shipped side
-    return ok(kept && asked && exempt && blocked && testsOff, { kept, asked, exempt, blocked, testsOff, soon: EXPERIMENTS.soon });
+    const e = mem(), driven = splitSoon(readExperiments(''), '', e, () => 0.2, true).soon === null && !e.m.size;
+    const testsOff = EXPERIMENTS.soon !== 1;   // this page: a test page is driven by a program, so it stays as shipped
+    return ok(kept && asked && exempt && blocked && driven && testsOff, { kept, asked, exempt, blocked, driven, testsOff, soon: EXPERIMENTS.soon });
   },
 });

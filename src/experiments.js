@@ -30,18 +30,18 @@ export function readExperiments(search) {
 
 // The start split: a page that didn't choose ?soon gets it on or off by a coin kept per browser (half and half), so
 // real first loads on real phones say whether it starts sooner (the visit row's load.soon is 1 or 0; run-data.md).
-// Stories, the bench and the arena never split. A measurement, not a feature: remove it once the numbers are in.
+// Stories, the bench, the arena and browsers driven by a program (navigator.webdriver: the test pages, most crawlers) never split. A measurement, not a feature: remove it once the numbers are in.
 export const SPLIT_KEY = 'jellyrun.soon-split';
 const NO_SPLIT = ['story', 'stories', 'bench', 'arena'];
-export function splitSoon(x, search, store, coin = Math.random) {
-  if (x.soon !== null || NO_SPLIT.some((k) => new URLSearchParams(search).has(k))) return x;
+export function splitSoon(x, search, store, coin = Math.random, driven = false) {
+  if (x.soon !== null || driven || NO_SPLIT.some((k) => new URLSearchParams(search).has(k))) return x;
   try {
     let arm = store.getItem(SPLIT_KEY);
     if (arm !== '0' && arm !== '1') { arm = coin() < 0.5 ? '1' : '0'; store.setItem(SPLIT_KEY, arm); }
     return { ...x, soon: +arm };
   } catch { return x; }   // storage blocked: the game as shipped
 }
-export const EXPERIMENTS = splitSoon(readExperiments(location.search), location.search, globalThis.localStorage);
+export const EXPERIMENTS = splitSoon(readExperiments(location.search), location.search, globalThis.localStorage, Math.random, !!navigator.webdriver);
 
 // the options that are on, as a query string to carry across a bench link ("&lights=4")
 export const experimentQuery = (x = EXPERIMENTS) => Object.entries(x).filter(([, v]) => v !== null).map(([k, v]) => `&${k}=${v}`).join('');
