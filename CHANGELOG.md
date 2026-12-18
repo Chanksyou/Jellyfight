@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1098 tells players whose browser draws without the graphics card (hardware acceleration off) why the game is slow and how to turn it on, starts them on Low at a lower resolution, and counts these visits in the run log.
+
 v1097 Buying or claiming a look is a moment now: Pearls burst from the price, the jelly cheers and does one happy turn, and the piece keeps a New mark until the wardrobe next opens. A golden award's reveal gets a foil glint across its picture, and the wardrobe stage sits closer so the jelly fills it. Reduce effects keeps all of it still.
 
 v1096 adds the Toy Telescope, a Common Treasure (stacks 3x): +40% damage to enemies more than 30 cm away, with a pale tracer on each long-range hit.
