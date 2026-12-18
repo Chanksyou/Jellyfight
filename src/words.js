@@ -1168,6 +1168,7 @@ export function newMods() {
     refreshAll: [],                  // refresh-all: statuses a hit on a bug that has it refreshes on every bug (bubbles.js)
     chillFreeze: null,               // chill-to-freeze: { hits, time } (bubbles.js strike)
     healOnCrit: 0,                   // heal-on-crit: Health gained on each Crit (run.js)
+    healOnTreasure: 0,               // heal-on-treasure: share of max Health given back on each Treasure you take (run.js gain)
     critBonus: 0,                    // crit-damage: added to Crit multiplier (bubbles.js, combat.js)
     regenMult: 1,                    // regen-mult: multiplies Health healing, Health regen and Shield refill (run.js, shield.js)
     firstTreasureBonus: 0,           // first-treasure-bonus: extra Treasure picks on the first Treasure opened each act (run.js)
@@ -2333,6 +2334,14 @@ export const TREASURE_WORDS = {
     make: ([n]) => {
       if (!(Number.isInteger(n) && n >= 2)) throw new Error('lucky-rolls: rolls must be a whole number, 2 or more');
       return (m) => { m.luckyRolls = Math.max(m.luckyRolls, n); };
+    },
+  },
+  'heal-on-treasure': {
+    doc: 'Each Treasure you take (a pick, a Trade, a Gamble; not a Twin Cherries copy) gives back `share` of your max Health at once (0.25 = 25%), this one included.',
+    args: ['share'],
+    make: ([n]) => {
+      if (!(n > 0 && n <= 1)) throw new Error('heal-on-treasure: share must be above 0 and at most 1');
+      return (m) => { m.healOnTreasure += n; };
     },
   },
   'heal-on-crit': {

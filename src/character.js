@@ -183,11 +183,18 @@ export const OWN_COLOR_TOPS = ['none', 'sprout', 'chef', 'goldcrown', 'laurel', 
 
 export const SWATCHES = ['#ff6fb5', '#ff5a4e', '#ffa23a', '#ffd23a', '#8ee07a', '#37c6a8', '#4fb3ff', '#6b6bff', '#b77bff', '#f4efe6', '#6b5b4f', '#2a2a33'];
 
+// A finish changes the clear outer shell's surface, never the colour the player picked:
+// [opacity, roughness, metalness, tint, glow, tint share, glow in the bell's own colour?, canal glow]
+// (the glow is otherwise in the second colour; the tint share is how far the shell's colour moves to
+// `tint`; the canal glow scales the inner bell's glowing canals that show through)
 const FINISH = {
-  glass: [0.12, 0.02, 0.25, '#d4ffff', 0.08], pearl: [0.59, 0.23, 0.52, '#ffbaf2', 0.32],
-  frost: [0.65, 0.86, 0, '#dafaff', 0.18], neon: [0.48, 0.1, 0.22, '#170a40', 1.15],
-  gummy: [0.72, 0.12, 0, '#f75984', 0.12], opal: [0.53, 0.38, 0.35, '#86fcca', 0.32],
-  obsidian: [0.78, 0.18, 0.87, '#080316', 0.07],
+  glass: [0.12, 0.02, 0.25, '#d4ffff', 0.08, 0.68],
+  pearl: [0.42, 0.3, 0.4, '#fff2fa', 0.3, 0.12],             // soft satin with a light sheen
+  frost: [0.66, 0.92, 0, '#eefbff', 0.42, 0.06, true],       // matte and milky
+  neon: [0.4, 0.1, 0.1, '#05030f', 0.55, 0.78, true, 1.7],    // a dark shell, the canals glowing their hardest
+  gummy: [0.86, 0.03, 0, '#ffffff', 0.45, 0, true],          // thick and glossy, the colour all the way through
+  opal: [0.46, 0.2, 0.3, '#f4fff9', 0.95, 0.3],              // pale, with a strong second-colour glow
+  obsidian: [0.78, 0.18, 0.87, '#080316', 0.07, 0.68],
 };
 export const MOODS = ['chill', 'curious', 'sleepy', 'sassy', 'goofy', 'shy', 'royal', 'chaotic'];
 export const DEFAULT_LOOK = {
@@ -641,10 +648,11 @@ export function buildCharacter(look, heightMeters) {
   // Same shader and geometry on every tier. Only existing material values change.
   const finish = FINISH[look.finish];
   if (finish) {
-    const [opacity, roughness, metal, tint, light] = finish;
+    const [opacity, roughness, metal, tint, light, share, own, canals = 1] = finish;
     outer.opacity = opacity; outer.roughness = roughness; outer.metalness = metal;
-    outer.color.lerp(new THREE.Color(tint), 0.68);
-    outer.emissive.copy(acc); outer.emissiveIntensity = light;
+    outer.color.lerp(new THREE.Color(tint), share);
+    outer.emissive.copy(own ? base : acc); outer.emissiveIntensity = light;
+    inner.emissiveIntensity *= canals;
   }
   const shell = mesh(lathe(1), outer, bell);
   shell.renderOrder = 2;
@@ -692,7 +700,9 @@ export function buildCharacter(look, heightMeters) {
     mesh(new THREE.SphereGeometry(box ? 0.02 : 0.012, 8, 6), dot, bell, x, box ? 0.03 : -0.015, z);
   }
   // oral arms twisting down from the middle
-  const armMat = new THREE.MeshStandardMaterial({ color: acc, emissive: acc, emissiveIntensity: LOOK.num('jelly-arm-glow', 0.55) * glow, roughness: 0.4, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.9 });
+  // (gilded: the arms and tentacles are polished gold too, so it never reads as a yellow bell)
+  const gold = M.award.color, goldGlow = new THREE.Color('#a86c00');
+  const armMat = new THREE.MeshStandardMaterial({ color: gilded ? gold : acc, emissive: gilded ? goldGlow : acc, emissiveIntensity: LOOK.num('jelly-arm-glow', 0.55) * glow, roughness: gilded ? 0.22 : 0.4, metalness: gilded ? 0.9 : 0, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.9 });
   // the arms' style (look.arms) stretches the species' own arms: longer, narrower, coiled, or ending in a puff
   const AS = ARM_STYLES[look.arms] || ARM_STYLES.frilly;
   const A = { ...sp.arms, len: sp.arms.len * AS.len, width: sp.arms.width * AS.width, frill: sp.arms.frill * AS.frill, twist: sp.arms.twist * AS.twist };
@@ -765,7 +775,7 @@ export function buildCharacter(look, heightMeters) {
   rig = new TentacleRig(lean, {
     count: T.count, radius: (box ? edge(Math.PI / 4) * 0.92 : R * rim0 * 0.92 * (sp.sides ? Math.cos(Math.PI / sp.sides) : 1)), y: BELL_Y, length: T.length, thickness: T.thickness, flare: T.flare, floorRoot: root,
     angles: corners && corners.map((a) => Math.PI / 2 - a),   // rig angles: x = sin, z = cos
-    material: lit(base, LOOK.num('jelly-tentacle-glow', 0.75)),
+    material: gilded ? new THREE.MeshStandardMaterial({ color: gold, emissive: goldGlow, emissiveIntensity: LOOK.num('jelly-tentacle-glow', 0.75) * glow, roughness: 0.22, metalness: 0.9 }) : lit(base, LOOK.num('jelly-tentacle-glow', 0.75)),
     tipMaterial: lit(trimCol, LOOK.num('jelly-tip-glow', 0.9)), tipSize: LOOK.num('jelly-tip-size', 0.8),
     style: look.tentacles,
   });
