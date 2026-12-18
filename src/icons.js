@@ -141,7 +141,7 @@ sheet('discoveries', 12, 12, [
   'elites/bull', 'elites/coffer', 'elites/bowl', 'elites/pillow', 'elites/headphones', 'bosses/vacuum',
   'bosses/clog', 'bosses/shark', 'bosses/encore', 'pressures/hardBacks', 'pressures/soreSpots', 'pressures/quickLegs',
   'pressures/brushOff', 'pressures/leanPickings', 'pressures/thinSkin', 'pressures/noTakeBacks', 'pressures/shortHand', 'pressures/rottenLuck',
-  'pressures/toughFurniture', 'pressures/bigFinish', 'pressures/badNight', 'stats/crit',
+  'pressures/toughFurniture', 'pressures/bigFinish', 'pressures/badNight', 'stats/crit', null, 'treasures/telescope',
 ]);
 
 // Plain text, canvas and entries without artwork keep their symbol.
