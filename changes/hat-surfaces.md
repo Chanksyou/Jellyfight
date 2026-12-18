@@ -1,1 +1,0 @@
-gives hats real surfaces (felt Top hat with a satin band, knit Beanie, woven straw Cowboy hat with a stitched band, foil-striped Party hat, a buckled Witch hat, gems on the Crown), rebuilds the Golden book as an open book resting on the bell, and gives each species crown its own outline and gem.
