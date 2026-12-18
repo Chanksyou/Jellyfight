@@ -2117,8 +2117,18 @@ export function buildMantis({ dead = false } = {}) {
   outer.add(body);
   const add = (parent, geo, mat, at) => { const m = new THREE.Mesh(geo, mat); if (at) m.position.copy(at); parent.add(m); return m; };
   add(body, G.body, M.mtBody);
-  add(body, G.abdomenGeo, M.mtAbdomen);
-  for (const s of [-1, 1]) { const w = add(body, G.wingGeo, M.mtWing); w.scale.x = s; w.position.y = s * 0.004; }
+  const abdomen = new THREE.Group();
+  abdomen.position.set(0, 0.58, 0.02);
+  add(abdomen, G.abdomenGeo, M.mtAbdomen, V(0, -0.58, -0.02));
+  body.add(abdomen);
+  const wings = [-1, 1].map((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.03, 0.78, 0.3);
+    const w = add(pivot, G.wingGeo, M.mtWing, V(-s * 0.03, -0.78 + s * 0.004, -0.3));
+    w.scale.x = s;
+    body.add(pivot);
+    return { s, pivot };
+  });
   // the head turns on the neck's top (NECK): the pivot sits there, its parts keep their coordinates inside
   const neck = new THREE.Group(), skull = new THREE.Group();
   neck.name = 'neck'; neck.position.copy(MANTIS.neck); skull.position.copy(MANTIS.neck).negate();
@@ -2155,27 +2165,36 @@ export function buildMantis({ dead = false } = {}) {
     for (const L of legs) { L.hip.rotation.z = L.s * -0.9; L.hip.rotation.x = 0.4 * (L.pair ? -1 : 1); }
     body.rotation.z = -1.3;
     body.position.y = 0.12;
-    return { body: outer, face: new THREE.Group(), anim: null, rig: { body, tail } };
+    return { body: outer, face: new THREE.Group(), anim: null, rig: { body, tail, abdomen, wings, fore, legs, neck } };
   }
   pose(PRAY);
   const stuck = LOOK.num('bug-attack-mantis-stuck', 0.15);   // s a missed swat leaves its forelegs out, crossed
+  const wingMax = LOOK.num('mantis-wing-flare', 0.45);
+  const abdMax = LOOK.num('mantis-abdomen-arch', 0.24);
   let t = 0, k = 0, walk = 1, rocked = 0, headTurn = 0;
   const P = [0, 0, 0];
-  // its swat (attack-motion "swipe", src/attack-motion.js): rears and throws its forelegs open past raised, holds
-  // them quivering, goes dead still; on the frame its swat is tested the forelegs are shut crossed and the body
-  // lunged (one frame, smeared); landed, the forelegs pull back in an arc to prayer as the body
-  // rocks back past upright; missed, they stay crossed and stuck out, head down, before it recovers
+  // its swat (attack-motion "swipe", src/attack-motion.js): rears and throws its forelegs open past raised with
+  // a leaf-wing threat display and arched abdomen, holds quivering, goes dead still; on the frame its swat is
+  // tested the forelegs are shut crossed and the body lunged (one frame, smeared); landed, the forelegs pull
+  // back in an arc to prayer as the body rocks back past upright; missed, they stay crossed and stuck out,
+  // head down, before it recovers
   const anim = (dt, e) => {
     t += dt;
     const speed = Math.hypot(e.vel.x, e.vel.z);
     k += (Math.min(1, speed * 6) - k) * (1 - Math.exp(-8 * dt));
     const A = e.atk, ph = A ? A.phase : 'idle';
     let z = 0, y = 0, rx = 0, cross = 0, len = 1, shake = 0;
+    let wingFlare = 0, wingLift = 0, abdX = 0, headPitch = 0, brace = 0;
     if (ph === 'build') {
       const c = coil(A.k, A.style.hold, A.style.over) * A.vary;      // open by 40% (0.12 s), past raised, then held
       for (let i = 0; i < 3; i++) P[i] = PRAY[i] + (RAISED[i] - PRAY[i]) * c;
       shake = (A.still ? 0 : 1) * quiver(A.k, A.t, e.phase) * A.quiet;
       z = -0.1 * c; y = 0.06 * c; rx = -0.27 * c + (lockBeat(A) ? 0.08 : 0);   // the lock: its head dips at you
+      wingFlare = wingMax * c + shake * 0.09;
+      wingLift = wingMax * 0.38 * c;
+      abdX = abdMax * c + shake * 0.05;
+      headPitch = -0.14 * c + (lockBeat(A) ? 0.2 : 0);
+      brace = c;
     } else if (ph === 'swing') {
       // its swat is tested on the first swing frame, so the strike is the one-frame jump from the still coil:
       // forelegs shut and crossed, body lunged, from that frame on (a 0.05 s strike is a frame at 30 fps anyway)
@@ -2184,6 +2203,11 @@ export function buildMantis({ dead = false } = {}) {
       cross = b;
       z = -0.1 * A.vary + (0.45 * A.vary) * b; y = 0.06 * A.vary * (1 - b); rx = -0.22 * A.vary + 0.42 * b;
       len = 1 + (A.tier.stretch - 1) * 0.5 * b;
+      wingFlare = wingMax * 1.25 * b;
+      wingLift = wingMax * 0.48 * b;
+      abdX = -abdMax * 0.65 * b;
+      headPitch = 0.16 * b;
+      brace = -0.7 * b;
     } else if (ph === 'recoil') {
       // a miss leaves the forelegs out, crossed, `stuck` s longer (the punish window), its head down
       const span = Math.max(1e-3, A.len - A.style.follow), miss = !A.hit;
@@ -2194,19 +2218,30 @@ export function buildMantis({ dead = false } = {}) {
       P[0] += (RAISED[0] - PRAY[0]) * Math.sin(Math.PI * u) * 0.35;    // up and round in an arc
       cross = h;
       z = 0.35 * A.vary * h; rx = 0.2 * h - rock * (miss ? 0.4 : 1) + (miss ? 0.18 * h : 0);
-    } else for (let i = 0; i < 3; i++) P[i] = PRAY[i];
+      const flutter = miss ? 0.85 : 0.65 + 0.35 * Math.sin(q * Math.PI * 3);
+      wingFlare = wingMax * h * flutter;
+      wingLift = wingMax * 0.3 * h;
+      abdX = -abdMax * 0.35 * h + rock * 0.5;
+      headPitch = miss ? 0.26 * h : -0.1 * h;
+      brace = -0.45 * h;
+    } else {
+      for (let i = 0; i < 3; i++) P[i] = PRAY[i];
+    }
     pose(P);
+    const step = t * (3 + 10 * k);
+    walk += ((ph === 'idle' ? 1 : 0) - walk) * (1 - Math.exp(-12 * dt));   // its walk eases out as it attacks
+    const breath = Math.sin(t * 2.4 + e.phase) * 0.035 * walk;
+    const walkBob = Math.abs(Math.sin(step)) * 0.025 * k * walk;
     for (const F of fore) {
-      F.shoulder.rotation.x += Math.sin(t * 1.6 + e.phase) * 0.04 * walk + shake * 0.08;   // a slow sway as it watches you; tension in the hold
+      F.shoulder.rotation.x += Math.sin(t * 1.6 + e.phase) * 0.045 * walk + shake * 0.08;   // a slow sway as it watches you; tension in the hold
+      F.femur.rotation.x += Math.sin(t * 2.1 + e.phase + F.s * 0.4) * 0.03 * walk;
       F.tibia.rotation.x += shake * 0.1;
       F.shoulder.rotation.y = F.s * (0.08 - 0.3 * cross);              // snapped shut past the middle: crossed
       F.tibia.scale.z = ph === 'swing' && A.pt < 1 / 30 && dt > 0 ? knobs().smear : 1;   // the smear on the strike frame itself (a held pose never smears)
     }
-    const step = t * (3 + 10 * k);
-    walk += ((ph === 'idle' ? 1 : 0) - walk) * (1 - Math.exp(-12 * dt));   // its walk eases out as it attacks
     for (const L of legs) {
-      L.hip.rotation.y = Math.sin(step + L.phase) * 0.35 * k * walk;
-      L.hip.rotation.z = Math.max(0, Math.cos(step + L.phase)) * 0.2 * k * walk;
+      L.hip.rotation.y = Math.sin(step + L.phase) * 0.38 * k * walk + (L.pair ? -0.14 : 0.1) * brace;
+      L.hip.rotation.z = Math.max(0, Math.cos(step + L.phase)) * 0.22 * k * walk + 0.12 * Math.abs(brace);
     }
     // it rocks its body from side to side where it is (chase `sway` is the angle, enemies' `rock`), and its head turns on its neck to the jelly, ahead of the body
     e.lookAt = true;   // (asks enemies.js for e.look: which way the jelly lies from where it faces)
@@ -2214,14 +2249,29 @@ export function buildMantis({ dead = false } = {}) {
     const rocking = Math.sin(t * LOOK.num('mantis-rock-rate', 5) + e.phase) * rocked * walk;
     headTurn += (THREE.MathUtils.clamp(e.look || 0, -LOOK.num('mantis-head-turn', 1.3), LOOK.num('mantis-head-turn', 1.3)) * walk - rocking * 0.6 - headTurn) * (1 - Math.exp(-14 * dt));   // (quicker than the body's turn, 10 a second capped at 6 radians: the head leads)
     neck.rotation.y = headTurn;
-    body.rotation.x = rx;
-    body.position.set(0, y, z);
+    neck.rotation.x = headPitch + (k > 0.65 ? 0.06 * k * walk : 0);
+    abdomen.rotation.x = abdX + breath;
+    abdomen.rotation.y = -rocking * 0.38;
+    for (const W of wings) {
+      W.pivot.rotation.y = W.s * (wingFlare + Math.abs(rocking) * 0.08);
+      W.pivot.rotation.x = wingLift + breath * 0.5;
+    }
+    body.rotation.x = rx + (k > 0.65 ? 0.05 * k * walk : 0);
+    body.position.set(0, y + walkBob, z);
     body.rotation.y = rocking * 0.6;
-    body.rotation.z = Math.sin(step * 0.5) * 0.03 * k * walk + rocking * 0.2;
+    body.rotation.z = Math.sin(step * 0.5) * 0.035 * k * walk + rocking * 0.2;
     stretch(body, len);
     if (A && face) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; walk = 1; rocked = 0; headTurn = 0; neck.rotation.y = 0; body.rotation.y = 0; P.fill(0); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const F of fore) { F.shoulder.rotation.y = F.s * 0.08; F.tibia.scale.z = 1; } if (face) restEyes(face); };
+  anim.reset = () => {
+    t = 0; k = 0; walk = 1; rocked = 0; headTurn = 0;
+    neck.rotation.set(0, 0, 0); abdomen.rotation.set(0, 0, 0); abdomen.scale.set(1, 1, 1);
+    for (const W of wings) W.pivot.rotation.set(0, 0, 0);
+    for (const L of legs) L.hip.rotation.set(0, 0, 0);
+    P.fill(0); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
+    for (const F of fore) { F.shoulder.rotation.y = F.s * 0.08; F.tibia.scale.z = 1; }
+    if (face) restEyes(face);
+  };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { eyes: face } };
 }
 
@@ -2780,18 +2830,27 @@ export function buildWorm() {
     // a unit piece along +z, a little fuller in the middle so the chain reads as a round, ringed hair
     GEO.wormBead ||= sculpt(new THREE.CylinderGeometry(1, 1, 1, 12, 4, true), (p) => { const k = 1 + 0.06 * (1 - 4 * p.y * p.y); p.x *= k; p.z *= k; }).rotateX(Math.PI / 2);
   }
-  const outer = new THREE.Group(), body = carcass.body;
+  const outer = new THREE.Group(), body = carcass.body, R = carcass.rig;
   outer.add(body);
   body.updateMatrixWorld(true);
-  const base = carcass.rig.tail.getWorldPosition(new THREE.Vector3());   // in the outer group's space (radius units)
+  const base = R.tail.getWorldPosition(new THREE.Vector3());   // in the outer group's space (radius units)
   const beads = [];
   for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh(GEO.wormBead, M.worm); b.visible = false; outer.add(b); beads.push(b); }
   const pts = Array.from({ length: WORM.n + 1 }, () => new THREE.Vector3()), tmp = new THREE.Vector3(), PA = new THREE.Vector3(), PB = new THREE.Vector3();
   const UPV = V(0, 1, 0), FWD = V(0, 0, 1), q = new THREE.Quaternion(), dir = new THREE.Vector3();
+  const swellMax = LOOK.num('worm-swell-max', 0.62);
+  const emergeRise = LOOK.num('worm-emerge-rise', 2.75);
+  const emergeDur = LOOK.num('worm-emerge-dur', 0.85);
   // the poses, s from 0 (in the head) to 1 (the tip); d: the way it lashes (local, flat)
   const idle = (s, t, out) => {
     const a = s * 4.2 * Math.PI + t * 1.6, rho = 0.3 + 0.35 * s;
     return out.set(base.x + rho * Math.cos(a) - rho * 0.6, base.y + s * 1.8 + Math.sin(s * 9 + t * 3) * 0.08, base.z + rho * Math.sin(a));
+  };
+  const erupt = (s, t, bt, out) => {
+    const peak = 1 + 0.22 * Math.sin(Math.min(1, bt / 0.32) * Math.PI);
+    const wave = Math.sin(s * 7.5 - bt * 26) * 0.32 * s * Math.exp(-bt * 2.4);
+    const arc = Math.sin(s * Math.PI) * 0.45 * Math.exp(-bt * 1.8);
+    return out.set(base.x + wave + Math.sin(s * 4 + t * 6) * 0.14 * s, base.y + s * emergeRise * peak, base.z - arc + Math.cos(s * 5 - bt * 18) * 0.18 * s);
   };
   const back = (s, t, d, wig, out) => {
     const lift = Math.sin(s * Math.PI * 0.9);
@@ -2799,7 +2858,7 @@ export function buildWorm() {
   };
   const lash = (s, len, d, out) => out.set(base.x + d.x * s * len, 0.06 + base.y * (1 - s) * (1 - s), base.z + d.z * s * len);
   const smooth = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
-  let t = 0, grow = 0;
+  let t = 0, grow = 0, burstT = -1;
   // its whip (attack-motion "swipe", src/attack-motion.js): rears back into an S, holds it with the tip quivering,
   // goes dead still; cracks down tip last, thinning as it stretches, and a ripple runs base to tip along the floor;
   // then it lifts off base first, a wave running out to the tip, and sways back to idle
@@ -2810,9 +2869,54 @@ export function buildWorm() {
     dir.set(Math.sin(a), 0, Math.cos(a));
     const len = (e.whipReach ?? 0.25) / e.r;
     const emerging = e.state === 'emerge';
-    grow = emerging ? 0 : Math.min(1, grow + dt * 3);
+    let emergeEnv = 0, emergeThin = 0;
+    if (emerging) {
+      burstT = -1;
+      const ek = THREE.MathUtils.clamp(1 - Math.max(0, e.stateT) / (e.emergeMax || 1.5), 0, 1);
+      const still = ek >= 0.92;   // brief pressure-peak freeze right before rupture
+      const drop = Math.max(0, 1 - t / 0.2);
+      const rate = 16 + 34 * ek, amp = still ? 0 : (0.04 + 0.14 * ek * ek);
+      R.body.rotation.z = -1.3 + drop * drop * 0.45 + Math.sin(t * rate * 0.7) * amp * 0.6;
+      R.body.position.y = 0.12 + drop * drop * 0.14;
+      body.rotation.x = Math.sin(t * rate) * amp;
+      body.rotation.z = Math.cos(t * rate * 0.85) * amp * 0.45;
+      body.position.set(0, still ? 0.03 : Math.abs(Math.sin(t * rate * 0.5)) * 0.06 * ek * ek, 0);
+      const bloat = swellMax * ek * ek * (still ? 1.1 : 0.88 + 0.16 * Math.sin(t * (14 + 28 * ek)));
+      R.abdomen.scale.set(1 + bloat, 1 + bloat * 0.85, 1 + bloat * 0.22);
+      const wingOpen = 0.1 + 0.48 * ek * ek + (still ? 0 : Math.sin(t * 38) * 0.06 * ek);
+      for (const W of R.wings) { W.pivot.rotation.y = W.s * wingOpen; W.pivot.rotation.x = wingOpen * 0.35; }
+      for (const L of R.legs) {
+        const sp = still ? 0 : Math.sin(t * (22 + 24 * ek) + L.phase) * 0.25 * ek * ek;
+        L.hip.rotation.z = L.s * -0.9 + sp;
+        L.hip.rotation.x = 0.4 * (L.pair ? -1 : 1) + sp * 0.5;
+      }
+      for (const F of R.fore) {
+        const sp = still ? 0 : Math.sin(t * 28 + F.s) * 0.18 * ek * ek;
+        F.shoulder.rotation.x = LIMP[0] + sp;
+        F.tibia.rotation.x = LIMP[2] - sp * 1.2;
+      }
+      // tip pokes/wriggles out of the swelling abdomen right before rupture
+      grow = ek > 0.72 ? 0.09 * smooth((ek - 0.72) / 0.2) : 0;
+    } else {
+      burstT = burstT < 0 ? 0 : burstT + dt;
+      const uGrow = Math.min(1, burstT / 0.16);
+      grow = 0.09 + 0.91 * (1 - (1 - uGrow) * (1 - uGrow) * (1 - uGrow));
+      const kick = Math.exp(-burstT * 9);
+      R.body.rotation.z = -1.3;
+      R.body.position.y = 0.12;
+      body.position.set(0, Math.sin(Math.min(1, burstT * 7) * Math.PI) * 0.12 * kick, kick * 0.22);
+      body.rotation.set(-kick * 0.22, 0, kick * 0.12);
+      R.abdomen.scale.set(0.68, 0.56, 0.9);   // visibly ruptured/deflated shell
+      for (const W of R.wings) { W.pivot.rotation.y = W.s * (0.55 + kick * 0.38); W.pivot.rotation.x = 0.22 + kick * 0.18; }
+      if (burstT < emergeDur) {
+        const eu = burstT / emergeDur;
+        emergeEnv = 1 - smooth(Math.max(0, (eu - 0.18) / 0.82));
+        emergeThin = burstT < 0.2 ? 0.22 * (1 - burstT / 0.2) : -0.1 * Math.exp(-(burstT - 0.2) * 8);
+      }
+    }
     const K = e.atk, ph = K ? K.phase : 'idle';
-    let wind = 0, out = 0, rise = -1, wig = 1, tipQ = 0, thin = 0, rip = 0, at = 0, sway = 0;
+    if (ph !== 'idle') emergeEnv = 0;
+    let wind = 0, out = 0, rise = -1, wig = 1, tipQ = 0, thin = emergeThin, rip = 0, at = 0, sway = 0;
     if (ph === 'build') {
       wind = coil(K.k, K.style.hold, K.style.over) * K.vary;           // reared back by 40%, past, then held
       wig = K.still ? 0 : 1;
@@ -2827,11 +2931,10 @@ export function buildWorm() {
       rise = K.k;
       sway = settle(K.k, K.style.bounces, K.style.damp) * Math.min(1, K.pt / 0.15) * 0.35 * K.side;
     }
-    // the carcass twitches while the worm is coming
-    body.rotation.x = emerging ? Math.sin(t * 40) * 0.05 * Math.min(1, t) : 0;
     for (let i = 0; i <= WORM.n; i++) {
       const s = (i / WORM.n) * grow;
       idle(s, t, PA);
+      if (emergeEnv > 0) PA.lerp(erupt(s, t, burstT, PB), emergeEnv);
       if (wind) PA.lerp(back(s, t, dir, wig, PB), wind);
       if (tipQ) { const w = tipQ * 0.3 * s * s * s; PA.x += dir.z * w; PA.z -= dir.x * w; }
       // on the floor along its line: lashing, the tip arrives last (a whip's crack); lifting off, the base goes first
@@ -2853,7 +2956,15 @@ export function buildWorm() {
     // where the worm comes out, in the world: the burst and whip words read it
     (e.emergeAt ||= new THREE.Vector3()).copy(base).applyAxisAngle(UPV, e.root.rotation.y).multiplyScalar(e.r).add(e.pos);
   };
-  anim.reset = () => { t = 0; grow = 0; };
+  anim.reset = () => {
+    t = 0; grow = 0; burstT = -1;
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
+    R.body.rotation.z = -1.3; R.body.position.y = 0.12;
+    R.abdomen.scale.set(1, 1, 1);
+    for (const W of R.wings) W.pivot.rotation.set(0, 0, 0);
+    for (const L of R.legs) { L.hip.rotation.z = L.s * -0.9; L.hip.rotation.x = 0.4 * (L.pair ? -1 : 1); }
+    for (const F of R.fore) { F.shoulder.rotation.x = LIMP[0]; F.femur.rotation.x = LIMP[1]; F.tibia.rotation.x = LIMP[2]; }
+  };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { detach: [beads[8], beads[18], beads[28], beads[38], beads[48], beads[58]] } };
 }
 

@@ -1,0 +1,1 @@
+upgrades the Praying mantis's stalking, leaf-wing threat display and swat feel, and overhauls the carcass-to-Horsehair worm rupture with swelling convulsions, layered chitin/ichor debris, camera punch and a towering emergence.
