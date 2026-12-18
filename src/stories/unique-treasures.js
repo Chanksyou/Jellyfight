@@ -1,11 +1,12 @@
 // Stories: the one-of-a-kind Epic Treasures (content/treasures.kdl, "one of a kind" at its end) and the
 // words they brought: fall-slow (Feather), high-damage (Step Stool), focus-ramp copies adding (Dartboard),
-// ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine).
+// ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine), heal-on-treasure (Get Well Card).
 import { bus } from '../events.js';
 import { sfx } from '../sfx.js';
 import { CONTENT, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
-import { G, V, give, hitJelly, near, ok, roachAt, setupFight, step, story, stub, tp, withElement } from './kit.js';
+import { G, V, give, hitJelly, near, ok, roachAt, setupFight, spy, step, story, stub, tp, withElement } from './kit.js';
+import { TREASURES } from '../stats.js';
 
 // the error a word's mistake throws, or null if it compiles
 const mistake = (src) => { try { compileTreasures(parse(`treasure "x" name="X" icon="x" text="x" {\n${src}\n}`, 't.kdl'), 't.kdl'); return null; } catch (e) { return e.message; } };
@@ -365,3 +366,23 @@ story('treasures/extra-rerolls', {
   },
 });
 
+
+story('treasures/heal-on-treasure', {
+  about: 'heal-on-treasure 0.25 (Get Well Card): taking it heals 25% of max Health at once (it counts itself), and so does each Treasure taken after, shown as "+N Health"; never above max Health; a Twin Cherries copy heals nothing; without it a Treasure heals nothing; a share of 0 or above 1 is a mistake.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), nums = spy(run.fx, 'number'), T = (id) => TREASURES.find((t) => t.id === id), max = () => run.S.health;
+    run.health = 10; run.gain(T('lemon'));
+    const plain = run.health;
+    run.gain(T('getWellCard'));
+    const self = run.health;
+    run.health = 10; run.gain(T('lemon'));
+    const next = run.health, shown = nums.some((a) => a[1] === `+${Math.round(max() * 0.25)} Health`);
+    run.health = 10; run.gain(T('lemon'), true);
+    const twin = run.health;
+    run.health = max() - 1; run.gain(T('magnet'));
+    const capped = run.health;
+    return ok(plain === 10 && Math.abs(self - (10 + max() * 0.25)) < 1e-6 && Math.abs(next - (10 + max() * 0.25)) < 1e-6 && shown && twin === 10 && capped === max()
+      && !!mistake('heal-on-treasure 0') && !!mistake('heal-on-treasure 1.5') && !mistake('heal-on-treasure 0.25'), { plain, self, next, twin, capped, max: max() });
+  },
+});
