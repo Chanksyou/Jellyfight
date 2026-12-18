@@ -184,7 +184,7 @@ story('payoff/death-numbers-wait-for-the-sag', {
 });
 
 story('payoff/golden-award-is-revealed', {
-  about: 'A golden award earned in a run gets its own reveal over the end screen before the tally runs: your jelly wearing it, its name and what earned it, Wear it now (which puts it on) and Continue; the end screen still lists it.',
+  about: 'A golden award earned in a run gets its own reveal over the end screen before the tally runs: your jelly wearing it, its name and what earned it, Wear it now (which puts it on) and Continue, a gold foil glint sweeping the picture twice; the end screen still lists it.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run, menus } = G();
@@ -200,6 +200,7 @@ story('payoff/golden-award-is-revealed', {
       const shown = /Golden award unlocked/i.test(text) && /Golden laurel/.test(text) && /Kill 1,000 bugs/.test(text) && /^data:image/.test(el?.querySelector('img')?.src || '');
       const listed = /Unlocked\s*Golden laurel/.test(modal().innerText);
       const turns = getComputedStyle(el.querySelector('.face'), '::before').animationIterationCount;   // the gold rays turn twice, then rest
+      const face = getComputedStyle(el.querySelector('.face')), foil = getComputedStyle(el.querySelector('.face'), '::after').animationName === 'jfFoil' && face.overflow === 'visible';   // a foil glint sweeps the disc twice; the rays round it stay unclipped
       step(30);
       const held = !!modal().querySelector('.jf-count.run');                // the tally waits for it
       el.querySelector('[data-wear]').click();
@@ -208,7 +209,7 @@ story('payoff/golden-award-is-revealed', {
       step(90);
       const tallied = !modal().querySelector('.jf-count.run');
       menus.close();
-      return ok(shown && listed && held && turns === '2' && worn[0] === 'top:laurel' && gone && tallied, { shown, listed, held, turns, worn, gone, tallied, text: text.slice(0, 120) });
+      return ok(shown && listed && held && turns === '2' && foil && worn[0] === 'top:laurel' && gone && tallied, { shown, listed, held, turns, foil, worn, gone, tallied, text: text.slice(0, 120) });
     });
   },
 });

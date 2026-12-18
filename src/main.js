@@ -420,6 +420,8 @@ const creator = new Creator({
   },
   onCancel: l => { applyLook(l); closeCreator(); },
   onPreview: (l, hop) => showLook(l, hop && !juice.calm),
+  // a piece just bought or claimed: the jelly cheers and does a short happy spin (none under Reduce effects)
+  onBought: () => { if (juice.calm) return; player.avatar.joy(); mainMenu.happy = LOOK.num('creator-buy-spin', 0.7); },
 });
 creator.mount(ui);
 // the jelly type pick screen (pick-screen.js), shown by the title's Play while jelly types are switched on

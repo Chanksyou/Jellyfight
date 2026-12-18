@@ -357,6 +357,14 @@ export class MainMenu {
         const calm = this.calm();
         this.pose(root, h, this.previewTime, calm);
       }
+      if (this.happy > 0) {
+        // a piece was just bought: one eased turn round
+        const root = this.player.avatar.root, T = LOOK.num('creator-buy-spin', 0.7);
+        if (this.root !== root) this.rememberPose(root);
+        this.happy = this.calm() ? 0 : Math.max(0, this.happy - dt);
+        const u = 1 - this.happy / T;
+        root.rotation.y = this.baseRotation.y + Math.PI * 2 * u * u * (3 - 2 * u);
+      }
       if (this.previewRoom) this.water?.hide();
       else this.water?.update(dt, this.player.avatar.root, this.calm(), true);
       return;
