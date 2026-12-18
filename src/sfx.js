@@ -427,7 +427,7 @@ function gap(name, ms) {
 
 // every sound made inside quieter(k, play) is k times as loud (a whole family turned down at once)
 let loud = 1;
-function quieter(k, play) { loud = k; try { return play(); } finally { loud = 1; } }
+function quieter(k, play) { const was = loud; loud = was * k; try { return play(); } finally { loud = was; } }   // multiplies: a family inside another keeps both
 const LIGHTNING = 0.7;   // all of lightning's sounds, recorded and synthesized
 
 // one tone: type, start/end frequency, duration, volume
@@ -2558,3 +2558,9 @@ export const sfx = {
   },
 };
 
+// The jelly's own attacks (bubbles.js, and the blow in run.js): every sound they make is 30% quieter than it was (Chan: the
+// attack sounds overpowered the music). Only the sfx names listed here are turned down, so Treasure, Elite and bug sounds
+// that pass through the same bubble code keep their level. Use attackSfx.name(...) for these; sfx.name(...) is unchanged.
+const JELLY_ATTACK = 0.7;
+const JELLY_CUES = new Set(['blow', 'whiz', 'pop', 'fire', 'fireLaunch', 'fireFlare', 'fireDeath', 'fireBurn', 'elementLaunch', 'elementHit', 'lightningBig', 'chainZap', 'acidSizzle', 'windLaunch', 'windCharge', 'wind', 'iceShatter', 'bigFinish', 'crit']);
+export const attackSfx = new Proxy(sfx, { get: (t, k) => JELLY_CUES.has(k) ? (...a) => quieter(JELLY_ATTACK, () => t[k](...a)) : t[k] });
