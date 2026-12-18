@@ -74,7 +74,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   run.start();
   G().teach.close();   // (a card left open by the last story)
   localStorage.removeItem(TAUGHT_KEY);
-  run.stage.power = 1;   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
+  if (run.stage.id === 1) run.stage.power = 1;   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
   run.firstRun.skipped = firstRun && !stops;   // (its stop cards stay out of the way of stories about other things)
   G().touch.setTurnHint(firstRun);         // the camera-turn hint (touch.js) as a new player sees it, else gone
