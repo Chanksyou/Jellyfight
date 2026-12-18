@@ -98,7 +98,7 @@ story('shield/treasures-need-a-shield-bar', {
     const { run } = G(), ids = ['crankFlashlight', 'ovenMitt', 'bubbleWrap', 'potLid'];
     const offered = new Set();
     stub(run, 'offer', (t, s, choices) => choices.forEach((c) => offered.add(c.id)));
-    const roll = () => { offered.clear(); for (let i = 0; i < 300; i++) { run.pickTreasure(); run.pickLegendary(); } return ids.filter((id) => offered.has(id)); };
+    const roll = () => { offered.clear(); for (let i = 0; i < 1000; i++) { run.pickTreasure(); run.pickLegendary(); } return ids.filter((id) => offered.has(id)); };
     const without = roll();
     withShield(3);
     const withBar = roll();
