@@ -1347,6 +1347,7 @@ export class Enemies {
   }
 
   // ---------------------------------------------------------------- the mantis (swat) and its worm (burst, whip)
+  swatWind() { sfx.mantisWind(); }
   // The forelegs snap shut: you're hit if you're inside the wedge it locked onto
   swat(e, c, { reach, arc, dmg }) {
     sfx.mantisSwat();
@@ -1355,19 +1356,60 @@ export class Enemies {
     const pad = (this.playerRadius || 0.03), half = THREE.MathUtils.degToRad(arc) / 2;
     const hit = d < reach + pad && (off < half || d * Math.sin(off - half) < pad) && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.12;
     const at = e.pos.clone().addScaledVector(e.swatDir, Math.min(d, reach)).setY(e.pos.y + e.r);
-    this.fx.impact(hit ? (c.realPc || c.pc).clone() : at, hostile('mantis'), hit ? 0.02 : 0.012, hit ? 10 : 5);
+    this.fx.puff(S.spot.copy(e.pos).setY(e.pos.y + 0.008), 0xc8b8a0, e.r * 0.9, 0.28, 0.35);
+    this.fx.impact(hit ? (c.realPc || c.pc).clone() : at, hostile('mantis'), hit ? 0.024 : 0.015, hit ? 14 : 7);
+    if (!this.fx.low()) this.fx.burst(hit ? (c.realPc || c.pc).clone() : at, [hostile('mantis'), 0x94c440, 0xfff0a0], hit ? 8 : 4, 0.0028, 0.32, e.pos.y);
     if (hit) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id });
+  }
+  // Pre-rupture pressure swell: wet creak and leaking hemolymph droplets right before the worm bursts out
+  burstSwell(e, { radius }) {
+    sfx.wormSwell();
+    if (this.fx.low()) return;
+    const from = e.emergeAt || e.pos, at = S.o.set(from.x, e.pos.y + e.r * 0.45, from.z);
+    const ichor = LOOK.list('worm-ichor', ['#94c440', '#c8e060', '#4a6a1a']).map((c) => new THREE.Color(c).getHex());
+    this.fx.puff(at, 0x8ab840, radius * 0.24, 0.32, 0.42);
+    this.fx.burst(at.clone(), ichor, 5, 0.0026, 0.22, e.pos.y);
   }
   // The worm bursts out of the carcass: a Blast round where it comes out (or its middle)
   burst(e, { radius, dmg }) {
     const from = e.emergeAt || e.pos, at = S.o.set(from.x, e.pos.y + e.r * 0.5, from.z).clone(), col = hostile('worm');
+    const low = this.fx.low(), gore = LOOK.color('worm-gore', '#4a6a1a');
+    const chitin = LOOK.list('worm-chitin', ['#4a7c1c', '#6aa826', '#382818']).map((c) => new THREE.Color(c).getHex());
+    const ichor = LOOK.list('worm-ichor', ['#94c440', '#c8e060', '#4a6a1a']).map((c) => new THREE.Color(c).getHex());
+    const chunks = Math.max(1, Math.round(LOOK.num('worm-burst-chunks', 14) * (low ? 0.5 : 1)));
+    const spray = Math.max(1, Math.round(LOOK.num('worm-burst-spray', 16) * (low ? 0.5 : 1)));
     sfx.wormBurst();
-    this.fx.impact(at, col, radius * 0.4, 16);
-    this.fx.ring(at.clone().setY(e.pos.y + 0.003), col, radius * 1.05, 0.4);
-    this.fx.puff(at, 0x8ab840, radius * 0.7, 0.45);
-    this.fx.burst(at, [0x6aa826, 0x94c440, 0x2a1a10], 14, 0.004, 0.4, e.pos.y);
-    this.fx.splat(S.spot.set(at.x, e.pos.y, at.z), LOOK.color('worm-gore', '#4a6a1a'), radius * 0.4);   // what it burst out of, spattered (fades)
-    if (this.player && blastHits(at, radius, this.player.position, this.player)) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id, at });
+    this.fx.impact(at, col, radius * 0.45, 22);
+    this.fx.ring(S.spot.set(at.x, e.pos.y + 0.003, at.z), col, radius * 1.05, 0.42);
+    this.fx.ring(S.spot.set(at.x, e.pos.y + 0.004, at.z), 0xffb84a, radius * 0.52, 0.22);
+    this.fx.puff(at, 0x7ca830, radius * 0.68, 0.48, 0.62);
+    if (!low) {
+      this.fx.puff(S.spot.set(at.x, at.y + e.r * 0.85, at.z), 0x9ec848, radius * 0.42, 0.52, 0.45);
+      this.fx.puff(S.spot.set(at.x, at.y + e.r * 0.2, at.z), 0x2a1c12, radius * 0.34, 0.36, 0.5);
+    }
+    this.fx.burst(at, chitin, chunks, 0.0062, 0.55, e.pos.y);
+    this.fx.burst(at, ichor, spray, 0.0032, 0.72, e.pos.y);
+    this.fx.splat(S.spot.set(at.x, e.pos.y, at.z), gore, radius * 0.46, 'splash');   // what it burst out of, spattered (fades)
+    if (!low) {
+      for (let i = 0; i < 3; i++) {
+        const ang = e.phase + i * 2.1 + 0.4, dist = radius * (0.28 + (i % 2) * 0.16);
+        this.fx.splat(S.spot.set(at.x + Math.cos(ang) * dist, e.pos.y, at.z + Math.sin(ang) * dist), gore, radius * (0.16 + (i % 2) * 0.06), 'splash');
+      }
+    }
+    const P = this.player, hit = P && blastHits(at, radius, P.position, P);
+    if (hit) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id, at });
+    if (P) {
+      const dist = P.position.distanceTo(at);
+      if (hit || dist < radius * 1.5) {
+        juice.feel('impact-big');
+        juice.punch(S.dir.copy(P.position).sub(at), 1.05);
+        juice.bloomPulse(0.28);
+      } else if (dist < radius * 3) {
+        juice.feel('impact');
+        juice.punch(S.dir.copy(P.position).sub(at), 0.55);
+        juice.bloomPulse(0.16);
+      }
+    }
   }
   // The worm cracks down along its line: you're hit if you're on it and not jumping over it
   whip(e, c, { reach, width, dmg }) {

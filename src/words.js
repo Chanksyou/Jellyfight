@@ -625,7 +625,7 @@ export const ENEMY_WORDS = {
         e.stateT -= c.dt * live;
         e.swatCd -= c.dt;
         if (e.state === 'approach') {
-          if (c.flat < p.range && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.12 && e.grounded && e.swatCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.swatMax = p.windup; e.swatDir.copy(c.flatDir); }
+          if (c.flat < p.range && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.12 && e.grounded && e.swatCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.swatMax = p.windup; e.swatDir.copy(c.flatDir); en.swatWind?.(e); }
         } else if (e.state === 'windup') {
           c.speed = 0;
           if (e.stateT > p.windup * 0.5) { e.swatDir.copy(c.flatDir); e.root.rotation.y = Math.atan2(c.flatDir.x, c.flatDir.z); }
@@ -762,10 +762,11 @@ export const ENEMY_WORDS = {
     props: { delay: 0.9, radius: 0.1, dmg: 2 },
     make: (_, p) => ({
       burstRadius: p.radius,
-      init(e) { e.state = 'emerge'; e.stateT = e.emergeMax = p.delay; },
+      init(e) { e.state = 'emerge'; e.stateT = e.emergeMax = p.delay; e.emergeSwell = false; },
       tick(e, c, en) {
         if (e.state !== 'emerge') return;
         e.stateT -= c.dt * (c.slow > 0 ? 1 : 0);   // frozen or stunned: it stays under until it can move again
+        if (!e.emergeSwell && e.stateT <= p.delay * 0.45) { e.emergeSwell = true; en.burstSwell?.(e, p); }
         if (e.stateT <= 0) { e.state = 'approach'; e.stateT = 0; en.burst(e, p); }
       },
     }),

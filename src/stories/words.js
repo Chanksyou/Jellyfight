@@ -619,6 +619,44 @@ story('enemies/worm-burst-clear', {
     return ok(e.state !== 'emerge' && !log.some((d) => d.source === 'worm' && d.amount === 5), { state: e.state, hits: log.length });
   },
 });
+story('enemies/mantis-swat-and-worm-rupture-juice', {
+  about: 'A Praying mantis flares its wings and arches its abdomen during its swat windup (with mantisWind + mantisSwat); when killed, its carcass abdomen bloats past 1.3x with wormSwell, then ruptures with wormBurst, camera shake, a deflated carcass abdomen, and the worm rocketing past 2.2 radii tall at its emergence apex.',
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); holdJelly(); },
+  play() {
+    const { enemies } = G(), spy = feelSpy();
+    const m = spawn('mantis', near(0.14, 0)); m.swatCd = 0;
+    const mBody = m.mesh.children[0];
+    const mAbd = mBody.children[1], mWing = mBody.children[2];
+    let wingPeak = 0, abdPeak = 0;
+    step(60 * 2, () => {
+      if (m.state === 'windup') {
+        wingPeak = Math.max(wingPeak, Math.abs(mWing.rotation.y));
+        abdPeak = Math.max(abdPeak, mAbd.rotation.x);
+      }
+      return m.state === 'rest';
+    });
+    bus.emit('damage_taken', { targetId: m.id, amount: 9999 });
+    const w = enemies.list.find((x) => x.type === 'worm' && !x.dead);
+    const carcassBody = w.mesh.children[0].children[0], wAbd = carcassBody.children[1];
+    const tip = w.mesh.children[w.mesh.children.length - 1];
+    let swellMax = 1, deflated = 1, burstTrauma = 0, apexY = 0, bursted = false;
+    step(60 * 2.4, () => {
+      if (w.state === 'emerge') {
+        swellMax = Math.max(swellMax, wAbd.scale.x);
+      } else {
+        if (!bursted) { bursted = true; burstTrauma = juice.trauma; deflated = wAbd.scale.x; }
+        apexY = Math.max(apexY, tip.position.y);
+      }
+      return false;
+    });
+    const voices = [...new Set(spy.sfx)];
+    const hasAudio = ['mantisWind', 'mantisSwat', 'wormSwell', 'wormBurst'].every((v) => voices.includes(v));
+    return ok(
+      wingPeak > 0.25 && abdPeak > 0.12 && swellMax > 1.3 && deflated < 0.8 && burstTrauma > 0.1 && apexY > 2.2 && hasAudio,
+      { wingPeak: +wingPeak.toFixed(2), abdPeak: +abdPeak.toFixed(2), swellMax: +swellMax.toFixed(2), deflated: +deflated.toFixed(2), burstTrauma: +burstTrauma.toFixed(2), apexY: +apexY.toFixed(2), voices },
+    );
+  },
+});
 story('words/rooted', {
   about: 'The worm can\'t leave the mantis\'s body: it doesn\'t walk, turn or get knocked back, however you move round it.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('worm', near(0.4, 0)); },

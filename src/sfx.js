@@ -2100,10 +2100,12 @@ export const sfx = {
     for (let i = 0; i < 6; i++) noise(2600 + Math.random() * 4000, 3, 0.02, 0.05, 'bandpass', 0.06 + Math.random() * 0.45);
     for (let i = 0; i < 3; i++) tone('triangle', (1800 + Math.random() * 1600) * j, 900, 0.04, 0.03, 0.2 + Math.random() * 0.3);
   },
-  // the mantis: a dry rustle of a swat and the snap of its forelegs; the worm in it: a wet burst
-  // out of the body and the crack of its whip
-  mantisSwat() { if (!ready() || !gap('mantisSwat', 70)) return; const j = jitter(0.1); noise(2400 * j, 1.2, 0.12, 0.16, 'bandpass', 0, 900 * j); tone('square', 900 * j, 300, 0.05, 0.04, 0.09); noise(5000 * j, 3, 0.03, 0.12, 'bandpass', 0.1); },
-  wormBurst() { if (!ready() || !gap('wormBurst', 70)) return; const j = jitter(0.1); noise(500 * j, 0.8, 0.35, 0.3, 'lowpass', 0, 160); tone('sine', 160 * j, 50, 0.3, 0.14); noise(2600 * j, 2, 0.15, 0.1, 'bandpass', 0.05); patter(4, 0.12, 0.3); },
+  // the mantis: a dry wing-flare rustle on rear-up, then a crisp raptorial snap; the worm in it:
+  // a wet pressurized swell/creak before rupture, then a visceral wet shell-crack burst and whip crack
+  mantisWind() { if (!ready() || !gap('mantisWind', 110)) return; const j = jitter(0.1); noise(3200 * j, 2.2, 0.14, 0.07, 'bandpass', 0, 5200 * j); tone('triangle', 640 * j, 920 * j, 0.09, 0.025); },
+  mantisSwat() { if (!ready() || !gap('mantisSwat', 70)) return; const j = jitter(0.1); noise(2600 * j, 1.3, 0.11, 0.18, 'bandpass', 0, 820 * j); tone('square', 980 * j, 260, 0.045, 0.055, 0.07); noise(5400 * j, 3.2, 0.03, 0.16, 'bandpass', 0.08); noise(1800 * j, 1.8, 0.06, 0.09, 'bandpass', 0.09, 3600 * j); },
+  wormSwell() { if (!ready() || !gap('wormSwell', 140)) return; const j = jitter(0.1); noise(420 * j, 2.4, 0.45, 0.09, 'bandpass', 0, 1400 * j); tone('sawtooth', 95 * j, 210 * j, 0.42, 0.035); noise(3400 * j, 4, 0.04, 0.06, 'bandpass', 0.28); },
+  wormBurst() { if (!ready() || !gap('wormBurst', 70)) return; const j = jitter(0.1); noise(3400 * j, 2.5, 0.045, 0.22, 'bandpass', 0, 1100 * j); tone('sine', 175 * j, 42, 0.34, 0.2); noise(520 * j, 0.85, 0.36, 0.3, 'lowpass', 0.01, 150); noise(1900 * j, 1.6, 0.18, 0.14, 'bandpass', 0.04, 4200 * j); patter(6, 0.11, 0.35); },
   wormCrack() { if (!ready() || !gap('wormCrack', 70)) return; const j = jitter(0.1); noise(1600 * j, 1.5, 0.1, 0.12, 'bandpass', 0, 4800 * j); noise(7000 * j, 0.7, 0.04, 0.3, 'highpass', 0.09); noise(400 * j, 0.8, 0.12, 0.12, 'lowpass', 0.1, 120); patter(3, 0.14, 0.25); },
   // the worm's lash leaving: a whoosh as it cracks down (wormCrack is where it lands)
   whipLash() { if (!ready() || !gap('whipLash', 70)) return; const j = jitter(0.12); noise(1100 * j, 1.2, 0.12, 0.08, 'bandpass', 0, 4200 * j); },
