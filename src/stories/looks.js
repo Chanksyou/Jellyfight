@@ -479,9 +479,10 @@ story('look/buying-is-a-moment', {
       info.worn = window.player.avatar.look.top === 'bottlecap';
       info.burst = document.querySelectorAll('.cr-pearl').length > 0;
       info.markNow = !!tile()?.querySelector('.new');
-      panel.querySelector('[data-act=done]').click();
+      // (Cancel, not Done: the jelly goes back to the look it had, so no later story draws the bought hat)
+      panel.querySelector('[data-act=cancel]').click();
       open(); info.markNext = !!tile()?.querySelector('.new');
-      panel.querySelector('[data-act=done]').click();
+      panel.querySelector('[data-act=cancel]').click();
       open(); info.goneAfter = !tile()?.querySelector('.new');
       return ok(Object.values(info).every(Boolean), info);
     } finally {

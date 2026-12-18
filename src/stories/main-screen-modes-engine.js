@@ -14,7 +14,7 @@ import { readExperiments } from '../experiments.js';
 import { BAKED_AO, fingerprint, roomBlock } from '../baked-ao.js';
 import { BAKED_LIGHT, TINT_BLOCK, bakeFingerprint, setBakedLight, tintBlock } from '../baked-light.js';
 import { MIST } from '../mist.js';
-import { NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, lifetime, requirement, requirementText, unlocked, bank, pearlsFor, feats } from '../cosmetics.js';
+import { NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, lifetime, requirement, requirementText, unlocked, bank, pearlsFor, feats, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
 import { normalizeLook, buildCharacter, DEFAULT_LOOK, OPTIONS, SPECIES } from '../character.js';
 import { TYPES } from '../enemies.js';
@@ -783,6 +783,7 @@ story('modes/cosmetics-framework', {
     let creatorOk = false, flushOk = false, endOk = false, info = {};
     try {
       localStorage.setItem(FEATS_KEY, JSON.stringify(zero));
+      run.awardsBefore = unlockedAwards();   // the run began with none earned (an earlier story's run may have started holding some)
       const over = document.querySelector('#g-over');
       over.hidden = false;
       document.querySelector('#g-over [data-act="creator"]').click(); document.querySelector('#creator [data-tab=Hats]').click(); step(30);

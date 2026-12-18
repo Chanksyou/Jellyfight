@@ -170,7 +170,11 @@ story('elites/mug-coffee-builds-no-shader', {
   about: "Starting the coffee lob builds no new shader: its Warning's floor circle and volume were built behind Play.",
   setup() { startCoffeeLob(); },
   play() {
-    const { APT, batcher } = G(), programs = APT.renderer.info.programs.length;
+    const { APT, batcher } = G();
+    // count from a scene whose shaders are all built (a story before this one, e.g. one that opened the
+    // wardrobe, can leave some unbuilt): only what the lob adds counts
+    batcher.sync(); G().GAME.compile();
+    const programs = APT.renderer.info.programs.length;
     const b = firstCoffee(), to = b.to.clone();
     step(10);
     const w = warningsAt(to);
