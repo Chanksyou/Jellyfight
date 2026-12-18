@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1103 The Clog's dash (roll) hits for 8 instead of 4, and its bounce (pinball) hits for 6 instead of 3, with its ring wave at 4 instead of 2.
+
+v1102 makes bug Shots hit little jellies: an Ant's pushpin or a House spider's web ball that reaches one is used up there and takes its damage off that little jelly's Health (with the number shown), instead of passing through it.
+
 v1101 turns the jelly's own attack sounds down 30% (bubble blow, pop, the element shots, fire, wind, lightning, crits) so they stop covering the music. Treasure, bug and Elite sounds are unchanged.
 
 v1100 tries the faster start (only what the title shows is built before Play, the rest behind the title) on half of browsers, kept per browser, so real first loads can show whether it starts sooner.

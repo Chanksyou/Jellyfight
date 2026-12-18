@@ -1,1 +1,0 @@
-makes bug Shots hit little jellies: an Ant's pushpin or a House spider's web ball that reaches one is used up there and takes its damage off that little jelly's Health (with the number shown), instead of passing through it.
