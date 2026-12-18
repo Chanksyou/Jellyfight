@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1104 makes Act 1 20% easier: its bugs, Elites and the Vacuum have 80% Health, and every hit the jelly takes there does 80% damage.
+
 v1103 The Clog's dash (roll) hits for 8 instead of 4, and its bounce (pinball) hits for 6 instead of 3, with its ring wave at 4 instead of 2.
 
 v1102 makes bug Shots hit little jellies: an Ant's pushpin or a House spider's web ball that reaches one is used up there and takes its damage off that little jelly's Health (with the number shown), instead of passing through it.
