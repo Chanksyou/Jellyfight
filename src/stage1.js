@@ -25,6 +25,7 @@ export const STAGE1 = {
   clock: [0, 120],                    // in-game minutes after midnight: 12:00 AM -> 2:00 AM
   music: 'drift',                     // the song while you explore (music.js SONGS): "Puddle Drift"
   track: 'act1',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
+  power: 0.8,                         // act 1 is 20% easier: every hit you take here (bugs, Elites, the Vacuum, bleeds) does 80% (run.js)
 
   // Dendi asleep on the cat scratcher all night (cat.js addDendi; he gets up only to finish the boss)
   cat: { at: [3.775, 0.058, 4.498], yaw: Math.PI / 2 - 0.12 },
