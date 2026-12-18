@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1091 adds the Get Well Card, a one-of-a-kind Epic Treasure: each Treasure you take (this one too) heals 25% of your max Health.
+
 v1090 makes Pearlescent, Frosted, Neon, Gummy and Opal keep the bell colour you picked and differ by surface instead (satin, milky matte, a dark shell with glowing canals, thick gloss, pale with a strong rim glow), and turns a Gilded jelly's arms and tentacles polished gold.
 
 v1089 stops a dead bug's flying parts from sinking into a wall or couch side for a frame between their wall checks: one heading for a wall checks again every frame until it bounces off.
