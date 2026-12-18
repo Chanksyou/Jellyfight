@@ -11,6 +11,7 @@ try {
     const B = await import('/tests/balance-browser.mjs'), K = await import('/src/stories/kit.js');
     const { bus, PLAYER } = await import('/src/events.js'), { CONTENT } = await import('/src/content.js');
     K.setupFight({ hurt: true, bubbles: false, lash: false }); run.devRun();
+    run.stage.power = 1;   // these probes use exact amounts; act 1 now takes 80% damage (stage1.js power)
     B.installBuild(['evo:aegis']); const m = B.observe();
     bus.emit('damage_taken', { targetId: PLAYER, amount: 8, drain: true, source: 'probe' });
     const afterShield = run.health; run.heal(100);
