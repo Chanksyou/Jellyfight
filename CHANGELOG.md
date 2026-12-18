@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1093 gives a jelly type's pick-screen card a border in its best Trident's metal (bronze, silver or gold), on its roster tile and on the Spotlight while it is chosen.
+
 v1092 gives hats real surfaces (felt Top hat with a satin band, knit Beanie, woven straw Cowboy hat with a stitched band, foil-striped Party hat, a buckled Witch hat, gems on the Crown), rebuilds the Golden book as an open book resting on the bell, and gives each species crown its own outline and gem.
 
 v1091 adds the Get Well Card, a one-of-a-kind Epic Treasure: each Treasure you take (this one too) heals 25% of your max Health.
