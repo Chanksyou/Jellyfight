@@ -17,6 +17,7 @@ import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from '.
 import { bellFlex, flexWeights, patchBell, patchFace, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { juice } from './juice.js';
 const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
 
@@ -1257,6 +1258,7 @@ export function buildCharacter(look, heightMeters) {
 
   // --- Top ------------------------------------------------------------------
   const top = new THREE.Group();
+  top.name = 'Top';
   top.position.y = shape.topY;
   lean.add(top);
   switch (look.top) {
@@ -1392,6 +1394,7 @@ export function buildCharacter(look, heightMeters) {
       ring.rotation.x = Math.PI / 2 - 0.4;                                  // tipped toward the front so it reads as a ring
       spinners.push([ring, 'z', 0.8]);
       wobblers.push([ring, 'y', 0, 0.12]);
+      floaters.push([ring, ring.position.y, 0.012]);                       // and it bobs
       break;
     }
     case 'flower': {
@@ -1948,6 +1951,11 @@ export function buildCharacter(look, heightMeters) {
     }
   }
 
+  // the gems on a hat catch a slow glint now and then (their glow, nothing moves or is added)
+  const glints = [];
+  { const gems = new Set([M.ruby, M.sapphire, M.emerald, M.amber, M.moonstone, M.diamond]);
+    top.traverse((o) => { if (o.isMesh && gems.has(o.material) && !glints.some(([m]) => m === o.material)) glints.push([o.material, o.material.emissiveIntensity]); }); }
+
   // how high the hat reaches, in shares of the jelly's height (adornments.js keeps the halo above it)
   root.updateMatrixWorld(true);
   const hatTop = top.children.length ? new THREE.Box3().setFromObject(top).max.y / (heightMeters * look.size) : 0;
@@ -2068,9 +2076,12 @@ export function buildCharacter(look, heightMeters) {
     arms?.update(dt, { contract, rest: s.rest });
 
 
-    spinners.forEach(([o, ax, sp]) => { o.rotation[ax] += dt * sp; });
+    // Reduce effects (juice.calm): the hat's spinning, bobbing and swaying parts and its gems hold still
+    const still = s.rest || juice.calm;
+    if (!juice.calm) spinners.forEach(([o, ax, sp]) => { o.rotation[ax] += dt * sp; });
     scrollers.forEach(([tex, sp]) => { tex.offset.y = (tex.offset.y + dt * sp) % 1; });
-    floaters.forEach(([o, y, amt], i) => { o.position.y = y + (s.rest ? 0 : Math.sin(t * 1.6 + i) * amt); });
+    floaters.forEach(([o, y, amt], i) => { o.position.y = y + (still ? 0 : Math.sin(t * 1.6 + i) * amt); });
+    glints.forEach(([m, k], i) => { m.emissiveIntensity = k * (1 + (still ? 0 : 1.5 * Math.max(0, Math.sin(t * 0.9 + i * 2.1)) ** 16)); });
     // steam from the golden kettle: puffs rise from the spout, swelling and thinning out
     steam.forEach(([o, ph]) => { const u = (t * 0.6 + ph) % 1; o.position.set(0, 0.09 + u * 0.1, 0.13 + u * 0.03); o.scale.setScalar(0.4 + u * 1.4 - (u > 0.8 ? (u - 0.8) * 7 : 0)); });
     // heart eyes beat; star eyes twinkle
@@ -2088,7 +2099,7 @@ export function buildCharacter(look, heightMeters) {
     if (gum) { const u = (t / 4) % 1; gum.scale.setScalar(u < 0.75 ? 0.15 + u * 1.1 : u < 0.8 ? 1 : 0.001); }
     wobblers.forEach(([o, ax, ph, amt], i) => {
       const drive = 0.3 + move * 0.7 + (s.grounded ? 0 : 0.6);
-      o.rotation[ax] = baseRot[i] + (s.rest ? 0 : Math.sin(t * 6 + ph) * amt * drive) - (ax === 'x' ? move * amt : 0);
+      o.rotation[ax] = baseRot[i] + (still ? 0 : Math.sin(t * 6 + ph) * amt * drive - (ax === 'x' ? move * amt : 0));
     });
 
     winceT = Math.max(0, winceT - dt);

@@ -430,3 +430,29 @@ story('look/prints-go-round-the-bell', {
     return ok(info.print.round.every((s) => s > 0.04) && info.print.gold > 60 && info.spots.round.filter((s) => s > 0.02).length >= 3, info);
   },
 });
+
+story('look/hats-come-alive-and-hold-still-when-calm', {
+  about: 'A worn hat has small life: the propeller spins, the Halo bobs and gems glint. Under Reduce effects all of it holds still.',
+  setup() {},
+  async play() {
+    const { juice } = await import('../juice.js');
+    const was = juice.calm, swim = { speed: 1, walkSpeed: 1, grounded: false, vy: 0.3 };
+    // the hat's own parts, relative to the hat (so the bell's swimming doesn't count), and its gems' glow
+    const watch = (top, calm) => {
+      juice.calm = calm;
+      const c = build({ top }), hat = c.root.getObjectByName('Top'), parts = [];
+      hat.traverse((o) => { if (o !== hat) parts.push(o); });
+      const pose = () => parts.map((o) => { o.updateMatrix(); return o.matrix.elements.map((v) => v.toFixed(4)).join() + (o.material?.emissiveIntensity ?? 0).toFixed(3); }).join('|');
+      const a = pose();
+      let moved = false;
+      for (let i = 0; i < 90 && !moved; i++) { c.update(1 / 30, swim); moved = pose() !== a; }
+      c.dispose();
+      return moved;
+    };
+    const info = {};
+    try {
+      for (const top of ['propeller', 'halo', 'goldcrown']) info[top] = { moves: watch(top, false), calm: watch(top, true) };
+    } finally { juice.calm = was; }
+    return ok(Object.values(info).every((k) => k.moves && !k.calm), info);
+  },
+});
