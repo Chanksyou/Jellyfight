@@ -279,6 +279,9 @@ treasure "straw" name="Drinking Straw" icon="🥤" rarity="common" not-for="tent
     stat range 40 percent=#true
     shot-speed 40
 }
+treasure "telescope" name="Toy Telescope" icon="🔭" rarity="common" attack=#true not-for="tentacle" text="+40% damage to enemies more than 30 cm away." stack=3 {
+    far-damage 40 range=0.3
+}
 treasure "lemon" name="Lemon Slice" icon="🍋" rarity="common" attack=#true text="+2 Attack damage." stack=5 {
     stat bubble-damage 2
 }

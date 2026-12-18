@@ -216,16 +216,16 @@ story('treasures/legendary-signs', {
 });
 
 story('buff-looks/bonus-tells-differ-by-kind', {
-  about: 'Rolling Pin (fresh), Reading Glasses (close), Step Stool (high) and Can Opener (elite) each draw their own tell: a ring, two glint streaks, one plunge streak, silver studs; the damage is never touched.',
+  about: 'Rolling Pin (fresh), Reading Glasses (close), Toy Telescope (far), Step Stool (high) and Can Opener (elite) each draw their own tell: a ring, two glint streaks, one tracer back toward the jelly, one plunge streak, silver studs; the damage is never touched.',
   setup() { ready('rollingPin'); },
   play() {
     const L = G().run.gadgets.looks, at = G().run.player.position, got = {};
-    for (const k of ['fresh', 'close', 'high', 'elite']) {
+    for (const k of ['fresh', 'close', 'far', 'high', 'elite']) {
       const arc = spy(L, 'arc'), streak = spy(L, 'streak'), studs = spy(L, 'studs');
-      B().bonus(at, 0.01, k);
+      B().bonus(k === 'far' ? at.clone().setX(at.x + 0.4) : at, 0.01, k);
       got[k] = [arc.length, streak.length, studs.length].join('');
     }
-    return ok(got.fresh === '100' && got.close === '020' && got.high === '010' && got.elite === '001', got);
+    return ok(got.fresh === '100' && got.close === '020' && got.far === '010' && got.high === '010' && got.elite === '001', got);
   },
 });
 

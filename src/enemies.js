@@ -595,9 +595,14 @@ export class Enemies {
       if (k !== 1 && this._thaw) { this.shatter(e); color = '#ffffff'; }
       const M = this.mods, H = e.proxy || e;   // fresh-damage (Rolling Pin): a hit on something still near full Health
       if (M?.freshMore && H.maxHp && H.hp >= H.maxHp * M.freshAbove) { bonus += M.freshMore; if (!feedback.soft) this.bonusSign(e, 'fresh'); }
-      if (M?.closeMore && this.player?.position && this.center(e, this._closeAt).distanceTo(this.player.position) <= M.closeRange) {
+      const away = (M?.closeMore || M?.farMore) && this.player?.position ? this.center(e, this._closeAt).distanceTo(this.player.position) : -1;
+      if (M?.closeMore && away >= 0 && away <= M.closeRange) {
         bonus += M.closeMore;
         if (!feedback.soft) this.bonusSign(e, 'close');
+      }
+      if (M?.farMore && away > M.farRange) {   // far-damage (Toy Telescope)
+        bonus += M.farMore;
+        if (!feedback.soft) this.bonusSign(e, 'far');
       }
       if (this._burnMore && !feedback.soft) this.bonusSign(e, 'melt');   // Melt, after the others so it never takes their slot (a Burn tick never gets here: it is a tick, and bonusSign allows 5 a second)
       const Hi = M?.highDamage, up = Hi && this.player?.position ? this.player.position.y - e.pos.y : 0;   // high-damage (Step Stool): every whole step your feet are above the bug's

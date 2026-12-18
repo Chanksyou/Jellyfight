@@ -94,7 +94,7 @@ export const AUDIT = {
     'lucky-rolls',   // Lucky Cat: a second try at your chances (chance.js), no attack of its own
     'on-attack', 'distance-xp', 'health-drain',   // a chance per attack to do a block of timed effects (audited where they're used: Pocket Vacuum's whirl), XP for distance swum, Health seeping away
     'heal-on-crit', 'crit-damage', 'crit-per-luck', 'lucky-save', 'twin-copy', 'end-sweep', 'regen-mult',   // crit healing, crit multiplier bonus, Crit chance from Luck, a Luck-rolled save and Treasure copy, the end-of-act XP sweep, and healing/regen/Shield refill multiplier (not attacks of their own)
-    'close-damage', 'bleed-on-hit',   // close-range damage multiplier and Bleed status on hit (not attacks of their own)
+    'close-damage', 'far-damage', 'bleed-on-hit',   // close- and long-range damage multipliers and Bleed status on hit (not attacks of their own)
     'first-treasure-bonus', 'elite-jump',   // extra Treasure pick per act and temporary mid-air jump on Elite kill (not attacks of their own)
     'still-heal',   // Damp Sponge: standing-still healing floor zone (not an attack)
     'cooldown-scale',   // Pocket Watch: scales Treasure cooldowns and timer periods (not an attack)
