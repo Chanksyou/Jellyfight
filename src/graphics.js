@@ -11,6 +11,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { setBakedAOTier } from './baked-ao.js';
 import { ShimmerPass } from './heat-shimmer.js';
+import { IS_TOUCH } from './touch.js';
 
 export const QUALITY = ['low', 'medium', 'high'];
 // what the player can pick in the pause menu (a phone starts on low, a desktop on high); a stored
@@ -40,7 +41,7 @@ const DOF_OFFSETS = Array.from({ length: 16 }, (_, i) => {
   return `vec2(${(Math.cos(a) * r).toFixed(6)}, ${(Math.sin(a) * r).toFixed(6)})`;
 }).join(', ');
 
-// Half-resolution depth of field (High tier): prefilters colour + signed CoC at 1/4 pixels,
+// Half-resolution depth of field (High tier, desktops): prefilters colour + signed CoC at 1/4 pixels,
 // then runs a 16-tap golden-angle disk gather rejecting sharp foreground bleed into background.
 // Composited together with vignette inside BloomOutputPass so the full-res image is written once.
 export class HalfResDofPass extends Pass {
@@ -521,7 +522,9 @@ export class Graphics {
     }
 
     this.dof = null;
-    if (high && ao) {   // half-res depth of field reads N8AO's depth and is composited in BloomOutputPass
+    // half-res depth of field reads N8AO's depth and is composited in BloomOutputPass
+    // (a phone's High leaves it out unless --phone-dof: at a phone's pixel ratio it reads as haze and blocks)
+    if (high && ao && (!IS_TOUCH || LOOK.num('phone-dof', 0))) {
       const dof = new HalfResDofPass();
       dof.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture;
       composer.addPass(dof);

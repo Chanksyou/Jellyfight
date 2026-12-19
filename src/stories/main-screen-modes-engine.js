@@ -1145,6 +1145,18 @@ story('engine/reversed-depth', {
     return ok(good, { can, reversed: caps.reversedDepthBuffer, log: caps.logarithmicDepthBuffer, near: APT.camera.near, mode });
   },
 });
+phone('high-draws-no-focus-blur', {
+  about: 'A phone on High graphics draws no depth of field (--phone-dof 0): its quarter-size blur reads as haze and blocks on a phone screen. Ambient occlusion and bloom stay.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx } = G(), was = gfx.choice;
+    await loadN8AO();
+    gfx.setQuality('high'); G().GAME.render();
+    const got = { dof: !!gfx.dof, ao: !!gfx.ao, composer: !!gfx.composer };
+    gfx.setQuality(was);
+    return ok(!got.dof && got.ao && got.composer, got);
+  },
+});
 story('engine/graphics-switches-leave-nothing-on-the-gpu', {
   about: 'Switching graphics Low, High, Medium over and over frees each visit to High\'s ambient-occlusion buffers (N8AO has no dispose of its own): five more rounds hold as many textures on the GPU as one, and build no new shaders.',
   setup() { fresh({ elites: false }); },

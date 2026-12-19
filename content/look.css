@@ -1062,6 +1062,7 @@
   --dawn-daylight: 0.15;          --dawn-daylight-late: 1;   /* how much of act 4's baked daylight picture lights the shell (baked-light.js) */
   --bloom: 0.22;               /* glow around bright things (medium/high graphics only) */
   --dof-near: 0.35;            /* High's focus blur: how much of it what's nearer the camera than the jelly takes (1 = as much as what's behind; graphics.js HalfResDofPass) */
+  --phone-dof: 0;              /* 1 = High's focus blur on a phone too (0: off; at a phone's pixel ratio its quarter-size blur reads as haze and blocks) */
   --baked-light: 1;            /* how bright Blender's baked light on walls, floors and ceilings shows (baked-light.js; 0 = every lamp live, as before) */
   --baked-light-furniture: 1;  /* the furniture's baked light grid on top of that (0 = furniture lit by live lamps) */
   --baked-tint: 0.8;           /* how much of the baked light where they stand the jelly and the bugs take, on top of the live lamps (baked-light.js tintShader) */
