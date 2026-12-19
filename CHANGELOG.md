@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1107 turns off High graphics' focus blur on phones, so the far side of the room stays clear instead of hazy and blocky on a small screen (desktops keep it; `--phone-dof: 1` brings it back).
+
 v1106 Dragonflies now throw four-bladed rotors with bright pink tips, a rising chop and a burst of wing fragments on impact.
 
 v1105 reloads by itself, fetching every game file fresh, when loading fails right after an update (an iPhone mixing a cached old file with the new Treasure list), and the Reload button fetches fresh too.
