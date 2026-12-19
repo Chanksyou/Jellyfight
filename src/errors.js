@@ -84,7 +84,7 @@ export function fatal(e, where = 'loading') {
   const reload = document.createElement('button');
   reload.textContent = 'Reload';
   reload.style.cssText = 'display:block;width:100%;min-height:44px;border:0;border-radius:999px;background:var(--ui-mint,#7ef7df);color:var(--ui-deep,#07111f);font:700 16px var(--ui-font-text,system-ui,sans-serif);cursor:pointer';
-  reload.onclick = () => location.reload();
+  reload.onclick = () => (reload.disabled = true, reload.textContent = 'Reloading…', import('./fresh.js')).then((f) => f.freshReload(), () => location.reload());   // past the cache, so a press can't load the same stale files again
   const more = document.createElement('button');
   more.textContent = 'Show details';
   more.style.cssText = 'margin-top:10px;border:0;background:none;color:var(--ui-ink-dim,#a9c7da);font:14px var(--ui-font-text,system-ui,sans-serif);text-decoration:underline;cursor:pointer';

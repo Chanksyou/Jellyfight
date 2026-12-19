@@ -13,7 +13,7 @@ import { IS_TOUCH } from './touch.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
 import { currentStage, keptRun } from './stages.js';
-import { serverBuild, reloadIfStale } from './fresh.js';
+import { serverBuild, reloadIfStale, reloadAfterFailure } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
 import { rememberSave } from './cloud-save.js';
@@ -199,5 +199,8 @@ try {
   hideLoading();
   visit.mark('ready');
 } catch (e) {
+  // files from two versions (a deploy, a cached module) fail here before main.js can tell: fetch them fresh and reload, once (fresh.js)
+  reportError(e, 'loading');
+  if (await reloadAfterFailure(asked)) await new Promise(() => {});
   fatal(e, 'loading');
 }
