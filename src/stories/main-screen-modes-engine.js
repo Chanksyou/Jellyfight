@@ -1149,11 +1149,13 @@ phone('high-draws-no-focus-blur', {
   about: 'A phone on High graphics draws no depth of field (--phone-dof 0): its quarter-size blur reads as haze and blocks on a phone screen. Ambient occlusion and bloom stay.',
   setup() { fresh({ elites: false }); },
   async play() {
-    const { gfx } = G(), was = gfx.choice;
+    const { gfx } = G(), was = gfx.choice, stored = localStorage.getItem('jellyrun.graphics');
     await loadN8AO();
     gfx.setQuality('high'); G().GAME.render();
     const got = { dof: !!gfx.dof, ao: !!gfx.ao, composer: !!gfx.composer };
     gfx.setQuality(was);
+    // setQuality remembers the pick: put back what was stored, so later phone stories start as they would have
+    if (stored === null) localStorage.removeItem('jellyrun.graphics'); else localStorage.setItem('jellyrun.graphics', stored);
     return ok(!got.dof && got.ao && got.composer, got);
   },
 });
