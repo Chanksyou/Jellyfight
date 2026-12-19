@@ -93,7 +93,7 @@ act3('stag-beetle-with-sound', {
   },
 });
 act3('act-3-is-tougher', {
-  about: 'Act 3 is scaled for a level-10 jelly: its Bugs have 3x the health, hits on you do 2x, and each kill drops 1.4x the XP.',
+  about: 'Act 3 is scaled for a level-10 jelly: its Bugs have 3x the health, hits on you do 2x, and each kill drops 1.6x the XP.',
   setup() { fresh({ hurt: true, elites: false }); },
   play() {
     const { run, enemies, xpDrops } = G(), stage = run.stage;
@@ -106,7 +106,7 @@ act3('act-3-is-tougher', {
     let dropped = 0;
     stub(xpDrops, 'drop', (p, v, n) => { dropped += v * n; });
     run.onKill({ pos: near(0.1, 0), r: 0.01, xp: 5 });
-    return ok(bugX === 3 && Math.abs(took - 4) < 0.01 && dropped === 7, { bugX, took: +took.toFixed(2), dropped });
+    return ok(bugX === 3 && Math.abs(took - 4) < 0.01 && dropped === 8, { bugX, took: +took.toFixed(2), dropped });
   },
 });
 act3('treasure-spots', {

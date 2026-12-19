@@ -35,10 +35,11 @@ export const STAGE2 = {
   eliteHp: 2,                         // the Soap Dispenser's, the Wall Clock's and the Cream Whipper's Health: 400 x 2 = 800
   bossHp: 1.6,
   power: 1.5,
-  // a little fewer bugs than act 1's waves (spawn rate and how many at once), each dropping a
-  // little more XP (run.js spawnWaves, onKill)
+  // a little fewer bugs than act 1's waves (spawn rate and how many at once), each dropping
+  // more XP (run.js spawnWaves, onKill); 1.4 keeps the level at the Boss door where it was before
+  // content/waves.kdl's second 15% cut to act 2's spawn rate
   bugs: 0.85,
-  xpMult: 1.2,
+  xpMult: 1.4,
 
   // Things the player shouldn't bump into or can pass through
   // The powered apartment (powered.js): the candle's and the oil burner's curls
