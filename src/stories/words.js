@@ -415,7 +415,7 @@ story('words/evade', {
   },
 });
 story('words/whirlwind', {
-  about: 'The dragonfly holds still while a two-blade rotor, about two and a half jelly radii across, grows in front of its head, then flings it at the jelly and two more in a row along the same line, 0.4 s apart: slow Shots, the first hit for 3.',
+  about: 'The dragonfly holds still while a four-blade rotor, about two and a half jelly radii across, grows in front of its head, then flings it at the jelly and two more in a row along the same line, 0.4 s apart: slow Shots, the first hit for 3.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('dragonfly', near(0.4, 0, 0.06)); e.whirlCd = 0; },
   play() {
     const { enemies, player } = G(), e = enemies.list[0], log = record('damage_taken'), P = player.position;
@@ -427,10 +427,14 @@ story('words/whirlwind', {
     step(60 * 2, () => { frame++; return flung.length >= 3; });
     const gaps = flung.slice(1).map((f, i) => (f - flung[i]) / 60);
     const seen = flung.length;
+    const rotors = enemies.whirls.filter((w) => w.live && !w.held);
+    const phases = rotors.map((w) => w.top.rotation.y);
+    step(1);
+    const spinning = rotors.length >= 2 && rotors.every((w, i) => w.top.rotation.y - phases[i] > 0.2);
     const growing = grew.length > 20 && grew[0] < 0.1 && grew[grew.length - 1] > 0.9 && grew.every((k, i) => !i || k >= grew[i - 1]);
     step(60 * 4, () => log.some((d) => d.source === 'dragonfly'));
     const hit = log.find((d) => d.source === 'dragonfly');
-    return ok(growing && moved < 0.005 && Math.abs(across - 0.075) < 0.003 && seen === 3 && gaps.every((g) => Math.abs(g - 0.4) < 0.05) && hit?.amount === 3, { growing, moved: +moved.toFixed(4), across: +across.toFixed(3), seen, gaps, hit: hit?.amount });
+    return ok(growing && moved < 0.005 && Math.abs(across - 0.075) < 0.003 && spinning && seen === 3 && gaps.every((g) => Math.abs(g - 0.4) < 0.05) && hit?.amount === 3, { growing, moved: +moved.toFixed(4), across: +across.toFixed(3), seen, spinning, gaps, hit: hit?.amount });
   },
 });
 story('enemies/dragonfly-whirlwind-dodge', {

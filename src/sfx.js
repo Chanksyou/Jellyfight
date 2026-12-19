@@ -1987,7 +1987,19 @@ export const sfx = {
     noise(700 * j, 3, dur, 0.06, 'bandpass', 0, 2600 * j); tone('triangle', 110 * j, 330 * j, dur, 0.03);
   },
   whirlFling() { if (!ready() || !gap('whirlFling', 80)) return; const j = jitter(0.12); noise(2200 * j, 1.2, 0.3, 0.1, 'bandpass', 0, 600 * j); tone('sine', 260 * j, 120, 0.12, 0.04); },
-  whirlEnd(hit) { if (!ready() || !gap('whirlEnd', 60)) return; const j = jitter(0.12); noise((hit ? 500 : 900) * j, 1, hit ? 0.22 : 0.15, hit ? 0.16 : 0.06, 'lowpass', 0, 200); if (hit) tone('sine', 140 * j, 60, 0.12, 0.08); },
+  // One passing blade. Cap overlapping volleys and let the chop rise as the shot closes in.
+  whirlChop(near) {
+    if (!near || !ready() || !gap('whirlChop', 68)) return;
+    noise(1150, 1.2, 0.105, 0.085 * near, 'bandpass', 0, 260);
+    tone('triangle', 175, 72, 0.085, 0.036 * near);
+  },
+  whirlEnd(hit) {
+    if (!ready() || !gap('whirlEnd', 60)) return;
+    const j = jitter(0.12);
+    noise(4800, 1.1, 0.09, hit ? 0.08 : 0.035, 'highpass');
+    noise((hit ? 500 : 900) * j, 1, hit ? 0.22 : 0.15, hit ? 0.16 : 0.06, 'lowpass', 0, 200);
+    if (hit) tone('sine', 140 * j, 60, 0.12, 0.08);
+  },
   // the cicada's burrow: a scrape and a rush of grit as it digs in, then a deep thud with the floor thrown up when it bursts out
   burrowDig() {   // it rears up with a rising buzz, then scrapes in with grit
     if (!ready() || !gap('burrowDig', 80)) return;

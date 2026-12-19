@@ -90,7 +90,7 @@ enemy "ladybug" name="Ladybug" hp=80 r=0.045 dmg=2 xp=9 model="ladybug" tip="A L
 
 // Act 3 (the bedroom, from the start of the night): the dragonfly. It never flies straight
 // at you: it hangs in the air, then darts off a short way in some new direction, zigzagging in.
-// Within reach it whips its wings into a spinning helicopter rotor (two blades growing in
+// Within reach it whips its wings into a spinning helicopter rotor (four blades growing in
 // front of its head, a rising whirr; its wings beat faster and sweep forward and it leans back, then
 // freeze when its aim locks) and flings it at you, then two more right behind it, 0.4 s apart, along
 // the same line. Each is two jelly radii (size=0.075) across from its middle and flies slowly:

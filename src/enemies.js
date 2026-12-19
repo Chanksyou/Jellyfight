@@ -1117,39 +1117,81 @@ export class Enemies {
   evade(e) { sfx.evade(); this.fx.puff(this.center(e), 0xcfe6f4, e.r * 0.8, 0.25); }
 
   // ---------------------------------------------------------------- the dragonfly's whirlwind
-  // A helicopter rotor: two blades blurred into a disc as they spin, round a white-hot core (an
-  // fx.orb). It forms in front of the dragonfly's head as it winds up and is flung from there, then
-  // two more follow in a row (the word's `count`); air streams spiral into each in flight.
+  // Four pitched wings, a stepped hub and short fading arcs. Two shared meshes per shot.
+  // The head winds up the first rotor. All three leave at full speed.
   whirlMuzzle(e, out) {
     const a = e.root.rotation.y;
     return this.center(e, out).add(S.ray.set(Math.sin(a) * e.r * 1.6, -e.r * 0.2, Math.cos(a) * e.r * 1.6));
   }
   whirlModel() {
     if (!this.whirlGeo) {
-      const bladeShape = new THREE.Shape();
-      bladeShape.moveTo(0.06, -0.04);
-      bladeShape.quadraticCurveTo(0.5, -0.14, 1.0, 0.02);
-      bladeShape.quadraticCurveTo(0.52, 0.14, 0.06, 0.05);
-      bladeShape.closePath();
-      const blades = [0, 1].map((i) => new THREE.ShapeGeometry(bladeShape, 8).rotateX(-Math.PI / 2 + 0.25).rotateY(i * Math.PI).toNonIndexed());
-      this.whirlGeo = { top: mergeGeometries(blades), blur: new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2) };
-      const color = hostile('dragonfly');
+      const rose = hostile('dragonfly'), pearl = new THREE.Color(LOOK.color('whirl-pearl', '#fff5da'));
+      const steel = new THREE.Color(LOOK.color('whirl-steel', '#321b40'));
+      const opal = new THREE.Color(LOOK.color('whirl-opal', '#ac84ff'));
+      const blade = [], wake = [];
+      // Vertex colours keep the bevels and veins readable even in the darkest bedroom.
+      const quad = (out, a, b, c, d) => out.push(a, b, c, a, c, d);
+      const polar = (a, r, y, col, alpha = 1) => [r * Math.cos(a), y, r * Math.sin(a), col, alpha];
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a);
+        const wing = (r, z, col, h = 0) => [cs * r - sn * z, h - z * 0.3, sn * r + cs * z, col, 1];
+        // Radius, leading and trailing edges, membrane tint. Blunt swept tips with a hot stripe.
+        const profile = [[0.11, -0.05, 0.05, steel], [0.26, -0.105, 0.115, opal],
+          [0.72, -0.09, 0.15, pearl], [0.79, -0.085, 0.15, steel], [0.81, -0.08, 0.15, rose], [0.99, -0.025, 0.125, rose]];
+        let prev;
+        for (const [r, l, t, tint] of profile) {
+          const row = [wing(r, l, r > 0.8 ? rose : steel, -0.05), wing(r, l, pearl), wing(r, l + 0.033, steel),
+            wing(r, l + 0.045, tint), wing(r, t - 0.032, tint), wing(r, t, rose), wing(r, t, tint, -0.05)];
+          if (prev) {
+            for (let j = 0; j < row.length - 1; j++) quad(blade, prev[j], prev[j+1], row[j+1], row[j]);
+            quad(blade, prev[6], prev[0], row[0], row[6]);
+          }
+          prev = row;
+        }
+        quad(blade, prev[0], prev[1], prev[5], prev[6]);
+        for (const r of [0.3, 0.43, 0.56]) {
+          quad(blade, wing(r, -0.05, steel, 0.004), wing(r + 0.018, -0.05, steel, 0.004),
+            wing(r + 0.17, 0.113, opal, 0.004), wing(r + 0.16, 0.113, opal, 0.004));
+        }
+        // Positive Y rotation sweeps toward -Z. Leave space between successive tip trails.
+        for (const [radius, width] of [[0.99, 0.16], [0.75, 0.027]]) {
+          const arc = (j, edge) => polar(a + 0.11 + j * 0.12, radius - edge * width * (1 - j / 8),
+            -0.015, edge ? rose : pearl, (1 - j / 8) ** 2);
+          for (let j = 0; j < 8; j++) quad(wake, arc(j, 0), arc(j, 1), arc(j+1, 1), arc(j+1, 0));
+        }
+      }
+      const hub = [[0, -0.11, steel], [0.2, -0.06, steel], [0.2, 0.06, steel], [0.17, 0.1, pearl],
+        [0.13, 0.1, steel], [0.1, 0.145, rose], [0, 0.15, pearl]];
+      for (let i = 0; i < 16; i++) {
+        const rim = (k, j) => polar(k * Math.PI / 8, ...hub[j]);
+        for (let j = 1; j < hub.length; j++) quad(blade, rim(i, j-1), rim(i, j), rim(i+1, j), rim(i+1, j-1));
+      }
+      const geometry = (verts) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(verts.flatMap(([x,y,z]) => [x,y,z]), 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(verts.flatMap(([,,,c,a]) => [c.r,c.g,c.b,a]), 4));
+        return g;
+      };
+      this.whirlGeo = { top: geometry(blade), blur: geometry(wake), chips: [rose.getHex(), pearl.getHex(), opal.getHex()] };
+      const opacity = LOOK.num('whirl-blade-opacity', 1);
+      const base = { vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false };
       this.whirlMats = {
-        blade: new THREE.MeshBasicMaterial({ color: color.clone().lerp(new THREE.Color('#ffffff'), 0.6), transparent: true, opacity: LOOK.num('whirl-blade-opacity', 1), side: THREE.DoubleSide, depthWrite: false, toneMapped: false }),
-        blur: new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.6), transparent: true, opacity: LOOK.num('whirl-blur-opacity', 0.1), side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+        blade: new THREE.MeshBasicMaterial({ ...base, transparent: opacity < 1, opacity }),
+        blur: new THREE.MeshBasicMaterial({ ...base, transparent: true, opacity: LOOK.num('whirl-blur-opacity', 0.67), depthWrite: false }),
       };
       this.whirls = [];
     }
     let w = this.whirls.find((x) => !x.live);
     if (!w) {
       const g = new THREE.Group(), top = new THREE.Mesh(this.whirlGeo.top, this.whirlMats.blade);
-      g.add(top, new THREE.Mesh(this.whirlGeo.blur, this.whirlMats.blur));
-      for (const m of g.children) { m.userData.noCollide = true; m.renderOrder = 3; }
+      g.add(top);
+      top.add(new THREE.Mesh(this.whirlGeo.blur, this.whirlMats.blur));
+      for (const m of [top, ...top.children]) { m.userData.noCollide = true; m.renderOrder = 3; }
       this.scene.add(g);
       w = { g, top, v: new THREE.Vector3() };
       this.whirls.push(w);
     }
-    w.live = true; w.held = true; w.g.visible = true; w.spin = 6; w.streamT = 0;
+    w.live = true; w.held = true; w.g.visible = true; w.top.rotation.y = 0; w.g.rotation.set(0, 0, 0); w.streamT = 0; w.age = 0;
     return w;
   }
   // the wind-up: the rotor forms at its head with a rising whirr (updateWhirls grows it); `quiet`
@@ -1157,7 +1199,7 @@ export class Enemies {
   whirlCharge(e, { size, windup }, quiet) {
     const w = this.whirlModel();
     w.owner = e; w.size = size;
-    w.core = this.fx.orb(hostile('dragonfly'), size * 0.12);
+    w.core = this.fx.orb(hostile('dragonfly'), size * 0.055);
     this.whirlMuzzle(e, w.g.position); w.core.position.copy(w.g.position);
     w.g.scale.setScalar(size * 0.25);
     e.whirl = w;
@@ -1201,8 +1243,10 @@ export class Enemies {
         k = e.whirlK;
         this.whirlMuzzle(e, at);
         w.g.scale.setScalar(w.size * (0.25 + 0.75 * k));
-        w.spin = 6 + 34 * k;
       } else {
+        w.age += dt;
+        w.g.rotation.x = 0.14 * Math.sin(w.age * 7);
+        w.g.rotation.z = 0.18 * Math.cos(w.age * 6);
         w.t -= dt;
         const wall = this.world.cast(at, S.dir.copy(w.v).normalize(), w.v.length() * dt + w.size * 0.3);
         at.addScaledVector(w.v, dt);
@@ -1215,14 +1259,24 @@ export class Enemies {
           if (hit) at.set(P.position.x, P.position.y + P.height * 0.5, P.position.z);   // the flash on the jelly, not at the blades' edge
           this.fx.impact(at, color, w.size * (hit ? 0.7 : 0.4), hit ? 12 : 6);
           this.fx.puff(at, 0xcfe6f4, w.size * 0.9, 0.3);
+          if (wall || hit) {
+            this.fx.burst(at, this.whirlGeo.chips, 8, w.size * 0.066, 0.34, at.y - w.size * 2);
+            this.fx.ring(at, color, w.size * 1.35, 0.16);
+          }
           sfx.whirlEnd(hit);
           this.endWhirl(w);
           continue;
         }
       }
       w.core.position.copy(at);
+      w.core.position.y += 0.15 * w.g.scale.x;
       this.fx.orbTick(w.core, dt, 0.6 + 0.4 * k);
-      w.top.rotation.y += w.spin * dt;
+      // Four blade passes per turn. Keep them below 15 Hz so 30 fps phones see forward spin.
+      const phase = w.top.rotation.y;
+      w.top.rotation.y += (3 + 14 * k) * dt;
+      if (!w.held && P && Math.floor(phase * 2 / Math.PI) !== Math.floor(w.top.rotation.y * 2 / Math.PI)) {
+        sfx.whirlChop(Math.max(0, 1 - at.distanceTo(P.position)));
+      }
       if ((w.streamT -= dt) <= 0) {                                  // air streaming in, spiralling round it
         w.streamT = 0.035;
         const a = Math.random() * Math.PI * 2, R = w.size * (w.held ? 1.3 : 1.8), y = (Math.random() - 0.4) * w.size * 0.5;
