@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1106 Dragonflies now throw four-bladed rotors with bright pink tips, a rising chop and a burst of wing fragments on impact.
+
 v1105 reloads by itself, fetching every game file fresh, when loading fails right after an update (an iPhone mixing a cached old file with the new Treasure list), and the Reload button fetches fresh too.
 
 v1104 makes Act 1 20% easier: its bugs, Elites and the Vacuum have 80% Health, and every hit the jelly takes there does 80% damage.
