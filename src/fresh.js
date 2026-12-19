@@ -42,7 +42,7 @@ export async function reloadIfStale(asked, running = window.JF_BUILD) {
 // file past the cache and reload, once per tab per server version (the same once as reloadIfStale's). Resolves true
 // when it's reloading; false means show the error.
 export async function reloadAfterFailure(asked) {
-  const now = (await asked) || 'unknown';
+  const now = (await Promise.race([asked, new Promise((r) => setTimeout(r, 3000, null))])) || 'unknown';   // (a stalled network: don't hold the card a minute)
   if (!firstTry(now)) return false;
   await freshReload();
   return true;
