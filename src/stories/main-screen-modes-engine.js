@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { STAGES, nav } from '../stages.js';
-import { serverBuild, reloadIfStale } from '../fresh.js';
+import { serverBuild, reloadIfStale, reloadAfterFailure } from '../fresh.js';
 import { FramePacer, FrameGovernor } from '../pacing.js';
 import { World, checkBvhLayout, hitSpot } from '../collision.js';
 import { loadLayout, applyLayout, visibleBox } from '../layout.js';
@@ -2036,6 +2036,34 @@ story('engine/old-code-reloads-into-the-new-version', {
       const once = !(await reloadIfStale(Promise.resolve('v2'), 'v1')) && reloads === 1;
       return ok(asksServer && same && unknown && stale && once, { server, running: window.JF_BUILD, asksServer, same, unknown, stale, once, reloads });
     } finally { was === null ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, was); }
+  },
+});
+story('engine/loading-failure-reloads-fresh-once', {
+  about: 'Loading that fails before the game can say its BUILD (Dec 18: an iPhone paired the new treasures.kdl with a cached words.js and failed with `unknown word "far-damage"` on every plain reload) fetches every game file past the cache, words.js included, and reloads by itself once per tab per server version; failing again shows the card, whose Reload also fetches past the cache first.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    let reloads = 0;
+    const fetched = [], realFetch = window.fetch, wasPost = hook.post;
+    stub(nav, 'reload', () => { reloads++; });
+    stub(window, 'fetch', (u, o) => { if (o?.cache === 'reload') { fetched.push(String(u)); return Promise.resolve(new Response('')); } return realFetch(u, o); });
+    hook.post = () => {}; hook.sent.clear();
+    const KEY = 'jellyrun.freshReload', was = sessionStorage.getItem(KEY);
+    try {
+      sessionStorage.removeItem(KEY);
+      const first = (await reloadAfterFailure(Promise.resolve('v9'))) && reloads === 1;
+      const words = fetched.some((u) => /\/src\/words\.js$/.test(u)) && fetched.some((u) => /\/content\/treasures\.kdl$/.test(u));
+      const once = !(await reloadAfterFailure(Promise.resolve('v9'))) && reloads === 1;
+      const unknown = (await reloadAfterFailure(Promise.resolve(null))) && reloads === 2;
+      fetched.length = 0;
+      fatal(new Error('content/treasures.kdl:283: unknown word "far-damage"'), 'loading');
+      document.querySelector('#jf-fatal button').click();
+      for (let i = 0; i < 50 && reloads < 3; i++) await new Promise((r) => setTimeout(r, 20));
+      const button = reloads === 3 && fetched.some((u) => /\/src\/words\.js$/.test(u));
+      return ok(first && words && once && unknown && button, { first, words, once, unknown, button, reloads, files: fetched.length });
+    } finally {
+      was === null ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, was);
+      hook.post = wasPost; hook.sent.clear(); document.getElementById('jf-fatal')?.remove();
+    }
   },
 });
 story('engine/baked-light-skips-the-lamps-on-matte-surfaces', {
