@@ -543,7 +543,7 @@ act3('big-bug-kill-leaves-no-floor-ring', {
 });
 
 act3('fewer-regular-bugs', {
-  about: 'Act 3 sends fewer regular bugs than before (its own spawn block, 0.187 a second, and its 0.7 multiplier: about 20% fewer than with the old 0.85), and its regular-spawn cap tops out at 14.',
+  about: 'Act 3 sends fewer regular bugs than before (its own spawn block, 0.159 a second, and its 0.7 multiplier: about 20% fewer than with the old 0.85), and its regular-spawn cap tops out at 14.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run, enemies, player } = G(), stage = run.stage, previous = stage.bugs, realSpawn = enemies.spawn.bind(enemies);
@@ -562,7 +562,7 @@ act3('fewer-regular-bugs', {
       // Real enemies exercise the cap independently of the spawn-rate accumulator.
       for (let i = 0; i < 14; i++) realSpawn('dragonfly', player.position.clone());
       run.spawnAcc = 1; waves.call(run, 0);
-      return ok(previous === .7 && old === 15 && now === 12 && count === 0,
+      return ok(previous === .7 && old === 12 && now === 10 && count === 0,
         { old, now, alive: enemies.alive, blockedAtCap: count === 0 });
     } finally { stage.bugs = previous; }
   },
