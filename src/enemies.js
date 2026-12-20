@@ -61,6 +61,7 @@ const TINT_VARY = { light: LOOK.num('bug-tint-light', 0.04), warm: LOOK.num('bug
 const GOO = LOOK.list('hurt-goo', ['#8fd8ff', '#dff8ff']);              // drops of jelly a bug's hit knocks off (they splat and fade)
 const SCUFF = LOOK.color('bug-scuff', '#4a3c30');                      // a fading dust mark where a bug slammed or struck the floor
 const BURROW = { crack: LOOK.color('burrow-crack', '#1a120c'), floor: [0x3a2a1e, 0x5a4636, 0x8a7458, 0x2a2018], chunks: LOOK.num('burrow-chunks', 22) };   // the Cicada's cracks and the floor it throws up
+const STAG_CORE = 0.24; // visible radius between the teeth, in beetle radii; shot collision stays unchanged
 const BALL_AT = { y: 0.72, z: 1.86 };                                 // where that ball sits, between its mandibles (radius units, critters.js buildBeetle)   // a missile's flame glow (glow.hold takes a THREE.Color, not a number)   // a hit glancing off armour
 
 // The apartment is dark at night, so enemies stand out from it: each lit material gets a little
@@ -1305,6 +1306,8 @@ export class Enemies {
     const s = this.fx.shot(color, from, at, { speed, size, life });
     s.dmg = dmg; s.blast = blast; s.knock = knock; s.from = e.id; s.source = e.type;
     s.m.scale.setScalar(0);                                             // (the plain white core is replaced by the energy ball)
+    s.core = STAG_CORE * e.mesh.scale.x;
+    s.travel = 0;
     s.ball = this.energyBalls.spawn(from, s.v, size);
     this.sparkShots.push(s);
     this.shotRecoil(e, at.x - from.x, at.z - from.z, 1.05, 0.65);
@@ -1323,6 +1326,11 @@ export class Enemies {
       const at = s.m.position;
       if (!s.done) {
         s.ball.position.copy(at);
+        // Expand the visible core only after clearing the forks. The halo still shows the attack range.
+        s.travel += s.v.length() * dt;
+        const clearance = at.y - this.floorBelow(at, -9, s.size + 0.01, 0);
+        const growth = THREE.MathUtils.smoothstep(s.travel / s.core, 1, 5);
+        s.ball.scale.setScalar(Math.max(0, Math.min(clearance * 0.9, THREE.MathUtils.lerp(s.core, s.ball.scale.x, growth))));
         glow.hold(at, ARC, s.size * 1.5, 0.6);                                                // the hot light round the ball
         const v = S.want.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.6);
         glow.emit(at, Math.random() < 0.5 ? ARC : s.color, s.size * 1.6, s.size * 0.3, 0.22, 1, v, 0.8);   // sparks shed behind
@@ -1389,7 +1397,9 @@ export class Enemies {
       at.y += r * 1.76 * lift;
       at.x -= Math.sin(a) * r * 0.38 * lift;
       at.z -= Math.cos(a) * r * 0.38 * lift;
-      const radius = r * (0.08 + 1.08 * THREE.MathUtils.smoothstep(k, 0, 0.87) + 0.10 * lift);
+      // Grow above the forks, then compress before passing back between their teeth.
+      const radius = r * (THREE.MathUtils.lerp(0.07, STAG_CORE, THREE.MathUtils.smoothstep(k, 0, 0.8))
+        + 0.52 * lift * lift * THREE.MathUtils.smoothstep(k, 0.18, 0.78));
       const orb = held[n] ||= this.energyBalls.spawn(at, e.shotDir, radius);
       n++;
       orb.position.copy(at);
