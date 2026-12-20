@@ -1585,7 +1585,15 @@ export class Enemies {
     this.fx.impact(this.center(e, S.spot).lerp(c.realPc || c.pc, 0.5), hostile(e.type), 0.016, 8);
     bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id, contact: true });
   }
-  hatch(nest, wasp) { sfx.waspHatch(); this.fx.puff((nest.emergeAt || nest.pos).clone(), 0xb8b8b2, nest.r * 1.5, 0.3); }
+  hatch(nest, wasp) {
+    sfx.waspHatch();
+    const a = nest.root.rotation.y;
+    wasp.root.rotation.y = a;
+    wasp.vel.set(Math.sin(a) * 0.23, -0.12, Math.cos(a) * 0.23);
+    if (juice.calm || this.fx.reducedMotion?.matches) return;
+    wasp.hatchYaw = a;
+    if (!this.fx.low()) this.fx.burst(wasp.pos, [0xe0cca3, 0xa78054, 0xcbb698], 5, 0.002, 0.13, this.floorBelow(wasp.pos, -9, 0.6, 0));
+  }
 
   // A fly's straw reaches full length (the poke word): a sharp jab sound, and you're hit if you're
   // still where it aimed (within your radius of the line from its head to the tip)
@@ -1916,7 +1924,7 @@ export class Enemies {
           e.mesh.traverse((o) => { if (!o.isMesh) return; if (on) { o.userData.mat = o.material; o.material = FLASH; } else if (o.userData.mat) o.material = o.userData.mat; });
         }
       }
-      let sc = e.baseScale * e.spawnT * (1 + e.pop * 0.35);
+      let sc = e.baseScale * (e.hatchYaw != null ? 1 : e.spawnT) * (1 + e.pop * 0.35);
       if (e.state === 'windup' && !e.atk) sc *= 1 + Math.sin(t * 60) * 0.08;   // (a bug with an attack-motion shows its build-up in its pose)
       if (e.beatPulse > 0) sc *= 1 + LOOK.num('bug-beat-pulse', 0.12) * e.beatPulse * e.beatPulse;   // on-beat: a pump on every beat
       e.mesh.scale.setScalar(sc);
@@ -1960,7 +1968,7 @@ export class Enemies {
         e.unseen = unseen;
         const w0 = WORK.n;
         if (e.atk) attackClock(e, slow > 0 ? dt : 0, unseen ? null : this.fx, calm, dist / e.r);   // every frame: its pose is a function of this clock
-        if (!unseen || (this.frame + e.id) % 2 === 0) { e.anim(e.animDt, e); e.animDt = 0; }
+        if (!unseen || (this.frame + e.id) % 2 === 0) { e.anim(e.animDt, e, calm); e.animDt = 0; }
         if (WORK.n - w0 > WORK.most) WORK.most = WORK.n - w0;
       }
       else if (e.T.fly) e.mesh.rotation.x += dt * 2;

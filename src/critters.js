@@ -3076,6 +3076,15 @@ export function buildWasp() {
       pitch += Math.min(1, speed * 4) * 0.15;
       if (e?.onSentry) { foreAmp = hindAmp = LOOK.num('bug-sentry-wings', 0.4); bob = 0.5; }   // on sentry by its nest: a low, idle buzz
     }
+    // Wriggle through the throat head-first. Folded wings clear the lip before beating.
+    const exit = e?.hatchYaw != null ? 1 - S(e.spawnT, 0, 1) : 0;
+    if (exit) {
+      sweep = exit * 1.6;
+      foreAmp = 1 - S(exit, 0.06, 0.48);
+      hindAmp = 1 - S(exit, 0, 0.35);
+      pitch += (0.65 - pitch) * exit;
+      bob *= 1 - exit;
+    }
     for (const W of wings) {
       const amp = W.fore ? foreAmp : hindAmp;
       W.flap.rotation.z = W.s * (0.1 + Math.sin(t * 80 + (W.fore ? 0 : 0.5)) * 0.7 * amp);   // a blur of wings
@@ -3083,8 +3092,9 @@ export function buildWasp() {
     }
     for (const L of legs) L.hip.rotation.x = 0.4 + L.pair * 0.15 + Math.sin(t * 3 + L.pair + ph0) * 0.06 * (1 - tuck) + tuck * 0.5;   // hanging, trailing back (tucked in a dive)
     tail.rotation.x = -0.35 - curl * CURL + Math.sin(t * pump + ph0) * 0.06 * (1 - still);   // the abdomen pumps, faster as it winds up
-    body.position.y = Math.sin(t * 5 + ph0) * 0.08 * bob;
-    body.rotation.set(pitch - rear, 0, roll);
+    const yaw = exit ? e.hatchYaw - e.root.rotation.y : 0;
+    body.position.set(-Math.sin(yaw) * 1.25 * exit, Math.sin(t * 5 + ph0) * 0.08 * bob + 0.96 * exit, -Math.cos(yaw) * 1.25 * exit);
+    body.rotation.set(pitch - rear, Math.atan2(Math.sin(yaw), Math.cos(yaw)) * exit, roll, 'YXZ');
     stretch(body, len);
     if (A) eyes(face, A);
   };
@@ -3461,55 +3471,75 @@ export function buildFirefly() {
 }
 
 // ------------------------------------------------------------------ wasp nest
-// A paper wasp nest, after the photo: a grey teardrop of chewed-wood paper, hung from its broad
-// flat top, built of overlapping shell layers whose lips run in wavy bands round it, streaked in
-// a dozen greys, narrowing to a rounded bottom with the entrance: a lipped hole going up inside.
-// In the wasp's radius units (scale both by the same r): it's NEST.height tall, four times the
-// wasp's length, NEST.width across at its widest, and its origin is its middle (its top, where it
-// hangs, is NEST.height / 2 above). Wasps come out of the entrance at the bottom (e.emergeAt).
+// A layered paper nest, centred on its hanging bounds in nest radius units.
 export const NEST = { height: 12, width: 5.3 };
+// An enclosed paper envelope. The last rings turn out toward the room, then curl
+// back into the throat. The mouth centre also locates the brood spawn.
+const MOUTH = { down: 10.73, out: 3.75, tilt: 0.91 };
 function nestParts() {
-  const R = seeded(97), H = NEST.height, W = NEST.width;
-  // the paper: fine streaks running round it (u around, v down), in many greys
+  const R = seeded(97);
+  // Overlapping patches of pulp, built from short, curved runs of different woods.
   const paper = wingTexture(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#9a9a96'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 2600; k++) {
-      const y = R() * h, x = R() * w, l = 30 + R() * 160, v = 100 + R() * 90 | 0;
-      g.strokeStyle = `rgba(${v},${v},${v - 4},${0.25 + R() * 0.4})`; g.lineWidth = 1 + R() * 2.5;
-      g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * 0.3, y + (R() - 0.5) * 6, x + l * 0.6, y + (R() - 0.5) * 6, x + l, y + (R() - 0.5) * 4); g.stroke();
+    g.fillStyle = '#b59d80'; g.fillRect(0, 0, w, h);
+    const woods = ['#ddd1b9', '#b8b2a2', '#988875', '#d5b283', '#e5dbc6', '#aea493', '#827567', '#bc9772'];
+    for (let row = -1; row < 19; row++) for (let j = 0; j < 6; j++) {
+      const x = (j + R() * 0.84) * w / 6, y = row * 61 + R() * 38;
+      const width = 95 + R() * 122, dip = 20 + R() * 85, slope = (R() - 0.5) * 0.62;
+      const layers = Array.from({ length: 14 }, () => woods[Math.floor(R() * woods.length)]);
+      for (const dx of [0, x < w / 2 ? w : -w]) {
+        g.save(); g.translate(x + dx, y); g.rotate(slope);
+        for (let k = 0; k < layers.length; k++) {
+          const a = width * (1 - k * 0.046), b = -k * 6;
+          g.beginPath(); g.moveTo(-a, b); g.bezierCurveTo(-a * 0.45, dip + b, a * 0.35, dip * 0.68 + b, a, b);
+          g.bezierCurveTo(a * 0.45, b - 72, -a * 0.76, b - 49, -a, b); g.closePath();
+          g.fillStyle = layers[k]; g.fill();
+          g.strokeStyle = k ? 'rgba(65,43,24,.19)' : 'rgba(58,37,17,.48)'; g.lineWidth = k ? 1 : 3; g.stroke();
+        }
+        g.restore();
+      }
     }
-    for (let k = 0; k < 400; k++) { g.fillStyle = `rgba(60,58,54,${R() * 0.25})`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1); }
+    for (let i = 0; i < 27000; i++) {
+      const x = R() * w, y = R() * h;
+      g.fillStyle = R() < 0.5 ? 'rgba(255,249,222,.37)' : 'rgba(52,39,24,.24)';
+      g.fillRect(x, y, 1 + R() * 9, 0.6 + R() * 1.6);
+    }
   });
-  // the outline, top (hanging) to bottom: broad and flat at the top, widest a third of the way down,
-  // tapering to the entrance, its lip, then up inside it
-  const out = [[0.02, 0], [W * 0.7, 0], [W * 0.88, -H * 0.06], [W * 0.98, -H * 0.2], [W, -H * 0.35], [W * 0.93, -H * 0.55], [W * 0.75, -H * 0.73], [W * 0.5, -H * 0.86], [W * 0.27, -H * 0.95], [W * 0.17, -H * 0.985]];
-  const curve = new THREE.CatmullRomCurve3(out.map(([r, y]) => V(r, y, 0)));
-  const pts = curve.getPoints(150).map((p) => new THREE.Vector2(p.x, p.y));
-  // the entrance: a rounded lip, then a dark tube up inside
-  for (const [r, y] of [[W * 0.15, -H * 0.995], [W * 0.12, -H * 0.998], [W * 0.1, -H * 0.99], [W * 0.09, -H * 0.96], [W * 0.085, -H * 0.9], [W * 0.05, -H * 0.86], [0.01, -H * 0.85]]) pts.push(new THREE.Vector2(r, y));
-  const seg = 96, geo = new THREE.LatheGeometry(pts, seg);
-  const p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3), uv = geo.attributes.uv;
-  const inside = pts.length - 6;                                        // points from here on are the entrance's inside
-  const band = H * 0.085;
-  for (let i = 0; i < n; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), th = Math.atan2(z, x), j = i % pts.length;
-    let shade = 0.95;
-    if (j > 4 && j < inside - 2) {
-      // the shell layers: wavy bands; each layer bulges out toward its lower lip, the next starts tucked in under it
-      const f = -y / band + 0.5 * Math.sin(th * 1 + 1.3) + 0.25 * Math.sin(th * 3 - y * 0.4) + 0.12 * Math.sin(th * 7 + y);
-      const t = f - Math.floor(f), lip = Math.pow(t, 1.6);
-      const k = 1 + 0.055 * lip - 0.03 + (R() - 0.5) * 0.004;
-      p.setXYZ(i, x * k, y, z * k);
-      shade = (0.66 + 0.36 * lip + 0.07 * Math.sin(Math.floor(f) * 2.7)) * (t < 0.07 ? 0.5 : 1);   // a dark groove just under each lip
-    }
-    if (j >= inside) shade = 0.18 * Math.max(0, 1 - (j - inside) / 5) + 0.04;   // the dark entrance
-    const grey = shade * (0.94 + R() * 0.08);
-    col[i * 3] = grey; col[i * 3 + 1] = grey; col[i * 3 + 2] = grey * 0.97;
-    uv.setXY(i, uv.getX(i) * 3, -y / H * 2.2);                            // the streaks run round it, repeated
+  // radius, depth, offset out from the wall, tilt. Use the same curve for
+  // every azimuth, but shift the edge of each overlapping sheet independently.
+  const path = [[0.01,0,0,0],[3.5,0,0,0],[4.78,1.25,0,0],[5.18,3.45,0,0],
+    [5.05,5.65,0.08,0.025],[4.44,7.62,0.28,0.14],[3.48,9.24,0.88,0.38],
+    [2.52,10.15,2.13,0.68],[1.92,10.57,3.17,0.87]];
+  const curve = new THREE.CatmullRomCurve3(path.map(([r,d,z]) => V(r,d,z)));
+  const rings = [], seg = 80;
+  for (let i = 0; i <= 96; i++) {
+    const u = i / 96, p = curve.getPoint(u), f = u * 8, j = Math.min(7, Math.floor(f));
+    rings.push([p.x, Math.max(0, p.y), p.z, THREE.MathUtils.lerp(path[j][3], path[j+1][3], f-j), 1]);
+  }
+  for (const [r, depth, shade] of [[1.82,-0.32,0.66],[1.79,-0.18,1.05],[1.72,0,1.18],[1.58,0.08,1.15],
+    [1.46,0,0.65],[1.41,-0.17,0.25],[1.36,-0.48,0.07],[1.32,-1.35,0.014],[1.27,-2.4,0.005],[0.001,-2.45,0.003]]) {
+    rings.push([r, MOUTH.down + depth * Math.cos(MOUTH.tilt), MOUTH.out + depth * Math.sin(MOUTH.tilt), MOUTH.tilt, shade]);
+  }
+  const geo = new THREE.LatheGeometry(rings.map(([r,d]) => new THREE.Vector2(r,-d)), seg);
+  const { position: pos, uv } = geo.attributes, col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const j = i % rings.length, [r,d,z,tilt,shade] = rings[j];
+    const u = uv.getX(i), a = u * Math.PI * 2, edge = Math.sin(a*5 + d*0.77) + 0.42*Math.sin(a*11 - d);
+    const mask = THREE.MathUtils.smoothstep(j, 8, 21) * (1 - THREE.MathUtils.smoothstep(j, 82, 98));
+    const wave = 0.31*Math.sin(a*3 + d*0.62) + 0.19*edge + 0.08*Math.cos(a*8 - d*0.7);
+    const lip = Math.pow((j % 9) / 8, 2), fold = (0.07 + 0.16*(0.5 + 0.5*Math.cos(4*a + d))) * lip;
+    const rad = r * (1 + 0.024*edge + 0.025*Math.sin(a*2 + d*0.52)) + mask * fold;
+    const front = rad * Math.cos(a);
+    pos.setXYZ(i, rad*Math.sin(a), -d + mask*wave + front*Math.sin(tilt), z + front*Math.cos(tilt));
+    const value = shade * (1 + mask * (0.16*lip - (j%9 === 0 ? 0.36 : 0) + 0.06*edge));
+    col.set([value, value, value], i*3);
+    uv.setXY(i, u, 1 - j / rings.length);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  return { paper, geo };
+  const flake = new THREE.PlaneGeometry(0.18, 0.09);
+  flake.attributes.position.setX(0, -0.02);
+  flake.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(1.4), 3));
+  return { paper, geo, flake };
 }
 
 export function buildNest() {
@@ -3517,28 +3547,48 @@ export function buildNest() {
   if (!M.nest) {
     G.paper.wrapS = G.paper.wrapT = THREE.RepeatWrapping;
     M.nest = new THREE.MeshStandardMaterial({ map: G.paper, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-    standOut(M.nest, { base: 0.2, rim: 0.35 });
+    standOut(M.nest, { base: 0.65, ground: 0.25, rim: 0.09 });
   }
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);
   const mesh = new THREE.Mesh(G.geo, M.nest);
   mesh.position.y = NEST.height / 2;                                     // its middle at the origin
   body.add(mesh);
-  const UPV = V(0, 1, 0), door = V(0, -NEST.height / 2, 0);
+  const flakes = Array.from({ length: isLowGfx() ? 0 : 3 }, () => {
+    const m = new THREE.Mesh(G.flake, M.nest);
+    m.visible = false;
+    outer.add(m);
+    return m;
+  });
+  const UPV = V(0, 1, 0), door = V(0, NEST.height / 2 - MOUTH.down, MOUTH.out);
   let t = 0, shake = 0;
   // 0.3 s before each wasp crawls out (the brood word's timer, only if one will) it squeezes across and bulges down
   // at its entrance, hung from its top, then relaxes as the wasp comes out
-  const anim = (dt, e) => {
+  const anim = (dt, e, calm) => {
     t += dt;
     if (e.hatchedT > 0) { shake = 1; e.hatchedT = 0; }                   // a wasp just crawled out: it trembles
     shake *= Math.exp(-6 * dt);
     const N = knobs().nest, q = e.broodT > 0 && e.broodT < N.lead && !e.broodFull ? 1 - e.broodT / N.lead : 0, w = 1 - N.squeeze * q;
-    body.scale.set(w, 1 + N.bulge * q, w);
-    body.position.y = -N.bulge * q * NEST.height / 2;
-    body.rotation.z = Math.sin(t * 30) * 0.03 * shake;
+    // Unfold from the attachment, rather than popping into the room full size.
+    const grow = e.spot && !calm ? THREE.MathUtils.smoothstep(t, 0, 0.64) : 1;
+    body.scale.set(w * grow, (1 + N.bulge * q) * grow, w * grow);
+    body.position.set(0, (1 - body.scale.y) * NEST.height / 2, (grow - 1) * NEST.width);
+    body.rotation.z = calm ? 0 : Math.sin(t * 30) * 0.022 * shake;
+    // Small paper fibres loosen at the lip and drift away between hatches.
+    for (let i = 0; i < flakes.length; i++) {
+      const m = flakes[i], u = (t * 0.53 + i / flakes.length + e.phase) % 1;
+      const drift = u * 5 + i * 4;
+      m.visible = !calm && grow === 1 && u < 0.73;
+      if (!m.visible) continue;
+      const k = Math.sin(u * Math.PI / 0.73);
+      m.position.set(Math.sin(drift) * (1.22 + u), door.y - 0.42 - 6.4 * u, door.z + 0.8 + 2.1 * u + Math.cos(drift) * 0.42);
+      m.rotation.set(drift * 1.7, drift, drift * 2.8);
+      m.scale.setScalar(k);
+    }
     // where wasps come out, in the world: the brood word reads it
-    (e.emergeAt ||= new THREE.Vector3()).copy(door).applyAxisAngle(UPV, e.root.rotation.y).multiplyScalar(e.r).add(e.pos);
+    (e.emergeAt ||= new THREE.Vector3()).copy(door).multiply(body.scale).applyQuaternion(body.quaternion).add(body.position)
+      .multiply(outer.scale).applyAxisAngle(UPV, e.root.rotation.y).add(e.pos);
   };
-  anim.reset = () => { t = 0; shake = 0; body.scale.set(1, 1, 1); body.position.y = 0; };
+  anim.reset = () => { t = 0; shake = 0; body.scale.set(1, 1, 1); body.position.set(0, 0, 0); body.rotation.z = 0; for (const m of flakes) m.visible = false; };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { crush: true } };
 }
