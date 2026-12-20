@@ -568,7 +568,7 @@ story('words/charge-shot-blast', {
 });
 story('enemies/stag-beetle-low-shot-clearance', {
   about: 'The ball starts between the forks and expands along a low trajectory without entering the floor or changing the hit radius.',
-  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); beetleAt().shotCd = 99; },
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); beetleAt().shotCd = 99; step(16); },
   play() {
     const { enemies, player } = G(), e = enemies.list[0], P = player.position;
     enemies.sparkShot(e, V(P.x, P.y + 0.03, P.z + 0.5), { speed: 0.3, dmg: 5, size: 0.08, blast: 0.3, knock: 0.6, life: 2 });
@@ -585,7 +585,7 @@ story('enemies/stag-beetle-low-shot-clearance', {
 });
 story('enemies/stag-beetle-ball-is-an-energy-ball', {
   about: 'The stag beetle\'s ball in open air is a shaded energy ball (its own swirling, rimmed sphere, not the flat white core): it rides the shot, pulses without changing the hit sphere, and goes back to the pool when it bursts.',
-  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); beetleAt().shotCd = 99; },
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); beetleAt().shotCd = 99; step(16); },
   play() {
     const { enemies, player, APT } = G(), scene = APT.scene, e = enemies.list[0], P = player.position;
     enemies.sparkShot(e, V(P.x, P.y + 0.55, P.z + 0.5), { speed: 0.3, dmg: 5, size: 0.08, blast: 0.3, knock: 0.6, life: 2 });
@@ -761,6 +761,30 @@ story('words/hangs', {
     return ok(moved < 1e-6 && turned < 1e-6 && Math.abs(size - 0.13) < 1e-6, { moved, turned, size });
   },
 });
+story('nests/wasp-exits-outward', {
+  about: 'A nest on a side wall sends its wasp through the lower, room-facing mouth with its head leading.',
+  setup() {
+    fresh({ elites: false, bubbles: false, lash: false });
+    tp(3.2, 0.05, 3.0, 0);
+    const nest = spawn('nest', near(0.65, 0, 0.32));
+    nest.root.rotation.y = -Math.PI / 2;
+    nest.broodT = 1.01;
+  },
+  play() {
+    const { enemies } = G(), nest = enemies.list[0];
+    step(60);
+    const door = nest.emergeAt.clone();
+    step(1);
+    const w = enemies.list.find(x => x.motherId === nest.id);
+    if (!w) return ok(false, { hatched: false });
+    const at = w.pos.distanceTo(door), forward = w.vel.x < 0 && w.vel.y < 0;
+    step(18);
+    const clear = w.pos.x < door.x - w.r;
+    return ok(door.x < nest.pos.x - 2 * nest.r && door.y < nest.pos.y && at < 0.015 && forward && clear,
+      { door: door.toArray(), at, forward, clear });
+  },
+});
+
 story('words/brood', {
   about: 'Every 4 s a wasp crawls out of the entrance at the bottom of its nest.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('nest', near(0.6, 0, 0.25)); },
