@@ -55,4 +55,4 @@ bug "beetle" weight=0.35 from=60 act=3 near=0.45 far=0.76 cover=0.85 habitat="be
 // act 4: the living room at dawn (src/stage4.js): fireflies, monarch butterflies, cicadas
 bug "firefly" weight=1 act=4 near=0.6 far=1.05 cover=1.05 habitat="shade desk sofa"  // fireflies from the start: the commonest bug
 bug "butterfly" weight=0.6 from=45 act=4 near=0.6 far=1.05 cover=1.05 habitat="window light"  // monarch butterflies from 0:45
-bug "cicada" weight=0.35 from=90 act=4 near=0.45 far=0.8 cover=0.85 habitat="floor chair table"  // cicadas from 1:30: a tank, so only a few
+bug "cicada" weight=0.35 from=90 act=4 near=0.45 far=0.75 cover=0.75 habitat="floor chair table"  // cicadas from 1:30: a tank, so only a few
