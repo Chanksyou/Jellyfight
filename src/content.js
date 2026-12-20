@@ -120,7 +120,11 @@ export function compileWaves(nodes, enemies, file = 'content/waves.kdl') {
     else if (n.name === 'bug') {
       const id = n.args[0];
       if (!enemies[id]) throw new Error(`${where}: no enemy called "${id}" in content/enemies.kdl`);
-      w.bugs.push({ id, weight: n.props.weight ?? 1, from: n.props.from ?? 0, act: n.props.act ?? 1 });
+      const { near, far, cover, habitat, trail } = n.props;
+      if (habitat != null && (typeof habitat !== 'string' || !habitat.trim() || !(near > 0 && far >= near && cover >= far))) {
+        throw new Error(where + ': expected habitat tags and 0 < near <= far <= cover');
+      }
+      w.bugs.push({ id, near, far, cover, habitat: habitat?.trim().split(/\s+/), trail: !!trail, weight: n.props.weight ?? 1, from: n.props.from ?? 0, act: n.props.act ?? 1 });
     } else throw new Error(`${where}: expected "spawning", "attack-gap" or "bug", got "${n.name}"`);
   }
   if (!w.bugs.length) throw new Error(`${file}: no bugs listed`);
