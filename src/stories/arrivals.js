@@ -161,6 +161,17 @@ story('spawn/habitat-clearance-and-reuse', {
   },
 });
 
+story('spawn/entrances-leave-no-floor-marks', {
+  about: 'The living room keeps its spawn locations without drawing cracks on floors or objects.',
+  setup() { fresh({waves:true, elites:false, bubbles:false, lash:false}); tp(2.4,0.05,3.6,1.6); holdJelly(); step(60); },
+  play() {
+    const { run } = G();
+    const count = run.exits.points.length;
+    const cracks = !!run.scene.getObjectByName('Floor seams');
+    return ok(count > 0 && !cracks, { count, cracks });
+  },
+});
+
 story('spawn/notice-pose-ends-before-combat', {
   about: 'A wave entrance uses only the existing notice timer and settles completely. No extra delay or attack is added.',
   setup() { fresh({ waves:true,elites:false,bubbles:false,lash:false }); tp(1.5,0.05,2.5,0); holdJelly(); step(40); },
