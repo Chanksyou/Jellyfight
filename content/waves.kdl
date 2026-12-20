@@ -8,6 +8,8 @@ spawning {
     notice 0.3 0.5              // a bug that comes out stands head up for this many seconds (between the two) before it moves or attacks (not in a first run)
     lose-track 1.2              // when you go up a vent or onto furniture, the bugs on the floor mill about for this many seconds before they head for the spot beneath you
     startle 0.1 time=0.4        // a bug within this many metres of one that dies steps aside for this many seconds
+    // Per-bug near (horizontal minimum), far (open), cover (shelter), habitat tags and trail (reuse a valid seam) take priority.
+    // Tight spaces fall back to these original limits.
     // where a new bug comes from: out of the camera's view, a walk (round the furniture) from you of
     // `near` to `cover` m when it crawls out from under furniture or (`vents` of the time) out of a
     // floor vent, else of `near` to `far` m over open floor; fliers come down from above the view.
@@ -32,25 +34,25 @@ spawning act=3 {
 
 attack-gap 0.3                  // s: no bug starts an attack within this of another bug's start (Elites, Bosses and on-beat bugs aside)
 
-bug "roach" weight=1                // cockroaches from the start
-bug "ants" weight=0.5 from=30       // ants from 0:30
-bug "mosquito" weight=0.45 from=90  // mosquitoes from 1:30
-bug "lanternfly" weight=0.3 from=120 // spotted lanternflies from 2:00
+bug "roach" weight=1 near=0.55 far=0.83 cover=1.05 habitat="sofa kitchen cabinet shade"  // cockroaches from the start
+bug "ants" weight=0.5 from=30 near=0.5 far=0.82 cover=1.02 habitat="kitchen cabinet floor" trail=true  // ants from 0:30
+bug "mosquito" weight=0.45 from=90 near=0.6 far=1 cover=1 habitat="window shade"  // mosquitoes from 1:30
+bug "lanternfly" weight=0.3 from=120 near=0.48 far=0.8 cover=0.96 habitat="chair window table"  // spotted lanternflies from 2:00
 
 // act 2: the hallway and the bathroom
 // only these four, each joining in turn
-bug "housefly" weight=1 act=2               // house flies from the start
-bug "spider" weight=0.8 from=30 act=2       // house spiders from 0:30
-bug "millipede" weight=0.6 from=75 act=2    // giant millipedes from 1:15
-bug "ladybug" weight=0.5 from=120 act=2     // ladybugs from 2:00
+bug "housefly" weight=1 act=2 near=0.5 far=0.83 cover=0.83 habitat="bin door sink"  // house flies from the start
+bug "spider" weight=0.8 from=30 act=2 near=0.58 far=0.86 cover=1.03 habitat="cabinet shade door"  // house spiders from 0:30
+bug "millipede" weight=0.6 from=75 act=2 near=0.52 far=0.84 cover=1 habitat="tub damp toilet sink"  // giant millipedes from 1:15
+bug "ladybug" weight=0.5 from=120 act=2 near=0.6 far=1 cover=1 habitat="door bench cabinet"  // ladybugs from 2:00
 
 // act 3: the bedroom
 // dragonflies, then mantises, then stag beetles; its wasp nests hang from 1:30 (src/stage3.js nests)
-bug "dragonfly" weight=1 act=3              // dragonflies from the start
-bug "mantis" weight=0.6 from=45 act=3       // praying mantises from 0:45
-bug "beetle" weight=0.35 from=60 act=3      // stag beetles from 1:00: a tank, so only a few
+bug "dragonfly" weight=1 act=3 near=0.58 far=1.05 cover=1.05 habitat="mirror door light"  // dragonflies from the start
+bug "mantis" weight=0.6 from=45 act=3 near=0.53 far=0.85 cover=1 habitat="vanity dresser bed"  // praying mantises from 0:45
+bug "beetle" weight=0.35 from=60 act=3 near=0.45 far=0.76 cover=0.85 habitat="bed closet dresser"  // stag beetles from 1:00: a tank, so only a few
 
 // act 4: the living room at dawn (src/stage4.js): fireflies, monarch butterflies, cicadas
-bug "firefly" weight=1 act=4                // fireflies from the start: the commonest bug
-bug "butterfly" weight=0.6 from=45 act=4    // monarch butterflies from 0:45
-bug "cicada" weight=0.35 from=90 act=4      // cicadas from 1:30: a tank, so only a few
+bug "firefly" weight=1 act=4 near=0.6 far=1.05 cover=1.05 habitat="shade desk sofa"  // fireflies from the start: the commonest bug
+bug "butterfly" weight=0.6 from=45 act=4 near=0.6 far=1.05 cover=1.05 habitat="window light"  // monarch butterflies from 0:45
+bug "cicada" weight=0.35 from=90 act=4 near=0.45 far=0.8 cover=0.85 habitat="floor chair table"  // cicadas from 1:30: a tank, so only a few
