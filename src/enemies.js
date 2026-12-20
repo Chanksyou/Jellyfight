@@ -5,7 +5,7 @@ import { ModelPool } from './model-pool.js';
 import * as THREE from 'three';
 import { hitSpot } from './collision.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildRoach, buildAnts, buildMosquito, buildLanternfly, buildSpider, buildHouseFly, buildMillipede, buildLadybug, buildDragonfly, buildMantis, buildWorm, buildWasp, buildButterfly, buildFirefly, buildNest, buildMissile, buildBeetle, buildCicada, buildPushpin } from './critters.js';
+import { buildRoach, buildAnts, buildMosquito, buildLanternfly, buildSpider, buildHouseFly, buildMillipede, buildLadybug, buildDragonfly, buildMantis, buildWorm, buildWasp, buildButterfly, buildFirefly, buildNest, buildMissile, buildBeetle, stagLift, buildCicada, buildPushpin } from './critters.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { bus, PLAYER, nextId } from './events.js';
@@ -61,6 +61,7 @@ const TINT_VARY = { light: LOOK.num('bug-tint-light', 0.04), warm: LOOK.num('bug
 const GOO = LOOK.list('hurt-goo', ['#8fd8ff', '#dff8ff']);              // drops of jelly a bug's hit knocks off (they splat and fade)
 const SCUFF = LOOK.color('bug-scuff', '#4a3c30');                      // a fading dust mark where a bug slammed or struck the floor
 const BURROW = { crack: LOOK.color('burrow-crack', '#1a120c'), floor: [0x3a2a1e, 0x5a4636, 0x8a7458, 0x2a2018], chunks: LOOK.num('burrow-chunks', 22) };   // the Cicada's cracks and the floor it throws up
+const STAG_CORE = 0.24; // visible radius between the teeth, in beetle radii; shot collision stays unchanged
 const BALL_AT = { y: 0.72, z: 1.86 };                                 // where that ball sits, between its mandibles (radius units, critters.js buildBeetle)   // a missile's flame glow (glow.hold takes a THREE.Color, not a number)   // a hit glancing off armour
 
 // The apartment is dark at night, so enemies stand out from it: each lit material gets a little
@@ -284,6 +285,7 @@ export class Enemies {
     this.mods = null;         // the run's combined treasure effects (run.js sets them each frame): status-damage
     this.shots = [];          // web balls and pushpins in flight (the spit word)
     this.energyBalls = new EnergyBalls(scene, fx.reducedMotion);   // what a stag beetle's ball looks like in flight (energy-ball.js)
+    this.heldOrbs = [];
     this.sparkShots = [];     // stag beetles' balls in flight (the charge-shot word): fx.shot Shots
     this.glowPools = new GlowPools(scene, fx);   // fireflies' lobs in flight and the glowing pools they leave (the lob word)
     this.prismBalls = new PrismBalls(scene, fx, world);   // butterflies' prism balls in flight and the rings of bolts they fire (the prism word)
@@ -812,6 +814,7 @@ export class Enemies {
     this.byId.clear();
     this.shots.forEach((s) => { this.scene.remove(s.m); this.projectiles.release(s.pooled); });
     this.shots = [];
+    while (this.heldOrbs.length) this.energyBalls.free(this.heldOrbs.pop());
     this.sparkShots.forEach((s) => { this.fx.free(s.m); this.energyBalls.free(s.ball); });
     this.sparkShots = [];
     this.missiles.forEach((m) => { this.scene.remove(m.m); this.projectiles.release(m.pooled); });
@@ -1303,7 +1306,10 @@ export class Enemies {
     const s = this.fx.shot(color, from, at, { speed, size, life });
     s.dmg = dmg; s.blast = blast; s.knock = knock; s.from = e.id; s.source = e.type;
     s.m.scale.setScalar(0);                                             // (the plain white core is replaced by the energy ball)
+    s.core = STAG_CORE * e.mesh.scale.x;
+    s.travel = 0;
     s.ball = this.energyBalls.spawn(from, s.v, size);
+    s.ball.scale.setScalar(s.core);   // match the held orb even before the first flight update
     this.sparkShots.push(s);
     this.shotRecoil(e, at.x - from.x, at.z - from.z, 1.05, 0.65);
     this.fx.glow.emit(from, ARC, size * 9, size * 3, 0.12, 1.4);
@@ -1313,7 +1319,7 @@ export class Enemies {
   // the balls in flight: a white-hot core, crackling, trailing hot sparks. Wherever one ends (on the
   // jelly, the furniture, the floor or out of flight) it explodes: a Blast `blast` round
   updateSparkShots(dt) {
-    if (!this.sparkShots.length) return;
+    if (!this.sparkShots.length && !this.heldOrbs.length) return;
     const P = this.player, glow = this.fx.glow;
     this.energyBalls.tick(dt, this.sparkShots);
     for (const s of this.sparkShots) {
@@ -1321,6 +1327,11 @@ export class Enemies {
       const at = s.m.position;
       if (!s.done) {
         s.ball.position.copy(at);
+        // Expand the visible core only after clearing the forks. The halo still shows the attack range.
+        s.travel += s.v.length() * dt;
+        const clearance = at.y - this.floorBelow(at, -9, s.size + 0.01, 0);
+        const growth = THREE.MathUtils.smoothstep(s.travel / s.core, 1, 5);
+        s.ball.scale.setScalar(Math.max(0, Math.min(clearance * 0.9, THREE.MathUtils.lerp(s.core, s.ball.scale.x, growth))));
         glow.hold(at, ARC, s.size * 1.5, 0.6);                                                // the hot light round the ball
         const v = S.want.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.6);
         glow.emit(at, Math.random() < 0.5 ? ARC : s.color, s.size * 1.6, s.size * 0.3, 0.22, 1, v, 0.8);   // sparks shed behind
@@ -1374,30 +1385,40 @@ export class Enemies {
       sfx.sparkHit();
     } else if (d < 0.4) juice.feel('impact');                                                   // a near miss still rocks the screen
   }
-  // each charging beetle's ball: sparks drawn in to its jaws, a white core and a hot halo growing
-  // with the charge, arcs flickering out to its mandibles, brighter as it nears the shot
+  // Draw the same sphere that flies. Reuse slots across chargers, including interruptions.
   drawSparkBalls() {
-    const glow = this.fx.glow;
+    const glow = this.fx.glow, held = this.heldOrbs;
+    const calm = juice.calm || this.fx.reducedMotion?.matches;
+    const count = calm ? 0 : this.fx.low() ? 6 : 14;
+    let n = 0;
     for (const e of this.list) {
       if (e.dead || e.state !== 'charge' || !(e.ballK > 0)) continue;
       const k = e.ballK, at = this.muzzle(e, S.o), color = hostile(e.type), r = e.mesh.scale.x;
-      const flick = 0.7 + 0.3 * Math.random();
-      glow.hold(at, color, r * (1.1 + 3.5 * k) * flick, 0.5 + 0.5 * k);
-      glow.hold(at, ARC, r * (0.2 + 1.1 * k), 1);
-      if (Math.random() < 0.6) {                                    // a spark drawn in from round its jaws
-        const v = S.want.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-        const from = S.spot.copy(at).addScaledVector(v, r * 0.45);
-        glow.emit(from, ARC, r * 0.22, r * 0.05, 0.14, 1, v.multiplyScalar(-r * 3), 0);
-      }
-      if (Math.random() < 0.15 + 0.5 * k) {                         // an arc jumping to a mandible
-        const side = Math.random() < 0.5 ? -1 : 1, a = e.root.rotation.y;
-        const tip = S.away.set(Math.cos(a) * side * r * 0.45, r * 0.05, -Math.sin(a) * side * r * 0.45);
-        for (let i = 1; i <= 6; i++) {
-          const p = S.spot.copy(at).addScaledVector(tip, i / 6).add(S.ray.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(r * 0.1));
-          glow.emit(p, ARC, r * 0.22, r * 0.06, 0.07, 1);
-        }
+      const lift = stagLift(k), a = e.root.rotation.y;
+      at.y += r * 1.76 * lift;
+      at.x -= Math.sin(a) * r * 0.38 * lift;
+      at.z -= Math.cos(a) * r * 0.38 * lift;
+      // Grow above the forks, then compress before passing back between their teeth.
+      const radius = r * (THREE.MathUtils.lerp(0.07, STAG_CORE, THREE.MathUtils.smoothstep(k, 0, 0.8))
+        + 0.52 * lift * lift * THREE.MathUtils.smoothstep(k, 0.18, 0.78));
+      const orb = held[n] ||= this.energyBalls.spawn(at, e.shotDir, radius);
+      n++;
+      orb.position.copy(at);
+      orb.scale.setScalar(radius);
+      glow.hold(at, color, radius * 3.1, 0.32);
+      const lock = Math.max(0, 1 - Math.abs(k - 0.5) * 22);
+      if (!calm && lock) glow.hold(at, ARC, radius * 3.6, lock * 0.65);
+      // Stagger curved paths from the surrounding air. Stop collecting before the downswing.
+      for (let i = 0; i < count && k < 0.86; i++) {
+        const u = (k * 2.7 + i * 0.618) % 1, d = (1 - u * u) * 3.8;
+        const theta = i * 2.4 + u * 1.7, fade = Math.min(1, u * 5, (0.86 - k) * 12, k * 12);
+        const p = S.spot.set(at.x + Math.cos(theta) * r * d, at.y + (i % 5 - 1) * r * d * 0.31, at.z + Math.sin(theta) * r * d);
+        p.y = Math.max(e.pos.y + r * 0.1, p.y);
+        glow.hold(p, i % 3 ? ARC : color, r * (0.19 + u * 0.18), fade);
+        glow.hold(p, color, r * 0.55, fade * 0.4);
       }
     }
+    while (held.length > n) this.energyBalls.free(held.pop());
   }
 
   // ---------------------------------------------------------------- the mantis (swat) and its worm (burst, whip)

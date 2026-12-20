@@ -2334,6 +2334,11 @@ const BEETLE_LEGS = [
   { z: 0.30, rx: 1.12, rz: 0.30 },
   { z: -0.12, rx: 1.12, rz: -0.68 },
 ];
+// Shared by the beetle and its held orb. Lower it onto the real launch point before release.
+export function stagLift(k) {
+  return THREE.MathUtils.smoothstep(k, 0.06, 0.58) * (1 - THREE.MathUtils.smoothstep(k, 0.83, 0.97));
+}
+
 export function buildBeetle() {
   const G = (GEO.beetle ||= beetleParts()), M = mats();
   // a glossy clear coat over an iridescent shell (shimmering green to blue and violet as it turns), and big enough to read without the small bugs' glow
@@ -2365,22 +2370,17 @@ export function buildBeetle() {
     legs.push({ hip, swing, femur, knee, L1: 0.52, L2: 0.76, restX: s * P.rx, restZ: P.rz, group: (i + (s > 0 ? 1 : 0)) % 2, pair: i, s });
   });
   const gait = new GaitRig(legs, { stride: 0.54, stepH: 0.22, stepDur: 0.16 });
-  let t = 0, k = 0, open = 0, pump = 0;
-  // its charge-shot (attack-motion "throw", tier heavy, src/attack-motion.js): plants itself (legs splayed, body
-  // dropped), jaws parting and trembling round the growing ball, a pump in its shell quickening with it; the aim
-  // locks with the jaws clamping in a little and its head dipping; then dead still, the jaws snapping wide and the head
-  // throwing up as the shot goes. It is a tank: the whole body is shoved back with its feet dragging, and
-  // eases home with no bounce, the jaws closing slowly
+  let t = 0, k = 0, open = 0;
+  // Brace, lever the charge up, pinch at lock, then load the forelegs for the throw.
   const anim = (dt, e) => {
     const speed = Math.hypot(e.vel.x, e.vel.z);
     k += (Math.min(1, speed * 8) - k) * (1 - Math.exp(-8 * dt));
     t += dt * (2.5 + 9 * k);
     const A = e.atk, ph = A ? A.phase : 'idle';
     const charge = e.state === 'charge' ? e.ballK || 0 : 0;
-    let plant = 0, dip = 0, shove = 0, len = 1, still = 0, kick = A ? 0 : Math.max(0, (e.firedT || 0) / 0.3), bell = 0, rattle = 0, rk = knobs().recoilKick;
+    let plant = 0, shove = 0, len = 1, still = 0, kick = A ? 0 : Math.max(0, (e.firedT || 0) / 0.3), bell = 0, rattle = 0, rk = knobs().recoilKick;
     if (ph === 'build') {
       plant = THREE.MathUtils.smoothstep(A.pt / 0.2, 0, 1);
-      dip = lockBeat(A) ? 1 : 0;
       still = A.still ? 1 : 0;
     } else if (ph === 'swing') {
       const s = snap(Math.min(1, A.pt / A.style.strike), A.tier.over);
@@ -2397,11 +2397,11 @@ export function buildBeetle() {
     const bodyY = Math.abs(Math.sin(t)) * 0.012 * k * (1 - still) - 0.11 * plant;
     // the charge: its jaws part and tremble round the growing ball; the shot: massive cannon kick, jaws snap wide & rattle
     open += (charge * 0.27 - open) * (1 - Math.exp(-10 * dt));
-    pump += dt * (8 + charge * 24);
-    const tremble = charge > 0 && !still ? Math.sin(t * 50 + e.phase) * 0.03 * charge * (A ? A.quiet : 1) : 0;
-    for (const J of jaws) J.hinge.rotation.y = J.s * (open * (1 - 0.1 * dip) + tremble + kick * 0.55 + rattle + Math.sin(t * 0.8) * 0.02);
-    shell.scale.y = 1 + Math.sin(pump) * 0.012 * charge + bell * 0.08;
-    body.rotation.x = -0.06 * charge + dip * 0.06 - (A ? 0.28 * rk * kick : 0.1 * kick);
+    const lift = stagLift(charge);
+    const pinch = THREE.MathUtils.smoothstep(charge, 0.46, 0.50) * (1 - THREE.MathUtils.smoothstep(charge, 0.5, 0.62));
+    for (const J of jaws) J.hinge.rotation.y = J.s * (open + lift * 0.24 - pinch * 0.18 + kick * 0.55 + rattle + Math.sin(t * 0.8) * 0.02 * (1 - plant));
+    shell.scale.y = 1 + lift * 0.035 + bell * 0.08;
+    body.rotation.x = -0.31 * lift + pinch * 0.07 - (A ? 0.28 * rk * kick : 0.1 * kick);
     if (e?.entryK) {
       body.rotation.x -= 0.1 * e.entryK;
       for (const J of jaws) J.hinge.rotation.y += J.s * 0.19 * e.entryK;
@@ -2412,7 +2412,7 @@ export function buildBeetle() {
     gait.update(dt, e, { bodyY, bend: plant * 0.7 + bell * 0.5, skidZ: -slide * 0.85, pitchLift: bell * 0.7 * rk, trigPhase: t, trigAmp: k });
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; open = 0; pump = 0; gait.reset(); stretch(body, 1); shell.scale.y = 1; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-shot)
+  anim.reset = () => { t = 0; k = 0; open = 0; gait.reset(); stretch(body, 1); shell.scale.y = 1; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-shot)
   return {
     body: outer, face: new THREE.Group(), anim,
     deathParts: [shell],

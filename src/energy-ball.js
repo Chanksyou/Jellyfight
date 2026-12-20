@@ -41,15 +41,18 @@ export class EnergyBalls {
           uniform float uTime, uSpin, uTwist, uRimPow, uGlow;
           uniform vec3 uBody, uHot, uRim, uDeep;`)
         .replace('#include <opaque_fragment>', `
-          float fres = pow(1.0 - abs(dot(normalize(vBN), normalize(vBV))), uRimPow);
-          float a = atan(vBP.y, vBP.x) + vBP.z * uTwist - uTime * uSpin;
-          float w = sin(a * 3.0 + sin(vBP.z * 4.0 - uTime * 3.0)) * 0.6 + sin(a * 5.0 - vBP.z * 7.0 + uTime * 4.0) * 0.4;
-          float band = smoothstep(-0.5, 0.7, w);
-          float core = pow(1.0 - fres, 4.0);
-          vec3 col = mix(uDeep, uBody, band);                              // a red-orange swirl winding round the line of flight
-          col = mix(col, uHot, core * (0.1 + 0.4 * band));               // hotter toward the middle
-          col = mix(col, uRim, clamp(fres * 1.2, 0.0, 1.0));               // a pale rim at the edge
-          outgoingLight = col * uGlow * (0.9 + 0.1 * sin(uTime * 24.0));
+          float facing = clamp(abs(dot(normalize(vBN), normalize(vBV))), 0.0, 1.0);
+          float fres = pow(1.0 - facing, uRimPow);
+          float t = uTime * uSpin * 0.33;
+          vec3 p = vBP * uTwist;
+          vec3 q = p + 0.78 * sin(p.yzx * 1.4 + t) + 0.32 * cos(p.zxy * 2.7 - t);
+          float flow = sin(q.x + q.z + t) + cos(q.y - q.z - t) + 0.55 * sin(2.3 * q.y + q.x);
+          float vein = 1.0 - smoothstep(0.0, 0.29, abs(flow));
+          float heat = smoothstep(0.2, 1.1, facing + 0.13 * flow);
+          vec3 col = mix(uDeep, uBody, 0.42 + 0.45 * heat);
+          col = mix(col, uHot, heat);
+          col = mix(col, uRim, 0.82 * heat * heat + 0.16 * vein);
+          outgoingLight = uGlow * (col * (1.05 + 0.85 * heat) + uRim * (fres * 2.6 + vein * 0.85));
           #include <opaque_fragment>`);
     };
   }
