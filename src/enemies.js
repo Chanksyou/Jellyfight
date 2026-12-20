@@ -1812,6 +1812,10 @@ export class Enemies {
       this.markLook(e, dt);
       e.stunT = Math.max(0, (e.stunT || 0) - dt);                    // lightning
       e.trapT = Math.max(0, (e.trapT || 0) - dt);
+      if (e.entryDuration) {
+        e.entryK = calm ? 0 : THREE.MathUtils.smoothstep(e.noticeT / e.entryDuration, 0, 1);
+        if (!(e.noticeT > 0)) e.entryDuration = 0;
+      }
       if (e.noticeT > 0) e.noticeT -= dt;   // a bug just out stands head up (waves.kdl notice): no walking, no attack starts
       const slow = (e.freezeT > 0 || e.stunT > 0 || e.trapT > 0 || e.noticeT > 0 ? 0 : e.slowT > 0 ? 0.55 : e.wadeT > 0 ? 1 - e.wadeK : 1) * pace;
       let lure = null;
