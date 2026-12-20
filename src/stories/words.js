@@ -744,6 +744,30 @@ story('words/hangs', {
     return ok(moved < 1e-6 && turned < 1e-6 && Math.abs(size - 0.13) < 1e-6, { moved, turned, size });
   },
 });
+story('nests/wasp-exits-outward', {
+  about: 'A nest on a side wall sends its wasp through the lower, room-facing mouth with its head leading.',
+  setup() {
+    fresh({ elites: false, bubbles: false, lash: false });
+    tp(3.2, 0.05, 3.0, 0);
+    const nest = spawn('nest', near(0.65, 0, 0.32));
+    nest.root.rotation.y = -Math.PI / 2;
+    nest.broodT = 1.01;
+  },
+  play() {
+    const { enemies } = G(), nest = enemies.list[0];
+    step(60);
+    const door = nest.emergeAt.clone();
+    step(1);
+    const w = enemies.list.find(x => x.motherId === nest.id);
+    if (!w) return ok(false, { hatched: false });
+    const at = w.pos.distanceTo(door), forward = w.vel.x < 0 && w.vel.y < 0;
+    step(18);
+    const clear = w.pos.x < door.x - w.r;
+    return ok(door.x < nest.pos.x - 2 * nest.r && door.y < nest.pos.y && at < 0.015 && forward && clear,
+      { door: door.toArray(), at, forward, clear });
+  },
+});
+
 story('words/brood', {
   about: 'Every 4 s a wasp crawls out of the entrance at the bottom of its nest.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('nest', near(0.6, 0, 0.25)); },
