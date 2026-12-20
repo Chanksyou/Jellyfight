@@ -41,7 +41,7 @@ function seams(points) {
       const w = width * (0.08 + 0.92 * Math.sin(t * Math.PI));
       for (const k of [-1, 0, 1]) {
         const u = offset + k*w;
-        v.push(p.x + along*dx - u*dz, 0.00025, p.z + along*dz + u*dx);
+        v.push(p.x + along*dx - u*dz, p.y + 0.00025, p.z + along*dz + u*dx);
         if (k === 1) rgb.push(0.49,0.37,0.24,0.32);
         else if (!k) rgb.push(0.014,0.008,0.005,0.9);
         else rgb.push(0.08,0.05,0.03,0.16);
@@ -50,8 +50,8 @@ function seams(points) {
   }
   for (const p of points) {
     // The walk map includes rugs, the play gym and other low props. Keep those
-    // exits for movement, but only draw on the apartment floor at y=0.
-    if (Math.abs(p.y) > 0.0001) continue;
+    // exits for movement, but only draw on bare flooring.
+    if (!p.bareFloor) continue;
     strip(p,p.a,0.137,width,0);
     strip(p,p.a + 0.41,0.059,width * 0.44,width * 0.44);
   }
@@ -92,7 +92,14 @@ export function roomExits(run) {
     }
     if (!spot) continue;
     const hit = run.world.cast(new THREE.Vector3(spot.x,spot.y+0.036,spot.z),down,0.055);
-    if (hit && Math.abs(hit.point.y-spot.y)<0.012) { spot.y = hit.point.y; points.push(spot); }
+    if (hit && Math.abs(hit.point.y-spot.y)<0.012) {
+      spot.y = hit.point.y;
+      // The base plane is at zero. Other rooms have structural floor finishes
+      // a few mm above it. Props at the same height are separate colliders.
+      spot.bareFloor = hit.normal.y > 0.99 && (Math.abs(spot.y) < 0.0001 ||
+        (hit.mesh.userData.structural && Math.abs(spot.y) < 0.005));
+      points.push(spot);
+    }
   }
   const mesh = seams(points);
   run.scene.add(mesh);
