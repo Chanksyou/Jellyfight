@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1112 The stag beetle braces on its rear legs, lifts its front legs with the charge and lands before firing.
+
 v1111 Removes visible floor cracks throughout the apartment while keeping all bug entrances.
 
 v1110 gives Act 3 wasp nests layered paper shells that shed loose fibres as wasps crawl through the opening and spread their wings.
