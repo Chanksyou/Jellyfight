@@ -734,20 +734,32 @@ story('motion/ladybug-lands-crouches-and-flares', {
 });
 
 story('motion/beetle-lifts-and-releases-one-orb', {
-  about: 'The held orb rises above the jaws, returns to the launch point and leaves no second orb on release.',
+  about: 'The held orb clears both jaws and the floor, returns to the launch point and leaves no second orb on release.',
   setup() {},
   play() {
     const S = stage(ATTACKS.find((a) => a.id === 'beetle')), en = G().enemies;
-    let peak = 0, last = 99;
+    let peak = 0, last = 99, gap = Infinity;
     try {
-      const muzzle = new THREE.Vector3();
+      const muzzle = new THREE.Vector3(), tri = new THREE.Triangle(), point = new THREE.Vector3();
+      const jaws = S.e.deathRig.detach.slice(1).map(h => h.children[0]);
       while (!S.found && S.frame < MAX_FRAMES) {
         S.advance();
         if (!en.heldOrbs.length) continue;
-        last = en.heldOrbs[0].position.distanceTo(en.muzzle(S.e, muzzle)) / S.e.r;
+        const orb = en.heldOrbs[0], radius = orb.scale.x;
+        S.e.root.updateMatrixWorld(true);
+        gap = Math.min(gap, orb.position.y - S.e.pos.y - radius);
+        for (const jaw of jaws) {
+          const { index, attributes: { position } } = jaw.geometry;
+          const vertex = (p, i) => p.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(jaw.matrixWorld);
+          for (let i = 0; i < (index || position).count; i += 3) {
+            vertex(tri.a, i); vertex(tri.b, i + 1); vertex(tri.c, i + 2);
+            gap = Math.min(gap, tri.closestPointToPoint(orb.position, point).distanceTo(orb.position) - radius);
+          }
+        }
+        last = orb.position.distanceTo(en.muzzle(S.e, muzzle)) / S.e.r;
         peak = Math.max(peak, last);
       }
-      return ok(!!S.found && peak > 1.5 && last < 0.01 && !en.heldOrbs.length, { peak, last, held: en.heldOrbs.length });
+      return ok(!!S.found && gap > 0 && peak > 1.5 && last < 0.01 && !en.heldOrbs.length, { peak, last, gap, held: en.heldOrbs.length });
     } finally { S.done(); }
   },
 });
