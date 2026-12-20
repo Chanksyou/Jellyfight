@@ -764,6 +764,47 @@ story('motion/beetle-lifts-and-releases-one-orb', {
   },
 });
 
+story('motion/beetle-loads-its-hind-legs', {
+  about: 'The beetle carries the charge on its rear claws, sets the middle legs down first and clears the floor through recoil.',
+  setup() {},
+  play() {
+    const S = stage(ATTACKS.find(a => a.id === 'beetle'));
+    const e = S.e, legs = e.deathRig.limbs, v = new THREE.Vector3();
+    let low = Infinity, rearGap = 0, held = 0, middleFirst = false;
+    // Measure the rendered geometry, including the tips beyond each shin.
+    function bottom(root) {
+      let y = Infinity;
+      root.traverse(m => {
+        if (!m.isMesh) return;
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          y = Math.min(y, v.y);
+        }
+      });
+      return (y - e.pos.y) / e.r;
+    }
+    try {
+      while (S.frame < MAX_FRAMES) {
+        S.advance();
+        if (S.found && e.atk.phase === 'idle') break;
+        if (S.begun < 0) continue;
+        e.root.updateMatrixWorld(true);
+        low = Math.min(low, bottom(e.mesh));
+        // The final walking step settles during the initial 0.2 s crouch.
+        if (e.state !== 'charge' || e.ballK < 0.1) continue;
+        const feet = legs.map(bottom);
+        rearGap = Math.max(rearGap, feet[2], feet[5]);
+        const front = Math.min(feet[0], feet[3]), mid = Math.min(feet[1], feet[4]);
+        if (front > 1 && mid > 0.4) held++;
+        if (held && Math.max(feet[1], feet[4]) < 0.015 && front > 0.1) middleFirst = true;
+      }
+      return ok(!!S.found && low >= -0.001 && rearGap < 0.02 && held > 15 && middleFirst,
+        { low, rearGap, held, middleFirst });
+    } finally { S.done(); }
+  },
+});
+
 story('motion/beetle-plants-before-it-charges', {
   about: 'A Stag beetle drops its body 0.08 r and splays its legs in the first fifth of a second of its charge, and stays planted through the shot, then stands back up smoothly as its recoil ends (no pop when the pose lets go).',
   setup() {},
