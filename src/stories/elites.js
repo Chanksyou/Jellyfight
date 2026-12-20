@@ -9,6 +9,37 @@ import { bus } from '../events.js';
 import { FLOOR_SHAPES, floorShapeHits, shotTarget, hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { CONTROLLER_AT, G, JUMP_FEET, V, feelVoices, fresh, holdJelly, offs, ok, record, shownWarnings, startCoffeeLob, startController, startKettle, step, story, stub, theKettle, tp, warningsAt } from './kit.js';
 
+story('elites/phone-draw-budget', {
+  about: 'Act 1 keeps one Health plane per Elite and four eye meshes per face. The Mug switches to fewer triangles at range and back up close.',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const count = root => { let n = 0; root.traverse(o => { if (o.isMesh) n++; }); return n; };
+    const elites = G().run.elites.list, draws = {}, limits = { controller: 22, mug: 8, kettle: 11 };
+    for (const e of elites) draws[e.kind] = count(e.holder);
+    const within = Object.entries(limits).every(([kind, limit]) => draws[kind] <= limit);
+    const bars = elites.every(e => count(e.bar) === 1);
+    const eyes = elites.every(e => !e.model.face || count(e.model.face) === 4);
+    const mug = elites.find(e => e.kind === 'mug'), model = mug.model;
+    const range = model.group.children[0].geometry.drawRange;
+    model.detail(0);
+    const near = range.count;
+    model.detail(4);
+    const far = range.count;
+    model.detail(1.3 ** 2);
+    const stable = range.count === far;
+    model.detail(1);
+    const restored = range.count === near && range.start === 0;
+    mug.hp = mug.maxHp / 2;
+    step(1);
+    const half = mug.fill.userData.health.value;
+    model.detail(4);
+    fresh({ bubbles: false, lash: false });
+    const reset = mug.fill.userData.health.value === 1 && range.start === 0;
+    return ok(within && bars && eyes && stable && far > 0 && far < near * 0.65 && restored && half === 0.5 && reset,
+      { draws, bars, eyes, near, far, stable, restored, half, reset });
+  },
+});
+
 // --- Try again keeps the Elites it built: the same models come back, as they were built
 story('elites/try-again-leaves-nothing-on-the-gpu', {
   about: 'Try again in act 1 builds nothing new: the Controller, Mug, Kettle and hall clock come back as the same models (drawn, as when the camera has seen them), so three more restarts hold as many shapes and pictures on the GPU as one.',

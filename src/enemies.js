@@ -129,6 +129,7 @@ const EYE = {
 }
 export function angryEyes({ y = 0.2, z = 0.78, size = 0.34, gap = 0.36, glow = false } = {}) {
   const face = new THREE.Group();
+  face.userData.angryEyes = true;
   const white = glow ? new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffe28a, emissiveIntensity: 0.8 }) : EYE.white;
   for (const s of [-1, 1]) {
     const eye = new THREE.Group();
