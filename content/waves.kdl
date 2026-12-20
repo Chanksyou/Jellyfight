@@ -35,15 +35,15 @@ spawning act=3 {
 attack-gap 0.3                  // s: no bug starts an attack within this of another bug's start (Elites, Bosses and on-beat bugs aside)
 
 bug "roach" weight=1 near=0.55 far=0.83 cover=1.05 habitat="sofa kitchen cabinet shade"  // cockroaches from the start
-bug "ants" weight=0.5 from=30 near=0.5 far=0.82 cover=1.02 habitat="kitchen cabinet floor" trail=true  // ants from 0:30
+bug "ants" weight=0.5 from=30 near=0.64 far=0.82 cover=1.02 habitat="kitchen cabinet floor" trail=true  // ants from 0:30
 bug "mosquito" weight=0.45 from=90 near=0.6 far=1 cover=1 habitat="window shade"  // mosquitoes from 1:30
-bug "lanternfly" weight=0.3 from=120 near=0.48 far=0.8 cover=0.96 habitat="chair window table"  // spotted lanternflies from 2:00
+bug "lanternfly" weight=0.3 from=120 near=0.61 far=0.8 cover=0.96 habitat="chair window table"  // spotted lanternflies from 2:00
 
 // act 2: the hallway and the bathroom
 // only these four, each joining in turn
 bug "housefly" weight=1 act=2 near=0.5 far=0.83 cover=0.83 habitat="bin door sink"  // house flies from the start
 bug "spider" weight=0.8 from=30 act=2 near=0.58 far=0.86 cover=1.03 habitat="cabinet shade door"  // house spiders from 0:30
-bug "millipede" weight=0.6 from=75 act=2 near=0.52 far=0.84 cover=1 habitat="tub damp toilet sink"  // giant millipedes from 1:15
+bug "millipede" weight=0.6 from=75 act=2 near=0.61 far=0.84 cover=1 habitat="tub damp toilet sink"  // giant millipedes from 1:15
 bug "ladybug" weight=0.5 from=120 act=2 near=0.6 far=1 cover=1 habitat="door bench cabinet"  // ladybugs from 2:00
 
 // act 3: the bedroom
