@@ -1541,7 +1541,6 @@ export class Elites {
       const g = e.model.group;
       const sy = e.springY;
       g.scale.set(e.size * (1 + e.hitPop * 0.08) * (1 - sy * 0.5), e.size * (1 + e.hitPop * 0.08) * (1 + sy), e.size * (1 + e.hitPop * 0.08) * (1 - sy * 0.5));
-      e.bar.quaternion.copy(camQ);
       const k = Math.max(0, e.hp / e.maxHp);
       e.fill.userData.health.value = Math.max(0.001, k);
       e.fill.material.color.setHSL(0.33 * k, 0.85, 0.55);          // green -> yellow -> red
@@ -1580,6 +1579,8 @@ export class Elites {
         e.holder.rotation.y += stepYaw;
         turnRate = sdt > 1e-4 ? stepYaw / sdt : 0;
       }
+      // The bar is a child of the turning holder. Cancel its yaw before facing the camera.
+      e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ);
       const lowHp = k < 0.5 && act1 && awake && !quiet;
       const wakeArc = e.wakeHop > 0 ? Math.sin(e.wakeHop * Math.PI) * 0.018 : 0;
       const turnHop = e.kind === 'mug' && awake && !quiet ? Math.min(0.008, Math.abs(turnRate) * 0.002) : 0;

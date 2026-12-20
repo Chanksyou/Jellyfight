@@ -32,11 +32,12 @@ story('elites/phone-draw-budget', {
     mug.hp = mug.maxHp / 2;
     step(1);
     const half = mug.fill.userData.health.value;
+    const facing = elites.every(e => e.holder.quaternion.clone().multiply(e.bar.quaternion).angleTo(mug.holder.quaternion.clone().multiply(mug.bar.quaternion)) < 1e-5);
     model.detail(4);
     fresh({ bubbles: false, lash: false });
     const reset = mug.fill.userData.health.value === 1 && range.start === 0;
-    return ok(within && bars && eyes && stable && far > 0 && far < near * 0.65 && restored && half === 0.5 && reset,
-      { draws, bars, eyes, near, far, stable, restored, half, reset });
+    return ok(within && bars && eyes && facing && stable && far > 0 && far < near * 0.65 && restored && half === 0.5 && reset,
+      { draws, bars, eyes, near, far, stable, restored, half, reset, facing });
   },
 });
 
