@@ -1395,9 +1395,9 @@ export class Enemies {
       if (e.dead || e.state !== 'charge' || !(e.ballK > 0)) continue;
       const k = e.ballK, at = this.muzzle(e, S.o), color = hostile(e.type), r = e.mesh.scale.x;
       const lift = stagLift(k), a = e.root.rotation.y;
-      at.y += r * 1.76 * lift;
-      at.x -= Math.sin(a) * r * 0.38 * lift;
-      at.z -= Math.cos(a) * r * 0.38 * lift;
+      at.y += r * 3.16 * lift;
+      at.x -= Math.sin(a) * r * 0.81 * lift;
+      at.z -= Math.cos(a) * r * 0.81 * lift;
       // Grow above the forks, then compress before passing back between their teeth.
       const radius = r * (THREE.MathUtils.lerp(0.07, STAG_CORE, THREE.MathUtils.smoothstep(k, 0, 0.8))
         + 0.52 * lift * lift * THREE.MathUtils.smoothstep(k, 0.18, 0.78));

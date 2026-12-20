@@ -2339,6 +2339,26 @@ export function stagLift(k) {
   return THREE.MathUtils.smoothstep(k, 0.06, 0.58) * (1 - THREE.MathUtils.smoothstep(k, 0.83, 0.97));
 }
 
+// The shell pitches independently of the floor frame. Solve from each moving
+// hip to the actual hooked claw tip, rather than the end of the straight shin.
+const clawAngle = Math.atan2(0.07, 0.79);
+class StagGait extends GaitRig {
+  _poseLeg(L, x, y, z) {
+    const up = L.pair === 0 ? this.front : L.pair === 1 ? this.middle : 0;
+    const brace = this.brace;
+    // Finish the approach step before loading the rear pair. Unweight the
+    // forelegs first and tuck the middle pair only once the hips start rising.
+    x += (L.restX - x) * brace;
+    z += (L.restZ - z) * brace;
+    y *= 1 - brace;
+    x -= L.s * up * (L.pair === 0 ? 0.23 : 0.14);
+    z -= up * (L.pair === 0 ? 0.09 : 0.23);
+    y += up * (L.pair === 0 ? 1.41 : 0.64);
+    super._poseLeg(L, x, y + 0.004, z, 0, 0, 0);
+    L.knee.rotation.z += clawAngle;
+  }
+}
+
 export function buildBeetle() {
   const G = (GEO.beetle ||= beetleParts()), M = mats();
   // a glossy clear coat over an iridescent shell (shimmering green to blue and violet as it turns), and big enough to read without the small bugs' glow
@@ -2346,15 +2366,17 @@ export function buildBeetle() {
     iridescence: LOOK.num('beetle-iridescence', 1), iridescenceIOR: 1.8, iridescenceThicknessRange: LOOK.list('beetle-film', [260, 620]).map(Number) }), { base: 0.1, rim: 0.2, sheen: 0.14 });
   const outer = new THREE.Group(), body = new THREE.Group();
   outer.add(body);
-  body.add(new THREE.Mesh(G.body, M.stag));
+  const trunk = new THREE.Group();
+  body.add(trunk);
+  trunk.add(new THREE.Mesh(G.body, M.stag));
   const shell = new THREE.Mesh(G.shell, M.stag);
-  body.add(shell);
-  const face = eyeGroup(body);   // (its eyes are modelled in the head)
+  trunk.add(shell);
+  const face = eyeGroup(trunk);   // (its eyes are modelled in the head)
   const jaws = G.mandibles.map((geo, i) => {
     const s = i ? 1 : -1, hinge = new THREE.Group();
     hinge.position.set(s * 0.17, 0.38, 1.3);
     hinge.add(new THREE.Mesh(geo, M.stag));
-    body.add(hinge);
+    trunk.add(hinge);
     return { s, hinge };
   });
   const legs = [];
@@ -2366,10 +2388,10 @@ export function buildBeetle() {
     femur.add(new THREE.Mesh(G.femur, M.stag));
     const knee = new THREE.Group(); knee.position.x = 0.52; femur.add(knee);
     knee.add(new THREE.Mesh(G.tibia, M.stag));
-    body.add(hip);
-    legs.push({ hip, swing, femur, knee, L1: 0.52, L2: 0.76, restX: s * P.rx, restZ: P.rz, group: (i + (s > 0 ? 1 : 0)) % 2, pair: i, s });
+    outer.add(hip);
+    legs.push({ mount: hip.position.clone(), hip, swing, femur, knee, L1: 0.52, L2: Math.hypot(0.79, 0.07), restX: s * P.rx, restZ: P.rz, group: (i + (s > 0 ? 1 : 0)) % 2, pair: i, s });
   });
-  const gait = new GaitRig(legs, { stride: 0.54, stepH: 0.22, stepDur: 0.16 });
+  const gait = new StagGait(legs, { stride: 0.54, stepH: 0.22, stepDur: 0.16 });
   let t = 0, k = 0, open = 0;
   // Brace, lever the charge up, pinch at lock, then load the forelegs for the throw.
   const anim = (dt, e) => {
@@ -2394,14 +2416,22 @@ export function buildBeetle() {
       rattle = Math.sin(u * 38) * 0.14 * (1 - u) * (1 - u);
     }
     const slide = A ? -0.34 * rk * shove : -0.12 * kick;
-    const bodyY = Math.abs(Math.sin(t)) * 0.012 * k * (1 - still) - 0.11 * plant;
+    const bodyY = Math.abs(Math.sin(t)) * 0.012 * k * (1 - still) - 0.08 * plant;
     // the charge: its jaws part and tremble round the growing ball; the shot: massive cannon kick, jaws snap wide & rattle
     open += (charge * 0.27 - open) * (1 - Math.exp(-10 * dt));
     const lift = stagLift(charge);
+    const smooth = THREE.MathUtils.smoothstep;
+    const rear = smooth(charge, 0.12, 0.56) * (1 - smooth(charge, 0.735, 0.92));
+    gait.brace = plant;
+    gait.front = smooth(charge, 0.11, 0.51) * (1 - smooth(charge, 0.755, 0.935));
+    gait.middle = smooth(charge, 0.24, 0.57) * (1 - smooth(charge, 0.695, 0.885));
     const pinch = THREE.MathUtils.smoothstep(charge, 0.46, 0.50) * (1 - THREE.MathUtils.smoothstep(charge, 0.5, 0.62));
     for (const J of jaws) J.hinge.rotation.y = J.s * (open + lift * 0.24 - pinch * 0.18 + kick * 0.55 + rattle + Math.sin(t * 0.8) * 0.02 * (1 - plant));
     shell.scale.y = 1 + lift * 0.035 + bell * 0.08;
-    body.rotation.x = -0.31 * lift + pinch * 0.07 - (A ? 0.28 * rk * kick : 0.1 * kick);
+    // The back of the abdomen needs clearance as the hips extend.
+    trunk.rotation.x = -0.68 * rear + pinch * 0.035;
+    trunk.position.set(0, 0.71 * rear + 0.055 * kick, -0.085 * rear);
+    body.rotation.x = -(A ? 0.045 * rk : 0.04) * kick;
     if (e?.entryK) {
       body.rotation.x -= 0.1 * e.entryK;
       for (const J of jaws) J.hinge.rotation.y += J.s * 0.19 * e.entryK;
@@ -2409,10 +2439,13 @@ export function buildBeetle() {
     body.position.set(0, bodyY, slide);
     body.rotation.z = Math.sin(t) * LOOK.num('beetle-roll', 0.05) * k + (A ? A.side : 1) * bell * 0.12 * rk;   // (it was 0.02: heavier, rolling with each step)
     stretch(body, len);
-    gait.update(dt, e, { bodyY, bend: plant * 0.7 + bell * 0.5, skidZ: -slide * 0.85, pitchLift: bell * 0.7 * rk, trigPhase: t, trigAmp: k });
+    body.updateMatrix();
+    trunk.updateMatrix();
+    for (const L of legs) L.hip.position.copy(L.mount).applyMatrix4(trunk.matrix).applyMatrix4(body.matrix);
+    gait.update(dt, e, { trigPhase: t, trigAmp: k });
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = 0; k = 0; open = 0; gait.reset(); stretch(body, 1); shell.scale.y = 1; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-shot)
+  anim.reset = () => { t = 0; k = 0; open = 0; gait.reset(); trunk.rotation.x = 0; trunk.position.set(0, 0, 0); for (const L of legs) L.hip.position.copy(L.mount); stretch(body, 1); shell.scale.y = 1; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-shot)
   return {
     body: outer, face: new THREE.Group(), anim,
     deathParts: [shell],
