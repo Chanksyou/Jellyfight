@@ -24,7 +24,7 @@ function arrivals(places, secs) {
       const e = real(type, pos, ...rest), T = CONTENT.enemies[type], c = pos.clone().setY(pos.y + (T.fly ? 0 : T.r));
       const v = run.traversal.vents.find((q) => Math.hypot(q.x - pos.x, q.z - pos.z) < 0.01);
       const N = enemies.nav, L = N.levels[0], over = !T.fly && N.byCover(L, Math.floor((pos.x - L.x0) / 0.05), Math.floor((pos.z - L.z0) / 0.05));
-      out.push({ e, type, fly: T.fly, seen: inView(c, T.r * 3), vent: !!v, cover: !!over, walk: enemies.nav.distAt(pos.x, pos.y, pos.z, T.r), straight: flat(pos, G().player.position), up: pos.y - G().player.position.y });
+      out.push({ e, type, source:pos.sourceKind, fly: T.fly, seen: inView(c, T.r * 3), vent: !!v, cover: !!over, walk: enemies.nav.distAt(pos.x, pos.y, pos.z, T.r), straight: flat(pos, G().player.position), up: pos.y - G().player.position.y });
       return e;
     });
     step(Math.round(secs * 60));
@@ -33,13 +33,18 @@ function arrivals(places, secs) {
 }
 
 story('spawn/bugs-arrive-from-cover-out-of-view', {
-  about: 'Act 1 at night, the jelly still at four places in the living room for 45 s each: at least 9 in 10 wave bugs come in out of the camera\'s view, on squares the floor map reaches from the jelly (never a shut-in pocket like the cat\'s box), a walk in the arrive band (content/waves.kdl) away, and none grows in from nothing; at least 1 in 5 of the ground bugs crawls out from under the edge of furniture or out of a floor vent (in the open middle of the room there is little cover close by). Ten Mosquito arrivals come down from at least 30 cm above the jelly, out of view.',
+  about: 'Act 1 at night, the jelly still at four places in the living room for 45 s each: at least 9 in 10 wave bugs come in out of the camera\'s view, on squares the floor map reaches from the jelly (never a shut-in pocket like the cat\'s box), a walk in the arrive band (content/waves.kdl) away, and none grows in from nothing; at least 1 in 5 of the ground bugs crawls out from under the edge of furniture, through a seam or out of a floor vent (in the open middle of the room there is little cover close by). Ten Mosquito arrivals come down from at least 30 cm above the jelly, out of view.',
   setup() {},
   play() {
     const all = arrivals([[1.5, 2.5, 0], [3.2, 3.0, 0], [2.4, 3.6, 1.6], [1.0, 3.6, 2.4]], 45);
     const hidden = all.filter((a) => !a.seen), ground = hidden.filter((a) => !a.fly), fly = hidden.filter((a) => a.fly);
-    const A = CONTENT.waves.arrive, bad = hidden.filter((a) => a.fly ? a.up < 0.3 : !(a.walk >= A.near - 0.04 && a.walk <= ((a.cover || a.vent) ? A.cover : A.far) + 0.04));
-    const covered = ground.filter((a) => a.cover || a.vent).length;
+    const A = CONTENT.waves.arrive, bad = hidden.filter(a => {
+      if (a.fly) return a.up < 0.3;
+      const b = CONTENT.waves.bugs.find(b => b.id === a.type);
+      const max = a.source === 'tight' ? A.cover : (a.cover || a.vent || a.source === 'seam') ? b.cover : b.far;
+      return !(a.walk >= A.near - 0.04 && a.walk <= max + 0.04);
+    });
+    const covered = ground.filter((a) => a.cover || a.vent || a.source === 'seam').length;
     const grew = hidden.filter((a) => a.e.spawnT < 1).length;
     const { run } = G(), P = G().player.position, high = [];
     for (let i = 0; i < 30 && high.length < 10; i++) { const at = run.arriveFrom('mosquito', A); if (at) high.push({ up: at.y - P.y, seen: inView(at, 0.15) }); }
@@ -118,6 +123,55 @@ story('spawn/a-first-run-shows-its-first-bugs', {
     for (let k = 0; k < 300; k++) { const p = G().run.spawnPoint('roach'); if (!p) continue; points++; if (N.walledIn(p.x, p.y, p.z, r)) walled++; }
     return ok(seen.length >= 3 && seen.every((s) => s.grow < 0.5 && s.d <= 0.86) && best.n > 0 && points > 40 && walled === 0,
       { spawned: seen.length, grew: seen.map((s) => +s.grow.toFixed(2)), dists: seen.map((s) => +s.d.toFixed(2)), pocketSquaresNear: best.n, points, walled });
+  },
+});
+
+story('spawn/habitat-clearance-and-reuse', {
+  about: 'Seams come from the live floor map. A regular bug there is out of view, far enough in a straight line, and can reach the jelly. Air exits have a clear flight and ants reuse an eligible trail.',
+  setup() {},
+  play() {
+    let seams = 0, air = 0, trails = 0;
+    const bad = [], A = CONTENT.waves.arrive;
+    for (const [x,z,yaw] of [[1.5,2.5,0],[3.2,3,0],[1,3.6,2.4],[2.4,3.6,1.6]]) {
+      fresh({elites:false,bubbles:false,lash:false});
+      tp(x,0.05,z,yaw); holdJelly(); step(50);
+      const {run,enemies,player} = G();
+      for (const b of CONTENT.waves.bugs.filter(b => b.act === 1)) {
+        let last = null;
+        for (let i=0; i<12; i++) {
+          const p = run.arriveFrom(b.id,A);
+          if (!p) continue;
+          const T = CONTENT.enemies[b.id], d = flat(p,player.position);
+          const center = p.clone(); if (!T.fly) center.y += T.r;
+          if (inView(center, Math.max(3*T.r,0.15))) bad.push('visible');
+          if (p.sourceKind === 'seam') {
+            seams++;
+            if (d < b.near || enemies.nav.distAt(p.x,p.y,p.z,T.r)>b.cover) bad.push('seam');
+            if (b.trail && last) { trails++; if (p.distanceTo(last)>0.001) bad.push('trail'); }
+            last = p;
+          }
+          if (p.sourceKind === 'perch') {
+            air++;
+            if (d < b.near || d>b.far || p.y-player.position.y<0.3) bad.push('air');
+          }
+        }
+      }
+    }
+    return ok(!bad.length && seams>0 && air>0 && trails>0, { seams,air,trails,bad:bad.slice(0,5) });
+  },
+});
+
+story('spawn/notice-pose-ends-before-combat', {
+  about: 'A wave entrance uses only the existing notice timer and settles completely. No extra delay or attack is added.',
+  setup() { fresh({ waves:true,elites:false,bubbles:false,lash:false }); tp(1.5,0.05,2.5,0); holdJelly(); step(40); },
+  play() {
+    const {run,enemies} = G();
+    run.spawnAcc = 1; run.spawnWaves(0);
+    const e = enemies.list[0];
+    if (!e) return ok(false, {missing:true});
+    const before = e.noticeT;
+    step(Math.ceil(before*60)+2);
+    return ok(before>=CONTENT.waves.noticeMin && before<=CONTENT.waves.noticeMax && e.noticeT<=0 && !e.entryK && !e.entryDuration, {before,after:e.noticeT,pose:e.entryK});
   },
 });
 
