@@ -5,7 +5,7 @@ import { ModelPool } from './model-pool.js';
 import * as THREE from 'three';
 import { hitSpot } from './collision.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildRoach, buildAnts, buildMosquito, buildLanternfly, buildSpider, buildHouseFly, buildMillipede, buildLadybug, buildDragonfly, buildMantis, buildWorm, buildWasp, buildButterfly, buildFirefly, buildNest, buildMissile, buildBeetle, buildCicada, buildPushpin } from './critters.js';
+import { buildRoach, buildAnts, buildMosquito, buildLanternfly, buildSpider, buildHouseFly, buildMillipede, buildLadybug, buildDragonfly, buildMantis, buildWorm, buildWasp, buildButterfly, buildFirefly, buildNest, buildMissile, buildBeetle, stagLift, buildCicada, buildPushpin } from './critters.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { bus, PLAYER, nextId } from './events.js';
@@ -284,6 +284,7 @@ export class Enemies {
     this.mods = null;         // the run's combined treasure effects (run.js sets them each frame): status-damage
     this.shots = [];          // web balls and pushpins in flight (the spit word)
     this.energyBalls = new EnergyBalls(scene, fx.reducedMotion);   // what a stag beetle's ball looks like in flight (energy-ball.js)
+    this.heldOrbs = [];
     this.sparkShots = [];     // stag beetles' balls in flight (the charge-shot word): fx.shot Shots
     this.glowPools = new GlowPools(scene, fx);   // fireflies' lobs in flight and the glowing pools they leave (the lob word)
     this.prismBalls = new PrismBalls(scene, fx, world);   // butterflies' prism balls in flight and the rings of bolts they fire (the prism word)
@@ -812,6 +813,7 @@ export class Enemies {
     this.byId.clear();
     this.shots.forEach((s) => { this.scene.remove(s.m); this.projectiles.release(s.pooled); });
     this.shots = [];
+    while (this.heldOrbs.length) this.energyBalls.free(this.heldOrbs.pop());
     this.sparkShots.forEach((s) => { this.fx.free(s.m); this.energyBalls.free(s.ball); });
     this.sparkShots = [];
     this.missiles.forEach((m) => { this.scene.remove(m.m); this.projectiles.release(m.pooled); });
@@ -1313,7 +1315,7 @@ export class Enemies {
   // the balls in flight: a white-hot core, crackling, trailing hot sparks. Wherever one ends (on the
   // jelly, the furniture, the floor or out of flight) it explodes: a Blast `blast` round
   updateSparkShots(dt) {
-    if (!this.sparkShots.length) return;
+    if (!this.sparkShots.length && !this.heldOrbs.length) return;
     const P = this.player, glow = this.fx.glow;
     this.energyBalls.tick(dt, this.sparkShots);
     for (const s of this.sparkShots) {
@@ -1374,30 +1376,38 @@ export class Enemies {
       sfx.sparkHit();
     } else if (d < 0.4) juice.feel('impact');                                                   // a near miss still rocks the screen
   }
-  // each charging beetle's ball: sparks drawn in to its jaws, a white core and a hot halo growing
-  // with the charge, arcs flickering out to its mandibles, brighter as it nears the shot
+  // Draw the same sphere that flies. Reuse slots across chargers, including interruptions.
   drawSparkBalls() {
-    const glow = this.fx.glow;
+    const glow = this.fx.glow, held = this.heldOrbs;
+    const calm = juice.calm || this.fx.reducedMotion?.matches;
+    const count = calm ? 0 : this.fx.low() ? 6 : 14;
+    let n = 0;
     for (const e of this.list) {
       if (e.dead || e.state !== 'charge' || !(e.ballK > 0)) continue;
       const k = e.ballK, at = this.muzzle(e, S.o), color = hostile(e.type), r = e.mesh.scale.x;
-      const flick = 0.7 + 0.3 * Math.random();
-      glow.hold(at, color, r * (1.1 + 3.5 * k) * flick, 0.5 + 0.5 * k);
-      glow.hold(at, ARC, r * (0.2 + 1.1 * k), 1);
-      if (Math.random() < 0.6) {                                    // a spark drawn in from round its jaws
-        const v = S.want.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-        const from = S.spot.copy(at).addScaledVector(v, r * 0.45);
-        glow.emit(from, ARC, r * 0.22, r * 0.05, 0.14, 1, v.multiplyScalar(-r * 3), 0);
-      }
-      if (Math.random() < 0.15 + 0.5 * k) {                         // an arc jumping to a mandible
-        const side = Math.random() < 0.5 ? -1 : 1, a = e.root.rotation.y;
-        const tip = S.away.set(Math.cos(a) * side * r * 0.45, r * 0.05, -Math.sin(a) * side * r * 0.45);
-        for (let i = 1; i <= 6; i++) {
-          const p = S.spot.copy(at).addScaledVector(tip, i / 6).add(S.ray.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(r * 0.1));
-          glow.emit(p, ARC, r * 0.22, r * 0.06, 0.07, 1);
-        }
+      const lift = stagLift(k), a = e.root.rotation.y;
+      at.y += r * 1.76 * lift;
+      at.x -= Math.sin(a) * r * 0.38 * lift;
+      at.z -= Math.cos(a) * r * 0.38 * lift;
+      const radius = r * (0.08 + 1.08 * THREE.MathUtils.smoothstep(k, 0, 0.87) + 0.10 * lift);
+      const orb = held[n] ||= this.energyBalls.spawn(at, e.shotDir, radius);
+      n++;
+      orb.position.copy(at);
+      orb.scale.setScalar(radius);
+      glow.hold(at, color, radius * 3.1, 0.32);
+      const lock = Math.max(0, 1 - Math.abs(k - 0.5) * 22);
+      if (!calm && lock) glow.hold(at, ARC, radius * 3.6, lock * 0.65);
+      // Stagger curved paths from the surrounding air. Stop collecting before the downswing.
+      for (let i = 0; i < count && k < 0.86; i++) {
+        const u = (k * 2.7 + i * 0.618) % 1, d = (1 - u * u) * 3.8;
+        const theta = i * 2.4 + u * 1.7, fade = Math.min(1, u * 5, (0.86 - k) * 12, k * 12);
+        const p = S.spot.set(at.x + Math.cos(theta) * r * d, at.y + (i % 5 - 1) * r * d * 0.31, at.z + Math.sin(theta) * r * d);
+        p.y = Math.max(e.pos.y + r * 0.1, p.y);
+        glow.hold(p, i % 3 ? ARC : color, r * (0.19 + u * 0.18), fade);
+        glow.hold(p, color, r * 0.55, fade * 0.4);
       }
     }
+    while (held.length > n) this.energyBalls.free(held.pop());
   }
 
   // ---------------------------------------------------------------- the mantis (swat) and its worm (burst, whip)
