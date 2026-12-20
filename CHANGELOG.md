@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1110 gives Act 3 wasp nests layered paper shells that shed loose fibres as wasps crawl through the opening and spread their wings.
+
+v1109 gives the Act 3 stag beetle a rising orb that gathers sparks, dips as its jaws lock and drops into the shot.
+
 v1108 Bugs enter from farther away, scurrying from floor cracks and furniture or taking flight near room features, with directional wingbeats and rustling.
 
 v1107 turns off High graphics' focus blur on phones, so the far side of the room stays clear instead of hazy and blocky on a small screen (desktops keep it; `--phone-dof: 1` brings it back).
