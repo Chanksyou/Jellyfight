@@ -447,7 +447,7 @@ function tone(type, f0, f1, dur, vol, delay = 0) {
 }
 
 // a burst of noise through a filter
-function noise(freq, q, dur, vol, type = 'bandpass', delay = 0, sweepTo = null) {
+function noise(freq, q, dur, vol, type = 'bandpass', delay = 0, sweepTo = null, pan = 0) {
   const t = now() + delay;
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noiseBuf;
@@ -460,7 +460,12 @@ function noise(freq, q, dur, vol, type = 'bandpass', delay = 0, sweepTo = null) 
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol * loud, t + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(sfxBus);
+  s.connect(f).connect(g);
+  if (pan && ctx.createStereoPanner) {
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    g.connect(stereo).connect(sfxBus);
+  } else g.connect(sfxBus);
   s.start(t, Math.random() * 0.3);
   s.stop(t + dur + 0.02);
 }
@@ -521,6 +526,13 @@ export function queueKill(big) {
 }
 
 export const sfx = {
+  // A soft double scuff or a wing flutter at the side the bug actually enters from.
+  arrival(fly, pan, distance) {
+    if (!ready() || !gap('arrival', 320)) return;
+    const v = 0.023 / (1 + distance), side = Math.max(-0.8, Math.min(0.8, pan));
+    noise(fly ? 950 : 2800, fly ? 3 : 1, fly ? 0.15 : 0.065, v, 'bandpass', 0, fly ? 1800 : 1200, side);
+    noise(fly ? 1500 : 1900, 2, 0.08, v * 0.64, 'bandpass', 0.073, fly ? 780 : 850, side);
+  },
   // Each threats pack owns its act's boss roles. The warning takes priority over the mix.
   // the resume countdown's 3, 2, 1: three soft sine beats, each a step higher, like a bubble rising
   countBeat(n) {
