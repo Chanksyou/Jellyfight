@@ -225,7 +225,7 @@ export function buildRoach() {
     const bobY = Math.abs(Math.sin(t)) * 0.02 * k;
     body.position.y = bobY;                                          // radius units: a tiny lift per step
     body.position.z = jab;
-    body.rotation.x = head;
+    body.rotation.x = head - 0.13 * (e?.entryK || 0);
     body.rotation.z = Math.sin(t) * 0.03 * k;                        // and a small waddle
     stretch(body, len);
     gait.update(dt, e, { bodyY: bobY, skidZ: -jab * 0.6, trigPhase: t, trigAmp: k });
@@ -234,7 +234,7 @@ export function buildRoach() {
       const w = e.resting ? 1 : 0;   // standing still in a burst (the chase word): the antennae work, quick and wide
       spring(a.spY, Math.sin(t * (0.65 + 5 * w) + j * 1.7) * (0.14 + 0.2 * w) - gait.turnRate * 0.04, 0.05, 2.0, dt);
       spring(a.spX, Math.sin(t * (0.9 + 4 * w) + j * 2.1) * (0.1 + 0.15 * w) - head * 0.6 + jab * 0.8, 0.05, 2.2, dt);
-      a.p.rotation.y = a.spY.x;
+      a.p.rotation.y = a.spY.x + (e?.entryK || 0) * Math.sin(t * 4 + j * 2) * 0.42;
       a.p.rotation.x = a.spX.x;
     }
     if (A) eyes(face, A);
@@ -410,7 +410,7 @@ export function buildAnts() {
     for (let j = 0; j < antennae.length; j++) {
       const p = antennae[j];
       spring(p.sp, Math.sin(t * 0.7 + j) * 0.25 - brace * 0.3 + thrust * 0.45 - dip * 0.45 - kickBack * 0.65 * rk, 0.06, 2.0, dt);
-      p.rotation.x = p.sp.x;
+      p.rotation.x = p.sp.x - (e?.entryK || 0) * (0.35 + 0.18 * j);
       p.rotation.y = Math.sin(t * 0.9 + j * 2) * 0.2 - gait.turnRate * 0.03;
     }
     // the pin: gone as it's thrown, then a new one swells into its jaws
@@ -557,7 +557,7 @@ export function buildMosquito() {
     beat += 2.39996 * Math.min(2, Math.round(dt * 60) || 1);
     const sb = Math.sin(beat), cb = Math.cos(beat), amp = 1 + reach * 0.25;
     for (const W of wings) {
-      W.pivot.rotation.set(cb * 0.24, W.s * cb * 0.32 * amp, W.s * (0.25 + sb * 0.6 * amp));
+      W.pivot.rotation.set(cb * 0.24, W.s * cb * 0.32 * amp, W.s * (0.25 + sb * 0.6 * amp * (1 - 0.85 * (e?.entryK || 0))));
     }
     // legs: hanging long under it, each swinging on its own like a pendulum (a spring, so they swing through
     // when it stops short), swept back by its speed and flung out sideways in a turn; the hind pair held up behind
@@ -576,6 +576,7 @@ export function buildMosquito() {
     const calm = Math.max(reach, dart);
     body.position.y = (Math.sin(t * 4 + e.phase) * 0.08 + Math.sin(t * 23 + e.phase * 2) * 0.03) * (1 - calm);   // a slow bob with a quick tremble on it
     body.position.z = back;
+    body.position.y -= 0.46 * (e?.entryK || 0);
     body.rotation.x = -0.15 + THREE.MathUtils.clamp(fwd * 0.5, -0.2, 0.35) * (1 - calm) - rear + shake * 0.06;
     body.rotation.z = THREE.MathUtils.clamp(side * 0.9, -0.45, 0.45) * (1 - calm) + roll + shake * 0.04;
     stretch(body, len);
@@ -776,7 +777,7 @@ export function buildLanternfly() {
     }
     // wings: a roof at rest, lifted a little in the crouch, flared and beating mid-leap to flash the red
     const flap = beat * Math.sin(t * 38) * 0.35;
-    for (const W of foreW) W.pivot.rotation.set(0, W.s * (0.04 + fore * 0.5), W.s * (-0.62 + crouch * 0.2 + fore * 1.5 + flap));
+    for (const W of foreW) W.pivot.rotation.set(0, W.s * (0.04 + fore * 0.5), W.s * (-0.62 + crouch * 0.2 + fore * 1.5 + flap + 0.34 * (e?.entryK || 0)));
     for (const W of hindW) W.pivot.rotation.set(0, W.s * (0.02 + hind * 0.9), W.s * (-0.72 + crouch * 0.15 + hind * 1.45 - flap));
     if (A) eyes(face, A);
   };
@@ -952,8 +953,8 @@ export function buildSpider() {
 
   const frontUp = { x: 0, v: 0 }, spread = { x: 0, v: 0 }, waistYaw = { x: 0, v: 0 };
   let t = 0, k = 0, drum = 0;
-  let _rearUp = 0;
-  const raiseFn = (L) => (L.pair === 0 ? frontUp.x : L.pair === 1 ? _rearUp * 0.22 : 0);
+  let _rearUp = 0, probe = 0;
+  const raiseFn = (L) => (L.pair === 0 ? frontUp.x + probe * (L.s > 0 ? 0.29 : 0.14) : L.pair === 1 ? _rearUp * 0.22 : 0);
   const spreadFn = (L) => (L.pair === 0 ? L.s * spread.x * 0.35 : 0);
   // its web lob (attack-motion "throw", src/attack-motion.js): rears in a quarter second with a small overshoot,
   // front legs high and the abdomen tucked, palps drumming; the front legs spread as the aim locks; then they
@@ -992,6 +993,7 @@ export function buildSpider() {
     body.position.set(shake * 0.02, bodyY, -0.14 * rearUp + 0.24 * rock);
     body.rotation.z = shake * 0.04 + (A ? A.side : 1) * bell * 0.20 * rk;
     stretch(body, len);
+    probe = e?.entryK || 0;
     gait.update(dt, e, { bodyY, bend, skidZ: -rock * 0.28, trigPhase: step, trigAmp: k, raiseFn, spreadFn });
     spring(waistYaw, -gait.turnRate * 0.06 + (A ? A.side : 1) * bell * 0.32 * rk, 0.08, 2.0, dt);
     front.rotation.x = -rearUp * 0.16 + rock * 0.16 - bell * 0.24 * rk + dip * 0.05;
@@ -1223,7 +1225,7 @@ export function buildHouseFly() {
     pad.position.z = reach;
     for (const W of wings) {
       const phW = t * 62 + (W.s > 0 ? 0 : 0.35);
-      W.flap.rotation.z = W.s * (0.15 + Math.sin(phW) * 0.72);
+      W.flap.rotation.z = W.s * (0.15 + Math.sin(phW) * 0.72 * (1 - 0.9 * (e?.entryK || 0)));
       W.flap.rotation.x = Math.cos(phW) * 0.22;
     }
     for (const L of legs) {
@@ -1238,7 +1240,7 @@ export function buildHouseFly() {
       }
     }
     // the body: a hovering bob; reared back and drawn in for the poke, a jab forward with it
-    body.position.set(0, by, back);
+    body.position.set(0, by - (e?.entryK || 0) * 0.54, back);
     body.rotation.set(rx, 0, roll + shake * 0.03);
     stretch(body, len);
     if (A) eyes(face, A);
@@ -1428,6 +1430,11 @@ export function buildMillipede() {
       const ki = THREE.MathUtils.smoothstep(THREE.MathUtils.clamp(curl * 1.5 - (unroll ? i / N : 1 - i / N) * 0.5, 0, 1), 0, 1);   // and uncurls tail first, head last
       const S = segs[i];
       S.seg.position.lerpVectors(pWalk, pBall, ki);
+      if (e?.entryK) {
+        const tucked = THREE.MathUtils.smoothstep(e.entryK + 0.6 * i / N, 0.6, 1);
+        S.seg.position.y -= tucked * 0.16;
+        S.seg.position.x += 0.22 * tucked * Math.sin(i * 0.34);
+      }
       S.seg.position.y += Math.sin(t * 9 - i * 0.7) * (0.015 * move + wave) * (1 - ki);   // a slight ripple as it goes
       S.seg.quaternion.slerpQuaternions(qWalk, qBall, ki);
       if (i === 0 && sway) S.seg.quaternion.multiply(qSway.setFromAxisAngle(Y, sway));
@@ -1670,7 +1677,7 @@ export function buildLadybug() {
     // hind wings: unfold sideways and back, beating as a blur
     for (const W of wings) {
       W.pivot.scale.setScalar(Math.max(0.001, flap));
-      W.pivot.rotation.set(0.15, -W.s * (0.2 + 0.9 * flap), 0);
+      W.pivot.rotation.set(0.15, -W.s * (0.2 + 0.9 * flap * (1 - (e?.entryK || 0))), 0);
       W.flap.rotation.z = W.s * (0.2 + Math.sin(t * 90 + (W.s > 0 ? 0 : 0.5)) * 0.85) * flap;
     }
     const slide = -0.36 * rk * shove;
@@ -1963,7 +1970,7 @@ export function buildDragonfly() {
       const a = Math.sin(t * (70 + 40 * fast) + (W.fore ? 0 : Math.PI * 0.6)), amp = (W.fore ? restart : hindRestart) * (1 - glide);
       W.hinge.rotation.z = W.s * (0.05 + (wingUp - 0.05) * glide + a * 0.55 * amp);   // held still (gliding, perched), they are held up
       W.hinge.rotation.x = a * 0.25 * amp * (W.fore ? 1 : -1);        // the wings twist through the stroke
-      W.hinge.rotation.y = W.s * ((W.fore ? -0.1 : 0.14) - sweep);
+      W.hinge.rotation.y = W.s * ((W.fore ? -0.1 : 0.14) - sweep + 0.48 * (e?.entryK || 0));
     }
     legs.rotation.x = (-0.1 + Math.sin(t * 2.1 + e.phase) * 0.05) * (1 - perch) + DF_PERCH_LEGS * perch;
     tail.rotation.x = (Math.sin(t * 1.7 + e.phase) * 0.05 + dart * 0.08) * idle + curl + shake * 0.1 + LOOK.num('dragonfly-perch-tail', 1.1) * perch;
@@ -1971,7 +1978,7 @@ export function buildDragonfly() {
     // its claws on the top read under them (e.perchFloor), round its middle: its body is drawn that far down and back (its hit sphere stays where it is)
     const sc = e.mesh?.scale.y, plant = perch && Number.isFinite(e.perchFloor) && sc > 1e-4 ? (e.perchFloor - e.pos.y) / sc + feet.y : 0;
     body.position.y = Math.sin(t * 3 + e.phase) * 0.06 * (1 - dart * 0.5) * idle + up + plant * perch;
-    body.position.z = back - feet.z * perch;
+    body.position.z = back - feet.z * perch - 0.5 * (e?.entryK || 0);
     const kick = A ? 0 : Math.max(0, e.firedT || 0, e.whirlKick || 0) * 1.6;   // (a model with no attack clock, a preview: its beam or whirlwind fired, it rocks back, tail flicking)
     body.rotation.x = 0.1 * dart * idle + Math.sin(t * 2.3 + e.phase) * 0.03 * idle + lean - kick + shake * 0.04;   // nose down to dart
     tail.rotation.x += kick * 0.8;
@@ -2198,8 +2205,8 @@ export function buildMantis({ dead = false } = {}) {
     pose(P);
     for (const F of fore) {
       F.shoulder.rotation.x += Math.sin(t * 1.6 + e.phase) * 0.04 * walk + shake * 0.08;   // a slow sway as it watches you; tension in the hold
-      F.tibia.rotation.x += shake * 0.1;
-      F.shoulder.rotation.y = F.s * (0.08 - 0.3 * cross);              // snapped shut past the middle: crossed
+      F.tibia.rotation.x += shake * 0.1 + 0.42 * (e?.entryK || 0);
+      F.shoulder.rotation.y = F.s * (0.08 - 0.3 * cross + 0.29 * (e?.entryK || 0));              // snapped shut past the middle: crossed
       F.tibia.scale.z = ph === 'swing' && A.pt < 1 / 30 && dt > 0 ? knobs().smear : 1;   // the smear on the strike frame itself (a held pose never smears)
     }
     const step = t * (3 + 10 * k);
@@ -2395,6 +2402,10 @@ export function buildBeetle() {
     for (const J of jaws) J.hinge.rotation.y = J.s * (open + lift * 0.24 - pinch * 0.18 + kick * 0.55 + rattle + Math.sin(t * 0.8) * 0.02 * (1 - plant));
     shell.scale.y = 1 + lift * 0.035 + bell * 0.08;
     body.rotation.x = -0.31 * lift + pinch * 0.07 - (A ? 0.28 * rk * kick : 0.1 * kick);
+    if (e?.entryK) {
+      body.rotation.x -= 0.1 * e.entryK;
+      for (const J of jaws) J.hinge.rotation.y += J.s * 0.19 * e.entryK;
+    }
     body.position.set(0, bodyY, slide);
     body.rotation.z = Math.sin(t) * LOOK.num('beetle-roll', 0.05) * k + (A ? A.side : 1) * bell * 0.12 * rk;   // (it was 0.02: heavier, rolling with each step)
     stretch(body, len);
@@ -3256,7 +3267,7 @@ export function buildButterfly() {
       a += (1.45 + shake * 0.08 - a) * clap;                       // clapped high over its back, quivering
       a += (-0.65 - a) * Math.min(1, Math.max(0, down) * 1.25);    // the fling: one hard downstroke
       a += Math.max(0, -down) * (W.hind ? 0.95 : 0.72);            // overlapping sail-billow catch on recoil (hindwings trail higher)
-      W.hinge.rotation.set(0, W.s * (0.08 * f + (W.hind ? -0.18 : 0.05) - down * (W.hind ? 0.34 : 0.25)), W.s * a);
+      W.hinge.rotation.set(0, W.s * (0.08 * f + (W.hind ? -0.18 : 0.05) - down * (W.hind ? 0.34 : 0.25)), W.s * THREE.MathUtils.lerp(a, 1.34, e?.entryK || 0));
     }
     body.position.set(shake * 0.02, -0.08 * flap * (1 - still) - 0.05 * (c >= n * beatT ? (c - n * beatT) / glideT : 0) + 0.12 * lift + 0.28 * rk * bell, -0.44 * rk * bell);
     body.rotation.set(0.12 * (c < n * beatT ? 1 : 0.3) - lift * 0.5 + down * 0.45 - 0.32 * rk * bell, 0, shake * 0.05 + (A ? A.side : 1) * 0.24 * rk * bell);
@@ -3439,7 +3450,7 @@ export function buildFirefly() {
     body.rotation.x = -0.35 * calm + Math.min(0.25, speed * 1.2) * calm + lift * 0.55 - tumble * 0.92 * rk;   // exaggerated cork-pop nose-up tumble
     body.rotation.z = shake * 0.06 + Math.sin(t * 1.7 + (e?.phase || 0)) * 0.06 * calm + (A ? A.side : 1) * bell * 0.28 * rk;
     stretch(body, len);
-    lamp.scale.setScalar(1 + wind * 0.25 - kick * 0.15 - bell * 0.30);  // the lamp swells as it aims, pinches down hard on mortar pop
+    lamp.scale.setScalar(1 - 0.48 * (e?.entryK || 0) + wind * 0.25 - kick * 0.15 - bell * 0.30);  // the lamp swells as it aims, pinches down hard on mortar pop
     if (A) eyes(face, A);
   };
   anim.reset = () => { t = 0; wind = 0; held = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };   // (a pooled model killed mid-throw)

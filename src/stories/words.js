@@ -566,12 +566,29 @@ story('words/charge-shot-blast', {
     return ok(out[0.05].hurt === 3 && out[0.05].shoved && !out[0.15].hurt && !out[0.15].shoved, out);
   },
 });
+story('enemies/stag-beetle-low-shot-clearance', {
+  about: 'The ball starts between the forks and expands along a low trajectory without entering the floor or changing the hit radius.',
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); beetleAt().shotCd = 99; },
+  play() {
+    const { enemies, player } = G(), e = enemies.list[0], P = player.position;
+    enemies.sparkShot(e, V(P.x, P.y + 0.03, P.z + 0.5), { speed: 0.3, dmg: 5, size: 0.08, blast: 0.3, knock: 0.6, life: 2 });
+    const s = enemies.sparkShots[0], b = s.ball, initial = b.scale.x;
+    let gap = Infinity, peak = initial;
+    for (let i = 0; i < 20; i++) {
+      step(1);
+      gap = Math.min(gap, b.position.y - enemies.floorBelow(b.position, e.pos.y, 0.2, 0) - b.scale.x);
+      peak = Math.max(peak, b.scale.x);
+    }
+    return ok(b.parent && initial > 0 && initial < 0.025 && peak > initial && gap > 0 && s.size === 0.08,
+      { initial, peak, gap, size: s.size });
+  },
+});
 story('enemies/stag-beetle-ball-is-an-energy-ball', {
-  about: 'The stag beetle\'s ball in flight is a shaded energy ball (its own swirling, rimmed sphere, not the flat white core): it rides the shot, pulses without changing the hit sphere, and goes back to the pool when it bursts.',
+  about: 'The stag beetle\'s ball in open air is a shaded energy ball (its own swirling, rimmed sphere, not the flat white core): it rides the shot, pulses without changing the hit sphere, and goes back to the pool when it bursts.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); beetleAt().shotCd = 99; },
   play() {
     const { enemies, player, APT } = G(), scene = APT.scene, e = enemies.list[0], P = player.position;
-    enemies.sparkShot(e, V(P.x, P.y + 0.03, P.z + 0.5), { speed: 0.3, dmg: 5, size: 0.08, blast: 0.3, knock: 0.6, life: 2 });
+    enemies.sparkShot(e, V(P.x, P.y + 0.55, P.z + 0.5), { speed: 0.3, dmg: 5, size: 0.08, blast: 0.3, knock: 0.6, life: 2 });
     step(20);
     const s = enemies.sparkShots[0], b = s?.ball;
     const rides = !!b && b.parent === scene && b.position.distanceTo(s.m.position) < 1e-6 && s.m.scale.x === 0;

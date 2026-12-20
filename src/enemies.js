@@ -1309,6 +1309,7 @@ export class Enemies {
     s.core = STAG_CORE * e.mesh.scale.x;
     s.travel = 0;
     s.ball = this.energyBalls.spawn(from, s.v, size);
+    s.ball.scale.setScalar(s.core);   // match the held orb even before the first flight update
     this.sparkShots.push(s);
     this.shotRecoil(e, at.x - from.x, at.z - from.z, 1.05, 0.65);
     this.fx.glow.emit(from, ARC, size * 9, size * 3, 0.12, 1.4);
@@ -1832,6 +1833,10 @@ export class Enemies {
       this.markLook(e, dt);
       e.stunT = Math.max(0, (e.stunT || 0) - dt);                    // lightning
       e.trapT = Math.max(0, (e.trapT || 0) - dt);
+      if (e.entryDuration) {
+        e.entryK = calm ? 0 : THREE.MathUtils.smoothstep(e.noticeT / e.entryDuration, 0, 1);
+        if (!(e.noticeT > 0)) e.entryDuration = 0;
+      }
       if (e.noticeT > 0) e.noticeT -= dt;   // a bug just out stands head up (waves.kdl notice): no walking, no attack starts
       const slow = (e.freezeT > 0 || e.stunT > 0 || e.trapT > 0 || e.noticeT > 0 ? 0 : e.slowT > 0 ? 0.55 : e.wadeT > 0 ? 1 - e.wadeK : 1) * pace;
       let lure = null;
