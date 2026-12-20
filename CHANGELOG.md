@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1111 Removes visible floor cracks throughout the apartment while keeping all bug entrances.
+
 v1110 gives Act 3 wasp nests layered paper shells that shed loose fibres as wasps crawl through the opening and spread their wings.
 
 v1109 gives the Act 3 stag beetle a rising orb that gathers sparks, dips as its jaws lock and drops into the shot.
