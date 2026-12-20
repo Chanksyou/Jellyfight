@@ -733,6 +733,25 @@ story('motion/ladybug-lands-crouches-and-flares', {
   },
 });
 
+story('motion/beetle-lifts-and-releases-one-orb', {
+  about: 'The held orb rises above the jaws, returns to the launch point and leaves no second orb on release.',
+  setup() {},
+  play() {
+    const S = stage(ATTACKS.find((a) => a.id === 'beetle')), en = G().enemies;
+    let peak = 0, last = 99;
+    try {
+      const muzzle = new THREE.Vector3();
+      while (!S.found && S.frame < MAX_FRAMES) {
+        S.advance();
+        if (!en.heldOrbs.length) continue;
+        last = en.heldOrbs[0].position.distanceTo(en.muzzle(S.e, muzzle)) / S.e.r;
+        peak = Math.max(peak, last);
+      }
+      return ok(!!S.found && peak > 1.5 && last < 0.01 && !en.heldOrbs.length, { peak, last, held: en.heldOrbs.length });
+    } finally { S.done(); }
+  },
+});
+
 story('motion/beetle-plants-before-it-charges', {
   about: 'A Stag beetle drops its body 0.08 r and splays its legs in the first fifth of a second of its charge, and stays planted through the shot, then stands back up smoothly as its recoil ends (no pop when the pose lets go).',
   setup() {},
