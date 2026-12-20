@@ -1,1 +1,1 @@
-Keeps floor cracks off rugs, the baby play gym and other low objects.
+Removes visible floor cracks throughout the apartment while keeping all bug entrances.

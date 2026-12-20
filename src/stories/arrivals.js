@@ -161,16 +161,14 @@ story('spawn/habitat-clearance-and-reuse', {
   },
 });
 
-story('spawn/cracks-stay-on-the-apartment-floor', {
-  about: 'The play gym and rugs are walkable. Every crack vertex, including the forked ends, stays on the bare floor.',
+story('spawn/entrances-leave-no-floor-marks', {
+  about: 'The living room keeps its spawn locations without drawing cracks on floors or objects.',
   setup() { fresh({waves:true, elites:false, bubbles:false, lash:false}); tp(2.4,0.05,3.6,1.6); holdJelly(); step(60); },
   play() {
-    const { points, mesh } = G().run.exits;
-    const pos = mesh.geometry.getAttribute('position');
-    let highest = -Infinity;
-    for (let i=0; i<pos.count; i++) highest = Math.max(highest, pos.getY(i));
-    const raised = points.filter(p => p.y > 0.005).length;
-    return ok(raised > 0 && highest > 0 && highest < 0.0005, { raised, highest, vertices: pos.count });
+    const { run } = G();
+    const count = run.exits.points.length;
+    const cracks = !!run.scene.getObjectByName('Floor seams');
+    return ok(count > 0 && !cracks, { count, cracks });
   },
 });
 
