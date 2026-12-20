@@ -1,6 +1,7 @@
 // One run of stage 1: grow until the timer runs out (grabbing treasures that turn up in the room and
 // the ones elites drop), then beat the stage's boss and evolve.
 import * as THREE from 'three';
+import { roomExits, preferred, byEdge } from './habitats.js';
 import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
@@ -573,6 +574,7 @@ export class Run {
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
     this.rerolls = Math.max(0, this.rerolls - this.mods.fewerRerolls);   // fewer-rerolls (a Pressure); a reload's own count comes back in resumeAct
     this.spawnAcc = 0; this.arrived = 0; this.wallAfter = 0;
+    this.exits?.trails.clear();
     this.bursts = [];
     this.nightT = 0;
 
@@ -1174,6 +1176,7 @@ export class Run {
     if (this.nestsAt != null && this.t >= this.nestsAt) { this.nestsAt = null; this.spawnNests(); }   // nests that come later in the night
     const W = CONTENT.waves, bugs = W.bugs.filter((b) => b.act === this.stage.id);   // this act's bugs
     if (!bugs.length) return;
+    roomExits(this);   // once the floor map is ready, before the first wave
     const more = this.mods.moreBugs * (this.stage.bugs || 1);   // more-bugs (treasures), and the act's own `bugs`
     const S = { ...W, ...W.byAct[this.stage.id] };   // an act's own `spawning act=N` over the plain one
     const rate = (S.rate + this.t * S.grow) * more;
@@ -1199,67 +1202,109 @@ export class Run {
       if (e && pos.drop != null) this.enemies.startDrop(e, pos.drop);
       if (e && hidden) for (const w of e.T.words) w.arrive?.(e);   // it digs out of the floor (the digs-out word), only where arriveFrom found open floor: the fallback spot may be a table top, where it walks in as ever
       if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);   // it notices you first (a first run's bugs don't wait)
+      // Only regular, hidden arrivals use the notice window. No new wait or velocity.
+      if (e && hidden && e.noticeT > 0 && !e.under && !this.stillScreen()) {
+        e.entryDuration = e.noticeT;
+        const right = this.tpc.camera.matrixWorld.elements, v = _at.copy(pos).sub(this.player.position);
+        const pan = (v.x*right[0]+v.z*right[2]) / Math.max(0.01, v.length());
+        sfx.arrival(e.T.fly, pan, v.length());
+        if (!e.T.fly && pos.drop == null && !pos.wall && pos.sourceKind !== 'floor' && !this.fx.low()) {
+          this.fx.burst(pos, [0x967862,0xcab596,0x81736b],3,0.0019,0.12,pos.y);
+        }
+      }
     }
   }
 
   inStage(x, z) { return this.rooms.some(([, poly]) => inPoly(x, z, poly)); }
 
-  // Where a new bug comes in out of sight (content/waves.kdl arrive): a ground bug from the edge of
-  // cover under furniture, a floor vent, or else any floor out of view, on squares the floor map
-  // reaches, a walk of near..far m from you; a flier from above
-  // the camera's view. Null when there is none (no floor map: duels, arenas, the dev kit)
+  // Prefer a species' habitat. Walk length and straight-line clearance are separate:
+  // being on the other side of a chair leg shouldn't count as being far away.
   arriveFrom(type, A) {
     const nav = this.enemies.nav, cam = this.tpc.camera, T = TYPES[type];
     if (!nav?.ready || !cam) return null;
     cam.updateMatrixWorld();
     const view = _view.setFromProjectionMatrix(_vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const unseen = (x, y, z) => !view.intersectsSphere(_ball.set(_at.set(x, y + (T.fly ? 0 : T.r), z), Math.max(T.r * 3, 0.15)));
-    const P = this.player.position;
+    const P = this.player.position, rule = CONTENT.waves.bugs.find(b => b.id === type);
+    const exits = roomExits(this), out = new THREE.Vector3();
+    const unseen = (x,y,z) => !view.intersectsSphere(_ball.set(_at.set(x,y + (T.fly ? 0 : T.r),z),Math.max(T.r * 3,0.15)));
+    const near = rule?.near ?? A.near, far = rule?.far ?? A.far, cover = rule?.cover ?? A.cover;
+    const away = (x,z) => Math.hypot(x-P.x,z-P.z) >= near;
+    const clear = (x,y,z) => away(x,z) && unseen(x,y,z);
+    const from = kind => { out.sourceKind = kind; return out; };
+    const valid = (p, limit) => {
+      const d = nav.distAt(p.x,p.y,p.z,T.r);
+      return d >= near && d <= limit && away(p.x,p.z) && unseen(p.x,p.y,p.z);
+    };
     if (T.fly) {
-      // above the view, a way out from you, with a clear flight down to you
       const pc = P.clone().setY(P.y + this.cfg.height * 0.5);
-      for (let i = 0; i < 12; i++) {
-        const a = Math.random() * Math.PI * 2, d = A.near + Math.random() * (A.far - A.near), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
-        if (!this.inStage(x, z)) continue;
-        for (const up of [0.35, 0.55, 0.8]) {
-          const at = new THREE.Vector3(x, pc.y + up, z);
-          if (!unseen(at.x, at.y, at.z) || this.world.sweepSphere(pc, at.clone().sub(pc), T.r, _body)) continue;
-          return at;
+      const flight = (x,z,up) => {
+        out.set(x,pc.y+up,z);
+        if (!this.inStage(x,z) || !unseen(x,out.y,z)) return false;
+        // Reject blocked centre lines cheaply before testing the full wingspan.
+        const delta = _at.copy(out).sub(pc), length = delta.length();
+        if (this.world.cast(pc,delta.normalize(),length)) return false;
+        return !this.world.sweepSphere(pc,delta.copy(out).sub(pc),T.r,_body);
+      };
+      // Leave an elevated edge first. Check the whole flight from the jelly, even at authored exits.
+      const perch = preferred(exits,rule,P,near,far,p =>
+        !p.tags.includes('floor') && flight(p.x,p.z,0.35));
+      if (perch) {
+        exits.trails.set(rule.id,perch);
+        // Vary the height and lateral offset so the whole swarm never starts on one point.
+        const x = perch.x + (Math.random()-0.5)*0.19, z = perch.z + (Math.random()-0.5)*0.19;
+        if (!away(x,z) || Math.hypot(x-P.x,z-P.z)>far || !flight(x,z,0.35+0.18*Math.random())) {
+          out.set(perch.x,pc.y+0.35,perch.z);
         }
+        return from('perch');
+      }
+      for (let i=0; i<14; i++) {
+        const a = Math.random()*Math.PI*2;
+        const d = i<10 ? near+Math.random()*(far-near) : A.near+Math.random()*(A.far-A.near);
+        const x = P.x+Math.cos(a)*d, z = P.z+Math.sin(a)*d;
+        for (const up of [0.35,0.55,0.8]) if (flight(x,z,up)) return from('air');
       }
       return null;
     }
-    const out = new THREE.Vector3();
-    if (T.digsOut) return nav.spot(T.r, A.near, A.far, false, () => true, out) ? out : null;   // it digs out of open floor: in view is fine, you see the mound rise
-    // a bug that climbs (its `wall` share) comes down a wall instead, in view: it starts partway up the wall beside a floor spot a walk off, and `startDescent` walks it down
+    if (T.digsOut) {
+      const dig = preferred(exits,rule,P,near,far,p => nav.distAt(p.x,p.y,p.z,T.r)<=far);
+      if (dig) { out.copy(dig); return from('earth'); }
+      return nav.spot(T.r,near,far,false,(x,y,z)=>away(x,z),out) ||
+        nav.spot(T.r,A.near,A.far,false,()=>true,out) ? from('earth') : null;
+    }
     if (T.wallShare && nav.climb && this.t >= (this.wallAfter || 0) && Math.random() < T.wallShare) {
       const wall = {};
-      // out of view where it starts (the cheap look first, then the wall search, then its exact start): it crawls into frame, it never pops in
-      const found = nav.spot(T.r, A.near, A.far, false, (x, y, z) => unseen(x, y + WALL_START_HEIGHT[1], z) && nav.climb.wallFace(x, y, z, T.r, wall)
-        && unseen(wall.x, wall.floor + WALL_START_HEIGHT[1], wall.z), out, WALL_TRIES);
-      if (!found) this.wallAfter = this.t + WALL_REST;   // nothing near the jelly: don't search again for a while (a search is a few ray casts a try)
+      const found = nav.spot(T.r,near,far,false,(x,y,z) => unseen(x,y+WALL_START_HEIGHT[1],z) && nav.climb.wallFace(x,y,z,T.r,wall)
+        && clear(wall.x,wall.floor+WALL_START_HEIGHT[1],wall.z),out,WALL_TRIES);
+      if (!found) this.wallAfter = this.t + WALL_REST;
       if (found) {
-        out.set(wall.x, wall.floor + WALL_START_HEIGHT[1], wall.z);
+        out.set(wall.x,wall.floor+WALL_START_HEIGHT[1],wall.z);
         out.wall = wall;
-        return out;
+        return from('wall');
       }
     }
-    // a bug that climbs (its `drop` share) lowers on a silk thread: it starts up in the air above a floor spot, out of view, with a clear drop below it
     if (T.dropShare && Math.random() < T.dropShare) {
-      const H = LOOK.num('spider-drop-height', 0.7);
-      if (nav.spot(T.r, A.near, A.far, false, (x, y, z) => unseen(x, y + H, z) && !this.world.cast(_at.set(x, y + T.r * 2, z), UP_AIR, H), out, WALL_TRIES)) {
-        out.drop = out.y;   // the floor it comes to
+      const H = LOOK.num('spider-drop-height',0.7);
+      if (nav.spot(T.r,near,far,false,(x,y,z) => clear(x,y+H,z) && !this.world.cast(_at.set(x,y+T.r*2,z),UP_AIR,H),out,WALL_TRIES)) {
+        out.drop = out.y;
         out.y += H;
-        return out;
+        return from('silk');
       }
     }
-    // a floor vent some of the time: the nearest few that fit, at random
-    if (Math.random() < A.vents) {
-      const vents = (this.traversal.bossMode ? [] : this.traversal.vents).filter((v) => { const d = nav.distAt(v.x, v.y, v.z, T.r); return d >= A.near && d <= A.cover && unseen(v.x, v.y, v.z); });
-      if (vents.length) { const v = vents[Math.floor(Math.random() * vents.length)]; return out.set(v.x, v.y, v.z); }
+    if (!this.traversal.bossMode && Math.random() < A.vents) {
+      const vents = this.traversal.vents.filter(v => v.radius >= T.r && valid(v,cover));
+      if (vents.length) { out.copy(vents[Math.floor(Math.random()*vents.length)]); return from('vent'); }
     }
-    // from under the edge of furniture (a little farther off is fine: cover is rare close by); else from any floor out of view
-    return nav.spot(T.r, A.near, A.cover, true, unseen, out) || nav.spot(T.r, A.near, A.far, false, unseen, out) ? out : null;
+    const seam = preferred(exits,rule,P,near,cover,p => valid(p,cover));
+    if (seam && (rule.trail || seam.tags.some(tag=>rule.habitat.includes(tag)))) {
+      exits.trails.set(rule.id,seam);
+      out.copy(seam); return from('seam');
+    }
+    if (nav.spot(T.r,near,cover,true,clear,out,240)) return from('cover');
+    if (seam) { exits.trails.set(rule.id,seam); out.copy(seam); return from('seam'); }
+    if (nav.spot(T.r,near,far,false,(x,y,z)=>clear(x,y,z) && byEdge(nav,x,y,z,T.r),out,100)) return from('edge');
+    if (nav.spot(T.r,near,far,false,clear,out)) return from('floor');
+    // The old reachable band is a last resort in tight spaces, before spawnPoint.
+    return nav.spot(T.r,A.near,A.cover,true,unseen,out) || nav.spot(T.r,A.near,A.far,false,unseen,out) ? from('tight') : null;
   }
 
   spawnPoint(type) {
