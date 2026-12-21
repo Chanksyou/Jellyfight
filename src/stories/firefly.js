@@ -22,7 +22,13 @@ night4('firefly-domes-keep-their-own-timing', {
       return Math.abs(attrs.instanceExtra.getX(i) - o.material.progress) < 1e-5
         && Math.abs(attrs.instanceOpacity.getX(i) - o.material.opacity) < 1e-5;
     });
-    return ok(same && own && a.material.progress > b.material.progress, { same, own, count: group?.n });
+    const ahead = a.material.progress > b.material.progress, count = group?.n;
+    // End the two lobs and draw the empty frame too. Simulation-only steps in
+    // later stories do not update the renderer's last submitted instances.
+    pools().clear();
+    G().GAME.render();
+    const gone = !a.parent && !b.parent && group?.mesh.count === 0 && !group.mesh.visible;
+    return ok(same && own && ahead && gone, { same, own, count, ahead, gone });
   },
 });
 
