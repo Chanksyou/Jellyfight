@@ -1001,6 +1001,7 @@ export class Elites {
     const spread = WAVE.spread;
     this.waveArcs = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.03, 5, 28, spread).rotateZ(-spread / 2).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), WAVE.pool * WAVE.arcs);
+    this.waveArcs.count = 0;
     this.waveArcs.name = 'Headphones sound waves'; this.waveArcs.frustumCulled = false; this.waveArcs.userData.noCollide = true; this.waveArcs.renderOrder = 4;
     for (let i = 0; i < WAVE.pool * WAVE.arcs; i++) { this.waveArcs.setMatrixAt(i, this._m4.makeScale(0, 0, 0)); this.waveArcs.setColorAt(i, this.waveColor); }
     scene.add(this.waveArcs);
@@ -1094,6 +1095,7 @@ export class Elites {
     this.traps = []; this.washT = 0;
     this.waves = [];
     for (let i = 0; i < WAVE.pool * WAVE.arcs; i++) this.waveArcs.setMatrixAt(i, this._m4.makeScale(0, 0, 0));
+    this.waveArcs.count = 0;
     this.waveArcs.instanceMatrix.needsUpdate = true;
   }
 
@@ -3477,6 +3479,7 @@ export class Elites {
       }
       if (w.f >= w.len) w.done = true;
     }
+    this.waveArcs.count = wi;
     if (this.waves.length || this.waveArcs.userData.shown) {
       for (let i = wi; i < WAVE.pool * WAVE.arcs; i++) this.waveArcs.setMatrixAt(i, this._m4.makeScale(0, 0, 0));
       this.waveArcs.instanceMatrix.needsUpdate = true; this.waveArcs.instanceColor.needsUpdate = true;

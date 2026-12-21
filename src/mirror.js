@@ -87,6 +87,7 @@ export class FloorMirror {
 
   // Is the mirror worth drawing live this frame? In front of the glass, within --mirror-near, on screen and covering --mirror-min-screen of it
   wanted(camera) {
+    this.small = false;
     const g = this.glass;
     if (!g.parent || !shown(g)) return false;
     _p.setFromMatrixPosition(g.matrixWorld);
@@ -106,7 +107,9 @@ export class FloorMirror {
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     x0 = Math.max(-1, x0); y0 = Math.max(-1, y0); x1 = Math.min(1, x1); y1 = Math.min(1, y1);
-    return x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) / 4 >= this.minScreen;
+    const area = (x1 - x0) * (y1 - y0) / 4;
+    this.small = batcher.tier === 'medium' && area < this.minScreen * 2;
+    return x1 > x0 && y1 > y0 && area >= this.minScreen;
   }
 
   // Once a frame, before the scene draws (graphics.js render)
@@ -127,7 +130,7 @@ export class FloorMirror {
     this.keep(want);
     if (!want) return;   // fading out: the last picture holds
     // the first two live frames always draw: the batches only keep what's behind the camera from the next frame's sync
-    if (this.since++ >= 2 && this.has && q !== 'high' && (this.frame % this.every || this.crowded())) return;
+    if (this.since++ >= 2 && this.has && q !== 'high' && (this.frame % (this.small ? 2 * this.every : this.every) || this.crowded())) return;
     this.render(q, camera);
   }
 
@@ -229,8 +232,16 @@ export class FloorMirror {
       r.clear();
       this.statics?.reveal(true);   // the furniture behind the camera, which only the mirror sees
       this.hideFar(true);
+      if (q === 'medium') {
+        // The reflection occupies only part of the screen. Keep attack cues, skip ambient dust.
+        for (const o of scene.children) if (o.visible && o.name === 'motes') {
+          o.visible = false; this.hid.push(o);
+        }
+      }
+      batcher.detail(true);
       r.render(scene, cam);
     } finally {
+      batcher.detail(false);
       this.hideFar(false);
       this.statics?.reveal(false);
       r.setRenderTarget(was);

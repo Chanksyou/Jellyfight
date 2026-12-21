@@ -87,6 +87,8 @@ export function buildEncoreBoss(){
   const cylinder=geo(new THREE.CylinderGeometry(1,1,1,12));
   const disc=geo(new THREE.CylinderGeometry(1,1,1,24));
   const rod=geo(new THREE.CylinderGeometry(1,1,1,6));
+  // The additive LED strips meet at the corners. End caps only double the glow there.
+  const strip=geo(new THREE.CylinderGeometry(1,1,1,4,1,true));
   const up=new THREE.Vector3(0,1,0),tmp=new THREE.Object3D(),_to=new THREE.Vector3();
   function put(g,m,at,scale=[1,1,1],rot=[0,0,0],parent=root){
     tmp.position.fromArray(at);tmp.scale.fromArray(scale);tmp.rotation.set(...rot);tmp.updateMatrix();
@@ -94,7 +96,7 @@ export function buildEncoreBoss(){
   }
   function bar(a,b,r,m,parent=root){
     const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.sub(A),q=new THREE.Quaternion().setFromUnitVectors(up,d.clone().normalize());
-    const e=new THREE.Euler().setFromQuaternion(q);put(rod,m,A.addScaledVector(d,.5).toArray(),[r,d.length(),r],[e.x,e.y,e.z],parent);
+    const e=new THREE.Euler().setFromQuaternion(q);put(m===ice||m===warm||m===halo||m===warmHalo?strip:rod,m,A.addScaledVector(d,.5).toArray(),[r,d.length(),r],[e.x,e.y,e.z],parent);
   }
   function led(a,b,m=ice,r=LOOK.num('encore-led-width',.00075),parent=root){
     bar(a,b,r,m,parent);bar(a,b,r*2.8,m===warm?warmHalo:halo,parent);

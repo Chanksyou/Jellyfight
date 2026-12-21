@@ -56,9 +56,23 @@ export function upload(attr, count) {
   attr.needsUpdate = true;
 }
 
+// Same vertices, normals, paint and seam as the full sphere, a coarser grid of indices.
+// Keep all shapes sharing a draw at the nearest one's detail to avoid splitting a batch.
+function shellDetail(geo) {
+  const { widthSegments: w, heightSegments: h, thetaStart, thetaLength } = geo.parameters;
+  const indices = [];
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    const b = y * (w + 1) + x, a = b + 2, c = b + 2 * (w + 1), d = c + 2;
+    if (y || thetaStart > 0) indices.push(a, b, d);
+    if (y + 2 < h || thetaStart + thetaLength < Math.PI) indices.push(b, c, d);
+  }
+  return { geo, full: geo.index, small: new THREE.Uint16BufferAttribute(indices, 1), near: false };
+}
+
 export class Batcher {
   constructor(scene = null) {
     this.scene = scene;
+    this.shells = new Map();
     this.roots = new Set();
     this.groups = new Map();     // geometry.id -> Map(material.id -> group): no arithmetic key, so no collision however large the ids grow (material clones mint new ids all session)
     this.all = [];               // every group in one list, so a frame walks an array, not two Maps' iterators
@@ -81,6 +95,10 @@ export class Batcher {
     if (!g) {
       const per = !!mat.userData.perInstance, tint = !per && !!mat.userData.tint;
       g = { geo, src: mat, per, tint, mat: per ? withInstanceOpacity(mat) : mat, mesh: null, cap: 0, n: 0, list: [] };
+      if (geo.userData.shellGrid && geo.parameters && !per) {
+        if (!this.shells.has(geo)) this.shells.set(geo, shellDetail(geo));
+        g.detail = this.shells.get(geo);
+      }
       byMat.set(mat.id, g); this.all.push(g);
     }
     return g;
@@ -115,14 +133,21 @@ export class Batcher {
       return;
     }
     if (o.layers.mask !== 1 << HIDDEN) o.layers.set(HIDDEN);
-    const g = this.group(o.geometry, o.material);
+    if (o.batchMaterial) {
+      o.userData.opacity = o.material.opacity;
+      o.userData.extra = o.material.progress;
+      if (!o.userData.opacity) return;
+    }
+    const g = this.group(o.geometry, o.batchMaterial || o.material);
     g.list[g.n++] = o;
   }
 
   // Gather this frame's instances. Call once per frame, right before rendering.
   // current: this.scene's matrices are already this frame's (updateShown just ran), so a root in it isn't walked again
   // camera: when provided, off-screen roots (explicit cullRadius or single meshes with a boundingSphere) are skipped
-  sync(current = false, camera = null) {
+  sync(current = false, camera = null, tier = 'high') {
+    this.tier = tier;
+    for (const d of this.shells.values()) { d.wasNear = d.near; d.near = false; }
     for (let i = 0; i < this.all.length; i++) this.all[i].n = 0;
     this.whole.length = 0;
     if (camera) {
@@ -171,6 +196,13 @@ export class Batcher {
       m.count = g.n;
       m.visible = g.n > 0;
       if (!g.n) continue;
+      if (g.detail && tier !== 'high' && camera) {
+        const range = (tier === 'low' ? 0.24 : 0.38) + (g.detail.wasNear ? 0.04 : 0);
+        for (let i = 0; i < g.n && !g.detail.near; i++) {
+          _sphere.center.setFromMatrixPosition(g.list[i].matrixWorld);
+          g.detail.near = _sphere.center.distanceToSquared(camera.position) < range * range;
+        }
+      }
       const op = g.per ? m.geometry.attributes.instanceOpacity : null, ex = g.per ? m.geometry.attributes.instanceExtra : null;
       const M = m.instanceMatrix.array, C = g.per || g.tint ? m.instanceColor.array : null, O = op ? op.array : null, E = ex ? ex.array : null;
       let dM = false, dC = false, dO = false, dE = false;   // each buffer goes up only if a value differs from what it holds (stored as float32, so compare after the write)
@@ -203,8 +235,18 @@ export class Batcher {
   // Just before the render (systems.js RenderSystem), after sync: the renderer walks every node every frame, even
   // the parts it can't draw, so the roots whose parts are all drawn instanced are hidden from it, and unpark()
   // shows them again right after (in a finally): the rest of the frame sees them as they are.
-  park() { for (let i = 0; i < this.whole.length; i++) this.whole[i].visible = false; }
-  unpark() { for (let i = 0; i < this.whole.length; i++) this.whole[i].visible = true; }
+  detail(reflection) {
+    for (const d of this.shells.values()) d.geo.index = this.tier !== 'high' && (reflection || !d.near) ? d.small : d.full;
+  }
+
+  park() {
+    this.detail(false);
+    for (let i = 0; i < this.whole.length; i++) this.whole[i].visible = false;
+  }
+  unpark() {
+    for (const d of this.shells.values()) d.geo.index = d.full;
+    for (let i = 0; i < this.whole.length; i++) this.whole[i].visible = true;
+  }
 }
 
 const top = (o) => { while (o.parent) o = o.parent; return o; };

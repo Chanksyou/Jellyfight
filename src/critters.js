@@ -26,6 +26,13 @@ import { GaitRig } from './bug-gait.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+// Retain the sculpted grid so the phone renderer can sample every second latitude/longitude.
+function shellGrid(w, h, ...angles) {
+  const g = new THREE.SphereGeometry(1, w, h, ...angles);
+  g.userData.shellGrid = true;
+  return g;
+}
+
 // Give a geometry one flat vertex color and make it mergeable with the others
 function tint(geo, hex) {
   geo = geo.index ? geo.toNonIndexed() : geo;
@@ -40,15 +47,17 @@ const tube = (pts, r, hex, segs = 12) => tint(new THREE.TubeGeometry(new THREE.C
 // a tapered rod from a to b
 function rodGeo(a, b, r0, r1, sides = 6) {
   const d = b.clone().sub(a), len = d.length();
-  const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1).translate(0, len / 2, 0);
+  // A tapered hair is narrower than a pixel in play. Keep the tip and length without two hidden caps.
+  const hair = r0 <= 0.009 && r1 <= 0.002;
+  const g = new THREE.CylinderGeometry(r1, r0, len, hair ? 3 : sides, 1, hair).translate(0, len / 2, 0);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()));
   return g.translate(a.x, a.y, a.z);
 }
 const rod = (a, b, r0, r1, hex) => tint(rodGeo(a, b, r0, r1), hex);
 // a smooth limb segment from a to b, swelling a little at each joint (critter-kit.js taperedLimb, one flat colour)
 const smoothLimb = (a, b, r0, r1, hex, sides = 8) => {
-  const m = a.clone().lerp(b, 0.5), j0 = a.clone().lerp(b, 0.08), j1 = a.clone().lerp(b, 0.9);
-  return tint(taperedLimb([a, j0, m, j1, b], [r0 * 0.92, r0 * 1.1, (r0 + r1) * 0.5, r1 * 0.96, r1 * 1.06], hex, sides), hex);
+  const j0 = a.clone().lerp(b, 0.08), j1 = a.clone().lerp(b, 0.9);
+  return tint(taperedLimb([a, j0, j1, b], [r0 * 0.92, r0 * 1.1, r1 * 0.96, r1 * 1.06], hex, sides), hex);
 };
 // segment seams on a lathed abdomen running back along -z from z0 over len: each ring a little fuller than its seam.
 // Call it after the lathe's rotateX (its axis on z through x = y = 0) and before any bend or translate; uv untouched.
@@ -878,7 +887,7 @@ function spiderParts() {
     head: merge(head), palp, legs, carapace, abdomen,
     // the carapace: a pear-shaped shield, narrower at the head which rises in front, the dip of the fovea in the
     // middle and faint grooves running out from it, flat underneath (sculpted from the sphere, so the paint stays)
-    carapaceGeo: sculpt(new THREE.SphereGeometry(1, 48, 32), (p) => {
+    carapaceGeo: sculpt(shellGrid(48, 32), (p) => {
       const head = THREE.MathUtils.smoothstep(p.z, 0.1, 1);
       p.x *= 1 - 0.28 * head + 0.06 * bump(p.z * p.z, 0.5);
       if (p.y > 0) {
@@ -888,7 +897,7 @@ function spiderParts() {
       } else p.y *= 0.55;
     }).scale(0.42, 0.22, 0.5).translate(0, 0.62, 0.25),
     // the abdomen: an egg, fullest behind the middle, tapering to the spinnerets and in to the waist, a soft ridge down the back
-    abdomenGeo: sculpt(new THREE.SphereGeometry(1, 48, 32), (p) => {
+    abdomenGeo: sculpt(shellGrid(48, 32), (p) => {
       const tail = THREE.MathUtils.smoothstep(-p.z, 0.3, 1), waist = THREE.MathUtils.smoothstep(p.z, 0.55, 1);
       const k = (1 - 0.3 * tail) * (1 - 0.25 * waist) * (1 + 0.06 * bump((p.z + 0.15) ** 2, 0.4));
       p.x *= k; p.y *= k;
@@ -1101,18 +1110,18 @@ function flyParts() {
     trunk: merge([rod(V(0, 0, 0), V(0, 0, 1), 0.065, 0.045, '#5a3220'), rod(V(0, 0, 0.3), V(0, 0, 0.32), 0.072, 0.072, '#7a4a2c'), rod(V(0, 0, 0.65), V(0, 0, 0.67), 0.058, 0.058, '#7a4a2c')]),
     pad: merge([ellipsoid(0.075, 0.04, 0.065, V(0, 0, 0.02), '#4a2c1c', 12), ellipsoid(0.05, 0.02, 0.045, V(0, -0.02, 0.03), '#6a3a24', 10)]),
     // the thorax: the scutum humped high behind the head, narrowing to the neck, flat underneath (sculpted: the paint stays)
-    thoraxGeo: sculpt(new THREE.SphereGeometry(1, 44, 30), (p) => {
+    thoraxGeo: sculpt(shellGrid(44, 30), (p) => {
       const neck = THREE.MathUtils.smoothstep(p.z, 0.45, 1);
       p.x *= 1 - 0.22 * neck; p.y *= 1 - 0.18 * neck;
       if (p.y > 0) p.y *= 1 + 0.12 * bump((p.z - 0.15) ** 2, 0.45); else p.y *= 0.8;
     }).scale(0.36, 0.32, 0.42).translate(0, 0.07, 0.16),
     // the abdomen: four segments, each a little fuller than the seam before it, tapering to the tip, flatter underneath
-    abdomenGeo: sculpt(new THREE.SphereGeometry(1, 44, 30).rotateX(Math.PI / 2), (p) => {
+    abdomenGeo: sculpt(shellGrid(44, 30).rotateX(Math.PI / 2), (p) => {
       let k = 1 - 0.18 * THREE.MathUtils.smoothstep(-p.z, 0.55, 1);
       for (const z of [0.45, 0.05, -0.35]) k -= 0.045 * bump((p.z - z) ** 2, 0.09);
       p.x *= k; p.y *= k * (p.y < 0 ? 0.85 : 1);
     }).scale(0.32, 0.26, 0.46).translate(0, -0.02, -0.5),
-    eyeGeo: sculpt(new THREE.SphereGeometry(1, 32, 22), (p) => { if (p.z < 0) p.z *= 0.72; }).scale(0.19, 0.25, 0.2),   // flatter where it hugs the head
+    eyeGeo: sculpt(shellGrid(32, 22), (p) => { if (p.z < 0) p.z *= 0.72; }).scale(0.19, 0.25, 0.2),   // flatter where it hugs the head
     wingGeo: wingGeometry(1.25, 0.46, 0.55),
     legs: [[0.22, 1, 1.05], [0.08, 0, 1], [-0.08, -1, 1.1]].map(([z, fwd, sc]) => ({ z, geo: legGeo(fwd, sc) })),
   };
@@ -1275,7 +1284,7 @@ function millipedeParts() {
     for (let k = 0; k < 120; k++) { g.fillStyle = `rgba(220,230,200,${0.1 + R() * 0.2})`; g.fillRect(R() * w, R() * h * 0.75, 1, 1); }   // a dusting of specks
   });
   // a ring: a barrel with a flatter belly, a keel along each side and the groove where the ring in front overlaps it
-  const ringGeo = sculpt(new THREE.SphereGeometry(1, 26, 16).rotateX(Math.PI / 2), (p) => {
+  const ringGeo = sculpt(shellGrid(26, 16).rotateX(Math.PI / 2), (p) => {
     let k = 1 + 0.1 * (1 - p.z * p.z) - 0.07 * bump((p.z - 0.55) ** 2, 0.12);
     p.x *= k * (1 + 0.07 * bump((p.y - 0.05) ** 2, 0.2)); p.y *= k * (p.y < 0 ? 0.8 : 1);
   }).scale(0.46, 0.42, 0.42);
@@ -1598,7 +1607,7 @@ export function buildLadybug() {
     const shell = new THREE.Group();
     shell.position.copy(hinge).negate();
     pivot.add(shell);
-    const half = (k) => G.halves[`${s}:${k}`] ||= new THREE.SphereGeometry(1, 40, 24, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI, 0, Math.PI * 0.58).scale(EE.x * k, EE.y * k, EE.z * k).translate(EC.x, EC.y, EC.z);
+    const half = (k) => G.halves[`${s}:${k}`] ||= shellGrid(40, 24, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI, 0, Math.PI * 0.58).scale(EE.x * k, EE.y * k, EE.z * k).translate(EC.x, EC.y, EC.z);
     add(shell, half(1), M.lbRed);
     add(shell, half(0.97), M.lbInside);
     for (const [d, r] of [[V(s * 0.08, 0.82, 0.58), 0.13], [V(s * 0.72, 0.5, 0.38), 0.13], [V(s * 0.46, 0.86, -0.05), 0.19], [V(s * 0.62, 0.42, -0.62), 0.14]]) onShell(shell, EC, EE, d, r, M.lbBlack);
@@ -1851,9 +1860,9 @@ function dragonflyParts() {
   }
   return {
     eye, thorax, abdomen, wing,
-    eyeGeo: new THREE.SphereGeometry(1, 40, 28).scale(0.22, 0.22, 0.2),
+    eyeGeo: shellGrid(40, 28).scale(0.22, 0.22, 0.2),
     // the thorax: the synthorax's high sloping back, flat sides and a keel underneath (sculpted: the paint stays)
-    thoraxGeo: sculpt(new THREE.SphereGeometry(1, 40, 28), (p) => {
+    thoraxGeo: sculpt(shellGrid(40, 28), (p) => {
       p.x *= 0.9 + 0.1 * Math.abs(p.y);
       if (p.y > 0) p.y *= 1 + 0.1 * bump((p.z + 0.2) ** 2, 0.5); else p.y *= 1 - 0.12 * (1 - bump(p.x * p.x, 0.25));
     }).rotateY(Math.PI).scale(0.24, 0.27, 0.3).rotateX(-0.35).translate(0, 0, 0.38),
@@ -2104,7 +2113,7 @@ function mantisParts() {
   for (let k = 0; k < 7; k++) { const at = V(0, -0.035, 0.06 + k * 0.045); tibiaParts.push(rod(at, at.clone().add(V(0, -0.045, -0.01)), 0.009, 0.0015, spine)); }
   return {
     abdomen, wing, eye, abdomenGeo, wingGeo, body: merge(body), head: merge(head), coxa, femur: merge(femurParts), tibia: merge(tibiaParts),
-    eyeGeo: new THREE.SphereGeometry(1, 28, 20).scale(0.1, 0.11, 0.1),
+    eyeGeo: shellGrid(28, 20).scale(0.1, 0.11, 0.1),
     legs: [{ z: 0.26, fwd: 1, y: 0.58 }, { z: 0.06, fwd: -1, y: 0.56 }].map((L) => ({ ...L, geo: walkLeg(L.fwd, L.y) })),
   };
 }
@@ -3014,12 +3023,12 @@ function waspParts() {
     gasterGeo: gasterGeo.translate(0, 0, 0.02),
     sting: merge([rod(V(0, 0, -LEN + 0.04), V(0, -0.03, -LEN - 0.1), 0.024, 0.003, '#3a2210')]),
     // the thorax: the scutum domed high, narrowing to the neck, the scutellum's bump behind (sculpted: the paint stays)
-    thoraxGeo: sculpt(new THREE.SphereGeometry(1, 40, 28), (p) => {
+    thoraxGeo: sculpt(shellGrid(40, 28), (p) => {
       const neck = THREE.MathUtils.smoothstep(p.z, 0.5, 1);
       p.x *= 1 - 0.2 * neck; p.y *= 1 - 0.15 * neck;
       if (p.y > 0) p.y *= 1 + 0.08 * bump((p.z - 0.1) ** 2, 0.4) + 0.06 * bump((p.z + 0.7) ** 2, 0.15); else p.y *= 0.85;
     }).scale(0.3, 0.3, 0.4).translate(0, 0.02, 0.42),
-    eyeGeo: new THREE.SphereGeometry(1, 24, 16).scale(0.1, 0.2, 0.13),
+    eyeGeo: shellGrid(24, 16).scale(0.1, 0.2, 0.13),
     foreGeo: wingGeo(1.55, 0.36), hindGeo: wingGeo(1.05, 0.28),
     body: merge(body),
     legs: [[0.55, 1, 0.9], [0.4, 0, 1], [0.27, -1, 1.1]].map(([z, fwd, sc]) => ({ z, geo: legGeo(fwd, sc) })),

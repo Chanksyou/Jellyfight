@@ -14,7 +14,7 @@ const baseName = (n) => n.replace(/(\.\d+|_\d+)+$/, '');
 
 // how the marks sit: plants move above the pot only, glasses all over, and no batch is split by them
 function marks() {
-  const { statics } = G(), out = { plants: [], glasses: marked('rattle').length, still: [], mixed: [] };
+  const { statics } = G(), out = { plants: [], glasses: marked('rattle').map(p => baseName(p.name)), still: [], mixed: [] };
   for (const p of marked('sway')) {
     let top = 0, pot = 0;
     p.traverse((o) => {
@@ -40,12 +40,23 @@ function marks() {
   return out;
 }
 
+story('ambient/sink-cupboard-is-empty', {
+  about: 'The open shelves are empty. The cabinet back and shelf, counter, water filter and Elite Mug remain.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const room = G().APT.root;
+    const missing = ['Kitchen', 'Gray_mug_1', 'Gray_mug_4', 'Water_filter_pitcher', 'Mug'].filter(n => !room.getObjectByName(n));
+    const left = ['Gray_mug_2', 'Gray_mug_3', 'Glass_mug', 'White_mug', 'Shot_glasses', 'Antler_mask'].filter(n => room.getObjectByName(n));
+    return ok(!missing.length && !left.length, { missing, left });
+  },
+});
+
 story('ambient/plants-and-glasses-are-marked', {
   about: 'Every act-1 plant sways above its pot and the glassware can shiver; the marks never split a furniture batch, so no draw is added.',
   setup() { fresh({ elites: false }); },
   play() {
     const m = marks(), missing = ACT1_PLANTS.filter((n) => !m.plants.includes(n));
-    return ok(!missing.length && m.glasses >= 5 && !m.still.length && !m.mixed.length, { ...m, plants: m.plants.length, missing });
+    return ok(!missing.length && m.glasses.includes('Water_filter_pitcher') && m.glasses.includes('Crystal_pitcher') && !m.still.length && !m.mixed.length, { ...m, plants: m.plants.length, missing });
   },
 });
 
@@ -55,7 +66,7 @@ story('ambient/act4-sways-like-act1', {
   setup() { fresh({ elites: false }); },
   play() {
     const m = marks(), missing = ACT1_PLANTS.filter((n) => !m.plants.includes(n));
-    return ok(!missing.length && m.glasses >= 5 && !m.still.length && !m.mixed.length, { ...m, plants: m.plants.length, missing });
+    return ok(!missing.length && m.glasses.includes('Water_filter_pitcher') && m.glasses.includes('Crystal_pitcher') && !m.still.length && !m.mixed.length, { ...m, plants: m.plants.length, missing });
   },
 });
 
@@ -317,7 +328,7 @@ function moving(run) {   // the room unheld for a story (Reduce effects off), pu
 }
 
 story('ambient/hanging-things-swing-and-settle', {
-  about: "Act 1's hanging ornaments (the wind chime, the crystal suncatcher's two crystals, the jellyfish and UFO ornaments, the hot-air balloon, the disco-ball mobile) swing a few degrees from where they hang on their own, up to about 12 in a gust, and settle back; the wind chime's gust is a 'stir' (its notes). Under Reduce effects they hold their rest pose.",
+  about: "Act 1's hanging ornaments (the wind chime, the jellyfish and UFO ornaments, the hot-air balloon) swing a few degrees from where they hang on their own, up to about 12 in a gust, and settle back; the wind chime's gust is a 'stir' (its notes). Under Reduce effects they hold their rest pose.",
   readback: true,
   setup() { fresh({ elites: false }); },
   play() {
@@ -463,7 +474,7 @@ story('ambient/joints-stay-inside-their-limits', {
         const edge = j.kind === 'hinge' ? Math.max(...off.map((o) => o.length())) : 0;
         if (out || edge > 0.0101) bad.push(`${j.piece.name}: ${out} out, edge ${(edge * 100).toFixed(2)} cm`);
       }
-      return ok(!bad.length && seen.hang >= 7 && seen.hinge === 5 && seen.rock >= 4, { bad, seen });
+      return ok(!bad.length && seen.hang === HANG.length && seen.hinge === 5 && seen.rock >= 4, { bad, seen });
     });
   },
 });

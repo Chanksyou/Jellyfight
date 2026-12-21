@@ -37,6 +37,7 @@ export class EncoreWall {
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }), COLS * 2);
     this.mesh.name = 'Encore wall of sound'; this.mesh.frustumCulled = false; this.mesh.userData.noCollide = true; this.mesh.renderOrder = 5;
     for (let i = 0; i < COLS * 2; i++) { this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0)); this.mesh.setColorAt(i, _c.set(0)); }
+    this.mesh.visible = false;
     arena.root.add(this.mesh);
     // the Warning: a floor strip from the back of the stage to the back of the floor and the slab over it,
     // and the white strips it spares
@@ -153,6 +154,6 @@ export class EncoreWall {
     this.mesh.instanceMatrix.needsUpdate = true;
   }
   // show the Warnings for the shader build at load (main.js warmUp)
-  warm(on) { this.band.visible = this.slab.visible = this.safe[0].visible = on && !this.w; }
+  warm(on) { this.mesh.visible = this.band.visible = this.slab.visible = this.safe[0].visible = on && !this.w; }
   dispose() { this.mesh.removeFromParent(); for (const o of [this.band, this.slab, ...this.safe]) o.removeFromParent(); for (const o of this.owned) o.dispose(); this.mesh.dispose(); }
 }

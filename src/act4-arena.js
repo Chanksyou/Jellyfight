@@ -37,6 +37,11 @@ export function buildAct4(scene){
   const transform=new THREE.Matrix4(),black=new THREE.Color(0),tint=new THREE.Color();
   for(let row=0;row<n;row++)for(let col=0;col<n;col++){
     const i=row*n+col,x=(col+.5)*s-half,z=(row+.5)*s-half;
+    // Bake contact darkening at the riser and rails into the tile base.
+    // The animated overlay retains the full warning brightness.
+    const stage=Math.hypot(Math.max(0,Math.abs(x)-.315),Math.max(0,Math.abs(z+.43)-.21));
+    const rail=half-Math.max(Math.abs(x),Math.abs(z));
+    floor.setColorAt(i,tint.setScalar(1-.34*Math.exp(-Math.min(stage,rail)*14)));
     transform.makeTranslation(x,-.003,z);floor.setMatrixAt(i,transform);
     transform.makeTranslation(x,.0005,z);tiles.setMatrixAt(i,transform);tiles.setColorAt(i,black);
   }
@@ -52,7 +57,7 @@ export function buildAct4(scene){
     solid('End arena boundary',0,.0125,side*(half+.025),span+.1,.035,.04);
   }
   // Invisible collision extends above jump height; the low rails keep the concert sightline open.
-  const fenceMat=mat(new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
+  const fenceMat=mat(new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,visible:false}));
   for(const side of [-1,1])for(const axis of ['x','z']){
     const m=new THREE.Mesh(box,fenceMat);m.name='Jump-safe arena boundary';m.userData.noCollide=true;
     m.position.set(axis==='x'?side*(half+.025):0,.7,axis==='z'?side*(half+.025):0);

@@ -470,7 +470,7 @@ export class Clog {
     scene.add(this.stream);
     // toxic bubbles: one instanced draw; each swells on the displaced surface, then pops with a ripple
     this.bubbleN = 36;
-    this.bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), acidBubbleMaterial(), this.bubbleN);
+    this.bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), acidBubbleMaterial(), this.bubbleN);
     this.bubbles.name = 'Acid bubbles'; this.bubbles.userData.noCollide = true; this.bubbles.frustumCulled = false; this.bubbles.renderOrder = 3;
     this.bubbles.visible = false;
     this.bubbleList = Array.from({ length: this.bubbleN }, () => ({ x: this.mid.x, z: this.mid.z, t: 1, life: 1, size: 0 }));
