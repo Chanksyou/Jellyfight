@@ -282,6 +282,7 @@
 "act3/vent-ride-to-bed-passes-through-nothing":0.1,
 "act3/vent-ride-to-dresser-passes-through-nothing":0.1,
 "act3/vent-ride-to-vanity-desk-passes-through-nothing":7.7,
+"act3/vent-rides-draw-nothing-new":112,
 "act3/vent-to-bassinet":0.2,
 "act3/vent-to-bed":0.2,
 "act3/vent-to-dresser":0.2,
