@@ -149,6 +149,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { seededRandom } from './story-random.mjs';
 import { angryEyes, standOut } from './enemies.js';
 import { LOOK } from './look.js';
 import { followLite } from './lite-materials.js';
@@ -223,6 +224,36 @@ const CTRL_STATIC = {
   cap: new THREE.LatheGeometry([[0, 0.005], [0.005, 0.0055], [0.0072, 0.0072], [0.0062, 0.0078], [0.003, 0.0068], [0, 0.0065]].map(([r, y]) => new THREE.Vector2(r, y)), 18),
 };
 
+// Extra geometry UUIDs must not shift the game's seeded attack and spawn rolls.
+const modelRandom = seededRandom(6139);
+function batchElite(m) {
+  const roll = Math.random;
+  Math.random = modelRandom;
+  try {
+    const eyes = m.face || m.eyes;
+    if (eyes?.userData.angryEyes) {
+      // Keep the blink pivot. Left and right whites, irises, pupils and brows share materials.
+      const [left, right] = eyes.children;
+      for (const part of [...left.children]) joinParts(eyes, [part, right.children[0]]);
+      eyes.remove(left, right);
+    }
+    if (m.batch) { m.batch(); delete m.batch; }
+  } finally { Math.random = roll; }
+}
+
+// Bake rigid pieces into their common parent's frame. Keep indexed geometry where possible.
+function joinParts(root, parts) {
+  const indexed = parts.every(o => o.geometry.index);
+  const geometries = parts.map(o => {
+    const geo = !indexed && o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (let p = o; p !== root; p = p.parent) { p.updateMatrix(); geo.applyMatrix4(p.matrix); }
+    return geo;
+  });
+  const merged = add(root, mergeGeometries(geometries), parts[0].material);
+  for (const o of parts) o.removeFromParent();
+  return merged;
+}
+
 function controllerModel() {
   const g = new THREE.Group();
   const shell = std(0x2a2a32, { roughness: 0.32, metalness: 0.12 }), dark = std(0x151518, { roughness: 0.5 }), grip = std(0x1b1b21, { roughness: 0.92 }), capMat = std(0x2e2e38, { roughness: 0.65 });
@@ -264,7 +295,20 @@ function controllerModel() {
   face.position.set(0, 0.03, -0.02);
   face.rotation.x = -0.9;
   g.add(face);
-  return { group: g, muzzle: new THREE.Vector3(0, 0.03, 0.03), r: 0.05, buttons, barMat, triggers, dpad, sticks, face };
+  const batch = () => {
+    for (const mat of [shell, grip, dark]) {
+      const fixed = g.children.filter(o => o.material === mat && !triggers.includes(o) && !dpad.includes(o) && !sticks.some(stick => stick.stem === o));
+      joinParts(g, fixed);
+    }
+    // Both arms pivot at the centre of the cross, not at the controller origin.
+    const pivot = new THREE.Group();
+    pivot.position.copy(dpad[0].position);
+    g.add(pivot);
+    for (const arm of dpad) { arm.position.setScalar(0); pivot.add(arm); }
+    joinParts(pivot, dpad);
+    dpad.splice(0, dpad.length, pivot);
+  };
+  return { group: g, batch, muzzle: new THREE.Vector3(0, 0.03, 0.03), r: 0.05, buttons, barMat, triggers, dpad, sticks, face };
 }
 
 // ------------------------------------------------------------------ the Mug
@@ -383,7 +427,31 @@ function mugModel() {
     relief(paint(new THREE.BoxGeometry(0.0015, 0.0075, 0.0006), 0x9a7648), 0.98, 0.0745, 0.0002),
     relief(blob(0.0042, 0.002, 0.0006, 0x9a7648), -2.55, 0.0805, 0.0002),
   ];
-  add(g, mergeGeometries(parts), std(0xffffff, { vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }));
+  // A second index range reuses the same vertices, normals and colours. At a distance
+  // take every other row and column on the little relief spheres, retaining every motif.
+  const body = mergeGeometries(parts), nearCount = body.index.count;
+  const far = [];
+  let offset = 0;
+  for (const part of parts) {
+    if (part.type === 'SphereGeometry') {
+      const { widthSegments: w, heightSegments: h } = part.parameters;
+      for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+        const a = offset + y * (w + 1) + x, b = a + Math.min(2, w - x);
+        const next = Math.min(2, h - y) * (w + 1);
+        if (y) far.push(b, a, b + next);
+        if (y + 2 < h) far.push(a, a + next, b + next);
+      }
+    } else for (const i of part.index.array) far.push(offset + i);
+    offset += part.attributes.position.count;
+  }
+  body.setIndex([...body.index.array, ...far]);
+  const nearSq = LOOK.num('mug-detail-near', 1.2) ** 2, farSq = LOOK.num('mug-detail-far', 1.4) ** 2;
+  const detail = distanceSq => {
+    const distant = distanceSq > (body.drawRange.start ? nearSq : farSq);
+    body.setDrawRange(distant ? nearCount : 0, distant ? far.length : nearCount);
+  };
+  detail(0);
+  add(g, body, std(0xffffff, { vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }));
   // unsharing each part made three build a new geometry, four Math.random rolls for its uuid: rolled still,
   // so a seeded run plays on as recorded (bug-attack-hits.json)
   for (let i = 0; i < unshared * 4; i++) Math.random();
@@ -400,7 +468,7 @@ function mugModel() {
   face.scale.setScalar(0.03);
   face.position.set(0, 0.052, 0.0352);
   g.add(face);
-  return { group: g, muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.045, coffee, spoon, face };
+  return { group: g, muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.045, coffee, spoon, face, detail, reset: () => detail(0) };
 }
 
 function kettleGaugeTex() {
@@ -465,7 +533,13 @@ function kettleModel() {
   face.scale.setScalar(0.04);
   face.position.set(0, 0.05, 0.068);
   g.add(face);
-  return { group: g, muzzle: new THREE.Vector3(0, 0.1, 0.1), r: 0.065, lid, led, face };
+  const batch = () => {
+    // The gauge is textured and lives under the bezel. Preserve its transform before merging the bezel.
+    g.attach(bezel.children[0]);
+    for (const mat of [steel, black]) joinParts(g, g.children.filter(o => o.material === mat));
+    joinParts(lid, lid.children.filter(o => o.material === steel));
+  };
+  return { group: g, batch, muzzle: new THREE.Vector3(0, 0.1, 0.1), r: 0.065, lid, led, face };
 }
 
 // the soap dispenser's label: a pastel citrus print with its name across it
@@ -530,7 +604,7 @@ function soapModel() {
   face.scale.setScalar(0.034);
   face.position.set(0, H * 0.78, W / 2 + 0.002);
   g.add(face);
-  return { group: g, muzzle: new THREE.Vector3(0, H + 0.045, 0.048), r: 0.05, head, headY: H + 0.034, stem, liquid, liquidH, bubs };
+  return { group: g, face, muzzle: new THREE.Vector3(0, H + 0.045, 0.048), r: 0.05, head, headY: H + 0.034, stem, liquid, liquidH, bubs };
 }
 
 // the clock elite: the model, its hit point (the mask), its health bar over the top
@@ -682,6 +756,7 @@ class Elite {
   // what it is drawn with (kept: Elites.bodies), and reset() to put every part back as built
   body(K) {
     const m = K.build();
+    batchElite(m);
     m.r *= this.size;
     m.muzzle.multiplyScalar(this.size);
     const holder = new THREE.Group();
@@ -691,13 +766,23 @@ class Elite {
     // green -> yellow -> red as it loses health (the HUD shows it too while it fights you)
     const bar = new THREE.Group();
     const W = 0.11, H = 0.014;
-    const edge = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.006, H + 0.006), new THREE.MeshBasicMaterial({ color: 0xfff2d0, depthTest: false, toneMapped: false }));
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.002, H + 0.002), new THREE.MeshBasicMaterial({ color: 0x14121a, depthTest: false }));
-    const fill = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(W / 2, 0, 0), new THREE.MeshBasicMaterial({ color: 0x5ae05a, depthTest: false, toneMapped: false }));
-    back.position.z = 0.0003;
-    fill.position.set(-W / 2, 0, 0.0006);
-    edge.renderOrder = 10; back.renderOrder = 11; fill.renderOrder = 12;
-    bar.add(edge, back, fill);
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.006, H + 0.006), new THREE.MeshBasicMaterial({ color: 0x5ae05a, depthTest: false, toneMapped: false }));
+    // Keep the old outline and inset in local metres. One plane, no geometry uploads on damage.
+    const health = { value: 1 };
+    fill.material.defines = { USE_UV: '' };
+    fill.material.onBeforeCompile = shader => {
+      shader.uniforms.eliteHealth = health;
+      shader.fragmentShader = 'uniform float eliteHealth;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+        vec2 p = (vUv - 0.5) * vec2(0.116, 0.020);
+        if (abs(p.x) > 0.056 || abs(p.y) > 0.008) diffuseColor.rgb = vec3(1.0, 0.887923, 0.630757);
+        else if (abs(p.y) > 0.007 || p.x < -0.055 || p.x > 0.110 * eliteHealth - 0.055)
+          diffuseColor.rgb = vec3(0.006995, 0.006049, 0.010330);
+      `);
+    };
+    fill.userData.health = health;
+    fill.renderOrder = 12;
+    bar.add(fill);
+    for (let i = 0; i < 24; i++) Math.random();   // UUID rolls of the two retired planes, materials and meshes
     bar.position.y = m.barY ?? m.r * 2.2 + 0.03;
     holder.add(bar);
     // as built: every part's place, size and show, every material's colours and fade (what fights change)
@@ -710,6 +795,7 @@ class Elite {
     const reset = () => {
       for (const [o, p, q, s, v, n] of parts) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); o.visible = v; if (n !== null) o.count = n; }
       for (const [x, c, e, i, a, v] of looks) { c && x.color.copy(c); e && x.emissive.copy(e); if (i !== undefined) x.emissiveIntensity = i; x.opacity = a; x.visible = v; }
+      health.value = 1;
       m.reset?.();   // what a model keeps besides (the Coffer's bellows)
     };
     return { model: m, holder, bar, fill, reset };
@@ -915,6 +1001,7 @@ export class Elites {
     const spread = WAVE.spread;
     this.waveArcs = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.03, 5, 28, spread).rotateZ(-spread / 2).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), WAVE.pool * WAVE.arcs);
+    this.waveArcs.count = 0;
     this.waveArcs.name = 'Headphones sound waves'; this.waveArcs.frustumCulled = false; this.waveArcs.userData.noCollide = true; this.waveArcs.renderOrder = 4;
     for (let i = 0; i < WAVE.pool * WAVE.arcs; i++) { this.waveArcs.setMatrixAt(i, this._m4.makeScale(0, 0, 0)); this.waveArcs.setColorAt(i, this.waveColor); }
     scene.add(this.waveArcs);
@@ -1008,6 +1095,7 @@ export class Elites {
     this.traps = []; this.washT = 0;
     this.waves = [];
     for (let i = 0; i < WAVE.pool * WAVE.arcs; i++) this.waveArcs.setMatrixAt(i, this._m4.makeScale(0, 0, 0));
+    this.waveArcs.count = 0;
     this.waveArcs.instanceMatrix.needsUpdate = true;
   }
 
@@ -1451,12 +1539,12 @@ export class Elites {
         e.flinchV += (-220 * e.flinch - 16 * e.flinchV) * sdt; e.flinch = THREE.MathUtils.clamp(e.flinch + e.flinchV * sdt, -0.35, 0.35);
         e.tiltV += (-200 * e.tilt - 15 * e.tiltV) * sdt; e.tilt = THREE.MathUtils.clamp(e.tilt + e.tiltV * sdt, -0.35, 0.35);
       }
+      e.model.detail?.(e.holder.position.distanceToSquared(this.camera.position));
       const g = e.model.group;
       const sy = e.springY;
       g.scale.set(e.size * (1 + e.hitPop * 0.08) * (1 - sy * 0.5), e.size * (1 + e.hitPop * 0.08) * (1 + sy), e.size * (1 + e.hitPop * 0.08) * (1 - sy * 0.5));
-      e.bar.quaternion.copy(camQ);
       const k = Math.max(0, e.hp / e.maxHp);
-      e.fill.scale.x = Math.max(0.001, k);
+      e.fill.userData.health.value = Math.max(0.001, k);
       e.fill.material.color.setHSL(0.33 * k, 0.85, 0.55);          // green -> yellow -> red
       const to = pc.clone().sub(e.base);
       // awake: you're within aggro of it, and on its ground if it has one (spec.wake: a box)
@@ -3190,6 +3278,9 @@ export class Elites {
       }
     }
 
+    // The bars inherit the holders' turns, including spins and snap turns during attacks.
+    for (const e of this.list) if (!e.dead) e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ);
+
     // the Bull's little bulls: popping up, charging along their lanes, and bursting (a squash, a puff
     // and an impact) on the jelly (once a pair: 'bull-mini'), on each other, at the lane's end or
     // off the table's edge. Each is a jelly-sized body: a ball round its middle, as wide as its lane
@@ -3388,6 +3479,7 @@ export class Elites {
       }
       if (w.f >= w.len) w.done = true;
     }
+    this.waveArcs.count = wi;
     if (this.waves.length || this.waveArcs.userData.shown) {
       for (let i = wi; i < WAVE.pool * WAVE.arcs; i++) this.waveArcs.setMatrixAt(i, this._m4.makeScale(0, 0, 0));
       this.waveArcs.instanceMatrix.needsUpdate = true; this.waveArcs.instanceColor.needsUpdate = true;

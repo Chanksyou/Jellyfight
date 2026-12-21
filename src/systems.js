@@ -468,14 +468,14 @@ export class DebugSystem {
 
 // Draws the frame: first gathers the small moving things into instanced batches (batch.js)
 export class RenderSystem {
-  constructor({ gfx, statics }) { this.gfx = gfx; this.statics = statics; }
+  constructor({ gfx, statics, phone }) { this.gfx = gfx; this.statics = statics; this.phone = phone; }
   update() {
     const scene = batcher.scene, cam = this.gfx.camera;
     if (!scene) { cam?.updateMatrixWorld(); batcher.sync(false, cam); this.statics?.sync(); this.draw(); return; }
     updateShown(scene);                       // the frame's matrices, once: the batches read them and the renderer doesn't walk the scene again
     cam?.updateMatrixWorld();                 // camera has no parent, so updateShown doesn't visit it; needed for matrixWorldInverse
     scene.matrixWorldAutoUpdate = false;
-    try { batcher.sync(true, cam); this.statics?.sync(); this.draw(); } finally { scene.matrixWorldAutoUpdate = true; }
+    try { batcher.sync(true, cam, this.phone ? this.gfx.quality : 'high'); this.statics?.sync(); this.draw(); } finally { scene.matrixWorldAutoUpdate = true; }
   }
   // the render, with what only the batches draw out of its scene walk (batch.js, static-batch.js park)
   draw() {

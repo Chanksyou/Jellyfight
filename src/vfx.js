@@ -235,17 +235,30 @@ export class VolumeMaterial extends THREE.ShaderMaterial {
       vertexShader: /* glsl */`
         ${LOGV_PARS}
         varying vec3 vLocal, vWorld, vN;
+        varying vec2 vWarning;
+        uniform float uProgress, uOpacity;
+        #ifdef USE_INSTANCING
+          attribute float instanceOpacity, instanceExtra;
+        #endif
         void main() {
           vLocal = position;                                 // unit-geometry coords: how far up the volume
-          vec4 w = modelMatrix * vec4(position, 1.0);
+          mat4 world = modelMatrix;
+          #ifdef USE_INSTANCING
+            world *= instanceMatrix;
+            vWarning = vec2(instanceExtra, instanceOpacity);
+          #else
+            vWarning = vec2(uProgress, uOpacity);
+          #endif
+          vec4 w = world * vec4(position, 1.0);
           vWorld = w.xyz;                                    // the hex grid is in world space: cells keep their size at any scale
-          vN = normalize(mat3(modelMatrix) * normal);
+          vN = normalize(mat3(world) * normal);
           gl_Position = projectionMatrix * viewMatrix * w;
           #include <logdepthbuf_vertex>
         }`,
       fragmentShader: /* glsl */`
         ${LOGF_PARS}
-        uniform vec3 uColor; uniform float uProgress, uOpacity, uBottom, uHeight, uHex, uGlow;
+        uniform vec3 uColor; uniform float uBottom, uHeight, uHex, uGlow;
+        varying vec2 vWarning;
         varying vec3 vLocal, vWorld, vN;
         float hex(vec2 p) {                                  // distance to the nearest hex cell edge (0 on the line)
           p *= vec2(1.0, 1.1547);
@@ -259,8 +272,8 @@ export class VolumeMaterial extends THREE.ShaderMaterial {
           vec3 view = normalize(cameraPosition - vWorld);
           float rim = pow(1.0 - abs(dot(normalize(vN), view)), 2.0);
           float lines = 1.0 - smoothstep(0.0, 0.07, hex(vWorld.xz * uHex + vec2(vWorld.y * uHex, 0.0)));
-          float filled = step(h, uProgress), front = smoothstep(0.08, 0.0, abs(h - uProgress));
-          float a = clamp(lines * (0.18 + filled * 0.55) + front * 0.8 + rim * 0.25 + filled * 0.08, 0.0, 1.0) * uOpacity;
+          float filled = step(h, vWarning.x), front = smoothstep(0.08, 0.0, abs(h - vWarning.x));
+          float a = clamp(lines * (0.18 + filled * 0.55) + front * 0.8 + rim * 0.25 + filled * 0.08, 0.0, 1.0) * vWarning.y;
           vec3 col = uColor * (1.0 + a * 0.6);
           gl_FragColor = vec4(col * a * uGlow, a);           // premultiplied and boosted, like the floor Warning
         }`,

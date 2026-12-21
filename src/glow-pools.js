@@ -49,10 +49,14 @@ export class GlowPools {
       const floor = new THREE.Mesh(this.geo, new TeleMaterial(hostile('firefly'), 'circle'));
       floor.renderOrder = 3;
       M = { floor, vol: this.fx.volume(hostile('firefly'), 'dome', _v.set(0, 0, 0), 1) };
+      // All domes here use the same colour. Progress and fade travel per instance.
+      M.vol.batchMaterial = this.domeMaterial ||= M.vol.material;
+      Object.assign(this.domeMaterial.userData, { perInstance: true, extra: true, renderOrder: 4 });
       this.marks.push(M);
     }
     M.busy = true;
     this.scene.add(M.floor, M.vol);
+    batcher.track(M.vol);
     return M;
   }
   unmark(M) { M.busy = false; this.scene.remove(M.floor, M.vol); }
@@ -118,8 +122,9 @@ export class GlowPools {
     this.fx.impact(_p.copy(at).setY(at.y + 0.01), L.color, R * 0.3, 14);
     this.fx.ring(_p.copy(at).setY(at.y + 0.003), L.color, R, 0.35);          // the Blast's real reach
     for (let k = 0; k < 10; k++) {                                             // glow splashed up and falling back
-      const a = k * 0.63 + Math.random() * 0.4;
-      this.fx.glow.emit(_p.copy(at).setY(at.y + 0.005), L.color, 0.012, 0.003, 0.5 + Math.random() * 0.3, 1, _v.set(Math.cos(a) * 0.25, 0.3 + Math.random() * 0.2, Math.sin(a) * 0.25), 1.6);
+      const a = k * 0.63 + Math.random() * 0.4, life = 0.5 + Math.random() * 0.3, vy = 0.3 + Math.random() * 0.2;
+      if (this.pools.length >= 6 && k % 2) continue;   // thin only the extra spray, keeping the random sequence
+      this.fx.glow.emit(_p.copy(at).setY(at.y + 0.005), L.color, 0.012, 0.003, life, 1, _v.set(Math.cos(a) * 0.25, vy, Math.sin(a) * 0.25), 1.6);
     }
     sfx.glowLand(hurt);
     juice.feel(hurt ? 'impact' : 'hit');

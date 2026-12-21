@@ -8,6 +8,30 @@ const throwAt = (to, from = to.clone().setY(to.y + 0.15)) => pools().throw(from,
 const drained = (log) => log.filter((d) => d.source === 'firefly' && d.drain).reduce((s, d) => s + d.amount, 0);
 const settle = () => { const { run } = G(); stub(run, 'song', null); run.beat = 1.3; };
 
+night4('firefly-domes-keep-their-own-timing', {
+  about: 'Two simultaneous Firefly Warnings share one draw but retain independent opacity and progress.',
+  setup() { fresh({ elites: false }); settle(); },
+  play() {
+    throwAt(near(0.08, 0)); step(18); throwAt(near(-0.08, 0)); step(5);
+    const [a, b] = pools().lobs.map(l => l.mark.vol);
+    G().GAME.render();
+    const group = G().batcher.all.find(g => g.src === a.batchMaterial);
+    const same = group?.n === 2 && group.list.includes(a) && group.list.includes(b);
+    const own = same && group.list.every((o, i) => {
+      const attrs = group.mesh.geometry.attributes;
+      return Math.abs(attrs.instanceExtra.getX(i) - o.material.progress) < 1e-5
+        && Math.abs(attrs.instanceOpacity.getX(i) - o.material.opacity) < 1e-5;
+    });
+    const ahead = a.material.progress > b.material.progress, count = group?.n;
+    // End the two lobs and draw the empty frame too. Simulation-only steps in
+    // later stories do not update the renderer's last submitted instances.
+    pools().clear();
+    G().GAME.render();
+    const gone = !a.parent && !b.parent && group?.mesh.count === 0 && !group.mesh.visible;
+    return ok(same && own && ahead && gone, { same, own, count, ahead, gone });
+  },
+});
+
 night4('firefly-flies', {
   about: 'A firefly flies low: it drifts 8 to 28 cm above you about 22 cm from you, bobbing up and down, and now and then hangs still in the air.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); settle(); spawn('firefly', near(0.25, 0, 0.4)).lobCd = 1e9; },

@@ -22,11 +22,11 @@ const shape = (g) => Object.keys(g.attributes).sort().map((k) => { const a = g.a
 const flatColorEligible = (m) => !!(
   m.isMeshStandardMaterial
   && !m.map && !m.emissiveMap && !m.normalMap && !m.bumpMap && !m.roughnessMap && !m.metalnessMap && !m.alphaMap
-  && !m.transparent && !(m.transmission > 0) && !(m.emissiveIntensity > 0)
+  && !m.transparent && !m.isMeshPhysicalMaterial && !(m.transmission > 0) && !m.aoMap && !m.lightMap && !m.displacementMap
   && !m.vertexColors && !m.userData.animatedMaterial
   && !(m.emissive && (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0))
 );
-const bucketKey = (m, g) => `flat|${Math.round(m.roughness * 10)}|${Math.round(m.metalness * 10)}|${m.side}|${m.flatShading}|${m.userData.detail || ''}|${m.envMapIntensity ?? 1}|${m.onBeforeCompile?.toString().length || 0}|${shape(g)}`;
+const bucketKey = (m, g) => `flat|${m.roughness}|${m.metalness}|${m.side}|${m.flatShading}|${m.userData.detail || ''}|${m.envMapIntensity ?? 1}|${m.onBeforeCompile?.toString().length || 0}|${shape(g)}`;
 const PARKED = (1 << HIDDEN) >>> 0;   // (as three keeps a mask: unsigned)
 const parkable = (o) => o.isMesh && o.layers.mask === PARKED && !o.children.length;   // a leaf no camera draws (a piece its batch draws, a soft-shadow card)
 const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -48,13 +48,16 @@ export function freeze(root) {
 }
 
 export class StaticBatches {
-  constructor(scene, camera) {
+  constructor(scene, camera, fabricBase = null) {
+    this.fabricBase = fabricBase;
     this.scene = scene;
     this.camera = camera;
     this.batches = [];   // { batch, pieces: [{ mesh, id, material, matrix, inBatch, inView }] }
     this.move = LOOK.num('batch-cull-move', 0.05);
     this.turn = LOOK.num('batch-cull-turn', 4) * Math.PI / 180;
     this.at = { pos: new THREE.Vector3(Infinity, 0, 0), quat: new THREE.Quaternion(), proj: new THREE.Matrix4() };   // the camera at the last cull
+    this.leaves = [];
+    this.fabric = [];
     this.culls = 0;   // (stories)
     this._keep = null;
     this.kept = [];   // [batch entry, piece, ...]: pieces out of the camera's view within keep, drawn only for the mirror's picture (reveal)
@@ -86,8 +89,21 @@ export class StaticBatches {
   }
 
   // just before the render: the parked leaves out of the walk (systems.js RenderSystem; unpark() right after, in a finally)
-  park() { this.walk.forEach(this.parkUnder); }
+  park() {
+    this.walk.forEach(this.parkUnder);
+    // Only the draw sees the compact buffers. Collision, the editor and raycasts see the originals.
+    for (const p of this.leaves) {
+      p.mesh.instanceMatrix = p.draw;
+      p.mesh.count = p.n;
+    }
+    for (const p of this.fabric) if (p.far) p.mesh.geometry = p.base;
+  }
   unpark() {
+    for (const p of this.leaves) {
+      p.mesh.instanceMatrix = p.matrix;
+      p.mesh.count = p.count;
+    }
+    for (const p of this.fabric) if (p.far) p.mesh.geometry = p.full;
     const p = this.parked;
     for (let i = 0; i < p.length; i += 2) p[i].children = p[i + 1];
     p.length = 0;
@@ -100,6 +116,13 @@ export class StaticBatches {
     root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (parkable(o)) this.watch(o.parent);
+      if (o.isInstancedMesh && !o.instanceColor && /^Shell_(119|120)$/.test(o.name) && o.count > 100) this.addLeaves(o);
+      const base = this.fabricBase?.get(o);
+      if (base && o.geometry.attributes.ambient?.getX(0) >= 2 && o.geometry.attributes.position.count > 6000 && (!o.isInstancedMesh || o.count === 1) && !o.geometry.attributes.skinIndex) {
+        // The original surface already has the UVs and normals. The added vertices only serve close-up dents.
+        if (!base.attributes.ambient) base.setAttribute('ambient', new THREE.BufferAttribute(new Float32Array(base.attributes.position.count * 2), 2));
+        this.fabric.push({ mesh: o, full: o.geometry, base, far: false, box: new THREE.Box3() });
+      }
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || Array.isArray(o.material) || o.layers.mask !== 1) return;
       const m = o.material;
       if ((m.transparent && !m.isMeshBasicMaterial) || m.transmission > 0 || o.morphTargetInfluences || o.userData.noBatch) return;   // the see-through soft-shadow cards are fine: the batch sorts them
@@ -189,6 +212,24 @@ export class StaticBatches {
     this.cull(changed);
   }
 
+  // The export groups leaves by colour across multiple rooms. Keep the two draws,
+  // but only pack the nearby clusters whose padded bounds either camera can reach.
+  addLeaves(mesh) {
+    const cells = new Map(), matrix = mesh.instanceMatrix;
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, _m);
+      if (!_m.getMaxScaleOnAxis()) continue;   // replaced by the detailed planter
+      _s.copy(mesh.geometry.boundingSphere).applyMatrix4(_m.premultiply(mesh.matrixWorld));
+      const c = _s.center, key = [Math.floor(c.x), Math.floor(c.y), Math.floor(c.z)].join();
+      if (!cells.has(key)) cells.set(key, { sphere: new THREE.Sphere(), ids: [], visible: null });
+      const cell = cells.get(key);
+      cell.sphere.union(_s);
+      cell.ids.push(i);
+    }
+    this.leaves.push({ mesh, matrix, count: mesh.count, draw: matrix.clone(), n: mesh.count, cells: [...cells.values()] });
+  }
+
   // Which pieces are in view, worked out only when the camera has moved more than --batch-cull-move or
   // turned more than --batch-cull-turn since the last time (or its lens changed, or a piece moved or came
   // back): each piece is padded by both, so one the camera's view reaches before the next cull is already drawn.
@@ -206,6 +247,25 @@ export class StaticBatches {
     this.culls++;
     _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     const sway = 2 * Math.sin(this.turn / 2);   // how far a turn of that much can move a view plane, per meter from the camera
+    for (const p of this.fabric) {
+      const mat = p.mesh.isInstancedMesh ? (p.mesh.getMatrixAt(0, _m), _m.premultiply(p.mesh.matrixWorld)) : p.mesh.matrixWorld;
+      p.box.copy(p.full.boundingBox).applyMatrix4(mat);
+      p.far = p.mesh.layers.mask !== PARKED && p.box.distanceToPoint(_v) > (p.far ? 1.65 : 1.9);
+    }
+    for (const p of this.leaves) {
+      let dirty = false;
+      for (const cell of p.cells) {
+        _s.copy(cell.sphere);
+        _s.radius += this.move + sway * (_s.center.distanceTo(_v) + this.move);
+        const visible = _f.intersectsSphere(_s) || !!this._keep?.intersectsSphere(_s);
+        if (cell.visible !== visible) { cell.visible = visible; dirty = true; }
+      }
+      if (dirty) {
+        p.n = 0;
+        for (const cell of p.cells) if (cell.visible) for (const id of cell.ids) p.draw.copyAt(p.n++, p.matrix, id);
+        p.draw.needsUpdate = true;
+      }
+    }
     this.kept.length = 0;
     for (const entry of this.batches) {   // (the batches sit at the origin: their pieces' matrices are world matrices)
       const { batch, pieces } = entry;

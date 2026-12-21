@@ -35,15 +35,14 @@ import { MeshBVH } from 'three-mesh-bvh';
 export const SWAY = ['Aloe', 'Monstera', 'Pilea', 'Pothos', 'Pothos_planter', 'Banana_vase', 'Rubber_plant', 'Snake_plant', 'Tall_snake_plant',
   'aloe', 'monstera', 'pothos', 'rubberPlant', 'snakePlant', 'spiderPlant', 'marbleSnake', 'stripedSnake'];
 // glassware only: the Mug and the Kettle are Elites, so nothing shaped like them moves on its own
-export const RATTLE = ['Glass_cup', 'Juice_glass', 'Cut-crystal_glass', 'Short_tumbler', 'Shot_glasses', 'Tumblers', 'Mason_jar',
-  'Glass_mug', 'Crystal_pitcher', 'Carafe', 'Water_filter_pitcher', 'Glass_teapot'];
+export const RATTLE = ['Glass_cup', 'Crystal_pitcher', 'Water_filter_pitcher'];
 // cloth (curtains, shades, the bathroom towel, the dish cloth, the drawstring bag): hung from the top, moving more toward the hem (the roller shade's meshes are a tube, a rail and the sheet: only the sheet and rail swing)
 export const CLOTH = ['Shower_curtain', 'Sheer_curtain', 'Roller_shade', 'Gray_towel', 'Dish_cloth', 'Drawstring_bag'];
 // of the cloth, the loose sheer panels (their own folds, drift and lagging hem: --ambient-sheer-*)
 export const SHEER = ['Sheer_curtain'];
 // joints: ornaments that hang from their top, the door leaves (their nodes, apartment.js findDoors), light bottles that rock on their base
 // (none shaped like an Elite: not the Mug, the Kettle or the Soap dispenser; and nothing in the baby corner)
-export const HANG = ['Wind_chime', 'Crystal_suncatcher', 'Jellyfish_ornament', 'UFO_ornament', 'Hot-air_balloon', 'Disco-ball_mobile'];
+export const HANG = ['Wind_chime', 'Jellyfish_ornament', 'UFO_ornament', 'Hot-air_balloon'];
 export const HINGE = ['door-bath', 'door-bedroom', 'door-coat', 'door-front', 'door-laundry'];
 // soft mesh -> its geometry before subdivideSoft: the light bake charts that one (tools/bake-light-page.js), as the game maps
 // a piece's light (piece-light.js mapPieces) before ambient.mark subdivides it
@@ -57,7 +56,7 @@ export const ROCK = ['Paper_towels', 'Lint_roller', 'Spray_bottle', 'Small_bottl
 const base = (name) => name.replace(/(\.\d+|_\d+)+$/, '');
 // soft things that give where the jelly lands (act 4's Mushroom_pillow is hidden while its Elite lives)
 export const PILLOW = ['Blue_pillow', 'Mustard_pillow', 'Olive_pillow', 'Left_pillow', 'Right_pillow', 'Fluffy_white_pillow', 'Knit_bolster', 'Mushroom_pillow',
-  'Black_cat_plush', 'Brown_plush', 'Crowned_cow_plush', 'Dinosaur_plush', 'Dragon_head_plush', 'Plush_and_crochet_friends'];
+  'Black_cat_plush', 'Crowned_cow_plush', 'Dinosaur_plush', 'Dragon_head_plush', 'Plush_and_crochet_friends'];
 export const SOFT = ['Corduroy_sofa', 'Lounge_chair', 'Bed', ...PILLOW];
 const LISTS = { sway: SWAY, rattle: RATTLE, cloth: CLOTH, hang: HANG, hinge: HINGE, rock: ROCK, soft: SOFT };
 export const kindOf = (name) => Object.keys(LISTS).find((k) => LISTS[k].includes(base(name))) || null;

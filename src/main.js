@@ -83,7 +83,7 @@ import { ticketStubs } from './encore-memory.js';
 import { FieldPerf, loadFacts, loadSplit, gpuName } from './field-perf.js';
 import { accelHint, softwareRenderer } from './gl-context.js';
 import { visit } from './visit.js';
-import { Ambient, AMBIENT } from './ambient.js';
+import { Ambient, AMBIENT, FIRM } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH } from './touch.js';
 import { MenuCursor } from './menu-cursor.js';
@@ -486,7 +486,7 @@ if (catHome) world.addCollider(dendi.collider, false);
 if (APT.bakedAO || APT.bakedLight || stage.sun) [APT.root, ...scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf)].forEach(shadeWithBakedAO);   // corners shadowed from the bake (baked-ao.js), the set dressing's stand-ins too: Low and Medium skip N8AO; the patch also lights a stage's sun and the shell's baked light (baked-light.js)
 const raining = !!stage.rain && !ARENA && EXPERIMENTS.ambient !== 0;   // rain on the windows (rain.js): act 1 only
 if (raining) addRain(APT.root);   // (after the bake's patch, which it wraps)
-const statics = new StaticBatches(scene, camera);   // the furniture drawn a material at a time (static-batch.js)
+const statics = new StaticBatches(scene, camera, IS_TOUCH ? FIRM : null);   // the furniture drawn a material at a time (static-batch.js)
 const ambient = new Ambient(() => juice.calm, Object.keys(stage.doors || {}).filter((id) => typeof stage.doors[id] === 'number').map((id) => 'door-' + id), (x, z) => plan.some(([, poly]) => inPoly(x, z, poly)));   // plants that sway, glasses that shiver, ornaments, doors and bottles (ambient.js): marked before the batches copy their vertices; ajar doors drift
 bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'key') return sfx.keyTap(); if (kind === 'hinge') sfx.doorRattle(k); ambience?.stir(name, pos, ambListener); });   // a door's rattle, the wind chime's notes
 if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
@@ -509,8 +509,9 @@ const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 // (not in the test browser, which always draws in software)
 const SOFT = !navigator.webdriver && softwareRenderer(gpuName(renderer.getContext()));
 const START_TIER = SOFT ? 'low' : IS_TOUCH ? 'medium' : 'high';
-if (Graphics.wantsAO(START_TIER, !!APT.bakedAO)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
-const gfx = new Graphics(renderer, scene, camera, START_TIER, !!APT.bakedAO, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
+const bakedContacts = !!APT.bakedAO || !!(ARENA && IS_TOUCH);
+if (Graphics.wantsAO(START_TIER, bakedContacts)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
+const gfx = new Graphics(renderer, scene, camera, START_TIER, bakedContacts, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
 fx.ground = (p) => world.groundBelow(p);   // remains that fall past a table's edge land on the floor below (death-remains.js)
 fx.hitBetween = (a, b) => world.hitBetween(a, b);   // and bounce off walls and furniture sides on the way
@@ -828,7 +829,7 @@ const systems = {
   shadow: new ShadowSystem({ state, scene, world, player, cfg: CONFIG.player, enemies, arena: !!ARENA }),
   hud: new HudSystem({ state, hud, player, tpc, run }),
   debug: new DebugSystem({ state, hud, player, run, enemies, xpDrops, gfx, extra: () => pacingReadout() }),
-  render: new RenderSystem({ gfx, statics }),
+  render: new RenderSystem({ gfx, statics, phone: IS_TOUCH }),
 };
 
 followGlow(systems.shadow.glow);   // the jelly's glow stays live on the baked shell (baked-light.js)
@@ -1276,7 +1277,7 @@ const GAME = {
     floorLight?.update();
     powered?.update(dt, { pixelRatio: renderer.getPixelRatio() });
     systems.shadow.update(dt);
-    air?.update(dt, renderer, camera);
+    air?.update(dt, renderer, camera, IS_TOUCH && gfx.quality === 'medium' && (enemies.alive >= 10 || enemies.glowPools?.pools.length >= 6));
     systems.hud.update(dt);
     systems.debug.update(dt);
   },

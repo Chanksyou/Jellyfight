@@ -50,7 +50,7 @@ export class PrismBalls {
     this.bolts = [];    // flying out: { m, v, y (the height it settles to), t, dmg, id, source }
     this.spare = [];    // bolts not in use (kept whole: a ring allocates nothing once the pool has grown)
     this.marks = [];    // pooled Warnings: { floor, vol, busy }
-    this.geo = new THREE.SphereGeometry(1, 8, 6);
+    this.geo = new THREE.SphereGeometry(1, 6, 4);   // millimetre-scale bolts, same radius and trajectories
     this.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
     this.mat.userData.perInstance = true;
     this.circle = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
@@ -74,10 +74,14 @@ export class PrismBalls {
       const floor = new THREE.Mesh(this.circle, new TeleMaterial(hostile('butterfly'), 'circle'));
       floor.renderOrder = 3;
       M = { floor, vol: this.fx.volume(hostile('butterfly'), 'dome', _v.set(0, 0, 0), 1) };
+      // All domes here use the same colour. Progress and fade travel per instance.
+      M.vol.batchMaterial = this.domeMaterial ||= M.vol.material;
+      Object.assign(this.domeMaterial.userData, { perInstance: true, extra: true, renderOrder: 4 });
       this.marks.push(M);
     }
     M.busy = true;
     this.scene.add(M.floor, M.vol);
+    batcher.track(M.vol);
     return M;
   }
   unmark(M) { M.busy = false; this.scene.remove(M.floor, M.vol); }

@@ -561,6 +561,8 @@
   --coffer-jewel-volume: 0.4;    /* and the half sphere over it */
   /* the Mug's and Kettle's kick as they attack (radians back, and squash) */
   --elite-recoil-squash: 0.12;
+  --mug-detail-near: 1.2;        /* metres from camera to restore full relief */
+  --mug-detail-far: 1.4;         /* simplify beyond this distance, leaving a band to avoid flicker */
   --mug-coffee: #3a2214;         /* coffee drops flying off a lob or the spill */
   --mug-coffee-light: #6a4a2a;
   --kettle-wet: #b8c8d8;         /* the harmless wet marks steam and boiling drops leave (fx.splat) */

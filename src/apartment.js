@@ -58,6 +58,14 @@ export async function loadApartment(scene, renderer, onProgress, parts = ['act1'
   return apt;
 }
 
+const HIGH_DECOR = [
+  'Frog_planter', 'Stone_cup', 'Tea_cake', 'Glass_box', 'Red_box', 'Celadon_tea_set',
+  'Mustard_mug', 'White_mug', 'Gray_mug_2', 'Gray_mug_3', 'Teapot', 'Mason_jar', 'Carafe',
+  'Tumblers', 'Glass_teapot', 'Short_tumbler', 'Matcha_whisk', 'Juice_glass', 'Cut-crystal_glass', 'Glass_mug', 'Shot_glasses',
+  // Heavy ornaments at ceiling level, including the top shelf of the bedroom.
+  'Antler_mask', 'Horned_skull', 'Brown_plush', 'Crystal_suncatcher', 'Disco-ball_mobile', 'Yellow_plush',
+];
+
 // Load the parts not loaded yet. Returns the objects they added to the Apartment node (for
 // collisions, the layout editor's edits and the minimap).
 async function loadParts(apt, scene, renderer, decoder, parts, onProgress) {
@@ -91,6 +99,9 @@ async function loadParts(apt, scene, renderer, decoder, parts, onProgress) {
     prepareMeshes(gltf.scene, meta, renderer);
     await dressSurfaces(gltf.scene);   // photo textures in place of drawn ones, and each material's fine grain (surfaces.js)
     const from = gltf.scene.getObjectByName('Apartment');
+    // The open cupboard over the sink. Gray_mug_1 and _4 are the back and shelf,
+    // exported together with the cup. Leave those and every counter fixture alone.
+    for (const name of HIGH_DECOR) from.getObjectByName(name)?.removeFromParent();
     if (!apt.root) {
       apt.root = gltf.scene;
       scene.add(apt.root);

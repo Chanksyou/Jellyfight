@@ -112,7 +112,7 @@ export class AirLight {
     this.scene.add(this.halos);
   }
 
-  update(dt, renderer, camera) {
+  update(dt, renderer, camera, crowded = false) {
     const size = renderer.getDrawingBufferSize(_size);
     this.haloUniforms.uScale.value = size.y * 0.5 * camera.projectionMatrix.elements[5];   // metres at 1 m into pixels
     const pos = this.halos.geometry.attributes.position, tint = this.halos.geometry.attributes.tint;
@@ -128,6 +128,11 @@ export class AirLight {
     if (tintDirty) tint.needsUpdate = true;
     if (this.motes) {
       this.motes.visible = !this.low();
+      // Thin the existing random cloud gradually so combat never causes a sudden pop.
+      const g = this.motes.geometry, full = g.attributes.position.count;
+      const target = crowded ? Math.ceil(full / 2) : full;
+      const n = Math.min(g.drawRange.count, full), delta = Math.ceil(dt * full);
+      g.setDrawRange(0, n + THREE.MathUtils.clamp(target - n, -delta, delta));
       if (!this.calm()) this.moteUniforms.uTime.value += dt;
     }
   }
