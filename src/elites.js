@@ -1579,8 +1579,6 @@ export class Elites {
         e.holder.rotation.y += stepYaw;
         turnRate = sdt > 1e-4 ? stepYaw / sdt : 0;
       }
-      // The bar is a child of the turning holder. Cancel its yaw before facing the camera.
-      e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ);
       const lowHp = k < 0.5 && act1 && awake && !quiet;
       const wakeArc = e.wakeHop > 0 ? Math.sin(e.wakeHop * Math.PI) * 0.018 : 0;
       const turnHop = e.kind === 'mug' && awake && !quiet ? Math.min(0.008, Math.abs(turnRate) * 0.002) : 0;
@@ -3277,6 +3275,9 @@ export class Elites {
         }
       }
     }
+
+    // The bars inherit the holders' turns, including spins and snap turns during attacks.
+    for (const e of this.list) if (!e.dead) e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ);
 
     // the Bull's little bulls: popping up, charging along their lanes, and bursting (a squash, a puff
     // and an impact) on the jelly (once a pair: 'bull-mini'), on each other, at the lane's end or
