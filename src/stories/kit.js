@@ -221,6 +221,66 @@ export function cameraTour(spots) {
   const newShaders = APT.renderer.info.programs.filter((p) => !before.has(p) && used.has(p)).length;
   return { views, moved, pulled, blocked, jumps, maxJump: +maxJump.toFixed(3), newShaders, seeThrough: [...seen] };
 }
+// Turn fast, flick about, jump, move and ride a vent at `spots`, watching how far in the camera moves each frame
+// (cameraTour leaves that out). `free`: steps past the glide's cap with no wall where the lens was; `late`: the most
+// a wall moved it at once on a steady turn (`lateFlick`: on a flick); `crossed`: frames with a wall between the jelly and the lens; `cuts`: a new place not framed at once.
+export const cameraGlide = (spots) => ({
+  about: 'Turning at up to 7 rad/s, flicking the view about, jumping and swimming beside walls, doors and furniture, the camera glides in ahead of what is about to be in the way: no more than --camera-clear-speed a frame, unless a wall is reached sooner than that, and never over 12 cm at once on a steady turn; a jump alone moves it no faster than a glide. The lens never crosses a wall, floor or ceiling, on a vent ride too, and a teleport beside a wall is framed on its first frame.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { tpc, world, player, input, traversal } = G(), c = tpc.cfg, cam = tpc.camera.position, none = { x: 0, y: 0, wheel: 0 };
+    const cap = c.clearSpeed / 60 + 0.01, dir = V(0, 0, 0), side = V(0, 0, 0), up = V(0, 0, 0), end = V(0, 0, 0), m = c.clearMargin;
+    const s = { frames: 0, glided: 0, free: 0, late: 0, lateFlick: 0, crossed: 0, cuts: 0, bump: 0, rode: 0 };
+    let last = null;
+    const wallAt = (far) => {   // a wall within the lens' margin at this distance
+      side.crossVectors(dir, V(0, 1, 0)).normalize(); up.crossVectors(side, dir);
+      for (let i = 0; i < 5; i++) {
+        end.copy(dir).multiplyScalar(far + m);
+        if (i) end.addScaledVector(side, i & 1 ? m : -m).addScaledVector(up, i & 2 ? m : -m);
+        const len = end.length();
+        if (world.cast(tpc.focus, end.multiplyScalar(1 / len), len, tpc.keep, true)) return true;
+      }
+      return false;
+    };
+    const look = (kind) => {
+      const dist = dir.subVectors(cam, tpc.focus).length(); dir.multiplyScalar(1 / dist);
+      s.frames++;
+      if (dist > c.clearMin + 1e-3 && world.cast(tpc.focus, dir, dist, tpc.keep, true)) s.crossed++;
+      if (last !== null) {
+        const came = last - dist;
+        if (came > 0.005) s.glided++;
+        if (came > cap) { if (!wallAt(last)) s.free++; else if (kind === 'turn') s.late = Math.max(s.late, came); else if (kind === 'flick') s.lateFlick = Math.max(s.lateFlick, came); }
+        if (kind === 'jump') s.bump = Math.max(s.bump, Math.abs(came));
+      }
+      last = dist;
+    };
+    const turn = (by, kind) => { tpc.yaw += by; tpc.update(1 / 60, none, player.position); look(kind); };
+    for (const p of spots()) {
+      for (const yaw of [0, 1.6, 3.1, 4.7]) {
+        last = null; tp(...p, yaw);
+        tpc.update(1 / 60, none, player.position); look('cut');
+        for (let i = 0; i < 6; i++) { tpc.update(1 / 60, none, player.position); if (last - dir.subVectors(cam, tpc.focus).length() > cap) s.cuts++; look('cut'); }
+        for (let i = 0; i < 20; i++) step(1);
+        last = null; input.jumpQueued = true;
+        for (let i = 0; i < 70; i++) { step(1); look('jump'); }
+      }
+      for (const w of [3, 7, -4, -7]) for (let i = 0; i < 400 / Math.abs(w); i++) turn(w / 60, 'turn');
+      for (let k = 0; k < 8; k++) for (let i = 0; i < 26; i++) turn(i < 12 ? (k % 3 ? 0.15 : -0.17) : 0, 'flick');
+      for (const [i, key] of ['KeyW', 'KeyA', 'KeyS', 'KeyD'].entries()) {
+        input.keys = new Set([key]); input.jumpQueued = true;
+        for (let j = 0; j < 45; j++) { tpc.yaw += 0.06 * (i & 1 ? 1 : -1); step(1); look('move'); }
+      }
+      input.keys = new Set();
+    }
+    const v = traversal.vents[0];
+    if (v) {
+      last = null; tp(v.x + 0.14, v.y + 0.01, v.z); step(20); player.position.set(v.x, v.y + 0.005, v.z);
+      for (let i = 0; i < 200; i++) { step(1); if (player.flight) { s.rode++; tpc.yaw += 0.05; } look('move'); }
+    }
+    for (const k of ['late', 'lateFlick', 'bump']) s[k] = +s[k].toFixed(3);
+    return ok(s.glided > 30 && !s.free && !s.crossed && !s.cuts && s.late < 0.12 && s.lateFlick < 0.35 && s.bump < cap && (!v || s.rode > 10), s);
+  },
+});
 // Swim at a closed gap from the open floor (`from`: [x, z] starts, `yaw` facing it), jumping now and then; `inside(pos)`
 // says where the jelly must never get. Then the camera, turned each `look` way, stays clear of the lens (`clear` m from the jelly).
 export const keptOut = ({ about, from, yaw, inside, look, clear = 0.3 }) => ({

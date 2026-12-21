@@ -175,6 +175,10 @@
   --camera-clear-ease: 0.05;     /* m it has already come in by when the lens reaches the wall */
   --camera-clear-hold: 0.1;      /* s it stays in after the wall clears */
   --camera-clear-recover: 9;     /* per s: how fast it eases back out (about 0.25 s to settle) */
+  --camera-clear-look: 0.03 0.07 0.12 0.2 0.32;   /* s ahead along the turn and the jelly's motion that it looks for what will be in the way, to glide in before it is; one ray each */
+  --camera-clear-sense: 40;      /* per s: how fast it picks up a turn or a move */
+  --camera-clear-speed: 3.6;     /* m/s: the fastest it glides in (6 cm a frame); only a wall reached sooner than that moves it at once */
+  --camera-clear-speed-out: 2.4; /* m/s: the fastest it eases back out (4 cm a frame) */
   --balloon-fade-near: 0.1;      /* m: a Cream Whipper balloon this close to the lens is fully see-through */
   --balloon-fade-far: 0.25;      /* m: and at this distance it is fully solid again */
   --camera-fixture-lift: 0.22;   /* rad: how much steeper the view tilts while the kitchen (opaque fixtures) is in the way; the dolly above then keeps the lens in front of it */

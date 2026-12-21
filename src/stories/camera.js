@@ -1,7 +1,7 @@
 // Stories: the camera. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
+import { G, V, cameraGlide, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
 
 story('camera/desktop-starts-15-percent-closer', {
   about: 'Desktop gameplay starts at 0.765 m, 15% inside the 0.9 m outer limit; the wheel zooms in, and out only as far as that limit.',
@@ -358,13 +358,13 @@ story('camera/stays-inside-the-shell', {
 });
 
 story('camera/eases-back-out-after-a-wall', {
-  about: 'Backed against a wall the camera comes in at once; turning away so the wall is clear, it stays in for 0.1 s, then eases most of the way back out in about 0.25 s, never closer to the wall than its clearance on any frame, and it is at full distance after that.',
+  about: 'Backed against a wall the camera comes in and settles; turning away so the wall is clear, it stays in for 0.1 s, then eases most of the way back out in about 0.25 s, never closer to the wall than its clearance on any frame, and it is at full distance after that.',
   setup() { fresh({ elites: false }); },
   play() {
     const { tpc, world } = G(), cam = tpc.camera.position, none = { x: 0, y: 0, wheel: 0 }, toCam = new THREE.Vector3(), c = tpc.cfg;
     tp(2.0, 0.05, 0.8, 0); step(10);                       // the window wall: yaw 0 puts the camera on the far side of it
     let yaw = tpc.yaw, towards = null;
-    for (let k = 0; k < 16 && !towards; k++) { tpc.yaw = (k * Math.PI) / 8; step(6); if (tpc.pull > 0.2) towards = tpc.yaw; }
+    for (let k = 0; k < 16 && !towards; k++) { tpc.yaw = (k * Math.PI) / 8; step(40); if (tpc.pull > 0.2) towards = tpc.yaw; }
     if (towards === null) return ok(false, { pull: tpc.pull });
     const pulled = tpc.pull, atOnce = tpc.currentDistance - cam.distanceTo(tpc.focus);
     tpc.yaw = towards + Math.PI;                           // looking back the other way: the wall is clear
@@ -403,3 +403,5 @@ story('camera/front-door-keeps-the-camera-in', {
     return ok(worst.before > 0.1 && worst.after < 0.05, { door: at.toArray().map((v) => +v.toFixed(2)), outsideWithout: +worst.before.toFixed(3), outsideWith: +worst.after.toFixed(3) });
   },
 });
+// the start, beside the walls and furniture round it, and the entry with its doors
+story('camera/glides-in-before-a-wall', cameraGlide(() => [...cameraSpots().filter((_, i) => i % 3 === 0), [4.1, 0.05, 1.2], [4.1, 0.05, 3.4]]));
