@@ -1146,17 +1146,27 @@ story('engine/reversed-depth', {
   },
 });
 phone('high-draws-no-focus-blur', {
-  about: 'A phone on High graphics draws no depth of field (--phone-dof 0): its quarter-size blur reads as haze and blocks on a phone screen. Ambient occlusion and bloom stay.',
+  about: 'A phone on High graphics in a baked room draws the room once, as Medium does, with smoother edges: no depth of field (its quarter-size blur reads as haze and blocks on a phone screen) and no N8AO, but the baked corner shadows and bloom, into packed buffers with --phone-high-msaa (4) samples. A GPU that can\'t draw to packed buffers gets half floats, as smooth.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { gfx } = G(), was = gfx.choice, stored = localStorage.getItem('jellyrun.graphics');
-    await loadN8AO();
-    gfx.setQuality('high'); G().GAME.render();
-    const got = { dof: !!gfx.dof, ao: !!gfx.ao, composer: !!gfx.composer };
-    gfx.setQuality(was);
+    await loadN8AO();   // (here already, so its absence below is a choice)
+    const R = G().APT.renderer, real = R.render, look = () => {
+      let rooms = 0;
+      R.render = function (o) { if (o === G().APT.scene) rooms++; return real.apply(this, arguments); };
+      try { gfx.render(); } finally { R.render = real; }
+      return { dof: !!gfx.dof, ao: !!gfx.ao, bloom: gfx.bloom.enabled, baked: BAKED_AO.uniforms.aoStrength.value > 0, rooms, samples: gfx.sceneTarget().samples, type: gfx.bufferType };
+    };
+    let got, fell, packs;
+    try {
+      gfx.setQuality('high'); await gfx.ready;
+      packs = gfx.canPack(4); got = look();
+      gfx.canPack = () => false; gfx.build(); fell = look();
+    } finally { delete gfx.canPack; gfx.setQuality(was); await gfx.ready; }
     // setQuality remembers the pick: put back what was stored, so later phone stories start as they would have
     if (stored === null) localStorage.removeItem('jellyrun.graphics'); else localStorage.setItem('jellyrun.graphics', stored);
-    return ok(!got.dof && got.ao && got.composer, got);
+    const good = (g, type) => !g.dof && !g.ao && g.bloom && g.baked && g.rooms === 1 && g.samples === 4 && g.type === type;
+    return ok(good(got, packs ? THREE.UnsignedInt101111Type : THREE.HalfFloatType) && good(fell, THREE.HalfFloatType), { packs, got, fell });
   },
 });
 story('engine/graphics-switches-leave-nothing-on-the-gpu', {
@@ -1848,7 +1858,7 @@ story('engine/baked-light-lights-the-furniture', {
   },
 });
 story('engine/baked-ao-shades-corners', {
-  about: 'Low and Medium draw the baked corner shadows instead of N8AO (one scene render a frame, not two): where a cabinet meets the floor reads darker than open floor. High keeps N8AO and turns the baked ones off, so corners don\'t darken twice.',
+  about: 'Low and Medium draw the baked corner shadows instead of N8AO (one scene render a frame, not two): where a cabinet meets the floor reads darker than open floor. A desktop\'s High keeps N8AO and turns the baked ones off, so corners don\'t darken twice.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { gfx } = G(), u = BAKED_AO.uniforms, tex = u.aoVolume.value, was = gfx.choice;
