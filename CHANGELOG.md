@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1114 clears the shelves above the sink and trims overhead clutter, distant bug and furniture detail, reflections and concert lighting work on phones.
+
+v1113 reduces drawing work for Elite eyes and Health bars, groups parts of the Controller and Kettle, and simplifies the Mug’s raised artwork at a distance.
+
 v1112 The stag beetle braces on its rear legs, lifts its front legs with the charge and lands before firing.
 
 v1111 Removes visible floor cracks throughout the apartment while keeping all bug entrances.
