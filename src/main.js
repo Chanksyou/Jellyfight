@@ -510,7 +510,7 @@ const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 const SOFT = !navigator.webdriver && softwareRenderer(gpuName(renderer.getContext()));
 const START_TIER = SOFT ? 'low' : IS_TOUCH ? 'medium' : 'high';
 const bakedContacts = !!APT.bakedAO || !!(ARENA && IS_TOUCH);
-if (Graphics.wantsAO(START_TIER, bakedContacts)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
+if (Graphics.wantsAO(START_TIER, bakedContacts)) await loadN8AO();   // (a phone in a baked room never does; a desktop on Low or Medium loads it once Play works)
 const gfx = new Graphics(renderer, scene, camera, START_TIER, bakedContacts, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
 fx.ground = (p) => world.groundBelow(p);   // remains that fall past a table's edge land on the floor below (death-remains.js)
@@ -1832,7 +1832,6 @@ async function retier() {
 // view, and a turn of the camera that brings in a corner of the room stalls a phone for a frame.
 function uploadAll(gamePasses = false, hidden = true) {
   const cameraMask = camera.layers.mask;
-  gfx.mirror?.warm(scene, camera);   // the floor mirror's picture buffer, and the room's surfaces drawn into it
   const seenTex = new Set();
   scene.traverse((o) => {
     for (const m of [].concat(o.material || [])) for (const k in m) {
@@ -1855,6 +1854,8 @@ function uploadAll(gamePasses = false, hidden = true) {
     else { renderer.setScissorTest(true); renderer.setScissor(0, 0, 4, 4); }   // Low: the screen, under the loading screen or menu
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+    gfx.warmTransparency();            // the see-through things into N8AO's own buffers for them, where it draws
+    gfx.mirror?.warm(scene, camera);   // and the room into the floor mirror's picture buffer
   } finally {
     if (clip) { target.scissorTest = clip.test; target.scissor.copy(clip.rect); } else renderer.setScissorTest(false);
     renderer.setRenderTarget(was);
@@ -1897,7 +1898,9 @@ function endContinue() {
 // Stories (src/stories.js, areas in src/stories/): index.html?story=<name> opens one live; index.html?stories lists them
 const storyParams = new URLSearchParams(location.search);
 export const ready = warmUp().then(() => {
-  if (window.requestIdleCallback) requestIdleCallback(() => loadN8AO(), { timeout: 4000 }); else setTimeout(loadN8AO, 2000);   // a pick of High later then finds it here
+  if (Graphics.highAO(bakedContacts)) {   // a pick of High later then finds it here (on a phone in a baked room no tier draws it: never fetched)
+    if (window.requestIdleCallback) requestIdleCallback(() => loadN8AO(), { timeout: 4000 }); else setTimeout(loadN8AO, 2000);
+  }
   field.loadMs = performance.now();   // since navigation start: how long until Play worked
   const first = firstOfBuild(), gl = renderer.getContext(), made = enemies.nav?.made;
   field.load = loadFacts(JF_LOAD.steps, JF_LOAD.hiddenMs, first,

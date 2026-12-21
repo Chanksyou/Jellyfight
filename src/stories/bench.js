@@ -148,22 +148,27 @@ story('bench/msaa-smooths-edges-on-one-target', {
 
 story('engine/n8ao-loads-only-when-wanted', {
   phone: true,
-  about: 'N8AO is not in the page\'s first imports: a phone on Medium in a baked room builds without it (plain scene render) and High picks it up when it has loaded, rebuilding behind the menu; where the first picture needs it, it is loaded before the graphics are made.',
+  about: 'N8AO is not in the page\'s first imports: a phone in a baked room builds without it on Medium and on High (plain scene render) and picking High never asks for it; in a room with no baked shadows High picks it up when it has loaded, rebuilding behind the menu; where the first picture needs it, it is loaded before the graphics are made.',
   setup() {},
   async play() {
-    const gfx = G().gfx, was = gfx.choice;
-    const medium = gfx.composer.passes[0].isRenderPass;
-    const wants = [Graphics.wantsAO('medium', true), Graphics.wantsAO('medium', false), Graphics.wantsAO('high', true)];
-    gfx.setQuality('high'); await gfx.ready;
-    const high = !gfx.composer.passes[0].isRenderPass;
-    gfx.setQuality(was); await gfx.ready;
-    return ok(medium && high && wants.join() === 'false,true,true' && !document.querySelector('link[href*="n8ao"]'), { medium, high, wants });
+    const gfx = G().gfx, was = gfx.choice, baked = gfx.baked;
+    const plain = () => !!gfx.composer.passes[0].isRenderPass, asked = () => performance.getEntriesByType('resource').some((e) => e.name.includes('n8ao'));
+    const medium = plain(), before = asked();   // (another story may have loaded it)
+    const wants = [['medium', true], ['medium', false], ['high', true], ['high', false]].map((a) => Graphics.wantsAO(...a));
+    let high, fetched, unbaked;
+    try {
+      gfx.setQuality('high'); await gfx.ready;
+      high = plain(); fetched = !before && asked();
+      gfx.baked = false; gfx.setQuality('high'); await gfx.ready;
+      unbaked = !plain();
+    } finally { gfx.baked = baked; gfx.setQuality(was); await gfx.ready; }
+    return ok(baked && medium && high && !fetched && unbaked && wants.join() === 'false,true,false,true' && !document.querySelector('link[href*="n8ao"]'), { baked, medium, high, fetched, unbaked, wants });
   },
 });
 
 story('engine/medium-keeps-no-unused-full-size-buffer', {
   phone: true,
-  about: 'On Medium in a baked room no pass swaps, so the composer\'s second buffer is never drawn into and stays 1 pixel; the scene buffer keeps its full size. High (N8AO) keeps both full, and a tier switch, a resize and a graphics-reset rebuild each size them right.',
+  about: 'On Medium, and on a phone\'s High, in a baked room no pass swaps, so the composer\'s second buffer is never drawn into and stays 1 pixel; the scene buffer keeps its full size. High with N8AO (here a room with no baked shadows) keeps both full, and a tier switch, a resize and a graphics-reset rebuild each size them right.',
   setup() {},
   async play() {
     await loadN8AO();
@@ -173,13 +178,16 @@ story('engine/medium-keeps-no-unused-full-size-buffer', {
     gfx.setQuality('medium'); await gfx.ready; gfx.render();
     const medium = !gfx.ao && spare() && full() && gfx.composer.writeBuffer === gfx.composer.renderTarget1 && gfx.composer.readBuffer === gfx.composer.renderTarget2;
     gfx.setQuality('high'); await gfx.ready; gfx.render();
-    const high = !!gfx.ao && !spare() && full() && gfx.composer.renderTarget1.width === gfx.composer.renderTarget2.width;
+    const high = !gfx.ao && spare() && full();
+    const baked = gfx.baked;
+    let n8ao;
+    try { gfx.baked = false; gfx.build(); gfx.render(); n8ao = !!gfx.ao && !spare() && full() && gfx.composer.renderTarget1.width === gfx.composer.renderTarget2.width; } finally { gfx.baked = baked; }
     gfx.setQuality('medium'); await gfx.ready; gfx.resize(); gfx.render();
     const back = !gfx.ao && spare() && full();
     gfx.build(); gfx.render();   // what a graphics reset does (gpu-recovery.js)
     const rebuilt = !gfx.ao && spare() && full();
     gfx.setQuality(was); await gfx.ready;
-    return ok(medium && high && back && rebuilt, { medium, high, back, rebuilt });
+    return ok(medium && high && n8ao && back && rebuilt, { medium, high, n8ao, back, rebuilt });
   },
 });
 

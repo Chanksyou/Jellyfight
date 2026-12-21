@@ -73,7 +73,7 @@ offered on each run (`gpuTime` in its environment: "offered" or "not offered"); 
 Budgets and rules that the code now relies on:
 
 - `FramePacer` (`src/pacing.js`) keeps a `next` slot: a callback up to a fifth of a frame early counts, the slot then moves on by one frame (kept between 0.8 and 1 frame after now), and a slot more than a frame behind re-anchors, so a late callback never makes the next on-time one skip.
-- N8AO (`vendor/n8ao.module.js`) loads lazily (`loadN8AO` in `src/graphics.js`): Medium in a baked act never fetches it; High, or an act with no bake, draws the plain scene until it lands.
+- N8AO (`vendor/n8ao.module.js`) loads lazily (`loadN8AO` in `src/graphics.js`): a phone in a baked act never fetches it, on High either (`Graphics.highAO`); a desktop's High, or an act with no bake, draws the plain scene until it lands.
 - Draw calls: `night4/within-the-phone-budget-at-its-busiest` allows act 1's busiest moment plus 15
   (`ACT1_BUSIEST` in `src/stories/act4-perf.js`, a number measured once; re-measure it when act 1
   changes a lot).
