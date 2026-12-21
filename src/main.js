@@ -80,7 +80,7 @@ import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { depthRecords, runPressures } from './depth.js';
 import { ticketStubs } from './encore-memory.js';
-import { FieldPerf, loadFacts, loadSplit, gpuName } from './field-perf.js';
+import { FieldPerf, COLD, loadFacts, loadSplit, gpuName } from './field-perf.js';
 import { accelHint, softwareRenderer } from './gl-context.js';
 import { visit } from './visit.js';
 import { Ambient, AMBIENT, FIRM } from './ambient.js';
@@ -1068,6 +1068,7 @@ function stepBossScene(dt) {
   } else if (S.phase === 'out') {
     blackout.style.opacity = String(Math.min(1, S.t / S.fade));
     if (S.t >= S.fade) {
+      bus.emit('moment', 'fade');
       // behind the black: clear break callout (keep letterbox), place cat beside boss
       bossBanner.clear();
       bossBanner.setLetterbox(true, S.short);
@@ -1200,7 +1201,7 @@ function stepBossScene(dt) {
     if (S.t >= S.strike + S.aftermath) { bossBanner.clear(); next('exit'); }
   } else if (S.phase === 'exit') {
     blackout.style.opacity = String(Math.min(1, S.t / S.fade));
-    if (S.t >= S.fade) { restoreBossView(S); next('return'); }
+    if (S.t >= S.fade) { bus.emit('moment', 'fade'); restoreBossView(S); next('return'); }
   } else if (S.phase === 'return') {
     blackout.style.opacity = String(Math.max(0, 1 - S.t / S.fade));
     if (S.t >= S.fade) {
@@ -1948,10 +1949,16 @@ const field = new FieldPerf();
 function adapt(ms) {
   const c = governor.sample(ms);
   if (c?.scale) { renderer.setPixelRatio(c.scale); gfx.resize(); }
-  field.sample(ms, governor.base, governor.scale);
+  field.sample(ms, governor.base, governor.scale, run.t);
+  if (c?.scale) field.mark('resize');   // (after the sample: this frame's own cost shows in the next interval)
 }
+// what a long frame is put down to (field-perf.js CAUSES)
+bus.on('vent_ride', () => field.mark('vent'));
+bus.on('enemy_killed', ({ silent }) => { if (!silent) field.mark('kill'); });
+bus.on('elite_defeated', () => field.mark('elite'));
+bus.on('moment', (name) => field.mark(name));
 // what the run log sends with each act summary (run.js recordRun): frame numbers and the Settings picks, nothing else
-run.fieldReset = () => field.reset();
+run.fieldReset = () => field.reset(COLD);
 run.fieldNumbers = () => ({
   perf: field.summary({ tier: gfx.quality, cap: pacer.fps || 0, dpr: Math.round(devicePixelRatio * 100) / 100, w: innerWidth, h: innerHeight, lost: gpu.restores }),
   settings: { graphics: gfx.choice, fps: IS_TOUCH ? phoneFps : 0, text: textSize, easy: easyChosen(), music: musicOn, sound: !isMuted(), calm: juice.calm, calmOs: reducedMotion.matches },
@@ -2025,7 +2032,7 @@ GAME.frame = (now) => {
   if (held) playing = false;
   if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
   const due = pacer.due(now, covered);
-  if (playing) field.callback(now, !due);
+  if (playing) field.callback(now, !due); else field.rest();
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
   if (warm) {   // on a frame that is drawn: on Low its corner of the screen is drawn over at once (warm-later.js)

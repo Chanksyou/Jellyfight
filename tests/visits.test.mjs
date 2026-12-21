@@ -32,7 +32,7 @@ test('a visit row only moves forward: steps and times keep the first told, the s
   assert.equal(row().step, 0);
   unlimit();
   await visit({ id: 'visit-aaaaaaaa', device: 'phone', step: 1, open: 120, ready: 24500, build: 'v1040', first: 1, from: 'reddit-x', last: 'Almost ready…', lastF: 0.99, upright: 3000,
-    load: { steps: [0, 900], hiddenMs: 0, first: 1, net: 40, cache: 0, bytes: 4000000, split: { import: 2000, prep: 14000, bogus: 5 }, programs: 152, parallel: true, gpu: 'Apple GPU', map: 'marked', mapMs: 900 } });
+    load: { steps: [0, 900], hiddenMs: 0, first: 1, net: 40, cache: 0, bytes: 4000000, split: { import: 2000, prep: 14000, bogus: 5 }, programs: 152, parallel: true, gpu: 'Apple GPU', map: 'marked', mapMs: 900, soon: 0, soft: 1 } });
   unlimit();
   await visit({ id: 'visit-aaaaaaaa', device: 'phone', step: 2, ready: 99999, play: 31000, upright: 1000, last: 'Building the rooms…', lastF: 0.55 });
   unlimit();
@@ -48,6 +48,7 @@ test('a visit row only moves forward: steps and times keep the first told, the s
   const load = JSON.parse(r.load);
   assert.deepEqual(load.split, { import: 2000, prep: 14000 }, 'only the known parts');
   assert.equal(load.programs, 152); assert.equal(load.parallel, 1); assert.equal(load.gpu, 'Apple GPU'); assert.equal(load.map, 'marked');
+  assert.equal(load.soon, 0, "the start split's side"); assert.equal(load.soft, 1);
 });
 
 test('a visit keeps the first language tag, cleaned, and an old client without one still saves', async () => {
@@ -84,13 +85,26 @@ test("the first minute's thumbs and the finer load split ride the run log, clamp
   const row1 = (details) => ({ run: 'run-abcdefgh', act: 1, revision: 1, outcome: 'in-progress', build: 'v1040', device: 'phone', details });
   const ok = await post('/api/runs', { id: 'player-one', rows: [row1({ thumbs: { first: 3.04, move: 21.26, turned: 1, jumps: 4, evil: 'x' },
     perf: { ms: 16, p95: 20, slow: 0, n: 100, minRatio: 1, tier: 'medium', cap: 60, dpr: 2, w: 800, h: 400, loadMs: 24000, lost: 0,
-      load: { steps: [0, 5], hiddenMs: 0, first: 1, net: 1, cache: 0, bytes: 1, split: { spawn: 1200, composer: 'no' }, programs: 152, parallel: false, gpu: '<b>Adreno (TM) 740</b>', map: 'stored', mapMs: 12 } } })] });
+      load: { steps: [0, 5], hiddenMs: 0, first: 1, net: 1, cache: 0, bytes: 1, split: { spawn: 1200, composer: 'no' }, programs: 152, parallel: false, gpu: '<b>Adreno (TM) 740</b>', map: 'stored', mapMs: 12, soon: 1, soft: 'x' } } })] });
   assert.equal(ok.data.saved, true);
   const d = JSON.parse(sqlite.prepare('SELECT details FROM run_summaries').get().details);
   assert.deepEqual(d.thumbs, { first: 3, move: 21.3, turned: 1, jumps: 4 });
   assert.deepEqual(d.perf.load.split, { spawn: 1200 });
   assert.equal(d.perf.load.parallel, 0); assert.equal(d.perf.load.gpu, 'bAdreno (TM) 740/b'); assert.equal(d.perf.load.map, 'stored');
+  assert.equal(d.perf.load.soon, 1); assert.ok(!('soft' in d.perf.load));
+  assert.ok(!('worst' in d.perf) && !('over50' in d.perf) && !('slowFirst' in d.perf), 'an older client sends none of the long frame fields');
   unlimit();
   await post('/api/runs', { id: 'player-one', rows: [{ ...row1({ thumbs: { first: null, move: 0, turned: 0, jumps: 0 } }), revision: 2 }] });
   assert.equal(JSON.parse(sqlite.prepare('SELECT details FROM run_summaries').get().details).thumbs.first, null, 'a player who never moved has no first time');
+});
+
+test('the long frames ride the run log, clamped, with causes from the fixed list', async () => {
+  const perf = { ms: 16, p95: 20, slow: 0.02, n: 9000, minRatio: 1, tier: 'medium', cap: 60, dpr: 2, w: 800, h: 400, loadMs: 1, lost: 0,
+    over50: 12, over100: 3.2, slowFirst: 0.0104, slowLast: 7,
+    worst: [[250.4, 31.26, 9, 'kill'], [1e9, -5, 'x', '<b>'], 'no', [0, 1, 1, 'jump'], [60, 2, 3, 'start'], [59, 1, 1, 'vent']] };
+  const saved = await post('/api/runs', { id: 'player-long', rows: [{ run: 'run-longfram', act: 2, revision: 1, outcome: 'died', build: 'v1115', device: 'phone', details: { perf } }] });
+  assert.equal(saved.data.saved, true);
+  const p = JSON.parse(sqlite.prepare("SELECT details FROM run_summaries WHERE run_id = 'run-longfram'").get().details).perf;
+  assert.deepEqual([p.over50, p.over100, p.slowFirst, p.slowLast], [12, 3, 0.01, 1]);
+  assert.deepEqual(p.worst, [[250, 31.3, 9, 'kill'], [60000, 0, 0, 'none'], [60, 2, 3, 'start']], 'five entries read, the bad ones dropped');
 });

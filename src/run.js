@@ -315,12 +315,13 @@ export class Run {
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
     bus.on('vent_ride', () => { this.ventHintSeen(); sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
-    this.player.onAirJump=()=>{this.gadgets.looks.spring(this.player.position);this.gadgets.looks.arc(this.player.position,.035);sfx.gadgetSpring();};
+    this.player.onAirJump=()=>{bus.emit('moment','jump');this.gadgets.looks.spring(this.player.position);this.gadgets.looks.arc(this.player.position,.035);sfx.gadgetSpring();};
     // a jump's takeoff: a pop of droplets under the bell and a bloop (no floor ring: those are for Warnings and area reach)
     this.player.onJump = () => {
       const P = this.player.position, r = this.cfg.radius, c = LOOK.color('jump-splash', '#cfefff');
       this.fx.burst(_drop.set(P.x, P.y + r * 0.3, P.z), [c, '#ffffff'], 5, r * 0.09, 0.22, P.y);
       sfx.jump(true);
+      bus.emit('moment', 'jump');
       this.dress.skip();   // a jump skips the stage door's warm-up
       this.firstRun.jumpDone = true;   // a first run: it found jumping on its own (first-run.js)
       this.wake.ignite();   // wake (Bioluminescent Wake): a jump off the ground sets the trail off
@@ -2055,6 +2056,7 @@ export class Run {
   // source: chest-specific rarity weights (CHEST_WEIGHTS), with no forced minimum rarity
   pickTreasure(title = 'A Treasure', sub = 'Choose a Treasure.', source = 'room', bonusLeft = null) {
     this.chestsOpened++;
+    bus.emit('moment', 'chest');
     if (bonusLeft === null) this.actTreasuresOpened++;
     const extra = bonusLeft === null ? (this.actTreasuresOpened === 1 ? this.mods.firstTreasureBonus : 0) : bonusLeft;
     this.treasureMore = extra;   // Store Coupon picks still to come after this one (kept with the pick, keepProgress)
@@ -2694,6 +2696,7 @@ export class Run {
   startBossIntro() {
     this.phase = 'intro';
     this.liftT = 0;
+    bus.emit('moment', 'boss');
     if (this.duration) this.hud.toast(`Time's up! ${this.stage.boss.name} is coming…`, 2400, 'clock');
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
     this.endNightXp();
@@ -2744,6 +2747,7 @@ export class Run {
       }
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
       this.phase = 'boss';
+      bus.emit('moment', 'boss');
       sfx.bossEntrance();   // (each act's own recording: the threats pack's boss-entrance)
       this.bossStartT = this.t;
       this.bossStarted = false;
@@ -2756,6 +2760,7 @@ export class Run {
   onBossDead({ impact = true, announced = false } = {}) {
     if (!this.dev && !STAGES[this.stage.id]) forgetRun();
     this.bossDeadT = true;
+    bus.emit('moment', 'boss');
     this.collectAll = true;           // the boss's XP and its summons' all come to you
     this.bossWon = true;
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);

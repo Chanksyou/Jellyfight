@@ -43,6 +43,7 @@
 // cheating, not a determined one.
 import { ACHIEVEMENTS } from '../src/achievements.js';
 import { MAX_SCORE, SCORE, SEASON, actScore, depthBonus, DEPTH_MAX_BONUS } from '../src/score.js';   // the most a run can score, how an act scores, the Deep End's bonus
+import { CAUSES } from '../src/field-perf.js';   // what a long frame can be put down to
 import { cleanCode, backs, MAX_SAVE } from '../src/cloud-save.js';   // what a cloud save may hold
 
 const ID = /^[a-z0-9-]{8,48}$/;
@@ -630,13 +631,19 @@ const events = (list, max, counts = false) => (Array.isArray(list) ? list : []).
 const num = (v, lo, hi, dp = 0) => Number.isFinite(+v) ? Math.round(Math.max(lo, Math.min(hi, +v)) * 10 ** dp) / 10 ** dp : null;
 const pick = (v, list) => list.includes(v) ? v : null;
 const omitNull = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null));   // older clients send none: the key stays out
+// the longest frames: [ms, act second, script ms, cause]
+const worstOf = (list) => list.slice(0, 5).filter((w) => Array.isArray(w) && w[0] > 0)
+  .map((w) => [int(w[0], 0, 60000), num(w[1], 0, 100000, 1) ?? 0, int(w[2], 0, 60000), pick(w[3], CAUSES) || 'none']);
 const perf = (p) => !p || typeof p !== 'object' ? null : {
   ms: num(p.ms, 0, 128, 1), p95: num(p.p95, 0, 128, 1), slow: num(p.slow, 0, 1, 3), n: int(p.n, 0, 1e7), minRatio: num(p.minRatio, 0, 4, 3),
   tier: pick(p.tier, ['low', 'medium', 'high']), cap: int(p.cap, 0, 240), dpr: num(p.dpr, 0, 8, 2), w: int(p.w, 0, 10000), h: int(p.h, 0, 10000),
   loadMs: int(p.loadMs, 0, 600000), lost: int(p.lost, 0, 99),
   ...omitNull({
     work: num(p.work, 0, 64, 1), workP95: num(p.workP95, 0, 64, 1), raf: num(p.raf, 0, 64, 1), held: num(p.held, 0, 1, 3),
-    longest: p.longest == null ? null : int(p.longest, 0, 250), gaps: p.gaps == null ? null : int(p.gaps, 0, 1e6), load: loadFacts(p.load),
+    longest: p.longest == null ? null : int(p.longest, 0, 250), gaps: p.gaps == null ? null : int(p.gaps, 0, 1e6),
+    over50: p.over50 == null ? null : int(p.over50, 0, 1e6), over100: p.over100 == null ? null : int(p.over100, 0, 1e6),
+    slowFirst: p.slowFirst == null ? null : num(p.slowFirst, 0, 1, 3), slowLast: p.slowLast == null ? null : num(p.slowLast, 0, 1, 3),
+    worst: Array.isArray(p.worst) ? worstOf(p.worst) : null, load: loadFacts(p.load),
   }),   // an older client sends none
 };
 // the first minute's input (src/thumbs.js): when the first move came (s), seconds moving, whether the camera turned, jump presses
@@ -656,6 +663,7 @@ const loadWhere = (l) => ({
   programs: l.programs == null ? null : int(l.programs, 0, 9999), parallel: l.parallel == null ? null : l.parallel ? 1 : 0,
   gpu: typeof l.gpu === 'string' ? l.gpu.replace(/[^\w .,()\/:+-]/g, '').slice(0, 60) : null,
   map: pick(l.map, ['stored', 'marked']), mapMs: l.mapMs == null ? null : int(l.mapMs, 0, 600000),
+  soon: pick(l.soon, [0, 1]), soft: l.soft === 1 ? 1 : null,   // the start split's side; drawn by the processor
 });
 const settings = (s) => !s || typeof s !== 'object' ? null : {
   graphics: pick(s.graphics, ['low', 'medium', 'high']), fps: pick(s.fps, [0, 30, 60]), text: pick(s.text, ['normal', 'large']),

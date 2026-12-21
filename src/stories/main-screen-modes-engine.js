@@ -20,7 +20,7 @@ import { normalizeLook, buildCharacter, DEFAULT_LOOK, OPTIONS, SPECIES } from '.
 import { TYPES } from '../enemies.js';
 import { TREASURES } from '../stats.js';
 import { bus, PLAYER } from '../events.js';
-import { FieldPerf, loadFacts, loadSplit } from '../field-perf.js';
+import { CAUSES, COLD, FieldPerf, loadFacts, loadSplit } from '../field-perf.js';
 import { Visit, visit } from '../visit.js';
 import { hook, reportError, reportDied, fatal } from '../errors.js';
 import { loadN8AO } from '../graphics.js';
@@ -36,8 +36,8 @@ story('engine/field-numbers-ride-the-summary', {
     stub(run, 'telemetryDisabled', false);
     stub(run, 'board', { runLog: {}, saveRun: row => rows.push(row) });
     stub(pacing.pacer, 'due', () => true);
-    Object.assign(pacing.field, new FieldPerf());
     step(2);
+    Object.assign(pacing.field, new FieldPerf());
     // synthetic frame times in the past: a time ahead of now would give the next real frame a huge negative dt and break the music
     const base = performance.now() - 1e5, frame = (now) => GAME.frame(base + now);
     for (let i = 0; i < 10; i++) frame(i * 16);
@@ -86,6 +86,51 @@ story('engine/field-numbers-tell-our-work-from-the-browser', {
     return ok(none && s.work === 3 && s.workP95 === 20 && s.raf === 17 && s.held === 0.505 && s.longest === 120 && s.gaps === 2
       && l.steps.join() === '5,1200' && l.hiddenMs === 800 && l.first === 1 && l.net === 1 && l.cache === 2 && l.bytes === 5000
       && f.works === 0 && f.calls === 0 && f.longest === 0 && f.gaps === 0, { s });
+  },
+});
+story('engine/field-numbers-name-the-long-frames', {
+  about: 'The frame numbers leave out an act\'s cold first frames and the first interval after a menu, count frames over 50 and 100 ms, and keep the 5 longest as [ms, act second, script ms, cause], where the script is the frame drawn at the interval\'s start and the cause what happened in the last few frames. An act of 4 minutes or more also tells the slow share of its first and its last two minutes. In the game, a menu, a jump, a vent, a kill, an Elite waking and a chest each name themselves.',
+  setup: () => fresh({ elites: false, lash: false }),
+  play() {
+    const f = new FieldPerf(), run60 = (n, sec) => { for (let i = 0; i < n; i++) { f.sample(16.7, 16.7, 1, sec); f.work(5); } };
+    f.reset(COLD);
+    f.sample(900, 16.7, 1, 0);
+    for (let i = 0; i < COLD; i++) f.sample(200, 16.7, 1, 0);   // cold: the act's things drawn for the first time
+    const cold = f.n === 0 && f.over50 === 0 && f.gaps === 0 && f.worst.every((w) => w[0] === 0);
+    f.sample(60, 16.7, 1, 0.5);                                   // start
+    run60(300, 5);
+    f.mark('jump'); f.work(40); f.sample(70, 16.7, 1, 6);         // our script made this one
+    run60(20, 7);
+    f.sample(120, 16.7, 1, 8);                                    // nothing near it, and little script: the GPU or the browser
+    f.rest(); f.rest(); f.sample(240, 16.7, 1, 9);                // coming back from a menu: not counted
+    f.sample(55, 16.7, 1, 9.04);                                  // but the frame after it is
+    run60(20, 10);
+    f.mark('chest'); f.rest(); f.sample(100, 16.7, 1, 11); f.sample(400, 16.7, 1, 11.4);   // a chest's pick stays the chest
+    const short = f.summary({});
+    const named = JSON.stringify(short.worst) === JSON.stringify([[400, 11.4, 5, 'chest'], [120, 8, 5, 'none'], [70, 6, 40, 'jump'], [60, 0.5, 0, 'start'], [55, 9, 5, 'menu']]);
+    const counts = short.over50 === 5 && short.over100 === 2 && short.gaps === 1 && short.longest === 120 && !('slowFirst' in short);
+    f.reset(); f.sample(16, 16.7, 1);
+    for (let i = 0; i < 12000; i++) f.sample(i % 10 ? 16 : 26, 16.7, 1);                    // 204 s: one frame in ten is slow
+    for (let i = 0; i < 6000; i++) f.sample(i % 2 ? 16 : 26, 16.7, 1);                      // then 126 s, half of them: a hot phone
+    const long = f.summary({}), heat = long.slowFirst > 0.09 && long.slowFirst < 0.11 && long.slowLast === 0.5;
+    // the game's own moments, through the real frame loop
+    const { run, GAME, player, pacing, enemies } = G(), F = pacing.field, cause = () => (F.fresh ? F.cause : 0), seen = {};
+    stub(pacing.pacer, 'due', () => true);
+    const base = performance.now() - 1e5; let at = 0;
+    const frame = () => GAME.frame(base + (at += 16));
+    step(1); frame(); frame();
+    const n = F.n + F.cold;
+    const ui = run.ui;
+    stub(run, 'ui', Object.create(ui, { open: { value: true } })); frame(); run.ui = ui; seen.menu = cause();   // a menu for one frame
+    const held = F.skip; frame();
+    const skipped = held && !F.skip && F.n + F.cold === n;
+    player.onJump(); seen.jump = cause();
+    bus.emit('vent_ride', { vent: {} }); seen.vent = cause();
+    enemies.kill(spawn('roach', near(0.4))); seen.kill = cause();
+    bus.emit('moment', 'elite'); seen.elite = cause();
+    bus.emit('moment', 'chest'); seen.chest = cause();
+    const wired = Object.entries(seen).every(([name, i]) => CAUSES[i] === name);
+    return ok(cold && named && counts && heat && skipped && wired, { cold, named, counts, heat, skipped, wired, seen, short, long });
   },
 });
 story('engine/visit-moves-forward', {

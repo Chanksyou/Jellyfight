@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { batcher } from './batch.js';
+import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
@@ -457,6 +458,7 @@ export class RoomTreasure {
       this.snapped = true;
       this.chest.position.set(0, 0, 0);
       sfx.chestPop(elite ? 1 : 0);
+      bus.emit('moment', 'chest');
       this.fx.impact(_v.copy(p).setY(p.y + 0.02), this.tierColor, elite ? 0.07 : 0.05, elite ? 36 : 24);
       this.fx.puff(_v.copy(p).setY(p.y + 0.01), 0xd8d2c6, 0.05, 0.5);
       for (let i = 0; i < 3; i++) {
