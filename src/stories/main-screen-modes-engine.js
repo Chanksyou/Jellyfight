@@ -972,28 +972,67 @@ story('engine/no-black-frame-when-the-pixel-ratio-changes', {
   },
 });
 story('engine/governor-sheds-pixels-when-slow', {
-  about: 'Frames running long (25 ms at a 60 fps aim) make the governor draw at a lower pixel ratio, and it keeps it when frames get faster.',
+  about: 'Frames running long (25 ms at a 60 fps aim) make the governor drop straight to the pixel ratio that should hold 60, and it keeps it when frames get faster.',
   setup() {},
   play() {
     const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
     const first = feed(g, 25, 2.5);
     const down = g.scale;
     feed(g, 15, 2.5);                       // the lower resolution helped
-    return ok(first[0]?.scale === 1.375 && down === 1.375 && g.scale <= 1.375 && g.target < 17, { first, down, now: g.scale, log: g.log });
+    return ok(first.length === 1 && first[0].scale === 1 && down === 1 && g.scale === 1 && g.target < 17, { first, down, now: g.scale, log: g.log });
+  },
+});
+story('engine/governor-sees-20-ms-frames-on-a-60-hz-screen', {
+  about: 'A 60 Hz screen shows a 20 ms frame as four frames of 16.7 ms and one of 33.3: the governor lowers the pixel ratio until the late frames stop, tries a sharper one ever more rarely, and settles.',
+  setup() {},
+  play() {
+    const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 }), T = 1000 / 60;
+    let debt = 0, late = 0, n = 0;
+    for (let t = 0; t < 300000;) {
+      debt += Math.max(0, 9 + 11 * (g.scale / 1.5) ** 2 - T);   // 9 ms whatever the ratio, 11 more at 1.5
+      const ms = debt >= T ? (debt -= T, 2 * T) : T;
+      g.sample(ms); t += ms;
+      if (t > 60000) { n++; if (ms > T) late++; }
+    }
+    const share = late / n, moves = g.log.filter((l) => l.t > 60000).length;
+    return ok(share < 0.01 && g.scale > 1 && g.scale < 1.5 && moves <= 4, { share, moves, now: g.scale, log: g.log });
+  },
+});
+story('engine/governor-leaves-sharpness-when-the-script-is-late', {
+  about: 'Frames shown late because their own script ran 30 ms, one in fifteen all along or more than half in a busy moment, are not the pixels\' doing: the pixel ratio stays. The same frames with a short script lower it.',
+  setup() {},
+  play() {
+    const play = (work, late) => { const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 }); for (let i = 0; i < 1800; i++) g.sample(late(i) ? 33.3 : 16.7, late(i) ? work : 8); return g.log; };
+    const few = (i) => i % 15 === 0, busy = (i) => i % 600 > 400 && i % 5 < 3;
+    const script = [play(30, few), play(30, busy)], pixels = [play(8, few), play(8, busy)];
+    return ok(script.every((l) => !l.length) && pixels.every((l) => l[0]?.why === 'slow'), { script, pixels });
+  },
+});
+story('engine/governor-keeps-a-small-gain-far-from-60', {
+  about: 'A desktop drawing on the processor at 100 ms a frame, 86 ms at half the pixel ratio, can\'t reach 60 but is a tenth faster: the governor keeps the lower ratio instead of calling it a cap, and leaves it there.',
+  setup() {},
+  play() {
+    const g = new FrameGovernor({ fps: 60, scale: 0.75, min: 0.5, max: 0.75 });
+    for (let t = 0; t < 120000;) { const ms = g.scale === 0.75 ? 100 : 86; g.sample(ms, 12); t += ms; }
+    return ok(g.scale === 0.5 && g.log.length === 1, { now: g.scale, log: g.log });
   },
 });
 story('engine/governor-learns-a-frame-cap', {
-  about: 'A steady 30 fps that drawing fewer pixels doesn\'t speed up (iPhone Low Power Mode) is a cap, not a slow GPU: the governor undoes its step, aims for 30, and aims for 60 again once the cap lifts.',
+  about: 'A steady 30 fps that drawing fewer pixels doesn\'t speed up (iPhone Low Power Mode) is a cap, not a slow GPU: the governor undoes its one drop, aims for 30 without trying again for as long as the cap lasts, and aims for 60 again once it lifts. A cap that comes while the picture is at its lowest ratio lets the sharpness back.',
   setup() {},
   play() {
     const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
     feed(g, 33.3, 6);
     const capped = g.log.some((l) => l.why === 'capped'), keptSharp = g.scale === 1.5, aim = Math.round(1000 / g.target);
-    feed(g, 33.3, 20);
-    const settled = g.scale === 1.5;
+    feed(g, 33.3, 600);
+    const settled = g.scale === 1.5 && g.log.length === 2;
     feed(g, 16.7, 3);
     const back = Math.round(1000 / g.target);
-    return ok(capped && keptSharp && aim === 30 && settled && back === 60, { capped, keptSharp, aim, settled, back, log: g.log });
+    const low = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
+    feed(low, 25, 2.5);
+    const floor = low.scale === 1;
+    feed(low, 33.3, 60);
+    return ok(capped && keptSharp && aim === 30 && settled && back === 60 && floor && low.scale === 1.5, { capped, keptSharp, aim, settled, back, floor, low: low.scale, log: g.log, lowLog: low.log });
   },
 });
 // The pacer keeps a schedule (pacing.js FramePacer): fed made-up callback times. `ticks` is the browser

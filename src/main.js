@@ -1946,7 +1946,7 @@ function setFps(f) {
 }
 const field = new FieldPerf();
 function adapt(ms) {
-  const c = governor.sample(ms);
+  const c = governor.sample(ms, lastWork);
   if (c?.scale) { renderer.setPixelRatio(c.scale); gfx.resize(); }
   field.sample(ms, governor.base, governor.scale);
 }
@@ -1991,7 +1991,7 @@ function firstOfBuild() {
 }
 
 const clock = new Clock();
-let lastFrame = 0, frameFails = 0, holding = false, heldSince = 0;
+let lastFrame = 0, lastWork = 0, frameFails = 0, holding = false, heldSince = 0;
 const DEAD_FRAMES = 120;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
@@ -2040,7 +2040,8 @@ GAME.frame = (now) => {
     if (playing) adapt(ms);
     if (!held) GAME.step(dt);
     if (!picker.isOpen) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
-    if (playing) field.work(performance.now() - t0);
+    lastWork = playing ? performance.now() - t0 : 0;   // the script time of the frame whose interval comes next
+    if (playing) field.work(lastWork);
     frameFails = 0;
   } catch (e) {
     // one bad frame is reported and the game goes on; the same failure 120 frames running (2 s at 60) means the loop is dead
