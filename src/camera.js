@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { original } from './lite-materials.js';
+import { hitSpot } from './collision.js';
 
 // Orbit camera that follows the player from a fixed angle and distance (look.css --camera-tilt,
 // --camera-distance): it never tilts or snaps on its own, because a view that moves under you
 // throws your aim off. The walls, floors and ceilings (userData.structural, tagged in the baked
 // apartment: tools/exporter.js) are never faded: they seal the rooms, and a faded wall showed the
-// night outside. Instead the camera keeps inside them by dollying in along the same view, at once
-// when one would be in the way and easing back out once it's clear (clearTo, update). Whatever else
+// night outside. Instead the camera keeps inside them by dollying in along the same view: it looks
+// a little ahead along the turn and the jelly's motion and glides in to be there in time (lookAhead),
+// at once only if a wall is reached sooner than that, and eases back out once it's clear (clearTo, update). Whatever else
 // would block the view fades out: furniture
 // over the jelly (the coffee table, the media console) and anything
 // between the camera and the jelly (a sofa back, a door), solid again once it's
@@ -122,6 +124,15 @@ export class ThirdPersonCamera {
     this.fixtureHit = false;   // the last clearTo stopped at a fixture that never fades (the kitchen) or a door leaf, not a wall
     this.lift = 0;             // 0..1: how far the view has tilted steeper to look over such a fixture
     this._rayEnd = new THREE.Vector3();
+    this._hit = hitSpot();
+    this.wallNeed = 0;         // the least pull that keeps the lens in front of the walls (the last clearTo): never eased
+    this.cut = true;           // the next update is somewhere new: no glide from the last view
+    this.turn = 0;             // rad/s the view is turning, smoothed (lookAhead)
+    this._yaw = 0;
+    this._move = new THREE.Vector3();   // m/s the focus is moving, smoothed
+    this._was = new THREE.Vector3();
+    this._due = Infinity;      // s until what lookAhead found is in the way
+    this.soon = 0;             // the pull that will take
   }
 
   // How far out along dir (unit, from the focus) the lens can sit with a wall, floor or ceiling in the
@@ -130,13 +141,14 @@ export class ThirdPersonCamera {
   // the wall) and is cut off at the wall less the margin (near plane and shake). Never closer than clearMin.
   clearTo(dir, want) {
     const c = this.cfg, m = c.clearMargin;
+    this.wallNeed = 0;
     if (!m) return want;
     this._side.crossVectors(dir, UP);
     if (this._side.lengthSq() < 1e-6) this._side.set(1, 0, 0);
     this._side.normalize();
     this._up.crossVectors(this._side, dir).normalize();
     const reach = want + c.clearBand + m;
-    let room = Infinity;
+    let room = Infinity, wall = Infinity;
     this.fixtureHit = false;
     for (let i = 0; i < 5; i++) {
       const end = this._rayEnd.copy(this.focus).addScaledVector(dir, reach);
@@ -144,16 +156,48 @@ export class ThirdPersonCamera {
       const len = this._ray.subVectors(end, this.focus).length();
       this._ray.multiplyScalar(1 / len);
       // fixtures that never fade (the kitchen) stop the lens too, except what a boss fight keeps faint
-      const h = this.world.cast(this.focus, this._ray, len, this.keep, this.fight ? true : 2);
+      const h = this.world.cast(this.focus, this._ray, len, this.keep, this.fight ? true : 2, this._hit);
       if (h) {
         const r = h.distance * this._ray.dot(dir);
         if (r < room) { room = r; this.fixtureHit = !h.mesh.userData.structural || !!h.mesh.parent?.name.startsWith('door-'); }   // an open door standing in a room is in the way like a counter: look over it
+        if (h.mesh.userData.structural) wall = Math.min(wall, r);
+        else if (want - r + m > this.pull) {   // about to glide in through a counter: the wall behind it still counts
+          const w = this.world.cast(this.focus, this._ray, len, this.keep, true, this._hit);
+          if (w) wall = Math.min(wall, w.distance * this._ray.dot(dir));
+        }
       }
     }
+    const least = Math.min(want, c.clearMin);
+    this.wallNeed = want - Math.max(Math.min(want, wall - m), least);
     if (room === Infinity) return want;
     const spare = room - m - want, k = THREE.MathUtils.clamp(spare / c.clearBand, 0, 1);
     const eased = want - c.clearEase * (1 - k * k * (3 - 2 * k));
-    return Math.max(Math.min(eased, room - m), Math.min(want, c.clearMin));
+    return Math.max(Math.min(eased, room - m), least);
+  }
+
+  // How fast (m/s) the camera has to be coming in now to be clear, gliding evenly, of what the turn and
+  // the jelly's motion are about to put in the way (0: nothing). One ray per time in clearLook, from the
+  // focus to where the lens' leading edge will be. A blocker first shows at the furthest time, so its
+  // time left is counted down from there, held between the rays that see it and the ones that don't yet.
+  lookAhead(dt, pitch) {
+    const c = this.cfg, want = this.currentDistance, times = c.clearLook;
+    let clear = 0, rate = 0, first = true;
+    this.soon = 0;
+    if (c.clearMargin && (Math.abs(this.turn) > 0.2 || this._move.lengthSq() > 0.01)) for (const t of times) {
+      const yaw = this.yaw + THREE.MathUtils.clamp(this.turn * t, -2, 2), cp = Math.cos(pitch), sx = Math.sin(yaw), sz = Math.cos(yaw);
+      const end = this._rayEnd.set(sx * cp, Math.sin(pitch), sz * cp).multiplyScalar(want + c.clearMargin).addScaledVector(this._move, t);
+      const lead = Math.abs(this.turn) > 0.2 ? Math.sign(this.turn) * c.clearMargin : 0;
+      end.x += sz * lead; end.z -= sx * lead;
+      const len = end.length(), h = this.world.cast(this.focus, end.multiplyScalar(1 / len), len, this.keep, this.fight ? true : 2, this._hit);
+      if (!h) { if (first) clear = t; continue; }
+      let due = t;
+      if (first) { first = false; due = this._due = THREE.MathUtils.clamp(this._due - dt, clear, t); }
+      const need = want - Math.max((h.distance / len) * want - c.clearMargin, Math.min(want, c.clearMin));
+      this.soon = Math.max(this.soon, need);
+      rate = Math.max(rate, (need - this.pull) / Math.max(due, dt));
+    }
+    if (first) this._due = Infinity;
+    return Math.min(rate, c.clearSpeed);
   }
 
   // What's right over the jelly, and what's between it and the camera: up to LAYERS things along
@@ -295,8 +339,21 @@ export class ThirdPersonCamera {
     this._jelly.set(target.x, target.y + c.height, target.z);
     this.focus.lerp(this._jelly, 1 - Math.exp(-20 * (1 - (this.lag || 0)) * dt));   // lag (0 to 1, run.js): a thrown jelly is followed a touch late
 
+    // how the view is moving, for lookAhead (a jump to another heading or place is a cut, not a motion)
+    const turned = this.yaw - this._yaw;
+    this._ray.subVectors(this.focus, this._was);
+    if (Math.abs(turned) > 1 || this._ray.lengthSq() > 0.04) this.cut = true;
+    const cut = this.cut;
+    if (cut) { this.turn = 0; this._move.set(0, 0, 0); this._due = Infinity; }
+    else if (dt > 0) {
+      const smooth = 1 - Math.exp(-c.clearSense * dt);
+      this.turn += (turned / dt - this.turn) * smooth;
+      this._move.lerp(this._ray.multiplyScalar(1 / dt), smooth);
+    }
+    this.cut = false; this._yaw = this.yaw; this._was.copy(this.focus);
+
     this.dirAt(this.viewPitch, this._dir);
-    // Clearance: in at once where a wall would be in the way, back out after a pause (the view's
+    // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
     // yaw and tilt are never touched: only how far along them the camera sits)
     // Where the kitchen is in the way the view also tilts steeper (it looks over the counter more than
     // through it), then the dolly keeps the lens in front of it. What's in the way is judged at the
@@ -311,12 +368,17 @@ export class ThirdPersonCamera {
       need = this.currentDistance - this.clearTo(this._dir, this.currentDistance);
       this.fixtureHit = hit;
     }
-    if (need >= this.pull) { this.pull = need; this._hold = c.clearHold; }
-    else if ((this._hold -= dt) <= 0) this.pull = need + (this.pull - need) * Math.exp(-c.clearRecover * dt);
+    const ahead = cut || !(dt > 0) ? 0 : this.lookAhead(dt, this.viewPitch), rest = cut ? need : Math.max(need, this.soon);
+    if (cut && need >= this.pull) { this.pull = need; this._hold = c.clearHold; }
+    else if (need >= this.pull - 1e-3 || ahead > 0) {   // (as good as there counts: easing out only ever nears it)
+      // an even glide in; a wall it is too late to glide for is the one thing that moves it at once
+      this.pull = Math.max(this.pull + Math.max(ahead * dt, Math.min(need - this.pull, c.clearSpeed * dt)), this.wallNeed);
+      this._hold = c.clearHold;
+    } else if ((this._hold -= dt) <= 0) this.pull = Math.max(rest + (this.pull - rest) * Math.exp(-c.clearRecover * dt), this.pull - c.clearSpeedOut * dt);
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
-    const ahead = k ? (F.ahead || 0) * k : 0;
-    if (ahead) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(ahead).add(this.focus));
+    const aim = k ? (F.ahead || 0) * k : 0;
+    if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus));
     else this.camera.lookAt(this.focus);
     this.findOver(this.camera.position);
     this.fade(dt);
@@ -350,9 +412,9 @@ export class ThirdPersonCamera {
   snapTo(target) {
     this.focus.set(target.x, target.y + this.cfg.height, target.z);
     this._jelly.copy(this.focus);
-    this.pull = 0;   // somewhere new: clearance starts over
+    this.pull = 0; this.cut = true;   // somewhere new: clearance starts over
   }
 
   // Back to the player's own view at once (a new run)
-  endFight() { this.intro = 0; this.fight = null; this.fightK = 0; this.pull = 0; this.dropKeep(); }
+  endFight() { this.intro = 0; this.fight = null; this.fightK = 0; this.pull = 0; this.cut = true; this.dropKeep(); }
 }
