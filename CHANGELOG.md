@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1122 changes the picture's sharpness on a phone (Medium and High) without rebuilding its buffers, so a hard fight no longer gets a long frame just when the game lowers its sharpness to keep up.
+
 v1121 stops phones copying the room's depth out of every frame on Medium and High, which nothing read, for less memory traffic in fights; the picture is the same. `?drop=1` also throws away the edge-smoothing samples once they're used, to try on a phone.
 
 v1120 the camera shows the jelly in the corners of the rooms too, where a wall used to fill the screen.
