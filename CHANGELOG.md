@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1119 After a level-up pick, nothing can hurt the jelly for 1 s once the fight moves again, not even acid or a bleed. A faceted shell shows it and fades as it ends.
+
 v1118 the camera no longer goes black when the jelly is hard against a shut door (the front door and the doors along the hallway): it sees past the door it is behind.
 
 v1117 brings full screen back for every act on Android: the browser drops it as each act loads and only a tap can bring it back, so the loading screen now says "Tap for full screen", and an act that loads without a tap waits behind "Tap to dive in" instead of starting between the browser's bars.
