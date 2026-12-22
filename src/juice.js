@@ -96,6 +96,7 @@ export const juice = {
   },
   reset() {
     this.trauma = this.stop = this.combo = this.comboT = this.slowT = this.grey = this.bloom = this.lowHp = this.pulseT = 0;
+    this.scale = 1;   // a run started in a hit-stop would keep its slow pace until the next frame
     this.kick.x = this.kick.y = this.kick.z = this.kickV.x = this.kickV.y = this.kickV.z = 0;
     this.fov = this.fovV = this.best = 0;
   },
