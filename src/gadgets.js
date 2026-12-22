@@ -574,24 +574,26 @@ export class Gadgets {
     }
   }
 
-  mirrorState(at,ready,active,dt=1/60){
+  // safe: seconds left of a level-up's safe moment: the shell alone, fading as it ends
+  mirrorState(at,ready,active,dt=1/60,safe=0){
     this.mirrorReady.visible=!!ready&&!active;this.mirrorSheen.visible=!!active;
     this.mirrorReady.position.copy(at);this.mirrorSheen.position.copy(at);
     this.mirrorReady.rotation.set(.35,this.looks.quiet?0:this.orbit||0,.4);
     this.mirrorSheen.rotation.set(-.35,-(this.looks.quiet?0:this.orbit||0),-.4);
     // ready: six shards circle you, a glint running round them; active: the shell, popping in, the shards spinning on it
     const o=this.looks.quiet?0:this.orbit||0,R=LOOK.num('gadget-mirror-orbit',.05),shell=LOOK.num('gadget-mirror-shell',.055);
-    this.mirrorShards.visible=!!ready||!!active;this.mirrorShell.visible=!!active;
+    this.mirrorShards.visible=!!ready||!!active;this.mirrorShell.visible=!!active||safe>0;
     this.mirrorShards.position.copy(at);this.mirrorShell.position.copy(at);
     this.mirrorShards.children.forEach((m,i)=>{
       const a=(active?o*2.5:o*.6)+i/6*Math.PI*2,r=active?shell:R,glint=Math.max(0,Math.cos(o*1.4-i/6*Math.PI*2));
       m.position.set(Math.cos(a)*r,(active?0:.006)*Math.sin(o*2+i),Math.sin(a)*r);m.rotation.set(0,-a,0);
       m.scale.setScalar(active?1.2:1+glint**8*.8);
     });
-    if(active){
+    if(this.mirrorShell.visible){
+      const k=active?1:Math.min(1,safe/LOOK.num('level-safe-fade',.3));
       this.mirrorPop=Math.max(0,this.mirrorPop-dt);const u=this.mirrorPop/.15;   // 0.15 s pop: in big, settles
       this.mirrorShell.scale.setScalar(shell*(1+.35*u*u));this.mirrorShell.rotation.y=o*.8;
-      this.mirrorShell.children[0].material.opacity=.14+.25*u;
+      this.mirrorShell.children[0].material.opacity=(.14+.25*u)*k;this.mirrorShell.children[1].material.opacity=.55*k;
     }
   }
 
@@ -688,7 +690,7 @@ export class Gadgets {
     this.tickRockets(dt);
     this.house.update(dt, ctx);
     this.chordReady.visible=this.bathReady.visible=false;
-    this.mirrorState(center,!!M.reflect&&ctx.mirrorReady,!!M.reflect&&ctx.mirrorActive,dt);
+    this.mirrorState(center,!!M.reflect&&ctx.mirrorReady,!!M.reflect&&ctx.mirrorActive,dt,ctx.levelSafeT);
 
     // a low-health boost (while "low-health"): steam pours off you while it holds, a burst of it as it starts
     if(ctx.steaming&&!this.steamOn){this.looks.steam(center,true);sfx.gadgetFizz();ctx.pulse?.(.35);}

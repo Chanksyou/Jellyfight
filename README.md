@@ -33,6 +33,7 @@ The Encore keeps attacking while music loads or audio is suspended, and restarts
 
 Treasure and level-up picks preserve a held phone joystick, so movement resumes when the cards close without another tap.
 Level-up and Treasure picks open with a slot machine spin: a reel for each card lands on what you're offered, and tapping stops the reels early.
+After a level-up pick nothing can hurt the jelly for 1 s of play, and a faceted shell round the jelly shows it.
 Three of the same rarity on one spin upgrades one of them a rarity (three Epic level-up cards and Legendary Treasures stay as they are), and the Luck panel shows the true odds for each rarity.
 Boss rewards and Attack upgrades don't spin.
 Held keyboard controls recover after a focus interruption without repeating jump or interact actions.

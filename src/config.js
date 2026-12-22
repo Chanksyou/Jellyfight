@@ -18,6 +18,7 @@ export const CONFIG = {
       slideBase: 0.06, slidePerDamage: 0.018, slideMax: 0.22, slideGrip: 0.72,
       launchFrom: 2.5, launchPerDamage: 0.025, launchMax: 0.24,
     },
+    levelSafe: 1,  // seconds of play after a level-up pick that nothing can hurt the jelly (run.js levelUp)
     touchGap: 1,   // seconds before the same bug (or Boss) can hurt the jelly by touch again (run.js hit)
     jumpHeight: 0.2,     // 20 cm at 100% Jump height: clears the bathroom sink bowl (17.5 cm deep) with room to spare
     gravity: 1.0,        // very low: a jump hangs in the air for about a second

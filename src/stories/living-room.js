@@ -15,6 +15,7 @@ const near = (v, w, e = 0.05) => v.every((n, i) => Math.abs(n - w[i]) <= e);
 // where the sofa, the coffee table and the lounge chair stand in the new layout (min x,z and max x,z)
 const SPOTS = { Corduroy_sofa: [0.49, 0.47, 2.91, 2.08], Glass_coffee_table: [1.3, 1.89, 2.67, 2.88], Lounge_chair: [2.82, 0.59, 3.49, 1.43] };
 const layoutOk = () => {
+  G().tpc.unfadeAll();   // a piece an earlier story's camera saw through is faded, and visibleBox skips see-through ones (the layout editor does the same)
   // the plants that are loose pieces of the walls-and-floor mesh (no editor handle) are hidden too
   const shell = G().APT.root.getObjectByName('Shell'), loose = [];
   shell.traverse((o) => { if (HIDDEN_SHELL[G().run.stage.id].includes(o.name) && o.visible) loose.push(o.name); });
