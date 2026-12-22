@@ -240,7 +240,8 @@
   --gadget-mirror-radius: 0.035;
   --gadget-mirror-shard: 0.009;   /* Hand Mirror: the shards circling you while it's ready */
   --gadget-mirror-orbit: 0.05;
-  --gadget-mirror-shell: 0.055;    /* the faceted shell while you can't be hurt */
+  --gadget-mirror-shell: 0.055;    /* the faceted shell while you can't be hurt (also after a level-up pick) */
+  --level-safe-fade: 0.3;          /* s that shell takes to fade as a level-up's safe moment ends */
   --gadget-steam-ring: 0.06;       /* Hot Water Bottle: steam as the low-Health boost starts and while it holds */
   --gadget-steam-life: 0.7;
   --gadget-steam-opacity: 0.85;

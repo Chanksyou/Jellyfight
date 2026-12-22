@@ -225,7 +225,7 @@ export class Run {
       this.hurtBy = source || 'other';
       this.hurtUnit = unit || (from != null ? this.enemies.byId.get(from)?.type : null);
       try {
-        if (drain) this.hurt(amount, true);   // puddles and suction: no i-frames, no flinch
+        if (drain) { if (this.levelSafeT <= 0) this.hurt(amount, true); }   // puddles and suction: no i-frames, no flinch (only a level-up's safe moment holds them)
         else this.hit(amount, from, contact, knock, at, body ? (from ?? source ?? 'other') : null);
       } finally { this.hurtBy = beforeBy; this.hurtUnit = beforeUnit; this.hurtTouch = beforeTouch; }
     });
@@ -489,6 +489,7 @@ export class Run {
     this.upgradeOnOffer = null;       // the run's first Attack upgrade pick on screen (keepProgress): its ids
     this.owedUpgrade = null;          // that pick, owed by a reload of act 1: the same upgrades come back
     this.owedTreasure = null;         // that pick, owed by a reload: the same Treasures come back
+    this.levelSafeT = 0;              // what's left of the safe moment after a level-up pick (cfg.levelSafe): no drains either, and the shell shows
     this.iFrames = 0; this.grace = 0; this.graceFrom = null;   // grace: the part of iFrames a plain hit left (hit)
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
     this.burningNear = 0;             // per of="burning-nearby" (Fuel): counted only while a run has it, so a new run starts at none
@@ -867,6 +868,7 @@ export class Run {
     this.fireTrail.draw();
     this.wake.draw();
     this.iFrames = Math.max(0, this.iFrames - dt); this.grace = Math.max(0, this.grace - dt);
+    this.levelSafeT = Math.max(0, this.levelSafeT - dt);
     this.slowT = Math.max(0, this.slowT - dt);
     this.slowHardT = Math.max(0, this.slowHardT - dt);
     this.dashT = Math.max(0, (this.dashT || 0) - dt);
@@ -930,7 +932,7 @@ export class Run {
         const g = this._gadgetCtx ||= this.gadgetCtx();
         g.mods = this.mods; g.feet = P.position; g.center = origin; g.facing = P.facing; g.power = this.power; g.radius = this.cfg.radius; g.moving = P.fullSpeed;
         g.stillT = this.stillT; g.maxHealth = s.health;
-        g.mirrorReady = this.t >= this.reflectAt; g.mirrorActive = this.t < this.mirrorUntil && this.iFrames > 0;
+        g.mirrorReady = this.t >= this.reflectAt; g.mirrorActive = this.t < this.mirrorUntil && this.iFrames > 0; g.levelSafeT = this.levelSafeT;
         g.beat = this.beat; g.steaming = this.lowHealthWhile();
         this.gadgets.update(dt, g);
       }
@@ -2006,6 +2008,7 @@ export class Run {
       applyCard(this.stats, focus ? focused(card) : card, this.baseStats);
       this.challenges.cards[card.stat] = (this.challenges.cards[card.stat] || 0) + 1;
       if (this.stats.health > before) this.heal(this.stats.health - before, false, false, 'max-health');
+      this.levelSafeT = this.cfg.levelSafe; this.iFrames = Math.max(this.iFrames, this.levelSafeT);   // runs down only in play, so it starts as the fight moves again
       if (!this.pendingLevels) { this.player.avatar?.joy?.(); juice.bloomPulse(LOOK.num('bloom-pulse-level', 0.45)); }
       this.resume();
     }, () => { this.rerolls--; this.challenges.rerolls++; rerolled++; return (this.cardsOnOffer = roll()); }, this.hud.$('.lvl').getBoundingClientRect(),
