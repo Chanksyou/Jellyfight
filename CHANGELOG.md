@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1115 makes play smoother on phones: High draws the room once instead of three times (corner shadows come from the bake), Act 3's floor mirror costs less there, the camera glides in ahead of a wall instead of snapping to it, automatic sharpness settles at 60 fps in one or two steps, and hits, kills and combos no longer make the browser lay out the page. The run log now names what each act's longest frames followed.
+
 v1114 clears the shelves above the sink and trims overhead clutter, distant bug and furniture detail, reflections and concert lighting work on phones.
 
 v1113 reduces drawing work for Elite eyes and Health bars, groups parts of the Controller and Kettle, and simplifies the Mug’s raised artwork at a distance.
