@@ -28,6 +28,7 @@ const NONE = [];
 const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 const _scale = new THREE.Vector3();
+const _from = new THREE.Vector3(), _lens = new THREE.Vector3();
 // True for pieces that never fade: staySolid pieces, thin flat items on the floor, or items <= minSize (2x the jelly).
 // Instanced meshes (e.g. sideboard flutes) inherit their parent's fade unless explicitly tagged staySolid.
 const staysSolid = (m, minSize) => {
@@ -133,6 +134,41 @@ export class ThirdPersonCamera {
     this._was = new THREE.Vector3();
     this._due = Infinity;      // s until what lookAhead found is in the way
     this.soon = 0;             // the pull that will take
+    this.doors = [];           // watchDoors
+  }
+
+  // The door leaves (nodes) to look through from behind, and how to stop drawing one: conceal(node, on)
+  watchDoors(nodes, conceal) {
+    this.conceal = conceal;
+    this.doors = nodes.map((node) => {
+      // the leaf is the biggest thing on the node; its box is in the node's own space, which swings with it
+      const inv = node.matrixWorld.clone().invert(), at = new THREE.Matrix4(), box = new THREE.Box3(), size = new THREE.Vector3();
+      let most = 0;
+      node.traverse((m) => {
+        if (!m.isMesh) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        _box.copy(m.geometry.boundingBox).applyMatrix4(at.multiplyMatrices(inv, m.matrixWorld)).getSize(_size);
+        const area = Math.max(_size.x, _size.z) * _size.y;
+        if (area > most) { most = area; box.copy(_box); size.copy(_size); }
+      });
+      const thin = size.x < size.z ? 'x' : 'z';
+      return { node, box, thin, wide: thin === 'x' ? 'z' : 'x', mid: (box.min[thin] + box.max[thin]) / 2, off: false };
+    });
+  }
+
+  // With the jelly's back to a wall the lens stops at clearMin, a little way into it, and sees out through the wall's
+  // unseen inside. A door leaf is too thin for that: the lens comes out behind it and saw only its dark back. So a leaf
+  // isn't drawn while the lens is past its middle (at the middle, inside it, nothing of it shows: no pop)
+  clearDoors(squeezed) {
+    for (const d of this.doors) {
+      let off = false;
+      if (squeezed) {
+        const { box, thin, wide, mid } = d, pad = this.cfg.clearMin;
+        const from = d.node.worldToLocal(_from.copy(this.focus))[thin] - mid, lens = d.node.worldToLocal(_lens.copy(this.camera.position));
+        off = from * (lens[thin] - mid) < 0 && lens.y > box.min.y - pad && lens.y < box.max.y + pad && lens[wide] > box.min[wide] - pad && lens[wide] < box.max[wide] + pad;
+      }
+      if (off !== d.off) this.conceal(d.node, d.off = off);
+    }
   }
 
   // How far out along dir (unit, from the focus) the lens can sit with a wall, floor or ceiling in the
@@ -296,7 +332,7 @@ export class ThirdPersonCamera {
   }
 
   // Everything faded back on its own material at once (the layout editor opening)
-  unfadeAll() { for (const [m, f] of this._fades) this.unfade(m, f); }
+  unfadeAll() { for (const [m, f] of this._fades) this.unfade(m, f); this.clearDoors(false); }
 
   // Keep these meshes faint (opacity: how solid) until dropKeep: they fade like anything in the way
   keepFaint(meshes, opacity) { for (const m of meshes) this.keep.set(m, opacity); }
@@ -377,6 +413,7 @@ export class ThirdPersonCamera {
     } else if ((this._hold -= dt) <= 0) this.pull = Math.max(rest + (this.pull - rest) * Math.exp(-c.clearRecover * dt), this.pull - c.clearSpeedOut * dt);
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
+    this.clearDoors(dist < c.clearMin + 1e-3);
     const aim = k ? (F.ahead || 0) * k : 0;
     if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus));
     else this.camera.lookAt(this.focus);
