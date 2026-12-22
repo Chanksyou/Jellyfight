@@ -1,7 +1,7 @@
 // Stories: the camera. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, cameraBehindDoors, cameraGlide, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
+import { G, V, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
 
 story('camera/desktop-starts-15-percent-closer', {
   about: 'Desktop gameplay starts at 0.765 m, 15% inside the 0.9 m outer limit; the wheel zooms in, and out only as far as that limit.',
@@ -42,7 +42,7 @@ story('camera/fade-keeps-its-copies-for-next-time', {
     const built = APT.renderer.info.programs.length - programs;   // (before the crowd below: a copy that gives way may free its program)
     // many pieces fading once each: the kept copies stay bounded, the least recent disposed
     let gone = 0;
-    const many = run.world.colliders.filter((m) => m.isMesh && !m.userData.structural && !m.userData.noCameraFade).slice(0, 90);
+    const many = run.world.colliders.filter((m) => m.isMesh && !m.userData.structural && !m.userData.noCameraFade).slice(0, 150);
     for (const m of many) { tpc.startFade(m); [].concat(tpc._fades.get(m)?.see || []).forEach((c) => c.addEventListener('dispose', () => gone++)); tpc.unfade(m, tpc._fades.get(m) || { mats: m.material }); }
     const kept = tpc._see.size;
     return ok(restored && disposed === 0 && same && built === 0 && kept <= 64 && gone > 0, { restored, disposed, same, built, kept, gone, tried: many.length });
@@ -404,5 +404,6 @@ story('camera/front-door-keeps-the-camera-in', {
   },
 });
 story('camera/sees-past-a-door-it-is-behind', cameraBehindDoors(['front', 'bedroom']));
+story('camera/sees-the-jelly-in-a-corner', cameraInCorners([[0.03, 1.17, -2.2]]));
 // the start, beside the walls and furniture round it, and the entry with its doors
 story('camera/glides-in-before-a-wall', cameraGlide(() => [...cameraSpots().filter((_, i) => i % 3 === 0), [4.1, 0.05, 1.2], [4.1, 0.05, 3.4]]));

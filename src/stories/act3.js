@@ -10,7 +10,7 @@ import { unlock as unlockAudio, audio, sfx } from '../sfx.js';
 import { juice } from '../juice.js';
 import { ATTACKS as SHARK_ATTACKS } from '../shark.js';
 import { buildShark } from '../shark-model.js';
-import { G, JUMP_FEET, V, act3, keptOut, bossHits, cameraGlide, cameraSpots, cameraStory, cameraTour, everyAttack, fresh, bossFrame, holdJelly, near, ok, offs, sharkFight, r3, record, shownWarnings, sim, spawn, spy, step, stripLine, stub, tp, volumePairs } from './kit.js';
+import { G, JUMP_FEET, V, act3, keptOut, bossHits, cameraGlide, cameraInCorners, cameraSpots, cameraStory, cameraTour, everyAttack, fresh, bossFrame, holdJelly, near, ok, offs, sharkFight, r3, record, shownWarnings, sim, spawn, spy, step, stripLine, stub, tp, volumePairs } from './kit.js';
 
 // --- act 3: the bedroom (stage3.js). These play in a page opened on act 3, carrying a level-10
 act3('carries-the-run', {
@@ -695,4 +695,5 @@ act3('bed-throw-drapes-over-the-foot-and-sides', {
       { top: +b.max.y.toFixed(3), foot: +foot.toFixed(3), left: +left.toFixed(3), right: +right.toFixed(3), stand: +stand.toFixed(3) });
   },
 });
+act3('camera-sees-the-jelly-in-a-corner', cameraInCorners([[1.56, 11.17, 0.6], [-1.85, 8.1, -2.3]]));
 act3('camera-glides-in-before-a-wall', cameraGlide(() => cameraSpots().filter((_, i) => i % 3 === 0)));

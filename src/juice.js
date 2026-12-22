@@ -99,6 +99,7 @@ export const juice = {
     this.scale = 1;   // a run started in a hit-stop would keep its slow pace until the next frame
     this.kick.x = this.kick.y = this.kick.z = this.kickV.x = this.kickV.y = this.kickV.z = 0;
     this.fov = this.fovV = this.best = 0;
+    this.scale = 1;
   },
 
   // camera offset for this frame (meters): directional kick + shake (grows with the square of trauma)

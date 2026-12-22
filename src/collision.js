@@ -287,7 +287,8 @@ export class World {
     R.dx = lray.direction.x; R.dy = lray.direction.y; R.dz = lray.direction.z;
     R.ix = R.dx ? 1 / R.dx : 0; R.iy = R.dy ? 1 / R.dy : 0; R.iz = R.dz ? 1 / R.dz : 0;
     const A = this._ta, B = this._tb, C = this._tc, P = this._p, stack = this._stack;
-    let bestT = this._best / k;
+    const farT = this._best / k;
+    let bestT = farT;
     for (let ri = 0; ri < bvh._roots.length; ri++) {
       const root = bvh._roots[ri];
       let v = this._views.get(root);
@@ -328,7 +329,7 @@ export class World {
         }
       }
     }
-    this._best = Math.min(this._best, bestT * k);
+    if (bestT < farT) this._best = Math.min(this._best, bestT * k);   // (only on a hit: the rounding alone could make a missed mesh look nearer, and cast() name it)
   }
 
   // Sweep a whole bug body, including triangle edges, from either side of a wall.
