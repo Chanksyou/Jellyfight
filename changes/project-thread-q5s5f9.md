@@ -1,1 +1,0 @@
-brings full screen back for every act on Android: the browser drops it as each act loads and only a tap can bring it back, so the loading screen now says "Tap for full screen", and an act that loads without a tap waits behind "Tap to dive in" instead of starting between the browser's bars.

@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1117 brings full screen back for every act on Android: the browser drops it as each act loads and only a tap can bring it back, so the loading screen now says "Tap for full screen", and an act that loads without a tap waits behind "Tap to dive in" instead of starting between the browser's bars.
+
 v1116 lowers the default sound effects level 30% (the effects bus 0.8 to 0.56); the Sound setting still scales them and the music is unchanged.
 
 v1115 makes play smoother on phones: High draws the room once instead of three times (corner shadows come from the bake), Act 3's floor mirror costs less there, the camera glides in ahead of a wall instead of snapping to it, automatic sharpness settles at 60 fps in one or two steps, and hits, kills and combos no longer make the browser lay out the page. The run log now names what each act's longest frames followed.
