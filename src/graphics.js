@@ -280,6 +280,17 @@ export class MipBloomPass extends Pass {
   }
 }
 
+// ?drop=1: right after the room is drawn, tells the GPU its edge samples and their depth are finished with (the smoothed
+// picture is already copied out), so a phone needn't write them to memory. three.js does this itself only on a Quest.
+// Reads no pixels and changes none; a switch until a phone shows whether its driver listens.
+class DropSamplesPass extends Pass {
+  constructor() { super(); this.needsSwap = false; }
+  render(renderer) {
+    const gl = renderer.getContext();   // three leaves the multisampled buffer bound for drawing after the copy
+    gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  }
+}
+
 // Tone mapping and sRGB (as three's OutputPass), plus the bloom added in and every pixel made
 // finite on the way: the last pass, the only one that writes a whole full-resolution image.
 // A ShaderMaterial (not OutputPass's raw one) so it gets GLSL 3 and isnan on WebGL 2; three's own
@@ -505,7 +516,8 @@ export class Graphics {
     this.bufferType = buffer.type;
     this.msaa = msaa;
     // the heat shimmer reads the room's depth: the scene's own buffers keep it as a texture (N8AO's already does)
-    const composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { ...buffer, depthTexture: this.heat ? new THREE.DepthTexture(1, 1) : null }));
+    const composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { ...buffer, depthTexture: this.heat ? new THREE.DepthTexture(1, 1) : null,
+      resolveDepthBuffer: !!this.heat }));   // nothing else reads the depth once the room is drawn: copying it out of the edge samples was memory traffic for nothing
 
     // N8AO renders the scene itself (it replaces RenderPass) and keeps the depth buffer we reuse for DOF.
     let ao = null;
@@ -531,6 +543,7 @@ export class Graphics {
       // the target the scene is drawn into: N8AO's own, or else the composer's read buffer (the output pass below stops swapping, so on that path it is always the same one and only one pays for the samples)
       (ao ? ao.beautyRenderTarget : composer.readBuffer).samples = msaa;
     }
+    if (EXPERIMENTS.drop && msaa && !ao) composer.addPass(new DropSamplesPass());
 
     if (this.heat) {   // right after the room is drawn, while its depth is this frame's
       this.shimmer = new ShimmerPass(this.heat, this.camera, (read) => (ao ? ao.beautyRenderTarget.depthTexture : read.depthTexture));
