@@ -1,0 +1,1 @@
+adds two sound experiments to try by link, with nothing changed for anyone else: `?bubblesynth=1` makes the jelly's bubble pop from the bubble's own size (smaller bubbles ring higher, so every pop differs), and `?room=1` gives the jelly's hits and kills a faint echo of the room they land in (the act 2 bathroom rings longest, the act 3 bedroom shortest).

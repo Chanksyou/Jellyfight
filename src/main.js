@@ -35,7 +35,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent, soundX } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -93,6 +93,7 @@ import { WarmLater } from './warm-later.js';
 const APT = window.APT;
 const { scene, renderer, camera } = APT;
 batcher.scene = scene;
+Object.assign(soundX, { bubblesynth: !!EXPERIMENTS.bubblesynth, room: !!EXPERIMENTS.room });   // the sound experiments (experiments.js)
 const stage = currentStage();          // act 1, or a later act the run moved on to (stages.js)
 const LOOK_KEY = 'jellyrun.look.v2';   // v2: the fluorescent jelly is the new default
 
