@@ -624,7 +624,9 @@ export class Enemies {
       const dealt = amount * (1 + bonus);
       this.dealtLog(feedback, Math.min(dealt, Math.max(0, e.proxy.hp ?? dealt)));
       if (blast) this.statusBlast(e, blast, dealt * share);
+      const before = e.proxy.hp;
       e.proxy.damage(dealt, color, feedback);
+      if (e.proxy.hp < before && !e.proxy.dead) bus.emit('elite_hit', { targetId: e.id, pos: this.center(e), sound, feedback });   // it really took it (not shielded or asleep): feedback.js thunks
       const X = this.mods?.execute, P = e.proxy;   // execute (Pizza Cutter): an Elite low enough is finished off, never the boss
       if (X?.elites && !e.boss && !P.dead && P.maxHp && P.hp > 0 && P.hp < P.maxHp * X.elites) { this.sliced(e); P.damage(P.hp, '#ffffff', { tick: true }); }
       if (e.proxy.dead) { e.dead = true; this.byId.delete(e.id); }
@@ -661,7 +663,7 @@ export class Enemies {
     const X = this.mods?.execute;
     const execute = X && e.hp > 0 && e.hp < e.maxHp * X.under;
     bus.emit('enemy_hit', { targetId: e.id, amount, color, pos: this.center(e), sound, feedback,
-      lethal: e.hp <= 0 || !!execute, heavy: e.maxHp > 0 && amount >= e.maxHp / 3 });
+      lethal: e.hp <= 0 || !!execute, heavy: e.maxHp > 0 && amount >= e.maxHp / 3, shell: !!e.hardShell });
     if (execute) { this.sliced(e); e.hp = 0; }   // execute (Pizza Cutter)
     if (e.hp <= 0) this.kill(e);
   }

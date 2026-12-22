@@ -18,6 +18,13 @@ export function wireFeedback(fx, isBurning = () => false) {
     fx.number(pos, amount, color, 14, { targetId, ...feedback });
   });
 
+  // an Elite or Boss taking the jelly's hit: a heavier thunk (rate-limited in sfx.js); a crit has its own weight, a tick or steady sting none
+  bus.on('elite_hit', ({ sound, feedback }) => {
+    if (!feedback?.crit && !feedback?.tick && !feedback?.dot && !feedback?.soft && sound !== 'fire' && sound !== 'fireball' && sound !== 'wind-collision') sfx.eliteHit();
+  });
+  // a direct hit on a hard-shelled bug: a soft chitin tick over the thud
+  bus.on('enemy_hit', ({ shell, feedback }) => { if (shell && !feedback?.tick && !feedback?.dot && !feedback?.soft) sfx.shellTick(); });
+
   bus.on('enemy_frozen', ({ pos, r }) => {
     sfx.freeze();
     fx.number(pos.clone().setY(pos.y + r * 2), 'FROZEN', '#bff4ff', 14);

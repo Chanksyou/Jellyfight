@@ -429,6 +429,7 @@ function gap(name, ms) {
 let loud = 1;
 function quieter(k, play) { const was = loud; loud = was * k; try { return play(); } finally { loud = was; } }   // multiplies: a family inside another keeps both
 const LIGHTNING = 0.7;   // all of lightning's sounds, recorded and synthesized
+const CRIT_SHING = 0.7;   // a crit's shing under its new body (critBody): the stack stays no louder than the shing alone was
 
 // one tone: type, start/end frequency, duration, volume
 function tone(type, f0, f1, dur, vol, delay = 0) {
@@ -1047,11 +1048,58 @@ export const sfx = {
   },
   crit() {
     if (!ready() || !gap('crit', 60)) return;
-    if (sample('crit')) return;
+    sfx.critBody();   // the hit itself lands heavier; the shing (recorded or not) sits on top, turned down to make room
+    if (sample('crit', { vol: CRIT_SHING })) return;
+    const j = jitter(0.06), k = CRIT_SHING;
+    tone('triangle', 2400 * j, 1900 * j, 0.16, 0.05 * k); tone('sine', 3600 * j, 3300 * j, 0.22, 0.03 * k, 0.01);
+    noise(7000 * j, 1.5, 0.07, 0.07 * k, 'highpass');
+    tone('sine', 1500 * j, 900 * j, 0.12, 0.04 * k, 0.05);
+  },
+  // a crit's weight under its shing: a fuller, lower wet body than a hit's thud and a bright crack (always synthesized, no role)
+  critBody() {
+    if (!ready()) return;
     const j = jitter(0.06);
-    tone('triangle', 2400 * j, 1900 * j, 0.16, 0.05); tone('sine', 3600 * j, 3300 * j, 0.22, 0.03, 0.01);
-    noise(7000 * j, 1.5, 0.07, 0.07, 'highpass');
-    tone('sine', 1500 * j, 900 * j, 0.12, 0.04, 0.05);
+    tone('triangle', 560 * j, 240 * j, 0.11, 0.16);   // the body, mostly above 300 Hz so a phone keeps it
+    tone('sine', 250 * j, 120 * j, 0.12, 0.05);      // the low half of it, felt on headphones
+    noise(1400 * j, 0.9, 0.07, 0.1, 'lowpass', 0, 500 * j);   // wet slap
+    noise(3400 * j, 1.1, 0.025, 0.09, 'bandpass');   // the crack
+  },
+  // the jelly's attack landing on an Elite or a Boss (feedback.js elite_hit): a thick wet thunk with a short
+  // body, lower than a bug's thud, at most one every 100 ms so a fast jelly doesn't machine-gun it
+  eliteHit() {
+    if (!ready() || !gap('eliteHit', 100)) return false;
+    const j = jitter(0.07);
+    tone('triangle', 500 * j, 230 * j, 0.12, 0.105);
+    tone('sine', 220 * j, 100 * j, 0.15, 0.045);
+    noise(1300 * j, 1.1, 0.08, 0.085, 'lowpass', 0, 450 * j);
+    tone('sine', 700 * j, 1100 * j, 0.035, 0.018, 0.025);   // a wet glop rising out of it
+    return true;
+  },
+  // a hit on a hard-shelled bug (the hard-shell word): a short crisp chitin tick, very soft, on top of the thud
+  shellTick() {
+    if (!ready() || !gap('shellTick', 40)) return;
+    const j = jitter(0.1);
+    noise(4600 * j, 2.5, 0.018, 0.03, 'bandpass');
+    tone('triangle', 2900 * j, 2300 * j, 0.022, 0.012);
+  },
+  // a plain ring going off round the jelly (gadgets.js ring with no look of its own), once per ring:
+  // 'cold' (it Chills or freezes) a glassy ring, 'gust' (it shoves) an airy whoomp, 'plain' a soft wet whoomp
+  ringPulse(kind = 'plain') {
+    if (!ready() || !gap('ring-' + kind, 120)) return;
+    const j = jitter(0.05);
+    if (kind === 'cold') {
+      tone('sine', 2093 * j, 2060 * j, 0.32, 0.022); tone('sine', 3140 * j, 3100 * j, 0.24, 0.014, 0.008);
+      tone('sine', 4710 * j, 4650 * j, 0.14, 0.007, 0.014);
+      noise(6500 * j, 1, 0.09, 0.025, 'highpass');
+      noise(900 * j, 1, 0.08, 0.03, 'lowpass', 0, 400 * j);   // a soft pad under the glass
+    } else if (kind === 'gust') {
+      noise(700 * j, 1.1, 0.22, 0.06, 'bandpass', 0, 1900 * j);
+      tone('sine', 330 * j, 190 * j, 0.14, 0.035);
+    } else {
+      noise(1300 * j, 0.9, 0.18, 0.06, 'lowpass', 0, 380 * j);
+      tone('triangle', 380 * j, 190 * j, 0.14, 0.045);
+      tone('sine', 700 * j, 1050 * j, 0.04, 0.01, 0.05);   // a wet lip at its end
+    }
   },
   // an enemy dies: a crunchy squish; bigger for bigger things
   kill(size = 1) {

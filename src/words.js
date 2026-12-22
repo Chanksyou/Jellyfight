@@ -56,6 +56,10 @@ export const ENEMY_WORDS = {
       return { init(e) { e.deathMotion = style; e.deathWeight = p.weight; } };
     },
   },
+  'hard-shell': {
+    doc: 'Its body is a hard shell (chitin): a direct hit on it adds a soft crisp tick over the hit sound (sound only: never the damage).',
+    make: () => ({ init(e) { e.hardShell = true; } }),
+  },
   'attack-motion': {
     doc: 'Its attack moves in `style` (lunge, throw, pounce, swipe, roll or nip: a bug that only touches you, with no attack word), with juice as big as its `tier` (fodder, light, mid or heavy): src/attack-motion.js, numbers in content/look.css (--bug-attack-*). Only how it looks: never when or where it hits.',
     args: ['style'],

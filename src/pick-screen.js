@@ -11,7 +11,7 @@
 // keeps still/frozen frames and instant selection. Nothing here starts a run: Play calls onPlay(id).
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
-import { sfx } from './sfx.js';
+import { sfx, wantPacks } from './sfx.js';
 import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
 import { DeepEndSheet, DEEP_INTRO_KEY, deepExplainer, deepShown, trident } from './deep-end.js';
@@ -20,6 +20,7 @@ import { bestTrident, chosenSet, depthOf, depthRecords, TRIDENT_NAMES } from './
 import { TYPE_PICK, BAR_NAMES, BAR_SEGMENTS, barSegments, favJellies, lockProgress, markSeen, newJellies, openTypes, toggleFavJelly, typeBars, typeDetails, typeLock, typeShown } from './jelly-types.js';
 
 const VIEWS = 8;   // views of the jelly that make one full turn: the portrait fades from one to the next
+const PACK_REST = 250;   // ms the Spotlight rests on a type before its sound pack is asked for (browsing past a type fetches nothing)
 const shortName = (name) => name.replace(/\s+Jelly$/i, '');
 
 const CSS = `
@@ -360,6 +361,7 @@ export class TypePicker {
     this.measure();
     this.setCentre(this.index, true);
     this.queue = [];
+    this.packAsk = null;   // (ask again: a run since may have let the pack go)
     this.want(this.index, true);
     for (const id of this.order) this.want(this.ids.indexOf(id), false);
     if (matchMedia('(pointer: fine)').matches) this.panel.play.focus({ preventScroll: true });
@@ -373,6 +375,7 @@ export class TypePicker {
     if (this.deep.isOpen) this.deep.root.hidden = true;
     this.confirming = false;
     this.cancelRoll();
+    clearTimeout(this.packTimer);
     this.panel.play.classList.remove('tp-squeeze');
     this.stopLive();
     this.live?.release();
@@ -677,6 +680,12 @@ export class TypePicker {
     if (!rolling && this.animated && this.liveFor !== this.centre && !typeLock(this.centre)) {
       this.liveFor = this.centre;
       this.live.show(this.centre, this.look(), this.spotArt);
+    }
+    // the selected type's sound pack, once the pick has rested a moment, so the run's first shots play recorded (sfx.js: nothing downloads before sound is on)
+    if (!rolling && this.packAsk !== this.centre) {
+      const id = this.packAsk = this.centre;
+      clearTimeout(this.packTimer);
+      if (!typeLock(id)) this.packTimer = setTimeout(() => { if (this.isOpen && this.centre === id) wantPacks(`jelly ${id}`); }, PACK_REST);
     }
     const live = !!this.liveFor && this.live.step(dt);
     const f = this.frames[this.centre], turning = !live && !typeLock(this.centre) && !this.calm() && !this.spotAura.classList.contains('lit') && f.every(Boolean);

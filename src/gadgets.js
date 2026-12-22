@@ -980,7 +980,7 @@ export class Gadgets {
       }else if(ef.look==='needles'){
         this.looks.arc(feet.clone().setY(feet.y+.004),.025,col,.18);sfx.gadgetNeedles();ctx.pulse?.(.25);
       }
-      else fx.ring(feet.clone().setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);
+      else { fx.ring(feet.clone().setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show); sfx.ringPulse(ef.chill || ef.freeze ? 'cold' : ef.push ? 'gust' : 'plain'); }   // once per ring, not per bug
       const stung = [];
       for (const e of this.near(center, ef.radius, { proxies: ef.elites })) {
         if (ef.look === 'fire' && !e.dead) this.bubbles?.looks.fireLaunch(E.center(e, _to), e.r * 0.7, blue);   // a lick of flame on each bug it stings

@@ -1,8 +1,9 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
-import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio } from '../sfx.js';
+import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio, wantPacks } from '../sfx.js';
+import { TIMED_WORDS } from '../words.js';
 import * as THREE from 'three';
-import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp } from './kit.js';
+import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, spawn, near, spy } from './kit.js';
 import { soundOf } from '../surfaces.js';
 import { STAGES } from '../stages.js';
 
@@ -821,5 +822,102 @@ story('sound/jelly-attack-cues-are-30-percent-quieter-others-are-not', {
     const sameUnlisted = attackSfx.gadgetBath === sfx.gadgetBath && attackSfx.bonusThud === sfx.bonusThud;
     const wrapped = attackSfx.pop !== sfx.pop;
     return ok(seen.join() === '1,2' && out === 'ret' && sameUnlisted && wrapped, { seen, out, sameUnlisted, wrapped });
+  },
+});
+
+// --- hits that say what they hit (Elites, shells, crits, rings) and the pick screen's pack
+story('sound/an-elite-thunks-when-hit-at-most-every-100-ms', {
+  about: 'The jelly\'s hit on an awake Elite plays its thunk (sfx.eliteHit, through feedback.js like a bug\'s thud): six hits in one moment play it once, the next one 100 ms later plays again; an asleep (immune) Elite, a crit, a damage-over-time tick and a soft sting play none.',
+  setup() { fresh({ bubbles: false, lash: false }); },
+  async play() {
+    unlockAudio();
+    await wait(150);   // past earlier stories' repeat gaps
+    const { run, enemies } = G(), mug = run.elites.list.find((e) => e.kind === 'mug'), entry = enemies.list.find((e) => e.proxy === mug);
+    const played = [], real = sfx.eliteHit;
+    stub(sfx, 'eliteHit', function () { const r = real.call(this); played.push(r); return r; });
+    enemies.applyDamage(entry, 1);   // asleep: immune, nothing lands
+    const asleep = played.length;
+    mug.awake = true;
+    for (let i = 0; i < 6; i++) enemies.applyDamage(entry, 1);
+    const burst = played.filter(Boolean).length;
+    for (const fb of [{ crit: true }, { tick: true }, { dot: true }, { soft: true }]) enemies.applyDamage(entry, 1, '#fff', null, fb);
+    const calls = played.length;
+    await wait(110);
+    enemies.applyDamage(entry, 1);
+    const again = played.at(-1);
+    return ok(asleep === 0 && calls === 6 && burst === 1 && again === true, { asleep, calls, burst, again, played });
+  },
+});
+
+story('words/hard-shell', {
+  about: 'hard-shell: a direct hit on a Cockroach (hard-shell) adds the chitin tick over its thud; a House spider (no hard-shell) gets none, nor does a damage-over-time tick on the Cockroach.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  async play() {
+    const { enemies } = G(), ticks = [];
+    stub(sfx, 'shellTick', () => ticks.push('tick'));
+    const roach = roachAt(0, -0.18), spider = spawn('spider', near(0.15, -0.18), { still: true, hp: 9999 });
+    enemies.applyDamage(roach, 1);
+    const hard = ticks.length;
+    enemies.applyDamage(spider, 1);
+    enemies.applyDamage(roach, 1, '#fff', null, { dot: true });
+    return ok(roach.hardShell && !spider.hardShell && hard === 1 && ticks.length === 1, { hard, all: ticks.length });
+  },
+});
+
+story('sound/a-crit-lands-heavier-and-no-louder', {
+  about: 'A crit plays a heavier body (critBody: a fuller, lower hit and a crack) under its recorded shing, turned down to 0.7; rendered offline through the real chain, four crits (all four takes) carry no more energy than the four shings alone did before.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  async play() {
+    const S = await freshSfx(), rate = 48000;
+    let loaded = false;
+    const render = async (play) => {
+      const c = new OfflineAudioContext(1, rate * 4, rate);
+      Object.defineProperty(c, 'state', { get: () => 'running' });   // decode the pack into it before rendering
+      const fx = S.preview(c, c.destination);
+      if (!loaded && !(loaded = await S.loadPack('core'))) return null;   // (once: the decoded takes play in any context)
+      for (let i = 0; i < 4; i++) { fx.when(0.05 + i * 0.9); play(i); }
+      const d = (await c.startRendering()).getChannelData(0);
+      let e = 0; for (let i = 0; i < d.length; i++) e += d[i] * d[i];
+      return e;
+    };
+    const was = await render((i) => S.sample('crit', { index: i }));   // the shing at full level: today's crit
+    const body = spy(S.sfx, 'critBody');
+    const now = await render(() => S.sfx.crit());
+    const k = was && now ? +(10 * Math.log10(now / was)).toFixed(2) : null;
+    return ok(k !== null && k <= 0 && body.length === 4, { dB: k, bodies: body.length });
+  },
+});
+
+story('sound/a-plain-ring-plays-one-sound-by-its-element', {
+  about: 'A plain ring (Cold Snap, Eye of the Storm, Martyr Pop, Treasure Map...) plays one ring sound however many bugs it hits: glassy cold when it Chills or freezes, an airy gust when it shoves, a soft whoomp otherwise; a ring with its own look (chord) keeps its own sound.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), heard = [];
+    stub(sfx, 'ringPulse', (k) => heard.push(k));
+    for (let i = 0; i < 3; i++) roachAt(0.04 * i - 0.04, 0.05);
+    const P = run.player.position, ctx = { feet: P.clone(), center: P.clone().setY(P.y + 0.04), facing: 0, power: run.power, mods: run.mods, pulse() {} };
+    const ring = (p) => ({ ...TIMED_WORDS.ring.props, kind: 'ring', radius: 0.15, ...p });
+    const got = [];
+    for (const p of [{ dmg: 0, chill: 2 }, { dmg: 0.5, push: 0.06 }, { dmg: 2.2, stun: 1 }, { dmg: 1, look: 'chord' }]) { heard.length = 0; run.gadgets.fire(ring(p), ctx); got.push(heard.join('+') || 'none'); }
+    return ok(got.join() === 'cold,gust,plain,none', { got });
+  },
+});
+
+story('sound/the-pick-screen-loads-the-chosen-jelly-pack', {
+  about: 'Once the pick screen rests on an unlocked jelly for a moment, its sound pack downloads (sound already on), so the run\'s first shots play recorded; nothing is asked before it rests.',
+  setup() { fresh({ types: 'normal' }); },
+  async play() {
+    const { picker } = G();
+    unlockAudio();
+    await wantPacks('act 1');   // let the Normal Jelly's pack go, as on the menu
+    const got = watchFetch();
+    try {
+      picker.open({ start: 'normal', onPlay() {}, onBack() {} });
+      picker.tick(picker.last + 16);
+      const early = got.includes('jelly-normal.mp3');
+      await wait(700);
+      const loaded = got.includes('jelly-normal.mp3');
+      return ok(!early && loaded, { early, got });
+    } finally { picker.close(); await wantPacks('act 1', 'jelly normal'); }
   },
 });
