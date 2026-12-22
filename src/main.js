@@ -1246,7 +1246,7 @@ const GAME = {
     teach.tick(dt);          // a first run's stop card counts its guard on it (the pick screen's own explainer too)
     picker.intro.tick(dt);
     if (picker.isOpen) return;   // the pick screen covers the whole game and renders its own preview
-    systems.traversal.update(dt, { pixelRatio: renderer.getPixelRatio(), low: gfx.quality === 'low', calm: juice.calm });
+    systems.traversal.update(dt, { pixelRatio: gfx.drawnRatio, low: gfx.quality === 'low', calm: juice.calm });
     systems.fx.update(dt);
     run.gadgets.animate(dt,!bossScene && state.mode==='play' && !run.polypT && (run.phase==='explore'||run.phase==='boss'));
     systems.layout.update(dt);
@@ -1273,7 +1273,7 @@ const GAME = {
     ambient.update(dt, player.position, player.velocity.length(), player.grounded ? player.groundMesh : null);
     updateMist(dt, juice.calm, traversal.vents, traversal.air, renderer);   // (after ambient.update: the mist follows its wake)
     floorLight?.update();
-    powered?.update(dt, { pixelRatio: renderer.getPixelRatio() });
+    powered?.update(dt, { pixelRatio: gfx.drawnRatio });
     systems.shadow.update(dt);
     air?.update(dt, renderer, camera, IS_TOUCH && gfx.quality === 'medium' && (enemies.alive >= 10 || enemies.glowPools?.pools.length >= 6));
     systems.hud.update(dt);
@@ -1940,8 +1940,7 @@ const maxRatio = Math.min(devicePixelRatio || 1, IS_TOUCH ? LOOK.num('phone-pixe
 const minRatio = SOFT && !IS_TOUCH ? LOOK.num('soft-min-pixel-ratio', 0.5) : Math.min(maxRatio, LOOK.num('min-pixel-ratio', 1));
 const startRatio = SOFT && !IS_TOUCH ? Math.min(maxRatio, LOOK.num('soft-pixel-ratio', 0.75)) : maxRatio;
 const governor = new FrameGovernor({ fps: pacer.fps || 60, scale: startRatio, max: maxRatio, min: Math.min(minRatio, startRatio) });
-renderer.setPixelRatio(startRatio);
-gfx.resize();
+gfx.setRatio(startRatio, maxRatio);
 // the player's frame-rate pick (phones only): the governor now aims for it
 function setFps(f) {
   phoneFps = pacer.fps = f;
@@ -1952,7 +1951,7 @@ function setFps(f) {
 const field = new FieldPerf();
 function adapt(ms) {
   const c = governor.sample(ms, lastWork);
-  if (c?.scale) { renderer.setPixelRatio(c.scale); gfx.resize(); }
+  if (c?.scale) gfx.setRatio(c.scale, maxRatio);
   field.sample(ms, governor.base, governor.scale, run.t);
   if (c?.scale) field.mark('resize');   // (after the sample: this frame's own cost shows in the next interval)
 }
@@ -2015,8 +2014,7 @@ function sharpenTitle(title) {
     ? titlePixelRatio(innerWidth, LOOK.num('title-pixel-ratio', 2), LOOK.num('title-max-width', 3840)) : 0;
   if (want === titleRatio) return;
   titleRatio = want;
-  renderer.setPixelRatio(want || governor.scale);
-  gfx.resize();
+  gfx.setRatio(want || governor.scale, want || maxRatio);
 }
 // One animation frame. The governor's pixel-ratio change goes in before the frame is drawn:
 // resizing the canvas clears it, so a change made after drawing showed as a whole black frame.

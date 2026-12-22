@@ -24,6 +24,7 @@
 // it reads at full strength whatever the room's lighting.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { DRAWN } from './pacing.js';
 import { upload } from './batch.js';
 
 // The hostile palette (content/look.css), by the source of the attack
@@ -483,7 +484,7 @@ export class GlowPoints {
       if (dS || grew) upload(attrs.size, n);
       if (dA || grew) upload(attrs.alpha, n);
       // sizes are in meters: pixels per meter at 1 m away
-      if (renderer && camera) this.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(_size).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      if (renderer && camera) this.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(_size).y * DRAWN.part / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     }
   }
 

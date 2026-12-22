@@ -12,6 +12,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { setBakedAOTier } from './baked-ao.js';
 import { ShimmerPass } from './heat-shimmer.js';
 import { IS_TOUCH } from './touch.js';
+import { DRAWN } from './pacing.js';
 
 export const QUALITY = ['low', 'medium', 'high'];
 // what the player can pick in the pause menu (a phone starts on medium, a desktop on high); a stored
@@ -180,6 +181,16 @@ export class HalfResDofPass extends Pass {
 // picture buffer formats: half floats (RGBA, 64 bits a pixel), or packed R11G11B10 (32 bits, no alpha: the canvas is opaque)
 const HALF_BUFFER = { type: THREE.HalfFloatType };
 const PACKED_BUFFER = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat };
+// A buffer may hold the picture in its corner only (Graphics.setRatio): a pass reads it by `part`, the corner's share of the
+// buffer, and never past `last`, the middle of its last pixels, so what an earlier, sharper picture left beyond it stays out
+const CORNER = /* glsl */`uniform vec2 texel, part, last;
+      varying vec2 vUv;
+      vec2 corner(vec2 o) { return min(vUv * part + o * texel, last); }`;
+function cornerOf(target, part, last) {
+  const { width: w, height: h, viewport: v } = target;
+  part.set(v.z / w, v.w / h);
+  last.set((v.z - 0.5) / w, (v.w - 0.5) / h);
+}
 const LEVELS = 5;
 const GAIN = 2;   // the same --bloom draws about as much glow as UnrealBloomPass did (compared on screenshots)
 export class MipBloomPass extends Pass {
@@ -190,16 +201,16 @@ export class MipBloomPass extends Pass {
     const target = () => new THREE.WebGLRenderTarget(1, 1, { ...buffer, depthBuffer: false });
     this.down = Array.from({ length: LEVELS }, target);
     const shader = (frag, extra = {}) => new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() }, ...extra },
+      uniforms: { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, last: { value: new THREE.Vector2(1, 1) }, ...extra },
       vertexShader: QUAD_VERTEX, fragmentShader: frag, depthTest: false, depthWrite: false,
     });
     // first step: Call of Duty: AW 13-tap box downsample with Karis average across 5 overlapping 2x2 groups
     this.bright = shader(/* glsl */`
-      uniform sampler2D tDiffuse; uniform vec2 texel; uniform float threshold;
-      varying vec2 vUv;
+      uniform sampler2D tDiffuse; uniform float threshold;
       ${FINITE}
+      ${CORNER}
       vec3 tap(vec2 o) {
-        vec3 c = max(finite(texture2D(tDiffuse, vUv + o * texel).rgb), vec3(0.0));
+        vec3 c = max(finite(texture2D(tDiffuse, corner(o)).rgb), vec3(0.0));
         float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
         return c * smoothstep(threshold, threshold + 0.2, luma);
       }
@@ -225,19 +236,18 @@ export class MipBloomPass extends Pass {
         gl_FragColor = vec4((g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4), 1.0);
       }`, { threshold: { value: threshold } });
     this.halve = shader(/* glsl */`
-      uniform sampler2D tDiffuse; uniform vec2 texel;
-      varying vec2 vUv;
+      uniform sampler2D tDiffuse;
+      ${CORNER}
+      vec3 t(vec2 o) { return texture2D(tDiffuse, corner(o)).rgb; }
       void main() {
-        vec3 s = texture2D(tDiffuse, vUv).rgb * 4.0
-          + texture2D(tDiffuse, vUv - texel).rgb + texture2D(tDiffuse, vUv + texel).rgb
-          + texture2D(tDiffuse, vUv + vec2(texel.x, -texel.y)).rgb + texture2D(tDiffuse, vUv - vec2(texel.x, -texel.y)).rgb;
+        vec3 s = t(vec2(0.0)) * 4.0 + t(vec2(-1.0)) + t(vec2(1.0)) + t(vec2(1.0, -1.0)) + t(vec2(-1.0, 1.0));
         gl_FragColor = vec4(s / 8.0, 1.0);
       }`);
     // widening back up: 9-tap 3x3 tent filter added on top of the level's own halving (so every level counts)
     this.widen = shader(/* glsl */`
-      uniform sampler2D tDiffuse; uniform vec2 texel;
-      varying vec2 vUv;
-      vec3 t(vec2 o) { return texture2D(tDiffuse, vUv + o * texel).rgb; }
+      uniform sampler2D tDiffuse;
+      ${CORNER}
+      vec3 t(vec2 o) { return texture2D(tDiffuse, corner(o)).rgb; }
       void main() {
         vec3 s = t(vec2(-1.0,  1.0)) + t(vec2(1.0,  1.0)) + t(vec2(-1.0, -1.0)) + t(vec2(1.0, -1.0))
           + (t(vec2(0.0,  1.0)) + t(vec2(-1.0, 0.0)) + t(vec2(1.0, 0.0)) + t(vec2(0.0, -1.0))) * 2.0
@@ -258,6 +268,7 @@ export class MipBloomPass extends Pass {
   pass(material, from, to, texelOf) {
     material.uniforms.tDiffuse.value = from.texture ?? from;
     material.uniforms.texel.value.set(1 / texelOf.width, 1 / texelOf.height);
+    cornerOf(texelOf, material.uniforms.part.value, material.uniforms.last.value);
     this.quad.material = material;
     this.renderer.setRenderTarget(to);
     this.quad.render(this.renderer);
@@ -309,11 +320,11 @@ export class BloomOutputPass extends Pass {
     this.bloom = bloom;
     this.dof = null;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, bloomStrength: { value: 0 }, toneMappingExposure: { value: 1 }, grey: { value: 0 }, gradeGain: { value: GRADE.gain }, gradeLift: { value: GRADE.lift }, gradeSat: { value: 1 }, tShimmer: { value: null }, shimmer: { value: new THREE.Vector2() }, tDof: { value: null }, vignette: { value: 0.25 }, lowVignette: { value: 0 }, lowVignetteColor: { value: new THREE.Color(LOOK.color('low-vignette-color', '#3a0b06')) } },
+      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, part: { value: new THREE.Vector2(1, 1) }, last: { value: new THREE.Vector2(1, 1) }, bloomPart: { value: new THREE.Vector2(1, 1) }, bloomLast: { value: new THREE.Vector2(1, 1) }, bloomStrength: { value: 0 }, toneMappingExposure: { value: 1 }, grey: { value: 0 }, gradeGain: { value: GRADE.gain }, gradeLift: { value: GRADE.lift }, gradeSat: { value: 1 }, tShimmer: { value: null }, shimmer: { value: new THREE.Vector2() }, tDof: { value: null }, vignette: { value: 0.25 }, lowVignette: { value: 0 }, lowVignetteColor: { value: new THREE.Color(LOOK.color('low-vignette-color', '#3a0b06')) } },
       vertexShader: QUAD_VERTEX,
       fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse, tBloom, tShimmer, tDof;
-        uniform vec2 shimmer;
+        uniform vec2 shimmer, part, last, bloomPart, bloomLast;
         uniform float bloomStrength, grey, gradeSat, vignette, lowVignette;
         uniform vec3 gradeGain, gradeLift, lowVignetteColor;
         #include <tonemapping_pars_fragment>
@@ -323,7 +334,7 @@ export class BloomOutputPass extends Pass {
           #ifdef SHIMMER
             vec4 c = texture2D(tDiffuse, vUv + texture2D(tShimmer, vUv).xy * shimmer);   // heat over the vents (heat-shimmer.js)
           #else
-            vec4 c = texture2D(tDiffuse, vUv);
+            vec4 c = texture2D(tDiffuse, min(vUv * part, last));   // (a softer picture fills a corner of its buffer: cornerOf)
           #endif
           c.rgb = finite(c.rgb);
           #ifdef DOF
@@ -336,7 +347,7 @@ export class BloomOutputPass extends Pass {
             float edge = smoothstep(0.35, 0.92, length((vUv - 0.5) * vec2(1.1, 1.0)) * 1.35);
             c.rgb = mix(c.rgb, lowVignetteColor, clamp(edge * lowVignette, 0.0, 0.65));
           }
-          c.rgb += bloomStrength * texture2D(tBloom, vUv).rgb;
+          c.rgb += bloomStrength * texture2D(tBloom, min(vUv * bloomPart, bloomLast)).rgb;
           #ifdef TONE
             c.rgb = TONE(c.rgb);
           #endif
@@ -357,6 +368,8 @@ export class BloomOutputPass extends Pass {
     const u = this.material.uniforms, b = this.bloom;
     u.tDiffuse.value = readBuffer.texture;
     u.tBloom.value = b.texture;
+    cornerOf(readBuffer, u.part.value, u.last.value);
+    cornerOf(b.down[0], u.bloomPart.value, u.bloomLast.value);
     u.bloomStrength.value = b.enabled ? b.strength * (1 + juice.bloom) : 0;
     u.toneMappingExposure.value = renderer.toneMappingExposure;
     u.grey.value = juice.grey;
@@ -417,6 +430,7 @@ export class Graphics {
     this.camera = camera;
     this.composer = null;
     this.focus = 0.16;
+    this.ratio = this.top = 1;   // setRatio: play's pixel ratio, and the sharpest it may be
     this.overdraw = false;  // the dev Overdraw view (overdraw.js): the scene as flat layers, no passes
     this.off = new Set();   // passes switched off to measure what they cost (dev tools: toggle)
     let q = defaultQuality;
@@ -488,7 +502,7 @@ export class Graphics {
     }
     const phoneHigh = this.quality === 'high' && !Graphics.highAO(this.baked);
     setBakedAOTier(this.off.has('ao') ? 'high' : phoneHigh ? 'medium' : this.quality);   // the dev AO switch turns the baked shadows off too
-    if (this.quality === 'low') return;
+    if (this.quality === 'low') { if (this.ratio < this.top) this.fit(); return; }
 
     const r = this.renderer;
     const size = r.getSize(new THREE.Vector2());
@@ -572,15 +586,39 @@ export class Graphics {
 
     this.ao = ao;
     this.composer = composer;
-    this.resize();
+    if (this.ratio < this.top) this.fit(); else this.resize();
   }
 
+  // The pixel ratio play is drawn at (the frame governor's, src/pacing.js), and the sharpest it may ask for. A new size
+  // for the canvas and every buffer costs a phone a long frame, in the very fight that made the governor act. So on a
+  // phone's Medium and High they keep the size for `top`, the room and the glow are drawn into a corner of them, and the
+  // output pass fills the screen from that corner. Elsewhere (Low, N8AO, ?shimmer=1, a desktop) they are resized.
+  setRatio(ratio, top = ratio) {
+    this.ratio = ratio; this.top = top;
+    this.fit();
+  }
+  fit() {
+    const r = this.renderer, want = this.inCorner() ? this.top : this.ratio;
+    if (r.getPixelRatio() !== want) r.setPixelRatio(want);
+    this.resize();
+  }
+  inCorner() { return IS_TOUCH && !!this.composer && !this.ao && !this.shimmer; }
+  // the pixel ratio the picture really has (the canvas's own can be higher: setRatio)
+  get drawnRatio() { return this.renderer.getPixelRatio() * DRAWN.part; }
+
   resize() {
+    DRAWN.part = this.inCorner() ? this.ratio / this.top : 1;
     if (!this.composer) return;
     const size = this.renderer.getSize(this._size ||= new THREE.Vector2());
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(size.x, size.y);
     if (!this.ao) this.composer.writeBuffer.setSize(1, 1);   // no pass here swaps, so the second buffer is never drawn into
+    for (const t of [this.composer.readBuffer, ...this.bloom.down]) {   // (setSize made each whole again)
+      t.scissorTest = DRAWN.part < 1;   // the clear and the edge samples' copy keep to the corner too
+      if (DRAWN.part === 1) continue;
+      t.viewport.set(0, 0, Math.max(1, Math.round(t.width * DRAWN.part)), Math.max(1, Math.round(t.height * DRAWN.part)));
+      t.scissor.copy(t.viewport);
+    }
     if (this.dof) {
       const pr = this.renderer.getPixelRatio();
       this.dof.uniforms.resolution.value.set(size.x * pr, size.y * pr);

@@ -9,6 +9,7 @@
 // window side of act 4's sun line (sunrise.js). Low graphics draws no motes; Reduce effects holds them still.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { DRAWN } from './pacing.js';
 import { BAKED_LIGHT, GRID_GLSL } from './baked-light.js';
 import { BAKED_AO } from './baked-ao.js';
 
@@ -114,7 +115,7 @@ export class AirLight {
 
   update(dt, renderer, camera, crowded = false) {
     const size = renderer.getDrawingBufferSize(_size);
-    this.haloUniforms.uScale.value = size.y * 0.5 * camera.projectionMatrix.elements[5];   // metres at 1 m into pixels
+    this.haloUniforms.uScale.value = size.y * DRAWN.part * 0.5 * camera.projectionMatrix.elements[5];   // metres at 1 m into pixels
     const pos = this.halos.geometry.attributes.position, tint = this.halos.geometry.attributes.tint;
     let posDirty = false, tintDirty = false;
     for (let i = 0; i < this.lamps.length; i++) {

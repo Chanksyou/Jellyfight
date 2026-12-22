@@ -10,10 +10,14 @@
 // iPhone, or a claude.ai frame before its first tap, both run at a steady 30 fps). So every drop is a
 // probe: if frames hardly got faster, the slowness wasn't ours to fix, the drop is undone and that frame
 // time becomes the target until frames beat it. Every change of ratio reallocates all the picture's
-// buffers, so changes are few and large: a drop goes straight to the ratio that should hold the target,
+// buffers (except on a phone's Medium and High, DRAWN below), so changes are few and large: a drop goes straight to the ratio that should hold the target,
 // and each drop doubles the wait before a sharper one is tried. Frames made late by their own script
 // don't count against the ratio. Pure logic, fed frame intervals and script times, so stories can
 // drive it with made-up numbers (src/stories/main-screen-modes-engine.js: engine/governor-*).
+
+// The share of the canvas's width and height play is drawn at: under 1 where a lower ratio draws into a corner of
+// buffers that keep their size (graphics.js setRatio). What sizes itself in drawn pixels (point sprites) multiplies by it.
+export const DRAWN = { part: 1 };
 
 // The title's pixel ratio on a desktop: up to `cap`, but never more than `maxWidth` pixels across (4K), never under 1.
 export const titlePixelRatio = (width, cap, maxWidth) => Math.max(1, Math.min(cap, maxWidth / width));

@@ -40,7 +40,7 @@ const SWITCHES = [
     undo: async () => { G.gfx.setTier(low.was); await G.gfx.ready; } },
 ];
 const low = { was: null };
-function ratio(r) { G.APT.renderer.setPixelRatio(r); G.gfx.resize(); }
+function ratio(r) { G.gfx.setRatio(r, Math.max(r, G.pacing.governor.max)); }   // as play does it
 
 // GPU time of each frame's drawing, where the browser offers it (never on an iPhone). A query's answer
 // comes frames later; one the GPU marks disjoint (a clock change, a context switch) is thrown away.
@@ -123,7 +123,7 @@ async function measure(name, setup, { settle, secs, timer, repeat = 1 }) {
     stepMs: median(stepMs), stepP95: median(stepMs, 0.95), renderMs: median(renderMs), renderP95: median(renderMs, 0.95),
     gpuMs: median(gpu), gpuP95: median(gpu, 0.95), gpuFrames: gpu.length, hz: calls.length ? Math.round(1000 / median(calls)) : null,
     draws: median(draws), drawsMax: draws.length ? Math.max(...draws) : null, tris: median(tris), trisMax: tris.length ? Math.max(...tris) : null,
-    canvas: `${canvas.width}x${canvas.height}`, ratio: R.getPixelRatio(), tier: G.gfx.quality, ...(hidden ? { interrupted: true } : {}), ...(error ? { error } : {}),
+    canvas: `${canvas.width}x${canvas.height}`, ratio: G.gfx.drawnRatio, tier: G.gfx.quality, ...(hidden ? { interrupted: true } : {}), ...(error ? { error } : {}),
   };
 }
 
@@ -153,7 +153,7 @@ async function ladder(setup, interval, timer, top, status, { settle = STEP_SETTL
 // it short for stories (settle, secs, only: moment names, switches: switch names, headroom: the ladder's own settle, secs and most steps, or false to leave it out).
 export async function runBench({ settle = SETTLE, secs = SECS, only = null, switches = SWITCHES.map((s) => s.name), headroom = {}, status = () => {} } = {}) {
   const { GAME, APT, pacing } = G, R = APT.renderer, p = page();
-  const realFrame = GAME.frame, was = R.getPixelRatio(), top = pacing.governor.max, keep = Object.getOwnPropertyDescriptor(G.run, 'keepProgress');
+  const realFrame = GAME.frame, was = G.gfx.drawnRatio, top = pacing.governor.max, keep = Object.getOwnPropertyDescriptor(G.run, 'keepProgress');
   GAME.frame = () => {};   // the bench draws every frame itself: no cap, no governor
   G.run.keepProgress = () => {};   // a moment's setup steps before devRun(): its carried run must never overwrite a kept one (stages.js keepAct)
   const timer = gpuTimer(R.getContext());

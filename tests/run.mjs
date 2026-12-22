@@ -99,7 +99,7 @@ const gate = async (f) => {
 // shown(page, f) puts the picture back for a failure screenshot.
 const prep = async (page) => page.evaluate(() => { APT.renderer.setAnimationLoop(null); APT.renderer.domElement.style.opacity = '0'; });
 const shown = async (page, f) => {
-  await page.evaluate(async () => { APT.renderer.setPixelRatio(1); (await import('/src/stories/kit.js')).G().gfx.resize(); APT.renderer.domElement.style.opacity = ''; GAME.render(); }).catch(() => {});
+  await page.evaluate(async () => { (await import('/src/stories/kit.js')).G().gfx.setRatio(1); APT.renderer.domElement.style.opacity = ''; GAME.render(); }).catch(() => {});
   try { return await f(); } finally { await page.evaluate(() => { APT.renderer.domElement.style.opacity = '0'; }).catch(() => {}); }
 };
 const boot = (e, opts) => gate(async () => { const got = await openGame(e, { ...opts, seed: SEED }); await prep(got.page); return got; });
@@ -235,7 +235,7 @@ async function playAll(page, errors, names, out = []) {
       document.addEventListener('pointerlockchange', done, { once: true }); setTimeout(done, 1000); document.exitPointerLock();
     })).catch(() => {});
     // frames are drawn in software and their cost is paid later, in bulk: stories that never look at the picture draw it small
-    await page.evaluate(async ({ ratio }) => { APT.renderer.setPixelRatio(ratio); (await import('/src/stories/kit.js')).G().gfx.resize(); }, { ratio: readback.has(name) ? 1 : SMALL }).catch(() => {});
+    await page.evaluate(async ({ ratio }) => { (await import('/src/stories/kit.js')).G().gfx.setRatio(ratio); }, { ratio: readback.has(name) ? 1 : SMALL }).catch(() => {});
     let timer;
     const r = await Promise.race([
       page.evaluate(async ({ name, seed }) => (await import('/src/stories.js')).runStory(name, seed), { name, seed: SEED }),
