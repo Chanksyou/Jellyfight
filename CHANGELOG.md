@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1121 stops phones copying the room's depth out of every frame on Medium and High, which nothing read, for less memory traffic in fights; the picture is the same. `?drop=1` also throws away the edge-smoothing samples once they're used, to try on a phone.
+
 v1120 the camera shows the jelly in the corners of the rooms too, where a wall used to fill the screen.
 
 v1119 After a level-up pick, nothing can hurt the jelly for 1 s once the fight moves again, not even acid or a bleed. A faceted shell shows it and fades as it ends.

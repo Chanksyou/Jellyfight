@@ -1,1 +1,0 @@
-stops phones copying the room's depth out of every frame on Medium and High, which nothing read, for less memory traffic in fights; the picture is the same. `?drop=1` also throws away the edge-smoothing samples once they're used, to try on a phone.
