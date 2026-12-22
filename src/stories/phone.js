@@ -504,6 +504,8 @@ phone('next-act-starts-full-screen', {
     Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
     Object.defineProperty(document, 'fullscreenEnabled', { get: () => enabled, configurable: true });
     root.requestFullscreen = async () => { asked++; };
+    const media = window.matchMedia;   // an earlier story's Resume can have put this page in real full screen, which the query still sees
+    window.matchMedia = (q) => (q === '(display-mode: fullscreen)' ? { matches: false } : media.call(window, q));
     const arrive = () => { over.classList.add('cont'); over.hidden = false; GAME.diveIn(); return over.hidden; };
     const out = {};
     try {
@@ -517,7 +519,7 @@ phone('next-act-starts-full-screen', {
       full = null; enabled = false;   // an iPhone
       out.none = arrive() && asked === 1;
     } finally {
-      delete document.fullscreenElement; delete document.fullscreenEnabled; delete root.requestFullscreen;
+      delete document.fullscreenElement; delete document.fullscreenEnabled; delete root.requestFullscreen; window.matchMedia = media;
       btn.textContent = label; menu.restore(); menu.home = false; over.classList.remove('menu-home', 'cont'); over.hidden = true;
     }
     return ok(out.waits && out.starts && out.button && out.already && out.none, out);
