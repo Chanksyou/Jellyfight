@@ -495,6 +495,35 @@ phone('picture-keeps-its-shape-after-play-from-the-title', {
   },
 });
 
+phone('next-act-starts-full-screen', {
+  about: 'Each act is a page load, where Android\'s Chrome drops full screen and gives it back only on a tap. The next act, loaded without one, waits behind Tap to dive in and starts as the tap brings full screen; loaded in full screen already (tapped while it loaded), or on a phone that has none, it starts by itself.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { GAME, mainMenu: menu } = G(), over = menu.overlay, btn = over.querySelector('.play'), label = btn.textContent, root = document.documentElement;
+    let full = null, enabled = true, asked = 0;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
+    Object.defineProperty(document, 'fullscreenEnabled', { get: () => enabled, configurable: true });
+    root.requestFullscreen = async () => { asked++; };
+    const arrive = () => { over.classList.add('cont'); over.hidden = false; GAME.diveIn(); return over.hidden; };
+    const out = {};
+    try {
+      out.waits = !arrive() && btn.textContent === 'Tap to dive in' && getComputedStyle(btn).display !== 'none' && asked === 0;
+      full = root; document.dispatchEvent(new Event('fullscreenchange'));   // a tap anywhere brought it
+      out.starts = over.hidden && !over.classList.contains('cont');
+      full = null; arrive(); btn.click();
+      out.button = over.hidden && asked === 1;
+      full = root; document.dispatchEvent(new Event('fullscreenchange'));
+      out.already = arrive() && asked === 1;
+      full = null; enabled = false;   // an iPhone
+      out.none = arrive() && asked === 1;
+    } finally {
+      delete document.fullscreenElement; delete document.fullscreenEnabled; delete root.requestFullscreen;
+      btn.textContent = label; menu.restore(); menu.home = false; over.classList.remove('menu-home', 'cont'); over.hidden = true;
+    }
+    return ok(out.waits && out.starts && out.button && out.already && out.none, out);
+  },
+});
+
 phone('first-run-stop-fits-and-ignores-a-held-thumb', {
   about: 'A first run\'s stop card fits a 844 x 390 phone with its Skip tips button at least 44 px tall; a thumb already on the stick neither closes it nor loses the stick, and a fresh tap closes it.',
   setup() { fresh({ elites: false, bubbles: false, lash: false, firstRun: true, stops: true }); tp(3.2, 0.05, 3.0, 0); },
