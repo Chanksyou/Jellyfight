@@ -125,17 +125,23 @@ story('feedback/number-budget-and-reduce-effects', {
 });
 
 story('feedback/hits-skip-page-layout', {
-  about: 'A hit\'s number is written and moved without asking the browser for the window\'s size (on a phone Chrome lays the whole page out to answer, several times a kill), and still follows a resize; each kill in a streak starts the combo\'s punch over.',
+  about: 'A hit\'s number is written and moved without asking the browser for the window\'s size (on a phone Chrome lays the whole page out to answer, several times a kill), and still follows a resize, going by the picture\'s own size (a phone going fullscreen can report the old window size); each kill in a streak starts the combo\'s punch over.',
   setup,
   play() {
     const { run, player, hud } = G(), fx = run.fx, at = player.position.clone().add(V(0, 0.06, -0.15));
     let asked = 0;
-    for (const [k, v] of [['innerWidth', innerWidth], ['innerHeight', innerHeight]]) {
-      const was = Object.getOwnPropertyDescriptor(window, k); offs.push(() => { Object.defineProperty(window, k, was); fx.measure(); });
-      Object.defineProperty(window, k, { configurable: true, get: () => { asked++; return v / 2; } });
+    const canvas = document.getElementById('c'), size = [canvas.clientWidth, canvas.clientHeight];
+    fx.measure();
+    for (const k of ['innerWidth', 'innerHeight']) {   // the old size, still
+      const was = Object.getOwnPropertyDescriptor(window, k); offs.push(() => Object.defineProperty(window, k, was));
+      Object.defineProperty(window, k, { configurable: true, get: () => { asked++; return 5000; } });
     }
+    ['clientWidth', 'clientHeight'].forEach((k, i) => {
+      offs.push(() => { delete canvas[k]; fx.measure(); });
+      Object.defineProperty(canvas, k, { configurable: true, get: () => { asked++; return size[i] / 2; } });
+    });
     for (let i = 0; i < 6; i++) { fx.number(at, 5, '#fff', 14, { targetId: i, element: 'glitter', crit: true }); fx.update(0.01); }
-    const quiet = asked === 0, wide = fx.w; fx.measure(); const resized = fx.w === wide / 2;
+    const quiet = asked === 0, wide = fx.w; fx.measure(); const resized = fx.w === wide / 2 && fx.h === size[1] / 2;
     const c = hud.$('.combo'), name = () => getComputedStyle(c.querySelector('b')).animationName;
     hud.setCombo(5, 1, 1.1); const a = name(); hud.setCombo(6, 1, 1.1); const b = name(); hud.setCombo(6, 0.9, 1.1); const held = name() === b; hud.setCombo(7, 1, 1.1);
     const punched = a !== b && held && name() === a && [a, b].every((n) => n.startsWith('jf-punch'));

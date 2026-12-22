@@ -35,8 +35,10 @@ export class Fx {
     this.hitsThisFrame = 0; this.hitBudget = LOOK.num('fx-hits-per-frame', 8);
     this.gustSize = LOOK.num('ambient-gust-min', 0.04);   // an impact this big (m) is a gust for the plants (ambient.js)
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    // the window's size, kept: Chrome on a phone lays the page out to answer innerWidth, and each number asked just after the last one was written
-    this.measure = () => { this.w = innerWidth; this.h = innerHeight; };
+    // the picture's size, kept: Chrome on a phone lays the page out to answer, and each number asked just after the last one was
+    // written. The canvas's, as boot.js sizes the picture: innerWidth can still be the old one when a phone goes fullscreen
+    const canvas = document.getElementById('c');
+    this.measure = () => { this.w = canvas?.clientWidth || innerWidth; this.h = canvas?.clientHeight || innerHeight; };
     this.measure(); addEventListener('resize', this.measure);
     // The pick screen's centre card (attack-preview.js) is the only Fx made with this. An effect may read
     // it (as this.fx.showcase from Bubbles, Lash and their looks) to emit more or use a richer material

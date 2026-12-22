@@ -1431,7 +1431,7 @@ overlay.addEventListener('click', (e) => {
     for (const t of sheet.querySelectorAll('.pz-t')) t.setAttribute('aria-pressed', String(t === b));
     sheet.querySelectorAll('.pz-detail').forEach((d, i) => { d.hidden = i !== +b.dataset.pick; });
   }
-  else if (b.dataset.q) { gfx.setQuality(b.dataset.q); field.reset(); syncSettings(); }
+  else if (b.dataset.q) { gfx.setQuality(b.dataset.q); governor.restart(); field.reset(); syncSettings(); }
   else if (b.dataset.fps) { setFps(+b.dataset.fps); syncSettings(); }
   else if (b.dataset.sound) {
     unlockAudio(); soundLevel = b.dataset.sound; setSoundLevel(soundLevel);
@@ -1945,7 +1945,7 @@ gfx.resize();
 function setFps(f) {
   phoneFps = pacer.fps = f;
   field.reset();
-  governor.base = governor.target = 1000 / f;
+  governor.restart(f);
   try { localStorage.setItem(FPS_STORE, String(f)); } catch {}
 }
 const field = new FieldPerf();

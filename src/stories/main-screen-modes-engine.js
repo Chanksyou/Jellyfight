@@ -1062,6 +1062,21 @@ story('engine/governor-keeps-a-small-gain-far-from-60', {
     return ok(g.scale === 0.5 && g.log.length === 1, { now: g.scale, log: g.log });
   },
 });
+story('engine/governor-starts-over-at-a-new-pick', {
+  about: 'After several drops the governor waits minutes before trying a sharper picture; picking another frame rate or graphics tier clears that wait, and the sharpness comes back within seconds.',
+  setup() {},
+  play() {
+    const back = (pick) => {
+      const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
+      feed(g, 25, 2.5); const down = g.scale, wait = g.holdUp - g.t;
+      if (pick) g.restart(pick);
+      feed(g, 1000 / (pick || 60), 12);
+      return { down, wait, now: g.scale };
+    };
+    const left = back(0), same = back(60), slower = back(30);
+    return ok(left.down === 1 && left.wait > 20000 && left.now === 1 && same.now === 1.5 && slower.now === 1.5, { left, same, slower });
+  },
+});
 story('engine/governor-learns-a-frame-cap', {
   about: 'A steady 30 fps that drawing fewer pixels doesn\'t speed up (iPhone Low Power Mode) is a cap, not a slow GPU: the governor undoes its one drop, aims for 30 without trying again for as long as the cap lasts, and aims for 60 again once it lifts. A cap that comes while the picture is at its lowest ratio lets the sharpness back.',
   setup() {},

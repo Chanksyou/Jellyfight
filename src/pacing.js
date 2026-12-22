@@ -74,6 +74,13 @@ export class FrameGovernor {
     this.log = [];             // what it did and why (F3 readout, stories)
   }
 
+  // the player picked another frame rate or graphics tier: what was learned about the old one is no guide, so a sharper ratio may be tried at once
+  restart(fps = 1000 / this.base) {
+    this.base = this.target = 1000 / fps;
+    this.probe = null; this.over = this.fastN = 0; this.wait = WAIT; this.holdUp = 0;
+    this._clear(-SETTLE);
+  }
+
   // one frame's interval in ms, and how long its script ran; returns a change to apply ({ scale }) or null
   sample(ms, work = 0) {
     if (!(ms > 0) || ms > 250) return null;   // a hitch, a tab switch, a menu: not a frame time
@@ -135,6 +142,7 @@ export class FrameGovernor {
         this._backOff();
         return this._do(this._predict(m), 'slow');
       }
+      // shortcut: a GPU that holds exactly 30 here looks the same as a cap, and then keeps 30 fps sharp instead of 60 soft; it needs a second probe if phones turn out to do that
       if (Math.abs(m / this.base - 2) < 0.03) this.target = m;   // a 30 fps cap that came while at the lowest ratio: aim for it, and sharpness can come back
     }
     if (r > this.fastF) { this.fastN = 0; return null; }
