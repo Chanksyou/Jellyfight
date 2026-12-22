@@ -323,7 +323,7 @@ export const cameraBehindDoors = (ids) => ({
   about: 'With the jelly hard against a shut door and the camera turned to the door\'s side, the lens stops 16 cm from the jelly, which is past the thin leaf: the leaf is not drawn from there (its dark back filled the screen black), it stays solid, and it is drawn again as before once the camera turns back into the room. A door the lens is not behind is always drawn.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
-    const { tpc, world, statics, APT } = G(), rows = [], drawn = (node) => {
+    const { tpc, world, statics, APT } = G(), rows = [], pitch = tpc.pitch, drawn = (node) => {
       statics.sync();
       let n = 0;
       node.traverse((o) => { if (o.isMesh && (o.layers.mask === 1 || statics.batches.some((b) => b.pieces.some((p) => p.mesh === o && p.inBatch)))) n++; });
@@ -340,6 +340,7 @@ export const cameraBehindDoors = (ids) => ({
         rows.push({ id, turn, past: +past.toFixed(3), all, behind, solid, others, good: past > 0.03 && behind === 0 && solid && others && drawn(node) === all && all > 0 });
       }
     }
+    tpc.pitch = pitch;
     return ok(rows.every((r) => r.good), { rows });
   },
 });
