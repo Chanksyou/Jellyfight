@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1120 the camera shows the jelly in the corners of the rooms too, where a wall used to fill the screen.
+
 v1119 After a level-up pick, nothing can hurt the jelly for 1 s once the fight moves again, not even acid or a bleed. A faceted shell shows it and fades as it ends.
 
 v1118 the camera no longer goes black when the jelly is hard against a shut door (the front door and the doors along the hallway): it sees past the door it is behind.
