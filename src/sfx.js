@@ -233,7 +233,7 @@ function recordedFireFlight(weight) {
 
 // every sound effect plays through this bus into master (which the music shares), so the effects can
 // sit lower than the music without touching it
-export const SFX_LEVEL = 0.8;
+export const SFX_LEVEL = 0.56;   // was 0.8: effects 30% quieter by default (Dec 22); the Sound pick still scales them
 // Sound and Music levels (Settings): the Sound pick sets the master (effects, ambience and, through it, music);
 // the Music pick sets only the music's own bus. Off is 0.
 export const LEVELS = { off: 0, low: 0.35, medium: 0.65, full: 1 };
