@@ -5,7 +5,8 @@ import { rollCards } from '../stats.js';
 import { G, evolve, fresh, give, near, ok, record, setupFight, spawn, spy, step, story, stub } from './kit.js';
 
 const hit = (amount, drain = false) => { G().run.iFrames = 0; bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'story', drain }); };
-const setup = () => { setupFight({ hurt: true, bubbles: false, lash: false }); };
+// (the hit's pushback goes by which way the jelly faces, which an earlier story leaves: toward a bug beside it, it bumped that bug and the refill started over)
+const setup = () => { setupFight({ hurt: true, bubbles: false, lash: false }); G().player.facing = 0; };
 const withShield = (n = 4) => { G().run.stats.shield = n; step(1); };
 const S = () => G().run.shield;
 

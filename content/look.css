@@ -175,6 +175,10 @@
   --camera-clear-ease: 0.05;     /* m it has already come in by when the lens reaches the wall */
   --camera-clear-hold: 0.1;      /* s it stays in after the wall clears */
   --camera-clear-recover: 9;     /* per s: how fast it eases back out (about 0.25 s to settle) */
+  --camera-clear-look: 0.03 0.07 0.12 0.2 0.32;   /* s ahead along the turn and the jelly's motion that it looks for what will be in the way, to glide in before it is; one ray each */
+  --camera-clear-sense: 40;      /* per s: how fast it picks up a turn or a move */
+  --camera-clear-speed: 3.6;     /* m/s: the fastest it glides in (6 cm a frame); only a wall reached sooner than that moves it at once */
+  --camera-clear-speed-out: 2.4; /* m/s: the fastest it eases back out (4 cm a frame) */
   --balloon-fade-near: 0.1;      /* m: a Cream Whipper balloon this close to the lens is fully see-through */
   --balloon-fade-far: 0.25;      /* m: and at this distance it is fully solid again */
   --camera-fixture-lift: 0.22;   /* rad: how much steeper the view tilts while the kitchen (opaque fixtures) is in the way; the dolly above then keeps the lens in front of it */
@@ -2107,6 +2111,8 @@
   --title-tentacle-stiff: 3;   /* how much stiffer a floating (title) tentacle's springs are, so its tip stays straight but still swishes (src/tentacles.js) */
   --title-max-width: 3840;     /* ...but never more pixels across than this (4K) */
   --medium-msaa: 2;            /* Medium graphics default MSAA sample count (smooth edges without High's full cost) */
+  --phone-high-msaa: 4;        /* a phone's High: Medium's packed buffers and baked corner shadows, with this many edge samples */
+  --phone-n8ao: 0;             /* 1 = a phone's High draws N8AO as a desktop does */
   --msaa-pixel-ratio: 1.25;    /* the sharpest a phone draws with ?msaa=2|4 (smooth edges instead of more pixels) */
   --min-pixel-ratio: 1;        /* the governor never draws blurrier than this */
   --soft-pixel-ratio: 0.75;    /* a desktop browser drawing on the processor (acceleration off) starts at this pixel ratio */
@@ -2127,8 +2133,9 @@
   --mirror-fade: 0.3;          /* seconds (at 60 fps) the live picture cross-fades in or out over the glass */
   --mirror-size-high: 1024;    --mirror-msaa-high: 4;   /* High: picture pixels a side (at a pixel ratio of 1 or more; less below it), and its smoothing samples */
   --mirror-size-medium: 512;   /* Medium: picture pixels a side (no smoothing) */
-  --mirror-every-medium: 2;    /* Medium redraws the picture every this many frames (High: every frame) */
-  --mirror-crowd: 8;           /* Medium holds its last picture while more bugs than this are within --mirror-reach */
+  --mirror-size-phone-high: 512; --mirror-msaa-phone-high: 2;   /* High on a phone: the same two */
+  --mirror-every-medium: 2;    /* Medium, and High on a phone, redraw the picture every this many frames (a desktop's High: every frame) */
+  --mirror-crowd: 8;           /* they hold the last picture while more bugs than this are within --mirror-reach */
   --mirror-tint: #dfe6ea;      /* the reflection multiplied by this: a mirror's slight cool grey */
   --mirror-edge: 0.004;        /* the picture held this far (of its width) off its own edge, so the glass's edge doesn't stair-step */
   --gpu-restore-wait: 4;       /* seconds to wait for the graphics to come back before offering a reload */

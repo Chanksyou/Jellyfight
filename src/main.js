@@ -80,7 +80,7 @@ import { icon } from './icons.js';
 import { easyChosen, chooseEasy } from './easy.js';
 import { depthRecords, runPressures } from './depth.js';
 import { ticketStubs } from './encore-memory.js';
-import { FieldPerf, loadFacts, loadSplit, gpuName } from './field-perf.js';
+import { FieldPerf, COLD, loadFacts, loadSplit, gpuName } from './field-perf.js';
 import { accelHint, softwareRenderer } from './gl-context.js';
 import { visit } from './visit.js';
 import { Ambient, AMBIENT, FIRM } from './ambient.js';
@@ -510,7 +510,7 @@ const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 const SOFT = !navigator.webdriver && softwareRenderer(gpuName(renderer.getContext()));
 const START_TIER = SOFT ? 'low' : IS_TOUCH ? 'medium' : 'high';
 const bakedContacts = !!APT.bakedAO || !!(ARENA && IS_TOUCH);
-if (Graphics.wantsAO(START_TIER, bakedContacts)) await loadN8AO();   // (a phone on Medium in a baked room never does: it loads once Play works)
+if (Graphics.wantsAO(START_TIER, bakedContacts)) await loadN8AO();   // (a phone in a baked room never does; a desktop on Low or Medium loads it once Play works)
 const gfx = new Graphics(renderer, scene, camera, START_TIER, bakedContacts, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
 fx.ground = (p) => world.groundBelow(p);   // remains that fall past a table's edge land on the floor below (death-remains.js)
@@ -1068,6 +1068,7 @@ function stepBossScene(dt) {
   } else if (S.phase === 'out') {
     blackout.style.opacity = String(Math.min(1, S.t / S.fade));
     if (S.t >= S.fade) {
+      bus.emit('moment', 'fade');
       // behind the black: clear break callout (keep letterbox), place cat beside boss
       bossBanner.clear();
       bossBanner.setLetterbox(true, S.short);
@@ -1200,7 +1201,7 @@ function stepBossScene(dt) {
     if (S.t >= S.strike + S.aftermath) { bossBanner.clear(); next('exit'); }
   } else if (S.phase === 'exit') {
     blackout.style.opacity = String(Math.min(1, S.t / S.fade));
-    if (S.t >= S.fade) { restoreBossView(S); next('return'); }
+    if (S.t >= S.fade) { bus.emit('moment', 'fade'); restoreBossView(S); next('return'); }
   } else if (S.phase === 'return') {
     blackout.style.opacity = String(Math.max(0, 1 - S.t / S.fade));
     if (S.t >= S.fade) {
@@ -1430,7 +1431,7 @@ overlay.addEventListener('click', (e) => {
     for (const t of sheet.querySelectorAll('.pz-t')) t.setAttribute('aria-pressed', String(t === b));
     sheet.querySelectorAll('.pz-detail').forEach((d, i) => { d.hidden = i !== +b.dataset.pick; });
   }
-  else if (b.dataset.q) { gfx.setQuality(b.dataset.q); field.reset(); syncSettings(); }
+  else if (b.dataset.q) { gfx.setQuality(b.dataset.q); governor.restart(); field.reset(); syncSettings(); }
   else if (b.dataset.fps) { setFps(+b.dataset.fps); syncSettings(); }
   else if (b.dataset.sound) {
     unlockAudio(); soundLevel = b.dataset.sound; setSoundLevel(soundLevel);
@@ -1831,7 +1832,6 @@ async function retier() {
 // view, and a turn of the camera that brings in a corner of the room stalls a phone for a frame.
 function uploadAll(gamePasses = false, hidden = true) {
   const cameraMask = camera.layers.mask;
-  gfx.mirror?.warm(scene, camera);   // the floor mirror's picture buffer, and the room's surfaces drawn into it
   const seenTex = new Set();
   scene.traverse((o) => {
     for (const m of [].concat(o.material || [])) for (const k in m) {
@@ -1854,6 +1854,8 @@ function uploadAll(gamePasses = false, hidden = true) {
     else { renderer.setScissorTest(true); renderer.setScissor(0, 0, 4, 4); }   // Low: the screen, under the loading screen or menu
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+    gfx.warmTransparency();            // the see-through things into N8AO's own buffers for them, where it draws
+    gfx.mirror?.warm(scene, camera);   // and the room into the floor mirror's picture buffer
   } finally {
     if (clip) { target.scissorTest = clip.test; target.scissor.copy(clip.rect); } else renderer.setScissorTest(false);
     renderer.setRenderTarget(was);
@@ -1896,7 +1898,9 @@ function endContinue() {
 // Stories (src/stories.js, areas in src/stories/): index.html?story=<name> opens one live; index.html?stories lists them
 const storyParams = new URLSearchParams(location.search);
 export const ready = warmUp().then(() => {
-  if (window.requestIdleCallback) requestIdleCallback(() => loadN8AO(), { timeout: 4000 }); else setTimeout(loadN8AO, 2000);   // a pick of High later then finds it here
+  if (Graphics.highAO(bakedContacts)) {   // a pick of High later then finds it here (on a phone in a baked room no tier draws it: never fetched)
+    if (window.requestIdleCallback) requestIdleCallback(() => loadN8AO(), { timeout: 4000 }); else setTimeout(loadN8AO, 2000);
+  }
   field.loadMs = performance.now();   // since navigation start: how long until Play worked
   const first = firstOfBuild(), gl = renderer.getContext(), made = enemies.nav?.made;
   field.load = loadFacts(JF_LOAD.steps, JF_LOAD.hiddenMs, first,
@@ -1941,17 +1945,23 @@ gfx.resize();
 function setFps(f) {
   phoneFps = pacer.fps = f;
   field.reset();
-  governor.base = governor.target = 1000 / f;
+  governor.restart(f);
   try { localStorage.setItem(FPS_STORE, String(f)); } catch {}
 }
 const field = new FieldPerf();
 function adapt(ms) {
-  const c = governor.sample(ms);
+  const c = governor.sample(ms, lastWork);
   if (c?.scale) { renderer.setPixelRatio(c.scale); gfx.resize(); }
-  field.sample(ms, governor.base, governor.scale);
+  field.sample(ms, governor.base, governor.scale, run.t);
+  if (c?.scale) field.mark('resize');   // (after the sample: this frame's own cost shows in the next interval)
 }
+// what a long frame is put down to (field-perf.js CAUSES)
+bus.on('vent_ride', () => field.mark('vent'));
+bus.on('enemy_killed', ({ silent }) => { if (!silent) field.mark('kill'); });
+bus.on('elite_defeated', () => field.mark('elite'));
+bus.on('moment', (name) => field.mark(name));
 // what the run log sends with each act summary (run.js recordRun): frame numbers and the Settings picks, nothing else
-run.fieldReset = () => field.reset();
+run.fieldReset = () => field.reset(COLD);
 run.fieldNumbers = () => ({
   perf: field.summary({ tier: gfx.quality, cap: pacer.fps || 0, dpr: Math.round(devicePixelRatio * 100) / 100, w: innerWidth, h: innerHeight, lost: gpu.restores }),
   settings: { graphics: gfx.choice, fps: IS_TOUCH ? phoneFps : 0, text: textSize, easy: easyChosen(), music: musicOn, sound: !isMuted(), calm: juice.calm, calmOs: reducedMotion.matches },
@@ -1991,7 +2001,7 @@ function firstOfBuild() {
 }
 
 const clock = new Clock();
-let lastFrame = 0, frameFails = 0, holding = false, heldSince = 0;
+let lastFrame = 0, lastWork = 0, frameFails = 0, holding = false, heldSince = 0;
 const DEAD_FRAMES = 120;
 // The title and "Change your look" show the jelly close up: no focus blur on it, and on a desktop
 // it draws up to --title-pixel-ratio (never past --title-max-width pixels across) at full frame rate.
@@ -2025,7 +2035,7 @@ GAME.frame = (now) => {
   if (held) playing = false;
   if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
   const due = pacer.due(now, covered);
-  if (playing) field.callback(now, !due);
+  if (playing) field.callback(now, !due); else field.rest();
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
   if (warm) {   // on a frame that is drawn: on Low its corner of the screen is drawn over at once (warm-later.js)
@@ -2040,7 +2050,8 @@ GAME.frame = (now) => {
     if (playing) adapt(ms);
     if (!held) GAME.step(dt);
     if (!picker.isOpen) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
-    if (playing) field.work(performance.now() - t0);
+    lastWork = playing ? performance.now() - t0 : 0;   // the script time of the frame whose interval comes next
+    if (playing) field.work(lastWork);
     frameFails = 0;
   } catch (e) {
     // one bad frame is reported and the game goes on; the same failure 120 frames running (2 s at 60) means the loop is dead

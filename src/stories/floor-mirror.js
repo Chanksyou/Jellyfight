@@ -1,6 +1,6 @@
 // Stories: act 3's floor mirror (mirror.js): live on High and Medium only when it's worth it, static glass on Low.
 import * as THREE from 'three';
-import { G, act3, fresh, ok, spawn, near, tp } from './kit.js';
+import { G, act3, fresh, ok, spawn, near, story, tp } from './kit.js';
 
 const FRONT = [1.08, 0.05, 10.55, Math.PI];   // the jelly a step in front of the glass, the camera behind it looking in
 const frames = (n) => { const { GAME } = G(); for (let i = 0; i < n; i++) { GAME.step(1 / 60); GAME.render(); } };
@@ -58,7 +58,7 @@ act3('floor-mirror-static-on-low', {
 });
 
 act3('floor-mirror-medium-every-second-frame', {
-  about: 'Live, the floor mirror\'s picture is redrawn every frame on High and every second frame on Medium (--mirror-every-medium); with more than --mirror-crowd bugs round it Medium holds its last picture.',
+  about: 'Live, the floor mirror\'s picture is redrawn every frame on a desktop\'s High and every second frame on Medium (--mirror-every-medium); with more than --mirror-crowd bugs round it Medium holds its last picture.',
   setup() { fresh({ elites: false }); tp(...FRONT); },
   async play() {
     const count = (M) => { fresh({ elites: false }); tp(...FRONT); frames(30); const n0 = M.drawn; frames(20); return M.drawn - n0; };
@@ -70,6 +70,21 @@ act3('floor-mirror-medium-every-second-frame', {
     });
     return ok(high === 20 && medium === 10 && crowd === 0, { high, medium, crowd });
   },
+});
+
+story('phone/floor-mirror-costs-less-on-high', {
+  phone: true, act: 3,
+  about: 'On a phone\'s High the live floor mirror is redrawn every second frame, as on Medium, into a --mirror-size-phone-high (512) picture with --mirror-msaa-phone-high (2) samples, not a desktop\'s 1024 with 4 every frame; and with more than --mirror-crowd bugs round it, it holds its last picture.',
+  setup() { fresh({ elites: false }); tp(...FRONT); },
+  play: () => onTier('high', (M) => {
+    fresh({ elites: false }); tp(...FRONT); frames(30);
+    const n0 = M.drawn; frames(20);
+    const drawn = M.drawn - n0, { width, samples } = M.target, live = M.live.visible;
+    for (let i = 0; i < M.crowd + 1; i++) spawn('beetle', near(-0.4 + i * 0.1, -0.3), { hp: 1e6, still: true });
+    frames(4); const n1 = M.drawn; frames(10);
+    const crowd = M.drawn - n1;
+    return ok(live && drawn === 10 && width <= 512 && samples === 2 && crowd === 0, { live, drawn, width, samples, crowd });
+  }),
 });
 
 act3('floor-mirror-keeps-the-room-behind-the-camera', {

@@ -96,12 +96,18 @@ These reads use the existing build or player/run indexes; no extra index or uplo
 ## Frame numbers and Settings from real play
 
 `details.perf` and `details.settings` ride with each act summary from builds after this change; older rows have neither (null means unknown).
-`src/field-perf.js` counts the frames the pixel-ratio governor judges (played, not paused, not behind a menu; intervals over 250 ms are hitches and not counted) in a fixed 64-bucket histogram of 2 ms steps, so the numbers are accurate to 2 ms.
+`src/field-perf.js` counts the frames the pixel-ratio governor judges (played, not paused, not behind a menu; intervals over 250 ms are hitches and not counted), less the first interval after a menu or pause and an act's 30 cold first frames, in a fixed 64-bucket histogram of 2 ms steps, so the numbers are accurate to 2 ms.
 No `perf` is sent for an act with fewer than 30 counted frames, and dev runs send nothing.
 `perf` holds `ms` (median frame interval), `p95`, `slow` (share of frames over 1.5 times the cap's interval, 0 to 1), `n` (frames counted), `minRatio` (lowest pixel ratio the governor reached), `tier` (the graphics tier drawn), `cap` (frames a second the pacer allows, 0 for none), `dpr`, `w` and `h` (CSS pixels), `loadMs` (navigation start to Play enabled) and `lost` (graphics resets, `gpu-recovery.js`).
 `settings` holds the Settings picks as they were at the last save: `graphics` (the pick, which is `perf.tier` unless a rebuild is under way), `fps` (the phone's 30 or 60 pick, 0 on a desktop), `text`, `easy`, `music` and `sound` (true is on), `calm` (Reduce effects) and `calmOs` (the device asked for it).
 From the build after this change `perf` also holds (each key is left out when there are fewer than 30 samples, and older rows have none):
 `work` and `workP95` (ms from the start of `GAME.frame` to the end of `GAME.render` for a drawn frame, 1 ms buckets: our script time), `raf` (the median ms between browser callbacks before the pacer: 16.7 is a 60 Hz browser, 33.3 a 30 Hz one, as in iOS Low Power Mode) and `held` (the share of callbacks the pacer held back), `longest` (the longest counted interval, ms) and `gaps` (intervals over 250 ms thrown away: hitches, or a page coming back).
+From the build after v1114 it also holds where the drops come from:
+`over50` and `over100` (frames over 50 and 100 ms; freezes over 250 ms count here, though not in `n`), and `worst`, the 5 longest frames, longest first, as `[ms, act second, script ms, cause]`.
+The script ms is ours inside that interval, so a long frame with a low one was the GPU or the browser.
+The cause is the latest of these within the last 6 frames, a likely one and not proof (kills and jumps are frequent, so compare against how often they happen): `resize` (the governor changed the sharpness), `vent` (a ride began), `elite` (one woke or fell), `boss` (its intro, arrival or fall), `chest` (it popped, or its pick closed), `fade` (the cat scene's black), `kill`, `jump`, `menu` (just back from one), else `start` (the count's first 3 seconds) or `none`; the list is `CAUSES` in `src/field-perf.js`, and most marks come from the bus event `moment`.
+`slowFirst` and `slowLast` are `slow` for the first and last two minutes of the count (the last to within 10 s), only when it ran 4 minutes or more: `slowLast` well above `slowFirst` suggests a phone that got hot, though late waves are also busier.
+Builds up to v1114 counted the interval that came back from a menu, so their `longest` and `slow` read a little high: don't compare `longest` across that line.
 Read them together: `ms` slow with `work` small means the browser's pacing or the GPU, not our script; `raf` near 33 at a 60 pick means the browser is throttled.
 `load` holds `steps` (ms from navigation start at which each loading step began, in the order of `JF_LOAD.steps`: the page's first text, then the rooms, the apartment, the graphics, the last), `hiddenMs` (time the page was hidden while loading), `first` (1 when this BUILD had not loaded in this browser before, 0 when it had, absent when storage is blocked), and `net`, `cache` and `bytes` (game files that came over the network against from cache, and the bytes transferred, from Resource Timing).
 A new pick in the Settings sheet is one more field in `run.fieldNumbers` in `src/main.js` and in `settings()` in `worker/index.js`.
@@ -124,6 +130,16 @@ ORDER BY build DESC, act;
 ```
 
 Split by `$.perf.tier` and `$.perf.cap` to compare graphics tiers.
+
+What the longest frames on phones followed, and whether our script filled them (`script_ms` near `ms`) or the GPU or browser did:
+
+```sql
+SELECT r.act, w.value ->> 3 AS cause, COUNT(*) AS frames,
+       ROUND(AVG(w.value ->> 0)) AS ms, ROUND(AVG(w.value ->> 2)) AS script_ms
+FROM run_summaries r, json_each(r.details, '$.perf.worst') w
+WHERE r.build = 'vNNN' AND r.device = 'phone' AND (w.value ->> 0) > 50
+GROUP BY r.act, cause ORDER BY r.act, frames DESC;
+```
 
 The phone bench's Send (`index.html?bench`) writes `perf_reports` (`at`, `build`, `device`, `ua` trimmed to 200 characters, `json` under 8 KB), with no player id, one per address every 30 seconds.
 Read it in the D1 console: `SELECT at, build, device, json_extract(json, '$.moments[0].ms') FROM perf_reports ORDER BY at DESC`.
@@ -212,7 +228,7 @@ GROUP BY act, outcome;
 Nothing before Play was recorded until the `visits` table. `src/visit.js` (started from `src/boot.js`, so it runs while `main.js` is still loading) posts one small row per page load to `POST api/visits` when the page opens, at each step, and when the page is hidden or leaving (`keepalive`, because a hidden phone page may never run a timer again). It never waits and never throws. Story pages, the bench, the act 4 preview and dev tabs post nothing.
 The row is keyed by a random per-page-load id and only moves forward: `step` (0 opened, 1 loading finished and Play works, 2 Play pressed, 3 first move in an act's first minute) only grows, each `t_*` time (ms since the page began opening) and `build`, `first`, `from_tag`, `app` and `load` keep the first value told, `last_step`/`last_f` hold the loading step the page had reached (furthest wins), `upright_ms` (time held upright under the sideways cover) only grows. `lang` is the browser's primary language tag (`navigator.language`, e.g. `en-US`; letters, digits and hyphens, at most 12 characters; first told is kept; empty on older clients and rows). `ua` is the browser's user agent trimmed to 200 characters, as `perf_reports` does; `app` is for the in-app browser's name and is empty until a check sets it. `build` is the server's, asked while loading (`fresh.js`), until `main.js` can say it.
 `details.thumbs` rides every act 1 summary, including the `in-progress` row a leaving player sends: `first` (act seconds to the first move input, null if none), `move` (seconds with move input), `turned` (1 if the camera ever turned), `jumps` (presses), all for the first 60 s only (`src/thumbs.js`). Numbers only: no positions, no per-touch log.
-`details.perf.load` and the visit's `load` gain `split` (ms in `import` of `main.js` up to the warm-up, `spawn` before the graphics, `prep` for `prepareGraphics`, `upload` for `uploadAll`, `composer` for the composer's passes, `map` waiting on the bug floor map), `programs` (shaders built), `parallel` (1 if `KHR_parallel_shader_compile` is offered), `gpu` (the name the browser gives; Safari says only "Apple GPU"), and `map` (`stored` or `marked`) with `mapMs`, and `soon` (1 when only what the title shows was built before Play, the `?soon=1` experiment; 0 when the whole warm-up was. From Dec 18 the start split, `splitSoon` in `src/experiments.js`, puts each browser that didn't choose on one side by a coin kept in `jellyrun.soon-split`, so `soon` 1 against 0 on rows with a cold shader cache (`split.prep` plus `split.upload` over about 5 s) is the measurement; rows before it carry no `soon`). A part with a missing mark is left out.
+`details.perf.load` and the visit's `load` gain `split` (ms in `import` of `main.js` up to the warm-up, `spawn` before the graphics, `prep` for `prepareGraphics`, `upload` for `uploadAll`, `composer` for the composer's passes, `map` waiting on the bug floor map), `programs` (shaders built), `parallel` (1 if `KHR_parallel_shader_compile` is offered), `gpu` (the name the browser gives; Safari says only "Apple GPU"), and `map` (`stored` or `marked`) with `mapMs`, and `soon` (1 when only what the title shows was built before Play, the `?soon=1` experiment; 0 when the whole warm-up was. From Dec 18 the start split, `splitSoon` in `src/experiments.js`, puts each browser that didn't choose on one side by a coin kept in `jellyrun.soon-split`, so `soon` 1 against 0 on rows with a cold shader cache (`split.prep` plus `split.upload` over about 5 s) is the measurement; the Worker dropped `soon` and `soft` until the build after v1114, so rows before that carry neither), and `soft` (1 when the processor draws instead of a graphics card). A part with a missing mark is left out.
 
 Where do visits stop (phones, one build):
 

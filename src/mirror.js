@@ -2,8 +2,8 @@
 // picture of the room near it, the jelly and the bugs, drawn once a frame before the scene (graphics.js render),
 // and only while the camera is close (--mirror-near), in front of the glass and it fills enough of the screen.
 // Otherwise, and on Low, it is its own tinted glass; the live picture cross-fades in and out over it (--mirror-fade).
-// Medium redraws it every --mirror-every-medium frames and holds its last picture while more than --mirror-crowd
-// bugs are within --mirror-reach of it.
+// Medium, and High on a phone, redraw it every --mirror-every-medium frames and hold the last picture while more than
+// --mirror-crowd bugs are within --mirror-reach of it.
 //
 // Its own planar reflection, not three's Reflector: that one's oblique near plane draws nothing under the game's
 // reversed depth buffer. The reflection is cropped to the glass's outline (every texel lands on the glass) and
@@ -14,6 +14,7 @@
 // the camera's view shown for the picture alone (static-batch.js keep, reveal).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { IS_TOUCH } from './touch.js';
 import { batcher, HIDDEN } from './batch.js';
 
 const PARKED = (1 << HIDDEN) >>> 0;   // a piece its furniture batch draws (static-batch.js)
@@ -59,8 +60,8 @@ export class FloorMirror {
     this.fadeTime = LOOK.num('mirror-fade', 0.3);
     this.every = Math.max(1, Math.round(LOOK.num('mirror-every-medium', 2)));
     this.crowd = LOOK.num('mirror-crowd', 8);
-    this.size = { high: LOOK.num('mirror-size-high', 1024), medium: LOOK.num('mirror-size-medium', 512) };
-    this.samples = { high: LOOK.num('mirror-msaa-high', 4), medium: 0 };
+    this.size = { high: IS_TOUCH ? LOOK.num('mirror-size-phone-high', 512) : LOOK.num('mirror-size-high', 1024), medium: LOOK.num('mirror-size-medium', 512) };
+    this.samples = { high: IS_TOUCH ? LOOK.num('mirror-msaa-phone-high', 2) : LOOK.num('mirror-msaa-high', 4), medium: 0 };
     this.cam = new THREE.PerspectiveCamera();
     this.target = null;
     this.textureMatrix = new THREE.Matrix4();
@@ -130,11 +131,11 @@ export class FloorMirror {
     this.keep(want);
     if (!want) return;   // fading out: the last picture holds
     // the first two live frames always draw: the batches only keep what's behind the camera from the next frame's sync
-    if (this.since++ >= 2 && this.has && q !== 'high' && (this.frame % (this.small ? 2 * this.every : this.every) || this.crowded())) return;
+    if (this.since++ >= 2 && this.has && (q !== 'high' || IS_TOUCH) && (this.frame % (this.small ? 2 * this.every : this.every) || this.crowded())) return;
     this.render(q, camera);
   }
 
-  // bugs within --mirror-reach of the glass, past --mirror-crowd: Medium holds its last picture
+  // bugs within --mirror-reach of the glass, past --mirror-crowd: Medium (and a phone's High) holds its last picture
   crowded() {
     const list = this.enemies?.list || [], r2 = this.reach * this.reach;
     _p.setFromMatrixPosition(this.glass.matrixWorld);
@@ -165,9 +166,10 @@ export class FloorMirror {
   warm(scene, camera) {
     const q = this.gfx.quality;
     if (q === 'low') return;
-    const r = this.gfx.renderer, t = this.ensureTarget(q), was = r.getRenderTarget();
+    const r = this.gfx.renderer, t = this.ensureTarget(q), was = r.getRenderTarget(), live = this.live.visible;
     t.scissorTest = true; t.scissor.set(0, 0, 4, 4);
-    try { r.setRenderTarget(t); r.render(scene, camera); } finally { t.scissorTest = false; r.setRenderTarget(was); }
+    this.live.visible = false;   // (it reads this picture)
+    try { r.setRenderTarget(t); r.render(scene, camera); } finally { t.scissorTest = false; this.live.visible = live; r.setRenderTarget(was); }
   }
 
   render(q, camera) {

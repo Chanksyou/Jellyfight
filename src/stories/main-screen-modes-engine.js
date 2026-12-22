@@ -20,7 +20,7 @@ import { normalizeLook, buildCharacter, DEFAULT_LOOK, OPTIONS, SPECIES } from '.
 import { TYPES } from '../enemies.js';
 import { TREASURES } from '../stats.js';
 import { bus, PLAYER } from '../events.js';
-import { FieldPerf, loadFacts, loadSplit } from '../field-perf.js';
+import { CAUSES, COLD, FieldPerf, loadFacts, loadSplit } from '../field-perf.js';
 import { Visit, visit } from '../visit.js';
 import { hook, reportError, reportDied, fatal } from '../errors.js';
 import { loadN8AO } from '../graphics.js';
@@ -36,8 +36,8 @@ story('engine/field-numbers-ride-the-summary', {
     stub(run, 'telemetryDisabled', false);
     stub(run, 'board', { runLog: {}, saveRun: row => rows.push(row) });
     stub(pacing.pacer, 'due', () => true);
-    Object.assign(pacing.field, new FieldPerf());
     step(2);
+    Object.assign(pacing.field, new FieldPerf());
     // synthetic frame times in the past: a time ahead of now would give the next real frame a huge negative dt and break the music
     const base = performance.now() - 1e5, frame = (now) => GAME.frame(base + now);
     for (let i = 0; i < 10; i++) frame(i * 16);
@@ -86,6 +86,51 @@ story('engine/field-numbers-tell-our-work-from-the-browser', {
     return ok(none && s.work === 3 && s.workP95 === 20 && s.raf === 17 && s.held === 0.505 && s.longest === 120 && s.gaps === 2
       && l.steps.join() === '5,1200' && l.hiddenMs === 800 && l.first === 1 && l.net === 1 && l.cache === 2 && l.bytes === 5000
       && f.works === 0 && f.calls === 0 && f.longest === 0 && f.gaps === 0, { s });
+  },
+});
+story('engine/field-numbers-name-the-long-frames', {
+  about: 'The frame numbers leave out an act\'s cold first frames and the first interval after a menu, count frames over 50 and 100 ms, and keep the 5 longest as [ms, act second, script ms, cause], where the script is the frame drawn at the interval\'s start and the cause what happened in the last few frames. An act of 4 minutes or more also tells the slow share of its first and its last two minutes. In the game, a menu, a jump, a vent, a kill, an Elite waking and a chest each name themselves.',
+  setup: () => fresh({ elites: false, lash: false }),
+  play() {
+    const f = new FieldPerf(), run60 = (n, sec) => { for (let i = 0; i < n; i++) { f.sample(16.7, 16.7, 1, sec); f.work(5); } };
+    f.reset(COLD);
+    f.sample(900, 16.7, 1, 0);
+    for (let i = 0; i < COLD; i++) f.sample(200, 16.7, 1, 0);   // cold: the act's things drawn for the first time
+    const cold = f.n === 0 && f.over50 === 0 && f.gaps === 0 && f.worst.every((w) => w[0] === 0);
+    f.sample(60, 16.7, 1, 0.5);                                   // start
+    run60(300, 5);
+    f.mark('jump'); f.work(40); f.sample(70, 16.7, 1, 6);         // our script made this one
+    run60(20, 7);
+    f.sample(120, 16.7, 1, 8);                                    // nothing near it, and little script: the GPU or the browser
+    f.rest(); f.rest(); f.sample(240, 16.7, 1, 9);                // coming back from a menu: not counted
+    f.sample(55, 16.7, 1, 9.04);                                  // but the frame after it is
+    run60(20, 10);
+    f.mark('chest'); f.rest(); f.sample(100, 16.7, 1, 11); f.sample(400, 16.7, 1, 11.4);   // a chest's pick stays the chest
+    const short = f.summary({});
+    const named = JSON.stringify(short.worst) === JSON.stringify([[400, 11.4, 5, 'chest'], [120, 8, 5, 'none'], [70, 6, 40, 'jump'], [60, 0.5, 0, 'start'], [55, 9, 5, 'menu']]);
+    const counts = short.over50 === 5 && short.over100 === 2 && short.gaps === 1 && short.longest === 120 && !('slowFirst' in short);
+    f.reset(); f.sample(16, 16.7, 1);
+    for (let i = 0; i < 12000; i++) f.sample(i % 10 ? 16 : 26, 16.7, 1);                    // 204 s: one frame in ten is slow
+    for (let i = 0; i < 6000; i++) f.sample(i % 2 ? 16 : 26, 16.7, 1);                      // then 126 s, half of them: a hot phone
+    const long = f.summary({}), heat = long.slowFirst > 0.09 && long.slowFirst < 0.11 && long.slowLast === 0.5;
+    // the game's own moments, through the real frame loop
+    const { run, GAME, player, pacing, enemies } = G(), F = pacing.field, cause = () => (F.fresh ? F.cause : 0), seen = {};
+    stub(pacing.pacer, 'due', () => true);
+    const base = performance.now() - 1e5; let at = 0;
+    const frame = () => GAME.frame(base + (at += 16));
+    step(1); frame(); frame();
+    const n = F.n + F.cold;
+    const ui = run.ui;
+    stub(run, 'ui', Object.create(ui, { open: { value: true } })); frame(); run.ui = ui; seen.menu = cause();   // a menu for one frame
+    const held = F.skip; frame();
+    const skipped = held && !F.skip && F.n + F.cold === n;
+    player.onJump(); seen.jump = cause();
+    bus.emit('vent_ride', { vent: {} }); seen.vent = cause();
+    enemies.kill(spawn('roach', near(0.4))); seen.kill = cause();
+    bus.emit('moment', 'elite'); seen.elite = cause();
+    bus.emit('moment', 'chest'); seen.chest = cause();
+    const wired = Object.entries(seen).every(([name, i]) => CAUSES[i] === name);
+    return ok(cold && named && counts && heat && skipped && wired, { cold, named, counts, heat, skipped, wired, seen, short, long });
   },
 });
 story('engine/visit-moves-forward', {
@@ -972,28 +1017,82 @@ story('engine/no-black-frame-when-the-pixel-ratio-changes', {
   },
 });
 story('engine/governor-sheds-pixels-when-slow', {
-  about: 'Frames running long (25 ms at a 60 fps aim) make the governor draw at a lower pixel ratio, and it keeps it when frames get faster.',
+  about: 'Frames running long (25 ms at a 60 fps aim) make the governor drop straight to the pixel ratio that should hold 60, and it keeps it when frames get faster.',
   setup() {},
   play() {
     const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
     const first = feed(g, 25, 2.5);
     const down = g.scale;
     feed(g, 15, 2.5);                       // the lower resolution helped
-    return ok(first[0]?.scale === 1.375 && down === 1.375 && g.scale <= 1.375 && g.target < 17, { first, down, now: g.scale, log: g.log });
+    return ok(first.length === 1 && first[0].scale === 1 && down === 1 && g.scale === 1 && g.target < 17, { first, down, now: g.scale, log: g.log });
+  },
+});
+story('engine/governor-sees-20-ms-frames-on-a-60-hz-screen', {
+  about: 'A 60 Hz screen shows a 20 ms frame as four frames of 16.7 ms and one of 33.3: the governor lowers the pixel ratio until the late frames stop, tries a sharper one ever more rarely, and settles.',
+  setup() {},
+  play() {
+    const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 }), T = 1000 / 60;
+    let debt = 0, late = 0, n = 0;
+    for (let t = 0; t < 300000;) {
+      debt += Math.max(0, 9 + 11 * (g.scale / 1.5) ** 2 - T);   // 9 ms whatever the ratio, 11 more at 1.5
+      const ms = debt >= T ? (debt -= T, 2 * T) : T;
+      g.sample(ms); t += ms;
+      if (t > 60000) { n++; if (ms > T) late++; }
+    }
+    const share = late / n, moves = g.log.filter((l) => l.t > 60000).length;
+    return ok(share < 0.01 && g.scale > 1 && g.scale < 1.5 && moves <= 4, { share, moves, now: g.scale, log: g.log });
+  },
+});
+story('engine/governor-leaves-sharpness-when-the-script-is-late', {
+  about: 'Frames shown late because their own script ran 30 ms, one in fifteen all along or more than half in a busy moment, are not the pixels\' doing: the pixel ratio stays. The same frames with a short script lower it.',
+  setup() {},
+  play() {
+    const play = (work, late) => { const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 }); for (let i = 0; i < 1800; i++) g.sample(late(i) ? 33.3 : 16.7, late(i) ? work : 8); return g.log; };
+    const few = (i) => i % 15 === 0, busy = (i) => i % 600 > 400 && i % 5 < 3;
+    const script = [play(30, few), play(30, busy)], pixels = [play(8, few), play(8, busy)];
+    return ok(script.every((l) => !l.length) && pixels.every((l) => l[0]?.why === 'slow'), { script, pixels });
+  },
+});
+story('engine/governor-keeps-a-small-gain-far-from-60', {
+  about: 'A desktop drawing on the processor at 100 ms a frame, 86 ms at half the pixel ratio, can\'t reach 60 but is a tenth faster: the governor keeps the lower ratio instead of calling it a cap, and leaves it there.',
+  setup() {},
+  play() {
+    const g = new FrameGovernor({ fps: 60, scale: 0.75, min: 0.5, max: 0.75 });
+    for (let t = 0; t < 120000;) { const ms = g.scale === 0.75 ? 100 : 86; g.sample(ms, 12); t += ms; }
+    return ok(g.scale === 0.5 && g.log.length === 1, { now: g.scale, log: g.log });
+  },
+});
+story('engine/governor-starts-over-at-a-new-pick', {
+  about: 'After several drops the governor waits minutes before trying a sharper picture; picking another frame rate or graphics tier clears that wait, and the sharpness comes back within seconds.',
+  setup() {},
+  play() {
+    const back = (pick) => {
+      const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
+      feed(g, 25, 2.5); const down = g.scale, wait = g.holdUp - g.t;
+      if (pick) g.restart(pick);
+      feed(g, 1000 / (pick || 60), 12);
+      return { down, wait, now: g.scale };
+    };
+    const left = back(0), same = back(60), slower = back(30);
+    return ok(left.down === 1 && left.wait > 20000 && left.now === 1 && same.now === 1.5 && slower.now === 1.5, { left, same, slower });
   },
 });
 story('engine/governor-learns-a-frame-cap', {
-  about: 'A steady 30 fps that drawing fewer pixels doesn\'t speed up (iPhone Low Power Mode) is a cap, not a slow GPU: the governor undoes its step, aims for 30, and aims for 60 again once the cap lifts.',
+  about: 'A steady 30 fps that drawing fewer pixels doesn\'t speed up (iPhone Low Power Mode) is a cap, not a slow GPU: the governor undoes its one drop, aims for 30 without trying again for as long as the cap lasts, and aims for 60 again once it lifts. A cap that comes while the picture is at its lowest ratio lets the sharpness back.',
   setup() {},
   play() {
     const g = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
     feed(g, 33.3, 6);
     const capped = g.log.some((l) => l.why === 'capped'), keptSharp = g.scale === 1.5, aim = Math.round(1000 / g.target);
-    feed(g, 33.3, 20);
-    const settled = g.scale === 1.5;
+    feed(g, 33.3, 600);
+    const settled = g.scale === 1.5 && g.log.length === 2;
     feed(g, 16.7, 3);
     const back = Math.round(1000 / g.target);
-    return ok(capped && keptSharp && aim === 30 && settled && back === 60, { capped, keptSharp, aim, settled, back, log: g.log });
+    const low = new FrameGovernor({ fps: 60, scale: 1.5, min: 1, max: 1.5 });
+    feed(low, 25, 2.5);
+    const floor = low.scale === 1;
+    feed(low, 33.3, 60);
+    return ok(capped && keptSharp && aim === 30 && settled && back === 60 && floor && low.scale === 1.5, { capped, keptSharp, aim, settled, back, floor, low: low.scale, log: g.log, lowLog: low.log });
   },
 });
 // The pacer keeps a schedule (pacing.js FramePacer): fed made-up callback times. `ticks` is the browser
@@ -1146,17 +1245,27 @@ story('engine/reversed-depth', {
   },
 });
 phone('high-draws-no-focus-blur', {
-  about: 'A phone on High graphics draws no depth of field (--phone-dof 0): its quarter-size blur reads as haze and blocks on a phone screen. Ambient occlusion and bloom stay.',
+  about: 'A phone on High graphics in a baked room draws the room once, as Medium does, with smoother edges: no depth of field (its quarter-size blur reads as haze and blocks on a phone screen) and no N8AO, but the baked corner shadows and bloom, into packed buffers with --phone-high-msaa (4) samples. A GPU that can\'t draw to packed buffers gets half floats, as smooth.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { gfx } = G(), was = gfx.choice, stored = localStorage.getItem('jellyrun.graphics');
-    await loadN8AO();
-    gfx.setQuality('high'); G().GAME.render();
-    const got = { dof: !!gfx.dof, ao: !!gfx.ao, composer: !!gfx.composer };
-    gfx.setQuality(was);
+    await loadN8AO();   // (here already, so its absence below is a choice)
+    const R = G().APT.renderer, real = R.render, look = () => {
+      let rooms = 0;
+      R.render = function (o) { if (o === G().APT.scene) rooms++; return real.apply(this, arguments); };
+      try { gfx.render(); } finally { R.render = real; }
+      return { dof: !!gfx.dof, ao: !!gfx.ao, bloom: gfx.bloom.enabled, baked: BAKED_AO.uniforms.aoStrength.value > 0, rooms, samples: gfx.sceneTarget().samples, type: gfx.bufferType };
+    };
+    let got, fell, packs;
+    try {
+      gfx.setQuality('high'); await gfx.ready;
+      packs = gfx.canPack(4); got = look();
+      gfx.canPack = () => false; gfx.build(); fell = look();
+    } finally { delete gfx.canPack; gfx.setQuality(was); await gfx.ready; }
     // setQuality remembers the pick: put back what was stored, so later phone stories start as they would have
     if (stored === null) localStorage.removeItem('jellyrun.graphics'); else localStorage.setItem('jellyrun.graphics', stored);
-    return ok(!got.dof && got.ao && got.composer, got);
+    const good = (g, type) => !g.dof && !g.ao && g.bloom && g.baked && g.rooms === 1 && g.samples === 4 && g.type === type;
+    return ok(good(got, packs ? THREE.UnsignedInt101111Type : THREE.HalfFloatType) && good(fell, THREE.HalfFloatType), { packs, got, fell });
   },
 });
 story('engine/graphics-switches-leave-nothing-on-the-gpu', {
@@ -1848,7 +1957,7 @@ story('engine/baked-light-lights-the-furniture', {
   },
 });
 story('engine/baked-ao-shades-corners', {
-  about: 'Low and Medium draw the baked corner shadows instead of N8AO (one scene render a frame, not two): where a cabinet meets the floor reads darker than open floor. High keeps N8AO and turns the baked ones off, so corners don\'t darken twice.',
+  about: 'Low and Medium draw the baked corner shadows instead of N8AO (one scene render a frame, not two): where a cabinet meets the floor reads darker than open floor. A desktop\'s High keeps N8AO and turns the baked ones off, so corners don\'t darken twice.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { gfx } = G(), u = BAKED_AO.uniforms, tex = u.aoVolume.value, was = gfx.choice;

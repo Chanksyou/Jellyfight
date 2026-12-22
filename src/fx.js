@@ -35,6 +35,11 @@ export class Fx {
     this.hitsThisFrame = 0; this.hitBudget = LOOK.num('fx-hits-per-frame', 8);
     this.gustSize = LOOK.num('ambient-gust-min', 0.04);   // an impact this big (m) is a gust for the plants (ambient.js)
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    // the picture's size, kept: Chrome on a phone lays the page out to answer, and each number asked just after the last one was
+    // written. The canvas's, as boot.js sizes the picture: innerWidth can still be the old one when a phone goes fullscreen
+    const canvas = document.getElementById('c');
+    this.measure = () => { this.w = canvas?.clientWidth || innerWidth; this.h = canvas?.clientHeight || innerHeight; };
+    this.measure(); addEventListener('resize', this.measure);
     // The pick screen's centre card (attack-preview.js) is the only Fx made with this. An effect may read
     // it (as this.fx.showcase from Bubbles, Lash and their looks) to emit more or use a richer material
     // there; in play it stays false and an effect keeps today's budget: no added draws, lights or programs.
@@ -175,7 +180,7 @@ export class Fx {
     Object.assign(n, { alive: true, t: 0, critT: 0, born: this.numberClock, serial: this.numberSerial++, numeric, tick, crit, element, slam: !!info.slam, targetId: info.targetId, amount: text, color, baseSize: size });
     n.pos.copy(pos);
     n.dx = (n.lane % 2 ? 1 : -1) * Math.ceil(n.lane / 2) * this.numberLook.lane;
-    const projected = this._v.copy(pos).project(this.camera), px = projected.x * innerWidth / 2 + n.dx, py = projected.y * innerHeight / 2;
+    const projected = this._v.copy(pos).project(this.camera), px = projected.x * this.w / 2 + n.dx, py = projected.y * this.h / 2;
     n.aimDx = Math.abs(px) < 35 && Math.abs(py) < 35 ? (px < 0 ? -40 : 40) : 0;
     n.drift = (Math.random() - 0.5) * 14;
     const m = this.camera.matrixWorld.elements;
@@ -433,7 +438,7 @@ export class Fx {
       if (k === 1) { this.freeFireCorpse(c); this.fireCorpses.splice(i, 1); }
     }
     this.glow.update(dt, this.camera, window.APT?.renderer);
-    const w = innerWidth, h = innerHeight;
+    const { w, h } = this;
     for (const c of this.chunks) {
       if (!c.alive) continue;
       c.t += dt;

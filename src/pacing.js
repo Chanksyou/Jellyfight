@@ -7,9 +7,12 @@
 //    tier is the player's pick in the pause menu; the governor never changes it.)
 //
 // Frame times alone can't tell "the GPU is slow" from "the browser caps us" (Low Power Mode on an
-// iPhone, or a claude.ai frame before its first tap, both run at a steady 30 fps). So every step
-// down is a probe: if the frames didn't get faster, the slowness wasn't ours to fix, the step is
-// undone and that frame time becomes the target. Pure logic, fed frame intervals, so stories can
+// iPhone, or a claude.ai frame before its first tap, both run at a steady 30 fps). So every drop is a
+// probe: if frames hardly got faster, the slowness wasn't ours to fix, the drop is undone and that frame
+// time becomes the target until frames beat it. Every change of ratio reallocates all the picture's
+// buffers, so changes are few and large: a drop goes straight to the ratio that should hold the target,
+// and each drop doubles the wait before a sharper one is tried. Frames made late by their own script
+// don't count against the ratio. Pure logic, fed frame intervals and script times, so stories can
 // drive it with made-up numbers (src/stories/main-screen-modes-engine.js: engine/governor-*).
 
 // The title's pixel ratio on a desktop: up to `cap`, but never more than `maxWidth` pixels across (4K), never under 1.
@@ -44,81 +47,109 @@ export class FramePacer {
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
 
+const SETTLE = 300;                       // ms after a change that aren't judged: new buffers, frames still queued at the old ratio
+const PIXEL_SHARE = 0.55;                 // how much of a frame's time falls with the pixel count (High in act 3 on a desktop GPU: 5.6 ms at 1.5, 3.9 at 1)
+const WAIT = 30000, WAIT_MAX = 240000;    // ms before a sharper ratio is tried after a drop; doubles with every drop
+
 export class FrameGovernor {
   constructor({
     fps = 60,            // the frame rate we want (the pacer's cap)
     scale = 1,           // pixel ratio now
     min = 1, max = 1,    // pixel ratio range (max = min turns resolution steps off)
-    step = 0.125,
+    step = 0.125,        // ratios are whole steps, so a hair's difference never reallocates the buffers
     window = 1000,       // ms of frames judged together
-    slow = 1.2,          // a window's median frame this much over target counts as slow
-    fast = 1.08,         // at or under this much of target counts as having headroom
+    slow = 1.05,         // a sharper ratio is undone when frames run this much longer
+    fast = 1.02,         // at or under this much of target holds the target
   } = {}) {
     Object.assign(this, { scale, min, max, step, windowMs: window, slowF: slow, fastF: fast });
     this.base = 1000 / fps;
-    this.target = this.base;   // learned: rises to a browser cap we can't beat, falls back when it lifts
+    this.target = this.base;   // learned: rises to a pace fewer pixels can't beat, falls back when frames beat it
     this.t = 0;                // ms of play the governor has seen
-    this.frames = []; this.windowT = 0;
-    this.slowN = 0; this.fastN = 0;
+    this.frames = []; this.pixels = [];   // this window's intervals, and the same with frames their own script made late counted as on time
+    this.scripts = this.windowT = 0;      // how many those were; ms in the window (negative while settling)
+    this.over = 0;             // how far over target lately, summed over windows (one bad second isn't enough)
+    this.fastN = 0;
     this.probe = null;
-    this.holdUp = 0;
+    this.wait = WAIT; this.holdUp = 0;    // no step up before holdUp
     this.log = [];             // what it did and why (F3 readout, stories)
   }
 
-  // one frame's interval in ms; returns a change to apply ({ scale }) or null
-  sample(ms) {
+  // the player picked another frame rate or graphics tier: what was learned about the old one is no guide, so a sharper ratio may be tried at once
+  restart(fps = 1000 / this.base) {
+    this.base = this.target = 1000 / fps;
+    this.probe = null; this.over = this.fastN = 0; this.wait = WAIT; this.holdUp = 0;
+    this._clear(-SETTLE);
+  }
+
+  // one frame's interval in ms, and how long its script ran; returns a change to apply ({ scale }) or null
+  sample(ms, work = 0) {
     if (!(ms > 0) || ms > 250) return null;   // a hitch, a tab switch, a menu: not a frame time
-    this.t += ms;
-    this.frames.push(ms); this.windowT += ms;
+    this.t += ms; this.windowT += ms;
+    if (this.windowT <= 0) return null;
+    const script = work > 0.9 * this.target;
+    if (script) this.scripts++;
+    this.frames.push(ms);
+    this.pixels.push(script ? Math.min(ms, this.target) : ms);
     if (this.windowT < this.windowMs) return null;
-    const m = median(this.frames);
-    this.frames.length = 0; this.windowT = 0;
-    this.lastMedian = m;
+    // fewer pixels can't help a frame its script made late. When nearly every script runs over, it may be
+    // the GPU holding the script up (a drawing call that waits), so the frames count as they are and the probe finds out
+    const f = this.scripts < 0.8 * this.frames.length ? this.pixels : this.frames, mid = median(f);
+    // the average, not the median: a 60 Hz screen shows a 20 ms frame as a mix of 16.7 and 33.3, whose median is 16.7
+    const m = f.reduce((a, x) => a + Math.min(x, 2 * mid), 0) / f.length;   // (a hitch counts as two frames at most)
+    this._clear(0);
     return this._judge(m);
   }
 
-  _do(change, why) { this.log.push({ t: Math.round(this.t), ...change, why }); if (this.log.length > 20) this.log.shift(); return change; }
+  _clear(from) { this.frames.length = this.pixels.length = this.scripts = 0; this.windowT = from; }
 
+  _do(scale, why) {
+    this.scale = scale; this.over = this.fastN = 0;
+    this._clear(-SETTLE);
+    this.log.push({ t: Math.round(this.t), scale, why }); if (this.log.length > 20) this.log.shift();
+    return { scale };
+  }
+
+  _backOff() { this.holdUp = this.t + this.wait; this.wait = Math.min(WAIT_MAX, 2 * this.wait); }
+
+  // the ratio that should bring a frame of m ms just under target
+  _predict(m) {
+    const pixels = Math.max(0, 1 - (1 - 0.95 * this.target / m) / PIXEL_SHARE);
+    const s = Math.floor(this.scale * Math.sqrt(pixels) / this.step + 0.01) * this.step;
+    return Math.max(this.min, Math.min(this.scale - this.step, s));
+  }
+
+  // m: the window's average frame
   _judge(m) {
     const p = this.probe;
-    if (p && ++p.windows >= 2) {
-      this.probe = null;
-      if (p.kind === 'down' && m > p.before * 0.9) {
-        // not faster at a lower resolution: something else sets the pace (a frame-rate cap)
-        this.scale = p.from; this.target = Math.max(this.base, p.before); this.holdUp = this.t + 10000;
-        return this._do({ scale: this.scale }, 'capped');
+    this.probe = null;
+    if (p?.kind === 'down' && m > this.target * this.fastF) {
+      if (!p.first) { p.first = m; this.probe = p; return null; }   // still slow: judge two windows together
+      if (p.before - (p.first + m) / 2 < Math.min((p.before - this.target) / 3, 0.1 * p.before)) {
+        // hardly faster with fewer pixels: something else sets the pace (a frame-rate cap, the script)
+        this.target = p.before;
+        return this._do(p.from, 'capped');
       }
-      if (p.kind === 'up' && m > this.target * this.slowF) {
-        this.scale = p.from; this.holdUp = this.t + 20000;
-        return this._do({ scale: this.scale }, 'no-headroom');
-      }
-      return null;
     }
-    if (p) return null;
+    if (p?.kind === 'up' && m > Math.max(this.base, p.before) * this.slowF) { this._backOff(); return this._do(p.from, 'no-headroom'); }
     // the cap lifted (Low Power Mode off, the frame was tapped): aim for full speed again
-    if (m < this.target * 0.85) this.target = Math.max(this.base, m);
-    if (m > this.target * this.slowF) {
-      this.fastN = 0;
-      if (++this.slowN < 2) return null;
-      this.slowN = 0;
+    if (m < this.target * 0.85) this.target = this.base;
+    const r = m / this.target;
+    // 10% over: two seconds; 4% over: six. A learned pace is a rough one, so only well over it counts
+    this.over = Math.max(0, this.over + Math.min(r - (this.target > this.base ? 1.15 : 1.02), 0.09));
+    if (this.over > 0.1) {
       if (this.scale > this.min) {
-        const from = this.scale;
-        this.scale = Math.max(this.min, +(this.scale - this.step).toFixed(3));
-        this.probe = { kind: 'down', from, before: m, windows: 0 };
-        return this._do({ scale: this.scale }, 'slow');
+        this.probe = { kind: 'down', from: this.scale, before: m };
+        this._backOff();
+        return this._do(this._predict(m), 'slow');
       }
-      return null;
+      // shortcut: a GPU that holds exactly 30 here looks the same as a cap, and then keeps 30 fps sharp instead of 60 soft; it needs a second probe if phones turn out to do that
+      if (Math.abs(m / this.base - 2) < 0.03) this.target = m;   // a 30 fps cap that came while at the lowest ratio: aim for it, and sharpness can come back
     }
-    this.slowN = 0;
-    if (m > this.target * this.fastF) { this.fastN = 0; return null; }
+    if (r > this.fastF) { this.fastN = 0; return null; }
     if (++this.fastN < 3) return null;
-    this.fastN = 0;
-    if (this.scale < this.max && this.t >= this.holdUp) {
-      const from = this.scale;
-      this.scale = Math.min(this.max, +(this.scale + this.step).toFixed(3));
-      this.probe = { kind: 'up', from, before: m, windows: 0 };
-      return this._do({ scale: this.scale }, 'headroom');
-    }
-    return null;
+    this.over = 0;
+    if (this.scale >= this.max || this.t < this.holdUp) return null;
+    this.probe = { kind: 'up', from: this.scale, before: m };
+    return this._do(Math.min(this.max, this.scale + 2 * this.step), 'headroom');
   }
 }

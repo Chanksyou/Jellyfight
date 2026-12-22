@@ -14,7 +14,7 @@ import { ShimmerPass } from './heat-shimmer.js';
 import { IS_TOUCH } from './touch.js';
 
 export const QUALITY = ['low', 'medium', 'high'];
-// what the player can pick in the pause menu (a phone starts on low, a desktop on high); a stored
+// what the player can pick in the pause menu (a phone starts on medium, a desktop on high); a stored
 // pick that's no longer offered (the old 'auto') falls back to the default
 export const CHOICES = QUALITY;
 const STORE = 'jellyrun.graphics';
@@ -376,21 +376,26 @@ export class BloomOutputPass extends Pass {
   dispose() { this.material.dispose(); this.quad.dispose(); }
 }
 
-// N8AO (233 KB) is only drawn on High, or in a room with no baked shadows: Medium and Low never need it, so it loads
+// N8AO (233 KB) is only drawn on a desktop's High, or in a room with no baked shadows: Medium and Low never need it, so it loads
 // after the game is up (main.js calls this once Play works) or, where the first picture needs it, before it. A build
 // that wants it before it has arrived draws the plain scene and rebuilds when it lands (`ready`).
 let N8AOPass = null, n8aoLoading = null;
 export const loadN8AO = () => (n8aoLoading ||= import('n8ao').then((m) => { N8AOPass = m.N8AOPass; }));
 
 export class Graphics {
+  // Does High draw N8AO here? Not on a phone in a room with baked corner shadows: there it is Medium's one scene render with
+  // smoother edges (N8AO draws the see-through things twice, walks the whole scene four more times and adds seven full-size
+  // passes a frame; --phone-n8ao 1 brings it back)
+  static highAO(baked) { return !(IS_TOUCH && baked) || !!LOOK.num('phone-n8ao', 0); }
+
   // does the first build need N8AO? (the same pick the constructor makes)
   static wantsAO(defaultQuality, baked) {
     let q = defaultQuality;
     try { q = localStorage.getItem(STORE) || q; } catch {}
-    return q === 'high' || (q !== 'low' && !baked);
+    return q === 'high' ? Graphics.highAO(baked) : q !== 'low' && !baked;
   }
 
-  // baked: the act has baked corner shadows (baked-ao.js), so Low and Medium don't need N8AO
+  // baked: the act has baked corner shadows (baked-ao.js), so Low, Medium and a phone's High don't need N8AO
   // heat: the vents' heat scene, only for the ?shimmer=1 experiment (heat-shimmer.js); null draws none
   constructor(renderer, scene, camera, defaultQuality = 'high', baked = false, heat = null) {
     this.renderer = renderer;
@@ -449,6 +454,15 @@ export class Graphics {
     return ok;
   }
 
+  // At load and after a graphics switch (main.js uploadAll): N8AO's see-through things drawn into its two buffers for
+  // them, a 4 by 4 corner (their kind differs from the room's, so the first drawn in play would ready it there)
+  warmTransparency() {
+    const ao = this.ao, targets = [ao?.transparencyRenderTargetDWFalse, ao?.transparencyRenderTargetDWTrue];
+    if (!targets[0] || !targets[1]) return;
+    for (const t of targets) { t.scissorTest = true; t.scissor.set(0, 0, 4, 4); }
+    try { ao.renderTransparency(this.renderer); } finally { for (const t of targets) { t.scissorTest = false; t.scissor.set(0, 0, t.width, t.height); } }
+  }
+
   build() {
     this.shimmer = null;
     if (this.composer) {
@@ -461,29 +475,31 @@ export class Graphics {
       this.composer.renderTarget2.dispose();
       this.composer = null;
     }
-    setBakedAOTier(this.off.has('ao') ? 'high' : this.quality);   // the dev AO switch turns the baked shadows off too
+    const phoneHigh = this.quality === 'high' && !Graphics.highAO(this.baked);
+    setBakedAOTier(this.off.has('ao') ? 'high' : phoneHigh ? 'medium' : this.quality);   // the dev AO switch turns the baked shadows off too
     if (this.quality === 'low') return;
 
     const r = this.renderer;
     const size = r.getSize(new THREE.Vector2());
-    const high = this.quality === 'high';
+    const high = this.quality === 'high' && !phoneHigh;   // N8AO, its half floats and 4x MSAA
     // Medium defaults to 32-bit R11G11B10F + 2x MSAA (with graceful fallback to packed 0x or RGBA16F);
-    // ?rt=half forces 64-bit half floats, ?msaa=0|2|4 overrides samples (High uses N8AO's own 4x MSAA).
+    // a phone's High the same with 4x, or half floats with 4x where the GPU can't. ?rt=half forces 64-bit half
+    // floats, ?msaa=0|2|4 overrides samples (a desktop's High uses N8AO's own 4x MSAA).
     let msaa = 0;
     let buffer = HALF_BUFFER;
     if (high) {
       buffer = EXPERIMENTS.rt === 'packed' && this.canPack(0) ? PACKED_BUFFER : HALF_BUFFER;
     } else {
-      const wantMsaa = EXPERIMENTS.msaa !== null ? EXPERIMENTS.msaa : LOOK.num('medium-msaa', 2);
+      const wantMsaa = EXPERIMENTS.msaa !== null ? EXPERIMENTS.msaa : phoneHigh ? LOOK.num('phone-high-msaa', 4) : LOOK.num('medium-msaa', 2);
       if (EXPERIMENTS.rt !== 'half' && this.canPack(wantMsaa)) {
         buffer = PACKED_BUFFER;
         msaa = wantMsaa;
-      } else if (EXPERIMENTS.rt !== 'half' && this.canPack(0)) {
+      } else if (!phoneHigh && EXPERIMENTS.rt !== 'half' && this.canPack(0)) {
         buffer = PACKED_BUFFER;
         msaa = 0;
       } else {
         buffer = HALF_BUFFER;
-        msaa = EXPERIMENTS.msaa ?? 0;
+        msaa = phoneHigh ? wantMsaa : EXPERIMENTS.msaa ?? 0;
       }
     }
     this.bufferType = buffer.type;

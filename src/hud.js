@@ -18,8 +18,10 @@ const CSS = `
 #hud .combo b { display: block; font: 600 44px/1 var(--ui-font-display); transform-origin: right center; }
 #hud .combo span { font: 700 var(--ui-size-label) var(--ui-font-text); }
 #hud .combo i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: currentColor; transform-origin: right; }
-#hud .combo.punch b { animation: jf-punch var(--ui-mid) var(--ui-ease-arrive); }
+#hud .combo.punch b { animation: var(--punch, jf-punch) var(--ui-mid) var(--ui-ease-arrive); }
+#hud .combo.again { --punch: jf-punch-again; }
 @keyframes jf-punch { 0% { transform: scale(1.6) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes jf-punch-again { 0% { transform: scale(1.6) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
 body.touch #hud .combo { top: 30%; right: calc(env(safe-area-inset-right, 0px) + 12px); } body.touch #hud .combo b { font-size: 34px; }
 
 /* vitals: the level ring, the Health bar with its number (and the Shield's bar after it), a thin XP bar under it */
@@ -303,7 +305,7 @@ export class Hud {
       c.querySelector('b').textContent = `x${n}`;
       c.querySelector('span').textContent = bonus > 1.01 ? `combo · +${Math.round((bonus - 1) * 100)}% XP` : 'combo';
       c.dataset.tier = n >= 50 ? '3' : n >= 25 ? '2' : n >= 10 ? '1' : '0';
-      c.classList.remove('punch'); void c.offsetWidth; c.classList.add('punch');
+      c.classList.add('punch'); c.classList.toggle('again');   // a kill plays the twin animation, which starts it over without laying out the page
     }
     c.querySelector('i').style.transform = `scaleX(${frac})`;
   }

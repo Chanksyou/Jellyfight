@@ -64,6 +64,10 @@ export const CONFIG = {
     clearEase: LOOK.num('camera-clear-ease', 0.05),         // m it has already come in by when the lens reaches the wall
     clearHold: LOOK.num('camera-clear-hold', 0.1),          // s it stays in after the wall clears
     clearRecover: LOOK.num('camera-clear-recover', 9),      // per s: how fast it eases back out (about 0.25 s to settle)
+    clearLook: LOOK.nums('camera-clear-look', [0.03, 0.07, 0.12, 0.2, 0.32]),   // s ahead along the turn and the jelly's motion that it looks for what will be in the way: one ray each
+    clearSense: LOOK.num('camera-clear-sense', 40),         // per s: how fast it picks up a turn or a move
+    clearSpeed: LOOK.num('camera-clear-speed', 3.6),        // m/s: the fastest it glides in (a wall reached sooner than that still moves it at once)
+    clearSpeedOut: LOOK.num('camera-clear-speed-out', 2.4), // m/s: the fastest it eases back out
     fixtureLift: LOOK.num('camera-fixture-lift', 0.22),     // rad steeper the view tilts while a fixture that never fades (the kitchen) is in the way
     fixtureRate: LOOK.num('camera-fixture-rate', 6),        // per s: how fast it tilts there and back
     far: 60,

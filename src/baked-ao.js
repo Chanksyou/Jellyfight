@@ -2,8 +2,8 @@
 // once by tools/bake-ao.mjs (rays cast from a grid of points) and kept as a small 3D texture. The
 // apartment's lit materials look it up by world position, so corners, the floor under the sofa
 // and the gaps between furniture darken the way screen-space AO (N8AO) made them, at the cost
-// of one texture read per pixel instead of a whole extra pass. Low and Medium use it in place of
-// N8AO; High keeps N8AO (and this stays off there, so corners don't darken twice).
+// of one texture read per pixel instead of a whole extra pass. Low, Medium and a phone's High use it in place
+// of N8AO; a desktop's High keeps N8AO (and this stays off there, so corners don't darken twice).
 //
 // The grid matches one layout: moving furniture (the layout editor, src/layout-baked.js) or
 // re-exporting the apartment means baking again; the story engine/baked-ao-is-current says so.
@@ -21,7 +21,7 @@ const uniforms = {
   aoSize: { value: new THREE.Vector3(1, 1, 1) },
   aoInvSize: { value: new THREE.Vector3(1, 1, 1) },
   bakedShine: { value: 2 },   // lamp maths still runs on a baked surface rougher-than-this isn't: 2 = every surface (as shipped); 0 = none do (setBakedAOTier)
-  aoStrength: { value: 0 },   // shadow = openness ^ this: 0 = off (High, or nothing baked), higher = darker
+  aoStrength: { value: 0 },   // shadow = openness ^ this: 0 = off (a desktop's High, or nothing baked), higher = darker
   aoOpen: { value: 0.5 },     // how open a plain floor or wall reads: that much counts as no shadow
   // a stage's sun (sunrise.js sets these): everything with world z below sunLine is sunlit; far off = none
   sunLine: { value: -1e4 }, sunColor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
