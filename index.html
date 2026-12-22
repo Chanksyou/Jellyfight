@@ -61,6 +61,7 @@
   #loading .turn b { display: block; font-size: 16px; color: var(--ui-ink, #f1fbff); }
   #loading .turn span { font-size: 13px; color: var(--ui-ink-dim, #a9c7da); }
   #loading .first { margin-top: 4px; }
+  #loading .first.tap { margin-top: 10px; font-size: 18px; font-weight: 600; color: var(--ui-ink, #f1fbff); }   /* Tap for full screen (boot.js) */
   #loading.gone h1 { visibility: hidden; }   /* the title screen's own "Jelly Run" arrives under the fade: one title at a time */
   #loading .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #1fa8e0, var(--ui-mint, #7ef7df)); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
   #loading .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, #ffffff66, transparent); animation: jf-shine 1.4s linear infinite; }

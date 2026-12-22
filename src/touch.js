@@ -12,6 +12,13 @@ const TURN_SWEEP = 2.4, TURN_REACH = 32, TURN_REST = 6;   // s per sweep, px eac
 const TURNED_PX = 30;           // a look drag this far counts as having turned
 export const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
+// Full screen on Android. The browser drops it at every page load (each act is one) and gives it back only on a
+// tap, so a page that starts itself can't have it. True while a tap now would bring it (never on an iPhone, which has none).
+export const canGoFull = () => IS_TOUCH && !!document.fullscreenEnabled && !document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches;
+export function goFull() {
+  if (canGoFull()) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+}
+
 // Colours are the UI kit's (--ui-* in content/look.css): the thumb rings solid enough to see on any floor,
 // the jump button friendly glass (mint: yours), never louder than the fight.
 const CSS = `

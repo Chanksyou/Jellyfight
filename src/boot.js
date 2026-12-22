@@ -9,10 +9,10 @@ import { loadApartment } from './apartment.js';
 import { loadBakedAO } from './baked-ao.js';
 import { loadBakedLight } from './baked-light.js';
 import { loadSkylineAtlas } from './skyline.js';
-import { IS_TOUCH } from './touch.js';
+import { IS_TOUCH, canGoFull, goFull } from './touch.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
-import { currentStage, keptRun } from './stages.js';
+import { currentStage, keptRun, peekAction } from './stages.js';
 import { serverBuild, reloadIfStale, reloadAfterFailure } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
@@ -148,7 +148,12 @@ const asked = serverBuild();
 try {
   const seen = localStorage.getItem('jf-loaded-build'), first = document.querySelector('#loading .first');
   const line = (text) => { first.textContent = text; first.hidden = false; };
-  if (!seen) line('First visit: about 20 seconds. Next time, about 3.');
+  if (peekAction()?.continue && canGoFull()) {   // on to the next act: a tap while it loads brings full screen back, and the act then starts by itself (main.js diveIn)
+    line('Tap for full screen');
+    first.classList.add('tap');
+    document.addEventListener('click', goFull, { once: true });
+    document.addEventListener('fullscreenchange', () => { first.hidden = true; }, { once: true });
+  } else if (!seen) line('First visit: about 20 seconds. Next time, about 3.');
   else asked.then((b) => { if (b && b !== seen) line('Updating to the new version: about 20 seconds. Then back to about 3.'); });
 } catch {}
 // the visit row (visit.js) wants the build before main.js can say it: the server's, which is this page's unless a deploy landed mid-load

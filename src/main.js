@@ -85,7 +85,7 @@ import { accelHint, softwareRenderer } from './gl-context.js';
 import { visit } from './visit.js';
 import { Ambient, AMBIENT, FIRM } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
-import { TouchControls, IS_TOUCH } from './touch.js';
+import { TouchControls, IS_TOUCH, canGoFull, goFull } from './touch.js';
 import { MenuCursor } from './menu-cursor.js';
 import { TeachCard } from './teach-card.js';
 import { WarmLater } from './warm-later.js';
@@ -642,11 +642,7 @@ function play() {
   overlay.hidden = true;
   mainMenu.launch();
   inPlay();
-  if (!IS_TOUCH) return;
-  const d = document.documentElement;
-  if (!document.fullscreenElement && d.requestFullscreen) {
-    d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
-  }
+  goFull();
 }
 // The title's Play. With jelly types switched on a returning player picks one first (pick-screen.js); a
 // first-time player never does (first-run.js): their run is Normal. Pausing mid-run and Play resumes as before.
@@ -1871,7 +1867,7 @@ function uploadAll(gamePasses = false, hidden = true) {
 
 overlay.hidden = false;
 // On from the act before (run.actComplete): no main menu, just the act's name while it loads,
-// then straight into it. Phones start on their own; desktop needs one click to lock the mouse.
+// then straight into it. Phones start on their own, unless full screen needs a tap first (diveIn); desktop needs one click to lock the mouse.
 const continuing = !!peekAction()?.continue && !!carried();
 const titleEl = overlay.querySelector('h1');
 if (continuing) {
@@ -1895,6 +1891,15 @@ function endContinue() {
   overlay.classList.remove('cont');
   titleEl.textContent = 'Jelly Run';
 }
+// The next act is ready. A phone starts by itself when it's full screen already (a tap while it loaded, boot.js) or can't
+// be; else the act waits for a tap, so it never plays between the browser's bars until a pause and Resume.
+function diveIn() {
+  const go = () => { if (overlay.classList.contains('cont')) { play(); endContinue(); } };
+  if (IS_TOUCH && !canGoFull()) return go();
+  playBtn.textContent = IS_TOUCH ? 'Tap to dive in' : 'Click to dive in';
+  if (IS_TOUCH) document.addEventListener('fullscreenchange', go, { once: true });   // a tap beside the button, or one as the load ended
+}
+GAME.diveIn = diveIn;
 // Stories (src/stories.js, areas in src/stories/): index.html?story=<name> opens one live; index.html?stories lists them
 const storyParams = new URLSearchParams(location.search);
 export const ready = warmUp().then(() => {
@@ -1912,12 +1917,7 @@ export const ready = warmUp().then(() => {
   JF_LOAD.settled = true;
   // the dev 1 on 1 picker reloaded into this act to fight an elite here: set that fight up
   const then = pendingAction();
-  if (then?.continue && continuing) {
-    if (IS_TOUCH) {
-      play();
-      endContinue();
-    } else playBtn.textContent = 'Click to dive in';
-  }
+  if (then?.continue && continuing) diveIn();
   if (then?.duel) { const pick = run.duelChoices().find((p) => p.name === then.duel); if (pick) run.startDuel(pick); }
   if (then?.roam) { const pick = run.roamChoices().find((p) => p.name === then.roam); if (pick) run.startRoam(pick); }
   if (then?.boss) { const pick = run.bossChoices().find((p) => p.name === then.boss); if (pick) run.startBossFight(pick); }
