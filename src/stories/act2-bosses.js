@@ -7,7 +7,7 @@ import { isDeep } from '../sfx.js';
 import { juice } from '../juice.js';
 import { TeleMaterial, VolumeMaterial, hostile } from '../vfx.js';
 import { BALLOON_MID } from '../elites.js';
-import { G, JUMP_FEET, V, act2, balloonWarning, bossHits, byDoor, cameraBehindDoors, cameraGlide, cameraSpots, cameraStory, clogAgain, clogAttack, clogFight, feelSpy, fresh, holdJelly, near, offs, ok, r3, record, shownWarnings, sim, startBalloon, startPiping, step, stub, tp, whipper } from './kit.js';
+import { G, JUMP_FEET, V, act2, balloonWarning, bossHits, byDoor, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, clogAgain, clogAttack, clogFight, feelSpy, fresh, holdJelly, near, offs, ok, r3, record, shownWarnings, sim, startBalloon, startPiping, step, stub, tp, whipper } from './kit.js';
 
 // --- 3D attacks: the balloon bursts as a whole-sphere Blast round its middle (beside, below or level
 // all count), shown only by its floor circle (no volume, the owner's call); the piping lays a 4 cm
@@ -258,8 +258,9 @@ act2('act-2-fewer-bugs-more-xp', {
     return ok(stage.bugs === 0.85 && stage.xpMult === 1.2 && act2 < plain && act2 >= Math.floor(plain * 0.85) - 1 && dropped === 6, { plain, act2, dropped });
   },
 });
-act2('camera-fixed-view-fades-what-blocks', cameraStory([[1.3, 0.72, 5.37]], 'Fluted_sideboard_8'));   // plus the bottom of the sink
+act2('camera-fixed-view-fades-what-blocks', cameraStory([[1.3, 0.72, 5.37]], 'Fluted_sideboard_5'));   // plus the bottom of the sink
 act2('camera-sees-past-a-door-it-is-behind', cameraBehindDoors(['front', 'bedroom']));
+act2('camera-sees-the-jelly-in-a-corner', cameraInCorners([[3.53, 8.96, 0.7], [1.82, 6.07, -2.5], [1.82, 8.95, -0.7]]));   // beside the front door, by the coat closet, by the bedroom door
 act2('camera-glides-in-before-a-wall', cameraGlide(() => cameraSpots().filter((_, i) => i % 3 === 0)));
 act2('jump-out-of-the-sink', {
   about: 'The bathroom sink bowl is about 17 cm deep: from the bottom of it the jelly jumps clear of the rim and out (the default 20 cm jump clears it; at the old 13 cm it was stuck).',

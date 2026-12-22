@@ -335,10 +335,31 @@ export const cameraBehindDoors = (ids) => ({
       for (const turn of [-0.6, 0, 0.6]) {
         tp(face + into * 0.03, 0.05, at.z, (-into * Math.PI) / 2 + turn); tpc.pitch = 0.5; step(20);
         const past = (at.x - tpc.camera.position.x) * into, behind = drawn(node);
-        const solid = world.cast(tpc.focus, toDoor, 0.05) !== null, others = Object.values(APT.doors).filter((d) => d.node !== node).every((d) => drawn(d.node) > 0 || !d.node.visible);
+        const solid = world.cast(tpc.focus, toDoor, 0.05)?.mesh.parent === node, others = Object.values(APT.doors).filter((d) => d.node !== node).every((d) => drawn(d.node) > 0 || !d.node.visible);
         tpc.yaw += Math.PI; step(40);
         rows.push({ id, turn, past: +past.toFixed(3), all, behind, solid, others, good: past > 0.03 && behind === 0 && solid && others && drawn(node) === all && all > 0 });
       }
+    }
+    tpc.pitch = pitch;
+    return ok(rows.every((r) => r.good), { rows });
+  },
+});
+// Right in a room's corner ([x, z, yaw], the camera on the corner's side): the walls whose backs stand between the lens and the jelly aren't drawn
+export const cameraInCorners = (corners) => ({
+  about: 'With the jelly in a room\'s corner and the camera turned to the corner, the lens is behind a wall (its back filled the screen): every piece of the shell whose back is between the lens and the jelly is not drawn, the floor stays, and all of it is drawn again once the camera turns back into the room.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { tpc, world } = G(), pitch = tpc.pitch, rows = [], dir = V(0, 0, 0);
+    for (const [x, z, yaw] of corners) {
+      tp(x, 0.05, z, yaw); tpc.pitch = 0.45; step(20);
+      const lens = tpc.camera.position, far = dir.subVectors(tpc.focus, lens).length(), through = new Set(), backs = [];
+      dir.normalize();
+      for (let h; (h = world.cast(lens, dir, far, through, true)); through.add(h.mesh)) if (h.normal.dot(V(0, 0, 0).subVectors(tpc.focus, h.point)) < 0) backs.push(h.mesh);
+      const off = [...tpc._backs], hidden = backs.every((m) => off.includes(m) && m.userData.concealed !== undefined);
+      const floor = off.every((m) => new THREE.Box3().setFromObject(m).getSize(V(0, 0, 0)).y > 2);   // walls only
+      tpc.yaw += Math.PI; step(40);
+      const back = !tpc._backs.size && off.every((m) => m.userData.concealed === undefined);
+      rows.push({ x, z, backs: backs.length, off: off.map((m) => m.name), hidden, floor, back, good: backs.length > 0 && hidden && floor && back });
     }
     tpc.pitch = pitch;
     return ok(rows.every((r) => r.good), { rows });

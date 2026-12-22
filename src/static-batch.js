@@ -185,8 +185,8 @@ export class StaticBatches {
     return true;
   }
 
-  // Stop drawing everything under a node (on), or draw it again as it was: a door the camera is up against the far
-  // side of (camera.js clearDoors). It stays solid: rays and sweeps don't look at layers
+  // Stop drawing everything under a node (on), or draw it again as it was: a door or wall the camera is
+  // squeezed in behind (camera.js clearBacks). It stays solid: rays and sweeps don't look at layers
   conceal(node, on) {
     node.traverse((o) => {
       if (!o.isMesh || on === (o.userData.concealed !== undefined)) return;

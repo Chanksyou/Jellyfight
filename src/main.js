@@ -505,7 +505,7 @@ const input = new Input(renderer.domElement);
 const player = new Player(world, CONFIG.player);
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
-tpc.watchDoors(Object.values(APT.doors).map((d) => d.node), (node, on) => statics.conceal(node, on));
+tpc.conceal = (node, on) => statics.conceal(node, on);
 // the processor drawing instead of a graphics card (acceleration off): start on Low, say so on the title (showGpuNote).
 // (not in the test browser, which always draws in software)
 const SOFT = !navigator.webdriver && softwareRenderer(gpuName(renderer.getContext()));
