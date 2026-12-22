@@ -823,3 +823,31 @@ story('sound/jelly-attack-cues-are-30-percent-quieter-others-are-not', {
     return ok(seen.join() === '1,2' && out === 'ret' && sameUnlisted && wrapped, { seen, out, sameUnlisted, wrapped });
   },
 });
+
+story('sound/jelly-attack-takes-carry-on-a-phone', {
+  about: 'Every recorded take of the jelly\'s attacks (each jelly type\'s pack, the lightning pack and the shared core sounds but the jump and land) has at least 45% of its energy above 400 Hz, measured as sounds.html does (a 400 Hz high-pass): a phone speaker plays little below that. tools/remaster.mjs brought the sub-bass takes (Fire\'s hit, the Normal launch, the blow, the heavy hit) up from under 30%.',
+  setup() { setupFight(); },
+  async play() {
+    const packs = await packList(), low = [];
+    let checked = 0;
+    for (const P of Object.values(packs)) {
+      if (!P.for.some((t) => t.startsWith('jelly ')) && P !== packs.core) continue;   // the core pack holds the bubble's shared blow, pop, hit and kill
+      const buf = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await (await fetch(`/assets/audio/${P.file}`)).arrayBuffer());
+      for (const [role, r] of Object.entries(P.roles)) {
+        if (['jump', 'land'].includes(r.cue[0])) continue;
+        for (const t of r.takes) {
+          const n = Math.ceil(t.length * buf.sampleRate), seg = new AudioBuffer({ length: n, sampleRate: buf.sampleRate });
+          seg.copyToChannel(buf.getChannelData(0).subarray(Math.round(t.start * buf.sampleRate), Math.round(t.start * buf.sampleRate) + n), 0);
+          const oc = new OfflineAudioContext(1, n, buf.sampleRate), s = oc.createBufferSource(), f = oc.createBiquadFilter();
+          f.type = 'highpass'; f.frequency.value = 400; s.buffer = seg; s.connect(f).connect(oc.destination); s.start();
+          const hi = (await oc.startRendering()).getChannelData(0), all = seg.getChannelData(0);
+          let a = 0, b = 0;
+          for (let i = 0; i < n; i++) { a += hi[i] ** 2; b += all[i] ** 2; }
+          checked++;
+          if (a < 0.45 * b) low.push(`${role} ${Math.round(100 * a / b)}%`);
+        }
+      }
+    }
+    return ok(checked > 60 && !low.length, { checked, low });
+  },
+});

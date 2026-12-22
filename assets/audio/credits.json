@@ -4,7 +4,7 @@
   "licence": "Royalty-free (not CC0), supplied by the owner; confirm the pack's licence covers shipping them in the game"
  },
  "fireball-flight.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Benboncan flint and steel (66457), Dynamicell fire (17548). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Benboncan flint and steel (66457), Dynamicell fire (17548). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped file (the original sources were not available).",
   "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "encore-around-the-world.mp3": {
@@ -32,7 +32,7 @@
     "role": "bubble-blow",
     "soundza": "Puff Of Smoke (cmvjpdj9kji3alfhzya3mkp48)",
     "date": "2026-11-19",
-    "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
+    "edits": "trimmed to its first hit, mono, 48 kHz, faded out; re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept) from the take cut out of the shipped pack (the original download was not used)"
    },
    {
     "role": "bubble-pop",
@@ -51,7 +51,7 @@
     "role": "bubble-pop-big",
     "soundza": "Bubble 2 (cmuymqzse000l06n5sou4at7o)",
     "date": "2026-11-19",
-    "edits": "trimmed to its first hit, mono, 48 kHz, faded out"
+    "edits": "trimmed to its first hit, mono, 48 kHz, faded out; re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept) from the take cut out of the shipped pack (the original download was not used)"
    },
    {
     "role": "jump",
@@ -67,7 +67,7 @@
    },
    {
     "role": "bubble-hit, heavy-hit, crit, kill, kill-big, multikill",
-    "edits": "Combat V2. Original synthesis mixed with cropped, pitched and filtered water and ice recordings via Minetest Game. AGFX https://freesound.org/people/AGFX/packs/1253/ Â· dheming https://freesound.org/people/dheming/sounds/268023/ Â· InspectorJ https://freesound.org/people/InspectorJ/sounds/416967/ Â· Angel_Perez_Grandi https://freesound.org/people/Angel_Perez_Grandi/sounds/49190/"
+    "edits": "Combat V2. Original synthesis mixed with cropped, pitched and filtered water and ice recordings via Minetest Game. AGFX https://freesound.org/people/AGFX/packs/1253/ Â· dheming https://freesound.org/people/dheming/sounds/268023/ Â· InspectorJ https://freesound.org/people/InspectorJ/sounds/416967/ Â· Angel_Perez_Grandi https://freesound.org/people/Angel_Perez_Grandi/sounds/49190/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): bubble-hit, heavy-hit, crit, kill, kill-big, multikill."
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): commercial use and editing allowed, no attribution required, not to be shared on their own or used to train AI (Soundza entries only). Combat V2 recordings under CC BY 3.0 https://creativecommons.org/licenses/by/3.0/"
@@ -293,27 +293,27 @@
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  },
  "jelly-normal.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): normal-launch, normal-hit.",
   "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "jelly-fire.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Dynamicell fire (17548), HerbertBoland sea waves (28135, via ESC-10). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Dynamicell fire (17548), HerbertBoland sea waves (28135, via ESC-10). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): fire-hit.",
   "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "jelly-ice.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Angel_Perez_Grandi (49190), dheming (268023), InspectorJ (416967). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Angel_Perez_Grandi (49190), dheming (268023), InspectorJ (416967). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): ice-hit.",
   "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "jelly-poison.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): poison-launch, poison-hit.",
   "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "jelly-wind.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by HerbertBoland sea waves (28135, via ESC-10), worthahep88 sand (319224, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
+  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by HerbertBoland sea waves (28135, via ESC-10), worthahep88 sand (319224, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): wind-launch, wind-hit.",
   "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "jelly-glitter.mp3": {
-  "from": "Original Jellyfight synthesis, Glitter V5",
+  "from": "Original Jellyfight synthesis, Glitter V5. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): glitter-hit.",
   "licence": "Original game audio"
  },
  "jelly-summoner.mp3": {
@@ -321,11 +321,11 @@
   "licence": "Original game audio"
  },
  "jelly-prism.mp3": {
-  "from": "Original Jellyfight synthesis, element prototypes",
+  "from": "Original Jellyfight synthesis, element prototypes. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): prism-hit.",
   "licence": "Original game audio"
  },
  "jelly-plunder.mp3": {
-  "from": "Original Jellyfight synthesis, element prototypes",
+  "from": "Original Jellyfight synthesis, element prototypes. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): plunder-hit.",
   "licence": "Original game audio"
  },
  "jelly-tentacle.mp3": {
