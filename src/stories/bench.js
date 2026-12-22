@@ -2,7 +2,7 @@
 // replays the busiest once per switch and ends on a results card, and leaves the game as it found it.
 // Here each moment is cut to a fraction of a second: these prove the bench works, not how fast anything is.
 import * as THREE from 'three';
-import { G, offs, ok, story } from './kit.js';
+import { G, offs, ok, story, fresh, step } from './kit.js';
 import { runBench, showResults, sendable } from '../bench.js';
 import { MOMENTS, PAGES, pageFor } from '../bench-moments.js';
 import { EXPERIMENTS, readExperiments, experimentQuery } from '../experiments.js';
@@ -70,15 +70,15 @@ story('bench/never-sends-from-a-story', {
 
 story('bench/experiment-switches-read-once', {
   phone: true,
-  about: 'The experiment links (?lights=3|4|6, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?shimmer=1, ?tone=agx|aces) are read once at boot: a good value is kept, a bad one is ignored, none given changes nothing, and the lamp slots on this phone are the --phone-lights number the page shipped with.',
+  about: 'The experiment links (?lights=3|4|6, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?shimmer=1, ?drop=1, ?tone=agx|aces) are read once at boot: a good value is kept, a bad one is ignored, none given changes nothing, and the lamp slots on this phone are the --phone-lights number the page shipped with.',
   setup() {},
   async play() {
     const none = readExperiments('');
-    const all = readExperiments('?lights=4&rt=packed&msaa=2&lite=1&shimmer=1&tone=agx');
+    const all = readExperiments('?lights=4&rt=packed&msaa=2&lite=1&shimmer=1&drop=1&tone=agx');
     const half = readExperiments('?rt=half&msaa=0');
-    const bad = readExperiments('?lights=5&rt=float&msaa=8&lite=2&shimmer=yes&tone=linear');
+    const bad = readExperiments('?lights=5&rt=float&msaa=8&lite=2&shimmer=yes&drop=2&tone=linear');
     const absent = Object.values(none).every((v) => v === null) && experimentQuery(none) === '';
-    const kept = all.lights === 4 && all.rt === 'packed' && all.msaa === 2 && all.lite === 1 && all.shimmer === 1 && all.tone === 'agx' && half.rt === 'half' && half.msaa === 0 && experimentQuery(all) === '&lights=4&rt=packed&msaa=2&lite=1&shimmer=1&tone=agx';
+    const kept = all.lights === 4 && all.rt === 'packed' && all.msaa === 2 && all.lite === 1 && all.shimmer === 1 && all.drop === 1 && all.tone === 'agx' && half.rt === 'half' && half.msaa === 0 && experimentQuery(all) === '&lights=4&rt=packed&msaa=2&lite=1&shimmer=1&drop=1&tone=agx';
     const ignored = Object.values(bad).every((v) => v === null);
     const slots = G().pacing.lightSlots?.count;
     const res = await runBench({ ...SHORT, only: ['quiet room'], switches: [] });
@@ -143,6 +143,35 @@ story('bench/msaa-smooths-edges-on-one-target', {
     gfx.baked = false; gfx.build(); gfx.render();   // a room without baked shadows: N8AO draws the scene into its own target
     const n8ao = !!gfx.ao && gfx.ao.beautyRenderTarget.samples === 4 && samples().every((s) => s === 0);
     return ok(zero && one && steady && both && n8ao, { zero, one, steady, both, n8ao, samples: samples(), type: gfx.bufferType });
+  },
+});
+
+story('bench/the-room-saves-only-what-is-read', {
+  phone: true, readback: true,
+  about: 'On Medium the room\'s depth is not copied out of the smoothed buffer (nothing reads it; ?shimmer=1 still gets it), and ?drop=1 throws the edge samples away once the smoothed picture is copied out, with no GPU error and the same picture.',
+  setup() { fresh({ elites: false }); step(2); },
+  play() {
+    const gfx = G().gfx, R = G().APT.renderer, gl = R.getContext(), blits = [], drops = [];
+    const heat = gfx.heat, blit = gl.blitFramebuffer, drop = gl.invalidateFramebuffer;
+    gl.blitFramebuffer = function (...a) { blits.push(a[8]); blit.apply(gl, a); };
+    gl.invalidateFramebuffer = function (t, a) { drops.push(a.length); drop.call(gl, t, a); };
+    offs.push(() => { delete gl.blitFramebuffer; delete gl.invalidateFramebuffer; EXPERIMENTS.drop = null; gfx.heat = heat; gfx.build(); });
+    const picture = () => {
+      gfx.build(); gfx.render(); gfx.render();
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+    const plain = picture(), smoothed = gfx.msaa > 0 && blits.length > 0, colourOnly = blits.every((m) => m === gl.COLOR_BUFFER_BIT), keptByDefault = drops.length === 0;
+    EXPERIMENTS.drop = 1;
+    const dropped = picture(), once = drops.length === 2 && drops.every((n) => n === 2);
+    let differ = 0, lit = 0;
+    for (let i = 0; i < plain.length; i++) { if (plain[i] !== dropped[i]) differ++; if (plain[i]) lit++; }
+    EXPERIMENTS.drop = null;
+    const error = gl.getError();
+    gfx.heat = heat || new THREE.Scene(); gfx.build();
+    const shimmerDepth = gfx.composer.readBuffer.resolveDepthBuffer;
+    return ok(smoothed && colourOnly && keptByDefault && once && !differ && lit > 1000 && !error && shimmerDepth, { smoothed, colourOnly, keptByDefault, once, differ, lit, error, shimmerDepth });
   },
 });
 
