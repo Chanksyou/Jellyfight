@@ -11,6 +11,7 @@ import { juice } from './juice.js';
 import { batcher, updateShown, upload } from './batch.js';
 import { hitSpot } from './collision.js';
 import { LOOK } from './look.js';
+import { DRAWN } from './pacing.js';
 import { drawScale } from './character.js';
 import { ShadowShapes } from './shadow-shapes.js';
 import { GRID_GLSL, BAKED_LIGHT } from './baked-light.js';
@@ -462,7 +463,7 @@ export class DebugSystem {
     const p = this.player.position, run = this.run;
     const r = this.gfx.renderer, f = this.gfx.frameInfo, m = r.info.memory, c = r.domElement;
     this.hud.setDebug(`${this.fps} fps | x ${p.x.toFixed(2)} y ${(p.y * 100).toFixed(1)} cm z ${p.z.toFixed(2)} | ${run.phase} t=${run.t.toFixed(0)}s | ${this.enemies.alive} enemies | ${this.xpDrops.list.length} XP | ${this.gfx.quality}\n`
-      + `${f.calls} draws | ${(f.triangles / 1000).toFixed(0)}k tris | ${r.info.programs.length} shaders | ${m.geometries} geo ${m.textures} tex | dpr ${r.getPixelRatio().toFixed(2)} ${c.width}x${c.height}\n${this.extra()}`);
+      + `${f.calls} draws | ${(f.triangles / 1000).toFixed(0)}k tris | ${r.info.programs.length} shaders | ${m.geometries} geo ${m.textures} tex | dpr ${(r.getPixelRatio() * DRAWN.part).toFixed(2)} ${c.width}x${c.height}\n${this.extra()}`);
   }
 }
 

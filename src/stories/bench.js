@@ -7,6 +7,7 @@ import { runBench, showResults, sendable } from '../bench.js';
 import { MOMENTS, PAGES, pageFor } from '../bench-moments.js';
 import { EXPERIMENTS, readExperiments, experimentQuery } from '../experiments.js';
 import { LOOK } from '../look.js';
+import { DRAWN } from '../pacing.js';
 import { loadN8AO, Graphics } from '../graphics.js';
 import { act2 } from './kit.js';
 
@@ -172,6 +173,44 @@ story('bench/the-room-saves-only-what-is-read', {
     gfx.heat = heat || new THREE.Scene(); gfx.build();
     const shimmerDepth = gfx.composer.readBuffer.resolveDepthBuffer;
     return ok(smoothed && colourOnly && keptByDefault && once && !differ && lit > 1000 && !error && shimmerDepth, { smoothed, colourOnly, keptByDefault, once, differ, lit, error, shimmerDepth });
+  },
+});
+
+story('engine/a-phone-changes-sharpness-without-new-buffers', {
+  phone: true, readback: true,
+  about: 'On a phone\'s Medium the governor\'s pixel ratio change draws the room into a corner of buffers that keep their size: no buffer or canvas is made anew and no shader is built, the picture still fills the screen (nothing of the sharper one left at its edges), and point sprites shrink with it. Switching to Low meanwhile resizes the canvas to that ratio, and back at the top ratio the picture is the first one again.',
+  setup() { fresh({ elites: false }); step(2); },
+  async play() {
+    const gfx = G().gfx, R = G().APT.renderer, gl = R.getContext(), c = R.domElement, made = [], names = ['texImage2D', 'texStorage2D', 'renderbufferStorage', 'renderbufferStorageMultisample'];
+    offs.push(() => { for (const n of names) delete gl[n]; });
+    const picture = () => {
+      gfx.render(); gfx.render();
+      const px = new Uint8Array(c.width * c.height * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+    const w = 32, rows = (px, y0, y1, x0 = 0, x1 = c.width) => { let s = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += px[(y * c.width + x) * 4 + 1]; return s / ((y1 - y0) * (x1 - x0)); };
+    // the brightness of the whole picture and of a strip along its top and right, where a stale edge would show
+    const strips = (px) => [rows(px, 0, c.height), rows(px, c.height - w, c.height), rows(px, 0, c.height, c.width - w)];
+    gfx.setRatio(1.5, 1.5);
+    const sharp = picture(), size = [c.width, c.height], programs = R.info.programs.length;
+    for (const n of names) { const f = gl[n]; gl[n] = function (...a) { made.push(n); return f.apply(gl, a); }; }
+    gfx.setRatio(1, 1.5);
+    const soft = picture(), corner = gfx.composer.readBuffer.viewport, part = DRAWN.part;
+    const nothingMade = made.length === 0 && R.info.programs.length === programs && c.width === size[0] && c.height === size[1];
+    const inCorner = Math.abs(corner.z / gfx.composer.readBuffer.width - 2 / 3) < 0.01 && Math.abs(part - 2 / 3) < 0.001 && Math.abs(gfx.drawnRatio - 1) < 0.001;
+    const A = strips(sharp), B = strips(soft), fills = A.every((v, i) => Math.abs(v - B[i]) < 1.5 + v * 0.06);
+    for (const n of names) delete gl[n];
+    gfx.setRatio(1.5, 1.5);
+    const again = picture(), back = again.every((v, i) => v === sharp[i]);
+    const was = gfx.choice;
+    let low, medium;
+    try {
+      gfx.setRatio(1, 1.5);
+      gfx.setQuality('low'); await gfx.ready; low = R.getPixelRatio() === 1 && DRAWN.part === 1;
+      gfx.setQuality('medium'); await gfx.ready; medium = R.getPixelRatio() === 1.5 && Math.abs(gfx.drawnRatio - 1) < 0.001;
+    } finally { gfx.setRatio(1); gfx.setQuality(was); await gfx.ready; }
+    return ok(nothingMade && inCorner && fills && back && low && medium, { nothingMade, made, inCorner, fills, A, B, back, low, medium, error: gl.getError() });
   },
 });
 

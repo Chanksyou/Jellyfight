@@ -1012,7 +1012,7 @@ story('engine/no-black-frame-when-the-pixel-ratio-changes', {
     stub(window.pacing.governor, 'sample', () => (asked++ ? null : { scale: to }));
     GAME.frame(performance.now() + 1000);
     const changed = r.getPixelRatio() === to, black = blank();
-    r.setPixelRatio(from); G().gfx.resize();
+    G().gfx.setRatio(from);
     return ok(asked === 1 && changed && !black, { asked, changed, black, from, to });
   },
 });
