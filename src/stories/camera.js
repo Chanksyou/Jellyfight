@@ -1,7 +1,7 @@
 // Stories: the camera. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, cameraGlide, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
+import { G, V, cameraBehindDoors, cameraGlide, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, toeKick, tp } from './kit.js';
 
 story('camera/desktop-starts-15-percent-closer', {
   about: 'Desktop gameplay starts at 0.765 m, 15% inside the 0.9 m outer limit; the wheel zooms in, and out only as far as that limit.',
@@ -403,5 +403,6 @@ story('camera/front-door-keeps-the-camera-in', {
     return ok(worst.before > 0.1 && worst.after < 0.05, { door: at.toArray().map((v) => +v.toFixed(2)), outsideWithout: +worst.before.toFixed(3), outsideWith: +worst.after.toFixed(3) });
   },
 });
+story('camera/sees-past-a-door-it-is-behind', cameraBehindDoors(['front', 'bedroom']));
 // the start, beside the walls and furniture round it, and the entry with its doors
 story('camera/glides-in-before-a-wall', cameraGlide(() => [...cameraSpots().filter((_, i) => i % 3 === 0), [4.1, 0.05, 1.2], [4.1, 0.05, 3.4]]));

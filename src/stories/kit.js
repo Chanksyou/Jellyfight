@@ -318,6 +318,31 @@ export const cameraStory = (extra, under) => ({
     return ok(now.moved === 0 && now.blocked === 0 && now.jumps === 0 && now.newShaders === 0 && now.seeThrough.includes(under) && restored, { spots: spots.length, ...now, restored });
   },
 });
+// Hard against each named door leaf with the camera on the leaf's far side, at three headings: the leaf isn't drawn, but is still solid
+export const cameraBehindDoors = (ids) => ({
+  about: 'With the jelly hard against a shut door and the camera turned to the door\'s side, the lens stops 16 cm from the jelly, which is past the thin leaf: the leaf is not drawn from there (its dark back filled the screen black), it stays solid, and it is drawn again as before once the camera turns back into the room. A door the lens is not behind is always drawn.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { tpc, world, statics, APT } = G(), rows = [], drawn = (node) => {
+      statics.sync();
+      let n = 0;
+      node.traverse((o) => { if (o.isMesh && (o.layers.mask === 1 || statics.batches.some((b) => b.pieces.some((p) => p.mesh === o && p.inBatch)))) n++; });
+      return n;
+    };
+    for (const id of ids) {
+      const node = APT.doors[id].node, leaf = new THREE.Box3().setFromObject(node.children.find((o) => o.isMesh) || node), at = leaf.getCenter(V(0, 0, 0));
+      const into = at.x < 2.6 ? 1 : -1, face = into > 0 ? leaf.max.x : leaf.min.x, toDoor = V(-into, 0, 0), all = drawn(node);   // the hall is between the two rows of doors
+      for (const turn of [-0.6, 0, 0.6]) {
+        tp(face + into * 0.03, 0.05, at.z, (-into * Math.PI) / 2 + turn); tpc.pitch = 0.5; step(20);
+        const past = (at.x - tpc.camera.position.x) * into, behind = drawn(node);
+        const solid = world.cast(tpc.focus, toDoor, 0.05) !== null, others = Object.values(APT.doors).filter((d) => d.node !== node).every((d) => drawn(d.node) > 0 || !d.node.visible);
+        tpc.yaw += Math.PI; step(40);
+        rows.push({ id, turn, past: +past.toFixed(3), all, behind, solid, others, good: past > 0.03 && behind === 0 && solid && others && drawn(node) === all && all > 0 });
+      }
+    }
+    return ok(rows.every((r) => r.good), { rows });
+  },
+});
 export const modalTitle = () => document.querySelector('.jf-modal h2')?.textContent || '';
 export const pickFirstCard = () => document.querySelector('.jf-modal .jf-card')?.click();
 export const hintShown = () => { const h = document.querySelector('#hud .hint'); return h && h.classList.contains('on') ? h.textContent : ''; };

@@ -185,6 +185,17 @@ export class StaticBatches {
     return true;
   }
 
+  // Stop drawing everything under a node (on), or draw it again as it was: a door the camera is up against the far
+  // side of (camera.js clearDoors). It stays solid: rays and sweeps don't look at layers
+  conceal(node, on) {
+    node.traverse((o) => {
+      if (!o.isMesh || on === (o.userData.concealed !== undefined)) return;
+      if (on) { o.userData.concealed = o.layers.mask; o.layers.set(HIDDEN); }
+      else { o.layers.mask = o.userData.concealed; delete o.userData.concealed; }
+      this.watch(o.parent);
+    });
+  }
+
   // once a frame, before drawing: a piece faded, hidden or shown again; a piece moved (markMoved);
   // and, when the camera has moved or turned enough, which pieces are in view
   sync() {
@@ -193,12 +204,12 @@ export class StaticBatches {
     let changed = check;
     for (const { batch, pieces } of this.batches) {
       for (const p of pieces) {
-        const o = p.mesh, inBatch = o.material === p.material && shown(o);
+        const o = p.mesh, concealed = o.userData.concealed !== undefined, inBatch = o.material === p.material && !concealed && shown(o);
         const back = inBatch !== p.inBatch;
         if (back) {
           p.inBatch = inBatch;
           batch.setVisibleAt(p.id, inBatch && p.inView);
-          o.layers.set(inBatch ? HIDDEN : 0);   // faded (or hidden): drawn by itself
+          o.layers.set(inBatch || concealed ? HIDDEN : 0);   // faded (or hidden): drawn by itself
           this.watch(o.parent);
           changed = true;
         }
