@@ -153,7 +153,7 @@ async function ladder(setup, interval, timer, top, status, { settle = STEP_SETTL
 // it short for stories (settle, secs, only: moment names, switches: switch names, headroom: the ladder's own settle, secs and most steps, or false to leave it out).
 export async function runBench({ settle = SETTLE, secs = SECS, only = null, switches = SWITCHES.map((s) => s.name), headroom = {}, status = () => {} } = {}) {
   const { GAME, APT, pacing } = G, R = APT.renderer, p = page();
-  const realFrame = GAME.frame, was = G.gfx.drawnRatio, top = pacing.governor.max, keep = Object.getOwnPropertyDescriptor(G.run, 'keepProgress');
+  const realFrame = GAME.frame, { ratio: was, top: wasTop } = G.gfx, top = pacing.governor.max, keep = Object.getOwnPropertyDescriptor(G.run, 'keepProgress');
   GAME.frame = () => {};   // the bench draws every frame itself: no cap, no governor
   G.run.keepProgress = () => {};   // a moment's setup steps before devRun(): its carried run must never overwrite a kept one (stages.js keepAct)
   const timer = gpuTimer(R.getContext());
@@ -180,7 +180,7 @@ export async function runBench({ settle = SETTLE, secs = SECS, only = null, swit
   } finally {
     K.restore();
     timer?.dispose();
-    ratio(was);
+    G.gfx.setRatio(was, wasTop);
     GAME.frame = realFrame;
     if (keep) Object.defineProperty(G.run, 'keepProgress', keep); else delete G.run.keepProgress;
   }

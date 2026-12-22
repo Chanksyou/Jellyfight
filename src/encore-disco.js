@@ -9,6 +9,7 @@
 // spots are four unlit or lightly lit draws, the spots and beams instanced.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { DRAWN } from './pacing.js';
 import { ENCORE } from './stage4.js';
 import { sfx } from './sfx.js';
 
@@ -72,7 +73,7 @@ function glints(r, count) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: r * 0.5, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  pts.userData.phase = phase; pts.userData.noCollide = true;
+  pts.userData.phase = phase; pts.userData.size = r * 0.5; pts.userData.noCollide = true;
   return pts;
 }
 // each glint flares as the ball turns a tile's worth past it, with a little shimmer on the beat
@@ -80,6 +81,7 @@ function twinkle(pts, turn, beat) {
   const col = pts.geometry.attributes.color, ph = pts.userData.phase;
   for (let k = 0; k < ph.length; k++) { const b = Math.max(0, Math.sin(ph[k] + turn * 9 + beat * 0.7)) ** 12; col.setXYZ(k, b, b, b); }
   col.needsUpdate = true;
+  pts.material.size = pts.userData.size * DRAWN.part;   // three sizes points by the canvas's pixel ratio, not the one drawn at
 }
 
 export class EncoreDisco {

@@ -614,7 +614,7 @@ export class Graphics {
     this.composer.setSize(size.x, size.y);
     if (!this.ao) this.composer.writeBuffer.setSize(1, 1);   // no pass here swaps, so the second buffer is never drawn into
     for (const t of [this.composer.readBuffer, ...this.bloom.down]) {   // (setSize made each whole again)
-      t.scissorTest = DRAWN.part < 1;   // the clear and the edge samples' copy keep to the corner too
+      t.scissorTest = DRAWN.part < 1;   // the clear and the edge samples' copy keep to the corner too: a sixth less a frame than copying the whole buffer (software GPU)
       if (DRAWN.part === 1) continue;
       t.viewport.set(0, 0, Math.max(1, Math.round(t.width * DRAWN.part)), Math.max(1, Math.round(t.height * DRAWN.part)));
       t.scissor.copy(t.viewport);

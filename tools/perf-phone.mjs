@@ -64,7 +64,7 @@ function census() {
   return {
     shownObjects: shown, materialsByType: types, uniqueMaterials: seen.size, transparent, doubleSidedWithoutSinglePass: doubleSidedTwoPass,
     batches, batchInstances, instanced, lights, textures: texSeen.size, textureMBEstimate: +(texBytes / 1048576).toFixed(1),
-    multiDraw: !!gl.getExtension('WEBGL_multi_draw'), pixelRatio: r.getPixelRatio(), canvas: [r.domElement.width, r.domElement.height],
+    multiDraw: !!gl.getExtension('WEBGL_multi_draw'), pixelRatio: gfx.drawnRatio, canvas: [r.domElement.width, r.domElement.height],
   };
 }
 
