@@ -9,7 +9,7 @@ const texts = () => { const out = []; stub(G().fx, 'number', (pos, text) => { ou
 
 story('treasure-legends/snooze-rings-the-clock', {
   about: 'Snooze Button saving you: an alarm clock rings over the jelly, a "Zzz", the world slows for a moment and the colour drains, then all of it comes back. Still half your Health, the same toast; nothing new is built on the screen.',
-  setup() { ready('snooze'); },
+  setup() { juice.scale = 0.05; ready('snooze'); },   // (a hit-stop's game speed left by the last run doesn't carry over)
   play() {
     const { run, GAME, APT } = G(), L = run.gadgets.legends, said = texts();
     GAME.render(); const programs = APT.renderer.info.programs.length;
@@ -25,7 +25,7 @@ story('treasure-legends/snooze-rings-the-clock', {
 
 story('treasure-legends/snooze-calm-keeps-the-clock', {
   about: 'With Reduce effects on, Snooze Button still shows the clock (standing still) and its toast, but no slow motion, no shake, no colour drain.',
-  setup() { ready('snooze'); juice.calm = true; },
+  setup() { juice.scale = 0.05; ready('snooze'); juice.calm = true; },
   play() {
     const { run } = G(), L = run.gadgets.legends;
     try {

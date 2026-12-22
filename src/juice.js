@@ -98,6 +98,7 @@ export const juice = {
     this.trauma = this.stop = this.combo = this.comboT = this.slowT = this.grey = this.bloom = this.lowHp = this.pulseT = 0;
     this.kick.x = this.kick.y = this.kick.z = this.kickV.x = this.kickV.y = this.kickV.z = 0;
     this.fov = this.fovV = this.best = 0;
+    this.scale = 1;
   },
 
   // camera offset for this frame (meters): directional kick + shake (grows with the square of trauma)
