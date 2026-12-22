@@ -323,7 +323,7 @@ story('sound/rewards-play-recorded-before-a-run-starts', {
 });
 
 story('sound/effects-sit-a-fifth-quieter-than-the-music', {
-  about: 'Sound effects play through their own bus at 0.8 into the master the music shares, so effects are 20% quieter and the music is untouched; muting still silences both.',
+  about: 'Sound effects play through their own bus at 0.56 (30% below the old 0.8) into the master the music shares, so effects are quieter and the music is untouched; muting still silences both.',
   setup() { setupFight(); },
   async play() {
     const edges = [], real = AudioNode.prototype.connect;
@@ -340,7 +340,7 @@ story('sound/effects-sit-a-fifth-quieter-than-the-music', {
     S.setMuted(true);
     const muted = A.master.gain.value;
     S.setMuted(false);
-    return ok(Math.abs(level - 0.8) < 1e-6 && toBus > 0 && toMaster === 0 && Math.abs(masterGain - 0.55) < 1e-6 && muted === 0, { level, toBus, toMaster, masterGain, muted });
+    return ok(Math.abs(level - 0.56) < 1e-6 && toBus > 0 && toMaster === 0 && Math.abs(masterGain - 0.55) < 1e-6 && muted === 0, { level, toBus, toMaster, masterGain, muted });
   },
 });
 
