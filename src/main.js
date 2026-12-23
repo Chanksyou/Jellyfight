@@ -42,13 +42,14 @@ import { bus } from './events.js';
 import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './song-track.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
-import { Leaderboard } from './leaderboard.js';
+import { Leaderboard, esc } from './leaderboard.js';
 import { reportError, fatal, enableDebug } from './errors.js';
 import { BAKED_AO, shadeWithBakedAO } from './baked-ao.js';
 import { BAKED_LIGHT, followGlow, setBakedLight } from './baked-light.js';
 import { mapPieces } from './piece-light.js';
 import { wireFeedback } from './feedback.js';
 import { shareUrl } from './source.js';
+import { VERSIONS } from './versions.js';
 import { batcher, HIDDEN } from './batch.js';
 import { StaticBatches, freeze } from './static-batch.js';
 import { LOOK } from './look.js';
@@ -127,8 +128,17 @@ ui.innerHTML = `
   #g-over:not(.menu-home):not(.menu-launching) .home-only { display: none; }
   #g-over:not(:is(.menu-home, .menu-launching, .cont)) .title-only { display: none; }
   /* the version, in the corner of the title (and the act's loading screen) */
-  #g-over .ver { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); margin: 0;
+  #g-over .ver-box { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
+  #g-over .ver { display: block; margin: -14px -12px -10px; padding: 14px 12px 10px; border: 0; background: none; cursor: pointer;   /* a finger-sized target round the same small text */
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
+  /* the last 5 versions: while the mouse is on the version, or after a tap (.open) */
+  #g-over .ver-log { visibility: hidden; opacity: 0; transition: opacity var(--ui-fast), visibility var(--ui-fast); position: absolute; right: 0; bottom: 100%; box-sizing: border-box; width: min(340px, 100vw - 24px); margin: 0 0 var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4);
+    display: grid; grid-template-columns: auto 1fr; gap: var(--ui-space-2) var(--ui-space-3); text-align: left; font: 400 var(--ui-size-label)/1.35 var(--ui-font-text);
+    color: var(--ui-ink); background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-m); }
+  #g-over .ver-log dt { font-weight: 600; color: var(--ui-ink-dim); }
+  #g-over .ver-log dd { margin: 0; }
+  #g-over .ver-box.open .ver-log, #g-over .ver:focus-visible + .ver-log { visibility: visible; opacity: 1; }
+  @media (hover: hover) { #g-over .ver:hover + .ver-log { visibility: visible; opacity: 1; } }
   #g-over .cont-note { margin: 0; color: var(--ui-ink-dim); font: 400 var(--ui-size-heading)/1.3 var(--ui-font-text); }
   #g-over:not(.cont) .cont-note { display: none; }
   #g-over .save-warn, #g-over .welcome-back { margin: 0; max-width: 420px; color: var(--ui-ink-dim); font-size: var(--ui-size-label); }
@@ -335,7 +345,8 @@ ui.innerHTML = `
     <div class="desk-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Esc</kbd> pause</div>
   </div>
 </div>
-<div class="ver title-only" title="The game's version: check it matches the latest update">Version ${BUILD.replace(/^v/, '')}</div>
+<div class="ver-box title-only"><button class="ver" aria-expanded="false" aria-describedby="ver-log">Version ${BUILD.replace(/^v/, '')}</button>
+  <dl class="ver-log" id="ver-log">${VERSIONS.map(([v, s]) => `<dt>${v.slice(1)}</dt><dd>${esc(s)}</dd>`).join('')}</dl></div>
 <button class="ui-btn ui-btn--icon menu-gear home-only" data-act="settings" aria-label="Settings">${icon('gear')}</button>
 <div class="ui-scrim" hidden></div>
 <section class="ui-sheet menu-settings" role="dialog" aria-modal="true" aria-label="Settings" hidden>
@@ -1554,6 +1565,13 @@ for (const ver of overlay.querySelectorAll('.ver, .set-ver')) ver.addEventListen
   clearTimeout(verTimer); verTimer = setTimeout(() => { verTaps = 0; }, 1500);
   if (++verTaps >= 5) overlay.classList.add('dev-reveal');
 });
+// a tap on the title's version keeps its list of the last 5 versions open; a tap anywhere else, or Escape, closes it
+const verBox = overlay.querySelector('.ver-box');
+const openVersions = (on) => { verBox.classList.toggle('open', on); verBox.firstElementChild.setAttribute('aria-expanded', on); };
+overlay.addEventListener('click', (e) => {
+  if (!e.target.closest('.ver, .set-ver')) verTaps = 0;   // a tap elsewhere ends the five quick taps
+  openVersions(!!e.target.closest('.ver-log') || (!!e.target.closest('.ver') && !verBox.classList.contains('open')));
+});
 overlay.querySelector('[name="dev-pass"]').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockDev(); });
 try { if (sessionStorage.getItem(DEV_KEY)) overlay.classList.add('dev-open'); } catch {}   // still open after a reload into the other act
 document.addEventListener('pointerlockchange', () => {
@@ -1568,6 +1586,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', (e) => {
   if (e.repeat || e.target.closest?.('input, textarea, select')) return;
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
+  if (e.code === 'Escape') openVersions(false);
   if (e.code === 'Escape' && input.drag && scrim.hidden && overlay.hidden && run.phase !== 'dead' && run.phase !== 'won') pause();   // no capture to let go of: Escape pauses itself
   if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') creator.cancel();

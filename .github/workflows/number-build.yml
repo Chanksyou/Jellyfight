@@ -39,7 +39,7 @@ jobs:
           for try in 1 2 3; do
             build="$(node tools/number-build.mjs)"
             if [ -z "$build" ]; then echo "No notes in changes/"; exit 0; fi
-            git add -A changes CHANGELOG.md src/main.js
+            git add -A changes CHANGELOG.md src/main.js src/versions.js
             git commit -qm "Number the build: $build"
             if git push origin HEAD:main; then echo "Numbered $build"; exit 0; fi
             git fetch -q origin main && git reset -q --hard origin/main

@@ -37,6 +37,33 @@ story('menu/gameplay-summary', gameplaySummary);
 story('menu/portrait-gameplay-summary', { ...gameplaySummary, portrait: true });
 phone('gameplay-summary', gameplaySummary);
 
+const versionList = {
+  about: 'On the title, a tap on the version opens the last 5 versions, one sentence each and the running one first, inside the screen; a second tap, a tap elsewhere or Escape closes it.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { mainMenu: menu } = G(), over = menu.overlay;
+    try {
+      menu.show(); over.hidden = false; step(1);
+      const ver = over.querySelector('.ver'), list = over.querySelector('.ver-log'), box = ver.parentElement;
+      const shown = () => box.classList.contains('open') && ver.getAttribute('aria-expanded') === 'true';
+      const hiddenAtFirst = !shown() && getComputedStyle(list).visibility === 'hidden';
+      ver.click();
+      const opens = shown(), r = list.getBoundingClientRect(), target = ver.getBoundingClientRect();
+      const fits = r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 && target.height >= 36;
+      const numbers = [...list.querySelectorAll('dt')].map((d) => d.textContent), says = [...list.querySelectorAll('dd')].every((d) => d.textContent.length > 5);
+      const five = numbers.length === 5 && 'v' + numbers[0] === window.JF_BUILD && ver.textContent === 'Version ' + numbers[0] && says;
+      ver.click(); const again = !shown();
+      ver.click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); const escape = !shown();
+      ver.click(); over.querySelector('h1').click(); const elsewhere = !shown();   // last: it also ends the count of quick taps that opens Dev
+      return ok(hiddenAtFirst && opens && fits && five && again && elsewhere && escape, { hiddenAtFirst, opens, fits, numbers, five, again, elsewhere, escape, box: [r.left, r.top, r.width, r.height].map(Math.round), target: target.height });
+    } finally {
+      over.classList.remove('dev-reveal'); menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
+  },
+};
+story('menu/version-list', versionList);
+phone('version-list', versionList);
+
 story('menu/portrait-controls-centered', {
   about: 'In a tall desktop window, the title, Play button, and the row of tiles share the viewport center.',
   portrait: true,
