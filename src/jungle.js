@@ -21,7 +21,7 @@ import { upload } from './batch.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
-const TRAILS = 11, HEARTS = 6, STONES = 30, POOLS = 16, BLOOMS = 40, PUFFS = 320, SPORES = 700;
+const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 16, BLOOMS = 40, PUFFS = 320, SPORES = 700;
 const EMBER = new THREE.Vector3();
 
 export function buildJungle(scene, seed) {
@@ -117,10 +117,15 @@ export function buildJungle(scene, seed) {
     let line = way(from.x + Math.cos(a) * ((from.r || 0) + 0.12), from.z + Math.sin(a) * ((from.r || 0) + 0.12));
     if (!line || line.length < 8) continue;
     for (const [x, z] of line) worn[Math.floor((z + HALF) / (2 * CELL)) * STEPS + Math.floor((x + HALF) / (2 * CELL))] = 1;
-    for (let k = 0; k < 10; k++) line = line.map((p, n) => {   // smoothed, but never onto a steep part
-      const b = line[n - 1] || p, c = line[n + 1] || p, q = [(b[0] + 2 * p[0] + c[0]) / 4, (b[1] + 2 * p[1] + c[1]) / 4];
-      return slope(...q) < Math.max(0.5, slope(...p)) ? q : p;
-    });
+    const raw = line, steep = () => { let most = 0, was = null; along(line, 0.05, (x, z) => { const y = at(x, z); if (was !== null) most = Math.max(most, Math.abs(y - was) / 0.05); was = y; }); return most; };
+    for (const passes of [10, 5, 2, 0]) {       // smoothed as far as it stays off the steep parts
+      line = raw;
+      for (let k = 0; k < passes; k++) line = line.map((p, n) => {
+        const b = line[n - 1] || p, c = line[n + 1] || p, q = [(b[0] + 2 * p[0] + c[0]) / 4, (b[1] + 2 * p[1] + c[1]) / 4];
+        return slope(...q) < Math.max(0.45, slope(...p)) ? q : p;
+      });
+      if (steep() < 0.8) break;
+    }
     trails.push({ line, maker: i % PRINTS.length });
   }
 
@@ -130,9 +135,15 @@ export function buildJungle(scene, seed) {
   for (const { line, maker } of trails) for (const [x, z] of line) weave.spot(bare, x, z, PRINTS[maker].wide * 1.3 + 0.035, 1.3);
   const nThick = noise(rng(seed + 1)), nWet = noise(rng(seed + 2));
   const nearest = (list, x, z) => { let d = 9; for (const p of list) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - (p.r || 0)); return d; };
+  // S.edge: 1 where tall plants stand out of the way, at the foot of a cliff, against a Heartroot or a big stone, and outside the walls
+  const big = [...hearts, ...stones.filter((s) => s.r > 0.07)];
+  const edge = (x, z) => {
+    const y = at(x, z), wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y;
+    return Math.max(smooth(0.16, 0.26, wall), smooth(0.2, 0.08, nearest(big, x, z)), smooth(-0.1, 0.1, Math.max(Math.abs(x), Math.abs(z)) - PLAY));
+  };
   const here = (x, z) => {
     const low = (at(x + 0.35, z) + at(x - 0.35, z) + at(x, z + 0.35) + at(x, z - 0.35)) / 4 - at(x, z), start = smooth(0.16, 0.55, Math.hypot(x, z));
-    return { thick: Math.min(1, Math.max(0, (0.56 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: nearest(pools, x, z) };
+    return { thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: nearest(pools, x, z), get edge() { return edge(x, z); } };
   };
   const taken = (x, z, r) => pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 0.75 + r) || hearts.some((h) => Math.hypot(h.x - x, h.z - z) < h.r * 1.05 + r) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + r);
   const spots = grow(random, here, at, taken);

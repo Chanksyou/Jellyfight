@@ -72,54 +72,67 @@ const dome = (u) => Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.5 + Math.PI * 0
 const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) f(i / n * TAU + (random() - 0.5) * wobble, i); };
 
 // --- the plants ----------------------------------------------------------------------
-// many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
+// many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
 // hang: grows on the lip of a drop, this far back from its face (m), facing out
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off it is still drawn · shade: how dark the ground under it
 export const PLANTS = {
   // Ferns that lift as a pulse goes by, and pass it on
   veilfern: {
-    many: 1700, size: [0.5, 1.3], tall: 0.1, far: 2.6, shade: 0.075, gap: 0.05,
+    many: 1300, size: [0.28, 0.6], tall: 0.1, far: 2.6, shade: 0.075, gap: 0.05,
     tint: ['#4d6e58', '#6f8659'], glow: '#7fd0a8', open: [0, 1, 0.2, 0.6], veins: [0.9, 0.15],
-    where: (S) => (1 - S.trail) * smooth(0.4, 0.75, S.thick) * (S.slope < 1.1 ? 1 : 0.15),
+    where: (S) => (1 - S.trail) * (0.8 * smooth(0.5, 0.8, S.thick) + 0.6 * S.edge) * (S.slope < 1.1 ? 1 : 0.15),
     shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.16 + r() * 0.03, rise: [0.8 + r() * 0.3, 1.25], droop: [0.62, 0.5], pairs: 8 })),
   },
   // and their giants, in the thickets
   skyfrond: {
-    many: 300, size: [0.75, 1.2], tall: 0.26, far: 3.2, shade: 0.13, gap: 0.14, solid: true,
+    many: 220, size: [0.6, 1.05], tall: 0.26, far: 3.2, shade: 0.13, gap: 0.14, solid: true,
     tint: ['#3f6a68', '#4d7f74'], glow: '#68c9bd', open: [0, 0.8, 0, 0.5], veins: [0.9, 0.2], bend: 1.6,
-    where: (S) => (1 - S.trail) * smooth(0.62, 0.8, S.thick) * (S.slope < 0.8 ? 1 : 0),
+    where: (S) => (1 - S.trail) * S.edge * (S.slope < 1.2 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.29 + r() * 0.03, rise: [1.0, 1.25], droop: [0.66, 0.55], pairs: 13 }), 0.4),
   },
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
-    many: 900, size: [0.55, 1.35], tall: 0.1, far: 2.8, shade: 0.07, gap: 0.07,
+    many: 560, size: [0.35, 0.75], tall: 0.1, far: 2.8, shade: 0.07, gap: 0.07,
     tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
-    where: (S) => (1 - S.trail) * (smooth(0.4, 0.6, S.thick) * smooth(1.6, 0.4, S.heart) + 0.1) * (S.slope < 0.9 ? 1 : 0),
+    where: (S) => (1 - S.trail) * (smooth(0.5, 0.75, S.thick) * smooth(1.6, 0.4, S.heart) + 0.7 * S.edge + 0.05) * (S.slope < 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26 })),
   },
   // Great teal leaves that tip toward the light
   sailleaf: {
-    many: 170, size: [0.7, 1.15], tall: 0.19, far: 3.2, shade: 0.11, gap: 0.15, solid: true,
+    many: 130, size: [0.6, 1], tall: 0.19, far: 3.2, shade: 0.11, gap: 0.15, solid: true,
     tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
-    where: (S) => (1 - S.trail) * smooth(0.6, 0.78, S.thick) * (S.slope < 0.7 ? 1 : 0),
+    where: (S) => (1 - S.trail) * S.edge * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 8, nv: 4, stem: 0.3 }), 0.4),
   },
   // Ember-tipped rosettes on the open slopes
   emberwhorl: {
-    many: 560, size: [0.7, 1.3], tall: 0.08, far: 2.6, shade: 0.055, gap: 0.08,
+    many: 420, size: [0.4, 0.8], tall: 0.08, far: 2.6, shade: 0.055, gap: 0.08,
     tint: ['#5f7a62', '#80605f'], glow: '#d9958a', open: [0.2, 0.9, 0.4, 0.6], veins: [0.5, 0.6], sheen: 0.8,
     where: (S) => (1 - S.trail) * smooth(0.65, 0.3, S.thick) * (S.slope < 1.2 ? 0.7 : 0.1),
     shape: (S, r) => ring(S, 12, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 4, nv: 2, outline: (u) => 1 - Math.pow(u, 1.6) }), 0.2),
   },
   moongrass: {
-    many: 17000, size: [0.6, 1.35], tall: 0.045, far: 1.9, shade: 0, tilt: 0.4,
+    many: 13000, size: [0.35, 0.85], tall: 0.045, far: 1.9, shade: 0, tilt: 0.4,
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
-    where: (S) => (0.3 + 0.7 * smooth(0.7, 0.3, S.thick)) * (1 - 0.6 * S.trail),
+    where: (S) => (0.12 + 0.88 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
     shape: (S, r) => ring(S, 8, r, (yaw) => leaf(S, { yaw, len: 0.034 + r() * 0.03, wid: 0.0024, rise: [1.3 + r(), 1.8 + r()], droop: [0.65, 0.4], fold: [0, 0], nu: 2, nv: 1, outline: (u) => 1.05 - u }), 0.9),
+  },
+  // Cushions of moss, no higher than a tentacle, with their spore threads standing up out of them
+  mosscushion: {
+    many: 4200, size: [0.6, 1.8], tall: 0.018, far: 2.2, shade: 0.03, tilt: 0.15, clump: 0.2,
+    tint: ['#a9b868', '#7aa676'], pale: '#e0b27c', glow: '#a9dc8c', open: [0.3, 0.7, 0.4, 0.6], veins: [0, 0.12], bend: 0.15, sheen: 0.1,
+    where: (S) => (1 - 0.8 * S.trail) * (S.slope < 0.9 ? 1 : 0.2),
+    shape: (S, r) => {
+      for (let i = 0; i < 4; i++) {
+        const a = i * 2.2 + r(), d = i ? 0.014 + r() * 0.008 : 0, R = i ? 0.007 + r() * 0.007 : 0.015, x = Math.cos(a) * d, z = Math.sin(a) * d;
+        S.sheet(2, 7, (u, v, k) => { const A = v * TAU, w = R * Math.cos(u * Math.PI / 2); return [x + Math.cos(A) * w, R * 0.62 * mix(0.9, 1.1, k) * Math.sin(u * Math.PI / 2), z + Math.sin(A) * w]; }, (u) => [u * 0.4, 1, 0], (u, v) => [Math.abs(v * 2 - 1) * 0.6, u]);
+      }
+      ring(S, 5, r, (yaw) => { const h = 0.012 + r() * 0.01, q = turn(yaw, 0.004 + r() * 0.007, 0, 0); S.sheet(2, 1, (u, v, k) => [q[0] * (1 + 0.5 * u * u), 0.006 + h * u * mix(0.7, 1.2, k), q[2] * (1 + 0.5 * u * u) + (v - 0.5) * (u > 0.7 ? 0.0022 : 0.0007)], (u) => [u, 0, u > 0.7 ? 0.8 : 0], (u) => [0.5, u]); });
+    },
   },
   // Three-lobed clover; each clump tilts to a pulse like a shoal turning
   tripling: {
-    many: 9000, size: [0.7, 1.6], tall: 0.03, far: 1.9, shade: 0.018, tilt: 0.2,
+    many: 11000, size: [0.6, 1.3], tall: 0.03, far: 1.9, shade: 0.018, tilt: 0.2,
     tint: ['#4b7a6c', '#648a60'], glow: '#7fdcc8', open: [0.2, 1, 0.3, 0.9], veins: [0.5, 0.3], sheen: 0.4,
     where: (S) => (S.slope < 1.2 ? 1 : 0.1),
     shape: (S, r) => ring(S, 5, r, (yaw) => {
@@ -130,7 +143,7 @@ export const PLANTS = {
   },
   // Creepers that hang down the banks and hold them together
   bankweave: {
-    many: 3300, size: [0.7, 1.5], tall: 0.05, far: 2.6, shade: 0.03, tilt: 0.5,
+    many: 3000, size: [0.4, 0.9], tall: 0.05, far: 2.6, shade: 0.03, tilt: 0.5,
     tint: ['#4f7058', '#6b8156'], glow: '#8cc98a', open: [0.2, 0.7, 0, 0.3], veins: [0.7, 0.3],
     where: (S) => smooth(0.7, 1.3, S.slope),
     shape: (S, r) => ring(S, 5, r, (yaw) => leaf(S, { yaw, len: 0.09 + r() * 0.05, wid: 0.01, rise: [0.35, 0.5], droop: [0.95, 0.7], fold: [0.5, 0.2], nu: 4, nv: 2 }), 0.8),
@@ -148,7 +161,7 @@ export const PLANTS = {
   },
   // Wound-up shoots that unroll while the Weave glows, and wind up again in the dark
   coilhead: {
-    many: 520, size: [0.8, 1.5], tall: 0.13, far: 2.6, shade: 0.03, gap: 0.05,
+    many: 300, size: [0.4, 0.85], tall: 0.13, far: 2.6, shade: 0.03, gap: 0.05,
     tint: ['#8a8f52', '#7a9a58'], glow: '#bfe08a', open: [0, 1.2, 0.3, 1], veins: [0.6, 0.4], bend: 0.7,
     where: (S) => (0.15 + 0.85 * S.thread) * (1 - 0.7 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -164,7 +177,7 @@ export const PLANTS = {
   },
   // Beads on wires: they answer first and brightest, in the wet
   beadreed: {
-    many: 950, size: [0.7, 1.4], tall: 0.09, far: 2.6, shade: 0.02, gap: 0.03, clump: 0.3,
+    many: 800, size: [0.5, 1], tall: 0.09, far: 2.6, shade: 0.02, gap: 0.03, clump: 0.3,
     tint: ['#4b7470', '#587a63'], pale: '#a9d8cc', glow: '#8fe6d2', open: [0, 1, 0, 0], veins: [0.2, 0],
     where: (S) => 0.1 + 0.9 * smooth(0.5, 0.05, S.pool) + 0.4 * S.wet,
     shape: (S, r) => ring(S, 6, r, (yaw) => {
@@ -175,7 +188,7 @@ export const PLANTS = {
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
-    many: 430, size: [0.6, 1.7], tall: 0.07, far: 2.8, shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
+    many: 360, size: [0.45, 1.15], tall: 0.07, far: 2.8, shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
     tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
@@ -194,9 +207,9 @@ export const PLANTS = {
   },
   // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
-    many: 130, size: [0.8, 1.25], tall: 0.2, far: 3.4, shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
+    many: 120, size: [0.7, 1.1], tall: 0.2, far: 3.4, shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
     tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
-    where: (S) => (1 - S.trail) * (0.35 + 0.65 * smooth(0.35, 0.55, S.thick)) * (S.slope < 0.8 ? 1 : 0),
+    where: (S) => (1 - S.trail) * (0.12 * smooth(0.45, 0.6, S.thick) + S.edge) * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const L = 1 - 0.2 * i, P = (u) => [0.15 * L * u * 1.25, 0.22 * L * Math.sin(u * 2.2)];
       stem(S, (u) => { const [x, y] = P(u), q = turn(yaw, x, y, 0); return [...q, 0.0026 * (1 - 0.7 * u)]; }, { nu: 6, sides: 3 });
@@ -208,7 +221,7 @@ export const PLANTS = {
   },
   // Sipwells: throats that open where nectar lies thick, and shut on the dark
   sipwell: {
-    many: 330, size: [0.75, 1.4], tall: 0.11, far: 2.8, shade: 0.04, gap: 0.09, clump: 0.25,
+    many: 260, size: [0.45, 0.85], tall: 0.11, far: 2.8, shade: 0.04, gap: 0.09, clump: 0.25,
     tint: ['#7b8a5c', '#9a6f62'], pale: '#c9917c', glow: '#f0a688', open: [0.15, 0.3, 1.4, 0.8], veins: [0.9, 0.6], bend: 0.4, sheen: 0.9,
     where: (S) => (1 - 0.9 * S.trail) * (0.2 + S.wet) * (S.slope < 0.8 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {

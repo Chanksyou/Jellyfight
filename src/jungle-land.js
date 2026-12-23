@@ -146,7 +146,7 @@ export function trailTo(H, solid, worn, to) {
     for (const [a, b] of AROUND) {
       const x = i + a, z = j + b, t = z * STEPS + x;
       if (x < 0 || z < 0 || x >= STEPS || z >= STEPS || !inPlay(x * 2, z * 2) || solid[z * 2 * N + x * 2]) continue;
-      const far = wide * Math.hypot(a, b), steep = Math.abs(high(t) - high(k)) / far;
+      const far = wide * Math.hypot(a, b), half = H[(j * 2 + b) * N + i * 2 + a], steep = 2 * Math.max(Math.abs(high(t) - half), Math.abs(half - high(k))) / far;   // (the square between counts too)
       if (steep > WALK) continue;
       const c = cost[k] + far * (1 + 12 * steep * steep) * (worn[t] ? 0.4 : 1);
       if (c < cost[t] - 1e-5) { cost[t] = c; next[t] = k; todo.push(t); }

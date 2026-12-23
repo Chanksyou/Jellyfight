@@ -5,6 +5,7 @@ import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { readExperiments } from '../experiments.js';
 import { cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
+import { PLANTS } from '../jungle-plants.js';
 import { PRINTS, along } from '../jungle-trails.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
 
@@ -53,7 +54,7 @@ story('jungle/cliffs-are-too-tall-to-jump', {
 });
 
 story('jungle/worn-trails-can-be-followed', {
-  about: 'At least five worn trails cross the jungle, by more than one maker. Each can be walked from end to end without a jump, one of them climbs, and next to nothing grows on them.',
+  about: 'At least ten worn trails cross the jungle, by more than one maker. Each can be walked from end to end without a jump, one of them climbs, and next to nothing grows on them.',
   jungle: true,
   setup() { fresh(); },
   play() {
@@ -64,7 +65,21 @@ story('jungle/worn-trails-can-be-followed', {
     });
     let on = 0, all = 0;
     for (const s of Object.values(J.spots)) for (let i = 0; i < s.length; i += 8) { all++; if (J.here(s[i], s[i + 2]).worn > 0.9) on++; }
-    return ok(T.length >= 5 && new Set(T.map((t) => t.maker)).size > 1 && T.every((t) => t.steep < 1 && PRINTS[t.maker]) && T.some((t) => t.climbs > 0.5) && on < all * 0.01, { T, on, all });
+    return ok(T.length >= 10 && new Set(T.map((t) => t.maker)).size > 1 && T.every((t) => t.steep < 1 && PRINTS[t.maker]) && T.some((t) => t.climbs > 0.5) && on < all * 0.01, { T, on, all });
+  },
+});
+
+story('jungle/open-ground-grows-low', {
+  about: 'Bugs stay in sight: out in the open next to nothing grows taller than a jelly, and the tall plants stand at the foot of cliffs, by the Heartroots and big stones, and outside the walls.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(); let open = 0, high = 0, edge = 0;
+    for (const [name, s] of Object.entries(J.spots)) if (!PLANTS[name].hang) for (let i = 0; i < s.length; i += 8) {
+      const tall = PLANTS[name].tall * s[i + 3] > 0.09, out = J.here(s[i], s[i + 2]).edge < 0.2;
+      if (out) { open++; if (tall) high++; } else if (tall) edge++;
+    }
+    return ok(open > 10000 && high < open * 0.01 && edge > 100, { open, high, edge });
   },
 });
 
@@ -90,6 +105,7 @@ story('jungle/a-pulse-runs-along-the-threads', {
   play() {
     const J = jungle(), W = J.weave, line = J.threads.filter((t) => t.main).sort((a, b) => b.line.length - a.line.length)[0].line;
     const from = line[4], far = line[4 + 29];
+    for (const d of J.animals.byName.dartling.list) { d.air = 0; d.wait = 99; }   // (one landing here would set off a pulse of its own, in the way)
     W.pulse(...from, 1);
     let on = 0; step(90, () => { on = Math.max(on, glow(...far)); });
     // bare ground: the square farthest from any thread
