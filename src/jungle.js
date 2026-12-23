@@ -17,7 +17,8 @@ import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
-import { AFTERBLOOM, Meadow, PLANTS, grow, livingMesh } from './jungle-plants.js';
+import { buildGrove } from './jungle-grove.js';
+import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { upload } from './batch.js';
 import { corruption, hills } from './vfx.js';
@@ -76,7 +77,7 @@ export function buildJungle(scene, seed) {
     return bark(g, 1);
   }
   function stone({ x, z, r }) {
-    const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position, n = noise(rng((random() * 1e9) | 0)), flat = 0.55 + random() * 0.35, long = 0.9 + random() * 0.5, a = random() * TAU, y = at(x, z);
+    const g = new THREE.IcosahedronGeometry(1, r < 0.06 ? 2 : 3), P = g.attributes.position, n = noise(rng((random() * 1e9) | 0)), flat = 0.55 + random() * 0.35, long = 0.9 + random() * 0.5, a = random() * TAU, y = at(x, z);
     for (let k = 0; k < P.count; k++) { const X = P.getX(k), Y = P.getY(k), Z = P.getZ(k), m = r * (1 + 0.55 * n(X * 1.3 + Y, Z * 1.3 - Y * 0.7)), u = X * long; P.setXYZ(k, x + (u * Math.cos(a) - Z * Math.sin(a)) * m, y - r * 0.12 + Y * m * flat, z + (u * Math.sin(a) + Z * Math.cos(a)) * m); }
     return bark(g, 0);
   }
@@ -161,16 +162,33 @@ export function buildJungle(scene, seed) {
     const y = at(x, z), wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y;
     return Math.max(smooth(0.16, 0.26, wall), smooth(0.2, 0.08, nearest(big, x, z)), smooth(-0.1, 0.1, Math.max(Math.abs(x), Math.abs(z)) - PLAY));
   };
+  // which region a spot belongs to: a share of each of the four, dealt to the corners, even in the middle and run together along a wandering line
+  const regions = Object.values(REGIONS).map((r) => [random(), r]).sort((a, b) => a[0] - b[0]).map(([, r]) => r), nRegion = noise(rng(seed + 6));
+  const share = (x, z) => {
+    const e = smooth(-0.5, 0.5, x + 0.9 * nRegion(x / 1.1, z / 1.1)), s = smooth(-0.5, 0.5, z + 0.9 * nRegion(z / 1.1 + 20, x / 1.1)), k = smooth(0.45, 1.4, Math.hypot(x, z));
+    return [(1 - e) * (1 - s), e * (1 - s), (1 - e) * s, e * s].map((w) => 0.25 + (w - 0.25) * k);
+  };
   const here = (x, z) => {
     const low = (at(x + 0.35, z) + at(x - 0.35, z) + at(x, z + 0.35) + at(x, z - 0.35)) / 4 - at(x, z), start = smooth(0.45, 0.95, Math.hypot(x, z));
-    return { thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: Math.min(shore(x, z), nearest(pools, x, z)), get edge() { return edge(x, z); } };
+    let w;
+    return {
+      likes(name) { w ||= share(x, z); let sum = 0; for (let q = 0; q < 4; q++) sum += w[q] * (regions[q].likes[name] ?? regions[q].rest); return sum; },
+      thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: Math.min(shore(x, z), nearest(pools, x, z)), get edge() { return edge(x, z); } };
   };
-  const spots = grow(random, here, at, taken);
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
+  for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
+  const spots = grow(random, here, at, taken, crowd);
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
-  uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint();
+  uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap();
+  function castMap() {
+    const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0); }
+    const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  }
   function glowMap() {
     const n = 176, f = new Float32Array(n * n * 3), out = new Uint8Array(n * n * 4), square = 2 * HALF / n;
     const lamp = (x, z, c, r, k) => { const ci = (x + HALF) / square, cj = (z + HALF) / square, q = r / square; for (let j = Math.max(0, Math.ceil(cj - q)); j <= Math.min(n - 1, cj + q); j++) for (let i = Math.max(0, Math.ceil(ci - q)); i <= Math.min(n - 1, ci + q); i++) { const d = ((i - ci) ** 2 + (j - cj) ** 2) / (q * q); if (d < 1) { const m = k * (1 - d) ** 2, o = (j * n + i) * 3; f[o] += c.r * m; f[o + 1] += c.g * m; f[o + 2] += c.b * m; } } };
@@ -211,6 +229,7 @@ export function buildJungle(scene, seed) {
   }
 
   const elder = new Elder(root, uniforms, land, random), river = new River(root, uniforms, land);
+  buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
   const landMat = landMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
@@ -257,7 +276,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, taken, elder, river, start });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, share, taken, elder, river, start });
 }
 
 class Jungle {
@@ -287,6 +306,7 @@ class Jungle {
 
     this.stage = this.makeStage();
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
+    this.sick = this.stage.elites.map(() => false);
     this.t = 0; this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.air = false; this.top = 0; this.size = new THREE.Vector2();
     bus.on('enemy_killed', ({ pos, silent }) => { if (pos && !silent) this.feed(pos.x, pos.z); });
     bus.on('land', ({ pos, drop }) => { if (land.water(pos.x, pos.z) > 0.012) this.river.drop(pos.x, pos.z, this.t, Math.min(1, 0.35 + drop * 3)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });
@@ -368,12 +388,12 @@ class Jungle {
         this.slow = 0.1;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, 0.1 + e.r, 0.4, e.T.fly ? 0.35 : 0.9);
         // an Elite's poison lies along the last of its root
-        this.sick?.forEach((is, i) => { if (is) { const r = this.land.roads[i]; for (let k = 62; k < r.length; k += 3) W.spot(W.fear, r[k][0], r[k][1], 0.11, 0.4, 0.42 * smooth(60, 78, k)); } });
+        this.sick.forEach((is, i) => { if (is) { const r = this.land.roads[i]; for (let k = 62; k < r.length; k += 3) W.spot(W.fear, r[k][0], r[k][1], 0.11, 0.4, 0.42 * smooth(60, 78, k)); } });
         for (const l of this.lanterns) if (this.t > l.ready && W.read(W.nectar, l.x, l.z) > 0.6) { l.ready = this.t + 12; this.opened++; this.animals.release(l); W.pulse(l.x, l.z, 0.7); }
         for (const h of this.hearts) if (h.full >= 1 && this.t > h.ready) this.wake(h);
       }
       // each beat of the Elderbell goes out along its roots, and through whatever grows by them
-      this.sick = this.stage.elites.map((s) => elites.some((e) => e.kind === s.kind));
+      for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
       if (this.elder.update(dt, this.sick)) for (const r of this.land.roads) W.pulse(r[4][0], r[4][1], 0.95 + 0.5 * this.elder.bloom);
       W.update(dt);
       this.animals.update(dt, P, Math.min(1, step / dt / 0.42));

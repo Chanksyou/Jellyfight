@@ -108,12 +108,12 @@ story('jungle/nothing-sticks-to-a-cliff', {
 });
 
 story('jungle/nothing-flickers-in-the-leaves', {
-  about: 'With no bugs about, the jelly at rest and the Glimmers and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
+  about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); stand(1.4, 0); step(480); },   // (clear of the Elderbell, which is meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); stand(1.4, 0); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, which is meant to shine, and between two of its beats)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
-    const lights = ['glimmers', 'jungle air'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
+    const lights = ['glimmers', 'jungle air', 'lacewing'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
     try { for (let i = 0; i < 8; i++) {
       step(17); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let n = 0;
@@ -385,5 +385,18 @@ story('jungle/a-phone-can-draw-it', {
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 110 && t < 330000 && n > 400) && more === 0, { seen, more });
+  },
+});
+
+story('jungle/each-corner-is-its-own', {
+  about: 'Four regions share out the jungle, one to a corner: each corner has a colour of its own, and a mix of plants unlike the others.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), corners = [[-2, -2], [2, -2], [-2, 2], [2, 2]], cast = J.uniforms.uCast.value.image, names = Object.keys(J.spots);
+    const mixes = corners.map(([X, Z]) => { const n = names.map((name) => { const s = J.spots[name]; let k = 0; for (let i = 0; i < s.length; i += 8) if (Math.max(Math.abs(s[i] - X), Math.abs(s[i + 2] - Z)) < 1.4) k++; return k / (s.length / 8); }), sum = n.reduce((a, b) => a + b, 0); return n.map((k) => k / sum); });
+    const colours = corners.map(([X, Z]) => { const i = Math.floor((X / 9 + 0.5) * cast.width), j = Math.floor((Z / 9 + 0.5) * cast.height), k = (j * cast.width + i) * 4; return [...cast.data.slice(k, k + 3)]; });
+    const apart = (list) => { let least = Infinity; for (let a = 0; a < 4; a++) for (let b = 0; b < a; b++) least = Math.min(least, list[a].reduce((s, v, i) => s + Math.abs(v - list[b][i]), 0)); return +least.toFixed(2); };
+    return ok(corners.every(([x, z], i) => Math.max(...J.share(x, z)) > 0.6 && J.share(x, z)[i] > 0.6) && apart(mixes) > 0.3 && apart(colours) > 25, { mixes: apart(mixes), colours, share: corners.map(([x, z]) => J.share(x, z).map((w) => +w.toFixed(2))) });
   },
 });
