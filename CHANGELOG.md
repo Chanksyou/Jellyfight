@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1131 opens up the hidden test jungle (`?jungle=1`): a moss carpet and ankle-high plants where you fight, tall plants only against cliffs, stones and Heartroots, twice as many trails, and a calmer red under a crowd of bugs.
+
 v1130 gives the hidden test jungle (`?jungle=1`) cliffs twice as tall as a jump with a way round on foot, trails worn by animals that are new every run and lead up the ramps, hanging roots, and corrupted bugs: charred, cracked with red light, sickening the ground and plants they cross.
 
 v1129 adds a hidden test world, the Living Jungle (`?jungle=1`): a new glowing jungle grows on every load in place of act 1's apartment, with random hills you can walk all the way round or jump up, 13 kinds of invented plant and 5 of animal that set each other off, and act 1's bugs chasing you over it. Players see no change.
