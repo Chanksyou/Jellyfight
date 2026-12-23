@@ -1093,7 +1093,7 @@ export class Run {
   // no treasures) straight to its intro. Another act's boss reloads into that act first,
   // like a duel pick.
   bossChoices() {
-    return STAGES.filter((st) => st.boss).map((st) => ({ name: `${st.boss.name} (boss, act ${st.id})`, act: st.id }));
+    return STAGES.filter((st) => st.boss?.kind).map((st) => ({ name: `${st.boss.name} (boss, act ${st.id})`, act: st.id }));
   }
 
   startBossFight(pick) {

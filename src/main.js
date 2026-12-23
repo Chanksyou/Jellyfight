@@ -661,9 +661,9 @@ function inPlay() {
   forgetRun(); showKept();
 }
 function startRun(fresh = false) {
-  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
+  const begin = (fresh = false) => { if (fresh && !JUNGLE) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
   if (stage.id !== 1 || !mainMenu.home) return begin();
-  const k = keptRun();
+  const k = JUNGLE ? null : keptRun();   // (a run in the test jungle counts for nothing, so it never replaces a kept one)
   if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
   const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(true); };   // a new type, or its Deep End changed since this run was readied: start it again
   if (!picksType()) choose('normal');

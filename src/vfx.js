@@ -78,7 +78,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
           vec4 w = modelMatrix * vec4(position, 1.0);
           if (abs(modelMatrix[3].y - texture2D(uHills, modelMatrix[3].xz * uHillsMap.x + uHillsMap.y).r) < 0.05) w.y = texture2D(uHills, w.xz * uHillsMap.x + uHillsMap.y).r + 0.004;
           at = viewMatrix * w;
-          at.xyz *= 0.985;   // a hair nearer the eye, on the same pixel: a big shape's flat pieces don't sink into a bump
+          at.xyz *= 0.995;   // a few millimetres nearer the eye, on the same pixel: a big shape's flat pieces don't sink into a bump
           #endif
           gl_Position = projectionMatrix * at;
           #include <logdepthbuf_vertex>

@@ -1,9 +1,10 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, fresh, ok, step, story, tp } from './kit.js';
+import { G, V, asPlayer, fresh, ok, step, story, tp } from './kit.js';
 import { readExperiments } from '../experiments.js';
 import { lost, makeLand } from '../jungle-land.js';
+import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { TeleMaterial, hostile } from '../vfx.js';
 
 const jungle = () => G().APT.jungle;
@@ -133,6 +134,27 @@ story('jungle/a-run-there-counts-for-nothing', {
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
     return ok(run.dev && run.phase === 'explore' && !run.stage.elites.length && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
+  },
+});
+
+story('jungle/play-leaves-a-kept-run-alone', {
+  about: 'With an apartment run kept from another visit, Play in the test jungle goes straight to the jelly pick, and the kept run is still there once the jungle run is in play.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { mainMenu, picker } = G(), over = document.getElementById('g-over'), sheet = over.querySelector('.menu-fresh'), back = asPlayer(true);
+    try {
+      keepRun(2, { level: 7, score: 900 });
+      picker.close(); mainMenu.show(); over.hidden = false;
+      over.querySelector('.play').click();
+      const asked = !sheet.hidden, picking = picker.isOpen;
+      picker.play();
+      return ok(!asked && picking && mainMenu.launching && keptRun()?.act === 2, { asked, picking, playing: mainMenu.launching, kept: keptRun() });
+    } finally {
+      localStorage.removeItem(SAVE_KEY);
+      back(); picker.close();
+      mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+    }
   },
 });
 
