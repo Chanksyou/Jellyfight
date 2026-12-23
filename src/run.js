@@ -845,7 +845,7 @@ export class Run {
       this.world.focus(P.position, dt);
       const riding = !!P.flight, moving = P.fullSpeed;
       P.update(dt, this.input, this.tpc.yaw, {
-        speedMul: s.moveSpeed, jumpMul: s.jumpHeight, vent: this.phase === 'explore' ? tr.vent : null, climb: !!tr.climb,
+        speedMul: s.moveSpeed * (this.stage.wading?.(P.position) ? 1 - this.cfg.wade : 1), jumpMul: s.jumpHeight, vent: this.phase === 'explore' ? tr.vent : null, climb: !!tr.climb,
         airJumps: this.mods.extraJumps + (this.eliteJumpT > 0 && this.mods.eliteJump ? this.mods.eliteJump.jumps : 0),       // no mid-air jump until Pen Spring or Gold Medal
         glide: this.mods.glide?.fall,         // hold jump in the air to drift down (Glide)
         fallScale: this.mods.fallScale,       // fall slower (Feather)

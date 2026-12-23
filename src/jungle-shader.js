@@ -37,7 +37,7 @@ export function jungleUniforms(weave) {
   };
 }
 
-const SHARED = /* glsl */`
+export const SHARED = /* glsl */`
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight;
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
 uniform sampler2D uWeave, uGlowMap, uNoise;
@@ -202,11 +202,18 @@ void main() {
   float crack = sheer * max(smoothstep(0.07, 0.0, abs(rock.a - 0.5)), 0.7 * smoothstep(0.09, 0.0, abs(rock.g - 0.45)));
   soil *= 1.0 - 0.65 * crack; soil = mix(soil, soil * vec3(1.0, 1.15, 1.3) * (0.8 + 1.4 * rock.b), sheer);
   steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.62, texture2D(uNoise, vec2(vAt.x + vAt.z * 0.7, vAt.y * 0.18)).r + 0.25 * (rock.b - 0.5));
-  // a worn trail: trodden pale, its edges crumbling into the moss
-  float worn = smoothstep(0.3, 0.62, paint.b + 0.7 * (g - 0.5)) * (1.0 - vBark);
-  soil = mix(soil, uSoilB * (0.75 + 0.75 * g), worn * 0.8);
+  // a worn trail: packed hard and dark down the middle, damp where it lies low, crumbling to loose pale soil at the sides, where the moss
+  // hangs over the edge and creeps back in
+  float tread = paint.b * (1.0 - vBark), creep = smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4);
+  float worn = smoothstep(0.2, 0.46, tread + 0.75 * (g - 0.5) - 0.3 * creep * smoothstep(0.95, 0.4, tread)), packed = smoothstep(0.5, 0.95, tread + 0.5 * (broad - 0.5));
+  float lip = smoothstep(0.04, 0.3, worn) * smoothstep(0.75, 0.3, worn), damp = packed * smoothstep(0.5, 0.68, texture2D(uNoise, vAt.xz * 0.8 + 0.15).a);
+  vec4 clod = texture2D(uNoise, vAt.xz * 5.3);
+  vec3 trod = mix(uSoilB * (0.5 + 1.05 * clod.g * clod.g * 1.6), mix(uSoilA, uSoilB, 0.42 + 0.3 * g) * (0.9 + 0.25 * broad), packed);
+  trod *= 1.0 - 0.35 * packed * (1.0 - damp) * smoothstep(0.035, 0.0, abs(texture2D(uNoise, vAt.xz * 1.15 + 0.7).g - 0.5));   // dry, it cracks
+  soil = mix(soil, trod * (1.0 - 0.45 * damp), worn * 0.92);
   float bare = clamp(steep * 1.15 + worn + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, vAt.xz * 0.9 + 0.3).g), 0.0, 1.0);
   vec3 col = mix(mix(moss, soil, bare), mix(bark, moss, smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5))), vBark);
+  col *= 1.0 - 0.5 * lip;
   // the fine relief
   vec2 e = vec2(0.0022, 0.0);
   n = normalize(n + (1.0 - smoothstep(0.7, 1.6, far)) * 2.2 * vec3(g - mix(rough(vAt.xz + e.xy), rough(side + e.xy), steep), 0.0, g - mix(rough(vAt.xz + e.yx), rough(side + e.yx), steep)));
@@ -219,7 +226,9 @@ void main() {
   // the Weave: its threads light as a pulse runs along them, the moss about them warms with it, and nectar stains it
   vec2 fray = texture2D(uNoise, vAt.xz * 2.3).gb;       // a thread is many fine roots, not one band
   float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y));
-  float seam = vBark * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
+  thread *= 1.0 - vBark;
+  float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
+  col += uMoon * canopy(vAt.xz) * damp * worn * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 24.0) * 0.1;
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));

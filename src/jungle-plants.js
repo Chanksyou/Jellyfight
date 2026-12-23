@@ -125,7 +125,7 @@ export const PLANTS = {
     shape: (S, r) => {
       for (let i = 0; i < 4; i++) {
         const a = i * 2.2 + r(), d = i ? 0.014 + r() * 0.008 : 0, R = i ? 0.007 + r() * 0.007 : 0.015, x = Math.cos(a) * d, z = Math.sin(a) * d;
-        S.sheet(2, 7, (u, v, k) => { const A = v * TAU, w = R * Math.cos(u * Math.PI / 2); return [x + Math.cos(A) * w, R * 0.62 * mix(0.9, 1.1, k) * Math.sin(u * Math.PI / 2), z + Math.sin(A) * w]; }, (u) => [u * 0.4, 1, 0], (u, v) => [Math.abs(v * 2 - 1) * 0.6, u]);
+        S.sheet(2, i ? 5 : 7, (u, v, k) => { const A = v * TAU, w = R * Math.cos(u * Math.PI / 2); return [x + Math.cos(A) * w, R * 0.62 * mix(0.9, 1.1, k) * Math.sin(u * Math.PI / 2), z + Math.sin(A) * w]; }, (u) => [u * 0.4, 1, 0], (u, v) => [Math.abs(v * 2 - 1) * 0.6, u]);
       }
       ring(S, 5, r, (yaw) => { const h = 0.012 + r() * 0.01, q = turn(yaw, 0.004 + r() * 0.007, 0, 0); S.sheet(2, 1, (u, v, k) => [q[0] * (1 + 0.5 * u * u), 0.006 + h * u * mix(0.7, 1.2, k), q[2] * (1 + 0.5 * u * u) + (v - 0.5) * (u > 0.7 ? 0.0022 : 0.0007)], (u) => [u, 0, u > 0.7 ? 0.8 : 0], (u) => [0.5, u]); });
     },

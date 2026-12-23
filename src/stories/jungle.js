@@ -6,7 +6,7 @@ import { readExperiments } from '../experiments.js';
 import { FOOTING, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { PLANTS } from '../jungle-plants.js';
-import { PRINTS, along } from '../jungle-trails.js';
+import { along } from '../jungle-trails.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
 
 const jungle = () => G().APT.jungle;
@@ -78,12 +78,12 @@ story('jungle/steep-ground-stops-the-jelly', {
     let hill = null;
     for (let x = -2; x <= 2 && !hill; x += 0.1) for (let z = -2; z <= 2 && !hill; z += 0.1) {
       const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b);
-      if (l > 0.035 && l < 0.06 && [0, 0.1, 0.2, 0.3].every((d) => { const X = x + a / l * d, Z = z + b / l * d; return steep(X, Z) < 0.65 && !J.taken(X, Z, 0.08); })) hill = { x, z, face: Math.atan2(-a, -b) };
+      if (l > 0.035 && l < 0.06 && at(x + a / l * 0.3, z + b / l * 0.3) - at(x, z) > 0.1 && [0, 0.1, 0.2, 0.3].every((d) => { const X = x + a / l * d, Z = z + b / l * d; return steep(X, Z) < 0.65 && !J.taken(X, Z, 0.08); })) hill = { x, z, face: Math.atan2(-a, -b) };
     }
     tp(hill.x, at(hill.x, hill.z) + 0.01, hill.z, hill.face); step(5);
     const y0 = player.position.y; sim(0.7, ['KeyW']);
     const climbed = +(player.position.y - y0).toFixed(3);
-    return ok(tried.length >= 12 && tried.every((t) => t.up < 0.03) && climbed > 0.05, { tried, climbed });
+    return ok(tried.length >= 12 && tried.every((t) => t.up < 0.03) && climbed > 0.05, { tried, climbed, hill });
   },
 });
 
@@ -110,7 +110,7 @@ story('jungle/nothing-sticks-to-a-cliff', {
 story('jungle/nothing-flickers-in-the-leaves', {
   about: 'With no bugs about, the jelly at rest and the Glimmers and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); stand(0, 0); step(360); },
+  setup() { fresh({ bubbles: false }); stand(1.4, 0); step(480); },   // (clear of the Elderbell, which is meant to shine, and between two of its beats)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
     const lights = ['glimmers', 'jungle air'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
@@ -130,18 +130,88 @@ story('jungle/nothing-flickers-in-the-leaves', {
 });
 
 story('jungle/worn-trails-can-be-followed', {
-  about: 'At least ten worn trails cross the jungle, by more than one maker. Each can be walked from end to end without a jump, one of them climbs, and next to nothing grows on them.',
+  about: 'At least ten worn trails cross the jungle, some hardly used and some busy. Each can be walked from end to end without a jump, one of them climbs, and next to nothing grows on them.',
   jungle: true,
   setup() { fresh(); },
   play() {
-    const J = jungle(), { at } = J.land, T = J.trails.map(({ line, maker }) => {
+    const J = jungle(), { at } = J.land, T = J.trails.map(({ line, wide }) => {
       let steep = 0, low = 9, high = -9, long = 0, was = null;
       along(line, 0.05, (x, z) => { const y = at(x, z); if (was !== null) steep = Math.max(steep, Math.abs(y - was) / 0.05); was = y; low = Math.min(low, y); high = Math.max(high, y); long += 0.05; });
-      return { maker, long: +long.toFixed(1), steep: +steep.toFixed(2), climbs: +(high - low).toFixed(2) };
+      return { wide, long: +long.toFixed(1), steep: +steep.toFixed(2), climbs: +(high - low).toFixed(2) };
     });
     let on = 0, all = 0;
     for (const s of Object.values(J.spots)) for (let i = 0; i < s.length; i += 8) { all++; if (J.here(s[i], s[i + 2]).worn > 0.9) on++; }
-    return ok(T.length >= 10 && new Set(T.map((t) => t.maker)).size > 1 && T.every((t) => t.steep < 1 && PRINTS[t.maker]) && T.some((t) => t.climbs > 0.5) && on < all * 0.01, { T, on, all });
+    return ok(T.length >= 10 && new Set(T.map((t) => t.wide)).size > 2 && T.every((t) => t.steep < 1) && T.some((t) => t.climbs > 0.5) && on < all * 0.01, { T, on, all });
+  },
+});
+
+// swim along a line of points, never jumping: how near the end it got
+const follow = (line, seconds) => {
+  const { player, tpc, input } = G(), P = player.position, far = (i) => Math.hypot(line[i][0] - P.x, line[i][1] - P.z), last = line.length - 1;
+  let i = 0;
+  input.keys = new Set(['KeyW']);
+  step(seconds * 60, () => { while (i < last && far(i) < 0.12) i++; tpc.yaw = Math.atan2(P.x - line[i][0], P.z - line[i][1]); return i === last && far(i) < 0.12; });
+  input.keys = new Set();
+  return far(last);
+};
+
+story('jungle/an-elite-on-each-of-three-high-grounds', {
+  about: 'Every jungle has three high grounds in three of its corners, level on top and a cliff above the land below, with an Elite on each. The Elderbell stands in the middle, and the road out to each can be swum from end to end without a jump.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { run, player } = G(), J = jungle(), { at, tops, roads } = J.land;
+    const maps = Array.from({ length: 8 }, (_, i) => { const L = makeLand(300 + i), mid = L.at(0, 0); return L.tops.map((t) => { let off = 0; for (let a = -0.6; a <= 0.6; a += 0.1) for (let b = -0.6; b <= 0.6; b += 0.1) if (Math.hypot(a, b) < 0.6) off = Math.max(off, Math.abs(L.at(t.x + a, t.z + b) - t.y)); return { up: +(t.y - mid).toFixed(2), off: +off.toFixed(3), corner: `${t.sx},${t.sz}` }; }); });
+    const elites = run.elites.list.map((e) => ({ kind: e.kind, off: Math.min(...tops.map((t) => Math.hypot(t.x - e.base.x, t.z - e.base.z, t.y - e.base.y))) }));
+    run.elites.start([]);   // (they'd knock it off the road)
+    const got = roads.map((r) => { tp(r[10][0], at(r[10][0], r[10][1]) + 0.01, r[10][1]); step(5); return +follow(r.slice(10), 30).toFixed(2); });
+    return ok(maps.every((m) => new Set(m.map((t) => t.corner)).size === 3 && m.every((t) => t.up > 0.45 && t.off < 0.08)) && elites.length === 3 && new Set(elites.map((e) => e.kind)).size === 3 && elites.every((e) => e.off < 0.02) && got.every((d) => d < 0.13) && player.position.y > at(0, 0) + 0.3, { maps, elites, got });
+  },
+});
+
+story('jungle/a-beaten-elite-frees-its-root', {
+  about: "Each Elite poisons the root of the Elderbell that ends at its high ground. Beaten, that root heals and the bell burns brighter; the other two stay sick.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { run } = G(), J = jungle(), E = J.elder;
+    step(180);
+    const sick = [...E.heal], dim = E.bloom, e = run.elites.list[1], i = J.stage.elites.findIndex((s) => s.kind === e.kind), at = J.land.roads[i][80], fear = J.weave.read(J.weave.fear, ...at);
+    e.hp = 0; e.dead = true; step(60 * 4);
+    const after = [...E.heal], left = J.weave.read(J.weave.fear, ...at);
+    return ok(sick.every((h) => h === 0) && dim < 0.1 && fear > 0.2 && left < fear / 2 && after.every((h, k) => h === (k === i ? 1 : 0)) && E.bloom > 0.25 && E.beats > 0, { sick, after, dim, bright: E.bloom, fear, left });
+  },
+});
+
+story('jungle/a-river-runs-through-it', {
+  about: 'One river crosses every jungle from wall to wall. It never runs uphill, it falls at least once in the open where the ground drops away, it has deep pools and shallows between, and its water stands inside its banks.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const maps = Array.from({ length: 10 }, (_, i) => {
+      const L = makeLand(400 + i), R = L.river, open = R.filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) < 3.4), wall = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > 4;
+      let up = 0, fall = 0, drop = 0;
+      R.forEach((p, k) => { if (k) up = Math.max(up, p.y - R[k - 1].y); });
+      open.forEach((p, k) => { if (k && p.fall > 1) { drop += open[k - 1].y - p.y; fall = Math.max(fall, drop); } else drop = 0; });
+      const deep = open.map((p) => L.water(p.x, p.z));
+      return { up, fall: +fall.toFixed(2), long: +R[R.length - 1].s.toFixed(1), walls: wall(R[0]) && wall(R[R.length - 1]), deep: +Math.max(...deep).toFixed(3), dry: deep.filter((d) => d < 0.008).length / deep.length };
+    });
+    return ok(maps.every((m) => m.up <= 0 && m.fall > 0.18 && m.long > 6 && m.walls && m.deep > 0.07 && m.dry < 0.06), { maps });
+  },
+});
+
+story('jungle/the-river-slows-the-jelly', {
+  about: 'Wading in the river the jelly swims a quarter slower, and what lives in the water lights where it has been. Out of it, or over it in the air, it swims as ever.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { player, run } = G(), J = jungle(), R = J.land.river, calm = R.findIndex((p, i) => i > 40 && Math.max(Math.abs(p.x), Math.abs(p.z)) < 3 && R.slice(i, i + 18).every((q) => q.fall < 0.25 && J.land.water(q.x, q.z) > 0.02));
+    const a = R[calm], b = R[calm + 17];
+    tp(a.x, J.land.at(a.x, a.z) + 0.01, a.z, Math.atan2(a.x - b.x, a.z - b.z)); step(5);
+    const wet = J.stage.wading(player.position), high = J.stage.wading({ x: a.x, y: a.y + 0.05, z: a.z });
+    sim(0.6, ['KeyW']); const river = Math.hypot(player.velocity.x, player.velocity.z), lit = J.weave.read(J.weave.press, player.position.x, player.position.z), still = J.stage.wading(player.position);
+    const s = run.stage.start; tp(s[0], s[1] + 0.01, s[2], 0.6); step(5); sim(0.6, ['KeyW']); const land = Math.hypot(player.velocity.x, player.velocity.z);
+    return ok(calm > 0 && wet && still && !high && Math.abs(river / land - 0.75) < 0.03 && lit > 0.3, { calm, wet, high, river, land, lit });
   },
 });
 
@@ -246,12 +316,12 @@ story('jungle/bugs-find-you-over-the-hills', {
     for (let x = -2; x <= 2; x += 0.05) for (let z = -2; z <= 2; z += 0.05) { const h = J.land.at(x, z); if (!J.taken(x, z, 0.12) && J.land.slope(x, z) < 0.2 && (!top || h > top.h)) top = { x, z, h }; }
     stand(top.x, top.z); step(30);
     let open = 0, reached = 0;
-    for (let k = 0; k < L.n; k++) { const x = L.x0 + (k % L.nx + 0.5) * 0.05, z = L.z0 + (Math.floor(k / L.nx) + 0.5) * 0.05; if (Math.abs(x) > 3.4 || Math.abs(z) > 3.4 || J.taken(x, z, 0.09)) continue; open++; if (L.dist[0][k] !== 65535) reached++; }
+    for (let k = 0; k < L.n; k++) { const x = L.x0 + (k % L.nx + 0.5) * 0.05, z = L.z0 + (Math.floor(k / L.nx) + 0.5) * 0.05; if (Math.abs(x) > 3.4 || Math.abs(z) > 3.4 || J.taken(x, z, 0.09) || J.land.slope(x, z) > 0.7) continue; open++; if (L.dist[0][k] !== 65535) reached++; }
     const bugs = [], up = [];
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = top.x + Math.cos(a) * 0.9, z = top.z + Math.sin(a) * 0.9; bugs.push(enemies.spawn('roach', V(x, J.land.at(x, z) + 0.01, z), 1000)); up.push(+(top.h - J.land.at(x, z)).toFixed(2)); }
     const near = bugs.map(() => 9);
     step(60 * 40, () => { bugs.forEach((e, i) => { near[i] = Math.min(near[i], Math.hypot(e.pos.x - player.position.x, e.pos.z - player.position.z)); }); return near.every((d) => d < 0.2); });
-    return ok(reached / open > 0.9 && near.filter((d) => d < 0.2).length >= 5, { reached: reached / open, up, near: near.map((d) => +d.toFixed(2)) });
+    return ok(reached / open > 0.95 && near.filter((d) => d < 0.2).length >= 5, { reached: reached / open, up, near: near.map((d) => +d.toFixed(2)) });
   },
 });
 
@@ -269,14 +339,14 @@ story('jungle/warnings-lie-on-the-slope', {
 });
 
 story('jungle/a-run-there-counts-for-nothing', {
-  about: "A run in the test jungle is a dev run: no Elites, no Boss when the clock runs out, a Treasure spot or more to find, and no kept run left behind.",
+  about: "A run in the test jungle is a dev run: three Elites, no Boss when the clock runs out, a Treasure spot or more to find, and no kept run left behind.",
   jungle: true,
   setup() { fresh(); },
   play() {
     const { run } = G();
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
-    return ok(run.dev && run.phase === 'explore' && !run.stage.elites.length && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
+    return ok(run.dev && run.phase === 'explore' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
   },
 });
 

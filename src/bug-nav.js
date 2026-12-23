@@ -252,7 +252,7 @@ export class BugNav {
     const p = e.pos, l = this.ready ? this.levelAt(p.x, p.y, p.z) : -1;
     if (l < 0) return false;
     const L = this.levels[l], k = this.cellOf(L, p.x, p.z);
-    if (!L.flooded || k < 0 || !(Math.abs(p.y - L.floor[k]) <= 0.03)) return false;
+    if (!L.flooded || k < 0 || !(Math.abs(p.y - (L.ground ? L.ground(p.x, p.z) : L.floor[k])) <= 0.03)) return false;   // (on a steep bank a square's middle is well off the ground under the bug)
     const s = this.sizeOf(e.r), D = L.dist[s], here = D[k];
     if (here === NONE) return this.backOn(L, D, k, p, out);
     const near = here <= NEAR || this.close(L, p);

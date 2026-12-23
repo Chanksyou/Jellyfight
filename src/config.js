@@ -26,6 +26,7 @@ export const CONFIG = {
     stepHeight: 0.013,   // ledges lower than this (rugs, mats, the tub's floor panel) are walked up automatically
     maxSlope: 0.8,       // on open hills (the jungle): the steepest ground the jelly can swim up, as rise over run (0.8 = 39 degrees)
     slipSpeed: 0.45,     // m/s it slips down anything steeper
+    wade: 0.25,               // how much slower it swims in the jungle's river (jungle-river.js)
     groundAccel: 15,
     airAccel: 6,         // floaty jumps need good air control
     turnSpeed: 12,
