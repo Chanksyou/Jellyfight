@@ -1,1 +1,0 @@
-gives the hidden test jungle (`?jungle=1`) cliffs twice as tall as a jump with a way round on foot, trails worn by animals that are new every run and lead up the ramps, hanging roots, and corrupted bugs: charred, cracked with red light, sickening the ground and plants they cross.

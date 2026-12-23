@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1130 gives the hidden test jungle (`?jungle=1`) cliffs twice as tall as a jump with a way round on foot, trails worn by animals that are new every run and lead up the ramps, hanging roots, and corrupted bugs: charred, cracked with red light, sickening the ground and plants they cross.
+
 v1129 adds a hidden test world, the Living Jungle (`?jungle=1`): a new glowing jungle grows on every load in place of act 1's apartment, with random hills you can walk all the way round or jump up, 13 kinds of invented plant and 5 of animal that set each other off, and act 1's bugs chasing you over it. Players see no change.
 
 v1128 gives the jelly's hits a sound for what they hit: an Elite or Boss now answers with a thick wet thunk (at most one every 100 ms), hard-shelled bugs (Cockroach, Ant, Giant millipede, Ladybug, Stag beetle, Cicada) add a soft chitin tick, a crit lands with a heavier body and crack under a quieter shing (no louder overall), plain rings (Cold Snap, Eye of the Storm, Martyr Pop, Treasure Map and others) play one ring sound each by Element, and the jelly pick screen loads the chosen jelly's sound pack so a run's first shots play recorded.
