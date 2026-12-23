@@ -31,7 +31,7 @@ export function jungleUniforms(weave) {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
     uWeave: { value: weave.texture }, uGlowMap: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
-    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.75),
+    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1),
   };
@@ -190,7 +190,9 @@ void main() {
   vec2 side = vec2(abs(n.x) > abs(n.z) ? vAt.z : vAt.x, vAt.y * mix(2.2, 1.1, sheer));   // a bank's face is textured by its height
   float g = mix(rough(vAt.xz), rough(side), steep), broad = texture2D(uNoise, vAt.xz * 0.55).r;
   // moss on what faces up, soil and stone on what doesn't
-  vec3 moss = mix(uMossA, uMossB, g * g * 1.9) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad);
+  // (a carpet: rounded tufts packed together, dark in the gaps)
+  vec4 tuft = texture2D(uNoise, vAt.xz * 2.7); float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
+  vec3 moss = mix(uMossA, uMossB, g * g * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, texture2D(uNoise, vAt.xz * 0.37 + 0.6).a));   // blue-green, green and gold in drifts
   vec3 soil = mix(uSoilA, uSoilB, g * (0.6 + 0.8 * texture2D(uNoise, side * mix(vec2(0.6, 5.0), vec2(1.3, 2.6), sheer)).r));
   vec3 bark = mix(uBarkA, uBarkB, texture2D(uNoise, vec2(atan(n.x, n.z) * 1.1, vAt.y * 2.4)).g * 0.7 + g * 0.5);
   // a cliff: cracked, damp and dark low down, moss running down it from the lip
@@ -219,7 +221,7 @@ void main() {
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * (speck * 1.1 + 0.07) + speck * 0.05) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
-  col = mix(col, col * vec3(0.5, 0.36, 0.36), min(1.0, w.b * 1.2) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.05 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
+  col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * smoothstep(0.6, 0.72, texture2D(uNoise, vAt.xz * 6.1 + 0.4).b) * 0.55;
   col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);

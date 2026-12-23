@@ -1,0 +1,1 @@
+opens up the hidden test jungle (`?jungle=1`): a moss carpet and ankle-high plants where you fight, tall plants only against cliffs, stones and Heartroots, twice as many trails, and a calmer red under a crowd of bugs.

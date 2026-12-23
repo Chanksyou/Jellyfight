@@ -4,9 +4,9 @@ import * as THREE from 'three';
 
 // wide: half the bare strip it wears (m) · step: how far between marks (m) · size: a mark's (m) · astride: how far off the middle, left and right in turn
 export const PRINTS = [
-  { name: 'a big three-toed walker', wide: 0.075, step: 0.052, size: 0.034, astride: 0.021 },
-  { name: 'a column of ants', wide: 0.045, step: 0.02, size: 0.022, astride: 0.006 },
-  { name: 'something with many legs', wide: 0.06, step: 0.022, size: 0.046, astride: 0 },
+  { name: 'a big three-toed walker', wide: 0.095, step: 0.052, size: 0.034, astride: 0.021 },
+  { name: 'a column of ants', wide: 0.06, step: 0.02, size: 0.022, astride: 0.006 },
+  { name: 'something with many legs', wide: 0.08, step: 0.022, size: 0.046, astride: 0 },
 ];
 
 // f(x, z, which way x, which way z, number) every `step` metres along a line of points
