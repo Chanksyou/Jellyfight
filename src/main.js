@@ -35,7 +35,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent, soundX } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -55,7 +55,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1122';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1123';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -93,6 +93,7 @@ import { WarmLater } from './warm-later.js';
 const APT = window.APT;
 const { scene, renderer, camera } = APT;
 batcher.scene = scene;
+Object.assign(soundX, { bubblesynth: !!EXPERIMENTS.bubblesynth, room: !!EXPERIMENTS.room });   // the sound experiments (experiments.js)
 const stage = currentStage();          // act 1, or a later act the run moved on to (stages.js)
 const LOOK_KEY = 'jellyrun.look.v2';   // v2: the fluorescent jelly is the new default
 
