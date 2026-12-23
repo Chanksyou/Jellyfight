@@ -264,7 +264,7 @@ story('encore/a-stuck-track-decode-is-tried-again', {
   about: 'A phone could get stuck decoding the Encore\'s 5 minute track. A decode not done within the track\'s `wait` is started again once (a second one that finishes is used); if both stick, load() is false and the fight plays on its own clock with no other song in its place.',
   setup() {},
   async play() {
-    const small = { ...TRACKS.encore, url: './assets/audio/fireball-flight.mp3', wait: 0.2 };
+    const small = { ...TRACKS.encore, url: './assets/audio/lightning.mp3', wait: 0.2 };
     const stuck = new OfflineAudioContext(1, 44100, 44100);
     stuck.decodeAudioData = () => new Promise(() => {});                 // never settles
     const T = new SongTrack(stuck, stuck.destination, small), t0 = performance.now();
@@ -281,7 +281,7 @@ story('encore/a-slow-track-decode-is-used-when-it-lands', {
   about: 'A decode that finishes after load() gave up (a slow phone) is kept: it becomes the buffer and `loaded` settles, so the Encore plays its recording late instead of staying silent, with no second decode thrown away.',
   setup() {},
   async play() {
-    const small = { ...TRACKS.encore, url: './assets/audio/fireball-flight.mp3', wait: 0.1 };
+    const small = { ...TRACKS.encore, url: './assets/audio/lightning.mp3', wait: 0.1 };
     const ctx = new OfflineAudioContext(1, 44100, 44100), got = ctx.createBuffer(1, 44100, 44100);
     let calls = 0; const late = [];
     ctx.decodeAudioData = () => (++calls === 1 ? new Promise((res) => late.push(res)) : new Promise(() => {}));   // the first lands late, the second never

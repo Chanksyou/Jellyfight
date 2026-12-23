@@ -1,11 +1,7 @@
 {
  "lightning.mp3": {
-  "from": "Hove Audio, Lightning Magic sound effects pack (free version), https://hoveaudio.itch.io/lightning-magic-sound-effects-pack-free-version: LightningStrikeSolo_08, _13, _16, _26; LightningStrikeWoutRum_08, _13, _16, _21, _26, _28; LightningStrikeFull_28. V8 blends edited excerpts with V7 synthesis and Zap.ogg by egomassive, from Jacobs Ladder from Side by Parabolix (CC0, https://freesound.org/people/egomassive/sounds/536741/). Big thunder retained.",
+  "from": "Hove Audio, Lightning Magic sound effects pack (free version), https://hoveaudio.itch.io/lightning-magic-sound-effects-pack-free-version: LightningStrikeFull_28, LightningStrikeWoutRum_21, _28, the Encore's heavy thunder (lightning-big). The jelly's lightning moved to jelly-lightning.mp3 (Dec 23).",
   "licence": "Royalty-free (not CC0), supplied by the owner; confirm the pack's licence covers shipping them in the game"
- },
- "fireball-flight.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Benboncan flint and steel (66457), Dynamicell fire (17548). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped file (the original sources were not available).",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
  },
  "encore-around-the-world.mp3": {
   "from": "Westend's edit of Daft Punk's \"Around the World\", a free download on SoundCloud, supplied by the owner",
@@ -293,44 +289,461 @@
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  },
  "jelly-normal.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): normal-launch, normal-hit.",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+  "from": [
+   {
+    "role": "normal-hit",
+    "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available)."
+   },
+   {
+    "role": "normal-launch",
+    "soundza": "Mouth Bubble Pop 2 (cmw7pygh5pqrp3nyiqbjslmtp, https://soundza.com/listen?ids=cmw7pygh5pqrp3nyiqbjslmtp)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.10 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-launch",
+    "soundza": "Bright Mouth Pop (cmw7q5gpz9o2ej8elb44cgbav, https://soundza.com/listen?ids=cmw7q5gpz9o2ej8elb44cgbav)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.09 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-launch",
+    "soundza": "Lip Pop UI (cmw7q8rte4da82qzetpzr18ru, https://soundza.com/listen?ids=cmw7q8rte4da82qzetpzr18ru)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.07 s (10 ms fade) (its second event, the bright pop: the first is a low thump with 1% of its energy above 400 Hz), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-launch",
+    "soundza": "Mouth Bubble Pop 1 (cmw7pyun11tbdb6j1rp6u5hz6, https://soundza.com/listen?ids=cmw7pyun11tbdb6j1rp6u5hz6)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.13 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-kill",
+    "soundza": "Slime 7 (cmv5n999u01tz06l4p445tnbg, https://soundza.com/listen?ids=cmv5n999u01tz06l4p445tnbg)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.32 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-kill",
+    "soundza": "Slime 12 (cmv5n999u01u406l4wvhxeet1, https://soundza.com/listen?ids=cmv5n999u01u406l4wvhxeet1)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.19 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-kill",
+    "soundza": "Slime 13 (cmv5n999u01u506l4jn608u3n, https://soundza.com/listen?ids=cmv5n999u01u506l4jn608u3n)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "normal-kill",
+    "soundza": "Slime 5 (cmv5n999u01tx06l43ash99ig, https://soundza.com/listen?ids=cmv5n999u01tx06l43ash99ig)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.35 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms.. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-fire.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Dynamicell fire (17548), HerbertBoland sea waves (28135, via ESC-10). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): fire-hit.",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+  "from": [
+   {
+    "role": "fire-hit",
+    "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Dynamicell fire (17548), HerbertBoland sea waves (28135, via ESC-10). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available)."
+   },
+   {
+    "role": "fire-flight",
+    "soundza": "Fire Spell 2 (cmv5myxln00r506l4hg484ohj, https://soundza.com/listen?ids=cmv5myxln00r506l4hg484ohj)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.45 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "fire-flight",
+    "soundza": "Fire Spell 1 (cmv5myxln00r406l4kbif3283, https://soundza.com/listen?ids=cmv5myxln00r406l4kbif3283)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.45 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "fire-flight",
+    "soundza": "Fire Spell 3 (cmv5myxln00r606l4mdd76fwd, https://soundza.com/listen?ids=cmv5myxln00r606l4mdd76fwd)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.45 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "fire-flight",
+    "soundza": "Fire Spell 4 (cmv5myxln00r706l4y7iki5cn, https://soundza.com/listen?ids=cmv5myxln00r706l4y7iki5cn)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.45 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "fire-kill",
+    "soundza": "tiny wet sizzle pop (generated) (cmxz4hna1000u02orsu60sxn8, https://soundza.com/g/cmxz4hna1000u02orsu60sxn8)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3",
+    "ai_content": "ai"
+   },
+   {
+    "role": "fire-kill",
+    "soundza": "tiny wet sizzle pop (generated) (cmxz4hna1000x02orc0ke31zo, https://soundza.com/g/cmxz4hna1000x02orc0ke31zo)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3",
+    "ai_content": "ai"
+   },
+   {
+    "role": "fire-kill",
+    "soundza": "tiny wet sizzle pop (generated) (cmxz4hna1000v02orf3br1ryb, https://soundza.com/g/cmxz4hna1000v02orf3br1ryb)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.35 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3",
+    "ai_content": "ai"
+   }
+  ],
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms.. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-ice.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Angel_Perez_Grandi (49190), dheming (268023), InspectorJ (416967). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): ice-hit.",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+  "from": [
+   {
+    "role": "ice-launch, ice-hit",
+    "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by Angel_Perez_Grandi (49190), dheming (268023), InspectorJ (416967). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): ice-hit."
+   },
+   {
+    "role": "ice-kill",
+    "soundza": "Wet Snow Step 4 (cmwy6ef5v00fp07lecv65rkfl, https://soundza.com/listen?ids=cmwy6ef5v00fp07lecv65rkfl)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.34 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "ice-kill",
+    "soundza": "Wet Snow Step 5 (cmwy6ef5w00fs07le1c5va57y, https://soundza.com/listen?ids=cmwy6ef5w00fs07le1c5va57y)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.19 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "ice-kill",
+    "soundza": "Wet Snow Step 9 (cmwy6ef5w00fr07lewtluz5mp, https://soundza.com/listen?ids=cmwy6ef5w00fr07lewtluz5mp)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms.. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-poison.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): poison-launch, poison-hit.",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+  "from": [
+   {
+    "role": "poison-launch, poison-hit",
+    "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): poison-launch, poison-hit."
+   },
+   {
+    "role": "poison-kill",
+    "soundza": "Bubbles (cmwy719bh00ou07len58v3ml1, https://soundza.com/listen?ids=cmwy719bh00ou07len58v3ml1)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "poison-kill",
+    "soundza": "Water (cmwy719bh00ot07lerb4hk53z, https://soundza.com/listen?ids=cmwy719bh00ot07lerb4hk53z)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.38 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "poison-kill",
+    "soundza": "Water Reentry (cmwy719bh00oq07ley1yns96d, https://soundza.com/listen?ids=cmwy719bh00oq07ley1yns96d)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.27 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms.. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-wind.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by HerbertBoland sea waves (28135, via ESC-10), worthahep88 sand (319224, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): wind-launch, wind-hit.",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+  "from": [
+   {
+    "role": "wind-launch",
+    "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by HerbertBoland sea waves (28135, via ESC-10), worthahep88 sand (319224, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available)."
+   },
+   {
+    "role": "wind-hit",
+    "soundza": "Air Flow 3 (cmv0glpde000206i9o72ph1nl, https://soundza.com/listen?ids=cmv0glpde000206i9o72ph1nl)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.23 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "wind-hit",
+    "soundza": "Quick Dash Whoosh (cmw7o5ji1e2x3rub9t2r7tq30, https://soundza.com/listen?ids=cmw7o5ji1e2x3rub9t2r7tq30)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.15 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "wind-hit",
+    "soundza": "Compressed Air Spray 1 (cmv5mzdr700uj06l4wom3e4lv, https://soundza.com/listen?ids=cmv5mzdr700uj06l4wom3e4lv)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.33 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "wind-kill",
+    "soundza": "Blowing Out Candle (cmve09v3hc7zvupwpp256rb3p, https://soundza.com/listen?ids=cmve09v3hc7zvupwpp256rb3p)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.25 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "wind-kill",
+    "soundza": "Dry Puff (cmx5kpiuatol345hnzmikuu9v, https://soundza.com/listen?ids=cmx5kpiuatol345hnzmikuu9v)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "wind-kill",
+    "soundza": "Voice saying \"Pah!\" (cmx5kosnjrsvwo8ukx938z3sc, https://soundza.com/listen?ids=cmx5kosnjrsvwo8ukx938z3sc)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms.. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-glitter.mp3": {
-  "from": "Original Jellyfight synthesis, Glitter V5. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): glitter-hit.",
-  "licence": "Original game audio"
+  "from": [
+   {
+    "role": "glitter-launch, glitter-hit",
+    "from": "Original Jellyfight synthesis, Glitter V5 Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): glitter-hit."
+   },
+   {
+    "role": "glitter-kill",
+    "soundza": "Sparkle 34 (cmv0i52uz01c506l893j6gib5, https://soundza.com/listen?ids=cmv0i52uz01c506l893j6gib5)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.23 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "glitter-kill",
+    "soundza": "Sparkle 35 (cmv0i52uz01c606l8qbpaoyft, https://soundza.com/listen?ids=cmv0i52uz01c606l8qbpaoyft)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.28 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "glitter-kill",
+    "soundza": "Sparkle 38 (cmv0i52uz01c906l8pv61x8ew, https://soundza.com/listen?ids=cmv0i52uz01c906l8pv61x8ew)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.25 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "glitter-kill",
+    "soundza": "Sparkle 37 (cmv0i52uz01c806l8ozn2jul8, https://soundza.com/listen?ids=cmv0i52uz01c806l8ozn2jul8)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.28 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Original game audio. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-summoner.mp3": {
-  "from": "Original Jellyfight synthesis, element prototypes",
-  "licence": "Original game audio"
+  "from": [
+   {
+    "role": "summoner-launch",
+    "soundza": "Cute 2 (cmv0i8j9i01g406l86ghfo3jt, https://soundza.com/listen?ids=cmv0i8j9i01g406l86ghfo3jt)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-launch",
+    "soundza": "Cute 4 (cmv0i8j9i01g606l8z3sbh2lc, https://soundza.com/listen?ids=cmv0i8j9i01g606l8z3sbh2lc)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-launch",
+    "soundza": "Cute 7 (cmv0i8j9i01g906l8yinwi6h0, https://soundza.com/listen?ids=cmv0i8j9i01g906l8yinwi6h0)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.25 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-launch",
+    "soundza": "Cute 1 (cmv0i8j9i01g306l8uk3xi6ji, https://soundza.com/listen?ids=cmv0i8j9i01g306l8uk3xi6ji)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-hit",
+    "soundza": "Fine Water Drop (cmw7qhjxyde2209zmovxyl4g9, https://soundza.com/listen?ids=cmw7qhjxyde2209zmovxyl4g9)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.36 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-hit",
+    "soundza": "Water Drop (cmvox09pkvl7pd9eapcpk98gd, https://soundza.com/listen?ids=cmvox09pkvl7pd9eapcpk98gd)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.18 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-hit",
+    "soundza": "Bottle Drip (cmukcv5v402oi9vloqfh635nw, https://soundza.com/listen?ids=cmukcv5v402oi9vloqfh635nw)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.36 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-kill",
+    "soundza": "Cute 9 (cmv0i8j9i01gb06l8u1i84ho9, https://soundza.com/listen?ids=cmv0i8j9i01gb06l8u1i84ho9)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-kill",
+    "soundza": "Cute 5 (cmv0i8j9i01g706l81dye5dy6, https://soundza.com/listen?ids=cmv0i8j9i01g706l81dye5dy6)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-kill",
+    "soundza": "Cute 10 (cmv0i8j9i01gc06l8rnl7hwj1, https://soundza.com/listen?ids=cmv0i8j9i01gc06l8rnl7hwj1)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "summoner-kill",
+    "soundza": "Cute 6 (cmv0i8j9i01g806l8xqpt0mmv, https://soundza.com/listen?ids=cmv0i8j9i01g806l8xqpt0mmv)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-prism.mp3": {
-  "from": "Original Jellyfight synthesis, element prototypes. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): prism-hit.",
-  "licence": "Original game audio"
+  "from": [
+   {
+    "role": "prism-hit",
+    "from": "Original Jellyfight synthesis, element prototypes Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available)."
+   },
+   {
+    "role": "prism-launch",
+    "soundza": "Sparkle 23 (cmv0i52uy01bt06l87673jsc0, https://soundza.com/listen?ids=cmv0i52uy01bt06l87673jsc0)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "prism-launch",
+    "soundza": "Sparkle 24 (cmv0i52uy01bu06l8cvgrb00c, https://soundza.com/listen?ids=cmv0i52uy01bu06l8cvgrb00c)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "prism-launch",
+    "soundza": "Sparkle 29 (cmv0i52uy01bz06l8ddybxczy, https://soundza.com/listen?ids=cmv0i52uy01bz06l8ddybxczy)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "prism-kill",
+    "soundza": "Broken Lightbulb Perc 28 (cmv5sxc0101k906l6wb2tlm52, https://soundza.com/listen?ids=cmv5sxc0101k906l6wb2tlm52)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.20 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "prism-kill",
+    "soundza": "Broken Lightbulb Perc 40 (cmv5sxc0101kn06l6iqmldzlu, https://soundza.com/listen?ids=cmv5sxc0101kn06l6iqmldzlu)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.12 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "prism-kill",
+    "soundza": "Glass Jar Shards Shaking (cmxdzltf3dj8sip5mhehq5zgw, https://soundza.com/listen?ids=cmxdzltf3dj8sip5mhehq5zgw)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.29 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Original game audio. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-plunder.mp3": {
-  "from": "Original Jellyfight synthesis, element prototypes. Re-mastered 2026-12-22 for phone speakers with tools/remaster.mjs (sub high-passed, low end thinned, the body's harmonics added, long tails shortened, loudness kept), from takes cut out of the shipped pack (the original sources were not available): plunder-hit.",
-  "licence": "Original game audio"
+  "from": [
+   {
+    "role": "plunder-launch",
+    "soundza": "Coin Toss 1 (cmuymqzsh000r06n5kijs29hm, https://soundza.com/listen?ids=cmuymqzsh000r06n5kijs29hm)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-launch",
+    "soundza": "Coin Toss 2 (cmuymqzsh000s06n5v8iwpr8p, https://soundza.com/listen?ids=cmuymqzsh000s06n5v8iwpr8p)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-launch",
+    "soundza": "Coin Toss 3 (cmuymqzsh000t06n5vwg00y1i, https://soundza.com/listen?ids=cmuymqzsh000t06n5vwg00y1i)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.27 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-hit",
+    "soundza": "Coin Handling 2 (pocmkm6edl551fb7iuqjlkke, https://soundza.com/listen?ids=pocmkm6edl551fb7iuqjlkke)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.28 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-hit",
+    "soundza": "Item 5 (cmv5myxln00qk06l4n76uato0, https://soundza.com/listen?ids=cmv5myxln00qk06l4n76uato0)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.24 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-hit",
+    "soundza": "Foley Perc 19 (cmv5sxjp501vm06l6m4bip14f, https://soundza.com/listen?ids=cmv5sxjp501vm06l6m4bip14f)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.16 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-hit",
+    "soundza": "Foley Perc 25 (cmv5sxjp501vu06l6yfrf77qj, https://soundza.com/listen?ids=cmv5sxjp501vu06l6yfrf77qj)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.11 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-kill",
+    "soundza": "Coins Shaken in Glass 1 (cmv5sxfwa01ov06l6bzvl27rp, https://soundza.com/listen?ids=cmv5sxfwa01ov06l6bzvl27rp)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.22 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-kill",
+    "soundza": "Coins Shaken in Glass 2 (cmv5sxfwa01p406l6gewl5w2g, https://soundza.com/listen?ids=cmv5sxfwa01p406l6gewl5w2g)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.22 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "plunder-kill",
+    "soundza": "Coins Shaken in Glass 5 (cmv5sxfwa01pl06l61mlfp9eo, https://soundza.com/listen?ids=cmv5sxfwa01pl06l61mlfp9eo)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.22 s (10 ms fade), a quiet layer of Slime 12 (cmv5n999u01u406l4wvhxeet1) 10 LU under it, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "jelly-tentacle.mp3": {
-  "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253), InspectorJ (416967), blukotek (251660, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/.",
-  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms."
+  "from": [
+   {
+    "role": "tentacle-launch, tentacle-hit",
+    "from": "Jellyfight Foley V3: synthesis, edited existing game samples (core and Elite credits above/below) and Freesound recordings by AGFX water footsteps (packs/1253), InspectorJ (416967), blukotek (251660, CC0). Trimmed, layered, pitch shifted and filtered. Sources via https://github.com/luanti-org/minetest_game/tree/master/mods/ and https://github.com/karolpiczak/ESC-50/blob/master/LICENSE. Numbers refer to https://freesound.org/s/ IDs or https://freesound.org/people/AGFX/packs/1253/. Rebuilt Dec 23 2026 from the previous pack's decoded takes (their sources were not in the project files)."
+   },
+   {
+    "role": "tentacle-kill",
+    "soundza": "Slime 1 (cmv5n999u01tt06l44fkx0cdq, https://soundza.com/listen?ids=cmv5n999u01tt06l44fkx0cdq)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.30 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "tentacle-kill",
+    "soundza": "Slime 3 (cmv5n999u01tv06l4y3tg8it2, https://soundza.com/listen?ids=cmv5n999u01tv06l4y3tg8it2)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "tentacle-kill",
+    "soundza": "Slime 16 (cmv5n999u01u806l4v7adp2e2, https://soundza.com/listen?ids=cmv5n999u01u806l4v7adp2e2)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.33 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "tentacle-kill",
+    "soundza": "Slime 6 (cmv5n999u01ty06l4codag01j, https://soundza.com/listen?ids=cmv5n999u01ty06l4codag01j)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.35 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   }
+  ],
+  "licence": "Freesound layers CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ unless marked CC0. Existing game layers retain their terms.. Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  },
  "palette-1.mp3": {
   "licence": "Foley CC BY 3.0 https://creativecommons.org/licenses/by/3.0/",
@@ -379,5 +792,67 @@
  "boss-shark.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-12-12 for the fight with the Great White One (act 3): a predatory loop, low pulsing synth bass, sonar pings and driving percussion, 124 BPM, 12 bars (Soundza id cmxkynn8w00gt07jslhpwkgwt). Levelled to about -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (boss-music/wav/shark.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "jelly-lightning.mp3": {
+  "from": [
+   {
+    "role": "lightning-launch",
+    "soundza": "Sharp Electric Zap (cmvl6r4ry3pmjt9n7b0cn6uop, https://soundza.com/listen?ids=cmvl6r4ry3pmjt9n7b0cn6uop)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.22 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "lightning-launch",
+    "soundza": "Crisp Electric Zap (cmvl6lxtndjus68h1dd5ayp96, https://soundza.com/listen?ids=cmvl6lxtndjus68h1dd5ayp96)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.30 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "lightning-launch",
+    "soundza": "Stun Gun Zap (cmvl6j2ii4a38pq8k301xatlz, https://soundza.com/listen?ids=cmvl6j2ii4a38pq8k301xatlz)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.25 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "lightning-chain",
+    "soundza": "Electric Spark Zap (cmukdzhb7989mklm72s9lucl7, https://soundza.com/listen?ids=cmukdzhb7989mklm72s9lucl7)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.15 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "lightning-chain",
+    "soundza": "Spark Crackle (cmukdyzrtcj1jp8oh6r6xdk4i, https://soundza.com/listen?ids=cmukdyzrtcj1jp8oh6r6xdk4i)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.15 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "lightning-chain",
+    "soundza": "Continuous Spark (cmvl682ohbkqjnvt1dhnd8evq, https://soundza.com/listen?ids=cmvl682ohbkqjnvt1dhnd8evq)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, ends by itself at 0.22 s (10 ms fade), levelled (K-weighted loudest 100 ms), 96 kbps MP3"
+   },
+   {
+    "role": "lightning-kill",
+    "soundza": "tiny electric fizzle pop (generated) (cmxz4hszn001b02or2bwyxh86, https://soundza.com/g/cmxz4hszn001b02or2bwyxh86)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3",
+    "ai_content": "ai"
+   },
+   {
+    "role": "lightning-kill",
+    "soundza": "tiny electric fizzle pop (generated) (cmxz4hszn001c02orgkkg3brz, https://soundza.com/g/cmxz4hszn001c02orgkkg3brz)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.40 s with a raised-cosine fade over its last 40%, levelled (K-weighted loudest 100 ms), 96 kbps MP3",
+    "ai_content": "ai"
+   },
+   {
+    "role": "lightning-kill",
+    "soundza": "tiny electric fizzle pop (generated) (cmxz4hszn001e02or1v31loy3, https://soundza.com/g/cmxz4hszn001e02or1v31loy3)",
+    "date": "2026-12-22",
+    "edits": "mono 48 kHz, 100 Hz high-pass, started 1 ms before its onset, cut to 0.25 s with a raised-cosine fade over its last 40% (its first event only), levelled (K-weighted loudest 100 ms), 96 kbps MP3",
+    "ai_content": "ai"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
  }
 }

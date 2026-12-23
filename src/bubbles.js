@@ -1245,7 +1245,7 @@ export class Bubbles {
         this.burning.delete(e);
         if (f.t > 0 && !e.fireDeathSilent) {
           this.looks.fireDeath(E.center(e, c), e.r, blue);
-          attackSfx.fireDeath();
+          attackSfx.fireDeath(true);
         }
         if (!e.proxy) this.spreadFire(e, f, blue);
         continue;
@@ -1389,7 +1389,7 @@ export class Bubbles {
   strikeAround(p, S, dmg, skip) {
     const E = this.enemies, c = this._c;
     this.fx.ring(V3.set(p.x, E.floorBelow(p, p.y - 0.03), p.z), STRIKE, S.strike, 0.35);
-    juice.feel('hit-big'); attackSfx.lightningBig();
+    juice.feel('hit-big'); attackSfx.lightningBig(true);
     let k = 0;
     for (const e of this.inRange(p, S.strike, skip)) {
       this.zap(p, E.center(e, c), k++);
@@ -1650,7 +1650,7 @@ export class Bubbles {
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ep?.stun ?? 0.5 });
         from = to;
       }
-      if (jumps >= 2) { juice.feel('hit-big'); heardAt(p, () => attackSfx.lightningBig()); }      // a chain that really jumps lands harder
+      if (jumps >= 2) { juice.feel('hit-big'); heardAt(p, () => attackSfx.lightningBig(true)); }      // a chain that really jumps lands harder
       // a charged shot (charged-shot): everything within its strike range is struck too
       if (b.strike) this.strikeAround(p, b.strike, b.dmg, b.hit);
     }

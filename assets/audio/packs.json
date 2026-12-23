@@ -2,82 +2,11 @@
  "lightning": {
   "file": "lightning.mp3",
   "for": [
-   "jelly lightning",
    "act 4"
   ],
-  "bytes": 118368,
-  "seconds": 9.81,
+  "bytes": 44397,
+  "seconds": 3.64,
   "roles": {
-   "lightning-launch": {
-    "cue": [
-     "elementLaunch",
-     "lightning"
-    ],
-    "vol": 0.47,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 0.055,
-      "length": 0.229,
-      "peak": 0.0159
-     },
-     {
-      "start": 0.339,
-      "length": 0.2299,
-      "peak": 0.0141
-     },
-     {
-      "start": 0.6239,
-      "length": 0.226,
-      "peak": 0.0309
-     },
-     {
-      "start": 0.9049,
-      "length": 0.23,
-      "peak": 0.0465
-     },
-     {
-      "start": 1.1899,
-      "length": 0.23,
-      "peak": 0.0133
-     }
-    ]
-   },
-   "lightning-chain": {
-    "cue": [
-     "chainZap",
-     0
-    ],
-    "vol": 0.47,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 5.0999,
-      "length": 0.17,
-      "peak": 0.0151
-     },
-     {
-      "start": 5.3249,
-      "length": 0.17,
-      "peak": 0.0072
-     },
-     {
-      "start": 5.5499,
-      "length": 0.17,
-      "peak": 0.0144
-     },
-     {
-      "start": 5.7749,
-      "length": 0.17,
-      "peak": 0.0158
-     },
-     {
-      "start": 5.9999,
-      "length": 0.17,
-      "peak": 0.0114
-     }
-    ]
-   },
    "lightning-big": {
     "cue": [
      "lightningBig"
@@ -86,19 +15,19 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 6.2249,
+      "start": 0.055,
       "length": 1.0456,
       "peak": 0.0762
      },
      {
-      "start": 7.3255,
+      "start": 1.1556,
       "length": 1.2378,
       "peak": 0.6241
      },
      {
-      "start": 8.6182,
+      "start": 2.4484,
       "length": 1.14,
-      "peak": 0.3541
+      "peak": 0.3542
      }
     ]
    }
@@ -1131,35 +1060,35 @@
   "for": [
    "jelly normal"
   ],
-  "bytes": 63693,
-  "seconds": 5.25,
+  "bytes": 82701,
+  "seconds": 6.82,
   "roles": {
    "normal-launch": {
     "cue": [
      "blow"
     ],
-    "vol": 0.085,
+    "vol": 0.1957,
     "mode": "replace",
     "takes": [
      {
       "start": 0.3,
-      "length": 0.3262,
-      "peak": 0.0058
+      "length": 0.0961,
+      "peak": 0.003
      },
      {
-      "start": 0.9262,
-      "length": 0.3157,
-      "peak": 0.0057
+      "start": 0.6961,
+      "length": 0.0945,
+      "peak": 0.0068
      },
      {
-      "start": 1.5419,
-      "length": 0.3127,
-      "peak": 0.0057
+      "start": 1.0906,
+      "length": 0.0664,
+      "peak": 0.0068
      },
      {
-      "start": 2.1546,
-      "length": 0.3123,
-      "peak": 0.0056
+      "start": 1.457,
+      "length": 0.1266,
+      "peak": 0.0025
      }
     ]
    },
@@ -1171,24 +1100,53 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.7669,
+      "start": 1.8836,
       "length": 0.3154,
       "peak": 0.0096
      },
      {
-      "start": 3.3823,
+      "start": 2.499,
       "length": 0.3168,
       "peak": 0.0709
      },
      {
-      "start": 3.9991,
+      "start": 3.1158,
       "length": 0.3157,
       "peak": 0.0348
      },
      {
-      "start": 4.6148,
+      "start": 3.7315,
       "length": 0.3309,
       "peak": 0.0103
+     }
+    ]
+   },
+   "normal-kill": {
+    "cue": [
+     "kill"
+    ],
+    "vol": 0.2364,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.3624,
+      "length": 0.3221,
+      "peak": 0.0189
+     },
+     {
+      "start": 4.9845,
+      "length": 0.1901,
+      "peak": 0.06
+     },
+     {
+      "start": 5.4746,
+      "length": 0.4,
+      "peak": 0.0325
+     },
+     {
+      "start": 6.1746,
+      "length": 0.3453,
+      "peak": 0.0619
      }
     ]
    }
@@ -1199,8 +1157,8 @@
   "for": [
    "jelly fire"
   ],
-  "bytes": 33165,
-  "seconds": 2.7,
+  "bytes": 93645,
+  "seconds": 7.75,
   "roles": {
    "fire-hit": {
     "cue": [
@@ -1230,6 +1188,60 @@
       "peak": 0.0067
      }
     ]
+   },
+   "fire-flight": {
+    "cue": [
+     "fireLaunch"
+    ],
+    "vol": 0.317,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.7,
+      "length": 0.45,
+      "peak": 0.0947
+     },
+     {
+      "start": 3.45,
+      "length": 0.45,
+      "peak": 0.3038
+     },
+     {
+      "start": 4.2,
+      "length": 0.45,
+      "peak": 0.2465
+     },
+     {
+      "start": 4.95,
+      "length": 0.45,
+      "peak": 0.1785
+     }
+    ]
+   },
+   "fire-kill": {
+    "cue": [
+     "fireDeath",
+     true
+    ],
+    "vol": 0.0736,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.7,
+      "length": 0.4,
+      "peak": 0.0633
+     },
+     {
+      "start": 6.4,
+      "length": 0.4,
+      "peak": 0.0364
+     },
+     {
+      "start": 7.1,
+      "length": 0.3485,
+      "peak": 0.0714
+     }
+    ]
    }
   }
  },
@@ -1238,8 +1250,8 @@
   "for": [
    "jelly ice"
   ],
-  "bytes": 68301,
-  "seconds": 5.63,
+  "bytes": 90477,
+  "seconds": 7.46,
   "roles": {
    "ice-launch": {
     "cue": [
@@ -1300,6 +1312,32 @@
       "peak": 0.0651
      }
     ]
+   },
+   "ice-kill": {
+    "cue": [
+     "iceShatter",
+     false,
+     true
+    ],
+    "vol": 0.3314,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.6264,
+      "length": 0.3434,
+      "peak": 0.0174
+     },
+     {
+      "start": 6.2698,
+      "length": 0.1943,
+      "peak": 0.0032
+     },
+     {
+      "start": 6.7641,
+      "length": 0.4,
+      "peak": 0.0718
+     }
+    ]
    }
   }
  },
@@ -1308,8 +1346,8 @@
   "for": [
    "jelly poison"
   ],
-  "bytes": 68877,
-  "seconds": 5.68,
+  "bytes": 92205,
+  "seconds": 7.63,
   "roles": {
    "poison-launch": {
     "cue": [
@@ -1370,6 +1408,30 @@
       "peak": 0.0241
      }
     ]
+   },
+   "poison-kill": {
+    "cue": [
+     "acidMelt"
+    ],
+    "vol": 0.2377,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.6773,
+      "length": 0.4,
+      "peak": 0.1093
+     },
+     {
+      "start": 6.3773,
+      "length": 0.3835,
+      "peak": 0.0788
+     },
+     {
+      "start": 7.0607,
+      "length": 0.2685,
+      "peak": 0.0574
+     }
+    ]
    }
   }
  },
@@ -1378,8 +1440,8 @@
   "for": [
    "jelly wind"
   ],
-  "bytes": 64269,
-  "seconds": 5.3,
+  "bytes": 78381,
+  "seconds": 6.47,
   "roles": {
    "wind-launch": {
     "cue": [
@@ -1414,28 +1476,47 @@
     "cue": [
      "wind"
     ],
-    "vol": 0.152,
+    "vol": 0.3492,
     "mode": "replace",
     "takes": [
      {
       "start": 2.9,
-      "length": 0.3,
-      "peak": 0.0234
+      "length": 0.2336,
+      "peak": 0.0276
      },
      {
-      "start": 3.5,
-      "length": 0.3,
-      "peak": 0.0237
+      "start": 3.4336,
+      "length": 0.1542,
+      "peak": 0.0293
      },
      {
-      "start": 4.1,
-      "length": 0.3,
-      "peak": 0.0337
+      "start": 3.8878,
+      "length": 0.3277,
+      "peak": 0.1365
+     }
+    ]
+   },
+   "wind-kill": {
+    "cue": [
+     "windBlowAway"
+    ],
+    "vol": 0.1291,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.5155,
+      "length": 0.2541,
+      "peak": 0.0459
      },
      {
-      "start": 4.7,
-      "length": 0.3,
-      "peak": 0.0241
+      "start": 5.0696,
+      "length": 0.4,
+      "peak": 0.1496
+     },
+     {
+      "start": 5.7696,
+      "length": 0.4,
+      "peak": 0.0831
      }
     ]
    }
@@ -1446,8 +1527,8 @@
   "for": [
    "jelly glitter"
   ],
-  "bytes": 71757,
-  "seconds": 5.91,
+  "bytes": 98541,
+  "seconds": 8.15,
   "roles": {
    "glitter-launch": {
     "cue": [
@@ -1518,6 +1599,35 @@
       "peak": 0.0561
      }
     ]
+   },
+   "glitter-kill": {
+    "cue": [
+     "glitterBurst"
+    ],
+    "vol": 0.1914,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.909,
+      "length": 0.2303,
+      "peak": 0.0597
+     },
+     {
+      "start": 6.4394,
+      "length": 0.2778,
+      "peak": 0.0598
+     },
+     {
+      "start": 7.0171,
+      "length": 0.2482,
+      "peak": 0.0546
+     },
+     {
+      "start": 7.5654,
+      "length": 0.2803,
+      "peak": 0.0598
+     }
+    ]
    }
   }
  },
@@ -1526,36 +1636,36 @@
   "for": [
    "jelly summoner"
   ],
-  "bytes": 70560,
-  "seconds": 5.81,
+  "bytes": 87885,
+  "seconds": 7.26,
   "roles": {
    "summoner-launch": {
     "cue": [
      "elementLaunch",
      "signal"
     ],
-    "vol": 0.074,
+    "vol": 0.2171,
     "mode": "replace",
     "takes": [
      {
       "start": 0.3,
       "length": 0.3,
-      "peak": 0.0103
+      "peak": 0.1601
      },
      {
       "start": 0.9,
       "length": 0.3,
-      "peak": 0.0096
+      "peak": 0.0765
      },
      {
       "start": 1.5,
-      "length": 0.3,
-      "peak": 0.0083
+      "length": 0.2538,
+      "peak": 0.0636
      },
      {
-      "start": 2.1,
+      "start": 2.0538,
       "length": 0.3,
-      "peak": 0.0103
+      "peak": 0.0487
      }
     ]
    },
@@ -1564,28 +1674,52 @@
      "elementHit",
      "signal"
     ],
-    "vol": 0.165,
+    "vol": 0.457,
     "mode": "replace",
     "takes": [
      {
-      "start": 2.7,
-      "length": 0.4779,
-      "peak": 0.0339
+      "start": 2.6538,
+      "length": 0.3627,
+      "peak": 0.051
      },
      {
-      "start": 3.4779,
-      "length": 0.4779,
-      "peak": 0.0305
+      "start": 3.3165,
+      "length": 0.1816,
+      "peak": 0.002
      },
      {
-      "start": 4.2557,
-      "length": 0.4779,
-      "peak": 0.0318
+      "start": 3.7981,
+      "length": 0.3624,
+      "peak": 0.003
+     }
+    ]
+   },
+   "summoner-kill": {
+    "cue": [
+     "kill"
+    ],
+    "vol": 0.2014,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.4605,
+      "length": 0.4,
+      "peak": 0.06
      },
      {
-      "start": 5.0336,
-      "length": 0.4779,
-      "peak": 0.0371
+      "start": 5.1605,
+      "length": 0.4,
+      "peak": 0.0601
+     },
+     {
+      "start": 5.8605,
+      "length": 0.4,
+      "peak": 0.06
+     },
+     {
+      "start": 6.5605,
+      "length": 0.4,
+      "peak": 0.0598
      }
     ]
    }
@@ -1596,36 +1730,31 @@
   "for": [
    "jelly prism"
   ],
-  "bytes": 72333,
-  "seconds": 5.96,
+  "bytes": 82125,
+  "seconds": 6.79,
   "roles": {
    "prism-launch": {
     "cue": [
      "elementLaunch",
      "prism"
     ],
-    "vol": 0.1,
+    "vol": 0.2504,
     "mode": "replace",
     "takes": [
      {
       "start": 0.3,
-      "length": 0.32,
-      "peak": 0.0062
+      "length": 0.3,
+      "peak": 0.0966
      },
      {
-      "start": 0.92,
-      "length": 0.32,
-      "peak": 0.0152
+      "start": 0.9,
+      "length": 0.3,
+      "peak": 0.075
      },
      {
-      "start": 1.54,
-      "length": 0.32,
-      "peak": 0.0037
-     },
-     {
-      "start": 2.16,
-      "length": 0.32,
-      "peak": 0.0075
+      "start": 1.5,
+      "length": 0.3,
+      "peak": 0.0676
      }
     ]
    },
@@ -1638,24 +1767,48 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.78,
+      "start": 2.1,
       "length": 0.496,
       "peak": 0.0069
      },
      {
-      "start": 3.576,
+      "start": 2.896,
       "length": 0.496,
       "peak": 0.0085
      },
      {
-      "start": 4.372,
+      "start": 3.692,
       "length": 0.496,
       "peak": 0.011
      },
      {
-      "start": 5.168,
+      "start": 4.488,
       "length": 0.496,
       "peak": 0.0039
+     }
+    ]
+   },
+   "prism-kill": {
+    "cue": [
+     "prismDeath"
+    ],
+    "vol": 0.2755,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.284,
+      "length": 0.2013,
+      "peak": 0.0542
+     },
+     {
+      "start": 5.7853,
+      "length": 0.1155,
+      "peak": 0.015
+     },
+     {
+      "start": 6.2008,
+      "length": 0.2904,
+      "peak": 0.06
      }
     ]
    }
@@ -1666,36 +1819,31 @@
   "for": [
    "jelly plunder"
   ],
-  "bytes": 70029,
-  "seconds": 5.76,
+  "bytes": 68013,
+  "seconds": 5.61,
   "roles": {
    "plunder-launch": {
     "cue": [
      "elementLaunch",
      "plunder"
     ],
-    "vol": 0.078,
+    "vol": 0.2243,
     "mode": "replace",
     "takes": [
      {
       "start": 0.3,
-      "length": 0.359,
-      "peak": 0.0057
+      "length": 0.3,
+      "peak": 0.1182
      },
      {
-      "start": 0.959,
-      "length": 0.359,
-      "peak": 0.0032
+      "start": 0.9,
+      "length": 0.3,
+      "peak": 0.1277
      },
      {
-      "start": 1.618,
-      "length": 0.359,
-      "peak": 0.0018
-     },
-     {
-      "start": 2.277,
-      "length": 0.359,
-      "peak": 0.0027
+      "start": 1.5,
+      "length": 0.2703,
+      "peak": 0.0096
      }
     ]
    },
@@ -1704,28 +1852,52 @@
      "elementHit",
      "plunder"
     ],
-    "vol": 0.138,
+    "vol": 0.3002,
     "mode": "replace",
     "takes": [
      {
-      "start": 2.936,
-      "length": 0.407,
-      "peak": 0.0039
+      "start": 2.0703,
+      "length": 0.2754,
+      "peak": 0.0271
      },
      {
-      "start": 3.643,
-      "length": 0.407,
-      "peak": 0.0039
+      "start": 2.6457,
+      "length": 0.2442,
+      "peak": 0.0229
      },
      {
-      "start": 4.35,
-      "length": 0.407,
-      "peak": 0.0018
+      "start": 3.1899,
+      "length": 0.1571,
+      "peak": 0.0088
      },
      {
-      "start": 5.057,
-      "length": 0.407,
-      "peak": 0.0026
+      "start": 3.647,
+      "length": 0.1112,
+      "peak": 0.0102
+     }
+    ]
+   },
+   "plunder-kill": {
+    "cue": [
+     "kill"
+    ],
+    "vol": 0.2105,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.0582,
+      "length": 0.2166,
+      "peak": 0.0215
+     },
+     {
+      "start": 4.5748,
+      "length": 0.216,
+      "peak": 0.0286
+     },
+     {
+      "start": 5.0909,
+      "length": 0.2216,
+      "peak": 0.0598
      }
     ]
    }
@@ -1736,8 +1908,8 @@
   "for": [
    "jelly tentacle"
   ],
-  "bytes": 65952,
-  "seconds": 5.43,
+  "bytes": 96813,
+  "seconds": 8.01,
   "roles": {
    "tentacle-launch": {
     "cue": [
@@ -1749,7 +1921,7 @@
      {
       "start": 0.3,
       "length": 0.2224,
-      "peak": 0.0966
+      "peak": 0.0965
      },
      {
       "start": 0.8224,
@@ -1757,12 +1929,12 @@
       "peak": 0.05
      },
      {
-      "start": 1.3446,
-      "length": 0.223,
-      "peak": 0.052
+      "start": 1.3447,
+      "length": 0.2223,
+      "peak": 0.0513
      },
      {
-      "start": 1.8676,
+      "start": 1.8669,
       "length": 0.2224,
       "peak": 0.0499
      }
@@ -1776,24 +1948,53 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.39,
+      "start": 2.3893,
       "length": 0.459,
       "peak": 0.027
      },
      {
-      "start": 3.149,
+      "start": 3.1483,
       "length": 0.459,
       "peak": 0.0276
      },
      {
-      "start": 3.908,
+      "start": 3.9073,
       "length": 0.459,
       "peak": 0.0269
      },
      {
-      "start": 4.667,
+      "start": 4.6663,
       "length": 0.459,
       "peak": 0.0275
+     }
+    ]
+   },
+   "tentacle-kill": {
+    "cue": [
+     "kill"
+    ],
+    "vol": 0.298,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.4253,
+      "length": 0.3012,
+      "peak": 0.0905
+     },
+     {
+      "start": 6.0265,
+      "length": 0.4,
+      "peak": 0.1155
+     },
+     {
+      "start": 6.7265,
+      "length": 0.3286,
+      "peak": 0.0095
+     },
+     {
+      "start": 7.355,
+      "length": 0.3515,
+      "peak": 0.0671
      }
     ]
    }
@@ -4216,6 +4417,90 @@
       "start": 6.2307,
       "length": 0.9294,
       "peak": 0.0791
+     }
+    ]
+   }
+  }
+ },
+ "jelly-lightning": {
+  "file": "jelly-lightning.mp3",
+  "for": [
+   "jelly lightning"
+  ],
+  "bytes": 64845,
+  "seconds": 5.33,
+  "roles": {
+   "lightning-launch": {
+    "cue": [
+     "elementLaunch",
+     "lightning"
+    ],
+    "vol": 0.3316,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.3,
+      "length": 0.2195,
+      "peak": 0.0934
+     },
+     {
+      "start": 0.8195,
+      "length": 0.3,
+      "peak": 0.0071
+     },
+     {
+      "start": 1.4195,
+      "length": 0.246,
+      "peak": 0.0175
+     }
+    ]
+   },
+   "lightning-chain": {
+    "cue": [
+     "chainZap",
+     0
+    ],
+    "vol": 0.3853,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.9656,
+      "length": 0.1516,
+      "peak": 0.0018
+     },
+     {
+      "start": 2.4172,
+      "length": 0.146,
+      "peak": 0.001
+     },
+     {
+      "start": 2.8632,
+      "length": 0.2157,
+      "peak": 0.0367
+     }
+    ]
+   },
+   "lightning-kill": {
+    "cue": [
+     "deathZap"
+    ],
+    "vol": 0.1875,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.379,
+      "length": 0.4,
+      "peak": 0.0035
+     },
+     {
+      "start": 4.079,
+      "length": 0.4,
+      "peak": 0.0018
+     },
+     {
+      "start": 4.779,
+      "length": 0.25,
+      "peak": 0.0019
      }
     ]
    }

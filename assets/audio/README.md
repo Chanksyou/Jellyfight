@@ -1,13 +1,3 @@
-# Fire flight
-
-`fireball-flight.mp3` is the owner's supplied
-`koiroylers-fireball-impact-351961.mp3`, the Fire jelly's shots launching and flying (`src/sfx.js`).
-Its filename identifies koiroylers; no license document was supplied.
-Confirm redistribution rights before including this asset in a production release.
-
-Gameplay loads this file after audio is unlocked. Loading
-or decoding failure retains synthesized fire audio so gameplay can continue.
-
 # Sound packs
 
 Recorded takes by role, joined into one MP3 per pack (`<pack>.mp3`) and listed in `packs.json`, both built by
@@ -25,12 +15,10 @@ Each clip was trimmed to start on its strike, faded out and peak-normalized to -
 
 | Takes | From (MAGElem_…_HoveAud_LightningMagic) | Role |
 |---|---|---|
-| launch-1, launch-2 | LightningStrikeSolo_08, LightningStrikeWoutRum_08 (first 0.5 s) | the ball leaving the bell |
-| hit-1..3 | LightningStrikeWoutRum_13, _16, _26 | a lightning hit |
-| big-1..3 | LightningStrikeFull_28, LightningStrikeWoutRum_21, _28 | a chain that jumps to 2+ bugs |
-| chain-1..3 | LightningStrikeSolo_13, _16, _26 (first 0.25 s) | each chain jump, pitched up per jump |
+| big-1..3 | LightningStrikeFull_28, LightningStrikeWoutRum_21, _28 | the Encore's heavy strike (`lightning-big`, act 4) |
 
-Supplied but unused: LightningStrikeSolo_21 and _28.
+The Lightning Jelly's launch, chain and kill are Soundza takes in `jelly-lightning.mp3` (Dec 23), so the jelly and the Encore share no recording.
+Supplied but unused: the other Lightning Magic clips.
 
 # The Encore's song
 
