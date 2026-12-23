@@ -451,7 +451,7 @@ story('payoff/a-bed-that-starts-under-an-end-screen-starts-hushed', {
   about: 'A bed that begins playing under the death screen (a death in a Boss fight) fades in to the hushed level, never to full volume first.',
   setup() {},
   async play() {
-    const small = { ...TRACKS.act1, url: './assets/audio/fireball-flight.mp3', wait: 0.2 };
+    const small = { ...TRACKS.act1, url: './assets/audio/lightning.mp3', wait: 0.2 };
     const ctx = new OfflineAudioContext(1, 44100, 44100), T = new SongTrack(ctx, ctx.destination, small);
     if (!await T.load()) return ok(false, { load: 'failed' });
     const ramps = []; stub(T.out.gain, 'linearRampToValueAtTime', (v) => { ramps.push(v); });
