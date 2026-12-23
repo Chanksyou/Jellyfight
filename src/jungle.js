@@ -21,7 +21,7 @@ import { upload } from './batch.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
-const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 16, BLOOMS = 40, PUFFS = 320, SPORES = 700;
+const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 16, BLOOMS = 40, PUFFS = 320;
 const EMBER = new THREE.Vector3();
 
 export function buildJungle(scene, seed) {
@@ -225,7 +225,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, taken });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, taken, trod: (x, z) => weave.read(bare, x, z) > 0.35 });
 }
 
 class Jungle {
@@ -312,7 +312,7 @@ class Jungle {
     const W = this.weave, P = player.position, U = this.uniforms;
     this.t += dt;
     U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
-    renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
+    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);
@@ -325,7 +325,7 @@ class Jungle {
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
         this.slow = 0.1;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, 0.1 + e.r, 0.4, e.T.fly ? 0.35 : 0.9);
-        for (const l of this.lanterns) if (this.t > l.ready && W.read(W.nectar, l.x, l.z) > 0.6) { l.ready = this.t + 12; this.opened++; this.animals.release(l); W.pulse(l.x, l.z, 0.7); }
+        for (const l of this.lanterns) if (this.t > l.ready && W.read(W.nectar, l.x, l.z) > 0.6) { l.ready = this.t + 12; this.opened++; W.pulse(l.x, l.z, 0.7); }
         for (const h of this.hearts) if (h.full >= 1 && this.t > h.ready) this.wake(h);
       }
       W.update(dt);
@@ -390,13 +390,12 @@ class Jungle {
     this.root.add(I);
   }
 
-  // --- what floats: spores everywhere, and the sparks things throw (a ring of slots; the shader flies each from its birth)
+  // --- what floats: the sparks things throw, and nothing else (a ring of slots; the shader flies each from its birth)
   makeAir() {
-    const n = SPORES + PUFFS, g = new THREE.BufferGeometry(), from = new Float32Array(n * 4), way = new Float32Array(n * 4), random = this.random;
-    for (let i = 0; i < SPORES; i++) { const x = (random() * 2 - 1) * PLAY, z = (random() * 2 - 1) * PLAY; from.set([x, this.land.at(x, z) + 0.03 + random() * 0.3, z, -1], i * 4); way.set([0, 0, 0, random()], i * 4); }
-    for (let i = SPORES; i < n; i++) from[i * 4 + 3] = -100;
+    const n = PUFFS, g = new THREE.BufferGeometry(), from = new Float32Array(n * 4), way = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) from[i * 4 + 3] = -100;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    g.setAttribute('aFrom', this.from = new THREE.BufferAttribute(from, 4).setUsage(THREE.DynamicDrawUsage));   // where, and when it was thrown (-1: a spore, always there)
+    g.setAttribute('aFrom', this.from = new THREE.BufferAttribute(from, 4).setUsage(THREE.DynamicDrawUsage));   // where, and when it was thrown
     g.setAttribute('aWay', this.way = new THREE.BufferAttribute(way, 4).setUsage(THREE.DynamicDrawUsage));
     this.scale = { value: 400 };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
@@ -405,12 +404,11 @@ class Jungle {
         #include <logdepthbuf_pars_vertex>
         uniform float uT, uScale; uniform vec3 uJ, uPulse, uNectar; attribute vec4 aFrom, aWay; varying vec3 vC;
         void main() {
-        float s = aWay.w * 6.283, age = uT - aFrom.w; vec3 p = aFrom.xyz; float on, size;
-        if (aFrom.w == -1.0) { p += vec3(sin(uT * (0.3 + aWay.w) + s), sin(uT * (0.5 + aWay.w * 0.6) + s * 2.0) * 0.6, cos(uT * (0.3 + aWay.w * 0.7) + s)) * 0.05; on = 0.12 + 0.35 * pow(0.5 + 0.5 * sin(uT * (0.8 + aWay.w) + s * 3.0), 2.0); size = 0.0032; vC = mix(uPulse, uNectar, step(0.7, aWay.w)); }
-        else { float k = clamp(age / 2.6, 0.0, 1.0); p += aWay.xyz * (1.0 - exp(-age * 2.2)) + vec3(0.05, 0.03 * sin(s + age * 2.0), 0.03) * age * 0.5; on = age >= 0.0 && age < 2.6 ? (1.0 - k) * (1.0 - k) * 1.3 : 0.0; size = 0.0075; vC = uNectar; }
+        float s = aWay.w * 6.283, age = uT - aFrom.w; vec3 p = aFrom.xyz;
+        float k = clamp(age / 2.6, 0.0, 1.0); p += aWay.xyz * (1.0 - exp(-age * 2.2)) + vec3(0.05, 0.03 * sin(s + age * 2.0), 0.03) * age * 0.5; float on = age >= 0.0 && age < 2.6 ? (1.0 - k) * (1.0 - k) * 1.3 : 0.0; vC = uNectar;
         vec3 d = p - uJ - vec3(0.0, 0.04, 0.0); p += normalize(d + 1e-4) * smoothstep(0.18, 0.0, length(d)) * 0.08;   // they part round the jelly
         vC *= on;
-        vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = on > 0.0 ? max(1.5, size * uScale / -mvPosition.z) : 0.0;
+        vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = on > 0.0 ? max(1.5, 0.0075 * uScale / -mvPosition.z) : 0.0;
         #include <logdepthbuf_vertex>
         }`,
       fragmentShader: `#include <common>
@@ -428,7 +426,7 @@ class Jungle {
     this.slot = 0;
   }
   spark(x, y, z, r) {
-    const i = SPORES + (this.slot = (this.slot + 1) % PUFFS), a = this.slot * 2.399, up = 0.03 + 0.07 * ((this.slot * 0.618) % 1);
+    const i = this.slot = (this.slot + 1) % PUFFS, a = this.slot * 2.399, up = 0.03 + 0.07 * ((this.slot * 0.618) % 1);
     this.from.setXYZW(i, x + Math.cos(a) * r, y, z + Math.sin(a) * r, this.t); this.way.setXYZW(i, Math.cos(a) * 0.07, up, Math.sin(a) * 0.07, (this.slot * 0.37) % 1);
     for (const A of [this.from, this.way]) { A.addUpdateRange(i * 4, 4); A.needsUpdate = true; }
   }

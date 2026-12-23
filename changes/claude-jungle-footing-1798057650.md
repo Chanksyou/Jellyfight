@@ -1,0 +1,1 @@
+stops the jelly on steep ground in the hidden test jungle (`?jungle=1`): anything over about 39 degrees can't be swum up, landing on it slides you back down, and cliffs have to be walked round by their ramps and trails; the blinking fireflies, floating spores and stray bright flashes in the leaves are gone.

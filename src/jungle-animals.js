@@ -1,7 +1,6 @@
 // The jungle's small animals. None can be hurt and none can hurt: they live off the Weave (jungle-weave.js).
 //
 //   Lacewings   drift to where nectar lies, sip it, and carry it to the nearest Lantern bough
-//   Glimmers    roost in the Lanterns, stream out when one opens, and fall into step until they blink as one
 //   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own
 //   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
 //   the Skein   a long ribbon that sails between the Heartroots toward the last great pulse, dusting nectar under it
@@ -52,7 +51,7 @@ const KINDS = {
   },
 };
 
-const GLIMMERS = 120, RIBBON = 26;
+const RIBBON = 26;
 
 export class Animals {
   // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
@@ -66,14 +65,12 @@ export class Animals {
       return { name, list, ...M };
     });
     this.byName = Object.fromEntries(this.herds.map((h) => [h.name, h]));
-    this.makeGlimmers(root, shared);
     this.makeSkein(root, shared);
     this.reset(0, 0);
   }
 
   reset(x, z) {
     for (const h of this.herds) for (const a of h.list) this.settle(a, x, z, 0.35);
-    for (const g of this.glimmers) this.roost(g, x, z);
     const H = this.hearts[0] || { x: 1, z: 1 };
     this.spine.forEach((p, i) => p.set(H.x + 0.02 * i, this.land.at(H.x, H.z) + 0.34, H.z));
     this.skein.goal = 0; this.skein.yaw = 0;
@@ -187,71 +184,7 @@ export class Animals {
       h.mesh.geometry.instanceCount = h.list.length;
       upload(h.data, h.list.length * 8);
     }
-    this.updateGlimmers(dt, J);
     this.updateSkein(dt, J);
-  }
-
-  // --- Glimmers ---
-  makeGlimmers(root, shared) {
-    const g = new THREE.BufferGeometry();
-    this.gAt = new THREE.BufferAttribute(new Float32Array(GLIMMERS * 4), 4).setUsage(THREE.DynamicDrawUsage);   // where, and how bright
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(GLIMMERS * 3), 3)); g.setAttribute('aAt', this.gAt);
-    const m = new THREE.ShaderMaterial({
-      name: 'jungle glimmers', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, uScale: this.scale = { value: 400 } },
-      vertexShader: `#include <common>
-        #include <logdepthbuf_pars_vertex>
-        uniform float uScale; attribute vec4 aAt; varying float vOn;
-        void main() { vOn = aAt.w; vec4 mvPosition = viewMatrix * vec4(aAt.xyz, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = 0.02 * uScale / -mvPosition.z;
-        #include <logdepthbuf_vertex>
-        }`,
-      fragmentShader: `#include <common>
-        #include <logdepthbuf_pars_fragment>
-        uniform vec3 uNectar; uniform float uEmit; varying float vOn;
-        void main() {
-        #include <logdepthbuf_fragment>
-        float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, exp(-d * d * 5.0) - 0.007);
-        gl_FragColor = vec4(mix(uNectar, vec3(1.0, 0.9, 0.6), smoothstep(0.35, 0.0, d)) * vOn * (a + smoothstep(0.24, 0.05, d) * 1.6) * uEmit, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        }`,
-    });
-    const p = new THREE.Points(g, m);
-    p.name = 'glimmers'; p.frustumCulled = false; root.add(p);
-    this.glimmers = Array.from({ length: GLIMMERS }, () => ({ x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, phase: this.random() * TAU, rate: 1.7 + this.random() * 0.5, seed: this.random(), out: 0 }));
-  }
-  // home to one of the Lanterns near (x, z)
-  roost(g, x, z) {
-    let L = null;
-    for (let i = 0; i < 14; i++) { const q = this.lanterns[(this.random() * this.lanterns.length) | 0]; if (q && Math.hypot(q.x - x, q.z - z) < FAR) { L = q; break; } }
-    L ||= this.lanternBy(x, z) || { x, z, y: this.land.at(x, z) };
-    const b = this.random() * TAU, d = 0.04 + this.random() * 0.3;
-    g.hx = g.x = L.x + Math.cos(b) * d; g.hz = g.z = L.z + Math.sin(b) * d; g.hy = g.y = this.land.at(g.x, g.z) + 0.07 + this.random() * 0.2; g.out = 0;
-  }
-  // a Lantern opened: the Glimmers that live nearest stream out of it, all lit at once
-  release(L) {
-    let n = 0;
-    for (const g of this.glimmers) if (n < 14 && Math.hypot(g.hx - L.x, g.hz - L.z) < 0.6) { g.x = L.x + (g.seed - 0.5) * 0.06; g.z = L.z + (this.random() - 0.5) * 0.06; g.y = L.y + 0.13; g.phase = 0; g.out = 4 + g.seed * 2; n++; }
-  }
-  updateGlimmers(dt, J) {
-    const arr = this.gAt.array, G = this.glimmers;
-    for (let i = 0; i < G.length; i++) {
-      const g = G[i];
-      if ((g.hx - J.x) ** 2 + (g.hz - J.z) ** 2 > FAR * FAR) this.roost(g, J.x, J.z);
-      // it hurries or holds its blink to match two others close by: soon a whole bank blinks together
-      let pull = 0;
-      for (let n = 1; n <= 2; n++) { const o = G[(i + n * 7 + (this.t * 10 | 0)) % G.length]; if ((o.x - g.x) ** 2 + (o.z - g.z) ** 2 < 0.35) pull += Math.sin(o.phase - g.phase); }
-      g.phase = (g.phase + (g.rate + pull * 1.4) * dt) % TAU;
-      g.out = Math.max(0, g.out - dt);
-      const w = this.t * (0.5 + g.seed) + g.seed * 90, wide = g.out > 0 ? 0.16 : 0.05;
-      let tx = g.hx + Math.sin(w) * wide, ty = g.hy + Math.sin(w * 1.7) * wide * 0.5 + (g.out > 0 ? 0.08 : 0), tz = g.hz + Math.cos(w * 0.9) * wide;
-      const dx = g.x - J.x, dy = g.y - J.y - 0.04, dz = g.z - J.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-4;
-      if (d < 0.2) { const k = (0.2 - d) / d; tx += dx * k; ty += dy * k; tz += dz * k; }
-      const k = 1 - Math.exp(-(g.out > 0 ? 1.6 : 2.6) * dt);
-      g.x += (tx - g.x) * k; g.y += (ty - g.y) * k; g.z += (tz - g.z) * k;
-      const blink = Math.max(0, Math.cos(g.phase)), o = i * 4;
-      arr[o] = g.x; arr[o + 1] = g.y; arr[o + 2] = g.z; arr[o + 3] = 0.1 + 0.9 * blink * blink * blink + (g.out > 0 ? 0.35 : 0);
-    }
-    this.gAt.needsUpdate = true;
   }
 
   // --- the Skein ---

@@ -53,6 +53,61 @@ story('jungle/cliffs-are-too-tall-to-jump', {
   },
 });
 
+story('jungle/steep-ground-stops-the-jelly', {
+  about: 'Swum and jumped at from every side, head-on and at a slant, no ground past the limit lifts the jelly: it slides along the foot of it, or back down if it lands there. Gentler ground is swum up as ever.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { player } = G(), J = jungle(), { at } = J.land, max = player.cfg.maxSlope, steep = (x, z) => Math.hypot(at(x + 0.03, z) - at(x - 0.03, z), at(x, z + 0.03) - at(x, z - 0.03)) / 0.06;
+    const tried = [], all = [];
+    for (let x = -2.9; x <= 2.9; x += 0.1) for (let z = -2.9; z <= 2.9; z += 0.1) {
+      const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b), ux = a / l, uz = b / l, foot = [x - ux * 0.2, z - uz * 0.2];
+      if (l > 0.14 && at(x + ux * 0.12, z + uz * 0.12) - at(...foot) > 0.26 && !J.taken(...foot, 0.1) && all.every((t) => Math.hypot(t.x - x, t.z - z) > 0.5)) all.push({ x, z, foot, face: Math.atan2(-ux, -uz) });
+    }
+    for (const [i, t] of all.slice(0, 18).entries()) {
+      tp(t.foot[0], at(...t.foot) + 0.01, t.foot[1], t.face + [0, 0.7, -0.7][i % 3]); step(5);
+      let up = 0;
+      for (let k = 0; k < 150; k++) {
+        const p = player.position, y = p.y, stood = player.grounded;
+        sim(1 / 60, ['KeyW'], i % 2 && k % 25 === 0 ? 1 : 0);
+        if (stood && player.grounded && p.y > y && steep(p.x, p.z) > max * 1.1 && !J.trod(p.x, p.z)) up += p.y - y;
+      }
+      tried.push({ x: +t.x.toFixed(1), z: +t.z.toFixed(1), up: +up.toFixed(3) });
+    }
+    // a gentle hill, straight up
+    let hill = null;
+    for (let x = -2; x <= 2 && !hill; x += 0.1) for (let z = -2; z <= 2 && !hill; z += 0.1) {
+      const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b);
+      if (l > 0.035 && l < 0.06 && [0, 0.1, 0.2, 0.3].every((d) => { const X = x + a / l * d, Z = z + b / l * d; return steep(X, Z) < 0.65 && !J.taken(X, Z, 0.08); })) hill = { x, z, face: Math.atan2(-a, -b) };
+    }
+    tp(hill.x, at(hill.x, hill.z) + 0.01, hill.z, hill.face); step(5);
+    const y0 = player.position.y; sim(0.7, ['KeyW']);
+    const climbed = +(player.position.y - y0).toFixed(3);
+    return ok(tried.length >= 12 && tried.every((t) => t.up < 0.03) && climbed > 0.05, { tried, climbed });
+  },
+});
+
+story('jungle/nothing-flickers-in-the-leaves', {
+  about: 'With no bugs about and the jelly at rest, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); step(360); },
+  play() {
+    const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
+    for (let i = 0; i < 8; i++) {
+      step(17); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let n = 0;
+      for (let y = 0; y < h - 4; y += 4) for (let x = 0; x < w - 4; x += 4) {
+        if (Math.hypot(x - w / 2, y - h / 2) < h * 0.16) continue;   // (the jelly)
+        let sum = 0;
+        for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const k = ((y + b) * w + x + a) * 4; sum += px[k] + px[k + 1] + px[k + 2]; }
+        if (sum / 48 > 185) n++;
+      }
+      flashes.push(n);
+    }
+    return ok(flashes.every((n) => n < 3), { flashes, w, h });
+  },
+});
+
 story('jungle/worn-trails-can-be-followed', {
   about: 'At least ten worn trails cross the jungle, by more than one maker. Each can be walked from end to end without a jump, one of them climbs, and next to nothing grows on them.',
   jungle: true,
@@ -121,7 +176,7 @@ story('jungle/a-pulse-runs-along-the-threads', {
 });
 
 story('jungle/lacewings-feed-the-lanterns', {
-  about: 'Nectar let go by the Puffcaps is carried off by Lacewings to a Lantern, which opens when it has had enough and lets its Glimmers out.',
+  about: 'Nectar let go by the Puffcaps is carried off by Lacewings to a Lantern, which opens when it has had enough.',
   jungle: true,
   setup() { fresh({ bubbles: false }); stand(0, 0); },
   play() {

@@ -183,7 +183,7 @@ export const PLANTS = {
     shape: (S, r) => ring(S, 6, r, (yaw) => {
       const h = 0.05 + r() * 0.05, out = 0.012 + r() * 0.03, tip = turn(yaw, out, h, 0);
       S.sheet(2, 1, (u, v, k) => { const q = turn(yaw, out * u * u * mix(1, 1.25, k), h * u, (v - 0.5) * 0.0018); return q; }, (u) => [u * 0.8, 1, 0], (u) => [0.6, u]);
-      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.7, bend: 0.8 });
+      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.3, bend: 0.8 });
     }, 1),
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
@@ -205,7 +205,7 @@ export const PLANTS = {
       }
     },
   },
-  // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
+  // Lantern boughs: pods that brighten as they drink nectar, and open when they have had enough (jungle.js)
   lantern: {
     many: 120, size: [0.7, 1.1], tall: 0.2, far: 3.4, shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
     tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,

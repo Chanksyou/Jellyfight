@@ -162,11 +162,12 @@ export class Player {
     // Jump from the ground, or pulse the bell for a mid-air jump (only with Pen Spring: one per copy)
     // (coyote time: a jump still works just after walking off an edge; a press just before landing
     // is buffered and jumps on touchdown; let go while rising and the jump is cut short)
-    if (this.grounded) { this.airJumps = this.maxAirJumps; this.coyote = c.coyoteTime ?? 0.1; }
+    // (a slope too steep to stand on gives nothing to push off from: see footing)
+    if (this.grounded && !this.slipping) { this.airJumps = this.maxAirJumps; this.coyote = c.coyoteTime ?? 0.1; }
     else this.coyote = Math.max(0, (this.coyote ?? 0) - dt);
     this.jumpBuffered = Math.max(0, (this.jumpBuffered ?? 0) - dt);
     const pressed = input.consumeJump();
-    const ground = this.grounded || this.coyote > 0;
+    const ground = (this.grounded && !this.slipping) || this.coyote > 0;
     if (pressed && !ground && !(this.airJumps > 0 && !env.climb)) this.jumpBuffered = c.jumpBuffer ?? 0;
     if (pressed || (ground && this.jumpBuffered > 0)) {
       const v = Math.sqrt(2 * c.gravity * c.jumpHeight * (env.jumpMul ?? 1));
@@ -213,7 +214,9 @@ export class Player {
     const px = env.push ? env.push.x : 0, pz = env.push ? env.push.z : 0;
     // wall-spring (Doorstop, env.onWall): swimming head-on into a wall or furniture, once a frame (never a vent ride's flight)
     this.wallHit = env.onWall && push > 0.3 && !this.climbing && !this.flight ? env.onWall : null;
-    this.moveHorizontal((this.velocity.x + px) * dt, (this.velocity.z + pz) * dt, this.grounded && !this.climbing ? env.onWalk : null);
+    let mx = (this.velocity.x + px) * dt, mz = (this.velocity.z + pz) * dt;
+    if (this.hills) { const m = this.footing(mx, mz, dt); mx = m.x; mz = m.z; }
+    this.moveHorizontal(mx, mz, this.grounded && !this.climbing ? env.onWalk : null);
     this.wallHit = null;
     this.depenetrate();
     const wasGrounded = this.grounded;
@@ -250,6 +253,32 @@ export class Player {
     this.peakY = this.position.y;
     this.avatar?.land(impact);
     this.avatar?.pulse?.();
+  }
+
+  // Open hills (this.hills: at, the ground's height under a point; trod, whether a trail runs there: jungle.js). Ground steeper than cfg.maxSlope can't be
+  // swum up: the uphill part of a move is taken away, so the jelly slides along the foot of it. If it comes down on
+  // such a face it slips to the bottom and can't jump off it. A worn trail is always good footing. Takes and gives this frame's move
+  footing(mx, mz, dt) {
+    const { at, trod } = this.hills, P = this.position, d = 0.03, max = this.cfg.maxSlope, out = this._foot ||= { x: 0, z: 0 };
+    const steepAt = (x, z) => { if (trod(x, z)) return 0; out.gx = (at(x + d, z) - at(x - d, z)) / (2 * d); out.gz = (at(x, z + d) - at(x, z - d)) / (2 * d); return Math.hypot(out.gx, out.gz); };
+    // (it stands on the highest ground under its rim, so on a steep face its middle hangs well clear)
+    const under = Math.hypot(at(P.x + d, P.z) - at(P.x - d, P.z), at(P.x, P.z + d) - at(P.x, P.z - d)) / (2 * d);
+    const near = P.y - at(P.x, P.z) < 0.03 + this.cfg.radius * under, len = Math.hypot(mx, mz);
+    this.slipping = false;
+    if (near && len > 1e-7) {
+      // its leading edge, and halfway there: whichever is too steep turns the move along the slope
+      for (const reach of [this.cfg.radius, this.cfg.radius * 0.5, 0]) {
+        const s = steepAt(P.x + mx / len * reach, P.z + mz / len * reach), up = (mx * out.gx + mz * out.gz) / (s || 1);
+        if (s > max && up > 0) { mx -= out.gx / s * up; mz -= out.gz / s * up; if (Math.hypot(mx, mz) < 1e-7) break; }
+      }
+    }
+    const s = near && this.velocity.y <= 0 ? steepAt(P.x, P.z) : 0;
+    // (held up on it by a stone or a stem for a moment: that is footing after all, so it is never stuck there)
+    this.heldUp = s > max && P.y > (this.slipY ?? 0) - 0.05 * dt ? (this.heldUp ?? 0) + dt : 0;
+    this.slipY = P.y;
+    if (s > max) { this.slipping = this.heldUp < 0.3; const v = this.cfg.slipSpeed * dt; mx -= out.gx / s * v; mz -= out.gz / s * v; }
+    out.x = mx; out.z = mz;
+    return out;
   }
 
   moveHorizontal(dx, dz, onWalk = null) {

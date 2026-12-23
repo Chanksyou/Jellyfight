@@ -507,6 +507,7 @@ applyVentLayout(stage.vents, stage.id);   // vents moved in the layout editor (b
 const traversal = new Traversal(scene, stage);
 const input = new Input(renderer.domElement);
 const player = new Player(world, CONFIG.player);
+if (JUNGLE) player.hills = { at: JUNGLE.land.at, trod: JUNGLE.trod };   // steep ground stops it (player.js footing)
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 tpc.conceal = (node, on) => statics.conceal(node, on);
