@@ -28,7 +28,7 @@ function watchTakes(ctx) {
   const takes = [], make = ctx.createBufferSource.bind(ctx);
   stub(ctx, 'createBufferSource', () => {
     const s = make(), start = s.start.bind(s), stop = s.stop.bind(s);
-    s.start = (when, from, len) => { if (s.buffer?.duration > 5) takes.push(s.take = { when, from, len, rate: s.playbackRate.value, stop: null, buffer: s.buffer }); return start(when, from, len); };   // the pack's takes, not synthesized noise
+    s.start = (when, from, len) => { if (s.buffer?.duration > 2) takes.push(s.take = { when, from, len, rate: s.playbackRate.value, stop: null, buffer: s.buffer }); return start(when, from, len); };   // the pack's takes (every pack runs over 2 s), not synthesized noise
     s.stop = (when) => { if (s.take) s.take.stop = when; return stop(when); };
     return s;
   });
@@ -334,11 +334,11 @@ story('sound/a-take-holds-its-voice-only-while-heard', {
   setup() { setupFight(); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('lightning'), { ctx } = audio(), packs = await packList();
+    const loaded = (await loadPack('jelly-lightning')) && (await loadPack('lightning')), { ctx } = audio(), packs = await packList();
     await wait(1500);
     const started = watchTakes(ctx), bad = [], cut = [];
     for (const role of ['lightning-launch', 'lightning-chain', 'lightning-big']) {
-      for (const [i, listed] of packs.lightning.roles[role].takes.entries()) {
+      for (const [i, listed] of packs[role === 'lightning-big' ? 'lightning' : 'jelly-lightning'].roles[role].takes.entries()) {
         sample(role, { index: i, urgent: true }); freeVoices();
         const t = started.at(-1), d = t.buffer.getChannelData(0), R = t.buffer.sampleRate;
         let peak = 0, left = 0;
@@ -1016,7 +1016,7 @@ story('sound/a-lightning-strike-runs-along-its-chain', {
   setup() { setupFight({ bubbles: false, lash: false }); roachAt(0, -0.18); roachAt(0.05, -0.2); roachAt(-0.05, -0.21); roachAt(0.01, -0.26); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('lightning'), { ctx } = audio(), packs = await packList();
+    const loaded = (await loadPack('jelly-lightning')) && (await loadPack('lightning')), { ctx } = audio(), packs = await packList();
     await wait(400);   // past the repeat gaps of earlier stories' sounds
     const { run, player } = G(), B = run.bubbles, thuds = [];
     for (const cue of ['hit', 'heavyHit']) stub(sfx, cue, () => thuds.push(cue));
@@ -1027,8 +1027,8 @@ story('sound/a-lightning-strike-runs-along-its-chain', {
     const t0 = ctx.currentTime;
     Object.defineProperty(ctx, 'currentTime', { configurable: true, get: () => t0 });
     try { for (let f = 0; f < 90 && B.list.length; f++) { B.fly(1 / 60, run.S, run.mods); B.effects(1 / 60, run.S); } } finally { delete ctx.currentTime; }
-    const chainAt = packs.lightning.roles['lightning-chain'].takes.map((t) => t.start);
-    const chain = started.filter((t) => chainAt.some((s) => Math.abs(s - t.from) < 0.06)).sort((a, b) => a.when - b.when);
+    const chainAt = packs['jelly-lightning'].roles['lightning-chain'].takes.map((t) => t.start);
+    const chain = started.filter((t) => t.rate > 0.9 && chainAt.some((s) => Math.abs(s - t.from) < 0.06)).sort((a, b) => a.when - b.when);   // the arcs: the jelly's thunder is a chain take too, at 0.8 speed
     const steps = chain.slice(1).map((t, i) => +(t.when - chain[i].when).toFixed(3));
     const most = started.most();
     return ok(loaded && chain.length === 4 && steps.every((d) => d >= 0.03 && d <= 0.06) && most <= 4 && !thuds.length,

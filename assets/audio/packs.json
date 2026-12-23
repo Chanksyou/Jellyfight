@@ -323,8 +323,8 @@
   "for": [
    "unlock"
   ],
-  "bytes": 123264,
-  "seconds": 10.21,
+  "bytes": 120717,
+  "seconds": 10.01,
   "roles": {
    "bubble-blow": {
     "cue": [
@@ -335,8 +335,8 @@
     "takes": [
      {
       "start": 0.055,
-      "length": 0.45,
-      "peak": 0.0267
+      "length": 0.4482,
+      "peak": 0.0277
      }
     ]
    },
@@ -348,24 +348,82 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.56,
+      "start": 0.5582,
       "length": 0.115,
-      "peak": 0.0078
+      "peak": 0.0068
      },
      {
-      "start": 0.73,
+      "start": 0.7282,
       "length": 0.115,
       "peak": 0.0097
      },
      {
-      "start": 0.9,
+      "start": 0.8982,
       "length": 0.115,
-      "peak": 0.0048
+      "peak": 0.011
      },
      {
-      "start": 1.07,
+      "start": 1.0682,
       "length": 0.115,
-      "peak": 0.0044
+      "peak": 0.0156
+     }
+    ]
+   },
+   "heavy-hit": {
+    "cue": [
+     "heavyHit"
+    ],
+    "vol": 0.084,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.2382,
+      "length": 0.23,
+      "peak": 0.0034
+     },
+     {
+      "start": 1.5232,
+      "length": 0.23,
+      "peak": 0.0035
+     },
+     {
+      "start": 1.8082,
+      "length": 0.23,
+      "peak": 0.0034
+     },
+     {
+      "start": 2.0932,
+      "length": 0.23,
+      "peak": 0.0035
+     }
+    ]
+   },
+   "multikill": {
+    "cue": [
+     "multiKill"
+    ],
+    "vol": 0.075,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.3782,
+      "length": 0.37,
+      "peak": 0.0034
+     },
+     {
+      "start": 2.8032,
+      "length": 0.37,
+      "peak": 0.0036
+     },
+     {
+      "start": 3.2282,
+      "length": 0.37,
+      "peak": 0.0035
+     },
+     {
+      "start": 3.6532,
+      "length": 0.37,
+      "peak": 0.002
      }
     ]
    },
@@ -378,12 +436,12 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 1.24,
+      "start": 4.0782,
       "length": 0.28,
-      "peak": 0.0099
+      "peak": 0.0101
      },
      {
-      "start": 1.575,
+      "start": 4.4132,
       "length": 0.28,
       "peak": 0.0115
      }
@@ -398,9 +456,9 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 1.91,
-      "length": 0.3103,
-      "peak": 0.0617
+      "start": 4.7482,
+      "length": 0.3094,
+      "peak": 0.062
      }
     ]
    },
@@ -412,24 +470,24 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.2753,
+      "start": 5.1126,
       "length": 0.262,
-      "peak": 0.0099
+      "peak": 0.0045
      },
      {
-      "start": 2.5923,
+      "start": 5.4296,
       "length": 0.262,
-      "peak": 0.0051
+      "peak": 0.0058
      },
      {
-      "start": 2.9093,
+      "start": 5.7466,
       "length": 0.262,
-      "peak": 0.0046
+      "peak": 0.0049
      },
      {
-      "start": 3.2263,
+      "start": 6.0636,
       "length": 0.262,
-      "peak": 0.014
+      "peak": 0.0044
      }
     ]
    },
@@ -442,24 +500,24 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.5433,
+      "start": 6.3806,
       "length": 0.214,
-      "peak": 0.0159
+      "peak": 0.0088
      },
      {
-      "start": 3.8123,
+      "start": 6.6496,
       "length": 0.214,
-      "peak": 0.0106
+      "peak": 0.0141
      },
      {
-      "start": 4.0813,
+      "start": 6.9186,
       "length": 0.214,
-      "peak": 0.0069
+      "peak": 0.008
      },
      {
-      "start": 4.3503,
+      "start": 7.1876,
       "length": 0.214,
-      "peak": 0.0076
+      "peak": 0.0046
      }
     ]
    },
@@ -472,24 +530,24 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.6193,
-      "length": 0.4,
-      "peak": 0.0053
+      "start": 7.4566,
+      "length": 0.38,
+      "peak": 0.0067
      },
      {
-      "start": 5.0743,
-      "length": 0.4,
-      "peak": 0.0369
+      "start": 7.8916,
+      "length": 0.38,
+      "peak": 0.0038
      },
      {
-      "start": 5.5293,
-      "length": 0.4,
-      "peak": 0.0824
+      "start": 8.3266,
+      "length": 0.38,
+      "peak": 0.0037
      },
      {
-      "start": 5.9843,
-      "length": 0.4,
-      "peak": 0.0054
+      "start": 8.7616,
+      "length": 0.38,
+      "peak": 0.0039
      }
     ]
    },
@@ -501,7 +559,7 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 6.4393,
+      "start": 9.1966,
       "length": 0.2997,
       "peak": 0.0341
      }
@@ -516,67 +574,9 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 6.794,
+      "start": 9.5513,
       "length": 0.4,
       "peak": 0.03
-     }
-    ]
-   },
-   "heavy-hit": {
-    "cue": [
-     "heavyHit"
-    ],
-    "vol": 0.084,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 7.249,
-      "length": 0.23,
-      "peak": 0.0138
-     },
-     {
-      "start": 7.534,
-      "length": 0.23,
-      "peak": 0.0092
-     },
-     {
-      "start": 7.819,
-      "length": 0.23,
-      "peak": 0.0125
-     },
-     {
-      "start": 8.104,
-      "length": 0.23,
-      "peak": 0.0095
-     }
-    ]
-   },
-   "multikill": {
-    "cue": [
-     "multiKill"
-    ],
-    "vol": 0.075,
-    "mode": "replace",
-    "takes": [
-     {
-      "start": 8.389,
-      "length": 0.4,
-      "peak": 0.0657
-     },
-     {
-      "start": 8.844,
-      "length": 0.4,
-      "peak": 0.1203
-     },
-     {
-      "start": 9.299,
-      "length": 0.4,
-      "peak": 0.0099
-     },
-     {
-      "start": 9.754,
-      "length": 0.4,
-      "peak": 0.2569
      }
     ]
    }
