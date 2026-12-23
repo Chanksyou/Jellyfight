@@ -1,0 +1,302 @@
+// The jungle's small animals. None can be hurt and none can hurt: they live off the Weave (jungle-weave.js).
+//
+//   Lacewings   drift to where nectar lies, sip it, and carry it to the nearest Lantern bough
+//   Glimmers    roost in the Lanterns, stream out when one opens, and fall into step until they blink as one
+//   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own
+//   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
+//   the Skein   a long ribbon that sails between the Heartroots toward the last great pulse, dusting nectar under it
+//
+// Only what is near the jelly is worth moving, so an animal left far behind settles again out of sight ahead.
+import * as THREE from 'three';
+import { PLAY } from './jungle-land.js';
+import { livingMesh, stem, pod } from './jungle-plants.js';
+import { livingMaterial } from './jungle-shader.js';
+import { upload } from './batch.js';
+
+const TAU = Math.PI * 2, FAR = 2.3;        // m from the jelly: past this an animal is settled again
+const wing = (S, side, len, wide, back) => S.sheet(3, 2, (u, v, k) => {
+  // folded up over its back, or spread
+  const a = k * 1.75 - 0.15, out = len * u, z = (v * 2 - 1) * wide * Math.sin(Math.PI * (0.18 + 0.72 * u)) + back * (0.3 + u);
+  return [side * (0.0012 + out * Math.sin(a)), 0.002 + out * Math.cos(a), z];
+}, () => [0.6, 1, 0.12]);
+
+const KINDS = {
+  lacewing: {
+    many: 34, tint: ['#8d86ae', '#7fa3a8'], pale: '#4a5254', glow: '#b9d8e6', veins: [1, 0.8], sheen: 0.5, tall: 0.02,
+    shape: (S) => {
+      for (const side of [-1, 1]) { wing(S, side, 0.017, 0.0075, 0.003); wing(S, side, 0.012, 0.006, -0.0065); }
+      pod(S, [0, 0, 0], { r: (u) => 0.0014 * Math.sin(Math.PI * u), tall: () => 0.004, nu: 3, sides: 5, tinted: 0 });
+      S.sheet(3, 4, (u, v) => { const a = v * TAU, R = 0.0013 * Math.sin(Math.PI * (0.1 + 0.85 * u)); return [Math.cos(a) * R, 0.002 + Math.sin(a) * R, 0.008 - 0.02 * u]; }, () => [0.4, 0, 0]);
+    },
+  },
+  dartling: {
+    many: 22, tint: ['#7f9c5c', '#5c8f8a'], pale: '#e2c48a', glow: '#c6ec9c', veins: [0.4, 0.3], sheen: 1, tall: 0.02,
+    shape: (S) => {
+      // a smooth body, squat at rest and stretched in a leap, with eyes that shine
+      S.sheet(6, 8, (u, v, k) => { const a = v * TAU, R = Math.sin(Math.PI * (0.06 + 0.9 * u)) * (k ? 0.0062 : 0.0084); return [Math.cos(a) * R, 0.007 + Math.sin(a) * R * 0.72 + (k ? 0.004 * u : 0), (u - 0.5) * (k ? 0.03 : 0.021)]; }, (u) => [0.5 + 0.5 * u, 1, 0]);
+      for (const side of [-1, 1]) {
+        pod(S, [side * 0.0045, 0.0098, 0.0062], { r: (u) => 0.0026 * Math.sin(Math.PI * (0.1 + 0.9 * u)), tall: () => 0.005, nu: 3, sides: 6, tinted: 0, glow: () => 0.8 });
+        stem(S, (u, k) => k ? [side * (0.005 + 0.004 * u), 0.006 - 0.004 * u, -0.012 - 0.022 * u, 0.0016 * (1 - 0.6 * u)] : [side * (0.007 + 0.006 * Math.sin(u * 3)), 0.007 * (1 - u) + 0.006 * Math.sin(u * 3), -0.006 + 0.01 * u, 0.0018 * (1 - 0.5 * u)], { nu: 4, sides: 4 });
+      }
+    },
+  },
+  mossback: {
+    many: 18, tint: ['#5d6f42', '#6f7a48'], pale: '#8b7b66', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03,
+    shape: (S, r) => {
+      // a domed shell (low when shut), a garden growing on it, a head and four feet it draws in
+      S.sheet(5, 12, (u, v, k) => { const a = v * TAU, R = 0.021 * Math.cos(u * Math.PI / 2) * (1 + 0.05 * Math.sin(a * 5)); return [Math.cos(a) * R, (k ? 0.006 : 0.0005) + 0.0155 * Math.sin(u * Math.PI / 2), Math.sin(a) * R * 1.2]; }, (u) => [0.4 + 0.6 * u, 1, 0], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
+      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 0.014, h = 0.0155 * Math.sqrt(1 - (d / 0.021) ** 2), l = 0.006 + r() * 0.008, y = r() * TAU; S.sheet(1, 1, (u, v, k) => [Math.cos(a) * d + Math.cos(y) * (v - 0.5) * 0.003 * (1 - u * 0.8) + u * 0.002, (k ? 0.006 : 0.0005) + h + l * u * (k ? 1 : 0.5), Math.sin(a) * d * 1.2 + Math.sin(y) * (v - 0.5) * 0.003], (u) => [1, 1, 0.5 * u]); }
+      S.sheet(4, 6, (u, v, k) => { const a = v * TAU, R = 0.0055 * Math.sin(Math.PI * (0.08 + 0.87 * u)) * (k ? 1 : 0.6); return [Math.cos(a) * R, 0.008 + Math.sin(a) * R * 0.8, (k ? 0.022 : 0.012) + u * 0.013 * (k ? 1 : 0.4)]; }, () => [0.7, 0, 0]);
+      for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) S.sheet(2, 5, (u, v, k) => { const a = v * TAU, R = 0.0042 * (1 - 0.2 * u); return [x * (k ? 0.016 : 0.01) + Math.cos(a) * R, (k ? 0.008 : 0.006) * (1 - u), z * (k ? 0.017 : 0.01) + Math.sin(a) * R]; }, () => [0.5, 0, 0]);
+    },
+  },
+};
+
+const GLIMMERS = 120, RIBBON = 26;
+
+export class Animals {
+  // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
+  constructor(root, shared, { land, weave, random, lanterns, hearts, open }) {
+    Object.assign(this, { land, weave, random, lanterns, hearts, open });
+    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0;   // (stories count these)
+    this.herds = Object.entries(KINDS).map(([name, k]) => {
+      const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
+      M.mesh.name = name; root.add(M.mesh);
+      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: 0.85 + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0 }));
+      return { name, list, ...M };
+    });
+    this.byName = Object.fromEntries(this.herds.map((h) => [h.name, h]));
+    this.makeGlimmers(root, shared);
+    this.makeSkein(root, shared);
+    this.reset(0, 0);
+  }
+
+  reset(x, z) {
+    for (const h of this.herds) for (const a of h.list) this.settle(a, x, z, 0.35);
+    for (const g of this.glimmers) this.roost(g, x, z);
+    const H = this.hearts[0] || { x: 1, z: 1 };
+    this.spine.forEach((p, i) => p.set(H.x + 0.02 * i, this.land.at(H.x, H.z) + 0.34, H.z));
+    this.skein.goal = 0; this.skein.yaw = 0;
+  }
+
+  // somewhere open round (x, z), `near` to FAR away
+  settle(a, x, z, near) {
+    for (let i = 0; i < 12; i++) {
+      const b = this.random() * TAU, d = near + Math.sqrt(this.random()) * (FAR - 0.2 - near);
+      a.x = x + Math.cos(b) * d; a.z = z + Math.sin(b) * d;
+      if (Math.abs(a.x) < PLAY && Math.abs(a.z) < PLAY && this.open(a.x, a.z)) break;
+    }
+    a.x = Math.max(-PLAY, Math.min(PLAY, a.x)); a.z = Math.max(-PLAY, Math.min(PLAY, a.z));
+    a.y = this.land.at(a.x, a.z) + (a.name === 'lacewing' ? 0.1 : 0);
+    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null;
+  }
+
+  lanternBy(x, z) { let best = null, d = 1e9; for (const L of this.lanterns) { const q = (L.x - x) ** 2 + (L.z - z) ** 2; if (q < d) { d = q; best = L; } } return best; }
+
+  // --- one step each ---
+  lacewing(a, dt, J, speed) {
+    const W = this.weave, ground = this.land.at(a.x, a.z), jx = a.x - J.x, jz = a.z - J.z, near = Math.hypot(jx, jz, a.y - J.y - 0.05);
+    const scare = Math.max(near < 0.2 ? (0.2 - near) * 5 * (0.35 + speed) : 0, W.read(W.fear, a.x, a.z) > 0.35 ? 0.5 : 0);
+    a.wait -= dt;
+    const gone = Math.hypot(a.tx - a.x, a.tz - a.z);
+    if (a.wait <= 0 || (gone < 0.03 && a.wait > 1.5)) {
+      a.wait = 0.8 + this.random() * 1.2;
+      if (a.load) {                       // to a Lantern, and pour
+        a.lamp ||= this.lanternBy(a.x, a.z);
+        if (a.lamp && Math.hypot(a.lamp.x - a.x, a.lamp.z - a.z) < 0.1) { W.spot(W.nectar, a.lamp.x, a.lamp.z, 0.12, 0.34); a.load = 0; a.lamp = null; this.fed++; }
+        else if (a.lamp) { a.tx = a.lamp.x + (this.random() - 0.5) * 0.06; a.tz = a.lamp.z + (this.random() - 0.5) * 0.06; }
+      } else if (gone < 0.05 && W.read(W.nectar, a.x, a.z) > 0.15) { a.load = 1; a.wait = 1.2; this.sips++; }   // it sips a while
+      else {                              // off to the richest of a few spots it can smell
+        let best = -1;
+        for (let i = 0; i < 6; i++) { const b = this.random() * TAU, d = 0.1 + this.random() * 0.7, x = a.x + Math.cos(b) * d, z = a.z + Math.sin(b) * d, s = W.read(W.nectar, x, z) * 3 - W.read(W.fear, x, z) + this.random() * 0.25 - (Math.hypot(x - J.x, z - J.z) < 0.15 ? 0.6 : 0); if (s > best && Math.abs(x) < PLAY && Math.abs(z) < PLAY) { best = s; a.tx = x; a.tz = z; } }
+      }
+    }
+    const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz) + 1e-6, go = Math.min(1, d * 6) * 0.3;
+    const flit = this.t * 7 + a.seed * 50, k = 1 - Math.exp(-4 * dt);
+    a.vx += ((dx / d) * go + Math.sin(flit) * 0.09 + jx / (near + 0.01) * scare - a.vx) * k;
+    a.vz += ((dz / d) * go + Math.cos(flit * 0.83) * 0.09 + jz / (near + 0.01) * scare - a.vz) * k;
+    const rest = a.load && a.wait > 0.2 && !a.lamp && gone < 0.06;
+    const want = ground + (rest ? 0.045 : 0.1 + 0.05 * a.seed + Math.sin(flit * 0.31) * 0.02 + scare * 0.12);
+    a.vy += ((want - a.y) * 5 - a.vy) * k;
+    a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+    a.yaw = Math.atan2(a.vx, a.vz);
+    a.pose = rest ? 0.12 + 0.1 * Math.sin(this.t * 3 + a.seed * 9) : 0.5 + 0.5 * Math.sin(this.t * (22 + 8 * a.seed + scare * 10) + a.seed * 40);
+  }
+
+  dartling(a, dt, J) {
+    const W = this.weave;
+    if (a.air > 0) {
+      a.air -= dt; a.vy -= 1.7 * dt;
+      a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+      const g = this.land.at(a.x, a.z);
+      a.pose = Math.min(1, a.pose + dt * 12);
+      if ((a.vy < 0 && a.y <= g) || a.air <= 0) { a.y = g; a.air = 0; a.wait = 0.5 + this.random() * 1.5; W.pulse(a.x, a.z, 0.34); W.spot(W.press, a.x, a.z, 0.06, 0.6); this.leaps++; }
+      return;
+    }
+    a.pose = Math.max(0, a.pose - dt * 8);
+    a.y = this.land.at(a.x, a.z);
+    a.wait -= dt;
+    const jx = a.x - J.x, jz = a.z - J.z, d = Math.hypot(jx, jz);
+    const startled = (d < 0.17 && Math.abs(a.y - J.y) < 0.15) || W.read(W.fear, a.x, a.z) > 0.3 || W.read(W.glow, a.x, a.z) > 0.32;
+    if (a.wait > 0 || !(startled || this.random() < dt * 0.05)) return;
+    // away from what startled it, onto open ground
+    const from = d < 0.4 ? Math.atan2(jz, jx) : this.random() * TAU;
+    for (let i = 0; i < 6; i++) {
+      const b = from + (this.random() - 0.5) * (0.8 + i * 0.7), r = 0.14 + this.random() * 0.16, x = a.x + Math.cos(b) * r, z = a.z + Math.sin(b) * r;
+      if (Math.abs(x) > PLAY || Math.abs(z) > PLAY || !this.open(x, z)) continue;
+      const up = Math.max(0, this.land.at(x, z) - a.y), vy = Math.sqrt(3.4 * (up + 0.05 + this.random() * 0.05)), time = vy / 1.7 + Math.sqrt(Math.max(0, 2 * ((vy * vy) / 3.4 - (this.land.at(x, z) - a.y)) / 1.7));
+      a.vy = vy; a.vx = (x - a.x) / time; a.vz = (z - a.z) / time; a.air = time + 0.05; a.yaw = Math.atan2(a.vx, a.vz);
+      return;
+    }
+    a.wait = 0.5;
+  }
+
+  mossback(a, dt, J) {
+    const W = this.weave, d = Math.hypot(a.x - J.x, a.z - J.z);
+    if (d < 0.09 || W.read(W.fear, a.x, a.z) > 0.2) a.shut = 2.2;
+    a.shut = Math.max(0, a.shut - dt);
+    const out = a.shut > 0 ? 0 : 1;
+    a.pose += (out - a.pose) * (1 - Math.exp(-(out ? 2.5 : 14) * dt));
+    a.wait -= dt;
+    if (a.wait <= 0) {   // toward where the Weave glows, or it wanders
+      a.wait = 2 + this.random() * 3;
+      let best = -1;
+      for (let i = 0; i < 5; i++) { const b = this.random() * TAU, r = 0.12 + this.random() * 0.3, x = a.x + Math.cos(b) * r, z = a.z + Math.sin(b) * r, s = W.read(W.glow, x, z) * 2 + W.read(W.thread, x, z) * 0.4 + this.random() * 0.4; if (s > best && Math.abs(x) < PLAY && Math.abs(z) < PLAY && this.open(x, z) && this.land.slope(x, z) < 0.8) { best = s; a.tx = x; a.tz = z; } }
+    }
+    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz), v = 0.022 * a.pose * (l > 0.01 ? 1 : 0);
+    if (v > 0.001) {
+      let turn = Math.atan2(dx, dz) - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      a.yaw += turn * (1 - Math.exp(-2 * dt));
+      a.x += Math.sin(a.yaw) * v * dt; a.z += Math.cos(a.yaw) * v * dt;
+    }
+    a.y = this.land.at(a.x, a.z) + Math.abs(Math.sin(this.t * 5 + a.seed * 9)) * 0.0012 * a.pose;
+    a.roll = Math.sin(this.t * 5 + a.seed * 9) * 0.06 * a.pose;
+  }
+
+  update(dt, J, speed) {
+    this.t += dt;
+    for (const h of this.herds) {
+      const step = this[h.name], arr = h.data.array;
+      for (let i = 0; i < h.list.length; i++) {
+        const a = h.list[i];
+        if ((a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR) this.settle(a, J.x, J.z, 1.5);
+        step.call(this, a, dt, J, speed);
+        const o = i * 8;
+        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll; arr[o + 7] = a.seed;
+      }
+      h.mesh.geometry.instanceCount = h.list.length;
+      upload(h.data, h.list.length * 8);
+    }
+    this.updateGlimmers(dt, J);
+    this.updateSkein(dt, J);
+  }
+
+  // --- Glimmers ---
+  makeGlimmers(root, shared) {
+    const g = new THREE.BufferGeometry();
+    this.gAt = new THREE.BufferAttribute(new Float32Array(GLIMMERS * 4), 4).setUsage(THREE.DynamicDrawUsage);   // where, and how bright
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(GLIMMERS * 3), 3)); g.setAttribute('aAt', this.gAt);
+    const m = new THREE.ShaderMaterial({
+      name: 'jungle glimmers', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, uScale: this.scale = { value: 400 } },
+      vertexShader: `#include <common>
+        #include <logdepthbuf_pars_vertex>
+        uniform float uScale; attribute vec4 aAt; varying float vOn;
+        void main() { vOn = aAt.w; vec4 mvPosition = viewMatrix * vec4(aAt.xyz, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = 0.02 * uScale / -mvPosition.z;
+        #include <logdepthbuf_vertex>
+        }`,
+      fragmentShader: `#include <common>
+        #include <logdepthbuf_pars_fragment>
+        uniform vec3 uNectar; uniform float uEmit; varying float vOn;
+        void main() {
+        #include <logdepthbuf_fragment>
+        float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, exp(-d * d * 5.0) - 0.007);
+        gl_FragColor = vec4(mix(uNectar, vec3(1.0, 0.9, 0.6), smoothstep(0.35, 0.0, d)) * vOn * (a + smoothstep(0.24, 0.05, d) * 1.6) * uEmit, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }`,
+    });
+    const p = new THREE.Points(g, m);
+    p.name = 'glimmers'; p.frustumCulled = false; root.add(p);
+    this.glimmers = Array.from({ length: GLIMMERS }, () => ({ x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, phase: this.random() * TAU, rate: 1.7 + this.random() * 0.5, seed: this.random(), out: 0 }));
+  }
+  // home to one of the Lanterns near (x, z)
+  roost(g, x, z) {
+    let L = null;
+    for (let i = 0; i < 14; i++) { const q = this.lanterns[(this.random() * this.lanterns.length) | 0]; if (q && Math.hypot(q.x - x, q.z - z) < FAR) { L = q; break; } }
+    L ||= this.lanternBy(x, z) || { x, z, y: this.land.at(x, z) };
+    const b = this.random() * TAU, d = 0.04 + this.random() * 0.3;
+    g.hx = g.x = L.x + Math.cos(b) * d; g.hz = g.z = L.z + Math.sin(b) * d; g.hy = g.y = this.land.at(g.x, g.z) + 0.07 + this.random() * 0.2; g.out = 0;
+  }
+  // a Lantern opened: the Glimmers that live nearest stream out of it, all lit at once
+  release(L) {
+    let n = 0;
+    for (const g of this.glimmers) if (n < 14 && Math.hypot(g.hx - L.x, g.hz - L.z) < 0.6) { g.x = L.x + (g.seed - 0.5) * 0.06; g.z = L.z + (this.random() - 0.5) * 0.06; g.y = L.y + 0.13; g.phase = 0; g.out = 4 + g.seed * 2; n++; }
+  }
+  updateGlimmers(dt, J) {
+    const arr = this.gAt.array, G = this.glimmers;
+    for (let i = 0; i < G.length; i++) {
+      const g = G[i];
+      if ((g.hx - J.x) ** 2 + (g.hz - J.z) ** 2 > FAR * FAR) this.roost(g, J.x, J.z);
+      // it hurries or holds its blink to match two others close by: soon a whole bank blinks together
+      let pull = 0;
+      for (let n = 1; n <= 2; n++) { const o = G[(i + n * 7 + (this.t * 10 | 0)) % G.length]; if ((o.x - g.x) ** 2 + (o.z - g.z) ** 2 < 0.35) pull += Math.sin(o.phase - g.phase); }
+      g.phase = (g.phase + (g.rate + pull * 1.4) * dt) % TAU;
+      g.out = Math.max(0, g.out - dt);
+      const w = this.t * (0.5 + g.seed) + g.seed * 90, wide = g.out > 0 ? 0.16 : 0.05;
+      let tx = g.hx + Math.sin(w) * wide, ty = g.hy + Math.sin(w * 1.7) * wide * 0.5 + (g.out > 0 ? 0.08 : 0), tz = g.hz + Math.cos(w * 0.9) * wide;
+      const dx = g.x - J.x, dy = g.y - J.y - 0.04, dz = g.z - J.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-4;
+      if (d < 0.2) { const k = (0.2 - d) / d; tx += dx * k; ty += dy * k; tz += dz * k; }
+      const k = 1 - Math.exp(-(g.out > 0 ? 1.6 : 2.6) * dt);
+      g.x += (tx - g.x) * k; g.y += (ty - g.y) * k; g.z += (tz - g.z) * k;
+      const blink = Math.max(0, Math.cos(g.phase)), o = i * 4;
+      arr[o] = g.x; arr[o + 1] = g.y; arr[o + 2] = g.z; arr[o + 3] = 0.1 + 0.9 * blink * blink * blink + (g.out > 0 ? 0.35 : 0);
+    }
+    this.gAt.needsUpdate = true;
+  }
+
+  // --- the Skein ---
+  makeSkein(root, shared) {
+    this.spine = Array.from({ length: RIBBON }, () => new THREE.Vector3());
+    const n = RIBBON * 3, g = new THREE.InstancedBufferGeometry(), f = (k) => new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage);
+    this.sAt = f(3); this.sN = f(3);
+    const uv = f(2), mat = f(3), ix = [];
+    for (let i = 0; i < RIBBON; i++) for (let j = 0; j < 3; j++) {
+      const k = i * 3 + j; uv.setXY(k, j - 1, i / RIBBON); mat.setXYZ(k, 0.6, 1, 0.14);
+      if (i < RIBBON - 1 && j < 2) ix.push(k, k + 1, k + 3, k + 1, k + 4, k + 3);
+    }
+    g.setAttribute('position', this.sAt); g.setAttribute('aOpen', this.sAt); g.setAttribute('normal', this.sN); g.setAttribute('aUv', uv); g.setAttribute('aMat', mat); g.setIndex(ix);
+    g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 1]), 4)); g.setAttribute('aTurn', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 0.5]), 4));
+    g.instanceCount = 1;
+    const m = new THREE.Mesh(g, livingMaterial(shared, { tint: ['#5f8f94', '#86739a'], glow: '#a8e4e0', veins: [1, 1.1], tall: 0.02, posed: true, bend: 0, sheen: 0.9 }));
+    m.name = 'skein'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true;
+    root.add(m);
+    this.skein = { goal: 0, yaw: 0, call: null, dust: 0 };
+  }
+  // a great pulse: the Skein comes to see
+  call(x, z) { this.skein.call = { x, z, t: 9 }; }
+  updateSkein(dt, J) {
+    const S = this.skein, head = this.spine[0], H = this.hearts[S.goal];
+    if (!H) return;
+    if (S.call && (S.call.t -= dt) <= 0) S.call = null;
+    const to = S.call || H;
+    if (!S.call && Math.hypot(H.x - head.x, H.z - head.z) < 0.3) S.goal = (S.goal + 1) % this.hearts.length;
+    let want = Math.atan2(to.x - head.x, to.z - head.z) + 0.6 * Math.sin(this.t * 0.9);
+    const jx = head.x - J.x, jz = head.z - J.z, d = Math.hypot(jx, jz);
+    if (d < 0.42) want = Math.atan2(jx, jz) + 1.1;   // round the jelly, never over it
+    let turn = want - S.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    S.yaw += Math.max(-1.5, Math.min(1.5, turn)) * dt;
+    const v = S.call ? 0.34 : 0.2;
+    head.x += Math.sin(S.yaw) * v * dt; head.z += Math.cos(S.yaw) * v * dt;
+    head.y += (this.land.at(head.x, head.z) + 0.24 + 0.05 * Math.sin(this.t * 1.3) - head.y) * (1 - Math.exp(-2 * dt));
+    if ((S.dust -= dt) <= 0) { S.dust = 0.5; this.weave.spot(this.weave.nectar, head.x, head.z, 0.14, 0.22); }
+    const at = this.sAt, N = this.sN;
+    for (let i = 0; i < RIBBON; i++) {
+      const p = this.spine[i], q = this.spine[Math.max(0, i - 1)];
+      if (i) { const dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = 0.021 / l; p.set(q.x + dx * k, q.y + dy * k, q.z + dz * k); }
+      const o = this.spine[Math.min(RIBBON - 1, i + 1)], fx = q.x - o.x, fz = q.z - o.z, l = Math.hypot(fx, fz) || 1, u = i / (RIBBON - 1);
+      const w = 0.017 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * u)), 0.7), roll = 0.7 * Math.sin(this.t * 2.4 - i * 0.42), sx = fz / l, sz = -fx / l, lift = 0.012 * Math.sin(this.t * 3.1 - i * 0.5);
+      for (let j = 0; j < 3; j++) { const s = j - 1; at.setXYZ(i * 3 + j, p.x + sx * s * w * Math.cos(roll), p.y + lift + s * w * Math.sin(roll) + (s ? 0.003 : 0), p.z + sz * s * w * Math.cos(roll)); N.setXYZ(i * 3 + j, -sx * Math.sin(roll) + sx * s * 0.4, Math.cos(roll), -sz * Math.sin(roll) + sz * s * 0.4); }
+    }
+    at.needsUpdate = N.needsUpdate = true;
+  }
+}

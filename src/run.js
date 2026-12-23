@@ -454,7 +454,7 @@ export class Run {
     this.startPicked = false;         // the run's opening tip is shown on its first frame
     this.hint = null; this.hintT = 0; this.hintAfter = null;
     this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
-    this.dev = false;                 // a dev mode's run (1 on 1, fight the boss): never a first run, never counts as played
+    this.dev = !!this.stage.test;     // a dev mode's run (1 on 1, fight the boss) or a test world's (jungle.js): never a first run, never counts as played
     this.easy = this.carry ? !!this.carry.easy : easyChosen();   // Easy mode (easy.js): fixed for the whole run
     this.easyPearls = 0;
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
@@ -821,7 +821,7 @@ export class Run {
     if (!this.startPicked && this.phase === 'explore') {
       this.startPicked = true;
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
-      if (!this.carry && !this.dev && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
+      if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
       if (hint && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
@@ -898,7 +898,7 @@ export class Run {
       this.scheduleTreasures();
       this.updateRoomTreasures(dt);
       // time's up: the boss comes, or in a two-scene act the stage door opens (and you go through it)
-      if (this.t >= this.duration && this.phase === 'explore') { if (this.stage.stageDoor) this.openStageDoor(); else this.startBossIntro(); }
+      if (this.t >= this.duration && this.phase === 'explore' && !this.stage.openEnd) { if (this.stage.stageDoor) this.openStageDoor(); else this.startBossIntro(); }
       if (this.doorOpen && !this.pendingLevels && this.atStageDoor(P.position)) this.throughStageDoor();
     }
     this.nightT -= dt;
@@ -2982,7 +2982,7 @@ export class Run {
       if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
       const buttons = [];
       // a run always starts over from act 1; after a death, starting again is the big button (Enter still submits)
-      const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.stage.id > 1) goToAct(1); else if (!this.pickType?.()) { this.start(); this.resume(); } } };
+      const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.stage.id > 1 || this.stage.test) goToAct(1); else if (!this.pickType?.()) { this.start(); this.resume(); } } };
       if (dead) buttons.push(tryAgain);
       if (offerEasy) buttons.push({ label: 'Try Easy mode', onClick: () => { chooseEasy(true); tryAgain.onClick(); } });
       if (canPost) {
@@ -3461,9 +3461,9 @@ export class Run {
     // big: how long until the boss; small: the night's clock and who's coming
     const clock = `${hh === 0 ? 12 : hh}:${String(mm).padStart(2, '0')} AM`;
     const exploring = this.phase === 'explore';
-    const until = `${this.stage.stageDoor ? 'Stage door' : 'Boss'} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    h.setClock(exploring ? (this.doorOpen ? 'Stage door open' : until) : clock, exploring && left <= 20 && !this.doorOpen);
-    h.setStage(this.duel?.roam ? 'Dev: free roam · pause to pick another act' : this.duel ? `Dev: 1 on 1 with ${this.duel.name} · pause to pick another` : exploring ? `${clock} · ${this.stage.boss.name}` : '');
+    const until = this.stage.openEnd ? clock : `${this.stage.stageDoor ? 'Stage door' : 'Boss'} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    h.setClock(exploring ? (this.doorOpen ? 'Stage door open' : until) : clock, exploring && left <= 20 && !this.doorOpen && !this.stage.openEnd);
+    h.setStage(this.duel?.roam ? 'Dev: free roam · pause to pick another act' : this.duel ? `Dev: 1 on 1 with ${this.duel.name} · pause to pick another` : exploring ? (this.stage.openEnd ? this.stage.name : `${clock} · ${this.stage.boss.name}`) : '');
   }
 
   // What the minimap marks (hud.js update): no ordinary bugs, only what's worth going to (a bug a Treasure or jelly needs killed counts). Called every frame, so
