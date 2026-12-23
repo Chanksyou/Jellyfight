@@ -216,9 +216,11 @@ export class Player {
     this.wallHit = env.onWall && push > 0.3 && !this.climbing && !this.flight ? env.onWall : null;
     let mx = (this.velocity.x + px) * dt, mz = (this.velocity.z + pz) * dt;
     if (this.hills) { const m = this.footing(mx, mz, dt); mx = m.x; mz = m.z; }
-    this.moveHorizontal(mx, mz, this.grounded && !this.climbing ? env.onWalk : null);
+    if (!this.hills || !this.workFree(mx, mz)) {
+      this.moveHorizontal(mx, mz, this.grounded && !this.climbing ? env.onWalk : null);
+      this.depenetrate();
+    }
     this.wallHit = null;
-    this.depenetrate();
     const wasGrounded = this.grounded;
     const vyBefore = this.velocity.y, yBefore = this.position.y;
     this.moveVertical(dt, this.climbing);
@@ -260,10 +262,10 @@ export class Player {
   // such a face it slips to the bottom and can't jump off it. Takes and gives this frame's move
   footing(mx, mz, dt) {
     const at = this.hills, P = this.position, d = 0.03, max = this.cfg.maxSlope, out = this._foot ||= { x: 0, z: 0 };
-    const steepAt = (x, z) => { out.gx = (at(x + d, z) - at(x - d, z)) / (2 * d); out.gz = (at(x, z + d) - at(x, z - d)) / (2 * d); return Math.hypot(out.gx, out.gz); };
-    // (it stands on the highest ground under its rim, so on a steep face its middle hangs well clear)
-    const under = steepAt(P.x, P.z);
-    const near = P.y - at(P.x, P.z) < 0.03 + this.cfg.radius * under, len = Math.hypot(mx, mz);
+    const steepAt = (x, z, w = d) => { out.gx = (at(x + w, z) - at(x - w, z)) / (2 * w); out.gz = (at(x, z + w) - at(x, z - w)) / (2 * w); return Math.hypot(out.gx, out.gz); };
+    // (it stands on the highest ground under its rim, so on a steep face its middle hangs well clear; a root down a face is no ledge
+    // either, but the top of a stone is)
+    const off = P.y - at(P.x, P.z), len = Math.hypot(mx, mz), near = off < 0.03 + this.cfg.radius * steepAt(P.x, P.z) || (this.grounded && (off < 0.13 || this.groundMesh?.name === 'jungle ground'));
     this.slipping = false;
     if (near && len > 1e-7) {
       // its leading edge, and halfway there: whichever is too steep turns the move along the slope
@@ -272,13 +274,29 @@ export class Player {
         if (s > max && up > 0) { mx -= out.gx / s * up; mz -= out.gz / s * up; if (Math.hypot(mx, mz) < 1e-7) break; }
       }
     }
-    const s = near && this.velocity.y <= 0 ? steepAt(P.x, P.z) : 0;
-    // (held up on it by a stone or a stem for a moment: that is footing after all, so it is never stuck there)
-    this.heldUp = s > max && P.y > (this.slipY ?? 0) - 0.05 * dt ? (this.heldUp ?? 0) + dt : 0;
+    const steep = near && this.velocity.y <= 0 && steepAt(P.x, P.z) > max;
+    // (caught in a crease or on a stone for a moment, it goes the way the wider ground falls; still caught after a second, it may jump)
+    this.heldUp = steep && P.y > (this.slipY ?? 0) - 0.05 * dt ? (this.heldUp ?? 0) + dt : 0;
     this.slipY = P.y;
-    if (s > max) { this.slipping = this.heldUp < 0.3; const v = this.cfg.slipSpeed * dt; mx -= out.gx / s * v; mz -= out.gz / s * v; }
+    if (steep) {
+      this.slipping = this.heldUp < 1;
+      const s = steepAt(P.x, P.z, this.heldUp > 0.1 ? 0.12 : d) || 1, v = this.cfg.slipSpeed * dt;
+      mx -= out.gx / s * v; mz -= out.gz / s * v;
+    }
     out.x = mx; out.z = mz;
     return out;
+  }
+
+  // Wedged in a crease of a cliff, its rim on both sides: with nothing but the ground itself in the way, it is eased out
+  // over the ground instead of round it. True if it was moved
+  workFree(mx, mz) {
+    const P = this.position, at = this.hills, len = Math.hypot(mx, mz);
+    if (!(this.heldUp > 0.1) || len < 1e-7) return false;
+    this._d.set(mx / len, 0, mz / len);
+    for (const h of this.probeHeights) { const hit = this.world.cast(this._o.set(P.x, P.y + h, P.z), this._d, this.cfg.radius + len); if (hit && hit.mesh !== this.groundMesh) return false; }
+    P.x += mx; P.z += mz;
+    for (const [x, z] of this.groundOffsets) P.y = Math.max(P.y, at(P.x + x, P.z + z));
+    return true;
   }
 
   moveHorizontal(dx, dz, onWalk = null) {

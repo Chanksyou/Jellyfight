@@ -87,6 +87,26 @@ story('jungle/steep-ground-stops-the-jelly', {
   },
 });
 
+story('jungle/nothing-sticks-to-a-cliff', {
+  about: 'Dropped on sixty steep faces, let go or pushing uphill, the jelly slides down to ground it can stand on every time, within three seconds.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { player } = G(), J = jungle(), { at, slope } = J.land, max = player.cfg.maxSlope, all = [], held = [];
+    for (let x = -3.3; x <= 3.3; x += 0.07) for (let z = -3.3; z <= 3.3; z += 0.07) if (slope(x, z) > max * 1.2 && !J.taken(x, z, 0.08)) all.push([x, z]);
+    let slowest = 0;
+    for (let i = 0; i < 60; i++) {
+      const [x, z] = all[Math.floor(i * all.length / 60)];
+      tp(x, at(x, z) + 0.03, z, Math.atan2(at(x - 0.03, z) - at(x + 0.03, z), at(x, z - 0.03) - at(x, z + 0.03)));
+      let n = 0;
+      for (; n < 180; n++) { sim(1 / 60, i % 2 ? ['KeyW'] : []); if (player.grounded && slope(player.position.x, player.position.z) <= max) break; }
+      slowest = Math.max(slowest, n);
+      if (n === 180) held.push([+x.toFixed(2), +z.toFixed(2)]);
+    }
+    return ok(all.length > 300 && !held.length, { steep: all.length, held, slowest });
+  },
+});
+
 story('jungle/nothing-flickers-in-the-leaves', {
   about: 'With no bugs about, the jelly at rest and the Glimmers and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
@@ -94,7 +114,7 @@ story('jungle/nothing-flickers-in-the-leaves', {
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
     const lights = ['glimmers', 'jungle air'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
-    for (let i = 0; i < 8; i++) {
+    try { for (let i = 0; i < 8; i++) {
       step(17); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let n = 0;
       for (let y = 0; y < h - 4; y += 4) for (let x = 0; x < w - 4; x += 4) {
@@ -104,8 +124,7 @@ story('jungle/nothing-flickers-in-the-leaves', {
         if (sum / 48 > 185) n++;
       }
       flashes.push(n);
-    }
-    for (const l of lights) l.visible = true;
+    } } finally { for (const l of lights) l.visible = true; }
     return ok(flashes.every((n) => n < 3), { flashes, w, h });
   },
 });
