@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { readExperiments } from '../experiments.js';
-import { cliffs, cut, lost, makeLand } from '../jungle-land.js';
+import { FOOTING, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { PLANTS } from '../jungle-plants.js';
 import { PRINTS, along } from '../jungle-trails.js';
@@ -24,13 +24,13 @@ story('acts/the-jungle-is-off-unless-asked', {
 });
 
 story('jungle/every-hill-can-be-walked', {
-  about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad and gentle enough for a crowd of bugs.',
+  about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad enough for a crowd of bugs and gentler than the steepest the jelly can climb.',
   jungle: true,
   setup() { fresh(); },
   play() {
     const maps = Array.from({ length: 12 }, (_, i) => { const L = makeLand(100 + i); return { shut: lost(L.H).length + cut(L.H).length, tall: +(L.high - L.low).toFixed(2) }; });
     const J = jungle(), shut = lost(J.land.H, J.solid).length + cut(J.land.H, J.solid).length;
-    return ok(shut === 0 && maps.every((m) => m.shut === 0 && m.tall > 0.6) && new Set(maps.map((m) => m.tall)).size > 6, { shut, maps });
+    return ok(shut === 0 && FOOTING < G().player.cfg.maxSlope && maps.every((m) => m.shut === 0 && m.tall > 0.6) && new Set(maps.map((m) => m.tall)).size > 6, { shut, maps });
   },
 });
 

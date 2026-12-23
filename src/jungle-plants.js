@@ -175,10 +175,10 @@ export const PLANTS = {
       }, (u) => [u * 0.8, 1, Math.max(0, u - 0.6) * 0.5]);
     }),
   },
-  // Beads on wires: they answer first and brightest, in the wet
+  // Beads on wires, in the wet: dull as moss at rest, or they read as stray lights, and first to answer a pulse
   beadreed: {
     many: 800, size: [0.5, 1], tall: 0.09, far: 2.6, shade: 0.02, gap: 0.03, clump: 0.3,
-    tint: ['#4b7470', '#587a63'], pale: '#a9d8cc', glow: '#8fe6d2', open: [0, 1, 0, 0], veins: [0.2, 0],
+    tint: ['#4b7470', '#587a63'], pale: '#56796c', glow: '#8fe6d2', open: [0, 1, 0, 0], veins: [0.2, 0],
     where: (S) => 0.1 + 0.9 * smooth(0.5, 0.05, S.pool) + 0.4 * S.wet,
     shape: (S, r) => ring(S, 6, r, (yaw) => {
       const h = 0.05 + r() * 0.05, out = 0.012 + r() * 0.03, tip = turn(yaw, out, h, 0);

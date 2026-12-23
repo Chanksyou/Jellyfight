@@ -12,8 +12,9 @@ export const HALF = N * CELL / 2;   // the land runs -HALF..HALF in x and z
 export const PLAY = 3.6;            // invisible walls stand this far from the middle; past them the land climbs into a rim
 const SHELF = 0.15;                 // a bank's height: the jelly jumps 20 cm
 const CLIFF = 0.42;                 // a cliff's: twice what the jelly jumps, so it has to find the way round
-const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 45 degrees)
+const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 39 degrees: config.js maxSlope)
 const BROAD = 0.033;                // the most a square of open ground differs from the four beside it: a slope a bug can walk (bug-nav.js CLIMB_HILL)
+export const FOOTING = 0.7;                // and the steepest it may lie in any direction: under what the jelly can climb (config.js maxSlope)
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // numbers 0..1 from a seed (mulberry32): the same seed grows the same jungle
@@ -95,7 +96,7 @@ export function lost(H, solid = null) {
 // to the middle. Pockets under a dozen squares don't count. `joins` (if given) gets the steep squares on the gentlest way to each from the middle's ground
 export function cut(H, solid = null, joins = null) {
   const open = new Uint8Array(N * N), seen = new Uint8Array(N * N), bad = [], SIDE = [1, -1, N, -N], start = (N / 2) * N + N / 2;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; open[k] = +(inPlay(i, j) && !solid?.[k] && SIDE.every((d) => solid?.[k + d] || Math.abs(H[k + d] - H[k]) <= BROAD || !inPlay((k + d) % N, ((k + d) / N) | 0))); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; open[k] = +(inPlay(i, j) && !solid?.[k] && Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) <= FOOTING * 2 * CELL && SIDE.every((d) => solid?.[k + d] || Math.abs(H[k + d] - H[k]) <= BROAD || !inPlay((k + d) % N, ((k + d) / N) | 0))); }
   const fill = (k) => { const all = [k]; seen[k] = 1; for (let q = 0; q < all.length; q++) for (const d of SIDE) { const t = all[q] + d; if (open[t] && !seen[t]) { seen[t] = 1; all.push(t); } } return all; };
   const main = fill(start);
   for (let k = 0; k < N * N; k++) if (open[k] && !seen[k]) { const all = fill(k); if (all.length > 12) bad.push(all); }
