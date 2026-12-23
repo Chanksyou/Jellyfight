@@ -54,3 +54,8 @@ The world pack includes movement, menu and small enemy recordings. Each threats 
 For the native24 flag, only use masters band-limited at 12 kHz. The 24 kHz decoder keeps the buffer at source rate, with playbackRate 1. The audio memory guard counts decoded frames, preserving the 11.52 MB Float32 ceiling. The download ceilings are unchanged. Test a full act with lightning before release.
 
 Warnings duck combat and XP more than music. Movement and room details yield to other sounds at the voice cap. An offscreen missile lock pans only the first cue. The rest of the countdown follows the attack.
+
+## Experiments behind URL flags
+
+`?bubblesynth=1` plays the jelly's pop synthesized from its bubble's radius instead of its recorded take (a bug's pop is untouched); `?room=1` sends the jelly's hits and kills, recorded or synthesized, to one shared short room reverb, 18 dB under them.
+Both are `soundX` in `src/sfx.js`, off by default; a story switches one on for its own copy of `sfx.js`. See the row in [Where each kind of change lives](where-things-live.md).
