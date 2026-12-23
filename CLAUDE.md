@@ -159,10 +159,10 @@ stages `src/stage1.js` to `src/stage4.js`.
 8. **Systems talk through the event bus** (`src/events.js`): `damage_taken`, `status_applied`,
    `knockback`, `enemy_killed`… Don't write another system's data directly.
 9. **Ship through a reviewed pull request:** for game changes, add a note
-   `changes/<branch>.md` with the changelog entry, without a version number
+   `changes/<branch>.md` with a `Short:` line (one sentence for players) and the changelog entry, without a version number
    (`changes/README.md`). Never edit `BUILD` in `src/main.js` or the changelog's `vN …` lines:
    after the merge, the "Number the build" workflow gives each note the next BUILD,
-   moves it into `CHANGELOG.md` and commits that to main, so parallel pull requests never
+   moves it into `CHANGELOG.md` and `src/versions.js` and commits that to main, so parallel pull requests never
    collide on a number. Documentation-only changes need no note. `README.md` keeps one sentence per line
    (renders the same; edits to different sentences then never conflict): `node tools/one-sentence.mjs`
    rewraps it, and `node tests/check.mjs` fails until it's wrapped. Run the stories (rule 2), commit to a feature branch, push the branch,
