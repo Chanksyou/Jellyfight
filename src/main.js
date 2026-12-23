@@ -129,7 +129,7 @@ ui.innerHTML = `
   #g-over:not(:is(.menu-home, .menu-launching, .cont)) .title-only { display: none; }
   /* the version, in the corner of the title (and the act's loading screen) */
   #g-over .ver-box { position: absolute; z-index: 1;   /* over the title's jelly and its greeting */ right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
-  #g-over .ver { display: block; margin: -14px -12px -10px; padding: 14px 12px 10px; border: 0; background: none; cursor: pointer;   /* a finger-sized target round the same small text */
+  #g-over .ver { display: block; margin: -19px -12px -10px; padding: 19px 12px 10px; border: 0; background: none; cursor: pointer;   /* a finger-sized target round the same small text */
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
   /* the last 5 versions: while the mouse is on the version, or after a tap (.open) */
   #g-over .ver-log { visibility: hidden; opacity: 0; transition: opacity var(--ui-fast), visibility var(--ui-fast); position: absolute; right: 0; bottom: 100%; box-sizing: border-box; width: min(340px, 100vw - 24px); margin: 0 0 var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4);

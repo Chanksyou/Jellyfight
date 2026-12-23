@@ -51,7 +51,7 @@ const versionList = {
       ver.click();
       const opens = shown(), r = list.getBoundingClientRect(), target = ver.getBoundingClientRect();
       const onTop = [.1, .5, .9].every((y) => list.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)));   // not under the title's jelly
-      const fits = r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 && target.height >= 36;
+      const fits = r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 && target.height >= 44;
       const numbers = [...list.querySelectorAll('dt')].map((d) => d.textContent), says = [...list.querySelectorAll('dd')].every((d) => d.textContent.length > 5);
       const five = numbers.length === 5 && 'v' + numbers[0] === window.JF_BUILD && ver.textContent === 'Version ' + numbers[0] && says;
       ver.click(); const again = !shown();
