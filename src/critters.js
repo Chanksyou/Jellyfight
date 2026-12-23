@@ -14,10 +14,10 @@ import { standOut as standOutAny } from './enemies.js';
 const standOut = (target, o = {}) => {
   const mark = (m) => { if (m?.isMaterial && !o.eye && !m.transparent && !m.userData.perInstance) m.userData.tint = true; };
   if (target.isMaterial) mark(target); else target.traverse((x) => { if (x.isMesh) [].concat(x.material).forEach(mark); });
-  return standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
+  return standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, corrupt: corruption.on, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
 };
 import { LOOK } from './look.js';
-import { hostile } from './vfx.js';
+import { corruption, hostile } from './vfx.js';
 import { coil, eyes, restEyes, heavy, heavyKick, knobs, lockBeat, mixPose, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
 import { spring } from './swim.js';
 import { prismFacets } from './prism-balls.js';

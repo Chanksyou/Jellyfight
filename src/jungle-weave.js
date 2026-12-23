@@ -3,7 +3,7 @@
 // Each square of the map (SIZE x SIZE over the land) holds four things, 0..1:
 //   glow    a pulse passing: it runs fast and far along the threads (roots), and dies within a hand's width off them
 //   nectar  pollen come to rest: Puffcaps throw it, Lacewings carry it, Lanterns drink it
-//   fear    a bug is close: leaves fold low, light goes out, small animals hide
+//   fear    a bug is close, or was a moment ago: its corruption blackens the leaves and reddens the threads, and small animals hide
 //   press   the jelly was here: leaves lie flat and come back up
 // Everything in the jungle writes to it and reads it: the plants in their vertex shader (as a texture), the animals
 // in jungle-animals.js. So nothing has to know about anything else for one thing to set off the next.
@@ -111,7 +111,7 @@ export class Weave {
     if ((this.odd = !this.odd)) return;
     dt = this.since; this.since = 0;
     const { glow, lit, nectar, fear, press, data } = this, n = SIZE * SIZE;
-    const rise = 1 - Math.exp(-UP * dt), dim = Math.exp(-1.15 * dt), drink = Math.exp(-0.07 * dt), calm = Math.exp(-1.8 * dt), lift = Math.exp(-0.75 * dt);
+    const rise = 1 - Math.exp(-UP * dt), dim = Math.exp(-1.15 * dt), drink = Math.exp(-0.07 * dt), calm = Math.exp(-0.8 * dt), lift = Math.exp(-0.75 * dt);
     for (let k = 0, o = 0; k < n; k++, o += 4) {
       lit[k] *= dim; glow[k] += (lit[k] - glow[k]) * rise;
       nectar[k] *= drink; fear[k] *= calm; press[k] *= lift;

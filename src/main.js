@@ -1279,7 +1279,7 @@ const GAME = {
     floorLight?.update();
     powered?.update(dt, { pixelRatio: gfx.drawnRatio });
     systems.shadow.update(dt);
-    JUNGLE?.update(run.paused || menuOpen() ? 0 : dt, { player, bugs: enemies.list, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', renderer });
+    JUNGLE?.update(run.paused || menuOpen() ? 0 : dt, { player, bugs: enemies.list, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', renderer, glow: fx.glow });
     air?.update(dt, renderer, camera, IS_TOUCH && gfx.quality === 'medium' && (enemies.alive >= 10 || enemies.glowPools?.pools.length >= 6));
     systems.hud.update(dt);
     systems.debug.update(dt);
