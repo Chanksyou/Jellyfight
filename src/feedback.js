@@ -64,7 +64,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight,
     fx.ice.bloom(pos.clone().setY(floor), Math.max(0.03, r * 2.4), 2);
     fx.puff(pos, 0xe8f8ff, r * 2, 0.5);
     if (remains) fx.deaths.ejectParts(remains, { mode: 'ice', mat: fx.deaths.frostMat, dir, count: big ? 3 : 2, splatColor: LOOK.color('ice-frost', '#9fe4ff') });
-    sfx.iceShatter(big);
+    sfx.iceShatter(big, true);
   } else if (melt) {
     // finished by acid or poison: its body turns to glowing goo and slumps into the floor while
     // one hero prop (shell/pushpin/eyes) bobs on top of the puddle before sinking last

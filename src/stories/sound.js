@@ -1,8 +1,9 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
-import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio } from '../sfx.js';
+import { sfx, attackSfx, unlock as unlockAudio, loadPack, wantPacks, freeVoices, sample, cueLog, audio } from '../sfx.js';
+import { bus } from '../events.js';
 import * as THREE from 'three';
-import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp } from './kit.js';
+import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, step } from './kit.js';
 import { soundOf } from '../surfaces.js';
 import { STAGES } from '../stages.js';
 
@@ -34,10 +35,10 @@ story('sound/nothing-downloads-before-sound-is-on', {
     await wait(100);
     const whileMuted = got.length;
     S.setMuted(false);
-    const loaded = await S.loadPack('lightning');
+    const loaded = await S.loadPack('jelly-lightning');
     const after = [...got];
     await S.audio()?.ctx.close();
-    return ok(beforeTap === 0 && whileMuted === 0 && loaded && after.includes('packs.json') && after.includes('lightning.mp3'), { beforeTap, whileMuted, loaded, after });
+    return ok(beforeTap === 0 && whileMuted === 0 && loaded && after.includes('packs.json') && after.includes('jelly-lightning.mp3'), { beforeTap, whileMuted, loaded, after });
   },
 });
 
@@ -46,9 +47,9 @@ story('sound/a-missing-pack-plays-the-synthesized-sound', {
   setup() { setupFight(); },
   async play() {
     const S = await freshSfx();
-    watchFetch((u) => u.endsWith('/lightning.mp3'));
+    watchFetch((u) => u.endsWith('/jelly-lightning.mp3'));
     S.unlock();
-    const loaded = await S.loadPack('lightning'), { ctx } = S.audio();
+    const loaded = await S.loadPack('jelly-lightning'), { ctx } = S.audio();
     let synth = 0;
     const osc = ctx.createOscillator.bind(ctx);
     stub(ctx, 'createOscillator', () => { synth++; return osc(); });
@@ -145,7 +146,7 @@ story('sound/cue-log-says-which-cue-played-on-which-frame', {
   setup() { setupFight({ bubbles: false, lash: false }); roachAt(0, -0.18); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('lightning');
+    const loaded = await loadPack('jelly-lightning');
     await wait(400);   // past the repeat gaps of earlier stories' sounds
     const { run, player } = G(), B = run.bubbles;
     withElement('lightning');
@@ -165,7 +166,7 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
   setup() { setupFight(); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('lightning'), { ctx } = audio(), packs = await packList();
+    const loaded = await loadPack('jelly-lightning'), { ctx } = audio(), packs = await packList();
     await wait(2000);   // every recorded voice from earlier stories has rung out
     const started = [], make = ctx.createBufferSource.bind(ctx);
     stub(ctx, 'createBufferSource', () => {
@@ -175,7 +176,7 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
     });
     const peakAt = ctx.currentTime + 0.5;
     sample('lightning-chain', { peakAt });
-    const first = started[0], take = packs.lightning.roles['lightning-chain'].takes.find((t) => Math.abs(t.start - first?.from) < 0.06);
+    const first = started[0], take = packs['jelly-lightning'].roles['lightning-chain'].takes.find((t) => Math.abs(t.start - first?.from) < 0.06);
     const lands = first && take ? +(first.when + take.peak / first.rate - peakAt).toFixed(4) : null;
     for (let i = 0; i < 10; i++) sample('lightning-chain');
     const ordinary = started.length;
@@ -261,7 +262,7 @@ story('sound/everyday-sounds-leave-voices-for-the-rarer-ones', {
   setup() { setupFight(); },
   async play() {
     unlockAudio();
-    const loaded = (await loadPack('core')) && (await loadPack('lightning')), { ctx } = audio();
+    const loaded = (await loadPack('core')) && (await loadPack('jelly-lightning')), { ctx } = audio();
     await wait(2000);   // every recorded voice from earlier stories has rung out
     const started = [], make = ctx.createBufferSource.bind(ctx);
     stub(ctx, 'createBufferSource', () => {
@@ -715,10 +716,11 @@ story('sound/each-jelly-plays-its-attack-recordings', {
     try {
       let previous;
       for (const id of ['normal', 'ice', 'wind', 'fire', 'tentacle', 'summoner', 'plunder', 'glitter', 'prism', 'poison', 'lightning']) {
-        const pack = packs[id === 'lightning' ? id : 'jelly-' + id];
+        const pack = packs['jelly-' + id];
         if (!await S.wantPacks('jelly ' + id)) missing.push(id);
         if (previous && S.sample(previous)) missing.push('stale ' + previous);
         for (const [role, { cue }] of Object.entries(pack.roles)) {
+          await wait(40);   // past the repeat gap of the same cue in the pack before (four types' kills are all kill())
           S.freeVoices();
           const log = S.cueLog(() => 0);
           S.sfx[cue[0]](...cue.slice(1));
@@ -732,6 +734,72 @@ story('sound/each-jelly-plays-its-attack-recordings', {
       S.freeVoices();
       await S.audio()?.ctx.close();
     }
+  },
+});
+
+story('sound/each-jelly-type-kill-plays-its-own-role', {
+  about: 'A bug killed by each jelly type, the way its attacks kill it (a bubble, a Summoner or Plunder shot, a Tentacle, a Burn running out its life, a chilled bug shattering, a poison melt, a zap, a gust, glitter, a Light Beam), plays that type\'s own <type>-kill take from its pack, and no other type\'s.',
+  setup() { setupFight({ bubbles: false, lash: false }); step(2); },
+  async play() {
+    unlockAudio();
+    const { run } = G(), B = run.bubbles, got = {};
+    const hit = (e, extra) => bus.emit('damage_taken', { targetId: e.id, amount: e.hp, ...extra });
+    const KILLS = {
+      normal: (e) => hit(e, { source: 'bubble' }),
+      summoner: (e) => hit(e, { source: 'bubble', feedback: { element: 'signal' } }),
+      plunder: (e) => hit(e, { source: 'bubble', feedback: { element: 'plunder' } }),
+      tentacle: (e) => hit(e, { source: 'tentacle' }),
+      fire: (e) => { B.ignite(e, 1); hit(e, { source: 'fire', feedback: { element: 'fire' } }); B.effects(1 / 60, run.S); },
+      ice: (e) => { bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: 2 }); hit(e, { source: 'bubble', feedback: { element: 'ice' } }); },
+      poison: (e) => hit(e, { source: 'poison', feedback: { element: 'poison' } }),
+      lightning: (e) => hit(e, { source: 'lightning', feedback: { element: 'lightning' } }),
+      wind: (e) => hit(e, { source: 'bubble', feedback: { element: 'wind' } }),
+      glitter: (e) => hit(e, { source: 'bubble', feedback: { element: 'glitter' } }),
+      prism: (e) => hit(e, { source: 'bubble', feedback: { element: 'prism' } }),
+    };
+    try {
+      for (const [type, kill] of Object.entries(KILLS)) {
+        const loaded = await wantPacks('jelly ' + type);
+        await wait(200);   // past every kill sound's repeat gap
+        freeVoices();
+        const e = roachAt(0, -0.2, { still: true, hp: 1 }); step(1);
+        const log = cueLog(() => 0);
+        kill(e);
+        await Promise.resolve(); await Promise.resolve();   // ordinary kills are folded into one cue in a microtask (queueKill)
+        cueLog(null);
+        got[type] = loaded ? log.filter((c) => c.recorded && /-kill$/.test(c.cue)).map((c) => c.cue).join() : 'not loaded';
+      }
+    } finally { cueLog(null); await wantPacks(); }
+    const wrong = Object.keys(KILLS).filter((t) => got[t] !== t + '-kill');
+    return ok(!wrong.length, { wrong, got });
+  },
+});
+
+story('sound/the-jelly-lightning-never-plays-an-encore-take', {
+  about: 'With both lightning packs in (a Lightning Jelly in act 4), a lightning shot chaining through three bugs, its heavy chain strike and a lightning kill play only the jelly\'s own lightning takes (jelly-lightning; a bubble hit\'s core take may sound beside them), never the Encore\'s thunder (lightning); the Encore\'s own strike still plays its thunder.',
+  setup() { setupFight({ bubbles: false, lash: false }); roachAt(0, -0.18); roachAt(0.07, -0.25); roachAt(-0.06, -0.3); step(2); },
+  async play() {
+    unlockAudio();
+    const loaded = (await loadPack('jelly-lightning')) && (await loadPack('lightning'));
+    await wait(400);   // past the repeat gaps of earlier stories' sounds
+    freeVoices();
+    const { run, player } = G(), B = run.bubbles;
+    withElement('lightning');
+    const log = cueLog(() => 0);
+    B.elementVolley('lightning', run.mods.element.lightning, player.position.clone().add(V(0, 0.06, 0)), run.S, run.mods);
+    for (let i = 0; i < 90 && B.list.length; i++) { B.fly(1 / 60, run.S, run.mods); B.effects(1 / 60, run.S); }
+    await wait(400);
+    attackSfx.lightningBig(true);
+    const e = roachAt(0.2, 0, { still: true, hp: 1 }); step(1);
+    bus.emit('damage_taken', { targetId: e.id, amount: 1, source: 'lightning', feedback: { element: 'lightning' } });
+    const jelly = log.filter((c) => c.recorded);
+    await wait(400);
+    sfx.lightningBig();   // the Encore's strike
+    cueLog(null);
+    const encore = log.filter((c) => c.recorded).slice(jelly.length);
+    const roles = jelly.map((c) => c.cue), packs = [...new Set(jelly.map((c) => c.pack))];
+    const own = ['lightning-launch', 'lightning-chain', 'lightning-kill'].every((r) => roles.includes(r));
+    return ok(loaded && own && packs.includes('jelly-lightning') && !packs.includes('lightning') && encore.some((c) => c.cue === 'lightning-big' && c.pack === 'lightning'), { loaded, roles, packs, encore: encore.map((c) => c.cue) });
   },
 });
 
