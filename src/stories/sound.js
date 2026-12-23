@@ -823,3 +823,98 @@ story('sound/jelly-attack-cues-are-30-percent-quieter-others-are-not', {
     return ok(seen.join() === '1,2' && out === 'ret' && sameUnlisted && wrapped, { seen, out, sameUnlisted, wrapped });
   },
 });
+
+// ---- Sound experiments behind URL flags (sfx.js soundX: ?bubblesynth=1, ?room=1) ------------------------------
+// render `play` alone on a fresh offline context: its samples, and how many oscillators, buffer sources and convolvers it made
+async function renderCount(S, play, { secs = 1, act = 1 } = {}) {
+  const R = 48000, oc = new OfflineAudioContext(1, R * secs, R), { when } = S.preview(oc, oc.destination), made = { osc: 0, src: 0, conv: 0 };
+  for (const [k, n] of [['createOscillator', 'osc'], ['createBufferSource', 'src'], ['createConvolver', 'conv']]) { const real = oc[k].bind(oc); stub(oc, k, () => { made[n]++; return real(); }); }
+  when(0.02); S.wantPacks('act ' + act);
+  play(S);
+  return { d: (await oc.startRendering()).getChannelData(0), made, R };
+}
+const peakOf = (d) => d.reduce((m, a) => Math.max(m, Math.abs(a)), 0);
+const energyOf = (d) => d.reduce((s, a) => s + a * a, 0);
+// how long a sound rings, from its first to its last sample above `rel` of its peak (ms)
+function ringMs(d, R, rel = 1e-3) {
+  const top = peakOf(d);
+  let a = -1, b = -1;
+  for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > top * rel) { if (a < 0) a = i; b = i; }
+  return a < 0 ? 0 : (b - a) / R * 1000;
+}
+
+story('sound/bubblesynth-flag-pops-ring-at-the-bubbles-size', {
+  about: 'With ?bubblesynth=1 the jelly\'s pop is synthesized from its bubble\'s radius (Minnaert: smaller rings higher), starting in 600 Hz to 4 kHz and rising as it fades, under 120 ms, and two pops of one size differ; a bug\'s own pop and every pop without the flag keep today\'s synthesized sound, and the bubble code hands pop its radius.',
+  setup() { fresh({ elites: false, bubbles: true, lash: false }); },
+  async play() {
+    const S = await freshSfx(), off = S.soundX.bubblesynth;
+    const today = (await renderCount(S, (s) => s.attackSfx.pop(false))).made;   // no packs offline: today's synthesized pop, 1 tone and 3 crackles
+    S.soundX.bubblesynth = true;
+    const bug = (await renderCount(S, (s) => s.sfx.pop(false, true))).made;
+    const pitchOf = async (r) => {   // its pitch from zero crossings over 12 ms, after the film's 4 ms tick of noise
+      const { d, R, made } = await renderCount(S, (s) => s.attackSfx.pop(false, false, null, r));
+      const on = d.findIndex((a) => Math.abs(a) > peakOf(d) * 0.05) + R * 0.006;
+      let first = -1, last = -1, n = 0;
+      for (let i = on + 1; i < on + R * 0.012; i++) if ((d[i] >= 0) !== (d[i - 1] >= 0)) { if (first < 0) first = i; last = i; n++; }
+      return { hz: Math.round((n - 1) / 2 / ((last - first) / R)), ms: Math.round(ringMs(d, R)), made: `${made.osc}+${made.src}` };
+    };
+    const sizes = { tiny: 0.0005, small: 0.004, normal: 0.0065, big: 0.013, huge: 0.05 }, got = {};
+    for (const [k, r] of Object.entries(sizes)) got[k] = await pitchOf(r);
+    const again = [await pitchOf(0.0065), await pitchOf(0.0065)].map((p) => p.hz);
+    S.soundX.bubblesynth = false;
+    const real = sfx.pop, seen = [];
+    stub(sfx, 'pop', (...a) => { seen.push(a[3]); return real.apply(sfx, a); });
+    G().run.bubbles.ricochet({ vel: V(1, 0, 0), m: { position: V(0, 0, 0) }, r: 0.01 }, { normal: V(-1, 0, 0), point: V(0, 0, 0), mesh: null });
+    const g = got, inRange = Object.values(g).every((p) => p.hz >= 540 && p.hz <= 5000), short = Object.values(g).every((p) => p.ms < 120);
+    return ok(off === false && today.osc === 1 && today.src === 3 && bug.osc === 1 && bug.src === 3
+      && g.tiny.hz > g.small.hz && g.small.hz > g.normal.hz && g.normal.hz > g.big.hz && g.big.hz > g.huge.hz && g.huge.hz < 800 && g.tiny.hz > 3500
+      && inRange && short && Object.values(g).every((p) => p.made === '1+1') && new Set([g.normal.hz, ...again]).size > 1 && seen[0] === 0.01,
+    { off, today, bug, got, again, seen });
+  },
+});
+
+story('sound/bubblesynth-flag-takes-the-place-of-the-recorded-pop', {
+  about: 'With the Normal Jelly\'s pack in, its pop plays the recorded normal-hit take; with ?bubblesynth=1 no recorded take plays for it (the synthesized pop replaces it), and a bug\'s pop never changes.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    S.unlock();
+    try {
+      const loaded = await S.loadPack('jelly-normal'), played = {};
+      for (const flag of [false, true]) {
+        S.soundX.bubblesynth = flag; S.freeVoices();
+        await wait(40);   // past the pop's repeat gap
+        const log = S.cueLog(() => 0);
+        S.attackSfx.pop(false, false, null, 0.0065);
+        S.cueLog(null);
+        played[flag] = log.filter((c) => c.recorded).map((c) => c.cue).join() || 'none';
+      }
+      return ok(loaded && played.false === 'normal-hit' && played.true === 'none', { loaded, played });
+    } finally { S.soundX.bubblesynth = false; S.freeVoices(); await S.audio()?.ctx.close(); }
+  },
+});
+
+story('sound/room-flag-adds-one-shared-room-under-hits-and-kills', {
+  about: 'With ?room=1 the jelly\'s hits and kills ring on in one shared ConvolverNode (one for every sound, made once at the run\'s start), well under the dry sound; act 2\'s tiled bathroom rings longest and act 3\'s bedroom shortest. Launches, pops and menu sounds stay dry, and without the flag no convolver is made and nothing rings on.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    stub(Math, 'random', () => 0.5);   // the synthesized sounds' own jitter, so a render with the room and one without play the same notes
+    const fight = (s) => { s.sfx.hit(); s.sfx.kill(1); };
+    const dry = await renderCount(S, fight), wetBy = {};
+    const plain = await renderCount(S, (s) => { s.attackSfx.blow(); s.attackSfx.pop(false); s.sfx.uiBack(); });
+    S.soundX.room = true;
+    for (const act of [1, 2, 3]) {
+      const w = await renderCount(S, fight, { act }), d = w.d.map((a, i) => a - dry.d[i]);   // a hit and a kill: one convolver for both
+      wetBy[act] = { conv: w.made.conv, ms: Math.round(ringMs(d, w.R)), db: +(10 * Math.log10(energyOf(d) / energyOf(dry.d))).toFixed(1) };
+    }
+    const plainRoom = await renderCount(S, (s) => { s.attackSfx.blow(); s.attackSfx.pop(false); s.sfx.uiBack(); });
+    S.soundX.room = false;
+    let same = 0;
+    for (let i = 0; i < plain.d.length; i++) same = Math.max(same, Math.abs(plain.d[i] - plainRoom.d[i]));
+    const w = wetBy, dryMs = Math.round(ringMs(dry.d, dry.R));
+    return ok(dry.made.conv === 0 && plain.made.conv === 0 && same < 1e-6
+      && [1, 2, 3].every((a) => w[a].conv === 1 && w[a].db < -10 && w[a].db > -40) && w[2].ms > w[1].ms && w[1].ms > w[3].ms && w[3].ms > 100,
+    { dryMs, wetBy, same });
+  },
+});
