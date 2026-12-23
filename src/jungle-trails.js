@@ -1,13 +1,10 @@
 // The trails worn through the jungle, new every map: jungle.js finds where they run (jungle-land.js trailTo), and here is
-// what walked them. Each maker leaves its own marks along the bare soil. A new maker is one entry in PRINTS and one shape in the shader.
-import * as THREE from 'three';
+// what years of feet did to them: soil trodden down into the ground, wide here and nearly grown over there, now and then
+// two ways round and back again, pebbles kicked to the sides, and roots laid bare across. No two stretches are alike,
+// because everything about them comes from noise and from where they run, not from a mark repeated along a line.
+import { CELL, HALF, N, noise, rng } from './jungle-land.js';
 
-// wide: half the bare strip it wears (m) · step: how far between marks (m) · size: a mark's (m) · astride: how far off the middle, left and right in turn
-export const PRINTS = [
-  { name: 'a big three-toed walker', wide: 0.095, step: 0.052, size: 0.034, astride: 0.021 },
-  { name: 'a column of ants', wide: 0.06, step: 0.02, size: 0.022, astride: 0.006 },
-  { name: 'something with many legs', wide: 0.08, step: 0.022, size: 0.046, astride: 0 },
-];
+const DEEP = 0.008;                      // how far the middle of a trail is trodden down (m)
 
 // f(x, z, which way x, which way z, number) every `step` metres along a line of points
 export function along(line, step, f) {
@@ -19,49 +16,41 @@ export function along(line, step, f) {
   }
 }
 
-// every mark in one draw, pressed into the light already on the ground: darker inside, a raised lip round it
-export function prints(trails, { at }, shared) {
-  const marks = [], walked = new Map(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-  for (const trail of trails) {
-    const { line, maker } = trail, M = PRINTS[maker];
-    along(line, M.step, (x, z, dx, dz, n) => {
-      const here = Math.round(x / 0.09) * 1000 + Math.round(z / 0.09);   // (where two trails share the way, the first one's marks show)
-      if ((walked.get(here) || trail) !== trail) return;
-      walked.set(here, trail);
-      const side = n % 2 ? 1 : -1, r = M.size / 2;
-      x -= dz * side * M.astride; z += dx * side * M.astride;
-      Y.set(at(x - r, z) - at(x + r, z), 2 * r, at(x, z - r) - at(x, z + r)).normalize(); Z.set(dx, 0, dz).projectOnPlane(Y).normalize(); X.crossVectors(Y, Z);
-      const m = new THREE.Matrix4().makeBasis(X.multiplyScalar(r * side), Y, Z.multiplyScalar(r));
-      marks.push([m.setPosition(x, at(x, z) + 0.0018, z), maker, (n * 0.618) % 1]);
+// Where feet have been: dab(x, z, r) for every hand's width of a trail. `wide`: half its usual width
+export function tread(trails, seed, dab) {
+  const n = noise(rng(seed + 41));
+  for (const { line, wide } of trails) along(line, 0.02, (x, z, dx, dz) => {
+    const r = wide * (0.95 + 0.9 * n(x / 0.45, z / 0.45)), off = wide * 0.7 * n(x / 0.3 + 20, z / 0.3 + 9);
+    dab(x - dz * off, z + dx * off, r);
+    const split = n(x / 0.8 + 40, z / 0.8 + 3) - 0.12;          // a second way round, where some went wide
+    if (split > 0) { const s = Math.min(1, split * 7) * wide * 1.7 * (n(x / 3 + 7, z / 3) > 0 ? 1 : -1); dab(x - dz * s, z + dx * s, r * 0.55); }
+  });
+}
+
+// the ground under them sinks
+export function wear(H, trails, seed, share = 1) {
+  const deep = new Float32Array(N * N);
+  tread(trails, seed, (x, z, r) => {
+    r = Math.max(r, 0.045);
+    const i0 = Math.max(0, Math.ceil((x - r + HALF) / CELL - 0.5)), i1 = Math.min(N - 1, (x + r + HALF) / CELL - 0.5), j0 = Math.max(0, Math.ceil((z - r + HALF) / CELL - 0.5)), j1 = Math.min(N - 1, (z + r + HALF) / CELL - 0.5);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d2 = (((i + 0.5) * CELL - HALF - x) ** 2 + ((j + 0.5) * CELL - HALF - z) ** 2) / (r * r); if (d2 < 1) deep[j * N + i] = Math.max(deep[j * N + i], DEEP * (1 - d2)); }
+  });
+  for (let k = 0; k < N * N; k++) H[k] -= deep[k] * share;
+}
+
+// what lies along them: pebble(x, z, r) kicked to the sides, in drifts, and root(points) [x, z, r] laid bare across
+export function litter(trails, random, seed, pebble, root) {
+  const n = noise(rng(seed + 43));
+  for (const { line, wide } of trails) {
+    let last = random() * 20;
+    along(line, 0.022, (x, z, dx, dz, k) => {
+      const drift = n(x / 0.35 + 11, z / 0.35);
+      if (random() < 0.5 * Math.max(0, drift + 0.05) * 2) { const s = (random() < 0.5 ? -1 : 1) * wide * (0.75 + random() * 0.8); pebble(x - dz * s, z + dx * s, 0.003 + 0.011 * random() ** 3); }
+      if (k > last) {
+        last = k + 14 + random() * 40;
+        const w = wide * (0.5 + random() * 0.6), slant = (random() - 0.5) * 2.4, r = 0.003 + random() * 0.004, bend = (random() - 0.5) * 0.09, s = (random() - 0.5) * wide;
+        root(Array.from({ length: 7 }, (_, i) => { const u = i / 3 - 1, a = u * w, b = u * slant * w + bend * (1 - u * u) + (random() - 0.5) * 0.02; return [x - dz * (a + s) + dx * b, z + dx * (a + s) + dz * b, r * (1 - 0.6 * Math.abs(u)), u]; }));
+      }
     });
   }
-  const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  g.setAttribute('aMark', new THREE.InstancedBufferAttribute(new Float32Array(marks.flatMap(([, maker, seed]) => [maker, seed])), 2));
-  const mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
-    name: 'jungle trail marks', transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uNoise: shared.uNoise },
-    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor,   // twice what is there times this: 0.5 leaves it alone
-    vertexShader: `#include <common>
-      #include <logdepthbuf_pars_vertex>
-      attribute vec2 aMark; varying vec2 vC, vMark; varying float vFar;
-      void main() { vC = position.xz; vMark = aMark; vec4 mvPosition = viewMatrix * instanceMatrix * vec4(position, 1.0); vFar = smoothstep(2.2, 1.1, -mvPosition.z); gl_Position = projectionMatrix * mvPosition;
-      #include <logdepthbuf_vertex>
-      }`,
-    fragmentShader: `#include <common>
-      #include <logdepthbuf_pars_fragment>
-      uniform sampler2D uNoise; varying vec2 vC, vMark; varying float vFar;
-      float line(vec2 p, vec2 a, vec2 b, float r) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)) - r; }
-      void main() {
-      #include <logdepthbuf_fragment>
-      vec2 p = vC + 0.16 * (texture2D(uNoise, vC * 0.13 + vMark.y * 7.0).rg - 0.5);
-      float d;                                         // how far outside the mark
-      if (vMark.x < 0.5) d = min(line(p, vec2(0.0, -0.45), vec2(0.0, 0.75), 0.13), min(line(p, vec2(0.0, -0.3), vec2(0.55, 0.45), 0.12), line(p, vec2(0.0, -0.3), vec2(-0.5, 0.4), 0.12)));
-      else if (vMark.x < 1.5) d = min(length(p - vec2(0.35, 0.3)), min(length(p - vec2(-0.4, 0.05)), length(p - vec2(0.1, -0.5)))) - 0.17;
-      else d = min(abs(p.x) - 0.16 + 0.35 * texture2D(uNoise, vC * 0.2 + vMark.y * 3.0).a, line(vec2(abs(p.x), p.y), vec2(0.5, 0.15), vec2(0.8, -0.2), 0.09));
-      float hole = smoothstep(0.05, -0.07, d), lip = smoothstep(0.2, 0.06, d) * (1.0 - hole) * smoothstep(1.0, 0.8, max(abs(p.x), abs(p.y)));
-      gl_FragColor = vec4(vec3(0.5 + (0.13 * lip - 0.25 * hole) * (0.55 + 0.45 * vMark.y) * vFar), 1.0);
-      }`,
-  }), Math.max(1, marks.length));
-  marks.forEach(([m], i) => mesh.setMatrixAt(i, m));
-  mesh.count = marks.length; mesh.name = 'jungle trail marks'; mesh.frustumCulled = false; mesh.renderOrder = -3; mesh.userData.noCameraFade = true;
-  return mesh;
 }

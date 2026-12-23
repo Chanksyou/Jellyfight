@@ -6,12 +6,18 @@
 // time until every square can be reached without a jump (story jungle/every-hill-can-be-walked).
 // Over the hills stands high ground behind cliffs twice as tall as a jump: the way up is a ramp somewhere along
 // the edge, and the animals' worn trails (`trailTo`) find it.
+// Every map has the same bones: a level middle, and in three of its corners a high ground (`tops`) with a sheer edge,
+// level on top for an Elite to fight on. From the middle a `road` runs up to each, never steeper than ROAD.
+// And one river (`river`): it comes in over the rim as a waterfall, finds its own way down through the hills, round the
+// middle and out the other side, wading deep, and falls wherever the ground does.
 export const CELL = 0.05;           // a square's side (m)
 export const N = 176;               // squares a side
 export const HALF = N * CELL / 2;   // the land runs -HALF..HALF in x and z
 export const PLAY = 3.6;            // invisible walls stand this far from the middle; past them the land climbs into a rim
 const SHELF = 0.15;                 // a bank's height: the jelly jumps 20 cm
 const CLIFF = 0.42;                 // a cliff's: twice what the jelly jumps, so it has to find the way round
+const BROW = 1.95, LEVEL = 1.6;     // a high ground's edge wanders about this far from its corner (m), and never nearer than this
+const ROAD = 0.34;                  // the steepest a road to one gets
 const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 39 degrees: config.js maxSlope)
 const BROAD = 0.033;                // the most a square of open ground differs from the four beside it: a slope a bug can walk (bug-nav.js CLIMB_HILL)
 export const FOOTING = 0.7;                // and the steepest it may lie in any direction: under what the jelly can climb (config.js maxSlope)
@@ -44,7 +50,7 @@ export function noise(random) {
 const mid = (i) => (i + 0.5) * CELL - HALF;      // a square's middle, in metres
 const inPlay = (i, j) => Math.abs(mid(i)) < PLAY && Math.abs(mid(j)) < PLAY;
 
-function hills(random) {
+function hills(random, tops, roads, via) {
   const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), H = new Float32Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const px = mid(i), pz = mid(j);
@@ -58,17 +64,149 @@ function hills(random) {
     // high ground above all that: a sheer face along most of its edge, a long ramp where the face gives out
     const face = smooth(-0.06, 0.06, n2(x / 1.9 + 81, z / 1.9 + 23) + 0.1), high = n4(x / 2 + 13, z / 2 + 5), edge = 0.42 - 0.4 * face;
     h += CLIFF * (smooth(-edge, edge, high - 0.06) - 0.5);
-    const out = Math.max(Math.abs(px), Math.abs(pz)) - PLAY;
-    if (out > 0) h += 0.42 * smooth(0, 0.55, out);
-    H[j * N + i] = h;
+    H[j * N + i] = h + 0.45 * smooth(3.6, -3.6, px * via.dx + pz * via.dz) * via.tilt;   // (the whole land leans the way its river runs)
   }
-  // level ground to start on
+  // the middle: level ground, where the Elderbell stands (jungle-elder.js)
   const c = N / 2, level = H[c * N + c];
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = 1 - smooth(0.3, 0.75, Math.hypot(mid(i), mid(j)));
-    H[j * N + i] += (level - H[j * N + i]) * k;
+  const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
+  each((h, x, z) => h + (level - h) * (1 - smooth(0.65, 1.15, Math.hypot(x, z))));
+  // the high grounds: each fills its corner, its edge wandering, and the land outside it is kept a cliff lower
+  for (const t of tops) {
+    let sum = 0, n = 0;
+    each((h, x, z) => { const d = Math.hypot(x - t.x, z - t.z); if (d > 0.8 && d < 1.5) { sum += h; n++; } return h; });
+    t.y = level + Math.min(0.85, Math.max(0.5, sum / n - level + 0.4));
+    each((h, x, z) => {
+      const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
+      const d = Math.min(across - BROW + 0.75 * n3(x / 1.1 + 3, z / 1.1 + 9) + 0.16 * n3(x / 0.4, z / 0.4 + 5), Math.max(u, v, across * 0.9) - LEVEL);
+      if (d > 0.9) return h;
+      const under = Math.min(h, t.y - CLIFF);
+      const top = t.y + 0.006 * n3(x / 0.22, z / 0.22), side = under + (h - under) * smooth(0.3, 0.9, d);
+      return top + (side - top) * smooth(0.02, 0.12, d);
+    });
   }
-  return H;
+  // past the walls the land climbs into a rim
+  each((h, x, z) => { const out = Math.max(Math.abs(x), Math.abs(z)) - PLAY; return out > 0 ? h + 0.42 * smooth(0, 0.55, out) : h; });
+  // the roads: each follows the land from the middle to its high ground, never steeper than ROAD (and through the river where they meet)
+  const wet = new Uint8Array(N * N), firm = new Uint8Array(N * N);
+  let river = null;
+  const lay = () => roads.forEach((road, r) => {
+    const n = road.length, spot = ([x, z]) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL), y = road.map((p) => H[spot(p)]), ford = road.map((p) => {   // where it wades: the river's bed, and the banks either side
+      let best = null, near = 0.6;
+      for (const q of river || []) { const d = Math.hypot(q.x - p[0], q.z - p[1]) - q.half; if (d < near) { near = d; best = q; } }
+      return !best || near > 0.1 ? null : near < -0.04 ? H[spot(p)] : best.y + 0.01;
+    });
+    const rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]), hold = (v, to, by) => Math.max(to - by, Math.min(to + by, v));
+    for (let go = 0; go < 6; go++) {
+      const fix = () => { y[0] = level; y.fill(tops[r].y, n - 9); ford.forEach((v, i) => { if (v !== null) y[i] = v; }); };
+      fix(); for (let i = 1; i < n; i++) y[i] = hold(y[i], y[i - 1], rise(i));
+      fix(); for (let i = n - 2; i >= 0; i--) y[i] = hold(y[i], y[i + 1], rise(i + 1));
+      for (let k = 0; k < 4; k++) for (let i = 1; i < n - 9; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
+    }
+    const [x0, x1, z0, z1] = [0, 1].flatMap((a) => { const v = road.map((p) => p[a]); return [Math.min(...v) - 0.45, Math.max(...v) + 0.45]; });
+    each((h, x, z, k) => {
+      if (wet[k] || x < x0 || x > x1 || z < z0 || z > z1) return h;
+      let near = 0.45 ** 2, to = 0, sum = 0;
+      for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.25) { const w = Math.exp(-d2 * 120); to += y[i] * w; sum += w; } }
+      if (near < 0.15 ** 2 || tops.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) firm[k] = 1;
+      return near < 0.45 ** 2 ? h + (to / sum - h) * (1 - smooth(0.13, 0.45, Math.sqrt(near))) : h;
+    });
+  });
+  lay();
+  river = carve(H, via, n2, wet, tops, roads);
+  lay();
+  return { H, river, firm };
+}
+
+// The river: the cheapest way for water from `via.from` to `via.to`, which are over the walls at two sides. It would rather
+// run down than up, keeps off the middle and the high grounds, and cuts a bed where the land rises in its way.
+// Gives [{ x, z, y (the water's top), half (half its width), deep (how deep its middle is), s (how far along), fall (how steeply it drops here) }]
+const FALL = 0.3;                   // how far it falls where it goes over an edge (m)
+const SHOAL = 0.03, POOL = 0.12;     // the water's depth (m): it runs shallow over most of its bed, and stands over the jelly's head in its pools
+function carve(H, via, n, wet, tops, roads) {
+  const M = N / 2, at2 = (v) => Math.max(0, Math.min(M - 1, Math.floor((v + HALF) / (2 * CELL)))), mid2 = (i) => (i + 0.5) * 2 * CELL - HALF, h2 = (i, j) => H[(j * 2) * N + i * 2];
+  const cost = new Float32Array(M * M).fill(Infinity), came = new Int32Array(M * M).fill(-1), done = new Uint8Array(M * M), first = at2(via.from[1]) * M + at2(via.from[0]), last = at2(via.to[1]) * M + at2(via.to[0]), todo = [[first]];
+  const near = (x, z) => { let d = 9; for (const r of roads) for (let i = 0; i < r.length; i += 3) d = Math.min(d, Math.hypot(r[i][0] - x, r[i][1] - z)); return d; };
+  cost[first] = 0;
+  for (let q = 0; q < todo.length && !done[last]; q++) for (const k of todo[q] || []) {
+    if (done[k]) continue;
+    done[k] = 1;
+    const i = k % M, j = (k / M) | 0;
+    for (const [a, b] of AROUND) {
+      const I = i + a, J = j + b, t = J * M + I, x = mid2(I), z = mid2(J), far = 2 * CELL * Math.hypot(a, b);
+      if (I < 0 || J < 0 || I >= M || J >= M) continue;
+      const keep = 30 * smooth(1.45, 1.15, Math.hypot(x, z)) + 40 * tops.reduce((m, c) => Math.max(m, smooth(1.5, 1.7, Math.min(x * c.sx, z * c.sz))), 0) + 20 * ((Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.3) && Math.min(Math.hypot(x - via.from[0], z - via.from[1]), Math.hypot(x - via.to[0], z - via.to[1])) > 1.2);
+      const by = near(x, z), beside = 7 * smooth(0.4, 0.15, by);   // (it crosses a road, and doesn't run along it)
+      const c = cost[k] + far * (1 + beside + keep + 2.4 * Math.max(0, 0.3 + n(x / 0.8 + 60, z / 0.8))) + 9 * Math.max(0, h2(I, J) - h2(i, j));
+      if (c < cost[t] - 1e-5) { cost[t] = c; came[t] = k; (todo[Math.floor(c / 0.05)] ||= []).push(t); }
+    }
+  }
+  let line = [];
+  for (let k = last; k >= 0; k = came[k]) line.push([mid2(k % M), mid2((k / M) | 0)]);
+  line.reverse();
+  for (let g = 0; g < 14; g++) line = line.map((p, i) => (i && i < line.length - 1 ? [(line[i - 1][0] + 2 * p[0] + line[i + 1][0]) / 4, (line[i - 1][1] + 2 * p[1] + line[i + 1][1]) / 4] : p));
+  // evenly spaced, and level or falling all the way
+  const out = [], step = 0.035;
+  let left = 0, s = 0, y = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], [bx, bz] = line[i], d = Math.hypot(bx - ax, bz - az);
+    for (; left < d; left += step, s += step) {
+      const x = ax + (bx - ax) * left / d, z = az + (bz - az) * left / d, sx = Math.max(-PLAY, Math.min(PLAY, x)), sz = Math.max(-PLAY, Math.min(PLAY, z));
+      const h = H[Math.floor((sz + HALF) / CELL) * N + Math.floor((sx + HALF) / CELL)];   // (over the walls: the height at them)
+      out.push({ x, z, y: y = Math.min(y - 0.0006, h - 0.006), half: 0.15 + 0.07 * n(s / 0.7, 4.5), deep: 0, s, fall: 0 });
+    }
+    left -= d;
+  }
+  for (let g = 0; g < 6; g++) for (let i = 1; i < out.length - 1; i++) out[i].y = (out[i - 1].y + 2 * out[i].y + out[i + 1].y) / 4;   // (smooth over the land's squares)
+  // a ford can't lie so deep that the road couldn't climb out of it to the high ground, or back to the middle
+  let ford = 0;
+  roads.forEach((r, q) => { let best = null; out.forEach((p, i) => r.forEach(([x, z], k) => { const d = Math.hypot(x - p.x, z - p.z); if (d < 0.1 && (!best || d < best.d)) best = { d, i, k }; }));
+    if (!best) return;
+    ford = Math.max(ford, best.i);
+    const step = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), least = Math.max(tops[q].y - (89 - best.k - 14) * step * 0.3, H[N * N / 2 + N / 2] - Math.max(0, best.k - 14) * step * 0.3) + 0.03;
+    for (let i = 0; i < Math.min(out.length, best.i + 14); i++) out[i].y = Math.max(out[i].y, least + 0.0006 * (best.i - i)); });
+  // where the ground falls fastest in the open it goes over an edge: it has cut that one back into a cliff
+  let edge = null;
+  out.forEach((p, i) => { const a = out[i - 5], b = out[i + 5]; if (a && b && i > ford + 14 && p.s > 1.2 && Math.max(Math.abs(p.x), Math.abs(p.z)) < PLAY - 0.5 && near(p.x, p.z) > 0.55) { const drop = a.y - b.y; if (!edge || drop > edge.drop) edge = { i, drop }; } });
+  if (edge) { const top = out[edge.i].y; for (let i = edge.i + 1; i < out.length; i++) out[i].y = Math.min(out[i].y, top - FALL - 0.0006 * (i - edge.i)); }
+  // and where it meets a road it runs level, a ford
+  for (let i = out.length - 1; i > 0; i--) if (near(out[i].x, out[i].z) < 0.38) out[i - 1].y = Math.min(out[i - 1].y, out[i].y + 0.0006);
+  for (const p of out) if (p.s < 2 && Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03) p.y += 0.4; else if (p.s < 2) break;   // it comes in over the rim
+  const falls = () => { for (let i = 1; i < out.length - 1; i++) out[i].fall = Math.max(0, (out[i - 1].y - out[i + 1].y) / (2 * step)); };
+  falls();
+  // pools: wide and deep where it runs level, and at the foot of every fall
+  for (const p of out) {
+    let calm = 1, foot = 0;
+    for (const q of out) { const d = p.s - q.s; if (Math.abs(d) < 0.3) calm = Math.min(calm, smooth(0.45, 0.15, q.fall)); if (q.fall > 1 && d > 0.12 && d < 0.5) foot = Math.max(foot, smooth(0.12, 0.25, d) * smooth(0.5, 0.3, d)); }
+    const ford = tops.length && roads.some((r) => r.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 0.3)) ? 0.12 : 1, k = Math.max(foot, calm * smooth(-0.02, 0.22, n(p.s / 0.75, 81.5))) * ford;
+    p.deep = SHOAL + (POOL - SHOAL) * k; p.half += 0.15 * k;
+  }
+  for (let g = 0; g < 4; g++) for (let i = 1; i < out.length - 1; i++) { out[i].deep = (out[i - 1].deep + 2 * out[i].deep + out[i + 1].deep) / 4; out[i].half = (out[i - 1].half + 2 * out[i].half + out[i + 1].half) / 4; }
+  // its bed, its banks, and the lip it first falls from
+  const by = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = mid(i), z = mid(j), k = j * N + i;
+    let best = null, near = Infinity;
+    const dry = inPlay(i, j);
+    for (const p of out) { if (dry && Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03) continue; const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < near) { near = d; best = p; } }   // (what runs up on the rim shapes only the rim)
+    near = Math.sqrt(near);
+    const d = near - best.half;
+    if (d < 0.5) by[k] = best;
+    if (d < 0) { H[k] = best.y + 0.004 - best.deep * smooth(1, 0.3, near / best.half); wet[k] = 1; }
+    else if (d < 0.42) { const bank = best.y + 0.012 + 0.05 * d; H[k] = best.y > H[k] + 0.2 ? bank - d * 0.4 : bank + (H[k] - bank) * smooth(0, 0.42, d); }
+  }
+  const was = H.slice();
+  // once the ways round have been worn through it (openUp): the water stands over its bed again, and its banks hold it
+  out.mend = () => {
+    const bed = (p) => H[Math.max(0, Math.min(N - 1, Math.floor((p.z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((p.x + HALF) / CELL)))];
+    for (let k = 0; k < N * N; k++) if (wet[k]) H[k] = Math.min(H[k], was[k] + 0.02);
+    for (let i = out.length - 2; i >= 0; i--) out[i].y = Math.max(out[i].y, bed(out[i]) + 0.02, out[i + 1].y + 0.0006);
+    falls();
+    for (let k = 0; k < N * N; k++) if (by[k]) { const p = by[k], d = Math.hypot(p.x - mid(k % N), p.z - mid((k / N) | 0)) - p.half; if (d > -0.03 && p.fall < 1) H[k] = Math.max(H[k], p.y + 0.008 - 0.35 * Math.max(0, d - 0.05)); }
+  };
+  // over each square: how far to the water's edge (below 0: in it; 9: nowhere near), and how high the water stands
+  out.shore = () => Float32Array.from({ length: N * N }, (_, k) => (by[k] ? Math.hypot(by[k].x - mid(k % N), by[k].z - mid((k / N) | 0)) - by[k].half : 9));
+  out.top = () => Float32Array.from({ length: N * N }, (_, k) => (by[k] ? by[k].y : -9));
+  return out;
 }
 
 // Squares in play that can't be reached from the middle on foot, or can't get back to it. `solid` squares don't count.
@@ -112,19 +250,23 @@ export function cut(H, solid = null, joins = null) {
   return bad.flat();
 }
 
+// `firm`: squares left as they are (the roads, and the high grounds' middles)
 // where ground is cut off, wear one ramp to it, and leave the rest of its edge sheer; then soften anywhere still shut. False if some of it won't open
-function openUp(H) {
-  const soften = (near) => { const was = H.slice(); for (const t of near) { const i = t % N, j = (t / N) | 0; let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (inPlay(i + a, j + b)) { s += was[t + b * N + a]; n++; } if (n) H[t] = s / n; } };   // (never pulled up by the rim)
+function openUp(H, river, firm) {
+  const soften = (near, far = 1) => {   // (`far`: how many squares off it looks: a long even bank only gets gentler from further out)
+     const was = H.slice(); for (const t of near) { if (firm[t]) continue; const i = t % N, j = (t / N) | 0; let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (inPlay(i + a * far, j + b * far)) { s += was[t + (b * N + a) * far]; n++; } if (n) H[t] = s / n; } };   // (never pulled up by the rim)
   const round = (near, k, r) => { const i = k % N, j = (k / N) | 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + 1 && i + a > 0 && j + b > 0 && i + a < N - 1 && j + b < N - 1) near.add((j + b) * N + i + a); };
-  for (let go = 0; go < 30; go++) {
+  for (let go = 0; go < 40; go++) {
     const joins = [], near = new Set();
+    river.mend();
     cut(H, null, joins);
-    if (joins.length) { for (const way of joins) for (const k of way) round(near, k, 4 + (go >> 3)); for (let i = 0; i < 5; i++) soften(near); continue; }
+    if (joins.length) { for (const way of joins) for (const k of way) round(near, k, 4 + (go >> 3)); for (let i = 0; i < 8; i++) soften(near, go > 7 && i % 2 ? 4 : 1); continue; }
     const bad = lost(H);
     if (!bad.length) return true;
     for (const k of bad) round(near, k, 2 + (go >> 2));
-    soften(near);
+    soften(near, go % 3 === 2 ? 4 : 1);
   }
+
   return false;
 }
 
@@ -163,9 +305,24 @@ export function trailTo(H, rough, worn, to) {
 }
 
 export function makeLand(seed) {
-  const random = rng(seed);
-  let H;
-  for (let i = 0; i < 8; i++) { H = hills(random); if (openUp(H) && cliffs(H) > 7) break; }   // (a jungle with hardly a cliff, or with ground shut off, is thrown back)
+  const random = rng(seed), pick = rng(seed + 31), without = Math.floor(pick() * 4);   // (the corner with no high ground)
+  const tops = [[1, 1], [1, -1], [-1, -1], [-1, 1]].filter((_, i) => i !== without).map(([sx, sz]) => ({ sx, sz, x: sx * 2.8, z: sz * 2.8, y: 0 }));
+  // the river comes in between two high grounds, crosses the road to one of them and leaves by the side that has none
+  const [ox, oz] = [[1, 1], [1, -1], [-1, -1], [-1, 1]][without], other = pick() < 0.5, off = () => (pick() - 0.5) * 1.3;
+  let H, roads, river;
+  for (let i = 0; i < 12; i++) {
+    // each road wanders out from the middle and comes in over its high ground's inner corner
+    roads = tops.map((t) => {
+      const turn = (0.35 + 0.4 * random()) * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.5, from = 0.34 / Math.SQRT2, to = 2.35;
+      return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [t.sx * l - t.sz * off * 0.7, t.sz * l + t.sx * off * 0.7]; });
+    });
+    const from = other ? [-ox * HALF, off()] : [off(), -oz * HALF], to = other ? [ox * (0.9 + 0.8 * pick()), oz * HALF] : [ox * HALF, oz * (0.9 + 0.8 * pick())], l = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const made = hills(random, tops, roads, { from, to, dx: (to[0] - from[0]) / l, dz: (to[1] - from[1]) / l, tilt: 1 });
+    H = made.H; river = made.river;
+    
+    const steep = ([x, z]) => { const k = Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL); return Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) > FOOTING * 2 * CELL; };
+    if (openUp(H, made.river, made.firm) && cliffs(H) > 7 && !roads.some((r) => r.some(steep))) break;   // (a jungle with hardly a cliff, or with ground shut off, is thrown back)
+  }
   // the height under a point, on the very triangles the ground is drawn and stood on (landIndex below)
   const at = (x, z) => {
     x = Math.min(N - 1.001, Math.max(0, (x + HALF) / CELL - 0.5)); z = Math.min(N - 1.001, Math.max(0, (z + HALF) / CELL - 0.5));
@@ -174,7 +331,10 @@ export function makeLand(seed) {
       : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - u) + (H[k + 1] - H[k + N + 1]) * (1 - v);
   };
   const slope = (x, z, d = 0.03) => Math.hypot(at(x + d, z) - at(x - d, z), at(x, z + d) - at(x, z - d)) / (2 * d);
+  const near = river.shore(), top = river.top(), square = (x, z) => Math.max(0, Math.min(N - 1, Math.floor((z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL)));
+  const shore = (x, z) => near[square(x, z)];                                                              // how far to the river's edge
+  const water = (x, z) => { const k = square(x, z); return near[k] < 0 ? Math.max(0, top[k] - at(x, z)) : 0; };   // how deep it is here
   let low = Infinity, high = -Infinity;
   for (const h of H) { low = Math.min(low, h); high = Math.max(high, h); }
-  return { seed, H, at, slope, low, high };
+  return { seed, H, at, slope, low, high, tops, roads, river, shore, water };
 }
