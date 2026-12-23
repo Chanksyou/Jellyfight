@@ -1,0 +1,1 @@
+stops the jelly on steep ground in the hidden test jungle (`?jungle=1`): anything over about 39 degrees can't be swum up, the jelly always slides off it and never sticks, and cliffs have to be walked round by their ramps and trails; trails keep clear of stones and steep edges; and stray bright flashes in the leaves are gone.

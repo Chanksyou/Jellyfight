@@ -175,15 +175,15 @@ export const PLANTS = {
       }, (u) => [u * 0.8, 1, Math.max(0, u - 0.6) * 0.5]);
     }),
   },
-  // Beads on wires: they answer first and brightest, in the wet
+  // Beads on wires, in the wet: dull as moss at rest, or they read as stray lights, and first to answer a pulse
   beadreed: {
     many: 800, size: [0.5, 1], tall: 0.09, far: 2.6, shade: 0.02, gap: 0.03, clump: 0.3,
-    tint: ['#4b7470', '#587a63'], pale: '#a9d8cc', glow: '#8fe6d2', open: [0, 1, 0, 0], veins: [0.2, 0],
+    tint: ['#4b7470', '#587a63'], pale: '#56796c', glow: '#8fe6d2', open: [0, 1, 0, 0], veins: [0.2, 0],
     where: (S) => 0.1 + 0.9 * smooth(0.5, 0.05, S.pool) + 0.4 * S.wet,
     shape: (S, r) => ring(S, 6, r, (yaw) => {
       const h = 0.05 + r() * 0.05, out = 0.012 + r() * 0.03, tip = turn(yaw, out, h, 0);
       S.sheet(2, 1, (u, v, k) => { const q = turn(yaw, out * u * u * mix(1, 1.25, k), h * u, (v - 0.5) * 0.0018); return q; }, (u) => [u * 0.8, 1, 0], (u) => [0.6, u]);
-      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.7, bend: 0.8 });
+      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.3, bend: 0.8 });
     }, 1),
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)

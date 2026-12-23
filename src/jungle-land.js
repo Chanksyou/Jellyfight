@@ -12,8 +12,9 @@ export const HALF = N * CELL / 2;   // the land runs -HALF..HALF in x and z
 export const PLAY = 3.6;            // invisible walls stand this far from the middle; past them the land climbs into a rim
 const SHELF = 0.15;                 // a bank's height: the jelly jumps 20 cm
 const CLIFF = 0.42;                 // a cliff's: twice what the jelly jumps, so it has to find the way round
-const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 45 degrees)
+const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 39 degrees: config.js maxSlope)
 const BROAD = 0.033;                // the most a square of open ground differs from the four beside it: a slope a bug can walk (bug-nav.js CLIMB_HILL)
+export const FOOTING = 0.7;                // and the steepest it may lie in any direction: under what the jelly can climb (config.js maxSlope)
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // numbers 0..1 from a seed (mulberry32): the same seed grows the same jungle
@@ -95,7 +96,7 @@ export function lost(H, solid = null) {
 // to the middle. Pockets under a dozen squares don't count. `joins` (if given) gets the steep squares on the gentlest way to each from the middle's ground
 export function cut(H, solid = null, joins = null) {
   const open = new Uint8Array(N * N), seen = new Uint8Array(N * N), bad = [], SIDE = [1, -1, N, -N], start = (N / 2) * N + N / 2;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; open[k] = +(inPlay(i, j) && !solid?.[k] && SIDE.every((d) => solid?.[k + d] || Math.abs(H[k + d] - H[k]) <= BROAD || !inPlay((k + d) % N, ((k + d) / N) | 0))); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; open[k] = +(inPlay(i, j) && !solid?.[k] && Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) <= FOOTING * 2 * CELL && SIDE.every((d) => solid?.[k + d] || Math.abs(H[k + d] - H[k]) <= BROAD || !inPlay((k + d) % N, ((k + d) / N) | 0))); }
   const fill = (k) => { const all = [k]; seen[k] = 1; for (let q = 0; q < all.length; q++) for (const d of SIDE) { const t = all[q] + d; if (open[t] && !seen[t]) { seen[t] = 1; all.push(t); } } return all; };
   const main = fill(start);
   for (let k = 0; k < N * N; k++) if (open[k] && !seen[k]) { const all = fill(k); if (all.length > 12) bad.push(all); }
@@ -135,28 +136,28 @@ export function cliffs(H) {
 }
 
 // The way an animal would walk from anywhere to `to`: round the steep parts, over ground already worn where it can.
-// Gives a function: from (x, z), the line of points to `to`, or null if it can't be walked. worn: a map of STEPS x STEPS, 1 where a trail runs
-export const STEPS = N / 2;
-export function trailTo(H, solid, worn, to) {
-  const wide = 2 * CELL, spot = (v) => Math.max(0, Math.min(STEPS - 1, Math.floor((v + HALF) / wide))), high = (k) => H[(((k / STEPS) | 0) * 2) * N + (k % STEPS) * 2];
-  const cost = new Float32Array(STEPS * STEPS).fill(Infinity), next = new Int32Array(STEPS * STEPS).fill(-1), todo = [spot(to.z) * STEPS + spot(to.x)];
-  cost[todo[0]] = 0;
-  for (let q = 0; q < todo.length; q++) {
-    const k = todo[q], i = k % STEPS, j = (k / STEPS) | 0;
+// rough: what each square costs more than open ground (Infinity: none may run there). Gives a function: from (x, z), the line of points to `to`, or null if it can't be walked. worn: a map of the ground's squares, 1 where a trail runs
+export function trailTo(H, rough, worn, to) {
+  const spot = (x, z) => { const on = (v) => Math.max(1, Math.min(N - 2, Math.floor((v + HALF) / CELL))); return on(z) * N + on(x); };
+  const cost = new Float32Array(N * N).fill(Infinity), next = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), first = spot(to.x, to.z), todo = [[first]];
+  cost[first] = 0;
+  // nearest first: todo[n] holds the squares about n shortest steps (0.02) away
+  for (let n = 0; n < todo.length; n++) for (const k of todo[n] || []) {
+    if (done[k]) continue;
+    done[k] = 1;
+    const i = k % N, j = (k / N) | 0;
     for (const [a, b] of AROUND) {
-      const x = i + a, z = j + b, t = z * STEPS + x;
-      if (x < 0 || z < 0 || x >= STEPS || z >= STEPS || !inPlay(x * 2, z * 2) || solid[z * 2 * N + x * 2]) continue;
-      const far = wide * Math.hypot(a, b), half = H[(j * 2 + b) * N + i * 2 + a], steep = 2 * Math.max(Math.abs(high(t) - half), Math.abs(half - high(k))) / far;   // (the square between counts too)
-      if (steep > WALK) continue;
-      const c = cost[k] + far * (1 + 12 * steep * steep) * (worn[t] ? 0.4 : 1);
-      if (c < cost[t] - 1e-5) { cost[t] = c; next[t] = k; todo.push(t); }
+      const t = k + b * N + a, far = CELL * Math.hypot(a, b), steep = Math.abs(H[t] - H[k]) / far;
+      if (!inPlay(i + a, j + b) || steep > WALK || rough[t] === Infinity) continue;
+      const c = cost[k] + far * (1 + 12 * steep * steep + rough[t]) * (worn[t] ? 0.4 : 1);
+      if (c < cost[t] - 1e-5) { cost[t] = c; next[t] = k; (todo[Math.floor(c / 0.02)] ||= []).push(t); }
     }
   }
   return (x, z) => {
-    let k = spot(z) * STEPS + spot(x);
+    let k = spot(x, z);
     if (cost[k] === Infinity) return null;
     const line = [];
-    for (; k >= 0; k = next[k]) line.push([(k % STEPS + 0.25) * wide - HALF, (((k / STEPS) | 0) + 0.25) * wide - HALF]);
+    for (; k >= 0; k = next[k]) line.push([mid(k % N), mid((k / N) | 0)]);
     return line;
   };
 }

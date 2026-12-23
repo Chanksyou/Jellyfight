@@ -11,7 +11,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
-import { CELL, HALF, N, PLAY, STEPS, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
+import { CELL, FOOTING, HALF, N, PLAY, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
 import { PRINTS, along, prints } from './jungle-trails.js';
@@ -109,20 +109,27 @@ export function buildJungle(scene, seed) {
 
   // --- trails worn by what lives here: between the pools, the stones, the Heartroots and the high ground, sharing the ways already worn.
   // Each has its maker (PRINTS). They go up a cliff by its ramp, so they show the way
-  const worn = new Uint8Array(STEPS * STEPS), trails = [], ends = [...pools, ...hearts, ...stones].sort(() => random() - 0.5);
+  const taken = (x, z, r) => pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 0.75 + r) || hearts.some((h) => Math.hypot(h.x - x, h.z - z) < h.r * 1.05 + r) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + r);
+  // (a trail keeps off stones and the sides of faces, where the jelly would slip, and off the edges of them if it can)
+  const hard = (x, z) => slope(x, z) > FOOTING || taken(x, z, 0.06) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.05) ? Infinity : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => slope(x + a * 0.035, z + b * 0.035) > 0.8) ? 6 : 0;
+  const square = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
+  const rough = Float32Array.from({ length: N * N }, (_, k) => hard((k % N + 0.5) * CELL - HALF, (((k / N) | 0) + 0.5) * CELL - HALF));
+  const worn = new Uint8Array(N * N), trails = [], ends = [...pools, ...hearts, ...stones].sort(() => random() - 0.5);
   const tops = Array.from({ length: 60 }, () => { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); return { x, z, y: at(x, z) }; }).filter((p) => slope(p.x, p.z) < 0.3).sort((a, b) => b.y - a.y);
   for (let i = 0; i < TRAILS; i++) {
     const to = i % 3 ? ends[i % ends.length] : tops[i] || ends[i], from = ends.filter((e) => Math.hypot(e.x - to.x, e.z - to.z) > 2.2)[i * 3 % 11] || { x: 0, z: 0 };
-    const a = random() * TAU, off = (to.r || 0) + 0.12, way = trailTo(land.H, solid, worn, { x: to.x + Math.cos(a) * off, z: to.z + Math.sin(a) * off });
-    let line = way(from.x + Math.cos(a) * ((from.r || 0) + 0.12), from.z + Math.sin(a) * ((from.r || 0) + 0.12));
-    if (!line || line.length < 8) continue;
-    for (const [x, z] of line) worn[Math.floor((z + HALF) / (2 * CELL)) * STEPS + Math.floor((x + HALF) / (2 * CELL))] = 1;
+    // beside each end, on a side of it a trail can run to
+    const beside = (e) => { let x, z; for (let k = 0, a = random() * TAU; k < 16; k++, a += TAU / 16) { x = e.x + Math.cos(a) * ((e.r || 0) + 0.12); z = e.z + Math.sin(a) * ((e.r || 0) + 0.12); if (hard(x, z) < Infinity) break; } return { x, z }; };
+    const start = beside(from);
+    let line = trailTo(land.H, rough, worn, beside(to))(start.x, start.z);
+    if (!line || line.length < 16) continue;
+    for (const [x, z] of line) worn[square(x, z)] = 1;
     const raw = line, steep = () => { let most = 0, was = null; along(line, 0.05, (x, z) => { const y = at(x, z); if (was !== null) most = Math.max(most, Math.abs(y - was) / 0.05); was = y; }); return most; };
-    for (const passes of [10, 5, 2, 0]) {       // smoothed as far as it stays off the steep parts
+    for (const passes of [24, 12, 5, 0]) {       // smoothed as far as it stays off the steep parts
       line = raw;
       for (let k = 0; k < passes; k++) line = line.map((p, n) => {
         const b = line[n - 1] || p, c = line[n + 1] || p, q = [(b[0] + 2 * p[0] + c[0]) / 4, (b[1] + 2 * p[1] + c[1]) / 4];
-        return slope(...q) < Math.max(0.45, slope(...p)) ? q : p;
+        return rough[square(...q)] <= rough[square(...p)] ? q : p;
       });
       if (steep() < 0.8) break;
     }
@@ -145,7 +152,6 @@ export function buildJungle(scene, seed) {
     const low = (at(x + 0.35, z) + at(x - 0.35, z) + at(x, z + 0.35) + at(x, z - 0.35)) / 4 - at(x, z), start = smooth(0.16, 0.55, Math.hypot(x, z));
     return { thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: nearest(pools, x, z), get edge() { return edge(x, z); } };
   };
-  const taken = (x, z, r) => pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 0.75 + r) || hearts.some((h) => Math.hypot(h.x - x, h.z - z) < h.r * 1.05 + r) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + r);
   const spots = grow(random, here, at, taken);
 
   // --- the light and shade the plants throw on the ground, painted once
