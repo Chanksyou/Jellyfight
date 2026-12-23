@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { readExperiments } from '../experiments.js';
-import { cliffs, cut, lost, makeLand } from '../jungle-land.js';
+import { FOOTING, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { PLANTS } from '../jungle-plants.js';
 import { PRINTS, along } from '../jungle-trails.js';
@@ -24,13 +24,13 @@ story('acts/the-jungle-is-off-unless-asked', {
 });
 
 story('jungle/every-hill-can-be-walked', {
-  about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad and gentle enough for a crowd of bugs.',
+  about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad enough for a crowd of bugs and gentler than the steepest the jelly can climb.',
   jungle: true,
   setup() { fresh(); },
   play() {
     const maps = Array.from({ length: 12 }, (_, i) => { const L = makeLand(100 + i); return { shut: lost(L.H).length + cut(L.H).length, tall: +(L.high - L.low).toFixed(2) }; });
     const J = jungle(), shut = lost(J.land.H, J.solid).length + cut(J.land.H, J.solid).length;
-    return ok(shut === 0 && maps.every((m) => m.shut === 0 && m.tall > 0.6) && new Set(maps.map((m) => m.tall)).size > 6, { shut, maps });
+    return ok(shut === 0 && FOOTING < G().player.cfg.maxSlope && maps.every((m) => m.shut === 0 && m.tall > 0.6) && new Set(maps.map((m) => m.tall)).size > 6, { shut, maps });
   },
 });
 
@@ -50,6 +50,82 @@ story('jungle/cliffs-are-too-tall-to-jump', {
       tried.push({ x: +x.toFixed(1), z: +z.toFixed(1), rise: +rise.toFixed(2), got: +top.toFixed(2) });
     }
     return ok(long.every((m) => m > 5) && tried.length === 5 && tried.every((t) => t.got < t.rise - 0.07), { long, tried });
+  },
+});
+
+story('jungle/steep-ground-stops-the-jelly', {
+  about: 'Swum and jumped at from every side, head-on and at a slant, no ground past the limit lifts the jelly: it slides along the foot of it, or back down if it lands there. Gentler ground is swum up as ever.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { player } = G(), J = jungle(), { at } = J.land, max = player.cfg.maxSlope, steep = (x, z) => Math.hypot(at(x + 0.03, z) - at(x - 0.03, z), at(x, z + 0.03) - at(x, z - 0.03)) / 0.06;
+    const tried = [], all = [];
+    for (let x = -2.9; x <= 2.9; x += 0.1) for (let z = -2.9; z <= 2.9; z += 0.1) {
+      const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b), ux = a / l, uz = b / l, foot = [x - ux * 0.2, z - uz * 0.2];
+      if (l > 0.14 && at(x + ux * 0.12, z + uz * 0.12) - at(...foot) > 0.26 && !J.taken(...foot, 0.1) && all.every((t) => Math.hypot(t.x - x, t.z - z) > 0.5)) all.push({ x, z, foot, face: Math.atan2(-ux, -uz) });
+    }
+    for (const [i, t] of all.slice(0, 18).entries()) {
+      tp(t.foot[0], at(...t.foot) + 0.01, t.foot[1], t.face + [0, 0.7, -0.7][i % 3]); step(5);
+      let up = 0;
+      for (let k = 0; k < 150; k++) {
+        const p = player.position, y = p.y, stood = player.grounded;
+        sim(1 / 60, ['KeyW'], i % 2 && k % 25 === 0 ? 1 : 0);
+        if (stood && player.grounded && p.y > y && steep(p.x, p.z) > max * 1.1) up += p.y - y;
+      }
+      tried.push({ x: +t.x.toFixed(1), z: +t.z.toFixed(1), up: +up.toFixed(3) });
+    }
+    // a gentle hill, straight up
+    let hill = null;
+    for (let x = -2; x <= 2 && !hill; x += 0.1) for (let z = -2; z <= 2 && !hill; z += 0.1) {
+      const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b);
+      if (l > 0.035 && l < 0.06 && [0, 0.1, 0.2, 0.3].every((d) => { const X = x + a / l * d, Z = z + b / l * d; return steep(X, Z) < 0.65 && !J.taken(X, Z, 0.08); })) hill = { x, z, face: Math.atan2(-a, -b) };
+    }
+    tp(hill.x, at(hill.x, hill.z) + 0.01, hill.z, hill.face); step(5);
+    const y0 = player.position.y; sim(0.7, ['KeyW']);
+    const climbed = +(player.position.y - y0).toFixed(3);
+    return ok(tried.length >= 12 && tried.every((t) => t.up < 0.03) && climbed > 0.05, { tried, climbed });
+  },
+});
+
+story('jungle/nothing-sticks-to-a-cliff', {
+  about: 'Dropped on sixty steep faces, let go or pushing uphill, the jelly slides down to ground it can stand on every time, within three seconds.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { player } = G(), J = jungle(), { at, slope } = J.land, max = player.cfg.maxSlope, all = [], held = [];
+    for (let x = -3.3; x <= 3.3; x += 0.07) for (let z = -3.3; z <= 3.3; z += 0.07) if (slope(x, z) > max * 1.2 && !J.taken(x, z, 0.08)) all.push([x, z]);
+    let slowest = 0;
+    for (let i = 0; i < 60; i++) {
+      const [x, z] = all[Math.floor(i * all.length / 60)];
+      tp(x, at(x, z) + 0.03, z, Math.atan2(at(x - 0.03, z) - at(x + 0.03, z), at(x, z - 0.03) - at(x, z + 0.03)));
+      let n = 0;
+      for (; n < 180; n++) { sim(1 / 60, i % 2 ? ['KeyW'] : []); if (player.grounded && slope(player.position.x, player.position.z) <= max) break; }
+      slowest = Math.max(slowest, n);
+      if (n === 180) held.push([+x.toFixed(2), +z.toFixed(2)]);
+    }
+    return ok(all.length > 300 && !held.length, { steep: all.length, held, slowest });
+  },
+});
+
+story('jungle/nothing-flickers-in-the-leaves', {
+  about: 'With no bugs about, the jelly at rest and the Glimmers and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); step(360); },
+  play() {
+    const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
+    const lights = ['glimmers', 'jungle air'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
+    try { for (let i = 0; i < 8; i++) {
+      step(17); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let n = 0;
+      for (let y = 0; y < h - 4; y += 4) for (let x = 0; x < w - 4; x += 4) {
+        if (Math.hypot(x - w / 2, y - h / 2) < h * 0.16) continue;   // (the jelly)
+        let sum = 0;
+        for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const k = ((y + b) * w + x + a) * 4; sum += px[k] + px[k + 1] + px[k + 2]; }
+        if (sum / 48 > 185) n++;
+      }
+      flashes.push(n);
+    } } finally { for (const l of lights) l.visible = true; }
+    return ok(flashes.every((n) => n < 3), { flashes, w, h });
   },
 });
 

@@ -67,10 +67,10 @@ attribute vec4 aTurn;     // turned, leaning in x and z (an animal: its pose, it
 uniform vec4 uOpen;       // how open at rest, and by glow, nectar and (shut) fear
 uniform vec3 uTintA, uTintB, uPale;
 uniform float uBend, uTall, uPosed;
-varying vec2 vUv2;
-varying vec3 vTint, vLight, vN, vV;
-varying vec4 vLife;       // glow, light of its own, along the plant, its own number
-varying vec2 vAir;        // haze, mist
+centroid varying vec2 vUv2;
+centroid varying vec3 vTint, vLight, vN, vV;
+centroid varying vec4 vLife;       // glow, light of its own, along the plant, its own number
+centroid varying vec2 vAir;        // haze, mist
 void main() {
   vec4 w = texture2D(uWeave, onMap(aRoot.xz));
   float seed = aTurn.w, k = uPosed > 0.5 ? aTurn.y : clamp(uOpen.x + uOpen.y * w.r + uOpen.z * w.g - uOpen.w * w.b, 0.0, 1.0);
@@ -112,13 +112,15 @@ void main() {
   vTint = mix(uPale, mix(uTintA, uTintB, seed), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
   if (uPosed < 0.5) vTint = mix(vTint, vec3(dot(vTint, vec3(0.33))) * vec3(0.7, 0.5, 0.5), 0.8 * w.b);
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
-  vLife = vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b), aMat.z * (uPosed > 0.5 ? 1.0 : (0.35 + 0.9 * w.r + 0.7 * w.g + 0.15 * sin(uT * 1.3 + seed * 40.0)) * (1.0 - 0.8 * w.b)), aMat.x, seed);
+  vLife = vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b), aMat.z * (uPosed > 0.5 ? 1.0 : (0.35 + 0.9 * w.r + 0.7 * w.g) * (1.0 - 0.8 * w.b)), aMat.x, seed);
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
   vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, max(0.0, up), ground.a));
 }`;
 
+// (centroid: where edges are smoothed, a thin stem's varyings would otherwise be read a little outside its triangles, and
+// a stray pixel there comes out hundreds of times too bright: with bloom, a light that flickers in the leaves)
 const LIVING_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
@@ -126,10 +128,10 @@ uniform sampler2D uNoise;
 uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon;
 uniform vec2 uVeins;      // how strong its veins are, and its lit edge
 uniform float uSheen, uEmit, uSpots;
-varying vec2 vUv2;
-varying vec3 vTint, vLight, vN, vV;
-varying vec4 vLife;
-varying vec2 vAir;
+centroid varying vec2 vUv2;
+centroid varying vec3 vTint, vLight, vN, vV;
+centroid varying vec4 vLife;
+centroid varying vec2 vAir;
 void main() {
   #include <logdepthbuf_fragment>
   float across = abs(vUv2.x), rib = smoothstep(0.1, 0.0, across);
@@ -214,15 +216,15 @@ void main() {
   L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
   L += ground.rgb * 2.2 * uEmit;
   col *= L * (1.0 - 0.62 * paint.g * (1.0 - vBark));
-  // the Weave: its threads light as a pulse runs along them, specks in the moss answer it, and nectar lies like dust
+  // the Weave: its threads light as a pulse runs along them, the moss about them warms with it, and nectar stains it
   vec2 fray = texture2D(uNoise, vAt.xz * 2.3).gb;       // a thread is many fine roots, not one band
-  float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y)), speck = smoothstep(0.64, 0.76, texture2D(uNoise, vAt.xz * 4.3).b) * (1.0 - bare) * (1.0 - vBark);
+  float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y));
   float seam = vBark * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
-  col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * (speck * 1.1 + 0.07) + speck * 0.05) * (1.0 - 0.8 * w.b);
+  col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
-  col += uNectar * uEmit * w.g * smoothstep(0.6, 0.72, texture2D(uNoise, vAt.xz * 6.1 + 0.4).b) * 0.55;
+  col += uNectar * uEmit * w.g * 0.06;
   col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}

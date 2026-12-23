@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1131';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1132';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -518,6 +518,7 @@ applyVentLayout(stage.vents, stage.id);   // vents moved in the layout editor (b
 const traversal = new Traversal(scene, stage);
 const input = new Input(renderer.domElement);
 const player = new Player(world, CONFIG.player);
+if (JUNGLE) player.hills = JUNGLE.land.at;   // steep ground stops it (player.js footing)
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 tpc.conceal = (node, on) => statics.conceal(node, on);

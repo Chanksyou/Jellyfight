@@ -162,11 +162,12 @@ export class Player {
     // Jump from the ground, or pulse the bell for a mid-air jump (only with Pen Spring: one per copy)
     // (coyote time: a jump still works just after walking off an edge; a press just before landing
     // is buffered and jumps on touchdown; let go while rising and the jump is cut short)
-    if (this.grounded) { this.airJumps = this.maxAirJumps; this.coyote = c.coyoteTime ?? 0.1; }
+    // (a slope too steep to stand on gives nothing to push off from: see footing)
+    if (this.grounded && !this.slipping) { this.airJumps = this.maxAirJumps; this.coyote = c.coyoteTime ?? 0.1; }
     else this.coyote = Math.max(0, (this.coyote ?? 0) - dt);
     this.jumpBuffered = Math.max(0, (this.jumpBuffered ?? 0) - dt);
     const pressed = input.consumeJump();
-    const ground = this.grounded || this.coyote > 0;
+    const ground = (this.grounded && !this.slipping) || this.coyote > 0;
     if (pressed && !ground && !(this.airJumps > 0 && !env.climb)) this.jumpBuffered = c.jumpBuffer ?? 0;
     if (pressed || (ground && this.jumpBuffered > 0)) {
       const v = Math.sqrt(2 * c.gravity * c.jumpHeight * (env.jumpMul ?? 1));
@@ -213,9 +214,13 @@ export class Player {
     const px = env.push ? env.push.x : 0, pz = env.push ? env.push.z : 0;
     // wall-spring (Doorstop, env.onWall): swimming head-on into a wall or furniture, once a frame (never a vent ride's flight)
     this.wallHit = env.onWall && push > 0.3 && !this.climbing && !this.flight ? env.onWall : null;
-    this.moveHorizontal((this.velocity.x + px) * dt, (this.velocity.z + pz) * dt, this.grounded && !this.climbing ? env.onWalk : null);
+    let mx = (this.velocity.x + px) * dt, mz = (this.velocity.z + pz) * dt;
+    if (this.hills) { const m = this.footing(mx, mz, dt); mx = m.x; mz = m.z; }
+    if (!this.hills || !this.workFree(mx, mz)) {
+      this.moveHorizontal(mx, mz, this.grounded && !this.climbing ? env.onWalk : null);
+      this.depenetrate();
+    }
     this.wallHit = null;
-    this.depenetrate();
     const wasGrounded = this.grounded;
     const vyBefore = this.velocity.y, yBefore = this.position.y;
     this.moveVertical(dt, this.climbing);
@@ -250,6 +255,48 @@ export class Player {
     this.peakY = this.position.y;
     this.avatar?.land(impact);
     this.avatar?.pulse?.();
+  }
+
+  // Open hills (this.hills: the ground's height under a point, jungle-land.js). Ground steeper than cfg.maxSlope can't be
+  // swum up: the uphill part of a move is taken away, so the jelly slides along the foot of it. If it comes down on
+  // such a face it slips to the bottom and can't jump off it. Takes and gives this frame's move
+  footing(mx, mz, dt) {
+    const at = this.hills, P = this.position, d = 0.03, max = this.cfg.maxSlope, out = this._foot ||= { x: 0, z: 0 };
+    const steepAt = (x, z, w = d) => { out.gx = (at(x + w, z) - at(x - w, z)) / (2 * w); out.gz = (at(x, z + w) - at(x, z - w)) / (2 * w); return Math.hypot(out.gx, out.gz); };
+    // (it stands on the highest ground under its rim, so on a steep face its middle hangs well clear; a root down a face is no ledge
+    // either, but the top of a stone is)
+    const off = P.y - at(P.x, P.z), len = Math.hypot(mx, mz), near = off < 0.03 + this.cfg.radius * steepAt(P.x, P.z) || (this.grounded && (off < 0.13 || this.groundMesh?.name === 'jungle ground'));
+    this.slipping = false;
+    if (near && len > 1e-7) {
+      // its leading edge, and halfway there: whichever is too steep turns the move along the slope
+      for (const reach of [this.cfg.radius, this.cfg.radius * 0.5, 0]) {
+        const s = steepAt(P.x + mx / len * reach, P.z + mz / len * reach), up = (mx * out.gx + mz * out.gz) / (s || 1);
+        if (s > max && up > 0) { mx -= out.gx / s * up; mz -= out.gz / s * up; if (Math.hypot(mx, mz) < 1e-7) break; }
+      }
+    }
+    const steep = near && this.velocity.y <= 0 && steepAt(P.x, P.z) > max;
+    // (caught in a crease or on a stone for a moment, it goes the way the wider ground falls; still caught after a second, it may jump)
+    this.heldUp = steep && P.y > (this.slipY ?? 0) - 0.05 * dt ? (this.heldUp ?? 0) + dt : 0;
+    this.slipY = P.y;
+    if (steep) {
+      this.slipping = this.heldUp < 1;
+      const s = steepAt(P.x, P.z, this.heldUp > 0.1 ? 0.12 : d) || 1, v = this.cfg.slipSpeed * dt;
+      mx -= out.gx / s * v; mz -= out.gz / s * v;
+    }
+    out.x = mx; out.z = mz;
+    return out;
+  }
+
+  // Wedged in a crease of a cliff, its rim on both sides: with nothing but the ground itself in the way, it is eased out
+  // over the ground instead of round it. True if it was moved
+  workFree(mx, mz) {
+    const P = this.position, at = this.hills, len = Math.hypot(mx, mz);
+    if (!(this.heldUp > 0.1) || len < 1e-7) return false;
+    this._d.set(mx / len, 0, mz / len);
+    for (const h of this.probeHeights) { const hit = this.world.cast(this._o.set(P.x, P.y + h, P.z), this._d, this.cfg.radius + len); if (hit && hit.mesh !== this.groundMesh) return false; }
+    P.x += mx; P.z += mz;
+    for (const [x, z] of this.groundOffsets) P.y = Math.max(P.y, at(P.x + x, P.z + z));
+    return true;
   }
 
   moveHorizontal(dx, dz, onWalk = null) {
