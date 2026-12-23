@@ -1,5 +1,4 @@
-// Sound effects use Web Audio synthesis plus recordings: the approved fire launch/flight, and
-// recorded takes by role in sound packs (sample(), docs/agents/sound.md).
+// Sound effects use Web Audio synthesis plus recorded takes by role in sound packs (sample(), docs/agents/sound.md).
 // Most sounds are a few oscillators
 // or a burst of filtered noise with a quick envelope, with a little random pitch so repeats
 // don't sound robotic. Browsers only allow audio after a tap or click: main.js calls unlock()
@@ -9,46 +8,6 @@ const last = {};                 // throttle: the last time each sound played
 let muted = false;
 let soundLevel = 1, musicLevel = 1, musicBus = null;   // the Settings levels (LEVELS): 1 is Full
 let at = null;                   // previews (tools/music.mjs): a fixed time to play sounds at, on an offline context
-let fireFlight = null;
-let fireFlightOffset = 0;
-const fireVoices = new Set();
-// Both gameplay and the audition share the same decoded fire recording.
-export function setFireFlight(buffer) {
-  fireFlight = buffer;
-  // Skip the recording's quiet lead-in, measured once when it is decoded.
-  const size = Math.max(1, Math.round(buffer.sampleRate * 0.01)), levels = [];
-  let peak = 0;
-  for (let i = 0; i < buffer.length; i += size) {
-    const count = Math.min(size, buffer.length - i);
-    let energy = 0;
-    for (let c = 0; c < buffer.numberOfChannels; c++) {
-      const samples = buffer.getChannelData(c);
-      for (let k = 0; k < count; k++) energy += samples[i + k] ** 2;
-    }
-    const rms = Math.sqrt(energy / (count * buffer.numberOfChannels));
-    levels.push(rms); peak = Math.max(peak, rms);
-  }
-  const first = levels.findIndex(rms => rms >= peak * 0.2);
-  fireFlightOffset = Math.max(0, first * size / buffer.sampleRate - 0.005);
-}
-let flightLoading = null;
-export function loadFireFlight() {
-  if (fireFlight) return Promise.resolve(true);
-  if (!ctx) return Promise.resolve(false);
-  return flightLoading ||= fetch('/assets/audio/fireball-flight.mp3')
-    .then(response => {
-      if (!response.ok) throw new Error(`Fire audio: ${response.status}`);
-      return response.arrayBuffer();
-    })
-    .then(bytes => ctx.decodeAudioData(bytes))
-    .then(buffer => { setFireFlight(buffer); return true; })
-    .catch(error => {
-      flightLoading = null;
-      console.warn('Recorded fire unavailable; using synthesized launch.', error);
-      return false;
-    });
-}
-
 // Recorded sounds by role, in packs (docs/agents/sound.md): assets/audio/packs.json lists each pack's
 // MP3 (built by tools/sounds.mjs), what it loads for (its `for` tags: 'unlock', 'act N', 'jelly <type>')
 // and each role's takes, vol and mode. Nothing downloads before sound is on, or while it's muted; a
@@ -63,6 +22,7 @@ const sounding = new Set();     // the recorded voices playing now, oldest first
 let seed = 0x2f6e2b1;
 const rng = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const live = {};                 // recorded takes sounding now, by role (sample's `max`)
+let taken = null;                // the take sample() last started ({ src, g, t, end }): fireLaunch makes its stop from it
 const CHIME_RATE = 0.886;   // the recorded clock bell's speed that puts its strongest partial (885 Hz) on the synthesized chime's second partial (392 Hz x 2): the recording is not a clean note, so this was measured, not heard
 const EVERYDAY = { soft: true, max: 2 };   // the sounds that come in swarms (blow, pop, hit, kill): at most 2 at once each, and never the last 2 ordinary voices
 // Source masters at 24 kHz stay at that rate in memory. Web Audio resamples on output.
@@ -204,6 +164,7 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
     g.connect(stereo).connect(output);
   } else g.connect(output);
   src.start(t, from, len);
+  taken = { src, g, t, end: t + len / speed };
   const voice = { src, g, role, tier, level };
   live[role] = (live[role] ?? 0) + 1; sounding.add(voice);
   src.onended = () => { if (sounding.delete(voice)) live[role]--; src.disconnect(); g.disconnect(); };
@@ -227,40 +188,23 @@ export function cueLog(frame) {
   return cues;
 }
 
-function recordedFireFlight(weight) {
-  const t = now(), source = ctx.createBufferSource(), gain = ctx.createGain();
-  // Offline captures schedule several casts before onended callbacks can run.
-  for (const voice of fireVoices) if (voice.until <= t) fireVoices.delete(voice);
-  if (fireVoices.size >= 3) {
-    const oldest = fireVoices.values().next().value;
-    oldest.stop(true, 0.008); fireVoices.delete(oldest);
-  }
-  source.buffer = fireFlight;
-  source.playbackRate.value = (0.98 + Math.random() * 0.04) / Math.pow(weight, 0.15);
-  const duration = (fireFlight.duration - fireFlightOffset) / source.playbackRate.value;
-  const volume = 0.38 + (weight - 1) * 0.1;
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.linearRampToValueAtTime(volume, t + 0.012);
-  gain.gain.linearRampToValueAtTime(volume * 0.45, t + Math.min(0.18, duration * 0.5));
-  gain.gain.setValueAtTime(volume * 0.45, t + Math.max(0.18, duration - 0.15));
-  gain.gain.linearRampToValueAtTime(0, t + duration);
-  source.connect(gain).connect(sfxBus);
-  const voice = { until: t + duration, stop: null };
-  fireVoices.add(voice);
-  source.onended = () => { fireVoices.delete(voice); source.disconnect(); gain.disconnect(); };
-  source.start(t, fireFlightOffset); source.stop(t + duration);
+// The fireball's flight take (sample's `stop`): a stop that fades it out over `fade` s, after a point-blank hit's short
+// ignition (at least 0.1 s of it); pause and reset cut it at once (immediate).
+const flights = new Set();      // the flight takes still sounding: stopFire cuts them all
+function flightStop({ src, g, t, end }) {
+  for (const v of flights) if (v.end <= now()) flights.delete(v);
   let stopped = false;
-  voice.stop = (immediate = false, fade = 0.045) => {
+  const stop = (immediate = false, fade = 0.045) => {
     if (stopped && !immediate) return;
     stopped = true;
-    // A point-blank hit still gets a short ignition; pause/reset can cut it immediately.
-    const end = Math.max(t + (immediate ? 0 : Math.min(0.1, duration)), now());
-    const until = Math.min(voice.until, end + fade + 0.005);
-    holdAt(gain.gain, Math.max(t, until - fade - 0.005));
-    gain.gain.linearRampToValueAtTime(0, until - 0.005);
-    source.stop(until); voice.until = until;
+    const at = Math.max(t + (immediate ? 0 : Math.min(0.1, end - t)), now()), until = Math.min(end, at + fade + 0.005);
+    if (until <= now()) return;
+    holdAt(g.gain, Math.max(t, until - fade - 0.005));
+    g.gain.linearRampToValueAtTime(0, until - 0.005);
+    try { src.stop(until); } catch {}
   };
-  return voice.stop;
+  flights.add({ stop, end });
+  return stop;
 }
 
 // every sound effect plays through this bus into master (which the music shares), so the effects can
@@ -270,7 +214,7 @@ export const SFX_LEVEL = 0.56;   // was 0.8: effects 30% quieter by default (Dec
 // the Music pick sets only the music's own bus. Off is 0.
 export const LEVELS = { off: 0, low: 0.35, medium: 0.65, full: 1 };
 const masterGain = () => (muted || soundLevel === 0 ? 0 : 0.55 * soundLevel);
-export function setSoundLevel(name) { soundLevel = LEVELS[name] ?? 1; if (master) master.gain.value = masterGain(); if (soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
+export function setSoundLevel(name) { soundLevel = LEVELS[name] ?? 1; if (master) master.gain.value = masterGain(); if (soundLevel > 0 && ctx) loadWanted(); }
 export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicBus) musicBus.gain.value = musicLevel; }
 // Leave user volume settings alone. Only music and non-urgent recordings dip.
 let backing, musicBed, xpBed, recoverAt = 0;
@@ -367,7 +311,6 @@ export function unlock() {
       ctx.addEventListener('statechange', () => { if (ctx.state === 'suspended' || ctx.state === 'interrupted') unlockOnGesture(); });
     }
     if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
-    if (!isMuted()) loadFireFlight();
     loadWanted();
   } catch { /* no audio: the game still works */ }
 }
@@ -397,7 +340,7 @@ export const audio = () => (ctx ? { ctx, master, music: musicBus || master } : n
 
 // the whole sound eases to nothing over `sec` seconds (before an act's page reload)
 export function fadeOut(sec) { if (master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, sec / 4); }
-export function setMuted(m) { muted = m; if (master) master.gain.value = masterGain(); if (!m && soundLevel > 0 && ctx) { loadFireFlight(); loadWanted(); } }
+export function setMuted(m) { muted = m; if (master) master.gain.value = masterGain(); if (!m && soundLevel > 0 && ctx) loadWanted(); }
 export const isMuted = () => muted || soundLevel === 0;   // (silent either way: M, or Sound set to Off)
 export const isKeyMuted = () => muted;
 
@@ -897,7 +840,8 @@ export const sfx = {
   },
   // Includes short ignition tails whose projectiles have already hit or expired.
   stopFire() {
-    for (const voice of fireVoices) voice.stop(true, 0.008);
+    for (const v of flights) if (v.end > now()) v.stop(true, 0.008);
+    flights.clear();
   },
   // blowing a bubble: a soft rising bloop
   rebound() {
@@ -1142,6 +1086,9 @@ export const sfx = {
   kill(size = 1) {
     if (!ready() || !gap('kill', 35)) return;
     const R = { ...EVERYDAY, rate: 0.94 + rng() * 0.12 };
+    // the jelly type's own kill (only its pack is in): Normal, Summoner, Plunder and Tentacle kills land here; a bigger bug, lower
+    const T = { ...R, rate: R.rate * (size > 1.3 ? 0.85 : 1) };
+    if (sample('normal-kill', T)) return; if (sample('summoner-kill', T)) return; if (sample('plunder-kill', T)) return; if (sample('tentacle-kill', T)) return;
     if (size > 1.3) { if (sample('kill-big', R)) return; } else if (sample('kill', R)) return;
     const j = jitter(0.1);
     noise(900 * j, 1.2, 0.12 + size * 0.05, 0.28, 'lowpass', 0, 200);
@@ -1151,6 +1098,7 @@ export const sfx = {
   // cartoon electrocution death: rapid 60 Hz buzz + crispy high-pass crackle snaps
   deathZap(big = false) {
     if (!ready() || !gap('deathZap', 65)) return;
+    if (sample('lightning-kill', { ...EVERYDAY, rate: big ? 0.85 : 1 })) return;   // the Lightning Jelly's own kill
     const j = jitter(0.1), d = big ? 0.8 : 1;
     tone('square', 120 * j * d, 95 * d, 0.18, 0.05);
     for (let k = 0; k < 3; k++) tone('sawtooth', 60 * j * d, 58 * d, 0.055, 0.1 * (1 - k * 0.2), k * 0.06);
@@ -1473,7 +1421,8 @@ export const sfx = {
   fireLaunch(weight = 1) {
     if (!ready() || !gap('fireLaunch', 35)) return;
     const w = Math.max(0.7, Math.min(1.6, weight)), j = jitter(0.12) / Math.sqrt(w), g = 0.85 + w * 0.3;
-    if (fireFlight) return recordedFireFlight(w);
+    taken = null;   // the fireball's flight: a recorded take, its stop handed back for the hit's ignition (flightStop)
+    if (sample('fire-flight', { rate: 1 / Math.pow(w, 0.15), vol: 1 + (w - 1) * 0.26, max: 3 })) return taken ? flightStop(taken) : undefined;
     // A pressure pulse under an opening flame, with enough midrange for phone speakers.
     tone('sine', 105 * j, 52 * j, 0.17, 0.24 * g);
     tone('triangle', 220 * j, 440 * j, 0.095, 0.11 * g);
@@ -1489,8 +1438,9 @@ export const sfx = {
     noise(2600 * j, 1.1, 0.12, 0.08 * g, 'bandpass', 0.02, 900 * j);
     tone('sine', 90 * j, 140 * j, 0.14, 0.08 * g);
   },
-  fireDeath() {
+  fireDeath(kill = false) {   // kill: a burning bug dying (the Fire Jelly's own kill), not a Flashpoint or Inferno burst
     if (!ready() || !gap('fireDeath', 150)) return;
+    if (kill) { if (sample('fire-kill', EVERYDAY)) return; }
     noise(900, 0.7, 0.26, 0.14, 'lowpass', 0, 180);
     noise(3400, 1, 0.18, 0.08, 'bandpass', 0.07, 1800);
     for (let k = 0; k < 5; k++) noise(3500 + Math.random() * 3000, 2, 0.018, 0.09, 'bandpass', 0.04 + k * 0.055);
@@ -1708,6 +1658,7 @@ export const sfx = {
   // higher sparkle on top; a bigger bug, a little lower)
   prismDeath(big = false, crit = false) {
     if (!ready() || !gap('prismDeath', 60)) return;
+    if (sample('prism-kill', { ...EVERYDAY, rate: big ? 0.85 : 1 })) return;   // the Prism Jelly's own kill
     const j = jitter(0.08) * (big ? 0.85 : 1);
     noise(9000 * j, 1, 0.025, 0.3, 'highpass');
     [2093, 2637, 3136, 3951].forEach((f, k) => tone('sine', f * j, f * j * 0.94, 0.28 - k * 0.04, 0.05 - k * 0.008, 0.015 + k * 0.035));
@@ -1753,10 +1704,11 @@ export const sfx = {
     });
   },
   // a lightning chain that really jumped (2+ bugs): a heavier strike with thunder rolling under it
-  lightningBig() {
+  lightningBig(jelly = false) {   // jelly: the Lightning Jelly's chain, which never plays the Encore's thunder (they share no recording)
     if (!ready() || !gap('lightningBig', 350)) return;
     quieter(LIGHTNING, () => {
-      if (sample('lightning-big', { max: 1 })) return;   // a new strike's thunder takes over the last one's tail
+      if (jelly) { if (sample('lightning-chain', { rate: 0.8, vol: 1.07 })) return; }   // the jelly's: its own chain zap, lower (as loud as the thunder it had)
+      else if (sample('lightning-big', { max: 1 })) return;   // a new strike's thunder takes over the last one's tail
       const j = jitter(0.08);
       noise(6000 * j, 0.7, 0.04, 0.26, 'highpass');
       tone('sawtooth', 1800 * j, 160, 0.2, 0.05);
@@ -1775,6 +1727,7 @@ export const sfx = {
   // a bug finished by acid melting down: a sinking gurgle, bubbles glooping up through it, a long hiss
   acidMelt(big = false) {
     if (!ready() || !gap('acidMelt', 80)) return;
+    if (sample('poison-kill', { ...EVERYDAY, rate: big ? 0.85 : 1 })) return;   // the Poison Jelly's own kill
     const j = jitter(0.1), d = big ? 0.8 : 1;
     tone('sine', 260 * j * d, 70 * d, 0.5, 0.12); noise(500 * j, 1, 0.5, 0.12, 'lowpass', 0, 150);
     for (let k = 0; k < 6; k++) tone('sine', (200 + Math.random() * 300) * j, (500 + Math.random() * 500) * j, 0.05, 0.05, 0.05 + k * 0.08 + Math.random() * 0.04);
@@ -1783,6 +1736,7 @@ export const sfx = {
   // a bug finished by glitter bursting into it: a sparkly pop and a quick rising run of chimes
   glitterBurst(big = false) {
     if (!ready() || !gap('glitterBurst', 60)) return;
+    if (sample('glitter-kill', { ...EVERYDAY, rate: big ? 0.85 : 1 })) return;   // the Glitter Jelly's own kill
     const j = jitter(0.1);
     noise(6500 * j, 1, 0.03, 0.2, 'highpass'); tone('sine', (big ? 160 : 220) * j, 60, 0.12, 0.14);
     for (let k = 0; k < 6; k++) tone('sine', [1319, 1568, 1976, 2637, 3136, 3951][k] * j, [1319, 1568, 1976, 2637, 3136, 3951][k] * j, 0.09, 0.03, 0.02 + k * 0.035);
@@ -1790,8 +1744,9 @@ export const sfx = {
   },
   // a chilled bug dying: it shatters like glass. A heavy crack, a spray of breaking ice, a low crunch,
   // and a long tinkling rain of shards (bigger bugs, a deeper crack and more shards)
-  iceShatter(big = false) {
+  iceShatter(big = false, kill = false) {   // kill: a chilled bug dying (the Ice Jelly's own kill), not a slide or Ice Shards
     if (!ready() || !gap('iceShatter', 60)) return;
+    if (kill) { if (sample('ice-kill', { ...EVERYDAY, rate: big ? 0.85 : 1 })) return; }
     const j = jitter(0.1), d = big ? 0.8 : 1;
     noise(8000 * j, 0.8, 0.03, 0.4, 'highpass');
     noise(2400 * j * d, 1.2, 0.14, 0.26, 'bandpass', 0.005, 900);
@@ -1814,9 +1769,9 @@ export const sfx = {
   shatter() { if (!ready() || !gap('shatter', 60)) return; noise(6000, 1, 0.3, 0.25, 'highpass'); tone('triangle', 2400, 800, 0.2, 0.08); },
   acid() { if (!ready() || !gap('acid', 90)) return; tone('sine', 300 * jitter(), 180, 0.1, 0.07); tone('sine', 420 * jitter(), 250, 0.08, 0.05, 0.05); },
   // a gust hitting a bug: a buffet of air, a thump, a flutter as the dust blows off
-  wind() {
+  wind(hostile = false) {   // hostile: the Alligator's push off, which keeps its synthesized sound
     if (!ready() || !gap('wind', 80)) return;
-    if (sample('wind-hit', EVERYDAY)) return;
+    if (!hostile) { if (sample('wind-hit', EVERYDAY)) return; }
     const j = jitter(0.12);
     noise(4500 * j, 0.8, 0.035, 0.18, 'highpass');
     noise(1200 * j, 0.7, 0.14, 0.16, 'bandpass', 0.01, 400);
@@ -1826,6 +1781,7 @@ export const sfx = {
   // a bug finished by wind blown away: a rising howl as it's swept up, a whoosh, a soft poof of dust
   windBlowAway(big = false) {
     if (!ready() || !gap('windBlowAway', 70)) return;
+    if (sample('wind-kill', { ...EVERYDAY, rate: big ? 0.85 : 1 })) return;   // the Wind Jelly's own kill
     const j = jitter(0.1), d = big ? 0.8 : 1;
     noise(900 * j * d, 0.7, 0.5, 0.18, 'bandpass', 0, 3200 * j);
     tone('sine', 500 * j * d, 1500 * j * d, 0.35, 0.03, 0.03);

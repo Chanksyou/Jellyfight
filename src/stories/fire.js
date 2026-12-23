@@ -1,6 +1,6 @@
 import { juice } from '../juice.js';
 import { TIMED_WORDS } from '../words.js';
-import { sfx, unlock as unlockAudio, loadPack, loadFireFlight, audio } from '../sfx.js';
+import { sfx, unlock as unlockAudio, loadPack, audio } from '../sfx.js';
 import { G, V, dmgBy, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
 
 story('attack/fire-feedback', {
@@ -172,11 +172,11 @@ story('attack/lightning-chain', {
 });
 
 story('attack/lightning-recorded-sounds', {
-  about: 'Lightning\'s recorded sounds (the lightning sound pack: a launch, hits, heavy strikes and chain zaps, several takes each) load once audio unlocks, and a lightning shot chaining through three bugs plays them on live audio without an error.',
+  about: 'Lightning\'s recorded sounds (the jelly-lightning sound pack: a launch, chain zaps that its hits share, and a kill, several takes each) load once audio unlocks, and a lightning shot chaining through three bugs plays them on live audio without an error.',
   setup() { setupFight({ bubbles: false, lash: false }); roachAt(0, -0.18); roachAt(0.07, -0.25); roachAt(-0.06, -0.3); step(2); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('lightning');
+    const loaded = await loadPack('jelly-lightning');
     const { run, player } = G(), B = run.bubbles, origin = player.position.clone().add(V(0, 0.06, 0));
     withElement('lightning');
     const log = record('damage_taken');
@@ -189,11 +189,11 @@ story('attack/lightning-recorded-sounds', {
 });
 
 story('attack/lightning-sounds-quieter', {
-  about: 'Every lightning sound (launch, hit, chain zap, heavy strike) plays at 0.7 of its mixed loudness, recorded or synthesized, and the sound after it is back to full.',
+  about: 'Every lightning sound (launch, hit, chain zap, the Encore\'s heavy strike) plays at 0.7 of its mixed loudness, recorded or synthesized, and the sound after it is back to full.',
   setup() { setupFight({ bubbles: false, lash: false }); step(2); },
   async play() {
     unlockAudio();
-    const loaded = await loadPack('lightning'), { ctx } = audio();
+    const loaded = (await loadPack('jelly-lightning')) && (await loadPack('lightning')), { ctx } = audio();
     await new Promise((r) => setTimeout(r, 400));   // past each sound's repeat gap and any voices still ringing
     let peak = 0;
     const make = ctx.createGain.bind(ctx);
@@ -212,7 +212,7 @@ story('attack/lightning-sounds-quieter', {
     };
     // The takes have different mastered levels. Check the family trim against each role's mix.
     const packs = await (await fetch('/assets/audio/packs.json')).json();
-    const trimmed = (name) => packs.lightning.roles['lightning-' + name].vol * 0.7;
+    const trimmed = (name) => packs[name === 'big' ? 'lightning' : 'jelly-lightning'].roles['lightning-' + name].vol * 0.7;
     const want = { launch: trimmed('launch'), hit: trimmed('chain') * 1.25, chain: trimmed('chain'), big: trimmed('big'), after: 0.3 };
     return ok(loaded && Object.keys(want).every((k) => Math.abs(got[k] - want[k]) < 1e-3), { loaded, got, want });
   },
@@ -251,7 +251,7 @@ story('attack/sound-stops-without-hold', {
   setup() { setupFight({ bubbles: false, lash: false }); step(2); },
   async play() {
     unlockAudio();
-    const loaded = await loadFireFlight();
+    const loaded = await loadPack('jelly-fire');   // the fireball's flight takes
     await new Promise((r) => setTimeout(r, 100));   // past the repeat gaps
     const proto = AudioParam.prototype, hold = Object.getOwnPropertyDescriptor(proto, 'cancelAndHoldAtTime');
     delete proto.cancelAndHoldAtTime;
