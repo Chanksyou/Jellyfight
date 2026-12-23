@@ -938,6 +938,9 @@ story('sound/a-lightning-strike-runs-along-its-chain', {
     const most = started.most();
     return ok(loaded && chain.length === 4 && steps.every((d) => d >= 0.03 && d <= 0.06) && most <= 4 && !thuds.length,
       { loaded, takes: started.length, chain: chain.length, steps, most, thuds });
+  },
+});
+
 // ---- Sound experiments behind URL flags (sfx.js soundX: ?bubblesynth=1, ?room=1) ------------------------------
 // render `play` alone on a fresh offline context: its samples, and how many oscillators, buffer sources and convolvers it made
 async function renderCount(S, play, { secs = 1, act = 1 } = {}) {
