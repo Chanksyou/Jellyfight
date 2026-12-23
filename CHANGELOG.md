@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1124 keeps the jelly's hits heard in a crowd: a hit over its voice cap takes over the oldest one (a 10 ms fade) instead of going silent, takes free their voice once they fall silent, an Element's hit no longer stacks the generic thud under it, poison, acid, venom and Frostbite ticks no longer thud, and a lightning chain's arcs crackle one after another down the chain; every sound keeps its level.
+
 v1123 adds two sound experiments to try by link, with nothing changed for anyone else: `?bubblesynth=1` makes the jelly's bubble pop from the bubble's own size (smaller bubbles ring higher, so every pop differs), and `?room=1` gives the jelly's hits and kills a faint echo of the room they land in (the act 2 bathroom rings longest, the act 3 bedroom shortest).
 
 v1122 changes the picture's sharpness on a phone (Medium and High) without rebuilding its buffers, so a hard fight no longer gets a long frame just when the game lowers its sharpness to keep up.
