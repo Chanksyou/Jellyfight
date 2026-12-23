@@ -7,7 +7,7 @@
 //
 //   ?jungle=1   a new jungle each load      ?jungle=7   always jungle number 7 (stories use this)
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
@@ -17,6 +17,7 @@ import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
 import { AFTERBLOOM, Meadow, PLANTS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { upload } from './batch.js';
+import { hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const HEARTS = 6, STONES = 30, POOLS = 16, BLOOMS = 40, PUFFS = 320, SPORES = 700;
@@ -71,9 +72,10 @@ export function buildJungle(scene, seed) {
     return bark(g, 0);
   }
   function bark(g, is) {
-    g = g.index ? g.toNonIndexed() : g;
-    g.deleteAttribute('uv');
+    g.deleteAttribute('uv'); g.deleteAttribute('normal');
+    g = mergeVertices(g, 1e-5);   // (smooth over the seam and between faces)
     g.computeVertexNormals();
+    g = g.toNonIndexed();
     g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(is), 1));
     return g;
   }
@@ -109,7 +111,7 @@ export function buildJungle(scene, seed) {
   const nThick = noise(rng(seed + 1)), nWet = noise(rng(seed + 2));
   const nearest = (list, x, z) => { let d = 9; for (const p of list) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - (p.r || 0)); return d; };
   const here = (x, z) => {
-    const low = (at(x + 0.35, z) + at(x - 0.35, z) + at(x, z + 0.35) + at(x, z - 0.35)) / 4 - at(x, z), start = smooth(0.25, 0.8, Math.hypot(x, z));
+    const low = (at(x + 0.35, z) + at(x - 0.35, z) + at(x, z + 0.35) + at(x, z - 0.35)) / 4 - at(x, z), start = smooth(0.16, 0.55, Math.hypot(x, z));
     return { thick: Math.min(1, Math.max(0, (0.56 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), heart: nearest(hearts, x, z), pool: nearest(pools, x, z) };
   };
   const taken = (x, z, r) => pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 0.75 + r) || hearts.some((h) => Math.hypot(h.x - x, h.z - z) < h.r * 1.05 + r) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + r);
@@ -122,7 +124,7 @@ export function buildJungle(scene, seed) {
     const n = 176, f = new Float32Array(n * n * 3), out = new Uint8Array(n * n * 4), square = 2 * HALF / n;
     const lamp = (x, z, c, r, k) => { const ci = (x + HALF) / square, cj = (z + HALF) / square, q = r / square; for (let j = Math.max(0, Math.ceil(cj - q)); j <= Math.min(n - 1, cj + q); j++) for (let i = Math.max(0, Math.ceil(ci - q)); i <= Math.min(n - 1, ci + q); i++) { const d = ((i - ci) ** 2 + (j - cj) ** 2) / (q * q); if (d < 1) { const m = k * (1 - d) ** 2, o = (j * n + i) * 3; f[o] += c.r * m; f[o + 1] += c.g * m; f[o + 2] += c.b * m; } } };
     for (const [name, kind] of Object.entries(PLANTS)) if (kind.light) { const c = new THREE.Color(kind.light[0]).convertSRGBToLinear(), s = spots[name]; for (let i = 0; i < s.length; i += 8) lamp(s[i], s[i + 2], c, kind.light[1] * s[i + 3], 0.3); }
-    const pulse = lit('jungle-pulse', '#7fd8c4');
+    const pulse = lit('jungle-pulse', '#63cdb9');
     for (const h of hearts) lamp(h.x, h.z, pulse, 0.5, 0.16);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = j * n + i, x = (i + 0.5) * square - HALF, z = (j + 0.5) * square - HALF;
@@ -175,6 +177,11 @@ export function buildJungle(scene, seed) {
     return m;
   });
 
+  // the ground's height as a picture, so floor Warnings lie on the slopes (vfx.js)
+  hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
+  hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
+  hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
+
   // the moon and the sky for the jelly and the bugs (the jungle itself lights its own shaders)
   const sky = new THREE.HemisphereLight(LOOK.color('jungle-actor-sky', '#b9d3da'), LOOK.color('jungle-actor-under', '#4a4a42'), LOOK.num('jungle-actor-fill', 1.5));
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
@@ -198,7 +205,7 @@ class Jungle {
     this.lanterns = [];
     each('lantern', (l) => this.lanterns.push(l));
     // a Heartroot takes in every pulse that reaches it; when it has had enough it sends one great pulse out
-    for (const h of this.hearts) { h.full = 0; h.ready = 0; for (let i = 0; i < 8; i++) weave.listen(h.x + Math.cos(i / 8 * TAU) * h.r, h.z + Math.sin(i / 8 * TAU) * h.r, (strength) => { if (this.t > h.ready) h.full += strength * 0.22; }); }
+    for (const h of this.hearts) { h.full = 0; h.ready = 0; for (let i = 0; i < 8; i++) weave.listen(h.x + Math.cos(i / 8 * TAU) * h.r, h.z + Math.sin(i / 8 * TAU) * h.r, (strength) => { if (this.t > h.ready) h.full += strength * 0.09; }); }
 
     this.makePools(); this.makeAir();
     this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, open: (x, z) => !this.taken(x, z, 0.01) });
@@ -330,7 +337,7 @@ class Jungle {
         float glance = pow(1.0 - v.y, 2.0);
         // the canopy upside down, broken by the ripples, and the lights in it
         vec3 c = vec3(0.006, 0.017, 0.02) + uSky * (0.1 + 0.5 * glance) * smoothstep(0.35, 0.7, texture2D(uNoise, vW.xz * 0.45 + wave * 0.12 + v.xz * 0.2).r);
-        c += uMoon * smoothstep(0.16, 0.24, wave + ring * 0.2) * 0.35 + uJellyColor * (exp(-d * 11.0) * 0.4 + max(0.0, ring) * 0.35);
+        c += uMoon * smoothstep(0.1, 0.34, wave + ring * 0.2) * 0.22 + uJellyColor * (exp(-d * 11.0) * 0.4 + max(0.0, ring) * 0.35);
         c += (uPulse * w.r * 0.5 + uNectar * w.g * 0.12) * (0.5 + wave * 2.0) * uEmit;
         gl_FragColor = vec4(c, a * 0.94);
         #include <tonemapping_fragment>

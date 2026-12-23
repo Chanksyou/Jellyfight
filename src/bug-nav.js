@@ -165,7 +165,7 @@ export class BugNav {
     // surface that stops a narrow one)
     for (let s = 0; s < SIZES.length; s++) {
       const r = SIZES[s];
-      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT, z), _d.set(dx, fb - fa, dz), r, _hit)) return;
+      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT + (L.ground ? r * 0.35 : 0), z), _d.set(dx, fb - fa, dz), r, _hit)) return;   // (a ball on a slope touches it to the side, so it rides higher over the square's middle)
       L.pass[s][a] |= bit;
     }
   }

@@ -3401,7 +3401,7 @@ export class Run {
   ambienceState() {
     const S = this._amb ||= { act: 1, dawn: 0, off: false, boss: false, intensity: 0, paused: false };
     S.act = this.stage.id;
-    S.off = !!this.stage.arena || this.phase === 'dead' || this.phase === 'won';
+    S.off = !!this.stage.arena || !!this.stage.test || this.phase === 'dead' || this.phase === 'won';
     S.boss = this.phase === 'boss' || this.phase === 'intro';
     S.intensity = this.phase === 'explore' ? this.musicState().intensity : 0;
     S.dawn = this.stage.sun ? this.night : 0;

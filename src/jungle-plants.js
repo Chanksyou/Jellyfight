@@ -92,7 +92,7 @@ export const PLANTS = {
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
     many: 900, size: [0.55, 1.35], tall: 0.1, far: 2.8, shade: 0.07, gap: 0.07,
-    tint: ['#6b4a68', '#54425e'], glow: '#c98fc4', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
+    tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
     where: (S) => (1 - S.trail) * (smooth(0.4, 0.6, S.thick) * smooth(1.6, 0.4, S.heart) + 0.1) * (S.slope < 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26 })),
   },
@@ -123,7 +123,8 @@ export const PLANTS = {
     where: (S) => (S.slope < 1.2 ? 1 : 0.1),
     shape: (S, r) => ring(S, 5, r, (yaw) => {
       const h = 0.013 + r() * 0.015, d = 0.01 + r() * 0.016;
-      for (let k = 0; k < 3; k++) S.sheet(1, 1, (u, v, o) => { const a = k * TAU / 3 + (v - 0.5) * 1.3 * (u ? 1 : 0), R = u * (0.0115 - 0.003 * Math.abs(v - 0.5)), q = turn(yaw, d, 0, 0); return [q[0] + Math.cos(a) * R, h + R * mix(0.9, 0.12, o), q[2] + Math.sin(a) * R]; }, () => [0.7, 1, 0], (u, v) => [v * 2 - 1, u]);
+      const kite = [[0, 0], [0.62, -0.62], [0.62, 0.62], [1, 0]];   // a lobe: its foot, two shoulders and tip
+      for (let k = 0; k < 3; k++) S.sheet(1, 1, (u, v, o) => { const [out, side] = kite[u * 2 + v], a = k * TAU / 3 + side, R = out * 0.0125, q = turn(yaw, d, 0, 0); return [q[0] + Math.cos(a) * R, h + R * mix(0.9, 0.12, o), q[2] + Math.sin(a) * R]; }, () => [0.7, 1, 0], (u, v) => { const [out, side] = kite[u * 2 + v]; return [side * 1.5, out]; });
     }, 0.9),
   },
   // Creepers that hang down the banks and hold them together
@@ -157,13 +158,13 @@ export const PLANTS = {
     shape: (S, r) => ring(S, 6, r, (yaw) => {
       const h = 0.05 + r() * 0.05, out = 0.012 + r() * 0.03, tip = turn(yaw, out, h, 0);
       S.sheet(2, 1, (u, v, k) => { const q = turn(yaw, out * u * u * mix(1, 1.25, k), h * u, (v - 0.5) * 0.0018); return q; }, (u) => [u * 0.8, 1, 0], (u) => [0.6, u]);
-      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 1.1, bend: 0.8 });
+      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.7, bend: 0.8 });
     }, 1),
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
     many: 430, size: [0.6, 1.7], tall: 0.07, far: 2.8, shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
-    tint: ['#8a4a76', '#97574a'], pale: '#a89a8e', glow: '#e08fb8', open: [0, 1.3, 0, 0.5], veins: [0, 0], bend: 0.2, sheen: 0.6, spots: 0.7,
+    tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
       for (let i = 0; i < 5; i++) {
@@ -171,25 +172,25 @@ export const PLANTS = {
         const X = (u) => x * (1 + lean * u), Z = (u) => z * (1 + lean * u);
         stem(S, (u, k) => [X(u), h * u * mix(1, 0.86, k), Z(u), big * (0.0062 - 0.0026 * u)], { nu: 3, sides: 6, tinted: 0 });
         // the cap, bell-shaped at rest, a ball when it swells; its rim and gills hold the light
-        S.sheet(5, 11, (u, v, k) => {
-          const A = v * TAU, R = 0.034 * big * mix(Math.pow(dome(u), 0.7), Math.pow(dome(u), 0.45) * 1.12, k);
-          return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + big * (0.024 * mix(1, 1.45, k) * Math.pow(u, 0.75)) - (u === 0 ? big * 0.003 : 0), Z(1) + Math.sin(A) * R];
-        }, (u) => [0.5, 1, u < 0.1 ? 0.5 : u < 0.3 ? 0.12 : 0.02], (u, v) => [Math.cos(v * TAU) * (1 - u) * 0.5 * big + i, 0.5 + Math.sin(v * TAU) * (1 - u) * 0.3 * big]);
-        S.sheet(1, 11, (u, v, k) => { const A = v * TAU, R = 0.034 * big * mix(1, 1.12, k) * (1 - u * 0.82); return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + (u ? big * 0.006 : -big * 0.003), Z(1) + Math.sin(A) * R]; }, () => [0.5, 0, 0.55], (u, v) => [Math.abs((v * 22) % 2 - 1), u]);
+        S.sheet(4, 14, (u, v, k) => {
+          const A = v * TAU, R = 0.038 * big * mix(Math.pow(dome(u), 0.7), Math.pow(dome(u), 0.45), k);
+          return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + big * (0.017 * mix(1, 1.8, k) * Math.pow(u, 0.75)) - (u === 0 ? big * 0.003 : 0), Z(1) + Math.sin(A) * R];
+        }, (u) => [0.5, 1, u < 0.1 ? 0.5 : 0.1 + 0.22 * u], (u, v) => [Math.abs(v * 14 % 2 - 1), 1 - u]);
+        S.sheet(1, 14, (u, v, k) => { const A = v * TAU, R = 0.038 * big * (1 - u * 0.82); return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + (u ? big * 0.006 : -big * 0.003), Z(1) + Math.sin(A) * R]; }, () => [0.5, 0, 0.55], (u, v) => [Math.abs(v * 14 % 2 - 1), u]);
       }
     },
   },
   // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
     many: 130, size: [0.8, 1.25], tall: 0.2, far: 3.4, shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
-    tint: ['#5c5f42', '#4c5a48'], pale: '#a9764c', glow: '#f0ac62', open: [0, 0, 1.5, 0], veins: [0.1, 0.2], bend: 0.35,
+    tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
     where: (S) => (1 - S.trail) * (0.35 + 0.65 * smooth(0.35, 0.55, S.thick)) * (S.slope < 0.8 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const L = 1 - 0.2 * i, P = (u) => [0.15 * L * u * 1.25, 0.22 * L * Math.sin(u * 2.2)];
       stem(S, (u) => { const [x, y] = P(u), q = turn(yaw, x, y, 0); return [...q, 0.0026 * (1 - 0.7 * u)]; }, { nu: 8, sides: 4 });
       for (let n = 0; n < 3; n++) {
         const [x, y] = P(0.6 + 0.2 * n), q = turn(yaw, x, y - 0.004, 0), g = 1.25 - 0.2 * n;
-        pod(S, q, { r: (u, k) => g * (0.0014 + mix(Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.93), 0.8) * 0.0095, 0.004 + 0.011 * u, k)), tall: (k) => g * mix(0.027, 0.024, k), nu: 6, sides: 9, tinted: 0, glow: (u) => 0.35 + 1.1 * u, hang: 1, bend: 0.6 });
+        pod(S, q, { r: (u, k) => g * (0.0014 + mix(Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.93), 0.8) * 0.0095, 0.004 + 0.011 * u, k)), tall: (k) => g * mix(0.027, 0.024, k), nu: 5, sides: 12, tinted: 0, glow: (u) => 0.2 + 1.3 * Math.sin(u * Math.PI) ** 1.5, hang: 1, bend: 0.6 });
       }
     }, 0.6),
   },

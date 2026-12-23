@@ -64,7 +64,7 @@ export async function start() {
 // Open the game and wait until it's ready to play; exits with the on-screen error if it can't start
 // (act: open that act, the way the game's own act change does: stages.js)
 // (newPlayer: play as a first-time player: first-run.js)
-export async function openGame({ url, browser }, { act, seed, newPlayer = false, ...opts } = {}) {
+export async function openGame({ url, browser }, { act, seed, query = '', newPlayer = false, ...opts } = {}) {
   const page = await browser.newPage(opts);
   if (seed !== undefined) await page.addInitScript({ content: `Math.random = (${seededRandom.toString()})(${seed >>> 0});` });
   if (act) await page.addInitScript((a) => sessionStorage.setItem('jellyrun.act', JSON.stringify(a)), act);
@@ -80,7 +80,7 @@ export async function openGame({ url, browser }, { act, seed, newPlayer = false,
       r.fulfill({ path: path.join(THREE_DIR, rel), contentType: 'text/javascript' });
     });
   }
-  await page.goto(url, { waitUntil: 'commit', timeout: 180000 });   // the wait below is for the game; the page's own "load" can take past 30 s on a busy runner
+  await page.goto(url + query, { waitUntil: 'commit', timeout: 180000 });   // the wait below is for the game; the page's own "load" can take past 30 s on a busy runner
   try {
     await page.waitForFunction(() => window.GAME && window.run && document.querySelector('#g-over .play') && !document.querySelector('#g-over .play').disabled, null, { timeout: 240000 });
   } catch {

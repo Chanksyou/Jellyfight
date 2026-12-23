@@ -1884,7 +1884,7 @@ if (continuing) {
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
 function showKept() {
   if (mainMenu.home && !overlay.hidden) checkSaving();
-  const k = stage.id === 1 && !continuing ? keptRun() : null, btn = overlay.querySelector('.resume');
+  const k = stage.id === 1 && !continuing && !JUNGLE ? keptRun() : null, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
   if (k) btn.innerHTML = `Continue act ${k.act}<small>${stageOf(k.act, k.scene).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level} · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}</small>`;
 }

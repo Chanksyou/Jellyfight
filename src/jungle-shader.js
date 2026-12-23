@@ -28,11 +28,11 @@ function noisePicture() {
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
-    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.0075),
+    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
     uWeave: { value: weave.texture }, uGlowMap: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() },
-    uSky: c('jungle-sky-light', '#66858e'), uUnder: c('jungle-under-light', '#2c332f'), uMoon: c('jungle-moon', '#b6cad8'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
-    uPulse: c('jungle-pulse', '#7fd8c4'), uNectar: c('jungle-nectar', '#d9a05e'),
-    uHaze: c('haze-color-jungle', '#101d20'), uHazeK: v('haze-jungle', 0.42), uMist: c('jungle-mist-color', '#5d7780'), uMistK: v('jungle-mist', 0.5),
+    uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
+    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'),
+    uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1),
   };
 }
@@ -43,7 +43,7 @@ uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uH
 uniform sampler2D uWeave, uGlowMap, uNoise;
 vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
-float canopy(vec2 p) { return 0.12 + 1.5 * smoothstep(0.42, 0.66, texture2D(uNoise, p * 0.13 + vec2(sin(uT * 0.21), cos(uT * 0.17)) * 0.012).r); }
+float canopy(vec2 p) { return 0.12 + 1.5 * smoothstep(0.36, 0.72, texture2D(uNoise, p * 0.13 + vec2(sin(uT * 0.21), cos(uT * 0.17)) * 0.012).r); }
 // mist lies in the hollows (the glow map's alpha) and parts round the jelly
 float mistAt(vec3 p, float above, float hollow) {
   float drift = texture2D(uNoise, p.xz * 0.21 + uT * vec2(0.006, 0.004)).r * 0.6 + texture2D(uNoise, p.xz * 0.6 - uT * vec2(0.007, -0.003)).a * 0.4;
@@ -87,13 +87,13 @@ void main() {
     p.z += b * (0.006 * cos(uT * 1.7 + aRoot.z * 8.0) + 0.009 * gust);
     // it bows: away from the jelly beside it, where it has just been, where a bug has scared it, and out of the jelly's sight
     vec3 mid = aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), eye = cameraPosition - uJ;
-    float beside = smoothstep(uTall * 0.8 + 0.06, 0.02, distance(aRoot.xz, uJ.xz)) * smoothstep(0.25, 0.08, abs(aRoot.y - uJ.y));
+    float beside = smoothstep(uTall * 1.1 + 0.08, 0.04, distance(aRoot.xz, uJ.xz)) * smoothstep(0.25, 0.08, abs(aRoot.y - uJ.y));
     float along = clamp(dot(mid - uJ, eye) / dot(eye, eye), 0.0, 1.0);
-    float hides = smoothstep(0.05, 0.12, uTall * aRoot.w) * smoothstep(uTall * aRoot.w + 0.09, 0.03, distance(mid, uJ + vec3(0.0, 0.04, 0.0) + eye * along));
+    float hides = smoothstep(0.05, 0.12, uTall * aRoot.w) * smoothstep(uTall * aRoot.w * 1.1 + 0.12, 0.05, distance(mid, uJ + vec3(0.0, 0.04, 0.0) + eye * along));
     float bow = clamp(max(max(beside, hides), max(w.a * 0.55, w.b * 0.6)), 0.0, 1.0);
     vec2 away = aRoot.xz - uJ.xz;
     p.xz += away / (length(away) + 1e-3) * up * bow * 0.95;
-    p.y *= 1.0 - 0.66 * bow;
+    p.y *= 1.0 - 0.8 * bow;
   }
   vec3 at = aRoot.xyz + p;
   n = normalize(n);
@@ -106,7 +106,7 @@ void main() {
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at;
   float d2 = dot(j, j);
   L += uJellyColor * uJellyLight / (d2 + 0.004) * (0.35 + 0.65 * abs(dot(j / sqrt(d2 + 1e-6), n)));
-  L += (ground.rgb * 1.6 + uPulse * w.r * 0.9 + uNectar * w.g * 0.35) * exp(-max(0.0, up) * 9.0) * uEmit;
+  L += (ground.rgb * 1.6 + uPulse * w.r * 1.7 + uNectar * w.g * 0.35) * exp(-max(0.0, up) * 7.0) * uEmit;
   vLight = L * (1.0 - 0.35 * w.b);
   vTint = mix(uPale, mix(uTintA, uTintB, seed), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
@@ -141,8 +141,10 @@ void main() {
   float shine = max(0.0, abs(dot(normalize(vN), h)));
   shine *= shine; shine *= shine; shine *= shine; shine *= shine; shine *= shine;
   col += uMoon * shine * uSheen * 0.22 * grain * vLight.g;
-  float edge = smoothstep(0.7, 1.0, across) * uVeins.y;
-  col += uGlow * uEmit * ((vein * 0.2 + edge * 0.34) * vLife.z * (0.4 + 0.6 * vLight.g) + vLife.x * (vein * 1.3 + edge * 1.1 + 0.06) + vLife.y);
+  float edge = smoothstep(0.7, 1.0, across) * max(0.0, uVeins.y), cage = 1.0 - max(0.0, -uVeins.y) * smoothstep(0.45, 0.8, across);   // (below 0: dark ribs round a light)
+  // some stand brighter than others, lit from the heart out and at the tips
+  float alive = 0.25 + 1.5 * vLife.w * vLife.w, heart = exp(-vUv2.y * 4.5) * 0.35 + smoothstep(0.75, 1.0, vUv2.y) * 0.12;
+  col += uGlow * uEmit * ((vein * 0.42 + edge * 0.6 + heart * uVeins.x) * vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z) + vLife.y * cage);
   col = mix(col, uMist, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), 1.0);
   ${OUT}
@@ -201,9 +203,10 @@ void main() {
   L += ground.rgb * 2.2 * uEmit;
   col *= L * (1.0 - 0.62 * paint.g * (1.0 - vBark));
   // the Weave: its threads light as a pulse runs along them, specks in the moss answer it, and nectar lies like dust
-  float thread = paint.r * (0.55 + 0.9 * g), speck = smoothstep(0.62, 0.74, texture2D(uNoise, vAt.xz * 5.3).b) * (1.0 - bare);
-  float seam = vBark * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(n.x, n.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
-  col += uPulse * uEmit * (max(thread, seam) * (0.05 + 1.5 * w.r) + w.r * (speck * 0.8 + 0.03)) * (1.0 - 0.8 * w.b);
+  vec2 fray = texture2D(uNoise, vAt.xz * 2.3).gb;       // a thread is many fine roots, not one band
+  float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y)), speck = smoothstep(0.64, 0.76, texture2D(uNoise, vAt.xz * 4.3).b) * (1.0 - bare) * (1.0 - vBark);
+  float seam = vBark * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
+  col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * (speck * 1.1 + 0.07) + speck * 0.05) * (1.0 - 0.8 * w.b);
   col += uNectar * uEmit * w.g * smoothstep(0.6, 0.72, texture2D(uNoise, vAt.xz * 6.1 + 0.4).b) * 0.55;
   col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
@@ -213,6 +216,6 @@ export function landMaterial(shared) {
   const c = (n, d) => ({ value: lit(n, d) });
   return new THREE.ShaderMaterial({
     name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT,
-    uniforms: { ...shared, uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#77844f'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
+    uniforms: { ...shared, uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });
 }
