@@ -3,6 +3,7 @@
 import { CONTENT } from '../content.js';
 import { STAGES } from '../stages.js';
 import { DEATH_HINTS, TYPE_HINTS } from '../first-run.js';
+import { DEATHS_KEY } from '../easy.js';
 import { G, STORIES, fresh, ok, stub, story } from './kit.js';
 
 // the bugs, Elites and Boss of acts 1 and 2 (the acts that show a death tip)
@@ -32,6 +33,7 @@ story('end/death-tip-follows-the-top-source', {
     stub(run, 'board', null);
     const tipOf = (id) => (CONTENT.enemies[id] || CONTENT.elites[id] || CONTENT.bosses[id]).tip;
     const die = (lost, source) => {
+      localStorage.removeItem(DEATHS_KEY);   // earlier deaths on this page would bring the Easy offer, which wins over the tip
       run.lost = lost; run.killedBy = { unit: run.unitOf(source), source };
       run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again');
       const hint = modal().querySelector('.jf-hint')?.textContent.trim() || '', text = modal().innerText;

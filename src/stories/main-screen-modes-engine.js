@@ -1447,7 +1447,8 @@ const changeNameStory = {
           mine = { ...mine, name };
           return Response.json({ renamed: true, name });
         }
-        return Response.json({ top: [{ ...mine, id: run.board?.id }], mine });
+        if (String(url).startsWith('api/scores')) return Response.json({ top: [{ ...mine, id: run.board?.id }], mine });
+        return realFetch(url, options);   // anything else (another act's files, achievements) is fetched as normal
       };
       const board = run.board = new Leaderboard(); await board.ready;
       run.t = run.duration; run.endRun('Finished', '', 'Again');   // the whole night: a score above the board's 1,200
