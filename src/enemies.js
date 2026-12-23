@@ -14,7 +14,7 @@ import { LOOK } from './look.js';
 import { tintShader } from './baked-light.js';
 import { CONTENT } from './content.js';
 import { hitBy } from './words.js';
-import { hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
+import { corruption, hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
 const FRIENDLY_TEXT = () => LOOK.color('friendly', '#5ff0ff');
 import { GlowPools } from './glow-pools.js';
 import { PrismBalls } from './prism-balls.js';
@@ -69,7 +69,8 @@ const BALL_AT = { y: 0.72, z: 1.86 };                                 // where t
 // model (every lit material in it is patched once). It also takes a little of the baked light where the bug
 // stands (baked-light.js tintShader), unless `tint: false` (a bug drawn outside the apartment: the pick screen).
 // `ground` (0 to 1) dims the glow on faces turned down, so a bug's flanks and belly sit dark on the floor (bugs pass it; 0 = even glow).
-export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0 } = {}) {
+// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body, glowing cracks that throb, and a hot rim.
+export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0, corrupt = false } = {}) {
   const rc = new THREE.Color(LOOK.color('rim-color', '#ffcc9e'));
   const patch = (m) => {
     if (!m || m.userData.standOut || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
@@ -90,9 +91,18 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         if (uStandOut.z > 0.0) {
           float soChitin = pow(1.0 - soNdotV, 5.0) * uStandOut.z;
           totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(0.85, 0.92, 1.0), 0.15) * soChitin;
-        }`);
+        }
+        ${corrupt ? `
+        vec2 cr = abs(vec2(sin(vCorrupt.x * 7.0 + 1.7 * sin(vCorrupt.z * 5.0)) + sin(vCorrupt.z * 6.0 + 1.3 * sin(vCorrupt.y * 7.0)), sin(vCorrupt.y * 8.0 + 2.0 * sin(vCorrupt.x * 4.0)) + sin(vCorrupt.z * 9.0)));
+        float crack = max(smoothstep(0.3, 0.02, cr.x), 0.6 * smoothstep(0.22, 0.02, cr.y)), throb = 0.75 + 0.25 * sin(uCorruptT * 5.0 - vCorrupt.z * 3.0);
+        totalEmissiveRadiance = totalEmissiveRadiance * 0.45 + uCorrupt * uCorruptK.x * throb * crack + uCorrupt * uCorruptK.y * soRim;
+        diffuseColor.rgb *= uCorruptK.z;` : ''}`);
+      if (!corrupt) return;
+      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector3(LOOK.num('jungle-corrupt-cracks', 1.2), LOOK.num('jungle-corrupt-rim', 1.6), LOOK.num('jungle-corrupt-body', 0.5)) } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCorrupt = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; uniform vec3 uCorrupt, uCorruptK; uniform float uCorruptT;');
     };
-    m.customProgramCacheKey = () => (tint ? 'standOut:tint' : 'standOut');
+    m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}`;
     m.needsUpdate = true;
   };
   if (target.isMaterial) patch(target);

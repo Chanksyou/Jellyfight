@@ -31,15 +31,15 @@ export function jungleUniforms(weave) {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
     uWeave: { value: weave.texture }, uGlowMap: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
-    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'),
+    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.75),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1),
   };
 }
 
 const SHARED = /* glsl */`
-uniform float uT, uHazeK, uMistK, uJellyLight, uEmit;
-uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uHaze, uMist;
+uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight;
+uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
 uniform sampler2D uWeave, uGlowMap, uNoise;
 vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
@@ -100,15 +100,17 @@ void main() {
   if (uPosed < 0.5 && n.y < 0.0) n = -n;      // a leaf is lit from above on both faces
   // light: the canopy's sky, the moon, the jelly, and what glows on the ground below
   vec4 ground = texture2D(uGlowMap, onMap(aRoot.xz));
-  float shade = mix(0.22, 1.0, clamp(up / (uTall * aRoot.w + 1e-4) + (uPosed > 0.5 ? 0.6 : 0.0), 0.0, 1.0));
+  float shade = mix(0.22, 1.0, clamp(abs(up) / (uTall * aRoot.w + 1e-4) + (uPosed > 0.5 ? 0.6 : 0.0), 0.0, 1.0));
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * shade;
   L += uMoon * canopy(at.xz) * max(0.0, (dot(n, uMoonDir) + 0.3) / 1.3) * shade;
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at;
   float d2 = dot(j, j);
   L += uJellyColor * uJellyLight / (d2 + 0.004) * (0.35 + 0.65 * abs(dot(j / sqrt(d2 + 1e-6), n)));
   L += (ground.rgb * 1.6 + uPulse * w.r * 1.7 + uNectar * w.g * 0.35) * exp(-max(0.0, up) * 7.0) * uEmit;
-  vLight = L * (1.0 - 0.35 * w.b);
+  // a bug's corruption: it chars the plants it passes and lights them from below
+  vLight = L * (1.0 - 0.45 * w.b) + uCorrupt * uBlight * w.b * w.b * 1.1 * exp(-max(0.0, up) * 16.0) * (uPosed > 0.5 ? 0.0 : 1.0);
   vTint = mix(uPale, mix(uTintA, uTintB, seed), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
+  if (uPosed < 0.5) vTint = mix(vTint, vec3(dot(vTint, vec3(0.33))) * vec3(0.7, 0.5, 0.5), 0.8 * w.b);
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
   vLife = vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b), aMat.z * (uPosed > 0.5 ? 1.0 : (0.35 + 0.9 * w.r + 0.7 * w.g + 0.15 * sin(uT * 1.3 + seed * 40.0)) * (1.0 - 0.8 * w.b)), aMat.x, seed);
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
@@ -184,14 +186,22 @@ void main() {
   #include <logdepthbuf_fragment>
   vec4 w = texture2D(uWeave, onMap(vAt.xz)), ground = texture2D(uGlowMap, onMap(vAt.xz)), paint = texture2D(uPaint, onMap(vAt.xz));
   vec3 n = normalize(vN), eye = cameraPosition - vAt;
-  float far = length(eye), steep = 1.0 - smoothstep(0.5, 0.86, n.y);
-  vec2 side = vec2(vAt.x + vAt.z, vAt.y * 2.2);          // a bank's face is textured by its height
+  float far = length(eye), steep = 1.0 - smoothstep(0.5, 0.86, n.y), sheer = 1.0 - smoothstep(0.3, 0.55, n.y);
+  vec2 side = vec2(abs(n.x) > abs(n.z) ? vAt.z : vAt.x, vAt.y * mix(2.2, 1.1, sheer));   // a bank's face is textured by its height
   float g = mix(rough(vAt.xz), rough(side), steep), broad = texture2D(uNoise, vAt.xz * 0.55).r;
   // moss on what faces up, soil and stone on what doesn't
   vec3 moss = mix(uMossA, uMossB, g * g * 1.9) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad);
-  vec3 soil = mix(uSoilA, uSoilB, g * (0.6 + 0.8 * texture2D(uNoise, side * vec2(0.6, 5.0)).r));
+  vec3 soil = mix(uSoilA, uSoilB, g * (0.6 + 0.8 * texture2D(uNoise, side * mix(vec2(0.6, 5.0), vec2(1.3, 2.6), sheer)).r));
   vec3 bark = mix(uBarkA, uBarkB, texture2D(uNoise, vec2(atan(n.x, n.z) * 1.1, vAt.y * 2.4)).g * 0.7 + g * 0.5);
-  float bare = clamp(steep * 1.15 + paint.b * 0.9 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, vAt.xz * 0.9 + 0.3).g), 0.0, 1.0);
+  // a cliff: cracked, damp and dark low down, moss running down it from the lip
+  vec4 rock = texture2D(uNoise, side * vec2(1.5, 0.8));
+  float crack = sheer * max(smoothstep(0.07, 0.0, abs(rock.a - 0.5)), 0.7 * smoothstep(0.09, 0.0, abs(rock.g - 0.45)));
+  soil *= 1.0 - 0.65 * crack; soil = mix(soil, soil * vec3(1.0, 1.15, 1.3) * (0.8 + 1.4 * rock.b), sheer);
+  steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.62, texture2D(uNoise, vec2(vAt.x + vAt.z * 0.7, vAt.y * 0.18)).r + 0.25 * (rock.b - 0.5));
+  // a worn trail: trodden pale, its edges crumbling into the moss
+  float worn = smoothstep(0.3, 0.62, paint.b + 0.7 * (g - 0.5)) * (1.0 - vBark);
+  soil = mix(soil, uSoilB * (0.75 + 0.75 * g), worn * 0.8);
+  float bare = clamp(steep * 1.15 + worn + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, vAt.xz * 0.9 + 0.3).g), 0.0, 1.0);
   vec3 col = mix(mix(moss, soil, bare), mix(bark, moss, smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5))), vBark);
   // the fine relief
   vec2 e = vec2(0.0022, 0.0);
@@ -207,6 +217,9 @@ void main() {
   float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y)), speck = smoothstep(0.64, 0.76, texture2D(uNoise, vAt.xz * 4.3).b) * (1.0 - bare) * (1.0 - vBark);
   float seam = vBark * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * (speck * 1.1 + 0.07) + speck * 0.05) * (1.0 - 0.8 * w.b);
+  // the corruption runs down the same threads, and through cracks of its own
+  float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
+  col = mix(col, col * vec3(0.5, 0.36, 0.36), min(1.0, w.b * 1.2) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.05 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * smoothstep(0.6, 0.72, texture2D(uNoise, vAt.xz * 6.1 + 0.4).b) * 0.55;
   col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);

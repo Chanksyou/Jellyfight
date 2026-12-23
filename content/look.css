@@ -1065,6 +1065,11 @@
   --jungle-jelly-light: 0.011;           /* how far the jelly lights the leaves and moss round it */
   --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
+  --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
+  --jungle-corrupt-cracks: 1.2;  --jungle-corrupt-rim: 1.6;      /* how bright the cracks in a bug's body are, and its edge */
+  --jungle-corrupt-body: 0.5;    /* how dark the rest of it is charred (1 = its own colours) */
+  --jungle-corrupt-halo: 0.1;    /* the haze of light round each bug */
+  --jungle-corrupt-ground: 0.75;   /* the red in the ground and plants round it (0 none) */
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
   --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */

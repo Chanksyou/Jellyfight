@@ -73,6 +73,7 @@ const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) f(
 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
+// hang: grows on the lip of a drop, this far back from its face (m), facing out
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off it is still drawn · shade: how dark the ground under it
 export const PLANTS = {
   // Ferns that lift as a pulse goes by, and pass it on
@@ -80,7 +81,7 @@ export const PLANTS = {
     many: 1700, size: [0.5, 1.3], tall: 0.1, far: 2.6, shade: 0.075, gap: 0.05,
     tint: ['#4d6e58', '#6f8659'], glow: '#7fd0a8', open: [0, 1, 0.2, 0.6], veins: [0.9, 0.15],
     where: (S) => (1 - S.trail) * smooth(0.4, 0.75, S.thick) * (S.slope < 1.1 ? 1 : 0.15),
-    shape: (S, r) => ring(S, 7, r, (yaw) => frond(S, { yaw, len: 0.16 + r() * 0.03, rise: [0.8 + r() * 0.3, 1.25], droop: [0.62, 0.5], pairs: 9 })),
+    shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.16 + r() * 0.03, rise: [0.8 + r() * 0.3, 1.25], droop: [0.62, 0.5], pairs: 8 })),
   },
   // and their giants, in the thickets
   skyfrond: {
@@ -134,6 +135,17 @@ export const PLANTS = {
     where: (S) => smooth(0.7, 1.3, S.slope),
     shape: (S, r) => ring(S, 5, r, (yaw) => leaf(S, { yaw, len: 0.09 + r() * 0.05, wid: 0.01, rise: [0.35, 0.5], droop: [0.95, 0.7], fold: [0.5, 0.2], nu: 4, nv: 2 }), 0.8),
   },
+  // Curtains of roots that hang over a cliff's lip, their tips feeling for the Weave
+  weeproot: {
+    many: 260, size: [0.75, 1.35], tall: 0.3, far: 3.4, shade: 0, tilt: 0, hang: 0.07,
+    tint: ['#5a6f52', '#6d6a4c'], pale: '#7c6a56', glow: '#8fdcc0', open: [0.1, 0.9, 0.2, 0.4], veins: [0.5, 0.5], bend: 0.8,
+    where: (S) => smooth(2, 3, S.slope),
+    shape: (S, r) => { for (let i = 0; i < 9; i++) {
+      const z = (i - 4) * 0.017 + (r() - 0.5) * 0.012, len = 0.12 + r() * 0.2, out = 0.075 + r() * 0.03, w = 0.0028 + r() * 0.003, sway = (r() - 0.5) * 0.03;
+      S.sheet(7, 1, (u, v, k) => [out * smooth(0, 0.3, u) + mix(0, 0.022, k) * u * u, 0.012 * Math.sin(Math.min(1, u * 3) * Math.PI) - len * Math.max(0, u - 0.14), z + sway * u + (v * 2 - 1) * w * (1.1 - 0.8 * u)], (u) => [u, i % 3 ? 1 : 0, Math.max(0, u - 0.8) * 3]);
+      if (i % 2) for (const u of [0.35, 0.5, 0.65, 0.8]) S.sheet(1, 1, (a, b, k) => { const c = [[0, 0], [0.55, -0.5], [0.55, 0.5], [1, 0]][a * 2 + b], L = 0.024 - 0.008 * u; return [out + 0.004 + c[0] * L * mix(0.35, 0.8, k), -len * (u - 0.14) - c[0] * L * 0.8, z + sway * u + c[1] * L]; }, () => [u, 1, 0.1], (a, b) => [[0, -0.9, 0.9, 0][a * 2 + b], [0, 0.5, 0.5, 1][a * 2 + b]]);
+    } },
+  },
   // Wound-up shoots that unroll while the Weave glows, and wind up again in the dark
   coilhead: {
     many: 520, size: [0.8, 1.5], tall: 0.13, far: 2.6, shade: 0.03, gap: 0.05,
@@ -172,11 +184,11 @@ export const PLANTS = {
         const X = (u) => x * (1 + lean * u), Z = (u) => z * (1 + lean * u);
         stem(S, (u, k) => [X(u), h * u * mix(1, 0.86, k), Z(u), big * (0.0062 - 0.0026 * u)], { nu: 3, sides: 6, tinted: 0 });
         // the cap, bell-shaped at rest, a ball when it swells; its rim and gills hold the light
-        S.sheet(4, 14, (u, v, k) => {
+        S.sheet(3, 12, (u, v, k) => {
           const A = v * TAU, R = 0.038 * big * mix(Math.pow(dome(u), 0.7), Math.pow(dome(u), 0.45), k);
           return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + big * (0.017 * mix(1, 1.8, k) * Math.pow(u, 0.75)) - (u === 0 ? big * 0.003 : 0), Z(1) + Math.sin(A) * R];
-        }, (u) => [0.5, 1, u < 0.1 ? 0.5 : 0.1 + 0.22 * u], (u, v) => [Math.abs(v * 14 % 2 - 1), 1 - u]);
-        S.sheet(1, 14, (u, v, k) => { const A = v * TAU, R = 0.038 * big * (1 - u * 0.82); return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + (u ? big * 0.006 : -big * 0.003), Z(1) + Math.sin(A) * R]; }, () => [0.5, 0, 0.55], (u, v) => [Math.abs(v * 14 % 2 - 1), u]);
+        }, (u) => [0.5, 1, u < 0.1 ? 0.5 : 0.1 + 0.22 * u], (u, v) => [Math.abs(v * 12 % 2 - 1), 1 - u]);
+        S.sheet(1, 12, (u, v, k) => { const A = v * TAU, R = 0.038 * big * (1 - u * 0.82); return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + (u ? big * 0.006 : -big * 0.003), Z(1) + Math.sin(A) * R]; }, () => [0.5, 0, 0.55], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
       }
     },
   },
@@ -187,10 +199,10 @@ export const PLANTS = {
     where: (S) => (1 - S.trail) * (0.35 + 0.65 * smooth(0.35, 0.55, S.thick)) * (S.slope < 0.8 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const L = 1 - 0.2 * i, P = (u) => [0.15 * L * u * 1.25, 0.22 * L * Math.sin(u * 2.2)];
-      stem(S, (u) => { const [x, y] = P(u), q = turn(yaw, x, y, 0); return [...q, 0.0026 * (1 - 0.7 * u)]; }, { nu: 8, sides: 4 });
+      stem(S, (u) => { const [x, y] = P(u), q = turn(yaw, x, y, 0); return [...q, 0.0026 * (1 - 0.7 * u)]; }, { nu: 6, sides: 3 });
       for (let n = 0; n < 3; n++) {
         const [x, y] = P(0.6 + 0.2 * n), q = turn(yaw, x, y - 0.004, 0), g = 1.25 - 0.2 * n;
-        pod(S, q, { r: (u, k) => g * (0.0014 + mix(Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.93), 0.8) * 0.0095, 0.004 + 0.011 * u, k)), tall: (k) => g * mix(0.027, 0.024, k), nu: 5, sides: 12, tinted: 0, glow: (u) => 0.2 + 1.3 * Math.sin(u * Math.PI) ** 1.5, hang: 1, bend: 0.6 });
+        pod(S, q, { r: (u, k) => g * (0.0014 + mix(Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.93), 0.8) * 0.0095, 0.004 + 0.011 * u, k)), tall: (k) => g * mix(0.027, 0.024, k), nu: 4, sides: 10, tinted: 0, glow: (u) => 0.2 + 1.3 * Math.sin(u * Math.PI) ** 1.5, hang: 1, bend: 0.6 });
       }
     }, 0.6),
   },
@@ -283,7 +295,7 @@ export class Meadow {
       const cover = K.kind.tall < 0.06 ? share : 1;
       for (let i = 0; i < seen.length; i += 2) {
         if (seen[i + 1] - 0.4 > K.far) continue;
-        const a = K.from[seen[i]], b = a + Math.ceil((K.from[seen[i] + 1] - a) * cover);
+        const a = K.from[seen[i]], b = a + Math.ceil((K.from[seen[i] + 1] - a) * cover * (K.kind.solid || seen[i + 1] < K.far * 0.55 ? 1 : 0.45));   // (half of the small ones grow at the far edge, in the haze)
         if (b > a) { K.data.array.set(K.sorted.subarray(a * 8, b * 8), n * 8); n += b - a; }
       }
       K.mesh.geometry.instanceCount = n; K.mesh.visible = n > 0;
@@ -307,7 +319,7 @@ export function grow(random, here, at, taken) {
       if (clumps) { const c = clumps[(random() * clumps.length) | 0], a = random() * TAU, d = Math.sqrt(random()) * k.clump; x = c[0] + Math.cos(a) * d; z = c[1] + Math.sin(a) * d; }
       if (Math.abs(x) > HALF - 0.05 || Math.abs(z) > HALF - 0.05) continue;
       const S = here(x, z), rim = Math.max(Math.abs(x), Math.abs(z)) > PLAY + 0.05;   // (the rim is all thicket)
-      if (random() > (clumps ? 1 : rim ? Math.max(0.5, k.where(S)) : k.where(S))) continue;
+      if (random() > (clumps ? 1 : rim && !k.hang ? Math.max(0.35, k.where(S)) : k.where(S)) * (1 - S.worn)) continue;
       const scale = mix(k.size[0], k.size[1], random());
       if (taken(x, z, (k.gap || 0.01) * 0.5)) continue;
       if (k.gap > 0.1) {   // the big ones keep their distance from each other, and from where the jelly starts
@@ -315,7 +327,9 @@ export function grow(random, here, at, taken) {
         tallOnes.push([x, z, k.gap]);
       }
       const lean = k.tilt ?? 0.18;
-      out.push(x, at(x, z) - 0.004, z, scale, random() * TAU, (random() - 0.5) * lean, (random() - 0.5) * lean, random());
+      let yaw = random() * TAU;
+      if (k.hang) { const a = at(x - 0.05, z) - at(x + 0.05, z), b = at(x, z - 0.05) - at(x, z + 0.05), l = Math.hypot(a, b); x -= a / l * k.hang; z -= b / l * k.hang; yaw = Math.atan2(-b, a); }
+      out.push(x, at(x, z) - 0.004, z, scale, yaw, (random() - 0.5) * lean, (random() - 0.5) * lean, random());
     }
     spots[name] = new Float32Array(out);
   }

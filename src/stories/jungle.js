@@ -1,15 +1,16 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, asPlayer, fresh, ok, step, story, tp } from './kit.js';
+import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { readExperiments } from '../experiments.js';
-import { lost, makeLand } from '../jungle-land.js';
+import { cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
-import { TeleMaterial, hostile } from '../vfx.js';
+import { PRINTS, along } from '../jungle-trails.js';
+import { TeleMaterial, corruption, hostile } from '../vfx.js';
 
 const jungle = () => G().APT.jungle;
 // put the jelly at (x, z) and let the last pulses die
-const stand = (x, z) => { tp(x, jungle().land.at(x, z) + 0.01, z, 0); step(5); jungle().weave.clear(); };
+const stand = (x, z) => { tp(x, jungle().land.at(x, z) + 0.01, z, 0); step(5); jungle().weave.clear(); jungle().blooms.length = 0; for (const h of jungle().hearts) h.full = h.ready = 0; };
 const glow = (x, z) => { const W = jungle().weave; return W.read(W.glow, x, z); };
 
 story('acts/the-jungle-is-off-unless-asked', {
@@ -17,18 +18,68 @@ story('acts/the-jungle-is-off-unless-asked', {
   setup() { fresh(); },
   play() {
     const off = readExperiments('').jungle, on = readExperiments('?jungle=1').jungle, odd = readExperiments('?jungle=x').jungle;
-    return ok(off === null && on === 1 && odd === null && !jungle() && !G().run.stage.test, { off, on, odd });
+    return ok(off === null && on === 1 && odd === null && !jungle() && !G().run.stage.test && !corruption.on, { off, on, odd });
   },
 });
 
 story('jungle/every-hill-can-be-walked', {
-  about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot, without a jump.',
+  about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad and gentle enough for a crowd of bugs.',
   jungle: true,
   setup() { fresh(); },
   play() {
-    const maps = Array.from({ length: 12 }, (_, i) => { const L = makeLand(100 + i); return { shut: lost(L.H).length, tall: +(L.high - L.low).toFixed(2) }; });
-    const J = jungle(), shut = lost(J.land.H, J.solid).length;
+    const maps = Array.from({ length: 12 }, (_, i) => { const L = makeLand(100 + i); return { shut: lost(L.H).length + cut(L.H).length, tall: +(L.high - L.low).toFixed(2) }; });
+    const J = jungle(), shut = lost(J.land.H, J.solid).length + cut(J.land.H, J.solid).length;
     return ok(shut === 0 && maps.every((m) => m.shut === 0 && m.tall > 0.6) && new Set(maps.map((m) => m.tall)).size > 6, { shut, maps });
+  },
+});
+
+story('jungle/cliffs-are-too-tall-to-jump', {
+  about: 'Every jungle has metres of cliff. Swimming and jumping at the foot of five of them never gets the jelly to the top, though each top can be reached on foot (every-hill-can-be-walked).',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { player } = G(), J = jungle(), { at } = J.land, long = Array.from({ length: 8 }, (_, i) => +cliffs(makeLand(200 + i).H).toFixed(1)), tried = [];
+    for (let x = -2.8; x <= 2.8 && tried.length < 5; x += 0.1) for (let z = -2.8; z <= 2.8 && tried.length < 5; z += 0.1) {
+      const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b), ux = a / l, uz = b / l;
+      const foot = [x - ux * 0.2, z - uz * 0.2], rise = at(x + ux * 0.12, z + uz * 0.12) - at(...foot);
+      if (l < 0.28 || rise < 0.36 || J.taken(...foot, 0.1) || tried.some((t) => Math.hypot(t.x - x, t.z - z) < 1)) continue;
+      tp(foot[0], at(...foot) + 0.01, foot[1], Math.atan2(-ux, -uz)); step(5);
+      let top = -9; const top0 = at(...foot);
+      sim(0.4, ['KeyW']); for (let i = 0; i < 4; i++) { sim(0.05, ['KeyW'], 1); for (let k = 0; k < 12; k++) { sim(0.05, ['KeyW']); if (player.grounded) top = Math.max(top, player.position.y - top0); } }
+      tried.push({ x: +x.toFixed(1), z: +z.toFixed(1), rise: +rise.toFixed(2), got: +top.toFixed(2) });
+    }
+    return ok(long.every((m) => m > 5) && tried.length === 5 && tried.every((t) => t.got < t.rise - 0.07), { long, tried });
+  },
+});
+
+story('jungle/worn-trails-can-be-followed', {
+  about: 'At least five worn trails cross the jungle, by more than one maker. Each can be walked from end to end without a jump, one of them climbs, and next to nothing grows on them.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(), { at } = J.land, T = J.trails.map(({ line, maker }) => {
+      let steep = 0, low = 9, high = -9, long = 0, was = null;
+      along(line, 0.05, (x, z) => { const y = at(x, z); if (was !== null) steep = Math.max(steep, Math.abs(y - was) / 0.05); was = y; low = Math.min(low, y); high = Math.max(high, y); long += 0.05; });
+      return { maker, long: +long.toFixed(1), steep: +steep.toFixed(2), climbs: +(high - low).toFixed(2) };
+    });
+    let on = 0, all = 0;
+    for (const s of Object.values(J.spots)) for (let i = 0; i < s.length; i += 8) { all++; if (J.here(s[i], s[i + 2]).worn > 0.9) on++; }
+    return ok(T.length >= 5 && new Set(T.map((t) => t.maker)).size > 1 && T.every((t) => t.steep < 1 && PRINTS[t.maker]) && T.some((t) => t.climbs > 0.5) && on < all * 0.01, { T, on, all });
+  },
+});
+
+story('jungle/bugs-carry-the-corruption', {
+  about: "The jungle's bugs are built charred and cracked with red light. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
+  jungle: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0); },
+  play() {
+    const J = jungle(), { enemies } = G(), W = J.weave, e = enemies.spawn('roach', V(0.9, J.land.at(0.9, 0.3) + 0.01, 0.3), 1000), keys = new Set();
+    e.mesh.traverse((o) => { if (o.isMesh && o.material.userData.standOut) keys.add(o.material.customProgramCacheKey()); });
+    step(20); const from = [e.pos.x, e.pos.z]; step(50);
+    const gone = Math.hypot(e.pos.x - from[0], e.pos.z - from[1]), at = [e.pos.x, e.pos.z], here = W.read(W.fear, ...at), behind = W.read(W.fear, ...from);
+    enemies.kill(e); step(60 * 5);
+    const after = W.read(W.fear, ...at);
+    return ok(keys.size && [...keys].every((k) => k.includes('corrupt')) && here > 0.4 && gone > 0.08 && behind > 0.15 && after < 0.05, { keys: [...keys], here, gone, behind, after });
   },
 });
 
@@ -94,7 +145,7 @@ story('jungle/a-fallen-bug-blooms', {
 });
 
 story('jungle/bugs-find-you-over-the-hills', {
-  about: "The bugs' floor map covers the hills, and Cockroaches from all round a hilltop walk up to the jelly.",
+  about: "The bugs' floor map covers the hills, and Cockroaches from all round a hilltop walk up to the jelly, round the cliffs where they must.",
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false }); },
   play() {
@@ -107,7 +158,7 @@ story('jungle/bugs-find-you-over-the-hills', {
     const bugs = [], up = [];
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = top.x + Math.cos(a) * 0.9, z = top.z + Math.sin(a) * 0.9; bugs.push(enemies.spawn('roach', V(x, J.land.at(x, z) + 0.01, z), 1000)); up.push(+(top.h - J.land.at(x, z)).toFixed(2)); }
     const near = bugs.map(() => 9);
-    step(60 * 14, () => { bugs.forEach((e, i) => { near[i] = Math.min(near[i], Math.hypot(e.pos.x - player.position.x, e.pos.z - player.position.z)); }); return near.every((d) => d < 0.2); });
+    step(60 * 40, () => { bugs.forEach((e, i) => { near[i] = Math.min(near[i], Math.hypot(e.pos.x - player.position.x, e.pos.z - player.position.z)); }); return near.every((d) => d < 0.2); });
     return ok(reached / open > 0.9 && near.filter((d) => d < 0.2).length >= 5, { reached: reached / open, up, near: near.map((d) => +d.toFixed(2)) });
   },
 });
