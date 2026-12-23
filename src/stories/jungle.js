@@ -70,7 +70,7 @@ story('jungle/steep-ground-stops-the-jelly', {
       for (let k = 0; k < 150; k++) {
         const p = player.position, y = p.y, stood = player.grounded;
         sim(1 / 60, ['KeyW'], i % 2 && k % 25 === 0 ? 1 : 0);
-        if (stood && player.grounded && p.y > y && steep(p.x, p.z) > max * 1.1 && !J.trod(p.x, p.z)) up += p.y - y;
+        if (stood && player.grounded && p.y > y && steep(p.x, p.z) > max * 1.1) up += p.y - y;
       }
       tried.push({ x: +t.x.toFixed(1), z: +t.z.toFixed(1), up: +up.toFixed(3) });
     }
@@ -88,11 +88,12 @@ story('jungle/steep-ground-stops-the-jelly', {
 });
 
 story('jungle/nothing-flickers-in-the-leaves', {
-  about: 'With no bugs about and the jelly at rest, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
+  about: 'With no bugs about, the jelly at rest and the Glimmers and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); stand(0, 0); step(360); },
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
+    const lights = ['glimmers', 'jungle air'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
     for (let i = 0; i < 8; i++) {
       step(17); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let n = 0;
@@ -104,6 +105,7 @@ story('jungle/nothing-flickers-in-the-leaves', {
       }
       flashes.push(n);
     }
+    for (const l of lights) l.visible = true;
     return ok(flashes.every((n) => n < 3), { flashes, w, h });
   },
 });
@@ -176,7 +178,7 @@ story('jungle/a-pulse-runs-along-the-threads', {
 });
 
 story('jungle/lacewings-feed-the-lanterns', {
-  about: 'Nectar let go by the Puffcaps is carried off by Lacewings to a Lantern, which opens when it has had enough.',
+  about: 'Nectar let go by the Puffcaps is carried off by Lacewings to a Lantern, which opens when it has had enough and lets its Glimmers out.',
   jungle: true,
   setup() { fresh({ bubbles: false }); stand(0, 0); },
   play() {

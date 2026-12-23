@@ -255,14 +255,14 @@ export class Player {
     this.avatar?.pulse?.();
   }
 
-  // Open hills (this.hills: at, the ground's height under a point; trod, whether a trail runs there: jungle.js). Ground steeper than cfg.maxSlope can't be
+  // Open hills (this.hills: the ground's height under a point, jungle-land.js). Ground steeper than cfg.maxSlope can't be
   // swum up: the uphill part of a move is taken away, so the jelly slides along the foot of it. If it comes down on
-  // such a face it slips to the bottom and can't jump off it. A worn trail is always good footing. Takes and gives this frame's move
+  // such a face it slips to the bottom and can't jump off it. Takes and gives this frame's move
   footing(mx, mz, dt) {
-    const { at, trod } = this.hills, P = this.position, d = 0.03, max = this.cfg.maxSlope, out = this._foot ||= { x: 0, z: 0 };
-    const steepAt = (x, z) => { if (trod(x, z)) return 0; out.gx = (at(x + d, z) - at(x - d, z)) / (2 * d); out.gz = (at(x, z + d) - at(x, z - d)) / (2 * d); return Math.hypot(out.gx, out.gz); };
+    const at = this.hills, P = this.position, d = 0.03, max = this.cfg.maxSlope, out = this._foot ||= { x: 0, z: 0 };
+    const steepAt = (x, z) => { out.gx = (at(x + d, z) - at(x - d, z)) / (2 * d); out.gz = (at(x, z + d) - at(x, z - d)) / (2 * d); return Math.hypot(out.gx, out.gz); };
     // (it stands on the highest ground under its rim, so on a steep face its middle hangs well clear)
-    const under = Math.hypot(at(P.x + d, P.z) - at(P.x - d, P.z), at(P.x, P.z + d) - at(P.x, P.z - d)) / (2 * d);
+    const under = steepAt(P.x, P.z);
     const near = P.y - at(P.x, P.z) < 0.03 + this.cfg.radius * under, len = Math.hypot(mx, mz);
     this.slipping = false;
     if (near && len > 1e-7) {

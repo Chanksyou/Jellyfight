@@ -205,7 +205,7 @@ export const PLANTS = {
       }
     },
   },
-  // Lantern boughs: pods that brighten as they drink nectar, and open when they have had enough (jungle.js)
+  // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
     many: 120, size: [0.7, 1.1], tall: 0.2, far: 3.4, shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
     tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
