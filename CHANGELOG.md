@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1133 shows what the last 5 versions changed, one short sentence each, when you hover over the version number on the title screen (tap it on a phone).
+
 v1132 stops the jelly on steep ground in the hidden test jungle (`?jungle=1`): anything over about 39 degrees can't be swum up, the jelly always slides off it and never sticks, and cliffs have to be walked round by their ramps and trails; trails keep clear of stones and steep edges; and stray bright flashes in the leaves are gone.
 
 v1131 opens up the hidden test jungle (`?jungle=1`): a moss carpet and ankle-high plants where you fight, tall plants only against cliffs, stones and Heartroots, twice as many trails, and a calmer red under a crowd of bugs.
