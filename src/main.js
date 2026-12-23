@@ -35,7 +35,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent, soundX } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent, soundX, listenFrom } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -393,6 +393,7 @@ const plan = APT.plan.filter(([name]) => stage.rooms.includes(name));
 const hud = new Hud(plan, stage.doorways);
 hud.mount(ui);
 const fx = new Fx(scene, camera);
+listenFrom(camera);   // hits and kills are heard from the bug's side of the screen (sfx.js heardAt)
 fx.mount(ui);
 const menus = new UI(ui);
 initUiJuice();
