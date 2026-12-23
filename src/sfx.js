@@ -86,6 +86,7 @@ const isWanted = (name, P) => name.startsWith('palette-') ? name === palette : l
 export function wantPacks(...tags) {
   palette = 'palette-' + (tags.find(t => /^act [1-4]$/.test(t))?.slice(4) || '1');
   wanted.clear(); wanted.add('unlock'); tags.forEach((t) => wanted.add(t)); loose.clear();
+  if (soundX.room && ctx) roomNow();   // ?room=1: the act's room is made at the run's start, not on its first hit
   return loadWanted();
 }
 function loadWanted() {
@@ -237,6 +238,7 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   else g.gain.value = level;
   const output = urgent ? sfxBus : role === 'xp-pickup' || role === 'xp-big' ? xpBed : backing;
   src.connect(g);
+  if (wet) g.connect(wet.rec);   // ?room=1: hits and kills also feed the room (inRoom)
   let tail = g;
   if (away > 0 && ctx.createIIRFilter) {   // far: darker, a one-pole lowpass from 12 kHz down to 3 kHz
     const a = Math.exp(-2 * Math.PI * 12000 * 0.25 ** away / ctx.sampleRate);
@@ -371,6 +373,7 @@ export function preview(c, dest) {
   noiseBuf = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  room = null;
   return { when: (t) => { at = t; for (const k in last) delete last[k]; } };
 }
 const now = () => (at ?? ctx.currentTime);
@@ -520,6 +523,7 @@ function tone(type, f0, f1, dur, vol, delay = 0) {
   g.gain.exponentialRampToValueAtTime(vol * loud, t + 0.006);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(sfxBus);
+  if (wet) g.connect(wet.synth);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
@@ -544,6 +548,7 @@ function noise(freq, q, dur, vol, type = 'bandpass', delay = 0, sweepTo = null, 
     stereo.pan.value = pan;
     g.connect(stereo).connect(sfxBus);
   } else g.connect(sfxBus);
+  if (wet) g.connect(wet.synth);
   s.start(t, Math.random() * 0.3);
   s.stop(t + dur + 0.02);
 }
@@ -960,9 +965,10 @@ export const sfx = {
   whiz() { if (!ready() || !gap('whiz', 160)) return; const j = jitter(0.15); noise(2600 * j, 1.4, 0.24, 0.03, 'bandpass', 0.03, 900 * j); },
   // a bubble bursting on an enemy: a water-drop plink that rises (the music's drums and plucks all
   // fall in pitch, so this one never blends in), then a carbonated fizz of tiny crackles
-  pop(big = false, hostile = false, surface = null) {   // hostile: a bug's own pop (the Bull's little bulls), which keeps its synthesized sound
+  pop(big = false, hostile = false, surface = null, r = null) {   // hostile: a bug's own pop (the Bull's little bulls), which keeps its synthesized sound; r: the bubble's radius (m)
     if (!ready() || !gap('pop', 25)) return;
     if (surface && !hostile) surfaceTick(surface, 0.6);
+    if (soundX.bubblesynth && !hostile) return bubblePop(r ?? BUBBLE_R * (big ? 2 : 1));
     const R = { ...EVERYDAY, rate: (0.92 + rng() * 0.16) * (big && !hostile ? 0.85 : 1) };   // a giant bubble pops lower
     if (!hostile) { if (sample('normal-hit', R)) return; }
     if (big && !hostile) { if (sample('bubble-pop-big', R)) return; } else if (!hostile) { if (sample('bubble-pop', R)) return; }
@@ -2660,6 +2666,70 @@ export const sfx = {
     });
   },
 };
+
+// Sound experiments behind URL flags (experiments.js; main.js sets them at boot, stories set them by hand). Off, nothing changes.
+export const soundX = { bubblesynth: false, room: false };
+
+// ?bubblesynth=1: the jelly's pop synthesized from its bubble's size, as a real bubble rings (van den Doel; research in the
+// attack sound audit): Minnaert pitch f0·r ≈ 3.26 m/s, a damped sine rising f(t) = f0(1 + 0.1·β·t), and a tick of noise for the
+// film tearing. A 6.5 mm bubble (size 1, bubbles.js RADIUS) would ring at 500 Hz, under a phone speaker, so radii shrink by
+// BUBBLE_SHRINK and the pitch stays in 600 Hz to 4 kHz; each pop's size varies a little, so no two are alike.
+const BUBBLE_R = 0.0065, BUBBLE_SHRINK = 0.3, BUBBLE_DAMP = 0.012, BUBBLE_LEVEL = 0.245;   // level: the recorded normal-hit pop's loudest 100 ms through a phone speaker (K-weighted, offline)
+function bubblePop(r) {
+  const t = now(), f0 = Math.min(4000, Math.max(600, 3.26 / (r * BUBBLE_SHRINK * (0.88 + rng() * 0.24)))) * pitch();
+  const tau = Math.min(0.024, 1 / (Math.PI * f0 * BUBBLE_DAMP)), dur = Math.min(0.11, tau * 6), v = BUBBLE_LEVEL * loud;
+  const env = new Float32Array(48);   // 1 ms in, e^(-t/tau) down, the last tenth faded to 0 so a cut-off never clicks
+  for (let i = 1; i < 48; i++) { const x = i / 47 * dur; env[i] = v * Math.min(1, x / 0.001) * Math.exp(-x / tau) * Math.min(1, (47 - i) / 4.7); }
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (1 + 0.1 * dur / tau), t + dur);
+  g.gain.setValueCurveAtTime(env, t, dur);
+  o.connect(g).connect(sfxBus); o.start(t); o.stop(t + dur + 0.005);
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), n = ctx.createGain();   // the film tearing: 4 ms of high noise
+  s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 4000;
+  n.gain.setValueAtTime(v * 0.3, t); n.gain.exponentialRampToValueAtTime(0.0001, t + 0.004);
+  s.connect(f).connect(n).connect(sfxBus); s.start(t, rng() * 0.4); s.stop(t + 0.006);
+}
+
+// ?room=1: one shared short room reverb under the jelly's hits and kills (never launches, music or UI): one ConvolverNode,
+// mono, its impulse synthesized per act (decaying noise, its brightness and length the room's), 18 dB under the dry sound.
+// Act 2's tiled bathroom is brighter and longer; act 3's bedroom short and dark; act 4's dawn room is act 1's.
+// trim (dB): a darker impulse puts its energy where the hits are, so each room's send was measured to land 18 dB under them (offline).
+const ROOMS = { 1: { len: 0.4, rt: 0.32, bright: 3500, trim: -5.2 }, 2: { len: 0.6, rt: 0.5, bright: 7000, trim: -2.1 }, 3: { len: 0.25, rt: 0.18, bright: 2000, trim: -6.6 } };
+const ROOM_SEND = 10 ** (-18 / 20), BACKING_GAIN = 2;   // recordings reach the bus through backing at about twice their gain (newMusicBus)
+let room = null, wet = null;
+function roomImpulse(c, { len, rt, bright }, act) {
+  const R = c.sampleRate, n = Math.round(len * R), buf = c.createBuffer(1, n, R), d = buf.getChannelData(0), pre = Math.round(0.005 * R);
+  let s = 0x9e3779b1 * act | 0, a = 0, b = 0, sum = 0;
+  const lo = Math.exp(-2 * Math.PI * bright / R), hi = Math.exp(-2 * Math.PI * 200 / R);   // darker above `bright`, nothing a phone can't play under 200 Hz
+  for (let i = pre; i < n; i++) {
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;   // seeded per act: the same room every time
+    a = a * lo + (s / 2147483648) * (1 - lo); b = b * hi + a * (1 - hi);
+    d[i] = (a - b) * Math.exp(-6.91 * (i - pre) / R / rt) * Math.min(1, (n - i) / (0.1 * n)); sum += d[i] * d[i];
+  }
+  for (let i = pre; i < n; i++) d[i] /= Math.sqrt(sum);   // unit energy: the send and its trim set how loud the room is
+  return buf;
+}
+function roomNow() {
+  const act = +palette.slice(8) || 1;
+  if (room?.act === act) return room;
+  if (!room) {
+    const conv = ctx.createConvolver(), synth = ctx.createGain(), rec = ctx.createGain();
+    conv.normalize = false;
+    try { conv.channelCount = 1; conv.channelCountMode = 'explicit'; } catch {}   // mono: half the work, and a phone's speaker is near mono anyway
+    synth.connect(conv); rec.connect(conv); conv.connect(sfxBus);
+    room = { conv, synth, rec };
+  }
+  const P = ROOMS[act] || ROOMS[1], send = ROOM_SEND * 10 ** (P.trim / 20);
+  room.act = act; room.conv.buffer = roomImpulse(ctx, P, act);
+  room.synth.gain.value = send; room.rec.gain.value = send * BACKING_GAIN;
+  return room;
+}
+function inRoom(play) {
+  if (!soundX.room || !ready()) return play();
+  const was = wet; wet = roomNow();
+  try { return play(); } finally { wet = was; }
+}
+for (const k of ['hit', 'heavyHit', 'kill', 'multiKill']) { const fn = sfx[k]; sfx[k] = function (...a) { return inRoom(() => fn.apply(this, a)); }; }
 
 // The jelly's own attacks (bubbles.js, and the blow in run.js): every sound they make is 30% quieter than it was (Chan: the
 // attack sounds overpowered the music). Only the sfx names listed here are turned down, so Treasure, Elite and bug sounds
