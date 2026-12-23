@@ -31,7 +31,7 @@
 // Range, Attack size and extra Attacks all apply to them as they do to bubbles.
 // Effect damage scales with "power" (attack damage x 4.5); ELEMENT says each element's share of it.
 import * as THREE from 'three';
-import { sfx, attackSfx } from './sfx.js';
+import { sfx, attackSfx, heardAt } from './sfx.js';
 import { soundOf } from './surfaces.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
@@ -1067,7 +1067,7 @@ export class Bubbles {
       if (!was) this.enemies.freshBurn = e;   // this hit lit it: status-damage doesn't count it as a hit on a Burning bug
       b.stopFireAudio?.();
       this.looks.fireHit(c, b.r, b.vel, this.fx.showcase ? this.enemies.floorBelow(c, c.y - e.r) : undefined, this.looks.isBlue(b.ep));
-      attackSfx.fire(b.fireWeight);
+      heardAt(c, () => attackSfx.fire(b.fireWeight));
     }
     if (el.has('ice')) {   // (an Elite or Boss takes only the light Chill: enemies.js; Permafrost never Freezes it)
       this.fx.puff(c, 0xdff8ff, e.r * 1.6, 0.4);
@@ -1087,7 +1087,7 @@ export class Bubbles {
       }
     }
     if (el.has('wind') && !e.proxy) {
-      attackSfx.wind();
+      heardAt(c, () => attackSfx.wind());
       // the gust buffets it: air streaming past, a little whirlwind round it, dust blown off its feet
       const W = this.fx.wind;
       W.streaks(c, dir, 5, 1.1, e.r * 3.5);
@@ -1400,7 +1400,7 @@ export class Bubbles {
   // a bolt jumping from one thing to the next (a chain's k-th jump: each one higher-pitched; its sound `delay` s later)
   zap(from, to, k = 0, delay = 0) {
     this.looks.strike(from, to);
-    attackSfx.chainZap(k, delay);
+    heardAt(to, () => attackSfx.chainZap(k, delay));
     this.fx.puff(to, 0xfff6a0, 0.012, 0.15);
   }
 
@@ -1622,9 +1622,9 @@ export class Bubbles {
       if (!b.tint && this.fx.showcase) this.fx.ring(p, b.golden ? GOLD : 0xdff4ff, b.r * (heavy ? 4 : 3), 0.3);   // the film bursting outward (the pick screen's stage only)
       if (b.tint && b.tint !== 'wind') {   // each element lands its own way (ice: its shards skip off the floor under it)
         const floor = b.tint === 'ice' || b.tint === 'acid' || b.tint === 'poison' ? this.world.castAll(p.clone(), _down, 0.5)?.point.y ?? p.y - 0.05 : undefined;
-        this.looks.contact(b.tint, p, b.r, floor); attackSfx.elementHit(b.tint);
+        this.looks.contact(b.tint, p, b.r, floor); heardAt(p, () => attackSfx.elementHit(b.tint));
       }
-      else if (!b.elems.has('wind')) attackSfx.pop(heavy);
+      else if (!b.elems.has('wind')) heardAt(p, () => attackSfx.pop(heavy));
       // the wet mark it leaves on the floor, fading (only a plain bubble's: an Element's colour
       // on the floor would look like an acid puddle)
       if (!b.tint) this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (heavy ? 2.2 : 1.6));
@@ -1650,7 +1650,7 @@ export class Bubbles {
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ep?.stun ?? 0.5 });
         from = to;
       }
-      if (jumps >= 2) { juice.feel('hit-big'); attackSfx.lightningBig(); }      // a chain that really jumps lands harder
+      if (jumps >= 2) { juice.feel('hit-big'); heardAt(p, () => attackSfx.lightningBig()); }      // a chain that really jumps lands harder
       // a charged shot (charged-shot): everything within its strike range is struck too
       if (b.strike) this.strikeAround(p, b.strike, b.dmg, b.hit);
     }

@@ -1,8 +1,8 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
-import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio, freeVoices } from '../sfx.js';
+import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio, freeVoices, heardAt } from '../sfx.js';
 import * as THREE from 'three';
-import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp } from './kit.js';
+import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, spawn, step } from './kit.js';
 import { soundOf } from '../surfaces.js';
 import { STAGES } from '../stages.js';
 import { bus } from '../events.js';
@@ -938,5 +938,141 @@ story('sound/a-lightning-strike-runs-along-its-chain', {
     const most = started.most();
     return ok(loaded && chain.length === 4 && steps.every((d) => d >= 0.03 && d <= 0.06) && most <= 4 && !thuds.length,
       { loaded, takes: started.length, chain: chain.length, steps, most, thuds });
+  },
+});
+
+// the attack recordings' level dice (sfx.js vary): 0 to -3 dB, divided by its mean in energy
+const DIP_MEAN = Math.sqrt((1 - 10 ** -0.3) / (0.3 * Math.LN10));
+const dB = (k) => 20 * Math.log10(k);
+// a fresh sfx.js with `packs` in, playing into an offline context (so the dice start from their seed); its takes as they start: { role, rate, level }
+async function offlineSfx(...packs) {
+  const S = await freshSfx();
+  S.unlock();
+  const live = S.audio().ctx, loaded = (await Promise.all(packs.map((p) => S.loadPack(p)))).every(Boolean);
+  const oc = new OfflineAudioContext(1, 4800, 48000), { when } = S.preview(oc, oc.destination), played = [];
+  const make = oc.createBufferSource.bind(oc);
+  oc.createBufferSource = () => {
+    const s = make(), start = s.start.bind(s), connect = s.connect.bind(s);
+    s.connect = (n, ...a) => { s.out ||= n; return connect(n, ...a); };
+    s.start = (...a) => { played.push({ rate: s.playbackRate.value, level: s.out?.gain.value, from: a[1] }); return start(...a); };
+    return s;
+  };
+  return { S, live, loaded, when, played, oc };
+}
+
+story('sound/takes-play-in-a-random-order-never-the-last-two-again', {
+  about: "A recorded role picks its next take at random with the sound's own dice (never Math.random), never one of the last 2 it played (with 2 takes, never the last one): over 200 kills every take plays, none comes back within 2, and the order is not the old A-B-C-D round.",
+  setup() { setupFight(); },
+  async play() {
+    const { S, live, loaded, when } = await offlineSfx('core');
+    try {
+      let rolls = 0; const real = Math.random;
+      stub(Math, 'random', () => { rolls++; return real(); });
+      const log = S.cueLog(() => 0);
+      for (let i = 0; i < 200; i++) { when(i); S.freeVoices(); S.sample('kill'); S.sample('bubble-pop'); }
+      S.cueLog(null);
+      const takes = (role) => log.filter((c) => c.recorded && c.cue === role).map((c) => c.take), k = takes('kill'), p = takes('bubble-pop');
+      const fresh = k.every((t, i) => (i < 1 || t !== k[i - 1]) && (i < 2 || t !== k[i - 2])), every = new Set(k).size === 4;
+      const round = k.every((t, i) => !i || t === (k[i - 1] + 1) % 4), pops = p.every((t, i) => !i || t !== p[i - 1]);
+      return ok(loaded && k.length === 200 && fresh && every && !round && pops && rolls === 0, { loaded, plays: k.length, fresh, every, round, pops, rolls, first: k.slice(0, 12).join('') });
+    } finally { S.freeVoices(); await live.close(); }
+  },
+});
+
+story('sound/attack-takes-vary-in-pitch-and-level-at-the-same-loudness', {
+  about: "Each play of the jelly's attack recordings (here a kill) varies in pitch within ±60 cents and in level from 0 to -3 dB, lifted by that level's mean (about 1.4 dB), so their average loudness is what it was (within 0.3 dB over 400 plays); the rewards pack (a hurt) still plays at its own speed and level.",
+  setup() { setupFight(); },
+  async play() {
+    const { S, live, loaded, when, played } = await offlineSfx('core', 'rewards'), packs = await packList();
+    try {
+      for (let i = 0; i < 400; i++) { when(i); S.freeVoices(); S.sample('kill'); }
+      const kills = played.splice(0), vol = packs.core.roles.kill.vol;
+      const cents = kills.map((p) => 1200 * Math.log2(p.rate)), level = kills.map((p) => dB(p.level / vol));
+      const energy = +dB(Math.sqrt(kills.reduce((a, p) => a + (p.level / vol) ** 2, 0) / kills.length)).toFixed(3);
+      for (let i = 0; i < 20; i++) { when(500 + i); S.freeVoices(); S.sample('hurt'); }
+      const hurt = played.every((p) => p.rate === 1 && Math.abs(p.level - packs.rewards.roles.hurt.vol) < 1e-6);
+      const span = { cents: [Math.min(...cents), Math.max(...cents)].map((c) => +c.toFixed(1)), dB: [Math.min(...level), Math.max(...level)].map((d) => +d.toFixed(2)) };
+      const inside = span.cents[0] >= -60 && span.cents[1] <= 60 && span.cents[1] - span.cents[0] > 100
+        && span.dB[0] >= -3 - dB(DIP_MEAN) - 0.01 && span.dB[1] <= -dB(DIP_MEAN) + 0.01 && span.dB[1] - span.dB[0] > 2.5;
+      return ok(loaded && inside && Math.abs(energy) < 0.3 && hurt && played.length === 20, { loaded, span, energy, hurt });
+    } finally { S.freeVoices(); await live.close(); }
+  },
+});
+
+story('sound/a-quick-repeat-of-a-hit-plays-quieter', {
+  about: 'The first hit is loud and the rest quieter: each repeat of a role within 150 ms of the last plays 2.5 dB quieter (on top of its 0 to -3 dB dice), down to -9 dB, and 150 ms without it starts it over at full level. A later part of one event (`again: false`, a chain\'s arcs) takes the event\'s level and is not counted.',
+  setup() { setupFight(); },
+  async play() {
+    const { S, live, loaded, when, played } = await offlineSfx('core'), packs = await packList();
+    try {
+      const at = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.6, 0.7, 1.2, 1.25, 1.3], dip = [0, 2.5, 5, 7.5, 9, 9, 9, 0, 2.5, 0, 0, 2.5];
+      for (const [i, t] of at.entries()) { when(t); S.freeVoices(); S.sample('kill', { again: i !== 10 }); }   // 1.25: part of the same event (a chain's arc)
+      const vol = packs.core.roles.kill.vol, got = played.map((p) => +(dB(p.level / vol) + dB(DIP_MEAN)).toFixed(2));   // its own level, before the dice's lift
+      const right = got.length === at.length && got.every((d, i) => d <= -dip[i] + 0.01 && d >= -dip[i] - 3.01);
+      return ok(loaded && right, { loaded, got, dip });
+    } finally { S.freeVoices(); await live.close(); }
+  },
+});
+
+story('sound/fire-flight-varies-with-the-sounds-dice', {
+  about: "Fire's recorded flight varies like the attack recordings, with the sound's own dice (never Math.random): its pitch within ±60 cents and its level 0 to -3 dB lifted by the mean; two fresh copies roll the same flights whatever Math.random says.",
+  setup() { setupFight(); },
+  async play() {
+    const roll = async (pick) => {
+      const S = await freshSfx();
+      S.unlock();
+      const live = S.audio().ctx, loaded = await S.loadFireFlight();
+      const oc = new OfflineAudioContext(1, 4800, 48000), { when } = S.preview(oc, oc.destination), got = [];
+      const src = oc.createBufferSource.bind(oc), gain = oc.createGain.bind(oc);
+      let vol;   // the flight's gain ramps up to its level before the source starts
+      oc.createBufferSource = () => { const s = src(), start = s.start.bind(s); s.start = (...a) => { got.push({ rate: s.playbackRate.value, vol }); return start(...a); }; return s; };
+      oc.createGain = () => { const g = gain(), ramp = g.gain.linearRampToValueAtTime.bind(g.gain); let first = true; g.gain.linearRampToValueAtTime = (v, t) => { if (first) { vol = v; first = false; } return ramp(v, t); }; return g; };
+      stub(Math, 'random', pick);
+      for (let i = 0; i < 40; i++) { when(i); S.sfx.fireLaunch(1); }
+      await live.close();
+      return { loaded, got };
+    };
+    const a = await roll(() => 0.1), b = await roll(() => 0.9);
+    const cents = a.got.map((f) => 1200 * Math.log2(f.rate)), level = a.got.map((f) => dB(f.vol / 0.38));
+    const same = a.got.length === 40 && a.got.every((f, i) => f.rate === b.got[i]?.rate && f.vol === b.got[i]?.vol);
+    const inside = Math.min(...cents) >= -60 && Math.max(...cents) <= 60 && Math.max(...cents) - Math.min(...cents) > 60
+      && Math.min(...level) >= -3 - dB(DIP_MEAN) - 0.01 && Math.max(...level) <= -dB(DIP_MEAN) + 0.01;
+    return ok(a.loaded && same && inside, { loaded: a.loaded, same, cents: [Math.min(...cents), Math.max(...cents)].map((c) => +c.toFixed(1)), dB: [Math.min(...level), Math.max(...level)].map((d) => +d.toFixed(2)) });
+  },
+});
+
+story('sound/hits-and-kills-are-heard-from-the-bugs-side', {
+  about: "A plain hit's thud, a kill and a Lightning hit are heard toward the bug's side of the screen, never past ±0.5: a bug left of the jelly on the left, one on its right on the right. A hit 3 m from the camera plays up to 3 dB softer through a one-pole lowpass; a near one gets no filter.",
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  async play() {
+    unlockAudio();
+    const loaded = (await loadPack('core')) && (await loadPack('lightning')), { ctx } = audio();
+    await wait(400);   // past the repeat gaps of earlier stories' sounds
+    const { player, run, enemies, tpc } = G(), cam = tpc.camera;
+    tpc.snapTo(player.position); step(2); cam.updateMatrixWorld();   // the camera behind the jelly, as on screen
+    const m = cam.matrixWorld.elements, right = V(m[0], 0, m[2]).normalize(), ahead = V(-m[8], 0, -m[10]).normalize();
+    const beside = (k) => player.position.clone().addScaledVector(right, 0.22 * k).addScaledVector(ahead, 0.15);
+    const pans = [], lows = [];
+    const panner = ctx.createStereoPanner.bind(ctx); stub(ctx, 'createStereoPanner', () => { const p = panner(); pans.push(p.pan); return p; });
+    const iir = ctx.createIIRFilter.bind(ctx); stub(ctx, 'createIIRFilter', (...a) => { lows.push(a); return iir(...a); });
+    const heard = async (play) => { freeVoices(); const n = pans.length; play(); await wait(60); return pans.slice(n).map((p) => +p.value.toFixed(3)); };
+    const left = spawn('roach', beside(-1), { still: true, hp: 50 }), rightBug = spawn('roach', beside(1), { still: true, hp: 50 });
+    const hit = (e) => bus.emit('damage_taken', { targetId: e.id, amount: 1, color: '#fff', source: 'bubble', feedback: {} });
+    const got = {
+      hitLeft: await heard(() => hit(left)), hitRight: await heard(() => hit(rightBug)),
+      killLeft: await heard(() => { enemies.applyDamage(left, 999); return Promise.resolve(); }),
+    };
+    withElement('lightning');
+    const n = pans.length;
+    run.bubbles.elementVolley('lightning', run.mods.element.lightning, player.position.clone().add(V(0, 0.06, 0)), run.S, run.mods);
+    for (let f = 0; f < 90 && run.bubbles.list.length; f++) { run.bubbles.fly(1 / 60, run.S, run.mods); run.bubbles.effects(1 / 60, run.S); }
+    got.lightningRight = pans.slice(n).map((p) => +p.value.toFixed(3));
+    const near = lows.length;
+    freeVoices();
+    heardAt(cam.position.clone().addScaledVector(ahead, 3), () => sample('kill'));
+    got.farFiltered = lows.length - near;
+    const all = Object.values(got).filter(Array.isArray).flat();
+    return ok(loaded && got.hitLeft[0] < -0.1 && got.hitRight[0] > 0.1 && got.killLeft[0] < -0.1 && got.lightningRight.length > 0 && got.lightningRight.every((p) => p > 0)
+      && all.every((p) => Math.abs(p) <= 0.5) && near === 0 && got.farFiltered === 1, { loaded, ...got, near });
   },
 });

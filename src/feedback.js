@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bus } from './events.js';
 import { juice } from './juice.js';
-import { sfx, queueKill } from './sfx.js';
+import { sfx, queueKill, heardAt } from './sfx.js';
 import { GUTS } from './enemies.js';
 import { LOOK } from './look.js';
 
@@ -13,8 +13,7 @@ export function wireFeedback(fx, isBurning = () => false) {
   bus.on('enemy_hit', ({ targetId, amount, color, pos, sound, feedback, lethal, heavy }) => {
     // the generic thud only where no sound of its own plays: an Element's hit has its own, a damage tick (poison, acid, venom, Frostbite, Burn) none
     if (!lethal && !feedback?.crit && !feedback?.element && !feedback?.tick && !feedback?.dot && sound !== 'fire' && sound !== 'fireball' && sound !== 'wind-collision') {
-      if (heavy && !feedback?.soft) sfx.heavyHit();
-      else sfx.hit();
+      heardAt(pos, () => (heavy && !feedback?.soft ? sfx.heavyHit() : sfx.hit()));
     }
     fx.number(pos, amount, color, 14, { targetId, ...feedback });
   });
@@ -117,7 +116,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight,
       fx.splat(pos.clone().setY(floor), LOOK.color('splat', '#9fd8ff'), r * 1.6, 'splash');
       sfx.deathPop(big);
     } else {
-      queueKill(big);
+      queueKill(big, pos);
     }
     if (hasBody && fx.deaths.list.at(-1)?.fragments?.length) {
       sfx.partClatter(fx.deaths.list.at(-1).fragments.length);

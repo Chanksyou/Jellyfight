@@ -55,7 +55,7 @@ export function loadFireFlight() {
 // pack may download early but decodes only while the audio context runs. Until a role's pack is in
 // (or if it fails) its synthesized sound plays. The run says what it wants at its start (wantPacks).
 const ROLES = {};                // role -> { vol, mode, takes: [{ buf, start, length, peak }], pack }
-const turn = {};
+const recent = {};               // role -> the takes it played last, newest first (takeOf)
 const VOICES = 8, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
 const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level } (tier: 0 soft, 1 ordinary, 2 urgent)
 // A recording's own dice (which take, how much it varies) never use Math.random: a pack arrives at an unpredictable moment,
@@ -165,15 +165,53 @@ function release(v, t) {
   holdAt(v.g.gain, t); v.g.gain.setValueAtTime(v.level, t); v.g.gain.linearRampToValueAtTime(0, t + 0.01);
   v.src.stop(t + 0.012);
 }
+// which take a role plays next: any at random but the last 2 it played (the last 1 of 2 takes)
+function takeOf(role, n) {
+  const last = recent[role] ||= [], avoid = last.slice(0, Math.min(2, n - 1)).sort((a, b) => a - b);
+  let i = Math.floor(rng() * (n - avoid.length));
+  for (const j of avoid) if (i >= j) i++;
+  last.unshift(i); last.length = Math.min(last.length, 2);
+  return i;
+}
+// The jelly's attack recordings (its own packs, lightning's and the shared hits and kills in core) vary on every play:
+// pitch within ±60 cents, level 0 to -3 dB (divided by that level's mean in energy, so the average loudness stays), and a
+// role repeated within 150 ms plays 2.5 dB quieter each time, down to -9 dB, until 150 ms pass without it ("first hit loud").
+const attacking = (pack) => pack === 'core' || pack === 'lightning' || pack.startsWith('jelly-');
+const CENTS = 60, DIP = 3, REPEAT = 0.15, STEP = 2.5, FLOOR = 9;
+const DIP_MEAN = Math.sqrt((1 - 10 ** (-DIP / 10)) / (DIP / 10 * Math.LN10));   // the mean of (0 to -3 dB) in energy: about -1.4 dB
+const burst = {};               // role -> { at, n }: when it last played and how many quick repeats it is into
+const dice = { rate: 1, gain: 1 };
+function vary(role, t, again = true) {
+  const B = burst[role] ||= { at: -9, n: 0 }, near = Math.abs(t - B.at) < REPEAT;
+  if (!near || again) { B.n = near ? B.n + 1 : 0; B.at = Math.max(B.at, t); }
+  dice.rate = 2 ** ((rng() * 2 - 1) * CENTS / 1200);
+  dice.gain = 10 ** ((-rng() * DIP - Math.min(FLOOR, B.n * STEP)) / 20) / DIP_MEAN;
+  return dice;
+}
+// Where a hit, a kill or an Element's hit comes from (heardAt): the bug's side of the screen (pan up to ±0.5), and one
+// past FAR m from the camera (listenFrom, main.js) up to 3 dB softer and darker by FAR_OUT. At the jelly's scale (its
+// bubbles reach 30 cm, the camera sits 77 cm behind it) nearly every hit is near; a Treasure's or a little jelly's can be far.
+let listener = null, place = null, side = 0, far = 0;
+const SIDE = 0.5, FAR = 1.5, FAR_OUT = 3;
+export const listenFrom = (camera) => { listener = camera; };
+export function heardAt(pos, play) { const was = place; place = pos; try { return play(); } finally { place = was; } }
+function where(pos) {
+  const e = listener.matrixWorldInverse.elements, { x: px, y: py, z: pz } = pos;
+  const x = e[0] * px + e[4] * py + e[8] * pz + e[12], y = e[1] * px + e[5] * py + e[9] * pz + e[13], z = e[2] * px + e[6] * py + e[10] * pz + e[14];
+  const across = z < 0 ? x / (-z * Math.tan(listener.fov * Math.PI / 360) * listener.aspect) : Math.sign(x);   // -1 the screen's left edge, 1 its right; behind the camera, its side
+  side = Math.max(-1, Math.min(1, across)) * SIDE;
+  far = Math.max(0, Math.min(1, (Math.hypot(x, y, z) - FAR) / (FAR_OUT - FAR)));
+}
 // Play the next take of `role` (rate: its speed and pitch, vol: times the role's own loudness).
 // peakAt: an audio-clock time its peak should land on (a hit lined up with what it hits), else now.
 // urgent: a hostile build-up or a hit on the jelly, which may use the last 2 voices.
-// steady: no random speed (a tuned sound, like the clock's bell, that has to stay in tune with a note beside it).
+// steady: no random speed or level (a tuned sound, like the clock's bell, that has to stay in tune with a note beside it).
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
+// again: false for the later part of one event (a chain's arcs), which takes the event's level instead of counting as a repeat.
 // A capped 'replace' sound that isn't urgent never goes silent: it takes over the oldest voice it may (oldestVoice), so the newest hit is heard.
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // unless an urgent cue needs synthesis because all voices are busy.
-export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null } = {}) {
+export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null, again = true } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
@@ -184,27 +222,35 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
     if (!v) return skip && !(urgent && (r.pack === 'world' || r.pack.startsWith('threats-')));
     release(v, now() + delay);
   }
-  const list = r.takes, take = list[index ?? (turn[role] = ((turn[role] ?? Math.floor(rng() * list.length)) + 1) % list.length)];
-  const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady || r.pack === 'world' || r.pack.startsWith('threats-') || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
-  let t = now() + delay, from = take.start, len = take.length, cut = false;
+  const list = r.takes, take = list[index ?? takeOf(role, list.length)], varied = !steady && attacking(r.pack), v = varied ? vary(role, now() + delay, again) : null;
+  const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (v ? v.rate : steady || r.pack === 'world' || r.pack.startsWith('threats-') || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
+  let t = now() + delay, from = take.start, len = take.length, cut = false, away = 0, spread = 1;
+  // a mono take sent through a panner splits its power between the sides (3 dB under the same take played to both): made up here
+  if (place && listener && !pan) { where(place); pan = Math.abs(side) >= 0.05 ? side : 0; away = far; if (pan) spread = Math.SQRT2; }
   if (peakAt !== null) {
     t = peakAt - take.peak / speed;
     if (t < now()) { const late = Math.min(len, (now() - t) * speed); from += late; len -= late; t = now(); cut = true; }
   }
   src.buffer = take.buf; src.playbackRate.value = speed;
-  const level = vol * r.vol * loud;
+  const level = vol * r.vol * loud * (v ? v.gain : 1) * (1 - 0.29 * away) * spread;   // far: up to -3 dB
   if (cut) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004); }   // joined part-way through: fade in, so it doesn't start with a click
   else g.gain.value = level;
   const output = urgent ? sfxBus : role === 'xp-pickup' || role === 'xp-big' ? xpBed : backing;
   src.connect(g);
+  let tail = g;
+  if (away > 0 && ctx.createIIRFilter) {   // far: darker, a one-pole lowpass from 12 kHz down to 3 kHz
+    const a = Math.exp(-2 * Math.PI * 12000 * 0.25 ** away / ctx.sampleRate);
+    tail = tail.connect(ctx.createIIRFilter([1 - a], [1, -a]));
+  }
   if (pan && ctx.createStereoPanner) {
     const stereo = ctx.createStereoPanner(); stereo.pan.value = pan;
-    g.connect(stereo).connect(output);
-  } else g.connect(output);
+    tail = tail.connect(stereo);
+  }
+  tail.connect(output);
   src.start(t, from, len);
   const voice = { src, g, role, tier, level };
   live[role] = (live[role] ?? 0) + 1; sounding.add(voice);
-  src.onended = () => { if (sounding.delete(voice)) live[role]--; src.disconnect(); g.disconnect(); };
+  src.onended = () => { if (sounding.delete(voice)) live[role]--; src.disconnect(); g.disconnect(); if (tail !== g) tail.disconnect(); };
   cues?.push({ cue: role, frame: cueFrame(), recorded: true, pack: r.pack, take: list.indexOf(take) });
   return skip;
 }
@@ -234,9 +280,10 @@ function recordedFireFlight(weight) {
     oldest.stop(true, 0.008); fireVoices.delete(oldest);
   }
   source.buffer = fireFlight;
-  source.playbackRate.value = (0.98 + Math.random() * 0.04) / Math.pow(weight, 0.15);
+  const v = vary('fire-flight', t);   // the attack recordings' dice: pitch, level and quick repeats
+  source.playbackRate.value = v.rate / Math.pow(weight, 0.15);
   const duration = (fireFlight.duration - fireFlightOffset) / source.playbackRate.value;
-  const volume = 0.38 + (weight - 1) * 0.1;
+  const volume = (0.38 + (weight - 1) * 0.1) * v.gain;
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(volume, t + 0.012);
   gain.gain.linearRampToValueAtTime(volume * 0.45, t + Math.min(0.18, duration * 0.5));
@@ -546,13 +593,14 @@ function tremolo(t, end, rate, depth) {
 // Damage events are synchronous. Fold ordinary deaths from one update into a single cue
 // before the next paint, without delaying individual kills to wait for a second one.
 let pendingKills = 0;
-export function queueKill(big) {
+const killAt = { x: 0, y: 0, z: 0 };   // where the first of them died (heard from there)
+export function queueKill(big, pos = null) {
   if (hush || ++pendingKills > 1) return;
+  if (pos) { killAt.x = pos.x; killAt.y = pos.y; killAt.z = pos.z; }
   queueMicrotask(() => {
     const count = pendingKills;
     pendingKills = 0;
-    if (count > 1) sfx.multiKill();
-    else sfx.kill(big ? 1.6 : 1);
+    heardAt(pos && killAt, () => (count > 1 ? sfx.multiKill() : sfx.kill(big ? 1.6 : 1)));
   });
 }
 
@@ -1691,7 +1739,7 @@ export const sfx = {
   chainZap(k = 0, delay = 0) {
     if (!ready() || !gap('chainZap' + k, 40)) return;
     quieter(LIGHTNING, () => {
-      if (sample('lightning-chain', { rate: Math.pow(1.12, k), max: 3, delay })) return;
+      if (sample('lightning-chain', { rate: Math.pow(1.12, k), max: 3, delay, again: !delay })) return;   // a chain's later arcs: part of its strike, not repeats
       const j = jitter(0.08) * Math.pow(1.19, k);
       noise(6000 * j, 1, 0.025, 0.14, 'highpass', delay);
       tone('sawtooth', 900 * j, 2600 * j, 0.06, 0.06, delay); tone('square', 450 * j, 1300 * j, 0.06, 0.025, delay);
