@@ -264,7 +264,7 @@ story('phone/pick-cards-fill-the-screen', {
       return { n: cards.length, w: Math.min(...cards.map((r) => r.width)), h: Math.min(...cards.map((r) => r.height)), left: Math.min(...cards.map((r) => r.left)), right: Math.max(...cards.map((r) => r.right)),
         bottom: Math.max(...cards.map((r) => r.bottom)), btnBottom: btn?.bottom ?? 0 };
     };
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); settle(); };   // (a slow machine is still mid-entrance after 1.5 s: measure the cards where they rest)
     Object.getPrototypeOf(run).levelUp.call(run); await wait(1500);
     const level = shape(); run.ui.close();
     run.pickTreasure(); await wait(1500);
