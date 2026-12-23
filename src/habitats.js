@@ -30,19 +30,19 @@ const down = new THREE.Vector3(0,-1,0);
 
 export function roomExits(run) {
   const nav = run.enemies.nav;
-  if (!nav?.ready || !nav.levels?.length || !places[run.stage.id] || run.stage.scene > 1) return null;
+  if (!nav?.ready || !nav.levels?.length || !(run.stage.exits || places[run.stage.id]) || run.stage.scene > 1) return null;
   const old = run.exits;
   if (old?.nav === nav && old.moves === nav.moves && old.seen === nav.seen && old.act === run.stage.id) return old;
   const points = [];
-  for (const [x,z,tags] of places[run.stage.id]) {
-    const L = nav.levels[nav.levelAt(x,0,z)];
+  for (const [x,z,tags] of run.stage.exits || places[run.stage.id]) {   // (a stage can bring its own: jungle.js)
+    const y0 = run.stage.ground?.(x,z) ?? 0, L = nav.levels[nav.levelAt(x,y0,z)];
     if (!L) continue;
     const k = nav.cellOf(L,x,z);
     if (k < 0) continue;
     let best = 99, spot;
     for (let b=-3; b<=3; b++) for (let c=-3; c<=3; c++) {
       const i = k%L.nx + c, j = Math.floor(k/L.nx) + b, q = j*L.nx+i;
-      if (i<0 || i>=L.nx || j<0 || j>=L.nz || !L.steps[0][q] || Math.abs(L.floor[q])>0.045) continue;
+      if (i<0 || i>=L.nx || j<0 || j>=L.nz || !L.steps[0][q] || Math.abs(L.floor[q]-y0)>0.045) continue;
       const cost = b*b + c*c + (L.steps[0][q] === 255 ? 3 : 0);
       if (cost >= best) continue;
       best = cost;

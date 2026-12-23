@@ -435,24 +435,26 @@ picker.mount(ui);
 
 // --- World --------------------------------------------------------------------------
 const ARENA = APT.arena || null;       // an act in a built arena (act 4's concert: boot.js), not the apartment
-if (!ARENA) await applyLayout(APT.root, stage.id);   // your saved furniture edits for this act (dev layout editor), copies and props too
+const JUNGLE = APT.jungle || null, BUILT = ARENA || JUNGLE;   // act 1's test jungle (?jungle=1: jungle.js), and either kind of place that isn't the apartment
+if (!BUILT) await applyLayout(APT.root, stage.id);   // your saved furniture edits for this act (dev layout editor), copies and props too
 // Night: the room is lit by its own lamps (warm pools, dark corners). The image-based fill the
 // apartment ships with brightened everything to daylight, so it's turned almost all the way
 // down; a faint warm haze gives the far side of the room some depth.
 // Each act can set its own mood: `--<name>-act<n>` in look.css wins over `--<name>` (the fill, the sky, the haze
 // and the colour grade).
-const actNum = (n, d) => LOOK.num(`${n}-act${stage.id}`, LOOK.num(n, d));
-const actColor = (n, d) => LOOK.color(`${n}-act${stage.id}`, LOOK.color(n, d));
+const place = JUNGLE ? 'jungle' : `act${stage.id}`;
+const actNum = (n, d) => LOOK.num(`${n}-${place}`, LOOK.num(n, d));
+const actColor = (n, d) => LOOK.color(`${n}-${place}`, LOOK.color(n, d));
 scene.environmentIntensity = actNum('night-fill', 0.12);
 BAKED_AO.uniforms.liteEnv.value = scene.environmentIntensity * LOOK.num('lite-env', 1);
 scene.background = new THREE.Color(ARENA ? LOOK.color('arena-background', '#030611') : actColor('night-sky', '#05060c'));
 scene.fog = ARENA ? new THREE.FogExp2(LOOK.color('arena-background', '#030611'), LOOK.num('arena-haze', 0.3))
   : new THREE.FogExp2(actColor('haze-color', '#0c0604'), actNum('haze', 0.14));
-readMist(actNum, actColor, ARENA || EXPERIMENTS.mist === 0);   // the ground mist over the rooms' floors (mist.js); the arena has none
+readMist(actNum, actColor, !!BUILT || EXPERIMENTS.mist === 0);   // the ground mist over the rooms' floors (mist.js); the arena has none
 if (!ARENA) { GRADE.gain.set(actColor('grade-gain', '#ffffff')); GRADE.lift.set(actColor('grade-lift', '#000000')); GRADE.sat = actNum('grade-sat', 1); }
 // A stage with a `sky` (act 4's dawn) reads `--<sky>-*` from look.css instead of the night's values: each
 // at the night's first clock minute, and `-late` at its last. setNight (below) moves them along.
-const SKY = !ARENA && stage.sky || null;
+const SKY = !BUILT && stage.sky || null;
 const SKY_STEP = { fill: 0, haze: 0, sky: new THREE.Color(), hazeColor: new THREE.Color(), mistColor: new THREE.Color(), mistLate: new THREE.Color() };
 function skyNow(t) {
   const mix = (n, d) => LOOK.num(`${SKY}-${n}`, d) + (LOOK.num(`${SKY}-${n}-late`, d) - LOOK.num(`${SKY}-${n}`, d)) * t;
@@ -466,12 +468,12 @@ function skyNow(t) {
   scene.fog.density = SKY_STEP.haze; scene.fog.color.copy(SKY_STEP.hazeColor);
   setMist(mix('mist', 0), SKY_STEP.mistColor.set(LOOK.color(`${SKY}-mist-color`, '#000000')).lerp(SKY_STEP.mistLate.set(LOOK.color(`${SKY}-mist-color-late`, '#000000')), t));   // the mist thins and warms with the dawn
 }
-if (!ARENA) dressSet(scene, APT.root, { tvScreensaver: !!stage.tvScreensaver && EXPERIMENTS.ambient !== 0 });   // detailed TV / soundbar / shower curtain replace the flat baked ones
+if (!BUILT) dressSet(scene, APT.root, { tvScreensaver: !!stage.tvScreensaver && EXPERIMENTS.ambient !== 0 });   // detailed TV / soundbar / shower curtain replace the flat baked ones
 prepareApartment(APT, stage);
-if (!ARENA) APT.lightMapped = mapPieces(APT.root, APT.bakedLight && BAKED_LIGHT.meta);   // the big pieces' own light maps (piece-light.js), before the collision world and the batches take their vertices
+if (!BUILT) APT.lightMapped = mapPieces(APT.root, APT.bakedLight && BAKED_LIGHT.meta);   // the big pieces' own light maps (piece-light.js), before the collision world and the batches take their vertices
 const world = new World(scene, { staticScene: true });
 // the arena's invisible solids (its continuous floor, the jump-safe rails, the Encore's stage) collide
-if (ARENA) for (const m of ARENA.solids) if (m.userData.noCollide) world.addCollider(m, false);
+if (BUILT) for (const m of BUILT.solids) if (m.userData.noCollide) world.addCollider(m, false);
 addStageWalls(world, stage, scene);
 if (stage.details === 'bathroom') {   // after the collision world: decoration only
   addBathroomDetails(scene);
@@ -481,19 +483,19 @@ if (stage.details === 'bathroom') {   // after the collision world: decoration o
 // Dendi the cat (src/cat.js): he shows up for the boss finish (see the scene below), then goes
 // back. A stage with a `cat` (acts 1 and 4: on the cat scratcher) has him asleep there all
 // night; elsewhere, and with ?ambient=0, he waits hidden.
-const catHome = !ARENA && EXPERIMENTS.ambient !== 0 ? stage.cat : null;
+const catHome = !BUILT && EXPERIMENTS.ambient !== 0 ? stage.cat : null;
 const dendi = addDendi(scene, catHome ? new THREE.Vector3(...catHome.at) : new THREE.Vector3(), catHome?.yaw || 0,
   { hidden: !catHome, asleep: !!catHome, calm: () => juice.calm || fx.reducedMotion.matches });
 if (catHome) world.addCollider(dendi.collider, false);
 if (APT.bakedAO || APT.bakedLight || stage.sun) [APT.root, ...scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf)].forEach(shadeWithBakedAO);   // corners shadowed from the bake (baked-ao.js), the set dressing's stand-ins too: Low and Medium skip N8AO; the patch also lights a stage's sun and the shell's baked light (baked-light.js)
-const raining = !!stage.rain && !ARENA && EXPERIMENTS.ambient !== 0;   // rain on the windows (rain.js): act 1 only
+const raining = !!stage.rain && !BUILT && EXPERIMENTS.ambient !== 0;   // rain on the windows (rain.js): act 1 only
 if (raining) addRain(APT.root);   // (after the bake's patch, which it wraps)
 const statics = new StaticBatches(scene, camera, IS_TOUCH ? FIRM : null);   // the furniture drawn a material at a time (static-batch.js)
 const ambient = new Ambient(() => juice.calm, Object.keys(stage.doors || {}).filter((id) => typeof stage.doors[id] === 'number').map((id) => 'door-' + id), (x, z) => plan.some(([, poly]) => inPoly(x, z, poly)));   // plants that sway, glasses that shiver, ornaments, doors and bottles (ambient.js): marked before the batches copy their vertices; ajar doors drift
 bus.on('stir', ({ kind, name, pos, k }) => { if (kind === 'key') return sfx.keyTap(); if (kind === 'hinge') sfx.doorRattle(k); ambience?.stir(name, pos, ambListener); });   // a door's rattle, the wind chime's notes
-if (!ARENA) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
-const floorLight = !ARENA && EXPERIMENTS.ambient !== 0 ? new FloorLight(APT.root, stage.floorLight, () => ambient.calm(), () => AMBIENT.uniforms.ambientTime.value) : null;   // the screens' and the night light's pools on the floor (floor-light.js)
-const powered = !ARENA && EXPERIMENTS.ambient !== 0 && (stage.status?.length || stage.smoke?.length) ? new Powered(APT.root, stage, { calm: () => ambient.calm(), low: () => gfx.quality === 'low' }) : null;   // the little lights on what is plugged in, the smoke off what burns (powered.js)
+if (!BUILT) { ambient.mark(APT.root); scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf).forEach((o) => ambient.mark(o)); statics.add(APT.root); freeze(APT.root); }   // the furniture holds still: no matrix work each frame (movers call markMoved)
+const floorLight = !BUILT && EXPERIMENTS.ambient !== 0 ? new FloorLight(APT.root, stage.floorLight, () => ambient.calm(), () => AMBIENT.uniforms.ambientTime.value) : null;   // the screens' and the night light's pools on the floor (floor-light.js)
+const powered = !BUILT && EXPERIMENTS.ambient !== 0 && (stage.status?.length || stage.smoke?.length) ? new Powered(APT.root, stage, { calm: () => ambient.calm(), low: () => gfx.quality === 'low' }) : null;   // the little lights on what is plugged in, the smoke off what burns (powered.js)
 const cityTime = APT.skylineAtlas && addSkyline(scene, [1.5, 5.5], APT.skylineAtlas, { haze: raining ? LOOK.num('rain-haze', 0.09) : 0 });
 function setNight(minutes) {
   cityTime?.(minutes);
@@ -512,7 +514,7 @@ tpc.conceal = (node, on) => statics.conceal(node, on);
 // (not in the test browser, which always draws in software)
 const SOFT = !navigator.webdriver && softwareRenderer(gpuName(renderer.getContext()));
 const START_TIER = SOFT ? 'low' : IS_TOUCH ? 'medium' : 'high';
-const bakedContacts = !!APT.bakedAO || !!(ARENA && IS_TOUCH);
+const bakedContacts = !!APT.bakedAO || !!JUNGLE || !!(ARENA && IS_TOUCH);
 if (Graphics.wantsAO(START_TIER, bakedContacts)) await loadN8AO();   // (a phone in a baked room never does; a desktop on Low or Medium loads it once Play works)
 const gfx = new Graphics(renderer, scene, camera, START_TIER, bakedContacts, EXPERIMENTS.shimmer ? traversal.air.heatScene : null);   // phones start on Medium so Low is a choice, not a default
 fx.low = () => gfx.quality === 'low';
@@ -522,16 +524,16 @@ fx.cue.watch(player, world);   // the off-screen Shot edge cue measures against 
 picker.painter = new AuraPainter(renderer, () => gfx.quality);   // the pick screen's side cards drawn in shaders
 // Phones light the room with a few shared lights instead of every lamp (light-slots.js). Made
 // before the shaders are built (warmUp) so they're built for this light count, once.
-const slotCount = ARENA ? 0 : IS_TOUCH ? (EXPERIMENTS.lights ?? LOOK.num('phone-lights', 6)) : LOOK.num('desktop-lights', 0);   // the arena has no lamps
+const slotCount = BUILT ? 0 : IS_TOUCH ? (EXPERIMENTS.lights ?? LOOK.num('phone-lights', 6)) : LOOK.num('desktop-lights', 0);   // the arena has no lamps
 const lightSlots = slotCount > 0 ? new LightSlots(scene, slotCount, { fade: LOOK.num('light-fade', 0.5), reach: LOOK.num('light-reach', 1.5) }) : null;
 if (lightSlots) APT.lights.rescan();
-const air = ARENA ? null : new AirLight(scene, stage, { low: () => gfx.quality === 'low', calm: () => juice.calm });   // lamp halos and dust in the light (air-light.js)
+const air = BUILT ? null : new AirLight(scene, stage, { low: () => gfx.quality === 'low', calm: () => juice.calm });   // lamp halos and dust in the light (air-light.js)
 window.air = air;
 const enemies = new Enemies(scene, world, fx);
 if (!ARENA) {
   enemies.nav = new BugNav(world, plan, stage);   // the bugs' floor map (bug-nav.js): built during the warm-up below
   // kept in the browser between visits (nav-store.js), but not by stories and the bench (each starts from a built map), a dev tab or the layout editor
-  if (!['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
+  if (!JUNGLE && !['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
 }
 const lash = new Lash(scene, enemies, fx);
 { const glass = scene.getObjectByName('Floor mirror glass'); if (glass) gfx.mirror = new FloorMirror(glass, { gfx, enemies, statics, rooms: [APT.root, ...scene.children.filter((o) => DRESSED.includes(o.name) || o.userData.standInOf)] }); }   // act 3's bedroom mirror, live on High and Medium (mirror.js)
@@ -659,9 +661,9 @@ function inPlay() {
   forgetRun(); showKept();
 }
 function startRun(fresh = false) {
-  const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
+  const begin = (fresh = false) => { if (fresh && !JUNGLE) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
   if (stage.id !== 1 || !mainMenu.home) return begin();
-  const k = keptRun();
+  const k = JUNGLE ? null : keptRun();   // (a run in the test jungle counts for nothing, so it never replaces a kept one)
   if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
   const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(true); };   // a new type, or its Deep End changed since this run was readied: start it again
   if (!picksType()) choose('normal');
@@ -1277,6 +1279,7 @@ const GAME = {
     floorLight?.update();
     powered?.update(dt, { pixelRatio: gfx.drawnRatio });
     systems.shadow.update(dt);
+    JUNGLE?.update(run.paused || menuOpen() ? 0 : dt, { player, bugs: enemies.list, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', renderer });
     air?.update(dt, renderer, camera, IS_TOUCH && gfx.quality === 'medium' && (enemies.alive >= 10 || enemies.glowPools?.pools.length >= 6));
     systems.hud.update(dt);
     systems.debug.update(dt);
@@ -1644,7 +1647,7 @@ async function warmUp() {
   flashed.mesh.traverse((o) => { if (o.isMesh) o.material = FLASH; });   // the hit flash / zap strobe, instanced
   melted.mesh.traverse((o) => { if (o.isMesh) o.material = fx.acid.gooMat; });   // an acid-finished bug melting (acid-looks.js)
   // this act's boss (not in a scene before its stage door: the boss is through it, in the next scene's page)
-  const warmBoss = stage.stageDoor ? null : makeBoss(stage.boss, scene, enemies, fx, world, { arena: ARENA, toughness: stage.toughness });
+  const warmBoss = stage.stageDoor || stage.openEnd ? null : makeBoss(stage.boss, scene, enemies, fx, world, { arena: ARENA, toughness: stage.toughness });
   warmBoss?.warm?.(true);                         // (and what only shows mid-fight: the Clog's acid)
   // every model's shadow shape, drawn once from above (shadow-shapes.js): this act's bugs, its Elites and its boss
   systems.shadow.buildShapes(renderer, { looks: enemies.looks, models: kinds.map((t) => ({ name: TYPES[t].model || t, r: TYPES[t].r })), proxies: [...enemies.list.filter((e) => e.proxy).map((e) => e.proxy), warmBoss] });
@@ -1881,7 +1884,7 @@ if (continuing) {
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
 function showKept() {
   if (mainMenu.home && !overlay.hidden) checkSaving();
-  const k = stage.id === 1 && !continuing ? keptRun() : null, btn = overlay.querySelector('.resume');
+  const k = stage.id === 1 && !continuing && !JUNGLE ? keptRun() : null, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
   if (k) btn.innerHTML = `Continue act ${k.act}<small>${stageOf(k.act, k.scene).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level} · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}</small>`;
 }

@@ -22,7 +22,7 @@ import { mapKey, mapCode } from './nav-store.js';
 export const CELL = 0.05;                 // a square's side (m)
 export const SIZES = [0.035, 0.069];      // body radii the map is marked for (a bug takes the first that fits it)
 const LIFT = 0.012;                       // the body is swept this far off the floor: a rug's edge doesn't stop it
-const CLIMB = 0.025;                      // the most two neighbouring squares' floors may differ (a bug walks up a rug, not onto a shelf)
+const CLIMB = 0.025, CLIMB_HILL = 0.036;  // the most two neighbouring squares' floors may differ (a bug walks up a rug, not onto a shelf; on open hills, up a slope of 36 degrees)
 const COVER = 0.12;                       // something lower than this over a square makes it cover
 const EDGE = 1;                           // squares: a spawn spot this close to cover is at its edge (spot)
 const PROBE = 0.004;                      // the small ball that finds the floor and what is over it
@@ -61,9 +61,10 @@ export class BugNav {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [, poly] of rooms) for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     const y = stage.start?.[1] || 0;
+    this.ground = stage.ground || null;   // hills: the floor's height under a point (jungle.js); else every level is flat
     // in a room, or in the doorway between two (the plan's rooms stop at the wall's faces): the walls themselves stop the body
     const inRoom = (x, z) => rooms.some(([, poly]) => inPoly(x, z, poly)) ? 2 : rooms.some(([, poly]) => poly.some((p, i) => edgeGap(x, z, p, poly[(i + 1) % poly.length]) < DOORWAY)) ? 1 : 0;
-    if (rooms.length) this.addLevel(y, x0 - DOORWAY, x1 + DOORWAY, z0 - DOORWAY, z1 + DOORWAY, Infinity, inRoom);
+    if (rooms.length) this.addLevel(y, x0 - DOORWAY, x1 + DOORWAY, z0 - DOORWAY, z1 + DOORWAY, Infinity, inRoom, this.ground);
     const b = stage.boss;
     if (b?.arenaMin && b.arenaMin[1] > y + 0.05) this.addLevel(b.arenaMin[1], b.arenaMin[0], b.arenaMax[0], b.arenaMin[2], b.arenaMax[2], b.arenaMax[1], () => 2);
     const most = Math.max(1, ...this.levels.map((L) => L.n));
@@ -77,10 +78,11 @@ export class BugNav {
     this.climb = new Climb(this);   // the tops of furniture and the climb links (bug-climb.js)
   }
 
-  addLevel(y, x0, x1, z0, z1, top, inside) {
+  addLevel(y, x0, x1, z0, z1, top, inside, ground = null) {
     const nx = Math.max(1, Math.ceil((x1 - x0) / CELL)), nz = Math.max(1, Math.ceil((z1 - z0) / CELL)), n = nx * nz;
+    if (ground) { y = Infinity; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) y = Math.min(y, ground(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL)); }   // (a hilly level's own y is its lowest point)
     // region: 2 in a room, 1 in the band round it (doorways), 0 out
-    const L = { y, x0, z0, nx, nz, n, top, region: new Uint8Array(n), floor: new Float32Array(n).fill(NaN), cover: new Uint8Array(n),
+    const L = { y, ground, x0, z0, nx, nz, n, top, region: new Uint8Array(n), floor: new Float32Array(n).fill(NaN), cover: new Uint8Array(n),
       pass: SIZES.map(() => new Uint8Array(n)), steps: SIZES.map(() => new Uint8Array(n)), comp: SIZES.map(() => new Int32Array(n)), big: SIZES.map(() => 0), compNow: false, dist: SIZES.map(() => new Uint16Array(n).fill(NONE)), next: SIZES.map(() => new Uint16Array(n)), flooded: false };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) L.region[j * nx + i] = inside(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL);
     this.levels.push(L);
@@ -138,8 +140,9 @@ export class BugNav {
     L.floor[k] = NaN; L.cover[k] = 0;
     if (!L.region[k]) return;
     const x = L.x0 + (k % L.nx + 0.5) * CELL, z = L.z0 + (((k / L.nx) | 0) + 0.5) * CELL, W = this.world;
-    if (!W.sweepSphere(_c.set(x, L.y + 0.06, z), _d.set(0, -0.09, 0), PROBE, _hit)) return;
-    const fy = L.y + 0.06 - _hit.distance - PROBE;
+    const y = L.ground ? L.ground(x, z) : L.y;
+    if (!W.sweepSphere(_c.set(x, y + 0.06, z), _d.set(0, -0.09, 0), PROBE, _hit)) return;
+    const fy = y + 0.06 - _hit.distance - PROBE;
     L.floor[k] = fy;
     L.cover[k] = W.sweepSphere(_c.set(x, fy + 0.01 + PROBE, z), _d.set(0, COVER - 0.01 - 2 * PROBE, 0), PROBE, _hit) ? 1 : 0;
   }
@@ -155,14 +158,14 @@ export class BugNav {
 
   markEdge(L, a, b, dx, dz, bit) {
     const fa = L.floor[a], fb = L.floor[b];
-    if (Number.isNaN(fb) || Math.abs(fa - fb) > CLIMB) return;
+    if (Number.isNaN(fb) || Math.abs(fa - fb) > (L.ground ? CLIMB_HILL : CLIMB)) return;
     const x = L.x0 + (a % L.nx + 0.5) * CELL, z = L.z0 + (((a / L.nx) | 0) + 0.5) * CELL;
     // narrowest first, each size swept for itself: a body wider than one that is stopped is stopped too, but "the wide one
     // passed so the narrow one does" doesn't always hold (under a range's toe-kick a wide ball can start behind a one-sided
     // surface that stops a narrow one)
     for (let s = 0; s < SIZES.length; s++) {
       const r = SIZES[s];
-      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT, z), _d.set(dx, fb - fa, dz), r, _hit)) return;
+      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT + (L.ground ? r * 0.35 : 0), z), _d.set(dx, fb - fa, dz), r, _hit)) return;   // (a ball on a slope touches it to the side, so it rides higher over the square's middle)
       L.pass[s][a] |= bit;
     }
   }
@@ -367,7 +370,7 @@ export class BugNav {
     if ((l === this.jl && k === this.jk && !this.dirty) || this.since < FLOOD_EVERY) return;
     this.since = 0; this.jl = l; this.jk = k; this.dirty = false;
     if (l < 0) { for (const L of this.levels) L.flooded = false; return; }
-    J.x = P.x; J.z = P.z; J.up = P.y > this.levels[l].y + 0.1;
+    J.x = P.x; J.z = P.z; J.up = P.y > (this.levels[l].ground?.(P.x, P.z) ?? this.levels[l].y) + 0.1;
     this.floodStart(this.levels[l], 0);
     this.floodOn(FLOOD_WORK);
   }

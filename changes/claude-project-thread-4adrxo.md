@@ -1,0 +1,1 @@
+adds a hidden test world, the Living Jungle (`?jungle=1`): a new glowing jungle grows on every load in place of act 1's apartment, with random hills you can walk all the way round or jump up, 13 kinds of invented plant and 5 of animal that set each other off, and act 1's bugs chasing you over it. Players see no change.

@@ -5,14 +5,14 @@ import { visit } from './visit.js';
 import { fromTag } from './source.js';
 import * as THREE from 'three';
 import { patchLegacyFalloff, scaleLightsOnRender } from './legacy-lighting.js';
-import { loadApartment } from './apartment.js';
+import { loadApartment, roomEnvironment } from './apartment.js';
 import { loadBakedAO } from './baked-ao.js';
 import { loadBakedLight } from './baked-light.js';
 import { loadSkylineAtlas } from './skyline.js';
 import { IS_TOUCH, canGoFull, goFull } from './touch.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
-import { currentStage, keptRun, peekAction } from './stages.js';
+import { currentAct, currentStage, keptRun, peekAction, useStage } from './stages.js';
 import { serverBuild, reloadIfStale, reloadAfterFailure } from './fresh.js';
 import { EXPERIMENTS } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
@@ -182,6 +182,16 @@ try {
   window.APT = { root: arena.root, plan: stage.plan, arena, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
   await loadContent();
   await loading.step(0.26, 'Building the stage…', 0.38, 8);
+  await startGame();
+  }else if(EXPERIMENTS.jungle&&currentAct()===1){
+  // the test jungle in place of act 1's apartment (jungle.js): grown here, nothing to download, and its own lights
+  await loadLook();
+  await loading.step(0.1, 'Growing the jungle…', 0.3, 3);
+  const {buildJungle}=await import('./jungle.js'), jungle=buildJungle(scene, EXPERIMENTS.jungle === 1 ? 2 + Math.floor(Math.random() * 1e6) : EXPERIMENTS.jungle);
+  useStage(jungle.stage);
+  scene.environment = roomEnvironment(renderer, 1);
+  window.APT = { root: jungle.root, plan: jungle.plan, jungle, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
+  await loadContent();
   await startGame();
   }else{
   // only the rooms this act is played in (apartment.js; stages.js picks the act)

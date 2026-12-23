@@ -1057,6 +1057,23 @@
   --haze-act3: 0.17;           --haze-color-act3: #0c1638;   /* act 3: the bedroom's moonlit blue air */
   --grade-gain-act3: #e6eeff;  --grade-lift-act3: #000000;   --grade-sat-act3: 1.04;
 
+  /* --- the test jungle (?jungle=1, src/jungle.js): it has no lamps, so the sky, the moon, the jelly and the Weave light it --- */
+  --jungle-sky-light: #7c99a3;   /* what falls from the canopy's gaps, on everything facing up */
+  --jungle-under-light: #36383d; /* and what comes back up from the ground */
+  --jungle-moon: #c3d3df;        /* the patches of moonlight that drift with the wind */
+  --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
+  --jungle-jelly-light: 0.011;           /* how far the jelly lights the leaves and moss round it */
+  --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
+  --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
+  --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
+  --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
+  --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
+  --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
+  --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
+  --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
+  --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
+  --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
+
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
      attacks read. The window is the bright thing: an unlit card on the window wall. */

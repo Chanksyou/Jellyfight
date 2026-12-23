@@ -46,6 +46,10 @@ const LOGF_PARS = '#include <logdepthbuf_pars_fragment>';
 // 'wedge' (a sector of one: half = its half-angle; fills from the apex out) or 'strip' (a plane
 // along +z, uv.y 0 -> 1: fills from the near end). progress 0..1 is how close the hit is.
 const SHAPE = { circle: 0, wedge: 1, strip: 2, square: 3, triangle: 4, x: 5 };
+// Open hills (jungle.js): the ground's height as a picture, so a floor Warning lies on the slope. Set before any
+// Warning is made; null (every room) leaves the shader as it was.
+export const hills = { map: null, scale: 0, offset: 0 };
+
 export class TeleMaterial extends THREE.ShaderMaterial {
   constructor(color = '#ff3a3a', shape = 'circle', half = 0.45) {
     super({
@@ -58,13 +62,25 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uOpacity: { value: 1 },
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
+        ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       },
+      defines: hills.map ? { HILLS: 1 } : {},
       vertexShader: /* glsl */`
         ${LOGV_PARS}
         varying vec2 vUv;
+        #ifdef HILLS
+        uniform sampler2D uHills; uniform vec2 uHillsMap;
+        #endif
         void main() {
           vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 at = modelViewMatrix * vec4(position, 1.0);
+          #ifdef HILLS
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          if (abs(modelMatrix[3].y - texture2D(uHills, modelMatrix[3].xz * uHillsMap.x + uHillsMap.y).r) < 0.05) w.y = texture2D(uHills, w.xz * uHillsMap.x + uHillsMap.y).r + 0.004;
+          at = viewMatrix * w;
+          at.xyz *= 0.995;   // a few millimetres nearer the eye, on the same pixel: a big shape's flat pieces don't sink into a bump
+          #endif
+          gl_Position = projectionMatrix * at;
           #include <logdepthbuf_vertex>
         }`,
       fragmentShader: /* glsl */`

@@ -10,6 +10,8 @@ import { STAGE4 } from './stage4.js';
 
 export const STAGES = [STAGE1, STAGE2, STAGE3, STAGE4];
 const KEY = 'jellyrun.act';
+// a test world stands in for an act on this page (boot.js ?jungle=1: jungle.js)
+export const useStage = (stage) => { STAGES[stage.id - 1] = stage; };
 
 // The act's state lives in sessionStorage, or in window.name where storage is blocked (a
 // sandboxed frame): both survive a reload in the same tab and end with it
