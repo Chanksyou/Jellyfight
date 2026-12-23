@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1125 re-masters the jelly's weakest attack sounds for phone speakers: Fire's hit and flight, the Normal launch and hit, the blow, the bubble hit, the heavy hit, crit, kills and multikill, the big pop, the Poison launch, and the Ice, Poison, Wind, Glitter, Prism and Plunder hits trade their sub-bass for its harmonics, so a phone plays their body, not just a click (up to +6 dB through a phone speaker, the same loudness or quieter on desktop); long tails (Fire, Ice, Poison, Wind and Glitter hits) end in about 0.3 s, and the Wind sounds and the Glitter hit now peak on the hit instead of up to 0.2 s after it.
+
 v1124 keeps the jelly's hits heard in a crowd: a hit over its voice cap takes over the oldest one (a 10 ms fade) instead of going silent, takes free their voice once they fall silent, an Element's hit no longer stacks the generic thud under it, poison, acid, venom and Frostbite ticks no longer thud, and a lightning chain's arcs crackle one after another down the chain; every sound keeps its level.
 
 v1123 adds two sound experiments to try by link, with nothing changed for anyone else: `?bubblesynth=1` makes the jelly's bubble pop from the bubble's own size (smaller bubbles ring higher, so every pop differs), and `?room=1` gives the jelly's hits and kills a faint echo of the room they land in (the act 2 bathroom rings longest, the act 3 bedroom shortest).

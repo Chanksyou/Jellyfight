@@ -63,14 +63,14 @@
     "jelly-normal": {
       "for": ["jelly normal"],
       "roles": {
-        "normal-launch": {"cue":["blow"],"vol":0.085,"mode":"replace","takes":["Normal/Launch-1.wav","Normal/Launch-2.wav","Normal/Launch-3.wav","Normal/Launch-4.wav"]},
-        "normal-hit": {"cue":["pop"],"vol":0.201,"mode":"replace","takes":["Normal/Impact-1.wav","Normal/Impact-2.wav","Normal/Impact-3.wav","Normal/Impact-4.wav"]}
+        "normal-launch": {"cue":["blow"],"vol":0.085,"mode":"replace","remaster":{},"takes":["Normal/Launch-1.wav","Normal/Launch-2.wav","Normal/Launch-3.wav","Normal/Launch-4.wav"]},
+        "normal-hit": {"cue":["pop"],"vol":0.201,"mode":"replace","remaster":{},"takes":["Normal/Impact-1.wav","Normal/Impact-2.wav","Normal/Impact-3.wav","Normal/Impact-4.wav"]}
       }
     },
     "jelly-fire": {
       "for": ["jelly fire"],
       "roles": {
-        "fire-hit": {"cue":["fire"],"vol":0.149,"mode":"replace","takes":["Fire/Impact-1.wav","Fire/Impact-2.wav","Fire/Impact-3.wav","Fire/Impact-4.wav"]}
+        "fire-hit": {"cue":["fire"],"vol":0.149,"mode":"replace","remaster":{"tail":0.3},"takes":["Fire/Impact-1.wav","Fire/Impact-2.wav","Fire/Impact-3.wav","Fire/Impact-4.wav"]}
       }
     },
     "lightning": {
@@ -128,28 +128,28 @@
       "for": ["jelly ice"],
       "roles": {
         "ice-launch": {"cue":["elementLaunch","ice"],"vol":0.144,"mode":"replace","takes":["Ice/Launch-1.wav","Ice/Launch-2.wav","Ice/Launch-3.wav","Ice/Launch-4.wav"]},
-        "ice-hit": {"cue":["elementHit","ice"],"vol":0.147,"mode":"replace","takes":["Ice/Impact-1.wav","Ice/Impact-2.wav","Ice/Impact-3.wav","Ice/Impact-4.wav"]}
+        "ice-hit": {"cue":["elementHit","ice"],"vol":0.147,"mode":"replace","remaster":{"tail":0.3},"takes":["Ice/Impact-1.wav","Ice/Impact-2.wav","Ice/Impact-3.wav","Ice/Impact-4.wav"]}
       }
     },
     "jelly-poison": {
       "for": ["jelly poison"],
       "roles": {
-        "poison-launch": {"cue":["elementLaunch","poison"],"vol":0.098,"mode":"replace","takes":["Poison/Launch-1.wav","Poison/Launch-2.wav","Poison/Launch-3.wav","Poison/Launch-4.wav"]},
-        "poison-hit": {"cue":["elementHit","poison"],"vol":0.186,"mode":"replace","takes":["Poison/Impact-1.wav","Poison/Impact-2.wav","Poison/Impact-3.wav","Poison/Impact-4.wav"]}
+        "poison-launch": {"cue":["elementLaunch","poison"],"vol":0.098,"mode":"replace","remaster":{},"takes":["Poison/Launch-1.wav","Poison/Launch-2.wav","Poison/Launch-3.wav","Poison/Launch-4.wav"]},
+        "poison-hit": {"cue":["elementHit","poison"],"vol":0.186,"mode":"replace","remaster":{"tail":0.3},"takes":["Poison/Impact-1.wav","Poison/Impact-2.wav","Poison/Impact-3.wav","Poison/Impact-4.wav"]}
       }
     },
     "jelly-wind": {
       "for": ["jelly wind"],
       "roles": {
-        "wind-launch": {"cue":["windLaunch"],"vol":0.104,"mode":"replace","takes":["Wind/Launch-1.wav","Wind/Launch-2.wav","Wind/Launch-3.wav","Wind/Launch-4.wav"]},
-        "wind-hit": {"cue":["wind"],"vol":0.152,"mode":"replace","takes":["Wind/Impact-1.wav","Wind/Impact-2.wav","Wind/Impact-3.wav","Wind/Impact-4.wav"]}
+        "wind-launch": {"cue":["windLaunch"],"vol":0.104,"mode":"replace","remaster":{"tail":0.35},"takes":["Wind/Launch-1.wav","Wind/Launch-2.wav","Wind/Launch-3.wav","Wind/Launch-4.wav"]},
+        "wind-hit": {"cue":["wind"],"vol":0.152,"mode":"replace","remaster":{"tail":0.3},"takes":["Wind/Impact-1.wav","Wind/Impact-2.wav","Wind/Impact-3.wav","Wind/Impact-4.wav"]}
       }
     },
     "jelly-glitter": {
       "for": ["jelly glitter"],
       "roles": {
         "glitter-launch": {"cue":["elementLaunch","glitter"],"vol":0.55,"mode":"replace","takes":["Glitter/Launch-1.wav","Glitter/Launch-2.wav","Glitter/Launch-3.wav","Glitter/Launch-4.wav","Glitter/Launch-5.wav"]},
-        "glitter-hit": {"cue":["elementHit","glitter"],"vol":0.55,"mode":"replace","takes":["Glitter/Impact-1.wav","Glitter/Impact-2.wav","Glitter/Impact-3.wav","Glitter/Impact-4.wav","Glitter/Impact-5.wav"]}
+        "glitter-hit": {"cue":["elementHit","glitter"],"vol":0.55,"mode":"replace","remaster":{"tail":0.3},"takes":["Glitter/Impact-1.wav","Glitter/Impact-2.wav","Glitter/Impact-3.wav","Glitter/Impact-4.wav","Glitter/Impact-5.wav"]}
       }
     },
     "jelly-summoner": {
@@ -163,14 +163,14 @@
       "for": ["jelly prism"],
       "roles": {
         "prism-launch": {"cue":["elementLaunch","prism"],"vol":0.1,"mode":"replace","takes":["Prism/Prism-Launch-68.wav","Prism/Prism-Launch-71.wav","Prism/Prism-Launch-75.wav","Prism/Prism-Launch-66.wav"]},
-        "prism-hit": {"cue":["elementHit","prism"],"vol":0.203,"mode":"replace","takes":["Prism/Prism-Impact-68.wav","Prism/Prism-Impact-71.wav","Prism/Prism-Impact-75.wav","Prism/Prism-Impact-66.wav"]}
+        "prism-hit": {"cue":["elementHit","prism"],"vol":0.203,"mode":"replace","remaster":{},"takes":["Prism/Prism-Impact-68.wav","Prism/Prism-Impact-71.wav","Prism/Prism-Impact-75.wav","Prism/Prism-Impact-66.wav"]}
       }
     },
     "jelly-plunder": {
       "for": ["jelly plunder"],
       "roles": {
         "plunder-launch": {"cue":["elementLaunch","plunder"],"vol":0.078,"mode":"replace","takes":["Plunder/Plunder-Launch-68.wav","Plunder/Plunder-Launch-71.wav","Plunder/Plunder-Launch-75.wav","Plunder/Plunder-Launch-66.wav"]},
-        "plunder-hit": {"cue":["elementHit","plunder"],"vol":0.138,"mode":"replace","takes":["Plunder/Plunder-Impact-68.wav","Plunder/Plunder-Impact-71.wav","Plunder/Plunder-Impact-75.wav","Plunder/Plunder-Impact-66.wav"]}
+        "plunder-hit": {"cue":["elementHit","plunder"],"vol":0.138,"mode":"replace","remaster":{},"takes":["Plunder/Plunder-Impact-68.wav","Plunder/Plunder-Impact-71.wav","Plunder/Plunder-Impact-75.wav","Plunder/Plunder-Impact-66.wav"]}
       }
     },
     "jelly-tentacle": {
@@ -192,6 +192,7 @@
           ],
           "vol": 0.1,
           "mode": "replace",
+          "remaster": {},
           "cap": 0.45,
           "takes": [
             "core/puff-of-smoke.wav"
@@ -203,6 +204,7 @@
           ],
           "vol": 0.071,
           "mode": "replace",
+          "remaster": {},
           "cap": 0.4,
           "takes": [
             "Hit/Hit-1.wav",
@@ -217,6 +219,7 @@
           ],
           "vol": 0.084,
           "mode": "replace",
+          "remaster": {},
           "cap": 0.4,
           "takes": [
             "Heavy/Heavy-1.wav",
@@ -231,6 +234,7 @@
           ],
           "vol": 0.075,
           "mode": "replace",
+          "remaster": {"tail": 0.37},
           "cap": 0.4,
           "takes": [
             "Multikill/Multikill-1.wav",
@@ -259,6 +263,7 @@
           ],
           "vol": 0.2,
           "mode": "replace",
+          "remaster": {},
           "cap": 0.32,
           "takes": [
             "core/bubble-2.wav"
@@ -270,6 +275,7 @@
           ],
           "vol": 0.109,
           "mode": "replace",
+          "remaster": {},
           "cap": 0.4,
           "takes": [
             "Critical/Critical-1.wav",
@@ -285,6 +291,7 @@
           ],
           "vol": 0.091,
           "mode": "replace",
+          "remaster": {},
           "cap": 0.4,
           "takes": [
             "Small-death/Small-death-1.wav",
@@ -300,6 +307,7 @@
           ],
           "vol": 0.083,
           "mode": "replace",
+          "remaster": {"tail": 0.38},
           "cap": 0.4,
           "takes": [
             "Large-death/Large-death-1.wav",
