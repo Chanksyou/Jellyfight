@@ -11,8 +11,9 @@ let PRINT = null;   // the Prism kill's print of light (GlowPoints keep the colo
 
 export function wireFeedback(fx, isBurning = () => false) {
   bus.on('enemy_hit', ({ targetId, amount, color, pos, sound, feedback, lethal, heavy }) => {
-    if (!lethal && !feedback?.crit && sound !== 'fire' && sound !== 'fireball' && sound !== 'wind-collision') {
-      if (heavy && !feedback?.soft && !feedback?.tick && !feedback?.dot) sfx.heavyHit();
+    // the generic thud only where no sound of its own plays: an Element's hit has its own, a damage tick (poison, acid, venom, Frostbite, Burn) none
+    if (!lethal && !feedback?.crit && !feedback?.element && !feedback?.tick && !feedback?.dot && sound !== 'fire' && sound !== 'fireball' && sound !== 'wind-collision') {
+      if (heavy && !feedback?.soft) sfx.heavyHit();
       else sfx.hit();
     }
     fx.number(pos, amount, color, 14, { targetId, ...feedback });

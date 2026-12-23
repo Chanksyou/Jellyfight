@@ -1102,22 +1102,22 @@
      {
       "start": 1.8836,
       "length": 0.3154,
-      "peak": 0.0336
+      "peak": 0.0096
      },
      {
       "start": 2.499,
       "length": 0.3168,
-      "peak": 0.011
+      "peak": 0.0709
      },
      {
       "start": 3.1158,
       "length": 0.3157,
-      "peak": 0.0338
+      "peak": 0.0348
      },
      {
       "start": 3.7315,
       "length": 0.3309,
-      "peak": 0.0729
+      "peak": 0.0103
      }
     ]
    },
@@ -1157,8 +1157,8 @@
   "for": [
    "jelly fire"
   ],
-  "bytes": 110061,
-  "seconds": 9.12,
+  "bytes": 93645,
+  "seconds": 7.75,
   "roles": {
    "fire-hit": {
     "cue": [
@@ -1169,23 +1169,23 @@
     "takes": [
      {
       "start": 0.3,
-      "length": 0.642,
-      "peak": 0.0034
+      "length": 0.3,
+      "peak": 0.0066
      },
      {
-      "start": 1.242,
-      "length": 0.642,
-      "peak": 0.0318
+      "start": 0.9,
+      "length": 0.3,
+      "peak": 0.0037
      },
      {
-      "start": 2.184,
-      "length": 0.642,
-      "peak": 0.0294
+      "start": 1.5,
+      "length": 0.3,
+      "peak": 0.0037
      },
      {
-      "start": 3.126,
-      "length": 0.642,
-      "peak": 0.0178
+      "start": 2.1,
+      "length": 0.3,
+      "peak": 0.0067
      }
     ]
    },
@@ -1197,22 +1197,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.068,
+      "start": 2.7,
       "length": 0.45,
       "peak": 0.0947
      },
      {
-      "start": 4.818,
+      "start": 3.45,
       "length": 0.45,
       "peak": 0.3038
      },
      {
-      "start": 5.568,
+      "start": 4.2,
       "length": 0.45,
       "peak": 0.2465
      },
      {
-      "start": 6.318,
+      "start": 4.95,
       "length": 0.45,
       "peak": 0.1785
      }
@@ -1227,17 +1227,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 7.068,
+      "start": 5.7,
       "length": 0.4,
       "peak": 0.0633
      },
      {
-      "start": 7.768,
+      "start": 6.4,
       "length": 0.4,
       "peak": 0.0364
      },
      {
-      "start": 8.468,
+      "start": 7.1,
       "length": 0.3485,
       "peak": 0.0714
      }
@@ -1250,8 +1250,8 @@
   "for": [
    "jelly ice"
   ],
-  "bytes": 116973,
-  "seconds": 9.68,
+  "bytes": 90477,
+  "seconds": 7.46,
   "roles": {
    "ice-launch": {
     "cue": [
@@ -1293,23 +1293,23 @@
     "takes": [
      {
       "start": 3.2264,
-      "length": 0.854,
-      "peak": 0.0057
+      "length": 0.3,
+      "peak": 0.0014
      },
      {
-      "start": 4.3804,
-      "length": 0.854,
-      "peak": 0.0058
+      "start": 3.8264,
+      "length": 0.3,
+      "peak": 0.0014
      },
      {
-      "start": 5.5344,
-      "length": 0.854,
-      "peak": 0.0072
+      "start": 4.4264,
+      "length": 0.3,
+      "peak": 0.0053
      },
      {
-      "start": 6.6884,
-      "length": 0.854,
-      "peak": 0.0711
+      "start": 5.0264,
+      "length": 0.3,
+      "peak": 0.0651
      }
     ]
    },
@@ -1323,17 +1323,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 7.8424,
+      "start": 5.6264,
       "length": 0.3434,
       "peak": 0.0174
      },
      {
-      "start": 8.4858,
+      "start": 6.2698,
       "length": 0.1943,
       "peak": 0.0032
      },
      {
-      "start": 8.9801,
+      "start": 6.7641,
       "length": 0.4,
       "peak": 0.0718
      }
@@ -1346,8 +1346,8 @@
   "for": [
    "jelly poison"
   ],
-  "bytes": 102285,
-  "seconds": 8.45,
+  "bytes": 92205,
+  "seconds": 7.63,
   "roles": {
    "poison-launch": {
     "cue": [
@@ -1359,23 +1359,23 @@
     "takes": [
      {
       "start": 0.3,
-      "length": 0.4467,
-      "peak": 0.0518
+      "length": 0.4444,
+      "peak": 0.1679
      },
      {
-      "start": 1.0467,
-      "length": 0.4465,
-      "peak": 0.0452
+      "start": 1.0444,
+      "length": 0.4442,
+      "peak": 0.0429
      },
      {
-      "start": 1.7932,
-      "length": 0.4467,
-      "peak": 0.0597
+      "start": 1.7887,
+      "length": 0.4444,
+      "peak": 0.1677
      },
      {
-      "start": 2.5399,
-      "length": 0.4463,
-      "peak": 0.0528
+      "start": 2.5331,
+      "length": 0.4442,
+      "peak": 0.0519
      }
     ]
    },
@@ -1388,24 +1388,24 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.2862,
-      "length": 0.503,
+      "start": 3.2773,
+      "length": 0.3,
+      "peak": 0.0245
+     },
+     {
+      "start": 3.8773,
+      "length": 0.3,
       "peak": 0.0246
      },
      {
-      "start": 4.0892,
-      "length": 0.503,
-      "peak": 0.0264
+      "start": 4.4773,
+      "length": 0.3,
+      "peak": 0.0242
      },
      {
-      "start": 4.8922,
-      "length": 0.503,
-      "peak": 0.0266
-     },
-     {
-      "start": 5.6952,
-      "length": 0.503,
-      "peak": 0.0267
+      "start": 5.0773,
+      "length": 0.3,
+      "peak": 0.0241
      }
     ]
    },
@@ -1417,17 +1417,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 6.4982,
+      "start": 5.6773,
       "length": 0.4,
       "peak": 0.1093
      },
      {
-      "start": 7.1982,
+      "start": 6.3773,
       "length": 0.3835,
       "peak": 0.0788
      },
      {
-      "start": 7.8816,
+      "start": 7.0607,
       "length": 0.2685,
       "peak": 0.0574
      }
@@ -1440,8 +1440,8 @@
   "for": [
    "jelly wind"
   ],
-  "bytes": 80397,
-  "seconds": 6.65,
+  "bytes": 78381,
+  "seconds": 6.47,
   "roles": {
    "wind-launch": {
     "cue": [
@@ -1452,23 +1452,23 @@
     "takes": [
      {
       "start": 0.3,
-      "length": 0.3967,
-      "peak": 0.0291
+      "length": 0.35,
+      "peak": 0.0804
      },
      {
-      "start": 0.9967,
-      "length": 0.3937,
+      "start": 0.95,
+      "length": 0.35,
       "peak": 0.0255
      },
      {
-      "start": 1.6904,
-      "length": 0.3937,
+      "start": 1.6,
+      "length": 0.35,
       "peak": 0.1561
      },
      {
-      "start": 2.3841,
-      "length": 0.3937,
-      "peak": 0.1558
+      "start": 2.25,
+      "length": 0.35,
+      "peak": 0.0253
      }
     ]
    },
@@ -1480,17 +1480,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.0777,
+      "start": 2.9,
       "length": 0.2336,
       "peak": 0.0276
      },
      {
-      "start": 3.6114,
+      "start": 3.4336,
       "length": 0.1542,
       "peak": 0.0293
      },
      {
-      "start": 4.0656,
+      "start": 3.8878,
       "length": 0.3277,
       "peak": 0.1365
      }
@@ -1504,17 +1504,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.6932,
+      "start": 4.5155,
       "length": 0.2541,
       "peak": 0.0459
      },
      {
-      "start": 5.2474,
+      "start": 5.0696,
       "length": 0.4,
       "peak": 0.1496
      },
      {
-      "start": 5.9474,
+      "start": 5.7696,
       "length": 0.4,
       "peak": 0.0831
      }
@@ -1527,8 +1527,8 @@
   "for": [
    "jelly glitter"
   ],
-  "bytes": 136557,
-  "seconds": 11.32,
+  "bytes": 98541,
+  "seconds": 8.15,
   "roles": {
    "glitter-launch": {
     "cue": [
@@ -1575,28 +1575,28 @@
     "takes": [
      {
       "start": 2.909,
-      "length": 0.9357,
-      "peak": 0.1368
+      "length": 0.3,
+      "peak": 0.0437
      },
      {
-      "start": 4.1447,
-      "length": 0.935,
-      "peak": 0.1266
+      "start": 3.509,
+      "length": 0.3,
+      "peak": 0.0208
      },
      {
-      "start": 5.3797,
-      "length": 0.9346,
-      "peak": 0.1042
+      "start": 4.109,
+      "length": 0.3,
+      "peak": 0.0361
      },
      {
-      "start": 6.6143,
-      "length": 0.935,
-      "peak": 0.098
+      "start": 4.709,
+      "length": 0.3,
+      "peak": 0.0981
      },
      {
-      "start": 7.8492,
-      "length": 0.9361,
-      "peak": 0.1087
+      "start": 5.309,
+      "length": 0.3,
+      "peak": 0.0561
      }
     ]
    },
@@ -1608,22 +1608,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 9.0854,
+      "start": 5.909,
       "length": 0.2303,
       "peak": 0.0597
      },
      {
-      "start": 9.6157,
+      "start": 6.4394,
       "length": 0.2778,
       "peak": 0.0598
      },
      {
-      "start": 10.1935,
+      "start": 7.0171,
       "length": 0.2482,
       "peak": 0.0546
      },
      {
-      "start": 10.7417,
+      "start": 7.5654,
       "length": 0.2803,
       "peak": 0.0598
      }
@@ -1769,12 +1769,12 @@
      {
       "start": 2.1,
       "length": 0.496,
-      "peak": 0.0053
+      "peak": 0.0069
      },
      {
       "start": 2.896,
       "length": 0.496,
-      "peak": 0.0078
+      "peak": 0.0085
      },
      {
       "start": 3.692,
@@ -1784,7 +1784,7 @@
      {
       "start": 4.488,
       "length": 0.496,
-      "peak": 0.0114
+      "peak": 0.0039
      }
     ]
    },

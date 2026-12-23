@@ -16,8 +16,7 @@ let at = null;                   // previews (tools/music.mjs): a fixed time to 
 const ROLES = {};                // role -> { vol, mode, takes: [{ buf, start, length, peak }], pack }
 const turn = {};
 const VOICES = 8, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
-let voices = 0;
-const sounding = new Set();     // the recorded takes playing now (freeVoices)
+const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level } (tier: 0 soft, 1 ordinary, 2 urgent)
 // A recording's own dice (which take, how much it varies) never use Math.random: a pack arrives at an unpredictable moment,
 // and a story's seeded rolls must not depend on it.
 let seed = 0x2f6e2b1;
@@ -76,7 +75,7 @@ function fetchPack(name) {
     else if (ctx.sampleRate > 48000) decoder = standardDecoder ||= new OfflineAudioContext(1, 1, 48000);
     const buf = await decoder.decodeAudioData(bytes);
     if (packLoading[name] !== job) return false;       // let go while it loaded
-    for (const [role, r] of Object.entries(P.roles)) ROLES[role] = { vol: r.vol, mode: r.mode, pack: name, takes: r.takes.map((t) => ({ buf, ...t, start: onset(buf, t) })) };
+    for (const [role, r] of Object.entries(P.roles)) ROLES[role] = { vol: r.vol, mode: r.mode, pack: name, takes: r.takes.map((t) => heard(buf, { buf, ...t, start: onset(buf, t) })) };
     return true;
   }).catch((error) => {
     if (packLoading[name] === job) delete packLoading[name];
@@ -95,27 +94,57 @@ function onset(buf, { start, length }) {
   for (let i = from; i < near; i++) if (Math.abs(d[i]) >= top * 0.1) return Math.max(0, i / R - 0.002);
   return start;
 }
+// A take holds its voice only while it can be heard: its length ends where it falls below -60 dB of its
+// peak (the listed length runs on through the builder's fade into the 300 ms gap)
+function heard(buf, take) {
+  const d = buf.getChannelData(0), R = buf.sampleRate, from = Math.round(take.start * R), to = Math.min(d.length, Math.round((take.start + take.length) * R));
+  let top = 0, end = to - 1;
+  for (let i = from; i < to; i++) top = Math.max(top, Math.abs(d[i]));
+  while (end > from && Math.abs(d[end]) < top * 0.001) end--;
+  return { ...take, length: Math.min(take.length, Math.max(0.01, (end + 1) / R - take.start)) };
+}
 // Stop every recorded take now and free all its voices (stories/kit.js fresh: each story starts with
 // every voice free, whatever the one before it left ringing; a suspended page never ends them itself)
 export function freeVoices() {
-  for (const src of sounding) { src.onended = null; try { src.stop(); } catch {} src.disconnect(); }
-  sounding.clear(); voices = 0;
+  for (const { src } of sounding) { src.onended = null; try { src.stop(); } catch {} src.disconnect(); }
+  sounding.clear();
   for (const k in live) live[k] = 0;
+}
+// the voice a capped sound takes over: its own role's oldest, else the oldest of the quietest tier at or below
+// its own (a soft sound takes only a soft one's, and nothing takes an urgent one's)
+function oldestVoice(role, tier) {
+  let pick = null;
+  for (const v of sounding) {
+    if (v.role === role) return v;
+    if (v.tier <= tier && (!pick || v.tier < pick.tier)) pick = v;
+  }
+  return pick;
+}
+// let a voice go early, fading out over 10 ms from `t` (when the sound taking its place starts)
+function release(v, t) {
+  sounding.delete(v); live[v.role]--;
+  holdAt(v.g.gain, t); v.g.gain.setValueAtTime(v.level, t); v.g.gain.linearRampToValueAtTime(0, t + 0.01);
+  v.src.stop(t + 0.012);
 }
 // Play the next take of `role` (rate: its speed and pitch, vol: times the role's own loudness).
 // peakAt: an audio-clock time its peak should land on (a hit lined up with what it hits), else now.
 // urgent: a hostile build-up or a hit on the jelly, which may use the last 2 voices.
 // steady: no random speed (a tuned sound, like the clock's bell, that has to stay in tune with a note beside it).
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
+// A capped 'replace' sound that isn't urgent never goes silent: it takes over the oldest voice it may (oldestVoice), so the newest hit is heard.
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // unless an urgent cue needs synthesis because all voices are busy.
 export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
-  const skip = r.mode === 'replace';
-  if (max && (live[role] ?? 0) >= max) return skip;
-  if (voices >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0)) return skip && !(urgent && (r.pack === 'world' || r.pack.startsWith('threats-')));
+  const skip = r.mode === 'replace', tier = urgent ? 2 : soft ? 0 : 1, steal = skip && !urgent;
+  if (max && (live[role] ?? 0) >= max) { if (!steal) return skip; release(oldestVoice(role, tier), now() + delay); }
+  if (sounding.size >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0)) {
+    const v = steal && oldestVoice(role, tier);
+    if (!v) return skip && !(urgent && (r.pack === 'world' || r.pack.startsWith('threats-')));
+    release(v, now() + delay);
+  }
   const list = r.takes, take = list[index ?? (turn[role] = ((turn[role] ?? Math.floor(rng() * list.length)) + 1) % list.length)];
   const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (steady || r.pack === 'world' || r.pack.startsWith('threats-') || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
   let t = now() + delay, from = take.start, len = take.length, cut = false;
@@ -136,8 +165,9 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   } else g.connect(output);
   src.start(t, from, len);
   taken = { src, g, t, end: t + len / speed };
-  voices++; live[role] = (live[role] ?? 0) + 1; sounding.add(src);
-  src.onended = () => { voices--; live[role]--; sounding.delete(src); src.disconnect(); g.disconnect(); };
+  const voice = { src, g, role, tier, level };
+  live[role] = (live[role] ?? 0) + 1; sounding.add(voice);
+  src.onended = () => { if (sounding.delete(voice)) live[role]--; src.disconnect(); g.disconnect(); };
   cues?.push({ cue: role, frame: cueFrame(), recorded: true, pack: r.pack, take: list.indexOf(take) });
   return skip;
 }
@@ -190,12 +220,13 @@ export function setMusicLevel(name) { musicLevel = LEVELS[name] ?? 1; if (musicB
 let backing, musicBed, xpBed, recoverAt = 0;
 function newMusicBus(c) {
   recoverAt = 0; warnEnd = 0;
-  backing = c.createGain(); backing.connect(sfxBus);
+  backing = c.createGain();
   xpBed = c.createGain();
   const soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 3600; soft.gain.value = -2;
   xpBed.connect(soft).connect(sfxBus);
   const bass = c.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 110; bass.gain.value = -2;
-  backing.connect(bass).connect(sfxBus);
+  const lift = c.createGain(); lift.gain.value = 2;   // recordings were voiced when backing reached sfxBus twice (straight and through the shelf): one path, the same level
+  backing.connect(bass).connect(lift).connect(sfxBus);
   musicBed = c.createGain(); musicBed.connect(master);
   musicBus = c.createGain(); musicBus.gain.value = musicLevel;
   musicBus.connect(musicBed);
@@ -1457,7 +1488,7 @@ export const sfx = {
     if (!ready() || !gap('elHit' + el, 50)) return;
     const j = jitter(0.12) * (el === 'poison' ? 1.2 : 1);
     if (el === 'lightning') return quieter(LIGHTNING, () => {   // the crack, a falling zap, a low thump with a rumble of thunder under it, sizzling crackles
-      if (sample('lightning-chain', { vol: 1.25 })) return;   // the strike plays the arc's softer zap, a little louder (Chan)
+      if (sample('lightning-chain', { vol: 1.25, max: 3 })) return;   // the strike plays the arc's softer zap, a little louder (Chan); with its arcs, at most 3 at once
       noise(7000 * j, 0.7, 0.025, 0.34, 'highpass');
       noise(2600 * j, 1.2, 0.06, 0.2, 'bandpass', 0.005);
       tone('sawtooth', 2400 * j, 220, 0.12, 0.07);
@@ -1613,15 +1644,15 @@ export const sfx = {
     tone('sine', 1318 * j, 1318 * j, 0.12, 0.035); tone('sine', 1976 * j, 1976 * j, 0.18, 0.03, 0.06);
     tone('triangle', 3952 * j, 3952 * j, 0.1, 0.008, 0.06);
   },
-  // a chain bolt jumping to the k-th bug: a tzzt that climbs with each jump
-  chainZap(k = 0) {
+  // a chain bolt jumping to the k-th bug: a tzzt that climbs with each jump, `delay` s from now (a chain's arcs follow one another)
+  chainZap(k = 0, delay = 0) {
     if (!ready() || !gap('chainZap' + k, 40)) return;
     quieter(LIGHTNING, () => {
-      if (sample('lightning-chain', { rate: Math.pow(1.12, k) })) return;
+      if (sample('lightning-chain', { rate: Math.pow(1.12, k), max: 3, delay })) return;
       const j = jitter(0.08) * Math.pow(1.19, k);
-      noise(6000 * j, 1, 0.025, 0.14, 'highpass');
-      tone('sawtooth', 900 * j, 2600 * j, 0.06, 0.06); tone('square', 450 * j, 1300 * j, 0.06, 0.025);
-      noise(3800 * j, 3, 0.04, 0.05, 'bandpass', 0.03);
+      noise(6000 * j, 1, 0.025, 0.14, 'highpass', delay);
+      tone('sawtooth', 900 * j, 2600 * j, 0.06, 0.06, delay); tone('square', 450 * j, 1300 * j, 0.06, 0.025, delay);
+      noise(3800 * j, 3, 0.04, 0.05, 'bandpass', 0.03 + delay);
     });
   },
   // a lightning chain that really jumped (2+ bugs): a heavier strike with thunder rolling under it
@@ -1629,7 +1660,7 @@ export const sfx = {
     if (!ready() || !gap('lightningBig', 350)) return;
     quieter(LIGHTNING, () => {
       if (jelly) { if (sample('lightning-chain', { rate: 0.8, vol: 1.07 })) return; }   // the jelly's: its own chain zap, lower (as loud as the thunder it had)
-      else if (sample('lightning-big')) return;
+      else if (sample('lightning-big', { max: 1 })) return;   // a new strike's thunder takes over the last one's tail
       const j = jitter(0.08);
       noise(6000 * j, 0.7, 0.04, 0.26, 'highpass');
       tone('sawtooth', 1800 * j, 160, 0.2, 0.05);
