@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1127 makes the jelly's attack sounds less repetitive: a recorded sound picks its take at random but never the last two, each of the jelly's attack recordings (and Fire's flight) plays within ±60 cents of pitch and up to 3 dB quieter at the same average loudness, a quick repeat of the same hit plays 2.5 dB quieter each time (down to -9 dB) so the first hit stands out, and hits, kills and Element hits are heard from the bug's side of the screen, a little softer and darker when far.
+
 v1126 gives the jelly's attacks new recordings Chan picked: Prism, Plunder, Summoner and Normal launches, Plunder, Summoner and Wind hits, short fireball whooshes in place of the one rumble, and new lightning zaps the Encore no longer shares; every jelly type now has its own kill sound, none of them louder than before.
 
 v1125 re-masters the jelly's weakest attack sounds for phone speakers: Fire's hit and flight, the Normal launch and hit, the blow, the bubble hit, the heavy hit, crit, kills and multikill, the big pop, the Poison launch, and the Ice, Poison, Wind, Glitter, Prism and Plunder hits trade their sub-bass for its harmonics, so a phone plays their body, not just a click (up to +6 dB through a phone speaker, the same loudness or quieter on desktop); long tails (Fire, Ice, Poison, Wind and Glitter hits) end in about 0.3 s, and the Wind sounds and the Glitter hit now peak on the hit instead of up to 0.2 s after it.
