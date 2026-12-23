@@ -1,1 +1,0 @@
-gives the jelly's attacks new recordings Chan picked: Prism, Plunder, Summoner and Normal launches, Plunder, Summoner and Wind hits, short fireball whooshes in place of the one rumble, and new lightning zaps the Encore no longer shares; every jelly type now has its own kill sound, none of them louder than before.
