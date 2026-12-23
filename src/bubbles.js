@@ -78,6 +78,7 @@ const V3 = new THREE.Vector3();   // scratch: where a pop's splat lands
 const _fd = new THREE.Vector3(), _ru = new THREE.Vector3(), _rw = new THREE.Vector3(), _rp = new THREE.Vector3(), _zAxis = new THREE.Vector3(0, 0, 1);   // scratch: flight direction, droplet ring axes and spots
 const SCORCH = LOOK.color('lightning-scorch', '#2a2620');   // the mark lightning leaves on the floor
 const STRIKE = LOOK.color('lightning-strike', '#fff27a');   // the ring where a charged strike lands
+const ARC_STEP = 0.045;      // s between the sounds of a chain's arcs: each jump heard after the last, as a real chain runs
 // share of power each element deals (see the top of the file)
 export const ELEMENT = {
   burn: 0.17,       // fire: damage a second while burning (3 s)
@@ -1396,10 +1397,10 @@ export class Bubbles {
     }
   }
 
-  // a bolt jumping from one thing to the next (a chain's k-th jump: each one higher-pitched)
-  zap(from, to, k = 0) {
+  // a bolt jumping from one thing to the next (a chain's k-th jump: each one higher-pitched; its sound `delay` s later)
+  zap(from, to, k = 0, delay = 0) {
     this.looks.strike(from, to);
-    attackSfx.chainZap(k);
+    attackSfx.chainZap(k, delay);
     this.fx.puff(to, 0xfff6a0, 0.012, 0.15);
   }
 
@@ -1644,7 +1645,7 @@ export class Bubbles {
         if (!e) break;
         hit.add(e); last = e; jumps++;
         const to = E.center(e, c).clone();
-        this.zap(from, to, k);
+        this.zap(from, to, k, (k + 1) * ARC_STEP);
         bus.emit('damage_taken', { targetId: e.id, amount: b.pw * ELEMENT.bolt * (ep?.bolt ?? 1) * (e.proxy ? ep?.eliteBolt ?? 1 : 1), color: '#fff27a', source: 'lightning' });
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ep?.stun ?? 0.5 });
         from = to;

@@ -1,10 +1,11 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
-import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio } from '../sfx.js';
+import { sfx, attackSfx, unlock as unlockAudio, loadPack, sample, cueLog, audio, freeVoices } from '../sfx.js';
 import * as THREE from 'three';
 import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp } from './kit.js';
 import { soundOf } from '../surfaces.js';
 import { STAGES } from '../stages.js';
+import { bus } from '../events.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let copies = 0;
@@ -20,6 +21,20 @@ function watchFetch(missing = () => false) {
     return missing(u) ? Promise.resolve(new Response('', { status: 404 })) : real(url, ...rest);
   });
   return got;
+}
+
+// watch the packs' takes start (and the ones let go early stop) on `ctx`: each { when, from, len, rate, stop, buffer }
+function watchTakes(ctx) {
+  const takes = [], make = ctx.createBufferSource.bind(ctx);
+  stub(ctx, 'createBufferSource', () => {
+    const s = make(), start = s.start.bind(s), stop = s.stop.bind(s);
+    s.start = (when, from, len) => { if (s.buffer?.duration > 5) takes.push(s.take = { when, from, len, rate: s.playbackRate.value, stop: null, buffer: s.buffer }); return start(when, from, len); };   // the pack's takes, not synthesized noise
+    s.stop = (when) => { if (s.take) s.take.stop = when; return stop(when); };
+    return s;
+  });
+  // the most voices held at once: each take from where it starts to where it ends, or is let go (its 12 ms stop, a 10 ms fade, starts then)
+  takes.most = (list = takes) => Math.max(0, ...list.map((a) => list.filter((b) => b.when <= a.when && a.when < (b.stop != null ? b.stop - 0.012 : b.when + b.len / b.rate)).length));
+  return takes;
 }
 
 story('sound/nothing-downloads-before-sound-is-on', {
@@ -161,27 +176,26 @@ story('sound/cue-log-says-which-cue-played-on-which-frame', {
 });
 
 story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
-  about: 'A recorded take asked to peak at a moment starts early by its measured peak, so its peak lands on it; ordinary sounds use at most 6 of the 8 recorded voices, and the last 2 are kept for hostile build-ups and hits on the jelly.',
+  about: 'A recorded take asked to peak at a moment starts early by its measured peak, so its peak lands on it; ordinary sounds use at most 6 of the 8 recorded voices (a 7th takes over the oldest, so the newest is heard), and the last 2 are kept for hostile build-ups and hits on the jelly, which no ordinary sound takes over.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
     const loaded = await loadPack('lightning'), { ctx } = audio(), packs = await packList();
     await wait(2000);   // every recorded voice from earlier stories has rung out
-    const started = [], make = ctx.createBufferSource.bind(ctx);
-    stub(ctx, 'createBufferSource', () => {
-      const s = make(), start = s.start.bind(s);
-      s.start = (when, from, len) => { if (s.buffer?.duration > 5) started.push({ when, from, rate: s.playbackRate.value }); return start(when, from, len); };   // the pack's takes, not synthesized noise
-      return s;
-    });
+    const started = watchTakes(ctx);
     const peakAt = ctx.currentTime + 0.5;
     sample('lightning-chain', { peakAt });
     const first = started[0], take = packs.lightning.roles['lightning-chain'].takes.find((t) => Math.abs(t.start - first?.from) < 0.06);
     const lands = first && take ? +(first.when + take.peak / first.rate - peakAt).toFixed(4) : null;
     for (let i = 0; i < 10; i++) sample('lightning-chain');
-    const ordinary = started.length;
+    const sounding = () => started.filter((t) => t.stop === null).length;
+    const ordinary = sounding(), played = started.length;
     for (let i = 0; i < 5; i++) sample('lightning-chain', { urgent: true });
-    const all = started.length;
-    return ok(loaded && lands !== null && Math.abs(lands) < 0.002 && ordinary === 6 && all === 8, { loaded, lands, ordinary, all });
+    const all = sounding(), urgent = started.length - played;
+    for (let i = 0; i < 3; i++) sample('lightning-chain');
+    const after = sounding(), urgentKept = started.slice(played, played + urgent).every((t) => t.stop === null);
+    return ok(loaded && lands !== null && Math.abs(lands) < 0.002 && played === 11 && ordinary === 6 && urgent === 2 && all === 8 && after === 8 && urgentKept,
+      { loaded, lands, played, ordinary, urgent, all, after, urgentKept });
   },
 });
 
@@ -221,7 +235,7 @@ story('sound/jelly-core-sounds-play-recorded-and-the-vacuum-shield-does-not', {
 });
 
 story('sound/hit-weight-follows-damage-without-doubling-finishes', {
-  about: 'A hit taking a third of maximum Health sounds heavy. A tick stays light. Crits and killing blows skip the ordinary hit, and two kills share one cascade.',
+  about: 'A hit taking a third of maximum Health sounds heavy. A damage tick plays no thud. Crits and killing blows skip the ordinary hit, and two kills share one cascade.',
   setup() { setupFight(); },
   async play() {
     const heard = [], { enemies } = G();
@@ -234,7 +248,7 @@ story('sound/hit-weight-follows-damage-without-doubling-finishes', {
     enemies.applyDamage(a, a.hp);
     enemies.applyDamage(b, b.hp);
     await Promise.resolve();
-    return ok(heard.join() === 'hit,heavyHit,hit,multiKill', { heard });
+    return ok(heard.join() === 'hit,heavyHit,multiKill', { heard });
   },
 });
 
@@ -257,23 +271,84 @@ story('sound/ordinary-deaths-share-one-cascade-per-burst', {
 });
 
 story('sound/everyday-sounds-leave-voices-for-the-rarer-ones', {
-  about: 'The sounds that come in swarms (bubble pop, hit, kill, blow) play at most 2 takes each and never take the last 2 ordinary voices: with a swarm sounding, a lightning chain still gets its voice.',
+  about: 'The sounds that come in swarms (bubble pop, hit, kill, blow) sound at most 2 takes each and never take the last 2 ordinary voices: each new one takes over its own oldest voice, so every one is heard, and with a swarm sounding a lightning chain still gets its voice.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
     const loaded = (await loadPack('core')) && (await loadPack('lightning')), { ctx } = audio();
     await wait(2000);   // every recorded voice from earlier stories has rung out
-    const started = [], make = ctx.createBufferSource.bind(ctx);
-    stub(ctx, 'createBufferSource', () => {
-      const s = make(), start = s.start.bind(s);
-      s.start = (...a) => { if (s.buffer?.duration > 5) started.push(1); return start(...a); };   // the packs' takes, not synthesized noise
-      return s;
-    });
+    const started = watchTakes(ctx);
     const every = { soft: true, max: 2 };
     for (let i = 0; i < 3; i++) for (const role of ['bubble-pop', 'bubble-hit', 'kill']) sample(role, every);
-    const swarm = started.length;
+    const swarm = started.filter((t) => t.stop === null).length, played = started.length;
     sample('lightning-chain');
-    return ok(loaded && swarm === 4 && started.length === 5, { loaded, swarm, after: started.length });
+    return ok(loaded && played === 9 && swarm === 4 && started.length === 10 && started.at(-1).stop === null, { loaded, played, swarm, after: started.length });
+  },
+});
+
+story('sound/recordings-keep-their-level-through-one-path', {
+  about: 'An ordinary recorded take reaches the effects bus once, through the bass shelf and a gain of 2, so it plays as loud as when it went both straight and through the shelf: rendered offline, a take is twice (+6 dB, within 1 dB) as loud as the same take played urgent (straight to the bus).',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    S.unlock();
+    const live = S.audio().ctx;
+    try {
+      const loaded = await S.loadPack('core'), R = 48000, rms = [];
+      for (const urgent of [false, true]) {
+        const oc = new OfflineAudioContext(1, R * 0.5, R), { when } = S.preview(oc, oc.destination);
+        S.freeVoices(); when(0.02);
+        S.sample('bubble-hit', { index: 0, steady: true, urgent });
+        const d = (await oc.startRendering()).getChannelData(0);
+        let e = 0;
+        for (let i = 0; i < d.length; i++) e += d[i] * d[i];
+        rms.push(Math.sqrt(e / d.length));
+      }
+      const db = +(20 * Math.log10(rms[0] / rms[1])).toFixed(2);
+      return ok(loaded && rms[1] > 0 && Math.abs(db - 6.02) < 1, { loaded, db });
+    } finally { S.freeVoices(); await live.close(); }
+  },
+});
+
+story('sound/a-capped-hit-takes-over-its-oldest-voice', {
+  about: 'A third bubble hit while 2 already sound (its cap) is heard, not skipped: the oldest of the 2 fades out over 10 ms from the moment the new one starts, and an urgent sound (a hit on the jelly) is never taken over.',
+  setup() { setupFight(); },
+  async play() {
+    unlockAudio();
+    const loaded = (await loadPack('core')) && (await loadPack('rewards')), { ctx } = audio();
+    await wait(2000);   // every recorded voice from earlier stories has rung out
+    const started = watchTakes(ctx), every = { soft: true, max: 2 };
+    const said = [0, 1, 2].map(() => sample('bubble-hit', every));
+    const [a, b, c] = started, fade = a?.stop !== null ? +(a.stop - c.when).toFixed(4) : null, newest = b?.stop === null && c?.stop === null;
+    for (let i = 0; i < 8; i++) sample('hurt', { urgent: true });
+    const urgent = started.slice(3).filter((t) => t.stop === null).length;
+    for (let i = 0; i < 6; i++) sample('bubble-hit', every);
+    const hurtKept = started.slice(3, 3 + urgent).every((t) => t.stop === null);
+    return ok(loaded && said.every(Boolean) && started.length >= 3 && fade !== null && fade > 0.009 && fade < 0.02 && newest && urgent > 0 && hurtKept,
+      { loaded, said, fade, newest, urgent, hurtKept });
+  },
+});
+
+story('sound/a-take-holds-its-voice-only-while-heard', {
+  about: 'A recorded take plays (and holds its voice) only to where it falls below -60 dB of its peak, not through the fade and gap after it: every take is played no longer than its listed length, the part left off is below -60 dB, and long-tailed takes (lightning\'s thunder) are played shorter.',
+  setup() { setupFight(); },
+  async play() {
+    unlockAudio();
+    const loaded = await loadPack('lightning'), { ctx } = audio(), packs = await packList();
+    await wait(1500);
+    const started = watchTakes(ctx), bad = [], cut = [];
+    for (const role of ['lightning-launch', 'lightning-chain', 'lightning-big']) {
+      for (const [i, listed] of packs.lightning.roles[role].takes.entries()) {
+        sample(role, { index: i, urgent: true }); freeVoices();
+        const t = started.at(-1), d = t.buffer.getChannelData(0), R = t.buffer.sampleRate;
+        let peak = 0, left = 0;
+        for (let k = Math.round(t.from * R); k < Math.round((t.from + t.len) * R); k++) peak = Math.max(peak, Math.abs(d[k]));
+        for (let k = Math.round((t.from + t.len) * R); k < Math.round((listed.start + listed.length) * R); k++) left = Math.max(left, Math.abs(d[k]));
+        if (t.len > listed.length + 1e-6 || left > peak * 0.0011) bad.push({ role, i, len: t.len, listed: listed.length, left: left / peak });
+        cut.push(+(listed.length - t.len).toFixed(3));
+      }
+    }
+    return ok(loaded && !bad.length && Math.max(...cut) > 0.02, { loaded, bad, cut });
   },
 });
 
@@ -821,6 +896,48 @@ story('sound/jelly-attack-cues-are-30-percent-quieter-others-are-not', {
     const sameUnlisted = attackSfx.gadgetBath === sfx.gadgetBath && attackSfx.bonusThud === sfx.bonusThud;
     const wrapped = attackSfx.pop !== sfx.pop;
     return ok(seen.join() === '1,2' && out === 'ret' && sameUnlisted && wrapped, { seen, out, sameUnlisted, wrapped });
+  },
+});
+
+story('sound/element-hits-and-damage-ticks-play-no-generic-thud', {
+  about: "The generic hit thud plays only where a hit has no sound of its own: a plain hit thuds; an Element's hit (its own hit sound plays, even a heavy one), a lightning arc, and the damage ticks of poison, acid, venom and Frostbite (every 0.5 s) play none; Burn stays as it was, with none.",
+  setup() { setupFight(); },
+  play() {
+    const heard = [], a = roachAt(0, -0.18);
+    for (const cue of ['hit', 'heavyHit']) stub(sfx, cue, () => heard.push(cue));
+    const hit = (source, feedback, amount = 1) => { const n = heard.length; bus.emit('damage_taken', { targetId: a.id, amount, color: '#fff', source, feedback }); return heard.length - n; };
+    const got = {
+      plain: hit('bubble', {}), ice: hit('bubble', { element: 'ice' }), heavyGlitter: hit('splash', { element: 'glitter' }, a.maxHp / 2),
+      arc: hit('lightning'), poison: hit('poison', { dot: true }), acid: hit('acid', { dot: true }),
+      venom: hit('venom', { tick: true, soft: true }), frostbite: hit('ice', { tick: true }), burn: hit('fire', { dot: true }),
+    };
+    const { plain, ...rest } = got;
+    return ok(plain === 1 && Object.values(rest).every((n) => n === 0), got);
+  },
+});
+
+story('sound/a-lightning-strike-runs-along-its-chain', {
+  about: "A Lightning shot's strike and its 3 arcs sound one after another down the chain, 30 to 60 ms apart (not all on one frame), and the strike (its hit, arcs and thunder) holds at most 4 recorded voices at once; the arcs' hits play no generic thud.",
+  setup() { setupFight({ bubbles: false, lash: false }); roachAt(0, -0.18); roachAt(0.05, -0.2); roachAt(-0.05, -0.21); roachAt(0.01, -0.26); },
+  async play() {
+    unlockAudio();
+    const loaded = await loadPack('lightning'), { ctx } = audio(), packs = await packList();
+    await wait(400);   // past the repeat gaps of earlier stories' sounds
+    const { run, player } = G(), B = run.bubbles, thuds = [];
+    for (const cue of ['hit', 'heavyHit']) stub(sfx, cue, () => thuds.push(cue));
+    withElement('lightning');
+    B.elementVolley('lightning', run.mods.element.lightning, player.position.clone().add(V(0, 0.06, 0)), run.S, run.mods);
+    const started = watchTakes(ctx);   // (after the launch: the strike's takes only)
+    // the audio clock held still while the shot lands, as it is within one frame of play (a story's frames run faster than the sound)
+    const t0 = ctx.currentTime;
+    Object.defineProperty(ctx, 'currentTime', { configurable: true, get: () => t0 });
+    try { for (let f = 0; f < 90 && B.list.length; f++) { B.fly(1 / 60, run.S, run.mods); B.effects(1 / 60, run.S); } } finally { delete ctx.currentTime; }
+    const chainAt = packs.lightning.roles['lightning-chain'].takes.map((t) => t.start);
+    const chain = started.filter((t) => chainAt.some((s) => Math.abs(s - t.from) < 0.06)).sort((a, b) => a.when - b.when);
+    const steps = chain.slice(1).map((t, i) => +(t.when - chain[i].when).toFixed(3));
+    const most = started.most();
+    return ok(loaded && chain.length === 4 && steps.every((d) => d >= 0.03 && d <= 0.06) && most <= 4 && !thuds.length,
+      { loaded, takes: started.length, chain: chain.length, steps, most, thuds });
   },
 });
 
