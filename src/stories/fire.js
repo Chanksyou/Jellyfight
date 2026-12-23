@@ -189,7 +189,7 @@ story('attack/lightning-recorded-sounds', {
 });
 
 story('attack/lightning-sounds-quieter', {
-  about: 'Every lightning sound (launch, hit, chain zap, the Encore\'s heavy strike) plays at 0.7 of its mixed loudness, recorded or synthesized, and the sound after it is back to full.',
+  about: 'Every lightning sound (launch, hit, chain zap, the Encore\'s heavy strike) plays at 0.7 of its mixed loudness, recorded or synthesized (a recording within its 0 to -3 dB dice, lifted by their mean), and the sound after it is back to full.',
   setup() { setupFight({ bubbles: false, lash: false }); step(2); },
   async play() {
     unlockAudio();
@@ -204,7 +204,7 @@ story('attack/lightning-sounds-quieter', {
       queueMicrotask(() => { if (!ramped) peak = Math.max(peak, g.gain.value); });
       return g;
     });
-    const loudest = async (play) => { peak = 0; play(); await Promise.resolve(); return +peak.toFixed(4); };
+    const loudest = async (play) => { await new Promise((r) => setTimeout(r, 160)); peak = 0; play(); await Promise.resolve(); return +peak.toFixed(4); };   // apart, so none plays as a quick repeat
     const got = {
       launch: await loudest(() => sfx.elementLaunch('lightning')), hit: await loudest(() => sfx.elementHit('lightning')),
       chain: await loudest(() => sfx.chainZap(0)), big: await loudest(() => sfx.lightningBig()),
@@ -214,7 +214,9 @@ story('attack/lightning-sounds-quieter', {
     const packs = await (await fetch('/assets/audio/packs.json')).json();
     const trimmed = (name) => packs[name === 'big' ? 'lightning' : 'jelly-lightning'].roles['lightning-' + name].vol * 0.7;
     const want = { launch: trimmed('launch'), hit: trimmed('chain') * 1.25, chain: trimmed('chain'), big: trimmed('big'), after: 0.3 };
-    return ok(loaded && Object.keys(want).every((k) => Math.abs(got[k] - want[k]) < 1e-3), { loaded, got, want });
+    const mean = Math.sqrt((1 - 10 ** -0.3) / (0.3 * Math.LN10)), dice = [10 ** -0.15 / mean - 1e-3, 1 / mean + 1e-3];   // the attack recordings' level dice (sfx.js vary)
+    const fits = (k) => (k === 'after' ? Math.abs(got[k] - want[k]) < 1e-3 : got[k] / want[k] >= dice[0] && got[k] / want[k] <= dice[1]);
+    return ok(loaded && Object.keys(want).every(fits), { loaded, got, want });
   },
 });
 

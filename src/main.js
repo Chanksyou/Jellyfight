@@ -35,7 +35,7 @@ import { addRain } from './rain.js';
 import { FloorLight } from './floor-light.js';
 import { Powered } from './powered.js';
 import { applyLayout, applyVentLayout, LayoutEditor } from './layout.js';
-import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent, soundX } from './sfx.js';
+import { unlock as unlockAudio, unlockOnGesture, setMuted, isMuted, isKeyMuted, fadeOut, setSoundLevel, setMusicLevel, LEVELS, audio, sfx, warnDip, canSoundOnSilent, soundOnSilent, soundX, listenFrom } from './sfx.js';
 import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
@@ -55,7 +55,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1125';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1127';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -393,6 +393,7 @@ const plan = APT.plan.filter(([name]) => stage.rooms.includes(name));
 const hud = new Hud(plan, stage.doorways);
 hud.mount(ui);
 const fx = new Fx(scene, camera);
+listenFrom(camera);   // hits and kills are heard from the bug's side of the screen (sfx.js heardAt)
 fx.mount(ui);
 const menus = new UI(ui);
 initUiJuice();
