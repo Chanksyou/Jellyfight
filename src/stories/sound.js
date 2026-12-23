@@ -1209,7 +1209,7 @@ story('sound/hits-and-kills-are-heard-from-the-bugs-side', {
   setup() { setupFight({ bubbles: false, lash: false }); },
   async play() {
     unlockAudio();
-    const loaded = (await loadPack('core')) && (await loadPack('lightning')), { ctx } = audio();
+    const loaded = (await loadPack('core')) && (await loadPack('jelly-lightning')), { ctx } = audio();
     await wait(400);   // past the repeat gaps of earlier stories' sounds
     const { player, run, enemies, tpc } = G(), cam = tpc.camera;
     tpc.snapTo(player.position); step(2); cam.updateMatrixWorld();   // the camera behind the jelly, as on screen
