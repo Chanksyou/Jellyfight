@@ -999,7 +999,7 @@ export class Bubbles {
     b.m.position.addScaledVector(n, b.r);   // off the wall, so the next look along its way is clear of it
     b.homing = false; b.seeking = null; b.bounces = (b.bounces || 0) + 1;
     this.fx.puff(wall.point, this.friendly, b.r * 1.6, 0.15);
-    attackSfx.pop(false, false, soundOf(wall.mesh));
+    attackSfx.pop(false, false, soundOf(wall.mesh), b.r);
   }
 
   // a bubble that ran out of Range or time: it pops
@@ -1624,7 +1624,7 @@ export class Bubbles {
         const floor = b.tint === 'ice' || b.tint === 'acid' || b.tint === 'poison' ? this.world.castAll(p.clone(), _down, 0.5)?.point.y ?? p.y - 0.05 : undefined;
         this.looks.contact(b.tint, p, b.r, floor); attackSfx.elementHit(b.tint);
       }
-      else if (!b.elems.has('wind')) attackSfx.pop(heavy);
+      else if (!b.elems.has('wind')) attackSfx.pop(heavy, false, null, b.r);
       // the wet mark it leaves on the floor, fading (only a plain bubble's: an Element's colour
       // on the floor would look like an acid puddle)
       if (!b.tint) this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (heavy ? 2.2 : 1.6));
