@@ -45,19 +45,21 @@ const versionList = {
     try {
       menu.show(); over.hidden = false; step(1);
       const ver = over.querySelector('.ver'), list = over.querySelector('.ver-log'), box = ver.parentElement;
-      const shown = () => box.classList.contains('open') && ver.getAttribute('aria-expanded') === 'true';
-      const hiddenAtFirst = !shown() && getComputedStyle(list).visibility === 'hidden';
+      list.style.transition = 'none';
+      const shown = () => getComputedStyle(list).visibility === 'visible' && ver.getAttribute('aria-expanded') === String(box.classList.contains('open'));
+      const hiddenAtFirst = !shown();
       ver.click();
       const opens = shown(), r = list.getBoundingClientRect(), target = ver.getBoundingClientRect();
+      const onTop = [.1, .5, .9].every((y) => list.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)));   // not under the title's jelly
       const fits = r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 && target.height >= 36;
       const numbers = [...list.querySelectorAll('dt')].map((d) => d.textContent), says = [...list.querySelectorAll('dd')].every((d) => d.textContent.length > 5);
       const five = numbers.length === 5 && 'v' + numbers[0] === window.JF_BUILD && ver.textContent === 'Version ' + numbers[0] && says;
       ver.click(); const again = !shown();
-      ver.click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); const escape = !shown();
+      ver.click(); ver.focus({ focusVisible: true }); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); const escape = !shown();
       ver.click(); over.querySelector('h1').click(); const elsewhere = !shown();   // last: it also ends the count of quick taps that opens Dev
-      return ok(hiddenAtFirst && opens && fits && five && again && elsewhere && escape, { hiddenAtFirst, opens, fits, numbers, five, again, elsewhere, escape, box: [r.left, r.top, r.width, r.height].map(Math.round), target: target.height });
+      return ok(hiddenAtFirst && opens && onTop && fits && five && again && elsewhere && escape, { hiddenAtFirst, opens, onTop, fits, numbers, five, again, elsewhere, escape, box: [r.left, r.top, r.width, r.height].map(Math.round), target: target.height });
     } finally {
-      over.classList.remove('dev-reveal'); menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
+      over.querySelector('.ver-log').style.transition = ''; over.classList.remove('dev-reveal'); menu.restore(); menu.home = false; over.classList.remove('menu-home'); over.hidden = true;
     }
   },
 };

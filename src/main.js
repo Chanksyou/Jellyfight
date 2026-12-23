@@ -128,7 +128,7 @@ ui.innerHTML = `
   #g-over:not(.menu-home):not(.menu-launching) .home-only { display: none; }
   #g-over:not(:is(.menu-home, .menu-launching, .cont)) .title-only { display: none; }
   /* the version, in the corner of the title (and the act's loading screen) */
-  #g-over .ver-box { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
+  #g-over .ver-box { position: absolute; z-index: 1;   /* over the title's jelly and its greeting */ right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
   #g-over .ver { display: block; margin: -14px -12px -10px; padding: 14px 12px 10px; border: 0; background: none; cursor: pointer;   /* a finger-sized target round the same small text */
     font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); color: var(--ui-ink); text-shadow: 0 1px 6px var(--ui-shade); }
   /* the last 5 versions: while the mouse is on the version, or after a tap (.open) */
@@ -1586,7 +1586,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', (e) => {
   if (e.repeat || e.target.closest?.('input, textarea, select')) return;
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
-  if (e.code === 'Escape') openVersions(false);
+  if (e.code === 'Escape') { openVersions(false); overlay.querySelector('.ver').blur(); }   // (a focused version shows its list too)
   if (e.code === 'Escape' && input.drag && scrim.hidden && overlay.hidden && run.phase !== 'dead' && run.phase !== 'won') pause();   // no capture to let go of: Escape pauses itself
   if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') creator.cancel();
