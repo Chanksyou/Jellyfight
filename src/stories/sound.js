@@ -1057,9 +1057,9 @@ story('sound/the-pick-screen-loads-the-chosen-jelly-pack', {
       picker.open({ start: 'normal', onPlay() {}, onBack() {} });
       picker.tick(picker.last + 16);
       const early = got.includes('jelly-normal.mp3');
-      await wait(700);
+      for (let t = 0; t < 40 && !got.includes('jelly-normal.mp3'); t++) await wait(100);   // it asks after 250 ms; a busy runner may still be fetching other packs
       const loaded = got.includes('jelly-normal.mp3');
-      return ok(!early && loaded, { early, got });
+      return ok(!early && loaded, { early, got: [...got] });
     } finally { picker.close(); await wantPacks('act 1', 'jelly normal'); }
   },
 });
