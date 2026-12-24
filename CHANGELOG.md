@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1146 builds the Sourmere, the bog the test jungle's river runs down into, as a hidden test world (`?mire=1` for a new one each visit, `?mire=7` for always the same). The start is on a shelf with the last of the jungle on it; below lie ridges and black pools, three lit causeways to three high grounds, and in the middle the Underbell, a giant jellyfish lying on her back, who breathes. Every 46 s she lets a great breath go and the water comes up over the low ground for about ten seconds. Four things there hurt the careless, bugs included: Sourpools drain Health after a second in them, Clasps shut on the second touch, Swells burst when shot or bumped and set off their neighbours, and Dewhands hold whoever stands by them. Fourteen kinds of plant of its own, five kinds of animal that live off each other, and its own sound. No Elites and no Boss yet, and a run there is a dev run.
+
 v1145 adds the test jungle's first Elite of its own, the Veilcrane (`?jungle=1`): a tall crane with a veil of twenty glowing plumes that dances four attacks (Long steps, Reach, Turn, Leap) and then bows, which is the time to hit it. Beaten, it heals and goes on dancing to the Elderbell's beat. It has recorded sounds of its own, and the view flattens while you fight it so all of it is on screen.
 
 v1144 The jungle test world: gentler hills with more growing on the ground, leaves that fold up against rock instead of going into it, a movement of its own for each kind of plant beside the jelly, and five Skeins in the air instead of one.
