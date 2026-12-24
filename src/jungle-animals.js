@@ -257,11 +257,12 @@ export class Animals {
     // in fits and starts, and flat out when it is scared
     a.go += ((still ? 0 : a.hide > 0 ? 0.2 : 0.055 * smooth(-0.5, 0.1, Math.sin(this.t * 2.3 + a.seed * 20))) - a.go) * (1 - Math.exp(-9 * dt));
     a.pose += (a.load - a.pose) * (1 - Math.exp(-6 * dt));
-    if (a.does === 'home' && l < 0.0115 && !(a.hide > 0 && over)) { a.yaw = Math.atan2(dx, dz); a.does = 'down'; a.e = 1; return; }
+    const home = a.does === 'home' && !(a.hide > 0 && over);
+    if (home && l < 0.0115 && a.y > H.y + 0.017) { a.yaw = Math.atan2(dx, dz); a.does = 'down'; a.e = 1; return; }
     if (a.does === 'out' && l < 0.005) { a.does = 'pick'; a.wait = 1 + this.random() * 1.8; }
     const face = a.rear > 0 ? Math.atan2(J.x - a.x, J.z - a.z) : a.does === 'pick' ? a.yaw + 0.6 * Math.sin(this.t * 1.7 + a.seed * 9) * dt * 9 : Math.atan2(dx, dz);
     let turn = face - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); a.yaw += turn * (1 - Math.exp(-(a.hide > 0 ? 14 : 7) * dt));
-    const v = Math.min(l, a.go * dt), was = a.y;
+    const v = Math.min(home ? Math.max(0, l - 0.0112) : l, a.go * dt), was = a.y;
     if (l > 1e-5) { a.x += dx / l * v; a.z += dz / l * v; }
 const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
     a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
