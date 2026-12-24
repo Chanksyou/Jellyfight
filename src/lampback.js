@@ -12,7 +12,7 @@
 //         legs kicking, for tip= s: your moment to hit it
 // Under angry= of its Health a bud on its back opens by itself and its Glimmers go to you. It panics: it turns twice
 // as fast, slams twice, throws angryThrows=, its roll comes back along the lane, and it gets up after angryTip= s.
-// Beaten, it heals, and for the rest of the run walks its high ground planting new boughs.
+// Beaten, it heals, and for the rest of the run lives on its high ground (src/lampback-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from
 // whatever it was doing; the legs step by themselves (`walk`), and the body rides on them (`draw`).
@@ -22,6 +22,7 @@ import { TeleMaterial, hostile, laneHits, arcHits, blastHits, coneHits } from '.
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
+import { Life } from './lampback-life.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, sign } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -70,11 +71,6 @@ const HEAL = { secs: 6.4, rise: [1.0, 3.0], up: 3.4, call: 4.4, keys: {
   kick: [[0.2, 1], [0.8, 0]], eye: [[0, 0.1], [2.8, 0.1], [3.2, 0.9], [3.35, 0.1], [3.5, 1.1], [4.4, 1.2]], fe: [[2.9, 0.1], [3.6, 1], [6, 0.7]], hp: [[0, -0.3], [3.4, -0.3], [4.2, 0.25], [6, 0]],
   raise: [[0, 0.05], [3.6, 0.05], [3.9, 1.4, 'back'], [4.6, 0.5]], rattle: [[3.8, 0], [3.9, 1.2], [4.5, 0]], lean: [[3.0, 0], [4.4, 1]], htilt: [[4.3, 0], [4.6, 0.35], [5.1, -0.3], [5.5, 0]],
   ty: [[3.9, 0], [4.3, 0.8], [4.6, -0.8], [4.9, 0.6], [5.2, -0.4], [5.6, 0.2], [6.2, 0]], tl: [[3.9, 0], [4.4, 0.5], [6, 0.2]] } };
-// gardening: it scratches a hole with its front claws and puts a bud in it
-const DIG = { secs: 2.6, plant: 1.6, scratch: [0.35, 0.65, 0.95, 1.25], keys: {
-  look: [[0, 0.3], [2.1, 0.3], [2.6, 1]], hp: [[0, -0.1], [0.3, -0.75], [1.4, -0.7], [1.6, -0.85], [2.2, -0.2]], pitch: [[0, 0], [0.3, -0.16], [1.6, -0.18], [2.2, 0]], y: [[0, LOW], [0.3, 0.056], [1.6, 0.054], [2.2, LOW]],
-  fe: [[0, 0.6], [0.3, 1], [2.2, 0.7]], hunch: [[0, 0], [0.3, 0.5], [1.7, 0.5], [2.3, 0]], raise: [[1.5, 0.3], [1.7, 0.9, 'back'], [2.4, 0.3]], ty: [[0.3, 0], [0.6, 0.5], [0.9, -0.4], [1.2, 0.4], [1.5, -0.2], [1.8, 0]], tl: [[0, 0], [0.4, 0.45], [1.7, 0.4], [2.2, 0.1]] } };
-
 export class Lampback {
   // spec.jungle: the world it lives in (jungle.js makeStage)
   constructor(spec) {
@@ -88,7 +84,7 @@ export class Lampback {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.force = null;
-    this.spin = this.hop = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.goal = null; this.planted = 0; this.pause = 0; this.dug = 0;
+    this.spin = this.hop = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.planted = 0; this.life = null;
     this.lane = this.cone = this.half = this.aim = null; this.marks = []; this.glimmers = null;
     this.clearPrints(); this.model.clearPlants(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; f.lands = null; }
@@ -421,7 +417,7 @@ export class Lampback {
 
   // ---- beaten: it isn't broken, it's well
   beaten() {
-    this.clearPrints(); this.healed = true; this.lane = this.cone = this.half = null; this.spin = wrap(this.spin); this.pause = 0; this.goal = null;
+    this.clearPrints(); this.healed = true; this.lane = this.cone = this.half = null; this.spin = wrap(this.spin);
     this.play('heal', HEAL.secs, HEAL.keys);
   }
   // for the rest of the run (elites.js decor): it gardens its high ground, planting boughs
@@ -438,27 +434,8 @@ export class Lampback {
       if (this.now(HEAL.up)) { this.bounce(2); this.dust(this.x, this.z, 6); sfx.lampRattle(); }
       if (this.now(HEAL.call)) this.say('well');
       if (this.t > HEAL.up) this.turnTo(you, 3, dt);
-      if (this.t >= HEAL.secs) this.play('stand', 9e9, {});
-    } else if (this.move === 'dig') {
-      free = false;
-      for (const s of DIG.scratch) if (this.now(s)) { const i = this.dug++ % 2; this.wants(i, _a); this.step(i, _a.x + sin(this.yaw) * 0.02, _a.z + cos(this.yaw) * 0.02, 0.13, 0.016, () => { if (this.near) sfx.lampStep(0.4); this.dust(this.x + sin(this.yaw) * 0.09, this.z + cos(this.yaw) * 0.09, 2, 0.003, 0.3); }); }
-      if (this.now(DIG.plant)) {
-        const p = M.plants[this.planted++ % M.plants.length], x = this.x + sin(this.yaw) * 0.1, z = this.z + cos(this.yaw) * 0.1;
-        Object.assign(p, { on: true, x: this.home.x + x, z: this.home.z + z, yaw: this.yaw + 1.3 * this.planted, k: 0.05 });
-        if (this.near) sfx.lampPlant(); this.jungle.feed?.(this.home.x + x, this.home.z + z);
-      }
-      if (this.t >= DIG.secs) { this.play('stand', 9e9, {}); this.goal = null; this.pause = 2 + Math.random() * 2; }
-    } else {
-      // it walks its ground from spot to spot, digs, plants, and looks at you a while if you're near
-      if (!this.goal && (this.pause -= dt) <= 0) { const a = this.clock * 2.3 + this.planted * 2.1, r = 0.22 + 0.16 * ((this.planted * 0.618) % 1); this.goal = { x: sin(a) * r, z: cos(a) * r }; }
-      const G = this.goal;
-      if (G) {
-        const dx = G.x - this.x, dz = G.z - this.z, d = hypot(dx, dz), a = atan2(dx, dz);
-        this.turnTo(a, 4, dt);
-        if (d > 0.02) { if (abs(wrap(a - this.yaw)) < 0.6) { this.speed = STROLL * 0.8; this.x += dx / d * this.speed * dt; this.z += dz / d * this.speed * dt; } }
-        else { this.dug = 0; this.play('dig', DIG.secs, DIG.keys); }
-      } else if (this.far < 0.8) this.turnTo(you, 2.5, dt);
-    }
+      if (this.t >= HEAL.secs) { this.life = new Life(this); this.life.next(); }
+    } else free = this.life.tick(dt, you);
     for (const p of M.plants) if (p.on && p.k < 1) p.k = min(1, p.k + dt / 1.6);
     this.walk(dt, free); this.draw(dt, you);
   }

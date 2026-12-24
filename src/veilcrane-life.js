@@ -9,6 +9,7 @@
 import { smooth } from './veilcrane-model.js';
 import { sfx } from './sfx.js';
 import { BEAT } from './jungle-elder.js';
+import { spot } from './elite-roam.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, PI, abs, min, max } = Math, random = () => Math.random();   // (a story swaps Math.random for a seeded one)
 const roll = (a, b) => a + (b - a) * random(), side = () => (random() < 0.5 ? -1 : 1), wrap = (a) => atan2(sin(a), cos(a));
@@ -91,25 +92,9 @@ export const PRANCE = { secs: BEAT, air: [[0.42, 0.98], [1.75, 2.45]], keys: { h
 
 export class Life {
   constructor(crane) { this.c = crane; this.last = []; this.act = null; this.due = 2; this.left = 0; this.shy = 4; this.turn = 1; }
-  // ground it can stand on: level, on its own high ground
-  level(x, z) {
-    const c = this.c, W = c.e.spec.wake, X = c.home.x + x, Z = c.home.z + z;
-    return X > W.min[0] + 0.12 && X < W.max[0] - 0.2 && Z > W.min[2] + 0.12 && Z < W.max[2] - 0.2 && abs(c.model.ground(x, z)) < 0.06;
-  }
-  // is the way from here to there all level, and are you out of it?
-  clear(x, z) {
-    const c = this.c, dx = x - c.x, dz = z - c.z, d = hypot(dx, dz), n = Math.ceil(d / 0.06);
-    for (let i = 1; i <= n; i++) if (!this.level(c.x + dx * i / n, c.z + dz * i / n)) return false;
-    const u = max(0, min(1, ((c.px - c.x) * dx + (c.pz - c.z) * dz) / (d * d || 1)));
-    return hypot(c.x + dx * u - c.px, c.z + dz * u - c.pz) > ROOM || hypot(c.px - c.x, c.pz - c.z) < ROOM && (c.px - c.x) * dx + (c.pz - c.z) * dz < 0;
-  }
-  // somewhere else to be, rather ahead of it than behind; with nowhere to go it does something else where it is
+  // somewhere else to be (src/elite-roam.js); with nowhere to go it does something else where it is
   stroll() {
-    const c = this.c; let best = null, most = -1;
-    for (let i = 0; i < 24; i++) {
-      const a = roll(-PI, PI), d = roll(0.32, 0.95), x = c.x + sin(a) * d, z = c.z + cos(a) * d; if (!this.clear(x, z)) continue;
-      const v = random() + 0.35 * cos(wrap(a - c.yaw)); if (v > most) { most = v; best = { x, z }; }
-    }
+    const c = this.c, best = spot(c, ROOM, 0.32, 0.95);
     if (!best) { this.some(); return; }
     this.to = best; this.held = 0; this.act = null; c.play('stroll', 9e9, { ...WELL }); c.fade = 0.6;
   }
