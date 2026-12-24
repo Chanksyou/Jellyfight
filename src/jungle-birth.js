@@ -23,7 +23,7 @@ export class Birth {
     const at = (r, w) => [Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w], [x, z] = at(0.41, 0.13);
     this.eye = new THREE.Vector3(x, Math.max(elder.y + 0.2, land.at(x, z) + 0.07), z);
     this.on = false; this.t = 0; this.hurried = false; this.look = new THREE.Vector3(); this.was = new THREE.Vector3(); this.eyeNow = new THREE.Vector3();
-    const hurry = (e) => { if (this.on && this.t > 0.15 && !e.repeat && e.key !== 'Escape') this.hurried = true; };
+    const hurry = (e) => { if (this.on && this.moves && this.t > 0.15 && !e.repeat && e.key !== 'Escape') this.hurried = true; };
     addEventListener('keydown', hurry); addEventListener('pointerdown', hurry);
   }
 
@@ -49,6 +49,7 @@ export class Birth {
 
   // one step of it. dt 0: it waits (a pick or the pause menu is open)
   step(dt, player) {
+    this.moves = dt > 0;                       // (a press on Resume is not a press to hurry it)
     if (this.hurried) dt *= HURRY;
     this.t += dt;
     const u = this.place(player, dt);

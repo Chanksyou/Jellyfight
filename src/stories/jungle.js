@@ -301,7 +301,7 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
 });
 
 story('jungle/the-elderbell-lets-the-jelly-go', {
-  about: "A run opens with the jelly hanging in the Elderbell's heart. After the opening pick the bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. A key hurries it. Every run opens so.",
+  about: "A run opens with the jelly hanging in the Elderbell's heart. After the opening pick the bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. A key hurries it, the pause menu holds it. Every run opens so.",
   jungle: true,
   setup() { fresh(); },
   play() {
@@ -316,8 +316,15 @@ story('jungle/the-elderbell-lets-the-jelly-go', {
       step(30); jump = Math.max(jump, 0);
       return { pick, waits, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
     };
-    const slow = open(false), fast = open(true), good = (r) => r.pick && r.waits && r.high > 0.25 && r.hidden && r.jump < 0.09 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
-    return ok(good(slow) && good(fast) && slow.jump < 0.03 && slow.took > 3 && slow.took < 6 && fast.took < 1.6, { slow, fast });
+    const slow = open(false), fast = open(true);
+    // the pause menu holds it where it is, and the press that closes the menu doesn't hurry it
+    menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60); menus.close(); step(90);
+    const cover = G().mainMenu.overlay, t0 = B.t;
+    cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
+    const paused = B.on && B.t === t0 && !B.hurried; cover.hidden = true; step(1);
+    const on = B.t > t0 && B.t < t0 + 0.03; for (let i = 0; i < 400 && B.on; i++) step(1);
+    const good = (r) => r.pick && r.waits && r.high > 0.25 && r.hidden && r.jump < 0.09 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
+    return ok(good(slow) && good(fast) && slow.jump < 0.03 && slow.took > 3 && slow.took < 6 && fast.took < 1.6 && paused && on, { slow, fast, paused, on });
   },
 });
 
