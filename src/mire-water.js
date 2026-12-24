@@ -63,7 +63,7 @@ function waysMap(land, foot) {
     const fx0 = x - foot.x, fz0 = z - foot.y, away = Math.hypot(fx0, fz0), out = smooth(0.62, 0.12, away); fx += (fx0 / (away + 0.03) * 1.2 - fx) * out; fz += (fz0 / (away + 0.03) * 1.2 - fz) * out;
     const ring = smooth(1.15, 0.8, far) * 0.4; fx += -z / far * ring; fz += x / far * ring;
     flow[k * 2] = fx; flow[k * 2 + 1] = fz;
-    const H = land.home, young = smooth(4.6, 1.6, Math.hypot(x - H.sx * 2.6, z - H.sz * 2.6));   // (the jungle's own water is still clear where it falls in)
+    const H = land.home, young = smooth(2.4, 0.9, Math.hypot(x - H.sx * 2.6, z - H.sz * 2.6));   // (the jungle's own water is still clear where it falls in)
     d[k * 4] = 127.5 + 127 * Math.max(-1, Math.min(1, fx)); d[k * 4 + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, fz));
     d[k * 4 + 2] = 255 * land.sourMap[k];
     d[k * 4 + 3] = 255 * Math.min(1, 0.12 + 0.75 * young + 0.6 * smooth(0.3, 0.05, near) + 0.35 * smooth(1.2, 0.8, far)) * (1 - land.sourMap[k]);
