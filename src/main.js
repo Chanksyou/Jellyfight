@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1149';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1150';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1254,6 +1254,21 @@ function frameBossCut() {
 }
 const cutShake = new THREE.Vector3();
 
+// The jungle's opening (jungle-birth.js): the Elderbell lets the jelly go. Until it lands the run isn't stepped, so its clock, the bugs and
+// every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes before it
+let birthHid = null;
+function beginBirth() {
+  if (run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
+  JUNGLE.birth.begin(player, juice.calm);
+}
+function stepBirth(dt, holds) {
+  const B = JUNGLE.birth;
+  if (B.on && (run.phase !== 'explore' || state.mode !== 'play')) B.finish();
+  if (B.on) B.step(holds && !menuOpen() ? dt : 0, player);
+  if (B.on && birthHid === null) { birthHid = hud.el.hidden; hud.el.hidden = true; }
+  if (!B.on && birthHid !== null) { hud.el.hidden = birthHid; birthHid = null; }
+}
+
 const GAME = {
   stage,            // the act (and scene) this page loaded and warmed (stories may swap run.stage)
   loadRooms,
@@ -1270,7 +1285,10 @@ const GAME = {
     systems.layout.update(dt);
     systems.touch.update(dt);
     if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
-    if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt))) systems.gameplay.update(dt);
+    if (JUNGLE?.birth) beginBirth();
+    const born = JUNGLE?.birth?.on && run.startPicked;
+    if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !(born && !menuOpen())) systems.gameplay.update(dt);
+    if (JUNGLE?.birth) stepBirth(dt, born);
     menus.tick(dt);          // the pick screen's outro runs on this clock
     menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {
@@ -1283,6 +1301,7 @@ const GAME = {
     systems.camera.update(dt);
     fx.cue.update(dt);       // after the Shots moved and the camera turned, so a cue is never a frame behind (shot-cue.js)
     frameBossCut();
+    if (JUNGLE?.birth?.on) gfx.focus = JUNGLE.birth.frame(camera);
     mainMenu.update(dt, !overlay.hidden && state.mode === 'play', state.mode === 'creator');
     run.evolutionReveal.update(dt);   // the portrait animates while gameplay and menus hold the run still
     run.victory.update(dt);           // the ending: the jelly swimming home to the sea
