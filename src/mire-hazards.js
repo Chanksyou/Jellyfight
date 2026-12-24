@@ -8,7 +8,6 @@
 //   Dewhands     hold on: slow, never a hurt for the jelly. Its arms come over to what is near
 //   Gulpers      stand there. A lid claps when something small flies by, a lump goes down, and sap runs out
 //   Wisps        harmless: they drift where the gas is, back off from the jelly, and come round behind it
-//   high water   the Underbell lets go a great breath (mire.js `since`), the shores near the jelly light up and spark, and then it rises
 //
 // `update` (once a frame, mire.js) is how they look; `tick` (each step of play, run.js by `stage.tick`) is their rules. What they do goes out as
 // events (damage_taken, knockback, status_applied), so a bug they finish off is worth its XP. Only what is near the jelly is worked out or drawn.
@@ -18,7 +17,6 @@ import { bus, PLAYER } from './events.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { PLAY, smooth } from './jungle-land.js';
-import { RISE } from './mire-land.js';
 import { BLAST } from './mire-beds.js';
 import { ARM_LONG, Flames, Herd, Skins, Threads, armPoint, dropsOf } from './mire-traps.js';
 
@@ -28,7 +26,6 @@ const CLASP = { again: 6, stay: 0.8, bugStay: 0.3, tense: 0.17, snap: 0.12, hurt
 const SWELL = { blast: BLAST, hurt: 3, bug: 30, throw: 0.62, lift: 0.34, bugThrow: 0.09, back: 12, knit: 3.5 };   // m, Health, m/s and m/s up it throws the jelly, m it throws a bug, s torn, s to fill again
 const DEW = { slow: 0.35, hold: 0.25, reach: 0.27, touch: 0.15, bug: 6 };    // the share of its speed the jelly loses, s that lasts, m it reaches for and holds (times its size), a bug's Health a second
 const WISPS = 7, FAR = 2.5, NEAR = 1.9;                                      // how many; m from the jelly: past FAR nothing is drawn or worked out, by NEAR it stands at its full size
-const WARN = RISE[0];                                                        // s from her letting go to the water starting to climb
 
 const TAU = Math.PI * 2, _p = new THREE.Vector3(), _q = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _view = new THREE.Frustum(), _ball = new THREE.Sphere(), flat = (ax, az, bx, bz) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2);
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -37,7 +34,7 @@ export class Hazards {
   constructor(mire) {
     this.mire = mire;
     const { root, uniforms, beds, random, land } = mire, own = () => random();
-    this.sour = LOOK.color('mire-sour', '#c9f227'); this.honey = LOOK.color('mire-honey', '#ffae3d'); this.cold = new THREE.Color(LOOK.color('mire-wisp', '#a8f0e0')); this.sourC = new THREE.Color(this.sour); this.teal = new THREE.Color(LOOK.color('mire-shore', '#5fe8cf')); this.scraps = LOOK.list('mire-swell-scraps', ['#a39a5c', '#6f6a3c', '#d6e07a']);
+    this.sour = LOOK.color('mire-sour', '#c9f227'); this.honey = LOOK.color('mire-honey', '#ffae3d'); this.cold = new THREE.Color(LOOK.color('mire-wisp', '#a8f0e0')); this.sourC = new THREE.Color(this.sour); this.scraps = LOOK.list('mire-swell-scraps', ['#a39a5c', '#6f6a3c', '#d6e07a']);
     // (a Clasp lies as the ground does: turned to the way it rises, and leaning by as much)
     this.clasps = beds.clasps.map((p) => { const e = 0.07, gx = (land.at(p.x + e, p.z) - land.at(p.x - e, p.z)) / (2 * e), gz = (land.at(p.x, p.z + e) - land.at(p.x, p.z - e)) / (2 * e), up = Math.hypot(gx, gz); return { ...p, seed: own(), yaw: up > 0.06 ? Math.atan2(gz, gx) : p.yaw, lean: Math.atan(up) }; });
     this.swells = beds.swells.map((p) => ({ ...p, seed: own(), pool: this.poolBy(p.x, p.z) }));
@@ -68,14 +65,14 @@ export class Hazards {
     for (const g of this.gulpers) Object.assign(g, { pose: 0.9, v: 0, clap: 0, gulp: 0, wait: 2 + 6 * g.seed, glow: 1 });
     for (const p of this.pulls) { p.arm = null; p.snap = 0; }
     for (const w of this.wisps) { w.life = w.k = 0; w.out = true; }
-    this.t = 0; this.burn = 0; this.slowT = 0; this.sting = 0; this.dryK = 0; this.wispT = 1; this.told = {}; this.beat = 0; this.runT = 0; this.busy = false; this.breath = this.mire.since < WARN; this.popped = 0; this.shutTimes = 0;
+    this.t = 0; this.burn = 0; this.slowT = 0; this.sting = 0; this.dryK = 0; this.wispT = 1; this.told = {}; this.beat = 0; this.runT = 0; this.busy = false; this.popped = 0; this.shutTimes = 0;
   }
 
   poolBy(x, z) { let best = null, d = 1e9; for (const p of this.mire.land.sours) { const q = flat(p.x, p.z, x, z) - p.r; if (q < d) { d = q; best = p; } } return best; }
   // is anything of theirs within r of here? (nothing else should be put there: mire.js)
   near(x, z, r) { for (const k of ['clasps', 'swells', 'dews', 'gulpers']) for (const p of this[k]) if (flat(p.x, p.z, x, z) < p.r + r) return true; return false; }
   // where the floor's bugs won't go: in a Sourpool (stage.shun, bug-nav.js)
-  shun(x, z) { const L = this.mire.land; return L.sour(x, z) > 0.45 && L.at(x, z) < 0.01; }
+  shun(x, z) { const L = this.mire.land; return L.sour(x, z) > 0.3 && L.at(x, z) < 0.02; }
   tell(run, what, text, ms = 2600) { if (!this.told[what]) { this.told[what] = true; run.hud.toast(text, ms); } }
   sap(x, z, much) { const W = this.mire.weave; W.spot(W.nectar, x, z, 0.14, much); for (let i = 0; i < 5; i++) this.mire.spark(x, this.mire.land.at(x, z) + 0.03, z, 0.03, 0); }
 
@@ -92,8 +89,6 @@ export class Hazards {
     this.hits(run);
     for (const s of this.swells) this.swell(s, run, dt, P, on, bugs);
     this.sticky(run, dt, P, on && foot < 0.2, bugs);
-    if (on && M.since < WARN && !this.breath) this.tell(run, 'high', 'The water is rising: get to high ground', 3200);
-    this.breath = M.since < WARN;
   }
 
   burning(run, dt, P, on, bugs) {
@@ -226,7 +221,7 @@ export class Hazards {
   // --- how they look ----------------------------------------------------------------------
   update(dt, ctx) {
     const { P, camera } = ctx; this.t += dt; this.eye = camera.position; this.jelly = P; _view.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    this.drawClasps(dt); this.drawSwells(dt); this.drawDews(dt, ctx); this.drawGulpers(dt, ctx); this.drawWisps(dt, ctx); this.shores(dt, P, ctx.glow);
+    this.drawClasps(dt); this.drawSwells(dt); this.drawDews(dt, ctx); this.drawGulpers(dt, ctx); this.drawWisps(dt, ctx);
   }
 
   // how grown a plant with reach r is drawn: 0 past FAR of the camera, and wherever it can't be seen (0.12: the camera has moved since)
@@ -362,19 +357,5 @@ export class Hazards {
       if ((w.lamp = (w.lamp || 0) - dt) <= 0) { w.lamp = 0.12; const W = M.weave; W.spot(W.lit, w.x, w.z, 0.13, 0.1, 0.4); }   // (what grows under it wakes a little)
     }
     this.flames.send();
-  }
-
-  // she has let go: for as long as the water waits, the shores round the jelly light up and throw sparks
-  shores(dt, P, glow) {
-    const M = this.mire, s = M.since; if (s > WARN + 2 || s < 0) return;
-    this.shoreT = (this.shoreT || 0) + dt * 45;
-    for (; this.shoreT > 1; this.shoreT -= 1) {
-      const a = Math.random() * TAU, c = Math.cos(a), n = Math.sin(a), wet = (d) => M.level(P.x + c * d, P.z + n * d) > M.land.at(P.x + c * d, P.z + n * d); let d = 0.08 + 0.5 * Math.random(); const was = wet(d);
-      while (d < 1.25 && wet(d) === was) d += 0.05;       // (out from the jelly to where the water starts, or stops)
-      if (d >= 1.25) continue;
-      d -= 0.025; const x = P.x + c * d, z = P.z + n * d; if (Math.abs(x) > PLAY || Math.abs(z) > PLAY) continue;
-      const y = Math.max(M.level(x, z), M.land.at(x, z)) + 0.004, sour = M.land.sour(x, z) > 0.35; for (let i = 0; i < 2; i++) M.spark(x, y, z, 0.012, sour ? 1 : 3); glow.emit(_p.set(x, y, z), sour ? this.sourC : this.teal, 0.05, 0.012, 0.9, 0.55, _d.set(0, 0.07, 0));
-      M.weave.spot(M.weave.lit, x, z, 0.09, 0.5, 0.85);
-    }
   }
 }

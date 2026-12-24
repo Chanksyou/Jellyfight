@@ -7,7 +7,7 @@
 // Its story, which can be watched going round: the river carries down what the jungle drops; the Sourpools rot it into gas; the gas fills
 // the Swells, and when one bursts a Wisp is lit; the Wisps draw the Sootwings to the plants that eat them; what those eat they give back
 // as sap, and the moss opens on it and cleans the water; the Underbell in the middle draws the clean light in with every breath, and
-// sends it back up the deep root to the jungle. Her breath is the bog's clock: when she lets a great one go, the water rises.
+// sends it back up the deep root to the jungle.
 //
 //   ?mire=1   a new bog each load      ?mire=7   always bog number 7 (stories use this)
 import * as THREE from 'three';
@@ -26,7 +26,7 @@ import { Meadow, grow } from './jungle-plants.js';
 import { Floor } from './jungle-floor.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
-import { BREATH, EVERY, FLOOD, makeMire, tide } from './mire-land.js';
+import { BREATH, leans, makeMire, tide } from './mire-land.js';
 import { MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
@@ -38,7 +38,6 @@ import { MireAnimals } from './mire-animals.js';
 
 const TAU = Math.PI * 2, TILE = 22;
 const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
-const FIRST = 20;                        // s into a run before her first great breath
 const EMBER = new THREE.Vector3();
 // slot i of a buffer has changed: sent with the one before it where they lie side by side
 const sent = (A, i) => { const n = A.itemSize, R = A.updateRanges, last = R[R.length - 1]; if (last && last.start + last.count === i * n) last.count += n; else A.addUpdateRange(i * n, n); A.needsUpdate = true; };
@@ -160,7 +159,7 @@ export function buildMire(scene, seed) {
       const I = a * TILE + i, J = b * TILE + j;
       pos.push((I + 0.5) * CELL - HALF, H(I, J), (J + 0.5) * CELL - HALF);
       v.set(H(I - 1, J) - H(I + 1, J), 2 * CELL, H(I, J - 1) - H(I, J + 1)).normalize(); nor.push(v.x, v.y, v.z);
-      if (i < w && j < d) { const k = j * (w + 1) + i; ix.push(k, k + w + 1, k + 1, k + 1, k + w + 1, k + w + 2); }
+      if (i < w && j < d) { const k = j * (w + 1) + i; ix.push(...(leans(land.H, J * N + I) ? [k, k + w + 1, k + w + 2, k, k + w + 2, k + 1] : [k, k + w + 1, k + 1, k + 1, k + w + 1, k + w + 2])); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(pos.length), 3)); g.setIndex(ix);
@@ -182,10 +181,10 @@ export function buildMire(scene, seed) {
   const snagged = new Snags(root, uniforms, snags, beds.gulpers, solids, rng(seed + 17)); spots.beardlichen = new Float32Array(snagged.beards);
 
   // --- the water
-  const ripples = new Ripples((x, z) => at(x, z) < 0.03 || land.water(x, z) > 0.002);   // (as far as high water comes, about)
+  const ripples = new Ripples((x, z) => at(x, z) < 0.012 || land.water(x, z) > 0.002);
   buildSky(root, uniforms); new Sheet(root, uniforms, ripples);
   const falls = land.river.filter((p) => p.y > 0.02 || p.fall > 0.1), last = land.river.indexOf(falls[falls.length - 1]);
-  new River(root, waterUniforms(uniforms, ripples), { ...land, river: land.river.slice(0, last + 10) }, rng(seed + 8));   // (off the shelf and down its face; after that it is the sheet's)
+  new River(root, waterUniforms(uniforms, ripples), { ...land, river: land.river.slice(0, last + 10), still: last }, rng(seed + 8));   // (off the shelf and down its face; where it lands is the sheet's)
   const floor = new Floor(root, uniforms, { here, wet: (x, z) => at(x, z) < 0.004, land: hills.map });
 
   const sky = new THREE.HemisphereLight(LOOK.color('jungle-actor-sky', '#b9d3da'), LOOK.color('jungle-actor-under', '#4a4a42'), LOOK.num('jungle-actor-fill', 1.5));
@@ -210,7 +209,7 @@ class Mire {
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), MIRE_PLANTS);
     for (const K of this.meadow.kinds) suit(K.mesh.material, K.kind);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
-    this.t = 0; this.since = EVERY - FIRST; this.breaths = 0;              // her clock: s into the night, and since her last great breath
+    this.t = 0;              // s into the night
     this.makeAir();
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.stage = this.makeStage();
@@ -224,9 +223,9 @@ class Mire {
   }
 
   // --- the water: how high it stands here now, how deep it is (below 0: how far over it the ground is), and how sour, 0..1
-  level(x, z) { return tide(Math.hypot(x, z), this.t, this.since); }
+  level(x, z) { return tide(Math.hypot(x, z), this.t); }
   deep(x, z) { return this.level(x, z) - this.land.at(x, z); }
-  sour(x, z) { const y = this.level(x, z); return y > this.land.at(x, z) ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z) + y * 4) : 0; }
+  sour(x, z) { return this.deep(x, z) > 0 ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z)) : 0; }
 
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
@@ -243,33 +242,31 @@ class Mire {
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
       downstream: () => 0,                 // still water carries nobody (run.js)
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
-      openEnd: true, ground: at,
+      night: 2,                            // act 2's bugs come out here, at this stage's own `toughness` (run.js nightOf)
+      openEnd: true, ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
       tick: (run, dt) => this.hazards.tick(run, dt), shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: { name: 'No Boss yet', kind: null, walls: [] },
       vents: [], climbs: [], walls: [], spots, elites: [],
-      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, 'floor shade']; } }),
+      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }
 
   // What of the bog reaches the jelly, for its sound (ambience.js): 0..1, but the sides (-1 left..1 right) and `breath`.
   //   water, side           the stream on the shelf and its fall       calm    0 with a bug close by
-  //   sour, sourSide, gas   the nearest Sourpool: 1 at its edge or in what it has spilled, and how full of gas it is
-  //   wade                  in clean water                             rise    how far high water has come up here
-  //   her, herSide          how near the Underbell is                  breath  her quiet breath: -1 drawing in .. 1 letting go
-  //   draw, groan           her great breath: drawn in over the last 7 s before it, 0 to 1; then let go over 10 s, 1 to 0
+  //   sour, sourSide, gas   the nearest Sourpool: 1 at its edge, and how full of gas it is
+  //   wade                  in clean water
+  //   her, herSide          how near the Underbell is                  breath  -1 drawing in .. 1 letting go
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, rise: 0, her: 0, herSide: 0, breath: 0, draw: 0, groan: 0, t: this.t }, W = this.weave, { t, since } = this;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, her: 0, herSide: 0, breath: 0, t: this.t }, W = this.weave, { t } = this;
     let near = 1e9, x = 0, z = 0;
     for (const q of this.land.river) { if (q.y < 0.02 && q.fall < 1) break; const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (the rest of the river is still)
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = this.aside(x, z);
     near = 9;
     for (const q of this.land.sours) { const u = q.x - p.x, v = q.z - p.z, d = Math.hypot(u, v) - q.edge(Math.atan2(-v, -u)); if (d < near) { near = d; x = u; z = v; H.gas = q.gas; } }
     H.sour = Math.max(smooth(1.2, 0, near), this.sour(p.x, p.z)); H.sourSide = this.aside(x, z);
-    const d = Math.hypot(p.x, p.z), wait = EVERY - since;   // (s to her next great breath)
-    H.her = 1 / (1 + Math.max(0, d - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
-    H.breath = Math.cos(t / BREATH * TAU); H.draw = smooth(7, 0.3, wait); H.groan = Math.max(0, 1 - since / 10);
-    H.rise = Math.min(1, Math.max(0, this.level(p.x, p.z) / FLOOD)); H.wade = this.stage.wading(p) ? 1 : 0;
+    H.her = 1 / (1 + Math.max(0, Math.hypot(p.x, p.z) - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
+    H.breath = Math.cos(t / BREATH * TAU); H.wade = this.stage.wading(p) ? 1 : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
     H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - t) * 1.8)); H.t = t;
     return H;
@@ -280,9 +277,8 @@ class Mire {
   // Once a frame, after the camera has moved (the jungle's `update`, and called as it is: main.js)
   update(dt, { player, bugs, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
-    this.t += dt; this.since += dt;
-    if (this.since > EVERY) { this.since = 0; this.breaths++; }
-    U.uT.value = this.t; U.uSince.value = this.since; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
+    this.t += dt;
+    U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
@@ -324,7 +320,7 @@ class Mire {
     R.update(dt);
   }
 
-  reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; this.since = EVERY - FIRST; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
+  reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
 
   // --- what floats: ash and spores everywhere, and what things throw (a ring of slots; the shader flies each from its birth)
   makeAir() {
