@@ -1,0 +1,523 @@
+// The Wickmother's fight: the Sourmere's lamplighter (her body: src/wickmother-model.js; her numbers: content/elites.kdl;
+// once she is well: src/wickmother-life.js).
+//
+// A great black salamander who carries the bog's cold flames on her back as eggs, and warms them. The Underbell's mark is
+// on her, and the light she lights is the Underbell's now. The jelly is a light that isn't hers, near her young. Her tail
+// lays a wet line of marsh gas wherever she walks, and what she has laid, she lights: watch where she has been.
+// What she does depends on where you are (`pick`), and every third time she rings you:
+//   wick    she comes at you, brushes past and curls round, her tail drawing a line of gas over where you stood. Then she
+//           licks a flame, it runs down her back from egg to egg into her tail, and the whole line goes up from there
+//   breath  close in front: her throat fills with gas, and she breathes it out alight, a cone. She turns slowly: go round her
+//   toss    further off: her tail curls over her back, scoops up an egg's flame and flings it where you are
+//   vigil   every third: she runs a ring right round you. When it closes, all the gas inside it goes up at once: be out of
+//           it before then. It takes everything her flames have: they gutter, and she lies spent for spent= s. Hit her then
+// Under angry= of her Health two eggs hatch into Wisps and drift off (the bog's own, harmless), and the rest burn high:
+// she walks faster and further, tosses two, and gets her breath back in angrySpent= s.
+// Beaten, she heals, and lives on her high ground for the rest of the run (wickmother-life.js).
+//
+// Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from
+// whatever she was doing. She only ever goes the way she faces (`go`); her body follows her shoulders (the model's chain)
+// and her feet step by themselves (`walk`).
+import * as THREE from 'three';
+import { WickmotherModel, REST, STANCE, EGGS, smooth } from './wickmother-model.js';
+import { TeleMaterial, hostile, laneHits, blastHits, coneHits } from './vfx.js';
+import { LOOK } from './look.js';
+import { juice } from './juice.js';
+import { sfx } from './sfx.js';
+import { Life } from './wickmother-life.js';
+
+const TAU = Math.PI * 2, { sin, cos, hypot, atan2, asin, abs, PI, max, min, exp, floor, ceil } = Math;
+const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a)), bump = (x, at, wide) => exp(-(((x - at) / wide) ** 2)), hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
+export const STAND = { ...REST, look: 1, wide: 1 }, CH = Object.keys(STAND);   // look: how much her head follows you; wide: how far out her feet stand
+const ROAM = 0.44, NEST = 0.13, STROLL = 0.1, TURN = 1.5;               // how far from her spot she goes; how far the middle of a ring may be; how fast she walks (m/s) and turns on the spot (rad/s)
+const PIECE = 0.03, MOST = 72;                                          // a line of gas is laid in pieces this long, at most this many
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3();
+
+const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
+export function read(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    const [a, x] = keys[i - 1], [b, y, ease] = keys[i], u = (t - a) / (b - a);
+    return x + (y - x) * (ease ? EASE[ease](u) : u * u * (3 - 2 * u));
+  }
+  return keys[keys.length - 1][1];
+}
+
+// ------------------------------------------------------------------ what she does between attacks
+// alone: asleep, curled round on her high ground with her chin on her tail, her flames low; now and then an eye opens
+export const ASLEEP = { secs: 11, keys: {
+  look: [[0, 0]], curl: [[0, 0.8]], y: [[0, 0.025]], hy: [[0, -0.002]], hyaw: [[0, 0.5]], hp: [[0, -0.06]], htilt: [[0, 0.12]], gill: [[0, 0.1], [6.2, 0.1], [6.6, 0.4], [7.4, 0.12]], jaw: [[0, 0]], wide: [[0, 0.85]],
+  eye: [[0, 0.04], [6.2, 0.04], [6.5, 0.7], [7.4, 0.6], [7.8, 0.04]], lit: [[0, 0.42], [2, 0.5], [4, 0.4], [6.6, 0.62], [9, 0.42], [11, 0.42]] } };
+// waking: an eye, then her flames stand up one after another, she uncurls, and lifts her head to see what it is
+const WAKE = { secs: 2.5, call: 1.35, keys: {
+  look: [[0, 0], [0.9, 0], [1.5, 1]], curl: [[0, 0.8], [0.35, 0.86], [1.3, 0]], y: [[0, 0.025], [0.5, 0.024], [1.2, 0.045, 'out'], [1.8, 0.034]], wide: [[0, 0.85], [1.1, 1]], hyaw: [[0, 0.5], [0.3, 0.45], [1.1, 0]],
+  hy: [[0, -0.002], [0.9, 0], [1.4, 0.032, 'back'], [2.1, 0.026], [2.5, 0.006]], hp: [[0, -0.06], [1.0, -0.15], [1.4, 0.42, 'back'], [2.0, 0.3], [2.5, 0]], cl: [[0, 0], [0.9, 0], [1.4, 0.022, 'back'], [2.1, 0.016], [2.5, 0]], htilt: [[0, 0.12], [1, 0]],
+  jaw: [[0, 0], [1.25, 0], [1.42, 0.75, 'out'], [2.0, 0.55], [2.4, 0.02]], throat: [[0, 0], [1.1, 0.9], [1.4, 0.2, 'out'], [1.7, 0.7], [2.3, 0]], gill: [[0, 0.1], [1.0, 0.2], [1.4, 1.3, 'back'], [2.2, 1], [2.5, 0.5]],
+  eye: [[0, 0.04], [0.12, 0.9, 'out'], [0.8, 0.8], [1.3, 1.25], [2.5, 1]], lit: [[0, 0.42], [0.3, 0.42], [1.2, 1], [1.4, 1.5, 'out'], [2.2, 1]], ts: [[1.0, 0], [1.4, 0.5], [1.9, -0.35], [2.4, 0]] } };
+// the frenzy: she rears, every flame goes up, and two eggs open
+const FRENZY = { secs: 2.6, cry: 0.95, hatch: [1.35, 1.75], keys: {
+  look: [[0, 1], [0.3, 0.3], [2.0, 0.4], [2.5, 1]], y: [[0, 0.034], [0.6, 0.024], [0.95, 0.046, 'out'], [1.9, 0.042], [2.3, 0.034]], squash: [[0, 0], [0.6, 0.6], [0.95, -0.25, 'out'], [1.3, 0]], shake: [[0, 0], [0.25, 0.8], [0.7, 1.1], [0.95, 0.3], [1.3, 0.5], [2.2, 0]],
+  cl: [[0, 0], [0.6, -0.008], [0.95, 0.055, 'back'], [1.9, 0.045], [2.3, 0, 'in']], hy: [[0, 0.006], [0.6, -0.004], [0.95, 0.035, 'back'], [1.9, 0.03], [2.3, 0.006]], hp: [[0, 0], [0.6, -0.3], [0.95, 0.65, 'back'], [1.9, 0.5], [2.3, 0]], arch: [[0, 0], [0.6, 0.022], [0.95, 0], [1.4, 0.008], [2, 0]],
+  jaw: [[0, 0.02], [0.75, 0], [0.98, 1, 'out'], [1.8, 0.85], [2.2, 0.1]], throat: [[0, 0], [0.7, 1.2], [1.0, 0.2, 'out'], [1.5, 0.6], [2.2, 0]], gill: [[0, 0.4], [0.6, 0], [0.95, 1.4, 'back'], [2.6, 0.9]], eye: [[0, 1], [0.6, 0.2], [0.95, 1.3, 'out']],
+  lit: [[0, 1], [0.6, 0.35], [0.95, 2.1, 'out'], [1.8, 1.7], [2.6, 1.25]], tl: [[0, 0], [0.6, 0.1], [0.95, 0.75, 'back'], [2.0, 0.4], [2.5, 0]], ts: [[0.9, 0], [1.2, 0.7], [1.6, -0.7], [2.0, 0.4], [2.4, 0]] } };
+// spent: down on her belly, flames gutted, panting; they come back as she gets her breath
+const spentKeys = (s) => {
+  const K = { look: [[0, 0], [s - 0.4, 0.1], [s, 1]], y: [[0, 0.034], [0.18, 0.021, 'in'], [s - 0.45, 0.021], [s - 0.1, 0.036, 'out'], [s, 0.034]], wide: [[0, 1], [0.2, 1.28, 'out'], [s - 0.4, 1.28], [s - 0.1, 1]], squash: [[0, 0], [0.18, 0.7, 'in'], [0.32, 0.25]],
+    hy: [[0, 0.006], [0.2, -0.006, 'in'], [s - 0.4, -0.004], [s, 0.006]], hp: [[0, 0], [0.2, -0.12, 'in'], [s - 0.4, -0.08], [s - 0.15, 0.2, 'out'], [s, 0]], htilt: [[0, 0], [0.3, 0.16], [s - 0.4, 0.12], [s - 0.2, 0]], eye: [[0, 1], [0.25, 0.32], [s - 0.4, 0.4], [s - 0.2, 1.2, 'out'], [s, 1]],
+    gill: [[0, 1], [0.35, 0.02], [s - 0.4, 0.06], [s - 0.15, 1, 'back'], [s, 0.4]], jaw: [[0, 0.4], [0.25, 0.22]], throat: [[0, 0]], lit: [[0, 1.6], [0.12, 0.5, 'out'], [0.22, 0.85], [0.34, 0.22], [0.44, 0.45], [0.6, 0.07], [s - 0.5, 0.07], [s - 0.3, 0.6], [s, 1]], tl: [[0, 0]], ts: [[0, 0], [0.5, 0.25], [s - 0.5, 0.2], [s, 0]] };
+  for (let t = 0.45; t < s - 0.6; t += 0.36) { K.squash.push([t, 0.45], [t + 0.18, 0.16]); K.throat.push([t, 0.55], [t + 0.18, 0.05]); K.jaw.push([t, 0.32], [t + 0.18, 0.18]); }
+  K.squash.push([s - 0.3, 0.1], [s, 0]); K.throat.push([s - 0.3, 0]); K.jaw.push([s - 0.2, 0.02]);
+  return K;
+};
+// healed: she lies down and her flames go out. The violet drains from her tail to her nose; then they light again, one
+// by one, the colour they always were
+const HEAL = { secs: 7.4, out: 0.5, rise: [1.4, 3.7], light: 3.9, up: 4.9, call: 5.9, keys: {
+  look: [[0, 0], [5.2, 0], [5.8, 1], [7.4, 0.4]], y: [[0, 0.034], [0.5, 0.021, 'in'], [4.8, 0.021], [5.4, 0.036, 'out'], [6, 0.034]], wide: [[0, 1], [0.6, 1.2], [4.8, 1.2], [5.3, 1]], squash: [[0.45, 0], [0.55, 0.5], [0.8, 0.1], [4.6, 0.1], [5.2, 0]], shake: [[0, 0.6], [0.5, 0], [5.3, 0], [5.5, 0.5], [5.9, 0]],
+  hy: [[0, 0.006], [0.6, -0.006, 'in'], [4.8, -0.005], [5.5, 0.022, 'out'], [7.4, 0.01]], hp: [[0, 0.2], [0.6, -0.1, 'in'], [4.8, -0.08], [5.5, 0.3, 'out'], [7.4, 0.06]], jaw: [[0, 0.5], [0.6, 0.05], [5.8, 0.02], [5.95, 0.3], [6.4, 0.02]], throat: [[5.4, 0], [5.8, 0.8], [6.1, 0.1], [6.4, 0.5], [6.8, 0]],
+  eye: [[0, 0.8], [0.7, 0.03, 'in'], [4.0, 0.03], [4.5, 0.5], [4.7, 0.1], [5.1, 1.1, 'out']], gill: [[0, 1], [0.6, 0], [4.4, 0.05], [5.5, 1.2, 'out'], [7.4, 0.5]], curl: [[0, 0], [0.8, 0.12], [4.8, 0.12], [5.5, 0]], ts: [[5.3, 0], [5.8, 0.5], [6.4, -0.3], [7, 0]], rage: [[0, 1], [1.2, 1], [3.6, 0]] } };
+
+export class Wickmother {
+  // spec.jungle: the world she lives in (mire.js makeStage)
+  constructor(spec) {
+    this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
+    this.model = new WickmotherModel(this.jungle, this.home);
+    this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
+    this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
+    this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, and when each piece of it catches
+    this.fires = Array.from({ length: 96 }, () => ({ x: 0, y: 0, z: 0, size: 0, t: 9, secs: 1, seed: 0 })); this.nextFire = 0;   // flames on the ground: born at t 0, each burns for secs
+    this.shots = []; this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit at her chest)
+    this.life = new Life(this);
+    this.reset();
+  }
+  reset() {
+    Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
+    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.last = null; this.force = null;
+    this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.lastPair = 0; this.waveAt = -9; this.gleam = 0;
+    this.gas = this.cone = this.disc = null; this.marks = []; this.held = null; this.laid = 0;
+    for (const e of this.model.eggs) { e.lit = 1; e.out = 1; e.back = 0; }
+    this.clearPrints(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.6;
+    for (const k of CH) this.base[k] = ASLEEP.keys[k] ? read(ASLEEP.keys[k], this.t) : STAND[k];
+    Object.assign(this.model.pose, this.base, { x: 0, z: 0, yaw: this.yaw }); this.model.rage = 0; this.model.t = 0; this.model.reset();
+    for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; }
+    this.model.update(0);
+  }
+  clearPrints() { for (const s of this.shots) this.owner?.fx.free(s.m); this.shots.length = 0; for (const f of this.fires) f.t = 9; this.held = null; }
+  dispose() { this.clearPrints(); this.model.dispose(); this.ribbon?.dispose(); this.wall?.dispose(); }
+  meet(owner, e) { this.owner = owner; this.e = e; }
+
+  play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
+  now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
+  spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
+  // ground she can walk on: near enough to her spot, and not falling away
+  fits(x, z, roam = ROAM) { const M = this.model, g = M.ground(x, z); return hypot(x, z) < roam && abs(g) < 0.07 && abs(M.ground(x + 0.04, z) - g) < 0.032 && abs(M.ground(x, z + 0.04) - g) < 0.032; }
+  turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.35 : 1)) { const d = wrap(yaw - this.yaw); this.yaw += clamp(d * (1 - exp(-rate * dt)), -most * dt, most * dt); }
+  // walk the way she faces, coming round toward `yaw` (turn: rad/s at most); at the edge of her ground she bears off along it
+  go(yaw, speed, turn, dt, roam = ROAM) {
+    const free = (a) => this.fits(this.x + sin(a) * 0.09, this.z + cos(a) * 0.09, roam);
+    if (!free(yaw)) { let best = atan2(-this.x, -this.z); for (let i = 1; i < 9; i++) { const l = yaw + i * 0.3, r = yaw - i * 0.3, s = abs(wrap(l - this.yaw)) < abs(wrap(r - this.yaw)); if (free(s ? l : r)) { best = s ? l : r; break; } if (free(s ? r : l)) { best = s ? r : l; break; } } yaw = best; }
+    this.turnTo(yaw, 14, dt, turn); this.speed += (speed - this.speed) * (1 - exp(-9 * dt));
+    const x = this.x + sin(this.yaw) * this.speed * dt, z = this.z + cos(this.yaw) * this.speed * dt;
+    if (this.fits(x, z, roam + 0.03) || hypot(x, z) < hypot(this.x, this.z)) { this.x = x; this.z = z; }
+  }
+  halt(dt, rate = 10) { this.speed *= exp(-rate * dt); if (this.speed < 0.004) this.speed = 0; else { const x = this.x + sin(this.yaw) * this.speed * dt, z = this.z + cos(this.yaw) * this.speed * dt; if (this.fits(x, z, ROAM + 0.03)) { this.x = x; this.z = z; } } }
+  say(mood) { this.voice = 0; if (this.near) sfx.wickCall(mood); }
+
+  // ---- her four feet: each stays where it was put until it steps, two at a time across from each other
+  wants(i, to) {
+    const [a, f] = STANCE[i], H = this.model.hip, front = i < 2, y = front ? this.yaw : H.yaw, w = a * this.base.wide, d = f + min(0.05, this.speed * 0.085);
+    return to.set((front ? this.x : H.x) + cos(y) * w + sin(y) * d, 0, (front ? this.z : H.z) - sin(y) * w + cos(y) * d);
+  }
+  step(i, x, z, long, high) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, t: 0, long, high }); }
+  walk(dt, free) {
+    for (const f of this.feet) {
+      if (f.t >= 1) continue;
+      f.t = min(1, f.t + dt / f.long); const k = smooth(0, 1, f.t);
+      if (this.speed > 0.2) { this.wants(f.i, _a); f.x1 = _a.x; f.z1 = _a.z; }   // (running, the ground moves on under a foot in the air)
+      f.x = mix(f.x0, f.x1, k); f.z = mix(f.z0, f.z1, k); f.up = f.high * sin(PI * f.t ** 0.8);
+      if (f.t >= 1) { f.up = 0; if (this.near) this.tread(f); }
+    }
+    if (!free) return;
+    const down = (i) => this.feet[i].t >= 1, need = (i) => this.wants(i, _a).distanceTo(_b.set(this.feet[i].x, 0, this.feet[i].z));
+    for (const p of this.lastPair ? [0, 1] : [1, 0]) {                  // the pair that waited goes first
+      const q = 3 - p, o = 1 - p;
+      if (!down(p) || !down(q) || !down(o) || !down(3 - o)) continue;
+      const far = max(need(p), need(q));
+      if (far > 0.016 + min(0.03, this.speed * 0.06)) {
+        const long = clamp(0.075 / (this.speed + 0.06), 0.075, this.healed ? 0.4 : 0.3);
+        for (const i of [p, q]) { this.wants(i, _a); this.step(i, _a.x, _a.z, long, 0.011 + min(0.014, far * 0.3)); } this.lastPair = p;
+        break;
+      }
+    }
+  }
+  tread(f) { sfx.wickStep(this.healed ? 0.2 : 0.25 + min(0.4, this.speed * 0.5)); const W = this.jungle.weave; W.spot(W.press, this.home.x + f.x, this.home.z + f.z, 0.03, 0.6); }
+
+  // ---- every frame: `P` the jelly's feet, `body` its size, awake: she knows you're there
+  update(dt, P, body, awake, hit, knock, quiet) {
+    const e = this.e, S = e.def.skills;
+    this.dt = dt; this.t += dt; this.clock += dt; this.P = P; this.jelly = body; this.hit = hit; this.knock = knock; this.quiet = quiet;
+    this.px = P.x - this.home.x; this.pz = P.z - this.home.z;
+    const dx = this.px - this.x, dz = this.pz - this.z, toward = atan2(dx, dz), yaw0 = this.yaw;
+    this.far = hypot(dx, dz); this.near = this.far < 2;
+    if (e.state === 'windup') { if (this[this.move](S[this.move])) this.rest(S); }
+    else if (!awake) this.alone(dt);
+    else {
+      if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys); this.fade = 0.3; e.cool = max(e.cool, WAKE.secs - 0.2); sfx.wickFlare(); }
+      else if (this.move === 'asleep' || this.move === 'settle') this.play('stand', 9e9, {});
+      if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && this.move !== 'spent') { e.angry = true; e.cool = max(e.cool, FRENZY.secs); this.play('frenzy', FRENZY.secs, FRENZY.keys); }
+      if (this.move === 'wake') { for (let i = 0; i < EGGS; i++) this.model.eggs[i].lit = 1 + 1.1 * bump(this.t, 0.45 + i * 0.07, 0.09); if (this.now(WAKE.call)) { this.say('wake'); juice.feel('impact'); this.quake(this.x, this.z, 0.8); } }
+      if (this.move === 'frenzy') this.frenzy();
+      if (this.move === 'spent') this.spent();
+      if (this.t > this.secs) this.play('stand', 9e9, {});
+      if (this.move === 'stand') {
+        // between attacks she walks: round you more than at you, never quite still, always keeping you in front of her
+        const side = sin(this.clock * 0.7) > 0 ? 1 : -1, near = this.far < 0.24, a = toward + side * (this.far > 0.5 ? 0.5 : near ? 2.3 : 1.25);
+        if (this.far > 0.2 && this.far < 0.34 && abs(wrap(toward - this.yaw)) > 0.9) { this.halt(dt); this.turnTo(toward, 3, dt); }
+        else this.go(a, STROLL * (e.angry ? 1.6 : 1), TURN, dt);
+      } else { this.halt(dt); if (this.move === 'wake' ? this.t > 1.2 : this.move !== 'spent') this.turnTo(toward, 2.5, dt); }
+    }
+    this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
+    this.sick += ((e.angry ? 0.95 : this.met ? 0.75 : 0.85) - this.sick) * (1 - exp(-3 * dt));
+    this.fly(dt); this.walk(dt, this.move !== 'spent' || this.t < 0.4); this.draw(dt, toward);
+  }
+  // which attack, by where you are (elites.js asks, then calls begin): every third the ring; close in front a breath;
+  // far off a toss; else a line, and never the breath or the toss twice running
+  pick() {
+    if (this.force) { const f = this.force; this.force = null; this.count++; return (this.last = f); }
+    const S = this.e.def.skills, n = this.count++, a = abs(wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw));
+    const p = n % 3 === 2 ? 'vigil' : this.far < S.breath.reach && a < 0.9 && this.last !== 'breath' ? 'breath' : this.far > 0.5 && this.last !== 'toss' ? 'toss' : 'wick';
+    return (this.last = p);
+  }
+  begin(name) { this[name + 'Start'](this.e.def.skills[name]); }
+  rest(S) {
+    const e = this.e;
+    e.clearTele(); e.state = 'idle'; e.locked = false; this.gas = this.cone = this.disc = null; this.marks = [];
+    if (this.move !== 'vigil') { e.cool = S[this.move].rest; this.play('stand', 9e9, {}); return; }
+    e.cool = e.angry ? S.vigil.angrySpent : S.vigil.spent;             // the opening: her flames are out
+    this.play('spent', e.cool, spentKeys(e.cool)); sfx.wickGutter();
+  }
+  cancel() { this.clearPrints(); this.gas = this.cone = this.disc = null; this.marks = []; this.laid = 0; this.play('stand', 9e9, {}); }   // you left her ground (her Warnings are gone with e.tele)
+
+  // asleep on her spot, or on her way back to it
+  alone(dt) {
+    const d = hypot(this.x, this.z);
+    if (this.move === 'asleep') { this.halt(dt); if (this.t >= this.secs) this.t -= this.secs; return; }
+    if (d > 0.03 && this.move !== 'settle') { if (this.move !== 'stand') this.play('stand', 9e9, {}); this.go(atan2(-this.x, -this.z), STROLL, 2.2, dt); return; }
+    // she turns to face the bog, and curls up
+    if (this.move !== 'settle') this.play('settle', 9e9, {});
+    this.halt(dt); this.turnTo(this.face, 2, dt);
+    if (abs(wrap(this.face - this.yaw)) < 0.05) { this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.fade = 1.2; }
+  }
+  frenzy() {
+    const M = this.model, T = this.jungle.hazards;
+    this.rage = smooth(0.3, 1.1, this.t);
+    if (this.now(0.12)) sfx.wickFlare();
+    if (this.now(FRENZY.cry)) { this.say('angry'); juice.feel('impact-big'); this.quake(this.x, this.z, 1.8); this.bounce(4); for (const e of M.eggs) this.owner.fx.burst(e.at, LOOK.list('wickmother-sparks', ['#ff5a1a', '#ffd98a']), 3, 0.004, 0.45, this.home.y); }
+    FRENZY.hatch.forEach((at, i) => { if (this.now(at)) { const e = M.eggs[i ? 6 : 3]; e.out = 0; e.back = 6; sfx.wickHatch(); T?.light?.(e.at.x, e.at.y + 0.05, e.at.z, null); this.owner.fx.puff(e.at, this.model.glow, 0.03, 0.5, 0.3); } });
+  }
+  // nothing comes from her: she lies panting, and now and then one flame tries and fails
+  spent() {
+    const s = this.secs, M = this.model; for (let i = 0; i < EGGS; i++) M.eggs[i].lit = 1 + 5 * bump(this.t, 0.8 + 0.37 * ((i * 4) % EGGS), 0.05) * (this.t < s - 0.7 ? 1 : 0);
+    if (this.now(0.18)) { this.quake(this.x, this.z, 0.7); this.dust(this.x, this.z, 5); }
+    if (this.now(s - 0.32)) { sfx.wickFlare(); }
+  }
+
+  // ---- the attacks' pieces
+  get color() { return this.hue ||= hostile('wickmother'); }
+  tele(shape, half = 0.45) { const k = shape + half; return (this.teles ||= {})[k] ||= new TeleMaterial(this.color, shape, half); }
+  warn(kind, x, z, geo, mat, size, volume, yaw = 0) {
+    const O = this.owner, at = this.spot(x, z, _w, 0.003), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume);
+    v.rotation.y = yaw; this.e.tele.push(v);
+    return [f, v];
+  }
+  fill(w, k) { for (const m of w) m.material.progress = clamp(k, 0, 1); }
+  drop(w) { if (w) this.owner.dropTele(this.e, w); }
+  place(w, x, z, yaw) { const at = this.spot(x, z, _w, 0.003); for (const m of w) { m.position.copy(at); m.rotation.y = yaw; } }
+  quake(x, z, k) { const W = this.jungle.weave; W.pulse?.(this.home.x + x, this.home.z + z, k); W.spot(W.press, this.home.x + x, this.home.z + z, 0.08 + 0.04 * k, 1); }
+  scorch(x, z, r) { const W = this.jungle.weave; W.spot(W.fear, this.home.x + x, this.home.z + z, r, 0.8); }
+  dust(x, z, n) { const p = this.spot(x, z, _b, 0.01); this.owner.fx.burst(p, LOOK.list('wickmother-mud', ['#2a2418', '#3d3a22', '#4a3a24']), n, 0.004, 0.35, p.y - 0.01); }
+  bounce(k) { this.jigV += k; }
+  // a flame on the ground, `size` big, `after` s from now, burning `secs`
+  flame(x, z, size, secs, after = 0) { const f = this.fires[this.nextFire++ % this.fires.length]; this.spot(x, z, f); f.size = size; f.secs = secs; f.t = -after; f.seed = hash(this.nextFire * 1.7); }
+  struck(dmg, from, push) {
+    const O = this.owner, P = this.P, c = _b.copy(P).setY(P.y + this.jelly.height * 0.5);
+    this.hit(dmg, 'wickmother', from); this.knock(from, push);
+    O.fx.impact(c, this.color, 0.034, 14); O.fx.burst(c, LOOK.list('wickmother-sparks', ['#ff5a1a', '#ffd98a']), 8, 0.004, 0.45, P.y);
+  }
+  // she licks a flame, and it runs from egg to egg down her back and out along her tail: `at` when it gets to the tip
+  kindle(at) {
+    const M = this.model, t = this.t - (at - KINDLE), E = M.eggs;
+    if (t < 0 || t > KINDLE + 0.12) { for (const e of E) e.lit = 1; return; }
+    M.lick.copy(E[1].at).y += 0.02;
+    if (this.now(at - KINDLE + 0.1)) { sfx.wickLick(); this.owner.fx.glow.emit(E[1].at, _hot.copy(this.color), 0.05, 0.01, 0.2, 1); }
+    for (let i = 0; i < EGGS; i++) E[i].lit = 1 + 1.6 * bump(t, 0.13 + i * 0.016, 0.035);
+    const k = (t - 0.27) / (KINDLE - 0.27);                             // along her tail
+    if (k > 0 && k <= 1) { const T = M.tailP, i = min(T.length - 1, floor(k * T.length)); M.world(T[i].p, _c).y += 0.012; for (let q = 0; q < 2; q++) this.owner.fx.glow.emit(_c, _hot.copy(this.color), 0.026, 0.004, 0.25, 1, _w.set((hash(this.clock + q) - 0.5) * 0.2, 0.18, (hash(this.clock * 3 + q) - 0.5) * 0.2), 0.3); }
+  }
+  // the keys her body plays while she kindles: head round to her back, tongue out, then the tail slaps down
+  kindling(K, at) {
+    const s = at - KINDLE, add = (c, ...k) => (K[c] ||= [[0, STAND[c]]]).push(...k);
+    add('hyaw', [s - 0.14, 0], [s + 0.06, -1.25, 'out'], [s + 0.16, -1.2], [s + 0.34, 0]); add('hp', [s - 0.14, 0], [s + 0.06, 0.3, 'out'], [s + 0.16, 0.25], [s + 0.34, 0]); add('hy', [s - 0.14, 0.006], [s + 0.06, 0.026, 'out'], [s + 0.34, 0.006]);
+    add('jaw', [s, 0.02], [s + 0.06, 0.45], [s + 0.18, 0.3], [s + 0.24, 0]); add('tongue', [s + 0.04, 0], [s + 0.1, 1, 'out'], [s + 0.13, 1], [s + 0.2, 0, 'in']); add('look', [s - 0.2, 0.4], [s - 0.05, 0]); add('curl', [s - 0.14, 0], [s + 0.08, -0.16], [s + 0.36, 0]);
+    add('tl', [s + 0.1, 0], [at - 0.07, 0.55, 'out'], [at, -0.05, 'in']); add('gill', [s, 0.6], [at, 1.2], [at + 0.5, 0.5]); add('squash', [at - 0.05, 0], [at + 0.05, 0.3], [at + 0.25, 0]);
+    return K;
+  }
+
+  // ---- Wick. She comes at you, brushes past and curls round; her tail draws the line. She stops, kindles, and it goes up
+  wickStart(S) {
+    const g = S.gather, w = g + (this.e.angry ? S.angryWalk : S.walk), h = w + KINDLE + 0.12, end = h + S.run + S.settle;
+    this.when = { g, w, h }; this.laid = 0; this.caught = false; this.gas = null;
+    // the side of you with more room for her
+    const d = this.far || 1, nx = (this.pz - this.z) / d, nz = -(this.px - this.x) / d; this.side = hypot(this.px + nx * 0.2, this.pz + nz * 0.2) < hypot(this.px - nx * 0.2, this.pz - nz * 0.2) ? 1 : -1;
+    this.play('wick', end, this.kindling({ look: [[0, 1], [g, 0.7]], y: [[0, 0.034], [g * 0.7, 0.024], [g + 0.1, 0.034, 'out'], [w, 0.034]], hy: [[0, 0.006], [g, -0.002], [w, 0.002]], squash: [[0, 0], [g * 0.7, 0.45], [g + 0.08, -0.2, 'out'], [g + 0.3, 0]], gill: [[0, 0.4], [g * 0.7, 1.1], [g + 0.2, 0.15]],
+      hl: [[0, 0], [g * 0.7, 0.012], [g + 0.1, 0]], lit: [[0, 1], [g, 1.35], [w, 0.8], [h - 0.1, 1.5], [h + 0.3, 1]], eye: [[0, 1], [g * 0.5, 0.6], [g, 1.25]] }, h));
+    sfx.wickInhale();
+  }
+  wick(S) {
+    const { g, w, h } = this.when, t = this.t, dt = this.dt, v = S.speed * (this.e.angry ? S.angrySpeed : 1);
+    if (t < g) { this.halt(dt); this.turnTo(atan2(this.px - this.x, this.pz - this.z), 8, dt, 3); }
+    else if (t < w) {
+      if (this.now(g)) sfx.wickSlick();
+      const a = atan2(this.px - this.x, this.pz - this.z), rel = wrap(a - this.yaw), off = this.far < 0.6 && abs(rel) < 1.4 ? asin(min(0.95, S.pass / max(S.pass, this.far))) * this.side : 0;
+      this.go(a + off, v, S.turn, dt); this.lay(t);
+    } else { this.halt(dt, 14); if (t < h - 0.1) this.lay(t); }
+    this.line_(S, t, h, S.run);
+    if (this.now(h)) { sfx.wickRun(S.run); juice.feel('impact'); const T = this.trail[this.laid - 1]; if (T) { this.quake(T.x, T.z, 1.4); this.owner.fx.impact(this.spot(T.x, T.z, _c, 0.02), this.color, 0.045, 16); } this.bounce(3); }
+    return t >= this.secs;
+  }
+  // her tail's tip leaves a wet line
+  lay(t) {
+    const T = this.model.tailTip, x = T.x - this.home.x, z = T.z - this.home.z, n = this.laid, p = this.trail[n - 1];
+    if (n < MOST && (!p || hypot(p.x - x, p.z - z) > PIECE)) {
+      Object.assign(this.trail[n], { x, z, at: 9e9, lit: false }); this.laid++;
+      const W = this.jungle.weave; W.spot(W.press, T.x, T.z, 0.05, 1);
+      if (n % 3 === 0) this.owner.fx.puff(this.spot(x, z, _c, 0.008), LOOK.color('wickmother-gas', '#5a5a48'), 0.014, 0.7, 0.05);
+    }
+  }
+  // the line's Warning (one ribbon over the ground), its fill, and the fire that runs back along it from her tail once it catches at `h`
+  line_(S, t, h, run) {
+    const n = this.laid, T = this.trail; if (n < 2) return;
+    if (t < h) {
+      if (!this.gas) { this.gas = this.ribbons(); this.born = t; }
+      this.shape(n, S.width, S.height); this.fill(this.gas, (t - this.born) / (h - this.born)); return;
+    }
+    if (this.now(h)) { this.drop(this.gas); this.gas = null; for (let i = 0; i < n; i++) T[i].at = h + run * (n - 1 - i) / (n - 1); }
+    for (let i = n - 1; i >= 0; i--) {
+      const p = T[i], q = T[i + (i < n - 1 ? 1 : -1)]; if (t < p.at) break;
+      if (!p.lit) {
+        p.lit = true; const dx = q.x - p.x, dz = q.z - p.z, d = hypot(dx, dz) || 1, s = (i % 2 ? 1 : -1) * S.width * 0.24 * (0.6 + 0.6 * hash(i * 3.3));
+        this.flame(p.x - dz / d * s, p.z + dx / d * s, 0.021 + 0.011 * hash(i * 1.9), S.burn + 0.25 + 0.2 * hash(i));
+        this.owner.fx.glow.emit(this.spot(p.x, p.z, _c, 0.02), _hot.copy(this.color), 0.06, 0.02, 0.3, 0.9, _w.set(0, 0.25, 0), -0.2);
+        if (i % 4 === 0) { this.owner.fx.burst(_c, LOOK.list('wickmother-sparks', ['#ff5a1a', '#ffd98a']), 2, 0.003, 0.4, _c.y - 0.02); this.scorch(p.x, p.z, S.width * 0.55); }
+      }
+      if (!this.caught && t < p.at + S.burn && i > 0) {                 // what the ribbon covered burns, no more
+        const b = T[i - 1], dx = b.x - p.x, dz = b.z - p.z, d = hypot(dx, dz) || 1;
+        if (t >= b.at - 0.02 && laneHits(this.spot(p.x, p.z, _c), _dir.set(dx / d, 0, dz / d), d, S.width, S.height, this.P, this.jelly)) { this.caught = true; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz / d, 0, dx / d).multiplyScalar(-0.1 * (((this.px - p.x) * -dz + (this.pz - p.z) * dx) < 0 ? -1 : 1))), S.knock); juice.feel('impact-big'); }
+      }
+    }
+  }
+  // the ribbon's two meshes: on the ground, and the wall over it (hidden, like every Warning's volume). Points are laid from her spot
+  ribbons() {
+    if (!this.ribbon) {
+      const make = (per) => { const g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOST * per * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(MOST * per * 3).fill(1), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(MOST * per * 2), 2).setUsage(THREE.DynamicDrawUsage));
+        for (let i = 0; i < MOST - 1; i++) for (let j = 0; j < (per > 2 ? per : 1); j++) { const a = i * per + j, b = i * per + (j + 1) % per; ix.push(a, b, a + per, b, b + per, a + per); } g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12); return g; };
+      this.ribbon = make(2); this.wall = make(4);
+    }
+    const O = this.owner, e = this.e, f = O.mark(e, this.ribbon, this.tele('strip'), _a.set(this.home.x, DEEP, this.home.z), _c.set(1, 1, 1), 0), v = O.volume(this.color, 'lane', _a.set(this.home.x, this.home.y, this.home.z), 1);
+    v.geometry = this.wall; e.tele.push(v);                             // (hers alone: no other Warning in her colour is a lane)
+    return [f, v];
+  }
+  shape(n, width, height) {
+    const T = this.trail, P = this.ribbon.attributes.position, U = this.ribbon.attributes.uv, W = this.wall.attributes.position, half = width / 2;
+    for (let i = 0; i < n; i++) {
+      const a = T[max(0, i - 2)], b = T[min(n - 1, i + 2)], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1, nx = -dz / d * half, nz = dx / d * half, v = 1 - i / (n - 1);
+      for (const s of [0, 1]) {
+        const k = s ? 1 : -1, x = T[i].x + nx * k, z = T[i].z + nz * k, y = this.model.ground(x, z);
+        P.setXYZ(i * 2 + s, x, y + this.home.y - DEEP + 0.005, z); U.setXY(i * 2 + s, s, v); W.setXYZ(i * 4 + s, x, y, z); W.setXYZ(i * 4 + 3 - s, x, y + height, z);
+      }
+    }
+    P.needsUpdate = U.needsUpdate = W.needsUpdate = true; this.ribbon.setDrawRange(0, (n - 1) * 6); this.wall.setDrawRange(0, (n - 1) * 24);
+  }
+
+  // ---- Breath: she plants herself, her throat fills, her head goes back; then out it comes, alight
+  breathStart(S) {
+    const w = this.e.angry ? S.angryWindup : S.windup, end = w + S.burn + S.settle;
+    this.when = { w }; this.cone = null; this.caught = false;
+    this.play('breath', end, { look: [[0, 1], [w * S.lock, 0.8], [w, 0]], y: [[0, 0.034], [w * 0.8, 0.04], [w, 0.028, 'in'], [end, 0.034]], cl: [[0, 0], [w * 0.75, 0.03], [w - 0.05, 0.034], [w + 0.03, -0.006, 'in'], [w + S.burn, -0.004], [end, 0]],
+      nf: [[0, 0], [w * 0.8, -0.018], [w + 0.03, 0.02, 'in'], [w + S.burn, 0.014], [end, 0]], hy: [[0, 0.006], [w * 0.8, 0.034], [w + 0.03, 0.002, 'in'], [end, 0.006]], hp: [[0, 0], [w * 0.8, 0.5], [w - 0.03, 0.55], [w + 0.04, -0.06, 'in'], [w + S.burn, 0.02], [end, 0]],
+      throat: [[0, 0], [w * 0.35, 0.7], [w * 0.5, 0.6], [w * 0.92, 1.7], [w + 0.05, 0.1, 'out'], [end, 0]], jaw: [[0, 0.02], [w * 0.15, 0.5, 'out'], [w * 0.35, 0.25], [w * 0.5, 0], [w - 0.05, 0], [w + 0.03, 1, 'out'], [w + S.burn, 0.9], [w + S.burn + 0.12, 0.02]],
+      gill: [[0, 0.4], [w * 0.9, 1.35], [w + 0.06, 0.1, 'out'], [end, 0.4]], squash: [[0, 0], [w * 0.8, -0.35], [w + 0.05, 0.4, 'out'], [end, 0]], eye: [[0, 1], [w * 0.7, 0.6], [w, 0.25], [end, 1]], ts: [[0, 0], [w * 0.7, 0.4], [w + 0.05, -0.4, 'out'], [end, 0]], lit: [[0, 1], [w * 0.9, 0.55], [w + 0.05, 1.7, 'out'], [end, 1]], hl: [[0, 0], [w, -0.004], [end, 0]] });
+    sfx.wickInhale();
+  }
+  breath(S) {
+    const { w } = this.when, t = this.t, R = S.reach, O = this.owner;
+    this.halt(this.dt); if (t < w * S.lock) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 8, this.dt, TURN * 1.5);
+    const dx = sin(this.yaw), dz = cos(this.yaw), ax = this.x + dx * 0.05, az = this.z + dz * 0.05;
+    if (t < w) {
+      this.cone ||= this.warn('cone', ax, az, this.wedge(S.half), this.tele('wedge', S.half), _a.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);
+      this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, t / w);
+      if (t > w * 0.5 && hash(this.clock * 31) < 0.3) O.fx.puff(this.model.mouth, LOOK.color('wickmother-gas', '#5a5a48'), 0.012, 0.4, 0.06);   // gas leaks out between her lips
+      return false;
+    }
+    if (this.now(w)) {
+      this.drop(this.cone); this.cone = null; sfx.wickBreath(); juice.feel('impact-big'); this.bounce(-5);
+      // a front of flame runs out over the wedge
+      for (let i = 0; i < 26; i++) { const k = sqrtUp((i + 0.6) / 26), a = this.yaw + (((i * 0.618) % 1) * 2 - 1) * S.half * 0.88, d = 0.09 + (R - 0.1) * k; this.flame(ax + sin(a) * d, az + cos(a) * d, 0.013 + 0.021 * k, S.burn + 0.12 + 0.15 * hash(i), k * 0.13); }
+      for (let i = 0; i < 16; i++) { const a = this.yaw + (hash(i * 2.3) * 2 - 1) * S.half * 0.8, v = 1.3 + 1.6 * hash(i * 5.1); O.fx.glow.emit(this.model.mouth, _hot.copy(this.color), 0.022, 0.07, 0.24, 0.85, _w.set(sin(a) * v, 0.1 + 0.3 * hash(i), cos(a) * v), 0); }
+      const m = this.spot(ax + dx * R * 0.7, az + dz * R * 0.7, _c, 0.03); O.fx.impact(m, this.color, 0.05, 18); this.quake(ax + dx * R * 0.6, az + dz * R * 0.6, 1.5);
+      for (const k of [0.4, 0.75]) this.scorch(ax + dx * R * k, az + dz * R * k, R * 0.25);
+    }
+    if (!this.caught && t < w + S.burn * 0.6 && coneHits(this.spot(ax, az, _c), _dir.set(dx, 0, dz), R * min(1, 0.4 + (t - w) / 0.13), S.half, this.P, this.jelly)) { this.caught = true; this.struck(S.dmg, _c, S.knock); }
+    return t >= this.secs;
+  }
+  wedge(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
+
+  // ---- Toss: her tail comes up over her back, scoops up an egg's flame, cocks, and flings it where you are
+  tossStart(S) {
+    const n = this.throws = this.e.angry ? S.angryThrows : S.throws, K = { look: [[0, 1]], tl: [[0, 0]], tc: [[0, 0]], ts: [[0, 0]], hl: [[0, 0]], cl: [[0, 0]], y: [[0, 0.034]], hp: [[0, 0]], gill: [[0, 0.4]], squash: [[0, 0]], eye: [[0, 1.15]], arch: [[0, 0]], jaw: [[0, 0.02]] };
+    for (let i = 0; i < n; i++) {
+      const h = S.windup + i * S.every, s = h - min(S.windup, S.every) * 0.95, p = mix(s, h, 0.48), c = h - 0.13;   // up; the scoop; cocked back
+      K.tl.push([s, 0], [p, 1.05], [c, 1.25, 'out'], [h, 0.5, 'in'], [h + 0.3, 0]); K.tc.push([s, 0], [p, 2.75], [p + 0.05, 2.75], [c, 0.75, 'out'], [h, 2.7, 'in'], [h + 0.09, 2.95], [h + 0.38, 0]);
+      K.hl.push([s, 0], [p, 0.012], [c, -0.004], [h, 0.036, 'in'], [h + 0.3, 0]); K.cl.push([s, 0], [c, 0.012], [h, -0.01, 'in'], [h + 0.3, 0]); K.squash.push([p, 0], [c, 0.4], [h, -0.3, 'in'], [h + 0.25, 0]); K.arch.push([p, 0.004], [c, -0.006], [h, 0.014, 'in'], [h + 0.3, 0]);
+      K.hp.push([p, 0.1], [c, 0.2], [h, -0.22, 'in'], [h + 0.3, 0]); K.gill.push([p, 0.8], [c, 1.3], [h, 0.1, 'in'], [h + 0.3, 0.4]); K.jaw.push([c, 0], [h, 0.4, 'out'], [h + 0.25, 0.02]);
+    }
+    this.play('toss', S.windup + (n - 1) * S.every + S.flight + S.settle, K); this.marks = []; this.held = null;
+  }
+  toss(S) {
+    const M = this.marks, E = this.model.eggs; this.halt(this.dt);
+    if (M.length < this.throws && this.t >= M.length * S.every) {       // the next one's Warning comes up as her tail does
+      const at = S.windup + M.length * S.every; M.push({ at, born: this.t, w: null, x: 0, z: 0, egg: E[M.length ? 5 : 7], scoop: at - min(S.windup, S.every) * 0.49, lock: at - S.windup * (1 - S.lock) });
+    }
+    for (const m of M) {
+      if (m.done) continue;
+      if (this.t < m.lock || !m.w) {
+        const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
+        m.w ||= this.warn('dome', m.x, m.z, this.owner.flat, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius)); this.place(m.w, m.x, m.z, 0);
+      }
+      this.fill(m.w, (this.t - m.born) / (m.at + S.flight - m.born));
+      if (this.now(m.scoop)) {                                          // the flame goes from the egg onto the tip of her tail
+        m.egg.out = 0; m.egg.back = 2.6; sfx.wickLick(); this.owner.fx.glow.emit(m.egg.at, _hot.copy(this.color), 0.05, 0.01, 0.2, 1);
+        this.held = { m: this.owner.fx.orb(this.color, 0.011), t: 0, away: false, flight: S.flight, from: new THREE.Vector3(), to: new THREE.Vector3(), mark: m, S }; this.shots.push(this.held);
+      }
+      if (this.now(m.at - 0.06)) sfx.wickWhip();
+      if (this.now(m.at) && this.held) { const s = this.held; this.held = null; s.away = true; s.t = 0; s.from.copy(this.model.tailTip); this.spot(m.x, m.z, s.to, 0.01); this.bounce(4); juice.feel('impact'); }
+    }
+    this.turnTo(atan2(this.px - this.x, this.pz - this.z), 4, this.dt);
+    return this.t >= this.secs && !this.shots.length;
+  }
+  fly(dt) {
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const s = this.shots[i];
+      if (!s.away) { s.m.position.copy(this.model.tailTip); s.m.scale.setScalar(0.012); this.owner.fx.orbTick(s.m, dt, 0.7); this.model.fires.push(FLARE(s.m.position, 0.02)); continue; }
+      s.t += dt; const u = min(1, s.t / s.flight), d = s.from.distanceTo(s.to);
+      s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += (0.1 + d * 0.3) * 4 * u * (1 - u); s.m.scale.setScalar(0.014); this.owner.fx.orbTick(s.m, dt);
+      this.model.fires.push(FLARE(s.m.position, 0.024, (s.from.x - s.to.x) / s.flight, (s.from.z - s.to.z) / s.flight));
+      if (u >= 1) { this.lands(s); this.owner.fx.free(s.m); this.shots.splice(i, 1); }
+    }
+  }
+  lands(s) {
+    const m = s.mark, S = s.S, at = this.spot(m.x, m.z), O = this.owner;
+    m.done = true; this.drop(m.w); m.w = null;
+    sfx.wickBurst(); juice.feel('impact-big'); this.quake(m.x, m.z, 1.3); this.scorch(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 5);
+    O.fx.impact(_c.copy(at).setY(at.y + 0.015), this.color, 0.045, 16); O.fx.splat(at, LOOK.color('wickmother-scorch', '#1c1410'), S.radius * 0.7, 'splash');
+    for (let i = 0; i < 12; i++) { const a = i * 2.4, r = S.radius * 0.85 * Math.sqrt(i / 12); this.flame(m.x + sin(a) * r, m.z + cos(a) * r, 0.03 - 0.013 * i / 12, 0.4 + 0.25 * hash(i), 0.004 * i); }
+    if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
+  }
+
+  // ---- Vigil: she runs a ring right round you, closes it, kindles, and everything inside it goes up. Then she is spent
+  vigilStart(S) {
+    const g = S.gather, w = g + (this.e.angry ? S.angryLap : S.lap), h = w + KINDLE, end = h + S.burn;
+    let cx = this.px, cz = this.pz; { const d = hypot(cx, cz); if (d > NEST) { cx *= NEST / d; cz *= NEST / d; } }
+    this.when = { g, w, h }; this.ring = { x: cx, z: cz }; this.disc = null; this.swept = 0; this.laid = 0;
+    const a = atan2(this.x - cx, this.z - cz), tan = wrap(a + PI / 2 - this.yaw); this.way = abs(tan) < PI / 2 ? 1 : -1; this.angle = a;   // whichever way round she already faces
+    this.play('vigil', end, this.kindling({ look: [[0, 0.5], [g, 0]], y: [[0, 0.034], [g * 0.8, 0.023], [g + 0.12, 0.036, 'out'], [w, 0.034]], squash: [[0, 0], [g * 0.8, 0.55], [g + 0.1, -0.25, 'out'], [g + 0.35, 0]], roll: [[g, 0], [g + 0.3, 0.16 * this.way], [w - 0.1, 0.16 * this.way], [w + 0.1, 0]],
+      gill: [[0, 0.4], [g * 0.8, 1.3], [g + 0.2, 0.05]], lit: [[0, 1], [g, 1.5], [w, 1.3], [h - 0.1, 1.8], [h, 2.2], [end, 1.6]], hyaw: [[0, 0], [g + 0.2, 0.3 * this.way], [w, 0.2 * this.way]], eye: [[0, 1.2]], jaw: [[0, 0.02], [g, 0.2], [w, 0.1]] }, h));
+    sfx.wickInhale();
+  }
+  vigil(S) {
+    const { g, w, h } = this.when, t = this.t, dt = this.dt, C = this.ring, R = S.radius, O = this.owner, run = R + 0.05;
+    if (t < h) {
+      this.disc ||= this.warn('dome', C.x, C.z, O.flat, this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
+      this.fill(this.disc, t / h);
+    }
+    const a = atan2(this.x - C.x, this.z - C.z), far = hypot(this.x - C.x, this.z - C.z);
+    this.swept += wrap(a - this.angle) * this.way; this.angle = a;
+    if (t < g) { this.halt(dt); this.turnTo(a + this.way * PI / 2, 6, dt, 4); }
+    else if (t < w) {
+      if (this.now(g)) sfx.wickSlick();
+      const lead = 0.55 * this.way, tx = C.x + sin(a + lead) * run, tz = C.z + cos(a + lead) * run, left = max(0.15, w - t);   // toward the ring a little ahead of her, as fast as closing it in time takes
+      const v = clamp((TAU + 0.45 - this.swept) * max(far, run * 0.7) / left, 0.35, S.speed * (this.e.angry ? S.angrySpeed : 1));
+      this.go(atan2(tx - this.x, tz - this.z), v, 6.5, dt, ROAM + 0.09); this.lay(t);
+    } else this.halt(dt, 14);
+    if (this.now(h)) {
+      this.drop(this.disc); this.disc = null; const c = this.spot(C.x, C.z);
+      sfx.wickVigil(); juice.feel('impact-big'); this.bounce(6); this.quake(C.x, C.z, 2.6); this.quake(this.x, this.z, 1.5);
+      if (blastHits(c, R, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
+      // the edge first, then a crown of flame closing over the middle
+      for (let i = 0; i < 24; i++) { const b = i / 24 * TAU; this.flame(C.x + sin(b) * R * 0.95, C.z + cos(b) * R * 0.95, 0.032 + 0.01 * hash(i), S.burn + 0.35 + 0.25 * hash(i * 3), 0); }
+      for (let i = 0; i < 34; i++) { const k = Math.sqrt((i + 0.5) / 34) * 0.86, b = i * 2.4; this.flame(C.x + sin(b) * R * k, C.z + cos(b) * R * k, 0.062 - 0.03 * k, S.burn + 0.1 + 0.25 * hash(i * 5), (1 - k) * 0.1); }
+      for (let i = 0; i < 26; i++) { const b = i * 2.4, k = R * Math.sqrt(i / 26); O.fx.glow.emit(this.spot(C.x + sin(b) * k, C.z + cos(b) * k, _c, 0.03), _hot.copy(this.color), 0.09, 0.03, 0.55, 0.9, _w.set(sin(b) * 0.15, 0.55 + 0.5 * hash(i), cos(b) * 0.15), -0.1); }
+      O.fx.impact(this.spot(C.x, C.z, _c, 0.03), this.color, 0.09, 26); O.fx.burst(_c, LOOK.list('wickmother-sparks', ['#ff5a1a', '#ffd98a']), 24, 0.005, 0.9, _c.y - 0.03);
+      for (let i = 0; i < 6; i++) this.scorch(C.x + sin(i) * R * 0.5, C.z + cos(i) * R * 0.5, R * 0.45);
+    }
+    return t >= this.secs;
+  }
+
+  // ---- beaten: she isn't broken, she's well
+  beaten() { this.clearPrints(); this.healed = true; this.gas = this.cone = this.disc = null; this.marks = []; this.play('heal', HEAL.secs, HEAL.keys); }
+  // for the rest of the run (elites.js decor): she lives on her high ground (wickmother-life.js)
+  after(dt, P, quiet) {
+    this.dt = dt; this.t += dt; this.clock += dt; this.quiet = quiet; this.P = P; this.jelly ||= { height: 0.1 };
+    this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
+    const you = atan2(this.px - this.x, this.pz - this.z), E = this.model.eggs;
+    if (this.move === 'heal') {
+      const t = this.t; this.halt(dt);
+      this.line = t < HEAL.rise[0] ? -1 : mix(-0.02, 1.15, clamp((t - HEAL.rise[0]) / (HEAL.rise[1] - HEAL.rise[0]), 0, 1));
+      for (let i = 0; i < EGGS; i++) { const j = EGGS - 1 - i, on = HEAL.light + j * 0.14, off = HEAL.out + i * 0.07; E[i].out = max(E[i].out, smooth(0, 1, t / 3)); E[i].back = 0; E[i].lit = t < HEAL.light - 0.1 ? smooth(off + 0.1, off, t) : smooth(on, on + 0.25, t) * (1 + 1.2 * bump(t, on + 0.22, 0.12)); if (this.now(on)) sfx.wickHatch(); }
+      if (this.now(0.05)) sfx.wickGutter();
+      if (this.now(HEAL.rise[0] + 0.1)) sfx.wickHeal();
+      if (this.now(HEAL.rise[1])) { this.sick = 0; this.line = -1; this.quake(this.x, this.z, 1.6); }
+      if (this.now(HEAL.call)) this.say('well');
+      if (t > HEAL.up) this.turnTo(you, 2, dt);
+      if (t >= HEAL.secs) { for (const e of E) e.lit = 1; this.life.start(); }
+    } else this.life.update(dt, you);
+    this.walk(dt, this.move !== 'heal' || this.t > HEAL.up); this.draw(dt, you);
+  }
+
+  // ---- what she's doing now, onto the model
+  draw(dt, toward) {
+    const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1, F = this.feet;
+    for (let i = 0; i < CH.length; i++) { const q = CH[i], v = K[q] ? read(K[q], t) : STAND[q]; B[q] = this.from[q] + (v - this.from[q]) * k; O[q] = B[q]; }
+    if (K.rage) this.rage = min(this.rage, read(K.rage, t));
+    // her shoulders and hips dip and rise with her steps, and she leans into a turn
+    O.cl += 0.16 * (F[0].up + F[1].up) - 0.0015 * min(1, this.speed * 4); O.hl += 0.16 * (F[2].up + F[3].up); O.roll += (1.6 * (F[1].up - F[0].up) - clamp(this.turning, -4, 4) * 0.025) * calm;
+    if (this.move === 'stand') { O.gill += 0.1 * sin(c * 0.9); O.hp += 0.03 * sin(c * 0.7) * calm; O.ts += 0.12 * sin(c * 0.6); }
+    this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.06, -0.35, 0.35) * calm; O.cl += clamp(this.jig * 0.004, -0.012, 0.012) * calm;
+    const alive = e?.dead ? 0 : 1, pop = alive * (e?.hitPop || 0); O.roll += alive * (e?.flinch || 0) * 0.4; O.hp += alive * (e?.tilt || 0) * 0.3; O.squash += pop * 0.35; O.eye *= 1 - pop * 0.6; O.gill += pop * 0.5; O.hyaw += pop * 0.25 * (hash(floor(c * 3)) > 0.5 ? 1 : -1) * calm;
+    if (pop > 0.9 && (this.hurtAt ?? -9) < c - 0.25 && this.near) { this.hurtAt = c; sfx.wickHurt(); }
+    this.voice += dt; if (this.voice < 1) { O.jaw = max(O.jaw, smooth(0.02, 0.12, this.voice) * smooth(1, 0.5, this.voice) * 0.6); O.throat += 0.6 * abs(sin(this.voice * 9)) * (1 - this.voice); }
+    const blink = (c * 0.31) % 1; if (blink > 0.965 && O.eye > 0.5) O.eye *= 0.15;
+    // her head keeps you in sight, as far round as a short neck goes
+    const want = clamp(wrap(toward - this.yaw), -0.95, 0.95) * O.look; this.gaze += (want - this.gaze) * (1 - exp(-6 * dt)); O.hyaw = clamp(O.hyaw + this.gaze, -1.4, 1.4);
+    O.x = this.x; O.z = this.z; O.yaw = this.yaw;
+    for (const q in REST) M.pose[q] = O[q];
+    // an egg she threw or that hatched grows again
+    for (const g of M.eggs) if (g.back > 0) { g.back -= dt; g.out = max(g.out, smooth(2.2, 0, g.back)); }
+    M.sick = this.sick; M.line = this.line; M.hope = this.healed && this.move !== 'heal' ? 1 : this.healed ? smooth(HEAL.light - 0.2, HEAL.light, t) : 0; M.rage = this.healed ? min(this.rage, 1) * (this.move === 'heal' ? 1 : 0) : this.rage;
+    M.uniforms.uFlash.value = pop * LOOK.num('wickmother-flash', 0.14);
+    const G = this.owner?.fx.glow;
+    for (const f of this.fires) {
+      if (f.t >= f.secs) continue; f.t += dt; if (f.t < 0) continue;
+      const u = f.t / f.secs, on = smooth(0, 0.07, f.t) * smooth(1, 0.55, u), s = f.size * (0.35 + 0.65 * smooth(0, 0.1, f.t)) * (1 - 0.45 * u * u);
+      M.fires.push(FLARE(f, s, 0, 0, on * 1.1, f.seed, s));
+      if (G && this.nextFire % 1 === 0 && f.seed < 0.3) G.hold(_a.set(f.x, f.y + s * 1.5, f.z), M.glow, s * 5, 0.22 * on);
+    }
+    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) { M.fires.length = 0; return; }
+    if (G && M.eggs[4].at.y) G.hold(_a.copy(M.eggs[4].at).setY(M.eggs[4].at.y + 0.02), M.glow, 0.17, 0.16 * M.uniforms.uLit.value);
+    M.update(this.owed); this.owed = 0;
+  }
+}
+const KINDLE = 0.52, DEEP = -9, _hot = new THREE.Color();                // KINDLE: from her head going round to the flame reaching the tip of her tail (s); DEEP: the ribbon hangs from here, its points at their true height (a Warning near the ground is laid over it by the shader, flat across)
+const sqrtUp = (u) => 0.12 + 0.88 * Math.sqrt(u);
+// flames handed to the model this frame, from a pool: nothing is allocated
+const POOL = Array.from({ length: 128 }, () => ({ x: 0, y: 0, z: 0, size: 0, on: 1, seed: 0.5, lx: 0, lz: 0, low: 0 })); let next = 0;
+const FLARE = (p, size, lx = 0, lz = 0, on = 1.1, seed = 0.4, up = 0) => { const f = POOL[next++ % POOL.length]; f.x = p.x; f.y = p.y + up * 0.7; f.z = p.z; f.size = size; f.on = on; f.seed = seed; f.lx = lx * 0.5; f.lz = lz * 0.5; f.low = up ? p.y : p.y - 1; return f; };

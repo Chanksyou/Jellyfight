@@ -140,6 +140,32 @@
         "loom-spin": { "cue": ["loomSpin"], "vol": 0.12, "mode": "replace", "takes": ["elite-loomwalker/spin-1.wav"] }
       }
     },
+    "elite-wickmother": {
+      "for": ["elite wickmother"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wick-call": { "cue": ["wickCall", "wake"], "vol": 0.22, "mode": "layer", "takes": ["elite-wickmother/wake-1.wav"] },
+        "wick-angry": { "cue": ["wickCall", "angry"], "vol": 0.3, "mode": "layer", "takes": ["elite-wickmother/angry-1.wav"] },
+        "wick-well": { "cue": ["wickCall", "well"], "vol": 0.14, "mode": "layer", "takes": ["elite-wickmother/well-1.wav"] },
+        "wick-hurt": { "cue": ["wickHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-wickmother/hurt-1.wav", "elite-wickmother/hurt-2.wav"] },
+        "wick-step": { "cue": ["wickStep", 1], "vol": 0.18, "mode": "replace", "takes": ["elite-wickmother/step-1.wav", "elite-wickmother/step-2.wav", "elite-wickmother/step-3.wav"] },
+        "wick-slick": { "cue": ["wickSlick"], "vol": 0.24, "mode": "layer", "takes": ["elite-wickmother/slick-1.wav"] },
+        "wick-lick": { "cue": ["wickLick"], "vol": 0.15, "mode": "replace", "takes": ["elite-wickmother/lick-1.wav", "elite-wickmother/lick-2.wav"] },
+        "wick-run": { "cue": ["wickRun", 0.75], "vol": 0.4, "mode": "layer", "takes": ["elite-wickmother/run-1.wav", "elite-wickmother/run-2.wav"] },
+        "wick-inhale": { "cue": ["wickInhale"], "vol": 0.26, "mode": "layer", "takes": ["elite-wickmother/inhale-1.wav"] },
+        "wick-breath": { "cue": ["wickBreath"], "vol": 0.5, "mode": "layer", "takes": ["elite-wickmother/breath-1.wav", "elite-wickmother/breath-2.wav"] },
+        "wick-whip": { "cue": ["wickWhip"], "vol": 0.44, "mode": "layer", "takes": ["elite-wickmother/whip-1.wav"] },
+        "wick-burst": { "cue": ["wickBurst"], "vol": 0.46, "mode": "layer", "takes": ["elite-wickmother/burst-1.wav", "elite-wickmother/burst-2.wav"] },
+        "wick-vigil": { "cue": ["wickVigil"], "vol": 0.58, "mode": "layer", "takes": ["elite-wickmother/vigil-1.wav"] },
+        "wick-gutter": { "cue": ["wickGutter"], "vol": 0.16, "mode": "layer", "takes": ["elite-wickmother/gutter-1.wav"] },
+        "wick-flare": { "cue": ["wickFlare"], "vol": 0.34, "mode": "layer", "takes": ["elite-wickmother/flare-1.wav"] },
+        "wick-hatch": { "cue": ["wickHatch"], "vol": 0.08, "mode": "replace", "takes": ["elite-wickmother/hatch-1.wav"] },
+        "wick-heal": { "cue": ["wickHeal"], "vol": 0.15, "mode": "layer", "takes": ["elite-wickmother/heal-1.wav"] }
+      }
+    },
     "jelly-normal": {
       "for": ["jelly normal"],
       "roles": {
