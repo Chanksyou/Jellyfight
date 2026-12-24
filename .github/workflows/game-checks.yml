@@ -16,7 +16,7 @@ permissions:
 # merges stop filling the queue; a red run on main names the merges since the last green (main-red.yml).
 # The "Number the build" bot's commit only writes version numbers, so it runs the guards alone, in its own group.
 concurrency:
-  group: game-checks-${{ github.event.pull_request.number || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Number the build:') && github.event.head_commit.author.name == 'github-actions[bot]' && 'main') || github.run_id }}
+  group: game-checks-${{ github.event.pull_request.number || (github.event_name == 'push' && !(startsWith(github.event.head_commit.message, 'Number the build:') && github.event.head_commit.author.name == 'github-actions[bot]') && 'main') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
