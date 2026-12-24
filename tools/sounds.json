@@ -81,7 +81,8 @@
         "crane-land": { "cue": ["craneLand"], "vol": 0.56, "mode": "layer", "takes": ["elite-veilcrane/land-1.wav"] },
         "crane-bow": { "cue": ["craneBow"], "vol": 0.1, "mode": "replace", "takes": ["elite-veilcrane/bow-1.wav"] },
         "crane-ruffle": { "cue": ["craneRuffle"], "vol": 0.11, "mode": "replace", "takes": ["elite-veilcrane/ruffle-1.wav", "elite-veilcrane/ruffle-2.wav"] },
-        "crane-hurt": { "cue": ["craneHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-veilcrane/hurt-1.wav", "elite-veilcrane/hurt-2.wav"] }
+        "crane-hurt": { "cue": ["craneHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-veilcrane/hurt-1.wav", "elite-veilcrane/hurt-2.wav"] },
+        "crane-peck": { "cue": ["cranePeck"], "vol": 0.12, "mode": "replace", "takes": ["elite-veilcrane/peck-1.wav", "elite-veilcrane/peck-2.wav", "elite-veilcrane/peck-3.wav"] }
       }
     },
     "jelly-normal": {

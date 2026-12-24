@@ -255,6 +255,18 @@ story('elites/controller-four-fixed-floor-shapes', {
       { centered, dimensions, fixed, filling, kinds, warnings: e.tele.length });
   },
 });
+story('elites/warnings-are-flat', {
+  about: 'A Warning draws only its floor shape (Chan, Dec 24: the hex shells over them were busy): the Controller\'s four volumes are still placed and filling, but their material is hidden, while the jelly\'s shield, the same shader but not a Warning, still draws.',
+  setup() { startController(0); },
+  play() {
+    const { run } = G(), e = run.elites.list.find(e => e.kind === 'controller'); holdJelly();
+    step(400, () => e.tele.length === 8);
+    const floors = e.tele.filter(m => m.material instanceof TeleMaterial), vols = e.tele.filter(m => m.material instanceof VolumeMaterial);
+    const drawn = floors.every(m => m.visible && m.material.visible), hidden = vols.length === 4 && vols.every(m => !m.material.visible);
+    const shield = run.shield.shell.material.visible;
+    return ok(drawn && hidden && shield, { drawn, hidden, volumes: vols.length, shield });
+  },
+});
 story('elites/controller-shapes-hit-and-can-be-dodged', {
   about: 'Each of the four shapes deals 3 damage on the floor, but misses above its 6 cm top or outside its footprint; it never hits again after detonation.',
   setup() { startController(0); },
