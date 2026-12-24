@@ -8,7 +8,7 @@ export const CLEAR = 1.6, WAY = 0.2, HERS = 1.2;   // m: nothing this near the s
 // kind: which region is its own · groups: how many there, of how many each, how far apart (m) · strays: how many grow elsewhere · reach: how far it can touch (m)
 const KINDS = {
   gulpers: { own: 'honey', reach: 0.09, size: [1, 1.5] },
-  clasps: { own: 'rust', groups: 6, each: [3, 5], apart: 0.24, spread: 0.5, strays: 5, reach: 0.07, size: [0.88, 1.15], y: [0.056, 0.27], steep: 0.34 },
+  clasps: { own: 'rust', groups: 6, each: [3, 5], apart: 0.24, spread: 0.5, strays: 5, reach: 0.07, size: [1, 1.28], y: [0.056, 0.27], steep: 0.34 },
   dewhands: { own: 'honey', groups: 6, each: [2, 4], apart: 0.32, spread: 0.6, strays: 4, reach: 0.14, size: [0.85, 1.25], y: [0.012, 0.3], steep: 0.45 },
 };
 const SWELLS = 34;

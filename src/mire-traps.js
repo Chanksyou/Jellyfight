@@ -114,7 +114,7 @@ function pitcher(S, big, x0, z0, face, fine) {
   S.sheet(fine ? 20 : 9, fine ? 33 : 11, (u, v) => put(...wall(u, v * TAU)), (u) => [0.25, 1, 0.035 + 0.1 * Math.sin(Math.PI * smooth(0.05, 0.75, u)) ** 2], (u, v) => [Math.abs(v * 22 % 2 - 1), u * 1.4]);
   // inside: light that thickens toward what it is digesting
   if (fine) {
-    S.sheet(7, 22, (u, v) => { const t = 1 - 0.52 * u; return put(...wall(t, v * TAU, 0, 0.003)); }, (u) => [0.3, 0, 0.12 + 0.75 * u * u], (u, v) => [Math.abs(v * 22 % 2 - 1), u]);
+    S.sheet(7, 22, (u, v) => { const t = 1 - 0.52 * u; return put(...wall(t, v * TAU, 0, 0.003)); }, (u) => [0.3, 0, 0.3 + 0.8 * u], (u, v) => [Math.abs(v * 22 % 2 - 1), u]);
     S.sheet(2, 22, (u, v) => { const p = wall(0.5, v * TAU, 0, 0.003); return put(mix(p[0], lean(0.5), u), p[1], p[2] * (1 - u)); }, () => [0.1, 0, 1.05], (u, v) => [0.6, u]);
   }
   // the lip: rolled out and under, finely ribbed, lit
