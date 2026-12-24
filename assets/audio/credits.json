@@ -367,6 +367,101 @@
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  },
+ "boss-tanglecrown.mp3": {
+  "from": [
+   {
+    "role": "tangle-hiss",
+    "soundza": "Steam Hiss Release (cmx5kvcfvv8a07qyxgnzscocb, https://soundza.com/sound/steam-hiss-release); Snake Hissing (cmv0h55e51fkjdxchp2x8oxpt, https://soundza.com/sound/snake-hissing); Door Creak Open (cmwx9eplk00e808jp1mp37gue, https://soundza.com/sound/door-creak-open)",
+    "date": "2026-12-24",
+    "edits": "two takes: the steam slowed to 0.8 with a door's creak ticking under it; the snake slowed to 0.75 over the steam; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-rise",
+    "soundza": "Floor Creak 3 (cmwx9eplk00ee08jpgiz2fhnk, https://soundza.com/sound/floor-creak-3); Door Creak Open (cmwx9eplk00e808jp1mp37gue, https://soundza.com/sound/door-creak-open); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Steam Hiss Release (cmx5kvcfvv8a07qyxgnzscocb, https://soundza.com/sound/steam-hiss-release)",
+    "date": "2026-12-24",
+    "edits": "the floor's groan and the door's creak slowed to 0.6 to 0.8, mud pouring off, the steam backwards for a breath in; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-strike",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Break Crack Door (cmsf4rge3001004jlkunwstcy, https://soundza.com/sound/break-crack-door); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Soil Shoveling and Impact (cmvl8b87y5n0yljz7w4qmn144, https://soundza.com/sound/soil-shoveling-and-impact); Knife Thrust Into Wall (cmvibtkacux5gthctubvdlcd9, https://soundza.com/sound/knife-thrust-into-wall); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "two takes: the whip's swing, then the cracking door, the rock's thump and the spade (or the knife) with their peaks lined up, mud after; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-stuck",
+    "soundza": "Door Creak Open (cmwx9eplk00e808jp1mp37gue, https://soundza.com/sound/door-creak-open); Thick Earth Digging (cmvl810ctj9yh56lx05aqavyg, https://soundza.com/sound/thick-earth-digging); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Wood Breaking 2 (cmv5o3mqs02nr06l4suh6ec5q, https://soundza.com/sound/wood-breaking-2)",
+    "date": "2026-12-24",
+    "edits": "the door's creak wrenched slower and faster, roots tearing, a leather strain and a snap to end; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-slither",
+    "soundza": "Dragging Footsteps on Gravel (cmvfegqjrlsunvobfbgpnm5ka, https://soundza.com/sound/dragging-footsteps-on-gravel); Heavy Wooden Crate Dragging (cmx89ubtquk4gpvz5sxwj6mni, https://soundza.com/sound/heavy-wooden-crate-dragging)",
+    "date": "2026-12-24",
+    "edits": "feet dragged over gravel with a wooden crate's drag under it; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-squeeze",
+    "soundza": "Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Break Crack Door (cmsf4rge3001004jlkunwstcy, https://soundza.com/sound/break-crack-door); Wood Breaking 2 (cmv5o3mqs02nr06l4suh6ec5q, https://soundza.com/sound/wood-breaking-2); Small Branches Snapping (cmukdt5b0hpp1cgsjcjig02go, https://soundza.com/sound/small-branches-snapping)",
+    "date": "2026-12-24",
+    "edits": "the leather strained faster to 1.6 times, into the crack, a snap and twigs, peaks together; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-rattle",
+    "soundza": "Timber Rattlesnake Rattle (cmv0gbxa3p8j15rmjqkda71ti, https://soundza.com/sound/timber-rattlesnake-rattle); Grainy Rattle, by Kola RAIN (cmtdgzrplfzwf3teed66gzti0, https://soundza.com/sound/grainy-rattle)",
+    "date": "2026-12-24",
+    "edits": "the rattlesnake slowed to 0.82 with a shaker's grains under it; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-whip",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Crisp Whip Crack (cmx5orq11846he1ckc9vbtgm1, https://soundza.com/sound/crisp-whip-crack); Wood Breaking 2 (cmv5o3mqs02nr06l4suh6ec5q, https://soundza.com/sound/wood-breaking-2); Small Branches Snapping (cmukdt5b0hpp1cgsjcjig02go, https://soundza.com/sound/small-branches-snapping); Break Crack Door (cmsf4rge3001004jlkunwstcy, https://soundza.com/sound/break-crack-door); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "two takes: the swing into the whip's crack, with a wood snap and twigs (or the door's crack and mud); mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-pod",
+    "soundza": "Small Branches Snapping (cmukdt5b0hpp1cgsjcjig02go, https://soundza.com/sound/small-branches-snapping); Wood Breaking 2 (cmv5o3mqs02nr06l4suh6ec5q, https://soundza.com/sound/wood-breaking-2); Grainy Rattle, by Kola RAIN (cmtdgzrplfzwf3teed66gzti0, https://soundza.com/sound/grainy-rattle)",
+    "date": "2026-12-24",
+    "edits": "two takes: one twig or wood snap with a puff of shaker grains; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-flood",
+    "soundza": "Muck Bubbles (cmv5oaxx4000806l5angpcjee, https://soundza.com/sound/muck-bubbles); Floor Creak 3 (cmwx9eplk00ee08jpgiz2fhnk, https://soundza.com/sound/floor-creak-3)",
+    "date": "2026-12-24",
+    "edits": "the muck slowed to 0.85 with the floor's creak riding it; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-shed",
+    "soundza": "Cover Paper Tear 1 (cmv5mzdr700ul06l4ctov5cv0, https://soundza.com/sound/cover-paper-tear-1); Door Creak Open (cmwx9eplk00e808jp1mp37gue, https://soundza.com/sound/door-creak-open); Footsteps on Mud and Sand (cmvfhv7b9hc48yd61lpv4qmr3, https://soundza.com/sound/footsteps-on-mud-and-sand)",
+    "date": "2026-12-24",
+    "edits": "the paper's tear slowed to 0.85 and drawn out 1.15 times, a creak, then the mud's suck; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-swarm",
+    "soundza": "Break Crack Door (cmsf4rge3001004jlkunwstcy, https://soundza.com/sound/break-crack-door); Wood Breaking 2 (cmv5o3mqs02nr06l4suh6ec5q, https://soundza.com/sound/wood-breaking-2); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Fast Crawling Centipede (cmvr6a6ns4nrjtgsj67t8qnuf, https://soundza.com/sound/fast-crawling-centipede)",
+    "date": "2026-12-24",
+    "edits": "the door's crack and a snap, mud falling, then the centipede twice over itself; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-hurt",
+    "soundza": "Cat Hissing (cmvr7kl6vprwv0ei1vrrqdqlq, https://soundza.com/sound/cat-hissing); Steam Hiss Release (cmx5kvcfvv8a07qyxgnzscocb, https://soundza.com/sound/steam-hiss-release); Snake Hissing (cmv0h55e51fkjdxchp2x8oxpt, https://soundza.com/sound/snake-hissing)",
+    "date": "2026-12-24",
+    "edits": "two takes: the cat's hiss slowed to 0.78 over a burst of steam; the steam's opening blast with a snake's hiss; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "tangle-death",
+    "soundza": "Floor Creak 3 (cmwx9eplk00ee08jpgiz2fhnk, https://soundza.com/sound/floor-creak-3); Wine Glass Clank (cmx5izzs7pj3aa8naw3xlmrzn, https://soundza.com/sound/wine-glass-clank-2)",
+    "date": "2026-12-24",
+    "edits": "the floor's groans slowed to 0.5 to 0.6, giving way to the wine glasses' ringing played backwards, slowed to half; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "roots-grab",
+    "soundza": "Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Break Crack Door (cmsf4rge3001004jlkunwstcy, https://soundza.com/sound/break-crack-door); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Small Branches Snapping (cmukdt5b0hpp1cgsjcjig02go, https://soundza.com/sound/small-branches-snapping); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Thick Earth Digging (cmvl810ctj9yh56lx05aqavyg, https://soundza.com/sound/thick-earth-digging)",
+    "date": "2026-12-24",
+    "edits": "the rock's thump and the crack together, mud bursting, twigs, the leather pulled tight, then roots tearing, dulled above 2.4 kHz; mono 48 kHz, levelled to one loudness, the low end cut until at least 85% of its energy is above 400 Hz, nothing above 11 kHz, 64 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
  "act1-deep-house.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 1: a melodic deep house bed without drums, 112 BPM, 20 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act1/wav/a1-deephouse-bed.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"

@@ -2742,6 +2742,105 @@ export const sfx = {
     swell('noise', [600, 1500, 3400], 2.6, 0.027, { delay: 0.3, peak: 0.55, q: 1.2 });
     [12, 16, 20].forEach((m, i) => tone('sine', f * m, f * m, 0.8, 0.011, 1.7 + i * 0.16));
   },
+  // the Tanglecrown (the test jungle's Boss): old strangler-fig wood, wet sap, a hiss like steam through bark. Its takes are real
+  // steam, snakes, creaking doors and floors, cracking wood, whips, a rattlesnake, mud, paper and a centipede (pack boss-tanglecrown);
+  // every one replaces the short synthesized sound below it. k: how loud (its tell before an attack)
+  tangleHiss(k = 1) {
+    if (!ready() || !gap('tangleHiss', 250)) return;
+    if (sample('tangle-hiss', { urgent: true, vol: k })) return;
+    const j = jitter(0.05);
+    quieter(k, () => { swell('noise', [2600 * j, 4200 * j, 3000 * j], 1.1, 0.12, { peak: 0.3, q: 1.4 }); swell('noise', [900 * j, 1400 * j], 0.9, 0.03, { peak: 0.3, q: 4 }); patter(4, 0.1, 0.7, 0.02); });
+  },
+  tangleRise() {   // it rears up out of the ground: wood groaning as it bends, soil pouring off, a deep breath in
+    if (!ready() || !gap('tangleRise', 400)) return;
+    if (sample('tangle-rise', { urgent: true })) return;
+    const j = jitter(0.05), t = now(), creak = tremolo(t, t + 1.4, 18, 0.7); creak.out.connect(sfxBus);
+    swell('sawtooth', [180 * j, 240 * j, 200 * j], 1.3, 0.03, { peak: 0.5, out: creak.out }); swell('noise', [700 * j, 2800 * j], 1.3, 0.07, { peak: 0.85, q: 1.2 });
+    patter(8, 0.2, 1, 0.03);
+  },
+  // the lunge: a whoosh into a hard wooden smack into the earth `hit` s from now
+  tangleStrike(hit = 0.12) {
+    if (!ready() || !gap('tangleStrike', 100)) return;
+    if (sample('tangle-strike', { urgent: true, peakAt: now() + hit })) return;
+    const j = jitter(0.06), w = Math.max(0.03, hit);
+    swell('noise', [900 * j, 3600 * j], w, 0.1, { peak: 0.9, q: 1 });
+    noise(1700 * j, 1.4, 0.05, 0.22, 'bandpass', hit); tone('triangle', 520 * j, 240 * j, 0.09, 0.18, hit); tone('sine', 150 * j, 60, 0.18, 0.14, hit); patter(5, hit + 0.04, 0.25, 0.03);
+  },
+  tangleStuck() {   // fangs stuck in the soil, wrenched free: wood grinding and roots tearing
+    if (!ready() || !gap('tangleStuck', 200)) return;
+    if (sample('tangle-stuck')) return;
+    const j = jitter(0.08), t = now(), grind = tremolo(t, t + 0.7, 30, 0.8); grind.out.connect(sfxBus);
+    swell('sawtooth', [260 * j, 330 * j, 220 * j], 0.65, 0.035, { peak: 0.5, out: grind.out }); swell('noise', [1200 * j, 2000 * j], 0.6, 0.06, { peak: 0.6, q: 3 });
+    noise(2400 * j, 1.5, 0.04, 0.1, 'bandpass', 0.6);
+  },
+  tangleSlither(secs = 1) {   // bark scales dragged over the ground, silent again by secs
+    if (!ready() || !gap('tangleSlither', 200)) return; const d = Math.max(0.2, secs);
+    if (sample('tangle-slither', { steady: true, secs: d })) return;
+    const j = jitter(0.06), t = now(), rasp = tremolo(t, t + d, 11, 0.5); rasp.out.connect(sfxBus);
+    swell('noise', [1600 * j, 2400 * j, 1500 * j], d, 0.07, { peak: 0.4, q: 1.5, out: rasp.out });
+  },
+  tangleSqueeze() {   // the coil snapping shut: wood straining, then a crunchy crack
+    if (!ready() || !gap('tangleSqueeze', 150)) return;
+    if (sample('tangle-squeeze', { urgent: true })) return;
+    const j = jitter(0.06), t = now(), strain = tremolo(t, t + 0.45, 24, 0.7); strain.lfo.frequency.linearRampToValueAtTime(60, t + 0.42); strain.out.connect(sfxBus);
+    swell('sawtooth', [240 * j, 420 * j], 0.42, 0.035, { peak: 0.95, out: strain.out });
+    noise(2200 * j, 1.2, 0.06, 0.24, 'bandpass', 0.42); tone('triangle', 640 * j, 260 * j, 0.08, 0.14, 0.42); patter(6, 0.45, 0.2, 0.035);
+  },
+  tangleRattle(secs = 0.8) {   // the tail's rattle of dried fig pods, silent again by secs
+    if (!ready() || !gap('tangleRattle', 200)) return; const d = Math.max(0.15, secs);
+    if (sample('tangle-rattle', { urgent: true, steady: true, secs: d })) return;
+    const j = jitter(0.05), t = now(), buzz = tremolo(t, t + d, 38, 0.9); buzz.out.connect(sfxBus);
+    swell('noise', [4200 * j, 5200 * j], d, 0.09, { peak: 0.15, q: 1.6, out: buzz.out });
+  },
+  tangleWhip() {   // the tail lash: a whip crack and bark splintering
+    if (!ready() || !gap('tangleWhip', 120)) return;
+    if (sample('tangle-whip', { urgent: true })) return;
+    const j = jitter(0.07);
+    swell('noise', [1200 * j, 3800 * j], 0.08, 0.08, { peak: 0.9, q: 1 }); noise(5200 * j, 0.9, 0.03, 0.24, 'highpass', 0.08); noise(2000 * j, 1.5, 0.06, 0.12, 'bandpass', 0.09); patter(5, 0.1, 0.2, 0.03);
+  },
+  tanglePod() {   // one dried pod bursting (they burst in quick runs)
+    if (!ready() || !gap('tanglePod', 40)) return;
+    if (sample('tangle-pod', { soft: true, max: 2 })) return;
+    const j = jitter(0.15); noise(3000 * j, 2, 0.03, 0.09, 'bandpass'); patter(3, 0.01, 0.08, 0.025);
+  },
+  tangleFlood(secs = 1.5) {   // sap pumping through the roots: a wet gurgle, silent again by secs
+    if (!ready() || !gap('tangleFlood', 300)) return; const d = Math.max(0.3, secs);
+    if (sample('tangle-flood', { steady: true, secs: d })) return;
+    const n = Math.max(3, Math.round(d * 7));
+    for (let i = 0; i < n; i++) { const f = 500 * jitter(0.3); tone('sine', f, f * 1.9, 0.06, 0.05, (i / n) * d * 0.9 + Math.random() * 0.05); }
+    swell('noise', [700, 1100, 600], d, 0.04, { peak: 0.4, q: 2 });
+  },
+  tangleShed() {   // its skin tearing off: a long dry rip and a wet pull
+    if (!ready() || !gap('tangleShed', 400)) return;
+    if (sample('tangle-shed')) return;
+    const j = jitter(0.06), t = now(), rip = tremolo(t, t + 0.95, 55, 0.8); rip.out.connect(sfxBus);
+    swell('noise', [2200 * j, 3600 * j, 1800 * j], 0.9, 0.12, { peak: 0.3, q: 0.9, out: rip.out }); tone('sine', 380 * j, 900 * j, 0.08, 0.08, 0.95);
+  },
+  tangleSwarm() {   // a root wall splitting open, roaches pouring out
+    if (!ready() || !gap('tangleSwarm', 300)) return;
+    if (sample('tangle-swarm', { urgent: true })) return;
+    const j = jitter(0.06);
+    noise(1800 * j, 1.2, 0.07, 0.22, 'bandpass'); tone('triangle', 480 * j, 220 * j, 0.1, 0.14); patter(14, 0.1, 1.1, 0.03);
+  },
+  tangleHurt() {   // hit hard: a short angry hiss-snort
+    if (!ready() || !gap('tangleHurt', 350)) return;
+    if (sample('tangle-hurt', { soft: true, max: 1 })) return;
+    const j = jitter(0.08); noise(3200 * j, 0.8, 0.22, 0.14, 'bandpass', 0, 1800 * j); noise(900 * j, 2, 0.08, 0.06, 'bandpass');
+  },
+  tangleDeath() {   // beaten: a long creaking groan of wood, turning into a soft rising glassy shimmer
+    if (!ready() || !gap('tangleDeath', 1000)) return;
+    if (sample('tangle-death', { urgent: true })) return;
+    const j = jitter(0.03), t = now(), creak = tremolo(t, t + 1.6, 9, 0.8); creak.lfo.frequency.linearRampToValueAtTime(4, t + 1.5); creak.out.connect(sfxBus);
+    swell('sawtooth', [220 * j, 170 * j, 120 * j], 1.5, 0.04, { peak: 0.3, out: creak.out });
+    [1175, 1568, 2349].forEach((f, i) => swell('sine', [f * j * 0.97, f * j], 1.3, 0.018, { delay: 1.1 + i * 0.12, peak: 0.85 }));
+  },
+  rootsGrab() {   // roots burst out of the ground round the jelly, snap tight and drag it under
+    if (!ready() || !gap('rootsGrab', 400)) return;
+    if (sample('roots-grab', { urgent: true })) return;
+    const j = jitter(0.06);
+    noise(1400 * j, 1, 0.08, 0.2, 'bandpass'); tone('sine', 130 * j, 55, 0.2, 0.14); patter(8, 0.03, 0.4, 0.035);
+    noise(2600 * j, 1.5, 0.04, 0.12, 'bandpass', 0.2); swell('noise', [1200 * j, 500 * j], 0.6, 0.06, { delay: 0.35, peak: 0.3, q: 1, filter: 'lowpass' });
+  },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns
   // (a rising hiss and a pop, a dull thud on the jelly) and its Fairy ring caps sprouting
