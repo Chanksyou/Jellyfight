@@ -257,6 +257,19 @@ export class Player {
     this.avatar?.pulse?.();
   }
 
+  // it has swum or fallen `deep` into something soft whose skin faces (nx, ny, nz) there (the Elderbell): back out of it, and
+  // sprung off it. From above, the full bounce. Returns how hard it hit (m/s)
+  spring(nx, ny, nz, deep, speed) {
+    const P = this.position, v = this.velocity, hit = -(v.x * nx + v.y * ny + v.z * nz);
+    P.x += nx * deep; P.y += ny * deep; P.z += nz * deep;
+    if (hit <= 0) return 0;
+    const back = hit + speed;
+    v.x += nx * back; v.y += ny * back; v.z += nz * back;
+    if (ny > 0.5) this.bounce(P.y, hit); else { this.held = false; this.avatar?.land(hit); }
+    this.syncMesh();
+    return hit;
+  }
+
   // Open hills (this.hills: the ground's height under a point, jungle-land.js). Ground steeper than cfg.maxSlope can't be
   // swum up: the uphill part of a move is taken away, so the jelly slides along the foot of it. If it comes down on
   // such a face it slips to the bottom and can't jump off it. Takes and gives this frame's move

@@ -745,6 +745,14 @@ export const sfx = {
     tone('triangle', 240 * up * j, 720 * up * j, 0.15, 0.045, 0.01);
     tone('sine', 720 * up * j, 480 * up * j, 0.12, 0.02, 0.08);
   },
+  // the jelly springs off the Elderbell (much: 0..1, how hard): a soft wet give, then its bell hums, low and glassy
+  elderTouch(much = 1) {
+    if (!ready() || !gap('elderTouch', 150)) return;
+    const j = jitter(0.04), k = 0.5 + 0.5 * much;
+    noise(420 * j, 1, 0.09, 0.05 * k, 'lowpass', 0, 160);
+    tone('sine', 130 * j, 92 * j, 0.22, 0.07 * k);
+    for (const [i, f] of [294, 441, 662].entries()) tone('sine', f * j, f * j * 0.985, 0.9 - 0.2 * i, 0.026 * k / (1 + i), 0.03 + 0.05 * i);
+  },
   gadgetSpring(){if(!ready()||!gap('gadgetSpring',150))return;if (sample('ability')) return;const j=jitter();tone('triangle',260*j,900*j,.14,.045);tone('sine',900*j,500*j,.12,.025,.06);},
   gadgetFizz(){if(!ready()||!gap('gadgetFizz',150))return;const j=jitter();noise(4500*j,1,.3,.04,'highpass');tone('sine',180*j,80*j,.13,.045);},
   gadgetRemote(){if(!ready()||!gap('gadgetRemote',90))return;const j=jitter();tone('square',1100*j,700*j,.035,.025);noise(3000*j,2,.07,.03,'bandpass');},

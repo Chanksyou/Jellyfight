@@ -1526,7 +1526,7 @@ export class Elites {
 
     // things that only hang there: a hanging elite goes back up its wall; clock hands keep time
     for (const d of this.decor) {
-      if (d.brain) { d.brain.after(dt, P, juice.calm || this.fx.reducedMotion.matches); if (d.brain.move === 'heal' && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
+      if (d.brain) { d.brain.after(dt, P, juice.calm || this.fx.reducedMotion.matches); if (d.brain.show > 0 && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
       if (d.wall) d.holder.position.y += (d.hangY - d.holder.position.y) * (1 - Math.exp(-2.5 * dt));
       d.model.group.scale.setScalar(1);
       d.model.group.position.set(0, 0, 0);
@@ -1572,8 +1572,9 @@ export class Elites {
       e.fill.userData.health.value = Math.max(0.001, k);
       e.fill.material.color.setHSL(0.33 * k, 0.85, 0.55);          // green -> yellow -> red
       const to = pc.clone().sub(e.base);
-      // awake: you're within aggro of it, and on its ground if it has one (spec.wake: a box)
-      const onIts = this.onPlatform(e,P), awake = onIts && !player.flight && to.length() < e.aggro;   // (not while a vent still carries you: you cannot dodge from the air)
+      // awake: you're within aggro of it, and on its ground if it has one (spec.wake: a box; one with a brain roams,
+      // so once it's awake a step over that box's edge doesn't end the fight, only its aggro or the cliff does)
+      const onIts = this.onPlatform(e, P) || !!e.brain && e.wasAwake && P.y > e.spec.wake.min[1], awake = onIts && !player.flight && to.length() < e.aggro;   // (not while a vent still carries you: you cannot dodge from the air)
       const act1 = e.kind === 'mug' || e.kind === 'kettle' || e.kind === 'controller';
       if (awake && !e.wasAwake && act1 && !quiet) {
         e.wakeHop = 1; e.eyePop = 1; e.springYV += 2.6;
@@ -1592,7 +1593,7 @@ export class Elites {
       if (e.brain) {
         e.cool -= dt * CONTENT.elites.pace.recover; e.stateT += dt;
         e.brain.update(dt, P, cfg, awake, hit, knock, quiet);
-        if (awake) this.view = e.brain.camera;
+        if (awake || e.state !== 'idle') this.view = e.brain.camera;
         e.base.set(e.brain.home.x + e.brain.x, 0, e.brain.home.z + e.brain.z); e.base.y = e.brain.jungle.land.at(e.base.x, e.base.z);
         e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
         e.model.hitAt.set(0, Math.max(0.03, e.brain.model.chest.y - e.base.y - (e.brain.below ?? 0.08)), 0); e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.16);

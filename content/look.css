@@ -1063,6 +1063,10 @@
   --jungle-moon: #c3d3df;        /* the patches of moonlight that drift with the wind */
   --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
   --jungle-jelly-light: 0.011;           /* how far the jelly lights the leaves and moss round it */
+  --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
+  --jungle-leaf-through: 1;              /* how much light comes through a leaf lit from behind */
+  --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
+  --jungle-leaf-wax: 1;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
   --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
@@ -1078,7 +1082,10 @@
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
   --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
-  --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #5d7a78;   /* the Elderbell: its light, its heart and arms, its roots' skin */
+  --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
+  --jungle-moss-pile: 0.006;             /* how high the moss stands round the jelly (m; 0 none) */
+  --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
+  --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #8f8370;   /* the Elderbell: its light, its heart and arms, its roots' skin */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
   --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
@@ -1092,6 +1099,8 @@
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
   --veilcrane-camera-tilt: 0.6;
   --veilcrane-camera-ahead: 0.3;     /* m it aims past the jelly */
+  --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
+  --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
   --veilcrane-camera-tilt-phone: 0.55;
   --veilcrane-camera-ahead-phone: 0.36;

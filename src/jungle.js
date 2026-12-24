@@ -29,12 +29,14 @@ import { rimLine, rimRoots } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
+import { Floor } from './jungle-floor.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
+const ROOM = 185000;   // triangles for the plants and the floor's litter together
 const EMBER = new THREE.Vector3();
 
 export function buildJungle(scene, seed) {
@@ -77,26 +79,30 @@ export function buildJungle(scene, seed) {
   function tube(path, nu = 22, nv = 7, is = 1) {
     const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(p.x, p.y, p.z))), g = new THREE.TubeGeometry(curve, nu, 1, nv), P = g.attributes.position, last = path.length - 1;
     for (let i = 0; i <= nu; i++) { const c = curve.getPointAt(i / nu), s = i / nu * last, q = path[Math.min(last - 1, Math.floor(s))], n = path[Math.min(last, Math.floor(s) + 1)], r = q.r + (n.r - q.r) * (s % 1); for (let j = 0; j <= nv; j++) { const k = i * (nv + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
-    return bark(g, is);
+    return bark(g, is, curve.getLength(), 0.12 * Math.max(1, Math.round(TAU * Math.max(...path.map((p) => p.r)) / 0.12)));
   }
   // a Heartroot: a knotted bulb, narrow-waisted, split into lobes
   function bulb({ x, z, r }) {
     const twist = random() * TAU, tall = 0.17 + random() * 0.07;
     const g = new THREE.LatheGeometry(Array.from({ length: 12 }, (_, i) => { const u = i / 11; return new THREE.Vector2(Math.max(0.0005, r * (1.35 - 0.75 * smooth(0, 0.28, u) + 0.42 * Math.sin(Math.PI * smooth(0.2, 1, u))) * (u < 1 ? 1 : 0.01) * (1 - 0.35 * smooth(0.8, 1, u))), tall * u); }), 30), P = g.attributes.position;
     for (let k = 0; k < P.count; k++) { const a = Math.atan2(P.getZ(k), P.getX(k)), h = P.getY(k) / tall, m = 1 + (0.1 + 0.1 * h) * Math.sin(a * 5 + twist + h * 2.6); P.setXYZ(k, x + P.getX(k) * m, at(x, z) - 0.03 + P.getY(k), z + P.getZ(k) * m); }
-    return bark(g, 1);
+    return bark(g, 1, tall * 1.3, 0.12 * Math.round(TAU * r * 1.1 / 0.12), true);
   }
   function stone({ x, z, r }) {
     const g = new THREE.IcosahedronGeometry(1, r < 0.06 ? 2 : 3), P = g.attributes.position, n = noise(rng((random() * 1e9) | 0)), flat = 0.55 + random() * 0.35, long = 0.9 + random() * 0.5, a = random() * TAU, y = at(x, z);
     for (let k = 0; k < P.count; k++) { const X = P.getX(k), Y = P.getY(k), Z = P.getZ(k), m = r * (1 + 0.55 * n(X * 1.3 + Y, Z * 1.3 - Y * 0.7)), u = X * long; P.setXYZ(k, x + (u * Math.cos(a) - Z * Math.sin(a)) * m, y - r * 0.12 + Y * m * flat, z + (u * Math.sin(a) + Z * Math.cos(a)) * m); }
     return bark(g, 0);
   }
-  function bark(g, is) {
+  // long, round: how far its uvs run along it and round it (m; round it a whole number of the bark picture's repeats, 0.12). standing: it grows up its v
+  function bark(g, is, long = 0, round = 0, standing = false) {
+    const uv = (g.index ? g.toNonIndexed() : g).attributes.uv;
     g.deleteAttribute('uv'); g.deleteAttribute('normal');
     g = mergeVertices(g, 1e-5);   // (smooth over the seam and between faces)
     g.computeVertexNormals();
     g = g.toNonIndexed();
-    g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(is), 1));
+    const way = new Float32Array(uv.count * 3);
+    for (let k = 0; k < uv.count; k++) way.set([is, (standing ? uv.getY(k) : uv.getX(k)) * long, (standing ? uv.getX(k) : uv.getY(k)) * round], k * 3);
+    g.setAttribute('aBark', new THREE.BufferAttribute(way, 3));
     return g;
   }
 
@@ -252,7 +258,7 @@ export function buildJungle(scene, seed) {
     return t;
   }
 
-  const elder = new Elder(root, uniforms, land, random), ripples = new Ripples((x, z) => land.water(x, z) > 0.002 || pools.some((p) => Math.abs(p.x - x) < p.r * 1.6 && Math.abs(p.z - z) < p.r * 1.6 && at(x, z) < p.y));
+  const wet = (x, z) => land.water(x, z) > 0.002 || pools.some((p) => Math.abs(p.x - x) < p.r * 1.6 && Math.abs(p.z - z) < p.r * 1.6 && at(x, z) < p.y), elder = new Elder(root, uniforms, land, random), ripples = new Ripples(wet);
   new River(root, waterUniforms(uniforms, ripples), land, rng(seed + 8));
   buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
@@ -298,13 +304,14 @@ export function buildJungle(scene, seed) {
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
+  const floor = new Floor(root, uniforms, { here, wet, land: hills.map });   // what lies on it
 
   // the moon and the sky for the jelly and the bugs (the jungle itself lights its own shaders)
   const sky = new THREE.HemisphereLight(LOOK.color('jungle-actor-sky', '#b9d3da'), LOOK.color('jungle-actor-under', '#4a4a42'), LOOK.num('jungle-actor-fill', 1.5));
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor });
 }
 
 class Jungle {
@@ -312,8 +319,6 @@ class Jungle {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3));
-    const patches = Math.sqrt(this.meadow.height.length);
-    this.meadow.height.forEach((_, p) => { this.meadow.height[p] = at((p % patches + 0.5) * 0.55 - HALF, (Math.floor(p / patches) + 0.5) * 0.55 - HALF); });
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
@@ -365,6 +370,7 @@ class Jungle {
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => this.land.water(p.x, p.z) > 0.012 && p.y < at(p.x, p.z) + this.land.water(p.x, p.z) - 0.008,   // in the river: slower (run.js)
+      downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current
       bed: 'jungle',                       // its own sound (ambience.js), and what of it reaches the jelly:
       hears: (p) => this.hears(p),
       openEnd: true,                       // no Boss comes: the night goes on until the jelly dries out
@@ -381,13 +387,13 @@ class Jungle {
 
   // the river, how near and on which side; and how calm it is: everything that sings goes quiet round a bug
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1 }, W = this.weave;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, t: this.t }, W = this.weave;
     let near = 1e9, x = 0, z = 0;
     for (let i = 0; i < this.land.river.length; i += 4) { const q = this.land.river[i], d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (a fall carries further)
     const yaw = this.yaw || 0, far = Math.hypot(x, z);
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = far > 0.1 ? (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(far, 0.5) : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
-    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * 0.03;
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
     return H;
   }
 
@@ -455,6 +461,7 @@ class Jungle {
       }
       // each beat of the Elderbell goes out along its roots, and through whatever grows by them
       for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
+      this.elder.meet(player);
       if (this.elder.update(dt, this.sick)) for (const r of this.land.roads) W.pulse(r[4][0], r[4][1], 0.95 + 0.5 * this.elder.bloom);
       this.stirWater(dt, P, step / dt, bugs);
       W.update(dt); this.water.update(dt, W);
@@ -462,7 +469,8 @@ class Jungle {
       this.updateBlooms(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
-    this.meadow.update(camera, low ? 0.45 : 1);
+    this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
+    this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, ROOM - this.meadow.triangles);
   }
 
   // whatever moves in the water near the jelly pushes it about

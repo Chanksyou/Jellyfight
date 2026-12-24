@@ -18,7 +18,7 @@ const SHELF = 0.15;                 // a bank's height: the jelly jumps 20 cm
 const CLIFF = 0.42;                 // a cliff's: twice what the jelly jumps, so it has to find the way round
 const BROW = 1.95, LEVEL = 1.6;     // a high ground's edge wanders about this far from its corner (m), and never nearer than this
 const ROAD = 0.34;                  // the steepest a road to one gets
-const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 39 degrees: config.js maxSlope)
+const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 50 degrees: config.js maxSlope)
 const BROAD = 0.033;                // the most a square of open ground differs from the four beside it: ground broad and gentle enough for a crowd (a bug can climb any of it: bug-crawl.js)
 export const FOOTING = 0.7;                // and the steepest it may lie in any direction: under what the jelly can climb (config.js maxSlope)
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -341,5 +341,12 @@ export function makeLand(seed) {
   const water = (x, z) => { const k = square(x, z); return near[k] < 0 ? Math.max(0, top[k] - at(x, z)) : 0; };   // how deep it is here
   let low = Infinity, high = -Infinity;
   for (const h of H) { low = Math.min(low, h); high = Math.max(high, h); }
-  return { seed, H, at, slope, low, high, tops, roads, river, shore, water };
+  // how much a thing moving at v goes with the river's current here: 1 straight down it, 0 across it, against it or at rest
+  const downstream = (p, v) => {
+    let near = Infinity, k = 0;
+    for (let i = 0; i < river.length; i++) { const d = (river[i].x - p.x) ** 2 + (river[i].z - p.z) ** 2; if (d < near) { near = d; k = i; } }
+    const a = river[Math.max(0, k - 2)], b = river[Math.min(river.length - 1, k + 2)], dx = b.x - a.x, dz = b.z - a.z, far = Math.hypot(dx, dz) * Math.hypot(v.x, v.z);
+    return far > 1e-6 ? Math.max(0, (dx * v.x + dz * v.z) / far) : 0;
+  };
+  return { seed, H, at, slope, low, high, tops, roads, river, shore, water, downstream };
 }

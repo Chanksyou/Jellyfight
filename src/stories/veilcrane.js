@@ -105,6 +105,13 @@ crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head a
   return ok([eyes, feet, jelly].every(([x, y]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.97) && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ eyes, feet, jelly, view, tilt, after: tpc.viewPitch }));
 });
 
+crStory('its-head-stays-in-view-with-your-back-to-the-wall', "Its ground is in a corner of the map: with the jelly's back to the wall there the view is squeezed in close, so it gets wider and aims higher, and the bird's head is still on the screen with the jelly.", () => {
+  const { tpc } = G(), P = G().player.position, e = startCrane(), v = new THREE.Vector3(), x = Math.sign(e.base.x) * 3.42; tp(x, G().APT.jungle.land.at(x, e.base.z) + 0.01, e.base.z);
+  for (let i = 0; i < 150; i++) { tpc.yaw = Math.atan2(P.x - e.base.x, P.z - e.base.z); step(1); }
+  const at = (p) => v.copy(p).project(tpc.camera).toArray(), eyes = at(e.brain.model.eyes), jelly = at(new THREE.Vector3(P.x, P.y + 0.04, P.z));
+  return ok(tpc.pull > 0.5 && [eyes, jelly].every(([x, y]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.97), say({ pull: tpc.pull, eyes, jelly }));
+});
+
 crStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its Health, standing and in its bow.", () => {
   const e = startCrane(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
   return ok(after < hp, { hp, after });
@@ -129,15 +136,15 @@ crStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of i
 });
 
 crStory('it-is-cheap-to-draw', 'Two draws and nothing built for it in a whole fight, and its feathers, neck and legs stay one connected animal whatever it does (no point of it further than its own length away).', () => {
-  const { APT } = G(), e = startCrane(null), M = e.brain.model; GAME_render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
+  const { APT } = G(), e = startCrane(null), M = e.brain.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
   const look = () => { const d = M.data, c = M.chest; for (let i = 0; i < d.length; i += 12) { if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 0) continue; const l = Math.hypot(d[i] - c.x, d[i + 1] - c.y, d[i + 2] - c.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };
   e.cool = 0; e.next = 0;
-  for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) GAME_render(); }
-  e.damage(1e6); for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); } GAME_render();
+  for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
+  e.damage(1e6); for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render();
   const draws = M.holder.children.length;
   return ok(draws === 2 && !bad && far < 0.62 && APT.renderer.info.programs.length === built, say({ draws, bad, far, built, now: APT.renderer.info.programs.length }));
 });
-const GAME_render = () => G().GAME.render();
+
 
 crStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and a whole dance plays its steps, strike, tug, turn, leap, landing and bow.', async () => {
   unlockAudio(); const loaded = await loadPack('elite-veilcrane'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -147,4 +154,16 @@ crStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   for (let i = 0; i < 60 * 20 && !bowed; i++) { step(1); bowed = e.brain.move === 'bow'; }
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['craneStep', 'craneCoil', 'craneStrike', 'craneTug', 'craneFree', 'craneSpin', 'craneLeap', 'craneFloat', 'craneLand', 'craneBow'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && bowed && !want.length, { loaded, missing, bowed, want, seen: [...seen] });
+});
+
+crStory('it-finishes-a-dance-you-only-stepped-back-from', 'Step back off the edge of its ground in the middle of its Turn, still close by, and the Turn goes on to its end instead of blinking out. Drop down the cliff there and it stops.', () => {
+  const P = G().player.position, J = G().APT.jungle;
+  const off = () => {   // mid-Turn, the crane a little nearer the middle, the jelly just off the edge of its ground
+    const e = startCrane('turn'), W = e.spec.wake, s = Math.sign(e.base.x); e.brain.x = -0.2 * s; step(70);
+    P.x = (s > 0 ? W.min : W.max)[0] - 0.02 * s; P.z = e.base.z; P.y = Math.max(J.land.at(P.x, P.z), W.min[1]) + 0.01; return e;
+  };
+  let e = off(), n = 0; while (n < 400 && e.state === 'windup') { step(1); n++; }
+  const secs = n / 60, move = e.brain.move, awake = e.awake;
+  e = off(); const was = e.state; P.y = e.spec.wake.min[1] - 0.02; step(2);
+  return ok(secs > 1.5 && move !== 'turn' && awake && was === 'windup' && e.state === 'idle' && !e.awake, { secs, move, awake, was, below: e.state });
 });

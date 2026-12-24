@@ -83,7 +83,7 @@ export class Veilcrane {
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
     this.prints = []; this.spare = [];
     const ph = IS_TOUCH ? '-phone' : '';
-    this.camera = { distance: LOOK.num('veilcrane-camera-distance' + ph, 1), pitch: LOOK.num('veilcrane-camera-tilt' + ph, 0.6), ahead: LOOK.num('veilcrane-camera-ahead' + ph, 0.25) };   // its fight view (elites.js `view`)
+    this.camera = { distance: LOOK.num('veilcrane-camera-distance' + ph, 1), pitch: LOOK.num('veilcrane-camera-tilt' + ph, 0.6), ahead: LOOK.num('veilcrane-camera-ahead' + ph, 0.25), wide: LOOK.num('veilcrane-camera-wide', 16), rise: LOOK.num('veilcrane-camera-rise', 0.12) };   // its fight view (elites.js `view`)
     this.reset();
   }
   reset() {
@@ -399,10 +399,11 @@ export class Veilcrane {
   // ---- beaten: it isn't broken, it's well
   beaten() {
     this.clearPrints(); this.healed = true; this.skirt = this.lane = this.fall = null;
-    this.play('heal', HEAL.secs, HEAL.keys);
+    this.play('heal', HEAL.secs, HEAL.keys); this.show = HEAL.secs + BEAT * 2;   // (s its fight view stays, to see it well and dancing)
   }
   // for the rest of the run (elites.js decor)
   after(dt, P, quiet) {
+    this.show -= dt;
     const el = this.jungle.elder; this.dt = dt; this.t += dt; this.clock += dt; this.speed = 0; this.quiet = quiet;
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
     const you = atan2(this.px - this.x, this.pz - this.z);

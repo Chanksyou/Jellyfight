@@ -315,6 +315,7 @@ export class Run {
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
     bus.on('vent_ride', () => { this.ventHintSeen(); sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
+    bus.on('elder_touched', ({ much }) => { sfx.elderTouch(much); juice.feel('vent'); });
     this.player.onAirJump=()=>{bus.emit('moment','jump');this.gadgets.looks.spring(this.player.position);this.gadgets.looks.arc(this.player.position,.035);sfx.gadgetSpring();};
     // a jump's takeoff: a pop of droplets under the bell and a bloop (no floor ring: those are for Warnings and area reach)
     this.player.onJump = () => {
@@ -845,7 +846,7 @@ export class Run {
       this.world.focus(P.position, dt);
       const riding = !!P.flight, moving = P.fullSpeed;
       P.update(dt, this.input, this.tpc.yaw, {
-        speedMul: s.moveSpeed * (this.stage.wading?.(P.position) ? 1 - this.cfg.wade : 1), jumpMul: s.jumpHeight, vent: this.phase === 'explore' ? tr.vent : null, climb: !!tr.climb,
+        speedMul: s.moveSpeed * (this.stage.wading?.(P.position) ? 1 - this.cfg.wade + (this.cfg.wade + this.cfg.current) * this.stage.downstream(P.position, P.velocity) : 1), jumpMul: s.jumpHeight, vent: this.phase === 'explore' ? tr.vent : null, climb: !!tr.climb,
         airJumps: this.mods.extraJumps + (this.eliteJumpT > 0 && this.mods.eliteJump ? this.mods.eliteJump.jumps : 0),       // no mid-air jump until Pen Spring or Gold Medal
         glide: this.mods.glide?.fall,         // hold jump in the air to drift down (Glide)
         fallScale: this.mods.fallScale,       // fall slower (Feather)
