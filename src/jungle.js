@@ -36,7 +36,7 @@ import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
-const ROOM = 185000;   // triangles for the plants and the floor's litter together
+const ROOM = 178000;   // triangles for the plants and the floor's litter together
 const EMBER = new THREE.Vector3();
 
 export function buildJungle(scene, seed) {
@@ -303,6 +303,7 @@ export function buildJungle(scene, seed) {
   // the ground's height as a picture, so floor Warnings lie on the slopes (vfx.js)
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
+  uniforms.uLand.value = hills.map;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const floor = new Floor(root, uniforms, { here, wet, land: hills.map });   // what lies on it
 

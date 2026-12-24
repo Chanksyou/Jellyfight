@@ -5,7 +5,7 @@
 //   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own, and rings in water.
 //               A Lacewing that comes down too near one is its supper
 //   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
-//   the Skein   a long ribbon that sails between the Heartroots toward the last great pulse, dusting nectar under it
+//   the Skeins  long ribbons that sail between the Heartroots, two of them toward the last great pulse, dusting nectar under it
 //
 // Only what is near the jelly is worth moving, so an animal left far behind settles again out of sight ahead.
 import * as THREE from 'three';
@@ -53,7 +53,7 @@ const KINDS = {
   },
 };
 
-const GLIMMERS = 120, RIBBON = 26;
+const GLIMMERS = 120, SKEINS = 5, RIBBON = 26;   // RIBBON: joints in a Skein
 
 export class Animals {
   // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
@@ -68,16 +68,18 @@ export class Animals {
     });
     this.byName = Object.fromEntries(this.herds.map((h) => [h.name, h]));
     this.makeGlimmers(root, shared);
-    this.makeSkein(root, shared);
+    this.makeSkeins(root, shared);
     this.reset(0, 0);
   }
 
   reset(x, z) {
     for (const h of this.herds) for (const a of h.list) this.settle(a, x, z, 0.35);
     for (const g of this.glimmers) this.roost(g, x, z);
-    const H = this.hearts[0] || { x: 1, z: 1 };
-    this.spine.forEach((p, i) => p.set(H.x + 0.02 * i, this.land.at(H.x, H.z) + 0.34, H.z));
-    this.skein.goal = 0; this.skein.yaw = 0;
+    this.skeins.forEach((S, s) => {
+      const goal = s % Math.max(1, this.hearts.length), H = this.hearts[goal] || { x: 1, z: 1 };
+      S.spine.forEach((p, i) => p.set(H.x + 0.02 * i, this.land.at(H.x, H.z) + S.high, H.z));
+      S.goal = goal; S.yaw = S.beat; S.call = null; S.round = false;
+    });
   }
 
   // somewhere open round (x, z), `near` to FAR away
@@ -201,7 +203,8 @@ export class Animals {
       upload(h.data, h.list.length * 8);
     }
     this.updateGlimmers(dt, J);
-    this.updateSkein(dt, J);
+    this.skeins.forEach((S, s) => this.updateSkein(S, s, dt, J));
+    this.sAt.needsUpdate = this.sN.needsUpdate = true;
   }
 
   // --- Glimmers ---
@@ -273,49 +276,55 @@ export class Animals {
     this.gAt.needsUpdate = true;
   }
 
-  // --- the Skein ---
-  makeSkein(root, shared) {
-    this.spine = Array.from({ length: RIBBON }, () => new THREE.Vector3());
-    const n = RIBBON * 3, g = new THREE.InstancedBufferGeometry(), f = (k) => new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage);
-    this.sAt = f(3); this.sN = f(3);
-    const uv = f(2), mat = f(3), ix = [];
-    for (let i = 0; i < RIBBON; i++) for (let j = 0; j < 3; j++) {
-      const k = i * 3 + j; uv.setXY(k, j - 1, i / RIBBON); mat.setXYZ(k, 0.6, 1, 0.14);
+  // --- the Skeins --- one draw for all of them
+  makeSkeins(root, shared) {
+    const each = RIBBON * 3, n = SKEINS * each, g = new THREE.BufferGeometry(), f = (k) => new THREE.BufferAttribute(new Float32Array(n * k), k), moving = () => f(3).setUsage(THREE.DynamicDrawUsage);
+    this.sAt = moving(); this.sN = moving();
+    const uv = f(2), mat = f(3), at = f(4), turn = f(4), ix = [];
+    // size: how long and wide; high: how far over the ground it sails (m)
+    this.skeins = Array.from({ length: SKEINS }, (_, s) => ({ spine: Array.from({ length: RIBBON }, () => new THREE.Vector3()), size: 0.7 + 0.6 * this.random(), high: 0.2 + 0.05 * s, beat: this.random() * TAU, goal: 0, yaw: 0, call: null, dust: 0 }));
+    for (let s = 0; s < SKEINS; s++) for (let i = 0; i < RIBBON; i++) for (let j = 0; j < 3; j++) {
+      const k = s * each + i * 3 + j; uv.setXY(k, j - 1, i / RIBBON); mat.setXYZ(k, 0.6, 1, 0.14); at.setXYZW(k, 0, 0, 0, 1); turn.setXYZW(k, 0, 0, 0, (s + 0.5) / SKEINS);   // (its number: its colour)
       if (i < RIBBON - 1 && j < 2) ix.push(k, k + 1, k + 3, k + 1, k + 4, k + 3);
     }
-    g.setAttribute('position', this.sAt); g.setAttribute('aOpen', this.sAt); g.setAttribute('normal', this.sN); g.setAttribute('aUv', uv); g.setAttribute('aMat', mat); g.setIndex(ix);
-    g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 1]), 4)); g.setAttribute('aTurn', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 0.5]), 4));
-    g.instanceCount = 1;
+    g.setAttribute('position', this.sAt); g.setAttribute('aOpen', this.sAt); g.setAttribute('normal', this.sN); g.setAttribute('aUv', uv); g.setAttribute('aMat', mat); g.setAttribute('aRoot', at); g.setAttribute('aTurn', turn); g.setIndex(ix);
     const m = new THREE.Mesh(g, livingMaterial(shared, { tint: ['#5f8f94', '#86739a'], glow: '#a8e4e0', veins: [1, 1.1], tall: 0.02, posed: true, bend: 0, sheen: 0.9 }));
     m.name = 'skein'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true;
     root.add(m);
-    this.skein = { goal: 0, yaw: 0, call: null, dust: 0 };
   }
-  // a great pulse: the Skein comes to see
-  call(x, z) { this.skein.call = { x, z, t: 9 }; }
-  updateSkein(dt, J) {
-    const S = this.skein, head = this.spine[0], H = this.hearts[S.goal];
+  // a great pulse: the nearest two Skeins come to see
+  call(x, z) {
+    const far = (S) => Math.hypot(S.spine[0].x - x, S.spine[0].z - z);
+    for (const S of [...this.skeins].sort((a, b) => far(a) - far(b)).slice(0, 2)) S.call = { x, z, t: 9 };
+  }
+  // where it sails next: every other time to the Heartroot nearest the jelly, so there is mostly one in the air near by
+  next(S, J) {
+    const n = this.hearts.length, was = S.goal;
+    if (S.round = !S.round) this.hearts.forEach((h, i) => { if (Math.hypot(h.x - J.x, h.z - J.z) < Math.hypot(this.hearts[S.goal].x - J.x, this.hearts[S.goal].z - J.z)) S.goal = i; });
+    if (S.goal === was) S.goal = (was + 1 + Math.floor(this.random() * (n - 1))) % n;
+  }
+  updateSkein(S, s, dt, J) {
+    const head = S.spine[0], H = this.hearts[S.goal], t = this.t + S.beat;
     if (!H) return;
     if (S.call && (S.call.t -= dt) <= 0) S.call = null;
     const to = S.call || H;
-    if (!S.call && Math.hypot(H.x - head.x, H.z - head.z) < 0.3) S.goal = (S.goal + 1) % this.hearts.length;
-    let want = Math.atan2(to.x - head.x, to.z - head.z) + 0.6 * Math.sin(this.t * 0.9);
+    if (!S.call && Math.hypot(H.x - head.x, H.z - head.z) < 0.3) this.next(S, J);
+    let want = Math.atan2(to.x - head.x, to.z - head.z) + 0.6 * Math.sin(t * 0.9);
     const jx = head.x - J.x, jz = head.z - J.z, d = Math.hypot(jx, jz);
-    if (d < 0.42) want = Math.atan2(jx, jz) + 1.1;   // round the jelly, never over it
+    if (d < 0.46) want = Math.atan2(jx, jz) + 1.1;   // round the jelly, never over it
     let turn = want - S.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    S.yaw += Math.max(-1.5, Math.min(1.5, turn)) * dt;
+    S.yaw += Math.max(-1, Math.min(1, turn)) * (d < 0.46 ? 3.5 : 1.5) * dt;
     const v = S.call ? 0.34 : 0.2;
     head.x += Math.sin(S.yaw) * v * dt; head.z += Math.cos(S.yaw) * v * dt;
-    head.y += (this.land.at(head.x, head.z) + 0.24 + 0.05 * Math.sin(this.t * 1.3) - head.y) * (1 - Math.exp(-2 * dt));
-    if ((S.dust -= dt) <= 0) { S.dust = 0.5; this.weave.spot(this.weave.nectar, head.x, head.z, 0.14, 0.22); }
-    const at = this.sAt, N = this.sN;
+    head.y += (this.land.at(head.x, head.z) + S.high + 0.05 * Math.sin(t * 1.3) - head.y) * (1 - Math.exp(-2 * dt));
+    if ((S.dust -= dt) <= 0) { S.dust = 0.5 * SKEINS; this.weave.spot(this.weave.nectar, head.x, head.z, 0.14, 0.22); }   // (all together as much nectar as one alone would let fall)
+    const at = this.sAt, N = this.sN, first = s * RIBBON * 3;
     for (let i = 0; i < RIBBON; i++) {
-      const p = this.spine[i], q = this.spine[Math.max(0, i - 1)];
-      if (i) { const dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = 0.021 / l; p.set(q.x + dx * k, q.y + dy * k, q.z + dz * k); }
-      const o = this.spine[Math.min(RIBBON - 1, i + 1)], fx = q.x - o.x, fz = q.z - o.z, l = Math.hypot(fx, fz) || 1, u = i / (RIBBON - 1);
-      const w = 0.017 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * u)), 0.7), roll = 0.7 * Math.sin(this.t * 2.4 - i * 0.42), sx = fz / l, sz = -fx / l, lift = 0.012 * Math.sin(this.t * 3.1 - i * 0.5);
-      for (let j = 0; j < 3; j++) { const s = j - 1; at.setXYZ(i * 3 + j, p.x + sx * s * w * Math.cos(roll), p.y + lift + s * w * Math.sin(roll) + (s ? 0.003 : 0), p.z + sz * s * w * Math.cos(roll)); N.setXYZ(i * 3 + j, -sx * Math.sin(roll) + sx * s * 0.4, Math.cos(roll), -sz * Math.sin(roll) + sz * s * 0.4); }
+      const p = S.spine[i], q = S.spine[Math.max(0, i - 1)];
+      if (i) { const dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = 0.021 * S.size / l; p.set(q.x + dx * k, q.y + dy * k, q.z + dz * k); }
+      const o = S.spine[Math.min(RIBBON - 1, i + 1)], fx = q.x - o.x, fz = q.z - o.z, l = Math.hypot(fx, fz) || 1, u = i / (RIBBON - 1);
+      const w = 0.017 * S.size * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * u)), 0.7), roll = 0.7 * Math.sin(t * 2.4 - i * 0.42), sx = fz / l, sz = -fx / l, lift = 0.012 * Math.sin(t * 3.1 - i * 0.5);
+      for (let j = 0; j < 3; j++) { const e = j - 1, k = first + i * 3 + j; at.setXYZ(k, p.x + sx * e * w * Math.cos(roll), p.y + lift + e * w * Math.sin(roll) + (e ? 0.003 : 0), p.z + sz * e * w * Math.cos(roll)); N.setXYZ(k, -sx * Math.sin(roll) + sx * e * 0.4, Math.cos(roll), -sz * Math.sin(roll) + sz * e * 0.4); }
     }
-    at.needsUpdate = N.needsUpdate = true;
   }
 }
