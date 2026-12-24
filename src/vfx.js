@@ -8,9 +8,9 @@
 //                         (Fx.orb / Fx.orbTick)
 //   warnings              a flat shape on the floor (circle, wedge or strip) with a crisp bright
 //                         outline, a fill that grows until the moment it hits, and stripes
-//                         sweeping toward where it lands (TeleMaterial)
-//                         and over it a faint hex shell of the space the attack will fill
-//                         (VolumeMaterial), filling up from the floor with it
+//                         sweeping toward where it lands (TeleMaterial). Only the floor shape
+//                         is drawn: the hex shell of the space the attack will fill
+//                         (VolumeMaterial) is still built and placed, but hidden (ADR 0004)
 //   blasts                a hit is anything of the jelly inside a sphere round where it goes off
 //                         (blastHits): half a sphere on a surface, a whole one in mid-air
 //   lanes, rings, cones   a box over a floor strip (laneHits), a low wall spreading out
@@ -159,7 +159,10 @@ export class TeleMaterial extends THREE.ShaderMaterial {
 // The space an attack will fill, drawn over its floor Warning as a faint hex shell in the same
 // hostile colour, filling as a band rising from the floor to the moment of the hit (progress 0..1,
 // set with the floor shape's). Every kind shares one shader and one set of flags, so all of them
-// cost one GPU program, built behind Play (Elites.warm). A kind is a unit geometry plus where its
+// cost one GPU program, built behind Play (Elites.warm). Warnings are flat (ADR 0004): a Warning's
+// volume is still made, placed and filled (stories and hit rules read it) but not drawn unless
+// --warning-volume-show is 1; a shell that isn't a Warning (the jelly's shield, the Encore's force
+// field) passes warning = false and always draws. A kind is a unit geometry plus where its
 // bottom is and how tall it is in local units: to add one (a lane, a ring wall), add an entry here.
 // A cone (a spray from a muzzle: the Kettle's steam, the Cream Whipper's cream) lies on the floor
 // from its apex along +z to z = 1, as wide as its floor wedge (half-width z at z) and rising as it
@@ -250,7 +253,7 @@ const VOLUME_GEO = {};
 // the shared unit geometry of a kind of volume (scale and place the mesh, never the geometry)
 export const volumeGeometry = (kind) => (VOLUME_GEO[kind] ||= VOLUME[kind].geo());
 export class VolumeMaterial extends THREE.ShaderMaterial {
-  constructor(color = '#ff3a3a', kind = 'dome') {
+  constructor(color = '#ff3a3a', kind = 'dome', warning = true) {
     const k = VOLUME[kind];
     super({
       uniforms: {
@@ -314,12 +317,14 @@ export class VolumeMaterial extends THREE.ShaderMaterial {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // the floor Warning's over-blend
     });
     this.kind = kind;
+    this.warning = warning;
+    this.visible = !warning || LOOK.num('warning-volume-show', 0) > 0;   // a hidden material is no draw call
   }
   get opacity() { return this.uniforms ? this.uniforms.uOpacity.value : 1; }
   set opacity(v) { if (this.uniforms) this.uniforms.uOpacity.value = v; }
   get progress() { return this.uniforms.uProgress.value; }
   set progress(v) { this.uniforms.uProgress.value = v; }
-  clone() { const m = new VolumeMaterial(this.uniforms.uColor.value, this.kind); m.opacity = this.opacity; return m; }
+  clone() { const m = new VolumeMaterial(this.uniforms.uColor.value, this.kind, this.warning); m.opacity = this.opacity; return m; }
 }
 
 // ------------------------------------------------------------------ blasts
