@@ -84,11 +84,18 @@ export const stamp = () => `<span class="jf-stamp">${icon('check')}</span>`;
 
 // What each damage source is called. A source is a word the game sends with a hit (a Treasure's, an Element's, a
 // jelly's own attack); one not listed here shows in plain words ("fire-trail" -> "Fire trail")
+<<<<<<< HEAD
 const SOURCE_NAMES = { bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl' };
 // sources that are a Treasure's own: shown by that Treasure's name, in this world's words (content/worlds/)
 const SOURCE_TREASURES = {
   'bomb-treasure': 'bathBomb', 'missile-treasure': 'toyRocket', 'toy-mouse': 'toyMouse', cradle: 'newtonsCradle', swatter: 'flySwatter', swat: 'racket',
   tether: 'tetherCurrent', wake: 'bioWake', marble: 'marble', brick: 'legoBrick', 'orbit-lights': 'fairyLights', flash: 'cameraFlash', squeak: 'rubberDuck',
+=======
+export const SOURCE_NAMES = {
+  bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', 'bomb-treasure': 'Bath Bomb', 'missile-treasure': 'Toy Rocket', 'toy-mouse': 'Cat Toy Mouse',
+  cradle: "Newton's Cradle", swatter: 'Fly Swatter', swat: 'Badminton Racket', tether: 'Tether Current', wake: 'Bioluminescent Wake',
+  marble: 'Marble', brick: 'Lego Brick', 'orbit-lights': 'Fairy Lights', flash: 'Camera Flash', squeak: 'Rubber Duck', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl', sour: 'Sour water',
+>>>>>>> origin/main
 };
 const sourceName = (k) => SOURCE_NAMES[k] ?? TREASURES.find((t) => t.id === SOURCE_TREASURES[k])?.name;
 const plain = (k) => { const t = String(k).replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };

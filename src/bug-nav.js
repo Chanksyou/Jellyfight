@@ -67,7 +67,7 @@ export class BugNav {
     this.ground = stage.ground || null;   // hills: the floor's height under a point (jungle.js); else every level is flat
     // in a room, or in the doorway between two (the plan's rooms stop at the wall's faces): the walls themselves stop the body
     const inRoom = (x, z) => rooms.some(([, poly]) => inPoly(x, z, poly)) ? 2 : rooms.some(([, poly]) => poly.some((p, i) => edgeGap(x, z, p, poly[(i + 1) % poly.length]) < DOORWAY)) ? 1 : 0;
-    if (rooms.length) this.addLevel(y, x0 - DOORWAY, x1 + DOORWAY, z0 - DOORWAY, z1 + DOORWAY, Infinity, inRoom, this.ground);
+    if (rooms.length) this.addLevel(y, x0 - DOORWAY, x1 + DOORWAY, z0 - DOORWAY, z1 + DOORWAY, Infinity, stage.shun ? (x, z) => (stage.shun(x, z) ? 0 : inRoom(x, z)) : inRoom, this.ground);   // (shun: ground they keep out of)
     const b = stage.boss;
     if (b?.arenaMin && b.arenaMin[1] > y + 0.05) this.addLevel(b.arenaMin[1], b.arenaMin[0], b.arenaMax[0], b.arenaMin[2], b.arenaMax[2], b.arenaMax[1], () => 2);
     const most = Math.max(1, ...this.levels.map((L) => L.n));

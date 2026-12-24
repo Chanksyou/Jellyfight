@@ -1281,7 +1281,7 @@ story('vocabulary/world-names-switch', {
   about: 'Only the hidden worlds and ?world=wild choose the new world; with it laid over the content, the pick text, the end screen\'s damage list, the one-off toasts and a jelly type\'s about all say the new names, a balance-editor recompile keeps them, and taking it away brings today\'s names back.',
   setup() {},
   async play() {
-    const chosen = worldOf(readExperiments('')) === null && worldOf(readExperiments('?jungle=1')) === 'wild' && worldOf(readExperiments('?world=wild')) === 'wild' && worldOf({ mire: 3 }) === 'wild' && worldOf(readExperiments('?world=moon')) === null;
+    const chosen = worldOf(readExperiments('')) === null && worldOf(readExperiments('?jungle=1')) === 'wild' && worldOf(readExperiments('?world=wild')) === 'wild' && worldOf(readExperiments('?mire=3')) === 'wild' && worldOf(readExperiments('?world=moon')) === null;
     const file = 'content/worlds/wild.kdl', name = (id) => CONTENT.treasures.find((t) => t.id === id).name;
     const say = () => ({
       brick: name('legoBrick'), text: CONTENT.treasures.find((t) => t.id === 'legoBrick').text,
