@@ -49,7 +49,7 @@ export const ACTS = {
   tap: { odds: 3, make(L) {
     const secs = roll(3, 6), lift = roll(0.5, 0.9), y0 = L.c.yaw, s = side(), wide = roll(0.4, 0.9), turn = roll(0.5, 0.9);
     return { secs, keys: { y: [[0, HIGH], [0.5, HIGH + 0.018], [secs - 0.5, HIGH + 0.015], [secs, HIGH]], feel: [[0, 0], [0.5, lift, 'back'], [secs - 0.5, lift * 0.8], [secs, 0]], eye: [[0, 1], [0.4, 1.3], [secs, 1]], look: [[0, 1], [0.4, 0.2], [secs, 1]], palp: [[0, 0], [0.6, 0.4], [secs, 0]] },
-      tick(L, t, dt) { const c = L.c; c.turnTo(y0 + s * wide * sin(t * turn), 3, dt); c.tapT -= dt * 1.2; } };   // (it taps faster than when it walks)
+      tick(L, t, dt) { const c = L.c; c.turnTo(y0 + s * wide * sin(t * turn), 3, dt); c.eager = dt * 1.2; } };   // (it taps faster than when it walks)
   } },
   // to one end of a thread, then along it to the other, spinning, the light running into it behind
   mend: { odds: 3, make(L) {
@@ -148,7 +148,7 @@ export class Life {
   meets() {
     const c = this.c; if (c.far > 0.6) this.apart = true;
     if (!this.apart || this.shy > 0 || c.far > 0.34) return false;
-    this.apart = false; this.shy = roll(14, 26); c.letAll(); this.begin('greet'); return true;
+    this.apart = false; this.shy = roll(14, 26); c.letAll(); for (const T of c.model.threads) T.lift = 0; this.begin('greet'); return true;
   }
   // channels its act moves faster than keys (loomwalker.js draw asks, after the keys)
   pose(B) { if (this.c.move === 'stroll') B.feel = max(B.feel, this.wary); else this.act?.pose?.(this, this.c.t, B); }
