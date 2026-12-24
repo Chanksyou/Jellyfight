@@ -96,8 +96,10 @@ export class ThirdPersonCamera {
     // A boss's fight view ({ distance, pitch, ahead }: the shark's, look.css): while it's set the
     // view eases to it, and back to the player's own once it's cleared (run.js sets it for the
     // fight). `ahead`: it aims that far ahead of the jelly instead of at it, so what's in front (a
-    // boss standing taller than you) is in frame with the jelly low in it
+    // boss standing taller than you) is in frame with the jelly low in it. `rise` and `wide`, for a tall one
+    // with your back to a wall: the more the wall takes of its distance, the higher it aims (m) and the wider it sees (degrees)
     this.fight = null;
+    this.wide = 0;             // degrees wider than usual it sees now (systems.js sets the lens)
     this.fightK = 0;           // 0: the player's view .. 1: the fight's
     this._fightView = null;    // the last fight view, to ease back out of
     // A first run's opening look at the room (run.js): `intro` is how far back and up the view still is
@@ -414,8 +416,9 @@ export class ThirdPersonCamera {
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
     this.clearBacks(dist < c.clearMin + 1e-3);
-    const aim = k ? (F.ahead || 0) * k : 0;
-    if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus));
+    const aim = k ? (F.ahead || 0) * k : 0, squeezed = k * this.pull / this.currentDistance;
+    this.wide = k ? (F.wide || 0) * squeezed : 0;
+    if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + (F.rise || 0) * squeezed));
     else this.camera.lookAt(this.focus);
     this.findOver(this.camera.position);
     this.fade(dt);
@@ -453,5 +456,5 @@ export class ThirdPersonCamera {
   }
 
   // Back to the player's own view at once (a new run)
-  endFight() { this.intro = 0; this.fight = null; this.fightK = 0; this.pull = 0; this.cut = true; this.dropKeep(); }
+  endFight() { this.intro = 0; this.fight = null; this.fightK = this.wide = 0; this.pull = 0; this.cut = true; this.dropKeep(); }
 }

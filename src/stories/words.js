@@ -988,7 +988,8 @@ story('words/bite-dodge', {
     offs.push(bus.on('damage_taken', (d) => { if (d.targetId === PLAYER) log.push(d.source); }));
     run.iFrames = 0;
     step(60 * 4, () => e.state === 'windup' && e.stateT < 0.1);
-    tp(P.x + 0.12, P.y, P.z);
+    const dx = P.x - e.pos.x, dz = P.z - e.pos.z, d = Math.hypot(dx, dz) || 1;   // to the side of its aim, never along it
+    tp(P.x - dz / d * 0.12, P.y, P.z + dx / d * 0.12);
     let darted = false;
     step(60, () => { if (e.state === 'dart') darted = true; return darted && e.state === 'rest'; });
     return ok(darted && !log.includes('mosquito'), { darted, hits: log });

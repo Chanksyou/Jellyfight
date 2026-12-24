@@ -45,7 +45,8 @@ const LOGF_PARS = '#include <logdepthbuf_pars_fragment>';
 // A warning shape on a surface. shape: 'circle' (a CircleGeometry: fills from the middle out),
 // 'wedge' (a sector of one: half = its half-angle; fills from the apex out) or 'strip' (a plane
 // along +z, uv.y 0 -> 1: fills from the near end). progress 0..1 is how close the hit is.
-const SHAPE = { circle: 0, wedge: 1, strip: 2, square: 3, triangle: 4, x: 5 };
+export const ARC_IN = 0.4;   // a ring's or a sweep's safe middle, as a share of its radius
+const SHAPE = { circle: 0, annulus: 0.3, wedge: 1, strip: 2, square: 3, triangle: 4, x: 5 };
 // Open hills (jungle.js): the ground's height as a picture, so a floor Warning lies on the slope. Set before any
 // Warning is made; null (every room) leaves the shader as it was.
 export const hills = { map: null, scale: 0, offset: 0 };
@@ -80,7 +81,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
           vec4 at = modelViewMatrix * vec4(position, 1.0);
           #ifdef HILLS
           vec4 w = modelMatrix * vec4(position, 1.0);
-          if (abs(modelMatrix[3].y - texture2D(uHills, modelMatrix[3].xz * uHillsMap.x + uHillsMap.y).r) < 0.05) w.y = texture2D(uHills, w.xz * uHillsMap.x + uHillsMap.y).r + 0.004;
+          if (abs(modelMatrix[3].y - texture2D(uHills, modelMatrix[3].xz * uHillsMap.x + uHillsMap.y).r) < 0.05) w.y = max(texture2D(uHills, w.xz * uHillsMap.x + uHillsMap.y).r, modelMatrix[3].y - 0.07) + 0.004;   // (a wide one doesn't hang down a cliff)
           at = viewMatrix * w;
           at.xyz *= 0.995;   // a few millimetres nearer the eye, on the same pixel: a big shape's flat pieces don't sink into a bump
           #endif
@@ -93,11 +94,12 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         varying vec2 vUv;
         void main() {
           #include <logdepthbuf_fragment>
-          float r, edge;
+          float r, edge, inner = 0.0;
           if (uShape < 1.5) {
             vec2 p = vUv * 2.0 - 1.0;
             r = length(p);
             float aa = fwidth(r) * 1.5;
+            if (uShape > 0.1 && uShape < 0.5) { inner = 1.0 - smoothstep(0.02, 0.02 + aa, r - ${ARC_IN}); r = (r - ${ARC_IN}) / ${(1 - ARC_IN).toFixed(2)}; }   // a ring with a safe middle: it fills from there out
             edge = smoothstep(0.86 - aa, 0.93, r) * (1.0 - smoothstep(0.97, 1.0 + aa, r));
             if (uShape > 0.5) {                              // the wedge's two straight sides
               float a = abs(atan(p.y, p.x)), side = (uHalf - a) * r;
@@ -117,6 +119,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
             float sx = min(vUv.x, 1.0 - vUv.x);
             edge = max(1.0 - smoothstep(0.0, 0.12, sx), smoothstep(0.96, 1.0, r));
           }
+          edge = max(edge, inner);
           float filled = step(r, uProgress);
           float front = smoothstep(0.08, 0.0, abs(r - uProgress)) * step(0.01, uProgress);   // the bright leading edge of the fill
           float stripes = smoothstep(0.55, 1.0, sin((r * 14.0 + uFlow * uTime * 5.0) * 3.14159)) * (1.0 - filled);
@@ -124,7 +127,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
           vec3 col = uColor * (1.0 + edge * 0.6 + front * 0.6) + vec3(front * 0.25);   // over-bright edges bloom on desktop
           if (uWash > 0.0) {
             float line = smoothstep(0.03, 0.0, abs(r - uProgress)) * step(0.01, uProgress);
-            a = uWash + max(edge * smoothstep(0.97 - uRing, 1.0 - uRing, r), line * 0.35);
+            a = uWash + max(max(inner, edge * smoothstep(0.97 - uRing, 1.0 - uRing, r)), line * 0.35);
             col = uColor;
           }
           float al = clamp(a, 0.0, 1.0) * uOpacity;
@@ -178,15 +181,15 @@ function coneGeometry(segZ = 8, segA = 16) {
   return g;
 }
 // An arc: one piece of a low slab over a floor wedge's outer band (a sweep across a wedge: the
-// shark's tail spin): from ARC_IN to 1 of its radius, ARC_STEP radians wide, centred on +z.
+// shark's tail spin): from ARC_IN (above) to 1 of its radius, ARC_STEP radians wide, centred on +z.
 // Lay pieces side by side (rotation.y) to cover a wedge, each at the height of the bed under it;
 // scale (radius, height, radius).
-export const ARC_IN = 0.4, ARC_STEP = Math.PI / 12;
-function arcGeometry(seg = 4) {
+export const ARC_STEP = Math.PI / 12;
+function arcGeometry(seg = 4, wide = ARC_STEP) {
   const pos = [], idx = [], P = (r, t, y) => [Math.sin(t) * r, y, Math.cos(t) * r];
   const quad = (a, b, c, d) => { const n = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (let i = 0; i < seg; i++) {
-    const t0 = -ARC_STEP / 2 + (i * ARC_STEP) / seg, t1 = t0 + ARC_STEP / seg;
+    const t0 = -wide / 2 + (i * wide) / seg, t1 = t0 + wide / seg;
     quad(P(1, t0, 0), P(1, t1, 0), P(1, t1, 1), P(1, t0, 1));                       // its outer wall
     quad(P(ARC_IN, t1, 0), P(ARC_IN, t0, 0), P(ARC_IN, t0, 1), P(ARC_IN, t1, 1));   // its inner wall
     quad(P(ARC_IN, t0, 1), P(ARC_IN, t1, 1), P(1, t1, 1), P(1, t0, 1));             // its top
@@ -235,6 +238,7 @@ const VOLUME = {
   disc: { bottom: 0, height: 1, geo: () => new THREE.CylinderGeometry(1, 1, 1, 48).translate(0, 0.5, 0) }, // finite-height circular melee and pool warnings
   ...Object.fromEntries(FLOOR_SHAPES.map(kind => ['symbol-'+kind, { bottom: 0, height: 1, geo: () => symbolGeometry(kind, true) }])),
   arc: { bottom: 0, height: 1, geo: () => arcGeometry() },   // a piece of a low slab over a floor wedge's outer band: see arcGeometry
+  annulus: { bottom: 0, height: 1, geo: () => arcGeometry(48, Math.PI * 2) },   // the same all the way round: safe inside ARC_IN of its radius (the Veilcrane's Turn)
   dome: { bottom: 0, height: 1, geo: () => new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2) },   // a floor Blast: half a sphere standing on y = 0; scale = radius
   sphere: { bottom: -1, height: 2, geo: () => new THREE.SphereGeometry(1, 28, 16) },                                // a mid-air Blast: centred; scale = radius
   cone: { bottom: 0, height: CONE_RISE, geo: () => coneGeometry() },   // a cone over a floor wedge: see coneGeometry; scale (half-width, half-width, length) at the far end
