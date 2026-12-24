@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1137 lays the Spotted lanternfly's landing circle on the floor, furniture top or hill under the jelly even while the jelly is in the air, and the lanternfly comes down there instead of slamming in mid-air (so being off the ground when it lands dodges it); draws that circle as a crisp outline with one light, even red inside and a thin line running out to the rim as the landing nears; the Ladybug lands on the ground too when the jelly is high up.
+
 v1136 in the hidden test jungle (`?jungle=1`): pools are dug hollows with real depth, floating leaves and waves that run out from whatever moves in them and come back off the banks; the edge of the map is a wall of rock grown over with giant roots; Glimmers carry light from the Lanterns to the pools, which pay it on to the Heartroots; roots pass a warning on ahead of a bug; an Elite keeps its high ground sick until it falls; Dartlings catch Lacewings; and the jungle has its own sound.
 
 v1135 gives the waterfalls in the hidden test world (`?jungle=1`) a body: the water leaves the cliff in an arc, in three layers of ropes and loose strands, and lands in heaped foam and mist. Stand under one and it parts round the jelly.
