@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs } from './kit.js';
 
 const SK = () => CONTENT.elites.veilcrane.skills;
 const hits = (log) => log.filter((d) => d.source === 'veilcrane' && d.targetId === PLAYER);
@@ -114,6 +114,18 @@ crStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of
   const e = startCrane('turn'); step(40); const shown = shownWarnings().floor.length, P = craneSpot(0, 2.2); tp(P.x, P.y, P.z); step(60); const w = shownWarnings();
   step(60 * 6); const home = Math.hypot(e.brain.x, e.brain.z);
   return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'alone' && home < 0.02, say({ shown, left: w.floor.length, move: e.brain.move, home }));
+});
+
+crStory('a-step-you-left-never-lands', "Swim off its ground while its foot is in the air and that stamp comes to nothing: no hit without its circle.", () => {
+  const e = startCrane('steps', { at: [0, 0.3] }), log = record('damage_taken'); step(60 * 3, () => e.brain.feet.some((f) => f.lands)); const up = e.brain.feet.some((f) => f.lands);
+  e.cancelAttack(); e.cool = 1e9; step(60); return ok(up && !hits(log).length && !e.brain.prints.length, { up, hits: hits(log).length, prints: e.brain.prints.length });
+});
+
+crStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of its attacks: the next one shows its Warning like the first.', () => {
+  const out = {};
+  for (const name of ['reach', 'turn', 'leap']) { startCrane(name); step(60 * 3, () => shownWarnings().volume.length > 0); step(5); const e = startCrane(name); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; }
+  const a = startCrane('steps', { angry: true }); let bursts = 0; whole(a); step(60 * 3, () => { bursts = Math.max(bursts, shownWarnings().volume.length); }); out.bursts = bursts;
+  return ok(out.reach === 1 && out.turn === 1 && out.leap === 1 && bursts > 0 && !shownWarnings().volume.length, out);
 });
 
 crStory('it-is-cheap-to-draw', 'Two draws and nothing built for it in a whole fight, and its feathers, neck and legs stay one connected animal whatever it does (no point of it further than its own length away).', () => {

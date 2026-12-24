@@ -243,7 +243,7 @@
 "act3/shark-illusion-bites-for-the-same-damage":0.4,
 "act3/shark-illusion-draws-no-aggro-and-takes-no-damage":0.5,
 "act3/shark-illusion-goes-when-the-shark-is-beaten":0.4,
-"act3/shark-illusion-surfaces-at-half-health":0.5,
+"act3/shark-illusion-surfaces-at-three-quarters-health":0.5,
 "act3/shark-jaws-and-fins-are-articulated":0.3,
 "act3/shark-leap-reaches-every-standing-spot":5.8,
 "act3/shark-leap-warning-and-recovery":0.4,

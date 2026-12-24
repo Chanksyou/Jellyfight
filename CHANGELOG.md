@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1140 brings the Great White One's see-through double in at 75% of its Health instead of 50%, so its gentle opening is shorter (it had never beaten a player in 155 logged fights). Its attacks, damage and Warning times are unchanged.
+
 v1139 in the hidden test jungle (`?jungle=1`), every bug that walks can climb anything: slopes, sheer cliffs, stones and Heartroots. They hold on to the surface at their usual speed, bodies, legs and shadows flat against it, so a cliff no longer keeps them off you. A hard enough hit knocks a climbing bug off, and it starts again from the bottom. Ants and House spiders climb until they can see you instead of waiting underneath, and Mosquitoes fly up over a hill instead of stopping against it.
 
 v1138 gives the test jungle's bugs six kinds of red corruption (cracks, embers, bands, sores, a burnt-out husk and a molten belly) dealt out in turn, so a crowd no longer looks alike, and trims the red on the ground to a small dark-red shadow under each bug.

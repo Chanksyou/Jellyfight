@@ -326,7 +326,6 @@ export class VeilcraneModel {
     this.beak = V(); this.eyes = V(); this.chest = V();                // where those are in the world (its fight aims with them)
     this.reset();
   }
-  dispose() { this.holder.removeFromParent(); this.spines.dispose(); for (const m of [this.body, this.veil]) { m.geometry.dispose(); m.material.dispose(); } }
   // forget what it was doing: nothing trails from the last pose
   reset() { for (const p of this.past) { Object.assign(p, this.pose); p.t = this.t - 1; } this.update(0); }
   // what it was doing `lag` seconds ago

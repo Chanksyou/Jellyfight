@@ -89,12 +89,12 @@ export class Veilcrane {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0;
     this.met = this.hurt = this.healed = false; this.gaze = 0; this.nod = this.nodV = 0; this.voice = 9; this.sick = 1; this.line = -1; this.clock = 0; this.beats = -1;
+    this.skirt = this.lane = this.fall = this.stick = null; this.owed = this.skip = 0;
     this.clearPrints(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { const w = this.wants(f, _a); f.x = w.x; f.z = w.z; f.t = f.long = 1; f.yaw = this.yaw; f.up = 0; f.y = this.model.ground(f.x, f.z); f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
   }
-  clearPrints() { for (const p of this.prints) p.m.removeFromParent(); this.prints.length = 0; }
-  dispose() { this.clearPrints(); this.model.dispose(); }
+  clearPrints() { for (const p of this.prints) { p.m.removeFromParent(); p.over?.removeFromParent(); p.over = null; } this.prints.length = 0; }
   // what fights it (elites.js) once, before it does anything
   meet(owner, e) { this.owner = owner; this.e = e; }
 
@@ -163,7 +163,7 @@ export class Veilcrane {
     if (e.angry) { this.play('stumble', e.cool, stumbleKeys(e.cool)); sfx.craneRuffle(); this.step(0, this.x - cos(this.yaw) * 0.05, this.z + sin(this.yaw) * 0.05, 0.2, 0.03); }
     else { this.play('bow', e.cool, bowKeys(e.cool)); sfx.craneBow(); }
   }
-  cancel() { this.clearPrints(); this.skirt = this.lane = this.fall = null; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
+  cancel() { this.clearPrints(); this.skirt = this.lane = this.fall = this.stick = null; for (const f of this.feet) f.lands = null; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
   turnTo(yaw, rate, dt) { this.yaw += wrap(yaw - this.yaw) * (1 - Math.exp(-rate * dt)); }
   say(mood) { this.voice = 0; if (this.near) sfx.craneCall(mood); }
 
@@ -245,6 +245,7 @@ export class Veilcrane {
     for (let i = this.prints.length - 1; i >= 0; i--) {
       const p = this.prints[i], stay = p.again ? p.again + S.fuse : S.stay; p.t += dt;
       const k = p.t / stay, at = this.spot(p.x, p.z, _a), burst = p.again && p.t > p.again;
+      if (burst) { p.over ||= this.owner.volume(this.color, 'disc', at, _s.set(S.radius, S.height, S.radius)); p.over.material.progress = (p.t - p.again) / S.fuse; }
       p.edge.material.opacity = burst ? 1 : 0.4 * smooth(0, 0.1, p.t) * smooth(1, 0.7, k); p.edge.material.progress = burst ? (p.t - p.again) / S.fuse : 0; p.edge.scale.setScalar(S.radius * (burst ? 1 : 0.82));
       if ((p.bite -= dt) <= 0) {
         p.bite = 0.12; this.foul(p.x, p.z, S.radius * 0.9);
@@ -255,7 +256,7 @@ export class Veilcrane {
         sfx.craneSour(); this.dust(p.x, p.z, 5); this.quake(p.x, p.z, 0.7); this.owner.fx.impact(at.setY(at.y + 0.01), this.color, 0.02, 7); at.y -= 0.01;
         if (floorShapeHits('circle', at, S.radius, S.height, this.P, body)) this.struck(S.dmg, at, S.knock);
       }
-      p.m.removeFromParent(); this.spare.push(p); this.prints.splice(i, 1);
+      p.m.removeFromParent(); p.over?.removeFromParent(); p.over = null; this.spare.push(p); this.prints.splice(i, 1);
     }
   }
 
@@ -281,7 +282,7 @@ export class Veilcrane {
       for (const m of this.lane) { m.position.copy(at); m.rotation.y = this.yaw; }
       this.fill(this.lane, t / h);
     }
-    if (this.now(w - 0.02)) { this.step(0, this.x + sin(this.yaw) * 0.10 - cos(this.yaw) * 0.026, this.z + cos(this.yaw) * 0.10 + sin(this.yaw) * 0.026, S.strike + 0.03, 0.02); sfx.craneStrike(); }
+    if (this.now(w - 0.02)) { this.step(0, this.x + sin(this.yaw) * 0.10 - cos(this.yaw) * 0.026, this.z + cos(this.yaw) * 0.10 + sin(this.yaw) * 0.026, S.strike + 0.03, 0.02); sfx.craneStrike(h - t); }
     if (this.now(h)) {
       this.drop(this.lane); this.lane = null;
       const dir = new THREE.Vector3(sin(this.yaw), 0, cos(this.yaw)), from = this.spot(this.x, this.z).addScaledVector(dir, S.from), tip = this.spot(this.x + dir.x * (this.aim.ahead + 0.335), this.z + dir.z * (this.aim.ahead + 0.335));
@@ -401,8 +402,8 @@ export class Veilcrane {
     this.play('heal', HEAL.secs, HEAL.keys);
   }
   // for the rest of the run (elites.js decor)
-  after(dt, P) {
-    const el = this.jungle.elder; this.dt = dt; this.t += dt; this.clock += dt; this.speed = 0; this.quiet = false;
+  after(dt, P, quiet) {
+    const el = this.jungle.elder; this.dt = dt; this.t += dt; this.clock += dt; this.speed = 0; this.quiet = quiet;
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
     const you = atan2(this.px - this.x, this.pz - this.z);
     if (this.move === 'heal') {
@@ -436,7 +437,7 @@ export class Veilcrane {
     O.y += 0.0022 * sin(c * 2.1); if (still) { O.roll += 0.035 * sin(c * 1.3); O.aside += 0.006 * sin(c * 1.3); O.hr += 0.012 * sin(c * 0.9 + 1); O.tilt += 0.16 * smooth(0.55, 0.95, sin(c * 0.77)) - 0.16 * smooth(0.6, 0.95, sin(c * 0.61 + 2)); O.crest = max(O.crest, 0.45); }
     if (this.move === 'turn') { const a = this.yaw * 0.5; O.roll += 0.13 * sin(a) * smooth(0.6, 1.1, t); O.pitch += 0.10 * cos(a) * smooth(0.6, 1.1, t); }   // (it leans like a top, the lean going round slower than it does)
     this.nodV += (-160 * this.nod - 13 * this.nodV) * min(dt, 0.04); this.nod += this.nodV * min(dt, 0.04); O.hf += clamp(this.nod, -0.03, 0.03) * calm; O.hy -= clamp(this.nod, -0.03, 0.03) * 0.5 * calm;
-    this.tug = max(0, (this.tug || 0) - dt * 3.6); if (this.tug) { O.pitch += 0.20 * sin(PI * this.tug); O.ahead -= 0.022 * sin(PI * this.tug); O.lift += 0.7 * sin(TAU * this.tug); O.ruffle += 0.4 * this.tug; }
+    this.tug = max(0, (this.tug || 0) - dt * 3.6); if (this.tug) { const k = sin(PI * this.tug) * calm; O.pitch += 0.20 * k; O.ahead -= 0.022 * k; O.lift += 0.7 * sin(TAU * this.tug) * calm; O.ruffle += 0.4 * this.tug * calm; }
     this.shake = max(0, (this.shake || 0) - dt * 1.7); if (this.shake) { O.tilt += 0.55 * sin(c * 34) * this.shake * calm; O.hyaw += 0.18 * sin(c * 34 + 1) * this.shake * calm; }
     if (this.move === 'break' && t > BREAK.cry && t < 2.4) { O.hr += 0.005 * sin(c * 40) * calm; O.aside += 0.0025 * sin(c * 44) * calm; }
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.flinch || 0) * 0.7 * (e?.dead ? 0 : 1); O.pitch += (e?.tilt || 0) * 0.5 * (e?.dead ? 0 : 1); O.ruffle += pop * 0.6; O.hf -= pop * 0.012;
@@ -449,6 +450,8 @@ export class Veilcrane {
     O.yaw = this.yaw; O.x = this.x + sin(this.yaw) * O.ahead + cos(this.yaw) * O.aside; O.z = this.z + cos(this.yaw) * O.ahead - sin(this.yaw) * O.aside; O.y += this.model.ground(this.x, this.z);
     Object.assign(this.model.pose, O);
     U.uSick.value = this.sick; U.uLine.value = this.line; U.uFlash.value = pop * LOOK.num('veilcrane-flash', 0.16); U.uGround.value = this.home.y;
-    this.model.update(dt);
+    // far off and only pottering about, it is worked out anew one frame in four
+    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    this.model.update(this.owed); this.owed = 0;
   }
 }
