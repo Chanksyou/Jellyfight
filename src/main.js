@@ -2053,7 +2053,7 @@ const DEAD_FRAMES = 120;
 const titleView = () => state.mode === 'creator' || ((mainMenu.home || mainMenu.launching) && !overlay.hidden && state.mode === 'play');
 let titleRatio = 0;
 function sharpenTitle(title) {
-  if (gfx.dof) gfx.dof.uniforms.strength.value = title ? 0 : 1;
+  if (gfx.dof) gfx.dof.uniforms.strength.value = title ? 0 : tpc.fight?.blur ?? 1;   // (`blur`: a Boss who stands far off and is meant to be seen)
   // (not in the test browser: its software GPU pays for every pixel)
   const want = title && !IS_TOUCH && !navigator.webdriver && gfx.quality !== 'low'
     ? titlePixelRatio(innerWidth, LOOK.num('title-pixel-ratio', 2), LOOK.num('title-max-width', 3840)) : 0;

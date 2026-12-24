@@ -2788,7 +2788,7 @@ export class Run {
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
     if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
-    this.tpc.fight = null;            // back to the player's own view
+    if (!this.boss.outro) this.tpc.fight = null;   // back to the player's own view (a Boss with an `outro` keeps its own till that's over)
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
@@ -2803,7 +2803,7 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
+    this.later(() => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), this.boss.outro || 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
   }
 
   // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one

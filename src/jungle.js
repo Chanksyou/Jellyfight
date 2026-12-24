@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
+import { juice } from './juice.js';
 import { bus } from './events.js';
 import { sfx } from './sfx.js';
 import { STAGE1 } from './stage1.js';
@@ -403,8 +404,7 @@ class Jungle {
   // wherever the jelly is, grab it and drag it under (pull, run.js updateBossIntro), the screen goes black, and it wakes in there
   bossBlock() {
     const H = this.hollow, C = H.center, y = H.y;
-    let grab = null, base = null, was = Infinity;   // one grab a pull: built on its first frame, gone when the Hollow is entered (or a new pull starts)
-    const drop = () => { grab?.dispose(); grab = null; };
+    let base = null, was = Infinity; const grab = this.grab ||= new Grab(this.root, H);   // (one, built with the jungle so its shaders are ready)
     return {
       name: 'The Tanglecrown', kind: 'tanglecrown', brain: Tanglecrown, line: 'Ruler of the jungle.', hollow: H, jungle: this,
       arenaMin: [C.x - RAD, y, C.z - RAD], arenaMax: [C.x + RAD, y + 2, C.z + RAD],   // (its own level on the bugs' floor map: bug-nav.js)
@@ -412,11 +412,11 @@ class Jungle {
       walls: [], fade: '#000',
       pullSecs: GRAB_SECS,
       pull: (P, t) => {
-        if (t < was) { drop(); grab = new Grab(this.scene, P); base = P.clone(); sfx.rootsGrab(); this.weave.pulse(P.x, P.z, 1.6); }
+        if (t < was) { base = P.clone(); sfx.rootsGrab(); this.weave.pulse(P.x, P.z, 1.6); juice.shake(LOOK.num('tanglecrown-grab-shake', 0.16)); }
         was = t;
         P.y = base.y - grab.play(P, base, t, this.land.at);
       },
-      enter: () => { drop(); was = Infinity; H.enter(this.root); },
+      enter: () => { grab.stop(); was = Infinity; H.enter(this.root); },
     };
   }
 

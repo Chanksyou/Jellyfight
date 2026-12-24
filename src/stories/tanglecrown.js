@@ -9,6 +9,10 @@ const SK = () => CONTENT.bosses.tanglecrown.skills;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'tanglecrown-' + what));
 const tcStory = (name, about, play, more = {}) => story('tanglecrown/' + name, { about, jungle: true, setup() {}, play, ...more });
 const r3 = (v) => +v.toFixed(3);
+// the point of a body (`s` numbers each, x y z first) that lies lowest: not its raised neck or tail, nor where it is wound round the taproot
+function lowest(p, s) { let at = 0; for (let i = s; i < p.length; i += s) if (p[i + 1] < p[at + 1]) at = i; return at; }
+// off the taproot and stretched out over the floor, after a jelly that circles it
+function uncoil(B) { const C = B.C; let a = B.look; step(60 * 8, () => { a += 0.012; tp(C.x + Math.sin(a) * 1.3, B.floor + 0.05, C.z + Math.cos(a) * 1.3); }); }
 // play its attack to its end (back to watching)
 function through(B, most = 60 * 8, each = () => {}) { let n = 0; for (; n < most; n++) { each(n); step(1); if (B.state === 'stalk' && n > 2) break; } return n; }
 
@@ -94,12 +98,12 @@ tcStory('swarms-at-three-marks', "At 75, 50 and 25% of its Health the walls spli
 });
 
 tcStory('sheds-at-half', "At half Health it sheds: it can't be hurt while it tears free, its husk stays where it lay and stops the jelly like its body does, and afterwards it is raw and strikes twice.", () => {
-  const B = tangleFight(); B.hp = B.maxHp * 0.49; step(2);
+  const B = tangleFight(); uncoil(B); B.hp = B.maxHp * 0.49; step(2);
   const shedding = B.state === 'shed', hp = B.hp; B.damage(50); const immune = B.hp === hp;
   step(60 * (SK().shed.time + 0.3));
   const husk = !!B.husk && B.model.husk.visible, raw = B.angry && B.model.uniforms.uShed.value > 0.9;
   // the husk is solid
-  const h = B.husk, { player } = G(); tp(h[40], B.floor + 0.01, h[42]); const push = B.solid(player).length();
+  const h = B.husk, at = lowest(h, 4), { player } = G(); tp(h[at] + 0.01, B.floor + 0.01, h[at + 2]); const push = B.solid(player).length();
   // two strikes in a row
   let strikes = 0, wasSub = -1; tangleHold(B, 0.45); B.go('strike');
   for (let i = 0; i < 60 * 10 && B.state === 'strike'; i++) { step(1); if (B.sub === 1 && wasSub !== 1) strikes++; wasSub = B.sub; }
@@ -107,18 +111,18 @@ tcStory('sheds-at-half', "At half Health it sheds: it can't be hurt while it tea
 });
 
 tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes the jelly back out; up in a jump over it, nothing does.", () => {
-  const B = tangleFight(), { player } = G(), p = B.model.points, i = 40;
-  tp(p[i * 3] + 0.01, B.floor + 0.01, p[i * 3 + 2]); const inSide = B.solid(player).length();
-  player.position.y = p[i * 3 + 1] + 0.08; const above = B.solid(player).length();
+  const B = tangleFight(), { player } = G(), p = B.model.points; uncoil(B); const i = lowest(p, 3);
+  tp(p[i] + 0.01, B.floor + 0.01, p[i + 2]); const inSide = B.solid(player).length();
+  player.position.y = p[i + 1] + 0.12; const above = B.solid(player).length();
   return ok(inSide > 0.3 && above === 0, { inSide: r3(inSide), above });
 });
 
 tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", () => {
   const B = tangleFight(), { run } = G(); tangleHold(B, 0.45); B.go('strike'); step(20);
-  B.damage(B.hp + 10); step(60 * 2);
+  B.damage(B.hp + 10); step(60 * 3);
   const U = B.model.uniforms, lead = B.lead, H = G().APT.jungle.hollow, near = Math.hypot(lead.x - H.center.x, lead.z - H.center.z);
   const climbed = B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, info = { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) };
-  // past the 2.2 s hand-off: a test world's run ends there, never carried into a real act, never kept
+  // past the hand-off (its `outro`): a test world's run ends there, never carried into a real act, never kept
   step(60 * 3);
   const stayed = run.stage.test === true && run.phase !== 'metamorph' && localStorage.getItem('jellyrun.run') === null;
   return ok(climbed && stayed, { ...info, stayed, phase: run.phase, stage: run.stage.id });

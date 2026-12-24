@@ -784,13 +784,13 @@ export function tangleFight({ hurt = false } = {}) {
   run.startBossIntro();
   step(60 * 4, () => run.phase === 'boss' && run.boss);
   const B = run.boss;
-  step(60 * 3, () => B.state === 'stalk');
+  step(60 * 8, () => B.state === 'stalk');
   B.def = { ...B.def, skills: { ...B.def.skills, stalk: { ...B.def.skills.stalk, time: 1e9, angryTime: 1e9 } } };   // (it waits for the story to pick)
   return B;
 }
 // the jelly `d` m out in front of its head (or behind its tail: `behind`)
 export function tangleHold(B, d = 0.45, behind = false) {
-  const { player } = G(), p = B.model.points, h = behind ? 95 : 0, a = behind ? Math.atan2(p[h * 3] - p[85 * 3], p[h * 3 + 2] - p[85 * 3 + 2]) : B.look;
+  const { player } = G(), p = B.model.points, h = behind ? 103 : 0, a = behind ? B.tailWay() : B.look;   // (103: where its tail begins to rise)
   const x = p[h * 3] + Math.sin(a) * d, z = p[h * 3 + 2] + Math.cos(a) * d;
   tp(x, B.floor + 0.05, z); holdJelly(); return player;
 }
