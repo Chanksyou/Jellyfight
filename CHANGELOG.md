@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1135 gives the waterfalls in the hidden test world (`?jungle=1`) a body: the water leaves the cliff in an arc, in three layers of ropes and loose strands, and lands in heaped foam and mist. Stand under one and it parts round the jelly.
+
 v1134 grows the hidden test world (`?jungle=1`): the Elderbell, a giant jellyfish that took root, glows in the middle of every map. Its three roots are lit roads to three high grounds, each held by an act 1 Elite for now. An Elite turns its root red, and beating it heals the root and brightens the Elderbell. A river runs down through every map, over waterfalls and into deep pools, and wading slows the jelly by 25%. Each corner has its own plants and colours, dealt anew in every map, and giant trunks round the edge light up each time the Elderbell beats. Trails are now worn earth, without footprints. Bugs no longer get stuck at the foot of steep banks there.
 
 v1133 shows what the last 5 versions changed, one short sentence each, when you hover over the version number on the title screen (tap it on a phone).
