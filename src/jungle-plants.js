@@ -115,20 +115,20 @@ export const PLANTS = {
   // Ember-tipped rosettes on the open slopes
   emberwhorl: {
     many: 420, size: [0.4, 0.8], tall: 0.08, far: 2.6, shade: 0.055, gap: 0.08,
-    tint: ['#5f7a62', '#80605f'], glow: '#d9958a', open: [0.2, 0.9, 0.4, 0.6], veins: [0.5, 0.6], sheen: 0.8,
+    tint: ['#5f7a62', '#80605f'], glow: '#d9958a', skin: ['blade', 'blade'], open: [0.2, 0.9, 0.4, 0.6], veins: [0.5, 0.6], sheen: 0.8,
     where: (S) => (1 - S.trail) * smooth(0.65, 0.3, S.thick) * (S.slope < 1.2 ? 0.7 : 0.1),
     shape: (S, r) => ring(S, 12, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 4, nv: 2, outline: (u) => 1 - Math.pow(u, 1.6) }), 0.2),
   },
   moongrass: {
     many: 12000, size: [0.35, 0.85], tall: 0.045, far: 1.9, shade: 0, tilt: 0.4,
-    tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
+    tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
     where: (S) => (0.12 + 0.88 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
     shape: (S, r) => ring(S, 8, r, (yaw) => leaf(S, { yaw, len: 0.034 + r() * 0.03, wid: 0.0024, rise: [1.3 + r(), 1.8 + r()], droop: [0.65, 0.4], fold: [0, 0], nu: 2, nv: 1, outline: (u) => 1.05 - u }), 0.9),
   },
   // Cushions of moss, no higher than a tentacle, with their spore threads standing up out of them
   mosscushion: {
     many: 3700, size: [0.6, 1.8], tall: 0.018, far: 2.2, shade: 0.03, tilt: 0.15, clump: 0.2,
-    tint: ['#a9b868', '#7aa676'], pale: '#e0b27c', glow: '#a9dc8c', open: [0.3, 0.7, 0.4, 0.6], veins: [0, 0.12], bend: 0.15, sheen: 0.1,
+    tint: ['#a9b868', '#7aa676'], pale: '#e0b27c', glow: '#a9dc8c', skin: ['moss', 'blade'], open: [0.3, 0.7, 0.4, 0.6], veins: [0, 0.12], bend: 0.15, sheen: 0.1,
     where: (S) => (1 - 0.8 * S.trail) * (S.slope < 0.9 ? 1 : 0.2),
     shape: (S, r) => {
       for (let i = 0; i < 3; i++) {
@@ -159,7 +159,7 @@ export const PLANTS = {
   // Drip threads that hang down a cliff in loose bunches, like a jellyfish's arms, each with a bead of light at its end
   weeproot: {
     many: 230, size: [0.7, 1.3], tall: 0.3, far: 3.4, shade: 0, tilt: 0, hang: 0.045, clump: 0.3,
-    tint: ['#5f7f6c', '#6d6a4c'], pale: '#8c9c86', glow: '#8fdcc0', open: [0.1, 0.9, 0.2, 0.4], veins: [0.2, 0.4], bend: 0.8,
+    tint: ['#5f7f6c', '#6d6a4c'], pale: '#8c9c86', glow: '#8fdcc0', skin: ['blade', 'blade'], open: [0.1, 0.9, 0.2, 0.4], veins: [0.2, 0.4], bend: 0.8,
     where: (S) => smooth(2, 3, S.slope),
     shape: (S, r) => { for (let i = 0; i < 7; i++) {
       const from = (r() - 0.5) * 0.05, to = from + (r() - 0.5) * 0.06, len = 0.07 + 0.27 * r() ** 1.5, out = 0.05 + r() * 0.03, w = 0.0011 + r() * 0.001, P = (u, k) => [out * smooth(0, 0.3, u) + mix(0, 0.022, k) * u * u, 0.01 * Math.sin(Math.min(1, u * 3) * Math.PI) - len * Math.max(0, u - 0.14), mix(from, to, u) + 0.006 * Math.sin(u * 5 + i)];
@@ -170,7 +170,7 @@ export const PLANTS = {
   // Wound-up shoots that unroll while the Weave glows, and wind up again in the dark
   coilhead: {
     many: 300, size: [0.4, 0.85], tall: 0.13, far: 2.6, shade: 0.03, gap: 0.05,
-    tint: ['#8a8f52', '#7a9a58'], glow: '#bfe08a', open: [0, 1.2, 0.3, 1], veins: [0.6, 0.4], bend: 0.7,
+    tint: ['#8a8f52', '#7a9a58'], glow: '#bfe08a', skin: ['blade', 'blade'], open: [0, 1.2, 0.3, 1], veins: [0.6, 0.4], bend: 0.7,
     where: (S) => (0.15 + 0.85 * S.thread) * (1 - 0.7 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const L = 1 - 0.2 * i;
@@ -186,7 +186,7 @@ export const PLANTS = {
   // Beads on wires, in the wet: dull as moss at rest, or they read as stray lights, and first to answer a pulse
   beadreed: {
     many: 800, size: [0.5, 1], tall: 0.09, far: 2.6, shade: 0.02, gap: 0.03, clump: 0.3,
-    tint: ['#4b7470', '#587a63'], pale: '#56796c', glow: '#8fe6d2', open: [0, 1, 0, 0], veins: [0.2, 0],
+    tint: ['#4b7470', '#587a63'], pale: '#56796c', glow: '#8fe6d2', skin: ['blade', 'blade'], open: [0, 1, 0, 0], veins: [0.2, 0],
     where: (S) => 0.1 + 0.9 * smooth(0.5, 0.05, S.pool) + 0.4 * S.wet,
     shape: (S, r) => ring(S, 6, r, (yaw) => {
       const h = 0.05 + r() * 0.05, out = 0.012 + r() * 0.03, tip = turn(yaw, out, h, 0);
@@ -197,7 +197,7 @@ export const PLANTS = {
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
     many: 320, size: [0.45, 1.15], tall: 0.07, far: 2.8, shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
-    tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
+    tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
       for (let i = 0; i < 5; i++) {
@@ -216,7 +216,7 @@ export const PLANTS = {
   // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
     many: 120, size: [0.7, 1.1], tall: 0.2, far: 3.4, shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
-    tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
+    tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', skin: ['blade', 'leaf'], open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
     where: (S) => (1 - S.trail) * (0.12 * smooth(0.45, 0.6, S.thick) + S.edge) * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const L = 1 - 0.2 * i, P = (u) => [0.15 * L * u * 1.25, 0.22 * L * Math.sin(u * 2.2)];

@@ -1,7 +1,7 @@
 // The jungle's two shaders. LIVING draws every plant and animal; LAND draws the ground, the stones and the Heartroots.
 //
 // The jungle has no lamps: the moon through a canopy, the jelly and the Weave light it, worked out here a corner
-// at a time (the lights are read in the vertex shader), so a leaf's pixel costs a couple of texture reads.
+// at a time (what reaches a plant is read in the vertex shader), so a leaf's pixel costs two texture reads: its skin and its blemishes.
 // Every shape comes in two poses, `position` (at rest) and `aOpen`; the Weave under its root says how far between
 // them it is (uOpen), so a flower opening, a leaf folding shut and a Puffcap swelling are one line of shader.
 import * as THREE from 'three';
@@ -24,16 +24,87 @@ function noisePicture() {
   return t;
 }
 
+// The skin of plants close up, four small pictures drawn here: a leaf (the space between its midrib and its edge, three side veins long, with a
+// net of cells puffed up between the veins), a blade (fibres along it: grass, stems, gills), a mushroom's cap and moss (both seen from above).
+// rg: how the surface tilts across and along, b: its tone, a: its veins (or the cap's freckles). Far off they blur away to nothing
+export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3 };
+const bow = (a) => 1.75 * a - 0.45 * a * a;      // how a side vein curves up toward the tip
+function skinPicture() {
+  const n = 256, random = rng(41), f = noise(rng(78)), d = new Uint8Array(n * n * 16), clamp = (x) => Math.max(0, Math.min(1, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  // scattered points in nx x ny squares, tiling: [how far to the nearest, how much farther to the next, the nearest's number, and which way it lies (2)]
+  const cells = (nx, ny) => {
+    const P = Float32Array.from({ length: nx * ny * 3 }, random), out = new Float64Array(5), by = new Float64Array(27);
+    let was = -1;
+    return (x, y) => {
+      const X = Math.floor(x), Y = Math.floor(y), here = (Y + 99) * 999 + X;
+      if (here !== was) for (let k = 0; k < 9; k++) {      // (the nine squares about it, kept until it leaves its own)
+        const i = X + k % 3 - 1, j = Y + (k / 3 | 0) - 1, o = (((j % ny) + ny) % ny * nx + ((i % nx) + nx) % nx) * 3;
+        by[k * 3] = i + 0.12 + 0.76 * P[o]; by[k * 3 + 1] = j + 0.12 + 0.76 * P[o + 1]; by[k * 3 + 2] = P[o + 2];
+      }
+      was = here;
+      let a = 9, b = 9, m = 0;
+      for (let k = 0; k < 27; k += 3) { const u = by[k] - x, v = by[k + 1] - y, q = u * u + v * v; if (q < a) { b = a; a = q; m = k; } else if (q < b) b = q; }
+      out[0] = Math.sqrt(a); out[1] = Math.sqrt(b) - out[0]; out[2] = by[m + 2]; out[3] = by[m] - x; out[4] = by[m + 1] - y;
+      return out;
+    };
+  };
+  const wide = cells(5, 12), fine = cells(14, 33), wart = cells(7, 7), pore = cells(26, 26), tuft = cells(9, 9), under = cells(12, 12);
+  // soft noise, worked out once and read back at 8 (and 16) and 32 to a picture
+  const tile = (k) => { const t = new Float32Array(n * n); for (let i = 0; i < t.length; i++) t[i] = f((i % n + 0.5) * k / n, ((i / n | 0) + 0.5) * k / n); return t; }, broad = tile(8), grit = tile(32);
+  const N = (t, x, y) => t[((y * n) & 255) * n + ((x * n) & 255)];
+  // each gives [height, tone, veins]
+  const draw = [
+    (x, y) => {
+      const q = 3 * y - bow(x) + 0.05 * N(broad, x, y), s = Math.abs(q - Math.floor(q) - 0.5), main = step(0.075 - 0.045 * x, 0, s);
+      const w = wide(x * 5, q * 4), w1 = w[1], tone = w[2], c = fine(x * 14, q * 11);
+      const net = step(0.13, 0, w1) * 0.6, web = step(0.16, 0, c[1]) * 0.35;
+      return [0.95 * Math.sqrt(Math.min(1, s * 2.4)) + 0.34 * step(0, 0.45, w1) + 0.13 * step(0, 0.4, c[1]), 0.43 + 0.3 * Math.max(main, net, web) + 0.12 * (tone - 0.5) + 0.12 * N(grit, x, y) - 0.1 * step(0.16, 0.06, s) * (1 - main), main];
+    },
+    (x, y) => {
+      const X = x + 0.012 * N(broad, 0.3, y), a = Math.abs((X * 5) % 1 - 0.5), b = (0.25 + 0.25 * Math.cos((X + 0.03 * N(broad, x, 0.1)) * 82)) * (0.6 + 0.8 * N(broad, 2 * x, 0.7)), main = step(0.13, 0, a), g = 0.8 * f(x * 40, y * 8);
+      return [0.5 * Math.sin(a * 3.14) + 0.2 * b * 2 + 0.25 * g, 0.46 + 0.1 * main + 0.05 * (1 - b * 2) + 0.3 * g, main];
+    },
+    (x, y) => {
+      const X = x + 0.02 * N(broad, x, y), Y = y + 0.02 * N(broad, y, x), w = wart(X * 7, Y * 7), size = w[2] > 0.45 ? 0.1 + 0.28 * w[2] : 0, spot = size && step(size, size * 0.45, w[0] + 0.1 * N(grit, x, y)), c = pore(x * 26, y * 26);
+      return [0.8 * spot + 0.22 * step(0, 0.5, c[1]) + 0.3 * N(broad, 2 * x, 2 * y), 0.4 + 0.42 * spot + 0.1 * step(0.05, 0.5, c[1]) + 0.22 * N(broad, 2 * x, 2 * y) - 0.08 * step(0.5, 0.2, w[0]) * (1 - spot), spot];
+    },
+    (x, y) => {
+      let best = 0, own = 0;          // little stars of leaves, some over others
+      for (const [t, k] of [[tuft, 9], [under, 12]]) {
+        const w = t(x * k, y * k), r = w[0] * (0.8 + 0.5 * w[2]);
+        if (r > 0.88) continue;
+        const leaf = Math.sqrt(0.5 + 0.5 * Math.cos((Math.atan2(w[4], w[3]) + w[2] * 6 + r) * (w[2] > 0.5 ? 5 : 6))), h = clamp(1.2 - r * 1.35) * (0.4 + 0.6 * Math.max(leaf, 1 - r * 4)) * (0.65 + 0.35 * w[2]);
+        if (h > best) { best = h; own = w[2]; }
+      }
+      const lump = N(broad, x, y);
+      return [best + 0.8 * lump, 0.1 + 0.6 * best + 0.2 * (own - 0.5) + 0.25 * lump + 0.12 * N(grit, x, y), 0.25 * best];
+    },
+  ];
+  const H = new Float32Array(n * n);
+  draw.forEach((at, k) => {
+    const o = k * n * n * 4;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const [h, tone, vein] = at((i + 0.5) / n, (j + 0.5) / n), q = j * n + i; H[q] = h; d[o + q * 4 + 2] = 255 * clamp(tone); d[o + q * 4 + 3] = 255 * clamp(vein); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const q = j * n + i, l = i ? q - 1 : q, r = i < n - 1 ? q + 1 : q, u = ((j + 1) % n) * n + i, b = ((j + n - 1) % n) * n + i;
+      d[o + q * 4] = 127.5 + 127 * Math.max(-1, Math.min(1, (H[r] - H[l]) * 5)); d[o + q * 4 + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, (H[u] - H[b]) * 5));
+    }
+  });
+  const t = new THREE.DataArrayTexture(d, n, n, 4);
+  t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.RepeatWrapping;       // (a leaf's other half is its mirror)
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+
 // what both shaders share, one object for every material: set once a frame (jungle.js)
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
-    uWeave: { value: weave.texture }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() },
+    uWeave: { value: weave.texture }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
-    uEmit: v('jungle-glow', 1),
+    uEmit: v('jungle-glow', 1), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 1), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 1),
   };
 }
 
@@ -67,8 +138,11 @@ attribute vec4 aTurn;     // turned, leaning in x and z (an animal: its pose, it
 uniform vec4 uOpen;       // how open at rest, and by glow, nectar and (shut) fear
 uniform vec3 uTintA, uTintB, uPale;
 uniform float uBend, uTall, uPosed;
+uniform vec2 uSkin;       // which skin its coloured parts have, and its pale ones (SKINS)
 centroid varying vec2 vUv2;
-centroid varying vec3 vTint, vLight, vN, vV;
+centroid varying vec3 vTint, vBelow, vN, vV, vJ;
+centroid varying vec3 vSkin;       // where on its skin, and which
+centroid varying vec4 vLit;        // how much sky and moon reach it, and where in the noise its blemishes are
 centroid varying vec4 vLife;       // glow, light of its own, along the plant, its own number
 centroid varying vec2 vAir;        // haze, mist
 void main() {
@@ -97,18 +171,18 @@ void main() {
   }
   vec3 at = aRoot.xyz + p;
   n = normalize(n);
-  if (uPosed < 0.5 && n.y < 0.0) n = -n;      // a leaf is lit from above on both faces
-  // light: the canopy's sky, the moon, the jelly, and what glows on the ground below
+  // light: the canopy's sky, the moon, the jelly (each pixel turns to them itself), and what glows on the ground below
   vec4 ground = texture2D(uGlowMap, onMap(aRoot.xz));
-  float shade = mix(0.22, 1.0, clamp(abs(up) / (uTall * aRoot.w + 1e-4) + (uPosed > 0.5 ? 0.6 : 0.0), 0.0, 1.0));
-  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * shade;
-  L += uMoon * canopy(at.xz) * max(0.0, (dot(n, uMoonDir) + 0.3) / 1.3) * shade;
-  vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at;
-  float d2 = dot(j, j);
-  L += uJellyColor * uJellyLight / (d2 + 0.004) * (0.35 + 0.65 * abs(dot(j / sqrt(d2 + 1e-6), n)));
-  L += (ground.rgb * 1.6 + uPulse * w.r * 1.7 + uNectar * w.g * 0.35) * exp(-max(0.0, up) * 7.0) * uEmit;
+  // deep in a plant, low and near its middle, it is dark
+  float high = clamp(abs(up) / (uTall * aRoot.w + 1e-4), 0.0, 1.0), out_ = clamp(length(position.xz) / (uTall * 0.8), 0.0, 1.0);
+  float shade = uPosed > 0.5 ? min(1.0, 0.7 + high) : mix(0.13, 1.0, clamp(high * 0.75 + out_ * 0.4, 0.0, 1.0)), char = 1.0 - 0.45 * w.b;
+  vJ = uJ + vec3(0.0, 0.07, 0.0) - at;
   // a bug's corruption: it chars the plants it passes and lights them from below
-  vLight = L * (1.0 - 0.45 * w.b) + uCorrupt * uBlight * w.b * w.b * 1.1 * exp(-max(0.0, up) * 16.0) * (uPosed > 0.5 ? 0.0 : 1.0);
+  vBelow = (ground.rgb * 1.6 + uPulse * w.r * 1.7 + uNectar * w.g * 0.35) * exp(-max(0.0, up) * 7.0) * uEmit * char + uCorrupt * uBlight * w.b * w.b * 1.1 * exp(-max(0.0, up) * 16.0) * (uPosed > 0.5 ? 0.0 : 1.0);
+  vLit = vec4(shade * char, canopy(at.xz) * shade * char, (position.xz + position.y * vec2(0.37, 0.61)) * 0.3 / uTall + seed * 3.0);
+  vSkin.z = aMat.y > 0.5 ? uSkin.x : uSkin.y;
+  // (a cap or a cushion is wrapped from above, let out where its sides fall away; their normals point inward as they are wound)
+  vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : 7.0 / 3.0);
   vTint = mix(uPale, mix(uTintA, uTintB, seed), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
   if (uPosed < 0.5) vTint *= texture2D(uCast, onMap(aRoot.xz)).rgb * 2.0;
   if (uPosed < 0.5) vTint = mix(vTint, vec3(dot(vTint, vec3(0.33))) * vec3(0.7, 0.5, 0.5), 0.8 * w.b);
@@ -126,26 +200,53 @@ const LIVING_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise;
-uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon;
+uniform sampler2DArray uSkins;
+uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon, uSky, uUnder, uJellyColor;
 uniform vec2 uVeins;      // how strong its veins are, and its lit edge
-uniform float uSheen, uEmit, uSpots;
+uniform float uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax;
 centroid varying vec2 vUv2;
-centroid varying vec3 vTint, vLight, vN, vV;
+centroid varying vec3 vTint, vBelow, vN, vV, vJ;
+centroid varying vec3 vSkin;
+centroid varying vec4 vLit;
 centroid varying vec4 vLife;
 centroid varying vec2 vAir;
 void main() {
   #include <logdepthbuf_fragment>
-  float across = abs(vUv2.x), rib = smoothstep(0.1, 0.0, across);
-  float side = abs(fract(vUv2.y * 7.0 - across * 1.3) - 0.5);
-  float vein = max(rib, smoothstep(0.09, 0.0, side) * (1.0 - across * 0.6) * 0.7) * uVeins.x;
-  float grain = texture2D(uNoise, vUv2 * vec2(0.22, 0.6) + vLife.w * 3.0).g;
-  vec3 col = vTint * (0.45 + 1.1 * grain) * (1.0 - 0.3 * smoothstep(0.2, 0.0, abs(side - 0.12)) * uVeins.x) * vLight;
-  col = mix(col, vec3(0.62, 0.56, 0.5) * vLight, uSpots * smoothstep(0.66, 0.72, texture2D(uNoise, vUv2 * vec2(0.18, 0.3) + vLife.w * 5.0).b));
-  // damp leaves catch the moon
-  vec3 h = normalize(normalize(vV) + uMoonDir);
-  float shine = max(0.0, abs(dot(normalize(vN), h)));
-  shine *= shine; shine *= shine; shine *= shine; shine *= shine; shine *= shine;
-  col += uMoon * shine * uSheen * 0.22 * grain * vLight.g;
+  float wrapped = step(1.5, vSkin.z), leafy = (1.0 - wrapped) * (1.0 - uPosed), across = abs(vUv2.x), hand = 1.0 - 2.0 * mod(floor(vSkin.x), 2.0);   // hand: which way round the picture is
+  vec4 skin = texture(uSkins, vec3(vSkin.xy, floor(vSkin.z + 0.5))), mark = texture2D(uNoise, vLit.zw);
+  float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), rib = smoothstep(0.1, 0.0, across), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
+  vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  // which way its skin runs, from how it lies on the screen
+  vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(vSkin.xy), sy = dFdy(vSkin.xy);
+  if (near > 0.0) {
+    float det = sx.x * sy.y - sx.y * sy.x, s = det < 0.0 ? 1.0 : -1.0;
+    vec3 T = (px * sy.y - py * sx.y) * s, B = (py * sx.x - px * sy.x) * s;
+    T *= inversesqrt(dot(T, T) + 1e-20); B *= inversesqrt(dot(B, B) + 1e-20);
+    vec2 tilt = (skin.rg - 0.498) * uRelief * 2.0; tilt.x *= hand;
+    tilt.x += (1.0 - wrapped) * hand * (0.7 * smoothstep(0.3, 0.05, across) - 0.55 * across);   // each half of it swells between the midrib and the edge
+    n = normalize(n - (T * tilt.x + B * tilt.y) * near);
+  }
+  vec3 tint = vTint;
+  // age: some leaves yellow, from the edges and tips in, with a few brown flecks
+  float rim = max(smoothstep(0.55, 1.0, across), smoothstep(0.7, 1.0, vUv2.y)), old = uAge * leafy * smoothstep(0.5, 0.8, mark.r * 0.75 + 0.3 * rim * mark.g + 0.12 * (1.0 - vLife.z));
+  tint = mix(tint, dot(tint, vec3(0.4)) * vec3(1.75, 1.3, 0.5), 0.75 * old);
+  tint = mix(tint, vec3(0.13, 0.085, 0.045), uAge * leafy * max((1.0 - step(0.5, vSkin.z)) * smoothstep(0.66, 0.76, mark.b) * smoothstep(0.45, 0.62, mark.r), smoothstep(0.75, 1.0, rim * (0.45 + mark.g * 0.9)) * 0.8) * 0.75);
+  vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);
+  // its light, on the face seen and, through a leaf, from behind
+  float d2 = dot(vJ, vJ), m = dot(n, uMoonDir), jn = dot(n, vJ) * inversesqrt(d2 + 1e-6), thin = leafy * uThrough;
+  vec3 jelly = uJellyColor * uJellyLight / (d2 + 0.004), moon = uMoon * vLit.y;
+  vec3 lit = mix(uUnder, uSky, n.y * 0.5 + 0.5) * vLit.x + moon * max(0.0, (m + 0.3) / 1.3) + jelly * (0.3 + 0.7 * max(0.0, jn)) + vBelow;
+  vec3 behind = (uSky * vLit.x * 0.45 * max(0.0, -n.y) + moon * max(0.0, (0.2 - m) / 1.2) + jelly * 0.8 * max(0.0, -jn)) * thin;
+  vec3 pure = 0.62 + 0.38 * tint / (max(tint.r, max(tint.g, tint.b)) + 1e-3);
+  col = col * lit + col * pure * behind * 1.5 * (1.0 - 0.5 * vein);
+  // damp wax catches the moon and the jelly
+  float gloss = uSheen * uWax * (0.5 + skin.b) * (1.0 - 0.6 * old);
+  float shine = max(0.0, dot(n, normalize(eye + uMoonDir))), shineJ = max(0.0, dot(n, normalize(eye + vJ * inversesqrt(d2 + 1e-6))));
+  shine *= shine; shine *= shine; shine *= shine; shine *= shine; shine *= shine; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ;
+  col += (moon * shine * 0.16 + jelly * shineJ * 0.12) * gloss;
+  // a soft bloom of fine hairs where a cap or a cushion turns away
+  float turned = 1.0 - max(0.0, dot(n, eye)); turned *= turned;
+  col += vTint * lit * wrapped * turned * turned * 0.6;
   float edge = smoothstep(0.7, 1.0, across) * max(0.0, uVeins.y), cage = 1.0 - max(0.0, -uVeins.y) * smoothstep(0.45, 0.8, across);   // (below 0: dark ribs round a light)
   // some stand brighter than others, lit from the heart out and at the tips
   float alive = 0.25 + 1.5 * vLife.w * vLife.w, heart = exp(-vUv2.y * 4.5) * 0.35 + smoothstep(0.75, 1.0, vUv2.y) * 0.12;
@@ -155,12 +256,12 @@ void main() {
   ${OUT}
 }`;
 
-// One kind of plant or animal. open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, spots = 0, posed = false }) {
+// One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], posed = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uSheen: { value: sheen }, uSpots: { value: spots }, uPosed: { value: posed ? 1 : 0 } },
+    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 } },
   });
 }
 
