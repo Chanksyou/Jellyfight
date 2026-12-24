@@ -315,6 +315,7 @@ export class Run {
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
     bus.on('vent_ride', () => { this.ventHintSeen(); sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
+    bus.on('elder_touched', ({ much }) => { sfx.elderTouch(much); juice.feel('vent'); });
     this.player.onAirJump=()=>{bus.emit('moment','jump');this.gadgets.looks.spring(this.player.position);this.gadgets.looks.arc(this.player.position,.035);sfx.gadgetSpring();};
     // a jump's takeoff: a pop of droplets under the bell and a bloop (no floor ring: those are for Warnings and area reach)
     this.player.onJump = () => {
