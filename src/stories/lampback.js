@@ -106,11 +106,60 @@ lbStory('frightened-it-panics', "Under 65% Health a bud on its back opens and it
   return ok(out.open >= 0 && glim >= 8 && crashes === 2 && domes === S.lob.angryThrows && legs === 1 && Math.abs(out.tip - S.roll.angryTip) < 0.1, say(out));
 });
 
-lbStory('beaten-it-heals-and-plants', "Beaten, it isn't broken: it lies on its side as its colours come back, gets up, and from then on walks its high ground planting new Lantern boughs, harmless. Its root is well again.", () => {
+lbStory('beaten-it-heals', "Beaten, it isn't broken: it lies on its side as its colours come back, gets up, and goes off about its own business, harmless. Its root is well again.", () => {
   const { APT, run } = G(), J = APT.jungle, e = startLamp(null), log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'lampback'), sick = J.elder.heal[i];
-  e.damage(1e6); step(60); const lying = e.brain.move; step(60 * 30);
-  const B = e.brain, planted = B.model.plants.filter((p) => p.on).length, c = B.model.chest;
-  return ok(lying === 'heal' && B.sick === 0 && planted >= 2 && Number.isFinite(c.x + c.y + c.z) && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, move: B.move, sick: B.sick, planted, heal: [sick, J.elder.heal[i]] }));
+  e.damage(1e6); step(60); const lying = e.brain.move; step(60 * 12);
+  const B = e.brain, c = B.model.chest;
+  return ok(lying === 'heal' && B.sick === 0 && B.life && B.move !== 'heal' && Number.isFinite(c.x + c.y + c.z) && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, move: B.move, sick: B.sick, heal: [sick, J.elder.heal[i]] }));
+});
+
+// beaten, up again, and walking off somewhere; the jelly `at` (m in front of its spot)
+function healed(at = [0, 0.32]) { const e = startLamp(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.life && e.brain.move === 'stroll'); return e; }
+function stand(e, x, z) { const { player, APT } = G(), P = player.position; P.x = e.base.x + x; P.z = e.base.z + z; P.y = APT.jungle.land.at(P.x, P.z) + 0.001; }
+
+lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it potters about its high ground and does something else wherever it stops: it never repeats either of the last two things, never does two in one place, and plants new Lantern boughs now and then. It keeps to its level ground and hurts nobody.", () => {
+  const J = G().APT.jungle, e = healed(), B = e.brain, W = e.spec.wake, away = lampSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = 'stroll', out = 0, broken = 0;
+  for (let k = 0; k < 60 * 150; k++) {
+    step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
+    if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
+    if (x < W.min[0] || x > W.max[0] || z < W.min[2] || z > W.max[2] || Math.abs(J.land.at(x, z) - B.home.y) > 0.08) out++;
+    const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;
+  }
+  const acts = did.filter((d) => d.m !== 'greet'), planted = B.model.plants.filter((p) => p.on).length;
+  acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); });
+  did.forEach((d, i) => { const p = did[i - 1]; if (p && d.m !== 'greet' && p.m !== 'greet' && Math.hypot(d.x - p.x, d.z - p.z) < 0.15) bad.push('same spot: ' + d.m); });
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && planted >= 1 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), planted, out, broken, hits: hits(log).length }));
+});
+
+lbStory('well-it-digs-and-plants', 'One of the things it does: three to five scratches with its front claws, one then the other, and a Lantern bough comes up in the hole before it. Its back feet stay put.', () => {
+  const e = healed([0, 0.7]), B = e.brain, runs = [];
+  for (let n = 0; n < 3; n++) {
+    B.life.begin('dig'); const had = B.planted, back = [2, 3].map((i) => [B.feet[i].x, B.feet[i].z]); let scratches = 0;
+    for (let k = 0; k < 60 * 8 && B.move === 'dig'; k++) { const was = B.feet[0].t + B.feet[1].t; step(1); if (B.feet[0].t + B.feet[1].t < was - 0.5) scratches++; }
+    const p = B.model.plants[had % B.model.plants.length], ahead = Math.hypot(p.x - (B.home.x + B.x), p.z - (B.home.z + B.z));
+    runs.push({ scratches, planted: B.planted - had, ahead, slid: Math.max(...[2, 3].map((i, j) => Math.hypot(B.feet[i].x - back[j][0], B.feet[i].z - back[j][1]))) });
+  }
+  return ok(runs.every((r) => r.scratches >= 3 && r.scratches <= 5 && r.planted === 1 && r.ahead < 0.15 && r.slid < 0.01), say({ runs }));
+});
+
+lbStory('well-it-chases-its-tail', 'One of the things it does: it goes round after the leaf on the tip of its tail, once or twice, on its own feet, and stays where it was.', () => {
+  const e = healed([0, 0.7]), B = e.brain, runs = [];
+  for (let n = 0; n < 3; n++) {
+    B.life.begin('chase'); const x = B.x, z = B.z; let whirl = 0, last = B.yaw, slid = 0;
+    for (let k = 0; k < 60 * 8 && B.move === 'chase'; k++) { step(1); whirl += B.yaw - last; last = B.yaw; slid = Math.max(slid, ...B.feet.map((f) => Math.hypot(f.x - B.x, f.z - B.z))); }
+    runs.push({ turns: whirl / (Math.PI * 2), moved: Math.hypot(B.x - x, B.z - z), slid });
+  }
+  return ok(runs.every((r) => Math.abs(Math.abs(r.turns) - Math.round(Math.abs(r.turns))) < 0.05 && Math.abs(r.turns) >= 0.95 && r.moved < 0.001 && r.slid < 0.16), say({ runs }));
+});
+
+lbStory('well-it-greets-you-and-goes-round-you', "Come up to it after a while away and it stops what it's doing, turns to you, hops and chirps. It doesn't walk through you: where you stand it goes round.", () => {
+  const e = healed(), B = e.brain, P = G().player.position; stand(e, 0, 1.2); step(60 * 6); let met = null, near = 9;
+  for (let k = 0; k < 60 * 25 && met === null; k++) { const a = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z); stand(e, B.x + Math.sin(a) * 0.25, B.z + Math.cos(a) * 0.25); step(1); if (B.move === 'greet') met = k / 60; }
+  step(90); const to = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z), turned = Math.abs(Math.atan2(Math.sin(B.yaw - to), Math.cos(B.yaw - to)));
+  let went = 0; step(60 * 40, () => B.move === 'stroll' && Math.hypot(B.life.to.x - B.x, B.life.to.z - B.z) > 0.4);
+  const x = B.x, z = B.z; stand(e, (x + B.life.to.x) / 2, (z + B.life.to.z) / 2);
+  for (let k = 0; k < 60 * 20; k++) { step(1); near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); went = Math.max(went, Math.hypot(B.x - x, B.z - z)); }
+  return ok(met !== null && turned < 0.5 && near > 0.15 && went > 0.15, say({ met, turned, near, went }));
 });
 
 lbStory('real-bubbles-reach-it', "The jelly's own Bubbles find it, low as it is, and take its Health.", () => {

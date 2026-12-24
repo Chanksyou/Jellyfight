@@ -433,6 +433,31 @@ story('jungle/corruption-looks-different-on-each-bug', {
   },
 });
 
+story('jungle/bugs-stand-out', {
+  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. Whichever corruption it wears, a bug burns bright enough round its edge to be told from the ground at a glance, on ground an Elite has reddened too.",
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
+  async play() {
+    const J = jungle(), { enemies, gfx, APT, GAME } = G(), gl = APT.renderer.getContext(), more = LOOK.num('jungle-corrupt-size', 1), sized = {};
+    const file = await (await fetch('/content/enemies.kdl')).text();
+    for (const kind of ['roach', 'ants', 'mosquito', 'lanternfly']) {
+      const was = file.match(new RegExp(`enemy "${kind}" [^{]*hp=(\\S+) r=(\\S+) dmg=(\\S+)`)).slice(1).map(Number), e = enemies.spawn(kind, V(0.5, J.land.at(0.5, 1.2) + 0.05, 1.2));
+      sized[kind] = [e.r / was[1], e.maxHp / was[0], e.T.dmg / was[2]].map((v) => +v.toFixed(3));
+    }
+    enemies.clear();
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
+      const at = V(0, J.land.at(0, 0.7) + 0.002, 0.7), e = enemies.spawn('roach', at, 1000);
+      for (let k = 0; k < 30; k++) { e.pos.copy(at); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
+      G().batcher.sync(); const a = shot(); e.root.visible = false; G().batcher.sync(); const b = shot(); e.root.visible = true;
+      let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
+      (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
+      enemies.clear();
+    }
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 200 && [...hot['on red'], ...hot['on green']].every((v) => v > 0.25), { more, sized, ...hot });
+  },
+});
+
 story('jungle/a-pulse-runs-along-the-threads', {
   about: 'A pulse lights a thread of the Weave a metre away, dies within a hand of bare ground, and a Puffcap it reaches lets go its nectar.',
   jungle: true,

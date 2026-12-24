@@ -431,7 +431,7 @@ class Jungle {
 
   // each bug's corruption burns in the air round it, `halo` bright
   embers(bugs, P, glow, halo) {
-    for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+    for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + (e.T.fly ? 0 : e.r * 0.6), e.pos.z), this.corrupt, e.r * 5, halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
   }
 
   // the river, how near and on which side; and how calm it is: everything that sings goes quiet round a bug

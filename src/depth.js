@@ -61,7 +61,7 @@ function oldWin() {
 }
 
 // The payout (fixed by Chan: score and Pearls, nothing else): each Depth adds 5% to the score and the Pearls a run
-// earns, up to Depth 20 (src/score.js depthBonus). First clears: 10 Pearls for each Depth a type newly wins at, to 20.
+// earns, all the way to the deepest Depth (src/score.js depthBonus). First clears: 10 Pearls for each Depth a type newly wins at, to 20.
 export const FIRST_CLEAR = { pearls: 10, most: 20 };
 export const TRIDENTS = ['bronze', 'silver', 'gold'];
 export const TRIDENT_NAMES = { bronze: 'Bronze Trident', silver: 'Silver Trident', gold: 'Gold Trident' };
