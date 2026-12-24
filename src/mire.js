@@ -25,7 +25,7 @@ import { rimLine } from './jungle-rim.js';
 import { Meadow, grow } from './jungle-plants.js';
 import { Floor } from './jungle-floor.js';
 import { corruption, hills } from './vfx.js';
-import { EVERY, makeMire, tide } from './mire-land.js';
+import { BREATH, EVERY, FLOOD, makeMire, tide } from './mire-land.js';
 import { SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
@@ -269,16 +269,30 @@ class Mire {
     };
   }
 
+  // What of the bog reaches the jelly, for its sound (ambience.js): 0..1, but the sides (-1 left..1 right) and `breath`.
+  //   water, side           the stream on the shelf and its fall       calm    0 with a bug close by
+  //   sour, sourSide, gas   the nearest Sourpool: 1 at its edge or in what it has spilled, and how full of gas it is
+  //   wade                  in clean water                             rise    how far high water has come up here
+  //   her, herSide          how near the Underbell is                  breath  her quiet breath: -1 drawing in .. 1 letting go
+  //   draw, groan           her great breath: drawn in over the last 7 s before it, 0 to 1; then let go over 10 s, 1 to 0
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1, t: this.t }, W = this.weave;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, rise: 0, her: 0, herSide: 0, breath: 0, draw: 0, groan: 0, t: this.t }, W = this.weave, { t, since } = this;
     let near = 1e9, x = 0, z = 0;
-    for (let i = 0; i < this.land.river.length; i += 4) { const q = this.land.river[i], d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }
-    const yaw = this.yaw || 0, far = Math.hypot(x, z);
-    H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = far > 0.1 ? (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(far, 0.5) : 0;
+    for (const q of this.land.river) { if (q.y < 0.02 && q.fall < 1) break; const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (the rest of the river is still)
+    H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = this.aside(x, z);
+    near = 9;
+    for (const q of this.land.sours) { const u = q.x - p.x, v = q.z - p.z, d = Math.hypot(u, v) - q.edge(Math.atan2(-v, -u)); if (d < near) { near = d; x = u; z = v; H.gas = q.gas; } }
+    H.sour = Math.max(smooth(1.2, 0, near), this.sour(p.x, p.z)); H.sourSide = this.aside(x, z);
+    const d = Math.hypot(p.x, p.z), wait = Math.max(EVERY - since, 12 - t);   // (s to her next great breath: `update` lets the first go at 12)
+    H.her = 1 / (1 + Math.max(0, d - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
+    H.breath = Math.cos(t / BREATH * TAU); H.draw = smooth(7, 0.3, wait); H.groan = Math.max(0, 1 - since / 10);
+    H.rise = Math.min(1, Math.max(0, this.level(p.x, p.z) / FLOOD)); H.wade = this.stage.wading(p) ? 1 : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
-    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - t) * 1.8)); H.t = t;
     return H;
   }
+  // which side of the picture (x, z) m from the jelly is on: -1 left..1 right, 0 right under it
+  aside(x, z) { const yaw = this.yaw || 0; return (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(Math.hypot(x, z), 0.5); }
 
   // Once a frame, after the camera has moved (the jungle's `update`, and called as it is: main.js)
   update(dt, { player, bugs, camera, color, low, renderer, glow }) {
