@@ -1083,6 +1083,31 @@ story('words/leap-lands-on-the-ground', {
     return ok(table > 0.1 && Object.values(out).every(good) && [out.floor, out.high, out.table].every((o) => o.marks > 20), { table, ...out });
   },
 });
+story('words/leap-marks-the-table-top', {
+  about: 'A lanternfly after a jelly standing on the very rim of the coffee table (its middle just past the edge) marks the table top, not the floor beside it. So it does going for a decoy on the table while you are 2.5 m away.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, world, run } = G(), [tx, ty, tz] = run.traversal.vents.find((q) => /coffee table/.test(q.name)).land;
+    const top = (x) => world.groundBelow(V(x, ty + 0.05, tz)), table = top(tx), out = { table };
+    tp(tx, table + 0.02, tz, 0);
+    let rim = tx; while (top(rim) > table - 0.02 && rim < tx + 1) rim += 0.002;
+    rim += 0.006;
+    tp(rim, table + 0.01, tz, 0); step(10); holdJelly();
+    out.beside = +(top(player.position.x) - table).toFixed(3);   // straight under its middle: the floor
+    out.stands = +(player.position.y - table).toFixed(3);
+    enemies.clear();
+    const e = enemies.spawn('lanternfly', V(rim - 0.25, table + 0.01, tz)); e.leapCd = 0;
+    step(60 * 4, () => { if (e.state === 'leap') out.rim = +(enemies.leapMarks[0].position.y - table).toFixed(3); return out.rim !== undefined; });
+    enemies.clear();
+    const at = V(tx, table, tz), decoy = { position: at, center: at.clone().setY(table + 0.03), range: 1 }, update = enemies.update;
+    tp(tx, 0.05, tz + 2.5, 0);
+    stub(enemies, 'update', function (dt, p, t, decoys = []) { return update.call(this, dt, p, t, [...decoys, decoy]); });
+    const f = enemies.spawn('lanternfly', V(tx - 0.25, table + 0.01, tz)); f.leapCd = 0;
+    step(60 * 4, () => { if (f.state === 'leap') out.decoy = +(enemies.leapMarks[0].position.y - table).toFixed(3); return out.decoy !== undefined; });
+    out.away = +player.position.distanceTo(at).toFixed(2);
+    return ok(Math.abs(out.stands) < 0.01 && out.beside < -0.3 && Math.abs(out.rim) < 0.01 && Math.abs(out.decoy) < 0.01 && out.away > 1.8, out);
+  },
+});
 story('words/rolls', {
   about: 'rolls: a hair tangle tumbles along the floor as it comes at you.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('hair', near(0.4, 0)); },

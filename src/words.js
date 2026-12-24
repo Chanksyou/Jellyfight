@@ -206,7 +206,7 @@ export const ENEMY_WORDS = {
         // the ground under you, however high you are, but no farther than it can jump
         const t = (e.leapAt ||= new THREE.Vector3()).copy(c.foot), d = _away.copy(t).sub(e.pos).setY(0), max = p.range * 1.5;
         if (d.length() > max) t.copy(e.pos).addScaledVector(d.normalize(), max).setY(Math.max(c.foot.y, e.pos.y));   // (looks down from the higher of you two: it may stop short on a slope)
-        t.y = en.floorBelow(t, e.pos.y, 3, 0.01);
+        t.y = en.groundUnder(t) ?? e.pos.y;
       };
       return {
         leapRadius: p.radius,
@@ -300,7 +300,7 @@ export const ENEMY_WORDS = {
             const away = _away.copy(e.pos).sub(c.foot).setY(0);
             if (away.lengthSq() < 1e-6) away.set(1, 0, 0);
             const spot = c.foot.clone().addScaledVector(away.normalize(), p.land);
-            const floor = en.floorBelow(spot, c.foot.y, 3.3);   // (reach 3.3: however high you are)
+            const floor = en.world.groundBelow(_spot.copy(spot).setY(spot.y + 0.3)) ?? c.foot.y;   // (however high you are)
             (e.landFrom ||= new THREE.Vector3()).copy(e.pos);
             (e.landAt ||= new THREE.Vector3()).set(spot.x, floor + 0.76 * e.r, spot.z);
             e.state = 'land'; e.stateT = e.landMax = 0.8;

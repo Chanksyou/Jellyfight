@@ -920,7 +920,7 @@ export class Enemies {
   // A leaping bug comes down (the leap word): a thump, a ring of dust, and the jelly is hit if
   // it's standing inside the marked circle (the dust and ring lie on the ground, even if furniture stopped its hop short in the air)
   slam(e, c, radius, dmg) {
-    const at = e.pos.clone(); at.y = this.floorBelow(at, at.y, 3, 0.01);
+    const at = e.pos.clone(); at.y = this.groundUnder(at) ?? at.y;
     this.fx.impact(at.clone().setY(at.y + 0.01), hostile('leap'), radius * 0.45, 16);
     this.fx.ring(at.clone().setY(at.y + 0.003), hostile('leap'), radius * 1.05, 0.4);
     this.fx.puff(at.clone().setY(at.y + 0.01), 0xd8c8b4, radius * 0.8, 0.35);
@@ -940,6 +940,17 @@ export class Enemies {
   floorBelow(p, fallback, reach = 0.6, up = 0.3) {
     const h = this.world.cast(S.o.set(p.x, p.y + up, p.z), DOWN, reach, null, false, FLOOR_HIT);
     return h ? h.point.y : fallback;
+  }
+  // the ground the jelly would come down on from p (or null): the highest under its footprint, as player.js stands it, so
+  // the rim of a table counts as the table
+  groundUnder(p) {
+    const r = (this.playerRadius || 0.03) * 0.7;
+    let y = null;
+    for (const [x, z] of FOOTPRINT) {
+      const g = this.world.groundBelow(S.spot.set(p.x + x * r, p.y + 0.01, p.z + z * r));
+      if (g !== null && (y === null || g > y)) y = g;
+    }
+    return y;
   }
   ladyLand(e) { this.fx.puff(e.pos.clone().setY(e.pos.y - 0.7 * e.r), 0xd8c8b4, e.r * 1.5, 0.35); sfx.ladyLand(); }
   ladyTakeoff(e) { sfx.ladyBuzz(); }
@@ -2181,6 +2192,7 @@ export class Enemies {
 }
 
 const tmp = new THREE.Vector3();
+const FOOTPRINT = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];   // (player.js groundOffsets)
 const PUSH_RAYS = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.5], [0, -0.5]];
 // scratch vectors for the per-frame movement code (no garbage per enemy per frame)
 const S = { step: new THREE.Vector3(), dir: new THREE.Vector3(), o: new THREE.Vector3(), away: new THREE.Vector3(), spot: new THREE.Vector3(), want: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), ray: new THREE.Vector3(), windDir: new THREE.Vector3(), windCenter: new THREE.Vector3(), windAcross: new THREE.Vector3(), windOrigin: new THREE.Vector3(), windContact: new THREE.Vector3(), windFrom: new THREE.Vector3(), windBack: new THREE.Vector3(), separate: new THREE.Vector3(), hurt: new THREE.Vector3(), moveDelta: new THREE.Vector3(), moveCenter: new THREE.Vector3(), moveTo: new THREE.Vector3(), moveHit: { normal: new THREE.Vector3(), point: new THREE.Vector3(), distance: 0 }, view: new THREE.Frustum(), viewProj: new THREE.Matrix4(), sphere: new THREE.Sphere() };
