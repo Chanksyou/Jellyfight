@@ -14,7 +14,8 @@ import { SHARED, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 512, HIGH = 320;   // the picture of the small things (px)
 const REACH = 12, LAYERS = 7;                   // the window's radius, in squares of the land; the moss's skins
-const SIDES = [40, 19, 11];                     // cells across the window for each kind of thing: cards (moss, seedlings, grit), fallen leaves, lumps
+const WIDE = 0.86;                             // how far off the leaves and lumps lie (m): they show from farther than the moss
+const SIDES = [40, 23, 11];                     // cells across the window for each kind of thing: cards (moss, seedlings, grit), fallen leaves, lumps
 const LEAST = 0.35;                             // where the plants stand thickest only this much of it is drawn: they hide the ground anyway
 
 // --- the picture ------------------------------------------------------------------------
@@ -225,11 +226,11 @@ vec4 dice(ivec2 c, uint salt) {
   return vec4(v >> 8u) / 16777216.0;
 }
 void main() {
-  float shadow = step(4.0, aCell.z), kind = aCell.z - 4.0 * shadow, sides = kind < 0.5 ? ${SIDES[0]}.0 : kind < 1.5 ? ${SIDES[1]}.0 : ${SIDES[2]}.0, cellSize = 2.0 * REACH / sides;
+  float shadow = step(4.0, aCell.z), kind = aCell.z - 4.0 * shadow, sides = kind < 0.5 ? ${SIDES[0]}.0 : kind < 1.5 ? ${SIDES[1]}.0 : ${SIDES[2]}.0, reach = kind < 0.5 ? REACH : ${WIDE}, cellSize = 2.0 * reach / sides;
   ivec2 cell = ivec2(aCell.xy + sides * floor((uMid / cellSize - aCell.xy) / sides + 0.5));
   vec4 r = dice(cell, uint(kind) * 2u + 1u), k = dice(cell, uint(kind) * 2u + 2u);
   vec2 root = (vec2(cell) + 0.05 + 0.9 * r.xy) * cellSize;
-  float size = smoothstep(1.0, 0.8, distance(root, uMid) / REACH) * smoothstep(uShare, uShare - 0.05, aCell.w), s = 0.0, up = 1.0;
+  float gone = mix(0.7, 1.0, fract(r.x * 13.0)), size = smoothstep(gone, gone - 0.25, distance(root, uMid) / reach) * smoothstep(uShare, uShare - 0.05, aCell.w), s = 0.0, up = 1.0;
   vec3 L0 = land(root), n = normalize(vec3(-L0.y, 1.0, -L0.z)), at = vec3(root.x, L0.x, root.y);
   vec4 w = texture2D(uWeave, onMap(root)), paint = texture2D(uPaint, onMap(root)), spot = texture2D(uSpots, onMap(root)), ground = texture2D(uGlowMap, onMap(root)), tuft = texture2D(uNoise, root * 2.7);
   float g = rough(root), broad = texture2D(uNoise, root * 0.55).r, pile = deep(root, n, w, broad) * left(paint, tuft), bare = 1.0 - smoothstep(0.03, 0.25, pile), packed = smoothstep(0.5, 0.95, paint.b), steep = 1.0 - smoothstep(0.5, 0.86, n.y);
@@ -338,7 +339,7 @@ function thingShape(random) {
   all.forEach(([, kind, i, j], q) => {
     const sheet = (nu, nv, shadow, f) => { const from = at.length / 2; for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) { at.push(...f(a / nu, b / nv)); of.push(i, j, kind + shadow, q / all.length); if (a < nu && b < nv) { const v = from + a * (nv + 1) + b; ix.push(v, v + 1, v + nv + 1, v + 1, v + nv + 2, v + nv + 1); } } };
     if (kind === 0) sheet(1, 1, 0, (u, v) => [v * 2 - 1, u]);
-    if (kind === 1) { sheet(1, 1, 4, (u, v) => [v * 2 - 1, u]); sheet(3, 2, 0, (u, v) => [v * 2 - 1, u]); }
+    if (kind === 1) { sheet(1, 1, 4, (u, v) => [v * 2 - 1, u]); sheet(2, 2, 0, (u, v) => [v * 2 - 1, u]); }
     if (kind === 2) { sheet(1, 1, 4, (u, v) => [v * 2 - 1, u * 2 - 1]); sheet(4, 5, 0, (u, v) => [v * TAU, u]); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 2)); g.setAttribute('aCell', new THREE.Float32BufferAttribute(of, 4)); g.setIndex(ix);

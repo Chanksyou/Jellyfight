@@ -139,6 +139,7 @@ attribute vec4 aTurn;     // turned, leaning in x and z (an animal: its pose, it
 uniform vec4 uOpen;       // how open at rest, and by glow, nectar and (shut) fear
 uniform vec3 uTintA, uTintB, uPale;
 uniform float uBend, uTall, uPosed;
+uniform vec2 uFar;        // how far off the first of its kind are gone, and the last (each at a distance of its own, by its number)
 uniform vec2 uSkin;       // which skin its coloured parts have, and its pale ones (SKINS)
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
@@ -149,13 +150,14 @@ centroid varying vec2 vAir;        // haze, mist
 void main() {
   vec4 w = texture2D(uWeave, onMap(aRoot.xz));
   float seed = aTurn.w, k = uPosed > 0.5 ? aTurn.y : clamp(uOpen.x + uOpen.y * w.r + uOpen.z * w.g - uOpen.w * w.b, 0.0, 1.0);
-  vec3 p = mix(position, aOpen, k) * aRoot.w, n = normal;
+  float size = aRoot.w;
+  if (uPosed < 0.5) { float gone = mix(uFar.y, uFar.x, seed); size *= smoothstep(gone, gone * 0.72, distance(aRoot.xyz, cameraPosition)); }   // far off it is still sprouting, so none ever just appears
+  vec3 p = mix(position, aOpen, k) * size, n = normal;
   float s = sin(aTurn.x), c = cos(aTurn.x);
   if (uPosed > 0.5) { float r = aTurn.z; p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy; }
   p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;
   float up = p.y;
   if (uPosed < 0.5) {
-    p.xz += aTurn.yz * up;
     // gusts roll over the jungle; each leaf shivers on its own
     float b = aMat.x * aMat.x * uBend, gust = 0.5 + 0.5 * sin(aRoot.x * 1.6 + aRoot.z * 1.1 - uT * 1.5);
     p.x += b * (0.006 * sin(uT * 2.1 + aRoot.x * 9.0 + position.x * 20.0) + 0.016 * gust);
@@ -169,6 +171,9 @@ void main() {
     vec2 away = aRoot.xz - uJ.xz;
     p.xz += away / (length(away) + 1e-3) * up * bow * 0.95;
     p.y *= 1.0 - 0.8 * bow;
+    // and it leans: the ground cover with the slope it lies on
+    vec3 lean = normalize(vec3(aTurn.y, 1.0, aTurn.z)), axis = vec3(lean.z, 0.0, -lean.x);
+    p += cross(axis, p) + cross(axis, cross(axis, p)) / (1.0 + lean.y); n += cross(axis, n) + cross(axis, cross(axis, n)) / (1.0 + lean.y);
   }
   vec3 at = aRoot.xyz + p;
   n = normalize(n);
@@ -184,7 +189,7 @@ void main() {
   vSkin.z = aMat.y > 0.5 ? uSkin.x : uSkin.y;
   // (a cap or a cushion is wrapped from above, let out where its sides fall away; their normals point inward as they are wound)
   vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : 7.0 / 3.0);
-  vTint = mix(uPale, mix(uTintA, uTintB, seed), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
+  vTint = mix(uPale, mix(uTintA, uTintB, fract(seed * 3.7)), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
   if (uPosed < 0.5) vTint *= texture2D(uCast, onMap(aRoot.xz)).rgb * 2.0;
   if (uPosed < 0.5) vTint = mix(vTint, vec3(dot(vTint, vec3(0.33))) * vec3(0.7, 0.5, 0.5), 0.8 * w.b);
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
@@ -262,7 +267,7 @@ export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 } },
+    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 } },
   });
 }
 
@@ -314,10 +319,11 @@ void main() {
   vec3 n = normalize(vN), eye = cameraPosition - vAt;
   float far = length(eye), near = 1.0 - smoothstep(uClose.w * 0.7, uClose.w, far), steep = 1.0 - smoothstep(0.5, 0.86, n.y), sheer = 1.0 - smoothstep(0.3, 0.55, n.y);
   vec2 side = vec2(abs(n.x) > abs(n.z) ? vAt.z : vAt.x, vAt.y * mix(2.2, 1.1, sheer));   // a bank's face is textured by its height
-  float g = mix(rough(vAt.xz), rough(side), steep), broad = texture2D(uNoise, vAt.xz * 0.55).r, drift = texture2D(uNoise, vAt.xz * 0.37 + 0.6).a, soft = mix(g, 0.5, near * 0.8);   // (close up, the detail takes over from the blur)
+  vec2 q = vAt.xz + vAt.y * vec2(0.8, 0.6) * sheer;   // where in the noise: a cliff's face runs through it too, not only the ground
+  float g = mix(rough(vAt.xz), rough(side), steep), broad = texture2D(uNoise, q * 0.55).r, drift = texture2D(uNoise, q * 0.37 + 0.6).a, soft = mix(g, 0.5, near * 0.8);   // (close up, the detail takes over from the blur)
   // moss on what faces up, soil and stone on what doesn't
   // (a carpet: rounded tufts packed together, dark in the gaps)
-  vec4 tuft = texture2D(uNoise, vAt.xz * 2.7); float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
+  vec4 tuft = texture2D(uNoise, q * 2.7); float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
   vec3 moss = mix(uMossA, uMossB, soft * soft * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, drift)) * texture2D(uCast, onMap(vAt.xz)).rgb * 2.0;   // blue-green, green and gold in drifts
   vec3 soil = mix(uSoilA, uSoilB, soft * (0.6 + 0.8 * mix(texture2D(uNoise, side * mix(vec2(0.6, 5.0), vec2(1.3, 2.6), sheer)).r, 0.5, near)));
   vec3 bark = mix(uBarkA, uBarkB, texture2D(uNoise, vGrain * vec2(1.1, 2.4)).g * 0.7 + soft * 0.5);
@@ -327,7 +333,7 @@ void main() {
   float wet = 0.0;
   if (sheer * (1.0 - vBark) > 0.0) { vec4 block = faced(2.0, vAt, n, uClose.x * 0.2, bump, 0.8 * sheer, eye, 0.0); soil *= mix(1.0, 0.45 + 1.1 * block.b, sheer); }
   soil = mix(soil, soil * vec3(1.0, 1.15, 1.3) * (0.8 + 1.4 * rock.b), sheer);
-  steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.62, texture2D(uNoise, vec2(vAt.x + vAt.z * 0.7, vAt.y * 0.18)).r + 0.25 * (rock.b - 0.5));
+  steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.6, 0.55 * tuft.r + 0.3 * broad + 0.3 * texture2D(uNoise, vec2(vAt.x + vAt.z * 0.7 + 0.06 * rock.g, vAt.y * 0.3)).g + 0.35 * (g - 0.5) - 0.06);
   // a worn trail: packed hard and dark down the middle, damp where it lies low, crumbling to loose pale soil at the sides, where the moss
   // hangs over the edge and creeps back in
   float tread = paint.b * (1.0 - vBark), creep = smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4);
@@ -337,7 +343,7 @@ void main() {
   vec3 trod = mix(uSoilB * (0.5 + 1.05 * clod * clod * 1.6), mix(uSoilA, uSoilB, 0.42 + 0.3 * soft) * (0.9 + 0.25 * broad), packed);
   trod *= 1.0 - 0.35 * packed * (1.0 - damp) * smoothstep(0.035, 0.0, abs(texture2D(uNoise, vAt.xz * 1.15 + 0.7).g - 0.5));   // dry, it cracks
   soil = mix(soil, trod * (1.0 - 0.45 * damp), worn * 0.92);
-  float bare = clamp(steep * 1.15 + worn + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, vAt.xz * 0.9 + 0.3).g), 0.0, 1.0);
+  float bare = clamp(steep * 1.15 + worn + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
   bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
   soil = mix(soil, bark, vBark);
   // close up: every sprig, crumb, crack and fibre; and the moss gives way to what is under it tuft by tuft

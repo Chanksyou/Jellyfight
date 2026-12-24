@@ -399,7 +399,7 @@ story('jungle/plants-close-by-are-drawn-fine', {
     const { APT } = G(), J = jungle(), M = J.meadow, C = APT.camera, two = M.kinds.filter((K) => K.near), p = J.pools[0];
     tp(p.x + 0.3, J.land.at(p.x + 0.3, p.z) + 0.01, p.z, 0); step(3);
     const count = () => two.map((K) => K.mesh.geometry.instanceCount + K.near.mesh.geometry.instanceCount), fine = () => two.map((K) => K.near.mesh.geometry.instanceCount), list = (K, n, a) => Array.from({ length: n }, (_, i) => a.slice(i * 8, i * 8 + 8).join());
-    const again = () => { M.key = ''; M.update(C); };
+    const again = () => { M.key = ''; M.fill(C, 1); };
     again();
     const near = fine(), all = count();
     const once = two.every((K) => { const drawn = [...list(K, K.near.mesh.geometry.instanceCount, K.near.data.array), ...list(K, K.mesh.geometry.instanceCount, K.data.array)], grew = new Set(list(K, K.sorted.length / 8, K.sorted)); return new Set(drawn).size === drawn.length && drawn.every((d) => grew.has(d)); });
@@ -407,7 +407,28 @@ story('jungle/plants-close-by-are-drawn-fine', {
     const x = C.position.x; C.position.x = x + 0.01; again(); C.position.x = x; again();   // a sway there and back
     const swayed = fine().reduce((s, n, i) => s + Math.abs(n - near[i]), 0), total = near.reduce((a, b) => a + b, 0);
     const finer = two.every((K) => K.near.triangles > K.triangles), whole = count().every((n, i) => n === all[i]);
-    return ok(two.length <= 6 && total > 30 && once && close && finer && whole && swayed <= total * 0.1, { kinds: two.length, near, all, once, close, finer, whole, swayed });
+    return ok(two.length <= 7 && total > 30 && once && close && finer && whole && swayed <= total * 0.1, { kinds: two.length, near, all, once, close, finer, whole, swayed });
+  },
+});
+
+story('jungle/nothing-pops-up', {
+  about: 'As the view moves over the jungle, no plant in it appears or goes at once: each has shrunk to nearly nothing by the time it is dropped, and none is dropped close to the jelly.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  play() {
+    const { APT } = G(), J = jungle(), M = J.meadow, C = APT.camera, late = [], at = new THREE.Vector3(), look = new THREE.Vector3();
+    tp(-2.2, J.land.at(-2.2, -2) + 0.01, -2, -2); step(3);
+    const drawn = () => new Map(M.kinds.flatMap((K) => [K, K.near].filter(Boolean).flatMap((B) => Array.from({ length: B.mesh.geometry.instanceCount }, (_, i) => { const a = Array.from(B.data.array.subarray(i * 8, i * 8 + 8)); return [K.name + a, [K, a]]; }))));
+    const check = (now, then, how) => { for (const [id, [K, a]] of now) if (!then.has(id)) {
+      at.set(a[0], a[1], a[2]); const d = at.distanceTo(C.position), gone = K.far.y + (K.far.x - K.far.y) * a[7], left = 1 - THREE.MathUtils.smoothstep(d, gone * 0.72, gone);
+      const ahead = (at.x - C.position.x) * look.x + (at.y - C.position.y) * look.y + (at.z - C.position.z) * look.z;
+      at.project(C); if (ahead > 0 && left > 0.12 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1) late.push([how, K.name, +d.toFixed(2), +left.toFixed(2)]);
+    } };
+    M.fill(C, 1);
+    let before = drawn(), changed = 0; const dir = C.getWorldDirection(look).clone().setY(0).normalize();
+    for (let i = 0; i < 40; i++) { C.position.addScaledVector(dir, 0.03); M.fill(C, 1); const now = drawn(); check(now, before, 'came'); check(before, now, 'went'); changed += [...now.keys()].filter((k) => !before.has(k)).length; before = now; }
+    const thin = Math.min(...M.kinds.map((K) => K.far.x * 0.72));
+    return ok(!late.length && changed > 100 && thin > 0.45, { late: late.slice(0, 6), changed, thin });
   },
 });
 
@@ -539,8 +560,8 @@ story('jungle/it-has-its-own-sound', {
     const J = jungle(), { run, player } = G(), S = run.ambienceState(), q = J.land.river.find((p) => p.s > 2), W = J.weave;
     const bed = S.act === 'jungle' && !S.off && BEDS.jungle.length > 3 && !BEDS.jungle.some((l) => BEDS[1].includes(l)) && ONCE.jungle.length > 0;
     const by = J.hears({ x: q.x, z: q.z }).water, off = Math.min(...J.stage.spots.map((s) => J.hears({ x: s.at[0], z: s.at[2] }).water));
-    stand(J.stage.start[0], J.stage.start[2]); const P = player.position; for (let i = 0; i < 200; i++) J.hears(P); const calm = J.hears(P).calm;
-    W.spot(W.fear, P.x, P.z, 0.5, 1); for (let i = 0; i < 200; i++) J.hears(P); const hush = J.hears(P).calm;
+    stand(J.stage.start[0], J.stage.start[2]); const P = player.position; for (let i = 0; i < 200; i++) { J.t += 1 / 60; J.hears(P); } const calm = J.hears(P).calm;
+    W.spot(W.fear, P.x, P.z, 0.5, 1); for (let i = 0; i < 200; i++) { J.t += 1 / 60; J.hears(P); } const hush = J.hears(P).calm;
     return ok(bed && by > 0.8 && off < by / 2 && calm > 0.8 && hush < 0.1, { bed, by, off, calm, hush });
   },
 });

@@ -70,7 +70,7 @@ export class Ripples {
   step() {
     const { now, next, speed, wet, data } = this, M = MANY;
     let most = 0;
-    for (let a = 0; a < M; a++) for (const k of [this.square(this.i - M / 2, a), this.square(a, this.j - M / 2)]) now[k] = speed[k] = 0;   // (the sheet's own edge, so no wave runs out of one side and in at the other)
+    for (let a = 0; a < M; a++) { const k = this.square(this.i - M / 2, a), l = this.square(a, this.j - M / 2); now[k] = speed[k] = now[l] = speed[l] = 0; }   // (the sheet's own edge, so no wave runs out of one side and in at the other)
     for (let j = 0; j < M; j++) {
       const row = j * M, up = (j ? j - 1 : M - 1) * M, down = (j < M - 1 ? j + 1 : 0) * M;
       for (let i = 0; i < M; i++) {

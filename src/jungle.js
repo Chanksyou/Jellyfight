@@ -33,7 +33,7 @@ import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
-const ROOM = 200000;   // triangles for the plants and the floor's litter together
+const ROOM = 185000;   // triangles for the plants and the floor's litter together
 const EMBER = new THREE.Vector3();
 
 export function buildJungle(scene, seed) {
@@ -315,8 +315,6 @@ class Jungle {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3));
-    const patches = Math.sqrt(this.meadow.height.length);
-    this.meadow.height.forEach((_, p) => { this.meadow.height[p] = at((p % patches + 0.5) * 0.55 - HALF, (Math.floor(p / patches) + 0.5) * 0.55 - HALF); });
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
@@ -383,13 +381,13 @@ class Jungle {
 
   // the river, how near and on which side; and how calm it is: everything that sings goes quiet round a bug
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1 }, W = this.weave;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, t: this.t }, W = this.weave;
     let near = 1e9, x = 0, z = 0;
     for (let i = 0; i < this.land.river.length; i += 4) { const q = this.land.river[i], d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (a fall carries further)
     const yaw = this.yaw || 0, far = Math.hypot(x, z);
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = far > 0.1 ? (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(far, 0.5) : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
-    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * 0.03;
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
     return H;
   }
 
@@ -464,7 +462,7 @@ class Jungle {
       this.updateBlooms(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
-    this.meadow.update(camera, low ? 0.45 : 1);
+    this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     this.floor.update(dt, P, camera, ROOM - this.meadow.triangles);
   }
 
