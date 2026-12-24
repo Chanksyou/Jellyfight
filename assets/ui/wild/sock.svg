@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="sock-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8e8d6"/><stop offset=".5" stop-color="#7f9e88"/><stop offset="1" stop-color="#2c4438"/></linearGradient>
+<linearGradient id="sock-mist" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6f4f8" stop-opacity="0"/><stop offset=".5" stop-color="#cfe9f0" stop-opacity=".7"/><stop offset="1" stop-color="#e6f4f8" stop-opacity="0"/></linearGradient>
+<filter id="sock-blur"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="sock-soft"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse cx="236" cy="458" rx="110" ry="18" fill="#000" opacity=".3" filter="url(#sock-blur)"/>
+<!-- mist wisps trailing off the leaf -->
+<g fill="none" stroke-linecap="round" filter="url(#sock-soft)">
+<path d="M330 110 C380 90 420 120 470 100" stroke="#d6eef4" stroke-width="22" opacity=".55"/>
+<path d="M356 190 C400 176 430 200 478 186" stroke="#d6eef4" stroke-width="18" opacity=".45"/>
+<path d="M360 270 C400 262 430 284 470 276" stroke="#d6eef4" stroke-width="14" opacity=".35"/></g>
+<!-- leaf -->
+<path d="M110 440 C90 330 120 200 210 120 C260 76 320 62 370 70 C380 150 360 250 300 330 C250 396 180 430 110 440Z" fill="url(#sock-leaf)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<!-- its upper edge thinning into mist -->
+<path d="M300 90 C330 74 352 70 370 70 C376 110 372 150 362 190 C340 160 322 124 300 90Z" fill="#e8f6f8" opacity=".55" filter="url(#sock-soft)"/>
+<!-- veins -->
+<path d="M110 440 C170 360 250 230 350 90" stroke="#ecf8ec" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>
+<g stroke="#ecf8ec" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5">
+<path d="M170 360 C150 330 146 290 150 260"/><path d="M220 290 C200 260 200 220 208 190"/><path d="M180 350 C220 350 260 340 290 320"/><path d="M240 260 C276 258 300 248 320 230"/></g>
+<path d="M130 380 C126 300 160 210 220 150" stroke="#f6fff8" stroke-width="9" fill="none" opacity=".55" stroke-linecap="round"/>
+<g fill="#e6fbff"><circle cx="430" cy="236" r="6"/><circle cx="404" cy="330" r="5"/></g>
+<path d="M430 40 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

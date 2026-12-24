@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="marble-rock" cx="32%" cy="28%" r="80%"><stop offset="0" stop-color="#b8aa98"/><stop offset=".5" stop-color="#6a5e52"/><stop offset="1" stop-color="#241e1a"/></radialGradient>
+<radialGradient id="marble-core" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#e8fff8"/><stop offset=".35" stop-color="#7ee8d4"/><stop offset=".8" stop-color="#1f7a78"/><stop offset="1" stop-color="#0c3438"/></radialGradient>
+<radialGradient id="marble-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8ff6e0" stop-opacity=".7"/><stop offset="1" stop-color="#8ff6e0" stop-opacity="0"/></radialGradient>
+<filter id="marble-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="290" cy="456" rx="130" ry="20" fill="#000" opacity=".35" filter="url(#marble-blur)"/>
+<!-- motion streaks -->
+<g stroke="#8fd6c8" stroke-linecap="round" opacity=".55" fill="none">
+<path d="M40 210 L120 210" stroke-width="12"/><path d="M24 280 L110 280" stroke-width="14"/><path d="M50 350 L126 350" stroke-width="10"/></g>
+<circle cx="296" cy="276" r="190" fill="url(#marble-glow)"/>
+<!-- geode -->
+<circle cx="296" cy="276" r="160" fill="url(#marble-rock)" stroke="#1a140c" stroke-width="8"/>
+<path d="M296 160 C360 158 404 210 404 276 C404 346 352 390 294 392 C230 394 186 342 188 276 C190 212 236 162 296 160Z" fill="#2c2420" stroke="#1a140c" stroke-width="5"/>
+<path d="M296 176 C350 176 390 220 388 276 C386 336 344 376 294 376 C240 376 204 334 204 276 C204 220 244 176 296 176Z" fill="url(#marble-core)"/>
+<!-- crystal facets -->
+<g fill="#d8fff4" opacity=".75" stroke="#0e4a48" stroke-width="3">
+<path d="M250 230 L280 200 L300 244 Z"/><path d="M318 214 L352 236 L320 262 Z"/><path d="M236 290 L270 276 L262 324 Z"/><path d="M330 300 L364 296 L340 340 Z"/><path d="M286 320 L304 300 L314 352 Z"/></g>
+<path d="M170 220 C190 160 240 128 300 126" stroke="#efe6d8" stroke-width="10" fill="none" opacity=".55" stroke-linecap="round"/>
+<g fill="#c9fff0"><circle cx="460" cy="160" r="7"/><circle cx="430" cy="110" r="5"/></g>
+<path d="M412 418 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

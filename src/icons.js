@@ -144,6 +144,40 @@ sheet('discoveries', 12, 12, [
   'pressures/toughFurniture', 'pressures/bigFinish', 'pressures/badNight', 'stats/crit', 'treasures/getWellCard', 'treasures/telescope',
 ]);
 
+// The new world's Treasures (assets/ui/wild/<id>.svg, packed by tools/wild-icons.mjs). Shown only in that world: keys
+// here are filed under 'wild/' and worldArt moves them over the apartment's pictures.
+sheet('wild', 12, 10, [
+  'wild/treasures/bobbyPin', 'wild/treasures/goldRing', 'wild/treasures/reedStick', 'wild/treasures/nailClipper', 'wild/treasures/stickyNote', 'wild/treasures/penSpring',
+  'wild/treasures/cottonBall', 'wild/treasures/rubberDuck', 'wild/treasures/whale', 'wild/treasures/babyBottle', 'wild/treasures/bathSalt', 'wild/treasures/guitarPick',
+  'wild/treasures/bathBomb', 'wild/treasures/iceCube', 'wild/treasures/remote', 'wild/treasures/legoBrick', 'wild/treasures/marble', 'wild/treasures/fairyLights',
+  'wild/treasures/magnifier', 'wild/treasures/glowStick', 'wild/treasures/coin', 'wild/treasures/dice', 'wild/treasures/handCream', 'wild/treasures/sock',
+  'wild/treasures/bandage', 'wild/treasures/coffeeBean', 'wild/treasures/straw', 'wild/treasures/telescope', 'wild/treasures/lemon', 'wild/treasures/bubbleWand',
+  'wild/treasures/magnet', 'wild/treasures/shotGlass', 'wild/treasures/chili', 'wild/treasures/flipFlop', 'wild/treasures/fangs', 'wild/treasures/trophy',
+  'wild/treasures/stopwatch', 'wild/treasures/houseplant', 'wild/treasures/notebook', 'wild/treasures/snailShell', 'wild/treasures/sugar', 'wild/treasures/medicineBall',
+  'wild/treasures/rollerSkate', 'wild/treasures/piggyBank', 'wild/treasures/drySock', 'wild/treasures/dustpan', 'wild/treasures/meatball', 'wild/treasures/cactus',
+  'wild/treasures/staticBalloon', 'wild/treasures/thumbtack', 'wild/treasures/handMirror', 'wild/treasures/snooze', 'wild/treasures/discoBall', 'wild/treasures/bubbleBath',
+  'wild/treasures/hotWaterBottle', 'wild/treasures/toyMouse', 'wild/treasures/newtonsCradle', 'wild/treasures/spareChange', 'wild/treasures/teaBag', 'wild/treasures/flySwatter',
+  'wild/treasures/insole', 'wild/treasures/windUpKey', 'wild/treasures/canOpener', 'wild/treasures/pizzaCutter', 'wild/treasures/rollingPin', 'wild/treasures/thimble',
+  'wild/treasures/fishFood', 'wild/treasures/nightLight', 'wild/treasures/choreList', 'wild/treasures/jellyMould', 'wild/treasures/pedometer', 'wild/treasures/bloodyFangs',
+  'wild/treasures/luckyCat', 'wild/treasures/pocketVacuum', 'wild/treasures/tetherCurrent', 'wild/treasures/bioWake', 'wild/treasures/glowStar', 'wild/treasures/crankFlashlight',
+  'wild/treasures/ovenMitt', 'wild/treasures/bubbleWrap', 'wild/treasures/potLid', 'wild/treasures/goodieBag', 'wild/treasures/racket', 'wild/treasures/pogoStick',
+  'wild/treasures/juiceBox', 'wild/treasures/espressoCup', 'wild/treasures/luckySeven', 'wild/treasures/laserPointer', 'wild/treasures/humidifier', 'wild/treasures/readingGlasses',
+  'wild/treasures/letterOpener', 'wild/treasures/storeCoupon', 'wild/treasures/goldMedal', 'wild/treasures/dampSponge', 'wild/treasures/popRocks', 'wild/treasures/toyRocket',
+  'wild/treasures/pocketWatch', 'wild/treasures/feather', 'wild/treasures/stepStool', 'wild/treasures/dartboard', 'wild/treasures/cheeseWedge', 'wild/treasures/doorstop',
+  'wild/treasures/metronome', 'wild/treasures/sewingMachine', 'wild/treasures/cameraFlash', 'wild/treasures/domino', 'wild/treasures/priceTag', 'wild/treasures/receipt',
+  'wild/treasures/cassetteTape', 'wild/treasures/redEnvelope', 'wild/treasures/pressedClover', 'wild/treasures/blackCat', 'wild/treasures/rabbitsFoot', 'wild/treasures/twinCherries',
+  'wild/treasures/lintRoller', 'wild/treasures/getWellCard',
+]);
+
+// A world with its own words (content/worlds/, content.js) shows its own pictures, and drops the apartment's picture of
+// anything else it renamed, so a new name never sits on the old object (that shows its stand-in emoji).
+export function worldArt(world, family, ids) {
+  for (const id of ids) {
+    const own = cells.get(world + '/' + family + '/' + id);
+    if (own) cells.set(family + '/' + id, own); else cells.delete(family + '/' + id);
+  }
+}
+
 // Plain text, canvas and entries without artwork keep their symbol.
 export function art(family, id, symbol, compact = false) {
   const cell = cells.get(family + '/' + id);

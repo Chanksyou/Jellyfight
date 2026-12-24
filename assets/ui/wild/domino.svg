@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="domino-cap" cx="36%" cy="25%" r="85%"><stop offset="0" stop-color="#c8a0c8"/><stop offset=".45" stop-color="#6a3a6a"/><stop offset="1" stop-color="#22102a"/></radialGradient>
+<linearGradient id="domino-stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0e6d0"/><stop offset="1" stop-color="#8a7a5e"/></linearGradient>
+<radialGradient id="domino-spore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f4ffd0"/><stop offset=".4" stop-color="#c8ff6a"/><stop offset="1" stop-color="#c8ff6a" stop-opacity="0"/></radialGradient>
+<filter id="domino-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="458" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#domino-blur)"/>
+<ellipse cx="256" cy="290" rx="150" ry="40" fill="#c8ff6a" opacity=".35" filter="url(#domino-blur)"/>
+<path d="M222 290 C216 350 206 400 196 446 C230 456 282 456 316 446 C306 400 296 350 290 290Z" fill="url(#domino-stem)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<path d="M60 280 C60 150 150 70 256 70 C362 70 452 150 452 280 C400 300 320 304 256 304 C192 304 112 300 60 280Z" fill="url(#domino-cap)" stroke="#140a18" stroke-width="8" stroke-linejoin="round"/>
+<path d="M80 282 C140 296 370 296 432 282" fill="none" stroke="#e6ff9a" stroke-width="8" opacity=".8"/>
+<g fill="#e8d4e0" opacity=".8"><ellipse cx="170" cy="160" rx="22" ry="16"/><ellipse cx="270" cy="120" rx="18" ry="13"/><ellipse cx="350" cy="190" rx="20" ry="14"/><ellipse cx="220" cy="230" rx="14" ry="10"/></g>
+<path d="M110 200 C130 150 170 110 220 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+<g><circle cx="90" cy="360" r="26" fill="url(#domino-spore)"/><circle cx="130" cy="420" r="18" fill="url(#domino-spore)"/><circle cx="420" cy="350" r="26" fill="url(#domino-spore)"/><circle cx="380" cy="410" r="20" fill="url(#domino-spore)"/><circle cx="460" cy="420" r="16" fill="url(#domino-spore)"/><circle cx="50" cy="420" r="14" fill="url(#domino-spore)"/></g>
+<path d="M440 70 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

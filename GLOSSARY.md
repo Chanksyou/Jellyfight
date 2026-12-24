@@ -246,7 +246,7 @@ One run modifier in the Deep End (Hard Backs, Sore Spots, Brush-Off…), with on
 _Avoid_: Condition, Modifier
 
 **Depth**:
-How hard a run's Pressures make it, their ranks added up. Each Depth adds 5% to the run's score and Pearls, up to Depth 20. Depth 0 is the whole game.
+How hard a run's Pressures make it, their ranks added up. Each Depth adds 5% to the run's score and Pearls, all the way to the deepest Depth. Depth 0 is the whole game.
 _Avoid_: Heat
 
 **Trident**:
