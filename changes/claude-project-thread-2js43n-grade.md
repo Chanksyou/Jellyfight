@@ -1,0 +1,3 @@
+Short: The test jungle looks like film: cool shadows, warm glows, fine grain.
+
+gives the test jungle (`?jungle=1`) a film's look on Medium and High: its darks lean teal-blue and its glows warm (strong colours, the bugs' corruption and Warnings, keep their hue), a fine moving grain hides banding in the dark, and on a desktop's High only what lies 2.5 m or more past the jelly softens, where before everything behind the jelly did (`--grade-split-jungle`, `--grade-shadow-jungle`, `--grade-highlight-jungle`, `--grade-grain-jungle`, `--dof-far*-jungle` in look.css). The apartment's acts look as before.
