@@ -152,5 +152,5 @@ crStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
 crStory('it-finishes-a-dance-you-only-stepped-back-from', 'Step back off the edge of its ground in the middle of its Turn, still close by, and the Turn goes on to its end instead of blinking out.', () => {
   const e = startCrane('turn'); step(70); const W = e.spec.wake, P = G().player.position, J = G().APT.jungle; P.set(W.min[0] - 0.02, 0, e.base.z); P.y = J.land.at(P.x, P.z) + 0.01;
   let n = 0; while (n < 400 && e.state === 'windup') { step(1); n++; }
-  return ok(n / 60 > 1.5 && e.brain.move !== 'turn', { secs: n / 60, move: e.brain.move });
+  return ok(n / 60 > 1.5 && e.brain.move !== 'turn' && e.awake, { awake: e.awake, secs: n / 60, move: e.brain.move });
 });
