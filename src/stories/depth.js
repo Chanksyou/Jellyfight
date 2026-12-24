@@ -295,7 +295,7 @@ story('depth/tridents-and-first-clears', {
 });
 
 story('depth/bonus-on-score-and-pearls', {
-  about: 'Each Depth adds 5% to the run\'s score and Pearls, up to Depth 20; a run\'s ending Pearls are not raised; Depth 0 earns exactly as before.',
+  about: 'Each Depth adds 5% to the run\'s score and Pearls, all the way to the deepest Depth (36, x2.8), not stopping at 20; a run\'s ending Pearls are not raised; Depth 0 earns exactly as before.',
   setup() {},
   play() {
     const keys = [PEARLS_KEY], was = keys.map((k) => localStorage.getItem(k));
@@ -303,9 +303,9 @@ story('depth/bonus-on-score-and-pearls', {
       fresh();
       const { run } = G(), earned = (depth, n, plain) => { run.depth = depth; run.depthPearls = 0; run.pearls = 0; run.earn(n, plain); return run.pearls; };
       const got = { zero: earned(0, 20), d8: earned(8, 20), d30: earned(30, 20), ending: earned(8, 5, true), d4frac: earned(4, 3) };
-      const bonus = [depthBonus(0), depthBonus(8), depthBonus(20), depthBonus(30)];
+      const bonus = [depthBonus(0), depthBonus(8), depthBonus(20), depthBonus(30), depthBonus(36), depthBonus(40)].map((b) => +b.toFixed(2));
       run.depth = 0;
-      return ok(got.zero === 20 && got.d8 === 28 && got.d30 === 40 && got.ending === 5 && got.d4frac === 3 && bonus.join() === '1,1.4,2,2', { got, bonus });
+      return ok(got.zero === 20 && got.d8 === 28 && got.d30 === 50 && got.ending === 5 && got.d4frac === 3 && bonus.join() === '1,1.4,2,2.5,2.8,2.8', { got, bonus });
     } finally { keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))); }
   },
 });
@@ -486,7 +486,7 @@ story('depth/clear-all-undo', {
 });
 
 story('depth/sheet-deepens', {
-  about: 'The sheet\'s water darkens with Depth (--t 0, 0.6, 1 at Depth 0, 12, 28), marine snow drifts from Depth 12 (more past the Gold Trident), the jelly sinks down the sounding line, earned Tridents are solid, and the header shows the bonus and the next Trident.',
+  about: 'The sheet\'s water darkens with Depth (--t 0, 1/3, 1 at Depth 0, 12 and the deepest, 36), marine snow drifts from Depth 12 (more past the Gold Trident), the jelly sinks down the sounding line, earned Tridents are solid, and the header shows the bonus (×2.8 at the deepest Depth, not ×2) and the next Trident.',
   setup() {},
   play() {
     const at = (set, tridents = {}) => onPick({ normal: 0 }, { normal: set }, (picker, P, sheet) => {
@@ -497,8 +497,8 @@ story('depth/sheet-deepens', {
         pill: el.pill.textContent, next: el.next.textContent, won: el.line.querySelectorAll('.de-tri--won').length };
     });
     const a = at({}), b = at(D12, { bronze: '2026-12-09' }), c = at(ALL(), { bronze: '1', silver: '1', gold: '1' });
-    return ok(a.t === 0 && b.t === 0.6 && c.t === 1 && a.snow === 0 && b.snow > 0 && c.snow > b.snow && a.water !== b.water && b.water !== c.water && a.me < b.me && b.me < c.me
-      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2' && a.next === '8 more for Bronze' && b.next === '4 more for Silver' && c.next === 'Gold Depth'
+    return ok(a.t === 0 && Math.abs(b.t - 12 / 36) < 0.01 && c.t === 1 && a.snow === 0 && b.snow > 0 && c.snow > b.snow && a.water !== b.water && b.water !== c.water && a.me < b.me && b.me < c.me
+      && a.pill === 'Score and Pearls ×1' && b.pill === 'Score and Pearls ×1.6' && c.pill === 'Score and Pearls ×2.8' && a.next === '8 more for Bronze' && b.next === '4 more for Silver' && c.next === 'Gold Depth'
       && a.won === 0 && b.won === 1 && c.won === 3, { a, b, c });
   },
 });

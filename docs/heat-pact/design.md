@@ -51,7 +51,7 @@ None of Deep End, Depth, Pressure or Trident appears in `GLOSSARY.md` or in any 
 
 **Which Pressures show: all of them, at once (the owner's call, Dec 9).** This note first proposed Hades' shape, Pressures appearing as best Depth rises; the owner chose to show every Pressure from the moment a type's Deep End opens. With ten rows the sheet is short enough to read in one go, and there is no reveal state to store, explain or carry across jelly types. A Pressure added in a later phase simply appears in the list. Everything about the Deep End is therefore per jelly type: whether it is open, the chosen Pressures, best Depth and Tridents (a story proves none of these leak, section 8).
 
-**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (36 after the Dec 11 retune; 28 before it, about 34 after Phase 4, about 44 with the Boss ranks). What is capped is the payout: score and Pearls stop growing at Depth 20 (section 5), so the Worker's highest believable score is fixed and later Pressures never inflate old boards. Past Gold there is nothing new to earn except the Depth number on the Deep board.
+**The cap.** Depth has no separate cap: the most you can set is every Pressure at its top rank (36 after the Dec 11 retune; 28 before it, about 34 after Phase 4, about 44 with the Boss ranks). The payout grows with every Depth up to that top (Chan, Dec 24: stopping at Depth 20 was not intended), so the Worker's highest believable score is MAX_SCORE times the bonus at the deepest Depth, and a new Pressure rank raises it (a test keeps `DEPTH_PAID_TO` equal to the sum of every rank). Past Gold there is nothing new to earn except the Depth number on the Deep board.
 
 ## 3. Pressures (the launch set)
 
@@ -131,10 +131,10 @@ They use a parallel store, not `jellyrun.achievements`: that object is `{ id: da
 
 ## 5. Score and Pearls
 
-**One number to learn:** each Depth adds 5%, up to Depth 20.
+**One number to learn:** each Depth adds 5%, all the way to the deepest Depth (36).
 
 ```
-bonus(depth) = 1 + 0.05 × min(depth, 20)        Depth 6: ×1.3   Depth 12: ×1.6   Depth 18: ×1.9   Depth 20: ×2
+bonus(depth) = 1 + 0.05 × min(depth, 36)        Depth 6: ×1.3   Depth 12: ×1.6   Depth 20: ×2   Depth 36: ×2.8
 ```
 
 - **Score.** The act scores exactly as today (`actParts`); the run's total is multiplied once at the end. `depthBonus` lives in `src/score.js` so the game and the Worker share it. The most a Deep run can score is 124,000.
@@ -220,7 +220,7 @@ At Depth 0 the chip reads "Depth 0" in the dim ink and Play is unchanged. Above 
 
 The Deep End is the one place in the menus where the jelly leaves the flat's shallow water. Every visual choice says one thing: **you are sinking, by your own choice, and it is quiet and lovely down here.** It must look like it belongs to the pick screen it opens from (the same sea-glass cards, the same `--ui-*` tokens and type), only deeper. Nothing in it is red, hot or alarming: hot colours belong to hostile attacks (rule 3), and this is the player's own toy.
 
-**The water gets deeper as Depth rises.** The sheet's backdrop is the pick screen's own water gradient (`--menu-water-shallow` to `--menu-water-deep` to `--ui-deep`), driven by one CSS variable from 0 (Depth 0) to 1 (Depth 20 and past):
+**The water gets deeper as Depth rises.** The sheet's backdrop is the pick screen's own water gradient (`--menu-water-shallow` to `--menu-water-deep` to `--ui-deep`), driven by one CSS variable from 0 (Depth 0) to 1 (the deepest Depth):
 
 - At Depth 0 it is the pick screen's teal, with the soft caustic light (`--ui-glass-caustic`) across the top.
 - As Depth rises the teal drains toward indigo and near-black, the caustics fade out, and by Silver a few slow motes of marine snow drift down. Past Gold the only light is the rows' own glow.
@@ -331,7 +331,7 @@ Defaults are what gets built unless the owner says otherwise.
 2. **An Easy win does not open the Deep End** (default; it follows from the owner's rule that Easy mode and Depth never mix). Achievements do not check Easy today.
 3. **Wins from before this ships:** default is the one run in `jellyrun.best`. Alternative: also ask the board for this Season's won rows for the player, once.
 4. **Trident thresholds: decided.** 8 / 16 / 24 (owner, Dec 11; was 6 / 12 / 18).
-5. **The bonus:** 5% a Depth up to Depth 20, and 10 Pearls per newly cleared Depth.
+5. **The bonus:** 5% a Depth up to the deepest Depth, and 10 Pearls per newly cleared Depth.
 6. **A separate Deep board** (default) rather than one mixed board with a Depth chip on rows.
 7. **Reveal steps: decided.** There are none; all Pressures are available right away (owner, Dec 9).
 8. **Phase 5, Boss changes: decided.** Built, after Phases 1 to 4 (owner, Dec 9).

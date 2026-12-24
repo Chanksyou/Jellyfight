@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="bathBomb-pod" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#8ac7b8"/><stop offset=".5" stop-color="#2e6e6a"/><stop offset="1" stop-color="#0e2a2c"/></radialGradient>
+<linearGradient id="bathBomb-jet" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e6fffb"/><stop offset=".6" stop-color="#7fe6ff"/><stop offset="1" stop-color="#7fe6ff" stop-opacity="0"/></linearGradient>
+<radialGradient id="bathBomb-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#a8f4ff" stop-opacity=".8"/><stop offset="1" stop-color="#a8f4ff" stop-opacity="0"/></radialGradient>
+<filter id="bathBomb-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#bathBomb-blur)"/>
+<circle cx="256" cy="250" r="130" fill="url(#bathBomb-glow)"/>
+<path d="M220 300 C214 220 226 130 236 40 C246 30 266 30 276 40 C286 130 298 220 292 300Z" fill="url(#bathBomb-jet)" opacity=".9"/>
+<path d="M248 290 C246 210 250 130 256 70" stroke="#fff" stroke-width="10" fill="none" opacity=".8" stroke-linecap="round"/>
+<g fill="#bff4ff" stroke="#1a3a44" stroke-width="3"><circle cx="186" cy="110" r="14"/><circle cx="330" cy="86" r="11"/><circle cx="344" cy="170" r="9"/><circle cx="166" cy="190" r="8"/></g>
+<path d="M256 260 C340 260 392 330 384 392 C376 446 136 446 128 392 C120 330 172 260 256 260Z" fill="url(#bathBomb-pod)" stroke="#0c1a18" stroke-width="8"/>
+<path d="M200 274 L224 300 L256 268 L288 300 L312 274" fill="none" stroke="#0c1a18" stroke-width="8" stroke-linejoin="round"/>
+<path d="M210 280 L228 298 L256 272 L284 298 L302 280" fill="none" stroke="#bff8ff" stroke-width="5" stroke-linejoin="round"/>
+<g stroke="#9ce6d8" stroke-width="5" fill="none" opacity=".5" stroke-linecap="round"><path d="M180 310 C166 350 166 390 180 420"/><path d="M332 310 C346 350 346 390 332 420"/></g>
+<path d="M160 340 C156 370 162 396 176 414" stroke="#e8fff8" stroke-width="9" fill="none" opacity=".55" stroke-linecap="round"/>
+<path d="M410 250 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

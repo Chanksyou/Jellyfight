@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="stopwatch-heart" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#ffb0a0"/><stop offset=".45" stop-color="#a8283a"/><stop offset="1" stop-color="#3a0812"/></radialGradient>
+<radialGradient id="stopwatch-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9c70" stop-opacity=".8"/><stop offset="1" stop-color="#ff9c70" stop-opacity="0"/></radialGradient>
+<filter id="stopwatch-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="458" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#stopwatch-blur)"/>
+<circle cx="256" cy="270" r="200" fill="url(#stopwatch-glow)" opacity=".65"/>
+<!-- pulse rings -->
+<g fill="none" stroke="#ffb48a" stroke-linecap="round" opacity=".6" stroke-width="8">
+<path d="M60 200 C40 250 44 300 70 340"/><path d="M452 200 C472 250 468 300 442 340"/></g>
+<!-- stem -->
+<path d="M262 120 C266 90 290 62 320 56" fill="none" stroke="#3d5e22" stroke-width="16" stroke-linecap="round"/>
+<path d="M300 70 C330 40 380 44 392 64 C360 86 324 88 300 70Z" fill="#6aa04a" stroke="#1f3a17" stroke-width="6"/>
+<!-- heart-shaped fruit -->
+<path d="M256 440 C170 380 86 310 86 210 C86 140 140 100 192 104 C226 106 248 126 256 150 C264 126 286 106 320 104 C372 100 426 140 426 210 C426 310 342 380 256 440Z" fill="url(#stopwatch-heart)" stroke="#2a060c" stroke-width="8" stroke-linejoin="round"/>
+<!-- glowing veins -->
+<g fill="none" stroke-linecap="round">
+<path d="M256 160 C246 230 270 300 256 400" stroke="#ff9c70" stroke-width="22" opacity=".5" filter="url(#stopwatch-blur)"/>
+<path d="M256 160 C246 230 270 300 256 400 M256 250 C300 240 330 210 350 180 M258 300 C220 290 180 260 160 220" stroke="#ffd4a0" stroke-width="7"/></g>
+<path d="M130 200 C130 160 156 132 190 130" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".7"/>
+<g fill="#ffd9c0"><circle cx="440" cy="120" r="7"/><circle cx="76" cy="400" r="6"/></g>
+<path d="M90 70 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

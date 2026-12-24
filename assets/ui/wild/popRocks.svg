@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="popRocks-burr" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#c8a070"/><stop offset=".5" stop-color="#6a4426"/><stop offset="1" stop-color="#22140a"/></radialGradient>
+<radialGradient id="popRocks-core" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe8a0" stop-opacity=".95"/><stop offset=".5" stop-color="#ff8a3a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<filter id="popRocks-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="240" cy="462" rx="130" ry="20" fill="#000" opacity=".35" filter="url(#popRocks-blur)"/>
+<path d="M230 120 L250 70 L270 124 L314 84 L314 140 L366 122 L344 172 L398 180 L358 218 L410 248 L356 266 L394 310 L338 312 L360 364 L306 346 L304 402 L262 362 L236 414 L216 360 L172 396 L172 342 L118 356 L144 306 L92 290 L138 258 L88 222 L144 208 L112 162 L168 168 L160 112 L208 138Z" fill="url(#popRocks-burr)" stroke="#140c06" stroke-width="8" stroke-linejoin="round"/>
+<circle cx="250" cy="250" r="110" fill="url(#popRocks-core)"/>
+<g fill="#ffd890" stroke="#3a1a08" stroke-width="3"><circle cx="220" cy="230" r="10"/><circle cx="280" cy="270" r="12"/><circle cx="250" cy="310" r="8"/><circle cx="296" cy="214" r="7"/></g>
+<path d="M170 200 C186 166 214 150 246 146" stroke="#f0d8b0" stroke-width="10" fill="none" opacity=".6" stroke-linecap="round"/>
+<path d="M330 150 C370 110 380 80 410 60" stroke="#3a2a14" stroke-width="10" fill="none" stroke-linecap="round"/>
+<circle cx="414" cy="56" r="36" fill="#ffb040" opacity=".55" filter="url(#popRocks-blur)"/>
+<path d="M414 28 l8 20 20 8 -20 8 -8 20 -8 -20 -20 -8 20 -8z" fill="#fff4c0"/>
+<g fill="#ffd080"><circle cx="452" cy="100" r="5"/><circle cx="380" cy="34" r="4"/></g>
+</svg>

@@ -15,6 +15,7 @@
 //   content/props.kdl     the props the layout editor can add to a room (src/props.js)
 //   content/look.css      colours and render numbers (src/look.js)
 import { parse } from './kdl.js';
+import { worldArt } from './icons.js';
 import { KINDS as AURA_KINDS } from './pick-aura.js';
 import { ADORNMENTS, ENEMY_WORDS, PRESSURE_WORDS, STAT_NAMES, TREASURE_WORDS, makeWord, newMods } from './words.js';
 
@@ -534,7 +535,7 @@ export function compileMods(ids, evolved = [], upgrades = [], jelly = null, pres
 // Notes which treasure (or evolution) each timer it adds belongs to, so the HUD can show that
 // treasure's countdown (Run.cooldowns) and the pause menu its growth (treasure-bag.js): what it adds
 // to the timed, when-hit, squeak, growth and per lists, and the one-off effects it sets. Only for showing: the systems still read the combined effects.
-const SINGLES = ['mouse', 'reflect', 'deathSave', 'rebirth', 'decoy', 'firstTreasureBonus', 'wallSpring', 'bounty', 'luckCrit', 'luckySave', 'twinCopy', 'endSweep'];
+const SINGLES = ['mouse', 'reflect', 'deathSave', 'rebirth', 'decoy', 'firstTreasureBonus', 'wallSpring', 'bounty', 'luckCrit', 'luckySave', 'twinCopy', 'endSweep', 'eliteBonus', 'bossLevels'];
 function owned(m, id, apply) {
   const lists = [m.timed, m.onHurt, m.squeaks, m.growth, m.per], at = lists.map((l) => l.length), had = SINGLES.map((k) => m[k]);
   apply();
@@ -542,7 +543,45 @@ function owned(m, id, apply) {
   SINGLES.forEach((k, i) => { if (m[k] !== had[i]) m.owners[k] = id; });
 }
 
-export async function loadContent(base = './content/') {
+// A world's words for the Treasures (content/worlds/<world>.kdl): names, stand-in icons and pick-text swaps that
+// replace the apartment's in what players read. Ids, numbers and effects never change, so saves, the Treasure Book
+// and the run log are the same in every world. compileWorld checks the sheet; applyWorld lays it over compiled content.
+export function compileWorld(nodes, treasures, file) {
+  const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {} };
+  const known = (id, where) => { if (!ids.has(id)) throw new Error(`${where}: there is no treasure called "${id}"`); if (out.keep.has(id) || out.treasures[id]) throw new Error(`${where}: "${id}" is named twice`); };
+  for (const n of nodes) {
+    const where = `${file}:${n.line}`;
+    if (n.name === 'keep') { for (const id of n.args) { known(id, where); out.keep.add(id); } continue; }
+    if (n.name !== 'treasure') throw new Error(`${where}: expected "treasure" or "keep", got "${n.name}"`);
+    const id = n.args[0];
+    known(id, where);
+    for (const k of ['name', 'icon']) if (typeof n.props[k] !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
+    const swaps = n.children.map((w) => {
+      if (w.name !== 'swap' || w.args.length !== 2 || !w.args.every((a) => typeof a === 'string')) throw new Error(`${file}:${w.line}: "${id}" takes only swap "old words" "new words"`);
+      return w.args;
+    });
+    out.treasures[id] = { name: n.props.name, icon: n.props.icon, swaps };
+  }
+  return out;
+}
+export function applyWorld(world, c = CONTENT) {
+  const was = new Map(c.treasures.map((t) => [t.id, t.name]));
+  const renames = c.treasures.filter((t) => world.treasures[t.id]).map((t) => [t.name, world.treasures[t.id].name]).sort((a, b) => b[0].length - a[0].length);
+  const say = (text) => (typeof text === 'string' ? renames.reduce((s, [a, b]) => s.replaceAll(a, b), text) : text);
+  for (const t of c.treasures) {
+    const w = world.treasures[t.id];
+    const fix = (text) => say(w ? w.swaps.reduce((s, [a, b]) => s.replaceAll(a, b), text) : text);
+    t.text = fix(t.text);
+    t.levelText = t.levelText.map(fix);
+    if (w) Object.assign(t, { name: w.name, icon: w.icon });
+  }
+  for (const u of c.upgrades || []) { u.text = say(u.text); u.levelText = u.levelText.map(say); }
+  for (const e of c.evolutions || []) { e.text = say(e.text); e.levelText = e.levelText.map(say); }
+  for (const j of Object.values(c.jellies || {})) j.about = say(j.about);
+  return was;
+}
+
+export async function loadContent(base = './content/', world = null) {
   const read = async (f) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`content/${f}: couldn't load (${r.status})`); return r.text(); };
   const [enemies, waves, treasures, evolutions, bosses, elites, levelups, jellies, upgrades, props, pressures] = await Promise.all([read('enemies.kdl'), read('waves.kdl'), read('treasures.kdl'), read('evolutions.kdl'), read('bosses.kdl'), read('elites.kdl'), read('levelups.kdl'), read('jellies.kdl'), read('upgrades.kdl'), read('props.kdl'), read('pressures.kdl')]);
   // The parsed files are kept (CONTENT.nodes): the dev balance editor edits their numbers and
@@ -559,6 +598,12 @@ export async function loadContent(base = './content/') {
   CONTENT.upgrades = compileUpgrades(CONTENT.nodes.upgrades, CONTENT.jellies);
   CONTENT.props = compileProps(parse(props, 'content/props.kdl'));
   ({ list: CONTENT.pressures, tridents: CONTENT.tridents } = compilePressures(parse(pressures, 'content/pressures.kdl')));
+  if (world) {   // ?jungle=, ?mire= or ?world=wild (boot.js): that world's words in place of the apartment's
+    const file = `content/worlds/${world}.kdl`;
+    CONTENT.world = compileWorld(parse(await read(`worlds/${world}.kdl`), file), CONTENT.treasures, file);
+    applyWorld(CONTENT.world);
+    worldArt(world, 'treasures', [...Object.keys(CONTENT.world.treasures), ...CONTENT.world.keep]);   // its own pictures, never the apartment's objects
+  }
   return CONTENT;
 }
 
@@ -582,6 +627,7 @@ export function recompileContent() {
   CONTENT.evolutions.forEach((t, i) => Object.assign(t, evolutions[i]));
   CONTENT.upgrades.forEach((t, i) => Object.assign(t, upgrades[i]));
   for (const [id, j] of Object.entries(jellies)) Object.assign(CONTENT.jellies[id], j);   // a type's start stats and hit: read when a run starts
+  if (CONTENT.world) applyWorld(CONTENT.world);   // the recompile brought back the apartment's words
   // bosses swap in place, skill by skill: a boss already fighting holds its compiled object
   // (vacuum.js's this.def) and reads it fresh each attack, so identity is the whole point
   for (const id of Object.keys(CONTENT.bosses)) if (!bosses[id]) delete CONTENT.bosses[id];

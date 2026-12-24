@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="rollerSkate-wave" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe6d6"/><stop offset=".5" stop-color="#227a84"/><stop offset="1" stop-color="#0b2a36"/></linearGradient>
+<radialGradient id="rollerSkate-leaf" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f2e2a0"/><stop offset=".5" stop-color="#b8862e"/><stop offset="1" stop-color="#4a2e0e"/></radialGradient>
+<radialGradient id="rollerSkate-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8fffe0" stop-opacity=".8"/><stop offset="1" stop-color="#8fffe0" stop-opacity="0"/></radialGradient>
+<filter id="rollerSkate-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="460" rx="170" ry="20" fill="#000" opacity=".35" filter="url(#rollerSkate-blur)"/>
+<circle cx="270" cy="270" r="200" fill="url(#rollerSkate-glow)" opacity=".5"/>
+<!-- curling current -->
+<path d="M50 430 C90 330 150 220 250 150 C330 96 430 100 460 180 C484 250 430 300 380 280 C340 264 340 214 380 206 C360 186 320 190 296 220 C250 280 250 380 300 430Z" fill="url(#rollerSkate-wave)" stroke="#071a22" stroke-width="8" stroke-linejoin="round"/>
+<path d="M110 380 C150 280 210 210 280 170" fill="none" stroke="#c8fff0" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+<path d="M300 140 C360 120 420 130 440 180" fill="none" stroke="#c8fff0" stroke-width="8" stroke-linecap="round" opacity=".75"/>
+<path d="M270 400 C260 340 270 280 300 240" fill="none" stroke="#9ff7d6" stroke-width="16" stroke-linecap="round" opacity=".5" filter="url(#rollerSkate-blur)"/>
+<!-- foam flecks -->
+<g fill="#d8fff4"><circle cx="470" cy="240" r="9"/><circle cx="440" cy="300" r="6"/><circle cx="60" cy="330" r="6"/></g>
+<!-- the leaf riding it -->
+<g transform="rotate(-30 190 230)">
+<path d="M100 236 C140 190 230 186 290 224 C230 262 150 270 100 236Z" fill="url(#rollerSkate-leaf)" stroke="#2a1808" stroke-width="7" stroke-linejoin="round"/>
+<path d="M110 236 C170 226 230 224 284 224" stroke="#5a3a12" stroke-width="5" fill="none"/>
+<path d="M140 220 C180 204 220 204 250 212" stroke="#fff4d0" stroke-width="6" fill="none" opacity=".7" stroke-linecap="round"/>
+</g>
+<!-- speed streaks -->
+<g stroke="#9ff7d6" stroke-width="7" stroke-linecap="round" opacity=".7"><path d="M40 200 L96 186"/><path d="M50 250 L94 240"/></g>
+<path d="M420 60 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

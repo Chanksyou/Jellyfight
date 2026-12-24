@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="luckySeven-bell" cx="45%" cy="30%" r="75%"><stop offset="0" stop-color="#fff4d6"/><stop offset=".4" stop-color="#c9a6ff"/><stop offset="1" stop-color="#4a2c90"/></radialGradient>
+<radialGradient id="luckySeven-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+<filter id="luckySeven-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="464" rx="140" ry="18" fill="#000" opacity=".35" filter="url(#luckySeven-blur)"/>
+<circle cx="256" cy="200" r="200" fill="url(#luckySeven-glow)" opacity=".6"/>
+<!-- seven tendrils with golden tips -->
+<g fill="none" stroke-linecap="round">
+<g stroke="#2a1850" stroke-width="15"><path d="M120 236 C108 290 130 330 112 390"/><path d="M164 250 C156 310 176 350 160 420"/><path d="M210 256 C206 320 222 360 210 438"/><path d="M256 258 C258 320 248 370 256 448"/><path d="M302 256 C306 320 290 360 302 438"/><path d="M348 250 C356 310 336 350 352 420"/><path d="M392 236 C404 290 382 330 400 390"/></g>
+<g stroke="#d8c0ff" stroke-width="7"><path d="M120 236 C108 290 130 330 112 390"/><path d="M164 250 C156 310 176 350 160 420"/><path d="M210 256 C206 320 222 360 210 438"/><path d="M256 258 C258 320 248 370 256 448"/><path d="M302 256 C306 320 290 360 302 438"/><path d="M348 250 C356 310 336 350 352 420"/><path d="M392 236 C404 290 382 330 400 390"/></g></g>
+<g fill="#ffd970" stroke="#4a2a00" stroke-width="4"><circle cx="112" cy="390" r="12"/><circle cx="160" cy="420" r="12"/><circle cx="210" cy="438" r="12"/><circle cx="256" cy="448" r="13"/><circle cx="302" cy="438" r="12"/><circle cx="352" cy="420" r="12"/><circle cx="400" cy="390" r="12"/></g>
+<g fill="#ffe9a8" opacity=".6" filter="url(#luckySeven-blur)"><circle cx="256" cy="448" r="22"/><circle cx="160" cy="420" r="18"/><circle cx="352" cy="420" r="18"/></g>
+<!-- the bell -->
+<path d="M90 240 C80 110 170 50 256 50 C342 50 432 110 422 240 C390 226 370 256 338 240 C310 262 284 236 256 254 C228 236 202 262 174 240 C142 256 122 226 90 240Z" fill="url(#luckySeven-bell)" stroke="#1e1238" stroke-width="8" stroke-linejoin="round"/>
+<path d="M150 200 C150 150 190 108 250 98" stroke="#fff" stroke-width="10" fill="none" opacity=".7" stroke-linecap="round"/>
+<!-- golden heart-light -->
+<circle cx="268" cy="170" r="44" fill="#ffd970" opacity=".6" filter="url(#luckySeven-blur)"/>
+<circle cx="268" cy="170" r="20" fill="#fff0b8" stroke="#a06a10" stroke-width="4"/>
+<path d="M440 70 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

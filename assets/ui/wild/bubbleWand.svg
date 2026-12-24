@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="bubbleWand-shell" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#a8d8cc"/><stop offset=".45" stop-color="#2f7a78"/><stop offset="1" stop-color="#0e2a2e"/></radialGradient>
+<radialGradient id="bubbleWand-jet" cx="40%" cy="40%" r="60%"><stop offset="0" stop-color="#fbfff0"/><stop offset=".4" stop-color="#a8ffe6"/><stop offset="1" stop-color="#2fbfa4"/></radialGradient>
+<radialGradient id="bubbleWand-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9ff7d6" stop-opacity=".85"/><stop offset="1" stop-color="#9ff7d6" stop-opacity="0"/></radialGradient>
+<filter id="bubbleWand-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="458" rx="150" ry="20" fill="#000" opacity=".35" filter="url(#bubbleWand-blur)"/>
+<g transform="rotate(-28 256 256)">
+<!-- two glowing jets: one ahead, one straight behind -->
+<circle cx="58" cy="256" r="74" fill="url(#bubbleWand-glow)"/>
+<circle cx="454" cy="256" r="74" fill="url(#bubbleWand-glow)"/>
+<circle cx="50" cy="256" r="34" fill="url(#bubbleWand-jet)" stroke="#0e3a36" stroke-width="5"/>
+<circle cx="462" cy="256" r="34" fill="url(#bubbleWand-jet)" stroke="#0e3a36" stroke-width="5"/>
+<!-- the siphon: a bulging, ribbed seed-tube with a flared mouth at each end -->
+<path d="M100 170 C130 196 170 150 256 150 C342 150 382 196 412 170 C440 220 440 292 412 342 C382 316 342 362 256 362 C170 362 130 316 100 342 C72 292 72 220 100 170Z" fill="url(#bubbleWand-shell)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<ellipse cx="96" cy="256" rx="26" ry="78" fill="#0a2224" stroke="#1a140c" stroke-width="7"/>
+<ellipse cx="416" cy="256" rx="26" ry="78" fill="#0a2224" stroke="#1a140c" stroke-width="7"/>
+<ellipse cx="96" cy="256" rx="12" ry="52" fill="#7ff2d6" opacity=".85"/>
+<ellipse cx="416" cy="256" rx="12" ry="52" fill="#7ff2d6" opacity=".85"/>
+<g stroke="#0c2426" stroke-width="7" fill="none" opacity=".5"><path d="M180 162 C164 220 164 292 180 350"/><path d="M256 154 C240 216 240 296 256 358"/><path d="M332 162 C316 220 316 292 332 350"/></g>
+<path d="M150 190 C200 170 300 168 360 186" stroke="#dcfff6" stroke-width="10" fill="none" opacity=".55" stroke-linecap="round"/>
+</g>
+<g fill="#c9fff0"><circle cx="70" cy="140" r="6"/><circle cx="450" cy="400" r="6"/></g>
+<path d="M440 60 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z" fill="#fff"/>
+</svg>
