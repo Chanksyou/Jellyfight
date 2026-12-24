@@ -1,0 +1,3 @@
+Short: A frightened leaf-scaled gardener guards a corner of the test jungle.
+
+adds the test jungle's second Elite of its own, the Lampback (`?jungle=1`): a low, leaf-scaled gardener with glowing Lantern buds on its back, afraid the jelly has come to steal them. It picks its attack by where you stand: it rears and slams down in front, throws sick buds when you're far, whips its tail low behind it (jump it), and every third attack rolls down a lane and tips onto its side, the time to hit it. Under 65% one bud opens and it panics. Beaten, it heals and plants new Lantern boughs on its high ground. It has recorded sounds of its own.

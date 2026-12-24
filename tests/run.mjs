@@ -152,11 +152,21 @@ const pageTask = (P, played) => async (e) => {
   return out;
 };
 // What each task costs, in CI seconds: a boot about 80 s, a story its time in the last measured run
-// (tests/story-times.json, refreshed by tools/story-times.mjs), or 0.45 s if it's new
+// (tests/story-times.json, refreshed by tools/story-times.mjs), or if it's new the mean of its page's
+// measured stories (an act 3 story costs far more than an act 1 one, so a flat guess under-deals new acts)
 const BOOT_COST = 80;
 const TIMES = JSON.parse(fs.readFileSync(new URL('./story-times.json', import.meta.url), 'utf8'));
-const secs = (n) => TIMES[n] ?? 0.45;
 const byPage = PAGES.map((P) => ({ P, names: all.filter(([n, k]) => k === P.key && wants(n)).map(([n]) => n) })).filter((p) => p.names.length);
+const guess = new Map();
+for (const { names } of byPage) {
+  const known = names.filter((n) => n in TIMES), mean = known.length ? known.reduce((t, n) => t + TIMES[n], 0) / known.length : 0.45;
+  for (const n of names) if (!(n in TIMES)) guess.set(n, mean);
+}
+const secs = (n) => TIMES[n] ?? guess.get(n) ?? 0.45;
+if (shardArg && guess.size > all.length / 10) {
+  const note = `${guess.size} of ${all.length} stories have no time in tests/story-times.json, so the shards are dealt by guesses: refresh it from a green run (node tools/story-times.mjs <shard logs>)`;
+  console.log(process.env.GITHUB_ACTIONS ? `::warning::${note}` : `⚠ ${note}`);
+}
 const solo = [];
 // n: what a task costs beyond its first boot, in seconds
 if (wants('first-run/survives-a-reload') || wants('first-run/sound-starts-on-the-first-click-anywhere')) solo.push({ P: FIRST_RUN, label: 'first-run/survives-a-reload', n: 2 * BOOT_COST, run: firstRunReload });
