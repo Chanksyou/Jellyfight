@@ -363,15 +363,18 @@ act2('clog-curtain-is-see-through-and-door-gone-in-the-fight', {
 // front (z0 its front edge inside): inside it, on its front rim, and (`clear`) just in front of it,
 // the room's floor (the real tub has the open door and the laundry shelf there)
 function tubShape(z0, z1, mid, clear = true) {
-  const { world } = G();
+  const { world, run } = G();
   const floorAt = (x, z) => +(world.cast(V(x, 1.2, z), V(0, -1, 0), 2)?.point.y ?? -1).toFixed(3);
   const out = { depth: +(z1 - z0).toFixed(2), inside: [], rim: [], before: [] };
+  const walls = run.bossWalls.map((m) => m.visible);   // the tub itself, not the fight's invisible walls on its rim
+  run.bossWalls.forEach((m) => { m.visible = false; });
   for (const x of [0.6, 0.9, 1.2, 1.45]) {
     out.inside.push(floorAt(x, z0 + 0.03), floorAt(x, mid), floorAt(x, z1 - 0.03));
     out.rim.push(floorAt(x, z0 - 0.06));
     out.before.push(floorAt(x, z0 - 0.15));
   }
   for (const x of [0.2, 0.4]) out.before.push(floorAt(x, z0 - 0.15));   // where the laundry shelf and its bag stand
+  run.bossWalls.forEach((m, i) => { m.visible = walls[i]; });
   out.ok = out.inside.every((y) => y > 0.13 && y < 0.16) && out.rim.every((y) => y > 0.5 && y < 0.6) && (!clear || out.before.every((y) => y >= 0 && y < 0.03));
   return out;
 }
@@ -957,3 +960,38 @@ act2('clog-living-motion', {
   },
 });
 
+// a high jump (Jump height x4: an 80 cm jump, twice the tub's 40 cm walls) and two mid-air jumps, again
+// and again, by the tub's side: once up past the rim (30 cm over the floor) it swims hard out over it.
+// How far the jelly got out of the tub (m past the arena's edge), how high it got beside the rim, and how
+// many frames it stood anywhere above the tub's floor
+function jumpAtTheRim(dir) {
+  const { run, player } = G(), A = run.stage.boss, floor = A.arenaMin[1];
+  run.stats.jumpHeight = 4; run.mods.extraJumps = 2;
+  G().input.keys = new Set(['Space']);   // held: each jump its full height
+  let past = 0, perched = 0, top = 0;
+  step(60 * 5, (i) => {
+    if (i % 20 === 0) G().input.jumpQueued = true;   // a jump, then its mid-air jumps on the way up
+    const p = player.position;
+    if (p.y > floor + 0.3) { player.velocity.x += dir.x * 0.08; player.velocity.z += dir.z * 0.08; }
+    past = Math.max(past, A.arenaMin[0] - p.x, p.x - A.arenaMax[0], A.arenaMin[2] - p.z, p.z - A.arenaMax[2], 0);
+    if (player.grounded && p.y > floor + 0.1) perched++;
+    top = Math.max(top, p.y);
+  });
+  G().input.keys = new Set();
+  return { past: +past.toFixed(3), perched, top: +top.toFixed(3), at: r3(player.position) };
+}
+act2('clog-jelly-cannot-perch-on-the-tub-rim', {
+  about: "A player found that with a high jump the jelly could land on the tub's rim (or get out to the sink) where none of the Clog's attacks reach, and kill it unhurt. Invisible walls over the rim, reaching in past its edge and up to the ceiling, keep the fight on the tub's floor: an 80 cm jump with two mid-air jumps, swimming out over the front rim, the back or either end, never lands the jelly anywhere above the floor or outside the tub.",
+  setup() {},
+  play() {
+    const B = clogFight(), { run } = G();
+    B.stateT = 1e9; B.hop = null;   // it stays put: nothing knocks the jelly about
+    const jumps = {};
+    for (const [name, at, dir] of [['front', [1.36, 0.16, 7.3], V(1, 0, 0)], ['back', [0.3, 0.16, 7.0], V(-1, 0, 0)], ['sinkEnd', [0.9, 0.16, 6.98], V(0, 0, -1)], ['farEnd', [0.9, 0.16, 7.6], V(0, 0, 1)]]) {
+      tp(...at, 0);
+      jumps[name] = jumpAtTheRim(dir);
+    }
+    const good = Object.values(jumps).every((j) => j.top > 0.7 && j.past < 0.03 && !j.perched);
+    return ok(good, { jumps, walls: run.stage.boss.walls.length });
+  },
+});
