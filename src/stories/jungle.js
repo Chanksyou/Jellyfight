@@ -920,7 +920,7 @@ story('jungle/night-has-pools-of-light', {
   },
   play() {
     const { APT } = G(), J = jungle(), R = APT.renderer, n = 160, wide = 5.2, [x0, z0] = this.spot, y0 = J.land.at(x0, z0);
-    const T = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), scene = new THREE.Scene(), ground = J.root.children.filter((o) => o.name === 'jungle ground'), haze = J.uniforms.uHazeK.value;
+    const T = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), scene = new THREE.Scene(), ground = J.root.children.filter((o) => ['jungle ground', 'what lies along the trails'].includes(o.name)), haze = J.uniforms.uHazeK.value;
     const eye = new THREE.OrthographicCamera(-wide / 2, wide / 2, wide / 2, -wide / 2, 0.01, 4); eye.position.set(x0, y0 + 0.6, z0); eye.up.set(0, 0, -1); eye.lookAt(x0, y0, z0); eye.updateMatrixWorld();
     const px = new Float32Array(n * n * 4);
     scene.add(...ground); J.uniforms.uHazeK.value = 0;   // (the light on the ground, not the far haze)

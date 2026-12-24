@@ -98,7 +98,7 @@ const crickets = (pitch, shake, swell, level) => (c, out) => {
 };
 const RIVER = [heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
 const JUNGLE = [
-  heard(air('lowpass', 520, 0.4, 0.06, 0.09, 0.5), (h) => 0.6 + 0.9 * h.gust, () => 0),                                                            // wind in the canopy, swelling as a gust goes by
+  heard(air('lowpass', 520, 0.4, 0.06, 0.09, 0.5), (h) => 0.82 + 0.9 * h.gust, () => 0),   // wind in the canopy, swelling as a gust goes by (1 at its usual 0.2)
   ...RIVER,
   heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
