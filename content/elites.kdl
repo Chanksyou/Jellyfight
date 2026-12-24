@@ -212,3 +212,40 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
     spit dmg=3 spits=2 angrySpits=3 windup=0.9 every=0.7 lock=0.7 flight=0.55 radius=0.09 reach=1.0 knock=0.6 settle=0.3 rest=0.35
     lure dmg=6 still=1.6 angryStill=0.5 tell=0.35 lock=0.5 speed=2.4 length=0.6 width=0.2 height=0.1 knock=1.3 stuck=2.0 angryStuck=1.3
 }
+
+// the jungle's second: the Lampback, a gardener whose Lantern buds the sickness won't let ripen (src/lampback.js; s are real s, m).
+// test=#true like the Veilcrane. It picks by where you are (every third time it rolls):
+//   slam:  close in front. It rears for windup= s (angry: angryWindup=, and twice), turning to you until lock= of it, and
+//          crashes down in crash= s over a wedge radius= long, half= rad each side of straight ahead
+//   lob:   further off. throws= buds (angry: angryThrows=) every= s apart, each a dome of radius= where you are (no further
+//          than reach=) that follows you until lock= of its windup= s; the bud flies flight= s and bursts there
+//   tail:  behind it, within radius=. A half circle behind it fills for windup=; the tail cracks round it in whip= s,
+//          height= tall: jump it
+//   roll:  a lane width= wide, height= tall, up to length= long, aimed until lock= of windup= s; it rolls at speed= m/s,
+//          hitting what it meets, and lies on its side for tip= s (angry: it rolls back after back= s, and tips for angryTip= s)
+// settle= is how long each takes to come to rest, rest= the breath before the next
+elite "lampback" name="The Lampback" icon="🌰" hp=300 aggro=1.25 angry=0.65 test=#true tip="The Lampback's tail sweeps low behind it. Jump it, or stay in front." proof="lampback/tail-is-jumped" {
+    slam dmg=4 windup=0.8 angryWindup=0.6 lock=0.75 crash=0.1 radius=0.3 half=0.6 knock=1.0 settle=0.55 rest=0.35
+    lob dmg=3 throws=2 angryThrows=3 windup=0.75 every=0.95 lock=0.85 flight=0.8 radius=0.11 reach=0.85 knock=0.6 settle=0.35 rest=0.3
+    tail dmg=4 windup=0.85 whip=0.13 radius=0.3 height=0.045 knock=1.4 settle=0.6 rest=0.35
+    roll dmg=5 windup=0.95 lock=0.6 speed=0.95 length=0.8 width=0.17 height=0.15 back=0.5 tip=2.5 angryTip=1.5 knock=1.3 rest=0
+}
+
+// the jungle's third: the Loomwalker, a harvestman that keeps the Weave's threads the sickness soured (src/loomwalker.js; s are real s, m).
+// test=#true like the others. It picks by where you are, and spears at least every third time:
+//   spear: rears for windup= s, turning to you and aiming until lock= of it, no further than reach= from its middle, and
+//          drives its front legs into two circles radius= wide, apart= each side of the aim. They stick for stuck= s (the
+//          opening). Angry: strikes= becomes angryStrikes=, every= s apart, and they stick for angryStuck= s
+//   snap:  closer than radius=, in front. snaps= (angry: angrySnaps=) every= s apart over a wedge radius= long, half= rad
+//          each side, each aimed until lock= of its wait; the first after windup=
+//   pluck: you are on one of its five threads (within width=). It draws it up for windup= s; the whole thread becomes a
+//          wall width= wide, height= tall. Angry: then the thread you're on next
+//   drop:  further than near=. It climbs to high= m in climb= s and comes down on you (a dome radius= wide, following you
+//          until lock= of windup= s, angry: angryWindup=), falling in fall= s
+// rest= is the breath before the next
+elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=0.65 test=#true tip="The Loomwalker's front legs stick in the ground after its Spear. Dodge the two circles, then hit it." proof="loomwalker/spear-legs-stick" {
+    spear dmg=4 strikes=1 angryStrikes=3 windup=0.85 every=0.55 lock=0.7 radius=0.06 apart=0.06 reach=0.42 stuck=2.0 angryStuck=1.3 knock=0.8 rest=0.5
+    snap dmg=3 snaps=2 angrySnaps=3 windup=0.6 every=0.42 lock=0.75 radius=0.26 half=0.55 knock=0.9 rest=0.5
+    pluck dmg=4 windup=0.95 width=0.08 height=0.07 knock=0.9 rest=0.6
+    drop dmg=5 windup=1.5 angryWindup=1.1 climb=0.75 high=0.55 fall=0.16 near=0.55 reach=0.75 lock=0.8 radius=0.16 knock=1.1 rest=0.7
+}

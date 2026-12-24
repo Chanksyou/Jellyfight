@@ -148,6 +148,10 @@
 //               updated by it, and only when it may attack, and which attack is next, is decided here.
 //   barrowback  the Barrowback on the Sourmere's steepest high ground (barrowback.js), a brain like the Veilcrane's:
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its lure.
+//   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
+//               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
+//   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
+//               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.
@@ -182,7 +186,8 @@ export const ATTACKS = {
   soap: ['bubble-trap', 'bubble-ring'], clock: ['sweep', 'wreath', 'hour'], whipper: ['balloon', 'piping'],
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
-  veilcrane: ['steps', 'reach', 'turn', 'leap'], barrowback: ['snap', 'heave', 'spit', 'lure'],
+  veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -665,6 +670,16 @@ function barrowbackModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.15, barY: 0.22, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
+// the Lampback (lampback-model.js): the same, low to the ground
+function lampbackModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.1, 0), r: 0.11, barY: 0.24, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
+// the Loomwalker (loomwalker-model.js): the same, its body slung high between its legs (hit at its belly, in a new jelly's Range)
+function loomwalkerModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.15, 0), r: 0.12, barY: 0.36, hitAt: new THREE.Vector3(0, 0.07, 0) };
+}
 function veilcraneModel(spec) {
   const brain = new spec.brain(spec);                                // (jungle.js hands it over: the apartment's acts never load it)
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
@@ -694,6 +709,8 @@ const KINDS = {
   headphones: { beatBound: true, name: 'The Headphones', build: headphonesModel },
   veilcrane: { name: 'The Veilcrane', build: veilcraneModel, down: 'craneHeal' },
   barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
+  lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
+  loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this

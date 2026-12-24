@@ -128,7 +128,7 @@ export class Weave {
   // a new run: everything asleep again
   clear() {
     for (const m of [this.glow, this.lit, this.nectar, this.fear, this.press]) m.fill(0);
-    this.rest.fill(-9);
+    this.rest.fill(-9); this.odd = false; this.since = 0;   // (its every-other-frame fade starts in step, whatever ran before)
     for (let b = 0; b < TICKS; b++) { let i = this.heads[b]; this.heads[b] = -1; while (i >= 0) { const next = this.next[i]; this.next[i] = this.free; this.free = i; i = next; } }
   }
 }
