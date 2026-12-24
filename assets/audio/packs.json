@@ -4511,9 +4511,9 @@
   "for": [
    "elite veilcrane"
   ],
-  "bytes": 184365,
+  "bytes": 193005,
   "native24": true,
-  "seconds": 18.38,
+  "seconds": 19.23,
   "roles": {
    "crane-call": {
     "cue": [
@@ -4769,6 +4769,30 @@
       "start": 18.0555,
       "length": 0.2701,
       "peak": 0.1168
+     }
+    ]
+   },
+   "crane-peck": {
+    "cue": [
+     "cranePeck"
+    ],
+    "vol": 0.12,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 18.3806,
+      "length": 0.2234,
+      "peak": 0.0193
+     },
+     {
+      "start": 18.659,
+      "length": 0.2576,
+      "peak": 0.0208
+     },
+     {
+      "start": 18.9716,
+      "length": 0.1995,
+      "peak": 0.0123
      }
     ]
    }
