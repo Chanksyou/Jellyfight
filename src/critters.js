@@ -1366,12 +1366,16 @@ export function buildMillipede() {
   // so the body never folds through itself
   const W = [];
   const qWalk = new THREE.Quaternion(), qBall = new THREE.Quaternion(), qSpin = new THREE.Quaternion(), qSway = new THREE.Quaternion(), Y = V(0, 1, 0), X = V(1, 0, 0);
-  const pWalk = new THREE.Vector3(), pBall = new THREE.Vector3();
+  const pWalk = new THREE.Vector3(), pBall = new THREE.Vector3(), pUp = new THREE.Vector3();
   let t = 0, move = 0, gap = 0;
+  const high = new Float32Array(N);
+  let hill = null;   // open hills (bug-crawl.js): the chain lies along the ground, each piece on it and flat to it
   const follow = () => {
     for (let k = 1; k < N; k++) {
       const a = W[k - 1], b = W[k], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.sqrt(dx * dx + dz * dz) || 1e-6;   // (Math.sqrt, not hypot: hypot allocates a number every call)
-      b[0] = a[0] + dx / d * gap; b[1] = a[1] + dz / d * gap;
+      let far = gap;
+      if (hill) { const g = hill.at(a[0] + dx / d * gap, a[1] + dz / d * gap) - hill.at(a[0], a[1]); far = gap * gap / Math.sqrt(gap * gap + g * g); }
+      b[0] = a[0] + dx / d * far; b[1] = a[1] + dz / d * far;
     }
   };
   const smooth = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
@@ -1384,15 +1388,16 @@ export function buildMillipede() {
     t += dt;
     const root = e.root, ry = root.rotation.y, sc = Math.max(1e-4, e.mesh.scale.x);
     const hx = e.pos.x, hz = e.pos.z, wide = 0.92 * sc;   // wide: the body's thickness
-    gap = MIL.gap * sc;
+    gap = MIL.gap * sc; hill = e.crawl || null;
     if (!W.length) for (let k = 0; k < N; k++) W.push([hx - Math.sin(ry) * k * gap, hz - Math.cos(ry) * k * gap]);
     W[0][0] = hx; W[0][1] = hz;
     follow();
     for (let pass = 0; pass < 2; pass++) {
       let pushed = false;
+      if (hill) for (let k = 0; k < N; k++) high[k] = hill.at(W[k][0], W[k][1]);
       for (let a = 0; a < N; a++) for (let b = a + 3; b < N; b++) {
         const A = W[a], B = W[b], dx = B[0] - A[0], dz = B[1] - A[1], d2 = dx * dx + dz * dz;
-        if (d2 >= wide * wide || d2 < 1e-14) continue;
+        if (d2 >= wide * wide || d2 < 1e-14 || (hill && d2 + (high[a] - high[b]) ** 2 >= wide * wide)) continue;   // (one above the other on a cliff isn't touching)
         const d = Math.sqrt(d2);
         const k = (wide - d) / d * 0.5;
         if (a > 0) { A[0] -= dx * k; A[1] -= dz * k; B[0] += dx * k; B[1] += dz * k; }
@@ -1431,7 +1436,12 @@ export function buildMillipede() {
       const tx = f[0] - b[0], tz = f[1] - b[1];
       const dx = wx - hx, dz = wz - hz, c = Math.cos(ry), s = Math.sin(ry);
       pWalk.set((dx * c - dz * s) / sc, MIL.y, (dx * s + dz * c) / sc);
-      qWalk.setFromAxisAngle(Y, Math.atan2(tx, tz) - ry);
+      if (hill) {
+        hill.slope(wx, wz, wide * 0.4);
+        const l = 1 / Math.sqrt(1 + hill.gx * hill.gx + hill.gz * hill.gz), nx = -hill.gx * l, nz = -hill.gz * l;
+        pWalk.y = (hill.at(wx, wz) - e.pos.y) / sc + MIL.y * l; pWalk.x += (nx * c - nz * s) * MIL.y; pWalk.z += (nx * s + nz * c) * MIL.y;
+        const E = hill.lie(pUp.set(nx, l, nz), Math.atan2(tx, tz)); E.y -= ry; qWalk.setFromEuler(E);
+      } else qWalk.setFromAxisAngle(Y, Math.atan2(tx, tz) - ry);
       // the coil, spun about its axle
       const C = spiral.at[i];
       pBall.copy(C.p).applyQuaternion(qSpin).add(spiral.center);
@@ -1464,6 +1474,7 @@ export function buildMillipede() {
     body.scale.set(w, (1 - squat) / Math.sqrt(len), len);
     if (K) eyes(face, K);
   };
+  anim.hugs = true;
   anim.reset = () => { t = 0; move = 0; W.length = 0; body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.scale.set(1, 1, 1); restEyes(face); };
   return {
     body: outer, face: new THREE.Group(), anim, ballRadius: spiral.radius,

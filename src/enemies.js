@@ -613,6 +613,7 @@ export class Enemies {
 
   center(e, out = new THREE.Vector3()) {
     if (e.proxy?.center) return e.proxy.center(out);     // bosses know where their middle is
+    if (e.up) return out.copy(e.pos).addScaledVector(e.up, e.hitR || e.r);   // on open hills it stands out from the slope (bug-crawl.js)
     return out.copy(e.pos).setY(e.pos.y + (e.T.fly ? 0 : e.hitR || e.r));   // hitR: a bug that's changed size (a millipede's ball)
   }
 
@@ -1354,6 +1355,7 @@ export class Enemies {
   // where its ball sits: between its mandibles, in front of and a little above its head
   muzzle(e, out) {
     const a = e.root.rotation.y, k = e.mesh.scale.x;
+    if (e.up) return out.set(0, BALL_AT.y * k, BALL_AT.z * k).applyQuaternion(e.root.quaternion).add(e.pos);   // (on open hills its body tilts)
     return out.set(e.pos.x + Math.sin(a) * BALL_AT.z * k, e.pos.y + BALL_AT.y * k, e.pos.z + Math.cos(a) * BALL_AT.z * k);
   }
   // the charge: a whine rising for `dur` s with crackles in it (drawSparkBalls draws the ball)
@@ -1986,6 +1988,7 @@ export class Enemies {
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.root.rotation.y += THREE.MathUtils.clamp(d * (1 - Math.exp(-10 * dt)), -6 * dt, 6 * dt);
       }
+      if (this.crawl && !e.T.fly && !e.climb && !(e.climbK > 0)) this.crawl.lean(e, dt);   // open hills: flat to the slope
       if (e.climbK > 0 || e.climb) {   // the climbs word: body flat to the side it climbs, nose up
         if (!e.climb) e.climbK = Math.max(0, e.climbK - dt * 6);
         e.root.rotation.order = 'YXZ';
@@ -2043,6 +2046,7 @@ export class Enemies {
           const v = Math.hypot(e.recVx, e.recVz) || 1, a = e.r + 0.02;
           if (!C.onTop(e.pos.x + e.recVx / v * a, e.pos.y, e.pos.z + e.recVz / v * a)) e.recT = 0;
         }
+        if (e.up?.y < 0.8) e.recT = 0;   // climbing a face, it holds on: its own shots never push it back down
         if (e.recT > 0) this.move(e, S.ray.set(e.recVx * step, 0, e.recVz * step), 1, true);
         e.root.position.copy(e.pos);
       }
@@ -2068,8 +2072,8 @@ export class Enemies {
         if (b.dead || b.proxy || b.under) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
         const min = (a.r + b.r) * 1.05;
-        const d2 = dx * dx + dz * dz;
-        if (d2 >= min * min || d2 < 1e-10 || Math.abs(a.pos.y - b.pos.y) > min) continue;
+        const dy = a.pos.y - b.pos.y, d2 = dx * dx + dz * dz + (this.crawl ? dy * dy : 0);   // (on open hills one above the other on a cliff isn't touching)
+        if (d2 >= min * min || d2 < 1e-10 || Math.abs(dy) > min) continue;
         const d = Math.sqrt(d2), push = (min - d) * 0.5 / d;
         a._sepX = (a._sepX || 0) - dx * push; a._sepZ = (a._sepZ || 0) - dz * push;
         b._sepX = (b._sepX || 0) + dx * push; b._sepZ = (b._sepZ || 0) + dz * push;
@@ -2151,15 +2155,16 @@ export class Enemies {
 
   // The one movement path for bodies: walk, retreat, flight, leaps, separation and shove.
   // Scene rays remain for aiming and floor lookups; a moving body sweeps its full radius.
-  move(e, delta, scale = 1, slide = true) {
+  // On open hills (bug-crawl.js) a bug's way follows the surface and only walls stop it (a dive, slide = false, still ends at the ground); `walk`: it is walking there, not shoved
+  move(e, delta, scale = 1, slide = true, walk = false) {
     if (e.dead || e.proxy || (e.T.rooted && (delta.x || delta.z || delta.y > 0))) return false;
-    const remaining = S.moveDelta.copy(delta).multiplyScalar(scale), radius = e.hitR || e.r;
+    const remaining = S.moveDelta.copy(delta).multiplyScalar(scale), radius = e.hitR || e.r, crawl = e.T.fly && !slide ? null : this.crawl, held = crawl?.begin(e, remaining, walk);
     let blocked = false;
     for (let i = 0; i < 4; i++) {
       const len = remaining.length();
       if (len < 1e-8) break;
       const center = this.center(e, S.moveCenter);
-      if (!this.world.sweepSphere(center, remaining, radius, S.moveHit)) { e.pos.add(remaining); break; }
+      if (!this.world.sweepSphere(center, remaining, radius, S.moveHit, !!crawl)) { e.pos.add(remaining); break; }
       blocked = true;
       const fraction = Math.max(0, S.moveHit.distance - 0.0001) / len;
       e.pos.addScaledVector(remaining, fraction);
@@ -2171,6 +2176,7 @@ export class Enemies {
       const inward = remaining.dot(S.moveHit.normal);
       if (inward < 0) remaining.addScaledVector(S.moveHit.normal, -inward);
     }
+    crawl?.end(e, held);
     return blocked;
   }
 
@@ -2220,8 +2226,9 @@ export class Enemies {
 
   moveGround(e, dt, near) {
     if (e.airborne || e.climb) return;    // mid-leap: the leap word flies it; climbing: the climbs word moves it
-    const blocked = this.move(e, S.step.set(e.vel.x * dt, 0, e.vel.z * dt));
+    const blocked = this.move(e, S.step.set(e.vel.x * dt, 0, e.vel.z * dt), 1, true, true);
     if (blocked && e.state === 'dash') { e.state = 'rest'; e.stateT = 0.6; }
+    if (this.crawl && e.grounded) return;   // holding on
     // Gravity uses the same sweep, including for bugs outside the camera's nearby list.
     e.vy = Math.max(-1, e.vy - 1.0 * dt);
     e.grounded = false;

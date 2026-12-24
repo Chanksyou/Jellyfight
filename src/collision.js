@@ -335,7 +335,8 @@ export class World {
   // Sweep a whole bug body, including triangle edges, from either side of a wall.
   // Checks all scenery: distant bugs must not depend on the player's nearby ray list.
   // `out` is owned by the caller; no objects are allocated in this hot path.
-  sweepSphere(center, delta, radius, out) {
+  // crawl: leave out what a bug on open hills crawls over (userData.crawl: bug-crawl.js)
+  sweepSphere(center, delta, radius, out, crawl = false) {
     const s = this._sweep;
     s.length = delta.length();
     if (s.length < 1e-9) return false;
@@ -348,7 +349,7 @@ export class World {
     for (let q = 0; q < count; q++) {
       const mi = near[q];
       const m = this.colliders[mi], bounds = this.sweepBounds[mi];
-      if (!s.box.intersectsBox(bounds.box) || !visibleChain(m)) continue;   // (the box first: it rejects most, and costs less than the walk up)
+      if ((crawl && m.userData.crawl) || !s.box.intersectsBox(bounds.box) || !visibleChain(m)) continue;   // (the box first: it rejects most, and costs less than the walk up)
       s.localBox.copy(s.box).applyMatrix4(bounds.inv);
       const g = m.geometry, bvh = g.boundsTree, pos = g.attributes.position.array, idx = g.index?.array;
       const lx0 = s.localBox.min.x, ly0 = s.localBox.min.y, lz0 = s.localBox.min.z;
