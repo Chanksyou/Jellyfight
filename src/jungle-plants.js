@@ -5,7 +5,7 @@
 // Drawing: one draw per kind. Plants are sorted into patches of land, and only the patches in view are copied into
 // the kind's buffer (Meadow.update), so what a phone draws follows the view, not the size of the jungle.
 import * as THREE from 'three';
-import { HALF, PLAY, smooth } from './jungle-land.js';
+import { HALF, PLAY, rng, smooth } from './jungle-land.js';
 import { livingMaterial } from './jungle-shader.js';
 import { upload } from './batch.js';
 
@@ -13,21 +13,42 @@ const TAU = Math.PI * 2;
 
 // --- shapes --------------------------------------------------------------------------
 export class Shape {
-  constructor() { this.at = []; this.open = []; this.uv = []; this.mat = []; this.index = []; }
-  // A sheet of nu x nv squares. f(u, v, open) gives a corner (x, y, z) in each pose; mat(u, v): [bends, takes the plant's colour, light of its own]
-  sheet(nu, nv, f, mat, uv = (u, v) => [v * 2 - 1, u]) {
-    const from = this.at.length / 3, w = nv + 1;
-    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
-      const u = i / nu, v = j / nv;
-      this.at.push(...f(u, v, 0)); this.open.push(...f(u, v, 1)); this.uv.push(...uv(u, v)); this.mat.push(...mat(u, v));
-      if (i < nu && j < nv) { const q = from + i * w + j; this.index.push(q, q + 1, q + w, q + 1, q + w + 1, q + w); }
-    }
+  constructor() { this.at = []; this.open = []; this.uv = []; this.mat = []; this.index = []; this.joins = []; this.round = []; this.facing = []; }
+  // A sheet of nu x nv squares (nu may be a list of rows, 0..1: close together where it bends). f(u, v, open) gives a corner (x, y, z) in each
+  // pose; mat(u, v): [bends, takes the plant's colour, light of its own]; facing: which way it is lit from, if not its own
+  sheet(nu, nv, f, mat, uv = (u, v) => [v * 2 - 1, u], facing) {
+    const from = this.at.length / 3, w = nv + 1, rows = nu.length ? nu : Array.from({ length: nu + 1 }, (_, i) => i / nu);
+    const same = (a, b) => [this.at, this.open].every((P) => Math.abs(P[a * 3] - P[b * 3]) + Math.abs(P[a * 3 + 1] - P[b * 3 + 1]) + Math.abs(P[a * 3 + 2] - P[b * 3 + 2]) < 1e-7);
+    let closed = nv > 2;
+    rows.forEach((u, i) => {
+      for (let j = 0; j <= nv; j++) {
+        const v = j / nv;
+        this.at.push(...f(u, v, 0)); this.open.push(...f(u, v, 1)); this.uv.push(...uv(u, v)); this.mat.push(...mat(u, v));
+        if (facing) this.facing.push([from + i * w + j, facing]);
+      }
+      // where a row's ends meet (a stem's seam) or it comes to a point, it is lit as one
+      const q = from + i * w, point = same(q, q + 1);
+      if (same(q, q + nv)) this.joins.push(point ? Array.from({ length: w }, (_, j) => q + j) : [q, q + nv]); else closed = false;
+    });
+    for (let q = from; q < from + (rows.length - 1) * w; q++) if ((q - from) % w < nv) for (const t of [[q, q + 1, q + w], [q + 1, q + w + 1, q + w]]) if (!same(t[0], t[1]) && !same(t[1], t[2]) && !same(t[0], t[2])) this.index.push(...t);   // (none wasted on a point)
+    if (closed) this.round.push([from, this.at.length / 3]);
     return this;
   }
-  geometry() {
+  geometry(plant = true) {
     const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
     // lit as it stands open (the pose worth seeing)
     g.setAttribute('position', f(this.open, 3)); g.setIndex(this.index); g.computeVertexNormals();
+    const n = g.attributes.normal, _n = new THREE.Vector3();
+    for (const J of this.joins) { _n.set(0, 0, 0); for (const i of J) { _n.x += n.getX(i); _n.y += n.getY(i); _n.z += n.getZ(i); } _n.normalize(); for (const i of J) n.setXYZ(i, _n.x, _n.y, _n.z); }
+    // the shader turns a plant's faces up (a leaf is lit from above on both sides). A round thing keeps its outside out instead, or its sides light up in stripes
+    if (plant) for (const [from, to] of this.round) {
+      const mid = [0, 1, 2].map((k) => { let t = 0; for (let i = from; i < to; i++) t += this.open[i * 3 + k]; return t / (to - from); });
+      let out = 0, up = 0;
+      for (let i = from; i < to; i++) { out += n.getX(i) * (this.open[i * 3] - mid[0]) + n.getY(i) * (this.open[i * 3 + 1] - mid[1]) + n.getZ(i) * (this.open[i * 3 + 2] - mid[2]); up += n.getY(i) / (to - from); }
+      const turned = Math.abs(up) > 0.8 ? Math.sign(up) : Math.sign(out);
+      for (let i = from; i < to; i++) { _n.fromBufferAttribute(n, i).multiplyScalar(turned); if (_n.y < 0.02) { _n.y = 0.02; _n.normalize(); } n.setXYZ(i, _n.x, _n.y, _n.z); }
+    }
+    for (const [i, d] of this.facing) n.setXYZ(i, ...d);
     g.setAttribute('position', f(this.at, 3)); g.setAttribute('aOpen', f(this.open, 3)); g.setAttribute('aUv', f(this.uv, 2)); g.setAttribute('aMat', f(this.mat, 3));
     return g;
   }
@@ -35,25 +56,37 @@ export class Shape {
 const mix = (a, b, k) => a + (b - a) * k;
 const turn = (a, x, y, z) => [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)];
 const blade = (u) => Math.sin(Math.PI * Math.pow(0.05 + 0.95 * u, 0.75));   // a leaf's outline
+const zig = (v, m) => Math.abs(v * m % 2 - 1);       // 0..1..0 round something ribbed
 
-// a leaf arching out from the middle: rise, droop and fold are [at rest, open]
-function leaf(S, { yaw, len, wid, rise, droop, fold = [0.25, 0.25], nu = 6, nv = 2, stem = 0, outline = blade, base = 0, glow = 0 }) {
-  S.sheet(nu, nv, (u, v, k) => {
-    const s = stem && u < stem ? 0 : (u - stem) / (1 - stem), w = stem && u <= stem ? 0.0016 : Math.max(0.0005, wid * outline(s)), a = v * 2 - 1;
+// n + 1 rows along an arch (rise and droop), packed where it bends most, so few triangles make a curve
+function bends(n, rise, droop) {
+  const M = 60, t = [0], way = (u) => Math.atan2(rise * 1.9 * Math.cos(u * 1.9) - 2 * droop * u, 1.24 * u ** 0.35);
+  for (let i = 1; i <= M; i++) t.push(t[i - 1] + Math.abs(way(i / M) - way((i - 1) / M)) + 0.8 / M);
+  return Array.from({ length: n + 1 }, (_, k) => { let i = 0; while (i < M && t[i] < t[M] * k / n - 1e-9) i++; return i / M; });
+}
+// a leaf arching out from the middle: rise, droop and fold are [at rest, open]. Each leans a little to its own side.
+// wave: how its edges ripple · teeth: how deep it is notched (once every two rows) · twist: a blade turning over along its length
+function leaf(S, { yaw, len, wid, rise, droop, fold = [0.25, 0.25], nu = 6, nv = 2, stem = 0, outline = blade, base = 0, glow = 0, wave = 0, teeth = 0, twist = 0, aside = 0.08 }) {
+  const own = Math.sin(yaw * 7.3), rows = stem ? [0, stem * 0.55, ...Array.from({ length: nu + 1 }, (_, i) => stem + (1 - stem) * i / nu)] : bends(nu, rise[0], droop[0]);
+  S.sheet(rows, nv, (u, v, k) => {
+    const s = stem ? Math.max(0, u - stem) / (1 - stem) : u, stalk = stem && u <= stem;
+    const w = stalk ? 0.0016 : wid * Math.max(0, outline(s)) * (teeth ? 1 + teeth * Math.cos(Math.PI * nu * s) : 1), a = v * 2 - 1, A = Math.abs(a);
     const F = mix(fold[0], fold[1], k), R = mix(rise[0], rise[1], k), D = mix(droop[0], droop[1], k), flat = 1 / Math.hypot(1, F);
-    return turn(yaw, base + len * u * 0.92 * mix(1, 0.96, k), len * (R * Math.sin(u * 1.9) - D * u * u) + Math.abs(a) * w * F * flat, a * w * flat);
+    const ripple = wave * w * A * A * Math.sin(s * 9 + own * 5 + (a > 0 ? 1.7 : 0));
+    return turn(yaw, base + len * u ** 1.35 * 0.92 * mix(1, 0.96, k), len * (R * Math.sin(u * 1.9) - D * u * u) + (nv > 2 ? A ** 1.5 : A) * w * F * flat + ripple + a * w * twist * own * s, a * w * flat + aside * own * len * u * u);
   }, (u) => [0.12 + 0.88 * u, 1, glow * u], (u, v) => [v * 2 - 1, stem ? Math.max(0, (u - stem) / (1 - stem)) : u]);
 }
-// a fern's frond: a midrib with leaflets either side
-function frond(S, { yaw, len, rise, droop, pairs }) {
-  const rib = (u, k) => [len * u * 0.93, len * (mix(rise[0], rise[1], k) * Math.sin(u * 1.9) - mix(droop[0], droop[1], k) * u * u)];
-  S.sheet(5, 1, (u, v, k) => { const [x, y] = rib(u, k); return turn(yaw, x, y, (v * 2 - 1) * (0.0018 * (1 - u) + 0.0004)); }, (u) => [u, 1, 0], (u) => [0, u]);
+// a fern's frond: a midrib with leaflets either side, each notched and drooping to its tip (`fine`), or a plain spike of the same size
+function frond(S, { yaw, len, rise, droop, pairs, fine, wide = fine ? { 0: 0.34, 0.2: 0.62, 0.6: 0.46, 1: 0 } : { 0: 0.62, 1: 0 } }) {
+  const own = Math.sin(yaw * 7.3) * 0.1, rib = (u, k) => [len * u * 0.93, len * (mix(rise[0], rise[1], k) * Math.sin(u * 1.9) - mix(droop[0], droop[1], k) * u * u), own * len * u * u];
+  S.sheet(fine ? 7 : 3, 1, (u, v, k) => { const [x, y, z] = rib(u, k); return turn(yaw, x, y, z + (v * 2 - 1) * 0.0018 * (1 - u)); }, (u) => [u, 1, 0], (u) => [0, u]);
+  const gap = len * 0.86 / pairs;
   for (let i = 0; i < pairs; i++) for (const s of [-1, 1]) {
-    const u = 0.1 + 0.88 * i / pairs, L = len * 0.37 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * u)), 0.8), t = len * 0.42 / pairs;
-    // four corners: the foot, two shoulders, the tip
-    const spot = [[0, 0, 0], [0.17 * L + t, 0.13, 0.48], [0.19 * L - t * 0.6, 0.13, 0.52], [0.42 * L, -0.02, 1]];
-    S.sheet(1, 1, (a, b, k) => { const [x, y] = rib(u, k), c = spot[a * 2 + b]; return turn(yaw, x + c[0], y + c[1] * L * mix(1, 1.8, k), s * c[2] * L); },
-      (a) => [Math.min(1, u + a * 0.1), 1, 0], (a, b) => [[0, 0.9, -0.9, 0][a * 2 + b], [0.1, 0.5, 0.5, 1][a * 2 + b]]);
+    const u = 0.1 + 0.88 * (i + s * 0.12) / pairs, L = len * 0.4 * Math.pow(Math.sin(Math.PI * (0.13 + 0.85 * u)), 0.8) * (1 + 0.1 * Math.sin(i * 5.1 + s + yaw)), h = gap * (1 - 0.35 * u);
+    S.sheet(Object.keys(wide).map(Number).sort((a, b) => a - b), 1, (t, v, k) => {
+      const [x, y, z] = rib(u, k), a = v * 2 - 1;
+      return turn(yaw, x + L * (0.16 * t + 0.24 * t * t) + a * wide[t] * h, y + L * (0.55 * t - 0.6 * t * t) * mix(1, 1.6, k) + a * wide[t] * 0.25 * h * t, z + s * L * t * (0.98 - 0.06 * t));
+    }, (t) => [Math.min(1, u + t * 0.1), 1, 0], (t, v) => [(v * 2 - 1) * 0.9, 0.1 + 0.9 * t]);
   }
 }
 // a round stem along path(u, open) -> [x, y, z, r]
@@ -67,14 +100,14 @@ export function stem(S, path, { nu = 6, sides = 4, tinted = 1, glow = () => 0 } 
 export function pod(S, [x, y, z], { r, tall, nu = 5, sides = 7, tinted = 1, glow = () => 0, bend = 1, hang = 0 }) {
   S.sheet(nu, sides, (u, v, k) => { const a = v * TAU, R = r(u, k); return [x + Math.cos(a) * R, y + (hang ? -1 : 1) * tall(k) * u, z + Math.sin(a) * R]; }, (u) => [bend, tinted, glow(u)], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
 }
-const dome = (u) => Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.5 + Math.PI * 0.5);   // 1 at the bottom, 0 on top
 
 const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) f(i / n * TAU + (random() - 0.5) * wobble, i); };
 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
 // hang: grows on the lip of a drop, this far back from its face (m), facing out
-// tall: its height (m), over which it bows out of the jelly's way · far: how far off it is still drawn · shade: how dark the ground under it
+// tall: its height (m), over which it bows out of the jelly's way · far: how far off it is still drawn ·
+// near: this close it is drawn in its fine shape (a second draw); a kind without has one shape for every distance · shape(S, random, fine) must ask `random` for as many numbers either way, so both are the same plant · shade: how dark the ground under it
 // Each corner of a jungle is one of these, dealt anew every time, and they run together in the middle. likes: how well a plant
 // does there (`rest`: any plant not named) · cast: what it does to the colour of the moss and the leaves (red, green, blue)
 export const REGIONS = {
@@ -86,67 +119,84 @@ export const REGIONS = {
 export const PLANTS = {
   // Ferns that lift as a pulse goes by, and pass it on
   veilfern: {
-    many: 1300, size: [0.28, 0.6], tall: 0.1, far: 2.6, shade: 0.075, gap: 0.05,
+    many: 1300, size: [0.28, 0.6], tall: 0.1, near: 0.75, far: 2.6, shade: 0.075, gap: 0.05,
     tint: ['#4d6e58', '#6f8659'], glow: '#7fd0a8', open: [0, 1, 0.2, 0.6], veins: [0.9, 0.15],
     where: (S) => (1 - S.trail) * (0.8 * smooth(0.5, 0.8, S.thick) + 0.6 * S.edge) * (S.slope < 1.1 ? 1 : 0.15),
-    shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.16 + r() * 0.03, rise: [0.8 + r() * 0.3, 1.25], droop: [0.62, 0.5], pairs: 8 })),
+    shape: (S, r, fine) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.16 + r() * 0.03, rise: [0.8 + r() * 0.3, 1.25], droop: [0.62, 0.5], pairs: 11, fine })),
   },
   // and their giants, in the thickets
   skyfrond: {
     many: 220, size: [0.6, 1.05], tall: 0.26, far: 3.2, shade: 0.13, gap: 0.14, solid: true,
     tint: ['#3f6a68', '#4d7f74'], glow: '#68c9bd', open: [0, 0.8, 0, 0.5], veins: [0.9, 0.2], bend: 1.6,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1.2 ? 1 : 0),
-    shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.29 + r() * 0.03, rise: [1.0, 1.25], droop: [0.66, 0.55], pairs: 13 }), 0.4),
+    shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.29 + r() * 0.03, rise: [1.0, 1.25], droop: [0.66, 0.55], pairs: 14, wide: { 0: 0.34, 0.24: 0.6, 1: 0 } }), 0.4),
   },
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
     many: 560, size: [0.35, 0.75], tall: 0.1, far: 2.8, shade: 0.07, gap: 0.07,
     tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
     where: (S) => (1 - S.trail) * (smooth(0.5, 0.75, S.thick) * smooth(1.6, 0.4, S.heart) + 0.7 * S.edge + 0.05) * (S.slope < 0.9 ? 1 : 0),
-    shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26 })),
+    shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26, wave: 0.22 })),
   },
   // Great teal leaves that tip toward the light
   sailleaf: {
     many: 130, size: [0.6, 1], tall: 0.19, far: 3.2, shade: 0.11, gap: 0.15, solid: true,
     tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1 ? 1 : 0),
-    shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 8, nv: 4, stem: 0.3 }), 0.4),
+    shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 12, nv: 4, stem: 0.3, wave: 0.2, teeth: 0.035 }), 0.4),
   },
   // Ember-tipped rosettes on the open slopes
   emberwhorl: {
     many: 420, size: [0.4, 0.8], tall: 0.08, far: 2.6, shade: 0.055, gap: 0.08,
     tint: ['#5f7a62', '#80605f'], glow: '#d9958a', skin: ['blade', 'blade'], open: [0.2, 0.9, 0.4, 0.6], veins: [0.5, 0.6], sheen: 0.8,
     where: (S) => (1 - S.trail) * smooth(0.65, 0.3, S.thick) * (S.slope < 1.2 ? 0.7 : 0.1),
-    shape: (S, r) => ring(S, 12, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 4, nv: 2, outline: (u) => 1 - Math.pow(u, 1.6) }), 0.2),
+    shape: (S, r) => ring(S, 12, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 6, nv: 2, aside: 0.14, outline: (u) => (0.72 + 0.8 * u) * (1 - u ** 1.7) }), 0.2),
   },
   moongrass: {
-    many: 12000, size: [0.35, 0.85], tall: 0.045, far: 1.9, shade: 0, tilt: 0.4,
+    many: 12000, size: [0.35, 0.85], tall: 0.045, near: 0.7, far: 1.9, shade: 0, tilt: 0.4,
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
     where: (S) => (0.12 + 0.88 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
-    shape: (S, r) => ring(S, 8, r, (yaw) => leaf(S, { yaw, len: 0.034 + r() * 0.03, wid: 0.0024, rise: [1.3 + r(), 1.8 + r()], droop: [0.65, 0.4], fold: [0, 0], nu: 2, nv: 1, outline: (u) => 1.05 - u }), 0.9),
+    shape: (S, r, fine) => ring(S, 8, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: fine ? 5 : 2, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
   },
   // Cushions of moss, no higher than a tentacle, with their spore threads standing up out of them
   mosscushion: {
-    many: 3700, size: [0.6, 1.8], tall: 0.018, far: 2.2, shade: 0.03, tilt: 0.15, clump: 0.2,
+    many: 3700, size: [0.6, 1.8], tall: 0.018, near: 0.7, far: 2.2, shade: 0.03, tilt: 0.15, clump: 0.2,
     tint: ['#a9b868', '#7aa676'], pale: '#e0b27c', glow: '#a9dc8c', skin: ['moss', 'blade'], open: [0.3, 0.7, 0.4, 0.6], veins: [0, 0.12], bend: 0.15, sheen: 0.1,
     where: (S) => (1 - 0.8 * S.trail) * (S.slope < 0.9 ? 1 : 0.2),
-    shape: (S, r) => {
+    shape: (S, r, fine) => {
+      const q = rng(5);
       for (let i = 0; i < 3; i++) {
-        const a = i * 2.2 + r(), d = i ? 0.014 + r() * 0.008 : 0, R = i ? 0.007 + r() * 0.007 : 0.015, x = Math.cos(a) * d, z = Math.sin(a) * d;
-        S.sheet(2, i ? 5 : 7, (u, v, k) => { const A = v * TAU, w = R * Math.cos(u * Math.PI / 2); return [x + Math.cos(A) * w, R * 0.62 * mix(0.9, 1.1, k) * Math.sin(u * Math.PI / 2), z + Math.sin(A) * w]; }, (u) => [u * 0.4, 1, 0], (u, v) => [Math.abs(v * 2 - 1) * 0.6, u]);
+        const a = i * 2.2 + r(), d = i ? 0.014 + r() * 0.008 : 0, R = i ? 0.007 + r() * 0.007 : 0.015, x = Math.cos(a) * d, z = Math.sin(a) * d, own = a * 3;
+        // a mound, not quite round
+        const at = (e, A, k, out = 0) => { const w = R * Math.cos(e) * (1 + 0.1 * Math.sin(A * 2 + own) + 0.07 * Math.sin(A * 3 - own) + 0.05 * Math.sin(A * 5 + e * 7)); return [x + Math.cos(A) * (w + out * Math.cos(e)), (R * 0.62 + out) * mix(0.9, 1.1, k) * Math.sin(e), z + Math.sin(A) * (w + out * Math.cos(e))]; };
+        S.sheet(fine && !i ? [0, 0.35, 0.68, 1] : 2, fine ? (i ? 7 : 10) : (i ? 5 : 6), (u, v, k) => at(u * Math.PI / 2, v * TAU, k), (u) => [u * 0.4, 1, 0], (u, v) => [Math.cos(v * TAU) * Math.cos(u * 1.57) * 0.6, 0.5 + Math.sin(v * TAU) * Math.cos(u * 1.57) * 0.25]);
+        // its sprigs, paler at the tip, lit as the mound is
+        if (fine) for (let n = 0, many = i ? 26 : 70; n < many; n++) {
+          const e = Math.asin((n + 0.4) / many), A = n * 2.4 + q(), out = 0.0008 + 0.0013 * q(), side = A + 1.57 + (q() - 0.5) * 1.4, t = 0.0007 + 0.0005 * q(), lit = 0.7 + 0.8 * q();
+          S.sheet(1, 1, (u, v, k) => { const p = at(e, A, k, u ? out : -0.0008), b = u ? 0 : (v * 2 - 1) * t; return [p[0] + Math.cos(side) * b, p[1] + u * 0.0008, p[2] + Math.sin(side) * b]; },
+            (u) => [0.4, 1 - 0.5 * u, 0], (u) => [Math.cos(A) * Math.cos(e) * 0.6, 0.5 + Math.sin(A) * Math.cos(e) * 0.25 + u * 0.03], [Math.cos(A) * Math.cos(e), lit * (0.35 + Math.sin(e)), Math.sin(A) * Math.cos(e)].map((c, _, N) => c / Math.hypot(...N)));
+        }
       }
-      ring(S, 5, r, (yaw) => { const h = 0.012 + r() * 0.01, q = turn(yaw, 0.004 + r() * 0.007, 0, 0); S.sheet(2, 1, (u, v, k) => [q[0] * (1 + 0.5 * u * u), 0.006 + h * u * mix(0.7, 1.2, k), q[2] * (1 + 0.5 * u * u) + (v - 0.5) * (u > 0.7 ? 0.0022 : 0.0007)], (u) => [u, 0, u > 0.7 ? 0.8 : 0], (u) => [0.5, u]); });
+      ring(S, 5, r, (yaw) => {
+        const h = 0.012 + r() * 0.01, f = turn(yaw, 0.004 + r() * 0.007, 0, 0), wide = (u) => u > 0.99 ? 0 : u > 0.7 ? 0.0011 : 0.0004;
+        S.sheet(fine ? [0, 0.68, 0.84, 1] : [0, 0.84, 1], 1, (u, v, k) => { const w = (v * 2 - 1) * wide(u); return [f[0] * (1 + 0.6 * u * u) - Math.sin(yaw) * w, 0.006 + h * u * mix(0.7, 1.2, k), f[2] * (1 + 0.6 * u * u) + Math.cos(yaw) * w]; }, (u) => [u, 0, u > 0.7 ? 0.8 : 0], (u) => [0.5, u]);
+      });
     },
   },
   // Three-lobed clover; each clump tilts to a pulse like a shoal turning
   tripling: {
-    many: 11000, size: [0.6, 1.3], tall: 0.03, far: 1.9, shade: 0.018, tilt: 0.2,
+    many: 11000, size: [0.6, 1.3], tall: 0.03, near: 0.66, far: 1.9, shade: 0.018, tilt: 0.2,
     tint: ['#4b7a6c', '#648a60'], glow: '#7fdcc8', open: [0.2, 1, 0.3, 0.9], veins: [0.5, 0.3], sheen: 0.4,
     where: (S) => (S.slope < 1.2 ? 1 : 0.1),
-    shape: (S, r) => ring(S, 5, r, (yaw) => {
-      const h = 0.013 + r() * 0.015, d = 0.01 + r() * 0.016;
-      const kite = [[0, 0], [0.62, -0.62], [0.62, 0.62], [1, 0]];   // a lobe: its foot, two shoulders and tip
-      for (let k = 0; k < 3; k++) S.sheet(1, 1, (u, v, o) => { const [out, side] = kite[u * 2 + v], a = k * TAU / 3 + side, R = out * 0.0125, q = turn(yaw, d, 0, 0); return [q[0] + Math.cos(a) * R, h + R * mix(0.9, 0.12, o), q[2] + Math.sin(a) * R]; }, () => [0.7, 1, 0], (u, v) => { const [out, side] = kite[u * 2 + v]; return [side * 1.5, out]; });
+    shape: (S, r, fine) => ring(S, 5, r, (yaw) => {
+      const h = 0.013 + r() * 0.015, d = 0.01 + r() * 0.016, f = turn(yaw, d, 0, 0);
+      // a lobe: how far out, how wide each side of its middle, how far its middle sinks
+      const lobe = fine ? [[0, 0, 0], [0.45, 0.41, 0.07], [0.86, 0.36, 0.07], [1.04, 0, 0]] : [[0, 0, 0], [0.7, 0.45, 0], [1.03, 0, 0]], n = lobe.length - 1;
+      for (let k = 0; k < 3; k++) S.sheet(n, fine ? 2 : 1, (u, v, o) => {
+        const [out, wide, sink] = lobe[Math.round(u * n)], s = v * 2 - 1, a = k * TAU / 3 + 0.25 * Math.sin(yaw * 9 + k * 2), R = 0.0128 * (1 + 0.12 * Math.sin(yaw * 5 + k * 3)), x = out * R, z = s * wide * R;
+        return [f[0] + Math.cos(a) * x - Math.sin(a) * z, h + x * mix(0.9, 0.3, o) - out * out * R * mix(0.1, 0.32, o) - (s ? 0 : sink * R), f[2] + Math.sin(a) * x + Math.cos(a) * z];
+      }, () => [0.7, 1, 0], (u, v) => [v * 2 - 1, lobe[Math.round(u * n)][0]]);
+      if (fine) S.sheet(2, 1, (u, v) => [f[0] * (0.35 + 0.65 * u ** 0.6) - Math.sin(yaw) * (v - 0.5) * 0.0011, h * u, f[2] * (0.35 + 0.65 * u ** 0.6) + Math.cos(yaw) * (v - 0.5) * 0.0011], (u) => [0.7 * u, 1, 0], (u) => [0.4, u]);
     }, 0.9),
   },
   // Creepers that hang down the banks and hold them together
@@ -154,7 +204,16 @@ export const PLANTS = {
     many: 3000, size: [0.4, 0.9], tall: 0.05, far: 2.6, shade: 0.03, tilt: 0.5,
     tint: ['#4f7058', '#6b8156'], glow: '#8cc98a', open: [0.2, 0.7, 0, 0.3], veins: [0.7, 0.3],
     where: (S) => smooth(0.7, 1.3, S.slope),
-    shape: (S, r) => ring(S, 5, r, (yaw) => leaf(S, { yaw, len: 0.09 + r() * 0.05, wid: 0.01, rise: [0.35, 0.5], droop: [0.95, 0.7], fold: [0.5, 0.2], nu: 4, nv: 2 }), 0.8),
+    // thin runners with ivy-like leaves down both sides
+    shape: (S, r) => ring(S, 4, r, (yaw) => {
+      const len = 0.09 + r() * 0.06, own = Math.sin(yaw * 7.3), P = (u, k) => [len * u * 0.9, len * (mix(0.35, 0.5, k) * Math.sin(u * 1.9) - mix(0.95, 0.7, k) * u * u), len * 0.12 * Math.sin(u * 4 + own * 3)];
+      S.sheet(3, 1, (u, v, k) => { const [x, y, z] = P(u, k); return turn(yaw, x, y, z + (v * 2 - 1) * 0.0022 * (1.1 - u)); }, (u) => [0.12 + 0.88 * u, 1, 0], (u) => [0.5, u]);
+      for (let i = 0; i < 3; i++) {
+        const u = 0.32 + 0.33 * i, s = i === 2 ? 0 : i % 2 ? 1 : -1, big = 0.028 * (1.1 - 0.45 * u) * (0.85 + 0.3 * r()), lobe = [[0, 0], [0.26, 0.4], [0.68, 0.36], [1, 0]];
+        S.sheet(3, 1, (t, v, k) => { const [x, y, z] = P(u, k), [out, wide] = lobe[Math.round(t * 3)], a = s * 1.0 + own * 0.3, e = (v * 2 - 1) * wide * big, o = out * big; return turn(yaw, x + Math.cos(a) * o - Math.sin(a) * e, y + 0.001 + o * mix(0.05, 0.25, k) - out * out * big * 0.3, z + Math.sin(a) * o + Math.cos(a) * e); },
+          () => [0.12 + 0.88 * u, 1, 0], (t, v) => [v * 2 - 1, lobe[Math.round(t * 3)][0]]);
+      }
+    }, 0.8),
   },
   // Drip threads that hang down a cliff in loose bunches, like a jellyfish's arms, each with a bead of light at its end
   weeproot: {
@@ -163,8 +222,8 @@ export const PLANTS = {
     where: (S) => smooth(2, 3, S.slope),
     shape: (S, r) => { for (let i = 0; i < 7; i++) {
       const from = (r() - 0.5) * 0.05, to = from + (r() - 0.5) * 0.06, len = 0.07 + 0.27 * r() ** 1.5, out = 0.05 + r() * 0.03, w = 0.0011 + r() * 0.001, P = (u, k) => [out * smooth(0, 0.3, u) + mix(0, 0.022, k) * u * u, 0.01 * Math.sin(Math.min(1, u * 3) * Math.PI) - len * Math.max(0, u - 0.14), mix(from, to, u) + 0.006 * Math.sin(u * 5 + i)];
-      S.sheet(6, 1, (u, v, k) => { const p = P(u, k); return [p[0], p[1], p[2] + (v * 2 - 1) * w * (1.3 - 0.8 * u)]; }, (u) => [u, i % 3 ? 1 : 0, 0.5 * u * u]);
-      pod(S, P(1, 0.5), { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0032, 0.005, k), tall: () => 0.013, nu: 2, sides: 4, tinted: 0, glow: () => 0.9, hang: 1 });
+      S.sheet(7, 1, (u, v, k) => { const p = P(u, k); return [p[0], p[1], p[2] + (v * 2 - 1) * w * (1.3 - 0.8 * u)]; }, (u) => [u, i % 3 ? 1 : 0, 0.5 * u * u]);
+      pod(S, P(1, 0.5), { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0032, 0.005, k), tall: () => 0.013, nu: 3, sides: 5, tinted: 0, glow: () => 0.9, hang: 1 });
     } },
   },
   // Wound-up shoots that unroll while the Weave glows, and wind up again in the dark
@@ -174,7 +233,7 @@ export const PLANTS = {
     where: (S) => (0.15 + 0.85 * S.thread) * (1 - 0.7 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const L = 1 - 0.2 * i;
-      S.sheet(20, 2, (u, v, k) => {
+      S.sheet([0, 0.12, 0.24, 0.35, 0.45, ...Array.from({ length: 20 }, (_, n) => 0.4775 + 0.0275 * n)], 1, (u, v, k) => {
         // the stalk, then the spiral at rest or a plume leaning over when open
         const w = (v * 2 - 1) * mix(0.0036, 0.0014, u) * (u > 0.45 ? mix(1, 2.6, k) : 1), a = Math.max(0, u - 0.45) / 0.55 * TAU * 1.5, R = 0.02 * (1 - Math.max(0, u - 0.45) / 0.55 * 0.85);
         const rolled = u < 0.45 ? [0.012 * Math.sin(u * 4), u * 0.19] : [0.0117 + 0.02 - R * Math.cos(a), 0.0855 + R * Math.sin(a)];
@@ -190,26 +249,28 @@ export const PLANTS = {
     where: (S) => 0.1 + 0.9 * smooth(0.5, 0.05, S.pool) + 0.4 * S.wet,
     shape: (S, r) => ring(S, 6, r, (yaw) => {
       const h = 0.05 + r() * 0.05, out = 0.012 + r() * 0.03, tip = turn(yaw, out, h, 0);
-      S.sheet(2, 1, (u, v, k) => { const q = turn(yaw, out * u * u * mix(1, 1.25, k), h * u, (v - 0.5) * 0.0018); return q; }, (u) => [u * 0.8, 1, 0], (u) => [0.6, u]);
-      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.3, bend: 0.8 });
+      S.sheet(2, 1, (u, v, k) => turn(yaw, out * u * u * mix(1, 1.25, k), h * u, (v - 0.5) * 0.0018), (u) => [u * 0.8, 1, 0], (u) => [0.6, u]);
+      pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 3, sides: 4, tinted: 0, glow: () => 0.3, bend: 0.8 });
     }, 1),
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
-    many: 320, size: [0.45, 1.15], tall: 0.07, far: 2.8, shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
+    many: 320, size: [0.45, 1.15], tall: 0.07, near: 0.85, far: 2.8, shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
     tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
-    shape: (S, r) => {
+    shape: (S, r, fine) => {
       for (let i = 0; i < 5; i++) {
-        const a = i * 2.4 + r(), d = i ? 0.024 + r() * 0.03 : 0, big = i ? 0.35 + r() * 0.45 : 1, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.045 * big, lean = i ? 0.25 : 0, m = i ? 8 : 12;
+        const a = i * 2.4 + r(), d = i ? 0.024 + r() * 0.03 : 0, big = i ? 0.35 + r() * 0.45 : 1, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.045 * big, lean = i ? 0.25 : 0, m = fine ? (i ? 18 : 28) : (i ? 8 : 12), own = a * 4;
         const X = (u) => x * (1 + lean * u), Z = (u) => z * (1 + lean * u);
-        stem(S, (u, k) => [X(u), h * u * mix(1, 0.86, k), Z(u), big * (0.0062 - 0.0026 * u)], { nu: i ? 2 : 3, sides: i ? 4 : 6, tinted: 0 });
-        // the cap, bell-shaped at rest, a ball when it swells; its rim and gills hold the light
-        S.sheet(3, m, (u, v, k) => {
-          const A = v * TAU, R = 0.038 * big * mix(Math.pow(dome(u), 0.7), Math.pow(dome(u), 0.45), k);
-          return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + big * (0.017 * mix(1, 1.8, k) * Math.pow(u, 0.75)) - (u === 0 ? big * 0.003 : 0), Z(1) + Math.sin(A) * R];
-        }, (u) => [0.5, 1, u < 0.1 ? 0.5 : 0.1 + 0.22 * u], (u, v) => [Math.abs(v * m % 2 - 1), 1 - u]);
-        S.sheet(1, m, (u, v, k) => { const A = v * TAU, R = 0.038 * big * (1 - u * 0.82); return [X(1) + Math.cos(A) * R, h * mix(0.86, 0.72, k) + (u ? big * 0.006 : -big * 0.003), Z(1) + Math.sin(A) * R]; }, () => [0.5, 0, 0.55], (u, v) => [Math.abs(v * m % 2 - 1), u]);
+        // the stem, swollen at its foot
+        stem(S, (u, k) => [X(u), h * u * mix(1, 0.86, k), Z(u), big * (0.0072 - 0.0066 * u + 0.0032 * u * u)], { nu: fine ? (i ? 2 : 4) : 1, sides: fine ? (i ? 5 : 7) : (i ? 3 : 5), tinted: 0 });
+        // the cap, a dome not quite round at rest, a ball when it swells, its rim rolled under; the rim and the gills hold the light
+        const edge = (A) => 1 + 0.045 * Math.sin(A * 2 + own) + 0.03 * Math.sin(A * 3 - own), foot = (k) => h * mix(0.86, 0.72, k), sag = (A) => big * 0.0018 * Math.sin(A * 3 + own);
+        S.sheet(fine ? (i ? [0, 0.05, 0.32, 0.66, 1] : [0, 0.05, 0.2, 0.42, 0.7, 1]) : [0.05, 0.45, 1], m, (u, v, k) => {
+          const A = v * TAU, e = Math.max(0, u - 0.05) / 0.95 * Math.PI / 2, R = 0.038 * big * edge(A) * (u ? mix(Math.pow(Math.cos(e), 0.85), Math.pow(Math.cos(e), 0.5), k) : 0.95);
+          return [X(1) + (u === 1 ? 0 : Math.cos(A) * R), foot(k) + sag(A) * (1 - u) + big * (u ? 0.019 * mix(1, 1.6, k) * Math.pow(Math.sin(e), 1.1) - 0.0025 * (1 - Math.sin(e)) : -0.0038), Z(1) + (u === 1 ? 0 : Math.sin(A) * R)];
+        }, (u) => [0.5, 1, u < 0.1 ? 0.5 : 0.1 + 0.22 * u], (u, v) => [u < 0.06 ? 1 : 0.35, 1 + v * 5]);   // (its veins run out from the middle)
+        if (fine || !i) S.sheet(1, m, (u, v, k) => { const A = v * TAU, R = 0.0361 * big * edge(A) * (1 - u * 0.82); return [X(1) + Math.cos(A) * R, foot(k) + sag(A) * (1 - u) + big * mix(-0.0038, 0.007, Math.sqrt(u)), Z(1) + Math.sin(A) * R]; }, () => [0.5, 0, 0.55], (u, v) => [zig(v, m), u]);
       }
     },
   },
@@ -223,21 +284,21 @@ export const PLANTS = {
       stem(S, (u) => { const [x, y] = P(u), q = turn(yaw, x, y, 0); return [...q, 0.0026 * (1 - 0.7 * u)]; }, { nu: 6, sides: 3 });
       for (let n = 0; n < 3; n++) {
         const [x, y] = P(0.6 + 0.2 * n), q = turn(yaw, x, y - 0.004, 0), g = 1.25 - 0.2 * n;
-        pod(S, q, { r: (u, k) => g * (0.0014 + mix(Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.93), 0.8) * 0.0095, 0.004 + 0.011 * u, k)), tall: (k) => g * mix(0.027, 0.024, k), nu: 4, sides: 10, tinted: 0, glow: (u) => 0.2 + 1.3 * Math.sin(u * Math.PI) ** 1.5, hang: 1, bend: 0.6 });
+        pod(S, q, { r: (u, k) => g * (0.0014 + mix(Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI * 0.93), 0.8) * 0.0095, 0.004 + 0.011 * u, k)), tall: (k) => g * mix(0.027, 0.024, k), nu: 5, sides: 9, tinted: 0, glow: (u) => 0.2 + 1.3 * Math.sin(u * Math.PI) ** 1.5, hang: 1, bend: 0.6 });
       }
     }, 0.6),
   },
   // Sipwells: throats that open where nectar lies thick, and shut on the dark
   sipwell: {
-    many: 260, size: [0.45, 0.85], tall: 0.11, far: 2.8, shade: 0.04, gap: 0.09, clump: 0.25,
+    many: 260, size: [0.45, 0.85], tall: 0.11, near: 0.8, far: 2.8, shade: 0.04, gap: 0.09, clump: 0.25,
     tint: ['#7b8a5c', '#9a6f62'], pale: '#c9917c', glow: '#f0a688', open: [0.15, 0.3, 1.4, 0.8], veins: [0.9, 0.6], bend: 0.4, sheen: 0.9,
     where: (S) => (1 - 0.9 * S.trail) * (0.2 + S.wet) * (S.slope < 0.8 ? 1 : 0),
-    shape: (S, r) => ring(S, 3, r, (yaw, i) => {
-      const big = 1 - 0.22 * i, q = turn(yaw, 0.018, 0, 0);
-      S.sheet(8, 9, (u, v, k) => {
-        const a = v * TAU, lip = Math.max(0, u - 0.75) * 4, R = big * (0.004 + 0.0125 * Math.pow(u, 0.7) + lip * mix(-0.008, 0.012, k)), l = u * u * 0.022;
-        return [q[0] * (1 + l * 30) + Math.cos(a) * R, big * (0.1 * u + lip * 0.012 * (0.5 - 0.5 * Math.cos(a - yaw)) * mix(0.2, 1, k)), q[2] * (1 + l * 30) + Math.sin(a) * R];
-      }, (u) => [u * 0.7, 1 - Math.max(0, u - 0.6) * 1.6, u > 0.7 ? (u - 0.7) * 2 : 0], (u, v) => [Math.abs((v * 10) % 2 - 1), u]);
+    shape: (S, r, fine) => ring(S, 3, r, (yaw, i) => {
+      const big = 1 - 0.22 * i, q = turn(yaw, 0.018, 0, 0), own = yaw * 3;
+      S.sheet(fine ? [0, 0.12, 0.3, 0.5, 0.68, 0.8, 0.88, 0.95, 1] : [0, 0.35, 0.75, 1], fine ? 16 : 8, (u, v, k) => {
+        const a = v * TAU, up = Math.max(0, u - 0.75) * 4, lip = up * up * (3 - 2 * up), R = big * (0.004 + 0.0125 * Math.pow(u, 0.7) + 0.0016 * Math.sin(u * 5) + lip * mix(-0.008, 0.012, k)) * (1 + 0.05 * Math.sin(a * 2 + own) + (fine ? 0.04 * Math.cos(a * 8) : 0)), l = u * u * 0.022;
+        return [q[0] * (1 + l * 30) + Math.cos(a) * R, big * (0.1 * u + up * 0.012 * (0.5 - 0.5 * Math.cos(a - yaw)) * mix(0.2, 1, k) + lip * 0.0025 * Math.sin(a * 3 + own) - lip * lip * 0.004 * k), q[2] * (1 + l * 30) + Math.sin(a) * R];
+      }, (u) => [u * 0.7, 1 - Math.max(0, u - 0.6) * 1.6, u > 0.7 ? (u - 0.7) * 2 : 0], (u, v) => [u === 1 ? 0.9 : zig(v, 8) * 0.8, u]);
     }, 0.8),
   },
 };
@@ -255,20 +316,21 @@ export const AFTERBLOOM = {
 };
 
 // --- drawing them --------------------------------------------------------------------
+const NEAR = 700;   // the most of one kind drawn in its fine shape at once
 const PATCH = 0.55, PATCHES = Math.ceil(2 * HALF / PATCH);
 const _ball = new THREE.Sphere(), _view = new THREE.Frustum(), _vp = new THREE.Matrix4();
 
 // a kind's mesh: its shape, and room for `most` of it. Each is 8 numbers: where, how big, turned, leaning, its own
-export function livingMesh(kind, shared, most, random) {
+export function livingMesh(kind, shared, most, random, fine = false, material = livingMaterial(shared, kind)) {
   const S = new Shape();
-  kind.shape(S, random);
-  const g = new THREE.InstancedBufferGeometry().copy(S.geometry());
+  kind.shape(S, random, fine);
+  const g = new THREE.InstancedBufferGeometry().copy(S.geometry(!kind.posed));
   const data = new THREE.InstancedInterleavedBuffer(new Float32Array(most * 8), 8);
   data.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aRoot', new THREE.InterleavedBufferAttribute(data, 4, 0));
   g.setAttribute('aTurn', new THREE.InterleavedBufferAttribute(data, 4, 4));
   g.instanceCount = 0;
-  const mesh = new THREE.Mesh(g, livingMaterial(shared, kind));
+  const mesh = new THREE.Mesh(g, material);
   mesh.frustumCulled = false;            // its plants are everywhere; what's out of view never gets into the buffer
   mesh.userData.noCollide = mesh.userData.noCameraFade = true;
   return { mesh, data, triangles: S.index.length / 3 };
@@ -285,10 +347,12 @@ export class Meadow {
       for (let p = 0; p < PATCHES * PATCHES; p++) count[p + 1] += count[p];
       const sorted = new Float32Array(all.length), fill = count.slice();
       for (let i = 0; i < n; i++) sorted.set(all.subarray(i * 8, i * 8 + 8), fill[patch[i]]++ * 8);
-      const M = livingMesh(kind, shared, n, random);
+      const seed = random() * 1e9, M = livingMesh(kind, shared, n, rng(seed));
       M.mesh.name = name;
       root.add(M.mesh);
-      this.kinds.push({ ...M, name, kind, sorted, from: count, far: kind.far });
+      const near = kind.near && livingMesh(kind, shared, Math.min(n, NEAR), rng(seed), true, M.mesh.material);
+      if (near) { near.mesh.name = name + ' near'; near.mesh.visible = false; near.is = new Uint8Array(n); root.add(near.mesh); }
+      this.kinds.push({ ...M, near, name, kind, sorted, from: count, far: kind.far });
     }
     this.height = new Float32Array(PATCHES * PATCHES);   // the middle of each patch's ground (jungle.js)
   }
@@ -306,18 +370,31 @@ export class Meadow {
       const d = _ball.center.distanceTo(C);
       if (d > 3.6 || !_view.intersectsSphere(_ball)) continue;
       seen.push(p, d);
-      key = (key * 31 + p * 7 + Math.floor(d * 4)) % 2147483647;
+      key = (key * 31 + p * 7 + Math.floor(d * (d < 1.6 ? 25 : 4))) % 2147483647;
     }
     if (key === this.key) return;
     this.key = key;
     this.drawn = 0; this.triangles = 0;
     for (const K of this.kinds) {
-      let n = 0;
+      let n = 0, m = 0;
       const cover = K.kind.tall < 0.06 ? share : 1;
       for (let i = 0; i < seen.length; i += 2) {
         if (seen[i + 1] - 0.4 > K.far) continue;
         const a = K.from[seen[i]], b = a + Math.ceil((K.from[seen[i] + 1] - a) * cover * (K.kind.solid || seen[i + 1] < K.far * 0.55 ? 1 : 0.45));   // (half of the small ones grow at the far edge, in the haze)
-        if (b > a) { K.data.array.set(K.sorted.subarray(a * 8, b * 8), n * 8); n += b - a; }
+        if (b <= a) continue;
+        if (!K.near || seen[i + 1] - 0.55 > K.kind.near) { K.data.array.set(K.sorted.subarray(a * 8, b * 8), n * 8); n += b - a; continue; }
+        // close by, each is drawn fine or plain by its own distance (and keeps its shape until well over the line, so none flickers between them)
+        const s = K.sorted, is = K.near.is;
+        for (let q = a; q < b; q++) {
+          const o = q * 8, d = Math.hypot(s[o] - C.x, s[o + 1] - C.y, s[o + 2] - C.z);
+          const to = (is[q] = d < K.kind.near + is[q] * 0.05 && m < NEAR ? 1 : 0) ? K.near.data.array : K.data.array, at = (is[q] ? m++ : n++) * 8;
+          for (let e = 0; e < 8; e++) to[at + e] = s[o + e];
+        }
+      }
+      if (K.near) {
+        K.near.mesh.geometry.instanceCount = m; K.near.mesh.visible = m > 0;
+        if (m) upload(K.near.data, m * 8);
+        this.drawn += m; this.triangles += m * K.near.triangles;
       }
       K.mesh.geometry.instanceCount = n; K.mesh.visible = n > 0;
       if (n) upload(K.data, n * 8);

@@ -391,6 +391,26 @@ story('jungle/a-phone-can-draw-it', {
   },
 });
 
+story('jungle/plants-close-by-are-drawn-fine', {
+  about: 'A plant close to the camera is drawn in a finer shape of the same plant: none is missing or drawn twice, each stands where it grew, and one on the line does not flicker between the two.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  play() {
+    const { APT } = G(), J = jungle(), M = J.meadow, C = APT.camera, two = M.kinds.filter((K) => K.near), p = J.pools[0];
+    tp(p.x + 0.3, J.land.at(p.x + 0.3, p.z) + 0.01, p.z, 0); step(3);
+    const count = () => two.map((K) => K.mesh.geometry.instanceCount + K.near.mesh.geometry.instanceCount), fine = () => two.map((K) => K.near.mesh.geometry.instanceCount), list = (K, n, a) => Array.from({ length: n }, (_, i) => a.slice(i * 8, i * 8 + 8).join());
+    const again = () => { M.key = ''; M.update(C); };
+    again();
+    const near = fine(), all = count();
+    const once = two.every((K) => { const drawn = [...list(K, K.near.mesh.geometry.instanceCount, K.near.data.array), ...list(K, K.mesh.geometry.instanceCount, K.data.array)], grew = new Set(list(K, K.sorted.length / 8, K.sorted)); return new Set(drawn).size === drawn.length && drawn.every((d) => grew.has(d)); });
+    const close = two.every((K) => { const a = K.near.data.array; for (let i = 0; i < K.near.mesh.geometry.instanceCount; i++) if (Math.hypot(a[i * 8] - C.position.x, a[i * 8 + 1] - C.position.y, a[i * 8 + 2] - C.position.z) > K.kind.near + 0.06) return false; return true; });
+    const x = C.position.x; C.position.x = x + 0.01; again(); C.position.x = x; again();   // a sway there and back
+    const swayed = fine().reduce((s, n, i) => s + Math.abs(n - near[i]), 0), total = near.reduce((a, b) => a + b, 0);
+    const finer = two.every((K) => K.near.triangles > K.triangles), whole = count().every((n, i) => n === all[i]);
+    return ok(two.length <= 6 && total > 30 && once && close && finer && whole && swayed <= total * 0.1, { kinds: two.length, near, all, once, close, finer, whole, swayed });
+  },
+});
+
 story('jungle/each-corner-is-its-own', {
   about: 'Four regions share out the jungle, one to a corner: each corner has a colour of its own, and a mix of plants unlike the others.',
   jungle: true,
