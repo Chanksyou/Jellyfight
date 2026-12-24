@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1150';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1151';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -521,6 +521,7 @@ const player = new Player(world, CONFIG.player);
 if (JUNGLE) player.hills = JUNGLE.ground || JUNGLE.land.at;   // steep ground stops it (player.js footing); the Boss's Hollow has its own floor
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
+tpc.hills = stage.hills || null;
 tpc.conceal = (node, on) => statics.conceal(node, on);
 // the processor drawing instead of a graphics card (acceleration off): start on Low, say so on the title (showGpuNote).
 // (not in the test browser, which always draws in software)

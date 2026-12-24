@@ -36,12 +36,12 @@ export function rng(a) {
 export const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 // smooth hills from random slopes on a lattice (gradient noise), about -0.7..0.7
-export function noise(random) {
+export function noise(random, every = 64) {   // every: how many squares till it repeats (a power of two, up to 64)
   const G = 64, g = new Float32Array(G * G * 2), ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
   for (let i = 0; i < G * G; i++) { const a = random() * Math.PI * 2; g[2 * i] = Math.cos(a); g[2 * i + 1] = Math.sin(a); }
   return (x, y) => {
     const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y;
-    const corner = (i, j) => { const k = 2 * (((Y + j) & 63) * G + ((X + i) & 63)); return g[k] * (u - i) + g[k + 1] * (v - j); };
+    const corner = (i, j) => { const k = 2 * (((Y + j) & every - 1) * G + ((X + i) & every - 1)); return g[k] * (u - i) + g[k + 1] * (v - j); };
     const a = corner(0, 0) + (corner(1, 0) - corner(0, 0)) * ease(u), b = corner(0, 1) + (corner(1, 1) - corner(0, 1)) * ease(u);
     return a + (b - a) * ease(v);
   };
