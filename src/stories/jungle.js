@@ -544,3 +544,25 @@ story('jungle/it-has-its-own-sound', {
     return ok(bed && by > 0.8 && off < by / 2 && calm > 0.8 && hush < 0.1, { bed, by, off, calm, hush });
   },
 });
+
+story('jungle/the-floor-goes-with-the-jelly', {
+  about: 'The moss and what lies on it are drawn round the jelly and nowhere else; coming back to a spot, or seeing it from a step away, shows the same things in the same places; and it stays under 2 draws and 20,000 triangles, less where the plants stand thick.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  play() {
+    const { APT } = G(), J = jungle(), F = J.floor, R = APT.renderer, n = 128, T = new THREE.WebGLRenderTarget(n, n), scene = new THREE.Scene(), t = J.stage.spots[0].at, was = J.uniforms.uJ.value.clone(), parent = F.moss.parent, clear = R.getClearAlpha();
+    // looked at from straight above, 20 cm across, with the jelly's light and push out of the way
+    const eye = new THREE.OrthographicCamera(-0.1, 0.1, 0.1, -0.1, 0.01, 2); eye.position.set(t[0], t[1] + 1, t[2]); eye.up.set(0, 0, -1); eye.lookAt(t[0], t[1], t[2]); eye.updateMatrixWorld();
+    const camera = { position: new THREE.Vector3() }, P = new THREE.Vector3(), from = (x) => {
+      P.set(t[0] + x, t[1], t[2]); camera.position.copy(P); F.update(9, P, camera, 1e6);
+      R.setRenderTarget(T); R.setClearAlpha(0); R.clear(); R.render(scene, eye);
+      const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(T, 0, 0, n, n, px); return px;
+    }, apart = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) k++; return k / (n * n); }, drawn = (a) => { let k = 0; for (let i = 3; i < a.length; i += 4) if (a[i]) k++; return k / (n * n); };
+    scene.add(F.moss, F.things); J.uniforms.uJ.value.set(0, 9, 0);
+    let here, gone, back, step;
+    try { here = from(0); gone = from(1.5); back = from(0); step = from(0.11); } finally { parent.add(F.moss, F.things); J.uniforms.uJ.value.copy(was); R.setRenderTarget(null); R.setClearAlpha(clear); T.dispose(); }
+    const full = F.triangles; F.update(9, P, camera, 0); const least = F.triangles; F.update(9, P, camera, 1e6);
+    const seen = { here: drawn(here), gone: drawn(gone), back: apart(here, back), step: apart(here, step), other: apart(here, gone), full, least };
+    return ok(seen.here > 0.2 && seen.gone === 0 && seen.back === 0 && seen.step < 0.02 && seen.other > 0.1 && full <= 20000 && least < 14000, seen);
+  },
+});

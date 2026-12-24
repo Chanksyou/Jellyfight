@@ -27,11 +27,13 @@ import { rimLine, rimRoots } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
+import { Floor } from './jungle-floor.js';
 import { upload } from './batch.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
+const ROOM = 200000;   // triangles for the plants and the floor's litter together
 const EMBER = new THREE.Vector3();
 
 export function buildJungle(scene, seed) {
@@ -253,7 +255,7 @@ export function buildJungle(scene, seed) {
     return t;
   }
 
-  const elder = new Elder(root, uniforms, land, random), ripples = new Ripples((x, z) => land.water(x, z) > 0.002 || pools.some((p) => Math.abs(p.x - x) < p.r * 1.6 && Math.abs(p.z - z) < p.r * 1.6 && at(x, z) < p.y));
+  const wet = (x, z) => land.water(x, z) > 0.002 || pools.some((p) => Math.abs(p.x - x) < p.r * 1.6 && Math.abs(p.z - z) < p.r * 1.6 && at(x, z) < p.y), elder = new Elder(root, uniforms, land, random), ripples = new Ripples(wet);
   new River(root, waterUniforms(uniforms, ripples), land, rng(seed + 8));
   buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
@@ -298,13 +300,14 @@ export function buildJungle(scene, seed) {
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
+  const floor = new Floor(root, uniforms, { here, wet, land: hills.map });   // what lies on it
 
   // the moon and the sky for the jelly and the bugs (the jungle itself lights its own shaders)
   const sky = new THREE.HemisphereLight(LOOK.color('jungle-actor-sky', '#b9d3da'), LOOK.color('jungle-actor-under', '#4a4a42'), LOOK.num('jungle-actor-fill', 1.5));
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, share, taken, elder, ripples, start });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, share, taken, elder, ripples, start, floor });
 }
 
 class Jungle {
@@ -462,6 +465,7 @@ class Jungle {
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, low ? 0.45 : 1);
+    this.floor.update(dt, P, camera, ROOM - this.meadow.triangles);
   }
 
   // whatever moves in the water near the jelly pushes it about
