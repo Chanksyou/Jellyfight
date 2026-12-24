@@ -317,7 +317,7 @@ const SHADOW_V = VERTEX.slice(0, VERTEX.indexOf('void main() {')) + /* glsl */`
 void main() {
   Bone B = bone(aRow.x, aRow.y); float up = max(0.0, B.p.y - uFloor - aUv.y), wide = aUv.y * (1.25 + up * 2.2) + up * 0.10; vec3 a = vec3(-B.dir.z, 0.0, B.dir.x); float l = length(a); a = l > 0.05 ? a / l : vec3(1.0, 0.0, 0.0);
   vec3 here = vec3(B.p.x, uFloor + 0.004, B.p.z) - vec3(uMoonDir.x, 0.0, uMoonDir.z) * up * 0.35 + a * aUv.x * wide;
-  vUv2 = vec2(aUv.x, exp(-up * 5.0) * smoothstep(0.0, 0.02, aUv.y)); gl_Position = projectionMatrix * viewMatrix * vec4(here, 1.0);
+  vUv2 = vec2(aUv.x, exp(-up * 5.0) * smoothstep(0.0, 0.02, aUv.y) * smoothstep(-0.5, 0.5, (B.p.y - uFloor) / max(aUv.y, 0.01)));   // (none from what is under the ground) gl_Position = projectionMatrix * viewMatrix * vec4(here, 1.0);
   #include <logdepthbuf_vertex>
 }`;
 const SHADOW_F = /* glsl */`

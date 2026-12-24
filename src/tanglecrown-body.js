@@ -27,6 +27,8 @@ export class Trail {
   push(x, y, z) { this.head = (this.head + 1) % this.keep; this.n = min(this.keep, this.n + 1); this.gone += STEP; const k = this.head * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; }
   // the newest `s` m of it taken up again
   cut(s) { const i = Math.ceil(this.index(s)); this.gone -= s; this.head = this.at(i) / 3; this.n -= i; }
+  // begun anew somewhere else (all of the body is out of sight)
+  restart() { this.n = 0; this.arc[0] = 0; }
   // its front has moved to L: points are laid up to it, and the whole path measured
   lay(L) {
     const p = this.p; this.lead = L;
@@ -80,15 +82,16 @@ export class Trail {
 // P: n points (x, y, z), r: their radii, seg: m between them, neck: from which point on,
 // foot: where its raised tail begins (n: it isn't raised).
 // Every point is lifted till it rests on whatever it crosses; `own` gets how high each lay before, `lift` how far it went up.
-// old: its old skin (x, y, z, radius each), and `inside`: from which point on it still lies in that skin
-export function over(P, r, n, seg, neck, foot, lift, own, old = null, inside = n) {
+// air: 1 for each point left as it lies (it goes in or out of the ground there). old: its old skin (x, y, z, radius each), and `inside`: from which point on it still lies in that skin
+export function over(P, r, n, seg, neck, foot, lift, own, old = null, inside = n, air = NONE) {
+  Q.air = air;
   Q.P = P; Q.r = r; Q.n = n; Q.neck = neck; Q.lift = lift; Q.own = own; Q.wide = Math.ceil(RISE / seg); Q.seg = seg; Q.span = min(foot, n); Q.old = old; Q.inside = inside;
   lift.fill(0); for (let i = 0; i < n; i++) own[i] = P[i * 3 + 1];
   const span = Q.span; sweep();
   // a loop wound up round the taproot is pushed up by what passes under it, and what lies on that goes up again
   let pushed = false;
   for (let i = neck; i < span; i++) {
-    let up = lift[i]; for (let j = neck; j < i - 14; j++) if (wound(i, j)) up = max(up, need(i, P[j * 3], own[j] + lift[j], P[j * 3 + 2], r[i] + r[j], 9));
+    let up = lift[i]; if (!Q.air[i]) for (let j = neck; j < i - 14; j++) if (wound(i, j)) up = max(up, need(i, P[j * 3], own[j] + lift[j], P[j * 3 + 2], r[i] + r[j], 9));
     if (up > lift[i]) { raise(i, up); pushed = true; }
   }
   if (pushed) sweep();
@@ -102,14 +105,14 @@ export function over(P, r, n, seg, neck, foot, lift, own, old = null, inside = n
   }
   for (let i = 0; i < n; i++) P[i * 3 + 1] += lift[i];
 }
-const Q = {};                                              // what `over` is working on, for its parts below (nothing is made anew each frame)
+const NONE = new Uint8Array(512), Q = {};                                              // what `over` is working on, for its parts below (nothing is made anew each frame)
 // how far point i must go up to clear a stretch at (x, z), `y` high (`up` of it because it is lifted itself), both R thick together
 function need(i, x, y, z, R, up) {
   const dx = Q.P[i * 3] - x, dz = Q.P[i * 3 + 2] - z, d2 = dx * dx + dz * dz; if (d2 >= R * R) return 0;
   const h = sqrt(R * R - d2), dy = Q.own[i] - y; return dy >= h || dy + up < -h ? 0 : h - dy;   // (it passes under one that is well above it)
 }
 // point i goes up by `up`, and so, less and less, does what is to either side of it
-function raise(i, up) { const { lift, own, wide } = Q; for (let k = max(Q.neck, i - wide); k <= min(Q.n - 1, i + wide); k++) { const w = cos(PI / 2 * abs(k - i) / (wide + 1)); lift[k] = max(lift[k], up * w * w - max(0, own[k] - own[i])); } }
+function raise(i, up) { const { lift, own, wide } = Q; for (let k = max(Q.neck, i - wide); k <= min(Q.n - 1, i + wide); k++) { if (Q.air[k]) continue; const w = cos(PI / 2 * abs(k - i) / (wide + 1)); lift[k] = max(lift[k], up * w * w - max(0, own[k] - own[i])); } }
 // j is up on the taproot, and i passes under it: settled by the path alone, so it never changes its mind
 function wound(j, i) { const { own, r } = Q; return own[j] - r[j] * 0.92 - own[i] + r[i] * 0.92 > 0.08; }
 // from the tail up to the head: each over all that lies behind it
@@ -117,7 +120,7 @@ function sweep() {
   const { P, r, lift, old, span, seg } = Q;
   for (let i = span - 1; i >= Q.neck; i--) {
     let up = lift[i];
-    for (let j = i + Math.ceil(r[i] * 3.6 / seg) + 1; j < span; j++) if (!wound(j, i)) up = max(up, need(i, P[j * 3], P[j * 3 + 1] + lift[j], P[j * 3 + 2], r[i] + r[j], lift[j]));
+    if (!Q.air[i]) for (let j = i + Math.ceil(r[i] * 3.6 / seg) + 1; j < span; j++) if (!wound(j, i)) up = max(up, need(i, P[j * 3], P[j * 3 + 1] + lift[j], P[j * 3 + 2], r[i] + r[j], lift[j]));
     if (old && i < Q.inside) for (let j = 0; j < old.length; j += 8) up = max(up, need(i, old[j], old[j + 1], old[j + 2], r[i] + old[j + 3], 0));
     if (up > lift[i]) raise(i, up);
   }

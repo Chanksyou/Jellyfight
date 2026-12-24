@@ -807,7 +807,7 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
   loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
-  tanglecrown: Object.fromEntries(['strike', 'coil', 'rattle', 'flood'].map((name) => [name, { is: 'volume', start: () => startTangle(name) }])) };
+  tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
 export function tangleFight({ hurt = false } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt });
@@ -819,15 +819,25 @@ export function tangleFight({ hurt = false } = {}) {
   B.def = { ...B.def, skills: { ...B.def.skills, stalk: { ...B.def.skills.stalk, time: 1e9, angryTime: 1e9 } } };   // (it waits for the story to pick)
   return B;
 }
-// the jelly `d` m out in front of its head (or behind its tail: `behind`)
+// the jelly `d` m out in front of its head (or, `behind`, of where its tail begins to rise)
 export function tangleHold(B, d = 0.45, behind = false) {
-  const { player } = G(), p = B.model.points, h = behind ? 103 : 0, a = behind ? B.tailWay() : B.look;   // (103: where its tail begins to rise)
+  const { player } = G(), p = B.model.points, h = behind ? 88 : 0, a = behind ? B.tailWay(h) : B.look;
   const x = p[h * 3] + Math.sin(a) * d, z = p[h * 3 + 2] + Math.cos(a) * d;
   tp(x, B.floor + 0.05, z); holdJelly(); return player;
 }
-export function startTangle(name) {
-  const B = tangleFight();
-  if (name === 'rattle') tangleHold(B, 0.3, true); else tangleHold(B, name === 'strike' ? 0.45 : 0.6);
+// off the taproot and stretched out over the floor, after a jelly that swims round it; `till`: what to wait for then
+export function uncoil(B, till = () => !B.wound) {
+  const C = B.C, P = G().player.position; let x = P.x - C.x, z = P.z - C.z;
+  step(60 * 40, (f) => { const t = f / 60, a = t * 0.35 + Math.sin(t * 0.6) * 1.4, d = 0.95 + 0.45 * Math.sin(t * 0.37), dx = Math.sin(a) * d - x, dz = Math.cos(a) * d - z, l = Math.hypot(dx, dz) || 1, go = Math.min(l, 0.007); x += dx / l * go; z += dz / l * go; tp(C.x + x, B.floor + 0.05, C.z + z); return t > 7 && till(); });
+}
+// one of its attacks begun as it would begin it in a fight: the jelly where that attack suits
+export function startTangle(name, B = tangleFight()) {
+  // (at its tail: wherever round it the jelly would have it lash out)
+  const across = name === 'sweep', tail = across || name === 'fell', p = B.model.points, at = { x: 0, z: 0 };
+  const free = () => { if (B.wound) return false; const a = B.tailWay(94); for (const o of [0, 0.7, -0.7, 1.2, -1.2]) { at.x = p[282] + Math.sin(a + o) * 0.7; at.z = p[284] + Math.cos(a + o) * 0.7; if (Math.hypot(at.x - B.C.x, at.z - B.C.z) < 1.55 && B.tailFree(at, across)) return true; } return false; };
+  uncoil(B, tail ? free : undefined);
+  if (tail) { tp(at.x, B.floor + 0.05, at.z); holdJelly(); } else tangleHold(B, name === 'strike' ? 0.45 : 0.6);
+  if (name === 'burrow') B.shedDone = true;
   B.go(name);
   return B;
 }
