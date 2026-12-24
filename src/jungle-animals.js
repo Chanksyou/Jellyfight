@@ -5,11 +5,13 @@
 //   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own, and rings in water.
 //               A Lacewing that comes down too near one is its supper
 //   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
+//   Siltlings   live in chimneys of mud on the river's gravel banks: down to the water for what it has washed up, and home with it to
+//               the roots, which is a pulse. They stop and rear up at the jelly, and run for the hole when it or a bug touches them
 //   the Skeins  long ribbons that sail between the Heartroots, two of them toward the last great pulse, dusting nectar under it
 //
 // Only what is near the jelly is worth moving, so an animal left far behind settles again out of sight ahead.
 import * as THREE from 'three';
-import { PLAY } from './jungle-land.js';
+import { PLAY, smooth } from './jungle-land.js';
 import { livingMesh, stem, pod } from './jungle-plants.js';
 import { livingMaterial } from './jungle-shader.js';
 import { upload } from './batch.js';
@@ -53,17 +55,33 @@ const KINDS = {
   },
 };
 
+// a Siltling: a flat shell, a fan of a tail, six quick legs, and two claws. Pose 1 holds up what it carries
+const SILTLING = {
+  tint: ['#8a7a5c', '#6c7f74'], pale: '#c98f62', glow: '#ffd9a0', veins: [0.3, 0.2], sheen: 0.9, tall: 0.02,
+  shape: (S) => {
+    S.sheet(6, 7, (u, v) => { const a = v * TAU, R = 0.0052 * Math.sin(Math.PI * (0.1 + 0.82 * u)) ** 0.7 * (1 - 0.25 * u); return [Math.cos(a) * R, 0.0045 + Math.sin(a) * R * 0.62, 0.009 - 0.02 * u]; }, (u) => [0.4, 1, 0], (u, v) => [Math.abs(v * 8 % 2 - 1), u * 3]);
+    S.sheet(1, 4, (u, v) => [(v - 0.5) * (0.004 + 0.008 * u), 0.004 - 0.0015 * u, -0.0105 - 0.005 * u * (1 - 1.2 * (v - 0.5) ** 2)], () => [0.4, 0, 0]);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) stem(S, (u) => [side * (0.004 + 0.0075 * u), 0.0045 + 0.004 * Math.sin(u * 2.6) - 0.004 * u, 0.004 - 0.0045 * i + (1 - i) * 0.003 * u, 0.0007 * (1 - 0.5 * u)], { nu: 2, sides: 3, tinted: 0 });
+      stem(S, (u, k) => [side * mix(0.004 + 0.004 * Math.sin(u * 2.4), 0.004 + 0.0045 * Math.sin(u * 2.9), k), 0.005 + mix(0.001, 0.0095, k) * u, 0.008 + mix(0.0115, 0.007, k) * u, 0.0009 + 0.0017 * smooth(0.45, 0.8, u) * (1.25 - u)], { nu: 5, sides: 4, tinted: 0 });
+      pod(S, [side * 0.0022, 0.0066, 0.0084], { r: (u) => 0.001 * Math.sin(Math.PI * (0.1 + 0.9 * u)), tall: () => 0.0022, nu: 2, sides: 4, tinted: 0, glow: () => 0.5 });
+    }
+    pod(S, [0, 0.0125, 0.0155], { r: (u, k) => 0.0034 * k * Math.sin(Math.PI * (0.06 + 0.88 * u)), tall: (k) => 0.0002 + 0.0066 * k, nu: 3, sides: 5, tinted: 0, glow: () => 0.9 });
+  },
+};
+const mix = (a, b, k) => a + (b - a) * k;
+
 const GLIMMERS = 120, SKEINS = 5, RIBBON = 26;   // RIBBON: joints in a Skein
 
 export class Animals {
   // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
-  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water }) {
-    Object.assign(this, { land, weave, random, lanterns, hearts, open, water });
-    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0;   // (stories count these)
-    this.herds = Object.entries(KINDS).map(([name, k]) => {
+  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water, homes, banks }) {
+    Object.assign(this, { land, weave, random, lanterns, hearts, open, water, homes, banks });
+    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0; this.hauls = 0;   // (stories count these)
+    this.herds = Object.entries({ ...KINDS, siltling: { ...SILTLING, many: homes.length } }).filter(([, k]) => k.many).map(([name, k]) => {
       const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
       M.mesh.name = name; root.add(M.mesh);
-      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: 0.85 + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0 }));
+      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: (name === 'siltling' ? 1.15 : 0.85) + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0 }));
       return { name, list, ...M };
     });
     this.byName = Object.fromEntries(this.herds.map((h) => [h.name, h]));
@@ -73,7 +91,7 @@ export class Animals {
   }
 
   reset(x, z) {
-    for (const h of this.herds) for (const a of h.list) this.settle(a, x, z, 0.35);
+    for (const h of this.herds) h.list.forEach((a, i) => (h.name === 'siltling' ? this.indoors(a, i) : this.settle(a, x, z, 0.35)));
     for (const g of this.glimmers) this.roost(g, x, z);
     this.skeins.forEach((S, s) => {
       const goal = s % Math.max(1, this.hearts.length), H = this.hearts[goal] || { x: 1, z: 1 };
@@ -81,6 +99,9 @@ export class Animals {
       S.goal = goal; S.yaw = S.beat; S.call = null; S.round = false;
     });
   }
+
+  // down its hole
+  indoors(a, i) { const H = a.home = this.homes[i]; a.x = H.x; a.z = H.z; a.y = H.y - 0.015; a.does = 'in'; a.wait = 1.5 + this.random() * 4; a.hide = a.pose = a.bold = a.rear = a.go = a.nose = a.load = 0; a.yaw = H.yaw; }
 
   // somewhere open round (x, z), `near` to FAR away
   settle(a, x, z, near) {
@@ -91,7 +112,7 @@ export class Animals {
     }
     a.x = Math.max(-PLAY, Math.min(PLAY, a.x)); a.z = Math.max(-PLAY, Math.min(PLAY, a.z));
     a.y = this.land.at(a.x, a.z) + (a.name === 'lacewing' ? 0.1 : 0);
-    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null;
+    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null; a.young = 0;
   }
 
   lanternBy(x, z) { let best = null, d = 1e9; for (const L of this.lanterns) { const q = (L.x - x) ** 2 + (L.z - z) ** 2; if (q < d) { d = q; best = L; } } return best; }
@@ -188,19 +209,83 @@ export class Animals {
     a.roll = Math.sin(this.t * 5 + a.seed * 9) * 0.06 * a.pose;
   }
 
+  // up out of its chimney nose first (way 1), or down it head first (way -1). e: 0 out of sight in the hole, 0.5 its eyes over the rim, 1 on top
+  den(a, e, way) {
+    const H = a.home, v = smooth(0, 0.5, e), u = smooth(0.5, 1, e), out = way * mix(0.0035, 0.011, u);
+    a.x = H.x + Math.sin(a.yaw) * out; a.z = H.z + Math.cos(a.yaw) * out; a.y = H.y + mix(mix(-0.012, 0.015, v), 0.02, u);
+    a.nose = way * 1.45 * (1 - u); a.grown = mix(0.6, 1, u); a.roll = 0.1 * Math.sin(this.t * 7 + a.seed * 9) * v * (1 - u);
+  }
+
+  // where it goes next: the water's edge, a little along the gravel
+  forage(a) {
+    const H = a.home, i = a.step = Math.max(H.run[0], Math.min(H.run[1], Math.max(H.at - 7, Math.min(H.at + 7, (a.step ?? H.at) + Math.round((this.random() - 0.5) * 7))))), p = this.land.river[i];
+    [a.tx, a.tz] = this.banks.beside(p, H.side, this.banks.wander(p, H.side) + 0.02 * this.random() - 0.006);
+  }
+
+  siltling(a, dt, J) {
+    const W = this.weave, H = a.home, away = Math.hypot(a.x - J.x, a.z - J.z), over = Math.hypot(H.x - J.x, H.z - J.z) < 0.1;
+    if (away < 0.08 || W.read(W.fear, a.x, a.z) > 0.2) a.hide = 2.5;
+    a.hide -= dt; a.wait -= dt; a.bold -= dt;
+    if (a.does === 'in') {
+      if (a.wait > 0 || a.hide > 0 || over) return;
+      a.step = H.at; this.forage(a); a.yaw = Math.atan2(a.tx - H.x, a.tz - H.z); a.stops = 2 + (this.random() * 3 | 0); a.does = 'up'; a.e = 0; a.look = 0.8 + this.random();
+    }
+    // up to its eyes, a look round, and out
+    if (a.does === 'up') {
+      if (a.hide > 0 || over) { a.e -= dt * 1.6; a.look = Math.max(a.look, 0.6); if (a.e <= 0) { this.indoors(a, this.homes.indexOf(H)); return; } }
+      else if (a.e < 0.5 || (a.look -= dt) <= 0) a.e = Math.min(1, a.e < 0.5 ? Math.min(0.5, a.e + dt * 0.7) : a.e + dt * 0.8);
+      this.den(a, a.e, 1);
+      if (a.e >= 1) a.does = 'out';
+      return;
+    }
+    if (a.does === 'down') {
+      a.e -= dt * (a.hide > 0 ? 2.6 : 1);
+      this.den(a, Math.max(0, a.e), -1); a.pose = a.load * smooth(0.4, 0.8, a.e);
+      if (a.e > 0) return;
+      if (a.load) { this.hauls++; W.pulse(H.x, H.z, 0.6); W.spot(W.nectar, H.x, H.z, 0.1, 0.3); }   // what the river brought goes down to the roots
+      const hid = a.hide; this.indoors(a, this.homes.indexOf(H)); a.hide = hid;
+      return;
+    }
+    if (a.hide > 0 && a.does !== 'home') { a.does = 'home'; a.load = 0; }                  // it drops what it had and runs
+    // the jelly near: it stops, turns to it and rears up, then gets used to it
+    if (away < 0.28 && a.hide <= 0 && a.bold <= 0) { a.bold = 5 + 3 * this.random(); a.rear = 1.3; }
+    a.rear = a.hide > 0 ? 0 : Math.max(0, a.rear - dt);
+    if (a.does === 'pick' && a.wait <= 0 && !a.rear) { if (--a.stops > 0) { this.forage(a); a.does = 'out'; } else { a.load = 1; a.does = 'home'; } }
+    if (a.does === 'home') { a.tx = H.x; a.tz = H.z; }
+    if (a.hide > 0 && over) { a.tx = a.x + (a.x - J.x); a.tz = a.z + (a.z - J.z); }          // (the jelly sits on its hole: just away)
+    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz), still = a.rear > 0 || a.does === 'pick';
+    // in fits and starts, and flat out when it is scared
+    a.go += ((still ? 0 : a.hide > 0 ? 0.2 : 0.055 * smooth(-0.5, 0.1, Math.sin(this.t * 2.3 + a.seed * 20))) - a.go) * (1 - Math.exp(-9 * dt));
+    a.pose += (a.load - a.pose) * (1 - Math.exp(-6 * dt));
+    const home = a.does === 'home' && !(a.hide > 0 && over);
+    if (home && l < 0.0115 && a.y > H.y + 0.017) { a.yaw = Math.atan2(dx, dz); a.does = 'down'; a.e = 1; return; }
+    if (a.does === 'out' && l < 0.005) { a.does = 'pick'; a.wait = 1 + this.random() * 1.8; }
+    const face = a.rear > 0 ? Math.atan2(J.x - a.x, J.z - a.z) : a.does === 'pick' ? a.yaw + 0.6 * Math.sin(this.t * 1.7 + a.seed * 9) * dt * 9 : Math.atan2(dx, dz);
+    let turn = face - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); a.yaw += turn * (1 - Math.exp(-(a.hide > 0 ? 14 : 7) * dt));
+    const v = Math.min(home ? Math.max(0, l - 0.0112) : l, a.go * dt), was = a.y;
+    if (l > 1e-5) { a.x += dx / l * v; a.z += dz / l * v; }
+const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
+    a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
+    const slope = v > 1e-5 ? Math.max(-1, Math.min(1, Math.atan2(a.y - was, v))) : a.nose;
+    a.nose += ((a.rear > 0 ? 0.5 + 0.08 * Math.sin(this.t * 9 + a.seed * 9) : a.does === 'pick' ? -0.22 + 0.12 * Math.sin(this.t * 8 + a.seed * 9) : slope) - a.nose) * (1 - Math.exp(-10 * dt));
+    a.grown = 1; a.roll = Math.min(1, a.go / 0.04) * 0.08 * Math.sin(this.t * 40 + a.seed * 9);
+  }
+
   update(dt, J, speed) {
     this.t += dt;
     for (const h of this.herds) {
-      const step = this[h.name], arr = h.data.array;
+      const step = this[h.name], arr = h.data.array; let n = 0;
       for (let i = 0; i < h.list.length; i++) {
         const a = h.list[i];
-        if ((a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR) this.settle(a, J.x, J.z, 1.5);
+        if (!a.home && (a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR) this.settle(a, J.x, J.z, 1.5);
         step.call(this, a, dt, J, speed);
-        const o = i * 8;
-        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll; arr[o + 7] = a.seed;
+        const far = Math.hypot(a.x - J.x, a.z - J.z), whole = smooth(FAR, FAR - 0.3, far) * (a.home ? a.grown : a.young = Math.min(1, a.young + dt * 1.2));   // (none pops in or out: it is small at first, and again far off)
+        if (whole <= 0 || a.does === 'in') continue;   // (down its hole, or too far off to see)
+        const o = n++ * 8;
+        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size * whole; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll + TAU * Math.round((a.nose || 0) * 50); arr[o + 7] = a.seed;
       }
-      h.mesh.geometry.instanceCount = h.list.length;
-      upload(h.data, h.list.length * 8);
+      h.mesh.geometry.instanceCount = n; h.mesh.visible = n > 0;
+      if (n) upload(h.data, n * 8);
     }
     this.updateGlimmers(dt, J);
     this.skeins.forEach((S, s) => this.updateSkein(S, s, dt, J));
