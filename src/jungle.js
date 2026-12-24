@@ -322,7 +322,7 @@ class Jungle {
     // a Heartroot takes in every pulse that reaches it; when it has had enough it sends one great pulse out
     for (const h of this.hearts) { h.full = 0; h.ready = 0; for (let i = 0; i < 8; i++) weave.listen(h.x + Math.cos(i / 8 * TAU) * h.r, h.z + Math.sin(i / 8 * TAU) * h.r, (strength) => { if (this.t > h.ready) h.full += strength * 0.09; }); }
 
-    this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1);
+    this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
     this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, water: this.water, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
@@ -436,10 +436,10 @@ class Jungle {
       const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
       if (edge > PLAY - 0.09 && (this.touch -= dt) <= 0) { this.touch = 0.9; this.touched++; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
       // each bug's corruption burns in the air round it
-      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 8, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
         this.slow = 0.1;
-        for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, 0.1 + e.r, 0.4, e.T.fly ? 0.35 : 0.9);
+        for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, this.trail[0] + e.r, 0.4, e.T.fly ? 0.35 : this.trail[1]);
         // an Elite's poison lies over its high ground, and along the last of its root
         this.sick.forEach((is, i) => { if (is) { this.blight(i); const r = this.land.roads[i]; for (let k = 62; k < r.length; k += 3) W.spot(W.fear, r[k][0], r[k][1], 0.11, 0.4, 0.42 * smooth(60, 78, k)); } });
         for (const l of this.lanterns) if (this.t > l.ready && W.read(W.nectar, l.x, l.z) > 0.6) { l.ready = this.t + 12; this.opened++; this.animals.release(l); W.pulse(l.x, l.z, 0.7); }

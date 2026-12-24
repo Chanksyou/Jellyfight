@@ -64,12 +64,45 @@ const BURROW = { crack: LOOK.color('burrow-crack', '#1a120c'), floor: [0x3a2a1e,
 const STAG_CORE = 0.24; // visible radius between the teeth, in beetle radii; shot collision stays unchanged
 const BALL_AT = { y: 0.72, z: 1.86 };                                 // where that ball sits, between its mandibles (radius units, critters.js buildBeetle)   // a missile's flame glow (glow.hold takes a THREE.Color, not a number)   // a hit glancing off armour
 
+// The ways a jungle bug's corruption shows, one shader for all of them. spawn deals them out in turn, so a crowd is mixed.
+// vLook: which one (whole part), and where this bug's own pattern sits and how it throbs (the rest). lit: where it burns;
+// edge: how much of the hot rim it keeps; coal: how black the rest of it is.
+export const CORRUPT_LOOKS = 6;
+const CORRUPT_LOOK = /* glsl */`
+        float own = fract(vLook), throb = 0.75 + 0.25 * sin(uCorruptT * (3.5 + 3.0 * own) - vCorrupt.z * 3.0 + own * 40.0);
+        vec3 q = vCorrupt + own * vec3(3.1, 5.3, 7.7);
+        float lit = 0.0, edge = 0.3, coal = 0.55;
+        if (vLook < 1.0) {          // cracks: a net of fine glowing lines
+          vec2 cr = abs(vec2(sin(q.x * 7.0 + 1.7 * sin(q.z * 5.0)) + sin(q.z * 6.0 + 1.3 * sin(q.y * 7.0)), sin(q.y * 8.0 + 2.0 * sin(q.x * 4.0)) + sin(q.z * 9.0)));
+          lit = max(smoothstep(0.3, 0.02, cr.x), 0.6 * smoothstep(0.22, 0.02, cr.y));
+        } else if (vLook < 2.0) {   // embers: round sparks in black coal, each glowing up and dying down by itself
+          vec3 c = q * 4.5, cell = floor(c);
+          float h = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 437.58);
+          lit = 1.5 * smoothstep(0.46, 0.2, length(fract(c) - 0.5)) * step(0.35, h) * (0.6 + 0.4 * sin(uCorruptT * 3.0 + h * 40.0));
+          coal = 0.35;
+        } else if (vLook < 3.0) {   // bands: burning rings from head to tail
+          lit = 1.1 * smoothstep(0.35, 0.8, sin(q.z * 8.0 + 0.9 * sin(q.x * 4.0)));
+          coal = 0.45;
+        } else if (vLook < 4.0) {   // sores: a few big raw patches with a brighter lip, the rest its own colours
+          float n = sin(q.x * 3.1 + 1.4 * sin(q.z * 2.3)) + sin(q.z * 3.7 + 1.2 * sin(q.y * 3.0)) ;
+          lit = 0.7 * smoothstep(0.35, 0.6, n) + 0.8 * smoothstep(0.2, 0.0, abs(n - 0.45));
+          coal = 1.0;
+        } else if (vLook < 5.0) {   // husk: burnt right out, only its edge still glows
+          edge = 1.0; coal = 0.1;
+        } else {                    // molten: lit from underneath, running up its sides in tongues
+          lit = 1.3 * smoothstep(0.85, 0.4, soUp + 0.2 * sin(q.z * 11.0) + 0.1 * sin(q.x * 13.0));
+          coal = 0.35;
+        }
+        totalEmissiveRadiance = totalEmissiveRadiance * 0.45 * coal + uCorrupt * (uCorruptK.x * throb * lit + uCorruptK.y * soRim * edge);
+        diffuseColor.rgb *= uCorruptK.z * coal;
+        roughnessFactor = max(roughnessFactor, 0.75);   // char is matt: a glossy back would wash the pattern out`;
+
 // The apartment is dark at night, so enemies stand out from it: each lit material gets a little
 // glow in its own colors plus a warm rim light along its silhouette. Pass a material or a whole
 // model (every lit material in it is patched once). It also takes a little of the baked light where the bug
 // stands (baked-light.js tintShader), unless `tint: false` (a bug drawn outside the apartment: the pick screen).
 // `ground` (0 to 1) dims the glow on faces turned down, so a bug's flanks and belly sit dark on the floor (bugs pass it; 0 = even glow).
-// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body, glowing cracks that throb, and a hot rim.
+// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body that burns red in one of CORRUPT_LOOKS ways.
 export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0, corrupt = false } = {}) {
   const rc = new THREE.Color(LOOK.color('rim-color', '#ffcc9e'));
   const patch = (m) => {
@@ -93,14 +126,15 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
           totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(0.85, 0.92, 1.0), 0.15) * soChitin;
         }
         ${corrupt ? `
-        vec2 cr = abs(vec2(sin(vCorrupt.x * 7.0 + 1.7 * sin(vCorrupt.z * 5.0)) + sin(vCorrupt.z * 6.0 + 1.3 * sin(vCorrupt.y * 7.0)), sin(vCorrupt.y * 8.0 + 2.0 * sin(vCorrupt.x * 4.0)) + sin(vCorrupt.z * 9.0)));
-        float crack = max(smoothstep(0.3, 0.02, cr.x), 0.6 * smoothstep(0.22, 0.02, cr.y)), throb = 0.75 + 0.25 * sin(uCorruptT * 5.0 - vCorrupt.z * 3.0);
-        totalEmissiveRadiance = totalEmissiveRadiance * 0.45 + uCorrupt * uCorruptK.x * throb * crack + uCorrupt * uCorruptK.y * soRim;
-        diffuseColor.rgb *= uCorruptK.z;` : ''}`);
+        ${CORRUPT_LOOK}` : ''}`);
       if (!corrupt) return;
-      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector3(LOOK.num('jungle-corrupt-cracks', 1.2), LOOK.num('jungle-corrupt-rim', 1.6), LOOK.num('jungle-corrupt-body', 0.5)) } });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCorrupt = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; uniform vec3 uCorrupt, uCorruptK; uniform float uCorruptT;');
+      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector3(LOOK.num('jungle-corrupt-cracks', 1), LOOK.num('jungle-corrupt-rim', 1.2), LOOK.num('jungle-corrupt-body', 0.5)) } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vCorrupt = position; vLook = 0.5;
+        #ifdef USE_INSTANCING_COLOR
+        vLook = fract(instanceColor.r * 256.0) * ${CORRUPT_LOOKS}.0;   // (spawn hides it in the bug's shade: no buffer of its own)
+        #endif`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptK; uniform float uCorruptT;');
     };
     m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}`;
     m.needsUpdate = true;
@@ -279,6 +313,7 @@ export class Enemies {
     this.fx = fx;
     if (fx?.deaths) fx.deaths.flashMat = FLASH;
     this.list = [];
+    this.dealt = 0;   // which corruption the next bug wears (CORRUPT_LOOKS)
     this.keepOut = [];   // safe glows (night-light safe=#true): { x, y, z, r }, the gadgets keep it
     this.models = new ModelPool();
     this.projectiles = new ModelPool();
@@ -457,6 +492,7 @@ export class Enemies {
     const lit = 1 + TINT_VARY.light * (2 * ((e.phase * 0.377) % 1) - 1), warm = TINT_VARY.warm * (2 * ((e.phase * 0.859) % 1) - 1);
     if (!model.value.tint) { model.value.tint = new THREE.Color(); mesh.traverse((o) => { if (o.isMesh) o.userData.tint = model.value.tint; }); }
     model.value.tint.setRGB(lit * (1 + warm), lit, lit * (1 - warm));
+    if (corruption.on) { e.corrupt = this.dealt++ % CORRUPT_LOOKS; model.value.tint.r = (Math.floor(model.value.tint.r * 256) + (e.corrupt + 0.1 + 0.08 * (e.phase % 10)) / CORRUPT_LOOKS) / 256; }   // which corruption it wears, and its own turn of it, under what an eye can tell of the shade
     mesh.scale.setScalar(0.001); // grows in
     face.scale.setScalar(0.001);
     for (const w of T.words) w.init?.(e);

@@ -16,6 +16,7 @@ import { drawScale } from './character.js';
 import { ShadowShapes } from './shadow-shapes.js';
 import { GRID_GLSL, BAKED_LIGHT } from './baked-light.js';
 import { BAKED_AO } from './baked-ao.js';
+import { corruption, hills } from './vfx.js';
 
 const IDLE = { speed: 0, walkSpeed: 1, vy: 0 };
 
@@ -156,6 +157,11 @@ uniform float jellyReach, jellyPush, keyK, leanBase, leanPerM, stretchMax, shift
 varying vec2 vUv;
 varying vec3 vLook;
 varying float vJelly;
+#ifdef HILLS
+varying float vRim;
+uniform sampler2D uHills; uniform vec2 uHillsMap;
+float hill(vec2 p) { return texture2D(uHills, p * uHillsMap.x + uHillsMap.y).r; }
+#endif
 ${GRID_GLSL}
 #include <common>
 #include <fog_pars_vertex>
@@ -198,22 +204,35 @@ void main() {
   }
   vLook = vec3(dark, soft, length(position.xz) * caster.z);
   vJelly = caster.y;
+  #ifdef HILLS
+  if (abs(c.y - hill(c.xz)) < 0.05) p.y = hill(p.xz) + 0.002;   // on open hills it lies on the slope (as a floor Warning does: vfx.js)
+  #endif
   vec4 mvPosition = viewMatrix * p;
+  #ifdef HILLS
+  mvPosition.xyz *= 0.995;
+  vRim = length(position.xz);
+  #endif
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const SHADOW_FRAG = /* glsl */`
 uniform sampler2D atlas;
 uniform float core;
-uniform vec3 jellyTint;
+uniform vec3 jellyTint, bugTint;
 varying vec2 vUv;
 varying vec3 vLook;
 varying float vJelly;
+#ifdef HILLS
+varying float vRim;
+#endif
 #include <common>
 #include <fog_pars_fragment>
 void main() {
   vec2 s = texture2D(atlas, vUv).rg;
   float a = mix(s.r, s.g, vLook.y) * vLook.x * (1.0 - core * min(1.0, vLook.z));   // a little darker toward its middle
+  #ifdef HILLS
+  a *= mix(1.0 - smoothstep(0.6, 1.0, vRim), 1.0, vJelly);   // red shows where black would not: no cut edge (the jelly's own stays whole: its landing cue)
+  #endif
   #ifdef USE_FOG
     #ifdef FOG_EXP2
       a *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
@@ -221,7 +240,10 @@ void main() {
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
   #endif
-  gl_FragColor = vec4(jellyTint * vJelly, a);   // the jelly's own takes a little of its colour
+  gl_FragColor = vec4(jellyTint * vJelly + bugTint * (1.0 - vJelly) * (1.0 - 0.8 * a), a);   // the jelly's own takes a little of its colour; a corrupted bug's burns red at its edge (an Elite's too, in the jungle)
+  #ifdef HILLS
+  #include <colorspace_fragment>
+  #endif
 }`;
 
 // what an Elite's or a boss's shadow is drawn from: its model, not its holder (which carries its health bar)
@@ -261,7 +283,8 @@ export class ShadowSystem {
       lbGrid: L.lbGrid, lbGridDay: L.lbGridDay, lbGridMin: L.lbGridMin, lbGridDims: L.lbGridDims, lbGridStep: L.lbGridStep, lbGridGain: L.lbGridGain, lbDayK: L.lbDayK,
       sunLine: A.sunLine, sunDir: A.sunDir, sunK: { value: 0 }, sunCrisp: n('shadow-sun-crisp', 0.8),
       jellyPos: { value: new THREE.Vector3(0, -1e4, 0) }, jellyReach: n('jelly-light-reach', 0.4), jellyPush: n('shadow-jelly-push', 0.6),
-      jellyTint: { value: new THREE.Color() },
+      jellyTint: { value: new THREE.Color() }, bugTint: { value: corruption.on ? new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')).multiplyScalar(LOOK.num('jungle-corrupt-shadow', 0.14)) : new THREE.Color(0) },
+      ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       keyDir: { value: new THREE.Vector3(...LOOK.nums('shadow-arena-key', [-0.4, 1, 0.5])) }, keyK: { value: arena ? LOOK.num('shadow-arena-lean', 0.6) : 0 },
       leanBase: n('shadow-lean', 0.9), leanPerM: n('shadow-lean-per-m', 8), stretchMax: n('shadow-stretch-max', 2.5), shift: n('shadow-shift', 0.15),
       minDark: n('shadow-min-dark', 0.35), lightLo: n('shadow-light-lo', 0.05), lightHi: n('shadow-light-hi', 0.6), oneSided: n('shadow-one-sided', 0.4), softBetween: n('shadow-soft-between', 0.4),
@@ -270,7 +293,7 @@ export class ShadowSystem {
     this.sunGain = LOOK.num('shadow-sun', 1);   // the sun's share of the shadows: this x act 4's daylight (--dawn-daylight*)
     this.jellyTintK = LOOK.num('shadow-jelly-tint', 0.15);
     const mat = new THREE.ShaderMaterial({
-      uniforms: this.u,
+      uniforms: this.u, defines: hills.map ? { HILLS: 1 } : {},
       vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, transparent: true, depthWrite: false, fog: true,
     });
     this.bugs = new THREE.InstancedMesh(geo, mat, MAX);
@@ -283,7 +306,7 @@ export class ShadowSystem {
     this.linkDark = LOOK.num('shadow-link-dark', 0.8);         // and its darkness against a whole bug's (they overlap)
     this.softPerM = LOOK.num('shadow-soft-per-m', 6);          // softness (0 sharp, 1 the soft copy) per metre above its surface
     this.bugDark = LOOK.num('bug-shadow', 0.75);
-    this.bugSize = LOOK.num('bug-shadow-size', 1);
+    this.bugSize = LOOK.num('bug-shadow-size', 1) * (corruption.on ? LOOK.num('jungle-corrupt-shadow-size', 1.5) : 1);
     this.bugReach = LOOK.num('bug-shadow-reach', 1.6) ** 2;   // what the camera shows round the jelly: further out is layers for little
     this.eliteDark = LOOK.num('elite-shadow', 0.7);
     this.eliteSize = LOOK.num('elite-shadow-size', 1.05);
