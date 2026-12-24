@@ -8,7 +8,7 @@ import { bus } from '../events.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
-import { PLANTS } from '../jungle-plants.js';
+import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
@@ -115,7 +115,7 @@ story('jungle/nothing-sticks-to-a-cliff', {
 story('jungle/nothing-flickers-in-the-leaves', {
   about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell and of open water, which are meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, and between two of its beats)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
     const lights = ['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n));
@@ -525,6 +525,38 @@ story('jungle/a-phone-can-draw-it', {
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 110 && t < 330000 && n > 400) && more === 0, { seen, more });
+  },
+});
+
+story('jungle/no-one-plant-covers-the-ground', {
+  about: 'The low growth is a mix: from four places at least ten kinds of plant are in view, and none makes up half of it. Dewcups near the jelly brim over with nectar, Lacewings drink there, and those that find nothing sleep under a Hushbell until something comes near.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  play() {
+    const J = jungle(), A = J.animals, seen = [];
+    for (const [x, z] of [[0.6, 1.2], [2.4, -2.4], [-1.6, 0.8], [-2.2, -2]]) {
+      tp(x, J.land.at(x, z) + 0.01, z, 0); step(10);
+      const n = J.meadow.kinds.map((K) => K.mesh.geometry.instanceCount), all = n.reduce((a, b) => a + b, 0);
+      seen.push([n.filter((q) => q > 3).length, +(Math.max(...n) / all).toFixed(2)]);
+    }
+    const was = [J.brimmed, A.sips, A.slept]; step(60 * 40, () => J.brimmed > was[0] + 2 && A.sips > was[1] && A.slept > was[2] + 60);
+    const [brimmed, sips, slept] = [J.brimmed - was[0], A.sips - was[1], A.slept - was[2]];
+    return ok(seen.every(([kinds, most]) => kinds >= 10 && most < 0.5) && brimmed > 2 && sips > 0 && slept > 60, { seen, brimmed, sips, slept });
+  },
+});
+
+story('jungle/high-on-a-computer-grows-more', {
+  about: 'High on a computer grows more plants, more kinds of them and smoother ones, seen from farther off, out of shaders that were already built. Nothing of it is made until it is asked for, all of it goes away on another tier, and a computer that cannot keep up goes without.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(-1.6, 0.8); step(5); },
+  play() {
+    const { APT, gfx, tpc } = G(), J = jungle(), M = J.meadow, C = APT.camera, programs = () => APT.renderer.info.programs.length;
+    M.enrich(false); const made = M.kinds.filter((K) => K.extra).length, look = (on) => { M.enrich(on); for (let i = 0; i < 20; i++) M.update(C, 0.1, 1, on ? RICH.room : 172000); gfx.render(); return { plants: M.drawn, triangles: M.triangles, kinds: M.kinds.filter((K) => K.mesh.visible).length, all: gfx.frameInfo.triangles, draws: gfx.frameInfo.calls }; };
+    const plain = look(false), before = programs(), rich = look(true), after = programs(), back = look(false);
+    const tall = Math.max(...Object.values(RICH_PLANTS).map((k) => k.tall * k.size[1]));
+    const go = (more) => J.update(1 / 60, { player: G().player, bugs: [], elites: [], camera: C, color: new THREE.Color(), renderer: APT.renderer, glow: { hold() {} }, ...more }), was = J.spare;
+    J.t = Math.max(J.t, 6); J.spare = false; go({ high: true }); const grown = M.rich; go({ high: true, slow: true }); go({ high: true }); const spared = !M.rich; J.spare = was; M.enrich(false);
+    return ok(made === 0 && rich.kinds >= plain.kinds + 6 && rich.plants > plain.plants * 1.6 && rich.all < 1e6 && after === before && back.kinds === plain.kinds && Math.abs(back.triangles / plain.triangles - 1) < 0.05 && tall < 0.09 && grown && spared, { made, plain, rich, back, before, after, tall, grown, spared });
   },
 });
 

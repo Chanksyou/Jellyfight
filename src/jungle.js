@@ -27,7 +27,7 @@ import { Veilcrane } from './veilcrane.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
 import { rimLine, rimRoots } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
-import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-plants.js';
+import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { upload } from './batch.js';
@@ -205,7 +205,7 @@ export function buildJungle(scene, seed) {
   };
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
   for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
-  const spots = grow(random, here, (x, z) => banks.height(x, z), taken, crowd);
+  const spots = grow(random, here, (x, z) => banks.height(x, z), taken, crowd), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), taken, crowd, kinds);
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave);
@@ -318,14 +318,14 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor, banks, homes });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor, banks, homes });
 }
 
 class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
-    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3));
+    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
@@ -333,12 +333,15 @@ class Jungle {
     each('puffcap', (p) => weave.listen(p.x, p.z, (strength) => { if (strength > 0.12 && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); } }));
     this.lanterns = [];
     each('lantern', (l) => this.lanterns.push(l));
+    // Dewcups gather the pools' breath: now and then one near the jelly brims over, and the Lacewings come to drink
+    this.cups = []; this.brimmed = 0; this.brim = 0;
+    each('dewcup', (c) => { if (c.size > 0.8) this.cups.push(c); });
     // a Heartroot takes in every pulse that reaches it; when it has had enough it sends one great pulse out
     for (const h of this.hearts) { h.full = 0; h.ready = 0; for (let i = 0; i < 8; i++) weave.listen(h.x + Math.cos(i / 8 * TAU) * h.r, h.z + Math.sin(i / 8 * TAU) * h.r, (strength) => { if (this.t > h.ready) h.full += strength * 0.09; }); }
 
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
-    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, homes: this.homes, banks: this.banks, water: this.water, open: (x, z) => !this.taken(x, z, 0.01) });
+    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, homes: this.homes, banks: this.banks, bells: spots.hushbell, water: this.water, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
     this.bloom = livingMesh(AFTERBLOOM, uniforms, BLOOMS, random);
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
@@ -436,7 +439,7 @@ class Jungle {
   }
 
   // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow
-  update(dt, { player, bugs, elites, camera, color, low, renderer, glow }) {
+  update(dt, { player, bugs, elites, camera, color, low, high = false, slow = false, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
@@ -466,6 +469,11 @@ class Jungle {
           p.life = Math.max(0.1, p.life - 0.0006 - 0.03 * W.read(W.fear, p.x, p.z));
         }
         for (const h of this.hearts) if (h.full >= 1 && this.t > h.ready) this.wake(h);
+        if (this.cups.length && (this.brim -= 0.1) <= 0) for (let i = 0; i < 12; i++) {
+          const c = this.cups[(this.random() * this.cups.length) | 0], d = Math.hypot(c.x - P.x, c.z - P.z);
+          if (this.t < c.ready || d < 0.2 || d > 1.8 || W.read(W.fear, c.x, c.z) > 0.2) continue;
+          c.ready = this.t + 15; this.brim = 1.2; this.brimmed++; W.spot(W.nectar, c.x, c.z, 0.07, 0.4); break;
+        }
       }
       // each beat of the Elderbell goes out along its roots, and through whatever grows by them
       for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
@@ -477,8 +485,11 @@ class Jungle {
       this.updateBlooms(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
-    this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
-    this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, ROOM - this.meadow.triangles);
+    if (high && slow && this.t > 5) this.spare = true;   // (a computer that can't keep up goes without them from then on)
+    this.meadow.enrich(high && !this.spare);
+    const room = this.meadow.rich ? RICH.room : ROOM;
+    this.meadow.update(camera, dt, low ? 0.45 : 1, room);
+    this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, room - this.meadow.triangles);
   }
 
   // whatever moves in the water near the jelly pushes it about
