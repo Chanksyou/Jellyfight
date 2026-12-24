@@ -93,8 +93,8 @@ const CORRUPT_LOOK = /* glsl */`
           lit = 1.3 * smoothstep(0.85, 0.4, soUp + 0.2 * sin(q.z * 11.0) + 0.1 * sin(q.x * 13.0));
           coal = 0.35;
         }
-        totalEmissiveRadiance = totalEmissiveRadiance * 0.45 * coal + uCorrupt * (uCorruptK.x * throb * lit + uCorruptK.y * soRim * edge);
-        diffuseColor.rgb *= uCorruptK.z * coal;
+        totalEmissiveRadiance = totalEmissiveRadiance * 0.45 * coal + mix(uCorruptEdge, uCorrupt, smoothstep(0.2, 0.8, lit)) * uCorruptK.x * throb * lit + uCorruptEdge * uCorruptK.y * soRim * edge;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uCorruptStain * (0.25 + 1.5 * dot(diffuseColor.rgb, vec3(0.4, 0.45, 0.15))), step(0.001, uCorruptStain.g) * 0.7) * uCorruptK.z * coal;
         roughnessFactor = max(roughnessFactor, 0.75);   // char is matt: a glossy back would wash the pattern out`;
 
 // The apartment is dark at night, so enemies stand out from it: each lit material gets a little
@@ -102,7 +102,7 @@ const CORRUPT_LOOK = /* glsl */`
 // model (every lit material in it is patched once). It also takes a little of the baked light where the bug
 // stands (baked-light.js tintShader), unless `tint: false` (a bug drawn outside the apartment: the pick screen).
 // `ground` (0 to 1) dims the glow on faces turned down, so a bug's flanks and belly sit dark on the floor (bugs pass it; 0 = even glow).
-// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body that burns red in one of CORRUPT_LOOKS ways.
+// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body that burns in one of CORRUPT_LOOKS ways (red in the jungle, a sour green with orange at its edges in the Sourmere).
 export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0, corrupt = false } = {}) {
   const rc = new THREE.Color(LOOK.color('rim-color', '#ffcc9e'));
   const patch = (m) => {
@@ -128,13 +128,13 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         ${corrupt ? `
         ${CORRUPT_LOOK}` : ''}`);
       if (!corrupt) return;
-      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector3(LOOK.num('jungle-corrupt-cracks', 1), LOOK.num('jungle-corrupt-rim', 1.2), LOOK.num('jungle-corrupt-body', 0.5)) } });
+      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptStain: { value: new THREE.Color(LOOK.color('jungle-corrupt-stain', '#000000')) }, uCorruptK: { value: new THREE.Vector3(LOOK.num('jungle-corrupt-cracks', 1), LOOK.num('jungle-corrupt-rim', 1.2), LOOK.num('jungle-corrupt-body', 0.5)) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vCorrupt = position; vLook = 0.5;
         #ifdef USE_INSTANCING_COLOR
         vLook = fract(instanceColor.r * 256.0) * ${CORRUPT_LOOKS}.0;   // (spawn hides it in the bug's shade: no buffer of its own)
         #endif`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptK; uniform float uCorruptT;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge, uCorruptStain, uCorruptK; uniform float uCorruptT;');
     };
     m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}`;
     m.needsUpdate = true;

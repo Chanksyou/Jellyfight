@@ -108,7 +108,7 @@ export function jungleUniforms(weave) {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
-    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
+    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 1), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 1),
   };
@@ -116,7 +116,7 @@ export function jungleUniforms(weave) {
 
 export const SHARED = /* glsl */`
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight;
-uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
+uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uCorruptEdge, uHaze, uMist;
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
 vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
@@ -499,7 +499,7 @@ void main() {
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
-  col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
+  col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + mix(uCorruptEdge, uCorrupt, rot) * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
   //last
   col = mix(col, uMist, mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
@@ -509,10 +509,10 @@ void main() {
 let detail = null;
 export const closeUp = () => detail ||= landDetail();   // the ground's and bark's detail (jungle-textures.js), made once
 // also: more for its pixel shader (mire-water.js SOAK): `head` before main, `last` once it has its colour
-export function landMaterial(shared, also = { head: '', last: '', far: 'uHaze' }) {
+export function landMaterial(shared, also = { head: '', last: '' }) {
   const c = (n, d) => ({ value: lit(n, d) });
   return new THREE.ShaderMaterial({
-    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('uHaze, hazeAt', `${also.far}, hazeAt`).replace('void main() {', also.head + 'void main() {'),
+    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('uHaze, hazeAt', `${also.far || 'uHaze'}, hazeAt`).replace('void main() {', also.head + 'void main() {'),
     uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });

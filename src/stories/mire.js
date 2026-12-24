@@ -1,5 +1,7 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, sim, step, story, tp } from './kit.js';
+import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { PLAYER } from '../events.js';
+import { LOOK } from '../look.js';
 import { cut, lost } from '../jungle-land.js';
 import { SWELL, makeMire } from '../mire-land.js';
 import { readExperiments } from '../experiments.js';
@@ -93,6 +95,53 @@ story('mire/its-plants-answer-light', {
     try { M.t += 20; M.weave.pulse(...at, 1); step(40); first = thrown.length; M.weave.pulse(...at, 1); step(40); again = thrown.length; } finally { M.spark = spark; }
     const kinds = M.meadow.kinds, pad = kinds.find((K) => K.name === 'floatpad').mesh.material.vertexShader, rush = kinds.find((K) => K.name === 'rush').mesh.material.vertexShader, moss = kinds.find((K) => K.name === 'starmoss').mesh.material.vertexShader;
     return ok(first > 0 && again === first && /root\.y = tide/.test(pad) && /cameraPosition\)\);/.test(rush.split('vec4 root')[1].slice(0, 200)) && !/vec4 root/.test(moss), { first, again });
+  },
+});
+
+story('mire/act-2s-bugs-come-out-here', {
+  about: "A night in the bog sends act 2's four bugs and no others, at the Health of a run's first act.",
+  mire: true,
+  setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false }); mire().hazards.reset(); },
+  play() {
+    const { run, enemies } = G(), seen = new Map(), act2 = ['housefly', 'ladybug', 'millipede', 'spider'];
+    stand(...mire().land.roads[0][30]);
+    for (const at of [0, 40, 80, 130]) {
+      run.t = at + 1; enemies.clear();
+      const look = () => { for (const e of enemies.list) if (!e.dead && !e.seenOut) { e.seenOut = true; seen.set(e.type, Math.round(e.maxHp)); } };
+      step(60 * 12, look); for (let i = 0; at === 130 && seen.size < act2.length && i < 12; i++) { enemies.clear(); step(60 * 12, look); }   // (which one comes next is a roll, and none come while the bog is full)
+    }
+    enemies.clear();
+    return ok([...seen.keys()].sort().join() === act2.join() && run.stage.toughness < 1, { seen: Object.fromEntries(seen), toughness: run.stage.toughness });
+  },
+});
+
+story('mire/act-2s-bugs-cope-with-the-ground', {
+  about: "Each of act 2's four bugs reaches a jelly up on a hag from every side, never sinks into the ground on the way, and lands its own attack up there: the poke, the web, the roll and the missile.",
+  mire: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false, hurt: true }); mire().hazards.reset(); },
+  play() {
+    const { run, enemies } = G(), L = mire().land, hag = L.hags.reduce((a, b) => (b.r > a.r ? b : a)), seen = {};
+    run.health = run.maxHealth = 1e5;
+    for (const [type, attack] of [['housefly', 'housefly'], ['spider', 'web'], ['millipede', 'millipede'], ['ladybug', 'missile']]) {
+      enemies.clear(); stand(hag.x, hag.z);
+      const log = record('damage_taken'), es = [0.4, 2.5, 4.6].map((a) => { const x = hag.x + Math.cos(a) * 0.8, z = hag.z + Math.sin(a) * 0.8; return spawn(type, V(x, Math.max(0, L.at(x, z)) + 0.01, z), { hp: 1e5 }); });
+      let sunk = 0; const near = es.map(() => 9);
+      step(60 * 12, () => es.forEach((e, i) => { sunk = Math.max(sunk, enemies.crawl.at(e.pos.x, e.pos.z) - e.pos.y); near[i] = Math.min(near[i], Math.hypot(e.pos.x - hag.x, e.pos.z - hag.z)); }));
+      seen[type] = { sunk: r3(sunk), near: near.map(r3), hits: log.filter((d) => d.targetId === PLAYER && d.source === attack).length };
+    }
+    enemies.clear();
+    return ok(Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.6 && s.hits > 0), seen);
+  },
+});
+
+story('mire/its-corruption-is-sour', {
+  about: 'In the bog the corruption is a poison green that burns out orange: on the bugs, their shadows and their halo, and in the ground they cross. The green is greener than the Sourpools, and the orange redder than the plants that eat.',
+  mire: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const M = mire(), U = M.uniforms, hue = (c) => Math.round(c.getHSL({}).h * 360), of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
+    const is = { ground: hue(U.uCorrupt.value.clone().convertLinearToSRGB()), veins: hue(U.uCorruptEdge.value.clone().convertLinearToSRGB()), halo: hue(M.corrupt), shadow: hue(G().shadows.u.bugTint.value), bug: hue(of('jungle-corrupt')), rim: hue(of('jungle-corrupt-edge')) }, sour = hue(of('mire-sour')), honey = hue(of('mire-honey'));
+    return ok([is.ground, is.halo, is.shadow, is.bug].every((h) => h > sour + 15 && h < 130) && [is.veins, is.rim].every((h) => h < honey - 12 && h > 8), { ...is, sour, honey });
   },
 });
 

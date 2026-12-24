@@ -40,9 +40,9 @@ story('mire/what-swims-stays-where-it-is-deep', {
   setup: still,
   play() {
     const J = bog(), A0 = J.animals, pool = A0.deeps.filter((p) => Math.hypot(p.x, p.z) > 1.3).reduce((a, b) => (A0.deeps.filter((o) => far(o, b) < 0.8).length > A0.deeps.filter((o) => far(o, a) < 0.8).length ? b : a)), A = stand(pool.x, pool.z), E = A.eel, passes = A.passes;
-    let shallow = 0, bare = 0, rested = 0, looked = 0, left = 0, seen = 0, hid = 0;
+    let shallow = 0, bare = 0, rested = 0, looked = 0, left = 0, seen = 0, hid = 0; const beached = new Map();
     step(60 * 60, () => {
-      for (const a of A.byName.inklet) { if (a.show < 0.4) continue; if (a.mode === 'rest') rested++; const dry = a.mode !== 'rest' && a.pose < 0.2 && J.deep(a.x, a.z) < 0.004; a.dry = dry ? (a.dry || 0) + 1 : 0; if (a.dry > 6) shallow++; }   // (one that dashes up a bank takes a tenth of a second to find its feet)
+      for (const a of A.byName.inklet) { if (a.show < 0.4) continue; if (a.mode === 'rest') rested++; const dry = a.mode !== 'rest' && a.pose < 0.2 && J.deep(a.x, a.z) < 0.004; beached.set(a, dry ? (beached.get(a) || 0) + 1 : 0); if (beached.get(a) > 6) shallow++; }   // (one that dashes up a bank takes a tenth of a second to find its feet)
       for (const p of A.spine) { const ground = J.land.at(p.x, p.z); if (p.y + 0.017 > Math.max(ground, J.level(p.x, p.z)) + 0.004) bare++; if (p.w > 0.9) seen++; if (p.w < 0.1) hid++; }
       if (E.look > 0) looked++; else if (looked && E.bored > 0 && far(A.spine[0], G().player.position) > 0.8) left = 1;
     });

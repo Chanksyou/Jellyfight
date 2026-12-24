@@ -148,7 +148,7 @@ void main() {
   // the sour rim: always lit, brightest where the water ends
   float rim = exp(-deep * deep / 1.7e-5), hem = exp(-deep * 85.0);
   c += uSour * uEmit * sour * ((rim * 1.05 + hem * 0.3) * (0.6 + 0.8 * a.g) + fizz.z * 0.75 + moved * 0.25 * (0.3 + marble));
-  c = mix(c, c * vec3(0.5, 0.25, 0.25), w.b) + uCorrupt * uBlight * w.b * w.b * (0.05 + 0.3 * specks);
+  c = mix(c, c * vec3(0.45, 0.4, 0.2), w.b) + uCorrupt * uBlight * w.b * w.b * (0.05 + 0.3 * specks);
   // mist lies on it, thickest far off
   float fog = clamp(mistAt(vW, 0.0, inside > 0.5 ? texture2D(uGlowMap, onMap(p)).a : 0.7), 0.0, 1.0);
   c = mix(c, uMist * 0.8, fog * 0.75);

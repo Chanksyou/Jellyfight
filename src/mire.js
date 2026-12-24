@@ -242,12 +242,13 @@ class Mire {
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
       downstream: () => 0,                 // still water carries nobody (run.js)
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
+      night: 2,                            // act 2's bugs come out here, at this stage's own `toughness` (run.js nightOf)
       openEnd: true, ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
       tick: (run, dt) => this.hazards.tick(run, dt), shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: { name: 'No Boss yet', kind: null, walls: [] },
       vents: [], climbs: [], walls: [], spots, elites: [],
-      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, 'floor shade']; } }),
+      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }
 
