@@ -33,7 +33,7 @@ story('jungle/every-walking-bug-climbs-a-cliff', {
       step(60 * 30, () => {   // (the Stag beetle plods, and stops for each shot)
         bugs.forEach((e, i) => {
           if (!e.under && e.pos.y < enemies.crawl.at(e.pos.x, e.pos.z) - 1e-3) under++;
-          got[i] ||= e.airborne || (Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 0.6 && P.y - e.pos.y < 0.12 && enemies.sees(pc, e));
+          got[i] ||= (e.grounded && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 0.6 && P.y - e.pos.y < 0.12 && enemies.sees(pc, e));
         });
         return got.every(Boolean);
       });
@@ -89,7 +89,7 @@ story('jungle/bugs-lie-flat-on-a-slope', {
 });
 
 story('jungle/a-hard-shove-throws-a-bug-off-a-cliff', {
-  about: 'A small knock slides a bug along the cliff it is climbing and it keeps its hold. A hard shove away from the face throws it off: it falls to the foot, lands on its feet and climbs again.',
+  about: 'A small knock slides a bug along the cliff it is climbing and it keeps its hold. A hard shove away from the face throws it off: it falls to the foot, lands on its feet and climbs again. One thrown up leaves the ground and comes down.',
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
@@ -102,23 +102,30 @@ story('jungle/a-hard-shove-throws-a-bug-off-a-cliff', {
     const hang = e.pos.y - C.at(e.pos.x, e.pos.z), thrown = !e.grounded;
     let lands = 0, top = -9;
     step(60 * 6, (i) => { if (!lands && e.grounded) lands = i / 60; top = Math.max(top, e.pos.y); return lands && e.pos.y > C.at(...f.top) - 0.05; });
-    return ok(small.grounded && small.slid > 0 && small.slid < 0.02 && thrown && hang > 0.05 && lands > 0.1 && top > C.at(...f.top) - 0.06, { small, hang, lands, top, brow: C.at(...f.top) });
+    const { x, z } = G().APT.jungle.start, up = put('roach', x, z);
+    bus.emit('knockback', { targetId: up.id, dir: away.clone(), force: 0, lift: 0.4 });
+    let peak = 0; step(60 * 3, () => { peak = Math.max(peak, up.pos.y - C.at(up.pos.x, up.pos.z)); return peak > 0.03 && up.grounded; });
+    return ok(peak > 0.05 && up.grounded && small.grounded && small.slid > 0 && small.slid < 0.02 && thrown && hang > 0.05 && lands > 0.1 && top > C.at(...f.top) - 0.06, { peak, small, hang, lands, top, brow: C.at(...f.top) });
   },
 });
 
 story('jungle/fliers-clear-the-hills', {
-  about: 'Mosquitoes that meet a cliff on their way to the jelly fly up over it: none is held against the face, and none goes into the ground.',
+  about: 'A Mosquito flying level at a cliff is carried up the face and over the top, never into the ground, and hardly slower than its own speed.',
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
-    const { enemies } = G(), C = enemies.crawl, late = [];
-    let under = 0;
-    for (const f of here().slice(0, 3)) {
-      const P = holdJelly(...f.top), bugs = [-1, 0, 1].map((i) => { const x = f.foot[0] - f.ux * 0.3 - f.uz * i * 0.15, z = f.foot[1] - f.uz * 0.3 + f.ux * i * 0.15; return spawn('mosquito', V(x, C.at(x, z) + 0.08, z), { hp: 1e7 }); }), got = bugs.map(() => false);
-      step(60 * 8, () => { bugs.forEach((e, i) => { got[i] ||= e.pos.distanceTo(P) < 0.3; if (e.pos.y < C.at(e.pos.x, e.pos.z)) under++; }); return got.every(Boolean); });
-      late.push(...got.filter((g) => !g));
-      for (const e of bugs) enemies.kill(e, true);
+    const { enemies } = G(), C = enemies.crawl, speed = 0.4, tried = [];
+    for (const f of here()) {
+      const e = spawn('mosquito', V(f.foot[0], C.at(...f.foot) + 0.08, f.foot[1]), { hp: 1e7 }), far = Math.hypot(f.top[0] - f.foot[0], f.top[1] - f.foot[1]), d = V(0, 0, 0);
+      let n = 0, gone = 0, under = 0;
+      for (; n < 600 && gone < far; n++) {
+        enemies.move(e, d.set(f.ux, 0, f.uz).multiplyScalar(speed / 60));
+        if (e.pos.y < C.at(e.pos.x, e.pos.z) + e.r * 0.9) under++;
+        gone = (e.pos.x - f.foot[0]) * f.ux + (e.pos.z - f.foot[1]) * f.uz;
+      }
+      enemies.kill(e, true);
+      tried.push({ rise: +f.rise.toFixed(2), took: +(n / 60).toFixed(2), most: +((far + f.rise) / speed * 1.15).toFixed(2), under, over: gone >= far - 1e-6 });
     }
-    return ok(!late.length && !under, { late: late.length, under });
+    return ok(tried.length >= 3 && tried.every((t) => t.over && !t.under && t.took < t.most), { tried });
   },
 });

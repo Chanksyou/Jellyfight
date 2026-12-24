@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 const FINE = 0.0125;      // m: the squares the stones' heights are kept in
 const STRIDE = 0.01;      // m: a move is walked in steps this short, so it follows every bump
-const GRIP = 0.03;        // m: a shove longer than this throws a bug off a face; a shorter one slides it along
+const GRIP = 0.031;       // m: a shove longer than this throws a bug off a face; a shorter one slides it along (just over 0.03, a force some Treasures push with)
 const EASE = 14;          // how fast the body turns to a new slope (per second)
 const UP = new THREE.Vector3(0, 1, 0);
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -91,7 +91,7 @@ export class Crawl {
     const p = e.pos, g = this.low(e, p.x, p.z);
     p.y += this.dy;
     if (e.T.fly) { p.y = Math.max(p.y, g); return; }
-    if (held || p.y <= g) { p.y = g; if (!(this.dy > 0)) { e.grounded = !e.airborne; e.vy = 0; } }
+    if (held || p.y <= g) { p.y = g; if (!(this.dy > 0 || e.vy > 0)) { e.grounded = !e.airborne; e.vy = 0; } }
     else if (p.y > g + 0.004) e.grounded = false;
   }
 
@@ -99,6 +99,12 @@ export class Crawl {
   lie(up, yaw) {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     return _e.set(Math.atan2(up.x * s + up.z * c, up.y), yaw, -Math.asin(Math.max(-1, Math.min(1, up.x * c - up.z * s))), 'YXZ');
+  }
+
+  // the turn of something lying flat on the surface at (x, z)
+  flat(x, z, w) {
+    this.slope(x, z, w); _v.set(-this.gx, 1, -this.gz).normalize();
+    return _q.setFromEuler(this.lie(_v, 0));
   }
 
   // Once a frame: the body eases flat to the surface under it (upright in the air). e.up is the way its back points; e.tread is how far

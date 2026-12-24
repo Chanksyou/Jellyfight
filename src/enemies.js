@@ -1308,6 +1308,7 @@ export class Enemies {
   // where its ball sits: between its mandibles, in front of and a little above its head
   muzzle(e, out) {
     const a = e.root.rotation.y, k = e.mesh.scale.x;
+    if (e.up) return out.set(0, BALL_AT.y * k, BALL_AT.z * k).applyQuaternion(e.root.quaternion).add(e.pos);   // (on open hills its body tilts)
     return out.set(e.pos.x + Math.sin(a) * BALL_AT.z * k, e.pos.y + BALL_AT.y * k, e.pos.z + Math.cos(a) * BALL_AT.z * k);
   }
   // the charge: a whine rising for `dur` s with crackles in it (drawSparkBalls draws the ball)
@@ -2021,8 +2022,8 @@ export class Enemies {
         if (b.dead || b.proxy || b.under) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
         const min = (a.r + b.r) * 1.05;
-        const d2 = dx * dx + dz * dz;
-        if (d2 >= min * min || d2 < 1e-10 || Math.abs(a.pos.y - b.pos.y) > min) continue;
+        const dy = a.pos.y - b.pos.y, d2 = dx * dx + dz * dz + (this.crawl ? dy * dy : 0);   // (on open hills one above the other on a cliff isn't touching)
+        if (d2 >= min * min || d2 < 1e-10 || Math.abs(dy) > min) continue;
         const d = Math.sqrt(d2), push = (min - d) * 0.5 / d;
         a._sepX = (a._sepX || 0) - dx * push; a._sepZ = (a._sepZ || 0) - dz * push;
         b._sepX = (b._sepX || 0) + dx * push; b._sepZ = (b._sepZ || 0) + dz * push;

@@ -419,7 +419,10 @@ export class ShadowSystem {
       if (e.shadowLinks) {   // a body that bends (a millipede): a soft spot under every few links, as the chain lies now
         const L = e.shadowLinks, spot = e.r * this.linkSize * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)), d = Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)) * this.linkDark;
         const k0 = e.mesh.scale.x, c = Math.cos(yaw), sn = Math.sin(yaw);   // (from the links' own places this frame, not last frame's matrices)
-        for (let k = 0; k < L.length && n < max; k += this.linkStep) { const l = L[k].position, lx = l.x * k0, lz = l.z * k0; n = this.place(n, S.cell('disc'), x + lx * c + lz * sn, floor + 0.0015, z - lx * sn + lz * c, 0, spot, d, h); }
+        for (let k = 0; k < L.length && n < max; k += this.linkStep) {
+          const l = L[k].position, lx = l.x * k0, lz = l.z * k0, X = x + lx * c + lz * sn, Z = z - lx * sn + lz * c, hill = e.crawl;   // (hill: each on the slope under it)
+          n = this.place(n, S.cell('disc'), X, (hill ? hill.at(X, Z) : floor) + 0.0015, Z, 0, spot, d, h, 0, Infinity, hill ? hill.flat(X, Z, spot) : null);
+        }
         continue;
       }
       n = this.place(n, cell, x, floor + 0.0015, z, yaw, half * (1 + h * this.airWiden), Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)), h, 0, o ? e.r * this.eliteReach * (1 + h * this.airWiden) : Infinity, e.up && !h ? e.root.quaternion : null);
