@@ -338,12 +338,12 @@ story('jungle/bugs-carry-the-corruption', {
   play() {
     const J = jungle(), { enemies } = G(), W = J.weave, e = enemies.spawn('roach', V(0.9, J.land.at(0.9, 0.3) + 0.01, 0.3), 1000), keys = new Set();
     e.mesh.traverse((o) => { if (o.isMesh && o.material.userData.standOut) keys.add(o.material.customProgramCacheKey()); });
-    step(20); const from = [e.pos.x, e.pos.z], path = []; for (let k = 0; k < 10; k++) { step(5); path.push([e.pos.x, e.pos.z]); }
-    // (how sick its path is now at its worst: a bug that runs is ahead of its own trail, one that stops sickens where it stands)
-    const gone = Math.hypot(e.pos.x - from[0], e.pos.z - from[1]), at = [e.pos.x, e.pos.z], here = Math.max(...path.map((p) => W.read(W.fear, ...p))), behind = W.read(W.fear, ...from);
+    step(20); const from = [e.pos.x, e.pos.z]; step(40);
+    let here = 0; for (let k = 0; k < 10; k++) { step(1); here = Math.max(here, W.read(W.fear, e.pos.x, e.pos.z)); }   // (its strongest over a few frames: the ground is marked ten times a second)
+    const gone = Math.hypot(e.pos.x - from[0], e.pos.z - from[1]), at = [e.pos.x, e.pos.z], behind = W.read(W.fear, ...from);
     enemies.kill(e); step(60 * 5);
     const after = W.read(W.fear, ...at);
-    return ok(keys.size && [...keys].every((k) => k.includes('corrupt')) && here > 0.3 && gone > 0.08 && behind > 0.15 && after < 0.05, { keys: [...keys], here, gone, behind, after });
+    return ok(keys.size && [...keys].every((k) => k.includes('corrupt')) && here > 0.4 && gone > 0.08 && behind > 0.15 && after < 0.05, { keys: [...keys], here, gone, behind, after });
   },
 });
 
