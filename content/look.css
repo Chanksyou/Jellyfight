@@ -1275,8 +1275,9 @@
   --hostile-controller: #ff3ad0; /* the Controller's button barrage and rumble */
   --hostile-mug: #ff8a1a;        /* the Mug's coffee lobs, spill and scalding puddles */
   --hostile-kettle: #ffd23a;     /* the Kettle's steam ball and boiling drops */
-  --leap-warning-opacity: 0.24; /* restrained lanternfly landing circle */
-  --leap-warning-pulse: 0.04;   /* small pulse above its base opacity */
+  --leap-warning-opacity: 0.8;  /* the lanternfly's landing circle: how strong its outline is */
+  --leap-warning-fill: 0.14;    /* the flat red inside it, as a share of the outline (0: the usual striped fill) */
+  --leap-warning-pulse: 0.06;   /* small pulse above its base opacity */
   --hostile-leap: #ff3a2a;       /* the lanternfly's landing */
   --hostile-web: #ff5ad8;        /* the house spider's web balls: white silk in a hot pink glow */
   --hostile-clog: #d8ff3a;       /* the Clog's lashes, snares, roll lane, drain swirl and gunk: sickly yellow-green */

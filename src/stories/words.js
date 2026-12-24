@@ -1383,7 +1383,7 @@ story('look/tokens-reach-the-game', {
 });
 
 story('words/leap-subtle-warning', {
-  about: 'The lanternfly landing circle stays subtle through crouch and flight, while keeping the damage radius and countdown fill.',
+  about: 'The lanternfly landing circle is mostly outline through crouch and flight, the red inside it one flat light wash, while keeping the damage radius and the countdown line.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('lanternfly', near(0, -.45)); e.leapCd = 0; },
   play() {
     const { enemies } = G(), e = enemies.list[0], samples = [];
@@ -1392,10 +1392,10 @@ story('words/leap-subtle-warning', {
       e.state = state; e.leapK = k;
       enemies.drawLeaps(k);
       const m = enemies.leapMarks[0];
-      samples.push({ opacity: m.material.opacity, radius: m.scale.x, progress: m.material.progress, visible: m.visible });
+      samples.push({ opacity: m.material.opacity, inside: m.material.opacity * m.material.uniforms.uWash.value, radius: m.scale.x, progress: m.material.progress, visible: m.visible });
     }
     e.state = 'rest'; enemies.drawLeaps(0);
-    return ok(samples.every(s => s.visible && s.opacity >= .24 && s.opacity <= .28 + 1e-9 && s.radius === .2)
+    return ok(samples.every(s => s.visible && s.opacity >= .8 && s.opacity <= .86 + 1e-9 && s.inside > .05 && s.inside < .13 && s.radius === .2)
       && samples.map(s => s.progress).join() === '0,0.25,0.5,0.5,0.75,1' && !enemies.leapMarks[0].visible, { samples, hiddenAfter: !enemies.leapMarks[0].visible });
   },
 });

@@ -1685,6 +1685,7 @@ export class Enemies {
       let M = this.leapMarks[n];
       if (!M) {
         M = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new TeleMaterial(hostile('leap'), 'circle'));
+        M.material.uniforms.uWash.value = LOOK.num('leap-warning-fill', 0.14);
         M.renderOrder = 3;
         this.scene.add(M);
         this.leapMarks.push(M);
@@ -1694,7 +1695,7 @@ export class Enemies {
       M.position.copy(e.leapAt).setY(e.leapAt.y + 0.003);
       M.scale.setScalar(r);
       M.material.progress = k;
-      M.material.opacity = LOOK.num('leap-warning-opacity', 0.24) + LOOK.num('leap-warning-pulse', 0.04) * Math.abs(Math.sin(t * (e.state === 'leap' ? 24 : 12)));
+      M.material.opacity = LOOK.num('leap-warning-opacity', 0.8) + LOOK.num('leap-warning-pulse', 0.06) * Math.abs(Math.sin(t * (e.state === 'leap' ? 24 : 12)));
       M.visible = true;
       n++;
     }

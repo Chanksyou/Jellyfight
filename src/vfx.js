@@ -62,6 +62,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uShape: { value: SHAPE[shape] ?? 0 },
         uHalf: { value: half },
         uOpacity: { value: 1 },
+        uWash: { value: 0 },   // over 0: mostly outline, the inside one flat wash this strong, with a thin line running out to the rim as the hit nears
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
         ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
@@ -87,7 +88,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         }`,
       fragmentShader: /* glsl */`
         ${LOGF_PARS}
-        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow;
+        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash;
         varying vec2 vUv;
         void main() {
           #include <logdepthbuf_fragment>
@@ -120,6 +121,11 @@ export class TeleMaterial extends THREE.ShaderMaterial {
           float stripes = smoothstep(0.55, 1.0, sin((r * 14.0 + uFlow * uTime * 5.0) * 3.14159)) * (1.0 - filled);
           float a = edge * 0.95 + filled * 0.5 + front * 0.9 + stripes * 0.4 + 0.14;
           vec3 col = uColor * (1.0 + edge * 0.6 + front * 0.6) + vec3(front * 0.25);   // over-bright edges bloom on desktop
+          if (uWash > 0.0) {
+            float line = smoothstep(0.03, 0.0, abs(r - uProgress)) * step(0.01, uProgress);
+            a = uWash + max(edge * smoothstep(0.88, 0.93, r), line * 0.35);
+            col = uColor;
+          }
           float al = clamp(a, 0.0, 1.0) * uOpacity;
           gl_FragColor = vec4(col * al * uGlow, al);   // premultiplied and boosted: lights up a dark stove, still covers a pale floor
         }`,
