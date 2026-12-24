@@ -106,7 +106,7 @@ export function buildFalls(root, uniforms, land, random) {
         float part = vKind.x, t = vFlow.z, side = abs(vFlow.w), near = distance(vW, uJ), cover;
         vec3 v = normalize(cameraPosition - vW), n = normalize(vN), c;
         if (dot(n, v) < 0.0) n = -n;
-        vec3 light = uSky * 0.55 + uMoon * canopy(vW.xz) * 0.5 + uJellyColor * uJellyLight / (near * near + 0.006);
+        vec3 light = uSky * mix(uNight, 1.0, 0.3) * 0.55 + uMoon * canopy(vW.xz) * 0.5 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002);
         vec4 w = texture2D(uWeave, onMap(vW.xz));
         if (part < 2.5) {
           vec2 p = vec2(vFlow.x + part * 0.37, vFlow.y - uT * (0.86 + 0.13 * part));
@@ -117,11 +117,11 @@ export function buildFalls(root, uniforms, land, random) {
           n = normalize(n - (across * hx * 16.0 - vec3(0.0, hy * 7.0, 0.0)) * (0.25 + 0.75 * rough));
           float lift = smoothstep(0.32, 0.68, h), air = rough * smoothstep(0.46 - 0.2 * t, 0.72 - 0.2 * t, h), glance = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
           vec3 lamp = uJ + vec3(0.0, 0.07, 0.0) - vW;
-          vec3 lit = uSky * (0.3 + 0.45 * max(0.0, n.y + 0.4)) + uMoon * canopy(vW.xz) * max(0.0, dot(n, uMoonDir) * 0.8 + 0.2) * 1.1 + uJellyColor * uJellyLight / (near * near + 0.006) * (0.25 + 0.75 * max(0.0, dot(n, normalize(lamp))));
+          vec3 lit = uSky * mix(uNight, 1.0, 0.3) * (0.3 + 0.45 * max(0.0, n.y + 0.4)) + uMoon * canopy(vW.xz) * max(0.0, dot(n, uMoonDir) * 0.8 + 0.2) * 1.1 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002) * (0.25 + 0.75 * max(0.0, dot(n, normalize(lamp))));
           // a glassy tongue at the lip, that whitens as it takes in air
           c = mix(mix(uDeep, uShoal, 0.35 + 0.65 * lift) * light, uFoam * lit * 1.15, air);
           c *= mix(0.22, 1.12, lift) * (part < 0.5 ? 0.38 : 1.0);
-          c += uSky * glance * 0.7 + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * (0.35 + canopy(vW.xz)) * 0.9;
+          c += uSky * mix(uNight, 1.0, 0.3) * glance * 0.7 + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * (0.35 + canopy(vW.xz)) * 0.9;
           float ragged = side + 0.5 * (h - 0.5);
           cover = part < 0.5 ? 0.92 : part < 1.5 ? mix(0.75, smoothstep(0.36, 0.52, h), rough) : smoothstep(0.52 + 0.06 * t, 0.62 + 0.06 * t, h) * rough;
           cover *= smoothstep(1.0, 0.86, ragged) * (vFlow.y < 0.0 ? smoothstep(-0.1, -0.02, vFlow.y) : 1.0);

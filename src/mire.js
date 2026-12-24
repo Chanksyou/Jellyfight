@@ -18,7 +18,7 @@ import { STAGE1 } from './stage1.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
+import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
 import { litter, tread } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
@@ -284,7 +284,7 @@ class Mire {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt; this.since += dt;
     if (this.since > EVERY) { this.since = 0; this.breaths++; }
-    U.uT.value = this.t; this.wind.set(this.t); U.uSince.value = this.since; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
+    U.uT.value = this.t; this.wind.set(this.t); U.uSince.value = this.since; U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;

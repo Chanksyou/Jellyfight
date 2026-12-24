@@ -18,7 +18,7 @@ import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
 import { CELL, FOOTING, HALF, N, PLAY, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
-import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
+import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
 import { WIND, Wind } from './jungle-wind.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
 import { River } from './jungle-river.js';
@@ -437,7 +437,7 @@ class Jungle {
   update(dt, { player, bugs, elites, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
-    U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
+    U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse

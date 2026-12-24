@@ -1064,7 +1064,7 @@
   --jungle-under-light: #36383d; /* and what comes back up from the ground */
   --jungle-moon: #95a1aa;        /* the patches of moonlight that drift with the wind */
   --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
-  --jungle-jelly-light: 0.06;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
+  --jungle-jelly-light: 0.05;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
   --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
   --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */

@@ -105,7 +105,7 @@ function skinPicture() {
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
-    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.06), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.004, 0])) },
+    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.06), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.004, 0])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
@@ -115,19 +115,35 @@ export function jungleUniforms(weave) {
   };
 }
 
+// the mist closes slowly behind the jelly (P): the end of its opening trails after it, never far (each frame)
+export function wake(U, P, dt) {
+  const W = U.uWake.value, k = Math.exp(-dt / 0.9);
+  W.set(P.x + (W.x - P.x) * k, P.z + (W.y - P.z) * k);
+  const d = Math.hypot(W.x - P.x, W.y - P.z);
+  if (d > 0.45) { const far = d > 2 ? 0 : 0.45 / d; W.set(P.x + (W.x - P.x) * far, P.z + (W.y - P.z) * far); }   // (beyond 2 m it was put there, not swum)
+}
 export const SHARED = /* glsl */`
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNight: how much of the sky's light reaches the floor
 uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
+uniform vec2 uWake;      // where the jelly was a moment ago: it draws an opening through the mist behind it (wake)
 uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
 ${WIND}vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
 float canopy(vec2 p) { return 0.12 + 1.5 * smoothstep(0.36, 0.72, texture2D(uNoise, p * 0.13 + vec2(sin(uT * 0.21), cos(uT * 0.17)) * 0.012).r); }
-// mist lies in the hollows (the glow map's alpha) and parts round the jelly
+// mist lies in the hollows (the glow map's alpha). The jelly wades an opening in it with no outline of its own: longer behind it than
+// ahead, thick wisps leaning in and thin air giving way far out, tattered by finer curls that keep moving
 float mistAt(vec3 p, float above, float hollow) {
   float drift = texture2D(uNoise, (p.xz - uWindAt * 0.08) * 0.21).r * 0.6 + texture2D(uNoise, (p.xz - uWindAt * 0.05) * 0.6).a * 0.4;   // (it goes with the wind, the upper layer faster)
-  return uMistK * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0) * smoothstep(0.05, 0.34, distance(p.xz, uJ.xz));
+  vec2 q = p.xz - uJ.xz, tail = uWake - uJ.xz;
+  float along = clamp(dot(q, tail) / (dot(tail, tail) + 1e-5), 0.0, 1.0), off = length(q - tail * along);
+  if (off < 0.8) {
+    vec2 curl = texture2D(uNoise, p.xz * 1.1 + uT * vec2(0.013, -0.009)).ra - 0.5;
+    off += 0.16 * along + 0.9 * (drift - 0.5) + 0.35 * curl.x + 0.25 * curl.y * (1.0 - along * 0.5);
+    drift *= smoothstep(-0.05, 0.5, off) * smoothstep(0.02, 0.16, length(q)) * 0.62 + 0.38;   // (it thins the wisps rather than wiping them out, so what is left keeps their shapes)
+  }
+  return uMistK * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0);
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k); }
@@ -268,6 +284,7 @@ uniform sampler2DArray uSkins;
 uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon, uSky, uUnder, uJellyColor;
 uniform vec2 uVeins, uMistLit;      // how strong its veins are, and its lit edge; the mist (SHARED)
 uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax, uNight;
+uniform vec2 uJellySoft;
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
 centroid varying vec3 vSkin;

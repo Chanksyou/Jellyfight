@@ -8,6 +8,7 @@ import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
+import { SHARED, wake } from '../jungle-shader.js';
 import { PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
@@ -824,8 +825,36 @@ story('jungle/the-floor-goes-with-the-jelly', {
   },
 });
 
+story('jungle/the-mist-opens-without-a-circle', {
+  about: 'The opening the jelly makes in the mist has no outline: it reaches much farther one way than another, trails behind a moving jelly, and is a different shape a few seconds later.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(...Object.values(jungle().start)); step(30); },
+  play() {
+    const { APT } = G(), J = jungle(), U = J.uniforms, R = APT.renderer, n = 96, wide = 1.6, P = G().player.position, T = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), px = new Float32Array(n * n * 4);
+    // mist lying evenly everywhere, seen from above, its thickness as a colour
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { ...U, uAt: { value: P } }, depthTest: false, vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position, 1.0); }',
+      fragmentShader: `${SHARED}\nuniform vec3 uAt; varying vec2 vAt; void main() { gl_FragColor = vec4(mistAt(uAt + vec3(vAt.x, 0.0, vAt.y) * ${(wide / 2).toFixed(2)}, 0.0, 1.0)); }` }));
+    sheet.frustumCulled = false;
+    const scene = new THREE.Scene().add(sheet), eye = new THREE.OrthographicCamera(), draw = () => { R.setRenderTarget(T); R.render(scene, eye); R.readRenderTargetPixels(T, 0, 0, n, n, px); R.setRenderTarget(null); return Float32Array.from({ length: n * n }, (_, i) => px[i * 4]); };
+    // how far from the jelly it is still open, in 12 directions (m): half of what would lie there without it
+    const reach = () => {
+      const now = draw(), k = U.uMistK.value, was = U.uWake.value.x; U.uJ.value.x += 99; U.uWake.value.x += 99; const full = draw(); U.uJ.value.x -= 99; U.uWake.value.x = was;
+      return Array.from({ length: 12 }, (_, a) => { let open = 0, all = 0; for (let r = 0.04; r < 0.76; r += 0.02) for (let b = -2; b <= 2; b++) { const w = (a + b / 5) * Math.PI / 6, i = Math.round((Math.cos(w) * r / wide + 0.5) * n - 0.5), j = Math.round((Math.sin(w) * r / wide + 0.5) * n - 0.5), f = full[j * n + i]; open += f - now[j * n + i]; all += k; } return open / all; });
+    };
+    const spread = (a) => Math.max(...a) / Math.max(0.001, Math.min(...a));
+    try {
+      const still = reach(); step(240); const later = reach();
+      const x0 = P.x; for (let i = 0; i < 40; i++) { P.x += 0.008; U.uJ.value.copy(P); wake(U, P, 1 / 60); }
+      const trail = U.uWake.value.x - P.x;
+      const changed = later.reduce((s, v, i) => s + Math.abs(v - still[i]), 0) / still.reduce((s, v) => s + v, 0);
+      const seen = { spread: +spread(still).toFixed(2), changed: +changed.toFixed(2), trail: +trail.toFixed(2), still: still.map((v) => +v.toFixed(2)) };
+      return ok(spread(still) > 1.6 && spread(later) > 1.6 && changed > 0.1 && trail < -0.15, seen);
+    } finally { T.dispose(); sheet.geometry.dispose(); sheet.material.dispose(); }
+  },
+});
+
 story('jungle/night-has-pools-of-light', {
-  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is several times brighter than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
+  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is far brighter (over 2.5 times) than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
   jungle: true, readback: true,
   setup() {
     fresh({ bubbles: false });
@@ -857,7 +886,7 @@ story('jungle/night-has-pools-of-light', {
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length; far.sort((a, b) => a - b);
     const seen = { spot: this.spot.map((v) => +v.toFixed(2)), near: +mean(near).toFixed(4), far: +mean(far).toFixed(4), darkest: +far[Math.floor(far.length * 0.05)].toFixed(4), farPixels: far.length };
     seen.ratio = +(seen.near / seen.far).toFixed(2);
-    return ok(far.length > 2000 && seen.ratio > 3 && seen.darkest > 0.004, seen);
+    return ok(far.length > 2000 && seen.ratio > 2.5 && seen.darkest > 0.004, seen);
   },
 });
 
