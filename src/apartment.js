@@ -162,6 +162,7 @@ function prepareMeshes(root, meta, renderer) {
     if (STAY_SOLID.has(o.name) || o.parent?.userData.staySolid) o.userData.staySolid = true;
     if (SOLID_OUTSIDE.has(o.name) || o.parent?.userData.solidOutside) o.userData.solidOutside = true;
     if (!o.isMesh) return;
+    if (/^Water_filter_pitcher_[345]$/.test(o.name)) o.userData.noCollide = true;   // its spout hangs over the kitchen sink's corner: nothing to bump your head on
     // The soft-shadow cards under furniture (flat see-through pictures) are left out: the baked AO already darkens
     // the floor there, and they were the room's biggest see-through cost on a phone.
     if ([].concat(o.material).every((m) => m.isMeshBasicMaterial && m.transparent && m.map)) {

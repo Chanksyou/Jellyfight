@@ -376,7 +376,7 @@ export class Gadgets {
     if (this.lamps.length >= Math.min(N.most, this.lampPool.length)) this.lamps.shift().g.visible = false;
     const g = this.lampPool.find((x) => !x.visible);
     g.position.set(at.x, this.enemies.floorBelow(at, at.y, 3, 0.01), at.z);   // plugged in on whatever is below, even from a jump
-    g.userData.pool.scale.setScalar(N.radius);
+    g.userData.pool.scale.setScalar(0.001);   // it opens to N.radius (tickLights)
     g.visible = true;
     this.lamps.push({ g, r: N.radius, age: 0, mote: 0 });
     sfx.gadgetLamp();
@@ -419,6 +419,8 @@ export class Gadgets {
       L.age += dt;
       const p = L.g.position, u = Math.min(1, L.age / 0.4);   // it fades up as it's plugged in, then breathes
       L.breathe = (0.06 + 0.015 * (quiet ? 1 : 1 + Math.sin(L.age * 2))) * u;
+      L.reach = L.r * u;   // it opens from the lamp outward, pushing the bugs inside to its edge (at full size at once they'd jump there)
+      L.g.userData.pool.scale.setScalar(quiet ? L.r : Math.max(0.001, L.reach));
       if (Math.hypot(feet.x - p.x, feet.z - p.z) <= L.r && Math.abs(feet.y - p.y) < 0.15) this.lit = true;
       // the dome flickers on as it's plugged in (steady when quiet)
       const flick = quiet || L.age > 0.35 || (L.age * 20 | 0) % 3 !== 1;
@@ -434,7 +436,7 @@ export class Gadgets {
     for (const L of this.lamps) L.g.userData.pool.material.uniforms.uOpacity.value = L.breathe * (this.lit ? 1.8 : 1) * LOOK.num('treasure-lamp-glow', 2);   // the pool brightens while you're inside
     // safe=#true: ordinary bugs stop at the glow's edge (enemies.js keepOut)
     const K = this.enemies.keepOut; K.length = 0;
-    if (M.nightLight?.safe) for (const L of this.lamps) K.push({ x: L.g.position.x, y: L.g.position.y, z: L.g.position.z, r: L.r });
+    if (M.nightLight?.safe) for (const L of this.lamps) K.push({ x: L.g.position.x, y: L.g.position.y, z: L.g.position.z, r: L.reach });
   }
 
   // bounty: now and then an ordinary bug far from you gets a gold target (run.js onKill pays it out)
