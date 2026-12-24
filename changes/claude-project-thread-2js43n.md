@@ -1,0 +1,3 @@
+Short: The test jungle is a darker night, lit in pools by what glows.
+
+gives the test jungle (`?jungle=1`) its last step of light and air. The night is darker, so the jelly and the glowing plants light pools round themselves, and mist takes the colour of what glows beneath it. The mist parts round the jelly in ragged, changing wisps that trail behind it, with no round edge. One wind rolls gusts over plants, spores, Glimmers, Skeins and mist, and rustles the canopy. On Medium and High, faint moonbeams fall through the canopy, the darks lean cool and the glows warm, and a fine grain hides banding; on a desktop's High only what lies well past the jelly softens. The Sourmere keeps its own light, and shares the wind and the mist's new opening. Acts 1 to 4 look as before.

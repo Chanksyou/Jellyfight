@@ -78,7 +78,7 @@ const TRAFFIC = windows(air('bandpass', 1500, 0.5, 0.012, 0.043, 0.5));
 const LIVING_ROOM = [FRIDGE, CITY, TRAFFIC];
 const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpass', 900, 0.5, 0.035, 0.03, 0.25)];
 // The test jungle (jungle.js) is no room: its sounds follow what lives there. `hears` is what the stage says reaches the jelly:
-// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by) }; the bog's (mire.js) says more.
+// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by), gust 0..1 (the wind there: jungle-wind.js), rain 0..1 (a shower: jungle-rain.js) }; the bog's (mire.js) says more.
 // how loud, from what it hears and the audio clock; side: where from, -1..1 (its second argument is the listener, whose rx, rz point to the right)
 const heard = (make, how, side = (h) => h.side) => (c, out, n) => {
   const gain = c.createGain(), pan = c.createStereoPanner?.();
@@ -98,8 +98,9 @@ const crickets = (pitch, shake, swell, level) => (c, out) => {
 };
 const RIVER = [heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
 const JUNGLE = [
-  air('lowpass', 520, 0.4, 0.06, 0.09, 0.5),                                                                  // wind in the canopy
+  heard(air('lowpass', 520, 0.4, 0.06, 0.09, 0.5), (h) => 0.82 + 0.9 * h.gust, () => 0),   // wind in the canopy, swelling as a gust goes by (1 at its usual 0.2)
   ...RIVER,
+  heard(air('bandpass', 2600, 0.35, 0.05, 0.23, 0.2), (h) => h.rain, () => 0), heard(air('lowpass', 900, 0.5, 0.05, 0.11, 0.2), (h) => h.rain, () => 0),   // a shower: its patter on the leaves, and its body
   heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
 // The bog the jungle's river runs down into (mire.js): wide, still, wet and nearly empty, with something huge asleep in the middle of it.
