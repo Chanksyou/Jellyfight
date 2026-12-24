@@ -1065,6 +1065,7 @@
   --jungle-jelly-light: 0.06;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
   --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
+  --jungle-beams: 5;  --jungle-beam-light: 0.6;  --jungle-beam-width: 0.04;   /* faint beams of moonlight down to the brightest patches near the jelly, with dust in them: how many (0 none; Medium and High only), how bright, how wide (m) */
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
   --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */

@@ -30,6 +30,7 @@ import { buildGrove } from './jungle-grove.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
+import { Beams } from './jungle-beams.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
@@ -333,6 +334,7 @@ class Jungle {
 
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
+    this.beams = new Beams(root, uniforms, land);   // moonlight through the canopy's gaps
     this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, water: this.water, wind: this.wind, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
     this.bloom = livingMesh(AFTERBLOOM, uniforms, BLOOMS, random);
@@ -474,6 +476,7 @@ class Jungle {
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, ROOM - this.meadow.triangles);
+    this.beams.update(dt, P, camera, bugs, low);
   }
 
   // whatever moves in the water near the jelly pushes it about

@@ -825,3 +825,23 @@ story('jungle/night-has-pools-of-light', {
     return ok(far.length > 2000 && seen.ratio > 3 && seen.darkest > 0.004, seen);
   },
 });
+
+story('jungle/moon-beams-fall-on-moonlit-ground', {
+  about: 'A few faint beams of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, and fade where one would lie over the jelly. Low has none, and all of them, dust and all, cost one draw.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(0.6, 0.9); },
+  play() {
+    const { gfx, player } = G(), J = jungle(), B = J.beams, P = player.position;
+    step(420);
+    const on = B.slots.filter((s) => s.want && s.k > 0.5), lit = on.map((s) => +B.canopy(s.x, s.z).toFixed(2));
+    let all = 0, n = 0; for (let x = -1; x <= 1; x += 0.1) for (let z = -1; z <= 1; z += 0.1) { all += B.canopy(P.x + x, P.z + z); n++; }
+    const near = on.every((s) => Math.hypot(s.x - P.x, s.z - P.z) < 1.4 && s.y > J.land.at(s.x, s.z) + 0.05);
+    gfx.render(); const drawn = gfx.frameInfo.calls; B.mesh.visible = false; gfx.render(); const more = drawn - gfx.frameInfo.calls;
+    const was = gfx.quality; let low;
+    try { gfx.quality = 'low'; step(1); low = B.mesh.visible; } finally { gfx.quality = was; }
+    step(1);
+    const i = B.slots.indexOf(on[0]), s = on[0]; tp(s.x, J.land.at(s.x, s.z) + 0.01, s.z, 0); step(60);   // the jelly swims under a beam
+    const over = s.want ? +B.beams.value[i].w.toFixed(2) : -1;
+    return ok(on.length >= 2 && lit.every((c) => c > 0.65 && c > all / n + 0.2) && near && more === 1 && B.mesh.visible && !low && over >= 0 && over < 0.1, { beams: on.length, lit, ground: +(all / n).toFixed(2), near, more, low, over });
+  },
+});
