@@ -126,6 +126,8 @@ export class ThirdPersonCamera {
     this._hold = 0;            // s left before the camera starts easing back out
     this.fixtureHit = false;   // the last clearTo stopped at a fixture that never fades (the kitchen) or a door leaf, not a wall
     this.lift = 0;             // 0..1: how far the view has tilted steeper to look over such a fixture
+    this.hills = null;         // on open land (the Sourmere): how high the ground is at (x, z). What rises behind the jelly is looked over, not backed into
+    this.steep = 0;            // rad steeper it looks for that
     this._rayEnd = new THREE.Vector3();
     this._hit = hitSpot();
     this.wallNeed = 0;         // the least pull that keeps the lens in front of the walls (the last clearTo): never eased
@@ -354,6 +356,17 @@ export class ThirdPersonCamera {
     return out.set(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp);
   }
 
+  // the least tilt, from `pitch` up, at which nothing of the land stands between the jelly and the lens
+  overHills(pitch) {
+    const c = this.cfg, far = this.currentDistance + c.clearMargin, d = this._ray;
+    for (;; pitch += 0.05) {
+      if (pitch >= c.maxPitch) return c.maxPitch;
+      this.dirAt(pitch, d);
+      let k = 0.2; while (k <= 1 && this.focus.y + d.y * far * k > this.hills(this.focus.x + d.x * far * k, this.focus.z + d.z * far * k) + c.clearMargin) k += 0.1;
+      if (k > 1) return pitch;
+    }
+  }
+
   update(dt, mouse, target) {
     const c = this.cfg;
     const turn = c.sensitivity * view.speed;
@@ -390,6 +403,11 @@ export class ThirdPersonCamera {
     }
     this.cut = false; this._yaw = this.yaw; this._was.copy(this.focus);
 
+    if (this.hills) {
+      const want = k ? 0 : Math.max(0, this.overHills(this.viewPitch) - this.viewPitch);
+      this.steep = cut ? want : this.steep + (want - this.steep) * (1 - Math.exp(-c.fixtureRate * dt));
+      this.viewPitch += this.steep;
+    }
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
     // yaw and tilt are never touched: only how far along them the camera sits)

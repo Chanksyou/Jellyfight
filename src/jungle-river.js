@@ -16,7 +16,7 @@ const ACROSS = 14, OUT = 0.05;                 // squares across, and how far it
 const DRIFT = 0.2, RUN = 1.3;                  // m/s where it lies level, and in a fall
 
 export class River {
-  // water: jungle-water.js waterUniforms
+  // water: jungle-water.js waterUniforms · land.still: the step of the river from which other water takes over from it, if any
   constructor(root, water, land, random, banks) {
     const line = land.river;
     const churn = line.map((p) => line.reduce((m, q) => { const d = p.s - q.s; return q.fall > 1 && d > -0.03 && d < 0.5 ? Math.max(m, smooth(0.5, 0.05, d)) : m; }, 0));   // how much a fall above still stirs it
@@ -31,7 +31,7 @@ export class River {
         const t = j / ACROSS * 2 - 1, v = Math.sign(t) * (1 - (1 - Math.abs(t)) ** 1.5), off = v * (p.half + OUT) * drawn[i], x = p.x - dz / far * off, z = p.z + dx / far * off;
         at.push(x, p.y, z); flow.push(off, time, steep, churn[i]);
         depth.push((p.run ? banks.depth(p, Math.abs(off) - p.half, off > 0 ? 1 : 0) : p.y - land.at(x, z)) * (drawn[i] < 0.99 ? 1 - v ** 6 : 1));
-        if (i && j) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
+        if (i && j && !(i > land.still)) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
       }
     });
     // (its edge, evened out along the bank: the ground's squares would show as teeth)

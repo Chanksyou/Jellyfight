@@ -1070,6 +1070,8 @@
   --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
+  --jungle-corrupt-edge: #ff1a0c; /* and where it burns out: the rim of a bug, the fringe of each crack */
+  --jungle-corrupt-stain: #000000;   /* what its own colours sicken toward (black: they stay as they are) */
   --jungle-corrupt-cracks: 1;  --jungle-corrupt-rim: 1.2;      /* how bright a bug's body burns (six patterns: CORRUPT_LOOK in src/enemies.js), and its edge */
   --jungle-corrupt-body: 0.5;    /* how dark the rest of it is charred (1 = its own colours) */
   --jungle-corrupt-halo: 0.1;    /* the haze of light round each bug */
@@ -1122,7 +1124,8 @@
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
   --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
-  --mire-honey: #ffae3d; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a; --mire-shore: #5fe8cf; --mire-swell-scraps: #a39a5c #6f6a3c #d6e07a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js), the sparks along the shore before high water, the scraps of a burst Swell (mire-hazards.js). None is red */
+  --mire-corrupt: #5cc400;       --mire-corrupt-edge: #ff4e0a;  --mire-corrupt-stain: #6c7c14; --mire-corrupt-rim: 1.6;   /* the corruption here: a sour poison green that burns out orange. Greener than sour water, redder than honey */
+  --mire-honey: #ffae3d; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a; --mire-swell-scraps: #a39a5c #6f6a3c #d6e07a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js), the scraps of a burst Swell (mire-hazards.js). None is red */
   --mire-fluff: #d8dccb;         /* cotton and ash, drifting */
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
