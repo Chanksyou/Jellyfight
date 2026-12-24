@@ -1021,6 +1021,8 @@
   --grade-gain: #fffaf5;       /* the act's picture multiplied by this, after tone mapping */
   --grade-lift: #000000;       /* its darks lifted toward this */
   --grade-sat: 1.04;           /* colour saturation (1 = as it is) */
+  --grade-split: 0;            /* a split tone toward --grade-shadow / --grade-highlight (white: none), and --grade-grain film grain: 0 = none (the jungle has both) */
+  --grade-grain: 0;
   /* --- the ground mist (mist.js): a low uneven fog on the floors of acts 1 to 4, coloured by the baked light where it lies.
      Each --mist-* has an -act<n> mood like the haze; act 4's thickness and colour follow its dawn (--dawn-mist*). The Encore's arena has none. */
   --mist: 3.2;                 /* how thick it lies on the floor (0 = none); with a lower --mist-height it needs more to read the same from the play camera */
@@ -1060,14 +1062,23 @@
   /* --- the test jungle (?jungle=1, src/jungle.js): it has no lamps, so the sky, the moon, the jelly and the Weave light it --- */
   --jungle-sky-light: #7c99a3;   /* what falls from the canopy's gaps, on everything facing up */
   --jungle-under-light: #36383d; /* and what comes back up from the ground */
-  --jungle-moon: #c3d3df;        /* the patches of moonlight that drift with the wind */
+  --jungle-moon: #95a1aa;        /* the patches of moonlight that drift with the wind */
   --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
-  --jungle-jelly-light: 0.011;           /* how far the jelly lights the leaves and moss round it */
+  --jungle-jelly-light: 0.05;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
+  --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
+  --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
+  --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
+  --jungle-beams: 5;  --jungle-beam-light: 0.6;  --jungle-beam-width: 0.04;   /* faint beams of moonlight down to the brightest patches near the jelly, with dust in them: how many (0 none; Medium and High only), how bright, how wide (m) */
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
-  --jungle-leaf-through: 1;              /* how much light comes through a leaf lit from behind */
+  --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
-  --jungle-leaf-wax: 1;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
-  --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
+  --jungle-leaf-wax: 2;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
+  --jungle-glow: 1.5;                      /* everything the jungle lights itself with (0 = a dark jungle) */
+  --jungle-wind: 1;                      /* how hard the one wind blows on plants, spores, Glimmers, Skeins and mist (0 = still air) */
+  --jungle-wind-gusts: 0.5 0.35;         /* its gusts: how big (m) and how fast they roll downwind (m/s) */
+  --jungle-wind-turn: 0.03;              /* how fast the wind turns round (radians a second) */
+  --jungle-rain: 150 40;                 /* a passing shower: seconds from the ground drying to the next one (0 = never), and to the first */
+  --jungle-rain-light: 1;                /* how bright its drops and their rings are */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
   --jungle-corrupt-edge: #ff1a0c; /* and where it burns out: the rim of a bug, the fringe of each crack */
@@ -1080,6 +1091,9 @@
   --jungle-corrupt-ground: 0.45;   /* the red in the ground and plants round it (0 none) */
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
   --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
+  --grade-split-jungle: 0.25;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
+  --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
+  --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
@@ -1111,6 +1125,7 @@
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
   --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
+  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.004 0;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 0;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
   --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
   --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
