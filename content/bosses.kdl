@@ -189,7 +189,7 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
 
 // The Tanglecrown: the test jungle's Boss (?jungle=1), a constrictor grown out of strangler fig (src/tanglecrown.js), fought
 // in its Hollow under the Elderbell (src/jungle-hollow.js). test=#true: it lives only in the test world, so no book lists it.
-boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#true tip="When the Tanglecrown strikes, its fangs stick in the soil. Step aside from the lane, then hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
+boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#true tip="Its fangs stick in the soil after a Strike. Step out of the lane, then hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
     // between attacks it keeps `near` m off, circling: `time` s (`angryTime` once it has shed) at `speed` m/s, rushing at `dash` m/s when far
     stalk   time=1.6 angryTime=1.0 speed=0.32 dash=0.75 near=0.55
     // rears and draws back over `windup` s (`angryWindup` raw), aiming till `lock` s before it shoots `reach` m down a lane `width` m wide
