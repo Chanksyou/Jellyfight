@@ -181,7 +181,7 @@ void main() {
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
-  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.0, ground.a)); vMist = mistLit(ground.rgb * 3.0 * uEmit);
+  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.3 * smoothstep(0.92, 0.6, n.y), ground.a)); vMist = mistLit(ground.rgb * 3.0 * uEmit);
 }`;
 const MOSS_FRAGMENT = /* glsl */`
 ${SHARED}
@@ -302,7 +302,7 @@ void main() {
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = size * s > 0.0 ? projectionMatrix * mvPosition : vec4(0.0, 0.0, -2.0, 1.0);
   #include <logdepthbuf_vertex>
-  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.0, ground.a)); vMist = mistLit(ground.rgb * 3.0 * uEmit);
+  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.3 * smoothstep(0.92, 0.6, n.y), ground.a)); vMist = mistLit(ground.rgb * 3.0 * uEmit);
 }`;
 const THINGS_FRAGMENT = /* glsl */`
 #include <common>

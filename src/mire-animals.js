@@ -193,7 +193,7 @@ function taught(material, name, spine) {
   f = swap(f, 'void main() {', WORN);
   f = swap(f, 'vec3 tint = vTint;', MARKINGS);
   f = swap(f, '* (1.0 - 0.6 * old);', '* (1.0 - 0.6 * old) * dew;');
-  f = swap(f, 'col = mix(col, uMist, vAir.y);', 'col += uGlow * uEmit * lamp + uPulse * 0.22 * smoothstep(0.0011, 0.0, abs(vDown)) * near; col = mix(col, uMist, vAir.y);');   // (and a thread of light where the water meets it)
+  f = swap(f, 'col = mix(col, uMist * uMistLit.x + vBelow * 1.4 * uMistLit.y, vAir.y);', 'col += uGlow * uEmit * lamp + uPulse * 0.22 * smoothstep(0.0011, 0.0, abs(vDown)) * near; col = mix(col, uMist * uMistLit.x + vBelow * 1.4 * uMistLit.y, vAir.y);');   // (and a thread of light where the water meets it)
   // drawn over the water, it sinks into it as the ground does (mire-water.js `take`)
   f = swap(f, 'gl_FragColor = vec4(mix(col, uHaze, vAir.x), solid);', 'float slant = max(0.22, abs(eye.y)); gl_FragColor = vec4(mix(col, uHaze, vAir.x), vDown > 0.0 ? exp(-vDown / slant * 26.0) * (0.95 - 0.75 * pow(1.0 - abs(eye.y), 3.6)) : 1.0);');
   material.vertexShader = v; material.fragmentShader = f; material.name = 'mire animal'; material.transparent = true;
