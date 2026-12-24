@@ -143,6 +143,9 @@
 //                     other half on the beat. The first half is the one you stand on.
 //     Under 65% Health it's angry: more bursts, and a beat after each the cup that burst sends a shove
 //                     wave at you across the line: jump it, or be shoved deeper into the half about to burst.
+//   veilcrane   the Veilcrane on one of the test jungle's high grounds. It moves itself (veilcrane.js tells its
+//               story and attacks: Long steps, Reach, Turn, Leap, then a bow): a model with a `brain` is
+//               updated by it, and only when it may attack, and which attack is next, is decided here.
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.
@@ -658,7 +661,7 @@ function headphonesModel() {
 // the Veilcrane (the jungle; veilcrane-model.js): it moves itself (`brain`: veilcrane.js), and is drawn from the world's own points (`skin`)
 function veilcraneModel(spec) {
   const brain = new Veilcrane(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.075, barY: 0.56, hitAt: new THREE.Vector3(0, 0.23, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
 }
 
 const BALLOON = 0.15;      // the Cream Whipper's balloons: scale of the model (about 18 cm tall, 15 cm across)
@@ -1585,7 +1588,7 @@ export class Elites {
         if (awake) this.view = e.brain.camera;
         e.base.set(e.brain.home.x + e.brain.x, 0, e.brain.home.z + e.brain.z); e.base.y = e.brain.jungle.land.at(e.base.x, e.base.z);
         e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
-        e.model.hitAt.set(0, e.brain.model.chest.y - e.base.y, 0); e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.24);
+        e.model.hitAt.set(0, Math.max(0.03, e.brain.model.chest.y - e.base.y - 0.08), 0); e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.16);
         if (e.state === 'idle' && awake && e.cool <= 0 && this.canSee(e, pc, cfg.radius)) {
           e.attack = e.next++ % ATTACKS[e.kind].length; e.state = 'windup'; e.stateT = 0;
           e.brain.begin(ATTACKS[e.kind][e.attack]);

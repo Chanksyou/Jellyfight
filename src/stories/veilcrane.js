@@ -1,0 +1,138 @@
+// Stories: the Veilcrane (src/veilcrane.js, src/veilcrane-model.js), the test jungle's own Elite, on jungle number 7.
+// Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+
+import * as THREE from 'three';
+import { PLAYER } from '../events.js';
+import { CONTENT } from '../content.js';
+import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
+import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp } from './kit.js';
+
+const SK = () => CONTENT.elites.veilcrane.skills;
+const hits = (log) => log.filter((d) => d.source === 'veilcrane' && d.targetId === PLAYER);
+const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const crStory = (name, about, play, more = {}) => story('veilcrane/' + name, { about, jungle: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
+// put the held jelly `d` m from the crane's feet, in the direction it's in now (or at `way`)
+function keepAway(e, d, way) {
+  const { player, APT } = G(), P = player.position, a = way ?? Math.atan2(P.x - e.base.x, P.z - e.base.z);
+  P.x = e.base.x + Math.sin(a) * d; P.z = e.base.z + Math.cos(a) * d; P.y = APT.jungle.land.at(P.x, P.z) + 0.001;
+}
+// play one attack to its end; each(i) runs before every frame
+function whole(e, each = () => {}, most = 600) {
+  let began = false, n = 0;
+  for (; n < most; n++) { each(n); step(1); began ||= e.state === 'windup'; if (began && e.state === 'idle') break; }
+  e.cool = 1e9;
+  return n;
+}
+
+crStory('every-attack-warns', "Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind.", () => {
+  const out = {}, bad = [];
+  for (const [name, a] of Object.entries(EVERY_ATTACK.jungle.veilcrane)) { const r = out[name] = checkAttack('veilcrane', name, a); if (!(r.shown && r.filling && r.gone && r.newShaders === 0)) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+crStory('steps-come-down-where-you-were', 'Long steps: every stamp is aimed at where the jelly is when its circle appears. Stand still and they hit; keep swimming and none does. Each leaves a sour footprint that goes away by itself.', () => {
+  const S = SK().steps, still = startCrane('steps'), a = record('damage_taken'); whole(still);
+  const stood = hits(a).filter((d) => d.amount === S.dmg).length, prints = still.brain.prints.length;
+  step(60 * 5); const left = still.brain.prints.length;
+  const e = startCrane('steps', { at: [0, 0.4] }), b = record('damage_taken'), prime = Math.atan2(G().player.position.x - e.base.x, G().player.position.z - e.base.z); let way = prime;
+  whole(e, () => { way += 0.36 / 60 / 0.4; keepAway(e, 0.4, way); });     // circling it at a slow swim
+  return ok(stood >= 1 && prints >= 2 && left === 0 && hits(b).filter((d) => d.amount === S.dmg).length === 0, { stood, prints, left, swimming: hits(b).length });
+});
+
+crStory('reach-strikes-down-its-lane', "Reach: the neck comes down the lane in under a second, and hits what's still in it. The aim is locked before the strike, so a side step is enough; the beak then sticks in the ground.", () => {
+  const S = SK().reach, e = startCrane('reach'), a = record('damage_taken'); let low = 9, stuck = 0, first = 0; const track = [];
+  whole(e, (i) => { const b = e.brain.model.beak, h = b.y - G().APT.jungle.land.at(b.x, b.z); low = Math.min(low, h); if (e.brain.move === 'reach' && i % 4 === 0) track.push(h); if (h < 0.03) { stuck++; first ||= i; } });
+  const stood = hits(a).length, f = startCrane('reach'), b = record('damage_taken'); let from = null;
+  whole(f, () => { if (f.brain.aim && !from) from = f.brain.yaw; if (from !== null) { const P = G().player.position; P.x += Math.cos(from) * 0.4 / 60 * (Math.abs(P.x - f.base.x) < 1 ? 1 : 0); P.z -= Math.sin(from) * 0.4 / 60; } });
+  return ok(stood === 1 && !hits(b).length && low < 0.02 && stuck / 60 > S.stuck * 0.7 && first / 60 < 0.85, say({ stood, stepped: hits(b).length, low, stuck: stuck / 60, first: first / 60, track }));
+});
+
+crStory('turn-is-safe-close-in-and-far-out', "Turn: the veil's edge sweeps a wide ring round it, twice. In the ring it hits; right at its feet, or well away, it never does. A jump doesn't clear it.", () => {
+  const S = SK().turn, out = {};
+  for (const [name, d, up] of [['ring', 0.34, 0], ['jumping', 0.34, 0.1], ['close', 0.1, 0], ['away', 0.6, 0]]) {
+    const e = startCrane('turn', { at: [0, 0.34] }), log = record('damage_taken'); let most = 0, last = e.brain.yaw, gone = 0;
+    whole(e, () => { keepAway(e, d); G().player.position.y += up; gone += Math.abs(e.brain.yaw - last); last = e.brain.yaw; most = Math.max(most, shownWarnings().floor.length); });
+    out[name] = { hits: hits(log).length, most, turns: gone / (Math.PI * 2) };
+  }
+  return ok(out.ring.hits >= 1 && out.jumping.hits >= 1 && !out.close.hits && !out.away.hits && out.ring.most === 1 && out.ring.turns >= S.turns, say(out));
+});
+
+crStory('leap-shows-one-circle', 'Leap: one circle and one dome, however long it hangs in the air. They follow the jelly, stop, and that is where it lands: stay and it hits, swim out and it misses.', () => {
+  const S = SK().leap, e = startCrane('leap'), a = record('damage_taken'); let floor = 0, volume = 0, high = 0, off = 9;
+  whole(e, () => { const w = shownWarnings(); floor = Math.max(floor, w.floor.length); volume = Math.max(volume, w.volume.length); high = Math.max(high, e.brain.model.chest.y - e.base.y); if (w.floor[0]) off = Math.hypot(w.floor[0].position.x - e.base.x, w.floor[0].position.z - e.base.z); });
+  const stood = hits(a).map((d) => d.amount), f = startCrane('leap'), b = record('damage_taken');
+  whole(f, () => { if (f.brain.sink) keepAway(f, Math.hypot(G().player.position.x - f.base.x, G().player.position.z - f.base.z) + 0.42 / 60); });
+  return ok(floor === 1 && volume === 1 && stood.length === 1 && stood[0] === S.dmg && !hits(b).length && high > 0.5 && off < 0.03, say({ floor, volume, stood, swam: hits(b).length, high, off }));
+});
+
+crStory('its-bow-is-an-opening', 'After the Leap it bows for the same time whether or not it was hit or hit you, and does nothing meanwhile. Hits on it then do their normal damage. The next dance starts after.', () => {
+  const S = SK().leap, out = [];
+  for (const dodge of [false, true]) {
+    const e = startCrane('leap'), log = record('damage_taken');
+    for (let i = 0; i < 400 && e.brain.move !== 'bow'; i++) { if (dodge && e.brain.sink) keepAway(e, Math.hypot(e.base.x - G().player.position.x, e.base.z - G().player.position.z) + 0.42 / 60); step(1); }
+    let n = 0, busy = false; const hp = e.hp;
+    step(30); e.damage(10); const took = hp - e.hp;
+    for (; n < 400 && e.state === 'idle'; n++) { step(1); busy ||= shownWarnings().floor.length > 0 && e.state === 'idle'; }
+    out.push({ caught: hits(log).length > 0, secs: (n + 30) / 60, took, busy, next: e.brain.move });
+  }
+  return ok(out.every((o) => Math.abs(o.secs - S.bow) < 0.06 && o.took === 10 && !o.busy && o.next === 'steps') && out[0].caught && !out[1].caught, say(out));
+});
+
+crStory('heartbroken-it-dances-harder', 'Under 65% Health it stops and cries out, then dances harder: a step more, Reach twice, the Turn comes back round, and it stumbles where the bow was.', () => {
+  const S = SK(), out = {}, count = (move) => { let n = 0, was = 0; const e = crane(); whole(e, () => { if (e.brain.t < was - 0.3 && e.brain.move === move) n++; was = e.brain.t; }); return n; };
+  fresh({ bubbles: false, lash: false }); const e = startCrane(null); e.hp = e.maxHp * 0.6; step(60 * 4, () => e.brain.move === 'break'); out.cry = e.brain.move;
+  startCrane('steps', { angry: true }); let most = 0; whole(crane(), () => { most = Math.max(most, crane().brain.marks?.length || 0); }); out.strides = most;
+  startCrane('reach', { angry: true }); out.reaches = count('reach');
+  const t = startCrane('turn', { angry: true }); let left = 0, right = 0, last = t.brain.yaw; whole(t, () => { const d = t.brain.yaw - last; last = t.brain.yaw; if (t.brain.t > S.turn.windup) { if (d > 0) right += d; else left -= d; } }); out.turn = [left, right];
+  const l = startCrane('leap', { angry: true }); whole(l); out.rest = l.brain.move;
+  return ok(out.cry === 'break' && out.strides === S.steps.angryStrides && S.steps.angryStrides > S.steps.strides && out.reaches === 2 && Math.min(left, right) > 4 && out.rest === 'stumble', say(out));
+});
+
+crStory('beaten-it-heals-and-dances-on', "Beaten, it isn't broken: it lies down, its colours come back, it gets up and from then on dances on the Elderbell's beat, harmless. Its root is well again.", () => {
+  const { APT, run } = G(), J = APT.jungle, e = startCrane(null), log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'veilcrane'), sick = J.elder.heal[i];
+  e.damage(1e6); step(60); const lying = e.brain.move; step(60 * 14);
+  const B = e.brain, on = []; let whirl = 0, last = B.yaw;
+  for (let k = 0; k < 60 * 13; k++) { step(1); whirl += Math.abs(B.yaw - last); last = B.yaw; if (k % 60 === 0) on.push(Math.abs(B.t - J.elder.beat) < 0.02); }
+  const c = B.model.chest;
+  return ok(lying === 'heal' && B.move === 'dance' && B.sick === 0 && on.every(Boolean) && whirl > Math.PI * 3 && Number.isFinite(c.x + c.y + c.z) && Math.hypot(c.x - e.base.x, c.z - e.base.z) < 0.3
+    && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, move: B.move, sick: B.sick, on, whirl, heal: [sick, J.elder.heal[i]], hits: hits(log).length }));
+});
+
+crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head above the screen, so the view flattens and backs off while it's awake, and comes back to the player's own when you leave.", () => {
+  const { tpc } = G(), tilt = tpc.pitch, e = startCrane(null, { at: [0, 0.4] }), v = new THREE.Vector3(); step(120);
+  const at = (p) => v.copy(p).project(tpc.camera).toArray(), eyes = at(e.brain.model.eyes), feet = at(e.base), jelly = at(G().player.position), view = tpc.viewPitch;
+  const far = craneSpot(0, 1.9); tp(far.x, far.y, far.z); step(240);
+  return ok([eyes, feet, jelly].every(([x, y]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.97) && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ eyes, feet, jelly, view, tilt, after: tpc.viewPitch }));
+});
+
+crStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its Health, standing and in its bow.", () => {
+  const e = startCrane(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
+  return ok(after < hp, { hp, after });
+});
+
+crStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it walks back to its spot to stamp on the root again.', () => {
+  const e = startCrane('turn'); step(40); const shown = shownWarnings().floor.length, P = craneSpot(0, 2.2); tp(P.x, P.y, P.z); step(60); const w = shownWarnings();
+  step(60 * 6); const home = Math.hypot(e.brain.x, e.brain.z);
+  return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'alone' && home < 0.02, say({ shown, left: w.floor.length, move: e.brain.move, home }));
+});
+
+crStory('it-is-cheap-to-draw', 'Two draws and nothing built for it in a whole fight, and its feathers, neck and legs stay one connected animal whatever it does (no point of it further than its own length away).', () => {
+  const { APT } = G(), e = startCrane(null), M = e.brain.model; GAME_render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
+  const look = () => { const d = M.data, c = M.chest; for (let i = 0; i < d.length; i += 12) { if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 0) continue; const l = Math.hypot(d[i] - c.x, d[i + 1] - c.y, d[i + 2] - c.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };
+  e.cool = 0; e.next = 0;
+  for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) GAME_render(); }
+  e.damage(1e6); for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); } GAME_render();
+  const draws = M.holder.children.length;
+  return ok(draws === 2 && !bad && far < 0.62 && APT.renderer.info.programs.length === built, say({ draws, bad, far, built, now: APT.renderer.info.programs.length }));
+});
+const GAME_render = () => G().GAME.render();
+
+crStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and a whole dance plays its steps, strike, tug, turn, leap, landing and bow.', async () => {
+  unlockAudio(); const loaded = await loadPack('elite-veilcrane'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1500); const missing = [];
+  for (const [role, r] of Object.entries(packs['elite-veilcrane'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
+  const log = cueLog(() => 0), e = startCrane('steps'); let bowed = false;
+  for (let i = 0; i < 60 * 20 && !bowed; i++) { step(1); bowed = e.brain.move === 'bow'; }
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['craneStep', 'craneCoil', 'craneStrike', 'craneTug', 'craneFree', 'craneSpin', 'craneLeap', 'craneFloat', 'craneLand', 'craneBow'].filter((c) => !seen.has(c));
+  return ok(loaded && !missing.length && bowed && !want.length, { loaded, missing, bowed, want, seen: [...seen] });
+});

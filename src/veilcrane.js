@@ -262,7 +262,7 @@ export class Veilcrane {
   // Reach: rocks back, coils, and the whole neck goes down the lane; twice once it's heartbroken
   reachStart(S) {
     const w = this.e.angry ? S.angryWindup : S.windup, h = w + S.strike, out = h + S.stuck;
-    this.aim = null; this.when = { w, h, out };
+    this.aim = this.stick = null; this.when = { w, h, out };
     this.play('reach', out + S.settle, { look: [[0, 1], [w * 0.7, 0.6], [w, 0], [out, 0], [out + 0.3, 1]],
       ahead: [[0, 0], [w * 0.75, -0.055], [w - 0.03, -0.065], [h, 1, 'in'], [out, 1], [out + 0.22, 0]],   // (1: as far as the strike needs, set as it locks)
       y: [[0, 0.225], [w * 0.8, 0.188], [w - 0.03, 0.182], [h, 0.176, 'in'], [h + 0.08, 0.168], [out, 0.18], [out + 0.12, 0.238, 'out'], [out + 0.35, 0.225]], pitch: [[0, 0.12], [w * 0.85, 0.52], [w - 0.03, 0.56], [h, -0.44, 'in'], [out - 0.05, -0.36], [out + 0.12, 0.36, 'back'], [out + 0.4, 0.12]],
@@ -292,7 +292,11 @@ export class Veilcrane {
     }
     // stuck: it braces, tugs twice, and comes free with a shake of its head
     for (const k of [0.4, 0.74]) if (this.now(h + S.stuck * k)) { sfx.craneTug(); this.tug = 1; this.nodV -= 1.2; const m = this.beak(); this.dust(m.x, m.z, 3, 0.003, 0.25); }
-    if (this.now(out)) { sfx.craneFree(); this.shake = 1; const m = this.beak(); this.dust(m.x, m.z, 8, 0.004, 0.5); this.step(0, this.x - cos(this.yaw) * HIP, this.z + sin(this.yaw) * HIP, 0.2, 0.03); }
+    // (its tip stays where it went in, however the body heaves: the head is eased back onto that spot)
+    const b = this.model.beak, k = this.stick;
+    if (this.now(h + 0.03)) this.stick = { x: b.x, z: b.z, f: 0, y: 0 };
+    else if (k && t < out) { k.f += ((k.x - b.x) * sin(this.yaw) + (k.z - b.z) * cos(this.yaw)) * 0.5; k.y += (this.jungle.land.at(b.x, b.z) - 0.003 - b.y) * 0.5; }
+    if (this.now(out)) { this.stick = null; sfx.craneFree(); this.shake = 1; const m = this.beak(); this.dust(m.x, m.z, 8, 0.004, 0.5); this.step(0, this.x - cos(this.yaw) * HIP, this.z + sin(this.yaw) * HIP, 0.2, 0.03); }
     if (t < this.secs) return false;
     if (this.e.angry && !this.round) { this.round = 1; this.reachStart(S); return false; }
     return true;
@@ -436,6 +440,7 @@ export class Veilcrane {
     this.shake = max(0, (this.shake || 0) - dt * 1.7); if (this.shake) { O.tilt += 0.55 * sin(c * 34) * this.shake * calm; O.hyaw += 0.18 * sin(c * 34 + 1) * this.shake * calm; }
     if (this.move === 'break' && t > BREAK.cry && t < 2.4) { O.hr += 0.005 * sin(c * 40) * calm; O.aside += 0.0025 * sin(c * 44) * calm; }
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.flinch || 0) * 0.7 * (e?.dead ? 0 : 1); O.pitch += (e?.tilt || 0) * 0.5 * (e?.dead ? 0 : 1); O.ruffle += pop * 0.6; O.hf -= pop * 0.012;
+    if (this.move === 'reach' && this.stick) { O.hf += clamp(this.stick.f, -0.05, 0.05); O.hy += clamp(this.stick.y, -0.08, 0.08); }
     // its voice: the beak opens and a light runs up its throat
     this.voice += dt; if (this.voice < 1) { O.jaw = max(O.jaw, smooth(0.02, 0.1, this.voice) * smooth(0.8, 0.5, this.voice)); O.throat = smooth(0, 0.55, this.voice) * smooth(1, 0.7, this.voice); }
     // its head keeps looking at you, and in the turn whips round to find you again

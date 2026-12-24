@@ -187,7 +187,7 @@ elite "headphones" name="The Headphones" icon="🎶" hp=800 aggro=1.5 angry=0.65
 //   leap:  up for windup= s, then one circle of radius= follows you until lock= of air= s; it lands there, the last drop= s a
 //          fall. Then it bows for bow= s (angry: it stumbles for stumble= s): nothing comes, hit it
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "veilcrane" name="The Veilcrane" icon="🪶" hp=300 aggro=1.25 angry=0.65 test=#true tip="The Veilcrane's waltz sweeps a wide ring. Stay in close to its feet, or well away." proof="veilcrane/turn-is-safe-close-in-and-far-out" {
+elite "veilcrane" name="The Veilcrane" icon="🦢" hp=300 aggro=1.25 angry=0.65 test=#true tip="The Veilcrane's waltz sweeps a wide ring. Stay in close to its feet, or well away." proof="veilcrane/turn-is-safe-close-in-and-far-out" {
     steps dmg=3 strides=4 angryStrides=5 windup=0.62 every=0.46 radius=0.08 height=0.07 reach=0.34 knock=0.6 stay=3.2 sour=1 sting=0.9 again=0.55 fuse=0.75 rest=0.25
     reach dmg=4 windup=0.62 angryWindup=0.5 lock=0.62 strike=0.09 stuck=0.62 settle=0.45 width=0.085 height=0.14 from=0.06 reach=0.42 knock=1.0 rest=0.2
     turn dmg=3 windup=0.9 turns=2 angryTurns=1.5 time=2.5 reach=0.48 height=0.2 drift=0.12 gap=0.9 knock=0.9 settle=0.5 rest=0.25

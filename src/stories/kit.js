@@ -614,6 +614,22 @@ export function startHeadphones(atk, { x = 4.57, z = 2.65, angry = false, hold =
   return { e, player, top: player.position.y };
 }
 // the Clog (clog.js): straight into the boss fight in the tub
+// the Veilcrane on its high ground (jungle.js): `at` is where the jelly stands, [across, toward the middle] in metres from its spot
+export const crane = () => G().run.elites.list.find((e) => e.kind === 'veilcrane');
+export function craneSpot(x, z) {
+  const J = G().APT.jungle, T = J.land.tops[0], a = Math.atan2(-T.x, -T.z), X = T.x + Math.cos(a) * x + Math.sin(a) * z, Z = T.z - Math.sin(a) * x + Math.cos(a) * z;
+  return V(X, J.land.at(X, Z) + 0.01, Z);
+}
+export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = crane(), P = craneSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(100);                                             // it has seen you
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
+  e.next = ELITE_ATTACKS.veilcrane.indexOf(atk); e.cool = atk ? 0 : 1e9;
+  return e;
+}
 export const clogFight = () => {
   fresh({ hurt: true, bubbles: false, lash: false });
   const { run, menus } = G();
@@ -722,6 +738,8 @@ export const EVERY_ATTACK = {
     headphones: { shove: { is: 'volume', scene: 1, start: () => startHeadphones(0, { hold: true }) }, stereo: { is: 'volume', scene: 1, start: () => startHeadphones(1, { hold: true }) } },
   },
 };
+// the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns)
+EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])) };
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
 const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
@@ -748,7 +766,7 @@ export function volumePairs() {
   return w.volume.map((v) => [v, w.floor.find(under(v))]);
 }
 // start one attack; check its Warning as it shows and fills, the shaders, and that it's gone after
-function checkAttack(who, name, a) {
+export function checkAttack(who, name, a) {
   const { APT, batcher, run } = G(), r = {};
   // what the scene already shows is built first, so only what the attack adds counts (a story
   // before this one can leave something not yet drawn, like a jelly rebuilt in the creator)
