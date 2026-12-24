@@ -101,7 +101,7 @@ export class Lampback {
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
-  now(at) { return this.t >= at && this.t - this.dt < at; }
+  now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
   // a point on the ground, (x, z) from its spot, h up
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
   keepIn(x, z, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1; this.x = x * k; this.z = z * k; }
