@@ -105,6 +105,13 @@ crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head a
   return ok([eyes, feet, jelly].every(([x, y]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.97) && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ eyes, feet, jelly, view, tilt, after: tpc.viewPitch }));
 });
 
+crStory('its-head-stays-in-view-with-your-back-to-the-wall', "Its ground is in a corner of the map: with the jelly's back to the wall there the view is squeezed in close, so it gets wider and aims higher, and the bird's head is still on the screen with the jelly.", () => {
+  const { tpc } = G(), P = G().player.position, e = startCrane(), v = new THREE.Vector3(), x = Math.sign(e.base.x) * 3.42; tp(x, G().APT.jungle.land.at(x, e.base.z) + 0.01, e.base.z);
+  for (let i = 0; i < 150; i++) { tpc.yaw = Math.atan2(P.x - e.base.x, P.z - e.base.z); step(1); }
+  const at = (p) => v.copy(p).project(tpc.camera).toArray(), eyes = at(e.brain.model.eyes), jelly = at(new THREE.Vector3(P.x, P.y + 0.04, P.z));
+  return ok(tpc.pull > 0.5 && [eyes, jelly].every(([x, y]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.97), say({ pull: tpc.pull, eyes, jelly }));
+});
+
 crStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its Health, standing and in its bow.", () => {
   const e = startCrane(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
   return ok(after < hp, { hp, after });

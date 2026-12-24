@@ -83,7 +83,7 @@ export class Veilcrane {
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
     this.prints = []; this.spare = [];
     const ph = IS_TOUCH ? '-phone' : '';
-    this.camera = { distance: LOOK.num('veilcrane-camera-distance' + ph, 1), pitch: LOOK.num('veilcrane-camera-tilt' + ph, 0.6), ahead: LOOK.num('veilcrane-camera-ahead' + ph, 0.25) };   // its fight view (elites.js `view`)
+    this.camera = { distance: LOOK.num('veilcrane-camera-distance' + ph, 1), pitch: LOOK.num('veilcrane-camera-tilt' + ph, 0.6), ahead: LOOK.num('veilcrane-camera-ahead' + ph, 0.25), wide: LOOK.num('veilcrane-camera-wide', 16), rise: LOOK.num('veilcrane-camera-rise', 0.12) };   // its fight view (elites.js `view`)
     this.reset();
   }
   reset() {
