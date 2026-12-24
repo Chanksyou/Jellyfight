@@ -280,18 +280,18 @@ export function buildJungle(scene, seed) {
   }
   const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(at, over, HALF);
   for (const m of over) m.userData.crawl = true;
-  const bits = [[], [], [], []], put = (g, x, z) => bits[(x > 0) + 2 * (z > 0)].push(g);   // (a mesh a quarter, so what's behind you isn't drawn)
+  const bits = Array.from({ length: 16 }, () => []), tile = (v) => Math.max(0, Math.min(3, Math.floor((v / PLAY + 1) * 2))), put = (g, x, z) => bits[tile(x) + 4 * tile(z)].push(g);   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
   litter(trails, random, seed, (x, z, r) => {
     const g = (r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU);
     put(bark(g.translate(x, at(x, z) + r * 0.15, z), 0), x, z);
-  }, (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 8, 4, 0.9), path[3][0], path[3][1]));   // (0.9: bark, but no light in it)
+  }, (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 7, 3, 0.9), path[3][0], path[3][1]));   // (0.9: bark, but no light in it)
   banks.build(put);
   const lump = (x, y, z, r, fine, tone) => { const g = r < 0.0065 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, fine), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const m = 1 + 0.22 * Math.sin(P.getX(k) / r * 2.3 + x * 90) * Math.cos(P.getZ(k) / r * 1.9 + z * 70); P.setXYZ(k, P.getX(k) * m * 1.2, P.getY(k) * 0.68, P.getZ(k) * m); } const s = bark(g.rotateY(x * 99).translate(x, y, z), 0), own = s.attributes.aBark; for (let k = 0; k < own.count; k++) own.setY(k, tone); put(s, x, z); };
   const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
   for (const h of homes) put(chimney(h, random), h.x, h.z);
   for (const some of bits) if (some.length) { const m = shell(mergeGeometries(some), 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
   // the roots grown over the wall at the jungle's edge, a mesh a side
-  for (const side of rimRoots(land, rng(seed + 10), noise(rng(seed + 11)))) { const m = shell(mergeGeometries(side.map((path) => path.length > 9 ? tube(path, 44, 6) : tube(path, 7, 5))), 'the wall\'s roots'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
+  for (const side of rimRoots(land, rng(seed + 10), noise(rng(seed + 11)))) { const m = shell(mergeGeometries(side.map((path) => path.length > 9 ? tube(path, 32, 5) : tube(path, 6, 4))), 'the wall\'s roots'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
   // and what holds the jelly in there: flat walls no one sees, on the face of it (colliders only: main.js adds `solids` to the collision world)
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x ? 0.2 : 2 * PLAY + 0.4, 6, z ? 0.2 : 2 * PLAY + 0.4), new THREE.MeshBasicMaterial({ visible: false }));

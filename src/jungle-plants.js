@@ -99,7 +99,7 @@ export function pod(S, [x, y, z], { r, tall, nu = 5, sides = 7, tinted = 1, glow
   S.sheet(nu, sides, (u, v, k) => { const a = v * TAU, R = r(u, k); return [x + Math.cos(a) * R, y + (hang ? -1 : 1) * tall(k) * u, z + Math.sin(a) * R]; }, (u) => [bend, tinted, glow(u)], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
 }
 
-const LEAST = 0.8;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
+const LEAST = 0.68;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
 const WEDGE = 2.1;   // a clover's lobe is cut out of one triangle, this many times as wide at its end as the lobe
 export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) { S.leaf = i + 1; f(i / n * TAU + (random() - 0.5) * wobble, i); } S.leaf = 0; };
 
@@ -157,7 +157,7 @@ export const PLANTS = {
     many: 10000, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
     where: (S) => (0.35 + 0.65 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
-    shape: (S, r) => ring(S, 3, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: 4, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
+    shape: (S, r) => ring(S, 3, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: 3, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
   },
   // Cushions of moss, no higher than a tentacle, with their spore threads standing up out of them
   mosscushion: {
@@ -169,7 +169,7 @@ export const PLANTS = {
         const a = i * 2.2 + r(), d = i ? 0.014 + r() * 0.008 : 0, R = i ? 0.007 + r() * 0.007 : 0.015, x = Math.cos(a) * d, z = Math.sin(a) * d, own = a * 3;
         // a mound, not quite round
         const at = (e, A, k, out = 0) => { const w = R * Math.cos(e) * (1 + 0.1 * Math.sin(A * 2 + own) + 0.07 * Math.sin(A * 3 - own) + 0.05 * Math.sin(A * 5 + e * 7)); return [x + Math.cos(A) * (w + out * Math.cos(e)), (R * 0.62 + out) * mix(0.9, 1.1, k) * Math.sin(e), z + Math.sin(A) * (w + out * Math.cos(e))]; };
-        S.sheet([0, i ? 0.45 : 0.5, 1], i ? 5 : 8, (u, v, k) => at(u * Math.PI / 2, v * TAU, k), (u) => [u * 0.4, 1, 0], (u, v) => [Math.cos(v * TAU) * Math.cos(u * 1.57) * 0.6, 0.5 + Math.sin(v * TAU) * Math.cos(u * 1.57) * 0.25]);
+        S.sheet([0, i ? 0.45 : 0.5, 1], i ? 4 : 7, (u, v, k) => at(u * Math.PI / 2, v * TAU, k), (u) => [u * 0.4, 1, 0], (u, v) => [Math.cos(v * TAU) * Math.cos(u * 1.57) * 0.6, 0.5 + Math.sin(v * TAU) * Math.cos(u * 1.57) * 0.25]);
       }
       ring(S, 3, r, (yaw) => {
         const h = 0.012 + r() * 0.01, f = turn(yaw, 0.004 + r() * 0.007, 0, 0), wide = (u) => u > 0.99 ? 0 : u > 0.7 ? 0.0011 : 0.0004;
@@ -252,12 +252,12 @@ export const PLANTS = {
   // Rillrush, on the gravel the river laid down: thin stems with their feet in the water. They hold the bar together, and the
   // Siltlings live behind them (jungle-animals.js)
   rillrush: {
-    many: 620, size: [0.45, 1.05], tall: 0.08, far: [2.7, 3.9], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
+    many: 560, size: [0.45, 1.05], tall: 0.08, far: [2.3, 3.4], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
     tint: ['#6f8a4c', '#4f7f6a'], pale: '#b98a55', glow: '#9fe8c0', skin: ['blade', 'blade'], open: [0, 0.8, 0, 0.6], veins: [0.35, 0.2], sheen: 0.7,
     where: (S) => 2.4 * S.bar,
-    shape: (S, r) => ring(S, 6, r, (yaw, i) => {
+    shape: (S, r) => ring(S, 5, r, (yaw, i) => {
       const h = 0.04 + r() * 0.045, out = 0.004 + r() * 0.014, lean = 0.006 + r() * 0.012, face = yaw * 3, P = (u) => turn(yaw, out + lean * u * u, h * u, 0);
-      S.sheet(3, 1, (u, v) => { const p = P(u), w = (v - 0.5) * (0.0036 - 0.0016 * u); return [p[0] + Math.cos(face) * w, p[1], p[2] + Math.sin(face) * w]; }, (u) => [u, 1, 0], (u) => [0.4, u]);
+      S.sheet(2, 1, (u, v) => { const p = P(u), w = (v - 0.5) * (0.0036 - 0.0016 * u); return [p[0] + Math.cos(face) * w, p[1], p[2] + Math.sin(face) * w]; }, (u) => [u, 1, 0], (u) => [0.4, u]);
       if (i % 3 === 0) { const p = P(1); pod(S, [p[0], p[1] - 0.001, p[2]], { r: (u, k) => Math.sin(Math.PI * (0.12 + 0.86 * u)) * mix(0.0021, 0.0027, k), tall: () => 0.011, nu: 2, sides: 3, tinted: 0, glow: () => 0.12, bend: 1 }); }
     }, 0.8),
   },
@@ -399,7 +399,7 @@ export class Meadow {
     this.key = key;
     this.drawn = 0; this.triangles = 0;
     for (const K of this.kinds) {
-      const s = K.sorted, cover = K.kind.tall < 0.06 ? share : 1, start = K.kind.far[0] * reach, end = K.kind.far[1] * reach;
+      const s = K.sorted, low = K.kind.tall < 0.06, cover = low ? share : 1, less = low ? Math.max(0.755, reach) : reach, start = K.kind.far[0] * less, end = K.kind.far[1] * less;   // (the lowest begin nearest as it is: they stand full grown a metre round the jelly)
       K.far.set(start, end);
       let n = 0;
       for (let i = 0; i < seen.length; i += 3) {

@@ -512,14 +512,14 @@ story('jungle/play-leaves-a-kept-run-alone', {
 });
 
 story('jungle/a-phone-can-draw-it', {
-  about: 'From four places, one of them the thickest, the whole picture stays under 110 draws and 330,000 triangles with bugs about, and nothing is built while it plays.',
+  about: 'From the thickest places a jelly can stand, along the whole river too, the whole picture stays under 110 draws and 330,000 triangles with bugs about, and nothing is built while it plays.',
   jungle: true,
   setup() { fresh(); stand(0, 0); },
   play() {
     const { gfx, APT } = G(), J = jungle(), seen = [];
     J.wake(J.hearts[0]); step(30); gfx.render();
     const built = APT.renderer.info.programs.length;
-    for (const p of [{ x: 0, z: 0 }, { x: J.hearts[0].x + 0.35, z: J.hearts[0].z + 0.2 }, { x: J.pools[0].x + 0.3, z: J.pools[0].z }, { x: 2.4, z: -2.4 }]) {
+    for (const p of [{ x: 0, z: 0 }, { x: J.hearts[0].x + 0.35, z: J.hearts[0].z + 0.2 }, { x: J.pools[0].x + 0.3, z: J.pools[0].z }, { x: 2.4, z: -2.4 }, ...[2, 3, 4, 5, 6].map((i) => J.land.river[Math.floor(J.land.river.length * i / 8)])]) {
       tp(p.x, J.land.at(p.x, p.z) + 0.01, p.z, 0); step(20); gfx.render();   // (long enough for bugs to be about)
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, J.meadow.drawn]);
     }
