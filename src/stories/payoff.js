@@ -416,6 +416,27 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
   },
 });
 
+story('payoff/death-treasures-say-what-they-do', {
+  about: 'On the death screen each Treasure taken is a tile you can hover (a computer) or tap (a phone): the one picked is outlined and its name, copies or Level, and what it does show under the row, the same words as the pause screen; tapping one is not one of the screen\'s buttons, so the screen stays.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G();
+    const [a, b] = TREASURES.filter((t) => t.levels.length <= 1);
+    run.owned.add(a.id); run.owned.add(b.id); run.owned.add(b.id);
+    run.phase = 'dead'; run.driedOut.begin();
+    run.endRun('You dried out', 'dead', 'Try again');
+    const m = modal(), tip = m.querySelector('.jf-tip'), tiles = [...m.querySelectorAll('.jf-end-left .jf-tile')];
+    const hiddenFirst = !!tip?.hidden;
+    tiles[0].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    const hover = !tip.hidden && tip.textContent.includes(a.name) && tip.textContent.includes(a.text) && tiles[0].getAttribute('aria-pressed') === 'true';
+    tiles[1].click();
+    const tap = tip.textContent.includes(b.name) && tip.textContent.includes('×2') && tiles[0].getAttribute('aria-pressed') === 'false';
+    const stays = !m.hidden && /dried out/.test(m.querySelector('h2')?.textContent || '');
+    run.ui.close(); run.start();
+    return ok(tiles.length === 2 && hiddenFirst && hover && tap && stays, { tiles: tiles.length, hiddenFirst, hover, tap, stays, tip: tip?.textContent });
+  },
+});
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 story('payoff/death-beat-starts-at-the-hit', {
   about: 'The jelly starts drying out (with its one soft sound) the moment the last hit lands; the death panel still opens at 700 ms, no later than before.',
