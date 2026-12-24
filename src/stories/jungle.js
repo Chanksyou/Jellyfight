@@ -1,5 +1,6 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import { fallsOf } from '../jungle-falls.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { readExperiments } from '../experiments.js';
@@ -398,5 +399,26 @@ story('jungle/each-corner-is-its-own', {
     const colours = corners.map(([X, Z]) => { const i = Math.floor((X / 9 + 0.5) * cast.width), j = Math.floor((Z / 9 + 0.5) * cast.height), k = (j * cast.width + i) * 4; return [...cast.data.slice(k, k + 3)]; });
     const apart = (list) => { let least = Infinity; for (let a = 0; a < 4; a++) for (let b = 0; b < a; b++) least = Math.min(least, list[a].reduce((s, v, i) => s + Math.abs(v - list[b][i]), 0)); return +least.toFixed(2); };
     return ok(corners.every(([x, z], i) => Math.max(...J.share(x, z)) > 0.6 && J.share(x, z)[i] > 0.6) && apart(mixes) > 0.3 && apart(colours) > 25, { mixes: apart(mixes), colours, share: corners.map(([x, z]) => J.share(x, z).map((w) => +w.toFixed(2))) });
+  },
+});
+
+story('jungle/falling-water-has-a-body', {
+  about: 'Wherever the river goes over an edge, on any map, the water leaves the lip in an arc, clear of the rock, and is thick from front to back; all the falls together are one draw.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), falls = fallsOf(J.land.river), meshes = [], P = J.root.getObjectByName('jungle falls').geometry.attributes, thick = [], arc = [];
+    J.root.traverse((o) => { if (o.name === 'jungle falls') meshes.push(o); });
+    for (const F of falls) {
+      let near = Infinity, far = -Infinity;   // along the way it falls, at half height, in its middle
+      for (let k = 0; k < P.position.count; k++) {
+        if (P.aKind.getX(k) > 2 || Math.abs(P.aFlow.getW(k)) > 0.3 || Math.abs(P.position.getY(k) - (F.y + F.foot) / 2) > F.high * 0.12) continue;
+        const x = P.position.getX(k) - F.x, z = P.position.getZ(k) - F.z, out = x * F.dir[0] + z * F.dir[1], side = Math.abs(z * F.dir[0] - x * F.dir[1]);
+        if (side < F.half && out > 0 && out < F.reach + 0.15) { near = Math.min(near, out); far = Math.max(far, out); }
+      }
+      thick.push(+(far - near).toFixed(3)); arc.push(+((near + far) / 2 / F.reach).toFixed(2));
+    }
+    const maps = Array.from({ length: 6 }, (_, i) => fallsOf(makeLand(500 + i).river).length);
+    return ok(falls.length > 0 && meshes.length === 1 && thick.every((t) => t > 0.04) && arc.every((a) => a > 0.6) && maps.every((n) => n > 0), { thick, arc, maps });
   },
 });

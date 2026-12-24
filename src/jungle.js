@@ -228,7 +228,7 @@ export function buildJungle(scene, seed) {
     return t;
   }
 
-  const elder = new Elder(root, uniforms, land, random), river = new River(root, uniforms, land);
+  const elder = new Elder(root, uniforms, land, random), river = new River(root, uniforms, land, rng(seed + 8));
   buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
