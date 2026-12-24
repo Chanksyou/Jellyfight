@@ -369,6 +369,7 @@ class Jungle {
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => this.land.water(p.x, p.z) > 0.012 && p.y < at(p.x, p.z) + this.land.water(p.x, p.z) - 0.008,   // in the river: slower (run.js)
+      downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current
       bed: 'jungle',                       // its own sound (ambience.js), and what of it reaches the jelly:
       hears: (p) => this.hears(p),
       openEnd: true,                       // no Boss comes: the night goes on until the jelly dries out
@@ -468,7 +469,7 @@ class Jungle {
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
-    this.floor.update(dt, P, camera, ROOM - this.meadow.triangles);
+    this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, ROOM - this.meadow.triangles);
   }
 
   // whatever moves in the water near the jelly pushes it about

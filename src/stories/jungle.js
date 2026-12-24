@@ -251,17 +251,19 @@ story('jungle/a-river-runs-through-it', {
 });
 
 story('jungle/the-river-slows-the-jelly', {
-  about: 'Wading in the river the jelly swims a quarter slower, and what lives in the water lights where it has been. Out of it, or over it in the air, it swims as ever.',
+  about: 'Wading across the river or up it the jelly swims a quarter slower; down it, the current carries it a little faster than it swims on land. What lives in the water lights where it has been. Out of it, or over it in the air, it swims as ever.',
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
     const { player, run } = G(), J = jungle(), R = J.land.river, calm = R.findIndex((p, i) => i > 40 && Math.max(Math.abs(p.x), Math.abs(p.z)) < 3 && R.slice(i, i + 18).every((q) => q.fall < 0.25 && J.land.water(q.x, q.z) > 0.02));
     const a = R[calm], b = R[calm + 17];
+    const swim = (turn) => { const m = R[calm + 8]; tp(m.x, J.land.at(m.x, m.z) + 0.01, m.z, Math.atan2(a.x - b.x, a.z - b.z) + turn); step(5); sim(0.35, ['KeyW']); return Math.hypot(player.velocity.x, player.velocity.z); };
+    const down = swim(0), up = swim(Math.PI), over = swim(Math.PI / 2);
     tp(a.x, J.land.at(a.x, a.z) + 0.01, a.z, Math.atan2(a.x - b.x, a.z - b.z)); step(5);
     const wet = J.stage.wading(player.position), high = J.stage.wading({ x: a.x, y: a.y + 0.05, z: a.z });
-    sim(0.6, ['KeyW']); const river = Math.hypot(player.velocity.x, player.velocity.z), lit = J.weave.read(J.weave.press, player.position.x, player.position.z), still = J.stage.wading(player.position);
+    sim(0.6, ['KeyW']); const lit = J.weave.read(J.weave.press, player.position.x, player.position.z), still = J.stage.wading(player.position);
     const s = run.stage.start; tp(s[0], s[1] + 0.01, s[2], 0.6); step(5); sim(0.6, ['KeyW']); const land = Math.hypot(player.velocity.x, player.velocity.z);
-    return ok(calm > 0 && wet && still && !high && Math.abs(river / land - 0.75) < 0.03 && lit > 0.3, { calm, wet, high, river, land, lit });
+    return ok(calm > 0 && wet && still && !high && down / land > 1.07 && down / land < 1.17 && Math.abs(up / land - 0.75) < 0.03 && over / land < 0.9 && lit > 0.3, { calm, wet, high, down: down / land, up: up / land, over: over / land, land, lit });
   },
 });
 
@@ -485,7 +487,7 @@ story('jungle/nothing-pops-up', {
     tp(-2.2, J.land.at(-2.2, -2) + 0.01, -2, -2); step(3);
     const drawn = () => new Map(M.kinds.flatMap((K) => Array.from({ length: K.mesh.geometry.instanceCount }, (_, i) => { const a = Array.from(K.data.array.subarray(i * 8, i * 8 + 8)); return [K.name + a, [K, a]]; })));
     const check = (now, then, how) => { for (const [id, [K, a]] of now) if (!then.has(id)) {
-      at.set(a[0], a[1], a[2]); const d = at.distanceTo(C.position), gone = K.far.y + (K.far.x - K.far.y) * a[7], left = 1 - THREE.MathUtils.smoothstep(d, gone * 0.72, gone);
+      at.set(a[0], a[1], a[2]); const d = at.distanceTo(C.position), gone = K.far.y + (K.far.x - K.far.y) * a[7], left = 1 - THREE.MathUtils.smoothstep(d, gone * 0.82, gone);
       const ahead = (at.x - C.position.x) * look.x + (at.y - C.position.y) * look.y + (at.z - C.position.z) * look.z;
       at.project(C); if (ahead > 0 && left > 0.12 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1) late.push([how, K.name, +d.toFixed(2), +left.toFixed(2)]);
     } };
@@ -494,6 +496,46 @@ story('jungle/nothing-pops-up', {
     for (let i = 0; i < 40; i++) { C.position.addScaledVector(dir, 0.03); M.fill(C, 1); const now = drawn(); check(now, before, 'came'); check(before, now, 'went'); changed += [...now.keys()].filter((k) => !before.has(k)).length; before = now; }
     const thin = Math.min(...M.kinds.map((K) => K.far.x * 0.72));
     return ok(!late.length && changed > 100 && thin > 0.45, { late: late.slice(0, 6), changed, thin });
+  },
+});
+
+story('jungle/plants-are-grown-before-you-reach-them', {
+  about: 'Walking through the jungle, everything near the jelly already stands at its full size: plants only grow up well over a metre off, even where they stand thickest.',
+  jungle: true,
+  setup() { fresh({ waves: false, bubbles: false }); },
+  play() {
+    const { player, APT } = G(), J = jungle(), M = J.meadow, C = APT.camera, at = new THREE.Vector3(), near = [], seen = [];
+    for (const [x, z] of [[2.4, -2.4], [-1.2, -1.3], [2.5, -2.2], [1.1, 1.2], [-1.7, 1.1], [0, 0.6]]) {
+      tp(x, J.land.at(x, z) + 0.01, z, x); sim(0.8, ['KeyW']);
+      let grown = 0;
+      for (const K of M.kinds) for (let i = 0, a = K.data.array; i < K.mesh.geometry.instanceCount * 8; i += 8) {
+        const d = at.set(a[i], a[i + 1], a[i + 2]).distanceTo(C.position), gone = K.far.y + (K.far.x - K.far.y) * a[i + 7], P = player.position, off = Math.hypot(a[i] - P.x, a[i + 1] - P.y, a[i + 2] - P.z);
+        if (d > gone) continue;
+        if (d < gone * 0.82) grown++; else { at.project(C); if (off < 1 && at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1) near.push([K.name, +off.toFixed(2)]); }
+      }
+      seen.push([grown, +M.reach.toFixed(2)]);
+    }
+    return ok(!near.length && seen.every(([n]) => n > 100), { near: near.slice(0, 6), seen });
+  },
+});
+
+story('jungle/no-two-plants-alike', {
+  about: 'Plants of one kind differ as they do in nature: some have fewer leaves, and each leaf and petal is its own size and turned its own way. Drawn alone, a dozen clovers cover very different amounts of the picture.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { gfx } = G(), J = jungle(), K = J.meadow.kinds.find((k) => k.name === 'tripling'), R = gfx.renderer, size = 64, target = new THREE.WebGLRenderTarget(size, size), px = new Uint8Array(size * size * 4), was = R.getRenderTarget(), clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
+    const parts = J.meadow.kinds.filter((k) => new Set(Array.from(k.mesh.geometry.attributes.aPart.array).filter((_, i) => i % 4 === 2)).size > 2).length, cam = new THREE.OrthographicCamera(-0.06, 0.06, 0.06, -0.06, 0.01, 1), cover = [];
+    const land = [1.5, J.land.at(1.5, 1.5) + 0.2, 1.5], only = new THREE.Scene(), keep = K.mesh.parent, held = K.data.array.slice(0, 8), n = K.mesh.geometry.instanceCount;
+    cam.position.set(land[0], land[1] + 0.4, land[2]); cam.lookAt(...land); only.add(K.mesh); K.mesh.visible = true; K.mesh.geometry.instanceCount = 1;
+    for (let i = 0; i < 12; i++) {
+      K.data.array.set([...land, 1, 0, 0, 0, (i + 0.5) / 12]); K.data.clearUpdateRanges(); K.data.needsUpdate = true;
+      R.setRenderTarget(target); R.setClearColor(0, 0); R.clear(); R.render(only, cam); R.readRenderTargetPixels(target, 0, 0, size, size, px);
+      let c = 0; for (let q = 3; q < px.length; q += 4) if (px[q] > 100) c++; cover.push(c);
+    }
+    R.setRenderTarget(was); R.setClearColor(clear, alpha); keep.add(K.mesh); K.data.array.set(held); K.data.needsUpdate = true; K.mesh.geometry.instanceCount = n; J.meadow.key = ''; target.dispose();
+    const least = Math.min(...cover), most = Math.max(...cover);
+    return ok(parts >= 10 && least > 60 && most > least * 1.5, { parts, cover });
   },
 });
 
