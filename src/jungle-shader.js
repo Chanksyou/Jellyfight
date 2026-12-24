@@ -249,7 +249,6 @@ void main() {
   vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;
   #ifdef CUT
     solid = cut(uv);
-    if (solid < 0.4) discard;
     #if CUT == 1
       on = uv;
     #endif
@@ -260,6 +259,7 @@ void main() {
   vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   // which way its skin runs, from how it lies on the screen
   vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(on), sy = dFdy(on);
+  if (solid < 0.4) discard;   // (only now: what a pixel compares with its neighbours is worked out above)
   if (near > 0.0) {
     float det = sx.x * sy.y - sx.y * sy.x, s = det < 0.0 ? 1.0 : -1.0;
     vec3 T = (px * sy.y - py * sx.y) * s, B = (py * sx.x - px * sy.x) * s;
@@ -426,7 +426,7 @@ void main() {
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
-  col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
+  col = mix(col, uMist, mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;

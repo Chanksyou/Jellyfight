@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { SHARED } from './jungle-shader.js';
 import { WATER } from './jungle-water.js';
 import { smooth } from './jungle-land.js';
-import { buildFalls } from './jungle-falls.js';
+import { buildFalls, fallsOf } from './jungle-falls.js';
 
 const ACROSS = 10, OUT = 0.05;                 // squares across, and how far its edges run in under the banks (m)
 const DRIFT = 0.2, RUN = 1.3;                  // m/s where it lies level, and in a fall
@@ -20,15 +20,17 @@ export class River {
   constructor(root, water, land, random) {
     const line = land.river;
     const churn = line.map((p) => line.reduce((m, q) => { const d = p.s - q.s; return q.fall > 1 && d > -0.03 && d < 0.5 ? Math.max(m, smooth(0.5, 0.05, d)) : m; }, 0));   // how much a fall above still stirs it
+    // where it goes over an edge the falls' own water takes over: the river draws in to that width before the lip, and stops there
+    const falls = fallsOf(line), drawn = line.map((p, i) => falls.reduce((m, f) => (Math.min(m, 1 - (i > f.i && i <= f.e ? 1 : i <= f.i ? smooth(0.3, 0.02, line[f.i].s - p.s) : smooth(0.35, 0, p.s - line[f.e].s)) * Math.max(0, 1 - f.half / (p.half + OUT)))), 1));   // (and opens out again below)
     const at = [], flow = [], depth = [], ix = [], W = ACROSS + 1;
     let time = 0;
     line.forEach((p, i) => {
-      const q = line[i - 1] || p, r = line[i + 1] || p, dx = r.x - q.x, dz = r.z - q.z, far = Math.hypot(dx, dz) || 1, down = Math.max(0, q.y - r.y), steep = smooth(0.7, 2.2, down / far), step = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+      const q = line[i - 1] || p, r = line[i + 1] || p, dx = r.x - q.x, dz = r.z - q.z, far = Math.hypot(dx, dz) || 1, down = Math.max(0, q.y - r.y), steep = falls.some((f) => i > f.i && i <= f.e) ? 1 : smooth(0.7, 2.2, down / far), step = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
       time += step / (DRIFT + (RUN - DRIFT) * Math.max(steep, churn[i] * 0.25));
       for (let j = 0; j <= ACROSS; j++) {
-        const v = j / ACROSS * 2 - 1, off = v * (p.half + OUT), x = p.x - dz / far * off, z = p.z + dx / far * off;
+        const v = j / ACROSS * 2 - 1, off = v * (p.half + OUT) * drawn[i], x = p.x - dz / far * off, z = p.z + dx / far * off;
         at.push(x, p.y, z); flow.push(off, time, steep, churn[i]);
-        depth.push(p.y - land.at(x, z));
+        depth.push((p.y - land.at(x, z)) * (drawn[i] < 0.99 ? 1 - v ** 6 : 1));
         if (i && j) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
       }
     });
