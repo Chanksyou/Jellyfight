@@ -3,7 +3,8 @@
 // Each square of the map (SIZE x SIZE over the land) holds four things, 0..1:
 //   glow    a pulse passing: it runs fast and far along the threads (roots), and dies within a hand's width off them
 //   nectar  pollen come to rest: Puffcaps throw it, Lacewings carry it, Lanterns drink it
-//   fear    a bug is close, or was a moment ago: its corruption blackens the leaves and reddens the threads, and small animals hide
+//   fear    a bug is close, or was a moment ago: its corruption blackens the leaves and reddens the threads, and small animals hide.
+//           It runs on ahead of the bug down the threads, so what grows by them shuts before the bug is there (real roots pass warnings on so)
 //   press   the jelly was here: leaves lie flat and come back up
 // Everything in the jungle writes to it and reads it: the plants in their vertex shader (as a texture), the animals
 // in jungle-animals.js. So nothing has to know about anything else for one thing to set off the next.
@@ -22,6 +23,7 @@ const FAST = 1.5, SLOW = 0.45;           // m/s along a thread, and off it
 const LOSS_ON = 0.28, LOSS_OFF = 2.6;    // of a pulse's strength lost per metre
 const UP = 9;                            // how fast a square lights once a pulse reaches it (1/s)
 const CAP = 12000;
+const WARN = 0.8;                        // how much of a warning is left a square further on
 
 export class Weave {
   constructor() {
@@ -112,6 +114,9 @@ export class Weave {
     dt = this.since; this.since = 0;
     const { glow, lit, nectar, fear, press, data } = this, n = SIZE * SIZE;
     const rise = 1 - Math.exp(-UP * dt), dim = Math.exp(-1.15 * dt), drink = Math.exp(-0.07 * dt), calm = Math.exp(-0.8 * dt), lift = Math.exp(-0.75 * dt);
+    // a warning runs down the threads, fainter as it goes
+    this.wires ||= Int32Array.from({ length: n }, (_, k) => k).filter((k) => this.thread[k] > 0.35 && k > SIZE && k < n - SIZE && k % SIZE && k % SIZE < SIZE - 1);
+    for (const k of this.wires) { const most = Math.max(fear[k - 1], fear[k + 1], fear[k - SIZE], fear[k + SIZE]) * WARN; if (most > 0.12 && most > fear[k]) fear[k] += (most - fear[k]) * Math.min(1, 14 * dt); }
     for (let k = 0, o = 0; k < n; k++, o += 4) {
       lit[k] *= dim; glow[k] += (lit[k] - glow[k]) * rise;
       nectar[k] *= drink; fear[k] *= calm; press[k] *= lift;

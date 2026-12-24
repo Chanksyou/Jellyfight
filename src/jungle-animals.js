@@ -1,8 +1,9 @@
 // The jungle's small animals. None can be hurt and none can hurt: they live off the Weave (jungle-weave.js).
 //
 //   Lacewings   drift to where nectar lies, sip it, and carry it to the nearest Lantern bough
-//   Glimmers    roost in the Lanterns, stream out when one opens, and fall into step until they blink as one
-//   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own
+//   Glimmers    roost in the Lanterns, stream out when one opens, carry the light down to the nearest pool, and fall into step until they blink as one
+//   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own, and rings in water.
+//               A Lacewing that comes down too near one is its supper
 //   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
 //   the Skein   a long ribbon that sails between the Heartroots toward the last great pulse, dusting nectar under it
 //
@@ -56,9 +57,9 @@ const GLIMMERS = 120, RIBBON = 26;
 
 export class Animals {
   // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
-  constructor(root, shared, { land, weave, random, lanterns, hearts, open }) {
-    Object.assign(this, { land, weave, random, lanterns, hearts, open });
-    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0;   // (stories count these)
+  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water }) {
+    Object.assign(this, { land, weave, random, lanterns, hearts, open, water });
+    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0;   // (stories count these)
     this.herds = Object.entries(KINDS).map(([name, k]) => {
       const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
       M.mesh.name = name; root.add(M.mesh);
@@ -130,13 +131,25 @@ export class Animals {
       a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
       const g = this.land.at(a.x, a.z);
       a.pose = Math.min(1, a.pose + dt * 12);
-      if ((a.vy < 0 && a.y <= g) || a.air <= 0) { a.y = g; a.air = 0; a.wait = 0.5 + this.random() * 1.5; W.pulse(a.x, a.z, 0.34); W.spot(W.press, a.x, a.z, 0.06, 0.6); this.leaps++; }
+      if ((a.vy < 0 && a.y <= g) || a.air <= 0) { a.y = g; a.air = 0; a.wait = 0.5 + this.random() * 1.5; W.pulse(a.x, a.z, 0.34); W.spot(W.press, a.x, a.z, 0.06, 0.6); this.water.ripples.push(a.x, a.z, 0.02, 0.5); this.leaps++; a.prey = null; }
+      const L = a.prey;
+      if (L && Math.hypot(L.x - a.x, L.y - a.y, L.z - a.z) < 0.035) { a.prey = null; this.caught++; W.spot(W.nectar, a.x, a.z, 0.1, L.load ? 0.5 : 0.15); this.settle(L, J.x, J.z, 1.2); }
       return;
     }
     a.pose = Math.max(0, a.pose - dt * 8);
     a.y = this.land.at(a.x, a.z);
     a.wait -= dt;
     const jx = a.x - J.x, jz = a.z - J.z, d = Math.hypot(jx, jz);
+    // one flies by, low and close: it springs to where the Lacewing will be
+    if (a.wait <= 0 && d > 0.25 && (a.hunger = (a.hunger ?? a.seed * 12) - dt) <= 0) {
+      a.hunger = 0.4;
+      for (const L of this.byName.lacewing.list) {
+        const time = 0.16, x = L.x + L.vx * time, z = L.z + L.vz * time, up = L.y + L.vy * time - a.y, far = Math.hypot(x - a.x, z - a.z);
+        if (far > 0.17 || up > 0.17 || up < 0.02 || !this.open(x, z)) continue;
+        a.hunger = 9 + this.random() * 12; a.prey = L; a.vx = (x - a.x) / time; a.vz = (z - a.z) / time; a.vy = up / time + 0.85 * time; a.air = 1; a.yaw = Math.atan2(a.vx, a.vz);
+        return;
+      }
+    }
     const startled = (d < 0.17 && Math.abs(a.y - J.y) < 0.15) || W.read(W.fear, a.x, a.z) > 0.3 || W.read(W.glow, a.x, a.z) > 0.32;
     if (a.wait > 0 || !(startled || this.random() < dt * 0.05)) return;
     // away from what startled it, onto open ground
@@ -225,12 +238,13 @@ export class Animals {
     for (let i = 0; i < 14; i++) { const q = this.lanterns[(this.random() * this.lanterns.length) | 0]; if (q && Math.hypot(q.x - x, q.z - z) < FAR) { L = q; break; } }
     L ||= this.lanternBy(x, z) || { x, z, y: this.land.at(x, z) };
     const b = this.random() * TAU, d = 0.04 + this.random() * 0.3;
-    g.hx = g.x = L.x + Math.cos(b) * d; g.hz = g.z = L.z + Math.sin(b) * d; g.hy = g.y = this.land.at(g.x, g.z) + 0.07 + this.random() * 0.2; g.out = 0;
+    g.hx = g.x = L.x + Math.cos(b) * d; g.hz = g.z = L.z + Math.sin(b) * d; g.hy = g.y = this.land.at(g.x, g.z) + 0.07 + this.random() * 0.2; g.out = 0; g.pool = null;
   }
   // a Lantern opened: the Glimmers that live nearest stream out of it, all lit at once
   release(L) {
-    let n = 0;
-    for (const g of this.glimmers) if (n < 14 && Math.hypot(g.hx - L.x, g.hz - L.z) < 0.6) { g.x = L.x + (g.seed - 0.5) * 0.06; g.z = L.z + (this.random() - 0.5) * 0.06; g.y = L.y + 0.13; g.phase = 0; g.out = 4 + g.seed * 2; n++; }
+    let n = 0, pool = this.water.nearest(L.x, L.z);
+    if (pool && Math.hypot(pool.x - L.x, pool.z - L.z) > 2) pool = null;
+    for (const g of this.glimmers) if (n < 14 && Math.hypot(g.hx - L.x, g.hz - L.z) < 0.6) { g.x = L.x + (g.seed - 0.5) * 0.06; g.z = L.z + (this.random() - 0.5) * 0.06; g.y = L.y + 0.13; g.phase = 0; g.out = 4 + g.seed * 2; g.pool = pool; n++; }
   }
   updateGlimmers(dt, J) {
     const arr = this.gAt.array, G = this.glimmers;
@@ -244,6 +258,11 @@ export class Animals {
       g.out = Math.max(0, g.out - dt);
       const w = this.t * (0.5 + g.seed) + g.seed * 90, wide = g.out > 0 ? 0.16 : 0.05;
       let tx = g.hx + Math.sin(w) * wide, ty = g.hy + Math.sin(w * 1.7) * wide * 0.5 + (g.out > 0 ? 0.08 : 0), tz = g.hz + Math.cos(w * 0.9) * wide;
+      if (g.pool && g.out < 3.6) {   // down to the pool, dip, and home without its light
+        const p = g.pool; g.out = Math.max(g.out, 0.5);
+        tx = p.x + (g.seed - 0.5) * p.r; tz = p.z + Math.sin(g.seed * 40) * p.r * 0.5; ty = p.y + 0.004 + Math.min(0.12, Math.hypot(tx - g.x, tz - g.z) * 0.5);
+        if (Math.hypot(tx - g.x, tz - g.z) < 0.03 && g.y < p.y + 0.03) { this.water.give(p, 0.13); g.pool = null; g.out = 0; }
+      }
       const dx = g.x - J.x, dy = g.y - J.y - 0.04, dz = g.z - J.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-4;
       if (d < 0.2) { const k = (0.2 - d) / d; tx += dx * k; ty += dy * k; tz += dz * k; }
       const k = 1 - Math.exp(-(g.out > 0 ? 1.6 : 2.6) * dt);

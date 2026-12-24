@@ -3,11 +3,13 @@
 import { fallsOf } from '../jungle-falls.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
+import { bus } from '../events.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
+import { BEDS, ONCE } from '../ambience.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
 
 const jungle = () => G().APT.jungle;
@@ -420,5 +422,105 @@ story('jungle/falling-water-has-a-body', {
     }
     const maps = Array.from({ length: 6 }, (_, i) => fallsOf(makeLand(500 + i).river).length);
     return ok(falls.length > 0 && meshes.length === 1 && thick.every((t) => t > 0.04) && arc.every((a) => a > 0.6) && maps.every((n) => n > 0), { thick, arc, maps });
+  },
+});
+
+story('jungle/pools-are-hollows-full-of-water', {
+  about: 'Every pool is a hollow dug in the ground, deepest in the middle, its water level inside its banks all the way round. A jelly dropping in sends waves across it that reach the far side, come back off the bank, rock the leaves floating there and die away.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), { at } = J.land, R = J.ripples, pools = J.pools.map((p) => { let bank = Infinity; for (let a = 0; a < 6.28; a += 0.2) bank = Math.min(bank, at(p.x + Math.cos(a) * (p.shore(a) + 0.04), p.z + Math.sin(a) * (p.shore(a) + 0.04)) - p.y); return { deep: +(p.y - at(p.x, p.z)).toFixed(3), bank: +bank.toFixed(3) }; });
+    const p = [...J.pools].sort((a, b) => b.r - a.r)[0], far = J.water.pads.filter((l) => l.p === p), W = new THREE.Vector2();
+    stand(p.x, p.z + p.r + 0.16); step(200); R.clear(); J.drip = 99; step(1);
+    const still = R.slope(p.x, p.z, W).length(), tilt = () => Math.max(...far.map((l) => Math.abs(l.roll))), flat = tilt();
+    R.push(p.x + p.r * 0.5, p.z, 0.04, 1);
+    let reach = 0, rock = 0;
+    for (let i = 0; i < 50; i++) { step(1); reach = Math.max(reach, R.slope(p.x - p.r * 0.5, p.z, W).length()); rock = Math.max(rock, tilt()); }
+    step(240);
+    return ok(pools.length >= 4 && pools.every((q) => q.deep > 0.02 && q.bank > -0.004) && still < 0.02 && reach > 0.08 && rock > flat + 0.01 && R.slope(p.x, p.z, W).length() < 0.08, { pools, still, reach, flat, rock, after: W.length() });
+  },
+});
+
+story('jungle/the-edge-is-a-wall', {
+  about: 'All the way round, on any map, the ground stands up at least a third of a metre, too tall to jump, within a hand of where the jelly is stopped; roots cover it, closest where the river runs through; and swimming up against it sends a light along it both ways.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), P = 3.6, walls = (L) => { let least = Infinity; for (let l = -3.4; l <= 3.4; l += 0.1) for (const [x, z, X, Z] of [[P - 0.03, l, P + 0.16, l], [-P + 0.03, l, -P - 0.16, l], [l, P - 0.03, l, P + 0.16], [l, -P + 0.03, l, -P - 0.16]]) if (L.shore(x, z) > 0.25 && L.shore(X, Z) > 0.25) least = Math.min(least, L.at(X, Z) - L.at(x, z)); return +least.toFixed(2); };
+    const maps = [J.land, ...Array.from({ length: 6 }, (_, i) => makeLand(700 + i))].map(walls), roots = []; J.root.traverse((o) => { if (o.name === "the wall's roots") roots.push(o); });
+    const spot = [0, 0.4, 0.8, 1.2, 1.6, 2, -0.4, -0.8, -1.2, -1.6].find((z) => !J.taken(P - 0.1, z, 0.15) && J.land.slope(P - 0.1, z) < 0.5);
+    stand(P - 0.25, spot); step(30); const was = J.touched, before = glow(P + 0.04, spot + 0.5) + glow(P + 0.04, spot - 0.5);
+    tp(P - 0.07, J.land.at(P - 0.07, spot) + 0.01, spot, 0); let after = 0; for (let i = 0; i < 60; i++) { step(1); after = Math.max(after, Math.min(glow(P + 0.04, spot + 0.4), glow(P + 0.04, spot - 0.4))); }
+    return ok(maps.every((m) => m > 0.3) && roots.length === 4 && J.touched > was && after > 0.15, { maps, roots: roots.length, spot, before, after });
+  },
+});
+
+story('jungle/light-goes-round', {
+  about: "The jungle's ring closes: a Lantern that opens sends its Glimmers down to the nearest pool, the light they give up fills it, and a full pool sends a pulse out along the roots. A bug beside a pool drains it instead.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), pool = J.pools.find((p) => J.lanterns.some((l) => Math.hypot(l.x - p.x, l.z - p.z) < 1.4)), L = J.lanterns.filter((l) => J.water.nearest(l.x, l.z) === pool).sort((a, b) => Math.hypot(a.x - pool.x, a.z - pool.z) - Math.hypot(b.x - pool.x, b.z - pool.z))[0];
+    stand(L.x + 0.3, L.z); J.animals.reset(L.x, L.z);
+    J.animals.glimmers.slice(0, 12).forEach((g) => { g.x = g.hx = L.x; g.z = g.hz = L.z; }); pool.life = 0.5; const paid = J.water.paid;
+    J.animals.release(L); step(60 * 9);
+    const given = J.water.given, full = J.water.paid - paid;
+    J.weave.clear(); pool.life = 0.9; for (let i = 0; i < 20; i++) { J.weave.spot(J.weave.fear, pool.x, pool.z, 0.2, 1); step(6); }
+    return ok(given >= 5 && full >= 1 && pool.life < 0.6, { given, full, fouled: pool.life });
+  },
+});
+
+story('jungle/roots-pass-a-warning-on', {
+  about: 'Fear on a thread runs along it ahead of the bug, fainter as it goes: half a metre down the root it is felt, and as far off across bare ground it is not.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), W = J.weave, r = J.land.roads[0], step1 = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), k = Math.round(0.35 / step1), a = r[25], b = r[25 + k];
+    stand(0, 0.9); J.sick.fill(false);
+    for (let i = 0; i < 40; i++) { W.spot(W.fear, a[0], a[1], 0.12, 1, 0.9); step(1); }
+    const along = W.read(W.fear, ...b), off = []; for (let q = 0; q < 24; q++) { const x = a[0] + Math.cos(q * 0.262) * 0.35, z = a[1] + Math.sin(q * 0.262) * 0.35; if (W.read(W.thread, x, z) < 0.1) off.push(W.read(W.fear, x, z)); }
+    return ok(along > 0.13 && off.length > 0 && Math.max(...off) < along / 2, { along, off: Math.max(...off) });
+  },
+});
+
+story('jungle/a-high-ground-heals', {
+  about: "An Elite's high ground is sick all over while it stands. When it falls the ground clears and a ring of Afterblooms opens on it.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { run } = G(), J = jungle(), W = J.weave, e = run.elites.list[1], t = J.land.tops[J.stage.elites.findIndex((s) => s.kind === e.kind)], fear = () => { let n = 0; for (let q = 0; q < 8; q++) n += W.read(W.fear, t.x + Math.cos(q * 0.785) * 0.45, t.z + Math.sin(q * 0.785) * 0.45) / 8; return n; };
+    step(120); const sick = fear(), was = J.blooms.length;
+    e.hp = 0; e.dead = true; bus.emit('elite_defeated', { elite: e }); step(60 * 6);
+    return ok(sick > 0.25 && fear() < sick / 4 && J.blooms.length >= was + 12, { sick, well: fear(), blooms: J.blooms.length });
+  },
+});
+
+story('jungle/dartlings-hunt', {
+  about: 'A Lacewing that drifts low past a hungry Dartling is caught in the air, the nectar it carried falls to the moss, and another comes in from out of sight.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), A = J.animals, spot = J.stage.spots[0].at; stand(spot[0] + 0.5, spot[2]);
+    const d = A.byName.dartling.list[0], l = A.byName.lacewing.list[0], was = A.caught;
+    for (let go = 0; go < 6 && A.caught === was; go++) {
+      Object.assign(d, { x: spot[0], z: spot[2], y: spot[1], wait: 0, air: 0, hunger: 0 }); Object.assign(l, { x: spot[0] + 0.07, z: spot[2], y: spot[1] + 0.07, vx: 0, vz: 0, vy: 0, wait: 2, tx: spot[0] + 0.07, tz: spot[2], load: 0 });
+      step(20);
+    }
+    return ok(A.caught > was, { caught: A.caught - was });
+  },
+});
+
+story('jungle/it-has-its-own-sound', {
+  about: 'The jungle plays its own bed, not the apartment\'s: the river is louder beside it than far off, and what sings falls silent when a bug is close and starts again after.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), { run, player } = G(), S = run.ambienceState(), q = J.land.river.find((p) => p.s > 2), W = J.weave;
+    const bed = S.act === 'jungle' && !S.off && BEDS.jungle.length > 3 && !BEDS.jungle.some((l) => BEDS[1].includes(l)) && ONCE.jungle.length > 0;
+    const by = J.hears({ x: q.x, z: q.z }).water, off = Math.min(...J.stage.spots.map((s) => J.hears({ x: s.at[0], z: s.at[2] }).water));
+    stand(J.stage.start[0], J.stage.start[2]); const P = player.position; for (let i = 0; i < 200; i++) J.hears(P); const calm = J.hears(P).calm;
+    W.spot(W.fear, P.x, P.z, 0.5, 1); for (let i = 0; i < 200; i++) J.hears(P); const hush = J.hears(P).calm;
+    return ok(bed && by > 0.8 && off < by / 2 && calm > 0.8 && hush < 0.1, { bed, by, off, calm, hush });
   },
 });

@@ -77,7 +77,31 @@ const TRAFFIC = windows(air('bandpass', 1500, 0.5, 0.012, 0.043, 0.5));
 // Acts 1 and 4 share a room. The rain stays at the glass in act 1.
 const LIVING_ROOM = [FRIDGE, CITY, TRAFFIC];
 const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpass', 900, 0.5, 0.035, 0.03, 0.25)];
+// The test jungle (jungle.js) is no room: its sounds follow what lives there. `hears` is what the stage says reaches the jelly:
+// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by) }
+const heard = (make, how) => (c, out, n) => {
+  const gain = c.createGain(), pan = c.createStereoPanner?.();
+  gain.gain.value = 0;
+  if (pan) gain.connect(pan).connect(out); else gain.connect(out);
+  const layer = make(c, gain, n);
+  layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears) : 0, t, 0.35); pan?.pan.setTargetAtTime(hears?.side * 0.6 || 0, t, 0.3); };
+  return layer;
+};
+// insects: two high notes trembling fast, swelling and sinking slowly
+const crickets = (pitch, shake, swell, level) => (c, out) => {
+  const o = c.createOscillator(), am = c.createGain(), slow = c.createGain(), a = c.createOscillator(), b = c.createOscillator(), ad = c.createGain(), bd = c.createGain();
+  o.frequency.value = pitch; am.gain.value = 0.5; ad.gain.value = 0.5; a.frequency.value = shake; slow.gain.value = level * 0.55; bd.gain.value = level * 0.45; b.frequency.value = swell;
+  a.connect(ad).connect(am.gain); b.connect(bd).connect(slow.gain); o.connect(am).connect(slow).connect(out);
+  for (const s of [o, a, b]) s.start();
+  return { stop: (at) => [o, a, b].forEach((s) => s.stop(at)), gain: slow.gain, level };
+};
+const JUNGLE = [
+  air('lowpass', 520, 0.4, 0.06, 0.09, 0.5),                                                                  // wind in the canopy
+  heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water),   // the river: its body, and its chatter close by
+  heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
+];
 export const BEDS = {
+  jungle: JUNGLE,
   1: [...LIVING_ROOM, ...RAIN],
   2: [air('bandpass', 700, 0.6, 0.05, 0.05, 0.3), placed(hum(120, 0.012, [1, 2], 0.2), 1.4, 5.6, 2, 0, (p) => p.x > 1.68), air('lowpass', 300, 0.5, 0.05, 0.03, 0.4)],
   3: [placed(air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), -1.28, 11.03, 2.6, 0, null, 'mist'), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), placed(hum(96, 0.012, [1, 2], 0.1), -1.52, 9.78, 2, 0, null, 'fan')],
@@ -148,7 +172,17 @@ const BIRDS = { name: 'dawn-birds', every: [3, 14], at: [2.4, 1.4, 0.15], reach:
 const THUNDER = { name: 'far-thunder', every: [50, 110], at: null, reach: 1, level: 0.05, play(c, out, t, n) {
   burst(c, out, n, t, 90, 0.7, 3.5, 1, 'lowpass'); burst(c, out, n, t + 0.4, 160, 0.9, 2.2, 0.6, 'lowpass');
 } };
+const calm = (s) => s.hears?.calm ?? 1;
+const PEEP = { name: 'dartling-peep', every: [2.5, 7], at: null, reach: 1, level: 0.03, when: calm, play(c, out, t) {   // a Dartling, and another answering it
+  const f = 1250 + Math.random() * 500;
+  for (const [d, k, l] of [[0, 1, 0.7], [0.11, 1, 0.6], [0.55 + Math.random() * 0.4, 0.84, 0.3]]) tone(c, out, t + d, f * k, f * k * 1.35, 0.07, l);
+} };
+const CALL = { name: 'jungle-call', every: [18, 40], at: null, reach: 1, level: 0.022, when: calm, play(c, out, t) {   // something large and far away, sliding down
+  const f = 520 + Math.random() * 160; tone(c, out, t, f, f * 0.62, 0.9, 0.7); tone(c, out, t + 1.1, f * 0.9, f * 0.5, 1.3, 0.5); tone(c, out, t + 1.1, f * 1.8, f, 1.2, 0.12);
+} };
+const LEAF_DRIP = { name: 'leaf-drip', every: [3, 9], at: null, reach: 1, level: 0.03, play(c, out, t) { tone(c, out, t, 1300, 620, 0.07, 0.7); tone(c, out, t + 0.012, 2700, 1400, 0.04, 0.2); } };
 export const ONCE = {
+  jungle: [PEEP, CALL, LEAF_DRIP],
   1: [CHIME, FRIDGE_KICK, SIREN, PIPE, THUNDER],
   2: [CLOCK, DRIP, PIPE, CREAK],
   3: [CREAK, { ...SIREN, every: [110, 200], level: 0.02 }],
@@ -227,9 +261,9 @@ export class Ambience {
     this.setAct(state.act);
     if (listener && c.currentTime >= this.listenAt) {
       this.listenAt = c.currentTime + 0.1;
-      for (const layer of this.layers) layer.listen?.(listener, c.currentTime, powered);
+      for (const layer of this.layers) layer.listen?.(listener, c.currentTime, powered, state.hears);
     }
-    if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5) {
+    if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5 && state.act !== 'jungle') {   // (its recordings are of rooms)
       this.detailAt = c.currentTime + 16 + 11 * rnd();
       sfx.roomDetail(this.level);
     }

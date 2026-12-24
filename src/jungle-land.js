@@ -13,7 +13,7 @@
 export const CELL = 0.05;           // a square's side (m)
 export const N = 176;               // squares a side
 export const HALF = N * CELL / 2;   // the land runs -HALF..HALF in x and z
-export const PLAY = 3.6;            // invisible walls stand this far from the middle; past them the land climbs into a rim
+export const PLAY = 3.6;            // the way ends this far from the middle, at the foot of a wall of rock
 const SHELF = 0.15;                 // a bank's height: the jelly jumps 20 cm
 const CLIFF = 0.42;                 // a cliff's: twice what the jelly jumps, so it has to find the way round
 const BROW = 1.95, LEVEL = 1.6;     // a high ground's edge wanders about this far from its corner (m), and never nearer than this
@@ -84,8 +84,9 @@ function hills(random, tops, roads, via) {
       return top + (side - top) * smooth(0.02, 0.12, d);
     });
   }
-  // past the walls the land climbs into a rim
-  each((h, x, z) => { const out = Math.max(Math.abs(x), Math.abs(z)) - PLAY; return out > 0 ? h + 0.42 * smooth(0, 0.55, out) : h; });
+  // where the way ends the land stands up into a wall of rock, its top uneven (what grows over it: jungle-rim.js)
+  const inside = (v) => Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, v)), was = H.slice();
+  each((h, x, z) => { const out = Math.max(Math.abs(x), Math.abs(z)) - PLAY; return out > 0 ? Math.max(h, was[Math.floor((inside(z) + HALF) / CELL) * N + Math.floor((inside(x) + HALF) / CELL)]) + (0.5 + 0.22 * n3(x / 0.5 + 60, z / 0.5)) * smooth(0, 0.14, out) + 0.12 * smooth(0.14, 0.7, out) : h; });
   // the roads: each follows the land from the middle to its high ground, never steeper than ROAD (and through the river where they meet)
   const wet = new Uint8Array(N * N), firm = new Uint8Array(N * N);
   let river = null;
@@ -192,7 +193,7 @@ function carve(H, via, n, wet, tops, roads) {
     const d = near - best.half;
     if (d < 0.5) by[k] = best;
     if (d < 0) { H[k] = best.y + 0.004 - best.deep * smooth(1, 0.3, near / best.half); wet[k] = 1; }
-    else if (d < 0.42) { const bank = best.y + 0.012 + 0.05 * d; H[k] = best.y > H[k] + 0.2 ? bank - d * 0.4 : bank + (H[k] - bank) * smooth(0, 0.42, d); }
+    else if (d < 0.42) { const bank = best.y + 0.012 + 0.05 * d; H[k] = best.y > H[k] + 0.2 ? bank - d * 0.4 : bank + (H[k] - bank) * smooth(0, dry ? 0.42 : 0.12, d); }   // (through the wall it has cut only a notch)
   }
   const was = H.slice();
   // once the ways round have been worn through it (openUp): the water stands over its bed again, and its banks hold it
@@ -234,7 +235,8 @@ export function lost(H, solid = null) {
 // to the middle. Pockets under a dozen squares don't count. `joins` (if given) gets the steep squares on the gentlest way to each from the middle's ground
 export function cut(H, solid = null, joins = null) {
   const open = new Uint8Array(N * N), seen = new Uint8Array(N * N), bad = [], SIDE = [1, -1, N, -N], start = (N / 2) * N + N / 2;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; open[k] = +(inPlay(i, j) && !solid?.[k] && Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) <= FOOTING * 2 * CELL && SIDE.every((d) => solid?.[k + d] || Math.abs(H[k + d] - H[k]) <= BROAD || !inPlay((k + d) % N, ((k + d) / N) | 0))); }
+  const beside = (k, d) => (inPlay((k + d) % N, ((k + d) / N) | 0) ? H[k + d] : 2 * H[k] - H[k - d]);   // (the wall is no part of the slope at its foot)
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; open[k] = +(inPlay(i, j) && !solid?.[k] && Math.hypot(beside(k, 1) - beside(k, -1), beside(k, N) - beside(k, -N)) <= FOOTING * 2 * CELL && SIDE.every((d) => solid?.[k + d] || Math.abs(H[k + d] - H[k]) <= BROAD || !inPlay((k + d) % N, ((k + d) / N) | 0))); }
   const fill = (k) => { const all = [k]; seen[k] = 1; for (let q = 0; q < all.length; q++) for (const d of SIDE) { const t = all[q] + d; if (open[t] && !seen[t]) { seen[t] = 1; all.push(t); } } return all; };
   const main = fill(start);
   for (let k = 0; k < N * N; k++) if (open[k] && !seen[k]) { const all = fill(k); if (all.length > 12) bad.push(all); }
@@ -254,7 +256,7 @@ export function cut(H, solid = null, joins = null) {
 // where ground is cut off, wear one ramp to it, and leave the rest of its edge sheer; then soften anywhere still shut. False if some of it won't open
 function openUp(H, river, firm) {
   const soften = (near, far = 1) => {   // (`far`: how many squares off it looks: a long even bank only gets gentler from further out)
-     const was = H.slice(); for (const t of near) { if (firm[t]) continue; const i = t % N, j = (t / N) | 0; let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (inPlay(i + a * far, j + b * far)) { s += was[t + (b * N + a) * far]; n++; } if (n) H[t] = s / n; } };   // (never pulled up by the rim)
+     const was = H.slice(); for (const t of near) { const i = t % N, j = (t / N) | 0; if (firm[t] || !inPlay(i, j)) continue; let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (inPlay(i + a * far, j + b * far)) { s += was[t + (b * N + a) * far]; n++; } if (n) H[t] = s / n; } };   // (never pulled up by the wall, and the wall is left standing)
   const round = (near, k, r) => { const i = k % N, j = (k / N) | 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + 1 && i + a > 0 && j + b > 0 && i + a < N - 1 && j + b < N - 1) near.add((j + b) * N + i + a); };
   for (let go = 0; go < 40; go++) {
     const joins = [], near = new Set();
@@ -323,6 +325,9 @@ export function makeLand(seed) {
     const steep = ([x, z]) => { const k = Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL); return Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) > FOOTING * 2 * CELL; };
     if (openUp(H, made.river, made.firm) && cliffs(H) > 7 && !roads.some((r) => r.some(steep))) break;   // (a jungle with hardly a cliff, or with ground shut off, is thrown back)
   }
+  // where the ground at its foot was raised, the wall stands as tall as ever over it (but for the river's notch)
+  const bank = river.shore(), inner = (i) => Math.max(0, Math.min(N - 1, Math.floor((Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, mid(i))) + HALF) / CELL)));
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, out = Math.max(Math.abs(mid(i)), Math.abs(mid(j))) - PLAY; if (out > 0 && bank[k] > 0.12) H[k] = Math.max(H[k], H[inner(j) * N + inner(i)] + 0.42 * smooth(0, 0.14, out)); }
   // the height under a point, on the very triangles the ground is drawn and stood on (landIndex below)
   const at = (x, z) => {
     x = Math.min(N - 1.001, Math.max(0, (x + HALF) / CELL - 0.5)); z = Math.min(N - 1.001, Math.max(0, (z + HALF) / CELL - 0.5));
