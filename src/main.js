@@ -521,6 +521,7 @@ const player = new Player(world, CONFIG.player);
 if (JUNGLE) player.hills = JUNGLE.land.at;   // steep ground stops it (player.js footing)
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
+tpc.hills = stage.hills || null;
 tpc.conceal = (node, on) => statics.conceal(node, on);
 // the processor drawing instead of a graphics card (acceleration off): start on Low, say so on the title (showGpuNote).
 // (not in the test browser, which always draws in software)
