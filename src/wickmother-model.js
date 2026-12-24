@@ -77,7 +77,7 @@ void main() {
   vec3 t3 = texture2D(uNoise, q * vec2(13.0, 4.6) + 0.71).rgb; float near = 1.0 - smoothstep(0.25, 0.7, fwidth(q.y * 4.6) * 16.0), pebble = smoothstep(0.34, 0.66, t3.g);
   n = normalize(n + skin * ((t2 - 0.5) * 0.65 + (t1 - 0.5) * 0.4 + (t3 - 0.5) * 0.9 * near));       // her skin is loose and creased: it breaks the light up
   vec3 wet = normalize(normalize(vN) + skin * ((t2 - 0.5) * 0.45 + (t1 - 0.5) * 0.3));          // the film of water over it is smoother
-  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 4.2) * (1.0 - clamp(kind * 2.5, 0.0, 1.0) * step(kind, 0.45)), side = 1.0 - abs(n.y);
+  float turned = 1.0 - abs(dot(normalize(vN), v)), join = 1.0 - clamp(kind * 2.5, 0.0, 1.0) * step(kind, 0.45), rim = pow(turned, 4.2) * join, outline = smoothstep(0.5, 0.95, turned) * join, side = 1.0 - abs(n.y);
   // black, mottled deep blue-grey; the grooves between her ribs; a paler belly
   float marble = smoothstep(0.44, 0.56, t1.g * 0.62 + t2.b * 0.38); vec3 base = mix(uSkin * 0.62, uMottle, marble) * (0.55 + 0.75 * mix(0.5, pebble, near));
   float rib = smoothstep(0.16, 0.0, abs(fract(q.y * 6.0 + 0.15 * t1.r) - 0.5)) * side * smoothstep(0.38, 0.44, vFx.y) * smoothstep(0.74, 0.7, vFx.y);
@@ -114,7 +114,7 @@ void main() {
   }
   // the bog's mark: violet in a few long cracks, deeper along her outline; it burns hot in a frenzy
   float web = abs(texture2D(uNoise, q * vec2(1.0, 0.3) + 0.21).g - 0.5), crack = smoothstep(0.035, 0.004, web) * smoothstep(0.42, 0.6, t1.r) * skin * step(-1.5, kind), hot = clamp(s * crack * uCracks * (0.7 + 0.8 * uRage) * (0.8 + 0.25 * sin(uT * 3.5 + q.y * 5.0)), 0.0, 1.0);
-  col += (mix(uRotEdge * 0.5, uRot, smoothstep(0.05, 0.4, hot)) * hot * 1.3 + uRotEdge * s * rim * uRimK * (1.0 - isEye)) * (1.0 - isEgg) * (1.0 - isGill * 0.6);
+  col += (mix(uRotEdge * 0.5, uRot, smoothstep(0.05, 0.4, hot)) * hot * 1.3 + uRotEdge * s * outline * uRimK * (1.0 - isEye)) * (1.0 - isEgg) * (1.0 - isGill * 0.6);
   col += fk * uFire * (0.25 * uRage + 0.3 * uHope * (1.0 - s));                              // her freckles: embers in a frenzy, little lamps once she is well
   col += (1.0 - s) * uPulse * rim * 0.12 * uHope + healing * (uPulse + 0.25) * 0.8;
   col += uFlash * vec3(1.0);
