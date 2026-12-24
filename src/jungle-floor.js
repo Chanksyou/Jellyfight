@@ -155,7 +155,7 @@ float left(vec4 paint, vec4 tuft) { return (1.0 - smoothstep(0.12, 0.42, paint.b
 vec3 lightAt(vec3 at, vec3 n, vec4 w, vec4 ground) {   // as the plants have it (jungle-shader.js)
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(at.xz) * max(0.0, dot(n, uMoonDir)), j = uJ + vec3(0.0, 0.07, 0.0) - at;
   float d2 = dot(j, j);
-  L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * (0.2 + 0.8 * max(0.0, dot(j / sqrt(d2 + 1e-6), n)));
+  L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * (0.2 + 0.8 * max(0.0, dot(j / sqrt(d2 + 1e-6), n)));
   return (L + (ground.rgb * 2.2 + uPulse * w.r * 0.5 + uNectar * w.g * 0.15) * uEmit) * (1.0 - 0.55 * w.b);
 }`;
 

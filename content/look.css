@@ -1065,6 +1065,7 @@
   --jungle-moon: #95a1aa;        /* the patches of moonlight that drift with the wind */
   --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
   --jungle-jelly-light: 0.06;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
+  --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
   --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
   --jungle-beams: 5;  --jungle-beam-light: 0.6;  --jungle-beam-width: 0.04;   /* faint beams of moonlight down to the brightest patches near the jelly, with dust in them: how many (0 none; Medium and High only), how bright, how wide (m) */
@@ -1120,6 +1121,7 @@
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
   --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
+  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.004 0;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 0;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
   --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
   --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */

@@ -105,7 +105,7 @@ function skinPicture() {
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
-    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.06),
+    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.06), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.004, 0])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
@@ -117,6 +117,7 @@ export function jungleUniforms(weave) {
 
 export const SHARED = /* glsl */`
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNight: how much of the sky's light reaches the floor
+uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
 uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
@@ -337,7 +338,7 @@ void main() {
   vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);
   // its light, on the face seen and, through a leaf, from behind
   float d2 = dot(vJ, vJ), m = dot(n, uMoonDir), jn = dot(n, vJ) * inversesqrt(d2 + 1e-6), thin = leafy * uThrough;
-  vec3 jelly = uJellyColor * uJellyLight / (d2 + 0.004), moon = uMoon * vLit.y;
+  vec3 jelly = uJellyColor * uJellyLight / (d2 + uJellySoft.x), moon = uMoon * vLit.y;
   vec3 lit = mix(uUnder, uSky, n.y * 0.5 + 0.5) * vLit.x * uNight + moon * max(0.0, (m + 0.3) / 1.3) + jelly * (0.3 + 0.7 * max(0.0, jn)) + vBelow;
   vec3 behind = (uSky * vLit.x * 0.45 * uNight * max(0.0, -n.y) + moon * max(0.0, (0.2 - m) / 1.2) + jelly * 0.8 * max(0.0, -jn)) * thin;
   vec3 pure = 0.62 + 0.38 * tint / (max(tint.r, max(tint.g, tint.b)) + 1e-3);
@@ -471,7 +472,7 @@ void main() {
   vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + moon * max(0.0, dot(n, uMoonDir));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt;
   float d2 = dot(j, j);
-  L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * (0.2 + 0.8 * max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
+  L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
   L += ground.rgb * 2.2 * uEmit;
   col *= L * (1.0 - 0.62 * paint.g * (1.0 - vBark));
   // the Weave: its threads light as a pulse runs along them, the moss about them warms with it, and nectar stains it
@@ -481,7 +482,7 @@ void main() {
   float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
   // damp earth shines under the moon, and close up under the jelly
   col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
-  if (wet > 0.0) col += uJellyColor * uJellyLight / (d2 + 0.004) * 0.16 * wet * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye / far))), 18.0);
+  if (wet > 0.0) col += uJellyColor * uJellyLight / (d2 + uJellySoft.x) * 0.16 * wet * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye / far))), 18.0);
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
