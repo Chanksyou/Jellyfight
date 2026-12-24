@@ -291,6 +291,10 @@ export const depthOfSet = (set) => {
   }
   return n;
 };
+// the bonuses a Deep run's score may carry: today's, or (until every open copy of the game updates) the one before
+// Dec 24 2026 that stopped growing at Depth 20. It is never more than today's, so it lets no score in that couldn't be earned.
+const OLD_PAID_TO = 20;
+const paysAt = (depth) => [depthBonus(depth), depthBonus(Math.min(depth, OLD_PAID_TO))];
 const sameSet = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.stringify(Object.entries(b || {}).sort());
 // null when the run backs the score; 'pending' while its last act hasn't been logged yet; else 'unverified'
 // depth: a Deep End run's Depth (0: the plain game). Its acts log the score before the bonus; the posted score is that times the bonus.
@@ -299,7 +303,7 @@ export function checkRun(acts, score, jelly = 'normal', season = SEASON, depth =
   if (!last || !last.finalized || last.outcome === 'next-act') return 'pending';
   // logged acts follow on from each other (an older build's or a lost upload's first acts may be missing)
   if (acts.some((a, i) => a.act !== acts[0].act + i || !a.finalized || (a !== last && a.outcome !== 'next-act'))) return 'unverified';
-  if (!Number.isInteger(depth) || depth < 0 || (depth ? Math.round(last.score * depthBonus(depth)) : last.score) !== score) return 'unverified';
+  if (!Number.isInteger(depth) || depth < 0 || !(depth ? paysAt(depth).some((k) => Math.round(last.score * k) === score) : last.score === score)) return 'unverified';
   // this season's run, logged from act 1, each act's facts believable, and its score is what they add up to
   if (season !== SEASON || acts[0].act !== 1 || acts.some((a) => !actFacts(a)) || runFacts(acts).score !== last.score) return 'unverified';
   const set = detailsOf(acts[0]).pressures;

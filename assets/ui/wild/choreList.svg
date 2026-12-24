@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="choreList-husk" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ffd890"/><stop offset=".5" stop-color="#d0702a"/><stop offset="1" stop-color="#4a1c08"/></radialGradient>
+<radialGradient id="choreList-berry" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#b06a00"/></radialGradient>
+<radialGradient id="choreList-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd870" stop-opacity=".9"/><stop offset="1" stop-color="#ffd870" stop-opacity="0"/></radialGradient>
+<filter id="choreList-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="100" ry="18" fill="#000" opacity=".35" filter="url(#choreList-blur)"/>
+<circle cx="256" cy="290" r="180" fill="url(#choreList-glow)" opacity=".7"/>
+<!-- hanging stem -->
+<path d="M150 40 C220 40 256 70 256 120" stroke="#3d5e22" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M190 46 C200 20 240 14 256 28 C236 46 210 52 190 46Z" fill="#6aa04a" stroke="#1f3a17" stroke-width="5"/>
+<!-- papery lantern husk, ribbed, one panel torn open -->
+<path d="M256 110 C340 130 400 230 380 330 C366 400 300 440 256 440 C212 440 146 400 132 330 C112 230 172 130 256 110Z" fill="url(#choreList-husk)" stroke="#2a0e04" stroke-width="8"/>
+<g fill="none" stroke="#6a2a0a" stroke-width="5" opacity=".6"><path d="M256 114 C210 200 200 340 256 440"/><path d="M256 114 C302 200 312 340 256 440"/><path d="M256 114 C170 200 150 340 220 436"/></g>
+<!-- window into the glowing berry -->
+<path d="M256 220 C320 230 344 300 330 350 C316 396 270 410 256 410 C266 360 300 300 256 220Z" fill="#2a0e04"/>
+<circle cx="294" cy="330" r="70" fill="#ffe080" opacity=".6" filter="url(#choreList-blur)"/>
+<circle cx="294" cy="330" r="40" fill="url(#choreList-berry)" stroke="#4a2600" stroke-width="5"/>
+<path d="M280 312 C284 302 294 298 302 298" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M176 220 C170 260 172 300 182 340" stroke="#ffe8c0" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/>
+<g fill="#ffe9a8"><circle cx="420" cy="240" r="7"/><circle cx="90" cy="300" r="6"/></g>
+<path d="M410 130 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

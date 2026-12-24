@@ -1083,11 +1083,13 @@
   --jungle-rain-light: 1;                /* how bright its drops and their rings are */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
-  --jungle-corrupt-edge: #ff1a0c; /* and where it burns out: the rim of a bug, the fringe of each crack */
+  --jungle-corrupt-edge: #ff2814; /* and where it burns out: the rim of a bug, the fringe of each crack */
   --jungle-corrupt-stain: #000000;   /* what its own colours sicken toward (black: they stay as they are) */
-  --jungle-corrupt-cracks: 1;  --jungle-corrupt-rim: 1.2;      /* how bright a bug's body burns (six patterns: CORRUPT_LOOK in src/enemies.js), and its edge */
+  --jungle-corrupt-cracks: 1;  --jungle-corrupt-rim: 2.8;      /* how bright a bug's body burns (six patterns: CORRUPT_LOOK in src/enemies.js), and its edge */
+  --jungle-corrupt-outline: 0.8; /* how much of that edge every pattern keeps, and how wide it is (0: a thin one, and only some of them) */
+  --jungle-corrupt-size: 1.25;   /* how big the bugs are here against the apartment's: what is drawn and what can be hit alike */
   --jungle-corrupt-body: 0.5;    /* how dark the rest of it is charred (1 = its own colours) */
-  --jungle-corrupt-halo: 0.1;    /* the haze of light round each bug */
+  --jungle-corrupt-halo: 0.15;    /* the haze of light round each bug */
   --jungle-corrupt-shadow: 0.14;  --jungle-corrupt-shadow-size: 1.5;   /* the red in the shadow under each bug (0 = a plain shadow), and its size against the bug */
   --jungle-corrupt-trail: 0.02 0.6;   /* what a bug sickens where it walks: how far past its body (m), and how badly (0 to 1) */
   --jungle-corrupt-ground: 0.45;   /* the red in the ground and plants round it (0 none) */
@@ -1123,6 +1125,17 @@
   --veilcrane-camera-tilt-phone: 0.55;
   --veilcrane-camera-ahead-phone: 0.36;
   --veilcrane-turn-warning: 0.7;   /* how strongly the waltz's ring keeps showing while it turns */
+  /* the Lampback (lampback-model.js): its hide, belly, leaves from root to tip and the moss on them; its heart; the sickness; its buds well and sick, a bud opened, a Glimmer; its eyes */
+  --lampback-hide: #2c4245;      --lampback-belly: #6e5a64;     --lampback-moss: #2b4d27;
+  --lampback-leaf: #123438;      --lampback-leaf-tip: #422c54;  --lampback-heart: #e6a9d8;    --lampback-sick: #ff2a10;
+  --lampback-bud: #ffb867;       --lampback-bud-sick: #ff5626;  --lampback-bud-open: #fff0c8; --lampback-glimmer: #c8fff6;
+  --lampback-eye: #d98a2e;       --lampback-eye-sick: #c0200f;  --lampback-bud-skin: 0.38;    --lampback-flash: 0.16;
+  --lampback-litter: #2c4a3a, #4a3a2c, #5a6b3a; --lampback-dust: #55604e; --lampback-scar: #221a14; --lampback-sour: #5a2a12; --lampback-bits: #3a5a3e, #ff7a3a;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
+  /* the Loomwalker (loomwalker-model.js): its shell, the dark saddle down its back and its eye turret, its pale belly, its knee bands; the sickness; its eyes well and sick; its threads well and sick */
+  --loomwalker-shell: #4a3a30;   --loomwalker-saddle: #1a1416;  --loomwalker-pale: #8c8070;    --loomwalker-joint: #b9ad92;
+  --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
+  --loomwalker-thread: #8ff8e6;  --loomwalker-thread-sick: #a8241c;
+  --loomwalker-litter: #2c4a3a, #4a3a2c, #5a6b3a; --loomwalker-dust: #55604e; --loomwalker-scar: #221a14; --loomwalker-bits: #3a2e2a, #ff4d6d;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
 
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
@@ -1141,9 +1154,10 @@
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
   --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
-  --mire-corrupt: #5cc400;       --mire-corrupt-edge: #ff4e0a;  --mire-corrupt-stain: #6c7c14; --mire-corrupt-rim: 1.6;   /* the corruption here: a sour poison green that burns out orange. Greener than sour water, redder than honey */
+  --mire-corrupt: #a020ff;       --mire-corrupt-edge: #6a18ff;  --mire-corrupt-stain: #3a2a5c; --mire-corrupt-rim: 2.4; --mire-corrupt-cracks: 0.9;   /* the corruption here: a hot violet, deeper at its edges. Nothing else in the bog is this purple: it stands out from the sour water, the honey plants and the mauve Underbell. Paler looks pretty, pinker looks like a Warning */
   --mire-honey: #ffae3d; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a; --mire-swell-scraps: #a39a5c #6f6a3c #d6e07a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js), the scraps of a burst Swell (mire-hazards.js). None is red */
   --mire-fluff: #d8dccb;         /* cotton and ash, drifting */
+  --mire-corrupt-size: 1;        --mire-corrupt-outline: 0;    --mire-corrupt-halo: 0.1;   /* (the jungle's bigger, brighter-edged bugs are not asked for here yet: 1.25, 0.8 and 0.15 there) */
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
 
@@ -1448,6 +1462,8 @@
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
+  --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
+  --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */

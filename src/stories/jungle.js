@@ -403,8 +403,9 @@ story('jungle/bugs-carry-the-corruption', {
   play() {
     const J = jungle(), { enemies } = G(), W = J.weave, e = enemies.spawn('roach', V(0.9, J.land.at(0.9, 0.3) + 0.01, 0.3), 1000), keys = new Set();
     e.mesh.traverse((o) => { if (o.isMesh && o.material.userData.standOut) keys.add(o.material.customProgramCacheKey()); });
-    step(20); const from = [e.pos.x, e.pos.z]; step(50);
-    const gone = Math.hypot(e.pos.x - from[0], e.pos.z - from[1]), at = [e.pos.x, e.pos.z], here = W.read(W.fear, ...at), behind = W.read(W.fear, ...from);
+    step(20); const from = [e.pos.x, e.pos.z]; step(40);
+    let here = 0; for (let k = 0; k < 10; k++) { step(1); here = Math.max(here, W.read(W.fear, e.pos.x, e.pos.z)); }   // (its strongest over a few frames: the ground is marked ten times a second)
+    const gone = Math.hypot(e.pos.x - from[0], e.pos.z - from[1]), at = [e.pos.x, e.pos.z], behind = W.read(W.fear, ...from);
     enemies.kill(e); step(60 * 5);
     const after = W.read(W.fear, ...at);
     return ok(keys.size && [...keys].every((k) => k.includes('corrupt')) && here > 0.4 && gone > 0.08 && behind > 0.15 && after < 0.05, { keys: [...keys], here, gone, behind, after });
@@ -429,6 +430,31 @@ story('jungle/corruption-looks-different-on-each-bug', {
     const e = enemies.spawn('roach', V(bare.x, J.land.at(bare.x, bare.z) + 0.01, bare.z), 1000); step(60, () => { e.pos.x = bare.x; e.pos.z = bare.z; });
     let near = W.read(W.fear, bare.x, bare.z), far = 0; for (let a = 0; a < 16; a++) far = Math.max(far, W.read(W.fear, bare.x + Math.cos(a * 0.393) * 0.12, bare.z + Math.sin(a * 0.393) * 0.12));
     return ok(dealt && own > 6 && one.join() === all.join() && near > 0.4 && far < 0.05, { looks: es.map((b) => b.corrupt), own, one, all, near, far });
+  },
+});
+
+story('jungle/bugs-stand-out', {
+  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. Whichever corruption it wears, a bug burns bright enough round its edge to be told from the ground at a glance, on ground an Elite has reddened too.",
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
+  async play() {
+    const J = jungle(), { enemies, gfx, APT, GAME } = G(), gl = APT.renderer.getContext(), more = LOOK.num('jungle-corrupt-size', 1), sized = {};
+    const file = await (await fetch('/content/enemies.kdl')).text();
+    for (const kind of ['roach', 'ants', 'mosquito', 'lanternfly']) {
+      const was = file.match(new RegExp(`enemy "${kind}" [^{]*hp=(\\S+) r=(\\S+) dmg=(\\S+)`)).slice(1).map(Number), e = enemies.spawn(kind, V(0.5, J.land.at(0.5, 1.2) + 0.05, 1.2));
+      sized[kind] = [e.r / was[1], e.maxHp / was[0], e.T.dmg / was[2]].map((v) => +v.toFixed(3));
+    }
+    enemies.clear();
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
+      const at = V(0, J.land.at(0, 0.7) + 0.002, 0.7), e = enemies.spawn('roach', at, 1000);
+      for (let k = 0; k < 30; k++) { e.pos.copy(at); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
+      G().batcher.sync(); const a = shot(); e.root.visible = false; G().batcher.sync(); const b = shot(); e.root.visible = true;
+      let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
+      (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
+      enemies.clear();
+    }
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 200 && [...hot['on red'], ...hot['on green']].every((v) => v > 0.25), { more, sized, ...hot });
   },
 });
 
@@ -853,7 +879,9 @@ story('jungle/light-goes-round', {
     J.animals.glimmers.slice(0, 12).forEach((g) => { g.x = g.hx = L.x; g.z = g.hz = L.z; }); pool.life = 0.5; const paid = J.water.paid;
     J.animals.release(L); step(60 * 9);
     const given = J.water.given, full = J.water.paid - paid;
+    const give = J.water.give; J.water.give = () => {};                 // (the fouling alone: Glimmers still on their way would top it up)
     J.weave.clear(); pool.life = 0.9; for (let i = 0; i < 20; i++) { J.weave.spot(J.weave.fear, pool.x, pool.z, 0.2, 1); step(6); }
+    J.water.give = give;
     return ok(given >= 5 && full >= 1 && pool.life < 0.6, { given, full, fouled: pool.life });
   },
 });

@@ -317,6 +317,8 @@ body.calm :is(.ui-btn:active, .ui-btn:is(:hover, .ui-aim), .ui-btn--primary:acti
 .ui-art--attacks.ui-art--small { background-image: url("../assets/ui/attacks-hud.webp"); }
 .ui-art--discoveries { background-image: url("../assets/ui/discoveries-full.webp"); background-size: 1200% 1200%; }
 .ui-art--discoveries.ui-art--small { background-image: url("../assets/ui/discoveries-hud.webp"); }
+.ui-art--wild { background-image: url("../assets/ui/wild-full.webp"); background-size: 1200% 1000%; }
+.ui-art--wild.ui-art--small { background-image: url("../assets/ui/wild-hud.webp"); }
 
 /* the cursor a pick draws while the mouse stays held (menu-cursor.js): an arrow whose tip is the point, over every screen but the held-upright cover (100) */
 .menu-cursor { position: fixed; left: 0; top: 0; z-index: 99; width: 24px; height: 24px; margin: -1px 0 0 -1px; pointer-events: none;

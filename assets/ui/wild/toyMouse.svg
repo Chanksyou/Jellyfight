@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="toyMouse-shell" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#c8e8a0"/><stop offset=".35" stop-color="#4a8a5a"/><stop offset=".75" stop-color="#2a3a5a"/><stop offset="1" stop-color="#140c22"/></radialGradient>
+<radialGradient id="toyMouse-head" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#6a6a7a"/><stop offset="1" stop-color="#18141e"/></radialGradient>
+<radialGradient id="toyMouse-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c8a8ff" stop-opacity=".85"/><stop offset="1" stop-color="#c8a8ff" stop-opacity="0"/></radialGradient>
+<filter id="toyMouse-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="140" ry="20" fill="#000" opacity=".35" filter="url(#toyMouse-blur)"/>
+<circle cx="256" cy="270" r="210" fill="url(#toyMouse-glow)" opacity=".55"/>
+<!-- Elderbell tendrils trailing behind -->
+<g fill="none" stroke="#cdb6ff" stroke-linecap="round" opacity=".7" stroke-width="7">
+<path d="M220 420 C200 450 230 470 210 500"/><path d="M256 430 C262 460 244 478 258 506"/><path d="M292 420 C312 450 282 470 302 500"/></g>
+<g fill="none" stroke="#e8dcff" stroke-linecap="round" stroke-width="3"><path d="M256 430 C262 460 244 478 258 506"/></g>
+<!-- legs -->
+<g stroke="#120c18" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M180 230 L116 196 L90 150"/><path d="M332 230 L396 196 L422 150"/>
+<path d="M174 290 L100 300 L70 280"/><path d="M338 290 L412 300 L442 280"/>
+<path d="M184 350 L124 400 L112 440"/><path d="M328 350 L388 400 L400 440"/></g>
+<!-- head and mandibles -->
+<path d="M226 120 C200 90 196 60 214 40 M286 120 C312 90 316 60 298 40" stroke="#120c18" stroke-width="12" fill="none" stroke-linecap="round"/>
+<path d="M196 150 C196 100 316 100 316 150 C316 170 196 170 196 150Z" fill="url(#toyMouse-head)" stroke="#120c18" stroke-width="7"/>
+<g fill="#e0ccff"><circle cx="222" cy="134" r="9"/><circle cx="290" cy="134" r="9"/></g>
+<!-- shell -->
+<path d="M256 160 C340 160 360 260 344 330 C330 400 290 430 256 430 C222 430 182 400 168 330 C152 260 172 160 256 160Z" fill="url(#toyMouse-shell)" stroke="#120c18" stroke-width="8"/>
+<path d="M256 168 L256 428" stroke="#120c18" stroke-width="6"/>
+<path d="M200 210 C186 250 186 300 196 350" stroke="#e6ffd0" stroke-width="9" fill="none" stroke-linecap="round" opacity=".6"/>
+<!-- violet Elderbell sigil glow on the back -->
+<circle cx="256" cy="300" r="50" fill="#c8a8ff" opacity=".5" filter="url(#toyMouse-blur)"/>
+<path d="M226 300 C226 270 286 270 286 300 C276 296 266 304 256 298 C246 304 236 296 226 300Z" fill="#efe4ff" stroke="#8a6ad8" stroke-width="3"/>
+<path d="M420 80 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>
