@@ -4,13 +4,15 @@
 // A beam is picked slowly, fades in and out, and fades away wherever it would lie over the jelly or a bug near it.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { smooth } from './jungle-land.js';
+import { PLAY, smooth } from './jungle-land.js';
 
 const MOTES = 7;          // specks of dust in each beam
 const NEAR = 1.1;         // how far from the jelly a beam may fall (m), in view
 const BRIGHT = 0.75;      // how bright a patch must be (canopy(), 0.12 to 1.62) to take one
 const LIFT = 0.11;        // a beam stops this far above the ground, over the ferns and moss
 const LONG = 0.6;         // and runs this far up toward the moon (m)
+
+const texel = (d, n, a, b) => d[((((b % n) + n) % n) * n + (((a % n) + n) % n)) * 4] / 255;
 
 export class Beams {
   constructor(root, uniforms, land) {
@@ -45,7 +47,7 @@ export class Beams {
           mv = viewMatrix * vec4(c, 1.0); mv.xy += vec2(position.x, position.y * 2.0 - 1.0) * 0.0035;
           vUv = vec3(position.x, position.y * 2.0 - 1.0, 2.0); vC = uMoon * on * 9.0 * sin(t * 3.1416) * (0.5 + 0.5 * sin(uT * (0.7 + h(k + 1.9)) + k));
         }
-        gl_Position = projectionMatrix * mv;
+        gl_Position = on > 0.0 ? projectionMatrix * mv : vec4(0.0, 0.0, -2.0, 1.0);
         #include <logdepthbuf_vertex>
         }`,
       fragmentShader: `#include <common>
@@ -66,12 +68,13 @@ export class Beams {
     this.ahead = new THREE.Vector3();
   }
 
+  taken(x, z) { for (const s of this.slots) if ((s.want || s.k > 0.02) && Math.hypot(s.x - x, s.z - z) < 0.4) return true; return false; }
   // canopy() in the shaders: how much moon reaches the ground at (x, z) at time t
   canopy(x, z, t = this.U.uT.value) {
     const d = this.U.uNoise.value.image.data, n = this.U.uNoise.value.image.width;
     const u = (x * 0.13 + Math.sin(t * 0.21) * 0.012) * n - 0.5, v = (z * 0.13 + Math.cos(t * 0.17) * 0.012) * n - 0.5;
-    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, at = (a, b) => d[((((b % n) + n) % n) * n + (((a % n) + n) % n)) * 4] / 255;
-    const r = (at(i, j) * (1 - fu) + at(i + 1, j) * fu) * (1 - fv) + (at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu) * fv;
+    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+    const r = (texel(d, n, i, j) * (1 - fu) + texel(d, n, i + 1, j) * fu) * (1 - fv) + (texel(d, n, i, j + 1) * (1 - fu) + texel(d, n, i + 1, j + 1) * fu) * fv;
     return 0.12 + 1.5 * smooth(0.36, 0.72, r);
   }
 
@@ -89,7 +92,7 @@ export class Beams {
         let best = BRIGHT, bx = 0, bz = 0;
         for (let x = -NEAR; x <= NEAR; x += 0.1) for (let z = -NEAR; z <= NEAR; z += 0.1) {
           const X = P.x + x, Z = P.z + z;
-          if (x * x + z * z > NEAR * NEAR || Math.abs(X) > 3.4 || Math.abs(Z) > 3.4 || S.some((s) => (s.want || s.k > 0.02) && Math.hypot(s.x - X, s.z - Z) < 0.4)) continue;
+          if (x * x + z * z > NEAR * NEAR || Math.abs(X) > PLAY - 0.1 || Math.abs(Z) > PLAY - 0.1 || this.taken(X, Z)) continue;
           const c = this.canopy(X, Z);
           if (c <= best) continue;
           if (this.seen(X, this.land.at(X, Z), Z, camera, 0.75)) { best = c; bx = X; bz = Z; }
@@ -99,13 +102,14 @@ export class Beams {
     }
     // where a beam would lie over the jelly, or a bug near it, it fades
     const C = camera.position, w = this.mesh.material.uniforms.uWidth.value, D = this.U.uMoonDir.value;
-    S.forEach((s, i) => {
+    for (let i = 0; i < S.length; i++) {
+      const s = S[i];
       s.k = Math.max(0, Math.min(1, s.k + (s.want ? 0.5 : -0.5) * dt));
       let clear = s.k > 0 ? this.clearOf(s, P.x, P.y + 0.04, P.z, C, D, w) : 1;
       if (s.k > 0) for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 1.6 && Math.abs(e.pos.z - P.z) < 1.6) clear = Math.min(clear, this.clearOf(s, e.pos.x, e.pos.y + e.r * 0.5, e.pos.z, C, D, w + e.r));
       s.clear += (clear - s.clear) * Math.min(1, dt * 5);
       this.beams.value[i].set(s.x, s.y, s.z, s.k * s.clear * smooth(BRIGHT * 0.85, 1.4, this.canopy(s.x, s.z)));
-    });
+    }
   }
 
   // whether the foot of a beam at (x, y, z) is in view, low enough on the screen for the beam to show above it (edge: how near the sides)

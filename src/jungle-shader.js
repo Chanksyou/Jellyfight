@@ -106,12 +106,12 @@ function skinPicture() {
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
-    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.06), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.004, 0])) },
+    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
-    uEmit: v('jungle-glow', 1.7), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2),
+    uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2),
     uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) },
   };
 }

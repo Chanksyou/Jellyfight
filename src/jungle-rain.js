@@ -29,8 +29,7 @@ export class Rain {
     [this.every, this.first] = LOOK.nums('jungle-rain', [150, 40]);
     this.wind = wind; this.way = shared.uRain.value; this.clear();
     const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));   // (one triangle round the square a drop needs: half the count, and the pixels past it stay clear)
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       name: 'jungle rain', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { ...shared, uRainLight: { value: LOOK.num('jungle-rain-light', 1) } },
@@ -67,7 +66,7 @@ export class Rain {
         varying vec3 vC; varying vec3 vUv;
         void main() {
         #include <logdepthbuf_fragment>
-        float r = (length(vUv.xy) - 0.78) / 0.16, a = vUv.z > 0.5 ? exp(-r * r) : (1.0 - vUv.x * vUv.x) * (0.5 - 0.5 * vUv.y);
+        float r = (length(vUv.xy) - 0.78) / 0.16, a = vUv.z > 0.5 ? exp(-r * r) : max(0.0, 1.0 - vUv.x * vUv.x) * max(0.0, 0.5 - 0.5 * vUv.y);
         gl_FragColor = vec4(vC * a, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -77,24 +76,26 @@ export class Rain {
     root.add(this.mesh);
   }
 
-  clear() { this.way.set(1, 0, NONE, NONE); this.wait = this.first; }
+  clear() { this.way.set(1, 0, NONE, NONE); if (this.wait !== Infinity) this.wait = this.first; }   // (held off for good, by a story, it stays held)
   start() { this.way.set(this.wind.x, this.wind.z, -EDGE, -EDGE - LONG); }   // (it comes in on the wind as it blows now, and keeps its way)
+  met(p, from, to) { const a = this.along(p.x, p.z); return a >= from && a < to; }
   along(x, z) { return x * this.way.x + z * this.way.y; }
   // how hard it rains at (x, z), 0..1: rainAt() in the shaders, but for its ragged edge
   at(x, z) { const a = this.along(x, z); return this.way.z <= NONE ? 0 : smooth(0, 1.5, this.way.z - a) * (1 - smooth(0, 2.5, this.way.w - a)); }
 
-  // passed(from, to, leaving): its front (or its end) has just gone from one line across the land to another
-  update(dt, P, low, passed) {
+  // to.showered(from, to, leaving): its front (or its end) has just gone from one line across the land to another
+  update(dt, P, low, to) {
     const W = this.way;
     if (W.z <= NONE) { if (dt > 0 && this.every > 0 && (this.wait -= dt) <= 0) this.start(); }
     else if (dt > 0) {
       const d = SPEED * dt;
-      passed(W.z, W.z + d, false); passed(W.w, W.w + d, true);
+      to.showered(W.z, W.z + d, false); to.showered(W.w, W.w + d, true);
       W.z += d; W.w += d;
       if (W.w > EDGE + DRY) { this.clear(); this.wait = this.every; }
     }
     this.here = this.at(P.x, P.z);
-    this.mesh.visible = W.z > -EDGE && W.w < EDGE + 3;
+    const a = this.along(P.x, P.z);
+    this.mesh.visible = W.z > a - 3 && W.w < a + 5;   // (its ragged edge has reached what falls round the jelly)
     this.mesh.geometry.instanceCount = 2 * (low ? LOW : DROPS);
   }
 }

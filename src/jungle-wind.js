@@ -17,6 +17,8 @@ uniform vec2 uWindAt;   // how far the gusts have slid (m)
 float wind(vec2 p) { vec2 m = 1.0 - abs(1.0 - mod((p - uWindAt) * uWind.w, 2.0)); return uWind.z * smoothstep(${CALM}, ${GUST}, texture2D(uNoise, (0.5 + 127.0 * m) / 128.0).r); }
 `;
 
+const mirrored = (v) => 127 * (1 - Math.abs(1 - (v - 2 * Math.floor(v / 2))));   // (the picture is read back and forth)
+
 export class Wind {
   // noise: the 128 x 128 noise picture (a DataTexture)
   constructor(noise) {
@@ -37,8 +39,7 @@ export class Wind {
   }
   // how strong it blows at (x, z), 0..1: the shader's wind(), read from the same picture the same way
   at(x, z) {
-    const D = this.data, m = (v) => 127 * (1 - Math.abs(1 - (v - 2 * Math.floor(v / 2))));
-    const X = m((x - this.ox) * this.w), Y = m((z - this.oz) * this.w), i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, i1 = Math.min(127, i + 1), j1 = Math.min(127, j + 1);
+    const D = this.data, X = mirrored((x - this.ox) * this.w), Y = mirrored((z - this.oz) * this.w), i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, i1 = Math.min(127, i + 1), j1 = Math.min(127, j + 1);
     const r = ((D[(j * 128 + i) * 4] * (1 - u) + D[(j * 128 + i1) * 4] * u) * (1 - v) + (D[(j1 * 128 + i) * 4] * (1 - u) + D[(j1 * 128 + i1) * 4] * u) * v) / 255;
     const k = Math.min(1, Math.max(0, (r - CALM) / (GUST - CALM)));
     return this.k * k * k * (3 - 2 * k);

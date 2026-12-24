@@ -447,10 +447,10 @@ class Jungle {
   // a shower's front (or, leaving, its end) has just crossed from one line over the land to another (jungle-rain.js): the first drops burst the
   // Puffcaps and fill the pools, and as the rain leaves, the Heartroots have drunk their fill
   showered(from, to, leaving) {
-    const met = (p) => { const a = this.rain.along(p.x, p.z) + 1; return a >= from && a < to; };   // (once it is raining there in earnest)
-    if (leaving) { for (const h of this.hearts) if (met(h)) h.full = 1; return; }
-    for (const p of this.puffcaps) if (met(p) && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); }
-    for (const p of this.water.pools) if (met(p)) p.life = Math.min(1, p.life + 0.5);
+    from -= 1; to -= 1;   // (once it is raining there in earnest)
+    if (leaving) { for (const h of this.hearts) if (this.rain.met(h, from, to)) h.full = 1; return; }
+    for (const p of this.puffcaps) if (this.rain.met(p, from, to) && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); }
+    for (const p of this.water.pools) if (this.rain.met(p, from, to)) p.life = Math.min(1, p.life + 0.5);
   }
   // and round the jelly it patters on the water, and sets the threads glimmering
   patter(dt, P) {
@@ -466,7 +466,7 @@ class Jungle {
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
-    this.rain.update(dt, P, low, (a, b, leaving) => this.showered(a, b, leaving));
+    this.rain.update(dt, P, low, this);
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);
