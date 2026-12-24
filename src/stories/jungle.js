@@ -10,6 +10,7 @@ import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
+import { CORRUPT_LOOKS } from '../enemies.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
 
 const jungle = () => G().APT.jungle;
@@ -233,7 +234,7 @@ story('jungle/open-ground-grows-low', {
 });
 
 story('jungle/bugs-carry-the-corruption', {
-  about: "The jungle's bugs are built charred and cracked with red light. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
+  about: "The jungle's bugs are built charred and burning red. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false }); stand(0, 0); },
   play() {
@@ -244,6 +245,27 @@ story('jungle/bugs-carry-the-corruption', {
     enemies.kill(e); step(60 * 5);
     const after = W.read(W.fear, ...at);
     return ok(keys.size && [...keys].every((k) => k.includes('corrupt')) && here > 0.4 && gone > 0.08 && behind > 0.15 && after < 0.05, { keys: [...keys], here, gone, behind, after });
+  },
+});
+
+story('jungle/corruption-looks-different-on-each-bug', {
+  about: 'Twelve Cockroaches in a row take the six corruption looks in turn, each with its own turn of the pattern, through the same draws and shaders as one look. What they sicken stays within a hand of them.',
+  jungle: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
+  play() {
+    const J = jungle(), W = J.weave, { enemies, batcher, GAME, APT } = G(), at = (i) => { const x = 0.5 + (i % 4) * 0.12, z = 0.9 + Math.floor(i / 4) * 0.12; return V(x, J.land.at(x, z) + 0.01, z); };
+    const count = () => { GAME.step(1 / 60); GAME.render(); return [batcher.all.filter((g) => g.n).length, APT.renderer.info.programs.length]; };
+    const es = [enemies.spawn('roach', at(0), 1000)], one = count();
+    for (let i = 1; i < 12; i++) es.push(enemies.spawn('roach', at(i), 1000));
+    const all = count(), code = es.map((e) => (Math.fround(e.model.value.tint.r) * 256 % 1) * CORRUPT_LOOKS);   // as the shader reads it
+    const dealt = es.every((e, i) => Math.floor(code[i]) === e.corrupt && (!i || e.corrupt === (es[i - 1].corrupt + 1) % CORRUPT_LOOKS)), own = new Set(code.map((c) => (c % 1).toFixed(3))).size;
+    // one bug, off the threads: how far out the ground is sick
+    enemies.clear(); GAME.render(); W.clear(); J.sick.fill(false);   // (rendered, so no later story counts these bugs in its draws)
+    let bare = null; for (let x = -1.5; x <= 1.5; x += 0.1) for (let z = -1.5; z <= 1.5; z += 0.1) { let t = 0; for (let a = 0; a < 8; a++) for (const r of [0, 0.15, 0.3]) t = Math.max(t, W.read(W.thread, x + Math.cos(a) * r, z + Math.sin(a) * r)); if (!bare || t < bare.t) bare = { x, z, t }; }
+    stand(bare.x + 0.8, bare.z);
+    const e = enemies.spawn('roach', V(bare.x, J.land.at(bare.x, bare.z) + 0.01, bare.z), 1000); step(60, () => { e.pos.x = bare.x; e.pos.z = bare.z; });
+    let near = W.read(W.fear, bare.x, bare.z), far = 0; for (let a = 0; a < 16; a++) far = Math.max(far, W.read(W.fear, bare.x + Math.cos(a * 0.393) * 0.12, bare.z + Math.sin(a * 0.393) * 0.12));
+    return ok(dealt && own > 6 && one.join() === all.join() && near > 0.4 && far < 0.05, { looks: es.map((b) => b.corrupt), own, one, all, near, far });
   },
 });
 
