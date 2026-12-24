@@ -207,7 +207,7 @@ export class Barrowback {
     this.rage = smooth(0.3, 2.0, this.t);
     if (this.now(RIP.cry)) { this.say('angry'); juice.feel('impact'); }
     if (this.now(RIP.slam)) { sfx.barrowLand(); juice.feel('impact-big'); this.quake(this.x, this.z, 1.8); this.dust(this.x, this.z, 12, 0.005, 0.5); this.bounce(4); }
-    M.moss = this.moss;
+    M.moss = this.moss; M.buried = this.move === 'stuck';
   }
   // pieces of the bog off its back: moss, sedge, mud
   mossBits(n, speed = 0.35) { const p = _b.copy(this.model.backAt); this.owner?.fx.burst(p, LOOK.list('barrowback-bits', ['#3d5a22', '#6a6a30', '#4a3a24']), n, 0.005, speed, p.y - 0.08); }
