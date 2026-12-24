@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="chili-berry" cx="36%" cy="32%" r="75%"><stop offset="0" stop-color="#ffd0a0"/><stop offset=".3" stop-color="#e8582c"/><stop offset=".75" stop-color="#8e1c14"/><stop offset="1" stop-color="#3a0808"/></radialGradient>
+<radialGradient id="chili-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9a50" stop-opacity=".8"/><stop offset="1" stop-color="#ff9a50" stop-opacity="0"/></radialGradient>
+<filter id="chili-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="458" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#chili-blur)"/>
+<circle cx="256" cy="290" r="190" fill="url(#chili-glow)"/>
+<circle cx="256" cy="296" r="146" fill="url(#chili-berry)" stroke="#1a0a06" stroke-width="8"/>
+<g stroke="#ffc060" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M196 380 L226 340 L214 304 L246 270"/><path d="M300 400 L316 356 L354 340"/><path d="M226 340 L262 350"/></g>
+<g stroke="#ffb040" stroke-width="22" fill="none" opacity=".45" filter="url(#chili-blur)"><path d="M196 380 L226 340 L214 304 L246 270"/><path d="M300 400 L316 356 L354 340"/></g>
+<path d="M156 250 C170 210 200 186 236 178" stroke="#ffe0c0" stroke-width="12" fill="none" opacity=".7" stroke-linecap="round"/>
+<path d="M256 152 C240 110 250 82 272 60" stroke="#3a4a1a" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M258 156 C200 150 160 118 150 80 C200 80 244 110 258 156Z" fill="#5a7a2a" stroke="#1a2a0c" stroke-width="6"/>
+<path d="M258 156 C310 146 350 124 368 92 C320 88 276 112 258 156Z" fill="#6e8e34" stroke="#1a2a0c" stroke-width="6"/>
+<g fill="#ffd080"><circle cx="400" cy="200" r="6"/><circle cx="420" cy="150" r="4"/><circle cx="108" cy="190" r="5"/></g>
+<path d="M418 98 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5z" fill="#fff"/>
+</svg>

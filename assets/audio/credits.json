@@ -1050,5 +1050,237 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own or to train AI (Soundza entries; the ai_content ones are Soundza AI generations, free under the same terms)"
+ },
+ "elite-lampback.mp3": {
+  "from": [
+   {
+    "role": "lamp-call",
+    "soundza": "Pig Multiple Snorts (cmv9101rhf4nm1779hqv27mtg, https://soundza.com/sound/pig-multiple-snorts); Small Animal Squeak (cmvr70dv2uyir2wye07uwmevv, https://soundza.com/sound/small-animal-squeak)",
+    "date": "2026-12-24",
+    "edits": "a snort high-passed into a short huff, then one of the squeaks; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-panic",
+    "soundza": "Pig Scream (cmv910dez1mcfo55c05wf9uoh, https://soundza.com/sound/pig-scream)",
+    "date": "2026-12-24",
+    "edits": "the scream sped up to 1.3 to 1.4 times, so higher and shorter, fading at its end; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-well",
+    "soundza": "Small Animal Squeak (cmvr70dv2uyir2wye07uwmevv, https://soundza.com/sound/small-animal-squeak); Cat Purring and Meow (cmv90mi0dls8kfilyydukd5ym, https://soundza.com/sound/cat-purring-and-meow)",
+    "date": "2026-12-24",
+    "edits": "a squeak slowed to 0.82 as a soft chirp, then the purr, high-passed at 320 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-step",
+    "soundza": "Leaves Step 1 (cmwy6kbt300jt07levj0wfbyr, https://soundza.com/sound/leaves-step-1); Leaves Step 2 (cmwy6kbt300js07le9f9gvggc, https://soundza.com/sound/leaves-step-2); Heavy Footsteps on Leaves (cmvff3d2lhmep6xyp8zecbe1d, https://soundza.com/sound/heavy-footsteps-on-leaves); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact)",
+    "date": "2026-12-24",
+    "edits": "three leaf steps slowed to 0.8 to 0.95, each over the rock's thump; the low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-rattle",
+    "soundza": "Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13); Steps on Dry Leaves (cmvfeb1d9mv659sl11kzpotn9, https://soundza.com/sound/steps-on-dry-leaves)",
+    "date": "2026-12-24",
+    "edits": "leaves crushed in hand, layered and sped up 1.1 to 1.3, high-passed at 500 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-rear",
+    "soundza": "Snorf 1 (cmwx9ksgi00ns08jpjcyovowc, https://soundza.com/sound/snorf-1-1); Wood Creak 2 (tebpqojgfzx81kbk8txv62iz, https://soundza.com/sound/wood-creak-2); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13)",
+    "date": "2026-12-24",
+    "edits": "the snort sped up 1.15 as a sharp breath in, a wood creak after it, a little leaf rustle; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-slam",
+    "soundza": "Heavy Body Fall on Dirt (cmukcyxhoiokay0h72tcs8yav, https://soundza.com/sound/heavy-body-fall-on-dirt); Body Fall Impact Sharp (cmvi9qd7l3mvfxn411xqx67sy, https://soundza.com/sound/body-fall-impact-sharp); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Gravel Debris Falling 2 (cmtm7giu97abz94m9y6mtboi5, https://soundza.com/sound/gravel-debris-falling-2)",
+    "date": "2026-12-24",
+    "edits": "a body fall on dirt (or the sharp body fall) slowed to 0.85 to 0.9 with the rock's thump and crushed leaves on its peak, mud or gravel falling after; low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-lob",
+    "soundza": "Warm Cork Pop (cmvr58dqoaia3u8ia43a29y8i, https://soundza.com/sound/warm-cork-pop); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13)",
+    "date": "2026-12-24",
+    "edits": "the cork pop slowed to 0.78, a flick of leaves; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-bud",
+    "soundza": "Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Snake Hissing (cmv0h55e51fkjdxchp2x8oxpt, https://soundza.com/sound/snake-hissing)",
+    "date": "2026-12-24",
+    "edits": "one of the squelches over the hiss, the low end turned down 10 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-wind",
+    "soundza": "Floor Creak 3 (cmwx9eplk00ee08jpgiz2fhnk, https://soundza.com/sound/floor-creak-3); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Steps on Dry Leaves (cmvfeb1d9mv659sl11kzpotn9, https://soundza.com/sound/steps-on-dry-leaves)",
+    "date": "2026-12-24",
+    "edits": "two floor creaks speeding up, a belt stretched and a leaf rustle, swelling over 0.6 s; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-whip",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Crisp Whip Crack (cmx5orq11846he1ckc9vbtgm1, https://soundza.com/sound/crisp-whip-crack); Bright Whip Swoosh (cmujfdhxnvrkc52ozwk3dgajp, https://soundza.com/sound/bright-whip-swoosh); punch general body impact 01 (cmwn43kaj01d308l2j1o28edy, https://soundza.com/sound/punch-general-body-impact-01); Rock Falling 7 (cmv5o3mqs02nm06l4exnmp4n1, https://soundza.com/sound/rock-falling-7); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2)",
+    "date": "2026-12-24",
+    "edits": "the bullwhip swing sped up into the crack (or the bright swoosh), a punch or a rock hit on the same peak, leaves after; low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-roll",
+    "soundza": "Wooden Shake Loop (cmtm7i6ii7pyru4q9qbmy23ez, https://soundza.com/sound/wooden-shake-loop); Steps on Dry Leaves (cmvfeb1d9mv659sl11kzpotn9, https://soundza.com/sound/steps-on-dry-leaves); Gravel Debris Falling 2 (cmtm7giu97abz94m9y6mtboi5, https://soundza.com/sound/gravel-debris-falling-2)",
+    "date": "2026-12-24",
+    "edits": "1.6 s of the wooden shake under steps on dry leaves and falling gravel, faded in and out; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-bump",
+    "soundza": "Rock Falling 7 (cmv5o3mqs02nm06l4exnmp4n1, https://soundza.com/sound/rock-falling-7); punch general body impact 01 (cmwn43kaj01d308l2j1o28edy, https://soundza.com/sound/punch-general-body-impact-01); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2)",
+    "date": "2026-12-24",
+    "edits": "the rock hit, the punch and the thump together, a leaf crunch; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-tip",
+    "soundza": "Body Fall Impact Sharp (cmvi9qd7l3mvfxn411xqx67sy, https://soundza.com/sound/body-fall-impact-sharp); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13)",
+    "date": "2026-12-24",
+    "edits": "the sharp body fall slowed to 0.9 with the thump, leaves rattling after it; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-kick",
+    "soundza": "Shovel Digging (cmv0gtgga2y9k8vjlnaw6v80w, https://soundza.com/sound/shovel-digging); Leaves Step 1 (cmwy6kbt300jt07levj0wfbyr, https://soundza.com/sound/leaves-step-1); Leaves Step 2 (cmwy6kbt300js07le9f9gvggc, https://soundza.com/sound/leaves-step-2)",
+    "date": "2026-12-24",
+    "edits": "two quick scrapes of the shovel sped up 1.3 to 1.6 with bits of leaf steps; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-open",
+    "soundza": "Warm Cork Pop (cmvr58dqoaia3u8ia43a29y8i, https://soundza.com/sound/warm-cork-pop); Small Glass Vial Drop 3 (cmv5mx2p1009w06l4dbs1972v, https://soundza.com/sound/small-glass-vial-drop-3)",
+    "date": "2026-12-24",
+    "edits": "the cork pop sped up 1.15 under the glass vial sped up 1.3 and high-passed at 900 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-hurt",
+    "soundza": "Crisp Whip Crack (cmx5orq11846he1ckc9vbtgm1, https://soundza.com/sound/crisp-whip-crack); punch general body impact 01 (cmwn43kaj01d308l2j1o28edy, https://soundza.com/sound/punch-general-body-impact-01); Rock Falling 7 (cmv5o3mqs02nm06l4exnmp4n1, https://soundza.com/sound/rock-falling-7); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2)",
+    "date": "2026-12-24",
+    "edits": "the whip crack (sped up 1.15 in the second) over the punch or the rock hit, a leaf crunch; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-heal",
+    "soundza": "Snorf 1 (cmwx9ksgi00ns08jpjcyovowc, https://soundza.com/sound/snorf-1-1); Cat Purring and Meow (cmv90mi0dls8kfilyydukd5ym, https://soundza.com/sound/cat-purring-and-meow)",
+    "date": "2026-12-24",
+    "edits": "the snort slowed to 0.72 and softened as a breath let out, then the purr slowed to 0.9; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "lamp-plant",
+    "soundza": "Spade Digging in Soil (cmv0gzizcgb2qu5h0lj3gxn10, https://soundza.com/sound/spade-digging-in-soil)",
+    "date": "2026-12-24",
+    "edits": "two soft spade strokes into soil, the low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-loomwalker.mp3": {
+  "from": [
+   {
+    "role": "loom-call",
+    "soundza": "Bug 6 (cmv0i98uw01kc06l8omvooull, https://soundza.com/sound/bug-6); Bug 8 (cmv0i98uw01ke06l8rojrfb6q, https://soundza.com/sound/bug-8); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-24",
+    "edits": "the two bug chitters high-passed at 600 Hz, sped up 1.0 to 1.25, with two shell clacks between them; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-rage",
+    "soundza": "Creepy Creature Scraping (cmvr71b197c76fe9wtttqnmxe, https://soundza.com/sound/creepy-creature-scraping); Bug 8 (cmv0i98uw01ke06l8rojrfb6q, https://soundza.com/sound/bug-8); Bug 6 (cmv0i98uw01kc06l8omvooull, https://soundza.com/sound/bug-6)",
+    "date": "2026-12-24",
+    "edits": "a dense stretch of the wire-brush scrape sped up 1.1 and chopped at 38 Hz into a rasp, two chitters slowed under it; high-passed at 500 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-well",
+    "soundza": "Crystal Wine Glass Hum (cmx5hy1mfe7udc8m2k90gfd8r, https://soundza.com/sound/crystal-wine-glass-hum)",
+    "date": "2026-12-24",
+    "edits": "the glass hum sped up 1.5 and 2 (so higher), trilled at 9 Hz, high-passed at 450 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-step",
+    "soundza": "Leaves Step 1 (cmwy6kbt300jt07levj0wfbyr, https://soundza.com/sound/leaves-step-1); Leaves Step 2 (cmwy6kbt300js07le9f9gvggc, https://soundza.com/sound/leaves-step-2); Crunching Dry Leaves in Hand 13 (cmv5swogr00r406l6xd8l183c, https://soundza.com/sound/crunching-dry-leaves-in-hand-13); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Twig Snap Short (cmukdtua6ewxi7rfhwdn5zb6s, https://soundza.com/sound/twig-snap-short)",
+    "date": "2026-12-24",
+    "edits": "short leaf crunches sped up 1.2 to 1.3 with a shell clack and the twig snap on top, high-passed at 700 Hz; three takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-tap",
+    "soundza": "Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Leaves Step 1 (cmwy6kbt300jt07levj0wfbyr, https://soundza.com/sound/leaves-step-1); Leaves Step 2 (cmwy6kbt300js07le9f9gvggc, https://soundza.com/sound/leaves-step-2)",
+    "date": "2026-12-24",
+    "edits": "one shell clack sped up 1.6 to 1.8 with a tiny leaf crunch, high-passed at 900 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-bob",
+    "soundza": "Creepy Creature Scraping (cmvr71b197c76fe9wtttqnmxe, https://soundza.com/sound/creepy-creature-scraping); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-24",
+    "edits": "the wire-brush scrape chopped at 26 Hz into a buzz, five shell clacks over it, high-passed at 600 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-rear",
+    "soundza": "Snorf 1 (cmwx9ksgi00ns08jpjcyovowc, https://soundza.com/sound/snorf-1-1); Ballista String Loading (cmx8czec7a07p4ba9g33lc77j, https://soundza.com/sound/ballista-string-loading); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-24",
+    "edits": "the snort sped up 1.3 as a sharp breath in, the string creaking up after it, a clack; high-passed at 450 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-spear",
+    "soundza": "Knife Thrust Into Wall (cmvibtkacux5gthctubvdlcd9, https://soundza.com/sound/knife-thrust-into-wall); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Soil Shoveling and Impact (cmvl8b87y5n0yljz7w4qmn144, https://soundza.com/sound/soil-shoveling-and-impact); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "the knife thrust twice 75 ms apart, each over the rock thump, a spade into soil and a shell clack, leaves and mud after; the low end turned down; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-tug",
+    "soundza": "Ballista String Loading (cmx8czec7a07p4ba9g33lc77j, https://soundza.com/sound/ballista-string-loading); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Thick Earth Digging (cmvl810ctj9yh56lx05aqavyg, https://soundza.com/sound/thick-earth-digging)",
+    "date": "2026-12-24",
+    "edits": "the string creak slowed to 0.8 to 1.0, a squelch and earth tearing under it; high-passed at 380 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-free",
+    "soundza": "Plunger Pop Hit (cmx8cingm2n6wcjbtk4pnkfzb, https://soundza.com/sound/plunger-pop-hit); Warm Cork Pop (cmvr58dqoaia3u8ia43a29y8i, https://soundza.com/sound/warm-cork-pop); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-24",
+    "edits": "the plunger pop sped up 1.2 over the cork pop, mud falling and a clack; the low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-snap",
+    "soundza": "Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Twig Snap Short (cmukdtua6ewxi7rfhwdn5zb6s, https://soundza.com/sound/twig-snap-short)",
+    "date": "2026-12-24",
+    "edits": "two shell clacks 20 ms apart over the twig snap, high-passed at 700 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-pluck",
+    "soundza": "Ballista String Loading (cmx8czec7a07p4ba9g33lc77j, https://soundza.com/sound/ballista-string-loading)",
+    "date": "2026-12-24",
+    "edits": "the string loading sped up from 0.85 to 1.3 so it climbs, high-passed at 500 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-twang",
+    "soundza": "Bow String Release (cmx5ous1jwsi2xk0zzsxdlxr7, https://soundza.com/sound/bow-string-release); Rubber Band Twang (cmx8cuxa6o2erll4psfobgxlw, https://soundza.com/sound/rubber-band-twang-2); Crisp Whip Crack (cmx5orq11846he1ckc9vbtgm1, https://soundza.com/sound/crisp-whip-crack); Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-24",
+    "edits": "the bow string release slowed to 0.85 to 0.95 over the rubber band, then the whip crack and a whoosh; the low end turned down; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-climb",
+    "soundza": "Fishing Reel (cmwy6fsys00gv07leifb3v73q, https://soundza.com/sound/fishing-reel); Ballista String Loading (cmx8czec7a07p4ba9g33lc77j, https://soundza.com/sound/ballista-string-loading)",
+    "date": "2026-12-24",
+    "edits": "1.4 s of the fishing reel with the string creak under it, high-passed at 600 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-drop",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh)",
+    "date": "2026-12-24",
+    "edits": "the whoosh slowed from 0.55 to 0.38 so it falls, high-passed at 650 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-land",
+    "soundza": "Heavy Body Fall on Dirt (cmukcyxhoiokay0h72tcs8yav, https://soundza.com/sound/heavy-body-fall-on-dirt); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Crunching Dry Leaves in Hand 2 (cmv5swogs00rb06l67djo25r6, https://soundza.com/sound/crunching-dry-leaves-in-hand-2); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "the body fall over the rock thump, three shell clacks rattling after, leaves crushed and mud spraying; the low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-hurt",
+    "soundza": "Crisp Whip Crack (cmx5orq11846he1ckc9vbtgm1, https://soundza.com/sound/crisp-whip-crack); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Bug 6 (cmv0i98uw01kc06l8omvooull, https://soundza.com/sound/bug-6); Bug 8 (cmv0i98uw01ke06l8rojrfb6q, https://soundza.com/sound/bug-8)",
+    "date": "2026-12-24",
+    "edits": "the whip crack (sped up 1.15 in the second) with a shell clack and a chitter, high-passed at 500 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "loom-spin",
+    "soundza": "Snake Hissing (cmv0h55e51fkjdxchp2x8oxpt, https://soundza.com/sound/snake-hissing)",
+    "date": "2026-12-24",
+    "edits": "the hiss band-limited to 1.5 to 8 kHz, softer than the rest; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }

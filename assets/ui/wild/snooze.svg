@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="rs-bell" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#f3e6ff" stop-opacity=".95"/><stop offset=".5" stop-color="#b48cff" stop-opacity=".55"/><stop offset="1" stop-color="#5a3fb0" stop-opacity=".15"/></radialGradient>
+<radialGradient id="rs-seed" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".4" stop-color="#e3a93c"/><stop offset="1" stop-color="#6a3a10"/></radialGradient>
+<radialGradient id="rs-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="rs-sprout" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3f8a4a"/><stop offset="1" stop-color="#b6f29a"/></linearGradient>
+<filter id="rs-blur"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<!-- the Elderbell's ghostly bell over it -->
+<path d="M96 250 C96 120 416 120 416 250 C380 236 350 262 320 244 C290 262 256 236 222 254 C190 236 160 262 130 244 C118 250 104 252 96 250Z" fill="url(#rs-bell)" stroke="#e6d6ff" stroke-width="5" opacity=".9"/>
+<g stroke="#cdb6ff" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round">
+<path d="M140 256 C130 300 150 330 136 370"/><path d="M200 260 C196 310 214 340 204 390"/><path d="M312 260 C316 310 298 340 308 390"/><path d="M372 256 C382 300 362 330 376 370"/></g>
+<path d="M150 200 C190 160 260 150 310 170" stroke="#fff" stroke-width="8" fill="none" opacity=".6" stroke-linecap="round"/>
+<ellipse cx="256" cy="458" rx="110" ry="18" fill="#000" opacity=".35" filter="url(#rs-blur)"/>
+<circle cx="256" cy="372" r="110" fill="url(#rs-glow)"/>
+<!-- sprout -->
+<path d="M256 330 C250 290 268 262 262 226" stroke="url(#rs-sprout)" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M262 250 C226 236 206 210 210 186 C240 192 262 214 262 250Z" fill="#7ccf6a" stroke="#2d5e2a" stroke-width="5"/>
+<path d="M264 236 C296 224 318 198 316 172 C286 180 264 204 264 236Z" fill="#9be07c" stroke="#2d5e2a" stroke-width="5"/>
+<!-- seed -->
+<path d="M256 300 C318 306 344 360 330 404 C316 446 196 446 182 404 C168 360 194 306 256 300Z" fill="url(#rs-seed)" stroke="#3a1f08" stroke-width="8"/>
+<path d="M212 340 C200 362 200 388 210 406" stroke="#fff6d8" stroke-width="10" fill="none" opacity=".75" stroke-linecap="round"/>
+<path d="M256 312 C262 350 250 390 258 434" stroke="#ffe9a8" stroke-width="6" fill="none" opacity=".8"/>
+<path d="M392 300 l6 17 17 6 -17 6 -6 17 -6 -17 -17 -6 17 -6z" fill="#fff"/>
+</svg>

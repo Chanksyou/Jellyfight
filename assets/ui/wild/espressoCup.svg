@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="espressoCup-cap" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#e8a0b8"/><stop offset=".45" stop-color="#9a3060"/><stop offset="1" stop-color="#34081e"/></radialGradient>
+<radialGradient id="espressoCup-spore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff4f0"/><stop offset=".4" stop-color="#ff9ab0"/><stop offset="1" stop-color="#ff5a7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="espressoCup-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff7aa0" stop-opacity=".75"/><stop offset="1" stop-color="#ff7aa0" stop-opacity="0"/></radialGradient>
+<filter id="espressoCup-blur"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="espressoCup-soft"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="140" ry="20" fill="#000" opacity=".35" filter="url(#espressoCup-blur)"/>
+<!-- spore plume bursting out -->
+<path d="M256 220 C200 160 170 90 220 50 C250 30 290 40 300 70 C340 60 370 100 340 150 C320 190 290 210 256 220Z" fill="#ff8aa8" opacity=".45" filter="url(#espressoCup-soft)"/>
+<circle cx="256" cy="130" r="120" fill="url(#espressoCup-glow)"/>
+<g>
+<circle cx="250" cy="150" r="26" fill="url(#espressoCup-spore)"/><circle cx="214" cy="96" r="20" fill="url(#espressoCup-spore)"/><circle cx="296" cy="90" r="22" fill="url(#espressoCup-spore)"/><circle cx="262" cy="52" r="16" fill="url(#espressoCup-spore)"/><circle cx="340" cy="140" r="16" fill="url(#espressoCup-spore)"/><circle cx="168" cy="150" r="14" fill="url(#espressoCup-spore)"/></g>
+<!-- puffball body -->
+<path d="M256 200 C350 200 420 260 420 340 C420 420 350 452 256 452 C162 452 92 420 92 340 C92 260 162 200 256 200Z" fill="url(#espressoCup-cap)" stroke="#1a140c" stroke-width="8"/>
+<!-- the torn mouth at the top -->
+<path d="M220 214 L236 196 L250 214 L262 194 L276 212 L292 198 L296 218 C282 230 232 232 220 214Z" fill="#ffd0dc" stroke="#1a140c" stroke-width="6" stroke-linejoin="round"/>
+<!-- warts -->
+<g fill="#d06a8a" stroke="#1a140c" stroke-width="3" opacity=".9"><circle cx="180" cy="300" r="11"/><circle cx="330" cy="280" r="9"/><circle cx="370" cy="360" r="11"/><circle cx="220" cy="390" r="9"/><circle cx="296" cy="380" r="8"/><circle cx="140" cy="370" r="8"/></g>
+<path d="M130 310 C140 260 180 228 226 222" stroke="#ffe0ea" stroke-width="11" fill="none" opacity=".55" stroke-linecap="round"/>
+<g fill="#ffd0dc"><circle cx="420" cy="200" r="6"/><circle cx="90" cy="220" r="5"/></g>
+<path d="M404 60 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z" fill="#fff"/>
+</svg>

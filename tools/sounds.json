@@ -109,6 +109,61 @@
         "roots-grab": { "cue": ["rootsGrab"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/grab-1.wav"] }
       }
     },
+    "elite-lampback": {
+      "for": ["elite lampback"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "lamp-call": { "cue": ["lampCall", "fear"], "vol": 0.24, "mode": "layer", "takes": ["elite-lampback/fear-1.wav", "elite-lampback/fear-2.wav"] },
+        "lamp-panic": { "cue": ["lampCall", "panic"], "vol": 0.26, "mode": "layer", "takes": ["elite-lampback/panic-1.wav"] },
+        "lamp-well": { "cue": ["lampCall", "well"], "vol": 0.15, "mode": "layer", "takes": ["elite-lampback/well-1.wav"] },
+        "lamp-step": { "cue": ["lampStep", 1], "vol": 0.26, "mode": "replace", "takes": ["elite-lampback/step-1.wav", "elite-lampback/step-2.wav", "elite-lampback/step-3.wav"] },
+        "lamp-rattle": { "cue": ["lampRattle"], "vol": 0.14, "mode": "replace", "takes": ["elite-lampback/rattle-1.wav", "elite-lampback/rattle-2.wav"] },
+        "lamp-rear": { "cue": ["lampRear"], "vol": 0.22, "mode": "layer", "takes": ["elite-lampback/rear-1.wav"] },
+        "lamp-slam": { "cue": ["lampSlam"], "vol": 0.56, "mode": "layer", "takes": ["elite-lampback/slam-1.wav", "elite-lampback/slam-2.wav"] },
+        "lamp-lob": { "cue": ["lampLob"], "vol": 0.18, "mode": "replace", "takes": ["elite-lampback/lob-1.wav"] },
+        "lamp-bud": { "cue": ["lampBud"], "vol": 0.2, "mode": "replace", "takes": ["elite-lampback/bud-1.wav", "elite-lampback/bud-2.wav"] },
+        "lamp-wind": { "cue": ["lampWind", 0.6], "vol": 0.24, "mode": "layer", "takes": ["elite-lampback/wind-1.wav"] },
+        "lamp-whip": { "cue": ["lampWhip"], "vol": 0.5, "mode": "layer", "takes": ["elite-lampback/whip-1.wav", "elite-lampback/whip-2.wav"] },
+        "lamp-roll": { "cue": ["lampRoll", 1.2], "vol": 0.3, "mode": "layer", "takes": ["elite-lampback/roll-1.wav"] },
+        "lamp-bump": { "cue": ["lampBump"], "vol": 0.3, "mode": "replace", "takes": ["elite-lampback/bump-1.wav"] },
+        "lamp-tip": { "cue": ["lampTip"], "vol": 0.3, "mode": "layer", "takes": ["elite-lampback/tip-1.wav"] },
+        "lamp-kick": { "cue": ["lampKick"], "vol": 0.12, "mode": "replace", "takes": ["elite-lampback/kick-1.wav", "elite-lampback/kick-2.wav"] },
+        "lamp-open": { "cue": ["lampOpen"], "vol": 0.14, "mode": "layer", "takes": ["elite-lampback/open-1.wav"] },
+        "lamp-hurt": { "cue": ["lampHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-lampback/hurt-1.wav", "elite-lampback/hurt-2.wav"] },
+        "lamp-heal": { "cue": ["lampHeal"], "vol": 0.16, "mode": "layer", "takes": ["elite-lampback/heal-1.wav"] },
+        "lamp-plant": { "cue": ["lampPlant"], "vol": 0.13, "mode": "layer", "takes": ["elite-lampback/plant-1.wav"] }
+      }
+    },
+    "elite-loomwalker": {
+      "for": ["elite loomwalker"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "loom-call": { "cue": ["loomCall", "alarm"], "vol": 0.22, "mode": "layer", "takes": ["elite-loomwalker/call-1.wav", "elite-loomwalker/call-2.wav"] },
+        "loom-rage": { "cue": ["loomCall", "rage"], "vol": 0.24, "mode": "layer", "takes": ["elite-loomwalker/rage-1.wav"] },
+        "loom-well": { "cue": ["loomCall", "well"], "vol": 0.13, "mode": "layer", "takes": ["elite-loomwalker/well-1.wav"] },
+        "loom-step": { "cue": ["loomStep", 1], "vol": 0.2, "mode": "replace", "takes": ["elite-loomwalker/step-1.wav", "elite-loomwalker/step-2.wav", "elite-loomwalker/step-3.wav"] },
+        "loom-tap": { "cue": ["loomTap"], "vol": 0.12, "mode": "replace", "takes": ["elite-loomwalker/tap-1.wav", "elite-loomwalker/tap-2.wav"] },
+        "loom-bob": { "cue": ["loomBob"], "vol": 0.14, "mode": "replace", "takes": ["elite-loomwalker/bob-1.wav"] },
+        "loom-rear": { "cue": ["loomRear"], "vol": 0.22, "mode": "layer", "takes": ["elite-loomwalker/rear-1.wav"] },
+        "loom-spear": { "cue": ["loomSpear"], "vol": 0.5, "mode": "layer", "takes": ["elite-loomwalker/spear-1.wav", "elite-loomwalker/spear-2.wav"] },
+        "loom-tug": { "cue": ["loomTug"], "vol": 0.18, "mode": "replace", "takes": ["elite-loomwalker/tug-1.wav"] },
+        "loom-free": { "cue": ["loomFree"], "vol": 0.2, "mode": "replace", "takes": ["elite-loomwalker/free-1.wav"] },
+        "loom-snap": { "cue": ["loomSnap"], "vol": 0.22, "mode": "replace", "takes": ["elite-loomwalker/snap-1.wav", "elite-loomwalker/snap-2.wav"] },
+        "loom-pluck": { "cue": ["loomPluck"], "vol": 0.18, "mode": "replace", "takes": ["elite-loomwalker/pluck-1.wav"] },
+        "loom-twang": { "cue": ["loomTwang"], "vol": 0.46, "mode": "layer", "takes": ["elite-loomwalker/twang-1.wav", "elite-loomwalker/twang-2.wav"] },
+        "loom-climb": { "cue": ["loomClimb", 1.2], "vol": 0.2, "mode": "layer", "takes": ["elite-loomwalker/climb-1.wav"] },
+        "loom-drop": { "cue": ["loomDrop"], "vol": 0.16, "mode": "replace", "takes": ["elite-loomwalker/drop-1.wav"] },
+        "loom-land": { "cue": ["loomLand"], "vol": 0.52, "mode": "layer", "takes": ["elite-loomwalker/land-1.wav"] },
+        "loom-hurt": { "cue": ["loomHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-loomwalker/hurt-1.wav", "elite-loomwalker/hurt-2.wav"] },
+        "loom-spin": { "cue": ["loomSpin"], "vol": 0.12, "mode": "replace", "takes": ["elite-loomwalker/spin-1.wav"] }
+      }
+    },
     "jelly-normal": {
       "for": ["jelly normal"],
       "roles": {

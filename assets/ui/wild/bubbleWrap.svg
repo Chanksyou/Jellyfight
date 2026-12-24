@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="bubbleWrap-pod" cx="34%" cy="28%" r="75%"><stop offset="0" stop-color="#f8ffd0"/><stop offset=".35" stop-color="#c8d86a"/><stop offset=".8" stop-color="#6a7a22"/><stop offset="1" stop-color="#2a320c"/></radialGradient>
+<radialGradient id="bubbleWrap-leaf" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#6a7a4a"/><stop offset="1" stop-color="#1e2812"/></radialGradient>
+<radialGradient id="bubbleWrap-burst" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fbffd8" stop-opacity="1"/><stop offset=".4" stop-color="#e0ff7a" stop-opacity=".7"/><stop offset="1" stop-color="#e0ff7a" stop-opacity="0"/></radialGradient>
+<filter id="bubbleWrap-blur"><feGaussianBlur stdDeviation="9"/></filter>
+<g id="bubbleWrap-b"><circle r="60" fill="url(#bubbleWrap-pod)" stroke="#1a140c" stroke-width="7"/><path d="M-36 -18 C-30 -36 -16 -44 0 -46" stroke="#fff" stroke-width="8" fill="none" opacity=".8" stroke-linecap="round"/></g>
+</defs>
+<ellipse cx="240" cy="462" rx="170" ry="22" fill="#000" opacity=".35" filter="url(#bubbleWrap-blur)"/>
+<!-- the pad they grow on -->
+<path d="M50 400 C60 330 170 300 260 310 C360 320 460 340 470 400 C460 440 340 450 250 446 C150 442 56 440 50 400Z" fill="url(#bubbleWrap-leaf)" stroke="#1a140c" stroke-width="8"/>
+<!-- blisters -->
+<use href="#bubbleWrap-b" transform="translate(140 340) scale(.9)"/>
+<use href="#bubbleWrap-b" transform="translate(250 320) scale(1.25)"/>
+<use href="#bubbleWrap-b" transform="translate(196 220) scale(.95)"/>
+<use href="#bubbleWrap-b" transform="translate(370 354) scale(.8)"/>
+<!-- one popping -->
+<circle cx="340" cy="190" r="130" fill="url(#bubbleWrap-burst)"/>
+<path d="M300 200 C290 170 310 150 330 160 C340 140 370 146 372 170 C394 170 400 200 380 214 C390 236 360 250 344 236 C330 254 296 246 300 220 C284 216 286 200 300 200Z" fill="#f6ffc0" stroke="#1a140c" stroke-width="6" stroke-linejoin="round" opacity=".95"/>
+<g stroke="#f4ffb0" stroke-width="10" stroke-linecap="round">
+<path d="M340 110 L340 70"/><path d="M402 140 L432 112"/><path d="M420 204 L462 204"/><path d="M276 136 L250 108"/><path d="M404 262 L430 292"/></g>
+<g fill="#eaffb0"><circle cx="460" cy="70" r="6"/><circle cx="90" cy="250" r="5"/></g>
+<path d="M120 150 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

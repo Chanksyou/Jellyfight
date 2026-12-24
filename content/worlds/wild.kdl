@@ -1,0 +1,160 @@
+// The new world's names for Treasures: what the hidden worlds (?jungle=, ?mire=) and ?world=wild show in place
+// of the apartment's (content/treasures.kdl). Only words change here: a Treasure's id, numbers and effects stay
+// in treasures.kdl, and saves, the Treasure Book and the run log keep using the id, so nothing else moves.
+// The tone (Chan, Dec 24): a subtle, ethereal take on nature, beauty with a dark edge of mystique and wonder,
+// where things try to take over other things. Treasures are what the Elderbell's soldier finds on the way;
+// Legendaries, the Boss reward, are the Elderbell's own gifts.
+//
+//   treasure "id" name="…" icon="…"   the new name and its stand-in emoji (until its painted icon exists)
+//     swap "old words" "new words"     the same change in its pick text, at every level (numbers stay in treasures.kdl)
+//   keep "id" …                         Treasures whose names already fit this world, shown as they are
+//
+// Any other text that names a Treasure (another Treasure's, an Attack upgrade's, a jelly type's) follows on its own.
+// The story vocabulary/world-names checks that every Treasure is named or kept, names are new and unique, and no
+// apartment word is left.
+
+keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
+
+// --- Common
+treasure "babyBottle" name="Nectar Tithe" icon="🌼"
+treasure "choreList" name="Quarry Lantern" icon="🏮"
+treasure "coffeeBean" name="Quickening Seed" icon="🌰"
+treasure "crankFlashlight" name="Mending Moss" icon="🌿"
+treasure "dampSponge" name="Sea Sponge" icon="🧽"
+treasure "straw" name="Hollow Reed" icon="🎍"
+treasure "flipFlop" name="Veil Fin" icon="🐠"
+treasure "magnet" name="Siren Petal" icon="🌺"
+treasure "goldRing" name="Gilded Scale" icon="🌟"
+treasure "handCream" name="Balm Lily" icon="🌷"
+treasure "legoBrick" name="Burst Pod" icon="🥥" {
+    swap "drops a brick" "drops a burst pod"
+}
+treasure "lemon" name="Bitter Thorn" icon="🥀"
+treasure "coin" name="Offering Bowl" icon="🥣"
+treasure "marble" name="Rolling Geode" icon="💎" {
+    swap "a marble bowls" "a geode bowls"
+    swap "wall hits" "bounces"
+}
+treasure "sock" name="Mistleaf" icon="🍃"
+treasure "piggyBank" name="Hoard Nest" icon="🐿️"
+treasure "popRocks" name="Fuse Burr" icon="💥"
+treasure "readingGlasses" name="Ambush Claw" icon="🐾"
+treasure "redEnvelope" name="Claim Feather" icon="🦚"
+treasure "rubberDuck" name="Thornpuff" icon="🐡"
+treasure "spareChange" name="Wishing Stones" icon="💠"
+treasure "insole" name="Leap Spore" icon="🐸"
+treasure "stickyNote" name="Ghost Pollen" icon="🌫️"
+treasure "teaBag" name="Slow Sap" icon="🍵"
+treasure "telescope" name="Watcher's Eye" icon="👁️"
+
+// --- Rare
+treasure "bandage" name="Scar Bark" icon="🌲"
+treasure "bathBomb" name="Geyser Pod" icon="⛲" {
+    swap "a bath bomb" "a geyser pod"
+}
+treasure "bobbyPin" name="Needle Spine" icon="🦔"
+treasure "bubbleWand" name="Back Siphon" icon="🐙"
+treasure "canOpener" name="Crownbreaker" icon="👑"
+treasure "cassetteTape" name="Echo Shell" icon="🐚"
+treasure "cottonBall" name="Drumcap" icon="🍄"
+treasure "dustpan" name="Spore Drift" icon="☁️" {
+    swap "a dust bunny" "a spore drift"
+}
+treasure "fishFood" name="Bell's Favour" icon="🔔"
+treasure "flySwatter" name="Snapjaw Leaf" icon="🌱"
+treasure "guitarPick" name="Thrumming Shell" icon="🎶"
+treasure "chili" name="Ember Berry" icon="🌶️"
+treasure "houseplant" name="Weeping Sprout" icon="🌱"
+treasure "iceCube" name="Rime Bloom" icon="❄️" {
+    swap "ice puddle" "frost pool"
+}
+treasure "jellyMould" name="Brood Bud" icon="🌸"
+treasure "juiceBox" name="Sweet Thorn" icon="🌹"
+treasure "stopwatch" name="Racing Heart" icon="💓"
+treasure "letterOpener" name="Bleeding Barb" icon="🗡️"
+treasure "trophy" name="Bone Tally" icon="🦴"
+treasure "meatball" name="Pale Grub" icon="🐛" {
+    swap "a meatball" "a grub"
+}
+treasure "nailClipper" name="Keen Claw" icon="🦀"
+treasure "nightLight" name="Ward Glow" icon="🌙" {
+    swap "a night-light" "a ward glow"
+}
+treasure "ovenMitt" name="Unbroken Shell" icon="🐢"
+treasure "pedometer" name="Pilgrim Seed" icon="🍂"
+treasure "penSpring" name="Drift Bladder" icon="🎐"
+treasure "pizzaCutter" name="Culling Thorn" icon="☠️"
+treasure "fangs" name="Leech Tooth" icon="🦷"
+treasure "rollingPin" name="First Bite" icon="🐍"
+treasure "shotGlass" name="Bare Nerve" icon="💢"
+treasure "staticBalloon" name="Storm Thistle" icon="🌩️"
+treasure "thimble" name="Bark Plate" icon="🌳"
+treasure "thumbtack" name="Numbing Spine" icon="🐝"
+treasure "toyRocket" name="Seeker Pod" icon="🌠" {
+    swap "a homing rocket" "a homing pod"
+}
+treasure "remote" name="Storm Seed" icon="⚡"
+treasure "whale" name="Wellspring" icon="🐳"
+treasure "cactus" name="Spinecoat" icon="🌵"
+
+// --- Epic
+treasure "bathSalt" name="Rock Salt" icon="🧂"
+treasure "blackCat" name="Omen Moth" icon="🦋"
+treasure "bubbleWrap" name="Blister Pod" icon="🍈"
+treasure "cameraFlash" name="Flash Bloom" icon="💮"
+treasure "cheeseWedge" name="Sweet Rot" icon="🍑" {
+    swap "on the floor" "on the ground"
+}
+treasure "dartboard" name="Seeking Antenna" icon="🐜"
+treasure "domino" name="Creeping Spores" icon="🦠"
+treasure "doorstop" name="Springbark" icon="🎋" {
+    swap "a wall or furniture" "rock or a trunk"
+}
+treasure "drySock" name="Sky Talon" icon="🦅"
+treasure "espressoCup" name="Frenzy Spore" icon="🌀"
+treasure "fairyLights" name="Glimmer Swarm" icon="✨" {
+    swap "bulbs" "glimmers"
+}
+treasure "getWellCard" name="Mending Bloom" icon="💐"
+treasure "glowStick" name="Nettle Halo" icon="🟢"
+treasure "glowStar" name="Fallen Kin" icon="👻"
+treasure "goldMedal" name="Conquest Crest" icon="🐺"
+treasure "hotWaterBottle" name="Cornered Musk" icon="🐗"
+treasure "lintRoller" name="Reaping Vine" icon="🌾" {
+    swap "on the floor" "on the ground"
+}
+treasure "magnifier" name="Moonbeam Pearl" icon="🌕"
+treasure "medicineBall" name="Heavy Heart" icon="🖤"
+treasure "metronome" name="War Drum" icon="🥁"
+treasure "pocketVacuum" name="Whirlpool Shell" icon="🌪️"
+treasure "priceTag" name="Fasting Stone" icon="🌑"
+treasure "receipt" name="Turning Leaf" icon="🍁"
+treasure "rollerSkate" name="Current Rider" icon="🌊"
+treasure "sewingMachine" name="Hummingbird Heart" icon="🐦"
+treasure "sugar" name="Honeyed Lure" icon="🍯"
+treasure "stepStool" name="High Perch" icon="🦜"
+treasure "storeCoupon" name="Gleaner's Pouch" icon="👝"
+treasure "windUpKey" name="Divining Root" icon="🔮" {
+    swap " in the room" ""
+}
+
+// --- Legendary: the Elderbell's gifts
+treasure "racket" name="Swatting Frond" icon="🌴"
+treasure "bubbleBath" name="Eightfold Bell" icon="🎑"
+treasure "toyMouse" name="Hunting Beetle" icon="🐞" {
+    swap "a wind-up mouse" "a hunting beetle"
+}
+treasure "discoBall" name="Elder's Gaze" icon="🔆"
+treasure "dice" name="Fate Bone" icon="🎲"
+treasure "goodieBag" name="War Spoils" icon="🏺"
+treasure "handMirror" name="Mirror Shell" icon="🪐"
+treasure "humidifier" name="Elder's Rain" icon="🌧️"
+treasure "laserPointer" name="Death Sting" icon="🦂"
+treasure "luckyCat" name="Twin Fates" icon="♊"
+treasure "luckySeven" name="Seventh Bell" icon="🌌"
+treasure "newtonsCradle" name="Skipping Stone" icon="🥌"
+treasure "notebook" name="Past Life" icon="📜"
+treasure "pocketWatch" name="Elderbeat" icon="💗"
+treasure "pogoStick" name="Grasshopper Leg" icon="🦗"
+treasure "potLid" name="Empty Husk" icon="🥚"
+treasure "snooze" name="Rebirth Seed" icon="🌱"

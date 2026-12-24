@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="feather-vane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2ecfa"/><stop offset=".45" stop-color="#a898c8"/><stop offset="1" stop-color="#3a2e5a"/></linearGradient>
+<linearGradient id="feather-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9ff7d6" stop-opacity="0"/><stop offset=".5" stop-color="#9ff7d6" stop-opacity=".55"/><stop offset="1" stop-color="#9ff7d6" stop-opacity="0"/></linearGradient>
+<radialGradient id="feather-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8c8ff" stop-opacity=".6"/><stop offset="1" stop-color="#d8c8ff" stop-opacity="0"/></radialGradient>
+<filter id="feather-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="466" rx="90" ry="14" fill="#000" opacity=".25" filter="url(#feather-blur)"/>
+<circle cx="256" cy="240" r="220" fill="url(#feather-glow)"/>
+<g transform="rotate(38 256 250) translate(256 250) scale(1.35 1.08) translate(-256 -250)">
+<!-- vane, with a couple of soft splits -->
+<path d="M256 40 C330 80 350 170 340 250 C334 300 320 340 300 370 L284 360 L296 340 C280 360 266 380 256 400 C246 380 232 360 216 340 L228 360 L212 370 C192 340 178 300 172 250 C162 170 182 80 256 40Z" fill="url(#feather-vane)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<path d="M330 170 L300 184 M186 150 L216 170" stroke="#1a140c" stroke-width="6" stroke-linecap="round"/>
+<!-- iridescent band -->
+<path d="M200 230 C230 214 282 214 316 230 L320 268 C282 252 232 252 196 268Z" fill="url(#feather-sheen)"/>
+<!-- barb lines -->
+<g stroke="#5a4a80" stroke-width="4" fill="none" opacity=".5" stroke-linecap="round">
+<path d="M256 120 L210 90"/><path d="M256 180 L196 150"/><path d="M256 260 L190 236"/><path d="M256 320 L206 306"/>
+<path d="M256 120 L300 92"/><path d="M256 180 L320 150"/><path d="M256 260 L326 234"/><path d="M256 320 L306 306"/></g>
+<!-- shaft -->
+<path d="M256 60 C258 200 256 320 256 470" stroke="#1a140c" stroke-width="16" fill="none" stroke-linecap="round"/>
+<path d="M256 60 C258 200 256 320 256 470" stroke="#f4eedc" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M226 90 C206 130 196 180 198 220" stroke="#ffffff" stroke-width="9" fill="none" opacity=".6" stroke-linecap="round"/>
+</g>
+<g fill="#e6dcff"><circle cx="90" cy="300" r="6"/><circle cx="140" cy="380" r="5"/><circle cx="420" cy="90" r="5"/></g>
+<path d="M90 100 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z" fill="#fff"/>
+</svg>

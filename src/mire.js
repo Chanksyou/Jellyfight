@@ -17,7 +17,8 @@ import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
-import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
+import { Wind } from './jungle-wind.js';
+import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
 import { litter, tread } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
@@ -54,7 +55,8 @@ export function buildMire(scene, seed) {
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt));
+  const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt)), wind = new Wind(uniforms.uNoise.value);
+  Object.assign(uniforms, wind.uniforms);   // (the jungle's wind blows here too: jungle-wind.js)
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
 
@@ -191,7 +193,7 @@ export function buildMire(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Mire({ scene, root, seed, land, weave, random, uniforms, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, crawl: new Crawl(at, [], HALF) });
+  return new Mire({ scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, crawl: new Crawl(at, [], HALF) });
 }
 
 // what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there, and the roots of a kind that
@@ -278,7 +280,7 @@ class Mire {
   update(dt, { player, bugs, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
-    U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
+    U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;

@@ -6,6 +6,7 @@ import { art, icon } from './icons.js';
 import { esc } from './leaderboard.js';
 import { TREASURES, EVOLUTIONS } from './stats.js';
 import { stagger } from './ui.js';
+import { bagRows } from './treasure-bag.js';
 
 const CSS = `
 /* the panel's words and numbers scroll if they must; its buttons stay put under them */
@@ -66,6 +67,12 @@ const CSS = `
 .jf-tile { min-width: 44px; min-height: 44px; padding: var(--ui-space-1); position: relative; font-size: 22px; line-height: 1; animation: ui-pop var(--ui-slow) var(--ui-ease-arrive) backwards; animation-delay: var(--d, 0ms); }
 .jf-tile small { position: absolute; right: 2px; bottom: 1px; padding: 0 3px; border-radius: var(--ui-radius-pill); background: var(--ui-shade); color: var(--ui-ink); font: 700 var(--ui-size-label)/1.2 var(--ui-font-text); }
 .jf-tile.jf-evo { border-color: var(--ui-gold); }
+.jf-tile[aria-pressed="true"] { outline: 2px solid var(--ui-mint); outline-offset: 1px; }
+/* what the Treasure hovered (or tapped, on a phone) does, read the way the pause screen reads it */
+.jf-tip { margin: 0 0 var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-m); background: #9be8ff12; box-shadow: inset 0 1px 0 #ffffff14; text-align: left; font: 400 var(--ui-size-body)/1.35 var(--ui-font-text); color: var(--ui-ink-dim); }
+.jf-tip b { color: var(--ui-ink); font-weight: 600; }
+.jf-tip small { margin-left: 6px; color: var(--ui-mint); font: 600 var(--ui-size-label)/1.3 var(--ui-font-text); }
+.jf-tip p { margin: 2px 0 0; }
 body.calm .jf-stamp, body.calm .jf-tile { animation-name: ui-fade-in; }
 @media (prefers-reduced-motion: reduce) { .jf-stamp, .jf-tile { animation-name: ui-fade-in; } }
 `;
@@ -84,11 +91,13 @@ export const stamp = () => `<span class="jf-stamp">${icon('check')}</span>`;
 
 // What each damage source is called. A source is a word the game sends with a hit (a Treasure's, an Element's, a
 // jelly's own attack); one not listed here shows in plain words ("fire-trail" -> "Fire trail")
-export const SOURCE_NAMES = {
-  bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', 'bomb-treasure': 'Bath Bomb', 'missile-treasure': 'Toy Rocket', 'toy-mouse': 'Cat Toy Mouse',
-  cradle: "Newton's Cradle", swatter: 'Fly Swatter', swat: 'Badminton Racket', tether: 'Tether Current', wake: 'Bioluminescent Wake',
-  marble: 'Marble', brick: 'Lego Brick', 'orbit-lights': 'Fairy Lights', flash: 'Camera Flash', squeak: 'Rubber Duck', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl', sour: 'Sour water',
+export const SOURCE_NAMES = { bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl', sour: 'Sour water' };
+// sources that are a Treasure's own: shown by that Treasure's name, in this world's words (content/worlds/)
+const SOURCE_TREASURES = {
+  'bomb-treasure': 'bathBomb', 'missile-treasure': 'toyRocket', 'toy-mouse': 'toyMouse', cradle: 'newtonsCradle', swatter: 'flySwatter', swat: 'racket',
+  tether: 'tetherCurrent', wake: 'bioWake', marble: 'marble', brick: 'legoBrick', 'orbit-lights': 'fairyLights', flash: 'cameraFlash', squeak: 'rubberDuck',
 };
+export const sourceName = (k) => SOURCE_NAMES[k] ?? TREASURES.find((t) => t.id === SOURCE_TREASURES[k])?.name;
 const plain = (k) => { const t = String(k).replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 // The three sources that dealt the most damage this act, as "Bubbles 54% · Fire 30% · Cat Toy Mouse 9%" (run.dealt)
@@ -96,7 +105,7 @@ export function topDamage(dealt, n = 3) {
   const all = Object.entries(dealt || {}).filter(([, v]) => v > 0), sum = all.reduce((a, [, v]) => a + v, 0);
   if (!sum) return '';
   return all.sort((a, b) => b[1] - a[1]).slice(0, n)
-    .map(([k, v]) => `${esc(SOURCE_NAMES[k] || plain(k))} ${Math.round((100 * v) / sum)}%`).join(' · ');
+    .map(([k, v]) => `${esc(sourceName(k) || plain(k))} ${Math.round((100 * v) / sum)}%`).join(' · ');
 }
 
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -114,12 +123,29 @@ export function dressEnd(modal, run, { tiles = true } = {}) {
   const dead = panel.classList.contains('jf-end-dead'), right = div('jf-end-right');
   right.append(...panel.querySelectorAll(':scope > .jf-stats'));
   (dead ? right : left).append(chips);
-  const list = !tiles ? [] : [
-    ...run.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)).filter(Boolean).map((e) => ({ ...e, n: 1, evo: true })),
-    ...[...run.owned].map((id) => TREASURES.find((t) => t.id === id)).filter(Boolean).map((t) => ({ ...t, n: run.owned.count(t.id) })),
-  ];
+  // every evolution and Treasure taken, as the pause screen's shelf lists them (name, copies or Level, what it does)
+  const list = tiles ? bagRows(run).map((x) => ({ ...x, n: x.evolution ? 1 : run.owned.count(x.id) })) : [];
   const s = stagger();   // the tiles arrive one after another, all within a third of a second
-  if (list.length) left.append(div('jf-tiles', list.map((x, i) => `<span class="ui-tile jf-tile${x.evo ? ' jf-evo' : ''}" style="--d:${Math.min(i * s, 360)}ms" role="img" aria-label="${esc(x.name)}${x.n > 1 ? ` ×${x.n}` : ''}">${art(x.evo ? 'evolutions' : 'treasures', x.id, x.icon, true)}${x.n > 1 ? `<small>×${x.n}</small>` : ''}</span>`).join('')));
+  if (list.length) {
+    const row = div('jf-tiles', list.map((x, i) => `<button type="button" class="ui-tile jf-tile${x.evolution ? ' jf-evo' : ''}" style="--d:${Math.min(i * s, 360)}ms" data-t="${i}" aria-pressed="false" aria-label="${esc(x.name)}${x.tag ? ` ${esc(x.tag)}` : ''}">${art(x.evolution ? 'evolutions' : 'treasures', x.id, x.icon, true)}${x.n > 1 ? `<small>×${x.n}</small>` : ''}</button>`).join(''));
+    const tip = div('jf-tip');
+    tip.hidden = true; tip.setAttribute('aria-live', 'polite');
+    // hover on a computer, a tap on a phone, or keyboard focus: shows that one's details under the row
+    const show = (e) => {
+      const b = e.target.closest?.('.jf-tile');
+      if (!b) return;
+      const x = list[+b.dataset.t];
+      row.querySelectorAll('.jf-tile').forEach((t) => t.setAttribute('aria-pressed', String(t === b)));
+      tip.innerHTML = `<b>${esc(x.name)}</b>${x.tag ? `<small>${esc(x.tag)}</small>` : ''}<p>${esc(x.text)}</p>`;
+      tip.hidden = false;
+      // a phone on its side has the row near the bottom of a scrolling panel: bring the words up into view
+      if (e.type !== 'pointerover') tip.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    row.addEventListener('pointerover', show);
+    row.addEventListener('click', (e) => { e.stopPropagation(); show(e); });   // not one of the screen's buttons (ui.js message)
+    row.addEventListener('focusin', show);
+    left.append(row, tip);
+  }
   body.append(left, right);
   panel.querySelector(':scope > .btns').before(body);
 }
