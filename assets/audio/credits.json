@@ -272,6 +272,101 @@
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  },
+ "elite-veilcrane.mp3": {
+  "from": [
+   {
+    "role": "crane-call",
+    "soundza": "Goose Honk (cmv0gbah94f27k59tfs7be7lp, https://soundza.com/sound/goose-honk); Water Bird Honk (cmv0gb8dbhs8kcbssim4n8gti, https://soundza.com/sound/water-bird-honk); Goose Trumpet Honk (cmv0gbkglfayrbmwcpmnwkbn6, https://soundza.com/sound/goose-trumpet-honk)",
+    "date": "2026-12-24",
+    "edits": "a low honk (or the water bird's rising rattle), then the trumpet honk a step higher, slowed to 0.68 to 0.9 of their speed; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-cry",
+    "soundza": "Heron Vocalization at Nest (cmv0gayash0qd1cjftjtp4znk, https://soundza.com/sound/heron-vocalization-at-nest); Goose Trumpet Honk (cmv0gbkglfayrbmwcpmnwkbn6, https://soundza.com/sound/goose-trumpet-honk)",
+    "date": "2026-12-24",
+    "edits": "the heron's harsh call, then the trumpet honk drawn out 2.1 times and falling to half its pitch; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-well",
+    "soundza": "Chicken Clucking (cmv90us6iuiyjg9115grztjqe, https://soundza.com/sound/chicken-clucking)",
+    "date": "2026-12-24",
+    "edits": "three clucks and a long contented note, slowed to about 0.62 and softened above 2.6 kHz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-step",
+    "soundza": "Wet Soil Footstep (cmvfeyr3vyiu11zkvpxuedaid, https://soundza.com/sound/wet-soil-footstep-1); Wet Soil Footstep (cmvfe4c4gvr6cyeilxbtzmi1k, https://soundza.com/sound/wet-soil-footstep); Mud Step (cmwy6kbt300jr07leuvr868d5, https://soundza.com/sound/mud-step); Footsteps on Mud and Sand (cmvfhv7b9hc48yd61lpv4qmr3, https://soundza.com/sound/footsteps-on-mud-and-sand); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact)",
+    "date": "2026-12-24",
+    "edits": "four wet steps slowed to 0.72 to 0.9, each over the rock's thump; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-coil",
+    "soundza": "Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Snake Hissing (cmv0h55e51fkjdxchp2x8oxpt, https://soundza.com/sound/snake-hissing)",
+    "date": "2026-12-24",
+    "edits": "the belt's creaks speeding up under a swell, over the hiss; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-strike",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Knife Thrust Into Wall (cmvibtkacux5gthctubvdlcd9, https://soundza.com/sound/knife-thrust-into-wall); Soil Shoveling and Impact (cmvl8b87y5n0yljz7w4qmn144, https://soundza.com/sound/soil-shoveling-and-impact); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "two takes: the whip's swing, then the knife, the spade's cut and the rock's thump with their peaks lined up, mud falling after; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-tug",
+    "soundza": "Thick Earth Digging (cmvl810ctj9yh56lx05aqavyg, https://soundza.com/sound/thick-earth-digging); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching)",
+    "date": "2026-12-24",
+    "edits": "two takes of roots tearing, below 420 Hz cut, with a few creaks; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-free",
+    "soundza": "Footsteps on Mud and Sand (cmvfhv7b9hc48yd61lpv4qmr3, https://soundza.com/sound/footsteps-on-mud-and-sand); Plunger Pop Hit (cmx8cingm2n6wcjbtk4pnkfzb, https://soundza.com/sound/plunger-pop-hit); Dog Ear Flap Shake (cmv0g5i9cb2zzx756hpwyy6lx, https://soundza.com/sound/dog-ear-flap-shake)",
+    "date": "2026-12-24",
+    "edits": "the foot's suck out of the mud, the pop, then the shake; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-spin",
+    "soundza": "Dark Jacket Cloth Swish (cmujfie0h6j4urcn8kvkh1hpw, https://soundza.com/sound/dark-jacket-cloth-swish); Bright Jacket Cloth Swish (cmujfgnjh3p44vh57jezs1vcc, https://soundza.com/sound/bright-jacket-cloth-swish); Fabric Flapping (cmvr5vr98j724d8s4ivemubln, https://soundza.com/sound/fabric-flapping); Pigeon Flapping Wings 3 (cmv5syuto02rp06l6wbvahr1t, https://soundza.com/sound/pigeon-flapping-wings-3)",
+    "date": "2026-12-24",
+    "edits": "four cloth sweeps at about half speed, each louder, over flapping fabric and slowed wings; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-leap",
+    "soundza": "Pigeon Flapping Wings 3 (cmv5syuto02rp06l6wbvahr1t, https://soundza.com/sound/pigeon-flapping-wings-3); Dark Jacket Cloth Swish (cmujfie0h6j4urcn8kvkh1hpw, https://soundza.com/sound/dark-jacket-cloth-swish); Bright Jacket Cloth Swish (cmujfgnjh3p44vh57jezs1vcc, https://soundza.com/sound/bright-jacket-cloth-swish)",
+    "date": "2026-12-24",
+    "edits": "two wing beats at about 0.6 speed, each with a cloth sweep; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-float",
+    "soundza": "Fabric Flapping (cmvr5vr98j724d8s4ivemubln, https://soundza.com/sound/fabric-flapping); Pigeon Flapping Wings 28 (cmv5syuto02sf06l6cg7z08p8, https://soundza.com/sound/pigeon-flapping-wings-28)",
+    "date": "2026-12-24",
+    "edits": "softened, fading over 1.5 s; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-land",
+    "soundza": "Heavy Body Fall on Dirt (cmukcyxhoiokay0h72tcs8yav, https://soundza.com/sound/heavy-body-fall-on-dirt); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Bright Jacket Cloth Swish (cmujfgnjh3p44vh57jezs1vcc, https://soundza.com/sound/bright-jacket-cloth-swish)",
+    "date": "2026-12-24",
+    "edits": "the fall and the thump lined up, the cloth just after, mud pattering down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-bow",
+    "soundza": "Pigeon Flapping Wings 28 (cmv5syuto02sf06l6cg7z08p8, https://soundza.com/sound/pigeon-flapping-wings-28); Dark Jacket Cloth Swish (cmujfie0h6j4urcn8kvkh1hpw, https://soundza.com/sound/dark-jacket-cloth-swish)",
+    "date": "2026-12-24",
+    "edits": "softened, fading over 1 s; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-ruffle",
+    "soundza": "Pigeon Flapping Wings 6 (cmv5syuto02rv06l66wiq0ym7, https://soundza.com/sound/pigeon-flapping-wings-6); Pigeon Flapping Wings 3 (cmv5syuto02rp06l6wbvahr1t, https://soundza.com/sound/pigeon-flapping-wings-3)",
+    "date": "2026-12-24",
+    "edits": "two takes, a little faster, below 260 Hz cut; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "crane-hurt",
+    "soundza": "Heron Vocalization at Nest (cmv0gayash0qd1cjftjtp4znk, https://soundza.com/sound/heron-vocalization-at-nest)",
+    "date": "2026-12-24",
+    "edits": "two of its calls, falling a little; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
  "act1-deep-house.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 1: a melodic deep house bed without drums, 112 BPM, 20 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act1/wav/a1-deephouse-bed.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"

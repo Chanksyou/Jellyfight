@@ -173,3 +173,23 @@ elite "headphones" name="The Headphones" icon="🎶" hp=800 aggro=1.5 angry=0.65
     shove waves=6 every=2 snap=1 windup=1 lock=0.5 width=0.2 height=0.1 speed=1.6 push=0.3 carry=0.3 rest=0.8 angryRest=0.4
     stereo dmg=5 bursts=6 angryBursts=8 every=2 snap=1 windup=1 height=0.5 lead=1 lock=0.5 rest=0.9 angryRest=0.3
 }
+
+// the jungle's own: the Veilcrane, a dancer whose beat the sickness stopped (src/veilcrane.js; s are real s, m).
+// test=#true: it lives only in the test world (?jungle=1), so the Treasure book doesn't list it. It fights as one
+// dance, always in this order, then bows:
+//   steps: strides= strides, every= s apart, each a Warning of radius= where you stand (no further than
+//          reach= from it) for windup= s; its foot comes down as a Blast height= tall. The footprint stays stay= s: standing in
+//          it costs sour= Health every sting= s. angry: angryStrides=, and each print fills again after again= s for fuse= s, and bursts
+//   reach: a lane width= wide, height= tall, from from= m before it to reach= m further, follows you until lock= of
+//          windup= s; the neck strikes down it in strike= s, and its beak sticks for stuck= s. angry: twice
+//   turn:  a ring round it (0.4 of reach= to reach=, height= tall) fills for windup= s; then it waltzes turns= turns in time= s,
+//          drifting at drift= m/s after you, its veil hitting what's in the ring, once every gap= s: stay in close, or well away
+//   leap:  up for windup= s, then one circle of radius= follows you until lock= of air= s; it lands there, the last drop= s a
+//          fall. Then it bows for bow= s (angry: it stumbles for stumble= s): nothing comes, hit it
+// settle= is how long each takes to come to rest, rest= the breath before the next
+elite "veilcrane" name="The Veilcrane" icon="🦢" hp=300 aggro=1.25 angry=0.65 test=#true tip="The Veilcrane's waltz sweeps a wide ring. Stay in close to its feet, or well away." proof="veilcrane/turn-is-safe-close-in-and-far-out" {
+    steps dmg=3 strides=4 angryStrides=5 windup=0.62 every=0.46 radius=0.08 height=0.07 reach=0.34 knock=0.6 stay=3.2 sour=1 sting=0.9 again=0.55 fuse=0.75 rest=0.25
+    reach dmg=4 windup=0.62 angryWindup=0.5 lock=0.62 strike=0.09 stuck=0.62 settle=0.45 width=0.085 height=0.14 from=0.06 reach=0.42 knock=1.0 rest=0.2
+    turn dmg=3 windup=0.9 turns=2 angryTurns=1.5 time=2.5 reach=0.48 height=0.2 drift=0.12 gap=0.9 knock=0.9 settle=0.5 rest=0.25
+    leap dmg=5 windup=0.5 air=1.35 lock=0.55 drop=0.2 radius=0.2 settle=0.35 knock=1.2 bow=2.4 stumble=1.4 rest=0
+}
