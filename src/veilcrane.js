@@ -399,10 +399,11 @@ export class Veilcrane {
   // ---- beaten: it isn't broken, it's well
   beaten() {
     this.clearPrints(); this.healed = true; this.skirt = this.lane = this.fall = null;
-    this.play('heal', HEAL.secs, HEAL.keys);
+    this.play('heal', HEAL.secs, HEAL.keys); this.show = HEAL.secs + BEAT * 2;   // (s its fight view stays, to see it well and dancing)
   }
   // for the rest of the run (elites.js decor)
   after(dt, P, quiet) {
+    this.show -= dt;
     const el = this.jungle.elder; this.dt = dt; this.t += dt; this.clock += dt; this.speed = 0; this.quiet = quiet;
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
     const you = atan2(this.px - this.x, this.pz - this.z);

@@ -1518,7 +1518,7 @@ export class Elites {
 
     // things that only hang there: a hanging elite goes back up its wall; clock hands keep time
     for (const d of this.decor) {
-      if (d.brain) { d.brain.after(dt, P, juice.calm || this.fx.reducedMotion.matches); if (d.brain.move === 'heal' && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
+      if (d.brain) { d.brain.after(dt, P, juice.calm || this.fx.reducedMotion.matches); if (d.brain.show > 0 && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
       if (d.wall) d.holder.position.y += (d.hangY - d.holder.position.y) * (1 - Math.exp(-2.5 * dt));
       d.model.group.scale.setScalar(1);
       d.model.group.position.set(0, 0, 0);
@@ -1579,12 +1579,12 @@ export class Elites {
         e.gems.splice(i, 1); e.spots.splice(i, 1);
         for (const m of e.tele.splice(i * 2, 2)) this.scene.remove(m);
       }
-      if (e.state !== 'idle' && !onIts && (!raining || !e.gems.length)) e.cancelAttack();
+      if (e.state !== 'idle' && !onIts && (!raining || !e.gems.length) && !(e.brain && to.length() < e.aggro)) e.cancelAttack();   // (a brain's reach is wider than its ground: it finishes what it began while you're still close)
       // one that moves itself (the Veilcrane): only when it may attack, and which attack, is decided here
       if (e.brain) {
         e.cool -= dt * CONTENT.elites.pace.recover; e.stateT += dt;
         e.brain.update(dt, P, cfg, awake, hit, knock, quiet);
-        if (awake) this.view = e.brain.camera;
+        if (awake || e.state !== 'idle') this.view = e.brain.camera;
         e.base.set(e.brain.home.x + e.brain.x, 0, e.brain.home.z + e.brain.z); e.base.y = e.brain.jungle.land.at(e.base.x, e.base.z);
         e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
         e.model.hitAt.set(0, Math.max(0.03, e.brain.model.chest.y - e.base.y - 0.08), 0); e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.16);
