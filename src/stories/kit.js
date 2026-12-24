@@ -305,6 +305,41 @@ export const toeKick = () => keptOut({
   from: [[4.1, 0.7], [4.1, 1.2], [4.1, 1.6], [4.1, 2.5], [4.1, 3.4], [4.1, 4.0], [4.1, 4.2]], yaw: -Math.PI / 2, look: [-1.22, -Math.PI / 2, -2],
   inside: (p) => p.x > 4.356 && p.z > 0.6 && p.z < 4.25 && p.y < 0.1,
 });
+// a jump tapped (let go after 0.1 s), again and again, from the bottom of a sink at `at`, pushing each of 8 ways: out over the `rim` every time
+export const tapOutOfSink = (name, at, rim, inside) => ({
+  about: `From the bottom of the ${name} sink, tapping jump while pushing at its side gets the jelly out, whichever way it pushes (but not into something standing on the rim): a tap against something isn't cut short.`,
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { input, player, tpc } = G(), stuck = [];
+    for (const [x, y, z, skip] of at) for (let k = 0; k < 8; k++) {
+      if (k === skip) continue;
+      tp(x, y, z, k * Math.PI / 4); input.keys = new Set(['KeyW']);
+      let out = false;
+      step(60 * 6, (i) => { tpc.yaw = k * Math.PI / 4; if (i % 40 === 0) { input.jumpQueued = true; input.keys.add('Space'); } if (i % 40 === 6) input.keys.delete('Space'); return out = !inside(player.position) && player.position.y > rim - 0.02; });
+      input.keys = new Set();
+      if (!out) stuck.push([x, z, k]);
+    }
+    return ok(!stuck.length, { stuck });
+  },
+});
+export const kitchenSinkTap = () => tapOutOfSink('kitchen', [[4.646, 0.81, 1.855], [4.77, 0.81, 1.64, 6]], 0.94, (p) => p.x > 4.466 && p.x < 4.826 && p.z > 1.585 && p.z < 2.125);   // the middle, and the corner under the pitcher's spout (not heading 6 there: straight at the pitcher itself, which is solid)
+// a held jump hard against the kitchen cabinets goes as high as one in the open
+export const jumpAtCabinets = () => ({
+  about: 'Hard against the kitchen cabinets, a jump reaches its full height: the jelly doesn\'t tuck under the lip of the doors and hit its head.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { input, player, tpc } = G(), up = [];
+    for (const z of [1.6, 1.9, 2.5, 2.9, 3.7]) {
+      tp(4.1, 0.05, z, -Math.PI / 2); input.keys = new Set(['KeyW']);
+      step(60, () => { tpc.yaw = -Math.PI / 2; });
+      const y = player.position.y; let top = y;
+      input.jumpQueued = true; input.keys.add('Space');
+      step(40, () => { top = Math.max(top, player.position.y); });
+      input.keys = new Set(); up.push(+(top - y).toFixed(3));
+    }
+    return ok(up.every((h) => h > 0.17), { up });
+  },
+});
 // `under`: a piece of furniture the jelly gets underneath on the tour, which it should see through
 export const cameraStory = (extra, under) => ({
   about: `The camera keeps the tilt and distance you asked for at every spot and heading, no snaps while turning, except where a wall, floor or ceiling would be in the way (then it comes in along the same view: camera/stays-inside-the-shell). Furniture that blocks the view fades out instead (the ${under.replace(/_\d+$/, '').replace(/_/g, ' ').toLowerCase()} over the jelly), with no shader built on the spot, and turns solid again once clear.`,

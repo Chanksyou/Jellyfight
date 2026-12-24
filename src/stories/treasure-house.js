@@ -106,6 +106,24 @@ story('treasures/night-light-safe', {
   },
 });
 
+story('treasures/night-light-pushes-bugs-out', {
+  about: 'A Night-Light plugged in among bugs opens over 0.4 s, sliding the bugs inside out to its edge: none of them jumps there in a frame, and all are out within half a second.',
+  setup() {},
+  play() {
+    const out = {};
+    for (const kind of ['roach', 'mosquito', 'housefly', 'spider']) {
+      setupFight({ lash: false, bubbles: false }); give('nightLight');   // no lamp from the last bug
+      const { run, player } = G(), bug = spawn(kind, near(0.12, 0), { hp: 9999 });
+      step(30);
+      run.gadgets.plugIn(player.position, run.mods.nightLight);
+      const L = run.gadgets.lamps.at(-1), at = L.g.position; let most = 0;
+      for (let i = 0; i < 30; i++) { const p = bug.pos.clone(); step(1); most = Math.max(most, bug.pos.distanceTo(p)); }
+      out[kind] = { most: +most.toFixed(3), clear: Math.hypot(bug.pos.x - at.x, bug.pos.z - at.z) >= L.r };
+    }
+    return ok(Object.values(out).every((o) => o.most < 0.08 && o.clear), out);
+  },
+});
+
 // ---- what a Treasure sets down from the air falls to the floor (or a furniture top) and stays there
 const UP = 0.25;   // 25 cm up: a jump
 function airborne() { const { player, run } = G(), P = player.position.clone().setY(player.position.y + UP); return { feet: P, center: P.clone().setY(P.y + 0.02), facing: 0, power: run.power, mods: run.mods, floor: player.position.y }; }

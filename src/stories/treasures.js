@@ -839,14 +839,17 @@ story('treasures/leave-on-kill', {
   },
 });
 story('treasures/heal-on-hit', {
-  about: 'heal-on-hit (Plastic Fangs): about 1 bubble or tentacle hit in 10 gives back 1 health.',
+  about: 'heal-on-hit (Plastic Fangs): about 1 bubble or tentacle hit in 10 gives back 1 health, with a small +1 over the jelly; at full Health there is no number.',
   setup() { setupFight({ bubbles: false, lash: false }); give('fangs'); roachAt(0.3, 0); },
   play() {
     const { run } = G(), e = G().enemies.list[0];
+    const shown = [], number = run.fx.number; stub(run.fx, 'number', function (at, text, ...rest) { if (String(text)[0] === '+') shown.push(text); return number.call(this, at, text, ...rest); });
     let heals = 0;
     for (let i = 0; i < 300; i++) { run.health = 5; bus.emit('damage_taken', { targetId: e.id, amount: 0.01, source: 'bubble' }); if (run.health > 5) heals++; }
     run.health = 5; bus.emit('damage_taken', { targetId: e.id, amount: 0.01, source: 'zap' });
-    return ok(heals > 12 && heals < 55, { heals, of: 300 });
+    const hurt = shown.length, all = shown.every((s) => s === '+1');
+    run.mods.healOnHit = { chance: 1, health: 1 }; run.health = run.S.health; bus.emit('damage_taken', { targetId: e.id, amount: 0.01, source: 'bubble' });
+    return ok(heals > 12 && heals < 55 && hurt === heals && all && shown.length === hurt, { heals, of: 300, hurt, shown: shown.length });
   },
 });
 story('treasures/card-choices', {
