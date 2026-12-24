@@ -18,8 +18,9 @@ import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
 import { CELL, FOOTING, HALF, N, PLAY, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
-import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
+import { jungleUniforms, SHARED, landMaterial, lit, wake } from './jungle-shader.js';
 import { WIND, Wind } from './jungle-wind.js';
+import { Rain } from './jungle-rain.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Banks, chimney } from './jungle-bank.js';
@@ -333,7 +334,8 @@ class Jungle {
 
     // Puffcaps answer a pulse with a breath of nectar
     this.puffed = 0; this.opened = 0; this.woken = 0;
-    each('puffcap', (p) => weave.listen(p.x, p.z, (strength) => { if (strength > 0.12 && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); } }));
+    this.puffcaps = [];
+    each('puffcap', (p) => this.puffcaps.push(p) && weave.listen(p.x, p.z, (strength) => { if (strength > 0.12 && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); } }));
     this.lanterns = [];
     each('lantern', (l) => this.lanterns.push(l));
     // a Heartroot takes in every pulse that reaches it; when it has had enough it sends one great pulse out
@@ -342,6 +344,7 @@ class Jungle {
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
     this.beams = new Beams(root, uniforms, land);   // moonlight through the canopy's gaps
+    this.rain = new Rain(root, uniforms, SHARED, this.wind); this.pour = 0;
     this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, homes: this.homes, banks: this.banks, water: this.water, wind: this.wind, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
     this.bloom = livingMesh(AFTERBLOOM, uniforms, BLOOMS, random);
@@ -398,14 +401,14 @@ class Jungle {
 
   // the river, how near and on which side; and how calm it is: everything that sings goes quiet round a bug
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1, gust: 0, t: this.t }, W = this.weave;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, gust: 0, rain: 0, t: this.t }, W = this.weave;
     let near = 1e9, x = 0, z = 0;
     for (let i = 0; i < this.land.river.length; i += 4) { const q = this.land.river[i], d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (a fall carries further)
     const yaw = this.yaw || 0, far = Math.hypot(x, z);
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = far > 0.1 ? (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(far, 0.5) : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
-    H.gust = this.wind.at(p.x, p.z);
-    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
+    H.gust = this.wind.at(p.x, p.z); H.rain = this.rain.here || 0;
+    H.calm += ((fear > 0.25 ? 0 : 1 - 0.7 * H.rain) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
     return H;
   }
 
@@ -440,12 +443,29 @@ class Jungle {
     this.animals.call(h.x, h.z);
   }
 
+  // a shower's front (or, leaving, its end) has just crossed from one line over the land to another (jungle-rain.js): the first drops burst the
+  // Puffcaps and fill the pools, and as the rain leaves, the Heartroots have drunk their fill
+  showered(from, to, leaving) {
+    const met = (p) => { const a = this.rain.along(p.x, p.z) + 1; return a >= from && a < to; };   // (once it is raining there in earnest)
+    if (leaving) { for (const h of this.hearts) if (met(h)) h.full = 1; return; }
+    for (const p of this.puffcaps) if (met(p) && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); }
+    for (const p of this.water.pools) if (met(p)) p.life = Math.min(1, p.life + 0.5);
+  }
+  // and round the jelly it patters on the water, and sets the threads glimmering
+  patter(dt, P) {
+    for (this.pour += 16 * this.rain.here * dt; this.pour >= 1; this.pour--) {
+      const x = P.x + (this.random() - 0.5) * 2, z = P.z + (this.random() - 0.5) * 2;
+      if (this.land.water(x, z) > 0.002) this.ripples.push(x, z, 0.012, 0.3); else if (this.random() < 0.25) this.weave.pulse(x, z, 0.35);
+    }
+  }
+
   // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow
   update(dt, { player, bugs, elites, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
+    this.rain.update(dt, P, low, (a, b, leaving) => this.showered(a, b, leaving));
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);
@@ -476,7 +496,7 @@ class Jungle {
       for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
       this.elder.meet(player);
       if (this.elder.update(dt, this.sick)) for (const r of this.land.roads) W.pulse(r[4][0], r[4][1], 0.95 + 0.5 * this.elder.bloom);
-      this.stirWater(dt, P, step / dt, bugs);
+      this.patter(dt, P); this.stirWater(dt, P, step / dt, bugs);
       W.update(dt); this.water.update(dt, W);
       this.animals.update(dt, P, Math.min(1, step / dt / 0.42));
       this.updateBlooms(dt);
@@ -498,7 +518,7 @@ class Jungle {
   }
 
   reset(P) {
-    this.ripples.clear(); this.drip = 0; this.weave.clear(); this.animals.reset(P.x, P.z); this.blooms.length = 0; this.stepped = 0;
+    this.ripples.clear(); this.rain.clear(); this.drip = 0; this.weave.clear(); this.animals.reset(P.x, P.z); this.blooms.length = 0; this.stepped = 0;
     for (const h of this.hearts) h.full = 0;
   }
 

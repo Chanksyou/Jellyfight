@@ -1077,6 +1077,8 @@
   --jungle-wind: 1;                      /* how hard the one wind blows on plants, spores, Glimmers, Skeins and mist (0 = still air) */
   --jungle-wind-gusts: 0.5 0.35;         /* its gusts: how big (m) and how fast they roll downwind (m/s) */
   --jungle-wind-turn: 0.03;              /* how fast the wind turns round (radians a second) */
+  --jungle-rain: 150 40;                 /* a passing shower: seconds from the ground drying to the next one (0 = never), and to the first */
+  --jungle-rain-light: 1;                /* how bright its drops and their rings are */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
   --jungle-corrupt-cracks: 1;  --jungle-corrupt-rim: 1.2;      /* how bright a bug's body burns (six patterns: CORRUPT_LOOK in src/enemies.js), and its edge */

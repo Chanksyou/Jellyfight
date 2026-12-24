@@ -143,7 +143,7 @@ float rough(vec2 p) { vec4 a = texture2D(uNoise, p * 1.7), b = texture2D(uNoise,
 // the moss's colour, as the land's own shader has it
 vec3 mossAt(vec2 p, float g, float broad, vec4 tuft) {
   float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
-  return mix(uMossA, uMossB, g * g * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, texture2D(uNoise, p * 0.37 + 0.6).a)) * texture2D(uCast, onMap(p)).rgb * 2.0;
+  return mix(uMossA, uMossB, g * g * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, texture2D(uNoise, p * 0.37 + 0.6).a)) * texture2D(uCast, onMap(p)).rgb * 2.0 * (1.0 - 0.25 * wetAt(p));
 }
 // how high the moss stands, 0..1, before the trails and the threads (they are finer than this is worked out for)
 float deep(vec2 p, vec3 n, vec4 w, float broad) {

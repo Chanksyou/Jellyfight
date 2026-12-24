@@ -901,6 +901,34 @@ story('jungle/the-mist-opens-without-a-circle', {
   },
 });
 
+story('jungle/a-shower-passes-and-wakes-the-jungle', {
+  about: 'A shower comes in on the wind, crosses the whole land and is gone: before it the ground is dry, under it rain falls and the insects hush, and after it the ground stays wet and dries slowly. Its first drops burst every Puffcap and fill the pools; as it leaves, the Heartroots have drunk their fill.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(...Object.values(jungle().start)); step(5); },
+  play() {
+    const { APT } = G(), J = jungle(), { rain } = J, R = APT.renderer, P = G().player.position, T = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType }), px = new Float32Array(4);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { ...J.uniforms, uAt: { value: P } }, depthTest: false, vertexShader: 'void main() { gl_Position = vec4(position, 1.0); }',
+      fragmentShader: `${SHARED}\nuniform vec3 uAt; void main() { gl_FragColor = vec4(rainAt(uAt.xz), wetAt(uAt.xz), 0.0, 1.0); }` }));
+    sheet.frustumCulled = false;
+    const scene = new THREE.Scene().add(sheet), eye = new THREE.OrthographicCamera(), here = () => { R.setRenderTarget(T); R.render(scene, eye); R.readRenderTargetPixels(T, 0, 0, 1, 1, px); R.setRenderTarget(null); return { rain: px[0], wet: px[1], falls: rain.at(P.x, P.z), drawn: rain.mesh.visible }; };
+    // the weather alone, a tenth of a second at a time, until its front (or its end) is `past` m beyond the jelly
+    const blow = (end, past) => { for (let i = 0; i < 3000 && rain.way[end] - rain.along(P.x, P.z) < past; i++) rain.update(0.1, P, false, (a, b, leaving) => J.showered(a, b, leaving)); return here(); };
+    try {
+      const dry = here(), puffed = J.puffed; for (const p of J.puffcaps) p.ready = 0; for (const p of J.water.pools) p.life = 0.2;
+      rain.wait = 0; rain.update(0.1, P, false, () => {});
+      const under = blow('z', 8), hush = J.hears(P).rain; step(30); const calm = J.hears(P).calm;
+      const after = blow('w', 5), burst = J.puffed - puffed, pools = Math.min(...J.water.pools.map((p) => p.life));
+      const drying = blow('w', 35); blow('w', 11); const drunk = J.hearts.every((h) => h.full === 1 || h.ready > J.t);
+      for (let i = 0; i < 3000 && rain.way.z > -1000; i++) rain.update(0.1, P, false, () => {});
+      const gone = here(), waits = rain.wait;
+      const seen = { dry, under, hush, calm, after, drying, gone, burst, puffcaps: J.puffcaps.length, pools, drunk, waits };
+      return ok(dry.rain + dry.wet === 0 && !dry.drawn && under.rain > 0.95 && under.falls > 0.95 && under.wet > 0.95 && under.drawn && hush > 0.95 && calm < 0.8
+        && after.rain < 0.05 && after.wet > 0.9 && drying.wet > 0.2 && drying.wet < 0.8 && gone.wet === 0 && !gone.drawn
+        && burst >= J.puffcaps.length && J.puffcaps.every((p) => p.ready > 0) && pools >= 0.5 && drunk && waits > 60, seen);
+    } finally { rain.clear(); rain.wait = Infinity; T.dispose(); sheet.geometry.dispose(); sheet.material.dispose(); }
+  },
+});
+
 story('jungle/night-has-pools-of-light', {
   about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is far brighter (over 2.5 times) than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
   jungle: true, readback: true,
