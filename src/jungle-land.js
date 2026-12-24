@@ -55,16 +55,16 @@ function hills(random, tops, roads, via) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const px = mid(i), pz = mid(j);
     const x = px + 0.35 * n3(px / 1.6, pz / 1.6), z = pz + 0.35 * n3(px / 1.6 + 20, pz / 1.6 + 7);
-    const hill = 1.2 * (n1(x / 3.1, z / 3.1) + 0.32 * n1(x / 1.3 + 9, z / 1.3 + 31));
+    const hill = 0.78 * (n1(x / 3.1, z / 3.1) + 0.32 * n1(x / 1.3 + 9, z / 1.3 + 31));
     // the same hill cut into shelves, their edges wandering up and down
     const wander = 0.1 * n2(x / 0.9 + 50, z / 0.9 + 3), q = (hill + wander) / SHELF, shelf = Math.floor(q), f = q - shelf;
     const cut = (shelf + smooth(0.4, 0.6, f) * 0.86 + f * 0.14) * SHELF - wander;
-    const bank = smooth(-0.1, 0.1, n2(x / 1.25 + 37.3 * shelf, z / 1.25 + 11.7 * shelf) + 0.04);   // where this shelf is a bank rather than a slope
+    const bank = smooth(-0.1, 0.1, n2(x / 1.25 + 37.3 * shelf, z / 1.25 + 11.7 * shelf) - 0.09);   // where this shelf is a bank rather than a slope
     let h = hill + (cut - hill) * bank + 0.01 * n3(px / 0.22, pz / 0.22);
     // high ground above all that: a sheer face along most of its edge, a long ramp where the face gives out
     const face = smooth(-0.06, 0.06, n2(x / 1.9 + 81, z / 1.9 + 23) + 0.1), high = n4(x / 2 + 13, z / 2 + 5), edge = 0.42 - 0.4 * face;
-    h += CLIFF * (smooth(-edge, edge, high - 0.06) - 0.5);
-    H[j * N + i] = h + 0.45 * smooth(3.6, -3.6, px * via.dx + pz * via.dz) * via.tilt;   // (the whole land leans the way its river runs)
+    h += CLIFF * (smooth(-edge, edge, high - 0.2) - 0.5);
+    H[j * N + i] = h + 0.38 * smooth(3.6, -3.6, px * via.dx + pz * via.dz) * via.tilt;   // (the whole land leans the way its river runs)
   }
   // the middle: level ground, where the Elderbell stands (jungle-elder.js)
   const c = N / 2, level = H[c * N + c];
@@ -74,7 +74,7 @@ function hills(random, tops, roads, via) {
   for (const t of tops) {
     let sum = 0, n = 0;
     each((h, x, z) => { const d = Math.hypot(x - t.x, z - t.z); if (d > 0.8 && d < 1.5) { sum += h; n++; } return h; });
-    t.y = level + Math.min(0.85, Math.max(0.5, sum / n - level + 0.4));
+    t.y = level + Math.min(0.7, Math.max(0.48, sum / n - level + 0.4));
     each((h, x, z) => {
       const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
       const d = Math.min(across - BROW + 0.75 * n3(x / 1.1 + 3, z / 1.1 + 9) + 0.16 * n3(x / 0.4, z / 0.4 + 5), Math.max(u, v, across * 0.9) - LEVEL);
