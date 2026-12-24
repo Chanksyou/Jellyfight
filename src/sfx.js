@@ -2713,6 +2713,10 @@ export const sfx = {
     swell('noise', [1500 * j, 1900 * j, 650 * j], 0.9, 0.05, { peak: 0.25, q: 1.3 }); swell('sine', [440 * j, 294 * j], 0.8, 0.045, { peak: 0.25 });
     [880, 740, 587].forEach((f, i) => { tone('sine', f * j, f * j, 1.1, 0.055, 0.06 + i * 0.17); tone('sine', f * 2.76 * j, f * 2.75 * j, 0.5, 0.012, 0.06 + i * 0.17); });
   },
+  cranePeck() {   // healed, it pokes its beak in the moss: a small dry tick, the soil giving
+    if (!ready() || !gap('cranePeck', 90)) return; if (sample('crane-peck', { soft: true, max: 2 })) return; const j = jitter(0.12);
+    noise(1500 * j, 1.8, 0.025, 0.06, 'bandpass'); tone('sine', 210 * j, 130 * j, 0.05, 0.05); patter(2, 0.04, 0.1, 0.015);
+  },
   craneRuffle() {   // it shakes its feathers out: a few quick dry flutters and loose bits falling
     if (!ready() || !gap('craneRuffle', 300)) return; if (sample('crane-ruffle')) return; const j = jitter(0.08);
     for (let i = 0; i < 5; i++) swell('noise', [1300 * j, 3200 * j, 1500 * j], 0.13, 0.07 - i * 0.008, { delay: i * 0.11, peak: 0.3, q: 0.9 });

@@ -9,7 +9,8 @@
 //   leap   up under the open veil, following you, and down hard in one big circle
 //   then it bows, for bow= s: nothing comes, your moment to hit it
 // Under angry= of its Health it understands you aren't the beat: the footprints burst again, it reaches twice, the
-// waltz turns back on itself, and it only stumbles where it bowed. Beaten, it heals, and dances on for the rest of the run.
+// waltz turns back on itself, and it only stumbles where it bowed. Beaten, it heals, and lives on up there
+// for the rest of the run (src/veilcrane-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over REST, blended in from
 // whatever it was doing; what trails takes care of itself in the model.
@@ -20,12 +21,13 @@ import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { BEAT } from './jungle-elder.js';
+import { DANCE, GAIT, Life } from './veilcrane-life.js';
 import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, PI, max, min } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
-const STAND = { ...REST, ahead: 0, aside: 0, look: 1 }, CH = Object.keys(STAND);   // ahead, aside: the body off its feet; look: how much its head follows you
-const ROAM = 0.45, STROLL = 0.17, HIP = 0.021;        // how far from its spot it goes (m), how fast it walks between attacks (m/s), its feet's spread
+const STAND = { ...REST, ahead: 0, aside: 0, look: 1, dip: 0 }, CH = Object.keys(STAND);   // ahead, aside: the body off its feet; look: how much its head follows you; dip: its beak put down to the ground
+const ROAM = 0.45, STROLL = 0.17, HIP = 0.021, QUICK = { long: 0.19, high: 0.022, lead: 0.16, hold: 0.1 };        // how far from its spot it goes (m), how fast it walks between attacks (m/s), its feet's spread, and its steps
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _hot = new THREE.Color();
 
 const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
@@ -62,18 +64,11 @@ const bowKeys = (s) => ({ look: [[0, 1], [0.2 * s, 0], [0.85 * s, 0], [s, 1]],
   wheel: [[0.05 * s, 0], [0.34 * s, 1, 'back'], [0.76 * s, 1], [0.95 * s, 0]], open: [[0, 0.3], [0.25 * s, 1], [0.8 * s, 1], [s, 0.2]], lift: [[0, -0.1], [0.25 * s, 0.6], [0.8 * s, 0.6], [s, -0.2]], droop: [[0, 0.5], [0.28 * s, 0.10], [0.76 * s, 0.10], [s, 0.5]], crest: [[0, 0.7], [0.3 * s, 0.95], [0.8 * s, 0.9], [s, 0.6]], eye: [[0.08 * s, 1], [0.24 * s, 0.1], [0.74 * s, 0.1], [0.86 * s, 1]], hope: [[0, 0.5], [0.35 * s, 1], [0.75 * s, 1], [s, 0.4]], ruffle: [[0.2 * s, 0], [0.4 * s, 0.35], [0.8 * s, 0.15]] });
 // the stumble where the bow was: its legs give, it catches itself on the open veil
 const stumbleKeys = (s) => ({ y: [[0, 0.2], [0.3 * s, 0.135, 'in'], [0.5 * s, 0.15], [s, 0.222]], pitch: [[0, 0.1], [0.3 * s, -0.3], [s, 0.12]], roll: [[0, 0], [0.22 * s, 0.38], [0.5 * s, -0.22], [0.8 * s, 0.08], [s, 0]], hf: [[0, 0.11], [0.3 * s, 0.19], [s, 0.115]], hy: [[0, 0.42], [0.32 * s, 0.24], [0.6 * s, 0.3], [s, 0.42]], hp: [[0, -0.2], [0.35 * s, -0.8], [s, -0.2]], tilt: [[0.1 * s, 0], [0.4 * s, 0.5], [0.8 * s, 0]], open: [[0, 0.4], [0.25 * s, 0.95, 'back'], [s, 0.2]], lift: [[0, 0], [0.25 * s, 0.1], [0.5 * s, -0.35], [s, -0.25]], openL: [[0, 0], [0.3 * s, -0.4], [s, 0]], crest: [[0, 0.4], [0.3 * s, 0.05], [s, 0.6]], eye: [[0, 1], [0.3 * s, 0.35], [0.8 * s, 1]], ruffle: [[0, 0.2], [0.3 * s, 0.9, 'out'], [0.7 * s, 0.2], [0.85 * s, 0.6], [s, 0.15]] });
-// healed: it lies down, the light comes up it from the feet, and it stands and finds the beat (then DANCE)
+// healed: it lies down, the light comes up it from the feet, and it stands and finds the beat (then DANCE, and its Life)
 const HEAL = { secs: 6.2, rise: [1.1, 3.0], call: 3.7, keys: {
   look: [[0, 0], [3.2, 0], [4.2, 1]], y: [[0, 0.2], [0.45, 0.075, 'in'], [0.6, 0.085], [0.8, 0.05], [2.7, 0.055], [4.2, 0.235, 'back']], pitch: [[0, 0.1], [0.5, -0.12], [2.7, -0.05], [3.8, 0.24], [4.6, 0.12]], roll: [[0, 0], [0.4, 0.3], [0.8, 0.06], [2.9, 0.04], [3.6, 0]],
   hf: [[0, 0.13], [0.7, 0.255], [2.6, 0.25], [3.8, 0.10], [6.2, 0.11]], hr: [[0, 0], [0.8, -0.06], [2.6, -0.06], [3.5, 0]], hy: [[0, 0.4], [0.75, 0.205, 'in'], [2.5, 0.198], [3.8, 0.452, 'back'], [6.2, 0.43]], hp: [[0, 0.1], [0.8, -0.05], [2.6, -0.05], [3.6, 0.35], [4.4, -0.2]], arch: [[0, 0.1], [0.8, 0.85], [2.7, 0.85], [3.8, 0]], tilt: [[0, 0], [0.8, 0.35], [2.6, 0.35], [3.4, 0], [4.8, 0], [5.2, 0.4], [5.8, 0]],
   eye: [[0, 1], [0.7, 0.03], [2.5, 0.03], [2.9, 1.2]], crest: [[0, 0.4], [0.8, 0], [2.6, 0], [3.7, 1, 'back']], hope: [[1.4, 0], [3.2, 0.8]], ruffle: [[0, 0.5], [0.8, 0], [2.8, 0], [3.3, 1.2, 'out'], [4.2, 0.2]], open: [[0, 0.6], [0.8, 0.4], [2.8, 0.38], [3.8, 0.9, 'back'], [5, 0.3]], lift: [[0, 0], [0.8, -0.25], [2.8, -0.25], [3.8, 0.8, 'back'], [5, -0.1]], droop: [[0, 0.5], [0.8, 0.8], [2.8, 0.8], [3.8, 0.25], [5, 0.5]] } };
-// the dance, one Elderbell beat long: on the beat it opens and turns once on one leg, then bows and gathers for the next
-const DANCE = { secs: BEAT, keys: {
-  look: [[0, 0], [2.3, 0], [2.8, 1], [5.2, 1], [6, 0]], y: [[0, 0.243], [1.2, 0.25], [2.4, 0.226], [3.5, 0.18], [4.3, 0.18], [5.3, 0.2], [6, 0.243, 'back']], pitch: [[0, 0.3], [2, 0.32], [3.5, -0.34], [4.3, -0.34], [5.4, 0], [6, 0.3, 'back']], roll: [[0, 0], [0.6, 0.12], [1.4, -0.08], [2.2, 0]],
-  hf: [[0, 0.085], [2.2, 0.09], [3.5, 0.215], [4.3, 0.215], [5.4, 0.13], [6, 0.085]], hy: [[0, 0.46], [2.2, 0.455], [3.5, 0.13], [4.3, 0.125], [5.4, 0.34], [6, 0.46, 'back']], hp: [[0, 0.1], [2.2, -0.15], [3.5, -1], [4.3, -1], [5.4, -0.2], [6, 0.1]], arch: [[0, 0], [2.4, 0], [3.4, 1], [4.4, 1], [5.5, 0.1], [6, 0]],
-  eye: [[2.6, 1.05], [3.5, 0.1], [4.3, 0.1], [4.8, 1.05]], crest: [[0, 1], [3.5, 0.8], [5.4, 0.55], [6, 1, 'back']], hope: [[0, 1]], ruffle: [[0, 0.55], [1.2, 0.1], [5.6, 0.05], [6, 0.55, 'out']], open: [[0, 1], [2.4, 1], [3.5, 0.8], [5.3, 0.35], [6, 1, 'back']], lift: [[0, 0.6], [0.8, 0.15], [1.8, 0.4], [3.5, 0.45], [5.3, -0.3], [6, 0.6, 'back']], wheel: [[0, 0.55], [0.5, 0], [2.3, 0], [3.5, 1], [4.4, 1], [5.4, 0.1], [6, 0.55]], droop: [[0, 0.1], [2.4, 0.3], [3.5, 0.1], [4.4, 0.1], [5.4, 0.5], [6, 0.1]],
-  airL: [[0, 0.2], [0.2, 1], [1.9, 1], [2.2, 0], [5.8, 0], [6, 0.2]], tuck: [[0, 1]] } };
-
 export class Veilcrane {
   // spec.jungle: the world it lives in (jungle.js makeStage)
   constructor(spec) {
@@ -81,7 +76,7 @@ export class Veilcrane {
     this.model = new VeilcraneModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
-    this.prints = []; this.spare = [];
+    this.prints = []; this.spare = []; this.life = new Life(this);
     const ph = IS_TOUCH ? '-phone' : '';
     this.camera = { distance: LOOK.num('veilcrane-camera-distance' + ph, 1), pitch: LOOK.num('veilcrane-camera-tilt' + ph, 0.6), ahead: LOOK.num('veilcrane-camera-ahead' + ph, 0.25), wide: LOOK.num('veilcrane-camera-wide', 16), rise: LOOK.num('veilcrane-camera-rise', 0.12) };   // its fight view (elites.js `view`)
     this.reset();
@@ -89,7 +84,7 @@ export class Veilcrane {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0;
     this.met = this.hurt = this.healed = false; this.gaze = 0; this.nod = this.nodV = 0; this.voice = 9; this.sick = 1; this.line = -1; this.clock = 0; this.beats = -1;
-    this.skirt = this.lane = this.fall = this.stick = null; this.owed = this.skip = 0;
+    this.skirt = this.lane = this.fall = this.stick = null; this.owed = this.skip = this.pace = this.pump = this.low = 0; this.gait = QUICK;
     this.clearPrints(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { const w = this.wants(f, _a); f.x = w.x; f.z = w.z; f.t = f.long = 1; f.yaw = this.yaw; f.up = 0; f.y = this.model.ground(f.x, f.z); f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
@@ -107,9 +102,10 @@ export class Veilcrane {
   keepIn(x, z) { const d = hypot(x, z), k = d > ROAM ? ROAM / d : 1; this.x = x * k; this.z = z * k; }
 
   // ---- its feet: each stays where it was put until it steps
-  wants(f, to) { const s = f.i ? 1 : -1, a = 0.011 * s, lead = this.speed * 0.16; return to.set(this.x + cos(this.yaw) * s * HIP + sin(this.yaw) * (a + lead), 0, this.z - sin(this.yaw) * s * HIP + cos(this.yaw) * (a + lead)); }
+  wants(f, to) { const s = f.i ? 1 : -1, a = 0.011 * s, lead = this.speed * this.gait.lead; return to.set(this.x + cos(this.yaw) * s * HIP + sin(this.yaw) * (a + lead), 0, this.z - sin(this.yaw) * s * HIP + cos(this.yaw) * (a + lead)); }
   step(i, x, z, long, high = 0.03, lands = null) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, t: 0, long, high, lands, yaw0: f.yaw }); }
   walk(dt, free) {
+    const G = this.gait;
     for (const f of this.feet) {
       if (f.t < 1) {
         f.t = min(1, f.t + dt / f.long); const k = smooth(0, 1, f.t);
@@ -117,12 +113,12 @@ export class Veilcrane {
         if (f.t >= 1) { f.up = 0; const done = f.lands; f.lands = null; if (done) done(); else if (this.near) this.tread(f); }
       } else if (free) {
         const w = this.wants(f, _a), off = hypot(w.x - f.x, w.z - f.z), turned = Math.abs(wrap(this.yaw - f.yaw)), other = this.feet[1 - f.i];
-        if (other.t >= 1 && (off > 0.032 + this.speed * 0.1 || turned > 0.45)) { this.step(f.i, w.x, w.z, 0.19, 0.022 + min(0.03, off * 0.4)); this.nodV += 0.35; }
+        if (other.t >= 1 && (off > 0.032 + this.speed * G.hold || turned > 0.45)) { this.step(f.i, w.x, w.z, G.long, G.high + min(0.03, off * 0.4)); if (!this.healed) this.nodV += 0.35; }
       }
       f.y = this.model.ground(f.x, f.z) + f.up;
     }
   }
-  tread(f) { sfx.craneStep(0.25); this.jungle.weave.spot(this.jungle.weave.press, this.home.x + f.x, this.home.z + f.z, 0.05, 0.8); }
+  tread(f) { sfx.craneStep(this.healed ? 0.2 * smooth(1.6, 0.3, this.far) : 0.25); this.jungle.weave.spot(this.jungle.weave.press, this.home.x + f.x, this.home.z + f.z, 0.05, 0.8); }
 
   // ---- every frame: `P` the jelly's feet, `body` its size, awake: it knows you're there
   update(dt, P, body, awake, hit, knock, quiet) {
@@ -398,7 +394,7 @@ export class Veilcrane {
 
   // ---- beaten: it isn't broken, it's well
   beaten() {
-    this.clearPrints(); this.healed = true; this.skirt = this.lane = this.fall = null;
+    this.clearPrints(); this.healed = true; this.gait = GAIT; this.skirt = this.lane = this.fall = null;
     this.play('heal', HEAL.secs, HEAL.keys); this.show = HEAL.secs + BEAT * 2;   // (s its fight view stays, to see it well and dancing)
   }
   // for the rest of the run (elites.js decor)
@@ -414,18 +410,30 @@ export class Veilcrane {
       if (this.now(HEAL.call)) this.say('well');
       if (this.t > 3) this.turnTo(you, 3, dt);
       for (const f of this.feet) if (this.t < 3) { f.t = 1; f.up = 0; }
-      if (this.t >= HEAL.secs && el.beats !== this.beats && this.beats >= 0) { this.spin = this.yaw; this.play('dance', DANCE.secs, DANCE.keys); }
-    } else {
-      this.t = el.beat;                                                // it keeps the Elderbell's time
-      const face = this.far < 1.4 ? you : atan2(-this.home.x, -this.home.z);
-      if (el.beats !== this.beats) { this.spin = this.yaw; Object.assign(this.from, this.base); this.quake(this.x, this.z, 1.4); if (this.near) { sfx.craneRuffle(); if (el.beats % 3 === 0) this.say('well'); } this.jungle.feed(this.home.x + this.x + cos(el.beats * 2.4) * 0.3, this.home.z + this.z + sin(el.beats * 2.4) * 0.3); }
-      if (this.t < 2.2) this.yaw = this.spin + TAU * smooth(0, 2.2, this.t); else this.turnTo(face, 2.2, dt);
-      const f = this.feet[1]; if (this.t < 2.2) { f.t = 1; f.up = 0; f.yaw = this.yaw; }
-      else if (this.t < 2.3) for (const q of this.feet) q.yaw = this.yaw;
-      if (this.t < 1.6 && Math.random() < 9 * dt && this.near) this.jungle.spark(this.home.x + this.x + (Math.random() - 0.5) * 0.4, this.home.y + 0.3, this.home.z + this.z + (Math.random() - 0.5) * 0.4, 0.05);   // its fan lifts the nectar again
-    }
+      if (this.t >= HEAL.secs && el.beats !== this.beats && this.beats >= 0) { this.life = new Life(this); this.life.dance('dance'); }
+    } else this.life.tick(dt, you, el.beats !== this.beats);
+    const L = this.life, held = this.move === 'heal' ? this.t < 3 : L.spins;
+    if (L.carries) for (const f of this.feet) { this.wants(f, _b); f.x = _b.x; f.z = _b.z; f.yaw = this.yaw; f.t = 1; f.up = 0; }
+    else if (L.spins) { const f = this.feet[1]; f.t = 1; f.up = 0; f.yaw = this.yaw; }
     this.beats = el.beats;
-    this.walk(dt, this.t > 2.2 || this.move === 'heal' && this.t > 3); this.draw(dt, you);
+    this.walk(dt, !held && !L.carries); this.draw(dt, you);
+  }
+  // its beak in the moss, for a sip
+  pecks() { const b = this.beak(); this.jungle.weave.spot(this.jungle.weave.press, this.home.x + b.x, this.home.z + b.z, 0.04, 0.7); if (!this.near) return; sfx.cranePeck(); this.dust(b.x, b.z, 2, 0.0025, 0.18); }
+  // it shakes itself out
+  shakes() { this.shake = 0.7; if (this.near) sfx.craneRuffle(); }
+  lands() { this.quake(this.x, this.z, 0.8); if (this.near) { sfx.craneStep(0.5); this.dust(this.x, this.z, 3, 0.003, 0.25); } }
+
+  // walking as a crane does: its weight goes over the foot that stays, and its head waits in the air for the body to
+  // catch up, then goes on ahead with the next step
+  sways(dt, O) {
+    const f = this.feet.find((q) => q.t < 1), go = f && this.speed > 0.02 ? 1 : 0, s = f ? (f.i ? -1 : 1) * sin(PI * f.t) * go : 0;
+    O.y += 0.006 * Math.abs(s); O.roll += 0.055 * s; O.aside -= 0.007 * s;
+    const far = this.speed * GAIT.long / 2;
+    if (go && f.t < 0.4) this.pump += (far - this.pump) * (1 - Math.exp(-16 * dt)); else this.pump += go ? -this.speed * dt : -this.pump * (1 - Math.exp(-5 * dt));
+    O.hf += clamp(this.pump, -0.05, 0.05);
+    // its beak down to the very ground, however that lies: how far that is, is measured between pokes, with its head held still
+    const b = this.model.beak; if (O.dip < 0.01) this.low = clamp(b.y - this.jungle.land.at(b.x, b.z) - 0.004, 0, 0.12); else O.hy -= this.low * O.dip;
   }
 
   // ---- what it's doing now, onto the model
@@ -439,6 +447,7 @@ export class Veilcrane {
     if (this.move === 'turn') { const a = this.yaw * 0.5; O.roll += 0.13 * sin(a) * smooth(0.6, 1.1, t); O.pitch += 0.10 * cos(a) * smooth(0.6, 1.1, t); }   // (it leans like a top, the lean going round slower than it does)
     this.nodV += (-160 * this.nod - 13 * this.nodV) * min(dt, 0.04); this.nod += this.nodV * min(dt, 0.04); O.hf += clamp(this.nod, -0.03, 0.03) * calm; O.hy -= clamp(this.nod, -0.03, 0.03) * 0.5 * calm;
     this.tug = max(0, (this.tug || 0) - dt * 3.6); if (this.tug) { const k = sin(PI * this.tug) * calm; O.pitch += 0.20 * k; O.ahead -= 0.022 * k; O.lift += 0.7 * sin(TAU * this.tug) * calm; O.ruffle += 0.4 * this.tug * calm; }
+    if (this.healed) this.sways(dt, O);
     this.shake = max(0, (this.shake || 0) - dt * 1.7); if (this.shake) { O.tilt += 0.55 * sin(c * 34) * this.shake * calm; O.hyaw += 0.18 * sin(c * 34 + 1) * this.shake * calm; }
     if (this.move === 'break' && t > BREAK.cry && t < 2.4) { O.hr += 0.005 * sin(c * 40) * calm; O.aside += 0.0025 * sin(c * 44) * calm; }
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.flinch || 0) * 0.7 * (e?.dead ? 0 : 1); O.pitch += (e?.tilt || 0) * 0.5 * (e?.dead ? 0 : 1); O.ruffle += pop * 0.6; O.hf -= pop * 0.012;

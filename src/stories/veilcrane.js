@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
+import { BEAT } from '../jungle-elder.js';
 import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs } from './kit.js';
 
 const SK = () => CONTENT.elites.veilcrane.skills;
@@ -88,14 +89,51 @@ crStory('heartbroken-it-dances-harder', 'Under 65% Health it stops and cries out
   return ok(out.cry === 'break' && out.strides === S.steps.angryStrides && S.steps.angryStrides > S.steps.strides && out.reaches === 2 && Math.min(left, right) > 4 && out.rest === 'stumble', say(out));
 });
 
-crStory('beaten-it-heals-and-dances-on', "Beaten, it isn't broken: it lies down, its colours come back, it gets up and from then on dances on the Elderbell's beat, harmless. Its root is well again.", () => {
-  const { APT, run } = G(), J = APT.jungle, e = startCrane(null), log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'veilcrane'), sick = J.elder.heal[i];
-  e.damage(1e6); step(60); const lying = e.brain.move; step(60 * 14);
-  const B = e.brain, on = []; let whirl = 0, last = B.yaw;
-  for (let k = 0; k < 60 * 13; k++) { step(1); whirl += Math.abs(B.yaw - last); last = B.yaw; if (k % 60 === 0) on.push(Math.abs(B.t - J.elder.beat) < 0.02); }
-  const c = B.model.chest;
-  return ok(lying === 'heal' && B.move === 'dance' && B.sick === 0 && on.every(Boolean) && whirl > Math.PI * 3 && Number.isFinite(c.x + c.y + c.z) && Math.hypot(c.x - e.base.x, c.z - e.base.z) < 0.3
-    && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, move: B.move, sick: B.sick, on, whirl, heal: [sick, J.elder.heal[i]], hits: hits(log).length }));
+// how far its dance is from the Elderbell's beat (s)
+const offBeat = (B) => { const d = Math.abs(B.t - G().APT.jungle.elder.beat); return Math.min(d, Math.abs(BEAT - d)); };
+// beat it, and wait till it's well and has danced its first dance
+function healed(at = [0, 0.32]) { const e = startCrane(null, { at }); e.damage(1e6); step(60 * 30, () => e.brain.healed && e.brain.move === 'stroll'); return e; }
+
+crStory('beaten-it-heals-and-dances', "Beaten, it isn't broken: it lies down, its colours come back, it gets up and dances once round on the Elderbell's beat, harmless. Its root is well again.", () => {
+  const { APT, run } = G(), J = APT.jungle, e = startCrane(null), B = e.brain, log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'veilcrane'), sick = J.elder.heal[i];
+  e.damage(1e6); step(60); const lying = B.move; step(60 * 20, () => B.move === 'dance');
+  let whirl = 0, last = B.yaw, off = 0, danced = 0;
+  while (B.move === 'dance' && danced < 900) { step(1); danced++; whirl += Math.abs(B.yaw - last); last = B.yaw; if (B.move === 'dance') off = Math.max(off, offBeat(B)); }
+  return ok(lying === 'heal' && B.sick === 0 && danced > 60 && off < 0.02 && whirl > Math.PI && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, sick: B.sick, danced: danced / 60, off, whirl, heal: [sick, J.elder.heal[i]], hits: hits(log).length }));
+});
+
+crStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it strolls about its high ground and does something else wherever it stops: it never repeats either of the last two things, never does two in one place, and dances now and then, on the beat, somewhere new. It keeps to its level ground and hurts nobody.", () => {
+  const J = G().APT.jungle, e = healed(), B = e.brain, W = e.spec.wake, away = craneSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = 'stroll', off = 0, out = 0, broken = 0;
+  for (let k = 0; k < 60 * 130; k++) {
+    step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
+    if (m !== was && m !== 'stroll' && !(m === 'dance' && was === 'prance') && !(m === 'prance' && was === 'dance')) did.push({ m, x: B.x, z: B.z, after: was, waits: B.life.wait }); was = m;
+    if (m === 'dance' || m === 'prance') off = Math.max(off, offBeat(B));
+    if (x < W.min[0] || x > W.max[0] || z < W.min[2] || z > W.max[2] || Math.abs(J.land.at(x, z) - B.home.y) > 0.08) out++;
+    const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;
+  }
+  const dances = did.filter((d) => d.m === 'dance' || d.m === 'prance'), acts = did.filter((d) => !dances.includes(d) && !d.waits && d.m !== 'greet');
+  acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); });
+  did.forEach((d, i) => { const p = did[i - 1]; if (p && !dances.includes(d) && d.m !== 'greet' && p.m !== 'greet' && Math.hypot(d.x - p.x, d.z - p.z) < 0.2) bad.push('same spot: ' + d.m); });
+  const apart = dances.length > 1 && Math.max(...dances.map((d) => Math.hypot(d.x - dances[0].x, d.z - dances[0].z)));
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && apart > 0.2 && off < 0.02 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), apart, off, out, broken, hits: hits(log).length }));
+});
+
+crStory('well-it-pokes-its-beak-in-the-moss', 'One of the things it does: two to five pokes, its beak right down in the moss each time and up again between them, its feet still.', () => {
+  const J = G().APT.jungle, e = healed([0, 0.6]), B = e.brain, runs = [];
+  for (let n = 0; n < 4; n++) {
+    B.life.begin('poke'); let pokes = 0, down = false, low = 9; const feet = B.feet.map((f) => [f.x, f.z]);
+    for (let k = 0; k < 60 * 12 && B.move === 'poke'; k++) { step(1); const b = B.model.beak, h = b.y - J.land.at(b.x, b.z); if (B.t > 0.8) low = Math.min(low, h); if (!down && h < 0.012) { down = true; pokes++; } else if (down && h > 0.025) down = false; }
+    runs.push({ pokes, low, slid: Math.max(...B.feet.map((f, i) => Math.hypot(f.x - feet[i][0], f.z - feet[i][1]))) });
+  }
+  return ok(runs.every((r) => r.pokes >= 2 && r.pokes <= 5 && r.low > -0.02 && r.slid < 0.12), say({ runs }));
+});
+
+crStory('well-it-greets-you-and-goes-round-you', "Come up to it after a while away and it stops what it's doing to look at you, cock its head and bob. It doesn't walk through you: where you stand it goes round.", () => {
+  const e = healed(), B = e.brain, P = G().player.position; keepAway(e, 0.9); step(60 * 6); let met = null, near = 9;
+  for (let k = 0; k < 60 * 25 && !met; k++) { const a = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z), d = 0.3; P.x = e.base.x + B.x + Math.sin(a) * d; P.z = e.base.z + B.z + Math.cos(a) * d; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001; step(1); if (B.move === 'greet') met = k / 60; }
+  step(60); const turned = Math.abs(Math.atan2(Math.sin(B.yaw - Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z)), Math.cos(B.yaw - Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z))));
+  for (let k = 0; k < 60 * 40; k++) { step(1); if (B.move === 'stroll') near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); }
+  return ok(met !== null && turned < 0.5 && near > 0.2, say({ met, turned, near }));
 });
 
 crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head above the screen, so the view flattens and backs off while it's awake, and comes back to the player's own when you leave.", () => {
