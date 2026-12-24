@@ -1054,6 +1054,35 @@ story('words/leap', {
     return ok(ok1, { states: [...seen], height: +top.toFixed(3), mark, lost: m0 - run.health });
   },
 });
+story('words/leap-lands-on-the-ground', {
+  about: 'However high you are as a lanternfly aims its hop (25 cm or 50 cm over the floor, or over the coffee table), its landing circle lies on the floor or table top below and that is where it comes down, never in the air. A ladybug landing to shoot you up there comes down on the floor too.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), out = {};
+    // hangs the jelly `up` over (x, z) at `floor` while a bug beside it attacks: how far off the ground the spot it marks and the spot it lands on are
+    const hop = (x, floor, z, up, type) => {
+      enemies.clear(); tp(x, floor + 0.02, z, 0);
+      const e = spawn(type, near(0, -0.3, type === 'ladybug' ? 0.12 : 0)); e.leapCd = 0; if (type === 'ladybug') e.stateT = 0.3;
+      let mark = 0, land = null, marks = 0;
+      const off = (p, feet = 0) => Math.abs(p.y - feet - (G().world.groundBelow(V(p.x, p.y + 0.02, p.z)) ?? -9));
+      step(60 * 6, () => {
+        player.position.set(x, floor + up, z); player.velocity.set(0, 0, 0);
+        if (type === 'lanternfly' && (e.state === 'crouch' || e.state === 'leap')) { marks++; mark = Math.max(mark, off(enemies.leapMarks[0].position)); }
+        if (marks && e.state === 'rest' && land === null) land = off(e.pos);
+        if (e.state === 'raise') land = off(e.pos, 0.76 * e.r);
+        return land !== null;
+      });
+      return { mark: +mark.toFixed(3), land: land && +land.toFixed(3), marks };
+    };
+    const [tx, ty, tz] = G().run.traversal.vents.find((q) => /coffee table/.test(q.name)).land, table = G().world.groundBelow(V(tx, ty + 0.05, tz));
+    out.floor = hop(3.2, 0, 3.0, 0.25, 'lanternfly');
+    out.high = hop(3.2, 0, 3.0, 0.5, 'lanternfly');
+    out.table = hop(tx, table, tz, 0.25, 'lanternfly');
+    out.ladybug = hop(3.2, 0, 3.0, 0.5, 'ladybug');
+    const good = (o) => o.mark < 0.01 && o.land !== null && o.land < 0.02;
+    return ok(table > 0.1 && Object.values(out).every(good) && [out.floor, out.high, out.table].every((o) => o.marks > 20), { table, ...out });
+  },
+});
 story('words/rolls', {
   about: 'rolls: a hair tangle tumbles along the floor as it comes at you.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('hair', near(0.4, 0)); },

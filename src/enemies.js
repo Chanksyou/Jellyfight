@@ -918,9 +918,9 @@ export class Enemies {
   }
 
   // A leaping bug comes down (the leap word): a thump, a ring of dust, and the jelly is hit if
-  // it's standing inside the marked circle
+  // it's standing inside the marked circle (the dust and ring lie on the ground, even if furniture stopped its hop short in the air)
   slam(e, c, radius, dmg) {
-    const at = e.pos;
+    const at = e.pos.clone(); at.y = this.floorBelow(at, at.y, 3, 0.01);
     this.fx.impact(at.clone().setY(at.y + 0.01), hostile('leap'), radius * 0.45, 16);
     this.fx.ring(at.clone().setY(at.y + 0.003), hostile('leap'), radius * 1.05, 0.4);
     this.fx.puff(at.clone().setY(at.y + 0.01), 0xd8c8b4, radius * 0.8, 0.35);
@@ -928,7 +928,7 @@ export class Enemies {
     sfx.leapSlam();
     e.landT = 1;
     const dx = (c.realFoot || c.foot).x - at.x, dz = (c.realFoot || c.foot).z - at.z;
-    if (Math.hypot(dx, dz) < radius && Math.abs((c.realFoot || c.foot).y - at.y) < 0.06) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id, at });
+    if (Math.hypot(dx, dz) < radius && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.06) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id, at: e.pos });
   }
 
   // springing off (the leap word): a kick of dust where it crouched, a flick of wings
