@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1159 the Deep End's score and Pearls bonus no longer stops at Depth 20 (×2): each Depth keeps adding 5% up to the deepest Depth, 36 (×2.8), and the leaderboard accepts the higher scores.
+
 v1158 gives every Treasure a name from the new world (Burst Pod, Snapjaw Leaf, Glimmer Swarm, Rebirth Seed…) in the test worlds (`?jungle=1`) and with `?world=wild`. Nine that already fit keep theirs. Pick text, the end screen's damage list and the one-off toasts follow; renamed Treasures show a stand-in icon until their own is painted. The game as shipped, saves and the Treasure Book are unchanged.
 
 v1157 gives every Treasure in the test worlds (`?jungle=1`, `?mire=1`, `?world=wild`) a hand-drawn picture of its new-world name, in place of the stand-in emoji. The game as shipped is unchanged.
