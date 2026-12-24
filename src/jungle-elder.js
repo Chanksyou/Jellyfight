@@ -131,7 +131,9 @@ export class Elder {
         ${SHARED}${COMMON}
         void main() {
         #include <logdepthbuf_fragment>
-        float s = vWay.x, sick = sickAt(s, vWay.y), p = pulseAt(s), soft = max(0.0, exp(-vWay.z * vWay.z * 4.5) - 0.012) * smoothstep(0.0, 0.25, s), g = texture2D(uNoise, vAt * 1.9).g;
+        float s = vWay.x, sick = sickAt(s, vWay.y), p = pulseAt(s), g = texture2D(uNoise, vAt * 1.9).g;
+        // it soaks away into the ground at its end, further here and less there
+        float soft = max(0.0, exp(-vWay.z * vWay.z * 4.5) - 0.012) * smoothstep(0.0, 0.25, s) * smoothstep(0.05, 0.75, longOf(vWay.y) - s - 0.35 * vWay.z * vWay.z - 0.5 * (g - 0.4));
         gl_FragColor = vec4(mix(uBell * (0.075 + 0.02 * uBloom + 0.26 * p), uSick * (0.09 + 0.03 * sin(uT * 3.0 - s * 9.0)), sick) * soft * (0.45 + 1.1 * g) * uEmit * vAir, 1.0);${OUT}`,
     }, 'the roots\' light', -1);
 

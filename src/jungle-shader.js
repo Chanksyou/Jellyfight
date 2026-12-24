@@ -28,6 +28,10 @@ function noisePicture() {
 // The skin of plants close up, four small pictures drawn here: a leaf (the space between its midrib and its edge, three side veins long, with a
 // net of cells puffed up between the veins), a blade (fibres along it: grass, stems, gills), a mushroom's cap and moss (both seen from above).
 // rg: how the surface tilts across and along, b: its tone, a: its veins (or the cap's freckles). Far off they blur away to nothing
+// how a plant's leaves are cut out of their sheets (`cut` in LIVING_FRAGMENT)
+const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4 };
+// a pixel's alpha only smooths its edge: the picture's own stays whole, or High's corner shadows light the edges up
+export const SOFT_EDGE = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation };
 export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3 };
 const bow = (a) => 1.75 * a - 0.45 * a * a;      // how a side vein curves up toward the tip
 function skinPicture() {
@@ -210,21 +214,52 @@ uniform sampler2D uNoise;
 uniform sampler2DArray uSkins;
 uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon, uSky, uUnder, uJellyColor;
 uniform vec2 uVeins;      // how strong its veins are, and its lit edge
-uniform float uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax;
+uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax;
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
 centroid varying vec3 vSkin;
 centroid varying vec4 vLit;
 centroid varying vec4 vLife;
 centroid varying vec2 vAir;
+#ifdef CUT
+// The outline of a leaf, cut out of a plain sheet by the pixel, so it is round however near it is (and costs no triangles).
+// How far inside its edge a place is, over how much one pixel spans; and uv becomes the place on the one leaflet
+float cut(inout vec2 uv) {
+  float x = abs(uv.x), u = uv.y;
+  #if CUT == 1        // a fern's frond: leaflets either side of a rib, swept forward, their edges finely toothed
+    float s = u * uPairs - x * 1.4 + 0.4 * step(0.0, uv.x), f = fract(s) - 0.5, w = 0.44 * (1.0 - x * x * x) * (0.94 + 0.06 * sin(x * 70.0)), span = fwidth(u) * uPairs + fwidth(x) * 1.4;
+    float d = max(w - abs(f), (0.045 * (1.2 - u) - x) * 6.0), a = mix(clamp(d / max(span, 1e-4) + 0.5, 0.0, 1.0), 1.0, smoothstep(0.7, 1.6, span));   // (too far off to tell them apart: a whole sheet)
+    uv = vec2(f * 2.1, x);
+    return a;
+  #elif CUT == 2      // a lobe of clover: a heart, narrow at the stalk
+    float w = u < 0.62 ? pow(u / 0.62, 0.7) : sqrt(max(0.0, 1.0 - (u - 0.62) * (u - 0.62) / 0.1444)), d = min(0.98 * w - x, 1.8 * (1.0 - u - 0.13 * max(0.0, 1.0 - x / 0.4)));
+    return clamp(d / max(fwidth(x) + fwidth(u), 1e-4) + 0.5, 0.0, 1.0);
+  #elif CUT == 3      // ivy: five blunt lobes round where the stalk joins it
+    vec2 q = vec2(uv.x * 0.56, u - 0.24); float way = abs(atan(q.x, q.y + 1e-5)), d = (0.5 + 0.13 * cos(way * 5.6)) * (1.2 - 0.17 * way) - length(q) * 1.02;
+    return clamp(d / max(fwidth(q.x) + fwidth(q.y), 1e-4) + 0.5, 0.0, 1.0);
+  #else               // a cushion of moss: its skirt runs out in sprigs
+    if (vSkin.z < 2.5) return 1.0;
+    float d = vLife.z * 2.5 - 0.62 * texture2D(uNoise, vSkin.xy * 0.21).b;
+    return clamp(d / max(fwidth(d), 1e-4) + 0.5, 0.0, 1.0);
+  #endif
+}
+#endif
 void main() {
   #include <logdepthbuf_fragment>
-  float wrapped = step(1.5, vSkin.z), leafy = (1.0 - wrapped) * (1.0 - uPosed), across = abs(vUv2.x), hand = 1.0 - 2.0 * mod(floor(vSkin.x), 2.0);   // hand: which way round the picture is
-  vec4 skin = texture(uSkins, vec3(vSkin.xy, floor(vSkin.z + 0.5))), mark = texture2D(uNoise, vLit.zw);
+  vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;
+  #ifdef CUT
+    solid = cut(uv);
+    if (solid < 0.4) discard;
+    #if CUT == 1
+      on = uv;
+    #endif
+  #endif
+  float wrapped = step(1.5, vSkin.z), leafy = (1.0 - wrapped) * (1.0 - uPosed), across = abs(uv.x), hand = 1.0 - 2.0 * mod(floor(on.x), 2.0);   // hand: which way round the picture is
+  vec4 skin = texture(uSkins, vec3(on, floor(vSkin.z + 0.5))), mark = texture2D(uNoise, vLit.zw);
   float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), rib = smoothstep(0.1, 0.0, across), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
   vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   // which way its skin runs, from how it lies on the screen
-  vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(vSkin.xy), sy = dFdy(vSkin.xy);
+  vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(on), sy = dFdy(on);
   if (near > 0.0) {
     float det = sx.x * sy.y - sx.y * sy.x, s = det < 0.0 ? 1.0 : -1.0;
     vec3 T = (px * sy.y - py * sx.y) * s, B = (py * sx.x - px * sy.x) * s;
@@ -235,7 +270,7 @@ void main() {
   }
   vec3 tint = vTint;
   // age: some leaves yellow, from the edges and tips in, with a few brown flecks
-  float rim = max(smoothstep(0.55, 1.0, across), smoothstep(0.7, 1.0, vUv2.y)), old = uAge * leafy * smoothstep(0.5, 0.8, mark.r * 0.75 + 0.3 * rim * mark.g + 0.12 * (1.0 - vLife.z));
+  float rim = max(smoothstep(0.55, 1.0, across), smoothstep(0.7, 1.0, uv.y)), old = uAge * leafy * smoothstep(0.5, 0.8, mark.r * 0.75 + 0.3 * rim * mark.g + 0.12 * (1.0 - vLife.z));
   tint = mix(tint, dot(tint, vec3(0.4)) * vec3(1.75, 1.3, 0.5), 0.75 * old);
   tint = mix(tint, vec3(0.13, 0.085, 0.045), uAge * leafy * max((1.0 - step(0.5, vSkin.z)) * smoothstep(0.66, 0.76, mark.b) * smoothstep(0.45, 0.62, mark.r), smoothstep(0.75, 1.0, rim * (0.45 + mark.g * 0.9)) * 0.8) * 0.75);
   vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);
@@ -259,16 +294,17 @@ void main() {
   float alive = 0.25 + 1.5 * vLife.w * vLife.w, heart = exp(-vUv2.y * 4.5) * 0.35 + smoothstep(0.75, 1.0, vUv2.y) * 0.12;
   col += uGlow * uEmit * ((vein * 0.42 + edge * 0.6 + heart * uVeins.x) * vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z) + vLife.y * cage);
   col = mix(col, uMist, vAir.y);
-  gl_FragColor = vec4(mix(col, uHaze, vAir.x), 1.0);
+  gl_FragColor = vec4(mix(col, uHaze, vAir.x), solid);
   ${OUT}
 }`;
 
 // One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], posed = false }) {
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, posed = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 } },
+    ...(cut && { defines: { CUT: CUTS[cut] }, ...SOFT_EDGE }),
+    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs } },
   });
 }
 

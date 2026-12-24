@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
-import { SHARED, lit } from './jungle-shader.js';
+import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 512, HIGH = 320;   // the picture of the small things (px)
 const REACH = 12, LAYERS = 5;                   // the window's radius, in squares of the land; the moss's skins
@@ -356,8 +356,7 @@ export class Floor {
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'),
       uLeafA: c('jungle-litter-a', '#4a3524'), uLeafB: c('jungle-litter-b', '#a5814c'), uCap: c('jungle-litter-cup', '#a87a55') };
     const mesh = (name, g, renderOrder, m) => { const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: `jungle ${name}`, uniforms, ...m })); o.name = name; o.renderOrder = renderOrder; o.frustumCulled = false; o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); return o; };
-    this.moss = mesh('moss', mossShape(), -2, { vertexShader: MOSS_VERTEX, fragmentShader: MOSS_FRAGMENT, alphaToCoverage: true,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation });   // (its alpha only smooths its edges: the picture's own stays whole, or High's corner shadows light them up; before the land, which then isn't coloured in under it)
+    this.moss = mesh('moss', mossShape(), -2, { vertexShader: MOSS_VERTEX, fragmentShader: MOSS_FRAGMENT, ...SOFT_EDGE });   // (before the land, which then isn't coloured in under it)
     this.things = mesh('things on the ground', thingShape(rng(911)), -1, { vertexShader: THINGS_VERTEX, fragmentShader: THINGS_FRAGMENT, transparent: true, side: THREE.DoubleSide });   // (before the water and the Warnings)
     this.all = this.things.geometry.index.count; this.triangles = 0;
   }

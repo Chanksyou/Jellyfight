@@ -414,7 +414,7 @@ story('jungle/play-leaves-a-kept-run-alone', {
 });
 
 story('jungle/a-phone-can-draw-it', {
-  about: 'From four places, one of them the thickest, the whole picture stays under 110 draws and 330,000 triangles, and nothing is built while it plays.',
+  about: 'From four places, one of them the thickest, the whole picture stays under 110 draws and 330,000 triangles with bugs about, and nothing is built while it plays.',
   jungle: true,
   setup() { fresh(); stand(0, 0); },
   play() {
@@ -422,31 +422,11 @@ story('jungle/a-phone-can-draw-it', {
     J.wake(J.hearts[0]); step(30); gfx.render();
     const built = APT.renderer.info.programs.length;
     for (const p of [{ x: 0, z: 0 }, { x: J.hearts[0].x + 0.35, z: J.hearts[0].z + 0.2 }, { x: J.pools[0].x + 0.3, z: J.pools[0].z }, { x: 2.4, z: -2.4 }]) {
-      tp(p.x, J.land.at(p.x, p.z) + 0.01, p.z, 0); step(3); gfx.render();
+      tp(p.x, J.land.at(p.x, p.z) + 0.01, p.z, 0); step(20); gfx.render();   // (long enough for bugs to be about)
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, J.meadow.drawn]);
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 110 && t < 330000 && n > 400) && more === 0, { seen, more });
-  },
-});
-
-story('jungle/plants-close-by-are-drawn-fine', {
-  about: 'A plant close to the camera is drawn in a finer shape of the same plant: none is missing or drawn twice, each stands where it grew, and one on the line does not flicker between the two.',
-  jungle: true,
-  setup() { fresh({ bubbles: false }); stand(0, 0); },
-  play() {
-    const { APT } = G(), J = jungle(), M = J.meadow, C = APT.camera, two = M.kinds.filter((K) => K.near), p = J.pools[0];
-    tp(p.x + 0.3, J.land.at(p.x + 0.3, p.z) + 0.01, p.z, 0); step(3);
-    const count = () => two.map((K) => K.mesh.geometry.instanceCount + K.near.mesh.geometry.instanceCount), fine = () => two.map((K) => K.near.mesh.geometry.instanceCount), list = (K, n, a) => Array.from({ length: n }, (_, i) => a.slice(i * 8, i * 8 + 8).join());
-    const again = () => { M.key = ''; M.fill(C, 1); };
-    again();
-    const near = fine(), all = count();
-    const once = two.every((K) => { const drawn = [...list(K, K.near.mesh.geometry.instanceCount, K.near.data.array), ...list(K, K.mesh.geometry.instanceCount, K.data.array)], grew = new Set(list(K, K.sorted.length / 8, K.sorted)); return new Set(drawn).size === drawn.length && drawn.every((d) => grew.has(d)); });
-    const close = two.every((K) => { const a = K.near.data.array; for (let i = 0; i < K.near.mesh.geometry.instanceCount; i++) if (Math.hypot(a[i * 8] - C.position.x, a[i * 8 + 1] - C.position.y, a[i * 8 + 2] - C.position.z) > K.kind.near + 0.06) return false; return true; });
-    const x = C.position.x; C.position.x = x + 0.01; again(); C.position.x = x; again();   // a sway there and back
-    const swayed = fine().reduce((s, n, i) => s + Math.abs(n - near[i]), 0), total = near.reduce((a, b) => a + b, 0);
-    const finer = two.every((K) => K.near.triangles > K.triangles), whole = count().every((n, i) => n === all[i]);
-    return ok(two.length <= 7 && total > 30 && once && close && finer && whole && swayed <= total * 0.1, { kinds: two.length, near, all, once, close, finer, whole, swayed });
   },
 });
 
@@ -457,7 +437,7 @@ story('jungle/nothing-pops-up', {
   play() {
     const { APT } = G(), J = jungle(), M = J.meadow, C = APT.camera, late = [], at = new THREE.Vector3(), look = new THREE.Vector3();
     tp(-2.2, J.land.at(-2.2, -2) + 0.01, -2, -2); step(3);
-    const drawn = () => new Map(M.kinds.flatMap((K) => [K, K.near].filter(Boolean).flatMap((B) => Array.from({ length: B.mesh.geometry.instanceCount }, (_, i) => { const a = Array.from(B.data.array.subarray(i * 8, i * 8 + 8)); return [K.name + a, [K, a]]; }))));
+    const drawn = () => new Map(M.kinds.flatMap((K) => Array.from({ length: K.mesh.geometry.instanceCount }, (_, i) => { const a = Array.from(K.data.array.subarray(i * 8, i * 8 + 8)); return [K.name + a, [K, a]]; })));
     const check = (now, then, how) => { for (const [id, [K, a]] of now) if (!then.has(id)) {
       at.set(a[0], a[1], a[2]); const d = at.distanceTo(C.position), gone = K.far.y + (K.far.x - K.far.y) * a[7], left = 1 - THREE.MathUtils.smoothstep(d, gone * 0.72, gone);
       const ahead = (at.x - C.position.x) * look.x + (at.y - C.position.y) * look.y + (at.z - C.position.z) * look.z;
