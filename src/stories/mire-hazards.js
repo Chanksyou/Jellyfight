@@ -1,16 +1,16 @@
 // Stories: what the Sourmere does to whoever is careless in it (src/mire-hazards.js, src/mire-beds.js), played on bog number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
-import { FLOOD, SWELL, makeMire } from '../mire-land.js';
+import { SWELL, makeMire } from '../mire-land.js';
 import { BLAST, CLEAR, HERS, WAY, placeHazards } from '../mire-beds.js';
 import { seededRandom } from '../story-random.mjs';
 
 const mire = () => G().APT.jungle, haz = () => mire().hazards, r2 = (v) => +v.toFixed(2), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const stand = (x, z) => { tp(x, mire().land.at(x, z) + 0.01, z, 0); step(1); mire().since = 30; step(1); };      // (being moved starts her clock again)
+const stand = (x, z) => { tp(x, mire().land.at(x, z) + 0.01, z, 0); step(1); };
 const hurts = (log, source, who = PLAYER) => log.filter((d) => d.targetId === who && d.source === source);
 const sum = (list) => r2(list.reduce((a, d) => a + d.amount, 0));
-// calm water, well before the next high water; everything grown back; stories that spawn bugs clear them again
-const calm = () => { const M = mire(); M.since = 30; haz().reset(); };
+// everything grown back; stories that spawn bugs clear them again
+const calm = () => haz().reset();
 const bugAt = (x, z, type = 'roach', o = {}) => spawn(type, V(x, mire().land.at(x, z) + 0.01, z), { still: true, ...o });
 const done = (result) => { G().enemies.clear(); G().GAME.render(); return result; };
 // a spot of dry, plain ground, well away from every hazard
@@ -59,14 +59,14 @@ story('mire/a-swell-bursts-and-sets-off-the-next', {
   mire: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, hurt: true }); calm(); },
   play() {
-    const { player } = G(), H = haz(), { land } = mire(), log = record('damage_taken'), near = (s) => H.swells.filter((o) => o !== s && far(o, s) < 0.24), dry = (s) => Array.from({ length: 24 }, (_, i) => ({ x: s.x + Math.cos(i / 24 * 6.283) * 0.17, z: s.z + Math.sin(i / 24 * 6.283) * 0.17 })).find((q) => land.at(q.x, q.z) > 0.012 && !H.near(q.x, q.z, 0.03));
+    const { player } = G(), H = haz(), { land } = mire(), log = record('damage_taken'), near = (s) => H.swells.filter((o) => o !== s && far(o, s) < 0.24), dry = (s) => Array.from({ length: 24 }, (_, i) => ({ x: s.x + Math.cos(i / 24 * 6.283) * 0.17, z: s.z + Math.sin(i / 24 * 6.283) * 0.17 })).find((q) => land.at(q.x, q.z) > 0.012 && !H.near(q.x, q.z, 0.03) && !H.near(2 * s.x - q.x, 2 * s.z - q.z, 0.03));
     const s = H.swells.find((o) => near(o).length && dry(o)), at = dry(s); stand(at.x, at.z); const e = bugAt(2 * s.x - at.x, 2 * s.z - at.z, 'ants'), hp = e.hp, d0 = far(e.pos, s), j0 = far(player.position, s); step(3);
     const quiet = H.popped; H.knock(s.x, s.base + 0.02, s.z, 0.01, 'hit'); step(2); const one = H.popped, gone = s.torn > 0; step(6); const speed = Math.hypot(player.velocity.x, player.velocity.z);
     step(25); const chained = H.popped, thrown = far(player.position, s) - j0, shoved = far(e.pos, s) - d0, hurt = hurts(log, 'swell'), lit = H.wisps.some((w) => w.life > 0);
     G().enemies.clear(); stand(...mire().land.roads[0][30]); H.swells.forEach((o) => { if (o.torn) o.torn = 0.05; }); step(230); const whole = s.torn === 0 && s.full > 0.95;
     H.reset(); const before = H.popped; stand(at.x, at.z); for (let i = 0; i < 90 && H.popped === before; i++) { player.position.x += (s.x - player.position.x) * 0.03; player.position.z += (s.z - player.position.z) * 0.03; step(1); }
     const walked = H.popped > before, { run } = G(); H.reset(); stand(at.x, at.z); step(40); run.iFrames = 1; const hp0 = run.health, x0 = player.position.clone(); H.knock(s.x, s.base + 0.02, s.z, 0.01, 'hit'); step(8); const safe = [run.health - hp0, r2(player.position.distanceTo(x0))];
-    return done(ok(quiet === 0 && one === 1 && gone && chained > 1 && thrown > 0.02 && hurt.length >= 1 && hurt[0].amount === 3 && e.hp < hp && shoved > 0.02 && lit && whole && walked && safe[0] === 0 && safe[1] < 0.03, { quiet, one, chained, speed: r2(speed), thrown: r2(thrown), shoved: r2(shoved), hurt: hurt.map((d) => d.amount), bug: [hp, r2(e.hp)], lit, whole, walked, safe }));
+    return done(ok(quiet === 0 && one === 1 && gone && chained > 1 && thrown > 0.02 && hurt.length >= 1 && hurt[0].amount === 3 && e.hp < hp && shoved > 0.02 && lit && whole && walked && safe[0] === 0 && safe[1] < 0.03, { quiet, one, gone, chained, speed: r2(speed), thrown: r2(thrown), shoved: r2(shoved), hurt: hurt.map((d) => d.amount), bug: [hp, r2(e.hp)], lit, whole, walked, safe }));
   },
 });
 
@@ -86,7 +86,7 @@ story('mire/a-dewhand-holds-but-never-hurts', {
 });
 
 story('mire/the-causeways-are-safe', {
-  about: 'Eight bogs from eight seeds: no hazard grows on a causeway, at the start or on her bank, no Swell\'s burst reaches a jelly on one, each causeway stays above high water, and from anywhere on foot dry, clean ground is within 3 seconds. Clasps keep clear of sour water and so do Dewhands.',
+  about: 'Eight bogs from eight seeds: no hazard grows on a causeway, at the start or on her bank, no Swell\'s burst reaches a jelly on one, each causeway stands well clear of the water, and from anywhere on foot dry, clean ground is within 3 seconds. Clasps keep clear of sour water and so do Dewhands.',
   mire: true,
   setup() { fresh(); },
   play() {
@@ -95,12 +95,12 @@ story('mire/the-causeways-are-safe', {
       const land = makeMire(seed), { home } = land, start = { x: home.sx * 2.72, z: home.sz * 2.72 }, ways = [...land.roads, land.deepRoot], way = (x, z) => { let d = 9; for (const r of ways) for (const [a, b] of r) d = Math.min(d, Math.hypot(a - x, b - z)); return d; };
       const rest = names.slice(), regions = corners.map(([x, z]) => ({ name: x === home.sx && z === home.sz ? 'home' : rest.pop() })), share = (x, z) => corners.map(([a, b]) => (a * x > 0 && b * z > 0 ? 1 : 0));
       const beds = placeHazards({ land, here: (x, z) => ({ way: way(x, z), slope: land.slope(x, z) }), share, regions, start, random: seededRandom(seed) }), all = Object.values(beds).flat();
-      let worst = 0; for (let x = -3.4; x <= 3.4; x += 0.34) for (let z = -3.4; z <= 3.4; z += 0.34) { let r = 0; while (r < 2 && !turns.some(([c, s]) => land.at(x + c * r, z + s * r) > FLOOD + 0.004)) r += 0.05; worst = Math.max(worst, r); }
+      let worst = 0; for (let x = -3.4; x <= 3.4; x += 0.34) for (let z = -3.4; z <= 3.4; z += 0.34) { let r = 0; while (r < 2 && !turns.some(([c, s]) => land.at(x + c * r, z + s * r) > 0.03)) r += 0.05; worst = Math.max(worst, r); }
       maps.push({ seed, many: Object.values(beds).map((l) => l.length).join(' '), way: r2(Math.min(...all.map((p) => way(p.x, p.z) - p.r))), start: r2(Math.min(...all.map((p) => far(p, start)))), her: r2(Math.min(...all.map((p) => Math.hypot(p.x, p.z)))), road: +Math.min(...land.roads.flat().map(([x, z]) => land.at(x, z))).toFixed(3), dry: r2(worst / wade), sour: r2(Math.max(...beds.clasps.concat(beds.dewhands).map((p) => land.sour(p.x, p.z)))) });
     }
     // and in the bog being played: how much room is left between a burst and a jelly at the edge of a causeway's top (0.15 m from its middle)
     const { land: L, hazards: H } = mire(), room = r2(Math.min(...H.swells.map((s) => Math.min(...[...L.roads, L.deepRoot].flat().map(([x, z]) => Math.hypot(x - s.x, z - s.z))) - BLAST - G().run.cfg.radius - 0.15)));
-    return ok(room >= 0 && maps.every((m) => m.way >= WAY - 0.02 && m.start > CLEAR && m.her > HERS && m.road > FLOOD + SWELL && m.dry < 3 && m.sour < 0.3), { room, maps });
+    return ok(room >= 0 && maps.every((m) => m.way >= WAY - 0.02 && m.start > CLEAR && m.her > HERS && m.road > 0.04 + SWELL && m.dry < 3 && m.sour < 0.3), { room, maps });
   },
 });
 
@@ -112,20 +112,8 @@ story('mire/bugs-keep-out-of-sourpools', {
     const { run } = G(), L = mire().land, inside = L.sours.map((p) => run.stage.shun(p.x, p.z)), dry = L.roads.flat().filter(([x, z]) => run.stage.shun(x, z)).length;
     const p = L.sours.reduce((a, b) => (b.r > a.r ? b : a)), R = p.r + 0.16, ways = Array.from({ length: 24 }, (_, i) => i / 24 * Math.PI).filter((a) => [0, Math.PI].every((o) => { const x = p.x + Math.cos(a + o) * R, z = p.z + Math.sin(a + o) * R; return L.at(x, z) > 0.005 && !run.stage.shun(x, z); })), a = ways[0];
     stand(p.x - Math.cos(a) * R, p.z - Math.sin(a) * R); const e = spawn('roach', V(p.x + Math.cos(a) * R, L.at(p.x + Math.cos(a) * R, p.z + Math.sin(a) * R) + 0.01, p.z + Math.sin(a) * R), { hp: 500 }); let wet = 0, near = 9;
-    step(720, () => { if (run.stage.shun(e.pos.x, e.pos.z)) wet++; near = Math.min(near, far(e.pos, G().player.position)); return near < 0.09; });
+    step(720, () => { if (mire().sour(e.pos.x, e.pos.z) > 0.5) wet++; near = Math.min(near, far(e.pos, G().player.position)); return near < 0.09; });
     return done(ok(inside.every(Boolean) && dry === 0 && ways.length && wet < 12 && near < 0.12, { pools: inside.length, dry, ways: ways.length, wet, near: r2(near) }));
   },
 });
 
-story('mire/high-water-is-told-before-it-comes', {
-  about: 'When the Underbell lets go, a line says so once a night and the shores round the jelly throw sparks before the water has moved.',
-  mire: true,
-  setup() { fresh({ bubbles: false, lash: false, elites: false }); calm(); },
-  play() {
-    const { run } = G(), M = mire(), said = [], toast = run.hud.toast; let sparks = 0; const spark = M.spark; run.hud.toast = (t) => said.push(t); M.spark = function (...a) { sparks++; return spark.apply(this, a); };
-    const p = M.land.sours[0]; stand(p.x + p.edge(0) + 0.12, p.z); calm(); step(5); const before = said.filter((t) => /high ground/.test(t)).length; sparks = 0; const low = M.level(p.x, p.z); M.since = 0; step(60);
-    const level = M.level(p.x, p.z) - low, n = said.filter((t) => /high ground/.test(t)).length, up = sparks; M.since = 30; step(5); M.since = 0; step(30); const again = said.filter((t) => /high ground/.test(t)).length;
-    run.hud.toast = toast; M.spark = spark;
-    return ok(before === 0 && n === 1 && again === 1 && up > 20 && Math.abs(level) < 0.004, { before, n, again, up, level: +level.toFixed(4) });
-  },
-});

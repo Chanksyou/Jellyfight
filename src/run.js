@@ -122,12 +122,15 @@ export function makeBoss(B, scene, enemies, fx, world, ctx = {}) {
   return new Boss(scene, enemies, fx, B, world, ctx);
 }
 
+// Which act's bugs come out at night: its own, unless the stage borrows another's (`night`: mire.js)
+const nightOf = (stage) => stage.night || stage.id;
+
 // The bug kinds a stage can send, so a load builds only theirs (main.js warmUp): its night's waves, its
 // wasp nests, its boss's helpers (a boss class's static `bugs`), and what those bring (a word's `calls`:
 // hatch, brood). Guard story warm/every-bug-and-elite-comes-warm.
 export function stageBugs(stage) {
   const kinds = new Set([
-    ...(stage.duration ? CONTENT.waves.bugs.filter((b) => b.act === stage.id).map((b) => b.id) : []),
+    ...(stage.duration ? CONTENT.waves.bugs.filter((b) => b.act === nightOf(stage)).map((b) => b.id) : []),
     ...(stage.nests ? ['nest'] : []),
     ...(BOSSES[stage.boss?.kind]?.bugs || []),
   ]);
@@ -463,7 +466,7 @@ export class Run {
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
     this.stats = jellyStats(this.jelly);
     this.attack = jellyAttack(this.jelly);   // { kind, hit }: the one attack it fires
-    wantPacks(`act ${this.stage.id}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`));   // the sound packs this run plays (sfx.js; downloads once sound is on)
+    wantPacks(`act ${nightOf(this.stage)}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`));   // the sound packs this run plays (sfx.js; downloads once sound is on)
     this.typeAdorn = this.attack && CONTENT.jellies[this.jelly].adorn ? [CONTENT.jellies[this.jelly].adorn] : [];   // the type's look (adornments.js)
     this.firstRun = FirstRun.forStage(this.stage);   // a player's first run (first-run.js)
     this.level = 1;
@@ -1182,11 +1185,11 @@ export class Run {
   spawnWaves(dt) {
     if (this.devCalm || !this.duration || this.doorOpen || this.doorWarming) return;   // dev test kit: waves off; none in an act with no night, nor once its stage door is warming up or open
     if (this.nestsAt != null && this.t >= this.nestsAt) { this.nestsAt = null; this.spawnNests(); }   // nests that come later in the night
-    const W = CONTENT.waves, bugs = W.bugs.filter((b) => b.act === this.stage.id);   // this act's bugs
+    const W = CONTENT.waves, night = nightOf(this.stage), bugs = W.bugs.filter((b) => b.act === night);   // this act's bugs
     if (!bugs.length) return;
     roomExits(this);   // once the floor map is ready, before the first wave
     const more = this.mods.moreBugs * (this.stage.bugs || 1);   // more-bugs (treasures), and the act's own `bugs`
-    const S = { ...W, ...W.byAct[this.stage.id] };   // an act's own `spawning act=N` over the plain one
+    const S = { ...W, ...W.byAct[night] };   // an act's own `spawning act=N` over the plain one
     const rate = (S.rate + this.t * S.grow) * more;
     const cap = Math.min(S.capMax, S.cap + this.t / S.capEvery) * more;
     this.spawnAcc += rate * dt;

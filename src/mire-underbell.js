@@ -3,7 +3,7 @@
 //
 // She breathes. With each breath in, her rim lifts as the water falls (mire-land.js `tide`), and light runs in to her along four roots:
 // three lie along the causeways, and the great one goes up over the shelf to the jungle. It climbs her arms to the lamps at their tips,
-// and one bright pulse goes back up the great root. Every so often she draws a long breath first and lets a great one go, and the water rises.
+// and one bright pulse goes back up the great root.
 //
 // She feels what is near: arms lean to the jelly and light up, her rim flinches where it is touched, a landing beside her runs up her arms,
 // and they fold where there are bugs. `heal` (0..1) takes her from ash to mauve, pink and teal.
@@ -15,9 +15,9 @@ import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { HALF, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
-import { BREATH, EVERY } from './mire-land.js';
+import { BREATH } from './mire-land.js';
 import { MIRE } from './mire-water.js';
-import { SKY } from './mire-horizon.js';
+import { HAZE, SKY } from './mire-horizon.js';
 
 const TAU = Math.PI * 2, ARMS = 8, LAPS = 32, WIDE = 0.4;     // LAPS: how many lobes her rim has; WIDE: how far it reaches (m)
 const FAR = 2.1;   // further off than this she is drawn with half her corners (m)
@@ -212,36 +212,36 @@ function braid(land, lines, random) {
 // what all of her shares: her breath, and how each part moves
 const HER = /* glsl */`
 uniform vec4 uArm[${ARMS}];     // each arm: which way it leans and how far (m at its tip), how far it has folded, how awake it is
-uniform vec4 uBreath;      // s into this breath (it draws in for the first half), how far up her rim is 0..1, how far into a great breath 0..1, how well she is
+uniform vec3 uBreath;      // s into this breath (it draws in for the first half), how far up her rim is 0..1, how well she is
 uniform vec4 uFelt;        // a touch on her rim: the way round it, s since, how hard; and s since something landed by her
 uniform vec3 uMid; uniform float uThud;
 float turnTo(float a) { return abs(mod(a - uFelt.x + ${f(Math.PI)}, ${f(TAU)}) - ${f(Math.PI)}); }
 vec3 moved(vec3 p, float who, vec2 soft) {
   if (who < -0.5) {        // her bell: the rim lifts and draws in, a little later on one side than the other, and shrinks from a touch
     float a = atan(p.z, p.x), w = soft.x, edge = max(0.0, w - 1.0), flinch = uFelt.z * smoothstep(0.0, 0.09, uFelt.y) * exp(-uFelt.y * 2.4) * exp(-pow(turnTo(a), 2.0) * 5.0);
-    float up = uBreath.y + 0.12 * sin(a * 2.0 + uT * 0.6) * uBreath.y + 0.5 * uBreath.z, stir = sin(a * 5.0 + uT * 1.1) + 0.7 * sin(a * 9.0 - uT * 1.7);
+    float up = uBreath.y + 0.12 * sin(a * 2.0 + uT * 0.6) * uBreath.y, stir = sin(a * 5.0 + uT * 1.1) + 0.7 * sin(a * 9.0 - uT * 1.7);
     p.y += w * (0.018 * up + 0.028 * flinch) + 0.0016 * w * stir + edge * (0.034 * up + 0.05 * flinch);
     p.xz *= 1.0 - w * (0.035 * up + 0.07 * flinch) - edge * (0.08 * up + 0.16 * flinch - 0.03);
     return p;
   }
   vec4 A = uArm[int(who + 0.5)]; float h = max(0.0, p.y - uMid.y - 0.06), k = h * 2.0, own = soft.y;
   // an arm: opens and rises as she fills, sways as if there were water over her, leans, and folds in on itself
-  p.xz *= 1.0 + k * (0.05 * uBreath.y + 0.16 * uBreath.z); p.y += h * (0.03 * uBreath.y + 0.08 * uBreath.z);
+  p.xz *= 1.0 + k * 0.05 * uBreath.y; p.y += h * 0.03 * uBreath.y;
   p.xz += k * k * (A.xy + 0.012 * vec2(sin(uT * 0.7 + who * 1.9), cos(uT * 0.6 + who * 2.7)));
   p += soft.x * 0.007 * vec3(sin(uT * 1.1 + own), 0.5 * sin(uT * 0.9 + own * 1.7), cos(uT * 1.0 + own * 1.3)) * (1.0 + 1.5 * length(A.xy) * 6.0);
   p.xz *= 1.0 - A.z * 0.42 * smoothstep(0.0, 0.5, k); p.y -= h * A.z * 0.3;
   return p;
 }`;
-// where the light in her is (after MIRE, for uSince), and keeping out of the jelly's sight
+// where the light in her is , and keeping out of the jelly's sight
 const LIGHT = /* glsl */`
 // light on its way: a bright front with a tail behind it, d metres (or lengths) past it
 float front(float d, float tail) { return smoothstep(-0.05, 0.03, d) * exp(-max(0.0, d) * tail); }
 // up an arm, s of the way: with every breath once the light is in, and whenever something lands beside her
-float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 2.6) * (0.75 + 0.6 * uBreath.z) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.6)}, uBreath.x) + front(uFelt.w * 1.5 - s, 3.4) * uThud * exp(-uFelt.w * 0.9); }
-// along a root, s metres from her: in to her with each breath; up the great one after it; and out along all of them when she lets a great breath go
+float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 2.6) * 0.75 * smoothstep(${f(BREATH)}, ${f(BREATH - 0.6)}, uBreath.x) + front(uFelt.w * 1.5 - s, 3.4) * uThud * exp(-uFelt.w * 0.9); }
+// along a root, s metres from her: in to her with each breath; and up the great one after it
 float running(float s, float who) {
   float t = uBreath.x, great = step(2.5, who);
-  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * (0.55 + 0.5 * uBreath.z) * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t) + 1.2 * front((uSince - 0.4) * 0.95 - s, 1.3) * exp(-uSince * 0.28);
+  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t);
 }
 // 0 where it would stand between the camera and the jelly, or right in front of the camera
 float clearOf(vec3 at) {
@@ -261,7 +261,7 @@ uniform vec3 uAshA, uAshB, uMauve, uPink, uLamp;`, ROUND = PARTS.replaceAll('cen
 const FLESH = /* glsl */`
 // her colours, with no light on them yet: ash over a little mauve, or well, mauve over pink. deep: how far inside
 vec3 flesh(float tone, float deep, float tip) {
-  vec3 c = mix(uAshA, uAshB, clamp(tone, 0.0, 1.0)); float well = uBreath.w;
+  vec3 c = mix(uAshA, uAshB, clamp(tone, 0.0, 1.0)); float well = uBreath.z;
   c = mix(c, uMauve * (0.35 + 0.9 * tone + 0.9 * well), clamp(deep * (0.75 + 0.25 * well) + 0.9 * well * well, 0.0, 1.0));
   return mix(c, mix(uAshB, uPink, 0.2 + 0.8 * well) * (0.55 + 0.6 * tone), tip * (0.3 + 0.55 * well));
 }`;
@@ -270,14 +270,14 @@ export class Underbell {
   constructor(mire) {
     this.mire = mire;
     const { root, land, uniforms: shared, solids } = mire, random = rng(mire.seed + 41), y0 = this.y = land.at(0, 0);
-    this.heal = 0.25; this.great = 0; this.aura = LOOK.num('mire-bell-aura', 0.1); this.dribble = 0; this.quiet = 0; this.mark = [-9, -9, -9, -9]; this.sent = -9;
+    this.heal = 0.25; this.aura = LOOK.num('mire-bell-aura', 0.1); this.dribble = 0; this.quiet = 0; this.mark = [-9, -9, -9, -9]; this.sent = -9;
     const { body, glass, tips, far } = grow(land, y0, random); this.tips = tips;
     this.lines = runs(land);
     const { bark, light } = braid(land, this.lines, random), c = (n, d) => ({ value: lit(n, d) });
     // which way each arm stands, and how it is moving: { x, z (its middle), how far it leans and how fast, how afraid it is, how far folded, how awake }
     this.arms = Array.from({ length: ARMS }, (_, k) => { const a = k / ARMS * TAU, r = k % 2 ? 0.26 : 0.13; return { x: Math.cos(a) * r, z: Math.sin(a) * r, lx: 0, lz: 0, vx: 0, vz: 0, fear: 0, fold: 0, wake: 0 }; });
     const U = this.uniforms = {
-      ...shared, uArm: { value: this.arms.map(() => new THREE.Vector4()) }, uBreath: { value: new THREE.Vector4(0, 0, 0, this.heal) }, uFelt: { value: new THREE.Vector4(0, 99, 0, 99) }, uThud: { value: 0 }, uMid: { value: new THREE.Vector3(0, y0, 0) },
+      ...shared, uArm: { value: this.arms.map(() => new THREE.Vector4()) }, uBreath: { value: new THREE.Vector3(0, 0, this.heal) }, uFelt: { value: new THREE.Vector4(0, 99, 0, 99) }, uThud: { value: 0 }, uMid: { value: new THREE.Vector3(0, y0, 0) },
       uAshA: c('mire-bell-ash-a', '#4b4652'), uAshB: c('mire-bell-ash-b', '#c4bfc6'), uMauve: c('mire-bell-mauve', '#8d5583'), uPink: c('mire-bell-pink', '#f0a9c6'), uLamp: c('mire-bell-lamp', '#7fe0d0'),
       uWoodA: c('mire-bark-a', '#2b2621'), uWoodB: c('mire-bark-b', '#9a907e'), uMossA: c('mire-moss-a', '#37382c'), uMossB: c('mire-moss-b', '#96937a'),
     };
@@ -299,7 +299,7 @@ export class Underbell {
         #include <logdepthbuf_fragment>
         float s = vWay.x, who = vWay.y;
         if (who > -0.5 && clearOf(vAt) < 0.04 + 0.92 * speck(gl_FragCoord.xy)) discard;      // (her arms only: the dish is too low to hide the jelly)
-        float round_ = vWay.z * ${f(1 / TAU)}, lamp = vWay.w, bell = step(who, -0.5), h = vOwn.x, well = uBreath.w;
+        float round_ = vWay.z * ${f(1 / TAU)}, lamp = vWay.w, bell = step(who, -0.5), h = vOwn.x, well = uBreath.z;
         vec3 n = normalize(vN), eye = cameraPosition - vAt; float far = length(eye); eye /= far;
         vec2 q = bell > 0.5 ? vec2(round_ * 9.0, s * 0.55) : vec2(round_, s * 2.4 + who * 0.37);
         float wide = fwidth(round_); vec4 broad = grain(q, wide * mix(1.0, 9.0, bell)), fine = grain(q * vec2(4.0, 3.0) + 0.3, wide * mix(4.0, 36.0, bell));
@@ -331,8 +331,8 @@ export class Underbell {
         if (bell > 0.5) {
           float a = turnTo(vWay.z), touch = uFelt.z * exp(-pow((a - uFelt.y * 2.6) * 3.2, 2.0)) * exp(-uFelt.y * 0.9), in_ = front((s - 1.0) * 0.45 + (uBreath.x - ${f(HOLD - 0.15)}), 2.5) * smoothstep(${f(BREATH)}, ${f(BREATH - 1.0)}, uBreath.x);
           float spot = smoothstep(0.1, 0.03, length(vec2((0.5 - lap) * 1.0, (s - 0.985) * 1.4)));      // a small eye in each notch of the rim
-          on = vein * (0.1 + 0.8 * in_ * (0.6 + 0.5 * uBreath.z) + 1.6 * touch) + tip * (0.05 + 0.5 * touch) + spot * (0.55 + 0.35 * uBreath.y + 1.5 * touch) + 0.12 * in_ * deep;
-        } else on = vein * (0.07 + 0.16 * wake + 0.9 * up) * (0.4 + 0.6 * tip) + heart * (1.0 + 1.6 * wake + 2.4 * up + 0.5 * uBreath.z) + lamp * 0.06 + 0.1 * up;
+          on = vein * (0.1 + 0.8 * in_ * 0.6 + 1.6 * touch) + tip * (0.05 + 0.5 * touch) + spot * (0.55 + 0.35 * uBreath.y + 1.5 * touch) + 0.12 * in_ * deep;
+        } else on = vein * (0.07 + 0.16 * wake + 0.9 * up) * (0.4 + 0.6 * tip) + heart * (1.0 + 1.6 * wake + 2.4 * up) + lamp * 0.06 + 0.1 * up;
         vec3 shine = mix(mix(uLamp, mix(uLamp, uPink, 0.5), deep * well), vec3(1.0), 0.35 * heart * heart / (0.4 + heart * heart)) * uEmit * live;
         col += shine * on;
         gl_FragColor = vec4(mix(mix(col, uMist, vAir.y * 0.7), hazeOf(-eye), vAir.x) + shine * heart * vAir.x * 0.6, 1.0);   // (her lamps show through the haze)${OUT}}`,
@@ -344,7 +344,7 @@ export class Underbell {
       vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND}
         void main() { vAt = position; vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
       fragmentShader: `${PIXEL}${ROUND} uniform vec3 uWoodA, uWoodB, uMossA, uMossB;
-        ${SHARED}${MIRE}${HER}${LIGHT}${FLESH}
+        ${SHARED}${MIRE}${HAZE}${HER}${LIGHT}${FLESH}
         void main() {
         #include <logdepthbuf_fragment>
         float s = vWay.x, who = vWay.y, v = vWay.z, great = step(2.5, who), own = vWay.w, run = running(s, who), old = smoothstep(0.35, 2.0, s);
@@ -366,9 +366,9 @@ export class Underbell {
         // the light in it: fine veins under the skin, and the whole of it glowing as a pulse goes by
         float line = net(vec2(v + s * 0.5, s * 0.5 + own), 0.04, wide), thread = net(vec2(v * 2.0 + s * 1.1, s * 0.7 + own + 0.4), 0.05, wide * 2.0), thin = smoothstep(0.02, 0.1, wide), edge = mix(rim * rim, 0.25, thin);
         float on = (line * 0.8 + thread * 0.4) * (0.11 + 0.05 * great + 1.15 * run + 0.55 * w.r) + (0.02 + 0.34 * run) * (edge + 0.22) * (0.6 + 0.8 * a.r);
-        col += uLamp * uEmit * (0.5 + 0.6 * uBreath.w) * on * (1.0 - 0.75 * moss) * (1.0 - 0.8 * w.b);
+        col += uLamp * uEmit * (0.5 + 0.6 * uBreath.z) * on * (1.0 - 0.75 * moss) * (1.0 - 0.8 * w.b);
         col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
-        gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);${OUT}}`,
+        gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);${OUT}}`,
     }, 'the Underbell\'s roots').frustumCulled = false;
 
     // --- her glass, and the light on the ground (drawn with it: added to what is there, where the glass also dims it)
@@ -386,10 +386,10 @@ export class Underbell {
         ${SHARED}${SKY}${MIRE}${HER}${LIGHT}${FLESH}
         void main() {
         #include <logdepthbuf_fragment>
-        float s = vWay.x, who = vWay.y, well = uBreath.w; vec3 c; float a = 0.0;
+        float s = vWay.x, who = vWay.y, well = uBreath.z; vec3 c; float a = 0.0;
         if (who > 9.0) {
           float g = texture2D(uNoise, vAt.xz * 1.9).g, soft, on;
-          if (who > 19.0) { soft = smoothstep(1.0, 0.0, s) * smoothstep(0.0, 0.12, s); soft *= soft; on = 0.07 + 0.04 * uBreath.y + 0.14 * front((uBreath.x - ${f(HOLD)}) * 0.7, 1.4) + 0.16 * uBreath.z; }
+          if (who > 19.0) { soft = smoothstep(1.0, 0.0, s) * smoothstep(0.0, 0.12, s); soft *= soft; on = 0.07 + 0.04 * uBreath.y + 0.14 * front((uBreath.x - ${f(HOLD)}) * 0.7, 1.4); }
           else { float great = step(12.5, who); soft = max(0.0, exp(-vWay.z * vWay.z * 4.5) - 0.012) * smoothstep(0.1, 0.35, s) * smoothstep(0.02, 0.7, vWay.w - s - 0.4 * vWay.z * vWay.z - 0.5 * (g - 0.4)); on = 0.05 + 0.02 * great + 0.3 * running(s, who - 10.0); }
           c = uLamp * on * soft * (0.45 + 1.1 * g) * uEmit * (0.45 + 0.6 * well) * (1.0 - 0.7 * vAir);
         } else {
@@ -448,7 +448,7 @@ export class Underbell {
         float show = clamp(0.4 + 0.95 * pow(1.0 - abs(eye.y), 2.0), 0.0, 0.95) * mix(0.5, 1.0, whole) * (1.0 - vAir);
         show *= 1.0 - 0.7 * clamp(mistAt(vOn, 0.0, texture2D(uGlowMap, onMap(vOn.xz)).a), 0.0, 1.0);
         vec3 col = flesh(0.4, smoothstep(0.5, 0.0, s), tip) * (mix(uUnder, uSky, 0.5 - n.y * 0.5) + uMoon * canopy(vOn.xz) * 0.8 * max(0.0, dot(vec3(n.x, -n.y, n.z), uMoonDir))) * clamp(0.25 + 1.4 * vOwn.x, 0.0, 1.0) * 0.55;
-        col += uLamp * uEmit * (0.5 + 0.7 * uBreath.w) * (vWay.w * vWay.w * (0.7 + 0.9 * vOwn.z + 1.6 * rising(s)) + (bell > 0.5 ? 0.03 : 0.25 * rising(s)));
+        col += uLamp * uEmit * (0.5 + 0.7 * uBreath.z) * (vWay.w * vWay.w * (0.7 + 0.9 * vOwn.z + 1.6 * rising(s)) + (bell > 0.5 ? 0.03 : 0.25 * rising(s)));
         gl_FragColor = vec4(col, 1.0);${OUT}gl_FragColor *= show; }`,
     }, 'the Underbell in the water', -1);
 
@@ -465,24 +465,23 @@ export class Underbell {
   touch(a, hard) { this.uniforms.uFelt.value.x = a; this.uniforms.uFelt.value.y = 0; this.uniforms.uFelt.value.z = hard; this.quiet = 1.1; }
 
   update(dt, { P, speed, bugs, glow, camera }) {
-    const { weave: W, t, since } = this.mire, U = this.uniforms, B = U.uBreath.value, F = U.uFelt.value;
+    const { weave: W, t } = this.mire, U = this.uniforms, B = U.uBreath.value, F = U.uFelt.value;
     // far off, half the corners show the same shape
     const off = camera.position.distanceTo(U.uMid.value) > FAR ? 1 : 0; for (const g of this.shapes) g.index = g.userData.both[off];
-    // her breath: `now` s into it, drawing in while the water by her falls (tide: sin(t / BREATH * TAU)), and a great one coming or going
-    const now = (((t / BREATH - 0.25) % 1) + 1) % 1 * BREATH, was = B.x, goal = since < EVERY ? Math.max(smooth(EVERY - 9, EVERY - 0.5, since), 1 - smooth(0.4, 7.5, since)) : smooth(3, 12, t);
-    this.great += Math.max(-0.7 * dt, Math.min(0.7 * dt, goal - this.great));
-    B.set(now, 0.5 - 0.5 * Math.sin(t / BREATH * TAU), this.great, B.w + (this.heal - B.w) * Math.min(1, dt * 0.8));
+    // her breath: `now` s into it, drawing in while the water by her falls (tide: sin(t / BREATH * TAU))
+    const now = (((t / BREATH - 0.25) % 1) + 1) % 1 * BREATH, was = B.x;
+    B.set(now, 0.5 - 0.5 * Math.sin(t / BREATH * TAU), B.z + (this.heal - B.z) * Math.min(1, dt * 0.8));
     // the light on its way along her roots wakes what grows by them
     for (let i = 0; i < 4; i++) {
       const L = this.lines[i], k = Math.round((HOLD - now) * IN / STEP);
-      if (k > 3 && k < L.x.length && Math.abs(k - this.mark[i]) > 3) { this.mark[i] = k; W.pulse(L.x[k], L.z[k], 0.3 + 0.25 * this.great); }
+      if (k > 3 && k < L.x.length && Math.abs(k - this.mark[i]) > 3) { this.mark[i] = k; W.pulse(L.x[k], L.z[k], 0.3); }
     }
     const up = Math.round((now - SEND) * UP / STEP), G = this.lines[3];
     if (up > 3 && up < G.x.length && Math.abs(up - this.sent) > 3) { this.sent = up; W.pulse(G.x[up], G.z[up], 0.6); }
-    // sparks off her lamps as the light reaches them, and a slow cloud of them when she lets a great breath go
-    const loose = since < 4.5 ? 26 * (1 - since / 4.5) : now > HOLD + 0.8 && now < HOLD + 1.9 ? 6 : 0;
+    // sparks off her lamps as the light reaches them
+    const loose = now > HOLD + 0.8 && now < HOLD + 1.9 ? 6 : 0;
     this.dribble += loose * dt;
-    while (this.dribble > 1) { this.dribble--; const q = this.tips[Math.floor(Math.random() * this.tips.length)], A = U.uArm.value[q.who]; this.mire.spark(q.x + A.x, q.y, q.z + A.y, 0.006, since < 4.5 && Math.random() < 0.35 ? 2 : 3); }
+    while (this.dribble > 1) { this.dribble--; const q = this.tips[Math.floor(Math.random() * this.tips.length)], A = U.uArm.value[q.who]; this.mire.spark(q.x + A.x, q.y, q.z + A.y, 0.006, 3); }
     if (was > now) W.pulse(0.5 * Math.cos(t), 0.5 * Math.sin(t), 0.7);
 
     // her rim, where the jelly comes up against it
@@ -493,7 +492,7 @@ export class Underbell {
     for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x) < 1 && Math.abs(e.pos.z) < 1) for (const A of this.arms) A.fear = Math.max(A.fear, smooth(0.62, 0.3, Math.hypot(e.pos.x - A.x, e.pos.z - A.z)));
     for (let k = 0; k < ARMS; k++) this.reach(this.arms[k], U.uArm.value[k], dt, P);
     // the air about her takes a little of her light, so she can be seen from the far side of the bog
-    const fill = 0.5 + 0.5 * B.y + 0.9 * this.great + 0.8 * Math.exp(-Math.max(0, now - HOLD - 0.6) * 1.2) * (now > HOLD + 0.6 ? 1 : 0);
+    const fill = 0.5 + 0.5 * B.y + 0.8 * Math.exp(-Math.max(0, now - HOLD - 0.6) * 1.2) * (now > HOLD + 0.6 ? 1 : 0);
     glow.hold(AURA.set(0, this.y + 0.3, 0), U.uLamp.value, 1.7, this.aura * fill * (0.3 + 0.7 * smooth(1, 3, camera.position.length())));
   }
 
