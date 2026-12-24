@@ -71,8 +71,8 @@ pushing again. After a second failure that isn't a runner flake, raise effort to
 if that fails too, hand the fix and the log to a stronger model. Wait for checks through
 the pull request's events rather than a timer: a green run takes about 12 minutes.
 
-**Keep the queue moving.** The account runs 20 check jobs at once and every Game checks run is 11,
-so two or three runs fill it and the rest wait. Each push to a pull request cancels its run and
+**Keep the queue moving.** The account (GitHub Pro) runs 40 check jobs at once and every Game checks run is 11,
+so three or four runs fill it and the rest wait. Each push to a pull request cancels its run and
 queues a fresh one, so run the stories you touched locally and push once a round is done, not
 after every fix. When the `conflict` label or the Conflict watch comment arrives
 (`.github/workflows/conflict-watch.yml`), merge `origin/main` and push at once: GitHub runs
