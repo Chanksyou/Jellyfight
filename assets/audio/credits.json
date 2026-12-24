@@ -373,6 +373,107 @@
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  },
+ "elite-barrowback.mp3": {
+  "from": [
+   {
+    "role": "barrow-call",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Alligator Growls (cmvr6i43h8beltn0837q1u4sh, https://soundza.com/sound/alligator-growls-02)",
+    "date": "2026-12-24",
+    "edits": "a long stretch of the snake hiss slowed to 0.74 to 0.78 (lower and darker) over the alligator growl, high-passed steeply at 420 Hz so only its rasp is left, swelling and fading; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-angry",
+    "soundza": "Alligator Growls (cmvr6i43h8beltn0837q1u4sh, https://soundza.com/sound/alligator-growls-02); Snake Hissing (cmv0h55e51fkjdxchp2x8oxpt, https://soundza.com/sound/snake-hissing); Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing)",
+    "date": "2026-12-24",
+    "edits": "the growl sped up 1.1, steeply high-passed at 420 Hz, with both hisses on top, hard at the start; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-well",
+    "soundza": "Snorf 1 (cmwx9ksgi00ns08jpjcyovowc, https://soundza.com/sound/snorf-1-1); Alligator Growls (cmvr6i43h8beltn0837q1u4sh, https://soundza.com/sound/alligator-growls-02)",
+    "date": "2026-12-24",
+    "edits": "the snort slowed to 0.72 into a low breath out, high-passed at 600 Hz, a little of the growl's rasp under it, low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-step",
+    "soundza": "Mud 9 (cmv5ox05h00fr06l5lpmr3466, https://soundza.com/sound/mud-9); Mud 2 (cmv5ox05h00fk06l5c2n3zd1e, https://soundza.com/sound/mud-2); Mud 8 (cmv5ox05h00fq06l58vrmomtx, https://soundza.com/sound/mud-8); Heavy Footsteps Through Mud (cmvffwciv5ig7d1e9gzndrzyj, https://soundza.com/sound/heavy-footsteps-through-mud); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact)",
+    "date": "2026-12-24",
+    "edits": "three mud squelches slowed to 0.8 to 0.9, each with a mud footstep and the rock's thump on its peak; the low end turned down 8 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-snap",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Bone Snap 2 (r5umeaj91xkke1sf6fn08uo7, https://soundza.com/sound/bone-snap-2); Wood Hit 1 (cmv5o3mqs02nw06l48e1chyni, https://soundza.com/sound/wood-hit-1-1); Wood Door Knock (cmx88z7y8yxa9w6jp88mpbq60, https://soundza.com/sound/wood-door-knock-2); Crisp Whip Crack (cmx5orq11846he1ckc9vbtgm1, https://soundza.com/sound/crisp-whip-crack); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite)",
+    "date": "2026-12-24",
+    "edits": "a whoosh sped up 0.7 to 1.4 into the bone snap, a high-passed wood hit (or a door knock) and the start of a whip crack on one peak, a little of the bite's wet crunch after; two takes; low end turned down 9 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-heave",
+    "soundza": "Gut Rip Gore Effect (cmviaif3nx159z4y8h6daik3b, https://soundza.com/sound/gut-rip-gore-effect); Velcro Strap Tear (cmukc5ykcgny17uxutrvhsj52, https://soundza.com/sound/velcro-strap-tear); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "the wet rip slowed to 0.85, a velcro tear and a squelch under it, mud falling after, cut to 0.85 s; low end turned down 8 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-land",
+    "soundza": "Heavy Body Fall on Dirt (cmukcyxhoiokay0h72tcs8yav, https://soundza.com/sound/heavy-body-fall-on-dirt); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "the body fall slowed to 0.8 to 0.85 with the rock's thump and the splash on its peak, mud falling after; two takes; low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-gulp",
+    "soundza": "Water Movement Wading (cmvowhautvyinupjgrelbltbj, https://soundza.com/sound/water-movement-wading); Heavy Swallow (cmv91euahn91ppt0vbuzs1lk7, https://soundza.com/sound/heavy-swallow); Gulp 1 (cmv0gp82z007p06i9nyp3k9bi, https://soundza.com/sound/gulp-1); Crisp Water Bubbles (cmukdws23fdu98iq6hoqtp5ek, https://soundza.com/sound/crisp-water-bubbles)",
+    "date": "2026-12-24",
+    "edits": "a slosh of water, then the swallow and the gulp high-passed steeply at 650 Hz, a bubble after; low end turned down 16 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-spit",
+    "soundza": "Spit 2 (cmv0i8j9j01hh06l8td5pgsrh, https://soundza.com/sound/spit-2); Spit 3 (cmv0i8j9j01hi06l89mt5w7vg, https://soundza.com/sound/spit-3); Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water)",
+    "date": "2026-12-24",
+    "edits": "a spit (or the short spit slowed to 0.9) with a high-passed burst of splash spray; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-splat",
+    "soundza": "Slime Sound 2 (cmuymqzsj002g06n558ah0i47, https://soundza.com/sound/slime-sound-2); Mud 8 (cmv5ox05h00fq06l58vrmomtx, https://soundza.com/sound/mud-8); Mud 2 (cmv5ox05h00fk06l5c2n3zd1e, https://soundza.com/sound/mud-2); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "the slime smack or a mud squelch slowed to 0.9, the other under it, a small thump and mud falling; two takes; low end turned down 9 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-lunge",
+    "soundza": "Water Movement Wading (cmvowhautvyinupjgrelbltbj, https://soundza.com/sound/water-movement-wading); Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud); Heavy Footsteps Through Mud (cmvffwciv5ig7d1e9gzndrzyj, https://soundza.com/sound/heavy-footsteps-through-mud)",
+    "date": "2026-12-24",
+    "edits": "1.1 s of wading with a high-passed splash, mud falling and two mud footsteps; low end turned down 8 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-bite",
+    "soundza": "Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Mud 2 (cmv5ox05h00fk06l5c2n3zd1e, https://soundza.com/sound/mud-2)",
+    "date": "2026-12-24",
+    "edits": "the bite high-passed at 300 Hz with the rock's thump on its peak, a squelch and a mud squelch under it; low end turned down 8 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-tug",
+    "soundza": "Mud 9 (cmv5ox05h00fr06l5lpmr3466, https://soundza.com/sound/mud-9); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Mud 8 (cmv5ox05h00fq06l58vrmomtx, https://soundza.com/sound/mud-8); Plunger Suction Pop (cmx8bjlryb34e4qs04yc9yshl, https://soundza.com/sound/plunger-suction-pop)",
+    "date": "2026-12-24",
+    "edits": "a mud squelch (or a high-passed squelch) into the plunger pop (sped up 1.1 for the second); two takes; low end turned down; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-rip",
+    "soundza": "Velcro Strap Tear (cmukc5ykcgny17uxutrvhsj52, https://soundza.com/sound/velcro-strap-tear); Gut Rip Gore Effect (cmviaif3nx159z4y8h6daik3b, https://soundza.com/sound/gut-rip-gore-effect); Falling Mud (cmvl8c516ypbeopsigb0kfawj, https://soundza.com/sound/falling-mud)",
+    "date": "2026-12-24",
+    "edits": "a velcro tear over a high-passed piece of the wet rip, a little mud falling; two takes; low end turned down 8 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-hurt",
+    "soundza": "Wood Door Knock (cmx88z7y8yxa9w6jp88mpbq60, https://soundza.com/sound/wood-door-knock-2); Coconut Falling Impact (cmv0gs8m0eanioquu4xknnpjz, https://soundza.com/sound/coconut-falling-impact); punch general body impact 01 (cmwn43kaj01d308l2j1o28edy, https://soundza.com/sound/punch-general-body-impact-01)",
+    "date": "2026-12-24",
+    "edits": "one door knock with the coconut's thud (or a punch) steeply high-passed under it; two takes; low end turned down 14 dB; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "barrow-heal",
+    "soundza": "Crisp Water Bubbles (cmukdws23fdu98iq6hoqtp5ek, https://soundza.com/sound/crisp-water-bubbles)",
+    "date": "2026-12-24",
+    "edits": "bubbles rising and popping, sped up from 0.85 to 1.4 so they climb, high-passed at 350 Hz, fading; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
  "act1-deep-house.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 1: a melodic deep house bed without drums, 112 BPM, 20 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act1/wav/a1-deephouse-bed.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"

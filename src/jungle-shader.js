@@ -32,7 +32,7 @@ function noisePicture() {
 // net of cells puffed up between the veins), a blade (fibres along it: grass, stems, gills), a mushroom's cap and moss (both seen from above).
 // rg: how the surface tilts across and along, b: its tone, a: its veins (or the cap's freckles). Far off they blur away to nothing
 // how a plant's leaves are cut out of their sheets (`cut` in LIVING_FRAGMENT)
-const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4, star: 5 };
+const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4, star: 5, palm: 6, leaf: 7 };
 // a pixel's alpha only smooths its edge: the picture's own stays whole, or High's corner shadows light the edges up
 export const SOFT_EDGE = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation };
 export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3 };
@@ -112,7 +112,7 @@ export function jungleUniforms(weave) {
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
-    uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2),
+    uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2), uTorn: v('jungle-leaf-torn', 1), uDew: v('jungle-leaf-dew', 1),
     uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) }, uWade: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-wade', [0.5, 0.38])) },
   };
 }
@@ -178,7 +178,7 @@ centroid varying vec3 vTint, vBelow, vN, vV, vJ;
 centroid varying vec3 vSkin;       // where on its skin, and which
 centroid varying vec4 vLit;        // how much sky and moon reach it, and where in the noise its blemishes are
 centroid varying vec4 vLife;       // glow, light of its own, along the plant, its own number
-centroid varying vec2 vAir;        // haze, mist
+centroid varying vec3 vAir;        // haze, mist, and the dew it still holds
 centroid varying float vWet;       // how wet the rain has left it
 float dice(float a, float b) { return fract(sin(a * 91.7 + b * 37.3) * 4375.5); }
 void turnBy(float a, inout vec2 p) { float s = sin(a), c = cos(a); p = mat2(c, s, -s, c) * p; }
@@ -278,7 +278,7 @@ void main() {
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
-  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, max(0.0, up), ground.a));
+  vAir = vec3(hazeAt(-mvPosition.z), mistAt(at, max(0.0, up), ground.a), 1.0 - smoothstep(0.05, 0.35, w.a));   // (brushed by the jelly, it has shaken its dew off)
 }`;
 
 // (centroid: where edges are smoothed, a thin stem's varyings would otherwise be read a little outside its triangles, and
@@ -292,12 +292,14 @@ uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon, uSky, uUnder, uJellyColor;
 uniform vec2 uVeins, uMistLit;      // how strong its veins are, and its lit edge; the mist (SHARED)
 uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax, uNight;
 uniform vec2 uJellySoft;
+uniform vec4 uMark;       // pale spots, a pale stripe down its middle (below 0: pale edges), how much dew it holds, and how many beads' squares to one of the noise
+uniform float uTorn, uDew;
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
 centroid varying vec3 vSkin;
 centroid varying vec4 vLit;
 centroid varying vec4 vLife;
-centroid varying vec2 vAir;
+centroid varying vec3 vAir;
 centroid varying float vWet;
 #ifdef CUT
 // The outline of a leaf, cut out of a plain sheet by the pixel, so it is round however near it is (and costs no triangles).
@@ -321,6 +323,16 @@ float cut(inout vec2 uv) {
     float a = mix(clamp((one * (uPairs > 16.0 ? 0.42 : 0.9) * (long_ - l) - s * one * l) / max(span, 1e-4) + 0.5, 0.0, 1.0), clamp((0.72 - l) / max(span, 1e-4) + 0.5, 0.0, 1.0), smoothstep(0.35, 0.8, span / one));   // (too far off to tell the rays apart: a round patch)
     uv = vec2(s * 1.6, l);
     return a;
+  #elif CUT == 6      // a hand of uPairs fingers round where the stalk joins; with ten or more, a round leaf scalloped all the way about
+    if (vSkin.z > 0.5) return 1.0;                    // (its stalks are whole)
+    vec2 q = vec2(uv.x, u * 2.0 - 1.0); float l = length(q), way = atan(q.x, q.y), span = fwidth(q.x) + fwidth(q.y);
+    if (uPairs > 9.5) { float s = way * uPairs * 0.15915494; uv = vec2((fract(s) - 0.5) * 2.0, l); return clamp((0.94 + 0.05 * cos(s * 6.2831853 + 3.1416) - 0.1 * other * step(2.7, abs(way)) - l) / max(span, 1e-4) + 0.5, 0.0, 1.0); }
+    float many = uPairs + floor(own * 2.99) - 1.0, gap = 4.5 / (many - 1.0), i = clamp(floor(way / gap + many * 0.5), 0.0, many - 1.0), off = way - (i - (many - 1.0) * 0.5) * gap, side = i / (many - 1.0) * 2.0 - 1.0;
+    float t = l / (0.97 - (0.24 + 0.2 * other) * side * side), w = (0.045 + 0.34 * (0.7 + 0.5 * own) * t) * sqrt(max(0.0, 1.0 - t * t * t)), a = l * sin(off);
+    uv = vec2(a / max(w, 1e-3), t);
+    return mix(clamp((w - abs(a)) / max(span, 1e-4) + 0.5, 0.0, 1.0), clamp((0.8 - l) / max(span, 1e-4) + 0.5, 0.0, 1.0), smoothstep(0.12, 0.3, span));   // (too far off to tell them apart: a round leaf)
+  #elif CUT == 7      // a leaf whose outline is its sheet's: only torn (below)
+    return 1.0;
   #else               // a cushion of moss: its skirt runs out in sprigs
     if (vSkin.z < 2.5) return 1.0;
     float d = vLife.z * 2.5 - 0.62 * texture2D(uNoise, vSkin.xy * 0.21).b;
@@ -331,14 +343,22 @@ float cut(inout vec2 uv) {
 void main() {
   #include <logdepthbuf_fragment>
   vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;
+  vec4 mark = texture2D(uNoise, vLit.zw); float bitten = 0.0;
   #ifdef CUT
     solid = cut(uv);
     #if CUT == 1
       on = uv;
+    #elif CUT == 6
+      if (uPairs < 9.5) on = uv;
+    #endif
+    #if CUT != 4 && CUT != 5
+      // something has been at it: a few leaves have holes and torn edges, browned round them
+      float gnaw = mark.g * 0.62 + mark.b * 0.2 + 0.3 * smoothstep(0.5, 0.75, mark.r) + 0.08 * abs(uv.x) - 0.93 + 0.12 * (1.0 - uTorn);
+      if (vSkin.z < 0.5 && uTorn > 0.0) { solid = min(solid, clamp(0.5 - gnaw / max(fwidth(gnaw), 1e-4), 0.0, 1.0)); bitten = smoothstep(-0.07, 0.0, gnaw); }
     #endif
   #endif
   float wrapped = step(1.5, vSkin.z), leafy = (1.0 - wrapped) * (1.0 - uPosed), across = abs(uv.x), hand = 1.0 - 2.0 * mod(floor(on.x), 2.0);   // hand: which way round the picture is
-  vec4 skin = texture(uSkins, vec3(on, floor(vSkin.z + 0.5))), mark = texture2D(uNoise, vLit.zw);
+  vec4 skin = texture(uSkins, vec3(on, floor(vSkin.z + 0.5)));
   float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), rib = smoothstep(0.1, 0.0, across), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
   vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   #ifdef CUT
@@ -346,6 +366,7 @@ void main() {
   #endif
   // which way its skin runs, from how it lies on the screen
   vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(on), sy = dFdy(on);
+  float bead = 0.0;
   if (solid < 0.4) discard;   // (only now: what a pixel compares with its neighbours is worked out above)
   if (near > 0.0) {
     float det = sx.x * sy.y - sx.y * sy.x, s = det < 0.0 ? 1.0 : -1.0;
@@ -354,12 +375,25 @@ void main() {
     vec2 tilt = (skin.rg - 0.498) * uRelief * 2.0; tilt.x *= hand;
     tilt.x += (1.0 - wrapped) * hand * (0.7 * smoothstep(0.3, 0.05, across) - 0.55 * across);   // each half of it swells between the midrib and the edge
     n = normalize(n - (T * tilt.x + B * tilt.y) * near);
+    // dew: beads standing on the leaf, each its own size, that a touch shakes off
+    vec2 c = vLit.zw * uMark.w, cx = dFdx(c), cy = dFdy(c), f = fract(c) - 0.5; vec3 h = fract(sin(dot(floor(c), vec2(127.1, 311.7)) + vec3(0.0, 2.1, 4.7)) * 4375.85);
+    float wide = (0.07 + 0.2 * h.z * h.z * h.z) * near * vAir.z * step(h.x, uMark.z * uDew * (0.4 + 0.9 * vLife.w)); vec2 b = (f - (h.yx - 0.5) * 0.6) / max(wide, 1e-3); float q = dot(b, b);
+    if (q < 1.0 && vSkin.z < 0.5) {
+      float d = cx.x * cy.y - cx.y * cy.x, sg = d < 0.0 ? 1.0 : -1.0; vec3 U = (px * cy.y - py * cx.y) * sg, W = (py * cx.x - px * cy.x) * sg;
+      bead = smoothstep(1.0, 0.6, q) * smoothstep(0.42, 0.2, length(cx) + length(cy));   // (gone before a bead is a speck of a few pixels)
+      n = normalize(n + (U * inversesqrt(dot(U, U) + 1e-20) * b.x + W * inversesqrt(dot(W, W) + 1e-20) * b.y) * 1.1 * bead);
+    }
   }
   vec3 tint = vTint;
   // age: some leaves yellow, from the edges and tips in, with a few brown flecks
   float rim = max(smoothstep(0.55, 1.0, across), smoothstep(0.7, 1.0, uv.y)), old = uAge * leafy * smoothstep(0.5, 0.8, mark.r * 0.75 + 0.3 * rim * mark.g + 0.12 * (1.0 - vLife.z));
   tint = mix(tint, dot(tint, vec3(0.4)) * vec3(1.75, 1.3, 0.5), 0.75 * old);
   tint = mix(tint, vec3(0.13, 0.085, 0.045), uAge * leafy * max((1.0 - step(0.5, vSkin.z)) * smoothstep(0.66, 0.76, mark.b) * smoothstep(0.45, 0.62, mark.r), smoothstep(0.75, 1.0, rim * (0.45 + mark.g * 0.9)) * 0.8) * 0.75);
+  // what is its kind's own: pale spots, a pale stripe or pale edges; and where it was bitten it is brown
+  vec2 dot_ = vec2(across * 2.6, uv.y * 11.0 - across * 2.0); vec3 fleck = fract(sin(dot(floor(dot_), vec2(127.1, 311.7)) + floor(vLife.w * 97.0) + vec3(0.0, 2.1, 4.7)) * 4375.85); float freckle = 0.12 + 0.3 * fleck.z;
+  float pale_ = leafy * max(uMark.x * smoothstep(freckle, freckle * 0.6, length(fract(dot_) - 0.5 - (fleck.xy - 0.5) * 0.4) + 0.12 * (mark.b - 0.5)) * step(0.3, fleck.y), uMark.y > 0.0 ? uMark.y * smoothstep(0.55, 0.3, across + 0.25 * skin.b) : -uMark.y * smoothstep(0.55, 0.8, across + 0.25 * mark.g));
+  tint = mix(tint, tint * 0.6 + dot(tint, vec3(0.8)) * vec3(0.9, 1.0, 0.8), pale_);
+  tint = mix(tint, vec3(0.16, 0.1, 0.05), 0.8 * bitten);
   vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);
   // its light, on the face seen and, through a leaf, from behind
   float d2 = dot(vJ, vJ), m = dot(n, uMoonDir), jn = dot(n, vJ) * inversesqrt(d2 + 1e-6), thin = leafy * uThrough;
@@ -371,6 +405,7 @@ void main() {
   // damp wax catches the moon and the jelly
   float gloss = uSheen * uWax * (0.5 + skin.b) * (1.0 - 0.6 * old);
   gloss = mix(gloss, max(gloss, 0.5) * 2.2, vWet);
+  gloss = mix(gloss, 3.5, bead); col = mix(col, col * 1.35 + 0.04 * lit, bead);
   float shine = max(0.0, dot(n, normalize(eye + uMoonDir))), shineJ = max(0.0, dot(n, normalize(eye + vJ * inversesqrt(d2 + 1e-6))));
   shine *= shine; shine *= shine; shine *= shine; shine *= shine; shine *= shine; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ;
   col += (moon * shine * 0.16 + jelly * shineJ * 0.12) * gloss;
@@ -387,12 +422,12 @@ void main() {
 }`;
 
 // One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, hang = 0, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false }) {
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    ...(cut && SOFT_EDGE), defines: { ...(cut && { CUT: CUTS[cut] }), ...(tall >= 0.06 && !hang && !posed && { STANDS: 1 }) },
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
+    ...(cut && SOFT_EDGE), defines: { ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }) },
+    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uMark: { value: new THREE.Vector4(spots, stripe, posed ? 0 : dew, Math.round(tall / 0.3 / 0.0065)) }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
   });
 }
 

@@ -146,6 +146,8 @@
 //   veilcrane   the Veilcrane on one of the test jungle's high grounds. It moves itself (veilcrane.js tells its
 //               story and attacks: Long steps, Reach, Turn, Leap, then a bow): a model with a `brain` is
 //               updated by it, and only when it may attack, and which attack is next, is decided here.
+//   barrowback  the Barrowback on the Sourmere's steepest high ground (barrowback.js), a brain like the Veilcrane's:
+//               it picks its own attack by where you stand (`brain.pick`), and every third is its lure.
 //   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
@@ -185,6 +187,7 @@ export const ATTACKS = {
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -662,6 +665,11 @@ function headphonesModel() {
 }
 
 // the Veilcrane (the jungle; veilcrane-model.js): it moves itself (`brain`: veilcrane.js), and is drawn from the world's own points (`skin`)
+// the Barrowback (the Sourmere, mire.js; barrowback-model.js): the same, low and wide
+function barrowbackModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.15, barY: 0.22, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 // the Lampback (lampback-model.js): the same, low to the ground
 function lampbackModel(spec) {
   const brain = new spec.brain(spec);
@@ -700,6 +708,7 @@ const KINDS = {
   pillow: { beatBound: true, name: 'The Mushroom Pillow', scale: 0.6, build: pillowModel },   // smaller than the 44 cm prop: life size, its cap filled the game camera
   headphones: { beatBound: true, name: 'The Headphones', build: headphonesModel },
   veilcrane: { name: 'The Veilcrane', build: veilcraneModel, down: 'craneHeal' },
+  barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
 };

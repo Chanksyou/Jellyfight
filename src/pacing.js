@@ -78,6 +78,9 @@ export class FrameGovernor {
     this.log = [];             // what it did and why (F3 readout, stories)
   }
 
+  // frames run long, and there are no more pixels to give up: whatever is only there for show may go (jungle.js)
+  get struggling() { return this.scale <= this.min && this.over > 0.1; }
+
   // the player picked another frame rate or graphics tier: what was learned about the old one is no guide, so a sharper ratio may be tried at once
   restart(fps = 1000 / this.base) {
     this.base = this.target = 1000 / fps;

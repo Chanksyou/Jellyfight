@@ -1072,6 +1072,8 @@
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
   --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
+  --jungle-leaf-torn: 1;                 /* holes and torn edges in some leaves (0 none) */
+  --jungle-leaf-dew: 1;                  /* beads of dew on leaves, close up (times each plant's `dew`; 0 none) */
   --jungle-leaf-wax: 2;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
   --jungle-glow: 1.5;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-wind: 1;                      /* how hard the one wind blows on plants, spores, Glimmers, Skeins and mist (0 = still air) */
@@ -1119,6 +1121,13 @@
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
   --veilcrane-camera-tilt: 0.6;
   --veilcrane-camera-ahead: 0.3;     /* m it aims past the jelly */
+  /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
+  --barrowback-hide: #4a4636;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
+  --barrowback-moss: #3d5a22;    --barrowback-sedge: #7a7a3a;   --barrowback-flesh: #c97a80;
+  --barrowback-lure-well: #63cdb9; --barrowback-eye: #a08a3a; --barrowback-mote: #e8ffd0;
+  --barrowback-flash: 0.14;        /* (how white it goes when hit) */
+  --barrowback-rim: 0.7;           /* how brightly its outline burns in the bog's mark (--mire-corrupt-edge) while it is sick, so it reads from the game camera */
+  --barrowback-bits: #3d5a22, #6a6a30, #4a3a24; --barrowback-mud: #2a2418, #3d3a22, #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
@@ -1463,6 +1472,7 @@
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
+  --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
