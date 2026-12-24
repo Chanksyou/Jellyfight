@@ -150,6 +150,20 @@ lwStory('it-is-cheap-to-draw', 'Three draws and nothing built for it in a whole 
   return ok(draws === 3 && !bad && far < 0.62 && APT.renderer.info.programs.length === built, say({ draws, bad, far, built, now: APT.renderer.info.programs.length }));
 });
 
+lwStory('its-face-is-on-its-front', 'Its eye turret stands on the front of its body with both eyes looking ahead, and its fangs hang under the middle of its brow, in a fight and after it.', async () => {
+  const e = startLoom(null), M = e.brain.model; let side = 0, n = 0, back = 0, blind = 0;
+  const look = () => {
+    const c = M.chest, y = M.pose.yaw, p = M.pose.pitch, fx = Math.sin(y), fz = Math.cos(y), m = M.mouth, h = M.headAt;
+    side += (m.x - c.x) * fz - (m.z - c.z) * fx; n++;
+    if (((h.x - c.x) * fx + (h.z - c.z) * fz) * Math.cos(p) + (h.y - c.y) * Math.sin(p) < 0.025) back++;
+    for (const d of M.eyeDir) if (d.x * fx + d.z * fz < 0.4) blind++;
+  };
+  e.cool = 0; for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); }
+  e.damage(1e6); for (let k = 0; k < 60 * 8; k++) { step(1); if (k % 5 === 0) look(); }
+  side /= n;
+  return ok(Math.abs(side) < 0.005 && !back && !blind, say({ side, back, blind, n }));
+});
+
 lwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its attacks play their own.', async () => {
   unlockAudio(); const loaded = await loadPack('elite-loomwalker'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1500); const missing = [];
