@@ -10,7 +10,7 @@
 //   keep "id" …                         Treasures whose names already fit this world, shown as they are
 //
 // Any other text that names a Treasure (another Treasure's, an Attack upgrade's, a jelly type's) follows on its own.
-// The story treasures/world-names checks that every Treasure is named or kept, names are new and unique, and no
+// The story vocabulary/world-names checks that every Treasure is named or kept, names are new and unique, and no
 // apartment word is left.
 
 keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
