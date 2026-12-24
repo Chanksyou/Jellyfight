@@ -56,7 +56,7 @@ import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy
 import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
-import { endStyles, stamp, dressEnd, topDamage, SOURCE_NAMES } from './end-screen.js';
+import { endStyles, stamp, dressEnd, topDamage, sourceName } from './end-screen.js';
 import { shareCard } from './share-card.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements, awardEarly } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
@@ -3106,7 +3106,7 @@ export class Run {
   sourceName(key) {
     if (key === 'boss') return this.stage.boss.name;
     const w = String(key).replace(/[-_]+/g, ' ').trim();
-    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || SOURCE_NAMES[key] || w.charAt(0).toUpperCase() + w.slice(1);
+    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || sourceName(key) || w.charAt(0).toUpperCase() + w.slice(1);
   }
   killerName() {
     const k = this.killedBy;
