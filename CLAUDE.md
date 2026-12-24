@@ -60,6 +60,9 @@ than Claude should find also gets a short entry in `.agents/skills/` pointing at
    failure screenshots/logs from the Actions artifact. The default seed's clean
    full run is what records `tests/.last-green` for the local push hook.
 
+**Claude threads and subagents run on Opus 5.6** (`claude-opus-5-6`); only the effort changes: low for
+number-only tunes, medium for standard work, high for bug fixes, Elites and Bosses.
+
 **Red main comes first.** Before starting work, list open GitHub issues labelled `main-red`
 (`.github/workflows/main-red.yml` opens one when Game checks or Number the build fails on main,
 and closes it when that workflow next passes). While one is open, fix it first and merge nothing
@@ -68,7 +71,7 @@ else. If it is a flake, say so on the issue and re-run the failed jobs.
 **When Game checks fail on your pull request**, read the failing job's log and replay the
 failing story (`node tests/run.mjs <name>`, with `--seed=N` if the log names one) before
 pushing again. After a second failure that isn't a runner flake, raise effort to high;
-if that fails too, hand the fix and the log to a stronger model. Wait for checks through
+if that fails too, take the log and what you tried to the owner. Wait for checks through
 the pull request's events rather than a timer: a green run takes about 12 minutes.
 
 **Keep the queue moving.** The account (GitHub Pro) runs 40 check jobs at once and every Game checks run is 11,
@@ -195,7 +198,7 @@ checks alone. The "Review gate" check labels the pull request `review:claude` or
 `review:antigravity` from its branch prefix and passes once it carries `reviewed`. The
 reviewer follows [cross-review](.claude/skills/cross-review/SKILL.md) and never pushes to
 the author's branch. A Claude author whose pull request has no review 2 hours after its
-label asks the coordinator for a fresh thread on another model to stand in.
+label asks the coordinator for a fresh thread that didn't write the code to stand in.
 The gate's tiers are `tools/review-gate.mjs` (tested by `tests/review-gate.test.mjs`). It is
 advisory (a warning) until the owner sets the repository variable `REVIEW_GATE_REQUIRED` to
 `true` and adds "Review gate" to main's required checks; agents never change either.
