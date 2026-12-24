@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, noise, rng } from './jungle-land.js';
 import { landDetail } from './jungle-textures.js';
+import { WIND } from './jungle-wind.js';
 
 // a look.css colour as light (this game keeps three.js's colour management off, so hex values are used as they are)
 export const lit = (name, fallback) => new THREE.Color(LOOK.color(name, fallback)).convertSRGBToLinear();
@@ -119,12 +120,12 @@ uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNig
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
 uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
-vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
+${WIND}vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
 float canopy(vec2 p) { return 0.12 + 1.5 * smoothstep(0.36, 0.72, texture2D(uNoise, p * 0.13 + vec2(sin(uT * 0.21), cos(uT * 0.17)) * 0.012).r); }
 // mist lies in the hollows (the glow map's alpha) and parts round the jelly
 float mistAt(vec3 p, float above, float hollow) {
-  float drift = texture2D(uNoise, p.xz * 0.21 + uT * vec2(0.006, 0.004)).r * 0.6 + texture2D(uNoise, p.xz * 0.6 - uT * vec2(0.007, -0.003)).a * 0.4;
+  float drift = texture2D(uNoise, (p.xz - uWindAt * 0.08) * 0.21).r * 0.6 + texture2D(uNoise, (p.xz - uWindAt * 0.05) * 0.6).a * 0.4;   // (it goes with the wind, the upper layer faster)
   return uMistK * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0) * smoothstep(0.05, 0.34, distance(p.xz, uJ.xz));
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
@@ -187,10 +188,10 @@ void main() {
   p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;
   float up = p.y;
   if (uPosed < 0.5) {
-    // gusts roll over the jungle; each leaf shivers on its own
-    float b = aMat.x * aMat.x * uBend, gust = 0.5 + 0.5 * sin(aRoot.x * 1.6 + aRoot.z * 1.1 - uT * 1.5), pace = 1.1 + 0.16 * uRing.x;
-    p.x += b * (0.006 * sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0) + 0.016 * gust);
-    p.z += b * (0.006 * cos(uT * pace * 0.8 + aRoot.z * 8.0) + 0.009 * gust);
+    // the wind's gusts roll over the jungle (jungle-wind.js), bowing it downwind, the big plants less; in a gust it swings
+    // at its own kind's pace (uRing), and each leaf shivers on its own, harder in a gust
+    float b = aMat.x * aMat.x * uBend * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w)), gust = wind(aRoot.xz), pace = 1.1 + 0.16 * uRing.x, swing = sin(uT * uRing.x * 0.45 + seed * 40.0);
+    p.xz += b * (uWind.xy * (0.003 * uWind.z + 0.022 * gust + 0.005 * gust * swing) + (1.0 + 1.5 * gust) * 0.006 * vec2(sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0), cos(uT * pace * 0.8 + aRoot.z * 8.0)));
     // it answers the jelly beside it, where the jelly has just been, and a bug that has scared it, in the way of its own kind (uSway, uRing).
     // No two of a kind do it quite alike: the bigger the stiffer, each to its own side, some sooner than others
     vec3 mid = aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), eye = cameraPosition - uJ;

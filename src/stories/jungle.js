@@ -4,6 +4,7 @@ import { fallsOf } from '../jungle-falls.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
+import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
@@ -578,6 +579,42 @@ story('jungle/leaves-stay-out-of-the-rock', {
     out.kept = inRock(map); out.without = inRock(flat);
     U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
     return ok(out.kept < 0.02 && out.without > out.kept * 3, out);
+  },
+});
+
+story('jungle/gusts-roll-across', {
+  about: 'One wind blows over the jungle: its gusts are patches of strong air that roll downwind at the set speed, so the strength seen along a line downwind two seconds later is the same pattern moved on by about 0.7 m; and the rustle in the sound bed hears the same gust as the plants.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), W = J.wind, [, speed] = LOOK.nums('jungle-wind-gusts', [0.5, 0.35]), t0 = 40, later = 2, n = 300;
+    const line = (t) => { W.set(t0); const dx = W.x, dz = W.z; W.set(t); return Array.from({ length: n }, (_, i) => W.at((i - n / 2) * 0.02 * dx, (i - n / 2) * 0.02 * dz)); };
+    const a = line(t0), b = line(t0 + later), heard = J.hears({ x: 0.3, z: -0.2 }).gust, here = W.at(0.3, -0.2);
+    W.set(J.t);
+    // how far the pattern moved: the shift (in 2 cm steps, either way) that best lines the two up
+    let best = 0, err = Infinity;
+    for (let k = -60; k <= 60; k++) { let e = 0, m = 0; for (let i = 60; i < n - 60; i++) { e += (b[i] - a[i - k]) ** 2; m++; } if (e / m < err) { err = e / m; best = k; } }
+    const moved = +(best * 0.02).toFixed(2), most = +Math.max(...a).toFixed(2), least = +Math.min(...a).toFixed(2);
+    return ok(most > 0.6 && least < 0.05 && Math.abs(moved - speed * later) < 0.1 && err < 0.01 && Math.abs(heard - here) < 1e-6, { moved, want: speed * later, err: +err.toFixed(4), most, least });
+  },
+});
+
+story('jungle/plants-bow-to-gusts', {
+  about: 'Grass beside the jelly bows downwind much further while a gust goes over it than between gusts.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5, times = [];
+    for (let t = 0; t < 400; t += 0.25) { W.set(t); times.push([W.at(1.5, 1.5), t]); }
+    times.sort((p, q) => p[0] - q[0]);
+    const [calm, gust] = [times[0], times[times.length - 1]];
+    U.uJ.value.set(1.56, y, 1.5);   // (the jelly beside it)
+    // how far its middle moves downwind, against the same moment with the wind stilled (so the jelly's own push cancels out)
+    const middle = () => { let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove('moongrass', [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((s, q) => s + q[0] * W.x + q[1] * W.z, 0) / on.length / 6; } return sum; };
+    const bow = ([, t]) => { W.set(t); const blown = middle(); U.uWind.value.z = 0; const still = middle(); W.set(t); return (blown - still) / half; };
+    const out = { gust: +bow(gust).toFixed(3), calm: +bow(calm).toFixed(3), at: [+gust[0].toFixed(2), +calm[0].toFixed(2)] };
+    W.set(J.t); U.uJ.value.copy(was);
+    return ok(gust[0] > 0.8 && calm[0] < 0.05 && out.gust > 0.05 && out.gust > out.calm * 3, out);
   },
 });
 

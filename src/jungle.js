@@ -19,6 +19,7 @@ import { STAGE1 } from './stage1.js';
 import { CELL, FOOTING, HALF, N, PLAY, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
+import { WIND, Wind } from './jungle-wind.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Pools, Ripples, dig, waterUniforms } from './jungle-water.js';
@@ -206,7 +207,8 @@ export function buildJungle(scene, seed) {
   const spots = grow(random, here, at, taken, crowd);
 
   // --- the light and shade the plants throw on the ground, painted once
-  const uniforms = jungleUniforms(weave);
+  const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
+  Object.assign(uniforms, wind.uniforms);   // (one wind for everything: jungle-wind.js)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap();
   function castMap() {
@@ -311,7 +313,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, wind, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor });
 }
 
 class Jungle {
@@ -331,7 +333,7 @@ class Jungle {
 
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
-    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, water: this.water, open: (x, z) => !this.taken(x, z, 0.01) });
+    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, water: this.water, wind: this.wind, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
     this.bloom = livingMesh(AFTERBLOOM, uniforms, BLOOMS, random);
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
@@ -387,12 +389,13 @@ class Jungle {
 
   // the river, how near and on which side; and how calm it is: everything that sings goes quiet round a bug
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1, t: this.t }, W = this.weave;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, gust: 0, t: this.t }, W = this.weave;
     let near = 1e9, x = 0, z = 0;
     for (let i = 0; i < this.land.river.length; i += 4) { const q = this.land.river[i], d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (a fall carries further)
     const yaw = this.yaw || 0, far = Math.hypot(x, z);
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = far > 0.1 ? (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(far, 0.5) : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
+    H.gust = this.wind.at(p.x, p.z);
     H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
     return H;
   }
@@ -432,7 +435,7 @@ class Jungle {
   update(dt, { player, bugs, elites, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
-    U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
+    U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
@@ -516,11 +519,13 @@ class Jungle {
       name: 'jungle air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...this.uniforms, uScale: this.scale },
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
-        uniform float uT, uScale; uniform vec3 uJ, uPulse, uNectar; attribute vec4 aFrom, aWay; varying vec3 vC;
+        uniform float uT, uScale; uniform vec3 uJ, uPulse, uNectar; uniform sampler2D uNoise; attribute vec4 aFrom, aWay; varying vec3 vC;
+        ${WIND}
         void main() {
         float s = aWay.w * 6.283, age = uT - aFrom.w; vec3 p = aFrom.xyz; float on, size;
         if (aFrom.w == -1.0) { p += vec3(sin(uT * (0.3 + aWay.w) + s), sin(uT * (0.5 + aWay.w * 0.6) + s * 2.0) * 0.6, cos(uT * (0.3 + aWay.w * 0.7) + s)) * 0.05; on = 0.12 + 0.35 * pow(0.5 + 0.5 * sin(uT * (0.8 + aWay.w) + s * 3.0), 2.0); size = 0.0032; vC = mix(uPulse, uNectar, step(0.7, aWay.w)); }
         else { float k = clamp(age / 2.6, 0.0, 1.0); p += aWay.xyz * (1.0 - exp(-age * 2.2)) + vec3(0.05, 0.03 * sin(s + age * 2.0), 0.03) * age * 0.5; on = age >= 0.0 && age < 2.6 ? (1.0 - k) * (1.0 - k) * 1.3 : 0.0; size = 0.0075; vC = uNectar; }
+        p.xz += uWind.xy * wind(p.xz) * (aFrom.w == -1.0 ? 0.06 * (0.6 + aWay.w) : 0.05 * max(0.0, age));   // a gust carries them off downwind (a spore drifts back after it)
         vec3 d = p - uJ - vec3(0.0, 0.04, 0.0); p += normalize(d + 1e-4) * smoothstep(0.18, 0.0, length(d)) * 0.08;   // they part round the jelly
         vC *= on;
         vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = on > 0.0 ? max(1.5, size * uScale / -mvPosition.z) : 0.0;
