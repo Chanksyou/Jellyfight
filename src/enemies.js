@@ -93,6 +93,8 @@ const CORRUPT_LOOK = /* glsl */`
           lit = 1.3 * smoothstep(0.85, 0.4, soUp + 0.2 * sin(q.z * 11.0) + 0.1 * sin(q.x * 13.0));
           coal = 0.35;
         }
+        // the outline: whatever its look, its whole edge burns, and wider, so it reads at a glance against the dark and against ground as red as itself
+        edge = max(edge, uCorruptK.w); soRim = mix(soRim, pow(1.0 - soNdotV, 1.7), uCorruptK.w);
         totalEmissiveRadiance = totalEmissiveRadiance * 0.45 * coal + mix(uCorruptEdge, uCorrupt, smoothstep(0.2, 0.8, lit)) * uCorruptK.x * throb * lit + uCorruptEdge * uCorruptK.y * soRim * edge;
         diffuseColor.rgb = mix(diffuseColor.rgb, uCorruptStain * (0.25 + 1.5 * dot(diffuseColor.rgb, vec3(0.4, 0.45, 0.15))), step(0.001, uCorruptStain.g) * 0.7) * uCorruptK.z * coal;
         roughnessFactor = max(roughnessFactor, 0.75);   // char is matt: a glossy back would wash the pattern out`;
@@ -128,13 +130,13 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         ${corrupt ? `
         ${CORRUPT_LOOK}` : ''}`);
       if (!corrupt) return;
-      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptStain: { value: new THREE.Color(LOOK.color('jungle-corrupt-stain', '#000000')) }, uCorruptK: { value: new THREE.Vector3(LOOK.num('jungle-corrupt-cracks', 1), LOOK.num('jungle-corrupt-rim', 1.2), LOOK.num('jungle-corrupt-body', 0.5)) } });
+      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptStain: { value: new THREE.Color(LOOK.color('jungle-corrupt-stain', '#000000')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-cracks', 1), LOOK.num('jungle-corrupt-rim', 1.2), LOOK.num('jungle-corrupt-body', 0.5), LOOK.num('jungle-corrupt-outline', 0)) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vCorrupt = position; vLook = 0.5;
         #ifdef USE_INSTANCING_COLOR
         vLook = fract(instanceColor.r * 256.0) * ${CORRUPT_LOOKS}.0;   // (spawn hides it in the bug's shade: no buffer of its own)
         #endif`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge, uCorruptStain, uCorruptK; uniform float uCorruptT;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge, uCorruptStain; uniform vec4 uCorruptK; uniform float uCorruptT;');
     };
     m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}`;
     m.needsUpdate = true;
@@ -313,6 +315,7 @@ export class Enemies {
     this.fx = fx;
     if (fx?.deaths) fx.deaths.flashMat = FLASH;
     this.list = [];
+    if (corruption.on) for (const T of Object.values(TYPES)) T.r *= LOOK.num('jungle-corrupt-size', 1);   // bigger, to be seen: picture, body, shadow and arrival all go by it (this page has only this world)
     this.dealt = 0;   // which corruption the next bug wears (CORRUPT_LOOKS)
     this.keepOut = [];   // safe glows (night-light safe=#true): { x, y, z, r }, the gadgets keep it
     this.models = new ModelPool();

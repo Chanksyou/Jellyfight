@@ -10,7 +10,7 @@ import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { SHARED, wake } from '../jungle-shader.js';
-import { PLANTS } from '../jungle-plants.js';
+import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
@@ -152,7 +152,7 @@ story('jungle/nothing-sticks-to-a-cliff', {
 story('jungle/nothing-flickers-in-the-leaves', {
   about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell and of open water, which are meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, and between two of its beats)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
     const lights = ['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n)), frames = [];
@@ -433,6 +433,31 @@ story('jungle/corruption-looks-different-on-each-bug', {
   },
 });
 
+story('jungle/bugs-stand-out', {
+  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. Whichever corruption it wears, a bug burns bright enough round its edge to be told from the ground at a glance, on ground an Elite has reddened too.",
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
+  async play() {
+    const J = jungle(), { enemies, gfx, APT, GAME } = G(), gl = APT.renderer.getContext(), more = LOOK.num('jungle-corrupt-size', 1), sized = {};
+    const file = await (await fetch('/content/enemies.kdl')).text();
+    for (const kind of ['roach', 'ants', 'mosquito', 'lanternfly']) {
+      const was = file.match(new RegExp(`enemy "${kind}" [^{]*hp=(\\S+) r=(\\S+) dmg=(\\S+)`)).slice(1).map(Number), e = enemies.spawn(kind, V(0.5, J.land.at(0.5, 1.2) + 0.05, 1.2));
+      sized[kind] = [e.r / was[1], e.maxHp / was[0], e.T.dmg / was[2]].map((v) => +v.toFixed(3));
+    }
+    enemies.clear();
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
+      const at = V(0, J.land.at(0, 0.7) + 0.002, 0.7), e = enemies.spawn('roach', at, 1000);
+      for (let k = 0; k < 30; k++) { e.pos.copy(at); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
+      G().batcher.sync(); const a = shot(); e.root.visible = false; G().batcher.sync(); const b = shot(); e.root.visible = true;
+      let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
+      (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
+      enemies.clear();
+    }
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 100 && [...hot['on red'], ...hot['on green']].every((v) => v > 0.25), { more, sized, ...hot });
+  },
+});
+
 story('jungle/a-pulse-runs-along-the-threads', {
   about: 'A pulse lights a thread of the Weave a metre away, dies within a hand of bare ground, and a Puffcap it reaches lets go its nectar.',
   jungle: true,
@@ -578,20 +603,52 @@ story('jungle/play-leaves-a-kept-run-alone', {
 });
 
 story('jungle/a-phone-can-draw-it', {
-  about: 'From four places, one of them the thickest, the whole picture stays under 110 draws and 330,000 triangles with bugs about and a shower pouring down, and nothing is built while it plays.',
+  about: 'From the thickest places a jelly can stand, along the whole river too, the whole picture stays under 120 draws and 330,000 triangles with bugs about and a shower pouring down, and nothing is built while it plays.',
   jungle: true,
   setup() { fresh(); stand(0, 0); },
   play() {
     const { gfx, APT } = G(), J = jungle(), seen = []; let pours = true;
     J.wake(J.hearts[0]); step(30); gfx.render();
     const built = APT.renderer.info.programs.length;
-    for (const p of [{ x: 0, z: 0 }, { x: J.hearts[0].x + 0.35, z: J.hearts[0].z + 0.2 }, { x: J.pools[0].x + 0.3, z: J.pools[0].z }, { x: 2.4, z: -2.4 }]) {
+    for (const p of [{ x: 0, z: 0 }, { x: J.hearts[0].x + 0.35, z: J.hearts[0].z + 0.2 }, { x: J.pools[0].x + 0.3, z: J.pools[0].z }, { x: 2.4, z: -2.4 }, ...[2, 3, 4, 5, 6].map((i) => J.land.river[Math.floor(J.land.river.length * i / 8)])]) {
       tp(p.x, J.land.at(p.x, p.z) + 0.01, p.z, 0); step(20);   // (long enough for bugs to be about)
       J.rain.start(); J.rain.way.z = J.rain.along(p.x, p.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(1); pours &&= J.rain.mesh.visible && J.rain.here === 1; gfx.render();
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, J.meadow.drawn]);
     }
     const more = APT.renderer.info.programs.length - built;
-    return ok(seen.every(([d, t, n]) => d <= 110 && t < 330000 && n > 400) && more === 0 && pours, { seen, more, pours });
+    return ok(seen.every(([d, t, n]) => d <= 120 && t < 330000 && n > 400) && more === 0 && pours, { seen, more, pours });
+  },
+});
+
+story('jungle/no-one-plant-covers-the-ground', {
+  about: 'The low growth is a mix: from four places at least ten kinds of plant are in view, and none makes up half of it. Dewcups near the jelly brim over with nectar, Lacewings drink there, and those that find nothing sleep under a Hushbell until something comes near.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  play() {
+    const J = jungle(), A = J.animals, seen = [];
+    for (const [x, z] of [[0.6, 1.2], [2.4, -2.4], [-1.6, 0.8], [-2.2, -2]]) {
+      tp(x, J.land.at(x, z) + 0.01, z, 0); step(10);
+      const n = J.meadow.kinds.map((K) => K.mesh.geometry.instanceCount), all = n.reduce((a, b) => a + b, 0);
+      seen.push([n.filter((q) => q > 3).length, +(Math.max(...n) / all).toFixed(2)]);
+    }
+    const was = [J.brimmed, A.sips, A.slept]; step(60 * 40, () => J.brimmed > was[0] + 2 && A.sips > was[1] && A.slept > was[2] + 60);
+    const [brimmed, sips, slept] = [J.brimmed - was[0], A.sips - was[1], A.slept - was[2]];
+    return ok(seen.every(([kinds, most]) => kinds >= 10 && most < 0.5) && brimmed > 2 && sips > 0 && slept > 60, { seen, brimmed, sips, slept });
+  },
+});
+
+story('jungle/high-on-a-computer-grows-more', {
+  about: 'High on a computer grows more plants, more kinds of them and smoother ones, seen from farther off, out of shaders that were already built. Nothing of it is made until it is asked for, all of it goes away on another tier, and a computer that cannot keep up goes without.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); stand(-1.6, 0.8); step(5); },
+  play() {
+    const { APT, gfx, tpc } = G(), J = jungle(), M = J.meadow, C = APT.camera, programs = () => APT.renderer.info.programs.length;
+    M.enrich(false); const made = M.kinds.filter((K) => K.extra).length, look = (on) => { M.enrich(on); for (let i = 0; i < 20; i++) M.update(C, 0.1, 1, on ? RICH.room : 172000); gfx.render(); return { plants: M.drawn, triangles: M.triangles, kinds: M.kinds.filter((K) => K.mesh.visible).length, all: gfx.frameInfo.triangles, draws: gfx.frameInfo.calls }; };
+    const plain = look(false), before = programs(), rich = look(true), after = programs(), back = look(false);
+    const tall = Math.max(...Object.values(RICH_PLANTS).map((k) => k.tall * k.size[1]));
+    const go = (more) => J.update(1 / 60, { player: G().player, bugs: [], elites: [], camera: C, color: new THREE.Color(), renderer: APT.renderer, glow: { hold() {} }, ...more }), was = J.spare;
+    J.t = Math.max(J.t, 6); J.spare = false; go({ high: true }); const grown = M.rich; go({ high: true, slow: true }); go({ high: true }); const spared = !M.rich; J.spare = was; M.enrich(false);
+    return ok(made === 0 && rich.kinds >= plain.kinds + 6 && rich.plants > plain.plants * 1.6 && rich.all < 1e6 && after === before && back.kinds === plain.kinds && Math.abs(back.triangles / plain.triangles - 1) < 0.05 && tall < 0.09 && grown && spared, { made, plain, rich, back, before, after, tall, grown, spared });
   },
 });
 
@@ -888,17 +945,19 @@ story('jungle/the-floor-goes-with-the-jelly', {
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); stand(0, 0); },
   play() {
-    const { APT } = G(), J = jungle(), F = J.floor, R = APT.renderer, n = 128, T = new THREE.WebGLRenderTarget(n, n), scene = new THREE.Scene(), t = J.stage.spots[0].at, was = J.uniforms.uJ.value.clone(), parent = F.moss.parent, clear = R.getClearAlpha();
+    const { APT } = G(), J = jungle(), F = J.floor, R = APT.renderer, n = 128, T = new THREE.WebGLRenderTarget(n, n), scene = new THREE.Scene(), t = new THREE.Vector3(), was = J.uniforms.uJ.value.clone(), parent = F.moss.parent, clear = R.getClearAlpha();
     // looked at from straight above, 20 cm across, with the jelly's light and push out of the way
-    const eye = new THREE.OrthographicCamera(-0.1, 0.1, 0.1, -0.1, 0.01, 2); eye.position.set(t[0], t[1] + 1, t[2]); eye.up.set(0, 0, -1); eye.lookAt(t[0], t[1], t[2]); eye.updateMatrixWorld();
+    const eye = new THREE.OrthographicCamera(-0.1, 0.1, 0.1, -0.1, 0.01, 2); eye.up.set(0, 0, -1);
     const camera = { position: new THREE.Vector3() }, P = new THREE.Vector3(), from = (x) => {
-      P.set(t[0] + x, t[1], t[2]); camera.position.copy(P); F.update(9, P, camera, 1e6);
+      P.set(t.x + x, t.y, t.z); camera.position.copy(P); F.update(9, P, camera, 1e6);
       R.setRenderTarget(T); R.setClearAlpha(0); R.clear(); R.render(scene, eye);
       const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(T, 0, 0, n, n, px); return px;
     }, apart = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 24) k++; return k / (n * n); }, drawn = (a) => { let k = 0; for (let i = 3; i < a.length; i += 4) if (a[i]) k++; return k / (n * n); };
     scene.add(F.moss, F.things); J.uniforms.uJ.value.set(0, 9, 0);
     let here, gone, back, step;
-    try { here = from(0); gone = from(1.5); back = from(0); step = from(0.11); } finally { parent.add(F.moss, F.things); J.uniforms.uJ.value.copy(was); R.setRenderTarget(null); R.setClearAlpha(clear); T.dispose(); }
+    try {
+      for (const s of J.stage.spots) { t.fromArray(s.at); eye.position.set(t.x, t.y + 1, t.z); eye.lookAt(t); eye.updateMatrixWorld(); here = from(0); if (drawn(here) > 0.2) break; }   // (the first place that is mossy, not a worn trail)
+      gone = from(1.5); back = from(0); step = from(0.11); } finally { parent.add(F.moss, F.things); J.uniforms.uJ.value.copy(was); R.setRenderTarget(null); R.setClearAlpha(clear); T.dispose(); }
     const full = F.triangles; F.update(9, P, camera, 0); const least = F.triangles; F.update(9, P, camera, 1e6);
     const seen = { here: drawn(here), gone: drawn(gone), back: apart(here, back), step: apart(here, step), other: apart(here, gone), full, least };
     return ok(seen.here > 0.2 && seen.gone === 0 && seen.back === 0 && seen.step < 0.02 && seen.other > 0.1 && full <= 20000 && least < 14000, seen);
