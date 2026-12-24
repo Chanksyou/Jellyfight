@@ -1054,6 +1054,60 @@ story('words/leap', {
     return ok(ok1, { states: [...seen], height: +top.toFixed(3), mark, lost: m0 - run.health });
   },
 });
+story('words/leap-lands-on-the-ground', {
+  about: 'However high you are as a lanternfly aims its hop (25 cm or 50 cm over the floor, or over the coffee table), its landing circle lies on the floor or table top below and that is where it comes down, never in the air. A ladybug landing to shoot you up there comes down on the floor too.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), out = {};
+    // hangs the jelly `up` over (x, z) at `floor` while a bug beside it attacks: how far off the ground the spot it marks and the spot it lands on are
+    const hop = (x, floor, z, up, type) => {
+      enemies.clear(); tp(x, floor + 0.02, z, 0);
+      const e = spawn(type, near(0, -0.3, type === 'ladybug' ? 0.12 : 0)); e.leapCd = 0; if (type === 'ladybug') e.stateT = 0.3;
+      let mark = 0, land = null, marks = 0;
+      const off = (p, feet = 0) => Math.abs(p.y - feet - (G().world.groundBelow(V(p.x, p.y + 0.02, p.z)) ?? -9));
+      step(60 * 6, () => {
+        player.position.set(x, floor + up, z); player.velocity.set(0, 0, 0);
+        if (type === 'lanternfly' && (e.state === 'crouch' || e.state === 'leap')) { marks++; mark = Math.max(mark, off(enemies.leapMarks[0].position)); }
+        if (marks && e.state === 'rest' && land === null) land = off(e.pos);
+        if (e.state === 'raise') land = off(e.pos, 0.76 * e.r);
+        return land !== null;
+      });
+      return { mark: +mark.toFixed(3), land: land && +land.toFixed(3), marks };
+    };
+    const [tx, ty, tz] = G().run.traversal.vents.find((q) => /coffee table/.test(q.name)).land, table = G().world.groundBelow(V(tx, ty + 0.05, tz));
+    out.floor = hop(3.2, 0, 3.0, 0.25, 'lanternfly');
+    out.high = hop(3.2, 0, 3.0, 0.5, 'lanternfly');
+    out.table = hop(tx, table, tz, 0.25, 'lanternfly');
+    out.ladybug = hop(3.2, 0, 3.0, 0.5, 'ladybug');
+    const good = (o) => o.mark < 0.01 && o.land !== null && o.land < 0.02;
+    return ok(table > 0.1 && Object.values(out).every(good) && [out.floor, out.high, out.table].every((o) => o.marks > 20), { table, ...out });
+  },
+});
+story('words/leap-marks-the-table-top', {
+  about: 'A lanternfly after a jelly standing on the very rim of the coffee table (its middle just past the edge) marks the table top, not the floor beside it. So it does going for a decoy on the table while you are 2.5 m away.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player, world, run } = G(), [tx, ty, tz] = run.traversal.vents.find((q) => /coffee table/.test(q.name)).land;
+    const top = (x) => world.groundBelow(V(x, ty + 0.05, tz)), table = top(tx), out = { table };
+    tp(tx, table + 0.02, tz, 0);
+    let rim = tx; while (top(rim) > table - 0.02 && rim < tx + 1) rim += 0.002;
+    rim += 0.006;
+    tp(rim, table + 0.01, tz, 0); step(10); holdJelly();
+    out.beside = +(top(player.position.x) - table).toFixed(3);   // straight under its middle: the floor
+    out.stands = +(player.position.y - table).toFixed(3);
+    enemies.clear();
+    const e = enemies.spawn('lanternfly', V(rim - 0.25, table + 0.01, tz)); e.leapCd = 0;
+    step(60 * 4, () => { if (e.state === 'leap') out.rim = +(enemies.leapMarks[0].position.y - table).toFixed(3); return out.rim !== undefined; });
+    enemies.clear();
+    const at = V(tx, table, tz), decoy = { position: at, center: at.clone().setY(table + 0.03), range: 1 }, update = enemies.update;
+    tp(tx, 0.05, tz + 2.5, 0);
+    stub(enemies, 'update', function (dt, p, t, decoys = []) { return update.call(this, dt, p, t, [...decoys, decoy]); });
+    const f = enemies.spawn('lanternfly', V(tx - 0.25, table + 0.01, tz)); f.leapCd = 0;
+    step(60 * 4, () => { if (f.state === 'leap') out.decoy = +(enemies.leapMarks[0].position.y - table).toFixed(3); return out.decoy !== undefined; });
+    out.away = +player.position.distanceTo(at).toFixed(2);
+    return ok(Math.abs(out.stands) < 0.01 && out.beside < -0.3 && Math.abs(out.rim) < 0.01 && Math.abs(out.decoy) < 0.01 && out.away > 1.8, out);
+  },
+});
 story('words/rolls', {
   about: 'rolls: a hair tangle tumbles along the floor as it comes at you.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); spawn('hair', near(0.4, 0)); },
@@ -1329,7 +1383,7 @@ story('look/tokens-reach-the-game', {
 });
 
 story('words/leap-subtle-warning', {
-  about: 'The lanternfly landing circle stays subtle through crouch and flight, while keeping the damage radius and countdown fill.',
+  about: 'The lanternfly landing circle is mostly outline through crouch and flight, the red inside it one flat light wash, while keeping the damage radius and the countdown line.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('lanternfly', near(0, -.45)); e.leapCd = 0; },
   play() {
     const { enemies } = G(), e = enemies.list[0], samples = [];
@@ -1338,10 +1392,10 @@ story('words/leap-subtle-warning', {
       e.state = state; e.leapK = k;
       enemies.drawLeaps(k);
       const m = enemies.leapMarks[0];
-      samples.push({ opacity: m.material.opacity, radius: m.scale.x, progress: m.material.progress, visible: m.visible });
+      samples.push({ opacity: m.material.opacity, inside: m.material.opacity * m.material.uniforms.uWash.value, radius: m.scale.x, progress: m.material.progress, visible: m.visible });
     }
     e.state = 'rest'; enemies.drawLeaps(0);
-    return ok(samples.every(s => s.visible && s.opacity >= .24 && s.opacity <= .28 + 1e-9 && s.radius === .2)
+    return ok(samples.every(s => s.visible && s.opacity >= .8 && s.opacity <= .86 + 1e-9 && s.inside > .02 && s.inside < .08 && s.radius === .2)
       && samples.map(s => s.progress).join() === '0,0.25,0.5,0.5,0.75,1' && !enemies.leapMarks[0].visible, { samples, hiddenAfter: !enemies.leapMarks[0].visible });
   },
 });
