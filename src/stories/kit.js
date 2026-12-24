@@ -667,9 +667,9 @@ export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bu
   e.next = ELITE_ATTACKS.veilcrane.indexOf(atk); e.cool = atk ? 0 : 1e9;
   return e;
 }
-// the Lampback on the next high ground (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+// the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
-export const lampSpot = (x, z) => topSpot(1, x, z);
+export const lampSpot = (x, z) => topSpot(2, x, z);
 export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bubbles = false } = {}) {
   fresh({ bubbles, lash: false });
   const e = lamp(), P = lampSpot(...at);

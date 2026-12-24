@@ -671,7 +671,9 @@ story('jungle/light-goes-round', {
     J.animals.glimmers.slice(0, 12).forEach((g) => { g.x = g.hx = L.x; g.z = g.hz = L.z; }); pool.life = 0.5; const paid = J.water.paid;
     J.animals.release(L); step(60 * 9);
     const given = J.water.given, full = J.water.paid - paid;
+    const give = J.water.give; J.water.give = () => {};                 // (the fouling alone: Glimmers still on their way would top it up)
     J.weave.clear(); pool.life = 0.9; for (let i = 0; i < 20; i++) { J.weave.spot(J.weave.fear, pool.x, pool.z, 0.2, 1); step(6); }
+    J.water.give = give;
     return ok(given >= 5 && full >= 1 && pool.life < 0.6, { given, full, fouled: pool.life });
   },
 });
