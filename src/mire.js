@@ -169,7 +169,7 @@ export function buildMire(scene, seed) {
   litter(trails, random, seed, (x, z, r) => put(bark((r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU).translate(x, at(x, z) + r * 0.15, z), 0), x, z),
     (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 8, 4, 0.9), path[3][0], path[3][1]));
   for (const some of bits) if (some.length) dress(mergeGeometries(some), 'what lies along the causeways');
-  for (const side of bankRoots(land, rng(seed + 10), noise(rng(seed + 11)))) dress(mergeGeometries(side.map((path) => tube(path, path.length > 9 ? 44 : 9, path.length > 9 ? 7 : 5))), 'the bank\'s roots');
+  for (const side of bankRoots(land, rng(seed + 10), noise(rng(seed + 11)))) dress(mergeGeometries(side.map((path) => tube(path, path.length > 9 ? 40 : 7, path.length > 9 ? 6 : 4))), 'the bank\'s roots');
   // what holds the jelly in: flat walls no one sees, at the foot of the bank
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x ? 0.2 : 2 * PLAY + 0.4, 6, z ? 0.2 : 2 * PLAY + 0.4), new THREE.MeshBasicMaterial({ visible: false }));

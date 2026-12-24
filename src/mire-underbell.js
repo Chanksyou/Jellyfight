@@ -20,6 +20,7 @@ import { MIRE } from './mire-water.js';
 import { SKY } from './mire-horizon.js';
 
 const TAU = Math.PI * 2, ARMS = 8, LAPS = 32, WIDE = 0.4;     // LAPS: how many lobes her rim has; WIDE: how far it reaches (m)
+const FAR = 2.1;   // further off than this she is drawn with half her corners (m)
 const FROM = 0.3, STEP = 0.055, IN = 1.15, UP = 1.7;          // where her roots begin (m from the middle), m between their points; how fast light runs in along them, and up the great one (m/s)
 const HOLD = BREATH / 2, SEND = HOLD + 0.55;                  // s into a breath: when the light has come in, and when it is sent up the great root
 const f = (x) => x.toFixed(4), AURA = new THREE.Vector3();
@@ -28,11 +29,16 @@ const f = (x) => x.toFixed(4), AURA = new THREE.Vector3();
 // bell, -2 the glass of its rim, 10 the ground's light), the way round it, and how much of a lamp it is (or, on a frill, how near its edge);
 // aSoft: how loosely it hangs, and a number of its own
 class Pile {
-  constructor() { this.at = []; this.nor = []; this.way = []; this.soft = []; this.ix = []; }
+  constructor() { this.at = []; this.nor = []; this.way = []; this.soft = []; this.ix = []; this.less = []; }
   get n() { return this.at.length / 3; }
   corner(x, y, z, nx, ny, nz, way, soft) { this.at.push(x, y, z); this.nor.push(nx, ny, nz); this.way.push(...way); this.soft.push(...soft); }
   // two triangles between corners a, b (one row) and c, d (the next)
   quad(a, b, c, d) { this.ix.push(a, b, d, a, d, c); }
+  // the same rows of corners again with every other one left out, for when she is far off
+  halved(from, nu, nv) {
+    const every = (n) => Array.from({ length: Math.ceil(n / 2) + 1 }, (_, i) => Math.min(n, i * 2)), I = every(nu), J = every(nv), at = (i, j) => from + I[i] * (nv + 1) + J[j];
+    for (let i = 1; i < I.length; i++) for (let j = 1; j < J.length; j++) this.less.push(at(i - 1, j - 1), at(i - 1, j), at(i, j), at(i - 1, j - 1), at(i, j), at(i, j - 1));
+  }
   // a sheet of (nu + 1) rows by (nv + 1), its normals worked out; `round`: its two sides are one seam
   sheet(nu, nv, at, round = false) {
     const from = this.n, P = [];
@@ -45,12 +51,13 @@ class Pile {
       this.corner(...p.at, u.x, u.y, u.z, p.way, p.soft);
       if (i && j) { const k = from + i * (nv + 1) + j; this.quad(k - nv - 2, k - 1, k - nv - 1, k); }
     }
+    this.halved(from, nu, nv);
   }
   geometry() {
     const g = new THREE.BufferGeometry(), put = (name, list, n) => g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
     put('position', this.at, 3); put('normal', this.nor, 3);
     put('aWay', this.way, 4); put('aSoft', this.soft, 2);
-    g.setIndex(this.ix);
+    g.setIndex(this.ix); g.userData.both = [g.index, new THREE.Uint32BufferAttribute(this.less, 1)];
     return g;
   }
 }
@@ -77,6 +84,7 @@ function tube(pile, R, sides, put) {
       if (i && j) { const k = from + i * (sides + 1) + j; pile.quad(k - sides - 2, k - sides - 1, k - 1, k); }
     }
   });
+  pile.halved(from, R.length - 1, sides);
 }
 
 // --- her body and her frills
@@ -91,6 +99,7 @@ function grow(land, y0, random) {
     const [r, y, w, s] = cut[Math.round(u * (cut.length - 1))], a = v * TAU, L = lobe(a), out = smooth(0.2, 0.36, r), X = Math.cos(a), Z = Math.sin(a), R1 = r * (1 + (big(a) - 1) * out) + (0.016 * L - 0.008) * w * w, low = land.at(X * 0.35, Z * 0.35);
     return { at: [X * R1, (y0 + (low - y0) * out) + y + (droop(a) + 0.01 * L) * w, Z * R1], way: [s, -1, a, 0], soft: [w, 0] };
   }, true);
+  body.less = [...body.ix];      // (the dish is all curves: only what stands on it is halved)
   // the glass its lobes go on in, curling up and over
   glass.sheet(4, LAPS * 10, (u, v) => {
     const lap = v * LAPS, a = (Math.floor(lap) + 0.5 - 0.5 * Math.cos(Math.PI * (lap % 1))) / LAPS * TAU, L = lobe(a), out = 0.006 + (0.06 + 0.014 * Math.sin(a * 7 + own[1])) * L, X = Math.cos(a), Z = Math.sin(a), low = land.at(X * 0.35, Z * 0.35), r = 0.398 * big(a) + 0.006 * L + out * u * (1 - 0.12 * u), y = low + 0.056 + 0.01 * L + droop(a) + out * (0.95 * u - 0.85 * u * u) + 0.003 * u * u * Math.sin(a * LAPS * 2 + own[2]);
@@ -109,8 +118,8 @@ function grow(land, y0, random) {
     }
     const last = pts[n], bulb = (o, r, lamp) => pts.push({ p: last.p.clone().addScaledVector(dir, club * o), r: club * r, s: last.s + club * o / 0.72, flex: last.flex, lamp });
     bulb(0.7, 0.62, 0.4); bulb(1.5, 0.96, 0.7); bulb(2.3, 0.94, 0.95); bulb(2.9, 0.58, 1); bulb(3.12, 0.04, 1);
-    const rail_ = rail(pts), first = body.ix.length; tube(body, rail_, sides, (o, v) => M({ ...o, who: base.who, v: v * TAU, own: base.own }));
-    if (sides > 6) for (let i = first; i < body.ix.length; i++) far.push(body.ix[i]);
+    const rail_ = rail(pts), first = body.less.length; tube(body, rail_, sides, (o, v) => M({ ...o, who: base.who, v: v * TAU, own: base.own }));
+    if (sides > 6) for (let i = first; i < body.less.length; i++) far.push(body.less[i]);
     tips.push({ x: last.p.x, y: last.p.y + club * 2, z: last.p.z, who: base.who });
     return rail_.slice(0, n + 1);
   };
@@ -139,7 +148,7 @@ function grow(land, y0, random) {
     const last = pts[n], dir = last.p.clone().sub(pts[n - 1].p).normalize(), club = 0.0135;
     for (const [o, r, lamp] of [[0.6, 0.74, 0.35], [1.4, 0.98, 0.65], [2.2, 0.95, 0.9], [2.8, 0.6, 1], [3.05, 0.04, 1]]) pts.push({ p: last.p.clone().addScaledVector(dir, club * o), r: club * r, s: last.s + club * o / 0.72, flex: 0, lamp });
     tips.push({ x: last.p.x, y: last.p.y + 0.035, z: last.p.z, who: k });
-    const S = rail(pts), first = body.ix.length; tube(body, S, 8, (o, v) => M({ ...o, who: k, v: v * TAU, own: base.own })); for (let i = first; i < body.ix.length; i++) far.push(body.ix[i]);
+    const S = rail(pts), first = body.less.length; tube(body, S, 8, (o, v) => M({ ...o, who: k, v: v * TAU, own: base.own })); for (let i = first; i < body.less.length; i++) far.push(body.less[i]);
     const T = S.slice(1, n + 1);
     for (let q = 0; q < 2; q++) frill(T, q * TAU / 2 + own3, 0.038, 34 + q * 6, 48, k, R(0, TAU));
     const limbs = tall ? 7 : 6;
@@ -272,7 +281,8 @@ export class Underbell {
       uAshA: c('mire-bell-ash-a', '#4b4652'), uAshB: c('mire-bell-ash-b', '#c4bfc6'), uMauve: c('mire-bell-mauve', '#8d5583'), uPink: c('mire-bell-pink', '#f0a9c6'), uLamp: c('mire-bell-lamp', '#7fe0d0'),
       uWoodA: c('mire-bark-a', '#2b2621'), uWoodB: c('mire-bark-b', '#9a907e'), uMossA: c('mire-moss-a', '#37382c'), uMossB: c('mire-moss-b', '#96937a'),
     };
-    const put = (g, m, name, order = 0) => { const M = new THREE.Mesh(g, m.isMaterial ? m : new THREE.ShaderMaterial({ name, uniforms: U, ...m })); M.name = name; M.renderOrder = order; M.userData.noCollide = M.userData.noCameraFade = true; root.add(M); return M; };
+    this.shapes = [];
+    const put = (g, m, name, order = 0) => { const M = new THREE.Mesh(g, m.isMaterial ? m : new THREE.ShaderMaterial({ name, uniforms: U, ...m })); M.name = name; M.renderOrder = order; M.userData.noCollide = M.userData.noCameraFade = true; root.add(M); if (g.userData.both) this.shapes.push(g); return M; };
     const ball = new THREE.Sphere(new THREE.Vector3(0, y0 + 0.25, 0), 0.68);
 
     // --- her body: solid, so there is no seeing into her
@@ -328,7 +338,8 @@ export class Underbell {
         gl_FragColor = vec4(mix(mix(col, uMist, vAir.y * 0.7), hazeOf(-eye), vAir.x) + shine * heart * vAir.x * 0.6, 1.0);   // (her lamps show through the haze)${OUT}}`,
     }, 'the Underbell');
 
-    // --- her roots: her own flesh where they leave her, drowned wood further off, moss creeping over them
+    // --- her roots: her own flesh where they leave her, drowned wood further off, moss creeping over them (never halved: the jelly walks beside them)
+    bark.less = bark.ix;
     put(bark.geometry(), {
       vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND}
         void main() { vAt = position; vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
@@ -361,7 +372,7 @@ export class Underbell {
     }, 'the Underbell\'s roots').frustumCulled = false;
 
     // --- her glass, and the light on the ground (drawn with it: added to what is there, where the glass also dims it)
-    const both = new Pile(); for (const p of [light, glass]) { const n = both.n; for (const k of ['at', 'nor', 'way', 'soft']) for (const v of p[k]) both[k].push(v); for (const i of p.ix) both.ix.push(i + n); }
+    const both = new Pile(); for (const p of [light, glass]) { const n = both.n; for (const k of ['at', 'nor', 'way', 'soft']) for (const v of p[k]) both[k].push(v); for (const i of p.ix) both.ix.push(i + n); for (const i of p === light ? p.ix : p.less) both.less.push(i + n); }
     put(both.geometry(), {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; ${PARTS} centroid varying float vAir;
@@ -455,6 +466,8 @@ export class Underbell {
 
   update(dt, { P, speed, bugs, glow, camera }) {
     const { weave: W, t, since } = this.mire, U = this.uniforms, B = U.uBreath.value, F = U.uFelt.value;
+    // far off, half the corners show the same shape
+    const off = camera.position.distanceTo(U.uMid.value) > FAR ? 1 : 0; for (const g of this.shapes) g.index = g.userData.both[off];
     // her breath: `now` s into it, drawing in while the water by her falls (tide: sin(t / BREATH * TAU)), and a great one coming or going
     const now = (((t / BREATH - 0.25) % 1) + 1) % 1 * BREATH, was = B.x, goal = since < EVERY ? Math.max(smooth(EVERY - 9, EVERY - 0.5, since), 1 - smooth(0.4, 7.5, since)) : smooth(3, 12, t);
     this.great += Math.max(-0.7 * dt, Math.min(0.7 * dt, goal - this.great));

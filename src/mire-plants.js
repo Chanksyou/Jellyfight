@@ -50,7 +50,7 @@ export const MIRE_PLANTS = {
     where: (S) => dry(S) * flat(S, 0.8) * smooth(0.03, 0.06, S.y) * wild(S),
     shape: (S, r) => ring(S, 9, r, (yaw, i) => {
       const inner = i % 3 === 2, R = (inner ? 0.012 : 0.0185) * (0.85 + 0.3 * r()), own = r() * 0.5;
-      S.sheet(4, 2, (u, v, k) => {
+      S.sheet(3, 2, (u, v, k) => {
         const a = (0.25 + u * mix(2.35, 1.55, k)) + own * 0.3, w = (v * 2 - 1) * R * 0.5 * Math.sin(Math.PI * (0.18 + 0.76 * u)), side = Math.abs(v * 2 - 1);
         return turn(yaw, R * Math.sin(a) * (1 - 0.18 * side), R * (0.92 - Math.cos(a)) * (1 - 0.1 * side), w);
       }, (u) => [u, 1, 0]);
@@ -92,7 +92,7 @@ export const MIRE_PLANTS = {
     shape: (S, r) => ring(S, 7, r, (yaw, i) => {
       const h = (i % 3 ? 0.11 : 0.15) + r() * 0.035, out = 0.008 + r() * 0.018, own = r() * 0.02, s = Math.sin(yaw), c = Math.cos(yaw), P = (u, k) => turn(yaw, 0.006 + out * u * u * mix(1, 1.5, k), h * u, own * u * u), wide = i % 3 ? 0.0026 : 0.0014;
       S.sheet(4, 1, (u, v, k) => { const p = P(u, k), w = (v * 2 - 1) * wide * (i % 3 ? 1 - u ** 3 : 1); return [p[0] - s * w, p[1], p[2] + c * w]; }, (u) => [u, 1, 0]);
-      if (i % 3 === 0) { const q = P(0.8, 0.3); pod(S, q, { r: (u) => 0.0042 * Math.min(1, Math.sin(Math.min(1, u * 1.04) * Math.PI) * 2.6), tall: () => 0.026, nu: 4, sides: 6, tinted: 0, bend: 0.85 }); }
+      if (i % 3 === 0) { const q = P(0.8, 0.3); pod(S, q, { r: (u) => 0.0042 * Math.min(1, Math.sin(Math.min(1, u * 1.04) * Math.PI) * 2.6), tall: () => 0.026, nu: 3, sides: 5, tinted: 0, bend: 0.85 }); }
     }, 0.8),
   },
   // Pads that ride up and down with the water (`floats`: mire.js), an old leaf or two among the new

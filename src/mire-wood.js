@@ -51,7 +51,7 @@ export class Snags {
     for (const some of quarters) if (some.length) { const m = new THREE.Mesh(mergeGeometries(some), material); m.name = 'snags'; m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); }
     // (a Gulper's likeness is only its outline)
     for (const g of likenesses) all.push(bark(new THREE.LatheGeometry([[0.012, 0], [0.036, 0.06], [0.05, 0.13], [0.042, 0.22], [0.034, 0.27], [0.05, 0.3]].map(([x, y]) => new THREE.Vector2(x * g.size, y * g.size)), 9).translate(g.x, g.y, g.z), 2));
-    this.mirror(root, uniforms, mergeGeometries(all));
+    this.mirror(root, uniforms, mergeGeometries(all.map((g) => g.rough?.() ?? g)));
   }
 
   tree({ x, y, z, tall, thick }, random) {
@@ -144,7 +144,8 @@ export function bankRoots(land, random, noise) {
 export function tube(path, nu = 22, nv = 7, is = 1) {
   const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(p.x, p.y, p.z))), g = new THREE.TubeGeometry(curve, nu, 1, nv), P = g.attributes.position, last = path.length - 1;
   for (let i = 0; i <= nu; i++) { const c = curve.getPointAt(i / nu), s = i / nu * last, q = path[Math.min(last - 1, Math.floor(s))], n = path[Math.min(last, Math.floor(s) + 1)], r = q.r + (n.r - q.r) * (s % 1); for (let j = 0; j <= nv; j++) { const k = i * (nv + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
-  return bark(g, is, curve.getLength(), 0.12 * Math.max(1, Math.round(TAU * Math.max(...path.map((p) => p.r)) / 0.12)));
+  // (`rough`: the same with fewer sides, for the water)
+  return Object.assign(bark(g, is, curve.getLength(), 0.12 * Math.max(1, Math.round(TAU * Math.max(...path.map((p) => p.r)) / 0.12))), { rough: () => tube(path, Math.ceil(nu * 0.6), Math.max(3, Math.ceil(nv / 2)), is) });
 }
 // is: 0 stone, 1 bark · long, round: how far its uvs run along it and round it (m)
 export function bark(g, is, long = 0, round = 0) {
