@@ -22,18 +22,19 @@ const put = (kind, x, z) => { const e = spawn(kind, V(x, G().enemies.crawl.at(x,
 const holdJelly = (x, z) => { const { player, APT } = G(); tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); step(20); return player.position; };
 
 story('jungle/every-walking-bug-climbs-a-cliff', {
-  about: 'Every kind of bug that walks, set down at the foot of a cliff with the jelly above it, climbs straight up and reaches it (one that shoots, climbs till it has the jelly in sight). None is ever under the ground.',
+  about: 'Every kind of bug that walks, set down at the foot of a cliff with the jelly above it, climbs straight up and reaches it (Ants and House spiders, which stop to shoot, climb most of the way, till they have the jelly in sight). None is ever under the ground.',
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
-    const { enemies } = G(), F = here(), kinds = Object.keys(TYPES).filter((k) => !TYPES[k].fly && !TYPES[k].rooted && TYPES[k].words.some((w) => w.ground)), late = [];
+    const { enemies, player } = G(), F = here(), kinds = Object.keys(TYPES).filter((k) => !TYPES[k].fly && !TYPES[k].rooted && TYPES[k].words.some((w) => w.ground)), late = [];
     let under = 0;
     for (const f of F.slice(0, 3)) {
-      const P = holdJelly(...f.top), pc = P.clone().setY(P.y + 0.045), bugs = kinds.map((k, i) => put(k, f.foot[0] - f.uz * (i - kinds.length / 2) * 0.05, f.foot[1] + f.ux * (i - kinds.length / 2) * 0.05)), got = bugs.map(() => false);
-      step(60 * 30, () => {   // (the Stag beetle plods, and stops for each shot)
+      const P = holdJelly(...f.top).clone(), pc = P.clone().setY(P.y + 0.045), bugs = kinds.map((k, i) => put(k, f.foot[0] - f.uz * (i - kinds.length / 2) * 0.05, f.foot[1] + f.ux * (i - kinds.length / 2) * 0.05)), got = bugs.map(() => false);
+      step(60 * 25, () => {   // (the Stag beetle plods, and stops for each shot, but its kick never slides it back down)
+        player.position.copy(P);   // (their hits don't throw it about)
         bugs.forEach((e, i) => {
           if (!e.under && e.pos.y < enemies.crawl.at(e.pos.x, e.pos.z) - 1e-3) under++;
-          got[i] ||= (e.grounded && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 0.6 && P.y - e.pos.y < 0.12 && enemies.sees(pc, e));
+          got[i] ||= (e.grounded && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 0.6 && P.y - e.pos.y < (['ants', 'spider'].includes(e.type) ? f.rise / 2 : 0.12) && enemies.sees(pc, e));
         });
         return got.every(Boolean);
       });

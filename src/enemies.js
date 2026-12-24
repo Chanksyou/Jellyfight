@@ -1997,6 +1997,7 @@ export class Enemies {
           const v = Math.hypot(e.recVx, e.recVz) || 1, a = e.r + 0.02;
           if (!C.onTop(e.pos.x + e.recVx / v * a, e.pos.y, e.pos.z + e.recVz / v * a)) e.recT = 0;
         }
+        if (e.up?.y < 0.8) e.recT = 0;   // climbing a face, it holds on: its own shots never push it back down
         if (e.recT > 0) this.move(e, S.ray.set(e.recVx * step, 0, e.recVz * step), 1, true);
         e.root.position.copy(e.pos);
       }
