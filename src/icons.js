@@ -144,6 +144,10 @@ sheet('discoveries', 12, 12, [
   'pressures/toughFurniture', 'pressures/bigFinish', 'pressures/badNight', 'stats/crit', 'treasures/getWellCard', 'treasures/telescope',
 ]);
 
+// A world with its own words (content/worlds/, content.js) drops the painted art of what it renamed, so a new name
+// never sits on the old object's picture: those show their stand-in emoji until their own art is painted.
+export function forgetArt(family, ids) { for (const id of ids) cells.delete(family + '/' + id); }
+
 // Plain text, canvas and entries without artwork keep their symbol.
 export function art(family, id, symbol, compact = false) {
   const cell = cells.get(family + '/' + id);

@@ -14,7 +14,7 @@ import { loadLook } from './look.js';
 import { loadContent } from './content.js';
 import { currentAct, currentStage, keptRun, peekAction, useStage } from './stages.js';
 import { serverBuild, reloadIfStale, reloadAfterFailure } from './fresh.js';
-import { EXPERIMENTS } from './experiments.js';
+import { EXPERIMENTS, worldOf } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
 import { rememberSave } from './cloud-save.js';
 
@@ -180,7 +180,7 @@ try {
   await loadLook();
   const {buildAct4}=await import('./act4-arena.js'), stage=currentStage(), arena=buildAct4(scene);
   window.APT = { root: arena.root, plan: stage.plan, arena, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
-  await loadContent();
+  await loadContent(undefined, worldOf(EXPERIMENTS));
   await loading.step(0.26, 'Building the stage…', 0.38, 8);
   await startGame();
   }else if(EXPERIMENTS.jungle&&currentAct()===1){
@@ -191,7 +191,7 @@ try {
   useStage(jungle.stage);
   scene.environment = roomEnvironment(renderer, 1);
   window.APT = { root: jungle.root, plan: jungle.plan, jungle, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
-  await loadContent();
+  await loadContent(undefined, worldOf(EXPERIMENTS));
   await startGame();
   }else{
   // only the rooms this act is played in (apartment.js; stages.js picks the act)
@@ -199,7 +199,7 @@ try {
   const bakedLight = loadBakedLight(currentStage().id);   // and its shell's baked light (baked-light.js)
   const skylineAtlas = loadSkylineAtlas(IS_TOUCH || startTier === 'low' || renderer.capabilities.maxTextureSize < 4096);
   const lookReady = loadLook();                     // content/look.css: colours and render numbers
-  const contentReady = loadContent();               // content/*.kdl: the bugs and the waves
+  const contentReady = loadContent(undefined, worldOf(EXPERIMENTS));               // content/*.kdl: the bugs and the waves
   const apt = await loadApartment(scene, renderer, (f) => (f >= 1 ? loading.at(0.18, 'Unpacking the apartment…', 0.24, 3) : loading.at(0.18 * f)), currentStage().parts, currentStage().id);
   apt.bakedAO = await bakedAO;
   apt.bakedLight = await bakedLight;

@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bus, PLAYER } from '../events.js';
 import { ENEMY_WORDS } from '../words.js';
-import { CONTENT, compileEnemies } from '../content.js';
+import { CONTENT, compileEnemies, compileTreasures, compileEvolutions, compileJellies, compileUpgrades, compileWorld, applyWorld, compileMods, recompileContent } from '../content.js';
+import { topDamage } from '../end-screen.js';
+import { Run } from '../run.js';
+import { readExperiments, worldOf } from '../experiments.js';
 import { TREASURES, STAT_INFO, EVOLUTIONS } from '../stats.js';
 import { parse } from '../kdl.js';
 import { LOOK } from '../look.js';
@@ -1232,6 +1235,73 @@ story('vocabulary/no-retired-words', {
       for (const [where, text] of texts) if (re.test(text)) hits.push(`${w} in ${where}: "${text.slice(0, 70)}"`);
     }
     return ok(avoid.length > 10 && !hits.length, { avoid: avoid.length, hits: hits.slice(0, 12) });
+  },
+});
+// The new world's Treasure names (content/worlds/wild.kdl) are whole and clean, and the game as shipped never reads them.
+story('vocabulary/world-names', {
+  about: 'Every Treasure has a new-world name or is kept as it is; the new names are short, all different and new, no apartment or retired word is left in their names or pick text, every swap still finds its words, no text anywhere still names a renamed Treasure, and the game as shipped keeps today\'s names.',
+  setup() {},
+  async play() {
+    const get = async (f) => (await fetch(f)).text();
+    const N = CONTENT.nodes, jellies = compileJellies(N.jellies);
+    const c = { treasures: compileTreasures(N.treasures), evolutions: compileEvolutions(N.evolutions), upgrades: compileUpgrades(N.upgrades, jellies), jellies };
+    const before = new Map(c.treasures.map((t) => [t.id, { name: t.name, texts: [t.text, ...t.levelText] }]));
+    const file = 'content/worlds/wild.kdl', world = compileWorld(parse(await get(`/${file}`), file), c.treasures, file);
+    applyWorld(world, c);
+    const live = c.treasures.filter((t) => !t.retired), bad = [];
+    for (const t of live) if (!world.treasures[t.id] && !world.keep.has(t.id)) bad.push(`${t.id}: not named or kept`);
+    // the swaps: each finds its words in the apartment's text
+    for (const [id, w] of Object.entries(world.treasures)) for (const [a] of w.swaps) if (!before.get(id).texts.some((x) => x.includes(a))) bad.push(`${id}: swap "${a}" finds nothing`);
+    // names: short, all different, none an old name or another thing's name
+    const renamed = Object.keys(world.treasures), oldNames = renamed.map((id) => before.get(id).name);
+    const others = [...c.upgrades, ...c.evolutions].map((x) => x.name).concat(Object.values(CONTENT.enemies).map((e) => e.name), Object.values(CONTENT.elites).map((e) => e?.name), Object.values(CONTENT.bosses).map((b) => b.name), Object.values(jellies).map((j) => j.name));
+    const seen = new Set();
+    for (const t of live) {
+      if (seen.has(t.name)) bad.push(`${t.id}: "${t.name}" twice`);
+      seen.add(t.name);
+      if (!world.treasures[t.id]) continue;
+      if (t.name.length > 18) bad.push(`${t.id}: "${t.name}" is too long for a pick card`);
+      if (oldNames.includes(t.name) || others.includes(t.name)) bad.push(`${t.id}: "${t.name}" is already a name`);
+      if (NEWER_THAN_EMOJI_12(t.icon)) bad.push(`${t.id}: ${t.icon} is a blank box on Windows 10`);
+    }
+    // words: no apartment word or retired word left in what the new world shows of its Treasures, and no old name anywhere
+    const avoid = [...(await get('/GLOSSARY.md')).matchAll(/^_Avoid_:(.*)$/gm)].flatMap((m) => m[1].replace(/\([^)]*\)/g, '').split(',')).map((w) => w.trim()).filter(Boolean);
+    const words = ['room', 'furniture', 'apartment', 'floor', 'house', 'kitchen', ...avoid].map((w) => [w, new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')]);
+    for (const t of live) for (const [w, re] of words) if (re.test([t.name, t.text, ...t.levelText].join(' · '))) bad.push(`${t.id}: "${w}"`);
+    const texts = [...live.map((t) => [t.id, [t.text, ...t.levelText]]), ...c.upgrades.map((u) => [u.id, [u.text, ...u.levelText]]), ...c.evolutions.map((e) => [e.id, [e.text]]), ...Object.values(jellies).map((j) => [j.id, [j.about]])];
+    for (const [id, list] of texts) for (const old of oldNames) if (list.some((x) => x?.includes(old))) bad.push(`${id}: still says "${old}"`);
+    // the game as shipped (this page has no ?world) reads today's names
+    const shipped = !CONTENT.world && TREASURES.every((t) => t.name === before.get(t.id).name);
+    return ok(renamed.length > 90 && !bad.length && shipped, { renamed: renamed.length, kept: world.keep.size, shipped, bad: bad.slice(0, 12) });
+  },
+});
+// The switch: ?jungle=, ?mire= and ?world=wild read the new world's words, and they reach the screens that name a
+// Treasure from code (the end screen's damage list, the death-save and Elite toasts); a recompile keeps them.
+story('vocabulary/world-names-switch', {
+  about: 'Only the hidden worlds and ?world=wild choose the new world; with it laid over the content, the pick text, the end screen\'s damage list, the one-off toasts and a jelly type\'s about all say the new names, a balance-editor recompile keeps them, and taking it away brings today\'s names back.',
+  setup() {},
+  async play() {
+    const chosen = worldOf(readExperiments('')) === null && worldOf(readExperiments('?jungle=1')) === 'wild' && worldOf(readExperiments('?world=wild')) === 'wild' && worldOf({ mire: 3 }) === 'wild' && worldOf(readExperiments('?world=moon')) === null;
+    const file = 'content/worlds/wild.kdl', name = (id) => CONTENT.treasures.find((t) => t.id === id).name;
+    const say = () => ({
+      brick: name('legoBrick'), text: CONTENT.treasures.find((t) => t.id === 'legoBrick').text,
+      damage: topDamage({ brick: 6, bubble: 3 }), save: Run.prototype.ownerName.call({ mods: compileMods(new Set(['snooze'])) }, 'deathSave', 'Snooze'),
+      about: CONTENT.jellies.summoner.about,
+    });
+    const today = say();
+    CONTENT.world = compileWorld(parse(await (await fetch(`/${file}`)).text(), file), CONTENT.treasures, file);
+    try {
+      applyWorld(CONTENT.world);
+      const wild = say();
+      recompileContent();
+      const kept = say();
+      delete CONTENT.world;
+      recompileContent();
+      const back = say();
+      const newWords = wild.brick === 'Burst Pod' && wild.text.includes('burst pod') && wild.damage.startsWith('Burst Pod') && wild.save === 'Rebirth Seed' && wild.about.includes('Brood Bud') && !wild.about.includes('Jelly Mould');
+      const same = JSON.stringify(kept) === JSON.stringify(wild) && JSON.stringify(back) === JSON.stringify(today) && today.brick === 'Lego Brick' && today.save === 'Snooze';  // the shipped toast says "Snooze!", not the full name
+      return ok(chosen && newWords && same, { chosen, today, wild, back });
+    } finally { if (CONTENT.world) { delete CONTENT.world; recompileContent(); } }
   },
 });
 // UI chrome uses the kit's icons, never an emoji (Treasures and stat icons keep theirs); dev tools are exempt.

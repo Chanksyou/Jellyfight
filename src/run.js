@@ -1566,7 +1566,7 @@ export class Run {
       this.healthPulse = true;
       this.iFrames = Math.max(this.iFrames, LS.invuln);
       this.gadgets.luck.foot(this.player, this.cfg.height);
-      this.hud.toast('Lucky! Your Rabbit\'s Foot held you at 1 Health.', 2400);
+      this.hud.toast(`Lucky! Your ${this.ownerName('luckySave', 'Rabbit\'s Foot')} held you at 1 Health.`, 2400);
       return;
     }
     // death-save: once per run, the last of your Health holds
@@ -1580,7 +1580,7 @@ export class Run {
       this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
       this.fx.impact(P.clone().setY(P.y + this.cfg.height * 0.5), this.friendly, 0.05, 16);
       this.gadgets.legends.snooze(P, this.cfg.height);sfx.gadgetSnooze();this.player.avatar?.pulse(.6);
-      this.hud.toast('Snooze! Back up with half your Health.', 2400, 'clock');
+      this.hud.toast(`${this.ownerName('deathSave', 'Snooze')}! Back up with half your Health.`, 2400, 'clock');
       return;
     }
     // rebirth (Immortal Jelly): once an act, back to a polyp instead, then bloom with full Health
@@ -1860,16 +1860,20 @@ export class Run {
     this.eliteTreasure(e.base, `${e.name} is beaten! It left a Treasure on the ${e.spec.area}.`, 2400);
   }
 
+  // What a one-off toast calls the Treasure that set the effect (mods.owners, content.js): in a world with its own
+  // words (content/worlds/), that Treasure's name there; in the game as shipped, `fallback`, the toast's own word
+  ownerName(key, fallback) { return (CONTENT.world && TREASURES.find((t) => t.id === this.mods.owners?.[key])?.name) || fallback; }
+
   // A beaten Elite's treasure; with the Goodie Bag (elite-bonus) every `every`th Elite leaves a second one beside it
   eliteTreasure(at, text, ms) {
     const first = this.dropTreasure(at), B = this.mods.eliteBonus;
     if (!B) return this.hud.toast(text, ms);
     const n = this.growCount.goodieBag = (this.growCount.goodieBag || 0) + 1;
-    if (n % B.every) return this.hud.toast(`${text} Goodie Bag: next one.`, ms);
+    if (n % B.every) return this.hud.toast(`${text} ${this.ownerName('eliteBonus', 'Goodie Bag')}: next one.`, ms);
     const bonus = this.spotBeside(first);
     this.placeTreasure(bonus, Infinity, Math.random() * Math.PI * 2);
     this.buffLooks.goodie(first, bonus);
-    this.hud.toast('Goodie Bag! It left two Treasures.', ms);
+    this.hud.toast(`${this.ownerName('eliteBonus', 'Goodie Bag')}! It left two Treasures.`, ms);
   }
 
   // stomp (Pogo Stick): the jelly's underside falling from `from` to `to` (after a drop) through the top of
@@ -2069,7 +2073,7 @@ export class Run {
     this.treasureMore = extra;   // Store Coupon picks still to come after this one (kept with the pick, keepProgress)
     this.dealTreasures(title, sub, source, this.couponNext(source, extra), bonusLeft !== null, 0);
   }
-  couponNext(source, extra) { return extra > 0 ? () => this.pickTreasure('Store Coupon!', 'Choose an extra Treasure.', source, extra - 1) : undefined; }
+  couponNext(source, extra) { return extra > 0 ? () => this.pickTreasure(`${this.ownerName('firstTreasureBonus', 'Store Coupon')}!`, 'Choose an extra Treasure.', source, extra - 1) : undefined; }
 
   // One deal of a Treasure pick: `spun` Re-spins (treasure-respin) used on it so far, each adding its Luck.
   // owed: the ids a reload owes (keepProgress), dealt again as they were instead of a fresh roll
@@ -2801,7 +2805,7 @@ export class Run {
     if (!n) return;
     const can = shuffle([...this.owned].map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && t.levels.length > 1 && this.owned.count(t.id) < t.stack)).slice(0, n);
     for (const t of can) this.owned.add(t.id);
-    if (can.length) this.hud.toast(`Fish Food: ${can.map((t) => t.name).join(' and ')} level up!`, 2600, '', can);
+    if (can.length) this.hud.toast(`${this.ownerName('bossLevels', 'Fish Food')}: ${can.map((t) => t.name).join(' and ')} level up!`, 2600, '', can);
     return can;
   }
 
