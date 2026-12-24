@@ -13,7 +13,7 @@ import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 512, HIGH = 320;   // the picture of the small things (px)
-const REACH = 12, LAYERS = 7;                   // the window's radius, in squares of the land; the moss's skins
+const REACH = 12, LAYERS = 5;                   // the window's radius, in squares of the land; the moss's skins
 const WIDE = 0.86;                             // how far off the leaves and lumps lie (m): they show from farther than the moss
 const SIDES = [40, 23, 11];                     // cells across the window for each kind of thing: cards (moss, seedlings, grit), fallen leaves, lumps
 const LEAST = 0.35;                             // where the plants stand thickest only this much of it is drawn: they hide the ground anyway
@@ -121,7 +121,7 @@ function sprigs() {
       if (h > d[o]) { d[o] = h; d[o + 1] = own; }
     }
   }
-  const t = new THREE.DataTexture(d, MOSS, MOSS, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  const t = new THREE.DataTexture(d, MOSS, MOSS, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
   return t;
 }
 

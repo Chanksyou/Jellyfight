@@ -153,6 +153,7 @@ void main() {
   float size = aRoot.w;
   if (uPosed < 0.5) { float gone = mix(uFar.y, uFar.x, seed); size *= smoothstep(gone, gone * 0.72, distance(aRoot.xyz, cameraPosition)); }   // far off it is still sprouting, so none ever just appears
   vec3 p = mix(position, aOpen, k) * size, n = normal;
+  if (uPosed < 0.5) p.xz *= 1.0 + 0.22 * sin(vec2(seed * 41.0, seed * 67.0 + 1.0));   // (no two spread quite alike)
   float s = sin(aTurn.x), c = cos(aTurn.x);
   if (uPosed > 0.5) { float r = aTurn.z; p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy; }
   p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;
@@ -348,16 +349,17 @@ void main() {
   soil = mix(soil, bark, vBark);
   // close up: every sprig, crumb, crack and fibre; and the moss gives way to what is under it tuft by tuft
   if (near > 0.0) {
+    float sink = uSink * smoothstep(0.7, 0.5, far);   // (only right up close: it costs another reading)
     vec4 m = vec4(0.0, 0.0, 0.5, 0.5), u = m;
     vec3 at = vAt + (vec3(broad, drift, drift) - 0.5) * vec3(0.05, 0.02, 0.05);   // (pushed about a little, so the repeats don't line up)
-    if (bare < 0.99) m = faced(0.0, at, n, uClose.x, fine, 1.0, eye, uSink * near);
+    if (bare < 0.99) m = faced(0.0, at, n, uClose.x, fine, 1.0, eye, sink);
     if (bare > 0.01) {
       if (vBark > 0.5) {
         u = read(3.0, vGrain * 8.3333, grainX * 8.3333, grainY * 8.3333);
         // which way the picture lies on the root
         vec3 px = cross(stepY, n), py = cross(n, stepX), T = px * grainX.x + py * grainY.x, B = px * grainX.y + py * grainY.y;
         under = (T * u.x + B * u.y) * inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
-      } else u = faced(sheer + 0.6 * (g - 0.5) > 0.5 ? 2.0 : 1.0, at, n, uClose.x, under, 1.0, eye, uSink * near);
+      } else u = faced(sheer + 0.6 * (g - 0.5) > 0.5 ? 2.0 : 1.0, at, n, uClose.x, under, 1.0, eye, sink);
     }
     float over = smoothstep(0.0, 1.0, (bare + 0.75 * (u.a - m.a) * smoothstep(0.0, 0.15, bare) * smoothstep(1.0, 0.85, bare) - 0.5) * 2.6 + 0.5);
     bare = mix(bare, over, near);

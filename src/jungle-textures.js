@@ -128,7 +128,7 @@ export function landDetail() {
   const share = { soft: hills(random, 5, 5), mid: hills(random, 24, 24), fine: hills(random, 128, 128) };
   [[moss, 3.2], [soil, 3], [rock, 3], [bark, 3.2]].forEach(([make, deep], q) => { make(rng(40 + q), H, T, share); pack(d, q * n * n * 4, H, T, deep); });
   const t = new THREE.DataArrayTexture(d, n, n, 4);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }

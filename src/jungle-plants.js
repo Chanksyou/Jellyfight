@@ -188,8 +188,8 @@ export const PLANTS = {
     many: 11000, size: [0.6, 1.3], tall: 0.03, near: 1, far: [1.15, 3.1], shade: 0.018, lies: 0.85, tilt: 0.2,
     tint: ['#4b7a6c', '#648a60'], glow: '#7fdcc8', open: [0.2, 1, 0.3, 0.9], veins: [0.5, 0.3], sheen: 0.4,
     where: (S) => (S.slope < 1.2 ? 1 : 0.1),
-    shape: (S, r, fine) => ring(S, 5, r, (yaw) => {
-      const h = 0.013 + r() * 0.015, d = 0.01 + r() * 0.016, f = turn(yaw, d, 0, 0);
+    shape: (S, r, fine) => ring(S, 5, r, (yaw, i) => {
+      const h = 0.013 + r() * 0.015, d = [0.002, 0.021, 0.016, 0.03, 0.023][i] + r() * 0.006, f = turn(yaw, d, 0, 0);
       // a lobe: how far out, how wide each side of its middle, how far its middle sinks
       const lobe = fine ? [[0, 0, 0], [0.45, 0.41, 0.07], [0.86, 0.36, 0.07], [1.04, 0, 0]] : [[0, 0, 0], [0.7, 0.45, 0], [1.03, 0, 0]], n = lobe.length - 1;
       for (let k = 0; k < 3; k++) S.sheet(n, fine ? 2 : 1, (u, v, o) => {

@@ -1,0 +1,4 @@
+Short: Behind-the-scenes test work. Nothing changes in play.
+
+- **The test jungle (`?jungle=1`), close up.** The ground has moss you can see the sprigs of, grit and stones, cracked rock and fibrous bark (`src/jungle-textures.js`), and cliffs no longer smear. Leaves have branching veins, light through them, a waxy shine and browned edges; mushrooms, moss, clover, grass and ferns have rounder shapes, finer ones near the camera. Round the jelly lie a low pile of moss, fallen leaves, twigs, pebbles and tiny seedlings (`src/jungle-floor.js`). Ground cover lies along the slope it grows on.
+- **Nothing pops up there any more.** Each plant grows in over a distance of its own, farther off than before, and where the plants stand thickest they reach a little less far instead of slowing a phone (`Meadow` in `src/jungle-plants.js`; story `jungle/nothing-pops-up`).
