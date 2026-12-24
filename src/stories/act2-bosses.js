@@ -7,7 +7,7 @@ import { isDeep } from '../sfx.js';
 import { juice } from '../juice.js';
 import { TeleMaterial, VolumeMaterial, hostile } from '../vfx.js';
 import { BALLOON_MID } from '../elites.js';
-import { G, JUMP_FEET, V, act2, balloonWarning, bossHits, byDoor, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, clogAgain, clogAttack, clogFight, feelSpy, fresh, holdJelly, near, offs, ok, r3, record, shownWarnings, sim, startBalloon, startPiping, step, stub, tp, whipper } from './kit.js';
+import { G, JUMP_FEET, V, act2, balloonWarning, bossHits, byDoor, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, clogAgain, clogAttack, clogFight, feelSpy, fresh, holdJelly, near, offs, ok, r3, record, shownWarnings, sim, startBalloon, startPiping, step, stub, tapOutOfSink, tp, whipper } from './kit.js';
 
 // --- 3D attacks: the balloon bursts as a whole-sphere Blast round its middle (beside, below or level
 // all count), shown only by its floor circle (no volume, the owner's call); the piping lays a 4 cm
@@ -276,6 +276,7 @@ act2('jump-out-of-the-sink', {
     return ok(start.pos[1] < 0.75 && out, { start: start.pos, end: r3(player.position) });
   },
 });
+act2('tap-out-of-the-sink', tapOutOfSink('bathroom', [[1.29, 0.75, 5.37], [1.38, 0.75, 5.37]], 0.88, (p) => ((p.x - 1.29) / 0.19) ** 2 + ((p.z - 5.37) / 0.135) ** 2 < 1));
 act2('act-2-hits-harder', {
   about: 'Act 2 is scaled for the stronger jelly that arrives: bugs, elites and the Clog have more health, and hits on you do 1.5x.',
   setup() { fresh({ hurt: true }); },

@@ -8,7 +8,7 @@ import { SONGS } from '../music.js';
 import { movables, visibleBox } from '../layout.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import * as kit from './kit.js';
-import { G, V, fresh, night4, ok, sim, step, stub, toeKick, tp } from './kit.js';
+import { G, V, fresh, night4, ok, sim, step, stub, jumpAtCabinets, kitchenSinkTap, toeKick, tp } from './kit.js';
 import { LOOK } from '../look.js';
 import { BAKED_LIGHT } from '../baked-light.js';
 
@@ -52,6 +52,8 @@ night4('the-act-opens-in-the-living-room-at-dawn', {
   },
 });
 
+night4('jump-at-the-kitchen-cabinets', jumpAtCabinets());
+night4('tap-out-of-the-kitchen-sink', kitchenSinkTap());
 night4('kitchen-toe-kick-is-closed', toeKick());   // the same room as act 1 (stage4.js walls)
 
 night4('bug-health-is-constant-all-night', {
