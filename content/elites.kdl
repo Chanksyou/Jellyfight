@@ -193,3 +193,21 @@ elite "veilcrane" name="The Veilcrane" icon="🦢" hp=300 aggro=1.25 angry=0.65 
     turn dmg=3 windup=0.9 turns=2 angryTurns=1.5 time=2.5 reach=0.48 height=0.2 drift=0.12 gap=0.9 knock=0.9 settle=0.5 rest=0.25
     leap dmg=5 windup=0.5 air=1.35 lock=0.55 drop=0.2 radius=0.2 settle=0.35 knock=1.2 bow=2.4 stumble=1.4 rest=0
 }
+
+// the jungle's second: the Lampback, a gardener whose Lantern buds the sickness won't let ripen (src/lampback.js; s are real s, m).
+// test=#true like the Veilcrane. It picks by where you are (every third time it rolls):
+//   slam:  close in front. It rears for windup= s (angry: angryWindup=, and twice), turning to you until lock= of it, and
+//          crashes down in crash= s over a wedge radius= long, half= rad each side of straight ahead
+//   lob:   further off. throws= buds (angry: angryThrows=) every= s apart, each a dome of radius= where you are (no further
+//          than reach=) that follows you until lock= of its windup= s; the bud flies flight= s and bursts there
+//   tail:  behind it, within radius=. A half circle behind it fills for windup=; the tail cracks round it in whip= s,
+//          height= tall: jump it
+//   roll:  a lane width= wide, height= tall, up to length= long, aimed until lock= of windup= s; it rolls at speed= m/s,
+//          hitting what it meets, and lies on its side for tip= s (angry: it rolls back after back= s, and tips for angryTip= s)
+// settle= is how long each takes to come to rest, rest= the breath before the next
+elite "lampback" name="The Lampback" icon="🌰" hp=300 aggro=1.25 angry=0.65 test=#true tip="The Lampback's tail sweeps low behind it. Jump it, or stay in front." proof="lampback/tail-is-jumped" {
+    slam dmg=4 windup=0.8 angryWindup=0.6 lock=0.75 crash=0.1 radius=0.3 half=0.6 knock=1.0 settle=0.55 rest=0.35
+    lob dmg=3 throws=2 angryThrows=3 windup=0.75 every=0.95 lock=0.85 flight=0.8 radius=0.11 reach=0.85 knock=0.6 settle=0.35 rest=0.3
+    tail dmg=4 windup=0.85 whip=0.13 radius=0.3 height=0.045 knock=1.4 settle=0.6 rest=0.35
+    roll dmg=5 windup=0.95 lock=0.6 speed=0.95 length=0.8 width=0.17 height=0.15 back=0.5 tip=2.5 angryTip=1.5 knock=1.3 rest=0
+}
