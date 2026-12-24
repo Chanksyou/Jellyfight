@@ -198,14 +198,15 @@ export const ENEMY_WORDS = {
   },
 
   leap: {
-    doc: 'Up close (within `range` m) every `every` s or so, crouches for `windup` s while a ring on the floor marks where it will land (the spot locks halfway through), then leaps `height` m high and comes down there `time` s later: you take `dmg` if you are within `radius` m of the landing. Then it rests `rest` s. List it after the walking word.',
+    doc: 'Up close (within `range` m) every `every` s or so, crouches for `windup` s while a ring marks where it will land, on the floor or furniture top under you even if you are in the air (the spot locks halfway through), then leaps `height` m high and comes down there `time` s later: you take `dmg` if you are within `radius` m of the landing. Then it rests `rest` s. List it after the walking word.',
     phases: { crouch: 'build', leap: 'swing', rest: 'recoil' }, lock: { crouch: 0.5 },   // how its attack moves (src/attack-motion.js)
     props: { range: 0.3, windup: 0.55, height: 0.2, time: 0.75, radius: 0.075, dmg: 3, rest: 0.9, every: 1.5 },
     make: (_, p) => {
-      const target = (e, c) => {
-        // where you stand, but no farther than it can jump
+      const target = (e, c, en) => {
+        // the ground under you, however high you are, but no farther than it can jump
         const t = (e.leapAt ||= new THREE.Vector3()).copy(c.foot), d = _away.copy(t).sub(e.pos).setY(0), max = p.range * 1.5;
-        if (d.length() > max) t.copy(e.pos).addScaledVector(d.normalize(), max).setY(c.foot.y);
+        if (d.length() > max) t.copy(e.pos).addScaledVector(d.normalize(), max).setY(Math.max(c.foot.y, e.pos.y));   // (looks down from the higher of you two: it may stop short on a slope)
+        t.y = en.groundUnder(t) ?? e.pos.y;
       };
       return {
         leapRadius: p.radius,
@@ -215,11 +216,11 @@ export const ENEMY_WORDS = {
           e.stateT -= c.dt * live;
           e.leapCd -= c.dt;
           if (e.state === 'approach') {
-            if (c.flat < p.range && e.grounded && e.leapCd <= 0 && live && !e.groundLocked && go(c)) { e.state = 'crouch'; e.stateT = p.windup; target(e, c); }
+            if (c.flat < p.range && e.grounded && e.leapCd <= 0 && live && !e.groundLocked && go(c)) { e.state = 'crouch'; e.stateT = p.windup; target(e, c, en); }
           } else if (e.state === 'crouch') {
             c.speed = 0;
             e.leapK = 1 - Math.max(0, e.stateT) / p.windup;
-            if (e.stateT > p.windup * 0.5) target(e, c);
+            if (e.stateT > p.windup * 0.5) target(e, c, en);
             if (e.stateT <= 0) { e.state = 'leap'; e.stateT = p.time; e.leapK = 0; (e.leapFrom ||= new THREE.Vector3()).copy(e.pos); e.airborne = true; en.leapGo(e); }
           } else if (e.state === 'leap') {
             // a ballistic arc from where it crouched onto the marked spot (it flies itself: no walking, no gravity)
@@ -299,7 +300,7 @@ export const ENEMY_WORDS = {
             const away = _away.copy(e.pos).sub(c.foot).setY(0);
             if (away.lengthSq() < 1e-6) away.set(1, 0, 0);
             const spot = c.foot.clone().addScaledVector(away.normalize(), p.land);
-            const floor = en.floorBelow(spot, c.foot.y);
+            const floor = en.world.groundBelow(_spot.copy(spot).setY(spot.y + 0.3)) ?? c.foot.y;   // (however high you are)
             (e.landFrom ||= new THREE.Vector3()).copy(e.pos);
             (e.landAt ||= new THREE.Vector3()).set(spot.x, floor + 0.76 * e.r, spot.z);
             e.state = 'land'; e.stateT = e.landMax = 0.8;

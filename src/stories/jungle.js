@@ -341,6 +341,23 @@ story('jungle/warnings-lie-on-the-slope', {
   },
 });
 
+story('jungle/a-lanternfly-hops-onto-the-hill', {
+  about: "With the jelly 30 cm up over a slope, a lanternfly's landing circle lies on the hill under it, and the lanternfly comes down on the hill.",
+  jungle: true,
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { enemies, player } = G(), J = jungle(), out = [];
+    for (const [x, z] of [[0.025, 0.025], [1.525, -2.025], [-2.525, 1.025]]) {
+      enemies.clear(); stand(x, z);
+      const y = J.land.at(x, z), e = enemies.spawn('lanternfly', V(x, J.land.at(x, z + 0.25) + 0.01, z + 0.25));
+      e.leapCd = 0;
+      step(60 * 6, () => { player.position.set(x, y + 0.3, z); player.velocity.set(0, 0, 0); return e.state === 'rest'; });
+      out.push({ state: e.state, mark: +(e.leapAt?.y - J.land.at(e.leapAt?.x, e.leapAt?.z)).toFixed(3), land: +(e.pos.y - J.land.at(e.pos.x, e.pos.z)).toFixed(3) });
+    }
+    return ok(out.every((o) => o.state === 'rest' && Math.abs(o.mark) < 0.05 && Math.abs(o.land) < 0.05), { out });   // (a Warning within 5 cm of the hill is drawn lying on it: vfx.js)
+  },
+});
+
 story('jungle/a-run-there-counts-for-nothing', {
   about: "A run in the test jungle is a dev run: three Elites, no Boss when the clock runs out, a Treasure spot or more to find, and no kept run left behind.",
   jungle: true,
