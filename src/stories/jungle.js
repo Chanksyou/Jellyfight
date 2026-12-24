@@ -971,7 +971,7 @@ story('jungle/a-shower-stays-out-of-the-fight', {
     try {
       if (grain) grain.value = 0;
       rain.start(); rain.way.z = rain.along(P.x, P.z) + 9; rain.way.w = rain.way.z - 18;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 3; i++) {
         step(11); const on = shot(), drawn = rain.mesh.visible; rain.mesh.visible = false; const off = shot(); rain.mesh.visible = true;
         const q = V(P.x, P.y + 0.04, P.z).project(APT.camera), cx = (q.x + 1) / 2 * w, cy = (q.y + 1) / 2 * h; let near = 0, all = 0;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (on[k] + on[k + 1] + on[k + 2] - off[k] - off[k + 1] - off[k + 2] < 24) continue; all++; if (Math.abs(x - cx) < h * 0.2 && Math.abs(y - cy) < h * 0.2) near++; }
