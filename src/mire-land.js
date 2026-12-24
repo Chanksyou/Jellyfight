@@ -79,7 +79,7 @@ function shape(random, tops, shelf, side) {
     return pool + (Math.max(0.022, ridge) - pool) * land + 0.004 * n4(x / 0.17 + 40, z / 0.17);
   });
   // where she lies: a low bank of mud with a pool round it
-  each((h, x, z) => { const d = Math.hypot(x, z) + 0.05 * n1(x / 0.4 + 60, z / 0.4); const own = 0.052 - 0.105 * smooth(0.5, 0.68, d) + 0.01 * n4(x / 0.2, z / 0.2); return own + (h - own) * smooth(0.82, 1.02, d); });
+  each((h, x, z) => { const d = Math.hypot(x, z) + 0.05 * n1(x / 0.4 + 60, z / 0.4); const own = 0.052 - 0.105 * smooth(0.48, 0.74, d) + 0.01 * n4(x / 0.2, z / 0.2); return own + (h - own) * smooth(0.82, 1.02, d); });
 
   // the high grounds: old peat that hasn't rotted down, its edge a dark face in some places and a slope in others; and the jungle's shelf, sheer all along
   for (const t of corners) each((h, x, z) => {
