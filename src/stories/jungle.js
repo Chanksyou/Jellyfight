@@ -114,7 +114,7 @@ story('jungle/nothing-sticks-to-a-cliff', {
 story('jungle/nothing-flickers-in-the-leaves', {
   about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); stand(1.4, 0); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, which is meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell and of open water, which are meant to shine, and between two of its beats)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
     const lights = ['glimmers', 'jungle air', 'lacewing'].map((n) => jungle().root.getObjectByName(n)); for (const l of lights) l.visible = false;
@@ -195,7 +195,7 @@ story('jungle/the-elderbell-is-soft-and-there', {
     const { player } = G(), J = jungle(), E = J.elder, P = player.position, v = player.velocity, top = E.y + 0.48, out = {};
     // dropped on its crown
     let low = Infinity, up = 0; const beats = E.beats;
-    tp(0.05, top + 0.15, 0.03, 0); for (let i = 0; i < 60; i++) { step(1); low = Math.min(low, P.y); up = Math.max(up, v.y); }
+    E.beat = 2.5; tp(0.05, top + 0.15, 0.03, 0); for (let i = 0; i < 60; i++) { step(1); low = Math.min(low, P.y); up = Math.max(up, v.y); }
     out.top = { low: +(low - top).toFixed(3), up: +up.toFixed(2), beat: E.beats > beats };
     // thrown at its side, in the air
     let near = Infinity, back = 0;
@@ -520,23 +520,80 @@ story('jungle/plants-are-grown-before-you-reach-them', {
   },
 });
 
+// One plant of a kind, alone, seen straight from above: which of 64 x 64 squares it covers. at: its 8 numbers (Meadow); half: half the width of the picture (m)
+function fromAbove(name, at, half) {
+  const { gfx } = G(), K = jungle().meadow.kinds.find((k) => k.name === name), R = gfx.renderer, n = 64, px = new Uint8Array(n * n * 4), target = new THREE.WebGLRenderTarget(n, n), was = R.getRenderTarget(), clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 3), only = new THREE.Scene(), home = K.mesh.parent, held = K.data.array.slice(0, 8), count = K.mesh.geometry.instanceCount, far = K.far.clone();
+  cam.position.set(at[0], at[1] + 1.5, at[2]); cam.up.set(0, 0, -1); cam.lookAt(at[0], at[1], at[2]);
+  only.add(K.mesh); K.mesh.visible = true; K.mesh.geometry.instanceCount = 1; K.far.set(9, 9);
+  K.data.array.set(at); K.data.clearUpdateRanges(); K.data.needsUpdate = true;
+  R.setRenderTarget(target); R.setClearColor(0, 0); R.clear(); R.render(only, cam); R.readRenderTargetPixels(target, 0, 0, n, n, px);
+  R.setRenderTarget(was); R.setClearColor(clear, alpha); target.dispose();
+  home.add(K.mesh); K.data.array.set(held); K.data.needsUpdate = true; K.mesh.geometry.instanceCount = count; K.far.copy(far); jungle().meadow.key = '';
+  const on = []; for (let q = 0; q < n * n; q++) if (px[q * 4 + 3] > 100) on.push([at[0] + ((q % n + 0.5) / n * 2 - 1) * half, at[2] - ((Math.floor(q / n) + 0.5) / n * 2 - 1) * half]);
+  return on;   // [x, z] of each square covered
+}
+
 story('jungle/no-two-plants-alike', {
   about: 'Plants of one kind differ as they do in nature: some have fewer leaves, and each leaf and petal is its own size and turned its own way. Drawn alone, a dozen clovers cover very different amounts of the picture.',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); },
   play() {
-    const { gfx } = G(), J = jungle(), K = J.meadow.kinds.find((k) => k.name === 'tripling'), R = gfx.renderer, size = 64, target = new THREE.WebGLRenderTarget(size, size), px = new Uint8Array(size * size * 4), was = R.getRenderTarget(), clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
-    const parts = J.meadow.kinds.filter((k) => new Set(Array.from(k.mesh.geometry.attributes.aPart.array).filter((_, i) => i % 4 === 2)).size > 2).length, cam = new THREE.OrthographicCamera(-0.06, 0.06, 0.06, -0.06, 0.01, 1), cover = [];
-    const land = [1.5, J.land.at(1.5, 1.5) + 0.2, 1.5], only = new THREE.Scene(), keep = K.mesh.parent, held = K.data.array.slice(0, 8), n = K.mesh.geometry.instanceCount;
-    cam.position.set(land[0], land[1] + 0.4, land[2]); cam.lookAt(...land); only.add(K.mesh); K.mesh.visible = true; K.mesh.geometry.instanceCount = 1;
-    for (let i = 0; i < 12; i++) {
-      K.data.array.set([...land, 1, 0, 0, 0, (i + 0.5) / 12]); K.data.clearUpdateRanges(); K.data.needsUpdate = true;
-      R.setRenderTarget(target); R.setClearColor(0, 0); R.clear(); R.render(only, cam); R.readRenderTargetPixels(target, 0, 0, size, size, px);
-      let c = 0; for (let q = 3; q < px.length; q += 4) if (px[q] > 100) c++; cover.push(c);
-    }
-    R.setRenderTarget(was); R.setClearColor(clear, alpha); keep.add(K.mesh); K.data.array.set(held); K.data.needsUpdate = true; K.mesh.geometry.instanceCount = n; J.meadow.key = ''; target.dispose();
-    const least = Math.min(...cover), most = Math.max(...cover);
+    const J = jungle(), y = J.land.at(1.5, 1.5) + 0.2, cover = Array.from({ length: 12 }, (_, i) => fromAbove('tripling', [1.5, y, 1.5, 1, 0, 0, 0, (i + 0.5) / 12], 0.06).length);
+    const parts = J.meadow.kinds.filter((k) => new Set(Array.from(k.mesh.geometry.attributes.aPart.array).filter((_, i) => i % 4 === 2)).size > 2).length, least = Math.min(...cover), most = Math.max(...cover);
     return ok(parts >= 10 && least > 60 && most > least * 1.5, { parts, cover });
+  },
+});
+
+story('jungle/each-kind-sways-its-own-way', {
+  about: 'With the jelly beside them, grass is swept over while the big leaves hardly stir, and no two kinds of plant answer it, or settle afterwards, in the same way.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, ways = Object.values(PLANTS).map((k) => `${k.sway} ${k.ring}`), moved = {};
+    for (const name of ['moongrass', 'beadreed', 'skyfrond', 'sailleaf']) {   // how far its middle moves, for its size
+      const half = PLANTS[name].tall * 1.5, middle = (x) => { U.uJ.value.set(x, y, 1.5); let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove(name, [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((a, q) => a + q[0], 0) / on.length / 6; } return sum; };
+      moved[name] = +((middle(1.47) - middle(9)) / half).toFixed(3);
+    }
+    U.uJ.value.copy(was);
+    return ok(new Set(ways).size === ways.length && moved.moongrass > 0.1 && moved.moongrass > moved.skyfrond * 2 && moved.moongrass > moved.sailleaf * 2 && moved.sailleaf > 0, moved);
+  },
+});
+
+story('jungle/leaves-stay-out-of-the-rock', {
+  about: 'Big plants at the foot of a cliff keep their leaves out of it, at rest and when the jelly brushes them toward it: seen from above, next to nothing of them is where the rock stands higher than they do.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), map = U.uLand.value, { at } = J.land, out = {}, flat = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
+    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true;
+    const inRock = (land) => { let inside = 0, all = 0; U.uLand.value = land;
+      for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6; let n = 0;
+        for (let i = 0; i < s.length && n < 4; i += 8) {
+          const p = [...s.subarray(i, i + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.2, p[2] + b * 0.2) - p[1]]).sort((a, b) => b[2] - a[2])[0];
+          if (Math.max(Math.abs(p[0]), Math.abs(p[2])) > 3.3 || wall[2] < 0.3) continue;
+          n++;
+          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + reach * p[3] + 0.02).length; }
+        } }
+      return +(inside / all).toFixed(3); };
+    out.kept = inRock(map); out.without = inRock(flat);
+    U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
+    return ok(out.kept < 0.02 && out.without > out.kept * 3, out);
+  },
+});
+
+story('jungle/skeins-fill-the-air', {
+  about: 'Five Skeins sail over the jungle at their own heights. Wherever the jelly stays a while, one comes by every so often, and none is ever over the jelly itself.',
+  jungle: true,
+  setup() { fresh({ waves: false, bubbles: false }); },
+  play() {
+    const { player } = G(), J = jungle(), all = J.animals.skeins, high = new Set(all.map((S) => S.high.toFixed(2))), came = [], gaps = []; let near = 9;
+    for (const h of J.hearts.slice(0, 3)) {
+      tp(h.x + 0.5, J.land.at(h.x + 0.5, h.z) + 0.01, h.z, 0); let n = 0, since = 0;
+      for (let i = 0; i < 60 * 8; i++) { G().GAME.step(1 / 8); const d = Math.min(...all.map((S) => Math.hypot(S.spine[0].x - player.position.x, S.spine[0].z - player.position.z))); if (i > 40) near = Math.min(near, d); if (d < 1.2) { n++; since = 0; } else gaps.push(++since / 8); }
+      came.push(+(n / 480).toFixed(2));
+    }
+    return ok(all.length === 5 && high.size === 5 && came.every((n) => n > 0.15) && Math.max(...gaps) < 40 && near > 0.1, { came, longest: Math.max(...gaps), near: +near.toFixed(2) });
   },
 });
 
@@ -615,7 +672,9 @@ story('jungle/light-goes-round', {
     J.animals.glimmers.slice(0, 12).forEach((g) => { g.x = g.hx = L.x; g.z = g.hz = L.z; }); pool.life = 0.5; const paid = J.water.paid;
     J.animals.release(L); step(60 * 9);
     const given = J.water.given, full = J.water.paid - paid;
+    const give = J.water.give; J.water.give = () => {};                 // (the fouling alone: Glimmers still on their way would top it up)
     J.weave.clear(); pool.life = 0.9; for (let i = 0; i < 20; i++) { J.weave.spot(J.weave.fear, pool.x, pool.z, 0.2, 1); step(6); }
+    J.water.give = give;
     return ok(given >= 5 && full >= 1 && pool.life < 0.6, { given, full, fouled: pool.life });
   },
 });

@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1145 adds the test jungle's first Elite of its own, the Veilcrane (`?jungle=1`): a tall crane with a veil of twenty glowing plumes that dances four attacks (Long steps, Reach, Turn, Leap) and then bows, which is the time to hit it. Beaten, it heals and goes on dancing to the Elderbell's beat. It has recorded sounds of its own, and the view flattens while you fight it so all of it is on screen.
+
+v1144 The jungle test world: gentler hills with more growing on the ground, leaves that fold up against rock instead of going into it, a movement of its own for each kind of plant beside the jelly, and five Skeins in the air instead of one.
+
 v1143 lets a tapped jump clear the side of the kitchen and bathroom sinks (a tap isn't cut short while the jelly is pushing into something), stops the kitchen cabinets' lip and the water pitcher's spout from blocking jumps in Acts 1 and 4, opens the Night-Light's circle over 0.4 s so it slides bugs out instead of snapping them to its edge, and shows a small +1 when Plastic Fangs heals, with clearer wording.
 
 v1142 The jungle test world: plants stand fully grown well before the jelly reaches them, with more of them in view. No two are alike: how many leaves and petals, how big and which way all differ. Moving downstream in the river carries the jelly a little faster than on land.

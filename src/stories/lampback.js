@@ -87,6 +87,16 @@ lbStory('it-walks-on-its-feet', "Walking and turning, every foot stays put on th
   return ok(slid < 1e-6 && steps >= 16 && !odd && apart < 0.16, say({ slid, steps, odd, apart }));
 });
 
+lbStory('its-feet-keep-up-while-it-aims', "While it turns to aim a slam or a roll at a jelly circling close, its feet step under it: none falls far behind, and none jumps across the ground in one frame.", () => {
+  const out = {};
+  for (const atk of ['slam', 'roll']) {
+    const e = startLamp(atk, { at: [0, 0.2] }), B = e.brain, F = B.feet, was = F.map((f) => ({ x: f.x, z: f.z })); let jump = 0, apart = 0, way = 0;
+    whole(e, () => { way += 2.2 / 60; keepAt(e, 0.2, way); F.forEach((f, i) => { jump = Math.max(jump, Math.hypot(f.x - was[i].x, f.z - was[i].z)); if (B.pose.curl < 0.3) apart = Math.max(apart, Math.hypot(f.x - B.x, f.z - B.z)); Object.assign(was[i], { x: f.x, z: f.z }); }); }, 60 * 2);
+    out[atk] = { jump: +jump.toFixed(3), apart: +apart.toFixed(3) };
+  }
+  return ok(Object.values(out).every((o) => o.jump < 0.035 && o.apart < 0.16), say(out));
+});
+
 lbStory('frightened-it-panics', "Under 65% Health a bud on its back opens and its Glimmers fly to the jelly; then it panics: it slams twice, throws three, rolls back along its lane, and is up again sooner.", () => {
   const S = SK(), out = {}, e = startLamp(null); e.hp = e.maxHp * 0.6; let glim = 0;
   step(60 * 3, () => { glim = Math.max(glim, e.brain.model.motes.filter((m) => m.on).length); return false; }); out.open = e.brain.model.open; out.glimmers = glim;

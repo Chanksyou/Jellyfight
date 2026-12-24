@@ -101,7 +101,7 @@ export class Lampback {
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
-  now(at) { return this.t >= at && this.t - this.dt < at; }
+  now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
   // a point on the ground, (x, z) from its spot, h up
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
   keepIn(x, z, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1; this.x = x * k; this.z = z * k; }
@@ -143,7 +143,7 @@ export class Lampback {
     this.far = hypot(dx, dz); this.near = this.far < 2;
     let free = true;
     this.speed = 0;
-    if (e.state === 'windup') { free = this.move === 'lob'; if (this[this.move](S[this.move])) this.rest(S); }
+    if (e.state === 'windup') { free = this.move === 'lob' || this.feetFree(S[this.move]); if (this[this.move](S[this.move])) this.rest(S); }
     else if (!awake) this.alone(dt);
     else {
       if (!this.met) { this.met = true; this.play('startle', STARTLE.secs, STARTLE.keys); this.say('fear'); e.cool = max(e.cool, STARTLE.secs - 0.4); free = false; }
@@ -265,15 +265,15 @@ export class Lampback {
   }
   slam(S) {
     const { w, h } = this.when, t = this.t, R = S.radius, dir = _dir.set(sin(this.yaw), 0, cos(this.yaw));
-    if (t < w * S.lock) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 14, this.dt, TURN * 4);
+    if (t < w * S.lock) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 14, this.dt, TURN * (this.e.angry ? 3 : 2));
     else if (!this.aim) this.aim = { yaw: this.yaw };
     const ax = this.x + dir.x * 0.03, az = this.z + dir.z * 0.03;
     if (t < h) {
       this.cone ||= this.warn('cone', ax, az, this.slamGeo(S.half), this.tele('wedge', S.half), _s.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);
       this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, t / h);
     }
-    if (this.now(w * 0.25)) this.step(2, ...this.backStep(2), 0.14, 0.012); if (this.now(w * 0.3)) this.step(3, ...this.backStep(3), 0.14, 0.012);
-    if (this.now(h - 0.02)) for (const i of [0, 1]) { this.wants(i, _a); const f = this.feet[i]; f.x = _a.x + dir.x * 0.05; f.z = _a.z + dir.z * 0.05; f.t = 1; f.up = 0; }
+    // the front feet come down with it, a short fast step to just ahead of where they stood
+    if (this.now(h - 0.1)) for (const i of [0, 1]) { this.wants(i, _a); this.step(i, _a.x + dir.x * 0.06, _a.z + dir.z * 0.06, 0.1, 0.004); }
     if (this.now(h)) {
       this.drop(this.cone); this.cone = null;
       const apex = this.spot(ax, az), O = this.owner;
@@ -291,7 +291,8 @@ export class Lampback {
     if (this.e.angry && !this.round) { this.round = 1; this.slamStart({ ...S, angryWindup: S.angryWindup * 0.8 }); return false; }
     return true;
   }
-  backStep(i) { this.wants(i, _a); return [_a.x - sin(this.yaw) * 0.03, _a.z - cos(this.yaw) * 0.03]; }
+  // while it still turns to aim (before the lock), its feet keep stepping under it
+  feetFree(S) { const m = this.move; return (m === 'slam' && this.t < this.when.w * S.lock) || (m === 'roll' && this.t < S.windup * Math.min(S.lock, 0.55)); }
   slamGeo(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
 
   // Lob: hunched, its tail curls up over its back, picks a bud, and flicks it at you; one dome where each comes down
@@ -389,7 +390,7 @@ export class Lampback {
       const a = this.yaw, dx = sin(a), dz = cos(a); let len = S.length;
       const along = this.x * dx + this.z * dz, c2 = this.x * this.x + this.z * this.z - ROLLROAM * ROLLROAM; len = min(len, max(0.25, -along + Math.sqrt(max(0, along * along - c2))));
       this.aim = { dx, dz, len, x: this.x, z: this.z, yaw: a };
-    } else if (!this.aim) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 10, this.dt, TURN * 3);
+    } else if (!this.aim) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 10, this.dt, TURN * (this.e.angry ? 3 : 2));
     const A = this.aim;
     if (A && !this.lane) this.lane = this.warn('lane', A.x, A.z, this.owner.stripGeo, this.tele('strip'), _s.set(S.width, 1, A.len), _c.set(S.width, S.height, A.len), A.yaw);
     // rocking: the ball rolls back, then forward, back further, and goes
@@ -401,7 +402,7 @@ export class Lampback {
     if (this.leg === 1 && this.lane) { this.drop(this.lane); this.lane = null; sfx.lampRoll(A.len / S.speed / 0.85); this.caught = false; }
     this.dist = min(A.len, this.dist + v * dt); const d = this.leg ? A.len - this.dist : this.dist;
     this.x = A.x + A.dx * d; this.z = A.z + A.dz * d; this.spin += go * v * dt / 0.05; this.hop = 0.016 * abs(sin(this.dist / 0.2 * PI));
-    for (const f of this.feet) { f.x = this.x; f.z = this.z; f.t = 1; f.up = 0; }
+    if (t > w * Math.min(S.lock, 0.55)) { const k = min(1, 20 * dt); for (const f of this.feet) { f.x += (this.x - f.x) * k; f.z += (this.z - f.z) * k; f.t = 1; f.up = 0; } }   // drawn in under it once it curls
     if (Math.random() < 30 * dt) { const b = this.spot(this.x - A.dx * go * 0.05, this.z - A.dz * go * 0.05, _b, 0.01); this.owner.fx.burst(b, LOOK.list('lampback-litter', ['#2c4a3a', '#4a3a2c', '#5a6b3a']), 1, 0.003, 0.3, b.y - 0.01); }
     if (this.near) { const W = this.jungle.weave; W.spot(W.press, this.home.x + this.x, this.home.z + this.z, 0.06, 4 * dt); }
     if (!this.caught && blastHits(this.spot(this.x, this.z, _c, BALL), 0.075, this.P, this.jelly)) { this.caught = true; this.struck(S.dmg, _c, S.knock); juice.feel('impact-big'); }
