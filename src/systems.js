@@ -376,8 +376,9 @@ export class ShadowSystem {
     this.bugShadows(n);
   }
   // instance i: `cell`'s shape at (x, y, z), turned to `yaw`, `half` wide each way, `dark` at its darkest, `h` above its surface
-  place(i, cell, x, y, z, yaw, half, dark, h, jelly = 0, reach = Infinity) {
-    const cr = Math.min(cell.crop ?? 1, reach / half), m = this._m.makeRotationY(yaw).scale(this._s.set(half * cr, 1, half * cr)).setPosition(x, y, z), L = this.look.array, C = this.cast.array, M = this.bugs.instanceMatrix.array, e = m.elements, d = this.dirty;
+  // (turn: a quaternion in place of yaw, for a bug lying on a slope)
+  place(i, cell, x, y, z, yaw, half, dark, h, jelly = 0, reach = Infinity, turn = null) {
+    const cr = Math.min(cell.crop ?? 1, reach / half), m = (turn ? this._m.makeRotationFromQuaternion(turn) : this._m.makeRotationY(yaw)).scale(this._s.set(half * cr, 1, half * cr)).setPosition(x, y, z), L = this.look.array, C = this.cast.array, M = this.bugs.instanceMatrix.array, e = m.elements, d = this.dirty;
     const c0 = i * 3, l0 = i * 4, sf = Math.min(1, h * this.softPerM);
     let was;   // each buffer is sent only if a value differs from what it holds (float32 in the array, so compare after the write; bugShadows sends)
     for (let k = i * 16, j = 0; j < 16; j++, k++) { was = M[k]; M[k] = e[j]; if (M[k] !== was) d.m = true; }
@@ -441,10 +442,13 @@ export class ShadowSystem {
       if (e.shadowLinks) {   // a body that bends (a millipede): a soft spot under every few links, as the chain lies now
         const L = e.shadowLinks, spot = e.r * this.linkSize * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)), d = Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)) * this.linkDark;
         const k0 = e.mesh.scale.x, c = Math.cos(yaw), sn = Math.sin(yaw);   // (from the links' own places this frame, not last frame's matrices)
-        for (let k = 0; k < L.length && n < max; k += this.linkStep) { const l = L[k].position, lx = l.x * k0, lz = l.z * k0; n = this.place(n, S.cell('disc'), x + lx * c + lz * sn, floor + 0.0015, z - lx * sn + lz * c, 0, spot, d, h); }
+        for (let k = 0; k < L.length && n < max; k += this.linkStep) {
+          const l = L[k].position, lx = l.x * k0, lz = l.z * k0, X = x + lx * c + lz * sn, Z = z - lx * sn + lz * c, hill = e.crawl;   // (hill: each on the slope under it)
+          n = this.place(n, S.cell('disc'), X, (hill ? hill.at(X, Z) : floor) + 0.0015, Z, 0, spot, d, h, 0, Infinity, hill ? hill.flat(X, Z, spot) : null);
+        }
         continue;
       }
-      n = this.place(n, cell, x, floor + 0.0015, z, yaw, half * (1 + h * this.airWiden), Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)), h, 0, o ? e.r * this.eliteReach * (1 + h * this.airWiden) : Infinity);
+      n = this.place(n, cell, x, floor + 0.0015, z, yaw, half * (1 + h * this.airWiden), Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)), h, 0, o ? e.r * this.eliteReach * (1 + h * this.airWiden) : Infinity, e.up && !h ? e.root.quaternion : null);
     }
     inst.count = n;
     inst.visible = n > 0;
