@@ -28,8 +28,8 @@ export const REST = {
 const CH = Object.keys(REST), HIST = 96;
 export const BALL = 0.088;                                            // how high its middle is, curled
 
-// ------------------------------------------------------------------ shaders
-const VERTEX = `${SHARED}
+// ------------------------------------------------------------------ shaders (the Loomwalker's body borrows VERTEX, FHEAD and TAIL)
+export const VERTEX = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec3 aFx; attribute vec2 aUv; uniform float uGround;
@@ -45,7 +45,7 @@ void main() {
   vec4 mv = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
   #include <logdepthbuf_vertex>
 }`;
-const FHEAD = `#include <common>
+export const FHEAD = `#include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uHaze, uMoon, uMoonDir, uPulse, uNectar, uRot, uHeart, uHide, uBelly, uLeafA, uLeafB, uMoss;
 uniform float uT, uSick, uLine, uHope, uFlash;
@@ -54,7 +54,7 @@ varying vec3 vN, vV, vL; varying vec3 vFx; varying vec2 vUv2; varying float vHaz
 float sickHere() { return uSick * smoothstep(uLine - 0.12, uLine + 0.02, vFx.y); }
 float edgeOf() { return uSick * smoothstep(0.1, 0.0, abs(vFx.y - uLine)) * step(0.01, uLine); }
 `;
-const TAIL = `
+export const TAIL = `
   col += uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>

@@ -3025,6 +3025,13 @@ export const sfx = {
     if (!ready() || !gap('loomSpin', 400)) return; if (sample('loom-spin')) return; const j = jitter(0.05);
     swell('noise', [5200 * j, 6400 * j, 5600 * j], 0.9, 0.025, { peak: 0.35, q: 1.5 });
   },
+  // beaten, it heals (played in place of boom): a soft silk hiss under glassy tones opening upward
+  loomHeal() {
+    if (!ready() || !gap('loomHeal', 500)) return; const j = jitter(0.015), f = 196 * j;
+    swell('noise', [3000, 1800, 900], 1.2, 0.03, { peak: 0.2, q: 1 });
+    for (const [m, v, d] of [[1, 0.07, 1.8], [2, 0.06, 1.8], [3, 0.03, 1.4]]) tone('sine', f * m, f * m * 0.999, d, v, 0.25);
+    [4, 5, 6, 8].forEach((m, i) => swell('triangle', [f * m * 0.99, f * m], 2.4 - i * 0.2, 0.035 - i * 0.005, { delay: 0.45 + i * 0.2, peak: 0.3 }));
+  },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns
   // (a rising hiss and a pop, a dull thud on the jelly) and its Fairy ring caps sprouting

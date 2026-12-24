@@ -667,9 +667,9 @@ export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bu
   e.next = ELITE_ATTACKS.veilcrane.indexOf(atk); e.cool = atk ? 0 : 1e9;
   return e;
 }
-// the Lampback on the next high ground (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+// the Lampback on the third high ground (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
-export const lampSpot = (x, z) => topSpot(1, x, z);
+export const lampSpot = (x, z) => topSpot(2, x, z);
 export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bubbles = false } = {}) {
   fresh({ bubbles, lash: false });
   const e = lamp(), P = lampSpot(...at);
@@ -677,6 +677,19 @@ export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bub
   if (hold) holdJelly();
   e.cool = 1e9; step(150);                                             // it has seen you, and got over the start
   if (angry) { e.hp = e.maxHp * 0.6; step(200); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
+// the Loomwalker on the second high ground (loomwalker.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const loom = () => G().run.elites.list.find((e) => e.kind === 'loomwalker');
+export const loomSpot = (x, z) => topSpot(1, x, z);
+export function startLoom(atk, { at = [0, 0.3], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = loom(), P = loomSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(130);                                             // it has seen you, and got over the start
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
@@ -790,7 +803,8 @@ export const EVERY_ATTACK = {
 };
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
-  lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])) };
+  lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
+  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])) };
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
 const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
