@@ -4505,5 +4505,273 @@
     ]
    }
   }
+ },
+ "elite-veilcrane": {
+  "file": "elite-veilcrane.mp3",
+  "for": [
+   "elite veilcrane"
+  ],
+  "bytes": 184365,
+  "native24": true,
+  "seconds": 18.38,
+  "roles": {
+   "crane-call": {
+    "cue": [
+     "craneCall",
+     "hope"
+    ],
+    "vol": 0.25,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.859,
+      "peak": 0.5915
+     },
+     {
+      "start": 0.969,
+      "length": 0.8624,
+      "peak": 0.6186
+     }
+    ]
+   },
+   "crane-cry": {
+    "cue": [
+     "craneCall",
+     "heartbreak"
+    ],
+    "vol": 0.28,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 1.8864,
+      "length": 1.134,
+      "peak": 0.232
+     }
+    ]
+   },
+   "crane-well": {
+    "cue": [
+     "craneCall",
+     "well"
+    ],
+    "vol": 0.16,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 3.0754,
+      "length": 1.5826,
+      "peak": 1.2194
+     }
+    ]
+   },
+   "crane-step": {
+    "cue": [
+     "craneStep",
+     1
+    ],
+    "vol": 0.28,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.713,
+      "length": 0.3656,
+      "peak": 0.0189
+     },
+     {
+      "start": 5.1336,
+      "length": 0.3607,
+      "peak": 0.049
+     },
+     {
+      "start": 5.5493,
+      "length": 0.3058,
+      "peak": 0.0358
+     },
+     {
+      "start": 5.91,
+      "length": 0.3814,
+      "peak": 0.0365
+     }
+    ]
+   },
+   "crane-coil": {
+    "cue": [
+     "craneCoil",
+     0.65
+    ],
+    "vol": 0.25,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 6.3464,
+      "length": 0.6643,
+      "peak": 0.5301
+     }
+    ]
+   },
+   "crane-strike": {
+    "cue": [
+     "craneStrike"
+    ],
+    "vol": 0.53,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.0658,
+      "length": 0.3289,
+      "peak": 0.0633
+     },
+     {
+      "start": 7.4497,
+      "length": 0.3897,
+      "peak": 0.063
+     }
+    ]
+   },
+   "crane-tug": {
+    "cue": [
+     "craneTug"
+    ],
+    "vol": 0.14,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.8944,
+      "length": 0.3525,
+      "peak": 0.1833
+     },
+     {
+      "start": 8.3019,
+      "length": 0.3543,
+      "peak": 0.2201
+     }
+    ]
+   },
+   "crane-free": {
+    "cue": [
+     "craneFree"
+    ],
+    "vol": 0.18,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.7111,
+      "length": 0.5544,
+      "peak": 0.239
+     }
+    ]
+   },
+   "crane-spin": {
+    "cue": [
+     "craneSpin",
+     2.6
+    ],
+    "vol": 0.36,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.3206,
+      "length": 2.4346,
+      "peak": 1.673
+     }
+    ]
+   },
+   "crane-leap": {
+    "cue": [
+     "craneLeap"
+    ],
+    "vol": 0.36,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.8102,
+      "length": 0.9083,
+      "peak": 0.4316
+     }
+    ]
+   },
+   "crane-float": {
+    "cue": [
+     "craneFloat",
+     1.5
+    ],
+    "vol": 0.1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 12.7735,
+      "length": 1.3741,
+      "peak": 0.2438
+     }
+    ]
+   },
+   "crane-land": {
+    "cue": [
+     "craneLand"
+    ],
+    "vol": 0.56,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 14.2027,
+      "length": 0.9816,
+      "peak": 0.0399
+     }
+    ]
+   },
+   "crane-bow": {
+    "cue": [
+     "craneBow"
+    ],
+    "vol": 0.1,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 15.2392,
+      "length": 0.8915,
+      "peak": 0.2811
+     }
+    ]
+   },
+   "crane-ruffle": {
+    "cue": [
+     "craneRuffle"
+    ],
+    "vol": 0.11,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 16.1857,
+      "length": 0.7183,
+      "peak": 0.0504
+     },
+     {
+      "start": 16.959,
+      "length": 0.7087,
+      "peak": 0.4391
+     }
+    ]
+   },
+   "crane-hurt": {
+    "cue": [
+     "craneHurt"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 17.7227,
+      "length": 0.2778,
+      "peak": 0.1216
+     },
+     {
+      "start": 18.0555,
+      "length": 0.2701,
+      "peak": 0.1168
+     }
+    ]
+   }
+  }
  }
 }

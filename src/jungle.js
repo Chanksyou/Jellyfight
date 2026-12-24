@@ -22,6 +22,7 @@ import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Pools, Ripples, dig, waterUniforms } from './jungle-water.js';
+import { Veilcrane } from './veilcrane.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
 import { rimLine, rimRoots } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
@@ -353,7 +354,7 @@ class Jungle {
     bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
   }
 
-  // the stage act 1's run plays here: its bugs, its Treasures and its clock, its Elites on the three high grounds (stand-ins till the jungle has its own), and no Boss yet
+  // the stage act 1's run plays here: its bugs, its Treasures and its clock, its Elites on the three high grounds (the Veilcrane, and two stand-ins till the jungle has more of its own), and no Boss yet
   makeStage() {
     const { at, slope } = this.land, spots = [], random = this.random;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.011) return false; return true; };
@@ -377,7 +378,8 @@ class Jungle {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
       boss: { name: 'No Boss yet', kind: null, walls: [] },
       vents: [], climbs: [], walls: [], spots,
-      elites: STAGE1.elites.map(({ kind }, i) => { const t = this.land.tops[i], box = (s) => (s > 0 ? [2.15, 3.5] : [-3.5, -2.15]), [x0, x1] = box(t.sx), [z0, z1] = box(t.sz); return { kind, at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - 0.15, z0], max: [x1, t.y + 0.9, z1] } }; }),
+      elites: [{ kind: 'veilcrane', brain: Veilcrane, near: 1.55, low: 0.35 }, { kind: 'mug' }, { kind: 'kettle' }].map(({ kind, brain, near = 2.15, low = 0.15 }, i) => { const t = this.land.tops[i], box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]),   // (near, low: how far down its road it still fights you; one with a long reach needs room to be dodged)
+        [x0, x1] = box(t.sx), [z0, z1] = box(t.sz); return { kind, brain, jungle: this, at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }; }),
       // where bugs come out: beside the stones and Heartroots
       exits: [...this.stones, ...this.hearts].map((s) => { const a = random() * TAU; return [s.x + Math.cos(a) * (s.r + 0.09), s.z + Math.sin(a) * (s.r + 0.09), 'floor shade']; }),
     };
