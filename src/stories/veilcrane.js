@@ -132,11 +132,12 @@ crStory('well-it-greets-you-and-goes-round-you', "Come up to it after a while aw
   const e = healed(), B = e.brain, P = G().player.position; keepAway(e, 0.9); step(60 * 6); let met = null, near = 9;
   for (let k = 0; k < 60 * 25 && !met; k++) { const a = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z), d = 0.3; P.x = e.base.x + B.x + Math.sin(a) * d; P.z = e.base.z + B.z + Math.cos(a) * d; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001; step(1); if (B.move === 'greet') met = k / 60; }
   step(60); const turned = Math.abs(Math.atan2(Math.sin(B.yaw - Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z)), Math.cos(B.yaw - Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z))));
-  // now it's off somewhere, and you stand in the middle of its way
-  let went = 0; step(60 * 40, () => B.move === 'stroll' && Math.hypot(B.life.to.x - B.x, B.life.to.z - B.z) > 0.55);
-  const x = B.x, z = B.z; P.x = e.base.x + (x + B.life.to.x) / 2; P.z = e.base.z + (z + B.life.to.z) / 2; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001;
-  for (let k = 0; k < 60 * 20; k++) { step(1); near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); went = Math.max(went, Math.hypot(B.x - x, B.z - z)); }
-  return ok(met !== null && turned < 0.5 && near > 0.19 && near < 0.6 && went > 0.2, say({ met, turned, near, went }));
+  // now you're away, it's off to a spot well over half a metre off, and you turn up in the middle of its way
+  const away = craneSpot(0, 1.6); tp(away.x, away.y, away.z); step(1); for (let i = 0; i < 200; i++) { B.life.stroll(); if (B.move === 'stroll' && Math.hypot(B.life.to.x - B.x, B.life.to.z - B.z) > 0.55) break; }
+  const to = B.life.to, long = Math.hypot(to.x - B.x, to.z - B.z); P.x = e.base.x + (B.x + to.x) / 2; P.z = e.base.z + (B.z + to.z) / 2; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001;
+  let aside = null, walked = 0, x = B.x, z = B.z;
+  for (let k = 0; k < 60 * 60 && walked < 0.3; k++) { step(1); near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); if (B.life.to !== to) { aside ??= k / 60; walked += Math.hypot(B.x - x, B.z - z); } x = B.x; z = B.z; }
+  return ok(met !== null && turned < 0.5 && long > 0.55 && aside !== null && near > 0.19 && near < 0.3 && walked >= 0.3, say({ met, turned, long, near, aside, walked }));
 });
 
 crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head above the screen, so the view flattens and backs off while it's awake, and comes back to the player's own when you leave.", () => {
