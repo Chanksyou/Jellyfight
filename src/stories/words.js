@@ -1395,7 +1395,7 @@ story('words/leap-subtle-warning', {
       samples.push({ opacity: m.material.opacity, inside: m.material.opacity * m.material.uniforms.uWash.value, radius: m.scale.x, progress: m.material.progress, visible: m.visible });
     }
     e.state = 'rest'; enemies.drawLeaps(0);
-    return ok(samples.every(s => s.visible && s.opacity >= .8 && s.opacity <= .86 + 1e-9 && s.inside > .05 && s.inside < .13 && s.radius === .2)
+    return ok(samples.every(s => s.visible && s.opacity >= .8 && s.opacity <= .86 + 1e-9 && s.inside > .02 && s.inside < .08 && s.radius === .2)
       && samples.map(s => s.progress).join() === '0,0.25,0.5,0.5,0.75,1' && !enemies.leapMarks[0].visible, { samples, hiddenAfter: !enemies.leapMarks[0].visible });
   },
 });

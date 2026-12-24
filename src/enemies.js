@@ -1685,7 +1685,8 @@ export class Enemies {
       let M = this.leapMarks[n];
       if (!M) {
         M = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new TeleMaterial(hostile('leap'), 'circle'));
-        M.material.uniforms.uWash.value = LOOK.num('leap-warning-fill', 0.14);
+        M.material.uniforms.uWash.value = LOOK.num('leap-warning-fill', 0.07);
+        M.material.uniforms.uRing.value = LOOK.num('leap-warning-ring', 0.05);
         M.renderOrder = 3;
         this.scene.add(M);
         this.leapMarks.push(M);
