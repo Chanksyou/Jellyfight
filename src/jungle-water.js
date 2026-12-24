@@ -106,13 +106,13 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   vec3 v = normalize(cameraPosition - at), r = reflect(-v, n);
   float look = max(0.25, abs(v.y)), near = distance(at, uJ);
   // what it takes: the shallows are clear, deep water goes dark and blue
-  float take = 1.0 - exp(-deep / look * 15.0);
+  float take = 1.0 - exp(-deep / look * 12.0);
   vec3 light = uSky * 0.55 + uMoon * canopy(at.xz) * 0.5 + uJellyColor * uJellyLight / (near * near + 0.006);
-  vec3 c = mix(uShoal, uDeep, smoothstep(0.015, 0.1, deep)) * light * (0.75 + 0.5 * a.r) * take;
+  vec3 c = mix(uShoal * smoothstep(-0.01, 0.045, deep), uDeep, smoothstep(0.02, 0.1, deep)) * light * (0.75 + 0.5 * a.r) * take;
   // light bent on to the bed, seen where the bed is, not where the surface is
   vec2 bed = at.xz - v.xz / look * deep * 0.75 + n.xz * 0.012;
   float bent = max(0.0, 1.0 - abs(texture2D(uNoise, bed * 2.1 + vec2(uT * 0.013, 0.0)).g - texture2D(uNoise, bed * 2.3 - vec2(0.0, uT * 0.017)).g) * 7.0);
-  c += light * uShoal * bent * (bent + max(0.0, wave.z) * 2.0) * 0.55 * exp(-deep * 14.0) * smoothstep(0.004, 0.02, deep) * still;
+  c += light * uShoal * bent * (bent + max(0.0, wave.z) * 2.0) * 0.36 * exp(-deep * 14.0) * smoothstep(0.004, 0.02, deep) * still;
   // the canopy upside down: gaps of sky between dark leaves, bent by every wave
   float glance = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
   vec4 over = texture2D(uNoise, (at.xz + r.xz / max(0.3, r.y) * 0.9) * 0.42);

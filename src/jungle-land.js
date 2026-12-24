@@ -121,7 +121,9 @@ function hills(random, tops, roads, via) {
 // The river: the cheapest way for water from `via.from` to `via.to`, which are over the walls at two sides. It would rather
 // run down than up, keeps off the middle and the high grounds, and cuts a bed where the land rises in its way.
 // Gives [{ x, z, y (the water's top), half (half its width), deep (how deep its middle is), s (how far along), fall (how steeply it drops here) }]
+const cutAt = (p, x, z) => p.cut[(x - p.x) * p.dz - (z - p.z) * p.dx > 0 ? 0 : 1];   // (the bank on that side of it)
 const FALL = 0.3;                   // how far it falls where it goes over an edge (m)
+const SUNK = 0.034;                  // how far below the land round it the water lies (m)
 const SHOAL = 0.03, POOL = 0.12;     // the water's depth (m): it runs shallow over most of its bed, and stands over the jelly's head in its pools
 function carve(H, via, n, wet, tops, roads) {
   const M = N / 2, at2 = (v) => Math.max(0, Math.min(M - 1, Math.floor((v + HALF) / (2 * CELL)))), mid2 = (i) => (i + 0.5) * 2 * CELL - HALF, h2 = (i, j) => H[(j * 2) * N + i * 2];
@@ -151,9 +153,9 @@ function carve(H, via, n, wet, tops, roads) {
   for (let i = 1; i < line.length; i++) {
     const [ax, az] = line[i - 1], [bx, bz] = line[i], d = Math.hypot(bx - ax, bz - az);
     for (; left < d; left += step, s += step) {
-      const x = ax + (bx - ax) * left / d, z = az + (bz - az) * left / d, sx = Math.max(-PLAY, Math.min(PLAY, x)), sz = Math.max(-PLAY, Math.min(PLAY, z));
-      const h = H[Math.floor((sz + HALF) / CELL) * N + Math.floor((sx + HALF) / CELL)];   // (over the walls: the height at them)
-      out.push({ x, z, y: y = Math.min(y - 0.0006, h - 0.006), half: 0.15 + 0.07 * n(s / 0.7, 4.5), deep: 0, s, fall: 0 });
+      const x = ax + (bx - ax) * left / d, z = az + (bz - az) * left / d, on = (v) => Math.floor((Math.max(-PLAY, Math.min(PLAY, v)) + HALF) / CELL), land = (off) => H[on(z + (bx - ax) / d * off) * N + on(x - (bz - az) / d * off)];   // (over the walls: the height at them)
+      const h = Math.min(land(0), land(0.27) + 0.02, land(-0.27) + 0.02);   // (it lies below both its banks)
+      out.push({ x, z, y: y = Math.min(y - 0.0006, h - SUNK), half: 0.15 + 0.07 * n(s / 0.7, 4.5), deep: 0, s, fall: 0 });
     }
     left -= d;
   }
@@ -182,6 +184,13 @@ function carve(H, via, n, wet, tops, roads) {
     p.deep = SHOAL + (POOL - SHOAL) * k; p.half += 0.15 * k;
   }
   for (let g = 0; g < 4; g++) for (let i = 1; i < out.length - 1; i++) { out[i].deep = (out[i - 1].deep + 2 * out[i].deep + out[i + 1].deep) / 4; out[i].half = (out[i - 1].half + 2 * out[i].half + out[i + 1].half) / 4; }
+  // how each bank came to be, 0 laid down and 1 cut away, on its right [0] and its left [1] as it runs: it eats into the outside of a bend, and
+  // leaves gravel on the inside. Where a road wades through, both are trodden down
+  out.forEach((p, i) => {
+    const a = out[Math.max(0, i - 9)], b = out[Math.min(out.length - 1, i + 9)], ux = p.x - a.x, uz = p.z - a.z, vx = b.x - p.x, vz = b.z - p.z, turn = Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz), l = Math.hypot(ux + vx, uz + vz) || 1;
+    p.dx = (ux + vx) / l; p.dz = (uz + vz) / l;
+    p.cut = [1, -1].map((side) => smooth(-0.3, 0.5, side * turn + 0.12 + 0.6 * n(p.s / 0.55, 33 + 9 * side)) * smooth(0.2, 0.45, near(p.x, p.z)) * smooth(1, 0.3, p.fall));
+  });
   // its bed, its banks, and the lip it first falls from
   const by = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -193,7 +202,8 @@ function carve(H, via, n, wet, tops, roads) {
     const d = near - best.half;
     if (d < 0.5) by[k] = best;
     if (d < 0) { H[k] = best.y + 0.004 - best.deep * smooth(1, 0.3, near / best.half); wet[k] = 1; }
-    else if (d < 0.42) { const bank = best.y + 0.012 + 0.05 * d; H[k] = best.y > H[k] + 0.2 ? bank - d * 0.4 : bank + (H[k] - bank) * smooth(0, dry ? 0.42 : 0.12, d); }   // (through the wall it has cut only a notch)
+    else if (d < 0.42) { const bank = best.y + 0.012 + 0.05 * d, was = H[k]; H[k] = best.y > was + 0.2 ? bank - d * 0.4 : bank + (was - bank) * smooth(0, dry ? 0.42 : 0.12, d);
+      const cut = dry ? cutAt(best, x, z) : 0; if (cut > 0) H[k] = Math.max(H[k], best.y + 0.012 + 0.034 * cut * smooth(0, 0.05, d) * smooth(0.4, 0.1, d)); }   // (through the wall it has cut only a notch)
   }
   const was = H.slice();
   // once the ways round have been worn through it (openUp): the water stands over its bed again, and its banks hold it
@@ -203,6 +213,13 @@ function carve(H, via, n, wet, tops, roads) {
     for (let i = out.length - 2; i >= 0; i--) out[i].y = Math.max(out[i].y, bed(out[i]) + 0.02, out[i + 1].y + 0.0006);
     falls();
     for (let k = 0; k < N * N; k++) if (by[k]) { const p = by[k], d = Math.hypot(p.x - mid(k % N), p.z - mid((k / N) | 0)) - p.half; if (d > -0.03 && p.fall < 1) H[k] = Math.max(H[k], p.y + 0.008 - 0.35 * Math.max(0, d - 0.05)); }
+  };
+  // over any point near it: which step of it is nearest, how far to the water's edge there (below 0: in it), and how far its bank is cut away. Null: nowhere near
+  out.edge = (x, z) => {
+    const p = by[Math.max(0, Math.min(N - 1, Math.floor((z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL)))];
+    if (!p) return null;
+    const along = Math.max(-0.02, Math.min(0.02, (x - p.x) * p.dx + (z - p.z) * p.dz));   // (between its steps, too)
+    return { p, off: Math.hypot(x - p.x - p.dx * along, z - p.z - p.dz * along) - p.half, cut: cutAt(p, x, z) };
   };
   // over each square: how far to the water's edge (below 0: in it; 9: nowhere near), and how high the water stands
   out.shore = () => Float32Array.from({ length: N * N }, (_, k) => (by[k] ? Math.hypot(by[k].x - mid(k % N), by[k].z - mid((k / N) | 0)) - by[k].half : 9));
