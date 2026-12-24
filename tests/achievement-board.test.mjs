@@ -612,6 +612,15 @@ test('the Worker\'s Pressure costs match content/pressures.kdl', () => {
   assert.deepEqual(PRESSURES, kdl);
 });
 
+test('checkRun: a Deep run past Depth 20 from an older copy of the game (bonus stopped at x2) still checks; other scores do not', () => {
+  const all = Object.fromEntries(Object.entries(PRESSURES).map(([id, c]) => [id, c.length])), deepest = DEPTH_PAID_TO;
+  const run = [deepAct(1, 'died', 7000, 7000, all, deepest)];
+  assert.equal(checkRun(run, Math.round(7000 * depthBonus(deepest)), 'normal', SEASON, deepest), null);   // today's payout
+  assert.equal(checkRun(run, 7000 * 2, 'normal', SEASON, deepest), null);                                // the old one, x2
+  assert.equal(checkRun(run, 7000 * 2 + 1, 'normal', SEASON, deepest), 'unverified');
+  assert.equal(checkRun(run, Math.round(7000 * (depthBonus(deepest) + 0.05)), 'normal', SEASON, deepest), 'unverified');
+});
+
 test('the Depth bonus keeps growing to the deepest Depth (every Pressure at its top rank)', () => {
   const deepest = Object.values(PRESSURES).flat().reduce((a, b) => a + b, 0);
   assert.equal(DEPTH_PAID_TO, deepest);
