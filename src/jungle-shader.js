@@ -105,7 +105,7 @@ export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
-    uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
+    uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
@@ -373,6 +373,7 @@ const LAND_FRAGMENT = /* glsl */`
 ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
+uniform sampler2D uBank;      // the river (jungle-bank.js): how far to its water, how far its bank is cut away, how high it stands, whether it is near
 uniform sampler2D uPaint;     // r: the Weave's threads, g: shade under plants, b: bare soil
 uniform vec3 uMossA, uMossB, uSoilA, uSoilB, uBarkA, uBarkB;
 varying vec3 vAt, vN;
@@ -428,7 +429,19 @@ void main() {
   vec3 trod = mix(uSoilB * (0.5 + 1.05 * clod * clod * 1.6), mix(uSoilA, uSoilB, 0.42 + 0.3 * soft) * (0.9 + 0.25 * broad), packed);
   trod *= 1.0 - 0.35 * packed * (1.0 - damp) * smoothstep(0.035, 0.0, abs(texture2D(uNoise, vAt.xz * 1.15 + 0.7).g - 0.5));   // dry, it cracks
   soil = mix(soil, trod * (1.0 - 0.45 * damp), worn * 0.92);
-  float bare = clamp(steep * 1.15 + worn + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
+  // the river's banks: gravel and pale silt where it laid them down, raw earth where it cut them, black and soaked up to a hand over the water,
+  // with a line of slime where it laps
+  vec4 bank = texture2D(uBank, onMap(vAt.xz)); float soak = 0.0, bar = 0.0;
+  if (bank.a > 0.0 && vBark < 0.95) {
+    float over = vAt.y - bank.b, beside = bank.a * smoothstep(0.3, 0.12, bank.r), ragged = 0.6 * (tuft.g - 0.5) + 0.5 * (broad - 0.5);
+    bar = beside * (1.0 - vBark) * smoothstep(0.6, 0.3, bank.g) * smoothstep(0.075, 0.045, bank.r + 0.11 * ragged);
+    bar = max(bar, beside * (1.0 - vBark) * smoothstep(0.004, -0.004, over));
+    soak = beside * smoothstep(0.024, 0.004, over + 0.016 * ragged);
+    vec4 grit = texture2D(uNoise, vAt.xz * 9.0);
+    soil = mix(soil, mix(uSoilB * vec3(1.05, 1.02, 0.95), uSoilB * vec3(1.5, 1.5, 1.42), grit.g * grit.g * 1.5) * (0.6 + 0.5 * broad), bar * 0.85);
+    soil = mix(soil, uMossA * vec3(1.1, 1.5, 0.8), 0.6 * beside * smoothstep(0.011, 0.004, abs(over - 0.004 - 0.008 * ragged)) * smoothstep(0.4, 0.6, tuft.a));
+  }
+  float bare = clamp(steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
   bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
   soil = mix(soil, bark, vBark);
   // close up: every sprig, crumb, crack and fibre; and the moss gives way to what is under it tuft by tuft
@@ -452,7 +465,10 @@ void main() {
     soil *= mix(vec3(1.0), (u.b * 2.0) * mix(vec3(0.88, 0.97, 1.08), vec3(1.1, 1.04, 0.93), u.b), near * uClose.y);
     wet = near * over * (0.35 + 0.9 * damp + 0.3 * sheer) * (1.0 - 0.7 * vBark) * smoothstep(0.1, 0.6, u.b);   // damp grit and rock glint where they catch a light
   }
-  vec3 col = mix(moss, soil, bare);
+  float cobble = vGrain.x * (1.0 - step(0.001, vBark));   // a stone the river has rolled smooth: grey, rust or slate
+  if (cobble > 0.05) { soil = mix(mix(uBarkB, vec3(0.2, 0.23, 0.26), smoothstep(0.2, 0.5, cobble)), vec3(0.42, 0.4, 0.36), smoothstep(0.6, 0.9, cobble)) * (0.55 + 0.7 * rock.g) * (0.8 + 0.4 * n.y); bare = max(bare, 0.92); }
+  if (soak > 0.0) { soil *= 1.0 - 0.5 * soak; moss *= 1.0 - 0.35 * soak; wet = max(wet, soak * (0.5 + near * 0.5) * (1.0 - 0.6 * vBark)); }
+  vec3 col = mix(moss, soil, bare) * (1.0 - vGrain.y * (1.0 - step(0.001, vBark)));   // (vGrain.y on the ground: how deep in a hollow it lies)
   col *= 1.0 - 0.5 * lip;
   n = normalize(n + bump);
   vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) + moon * max(0.0, dot(n, uMoonDir));

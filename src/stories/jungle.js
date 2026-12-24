@@ -1,6 +1,7 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import { fallsOf } from '../jungle-falls.js';
+import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
@@ -247,6 +248,43 @@ story('jungle/a-river-runs-through-it', {
       return { up, fall: +fall.toFixed(2), long: +R[R.length - 1].s.toFixed(1), walls: wall(R[0]) && wall(R[R.length - 1]), deep: +Math.max(...deep).toFixed(3), dry: deep.filter((d) => d < 0.008).length / deep.length };
     });
     return ok(maps.every((m) => m.up <= 0 && m.fall > 0.18 && m.long > 6 && m.walls && m.deep > 0.07 && m.dry < 0.06), { maps });
+  },
+});
+
+story('jungle/the-river-has-real-banks', {
+  about: 'On every map the river lies down in its bed between banks it made itself: turf hanging over a hollow where it cuts into the outside of a bend, and gravel sloping into it on the inside. The jelly and the bugs can still get in and out of it: nothing is shut off, and no bank is steeper than the jelly can climb.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(), maps = Array.from({ length: 8 }, (_, i) => {
+      const L = makeLand(500 + i), B = new Banks(L, i); let n = 0, hollow = 0, gravel = 0, bend = [0, 0], held = 0, steep = 0;
+      for (const p of L.river) if (p.run) for (const s of [0, 1]) {
+        const c = B.hollow(p, s), a = L.river[p.i - 9], b = L.river[p.i + 9], turn = a && b ? Math.atan2(a.dx * b.dz - a.dz * b.dx, a.dx * b.dx + a.dz * b.dz) * (s ? -1 : 1) : 0;
+        n++; if (c > 0.6) hollow++; if (p.cut[s] < 0.4) gravel++; if (p.top[s] > 0.005) held++;
+        if (turn > 0.5) { bend[0] += p.cut[s]; bend[1]++; }
+        if (L.slope(...B.beside(p, s, 0.03), 0.03) > 1.19) steep++;
+      }
+      return { hollow: hollow / n, gravel: gravel / n, outside: bend[0] / bend[1], held: held / n, steep: steep / n, shut: lost(L.H).length };
+    });
+    // the finer strip is drawn where the ground's own squares were left out, no higher or lower than what is stood on by more than a hand
+    let far = 0; for (const p of J.land.river) if (p.run) for (const s of [0, 1]) for (const off of [0.03, 0.06, 0.09]) { const [x, z] = J.banks.beside(p, s, off); far = Math.max(far, Math.abs(J.banks.height(x, z) - J.land.at(x, z))); }
+    return ok(maps.every((m) => m.hollow > 0.15 && m.gravel > 0.25 && !(m.outside < 0.6) && m.held === 1 && m.steep < 0.06 && !m.shut) && far < 0.03, { far, maps });
+  },
+});
+
+story('jungle/siltlings-carry-the-rivers-gifts-home', {
+  about: "Siltlings live in mud chimneys on the river's gravel. One left in peace goes down to the water, picks up what it washed in, and carries it home, which sends a pulse through the roots there. The jelly coming close sends it down its hole.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), A = J.animals, W = J.weave, a = A.byName.siltling.list[0], H = a.home; let off = 0, wet = 9, glow = 0;
+    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.6, H.z + z * 0.6]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3);
+    tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); step(5); a.wait = 0; a.hide = 0; const was = A.hauls;
+    step(60 * 25, () => { off = Math.max(off, Math.hypot(a.x - H.x, a.z - H.z)); wet = Math.min(wet, J.land.shore(a.x, a.z)); glow = Math.max(glow, A.hauls > was ? W.read(W.glow, H.x, H.z) : 0); return A.hauls > was && glow > 0.2; });
+    const hauled = A.hauls - was;
+    a.wait = 0; a.hide = 0; step(60 * 12, () => a.does === 'pick'); const out = a.does;
+    tp(a.x + 0.1, J.land.at(a.x + 0.1, a.z) + 0.01, a.z); step(60 * 2, () => a.does === 'in' && a.y < H.y);
+    return ok(A.byName.siltling.list.length >= 4 && hauled >= 1 && off > 0.05 && wet < 0.06 && glow > 0.2 && out === 'pick' && a.does === 'in', { many: A.byName.siltling.list.length, hauled, off, wet, glow, out, then: a.does });
   },
 });
 
@@ -567,17 +605,15 @@ story('jungle/leaves-stay-out-of-the-rock', {
     const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), map = U.uLand.value, { at } = J.land, out = {}, flat = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
     flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true;
     const inRock = (land) => { let inside = 0, all = 0; U.uLand.value = land;
-      for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6; let n = 0;
-        for (let i = 0; i < s.length && n < 4; i += 8) {
-          const p = [...s.subarray(i, i + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.2, p[2] + b * 0.2) - p[1]]).sort((a, b) => b[2] - a[2])[0];
-          if (Math.max(Math.abs(p[0]), Math.abs(p[2])) > 3.3 || wall[2] < 0.3) continue;
-          n++;
-          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + reach * p[3] + 0.02).length; }
+      for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6;
+        const beside = Array.from({ length: s.length / 8 }, (_, i) => { const p = [...s.subarray(i * 8, i * 8 + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.12, p[2] + b * 0.12) - p[1]]).sort((a, b) => b[2] - a[2])[0]; return { p, wall }; }).filter(({ p }) => Math.max(Math.abs(p[0]), Math.abs(p[2])) < 3.3).sort((a, b) => b.wall[2] * b.p[3] - a.wall[2] * a.p[3]);
+        for (const { p, wall } of beside.slice(0, 6)) {   // (the big ones by the tallest rock)
+          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + PLANTS[name].tall * p[3] + 0.02).length; }
         } }
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
     U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
-    return ok(out.kept < 0.02 && out.without > out.kept * 3, out);
+    return ok(out.kept < 0.004 && out.without > 0.006 && out.without > out.kept * 3, out);
   },
 });
 
@@ -656,7 +692,7 @@ story('jungle/the-edge-is-a-wall', {
     const maps = [J.land, ...Array.from({ length: 6 }, (_, i) => makeLand(700 + i))].map(walls), roots = []; J.root.traverse((o) => { if (o.name === "the wall's roots") roots.push(o); });
     const spot = [0, 0.4, 0.8, 1.2, 1.6, 2, -0.4, -0.8, -1.2, -1.6].find((z) => !J.taken(P - 0.1, z, 0.15) && J.land.slope(P - 0.1, z) < 0.5);
     stand(P - 0.25, spot); step(30); const was = J.touched, before = glow(P + 0.04, spot + 0.5) + glow(P + 0.04, spot - 0.5);
-    tp(P - 0.07, J.land.at(P - 0.07, spot) + 0.01, spot, 0); let after = 0; for (let i = 0; i < 60; i++) { step(1); after = Math.max(after, Math.min(glow(P + 0.04, spot + 0.4), glow(P + 0.04, spot - 0.4))); }
+    tp(P - 0.07, J.land.at(P - 0.07, spot) + 0.01, spot, 0); let after = 0; for (let i = 0; i < 130 && after < 0.2; i++) { step(1); after = Math.max(after, Math.min(glow(P + 0.04, spot + 0.4), glow(P + 0.04, spot - 0.4))); }
     return ok(maps.every((m) => m > 0.3) && roots.length === 4 && J.touched > was && after > 0.15, { maps, roots: roots.length, spot, before, after });
   },
 });

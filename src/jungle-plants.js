@@ -105,6 +105,7 @@ const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) { 
 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
+// wades: grows at the water's edge, and in it (S.bar: 1 on the river's gravel, by the water) ·
 // hang: grows on the lip of a drop, this far back from its face (m), facing out
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
 // cut: how its leaves are cut out of their sheets (jungle-shader.js CUTS; a fern's `pairs` of leaflets) · sway: how it answers the jelly beside it: [how far it bows, how much leaf by leaf (the near ones first), how far its leaves swing aside, how far it is pressed down] · ring: how it settles again [how fast it swings, how far] · petals: 1 where a leaf's petals stand in a star round its stalk: the shader deals each leaf two to four · shape(S, random)
@@ -247,6 +248,18 @@ export const PLANTS = {
       S.sheet(2, 1, (u, v, k) => turn(yaw, out * u * u * mix(1, 1.25, k), h * u, (v - 0.5) * 0.0018), (u) => [u * 0.8, 1, 0], (u) => [0.6, u]);
       pod(S, [tip[0], h - 0.002, tip[2]], { r: (u, k) => Math.sin(u * Math.PI) * mix(0.0034, 0.0052, k), tall: (k) => mix(0.006, 0.009, k), nu: 2, sides: 4, tinted: 0, glow: () => 0.3, bend: 0.8 });
     }, 1),
+  },
+  // Rillrush, on the gravel the river laid down: thin stems with their feet in the water. They hold the bar together, and the
+  // Siltlings live behind them (jungle-animals.js)
+  rillrush: {
+    many: 620, size: [0.45, 1.05], tall: 0.08, far: [2.7, 3.9], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
+    tint: ['#6f8a4c', '#4f7f6a'], pale: '#b98a55', glow: '#9fe8c0', skin: ['blade', 'blade'], open: [0, 0.8, 0, 0.6], veins: [0.35, 0.2], sheen: 0.7,
+    where: (S) => 2.4 * S.bar,
+    shape: (S, r) => ring(S, 6, r, (yaw, i) => {
+      const h = 0.04 + r() * 0.045, out = 0.004 + r() * 0.014, lean = 0.006 + r() * 0.012, face = yaw * 3, P = (u) => turn(yaw, out + lean * u * u, h * u, 0);
+      S.sheet(3, 1, (u, v) => { const p = P(u), w = (v - 0.5) * (0.0036 - 0.0016 * u); return [p[0] + Math.cos(face) * w, p[1], p[2] + Math.sin(face) * w]; }, (u) => [u, 1, 0], (u) => [0.4, u]);
+      if (i % 3 === 0) { const p = P(1); pod(S, [p[0], p[1] - 0.001, p[2]], { r: (u, k) => Math.sin(Math.PI * (0.12 + 0.86 * u)) * mix(0.0021, 0.0027, k), tall: () => 0.011, nu: 2, sides: 3, tinted: 0, glow: () => 0.12, bend: 1 }); }
+    }, 0.8),
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
@@ -435,7 +448,7 @@ export function grow(random, here, at, taken, crowd) {
         const l = Math.hypot(a, b); if (l > 0.005) { x += a / l * out * 0.7; z += b / l * out * 0.7; }
         if (Math.abs(at(x + 0.03, z) - at(x - 0.03, z)) + Math.abs(at(x, z + 0.03) - at(x, z - 0.03)) > 0.07) continue;
       }
-      if (taken(x, z, (k.gap || 0.01) * 0.5)) continue;
+      if (!k.wades && taken(x, z, (k.gap || 0.01) * 0.5)) continue;
       if (k.gap > 0.1) {   // the big ones keep their distance from each other, and from where the jelly starts
         if (Math.hypot(x, z) < 0.4 || tallOnes.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (k.gap + q[2]) ** 2 * 0.3)) continue;
         tallOnes.push([x, z, k.gap]);

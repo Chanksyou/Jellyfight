@@ -5,11 +5,13 @@
 //   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own, and rings in water.
 //               A Lacewing that comes down too near one is its supper
 //   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
+//   Siltlings   live in chimneys of mud on the river's gravel banks: down to the water for what it has washed up, and home with it to
+//               the roots, which is a pulse. The jelly or a bug close by sends them down the hole
 //   the Skeins  long ribbons that sail between the Heartroots, two of them toward the last great pulse, dusting nectar under it
 //
 // Only what is near the jelly is worth moving, so an animal left far behind settles again out of sight ahead.
 import * as THREE from 'three';
-import { PLAY } from './jungle-land.js';
+import { PLAY, smooth } from './jungle-land.js';
 import { livingMesh, stem, pod } from './jungle-plants.js';
 import { livingMaterial } from './jungle-shader.js';
 import { upload } from './batch.js';
@@ -53,17 +55,33 @@ const KINDS = {
   },
 };
 
+// a Siltling: a flat shell, a fan of a tail, six quick legs, and two claws. Pose 1 holds up what it carries
+const SILTLING = {
+  tint: ['#8a7a5c', '#6c7f74'], pale: '#c98f62', glow: '#ffd9a0', veins: [0.3, 0.2], sheen: 0.9, tall: 0.02,
+  shape: (S) => {
+    S.sheet(6, 7, (u, v) => { const a = v * TAU, R = 0.0052 * Math.sin(Math.PI * (0.1 + 0.82 * u)) ** 0.7 * (1 - 0.25 * u); return [Math.cos(a) * R, 0.0045 + Math.sin(a) * R * 0.62, 0.009 - 0.02 * u]; }, (u) => [0.4, 1, 0], (u, v) => [Math.abs(v * 8 % 2 - 1), u * 3]);
+    S.sheet(1, 4, (u, v) => [(v - 0.5) * (0.004 + 0.008 * u), 0.004 - 0.0015 * u, -0.0105 - 0.005 * u * (1 - 1.2 * (v - 0.5) ** 2)], () => [0.4, 0, 0]);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) stem(S, (u) => [side * (0.004 + 0.0075 * u), 0.0045 + 0.004 * Math.sin(u * 2.6) - 0.004 * u, 0.004 - 0.0045 * i + (1 - i) * 0.003 * u, 0.0007 * (1 - 0.5 * u)], { nu: 2, sides: 3, tinted: 0 });
+      stem(S, (u, k) => [side * mix(0.004 + 0.004 * Math.sin(u * 2.4), 0.004 + 0.0045 * Math.sin(u * 2.9), k), 0.005 + mix(0.001, 0.0095, k) * u, 0.008 + mix(0.0115, 0.007, k) * u, 0.0009 + 0.0017 * smooth(0.45, 0.8, u) * (1.25 - u)], { nu: 5, sides: 4, tinted: 0 });
+      pod(S, [side * 0.0022, 0.0066, 0.0084], { r: (u) => 0.001 * Math.sin(Math.PI * (0.1 + 0.9 * u)), tall: () => 0.0022, nu: 2, sides: 4, tinted: 0, glow: () => 0.5 });
+    }
+    pod(S, [0, 0.0125, 0.0155], { r: (u, k) => 0.0034 * k * Math.sin(Math.PI * (0.06 + 0.88 * u)), tall: (k) => 0.0002 + 0.0066 * k, nu: 3, sides: 5, tinted: 0, glow: () => 0.9 });
+  },
+};
+const mix = (a, b, k) => a + (b - a) * k;
+
 const GLIMMERS = 120, SKEINS = 5, RIBBON = 26;   // RIBBON: joints in a Skein
 
 export class Animals {
   // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
-  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water }) {
-    Object.assign(this, { land, weave, random, lanterns, hearts, open, water });
-    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0;   // (stories count these)
-    this.herds = Object.entries(KINDS).map(([name, k]) => {
+  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water, homes, banks }) {
+    Object.assign(this, { land, weave, random, lanterns, hearts, open, water, homes, banks });
+    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0; this.hauls = 0;   // (stories count these)
+    this.herds = Object.entries({ ...KINDS, siltling: { ...SILTLING, many: homes.length } }).filter(([, k]) => k.many).map(([name, k]) => {
       const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
       M.mesh.name = name; root.add(M.mesh);
-      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: 0.85 + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0 }));
+      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: (name === 'siltling' ? 1.15 : 0.85) + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0 }));
       return { name, list, ...M };
     });
     this.byName = Object.fromEntries(this.herds.map((h) => [h.name, h]));
@@ -73,7 +91,7 @@ export class Animals {
   }
 
   reset(x, z) {
-    for (const h of this.herds) for (const a of h.list) this.settle(a, x, z, 0.35);
+    for (const h of this.herds) h.list.forEach((a, i) => (h.name === 'siltling' ? this.indoors(a, i) : this.settle(a, x, z, 0.35)));
     for (const g of this.glimmers) this.roost(g, x, z);
     this.skeins.forEach((S, s) => {
       const goal = s % Math.max(1, this.hearts.length), H = this.hearts[goal] || { x: 1, z: 1 };
@@ -81,6 +99,9 @@ export class Animals {
       S.goal = goal; S.yaw = S.beat; S.call = null; S.round = false;
     });
   }
+
+  // down its hole
+  indoors(a, i) { const H = a.home = this.homes[i]; a.x = H.x; a.z = H.z; a.y = H.y - 0.015; a.does = 'in'; a.wait = 1 + this.random() * 5; a.hide = a.pose = 0; a.yaw = H.yaw; }
 
   // somewhere open round (x, z), `near` to FAR away
   settle(a, x, z, near) {
@@ -188,19 +209,47 @@ export class Animals {
     a.roll = Math.sin(this.t * 5 + a.seed * 9) * 0.06 * a.pose;
   }
 
+  siltling(a, dt, J) {
+    const W = this.weave, H = a.home, near = (p, d) => Math.hypot(p.x - J.x, p.z - J.z) < d;
+    if (near(a, 0.2) || near(H, 0.16) || W.read(W.fear, a.x, a.z) > 0.2) a.hide = 2.5;
+    a.hide -= dt; a.wait -= dt;
+    if (a.does === 'in') {
+      if (a.wait > 0 || a.hide > 0) return;
+      // out to the water's edge, somewhere along the bar
+      const R = this.land.river, p = R[Math.max(H.run[0], Math.min(H.run[1], H.at + Math.round((this.random() - 0.5) * 9)))];
+      [a.tx, a.tz] = this.banks.beside(p, H.side, this.banks.wander(p, H.side) - 0.004); a.does = 'out';
+    }
+    if (a.hide > 0 && a.does !== 'home') { a.does = 'home'; a.load = 0; }                  // it drops what it had and runs
+    if (a.does === 'pick') { a.roll = 0.12 * Math.sin(this.t * 14 + a.seed * 9); if (a.wait > 0) return; a.load = 1; a.does = 'home'; }
+    if (a.does === 'home') { a.tx = H.x; a.tz = H.z; }
+    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz), fast = a.hide > 0 ? 0.26 : 0.05 * (0.55 + 0.45 * Math.sign(Math.sin(this.t * 2.3 + a.seed * 20)));   // (in fits and starts)
+    a.pose += (a.load - a.pose) * (1 - Math.exp(-9 * dt));
+    if (l < 0.004 + fast * dt) {
+      if (a.does === 'out') { a.does = 'pick'; a.wait = 1 + this.random() * 1.5; return; }
+      if (a.load) { this.hauls++; W.pulse(H.x, H.z, 0.6); W.spot(W.nectar, H.x, H.z, 0.1, 0.3); }   // what the river brought goes down to the roots
+      const hid = a.hide; this.indoors(a, this.homes.indexOf(H)); a.load = 0; a.hide = hid;
+      return;
+    }
+    let turn = Math.atan2(dx, dz) - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); a.yaw += turn * (1 - Math.exp(-12 * dt));
+    a.x += dx / l * fast * dt; a.z += dz / l * fast * dt;
+    a.y = this.banks.height(a.x, a.z) + 0.02 * smooth(0.024, 0.012, Math.hypot(a.x - H.x, a.z - H.z));   // (up over its chimney)
+    a.roll = fast > 0.03 ? 0.08 * Math.sin(this.t * 40 + a.seed * 9) : 0;
+  }
+
   update(dt, J, speed) {
     this.t += dt;
     for (const h of this.herds) {
-      const step = this[h.name], arr = h.data.array;
+      const step = this[h.name], arr = h.data.array; let n = 0;
       for (let i = 0; i < h.list.length; i++) {
         const a = h.list[i];
-        if ((a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR) this.settle(a, J.x, J.z, 1.5);
+        if (!a.home && (a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR) this.settle(a, J.x, J.z, 1.5);
         step.call(this, a, dt, J, speed);
-        const o = i * 8;
+        if (a.home && (a.does === 'in' || (a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR)) continue;   // (down its hole, or too far off to see)
+        const o = n++ * 8;
         arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll; arr[o + 7] = a.seed;
       }
-      h.mesh.geometry.instanceCount = h.list.length;
-      upload(h.data, h.list.length * 8);
+      h.mesh.geometry.instanceCount = n; h.mesh.visible = n > 0;
+      if (n) upload(h.data, n * 8);
     }
     this.updateGlimmers(dt, J);
     this.skeins.forEach((S, s) => this.updateSkein(S, s, dt, J));
