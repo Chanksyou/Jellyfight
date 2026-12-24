@@ -187,6 +187,52 @@ story('jungle/a-beaten-elite-frees-its-root', {
   },
 });
 
+story('jungle/the-elderbell-is-soft-and-there', {
+  about: 'The jelly springs off the Elderbell: up from its crown, out from its side, gently back down from underneath, and never through it. Light runs over the bell from the place and out along the roots. Under it, and over its roots, the jelly swims freely.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); step(180); },
+  play() {
+    const { player } = G(), J = jungle(), E = J.elder, P = player.position, v = player.velocity, top = E.y + 0.48, out = {};
+    // dropped on its crown
+    let low = Infinity, up = 0; const beats = E.beats;
+    tp(0.05, top + 0.15, 0.03, 0); for (let i = 0; i < 60; i++) { step(1); low = Math.min(low, P.y); up = Math.max(up, v.y); }
+    out.top = { low: +(low - top).toFixed(3), up: +up.toFixed(2), beat: E.beats > beats };
+    // thrown at its side, in the air
+    let near = Infinity, back = 0;
+    tp(0.52, E.y + 0.3, 0, 0); for (let i = 0; i < 40; i++) { if (!i) { P.y = E.y + 0.24; player.grounded = false; v.set(-0.9, 0.35, 0); } step(1); if (P.y > E.y + 0.2) near = Math.min(near, P.x); back = Math.max(back, v.x); }
+    out.side = { near: +near.toFixed(3), back: +back.toFixed(2) };
+    // from underneath, off its feet
+    let high = 0; const a = Math.atan2(J.land.roads[0][20][1], J.land.roads[0][20][0]) + 1;
+    tp(Math.cos(a) * 0.32, E.y + 0.01, Math.sin(a) * 0.32, 0); step(5); for (let i = 0; i < 60; i++) { if (!i) { player.bounce(P.y, 0.3); v.y = 0.95; } step(1);   // (higher than a plain jump)
+      high = Math.max(high, P.y + player.cfg.height); }
+    out.under = { high: +(high - E.y).toFixed(3), out: +Math.hypot(P.x, P.z).toFixed(2) };
+    // and straight over a root
+    const n = E.touched, r = J.land.roads[0], [x, z] = r[24], [bx, bz] = r[28], l = Math.hypot(bx - x, bz - z), dx = -(bz - z) / l, dz = (bx - x) / l;
+    tp(x - dx * 0.15, J.land.at(x - dx * 0.15, z - dz * 0.15) + 0.01, z - dz * 0.15, 0); let over = 0;
+    for (let i = 0; i < 60; i++) { v.x = dx * 0.4; v.z = dz * 0.4; step(1); over = Math.max(over, (P.x - x) * dx + (P.z - z) * dz); }
+    out.over = +over.toFixed(2);
+    return ok(n >= 3 && E.touched === n && out.top.low > -0.03 && out.top.up > 0.4 && out.top.beat && near > 0.33 && back > 0.3 && out.under.high < 0.44 && out.under.high > 0.2 && over > 0.08, { ...out, touched: n });
+  },
+});
+
+story('jungle/its-roots-lie-on-the-land', {
+  about: 'On any map no root of the Elderbell cuts through the ground or hangs over it: the top of it is always out, its foot always in, all the way to the high ground, where it goes under. No river water stands out past its banks or the edge of a cliff.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), { at } = J.land, g = J.root.getObjectByName("the Elderbell's roots").geometry.attributes;
+    let hung = 0, sunk = 0, n = 0;
+    for (let k = 0; k + 11 <= g.position.count; k++) {
+      if (g.aWay.getZ(k) !== 0 || g.aOwn.getY(k) < 0.013 || g.aWay.getX(k) < 0.8) continue;   // (a ring of the main root, past its foot)
+      let hi = -9, lo = 9; for (let j = 0; j < 7 && g.aOwn.getX(k + j) === g.aOwn.getX(k); j++) { const h = g.position.getY(k + j) - at(g.position.getX(k + j), g.position.getZ(k + j)); hi = Math.max(hi, h); lo = Math.min(lo, h); }
+      n++; if (hi < 0.002) sunk++; if (lo > 0.02) hung++;
+    }
+    const w = J.root.getObjectByName('jungle river').geometry.attributes; let out = 0;
+    for (let k = 0; k < w.position.count; k++) if (w.aFlow.getZ(k) < 0.75 && w.aWater.getX(k) > 0.03 && Math.max(Math.abs(w.position.getX(k)), Math.abs(w.position.getZ(k))) < 3.4 && w.position.getY(k) - at(w.position.getX(k), w.position.getZ(k)) > 0.25) out++;
+    return ok(n > 100 && sunk < n * 0.02 && hung < n * 0.05 && out === 0, { rings: n, sunk, hung, out });
+  },
+});
+
 story('jungle/a-river-runs-through-it', {
   about: 'One river crosses every jungle from wall to wall. It never runs uphill, it falls at least once in the open where the ground drops away, it has deep pools and shallows between, and its water stands inside its banks.',
   jungle: true,

@@ -430,13 +430,13 @@ void main() {
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;
-let detail = null;   // (made once)
+let detail = null;
+export const closeUp = () => detail ||= landDetail();   // the ground's and bark's detail (jungle-textures.js), made once
 export function landMaterial(shared) {
   const c = (n, d) => ({ value: lit(n, d) });
-  detail ||= landDetail();
   return new THREE.ShaderMaterial({
     name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT,
-    uniforms: { ...shared, uDetail: { value: detail }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
+    uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });
 }

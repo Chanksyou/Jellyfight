@@ -455,6 +455,7 @@ class Jungle {
       }
       // each beat of the Elderbell goes out along its roots, and through whatever grows by them
       for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
+      this.elder.meet(player);
       if (this.elder.update(dt, this.sick)) for (const r of this.land.roads) W.pulse(r[4][0], r[4][1], 0.95 + 0.5 * this.elder.bloom);
       this.stirWater(dt, P, step / dt, bugs);
       W.update(dt); this.water.update(dt, W);
