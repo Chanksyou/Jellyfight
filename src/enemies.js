@@ -102,7 +102,7 @@ const CORRUPT_LOOK = /* glsl */`
 // model (every lit material in it is patched once). It also takes a little of the baked light where the bug
 // stands (baked-light.js tintShader), unless `tint: false` (a bug drawn outside the apartment: the pick screen).
 // `ground` (0 to 1) dims the glow on faces turned down, so a bug's flanks and belly sit dark on the floor (bugs pass it; 0 = even glow).
-// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body that burns in one of CORRUPT_LOOKS ways (red in the jungle, a sour green with orange at its edges in the Sourmere).
+// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body that burns in one of CORRUPT_LOOKS ways (red in the jungle, violet in the Sourmere).
 export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0, corrupt = false } = {}) {
   const rc = new THREE.Color(LOOK.color('rim-color', '#ffcc9e'));
   const patch = (m) => {
