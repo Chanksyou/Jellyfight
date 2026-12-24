@@ -37,9 +37,11 @@ import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 
 const TAU = Math.PI * 2, TILE = 22;
-const SPORES = 520, PUFFS = 380, ROOM = 125000;   // (ROOM: triangles for the plants and what lies on the ground)
+const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
 const FIRST = 20;                        // s into a run before her first great breath
 const EMBER = new THREE.Vector3();
+// slot i of a buffer has changed: sent with the one before it where they lie side by side
+const sent = (A, i) => { const n = A.itemSize, R = A.updateRanges, last = R[R.length - 1]; if (last && last.start + last.count === i * n) last.count += n; else A.addUpdateRange(i * n, n); A.needsUpdate = true; };
 
 export function buildMire(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('mire')).map(([k, v]) => [k.replace('mire', 'jungle'), v])) };
@@ -198,7 +200,7 @@ export function buildMire(scene, seed) {
 function suit(material, { tall, floats }) {
   if (!floats && tall < 0.06) return;
   const [head, body] = material.vertexShader.split('void main() {');
-  material.vertexShader = `${head}${floats ? MIRE : ''}void main() { vec4 root = aRoot; ${floats ? 'root.y = tide(length(root.xz));' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
+  material.vertexShader = `${head}${floats ? `#define LIVING\n${MIRE}` : ''}void main() { vec4 root = aRoot; ${floats ? 'root.y = tide(length(root.xz));' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
 }
 
 class Mire {
@@ -371,6 +373,6 @@ class Mire {
   spark(x, y, z, r, kind = 0) {
     const i = SPORES + (this.slot = (this.slot + 1) % PUFFS), a = this.slot * 2.399, up = 0.03 + 0.07 * ((this.slot * 0.618) % 1);
     this.from.setXYZW(i, x + Math.cos(a) * r, y, z + Math.sin(a) * r, this.t); this.way.setXYZW(i, Math.cos(a) * 0.07, up, Math.sin(a) * 0.07, (this.slot * 0.37) % 1); this.kind.setX(i, kind);
-    for (const [A, n] of [[this.from, 4], [this.way, 4], [this.kind, 1]]) { A.addUpdateRange(i * n, n); A.needsUpdate = true; }
+    sent(this.from, i); sent(this.way, i); sent(this.kind, i);
   }
 }

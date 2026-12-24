@@ -82,7 +82,7 @@ export class Snags {
   // the ground and whatever stands in the water cover it as they cover the water (as the Underbell's: mire-underbell.js)
   mirror(root, uniforms, g) {
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'snags in the water', transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...uniforms }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      name: 'snags in the water', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
         attribute vec3 aBark; varying vec3 vAt, vOn; varying vec2 vOver;

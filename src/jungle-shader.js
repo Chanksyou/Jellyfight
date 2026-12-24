@@ -105,7 +105,7 @@ export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
-    uWeave: { value: weave.texture }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
+    uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
@@ -143,6 +143,9 @@ attribute vec4 aRoot;     // where it stands, how big
 attribute vec4 aTurn;     // turned, leaning in x and z (an animal: its pose, its roll), and a number of its own 0..1
 uniform vec4 uOpen;       // how open at rest, and by glow, nectar and (shut) fear
 uniform vec3 uTintA, uTintB, uPale;
+uniform sampler2D uLand;   // the ground's height
+uniform vec4 uSway;       // beside the jelly: how far it bows, how much leaf by leaf, how far its leaves swing aside, how far it is pressed down
+uniform vec2 uRing;       // once let go: how fast it swings, and how far
 uniform float uBend, uTall, uPosed, uPetals;
 uniform vec2 uFar;        // how far off the first of its kind are gone, and the last (each at a distance of its own, by its number)
 uniform vec2 uSkin;       // which skin its coloured parts have, and its pale ones (SKINS)
@@ -182,23 +185,49 @@ void main() {
   float up = p.y;
   if (uPosed < 0.5) {
     // gusts roll over the jungle; each leaf shivers on its own
-    float b = aMat.x * aMat.x * uBend, gust = 0.5 + 0.5 * sin(aRoot.x * 1.6 + aRoot.z * 1.1 - uT * 1.5);
-    p.x += b * (0.006 * sin(uT * 2.1 + aRoot.x * 9.0 + position.x * 20.0) + 0.016 * gust);
-    p.z += b * (0.006 * cos(uT * 1.7 + aRoot.z * 8.0) + 0.009 * gust);
-    // it bows: away from the jelly beside it, where it has just been, where a bug has scared it, and out of the jelly's sight
+    float b = aMat.x * aMat.x * uBend, gust = 0.5 + 0.5 * sin(aRoot.x * 1.6 + aRoot.z * 1.1 - uT * 1.5), pace = 1.1 + 0.16 * uRing.x;
+    p.x += b * (0.006 * sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0) + 0.016 * gust);
+    p.z += b * (0.006 * cos(uT * pace * 0.8 + aRoot.z * 8.0) + 0.009 * gust);
+    // it answers the jelly beside it, where the jelly has just been, and a bug that has scared it, in the way of its own kind (uSway, uRing).
+    // No two of a kind do it quite alike: the bigger the stiffer, each to its own side, some sooner than others
     vec3 mid = aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), eye = cameraPosition - uJ;
-    float beside = smoothstep(uTall * 1.1 + 0.08, 0.04, distance(aRoot.xz, uJ.xz)) * smoothstep(0.25, 0.08, abs(aRoot.y - uJ.y));
+    vec2 away = aRoot.xz - uJ.xz; away /= length(away) + 1e-3;
+    float mood = dice(seed, 21.0), each = dice(seed + 0.43, leaf), far_ = distance(aRoot.xz, uJ.xz), stiff = (0.65 + 0.7 * mood) * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w));
+    float beside = smoothstep(uTall * 1.1 + 0.05 + 0.06 * mood, 0.04, far_) * smoothstep(0.25, 0.08, abs(aRoot.y - uJ.y));
+    float touch = clamp(max(beside, max(w.a * 0.55, w.b * 0.6)), 0.0, 1.0);
+    // the leaves on the jelly's side give way first
+    vec2 out2 = p.xz / (length(p.xz) + 0.004);
+    float faces = max(0.0, -dot(out2, away)), own_ = mix(1.0, (0.25 + 1.1 * faces) * (0.6 + 0.8 * each), uSway.y);
+    turnBy((mood - 0.5) * 1.3, away);
+    float a2 = uSway.z * touch * faces * (each < 0.5 ? -0.5 - each : each);                                   // (some swing aside round the stem)
+    turnBy(a2, p.xz); turnBy(a2, n.xz);
+    float give = min(1.15, touch * uSway.x * own_ * stiff), ring = w.a * (1.0 - beside) * uRing.y * stiff, turnT = uT * uRing.x * (0.8 + 0.4 * mood) + seed * 40.0 + leaf * 1.7;   // ring: still swinging after the jelly has gone by
+    p.xz += abs(up) * (away * (give + ring * sin(turnT)) + vec2(-away.y, away.x) * ring * 0.6 * cos(turnT * 0.83));
+    p.y *= 1.0 - min(0.85, 0.7 * give + uSway.w * (touch + 0.8 * ring * sin(turnT * 1.3)));
+    // and whatever it is, it lies down out of the jelly's sight
     float along = clamp(dot(mid - uJ, eye) / dot(eye, eye), 0.0, 1.0);
-    float hides = smoothstep(0.05, 0.12, uTall * aRoot.w) * smoothstep(uTall * aRoot.w * 1.1 + 0.12, 0.05, distance(mid, uJ + vec3(0.0, 0.04, 0.0) + eye * along));
-    float bow = clamp(max(max(beside, hides), max(w.a * 0.55, w.b * 0.6)), 0.0, 1.0);
-    vec2 away = aRoot.xz - uJ.xz;
-    p.xz += away / (length(away) + 1e-3) * up * bow * 0.95;
-    p.y *= 1.0 - 0.8 * bow;
+    float hides = smoothstep(0.05, 0.12, uTall * aRoot.w) * smoothstep(uTall * aRoot.w * 1.1 + 0.12, 0.05, distance(mid, uJ + vec3(0.0, 0.04, 0.0) + eye * along)) * smoothstep(0.05, 0.22, along) * (0.8 + 0.2 * each);   // (only what stands between it and the eye: not everything beside it)
+    p.xz += away * abs(up) * hides * 0.95 * (1.0 - min(1.0, give));
+    p.y *= 1.0 - 0.8 * hides;
     // and it leans: the ground cover with the slope it lies on
     vec3 lean = normalize(vec3(aTurn.y, 1.0, aTurn.z)), axis = vec3(lean.z, 0.0, -lean.x);
     p += cross(axis, p) + cross(axis, cross(axis, p)) / (1.0 + lean.y); n += cross(axis, n) + cross(axis, cross(axis, n)) / (1.0 + lean.y);
   }
   vec3 at = aRoot.xyz + p;
+  if (uPosed < 0.5) {
+    #ifdef STANDS
+      // where the ground rises in a leaf's way, however it sways, the leaf lies up against it: it goes out as far as there is room, and the rest of its length turns up
+      float room = 1.0, last = 0.01;
+      for (int i = 1; i <= 4; i++) {
+        float t = float(i) * 0.25, over = at.y + 0.006 - texture2D(uLand, onMap(aRoot.xz + p.xz * t)).r;
+        if (over < 0.0 && room > 0.99) room = t - 0.25 * over / (over - last);
+        last = max(over, 1e-4);
+      }
+      at.xz = aRoot.xz + p.xz * room; at.y += (1.0 - room) * length(p.xz) * 0.9;
+    #endif
+    // and none of it but its foot sinks into the ground
+    at.y += clamp(texture2D(uLand, onMap(at.xz)).r + min(0.003, up * 0.3) - at.y, 0.0, clamp(up * 3.0, 0.0, 0.03));
+  }
   n = normalize(n);
   // light: the canopy's sky, the moon, the jelly (each pixel turns to them itself), and what glows on the ground below
   vec4 ground = texture2D(uGlowMap, onMap(aRoot.xz));
@@ -327,12 +356,12 @@ void main() {
 }`;
 
 // One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, posed = false }) {
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, hang = 0, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    ...(cut && { defines: { CUT: CUTS[cut] }, ...SOFT_EDGE }),
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals } },
+    ...(cut && SOFT_EDGE), defines: { ...(cut && { CUT: CUTS[cut] }), ...(tall >= 0.06 && !hang && !posed && { STANDS: 1 }) },
+    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
   });
 }
 

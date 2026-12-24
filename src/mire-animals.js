@@ -187,7 +187,7 @@ const MARKINGS = /* glsl */`vec3 tint = vTint; float lamp = 0.0, dew = 1.0, part
   } }`;
 function taught(material, name, spine) {
   let v = material.vertexShader, f = material.fragmentShader;
-  v = swap(v, 'void main() {', MIRE + MOVE);
+  v = swap(v, 'void main() {', '#define LIVING\n' + MIRE + MOVE);
   v = swap(v, 'if (uPosed > 0.5) { float r = aTurn.z; p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy; }', 'move(p, n);');
   v = swap(v, 'gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition; vOwn = position; vWorn = vec2(uIs > 1.5 && uIs < 2.5 ? aTurn.z : aMore.y, 0.0); vDown = tide(length(at.xz)) - at.y;');
   f = swap(f, 'void main() {', WORN);
@@ -590,8 +590,8 @@ export class MireAnimals {
     for (const s of this.shoals) if (Math.hypot(s.x - P.x, s.z - P.z) > KINDS.skater.far) this.gather(s, P.x, P.z, 1.1);
     this.lull(dt, P, ctx);
     for (const h of this.herds) {
-      const step = this[h.name], far = KINDS[h.name].far, arr = h.data.array, more = h.more.array; let n = h.name === 'lull' ? 1 : 0;
-      if (h.name === 'lull') { const p = this.spine[0]; arr[0] = p.x; arr[1] = p.y; arr[2] = p.z; arr[3] = 1; arr[4] = arr[5] = arr[6] = 0; arr[7] = 0.4; more[1] = this.eel.lit; h.mesh.visible = this.eel.shown > 0.05; }
+      const step = this[h.name], far = KINDS[h.name].far, arr = h.data.array, more = h.more.array; let n = h.name === 'lull' && this.eel.shown > 0.05 ? 1 : 0;
+      if (h.name === 'lull') { const p = this.spine[0]; arr[0] = p.x; arr[1] = p.y; arr[2] = p.z; arr[3] = 1; arr[4] = arr[5] = arr[6] = 0; arr[7] = 0.4; more[1] = this.eel.lit; }
       else for (let i = 0; i < h.list.length; i++) {
         const a = h.list[i], left = a.gone || (a.x - P.x) ** 2 + (a.z - P.z) ** 2 > far * far;
         a.show = clamp(a.show + (left ? -2.5 : 1.4) * dt, 0, 1);
@@ -654,7 +654,7 @@ export class MireAnimals {
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1], 3)); g.setIndex([0, 2, 1, 1, 2, 3]); g.instanceCount = n;
     this.markAt = new THREE.InstancedInterleavedBuffer(new Float32Array(n * 8), 8).setUsage(THREE.DynamicDrawUsage); this.slopeAt = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', new THREE.InterleavedBufferAttribute(this.markAt, 4, 0)); g.setAttribute('aHow', new THREE.InterleavedBufferAttribute(this.markAt, 4, 4)); g.setAttribute('aSlope', this.slopeAt);
-    const mesh = this.marks = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'mire marks', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: m.uniforms, vertexShader: MARKS_VERTEX, fragmentShader: MARKS_FRAGMENT }));
+    const mesh = this.marks = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'mire marks', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: m.uniforms, vertexShader: MARKS_VERTEX, fragmentShader: MARKS_FRAGMENT }));
     mesh.name = 'mire marks'; this.many = n; mesh.frustumCulled = false; mesh.renderOrder = -1.5; mesh.userData.noCollide = mesh.userData.noCameraFade = true; m.root.add(mesh);
   }
   put(i, x, y, z, size, kind, yaw, strong, pose = 0, lies = false) {      // lies: along the ground, not level

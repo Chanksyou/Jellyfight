@@ -80,7 +80,7 @@ story('mire/its-plants-answer-light', {
 });
 
 story('mire/a-phone-can-draw-it', {
-  about: 'From four places, one of them a high ground with the whole bog in view, the picture stays under 160 draws and 400,000 triangles (320,000 on the way there), and nothing is built while it plays.',
+  about: 'From four places, one of them a high ground with the whole bog in view, the picture stays under 160 draws and 400,000 triangles (320,000 on the way there), and nothing is built while it plays, not even as the first Swell, the first arm of a Dewhand and the first Wisp come into view.',
   mire: true,
   setup() { fresh({ elites: false }); },
   play() {
@@ -91,7 +91,10 @@ story('mire/a-phone-can-draw-it', {
       stand(x, z, Math.atan2(x, z)); step(20); gfx.render();
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]);
     }
+    const H = M.hazards, s = H.swells[0], d = H.dews[0]; let shown = 0; const drawn = (m) => { shown += m.geometry.instanceCount > 0; };
+    stand(s.x + 0.3, s.z, Math.PI / 2); H.light(s.x, 0.05, s.z, null); step(20); gfx.render(); drawn(H.skins.mesh); drawn(H.flames.mesh);
+    stand(d.x + 0.06, d.z, Math.PI / 2); step(90, () => H.threads.mesh.geometry.instanceCount > 0); gfx.render(); drawn(H.threads.mesh); drawn(H.drops);
     const more = APT.renderer.info.programs.length - built; GAME.render();
-    return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i < 3 ? 320000 : 400000) && n > 300) && more === 0, { seen, more });
+    return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i < 3 ? 320000 : 400000) && n > 300) && shown === 4 && more === 0, { seen, shown, more });
   },
 });

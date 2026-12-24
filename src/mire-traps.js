@@ -227,7 +227,7 @@ export class Threads {
     const g = new THREE.InstancedBufferGeometry(), n = 14, at = [], ix = []; for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { at.push(i / n, s, 0); if (i && s > 0) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.from = instanced(g, 'aFrom', most, 4); this.to = instanced(g, 'aTo', most, 4); this.most = most; this.n = 0;
     this.mesh = draw(root, new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'mire glue', transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...shared, uHoney: { value: lit('mire-honey', '#ffae3d') } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      name: 'mire glue', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...shared, uHoney: { value: lit('mire-honey', '#ffae3d') } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `${HEAD}attribute vec4 aFrom, aTo; varying vec2 vOn;
         ${SHARED}
         void main() { float t = position.x, l = distance(aFrom.xyz, aTo.xyz); vec3 at = mix(aFrom.xyz, aTo.xyz, t); at.y -= aFrom.w * 4.0 * t * (1.0 - t);
@@ -335,7 +335,7 @@ export class Flames {
     for (const kind of [0, 1]) { const k = at.length / 3, n = kind ? 1 : 6; for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { at.push(s, i / n, kind); if (i && s > 0) { const q = k + i * 2; ix.push(q - 2, q - 1, q, q - 1, q + 1, q); } } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.at = instanced(g, 'aAt', most, 4); this.how = instanced(g, 'aHow', most, 4); this.low = instanced(g, 'aLow', most, 1); this.n = 0; this.most = most;
     this.mesh = draw(root, new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'mire wisps', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...shared, uCold: { value: lit('mire-wisp', '#a8f0e0') }, uTip: { value: lit('mire-wisp-tip', '#ffd98a') } },
+      name: 'mire wisps', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, uniforms: { ...shared, uCold: { value: lit('mire-wisp', '#a8f0e0') }, uTip: { value: lit('mire-wisp-tip', '#ffd98a') } },
       vertexShader: `${HEAD}attribute vec4 aAt, aHow; attribute float aLow; varying vec3 vOn; varying vec3 vHow; varying vec2 vXZ;
         ${SHARED}
         void main() {

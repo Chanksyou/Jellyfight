@@ -42,16 +42,17 @@ export class Shape {
     g.setAttribute('position', f(this.open, 3)); g.setIndex(this.index); g.computeVertexNormals();
     const n = g.attributes.normal, _n = new THREE.Vector3();
     for (const J of this.joins) { _n.set(0, 0, 0); for (const i of J) { _n.x += n.getX(i); _n.y += n.getY(i); _n.z += n.getZ(i); } _n.normalize(); for (const i of J) n.setXYZ(i, _n.x, _n.y, _n.z); }
-    // the shader turns a plant's faces up (a leaf is lit from above on both sides). A round thing keeps its outside out instead, or its sides light up in stripes
+    // a round thing is lit from outside all the way round, or it goes dark on top and its sides light up in stripes: what was wound inside out is turned
     if (plant) for (const [from, to] of this.round) {
       const mid = [0, 1, 2].map((k) => { let t = 0; for (let i = from; i < to; i++) t += this.open[i * 3 + k]; return t / (to - from); });
       let out = 0, up = 0;
       for (let i = from; i < to; i++) { out += n.getX(i) * (this.open[i * 3] - mid[0]) + n.getY(i) * (this.open[i * 3 + 1] - mid[1]) + n.getZ(i) * (this.open[i * 3 + 2] - mid[2]); up += n.getY(i) / (to - from); }
       const turned = Math.abs(up) > 0.8 ? Math.sign(up) : Math.sign(out);
+      if (turned < 0) for (let i = 0; i < this.index.length; i += 3) if (this.index[i] >= from && this.index[i] < to) [this.index[i], this.index[i + 1]] = [this.index[i + 1], this.index[i]];
       for (let i = from; i < to; i++) { _n.fromBufferAttribute(n, i).multiplyScalar(turned); if (_n.y < 0.02) { _n.y = 0.02; _n.normalize(); } n.setXYZ(i, _n.x, _n.y, _n.z); }
     }
     for (const [i, d] of this.facing) n.setXYZ(i, ...d);
-    g.setAttribute('position', f(this.at, 3)); g.setAttribute('aOpen', f(this.open, 3)); g.setAttribute('aUv', f(this.uv, 2)); g.setAttribute('aMat', f(this.mat, 3)); g.setAttribute('aPart', f(this.part, 4));
+    g.setIndex(this.index); g.setAttribute('position', f(this.at, 3)); g.setAttribute('aOpen', f(this.open, 3)); g.setAttribute('aUv', f(this.uv, 2)); g.setAttribute('aMat', f(this.mat, 3)); g.setAttribute('aPart', f(this.part, 4));
     return g;
   }
 }
@@ -106,7 +107,7 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
 // hang: grows on the lip of a drop, this far back from its face (m), facing out
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
-// cut: how its leaves are cut out of their sheets (jungle-shader.js CUTS; a fern's `pairs` of leaflets) · petals: 1 where a leaf's petals stand in a star round its stalk: the shader deals each leaf two to four · shape(S, random)
+// cut: how its leaves are cut out of their sheets (jungle-shader.js CUTS; a fern's `pairs` of leaflets) · sway: how it answers the jelly beside it: [how far it bows, how much leaf by leaf (the near ones first), how far its leaves swing aside, how far it is pressed down] · ring: how it settles again [how fast it swings, how far] · petals: 1 where a leaf's petals stand in a star round its stalk: the shader deals each leaf two to four · shape(S, random)
 // Each corner of a jungle is one of these, dealt anew every time, and they run together in the middle. likes: how well a plant
 // does there (`rest`: any plant not named) · cast: what it does to the colour of the moss and the leaves (red, green, blue)
 export const REGIONS = {
@@ -118,48 +119,48 @@ export const REGIONS = {
 export const PLANTS = {
   // Ferns that lift as a pulse goes by, and pass it on
   veilfern: {
-    many: 1300, size: [0.28, 0.6], tall: 0.1, far: [3.0, 4.2], shade: 0.075, gap: 0.05,
+    many: 1300, size: [0.28, 0.6], tall: 0.1, far: [3.0, 4.2], shade: 0.075, gap: 0.05, sway: [0.75, 0.85, 0.25, 0], ring: [4.5, 0.35],
     cut: 'fern', pairs: 13, tint: ['#4d6e58', '#6f8659'], glow: '#7fd0a8', open: [0, 1, 0.2, 0.6], veins: [0.9, 0.15],
     where: (S) => (1 - S.trail) * (0.8 * smooth(0.5, 0.8, S.thick) + 0.6 * S.edge) * (S.slope < 1.1 ? 1 : 0.15),
     shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.16 + r() * 0.03, rise: [0.8 + r() * 0.3, 1.25], droop: [0.62, 0.5], nu: 5 })),
   },
   // and their giants, in the thickets
   skyfrond: {
-    many: 220, size: [0.6, 1.05], tall: 0.26, far: [3.6, 4.4], shade: 0.13, gap: 0.14, solid: true,
+    many: 220, size: [0.6, 1.05], tall: 0.26, far: [3.6, 4.4], shade: 0.13, gap: 0.14, solid: true, sway: [0.28, 0.8, 0.15, 0], ring: [2.2, 0.22],
     cut: 'fern', pairs: 17, tint: ['#3f6a68', '#4d7f74'], glow: '#68c9bd', open: [0, 0.8, 0, 0.5], veins: [0.9, 0.2], bend: 1.6,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1.2 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.29 + r() * 0.03, rise: [1.0, 1.25], droop: [0.66, 0.55], nu: 8, nv: 4 }), 0.4),
   },
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
-    many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07,
+    many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07, sway: [0.25, 0.6, 0.9, 0], ring: [3.4, 0.2],
     tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
     where: (S) => (1 - S.trail) * (smooth(0.5, 0.75, S.thick) * smooth(1.6, 0.4, S.heart) + 0.7 * S.edge + 0.05) * (S.slope < 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26, wave: 0.22 })),
   },
   // Great teal leaves that tip toward the light
   sailleaf: {
-    many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true,
+    many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true, sway: [0.14, 0.7, 0.5, 0], ring: [1.8, 0.14],
     tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 12, nv: 4, stem: 0.3, wave: 0.2, teeth: 0.035 }), 0.4),
   },
   // Ember-tipped rosettes on the open slopes
   emberwhorl: {
-    many: 420, size: [0.4, 0.8], tall: 0.08, far: [3.0, 4.2], shade: 0.055, gap: 0.08,
+    many: 420, size: [0.4, 0.8], tall: 0.08, far: [3.0, 4.2], shade: 0.055, gap: 0.08, sway: [0.4, 1, 0.1, 0], ring: [15, 0.22],
     tint: ['#5f7a62', '#80605f'], glow: '#d9958a', skin: ['blade', 'blade'], open: [0.2, 0.9, 0.4, 0.6], veins: [0.5, 0.6], sheen: 0.8,
     where: (S) => (1 - S.trail) * smooth(0.65, 0.3, S.thick) * (S.slope < 1.2 ? 0.7 : 0.1),
     shape: (S, r) => ring(S, 9, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 6, nv: 2, aside: 0.14, outline: (u) => (0.72 + 0.8 * u) * (1 - u ** 1.7) }), 0.2),
   },
   moongrass: {
-    many: 7500, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4,
+    many: 10000, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
-    where: (S) => (0.12 + 0.88 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
+    where: (S) => (0.35 + 0.65 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: 4, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
   },
   // Cushions of moss, no higher than a tentacle, with their spore threads standing up out of them
   mosscushion: {
-    many: 3700, size: [0.6, 1.8], tall: 0.018, far: [2.6, 3.6], shade: 0.03, lies: 1, tilt: 0.15, clump: 0.2,
+    many: 4200, size: [0.6, 1.8], tall: 0.018, far: [2.6, 3.6], shade: 0.03, lies: 1, tilt: 0.15, clump: 0.2, sway: [0.05, 0, 0, 0.45], ring: [7, 0.1],
     cut: 'tuft', tint: ['#a9b868', '#7aa676'], pale: '#e0b27c', glow: '#a9dc8c', skin: ['moss', 'blade'], open: [0.3, 0.7, 0.4, 0.6], veins: [0, 0.12], bend: 0.15, sheen: 0.1,
     where: (S) => (1 - 0.8 * S.trail) * (S.slope < 0.9 ? 1 : 0.2),
     shape: (S, r) => {
@@ -177,7 +178,7 @@ export const PLANTS = {
   },
   // Three-lobed clover; each clump tilts to a pulse like a shoal turning
   tripling: {
-    many: 11000, size: [0.5, 1.4], tall: 0.03, petals: 1, far: [2.6, 3.7], shade: 0.018, lies: 0.85, tilt: 0.2,
+    many: 15000, size: [0.5, 1.4], tall: 0.03, petals: 1, far: [2.6, 3.7], shade: 0.018, lies: 0.85, tilt: 0.2, sway: [0.45, 0.75, 0.45, 0.15], ring: [8, 0.3],
     cut: 'clover', tint: ['#4b7a6c', '#648a60'], glow: '#7fdcc8', open: [0.2, 1, 0.3, 0.9], veins: [0.5, 0.3], sheen: 0.4,
     where: (S) => (S.slope < 1.2 ? 1 : 0.1),
     shape: (S, r) => ring(S, 5, r, (yaw, i) => {
@@ -192,7 +193,7 @@ export const PLANTS = {
   },
   // Creepers that hang down the banks and hold them together
   bankweave: {
-    many: 3000, size: [0.4, 0.9], tall: 0.05, far: [2.6, 3.7], shade: 0.03, lies: 1, tilt: 0.5,
+    many: 3000, size: [0.4, 0.9], tall: 0.05, far: [2.6, 3.7], shade: 0.03, lies: 1, tilt: 0.5, sway: [0.12, 0.9, 0.35, 0], ring: [5, 0.12],
     cut: 'ivy', tint: ['#4f7058', '#6b8156'], glow: '#8cc98a', open: [0.2, 0.7, 0, 0.3], veins: [0.7, 0.3],
     where: (S) => smooth(0.7, 1.3, S.slope),
     // thin runners with ivy-like leaves down both sides
@@ -210,7 +211,7 @@ export const PLANTS = {
   },
   // Drip threads that hang down a cliff in loose bunches, like a jellyfish's arms, each with a bead of light at its end
   weeproot: {
-    many: 230, size: [0.7, 1.3], tall: 0.3, far: [3.2, 4.4], shade: 0, tilt: 0, hang: 0.045, clump: 0.3,
+    many: 230, size: [0.7, 1.3], tall: 0.3, far: [3.2, 4.4], shade: 0, tilt: 0, hang: 0.045, clump: 0.3, sway: [0.7, 0.6, 0, 0], ring: [3.2, 0.6],
     tint: ['#5f7f6c', '#6d6a4c'], pale: '#8c9c86', glow: '#8fdcc0', skin: ['blade', 'blade'], open: [0.1, 0.9, 0.2, 0.4], veins: [0.2, 0.4], bend: 0.8,
     where: (S) => smooth(2, 3, S.slope),
     shape: (S, r) => { for (let i = 0; i < 7; i++) {
@@ -222,7 +223,7 @@ export const PLANTS = {
   },
   // Wound-up shoots that unroll while the Weave glows, and wind up again in the dark
   coilhead: {
-    many: 300, size: [0.4, 0.85], tall: 0.13, far: [2.8, 4.0], shade: 0.03, gap: 0.05,
+    many: 300, size: [0.4, 0.85], tall: 0.13, far: [2.8, 4.0], shade: 0.03, gap: 0.05, sway: [0.35, 0.2, 0.4, 0.3], ring: [9, 0.45],
     tint: ['#8a8f52', '#7a9a58'], glow: '#bfe08a', skin: ['blade', 'blade'], open: [0, 1.2, 0.3, 1], veins: [0.6, 0.4], bend: 0.7,
     where: (S) => (0.15 + 0.85 * S.thread) * (1 - 0.7 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -238,7 +239,7 @@ export const PLANTS = {
   },
   // Beads on wires, in the wet: dull as moss at rest, or they read as stray lights, and first to answer a pulse
   beadreed: {
-    many: 800, size: [0.5, 1], tall: 0.09, far: [2.7, 3.9], shade: 0.02, gap: 0.03, clump: 0.3,
+    many: 800, size: [0.5, 1], tall: 0.09, far: [2.7, 3.9], shade: 0.02, gap: 0.03, clump: 0.3, sway: [0.95, 0.6, 0, 0], ring: [5.5, 0.6],
     tint: ['#4b7470', '#587a63'], pale: '#56796c', glow: '#8fe6d2', skin: ['blade', 'blade'], open: [0, 1, 0, 0], veins: [0.2, 0],
     where: (S) => 0.1 + 0.9 * smooth(0.5, 0.05, S.pool) + 0.4 * S.wet,
     shape: (S, r) => ring(S, 6, r, (yaw) => {
@@ -249,7 +250,7 @@ export const PLANTS = {
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
-    many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2],
+    many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2], sway: [0.16, 0.3, 0, 0.32], ring: [11, 0.22],
     tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
@@ -271,7 +272,7 @@ export const PLANTS = {
   },
   // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
-    many: 120, size: [0.7, 1.1], tall: 0.2, far: [3.4, 4.4], shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true,
+    many: 120, size: [0.7, 1.1], tall: 0.2, far: [3.4, 4.4], shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true, sway: [0.15, 0.7, 0.2, 0], ring: [2.6, 0.25],
     tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', skin: ['blade', 'leaf'], open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
     where: (S) => (1 - S.trail) * (0.12 * smooth(0.45, 0.6, S.thick) + S.edge) * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -285,7 +286,7 @@ export const PLANTS = {
   },
   // Sipwells: throats that open where nectar lies thick, and shut on the dark
   sipwell: {
-    many: 260, size: [0.45, 0.85], tall: 0.11, far: [2.9, 4.1], shade: 0.04, gap: 0.09, clump: 0.25,
+    many: 260, size: [0.45, 0.85], tall: 0.11, far: [2.9, 4.1], shade: 0.04, gap: 0.09, clump: 0.25, sway: [0.38, 0.1, 0, 0], ring: [6.5, 0.2],
     tint: ['#7b8a5c', '#9a6f62'], pale: '#c9917c', glow: '#f0a688', open: [0.15, 0.3, 1.4, 0.8], veins: [0.9, 0.6], bend: 0.4, sheen: 0.9,
     where: (S) => (1 - 0.9 * S.trail) * (0.2 + S.wet) * (S.slope < 0.8 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -416,7 +417,7 @@ export class Meadow {
 export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
   const spots = {}, tallOnes = [], big = (k) => k.gap >= 0.07;
   for (const [name, k] of Object.entries(kinds).sort(([, a], [, b]) => big(b) - big(a))) {
-    const likes = (S, x, z) => k.where(S) * S.likes(name) * (big(k) || k.hang ? 1 : 0.32 + crowd.near(x, z));
+    const likes = (S, x, z) => k.where(S) * S.likes(name) * (big(k) || k.hang ? 1 : 0.8 + crowd.near(x, z));
     const out = [], clumps = k.clump && Array.from({ length: Math.ceil(k.many / 9) }, () => {
       for (let t = 0; t < 40; t++) { const x = (random() * 2 - 1) * (HALF - 0.1), z = (random() * 2 - 1) * (HALF - 0.1); if (random() < likes(here(x, z), x, z)) return [x, z]; }
       return [0, 9];
@@ -428,14 +429,20 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
       const S = here(x, z), rim = Math.max(Math.abs(x), Math.abs(z)) > PLAY + 0.05;   // (the rim is all thicket)
       if (random() > (clumps ? 1 : rim && !k.hang ? Math.max(0.35 * S.likes(name), likes(S, x, z)) : likes(S, x, z)) * (1 - S.worn)) continue;
       const scale = mix(k.size[0], k.size[1], random());
+      if (big(k) && !rim) {   // room for its leaves: it stands out from a wall, not in it
+        const out = k.tall * scale * 1.1, y = at(x, z) + 0.4 * out; let a = 0, b = 0;
+        for (let q = 0; q < 8; q++) { const c = Math.cos(q * TAU / 8), s = Math.sin(q * TAU / 8), over = Math.min(0.1, Math.max(0, at(x + c * out, z + s * out) - y)); a -= c * over; b -= s * over; }
+        const l = Math.hypot(a, b); if (l > 0.005) { x += a / l * out * 0.7; z += b / l * out * 0.7; }
+        if (Math.abs(at(x + 0.03, z) - at(x - 0.03, z)) + Math.abs(at(x, z + 0.03) - at(x, z - 0.03)) > 0.07) continue;
+      }
       if (taken(x, z, (k.gap || 0.01) * 0.5)) continue;
       if (k.gap > 0.1) {   // the big ones keep their distance from each other, and from where the jelly starts
         if (Math.hypot(x, z) < 0.4 || tallOnes.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (k.gap + q[2]) ** 2 * 0.3)) continue;
         tallOnes.push([x, z, k.gap]);
       }
       if (big(k)) crowd.add(x, z, 0.12 + k.gap * 1.6);
-      const lean = k.tilt ?? 0.18, lies = big(k) || k.hang ? 0 : k.lies ?? 0.45;   // (how far it leans with the slope: what covers the ground, nearly all the way)
-      const sx = Math.max(-2, Math.min(2, (at(x - 0.03, z) - at(x + 0.03, z)) / 0.06)) * lies, sz = Math.max(-2, Math.min(2, (at(x, z - 0.03) - at(x, z + 0.03)) / 0.06)) * lies;
+      const lean = k.tilt ?? 0.18, lies = big(k) || k.hang ? 0 : k.lies ?? 0.75;   // (how far it leans with the slope: what covers the ground, nearly all the way)
+      const sx = Math.max(-4, Math.min(4, (at(x - 0.03, z) - at(x + 0.03, z)) / 0.06)) * lies, sz = Math.max(-4, Math.min(4, (at(x, z - 0.03) - at(x, z + 0.03)) / 0.06)) * lies;
       let yaw = random() * TAU;
       if (k.hang) { const a = at(x - 0.05, z) - at(x + 0.05, z), b = at(x, z - 0.05) - at(x, z + 0.05), l = Math.hypot(a, b); x -= a / l * k.hang; z -= b / l * k.hang; yaw = Math.atan2(-b, a); }
       out.push(x, at(x, z) - 0.004, z, scale, yaw, (random() - 0.5) * lean + sx, (random() - 0.5) * lean + sz, random());

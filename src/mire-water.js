@@ -23,7 +23,10 @@ const TAU = Math.PI * 2, f = (x) => x.toFixed(5);
 export const SPILL = 0.55;                // how sour a spot has to be to burn at the usual height; high water carries the sourness further
 
 export const MIRE = /* glsl */`
-uniform float uSince; uniform highp sampler2D uLand; uniform sampler2D uWays; uniform vec3 uSour;
+uniform float uSince; uniform sampler2D uWays; uniform vec3 uSour;
+#ifndef LIVING
+uniform highp sampler2D uLand;     // (a plant's shader has it already)
+#endif
 // how far over its usual height the water stands, d metres from the Underbell
 float tide(float d) {
   float s = uSince - d * 1.1;
@@ -153,7 +156,7 @@ export class Sheet {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix);
     const uniforms = { ...waterUniforms(shared, ripples), uTea: { value: lit('mire-water-tea', '#5a3d1f') }, uBlack: { value: lit('mire-water-black', '#07100f') }, uSourDeep: { value: lit('mire-sour-deep', '#4c5a12') } };
     const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'mire water', transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms,
+      name: 'mire water', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>

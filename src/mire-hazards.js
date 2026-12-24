@@ -19,12 +19,13 @@ import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { PLAY, smooth } from './jungle-land.js';
 import { RISE } from './mire-land.js';
+import { BLAST } from './mire-beds.js';
 import { ARM_LONG, Flames, Herd, Skins, Threads, armPoint, dropsOf } from './mire-traps.js';
 
 // First guesses, all of them (Health is before the stage's `power`)
 const SOUR = { grace: 1, drain: 3, bug: 10, beat: 0.5 };                    // s before it hurts, Health a second (the jelly, a bug), s between a bug's stings
 const CLASP = { again: 6, stay: 0.8, bugStay: 0.3, tense: 0.17, snap: 0.12, hurt: 4, spit: 0.55, bug: 15, chew: 18, hold: 2.4, empty: 0.9, open: 5 };   // s it stays lit; s stood in it that count as a second touch; s it tenses, takes to shut; Health; m/s it spits the jelly out at; a bug's Health at once and a second; s it keeps a bug, or nothing; s to open
-const SWELL = { blast: 0.28, hurt: 3, bug: 30, throw: 0.62, lift: 0.34, bugThrow: 0.09, back: 12, knit: 3.5 };   // m, Health, m/s and m/s up it throws the jelly, m it throws a bug, s torn, s to fill again
+const SWELL = { blast: BLAST, hurt: 3, bug: 30, throw: 0.62, lift: 0.34, bugThrow: 0.09, back: 12, knit: 3.5 };   // m, Health, m/s and m/s up it throws the jelly, m it throws a bug, s torn, s to fill again
 const DEW = { slow: 0.35, hold: 0.25, reach: 0.27, touch: 0.15, bug: 6 };    // the share of its speed the jelly loses, s that lasts, m it reaches for and holds (times its size), a bug's Health a second
 const WISPS = 7, FAR = 2.5, NEAR = 1.9;                                      // how many; m from the jelly: past FAR nothing is drawn or worked out, by NEAR it stands at its full size
 const WARN = RISE[0];                                                        // s from her letting go to the water starting to climb
@@ -36,7 +37,7 @@ export class Hazards {
   constructor(mire) {
     this.mire = mire;
     const { root, uniforms, beds, random, land } = mire, own = () => random();
-    this.sour = LOOK.color('mire-sour', '#c9f227'); this.honey = LOOK.color('mire-honey', '#ffae3d'); this.cold = new THREE.Color(LOOK.color('mire-wisp', '#a8f0e0')); this.sourC = new THREE.Color(this.sour); this.teal = new THREE.Color('#5fe8cf');
+    this.sour = LOOK.color('mire-sour', '#c9f227'); this.honey = LOOK.color('mire-honey', '#ffae3d'); this.cold = new THREE.Color(LOOK.color('mire-wisp', '#a8f0e0')); this.sourC = new THREE.Color(this.sour); this.teal = new THREE.Color(LOOK.color('mire-shore', '#5fe8cf')); this.scraps = LOOK.list('mire-swell-scraps', ['#a39a5c', '#6f6a3c', '#d6e07a']);
     // (a Clasp lies as the ground does: turned to the way it rises, and leaning by as much)
     this.clasps = beds.clasps.map((p) => { const e = 0.07, gx = (land.at(p.x + e, p.z) - land.at(p.x - e, p.z)) / (2 * e), gz = (land.at(p.x, p.z + e) - land.at(p.x, p.z - e)) / (2 * e), up = Math.hypot(gx, gz); return { ...p, seed: own(), yaw: up > 0.06 ? Math.atan2(gz, gx) : p.yaw, lean: Math.atan(up) }; });
     this.swells = beds.swells.map((p) => ({ ...p, seed: own(), pool: this.poolBy(p.x, p.z) }));
@@ -56,6 +57,7 @@ export class Hazards {
     bus.on('land', ({ pos, drop }) => { if (drop > 0.03) this.shake(pos.x, pos.z, 0.34, drop); this.knock(pos.x, pos.y, pos.z, 0.012, 'landed on'); });
     bus.on('impact', ({ pos, size }) => { this.shake(pos.x, pos.z, 0.3, 0.1); if (this.busy !== true) this.knock(pos.x, pos.y, pos.z, size, 'hit'); });
     bus.on('enemy_killed', ({ pos, r }) => { if (!this.busy) this.knock(pos.x, pos.y, pos.z, r, 'hit'); for (const c of this.clasps) if (c.prey && c.prey.dead) c.fed = 1; });
+    bus.on('player_hurt', () => { this.landed = true; });
     this.reset();
   }
 
@@ -142,10 +144,16 @@ export class Hazards {
       bus.emit('damage_taken', { targetId: e.id, amount: CLASP.bug, color: this.honey, source: 'clasp' });
       if (!e.dead && !e.elite && !c.prey) { c.prey = e; bus.emit('status_applied', { targetId: e.id, status: 'trap', duration: 0.6 }); } c.hold = CLASP.hold;
     }
-    const caught = run.phase === 'explore' && far < r + 0.018 && P.y < c.y + 0.05;
-    if (caught) { bus.emit('damage_taken', { targetId: PLAYER, amount: CLASP.hurt, source: 'clasp', knock: true, at: _c.clone() }); c.hold = CLASP.empty; _d.set(P.x - c.x, 0, P.z - c.z); if (_d.lengthSq() < 1e-5) _d.set(-Math.sin(run.player.facing), 0, -Math.cos(run.player.facing)); bus.emit('knockback', { targetId: PLAYER, dir: _d.normalize().clone(), force: CLASP.spit, launch: 0.3, slide: 0.12 }); }
+    const caught = run.phase === 'explore' && !(run.polypT > 0) && far < r + 0.018 && P.y < c.y + 0.05;
+    if (caught) { c.hold = CLASP.empty; this.strike(run, c, CLASP.hurt, 'clasp', _c.clone(), CLASP.spit, 0.3, 0.12); }
     if (far < 1.4) { sfx.claspSnap(); run.fx.impact(_c, this.honey, caught || c.prey ? 0.03 : 0.014, caught || c.prey ? 12 : 5); if (far < 0.5) juice.feel(caught ? 'impact-big' : 'hit-big'); }
     this.mire.weave.spot(this.mire.weave.press, c.x, c.z, 0.16, 0.9);
+  }
+  // Hurts the jelly, and throws it away from `it` if the hit lands: not one that was dodged, or that came in the moment after another
+  strike({ player }, it, amount, source, at, force, launch, slide) {
+    this.landed = false; bus.emit('damage_taken', { targetId: PLAYER, amount, source, knock: true, at }); if (!this.landed) return;
+    const dir = new THREE.Vector3(player.position.x - it.x, 0, player.position.z - it.z); if (dir.lengthSq() < 1e-5) dir.set(-Math.sin(player.facing), 0, -Math.cos(player.facing));
+    bus.emit('knockback', { targetId: PLAYER, dir: dir.normalize(), force, launch, slide });
   }
   // the ground shakes: Clasps near half shut
   shake(x, z, r, hard) { for (const c of this.clasps) if (!c.shut && c.half < 0.3 && flat(c.x, c.z, x, z) < r) c.half = 0.7 + Math.min(0.6, hard * 2); }
@@ -181,13 +189,11 @@ export class Hazards {
       if (!e.dead && !e.proxy) bus.emit('knockback', { targetId: e.id, dir: _d.normalize().clone(), force: SWELL.bugThrow * (1.2 - d / SWELL.blast), lift: 0.4 });
     }
     if (on && far < SWELL.blast + run.cfg.radius && Math.abs(P.y + 0.03 - at.y) < SWELL.blast) {
-      _d.set(P.x - s.x, 0, P.z - s.z); if (_d.lengthSq() < 1e-6) _d.set(-Math.sin(run.player.facing), 0, -Math.cos(run.player.facing)); const k = 1.15 - 0.6 * far / SWELL.blast;
-      bus.emit('knockback', { targetId: PLAYER, dir: _d.normalize().clone(), force: SWELL.throw * k, launch: SWELL.lift * k, slide: 0.16 });
-      bus.emit('damage_taken', { targetId: PLAYER, amount: SWELL.hurt, source: 'swell', knock: true, at });
+      const k = 1.15 - 0.6 * far / SWELL.blast; this.strike(run, s, SWELL.hurt, 'swell', at, SWELL.throw * k, SWELL.lift * k, 0.16);
     }
     if (far < 3) {
       run.fx.impact(at, this.sour, 0.034 * big, 14); run.fx.ring(_p.set(s.x, s.base + 0.004, s.z), this.sour, SWELL.blast, 0.34);
-      run.fx.glow.emit(at, this.sourC, 0.3 * big, 0.62 * big, 0.28, juice.calm ? 0.3 : 0.6); run.fx.burst(at, ['#a39a5c', '#6f6a3c', '#d6e07a'], 7, 0.0042 * big, 0.34, s.base);
+      run.fx.glow.emit(at, this.sourC, 0.3 * big, 0.62 * big, 0.28, juice.calm ? 0.3 : 0.6); run.fx.burst(at, this.scraps, 7, 0.0042 * big, 0.34, s.base);
       sfx.swellPop(); if (far < 0.7) juice.feel(far < 0.3 ? 'impact' : 'hit-big');
     }
     for (let i = 0; i < 16; i++) M.spark(s.x, s.base + 0.02, s.z, 0.03 + 0.02 * (i % 3), 1);

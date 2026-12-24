@@ -19,6 +19,8 @@ export const MIRE_REGIONS = [
   { name: 'honey', cast: [1.2, 1.06, 0.68], rest: 0.6, likes: { pitcherling: 1.8, dewstar: 1.6, strawgrass: 1.3, sipthread: 1.3, rush: 1.3, starmoss: 1 } },
 ];
 
+// (each `sway` and `ring` is its own: moss gives like a cushion, lichen is brittle and shivers, rushes spring back, pads drift off and come back slowly)
+
 // a puff of cotton, or a head of moss: a sheet cut to a star (`cut: 'star'`), r across, bowed down at its rim by `dome`, tilted by [x, z]
 const star = (S, [x, y, z], r, { dome = 0, tilt = [0, 0], nu = 1, tinted = 1, glow = 0, bend = 1, up }) => S.sheet(nu, nu, (u, v, k) => {
   const a = (v * 2 - 1) * r(k), b = (u * 2 - 1) * r(k), d = (a * a + b * b) / (r(k) * r(k) + 1e-9);
@@ -34,7 +36,7 @@ export const MIRE_PLANTS = {
   },
   // Starmoss: the bog's own floor, small wet stars crowded down to the waterline, gold where it is dry and wine-brown where it drinks
   starmoss: {
-    many: 5600, size: [0.65, 1.6], tall: 0.02, far: [2.6, 3.6], shade: 0.02, lies: 1, tilt: 0.2,
+    many: 5600, size: [0.65, 1.6], tall: 0.02, far: [2.6, 3.6], shade: 0.02, lies: 1, tilt: 0.2, sway: [0.08, 0.2, 0, 0.5], ring: [6, 0.12],
     cut: 'star', pairs: 9, tint: ['#8e5c36', '#b8954c'], glow: '#8fe6cf', skin: ['moss', 'blade'], open: [0.35, 0.8, 0.5, 0.8], veins: [0.5, 0.35], bend: 0.3, sheen: 0.7,
     where: (S) => (S.y > 0.004 ? 1 : 0) * (0.25 + 0.75 * smooth(0.3, 0.05, S.pool)) * wild(S) * smooth(0.03, 0.1, S.sour),
     shape: (S, r) => ring(S, 5, r, (yaw, i) => {
@@ -45,7 +47,7 @@ export const MIRE_PLANTS = {
   },
   // Frostlichen: brittle grey balls of it, curled up on themselves; they uncurl a little as a pulse goes by
   frostlichen: {
-    many: 1150, size: [0.55, 1.5], tall: 0.034, far: [2.6, 3.8], shade: 0.03, lies: 0.8, clump: 0.24,
+    many: 1150, size: [0.55, 1.5], tall: 0.034, far: [2.6, 3.8], shade: 0.03, lies: 0.8, clump: 0.24, sway: [0.1, 0.2, 0, 0.05], ring: [18, 0.12],
     cut: 'fern', pairs: 8, tint: ['#c9c8b6', '#a9b1a4'], glow: '#c4efe2', open: [0, 0.8, 0.3, 0.3], veins: [0.35, 0.35], bend: 0.12, sheen: 0.2,
     where: (S) => dry(S) * flat(S, 0.8) * smooth(0.03, 0.06, S.y) * wild(S),
     shape: (S, r) => ring(S, 9, r, (yaw, i) => {
@@ -58,7 +60,7 @@ export const MIRE_PLANTS = {
   },
   // Cottonstars: shut tight in foul air, and full and white where the water runs clean. When light reaches one it lets a little go (mire.js)
   cottonstar: {
-    many: 620, size: [0.6, 1.2], tall: 0.085, far: [2.9, 4.2], shade: 0.02, gap: 0.04, clump: 0.3, perch: 0.95,
+    many: 620, size: [0.6, 1.2], tall: 0.085, far: [2.9, 4.2], shade: 0.02, gap: 0.04, clump: 0.3, perch: 0.95, sway: [0.8, 0.7, 0, 0], ring: [5, 0.7],
     cut: 'star', pairs: 31, tint: ['#6f7650', '#8a7c52'], pale: '#f2eee0', glow: '#bdf0e2', skin: ['blade', 'cap'], open: [0.45, 0.7, 1.2, 0.9], veins: [0.15, 0.1], bend: 1.5, sheen: 0.1,
     where: (S) => (S.y > 0.006 ? 1 : 0) * flat(S, 0.8) * smooth(0.12, 0.45, S.sour) * smooth(0.45, 0.1, S.pool) * wild(S),
     shape: (S, r) => ring(S, 4, r, (yaw) => {
@@ -72,7 +74,7 @@ export const MIRE_PLANTS = {
   },
   // Sedge, gone to rust: tussocks that stand along the ridges' shoulders like old brooms
   rustsedge: {
-    many: 430, size: [0.45, 1], tall: 0.13, far: [3.1, 4.3], shade: 0.07, gap: 0.09, perch: 0.7,
+    many: 430, size: [0.45, 1], tall: 0.13, far: [3.1, 4.3], shade: 0.07, gap: 0.09, perch: 0.7, sway: [0.45, 1, 0.3, 0], ring: [8, 0.35],
     tint: ['#84502a', '#b0803f'], glow: '#a8dcae', skin: ['blade', 'blade'], open: [0.1, 0.8, 0.2, 0.5], veins: [0.3, 0.1], bend: 1.3, sheen: 0.35,
     where: (S) => dry(S) * flat(S) * (0.1 * smooth(0.5, 0.75, S.thick) + 0.9 * S.edge + 0.22 * smooth(0.18, 0.06, S.pool)) * wild(S),
     shape: (S, r) => {
@@ -81,12 +83,12 @@ export const MIRE_PLANTS = {
     },
   },
   strawgrass: {
-    ...PLANTS.moongrass, many: 5200, size: [0.4, 1], far: [2.6, 3.6], tint: ['#8d7c4c', '#6e7450'], glow: '#b6dc9c',
+    ...PLANTS.moongrass, many: 5200, size: [0.4, 1], far: [2.6, 3.6], tint: ['#8d7c4c', '#6e7450'], glow: '#b6dc9c', sway: [1, 0.5, 0, 0.05], ring: [7, 0.6],
     where: (S) => dry(S) * (0.15 + 0.85 * smooth(0.42, 0.66, S.thick)) * (0.4 + 0.6 * wild(S)),
   },
   // Rushes, up to their knees in the shallows, with their brown heads
   rush: {
-    many: 330, size: [0.55, 1.1], tall: 0.16, far: [3.1, 4.3], shade: 0, gap: 0.05, clump: 0.2, perch: 0.95,
+    many: 330, size: [0.55, 1.1], tall: 0.16, far: [3.1, 4.3], shade: 0, gap: 0.05, clump: 0.2, perch: 0.95, sway: [0.3, 0.6, 0, 0], ring: [12, 0.3],
     tint: ['#6c6d40', '#91794a'], pale: '#6a452a', glow: '#9fe2c0', skin: ['blade', 'moss'], open: [0, 0.8, 0, 0.4], veins: [0.3, 0.1], bend: 1.1, sheen: 0.4,
     where: (S) => shallow(S) * (S.her > 1 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw, i) => {
@@ -97,7 +99,7 @@ export const MIRE_PLANTS = {
   },
   // Pads that ride up and down with the water (`floats`: mire.js), an old leaf or two among the new
   floatpad: {
-    many: 380, size: [0.6, 1.5], tall: 0.02, far: [2.8, 4], shade: 0, gap: 0.05, clump: 0.34, tilt: 0, lies: 0, floats: true,
+    many: 380, size: [0.6, 1.5], tall: 0.02, far: [2.8, 4], shade: 0, gap: 0.05, clump: 0.34, tilt: 0, lies: 0, floats: true, sway: [0.35, 0, 0.5, 0], ring: [2, 0.5],
     tint: ['#5c7048', '#8a6a48'], pale: '#8c5a5e', glow: '#8fe6d2', open: [0, 1, 0.3, 0], veins: [0.9, 0.55], bend: 0, sheen: 1.4,
     where: (S) => (S.y < -0.018 ? 1 : 0) * clean(S) * smooth(-0.02, -0.08, S.pool) * (S.her > 0.95 ? 1 : 0.3),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -107,7 +109,7 @@ export const MIRE_PLANTS = {
   },
   // and the bog's one real flower: it sits shut on the black water and opens for a pulse
   waterstar: {
-    many: 70, size: [0.75, 1.3], tall: 0.03, far: [3, 4.3], shade: 0, gap: 0.09, tilt: 0, lies: 0, floats: true, light: ['#c7a6d8', 0.16],
+    many: 70, size: [0.75, 1.3], tall: 0.03, far: [3, 4.3], shade: 0, gap: 0.09, tilt: 0, lies: 0, floats: true, light: ['#c7a6d8', 0.16], sway: [0.15, 0.3, 0.6, 0.1], ring: [3, 0.3],
     tint: ['#cdb9d6', '#e2d3dc'], pale: '#e9d9a8', glow: '#e3b8ee', open: [0.25, 1, 0.4, 0.8], veins: [0.6, 0.5], bend: 0, sheen: 0.6,
     where: (S) => (S.y < -0.02 ? 1 : 0) * clean(S) * smooth(-0.05, -0.12, S.pool),
     shape: (S, r) => {
@@ -118,7 +120,7 @@ export const MIRE_PLANTS = {
   },
   // Dewstars: sundews no bigger than a coin, flat on the wet peat; too small to hold anything but a gnat
   dewstar: {
-    many: 640, size: [0.6, 1.35], tall: 0.022, far: [2.6, 3.6], shade: 0.014, lies: 1, tilt: 0.15, clump: 0.2,
+    many: 640, size: [0.6, 1.35], tall: 0.022, far: [2.6, 3.6], shade: 0.014, lies: 1, tilt: 0.15, clump: 0.2, sway: [0.15, 0.9, 0.5, 0.2], ring: [2, 0.1],
     cut: 'star', pairs: 13, tint: ['#93563a', '#a8743e'], pale: '#f0a866', glow: '#ffcf8c', skin: ['blade', 'cap'], open: [1, -0.8, 0, 0.6], veins: [0.5, 0.6], bend: 0.2, sheen: 1,
     where: (S) => (S.y > 0.006 ? 1 : 0) * smooth(0.2, 0.03, S.pool) * smooth(0.1, 0.25, S.sour) * flat(S, 0.9) * wild(S),
     shape: (S, r) => ring(S, 8, r, (yaw, i) => {
@@ -129,7 +131,7 @@ export const MIRE_PLANTS = {
   },
   // Sipthreads: a pale hood on a thread, standing straight up out of black water; what feeds it is down there
   sipthread: {
-    many: 420, size: [0.6, 1.15], tall: 0.07, far: [2.7, 3.9], shade: 0, gap: 0.03, clump: 0.26,
+    many: 420, size: [0.6, 1.15], tall: 0.07, far: [2.7, 3.9], shade: 0, gap: 0.03, clump: 0.26, sway: [0.9, 0.8, 0, 0], ring: [14, 0.6],
     tint: ['#b8a6cc', '#cfc0b2'], pale: '#5e6048', glow: '#cdb6f0', open: [0.2, 1, 0.4, 0.5], veins: [0.7, 0.6], bend: 1, sheen: 0.4,
     where: (S) => shallow(S) * (S.her > 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw) => {
@@ -140,17 +142,17 @@ export const MIRE_PLANTS = {
   },
   // Small pitchers, the Gulpers' cousins: they hold a mouthful each
   pitcherling: {
-    ...PLANTS.sipwell, many: 210, size: [0.4, 0.8], far: [2.9, 4.1], tint: ['#8a8c4c', '#a2663e'], pale: '#e0a064', glow: '#ffc27a', open: [0.35, 0.4, 1.2, 0.8],
+    ...PLANTS.sipwell, many: 210, size: [0.4, 0.8], far: [2.9, 4.1], tint: ['#8a8c4c', '#a2663e'], pale: '#e0a064', glow: '#ffc27a', open: [0.35, 0.4, 1.2, 0.8], sway: [0.2, 0.3, 0, 0.05], ring: [4.5, 0.4],
     where: (S) => dry(S) * flat(S) * smooth(0.5, 0.1, S.pool) * wild(S),
   },
   // Ghostcaps, on what has died
   ghostcap: {
-    ...PLANTS.puffcap, many: 170, size: [0.35, 0.85], far: [2.9, 4.1], light: ['#7fb8a8', 0.14], tint: ['#a39c8e', '#8d8474'], pale: '#cfc6b4', glow: '#a9ece0', open: [0.1, 1.1, 0, 0.5],
+    ...PLANTS.puffcap, many: 170, size: [0.35, 0.85], far: [2.9, 4.1], light: ['#7fb8a8', 0.14], tint: ['#a39c8e', '#8d8474'], pale: '#cfc6b4', glow: '#a9ece0', open: [0.1, 1.1, 0, 0.5], sway: [0.2, 0.2, 0, 0.25], ring: [9, 0.3],
     where: (S) => dry(S) * flat(S, 0.9) * (0.1 + 0.9 * S.thread) * wild(S),
   },
   // Beardlichen, hanging off the snags (mire-snags.js says where)
   beardlichen: {
-    many: 0, size: [0.7, 1.3], tall: 0.045, far: [3.4, 4.4], shade: 0,
+    many: 0, size: [0.7, 1.3], tall: 0.045, far: [3.4, 4.4], shade: 0, sway: [0.7, 0.6, 0, 0], ring: [2.4, 0.7],
     tint: ['#a7ab96', '#8b9484'], pale: '#a7ab96', glow: '#b6ecdf', skin: ['blade', 'blade'], open: [0.2, 0.7, 0, 0.2], veins: [0.25, 0.1], bend: 1, sheen: 0,
     where: () => 0,
     shape: (S, r) => ring(S, 7, r, (yaw, i) => {

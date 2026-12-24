@@ -12,6 +12,7 @@ const KINDS = {
   dewhands: { own: 'honey', groups: 6, each: [2, 4], apart: 0.32, spread: 0.6, strays: 4, reach: 0.14, size: [0.85, 1.25], y: [0.012, 0.3], steep: 0.45 },
 };
 const SWELLS = 34;
+export const BLAST = 0.28;   // how far a Swell's burst reaches (m): no causeway is that near one, whatever sets it off
 
 // land: mire-land.js · here(x, z): what a spot is like (mire.js) · share(x, z): how much of each corner's region is in it · regions: MIRE_REGIONS as dealt
 // Gives { clasps, swells, dewhands, gulpers }: lists of { x, y, z, r: the ground it needs, size, yaw }
@@ -53,7 +54,7 @@ export function placeHazards({ land, here, share, regions, start, random }) {
   const ranked = sours.map((p) => ({ p, n: own('bone', p.x, p.z) > 0.45 ? 6 : 2 }));
   const swell = (x, z, size) => {
     const r = 0.045 * size;
-    if (beds.swells.length >= SWELLS || !ok(x, z, 0.14) || at(x, z) > 0.03 || beds.dewhands.some((p) => Math.hypot(p.x - x, p.z - z) < 0.36) || all.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.012)) return false;
+    if (beds.swells.length >= SWELLS || !((ok(x, z, 0.14)?.way ?? 0) > WAY + BLAST) || at(x, z) > 0.03 || beds.dewhands.some((p) => Math.hypot(p.x - x, p.z - z) < 0.36) || all.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.012)) return false;
     put('swells', x, z, at(x, z), r, size); return true;
   };
   for (const { p, n } of ranked) for (let left = n, t = 0; left > 0 && t < 40; t++) {

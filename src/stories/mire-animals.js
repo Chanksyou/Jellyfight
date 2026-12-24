@@ -59,6 +59,7 @@ story('mire/a-bug-clears-the-small-ones', {
   play() {
     const at = shore(), A = stand(at.x, at.z), J = bog(), P = G().player.position, by = (n) => A.byName[n], pool = A.pools.filter((p) => far(p, P) > 0.3 && A.pools.filter((o) => far(o, p) < 0.2).length > 8).reduce((a, b) => (far(b, P) < far(a, P) ? b : a));
     const bank = A.banks.filter((p) => far(p, P) > 0.25).reduce((a, b) => (far(b, pool) < far(a, pool) ? b : a));
+    stub(A, 'hush', () => false);   // (the Lull passing by would keep the snail shut)
     A.shoals[0].x = pool.x; A.shoals[0].z = pool.z; for (const a of by('skater').slice(0, 6)) A.settle(a, P.x, P.z);
     const moth = by('sootwing')[0], newt = by('inklet')[0], snail = by('siltback')[0];
     for (const a of [moth, newt, snail]) { a.x = a.tx = bank.x; a.z = a.tz = bank.z; a.y = a.ty = bank.y; a.wait = 60; a.calm = a.name === 'sootwing' ? 60 : 0; a.px = pool.x; a.pz = pool.z; a.mode = 'rest'; a.show = 1; a.pose = a.name === 'siltback' ? 1 : a.pose; }

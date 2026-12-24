@@ -1,8 +1,8 @@
 // Stories: what the Sourmere does to whoever is careless in it (src/mire-hazards.js, src/mire-beds.js), played on bog number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
-import { FLOOD, makeMire } from '../mire-land.js';
-import { CLEAR, HERS, WAY, placeHazards } from '../mire-beds.js';
+import { FLOOD, SWELL, makeMire } from '../mire-land.js';
+import { BLAST, CLEAR, HERS, WAY, placeHazards } from '../mire-beds.js';
 import { seededRandom } from '../story-random.mjs';
 
 const mire = () => G().APT.jungle, haz = () => mire().hazards, r2 = (v) => +v.toFixed(2), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -55,9 +55,9 @@ story('mire/a-clasp-forgives-the-first-touch', {
 });
 
 story('mire/a-swell-bursts-and-sets-off-the-next', {
-  about: 'A shot bursts a Swell: it throws and hurts the jelly and the bugs round it, its neighbours go a moment later, a Wisp lights, and it is whole again some seconds on. Walking into one bursts it too.',
+  about: 'A shot bursts a Swell: it throws and hurts the jelly and the bugs round it, its neighbours go a moment later, a Wisp lights, and it is whole again some seconds on. Walking into one bursts it too. In the moment after a hit, or when it is dodged, a burst doesn\'t throw the jelly either.',
   mire: true,
-  setup() { fresh({ bubbles: false, lash: false, elites: false }); calm(); },
+  setup() { fresh({ bubbles: false, lash: false, elites: false, hurt: true }); calm(); },
   play() {
     const { player } = G(), H = haz(), { land } = mire(), log = record('damage_taken'), near = (s) => H.swells.filter((o) => o !== s && far(o, s) < 0.24), dry = (s) => Array.from({ length: 24 }, (_, i) => ({ x: s.x + Math.cos(i / 24 * 6.283) * 0.17, z: s.z + Math.sin(i / 24 * 6.283) * 0.17 })).find((q) => land.at(q.x, q.z) > 0.012 && !H.near(q.x, q.z, 0.03));
     const s = H.swells.find((o) => near(o).length && dry(o)), at = dry(s); stand(at.x, at.z); const e = bugAt(2 * s.x - at.x, 2 * s.z - at.z, 'ants'), hp = e.hp, d0 = far(e.pos, s), j0 = far(player.position, s); step(3);
@@ -65,7 +65,8 @@ story('mire/a-swell-bursts-and-sets-off-the-next', {
     step(25); const chained = H.popped, thrown = far(player.position, s) - j0, shoved = far(e.pos, s) - d0, hurt = hurts(log, 'swell'), lit = H.wisps.some((w) => w.life > 0);
     G().enemies.clear(); stand(...mire().land.roads[0][30]); H.swells.forEach((o) => { if (o.torn) o.torn = 0.05; }); step(230); const whole = s.torn === 0 && s.full > 0.95;
     H.reset(); const before = H.popped; stand(at.x, at.z); for (let i = 0; i < 90 && H.popped === before; i++) { player.position.x += (s.x - player.position.x) * 0.03; player.position.z += (s.z - player.position.z) * 0.03; step(1); }
-    return done(ok(quiet === 0 && one === 1 && gone && chained > 1 && thrown > 0.02 && hurt.length >= 1 && hurt[0].amount === 3 && e.hp < hp && shoved > 0.02 && lit && whole && H.popped > before, { quiet, one, chained, speed: r2(speed), thrown: r2(thrown), shoved: r2(shoved), hurt: hurt.map((d) => d.amount), bug: [hp, r2(e.hp)], lit, whole, walked: H.popped }));
+    const walked = H.popped > before, { run } = G(); H.reset(); stand(at.x, at.z); step(40); run.iFrames = 1; const hp0 = run.health, x0 = player.position.clone(); H.knock(s.x, s.base + 0.02, s.z, 0.01, 'hit'); step(8); const safe = [run.health - hp0, r2(player.position.distanceTo(x0))];
+    return done(ok(quiet === 0 && one === 1 && gone && chained > 1 && thrown > 0.02 && hurt.length >= 1 && hurt[0].amount === 3 && e.hp < hp && shoved > 0.02 && lit && whole && walked && safe[0] === 0 && safe[1] < 0.03, { quiet, one, chained, speed: r2(speed), thrown: r2(thrown), shoved: r2(shoved), hurt: hurt.map((d) => d.amount), bug: [hp, r2(e.hp)], lit, whole, walked, safe }));
   },
 });
 
@@ -85,7 +86,7 @@ story('mire/a-dewhand-holds-but-never-hurts', {
 });
 
 story('mire/the-causeways-are-safe', {
-  about: 'Eight bogs from eight seeds: no hazard grows on a causeway, at the start or on her bank, each causeway stays above high water, and from anywhere on foot dry, clean ground is within 3 seconds. Clasps keep clear of sour water and so do Dewhands.',
+  about: 'Eight bogs from eight seeds: no hazard grows on a causeway, at the start or on her bank, no Swell\'s burst reaches a jelly on one, each causeway stays above high water, and from anywhere on foot dry, clean ground is within 3 seconds. Clasps keep clear of sour water and so do Dewhands.',
   mire: true,
   setup() { fresh(); },
   play() {
@@ -97,7 +98,9 @@ story('mire/the-causeways-are-safe', {
       let worst = 0; for (let x = -3.4; x <= 3.4; x += 0.34) for (let z = -3.4; z <= 3.4; z += 0.34) { let r = 0; while (r < 2 && !turns.some(([c, s]) => land.at(x + c * r, z + s * r) > FLOOD + 0.004)) r += 0.05; worst = Math.max(worst, r); }
       maps.push({ seed, many: Object.values(beds).map((l) => l.length).join(' '), way: r2(Math.min(...all.map((p) => way(p.x, p.z) - p.r))), start: r2(Math.min(...all.map((p) => far(p, start)))), her: r2(Math.min(...all.map((p) => Math.hypot(p.x, p.z)))), road: +Math.min(...land.roads.flat().map(([x, z]) => land.at(x, z))).toFixed(3), dry: r2(worst / wade), sour: r2(Math.max(...beds.clasps.concat(beds.dewhands).map((p) => land.sour(p.x, p.z)))) });
     }
-    return ok(maps.every((m) => m.way >= WAY - 0.02 && m.start > CLEAR && m.her > HERS && m.road > FLOOD && m.dry < 3 && m.sour < 0.3), { maps });
+    // and in the bog being played: how much room is left between a burst and a jelly at the edge of a causeway's top (0.15 m from its middle)
+    const { land: L, hazards: H } = mire(), room = r2(Math.min(...H.swells.map((s) => Math.min(...[...L.roads, L.deepRoot].flat().map(([x, z]) => Math.hypot(x - s.x, z - s.z))) - BLAST - G().run.cfg.radius - 0.15)));
+    return ok(room >= 0 && maps.every((m) => m.way >= WAY - 0.02 && m.start > CLEAR && m.her > HERS && m.road > FLOOD + SWELL && m.dry < 3 && m.sour < 0.3), { room, maps });
   },
 });
 
