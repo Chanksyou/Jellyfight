@@ -1291,6 +1291,7 @@ export const sfx = {
   moth() { if (!ready() || !gap('moth', 260)) return; const j = jitter(0.15); for (let i = 0; i < 6; i++) noise((820 + 90*(i % 2))*j, 1.2, 0.03, 0.05*(1 - i*0.1), 'bandpass', i*0.036*j); noise(4200*j, 1.5, 0.18, 0.012, 'bandpass', 0.02); },   // dusty wings, a few beats of them
   // a sub drop falling away under a swelling hiss: the stage door's moment (concert-dressing.js)
   bassDrop() { if (!ready() || !gap('bassDrop', 1000)) return; const j = jitter(0.05); tone('sine', 120*j, 38, 0.5, 0.22); tone('triangle', 240*j, 76, 0.5, 0.05); noise(600*j, 0.8, 0.45, 0.025, 'bandpass', 0, 2400*j); },
+  claspTense() { if (!ready() || !gap('claspTense', 200)) return; const j = jitter(0.1); tone('triangle', 240*j, 520*j, 0.15, 0.03); noise(1100*j, 5, 0.14, 0.02, 'bandpass', 0, 2200*j); },   // a Clasp drawing itself up, just before `claspSnap`
   // the Kettle charging its steam ball: a whistle climbing over the second, a hiss swelling under it, a boiling rattle
   kettleCharge() {
     if (!ready() || !gap('kettleCharge', 400)) return; const j = jitter(0.08);

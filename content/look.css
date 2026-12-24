@@ -1105,6 +1105,7 @@
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
   --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
+  --mire-honey: #ffae3d; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js). None is red */
   --mire-fluff: #d8dccb;         /* cotton and ash, drifting */
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */

@@ -84,10 +84,10 @@ export const stamp = () => `<span class="jf-stamp">${icon('check')}</span>`;
 
 // What each damage source is called. A source is a word the game sends with a hit (a Treasure's, an Element's, a
 // jelly's own attack); one not listed here shows in plain words ("fire-trail" -> "Fire trail")
-const SOURCE_NAMES = {
+export const SOURCE_NAMES = {
   bubble: 'Bubbles', tentacle: 'Tentacles', splash: 'Splashes', 'bomb-treasure': 'Bath Bomb', 'missile-treasure': 'Toy Rocket', 'toy-mouse': 'Cat Toy Mouse',
   cradle: "Newton's Cradle", swatter: 'Fly Swatter', swat: 'Badminton Racket', tether: 'Tether Current', wake: 'Bioluminescent Wake',
-  marble: 'Marble', brick: 'Lego Brick', 'orbit-lights': 'Fairy Lights', flash: 'Camera Flash', squeak: 'Rubber Duck', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl',
+  marble: 'Marble', brick: 'Lego Brick', 'orbit-lights': 'Fairy Lights', flash: 'Camera Flash', squeak: 'Rubber Duck', 'wind-collision': 'Wind crash', 'wind-bowl': 'Wind bowl', sour: 'Sour water',
 };
 const plain = (k) => { const t = String(k).replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 

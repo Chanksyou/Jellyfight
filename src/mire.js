@@ -29,7 +29,8 @@ import { BREATH, EVERY, FLOOD, makeMire, tide } from './mire-land.js';
 import { SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
-import { Hazards, placeHazards } from './mire-hazards.js';
+import { placeHazards } from './mire-beds.js';
+import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 
@@ -252,7 +253,7 @@ class Mire {
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.014) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.8 || at(x, z) < 0.058 || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
+      if (Math.hypot(x, z) < 0.8 || at(x, z) < 0.058 || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9) || this.hazards.near(x, z, 0.14)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.2 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the water' : 'on a ridge', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
@@ -262,6 +263,7 @@ class Mire {
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       openEnd: true, ground: at,
+      tick: (run, dt) => this.hazards.tick(run, dt), shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: { name: 'No Boss yet', kind: null, walls: [] },
       vents: [], climbs: [], walls: [], spots, elites: [],

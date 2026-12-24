@@ -56,7 +56,7 @@ import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy
 import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
-import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
+import { endStyles, stamp, dressEnd, topDamage, SOURCE_NAMES } from './end-screen.js';
 import { shareCard } from './share-card.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements, awardEarly } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
@@ -964,6 +964,7 @@ export class Run {
     if (s.regen > 0 && this.phase !== 'intro') this.heal(s.regen * dt, true, false, 'regen');   // health regen (cards, treasures; S.regen already scaled by regenMult)
     if (this.phase === 'explore' || this.phase === 'boss') { this.drain(dt); this.pedometer(); }
     this.sunrise.update(dt);   // a stage's sun: drying the jelly while it stands in it
+    this.stage.tick?.(this, dt);   // what the place itself does to whoever is in it (the Sourmere's hazards: mire-hazards.js)
 
     // --- XP
     if (this.collectAll) this.xpDrops.magnetAll = true;   // the boss is down: everything on the floor flies to you
@@ -3098,7 +3099,7 @@ export class Run {
   sourceName(key) {
     if (key === 'boss') return this.stage.boss.name;
     const w = String(key).replace(/[-_]+/g, ' ').trim();
-    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || w.charAt(0).toUpperCase() + w.slice(1);
+    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || SOURCE_NAMES[key] || w.charAt(0).toUpperCase() + w.slice(1);
   }
   killerName() {
     const k = this.killedBy;
