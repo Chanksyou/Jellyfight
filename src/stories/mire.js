@@ -134,14 +134,15 @@ story('mire/act-2s-bugs-cope-with-the-ground', {
   },
 });
 
-story('mire/its-corruption-is-sour', {
-  about: 'In the bog the corruption is a poison green that burns out orange: on the bugs, their shadows and their halo, and in the ground they cross. The green is greener than the Sourpools, and the orange redder than the plants that eat.',
+story('mire/its-corruption-is-violet', {
+  about: 'In the bog the corruption is violet: on the bugs, their shadows and their halo, and in the ground they cross. It stays bluer than a pink Warning, and strong enough not to be taken for the mauve Underbell.',
   mire: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
-    const M = mire(), U = M.uniforms, hue = (c) => Math.round(c.getHSL({}).h * 360), of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
-    const is = { ground: hue(U.uCorrupt.value.clone().convertLinearToSRGB()), veins: hue(U.uCorruptEdge.value.clone().convertLinearToSRGB()), halo: hue(M.corrupt), shadow: hue(G().shadows.u.bugTint.value), bug: hue(of('jungle-corrupt')), rim: hue(of('jungle-corrupt-edge')) }, sour = hue(of('mire-sour')), honey = hue(of('mire-honey'));
-    return ok([is.ground, is.halo, is.shadow, is.bug].every((h) => h > sour + 15 && h < 130) && [is.veins, is.rim].every((h) => h < honey - 12 && h > 8), { ...is, sour, honey });
+    const M = mire(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000')), web = Math.round(of('hostile-web').getHSL({}).h * 360);
+    const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
+    for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
+    return ok(Object.values(is).every(([h, s]) => h > 250 && h < web - 25 && s > 0.6), { ...is, web });
   },
 });
 

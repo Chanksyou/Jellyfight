@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1162 The Lampback, once healed, potters about its high ground and does something different wherever it stops: it digs a hole and plants a Lantern bough, snuffles along the moss, opens all its leaves to warm its buds, curls up for a nap, shakes itself off, chases the leaf on its tail, and comes over to greet you. It never does the same thing twice in a row or in the same spot. It also gives the test jungle's Loomwalker its own life once it's healed: it strolls about its high ground in fits and starts, and wherever it stops it does something else. It draws its legs through its fangs to clean them, stands tall tapping all round with its feelers, walks a thread end to end spinning it new, hooks a thread and lets it ring then lays a feeler on it, or sinks low and rests. Come up to it and it reaches out a feeler to touch you. Never the same thing twice running.
+
+v1161 **The test jungle's bugs stand out** (`?jungle=1` only). They are 25% bigger, in what you see and what you can hit alike, and the corruption burns bright round the whole edge of every one, whichever pattern it wears. Their Health, damage, speed and the reach of their attacks are the same. The knobs are `--jungle-corrupt-size`, `--jungle-corrupt-outline`, `--jungle-corrupt-rim` and `--jungle-corrupt-halo`; the bog has its own of each and is unchanged.
+
+v1160 turns the hidden Sourmere's corruption (`?mire=1`) from a sour green and orange, which got lost beside the sour pools, to a hot violet with deeper edges: on the bugs, their shadows, and the ground and water they foul. The colours are `--mire-corrupt`, `--mire-corrupt-edge`, `--mire-corrupt-stain`, `--mire-corrupt-rim` and `--mire-corrupt-cracks` in `content/look.css`. Stories `mire/its-corruption-is-violet`.
+
 v1159 the Deep End's score and Pearls bonus no longer stops at Depth 20 (×2): each Depth keeps adding 5% up to the deepest Depth, 36 (×2.8), and the leaderboard accepts the higher scores.
 
 v1158 gives every Treasure a name from the new world (Burst Pod, Snapjaw Leaf, Glimmer Swarm, Rebirth Seed…) in the test worlds (`?jungle=1`) and with `?world=wild`. Nine that already fit keep theirs. Pick text, the end screen's damage list and the one-off toasts follow; renamed Treasures show a stand-in icon until their own is painted. The game as shipped, saves and the Treasure Book are unchanged.
