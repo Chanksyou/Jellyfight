@@ -647,6 +647,7 @@ export const sfx = {
     if (kind === 'headphones') { if (sample('wake-headphones')) return; }
     if (kind === 'veilcrane') return sfx.craneCall('hope');
     if (kind === 'lampback') return sfx.lampCall('fear');
+    if (kind === 'loomwalker') return sfx.loomCall('alarm');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -2890,6 +2891,139 @@ export const sfx = {
     if (sample('lamp-plant')) return;
     under(before, () => { swell('noise', [1200 * j, 2600 * j, 900 * j], 0.2, 0.08, { peak: 0.2, q: 0.9 }); tone('sine', 180 * j, 90, 0.1, 0.08); });
     for (const [n, d] of [[1047, 0.18], [1568, 0.3]]) tone('sine', n * j, n * j, 0.7, 0.022, d);
+  },
+  // the Loomwalker (elites.js): a stilt-legged harvestman on the jungle's third high ground, dark glossy chitin, thin hard leg tips, silk
+  // threads on the ground. Dry, hard and bright: its takes are real bug chitters, shells clacking, wire-brush scrapes, bow strings, a
+  // fishing reel, a glass hum, earth and leaves (pack elite-loomwalker); its voice, telegraphs and big hits keep these synthesized
+  // sounds as a light top (under), the rest play recorded alone.
+  // its voice: alarm a dry burst of chittering clicks, rage a harsh stridulating rasp, well a soft glassy trilling hum
+  loomCall(mood) {
+    if (!ready() || !gap('loomCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('loom-well')) return; } else if (mood === 'rage') { if (sample('loom-rage', { urgent: true })) return; } else if (sample('loom-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      const trill = tremolo(now(), now() + 0.8, 9, 0.4); trill.out.connect(sfxBus);
+      for (const [f, v] of [[1046, 0.03], [1052, 0.02], [2093, 0.008]]) swell('sine', [f * j, f * 1.02 * j, f * j], 0.8, v, { peak: 0.3, out: trill.out });
+    } else if (mood === 'rage') {
+      const rasp = tremolo(now(), now() + 0.7, 38, 0.8); rasp.out.connect(sfxBus);
+      swell('sawtooth', [900 * j, 1400 * j, 1100 * j], 0.7, 0.04, { peak: 0.2, out: rasp.out }); swell('noise', [3800 * j, 5200 * j, 4200 * j], 0.7, 0.08, { peak: 0.2, q: 1.2, out: rasp.out });
+    } else {
+      for (let i = 0; i < 6; i++) noise((3800 + (i % 3) * 600) * j, 4, 0.012, 0.06, 'bandpass', i * 0.04);   // the clicks
+      for (let i = 0; i < 3; i++) tone('square', (2400 + i * 260) * j, (2900 + i * 200) * j, 0.03, 0.018, 0.03 + i * 0.07);   // the chitter
+    } });
+  },
+  // one thin hard leg tip planting in leaf litter (k: how hard; it walks at about 0.3): a tick of chitin and a small dry crunch
+  loomStep(k = 1) {
+    if (!ready() || !gap('loomStep', 60)) return; const j = jitter(0.15);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('loom-step', { soft: true, max: 2 })) return;
+      noise(4200 * j, 5, 0.01, 0.07, 'bandpass'); tone('triangle', 1400 * j, 700 * j, 0.025, 0.04);
+      swell('noise', [3400 * j, 2200 * j], 0.07, 0.05, { peak: 0.1, q: 0.8 });
+    });
+  },
+  // a feeler leg tip tapping the ground: a tiny click
+  loomTap() {
+    if (!ready() || !gap('loomTap', 80)) return; if (sample('loom-tap')) return; const j = jitter(0.12);
+    noise(5200 * j, 6, 0.008, 0.05, 'bandpass'); tone('triangle', 2200 * j, 1500 * j, 0.015, 0.025);
+  },
+  // bobbing to defend itself: a fast buzzy rattle of legs and chitin, about 0.5 s
+  loomBob() {
+    if (!ready() || !gap('loomBob', 250)) return; if (sample('loom-bob')) return; const j = jitter(0.08);
+    const buzz = tremolo(now(), now() + 0.5, 26, 0.85); buzz.out.connect(sfxBus);
+    swell('noise', [3000 * j, 4200 * j, 2800 * j], 0.5, 0.07, { peak: 0.2, q: 1.3, out: buzz.out });
+    for (let i = 0; i < 5; i++) noise(4800 * j, 5, 0.01, 0.04, 'bandpass', 0.04 + i * 0.085);
+  },
+  // rearing up before the Spear: a sharp breath in and the joints creaking up
+  loomRear() {
+    if (!ready() || !gap('loomRear', 200)) return; const j = jitter(0.06), before = taken;
+    if (sample('loom-rear', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [900 * j, 2000 * j, 3400 * j], 0.4, 0.08, { peak: 0.85, q: 1.4 });
+      const creak = tremolo(now() + 0.3, now() + 0.62, 34, 0.7); creak.out.connect(sfxBus);
+      swell('triangle', [420 * j, 640 * j], 0.32, 0.05, { delay: 0.3, peak: 0.4, out: creak.out });
+    });
+  },
+  // two leg tips stabbing deep into the earth, the kit's sharpest hit: a hard double thunk and the earth cracking
+  loomSpear() {
+    if (!ready() || !gap('loomSpear', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('loom-spear', { urgent: true })) return;
+    under(before, () => [0, 0.075].forEach((d, i) => {
+      const k = i ? 0.85 : 1;
+      noise(2600 * j, 1.4, 0.03, 0.16 * k, 'bandpass', d); tone('sine', 150 * j, 55, 0.22, 0.2 * k, d); tone('triangle', 520 * j, 210 * j, 0.06, 0.1 * k, d);
+      swell('noise', [3200 * j, 1600 * j], 0.2, 0.06 * k, { delay: d + 0.01, peak: 0.05, q: 0.8 });
+      if (i) patter(5, d + 0.03, 0.3, 0.03);
+    }));
+  },
+  // straining to pull a stuck leg out of the earth: a creak and a wet suck
+  loomTug() {
+    if (!ready() || !gap('loomTug', 200)) return; if (sample('loom-tug')) return; const j = jitter(0.08);
+    const creak = tremolo(now(), now() + 0.5, 22, 0.7); creak.out.connect(sfxBus);
+    swell('triangle', [300 * j, 380 * j, 340 * j], 0.5, 0.05, { peak: 0.6, out: creak.out });
+    noise(1100 * j, 2, 0.25, 0.06, 'bandpass', 0.12, 600 * j);
+  },
+  // a leg popping free of the earth: an earthy pop
+  loomFree() {
+    if (!ready() || !gap('loomFree', 120)) return; if (sample('loom-free')) return; const j = jitter(0.1);
+    tone('sine', 260 * j, 720 * j, 0.06, 0.14); noise(2200 * j, 1.5, 0.05, 0.06, 'bandpass', 0.01); patter(3, 0.04, 0.15, 0.025);
+  },
+  // palps snapping shut: a sharp chitin clack
+  loomSnap() {
+    if (!ready() || !gap('loomSnap', 80)) return; if (sample('loom-snap', { urgent: true })) return; const j = jitter(0.08);
+    [0, 0.018].forEach((d) => { noise(3600 * j, 3, 0.015, 0.14, 'bandpass', d); tone('triangle', 1800 * j, 900 * j, 0.03, 0.07, d); });
+  },
+  // a thread hooked and drawn taut: a stretching string creaking upward
+  loomPluck() {
+    if (!ready() || !gap('loomPluck', 200)) return; if (sample('loom-pluck')) return; const j = jitter(0.06);
+    const creak = tremolo(now(), now() + 0.7, 16, 0.6); creak.lfo.frequency.linearRampToValueAtTime(40, now() + 0.7); creak.out.connect(sfxBus);
+    swell('sawtooth', [380 * j, 560 * j, 900 * j], 0.7, 0.03, { peak: 0.9, out: creak.out });
+  },
+  // the taut thread let go, whipping up into a wall: a deep string twang and a whip crack
+  loomTwang() {
+    if (!ready() || !gap('loomTwang', 150)) return; const j = jitter(0.06), before = taken;
+    if (sample('loom-twang', { urgent: true })) return;
+    under(before, () => {
+      for (const [f, v] of [[110, 0.14], [220, 0.08], [330, 0.04]]) tone('triangle', f * 1.06 * j, f * j, 0.5, v);
+      noise(4600 * j, 0.8, 0.03, 0.2, 'highpass', 0.03); tone('triangle', 2400 * j, 800 * j, 0.03, 0.07, 0.03);
+      swell('noise', [1800 * j, 5000 * j], 0.12, 0.08, { delay: 0.02, peak: 0.3, q: 0.9 });
+    });
+  },
+  // hauling itself up its dragline for secs: silk reeling in, silent again exactly at secs
+  loomClimb(secs = 1.2) {
+    if (!ready() || !gap('loomClimb', 300)) return; const j = jitter(0.05), d = Math.max(0.2, secs), before = taken;
+    if (sample('loom-climb', { steady: true, secs: d })) return;
+    const reel = tremolo(now(), now() + d + 0.02, 30, 0.6); reel.out.connect(sfxBus);
+    under(before, () => {
+      swell('noise', [3200 * j, 4600 * j], d, 0.06, { peak: 0.5, q: 2, out: reel.out });
+      swell('triangle', [700 * j, 900 * j], d, 0.025, { peak: 0.5, out: reel.out });
+    });
+  },
+  // falling: a short whoosh dropping
+  loomDrop() {
+    if (!ready() || !gap('loomDrop', 200)) return; if (sample('loom-drop')) return; const j = jitter(0.06);
+    swell('noise', [2800 * j, 1600 * j, 900 * j], 0.32, 0.08, { peak: 0.6, q: 1 });
+  },
+  // landing body-first: a heavy thud, chitin rattling and the earth spraying
+  loomLand() {
+    if (!ready() || !gap('loomLand', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('loom-land', { urgent: true })) return;
+    under(before, () => {
+      noise(1700 * j, 1, 0.04, 0.15, 'bandpass'); tone('sine', 115 * j, 40, 0.45, 0.22); tone('triangle', 300 * j, 110 * j, 0.18, 0.14);
+      for (let i = 0; i < 3; i++) noise(4200 * j, 4, 0.012, 0.06 - i * 0.012, 'bandpass', 0.01 + i * 0.06);
+      swell('noise', [1300 * j, 2900 * j, 900 * j], 0.5, 0.07, { delay: 0.05, peak: 0.15, q: 0.8 }); patter(6, 0.1, 0.45, 0.03);
+    });
+  },
+  // its attack catches the jelly: a short bright sting, always in full (at most one recorded per 0.9 s)
+  loomHurt() {
+    if (!ready() || !gap('loomHurt', 80)) return; if (gap('loomSting', 900)) if (sample('loom-hurt', { urgent: true, max: 1 })) return;
+    const j = jitter(0.09);
+    noise(3600 * j, 1.4, 0.04, 0.15, 'bandpass', 0, 1200 * j); tone('sine', 420 * j, 160 * j, 0.08, 0.13);
+    for (const f of [740, 784]) swell('sawtooth', [f * j, f * 0.8 * j], 0.14, 0.028, { delay: 0.012, peak: 0.12 });   // a semitone apart: the sting
+  },
+  // spinning thread while healed: a soft silky hiss
+  loomSpin() {
+    if (!ready() || !gap('loomSpin', 400)) return; if (sample('loom-spin')) return; const j = jitter(0.05);
+    swell('noise', [5200 * j, 6400 * j, 5600 * j], 0.9, 0.025, { peak: 0.35, q: 1.5 });
   },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns
