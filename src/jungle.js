@@ -22,6 +22,7 @@ import { Weave, SIZE } from './jungle-weave.js';
 import { jungleUniforms, landMaterial, lit } from './jungle-shader.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
 import { River } from './jungle-river.js';
+import { Banks, chimney } from './jungle-bank.js';
 import { Pools, Ripples, dig, waterUniforms } from './jungle-water.js';
 import { Veilcrane } from './veilcrane.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
@@ -37,8 +38,8 @@ import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
-const ROOM = 178000;   // triangles for the plants and the floor's litter together
-const EMBER = new THREE.Vector3();
+const ROOM = 172000;   // triangles for the plants and the floor's litter together
+const EMBER = new THREE.Vector3(), UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
 export function buildJungle(scene, seed) {
   const random = rng(seed * 7919 + 13), land = makeLand(seed), { at, slope, shore } = land, weave = new Weave();
@@ -183,6 +184,7 @@ export function buildJungle(scene, seed) {
   const foot = rimLine().map(([x, z]) => [x * 0.982, z * 0.982]);   // (the wall's foot is kept bare: a clear line where the way ends)
   for (const [x, z] of foot) weave.spot(bare, x, z, 0.09, 1);
   const nThick = noise(rng(seed + 1)), nWet = noise(rng(seed + 2));
+  const banks = new Banks(land, seed);
   const nearest = (list, x, z) => { let d = 9; for (const p of list) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - (p.r || 0)); return d; };
   // S.edge: 1 where tall plants stand out of the way, at the foot of a cliff, against a Heartroot or a big stone, and outside the walls
   const big = [...hearts, ...stones.filter((s) => s.r > 0.07)];
@@ -201,16 +203,16 @@ export function buildJungle(scene, seed) {
     let w;
     return {
       likes(name) { w ||= share(x, z); let sum = 0; for (let q = 0; q < 4; q++) sum += w[q] * (regions[q].likes[name] ?? regions[q].rest); return sum; },
-      thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: Math.min(shore(x, z), nearest(pools, x, z)), get edge() { return edge(x, z); } };
+      thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: Math.min(shore(x, z), nearest(pools, x, z)), get bar() { const e = land.river.edge(x, z); return e && e.p.run ? (1 - smooth(0.35, 0.6, e.cut)) * smooth(-0.045, -0.02, e.off) * smooth(0.06, 0.03, e.off) : 0; }, get edge() { return edge(x, z); } };
   };
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
   for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
-  const spots = grow(random, here, at, taken, crowd);
+  const spots = grow(random, here, (x, z) => banks.height(x, z), taken, crowd);
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
-  uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap();
+  uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap(); uniforms.uBank.value = banks.picture();
   function castMap() {
     const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0); }
@@ -251,7 +253,6 @@ export function buildJungle(scene, seed) {
     q.globalCompositeOperation = 'lighten';   // (a trail walked twice is no barer)
     tread(trails, seed, (x, z, r) => dab(x, z, r * 1.5));
     for (const [x, z] of foot) dab(x, z, 0.13);
-    soft('#0000d0'); for (const p of land.river) dab(p.x, p.z, p.half * 1.35);
     q.globalCompositeOperation = 'lighter';
     q.lineCap = q.lineJoin = 'round';
     for (const { line, wide, root } of threads) if (!root) for (const [w, color] of [[7, '#300000'], [3.4, '#500000'], [1.5, '#900000']]) { q.strokeStyle = color; q.lineWidth = w * wide; q.beginPath(); line.forEach(([x, z], i) => q[i ? 'lineTo' : 'moveTo'](px(x), px(z))); q.stroke(); }
@@ -260,23 +261,24 @@ export function buildJungle(scene, seed) {
   }
 
   const wet = (x, z) => land.water(x, z) > 0.002 || pools.some((p) => Math.abs(p.x - x) < p.r * 1.6 && Math.abs(p.z - z) < p.r * 1.6 && at(x, z) < p.y), elder = new Elder(root, uniforms, land, random), ripples = new Ripples(wet);
-  new River(root, waterUniforms(uniforms, ripples), land, rng(seed + 8));
+  new River(root, waterUniforms(uniforms, ripples), land, rng(seed + 8), banks);
   buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
   const landMat = landMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
-  const shell = (g, name) => { const m = new THREE.Mesh(g, landMat); m.name = name; m.userData.structural = true; root.add(m); return m; };
+  const sunk = [], shell = (g, name) => { const m = new THREE.Mesh(g, landMat); m.name = name; m.userData.structural = true; root.add(m); return m; };
   for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
-    const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], v = new THREE.Vector3();
+    const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], under = [], v = new THREE.Vector3();
     for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
       const I = a * TILE + i, J = b * TILE + j;
       pos.push((I + 0.5) * CELL - HALF, H(I, J), (J + 0.5) * CELL - HALF);
       v.set(H(I - 1, J) - H(I + 1, J), 2 * CELL, H(I, J - 1) - H(I, J + 1)).normalize(); nor.push(v.x, v.y, v.z);
-      if (i < w && j < d) { const k = j * (w + 1) + i; ix.push(k, k + w + 1, k + 1, k + 1, k + w + 1, k + w + 2); }
+      if (i < w && j < d) { const k = j * (w + 1) + i, x = pos[pos.length - 3], z = pos[pos.length - 1], at2 = [[0, 0], [CELL, 0], [0, CELL], [CELL, CELL]].every(([p, q]) => banks.covers(x + p, z + q)); (at2 ? under : ix).push(k, k + w + 1, k + 1, k + 1, k + w + 1, k + w + 2); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(ix);
     shell(g, 'jungle ground').userData.crawl = true;   // (a bug crawls over it: bug-crawl.js)
+    if (under.length) { const b = g.clone(); b.setIndex(under); const m = shell(b, 'the ground under the banks'); m.material = UNSEEN; m.userData.crawl = m.userData.noCollide = true; sunk.push(m); }   // (stood on, and the finer strip drawn in its place: jungle-bank.js)
   }
   // the Tanglecrown's Hollow, off the map till its fight (jungle-hollow.js); the ground, its floor included
   const hollow = new Hollow(land, rng(seed + 21), uniforms, root), ground = (x, z) => (hollow.has(x, z) ? hollow.at(x, z) : at(x, z));
@@ -288,6 +290,10 @@ export function buildJungle(scene, seed) {
     const g = (r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU);
     put(bark(g.translate(x, at(x, z) + r * 0.15, z), 0), x, z);
   }, (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 8, 4, 0.9), path[3][0], path[3][1]));   // (0.9: bark, but no light in it)
+  banks.build(put);
+  const lump = (x, y, z, r, fine, tone) => { const g = r < 0.0065 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, fine), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const m = 1 + 0.22 * Math.sin(P.getX(k) / r * 2.3 + x * 90) * Math.cos(P.getZ(k) / r * 1.9 + z * 70); P.setXYZ(k, P.getX(k) * m * 1.2, P.getY(k) * 0.68, P.getZ(k) * m); } const s = bark(g.rotateY(x * 99).translate(x, y, z), 0), own = s.attributes.aBark; for (let k = 0; k < own.count; k++) own.setY(k, tone); put(s, x, z); };
+  const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
+  for (const h of homes) put(chimney(h, random), h.x, h.z);
   for (const some of bits) if (some.length) { const m = shell(mergeGeometries(some), 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
   // the roots grown over the wall at the jungle's edge, a mesh a side
   for (const side of rimRoots(land, rng(seed + 10), noise(rng(seed + 11)))) { const m = shell(mergeGeometries(side.map((path) => path.length > 9 ? tube(path, 44, 6) : tube(path, 7, 5))), 'the wall\'s roots'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
@@ -299,6 +305,7 @@ export function buildJungle(scene, seed) {
     return m;
   });
 
+  solids.push(...sunk);
   for (const f of feet) {   // and the Elderbell's feet
     const m = new THREE.Mesh(new THREE.CylinderGeometry(THICK, THICK * 1.3, 0.2, 8), solids[0].material);
     m.name = 'the Elderbell\'s foot'; m.position.set(f.x, f.y + 0.08, f.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); solids.push(m);
@@ -310,14 +317,14 @@ export function buildJungle(scene, seed) {
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   uniforms.uLand.value = hills.map;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const floor = new Floor(root, uniforms, { here, wet, land: hills.map });   // what lies on it
+  const floor = new Floor(root, uniforms, { here, wet: (x, z) => (wet(x, z) ? 1 : smooth(0.1, 0.05, shore(x, z))), land: hills.map });   // what lies on it
 
   // the moon and the sky for the jelly and the bugs (the jungle itself lights its own shaders)
   const sky = new THREE.HemisphereLight(LOOK.color('jungle-actor-sky', '#b9d3da'), LOOK.color('jungle-actor-under', '#4a4a42'), LOOK.num('jungle-actor-fill', 1.5));
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes });
 }
 
 class Jungle {
@@ -337,7 +344,7 @@ class Jungle {
 
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
-    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, water: this.water, open: (x, z) => !this.taken(x, z, 0.01) });
+    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, homes: this.homes, banks: this.banks, water: this.water, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
     this.bloom = livingMesh(AFTERBLOOM, uniforms, BLOOMS, random);
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
@@ -472,7 +479,8 @@ class Jungle {
       if (near) { W.spot(W.press, P.x, P.z, 0.075, 5 * dt); this.stepped += step; if (this.stepped > 0.24) { this.stepped = 0; W.pulse(P.x, P.z, 0.62); } }
       // it swims up against the wall: a light runs off both ways through the wall's roots
       const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
-      if (edge > PLAY - 0.09 && (this.touch -= dt) <= 0) { this.touch = 0.9; this.touched++; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
+      this.touch -= dt;   // (it runs down away from the wall too, or the next touch would wait out the last one's)
+      if (edge > PLAY - 0.09 && this.touch <= 0) { this.touch = 0.9; this.touched++; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
       // each bug's corruption burns in the air round it
       for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
