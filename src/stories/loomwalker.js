@@ -173,3 +173,54 @@ lwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['loomRear', 'loomSpear', 'loomTug', 'loomFree', 'loomSnap', 'loomPluck', 'loomTwang', 'loomClimb', 'loomDrop', 'loomLand'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
+
+// ---- healed, it lives as a well harvestman does (src/loomwalker-life.js)
+// beaten after a real fight (a Spear, its legs stuck, a hit or two), up again and off about its business
+function healed(at = [0, 0.3]) {
+  const e = startLoom('spear', { at }); whole(e); e.damage(30); step(60); e.damage(1e6);
+  step(60 * 30, () => e.brain.life && e.brain.move !== 'mend' && e.brain.move !== 'heal'); return e;
+}
+const tipTo = (B, i, p) => Math.hypot(B.model.tips[i].x - p.x, B.model.tips[i].z - p.z);
+
+lwStory('well-it-lives-its-own-life', "Well again, it strolls about its high ground and does something else wherever it stops: grooms, taps about with its feelers, mends a thread, plucks one, rests. It never repeats either of the last two things, keeps to its level ground and hurts nobody.", () => {
+  const J = G().APT.jungle, e = healed(), B = e.brain, away = loomSpot(0, 1.5), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, far = 0, broken = 0, strolls = 0;
+  for (let k = 0; k < 60 * 140; k++) {
+    step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
+    if (m !== was) { if (m === 'stroll') strolls++; else did.push({ m, x: B.x, z: B.z }); } was = m;
+    if (Math.abs(J.land.at(x, z) - B.home.y) > 0.06) out++;
+    if (m !== 'mend') far = Math.max(far, Math.hypot(B.x, B.z));
+    const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;
+  }
+  const acts = did.filter((d) => d.m !== 'greet');
+  acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); });
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && strolls >= 4 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), strolls, out, far, broken, hits: hits(log).length }));
+});
+
+lwStory('well-it-grooms-its-legs-through-its-fangs', 'One of the things it does: it draws two or three of its legs up to its fangs in turn, the long feelers most often, and works at each.', () => {
+  const e = healed(), B = e.brain, runs = [];
+  for (let n = 0; n < 3; n++) {
+    B.letAll(); B.life.begin('groom'); const legs = new Set(); let close = 9;
+    for (let k = 0; k < 60 * 12 && B.move === 'groom'; k++) { step(1); for (const f of B.feet) if (f.held) { legs.add(f.i); close = Math.min(close, B.model.tips[f.i].distanceTo(B.model.mouth)); } }
+    runs.push({ legs: [...legs], close });
+  }
+  return ok(runs.every((r) => r.legs.length >= 2 && r.close < 0.035), say({ runs }));
+});
+
+lwStory('well-it-reaches-out-and-touches-you', "Come up to it after a while away and it stops what it's doing, turns to you and reaches out a feeler to touch you, twice.", () => {
+  const e = healed(), B = e.brain, P = G().player.position, away = loomSpot(0, 1.4); tp(away.x, away.y, away.z); step(60 * 6); let met = null, touch = 9;
+  for (let k = 0; k < 60 * 30 && (met === null || k < met * 60 + 200); k++) {
+    const a = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z), d = 0.26; P.x = e.base.x + B.x + Math.sin(a) * d; P.z = e.base.z + B.z + Math.cos(a) * d; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001;
+    step(1); if (B.move === 'greet' && met === null) met = k / 60;
+    if (B.move === 'greet') for (const i of [2, 3]) if (B.feet[i].held) touch = Math.min(touch, tipTo(B, i, P));
+  }
+  return ok(met !== null && touch < 0.06, say({ met, touch }));
+});
+
+lwStory('well-it-plucks-a-thread-to-hear-it-ring', 'One of the things it does: by one of its threads, it hooks it with a front leg, draws it up and lets go, and the thread rings; then it lays a feeler on it.', () => {
+  const e = healed(), B = e.brain, T = B.model.threads[0]; B.letAll();
+  B.x = (T.ax + T.bx) / 2 + 0.08 * Math.cos(Math.atan2(T.bx - T.ax, T.bz - T.az)); B.z = (T.az + T.bz) / 2 - 0.08 * Math.sin(Math.atan2(T.bx - T.ax, T.bz - T.az));
+  step(40);
+  const can = B.across(0, B.x, B.z).d < 0.26; B.life.begin('pluck'); let lift = 0, ring = 0, laid = 9;
+  for (let k = 0; k < 60 * 8 && B.move === 'pluck'; k++) { step(1); lift = Math.max(lift, ...B.model.threads.slice(0, 5).map((t) => t.lift)); ring = Math.max(ring, ...B.model.threads.slice(0, 5).map((t) => t.ring)); for (const i of [2, 3]) if (B.feet[i].held) laid = Math.min(laid, ...[0, 1, 2, 3, 4].map((n) => B.across(n, B.feet[i].x, B.feet[i].z).d)); }
+  return ok(can && lift > 0.02 && ring > 0.008 && laid < 0.03 && !B.model.threads.some((t) => t.hot > 0.01), say({ can, lift, ring, laid }));
+});
