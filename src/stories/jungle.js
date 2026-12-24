@@ -1,6 +1,7 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import { fallsOf } from '../jungle-falls.js';
+import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
@@ -149,14 +150,14 @@ story('jungle/nothing-sticks-to-a-cliff', {
 });
 
 story('jungle/nothing-flickers-in-the-leaves', {
-  about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Lanterns and spores (which are bright on purpose) hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
+  about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins, Lanterns and spores (which are bright on purpose) hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture comes out near white in any of eight frames.',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell and of open water, which are meant to shine, and between two of its beats)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
-    const lights = [...['glimmers', 'jungle air', 'lacewing'].map((n) => jungle().root.getObjectByName(n)), jungle().meadow.kinds.find((k) => k.name === 'lantern').mesh]; for (const l of lights) l.visible = false;
+    const lights = [...['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n)), jungle().meadow.kinds.find((k) => k.name === 'lantern').mesh]; for (const l of lights) l.visible = false;
     try { for (let i = 0; i < 8; i++) {
-      step(17); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      step(17); for (const l of lights) l.visible = false; batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let n = 0;
       for (let y = 0; y < h - 4; y += 4) for (let x = 0; x < w - 4; x += 4) {
         if (Math.hypot(x - w / 2, y - h / 2) < h * 0.16) continue;   // (the jelly)
@@ -284,6 +285,55 @@ story('jungle/a-river-runs-through-it', {
       return { up, fall: +fall.toFixed(2), long: +R[R.length - 1].s.toFixed(1), walls: wall(R[0]) && wall(R[R.length - 1]), deep: +Math.max(...deep).toFixed(3), dry: deep.filter((d) => d < 0.008).length / deep.length };
     });
     return ok(maps.every((m) => m.up <= 0 && m.fall > 0.18 && m.long > 6 && m.walls && m.deep > 0.07 && m.dry < 0.06), { maps });
+  },
+});
+
+story('jungle/the-river-has-real-banks', {
+  about: 'On every map the river lies down in its bed between banks it made itself: turf hanging over a hollow where it cuts into the outside of a bend, and gravel sloping into it on the inside. The jelly and the bugs can still get in and out of it: nothing is shut off, and no bank is steeper than the jelly can climb.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(), maps = Array.from({ length: 8 }, (_, i) => {
+      const L = makeLand(500 + i), B = new Banks(L, i); let n = 0, hollow = 0, gravel = 0, bend = [0, 0], held = 0, steep = 0;
+      for (const p of L.river) if (p.run) for (const s of [0, 1]) {
+        const c = B.hollow(p, s), a = L.river[p.i - 9], b = L.river[p.i + 9], turn = a && b ? Math.atan2(a.dx * b.dz - a.dz * b.dx, a.dx * b.dx + a.dz * b.dz) * (s ? -1 : 1) : 0;
+        n++; if (c > 0.6) hollow++; if (p.cut[s] < 0.4) gravel++; if (p.top[s] > 0.005) held++;
+        if (turn > 0.5) { bend[0] += p.cut[s]; bend[1]++; }
+        if (L.slope(...B.beside(p, s, 0.03), 0.03) > 1.19) steep++;
+      }
+      return { hollow: hollow / n, gravel: gravel / n, outside: bend[0] / bend[1], held: held / n, steep: steep / n, shut: lost(L.H).length };
+    });
+    // the finer strip is drawn where the ground's own squares were left out, no higher or lower than what is stood on by more than a hand
+    let far = 0; for (const p of J.land.river) if (p.run) for (const s of [0, 1]) for (const off of [0.03, 0.06, 0.09]) { const [x, z] = J.banks.beside(p, s, off); far = Math.max(far, Math.abs(J.banks.height(x, z) - J.land.at(x, z))); }
+    return ok(maps.every((m) => m.hollow > 0.15 && m.gravel > 0.25 && !(m.outside < 0.6) && m.held === 1 && m.steep < 0.06 && !m.shut) && far < 0.03, { far, maps });
+  },
+});
+
+story('jungle/siltlings-carry-the-rivers-gifts-home', {
+  about: "Siltlings live in mud chimneys on the river's gravel. One climbs out of its hole, picks over the water's edge for a while, and carries what it washed in home, which sends a pulse through the roots there. The jelly passing by only makes it stop and rear up; touching it sends it running home. It is never seen to appear or vanish: it comes out of the hole and goes down it.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), A = J.animals, W = J.weave, herd = A.byName.siltling, a = herd.list[0], H = a.home, does = new Set(); let off = 0, wet = 9, glow = 0, out = 0, longest = 0, jump = 0, popped = 0, reared = 0;
+    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3);
+    tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); step(5);
+    let was = null;
+    const watch = () => {
+      const seen = a.does !== 'in', top = a.y + Math.sin(Math.max(0, a.nose)) * 0.0195 * a.size * a.grown;   // (how high its claws reach)
+      if (seen && was) jump = Math.max(jump, Math.hypot(a.x - was[0], a.y - was[1], a.z - was[2]));
+      if (seen !== !!was) popped = Math.max(popped, (seen ? top : was[3]) - H.y);   // (as it is first and last drawn it must be down the hole)
+      was = seen ? [a.x, a.y, a.z, top] : null; out = seen ? out + 1 : 0; longest = Math.max(longest, out); does.add(a.does);
+    };
+    const hauls = A.hauls; a.wait = 0;
+    step(60 * 60, () => { watch(); off = Math.max(off, Math.hypot(a.x - H.x, a.z - H.z)); wet = Math.min(wet, J.land.shore(a.x, a.z)); glow = Math.max(glow, A.hauls > hauls ? W.read(W.glow, H.x, H.z) : 0); return A.hauls > hauls && glow > 0.2 && a.does === 'in'; });
+    const hauled = A.hauls - hauls, trip = longest / 60;
+    a.wait = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
+    // the jelly beside it, then on it
+    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n), x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
+    tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
+    tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
+    return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
+      { many: herd.list.length, hauled, trip, off, wet, glow, jump, popped, does: [...does], reared, stays, then: a.does });
   },
 });
 
@@ -604,17 +654,15 @@ story('jungle/leaves-stay-out-of-the-rock', {
     const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), map = U.uLand.value, { at } = J.land, out = {}, flat = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
     flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true;
     const inRock = (land) => { let inside = 0, all = 0; U.uLand.value = land;
-      for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6; let n = 0;
-        for (let i = 0; i < s.length && n < 4; i += 8) {
-          const p = [...s.subarray(i, i + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.2, p[2] + b * 0.2) - p[1]]).sort((a, b) => b[2] - a[2])[0];
-          if (Math.max(Math.abs(p[0]), Math.abs(p[2])) > 3.3 || wall[2] < 0.3) continue;
-          n++;
-          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + reach * p[3] + 0.02).length; }
+      for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6;
+        const beside = Array.from({ length: s.length / 8 }, (_, i) => { const p = [...s.subarray(i * 8, i * 8 + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.12, p[2] + b * 0.12) - p[1]]).sort((a, b) => b[2] - a[2])[0]; return { p, wall }; }).filter(({ p }) => Math.max(Math.abs(p[0]), Math.abs(p[2])) < 3.3).sort((a, b) => b.wall[2] * b.p[3] - a.wall[2] * a.p[3]);
+        for (const { p, wall } of beside.slice(0, 6)) {   // (the big ones by the tallest rock)
+          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + PLANTS[name].tall * p[3] + 0.02).length; }
         } }
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
     U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
-    return ok(out.kept < 0.02 && out.without > out.kept * 3, out);
+    return ok(out.kept < 0.004 && out.without > 0.006 && out.without > out.kept * 3, out);
   },
 });
 

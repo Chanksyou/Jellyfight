@@ -348,7 +348,7 @@ function thingShape(random) {
 }
 
 export class Floor {
-  // here: what a spot is like (jungle.js); wet(x, z): is it under water; land: hills.map, the ground's height as a picture
+  // here: what a spot is like (jungle.js); wet(x, z): 1 under water, less on its banks; land: hills.map, the ground's height as a picture
   constructor(root, shared, { here, wet, land }) {
     const c = (n, d) => ({ value: lit(n, d) });
     this.mid = new THREE.Vector2(); this.share = { value: 1.05 };
@@ -377,7 +377,7 @@ function spots(here, wet) {
   const m = N / 2, square = 2 * CELL, d = new Uint8Array(m * m * 4), n = noise(rng(77));
   for (let j = 0, o = 0; j < m; j++) for (let i = 0; i < m; i++, o += 4) {
     const x = (i + 0.5) * square - HALF, z = (j + 0.5) * square - HALF, S = here(x, z);
-    d[o] = 255 * smooth(0.2, 0.03, S.pool + 0.08 * n(x * 3, z * 3)); d[o + 1] = wet(x, z) ? 255 : 0; d[o + 2] = 255 * S.edge * smooth(-0.35, 0.35, n(x * 2.2 + 9, z * 2.2));
+    d[o] = 255 * smooth(0.2, 0.03, S.pool + 0.08 * n(x * 3, z * 3)); d[o + 1] = 255 * wet(x, z); d[o + 2] = 255 * S.edge * smooth(-0.35, 0.35, n(x * 2.2 + 9, z * 2.2));
   }
   const t = new THREE.DataTexture(d, m, m, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
