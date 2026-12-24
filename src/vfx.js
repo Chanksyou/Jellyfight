@@ -147,7 +147,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
   set opacity(v) { if (this.uniforms) this.uniforms.uOpacity.value = v; }
   get progress() { return this.uniforms.uProgress.value; }
   set progress(v) { this.uniforms.uProgress.value = v; }
-  clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; return m; }
+  clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; m.uniforms.uWash.value = this.uniforms.uWash.value; return m; }
   onBeforeRender() { this.uniforms.uTime.value = performance.now() / 1000; }
 }
 
