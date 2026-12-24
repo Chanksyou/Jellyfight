@@ -31,7 +31,7 @@ import { Loomwalker } from './loomwalker.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
 import { rimLine, rimRoots } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
-import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-plants.js';
+import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
@@ -211,7 +211,7 @@ export function buildJungle(scene, seed) {
   };
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
   for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
-  const spots = grow(random, here, (x, z) => banks.height(x, z), taken, crowd);
+  const spots = grow(random, here, (x, z) => banks.height(x, z), taken, crowd), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), taken, crowd, kinds);
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
@@ -287,18 +287,18 @@ export function buildJungle(scene, seed) {
   }
   const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(at, over, HALF);
   for (const m of over) m.userData.crawl = true;
-  const bits = [[], [], [], []], put = (g, x, z) => bits[(x > 0) + 2 * (z > 0)].push(g);   // (a mesh a quarter, so what's behind you isn't drawn)
+  const bits = Array.from({ length: 16 }, () => []), tile = (v) => Math.max(0, Math.min(3, Math.floor((v / PLAY + 1) * 2))), put = (g, x, z) => bits[tile(x) + 4 * tile(z)].push(g);   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
   litter(trails, random, seed, (x, z, r) => {
     const g = (r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU);
     put(bark(g.translate(x, at(x, z) + r * 0.15, z), 0), x, z);
-  }, (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 8, 4, 0.9), path[3][0], path[3][1]));   // (0.9: bark, but no light in it)
+  }, (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 7, 3, 0.9), path[3][0], path[3][1]));   // (0.9: bark, but no light in it)
   banks.build(put);
   const lump = (x, y, z, r, fine, tone) => { const g = r < 0.0065 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, fine), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const m = 1 + 0.22 * Math.sin(P.getX(k) / r * 2.3 + x * 90) * Math.cos(P.getZ(k) / r * 1.9 + z * 70); P.setXYZ(k, P.getX(k) * m * 1.2, P.getY(k) * 0.68, P.getZ(k) * m); } const s = bark(g.rotateY(x * 99).translate(x, y, z), 0), own = s.attributes.aBark; for (let k = 0; k < own.count; k++) own.setY(k, tone); put(s, x, z); };
   const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
   for (const h of homes) put(chimney(h, random), h.x, h.z);
   for (const some of bits) if (some.length) { const m = shell(mergeGeometries(some), 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
   // the roots grown over the wall at the jungle's edge, a mesh a side
-  for (const side of rimRoots(land, rng(seed + 10), noise(rng(seed + 11)))) { const m = shell(mergeGeometries(side.map((path) => path.length > 9 ? tube(path, 44, 6) : tube(path, 7, 5))), 'the wall\'s roots'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
+  for (const side of rimRoots(land, rng(seed + 10), noise(rng(seed + 11)))) { const m = shell(mergeGeometries(side.map((path) => path.length > 9 ? tube(path, 32, 5) : tube(path, 6, 4))), 'the wall\'s roots'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
   // and what holds the jelly in there: flat walls no one sees, on the face of it (colliders only: main.js adds `solids` to the collision world)
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x ? 0.2 : 2 * PLAY + 0.4, 6, z ? 0.2 : 2 * PLAY + 0.4), new THREE.MeshBasicMaterial({ visible: false }));
@@ -325,14 +325,14 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, wind, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor, banks, homes });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor, banks, homes });
 }
 
 class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
-    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3));
+    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
@@ -341,6 +341,9 @@ class Jungle {
     each('puffcap', (p) => this.puffcaps.push(p) && weave.listen(p.x, p.z, (strength) => { if (strength > 0.12 && this.t > p.ready) { p.ready = this.t + 3.5; this.puff(p); } }));
     this.lanterns = [];
     each('lantern', (l) => this.lanterns.push(l));
+    // Dewcups gather the pools' breath: now and then one near the jelly brims over, and the Lacewings come to drink
+    this.cups = []; this.brimmed = 0; this.brim = 0;
+    each('dewcup', (c) => { if (c.size > 0.8) this.cups.push(c); });
     // a Heartroot takes in every pulse that reaches it; when it has had enough it sends one great pulse out
     for (const h of this.hearts) { h.full = 0; h.ready = 0; for (let i = 0; i < 8; i++) weave.listen(h.x + Math.cos(i / 8 * TAU) * h.r, h.z + Math.sin(i / 8 * TAU) * h.r, (strength) => { if (this.t > h.ready) h.full += strength * 0.09; }); }
 
@@ -348,7 +351,7 @@ class Jungle {
     this.water = new Pools(root, waterUniforms(uniforms, this.ripples), { pools: this.pools, ripples: this.ripples, land, random }); this.makeAir();
     this.beams = new Beams(root, uniforms, land);   // moonlight through the canopy's gaps
     this.rain = new Rain(root, uniforms, SHARED, this.wind); this.pour = 0;
-    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, homes: this.homes, banks: this.banks, water: this.water, wind: this.wind, open: (x, z) => !this.taken(x, z, 0.01) });
+    this.animals = new Animals(root, uniforms, { land, weave, random, lanterns: this.lanterns, hearts: this.hearts, homes: this.homes, banks: this.banks, bells: spots.hushbell, water: this.water, wind: this.wind, open: (x, z) => !this.taken(x, z, 0.01) });
     // Afterblooms, one for each bug that falls
     this.bloom = livingMesh(AFTERBLOOM, uniforms, BLOOMS, random);
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
@@ -463,7 +466,7 @@ class Jungle {
   }
 
   // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow
-  update(dt, { player, bugs, elites, camera, color, low, renderer, glow }) {
+  update(dt, { player, bugs, elites, camera, color, low, high = false, slow = false, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
@@ -494,6 +497,11 @@ class Jungle {
           p.life = Math.max(0.1, p.life - 0.0006 - 0.03 * W.read(W.fear, p.x, p.z));
         }
         for (const h of this.hearts) if (h.full >= 1 && this.t > h.ready) this.wake(h);
+        if (this.cups.length && (this.brim -= 0.1) <= 0) for (let i = 0; i < 12; i++) {
+          const c = this.cups[(this.random() * this.cups.length) | 0], d = Math.hypot(c.x - P.x, c.z - P.z);
+          if (this.t < c.ready || d < 0.2 || d > 1.8 || W.read(W.fear, c.x, c.z) > 0.2) continue;
+          c.ready = this.t + 15; this.brim = 1.2; this.brimmed++; W.spot(W.nectar, c.x, c.z, 0.07, 0.4); break;
+        }
       }
       // each beat of the Elderbell goes out along its roots, and through whatever grows by them
       for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
@@ -505,8 +513,11 @@ class Jungle {
       this.updateBlooms(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
-    this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
-    this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, ROOM - this.meadow.triangles);
+    if (high && slow && this.t > 5) this.spare = true;   // (a computer that can't keep up goes without them from then on)
+    this.meadow.enrich(high && !this.spare);
+    const room = this.meadow.rich ? RICH.room : ROOM;
+    this.meadow.update(camera, dt, low ? 0.45 : 1, room);
+    this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, room - this.meadow.triangles);
     this.beams.update(dt, P, camera, low);
   }
 

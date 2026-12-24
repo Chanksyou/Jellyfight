@@ -1072,6 +1072,8 @@
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
   --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
+  --jungle-leaf-torn: 1;                 /* holes and torn edges in some leaves (0 none) */
+  --jungle-leaf-dew: 1;                  /* beads of dew on leaves, close up (times each plant's `dew`; 0 none) */
   --jungle-leaf-wax: 2;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
   --jungle-glow: 1.5;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-wind: 1;                      /* how hard the one wind blows on plants, spores, Glimmers, Skeins and mist (0 = still air) */
