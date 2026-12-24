@@ -5,6 +5,7 @@ import { TIMED_WORDS } from '../words.js';
 import * as THREE from 'three';
 import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, step, spawn, near, spy } from './kit.js';
 import { soundOf } from '../surfaces.js';
+import { TYPE_PICK, SEEN_JELLIES_KEY, openTypes } from '../jelly-types.js';
 import { STAGES } from '../stages.js';
 import { bus } from '../events.js';
 
@@ -1052,6 +1053,10 @@ story('sound/the-pick-screen-loads-the-chosen-jelly-pack', {
     const { picker } = G();
     unlockAudio();
     await wantPacks('act 1');   // let the Normal Jelly's pack go, as on the menu
+    // the pick screen opens on a jelly an earlier story unlocked and nobody has picked yet: mark them all seen
+    const seenWas = localStorage.getItem(SEEN_JELLIES_KEY);
+    localStorage.setItem(SEEN_JELLIES_KEY, JSON.stringify(openTypes()));
+    stub(TYPE_PICK, 'reveal', null);
     const got = watchFetch();
     try {
       picker.open({ start: 'normal', onPlay() {}, onBack() {} });
@@ -1060,7 +1065,11 @@ story('sound/the-pick-screen-loads-the-chosen-jelly-pack', {
       for (let t = 0; t < 40 && !got.includes('jelly-normal.mp3'); t++) await wait(100);   // it asks after 250 ms; a busy runner may still be fetching other packs
       const loaded = got.includes('jelly-normal.mp3');
       return ok(!early && loaded, { early, got: [...got] });
-    } finally { picker.close(); await wantPacks('act 1', 'jelly normal'); }
+    } finally {
+      picker.close();
+      if (seenWas == null) localStorage.removeItem(SEEN_JELLIES_KEY); else localStorage.setItem(SEEN_JELLIES_KEY, seenWas);
+      await wantPacks('act 1', 'jelly normal');
+    }
   },
 });
 
