@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
+import { sfx } from './sfx.js';
 import { STAGE1 } from './stage1.js';
 import { CELL, FOOTING, HALF, N, PLAY, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
@@ -31,6 +32,7 @@ import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
+import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
@@ -276,7 +278,10 @@ export function buildJungle(scene, seed) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(ix);
     shell(g, 'jungle ground').userData.crawl = true;   // (a bug crawls over it: bug-crawl.js)
   }
-  const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(at, over, HALF);
+  // the Tanglecrown's Hollow, off the map till its fight (jungle-hollow.js); the ground, its floor included
+  const hollow = new Hollow(land, rng(seed + 21), uniforms, root), ground = (x, z) => (hollow.has(x, z) ? hollow.at(x, z) : at(x, z));
+  root.add(hollow.group);
+  const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(ground, over, HALF);
   for (const m of over) m.userData.crawl = true;
   const bits = [[], [], [], []], put = (g, x, z) => bits[(x > 0) + 2 * (z > 0)].push(g);   // (a mesh a quarter, so what's behind you isn't drawn)
   litter(trails, random, seed, (x, z, r) => {
@@ -298,6 +303,7 @@ export function buildJungle(scene, seed) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(THICK, THICK * 1.3, 0.2, 8), solids[0].material);
     m.name = 'the Elderbell\'s foot'; m.position.set(f.x, f.y + 0.08, f.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); solids.push(m);
   }
+  solids.push(...hollow.solids);
 
   // the ground's height as a picture, so floor Warnings lie on the slopes (vfx.js)
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
@@ -311,7 +317,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor });
 }
 
 class Jungle {
@@ -364,7 +370,7 @@ class Jungle {
       const S = this.here(x, z);
       spots.push({ at: [x, at(x, z), z], label: S.pool < 0.4 ? 'by a pool' : S.heart < 0.5 ? 'by a Heartroot' : S.low < -0.05 ? 'on high ground' : S.thick > 0.6 ? 'in the ferns' : 'in a clearing', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
-    const { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
+    const { id, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this, duration = 300;   // (its Boss comes at 5:00)
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
@@ -373,15 +379,34 @@ class Jungle {
       downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current
       bed: 'jungle',                       // its own sound (ambience.js), and what of it reaches the jelly:
       hears: (p) => this.hears(p),
-      openEnd: true,                       // no Boss comes: the night goes on until the jelly dries out
-      ground: at,                          // the floor isn't flat: its height under a point (bug-nav.js, habitats.js)
+      ground: this.ground,                 // the floor isn't flat: its height under a point (bug-nav.js, habitats.js), the Hollow's floor included
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
-      boss: { name: 'No Boss yet', kind: null, walls: [] },
+      boss: this.bossBlock(),
       vents: [], climbs: [], walls: [], spots,
       elites: [{ kind: 'veilcrane', brain: Veilcrane, near: 1.55, low: 0.35 }, { kind: 'mug' }, { kind: 'kettle' }].map(({ kind, brain, near = 2.15, low = 0.15 }, i) => { const t = this.land.tops[i], box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]),   // (near, low: how far down its road it still fights you; one with a long reach needs room to be dodged)
         [x0, x1] = box(t.sx), [z0, z1] = box(t.sz); return { kind, brain, jungle: this, at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }; }),
       // where bugs come out: beside the stones and Heartroots
       exits: [...this.stones, ...this.hearts].map((s) => { const a = random() * TAU; return [s.x + Math.cos(a) * (s.r + 0.09), s.z + Math.sin(a) * (s.r + 0.09), 'floor shade']; }),
+    };
+  }
+
+  // the Boss: the Tanglecrown (tanglecrown.js), fought in its Hollow (jungle-hollow.js). At 5:00 roots burst out of the ground
+  // wherever the jelly is, grab it and drag it under (pull, run.js updateBossIntro), the screen goes black, and it wakes in there
+  bossBlock() {
+    const H = this.hollow, C = H.center, y = H.y;
+    let grab = null, base = null;
+    return {
+      name: 'The Tanglecrown', kind: 'tanglecrown', line: 'Ruler of the jungle.', hollow: H, jungle: this,
+      arenaMin: [C.x - RAD, y, C.z - RAD], arenaMax: [C.x + RAD, y + 2, C.z + RAD],   // (its own level on the bugs' floor map: bug-nav.js)
+      playerStart: [C.x + Math.sin(H.turn + Math.PI) * RAD * 0.62, y + 0.002, C.z + Math.cos(H.turn + Math.PI) * RAD * 0.62],
+      walls: [], fade: '#000',
+      pullSecs: GRAB_SECS,
+      pull: (P, t) => {
+        if (!grab) { grab = new Grab(this.scene, P); base = P.clone(); sfx.rootsGrab(); this.weave.pulse(P.x, P.z, 1.6); }
+        P.y = base.y - grab.play(P, base, t, this.land.at);
+        if (t + 1 / 30 >= GRAB_SECS) { grab.dispose(); grab = null; }
+      },
+      enter: () => { grab?.dispose(); grab = null; H.enter(this.root); },
     };
   }
 
@@ -433,6 +458,10 @@ class Jungle {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
+    if (this.hollow.on) {                  // in the Tanglecrown's Hollow: nothing of the jungle is drawn, so nothing of it moves
+      if (this.hollow.has(P.x, P.z)) { this.hollow.update(dt, renderer); return; }
+      this.hollow.leave(); this.last.copy(P); this.reset(P);   // (a new run: back in the jungle)
+    }
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse

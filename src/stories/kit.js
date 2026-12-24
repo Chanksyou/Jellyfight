@@ -774,9 +774,34 @@ export const EVERY_ATTACK = {
   },
 };
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns)
-EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])) };
+EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
+  // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
+  tanglecrown: Object.fromEntries(['strike', 'coil', 'rattle', 'flood'].map((name) => [name, { is: 'volume', start: () => startTangle(name) }])) };
+// The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
+export function tangleFight({ hurt = false } = {}) {
+  fresh({ bubbles: false, lash: false, elites: false, hurt });
+  const { run } = G();
+  run.startBossIntro();
+  step(60 * 4, () => run.phase === 'boss' && run.boss);
+  const B = run.boss;
+  step(60 * 3, () => B.state === 'stalk');
+  B.def = { ...B.def, skills: { ...B.def.skills, stalk: { ...B.def.skills.stalk, time: 1e9, angryTime: 1e9 } } };   // (it waits for the story to pick)
+  return B;
+}
+// the jelly `d` m out in front of its head (or behind its tail: `behind`)
+export function tangleHold(B, d = 0.45, behind = false) {
+  const { player } = G(), p = B.model.points, h = behind ? 95 : 0, a = behind ? Math.atan2(p[h * 3] - p[85 * 3], p[h * 3 + 2] - p[85 * 3 + 2]) : B.look;
+  const x = p[h * 3] + Math.sin(a) * d, z = p[h * 3 + 2] + Math.cos(a) * d;
+  tp(x, B.floor + 0.05, z); holdJelly(); return player;
+}
+export function startTangle(name) {
+  const B = tangleFight();
+  if (name === 'rattle') tangleHold(B, 0.3, true); else tangleHold(B, name === 'strike' ? 0.45 : 0.6);
+  B.go(name);
+  return B;
+}
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
-const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore' })[G().run.stage.boss.kind] || 'clog';
+const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
 function attacksInGame(act) {
   const { run } = G(), out = {}, boss = bossKind(), A = { vacuum: VACUUM_ATTACKS, clog: CLOG_ATTACKS, shark: SHARK_ATTACKS, encore: ENCORE_ATTACKS }[boss];

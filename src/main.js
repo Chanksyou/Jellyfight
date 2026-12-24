@@ -518,7 +518,7 @@ applyVentLayout(stage.vents, stage.id);   // vents moved in the layout editor (b
 const traversal = new Traversal(scene, stage);
 const input = new Input(renderer.domElement);
 const player = new Player(world, CONFIG.player);
-if (JUNGLE) player.hills = JUNGLE.land.at;   // steep ground stops it (player.js footing)
+if (JUNGLE) player.hills = JUNGLE.ground || JUNGLE.land.at;   // steep ground stops it (player.js footing); the Boss's Hollow has its own floor
 scene.add(player.mesh);
 const tpc = new ThirdPersonCamera(camera, world, CONFIG.camera);
 tpc.conceal = (node, on) => statics.conceal(node, on);

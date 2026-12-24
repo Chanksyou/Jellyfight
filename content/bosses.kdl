@@ -186,3 +186,24 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
         records every=1 max=16
     }
 }
+
+// The Tanglecrown: the test jungle's Boss (?jungle=1), a constrictor grown out of strangler fig (src/tanglecrown.js), fought
+// in its Hollow under the Elderbell (src/jungle-hollow.js). test=#true: it lives only in the test world, so no book lists it.
+boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#true tip="When the Tanglecrown strikes, its fangs stick in the soil. Step aside from the lane, then hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
+    // between attacks it keeps `near` m off, circling: `time` s (`angryTime` once it has shed) at `speed` m/s, rushing at `dash` m/s when far
+    stalk   time=1.6 angryTime=1.0 speed=0.32 dash=0.75 near=0.55
+    // rears and draws back over `windup` s (`angryWindup` raw), aiming till `lock` s before it shoots `reach` m down a lane `width` m wide
+    // and `height` m high; its fangs stick for `stuck` s (`angryStuck`; raw, it strikes twice, the first barely stuck)
+    strike  windup=0.8 angryWindup=0.6 lock=0.25 reach=0.75 width=0.12 height=0.16 dmg=5 stuck=2.0 angryStuck=1.5 knock=1.4
+    // races round a ring `radius` m round the jelly in `windup` s, then squeezes it shut for `squeeze` s; its body `height` m high is jumpable
+    coil    windup=1.6 radius=0.36 squeeze=0.4 dmg=5 height=0.12 knock=1.2
+    // the jelly behind it: the tail rattles `windup` s, then lashes a half circle `reach` m round; `pods` pods fly from it, each
+    // bursting `podDelay` s later in a dome `podR` m round (`podDmg`)
+    rattle  windup=0.8 reach=0.6 height=0.12 dmg=4 knock=1.0 pods=4 podDelay=0.7 podR=0.07 podDmg=3
+    // every `every`th attack: rears `windup` s, slams; sap runs out along the three floor roots in `time` s, strips `width` m wide
+    flood   windup=1.5 width=0.12 height=0.08 time=0.7 dmg=4 every=4
+    // at `at` of its Health it sheds over `time` s (it can't be hurt meanwhile); the husk stays
+    shed    at=0.5 time=3.2
+    // at each of these shares of its Health the walls split and `roaches` roaches pour out
+    swarm   roaches=8 first=0.75 second=0.5 third=0.25
+}

@@ -1105,6 +1105,18 @@
   --veilcrane-camera-tilt-phone: 0.55;
   --veilcrane-camera-ahead-phone: 0.36;
   --veilcrane-turn-warning: 0.7;   /* how strongly the waltz's ring keeps showing while it turns */
+  /* the Tanglecrown, the jungle's Boss (tanglecrown-model.js): its bark strands, the dark between them, its wet body under them, the sap in the gaps, its belly plates,
+     its eyes, the figs on its crown, the pods of its rattle, the soldiers' lights caught in it; raw (shed) and its husk */
+  --tanglecrown-bark: #6b5a44;   --tanglecrown-bark-dark: #2b241c; --tanglecrown-flesh: #2a0d0c; --tanglecrown-sap: #ff3a12;
+  --tanglecrown-plate: #8f8a6e;  --tanglecrown-eye: #ffb21f;     --tanglecrown-fig: #3d2a3a;    --tanglecrown-pod: #a48c66;
+  --tanglecrown-soul: #9fe8ff;   --tanglecrown-raw: #8a1c12;     --tanglecrown-husk: #b7a684;
+  --tanglecrown-bits: #6b5a44, #2b241c, #ff3a12;  --tanglecrown-pod-bits: #a48c66, #6b5a44;  --tanglecrown-husk-bits: #b7a684, #6b5a44;   /* what flies up when it strikes, when a pod bursts, when it sheds */
+  --tanglecrown-dust: #4a3a2a;   --tanglecrown-scar: #1a120c;   /* the soil thrown up, and the mark it leaves */
+  --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-flood-shake: 0.22;
+  --tanglecrown-camera-distance: 1.25;  --tanglecrown-camera-tilt: 0.78;  --tanglecrown-camera-ahead: 0.18;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;   /* its fight view: back and up, to keep a 3 m snake in frame */
+  --tanglecrown-camera-distance-phone: 1.05;  --tanglecrown-camera-tilt-phone: 0.78;
+  /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the sap in the walls and floor, the loam and the fallen leaves on it */
+  --hollow-taproot: #5fd9c6;     --hollow-sap: #ff3a12;          --hollow-loam: #2a211b;        --hollow-litter: #4a3a2a;
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
@@ -1407,6 +1419,7 @@
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
+  --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */

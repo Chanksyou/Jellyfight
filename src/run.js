@@ -11,6 +11,7 @@ import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
 import { Clog } from './clog.js';
 import { Shark } from './shark.js';
+import { Tanglecrown } from './tanglecrown.js';
 import { Encore } from './encore.js';
 import { ticketStubs, clock } from './encore-memory.js';
 import { TYPES } from './enemies.js';
@@ -112,7 +113,7 @@ export function nestMiddle(spot, r) {
 }
 
 // The boss classes, by the kind a stage's boss block names (the Clog is 'hair')
-export const BOSSES = { vacuum: Vacuum, hair: Clog, shark: Shark, encore: Encore };
+export const BOSSES = { vacuum: Vacuum, hair: Clog, shark: Shark, encore: Encore, tanglecrown: Tanglecrown };
 // the boss a stage's boss block names (B.kind), built for its arena; an unknown kind is a mistake in
 // the stage file, not a reason to fight some other boss. ctx: what an arena boss needs (encore.js:
 // the built arena, the song it plays to, the act's toughness for what it calls)
@@ -463,7 +464,7 @@ export class Run {
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
     this.stats = jellyStats(this.jelly);
     this.attack = jellyAttack(this.jelly);   // { kind, hit }: the one attack it fires
-    wantPacks(`act ${this.stage.id}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`));   // the sound packs this run plays (sfx.js; downloads once sound is on)
+    wantPacks(`act ${this.stage.id}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`), ...(this.stage.boss?.kind ? [`boss ${this.stage.boss.kind}`] : []));   // the sound packs this run plays (sfx.js; downloads once sound is on)
     this.typeAdorn = this.attack && CONTENT.jellies[this.jelly].adorn ? [CONTENT.jellies[this.jelly].adorn] : [];   // the type's look (adornments.js)
     this.firstRun = FirstRun.forStage(this.stage);   // a player's first run (first-run.js)
     this.level = 1;
@@ -2703,6 +2704,8 @@ export class Run {
   startBossIntro() {
     this.phase = 'intro';
     this.liftT = 0;
+    this.fadeLook ??= this.fade.style.background;
+    this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
     bus.emit('moment', 'boss');
     if (this.duration) this.hud.toast(`Time's up! ${this.stage.boss.name} is coming…`, 2400, 'clock');
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
@@ -2711,17 +2714,23 @@ export class Run {
 
   updateBossIntro(dt) {
     this.liftT += dt;
-    const P = this.player;
-    if (this.liftT < 1.4) {
+    const P = this.player, pull = this.stage.boss.pull;
+    if (pull && this.liftT < this.stage.boss.pullSecs) {   // its own way of taking you to its arena (the jungle's: roots grab the jelly and drag it under, jungle-hollow.js Grab)
+      pull(P.position, this.liftT, dt);
+      P.syncMesh();
+      P.avatar?.update(dt, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+      this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
+    } else if (!pull && this.liftT < 1.4) {
       P.position.y += dt * 0.1;
       P.syncMesh();
       P.avatar?.update(dt, { speed: 0, walkSpeed: 1, grounded: false, vy: 0.3 });
       this.fade.style.opacity = Math.min(1, this.liftT / 1.2);
     } else if (!this.bossStarted) {
       this.bossStarted = true;
-      this.later(() => { this.fade.style.opacity = 0; }, 150);   // set first: if anything below throws, the fade still comes down
+      this.later(() => { this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); }, 150);   // set first: if anything below throws, the fade still comes down
       this.bossDoor = { level: this.level, ...Object.fromEntries(Object.keys(BASE_STATS).map((k) => [k, Math.round(this.S[k] * 100) / 100])) };
       const B = this.stage.boss;
+      B.enter?.();   // a stage whose arena is a place of its own shows it now (the jungle's Hollow)
       this.enemies.clear();
       this.traversal.bossMode = true;
       this.bossSet.apply(true);
