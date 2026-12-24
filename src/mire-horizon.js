@@ -12,29 +12,30 @@ import { SHARED, lit } from './jungle-shader.js';
 const TAU = Math.PI * 2, W = 2048, H = 192, UP = 0.62;   // the picture, and how far up the sky it reaches (as rise over run)
 
 export const SKY = /* glsl */`
-uniform sampler2D uSkyline; uniform vec3 uAirLow, uAirHigh, uMoonGlow, uJungleGlow; uniform vec2 uHomeWay;
-float mooned(vec3 d) { return max(0.0, dot(d, uMoonDir)); }
+uniform sampler2D uSkyline; uniform vec3 uAirLow, uAirHigh, uMoonGlow, uJungleGlow; uniform vec2 uHomeWay; uniform vec3 uMoonAt;
+float mooned(vec3 d) { return max(0.0, dot(d, uMoonAt)); }
 // what far things sink into, looking this way: the haze, with the moon in it, and the jungle's glow on its side
-vec3 hazeOf(vec3 d) { vec2 l = normalize(d.xz + 1e-5); float m = max(0.0, dot(l, normalize(uMoonDir.xz))); return uHaze + uMoonGlow * (0.1 * m * m + 0.16 * pow(m, 12.0)) + uJungleGlow * pow(max(0.0, dot(l, uHomeWay)), 6.0) * 0.12; }
+vec3 hazeOf(vec3 d) { vec2 l = normalize(d.xz + 1e-5); float m = max(0.0, dot(l, normalize(uMoonDir.xz))); return uHaze + uMoonGlow * (0.022 * m * m + 0.04 * pow(m, 14.0)) + uJungleGlow * pow(max(0.0, dot(l, uHomeWay)), 6.0) * 0.035; }
 vec3 skyAt(vec3 d) {
   float up = max(d.y, 0.0), m = mooned(d);
   vec2 c = d.xz / (up + 0.2);
   float cloud = texture2D(uNoise, c * 0.085 + uT * vec2(0.0016, 0.0009)).r * 0.62 + texture2D(uNoise, c * 0.23 - uT * vec2(0.0012, -0.002)).g * 0.38, thick = smoothstep(0.38, 0.66, cloud);
   vec3 col = mix(hazeOf(d), mix(uAirLow, uAirHigh, smoothstep(0.05, 0.7, up)), smoothstep(0.0, 0.16, up));
-  col *= 0.72 + 0.55 * thick * smoothstep(0.02, 0.3, up);
-  col += uMoonGlow * (smoothstep(0.99925, 0.99955, m) * 5.0 * (1.0 - 0.75 * thick) + pow(m, 220.0) * 0.55 + pow(m, 26.0) * 0.2 * (0.5 + thick) + pow(m, 7.0) * 0.5 * thick * (1.0 - thick));
+  col *= mix(1.0, 0.72 + 0.55 * thick, smoothstep(0.0, 0.24, up));
+  col += uMoonGlow * (smoothstep(0.9983, 0.9988, m) * 4.0 * (1.0 - 0.75 * thick) + pow(m, 220.0) * 0.55 + pow(m, 26.0) * 0.2 * (0.5 + thick) + pow(m, 7.0) * 0.5 * thick * (1.0 - thick));
   // what stands along the edge of it
   vec4 line = texture2D(uSkyline, vec2(atan(d.z, d.x) * 0.1591549 + 0.5, up / max(1e-3, length(d.xz)) * ${(1 / UP).toFixed(4)}));
-  vec3 air = hazeOf(d); float mist = smoothstep(0.2, 0.0, up);
-  col = mix(col, air * 0.72, smoothstep(0.3, 0.62, line.g) * (0.85 - 0.4 * mist));
-  col = mix(col, air * mix(0.24, 0.5, mist), smoothstep(0.35, 0.6, line.r) * 0.96);
+  vec3 air = hazeOf(d); float mist = smoothstep(0.24, 0.0, up); line.rg *= smoothstep(0.004, 0.075, up + 0.008 * sin(atan(d.z, d.x) * 5.0 + uT * 0.03) + 0.006 * sin(atan(d.z, d.x) * 13.0 - uT * 0.05));   // (they stand up out of the mist)
+  col = mix(col, air * 0.8, smoothstep(0.1, 0.62, line.g) * (0.85 - 0.35 * mist));
+  col = mix(col, air * mix(0.24, 0.62, mist), smoothstep(0.1, 0.6, line.r) * 0.96);
   return col + uJungleGlow * line.b * line.b * 0.9;
 }
 `;
 
-export function skyUniforms(land, random) {
+// (the moon hangs lower than its light falls: you see it, and the ground still gets some)
+export function skyUniforms(land, random, moon) {
   const c = (n, d) => ({ value: lit(n, d) }), l = Math.hypot(land.home.sx, land.home.sz);
-  return { uSkyline: { value: skyline(land, random) }, uAirLow: c('mire-air-low', '#33443f'), uAirHigh: c('mire-air-high', '#0c1419'), uMoonGlow: c('mire-moon-glow', '#dfe6c4'), uJungleGlow: c('mire-jungle-glow', '#4fd0b4'), uHomeWay: { value: new THREE.Vector2(land.home.sx / l, land.home.sz / l) } };
+  return { uMoonAt: { value: moon.clone().setY(LOOK.num('mire-moon-hangs', 0.17)).normalize() }, uSkyline: { value: skyline(land, random) }, uAirLow: c('mire-air-low', '#33443f'), uAirHigh: c('mire-air-high', '#0c1419'), uMoonGlow: c('mire-moon-glow', '#dfe6c4'), uJungleGlow: c('mire-jungle-glow', '#4fd0b4'), uHomeWay: { value: new THREE.Vector2(land.home.sx / l, land.home.sz / l) } };
 }
 
 // the moon stands low over the far side of the bog, so from the shelf it is behind the Underbell and its road of light runs up to the jelly

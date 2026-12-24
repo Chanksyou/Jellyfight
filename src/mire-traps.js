@@ -69,7 +69,7 @@ export const TRAPS = {
   clasp: {
     tall: 0.06, tint: ['#7f8c48', '#94803f'], pale: '#d47f5c', glow: '#ffa544', veins: [0.5, 0.35], sheen: 1.3,
     shape: (S, r) => {
-      ring(S, 8, r, (yaw, i) => leaf(S, { yaw, len: 0.074 + 0.018 * r(), wid: 0.0135, rise: [0.05 + 0.06 * (i % 2), 0.05 + 0.06 * (i % 2)], droop: [0.12, 0.12], fold: [0.3, 0.3], nu: 6, nv: 4, base: 0.018, wave: 0.3, outline: (u) => 0.32 + 0.68 * Math.sin(Math.PI * Math.min(1, 0.08 + 0.86 * u ** 1.5)) ** 0.8 - 0.32 * smooth(0.9, 1, u) }), 0.35);
+      ring(S, 8, r, (yaw, i) => leaf(S, { yaw, len: 0.074 + 0.018 * r(), wid: 0.0135, rise: [0.05 + 0.06 * (i % 2), 0.05 + 0.06 * (i % 2)], droop: [0.12, 0.12], fold: [0.3, 0.3], nu: 5, nv: 2, base: 0.018, wave: 0.3, outline: (u) => 0.32 + 0.68 * Math.sin(Math.PI * Math.min(1, 0.08 + 0.86 * u ** 1.5)) ** 0.8 - 0.32 * smooth(0.9, 1, u) }), 0.35);
       S.sheet(2, 8, (u, v) => { const a = v * TAU, R = mix(0.017, 0.0055, u ** 0.6); return [Math.cos(a) * R * 1.5, -0.006 + 0.022 * u, Math.sin(a) * R]; }, () => [0.2, 1, 0], (u, v) => [Math.abs(v * 8 % 2 - 1), u]);      // its stalk
       clasp(S, 1, 0, 0, 0, 0.0175, true);
       // young ones at the ends of two of its leaves
@@ -99,7 +99,7 @@ export const TRAPS = {
     shape: (S, r) => {
       pitcher(S, 1, 0, 0, 0, true);
       pitcher(S, 0.34, 0.085, 0.05, 0.9, false); pitcher(S, 0.24, 0.02, -0.092, -1.4, false);
-      ring(S, 6, r, (yaw, i) => leaf(S, { yaw, len: 0.13 + 0.05 * r(), wid: 0.017, rise: [0.75, 0.75], droop: [0.66, 0.66], fold: [0.4, 0.4], nu: 9, nv: 4, base: 0.012, wave: 0.2 }), 0.6);
+      ring(S, 6, r, (yaw, i) => leaf(S, { yaw, len: 0.13 + 0.05 * r(), wid: 0.017, rise: [0.75, 0.75], droop: [0.66, 0.66], fold: [0.4, 0.4], nu: 7, nv: 2, base: 0.012, wave: 0.2 }), 0.6);
     },
   },
 };
@@ -111,19 +111,19 @@ const TALL = 0.27;
 function pitcher(S, big, x0, z0, face, fine) {
   const lean = (u) => -0.022 * Math.sin(Math.PI * u) + 0.03 * u * u, mouth = (a) => 0.016 * (1 - Math.cos(a)), put = (x, y, z) => { const q = turn(face, x * big, y * big, z * big); return [x0 + q[0], q[1] - 0.004, z0 + q[2]]; };
   const wall = (u, a, k, inn = 0) => { const R = (girth(u) - inn) * (1 + 0.035 * Math.cos(a * 11) * Math.sin(Math.PI * u) ** 0.7); return [lean(u) + Math.cos(a) * R, TALL * u + mouth(a) * smooth(0.6, 1, u), Math.sin(a) * R]; };
-  S.sheet(fine ? 20 : 9, fine ? 33 : 11, (u, v) => put(...wall(u, v * TAU)), (u) => [0.25, 1, 0.035 + 0.1 * Math.sin(Math.PI * smooth(0.05, 0.75, u)) ** 2], (u, v) => [Math.abs(v * 22 % 2 - 1), u * 1.4]);
+  S.sheet(fine ? 14 : 7, fine ? 22 : 11, (u, v) => put(...wall(u, v * TAU)), (u) => [0.25, 1, 0.035 + 0.1 * Math.sin(Math.PI * smooth(0.05, 0.75, u)) ** 2], (u, v) => [Math.abs(v * 22 % 2 - 1), u * 1.4]);
   // inside: light that thickens toward what it is digesting
   if (fine) {
-    S.sheet(7, 22, (u, v) => { const t = 1 - 0.52 * u; return put(...wall(t, v * TAU, 0, 0.003)); }, (u) => [0.3, 0, 0.3 + 0.8 * u], (u, v) => [Math.abs(v * 22 % 2 - 1), u]);
-    S.sheet(2, 22, (u, v) => { const p = wall(0.5, v * TAU, 0, 0.003); return put(mix(p[0], lean(0.5), u), p[1], p[2] * (1 - u)); }, () => [0.1, 0, 1.05], (u, v) => [0.6, u]);
+    S.sheet(4, 22, (u, v) => { const t = 1 - 0.52 * u; return put(...wall(t, v * TAU, 0, 0.003)); }, (u) => [0.3, 0, 0.3 + 0.8 * u], (u, v) => [Math.abs(v * 22 % 2 - 1), u]);
+    S.sheet(1, 22, (u, v) => { const p = wall(0.5, v * TAU, 0, 0.003); return put(mix(p[0], lean(0.5), u), p[1], p[2] * (1 - u)); }, () => [0.1, 0, 1.05], (u, v) => [0.6, u]);
   }
   // the lip: rolled out and under, finely ribbed, lit
   const n = fine ? 66 : 12;
-  S.sheet(fine ? 7 : 4, n, (u, v) => { const a = v * TAU, e = -0.7 + u * 4.3, roll = (0.0105 + 0.0035 * (0.5 - 0.5 * Math.cos(a))) * (1 + (fine ? 0.09 * Math.cos(a * 33) : 0)), p = wall(1, a), o = roll * (0.55 + Math.cos(e)); return put(p[0] + Math.cos(a) * o, p[1] + roll * (Math.sin(e) + 0.45), p[2] + Math.sin(a) * o); }, (u) => [0.35, 0, 0.16 + 0.22 * Math.sin(Math.PI * Math.min(1, u * 1.3)) ** 2], (u, v) => [Math.abs(v * n % 2 - 1), u]);
+  S.sheet(fine ? 5 : 3, n, (u, v) => { const a = v * TAU, e = -0.7 + u * 4.3, roll = (0.0105 + 0.0035 * (0.5 - 0.5 * Math.cos(a))) * (1 + (fine ? 0.09 * Math.cos(a * 33) : 0)), p = wall(1, a), o = roll * (0.55 + Math.cos(e)); return put(p[0] + Math.cos(a) * o, p[1] + roll * (Math.sin(e) + 0.45), p[2] + Math.sin(a) * o); }, (u) => [0.35, 0, 0.16 + 0.22 * Math.sin(Math.PI * Math.min(1, u * 1.3)) ** 2], (u, v) => [Math.abs(v * n % 2 - 1), u]);
   // the lid, hinged on the back of the lip
   const hinge = [lean(1) - girth(1) - 0.004, TALL + 0.032 + 0.006], lid = (u, a, k, under = 0) => { const th = mix(-0.12, 0.92, k) + 0.5 * u * mix(0.05, -0.75, k), L = 0.122 * u, w = 0.056 * Math.sin(Math.PI * (0.13 + 0.8 * u)) ** 0.75, dome = 0.016 * Math.sin(Math.PI * u) - 0.014 * a * a * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.002 * Math.sin(u * 14) * a * a - under; return put(hinge[0] + L * Math.cos(th) - dome * Math.sin(th), hinge[1] + L * Math.sin(th) + dome * Math.cos(th), a * w); };
-  S.sheet(fine ? 9 : 4, fine ? 10 : 4, (u, v, k) => lid(u, v * 2 - 1, k), (u) => [0.35, 1, 0.04], (u, v) => [v * 2 - 1, u]);
-  S.sheet(fine ? 9 : 4, fine ? 10 : 4, (u, v, k) => lid(u, v * 2 - 1, k, 0.0022), (u) => [0.6, 0, 0.1 + 0.12 * u], (u, v) => [Math.abs(v * 10 % 2 - 1), u]);
+  S.sheet(fine ? 7 : 4, fine ? 6 : 4, (u, v, k) => lid(u, v * 2 - 1, k), (u) => [0.35, 1, 0.04], (u, v) => [v * 2 - 1, u]);
+  S.sheet(fine ? 7 : 4, fine ? 6 : 4, (u, v, k) => lid(u, v * 2 - 1, k, 0.0022), (u) => [0.6, 0, 0.1 + 0.12 * u], (u, v) => [Math.abs(v * 6 % 2 - 1), u]);
   if (!fine) return;
   spike(S, (u) => put(hinge[0] - 0.02 * u, hinge[1] + 0.034 * u - 0.012 * u * u, 0), (u) => 0.0022 * (1 - u) + 0.0002, { nu: 4, sides: 4, mat: () => [0.3, 1, 0] });
   // two fringed wings down its front

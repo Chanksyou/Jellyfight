@@ -1093,11 +1093,12 @@
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
   --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
-  --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high (rise over run) */
-  --mire-moon-glow: #dfe0be;     --mire-air-low: #39463e;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
+  --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
+  --mire-moon-hangs: 0.11;       /* and how high it is seen */
+  --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
   --mire-jungle-glow: #3fb39b;   /* the jungle's lights over the cliff it ends on */
   --mire-nectar: #e2a24c;        /* sap: what the plants that eat give back */
-  --haze-mire: 0.27;             --haze-color-mire: #1b2624;    --mire-mist: 0.6;  --mire-mist-color: #72837c;
+  --haze-mire: 0.27;             --haze-color-mire: #2a3835;    --mire-mist: 0.6;  --mire-mist-color: #72837c;
   --mire-moss-a: #37382c;        --mire-moss-b: #96937a;        /* ash-grey moss, dark to light */
   --mire-soil-a: #17110e;        --mire-soil-b: #5a4634;        /* peat */
   --mire-bark-a: #2b2621;        --mire-bark-b: #9a907e;        /* drowned wood, bleached */

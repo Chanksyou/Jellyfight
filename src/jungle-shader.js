@@ -239,8 +239,8 @@ float cut(inout vec2 uv) {
     return clamp(d / max(fwidth(q.x) + fwidth(q.y), 1e-4) + 0.5, 0.0, 1.0);
   #elif CUT == 5      // a star: uPairs rays round a whole middle, each run out to a soft point (a head of bog moss, a puff of cotton)
     if (vSkin.z > 0.5 && vSkin.z < 1.5) return 1.0;   // (its stalks are whole)
-    vec2 q = vec2(uv.x, u * 2.0 - 1.0); float l = length(q), s = abs(fract(atan(q.y, q.x + 1e-5) * uPairs * 0.15915494) - 0.5), one = 6.2831853 / uPairs, span = fwidth(q.x) + fwidth(q.y);
-    float a = mix(clamp((one * (0.62 + 0.5 * uPairs * 0.05) * (1.0 - l) - s * one * l) / max(span, 1e-4) + 0.5, 0.0, 1.0), clamp((0.72 - l) / max(span, 1e-4) + 0.5, 0.0, 1.0), smoothstep(0.35, 0.8, span / one));   // (too far off to tell the rays apart: a round patch)
+    vec2 q = vec2(uv.x, u * 2.0 - 1.0); float l = length(q), s = abs(fract(atan(q.y, q.x + 1e-5) * uPairs * 0.15915494) - 0.5), one = 6.2831853 / uPairs, span = fwidth(q.x) + fwidth(q.y), long_ = 1.0 - 0.3 * fract(sin(floor(atan(q.y, q.x + 1e-5) * uPairs * 0.15915494) * 12.9898) * 437.5);
+    float a = mix(clamp((one * (uPairs > 16.0 ? 0.42 : 0.9) * (long_ - l) - s * one * l) / max(span, 1e-4) + 0.5, 0.0, 1.0), clamp((0.72 - l) / max(span, 1e-4) + 0.5, 0.0, 1.0), smoothstep(0.35, 0.8, span / one));   // (too far off to tell the rays apart: a round patch)
     uv = vec2(s * 1.6, l);
     return a;
   #else               // a cushion of moss: its skirt runs out in sprigs
@@ -263,6 +263,9 @@ void main() {
   vec4 skin = texture(uSkins, vec3(on, floor(vSkin.z + 0.5))), mark = texture2D(uNoise, vLit.zw);
   float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), rib = smoothstep(0.1, 0.0, across), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
   vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  #ifdef CUT
+    if (CUT == 5) n = normalize(vN);   // (a puff is lit the same from every side)
+  #endif
   // which way its skin runs, from how it lies on the screen
   vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(on), sy = dFdy(on);
   if (solid < 0.4) discard;   // (only now: what a pixel compares with its neighbours is worked out above)

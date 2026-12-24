@@ -37,7 +37,7 @@ import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 
 const TAU = Math.PI * 2, TILE = 22;
-const SPORES = 520, PUFFS = 380, ROOM = 185000;
+const SPORES = 520, PUFFS = 380, ROOM = 125000;   // (ROOM: triangles for the plants and what lies on the ground)
 const FIRST = 20;                        // s into a run before her first great breath
 const EMBER = new THREE.Vector3();
 
@@ -53,8 +53,8 @@ export function buildMire(scene, seed) {
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7)));
-  uniforms.uMoonDir.value.copy(moonOver(land, rng(seed + 12)));
+  const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt));
+  uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
 
   // --- the Weave's threads: the causeways' roots, and finer ones that wander off them to the pools and the banks
@@ -177,7 +177,7 @@ export function buildMire(scene, seed) {
     return m;
   });
 
-  const snagged = new Snags(root, uniforms, landMat, snags, beds.gulpers, solids, rng(seed + 17)); spots.beardlichen = new Float32Array(snagged.beards);
+  const snagged = new Snags(root, uniforms, snags, beds.gulpers, solids, rng(seed + 17)); spots.beardlichen = new Float32Array(snagged.beards);
 
   // --- the water
   const ripples = new Ripples((x, z) => at(x, z) < 0.03 || land.water(x, z) > 0.002);   // (as far as high water comes, about)
@@ -193,10 +193,12 @@ export function buildMire(scene, seed) {
   return new Mire({ scene, root, seed, land, weave, random, uniforms, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, crawl: new Crawl(at, [], HALF) });
 }
 
-// a kind that floats: its roots ride on the water (`tide`), wherever the ground under it lies
-function afloat(material) {
+// what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there, and the roots of a kind that
+// floats ride on the water (`tide`), wherever the ground under it lies
+function suit(material, { tall, floats }) {
+  if (!floats && tall < 0.06) return;
   const [head, body] = material.vertexShader.split('void main() {');
-  material.vertexShader = `${head}${MIRE}void main() { vec4 root = aRoot; root.y = tide(length(aRoot.xz));${body.replaceAll('aRoot', 'root')}`;
+  material.vertexShader = `${head}${floats ? MIRE : ''}void main() { vec4 root = aRoot; ${floats ? 'root.y = tide(length(root.xz));' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
 }
 
 class Mire {
@@ -204,7 +206,7 @@ class Mire {
     Object.assign(this, parts);
     const { root, uniforms, spots, land, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), MIRE_PLANTS);
-    for (const K of this.meadow.kinds) if (K.kind.floats) afloat(K.mesh.material);
+    for (const K of this.meadow.kinds) suit(K.mesh.material, K.kind);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = 0; this.since = EVERY - FIRST; this.breaths = 0;              // her clock: s into the night, and since her last great breath
     this.makeAir();
@@ -214,6 +216,8 @@ class Mire {
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });
     bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
+    // cotton: when light reaches a clump it lets a little go
+    const C = spots.cottonstar; for (let i = 0; i < C.length; i += 8) { const x = C[i], y = C[i + 1], z = C[i + 2], tall = 0.075 * C[i + 3]; let ready = 0; weave.listen(x, z, (strength) => { if (strength < 0.3 || this.t < ready) return; ready = this.t + 7 + 6 * C[i + 7]; this.spark(x, y + tall, z, 0.014, 2); this.spark(x, y + tall, z, 0.02, 2); }); }
     this.land.sours.forEach((p) => { p.gas = 0.3 + 0.5 * this.random(); });
   }
 

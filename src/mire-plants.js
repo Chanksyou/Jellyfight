@@ -29,18 +29,18 @@ export const MIRE_PLANTS = {
   // Cushions of ash moss on the ridges: dry and pale until clean light goes by
   ashmoss: {
     ...PLANTS.mosscushion, many: 2700, size: [0.5, 1.6], far: [2.6, 3.6], perch: 0.85,
-    tint: ['#a8a088', '#b59d74'], pale: '#e3cfa2', glow: '#9fe0cc', open: [0.3, 0.7, 0.4, 0.6],
+    tint: ['#a8a088', '#b59d74'], pale: '#a5874f', glow: '#6fa892', open: [0.3, 0.7, 0.4, 0.6],
     where: (S) => dry(S) * (S.slope < 0.9 ? 1 : 0.2) * wild(S),
   },
   // Starmoss: the bog's own floor, small wet stars crowded down to the waterline, gold where it is dry and wine-brown where it drinks
   starmoss: {
-    many: 7000, size: [0.6, 1.5], tall: 0.02, far: [2.6, 3.6], shade: 0.02, lies: 1, tilt: 0.2,
+    many: 5600, size: [0.65, 1.6], tall: 0.02, far: [2.6, 3.6], shade: 0.02, lies: 1, tilt: 0.2,
     cut: 'star', pairs: 9, tint: ['#8e5c36', '#b8954c'], glow: '#8fe6cf', skin: ['moss', 'blade'], open: [0.35, 0.8, 0.5, 0.8], veins: [0.5, 0.35], bend: 0.3, sheen: 0.7,
     where: (S) => (S.y > 0.004 ? 1 : 0) * (0.25 + 0.75 * smooth(0.3, 0.05, S.pool)) * wild(S) * smooth(0.03, 0.1, S.sour),
     shape: (S, r) => ring(S, 5, r, (yaw, i) => {
       const d = [0.003, 0.016, 0.014, 0.024, 0.021][i], [x, , z] = turn(yaw, d + r() * 0.005, 0, 0), h = 0.007 + r() * 0.008, big = 0.0085 + r() * 0.0045, lean = [Math.cos(yaw) * -0.25, Math.sin(yaw) * -0.25];
-      star(S, [x, () => h, z], (k) => big * mix(0.72, 1.05, k), { dome: 0.75, nu: 2, tilt: lean, bend: 0.4, up: [lean[0] * -0.6, 1, lean[1] * -0.6] });
-      star(S, [x, (k) => h + 0.0022 + 0.0015 * k, z], (k) => big * mix(0.3, 0.6, k), { dome: 0.4, tilt: lean, glow: 0.12, bend: 0.4, up: [0, 1, 0] });
+      star(S, [x, () => h, z], (k) => big * mix(0.72, 1.05, k), { dome: i < 2 ? 0.75 : 0, nu: i < 2 ? 2 : 1, tilt: lean, bend: 0.4, up: [lean[0] * -0.6, 1, lean[1] * -0.6] });
+      if (i < 3) star(S, [x, (k) => h + 0.0022 + 0.0015 * k, z], (k) => big * mix(0.3, 0.6, k), { dome: 0.4, tilt: lean, glow: 0.12, bend: 0.4, up: [0, 1, 0] });
     }, 0.9),
   },
   // Frostlichen: brittle grey balls of it, curled up on themselves; they uncurl a little as a pulse goes by
@@ -51,7 +51,7 @@ export const MIRE_PLANTS = {
     shape: (S, r) => ring(S, 9, r, (yaw, i) => {
       const inner = i % 3 === 2, R = (inner ? 0.012 : 0.0185) * (0.85 + 0.3 * r()), own = r() * 0.5;
       S.sheet(4, 2, (u, v, k) => {
-        const a = (0.25 + u * mix(2.35, 1.55, k)) + own * 0.3, w = (v * 2 - 1) * R * 0.62 * Math.sin(Math.PI * (0.18 + 0.76 * u)), side = Math.abs(v * 2 - 1);
+        const a = (0.25 + u * mix(2.35, 1.55, k)) + own * 0.3, w = (v * 2 - 1) * R * 0.5 * Math.sin(Math.PI * (0.18 + 0.76 * u)), side = Math.abs(v * 2 - 1);
         return turn(yaw, R * Math.sin(a) * (1 - 0.18 * side), R * (0.92 - Math.cos(a)) * (1 - 0.1 * side), w);
       }, (u) => [u, 1, 0]);
     }, 0.6),
@@ -59,7 +59,7 @@ export const MIRE_PLANTS = {
   // Cottonstars: shut tight in foul air, and full and white where the water runs clean. When light reaches one it lets a little go (mire.js)
   cottonstar: {
     many: 620, size: [0.6, 1.2], tall: 0.085, far: [2.9, 4.2], shade: 0.02, gap: 0.04, clump: 0.3, perch: 0.95,
-    cut: 'star', pairs: 21, tint: ['#6f7650', '#8a7c52'], pale: '#f2eee0', glow: '#bdf0e2', skin: ['blade', 'cap'], open: [0.45, 0.7, 1.2, 0.9], veins: [0.15, 0.1], bend: 1.5, sheen: 0.1,
+    cut: 'star', pairs: 31, tint: ['#6f7650', '#8a7c52'], pale: '#f2eee0', glow: '#bdf0e2', skin: ['blade', 'cap'], open: [0.45, 0.7, 1.2, 0.9], veins: [0.15, 0.1], bend: 1.5, sheen: 0.1,
     where: (S) => (S.y > 0.006 ? 1 : 0) * flat(S, 0.8) * smooth(0.12, 0.45, S.sour) * smooth(0.45, 0.1, S.pool) * wild(S),
     shape: (S, r) => ring(S, 4, r, (yaw) => {
       const h = 0.05 + r() * 0.035, out = 0.012 + r() * 0.02, P = (u) => turn(yaw, out * u * u * 1.2, h * Math.sin(u * 1.5), 0), tip = P(1), s = Math.sin(yaw), c = Math.cos(yaw);
@@ -102,7 +102,7 @@ export const MIRE_PLANTS = {
     where: (S) => (S.y < -0.018 ? 1 : 0) * clean(S) * smooth(-0.02, -0.08, S.pool) * (S.her > 0.95 ? 1 : 0.3),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const R = [0.026, 0.02, 0.016][i] * (0.85 + 0.3 * r()), [x, , z] = turn(yaw, 0.021 + 0.008 * i, 0, 0), cut = r() * TAU;
-      S.sheet([0, 0.55, 0.9, 1], 11, (u, v, k) => { const a = cut + 0.14 + v * (TAU - 0.28), w = R * u * (1 + 0.03 * Math.sin(a * 5 + yaw)), rim = Math.max(0, u - 0.8) * 5; return [x + Math.cos(a) * w, 0.0015 + 0.0012 * i + rim * rim * R * mix(0.05, 0.2, k) + 0.0008 * Math.sin(a * 3), z + Math.sin(a) * w]; }, () => [0, 1, 0], (u, v) => [zig(v, 11), u]);
+      S.sheet([0, 0.86, 1], 11, (u, v, k) => { const a = cut + 0.14 + v * (TAU - 0.28), w = R * u * (1 + 0.03 * Math.sin(a * 5 + yaw)), rim = Math.max(0, u - 0.8) * 5; return [x + Math.cos(a) * w, 0.0015 + 0.0012 * i + rim * rim * R * mix(0.05, 0.2, k) + 0.0008 * Math.sin(a * 3), z + Math.sin(a) * w]; }, () => [0, 1, 0], (u, v) => [zig(v, 11), u]);
     }, 0.8),
   },
   // and the bog's one real flower: it sits shut on the black water and opens for a pulse
@@ -111,7 +111,7 @@ export const MIRE_PLANTS = {
     tint: ['#cdb9d6', '#e2d3dc'], pale: '#e9d9a8', glow: '#e3b8ee', open: [0.25, 1, 0.4, 0.8], veins: [0.6, 0.5], bend: 0, sheen: 0.6,
     where: (S) => (S.y < -0.02 ? 1 : 0) * clean(S) * smooth(-0.05, -0.12, S.pool),
     shape: (S, r) => {
-      ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.026, wid: 0.0062, rise: [1.0, 0.24], droop: [0.25, 0.1], fold: [0.7, 0.35], nu: 3, nv: 2, base: 0.001 }), 0.15);
+      ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.026, wid: 0.0062, rise: [1.0, 0.24], droop: [0.25, 0.1], fold: [0.7, 0.35], nu: 5, nv: 2, base: 0.001 }), 0.15);
       ring(S, 5, r, (yaw) => leaf(S, { yaw: yaw + 0.4, len: 0.019, wid: 0.0052, rise: [1.3, 0.62], droop: [0.2, 0.15], fold: [0.8, 0.45], nu: 3, nv: 2, glow: 0.2 }), 0.15);
       pod(S, [0, 0.002, 0], { r: (u) => 0.0036 * Math.sin(u * Math.PI), tall: () => 0.008, nu: 3, sides: 5, tinted: 0, glow: () => 0.9, bend: 0 });
     },
@@ -150,7 +150,7 @@ export const MIRE_PLANTS = {
   },
   // Beardlichen, hanging off the snags (mire-snags.js says where)
   beardlichen: {
-    many: 0, size: [0.7, 1.3], tall: 0.16, far: [3.4, 4.4], shade: 0,
+    many: 0, size: [0.7, 1.3], tall: 0.045, far: [3.4, 4.4], shade: 0,
     tint: ['#a7ab96', '#8b9484'], pale: '#a7ab96', glow: '#b6ecdf', skin: ['blade', 'blade'], open: [0.2, 0.7, 0, 0.2], veins: [0.25, 0.1], bend: 1, sheen: 0,
     where: () => 0,
     shape: (S, r) => ring(S, 7, r, (yaw, i) => {
@@ -161,5 +161,6 @@ export const MIRE_PLANTS = {
   // --- what is left of the jungle, where its river comes down
   veilfern: { ...PLANTS.veilfern, many: 200, where: (S) => dry(S) * S.home * (0.25 + 0.75 * smooth(0.45, 0.7, S.thick) + S.edge) },
   tripling: { ...PLANTS.tripling, many: 1900, where: (S) => dry(S) * S.home },
-  lantern: { ...PLANTS.lantern, many: 14, where: (S) => dry(S) * flat(S, 0.9) * S.home * (0.1 + S.edge) },
+  lantern: { ...PLANTS.lantern, many: 16, open: [0.4, 0.8, 1.2, 0],   // (the last of them, still lit)
+    where: (S) => dry(S) * flat(S, 0.9) * S.home * (0.1 + S.edge) },
 };

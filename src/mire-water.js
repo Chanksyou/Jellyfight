@@ -116,7 +116,7 @@ void main() {
   vec3 rot = uSourDeep * light * (0.6 + 0.9 * vein) + uSour * uEmit * (0.02 + 0.13 * marble * (0.4 + b.g) + 0.05 * smoothstep(0.6, 0.8, b.b));
   vec3 c = mix(body, rot, sour) * take;
   // the mirror: the sky along the way the light comes off it, the lights round about, and the jelly
-  vec3 glass = skyAt(r) * glance * mix(1.0, 0.62, sour);
+  vec3 glass = mix(skyAt(r), hazeOf(r), smoothstep(2.6, 6.0, away)) * glance * mix(1.0, 0.62, sour);
   vec2 off = r.xz / max(0.16, r.y); vec3 lamps = (texture2D(uGlowMap, onMap(p + off * 0.05)).rgb * 0.8 + texture2D(uGlowMap, onMap(p + off * 0.13)).rgb * 0.6 + texture2D(uGlowMap, onMap(p + off * 0.24)).rgb * 0.4) * inside;
   glass += lamps * uEmit * (0.1 + glance) * 0.85;
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW; float miss = length(to - r * max(0.0, dot(to, r)));

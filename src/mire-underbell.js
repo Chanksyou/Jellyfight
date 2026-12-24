@@ -139,9 +139,9 @@ function grow(land, y0, random) {
     const last = pts[n], dir = last.p.clone().sub(pts[n - 1].p).normalize(), club = 0.0135;
     for (const [o, r, lamp] of [[0.6, 0.74, 0.35], [1.4, 0.98, 0.65], [2.2, 0.95, 0.9], [2.8, 0.6, 1], [3.05, 0.04, 1]]) pts.push({ p: last.p.clone().addScaledVector(dir, club * o), r: club * r, s: last.s + club * o / 0.72, flex: 0, lamp });
     tips.push({ x: last.p.x, y: last.p.y + 0.035, z: last.p.z, who: k });
-    const S = rail(pts), first = body.ix.length; tube(body, S, 9, (o, v) => M({ ...o, who: k, v: v * TAU, own: base.own })); for (let i = first; i < body.ix.length; i++) far.push(body.ix[i]);
+    const S = rail(pts), first = body.ix.length; tube(body, S, 8, (o, v) => M({ ...o, who: k, v: v * TAU, own: base.own })); for (let i = first; i < body.ix.length; i++) far.push(body.ix[i]);
     const T = S.slice(1, n + 1);
-    for (let q = 0; q < 2; q++) frill(T, q * TAU / 2 + own3, 0.038, 34 + q * 6, 64, k, R(0, TAU));
+    for (let q = 0; q < 2; q++) frill(T, q * TAU / 2 + own3, 0.038, 34 + q * 6, 48, k, R(0, TAU));
     const limbs = tall ? 7 : 6;
     for (let b = 0; b < limbs; b++) {
       const u = 0.24 + 0.72 * (b + 0.35 * random()) / limbs, o = S[Math.round(u * n)], w = b * 2.4 + own3, across = o.n.clone().multiplyScalar(Math.cos(w)).addScaledVector(o.b, Math.sin(w)).addScaledVector(a, 0.45);
@@ -149,7 +149,7 @@ function grow(land, y0, random) {
       frill(B, own4, 0.021, 10.5, 16, k, own4);
       for (let c = 0; c < 2 + b % 2; c++) {
         const e = B[2 + c], w2 = own4 + c * 2.5, d = e.n.clone().multiplyScalar(Math.cos(w2)).addScaledVector(e.b, Math.sin(w2)).addScaledVector(e.t, 0.55);
-        stem(e.p, d, long * R(0.36, 0.55), 2, 0.0052, 0.0036, R(0.006, 0.0085), 1.3, { who: k, own: own4 + c, s: e.s, flex: e.flex, loose: 0.8 }, 6);
+        stem(e.p, d, long * R(0.36, 0.55), 2, 0.0052, 0.0036, R(0.006, 0.0085), 1.3, { who: k, own: own4 + c, s: e.s, flex: e.flex, loose: 0.8 }, 4);
       }
     }
   }

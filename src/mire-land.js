@@ -86,7 +86,7 @@ function shape(random, tops, shelf, side) {
     const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), jungle = t === shelf;
     const d = across - (jungle ? 1.62 : 1.78) + 0.6 * n3(x / 1.05 + 3, z / 1.05 + 9) * (jungle ? 0.5 : 1) + 0.14 * n3(x / 0.36, z / 0.36 + 5);
     if (d > 0.9) return h;
-    const wide = jungle ? 0.1 : 0.1 + 0.6 * smooth(-0.05, 0.2, n2(x / 1.4 + 81, z / 1.4 + 23)), top = t.y + 0.035 * n4(x / 0.42 + 9, z / 0.42) + 0.006 * n3(x / 0.2, z / 0.2);
+    const wide = jungle ? 0.17 : 0.1 + 0.6 * smooth(-0.05, 0.2, n2(x / 1.4 + 81, z / 1.4 + 23)), top = t.y + 0.035 * n4(x / 0.42 + 9, z / 0.42) + 0.006 * n3(x / 0.2, z / 0.2);
     return top + (h - top) * smooth(-0.02, wide, d);
   });
 
@@ -118,7 +118,7 @@ function shape(random, tops, shelf, side) {
     if (!best) continue;
     const r = Math.sqrt(d2), d = r - best.half;
     if (d < 0) { H[k] = Math.min(best.y > 0.1 ? 9 : H[k], best.y + 0.004 - best.deep * smooth(1, 0.35, r / best.half)); wet[k] = 1; }
-    else if (d < 0.3 && best.y > 0.1 && H[k] < best.y + 0.02) { if (H[k] > best.y - 0.12 || !dry) H[k] += (best.y + 0.02 - H[k]) * smooth(0.3, 0.08, d); }
+    else if (d < 0.3 && best.y > 0.1 && H[k] < best.y + 0.02) H[k] += (best.y + 0.02 - H[k]) * smooth(0.3, 0.08, d) * (dry ? smooth(best.y - 0.34, best.y - 0.06, H[k]) : 1);
     else if (d < 0.22 && best.y < 0.1 && H[k] < 0.3) H[k] = Math.min(H[k], 0.012 + 0.45 * d);      // (its banks run gently down to it)
   }
 
