@@ -125,14 +125,16 @@ export const STAGE2 = {
     arenaMax: [1.5, 0.6, 7.78],
     playerStart: [1.2, 0.15, 7.3],
     drain: [0.3, 0.15, 7.3],           // in the middle of the widened tub's end, under the spout (bathroom.js)
-    // invisible walls on the widened tub's rim (40 cm over its floor, at y 0.55), up to 1.2: a high jump
-    // can't land the jelly on the rim, or out of the tub on the sink, where nothing the Clog does reaches
+    // invisible walls over the widened tub's rim (40 cm over its floor, at y 0.55), up to the ceiling: a
+    // high jump can't land the jelly on the rim, on a wall's top, or out of the tub on the sink, where
+    // nothing the Clog does reaches. Each reaches 4 cm in past the rim's inner edge (x 0.138 and 1.522,
+    // z 6.818 and 7.764), more than the jelly's radius, so it can't rest on the edge either
     // (run.js keepInArena puts it back in the tub should it ever get past them)
     walls: [
-      { min: [1.5, 0.5, 6.68], max: [1.64, 1.2, 7.9] },    // the front rim, on the room side
-      { min: [0.02, 0.5, 6.68], max: [0.14, 1.2, 7.9] },   // along the tiled wall at its back
-      { min: [0.02, 0.5, 6.68], max: [1.64, 1.2, 6.81] },   // the end rims
-      { min: [0.02, 0.5, 7.78], max: [1.64, 1.2, 7.9] },
+      { min: [1.48, 0.5, 6.68], max: [1.64, 2.45, 7.9] },    // the front rim, on the room side
+      { min: [0.02, 0.5, 6.68], max: [0.18, 2.45, 7.9] },    // along the tiled wall at its back
+      { min: [0.02, 0.5, 6.68], max: [1.64, 2.45, 6.86] },   // the end rims
+      { min: [0.02, 0.5, 7.72], max: [1.64, 2.45, 7.9] },
     ],
     seeThrough: ['Shower curtain'],    // the curtain in front of the tub: faint during the fight so it never blocks the camera
     // for the fight only (boss-set.js: under the fade in, put back for the next run): the tub 1.6 times

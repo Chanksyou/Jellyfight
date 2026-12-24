@@ -960,37 +960,38 @@ act2('clog-living-motion', {
   },
 });
 
-// a high jump (Jump height x4: an 80 cm jump, twice the tub's 40 cm walls) at the tub's rim, again and
-// again, pushing out over it; how far the jelly got out of the tub (m past the arena's edge, 0 inside)
+// a high jump (Jump height x4: an 80 cm jump, twice the tub's 40 cm walls) and two mid-air jumps, again
+// and again, by the tub's side: once up past the rim (30 cm over the floor) it swims hard out over it.
+// How far the jelly got out of the tub (m past the arena's edge), how high it got beside the rim, and how
+// many frames it stood anywhere above the tub's floor
 function jumpAtTheRim(dir) {
-  const { run, player } = G(), A = run.stage.boss;
-  run.stats.jumpHeight = 4;
+  const { run, player } = G(), A = run.stage.boss, floor = A.arenaMin[1];
+  run.stats.jumpHeight = 4; run.mods.extraJumps = 2;
   G().input.keys = new Set(['Space']);   // held: each jump its full height
   let past = 0, perched = 0, top = 0;
-  step(60 * 4, (i) => {
-    if (i % 30 === 0) G().input.jumpQueued = true;
-    player.velocity.x += dir.x * 0.08; player.velocity.z += dir.z * 0.08;   // swimming hard at the rim
-    const p = player.position, out = Math.max(A.arenaMin[0] - p.x, p.x - A.arenaMax[0], A.arenaMin[2] - p.z, p.z - A.arenaMax[2], 0);
-    past = Math.max(past, out);
-    if (out > 0 && player.grounded) perched++;
-    top = Math.max(top, player.position.y);
+  step(60 * 5, (i) => {
+    if (i % 20 === 0) G().input.jumpQueued = true;   // a jump, then its mid-air jumps on the way up
+    const p = player.position;
+    if (p.y > floor + 0.3) { player.velocity.x += dir.x * 0.08; player.velocity.z += dir.z * 0.08; }
+    past = Math.max(past, A.arenaMin[0] - p.x, p.x - A.arenaMax[0], A.arenaMin[2] - p.z, p.z - A.arenaMax[2], 0);
+    if (player.grounded && p.y > floor + 0.1) perched++;
+    top = Math.max(top, p.y);
   });
   G().input.keys = new Set();
   return { past: +past.toFixed(3), perched, top: +top.toFixed(3), at: r3(player.position) };
 }
 act2('clog-jelly-cannot-perch-on-the-tub-rim', {
-  about: "A player found that with a high jump the jelly could land on the tub's rim (or get out to the sink) where none of the Clog's attacks reach, and kill it unhurt. Invisible walls on the rim keep the fight in the tub: an 80 cm jump at the front rim, or at the end towards the sink, never lands the jelly outside, and a jelly put on the rim is back in the tub at once.",
+  about: "A player found that with a high jump the jelly could land on the tub's rim (or get out to the sink) where none of the Clog's attacks reach, and kill it unhurt. Invisible walls over the rim, reaching in past its edge and up to the ceiling, keep the fight on the tub's floor: an 80 cm jump with two mid-air jumps, swimming out over the front rim, the back or either end, never lands the jelly anywhere above the floor or outside the tub.",
   setup() {},
   play() {
-    const B = clogFight(), { run, player } = G(), A = run.stage.boss;
+    const B = clogFight(), { run } = G();
     B.stateT = 1e9; B.hop = null;   // it stays put: nothing knocks the jelly about
-    tp(1.4, 0.16, 7.3, 0);
-    const front = jumpAtTheRim(V(1, 0, 0));
-    tp(0.8, 0.16, 6.9, 0);
-    const end = jumpAtTheRim(V(0, 0, -1));
-    tp(0.8, 0.56, 6.75, 0);   // on the rim (y 0.55) by the end nearest the sink
-    step(10);
-    const p = player.position, inside = p.x > A.arenaMin[0] && p.x < A.arenaMax[0] && p.z > A.arenaMin[2] && p.z < A.arenaMax[2];
-    return ok(front.top > 0.6 && end.top > 0.6 && front.past < 0.03 && !front.perched && end.past < 0.03 && !end.perched && inside, { front, end, putBack: r3(p) });
+    const jumps = {};
+    for (const [name, at, dir] of [['front', [1.36, 0.16, 7.3], V(1, 0, 0)], ['back', [0.3, 0.16, 7.0], V(-1, 0, 0)], ['sinkEnd', [0.9, 0.16, 6.98], V(0, 0, -1)], ['farEnd', [0.9, 0.16, 7.6], V(0, 0, 1)]]) {
+      tp(...at, 0);
+      jumps[name] = jumpAtTheRim(dir);
+    }
+    const good = Object.values(jumps).every((j) => j.top > 0.7 && j.past < 0.03 && !j.perched);
+    return ok(good, { jumps, walls: run.stage.boss.walls.length });
   },
 });
