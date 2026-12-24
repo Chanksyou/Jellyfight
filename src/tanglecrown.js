@@ -259,17 +259,17 @@ export class Tanglecrown {
     _dir.subVectors(P.position, from).setY(0); if (_dir.lengthSq() < 1e-8) _dir.set(sin(this.look), 0, cos(this.look)); _dir.normalize();
     bus.emit('knockback', { targetId: PLAYER, dir: _dir.clone(), force: knock, launch: 0.06 });
     const c = _b.copy(P.position).setY(P.position.y + 0.04);
-    this.fx.impact(c, this.color, 0.04, 14);
-    this.fx.burst(c, LOOK.list('tanglecrown-bits', ['#6b5a44', '#2b241c', '#ff3a12']), 7, 0.005, 0.45, this.floor);
+    this.fx.impact(c, this.color, 0.07, 22);
+    this.fx.burst(c, LOOK.list('tanglecrown-bits', ['#4a3826', '#2a1e14', '#ff3a12']), 7, 0.005, 0.45, this.floor);
     juice.feel('impact-big');
   }
   // dirt and bark thrown up where it hits the floor
   slam(at, big = 1) {
     _a.copy(at).setY(this.floor + 0.01);
-    this.fx.impact(_a, this.color, 0.045 * big, 14);
-    this.hollow.dust(_a, 0.13 * big, 12, 0.55 * big);
-    this.fx.burst(_a, LOOK.list('tanglecrown-bits', ['#6b5a44', '#2b241c', '#ff3a12']), 16, 0.008, 0.75 * big, this.floor);
-    this.fx.splat(_a, LOOK.color('tanglecrown-scar', '#1a120c'), 0.055 * big, 'dust');
+    this.fx.impact(_a, this.color, 0.06 * big, 20);
+    this.hollow.dust(_a, 0.17 * big, 10, 0.45 * big); this.hollow.dust(_a, 0.11 * big, 14, 1.1 * big);   // (a column of it, and a low wave running out)
+    this.fx.burst(_a, LOOK.list('tanglecrown-bits', ['#4a3826', '#2a1e14', '#ff3a12']), 26, 0.012, 0.8 * big, this.floor);
+    this.fx.splat(_a, LOOK.color('tanglecrown-scar', '#1a120c'), 0.08 * big, 'dust');
   }
 
   // ---------------------------------------------------------------- the fight
@@ -425,7 +425,7 @@ export class Tanglecrown {
     const T = this.tail;
     if (this.sub === 2) {                                   // stuck: fangs in the soil, heaving to get them out, its tail thrashing: the opening
       const long = stuck * (this.angry && this.strikes % 2 ? 0.25 : 1), tug = max(0, sin(this.st * 8.5)) ** 3, a = this.aim;
-      this.pitch = STUCK_PITCH + 0.05 * tug; this.look = a + 0.10 * sin(this.st * 13) * tug; this.jaw = 0.85 + 0.1 * tug; this.flare = 0.25 * tug;
+      this.pitch = STUCK_PITCH + 0.05 * tug; this.look = a + 0.10 * sin(this.st * 13) * tug; this.jaw = mix(0.52 + 0.2 * tug, 1, exp(-this.st * 9)); this.flare = 0.25 * tug;
       H.copy(this.h1); H.y += 0.022 * tug; H.x -= sin(a) * 0.03 * tug; H.z -= cos(a) * 0.03 * tug;
       this.ease('neck', 0.8, 3, dt);                        // (its body slides up behind it, bunching to pull)
       this.advance(dt, this.st < long * 0.7 ? dt * 0.10 : 0, 0.05, 0.6);
@@ -489,7 +489,7 @@ export class Tanglecrown {
         this.hitDone = true; this.unmark(this.ring); this.ring = null;
         if (floorShapeHits('circle', c, R * 0.92, S.height, P, this.body)) this.struck(S.dmg, c, S.knock * 0.3, 'coil', { position: P });
         juice.shake(LOOK.num('tanglecrown-coil-shake', 0.12));
-        for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; this.hollow.dust(_a.set(c.x + sin(a) * R * 0.75, this.floor + 0.015, c.z + cos(a) * R * 0.75), 0.12, 1, 0.3); if (i % 2) this.fx.burst(_a, LOOK.list('tanglecrown-bits', ['#6b5a44', '#2b241c', '#ff3a12']), 3, 0.006, 0.5, this.floor); }
+        for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; this.hollow.dust(_a.set(c.x + sin(a) * R * 0.75, this.floor + 0.015, c.z + cos(a) * R * 0.75), 0.12, 1, 0.3); if (i % 2) this.fx.burst(_a, LOOK.list('tanglecrown-bits', ['#4a3826', '#2a1e14', '#ff3a12']), 3, 0.006, 0.5, this.floor); }
         juice.feel('impact-big');
       }
       if (this.st > S.squeeze) { this.sub = 3; this.st = 0; }
@@ -658,7 +658,7 @@ export class Tanglecrown {
       const at = _a.set(this.C.x + sin(q.a) * (RAD - 0.06), this.floor + 0.002, this.C.z + cos(q.a) * (RAD - 0.06));
       this.enemies.spawn('roach', at.clone(), 1.3);
       this.hollow.dust(at, 0.11, 4, 0.35);
-      this.fx.burst(_b.copy(at).setY(this.floor + 0.04), LOOK.list('tanglecrown-bits', ['#6b5a44', '#2b241c', '#ff3a12']), 4, 0.004, 0.4, this.floor);
+      this.fx.burst(_b.copy(at).setY(this.floor + 0.04), LOOK.list('tanglecrown-bits', ['#4a3826', '#2a1e14', '#ff3a12']), 4, 0.004, 0.4, this.floor);
       this.queue.splice(i, 1);
     }
   }

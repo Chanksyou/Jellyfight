@@ -300,7 +300,7 @@ vec3 relief(vec3 n, float h) { vec3 dx = dFdx(vAt), dy = dFdy(vAt), a = cross(dy
 void thin() {
   vec3 e = vAt + vV, j = uJ + vec3(0.0, 0.05, 0.0), ray = j - e; float len = length(ray), k = clamp(dot(vAt - e, ray) / (len * len), 0.0, 1.0), d = length(vV);
   float show = min(smoothstep(0.16, 0.42, d), mix(1.0, smoothstep(0.05, 0.16, distance(vAt, e + ray * k)), smoothstep(0.95, 0.80, k) * 0.85));
-  if (show < 0.99) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h > show * 0.98 + 0.02) discard; }
+  if (show < 0.99) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h >= show) discard; }
 }
 vec3 shine(vec3 n, vec3 v, float tight, float k) { vec3 r = normalize(uRoot - vAt); return (uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), tight) + uRootGlow * 0.8 * pow(max(0.0, dot(n, normalize(v + r))), tight * 0.6)) * k; }
 // the edge light that cuts it out of the dark: the taproot's on the side toward it, the sky's from above

@@ -170,7 +170,7 @@ export class Hollow {
     this.uniforms.uFlood.value.set(0, 0, 0, 0);
   }
   update(dt, renderer) {
-    this.t += dt;
+    this.t += dt; this.clouds.update();
     if (renderer) { const h = renderer.getDrawingBufferSize(_size).y; this.motes.material.uniforms.uSize.value = h / 900; }
   }
   // how far sap has run out along the floor's roots (0..1 each, as a Root flood pumps), and how bright
@@ -187,16 +187,17 @@ export class Dust {
     const q = new THREE.PlaneGeometry(2, 2), g = this.geo = new THREE.InstancedBufferGeometry(), own = () => new THREE.InstancedBufferAttribute(new Float32Array(CLOUDS * 4), 4).setUsage(THREE.DynamicDrawUsage);
     g.index = q.index; g.setAttribute('position', q.attributes.position); g.instanceCount = CLOUDS;
     g.setAttribute('aFrom', this.from = own()); g.setAttribute('aWay', this.way = own()); this.from.array.fill(-99); this.i = 0; this.uT = uniforms.uT;
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...uniforms, uDust: { value: lit('tanglecrown-dust', '#6a5742') } }, vertexShader: DUST_V, fragmentShader: DUST_F, transparent: true, depthWrite: false }));
-    this.mesh.name = 'thrown soil'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true;
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...uniforms, uDust: { value: lit('tanglecrown-dust', '#a08a6c') } }, vertexShader: DUST_V, fragmentShader: DUST_F, transparent: true, depthWrite: false }));
+    this.mesh.name = 'thrown soil'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true;
   }
   throw(at, size, n, speed) {
     for (let k = 0; k < n; k++) {
       const i = this.i = (this.i + 1) % CLOUDS, a = this.i * 2.39996, s = speed * (0.45 + 0.55 * ((this.i * 0.618) % 1));
       this.from.setXYZW(i, at.x, at.y, at.z, this.uT.value); this.way.setXYZW(i, sin(a) * s, 0.35 * speed + 0.25 * s * ((this.i * 0.37) % 1), cos(a) * s, size * (0.7 + 0.6 * ((this.i * 0.73) % 1)));
     }
-    this.from.needsUpdate = this.way.needsUpdate = true;
+    this.from.needsUpdate = this.way.needsUpdate = true; this.till = this.uT.value + 2; this.mesh.visible = true;
   }
+  update() { if (this.mesh.visible && this.uT.value > this.till) this.mesh.visible = false; }   // (all of it settled: nothing to draw)
   dispose() { this.mesh.removeFromParent(); this.geo.dispose(); this.mesh.material.dispose(); }
 }
 const DUST_V = /* glsl */`
@@ -257,7 +258,7 @@ void clear(vec3 p) {
   vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(p - j, e) / (l * l), 0.0, 1.0);
   float show = mix(1.0, smoothstep(0.12 + 0.60 * k, 0.28 + 1.0 * k, distance(p, j + e * k)), smoothstep(0.02, 0.12, k)) * smoothstep(0.55, 1.0, distance(p, cameraPosition));
   show = smoothstep(0.50, 0.85, show);   // (gone rather than a scatter of dots)
-  if (show < 0.99) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h > show * 0.98) discard; }
+  if (show < 0.99) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h >= show) discard; }
 }`;
 const END = /* glsl */`
   #include <tonemapping_fragment>
@@ -433,10 +434,11 @@ export class Grab {
         }
       }
     }
-    pos.needsUpdate = nor.needsUpdate = true; this.last = t;
+    pos.needsUpdate = nor.needsUpdate = true; this.last = t; this.held = true;
     return depth;
   }
   stop() { this.mesh.visible = false; this.last = -1; }
+  update() { if (this.mesh.visible && !this.held) this.stop(); this.held = false; this.clouds.update(); }   // once a frame: a pull cut short (a new run begun) takes its roots with it
   dispose() { this.mesh.removeFromParent(); this.geo.dispose(); this.mesh.material.dispose(); this.clouds.dispose(); }
 }
 const _t = new THREE.Vector3(), _s = new THREE.Vector3();

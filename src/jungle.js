@@ -466,7 +466,7 @@ class Jungle {
   // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow
   update(dt, { player, bugs, elites, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
-    this.t += dt;
+    this.t += dt; if (dt > 0) this.grab?.update();
     U.uT.value = this.t; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
     if (this.hollow.on) {                  // in the Tanglecrown's Hollow: nothing of the jungle is drawn, so nothing of it moves
       if (this.hollow.has(P.x, P.z)) { this.hollow.update(dt, renderer); return; }
