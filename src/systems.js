@@ -231,7 +231,7 @@ void main() {
   vec2 s = texture2D(atlas, vUv).rg;
   float a = mix(s.r, s.g, vLook.y) * vLook.x * (1.0 - core * min(1.0, vLook.z));   // a little darker toward its middle
   #ifdef HILLS
-  a *= smoothstep(1.0, 0.6, vRim);   // red shows where black would not: no cut edge
+  a *= mix(1.0 - smoothstep(0.6, 1.0, vRim), 1.0, vJelly);   // red shows where black would not: no cut edge (the jelly's own stays whole: its landing cue)
   #endif
   #ifdef USE_FOG
     #ifdef FOG_EXP2
@@ -240,7 +240,10 @@ void main() {
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
   #endif
-  gl_FragColor = vec4(jellyTint * vJelly + bugTint * (1.0 - vJelly) * (1.0 - 0.8 * a), a);   // the jelly's own takes a little of its colour; a corrupted bug's burns red at its edge
+  gl_FragColor = vec4(jellyTint * vJelly + bugTint * (1.0 - vJelly) * (1.0 - 0.8 * a), a);   // the jelly's own takes a little of its colour; a corrupted bug's burns red at its edge (an Elite's too, in the jungle)
+  #ifdef HILLS
+  #include <colorspace_fragment>
+  #endif
 }`;
 
 // what an Elite's or a boss's shadow is drawn from: its model, not its holder (which carries its health bar)
