@@ -29,7 +29,7 @@ function noisePicture() {
 // net of cells puffed up between the veins), a blade (fibres along it: grass, stems, gills), a mushroom's cap and moss (both seen from above).
 // rg: how the surface tilts across and along, b: its tone, a: its veins (or the cap's freckles). Far off they blur away to nothing
 // how a plant's leaves are cut out of their sheets (`cut` in LIVING_FRAGMENT)
-const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4 };
+const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4, star: 5 };
 // a pixel's alpha only smooths its edge: the picture's own stays whole, or High's corner shadows light the edges up
 export const SOFT_EDGE = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation };
 export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3 };
@@ -237,6 +237,12 @@ float cut(inout vec2 uv) {
   #elif CUT == 3      // ivy: five blunt lobes round where the stalk joins it
     vec2 q = vec2(uv.x * 0.56, u - 0.24); float way = abs(atan(q.x, q.y + 1e-5)), d = (0.5 + 0.13 * cos(way * 5.6)) * (1.2 - 0.17 * way) - length(q) * 1.02;
     return clamp(d / max(fwidth(q.x) + fwidth(q.y), 1e-4) + 0.5, 0.0, 1.0);
+  #elif CUT == 5      // a star: uPairs rays round a whole middle, each run out to a soft point (a head of bog moss, a puff of cotton)
+    if (vSkin.z > 0.5 && vSkin.z < 1.5) return 1.0;   // (its stalks are whole)
+    vec2 q = vec2(uv.x, u * 2.0 - 1.0); float l = length(q), s = abs(fract(atan(q.y, q.x + 1e-5) * uPairs * 0.15915494) - 0.5), one = 6.2831853 / uPairs, span = fwidth(q.x) + fwidth(q.y);
+    float a = mix(clamp((one * (0.62 + 0.5 * uPairs * 0.05) * (1.0 - l) - s * one * l) / max(span, 1e-4) + 0.5, 0.0, 1.0), clamp((0.72 - l) / max(span, 1e-4) + 0.5, 0.0, 1.0), smoothstep(0.35, 0.8, span / one));   // (too far off to tell the rays apart: a round patch)
+    uv = vec2(s * 1.6, l);
+    return a;
   #else               // a cushion of moss: its skirt runs out in sprigs
     if (vSkin.z < 2.5) return 1.0;
     float d = vLife.z * 2.5 - 0.62 * texture2D(uNoise, vSkin.xy * 0.21).b;

@@ -11,7 +11,7 @@
 //
 //   ?mire=1   a new bog each load      ?mire=7   always bog number 7 (stories use this)
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
@@ -27,9 +27,10 @@ import { Floor } from './jungle-floor.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { BREATH, EVERY, FLOOD, makeMire, tide } from './mire-land.js';
-import { SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
+import { MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
+import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
 import { placeHazards } from './mire-beds.js';
 import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
@@ -93,6 +94,7 @@ export function buildMire(scene, seed) {
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
   // the plants that bite, first: { clasps, swells, dewhands, gulpers }, each a list of { x, y, z, r (the ground it needs), size, yaw }
   const beds = placeHazards({ land, here, share, regions, start, random: rng(seed + 14) }), rooted = Object.values(beds).flat();
+  const snags = placeSnags({ at, here, start, rooted, random: rng(seed + 16) }); rooted.push(...snags);
   const taken = (x, z, r) => Math.hypot(x, z) < 0.62 + r || Math.hypot(start.x - x, start.z - z) < 0.22 + r || rooted.some((p) => Math.abs(p.x - x) < 0.3 && Math.hypot(p.x - x, p.z - z) < p.r * 0.8 + r);   // (hers, where the jelly starts, and theirs)
   const spots = grow(random, here, at, taken, crowd, MIRE_PLANTS);
 
@@ -175,6 +177,8 @@ export function buildMire(scene, seed) {
     return m;
   });
 
+  const snagged = new Snags(root, uniforms, landMat, snags, beds.gulpers, solids, rng(seed + 17)); spots.beardlichen = new Float32Array(snagged.beards);
+
   // --- the water
   const ripples = new Ripples((x, z) => at(x, z) < 0.03 || land.water(x, z) > 0.002);   // (as far as high water comes, about)
   buildSky(root, uniforms); new Sheet(root, uniforms, ripples);
@@ -189,43 +193,10 @@ export function buildMire(scene, seed) {
   return new Mire({ scene, root, seed, land, weave, random, uniforms, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, crawl: new Crawl(at, [], HALF) });
 }
 
-// What holds the bank at the bog's edge together, a list of tubes for each side: long drowned roots lying in it one over another, the thickest
-// along its foot so the line where the way ends is plain, and short ones feeling their way down out of it into the water
-function bankRoots(land, random, noise) {
-  return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sz]) => {
-    const put = (l, o) => (sx ? [sx * (PLAY + o), l] : [l, sz * (PLAY + o)]), key = sx * 7 + sz * 13, reach = PLAY + 0.2, lay = (l, o) => { const [x, z] = put(Math.max(-reach, Math.min(reach, l)), o); return land.at(x, z); }, out = [];
-    for (let q = 0; q < 4; q++) {
-      const own = random() * 40, r = [0.045, 0.034, 0.03, 0.024][q], o = [-0.005, 0.045, 0.09, 0.15][q];
-      out.push(Array.from({ length: 27 }, (_, i) => {
-        const l = -reach + 2 * reach * i / 26, off = o + (q ? 0.045 : 0.012) * noise(l / 0.5 + own, key) * 1.6, dive = q ? 0.05 * noise(l / 0.6 + own, key + 5) : 0, [x, z] = put(l, off), R = r * (1 + 0.8 * noise(l / 0.7 + own, key + 9));
-        // (over a hollow it spans from one side to the other)
-        let y = -9; for (let d = -0.35; d <= 0.36; d += 0.07) y = Math.max(y, lay(l + d, off) - Math.abs(d) * 0.3);
-        return { x, z, y: Math.max(y, 0) + dive + R * 0.2, r: R };
-      }));
-    }
-    for (let l = -PLAY + 0.15; l < PLAY - 0.1; l += 0.22 + random() * 0.7) {
-      const lean = (random() - 0.5) * 0.5, long = 0.1 + 0.22 * random() ** 2, r = 0.007 + 0.014 * random() ** 2;
-      out.push(Array.from({ length: 6 }, (_, i) => { const u = i / 5, a = l + lean * u * u + 0.03 * Math.sin(u * 6 + l * 9), o = 0.14 - (0.14 + long) * u, [x, z] = put(a, o); return { x, z, y: lay(a, o) + r * (0.9 - 1.5 * u * u) + 0.03 * Math.sin(u * 3.1), r: r * (1.25 - u) }; }));
-    }
-    return out;
-  });
-}
-
-// a tube along points { x, y, z, r }, as the land's shader wants it (jungle.js has its own)
-export function tube(path, nu = 22, nv = 7, is = 1) {
-  const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(p.x, p.y, p.z))), g = new THREE.TubeGeometry(curve, nu, 1, nv), P = g.attributes.position, last = path.length - 1;
-  for (let i = 0; i <= nu; i++) { const c = curve.getPointAt(i / nu), s = i / nu * last, q = path[Math.min(last - 1, Math.floor(s))], n = path[Math.min(last, Math.floor(s) + 1)], r = q.r + (n.r - q.r) * (s % 1); for (let j = 0; j <= nv; j++) { const k = i * (nv + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
-  return bark(g, is, curve.getLength(), 0.12 * Math.max(1, Math.round(TAU * Math.max(...path.map((p) => p.r)) / 0.12)));
-}
-// is: 0 stone, 1 bark · long, round: how far its uvs run along it and round it (m)
-export function bark(g, is, long = 0, round = 0) {
-  const uv = (g.index ? g.toNonIndexed() : g).attributes.uv;
-  g.deleteAttribute('uv'); g.deleteAttribute('normal');
-  g = mergeVertices(g, 1e-5); g.computeVertexNormals(); g = g.toNonIndexed();
-  const way = new Float32Array(uv.count * 3);
-  for (let k = 0; k < uv.count; k++) way.set([is, uv.getX(k) * long, uv.getY(k) * round], k * 3);
-  g.setAttribute('aBark', new THREE.BufferAttribute(way, 3));
-  return g;
+// a kind that floats: its roots ride on the water (`tide`), wherever the ground under it lies
+function afloat(material) {
+  const [head, body] = material.vertexShader.split('void main() {');
+  material.vertexShader = `${head}${MIRE}void main() { vec4 root = aRoot; root.y = tide(length(aRoot.xz));${body.replaceAll('aRoot', 'root')}`;
 }
 
 class Mire {
@@ -233,6 +204,7 @@ class Mire {
     Object.assign(this, parts);
     const { root, uniforms, spots, land, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), MIRE_PLANTS);
+    for (const K of this.meadow.kinds) if (K.kind.floats) afloat(K.mesh.material);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = 0; this.since = EVERY - FIRST; this.breaths = 0;              // her clock: s into the night, and since her last great breath
     this.makeAir();
