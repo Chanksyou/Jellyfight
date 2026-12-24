@@ -3400,8 +3400,9 @@ export class Run {
   // whether to step back (a Boss, bugs close in, paused) or fall silent (the Encore's arena plays only its recording)
   ambienceState() {
     const S = this._amb ||= { act: 1, dawn: 0, off: false, boss: false, intensity: 0, paused: false };
-    S.act = this.stage.id;
-    S.off = !!this.stage.arena || !!this.stage.test || this.phase === 'dead' || this.phase === 'won';
+    S.act = this.stage.bed ?? this.stage.id;      // (a test world is silent unless it has a bed of its own)
+    S.hears = this.stage.hears?.(this.player.position) ?? null;
+    S.off = !!this.stage.arena || (!!this.stage.test && !this.stage.bed) || this.phase === 'dead' || this.phase === 'won';
     S.boss = this.phase === 'boss' || this.phase === 'intro';
     S.intensity = this.phase === 'explore' ? this.musicState().intensity : 0;
     S.dawn = this.stage.sun ? this.night : 0;
