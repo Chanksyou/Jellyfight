@@ -1090,6 +1090,23 @@
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
   --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
 
+  /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
+     same name there (so any jungle value above can be given here too), and the rest are its own --- */
+  --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
+  --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high (rise over run) */
+  --mire-moon-glow: #dfe0be;     --mire-air-low: #39463e;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
+  --mire-jungle-glow: #3fb39b;   /* the jungle's lights over the cliff it ends on */
+  --mire-nectar: #e2a24c;        /* sap: what the plants that eat give back */
+  --haze-mire: 0.27;             --haze-color-mire: #1b2624;    --mire-mist: 0.6;  --mire-mist-color: #72837c;
+  --mire-moss-a: #37382c;        --mire-moss-b: #96937a;        /* ash-grey moss, dark to light */
+  --mire-soil-a: #17110e;        --mire-soil-b: #5a4634;        /* peat */
+  --mire-bark-a: #2b2621;        --mire-bark-b: #9a907e;        /* drowned wood, bleached */
+  --mire-litter-a: #46331f;      --mire-litter-b: #b48a4c;      --mire-litter-cup: #a08468;
+  --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
+  --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
+  --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
+  --mire-fluff: #d8dccb;         /* cotton and ash, drifting */
+
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
      attacks read. The window is the bright thing: an unlit card on the window wall. */

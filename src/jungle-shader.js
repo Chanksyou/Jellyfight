@@ -426,16 +426,18 @@ void main() {
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
+  //last
   col = mix(col, uMist, mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;
 let detail = null;
 export const closeUp = () => detail ||= landDetail();   // the ground's and bark's detail (jungle-textures.js), made once
-export function landMaterial(shared) {
+// also: more for its pixel shader (mire-water.js SOAK): `head` before main, `last` once it has its colour
+export function landMaterial(shared, also = { head: '', last: '' }) {
   const c = (n, d) => ({ value: lit(n, d) });
   return new THREE.ShaderMaterial({
-    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT,
+    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('void main() {', also.head + 'void main() {'),
     uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });
