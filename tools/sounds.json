@@ -85,6 +85,31 @@
         "crane-peck": { "cue": ["cranePeck"], "vol": 0.12, "mode": "replace", "takes": ["elite-veilcrane/peck-1.wav", "elite-veilcrane/peck-2.wav", "elite-veilcrane/peck-3.wav"] }
       }
     },
+    "elite-barrowback": {
+      "for": ["elite barrowback"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "barrow-call": { "cue": ["barrowCall", "wake"], "vol": 0.24, "mode": "layer", "takes": ["elite-barrowback/wake-1.wav", "elite-barrowback/wake-2.wav"] },
+        "barrow-angry": { "cue": ["barrowCall", "angry"], "vol": 0.28, "mode": "layer", "takes": ["elite-barrowback/angry-1.wav"] },
+        "barrow-well": { "cue": ["barrowCall", "well"], "vol": 0.15, "mode": "layer", "takes": ["elite-barrowback/well-1.wav"] },
+        "barrow-step": { "cue": ["barrowStep", 1], "vol": 0.26, "mode": "replace", "takes": ["elite-barrowback/step-1.wav", "elite-barrowback/step-2.wav", "elite-barrowback/step-3.wav"] },
+        "barrow-snap": { "cue": ["barrowSnap"], "vol": 0.52, "mode": "layer", "takes": ["elite-barrowback/snap-1.wav", "elite-barrowback/snap-2.wav"] },
+        "barrow-heave": { "cue": ["barrowHeave"], "vol": 0.3, "mode": "layer", "takes": ["elite-barrowback/heave-1.wav"] },
+        "barrow-land": { "cue": ["barrowLand"], "vol": 0.56, "mode": "layer", "takes": ["elite-barrowback/land-1.wav", "elite-barrowback/land-2.wav"] },
+        "barrow-gulp": { "cue": ["barrowGulp"], "vol": 0.2, "mode": "layer", "takes": ["elite-barrowback/gulp-1.wav"] },
+        "barrow-spit": { "cue": ["barrowSpit"], "vol": 0.24, "mode": "replace", "takes": ["elite-barrowback/spit-1.wav", "elite-barrowback/spit-2.wav"] },
+        "barrow-splat": { "cue": ["barrowSplat"], "vol": 0.22, "mode": "replace", "takes": ["elite-barrowback/splat-1.wav", "elite-barrowback/splat-2.wav"] },
+        "barrow-lunge": { "cue": ["barrowLunge", 0.8], "vol": 0.32, "mode": "layer", "takes": ["elite-barrowback/lunge-1.wav"] },
+        "barrow-bite": { "cue": ["barrowBite"], "vol": 0.4, "mode": "layer", "takes": ["elite-barrowback/bite-1.wav"] },
+        "barrow-tug": { "cue": ["barrowTug"], "vol": 0.14, "mode": "replace", "takes": ["elite-barrowback/tug-1.wav", "elite-barrowback/tug-2.wav"] },
+        "barrow-rip": { "cue": ["barrowRip"], "vol": 0.16, "mode": "replace", "takes": ["elite-barrowback/rip-1.wav", "elite-barrowback/rip-2.wav"] },
+        "barrow-hurt": { "cue": ["barrowHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-barrowback/hurt-1.wav", "elite-barrowback/hurt-2.wav"] },
+        "barrow-heal": { "cue": ["barrowHeal"], "vol": 0.14, "mode": "layer", "takes": ["elite-barrowback/heal-1.wav"] }
+      }
+    },
     "elite-lampback": {
       "for": ["elite lampback"],
       "native24": true,
