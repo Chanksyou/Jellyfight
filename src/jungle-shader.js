@@ -180,6 +180,7 @@ void main() {
   p *= size;
   if (uPosed < 0.5) p.xz *= 1.0 + 0.22 * sin(vec2(seed * 41.0, seed * 67.0 + 1.0));   // (no two spread quite alike)
   float s = sin(aTurn.x), c = cos(aTurn.x);
+  if (uPosed > 0.5) { float r = floor(aTurn.z / 6.2831853 + 0.5) * 0.02; mat2 nose = mat2(cos(r), -sin(r), sin(r), cos(r)); p.yz = nose * p.yz; n.yz = nose * n.yz; }   // (whole turns of its roll say how far its nose is up, in fiftieths)
   if (uPosed > 0.5) { float r = aTurn.z; p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy; }
   p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;
   float up = p.y;

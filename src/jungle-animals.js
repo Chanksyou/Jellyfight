@@ -6,7 +6,7 @@
 //               A Lacewing that comes down too near one is its supper
 //   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
 //   Siltlings   live in chimneys of mud on the river's gravel banks: down to the water for what it has washed up, and home with it to
-//               the roots, which is a pulse. The jelly or a bug close by sends them down the hole
+//               the roots, which is a pulse. They stop and rear up at the jelly, and run for the hole when it or a bug touches them
 //   the Skeins  long ribbons that sail between the Heartroots, two of them toward the last great pulse, dusting nectar under it
 //
 // Only what is near the jelly is worth moving, so an animal left far behind settles again out of sight ahead.
@@ -101,7 +101,7 @@ export class Animals {
   }
 
   // down its hole
-  indoors(a, i) { const H = a.home = this.homes[i]; a.x = H.x; a.z = H.z; a.y = H.y - 0.015; a.does = 'in'; a.wait = 1 + this.random() * 5; a.hide = a.pose = 0; a.yaw = H.yaw; }
+  indoors(a, i) { const H = a.home = this.homes[i]; a.x = H.x; a.z = H.z; a.y = H.y - 0.015; a.does = 'in'; a.wait = 1.5 + this.random() * 4; a.hide = a.pose = a.bold = a.rear = a.go = a.nose = a.load = 0; a.yaw = H.yaw; }
 
   // somewhere open round (x, z), `near` to FAR away
   settle(a, x, z, near) {
@@ -112,7 +112,7 @@ export class Animals {
     }
     a.x = Math.max(-PLAY, Math.min(PLAY, a.x)); a.z = Math.max(-PLAY, Math.min(PLAY, a.z));
     a.y = this.land.at(a.x, a.z) + (a.name === 'lacewing' ? 0.1 : 0);
-    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null;
+    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null; a.young = 0;
   }
 
   lanternBy(x, z) { let best = null, d = 1e9; for (const L of this.lanterns) { const q = (L.x - x) ** 2 + (L.z - z) ** 2; if (q < d) { d = q; best = L; } } return best; }
@@ -209,31 +209,65 @@ export class Animals {
     a.roll = Math.sin(this.t * 5 + a.seed * 9) * 0.06 * a.pose;
   }
 
+  // up out of its chimney nose first (way 1), or down it head first (way -1). e: 0 out of sight in the hole, 0.5 its eyes over the rim, 1 on top
+  den(a, e, way) {
+    const H = a.home, v = smooth(0, 0.5, e), u = smooth(0.5, 1, e), out = way * mix(0.0035, 0.011, u);
+    a.x = H.x + Math.sin(a.yaw) * out; a.z = H.z + Math.cos(a.yaw) * out; a.y = H.y + mix(mix(-0.012, 0.015, v), 0.02, u);
+    a.nose = way * 1.45 * (1 - u); a.grown = mix(0.6, 1, u); a.roll = 0.1 * Math.sin(this.t * 7 + a.seed * 9) * v * (1 - u);
+  }
+
+  // where it goes next: the water's edge, a little along the gravel
+  forage(a) {
+    const H = a.home, i = a.step = Math.max(H.run[0], Math.min(H.run[1], Math.max(H.at - 7, Math.min(H.at + 7, (a.step ?? H.at) + Math.round((this.random() - 0.5) * 7))))), p = this.land.river[i];
+    [a.tx, a.tz] = this.banks.beside(p, H.side, this.banks.wander(p, H.side) + 0.02 * this.random() - 0.006);
+  }
+
   siltling(a, dt, J) {
-    const W = this.weave, H = a.home, near = (p, d) => Math.hypot(p.x - J.x, p.z - J.z) < d;
-    if (near(a, 0.2) || near(H, 0.16) || W.read(W.fear, a.x, a.z) > 0.2) a.hide = 2.5;
-    a.hide -= dt; a.wait -= dt;
+    const W = this.weave, H = a.home, away = Math.hypot(a.x - J.x, a.z - J.z), over = Math.hypot(H.x - J.x, H.z - J.z) < 0.1;
+    if (away < 0.08 || W.read(W.fear, a.x, a.z) > 0.2) a.hide = 2.5;
+    a.hide -= dt; a.wait -= dt; a.bold -= dt;
     if (a.does === 'in') {
-      if (a.wait > 0 || a.hide > 0) return;
-      // out to the water's edge, somewhere along the bar
-      const R = this.land.river, p = R[Math.max(H.run[0], Math.min(H.run[1], H.at + Math.round((this.random() - 0.5) * 9)))];
-      [a.tx, a.tz] = this.banks.beside(p, H.side, this.banks.wander(p, H.side) - 0.004); a.does = 'out';
+      if (a.wait > 0 || a.hide > 0 || over) return;
+      a.step = H.at; this.forage(a); a.yaw = Math.atan2(a.tx - H.x, a.tz - H.z); a.stops = 2 + (this.random() * 3 | 0); a.does = 'up'; a.e = 0; a.look = 0.8 + this.random();
     }
-    if (a.hide > 0 && a.does !== 'home') { a.does = 'home'; a.load = 0; }                  // it drops what it had and runs
-    if (a.does === 'pick') { a.roll = 0.12 * Math.sin(this.t * 14 + a.seed * 9); if (a.wait > 0) return; a.load = 1; a.does = 'home'; }
-    if (a.does === 'home') { a.tx = H.x; a.tz = H.z; }
-    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz), fast = a.hide > 0 ? 0.26 : 0.05 * (0.55 + 0.45 * Math.sign(Math.sin(this.t * 2.3 + a.seed * 20)));   // (in fits and starts)
-    a.pose += (a.load - a.pose) * (1 - Math.exp(-9 * dt));
-    if (l < 0.004 + fast * dt) {
-      if (a.does === 'out') { a.does = 'pick'; a.wait = 1 + this.random() * 1.5; return; }
-      if (a.load) { this.hauls++; W.pulse(H.x, H.z, 0.6); W.spot(W.nectar, H.x, H.z, 0.1, 0.3); }   // what the river brought goes down to the roots
-      const hid = a.hide; this.indoors(a, this.homes.indexOf(H)); a.load = 0; a.hide = hid;
+    // up to its eyes, a look round, and out
+    if (a.does === 'up') {
+      if (a.hide > 0 || over) { a.e -= dt * 1.6; a.look = Math.max(a.look, 0.6); if (a.e <= 0) { this.indoors(a, this.homes.indexOf(H)); return; } }
+      else if (a.e < 0.5 || (a.look -= dt) <= 0) a.e = Math.min(1, a.e < 0.5 ? Math.min(0.5, a.e + dt * 0.7) : a.e + dt * 0.8);
+      this.den(a, a.e, 1);
+      if (a.e >= 1) a.does = 'out';
       return;
     }
-    let turn = Math.atan2(dx, dz) - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); a.yaw += turn * (1 - Math.exp(-12 * dt));
-    a.x += dx / l * fast * dt; a.z += dz / l * fast * dt;
-    a.y = this.banks.height(a.x, a.z) + 0.02 * smooth(0.024, 0.012, Math.hypot(a.x - H.x, a.z - H.z));   // (up over its chimney)
-    a.roll = fast > 0.03 ? 0.08 * Math.sin(this.t * 40 + a.seed * 9) : 0;
+    if (a.does === 'down') {
+      a.e -= dt * (a.hide > 0 ? 2.6 : 1);
+      this.den(a, Math.max(0, a.e), -1); a.pose = a.load * smooth(0.4, 0.8, a.e);
+      if (a.e > 0) return;
+      if (a.load) { this.hauls++; W.pulse(H.x, H.z, 0.6); W.spot(W.nectar, H.x, H.z, 0.1, 0.3); }   // what the river brought goes down to the roots
+      const hid = a.hide; this.indoors(a, this.homes.indexOf(H)); a.hide = hid;
+      return;
+    }
+    if (a.hide > 0 && a.does !== 'home') { a.does = 'home'; a.load = 0; }                  // it drops what it had and runs
+    // the jelly near: it stops, turns to it and rears up, then gets used to it
+    if (away < 0.28 && a.hide <= 0 && a.bold <= 0) { a.bold = 5 + 3 * this.random(); a.rear = 1.3; }
+    a.rear = a.hide > 0 ? 0 : Math.max(0, a.rear - dt);
+    if (a.does === 'pick' && a.wait <= 0 && !a.rear) { if (--a.stops > 0) { this.forage(a); a.does = 'out'; } else { a.load = 1; a.does = 'home'; } }
+    if (a.does === 'home') { a.tx = H.x; a.tz = H.z; }
+    if (a.hide > 0 && over) { a.tx = a.x + (a.x - J.x); a.tz = a.z + (a.z - J.z); }          // (the jelly sits on its hole: just away)
+    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz), still = a.rear > 0 || a.does === 'pick';
+    // in fits and starts, and flat out when it is scared
+    a.go += ((still ? 0 : a.hide > 0 ? 0.2 : 0.055 * smooth(-0.5, 0.1, Math.sin(this.t * 2.3 + a.seed * 20))) - a.go) * (1 - Math.exp(-9 * dt));
+    a.pose += (a.load - a.pose) * (1 - Math.exp(-6 * dt));
+    if (a.does === 'home' && l < 0.0115 && !(a.hide > 0 && over)) { a.yaw = Math.atan2(dx, dz); a.does = 'down'; a.e = 1; return; }
+    if (a.does === 'out' && l < 0.005) { a.does = 'pick'; a.wait = 1 + this.random() * 1.8; }
+    const face = a.rear > 0 ? Math.atan2(J.x - a.x, J.z - a.z) : a.does === 'pick' ? a.yaw + 0.6 * Math.sin(this.t * 1.7 + a.seed * 9) * dt * 9 : Math.atan2(dx, dz);
+    let turn = face - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); a.yaw += turn * (1 - Math.exp(-(a.hide > 0 ? 14 : 7) * dt));
+    const v = Math.min(l, a.go * dt), was = a.y;
+    if (l > 1e-5) { a.x += dx / l * v; a.z += dz / l * v; }
+const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
+    a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
+    const slope = v > 1e-5 ? Math.max(-1, Math.min(1, Math.atan2(a.y - was, v))) : a.nose;
+    a.nose += ((a.rear > 0 ? 0.5 + 0.08 * Math.sin(this.t * 9 + a.seed * 9) : a.does === 'pick' ? -0.22 + 0.12 * Math.sin(this.t * 8 + a.seed * 9) : slope) - a.nose) * (1 - Math.exp(-10 * dt));
+    a.grown = 1; a.roll = Math.min(1, a.go / 0.04) * 0.08 * Math.sin(this.t * 40 + a.seed * 9);
   }
 
   update(dt, J, speed) {
@@ -244,9 +278,10 @@ export class Animals {
         const a = h.list[i];
         if (!a.home && (a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR) this.settle(a, J.x, J.z, 1.5);
         step.call(this, a, dt, J, speed);
-        if (a.home && (a.does === 'in' || (a.x - J.x) ** 2 + (a.z - J.z) ** 2 > FAR * FAR)) continue;   // (down its hole, or too far off to see)
+        const far = Math.hypot(a.x - J.x, a.z - J.z), whole = smooth(FAR, FAR - 0.3, far) * (a.home ? a.grown : a.young = Math.min(1, a.young + dt * 1.2));   // (none pops in or out: it is small at first, and again far off)
+        if (whole <= 0 || a.does === 'in') continue;   // (down its hole, or too far off to see)
         const o = n++ * 8;
-        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll; arr[o + 7] = a.seed;
+        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size * whole; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll + TAU * Math.round((a.nose || 0) * 50); arr[o + 7] = a.seed;
       }
       h.mesh.geometry.instanceCount = n; h.mesh.visible = n > 0;
       if (n) upload(h.data, n * 8);
