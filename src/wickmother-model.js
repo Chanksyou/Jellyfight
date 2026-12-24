@@ -75,7 +75,7 @@ void main() {
   vec3 t1 = texture2D(uNoise, q * vec2(2.0, 0.55)).rgb, t2 = texture2D(uNoise, q * vec2(5.0, 1.7) + 0.37).rgb;
   float skin = (1.0 - isEgg) * (1.0 - isEye) * (1.0 - isGill);
   n = normalize(n + skin * ((t2 - 0.5) * 0.5 + (t1 - 0.5) * 0.35));       // her skin is loose and creased: it breaks the light up
-  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 3.0), side = 1.0 - abs(n.y);
+  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 3.6), side = 1.0 - abs(n.y);
   // black, mottled deep blue-grey; the grooves between her ribs; a paler belly
   vec3 base = mix(uSkin, uMottle, smoothstep(0.42, 0.72, t1.g * 0.6 + t2.b * 0.4) * 0.8);
   float rib = smoothstep(0.16, 0.0, abs(fract(q.y * 6.0 + 0.15 * t1.r) - 0.5)) * side * smoothstep(0.38, 0.44, vFx.y) * smoothstep(0.74, 0.7, vFx.y);
@@ -93,7 +93,7 @@ void main() {
   col += uFire * uLit * back * (0.03 + 1.3 * base) * (0.9 + 0.1 * sin(uT * 9.0));             // her eggs light her back
   // wet: a hard shine that breaks over the creases, and the sky along every edge
   vec3 h = normalize(v + uMoonDir); float shine = pow(max(0.0, dot(n, h)), 90.0) * 0.55 + pow(max(0.0, dot(n, h)), 16.0) * 0.05;
-  col += (uMoon * shine + uSky * rim * 0.3) * skin * step(-1.6, kind) + uFire * uLit * back * pow(max(0.0, n.y * 0.6 + 0.4 * dot(n, v)), 18.0) * 0.3;
+  col += (uMoon * shine + uSky * (rim * 0.45 + 0.05 * smoothstep(0.55, 0.95, reflect(-v, n).y))) * skin * step(-1.6, kind) + uFire * uLit * back * pow(max(0.0, n.y * 0.6 + 0.4 * dot(n, v)), 18.0) * 0.3;
   if (isEgg > 0.5) {
     // clear jelly round a flame: lit from its heart, a dark little one curled up in it, its skin catching the light
     float face = max(0.0, dot(n, v)), flick = 0.85 + 0.15 * sin(uT * 11.0 + vFx.x * 2.1) * sin(uT * 7.3 + vFx.x);
@@ -104,8 +104,8 @@ void main() {
   if (isGill > 0.5) { col = uGill * (0.4 + 0.75 * q.y) * (vL * 1.3 + 0.10) + uFire * uLit * (0.05 + 0.24 * q.y * q.y) * (1.0 - 0.5 * abs(q.x)); col += uRot * s * 0.3 * smoothstep(0.45, 1.0, abs(q.x) + q.y * 0.4); }
   if (isEye > 0.5) {
     // small, round and gold, a wide dark pupil: q.y 1 at the very front of it
-    float ring = smoothstep(0.35, 0.55, q.y), pupil = smoothstep(0.70, 0.76, q.y); vec3 eye = mix(uEye, uRot, 0.45 * s) * smoothstep(0.86, 0.62, q.y);
-    col = mix(uSkin * vL * 2.0, eye * (0.9 + 0.7 * uRage + 0.3 * uHope), ring); col = mix(col, vec3(0.008), pupil); col += vec3(1.1) * smoothstep(0.955, 0.985, dot(n, normalize(v + vec3(0.1, 0.75, 0.0))));
+    float ring = smoothstep(0.35, 0.55, q.y), pupil = smoothstep(0.70, 0.76, q.y); vec3 eye = mix(uEye, uFire, 0.6 * s) * smoothstep(0.86, 0.62, q.y);
+    col = mix(uSkin * vL * 2.0, eye * (1.5 + 1.2 * uRage), ring); col = mix(col, vec3(0.008), pupil); col += vec3(1.1) * smoothstep(0.955, 0.985, dot(n, normalize(v + vec3(0.1, 0.75, 0.0))));
   }
   // the bog's mark: violet in a few long cracks, deeper along her outline; it burns hot in a frenzy
   float web = abs(texture2D(uNoise, q * vec2(1.0, 0.3) + 0.21).g - 0.5), crack = smoothstep(0.035, 0.004, web) * smoothstep(0.42, 0.6, t1.r) * skin * step(-1.5, kind), hot = clamp(s * crack * uCracks * (0.7 + 0.8 * uRage) * (0.8 + 0.25 * sin(uT * 3.5 + q.y * 5.0)), 0.0, 1.0);
@@ -150,12 +150,12 @@ export class WickmotherModel {
     this.rings = Array.from({ length: RINGS }, ring);
     const c = (n, d) => ({ value: lit(n, d) }), U0 = world.uniforms;
     const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uLit: { value: 1 }, uEgg: { value: new Float32Array(EGGS) },
-      uRimK: { value: LOOK.num('wickmother-rim', 1.1) }, uCracks: { value: LOOK.num('mire-corrupt-cracks', 0.9) },
+      uRimK: { value: LOOK.num('wickmother-rim', 0.8) }, uCracks: { value: LOOK.num('mire-corrupt-cracks', 0.9) },
       uRot: U0.uCorrupt, uRotEdge: U0.uCorruptEdge,                      // the bog's own mark (mire.js)
       uSkin: c('wickmother-skin', '#15181f'), uMottle: c('wickmother-mottle', '#2c3440'), uBelly: c('wickmother-belly', '#5b5560'), uFreckle: c('wickmother-freckle', '#cdb98a'), uMaw: c('wickmother-maw', '#7a3448'), uGill: c('wickmother-gill', '#a03a50'),
-      uEye: c('wickmother-eye', '#d8a840'), uShell: c('wickmother-egg', '#8fa0a0'), uFire: c('hostile-wickmother', '#ff5a1a') };
-    this.fireSick = lit('hostile-wickmother', '#ff5a1a'); this.tipSick = lit('wickmother-flame-tip', '#ffd98a'); this.fireWell = lit('wickmother-flame-well', '#63cdb9'); this.tipWell = lit('mire-wisp', '#a8f0e0');
-    this.glowSick = new THREE.Color(LOOK.color('hostile-wickmother', '#ff5a1a')); this.glowWell = new THREE.Color(LOOK.color('wickmother-flame-well', '#63cdb9')); this.glow = this.glowSick.clone();
+      uEye: c('wickmother-eye', '#d8a840'), uShell: c('wickmother-egg', '#8fa0a0'), uFire: c('wickmother-flame', '#ff7a14') };
+    this.fireSick = lit('wickmother-flame', '#ff7a14'); this.tipSick = lit('wickmother-flame-tip', '#ffd98a'); this.fireWell = lit('wickmother-flame-well', '#63cdb9'); this.tipWell = lit('mire-wisp', '#a8f0e0');
+    this.glowSick = new THREE.Color(LOOK.color('wickmother-flame', '#ff7a14')); this.glowWell = new THREE.Color(LOOK.color('wickmother-flame-well', '#63cdb9')); this.glow = this.glowSick.clone();
     this.holder = new THREE.Group(); this.holder.name = 'wickmother';
     this.build();
     this.flames = new Flames(this.holder, world.uniforms, 72); this.flames.mesh.name = 'wickmother flames';
@@ -249,7 +249,7 @@ export class WickmotherModel {
     if (went > 0.25) { this.straighten(); return; }                     // (put somewhere else)
     if (dt > 0) { const k = 1 - exp(-9 * dt); this.pace += (went / dt - this.pace) * k; this.vx += (dx / dt - this.vx) * k; this.vz += (dz / dt - this.vz) * k; }
     this.phase += went * TAU / (0.13 + 0.09 * min(1, this.pace));       // a stride's worth of ground to each sway of her back
-    C[0].x = o.x; C[0].z = o.z; C[0].a = o.yaw + PI; let a = C[0].a; const ease = 1 - exp(-dt * (this.pace > 0.05 ? 0.6 : 2.6 + 2 * abs(o.curl)));
+    C[0].x = o.x; C[0].z = o.z; C[0].a = o.yaw + PI; let a = C[0].a; const ease = 1 - exp(-dt * (this.pace > 0.05 ? 1.3 : 3.6 + 2 * abs(o.curl)));
     for (let i = 1; i < NODES; i++) {
       const c = C[i], b = C[i - 1], most = i === 1 ? 0.2 : i <= HIP ? 0.33 : 0.42; let q = wrap(atan2(c.x - b.x, c.z - b.z) - a);
       q = clamp(q + (this.bend(i) - q) * ease, -most, most); a += q; c.a = a; c.x = b.x + sin(a) * STEP; c.z = b.z + cos(a) * STEP;
@@ -361,9 +361,9 @@ export class WickmotherModel {
     // her eyes stand out on the corners of her head, a lid over each
     for (let q = 0; q < 2; q++) {
       const s = q ? 1 : -1, open = clamp(o.eye, 0.04, 1.3); this.hp(0.052, 0.0165, s * 0.0315, _e);
-      _a.copy(_hR).multiplyScalar(s * 0.80).addScaledVector(_hU, 0.42).addScaledVector(_hF, 0.42).normalize(); _b.crossVectors(UP, _a); if (_b.lengthSq() < 1e-6) _b.copy(_hF); _b.normalize();
-      this.ball(this.eyes[q], _e, _a, _b, 0.0078 * (0.6 + 0.4 * min(1, open)), 0.0078, 0.0078 * min(1.05, 0.3 + 0.75 * open));
-      const L = this.lids[q].P; for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; L[i].copy(_e).addScaledVector(_b, u * 0.0092).addScaledVector(_hU, 0.0062 * (1 - u * u) * (0.3 + 0.7 * min(1, open)) + 0.0004).addScaledVector(_a, 0.0032 * (1 - u * u) + 0.0012); }
+      _a.copy(_hR).multiplyScalar(s * 0.72).addScaledVector(_hU, 0.6).addScaledVector(_hF, 0.4).normalize(); _b.crossVectors(UP, _a); if (_b.lengthSq() < 1e-6) _b.copy(_hF); _b.normalize();
+      this.ball(this.eyes[q], _e, _a, _b, 0.0098 * (0.6 + 0.4 * min(1, open)), 0.0098, 0.0098 * min(1.05, 0.3 + 0.75 * open));
+      const L = this.lids[q].P; for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; L[i].copy(_e).addScaledVector(_b, u * 0.0114).addScaledVector(_hU, 0.0076 * (1 - u * u) * (0.3 + 0.7 * min(1, open)) + 0.0004).addScaledVector(_a, 0.0032 * (1 - u * u) + 0.0012); }
       this.lay(this.lids[q], _a, (u) => { _ra = _rb = 0.0032 * pow(sin(PI * clamp(0.06 + 0.88 * u)), 0.6) + 0.0003; });
     }
     // her gills: three a side behind the head, folded back along her neck or spread wide, always stirring

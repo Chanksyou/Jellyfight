@@ -20,7 +20,7 @@
 // and her feet step by themselves (`walk`).
 import * as THREE from 'three';
 import { WickmotherModel, REST, STANCE, EGGS, smooth } from './wickmother-model.js';
-import { TeleMaterial, hostile, laneHits, blastHits, coneHits } from './vfx.js';
+import { TeleMaterial, hostile, blastHits, coneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
@@ -29,7 +29,7 @@ import { Life } from './wickmother-life.js';
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, asin, abs, PI, max, min, exp, floor, ceil } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a)), bump = (x, at, wide) => exp(-(((x - at) / wide) ** 2)), hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
 export const STAND = { ...REST, look: 1, wide: 1 }, CH = Object.keys(STAND);   // look: how much her head follows you; wide: how far out her feet stand
-const ROAM = 0.44, NEST = 0.13, STROLL = 0.1, TURN = 1.5;               // how far from her spot she goes; how far the middle of a ring may be; how fast she walks (m/s) and turns on the spot (rad/s)
+const ROAM = 0.44, RUN = 0.52, NEST = 0.13, STROLL = 0.1, TURN = 1.5;               // how far from her spot she goes, and running; how far the middle of a ring may be; how fast she walks (m/s) and turns on the spot (rad/s)
 const PIECE = 0.03, MOST = 72;                                          // a line of gas is laid in pieces this long, at most this many
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3();
 
@@ -83,8 +83,8 @@ export class Wickmother {
     this.model = new WickmotherModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
-    this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, and when each piece of it catches
-    this.fires = Array.from({ length: 96 }, () => ({ x: 0, y: 0, z: 0, size: 0, t: 9, secs: 1, seed: 0 })); this.nextFire = 0;   // flames on the ground: born at t 0, each burns for secs
+    this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, mx: 0, mz: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, the smoothed line that is drawn (mx, mz), and when each piece of it catches
+    this.fires = Array.from({ length: 96 }, () => Object.assign(new THREE.Vector3(), { size: 0, t: 9, secs: 1, seed: 0 })); this.nextFire = 0;   // flames on the ground: born at t 0, each burns for secs
     this.shots = []; this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit at her chest)
     this.life = new Life(this);
     this.reset();
@@ -105,7 +105,7 @@ export class Wickmother {
   dispose() { this.clearPrints(); this.model.dispose(); this.ribbon?.dispose(); this.wall?.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
-  play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
+  play(move, secs, keys) { if (move !== 'wick' && move !== 'vigil') this.kindleAt = 0; Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
   now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
   // ground she can walk on: near enough to her spot, and not falling away
@@ -113,18 +113,18 @@ export class Wickmother {
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.35 : 1)) { const d = wrap(yaw - this.yaw); this.yaw += clamp(d * (1 - exp(-rate * dt)), -most * dt, most * dt); }
   // walk the way she faces, coming round toward `yaw` (turn: rad/s at most); at the edge of her ground she bears off along it
   go(yaw, speed, turn, dt, roam = ROAM) {
-    const free = (a) => this.fits(this.x + sin(a) * 0.09, this.z + cos(a) * 0.09, roam);
+    const ahead = 0.07 + 0.8 * this.speed / turn, free = (a) => this.fits(this.x + sin(a) * ahead, this.z + cos(a) * ahead, roam) && this.fits(this.x + sin(a) * 0.07, this.z + cos(a) * 0.07, roam);
     if (!free(yaw)) { let best = atan2(-this.x, -this.z); for (let i = 1; i < 9; i++) { const l = yaw + i * 0.3, r = yaw - i * 0.3, s = abs(wrap(l - this.yaw)) < abs(wrap(r - this.yaw)); if (free(s ? l : r)) { best = s ? l : r; break; } if (free(s ? r : l)) { best = s ? r : l; break; } } yaw = best; }
     this.turnTo(yaw, 14, dt, turn); this.speed += (speed - this.speed) * (1 - exp(-9 * dt));
     const x = this.x + sin(this.yaw) * this.speed * dt, z = this.z + cos(this.yaw) * this.speed * dt;
-    if (this.fits(x, z, roam + 0.03) || hypot(x, z) < hypot(this.x, this.z)) { this.x = x; this.z = z; }
+    if (this.fits(x, z, roam + 0.05) || hypot(x, z) < hypot(this.x, this.z)) { this.x = x; this.z = z; }
   }
   halt(dt, rate = 10) { this.speed *= exp(-rate * dt); if (this.speed < 0.004) this.speed = 0; else { const x = this.x + sin(this.yaw) * this.speed * dt, z = this.z + cos(this.yaw) * this.speed * dt; if (this.fits(x, z, ROAM + 0.03)) { this.x = x; this.z = z; } } }
   say(mood) { this.voice = 0; if (this.near) sfx.wickCall(mood); }
 
   // ---- her four feet: each stays where it was put until it steps, two at a time across from each other
   wants(i, to) {
-    const [a, f] = STANCE[i], H = this.model.hip, front = i < 2, y = front ? this.yaw : H.yaw, w = a * this.base.wide, d = f + min(0.05, this.speed * 0.085);
+    const [a, f] = STANCE[i], H = this.model.hip, front = i < 2, y = front ? this.yaw : H.yaw, w = a * this.base.wide, d = f + min(0.07, this.speed * 0.06);
     return to.set((front ? this.x : H.x) + cos(y) * w + sin(y) * d, 0, (front ? this.z : H.z) - sin(y) * w + cos(y) * d);
   }
   step(i, x, z, long, high) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, t: 0, long, high }); }
@@ -140,10 +140,10 @@ export class Wickmother {
     const down = (i) => this.feet[i].t >= 1, need = (i) => this.wants(i, _a).distanceTo(_b.set(this.feet[i].x, 0, this.feet[i].z));
     for (const p of this.lastPair ? [0, 1] : [1, 0]) {                  // the pair that waited goes first
       const q = 3 - p, o = 1 - p;
-      if (!down(p) || !down(q) || !down(o) || !down(3 - o)) continue;
-      const far = max(need(p), need(q));
-      if (far > 0.016 + min(0.03, this.speed * 0.06)) {
-        const long = clamp(0.075 / (this.speed + 0.06), 0.075, this.healed ? 0.4 : 0.3);
+      if (!down(p) || !down(q)) continue;
+      const far = max(need(p), need(q)); if (far < 0.09 && !(down(o) && down(3 - o))) continue;   // (springing off, she doesn't wait for the other two)
+      if (far > 0.016 + min(0.05, this.speed * 0.045)) {
+        const long = clamp(0.07 / (this.speed + 0.06), 0.055, this.healed ? 0.4 : 0.3);
         for (const i of [p, q]) { this.wants(i, _a); this.step(i, _a.x, _a.z, long, 0.011 + min(0.014, far * 0.3)); } this.lastPair = p;
         break;
       }
@@ -233,7 +233,7 @@ export class Wickmother {
   drop(w) { if (w) this.owner.dropTele(this.e, w); }
   place(w, x, z, yaw) { const at = this.spot(x, z, _w, 0.003); for (const m of w) { m.position.copy(at); m.rotation.y = yaw; } }
   quake(x, z, k) { const W = this.jungle.weave; W.pulse?.(this.home.x + x, this.home.z + z, k); W.spot(W.press, this.home.x + x, this.home.z + z, 0.08 + 0.04 * k, 1); }
-  scorch(x, z, r) { const W = this.jungle.weave; W.spot(W.fear, this.home.x + x, this.home.z + z, r, 0.8); }
+  scorch(x, z, r) { const W = this.jungle.weave; W.spot(W.press, this.home.x + x, this.home.z + z, r, 1); }
   dust(x, z, n) { const p = this.spot(x, z, _b, 0.01); this.owner.fx.burst(p, LOOK.list('wickmother-mud', ['#2a2418', '#3d3a22', '#4a3a24']), n, 0.004, 0.35, p.y - 0.01); }
   bounce(k) { this.jigV += k; }
   // a flame on the ground, `size` big, `after` s from now, burning `secs`
@@ -245,19 +245,20 @@ export class Wickmother {
   }
   // she licks a flame, and it runs from egg to egg down her back and out along her tail: `at` when it gets to the tip
   kindle(at) {
-    const M = this.model, t = this.t - (at - KINDLE), E = M.eggs;
+    const M = this.model, t = this.t - (at - KINDLE), E = M.eggs; if (this.now(at - KINDLE - 0.14)) this.round = wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw) < 0 ? -1 : 1;   // (round the side you're on, so you see it)
+    const near = E[this.round > 0 ? 2 : 1];
     if (t < 0 || t > KINDLE + 0.12) { for (const e of E) e.lit = 1; return; }
-    M.lick.copy(E[1].at).y += 0.02;
-    if (this.now(at - KINDLE + 0.1)) { sfx.wickLick(); this.owner.fx.glow.emit(E[1].at, _hot.copy(this.color), 0.05, 0.01, 0.2, 1); }
+    M.lick.copy(near.at).y += 0.02;
+    if (this.now(at - KINDLE + 0.1)) { sfx.wickLick(); this.owner.fx.glow.emit(near.at, _hot.copy(this.color), 0.05, 0.01, 0.2, 1); }
     for (let i = 0; i < EGGS; i++) E[i].lit = 1 + 1.6 * bump(t, 0.13 + i * 0.016, 0.035);
     const k = (t - 0.27) / (KINDLE - 0.27);                             // along her tail
     if (k > 0 && k <= 1) { const T = M.tailP, i = min(T.length - 1, floor(k * T.length)); M.world(T[i].p, _c).y += 0.012; for (let q = 0; q < 2; q++) this.owner.fx.glow.emit(_c, _hot.copy(this.color), 0.026, 0.004, 0.25, 1, _w.set((hash(this.clock + q) - 0.5) * 0.2, 0.18, (hash(this.clock * 3 + q) - 0.5) * 0.2), 0.3); }
   }
   // the keys her body plays while she kindles: head round to her back, tongue out, then the tail slaps down
   kindling(K, at) {
-    const s = at - KINDLE, add = (c, ...k) => (K[c] ||= [[0, STAND[c]]]).push(...k);
-    add('hyaw', [s - 0.14, 0], [s + 0.06, -1.25, 'out'], [s + 0.16, -1.2], [s + 0.34, 0]); add('hp', [s - 0.14, 0], [s + 0.06, 0.3, 'out'], [s + 0.16, 0.25], [s + 0.34, 0]); add('hy', [s - 0.14, 0.006], [s + 0.06, 0.026, 'out'], [s + 0.34, 0.006]);
-    add('jaw', [s, 0.02], [s + 0.06, 0.45], [s + 0.18, 0.3], [s + 0.24, 0]); add('tongue', [s + 0.04, 0], [s + 0.1, 1, 'out'], [s + 0.13, 1], [s + 0.2, 0, 'in']); add('look', [s - 0.2, 0.4], [s - 0.05, 0]); add('curl', [s - 0.14, 0], [s + 0.08, -0.16], [s + 0.36, 0]);
+    const s = this.kindleAt = at - KINDLE, add = (c, ...k) => (K[c] ||= [[0, STAND[c]]]).push(...k);
+    add('hyaw', [s - 0.14, 0], [s + 0.06, 1.25, 'out'], [s + 0.2, 1.2], [s + 0.38, 0]); add('hp', [s - 0.14, 0], [s + 0.06, 0.3, 'out'], [s + 0.16, 0.25], [s + 0.34, 0]); add('hy', [s - 0.14, 0.006], [s + 0.06, 0.026, 'out'], [s + 0.34, 0.006]);
+    add('jaw', [s, 0.02], [s + 0.06, 0.45], [s + 0.18, 0.3], [s + 0.24, 0]); add('tongue', [s + 0.02, 0], [s + 0.09, 1, 'out'], [s + 0.17, 1], [s + 0.24, 0, 'in']); add('look', [s - 0.2, 0.4], [s - 0.05, 0]); add('curl', [s - 0.14, 0], [s + 0.08, -0.14], [s + 0.36, 0]);
     add('tl', [s + 0.1, 0], [at - 0.07, 0.55, 'out'], [at, -0.05, 'in']); add('gill', [s, 0.6], [at, 1.2], [at + 0.5, 0.5]); add('squash', [at - 0.05, 0], [at + 0.05, 0.3], [at + 0.25, 0]);
     return K;
   }
@@ -273,23 +274,23 @@ export class Wickmother {
     sfx.wickInhale();
   }
   wick(S) {
-    const { g, w, h } = this.when, t = this.t, dt = this.dt, v = S.speed * (this.e.angry ? S.angrySpeed : 1);
+    const { g, w, h } = this.when, t = this.t + 1e-7, dt = this.dt, v = S.speed * (this.e.angry ? S.angrySpeed : 1);
+    if (this.now(g)) sfx.wickSlick();
     if (t < g) { this.halt(dt); this.turnTo(atan2(this.px - this.x, this.pz - this.z), 8, dt, 3); }
     else if (t < w) {
-      if (this.now(g)) sfx.wickSlick();
       const a = atan2(this.px - this.x, this.pz - this.z), rel = wrap(a - this.yaw), off = this.far < 0.6 && abs(rel) < 1.4 ? asin(min(0.95, S.pass / max(S.pass, this.far))) * this.side : 0;
-      this.go(a + off, v, S.turn, dt); this.lay(t);
+      this.go(a + off, v, S.turn, dt, RUN); this.lay(t);
     } else { this.halt(dt, 14); if (t < h - 0.1) this.lay(t); }
-    this.line_(S, t, h, S.run);
+    this.kindle(h); this.line_(S, t, h, S.run);
     if (this.now(h)) { sfx.wickRun(S.run); juice.feel('impact'); const T = this.trail[this.laid - 1]; if (T) { this.quake(T.x, T.z, 1.4); this.owner.fx.impact(this.spot(T.x, T.z, _c, 0.02), this.color, 0.045, 16); } this.bounce(3); }
     return t >= this.secs;
   }
-  // her tail's tip leaves a wet line
+  // where her hips have been the ground is wet: the line comes out from under her tail
   lay(t) {
-    const T = this.model.tailTip, x = T.x - this.home.x, z = T.z - this.home.z, n = this.laid, p = this.trail[n - 1];
+    const { x, z } = this.model.hip, n = this.laid, p = this.trail[n - 1];
     if (n < MOST && (!p || hypot(p.x - x, p.z - z) > PIECE)) {
       Object.assign(this.trail[n], { x, z, at: 9e9, lit: false }); this.laid++;
-      const W = this.jungle.weave; W.spot(W.press, T.x, T.z, 0.05, 1);
+      const W = this.jungle.weave; W.spot(W.press, this.home.x + x, this.home.z + z, 0.05, 1);
       if (n % 3 === 0) this.owner.fx.puff(this.spot(x, z, _c, 0.008), LOOK.color('wickmother-gas', '#5a5a48'), 0.014, 0.7, 0.05);
     }
   }
@@ -309,33 +310,38 @@ export class Wickmother {
         this.owner.fx.glow.emit(this.spot(p.x, p.z, _c, 0.02), _hot.copy(this.color), 0.06, 0.02, 0.3, 0.9, _w.set(0, 0.25, 0), -0.2);
         if (i % 4 === 0) { this.owner.fx.burst(_c, LOOK.list('wickmother-sparks', ['#ff5a1a', '#ffd98a']), 2, 0.003, 0.4, _c.y - 0.02); this.scorch(p.x, p.z, S.width * 0.55); }
       }
-      if (!this.caught && t < p.at + S.burn && i > 0) {                 // what the ribbon covered burns, no more
-        const b = T[i - 1], dx = b.x - p.x, dz = b.z - p.z, d = hypot(dx, dz) || 1;
-        if (t >= b.at - 0.02 && laneHits(this.spot(p.x, p.z, _c), _dir.set(dx / d, 0, dz / d), d, S.width, S.height, this.P, this.jelly)) { this.caught = true; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz / d, 0, dx / d).multiplyScalar(-0.1 * (((this.px - p.x) * -dz + (this.pz - p.z) * dx) < 0 ? -1 : 1))), S.knock); juice.feel('impact-big'); }
+      if (!this.caught && t < p.at + S.burn && i > 0 && t >= T[i - 1].at - 0.02 && this.burns(p, T[i - 1], S, i === n - 1, i === 1)) {
+        const dx = T[i - 1].mx - p.mx, dz = T[i - 1].mz - p.mz, d = hypot(dx, dz) || 1, s = (this.px - p.mx) * -dz + (this.pz - p.mz) * dx < 0 ? -1 : 1;
+        this.caught = true; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz / d, 0, dx / d).multiplyScalar(-0.1 * s)), S.knock); juice.feel('impact-big');
       }
     }
+  }
+  // is any of the jelly over this piece of the ribbon? What it covered burns, no more: round between pieces, cut off square at its two ends
+  burns(p, q, S, first, last) {
+    const dx = q.mx - p.mx, dz = q.mz - p.mz, d = hypot(dx, dz) || 1e-4, x = this.px - p.mx, z = this.pz - p.mz, u = (x * dx + z * dz) / d, k = clamp(u, 0, d) / d, r = this.jelly.radius, y = this.home.y + this.model.ground(p.mx, p.mz);
+    return hypot(x - dx * k, z - dz * k) < S.width / 2 + r && !(first && u < -r) && !(last && u > d + r) && this.P.y < y + S.height && this.P.y + this.jelly.height > y;
   }
   // the ribbon's two meshes: on the ground, and the wall over it (hidden, like every Warning's volume). Points are laid from her spot
   ribbons() {
     if (!this.ribbon) {
       const make = (per) => { const g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOST * per * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(MOST * per * 3).fill(1), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(MOST * per * 2), 2).setUsage(THREE.DynamicDrawUsage));
-        for (let i = 0; i < MOST - 1; i++) for (let j = 0; j < (per > 2 ? per : 1); j++) { const a = i * per + j, b = i * per + (j + 1) % per; ix.push(a, b, a + per, b, b + per, a + per); } g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12); return g; };
-      this.ribbon = make(2); this.wall = make(4);
+        for (let i = 0; i < MOST - 1; i++) for (let j = 0; j < (per === 4 ? 4 : per - 1); j++) { const a = i * per + j, b = i * per + (j + 1) % per; ix.push(a, b, a + per, b, b + per, a + per); } g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12); return g; };
+      this.ribbon = make(ACROSS); this.wall = make(4);
     }
     const O = this.owner, e = this.e, f = O.mark(e, this.ribbon, this.tele('strip'), _a.set(this.home.x, DEEP, this.home.z), _c.set(1, 1, 1), 0), v = O.volume(this.color, 'lane', _a.set(this.home.x, this.home.y, this.home.z), 1);
     v.geometry = this.wall; e.tele.push(v);                             // (hers alone: no other Warning in her colour is a lane)
     return [f, v];
   }
   shape(n, width, height) {
-    const T = this.trail, P = this.ribbon.attributes.position, U = this.ribbon.attributes.uv, W = this.wall.attributes.position, half = width / 2;
+    const T = this.trail, P = this.ribbon.attributes.position, U = this.ribbon.attributes.uv, W = this.wall.attributes.position, half = width / 2, at = (i) => T[clamp(i, 0, n - 1)];
     for (let i = 0; i < n; i++) {
-      const a = T[max(0, i - 2)], b = T[min(n - 1, i + 2)], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1, nx = -dz / d * half, nz = dx / d * half, v = 1 - i / (n - 1);
-      for (const s of [0, 1]) {
-        const k = s ? 1 : -1, x = T[i].x + nx * k, z = T[i].z + nz * k, y = this.model.ground(x, z);
-        P.setXYZ(i * 2 + s, x, y + this.home.y - DEEP + 0.005, z); U.setXY(i * 2 + s, s, v); W.setXYZ(i * 4 + s, x, y, z); W.setXYZ(i * 4 + 3 - s, x, y + height, z);
-      }
+      // (each point is the middle of its neighbours and the way across is taken over a few, so the edges run smooth)
+      let x = 0, z = 0; for (let q = -2; q <= 2; q++) { const k = (3 - abs(q)) / 9, m = min(abs(q), i, n - 1 - i) * Math.sign(q); x += at(i + m).x * k; z += at(i + m).z * k; }
+      T[i].mx = x; T[i].mz = z; const a = at(i - 4), b = at(i + 4), dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d, v = 1 - i / (n - 1);
+      for (let j = 0; j < ACROSS; j++) { const u = j / (ACROSS - 1), k = (u * 2 - 1) * half, px = x + nx * k, pz = z + nz * k; P.setXYZ(i * ACROSS + j, px, this.model.ground(px, pz) + this.home.y - DEEP + 0.006, pz); U.setXY(i * ACROSS + j, u, v); }
+      for (const q of [0, 1]) { const k = (q * 2 - 1) * half, px = x + nx * k, pz = z + nz * k, y = this.model.ground(px, pz); W.setXYZ(i * 4 + q, px, y, pz); W.setXYZ(i * 4 + 3 - q, px, y + height, pz); }
     }
-    P.needsUpdate = U.needsUpdate = W.needsUpdate = true; this.ribbon.setDrawRange(0, (n - 1) * 6); this.wall.setDrawRange(0, (n - 1) * 24);
+    P.needsUpdate = U.needsUpdate = W.needsUpdate = true; this.ribbon.setDrawRange(0, (n - 1) * 6 * (ACROSS - 1)); this.wall.setDrawRange(0, (n - 1) * 24);
   }
 
   // ---- Breath: she plants herself, her throat fills, her head goes back; then out it comes, alight
@@ -349,7 +355,7 @@ export class Wickmother {
     sfx.wickInhale();
   }
   breath(S) {
-    const { w } = this.when, t = this.t, R = S.reach, O = this.owner;
+    const { w } = this.when, t = this.t + 1e-7, R = S.reach, O = this.owner;
     this.halt(this.dt); if (t < w * S.lock) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 8, this.dt, TURN * 1.5);
     const dx = sin(this.yaw), dz = cos(this.yaw), ax = this.x + dx * 0.05, az = this.z + dz * 0.05;
     if (t < w) {
@@ -361,15 +367,15 @@ export class Wickmother {
     if (this.now(w)) {
       this.drop(this.cone); this.cone = null; sfx.wickBreath(); juice.feel('impact-big'); this.bounce(-5);
       // a front of flame runs out over the wedge
-      for (let i = 0; i < 26; i++) { const k = sqrtUp((i + 0.6) / 26), a = this.yaw + (((i * 0.618) % 1) * 2 - 1) * S.half * 0.88, d = 0.09 + (R - 0.1) * k; this.flame(ax + sin(a) * d, az + cos(a) * d, 0.013 + 0.021 * k, S.burn + 0.12 + 0.15 * hash(i), k * 0.13); }
-      for (let i = 0; i < 16; i++) { const a = this.yaw + (hash(i * 2.3) * 2 - 1) * S.half * 0.8, v = 1.3 + 1.6 * hash(i * 5.1); O.fx.glow.emit(this.model.mouth, _hot.copy(this.color), 0.022, 0.07, 0.24, 0.85, _w.set(sin(a) * v, 0.1 + 0.3 * hash(i), cos(a) * v), 0); }
-      const m = this.spot(ax + dx * R * 0.7, az + dz * R * 0.7, _c, 0.03); O.fx.impact(m, this.color, 0.05, 18); this.quake(ax + dx * R * 0.6, az + dz * R * 0.6, 1.5);
+      for (let i = 0; i < 30; i++) { const k = ((i + 0.6) / 30) ** 0.7, a = this.yaw + (((i * 0.618) % 1) * 2 - 1) * S.half * 0.86, d = 0.1 + (R - 0.12) * k; this.flame(ax + sin(a) * d, az + cos(a) * d, 0.014 + 0.019 * k, S.burn + 0.1 + 0.15 * hash(i), k * 0.14); }
+            const m = this.spot(ax + dx * R * 0.7, az + dz * R * 0.7, _c, 0.03); O.fx.impact(m, this.color, 0.05, 18); this.quake(ax + dx * R * 0.6, az + dz * R * 0.6, 1.5);
       for (const k of [0.4, 0.75]) this.scorch(ax + dx * R * k, az + dz * R * k, R * 0.25);
     }
+    if (t < w + S.burn * 0.8) for (let i = 0; i < 4; i++) { const q = this.clock * 60 + i * 0.37, a = this.yaw + (hash(q) * 2 - 1) * S.half * 0.8, v = (0.7 + 0.6 * hash(q * 1.7)) * R / 0.24; O.fx.glow.emit(this.model.mouth, _hot.copy(this.color), 0.02, 0.085, 0.24, 0.6, _w.set(sin(a) * v, 0.05 + 0.25 * hash(q * 2.9), cos(a) * v), 0); }
     if (!this.caught && t < w + S.burn * 0.6 && coneHits(this.spot(ax, az, _c), _dir.set(dx, 0, dz), R * min(1, 0.4 + (t - w) / 0.13), S.half, this.P, this.jelly)) { this.caught = true; this.struck(S.dmg, _c, S.knock); }
     return t >= this.secs;
   }
-  wedge(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
+  wedge(half) { return (this.geos ||= {})[half] ||= new THREE.RingGeometry(0, 1, 20, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }   // (ringed, so it lies on the bumps)
 
   // ---- Toss: her tail comes up over her back, scoops up an egg's flame, cocks, and flings it where you are
   tossStart(S) {
@@ -409,8 +415,9 @@ export class Wickmother {
       const s = this.shots[i];
       if (!s.away) { s.m.position.copy(this.model.tailTip); s.m.scale.setScalar(0.012); this.owner.fx.orbTick(s.m, dt, 0.7); this.model.fires.push(FLARE(s.m.position, 0.02)); continue; }
       s.t += dt; const u = min(1, s.t / s.flight), d = s.from.distanceTo(s.to);
-      s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += (0.1 + d * 0.3) * 4 * u * (1 - u); s.m.scale.setScalar(0.014); this.owner.fx.orbTick(s.m, dt);
-      this.model.fires.push(FLARE(s.m.position, 0.024, (s.from.x - s.to.x) / s.flight, (s.from.z - s.to.z) / s.flight));
+      s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += (0.1 + d * 0.3) * 4 * u * (1 - u); s.m.scale.setScalar(0.02); this.owner.fx.orbTick(s.m, dt); this.owner.fx.glow.hold(s.m.position, this.model.glow, 0.13, 0.6);
+      if (floor(s.t * 60) % 2) this.owner.fx.glow.emit(s.m.position, _hot.copy(this.color), 0.04, 0.008, 0.3, 0.8);
+      this.model.fires.push(FLARE(s.m.position, 0.034, (s.from.x - s.to.x) / s.flight, (s.from.z - s.to.z) / s.flight));
       if (u >= 1) { this.lands(s); this.owner.fx.free(s.m); this.shots.splice(i, 1); }
     }
   }
@@ -434,20 +441,21 @@ export class Wickmother {
     sfx.wickInhale();
   }
   vigil(S) {
-    const { g, w, h } = this.when, t = this.t, dt = this.dt, C = this.ring, R = S.radius, O = this.owner, run = R + 0.05;
+    const { g, w, h } = this.when, t = this.t + 1e-7, dt = this.dt, C = this.ring, R = S.radius, O = this.owner, run = R + 0.05;
     if (t < h) {
-      this.disc ||= this.warn('dome', C.x, C.z, O.flat, this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
+      this.disc ||= this.warn('dome', C.x, C.z, this.plate ||= new THREE.RingGeometry(0, 1, 48, 8).rotateX(-PI / 2), this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
       this.fill(this.disc, t / h);
     }
     const a = atan2(this.x - C.x, this.z - C.z), far = hypot(this.x - C.x, this.z - C.z);
     this.swept += wrap(a - this.angle) * this.way; this.angle = a;
+    if (this.now(g)) sfx.wickSlick();
     if (t < g) { this.halt(dt); this.turnTo(a + this.way * PI / 2, 6, dt, 4); }
     else if (t < w) {
-      if (this.now(g)) sfx.wickSlick();
       const lead = 0.55 * this.way, tx = C.x + sin(a + lead) * run, tz = C.z + cos(a + lead) * run, left = max(0.15, w - t);   // toward the ring a little ahead of her, as fast as closing it in time takes
       const v = clamp((TAU + 0.45 - this.swept) * max(far, run * 0.7) / left, 0.35, S.speed * (this.e.angry ? S.angrySpeed : 1));
-      this.go(atan2(tx - this.x, tz - this.z), v, 6.5, dt, ROAM + 0.09); this.lay(t);
+      this.go(atan2(tx - this.x, tz - this.z), v, 6.5, dt, RUN); this.lay(t);
     } else this.halt(dt, 14);
+    this.kindle(h);
     if (this.now(h)) {
       this.drop(this.disc); this.disc = null; const c = this.spot(C.x, C.z);
       sfx.wickVigil(); juice.feel('impact-big'); this.bounce(6); this.quake(C.x, C.z, 2.6); this.quake(this.x, this.z, 1.5);
@@ -480,13 +488,14 @@ export class Wickmother {
       if (t > HEAL.up) this.turnTo(you, 2, dt);
       if (t >= HEAL.secs) { for (const e of E) e.lit = 1; this.life.start(); }
     } else this.life.update(dt, you);
-    this.walk(dt, this.move !== 'heal' || this.t > HEAL.up); this.draw(dt, you);
+    this.walk(dt, this.move !== 'heal' || this.t < 0.6 || this.t > HEAL.up); this.draw(dt, you);
   }
 
   // ---- what she's doing now, onto the model
   draw(dt, toward) {
     const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1, F = this.feet;
     for (let i = 0; i < CH.length; i++) { const q = CH[i], v = K[q] ? read(K[q], t) : STAND[q]; B[q] = this.from[q] + (v - this.from[q]) * k; O[q] = B[q]; }
+    if (this.kindleAt && t > this.kindleAt - 0.14) { O.hyaw *= this.round; O.curl *= this.round; }
     if (K.rage) this.rage = min(this.rage, read(K.rage, t));
     // her shoulders and hips dip and rise with her steps, and she leans into a turn
     O.cl += 0.16 * (F[0].up + F[1].up) - 0.0015 * min(1, this.speed * 4); O.hl += 0.16 * (F[2].up + F[3].up); O.roll += (1.6 * (F[1].up - F[0].up) - clamp(this.turning, -4, 4) * 0.025) * calm;
@@ -516,8 +525,7 @@ export class Wickmother {
     M.update(this.owed); this.owed = 0;
   }
 }
-const KINDLE = 0.52, DEEP = -9, _hot = new THREE.Color();                // KINDLE: from her head going round to the flame reaching the tip of her tail (s); DEEP: the ribbon hangs from here, its points at their true height (a Warning near the ground is laid over it by the shader, flat across)
-const sqrtUp = (u) => 0.12 + 0.88 * Math.sqrt(u);
+const KINDLE = 0.52, DEEP = -9, ACROSS = 5, _hot = new THREE.Color();                // KINDLE: from her head going round to the flame reaching the tip of her tail (s); DEEP: the ribbon hangs from here, its points at their true height (a Warning near the ground is laid over it by the shader, flat across); ACROSS: points across it
 // flames handed to the model this frame, from a pool: nothing is allocated
 const POOL = Array.from({ length: 128 }, () => ({ x: 0, y: 0, z: 0, size: 0, on: 1, seed: 0.5, lx: 0, lz: 0, low: 0 })); let next = 0;
 const FLARE = (p, size, lx = 0, lz = 0, on = 1.1, seed = 0.4, up = 0) => { const f = POOL[next++ % POOL.length]; f.x = p.x; f.y = p.y + up * 0.7; f.z = p.z; f.size = size; f.on = on; f.seed = seed; f.lx = lx * 0.5; f.lz = lz * 0.5; f.low = up ? p.y : p.y - 1; return f; };
