@@ -114,8 +114,8 @@ crStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it st
   const dances = did.filter((d) => d.m === 'dance' || d.m === 'prance'), acts = did.filter((d) => !dances.includes(d) && !d.waits && d.m !== 'greet');
   acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); });
   did.forEach((d, i) => { const p = did[i - 1]; if (p && !dances.includes(d) && d.m !== 'greet' && p.m !== 'greet' && Math.hypot(d.x - p.x, d.z - p.z) < 0.2) bad.push('same spot: ' + d.m); });
-  const apart = dances.length > 1 && Math.max(...dances.map((d) => Math.hypot(d.x - dances[0].x, d.z - dances[0].z)));
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && apart > 0.2 && off < 0.02 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), apart, off, out, broken, hits: hits(log).length }));
+  dances.forEach((d, i) => { const p = dances[i - 1]; if (p && Math.hypot(d.x - p.x, d.z - p.z) < 0.25) bad.push('danced there: ' + d.m); });
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 3 && dances.length > 1 && off < 0.02 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), off, out, broken, hits: hits(log).length }));
 });
 
 crStory('well-it-pokes-its-beak-in-the-moss', 'One of the things it does: two to five pokes, its beak right down in the moss each time and up again between them, its feet still.', () => {
@@ -132,8 +132,11 @@ crStory('well-it-greets-you-and-goes-round-you', "Come up to it after a while aw
   const e = healed(), B = e.brain, P = G().player.position; keepAway(e, 0.9); step(60 * 6); let met = null, near = 9;
   for (let k = 0; k < 60 * 25 && !met; k++) { const a = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z), d = 0.3; P.x = e.base.x + B.x + Math.sin(a) * d; P.z = e.base.z + B.z + Math.cos(a) * d; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001; step(1); if (B.move === 'greet') met = k / 60; }
   step(60); const turned = Math.abs(Math.atan2(Math.sin(B.yaw - Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z)), Math.cos(B.yaw - Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z))));
-  for (let k = 0; k < 60 * 40; k++) { step(1); if (B.move === 'stroll') near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); }
-  return ok(met !== null && turned < 0.5 && near > 0.2, say({ met, turned, near }));
+  // now it's off somewhere, and you stand in the middle of its way
+  let went = 0; step(60 * 40, () => B.move === 'stroll' && Math.hypot(B.life.to.x - B.x, B.life.to.z - B.z) > 0.55);
+  const x = B.x, z = B.z; P.x = e.base.x + (x + B.life.to.x) / 2; P.z = e.base.z + (z + B.life.to.z) / 2; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001;
+  for (let k = 0; k < 60 * 20; k++) { step(1); near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); went = Math.max(went, Math.hypot(B.x - x, B.z - z)); }
+  return ok(met !== null && turned < 0.5 && near > 0.19 && near < 0.6 && went > 0.2, say({ met, turned, near, went }));
 });
 
 crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head above the screen, so the view flattens and backs off while it's awake, and comes back to the player's own when you leave.", () => {

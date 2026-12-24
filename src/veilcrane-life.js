@@ -10,7 +10,7 @@ import { smooth } from './veilcrane-model.js';
 import { sfx } from './sfx.js';
 import { BEAT } from './jungle-elder.js';
 
-const TAU = Math.PI * 2, { sin, cos, hypot, atan2, PI, abs, min, max, random } = Math;
+const TAU = Math.PI * 2, { sin, cos, hypot, atan2, PI, abs, min, max } = Math, random = () => Math.random();   // (a story swaps Math.random for a seeded one)
 const roll = (a, b) => a + (b - a) * random(), side = () => (random() < 0.5 ? -1 : 1), wrap = (a) => atan2(sin(a), cos(a));
 const PACE = 0.15, ROOM = 0.24;                                         // m/s it strolls at; how much room it leaves you (m)
 export const GAIT = { long: 0.55, high: 0.055, lead: 0.85, hold: 1.12 };   // long, high, unhurried steps (s, m; lead, hold: s of walking a foot lands ahead and stays behind)
@@ -31,7 +31,7 @@ export const ACTS = {
     }
     for (const [k, v] of Object.entries({ y: 0.186, pitch: -0.35, hf: 0.215, hy: 0.17, hp: -1, arch: 1, hr: 0, hyaw: 0, crest: 0.15, lift: -0.05 })) K[k].push([t, v]);
     for (const [k, v] of Object.entries({ y: 0.234, pitch: 0.2, hf: 0.085, hy: 0.465, hp: 0.3, arch: 0, crest: 0.6, lift: -0.32 })) K[k].push([t + 0.65, v, 'out']);
-    K.throat = [[t + 0.5, 1], [t + 0.52, 0.95], [t + 1.25, 0]]; K.hp.push([t + 1.1, 0.25], [t + 1.6, -0.14]); K.eye = [[t + 0.6, 1], [t + 0.8, 0.25], [t + 1.2, 0.3], [t + 1.5, 1]];
+    K.throat = [[0, 0], [t + 0.42, 0], [t + 0.52, 1], [t + 1.25, 0]]; K.hp.push([t + 1.1, 0.25], [t + 1.6, -0.14]); K.eye = [[t + 0.6, 1], [t + 0.8, 0.25], [t + 1.2, 0.3], [t + 1.5, 1]];
     return { secs: t + 1.8, keys: K, cues };
   } },
   // up on its toes, looking about: quick turns of the head, each held a different while, some of them to you
@@ -114,20 +114,20 @@ export class Life {
     this.to = best; this.held = 0; this.act = null; c.play('stroll', 9e9, { ...WELL }); c.fade = 0.6;
   }
   begin(name) {
-    const c = this.c, A = ACTS[name].make(); this.act = A; this.last = [name, this.last[0]];
+    const c = this.c, A = ACTS[name].make(); this.act = A; if (!A.faces) this.last = [name, this.last[0]];
     c.play(name, A.secs, { ...WELL, ...A.keys }); c.fade = 0.45;
   }
   // on the beat: `dance`, or its other phrase, `prance`
   dance(phrase) {
     const c = this.c, D = phrase === 'prance' ? PRANCE : DANCE, x = c.home.x + c.x, z = c.home.z + c.z, a = random() * TAU;
-    c.spin = c.yaw; this.turn = side(); this.act = null; this.wait = false; c.play(phrase, D.secs, D.keys); c.fade = 0.3;
+    c.spin = c.yaw; this.turn = side(); this.act = null; this.wait = false; this.danced = { x: c.x, z: c.z }; c.play(phrase, D.secs, D.keys); c.fade = 0.3;
     c.quake(c.x, c.z, 1.4); c.jungle.feed(x + cos(a) * 0.3, z + sin(a) * 0.3);
     if (c.near) { sfx.craneRuffle(); if (random() < 0.4) c.say('well'); }
   }
-  // what now? Only ever asked when it has just finished something
+  // what now? Only ever asked when it has just finished something. It never dances where it last danced
   next() {
     if (this.c.move !== 'stroll') { this.stroll(); return; }
-    if (this.due-- <= 0 && this.last[0] !== 'gaze') { this.due = 2 + Math.floor(random() * 3); this.left = random() < 0.4 ? 2 : 1; this.waits(); return; }
+    if (this.due-- <= 0 && this.last[0] !== 'gaze' && hypot(this.c.x - this.danced.x, this.c.z - this.danced.z) > 0.25) { this.due = 2 + Math.floor(random() * 3); this.left = random() < 0.4 ? 2 : 1; this.waits(); return; }
     this.some();
   }
   // it looks about till the beat comes (that doesn't count as one of its acts)
@@ -156,7 +156,7 @@ export class Life {
     }
     c.pace = 0;
     if (this.act?.faces) c.turnTo(you, 3, dt);
-    for (const [at, f] of this.act?.cues || []) if (c.now(at)) f(c);
+    const cues = this.act?.cues; if (cues) for (let i = 0; i < cues.length; i++) if (c.now(cues[i][0])) cues[i][1](c);
     if (!this.wait && c.move !== 'greet' && c.move !== 'poke' && this.meets()) return;
     if (c.t >= c.secs) { if (this.wait) this.waits(); else this.next(); }
   }

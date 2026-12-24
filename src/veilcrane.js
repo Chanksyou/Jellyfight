@@ -84,7 +84,7 @@ export class Veilcrane {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0;
     this.met = this.hurt = this.healed = false; this.gaze = 0; this.nod = this.nodV = 0; this.voice = 9; this.sick = 1; this.line = -1; this.clock = 0; this.beats = -1;
-    this.skirt = this.lane = this.fall = this.stick = null; this.owed = this.skip = this.pace = this.pump = this.low = 0; this.gait = QUICK;
+    this.skirt = this.lane = this.fall = this.stick = null; this.owed = this.skip = this.pace = this.pump = this.low = this.sway = 0; this.gait = QUICK;
     this.clearPrints(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { const w = this.wants(f, _a); f.x = w.x; f.z = w.z; f.t = f.long = 1; f.yaw = this.yaw; f.up = 0; f.y = this.model.ground(f.x, f.z); f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
@@ -118,7 +118,7 @@ export class Veilcrane {
       f.y = this.model.ground(f.x, f.z) + f.up;
     }
   }
-  tread(f) { sfx.craneStep(this.healed ? 0.2 * smooth(1.6, 0.3, this.far) : 0.25); this.jungle.weave.spot(this.jungle.weave.press, this.home.x + f.x, this.home.z + f.z, 0.05, 0.8); }
+  tread(f) { if (!this.healed || this.far < 1.5) sfx.craneStep(this.healed ? 0.2 * smooth(1.6, 0.3, this.far) : 0.25); this.jungle.weave.spot(this.jungle.weave.press, this.home.x + f.x, this.home.z + f.z, 0.05, 0.8); }
 
   // ---- every frame: `P` the jelly's feet, `body` its size, awake: it knows you're there
   update(dt, P, body, awake, hit, knock, quiet) {
@@ -427,7 +427,8 @@ export class Veilcrane {
   // walking as a crane does: its weight goes over the foot that stays, and its head waits in the air for the body to
   // catch up, then goes on ahead with the next step
   sways(dt, O) {
-    const f = this.feet.find((q) => q.t < 1), go = f && this.speed > 0.02 ? 1 : 0, s = f ? (f.i ? -1 : 1) * sin(PI * f.t) * go : 0;
+    const f = this.feet[0].t < 1 ? this.feet[0] : this.feet[1].t < 1 ? this.feet[1] : null, go = f && this.speed > 0.02 ? 1 : 0, s = f ? (f.i ? -1 : 1) * sin(PI * f.t) * this.sway : 0;
+    this.sway += ((this.speed > 0.02 ? 1 : 0) - this.sway) * (1 - Math.exp(-7 * dt));
     O.y += 0.006 * Math.abs(s); O.roll += 0.055 * s; O.aside -= 0.007 * s;
     const far = this.speed * GAIT.long / 2;
     if (go && f.t < 0.4) this.pump += (far - this.pump) * (1 - Math.exp(-16 * dt)); else this.pump += go ? -this.speed * dt : -this.pump * (1 - Math.exp(-5 * dt));
