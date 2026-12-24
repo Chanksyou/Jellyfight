@@ -180,7 +180,7 @@ export class LampbackModel {
     const ball = new THREE.SphereGeometry(1, 12, 9);
     this.lights = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff }), BUDS + 6 + MOTES + PLANTS);
     this.shells = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: LOOK.num('lampback-bud-skin', 0.38), depthWrite: false }), BUDS);
-    for (const m of [this.lights, this.shells]) { m.name = 'lampback ' + (m === this.lights ? 'lights' : 'buds'); m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.setColorAt(0, _col.set(0)); this.holder.add(m); }
+    for (const m of [this.lights, this.shells]) { m.name = 'lampback ' + (m === this.lights ? 'lights' : 'buds'); m.boundingSphere = new THREE.Sphere(V(), 0.8); m.userData.noCollide = m.userData.noCameraFade = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.setColorAt(0, _col.set(0)); this.holder.add(m); }
     const C = (n, d) => new THREE.Color(LOOK.color(n, d));
     this.colors = { bud: C('lampback-bud', '#ffb867'), sick: C('lampback-bud-sick', '#ff5626'), open: C('lampback-bud-open', '#fff0c8'), mote: C('lampback-glimmer', '#c8fff6'), eye: C('lampback-eye', '#d98a2e'), eyeSick: C('lampback-eye-sick', '#c0200f') };
     this.headAt = V(); this.chest = V(); this.backAt = V(); this.tip = V(); this.snout = V();   // where those are in the world (its fight aims with them)
@@ -335,6 +335,8 @@ export class LampbackModel {
     this.lightsOn(o, A, t);
     this.world(this.on(BF, 0.55, 0.25, 0, _p), this.chest); this.world(this.on(BF, 0.5, 0.25, 0.03, _p), this.backAt);
     for (const m of [this.skin, this.leaves]) { const g = m.geometry; g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; this.world(A.at, g.boundingSphere.center); }
+    // its lights are culled with it too: round it, out to its planted boughs, or out to the jelly while its Glimmers are loose
+    const loose = this.motes.some((m) => m.on) ? 3 : 0.8; for (const m of [this.lights, this.shells]) { this.world(A.at, m.boundingSphere.center); m.boundingSphere.radius = loose; }
   }
 
   // ---- the leaves
