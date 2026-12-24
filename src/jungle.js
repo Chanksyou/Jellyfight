@@ -35,6 +35,7 @@ import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
+import { Birth, LAND } from './jungle-birth.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
@@ -51,8 +52,8 @@ export function buildJungle(scene, seed) {
     return out;
   };
 
-  // kept open: the roads, the high grounds' middles, the Elderbell's clearing and where the jelly starts, across it from them
-  const { tops, roads } = land, start = (() => { const x = -Math.sign(tops.reduce((n, t) => n + t.sx, 0)) * 0.37, z = -Math.sign(tops.reduce((n, t) => n + t.sz, 0)) * 0.37; return { x, z }; })();
+  // kept open: the roads, the high grounds' middles, the Elderbell's clearing, and where the jelly comes down in it, in the gap between them
+  const { tops, roads } = land, start = (() => { const x = -Math.sign(tops.reduce((n, t) => n + t.sx, 0)) * LAND * Math.SQRT1_2, z = -Math.sign(tops.reduce((n, t) => n + t.sz, 0)) * LAND * Math.SQRT1_2; return { x, z }; })();
   const open = (x, z, road, top) => roads.every((r) => r.every(([a, b]) => Math.hypot(a - x, b - z) > road)) && tops.every((t) => Math.hypot(t.x - x, t.z - z) > top) && Math.hypot(start.x - x, start.z - z) > 0.35;
   // --- what stands in the way: Heartroots and stones. One that would shut part of the map off is left out
   const solid = new Uint8Array(N * N);
@@ -351,7 +352,7 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
-    this.stage = this.makeStage();
+    this.stage = this.makeStage(); this.birth = new Birth(this);
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.sick = this.stage.elites.map(() => false);
     this.t = 0; this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.touched = 0; this.air = false; this.top = 0; this.size = new THREE.Vector2();
@@ -494,7 +495,7 @@ class Jungle {
       }
       // each beat of the Elderbell goes out along its roots, and through whatever grows by them
       for (let i = 0; i < this.sick.length; i++) { this.sick[i] = false; for (const e of elites) if (e.kind === this.stage.elites[i].kind) this.sick[i] = true; }
-      this.elder.meet(player);
+      if (!this.birth.on) this.elder.meet(player);
       if (this.elder.update(dt, this.sick)) for (const r of this.land.roads) W.pulse(r[4][0], r[4][1], 0.95 + 0.5 * this.elder.bloom);
       this.patter(dt, P); this.stirWater(dt, P, step / dt, bugs);
       W.update(dt); this.water.update(dt, W);

@@ -17,7 +17,8 @@ import { bus } from './events.js';
 import { smooth } from './jungle-land.js';
 
 const TAU = Math.PI * 2;
-const BASE = 0.2, TALL = 0.25, WIDE = 0.37;   // m: how high its rim hangs, how tall the bell is, how far it reaches
+export const BASE = 0.2;
+const TALL = 0.25, WIDE = 0.37;   // m: how high its rim hangs, how tall the bell is, how far it reaches
 export const FOOT = 0.4, THICK = 0.026;      // where a tentacle comes down (m from the middle), and half how thick it is there
 export const BEAT = 6, FAST = 1.5;           // s between beats, and how fast a pulse runs along a root (m/s, as on the Weave)
 
@@ -47,7 +48,7 @@ function tube(points, who, seed, sides, lobes = 0) {
 
 // what all three share: where a pulse is, how sick a root is, and staying out of the jelly's sight
 const COMMON = /* glsl */`
-uniform float uBeat, uBloom; uniform vec3 uHeal, uLong; uniform vec4 uTouch;
+uniform float uBeat, uBloom; uniform vec3 uHeal, uLong; uniform vec4 uTouch, uEgg; uniform float uShow;
 float healed(float who) { return who < 0.5 ? uHeal.x : who < 1.5 ? uHeal.y : uHeal.z; }
 float longOf(float who) { return who < 0.5 ? uLong.x : who < 1.5 ? uLong.y : uLong.z; }
 // sick towards an Elite's end; as it heals the sound part grows from that end inward
@@ -56,7 +57,7 @@ float pulseAt(float s) { float d = uBeat * ${FAST.toFixed(1)} - s; return smooth
 // 0 where it would stand between the camera and the jelly, or right in front of the camera
 float clearOf(vec3 at) {
   vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float k = clamp(dot(at - j, e) / dot(e, e), 0.0, 1.0);
-  return smoothstep(0.07, 0.24, distance(at, j + e * k)) * smoothstep(0.1, 0.4, distance(at, cameraPosition));
+  return max(uShow, smoothstep(0.07, 0.24, distance(at, j + e * k)) * smoothstep(0.1, 0.4, distance(at, cameraPosition)));
 }`;
 const HEAD = '#include <common>\n#include <logdepthbuf_pars_vertex>\n', TAIL = '\n#include <logdepthbuf_vertex>\n}';
 const PIXEL = '#include <common>\n#include <logdepthbuf_pars_fragment>\n', OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
@@ -69,7 +70,7 @@ export class Elder {
   constructor(root, shared, land, random) {
     this.land = land; this.heal = land.roads.map(() => 1); this.bloom = 1; this.beat = 0; this.beats = 0; this.touched = 0; this.since = 9; this.inside = false;
     const y0 = this.y = land.at(0, 0);
-    this.uniforms = { ...shared, uBeat: { value: 0 }, uTouch: { value: new THREE.Vector4(0, 0, 0, 9) }, uGive: { value: new THREE.Vector3() }, uDetail: { value: closeUp() }, uMossA: { value: lit('jungle-moss-a', '#2b3a2c') }, uMossB: { value: lit('jungle-moss-b', '#667654') }, uBloom: { value: 1 }, uHeal: { value: new THREE.Vector3(1, 1, 1) }, uLong: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3(0, y0 + BASE, 0) }, uSick: { value: lit('jungle-corrupt', '#ff1a0c') }, uBell: { value: lit('jungle-elder', '#8fe6d6') }, uBellHeart: { value: lit('jungle-elder-heart', '#e6a9d8') }, uRootA: { value: lit('jungle-bark-a', '#2b211c') }, uRootB: { value: lit('jungle-elder-root', '#8f8370') } };
+    this.uniforms = { ...shared, uBeat: { value: 0 }, uTouch: { value: new THREE.Vector4(0, 0, 0, 9) }, uEgg: { value: new THREE.Vector4() }, uShow: { value: 0 }, uGive: { value: new THREE.Vector3() }, uDetail: { value: closeUp() }, uMossA: { value: lit('jungle-moss-a', '#2b3a2c') }, uMossB: { value: lit('jungle-moss-b', '#667654') }, uBloom: { value: 1 }, uHeal: { value: new THREE.Vector3(1, 1, 1) }, uLong: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3(0, y0 + BASE, 0) }, uSick: { value: lit('jungle-corrupt', '#ff1a0c') }, uBell: { value: lit('jungle-elder', '#8fe6d6') }, uBellHeart: { value: lit('jungle-elder-heart', '#e6a9d8') }, uRootA: { value: lit('jungle-bark-a', '#2b211c') }, uRootB: { value: lit('jungle-elder-root', '#8f8370') } };
     const roots = [], light = { at: [], way: [], ix: [] };
     land.roads.forEach((road, who) => {
       const [fx, fz] = stepOut(road), l = Math.hypot(fx, fz), ux = fx / l, uz = fz / l, under = [0.1, 0.2, 0.3, 0.4];
@@ -191,14 +192,14 @@ export class Elder {
         void main() {
         #include <logdepthbuf_fragment>
         float see = clearOf(vAt); if (see < 0.02) discard;
-        float u = vWay.x, a = vWay.z, rim = 1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vAt))), flow = pulseAt(u * 0.5) * 1.3, g = texture2D(uNoise, vec2(a * 0.32, u * 0.55)).g;
+        float u = vWay.x, a = vWay.z, rim = 1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vAt))), flow = pulseAt(u * 0.5) * (1.3 - 0.8 * uShow), g = texture2D(uNoise, vec2(a * 0.32, u * 0.55)).g;
         vec3 c;
         if (vWay.y < 0.5) {                                          // the bell: glass, with canals running down it that branch near the rim, and a freckled crown
           float w = abs(fract(a * ${(16 / TAU).toFixed(4)}) - 0.5), split = abs(fract(a * ${(32 / TAU).toFixed(4)} + 0.25) - 0.5);
           float canal = smoothstep(0.09, 0.0, w) + smoothstep(0.09, 0.0, split) * smoothstep(0.45, 0.8, u) * 0.7, hem = smoothstep(0.9, 1.0, u);
           float freckle = smoothstep(0.62, 0.72, texture2D(uNoise, vec2(a * 0.95493, u * 1.3)).b) * smoothstep(0.7, 0.2, u);
           c = uBell * (0.03 + rim * rim * 0.55 + canal * (0.34 + 0.9 * flow) * (0.5 + g) + hem * 0.55) + uBellHeart * (freckle * 0.5 + 0.09 * (1.0 - u));
-        } else if (vWay.y < 1.5) c = mix(uBellHeart, uBell, u * 0.4) * (0.05 + rim * rim * 0.45 + 0.35 * flow + 0.3 * g * g);      // its heart: four lobes
+        } else if (vWay.y < 1.5) c = mix(uBellHeart, uBell, u * 0.4) * (0.05 + rim * rim * 0.45 + 0.35 * flow + 0.3 * g * g) * (1.0 + 0.35 * uEgg.w * smoothstep(0.13, 0.03, distance(vAt, uEgg.xyz + vec3(0.0, 0.03, 0.0))));      // its heart: four lobes, one of them alight while it holds the jelly (jungle-birth.js)
         else c = mix(uBellHeart, uBell, u) * (0.06 + 0.2 * g + 0.5 * pulseAt(u * 0.9)) * (1.0 - u * u) * (0.35 + rim);     // the frilled arms under it
         // and light runs out over it from there, as over water
         float to = distance(vAt, uTouch.xyz), ring = (to - uTouch.w * 0.5) / 0.035, second = (to - uTouch.w * 0.5 + 0.11) / 0.03;
@@ -243,6 +244,11 @@ export class Elder {
     if (this.beat > 2) this.beat = BEAT;                     // (it beats at the touch, and the light goes out along its roots)
     bus.emit('elder_touched', { pos: P, much });
   }
+
+  // while a lobe of its heart holds the jelly (jungle-birth.js): where, and how brightly. Below 1 its glass clears from the camera's way again
+  cradle(at, much) { this.uniforms.uEgg.value.set(at.x, at.y, at.z, much); this.uniforms.uShow.value = Math.min(this.uniforms.uShow.value, much > 0 ? 1 : 0); }
+  // and it lets go: a beat, a ring of light over the bell from there, and the glass gives downward
+  let(at) { const U = this.uniforms; this.since = 0; this.beat = BEAT; U.uTouch.value.set(at.x, at.y - 0.02, at.z, 0); U.uGive.value.set(0, -0.03, 0); }
 
   // sick: for each root, whether an Elite still stands at its end. True on the moment it beats
   update(dt, sick) {
