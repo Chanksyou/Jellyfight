@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1161 **The test jungle's bugs stand out** (`?jungle=1` only). They are 25% bigger, in what you see and what you can hit alike, and the corruption burns bright round the whole edge of every one, whichever pattern it wears. Their Health, damage, speed and the reach of their attacks are the same. The knobs are `--jungle-corrupt-size`, `--jungle-corrupt-outline`, `--jungle-corrupt-rim` and `--jungle-corrupt-halo`; the bog has its own of each and is unchanged.
+
 v1160 turns the hidden Sourmere's corruption (`?mire=1`) from a sour green and orange, which got lost beside the sour pools, to a hot violet with deeper edges: on the bugs, their shadows, and the ground and water they foul. The colours are `--mire-corrupt`, `--mire-corrupt-edge`, `--mire-corrupt-stain`, `--mire-corrupt-rim` and `--mire-corrupt-cracks` in `content/look.css`. Stories `mire/its-corruption-is-violet`.
 
 v1159 the Deep End's score and Pearls bonus no longer stops at Depth 20 (×2): each Depth keeps adding 5% up to the deepest Depth, 36 (×2.8), and the leaderboard accepts the higher scores.
