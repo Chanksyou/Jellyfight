@@ -12,6 +12,7 @@ import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
+import { GRADE } from '../graphics.js';
 
 const jungle = () => G().APT.jungle;
 // put the jelly at (x, z) and let the last pulses die
@@ -24,6 +25,40 @@ story('acts/the-jungle-is-off-unless-asked', {
   play() {
     const off = readExperiments('').jungle, on = readExperiments('?jungle=1').jungle, odd = readExperiments('?jungle=x').jungle;
     return ok(off === null && on === 1 && odd === null && !jungle() && !G().run.stage.test && !corruption.on, { off, on, odd });
+  },
+});
+
+// the output pass's grade as drawn: its split tone and grain, and whether the grain moved from one frame to the next
+const drawnGrade = () => {
+  const { gfx, GAME } = G(); GAME.render();
+  const u = gfx.composer.passes.at(-1).material.uniforms, seed = u.grainSeed.value; GAME.render();
+  return { split: u.split.value, grain: u.grain.value, moves: u.grainSeed.value !== seed, dof: !!gfx.dof, far: GRADE.far };
+};
+
+story('acts/the-jungle-grade-stays-in-the-jungle', {
+  about: 'Act 1\'s apartment keeps its own grade: no split tone, no grain, and High\'s focus blur from the jelly back as before (jungle/grade-is-its-own).',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx } = G(), was = gfx.choice;
+    try {
+      gfx.setQuality('medium'); await gfx.ready;
+      const got = drawnGrade();
+      return ok(!jungle() && got.split === 0 && got.grain === 0 && got.far === 0, got);
+    } finally { gfx.setQuality(was); await gfx.ready; }
+  },
+});
+
+story('jungle/grade-is-its-own', {
+  about: 'The jungle draws with a film\'s look on Medium and High: darks lean teal-blue and glows warm, a fine grain (a few percent) moves each frame, and only High softens what lies past --dof-far-jungle m beyond the jelly (sharp round every bug and Warning); Medium draws no blur.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx } = G(), was = gfx.choice;
+    try {
+      gfx.setQuality('medium'); await gfx.ready;
+      const got = { ...drawnGrade(), cool: GRADE.shadow.b > GRADE.shadow.r, warm: GRADE.highlight.r > GRADE.highlight.b };
+      return ok(got.split > 0 && got.grain > 0 && got.grain <= 0.04 && got.moves && got.cool && got.warm && !got.dof && got.far >= 2.5, got);
+    } finally { gfx.setQuality(was); await gfx.ready; }
   },
 });
 

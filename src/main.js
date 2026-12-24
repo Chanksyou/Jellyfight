@@ -462,7 +462,11 @@ scene.background = new THREE.Color(ARENA ? LOOK.color('arena-background', '#0306
 scene.fog = ARENA ? new THREE.FogExp2(LOOK.color('arena-background', '#030611'), LOOK.num('arena-haze', 0.3))
   : new THREE.FogExp2(actColor('haze-color', '#0c0604'), actNum('haze', 0.14));
 readMist(actNum, actColor, !!BUILT || EXPERIMENTS.mist === 0);   // the ground mist over the rooms' floors (mist.js); the arena has none
-if (!ARENA) { GRADE.gain.set(actColor('grade-gain', '#ffffff')); GRADE.lift.set(actColor('grade-lift', '#000000')); GRADE.sat = actNum('grade-sat', 1); }
+if (!ARENA) {
+  GRADE.gain.set(actColor('grade-gain', '#ffffff')); GRADE.lift.set(actColor('grade-lift', '#000000')); GRADE.sat = actNum('grade-sat', 1);
+  GRADE.shadow.set(actColor('grade-shadow', '#ffffff')); GRADE.highlight.set(actColor('grade-highlight', '#ffffff')); GRADE.split = actNum('grade-split', 0); GRADE.grain = actNum('grade-grain', 0);
+  GRADE.far = actNum('dof-far', 0); GRADE.farRamp = actNum('dof-far-ramp', 1); GRADE.farBlur = actNum('dof-far-blur', 1);
+}
 // A stage with a `sky` (act 4's dawn) reads `--<sky>-*` from look.css instead of the night's values: each
 // at the night's first clock minute, and `-late` at its last. setNight (below) moves them along.
 const SKY = !BUILT && stage.sky || null;

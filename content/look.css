@@ -1021,6 +1021,8 @@
   --grade-gain: #fffaf5;       /* the act's picture multiplied by this, after tone mapping */
   --grade-lift: #000000;       /* its darks lifted toward this */
   --grade-sat: 1.04;           /* colour saturation (1 = as it is) */
+  --grade-split: 0;            /* a split tone toward --grade-shadow / --grade-highlight (white: none), and --grade-grain film grain: 0 = none (the jungle has both) */
+  --grade-grain: 0;
   /* --- the ground mist (mist.js): a low uneven fog on the floors of acts 1 to 4, coloured by the baked light where it lies.
      Each --mist-* has an -act<n> mood like the haze; act 4's thickness and colour follow its dawn (--dawn-mist*). The Encore's arena has none. */
   --mist: 3.2;                 /* how thick it lies on the floor (0 = none); with a lower --mist-height it needs more to read the same from the play camera */
@@ -1078,6 +1080,9 @@
   --jungle-corrupt-ground: 0.45;   /* the red in the ground and plants round it (0 none) */
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
   --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
+  --grade-split-jungle: 0.25;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
+  --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
+  --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
