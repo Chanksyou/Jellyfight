@@ -11,8 +11,8 @@
 //          whips up into a ringing wall
 //   drop   further off: it shoots a line up into the canopy, hauls itself up, swings over you and drops, a dome
 // Under angry= of its Health it frenzies: it bobs and rasps, spears angryStrikes= times in a row (stuck angryStuck= s),
-// snaps angrySnaps= times, plucks twice, and climbs faster. Beaten, it heals, and for the rest of the run walks its
-// threads mending them, the light running back into them behind it.
+// snaps angrySnaps= times, plucks twice, and climbs faster. Beaten, it heals, and for the rest of the run lives as a
+// well harvestman does (src/loomwalker-life.js): strolls, grooms, taps about, mends and plucks its threads, rests.
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from
 // whatever it was doing; the legs step by themselves (`walk`), an attack holds the ones it uses (`hold`), and the body
@@ -24,6 +24,7 @@ import { TeleMaterial, hostile, laneHits, blastHits, coneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
+import { Life } from './loomwalker-life.js';
 
 const { sin, cos, hypot, atan2, abs, PI, max, min, sign, exp, floor } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -69,7 +70,7 @@ export class Loomwalker {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.vel = 0; this.turning = 0;
     this.met = this.healed = false; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.since = 0; this.last = null; this.force = null;
-    this.bob = 0; this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fidget = 1.5; this.groom = 6; this.tapT = 0.4; this.tapper = 0; this.tapAt = -9; this.lastSet = 0; this.setAt = -9; this.tour = null; this.stuck = null;
+    this.bob = 0; this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fidget = 1.5; this.groom = 6; this.tapT = 0.4; this.tapper = 0; this.tapAt = -9; this.lastSet = 0; this.setAt = -9; this.life = null; this.stuck = null;
     this.sy = { y: HIGH, v: 0 }; this.sp = { y: 0, v: 0 }; this.sr = { y: 0, v: 0 }; this.stiff = 1;
     this.marks = []; this.cone = null; this.lane = null; this.th = -1;
     for (const th of this.model.threads) { th.well = 0; th.hot = 0; th.lift = 0; th.ring = 0; }
@@ -437,9 +438,9 @@ export class Loomwalker {
   // ---- beaten: it isn't broken, it's well
   beaten() {
     this.clearPrints(); this.healed = true; this.cone = this.lane = null; this.marks = []; this.stiff = 1; this.letAll();
-    this.play('heal', HEAL.secs, HEAL.keys); this.tour = null; this.pause = 1;
+    this.play('heal', HEAL.secs, HEAL.keys); this.life = null;
   }
-  // for the rest of the run (elites.js decor): it walks its threads one by one, spinning, and the light runs back into them
+  // for the rest of the run (elites.js decor): once it has risen, its own life (src/loomwalker-life.js)
   after(dt, P, quiet) {
     this.dt = dt; this.t += dt; this.clock += dt; this.quiet = quiet; this.P = P; this.jelly ||= { height: 0.1 };
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
@@ -452,22 +453,8 @@ export class Loomwalker {
       if (this.now(HEAL.up)) { this.bounce(2); this.dust(this.x, this.z, 6); this.bob = 0.6; }
       if (this.now(HEAL.call)) this.say('well');
       if (this.t > HEAL.up) this.turnTo(you, 3, dt);
-      if (this.t >= HEAL.secs) this.play('stand', 9e9, {});
-    } else {
-      // its rounds: to one end of a thread, then along it to the other, spinning, the thread healing behind it
-      if (!this.tour && (this.pause -= dt) <= 0) { const i = this.model.threads.findIndex((th, k) => k < THREADS && th.well < 1); this.tour = { i: i < 0 ? floor(hash(this.clock) * THREADS) : i, leg: 0 }; }
-      const R = this.tour;
-      if (R) {
-        const T = this.model.threads[R.i], gx = R.leg ? mix(T.ax, T.bx, 0.92) : mix(T.ax, T.bx, 0.08), gz = R.leg ? mix(T.az, T.bz, 0.92) : mix(T.az, T.bz, 0.08);
-        const dx = gx - this.x, dz = gz - this.z, d = hypot(dx, dz), a = atan2(dx, dz);
-        this.turnTo(a, 4, dt);
-        if (d > 0.02) { if (abs(wrap(a - this.yaw)) < 0.7) { go = STROLL * (R.leg ? 0.6 : 0.9); this.heading = a; this.x += dx / d * go * dt; this.z += dz / d * go * dt; } }
-        else if (!R.leg) R.leg = 1;
-        else { this.tour = null; this.pause = 2 + 2 * hash(this.clock); }
-        this.base.spin = R.leg ? 1 : 0;
-        if (R.leg) { T.well = max(T.well, this.across(R.i, this.x, this.z).s); if ((this.spinT = (this.spinT || 0) - dt) <= 0) { this.spinT = 1.1; if (this.near) sfx.loomSpin(); } }
-      } else if (this.far < 0.8) this.turnTo(you, 2.5, dt);
-    }
+      if (this.t >= HEAL.secs) this.life = new Life(this);
+    } else go = this.life.tick(dt, you);
     this.vel += (go - this.vel) * (1 - exp(-6 * dt)); this.speed = this.vel;
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
     this.walk(dt, free); this.draw(dt, you);
@@ -477,6 +464,7 @@ export class Loomwalker {
   draw(dt, toward) {
     const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1, F = this.feet;
     for (let i = 0; i < CH.length; i++) { const q = CH[i], v = K[q] ? read(K[q], t) : STAND[q]; if (q === 'ahead' && this.move === 'stuck') { B[q] += (v - B[q]) * (1 - exp(-6 * dt)); continue; } if ((q === 'chel' || q === 'palp') && this.move === 'alone' && this.feet[0].held) continue; B[q] = this.from[q] + (v - this.from[q]) * k; }
+    this.life?.pose(B);
     for (let i = 0; i < CH.length; i++) O[CH[i]] = B[CH[i]];
     // the body rides its legs: it sinks a touch toward a lifted leg, leans into turns and forward as it hurries
     let upL = 0, upR = 0, upF = 0, upB = 0;
@@ -484,7 +472,7 @@ export class Loomwalker {
     O.y -= 0.12 * (upL + upR) / 3; O.roll += 1.2 * (upR - upL) * calm; O.pitch += 0.8 * (upB - upF) * calm;
     O.roll -= clamp(this.turning, -3, 3) * 0.05 * calm; O.pitch -= this.vel * 0.35; O.hyaw += clamp(this.turning, -3, 3) * 0.06;
     // it is never still: a slow sway on its legs, breath, and its alarm bobbing (fast, up and down)
-    const idle = this.move === 'stand' || this.move === 'alone' || this.move === 'startle';
+    const idle = this.move === 'stand' || this.move === 'alone' || this.move === 'startle' || (this.life && this.move !== 'stroll' && this.move !== 'mend');
     if (idle) { O.y += 0.005 * sin(c * 1.1) * calm; O.aside += 0.007 * sin(c * 0.63) * calm; O.ahead += 0.005 * sin(c * 0.41 + 1) * calm; O.roll += 0.03 * sin(c * 0.63 + 0.6) * calm; O.hp += 0.05 * sin(c * 0.8); }
     if (e?.angry && !this.healed && idle && hash(floor(c * 0.4)) > 0.7 && this.bob < 0.05) this.bob = 0.7;
     this.bob = max(0, this.bob - dt * 1.6); O.y += 0.016 * min(1, this.bob) * sin(c * 38) * calm;
