@@ -147,6 +147,10 @@ import './stories/mist.js';
 import './stories/jungle.js';
 import './stories/jungle-climbing.js';
 import './stories/veilcrane.js';
+import './stories/mire.js';
+import './stories/mire-hazards.js';
+import './stories/mire-animals.js';
+import './stories/mire-sound.js';
 import './stories/tanglecrown.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
 
