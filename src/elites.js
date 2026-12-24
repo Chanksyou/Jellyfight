@@ -169,7 +169,6 @@ import { buildCoffer, COFFER } from './coffer-model.js';
 import { buildBowl } from './bowl-model.js';
 import { buildPillow } from './pillow-model.js';
 import { buildHeadphones } from './headphones-model.js';
-import { Veilcrane } from './veilcrane.js';
 import { BAKED_LAYOUT } from './layout-baked.js';
 import { movables } from './layout.js';
 import { markMoved } from './static-batch.js';
@@ -660,7 +659,7 @@ function headphonesModel() {
 
 // the Veilcrane (the jungle; veilcrane-model.js): it moves itself (`brain`: veilcrane.js), and is drawn from the world's own points (`skin`)
 function veilcraneModel(spec) {
-  const brain = new Veilcrane(spec);
+  const brain = new spec.brain(spec);                                // (jungle.js hands it over: the apartment's acts never load it)
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
 }
 
@@ -1519,7 +1518,7 @@ export class Elites {
 
     // things that only hang there: a hanging elite goes back up its wall; clock hands keep time
     for (const d of this.decor) {
-      if (d.brain) { d.brain.after(dt, P); if (d.brain.move === 'heal' && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
+      if (d.brain) { d.brain.after(dt, P, juice.calm || this.fx.reducedMotion.matches); if (d.brain.move === 'heal' && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
       if (d.wall) d.holder.position.y += (d.hangY - d.holder.position.y) * (1 - Math.exp(-2.5 * dt));
       d.model.group.scale.setScalar(1);
       d.model.group.position.set(0, 0, 0);

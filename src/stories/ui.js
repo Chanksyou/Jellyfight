@@ -212,7 +212,7 @@ story('ui/icon-coverage', {
     const groups = {
       stats: [...DISPLAY_STATS, 'crit'], jellies: Object.keys(CONTENT.jellies),
       upgrades: CONTENT.upgrades, treasures: TREASURES, evolutions: EVOLUTIONS,
-      elites: Object.values(CONTENT.elites).filter((e) => e.id), bosses: Object.keys(CONTENT.bosses), pressures: CONTENT.pressures,
+      elites: Object.values(CONTENT.elites).filter((e) => e.id && !e.test), bosses: Object.keys(CONTENT.bosses), pressures: CONTENT.pressures,
     };
     const probe = document.createElement('div'), seen = new Set(), missing = [], sheets = new Map();
     document.body.append(probe);

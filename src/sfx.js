@@ -2636,10 +2636,10 @@ export const sfx = {
     swell('sine', [690 * j, 1550 * j], d, 0.012, { peak: 0.92 });
     });
   },
-  // the hero hit: the neck whips out (a crack on the call), then the beak goes thock into the root 70 ms later (transient,
+  // the hero hit: the neck whips out (a crack on the call), then the beak goes thock into the root `hit` s later (transient,
   // wooden body, weight), and moss and splinters fall
-  craneStrike() {
-    if (!ready() || !gap('craneStrike', 100)) return; const j = jitter(0.07), hit = 0.07, before = taken;
+  craneStrike(hit = 0.07) {
+    if (!ready() || !gap('craneStrike', 100)) return; const j = jitter(0.07), before = taken;
     if (sample('crane-strike', { urgent: true, peakAt: now() + hit })) return;
     under(before, () => {
     noise(4300 * j, 0.9, 0.035, 0.158, 'highpass'); tone('triangle', 2300 * j, 620 * j, 0.03, 0.058); swell('noise', [1500 * j, 4200 * j, 1300 * j], 0.09, 0.086, { peak: 0.35, q: 1.2 });
