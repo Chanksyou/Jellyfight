@@ -146,6 +146,13 @@ crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head a
   return ok([eyes, feet, jelly].every(([x, y]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.97) && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ eyes, feet, jelly, view, tilt, after: tpc.viewPitch }));
 });
 
+crStory('well-it-is-seen-head-to-feet-while-you-visit', "Healed, it's as tall as ever, so the view stays its own for as long as you keep it company on its ground, and is yours again once you leave.", () => {
+  const { tpc } = G(), P = G().player.position, tilt = tpc.pitch, e = healed(), B = e.brain, v = new THREE.Vector3(); let seen = 0, n = 0;
+  for (let k = 0; k < 60 * 30; k++) { const dx = e.base.x + B.x - P.x, dz = e.base.z + B.z - P.z; tpc.yaw = Math.atan2(-dx, -dz); step(1); if (k % 10 || Math.hypot(dx, dz) > 1) continue; n++; const [x, y] = v.copy(B.model.eyes).project(tpc.camera).toArray(); if (Math.abs(x) < 1 && Math.abs(y) < 1) seen++; }
+  const view = tpc.viewPitch, far = craneSpot(0, 1.9); tp(far.x, far.y, far.z); step(300);
+  return ok(n > 20 && seen / n > 0.9 && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ seen: seen / n, n, view, tilt, after: tpc.viewPitch }));
+});
+
 crStory('its-head-stays-in-view-with-your-back-to-the-wall', "Its ground is in a corner of the map: with the jelly's back to the wall there the view is squeezed in close, so it gets wider and aims higher, and the bird's head is still on the screen with the jelly.", () => {
   const { tpc } = G(), P = G().player.position, e = startCrane(), v = new THREE.Vector3(), x = Math.sign(e.base.x) * 3.42; tp(x, G().APT.jungle.land.at(x, e.base.z) + 0.01, e.base.z);
   for (let i = 0; i < 150; i++) { tpc.yaw = Math.atan2(P.x - e.base.x, P.z - e.base.z); step(1); }
