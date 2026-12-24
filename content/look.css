@@ -1125,7 +1125,7 @@
   /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
   --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
   --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
-  --wickmother-flame: #ff7a14;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
+  --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
   --wickmother-rim: 0.8;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a, #ffd98a; --wickmother-mud: #2a2418, #3d3a22, #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */

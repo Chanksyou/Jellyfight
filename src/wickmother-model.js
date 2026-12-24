@@ -53,7 +53,7 @@ void main() {
   #include <logdepthbuf_vertex>
 }`;
 // vFx: how much her eggs light it (an egg: which one), how far toward her nose (0 the tail, 1 the snout), what it is:
-//   -3 inside her mouth, -1 belly, 0 skin, 1 toes, 2 an egg, 3 her tongue, 4 a gill, 5 an eye
+//   -3 inside her mouth, -1 belly, 0 skin (up to 0.4: a leg, where it joins her), 1 toes, 2 an egg, 3 her tongue, 4 a gill, 5 an eye
 const FRAGMENT = `#include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uHaze, uMoon, uMoonDir, uPulse, uSky, uRot, uRotEdge, uSkin, uMottle, uBelly, uFreckle, uMaw, uGill, uEye, uFire, uShell;
@@ -74,10 +74,11 @@ void main() {
   vec3 n = normalize(vN), v = normalize(vV); if (isGill > 0.5 && dot(n, v) < 0.0) n = -n;
   vec3 t1 = texture2D(uNoise, q * vec2(2.0, 0.55)).rgb, t2 = texture2D(uNoise, q * vec2(5.0, 1.7) + 0.37).rgb;
   float skin = (1.0 - isEgg) * (1.0 - isEye) * (1.0 - isGill);
-  n = normalize(n + skin * ((t2 - 0.5) * 0.5 + (t1 - 0.5) * 0.35));       // her skin is loose and creased: it breaks the light up
-  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 3.6), side = 1.0 - abs(n.y);
+  vec3 t3 = texture2D(uNoise, q * vec2(13.0, 4.6) + 0.71).rgb; float near = 1.0 - smoothstep(0.25, 0.7, fwidth(q.y * 4.6) * 16.0), pebble = smoothstep(0.34, 0.66, t3.g);
+  n = normalize(n + skin * ((t2 - 0.5) * 0.65 + (t1 - 0.5) * 0.4 + (t3 - 0.5) * 0.9 * near));       // her skin is loose and creased: it breaks the light up
+  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 3.6) * (1.0 - clamp(kind * 2.5, 0.0, 1.0) * step(kind, 0.45)), side = 1.0 - abs(n.y);
   // black, mottled deep blue-grey; the grooves between her ribs; a paler belly
-  vec3 base = mix(uSkin, uMottle, smoothstep(0.42, 0.72, t1.g * 0.6 + t2.b * 0.4) * 0.8);
+  float marble = smoothstep(0.44, 0.56, t1.g * 0.62 + t2.b * 0.38); vec3 base = mix(uSkin * 0.62, uMottle, marble) * (0.55 + 0.75 * mix(0.5, pebble, near));
   float rib = smoothstep(0.16, 0.0, abs(fract(q.y * 6.0 + 0.15 * t1.r) - 0.5)) * side * smoothstep(0.38, 0.44, vFx.y) * smoothstep(0.74, 0.7, vFx.y);
   base *= 1.0 - 0.55 * rib;
   float under = smoothstep(-0.25, -0.9, kind) * smoothstep(-2.4, -1.4, kind); base = mix(base, uBelly * (0.75 + 0.5 * t2.g), under * 0.85);
@@ -187,7 +188,7 @@ export class WickmotherModel {
       for (let j = 0; j <= SIDES; j++) {
         const top = max(0, CY[j]), nest = r[0] === 1 ? smooth(1.25, 0.8, r[1]) : r[0] === 0 ? smooth(0.75, 1, r[1]) * 0.8 : r[0] === 2 ? 0.8 : smooth(0.45, 0, r[1]) * 0.7;
         const maw = r[0] === 3 && r[1] > 0.14 && CY[j] < -0.45;
-        fx.push(nest * pow(top, 1.5), nose, maw ? -3 : CY[j] < -0.4 ? -1 : 0); uv.push(j / SIDES, m / 0.1);
+        fx.push(nest * pow(top, 1.5), nose, maw ? -3 : CY[j] < -0.4 ? -1 : 0); uv.push(0.5 + (j / SIDES - 0.5) * (r[0] === 3 ? max(0.15, headWide(r[1]) / headWide(0)) : 1), m / 0.1);   // (narrowing with her snout, or the skin would streak there)
       }
     }
     grid(0, RINGS, SIDES + 1);
@@ -196,7 +197,7 @@ export class WickmotherModel {
     this.tongueT = add(12, 8, () => [0, 0.95, 3]);
     this.eyes = [0, 1].map(() => add(8, 12, (u, w) => [0, 0.95, 5, w, u]));
     this.lids = [0, 1].map(() => add(7, 8, (u, w) => [0.2, 0.95, 0, 0.35 + 0.3 * w, u]));
-    this.legs = [0, 1, 2, 3].map((i) => add(12, 10, (u, w) => [0.12 * (1 - u), i < 2 ? 0.72 : 0.42, 0]));
+    this.legs = [0, 1, 2, 3].map((i) => add(12, 10, (u, w) => [0.12 * (1 - u), i < 2 ? 0.72 : 0.42, 0.15 + 0.25 * smooth(0.5, 0.1, u), 0.3 + 0.36 * w, u * 0.9]));
     this.toes = Array.from({ length: 18 }, (_, i) => add(6, 6, (u) => [0, i < 8 ? 0.72 : 0.42, u > 0.7 ? 1 : 0]));
     this.eggT = NEST.map((_, i) => add(9, 12, (u, w) => [i, 0.5, 2, w, u]));
     this.stalks = Array.from({ length: 6 }, () => add(6, 5, () => [0.1, 0.9, 0]));
@@ -248,7 +249,6 @@ export class WickmotherModel {
     const C = this.chain, o = this.pose, dx = o.x - this.px, dz = o.z - this.pz, went = hypot(dx, dz); this.px = o.x; this.pz = o.z;
     if (went > 0.25) { this.straighten(); return; }                     // (put somewhere else)
     if (dt > 0) { const k = 1 - exp(-9 * dt); this.pace += (went / dt - this.pace) * k; this.vx += (dx / dt - this.vx) * k; this.vz += (dz / dt - this.vz) * k; }
-    this.phase += went * TAU / (0.13 + 0.09 * min(1, this.pace));       // a stride's worth of ground to each sway of her back
     C[0].x = o.x; C[0].z = o.z; C[0].a = o.yaw + PI; let a = C[0].a; const ease = 1 - exp(-dt * (this.pace > 0.05 ? 1.3 : 3.6 + 2 * abs(o.curl)));
     for (let i = 1; i < NODES; i++) {
       const c = C[i], b = C[i - 1], most = i === 1 ? 0.2 : i <= HIP ? 0.33 : 0.42; let q = wrap(atan2(c.x - b.x, c.z - b.z) - a);
@@ -262,11 +262,12 @@ export class WickmotherModel {
     const o = this.pose, t = this.t, U = this.uniforms, C = this.chain, R = this.rings, well = clamp(1 - this.sick * (this.line < 0 ? 1 : 0)) * (this.hope > 0.5 ? 1 : 0);
     U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uGround.value = this.home.y;
     U.uFire.value.copy(this.fireSick).lerp(this.fireWell, well); this.uCold.copy(U.uFire.value); this.uTip.copy(this.tipSick).lerp(this.tipWell, well); this.glow.copy(this.glowSick).lerp(this.glowWell, well);
-    const shake = o.shake * sin(t * 46), breath = 1 + 0.018 * sin(t * 2.1) + 0.05 * max(0, o.squash), sway = min(1, this.pace * 3.2), flat = 1 - o.squash * 0.35;
-    // ---- where each joint is: swaying side to side as she walks, over the ground under it
+    const shake = o.shake * sin(t * 46), breath = 1 + 0.018 * sin(t * 2.1) + 0.05 * max(0, o.squash), sway = min(1, this.pace * 12) * (1 - 0.45 * smooth(0.6, 1.3, this.pace)), flat = 1 - o.squash * 0.35;
+    // ---- where each joint is, over the ground under it. A salamander walks by bending: her back bows out on the side
+    // whose front foot is reaching, which carries that shoulder and the other hip forward, and the wave runs on down her tail
     for (let i = 0; i < NODES; i++) {
       const c = C[i], u = i / HIP, tail = max(0, (i - HIP) / TAILN), sx = cos(c.a), sz = -sin(c.a);
-      const w = i <= HIP ? sway * 0.011 * cos(this.phase) * cos(PI * u) + shake * 0.004 * cos(i * 1.7) : sway * (0.011 + 0.02 * tail) * -cos(this.phase - tail * 3.4) + (0.012 * sin(t * 0.8 - tail * 2.4) * tail + shake * 0.006) * (1 - sway * 0.5);
+      const w = i <= HIP ? sway * 0.02 * cos(this.phase) * sin(PI * u) + shake * 0.004 * cos(i * 1.7) : sway * -(0.02 * min(1, tail * 4) + 0.02 * tail) * cos(this.phase - 0.5 - tail * 3.2) + (0.012 * sin(t * 0.8 - tail * 2.4) * tail + shake * 0.006) * (1 - sway * 0.5);
       c.ox = c.x + sx * w; c.oz = c.z + sz * w; c.g = this.ground(c.ox, c.oz);
     }
     for (let i = 0; i < NODES; i++) { const g = (C[max(0, i - 1)].g + C[i].g * 2 + C[min(NODES - 1, i + 1)].g) / 4, u = i / HIP; C[i].y = max(g, C[i].g - 0.004) + (i <= HIP ? o.y + o.cl * (1 - u) + o.hl * u + o.arch * sin(PI * u) : 0); }
@@ -294,7 +295,7 @@ export class WickmotherModel {
       if (part === 0) {                                                 // her tail: round at the root, then a tall blade with a fin above and below
         const x = (1 - u) * TAILN, k = min(TAILN - 1, floor(x)), f = x - k, A = T[k], B = T[k + 1], v = 1 - u;
         r.p.lerpVectors(A.p, B.p, f); r.R.lerpVectors(A.R, B.R, f).normalize(); r.U.lerpVectors(A.U, B.U, f).normalize();
-        r.a = mix(0.031, 0.0035, pow(v, 0.62)) * (v > 0.97 ? 0.6 : 1); r.t = (mix(0.026, 0.004, pow(v, 1.7)) + 0.007 * sin(PI * clamp(v * 1.05))) * flat; r.b = mix(0.024, 0.0035, pow(v, 1.4)) + 0.003 * sin(PI * v);
+        r.a = (mix(0.031, 0.0035, pow(v, 0.62)) + 0.009 * bump(v, -0.02, 0.09)) * (v > 0.97 ? 0.6 : 1); r.t = (mix(0.026, 0.004, pow(v, 1.7)) + 0.007 * sin(PI * clamp(v * 1.05))) * flat; r.b = mix(0.024, 0.0035, pow(v, 1.4)) + 0.003 * sin(PI * v);
         if (i === 0) { r.a = r.t = r.b = 0.0006; }
       } else if (part === 1) {                                          // her back
         const x = u * HIP, k = min(HIP - 1, floor(x)), f = x - k, f2 = f * f * (3 - 2 * f), A = C[k], B = C[k + 1], P0 = C[max(0, k - 1)], P3 = C[k + 2];
@@ -302,7 +303,7 @@ export class WickmotherModel {
         r.p.set(cr(P0.ox, A.ox, B.ox, P3.ox), cr(P0.y, A.y, B.y, k + 2 > HIP ? 2 * B.y - A.y : P3.y), cr(P0.oz, A.oz, B.oz, P3.oz));
         const a = A.a + wrap(B.a - A.a) * f2; r.R.set(-cos(a), 0, sin(a)); r.U.copy(UP);
         const q = roll * (1 - 0.6 * u), c = cos(q), s = sin(q); _a.copy(r.R).multiplyScalar(c).addScaledVector(r.U, s); r.U.multiplyScalar(c).addScaledVector(r.R, -s); r.R.copy(_a);
-        r.a = trunkWide(u) * (2 - flat) * breath; r.t = trunkHigh(u) * flat * breath; r.b = 0.027 * flat;
+        r.a = (trunkWide(u) + 0.007 * bump(u, 0.02, 0.15) + 0.008 * bump(u, 0.98, 0.15)) * (2 - flat) * breath; r.t = trunkHigh(u) * flat * breath; r.b = 0.027 * flat;
       }
     }
     const S0 = R[TR + BR - 1], shoulder = _c.set(C[0].ox, C[0].y, C[0].oz);
@@ -312,7 +313,7 @@ export class WickmotherModel {
         const k = smooth(0, 1, u); _a.set(shoulder.x + sin(y0) * 0.014, shoulder.y + 0.001, shoulder.z + cos(y0) * 0.014); _b.copy(_base).addScaledVector(_hF, -0.012);
         const c0 = (1 - u) ** 3, c1 = 3 * u * (1 - u) ** 2, c2 = 3 * u * u * (1 - u), c3 = u ** 3;
         r.p.copy(shoulder).multiplyScalar(c0).addScaledVector(_a, c1).addScaledVector(_b, c2).addScaledVector(_base, c3);
-        r.R.copy(S0.R).lerp(_hR, k).normalize(); r.U.copy(S0.U).lerp(_hU, k).normalize(); r.a = mix(0.038, headWide(0), k); r.t = mix(trunkHigh(0) * flat, 0.0245, k); r.b = mix(0.027, 0.0215, k) + 0.004 * o.throat * k;
+        r.R.copy(S0.R).lerp(_hR, k).normalize(); r.U.copy(S0.U).lerp(_hU, k).normalize(); r.a = mix(0.038, headWide(0), k) + 0.006 * bump(u, 0, 0.45); r.t = mix(trunkHigh(0) * flat, 0.0245, k); r.b = mix(0.027, 0.0215, k) + 0.004 * o.throat * k;
       } else {                                                          // her head: flat on top, the roof of her mouth under it from the jaw's hinge on
         this.hp(HEAD * u, -0.002 * u, 0, r.p); r.R.copy(_hR); r.U.copy(_hU); r.a = headWide(u); const end = pow(max(0, 1 - pow(u, 5)), 0.5);
         r.t = (mix(0.0245, 0.0135, smooth(0.15, 0.95, u)) + 0.0035 * bump(u, 0.3, 0.16)) * max(0.06, end); r.b = mix(0.0215, 0.0045, smooth(0.02, 0.17, u)) * max(0.1, end);
@@ -363,8 +364,8 @@ export class WickmotherModel {
       const s = q ? 1 : -1, open = clamp(o.eye, 0.04, 1.3); this.hp(0.052, 0.0165, s * 0.0315, _e);
       _a.copy(_hR).multiplyScalar(s * 0.72).addScaledVector(_hU, 0.6).addScaledVector(_hF, 0.4).normalize(); _b.crossVectors(UP, _a); if (_b.lengthSq() < 1e-6) _b.copy(_hF); _b.normalize();
       this.ball(this.eyes[q], _e, _a, _b, 0.0098 * (0.6 + 0.4 * min(1, open)), 0.0098, 0.0098 * min(1.05, 0.3 + 0.75 * open));
-      const L = this.lids[q].P; for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; L[i].copy(_e).addScaledVector(_b, u * 0.0114).addScaledVector(_hU, 0.0076 * (1 - u * u) * (0.3 + 0.7 * min(1, open)) + 0.0004).addScaledVector(_a, 0.0032 * (1 - u * u) + 0.0012); }
-      this.lay(this.lids[q], _a, (u) => { _ra = _rb = 0.0032 * pow(sin(PI * clamp(0.06 + 0.88 * u)), 0.6) + 0.0003; });
+      const L = this.lids[q].P; for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; L[i].copy(_e).addScaledVector(_b, u * 0.0114).addScaledVector(_hU, 0.0092 * (1 - u * u) * (0.3 + 0.7 * min(1, open)) + 0.0004).addScaledVector(_a, 0.0032 * (1 - u * u) + 0.0012).addScaledVector(_hR, -s * 0.0055 * min(1, open) * (1 - u * u)); }
+      this.lay(this.lids[q], _a, (u) => { _ra = _rb = 0.0026 * pow(sin(PI * clamp(0.06 + 0.88 * u)), 0.6) + 0.0003; });
     }
     // her gills: three a side behind the head, folded back along her neck or spread wide, always stirring
     for (let g = 0; g < 6; g++) {
@@ -394,14 +395,16 @@ export class WickmotherModel {
     const C = this.chain;
     for (let i = 0; i < 4; i++) {
       const F = this.feet[i], front = i < 2, sd = i % 2 ? -1 : 1, c = C[front ? 0 : HIP], a = front ? o.yaw : c.a + PI, Rx = cos(a), Rz = -sin(a), Fx = sin(a), Fz = cos(a), [l1, l2] = LINKS;
-      const H = _c.set(c.ox + Rx * sd * 0.026 - Fx * (front ? 0.008 : 0), c.y - 0.006, c.oz + Rz * sd * 0.026 - Fz * (front ? 0.008 : 0)), foot = _e.set(F.x, F.up + this.ground(F.x, F.z) + 0.0055, F.z);
+      const H = _c.set(c.ox + Rx * sd * 0.02 - Fx * (front ? 0.008 : 0), c.y - 0.006, c.oz + Rz * sd * 0.02 - Fz * (front ? 0.008 : 0)), foot = _e.set(F.x, F.up + this.ground(F.x, F.z) + 0.0055, F.z);
       _d.subVectors(foot, H); const D = min(_d.length(), (l1 + l2) * 0.99); _d.normalize();
       const k = (l1 * l1 - l2 * l2 + D * D) / (2 * D), up = sqrt(max(0, l1 * l1 - k * k));
       _n.set(Rx * sd * 0.5 - Fx * (front ? 0.55 : -0.45), 0.8, Rz * sd * 0.5 - Fz * (front ? 0.55 : -0.45)); _n.addScaledVector(_d, -_n.dot(_d)).normalize();
       const knee = _a.copy(H).addScaledVector(_d, k).addScaledVector(_n, up), end = _b.copy(H).addScaledVector(_d, D), P = this.legs[i].P;
       { const low = this.ground(end.x, end.z) + 0.0055; if (end.y < low) end.y = low; }
       for (let q = 0; q < 12; q++) { const u = q / 11, v = 1 - u, m = 0.9; P[q].copy(H).multiplyScalar(v * v).addScaledVector(knee, 2 * u * v * m).addScaledVector(end, u * u).addScaledVector(H, u * v * (1 - m)).addScaledVector(end, u * v * (1 - m)); }
-      _s.set(Fx, 0, Fz); this.lay(this.legs[i], _p.copy(_s), (u) => { const w = 0.0165 * pow(1 - clamp(u / 0.75), 1.1) + 0.0088 + 0.0025 * bump(u, 0.5, 0.12); _ra = w + 0.003 * smooth(0.82, 0.97, u); _rb = u > 0.86 ? mix(w, 0.005, smooth(0.86, 1, u)) : w; });
+      _s.set(Fx, 0, Fz); this.lay(this.legs[i], _p.copy(_s), (u) => { const w = 0.0165 * pow(1 - clamp(u / 0.75), 1.1) + 0.0088 + 0.0025 * bump(u, 0.5, 0.12); _ra = w + 0.003 * smooth(0.82, 0.97, u) + 0.007 * smooth(0.3, 0, u); _rb = u > 0.86 ? mix(w, 0.005, smooth(0.86, 1, u)) : w - 0.004 * smooth(0.3, 0, u); });
+      // where it grows out of her its skin faces the way her flank does, so the light runs over the join
+      for (let q = 0; q < 6; q++) { const k = smooth(0.45, 0.05, q / 11); for (let j = 0; j <= 10; j++) { const v = (this.legs[i].from + q * 11 + j) * 3, N = this.nrm; _p.set(N[v], N[v + 1], N[v + 2]).lerp(_n.set(Rx * sd * 0.75, 0.66, Rz * sd * 0.75), k).normalize(); N[v] = _p.x; N[v + 1] = _p.y; N[v + 2] = _p.z; } }
       // her toes: four in front, five behind, long, soft and spread, round at the tip
       const nt = front ? 4 : 5, lift = clamp(F.up / 0.02), Y = a + sd * (front ? 0.35 : 0.85);
       for (let q = 0; q < nt; q++) {
@@ -418,7 +421,7 @@ export class WickmotherModel {
     for (let i = 0; i < EGGS; i++) {
       const e = this.eggs[i], [u, s, size] = NEST[i], x = (1 - u) * BR, k = min(BR - 1, floor(x)), f = x - k, A = R[TR + k], B = R[TR + k + 1], on = clamp(e.lit * o.lit * e.out, 0, 2.2), r = 0.0112 * size * (0.35 + 0.65 * e.out) * (1 + 0.05 * sin(t * 2.6 + i));
       _p.lerpVectors(A.p, B.p, f); _b.lerpVectors(A.R, B.R, f).normalize(); _a.lerpVectors(A.U, B.U, f).normalize(); const a = mix(A.a, B.a, f), up = mix(A.t, B.t, f);
-      _e.copy(_p).addScaledVector(_b, s * a * 0.9).addScaledVector(_a, up * sqrt(1 - s * s * 0.72) + 0.0008); this.ball(this.eggT[i], _e, _a, _b, r * 1.05, r, r);
+      _e.copy(_p).addScaledVector(_b, s * a * 0.9).addScaledVector(_a, up * sqrt(1 - s * s * 0.72) - 0.002); this.ball(this.eggT[i], _e, _a, _b, r * 1.05, r, r);
       E[i] = on; sum += on;
       this.world(_e, e.at);
       if (on > 0.03) this.flames.put(e.at.x, e.at.y + r * 0.7 + 0.008, e.at.z, 0.0135 * size * (0.4 + 0.6 * on), min(1.5, 0.25 + 0.85 * on), e.seed, -this.vx * 0.9, -this.vz * 0.9, e.at.y - 1);

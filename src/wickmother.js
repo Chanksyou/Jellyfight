@@ -92,7 +92,7 @@ export class Wickmother {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.last = null; this.force = null;
-    this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.lastPair = 0; this.waveAt = -9; this.gleam = 0;
+    this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.lastPair = 0; this.sway0 = this.sway1 = this.model.phase = 0; this.waveAt = -9; this.gleam = 0;
     this.gas = this.cone = this.disc = null; this.marks = []; this.held = null; this.laid = 0;
     for (const e of this.model.eggs) { e.lit = 1; e.out = 1; e.back = 0; }
     this.clearPrints(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.6;
@@ -124,7 +124,7 @@ export class Wickmother {
 
   // ---- her four feet: each stays where it was put until it steps, two at a time across from each other
   wants(i, to) {
-    const [a, f] = STANCE[i], H = this.model.hip, front = i < 2, y = front ? this.yaw : H.yaw, w = a * this.base.wide, d = f + min(0.07, this.speed * 0.06);
+    const [a, f] = STANCE[i], H = this.model.hip, front = i < 2, y = front ? this.yaw : H.yaw, w = a * this.base.wide, d = f + max(min(0.07, this.speed * 0.06), 0.03 * smooth(0, 0.06, this.speed));   // (she reaches ahead of where a foot would stand)
     return to.set((front ? this.x : H.x) + cos(y) * w + sin(y) * d, 0, (front ? this.z : H.z) - sin(y) * w + cos(y) * d);
   }
   step(i, x, z, long, high) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, t: 0, long, high }); }
@@ -136,15 +136,18 @@ export class Wickmother {
       f.x = mix(f.x0, f.x1, k); f.z = mix(f.z0, f.z1, k); f.up = f.high * sin(PI * f.t ** 0.8);
       if (f.t >= 1) { f.up = 0; if (this.near) this.tread(f); }
     }
+    { const f = this.feet[this.lastPair]; if (this.sway1) this.model.phase = mix(this.sway0, this.sway1, smooth(0, 1, f.t)); if (f.t >= 1 && this.sway1 > 1e3) this.sway1 = this.sway0 = this.model.phase %= TAU; }
     if (!free) return;
     const down = (i) => this.feet[i].t >= 1, need = (i) => this.wants(i, _a).distanceTo(_b.set(this.feet[i].x, 0, this.feet[i].z));
+    const v = this.speed, reach = (this.healed && v < 0.01 ? 0.03 : 0.016) + min(0.05, v * 0.045) + 0.034 * smooth(0, 0.05, v) * smooth(0.35, 0.15, v);   // how far a foot is left behind: long slow strides at a walk, quick ones at a run
     for (const p of this.lastPair ? [0, 1] : [1, 0]) {                  // the pair that waited goes first
       const q = 3 - p, o = 1 - p;
       if (!down(p) || !down(q)) continue;
-      const far = max(need(p), need(q)); if (far < 0.09 && !(down(o) && down(3 - o))) continue;   // (springing off, she doesn't wait for the other two)
-      if (far > 0.016 + min(0.05, this.speed * 0.045)) {
-        const long = clamp(0.07 / (this.speed + 0.06), 0.055, this.healed ? 0.4 : 0.3);
+      const far = max(need(p), need(q)); if (far < 0.09 && !(down(o) && down(3 - o) && (v < 0.02 || v > 0.35 || max(need(o), need(3 - o)) > reach / 2))) continue;   // (springing off, she doesn't wait for the other two)
+      if (far > reach) {
+        const long = clamp(0.07 / (this.speed + 0.06), 0.055, this.healed ? 0.5 : 0.3);
         for (const i of [p, q]) { this.wants(i, _a); this.step(i, _a.x, _a.z, long, 0.011 + min(0.014, far * 0.3)); } this.lastPair = p;
+        this.sway0 = this.model.phase; this.sway1 = (floor(this.sway0 / PI + 0.01) + 1) * PI; if (((this.sway1 / PI + 0.5) & 1) !== p) this.sway1 += PI;   // (her back is bowed out to this front foot's side, an even turn the left, by the time it lands)
         break;
       }
     }
@@ -517,7 +520,7 @@ export class Wickmother {
     for (const f of this.fires) {
       if (f.t >= f.secs) continue; f.t += dt; if (f.t < 0) continue;
       const u = f.t / f.secs, on = smooth(0, 0.07, f.t) * smooth(1, 0.55, u), s = f.size * (0.35 + 0.65 * smooth(0, 0.1, f.t)) * (1 - 0.45 * u * u);
-      M.fires.push(FLARE(f, s, 0, 0, on * 1.1, f.seed, s));
+      M.fires.push(FLARE(f, s, 0, 0, on * 0.8, f.seed, s));
       if (G && this.nextFire % 1 === 0 && f.seed < 0.3) G.hold(_a.set(f.x, f.y + s * 1.5, f.z), M.glow, s * 5, 0.22 * on);
     }
     this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) { M.fires.length = 0; return; }

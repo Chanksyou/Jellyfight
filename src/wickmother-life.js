@@ -11,7 +11,7 @@ import { sfx } from './sfx.js';
 
 const { sin, cos, hypot, atan2, PI, abs, min, max, floor, ceil, exp } = Math, random = () => Math.random();   // (a story swaps Math.random for a seeded one)
 const roll = (a, b) => a + (b - a) * random(), side = () => (random() < 0.5 ? -1 : 1), wrap = (a) => atan2(sin(a), cos(a));
-const PACE = 0.065, ROOM = 0.24, ROAM = 0.4;                            // m/s she walks at; how much room she leaves you; how far from her spot she goes (m)
+const PACE = 0.085, ROOM = 0.24, ROAM = 0.4;                            // m/s she walks at; how much room she leaves you; how far from her spot she goes (m)
 // how she carries herself when nothing says otherwise
 const WELL = { look: [[0, 0]], hy: [[0, 0.01]], hp: [[0, 0.05]], gill: [[0, 0.5]], jaw: [[0, 0.01]] };
 
