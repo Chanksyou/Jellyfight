@@ -1,3 +1,3 @@
-Short: Jungle moonbeams are broad, soft shafts from high above
+Short: Jungle rain is a light drizzle, and moonbeams are soft and broad
 
-turns the Living Jungle's many short, narrow moonbeams into one or two broad, faint shafts of loose rays that slant down from above the view, with dust drifting in them.
+makes the Living Jungle's rain a light drizzle that falls behind the fight, never across the jelly and what it's fighting, and turns the many short, narrow moonbeams into one or two broad, faint shafts that slant down from above the view.

@@ -961,6 +961,27 @@ story('jungle/a-shower-passes-and-wakes-the-jungle', {
   },
 });
 
+story('jungle/a-shower-stays-out-of-the-fight', {
+  about: 'In the thick of a shower the rain is a light drizzle that falls behind the fight: some of the picture brightens with it, but next to nothing round the jelly does.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(...Object.values(jungle().start)); step(30); },
+  play() {
+    const { gfx, APT } = G(), { rain } = jungle(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, P = G().player.position, seen = [], grain = gfx.composer.passes.at(-1).material.uniforms.grain, had = grain?.value;
+    const shot = () => { const px = new Uint8Array(w * h * 4); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    try {
+      if (grain) grain.value = 0;
+      rain.start(); rain.way.z = rain.along(P.x, P.z) + 9; rain.way.w = rain.way.z - 18;
+      for (let i = 0; i < 6; i++) {
+        step(11); const on = shot(), drawn = rain.mesh.visible; rain.mesh.visible = false; const off = shot(); rain.mesh.visible = true;
+        const q = V(P.x, P.y + 0.04, P.z).project(APT.camera), cx = (q.x + 1) / 2 * w, cy = (q.y + 1) / 2 * h; let near = 0, all = 0;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (on[k] + on[k + 1] + on[k + 2] - off[k] - off[k + 1] - off[k + 2] < 24) continue; all++; if (Math.abs(x - cx) < h * 0.2 && Math.abs(y - cy) < h * 0.2) near++; }
+        seen.push({ drawn, near: +(near / (h * h * 0.16) * 100).toFixed(3), all: +(all / (w * h) * 100).toFixed(3) });   // (percent of the pixels there)
+      }
+    } finally { if (grain) grain.value = had; rain.clear(); }
+    return ok(seen.every((s) => s.drawn && s.near < 0.15 && s.all < 1) && seen.some((s) => s.all > 0.01), { seen });
+  },
+});
+
 story('jungle/mist-takes-the-light-beneath-it', {
   about: 'Mist over something that glows takes its colour: over the brightest spot on the ground it is lit well above the mist where nothing glows, and leans the way that light does.',
   jungle: true, readback: true,
