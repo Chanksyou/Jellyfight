@@ -42,7 +42,7 @@ export class Rain {
         float id = float(gl_InstanceID / 2), ring = float(gl_InstanceID % 2), t = uT * (1.0 + 0.25 * h(id, 1.0)) + h(id, 2.0), turn = mod(floor(t), 89.0), f = fract(t);
         const float WIDE = 3.6;   // the square round the jelly it falls in (m); a drop belongs to a spot on the ground, so none slides along with the jelly
         vec2 p = uJ.xz + mod(vec2(h(id, turn + 3.0), h(id, turn + 101.0)) * WIDE - uJ.xz + WIDE * 0.5, WIDE) - WIDE * 0.5, off = abs(p - uJ.xz);
-        float on = step(h(id, 5.0) + 0.02, rainAt(p)) * smoothstep(WIDE * 0.5, WIDE * 0.4, max(off.x, off.y)) * smoothstep(0.045, 0.07, length(p - uJ.xz)) * uRainLight, gone = distance(uJ, cameraPosition);
+        float on = step(h(id, 5.0) + 0.02, rainAt(p)) * smoothstep(WIDE * 0.5, WIDE * 0.4, max(off.x, off.y)) * smoothstep(0.4, 0.65, length(p - uJ.xz)) * uRainLight, gone = distance(uJ, cameraPosition);   // (none lands where the jelly fights)
         vec3 foot = vec3(p.x, texture2D(uLand, onMap(p)).r + 0.007, p.y), at;
         float fall = f / 0.4, after = (f - 0.4) / 0.35;
         if (ring < 0.5) {   // falling, slanted by the wind
@@ -51,7 +51,7 @@ export class Rain {
           at = foot + line * ((1.0 - fall) * 0.85 + (position.y * 0.5 + 0.5) * 0.06) + side * position.x * max(0.0009, distance(foot, cameraPosition) * 0.0011);
           on *= smoothstep(gone + 0.15, gone + 0.6, distance(at, cameraPosition));   // (only beyond the jelly and what it fights: nothing falls across them)
         } else {            // and the ring it leaves
-          on *= step(0.0, after) * step(after, 1.0) * (1.0 - after) * 0.8;
+          on *= step(0.0, after) * step(after, 1.0) * (1.0 - after) * 0.8 * smoothstep(gone * 0.6, gone, distance(foot, cameraPosition));   // (nor any big one near the eye)
           at = foot + vec3(position.x, 0.0, position.y) * (0.002 + 0.0085 * sqrt(clamp(after, 0.0, 1.0)));
         }
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at;
