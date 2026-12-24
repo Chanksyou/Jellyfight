@@ -74,9 +74,9 @@ const mix = (a, b, k) => a + (b - a) * k;
 const GLIMMERS = 120, SKEINS = 5, RIBBON = 26;   // RIBBON: joints in a Skein
 
 export class Animals {
-  // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there
-  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water, homes, banks }) {
-    Object.assign(this, { land, weave, random, lanterns, hearts, open, water, homes, banks });
+  // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there; wind: jungle-wind.js
+  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water, homes, banks, wind }) {
+    Object.assign(this, { land, weave, random, lanterns, hearts, open, water, homes, banks, wind });
     this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0; this.hauls = 0;   // (stories count these)
     this.herds = Object.entries({ ...KINDS, siltling: { ...SILTLING, many: homes.length } }).filter(([, k]) => k.many).map(([name, k]) => {
       const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
@@ -345,7 +345,8 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
       g.phase = (g.phase + (g.rate + pull * 1.4) * dt) % TAU;
       g.out = Math.max(0, g.out - dt);
       const w = this.t * (0.5 + g.seed) + g.seed * 90, wide = g.out > 0 ? 0.16 : 0.05;
-      let tx = g.hx + Math.sin(w) * wide, ty = g.hy + Math.sin(w * 1.7) * wide * 0.5 + (g.out > 0 ? 0.08 : 0), tz = g.hz + Math.cos(w * 0.9) * wide;
+      const gust = this.wind.at(g.x, g.z) * 0.12;   // (a gust blows them downwind of their roost, and they find their way back after it)
+      let tx = g.hx + Math.sin(w) * wide + this.wind.x * gust, ty = g.hy + Math.sin(w * 1.7) * wide * 0.5 + (g.out > 0 ? 0.08 : 0), tz = g.hz + Math.cos(w * 0.9) * wide + this.wind.z * gust;
       if (g.pool && g.out < 3.6) {   // down to the pool, dip, and home without its light
         const p = g.pool; g.out = Math.max(g.out, 0.5);
         tx = p.x + (g.seed - 0.5) * p.r; tz = p.z + Math.sin(g.seed * 40) * p.r * 0.5; ty = p.y + 0.004 + Math.min(0.12, Math.hypot(tx - g.x, tz - g.z) * 0.5);
@@ -400,7 +401,8 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
     let turn = want - S.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     S.yaw += Math.max(-1, Math.min(1, turn)) * (d < 0.46 ? 3.5 : 1.5) * dt;
     const v = S.call ? 0.34 : 0.2;
-    head.x += Math.sin(S.yaw) * v * dt; head.z += Math.cos(S.yaw) * v * dt;
+    const gust = this.wind.at(head.x, head.z) * 0.12 * dt;   // (a gust carries it downwind, and it tacks back)
+    head.x += Math.sin(S.yaw) * v * dt + this.wind.x * gust; head.z += Math.cos(S.yaw) * v * dt + this.wind.z * gust;
     head.y += (this.land.at(head.x, head.z) + S.high + 0.05 * Math.sin(t * 1.3) - head.y) * (1 - Math.exp(-2 * dt));
     if ((S.dust -= dt) <= 0) { S.dust = 0.5 * SKEINS; this.weave.spot(this.weave.nectar, head.x, head.z, 0.14, 0.22); }   // (all together as much nectar as one alone would let fall)
     const at = this.sAt, N = this.sN, first = s * RIBBON * 3;
