@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, noise, rng } from './jungle-land.js';
+import { landDetail } from './jungle-textures.js';
 
 // a look.css colour as light (this game keeps three.js's colour management off, so hex values are used as they are)
 export const lit = (name, fallback) => new THREE.Color(LOOK.color(name, fallback)).convertSRGBToLinear();
@@ -167,11 +168,12 @@ export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4
 const LAND_VERTEX = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute float aBark;    // 0 the ground and its stones, 1 a Heartroot's bark
+attribute vec3 aBark;     // 0 the ground and its stones, 1 a Heartroot's bark; and where on the bark: along the root, round it (m)
 varying vec3 vAt, vN;
 varying float vBark;
+varying vec2 vGrain;
 void main() {
-  vAt = position; vN = normal; vBark = aBark;
+  vAt = position; vN = normal; vBark = aBark.x; vGrain = aBark.yz;
   vec4 mvPosition = viewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
@@ -184,41 +186,83 @@ uniform sampler2D uPaint;     // r: the Weave's threads, g: shade under plants, 
 uniform vec3 uMossA, uMossB, uSoilA, uSoilB, uBarkA, uBarkB;
 varying vec3 vAt, vN;
 varying float vBark;
+varying vec2 vGrain;
+uniform highp sampler2DArray uDetail;     // jungle-textures.js: slope, how light, how high; moss, soil, rock, bark
+uniform float uSink;      // how deep it looks (m)
+uniform vec4 uClose;      // the detail: how big its pictures are (repeats a metre), how strong its tone and its slopes, and how far off it is gone (m)
 float rough(vec2 p) { vec4 a = texture2D(uNoise, p * 1.7), b = texture2D(uNoise, p * 7.1); return a.g * 0.45 + b.g * 0.35 + b.b * 0.2; }
+vec3 stepX, stepY;        // how vAt changes from this pixel to the next (read in a branch, a picture can't tell for itself how small it is drawn)
+vec4 read(float layer, vec2 p, vec2 x, vec2 y) { vec4 t = textureGrad(uDetail, vec3(p, layer), x, y); t.xy = t.xy * 2.0 - 1.0; return t; }
+// a picture laid on whichever way the surface faces, and where it turns from one way to the next, both
+vec4 faced(float layer, vec3 at, vec3 n, float size, inout vec3 bump, float much, vec3 eye, float sink) {
+  vec3 a = n * n; a *= a; a = max(a / (a.x + a.y + a.z) - 0.3, 0.0); a /= a.x + a.y + a.z;
+  vec4 t = vec4(0.0), k; vec3 p = at * size, x = stepX * size, y = stepY * size;
+  if (a.y > 0.0) {   // (what is low lies further off along the way we look, so clumps and stones stand up; from a softer reading of the height, or it would crawl)
+    if (sink > 0.0) p.xz -= eye.xz / max(eye.y, 0.5 * length(eye)) * (0.6 - read(layer, p.xz, x.xz * 3.0, y.xz * 3.0).a) * sink * size;
+    k = read(layer, p.xz, x.xz, y.xz); t += k * a.y; bump += much * a.y * vec3(k.x, 0.0, k.y);
+  }
+  if (a.x > 0.0) { k = read(layer, p.zy, x.zy, y.zy); t += k * a.x; bump += much * a.x * vec3(0.0, k.y, k.x); }
+  if (a.z > 0.0) { k = read(layer, p.xy + 0.37, x.xy, y.xy); t += k * a.z; bump += much * a.z * vec3(k.x, k.y, 0.0); }
+  return t;
+}
 void main() {
   #include <logdepthbuf_fragment>
+  stepX = dFdx(vAt); stepY = dFdy(vAt);
+  vec2 grainX = dFdx(vGrain), grainY = dFdy(vGrain);
   vec4 w = texture2D(uWeave, onMap(vAt.xz)), ground = texture2D(uGlowMap, onMap(vAt.xz)), paint = texture2D(uPaint, onMap(vAt.xz));
   vec3 n = normalize(vN), eye = cameraPosition - vAt;
-  float far = length(eye), steep = 1.0 - smoothstep(0.5, 0.86, n.y), sheer = 1.0 - smoothstep(0.3, 0.55, n.y);
+  float far = length(eye), near = 1.0 - smoothstep(uClose.w * 0.7, uClose.w, far), steep = 1.0 - smoothstep(0.5, 0.86, n.y), sheer = 1.0 - smoothstep(0.3, 0.55, n.y);
   vec2 side = vec2(abs(n.x) > abs(n.z) ? vAt.z : vAt.x, vAt.y * mix(2.2, 1.1, sheer));   // a bank's face is textured by its height
-  float g = mix(rough(vAt.xz), rough(side), steep), broad = texture2D(uNoise, vAt.xz * 0.55).r;
+  float g = mix(rough(vAt.xz), rough(side), steep), broad = texture2D(uNoise, vAt.xz * 0.55).r, drift = texture2D(uNoise, vAt.xz * 0.37 + 0.6).a, soft = mix(g, 0.5, near * 0.8);   // (close up, the detail takes over from the blur)
   // moss on what faces up, soil and stone on what doesn't
   // (a carpet: rounded tufts packed together, dark in the gaps)
   vec4 tuft = texture2D(uNoise, vAt.xz * 2.7); float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
-  vec3 moss = mix(uMossA, uMossB, g * g * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, texture2D(uNoise, vAt.xz * 0.37 + 0.6).a)) * texture2D(uCast, onMap(vAt.xz)).rgb * 2.0;   // blue-green, green and gold in drifts
-  vec3 soil = mix(uSoilA, uSoilB, g * (0.6 + 0.8 * texture2D(uNoise, side * mix(vec2(0.6, 5.0), vec2(1.3, 2.6), sheer)).r));
-  vec3 bark = mix(uBarkA, uBarkB, texture2D(uNoise, vec2(atan(n.x, n.z) * 1.1, vAt.y * 2.4)).g * 0.7 + g * 0.5);
-  // a cliff: cracked, damp and dark low down, moss running down it from the lip
+  vec3 moss = mix(uMossA, uMossB, soft * soft * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, drift)) * texture2D(uCast, onMap(vAt.xz)).rgb * 2.0;   // blue-green, green and gold in drifts
+  vec3 soil = mix(uSoilA, uSoilB, soft * (0.6 + 0.8 * mix(texture2D(uNoise, side * mix(vec2(0.6, 5.0), vec2(1.3, 2.6), sheer)).r, 0.5, near)));
+  vec3 bark = mix(uBarkA, uBarkB, texture2D(uNoise, vGrain * vec2(1.1, 2.4)).g * 0.7 + soft * 0.5);
+  // a cliff: broken into blocks, damp and dark low down, moss running down it from the lip
   vec4 rock = texture2D(uNoise, side * vec2(1.5, 0.8));
-  float crack = sheer * max(smoothstep(0.07, 0.0, abs(rock.a - 0.5)), 0.7 * smoothstep(0.09, 0.0, abs(rock.g - 0.45)));
-  soil *= 1.0 - 0.65 * crack; soil = mix(soil, soil * vec3(1.0, 1.15, 1.3) * (0.8 + 1.4 * rock.b), sheer);
+  vec3 bump = vec3(0.0), fine = vec3(0.0), under = vec3(0.0);
+  float wet = 0.0;
+  if (sheer * (1.0 - vBark) > 0.0) { vec4 block = faced(2.0, vAt, n, uClose.x * 0.2, bump, 0.8 * sheer, eye, 0.0); soil *= mix(1.0, 0.45 + 1.1 * block.b, sheer); }
+  soil = mix(soil, soil * vec3(1.0, 1.15, 1.3) * (0.8 + 1.4 * rock.b), sheer);
   steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.62, texture2D(uNoise, vec2(vAt.x + vAt.z * 0.7, vAt.y * 0.18)).r + 0.25 * (rock.b - 0.5));
   // a worn trail: packed hard and dark down the middle, damp where it lies low, crumbling to loose pale soil at the sides, where the moss
   // hangs over the edge and creeps back in
   float tread = paint.b * (1.0 - vBark), creep = smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4);
   float worn = smoothstep(0.2, 0.46, tread + 0.75 * (g - 0.5) - 0.3 * creep * smoothstep(0.95, 0.4, tread)), packed = smoothstep(0.5, 0.95, tread + 0.5 * (broad - 0.5));
   float lip = smoothstep(0.04, 0.3, worn) * smoothstep(0.75, 0.3, worn), damp = packed * smoothstep(0.5, 0.68, texture2D(uNoise, vAt.xz * 0.8 + 0.15).a);
-  vec4 clod = texture2D(uNoise, vAt.xz * 5.3);
-  vec3 trod = mix(uSoilB * (0.5 + 1.05 * clod.g * clod.g * 1.6), mix(uSoilA, uSoilB, 0.42 + 0.3 * g) * (0.9 + 0.25 * broad), packed);
+  float clod = mix(texture2D(uNoise, vAt.xz * 5.3).g, 0.5, near * 0.8);
+  vec3 trod = mix(uSoilB * (0.5 + 1.05 * clod * clod * 1.6), mix(uSoilA, uSoilB, 0.42 + 0.3 * soft) * (0.9 + 0.25 * broad), packed);
   trod *= 1.0 - 0.35 * packed * (1.0 - damp) * smoothstep(0.035, 0.0, abs(texture2D(uNoise, vAt.xz * 1.15 + 0.7).g - 0.5));   // dry, it cracks
   soil = mix(soil, trod * (1.0 - 0.45 * damp), worn * 0.92);
   float bare = clamp(steep * 1.15 + worn + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, vAt.xz * 0.9 + 0.3).g), 0.0, 1.0);
-  vec3 col = mix(mix(moss, soil, bare), mix(bark, moss, smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5))), vBark);
+  bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
+  soil = mix(soil, bark, vBark);
+  // close up: every sprig, crumb, crack and fibre; and the moss gives way to what is under it tuft by tuft
+  if (near > 0.0) {
+    vec4 m = vec4(0.0, 0.0, 0.5, 0.5), u = m;
+    vec3 at = vAt + (vec3(broad, drift, drift) - 0.5) * vec3(0.05, 0.02, 0.05);   // (pushed about a little, so the repeats don't line up)
+    if (bare < 0.99) m = faced(0.0, at, n, uClose.x, fine, 1.0, eye, uSink * near);
+    if (bare > 0.01) {
+      if (vBark > 0.5) {
+        u = read(3.0, vGrain * 8.3333, grainX * 8.3333, grainY * 8.3333);
+        // which way the picture lies on the root
+        vec3 px = cross(stepY, n), py = cross(n, stepX), T = px * grainX.x + py * grainY.x, B = px * grainX.y + py * grainY.y;
+        under = (T * u.x + B * u.y) * inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+      } else u = faced(sheer + 0.6 * (g - 0.5) > 0.5 ? 2.0 : 1.0, at, n, uClose.x, under, 1.0, eye, uSink * near);
+    }
+    float over = smoothstep(0.0, 1.0, (bare + 0.75 * (u.a - m.a) * smoothstep(0.0, 0.15, bare) * smoothstep(1.0, 0.85, bare) - 0.5) * 2.6 + 0.5);
+    bare = mix(bare, over, near);
+    bump += mix(fine, under, over) * near * uClose.z;
+    moss *= mix(vec3(1.0), (m.b * 2.0) * mix(vec3(0.72, 0.95, 1.1), vec3(1.2, 1.06, 0.82), m.b), near * uClose.y);
+    soil *= mix(vec3(1.0), (u.b * 2.0) * mix(vec3(0.88, 0.97, 1.08), vec3(1.1, 1.04, 0.93), u.b), near * uClose.y);
+    wet = near * over * (0.35 + 0.9 * damp + 0.3 * sheer) * (1.0 - 0.7 * vBark) * smoothstep(0.1, 0.6, u.b);   // damp grit and rock glint where they catch a light
+  }
+  vec3 col = mix(moss, soil, bare);
   col *= 1.0 - 0.5 * lip;
-  // the fine relief
-  vec2 e = vec2(0.0022, 0.0);
-  n = normalize(n + (1.0 - smoothstep(0.7, 1.6, far)) * 2.2 * vec3(g - mix(rough(vAt.xz + e.xy), rough(side + e.xy), steep), 0.0, g - mix(rough(vAt.xz + e.yx), rough(side + e.yx), steep)));
-  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir));
+  n = normalize(n + bump);
+  vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) + moon * max(0.0, dot(n, uMoonDir));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt;
   float d2 = dot(j, j);
   L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
@@ -229,7 +273,9 @@ void main() {
   float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y));
   thread *= 1.0 - vBark;
   float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
-  col += uMoon * canopy(vAt.xz) * damp * worn * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 24.0) * 0.1;
+  // damp earth shines under the moon, and close up under the jelly
+  col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
+  if (wet > 0.0) col += uJellyColor * uJellyLight / (d2 + 0.004) * 0.16 * wet * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye / far))), 18.0);
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
@@ -239,10 +285,13 @@ void main() {
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;
+let detail = null;   // (made once)
 export function landMaterial(shared) {
   const c = (n, d) => ({ value: lit(n, d) });
+  detail ||= landDetail();
   return new THREE.ShaderMaterial({
     name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT,
-    uniforms: { ...shared, uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
+    uniforms: { ...shared, uDetail: { value: detail }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
+      uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });
 }

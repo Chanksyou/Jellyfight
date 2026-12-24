@@ -74,26 +74,30 @@ export function buildJungle(scene, seed) {
   function tube(path, nu = 22, nv = 7, is = 1) {
     const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(p.x, p.y, p.z))), g = new THREE.TubeGeometry(curve, nu, 1, nv), P = g.attributes.position, last = path.length - 1;
     for (let i = 0; i <= nu; i++) { const c = curve.getPointAt(i / nu), s = i / nu * last, q = path[Math.min(last - 1, Math.floor(s))], n = path[Math.min(last, Math.floor(s) + 1)], r = q.r + (n.r - q.r) * (s % 1); for (let j = 0; j <= nv; j++) { const k = i * (nv + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
-    return bark(g, is);
+    return bark(g, is, curve.getLength(), 0.12 * Math.max(1, Math.round(TAU * Math.max(...path.map((p) => p.r)) / 0.12)));
   }
   // a Heartroot: a knotted bulb, narrow-waisted, split into lobes
   function bulb({ x, z, r }) {
     const twist = random() * TAU, tall = 0.17 + random() * 0.07;
     const g = new THREE.LatheGeometry(Array.from({ length: 12 }, (_, i) => { const u = i / 11; return new THREE.Vector2(Math.max(0.0005, r * (1.35 - 0.75 * smooth(0, 0.28, u) + 0.42 * Math.sin(Math.PI * smooth(0.2, 1, u))) * (u < 1 ? 1 : 0.01) * (1 - 0.35 * smooth(0.8, 1, u))), tall * u); }), 30), P = g.attributes.position;
     for (let k = 0; k < P.count; k++) { const a = Math.atan2(P.getZ(k), P.getX(k)), h = P.getY(k) / tall, m = 1 + (0.1 + 0.1 * h) * Math.sin(a * 5 + twist + h * 2.6); P.setXYZ(k, x + P.getX(k) * m, at(x, z) - 0.03 + P.getY(k), z + P.getZ(k) * m); }
-    return bark(g, 1);
+    return bark(g, 1, tall * 1.3, 0.12 * Math.round(TAU * r * 1.1 / 0.12), true);
   }
   function stone({ x, z, r }) {
     const g = new THREE.IcosahedronGeometry(1, r < 0.06 ? 2 : 3), P = g.attributes.position, n = noise(rng((random() * 1e9) | 0)), flat = 0.55 + random() * 0.35, long = 0.9 + random() * 0.5, a = random() * TAU, y = at(x, z);
     for (let k = 0; k < P.count; k++) { const X = P.getX(k), Y = P.getY(k), Z = P.getZ(k), m = r * (1 + 0.55 * n(X * 1.3 + Y, Z * 1.3 - Y * 0.7)), u = X * long; P.setXYZ(k, x + (u * Math.cos(a) - Z * Math.sin(a)) * m, y - r * 0.12 + Y * m * flat, z + (u * Math.sin(a) + Z * Math.cos(a)) * m); }
     return bark(g, 0);
   }
-  function bark(g, is) {
+  // long, round: how far its uvs run along it and round it (m; round it a whole number of the bark picture's repeats, 0.12). standing: it grows up its v
+  function bark(g, is, long = 0, round = 0, standing = false) {
+    const uv = (g.index ? g.toNonIndexed() : g).attributes.uv;
     g.deleteAttribute('uv'); g.deleteAttribute('normal');
     g = mergeVertices(g, 1e-5);   // (smooth over the seam and between faces)
     g.computeVertexNormals();
     g = g.toNonIndexed();
-    g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(is), 1));
+    const way = new Float32Array(uv.count * 3);
+    for (let k = 0; k < uv.count; k++) way.set([is, (standing ? uv.getY(k) : uv.getX(k)) * long, (standing ? uv.getX(k) : uv.getY(k)) * round], k * 3);
+    g.setAttribute('aBark', new THREE.BufferAttribute(way, 3));
     return g;
   }
 
