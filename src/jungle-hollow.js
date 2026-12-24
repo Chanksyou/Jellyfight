@@ -23,6 +23,7 @@ import { rng, HALF } from './jungle-land.js';
 
 const TAU = Math.PI * 2, { sin, cos, exp, hypot, PI, max, min, abs, sqrt } = Math;
 export const RAD = 1.7;            // m, the floor's radius inside the roots
+export const tapR = (y) => 0.158 + 0.11 * Math.exp(-Math.max(0, y) / 0.10);   // m, how thick the taproot is `y` m off the floor, its flare included
 const TALL = 2.4;                  // m, how high the walls rise before they close in over the hole
 const BEYOND = 1.5;                // m, how far past the walls the deep jungle's glow is
 export const FLOOR_ROOTS = 3;      // the Elderbell's roots across the floor (the Tanglecrown floods them)

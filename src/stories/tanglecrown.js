@@ -3,6 +3,8 @@
 
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
+import { tapR } from '../jungle-hollow.js';
+import { SEG, girth } from '../tanglecrown-model.js';
 import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, step, story, tangleFight, tangleHold, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.tanglecrown.skills;
@@ -117,13 +119,41 @@ tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes 
   return ok(inSide > 0.3 && above === 0, { inSide: r3(inSide), above });
 });
 
-tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", () => {
+tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the taproot, every attack, the shed and the climb home, no part of its body is inside another part of it or the taproot, and it keeps its own length: it lies over itself where it crosses.", () => {
+  fresh({ bubbles: false, lash: false, elites: false, hurt: false });
+  const { run, player } = G(); run.startBossIntro(); step(60 * 4, () => run.phase === 'boss' && run.boss);
+  const B = run.boss, M = B.model, p = M.points, n = p.length / 3, r = new Float32Array(n), C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0 }, bad = {};
+  let frames = 0, deep = 0, a = B.look;
+  step(60 * 90, (f) => {
+    // the jelly swims round it, now nearer, now further
+    a += 0.006 + 0.012 * Math.sin(f * 0.004); const d = 0.95 + 0.4 * Math.sin(f * 0.0062); tp(C.x + Math.sin(a) * d, B.floor + 0.05, C.z + Math.cos(a) * d);
+    if (B.state === 'stalk' && !B.dead) { B.hp -= B.maxHp / (60 * 15); if (B.hp <= 0) B.damage(1); }
+    seen[B.state] = (seen[B.state] || 0) + 1;
+    if (f % 3) return B.dead && B.st > 4;
+    let self = 0, tree = 0, long = 0; frames++;
+    for (let i = 0; i < n; i++) r[i] = girth(i / (n - 1)) * M.fat[i];
+    for (let i = 0; i < n; i++) {
+      const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+      tree = Math.max(tree, (tapR(y - B.floor) + r[i] - Math.hypot(x - C.x, z - C.z)) / r[i]);
+      if (i) long += Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]);
+      for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R); }
+    }
+    if (self > 0.3) { deep++; bad[B.state] = (bad[B.state] || 0) + 1; }
+    worst.self = Math.max(worst.self, self); worst.tree = Math.max(worst.tree, tree); worst.stretch = Math.max(worst.stretch, Math.abs(long / ((n - 1) * SEG) - 1));
+    return B.dead && B.st > 4;
+  });
+  const all = ['rise', 'stalk', 'strike', 'coil', 'flood', 'shed', 'death'].every((s) => seen[s]);
+  return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), seen });
+});
+
+tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", async () => {
   const B = tangleFight(), { run } = G(); tangleHold(B, 0.45); B.go('strike'); step(20);
-  B.damage(B.hp + 10); step(60 * 3);
+  B.outro = 400; B.damage(B.hp + 10); step(60 * 3);
   const U = B.model.uniforms, lead = B.lead, H = G().APT.jungle.hollow, near = Math.hypot(lead.x - H.center.x, lead.z - H.center.z);
   const climbed = B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, info = { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) };
   // past the hand-off (its `outro`): a test world's run ends there, never carried into a real act, never kept
-  step(60 * 3);
-  const stayed = run.stage.test === true && run.phase !== 'metamorph' && localStorage.getItem('jellyrun.run') === null;
+  run.pendingLevels = 0;
+  for (let i = 0; i < 60 && run.phase === 'boss'; i++) await new Promise((r) => setTimeout(r, 100));   // (the hand-off waits in real time)
+  const stayed = run.stage.test === true && run.phase === 'won' && localStorage.getItem('jellyrun.run') === null;
   return ok(climbed && stayed, { ...info, stayed, phase: run.phase, stage: run.stage.id });
 });
