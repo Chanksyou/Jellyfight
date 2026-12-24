@@ -67,6 +67,8 @@ export const STAGE1 = {
     // under the cabinets, where no bug could reach it and the cabinet front (never faded) filled the screen. Its
     // face is 3.4 cm in from the cabinet fronts, so the stove vent's grille plate stays clear in acts 1 and 4 (vent-grilles-clear-the-furniture)
     { min: [4.38, 0, 0.82], max: [4.41, 0.1, 4.25] },
+    // flush with the fronts either side of that vent, so a jump against them doesn't hit the lip of the doors above
+    { min: [4.342, 0, 0.82], max: [4.38, 0.1, 2.1] }, { min: [4.342, 0, 2.225], max: [4.38, 0.1, 4.25] },
   ],
 
   // Floor vents: step on one and the air blows you up in an arc that lands on `land`

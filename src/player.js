@@ -203,7 +203,7 @@ export class Player {
       const fs = vy < 0 ? env.fallScale ?? 1 : 1, band = (c.apexBand ?? 0) * fs;
       const g = vy < -band ? c.fallGravity ?? 1
         : Math.abs(vy) <= band && this.held ? c.apexHang ?? 1
-        : vy > 0 && this.cut ? c.jumpCut ?? 1 : 1;
+        : vy > 0 && this.cut && !this.blocked ? c.jumpCut ?? 1 : 1;
       this.velocity.y = Math.max(-c.maxFall * fs, vy - c.gravity * g * fs * fs * dt);
       // glide (env.glide: the share of the fall speed left): holding jump in the air while falling drifts down slowly
       this.gliding = env.glide > 0 && input.jumpHeld && !this.grounded && this.velocity.y < 0;
@@ -216,11 +216,14 @@ export class Player {
     this.wallHit = env.onWall && push > 0.3 && !this.climbing && !this.flight ? env.onWall : null;
     let mx = (this.velocity.x + px) * dt, mz = (this.velocity.z + pz) * dt;
     if (this.hills) { const m = this.footing(mx, mz, dt); mx = m.x; mz = m.z; }
+    const x0 = this.position.x, z0 = this.position.z;
     if (!this.hills || !this.workFree(mx, mz)) {
       this.moveHorizontal(mx, mz, this.grounded && !this.climbing ? env.onWalk : null);
       this.depenetrate();
     }
     this.wallHit = null;
+    // pushing into something: a tap isn't cut short, so it clears the lip it is pressed against (a sink is 14-17 cm deep, a cut tap 10)
+    this.blocked = push > 0.3 && Math.hypot(this.position.x - x0, this.position.z - z0) < 0.9 * Math.hypot(mx, mz);
     const wasGrounded = this.grounded;
     const vyBefore = this.velocity.y, yBefore = this.position.y;
     this.moveVertical(dt, this.climbing);
