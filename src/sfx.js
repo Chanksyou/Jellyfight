@@ -646,6 +646,7 @@ export const sfx = {
     if (kind === 'pillow') { if (sample('wake-pillow')) return; }
     if (kind === 'headphones') { if (sample('wake-headphones')) return; }
     if (kind === 'veilcrane') return sfx.craneCall('hope');
+    if (kind === 'barrowback') return sfx.barrowCall('wake');
     if (kind === 'lampback') return sfx.lampCall('fear');
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
     if (kind === 'wickmother') return sfx.wickCall('wake');
@@ -2758,6 +2759,134 @@ export const sfx = {
     });
     swell('noise', [600, 1500, 3400], 2.6, 0.027, { delay: 0.3, peak: 0.55, q: 1.2 });
     [12, 16, 20].forEach((m, i) => tone('sine', f * m, f * m, 0.8, 0.011, 1.7 + i * 0.16));
+  },
+  // the Barrowback (elites.js): a mossy alligator snapping turtle in the Sourmere's mud, hungry and patient rather than angry.
+  // Its takes are real hisses, an alligator's growl, mud, water, wood, bone and tearing (pack elite-barrowback); its voice,
+  // telegraphs and big hits keep these synthesized sounds as a light top (under), the rest play recorded alone.
+  // its voice: wake is a long low hiss as it notices you, angry a harsh hiss and roar as the moss tears off, well a soft low grunt
+  barrowCall(mood) {
+    if (!ready() || !gap('barrowCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('barrow-well')) return; } else if (mood === 'angry') { if (sample('barrow-angry', { urgent: true })) return; } else if (sample('barrow-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      swell('noise', [900 * j, 1300 * j, 700 * j], 0.8, 0.05, { peak: 0.3, q: 1.2 });
+      const rasp = tremolo(now(), now() + 0.6, 30, 0.6); rasp.out.connect(sfxBus);
+      swell('triangle', [480 * j, 440 * j, 400 * j], 0.55, 0.04, { delay: 0.05, peak: 0.3, out: rasp.out });
+    } else if (mood === 'angry') {
+      const rasp = tremolo(now(), now() + 0.8, 38, 0.7); rasp.out.connect(sfxBus);
+      swell('sawtooth', [620 * j, 760 * j, 540 * j], 0.75, 0.05, { peak: 0.15, out: rasp.out });
+      swell('noise', [3800 * j, 6000 * j, 3200 * j], 0.8, 0.12, { peak: 0.12, q: 0.8 });
+    } else {
+      swell('noise', [2600 * j, 4200 * j, 3000 * j], 1.5, 0.1, { peak: 0.3, q: 0.9 });                                 // the hiss
+      const rasp = tremolo(now() + 0.2, now() + 1.3, 24, 0.5); rasp.out.connect(sfxBus);
+      swell('sawtooth', [520 * j, 560 * j, 480 * j], 1.1, 0.025, { delay: 0.2, peak: 0.3, out: rasp.out });          // its throat under it
+    } });
+  },
+  // a heavy clawed foot in wet mud and moss (k: how hard): a soft squelch over a dull thud
+  barrowStep(k = 1) {
+    if (!ready() || !gap('barrowStep', 90)) return; const j = jitter(0.12);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('barrow-step', { soft: true, max: 2 })) return;
+      tone('sine', 120 * j, 55, 0.12, 0.12); noise(1500 * j, 1.6, 0.08, 0.08, 'bandpass', 0, 700 * j);
+      swell('noise', [2400 * j, 1200 * j], 0.12, 0.05, { delay: 0.02, peak: 0.2, q: 2 });
+    });
+  },
+  // the snap, its signature: the neck whips out (a fast whoosh) into a hard bony clack of the jaws `hit` s later
+  barrowSnap(hit = 0.09) {
+    if (!ready() || !gap('barrowSnap', 100)) return; const j = jitter(0.07), before = taken;
+    if (sample('barrow-snap', { urgent: true, peakAt: now() + hit })) return;
+    under(before, () => {
+      swell('noise', [900 * j, 3000 * j, 5200 * j], hit, 0.14, { peak: 0.95, q: 0.9 });
+      noise(4200 * j, 1.2, 0.025, 0.24, 'bandpass', hit); tone('triangle', 1900 * j, 900 * j, 0.03, 0.12, hit);
+      tone('square', 820 * j, 610 * j, 0.04, 0.06, hit); noise(2200 * j, 1.5, 0.08, 0.08, 'bandpass', hit + 0.015, 900 * j);
+    });
+  },
+  // rising out of its mound: mud and moss tearing off the shell, earth sliding off (about 0.8 s)
+  barrowHeave() {
+    if (!ready() || !gap('barrowHeave', 300)) return; const j = jitter(0.06), before = taken;
+    if (sample('barrow-heave', { urgent: true })) return;
+    under(before, () => {
+      const tear = tremolo(now(), now() + 0.5, 34, 0.8); tear.out.connect(sfxBus);
+      swell('noise', [1800 * j, 3400 * j, 2200 * j], 0.5, 0.12, { peak: 0.3, q: 1.2, out: tear.out });
+      swell('noise', [1200 * j, 700 * j], 0.45, 0.08, { delay: 0.35, peak: 0.2, q: 0.8 }); patter(6, 0.3, 0.45, 0.03);
+    });
+  },
+  // the shell crashing back down into mud, the kit's biggest hit: a deep thud with a wet splash and mud slopping back
+  barrowLand() {
+    if (!ready() || !gap('barrowLand', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('barrow-land', { urgent: true })) return;
+    under(before, () => {
+      noise(1400 * j, 1, 0.05, 0.15, 'bandpass'); tone('sine', 95 * j, 34, 0.5, 0.24); tone('triangle', 230 * j, 85 * j, 0.2, 0.16);
+      swell('noise', [3000 * j, 1400 * j], 0.4, 0.12, { delay: 0.01, peak: 0.05, q: 0.7 }); noise(800 * j, 0.8, 0.16, 0.12, 'lowpass', 0.02, 200);
+      swell('noise', [1600 * j, 2600 * j, 900 * j], 0.5, 0.06, { delay: 0.1, peak: 0.2, q: 0.9 }); patter(6, 0.12, 0.45, 0.03);
+    });
+  },
+  // a big wet gulp of bog water, the wind-up of its spit
+  barrowGulp() {
+    if (!ready() || !gap('barrowGulp', 200)) return; const j = jitter(0.06), before = taken;
+    if (sample('barrow-gulp', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 1400 * j], 0.25, 0.08, { peak: 0.6, q: 2 });
+      tone('sine', 900 * j, 420 * j, 0.09, 0.12, 0.22); tone('sine', 600 * j, 1100 * j, 0.05, 0.05, 0.3);
+    });
+  },
+  // spitting a gob: a forceful wet burst
+  barrowSpit() {
+    if (!ready() || !gap('barrowSpit', 100)) return; if (sample('barrow-spit')) return; const j = jitter(0.1);
+    noise(2400 * j, 1.2, 0.12, 0.16, 'bandpass', 0, 1200 * j); noise(5200 * j, 0.9, 0.2, 0.05, 'highpass', 0.02);
+    tone('sine', 520 * j, 240 * j, 0.06, 0.08); patter(3, 0.04, 0.12, 0.025);
+  },
+  // the gob landing: a heavy wet splat
+  barrowSplat() {
+    if (!ready() || !gap('barrowSplat', 60)) return; if (sample('barrow-splat')) return; const j = jitter(0.12);
+    noise(1400 * j, 1.5, 0.1, 0.14, 'bandpass', 0, 600 * j); tone('sine', 160 * j, 70, 0.1, 0.1);
+    noise(4200 * j, 0.9, 0.18, 0.04, 'highpass', 0.02); patter(4, 0.03, 0.2, 0.03);
+  },
+  // the whole body surging forward through mud and water for secs (0.5 to 1.2), silent again exactly at secs
+  barrowLunge(secs = 0.8) {
+    if (!ready() || !gap('barrowLunge', 200)) return; const j = jitter(0.06), d = Math.max(0.2, secs), before = taken;
+    if (sample('barrow-lunge', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const churn = tremolo(now(), now() + d + 0.02, 9, 0.5); churn.out.connect(sfxBus);
+      swell('noise', [900 * j, 2200 * j, 1100 * j], d, 0.16, { peak: 0.3, q: 0.8, out: churn.out });
+      swell('noise', [3400 * j, 4600 * j, 3000 * j], d, 0.05, { peak: 0.4, q: 1 }); patter(Math.round(d * 7), 0.05, d - 0.08, 0.025);
+    });
+  },
+  // its jaws burying in the mud: a deep squelching thud
+  barrowBite() {
+    if (!ready() || !gap('barrowBite', 100)) return; const j = jitter(0.07), before = taken;
+    if (sample('barrow-bite', { urgent: true })) return;
+    under(before, () => {
+      tone('sine', 130 * j, 50, 0.2, 0.18); tone('triangle', 360 * j, 160 * j, 0.1, 0.1);
+      noise(1300 * j, 1.8, 0.16, 0.14, 'bandpass', 0.005, 600 * j); patter(4, 0.05, 0.2, 0.03);
+    });
+  },
+  // pulling its jaws free: a suction pop
+  barrowTug() {
+    if (!ready() || !gap('barrowTug', 100)) return; if (sample('barrow-tug')) return; const j = jitter(0.1);
+    swell('noise', [600 * j, 1400 * j], 0.14, 0.07, { peak: 0.8, q: 3 }); tone('sine', 280 * j, 900 * j, 0.05, 0.14, 0.13);
+  },
+  // moss tearing off its back as it frenzies
+  barrowRip() {
+    if (!ready() || !gap('barrowRip', 200)) return; if (sample('barrow-rip')) return; const j = jitter(0.08);
+    const tear = tremolo(now(), now() + 0.4, 46, 0.85); tear.out.connect(sfxBus);
+    swell('noise', [2600 * j, 4400 * j, 3000 * j], 0.38, 0.12, { peak: 0.2, q: 1.1, out: tear.out }); patter(5, 0.15, 0.3, 0.025);
+  },
+  // a hit on its shell: a dull hollow knock
+  barrowHurt() {
+    if (!ready() || !gap('barrowHurt', 80)) return; const j = jitter(0.09), before = taken;
+    if (sample('barrow-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { tone('triangle', 520 * j, 430 * j, 0.08, 0.12); tone('sine', 1040 * j, 900 * j, 0.05, 0.04); noise(1800 * j, 2, 0.03, 0.06, 'bandpass'); });
+  },
+  // beaten, it heals (played in place of boom): a gentle watery shimmer rising as the bog's sour light leaves it
+  barrowHeal() {
+    if (!ready() || !gap('barrowHeal', 500)) return; const j = jitter(0.015), f = 196 * j, before = taken;
+    if (sample('barrow-heal')) return;
+    under(before, () => {
+      swell('noise', [900, 1800, 3200], 1.6, 0.03, { peak: 0.5, q: 1.4 });
+      [2, 3, 4, 6].forEach((m, i) => swell('sine', [f * m * 0.97, f * m * 1.06], 1.8 - i * 0.2, 0.05 - i * 0.008, { delay: 0.1 + i * 0.2, peak: 0.4 }));
+    });
   },
   // the Lampback (elites.js): a low, heavy leaf-scaled gardener, afraid rather than angry, on soft moss and earth. Its takes are real
   // squeaks, snorts, purrs, dry leaves, earth, wood and whips (pack elite-lampback); its voice, telegraphs and big hits keep these
