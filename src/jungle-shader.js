@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, noise, rng } from './jungle-land.js';
 import { landDetail } from './jungle-textures.js';
+import { WIND } from './jungle-wind.js';
+import { RAIN } from './jungle-rain.js';
 
 // a look.css colour as light (this game keeps three.js's colour management off, so hex values are used as they are)
 export const lit = (name, fallback) => new THREE.Color(LOOK.color(name, fallback)).convertSRGBToLinear();
@@ -105,27 +107,47 @@ function skinPicture() {
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
-    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
+    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
-    uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
+    uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
-    uEmit: v('jungle-glow', 1), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 1), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 1),
+    uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2),
+    uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) },
   };
 }
 
+// the mist closes slowly behind the jelly (P): the end of its opening trails after it, never far (each frame)
+export function wake(U, P, dt) {
+  const W = U.uWake.value, k = Math.exp(-dt / 0.9);
+  W.set(P.x + (W.x - P.x) * k, P.z + (W.y - P.z) * k);
+  const d = Math.hypot(W.x - P.x, W.y - P.z);
+  if (d > 0.45) { const far = d > 2 ? 0 : 0.45 / d; W.set(P.x + (W.x - P.x) * far, P.z + (W.y - P.z) * far); }   // (beyond 2 m it was put there, not swum)
+}
 export const SHARED = /* glsl */`
-uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight;
+uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNight: how much of the sky's light reaches the floor
+uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uCorruptEdge, uHaze, uMist;
+uniform vec2 uWake;      // where the jelly was a moment ago: it draws an opening through the mist behind it (wake)
+uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
-vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
+${WIND}${RAIN}vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
 float canopy(vec2 p) { return 0.12 + 1.5 * smoothstep(0.36, 0.72, texture2D(uNoise, p * 0.13 + vec2(sin(uT * 0.21), cos(uT * 0.17)) * 0.012).r); }
-// mist lies in the hollows (the glow map's alpha) and parts round the jelly
+// mist lies in the hollows (the glow map's alpha). The jelly wades an opening in it with no outline of its own: longer behind it than
+// ahead, thick wisps leaning in and thin air giving way far out, tattered by finer curls that keep moving
 float mistAt(vec3 p, float above, float hollow) {
-  float drift = texture2D(uNoise, p.xz * 0.21 + uT * vec2(0.006, 0.004)).r * 0.6 + texture2D(uNoise, p.xz * 0.6 - uT * vec2(0.007, -0.003)).a * 0.4;
-  return uMistK * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0) * smoothstep(0.05, 0.34, distance(p.xz, uJ.xz));
+  float drift = texture2D(uNoise, (p.xz - uWindAt * 0.08) * 0.21).r * 0.6 + texture2D(uNoise, (p.xz - uWindAt * 0.05) * 0.6).a * 0.4;   // (it goes with the wind, the upper layer faster)
+  vec2 q = p.xz - uJ.xz, tail = uWake - uJ.xz;
+  float along = clamp(dot(q, tail) / (dot(tail, tail) + 1e-5), 0.0, 1.0), off = length(q - tail * along);
+  if (off < 0.8) {
+    vec2 curl = texture2D(uNoise, p.xz * 1.1 + uT * vec2(0.013, -0.009)).ra - 0.5;
+    off += 0.16 * along + 0.9 * (drift - 0.5) + 0.35 * curl.x + 0.25 * curl.y * (1.0 - along * 0.5);
+    drift *= smoothstep(-0.05, 0.5, off) * smoothstep(0.02, 0.16, length(q)) * 0.62 + 0.38;   // (it thins the wisps rather than wiping them out, so what is left keeps their shapes)
+  }
+  return min(0.9, uMistK * (1.0 + 0.45 * wetAt(p.xz))) * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0);   // (it thickens after rain)
 }
+vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k); }
 `;
 const OUT = /* glsl */`
@@ -156,6 +178,7 @@ centroid varying vec3 vSkin;       // where on its skin, and which
 centroid varying vec4 vLit;        // how much sky and moon reach it, and where in the noise its blemishes are
 centroid varying vec4 vLife;       // glow, light of its own, along the plant, its own number
 centroid varying vec2 vAir;        // haze, mist
+centroid varying float vWet;       // how wet the rain has left it
 float dice(float a, float b) { return fract(sin(a * 91.7 + b * 37.3) * 4375.5); }
 void turnBy(float a, inout vec2 p) { float s = sin(a), c = cos(a); p = mat2(c, s, -s, c) * p; }
 void main() {
@@ -186,10 +209,11 @@ void main() {
   p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;
   float up = p.y;
   if (uPosed < 0.5) {
-    // gusts roll over the jungle; each leaf shivers on its own
-    float b = aMat.x * aMat.x * uBend, gust = 0.5 + 0.5 * sin(aRoot.x * 1.6 + aRoot.z * 1.1 - uT * 1.5), pace = 1.1 + 0.16 * uRing.x;
-    p.x += b * (0.006 * sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0) + 0.016 * gust);
-    p.z += b * (0.006 * cos(uT * pace * 0.8 + aRoot.z * 8.0) + 0.009 * gust);
+    // the wind's gusts roll over the jungle (jungle-wind.js), bowing it downwind, the big plants less; in a gust it swings
+    // at its own kind's pace (uRing), and each leaf shivers on its own, harder in a gust
+    float b = aMat.x * aMat.x * uBend * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w)), gust = wind(aRoot.xz), pace = 1.1 + 0.16 * uRing.x, swing = sin(uT * uRing.x * 0.45 + seed * 40.0);
+    p.xz += b * (uWind.xy * (0.003 * uWind.z + 0.022 * gust + 0.005 * gust * swing) + (1.0 + 1.5 * gust) * 0.006 * vec2(sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0), cos(uT * pace * 0.8 + aRoot.z * 8.0)));
+    p.y -= b * 0.035 * rainAt(aRoot.xz) * pow(max(0.0, sin(uT * (5.0 + 3.0 * own) + own * 40.0 + seed * 90.0)), 12.0);   // (a drop knocks a leaf down now and then)
     // it answers the jelly beside it, where the jelly has just been, and a bug that has scared it, in the way of its own kind (uSway, uRing).
     // No two of a kind do it quite alike: the bigger the stiffer, each to its own side, some sooner than others
     vec3 mid = aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), eye = cameraPosition - uJ;
@@ -247,6 +271,7 @@ void main() {
   if (uPosed < 0.5) vTint *= 0.86 + 0.28 * own;
   if (uPosed < 0.5) vTint *= texture2D(uCast, onMap(aRoot.xz)).rgb * 2.0;
   if (uPosed < 0.5) vTint = mix(vTint, vec3(dot(vTint, vec3(0.33))) * vec3(0.7, 0.5, 0.5), 0.8 * w.b);
+  vWet = uPosed > 0.5 ? 0.0 : wetAt(aRoot.xz); vTint *= 1.0 - 0.22 * vWet;
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
   vLife = vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b), aMat.z * (uPosed > 0.5 ? 1.0 : (0.35 + 0.9 * w.r + 0.7 * w.g) * (1.0 - 0.8 * w.b)), aMat.x, seed);
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
@@ -263,14 +288,16 @@ const LIVING_FRAGMENT = /* glsl */`
 uniform sampler2D uNoise;
 uniform sampler2DArray uSkins;
 uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon, uSky, uUnder, uJellyColor;
-uniform vec2 uVeins;      // how strong its veins are, and its lit edge
-uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax;
+uniform vec2 uVeins, uMistLit;      // how strong its veins are, and its lit edge; the mist (SHARED)
+uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax, uNight;
+uniform vec2 uJellySoft;
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
 centroid varying vec3 vSkin;
 centroid varying vec4 vLit;
 centroid varying vec4 vLife;
 centroid varying vec2 vAir;
+centroid varying float vWet;
 #ifdef CUT
 // The outline of a leaf, cut out of a plain sheet by the pixel, so it is round however near it is (and costs no triangles).
 // How far inside its edge a place is, over how much one pixel spans; and uv becomes the place on the one leaflet
@@ -335,13 +362,14 @@ void main() {
   vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);
   // its light, on the face seen and, through a leaf, from behind
   float d2 = dot(vJ, vJ), m = dot(n, uMoonDir), jn = dot(n, vJ) * inversesqrt(d2 + 1e-6), thin = leafy * uThrough;
-  vec3 jelly = uJellyColor * uJellyLight / (d2 + 0.004), moon = uMoon * vLit.y;
-  vec3 lit = mix(uUnder, uSky, n.y * 0.5 + 0.5) * vLit.x + moon * max(0.0, (m + 0.3) / 1.3) + jelly * (0.3 + 0.7 * max(0.0, jn)) + vBelow;
-  vec3 behind = (uSky * vLit.x * 0.45 * max(0.0, -n.y) + moon * max(0.0, (0.2 - m) / 1.2) + jelly * 0.8 * max(0.0, -jn)) * thin;
+  vec3 jelly = uJellyColor * uJellyLight / (d2 + uJellySoft.x), moon = uMoon * vLit.y;
+  vec3 lit = mix(uUnder, uSky, n.y * 0.5 + 0.5) * vLit.x * uNight + moon * max(0.0, (m + 0.3) / 1.3) + jelly * (0.3 + 0.7 * max(0.0, jn)) + vBelow;
+  vec3 behind = (uSky * vLit.x * 0.45 * uNight * max(0.0, -n.y) + moon * max(0.0, (0.2 - m) / 1.2) + jelly * 0.8 * max(0.0, -jn)) * thin;
   vec3 pure = 0.62 + 0.38 * tint / (max(tint.r, max(tint.g, tint.b)) + 1e-3);
   col = col * lit + col * pure * behind * 1.5 * (1.0 - 0.5 * vein);
   // damp wax catches the moon and the jelly
   float gloss = uSheen * uWax * (0.5 + skin.b) * (1.0 - 0.6 * old);
+  gloss = mix(gloss, max(gloss, 0.5) * 2.2, vWet);
   float shine = max(0.0, dot(n, normalize(eye + uMoonDir))), shineJ = max(0.0, dot(n, normalize(eye + vJ * inversesqrt(d2 + 1e-6))));
   shine *= shine; shine *= shine; shine *= shine; shine *= shine; shine *= shine; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ; shineJ *= shineJ;
   col += (moon * shine * 0.16 + jelly * shineJ * 0.12) * gloss;
@@ -352,7 +380,7 @@ void main() {
   // some stand brighter than others, lit from the heart out and at the tips
   float alive = 0.25 + 1.5 * vLife.w * vLife.w, heart = exp(-vUv2.y * 4.5) * 0.35 + smoothstep(0.75, 1.0, vUv2.y) * 0.12;
   col += uGlow * uEmit * ((vein * 0.42 + edge * 0.6 + heart * uVeins.x) * vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z) + vLife.y * cage);
-  col = mix(col, uMist, vAir.y);
+  col = mix(col, uMist * uMistLit.x + vBelow * 1.4 * uMistLit.y, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), solid);
   ${OUT}
 }`;
@@ -479,13 +507,16 @@ void main() {
   float cobble = vGrain.x * (1.0 - step(0.001, vBark));   // a stone the river has rolled smooth: grey, rust or slate
   if (cobble > 0.05) { soil = mix(mix(uBarkB, vec3(0.2, 0.23, 0.26), smoothstep(0.2, 0.5, cobble)), vec3(0.42, 0.4, 0.36), smoothstep(0.6, 0.9, cobble)) * (0.55 + 0.7 * rock.g) * (0.8 + 0.4 * n.y); bare = max(bare, 0.92); }
   if (soak > 0.0) { soil *= 1.0 - 0.5 * soak; moss *= 1.0 - 0.35 * soak; wet = max(wet, soak * (0.5 + near * 0.5) * (1.0 - 0.6 * vBark)); }
+  // rain: earth goes dark, everything glints, and water stands in the dips of the trails
+  float rained = wetAt(vAt.xz), puddle = rained * worn * (1.0 - vBark) * smoothstep(0.9, 0.97, normalize(vN).y) * smoothstep(0.55, 0.575, texture2D(uNoise, vAt.xz * 1.3 + 0.15).a * 0.7 + 0.3 * tuft.r + 0.1 * (g - 0.5));
+  if (rained > 0.0) { soil *= 1.0 - 0.45 * rained; moss *= 1.0 - 0.25 * rained; wet = max(wet, rained * (0.35 + 0.4 * near)); }
   vec3 col = mix(moss, soil, bare) * (1.0 - vGrain.y * (1.0 - step(0.001, vBark)));   // (vGrain.y on the ground: how deep in a hollow it lies)
   col *= 1.0 - 0.5 * lip;
-  n = normalize(n + bump);
-  vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) + moon * max(0.0, dot(n, uMoonDir));
+  n = normalize(mix(n + bump, vec3(0.0, 1.0, 0.0), puddle));
+  vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + moon * max(0.0, dot(n, uMoonDir));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt;
   float d2 = dot(j, j);
-  L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
+  L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
   L += ground.rgb * 2.2 * uEmit;
   col *= L * (1.0 - 0.62 * paint.g * (1.0 - vBark));
   // the Weave: its threads light as a pulse runs along them, the moss about them warms with it, and nectar stains it
@@ -495,14 +526,20 @@ void main() {
   float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8 * smoothstep(0.9, 0.7, abs(normalize(vN).y));   // (not where a root lies flat: which way round it faces spins there, and the seams burst into a star)
   // damp earth shines under the moon, and close up under the jelly
   col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
-  if (wet > 0.0) col += uJellyColor * uJellyLight / (d2 + 0.004) * 0.16 * wet * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye / far))), 18.0);
+  if (puddle > 0.0) {   // (the canopy upside down in it, as in the river, shivering while it rains)
+    vec3 r = reflect(-eye / far, n); float shiver = rainAt(vAt.xz) * 0.03 * sin(uT * 9.0 + 60.0 * texture2D(uNoise, vAt.xz * 3.1).b);
+    vec4 over = texture2D(uNoise, (vAt.xz + r.xz / max(0.3, r.y) * 0.9 + shiver) * 0.42);
+    col = mix(col, col * 0.4 + uSky * mix(uNight, 1.0, 0.3) * (0.02 + 0.34 * smoothstep(0.47, 0.6, over.r * 0.6 + over.g * 0.4)), puddle);
+  }
+  col += moon * 0.2 * rained * (1.0 - puddle) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 12.0) * smoothstep(0.45, 0.7, tuft.b);   // (rain glints on every tuft and stone)
+  if (wet > 0.0) col += uJellyColor * uJellyLight / (d2 + uJellySoft.x) * (0.16 + 0.5 * rained) * wet * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye / far))), 18.0);
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + mix(uCorruptEdge, uCorrupt, rot) * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
   //last
-  col = mix(col, uMist, mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
+  col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;

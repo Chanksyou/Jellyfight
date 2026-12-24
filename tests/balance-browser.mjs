@@ -244,7 +244,7 @@ export function startAct(config) {
         pick(chosen);
       } else if (menus.open) {
         // Act-complete button runs goToAct with the game's actual carryOver().
-        menus.modal.querySelector('button.go, button')?.click();
+        (menus.modal.querySelector('.btns button.go') || menus.modal.querySelector('.btns button'))?.click();   // the screen's own buttons, not its Treasure tiles
       }
       document.getElementById('g-over').hidden = true;
       const due = state.scheduled.filter(s => s.at <= state.elapsed);
