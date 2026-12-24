@@ -42,7 +42,7 @@ const CLEAR = /* glsl */`
 export class Snags {
   // likenesses: other tall things the water should show ([{ x, y, z, size }]: Gulpers)
   constructor(root, uniforms, snags, likenesses, solids, random) {
-    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { head: SOAK.head, last: CLEAR + SOAK.last }); this.beards = [];
+    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { ...SOAK, last: CLEAR + SOAK.last }); this.beards = [];
     for (const s of snags) {
       const parts = this.tree(s, random);
       quarters[(s.x > 0) + 2 * (s.z > 0)].push(...parts); all.push(...parts.filter((g) => g.big));   // (the water shows no twigs)

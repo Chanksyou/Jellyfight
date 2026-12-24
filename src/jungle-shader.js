@@ -14,10 +14,11 @@ export const lit = (name, fallback) => new THREE.Color(LOOK.color(name, fallback
 
 // Soft noise in a small tiling picture: r broad, g finer, b finest, a unrelated broad. Read instead of worked out
 function noisePicture() {
-  const n = 128, d = new Uint8Array(n * n * 4), f = noise(rng(77));   // (noise repeats every 64)
+  // (each layer repeats just where the picture does, or its edges show as straight lines across the mist, the moss and the water)
+  const n = 128, d = new Uint8Array(n * n * 4), layer = (k) => { const f = noise(rng(77), k); return (i, j) => 127 + 170 * f(i * k / n, j * k / n); }, broad = layer(8), some = layer(16), fine = layer(64);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const at = (k, o) => 127 + 170 * f(i * k / n + o * 64, j * k / n), o = (j * n + i) * 4;
-    d[o] = at(8, 0); d[o + 1] = at(16, 0) * 0.6 + at(64, 0) * 0.4; d[o + 2] = at(64, 0); d[o + 3] = 127 + 170 * f(j * 8 / n + 0.5, i * 8 / n + 0.5);
+    const o = (j * n + i) * 4;
+    d[o] = broad(i, j); d[o + 1] = some(i, j) * 0.6 + fine(i, j) * 0.4; d[o + 2] = fine(i, j); d[o + 3] = broad(j + 8, i + 8);
   }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -474,7 +475,7 @@ void main() {
   vec2 fray = texture2D(uNoise, vAt.xz * 2.3).gb;       // a thread is many fine roots, not one band
   float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y));
   thread *= 1.0 - vBark;
-  float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
+  float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8 * smoothstep(0.9, 0.7, abs(normalize(vN).y));   // (not where a root lies flat: which way round it faces spins there, and the seams burst into a star)
   // damp earth shines under the moon, and close up under the jelly
   col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
   if (wet > 0.0) col += uJellyColor * uJellyLight / (d2 + 0.004) * 0.16 * wet * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye / far))), 18.0);
@@ -491,10 +492,10 @@ void main() {
 let detail = null;
 export const closeUp = () => detail ||= landDetail();   // the ground's and bark's detail (jungle-textures.js), made once
 // also: more for its pixel shader (mire-water.js SOAK): `head` before main, `last` once it has its colour
-export function landMaterial(shared, also = { head: '', last: '' }) {
+export function landMaterial(shared, also = { head: '', last: '', far: 'uHaze' }) {
   const c = (n, d) => ({ value: lit(n, d) });
   return new THREE.ShaderMaterial({
-    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('void main() {', also.head + 'void main() {'),
+    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('uHaze, hazeAt', `${also.far}, hazeAt`).replace('void main() {', also.head + 'void main() {'),
     uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });

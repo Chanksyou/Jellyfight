@@ -1,11 +1,11 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, fresh, ok, sim, step, story, tp } from './kit.js';
 import { cut, lost } from '../jungle-land.js';
-import { EVERY, FLOOD, makeMire } from '../mire-land.js';
+import { SWELL, makeMire } from '../mire-land.js';
 import { readExperiments } from '../experiments.js';
 
 const mire = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
-const stand = (x, z, yaw = 0) => { tp(x, mire().land.at(x, z) + 0.01, z, yaw); step(1); mire().since = 30; step(1); };      // (being moved starts her clock again)
+const stand = (x, z, yaw = 0) => { tp(x, mire().land.at(x, z) + 0.01, z, yaw); step(2); };
 
 story('mire/off-unless-asked', {
   about: 'The Sourmere is there only when the address asks for it, and a run in it is a dev run: Treasure spots to find, no Elites, no Boss when the clock runs out, and no kept run left behind.',
@@ -20,31 +20,48 @@ story('mire/off-unless-asked', {
 });
 
 story('mire/every-bog-can-be-walked', {
-  about: 'Eight bogs from eight seeds: water covers a quarter to a third of each and about half at high water, three high grounds stand in three corners, every open square can be reached on foot, and no two are the same.',
+  about: 'Eight bogs from eight seeds: about a quarter of each is water, three high grounds stand in three corners, every open square can be reached on foot, over the hags too, and no two are the same.',
   mire: true,
   setup() { fresh(); },
   play() {
     const maps = Array.from({ length: 8 }, (_, i) => {
-      const L = makeMire(300 + i); let n = 0, wet = 0, high = 0;
-      for (let x = -3.6; x <= 3.6; x += 0.09) for (let z = -3.6; z <= 3.6; z += 0.09) { const y = L.at(x, z); n++; wet += y < 0; high += y < FLOOD; }
-      return { shut: lost(L.H).length + cut(L.H).length, wet: +(wet / n).toFixed(2), high: +(high / n).toFixed(2), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tops: Math.min(...L.tops.map((t) => r3(L.at(t.x, t.z)))), home: r3(L.at(L.shelf.x ?? 0, L.shelf.z ?? 0)) };
+      const L = makeMire(300 + i); let n = 0, wet = 0;
+      for (let x = -3.6; x <= 3.6; x += 0.09) for (let z = -3.6; z <= 3.6; z += 0.09) { const y = L.at(x, z); n++; wet += y < 0; }
+      return { shut: lost(L.H).length + cut(L.H).length, wet: +(wet / n).toFixed(2), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tops: Math.min(...L.tops.map((t) => r3(L.at(t.x, t.z)))), hags: L.hags.length, tallest: r3(Math.max(...L.hags.map((g) => L.at(g.x, g.z)))) };
     });
-    return ok(maps.every((m) => m.shut === 0 && m.wet > 0.22 && m.wet < 0.38 && m.high > 0.4 && m.high < 0.62 && m.corners === 3 && m.tops > 0.25) && new Set(maps.map((m) => m.wet + ' ' + m.tops)).size > 5, { maps });
+    const tall = maps.map((m) => m.tallest);
+    return ok(maps.every((m) => m.shut === 0 && m.wet > 0.17 && m.wet < 0.35 && m.corners === 3 && m.tops > 0.25 && m.hags > 7) && new Set(maps.map((m) => m.wet + ' ' + m.tops)).size > 5 && Math.min(...tall) > 0.25 && Math.max(...tall) - Math.min(...tall) > 0.1, { maps });
   },
 });
 
-story('mire/the-water-comes-up-and-goes', {
-  about: 'After the Underbell lets a great breath go the water rises over the low ground beside her, then further out, and has gone again before the next. Wading in it slows the jelly by a quarter; the causeways stay dry.',
+story('mire/the-camera-looks-over-a-hag', {
+  about: 'With a hag right behind the jelly and the view tilted as low as it goes, the view tilts steeper and the lens stays above the ground; on open ground it is the player\'s own tilt again.',
   mire: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const M = mire(), L = M.land, over = (x, z, since) => { M.since = since; return M.level(x, z); }, near = [0.9, 0], far = [3.4, 0];
-    const rise = [0, 3.5, 8, 12, 25].map((s) => [r3(over(...near, s)), r3(over(...far, s))]);
-    let low = null; for (let a = 0; a < 6.3 && !low; a += 0.07) for (let r = 1.2; r < 2.6; r += 0.05) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (L.at(x, z) > 0.012 && L.at(x, z) < 0.022 && L.sour(x, z) < 0.02 && L.slope(x, z) < 0.12 && !M.hazards.near(x, z, 0.25)) { low = [x, z]; break; } }
-    const swim = (since) => { stand(...low); M.since = since; sim(0.35, ['KeyW']); const p = G().player.position.clone(); M.since = since; sim(0.12, ['KeyW']); return p.distanceTo(G().player.position); };
-    const dry = swim(30), wet = swim(11), roads = Math.min(...L.roads.flat().map(([x, z]) => L.at(x, z)));
-    M.since = 30;
-    return ok(Math.abs(rise[0][0]) < 0.01 && rise[1][0] > rise[1][1] + 0.003 && rise[3][0] > FLOOD - 0.01 && rise[3][1] > FLOOD - 0.01 && Math.abs(rise[4][0]) < 0.01 && Math.abs(rise[4][1]) < 0.01 && EVERY > 25 && wet < dry * 0.85 && wet > dry * 0.6 && roads > FLOOD - 0.004, { rise, low, dry: r3(dry), wet: r3(wet), roads: r3(roads) });
+    const { tpc } = G(), L = mire().land, own = tpc.pitch, seen = [];
+    try {
+      tpc.pitch = tpc.cfg.minPitch;
+      for (const g of L.hags.slice().sort((a, b) => b.r - a.r).slice(0, 4)) {
+        const x = g.x - Math.cos(g.up) * (g.r + 0.15), z = g.z - Math.sin(g.up) * (g.r + 0.15); stand(x, z, Math.atan2(g.x - x, g.z - z)); step(40);
+        const c = tpc.camera.position; seen.push({ over: r3(c.y - L.at(c.x, c.z)), more: r3(tpc.viewPitch - tpc.pitch) });
+      }
+      const [x, z] = L.roads[0].find(([x, z]) => Math.hypot(x, z) > 0.8); stand(x, z, Math.atan2(-x, -z)); step(40);
+      const open = r3(tpc.viewPitch - tpc.pitch);
+      return ok(seen.every((s) => s.over > 0.01) && Math.max(...seen.map((s) => s.more)) > 0.15 && open < 0.02, { seen, open });
+    } finally { tpc.pitch = own; }
+  },
+});
+
+story('mire/wading-slows-you', {
+  about: 'Wading in the bog\'s clean water slows the jelly by a quarter; the causeways stay dry through her whole breath.',
+  mire: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = mire(), L = M.land, find = (is) => { for (let r = 1.2; r < 3; r += 0.05) for (let a = 0; a < 6.3; a += 0.07) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([0, 0.1, 0.2, 0.3].every((d) => is(x, z - d) && L.slope(x, z - d) < 0.2 && L.sour(x, z - d) < 0.02 && !M.hazards.near(x, z - d, 0.05))) return [x, z]; } return null; };
+    const walk = (at) => { stand(...at); sim(0.35, ['KeyW']); const p = G().player.position.clone(); sim(0.12, ['KeyW']); return p.distanceTo(G().player.position); };
+    const dry = walk(find((x, z) => L.at(x, z) > 0.03)), wet = walk(find((x, z) => L.at(x, z) < -0.022)), roads = Math.min(...L.roads.flat().map(([x, z]) => L.at(x, z)));
+    return ok(wet < dry * 0.85 && wet > dry * 0.6 && roads > SWELL * 4, { dry: r3(dry), wet: r3(wet), roads: r3(roads) });
   },
 });
 

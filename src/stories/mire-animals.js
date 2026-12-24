@@ -24,15 +24,13 @@ story('mire/a-sootwing-comes-to-the-light', {
 });
 
 story('mire/skaters-keep-to-the-water', {
-  about: 'Through a whole rise and fall of the water every Skater stands on clean water: some ride out over the drowned ridges, and all are back before the ridges run dry.',
+  about: 'For half a minute, with a jelly wading among them for part of it, every Skater stands on clean water and never on dry ground.',
   mire: true,
   setup: still,
   play() {
-    const at = shore(), A = stand(at.x, at.z), J = bog(); J.t = 20; J.since = 0;
-    let dry = 0, sour = 0, out = 0, high = 0;
-    step(60 * 28, () => { high = Math.max(high, J.level(at.x, at.z)); let n = 0; for (const a of A.byName.skater) { if (a.show < 0.4 || a.air > 0) continue; if (J.deep(a.x, a.z) <= 0) dry++; if (J.sour(a.x, a.z) > 0.5) sour++; if (J.land.at(a.x, a.z) > 0.004) n++; } out = Math.max(out, n); });
-    const left = A.byName.skater.filter((a) => a.show > 0.4 && J.land.at(a.x, a.z) > 0.002).length;
-    return ok(high > 0.04 && dry === 0 && sour === 0 && out >= 3 && left === 0 && A.strokes > 50, { high, dry, sour, out, left, strokes: A.strokes });
+    const at = shore(), A = stand(at.x, at.z), J = bog(); let dry = 0, sour = 0;
+    step(60 * 28, () => { for (const a of A.byName.skater) { if (a.show < 0.4 || a.air > 0) continue; if (J.deep(a.x, a.z) <= 0) dry++; if (J.sour(a.x, a.z) > 0.5) sour++; } });
+    return ok(dry === 0 && sour === 0 && A.strokes > 50, { dry, sour, strokes: A.strokes });
   },
 });
 
@@ -44,7 +42,7 @@ story('mire/what-swims-stays-where-it-is-deep', {
     const J = bog(), A0 = J.animals, pool = A0.deeps.filter((p) => Math.hypot(p.x, p.z) > 1.3).reduce((a, b) => (A0.deeps.filter((o) => far(o, b) < 0.8).length > A0.deeps.filter((o) => far(o, a) < 0.8).length ? b : a)), A = stand(pool.x, pool.z), E = A.eel, passes = A.passes;
     let shallow = 0, bare = 0, rested = 0, looked = 0, left = 0, seen = 0, hid = 0;
     step(60 * 60, () => {
-      for (const a of A.byName.inklet) { if (a.show < 0.4) continue; if (a.mode === 'rest') rested++; else if (a.pose < 0.2 && J.deep(a.x, a.z) < 0.004) shallow++; }
+      for (const a of A.byName.inklet) { if (a.show < 0.4) continue; if (a.mode === 'rest') rested++; const dry = a.mode !== 'rest' && a.pose < 0.2 && J.deep(a.x, a.z) < 0.004; a.dry = dry ? (a.dry || 0) + 1 : 0; if (a.dry > 6) shallow++; }   // (one that dashes up a bank takes a tenth of a second to find its feet)
       for (const p of A.spine) { const ground = J.land.at(p.x, p.z); if (p.y + 0.017 > Math.max(ground, J.level(p.x, p.z)) + 0.004) bare++; if (p.w > 0.9) seen++; if (p.w < 0.1) hid++; }
       if (E.look > 0) looked++; else if (looked && E.bored > 0 && far(A.spine[0], G().player.position) > 0.8) left = 1;
     });
