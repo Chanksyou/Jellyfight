@@ -2,6 +2,7 @@
 // number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import { PLAYER } from '../events.js';
+import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
 import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp } from './kit.js';
 
@@ -121,6 +122,16 @@ gwStory('well-it-goes-round-you-once', "Come up to it after a while away and it 
 gwStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it flies back to its reeds and folds up on them.', () => {
   const e = startGloam('circle'); step(60); const shown = shownWarnings().floor.length, P = gloamSpot(0, 2.4); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 10); const H = e.brain.model.perches[0];
   return ok(shown >= 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'perch' && Math.hypot(e.brain.x - H.x, e.brain.z - H.z) < 0.01, say({ shown, left: w.floor.length, move: e.brain.move }));
+});
+
+gwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its flap, open, dust, puff, rise, dive, landing and clap.', async () => {
+  unlockAudio(); const loaded = await loadPack('elite-gloamwing'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1500); const missing = [];
+  for (const [role, r] of Object.entries(packs['elite-gloamwing'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
+  const log = cueLog(() => 0);
+  whole(startGloam('circle', { at: [0, 0.4] })); whole(startGloam('dive', { at: [0, 0.4] })); whole(startGloam('clap', { at: [0, 0.28] }));
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['gloamFlap', 'gloamOpen', 'gloamDust', 'gloamPuff', 'gloamRise', 'gloamDive', 'gloamLand', 'gloamClap'].filter((c) => !seen.has(c));
+  return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 
 gwStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, it is three draws, and its wings, tails and head stay on its body whatever it does.', () => {

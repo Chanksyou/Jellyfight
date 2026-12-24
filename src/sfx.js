@@ -2918,9 +2918,9 @@ export const sfx = {
     swell('triangle', [196 * j, 262 * j, 392 * j], secs, 0.035, { peak: 0.9, out: wing.out }); swell('noise', [700 * j, 1300 * j, 2200 * j], secs, 0.022, { peak: 0.9, q: 1.4, out: wing.out });
   },
   // a patch of dust shaken off, sifting down
-  gloamDust() { if (!ready() || !gap('gloamDust', 120) || sample('gloam-dust', { soft: true, max: 2 })) return; const j = jitter(0.12); swell('noise', [5200 * j, 3800 * j], 0.3, 0.03, { peak: 0.2, q: 0.9 }); },
+  gloamDust() { if (!ready() || !gap('gloamDust', 120)) return; if (sample('gloam-dust', { soft: true, max: 2 })) return; const j = jitter(0.12); swell('noise', [5200 * j, 3800 * j], 0.3, 0.03, { peak: 0.2, q: 0.9 }); },
   // and bursting: a dry soft pop
-  gloamPuff() { if (!ready() || !gap('gloamPuff', 70) || sample('gloam-puff', { max: 3 })) return; const j = jitter(0.12); noise(1500 * j, 0.9, 0.11, 0.12, 'bandpass', 0, 600 * j); tone('sine', 210 * j, 90, 0.09, 0.09); },
+  gloamPuff() { if (!ready() || !gap('gloamPuff', 70)) return; if (sample('gloam-puff', { max: 3 })) return; const j = jitter(0.12); noise(1500 * j, 0.9, 0.11, 0.12, 'bandpass', 0, 600 * j); tone('sine', 210 * j, 90, 0.09, 0.09); },
   // climbing over you, its eyespots lighting: a rising shimmer that stops dead as its wings fold, w s later
   gloamRise(w = 1) {
     if (!ready() || !gap('gloamRise', 200)) return; const j = jitter(0.03), before = taken; if (sample('gloam-rise', { urgent: true, steady: true, secs: w })) return;
@@ -2944,7 +2944,7 @@ export const sfx = {
     under(before, () => { noise(1500 * j, 0.8, 0.05, 0.3, 'bandpass', 0, 700 * j); tone('sine', 170 * j, 52, 0.22, 0.22); swell('noise', [2600 * j, 1200 * j, 500 * j], 0.5, 0.15, { delay: 0.02, peak: 0.1, q: 0.7 }); });
   },
   // its wings tearing along their edges
-  gloamRip() { if (!ready() || !gap('gloamRip', 300) || sample('gloam-rip', { urgent: true })) return; const j = jitter(0.08), tear = tremolo(now(), now() + 0.6, 42, 0.9); tear.out.connect(sfxBus); swell('noise', [2200 * j, 4800 * j, 3000 * j], 0.6, 0.12, { peak: 0.3, q: 1.1, out: tear.out }); },
+  gloamRip() { if (!ready() || !gap('gloamRip', 300)) return; if (sample('gloam-rip', { urgent: true })) return; const j = jitter(0.08), tear = tremolo(now(), now() + 0.6, 42, 0.9); tear.out.connect(sfxBus); swell('noise', [2200 * j, 4800 * j, 3000 * j], 0.6, 0.12, { peak: 0.3, q: 1.1, out: tear.out }); },
   // a dry scrabble: legs and wings on moss (k: how loud)
   gloamTwitch(k = 1) { if (!ready() || !gap('gloamTwitch', 150)) return; quieter(k, () => { if (sample('gloam-twitch', { soft: true })) return; const j = jitter(0.1), wing = tremolo(now(), now() + 0.3, 24, 0.9); wing.out.connect(sfxBus); swell('noise', [1400 * j, 2600 * j, 1800 * j], 0.28, 0.07, { peak: 0.3, q: 1.3, out: wing.out }); }); },
   // hit: a small chirp and a puff off its fur
