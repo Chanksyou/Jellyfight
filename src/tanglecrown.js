@@ -245,9 +245,9 @@ export class Tanglecrown {
     this.body = this.body || { radius: player.cfg.radius, height: player.cfg.height };
     U.uFlash.value = max(0, U.uFlash.value - dt * 5);
     // the swarms: at each mark of its Health, once
-    const marks = [S.swarm.first, S.swarm.second, S.swarm.third];
+    const marks = this.marks ||= [S.swarm.first, S.swarm.second, S.swarm.third];
     if (!this.dead && this.swarms < marks.length && this.hp <= this.maxHp * marks[this.swarms]) { this.swarms++; this.swarm(S.swarm.roaches); }
-    if (!this.dead && !this.shedDone && this.state !== 'shed' && this.hp <= this.maxHp * S.shed.at && ['stalk', 'recover'].includes(this.state)) this.go('shed');
+    if (!this.dead && !this.shedDone && this.state !== 'shed' && this.hp <= this.maxHp * S.shed.at && this.state === 'stalk') this.go('shed');
     this.spawnSwarm(dt);
     this.tickPods(dt, P);
     this.tickWaves(dt, P);
@@ -575,7 +575,7 @@ export class Tanglecrown {
   swarm(n) {
     sfx.tangleSwarm(); sfx.tangleHiss(1); juice.shake(0.1);
     const gaps = this.hollow.gaps;
-    this.queue = Array.from({ length: n }, (_, i) => ({ a: gaps[i % gaps.length] + (i >= gaps.length ? 0.08 : 0), t: 0.25 + i * 0.07 }));
+    (this.queue ||= []).push(...Array.from({ length: n }, (_, i) => ({ a: gaps[i % gaps.length] + (i >= gaps.length ? 0.08 : 0), t: 0.25 + i * 0.07 })));   // (added to: two marks in one hit are two swarms)
   }
   spawnSwarm(dt) {
     if (!this.queue?.length) return;

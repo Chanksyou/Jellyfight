@@ -11,7 +11,6 @@ import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
 import { Clog } from './clog.js';
 import { Shark } from './shark.js';
-import { Tanglecrown } from './tanglecrown.js';
 import { Encore } from './encore.js';
 import { ticketStubs, clock } from './encore-memory.js';
 import { TYPES } from './enemies.js';
@@ -113,12 +112,12 @@ export function nestMiddle(spot, r) {
 }
 
 // The boss classes, by the kind a stage's boss block names (the Clog is 'hair')
-export const BOSSES = { vacuum: Vacuum, hair: Clog, shark: Shark, encore: Encore, tanglecrown: Tanglecrown };
+export const BOSSES = { vacuum: Vacuum, hair: Clog, shark: Shark, encore: Encore };   // (a test world's stage brings its own as `boss.brain`, as its Elites do: jungle.js, so apartment pages never load it)
 // the boss a stage's boss block names (B.kind), built for its arena; an unknown kind is a mistake in
 // the stage file, not a reason to fight some other boss. ctx: what an arena boss needs (encore.js:
 // the built arena, the song it plays to, the act's toughness for what it calls)
 export function makeBoss(B, scene, enemies, fx, world, ctx = {}) {
-  const Boss = BOSSES[B.kind];
+  const Boss = B.brain || BOSSES[B.kind];
   if (!Boss) throw new Error(`no boss of kind "${B.kind}" (${B.name}): the kinds are ${Object.keys(BOSSES).join(', ')} (run.js BOSSES)`);
   return new Boss(scene, enemies, fx, B, world, ctx);
 }
@@ -130,7 +129,7 @@ export function stageBugs(stage) {
   const kinds = new Set([
     ...(stage.duration ? CONTENT.waves.bugs.filter((b) => b.act === stage.id).map((b) => b.id) : []),
     ...(stage.nests ? ['nest'] : []),
-    ...(BOSSES[stage.boss?.kind]?.bugs || []),
+    ...((stage.boss?.brain || BOSSES[stage.boss?.kind])?.bugs || []),
   ]);
   for (const k of kinds) for (const w of TYPES[k]?.words || []) if (w.calls) kinds.add(w.calls);
   return [...kinds];
@@ -484,6 +483,7 @@ export class Run {
     this.bossDeadT = false;           // a death left over from a restarted run would keep this boss from ending
     this.collectAll = false;
     this.runId = (this.runId || 0) + 1;    // delayed steps (later()) belong to this run only
+    if (this.fadeLook != null && this.fade) this.fade.style.background = this.fadeLook;   // (a Boss intro cut short leaves its own fade colour)
     this.pendingLevels = 0;
     this.wishedIn = null;               // wish: the act its free level-up was used in
     this.choosingCard = false;        // a level-up's cards are open (keepProgress)
@@ -2803,7 +2803,7 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => (STAGES[this.stage.id] ? this.metamorph() : this.won()), 2200);
+    this.later(() => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
   }
 
   // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one

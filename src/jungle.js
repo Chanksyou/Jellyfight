@@ -34,6 +34,7 @@ import { Floor } from './jungle-floor.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
+import { Tanglecrown } from './tanglecrown.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
@@ -401,19 +402,20 @@ class Jungle {
   // wherever the jelly is, grab it and drag it under (pull, run.js updateBossIntro), the screen goes black, and it wakes in there
   bossBlock() {
     const H = this.hollow, C = H.center, y = H.y;
-    let grab = null, base = null;
+    let grab = null, base = null, was = Infinity;   // one grab a pull: built on its first frame, gone when the Hollow is entered (or a new pull starts)
+    const drop = () => { grab?.dispose(); grab = null; };
     return {
-      name: 'The Tanglecrown', kind: 'tanglecrown', line: 'Ruler of the jungle.', hollow: H, jungle: this,
+      name: 'The Tanglecrown', kind: 'tanglecrown', brain: Tanglecrown, line: 'Ruler of the jungle.', hollow: H, jungle: this,
       arenaMin: [C.x - RAD, y, C.z - RAD], arenaMax: [C.x + RAD, y + 2, C.z + RAD],   // (its own level on the bugs' floor map: bug-nav.js)
       playerStart: [C.x + Math.sin(H.turn + Math.PI) * RAD * 0.62, y + 0.002, C.z + Math.cos(H.turn + Math.PI) * RAD * 0.62],
       walls: [], fade: '#000',
       pullSecs: GRAB_SECS,
       pull: (P, t) => {
-        if (!grab) { grab = new Grab(this.scene, P); base = P.clone(); sfx.rootsGrab(); this.weave.pulse(P.x, P.z, 1.6); }
+        if (t < was) { drop(); grab = new Grab(this.scene, P); base = P.clone(); sfx.rootsGrab(); this.weave.pulse(P.x, P.z, 1.6); }
+        was = t;
         P.y = base.y - grab.play(P, base, t, this.land.at);
-        if (t + 1 / 30 >= GRAB_SECS) { grab.dispose(); grab = null; }
       },
-      enter: () => { grab?.dispose(); grab = null; H.enter(this.root); },
+      enter: () => { drop(); was = Infinity; H.enter(this.root); },
     };
   }
 

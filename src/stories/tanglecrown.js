@@ -113,9 +113,13 @@ tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes 
   return ok(inSide > 0.3 && above === 0, { inSide: r3(inSide), above });
 });
 
-tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left.", () => {
+tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", () => {
   const B = tangleFight(), { run } = G(); tangleHold(B, 0.45); B.go('strike'); step(20);
   B.damage(B.hp + 10); step(60 * 2);
   const U = B.model.uniforms, lead = B.lead, H = G().APT.jungle.hollow, near = Math.hypot(lead.x - H.center.x, lead.z - H.center.z);
-  return ok(B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) });
+  const climbed = B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, info = { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) };
+  // past the 2.2 s hand-off: a test world's run ends there, never carried into a real act, never kept
+  step(60 * 3);
+  const stayed = run.stage.test === true && run.phase !== 'metamorph' && localStorage.getItem('jellyrun.run') === null;
+  return ok(climbed && stayed, { ...info, stayed, phase: run.phase, stage: run.stage.id });
 });
