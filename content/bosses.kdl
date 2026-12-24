@@ -86,7 +86,7 @@ boss "shark" name="The Great White One" icon="🦈" hp=5000 contact=0 {
     frenzy time=4 tempo=1.25 damage=1.15
     // at `at` of its Health it summons its illusion, a see-through copy with no Health that only attacks
     // (the same attacks, the same damage): it rests `rest` s between attacks and keeps `apart` m from the shark
-    illusion at=0.5 rest=1.8 apart=0.45
+    illusion at=0.75 rest=1.8 apart=0.45
     bad-night {
         dive  count=5
         pools max=8

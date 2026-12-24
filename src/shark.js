@@ -49,7 +49,7 @@ function hazardAssets(color){
 }
 
 export class Shark {
-  // ctx.illusion: this is the see-through copy the shark summons at half Health (summon()): it has no
+  // ctx.illusion: this is the see-through copy the shark summons partway through the fight (summon()): it has no
   // Health, isn't an enemy (nothing aims at it, attacks pass through it) and only attacks
   constructor(scene,enemies,fx,arena,world,ctx={}){
     Object.assign(this,{scene,enemies,fx,arena,world});
@@ -120,7 +120,7 @@ export class Shark {
     this.ghost=new Shark(scene,enemies,fx,arena,world,{illusion:true});this.ghost.real=this;   // made now so its see-through shaders are built with the rest
   }
   warm(on){this.ghost.holder.visible=on;}   // main.js warmUp: show the illusion so its shaders are built before the fight
-  // At half Health the illusion surfaces beside the jelly, a different attack next in its
+  // At `illusion at` of its Health the illusion surfaces beside the jelly, a different attack next in its
   // list than the shark's and a longer rest between attacks, so the two drift apart instead of striking together.
   summon(player){
     const g=this.ghost,a=this.def.skills.arrival;
@@ -402,7 +402,7 @@ export class Shark {
         else if(!calm)this.waterSim.splash(this.position.x,this.position.z,.16,Math.sin(this.t*4.2)*.035,0);
       }
       this._prevShark.copy(this.position);
-      // Half-HP illusion & tornado wakes
+      // illusion & tornado wakes
       const G=this.ghost;
       if(G?.summoned&&!G.dead){
         if(this._prevGhost.x<999){
