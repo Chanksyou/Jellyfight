@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="bioWake-rib" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#123a6a" stop-opacity=".2"/><stop offset=".5" stop-color="#2a7ac0"/><stop offset="1" stop-color="#8ff6ff"/></linearGradient>
+<linearGradient id="bioWake-core" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8ff6ff" stop-opacity="0"/><stop offset="1" stop-color="#f0ffff"/></linearGradient>
+<radialGradient id="bioWake-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6ff0ff" stop-opacity=".7"/><stop offset="1" stop-color="#6ff0ff" stop-opacity="0"/></radialGradient>
+<filter id="bioWake-blur"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="150" ry="18" fill="#000" opacity=".3" filter="url(#bioWake-blur)"/>
+<circle cx="360" cy="170" r="150" fill="url(#bioWake-glow)"/>
+<path d="M70 430 C160 420 200 340 230 270 C260 200 320 130 400 130 C460 130 470 200 420 214 C390 222 370 196 386 180" fill="none" stroke="#6ff0ff" stroke-width="60" stroke-linecap="round" opacity=".35" filter="url(#bioWake-blur)"/>
+<path d="M60 440 C150 440 196 360 214 290 C236 200 300 104 400 104 C478 104 498 200 436 230 C380 254 340 210 364 172 C344 196 350 244 400 250 C320 250 280 330 256 380 C226 436 150 460 60 440Z" fill="url(#bioWake-rib)" stroke="#0a1a30" stroke-width="8" stroke-linejoin="round"/>
+<path d="M100 430 C180 420 220 340 240 280 C266 200 320 130 400 128 C450 128 468 180 440 206" fill="none" stroke="url(#bioWake-core)" stroke-width="10" stroke-linecap="round"/>
+<g fill="#c8fbff"><circle cx="150" cy="380" r="9"/><circle cx="200" cy="330" r="7"/><circle cx="300" cy="300" r="11"/><circle cx="340" cy="356" r="7"/><circle cx="120" cy="330" r="6"/></g>
+<path d="M440 60 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

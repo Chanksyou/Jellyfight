@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="goldMedal-amber" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".45" stop-color="#e3a03c"/><stop offset="1" stop-color="#5a2c08"/></radialGradient>
+<linearGradient id="goldMedal-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc95a"/><stop offset=".55" stop-color="#3e6a2c"/><stop offset="1" stop-color="#142a10"/></linearGradient>
+<radialGradient id="goldMedal-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd48a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd48a" stop-opacity="0"/></radialGradient>
+<filter id="goldMedal-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="130" ry="20" fill="#000" opacity=".35" filter="url(#goldMedal-blur)"/>
+<circle cx="256" cy="250" r="200" fill="url(#goldMedal-glow)" opacity=".55"/>
+<!-- wreath of dark leaves -->
+<g stroke="#0e1a08" stroke-width="6" fill="url(#goldMedal-leaf)" stroke-linejoin="round">
+<path d="M210 440 C150 430 100 390 80 330 C120 340 150 370 164 410Z"/><path d="M302 440 C362 430 412 390 432 330 C392 340 362 370 348 410Z"/>
+<path d="M120 380 C80 340 64 280 76 220 C110 250 124 300 120 350Z"/><path d="M392 380 C432 340 448 280 436 220 C402 250 388 300 392 350Z"/>
+<path d="M84 280 C66 220 76 160 110 120 C130 160 124 220 104 260Z"/><path d="M428 280 C446 220 436 160 402 120 C382 160 388 220 408 260Z"/>
+<path d="M110 180 C110 120 140 80 180 64 C180 110 160 150 130 170Z"/><path d="M402 180 C402 120 372 80 332 64 C332 110 352 150 382 170Z"/>
+</g>
+<!-- the amber crest with a beast-horn crown -->
+<path d="M256 96 L290 150 L350 130 L330 196 C360 230 360 300 330 340 C300 380 212 380 182 340 C152 300 152 230 182 196 L162 130 L222 150Z" fill="url(#goldMedal-amber)" stroke="#2a1404" stroke-width="8" stroke-linejoin="round"/>
+<circle cx="256" cy="270" r="60" fill="#ffe7a0" opacity=".55" filter="url(#goldMedal-blur)"/>
+<path d="M256 220 L280 260 L256 320 L232 260Z" fill="#fff4cc" stroke="#8a4a0a" stroke-width="5" stroke-linejoin="round"/>
+<path d="M190 240 C190 214 204 196 226 186" stroke="#fff8e0" stroke-width="9" fill="none" stroke-linecap="round" opacity=".7"/>
+<g fill="#ffe9a8"><circle cx="446" cy="100" r="7"/><circle cx="66" cy="420" r="6"/></g>
+<path d="M410 50 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="newtonsCradle-stone" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#c8c4d8"/><stop offset=".45" stop-color="#5e5a78"/><stop offset="1" stop-color="#1e1a30"/></radialGradient>
+<radialGradient id="newtonsCradle-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d6b8ff" stop-opacity=".8"/><stop offset="1" stop-color="#d6b8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="newtonsCradle-arc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe6a0" stop-opacity=".3"/><stop offset="1" stop-color="#ffe6a0"/></linearGradient>
+<filter id="newtonsCradle-blur"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<g fill="none" stroke-linecap="round">
+<g stroke="#b48cff" opacity=".55" stroke-width="22" filter="url(#newtonsCradle-blur)"><ellipse cx="110" cy="420" rx="76" ry="18"/><ellipse cx="270" cy="410" rx="90" ry="22"/></g>
+<ellipse cx="110" cy="420" rx="76" ry="18" stroke="#cdb6ff" stroke-width="7"/>
+<ellipse cx="110" cy="420" rx="40" ry="9" stroke="#f0e6ff" stroke-width="5"/>
+<ellipse cx="270" cy="410" rx="90" ry="22" stroke="#cdb6ff" stroke-width="8"/>
+<ellipse cx="270" cy="410" rx="46" ry="11" stroke="#f0e6ff" stroke-width="5"/>
+<path d="M110 404 C140 310 240 310 266 396" stroke="url(#newtonsCradle-arc)" stroke-width="9" stroke-dasharray="2 18"/>
+<path d="M276 394 C290 320 300 300 310 290" stroke="#ffe6a0" stroke-width="10" stroke-dasharray="2 20"/>
+</g>
+<g transform="translate(325 222) scale(1.25) translate(-355 -250)"><circle cx="355" cy="250" r="120" fill="url(#newtonsCradle-glow)"/>
+<ellipse cx="350" cy="456" rx="110" ry="16" fill="#000" opacity=".35" filter="url(#newtonsCradle-blur)"/>
+<path d="M290 190 C340 150 450 160 460 230 C470 300 400 330 336 326 C270 322 240 290 250 250 C256 222 270 204 290 190Z" fill="url(#newtonsCradle-stone)" stroke="#120e1e" stroke-width="8"/>
+<path d="M312 252 C330 226 360 226 372 248 C384 270 410 270 424 248" fill="none" stroke="#e6d4ff" stroke-width="16" stroke-linecap="round" opacity=".5" filter="url(#newtonsCradle-blur)"/>
+<path d="M312 252 C330 226 360 226 372 248 C384 270 410 270 424 248" fill="none" stroke="#f3e8ff" stroke-width="7" stroke-linecap="round"/>
+<g stroke="#ffd98a" stroke-width="5" stroke-linecap="round"><path d="M336 270 l-4 26"/><path d="M368 272 l0 28"/><path d="M400 270 l4 26"/></g>
+<path d="M286 210 C310 186 350 176 384 180" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+</g><path d="M440 60 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+<circle cx="90" cy="250" r="8" fill="#e6d4ff"/>
+</svg>

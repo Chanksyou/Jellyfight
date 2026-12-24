@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="jellyMould-petal" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#a8e0c0"/><stop offset=".5" stop-color="#3a8a7a"/><stop offset="1" stop-color="#123a36"/></radialGradient>
+<radialGradient id="jellyMould-bell" cx="45%" cy="30%" r="70%"><stop offset="0" stop-color="#fff0f8"/><stop offset=".5" stop-color="#f4a0d0"/><stop offset="1" stop-color="#a04a90" stop-opacity=".8"/></radialGradient>
+<radialGradient id="jellyMould-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc0e6" stop-opacity=".8"/><stop offset="1" stop-color="#ffc0e6" stop-opacity="0"/></radialGradient>
+<filter id="jellyMould-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="110" ry="18" fill="#000" opacity=".35" filter="url(#jellyMould-blur)"/>
+<path d="M256 450 C250 410 262 380 256 340" fill="none" stroke="#10241c" stroke-width="26" stroke-linecap="round"/>
+<path d="M256 450 C250 410 262 380 256 340" fill="none" stroke="#3f7a4a" stroke-width="13" stroke-linecap="round"/>
+<circle cx="256" cy="210" r="160" fill="url(#jellyMould-glow)"/>
+<g stroke="#0e2420" stroke-width="7" stroke-linejoin="round">
+<path d="M256 360 C150 350 96 280 100 180 C150 200 200 250 232 330Z" fill="url(#jellyMould-petal)"/>
+<path d="M256 360 C362 350 416 280 412 180 C362 200 312 250 280 330Z" fill="url(#jellyMould-petal)"/>
+</g>
+<g fill="none" stroke="#f8c8ea" stroke-width="7" stroke-linecap="round"><path d="M214 236 C206 270 222 290 214 320"/><path d="M246 240 C242 280 256 300 248 336"/><path d="M276 240 C280 280 266 300 274 336"/><path d="M302 236 C310 270 294 290 302 320"/></g>
+<path d="M176 230 C170 140 210 104 256 104 C302 104 342 140 336 230 C316 220 300 242 282 230 C266 242 246 242 230 230 C212 242 196 220 176 230Z" fill="url(#jellyMould-bell)" stroke="#3a1236" stroke-width="7"/>
+<path d="M206 150 C218 128 236 118 258 116" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+<g stroke="#0e2420" stroke-width="7" stroke-linejoin="round">
+<path d="M256 364 C196 360 160 320 152 250 C196 262 236 300 256 364Z" fill="url(#jellyMould-petal)"/>
+<path d="M256 364 C316 360 352 320 360 250 C316 262 276 300 256 364Z" fill="url(#jellyMould-petal)"/>
+</g>
+<path d="M120 200 C130 250 160 300 200 330" fill="none" stroke="#d0ffe8" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+<path d="M400 90 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+<circle cx="110" cy="110" r="7" fill="#ffd6ee"/>
+</svg>
