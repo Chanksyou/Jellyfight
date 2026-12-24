@@ -1063,6 +1063,10 @@
   --jungle-moon: #c3d3df;        /* the patches of moonlight that drift with the wind */
   --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
   --jungle-jelly-light: 0.011;           /* how far the jelly lights the leaves and moss round it */
+  --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
+  --jungle-leaf-through: 1;              /* how much light comes through a leaf lit from behind */
+  --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
+  --jungle-leaf-wax: 1;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
   --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
