@@ -575,7 +575,7 @@ export class MireAnimals {
       const p = S[i];
       if (i) { const q = S[i - 1], ax = p.x - q.x, az = p.z - q.z, ay = (p.y - q.y) * 0.5, l = Math.sqrt(ax * ax + az * az + ay * ay) || 1, m = L / l; p.x = q.x + ax * m; p.z = q.z + az * m; }
       // up under the surface where there is depth for it, down in the mud where there isn't
-      const at = this.wet(p.x, p.z), up = smooth(0.018, 0.03, at), lies = M.level(p.x, p.z) - (E.look > 0 && i < 9 ? 0.0165 : 0.02) - 0.003 * Math.sin(E.phase * 0.23 + i * 0.16);
+      const at = this.wet(p.x, p.z), up = smooth(0.018, 0.03, at), lies = M.level(p.x, p.z) - (E.look > 0 && i < 9 ? 0.0195 : 0.022) - 0.003 * Math.sin(E.phase * 0.23 + i * 0.16);
       const y = lies * up + (this.floorAt(p.x, p.z) - 0.055) * (1 - up); p.y += (y - p.y) * (y < p.y && at < 0.02 ? down : k); if (at < 0.004) p.y = Math.min(p.y, this.floorAt(p.x, p.z) - 0.02); p.w = up;
     }
     E.shown = 0; for (const p of S) E.shown = Math.max(E.shown, p.w);

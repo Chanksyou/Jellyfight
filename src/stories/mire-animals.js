@@ -78,7 +78,7 @@ story('mire/what-is-eaten-is-given-back', {
   setup: still,
   play() {
     const at = shore(), A = stand(at.x, at.z), J = bog(), P = G().player.position, W = J.weave, bank = A.banks.filter((p) => far(p, P) > 0.6 && far(p, P) < 1.2 && Math.hypot(p.x, p.z) > 2)[0], plant = { x: bank.x, y: bank.y, z: bank.z, r: 0.08, size: 1, yaw: 0 }, fed = [];
-    stub(J.beds, 'gulpers', [plant]); stub(J.beds, 'dewhands', []); stub(J.hazards, 'wisps', []); stub(J.hazards, 'feed', (x, z) => fed.push([x, z]));
+    stub(J.beds, 'gulpers', [plant]); stub(J.beds, 'dewhands', []); stub(J.hazards, 'wisps', []); stub(J.hazards, 'light', () => {}); stub(J.hazards, 'feed', (x, z) => fed.push([x, z]));
     const moth = A.byName.sootwing[0], taken = A.taken, g = A.glimmers[0];
     moth.x = plant.x + 0.3; moth.z = plant.z; moth.y = plant.y + 0.06; moth.mode = 'lure'; moth.lure = A.lureBy(moth); moth.left = 0; moth.wait = 16; moth.show = 1;
     g.hx = g.x = plant.x; g.hz = g.z = plant.z; const dim = g.fed;
