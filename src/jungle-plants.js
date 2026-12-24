@@ -13,13 +13,15 @@ const TAU = Math.PI * 2;
 
 // --- shapes --------------------------------------------------------------------------
 export class Shape {
-  constructor() { this.at = []; this.open = []; this.uv = []; this.mat = []; this.index = []; this.joins = []; this.round = []; this.facing = []; this.part = []; this.leaf = 0; this.petal = [0, 0, 0]; }
+  constructor(fine = false) { this.fine = fine; this.at = []; this.open = []; this.uv = []; this.mat = []; this.index = []; this.joins = []; this.round = []; this.facing = []; this.part = []; this.leaf = 0; this.petal = [0, 0, 0]; }
   // leaf: which leaf of the plant is being made (1 on; 0: no leaf). petal: which petal of that leaf (1 on; 0: none), and where it is joined on (x, z).
   // From these the shader gives every plant leaves and petals of its own: how many, how big, which way (jungle-shader.js)
   // A sheet of nu x nv squares (nu may be a list of rows, 0..1: close together where it bends). f(u, v, open) gives a corner (x, y, z) in each
   // pose; mat(u, v): [bends, takes the plant's colour, light of its own]; facing: which way it is lit from, if not its own
   sheet(nu, nv, f, mat, uv = (u, v) => [v * 2 - 1, u], facing) {
-    const from = this.at.length / 3, w = nv + 1, rows = nu.length ? nu : Array.from({ length: nu + 1 }, (_, i) => i / nu);
+    let rows = nu.length ? nu : Array.from({ length: nu + 1 }, (_, i) => i / nu);
+    if (this.fine) { rows = rows.flatMap((u, i) => (i ? [(rows[i - 1] + u) / 2, u] : [u])); }   // (a computer on High: its curves twice as smooth)
+    const from = this.at.length / 3, w = nv + 1;
     const same = (a, b) => [this.at, this.open].every((P) => Math.abs(P[a * 3] - P[b * 3]) + Math.abs(P[a * 3 + 1] - P[b * 3 + 1]) + Math.abs(P[a * 3 + 2] - P[b * 3 + 2]) < 1e-7);
     let closed = nv > 2;
     rows.forEach((u, i) => {
@@ -99,7 +101,7 @@ export function pod(S, [x, y, z], { r, tall, nu = 5, sides = 7, tinted = 1, glow
   S.sheet(nu, sides, (u, v, k) => { const a = v * TAU, R = r(u, k); return [x + Math.cos(a) * R, y + (hang ? -1 : 1) * tall(k) * u, z + Math.sin(a) * R]; }, (u) => [bend, tinted, glow(u)], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
 }
 
-const LEAST = 0.68;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
+const LEAST = 0.7;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
 const WEDGE = 2.1;   // a clover's lobe is cut out of one triangle, this many times as wide at its end as the lobe
 export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) { S.leaf = i + 1; f(i / n * TAU + (random() - 0.5) * wobble, i); } S.leaf = 0; };
 
@@ -112,10 +114,10 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 // Each corner of a jungle is one of these, dealt anew every time, and they run together in the middle. likes: how well a plant
 // does there (`rest`: any plant not named) · cast: what it does to the colour of the moss and the leaves (red, green, blue)
 export const REGIONS = {
-  ferndeep: { cast: [0.72, 1.0, 1.3], rest: 0.45, likes: { veilfern: 2.4, skyfrond: 1.6, coilhead: 2.4, tripling: 1, moongrass: 0.6 } },
-  emberheath: { cast: [1.5, 1.02, 0.66], rest: 0.4, likes: { emberwhorl: 4, sipwell: 3, lantern: 1.6, moongrass: 1.7, bankweave: 1 } },
-  plumhollow: { cast: [1.36, 0.74, 1.45], rest: 0.4, likes: { umbraleaf: 4.5, puffcap: 2.2, mosscushion: 1.4, weeproot: 1.3, tripling: 0.6 } },
-  reedmere: { cast: [0.98, 1.25, 0.82], rest: 0.45, likes: { beadreed: 3.5, sailleaf: 1.8, tripling: 1.4, bankweave: 1.2, mosscushion: 1 } },
+  ferndeep: { cast: [0.72, 1.0, 1.3], rest: 0.45, likes: { veilfern: 2.4, skyfrond: 1.6, coilhead: 2.4, fingerfan: 2, tripling: 1, moongrass: 0.6 } },
+  emberheath: { cast: [1.5, 1.02, 0.66], rest: 0.4, likes: { emberwhorl: 4, sipwell: 3, lantern: 1.6, bandsedge: 2.2, moongrass: 1.7, bankweave: 1 } },
+  plumhollow: { cast: [1.36, 0.74, 1.45], rest: 0.4, likes: { umbraleaf: 4.5, hushbell: 1.8, puffcap: 2.2, mosscushion: 1.4, weeproot: 1.3, tripling: 0.6 } },
+  reedmere: { cast: [0.98, 1.25, 0.82], rest: 0.45, likes: { beadreed: 3.5, sailleaf: 1.8, dewcup: 2.6, tripling: 1.4, bankweave: 1.2, mosscushion: 1 } },
 };
 export const PLANTS = {
   // Ferns that lift as a pulse goes by, and pass it on
@@ -135,14 +137,14 @@ export const PLANTS = {
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
     many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07, sway: [0.25, 0.6, 0.9, 0], ring: [3.4, 0.2],
-    tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
+    cut: 'leaf', spots: 0.75, tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
     where: (S) => (1 - S.trail) * (smooth(0.5, 0.75, S.thick) * smooth(1.6, 0.4, S.heart) + 0.7 * S.edge + 0.05) * (S.slope < 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26, wave: 0.22 })),
   },
   // Great teal leaves that tip toward the light
   sailleaf: {
     many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true, sway: [0.14, 0.7, 0.5, 0], ring: [1.8, 0.14],
-    tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
+    cut: 'leaf', dew: 0.35, tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 12, nv: 4, stem: 0.3, wave: 0.2, teeth: 0.035 }), 0.4),
   },
@@ -154,14 +156,14 @@ export const PLANTS = {
     shape: (S, r) => ring(S, 9, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 6, nv: 2, aside: 0.14, outline: (u) => (0.72 + 0.8 * u) * (1 - u ** 1.7) }), 0.2),
   },
   moongrass: {
-    many: 10000, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
+    many: 6400, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
     where: (S) => (0.35 + 0.65 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: 3, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
   },
   // Cushions of moss, no higher than a tentacle, with their spore threads standing up out of them
   mosscushion: {
-    many: 4200, size: [0.6, 1.8], tall: 0.018, far: [2.6, 3.6], shade: 0.03, lies: 1, tilt: 0.15, clump: 0.2, sway: [0.05, 0, 0, 0.45], ring: [7, 0.1],
+    many: 3400, size: [0.65, 1.8], tall: 0.018, far: [2.6, 3.6], shade: 0.03, lies: 1, tilt: 0.15, clump: 0.2, sway: [0.05, 0, 0, 0.45], ring: [7, 0.1],
     cut: 'tuft', tint: ['#a9b868', '#7aa676'], pale: '#e0b27c', glow: '#a9dc8c', skin: ['moss', 'blade'], open: [0.3, 0.7, 0.4, 0.6], veins: [0, 0.12], bend: 0.15, sheen: 0.1,
     where: (S) => (1 - 0.8 * S.trail) * (S.slope < 0.9 ? 1 : 0.2),
     shape: (S, r) => {
@@ -179,7 +181,7 @@ export const PLANTS = {
   },
   // Three-lobed clover; each clump tilts to a pulse like a shoal turning
   tripling: {
-    many: 15000, size: [0.5, 1.4], tall: 0.03, petals: 1, far: [2.6, 3.7], shade: 0.018, lies: 0.85, tilt: 0.2, sway: [0.45, 0.75, 0.45, 0.15], ring: [8, 0.3],
+    many: 8200, size: [0.5, 1.4], tall: 0.03, petals: 1, far: [2.6, 3.7], shade: 0.018, lies: 0.85, tilt: 0.2, sway: [0.45, 0.75, 0.45, 0.15], ring: [8, 0.3],
     cut: 'clover', tint: ['#4b7a6c', '#648a60'], glow: '#7fdcc8', open: [0.2, 1, 0.3, 0.9], veins: [0.5, 0.3], sheen: 0.4,
     where: (S) => (S.slope < 1.2 ? 1 : 0.1),
     shape: (S, r) => ring(S, 5, r, (yaw, i) => {
@@ -192,9 +194,60 @@ export const PLANTS = {
       S.sheet(1, 1, (u, v) => [f[0] * (0.35 + 0.65 * u) - Math.sin(yaw) * (v - 0.5) * 0.0018 * (1 - u), h * u, f[2] * (0.35 + 0.65 * u) + Math.cos(yaw) * (v - 0.5) * 0.0018 * (1 - u)], (u) => [0.7 * u, 1, 0], () => [0.2, 0.6]);
     }, 0.9),
   },
+  // Dewcups: round leaves held up like hands, that gather the pools' breath into a drink for the Lacewings (jungle.js)
+  dewcup: {
+    many: 1500, size: [0.5, 1.25], tall: 0.045, far: [2.6, 3.7], shade: 0.03, gap: 0.03, clump: 0.22, lies: 0.6, tilt: 0.2, sway: [0.35, 0.8, 0.5, 0.1], ring: [6, 0.35],
+    cut: 'palm', pairs: 11, dew: 0.55, tint: ['#5c8474', '#7b9468'], pale: '#8a6a58', glow: '#a6ecd6', open: [0.25, 0.4, 1, 0.6], veins: [0.5, 0.35], sheen: 1,
+    where: (S) => (1 - 0.8 * S.trail) * (0.12 + 0.9 * smooth(0.55, 0.1, S.pool) + 0.5 * S.wet) * (S.slope < 0.9 ? 1 : 0.1),
+    shape: (S, r) => ring(S, 4, r, (yaw, i) => {
+      const h = [0.034, 0.022, 0.028, 0.015][i], d = 0.007 + i * 0.006, R = [0.0165, 0.0145, 0.0125, 0.0105][i], f = turn(yaw, d, 0, 0), own = r() * 6;
+      S.petal = [0, 0, 0];
+      S.sheet(2, 2, (u, v, k) => {   // a dish, tipped a little outward: it lies flat at rest and cups what falls in it
+        const a = (v * 2 - 1) * R, b = (u * 2 - 1) * R, e = (a * a + b * b) / (R * R), p = turn(yaw, b, 0, a);
+        return [f[0] + p[0] * mix(1, 0.86, k), h + R * mix(0.1, 0.42, k) * e - b * 0.3 + R * 0.05 * Math.sin(own + a / R * 3), f[2] + p[2] * mix(1, 0.86, k)];
+      }, () => [0.8, 1, 0]);
+      S.sheet(1, 1, (u, v) => [f[0] * (0.3 + 0.7 * u) - Math.sin(yaw) * (v - 0.5) * 0.0018, h * u, f[2] * (0.3 + 0.7 * u) + Math.cos(yaw) * (v - 0.5) * 0.0018], (u) => [0.8 * u, 0, 0], () => [0.2, 0.6]);
+    }, 0.8),
+  },
+  // Fingerfans: soft hands of leaflets on dark wires, the first to fold when a bug comes by
+  fingerfan: {
+    many: 2100, size: [0.5, 1.3], tall: 0.05, far: [2.6, 3.7], shade: 0.028, gap: 0.02, lies: 0.7, tilt: 0.25, sway: [0.55, 0.9, 0.6, 0.05], ring: [4.2, 0.45],
+    cut: 'palm', pairs: 7, tint: ['#5d7d4c', '#3f6f60'], pale: '#4a3229', glow: '#9fdc9a', open: [0.95, 0.4, 0, 1.4], veins: [0.7, 0.3], sheen: 0.45,
+    where: (S) => (1 - 0.75 * S.trail) * (0.25 + 0.75 * smooth(0.4, 0.65, S.thick)) * (S.slope < 1.2 ? 1 : 0.2),
+    shape: (S, r) => ring(S, 5, r, (yaw, i) => {
+      const h = 0.018 + r() * 0.026, d = 0.01 + 0.016 * (i / 5) + r() * 0.006, R = 0.0135 + r() * 0.005, f = turn(yaw, d, 0, 0);
+      S.sheet(2, 1, (u, v, k) => {   // open it lies flat, its tips drooping; frightened it hangs shut like an umbrella
+        const a = (v * 2 - 1) * R, b = u * 2 - 1, x = b * R, down = mix(0.95, 0.12, k), p = turn(yaw, x * mix(0.4, 1, k) + 0.003, 0, a * mix(0.45, 1, k));
+        return [f[0] + p[0], h - R * down * Math.abs(b) ** 1.3 - R * 0.1 * k * b, f[2] + p[2]];
+      }, () => [0.85, 1, 0]);
+      S.sheet(1, 1, (u, v) => [f[0] * (0.2 + 0.8 * u) - Math.sin(yaw) * (v - 0.5) * 0.0015, h * u, f[2] * (0.2 + 0.8 * u) + Math.cos(yaw) * (v - 0.5) * 0.0015], (u) => [0.85 * u, 0, 0], () => [0.2, 0.6]);
+    }, 0.9),
+  },
+  // Bandsedge: broad blades with a pale band, that hold the edges of the trails together
+  bandsedge: {
+    many: 900, size: [0.45, 1.1], tall: 0.06, far: [2.7, 3.8], shade: 0.03, gap: 0.03, clump: 0.16, tilt: 0.3, sway: [0.8, 0.7, 0.15, 0], ring: [7.5, 0.4],
+    stripe: 0.85, tint: ['#4d6f4e', '#6a7a44'], glow: '#c9e29a', open: [0.15, 0.7, 0, 0.5], veins: [0.45, 0.25], sheen: 0.7,
+    where: (S) => (1 - 0.9 * S.worn) * (0.25 + 0.9 * smooth(0.05, 0.3, S.trail) * smooth(0.95, 0.5, S.trail)) * (S.slope < 1.1 ? 1 : 0.3),
+    shape: (S, r) => ring(S, 4, r, (yaw, i) => leaf(S, { yaw, len: 0.06 + 0.012 * (i % 3) + r() * 0.014, wid: 0.0042, rise: [1.0 + (i % 3) * 0.35, 1.3 + (i % 3) * 0.3], droop: [0.7, 0.55], fold: [0.5, 0.3], nu: 5, nv: 2, twist: 0.35, aside: 0.22, base: 0.002, outline: (u) => (0.75 + 0.6 * u) * (1 - u ** 2.4) }), 0.5),
+  },
+  // Hushbells: small bells that hang shut on a bent thread and lift to a pulse. Lacewings with nothing to drink sleep under them (jungle-animals.js)
+  hushbell: {
+    many: 520, size: [0.55, 1.15], tall: 0.075, far: [2.8, 4.0], shade: 0.02, gap: 0.03, clump: 0.18, tilt: 0.25, sway: [0.6, 0.9, 0.3, 0], ring: [8.5, 0.7],
+    tint: ['#8f86b8', '#b48a9c'], pale: '#5d7750', glow: '#cfc4f2', open: [0.1, 1, 0.3, 0.7], veins: [0.6, 0.5], sheen: 0.4, skin: ['leaf', 'blade'],
+    where: (S) => (1 - 0.8 * S.trail) * (0.2 + 0.6 * S.thread + 0.5 * smooth(0.5, 0.7, S.thick)) * (S.slope < 1 ? 1 : 0.1),
+    shape: (S, r) => ring(S, 3, r, (yaw, i) => {
+      const h = 0.052 + 0.014 * r() - i * 0.009, out = 0.012 + 0.01 * r(), P = (u, k) => [out * (0.4 * u + 1.1 * Math.max(0, u - 0.6)), h * Math.sin(Math.min(1, u * 1.25) * 1.57) - (u > 0.8 ? (u - 0.8) * mix(0.03, 0.005, k) : 0), 0];
+      S.sheet([0, 0.4, 0.75, 1], 1, (u, v, k) => { const [x, y] = P(u, k); return turn(yaw, x, y, (v - 0.5) * 0.0014); }, (u) => [0.9 * u, 0, 0], (u) => [0.5, u]);
+      S.sheet([0, 0.25, 0.7, 1], 5, (u, v, k) => {   // the bell: a closed bud at rest, flared open
+        const [x, y] = P(1, k), a = v * TAU, R = 0.0062 * (u < 0.1 ? 0.1 : u < 0.5 ? 0.78 : u < 0.9 ? mix(1, 0.95, k) : mix(0.8, 1.45, k)), lift = mix(0, 0.5, k), d = u * 0.0125, cx = x + d * lift, cy = y - d * (1 - 0.3 * lift);
+        return turn(yaw, cx + Math.cos(a) * R, cy + Math.cos(a) * R * lift * 0.6 - (u > 0.9 ? 0.0016 * Math.cos(a * 3) : 0), Math.sin(a) * R);
+      }, (u) => [0.9, 1, 0.05 + 0.5 * u * u], (u, v) => [zig(v, 6), u]);
+      leaf(S, { yaw: yaw + 1, len: 0.034 + 0.01 * r(), wid: 0.0045, rise: [0.9, 1.1], droop: [0.6, 0.5], nu: 3, nv: 1, base: 0.001 });
+    }, 0.9),
+  },
   // Creepers that hang down the banks and hold them together
   bankweave: {
-    many: 3000, size: [0.4, 0.9], tall: 0.05, far: [2.6, 3.7], shade: 0.03, lies: 1, tilt: 0.5, sway: [0.12, 0.9, 0.35, 0], ring: [5, 0.12],
+    many: 2500, size: [0.4, 0.95], tall: 0.05, far: [2.6, 3.7], shade: 0.03, lies: 1, tilt: 0.5, sway: [0.12, 0.9, 0.35, 0], ring: [5, 0.12],
     cut: 'ivy', tint: ['#4f7058', '#6b8156'], glow: '#8cc98a', open: [0.2, 0.7, 0, 0.3], veins: [0.7, 0.3],
     where: (S) => smooth(0.7, 1.3, S.slope),
     // thin runners with ivy-like leaves down both sides
@@ -324,47 +377,113 @@ export const AFTERBLOOM = {
   },
 };
 
+// --- what High on a computer grows as well (Meadow.enrich) ----------------------------
+// `like`: the kind of PLANTS whose corners of the jungle it grows in. None is big enough to hide a bug, and none has a cut of its own, so no
+// shader is built for them (`stands`: it folds against rising ground as the tall ones do, whose shader it shares)
+export const RICH = { far: 1.3, room: 560000 };   // how much farther off everything is seen, and the most triangles for it
+const again = (name, many) => ({ [`more ${name}`]: { ...PLANTS[name], like: name, many, shade: 0 } });
+export const RICH_PLANTS = {
+  ...again('tripling', 5000), ...again('moongrass', 9000), ...again('mosscushion', 1800), ...again('bankweave', 1800), ...again('fingerfan', 2000), ...again('bandsedge', 700), ...again('hushbell', 500),
+  // Featherlace: a carpet of the smallest ferns, thick where it is shady
+  featherlace: {
+    many: 5200, size: [0.45, 1.2], tall: 0.035, far: [2.4, 3.4], lies: 0.9, tilt: 0.3, sway: [0.6, 0.9, 0.2, 0.05], ring: [9, 0.4], like: 'veilfern', stands: true,
+    cut: 'fern', pairs: 9, tint: ['#5f8a5c', '#4a7a6a'], glow: '#9fe0b4', open: [0.2, 0.9, 0.2, 0.6], veins: [0.6, 0.1],
+    where: (S) => (1 - 0.7 * S.trail) * smooth(0.35, 0.65, S.thick) * (S.slope < 1.4 ? 1 : 0.3),
+    shape: (S, r) => ring(S, 5, r, (yaw) => frond(S, { yaw, len: 0.032 + r() * 0.014, rise: [0.5 + r() * 0.5, 1], droop: [0.55, 0.45], nu: 3 }), 0.8),
+  },
+  // Pinstars: five pale petals round a bead of light, in drifts on open moss. They shut when a bug comes by
+  pinstar: {
+    many: 1500, size: [0.6, 1.25], tall: 0.035, far: [2.4, 3.4], clump: 0.16, lies: 0.8, tilt: 0.25, sway: [0.8, 0.7, 0, 0], ring: [11, 0.5], like: 'emberwhorl', stands: true,
+    cut: 'leaf', tint: ['#c9c3d6', '#d6bfb0'], pale: '#7d8f56', glow: '#f3e3b4', open: [0.75, 0.4, 0.2, 1], veins: [0.3, 0.15], sheen: 0.3,
+    where: (S) => (1 - 0.6 * S.trail) * smooth(0.7, 0.4, S.thick) * (S.slope < 1 ? 1 : 0.1),
+    shape: (S, r) => ring(S, 4, r, (yaw, i) => {
+      const h = 0.016 + r() * 0.016, f = turn(yaw, i ? 0.008 + r() * 0.012 : 0, 0, 0);
+      S.sheet(2, 1, (u, v) => [f[0] * u - Math.sin(yaw) * (v - 0.5) * 0.0011, h * u, f[2] * u + Math.cos(yaw) * (v - 0.5) * 0.0011], (u) => [0.9 * u, 0, 0], (u) => [0.5, u]);
+      for (let k = 0; k < 5; k++) S.sheet([0, 0.4, 0.8, 1], 2, (u, v, o) => {
+        const w = 0.0024 * Math.sin(Math.PI * (0.08 + 0.86 * u)) ** 0.7 * (v * 2 - 1), l = 0.0072 * u, up = mix(1.45, 0.25, o), p = turn(yaw + k * TAU / 5, l * Math.cos(up), 0, w * mix(0.5, 1, o));
+        return [f[0] + p[0], h + l * Math.sin(up) + Math.abs(w) * 0.35 - 0.0016 * u * u * o, f[2] + p[2]];
+      }, (u) => [0.9, 1, 0.12 * (1 - u)]);
+      pod(S, [f[0], h, f[2]], { r: (u) => 0.0014 * Math.sin(Math.PI * (0.1 + 0.8 * u)), tall: () => 0.0022, nu: 2, sides: 5, tinted: 0, glow: () => 0.7, bend: 0.9 });
+    }, 0.9),
+  },
+  // Pennyvines: runners that thread the moss together, a round leaf at every joint
+  pennyvine: {
+    many: 1700, size: [0.6, 1.3], tall: 0.02, far: [2.3, 3.3], lies: 1, tilt: 0.12, sway: [0.15, 0.5, 0.4, 0.3], ring: [6, 0.2], like: 'dewcup',
+    cut: 'palm', pairs: 14, dew: 0.35, tint: ['#6f9a5a', '#5b8a6e'], pale: '#8a5f4a', glow: '#b8ecb0', open: [0.4, 0.6, 0.4, 0.5], veins: [0.6, 0.2], sheen: 0.8,
+    where: (S) => (1 - 0.6 * S.worn) * (0.35 + 0.65 * S.wet) * (S.slope < 1.5 ? 1 : 0.4),
+    shape: (S, r) => ring(S, 3, r, (yaw) => {
+      const len = 0.08 + r() * 0.05, own = r() * 6, P = (u) => [len * u, 0.004 + 0.003 * Math.sin(u * 11 + own) * u, 0.014 * Math.sin(u * 5 + own) - 0.014 * Math.sin(own)];
+      S.sheet(5, 1, (u, v) => { const p = P(u); return turn(yaw, p[0], p[1], p[2] + (v - 0.5) * 0.0014); }, (u) => [0.3 * u, 0, 0], (u) => [0.5, u]);
+      for (let i = 0; i < 5; i++) {
+        const u = 0.2 + 0.2 * i, p = P(u), side = i % 2 ? 1 : -1, R = 0.0085 * (1.15 - 0.6 * u) * (0.8 + 0.4 * r()), h = p[1] + 0.005 + 0.006 * r();
+        S.sheet(2, 2, (t, v, k) => { const a = (v * 2 - 1) * R, b = (t * 2 - 1) * R, e = (a * a + b * b) / (R * R); return turn(yaw, p[0] + a, h + R * mix(0.08, 0.3, k) * e + side * b * 0.15, p[2] + side * R * 0.7 + b); }, () => [0.5, 1, 0]);
+      }
+    }, 0.9),
+  },
+};
+
 // --- drawing them --------------------------------------------------------------------
 const PATCH = 0.55, PATCHES = Math.ceil(2 * HALF / PATCH);
 const _ball = new THREE.Sphere(), _view = new THREE.Frustum(), _vp = new THREE.Matrix4();
 
 // a kind's mesh: its shape, and room for `most` of it. Each is 8 numbers: where, how big, turned, leaning, its own
 export function livingMesh(kind, shared, most, random) {
-  const S = new Shape();
-  kind.shape(S, random);
-  const g = new THREE.InstancedBufferGeometry().copy(S.geometry(!kind.posed));
   const data = new THREE.InstancedInterleavedBuffer(new Float32Array(most * 8), 8);
   data.setUsage(THREE.DynamicDrawUsage);
+  const g = livingShape(kind, data, random), mesh = new THREE.Mesh(g, livingMaterial(shared, kind));
+  mesh.frustumCulled = false;            // its plants are everywhere; what's out of view never gets into the buffer
+  mesh.userData.noCollide = mesh.userData.noCameraFade = true;
+  return { mesh, data, triangles: g.index.count / 3 };
+}
+function livingShape(kind, data, random, fine = false) {
+  const S = new Shape(fine);
+  kind.shape(S, random);
+  const g = new THREE.InstancedBufferGeometry().copy(S.geometry(!kind.posed));
   g.setAttribute('aRoot', new THREE.InterleavedBufferAttribute(data, 4, 0));
   g.setAttribute('aTurn', new THREE.InterleavedBufferAttribute(data, 4, 4));
   g.instanceCount = 0;
-  const mesh = new THREE.Mesh(g, livingMaterial(shared, kind));
-  mesh.frustumCulled = false;            // its plants are everywhere; what's out of view never gets into the buffer
-  mesh.userData.noCollide = mesh.userData.noCameraFade = true;
-  return { mesh, data, triangles: S.index.length / 3 };
+  return g;
 }
 
 export class Meadow {
-  // spots: per kind, the 8 numbers of each plant
-  constructor(root, shared, spots, random, kinds = PLANTS) {
-    this.kinds = [];
-    this.key = ''; this.reach = 1;
-    const low = new Float32Array(PATCHES * PATCHES).fill(Infinity), high = new Float32Array(PATCHES * PATCHES).fill(-Infinity);
-    for (const [name, kind] of Object.entries(kinds)) {
-      const all = spots[name], n = all.length / 8, count = new Int32Array(PATCHES * PATCHES + 1), own = new Uint32Array(n);
-      const patch = (i) => Math.floor((all[i * 8 + 2] + HALF) / PATCH) * PATCHES + Math.floor((all[i * 8] + HALF) / PATCH);
-      for (let i = 0; i < n; i++) { const p = patch(i); own[i] = i; count[p + 1]++; low[p] = Math.min(low[p], all[i * 8 + 1]); high[p] = Math.max(high[p], all[i * 8 + 1]); }
-      for (let p = 0; p < PATCHES * PATCHES; p++) count[p + 1] += count[p];
-      own.sort((a, b) => patch(a) - patch(b) || all[a * 8 + 7] - all[b * 8 + 7]);   // in a patch, those seen from farthest off come first
-      const sorted = new Float32Array(all.length);
-      own.forEach((i, to) => sorted.set(all.subarray(i * 8, i * 8 + 8), to * 8));
-      const M = livingMesh(kind, shared, n, rng(random() * 1e9));
-      M.mesh.name = name;
-      root.add(M.mesh);
-      this.kinds.push({ ...M, name, kind, sorted, from: count, far: M.mesh.material.uniforms.uFar.value });
+  // spots: per kind, the 8 numbers of each plant · more(): what a computer on High grows on top of them, { kinds, spots }
+  constructor(root, shared, spots, random, kinds = PLANTS, more = null) {
+    Object.assign(this, { root, shared, more, kinds: [], key: '', reach: 1, rich: false });
+    this.low = new Float32Array(PATCHES * PATCHES).fill(Infinity); this.high = new Float32Array(PATCHES * PATCHES).fill(-Infinity);
+    for (const [name, kind] of Object.entries(kinds)) this.add(name, kind, spots[name], Math.floor(random() * 1e9));
+    this.reckon();
+  }
+
+  add(name, kind, all, seed, extra = false) {
+    const n = all.length / 8, count = new Int32Array(PATCHES * PATCHES + 1), own = new Uint32Array(n), { low, high } = this;
+    const patch = (i) => Math.floor((all[i * 8 + 2] + HALF) / PATCH) * PATCHES + Math.floor((all[i * 8] + HALF) / PATCH);
+    for (let i = 0; i < n; i++) { const p = patch(i); own[i] = i; count[p + 1]++; low[p] = Math.min(low[p], all[i * 8 + 1]); high[p] = Math.max(high[p], all[i * 8 + 1]); }
+    for (let p = 0; p < PATCHES * PATCHES; p++) count[p + 1] += count[p];
+    own.sort((a, b) => patch(a) - patch(b) || all[a * 8 + 7] - all[b * 8 + 7]);   // in a patch, those seen from farthest off come first
+    const sorted = new Float32Array(all.length);
+    own.forEach((i, to) => sorted.set(all.subarray(i * 8, i * 8 + 8), to * 8));
+    const M = livingMesh(kind, this.shared, n, rng(seed));
+    M.mesh.name = name;
+    this.root.add(M.mesh);
+    this.kinds.push({ ...M, name, kind, sorted, seed, extra, from: count, far: M.mesh.material.uniforms.uFar.value, shapes: [M.mesh.geometry] });
+  }
+  // a ball round each patch's roots
+  reckon() { this.middle = this.low.map((l, p) => (l + this.high[p]) / 2); this.round = this.low.map((l, p) => Math.hypot(PATCH * 0.71, (this.high[p] - l) / 2)); }
+
+  // High on a computer: more plants and more kinds of them, the curves of all but the ground cover twice as fine, seen from farther off. Made the first time it is
+  // asked for (when the game is made ready, or behind the menu), out of shaders every tier has; a phone never makes any of it
+  enrich(on) {
+    if (!this.more || on === this.rich) return;
+    this.rich = on; this.key = '';
+    if (on && !this.kinds.some((K) => K.extra)) {
+      const { kinds, spots } = this.more();
+      Object.entries(kinds).forEach(([name, kind], i) => this.add(name, kind, spots[name], 900 + i, true));
+      this.reckon();
     }
-    // a ball round each patch's roots
-    this.middle = low.map((l, p) => (l + high[p]) / 2); this.round = low.map((l, p) => Math.hypot(PATCH * 0.71, (high[p] - l) / 2));
+    for (const K of this.kinds) {
+      const g = K.shapes[on && !K.extra && K.kind.tall >= 0.06 ? 1 : 0] ||= livingShape(K.kind, K.data, rng(K.seed), true);
+      K.mesh.geometry = g; K.triangles = g.index.count / 3; if (K.extra && !on) K.mesh.visible = false;
+    }
   }
 
   // Which patches the camera sees; when that has changed, their plants go into the buffers. `share`: how much of the small
@@ -382,7 +501,7 @@ export class Meadow {
   fill(camera, share) {
     camera.updateMatrixWorld();
     _view.setFromProjectionMatrix(_vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-    const seen = this.seen ||= [], C = camera.position, reach = this.reach;
+    const seen = this.seen ||= [], C = camera.position, reach = this.reach * (this.rich ? RICH.far : 1);
     seen.length = 0;
     let key = share + Math.round(reach * 50);
     for (let p = 0; p < PATCHES * PATCHES; p++) {
@@ -390,7 +509,7 @@ export class Meadow {
       _ball.center.set((p % PATCHES + 0.5) * PATCH - HALF, this.middle[p], (((p / PATCHES) | 0) + 0.5) * PATCH - HALF);
       const d = _ball.center.distanceTo(C) - this.round[p];   // its nearest root, at the least
       _ball.radius = this.round[p] + 0.3;
-      if (d > 4.4 || !_view.intersectsSphere(_ball)) continue;
+      if (d > 4.4 * (this.rich ? RICH.far : 1) || !_view.intersectsSphere(_ball)) continue;
       _ball.radius = this.round[p] + 0.1;
       seen.push(p, d, _view.intersectsSphere(_ball) ? 0 : 0.1);   // the last: only what stands taller than this could lean into view
       key = (key * 31 + p * 7 + Math.floor(d * (d < 1.2 ? 25 : 10)) + seen[seen.length - 1] * 10) % 2147483647;
@@ -399,6 +518,7 @@ export class Meadow {
     this.key = key;
     this.drawn = 0; this.triangles = 0;
     for (const K of this.kinds) {
+      if (K.extra && !this.rich) continue;
       const s = K.sorted, low = K.kind.tall < 0.06, cover = low ? share : 1, less = low ? Math.max(0.755, reach) : reach, start = K.kind.far[0] * less, end = K.kind.far[1] * less;   // (the lowest begin nearest as it is: they stand full grown a metre round the jelly)
       K.far.set(start, end);
       let n = 0;
@@ -430,7 +550,7 @@ export class Meadow {
 export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
   const spots = {}, tallOnes = [], big = (k) => k.gap >= 0.07;
   for (const [name, k] of Object.entries(kinds).sort(([, a], [, b]) => big(b) - big(a))) {
-    const likes = (S, x, z) => k.where(S) * S.likes(name) * (big(k) || k.hang ? 1 : 0.8 + crowd.near(x, z));
+    const likes = (S, x, z) => k.where(S) * S.likes(k.like ?? name) * (big(k) || k.hang ? 1 : 0.8 + crowd.near(x, z));
     const out = [], clumps = k.clump && Array.from({ length: Math.ceil(k.many / 9) }, () => {
       for (let t = 0; t < 40; t++) { const x = (random() * 2 - 1) * (HALF - 0.1), z = (random() * 2 - 1) * (HALF - 0.1); if (random() < likes(here(x, z), x, z)) return [x, z]; }
       return [0, 9];
@@ -440,7 +560,7 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
       if (clumps) { const c = clumps[(random() * clumps.length) | 0], a = random() * TAU, d = Math.sqrt(random()) * k.clump; x = c[0] + Math.cos(a) * d; z = c[1] + Math.sin(a) * d; }
       if (Math.abs(x) > HALF - 0.05 || Math.abs(z) > HALF - 0.05) continue;
       const S = here(x, z), rim = Math.max(Math.abs(x), Math.abs(z)) > PLAY + 0.05;   // (the rim is all thicket)
-      if (random() > (clumps ? 1 : rim && !k.hang ? Math.max(0.35 * S.likes(name), likes(S, x, z)) : likes(S, x, z)) * (1 - S.worn)) continue;
+      if (random() > (clumps ? 1 : rim && !k.hang ? Math.max(0.35 * S.likes(k.like ?? name), likes(S, x, z)) : likes(S, x, z)) * (1 - S.worn)) continue;
       const scale = mix(k.size[0], k.size[1], random());
       if (big(k) && !rim) {   // room for its leaves: it stands out from a wall, not in it
         const out = k.tall * scale * 1.1, y = at(x, z) + 0.4 * out; let a = 0, b = 0;
