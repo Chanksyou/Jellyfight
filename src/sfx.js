@@ -646,6 +646,8 @@ export const sfx = {
     if (kind === 'pillow') { if (sample('wake-pillow')) return; }
     if (kind === 'headphones') { if (sample('wake-headphones')) return; }
     if (kind === 'veilcrane') return sfx.craneCall('hope');
+    if (kind === 'lampback') return sfx.lampCall('fear');
+    if (kind === 'loomwalker') return sfx.loomCall('alarm');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -2755,6 +2757,294 @@ export const sfx = {
     });
     swell('noise', [600, 1500, 3400], 2.6, 0.027, { delay: 0.3, peak: 0.55, q: 1.2 });
     [12, 16, 20].forEach((m, i) => tone('sine', f * m, f * m, 0.8, 0.011, 1.7 + i * 0.16));
+  },
+  // the Lampback (elites.js): a low, heavy leaf-scaled gardener, afraid rather than angry, on soft moss and earth. Its takes are real
+  // squeaks, snorts, purrs, dry leaves, earth, wood and whips (pack elite-lampback); its voice, telegraphs and big hits keep these
+  // synthesized sounds as a light top (under), the rest play recorded alone.
+  // its voice: fear is a huff and a startled chitter, panic a shrill squeal falling away, well a soft purring trill
+  lampCall(mood) {
+    if (!ready() || !gap('lampCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('lamp-well')) return; } else if (mood === 'panic') { if (sample('lamp-panic', { urgent: true })) return; } else if (sample('lamp-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      const purr = tremolo(now(), now() + 0.95, 24, 0.6); purr.out.connect(sfxBus);
+      swell('triangle', [440 * j, 470 * j, 430 * j], 0.9, 0.05, { delay: 0.12, peak: 0.3, out: purr.out }); swell('noise', [900 * j, 1200 * j], 0.9, 0.04, { delay: 0.12, peak: 0.3, q: 2, out: purr.out });
+      tone('sine', 1180 * j, 1480 * j, 0.09, 0.03); tone('sine', 1320 * j, 1560 * j, 0.08, 0.025, 0.07);
+    } else if (mood === 'panic') {
+      swell('sawtooth', [1500 * j, 2300 * j, 1900 * j, 1200 * j], 0.6, 0.05, { peak: 0.2 }); swell('sine', [3000 * j, 4500 * j, 3700 * j], 0.55, 0.03, { peak: 0.2 });
+      noise(2600 * j, 2, 0.5, 0.04, 'bandpass', 0, 1500 * j);
+    } else {
+      noise(1400 * j, 1.2, 0.09, 0.08, 'bandpass', 0, 700 * j);                                 // the huff
+      for (let i = 0; i < 4; i++) tone('square', (2100 + i * 180) * j, (2600 + i * 120) * j, 0.035, 0.022, 0.08 + i * 0.05);   // the chitter
+    } });
+  },
+  // a heavy clawed foot in leaf litter (k: how hard; it walks at about 0.3): a dry crunch over a dull thud and a claw tick
+  lampStep(k = 1) {
+    if (!ready() || !gap('lampStep', 90)) return; const j = jitter(0.12);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('lamp-step', { soft: true, max: 2 })) return;
+      tone('sine', 130 * j, 60, 0.12, 0.14); tone('triangle', 320 * j, 170 * j, 0.07, 0.08);
+      swell('noise', [3200 * j, 1800 * j], 0.14, 0.08, { peak: 0.1, q: 0.7 }); noise(5200 * j, 3, 0.012, 0.04, 'bandpass', 0.01);
+    });
+  },
+  // its leaf scales bristling up: a fast dry rattle of leaves
+  lampRattle() {
+    if (!ready() || !gap('lampRattle', 250)) return; if (sample('lamp-rattle')) return; const j = jitter(0.08);
+    for (let i = 0; i < 6; i++) swell('noise', [3500 * j, 5200 * j, 3000 * j], 0.08, 0.06 - i * 0.006, { delay: i * 0.065, peak: 0.2, q: 1.4 });
+    patter(6, 0.02, 0.4, 0.03);
+  },
+  // rearing up before the slam: a sharp breath in through the nose and the body creaking up
+  lampRear() {
+    if (!ready() || !gap('lampRear', 200)) return; const j = jitter(0.06), before = taken;
+    if (sample('lamp-rear', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 1600 * j, 2800 * j], 0.4, 0.09, { peak: 0.85, q: 1.4 });
+      const creak = tremolo(now() + 0.35, now() + 0.62, 30, 0.7); creak.out.connect(sfxBus);
+      swell('triangle', [260 * j, 420 * j], 0.27, 0.06, { delay: 0.35, peak: 0.4, out: creak.out });
+    });
+  },
+  // the whole front body slamming into the earth, the kit's biggest hit: a deep thud with a woody middle, leaves crushed, earth spraying back down
+  lampSlam() {
+    if (!ready() || !gap('lampSlam', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('lamp-slam', { urgent: true })) return;
+    under(before, () => {
+      noise(1700 * j, 1, 0.04, 0.15, 'bandpass'); tone('sine', 105 * j, 36, 0.5, 0.24); tone('triangle', 240 * j, 90 * j, 0.2, 0.16);
+      swell('noise', [3600 * j, 1500 * j], 0.3, 0.1, { delay: 0.01, peak: 0.05, q: 0.8 }); noise(900 * j, 0.8, 0.14, 0.12, 'lowpass', 0.02, 200);
+      swell('noise', [1300 * j, 2900 * j, 900 * j], 0.55, 0.07, { delay: 0.06, peak: 0.15, q: 0.8 }); patter(7, 0.1, 0.5, 0.03);
+    });
+  },
+  // flicking a bud off its back into the air: a woody pop
+  lampLob() {
+    if (!ready() || !gap('lampLob', 80)) return; if (sample('lamp-lob')) return; const j = jitter(0.1);
+    tone('sine', 380 * j, 900 * j, 0.06, 0.16); tone('triangle', 620 * j, 300 * j, 0.05, 0.06, 0.01); noise(3000 * j, 2, 0.04, 0.04, 'bandpass', 0.01);
+  },
+  // the sick bud landing and bursting: a wet squelchy pop and a hiss
+  lampBud() {
+    if (!ready() || !gap('lampBud', 60)) return; if (sample('lamp-bud')) return; const j = jitter(0.12);
+    tone('sine', 300 * j, 820 * j, 0.06, 0.12); noise(1300 * j, 2, 0.08, 0.1, 'bandpass', 0, 600 * j);
+    noise(5600 * j, 0.9, 0.3, 0.05, 'highpass', 0.04); patter(3, 0.05, 0.15, 0.025);
+  },
+  // coiling its tail before the whip: a strained creak climbing over a leaf rustle, silent again exactly at secs (0.4 to 0.7)
+  lampWind(secs = 0.6) {
+    if (!ready() || !gap('lampWind', 200)) return; const j = jitter(0.06), d = Math.max(0.12, secs), before = taken;
+    if (sample('lamp-wind', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const creak = tremolo(now(), now() + d + 0.02, 12, 0.75); creak.lfo.frequency.linearRampToValueAtTime(40, now() + d); creak.out.connect(sfxBus);
+      swell('triangle', [210 * j, 300 * j, 520 * j], d, 0.06, { peak: 0.9, out: creak.out });
+      swell('noise', [2400 * j, 4200 * j], d, 0.05, { peak: 0.85, q: 0.9 });
+    });
+  },
+  // the tail whip: a fast whoosh into a hard crack and smack, leaves flying
+  lampWhip() {
+    if (!ready() || !gap('lampWhip', 100)) return; const j = jitter(0.07), hit = 0.11, before = taken;
+    if (sample('lamp-whip', { urgent: true, peakAt: now() + hit })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 2600 * j, 5200 * j], hit, 0.16, { peak: 0.95, q: 0.9 });
+      noise(4800 * j, 0.8, 0.03, 0.22, 'highpass', hit); tone('triangle', 2400 * j, 700 * j, 0.03, 0.08, hit);
+      noise(1600 * j, 1.4, 0.05, 0.2, 'bandpass', hit + 0.004); tone('sine', 170 * j, 70, 0.12, 0.14, hit);
+      patter(5, hit + 0.02, 0.2, 0.03);
+    });
+  },
+  // rolling as a ball for secs (0.8 to 1.6): a woody rumble and leaves crunching under it, silent again exactly at secs
+  lampRoll(secs = 1.2) {
+    if (!ready() || !gap('lampRoll', 300)) return; const j = jitter(0.05), d = Math.max(0.3, secs), before = taken;
+    if (sample('lamp-roll', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const turn = tremolo(now(), now() + d + 0.02, 7, 0.5); turn.out.connect(sfxBus);
+      swell('noise', [500 * j, 700 * j, 450 * j], d, 0.16, { peak: 0.3, q: 0.8, out: turn.out }); swell('triangle', [95 * j, 110 * j, 90 * j], d, 0.08, { peak: 0.3, out: turn.out });
+      swell('noise', [3000 * j, 3800 * j, 2800 * j], d, 0.05, { peak: 0.4, q: 1.2 }); patter(Math.round(d * 8), 0.05, d - 0.1, 0.025);
+    });
+  },
+  // the rolling ball hitting something and bouncing: a thump
+  lampBump() {
+    if (!ready() || !gap('lampBump', 120)) return; if (sample('lamp-bump')) return; const j = jitter(0.08);
+    tone('sine', 150 * j, 60, 0.16, 0.18); tone('triangle', 420 * j, 200 * j, 0.06, 0.1); noise(2400 * j, 1.2, 0.05, 0.08, 'bandpass'); patter(3, 0.02, 0.12, 0.03);
+  },
+  // falling over onto its side after the roll: a thud and its scales rattling after
+  lampTip() {
+    if (!ready() || !gap('lampTip', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('lamp-tip')) return;
+    under(before, () => {
+      tone('sine', 120 * j, 45, 0.3, 0.18); tone('triangle', 300 * j, 120 * j, 0.12, 0.1); noise(1500 * j, 1, 0.05, 0.1, 'bandpass');
+      for (let i = 0; i < 4; i++) swell('noise', [3400 * j, 4800 * j], 0.08, 0.05 - i * 0.008, { delay: 0.08 + i * 0.07, peak: 0.2, q: 1.4 });
+    });
+  },
+  // stuck on its side: little scrabbling claw kicks at the dirt
+  lampKick() {
+    if (!ready() || !gap('lampKick', 120)) return; if (sample('lamp-kick')) return; const j = jitter(0.15);
+    for (let i = 0; i < 3; i++) noise((2600 + i * 400) * j, 2.5, 0.04, 0.05, 'bandpass', i * 0.08, (4200 + i * 300) * j);
+  },
+  // one of its buds bursting open and letting out glowing motes: a soft pod pop and a glassy sparkle rising
+  lampOpen() {
+    if (!ready() || !gap('lampOpen', 120)) return; const j = jitter(0.04), before = taken;
+    if (sample('lamp-open')) return;
+    under(before, () => { tone('sine', 330 * j, 700 * j, 0.05, 0.1); noise(2200 * j, 2, 0.04, 0.05, 'bandpass'); });
+    [1568, 2093, 2637, 3136].forEach((f, i) => { tone('sine', f * j, f * j, 0.5, 0.024, 0.04 + i * 0.05); tone('sine', f * 2.76 * j, f * 2.75 * j, 0.2, 0.006, 0.04 + i * 0.05); });   // the motes: always in full
+  },
+  // one of its attacks catches the jelly: a short sharp sting, always in full (at most one recorded per 0.9 s)
+  lampHurt() {
+    if (!ready() || !gap('lampHurt', 80)) return; if (gap('lampSting', 900)) if (sample('lamp-hurt', { soft: true, max: 1 })) return;
+    const j = jitter(0.09);
+    noise(3000 * j, 1.4, 0.05, 0.16, 'bandpass', 0, 900 * j); tone('sine', 380 * j, 140 * j, 0.1, 0.15);
+    for (const f of [622, 659]) swell('sawtooth', [f * j, f * 0.8 * j], 0.16, 0.03, { delay: 0.015, peak: 0.12 });   // a semitone apart: the sting
+  },
+  // beaten, it heals (played in place of boom): a long relieved breath out, a purr, and warm tones opening upward
+  lampHeal() {
+    if (!ready() || !gap('lampHeal', 500)) return; const j = jitter(0.015), f = 165 * j, before = taken;
+    if (sample('lamp-heal')) return;
+    under(before, () => {
+      swell('noise', [1400, 900, 500], 1, 0.05, { peak: 0.2, q: 1 });
+      for (const [m, v, d] of [[1, 0.08, 1.8], [2, 0.08, 1.8], [3, 0.035, 1.3]]) tone('sine', f * m, f * m * 0.999, d, v, 0.3);
+      [4, 5, 6, 8].forEach((m, i) => swell('triangle', [f * m * 0.99, f * m], 2.6 - i * 0.2, 0.04 - i * 0.006, { delay: 0.5 + i * 0.2, peak: 0.3 }));
+    });
+  },
+  // planting a seedling bough in soft earth: a soft dig and a gentle chime
+  lampPlant() {
+    if (!ready() || !gap('lampPlant', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('lamp-plant')) return;
+    under(before, () => { swell('noise', [1200 * j, 2600 * j, 900 * j], 0.2, 0.08, { peak: 0.2, q: 0.9 }); tone('sine', 180 * j, 90, 0.1, 0.08); });
+    for (const [n, d] of [[1047, 0.18], [1568, 0.3]]) tone('sine', n * j, n * j, 0.7, 0.022, d);
+  },
+  // the Loomwalker (elites.js): a stilt-legged harvestman on the jungle's third high ground, dark glossy chitin, thin hard leg tips, silk
+  // threads on the ground. Dry, hard and bright: its takes are real bug chitters, shells clacking, wire-brush scrapes, bow strings, a
+  // fishing reel, a glass hum, earth and leaves (pack elite-loomwalker); its voice, telegraphs and big hits keep these synthesized
+  // sounds as a light top (under), the rest play recorded alone.
+  // its voice: alarm a dry burst of chittering clicks, rage a harsh stridulating rasp, well a soft glassy trilling hum
+  loomCall(mood) {
+    if (!ready() || !gap('loomCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('loom-well')) return; } else if (mood === 'rage') { if (sample('loom-rage', { urgent: true })) return; } else if (sample('loom-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      const trill = tremolo(now(), now() + 0.8, 9, 0.4); trill.out.connect(sfxBus);
+      for (const [f, v] of [[1046, 0.03], [1052, 0.02], [2093, 0.008]]) swell('sine', [f * j, f * 1.02 * j, f * j], 0.8, v, { peak: 0.3, out: trill.out });
+    } else if (mood === 'rage') {
+      const rasp = tremolo(now(), now() + 0.7, 38, 0.8); rasp.out.connect(sfxBus);
+      swell('sawtooth', [900 * j, 1400 * j, 1100 * j], 0.7, 0.04, { peak: 0.2, out: rasp.out }); swell('noise', [3800 * j, 5200 * j, 4200 * j], 0.7, 0.08, { peak: 0.2, q: 1.2, out: rasp.out });
+    } else {
+      for (let i = 0; i < 6; i++) noise((3800 + (i % 3) * 600) * j, 4, 0.012, 0.06, 'bandpass', i * 0.04);   // the clicks
+      for (let i = 0; i < 3; i++) tone('square', (2400 + i * 260) * j, (2900 + i * 200) * j, 0.03, 0.018, 0.03 + i * 0.07);   // the chitter
+    } });
+  },
+  // one thin hard leg tip planting in leaf litter (k: how hard; it walks at about 0.3): a tick of chitin and a small dry crunch
+  loomStep(k = 1) {
+    if (!ready() || !gap('loomStep', 60)) return; const j = jitter(0.15);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('loom-step', { soft: true, max: 2 })) return;
+      noise(4200 * j, 5, 0.01, 0.07, 'bandpass'); tone('triangle', 1400 * j, 700 * j, 0.025, 0.04);
+      swell('noise', [3400 * j, 2200 * j], 0.07, 0.05, { peak: 0.1, q: 0.8 });
+    });
+  },
+  // a feeler leg tip tapping the ground: a tiny click
+  loomTap() {
+    if (!ready() || !gap('loomTap', 80)) return; if (sample('loom-tap')) return; const j = jitter(0.12);
+    noise(5200 * j, 6, 0.008, 0.05, 'bandpass'); tone('triangle', 2200 * j, 1500 * j, 0.015, 0.025);
+  },
+  // bobbing to defend itself: a fast buzzy rattle of legs and chitin, about 0.5 s
+  loomBob() {
+    if (!ready() || !gap('loomBob', 250)) return; if (sample('loom-bob')) return; const j = jitter(0.08);
+    const buzz = tremolo(now(), now() + 0.5, 26, 0.85); buzz.out.connect(sfxBus);
+    swell('noise', [3000 * j, 4200 * j, 2800 * j], 0.5, 0.07, { peak: 0.2, q: 1.3, out: buzz.out });
+    for (let i = 0; i < 5; i++) noise(4800 * j, 5, 0.01, 0.04, 'bandpass', 0.04 + i * 0.085);
+  },
+  // rearing up before the Spear: a sharp breath in and the joints creaking up
+  loomRear() {
+    if (!ready() || !gap('loomRear', 200)) return; const j = jitter(0.06), before = taken;
+    if (sample('loom-rear', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [900 * j, 2000 * j, 3400 * j], 0.4, 0.08, { peak: 0.85, q: 1.4 });
+      const creak = tremolo(now() + 0.3, now() + 0.62, 34, 0.7); creak.out.connect(sfxBus);
+      swell('triangle', [420 * j, 640 * j], 0.32, 0.05, { delay: 0.3, peak: 0.4, out: creak.out });
+    });
+  },
+  // two leg tips stabbing deep into the earth, the kit's sharpest hit: a hard double thunk and the earth cracking
+  loomSpear() {
+    if (!ready() || !gap('loomSpear', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('loom-spear', { urgent: true })) return;
+    under(before, () => [0, 0.075].forEach((d, i) => {
+      const k = i ? 0.85 : 1;
+      noise(2600 * j, 1.4, 0.03, 0.16 * k, 'bandpass', d); tone('sine', 150 * j, 55, 0.22, 0.2 * k, d); tone('triangle', 520 * j, 210 * j, 0.06, 0.1 * k, d);
+      swell('noise', [3200 * j, 1600 * j], 0.2, 0.06 * k, { delay: d + 0.01, peak: 0.05, q: 0.8 });
+      if (i) patter(5, d + 0.03, 0.3, 0.03);
+    }));
+  },
+  // straining to pull a stuck leg out of the earth: a creak and a wet suck
+  loomTug() {
+    if (!ready() || !gap('loomTug', 200)) return; if (sample('loom-tug')) return; const j = jitter(0.08);
+    const creak = tremolo(now(), now() + 0.5, 22, 0.7); creak.out.connect(sfxBus);
+    swell('triangle', [300 * j, 380 * j, 340 * j], 0.5, 0.05, { peak: 0.6, out: creak.out });
+    noise(1100 * j, 2, 0.25, 0.06, 'bandpass', 0.12, 600 * j);
+  },
+  // a leg popping free of the earth: an earthy pop
+  loomFree() {
+    if (!ready() || !gap('loomFree', 120)) return; if (sample('loom-free')) return; const j = jitter(0.1);
+    tone('sine', 260 * j, 720 * j, 0.06, 0.14); noise(2200 * j, 1.5, 0.05, 0.06, 'bandpass', 0.01); patter(3, 0.04, 0.15, 0.025);
+  },
+  // palps snapping shut: a sharp chitin clack
+  loomSnap() {
+    if (!ready() || !gap('loomSnap', 80)) return; if (sample('loom-snap', { urgent: true })) return; const j = jitter(0.08);
+    [0, 0.018].forEach((d) => { noise(3600 * j, 3, 0.015, 0.14, 'bandpass', d); tone('triangle', 1800 * j, 900 * j, 0.03, 0.07, d); });
+  },
+  // a thread hooked and drawn taut: a stretching string creaking upward
+  loomPluck() {
+    if (!ready() || !gap('loomPluck', 200)) return; if (sample('loom-pluck')) return; const j = jitter(0.06);
+    const creak = tremolo(now(), now() + 0.7, 16, 0.6); creak.lfo.frequency.linearRampToValueAtTime(40, now() + 0.7); creak.out.connect(sfxBus);
+    swell('sawtooth', [380 * j, 560 * j, 900 * j], 0.7, 0.03, { peak: 0.9, out: creak.out });
+  },
+  // the taut thread let go, whipping up into a wall: a deep string twang and a whip crack
+  loomTwang() {
+    if (!ready() || !gap('loomTwang', 150)) return; const j = jitter(0.06), before = taken;
+    if (sample('loom-twang', { urgent: true })) return;
+    under(before, () => {
+      for (const [f, v] of [[110, 0.14], [220, 0.08], [330, 0.04]]) tone('triangle', f * 1.06 * j, f * j, 0.5, v);
+      noise(4600 * j, 0.8, 0.03, 0.2, 'highpass', 0.03); tone('triangle', 2400 * j, 800 * j, 0.03, 0.07, 0.03);
+      swell('noise', [1800 * j, 5000 * j], 0.12, 0.08, { delay: 0.02, peak: 0.3, q: 0.9 });
+    });
+  },
+  // hauling itself up its dragline for secs: silk reeling in, silent again exactly at secs
+  loomClimb(secs = 1.2) {
+    if (!ready() || !gap('loomClimb', 300)) return; const j = jitter(0.05), d = Math.max(0.2, secs), before = taken;
+    if (sample('loom-climb', { steady: true, secs: d })) return;
+    const reel = tremolo(now(), now() + d + 0.02, 30, 0.6); reel.out.connect(sfxBus);
+    under(before, () => {
+      swell('noise', [3200 * j, 4600 * j], d, 0.06, { peak: 0.5, q: 2, out: reel.out });
+      swell('triangle', [700 * j, 900 * j], d, 0.025, { peak: 0.5, out: reel.out });
+    });
+  },
+  // falling: a short whoosh dropping
+  loomDrop() {
+    if (!ready() || !gap('loomDrop', 200)) return; if (sample('loom-drop')) return; const j = jitter(0.06);
+    swell('noise', [2800 * j, 1600 * j, 900 * j], 0.32, 0.08, { peak: 0.6, q: 1 });
+  },
+  // landing body-first: a heavy thud, chitin rattling and the earth spraying
+  loomLand() {
+    if (!ready() || !gap('loomLand', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('loom-land', { urgent: true })) return;
+    under(before, () => {
+      noise(1700 * j, 1, 0.04, 0.15, 'bandpass'); tone('sine', 115 * j, 40, 0.45, 0.22); tone('triangle', 300 * j, 110 * j, 0.18, 0.14);
+      for (let i = 0; i < 3; i++) noise(4200 * j, 4, 0.012, 0.06 - i * 0.012, 'bandpass', 0.01 + i * 0.06);
+      swell('noise', [1300 * j, 2900 * j, 900 * j], 0.5, 0.07, { delay: 0.05, peak: 0.15, q: 0.8 }); patter(6, 0.1, 0.45, 0.03);
+    });
+  },
+  // its attack catches the jelly: a short bright sting, always in full (at most one recorded per 0.9 s)
+  loomHurt() {
+    if (!ready() || !gap('loomHurt', 80)) return; if (gap('loomSting', 900)) if (sample('loom-hurt', { urgent: true, max: 1 })) return;
+    const j = jitter(0.09);
+    noise(3600 * j, 1.4, 0.04, 0.15, 'bandpass', 0, 1200 * j); tone('sine', 420 * j, 160 * j, 0.08, 0.13);
+    for (const f of [740, 784]) swell('sawtooth', [f * j, f * 0.8 * j], 0.14, 0.028, { delay: 0.012, peak: 0.12 });   // a semitone apart: the sting
+  },
+  // spinning thread while healed: a soft silky hiss
+  loomSpin() {
+    if (!ready() || !gap('loomSpin', 400)) return; if (sample('loom-spin')) return; const j = jitter(0.05);
+    swell('noise', [5200 * j, 6400 * j, 5600 * j], 0.9, 0.025, { peak: 0.35, q: 1.5 });
+  },
+  // beaten, it heals (played in place of boom): a soft silk hiss under glassy tones opening upward
+  loomHeal() {
+    if (!ready() || !gap('loomHeal', 500)) return; const j = jitter(0.015), f = 196 * j;
+    swell('noise', [3000, 1800, 900], 1.2, 0.03, { peak: 0.2, q: 1 });
+    for (const [m, v, d] of [[1, 0.07, 1.8], [2, 0.06, 1.8], [3, 0.03, 1.4]]) tone('sine', f * m, f * m * 0.999, d, v, 0.25);
+    [4, 5, 6, 8].forEach((m, i) => swell('triangle', [f * m * 0.99, f * m], 2.4 - i * 0.2, 0.035 - i * 0.005, { delay: 0.45 + i * 0.2, peak: 0.3 }));
   },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns
