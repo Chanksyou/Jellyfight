@@ -27,6 +27,7 @@ export const CONFIG = {
     maxSlope: 1.2,       // on open hills (the jungle): the steepest ground the jelly can swim up, as rise over run (1.2 = 50 degrees)
     slipSpeed: 0.45,     // m/s it slips down anything steeper
     wade: 0.25,               // how much slower it swims in the jungle's river (jungle-river.js)
+    current: 0.15,            // but with the current it swims this much faster than on land; the more it turns across it, the less
     groundAccel: 15,
     airAccel: 6,         // floaty jumps need good air control
     turnSpeed: 12,

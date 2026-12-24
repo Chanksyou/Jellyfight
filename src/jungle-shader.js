@@ -138,11 +138,12 @@ ${SHARED}
 attribute vec3 aOpen;     // the other pose
 attribute vec2 aUv;       // across a leaf (-1..1), along it (0..1)
 attribute vec3 aMat;      // how far it bends in the wind (0 the root), how much it takes the plant's colour (else uPale), light of its own
+attribute vec4 aPart;     // where its petal is joined on (x, z), which leaf it is of (1 on, 0 none), which petal of that leaf (1 on, 0 none)
 attribute vec4 aRoot;     // where it stands, how big
 attribute vec4 aTurn;     // turned, leaning in x and z (an animal: its pose, its roll), and a number of its own 0..1
 uniform vec4 uOpen;       // how open at rest, and by glow, nectar and (shut) fear
 uniform vec3 uTintA, uTintB, uPale;
-uniform float uBend, uTall, uPosed;
+uniform float uBend, uTall, uPosed, uPetals;
 uniform vec2 uFar;        // how far off the first of its kind are gone, and the last (each at a distance of its own, by its number)
 uniform vec2 uSkin;       // which skin its coloured parts have, and its pale ones (SKINS)
 centroid varying vec2 vUv2;
@@ -151,12 +152,29 @@ centroid varying vec3 vSkin;       // where on its skin, and which
 centroid varying vec4 vLit;        // how much sky and moon reach it, and where in the noise its blemishes are
 centroid varying vec4 vLife;       // glow, light of its own, along the plant, its own number
 centroid varying vec2 vAir;        // haze, mist
+float dice(float a, float b) { return fract(sin(a * 91.7 + b * 37.3) * 4375.5); }
+void turnBy(float a, inout vec2 p) { float s = sin(a), c = cos(a); p = mat2(c, s, -s, c) * p; }
 void main() {
   vec4 w = texture2D(uWeave, onMap(aRoot.xz));
   float seed = aTurn.w, k = uPosed > 0.5 ? aTurn.y : clamp(uOpen.x + uOpen.y * w.r + uOpen.z * w.g - uOpen.w * w.b, 0.0, 1.0);
   float size = aRoot.w;
-  if (uPosed < 0.5) { float gone = mix(uFar.y, uFar.x, seed); size *= smoothstep(gone, gone * 0.72, distance(aRoot.xyz, cameraPosition)); }   // far off it is still sprouting, so none ever just appears
-  vec3 p = mix(position, aOpen, k) * size, n = normal;
+  if (uPosed < 0.5) { float gone = mix(uFar.y, uFar.x, seed); size *= smoothstep(gone, gone * 0.82, distance(aRoot.xyz, cameraPosition)); }   // far off it is still sprouting, so none ever just appears
+  vec3 p = mix(position, aOpen, k), n = normal;
+  // no two plants alike: some leaves never grew, and each that did is longer or shorter and turned its own way; so is each petal on it
+  float leaf = aPart.z, own = dice(seed, leaf);
+  if (uPosed < 0.5 && leaf > 0.5) {
+    if (aPart.w > 0.5) {
+      float each = dice(seed + leaf * 0.17, aPart.w + 7.0), many = own < 0.14 ? 2.0 : own < 0.7 ? 3.0 : 4.0, a = (each - 0.5) * 0.45;
+      if (uPetals > 0.5) a += (aPart.w - 1.0) * 6.2832 / many;
+      vec2 q = p.xz - aPart.xy;
+      turnBy(a, q); turnBy(a, n.xz);
+      p.xz = aPart.xy + q * (uPetals > 0.5 ? step(aPart.w, many + 0.5) * (0.72 + 0.42 * each) * (many > 3.5 ? 0.9 : 1.0) : step(0.12, each) * (0.6 + 0.65 * each));
+    }
+    float bigger = dice(seed + 0.31, leaf), a = (dice(seed + 0.67, leaf) - 0.5) * 0.7;
+    p *= leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger;
+    turnBy(a, p.xz); turnBy(a, n.xz);
+  }
+  p *= size;
   if (uPosed < 0.5) p.xz *= 1.0 + 0.22 * sin(vec2(seed * 41.0, seed * 67.0 + 1.0));   // (no two spread quite alike)
   float s = sin(aTurn.x), c = cos(aTurn.x);
   if (uPosed > 0.5) { float r = aTurn.z; p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy; }
@@ -195,6 +213,7 @@ void main() {
   // (a cap or a cushion is wrapped from above, let out where its sides fall away; their normals point inward as they are wound)
   vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : 7.0 / 3.0);
   vTint = mix(uPale, mix(uTintA, uTintB, fract(seed * 3.7)), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
+  if (uPosed < 0.5) vTint *= 0.86 + 0.28 * own;
   if (uPosed < 0.5) vTint *= texture2D(uCast, onMap(aRoot.xz)).rgb * 2.0;
   if (uPosed < 0.5) vTint = mix(vTint, vec3(dot(vTint, vec3(0.33))) * vec3(0.7, 0.5, 0.5), 0.8 * w.b);
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
@@ -225,17 +244,17 @@ centroid varying vec2 vAir;
 // The outline of a leaf, cut out of a plain sheet by the pixel, so it is round however near it is (and costs no triangles).
 // How far inside its edge a place is, over how much one pixel spans; and uv becomes the place on the one leaflet
 float cut(inout vec2 uv) {
-  float x = abs(uv.x), u = uv.y;
+  float x = abs(uv.x), u = uv.y, own = fract(vLife.w * 13.7), other = fract(vLife.w * 29.3);   // (each plant's leaves have a shape of their own)
   #if CUT == 1        // a fern's frond: leaflets either side of a rib, swept forward, their edges finely toothed
-    float s = u * uPairs - x * 1.4 + 0.4 * step(0.0, uv.x), f = fract(s) - 0.5, w = 0.44 * (1.0 - x * x * x) * (0.94 + 0.06 * sin(x * 70.0)), span = fwidth(u) * uPairs + fwidth(x) * 1.4;
+    float many = uPairs * (0.78 + 0.4 * own), s = u * many - x * 1.4 + 0.4 * step(0.0, uv.x), f = fract(s) - 0.5, w = (0.38 + 0.08 * other) * (1.0 - x * x * x) * (0.94 + 0.06 * sin(x * 70.0)), span = fwidth(u) * many + fwidth(x) * 1.4;
     float d = max(w - abs(f), (0.045 * (1.2 - u) - x) * 6.0), a = mix(clamp(d / max(span, 1e-4) + 0.5, 0.0, 1.0), 1.0, smoothstep(0.7, 1.6, span));   // (too far off to tell them apart: a whole sheet)
     uv = vec2(f * 2.1, x);
     return a;
   #elif CUT == 2      // a lobe of clover: a heart, narrow at the stalk
-    float w = u < 0.62 ? pow(u / 0.62, 0.7) : sqrt(max(0.0, 1.0 - (u - 0.62) * (u - 0.62) / 0.1444)), d = min(0.98 * w - x, 1.8 * (1.0 - u - 0.13 * max(0.0, 1.0 - x / 0.4)));
+    float w = u < 0.62 ? pow(u / 0.62, 0.7) : sqrt(max(0.0, 1.0 - (u - 0.62) * (u - 0.62) / 0.1444)), d = min((0.76 + 0.24 * own) * w - x, 1.8 * (1.0 - u - (0.02 + 0.2 * other) * max(0.0, 1.0 - x / 0.4)));
     return clamp(d / max(fwidth(x) + fwidth(u), 1e-4) + 0.5, 0.0, 1.0);
   #elif CUT == 3      // ivy: five blunt lobes round where the stalk joins it
-    vec2 q = vec2(uv.x * 0.56, u - 0.24); float way = abs(atan(q.x, q.y + 1e-5)), d = (0.5 + 0.13 * cos(way * 5.6)) * (1.2 - 0.17 * way) - length(q) * 1.02;
+    vec2 q = vec2(uv.x * 0.56, u - 0.24); float way = abs(atan(q.x, q.y + 1e-5)), d = (0.5 + (0.06 + 0.12 * other) * cos(way * (4.6 + 1.6 * own))) * (1.2 - 0.17 * way) - length(q) * 1.02;
     return clamp(d / max(fwidth(q.x) + fwidth(q.y), 1e-4) + 0.5, 0.0, 1.0);
   #elif CUT == 5      // a star: uPairs rays round a whole middle, each run out to a soft point (a head of bog moss, a puff of cotton)
     if (vSkin.z > 0.5 && vSkin.z < 1.5) return 1.0;   // (its stalks are whole)
@@ -308,12 +327,12 @@ void main() {
 }`;
 
 // One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, posed = false }) {
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, posed = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
     ...(cut && { defines: { CUT: CUTS[cut] }, ...SOFT_EDGE }),
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs } },
+    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals } },
   });
 }
 

@@ -155,8 +155,8 @@ export const ARM_LONG = REACH;
 function tune(material, { arm, stands }) {
   const swap = (where, from, to) => { if (!material[where].includes(from)) throw new Error(`mire-traps.js: jungle-shader.js no longer has "${from}"`); material[where] = material[where].replace(from, () => to); };
   swap('vertexShader', 'void main() {', `attribute vec4 aLit; varying float vClear; ${arm ? ARMS : ''}\nvoid main() {`);
-  if (arm) swap('vertexShader', 'vec3 p = mix(position, aOpen, k) * size, n = normal;', `vec3 p = vec3(-position.x, position.yz) * size, n = vec3(-normal.x, normal.yz);
-  if (position.x >= 0.0) { vec2 q; float way; armAt(position.x, k, seed, q, way); vec2 on = vec2(cos(way), sin(way)), off = vec2(-on.y, on.x); p = vec3(q + position.y * off, position.z) * size; n = vec3(normal.x * on + normal.y * off, normal.z); }`);
+  if (arm) swap('vertexShader', 'vec3 p = mix(position, aOpen, k), n = normal;', `vec3 p = vec3(-position.x, position.yz), n = vec3(-normal.x, normal.yz);
+  if (position.x >= 0.0) { vec2 q; float way; armAt(position.x, k, seed, q, way); vec2 on = vec2(cos(way), sin(way)), off = vec2(-on.y, on.x); p = vec3(q + position.y * off, position.z); n = vec3(normal.x * on + normal.y * off, normal.z); }`);
   swap('vertexShader', 'vec3 at = aRoot.xyz + p;', `float gulp = 0.0;
   if (aLit.z > 0.0) { float d = (position.y / uTall - aLit.z) / 0.085; gulp = exp(-d * d) * step(0.004, position.y); p.xz += normalize(p.xz + 1e-5) * gulp * 0.011 * size; }
   vec3 at = aRoot.xyz + p;`);
