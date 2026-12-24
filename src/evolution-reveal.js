@@ -11,7 +11,7 @@ export class EvolutionReveal {
     this.run = run;
     this.camera = run.tpc.camera;
     this.water = new UnderwaterBackdrop(run.scene, this.camera);
-    this.shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new VolumeMaterial(LOOK.color('friendly', '#5ff0ff'), 'sphere'));
+    this.shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new VolumeMaterial(LOOK.color('friendly', '#5ff0ff'), 'sphere', false));
     this.shell.visible = false; run.scene.add(this.shell);
     this.pairs = []; this.active = false;
     this.squeezeScale = new THREE.Vector3();
