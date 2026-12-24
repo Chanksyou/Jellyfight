@@ -71,6 +71,15 @@ pushing again. After a second failure that isn't a runner flake, raise effort to
 if that fails too, hand the fix and the log to a stronger model. Wait for checks through
 the pull request's events rather than a timer: a green run takes about 12 minutes.
 
+**Keep the queue moving.** The account (GitHub Pro) runs 40 check jobs at once and every Game checks run is 11,
+so three or four runs fill it and the rest wait. Each push to a pull request cancels its run and
+queues a fresh one, so run the stories you touched locally and push once a round is done, not
+after every fix. When the `conflict` label or the Conflict watch comment arrives
+(`.github/workflows/conflict-watch.yml`), merge `origin/main` and push at once: GitHub runs
+no checks on a conflicted pull request. Every pull request gets a Cloudflare comment with a
+**Preview** link to the game built from that branch; put it in your reply so the owner can
+play the change before it merges.
+
 Enable the existing pre-push hook in each fresh clone with
 `git config --local core.hooksPath .githooks`. See README for test dependencies.
 
