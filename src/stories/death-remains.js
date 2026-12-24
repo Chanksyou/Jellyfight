@@ -342,19 +342,20 @@ story('deaths/remains-bounce-off-a-wall', {
   about: 'A bug killed against a wall, its body and parts thrown at the wall (a tentacle whip into it), bounce off the wall and fall to the floor on the room side: nothing passes through the wall or up into furniture over it, and nothing comes to rest up in the air.',
   setup,
   play() {
-    const { fx } = G(), P = G().player.position, wall = wallNear();
+    const { fx, world } = G(), wall = wallNear();
     if (!wall) return ok(false, { wall: 'no wall in sight of the jelly' });
+    const spot = wall.point.clone().addScaledVector(wall.n, 0.06), floor = world.groundBelow(spot.clone().setY(G().player.position.y + 0.05));   // (the bugs' own floor: the kitchen mat runs along the cabinets, and the jelly may stand beside it)
     const W = watchRemains(), through = [], began = new Map();
     const side = (v) => v.clone().sub(wall.point).dot(wall.n);   // > 0: the room side of the wall
     for (const type of ['beetle', 'ladybug', 'roach', 'millipede', 'mosquito']) {
-      const e = spawn(type, wall.point.clone().addScaledVector(wall.n, 0.06).setY(P.y + (type === 'mosquito' ? 0.1 : 0)), { still: true }); step(1);
+      const e = spawn(type, spot.clone().setY(floor + (type === 'mosquito' ? 0.1 : 0)), { still: true }); step(1);
       bus.emit('damage_taken', { targetId: e.id, amount: 1e5, source: 'tentacle', feedback: { dir: wall.d.clone() } });
       for (let i = 0; i < 200; i++) {
         W.play(1);
         // (the wall's face may stand up to 2 cm back from where it was found at bug height, as the search above allows:
         // a part that lands on a skirting board's top sits behind the board's front without passing through anything)
         for (const c of fx.deaths.list) if (side(c.root.position) < -0.005) through.push(`${type} body`);
-        for (const p of fx.deaths.detached) { if (!began.has(p.mesh)) began.set(p.mesh, side(p.mesh.position)); if (began.get(p.mesh) > 0 && side(p.mesh.position) < (p.landed && p.floor > P.y + 0.02 ? -0.02 : -0.005)) through.push(`${type} ${p.mode} part`); }   // (a long Millipede can start with a link in the wall)
+        for (const p of fx.deaths.detached) { if (!began.has(p.mesh)) began.set(p.mesh, side(p.mesh.position)); if (began.get(p.mesh) > 0 && side(p.mesh.position) < (p.landed && p.floor > floor + 0.02 ? -0.02 : -0.005)) through.push(`${type} ${p.mode} part`); }   // (a long Millipede can start with a link in the wall)
       }
     }
     const { out } = W;
