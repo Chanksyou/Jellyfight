@@ -292,7 +292,9 @@ export class Run {
       if (H && d.targetId !== PLAYER && (d.source === 'bubble' || d.source === 'tentacle') && rollChance(H.chance, this.mods)) {
         const t = this.enemies.byId.get(d.targetId);
         if (t && this.health < this.S.health) this.buffLooks.bite(this.enemies.center(t));
+        const was = this.health;
         this.heal(H.health, false, true, 'heal-on-hit');
+        if (this.health > was) { const P = this.player.position; this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.6), `+${Math.round((this.health - was) * 10) / 10}`, '#c6ffb0', 14); }
       }
       const hit = d.targetId !== PLAYER && !d.feedback?.tick && !d.feedback?.pass && (d.source === 'bubble' || d.source === 'tentacle' || d.source === 'splash');
       const Bl = this.mods.bleedOnHit;

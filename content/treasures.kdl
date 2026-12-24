@@ -314,7 +314,7 @@ treasure "flipFlop" name="Flip Flop" icon="👡" rarity="common" text="+20% Move
     stat move-speed 20 percent=#true
     while "airborne" "move-speed" 20 percent=#true
 }
-treasure "fangs" heals=#true name="Plastic Fangs" icon="🦷" rarity="rare" text="1 in 10 hits: +1 Health. -5 max Health." stack=2 {
+treasure "fangs" heals=#true name="Plastic Fangs" icon="🦷" rarity="rare" text="1 in 10 hits: heals 1 Health. -5 max Health." stack=2 {
     heal-on-hit chance=0.1 health=1
     stat health -5
 }
