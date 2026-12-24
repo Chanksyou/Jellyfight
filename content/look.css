@@ -125,7 +125,7 @@
   --shark-fish: #ff5a36;
   --shark-fish-body: #325a7a;
   --shark-fish-belly: #e8f3fa;
-  --shark-illusion-opacity: 0.35;   /* the half-Health illusion (src/shark.js): how see-through it is */
+  --shark-illusion-opacity: 0.35;   /* the shark's illusion (src/shark.js): how see-through it is */
   --shark-illusion-glow: 0.18;      /* and its faint hostile glow, so it reads as a threat, not scenery */
   --shark-water: #254854;
   --shark-water-deep: #0e2433;      /* Beer-Lambert deep absorption tint in troughs & grazing angles */
