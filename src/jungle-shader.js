@@ -16,10 +16,11 @@ export const lit = (name, fallback) => new THREE.Color(LOOK.color(name, fallback
 
 // Soft noise in a small tiling picture: r broad, g finer, b finest, a unrelated broad. Read instead of worked out
 function noisePicture() {
-  const n = 128, d = new Uint8Array(n * n * 4), f = noise(rng(77));   // (noise repeats every 64)
+  // (each layer repeats just where the picture does, or its edges show as straight lines across the mist, the moss and the water)
+  const n = 128, d = new Uint8Array(n * n * 4), layer = (k) => { const f = noise(rng(77), k); return (i, j) => 127 + 170 * f(i * k / n, j * k / n); }, broad = layer(8), some = layer(16), fine = layer(64);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const at = (k, o) => 127 + 170 * f(i * k / n + o * 64, j * k / n), o = (j * n + i) * 4;
-    d[o] = at(8, 0); d[o + 1] = at(16, 0) * 0.6 + at(64, 0) * 0.4; d[o + 2] = at(64, 0); d[o + 3] = 127 + 170 * f(j * 8 / n + 0.5, i * 8 / n + 0.5);
+    const o = (j * n + i) * 4;
+    d[o] = broad(i, j); d[o + 1] = some(i, j) * 0.6 + fine(i, j) * 0.4; d[o + 2] = fine(i, j); d[o + 3] = broad(j + 8, i + 8);
   }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -109,7 +110,7 @@ export function jungleUniforms(weave) {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
-    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
+    uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2),
     uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) },
@@ -126,7 +127,7 @@ export function wake(U, P, dt) {
 export const SHARED = /* glsl */`
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNight: how much of the sky's light reaches the floor
 uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
-uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
+uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uCorruptEdge, uHaze, uMist;
 uniform vec2 uWake;      // where the jelly was a moment ago: it draws an opening through the mist behind it (wake)
 uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
@@ -522,7 +523,7 @@ void main() {
   vec2 fray = texture2D(uNoise, vAt.xz * 2.3).gb;       // a thread is many fine roots, not one band
   float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y));
   thread *= 1.0 - vBark;
-  float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8;
+  float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8 * smoothstep(0.9, 0.7, abs(normalize(vN).y));   // (not where a root lies flat: which way round it faces spins there, and the seams burst into a star)
   // damp earth shines under the moon, and close up under the jelly
   col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
   if (puddle > 0.0) {   // (the canopy upside down in it, as in the river, shivering while it rains)
@@ -535,7 +536,7 @@ void main() {
   col += uPulse * uEmit * (max(thread, seam) * (0.16 + 2.4 * w.r) + w.r * 0.12) * (1.0 - 0.8 * w.b);
   // the corruption runs down the same threads, and through cracks of its own
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
-  col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
+  col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + mix(uCorruptEdge, uCorrupt, rot) * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
   //last
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
@@ -548,7 +549,7 @@ export const closeUp = () => detail ||= landDetail();   // the ground's and bark
 export function landMaterial(shared, also = { head: '', last: '' }) {
   const c = (n, d) => ({ value: lit(n, d) });
   return new THREE.ShaderMaterial({
-    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('void main() {', also.head + 'void main() {'),
+    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('uHaze, hazeAt', `${also.far || 'uHaze'}, hazeAt`).replace('void main() {', also.head + 'void main() {'),
     uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });

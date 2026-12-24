@@ -1031,3 +1031,17 @@ story('jungle/moon-beams-fall-on-moonlit-ground', {
     return ok(on.length >= 2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low && over >= 0 && over < 0.1, { beams: on.length, lit, ground: +(all / n).toFixed(2), near, more, low, over });
   },
 });
+
+story('jungle/its-noise-has-no-edge', {
+  about: 'The noise that the mist, the moss and the water are drawn from repeats without a seam: across its edge it changes no more than anywhere else, so no straight line shows on the ground.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { data, width: n } = G().APT.jungle.uniforms.uNoise.value.image, seams = [];
+    for (let c = 0; c < 4; c++) for (const [along, over] of [[1, n], [n, 1]]) {
+      const step = (k) => { let sum = 0; for (let i = 0; i < n; i++) sum += Math.abs(data[(i * over + ((k + 1) % n) * along) * 4 + c] - data[(i * over + k * along) * 4 + c]); return sum / n; };
+      let all = 0; for (let k = 0; k < n; k++) all += step(k) / n; seams.push(+(step(n - 1) / all).toFixed(2));
+    }
+    return ok(seams.every((s) => s < 1.6), { seams });
+  },
+});

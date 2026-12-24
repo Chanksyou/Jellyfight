@@ -42,7 +42,7 @@ const CLEAR = /* glsl */`
 export class Snags {
   // likenesses: other tall things the water should show ([{ x, y, z, size }]: Gulpers)
   constructor(root, uniforms, snags, likenesses, solids, random) {
-    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { head: SOAK.head, last: CLEAR + SOAK.last }); this.beards = [];
+    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { ...SOAK, last: CLEAR + SOAK.last }); this.beards = [];
     for (const s of snags) {
       const parts = this.tree(s, random);
       quarters[(s.x > 0) + 2 * (s.z > 0)].push(...parts); all.push(...parts.filter((g) => g.big));   // (the water shows no twigs)
@@ -107,7 +107,7 @@ export class Snags {
         #endif
         if (vOver.x < 0.0) discard;
         vec3 eye = normalize(cameraPosition - vOn); float slip = texture2D(uNoise, vOn.xz * vec2(2.1, 5.0) + uT * vec2(0.03, 0.05)).g, whole = 1.0 - smoothstep(0.5, 0.66, slip + 0.12 * min(1.0, vOver.x * 2.0));
-        float show = clamp(0.3 + 1.1 * pow(1.0 - abs(eye.y), 2.0), 0.0, 0.92) * mix(0.35, 1.0, whole) * (1.0 - hazeAt(distance(cameraPosition, vOn))) * (1.0 - 0.75 * clamp(mistAt(vOn, 0.0, texture2D(uGlowMap, onMap(vOn.xz)).a), 0.0, 1.0));
+        float show = clamp(0.3 + 1.1 * pow(1.0 - abs(eye.y), 2.0), 0.0, 0.92) * mix(0.35, 1.0, whole) * (1.0 - hazeAt(distance(cameraPosition, vOn))) * (1.0 - 0.75 * clamp(mistAt(vOn, 0.0, texture2D(uGlowMap, onMap(vOn.xz)).a), 0.0, 1.0)) * (1.0 - 0.9 * sourAt(waysAt(vOn.xz).b));   // (sour water is too thick to mirror a trunk: on it the shape read as a hard dark patch)
         vec3 col = mix(vec3(0.42, 0.38, 0.31), vec3(0.75, 0.42, 0.14), step(1.5, vOver.y)) * (uSky * 0.16 + uMoon * 0.05) * clamp(0.3 + 2.0 * vOver.x, 0.0, 1.0);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>

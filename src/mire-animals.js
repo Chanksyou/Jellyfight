@@ -242,7 +242,7 @@ void main() {
   float s = sin(aHow.y), c = cos(aHow.y); vec2 q = position.xz * aAt.w, on = vec2(c * q.x + s * q.y, c * q.y - s * q.x);
   vec3 p = vec3(aAt.x + on.x, aAt.y + dot(on, aSlope), aAt.z + on.y);
   vQ = position.xz; vHow = aHow; vMoonAt = vec2(c * uMoonDir.x - s * uMoonDir.z, s * uMoonDir.x + c * uMoonDir.z); vGlint = aAt.x * 37.0 + aAt.z * 53.0;
-  vec4 way = waysAt(aAt.xz), w = texture2D(uWeave, onMap(aAt.xz)); float lives = way.a * (1.0 - sourAt(way.b, 0.0)) * (1.0 - w.b);
+  vec4 way = waysAt(aAt.xz), w = texture2D(uWeave, onMap(aAt.xz)); float lives = way.a * (1.0 - sourAt(way.b)) * (1.0 - w.b);
   vLight = vec3(lives, w.r, uT - aHow.z);
   vec4 mvPosition = viewMatrix * vec4(p, 1.0); vLight.xy *= 1.0 - hazeAt(-mvPosition.z); vHow.z = aHow.x > 1.5 && aHow.x < 2.5 ? smoothstep(42.0, 8.0, vLight.z) * step(0.0, vLight.z) : aHow.z;
   gl_Position = projectionMatrix * mvPosition;
@@ -440,9 +440,9 @@ export class MireAnimals {
     else if (a.wait <= 0) {
       if (still) a.wait = 0.4;
       else if (a.calm <= 0) {
-        const hx = shoal.x - a.x, hz = shoal.z - a.z, d = Math.hypot(hx, hz), high = M.level(a.x, a.z) > 0.03;
-        this.stroke(a, d > (high ? 0.42 : 0.17) ? Math.atan2(hz, hx) + (this.random() - 0.5) * 0.7 : this.random() * TAU, d > 0.3 ? 0.36 : 0.16 + this.random() * 0.16);
-        a.wait = d > 0.3 ? 0.5 + this.random() * 0.5 : high ? 0.8 + this.random() * 2 : 1.4 + this.random() * 4.5;
+        const hx = shoal.x - a.x, hz = shoal.z - a.z, d = Math.hypot(hx, hz);
+        this.stroke(a, d > 0.17 ? Math.atan2(hz, hx) + (this.random() - 0.5) * 0.7 : this.random() * TAU, d > 0.3 ? 0.36 : 0.16 + this.random() * 0.16);
+        a.wait = d > 0.3 ? 0.5 + this.random() * 0.5 : 1.4 + this.random() * 4.5;
       }
     }
     const v = Math.hypot(a.vx, a.vz); if (v > 0.03) this.face(a, Math.atan2(a.vx, a.vz), 16, dt);
@@ -483,11 +483,10 @@ export class MireAnimals {
       if (d < 0.034) { this.caught++; a.prey = null; a.hunger = 60 + this.random() * 80; a.wait = 0; M.ripples.push(p.x, p.z, 0.03, 1.1); for (let i = 0; i < 5; i++) M.spark(p.x, p.y + 0.003, p.z, 0.012, 3); W.spot(W.nectar, p.x, p.z, 0.08, 0.2); this.settle(p, J.x, J.z); }
       else if (a.wait <= 0 || p.air > 0 || !swims) { a.prey = null; a.hunger = 9; }
     } else if (a.wait <= 0 || Math.hypot(a.tx - a.x, a.tz - a.z) < 0.025) {
-      const high = M.level(a.x, a.z) > 0.03;
       if (a.mode === 'haul') { a.mode = 'rest'; a.wait = 9 + this.random() * 14; }
       else if (swims && a.hunger <= 0 && !still && this.stalk(a)) a.wait = 5;
-      else if (swims && !high && near > 0.4 && this.random() < 0.3 && this.haul(a)) { a.mode = 'haul'; a.wait = 14; }
-      else { this.course(a, a.x, a.z, high ? 0.6 : 0.45, high); a.wait = 3 + this.random() * 4; }
+      else if (swims && near > 0.4 && this.random() < 0.3 && this.haul(a)) { a.mode = 'haul'; a.wait = 14; }
+      else { this.course(a, a.x, a.z, 0.45); a.wait = 3 + this.random() * 4; }
     }
     // go: a turn of the body, then along it
     const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), off = a.mode === 'rest' ? 0 : wrap(Math.atan2(dx, dz) - a.yaw), rush = a.left > 0 ? 1 : 0;
@@ -505,13 +504,13 @@ export class MireAnimals {
     if (swims && !a.was && a.vx > 0.06) { M.ripples.push(a.x, a.z, 0.026, 0.9); for (let i = 0; i < 3; i++) M.spark(a.x, a.y + 0.008, a.z, 0.014, 3); }
     a.was = swims; if (swims && a.down < 0.5) M.ripples.push(a.x + fx, a.z + fz, 0.013, a.vx * 9 * dt * (1.2 + Math.sin(a.a)));
   }
-  // somewhere it can swim to from here, near (x, z); high: over what is dry land the rest of the time, if it can
-  course(a, x, z, far, high = false) {
+  // somewhere it can swim to from here, near (x, z)
+  course(a, x, z, far) {
     let best = -1;
     for (let i = 0; i < 14; i++) {
       const b = this.random() * TAU, r = far * (0.25 + 0.75 * this.random()), tx = x + Math.cos(b) * r, tz = z + Math.sin(b) * r;
       let least = 1; for (let k = 1; k <= 4; k++) least = Math.min(least, this.wet(a.x + (tx - a.x) * k / 4, a.z + (tz - a.z) * k / 4));
-      const s = (least > WET * 1.5 ? 1 : least > WET ? 0.3 : 0) + this.random() * 0.4 + (high && this.floorAt(tx, tz) > 0.002 ? 0.5 : 0);
+      const s = (least > WET * 1.5 ? 1 : least > WET ? 0.3 : 0) + this.random() * 0.4;
       if (least > WET && s > best) { best = s; a.tx = tx; a.tz = tz; }
     }
     if (best < 0) { a.tx = a.px; a.tz = a.pz; }
@@ -531,7 +530,7 @@ export class MireAnimals {
     if ((d < 0.085 && Math.abs(J.y - a.y) < 0.1) || a.scare > 0) a.left = 2.6; else if (this.hush(a.x, a.z)) a.left = Math.max(a.left, 0.4);
     a.left = Math.max(0, a.left - dt); a.wait -= dt;
     const out = a.left > 0 ? 0 : 1; a.pose += (out - a.pose) * ease(out ? 1.6 : 13, dt);
-    if (a.wait <= 0 || (drowned && a.wait > 2.5)) {      // where the moss is fresh, and up out of the water when it comes
+    if (a.wait <= 0 || (drowned && a.wait > 2.5)) {      // where the moss is fresh, and up out of the water
       a.wait = drowned ? 2 : 6 + this.random() * 8;
       let best = -9;
       for (let i = 0; i < 7; i++) {
@@ -625,8 +624,8 @@ export class MireAnimals {
   }
   lights(dt, P) {
     const M = this.mire, W = M.weave, G = this.glimmers, arr = this.lightAt.array, n = G.length;
-    // she breathes in as the water falls (mire-land.js `tide`); before a great breath, longer
-    const gather = Math.max(0.5 - 0.5 * Math.cos((M.t / BREATH - 0.25) * TAU), smooth(3, 1.5, M.since));
+    // she breathes in as the water falls (mire-land.js `tide`)
+    const gather = 0.5 - 0.5 * Math.cos((M.t / BREATH - 0.25) * TAU);
     for (let i = 0; i < n; i++) {
       const g = G[i]; let pull = 0;
       if ((g.hx - P.x) ** 2 + (g.hz - P.z) ** 2 > 5.8) this.roost(g, P.x, P.z);
