@@ -429,6 +429,11 @@ class Jungle {
     };
   }
 
+  // each bug's corruption burns in the air round it, `halo` bright
+  embers(bugs, P, glow, halo) {
+    for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+  }
+
   // the river, how near and on which side; and how calm it is: everything that sings goes quiet round a bug
   hears(p) {
     const H = this.heard ||= { water: 0, side: 0, calm: 1, gust: 0, rain: 0, t: this.t }, W = this.weave;
@@ -495,7 +500,7 @@ class Jungle {
     this.t += dt; if (dt > 0) this.grab?.update();
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     if (this.hollow.on) {                  // in the Tanglecrown's Hollow: nothing of the jungle is drawn, so nothing of it moves
-      if (this.hollow.has(P.x, P.z)) { this.hollow.update(dt, renderer); return; }
+      if (this.hollow.has(P.x, P.z)) { this.hollow.update(dt, renderer); if (dt > 0) this.embers(bugs, P, glow, this.hollow.halo); return; }
       this.hollow.leave(); this.last.copy(P); this.reset(P);   // (a new run: back in the jungle)
     }
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
@@ -511,8 +516,7 @@ class Jungle {
       const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
       this.touch -= dt;   // (it runs down away from the wall too, or the next touch would wait out the last one's)
       if (edge > PLAY - 0.09 && this.touch <= 0) { this.touch = 0.9; this.touched++; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
-      // each bug's corruption burns in the air round it
-      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+      this.embers(bugs, P, glow, this.halo);
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
         this.slow = 0.1;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, this.trail[0] + e.r, 0.4, e.T.fly ? 0.35 : this.trail[1]);

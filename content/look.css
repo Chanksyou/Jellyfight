@@ -1136,7 +1136,7 @@
   /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the Boss's sap in the walls and floor, the glow of the deep jungle beyond the cage; soil, moss, bark; its own haze */
   --hollow-taproot: #5fd9c6;     --hollow-sap: #ff3a12;          --hollow-deep: #3f8f8c;
   --hollow-loam: #4a3a2c;        --hollow-moss-a: #2c4030;       --hollow-moss-b: #7d9058;     --hollow-bark: #8a7660;       --hollow-bark-dark: #2b241c;
-  --hollow-haze: #17343a;        --hollow-haze-thick: 0.22;
+  --hollow-haze: #17343a;        --hollow-haze-thick: 0.22;     --hollow-bug-halo: 0.32;   /* (the light round each roach in there: brighter than --jungle-corrupt-halo, its floor is darker) */
   /* the Lampback (lampback-model.js): its hide, belly, leaves from root to tip and the moss on them; its heart; the sickness; its buds well and sick, a bud opened, a Glimmer; its eyes */
   --lampback-hide: #2c4245;      --lampback-belly: #6e5a64;     --lampback-moss: #2b4d27;
   --lampback-leaf: #123438;      --lampback-leaf-tip: #422c54;  --lampback-heart: #e6a9d8;    --lampback-sick: #ff2a10;

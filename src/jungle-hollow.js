@@ -51,7 +51,7 @@ export class Hollow {
   constructor(land, random, uniforms, solidsParent) {
     this.center = new THREE.Vector3(0, land.high + 1.5, HALF + RAD + 1.0);   // (off the map's +z edge, over it)
     this.y = this.center.y; this.on = false; this.t = 0;
-    this.turn = random() * TAU;
+    this.turn = random() * TAU; this.halo = LOOK.num('hollow-bug-halo', 0.32);
     // the Elderbell's three roots across the floor: from the taproot out to the wall
     this.roots = Array.from({ length: FLOOR_ROOTS }, (_, i) => this.turn + i * TAU / FLOOR_ROOTS + (random() - 0.5) * 0.3);
     // where the walls part at the floor: bugs come out there
