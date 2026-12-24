@@ -57,7 +57,7 @@ void main() {
 const FRAGMENT = `#include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uHaze, uMoon, uMoonDir, uPulse, uSky, uRot, uRotEdge, uSkin, uMottle, uBelly, uFreckle, uMaw, uGill, uEye, uFire, uShell;
-uniform float uT, uSick, uLine, uHope, uFlash, uRage, uRimK, uCracks, uLit;
+uniform vec2 uNose; uniform float uT, uSick, uLine, uHope, uFlash, uRage, uRimK, uCracks, uLit;
 varying vec3 vN, vV, vL, vFx; varying vec2 vUv2; varying float vHaze, vEgg;
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
@@ -66,7 +66,7 @@ void main() {
   vec2 q = vUv2;
   // a gill is a feather: barbs slanting off its stalk, cut out; far off they close up into a narrower blade
   if (isGill > 0.5) {
-    float x = abs(q.x), far = smoothstep(0.35, 0.9, fwidth(q.y * 13.0)), edge = 1.0 - 0.25 * q.y - 0.55 * q.y * q.y * q.y, barb = abs(fract(q.y * 13.0 - x * 1.6) - 0.5);
+    float x = abs(q.x), far = smoothstep(0.35, 0.9, fwidth(q.y * 21.0)), edge = 1.0 - 0.25 * q.y - 0.55 * q.y * q.y * q.y, barb = abs(fract(q.y * 21.0 - x * 2.6) - 0.5);
     if (x > edge * mix(1.0, 0.72, far) || (x > 0.13 && barb > mix(0.3 - 0.12 * x, 0.6, far))) discard;
   }
   // healed from her tail to her nose as uLine climbs
@@ -76,7 +76,8 @@ void main() {
   float skin = (1.0 - isEgg) * (1.0 - isEye) * (1.0 - isGill);
   vec3 t3 = texture2D(uNoise, q * vec2(13.0, 4.6) + 0.71).rgb; float near = 1.0 - smoothstep(0.25, 0.7, fwidth(q.y * 4.6) * 16.0), pebble = smoothstep(0.34, 0.66, t3.g);
   n = normalize(n + skin * ((t2 - 0.5) * 0.65 + (t1 - 0.5) * 0.4 + (t3 - 0.5) * 0.9 * near));       // her skin is loose and creased: it breaks the light up
-  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 3.6) * (1.0 - clamp(kind * 2.5, 0.0, 1.0) * step(kind, 0.45)), side = 1.0 - abs(n.y);
+  vec3 wet = normalize(normalize(vN) + skin * ((t2 - 0.5) * 0.45 + (t1 - 0.5) * 0.3));          // the film of water over it is smoother
+  float rim = pow(1.0 - abs(dot(normalize(vN), v)), 4.2) * (1.0 - clamp(kind * 2.5, 0.0, 1.0) * step(kind, 0.45)), side = 1.0 - abs(n.y);
   // black, mottled deep blue-grey; the grooves between her ribs; a paler belly
   float marble = smoothstep(0.44, 0.56, t1.g * 0.62 + t2.b * 0.38); vec3 base = mix(uSkin * 0.62, uMottle, marble) * (0.55 + 0.75 * mix(0.5, pebble, near));
   float rib = smoothstep(0.16, 0.0, abs(fract(q.y * 6.0 + 0.15 * t1.r) - 0.5)) * side * smoothstep(0.38, 0.44, vFx.y) * smoothstep(0.74, 0.7, vFx.y);
@@ -86,26 +87,29 @@ void main() {
   vec2 pc = vec2(q.x * 22.0, q.y * 7.5), id = floor(pc); vec2 off = vec2(hash2(id), hash2(id + 7.3)) - 0.5; float big = hash2(id + 3.1);
   float up = q.x, band = smoothstep(0.22, 0.30, up) * smoothstep(0.78, 0.70, up), fk = step(0.62, big) * smoothstep(0.34 * big, 0.2 * big, length((fract(pc) - 0.5 - off * 0.5) * vec2(1.0, 1.0))) * band * step(-0.5, kind) * step(kind, 0.5);
   base = mix(base, uFreckle, fk * 0.75);
-  base = mix(base, uFreckle * 0.55, step(0.5, kind) * step(kind, 1.5) * 0.5);                 // her toes, a little paler
+  base = mix(base, uFreckle * 0.8, step(0.5, kind) * step(kind, 1.5));                         // her claws and teeth: old bone
+  { vec2 d = vec2((abs(q.x - 0.5) - uNose.x) * 0.2, (q.y - uNose.y) * 0.1); base *= 1.0 - 0.95 * smoothstep(0.0026, 0.0012, length(d * vec2(1.0, 0.7))) * step(abs(kind), 0.05) * step(uNose.y - 0.1, q.y); }   // nostrils
   base = mix(base, uMaw * (0.55 + 0.7 * t2.g), max(isTongue, smoothstep(-1.7, -2.6, kind)));
   if (isTongue > 0.5) base *= 1.7;
   vec3 col = base * vL * 1.7;
   float back = vFx.x * (1.0 - isEgg);
   col += uFire * uLit * back * (0.03 + 1.3 * base) * (0.9 + 0.1 * sin(uT * 9.0));             // her eggs light her back
   // wet: a hard shine that breaks over the creases, and the sky along every edge
-  vec3 h = normalize(v + uMoonDir); float shine = pow(max(0.0, dot(n, h)), 90.0) * 0.55 + pow(max(0.0, dot(n, h)), 16.0) * 0.05;
+  vec3 h = normalize(v + uMoonDir); float shine = pow(max(0.0, dot(wet, h)), 110.0) * 0.6 + pow(max(0.0, dot(wet, h)), 18.0) * 0.07;
   col += (uMoon * shine + uSky * (rim * 0.45 + 0.05 * smoothstep(0.55, 0.95, reflect(-v, n).y))) * skin * step(-1.6, kind) + uFire * uLit * back * pow(max(0.0, n.y * 0.6 + 0.4 * dot(n, v)), 18.0) * 0.3;
   if (isEgg > 0.5) {
     // clear jelly round a flame: lit from its heart, a dark little one curled up in it, its skin catching the light
     float face = max(0.0, dot(n, v)), flick = 0.85 + 0.15 * sin(uT * 11.0 + vFx.x * 2.1) * sin(uT * 7.3 + vFx.x);
     vec2 c = (n.xz + 0.18 * vec2(sin(uT * 0.9 + vFx.x), cos(uT * 0.7 + vFx.x * 1.7))) * vec2(1.0, 1.35); float young = smoothstep(0.17, 0.05, abs(length(c - 0.12) - 0.28)) * step(c.x, 0.32);
-    col = uShell * vL * (0.3 + 0.9 * rim) + uFire * vEgg * flick * (0.07 + 0.75 * pow(face, 2.5) + 0.35 * max(0.0, n.y) * face) * (1.0 - 0.8 * young) + vec3(1.0, 0.9, 0.7) * pow(face, 9.0) * vEgg * 0.45 * (1.0 - young);
+    float vein = smoothstep(0.05, 0.0, abs(texture2D(uNoise, q * vec2(0.6, 0.35) + vFx.x * 0.13).g - 0.5));
+    col = uShell * vL * (0.12 + 1.2 * rim) + uFire * vEgg * flick * (0.05 + 0.95 * pow(face, 2.2)) * (1.0 - 0.8 * young) * (1.0 - 0.55 * vein) + vec3(1.0, 0.8, 0.5) * pow(face, 6.0) * vEgg * 0.7 * (1.0 - young);
     col += uMoon * pow(max(0.0, dot(n, h)), 60.0) * 0.8;
   }
   if (isGill > 0.5) { col = uGill * (0.4 + 0.75 * q.y) * (vL * 1.3 + 0.10) + uFire * uLit * (0.05 + 0.24 * q.y * q.y) * (1.0 - 0.5 * abs(q.x)); col += uRot * s * 0.3 * smoothstep(0.45, 1.0, abs(q.x) + q.y * 0.4); }
   if (isEye > 0.5) {
-    // small, round and gold, a wide dark pupil: q.y 1 at the very front of it
-    float ring = smoothstep(0.35, 0.55, q.y), pupil = smoothstep(0.70, 0.76, q.y); vec3 eye = mix(uEye, uFire, 0.6 * s) * smoothstep(0.86, 0.62, q.y);
+    // gold threads round a pupil that lies on its side, narrower while she is sick; q.y 1 at the very front of it
+    float a = q.x * 6.2832, d = (1.0 - q.y) * 3.1416, ring = smoothstep(1.25, 1.02, d), thread = texture2D(uNoise, vec2(q.x * 3.0, d * 0.12)).g; vec2 e = vec2(cos(a), sin(a)) * d;
+    float pupil = smoothstep(1.0, 0.86, length(e / vec2(0.62, 0.36 - 0.14 * s - 0.08 * uRage))); vec3 eye = mix(uEye, uFire, 0.6 * s) * (0.45 + 1.1 * thread) * (0.55 + 0.6 * smoothstep(1.05, 0.5, d));
     col = mix(uSkin * vL * 2.0, eye * (1.5 + 1.2 * uRage), ring); col = mix(col, vec3(0.008), pupil); col += vec3(1.1) * smoothstep(0.955, 0.985, dot(n, normalize(v + vec3(0.1, 0.75, 0.0))));
   }
   // the bog's mark: violet in a few long cracks, deeper along her outline; it burns hot in a frenzy
@@ -120,7 +124,7 @@ void main() {
 }`;
 
 // ------------------------------------------------------------------ her shape
-const SIDES = 26, TR = 24, BR = 18, NR = 4, HR = 15, RINGS = TR + BR + NR + HR;                 // points round the trunk; rings along tail, back, neck, head
+const SIDES = 34, TR = 26, BR = 26, NR = 5, HR = 24, LN = 16, LS = 14, RINGS = TR + BR + NR + HR;                 // points round the trunk; rings along tail, back, neck, head
 // a section's outline, from the middle of the belly round: a soft square rather than an ellipse
 const CX = [], CY = [], FOLD = [], TOP = [], LOWER = [];
 for (let j = 0; j <= SIDES; j++) {
@@ -128,7 +132,7 @@ for (let j = 0; j <= SIDES; j++) {
   CX.push(sign(c) * pow(abs(c), p)); CY.push(sign(s) * pow(abs(s), p)); FOLD.push(sign(c) * bump(abs(wrap(w - (c > 0 ? -0.18 : PI + 0.18))), 0, 0.24)); TOP.push(bump(wrap(w - PI / 2), 0, 0.2)); LOWER.push(bump(wrap(w + PI / 2), 0, 0.2));
 }
 // half as wide at `h` along her head (0 its base, 1 the snout): broadest at the corners of her mouth, blunt in front
-const HEAD = 0.09, headWide = (h) => (h < 0.27 ? mix(0.037, 0.05, smooth(-0.1, 0.27, h)) : 0.05 * pow(max(0, 1 - pow((h - 0.27) / 0.74, 2.5)), 0.52));
+const TEETH = 8, HEAD = 0.09, headWide = (h) => (h < 0.27 ? mix(0.037, 0.05, smooth(-0.1, 0.27, h)) : 0.05 * pow(max(0, 1 - pow((h - 0.27) / 0.74, 2.5)), 0.52));
 const trunkWide = (u) => 0.037 + 0.011 * sin(PI * clamp(u * 0.9 + 0.08)) - 0.004 * u, trunkHigh = (u) => 0.029 + 0.005 * sin(PI * u);
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _p = V(), _s = V(), _u = V(), _n = V(), _last = V(), _hF = V(), _hR = V(), _hU = V(), _base = V(), _hinge = V(), _jF = V(), _jU = V(), _col = new THREE.Color();
 let _ra = 0, _rb = 0;
@@ -151,7 +155,7 @@ export class WickmotherModel {
     this.rings = Array.from({ length: RINGS }, ring);
     const c = (n, d) => ({ value: lit(n, d) }), U0 = world.uniforms;
     const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uLit: { value: 1 }, uEgg: { value: new Float32Array(EGGS) },
-      uRimK: { value: LOOK.num('wickmother-rim', 0.8) }, uCracks: { value: LOOK.num('mire-corrupt-cracks', 0.9) },
+      uNose: { value: new THREE.Vector2(0.07, (TAILN * STEP + HIP * STEP + 0.03 + HEAD * 0.92) / 0.1) }, uRimK: { value: LOOK.num('wickmother-rim', 0.8) }, uCracks: { value: LOOK.num('mire-corrupt-cracks', 0.9) },
       uRot: U0.uCorrupt, uRotEdge: U0.uCorruptEdge,                      // the bog's own mark (mire.js)
       uSkin: c('wickmother-skin', '#15181f'), uMottle: c('wickmother-mottle', '#2c3440'), uBelly: c('wickmother-belly', '#5b5560'), uFreckle: c('wickmother-freckle', '#cdb98a'), uMaw: c('wickmother-maw', '#7a3448'), uGill: c('wickmother-gill', '#a03a50'),
       uEye: c('wickmother-eye', '#d8a840'), uShell: c('wickmother-egg', '#8fa0a0'), uFire: c('wickmother-flame', '#ff7a14') };
@@ -187,19 +191,21 @@ export class WickmotherModel {
       const m = r[0] === 0 ? tail * r[1] : r[0] === 1 ? tail + back * (1 - r[1]) : r[0] === 2 ? tail + back + 0.03 * r[1] : tail + back + 0.03 + HEAD * r[1], nose = m / (tail + back + 0.03 + HEAD);
       for (let j = 0; j <= SIDES; j++) {
         const top = max(0, CY[j]), nest = r[0] === 1 ? smooth(1.25, 0.8, r[1]) : r[0] === 0 ? smooth(0.75, 1, r[1]) * 0.8 : r[0] === 2 ? 0.8 : smooth(0.45, 0, r[1]) * 0.7;
-        const maw = r[0] === 3 && r[1] > 0.14 && CY[j] < -0.45;
-        fx.push(nest * pow(top, 1.5), nose, maw ? -3 : CY[j] < -0.4 ? -1 : 0); uv.push(0.5 + (j / SIDES - 0.5) * (r[0] === 3 ? max(0.15, headWide(r[1]) / headWide(0)) : 1), m / 0.1);   // (narrowing with her snout, or the skin would streak there)
+        const maw = r[0] === 3 && r[1] > 0.14 && CY[j] < -0.86;
+        fx.push(nest * pow(top, 1.5), nose, maw ? -3 : r[0] !== 3 && CY[j] < -0.4 ? -1 : 0); uv.push(0.5 + (j / SIDES - 0.5) * (r[0] === 3 ? max(0.15, headWide(r[1]) / headWide(0)) : 1), m / 0.1);   // (narrowing with her snout, or the skin would streak there)
       }
     }
     grid(0, RINGS, SIDES + 1);
     const add = (n, sides, of) => { const t = tube(n, sides); t.from = count; this.tubes.push(t); for (let i = 0; i < n; i++) for (let j = 0; j <= sides; j++) { const [a, b, c, u, w] = of(i / (n - 1), j / sides); fx.push(a, b, c); uv.push(u ?? j / sides, w ?? i / (n - 1) * 0.8); } grid(count, n, sides + 1); count += n * (sides + 1); return t; };
-    this.jaw = add(13, 16, (u, w) => [0.15 * (1 - u), 0.86 + 0.13 * u, sin(w * TAU) > 0.25 && u > 0.35 ? -3 : -1]);
+    this.jaw = add(19, 20, (u, w) => [0.15 * (1 - u), 0.86 + 0.13 * u, sin(w * TAU) > 0.7 && u > 0.35 ? -3 : -1]);
     this.tongueT = add(12, 8, () => [0, 0.95, 3]);
-    this.eyes = [0, 1].map(() => add(8, 12, (u, w) => [0, 0.95, 5, w, u]));
-    this.lids = [0, 1].map(() => add(7, 8, (u, w) => [0.2, 0.95, 0, 0.35 + 0.3 * w, u]));
-    this.legs = [0, 1, 2, 3].map((i) => add(12, 10, (u, w) => [0.12 * (1 - u), i < 2 ? 0.72 : 0.42, 0.15 + 0.25 * smooth(0.5, 0.1, u), 0.3 + 0.36 * w, u * 0.9]));
-    this.toes = Array.from({ length: 18 }, (_, i) => add(6, 6, (u) => [0, i < 8 ? 0.72 : 0.42, u > 0.7 ? 1 : 0]));
-    this.eggT = NEST.map((_, i) => add(9, 12, (u, w) => [i, 0.5, 2, w, u]));
+    this.eyes = [0, 1].map(() => add(9, 16, (u, w) => [0, 0.95, 5, w, u]));
+    this.lids = [0, 1, 2, 3].map((i) => add(11, 6, (u, w) => [0.1, 0.95, 0, 0.42 + 0.1 * w, u * 0.3 + i * 0.2]));   // (her upper lids, then the lower)
+    this.teeth = Array.from({ length: TEETH * 4 }, () => add(4, 5, () => [0, 0.95, 1]));
+    this.legs = [0, 1, 2, 3].map((i) => add(LN, LS, (u, w) => [0.12 * (1 - u), i < 2 ? 0.72 : 0.42, 0.15 + 0.25 * smooth(0.5, 0.1, u), 0.3 + 0.36 * w, u * 0.9]));
+    this.toes = Array.from({ length: 18 }, (_, i) => add(9, 7, (u, w) => [0, i < 8 ? 0.72 : 0.42, u > 0.72 ? 1 : 0.1, 0.4 + 0.2 * w, u * 0.25]));
+    this.eggT = NEST.map((_, i) => add(10, 14, (u, w) => [i, 0.5, 2, w, u]));
+    this.cups = NEST.map(() => add(8, 14, (u, w) => [0.9 * u, 0.5, 0, 0.4 + 0.2 * w, u * 0.4]));
     this.stalks = Array.from({ length: 6 }, () => add(6, 5, () => [0.1, 0.9, 0]));
     this.gillFrom = count;                                              // six feathers, 9 rows of 3: the stalk in the middle, a barb's end each side
     for (let g = 0; g < 6; g++) { for (let i = 0; i < 9; i++) for (const x of [-1, 0, 1]) { fx.push(0, 0.9, 4); uv.push(x, i / 8); } grid(count, 9, 3); count += 27; }
@@ -315,18 +321,19 @@ export class WickmotherModel {
         r.p.copy(shoulder).multiplyScalar(c0).addScaledVector(_a, c1).addScaledVector(_b, c2).addScaledVector(_base, c3);
         r.R.copy(S0.R).lerp(_hR, k).normalize(); r.U.copy(S0.U).lerp(_hU, k).normalize(); r.a = mix(0.038, headWide(0), k) + 0.006 * bump(u, 0, 0.45); r.t = mix(trunkHigh(0) * flat, 0.0245, k); r.b = mix(0.027, 0.0215, k) + 0.004 * o.throat * k;
       } else {                                                          // her head: flat on top, the roof of her mouth under it from the jaw's hinge on
-        this.hp(HEAD * u, -0.002 * u, 0, r.p); r.R.copy(_hR); r.U.copy(_hU); r.a = headWide(u); const end = pow(max(0, 1 - pow(u, 5)), 0.5);
+        this.hp(HEAD * u, -0.002 * u + 0.004 * smooth(0.45, 1, u), 0, r.p); r.R.copy(_hR); r.U.copy(_hU); r.a = headWide(u); const end = pow(max(0, 1 - pow(u, 5)), 0.5);
         r.t = (mix(0.0245, 0.0135, smooth(0.15, 0.95, u)) + 0.0035 * bump(u, 0.3, 0.16)) * max(0.06, end); r.b = mix(0.0215, 0.0045, smooth(0.02, 0.17, u)) * max(0.1, end);
       }
     }
     // the rings' points, then their normals from the points round them
     const P = this.pos, N = this.nrm, W = SIDES + 1, h = this.home;
     for (let i = 0, k = 0; i < RINGS; i++) {
-      const r = R[i], [part, u] = this.along[i], fold = part === 1 ? 0.0085 * (1 + 0.45 * sin(u * 38)) * smooth(0, 0.12, u) : part === 0 ? 0.006 * smooth(0.55, 1, u) : part === 3 ? 0.002 * smooth(0.5, 0.1, u) : 0.004;
+      const r = R[i], [part, u] = this.along[i], fold = part === 1 ? 0.0085 * (1 + 0.3 * sin(u * 30)) * smooth(0, 0.12, u) : part === 0 ? 0.006 * smooth(0.55, 1, u) : part === 3 ? 0.002 * smooth(0.5, 0.1, u) : 0.004;
       const fin = part === 0 ? 0.0085 * sin(PI * clamp((1 - u) * 1.02)) * (1 + 0.12 * sin(u * 30)) : 0, crown = part === 3 ? u : -1;
       for (let j = 0; j < W; j++, k += 3) {
         let x = r.a * CX[j] + fold * FOLD[j], y = (CY[j] > 0 ? r.t : r.b) * CY[j] + fin * TOP[j] - fin * 0.6 * LOWER[j];
-        if (crown >= 0 && CY[j] > 0) y += 0.0055 * bump(crown, 0.56, 0.13) * bump(abs(CX[j]), 0.62, 0.22) - 0.003 * bump(crown, 0.45, 0.3) * bump(CX[j], 0, 0.3);   // the brows over her eyes, and a dip between them
+        if (crown >= 0 && CY[j] > 0) y += 0.0078 * bump(crown, 0.5, 0.15) * bump(abs(CX[j]), 0.62, 0.2) + 0.0026 * smooth(0.58, 0.7, crown) * smooth(1, 0.88, crown) * bump(abs(CX[j]), 0.5, 0.2) - 0.0045 * bump(crown, 0.46, 0.32) * bump(CX[j], 0, 0.34);   // her brows, a ridge from each to its nostril, and a dip between
+        if (crown >= 0) x += sign(CX[j]) * (0.0042 * bump(crown, 0.17, 0.16) * bump(CY[j], 0.05, 0.6) - 0.0036 * bump(crown, 0.76, 0.13) * bump(CY[j], 0.35, 0.5));   // the muscle of her jaw, and the hollow before her eye
         P[k] = h.x + r.p.x + r.R.x * x + r.U.x * y; P[k + 1] = h.y + r.p.y + r.R.y * x + r.U.y * y; P[k + 2] = h.z + r.p.z + r.R.z * x + r.U.z * y;
       }
     }
@@ -350,10 +357,10 @@ export class WickmotherModel {
     const jaw = o.jaw * 0.85, pump = 0.16 * max(0, sin(t * 7.3)) * (1 - o.jaw) * (0.6 + 0.4 * sin(t * 0.7)), th = o.throat + pump;   // (her throat flutters: it's how she breathes)
     this.hp(0.014, -0.007, 0, _hinge); _jF.copy(_hF).multiplyScalar(cos(jaw)).addScaledVector(_hU, -sin(jaw)); _jU.crossVectors(_jF, _hR).normalize(); if (_jU.dot(_hU) < 0) _jU.negate();
     const J = this.jaw;
-    for (let i = 0; i < 13; i++) { const u = i / 12, f = mix(-0.028, 0.0735, u); if (f < 0) this.hp(0.014 + f, -0.0115 - 0.001 * u, 0, J.P[i]); else this.jp(f, -0.0045 + 0.0018 * smooth(0.6, 1, u), 0, J.P[i]); }
+    for (let i = 0; i < 19; i++) { const u = i / 18, f = mix(-0.028, 0.0735, u); if (f < 0) this.hp(0.014 + f, -0.0115 - 0.001 * u, 0, J.P[i]); else this.jp(f, -0.0055 + 0.0058 * smooth(0.45, 1, u), 0, J.P[i]); }
     this.lay(J, _hR, (u) => { const f = mix(-0.028, 0.0735, u), hd = headWide(clamp((0.014 + f) / HEAD)); _ra = f < 0 ? mix(0.02, 0.0405, u / 0.28) : hd * 0.955 * (u > 0.985 ? 0.3 : 1); _rb = (f < 0 ? 0.0095 : mix(0.0095, 0.0035, smooth(0.3, 1, u))) * (u > 0.985 ? 0.3 : 1); });
     // a swollen throat: push down the underside of the jaw
-    if (th > 0.01) { const S = J.sides + 1; for (let i = 0; i < 13; i++) { const u = i / 12, d = 0.022 * th * sin(PI * clamp(u * 1.15 + 0.02)); for (let j = 0; j < S; j++) { const s = sin(j / J.sides * TAU), q = _jU.y > 0 ? (this.jawDown ??= this.findDown()) : 1, k = (J.from + i * S + j) * 3, m = max(0, s * q) * d; this.pos[k] -= _hU.x * m; this.pos[k + 1] -= _hU.y * m; this.pos[k + 2] -= _hU.z * m; } } }
+    if (th > 0.01) { const S = J.sides + 1; for (let i = 0; i < 19; i++) { const u = i / 18, d = 0.022 * th * sin(PI * clamp(u * 1.15 + 0.02)); for (let j = 0; j < S; j++) { const s = sin(j / J.sides * TAU), q = _jU.y > 0 ? (this.jawDown ??= this.findDown()) : 1, k = (J.from + i * S + j) * 3, m = max(0, s * q) * d; this.pos[k] -= _hU.x * m; this.pos[k + 1] -= _hU.y * m; this.pos[k + 2] -= _hU.z * m; } } }
     this.world(_p.copy(this.hp(0.074, -0.006, 0, _e)).lerp(this.jp(0.06, 0, 0, _b), 0.5), this.mouth);
     // her tongue: lying in her mouth, or shot out to `lick`, sticky end first
     { const T = this.tongueT.P, k = clamp(o.tongue), from = this.jp(0.012, 0.0015, 0, _a); _e.copy(this.lick).sub(this.home); this.jp(0.05, 0.001, 0, _c);
@@ -361,11 +368,26 @@ export class WickmotherModel {
       this.lay(this.tongueT, _hR, (u) => { const w = k > 0.02 ? 0.0042 + 0.0035 * smooth(0.82, 0.95, u) : 0.012 * sin(PI * clamp(0.15 + 0.8 * u)); _ra = w * (u > 0.99 ? 0.3 : 1); _rb = (k > 0.02 ? w : 0.0022) * (u > 0.99 ? 0.3 : 1); }); }
     // her eyes stand out on the corners of her head, a lid over each
     for (let q = 0; q < 2; q++) {
-      const s = q ? 1 : -1, open = clamp(o.eye, 0.04, 1.3); this.hp(0.052, 0.0165, s * 0.0315, _e);
-      _a.copy(_hR).multiplyScalar(s * 0.72).addScaledVector(_hU, 0.6).addScaledVector(_hF, 0.4).normalize(); _b.crossVectors(UP, _a); if (_b.lengthSq() < 1e-6) _b.copy(_hF); _b.normalize();
-      this.ball(this.eyes[q], _e, _a, _b, 0.0098 * (0.6 + 0.4 * min(1, open)), 0.0098, 0.0098 * min(1.05, 0.3 + 0.75 * open));
-      const L = this.lids[q].P; for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; L[i].copy(_e).addScaledVector(_b, u * 0.0114).addScaledVector(_hU, 0.0092 * (1 - u * u) * (0.3 + 0.7 * min(1, open)) + 0.0004).addScaledVector(_a, 0.0032 * (1 - u * u) + 0.0012).addScaledVector(_hR, -s * 0.0055 * min(1, open) * (1 - u * u)); }
-      this.lay(this.lids[q], _a, (u) => { _ra = _rb = 0.0026 * pow(sin(PI * clamp(0.06 + 0.88 * u)), 0.6) + 0.0003; });
+      const s = q ? 1 : -1, open = clamp(o.eye, 0.04, 1.3); this.hp(0.051, 0.0158, s * 0.0312, _e);
+      _a.copy(_hR).multiplyScalar(s * 0.74).addScaledVector(_hU, 0.5).addScaledVector(_hF, 0.45).normalize(); _b.crossVectors(UP, _a); if (_b.lengthSq() < 1e-6) _b.copy(_hF); _b.normalize();
+      const r = 0.0094; this.ball(this.eyes[q], _e, _a, _b, r, r, r); _c.crossVectors(_a, _b);
+      const fore = sign(_b.dot(_hF)) || 1;
+      for (let up = 0; up < 2; up++) {
+        const L = this.lids[q + (up ? 0 : 2)];
+        for (let i = 0; i < 11; i++) {
+          const b = (i / 10 * 2 - 1) * 1.5, slant = sin(b) * fore, edge = up ? mix(-0.12, 0.88, min(1.1, open)) - (0.24 + 0.1 * this.sick) * slant * min(1, open) : mix(-0.16, -0.62, min(1, open)) - 0.08 * slant;
+          for (let j = 0; j <= 6; j++) {
+            const f = j / 6, ph = mix(up ? 2.5 : -2.1, edge, min(1, j / 5)), k = j === 6 ? 0.98 : 1.1 + 0.09 * sin(PI * f) + (up ? 0.07 : 0.03) * bump(f, 0.72, 0.16);
+            _n.copy(_b).multiplyScalar(sin(b)).addScaledVector(_a, cos(b) * cos(ph)).addScaledVector(_c, cos(b) * sin(ph)); this.put3(L.from + i * 7 + j, _p.copy(_e).addScaledVector(_n, r * k), _n);
+          }
+        }
+      }
+    }
+    // her teeth: small hooks round both jaws, longer near the front; longer yet while she is sick
+    for (let i = 0; i < TEETH * 4; i++) {
+      const low = i >= TEETH * 2, s = i % 2 ? 1 : -1, m = (i >> 1) % TEETH, h = mix(0.4, 0.965, pow((m + (low ? 0.5 : 0)) / (TEETH - 0.5), 0.8)), long = (0.0034 + 0.0022 * bump(m, TEETH - 2, 1.1) + 0.0006 * (m % 2)) * (0.6 + 0.5 * this.sick) * (low ? 0.75 : 1), T = this.teeth[i].P, w = headWide(h) * (low ? 0.86 : 0.93);
+      for (let j = 0; j < 4; j++) { const u = j / 3; if (low) this.jp(HEAD * h - 0.014 - 0.0012 * u * u, 0.0022 + long * u, s * w, T[j]); else this.hp(HEAD * h - 0.0016 * u * u, -0.0022 + 0.004 * smooth(0.45, 1, h) - long * u, s * (w + 0.0006 * sin(PI * u)), T[j]); }
+      this.lay(this.teeth[i], _hF, (u) => { _ra = _rb = 0.00125 * (1 - u) + 0.0001; });
     }
     // her gills: three a side behind the head, folded back along her neck or spread wide, always stirring
     for (let g = 0; g < 6; g++) {
@@ -401,16 +423,16 @@ export class WickmotherModel {
       _n.set(Rx * sd * 0.5 - Fx * (front ? 0.55 : -0.45), 0.8, Rz * sd * 0.5 - Fz * (front ? 0.55 : -0.45)); _n.addScaledVector(_d, -_n.dot(_d)).normalize();
       const knee = _a.copy(H).addScaledVector(_d, k).addScaledVector(_n, up), end = _b.copy(H).addScaledVector(_d, D), P = this.legs[i].P;
       { const low = this.ground(end.x, end.z) + 0.0055; if (end.y < low) end.y = low; }
-      for (let q = 0; q < 12; q++) { const u = q / 11, v = 1 - u, m = 0.9; P[q].copy(H).multiplyScalar(v * v).addScaledVector(knee, 2 * u * v * m).addScaledVector(end, u * u).addScaledVector(H, u * v * (1 - m)).addScaledVector(end, u * v * (1 - m)); }
-      _s.set(Fx, 0, Fz); this.lay(this.legs[i], _p.copy(_s), (u) => { const w = 0.0165 * pow(1 - clamp(u / 0.75), 1.1) + 0.0088 + 0.0025 * bump(u, 0.5, 0.12); _ra = w + 0.003 * smooth(0.82, 0.97, u) + 0.007 * smooth(0.3, 0, u); _rb = u > 0.86 ? mix(w, 0.005, smooth(0.86, 1, u)) : w - 0.004 * smooth(0.3, 0, u); });
+      for (let q = 0; q < LN; q++) { const u = q / (LN - 1), v = 1 - u, m = 0.9; P[q].copy(H).multiplyScalar(v * v).addScaledVector(knee, 2 * u * v * m).addScaledVector(end, u * u).addScaledVector(H, u * v * (1 - m)).addScaledVector(end, u * v * (1 - m)); }
+      _s.set(Fx, 0, Fz); this.lay(this.legs[i], _p.copy(_s), (u) => { const w = 0.0165 * pow(1 - clamp(u / 0.75), 1.1) + 0.0076 + 0.0034 * bump(u, 0.47, 0.1) + 0.0034 * bump(u, 0.66, 0.12); _ra = w + 0.0062 * smooth(0.84, 0.97, u) + 0.007 * smooth(0.3, 0, u); _rb = u > 0.86 ? mix(w, 0.005, smooth(0.86, 1, u)) : w - 0.004 * smooth(0.3, 0, u); });
       // where it grows out of her its skin faces the way her flank does, so the light runs over the join
-      for (let q = 0; q < 6; q++) { const k = smooth(0.45, 0.05, q / 11); for (let j = 0; j <= 10; j++) { const v = (this.legs[i].from + q * 11 + j) * 3, N = this.nrm; _p.set(N[v], N[v + 1], N[v + 2]).lerp(_n.set(Rx * sd * 0.75, 0.66, Rz * sd * 0.75), k).normalize(); N[v] = _p.x; N[v + 1] = _p.y; N[v + 2] = _p.z; } }
-      // her toes: four in front, five behind, long, soft and spread, round at the tip
+      for (let q = 0; q < LN / 2; q++) { const k = smooth(0.45, 0.05, q / (LN - 1)); for (let j = 0; j <= LS; j++) { const v = (this.legs[i].from + q * (LS + 1) + j) * 3, N = this.nrm; _p.set(N[v], N[v + 1], N[v + 2]).lerp(_n.set(Rx * sd * 0.75, 0.66, Rz * sd * 0.75), k).normalize(); N[v] = _p.x; N[v + 1] = _p.y; N[v + 2] = _p.z; } }
+      // her toes: four in front, five behind, spread, two knuckles in each and a hooked claw
       const nt = front ? 4 : 5, lift = clamp(F.up / 0.02), Y = a + sd * (front ? 0.35 : 0.85);
       for (let q = 0; q < nt; q++) {
-        const tq = this.toes[(front ? i * 4 : 8 + (i - 2) * 5) + q].P, z = q - (nt - 1) / 2, b = Y + z * 0.42, len = 0.0225 - 0.0028 * abs(z), ox = sin(b), oz = cos(b);
-        for (let m = 0; m < 6; m++) { const u = m / 5; tq[m].set(end.x + ox * len * u, 0, end.z + oz * len * u); tq[m].y = max(this.ground(tq[m].x, tq[m].z) + 0.003, end.y - 0.001 + 0.004 * sin(PI * u) * (1 - lift) - 0.009 * u * lift); }
-        this.lay(this.toes[(front ? i * 4 : 8 + (i - 2) * 5) + q], UP, (u) => { _ra = _rb = (0.0036 - 0.0012 * u + 0.0014 * bump(u, 0.86, 0.12)) * (u > 0.99 ? 0.25 : 1); });
+        const tq = this.toes[(front ? i * 4 : 8 + (i - 2) * 5) + q].P, z = q - (nt - 1) / 2, b = Y + z * 0.42, len = 0.0285 - 0.003 * abs(z), ox = sin(b), oz = cos(b);
+        for (let m = 0; m < 9; m++) { const u = m / 8; tq[m].set(end.x + ox * len * u, 0, end.z + oz * len * u); tq[m].y = max(this.ground(tq[m].x, tq[m].z) + mix(0.003, 0.0008, smooth(0.72, 1, u)), end.y - 0.001 + (0.0055 * bump(u, 0.42, 0.3) + 0.0035 * bump(u, 0.8, 0.12)) * (1 - lift) - 0.011 * u * lift); }
+        this.lay(this.toes[(front ? i * 4 : 8 + (i - 2) * 5) + q], UP, (u) => { _ra = _rb = u > 0.72 ? 0.0023 * pow(1 - (u - 0.72) / 0.29, 0.8) + 0.0001 : 0.0033 - 0.0008 * u + 0.001 * bump(u, 0.3, 0.09) + 0.0008 * bump(u, 0.6, 0.08); });
       }
     }
   }
@@ -421,7 +443,7 @@ export class WickmotherModel {
     for (let i = 0; i < EGGS; i++) {
       const e = this.eggs[i], [u, s, size] = NEST[i], x = (1 - u) * BR, k = min(BR - 1, floor(x)), f = x - k, A = R[TR + k], B = R[TR + k + 1], on = clamp(e.lit * o.lit * e.out, 0, 2.2), r = 0.0112 * size * (0.35 + 0.65 * e.out) * (1 + 0.05 * sin(t * 2.6 + i));
       _p.lerpVectors(A.p, B.p, f); _b.lerpVectors(A.R, B.R, f).normalize(); _a.lerpVectors(A.U, B.U, f).normalize(); const a = mix(A.a, B.a, f), up = mix(A.t, B.t, f);
-      _e.copy(_p).addScaledVector(_b, s * a * 0.9).addScaledVector(_a, up * sqrt(1 - s * s * 0.72) - 0.002); this.ball(this.eggT[i], _e, _a, _b, r * 1.05, r, r);
+      _e.copy(_p).addScaledVector(_b, s * a * 0.9).addScaledVector(_a, up * sqrt(1 - s * s * 0.72) - 0.003); this.ball(this.eggT[i], _e, _a, _b, r * 1.05, r, r); this.ball(this.cups[i], _d.copy(_e).addScaledVector(_a, -0.0015 * size), _a, _b, 0.0078 * size, 0.0168 * size, 0.0168 * size);
       E[i] = on; sum += on;
       this.world(_e, e.at);
       if (on > 0.03) this.flames.put(e.at.x, e.at.y + r * 0.7 + 0.008, e.at.z, 0.0135 * size * (0.4 + 0.6 * on), min(1.5, 0.25 + 0.85 * on), e.seed, -this.vx * 0.9, -this.vz * 0.9, e.at.y - 1);
