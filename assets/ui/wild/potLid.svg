@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="potLid-husk" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="#e8d2a0"/><stop offset=".5" stop-color="#9a7a46"/><stop offset="1" stop-color="#3a2810"/></radialGradient>
+<radialGradient id="potLid-shield" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#f3e6ff" stop-opacity="0"/><stop offset=".75" stop-color="#b48cff" stop-opacity=".2"/><stop offset="1" stop-color="#d8c4ff" stop-opacity=".6"/></radialGradient>
+<radialGradient id="potLid-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e6d6ff" stop-opacity=".95"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient>
+<filter id="potLid-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="460" rx="130" ry="20" fill="#000" opacity=".35" filter="url(#potLid-blur)"/>
+<!-- Elderbell's violet ward around it -->
+<circle cx="256" cy="256" r="200" fill="url(#potLid-shield)" stroke="#d8c4ff" stroke-width="5" opacity=".9"/>
+<path d="M110 170 C150 100 220 70 290 76" stroke="#fff" stroke-width="7" fill="none" opacity=".5" stroke-linecap="round"/>
+<!-- empty cicada-like husk, split down the back -->
+<path d="M256 90 C320 96 350 150 346 210 C344 270 330 330 300 380 C286 404 270 420 256 424 C242 420 226 404 212 380 C182 330 168 270 166 210 C162 150 192 96 256 90Z" fill="url(#potLid-husk)" stroke="#1a140c" stroke-width="8"/>
+<g fill="none" stroke="#5a421e" stroke-width="5" opacity=".7"><path d="M180 260 C220 270 292 270 332 260"/><path d="M190 310 C230 320 282 320 322 310"/><path d="M206 356 C236 364 276 364 306 356"/></g>
+<!-- legs of the shed skin -->
+<g stroke="#1a140c" stroke-width="10" stroke-linecap="round" fill="none"><path d="M172 220 L120 200 L104 160"/><path d="M340 220 L392 200 L408 160"/><path d="M176 290 L122 320"/><path d="M336 290 L390 320"/></g>
+<!-- the split: hollow, glowing violet from inside -->
+<path d="M256 96 C232 140 230 210 244 260 L256 290 L268 260 C282 210 280 140 256 96Z" fill="#1a0c2a" stroke="#1a140c" stroke-width="5"/>
+<path d="M256 120 C244 160 244 220 256 270 C268 220 268 160 256 120Z" fill="url(#potLid-glow)"/>
+<ellipse cx="256" cy="190" rx="40" ry="90" fill="#c8a8ff" opacity=".55" filter="url(#potLid-blur)"/>
+<path d="M196 150 C186 190 186 240 196 290" stroke="#fff4dc" stroke-width="9" fill="none" stroke-linecap="round" opacity=".55"/>
+<g fill="#e6d6ff"><circle cx="440" cy="100" r="7"/><circle cx="72" cy="380" r="6"/></g>
+<path d="M410 400 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

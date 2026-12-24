@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="handMirror-shell" cx="40%" cy="25%" r="85%"><stop offset="0" stop-color="#fbf4ff"/><stop offset=".35" stop-color="#cdb8f0"/><stop offset=".7" stop-color="#7a6ab8"/><stop offset="1" stop-color="#2a2050"/></radialGradient>
+<radialGradient id="handMirror-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e8d8ff" stop-opacity=".9"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient>
+<linearGradient id="handMirror-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff7e0" stop-opacity="0"/><stop offset=".5" stop-color="#9ff7e0" stop-opacity=".4"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/></linearGradient>
+<radialGradient id="handMirror-orb" cx="40%" cy="40%" r="60%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".5" stop-color="#ff7a3a"/><stop offset="1" stop-color="#a01c10"/></radialGradient>
+<filter id="handMirror-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="240" cy="462" rx="150" ry="20" fill="#000" opacity=".35" filter="url(#handMirror-blur)"/>
+<circle cx="240" cy="290" r="220" fill="url(#handMirror-glow)" opacity=".7"/>
+<g stroke="#b48cff" stroke-width="6" fill="none" opacity=".55" stroke-linecap="round"><path d="M96 330 C70 360 84 400 60 430"/><path d="M384 330 C410 360 396 400 420 430"/></g>
+<path d="M240 420 L60 300 C40 220 70 140 120 112 C140 96 150 104 160 98 C180 84 196 88 210 84 C226 78 254 78 270 84 C284 88 300 84 320 98 C330 104 340 96 360 112 C410 140 440 220 420 300Z" fill="url(#handMirror-shell)" stroke="#1a1028" stroke-width="8" stroke-linejoin="round"/>
+<path d="M240 420 L60 300 C40 220 70 140 120 112 C140 96 150 104 160 98 C180 84 196 88 210 84 C226 78 254 78 270 84 C284 88 300 84 320 98 C330 104 340 96 360 112 C410 140 440 220 420 300Z" fill="url(#handMirror-sheen)"/>
+<g stroke="#2a2050" stroke-width="7" fill="none" opacity=".55" stroke-linecap="round">
+<path d="M240 410 L240 88"/><path d="M240 410 L170 94"/><path d="M240 410 L310 94"/><path d="M240 410 L110 130"/><path d="M240 410 L370 130"/><path d="M240 410 L70 220"/><path d="M240 410 L410 220"/></g>
+<path d="M180 400 L240 420 L300 400 L320 450 L160 450Z" fill="#9a88c8" stroke="#1a1028" stroke-width="7" stroke-linejoin="round"/>
+<path d="M90 230 C100 170 140 124 196 106" stroke="#fff" stroke-width="10" fill="none" opacity=".75" stroke-linecap="round"/>
+<path d="M300 200 C360 150 410 110 450 70" stroke="#ffb070" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="4 20" opacity=".85"/>
+<circle cx="460" cy="60" r="34" fill="#ff8a4a" opacity=".45" filter="url(#handMirror-blur)"/>
+<circle cx="460" cy="60" r="22" fill="url(#handMirror-orb)" stroke="#3a0a06" stroke-width="5"/>
+<circle cx="290" cy="210" r="40" fill="#fff4d8" opacity=".7" filter="url(#handMirror-blur)"/>
+<path d="M290 186 l7 17 17 7 -17 7 -7 17 -7 -17 -17 -7 17 -7z" fill="#fff"/>
+</svg>

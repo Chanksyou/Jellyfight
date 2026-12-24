@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="nailClipper-bone" cx="30%" cy="28%" r="85%"><stop offset="0" stop-color="#f4ead0"/><stop offset=".45" stop-color="#bfa97a"/><stop offset="1" stop-color="#4a3a20"/></radialGradient>
+<linearGradient id="nailClipper-tip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".5" stop-color="#ffc84a"/><stop offset="1" stop-color="#b8621a"/></linearGradient>
+<radialGradient id="nailClipper-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+<filter id="nailClipper-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="250" cy="456" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#nailClipper-blur)"/>
+<circle cx="420" cy="400" r="90" fill="url(#nailClipper-glow)"/>
+<!-- the claw: a thick crescent talon hooking down to a point -->
+<path d="M78 170 C150 80 300 50 390 130 C460 194 460 330 404 444 C402 352 380 268 326 226 C260 176 180 214 140 290 C112 260 90 216 78 170Z" fill="url(#nailClipper-bone)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<!-- glowing keen edge near the tip -->
+<path d="M440 330 C432 372 420 410 404 444 C402 412 398 380 390 352 C408 344 424 336 440 330Z" fill="url(#nailClipper-tip)" stroke="#1a140c" stroke-width="5" stroke-linejoin="round"/>
+<!-- root: dark knuckle it grows from -->
+<path d="M40 210 C40 150 90 130 120 150 C150 172 160 250 140 296 C110 330 50 290 40 210Z" fill="#3a2c22" stroke="#1a140c" stroke-width="8"/>
+<path d="M62 200 C64 170 84 158 100 164" stroke="#7a6248" stroke-width="7" fill="none" stroke-linecap="round"/>
+<!-- growth ridges -->
+<g stroke="#5a4628" stroke-width="7" fill="none" stroke-linecap="round" opacity=".6">
+<path d="M190 110 C200 150 196 190 184 220"/><path d="M276 84 C290 120 290 160 280 190"/><path d="M360 110 C366 150 360 190 344 224"/></g>
+<!-- highlight -->
+<path d="M140 140 C200 100 290 84 360 128" stroke="#fffbe8" stroke-width="10" fill="none" opacity=".6" stroke-linecap="round"/>
+<g fill="#ffe7a8"><circle cx="470" cy="300" r="6"/><circle cx="330" cy="436" r="5"/></g>
+<path d="M330 410 l7 19 19 7 -19 7 -7 19 -7 -19 -19 -7 19 -7z" fill="#fff"/>
+</svg>

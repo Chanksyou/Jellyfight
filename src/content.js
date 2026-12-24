@@ -15,7 +15,7 @@
 //   content/props.kdl     the props the layout editor can add to a room (src/props.js)
 //   content/look.css      colours and render numbers (src/look.js)
 import { parse } from './kdl.js';
-import { forgetArt } from './icons.js';
+import { worldArt } from './icons.js';
 import { KINDS as AURA_KINDS } from './pick-aura.js';
 import { ADORNMENTS, ENEMY_WORDS, PRESSURE_WORDS, STAT_NAMES, TREASURE_WORDS, makeWord, newMods } from './words.js';
 
@@ -602,7 +602,7 @@ export async function loadContent(base = './content/', world = null) {
     const file = `content/worlds/${world}.kdl`;
     CONTENT.world = compileWorld(parse(await read(`worlds/${world}.kdl`), file), CONTENT.treasures, file);
     applyWorld(CONTENT.world);
-    forgetArt('treasures', Object.keys(CONTENT.world.treasures));   // their painted icons show the apartment's objects
+    worldArt(world, 'treasures', [...Object.keys(CONTENT.world.treasures), ...CONTENT.world.keep]);   // its own pictures, never the apartment's objects
   }
   return CONTENT;
 }

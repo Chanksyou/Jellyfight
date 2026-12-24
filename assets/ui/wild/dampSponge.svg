@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="dampSponge-body" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#f6dc96"/><stop offset=".45" stop-color="#c8903a"/><stop offset="1" stop-color="#4a2a0e"/></radialGradient>
+<radialGradient id="dampSponge-pore" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#c8fff0"/><stop offset=".5" stop-color="#3a8a78"/><stop offset="1" stop-color="#1a1208"/></radialGradient>
+<filter id="dampSponge-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="452" rx="160" ry="22" fill="#000" opacity=".35" filter="url(#dampSponge-blur)"/>
+<path d="M120 430 C90 380 100 320 120 280 C96 220 120 160 170 150 C176 100 230 80 270 110 C310 70 380 90 386 150 C430 170 440 230 410 270 C430 320 430 390 396 430 C310 446 200 446 120 430Z" fill="url(#dampSponge-body)" stroke="#1f1408" stroke-width="8" stroke-linejoin="round"/>
+<g stroke="#1f1408" stroke-width="6" fill="url(#dampSponge-pore)">
+<ellipse cx="208" cy="190" rx="26" ry="30"/><ellipse cx="320" cy="170" rx="22" ry="26"/><ellipse cx="270" cy="270" rx="30" ry="34"/><ellipse cx="170" cy="320" rx="24" ry="28"/><ellipse cx="360" cy="300" rx="26" ry="30"/><ellipse cx="270" cy="380" rx="22" ry="24"/></g>
+<g fill="#4a2a0e" opacity=".55"><circle cx="150" cy="240" r="7"/><circle cx="380" cy="230" r="7"/><circle cx="330" cy="380" r="7"/><circle cx="200" cy="390" r="6"/><circle cx="250" cy="140" r="6"/></g>
+<path d="M140 270 C126 230 140 180 172 168" fill="none" stroke="#fff4d0" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+<path d="M430 120 C418 140 414 156 430 166 C446 156 442 140 430 120Z" fill="#c8fff0" stroke="#1a3a34" stroke-width="5"/>
+<path d="M70 120 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

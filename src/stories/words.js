@@ -9,6 +9,7 @@ import { topDamage } from '../end-screen.js';
 import { Run } from '../run.js';
 import { readExperiments, worldOf } from '../experiments.js';
 import { TREASURES, STAT_INFO, EVOLUTIONS } from '../stats.js';
+import { art } from '../icons.js';
 import { parse } from '../kdl.js';
 import { LOOK } from '../look.js';
 import { sfx, unlock as unlockAudio, audio, cueLog } from '../sfx.js';
@@ -1238,6 +1239,24 @@ story('vocabulary/no-retired-words', {
   },
 });
 // The new world's Treasure names (content/worlds/wild.kdl) are whole and clean, and the game as shipped never reads them.
+// The new world's own pictures (assets/ui/wild/, tools/wild-icons.mjs): one for every Treasure it names or keeps.
+story('vocabulary/world-icons', {
+  about: 'Every Treasure the new world names or keeps has its own drawing in assets/ui/wild and a cell on the wild icon sheets; the shipped game still shows the apartment\'s pictures.',
+  setup() {},
+  async play() {
+    const file = 'content/worlds/wild.kdl', world = compileWorld(parse(await (await fetch(`/${file}`)).text(), file), TREASURES, file), bad = [];
+    for (const id of [...Object.keys(world.treasures), ...world.keep]) {
+      if (!art('wild/treasures', id, '?').includes('ui-art--wild')) bad.push(`${id}: no cell on the wild sheet`);
+      const svg = await fetch(`/assets/ui/wild/${id}.svg`);
+      if (!svg.ok || !(await svg.text()).includes('viewBox="0 0 512 512"')) bad.push(`${id}: no drawing`);
+    }
+    const sheets = await Promise.all(['full', 'hud'].map((n) => fetch(`/assets/ui/wild-${n}.webp`).then((r) => r.ok)));
+    if (sheets.includes(false)) bad.push('a wild sheet is missing (node tools/wild-icons.mjs)');
+    if (!CONTENT.world && !art('treasures', 'legoBrick', '?').includes('ui-art--discoveries')) bad.push('the shipped game lost the apartment picture');
+    return ok(!bad.length, bad.slice(0, 6).join('; ') || 'all drawn');
+  },
+});
+
 story('vocabulary/world-names', {
   about: 'Every Treasure has a new-world name or is kept as it is; the new names are short, all different and new, no apartment or retired word is left in their names or pick text, every swap still finds its words, no text anywhere still names a renamed Treasure, and the game as shipped keeps today\'s names.',
   setup() {},
