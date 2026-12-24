@@ -29,14 +29,14 @@ story('mire/it-has-its-own-sound', {
     const hear = (p, t, since) => { M.t = t; M.since = since; return { ...M.hears(p) }; };
     const fall = land.river.find((q) => q.fall > 1), pool = land.sours[0], by = at(pool.x + pool.edge(0), pool.z), her = at(0.6, 0), [sx, sy, sz] = M.stage.start, start = { x: sx, y: sy, z: sz };
     const there = hear(at(fall.x, fall.z), 30, 20), beside = hear(her, 30, 20), sour = hear(by, 30, 20), begin = hear(start, 30, 20);
-    const still = hear(her, 60, 30), draw = hear(her, 60, EVERY - 0.5), groan = hear(her, 60, 1.5), high = hear(her, 60, 10), first = hear(her, 11.6, 99);
+    const still = hear(her, 60, 30), draw = hear(her, 60, EVERY - 0.5), groan = hear(her, 60, 1.5), high = hear(her, 60, 10);
     const pond = land.river.find((q) => q.y < 0.02 && !q.fall && q.deep > 0.02), wade = hear(at(pond.x, pond.z), 30, 30).wade, dry = begin.wade;
     const calm = hear(her, 70, 30).calm; for (let i = 0; i < 40; i++) { M.weave.spot(M.weave.fear, her.x, her.z, 0.5, 1); M.t += 0.1; M.hears(her); } const hush = M.hears(her).calm, same = M.hears(her) === M.hears(start);
     M.weave.clear(); [M.t, M.since] = was;
     const bed = S.act === 'mire' && !S.off && !!S.hears && !BEDS.mire.some((l) => BEDS[1].includes(l)) && ONCE.mire.length > 0;
     const places = there.water > 0.9 && begin.water > 0.3 && beside.water < 0.15 && sour.sour > 0.9 && begin.sour < 0.5 && beside.her > 0.95 && begin.her < 0.2 && wade === 1 && dry === 0;
-    const breath = still.draw === 0 && still.groan === 0 && still.rise < 0.15 && draw.draw > 0.9 && first.draw > 0.9 && groan.draw === 0 && groan.groan > 0.8 && high.rise > 0.85 && FLOOD > 0;
-    return ok(bed && places && breath && calm > 0.8 && hush < 0.1 && same, { bed, places, breath, there: there.water, begin, beside, sour: sour.sour, draw: draw.draw, first: first.draw, groan: groan.groan, high: high.rise, wade, dry, calm, hush, same });
+    const breath = still.draw === 0 && still.groan === 0 && still.rise < 0.15 && draw.draw > 0.9 && groan.draw === 0 && groan.groan > 0.8 && high.rise > 0.85 && FLOOD > 0;
+    return ok(bed && places && breath && calm > 0.8 && hush < 0.1 && same, { bed, places, breath, there: there.water, begin, beside, sour: sour.sour, draw: draw.draw, groan: groan.groan, high: high.rise, wade, dry, calm, hush, same });
   },
 });
 

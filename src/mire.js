@@ -24,6 +24,7 @@ import { Ripples, waterUniforms } from './jungle-water.js';
 import { rimLine } from './jungle-rim.js';
 import { Meadow, grow } from './jungle-plants.js';
 import { Floor } from './jungle-floor.js';
+import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { BREATH, EVERY, FLOOD, makeMire, tide } from './mire-land.js';
 import { SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
@@ -36,6 +37,7 @@ import { MireAnimals } from './mire-animals.js';
 
 const TAU = Math.PI * 2, TILE = 22;
 const SPORES = 520, PUFFS = 380, ROOM = 185000;
+const FIRST = 20;                        // s into a run before her first great breath
 const EMBER = new THREE.Vector3();
 
 export function buildMire(scene, seed) {
@@ -158,7 +160,7 @@ export function buildMire(scene, seed) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(pos.length), 3)); g.setIndex(ix);
-    shell(g, 'jungle ground');   // (the name the jelly's footing knows: player.js)
+    shell(g, 'jungle ground').userData.crawl = true;   // (the name the jelly's footing knows: player.js; and a bug crawls over it: bug-crawl.js)
   }
   // what lies along the causeways, a mesh a quarter
   const bits = [[], [], [], []], put = (g, x, z) => bits[(x > 0) + 2 * (z > 0)].push(g);
@@ -184,7 +186,7 @@ export function buildMire(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Mire({ scene, root, seed, land, weave, random, uniforms, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds });
+  return new Mire({ scene, root, seed, land, weave, random, uniforms, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, crawl: new Crawl(at, [], HALF) });
 }
 
 // What holds the bank at the bog's edge together, a list of tubes for each side: long drowned roots lying in it one over another, the thickest
@@ -232,7 +234,7 @@ class Mire {
     const { root, uniforms, spots, land, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), MIRE_PLANTS);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
-    this.t = 0; this.since = 99; this.breaths = 0;                         // her clock: s into the night, and since her last great breath
+    this.t = 0; this.since = EVERY - FIRST; this.breaths = 0;              // her clock: s into the night, and since her last great breath
     this.makeAir();
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.stage = this.makeStage();
@@ -285,7 +287,7 @@ class Mire {
     near = 9;
     for (const q of this.land.sours) { const u = q.x - p.x, v = q.z - p.z, d = Math.hypot(u, v) - q.edge(Math.atan2(-v, -u)); if (d < near) { near = d; x = u; z = v; H.gas = q.gas; } }
     H.sour = Math.max(smooth(1.2, 0, near), this.sour(p.x, p.z)); H.sourSide = this.aside(x, z);
-    const d = Math.hypot(p.x, p.z), wait = Math.max(EVERY - since, 12 - t);   // (s to her next great breath: `update` lets the first go at 12)
+    const d = Math.hypot(p.x, p.z), wait = EVERY - since;   // (s to her next great breath)
     H.her = 1 / (1 + Math.max(0, d - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
     H.breath = Math.cos(t / BREATH * TAU); H.draw = smooth(7, 0.3, wait); H.groan = Math.max(0, 1 - since / 10);
     H.rise = Math.min(1, Math.max(0, this.level(p.x, p.z) / FLOOD)); H.wade = this.stage.wading(p) ? 1 : 0;
@@ -300,7 +302,7 @@ class Mire {
   update(dt, { player, bugs, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt; this.since += dt;
-    if (this.since > EVERY && this.t > 12) { this.since = 0; this.breaths++; }
+    if (this.since > EVERY) { this.since = 0; this.breaths++; }
     U.uT.value = this.t; U.uSince.value = this.since; U.uJ.value.copy(P); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
@@ -343,7 +345,7 @@ class Mire {
     R.update(dt);
   }
 
-  reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; this.since = 99; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
+  reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; this.since = EVERY - FIRST; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
 
   // --- what floats: ash and spores everywhere, and what things throw (a ring of slots; the shader flies each from its birth)
   makeAir() {

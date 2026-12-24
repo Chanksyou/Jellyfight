@@ -144,11 +144,11 @@ import './stories/ui.js';
 import './stories/props.js';
 import './stories/ambient.js';
 import './stories/mist.js';
-import './stories/mire-hazards.js';
 import './stories/jungle.js';
 import './stories/jungle-climbing.js';
-import './stories/mire-sound.js';
+import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
+import './stories/mire-sound.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
 
 // Headless: play one story, return { name, ok, info, ms } (errors fail the story). A story's play()
