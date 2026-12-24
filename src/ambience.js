@@ -103,32 +103,28 @@ const JUNGLE = [
   heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
 // The bog the jungle's river runs down into (mire.js): wide, still, wet and nearly empty, with something huge asleep in the middle of it.
-// Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, rise (high water), and her: her, herSide, breath, draw, groan.
+// Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, and her: her, herSide, breath.
 //
 // toads far off: each trills in turns (every: s from one to the next; from: where in it they start) and rests between, over where (x, z) points
 const toads = (pitch, shake, level, every, from, x, z) => heard(crickets(pitch, shake, 0.11, level), (h, t) => h.calm * Math.sqrt(Math.max(0, Math.sin((t / every + from) * Math.PI * 2) - 0.2)), (h, p) => p.rx * x + p.rz * z);
 // The Underbell asleep: air drawn into her, thin, and let go, low and full, over a note more felt than heard (its octaves are for a phone's
-// speaker, which has nothing that low). A great breath is the same one many times over: it climbs as she draws it in, then goes out of her in a long sinking groan.
+// speaker, which has nothing that low).
 const UNDERBELL = (c, out, n) => {
   const pan = c.createStereoPanner?.(), to = pan || out, stops = [], part = () => { const g = c.createGain(); g.gain.value = 0; g.connect(to); return g; };
   pan?.connect(out);
   const osc = (type, f, k, into) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.value = k; o.connect(g).connect(into); o.start(); stops.push(o); return o; };
   const filter = (type, f, q, into) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(into); return b; };
-  const wind = part(), lips = filter('bandpass', 230, 0.8, wind), body = part(), voice = part(), throat = filter('lowpass', 300, 5, voice);
+  const wind = part(), lips = filter('bandpass', 230, 0.8, wind), body = part();
   const src = c.createBufferSource(); src.buffer = n; src.loop = true; src.connect(lips); src.start(0, 1.3); stops.push(src);
   osc('sine', 44, 1, body); osc('sine', 88, 0.5, body); osc('sine', 176, 0.16, body);
-  const cords = [osc('sawtooth', 60, 0.6, throat), osc('sawtooth', 60.7, 0.35, throat)];
   return {
     stop: (at) => stops.forEach((s) => s.stop(at)),
     listen(p, t, powered, h) {
       if (!h) return;
-      const set = (param, v) => param.setTargetAtTime(v, t, 0.35), into = Math.max(0, -h.breath), go = Math.max(0, h.breath);
-      const sigh = Math.min(1, (1 - h.groan) * 6) * h.groan ** 0.7, quiet = 1 - Math.max(h.draw, sigh), near = 0.1 + 0.9 * h.her, far = 0.4 + 0.6 * h.her;   // (a great breath carries right across the bog)
-      set(wind.gain, near * quiet * (0.1 * into + 0.16 * go) + far * (0.3 * h.draw ** 2 + 0.16 * sigh));
-      set(lips.frequency, 200 + 90 * into - 40 * go + 330 * h.draw - 30 * sigh);
-      set(body.gain, near * quiet * (0.008 + 0.02 * go) + far * (0.03 * h.draw + 0.03 * sigh));
-      set(voice.gain, far * 0.13 * sigh); set(throat.frequency, 190 + 330 * h.groan);
-      cords.forEach((o, i) => set(o.frequency, (40 + 24 * h.groan) * (i ? 1.012 : 1)));
+      const set = (param, v) => param.setTargetAtTime(v, t, 0.35), into = Math.max(0, -h.breath), go = Math.max(0, h.breath), near = 0.1 + 0.9 * h.her;
+      set(wind.gain, near * (0.1 * into + 0.16 * go));
+      set(lips.frequency, 200 + 90 * into - 40 * go);
+      set(body.gain, near * (0.008 + 0.02 * go));
       if (pan) set(pan.pan, h.herSide * 0.5);
     },
   };
@@ -137,7 +133,6 @@ const MIRE = [
   air('bandpass', 170, 0.5, 0.06, 0.043, 0.5),                                                                // open air: lower and thinner than the canopy's, with the very bottom left to her
   ...RIVER,
   heard(air('bandpass', 560, 1, 0.08, 0.83, 0.9), (h) => h.wade, () => -0.4), heard(air('bandpass', 840, 1, 0.09, 0.53, 0.9), (h) => h.wade, () => 0.4),   // water lapping round the jelly, one side and the other and never in time
-  heard(air('bandpass', 1000, 0.5, 0.09, 0.21, 0.35), (h) => h.rise, () => 0),                                // the hush of high water, everywhere at once
   heard(air('bandpass', 5600, 0.8, 0.12, 0.7, 0.2), (h) => Math.max(0, h.sour * 2 - 1) ** 2 * (0.4 + 0.6 * h.gas), (h) => h.sourSide),   // sour water fizzing, only from very near
   toads(1390, 29, 0.012, 27, 0, -1, 0.2), toads(1455, 27, 0.008, 27, 0.03, -1, -0.1), toads(1120, 33, 0.012, 31, 0.5, 0.8, 0.6), toads(1620, 24, 0.008, 43, 0.3, 0.2, -1),
   UNDERBELL,

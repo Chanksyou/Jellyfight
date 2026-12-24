@@ -46,22 +46,26 @@ export function fallsOf(R) {
 
 export function buildFalls(root, uniforms, land, random) {
   const at = [], out = [], flow = [], kind = [], ix = [];
-  const grid = (nu, nv, f) => { const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const q = f(i / nu, j / nv * 2 - 1); at.push(...q.p); out.push(...q.o); flow.push(...q.w); kind.push(...q.k); if (i && j) { const k = from + i * (nv + 1) + j; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); } } };
+  const grid = (nu, nv, f) => {
+    const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const q = f(i / nu, j / nv * 2 - 1); at.push(...q.p); out.push(...q.o); flow.push(...q.w); kind.push(...q.k); }
+    // (strand by strand: seen from the side one half of a curtain lies over the other, and row by row they would show through each other as a line of teeth)
+    for (let j = 1; j <= nv; j++) for (let i = 1; i <= nu; i++) { const k = from + i * (nv + 1) + j; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); }
+  };
   for (const F of fallsOf(land.river)) {
     const own = random() * 7, lobe = random() * 6, R = land.river, { dx, dz } = F.end;
     const from = (o, along, across, y) => [o.x + o.dx * along - o.dz * across, y, o.z + o.dz * along + o.dx * across], put = (along, across, y) => from(F.end, along - F.reach, across, y);
     for (let c = 0; c < 3; c++) {
       const low = [];   // (how low each of its strands has come: water never climbs)
-      grid(ROWS + DOWN, ACROSS, (u, v) => {
-        const row = Math.round(u * (ROWS + DOWN)), t = Math.max(0, (row - ROWS) / DOWN), up = Math.max(0, 1 - row / ROWS) * BACK, j = Math.round((v + 1) / 2 * ACROSS);
+      grid(ROWS + DOWN, ACROSS, (u, w) => {
+        const row = Math.round(u * (ROWS + DOWN)), t = Math.max(0, (row - ROWS) / DOWN), up = Math.max(0, 1 - row / ROWS) * BACK, j = Math.round((w + 1) / 2 * ACROSS), v = Math.sign(w) * (1 - (1 - Math.abs(w)) ** 1.5);   // (its strands stand closer where it bends, at its sides)
         // the river above, up to the lip
         let o = F.path[Math.max(0, row - ROWS)], y = o.y; if (up) { let k = F.i; while (k > 0 && !(R[k - 1].fall > 1) && R[F.i].s - R[k].s < up) k--; y = R[k].y; }
         const wide = F.half * (1 - 0.1 * smooth(0, 0.35, t) + 0.14 * t * t) * (1 + (c - 1) * 0.05), across = v * wide;
         // it bulges in ropes and bends back to the rock at its sides; the curtains stand further apart the further they fall
         const rope = 0.5 + 0.5 * Math.sin(v * 7 + lobe + 1.4 * Math.sin(v * 3.1 + lobe)), round = 1 - v ** 4;
-        const along = -up + smooth(0, 0.3, t) * ((c - 1) * (0.016 + 0.03 * t) + 0.045 * rope * round - (1 - round) * (0.03 + 0.3 * F.reach * t)), p = from(o, along, across, y + 0.004 + 0.003 * (c + 1) * round);
-        // over whatever stands in its way
-        if (row > ROWS) p[1] = Math.max(p[1], Math.min(low[j], land.at(p[0], p[2]) + 0.008 + 0.005 * c));
+        const along = -up + smooth(0, 0.3, t) * ((c - 1) * (0.016 + 0.03 * t) + 0.045 * rope * round - (1 - round) * (0.03 + 0.3 * F.reach * t)), clear = 0.008 + 0.005 * c; let p = from(o, along, across, y + 0.004 + 0.003 * (c + 1) * round);
+        // down the face of the rock, a little out from it; and over whatever stands further out than that
+        if (row > ROWS) { let k = 0, q = p; while (k < 0.2 && land.at(q[0], q[2]) + clear > q[1]) q = from(o, along + (k += 0.01), across, p[1]); if (k < 0.2) p = q; else p[1] = Math.max(p[1], Math.min(low[j], land.at(p[0], p[2]) + clear)); }
         if (t === 1) p[1] = Math.min(p[1], F.foot - 0.008);
         low[j] = p[1];
         return { p, o: [o.dx, o.dz], w: [across + own, o.t - up * 0.9, t, v], k: [c, F.foot] };
@@ -124,7 +128,7 @@ export function buildFalls(root, uniforms, land, random) {
           c += uSky * glance * 0.7 + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * (0.35 + canopy(vW.xz)) * 0.9;
           float ragged = side + 0.5 * (h - 0.5);
           cover = part < 0.5 ? 0.92 : part < 1.5 ? mix(0.75, smoothstep(0.36, 0.52, h), rough) : smoothstep(0.52 + 0.06 * t, 0.62 + 0.06 * t, h) * rough;
-          cover *= smoothstep(1.0, 0.86, ragged) * (vFlow.y < 0.0 ? smoothstep(-0.1, -0.02, vFlow.y) : 1.0);
+          cover *= smoothstep(1.0, 0.86, ragged) * smoothstep(1.0, 0.93, side) * (vFlow.y < 0.0 ? smoothstep(-0.1, -0.02, vFlow.y) : 1.0);
           // it parts over the jelly
           cover *= 1.0 - 0.92 * smoothstep(0.1, 0.055, distance(vW.xz, uJ.xz) + 0.03 * (h - 0.5)) * smoothstep(0.13, 0.09, vW.y - uJ.y);
           c += uAlive * uEmit * (1.0 - 0.8 * w.b) * (w.r * 0.5 + 0.35 * exp(-near * 14.0) + 0.05) * (0.15 + air);

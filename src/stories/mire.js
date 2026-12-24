@@ -1,11 +1,13 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, sim, step, story, tp } from './kit.js';
+import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { PLAYER } from '../events.js';
+import { LOOK } from '../look.js';
 import { cut, lost } from '../jungle-land.js';
-import { EVERY, FLOOD, makeMire } from '../mire-land.js';
+import { SWELL, makeMire } from '../mire-land.js';
 import { readExperiments } from '../experiments.js';
 
 const mire = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
-const stand = (x, z, yaw = 0) => { tp(x, mire().land.at(x, z) + 0.01, z, yaw); step(1); mire().since = 30; step(1); };      // (being moved starts her clock again)
+const stand = (x, z, yaw = 0) => { tp(x, mire().land.at(x, z) + 0.01, z, yaw); step(2); };
 
 story('mire/off-unless-asked', {
   about: 'The Sourmere is there only when the address asks for it, and a run in it is a dev run: Treasure spots to find, no Elites, no Boss when the clock runs out, and no kept run left behind.',
@@ -20,31 +22,48 @@ story('mire/off-unless-asked', {
 });
 
 story('mire/every-bog-can-be-walked', {
-  about: 'Eight bogs from eight seeds: water covers a quarter to a third of each and about half at high water, three high grounds stand in three corners, every open square can be reached on foot, and no two are the same.',
+  about: 'Eight bogs from eight seeds: about a quarter of each is water, three high grounds stand in three corners, every open square can be reached on foot, over the hags too, and no two are the same.',
   mire: true,
   setup() { fresh(); },
   play() {
     const maps = Array.from({ length: 8 }, (_, i) => {
-      const L = makeMire(300 + i); let n = 0, wet = 0, high = 0;
-      for (let x = -3.6; x <= 3.6; x += 0.09) for (let z = -3.6; z <= 3.6; z += 0.09) { const y = L.at(x, z); n++; wet += y < 0; high += y < FLOOD; }
-      return { shut: lost(L.H).length + cut(L.H).length, wet: +(wet / n).toFixed(2), high: +(high / n).toFixed(2), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tops: Math.min(...L.tops.map((t) => r3(L.at(t.x, t.z)))), home: r3(L.at(L.shelf.x ?? 0, L.shelf.z ?? 0)) };
+      const L = makeMire(300 + i); let n = 0, wet = 0;
+      for (let x = -3.6; x <= 3.6; x += 0.09) for (let z = -3.6; z <= 3.6; z += 0.09) { const y = L.at(x, z); n++; wet += y < 0; }
+      return { shut: lost(L.H).length + cut(L.H).length, wet: +(wet / n).toFixed(2), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tops: Math.min(...L.tops.map((t) => r3(L.at(t.x, t.z)))), hags: L.hags.length, tallest: r3(Math.max(...L.hags.map((g) => L.at(g.x, g.z)))) };
     });
-    return ok(maps.every((m) => m.shut === 0 && m.wet > 0.22 && m.wet < 0.38 && m.high > 0.4 && m.high < 0.62 && m.corners === 3 && m.tops > 0.25) && new Set(maps.map((m) => m.wet + ' ' + m.tops)).size > 5, { maps });
+    const tall = maps.map((m) => m.tallest);
+    return ok(maps.every((m) => m.shut === 0 && m.wet > 0.17 && m.wet < 0.35 && m.corners === 3 && m.tops > 0.25 && m.hags > 7) && new Set(maps.map((m) => m.wet + ' ' + m.tops)).size > 5 && Math.min(...tall) > 0.25 && Math.max(...tall) - Math.min(...tall) > 0.1, { maps });
   },
 });
 
-story('mire/the-water-comes-up-and-goes', {
-  about: 'After the Underbell lets a great breath go the water rises over the low ground beside her, then further out, and has gone again before the next. Wading in it slows the jelly by a quarter; the causeways stay dry.',
+story('mire/the-camera-looks-over-a-hag', {
+  about: 'With a hag right behind the jelly and the view tilted as low as it goes, the view tilts steeper and the lens stays above the ground; on open ground it is the player\'s own tilt again.',
   mire: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const M = mire(), L = M.land, over = (x, z, since) => { M.since = since; return M.level(x, z); }, near = [0.9, 0], far = [3.4, 0];
-    const rise = [0, 3.5, 8, 12, 25].map((s) => [r3(over(...near, s)), r3(over(...far, s))]);
-    let low = null; for (let a = 0; a < 6.3 && !low; a += 0.07) for (let r = 1.2; r < 2.6; r += 0.05) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (L.at(x, z) > 0.012 && L.at(x, z) < 0.022 && L.sour(x, z) < 0.02 && L.slope(x, z) < 0.12 && !M.hazards.near(x, z, 0.25)) { low = [x, z]; break; } }
-    const swim = (since) => { stand(...low); M.since = since; sim(0.35, ['KeyW']); const p = G().player.position.clone(); M.since = since; sim(0.12, ['KeyW']); return p.distanceTo(G().player.position); };
-    const dry = swim(30), wet = swim(11), roads = Math.min(...L.roads.flat().map(([x, z]) => L.at(x, z)));
-    M.since = 30;
-    return ok(Math.abs(rise[0][0]) < 0.01 && rise[1][0] > rise[1][1] + 0.003 && rise[3][0] > FLOOD - 0.01 && rise[3][1] > FLOOD - 0.01 && Math.abs(rise[4][0]) < 0.01 && Math.abs(rise[4][1]) < 0.01 && EVERY > 25 && wet < dry * 0.85 && wet > dry * 0.6 && roads > FLOOD - 0.004, { rise, low, dry: r3(dry), wet: r3(wet), roads: r3(roads) });
+    const { tpc } = G(), L = mire().land, own = tpc.pitch, seen = [];
+    try {
+      tpc.pitch = tpc.cfg.minPitch;
+      for (const g of L.hags.slice().sort((a, b) => b.r - a.r).slice(0, 4)) {
+        const x = g.x - Math.cos(g.up) * (g.r + 0.15), z = g.z - Math.sin(g.up) * (g.r + 0.15); stand(x, z, Math.atan2(g.x - x, g.z - z)); step(40);
+        const c = tpc.camera.position; seen.push({ over: r3(c.y - L.at(c.x, c.z)), more: r3(tpc.viewPitch - tpc.pitch) });
+      }
+      const [x, z] = L.roads[0].find(([x, z]) => Math.hypot(x, z) > 0.8); stand(x, z, Math.atan2(-x, -z)); step(40);
+      const open = r3(tpc.viewPitch - tpc.pitch);
+      return ok(seen.every((s) => s.over > 0.01) && Math.max(...seen.map((s) => s.more)) > 0.15 && open < 0.02, { seen, open });
+    } finally { tpc.pitch = own; }
+  },
+});
+
+story('mire/wading-slows-you', {
+  about: 'Wading in the bog\'s clean water slows the jelly by a quarter; the causeways stay dry through her whole breath.',
+  mire: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = mire(), L = M.land, find = (is) => { for (let r = 1.2; r < 3; r += 0.05) for (let a = 0; a < 6.3; a += 0.07) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([0, 0.1, 0.2, 0.3].every((d) => is(x, z - d) && L.slope(x, z - d) < 0.2 && L.sour(x, z - d) < 0.02 && !M.hazards.near(x, z - d, 0.05))) return [x, z]; } return null; };
+    const walk = (at) => { stand(...at); sim(0.35, ['KeyW']); const p = G().player.position.clone(); sim(0.12, ['KeyW']); return p.distanceTo(G().player.position); };
+    const dry = walk(find((x, z) => L.at(x, z) > 0.03)), wet = walk(find((x, z) => L.at(x, z) < -0.022)), roads = Math.min(...L.roads.flat().map(([x, z]) => L.at(x, z)));
+    return ok(wet < dry * 0.85 && wet > dry * 0.6 && roads > SWELL * 4, { dry: r3(dry), wet: r3(wet), roads: r3(roads) });
   },
 });
 
@@ -76,6 +95,53 @@ story('mire/its-plants-answer-light', {
     try { M.t += 20; M.weave.pulse(...at, 1); step(40); first = thrown.length; M.weave.pulse(...at, 1); step(40); again = thrown.length; } finally { M.spark = spark; }
     const kinds = M.meadow.kinds, pad = kinds.find((K) => K.name === 'floatpad').mesh.material.vertexShader, rush = kinds.find((K) => K.name === 'rush').mesh.material.vertexShader, moss = kinds.find((K) => K.name === 'starmoss').mesh.material.vertexShader;
     return ok(first > 0 && again === first && /root\.y = tide/.test(pad) && /cameraPosition\)\);/.test(rush.split('vec4 root')[1].slice(0, 200)) && !/vec4 root/.test(moss), { first, again });
+  },
+});
+
+story('mire/act-2s-bugs-come-out-here', {
+  about: "A night in the bog sends act 2's four bugs and no others, at the Health of a run's first act.",
+  mire: true,
+  setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false }); mire().hazards.reset(); },
+  play() {
+    const { run, enemies } = G(), seen = new Map(), act2 = ['housefly', 'ladybug', 'millipede', 'spider'];
+    stand(...mire().land.roads[0][30]);
+    for (const at of [0, 40, 80, 130]) {
+      run.t = at + 1; enemies.clear();
+      const look = () => { for (const e of enemies.list) if (!e.dead && !e.seenOut) { e.seenOut = true; seen.set(e.type, Math.round(e.maxHp)); } };
+      step(60 * 12, look); for (let i = 0; at === 130 && seen.size < act2.length && i < 12; i++) { enemies.clear(); step(60 * 12, look); }   // (which one comes next is a roll, and none come while the bog is full)
+    }
+    enemies.clear();
+    return ok([...seen.keys()].sort().join() === act2.join() && run.stage.toughness < 1, { seen: Object.fromEntries(seen), toughness: run.stage.toughness });
+  },
+});
+
+story('mire/act-2s-bugs-cope-with-the-ground', {
+  about: "Each of act 2's four bugs reaches a jelly up on a hag from every side, never sinks into the ground on the way, and lands its own attack up there: the poke, the web, the roll and the missile.",
+  mire: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false, hurt: true }); mire().hazards.reset(); },
+  play() {
+    const { run, enemies } = G(), L = mire().land, hag = L.hags.reduce((a, b) => (b.r > a.r ? b : a)), seen = {};
+    run.health = run.maxHealth = 1e5;
+    for (const [type, attack] of [['housefly', 'housefly'], ['spider', 'web'], ['millipede', 'millipede'], ['ladybug', 'missile']]) {
+      enemies.clear(); stand(hag.x, hag.z);
+      const log = record('damage_taken'), es = [0.4, 2.5, 4.6].map((a) => { const x = hag.x + Math.cos(a) * 0.8, z = hag.z + Math.sin(a) * 0.8; return spawn(type, V(x, Math.max(0, L.at(x, z)) + 0.01, z), { hp: 1e5 }); });
+      let sunk = 0; const near = es.map(() => 9);
+      step(60 * 12, () => es.forEach((e, i) => { sunk = Math.max(sunk, enemies.crawl.at(e.pos.x, e.pos.z) - e.pos.y); near[i] = Math.min(near[i], Math.hypot(e.pos.x - hag.x, e.pos.z - hag.z)); }));
+      seen[type] = { sunk: r3(sunk), near: near.map(r3), hits: log.filter((d) => d.targetId === PLAYER && d.source === attack).length };
+    }
+    enemies.clear();
+    return ok(Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.6 && s.hits > 0), seen);
+  },
+});
+
+story('mire/its-corruption-is-sour', {
+  about: 'In the bog the corruption is a poison green that burns out orange: on the bugs, their shadows and their halo, and in the ground they cross. The green is greener than the Sourpools, and the orange redder than the plants that eat.',
+  mire: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const M = mire(), U = M.uniforms, hue = (c) => Math.round(c.getHSL({}).h * 360), of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
+    const is = { ground: hue(U.uCorrupt.value.clone().convertLinearToSRGB()), veins: hue(U.uCorruptEdge.value.clone().convertLinearToSRGB()), halo: hue(M.corrupt), shadow: hue(G().shadows.u.bugTint.value), bug: hue(of('jungle-corrupt')), rim: hue(of('jungle-corrupt-edge')) }, sour = hue(of('mire-sour')), honey = hue(of('mire-honey'));
+    return ok([is.ground, is.halo, is.shadow, is.bug].every((h) => h > sour + 15 && h < 130) && [is.veins, is.rim].every((h) => h < honey - 12 && h > 8), { ...is, sour, honey });
   },
 });
 

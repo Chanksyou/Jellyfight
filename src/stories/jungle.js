@@ -300,6 +300,34 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
   },
 });
 
+story('jungle/the-elderbell-lets-the-jelly-go', {
+  about: "A run opens with the jelly hanging in the Elderbell's heart. After the opening pick the bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. A key hurries it, the pause menu holds it. Every run opens so.",
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { run, player, menus, hud, APT, GAME } = G(), J = jungle(), B = J.birth, C = APT.camera, was = new THREE.Vector3(), P = player.position;
+    const open = (hurry) => {
+      menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
+      const pick = menus.open && B.on, high = P.y - J.land.at(0, 0); step(30); const waits = B.t < 0.05;
+      menus.close(); GAME.step(1 / 60); was.copy(C.position);
+      const clock = run.t; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
+      for (; n < 600 && B.on; n++) { if (hurry && n === 20) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) hidden &&= hud.el.hidden; rose = Math.max(rose, P.y - last); last = P.y; }
+      const held = run.t - clock, at = [P.x, P.z], off = Math.hypot(P.x - run.stage.start[0], P.z - run.stage.start[2]), low = Math.abs(P.y - J.land.at(P.x, P.z));
+      step(30); jump = Math.max(jump, 0);
+      return { pick, waits, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
+    };
+    const slow = open(false), fast = open(true);
+    // the pause menu holds it where it is, and the press that closes the menu doesn't hurry it
+    menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60); menus.close(); step(90);
+    const cover = G().mainMenu.overlay, t0 = B.t;
+    cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
+    const paused = B.on && B.t === t0 && !B.hurried; cover.hidden = true; step(1);
+    const on = B.t > t0 && B.t < t0 + 0.03; for (let i = 0; i < 400 && B.on; i++) step(1);
+    const good = (r) => r.pick && r.waits && r.high > 0.25 && r.hidden && r.jump < 0.09 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
+    return ok(good(slow) && good(fast) && slow.jump < 0.03 && slow.took > 3 && slow.took < 6 && fast.took < 1.6 && paused && on, { slow, fast, paused, on });
+  },
+});
+
 story('jungle/the-river-slows-the-jelly', {
   about: 'Wading across the river or up it the jelly swims a quarter slower; down it, the current carries it a little faster than it swims on land. What lives in the water lights where it has been. Out of it, or over it in the air, it swims as ever.',
   jungle: true,
@@ -797,5 +825,19 @@ story('jungle/the-floor-goes-with-the-jelly', {
     const full = F.triangles; F.update(9, P, camera, 0); const least = F.triangles; F.update(9, P, camera, 1e6);
     const seen = { here: drawn(here), gone: drawn(gone), back: apart(here, back), step: apart(here, step), other: apart(here, gone), full, least };
     return ok(seen.here > 0.2 && seen.gone === 0 && seen.back === 0 && seen.step < 0.02 && seen.other > 0.1 && full <= 20000 && least < 14000, seen);
+  },
+});
+
+story('jungle/its-noise-has-no-edge', {
+  about: 'The noise that the mist, the moss and the water are drawn from repeats without a seam: across its edge it changes no more than anywhere else, so no straight line shows on the ground.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { data, width: n } = G().APT.jungle.uniforms.uNoise.value.image, seams = [];
+    for (let c = 0; c < 4; c++) for (const [along, over] of [[1, n], [n, 1]]) {
+      const step = (k) => { let sum = 0; for (let i = 0; i < n; i++) sum += Math.abs(data[(i * over + ((k + 1) % n) * along) * 4 + c] - data[(i * over + k * along) * 4 + c]); return sum / n; };
+      let all = 0; for (let k = 0; k < n; k++) all += step(k) / n; seams.push(+(step(n - 1) / all).toFixed(2));
+    }
+    return ok(seams.every((s) => s < 1.6), { seams });
   },
 });
