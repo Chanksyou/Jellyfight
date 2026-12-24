@@ -11,8 +11,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { standOut as standOutAny } from './enemies.js';
 // every bug's glow dims underneath (enemies.js), and all of it is scaled by --bug-glow-scale (a more natural look; 1 = as each bug sets it)
 // and every opaque body material takes each bug's own shade (batch.js userData.tint, set in enemies.js spawn); eyes pass `eye: true` and keep theirs
+// (in the jungle its see-through wings too: the shade carries which corruption it wears, enemies.js CORRUPT_LOOK)
 const standOut = (target, o = {}) => {
-  const mark = (m) => { if (m?.isMaterial && !o.eye && !m.transparent && !m.userData.perInstance) m.userData.tint = true; };
+  const mark = (m) => { if (m?.isMaterial && !o.eye && (!m.transparent || corruption.on) && !m.userData.perInstance) m.userData.tint = true; };
   if (target.isMaterial) mark(target); else target.traverse((x) => { if (x.isMesh) [].concat(x.material).forEach(mark); });
   return standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, corrupt: corruption.on, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
 };
