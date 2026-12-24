@@ -170,9 +170,10 @@ function where(pos) {
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
 // again: false for the later part of one event (a chain's arcs), which takes the event's level instead of counting as a repeat.
 // A capped 'replace' sound that isn't urgent never goes silent: it takes over the oldest voice it may (oldestVoice), so the newest hit is heard.
+// secs: the time it should fill: its speed bends to fit (0.85 to 1.2 times), and what still runs over fades out by then (use with steady).
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // unless an urgent cue needs synthesis because all voices are busy.
-export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null, again = true } = {}) {
+export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null, again = true, secs = 0 } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
@@ -184,6 +185,7 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
     release(v, now() + delay);
   }
   const list = r.takes, take = list[index ?? takeOf(role, list.length)], varied = !steady && attacking(r.pack), v = varied ? vary(role, now() + delay, again) : null;
+  if (secs) rate *= Math.max(0.85, Math.min(1.2, take.length / secs));
   const src = ctx.createBufferSource(), g = ctx.createGain(), speed = rate * pitch() * (v ? v.rate : steady || r.pack === 'world' || r.pack.startsWith('threats-') || r.pack === 'rewards' || r.pack.startsWith('palette-') ? 1 : 1 + (rng() - 0.5) * 0.08);
   let t = now() + delay, from = take.start, len = take.length, cut = false, away = 0, spread = 1;
   // a mono take sent through a panner splits its power between the sides (3 dB under the same take played to both): made up here
@@ -192,10 +194,13 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
     t = peakAt - take.peak / speed;
     if (t < now()) { const late = Math.min(len, (now() - t) * speed); from += late; len -= late; t = now(); cut = true; }
   }
+  const over = secs > 0 && len > secs * speed;
+  if (over) len = secs * speed;
   src.buffer = take.buf; src.playbackRate.value = speed;
   const level = vol * r.vol * loud * (v ? v.gain : 1) * (1 - 0.29 * away) * spread;   // far: up to -3 dB
   if (cut) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004); }   // joined part-way through: fade in, so it doesn't start with a click
   else g.gain.value = level;
+  if (over) { g.gain.setValueAtTime(level, t + secs * 0.85); g.gain.linearRampToValueAtTime(0, t + secs); }
   const output = urgent ? sfxBus : role === 'xp-pickup' || role === 'xp-big' ? xpBed : backing;
   src.connect(g);
   if (wet) g.connect(wet.rec);   // ?room=1: hits and kills also feed the room (inRoom)
@@ -451,6 +456,9 @@ function gap(name, ms) {
 // every sound made inside quieter(k, play) is k times as loud (a whole family turned down at once)
 let loud = 1;
 function quieter(k, play) { const was = loud; loud = was * k; try { return play(); } finally { loud = was; } }   // multiplies: a family inside another keeps both
+// a synthesized sound under a recorded take: a light top (0.35) if a take started since `before` (the `taken` of that moment),
+// in full if none did (no pack yet, or every voice busy)
+const under = (before, play) => quieter(taken === before ? 1 : 0.35, play);
 const LIGHTNING = 0.7;   // all of lightning's sounds, recorded and synthesized
 const CRIT_SHING = 0.7;   // a crit's shing under its new body (critBody): the stack stays no louder than the shing alone was
 
@@ -538,6 +546,26 @@ function tremolo(t, end, rate, depth) {
   return { out, lfo };
 }
 
+// a voice that swells and bends (tone and noise only decay, and noise is over within its half-second buffer): `path` is
+// the pitches it slides through, evenly spaced over `dur` (a noise's filter for type 'noise'). It's loudest at `peak`
+// (a share of dur) and silent again exactly at dur. pan: [from, to]; out: where it plays (a filter or a tremolo)
+function swell(type, path, dur, vol, { delay = 0, peak = 0.3, q = 1, filter = 'bandpass', pan = null, out = sfxBus } = {}) {
+  const t = now() + delay, end = t + dur, top = t + dur * peak, g = ctx.createGain(), hiss = type === 'noise', k = pitch();
+  const src = hiss ? ctx.createBufferSource() : ctx.createOscillator(), f = hiss ? ctx.createBiquadFilter() : src;
+  if (hiss) { src.buffer = noiseBuf; src.loop = true; f.type = filter; f.Q.value = q; src.connect(f); } else src.type = type;
+  path.forEach((hz, i) => (i ? f.frequency.exponentialRampToValueAtTime(hz * k, t + dur * i / (path.length - 1)) : f.frequency.setValueAtTime(hz * k, t)));
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * loud, top);
+  g.gain.linearRampToValueAtTime(vol * loud * 0.45, top + (end - top) * 0.5); g.gain.linearRampToValueAtTime(0, end);
+  let last = f.connect(g);
+  if (pan && ctx.createStereoPanner) {
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.setValueAtTime(pan[0], t); stereo.pan.linearRampToValueAtTime(pan[1], end);
+    last = last.connect(stereo);
+  }
+  last.connect(out);
+  src.start(t, ...(hiss ? [Math.random() * 0.4] : [])); src.stop(end + 0.02);
+}
+
 // Damage events are synchronous. Fold ordinary deaths from one update into a single cue
 // before the next paint, without delaying individual kills to wait for a second one.
 let pendingKills = 0;
@@ -617,6 +645,7 @@ export const sfx = {
     if (kind === 'bowl') { if (sample('wake-bowl')) return; }
     if (kind === 'pillow') { if (sample('wake-pillow')) return; }
     if (kind === 'headphones') { if (sample('wake-headphones')) return; }
+    if (kind === 'veilcrane') return sfx.craneCall('hope');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -1280,8 +1309,18 @@ export const sfx = {
   // sizzle (a warm hiss and a few spits), every one a little different
   sunIn() { if (!ready() || !gap('sunIn', 400)) return; const j = jitter(0.12); noise(5200*j, 1.2, 0.22, 0.05, 'highpass'); noise(1400*j, 2, 0.3, 0.035, 'bandpass', 0.02, 900*j); patter(3, 0.03, 0.15, 0.025); },
   sunSizzle() { if (!ready() || !gap('sunSizzle', 250)) return; const j = jitter(0.18); noise(1100*j, 0.9, 0.45, 0.022, 'bandpass', 0, 800*j); noise(4200*j, 2.5, 0.2, 0.01, 'bandpass', 0.05); patter(2, 0.04, 0.3, 0.015); },
+  // the Sourmere's plants and pools (mire-hazards.js, mire-animals.js): all small, wet and close, and none of them louder than the jelly being flung (`thrown`)
+  claspTwitch() { if (!ready() || !gap('claspTwitch', 110)) return; const j = jitter(0.12); tone('triangle', 620*j, 880*j, 0.04, 0.03); noise(2600*j, 3, 0.03, 0.014, 'bandpass', 0.035); },   // a hair touched: the trap flinches
+  claspSnap() { if (!ready() || !gap('claspSnap', 90)) return; const j = jitter(0.1); noise(1900*j, 0.8, 0.05, 0.058, 'bandpass', 0, 600*j); tone('sine', 250*j, 85, 0.12, 0.058); for (let i = 0; i < 4; i++) noise((3000 + i*350)*j, 5, 0.016, 0.026, 'bandpass', 0.022 + i*0.012); tone('sine', 420*j, 300*j, 0.14, 0.018, 0.07); },   // two wet leaves clap shut, and the teeth close one after another
+  swellPop() { if (!ready() || !gap('swellPop', 80)) return; const j = jitter(0.14); tone('sine', 420*j, 95, 0.13, 0.062); noise(2600*j, 0.7, 0.045, 0.045, 'bandpass', 0, 900*j); noise(1300*j, 0.8, 0.55, 0.035, 'bandpass', 0.03, 480*j); for (let i = 0; i < 3; i++) { const f = (420 + Math.random()*380)*j; tone('sine', f, f*1.6, 0.045, 0.018, 0.12 + i*0.07); } },   // a tight skin goes, and the gas sighs out through what is left
+  dewStick() { if (!ready() || !gap('dewStick', 160)) return; const j = jitter(0.12); noise(850*j, 1.4, 0.07, 0.035, 'bandpass', 0, 420*j); tone('sine', 330*j, 210*j, 0.11, 0.035); tone('sine', 520*j, 610*j, 0.07, 0.012, 0.07); },   // a drop of glue takes hold
+  dewSnap() { if (!ready() || !gap('dewSnap', 70)) return; const j = jitter(0.14); tone('triangle', 480*j, 1350*j, 0.055, 0.035); noise(3400*j, 2, 0.025, 0.026, 'bandpass', 0.035); tone('sine', 900*j, 700*j, 0.09, 0.012, 0.05); },   // a strand of it stretched till it lets go
+  gulp() { if (!ready() || !gap('gulp', 220)) return; const j = jitter(0.1); tone('sine', 340*j, 105*j, 0.13, 0.072); noise(520*j, 0.9, 0.1, 0.04, 'lowpass', 0.02, 200); tone('sine', 150*j, 260*j, 0.09, 0.045, 0.15); tone('sine', 420*j, 640*j, 0.05, 0.016, 0.24); },   // swallowed: down it goes, and a bubble comes back up
+  sourSizzle() { if (!ready() || !gap('sourSizzle', 240)) return; const j = jitter(0.16); noise(3600*j, 0.9, 0.34, 0.022, 'bandpass', 0, 2300*j); noise(900*j, 1, 0.3, 0.018, 'bandpass', 0.02, 600*j); for (let i = 0; i < 3; i++) { const f = (700 + Math.random()*700)*j; tone('sine', f, f*1.5, 0.03, 0.012, 0.03 + Math.random()*0.24); } },   // in sour water: a fizz with small bubbles in it, wetter than sunSizzle
+  moth() { if (!ready() || !gap('moth', 260)) return; const j = jitter(0.15); for (let i = 0; i < 6; i++) noise((820 + 90*(i % 2))*j, 1.2, 0.03, 0.05*(1 - i*0.1), 'bandpass', i*0.036*j); noise(4200*j, 1.5, 0.18, 0.012, 'bandpass', 0.02); },   // dusty wings, a few beats of them
   // a sub drop falling away under a swelling hiss: the stage door's moment (concert-dressing.js)
   bassDrop() { if (!ready() || !gap('bassDrop', 1000)) return; const j = jitter(0.05); tone('sine', 120*j, 38, 0.5, 0.22); tone('triangle', 240*j, 76, 0.5, 0.05); noise(600*j, 0.8, 0.45, 0.025, 'bandpass', 0, 2400*j); },
+  claspTense() { if (!ready() || !gap('claspTense', 200)) return; const j = jitter(0.1); tone('triangle', 240*j, 520*j, 0.15, 0.03); noise(1100*j, 5, 0.14, 0.02, 'bandpass', 0, 2200*j); },   // a Clasp drawing itself up, just before `claspSnap`
   // the Kettle charging its steam ball: a whistle climbing over the second, a hiss swelling under it, a boiling rattle
   kettleCharge() {
     if (!ready() || !gap('kettleCharge', 400)) return; const j = jitter(0.08);
@@ -2564,6 +2603,155 @@ export const sfx = {
     noise(1800 * j, 2, 0.2, 0.04, 'bandpass', 0, 600);
   },
   bowlHit() { if (!ready() || !gap('bowlHit', 60)) return; const j = jitter(0.08); tone('sine', 180 * j, 90, 0.16, 0.16); noise(1100 * j, 1, 0.08, 0.1, 'lowpass'); tone('sine', 1320 * j, 1300 * j, 0.25, 0.025, 0.02); patter(4, 0.03, 0.2, 0.03); },
+  // the Veilcrane (elites.js): breath, glass and wood on soft moss. Its takes are real birds, feathers, cloth and soil (pack elite-veilcrane):
+  // its calls, telegraphs and big hits keep these sounds as a light top (under), the rest play recorded alone. Its voice: a hollow two-note crane trumpet (an odd-harmonic
+  // reed through a soft lowpass, breath riding on its pitch, a glassy overtone left ringing). hope asks (the second note
+  // rises); heartbreak cracks upward and falls, rougher as it goes; well is a warm open chord
+  craneCall(mood) {
+    if (!ready() || !gap('craneCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('crane-well')) return; } else if (mood === 'heartbreak') { if (sample('crane-cry')) return; } else if (sample('crane-call')) return;
+    const j = jitter(0.035), throat = ctx.createBiquadFilter();
+    throat.type = 'lowpass'; throat.frequency.value = 2100; throat.Q.value = 1.6; throat.connect(sfxBus);
+    const note = (path, dur, vol, delay, peak, out = throat) => {
+      const p = path.map((f) => f * j);
+      swell('triangle', p, dur, vol, { delay, peak, out }); swell('square', p.map((f) => f * 1.003), dur, vol * 0.2, { delay, peak, out });
+      swell('noise', p.map((f) => f * 2), dur, vol * 0.7, { delay, peak: peak * 0.6, q: 2.5 });
+      swell('sine', p.map((f) => f * 2.76), dur, vol * 0.13, { delay, peak });
+    };
+    under(before, () => { if (mood === 'well') {
+      [294, 440, 587, 740].forEach((f, i) => note([f * 0.97, f, f], 1.6 - i * 0.12, 0.042 - i * 0.006, i * 0.12, 0.35));
+      for (const [f, d] of [[1175, 0.3], [1760, 0.5]]) tone('sine', f * j, f * j, 1, 0.009, d);
+    } else if (mood === 'heartbreak') {
+      const rough = tremolo(now(), now() + 1.45, 26, 0.38); rough.lfo.frequency.linearRampToValueAtTime(44, now() + 1.3); rough.out.connect(throat);
+      note([600, 690], 0.2, 0.074, 0, 0.4);
+      note([1040, 790, 720, 560, 430, 320], 1.2, 0.099, 0.19, 0.12, rough.out);               // the voice breaks up, then falls away
+      noise(2600 * j, 3, 0.04, 0.031, 'bandpass', 0.19); tone('sine', 1290 * j, 1240 * j, 0.7, 0.01, 0.6);
+    } else {
+      note([370, 392, 385], 0.27, 0.068, 0, 0.35);
+      note([440, 587, 600, 660], 0.64, 0.087, 0.25, 0.3);
+      tone('sine', 1760 * j, 1770 * j, 0.45, 0.009, 0.45);
+    } });
+  },
+  // a foot planted (k: how hard; it walks at about 0.3): a soft knock on the root, the moss giving, a tiny wet sour tick
+  craneStep(k = 1) {
+    if (!ready() || !gap('craneStep', 90)) return; const j = jitter(0.12);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('crane-step', { soft: true, max: 2 })) return;
+      tone('triangle', 290 * j, 165 * j, 0.09, 0.15); tone('sine', 120 * j, 62, 0.12, 0.12); noise(900 * j, 1.4, 0.03, 0.08, 'bandpass');
+      swell('noise', [2300 * j, 1000 * j], 0.17, 0.07, { delay: 0.015, peak: 0.2, q: 0.8 });
+      tone('sine', 1150 * j, 1900 * j, 0.03, 0.022, 0.05 + Math.random() * 0.02);
+    });
+  },
+  // the neck drawing back: a breath in and a creak climbing (ticks closer together), silent again exactly at secs
+  craneCoil(secs = 0.6) {
+    if (!ready() || !gap('craneCoil', 200)) return; const j = jitter(0.06), d = Math.max(0.12, secs), before = taken;
+    if (sample('crane-coil', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+    swell('noise', [500 * j, 900 * j, 2600 * j], d, 0.082, { peak: 0.9, q: 1.6 });
+    const creak = tremolo(now(), now() + d + 0.02, 14, 0.75); creak.lfo.frequency.linearRampToValueAtTime(46, now() + d); creak.out.connect(sfxBus);
+    swell('triangle', [230 * j, 310 * j, 560 * j], d, 0.061, { peak: 0.9, out: creak.out });
+    swell('sine', [690 * j, 1550 * j], d, 0.012, { peak: 0.92 });
+    });
+  },
+  // the hero hit: the neck whips out (a crack on the call), then the beak goes thock into the root `hit` s later (transient,
+  // wooden body, weight), and moss and splinters fall
+  craneStrike(hit = 0.07) {
+    if (!ready() || !gap('craneStrike', 100)) return; const j = jitter(0.07), before = taken;
+    if (sample('crane-strike', { urgent: true, peakAt: now() + hit })) return;
+    under(before, () => {
+    noise(4300 * j, 0.9, 0.035, 0.158, 'highpass'); tone('triangle', 2300 * j, 620 * j, 0.03, 0.058); swell('noise', [1500 * j, 4200 * j, 1300 * j], 0.09, 0.086, { peak: 0.35, q: 1.2 });
+    noise(1900 * j, 1.6, 0.022, 0.216, 'bandpass', hit); tone('triangle', 470 * j, 215 * j, 0.11, 0.216, hit); tone('sine', 910 * j, 760 * j, 0.06, 0.072, hit);
+    tone('sine', 140 * j, 46, 0.24, 0.173, hit); noise(620 * j, 0.8, 0.14, 0.144, 'lowpass', hit, 170);
+    swell('noise', [2600 * j, 900 * j], 0.28, 0.043, { delay: hit + 0.02, peak: 0.15, q: 0.8 }); patter(5, hit + 0.06, 0.26, 0.025);
+    });
+  },
+  // the stuck beak pulled: a short stretch of wet wood, catching as it slides
+  craneTug() {
+    if (!ready() || !gap('craneTug', 100)) return; if (sample('crane-tug')) return; const j = jitter(0.12), t = now(), grip = tremolo(t, t + 0.21, 52, 0.55); grip.out.connect(sfxBus);
+    swell('triangle', [340 * j, 610 * j, 500 * j], 0.18, 0.078, { peak: 0.5, out: grip.out }); swell('sine', [1020 * j, 1720 * j, 1500 * j], 0.16, 0.018, { peak: 0.5, out: grip.out });
+    swell('noise', [1100 * j, 1900 * j], 0.17, 0.078, { peak: 0.4, q: 6 }); tone('sine', 170 * j, 110 * j, 0.07, 0.046);
+  },
+  craneFree() {   // it comes loose: a round pop and a scatter of moss
+    if (!ready() || !gap('craneFree', 100)) return; if (sample('crane-free')) return; const j = jitter(0.09);
+    noise(2100 * j, 1.5, 0.02, 0.12, 'bandpass'); tone('sine', 270 * j, 720 * j, 0.065, 0.2); tone('triangle', 240 * j, 120 * j, 0.09, 0.12, 0.02);
+    swell('noise', [1200 * j, 3000 * j, 1100 * j], 0.3, 0.08, { delay: 0.02, peak: 0.2, q: 0.8 }); patter(6, 0.05, 0.3, 0.035);
+  },
+  // the veil sweeping round: one airy pass about every 0.8 s, fuller in the middle of the turn, crossing from side to side with leaves brushed as it goes by
+  craneSpin(secs = 1.6) {
+    if (!ready() || !gap('craneSpin', 300)) return; const j = jitter(0.06), d = Math.max(0.3, secs), n = Math.max(1, Math.round(d / 0.8)), each = d / n, before = taken;
+    if (sample('crane-spin', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => { for (let i = 0; i < n; i++) {
+      const start = Math.max(0, (i - 0.15) * each), dur = Math.min(d, (i + 1.15) * each) - start, k = 0.6 + 0.4 * Math.sin(Math.PI * (i + 0.5) / n), side = i % 2 ? 0.45 : -0.45, u = j * jitter(0.05);
+      swell('noise', [420 * u, 1500 * u, 480 * u], dur, 0.26 * k, { delay: start, peak: 0.5, q: 1.1, pan: [side, -side] });
+      swell('noise', [2600 * u, 4600 * u, 2400 * u], dur * 0.7, 0.045 * k, { delay: start + dur * 0.15, peak: 0.5, q: 0.9, pan: [side, -side] });
+      swell('triangle', [190 * u, 262 * u, 180 * u], dur, 0.05 * k, { delay: start, peak: 0.5 });
+      if (d > 0.6) quieter(k, () => patter(4, start + dur * 0.45, dur * 0.25, 0.03));
+    } });
+  },
+  craneLeap() {   // the push off: two big soft wing beats, the second higher
+    if (!ready() || !gap('craneLeap', 200)) return; const j = jitter(0.08), before = taken;
+    if (sample('crane-leap', { urgent: true })) return;
+    under(before, () => [[0, 1], [0.27, 1.22]].forEach(([delay, up], i) => {
+      const u = j * up, k = i ? 0.85 : 1;
+      swell('noise', [300 * u, 1050 * u, 380 * u], 0.27, 0.3 * k, { delay, peak: 0.35, q: 0.9 }); swell('triangle', [150 * u, 250 * u, 190 * u], 0.22, 0.13 * k, { delay, peak: 0.35 });
+      swell('noise', [2400 * u, 3800 * u], 0.14, 0.05 * k, { delay: delay + 0.07, peak: 0.3 });
+    }));
+  },
+  craneFloat(secs = 1.2) {   // drifting down under the open veil: a thin airy shimmer sinking, silent again exactly at secs
+    if (!ready() || !gap('craneFloat', 300)) return; const j = jitter(0.04), d = Math.max(0.2, secs), before = taken;
+    if (sample('crane-float', { steady: true, secs: d })) return;
+    const air = tremolo(now(), now() + d + 0.02, 5.5, 0.35); air.out.connect(sfxBus);
+    under(before, () => {
+      swell('noise', [3600 * j, 1500 * j], d, 0.075, { peak: 0.25, q: 1.4, out: air.out });
+      for (const [f, v] of [[1175, 0.026], [1183, 0.018], [1760, 0.013]]) swell('sine', [f * j, f * j * 0.62], d, v, { peak: 0.3, out: air.out });
+    });
+  },
+  // the kit's biggest hit: a deep soft thud with a woody middle a phone can play, the veil slapping down after it, the moss bursting up and pattering back
+  craneLand() {
+    if (!ready() || !gap('craneLand', 200)) return; const j = jitter(0.07), before = taken;
+    if (sample('crane-land', { urgent: true })) return;
+    under(before, () => {
+    noise(1500 * j, 1, 0.04, 0.137, 'bandpass'); tone('sine', 112 * j, 38, 0.5, 0.228); tone('triangle', 250 * j, 92 * j, 0.2, 0.152); swell('noise', [420 * j, 90], 0.4, 0.228, { peak: 0.02, q: 0.7, filter: 'lowpass' });
+    noise(1800 * j, 0.9, 0.09, 0.152, 'bandpass', 0.045, 700 * j);
+    swell('noise', [1300 * j, 2900 * j, 900 * j], 0.55, 0.076, { delay: 0.05, peak: 0.15, q: 0.8 }); patter(6, 0.12, 0.5, 0.03);
+    tone('sine', 1175 * j, 1150 * j, 0.5, 0.011, 0.06);
+    });
+  },
+  craneBow() {   // the bow: a sigh let out, three soft glass partials settling downward
+    if (!ready() || !gap('craneBow', 300)) return; if (sample('crane-bow')) return; const j = jitter(0.03);
+    swell('noise', [1500 * j, 1900 * j, 650 * j], 0.9, 0.05, { peak: 0.25, q: 1.3 }); swell('sine', [440 * j, 294 * j], 0.8, 0.045, { peak: 0.25 });
+    [880, 740, 587].forEach((f, i) => { tone('sine', f * j, f * j, 1.1, 0.055, 0.06 + i * 0.17); tone('sine', f * 2.76 * j, f * 2.75 * j, 0.5, 0.012, 0.06 + i * 0.17); });
+  },
+  craneRuffle() {   // it shakes its feathers out: a few quick dry flutters and loose bits falling
+    if (!ready() || !gap('craneRuffle', 300)) return; if (sample('crane-ruffle')) return; const j = jitter(0.08);
+    for (let i = 0; i < 5; i++) swell('noise', [1300 * j, 3200 * j, 1500 * j], 0.13, 0.07 - i * 0.008, { delay: i * 0.11, peak: 0.3, q: 0.9 });
+    patter(5, 0.1, 0.5, 0.02);
+  },
+  craneHurt() {   // it catches the jelly: a wet snap and a short sour buzz, always in full, under the bird's own soft squawk (at most one per 0.9 s)
+    if (!ready() || !gap('craneHurt', 80)) return; if (gap('craneSquawk', 900)) if (sample('crane-hurt', { soft: true, max: 1 })) return;
+    const j = jitter(0.09);
+    noise(2700 * j, 1.4, 0.05, 0.16, 'bandpass', 0, 800 * j); tone('sine', 360 * j, 130 * j, 0.12, 0.16);
+    for (const f of [311, 330]) swell('sawtooth', [f * j, f * 0.8 * j], 0.2, 0.035, { delay: 0.02, peak: 0.12 });   // a semitone apart: the sour
+    noise(5000 * j, 1, 0.09, 0.04, 'highpass', 0.03);
+  },
+  craneSour() {   // an old footprint going off: a small wet pop and its fizz
+    if (!ready() || !gap('craneSour', 45)) return; const j = jitter(0.16);
+    tone('sine', 420 * j, 980 * j, 0.055, 0.09); noise(1500 * j, 2, 0.03, 0.08, 'bandpass'); noise(5200 * j, 0.9, 0.16, 0.045, 'highpass', 0.02); patter(3, 0.05, 0.14, 0.025);
+  },
+  // beaten, it heals (played in place of boom): one deep clean bell beat, then warm glass tones opening upward for about 3 s
+  craneHeal() {
+    if (!ready() || !gap('craneHeal', 500)) return; const j = jitter(0.015), f = 147 * j;
+    noise(1300 * j, 1.5, 0.03, 0.06, 'bandpass'); tone('sine', f * 0.75, f * 0.5, 0.35, 0.12);
+    for (const [m, v, d] of [[1, 0.11, 1.8], [2, 0.11, 1.8], [2.997, 0.05, 1.4], [5.52, 0.022, 0.9]]) tone('sine', f * m, f * m * 0.999, d, v);
+    [2, 3, 4, 5, 6, 8].forEach((m, i) => {
+      const delay = 0.35 + i * 0.2, dur = 3.1 - delay, v = 0.064 - i * 0.007;
+      swell('triangle', [f * m * 0.99, f * m, f * m], dur, v, { delay, peak: 0.3 }); swell('sine', [f * m * 1.004, f * m * 1.004], dur, v * 0.6, { delay, peak: 0.4 });
+      tone('sine', f * m * 2.76, f * m * 2.75, 0.5, 0.007, delay + 0.08);
+    });
+    swell('noise', [600, 1500, 3400], 2.6, 0.027, { delay: 0.3, peak: 0.55, q: 1.2 });
+    [12, 16, 20].forEach((m, i) => tone('sine', f * m, f * m, 0.8, 0.011, 1.7 + i * 0.16));
+  },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns
   // (a rising hiss and a pop, a dull thud on the jelly) and its Fairy ring caps sprouting

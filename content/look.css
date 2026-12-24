@@ -1091,6 +1091,43 @@
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
   --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
+  /* the Veilcrane (veilcrane-model.js): down on its breast and throat, its back, the darkest tips; its veil from root to tip; its heart; and the sickness in it */
+  --veilcrane-down: #cfd8d0;     --veilcrane-back: #3f7d86;     --veilcrane-dark: #2a3a52;
+  --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
+  --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
+  --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
+  --veilcrane-turn-wash: 0.12;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
+  --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
+  --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
+  --veilcrane-camera-tilt: 0.6;
+  --veilcrane-camera-ahead: 0.3;     /* m it aims past the jelly */
+  --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
+  --veilcrane-camera-rise: 0.12;
+  --veilcrane-camera-distance-phone: 0.88;
+  --veilcrane-camera-tilt-phone: 0.55;
+  --veilcrane-camera-ahead-phone: 0.36;
+  --veilcrane-turn-warning: 0.7;   /* how strongly the waltz's ring keeps showing while it turns */
+
+  /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
+     same name there (so any jungle value above can be given here too), and the rest are its own --- */
+  --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
+  --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
+  --mire-moon-hangs: 0.11;       /* and how high it is seen */
+  --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
+  --mire-jungle-glow: #3fb39b;   /* the jungle's lights over the cliff it ends on */
+  --mire-nectar: #e2a24c;        /* sap: what the plants that eat give back */
+  --haze-mire: 0.27;             --haze-color-mire: #2a3835;    --mire-mist: 0.6;  --mire-mist-color: #72837c;
+  --mire-moss-a: #37382c;        --mire-moss-b: #96937a;        /* ash-grey moss, dark to light */
+  --mire-soil-a: #17110e;        --mire-soil-b: #5a4634;        /* peat */
+  --mire-bark-a: #2b2621;        --mire-bark-b: #9a907e;        /* drowned wood, bleached */
+  --mire-litter-a: #46331f;      --mire-litter-b: #b48a4c;      --mire-litter-cup: #a08468;
+  --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
+  --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
+  --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
+  --mire-honey: #ffae3d; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a; --mire-shore: #5fe8cf; --mire-swell-scraps: #a39a5c #6f6a3c #d6e07a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js), the sparks along the shore before high water, the scraps of a burst Swell (mire-hazards.js). None is red */
+  --mire-fluff: #d8dccb;         /* cotton and ash, drifting */
+  --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
+  --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
@@ -1392,6 +1429,7 @@
   --pillow-cap: #ff7ae8;         /* the little caps of its Fairy ring as they sprout */
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
+  --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */

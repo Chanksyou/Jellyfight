@@ -56,7 +56,7 @@ import { EASY, easyChosen, chooseEasy, noteAct1Death, easyOffered } from './easy
 import { FRIENDLY as friendlyColor } from './vfx.js';
 import { esc } from './leaderboard.js';
 import { art, icon } from './icons.js';
-import { endStyles, stamp, dressEnd, topDamage } from './end-screen.js';
+import { endStyles, stamp, dressEnd, topDamage, SOURCE_NAMES } from './end-screen.js';
 import { shareCard } from './share-card.js';
 import { ACHIEVEMENTS, newChallenges, earnedAchievements, awardAchievements, awardEarly } from './achievements.js';
 import { balanceChanges } from './balance-editor.js';
@@ -463,7 +463,7 @@ export class Run {
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
     this.stats = jellyStats(this.jelly);
     this.attack = jellyAttack(this.jelly);   // { kind, hit }: the one attack it fires
-    wantPacks(`act ${this.stage.id}`, `jelly ${this.jelly}`);   // the sound packs this run plays (sfx.js; downloads once sound is on)
+    wantPacks(`act ${this.stage.id}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`));   // the sound packs this run plays (sfx.js; downloads once sound is on)
     this.typeAdorn = this.attack && CONTENT.jellies[this.jelly].adorn ? [CONTENT.jellies[this.jelly].adorn] : [];   // the type's look (adornments.js)
     this.firstRun = FirstRun.forStage(this.stage);   // a player's first run (first-run.js)
     this.level = 1;
@@ -942,6 +942,7 @@ export class Run {
       if (this.phase === 'explore') {
         this.elites.beat = this.beat; this.elites.bpm = this.bpm;   // the song's time (the Singing Bowl keeps it)
         this.elites.update(dt, P, this.cfg);
+        if (!this.boss) this.tpc.fight = this.elites.view;   // a tall Elite is seen head to feet
         // the elite fighting you (the closest awake one): its name and health on the HUD
         let fe = null, fd = 0;   // the nearest one (the first of equals, as a sort would pick)
         for (const e of this.elites.list) {
@@ -966,6 +967,7 @@ export class Run {
     if (s.regen > 0 && this.phase !== 'intro') this.heal(s.regen * dt, true, false, 'regen');   // health regen (cards, treasures; S.regen already scaled by regenMult)
     if (this.phase === 'explore' || this.phase === 'boss') { this.drain(dt); this.pedometer(); }
     this.sunrise.update(dt);   // a stage's sun: drying the jelly while it stands in it
+    this.stage.tick?.(this, dt);   // what the place itself does to whoever is in it (the Sourmere's hazards: mire-hazards.js)
 
     // --- XP
     if (this.collectAll) this.xpDrops.magnetAll = true;   // the boss is down: everything on the floor flies to you
@@ -3100,7 +3102,7 @@ export class Run {
   sourceName(key) {
     if (key === 'boss') return this.stage.boss.name;
     const w = String(key).replace(/[-_]+/g, ' ').trim();
-    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || w.charAt(0).toUpperCase() + w.slice(1);
+    return CONTENT.enemies[key]?.name || ELITE_NAMES[key] || CONTENT.bosses[key]?.name || SOURCE_NAMES[key] || w.charAt(0).toUpperCase() + w.slice(1);
   }
   killerName() {
     const k = this.killedBy;
@@ -3236,7 +3238,7 @@ export class Run {
       ...jellies,
       sec('Treasures', 'treasures', [...treasures, ...(types ? evolutions : [])].sort((a, b) => a.rank - b.rank)),
       ...(types ? [] : [sec('Evolutions', 'evolutions', evolutions)]),
-      sec('Elites', 'elites', Object.values(CONTENT.elites).filter((e) => e.id).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: 'beaten.' }))),
+      sec('Elites', 'elites', Object.values(CONTENT.elites).filter((e) => e.id && !e.test).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: 'beaten.' }))),
       sec('Bosses', 'bosses', STAGES.map((st) => {
         const boss = Object.values(CONTENT.bosses).find((b) => b.name === st.boss.name);   // the Clog's discovery key differs from its content ID
         return { id: st.boss.kind, artId: boss?.id, icon: boss?.icon, name: st.boss.name, text: 'beaten.' };

@@ -122,7 +122,7 @@ export class CameraSystem {
       this.gfx.focus = this.camera.position.distanceTo(this.player.position) + 0.005;
     }
     this.camera.position.add(juice.offset(this.shake));
-    const wantFov = mode === 'play' ? this.baseFov + juice.fov : this.baseFov;
+    const wantFov = mode === 'play' ? this.baseFov + this.tpc.wide + juice.fov : this.baseFov;
     if (Math.abs(this.camera.fov - wantFov) > 1e-3) { this.camera.fov = wantFov; this.camera.updateProjectionMatrix(); }
   }
 
