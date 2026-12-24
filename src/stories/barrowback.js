@@ -1,0 +1,156 @@
+// Stories: the Barrowback (src/barrowback.js, src/barrowback-model.js, src/barrowback-life.js), the Sourmere's own
+// Elite, on bog number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+
+import { PLAYER } from '../events.js';
+import { CONTENT } from '../content.js';
+import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
+import { EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp } from './kit.js';
+
+const SK = () => CONTENT.elites.barrowback.skills;
+const hits = (log) => log.filter((d) => d.source === 'barrowback' && d.targetId === PLAYER);
+const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const bbStory = (name, about, play, more = {}) => story('mire/barrowback-' + name, { about, mire: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
+// put the held jelly `d` m from its middle, `a` rad round from straight ahead of it
+function around(e, d, a = 0) {
+  const { player, APT } = G(), P = player.position, B = e.brain, y = B.yaw + a;
+  P.x = B.home.x + B.x + Math.sin(y) * d; P.z = B.home.z + B.z + Math.cos(y) * d; P.y = APT.jungle.land.at(P.x, P.z) + 0.001;
+}
+// play one attack to its end (the lure's stuck time included); each(i) runs before every frame
+function whole(e, each = () => {}, most = 900) {
+  let began = false, n = 0;
+  for (; n < most; n++) { each(n); step(1); began ||= e.state === 'windup'; if (began && e.state === 'idle' && e.brain.move !== 'stuck') break; }
+  e.cool = 1e9;
+  return n;
+}
+
+bbStory('lies-on-the-steepest-mound', "It's the bog's one Elite, on the high ground that falls away fastest, lying low as part of the mound until you come up onto it; then it rises.", () => {
+  fresh({ bubbles: false, lash: false });
+  const { run, APT } = G(), e = barrow(), J = APT.jungle, T = J.land.tops, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - J.land.at(t.x + Math.cos(i * Math.PI / 6) * 0.7, t.z + Math.sin(i * Math.PI / 6) * 0.7); return d; };
+  const steepest = T.indexOf([...T].sort((a, b) => drop(b) - drop(a))[0]); step(30); const asleep = e.brain.move, low = e.brain.model.chest.y - e.base.y;
+  const P = barrowSpot(0, 0.35); tp(P.x, P.y, P.z); step(200); const up = e.brain.model.chest.y - e.base.y;
+  return ok(run.stage.elites.length === 1 && e.spec.top === steepest && asleep === 'alone' && up > low + 0.02 && e.brain.met, say({ top: e.spec.top, steepest, asleep, low, up }));
+});
+
+bbStory('every-attack-warns', "Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind.", () => {
+  const out = {}, bad = [];
+  for (const [name, a] of Object.entries(EVERY_ATTACK.mire.barrowback)) { const r = out[name] = checkAttack('barrowback', name, a); if (!(r.shown && r.filling && r.gone && r.newShaders === 0)) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+bbStory('picks-by-where-you-stand', 'Close in front it snaps; on it or beside it it heaves; further off it spits; and every third attack is its lure, wherever you are.', () => {
+  const e = startBarrow(null), B = e.brain, out = [];
+  for (const [d, a] of [[0.28, 0], [0.2, Math.PI / 2], [0.25, Math.PI], [0.8, 0], [0.8, 1.2]]) { around(e, d, a); step(1); B.count = 0; out.push(B.pick()); }
+  around(e, 0.28); step(1); B.count = 2; out.push(B.pick());
+  return ok(out.join() === 'snap,heave,heave,spit,spit,lure', { out });
+});
+
+bbStory('snap-hits-in-front-and-misses-beside', "The snap is the fastest strike of any Elite, but narrow: in front of it, it hits; a step to the side once its aim locks, and it misses.", () => {
+  const S = SK().snap, e = startBarrow('snap', { at: [0, 0.28] }), a = record('damage_taken'); const n = whole(e);
+  const stood = hits(a).map((d) => d.amount), f = startBarrow('snap', { at: [0, 0.28] }), b = record('damage_taken'); let side = 0;
+  let at = null; whole(f, () => { if (f.brain.move === 'snap' && f.brain.t > S.windup * S.lock + 0.02 && !side) { side = 1; around(f, 0.3, 0.7); at = { t: f.brain.t, yaw: f.brain.yaw, move: f.brain.move }; } });
+  return ok(stood.length === 1 && stood[0] === S.dmg && !hits(b).length && side === 1 && n / 60 < 1.4, say({ stood, side: hits(b).map((d) => d.amount), at, secs: n / 60 }));
+});
+
+bbStory('heave-can-be-jumped', "The heave's circle is a low wall: stand in it as it lands and it hits, jump as it lands and it doesn't, stand out of it and it doesn't.", () => {
+  const S = SK().heave, out = {};
+  for (const [name, d, up] of [['in', 0.22, 0], ['jumping', 0.22, 0.09], ['out', S.radius + 0.1, 0]]) {
+    const e = startBarrow('heave', { at: [0.22, 0] }), log = record('damage_taken'), land = S.windup + S.rise + S.hang + S.drop;
+    whole(e, () => { around(e, d, Math.PI / 2); if (Math.abs(e.brain.t - land) < 0.1) G().player.position.y += up; });
+    out[name] = hits(log).length;
+  }
+  return ok(out.in === 1 && !out.jumping && !out.out, out);
+});
+
+bbStory('spit-lands-where-you-were', 'Each gob is aimed at where you are while its dome follows you; stand still and they hit, keep swimming round it and none does. Angry, it spits one more.', () => {
+  const S = SK().spit, still = startBarrow('spit', { at: [0, 0.75] }), a = record('damage_taken'); let most = 0; whole(still, () => { most = Math.max(most, shownWarnings().floor.length); });
+  const stood = hits(a).length, e = startBarrow('spit', { at: [0, 0.75] }), b = record('damage_taken'); let way = 0;
+  whole(e, () => { way += 0.4 / 60 / 0.75; around(e, 0.75, way); });
+  const g = startBarrow('spit', { at: [0, 0.75], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
+  return ok(stood === S.spits && most >= 1 && !hits(b).length && gobs === S.angrySpits, say({ stood, most, swimming: hits(b).length, gobs }));
+});
+
+bbStory('lure-sticks-its-jaws', "The lure: it goes still with its mouth open while a lane fills, then throws its whole body down the lane. In the lane it hits; out of it it doesn't; either way its jaws stick in the mud for the opening, and hits on it then do their normal damage.", () => {
+  const S = SK().lure, out = [];
+  for (const dodge of [false, true]) {
+    const e = startBarrow('lure', { at: [0, 0.5] }), B = e.brain, log = record('damage_taken'), x0 = B.x, z0 = B.z; let moved = false, n = 0;
+    for (let i = 0; i < 600 && B.move !== 'stuck'; i++) { if (dodge && B.aim && !moved) { moved = true; around(e, 0.5, 0.9); } step(1); }
+    const went = Math.hypot(B.x - x0, B.z - z0), hp = e.hp, swept = B.swept, end = B.aim.len + 0.1; step(10);   // (swept: how far its mouth and body reached, never past the Warning's end)
+    e.damage(10); const took = hp - e.hp;
+    for (; n < 400 && B.move === 'stuck'; n++) { step(1); if (shownWarnings().floor.length) break; }
+    out.push({ caught: hits(log).length, went, swept, end, secs: (n + 10) / 60, took, after: B.move });
+  }
+  return ok(out[0].caught === 1 && !out[1].caught && out.every((o) => Math.abs(o.secs - S.stuck) < 0.08 && o.took === 10 && o.went > 0.2 && o.swept <= o.end + 1e-6), say(out));
+});
+
+bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off its back and its ridges glow; then it snaps twice, and its lure hardly waits.", () => {
+  const S = SK(), e = startBarrow(null), B = e.brain; e.hp = e.maxHp * 0.6; let ripped = false; step(60 * 4, () => (ripped ||= B.move === 'rip') && B.move !== 'rip');
+  const moss = B.moss, rage = B.model.rage;
+  const s = startBarrow('snap', { angry: true, at: [0, 0.28] }); let snaps = 0, was = 9; whole(s, () => { if (s.brain.move === 'snap' && s.brain.t < was) snaps++; was = s.brain.t; });
+  const l = startBarrow('lure', { angry: true, at: [0, 0.5] }); let n = 0; for (; n < 300 && !l.brain.aim; n++) step(1);
+  return ok(ripped && moss < 0.5 && rage > 0.5 && snaps === 2 && n / 60 < S.lure.angryStill + S.lure.tell + 0.2, say({ ripped, moss, rage, snaps, aim: n / 60 }));
+});
+
+// beat it, and wait till it's well and walking about
+function healed(at = [0, 0.35]) { const e = startBarrow(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+
+bbStory('beaten-it-heals', "Beaten, it isn't broken: it sinks down, the sour light drains out of it, it rises, looks at you, and hurts nobody.", () => {
+  const { run } = G(), e = startBarrow(null), B = e.brain, log = record('damage_taken');
+  e.damage(1e6); step(60); const lying = B.move, sick = B.sick; step(60 * 9, () => B.move !== 'heal');
+  return ok(lying === 'heal' && sick > 0.5 && B.sick === 0 && B.model.rage === 0 && !hits(log).length && !run.elites.alive.includes(e), say({ lying, sick, now: B.sick, move: B.move }));
+});
+
+bbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it plods about its high ground and does something else wherever it stops: never either of the last two things, never two in one place. It keeps to its ground, out of the bog's bad places, and hurts nobody.", () => {
+  const J = G().APT.jungle, e = healed(), B = e.brain, away = barrowSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, broken = 0;
+  for (let k = 0; k < 60 * 150; k++) {
+    step(1); const m = B.move;
+    if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
+    if (Math.hypot(B.x, B.z) > 0.36 || Math.abs(J.land.at(B.home.x + B.x, B.home.z + B.z) - B.home.y) > 0.07) out++;
+    const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;
+  }
+  const acts = did.filter((d) => d.m !== 'greet');
+  acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); const p = acts[i - 1]; if (p && Math.hypot(d.x - p.x, d.z - p.z) < 0.1) bad.push('same spot: ' + d.m); });
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken }));
+});
+
+bbStory('well-the-lights-come-to-its-lure', "Lying as a mound again once it's well, its lure glows teal and the bog's little lights come and turn round it, and are not eaten.", () => {
+  const e = healed(), B = e.brain, M = B.model; B.life.begin('mound'); let lit = 0, near = 9, n = 0;
+  for (let k = 0; k < 60 * 6 && B.move === 'mound'; k++) { step(1); n++; const m = M.motes.filter((q) => q.on); lit = Math.max(lit, m.length); if (B.t > 5) for (const q of m) near = Math.min(near, Math.hypot(q.x - M.lureAt.x, q.z - M.lureAt.z)); }
+  const teal = M.uniforms.uLure.value.getHexString();
+  return ok(lit >= 3 && near < 0.1 && teal === M.lureWell.getHexString(), say({ lit, near, teal }));
+});
+
+bbStory('well-it-greets-you', "Come up to it after a while away and it stops what it's doing, turns its head to you and gives you a low word.", () => {
+  const e = healed(), B = e.brain, P = G().player.position; around(e, 0.9); step(60 * 6); let met = null;
+  for (let k = 0; k < 60 * 30 && met === null; k++) { const a = Math.atan2(P.x - B.home.x - B.x, P.z - B.home.z - B.z); P.x = B.home.x + B.x + Math.sin(a) * 0.3; P.z = B.home.z + B.z + Math.cos(a) * 0.3; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001; step(1); if (B.move === 'greet') met = k / 60; }
+  return ok(met !== null, { met });
+});
+
+bbStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it walks back to its spot and lies down as the mound again.', () => {
+  const e = startBarrow('heave', { at: [0.22, 0] }); step(40); const shown = shownWarnings().floor.length, P = barrowSpot(0, 2.2); tp(P.x, P.y, P.z); step(60); const w = shownWarnings();
+  step(60 * 12); const home = Math.hypot(e.brain.x, e.brain.z);
+  return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'alone' && home < 0.02, say({ shown, left: w.floor.length, move: e.brain.move, home }));
+});
+
+bbStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its Health.", () => {
+  const e = startBarrow(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
+  return ok(after < hp, { hp, after });
+});
+
+bbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its snap, heave, landing, gulp, spit, splat, lunge, bite and tug.', async () => {
+  unlockAudio(); const loaded = await loadPack('elite-barrowback'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1500); const missing = [];
+  for (const [role, r] of Object.entries(packs['elite-barrowback'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
+  const log = cueLog(() => 0);
+  whole(startBarrow('snap', { at: [0, 0.28] })); whole(startBarrow('heave', { at: [0.22, 0] })); whole(startBarrow('spit', { at: [0, 0.75] })); whole(startBarrow('lure', { at: [0, 0.5] }));
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['barrowSnap', 'barrowHeave', 'barrowLand', 'barrowGulp', 'barrowSpit', 'barrowSplat', 'barrowLunge', 'barrowBite', 'barrowTug'].filter((c) => !seen.has(c));
+  return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
+});
+
+bbStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, and its shell, neck and legs stay one connected animal whatever it does.', () => {
+  const { APT } = G(), e = startBarrow(null, { at: [0, 0.3] }), M = e.brain.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
+  const look = () => { for (const p of [M.headAt, M.mouth, M.lureAt, M.backAt]) { const l = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };
+  e.cool = 0;
+  for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
+  e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render();
+  return ok(!bad && far < 0.45 && APT.renderer.info.programs.length === built, say({ bad, far, built, now: APT.renderer.info.programs.length, parts: M.holder.children.length }));
+});

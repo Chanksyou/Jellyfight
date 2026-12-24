@@ -4798,6 +4798,296 @@
    }
   }
  },
+ "elite-barrowback": {
+  "file": "elite-barrowback.mp3",
+  "for": [
+   "elite barrowback"
+  ],
+  "bytes": 164205,
+  "native24": true,
+  "seconds": 16.35,
+  "roles": {
+   "barrow-call": {
+    "cue": [
+     "barrowCall",
+     "wake"
+    ],
+    "vol": 0.24,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 1.3347,
+      "peak": 0.6519
+     },
+     {
+      "start": 1.4447,
+      "length": 1.3959,
+      "peak": 0.539
+     }
+    ]
+   },
+   "barrow-angry": {
+    "cue": [
+     "barrowCall",
+     "angry"
+    ],
+    "vol": 0.28,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.8956,
+      "length": 0.8148,
+      "peak": 0.2153
+     }
+    ]
+   },
+   "barrow-well": {
+    "cue": [
+     "barrowCall",
+     "well"
+    ],
+    "vol": 0.15,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 3.7654,
+      "length": 0.9414,
+      "peak": 0.3694
+     }
+    ]
+   },
+   "barrow-step": {
+    "cue": [
+     "barrowStep",
+     1
+    ],
+    "vol": 0.26,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.7618,
+      "length": 0.3186,
+      "peak": 0.0869
+     },
+     {
+      "start": 5.1354,
+      "length": 0.4383,
+      "peak": 0.1697
+     },
+     {
+      "start": 5.6287,
+      "length": 0.2943,
+      "peak": 0.0444
+     }
+    ]
+   },
+   "barrow-snap": {
+    "cue": [
+     "barrowSnap"
+    ],
+    "vol": 0.52,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 5.9781,
+      "length": 0.2985,
+      "peak": 0.0752
+     },
+     {
+      "start": 6.3316,
+      "length": 0.2999,
+      "peak": 0.0768
+     }
+    ]
+   },
+   "barrow-heave": {
+    "cue": [
+     "barrowHeave"
+    ],
+    "vol": 0.3,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 6.6864,
+      "length": 0.6982,
+      "peak": 0.1742
+     }
+    ]
+   },
+   "barrow-land": {
+    "cue": [
+     "barrowLand"
+    ],
+    "vol": 0.56,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.4396,
+      "length": 0.9339,
+      "peak": 0.116
+     },
+     {
+      "start": 8.4285,
+      "length": 0.9225,
+      "peak": 0.4932
+     }
+    ]
+   },
+   "barrow-gulp": {
+    "cue": [
+     "barrowGulp"
+    ],
+    "vol": 0.2,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.406,
+      "length": 0.451,
+      "peak": 0.3347
+     }
+    ]
+   },
+   "barrow-spit": {
+    "cue": [
+     "barrowSpit"
+    ],
+    "vol": 0.24,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.912,
+      "length": 0.3108,
+      "peak": 0.0336
+     },
+     {
+      "start": 10.2779,
+      "length": 0.2272,
+      "peak": 0.0262
+     }
+    ]
+   },
+   "barrow-splat": {
+    "cue": [
+     "barrowSplat"
+    ],
+    "vol": 0.22,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.5601,
+      "length": 0.2406,
+      "peak": 0.0555
+     },
+     {
+      "start": 10.8557,
+      "length": 0.3879,
+      "peak": 0.1559
+     }
+    ]
+   },
+   "barrow-lunge": {
+    "cue": [
+     "barrowLunge",
+     0.8
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.2985,
+      "length": 1.0087,
+      "peak": 0.4609
+     }
+    ]
+   },
+   "barrow-bite": {
+    "cue": [
+     "barrowBite"
+    ],
+    "vol": 0.4,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 12.3622,
+      "length": 0.54,
+      "peak": 0.2122
+     }
+    ]
+   },
+   "barrow-tug": {
+    "cue": [
+     "barrowTug"
+    ],
+    "vol": 0.14,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 12.9573,
+      "length": 0.23,
+      "peak": 0.123
+     },
+     {
+      "start": 13.2423,
+      "length": 0.2998,
+      "peak": 0.1138
+     }
+    ]
+   },
+   "barrow-rip": {
+    "cue": [
+     "barrowRip"
+    ],
+    "vol": 0.16,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.597,
+      "length": 0.4803,
+      "peak": 0.4044
+     },
+     {
+      "start": 14.1323,
+      "length": 0.348,
+      "peak": 0.1933
+     }
+    ]
+   },
+   "barrow-hurt": {
+    "cue": [
+     "barrowHurt"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 14.5354,
+      "length": 0.1994,
+      "peak": 0.0161
+     },
+     {
+      "start": 14.7897,
+      "length": 0.1578,
+      "peak": 0.0129
+     }
+    ]
+   },
+   "barrow-heal": {
+    "cue": [
+     "barrowHeal"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 15.0026,
+      "length": 1.2926,
+      "peak": 0.0397
+     }
+    ]
+   }
+  }
+ },
  "elite-lampback": {
   "file": "elite-lampback.mp3",
   "for": [
