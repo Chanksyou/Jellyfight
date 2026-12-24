@@ -31,7 +31,7 @@ import { Loomwalker } from './loomwalker.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
 import { rimLine, rimRoots } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
-import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh } from './jungle-plants.js';
+import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh, thin } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
@@ -211,7 +211,7 @@ export function buildJungle(scene, seed) {
   };
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
   for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
-  const spots = grow(random, here, (x, z) => banks.height(x, z), taken, crowd), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), taken, crowd, kinds);
+  const spots = thin(grow(random, here, (x, z) => banks.height(x, z), taken, crowd)), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), taken, crowd, kinds);
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);

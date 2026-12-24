@@ -3,7 +3,7 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
+import { G, V, asPlayer, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
@@ -617,6 +617,21 @@ story('jungle/a-phone-can-draw-it', {
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 120 && t < 330000 && n > 400) && more === 0 && pours, { seen, more, pours });
+  },
+});
+
+story('jungle/a-phone-can-draw-an-elite-fight', {
+  about: "On each of the three high grounds, facing its Elite in the rain, the picture stays under 140 draws and 330,000 triangles: the thicket in the corners is thinned as it is grown, so nothing is seen to go.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { gfx, player } = G(), J = jungle(), seen = {};
+    for (const [name, start] of [['veilcrane', startCrane], ['loomwalker', startLoom], ['lampback', startLamp]]) {
+      start(null, { bubbles: true }); const P = player.position;
+      J.rain.start(); J.rain.way.z = J.rain.along(P.x, P.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(20); gfx.render();
+      seen[name] = [gfx.frameInfo.calls, gfx.frameInfo.triangles, +J.meadow.reach.toFixed(2)];
+    }
+    return ok(Object.values(seen).every(([d, t]) => d <= 140 && t < 330000), seen);
   },
 });
 
