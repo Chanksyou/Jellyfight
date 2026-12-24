@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1169 **The test jungle's corner thickets cost a phone less** (`?jungle=1` only). Where most grows, in the corners behind the high grounds, every kind of plant gives up some of its number as the jungle is grown, so an Elite fight there stays inside the phone's limit.
+
 v1168 keeps the Clog fight in the tub: invisible walls on the widened tub's rim stop a high jump from landing the jelly on the rim or out on the sink, where none of the Clog's attacks reached it.
 
 v1167 gives the Barrowback a finish like the jungle's Elites: the moss on its back is made of packed sphagnum heads, with wet strands hanging over its shell and three red sundews, and its hide is mottled and knobblier toward its head. While it's sick its outline burns the bog's orange and its cracks glow acid green, so it reads from the game camera the way the Veilcrane's red does.
