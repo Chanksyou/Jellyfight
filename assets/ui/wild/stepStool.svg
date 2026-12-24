@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="stepStool-cap" cx="38%" cy="25%" r="85%"><stop offset="0" stop-color="#b8a8e0"/><stop offset=".5" stop-color="#4a3a8a"/><stop offset="1" stop-color="#160e30"/></radialGradient>
+<linearGradient id="stepStool-stalk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0e6d0"/><stop offset=".6" stop-color="#a8987a"/><stop offset="1" stop-color="#4a3e2a"/></linearGradient>
+<radialGradient id="stepStool-shelf" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#e8c890"/><stop offset=".6" stop-color="#9a6a34"/><stop offset="1" stop-color="#3a220c"/></radialGradient>
+<radialGradient id="stepStool-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8fffe0" stop-opacity=".85"/><stop offset="1" stop-color="#8fffe0" stop-opacity="0"/></radialGradient>
+<filter id="stepStool-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#stepStool-blur)"/>
+<!-- tall stalk -->
+<path d="M228 140 C224 260 216 380 196 456 L316 456 C296 380 288 260 284 140Z" fill="url(#stepStool-stalk)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<path d="M240 170 C238 270 232 370 218 440" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".55"/>
+<!-- shelf fungi climbing up like steps -->
+<path d="M210 400 C150 400 110 380 108 360 C150 350 196 356 214 370Z" fill="url(#stepStool-shelf)" stroke="#1a140c" stroke-width="7" stroke-linejoin="round"/>
+<path d="M296 320 C356 320 396 300 398 280 C356 270 310 276 292 290Z" fill="url(#stepStool-shelf)" stroke="#1a140c" stroke-width="7" stroke-linejoin="round"/>
+<path d="M222 240 C170 240 140 224 138 206 C174 198 210 204 226 216Z" fill="url(#stepStool-shelf)" stroke="#1a140c" stroke-width="7" stroke-linejoin="round"/>
+<!-- glow under the cap -->
+<ellipse cx="256" cy="150" rx="150" ry="40" fill="url(#stepStool-glow)"/>
+<!-- high cap -->
+<path d="M90 150 C90 70 170 30 256 30 C342 30 422 70 422 150 C380 140 330 160 256 156 C182 160 132 140 90 150Z" fill="url(#stepStool-cap)" stroke="#0e0820" stroke-width="8" stroke-linejoin="round"/>
+<g stroke="#9ff7d6" stroke-width="5" opacity=".75" stroke-linecap="round"><path d="M140 148 L168 156"/><path d="M200 154 L220 158"/><path d="M292 158 L312 154"/><path d="M344 156 L372 148"/></g>
+<g fill="#c8fff0" opacity=".9"><circle cx="180" cy="80" r="9"/><circle cx="300" cy="64" r="7"/><circle cx="350" cy="104" r="8"/></g>
+<path d="M130 120 C150 80 190 58 240 52" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".6"/>
+<!-- rising motes -->
+<g fill="#b8ffe6"><circle cx="440" cy="240" r="7"/><circle cx="460" cy="190" r="5"/></g>
+<path d="M60 250 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="babyBottle-petal" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#e9c2d8"/><stop offset=".5" stop-color="#9a5478"/><stop offset="1" stop-color="#3a1630"/></radialGradient>
+<radialGradient id="babyBottle-drop" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffc85a"/><stop offset="1" stop-color="#b86a12"/></radialGradient>
+<radialGradient id="babyBottle-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd98a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<filter id="babyBottle-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="100" ry="18" fill="#000" opacity=".35" filter="url(#babyBottle-blur)"/>
+<!-- stem arching over -->
+<path d="M100 60 C180 40 290 40 310 106" stroke="#3f5e2a" stroke-width="18" fill="none" stroke-linecap="round"/>
+<path d="M150 64 C120 40 90 50 80 70 C110 84 136 80 150 64Z" fill="#6e9446" stroke="#1a140c" stroke-width="5"/>
+<!-- drooping bell flower -->
+<path d="M310 100 C400 104 430 200 424 250 C440 262 446 276 440 288 C418 270 398 280 380 266 C360 284 336 272 316 286 C296 272 272 284 252 266 C234 280 212 270 192 288 C186 276 192 262 208 250 C204 190 226 100 310 100Z" fill="url(#babyBottle-petal)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<path d="M234 220 C236 170 262 128 300 118" stroke="#f6dcea" stroke-width="8" fill="none" opacity=".6" stroke-linecap="round"/>
+<path d="M316 140 C330 180 334 210 330 236" stroke="#2a0e22" stroke-width="6" fill="none" opacity=".4"/>
+<!-- nectar thread and drop -->
+<circle cx="316" cy="360" r="100" fill="url(#babyBottle-glow)"/>
+<path d="M316 280 C316 290 314 300 316 306" stroke="#ffd36a" stroke-width="8" stroke-linecap="round"/>
+<path d="M316 300 C352 350 370 372 362 404 C354 438 278 438 270 404 C262 372 280 350 316 300Z" fill="url(#babyBottle-drop)" stroke="#4a2808" stroke-width="7"/>
+<path d="M292 360 C284 378 286 396 294 408" stroke="#fffbe8" stroke-width="9" fill="none" opacity=".8" stroke-linecap="round"/>
+<g fill="#ffe7a8"><circle cx="210" cy="330" r="6"/><circle cx="420" cy="330" r="5"/></g>
+<path d="M200 380 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="trophy-bone" cx="32%" cy="25%" r="90%"><stop offset="0" stop-color="#f6efdc"/><stop offset=".5" stop-color="#c9b48a"/><stop offset="1" stop-color="#5a4628"/></radialGradient>
+<radialGradient id="trophy-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf6a" stop-opacity=".4"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient>
+<filter id="trophy-blur"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="trophy-soft"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="256" cy="452" rx="160" ry="20" fill="#000" opacity=".35" filter="url(#trophy-blur)"/>
+<circle cx="256" cy="256" r="200" fill="url(#trophy-glow)"/>
+<g transform="rotate(-35 256 256)">
+<!-- a long bone, knobbed at both ends -->
+<path d="M140 222 C110 222 70 200 70 168 C70 132 112 120 132 140 C138 112 186 104 196 140 C200 160 196 200 186 222 L326 222 C316 200 312 160 316 140 C326 104 374 112 380 140 C400 120 442 132 442 168 C442 200 402 222 372 222 L372 290 C402 290 442 312 442 344 C442 380 400 392 380 372 C374 400 326 408 316 372 C312 352 316 312 326 290 L186 290 C196 312 200 352 196 372 C186 408 138 400 132 372 C112 392 70 380 70 344 C70 312 110 290 140 290Z" fill="url(#trophy-bone)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<!-- glowing tally notches: four and a slash -->
+<g stroke="#ffb84a" stroke-width="16" stroke-linecap="round" filter="url(#trophy-soft)" opacity=".9">
+<path d="M216 232 V280"/><path d="M244 232 V280"/><path d="M272 232 V280"/><path d="M300 232 V280"/><path d="M204 276 L312 236"/></g>
+<g stroke="#5a2a08" stroke-width="10" stroke-linecap="round">
+<path d="M216 232 V280"/><path d="M244 232 V280"/><path d="M272 232 V280"/><path d="M300 232 V280"/><path d="M204 276 L312 236"/></g>
+<g stroke="#ffe6a0" stroke-width="4" stroke-linecap="round">
+<path d="M216 236 V276"/><path d="M244 236 V276"/><path d="M272 236 V276"/><path d="M300 236 V276"/><path d="M208 272 L308 240"/></g>
+<path d="M90 160 C96 140 116 136 128 148" stroke="#fffbe8" stroke-width="8" fill="none" opacity=".7" stroke-linecap="round"/>
+<path d="M150 236 L340 236" stroke="#fffbe8" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/>
+</g>
+<g fill="#ffe7a8"><circle cx="420" cy="120" r="6"/><circle cx="96" cy="400" r="5"/></g>
+<path d="M120 90 l6 17 17 6 -17 6 -6 17 -6 -17 -17 -6 17 -6z" fill="#fff"/>
+</svg>

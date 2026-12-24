@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="magnet-petal" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="#ffe2ec"/><stop offset=".45" stop-color="#d2728f"/><stop offset="1" stop-color="#4e1a34"/></radialGradient>
+<linearGradient id="magnet-under" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3a5c"/><stop offset="1" stop-color="#2e0c1e"/></linearGradient>
+<radialGradient id="magnet-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8fffe0" stop-opacity=".7"/><stop offset="1" stop-color="#8fffe0" stop-opacity="0"/></radialGradient>
+<filter id="magnet-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="458" rx="120" ry="20" fill="#000" opacity=".35" filter="url(#magnet-blur)"/>
+<circle cx="256" cy="250" r="180" fill="url(#magnet-glow)" opacity=".6"/>
+<!-- motes drawn in -->
+<g fill="none" stroke="#9ff7d6" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" opacity=".85">
+<path d="M468 120 C420 120 380 150 340 190"/><path d="M44 120 C90 130 130 160 170 200"/><path d="M470 330 C420 320 380 300 340 270"/></g>
+<g fill="#b8ffe6"><circle cx="466" cy="118" r="12"/><circle cx="46" cy="118" r="11"/><circle cx="468" cy="332" r="9"/></g>
+<!-- stem -->
+<path d="M256 450 C254 420 258 400 256 380" stroke="#3d5e22" stroke-width="16" fill="none" stroke-linecap="round"/>
+<!-- the petal: a tall cupped petal, tip curling back -->
+<path d="M256 390 C180 372 136 290 150 200 C160 130 200 82 256 60 C312 82 352 130 362 200 C376 290 332 372 256 390Z" fill="url(#magnet-petal)" stroke="#2a0c1c" stroke-width="8" stroke-linejoin="round"/>
+<path d="M256 60 C236 90 232 120 250 140 C270 120 276 90 256 60Z" fill="url(#magnet-under)" stroke="#2a0c1c" stroke-width="6"/>
+<g fill="none" stroke="#7a2a4c" stroke-width="5" stroke-linecap="round" opacity=".55">
+<path d="M256 150 L256 370"/><path d="M256 260 C220 240 196 210 186 170"/><path d="M256 260 C292 240 316 210 326 170"/></g>
+<!-- luring glow at its heart -->
+<circle cx="256" cy="290" r="50" fill="#9ff7d6" opacity=".5" filter="url(#magnet-blur)"/>
+<circle cx="256" cy="290" r="18" fill="#c8fff0"/>
+<path d="M178 250 C174 190 196 140 234 104" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".65"/>
+<path d="M90 300 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

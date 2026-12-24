@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="guitarPick-shell" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fbf0d8"/><stop offset=".45" stop-color="#d6b78a"/><stop offset="1" stop-color="#6e4a2a"/></radialGradient>
+<radialGradient id="guitarPick-mouth" cx="40%" cy="50%" r="60%"><stop offset="0" stop-color="#ffe6a8"/><stop offset=".5" stop-color="#d98a3a"/><stop offset="1" stop-color="#4a220c"/></radialGradient>
+<radialGradient id="guitarPick-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".7"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+<filter id="guitarPick-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="236" cy="452" rx="130" ry="20" fill="#000" opacity=".35" filter="url(#guitarPick-blur)"/>
+<circle cx="330" cy="270" r="170" fill="url(#guitarPick-glow)"/>
+<g fill="none" stroke-linecap="round">
+<path d="M380 170 C420 220 420 320 380 370" stroke="#ffcf7a" stroke-width="30" opacity=".35" filter="url(#guitarPick-blur)"/>
+<path d="M380 170 C420 220 420 320 380 370" stroke="#ffd98a" stroke-width="12"/>
+<path d="M430 130 C486 200 486 340 430 410" stroke="#ffd98a" stroke-width="10" opacity=".7"/>
+</g>
+<path d="M226 104 C320 100 372 172 372 262 C372 352 312 420 222 420 C136 420 70 356 70 266 C70 186 130 132 190 124" fill="url(#guitarPick-shell)" stroke="#1f150b" stroke-width="8"/>
+<path d="M300 150 C356 196 362 330 300 382 C276 330 280 210 300 150Z" fill="url(#guitarPick-mouth)" stroke="#1f150b" stroke-width="7"/>
+<g fill="none" stroke="#8a4f26" stroke-width="12" stroke-linecap="round" opacity=".7">
+<path d="M150 150 C176 196 196 220 214 236"/><path d="M98 220 C150 236 180 248 204 258"/><path d="M100 322 C150 300 180 290 206 282"/><path d="M160 396 C190 350 204 320 216 300"/></g>
+<path d="M234 266 C234 246 262 246 262 270 C262 300 222 310 204 286 C182 254 206 214 246 214 C296 214 314 270 290 308" fill="none" stroke="#1f150b" stroke-width="9" stroke-linecap="round"/>
+<path d="M120 170 C140 140 170 124 204 120" fill="none" stroke="#fff8e6" stroke-width="11" stroke-linecap="round" opacity=".8"/>
+<path d="M440 70 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+<circle cx="470" cy="440" r="6" fill="#ffe6b0"/>
+</svg>

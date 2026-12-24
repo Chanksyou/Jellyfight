@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="cameraFlash-petal" cx="50%" cy="90%" r="90%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#e6dcc0"/><stop offset="1" stop-color="#7a6a8a"/></radialGradient>
+<radialGradient id="cameraFlash-core" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffe680"/><stop offset="1" stop-color="#c07a10"/></radialGradient>
+<radialGradient id="cameraFlash-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbe0" stop-opacity="1"/><stop offset=".4" stop-color="#ffeaa0" stop-opacity=".6"/><stop offset="1" stop-color="#ffeaa0" stop-opacity="0"/></radialGradient>
+<filter id="cameraFlash-blur"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="130" ry="18" fill="#000" opacity=".35" filter="url(#cameraFlash-blur)"/>
+<!-- flash rays -->
+<g stroke="#fff4c8" stroke-linecap="round" stroke-width="14" opacity=".8">
+<path d="M256 20 L256 66"/><path d="M256 446 L256 492"/><path d="M20 256 L66 256"/><path d="M446 256 L492 256"/>
+<path d="M90 90 L120 120"/><path d="M422 90 L392 120"/><path d="M90 422 L120 392"/><path d="M422 422 L392 392"/></g>
+<circle cx="256" cy="256" r="230" fill="url(#cameraFlash-glow)" opacity=".7"/>
+<!-- petals -->
+<g stroke="#2a2030" stroke-width="7" stroke-linejoin="round" fill="url(#cameraFlash-petal)">
+<path d="M256 256 C200 200 210 100 256 80 C302 100 312 200 256 256Z"/>
+<path d="M256 256 C200 200 210 100 256 80 C302 100 312 200 256 256Z" transform="rotate(60 256 256)"/>
+<path d="M256 256 C200 200 210 100 256 80 C302 100 312 200 256 256Z" transform="rotate(120 256 256)"/>
+<path d="M256 256 C200 200 210 100 256 80 C302 100 312 200 256 256Z" transform="rotate(180 256 256)"/>
+<path d="M256 256 C200 200 210 100 256 80 C302 100 312 200 256 256Z" transform="rotate(240 256 256)"/>
+<path d="M256 256 C200 200 210 100 256 80 C302 100 312 200 256 256Z" transform="rotate(300 256 256)"/>
+</g>
+<path d="M240 200 C236 160 240 130 252 110" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>
+<!-- blazing core -->
+<circle cx="256" cy="256" r="80" fill="#fff6c0" opacity=".8" filter="url(#cameraFlash-blur)"/>
+<circle cx="256" cy="256" r="48" fill="url(#cameraFlash-core)" stroke="#5a3a00" stroke-width="6"/>
+<path d="M232 240 C236 226 248 218 262 218" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M420 160 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

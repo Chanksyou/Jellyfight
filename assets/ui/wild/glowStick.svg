@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="glowStick-leaf" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#c8e88a"/><stop offset=".5" stop-color="#5a8a34"/><stop offset="1" stop-color="#1e3a18"/></radialGradient>
+<radialGradient id="glowStick-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f4ffb0" stop-opacity=".95"/><stop offset=".55" stop-color="#c8ff6a" stop-opacity=".45"/><stop offset="1" stop-color="#c8ff6a" stop-opacity="0"/></radialGradient>
+<filter id="glowStick-blur"><feGaussianBlur stdDeviation="9"/></filter>
+<path id="glowStick-l" d="M256 76 C292 96 300 130 290 160 L280 150 L276 166 L264 158 L256 176 L248 158 L236 166 L232 150 L222 160 C212 130 220 96 256 76Z" fill="url(#glowStick-leaf)" stroke="#132410" stroke-width="7" stroke-linejoin="round"/>
+</defs>
+<ellipse cx="256" cy="462" rx="130" ry="18" fill="#000" opacity=".35" filter="url(#glowStick-blur)"/>
+<circle cx="256" cy="256" r="200" fill="url(#glowStick-halo)"/>
+<circle cx="256" cy="256" r="118" fill="none" stroke="#e8ff9a" stroke-width="30" opacity=".5" filter="url(#glowStick-blur)"/>
+<circle cx="256" cy="256" r="128" fill="none" stroke="#132410" stroke-width="28"/>
+<circle cx="256" cy="256" r="128" fill="none" stroke="#5e7a2e" stroke-width="14"/>
+<g><use href="#glowStick-l"/><use href="#glowStick-l" transform="rotate(60 256 256)"/><use href="#glowStick-l" transform="rotate(120 256 256)"/><use href="#glowStick-l" transform="rotate(180 256 256)"/><use href="#glowStick-l" transform="rotate(240 256 256)"/><use href="#glowStick-l" transform="rotate(300 256 256)"/></g>
+<g stroke="#f4ffc0" stroke-width="5" stroke-linecap="round"><path d="M256 168 l0 -18"/><path d="M332 212 l14 -10"/><path d="M332 300 l14 10"/><path d="M256 344 l0 18"/><path d="M180 300 l-14 10"/><path d="M180 212 l-14 -10"/></g>
+<circle cx="256" cy="256" r="46" fill="#f8ffd0" opacity=".55" filter="url(#glowStick-blur)"/>
+<path d="M150 170 C170 140 200 124 230 118" fill="none" stroke="#f4ffd0" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+<path d="M410 400 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

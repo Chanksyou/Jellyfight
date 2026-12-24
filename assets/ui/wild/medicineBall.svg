@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="medicineBall-stone" cx="32%" cy="28%" r="80%"><stop offset="0" stop-color="#8a7a86"/><stop offset=".45" stop-color="#4a3a48"/><stop offset="1" stop-color="#150e16"/></radialGradient>
+<linearGradient id="medicineBall-vein" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".5" stop-color="#ff8a4a"/><stop offset="1" stop-color="#c8283a"/></linearGradient>
+<radialGradient id="medicineBall-glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#ff7a5a" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a5a" stop-opacity="0"/></radialGradient>
+<filter id="medicineBall-blur"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="medicineBall-soft"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="140" ry="22" fill="#000" opacity=".45" filter="url(#medicineBall-blur)"/>
+<circle cx="256" cy="270" r="220" fill="url(#medicineBall-glow)"/>
+<!-- a heavy stone heart -->
+<path d="M256 452 C180 392 60 320 60 196 C60 120 120 70 180 74 C220 76 246 100 256 130 C266 100 292 76 332 74 C392 70 452 120 452 196 C452 320 332 392 256 452Z" fill="url(#medicineBall-stone)" stroke="#1a140c" stroke-width="9" stroke-linejoin="round"/>
+<!-- molten cracks -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M256 132 L240 200 L276 246 L236 310 L262 362 L250 420" stroke="#ff6a3a" stroke-width="30" opacity=".55" filter="url(#medicineBall-soft)"/>
+<path d="M256 132 L240 200 L276 246 L236 310 L262 362 L250 420" stroke="url(#medicineBall-vein)" stroke-width="14"/>
+<path d="M276 246 L340 230 L384 262" stroke="url(#medicineBall-vein)" stroke-width="9"/>
+<path d="M236 310 L170 296 L136 250" stroke="url(#medicineBall-vein)" stroke-width="9"/>
+<path d="M256 132 L240 200 L276 246 L236 310 L262 362 L250 420" stroke="#fff4d8" stroke-width="4"/></g>
+<path d="M96 190 C96 140 130 108 172 106" stroke="#d8c6d4" stroke-width="12" fill="none" opacity=".5" stroke-linecap="round"/>
+<g fill="#ffcf9a"><circle cx="452" cy="380" r="7"/><circle cx="70" cy="380" r="5"/></g>
+<path d="M440 50 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z" fill="#fff"/>
+</svg>

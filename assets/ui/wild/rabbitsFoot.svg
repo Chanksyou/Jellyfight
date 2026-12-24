@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="rabbitsFoot-fur" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#fbf2e2"/><stop offset=".5" stop-color="#cbb498"/><stop offset="1" stop-color="#5a4430"/></radialGradient>
+<radialGradient id="rabbitsFoot-bead" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".5" stop-color="#e3a93c"/><stop offset="1" stop-color="#6a3a10"/></radialGradient>
+<radialGradient id="rabbitsFoot-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe0a8" stop-opacity=".7"/><stop offset="1" stop-color="#ffe0a8" stop-opacity="0"/></radialGradient>
+<filter id="rabbitsFoot-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="466" rx="140" ry="18" fill="#000" opacity=".35" filter="url(#rabbitsFoot-blur)"/>
+<circle cx="256" cy="270" r="210" fill="url(#rabbitsFoot-glow)"/>
+<g transform="rotate(-30 256 270)">
+<path d="M196 110 L210 84 L226 104 L244 74 L258 100 L276 72 L290 100 L310 80 L318 112 C334 180 344 250 340 320 C338 360 330 392 318 414 C300 446 210 446 192 414 C180 392 172 360 170 320 C166 250 178 180 196 110Z" fill="url(#rabbitsFoot-fur)" stroke="#1a140c" stroke-width="8" stroke-linejoin="round"/>
+<g fill="url(#rabbitsFoot-fur)" stroke="#1a140c" stroke-width="7"><ellipse cx="208" cy="410" rx="36" ry="40"/><ellipse cx="304" cy="410" rx="36" ry="40"/><ellipse cx="256" cy="424" rx="38" ry="42"/></g>
+<g fill="#2a1e12" stroke="#1a140c" stroke-width="4" stroke-linejoin="round" transform="translate(0 14)"><path d="M206 424 l4 34 18 -28z"/><path d="M246 436 l10 34 12 -34z"/><path d="M286 430 l14 30 4 -34z"/></g>
+
+<g stroke="#8a7254" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round"><path d="M220 230 l-8 22"/><path d="M296 240 l8 22"/><path d="M258 270 l-4 22"/><path d="M230 310 l-6 20"/><path d="M290 312 l6 20"/></g>
+<path d="M198 180 C188 230 188 290 196 340" stroke="#fffaf0" stroke-width="12" fill="none" opacity=".7" stroke-linecap="round"/>
+<path d="M184 150 C230 172 290 172 328 150 L332 186 C290 206 228 206 182 186Z" fill="#5a7a2a" stroke="#14220a" stroke-width="6" stroke-linejoin="round"/>
+<path d="M200 158 C240 174 280 174 316 160" stroke="#a8d080" stroke-width="4" fill="none" opacity=".8"/>
+</g>
+<path d="M268 160 C284 190 300 220 312 236" stroke="#4e7a2a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="318" cy="250" r="34" fill="#ffd060" opacity=".55" filter="url(#rabbitsFoot-blur)"/>
+<circle cx="318" cy="250" r="22" fill="url(#rabbitsFoot-bead)" stroke="#3a1f08" stroke-width="6"/>
+<circle cx="311" cy="243" r="6" fill="#fff" opacity=".85"/>
+<path d="M410 120 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+<circle cx="100" cy="230" r="5" fill="#ffe0a8"/>
+</svg>

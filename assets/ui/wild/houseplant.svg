@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="houseplant-stem" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2e5a2a"/><stop offset="1" stop-color="#8cc46a"/></linearGradient>
+<radialGradient id="houseplant-leaf" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#bfe69a"/><stop offset=".5" stop-color="#4f8a46"/><stop offset="1" stop-color="#1c3a1e"/></radialGradient>
+<radialGradient id="houseplant-drop" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd25a"/><stop offset="1" stop-color="#b8700e"/></radialGradient>
+<radialGradient id="houseplant-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd25a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+<radialGradient id="houseplant-soil" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#8a6a44"/><stop offset="1" stop-color="#2e2014"/></radialGradient>
+<filter id="houseplant-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="462" rx="140" ry="18" fill="#000" opacity=".35" filter="url(#houseplant-blur)"/>
+<path d="M150 450 C160 410 352 410 362 450Z" fill="url(#houseplant-soil)" stroke="#1a140c" stroke-width="7"/>
+<path d="M256 440 C250 330 262 220 256 120" fill="none" stroke="#132410" stroke-width="26" stroke-linecap="round"/>
+<path d="M256 440 C250 330 262 220 256 120" fill="none" stroke="url(#houseplant-stem)" stroke-width="13" stroke-linecap="round"/>
+<g stroke="#132410" stroke-width="7" stroke-linejoin="round">
+<path d="M256 124 C200 96 130 116 104 196 C96 226 100 250 108 270 C130 220 180 160 256 138Z" fill="url(#houseplant-leaf)"/>
+<path d="M256 124 C312 96 382 116 408 196 C416 226 412 250 404 270 C382 220 332 160 256 138Z" fill="url(#houseplant-leaf)"/>
+<path d="M254 200 C206 196 162 230 150 300 C176 270 214 236 254 222Z" fill="url(#houseplant-leaf)"/>
+<path d="M258 200 C306 196 350 230 362 300 C336 270 298 236 258 222Z" fill="url(#houseplant-leaf)"/>
+<path d="M256 120 C236 92 244 66 262 54 C278 72 276 100 256 120Z" fill="#9ccf72"/>
+</g>
+<path d="M130 180 C150 146 186 126 224 120" fill="none" stroke="#e6ffd0" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+<circle cx="112" cy="330" r="60" fill="url(#houseplant-glow)"/><circle cx="400" cy="330" r="60" fill="url(#houseplant-glow)"/><circle cx="196" cy="370" r="70" fill="url(#houseplant-glow)"/>
+<g stroke="#4a2a04" stroke-width="7"><path d="M112 282 C90 316 84 342 112 356 C140 342 134 316 112 282Z" fill="url(#houseplant-drop)"/><path d="M400 282 C378 316 372 342 400 356 C428 342 422 316 400 282Z" fill="url(#houseplant-drop)"/><path d="M196 318 C170 356 164 384 196 400 C228 384 222 356 196 318Z" fill="url(#houseplant-drop)"/></g><g fill="#fffbe0"><circle cx="104" cy="326" r="6"/><circle cx="392" cy="326" r="6"/><circle cx="186" cy="370" r="7"/></g>
+<path d="M60 120 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>
