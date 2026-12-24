@@ -78,13 +78,13 @@ const TRAFFIC = windows(air('bandpass', 1500, 0.5, 0.012, 0.043, 0.5));
 const LIVING_ROOM = [FRIDGE, CITY, TRAFFIC];
 const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpass', 900, 0.5, 0.035, 0.03, 0.25)];
 // The test jungle (jungle.js) is no room: its sounds follow what lives there. `hears` is what the stage says reaches the jelly:
-// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by) }
-const heard = (make, how) => (c, out, n) => {
+// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by), gust 0..1 (the wind there: jungle-wind.js) }
+const heard = (make, how, pans = true) => (c, out, n) => {
   const gain = c.createGain(), pan = c.createStereoPanner?.();
   gain.gain.value = 0;
   if (pan) gain.connect(pan).connect(out); else gain.connect(out);
   const layer = make(c, gain, n);
-  layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears) : 0, t, 0.35); pan?.pan.setTargetAtTime(hears?.side * 0.6 || 0, t, 0.3); };
+  layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears) : 0, t, 0.35); pan?.pan.setTargetAtTime(pans && hears?.side * 0.6 || 0, t, 0.3); };
   return layer;
 };
 // insects: two high notes trembling fast, swelling and sinking slowly
@@ -96,7 +96,7 @@ const crickets = (pitch, shake, swell, level) => (c, out) => {
   return { stop: (at) => [o, a, b].forEach((s) => s.stop(at)), gain: slow.gain, level };
 };
 const JUNGLE = [
-  air('lowpass', 520, 0.4, 0.06, 0.09, 0.5),                                                                  // wind in the canopy
+  heard(air('lowpass', 520, 0.4, 0.06, 0.09, 0.5), (h) => 0.6 + 0.9 * h.gust, false),                       // wind in the canopy, swelling as a gust goes by
   heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water),   // the river: its body, and its chatter close by
   heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
