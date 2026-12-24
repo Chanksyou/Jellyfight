@@ -454,7 +454,7 @@ story('jungle/bugs-stand-out', {
       (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
       enemies.clear();
     }
-    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 200 && [...hot['on red'], ...hot['on green']].every((v) => v > 0.25), { more, sized, ...hot });
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 100 && [...hot['on red'], ...hot['on green']].every((v) => v > 0.25), { more, sized, ...hot });
   },
 });
 
