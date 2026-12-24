@@ -11,11 +11,13 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels its older run. Every run on main finishes (its group is
-# its own run), so a red run on main names the merge that caused it (main-red.yml raises the alarm).
+# A newer push to a pull request cancels its older run. On main a started run always finishes, but
+# while one runs only the newest waiting merge is kept (it tests every merge before it too), so back-to-back
+# merges stop filling the queue; a red run on main names the merges since the last green (main-red.yml).
+# The "Number the build" bot's commit only writes version numbers, so it runs the guards alone, in its own group.
 concurrency:
-  group: game-checks-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  group: game-checks-${{ github.event.pull_request.number || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Number the build:') && 'main') || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Guards, the balance smoke check and story shards run side by side. Shards are balanced by measured time in
@@ -25,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: ${{ fromJSON(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Number the build:') && '[0]' || '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]') }}
     runs-on: ubuntu-latest
     container:
       # Keep in sync with tests/package.json; the install step checks this pin.
