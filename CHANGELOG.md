@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1160 turns the hidden Sourmere's corruption (`?mire=1`) from a sour green and orange, which got lost beside the sour pools, to a hot violet with deeper edges: on the bugs, their shadows, and the ground and water they foul. The colours are `--mire-corrupt`, `--mire-corrupt-edge`, `--mire-corrupt-stain`, `--mire-corrupt-rim` and `--mire-corrupt-cracks` in `content/look.css`. Stories `mire/its-corruption-is-violet`.
+
 v1159 the Deep End's score and Pearls bonus no longer stops at Depth 20 (×2): each Depth keeps adding 5% up to the deepest Depth, 36 (×2.8), and the leaderboard accepts the higher scores.
 
 v1158 gives every Treasure a name from the new world (Burst Pod, Snapjaw Leaf, Glimmer Swarm, Rebirth Seed…) in the test worlds (`?jungle=1`) and with `?world=wild`. Nine that already fit keep theirs. Pick text, the end screen's damage list and the one-off toasts follow; renamed Treasures show a stand-in icon until their own is painted. The game as shipped, saves and the Treasure Book are unchanged.
