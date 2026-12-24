@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { bus } from './events.js';
 import { LOOK } from './look.js';
-import { HALF, PLAY, rng, smooth } from './jungle-land.js';
+import { HALF, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { BREATH, EVERY } from './mire-land.js';
 import { MIRE } from './mire-water.js';
@@ -164,7 +164,7 @@ function runs(land) {
     // on from where the causeway ends: up onto the high ground; the great one past where the jelly starts, over the bank, and gone
     const t = land.tops[who], last = way[way.length - 1];
     if (t) for (let i = 1; i <= 8; i++) way.push([last[0] + (t.x * 0.95 - last[0]) * i / 8, last[1] + (t.z * 0.95 - last[1]) * i / 8]);
-    else for (let i = 1; i <= 40; i++) { const u = i / 40, m = 2.35 + (HALF - 0.12 - 2.35) * u, off = -side * 0.15 * Math.sin(Math.PI * Math.min(1, u * 1.35)) ** 2; way.push([home.sx * m - home.sz * off, home.sz * m + home.sx * off]); }
+    else for (let i = 1; i <= 40; i++) { const u = i / 40, m = 2.35 + (HALF - 0.12 - 2.35) * u, off = -side * 0.15 * Math.sin(Math.PI * Math.min(1, u * 2.4)) ** 2; way.push([home.sx * m - home.sz * off, home.sz * m + home.sx * off]); }
     for (let g = 0; g < 14; g++) for (let i = 1; i < way.length - 1; i++) way[i] = [(way[i - 1][0] + 2 * way[i][0] + way[i + 1][0]) / 4, (way[i - 1][1] + 2 * way[i][1] + way[i + 1][1]) / 4];
     const x = [], z = []; let left = 0;
     for (let i = 1; i < way.length; i++) { const [px, pz] = way[i - 1], [qx, qz] = way[i], d = Math.hypot(qx - px, qz - pz); for (; left < d; left += STEP) { x.push(px + (qx - px) * left / d); z.push(pz + (qz - pz) * left / d); } left -= d; }
@@ -239,12 +239,16 @@ float clearOf(vec3 at) {
   vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(at - j, e) / (l * l), 0.0, 1.0);
   return max(smoothstep(0.05, 0.17, distance(at, j + e * k)), smoothstep(0.09, 0.03, k * l)) * smoothstep(0.08, 0.3, distance(at, cameraPosition));   // (what is beside or behind the jelly stays)
 }
+// the noise at p, where one pixel spans "wide" of it; and a net of fine lines drawn from it, "band" how thick. Too small to draw, they even out into the light they
+// would give together: left alone, on her twigs and far down her roots, they break into dots that crawl
+vec4 grain(vec2 p, float wide) { return textureLod(uNoise, p, max(0.0, log2(wide * 128.0))); }
+float net(vec2 p, float band, float wide) { return mix(smoothstep(band, 0.0, abs(grain(p, wide).r - 0.5)), band * 2.2, smoothstep(band * 0.15, band * 0.42, wide)); }
 float speck(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
 const HEAD = '#include <common>\n#include <logdepthbuf_pars_vertex>\n', TAIL = '\n#include <logdepthbuf_vertex>\n}';
 const PIXEL = '#include <common>\n#include <logdepthbuf_pars_fragment>\n', OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 // (centroid: an arm's twigs are thin, and read a little outside themselves they would flash)
 const PARTS = `centroid varying vec3 vAt, vN; centroid varying vec4 vWay; centroid varying vec3 vOwn;
-uniform vec3 uAshA, uAshB, uMauve, uPink, uLamp;`;
+uniform vec3 uAshA, uAshB, uMauve, uPink, uLamp;`, ROUND = PARTS.replaceAll('centroid ', '');      // (her roots are thick enough without)
 const FLESH = /* glsl */`
 // her colours, with no light on them yet: ash over a little mauve, or well, mauve over pink. deep: how far inside
 vec3 flesh(float tone, float deep, float tip) {
@@ -288,16 +292,16 @@ export class Underbell {
         float round_ = vWay.z * ${f(1 / TAU)}, lamp = vWay.w, bell = step(who, -0.5), h = vOwn.x, well = uBreath.w;
         vec3 n = normalize(vN), eye = cameraPosition - vAt; float far = length(eye); eye /= far;
         vec2 q = bell > 0.5 ? vec2(round_ * 9.0, s * 0.55) : vec2(round_, s * 2.4 + who * 0.37);
-        vec4 broad = texture2D(uNoise, q), fine = texture2D(uNoise, q * vec2(4.0, 3.0) + 0.3);
+        float wide = fwidth(round_); vec4 broad = grain(q, wide * mix(1.0, 9.0, bell)), fine = grain(q * vec2(4.0, 3.0) + 0.3, wide * mix(4.0, 36.0, bell));
         n = normalize(n + (vec3(fine.r, broad.b, fine.a) - 0.5) * 0.4);
         // the ways the light takes in her: a canal to each lobe that branches near the rim, or veins winding up an arm
         float vein, deep, tip, lap = 0.0;
         if (bell > 0.5) {
           lap = abs(fract(round_ * ${f(LAPS)}) - 0.5);
-          float web = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(round_ * 8.0, s * 0.9)).r - 0.5));
+          float web = net(vec2(round_ * 8.0, s * 0.9), 0.045, wide * 8.0);
           vein = smoothstep(0.1, 0.02, lap + 0.05 * (fine.g - 0.5)) * smoothstep(0.3, 0.45, s) * smoothstep(1.06, 0.98, s) + 0.7 * web * smoothstep(0.55, 0.85, s) * smoothstep(1.25, 1.0, s) + 0.5 * web * smoothstep(0.5, 0.2, s);
           deep = smoothstep(0.95, 0.3, s) + 0.9 * smoothstep(1.03, 1.2, s); tip = smoothstep(0.85, 1.0, s) * smoothstep(1.25, 1.02, s);
-        } else { vein = smoothstep(0.07, 0.0, abs(texture2D(uNoise, vec2(round_ + s * 0.4, s * 1.5 + who * 0.29)).r - 0.5)); deep = smoothstep(0.75, 0.0, s); tip = smoothstep(0.35, 1.0, s) * (0.4 + 0.6 * lamp); }
+        } else { vein = net(vec2(round_ + s * 0.4, s * 1.5 + who * 0.29), 0.075, wide); deep = smoothstep(0.75, 0.0, s); tip = smoothstep(0.35, 1.0, s) * (0.4 + 0.6 * lamp); }
         // (the ash has settled on what faces up; under it she is still herself)
         float dust = smoothstep(-0.35, 0.75, n.y + 0.9 * (broad.g - 0.5));
         vec3 col = flesh(0.05 + broad.g * 0.5 + 0.4 * (fine.g - 0.5) + 0.38 * dust * (1.0 - 0.6 * well) - 0.18 * vein, deep + 0.6 * (1.0 - dust), tip);
@@ -326,16 +330,16 @@ export class Underbell {
 
     // --- her roots: her own flesh where they leave her, drowned wood further off, moss creeping over them
     put(bark.geometry(), {
-      vertexShader: `${HEAD}attribute vec4 aWay; ${PARTS}
+      vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND}
         void main() { vAt = position; vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
-      fragmentShader: `${PIXEL}${PARTS} uniform vec3 uWoodA, uWoodB, uMossA, uMossB;
+      fragmentShader: `${PIXEL}${ROUND} uniform vec3 uWoodA, uWoodB, uMossA, uMossB;
         ${SHARED}${MIRE}${HER}${LIGHT}${FLESH}
         void main() {
         #include <logdepthbuf_fragment>
         float s = vWay.x, who = vWay.y, v = vWay.z, great = step(2.5, who), own = vWay.w, run = running(s, who), old = smoothstep(0.35, 2.0, s);
         vec3 eye = cameraPosition - vAt, n = normalize(vN); float far = length(eye), near = smoothstep(1.4, 0.5, far); eye /= far;
         // fibres run along it, winding a little; lumps and rings across
-        vec4 a = texture2D(uNoise, vec2(v + s * 0.4, s * 0.8 + own)), b = texture2D(uNoise, vec2(v * 4.0 + s * 1.7, s * 1.1 + own)), c = texture2D(uNoise, vec2(v * 9.0 + s * 3.0, s * 3.1 + own));
+        float wide = fwidth(v); vec4 a = grain(vec2(v + s * 0.4, s * 0.8 + own), wide), b = grain(vec2(v * 4.0 + s * 1.7, s * 1.1 + own), wide * 4.0), c = grain(vec2(v * 9.0 + s * 3.0, s * 3.1 + own), wide * 9.0);
         n = normalize(n + (vec3(b.g, a.b, b.a) - 0.5) * 0.7 + (vec3(c.r, c.b, c.a) - 0.5) * 0.5 * near);
         float tone = a.g * 0.55 + 0.8 * (b.g - 0.5) + 0.6 * (c.g - 0.5) * near, up = n.y;
         vec3 col = mix(flesh(tone + 0.15 * smoothstep(0.0, 0.9, up), 0.7, 0.0) * 0.72, mix(uWoodA, uWoodB, clamp(tone, 0.0, 1.0)), old * 0.8);
@@ -347,10 +351,10 @@ export class Underbell {
         vec3 moon = uMoon * canopy(vAt.xz) * open, j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), jn = dot(n, j) * inversesqrt(d2 + 1e-6); vec3 jelly = uJellyColor * uJellyLight * 1.2 / (d2 + 0.004);
         col *= mix(uUnder, uSky, up * 0.5 + 0.5) * open + moon * max(0.0, (m + 0.15) / 1.15) + jelly * max(0.0, jn) + ground.rgb * 1.6 * uEmit;
         col += (moon * pow(max(0.0, dot(n, normalize(uMoonDir + eye))), 28.0) * 0.35 + jelly * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye))), 24.0) * 0.25) * (0.35 + 0.65 * max(damp, 1.0 - old)) * (1.0 - moss);
-        col += uSky * rim * rim * rim * 0.25 * open * (1.0 - moss);
+        col += uSky * rim * rim * rim * 0.25 * open * (1.0 - moss) * (1.0 - smoothstep(0.02, 0.1, wide));
         // the light in it: fine veins under the skin, and the whole of it glowing as a pulse goes by
-        float line = smoothstep(0.034, 0.0, abs(texture2D(uNoise, vec2(v + s * 0.5, s * 0.5 + own)).r - 0.5)), thread = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(v * 2.0 + s * 1.1, s * 0.7 + own + 0.4)).r - 0.5));
-        float on = (line * 0.8 + thread * 0.4) * (0.11 + 0.05 * great + 1.15 * run + 0.55 * w.r) + (0.02 + 0.34 * run) * (rim * rim + 0.22) * (0.6 + 0.8 * a.r);
+        float line = net(vec2(v + s * 0.5, s * 0.5 + own), 0.04, wide), thread = net(vec2(v * 2.0 + s * 1.1, s * 0.7 + own + 0.4), 0.05, wide * 2.0), thin = smoothstep(0.02, 0.1, wide), edge = mix(rim * rim, 0.25, thin);
+        float on = (line * 0.8 + thread * 0.4) * (0.11 + 0.05 * great + 1.15 * run + 0.55 * w.r) + (0.02 + 0.34 * run) * (edge + 0.22) * (0.6 + 0.8 * a.r);
         col += uLamp * uEmit * (0.5 + 0.6 * uBreath.w) * on * (1.0 - 0.75 * moss) * (1.0 - 0.8 * w.b);
         col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
         gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);${OUT}}`,
@@ -381,9 +385,9 @@ export class Underbell {
           float see = who < 0.0 ? 1.0 : clearOf(vAt); if (see < 0.02) discard;
           float edge = vWay.w, bell = step(who, -0.5), round_ = vWay.z * ${f(1 / TAU)};
           vec3 eye = cameraPosition - vAt; float far = length(eye); eye /= far; vec3 n = normalize(vN); if (dot(n, eye) < 0.0) n = -n;
-          vec4 q = texture2D(uNoise, bell > 0.5 ? vec2(round_ * 9.0, s * 0.5) : vec2(vWay.z * 0.6, edge * 0.35 + who * 0.21));
+          vec2 on_ = bell > 0.5 ? vec2(round_ * 9.0, s * 0.5) : vec2(vWay.z * 0.6, edge * 0.35 + who * 0.21); float wide = max(fwidth(on_.x), fwidth(on_.y)); vec4 q = grain(on_, wide);
           float rim = 1.0 - max(0.0, dot(n, eye)), hem = smoothstep(0.72, 1.0, edge), open = bell > 0.5 ? 0.9 : clamp(0.25 + 1.5 * vOwn.x + 0.9 * max(0.0, vOwn.y - 0.1), 0.0, 1.0), m = abs(dot(n, uMoonDir)), behind = pow(max(0.0, dot(-eye, uMoonDir)), 3.0);
-          float lap = bell > 0.5 ? abs(fract(round_ * ${f(LAPS)}) - 0.5) : 1.0, ray = bell > 0.5 ? smoothstep(0.09, 0.0, lap) + 0.6 * smoothstep(0.05, 0.0, abs(lap - 0.2 - 0.12 * edge)) : smoothstep(0.08, 0.0, abs(q.r - 0.5)) * 0.8;
+          float lap = bell > 0.5 ? abs(fract(round_ * ${f(LAPS)}) - 0.5) : 1.0, ray = bell > 0.5 ? smoothstep(0.09, 0.0, lap) + 0.6 * smoothstep(0.05, 0.0, abs(lap - 0.2 - 0.12 * edge)) : net(on_, 0.08, wide) * 0.8;
           vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j); vec3 jelly = uJellyColor * uJellyLight * 1.1 / (d2 + 0.008), moon = uMoon * canopy(vAt.xz) * open;
           // thin: it takes a little of what is behind it away, and gives back the sky at its edges and the moon through it
           a = (0.16 + 0.3 * rim * rim + 0.22 * hem + 0.12 * ray) * see;
