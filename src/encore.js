@@ -981,7 +981,7 @@ function boothBox(booth) {
 }
 
 function forceField(booth) {
-  const mat = new VolumeMaterial(LOOK.color('encore-shield', '#3fd0ff'), 'dome');
+  const mat = new VolumeMaterial(LOOK.color('encore-shield', '#3fd0ff'), 'dome', false);
   mat.progress = 1;
   mat.uniforms.uHex.value = LOOK.num('encore-shield-hex', 28);
   mat.uniforms.uGlow.value = LOOK.num('encore-shield-glow', 2.4);

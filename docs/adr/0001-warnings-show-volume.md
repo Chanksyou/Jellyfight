@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0004 (the hit areas stay 3D; only the drawn volume is hidden)
 ---
 
 # Warnings show volume, not just a floor shape

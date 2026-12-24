@@ -18,7 +18,7 @@ export class Shield {
     this.color = LOOK.color('shield', '#b8e6ff');
     this.group = new THREE.Group();
     this.group.name = 'Shield';
-    const material = new VolumeMaterial(this.color, 'sphere');   // the Warnings' shader: nothing new to build
+    const material = new VolumeMaterial(this.color, 'sphere', false);   // the Warnings' shader: nothing new to build
     material.uniforms.uHex.value = LOOK.num('shield-hex', 80);
     this.shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), material);
     this.group.add(this.shell);

@@ -137,10 +137,11 @@ stages `src/stage1.js` to `src/stage4.js`.
    sphere on a surface, a whole one in mid-air: `blastHits(centre, r, player.position, cfg)`), a
    **Shot** (aimed in 3D at the jelly, in the air or on the ground: `fx.orb(colour)` + `fx.orbTick`
    each frame + `fx.free`), or a lane or cone with a real height. A **Warning** is a floor shape (a
-   `TeleMaterial`: circle / wedge / strip) plus a hex-shell volume of the space the attack will fill
-   (`fx.volume(colour, kind, pos, r)`, a `VolumeMaterial`; a new kind is one entry in vfx.js's
-   `VOLUME`), both in the source's colour, their `progress` filling together to the moment of the
-   hit and removed together. A hit landing is `fx.impact`. Don't add plain grey or brown attacks.
+   `TeleMaterial`: circle / wedge / strip) in the source's colour, filling to the moment of the hit.
+   Warnings are drawn flat (`docs/adr/0004-warnings-are-flat.md`): still make the volume of the space
+   the attack will fill (`fx.volume(colour, kind, pos, r)`, a `VolumeMaterial`; a new kind is one
+   entry in vfx.js's `VOLUME`), set its `progress` with the floor shape's and remove them together,
+   but it is hidden (`--warning-volume-show: 0`). A hit landing is `fx.impact`. Don't add plain grey or brown attacks.
 4. **Look values go in `content/look.css`**, not literals in code. Read them with
    `LOOK.num(name, fallback)` / `LOOK.color(...)` / `LOOK.list(...)`.
 5. **Don't quietly re-balance.** If a change could make the game harder or easier, offer to
