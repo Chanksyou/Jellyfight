@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1158 gives every Treasure a name from the new world (Burst Pod, Snapjaw Leaf, Glimmer Swarm, Rebirth Seed…) in the test worlds (`?jungle=1`) and with `?world=wild`. Nine that already fit keep theirs. Pick text, the end screen's damage list and the one-off toasts follow; renamed Treasures show a stand-in icon until their own is painted. The game as shipped, saves and the Treasure Book are unchanged.
+
+v1157 gives every Treasure in the test worlds (`?jungle=1`, `?mire=1`, `?world=wild`) a hand-drawn picture of its new-world name, in place of the stand-in emoji. The game as shipped is unchanged.
+
 v1156 adds the Loomwalker to the hidden test jungle (`?jungle=1`), on the high ground the Mug stood in for (the Lampback moves to the Kettle's): a harvestman that keeps the threads lying across its ground. It walks on six long legs that step in two sets of three, its feelers tapping ahead, and bobs when alarmed. It spears with both front legs (two circles), snaps close in front (a wedge), plucks the thread you stand on into a ringing wall, and climbs its own line to drop on you from above (a dome). After every Spear its front legs stay stuck in the ground for 2 s: that's the moment to hit it. Under 65% Health it frenzies: three spears in a row, three snaps, two plucks. Beaten, it heals and walks its threads, mending them. Recorded sounds throughout.
 
 v1155 adds the test jungle's second Elite of its own, the Lampback (`?jungle=1`): a low, leaf-scaled gardener with glowing Lantern buds on its back, afraid the jelly has come to steal them. It picks its attack by where you stand: it rears and slams down in front, throws sick buds when you're far, whips its tail low behind it (jump it), and every third attack rolls down a lane and tips onto its side, the time to hit it. Under 65% one bud opens and it panics. Beaten, it heals and plants new Lantern boughs on its high ground. It has recorded sounds of its own.

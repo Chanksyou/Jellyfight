@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="pressedClover-leaf" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#cfe0a0"/><stop offset=".5" stop-color="#6e8a48"/><stop offset="1" stop-color="#2a3a1a"/></radialGradient>
+<radialGradient id="pressedClover-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8ffb0" stop-opacity=".75"/><stop offset="1" stop-color="#d8ffb0" stop-opacity="0"/></radialGradient>
+<filter id="pressedClover-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="256" cy="452" rx="140" ry="18" fill="#000" opacity=".3" filter="url(#pressedClover-blur)"/>
+<circle cx="256" cy="230" r="200" fill="url(#pressedClover-glow)" opacity=".55"/>
+<!-- stem -->
+<path d="M256 250 C270 320 300 380 340 440" stroke="#1a140c" stroke-width="20" fill="none" stroke-linecap="round"/>
+<path d="M256 250 C270 320 300 380 340 440" stroke="#7a8a4a" stroke-width="9" fill="none" stroke-linecap="round"/>
+<!-- four heart leaves, flat and pressed -->
+<g stroke="#1a2010" stroke-width="7" stroke-linejoin="round" fill="url(#pressedClover-leaf)">
+<path id="pressedClover-l" d="M256 240 C200 220 150 180 160 130 C168 92 214 86 236 112 C238 80 270 64 296 80 C330 104 300 180 256 240Z" transform="rotate(-45 256 240)"/>
+<path d="M256 240 C200 220 150 180 160 130 C168 92 214 86 236 112 C238 80 270 64 296 80 C330 104 300 180 256 240Z" transform="rotate(45 256 240)"/>
+<path d="M256 240 C200 220 150 180 160 130 C168 92 214 86 236 112 C238 80 270 64 296 80 C330 104 300 180 256 240Z" transform="rotate(135 256 240)"/>
+<path d="M256 240 C200 220 150 180 160 130 C168 92 214 86 236 112 C238 80 270 64 296 80 C330 104 300 180 256 240Z" transform="rotate(-135 256 240)"/>
+</g>
+<!-- pale pressed-flat veins and a faded edge -->
+<g stroke="#e8f0c0" stroke-width="5" stroke-linecap="round" opacity=".6" fill="none">
+<path d="M256 240 L170 160"/><path d="M256 240 L342 160"/><path d="M256 240 L342 320"/><path d="M256 240 L170 320"/></g>
+<circle cx="256" cy="240" r="30" fill="#e8ffb8" opacity=".55" filter="url(#pressedClover-blur)"/>
+<path d="M120 150 C140 110 180 90 216 92" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".55"/>
+<g fill="#eaffcc"><circle cx="440" cy="120" r="7"/></g>
+<path d="M420 50 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>

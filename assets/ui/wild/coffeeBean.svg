@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<radialGradient id="coffeeBean-seed" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#f0a06a"/><stop offset=".45" stop-color="#9a3a1e"/><stop offset="1" stop-color="#36100a"/></radialGradient>
+<linearGradient id="coffeeBean-seam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c8"/><stop offset=".5" stop-color="#ffc25a"/><stop offset="1" stop-color="#ff8a2a"/></linearGradient>
+<radialGradient id="coffeeBean-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb860" stop-opacity=".7"/><stop offset="1" stop-color="#ffb860" stop-opacity="0"/></radialGradient>
+<filter id="coffeeBean-blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="290" cy="452" rx="110" ry="20" fill="#000" opacity=".35" filter="url(#coffeeBean-blur)"/>
+<circle cx="290" cy="250" r="160" fill="url(#coffeeBean-glow)"/>
+<g fill="none" stroke="#ffc870" stroke-linecap="round"><path d="M60 200 L150 200" stroke-width="14" opacity=".8"/><path d="M40 268 L150 268" stroke-width="16" opacity=".9"/><path d="M70 336 L156 336" stroke-width="12" opacity=".65"/></g>
+<g transform="rotate(28 290 260)">
+<path d="M290 96 C300 60 330 40 366 38 C356 72 326 92 290 96Z" fill="#8fcf5a" stroke="#1f0c06" stroke-width="7"/><path d="M290 96 C270 70 240 62 214 70 C230 92 260 100 290 96Z" fill="#6fae48" stroke="#1f0c06" stroke-width="7"/><path d="M290 90 C376 150 408 250 390 330 C372 410 208 410 190 330 C172 250 204 150 290 90Z" fill="url(#coffeeBean-seed)" stroke="#1f0c06" stroke-width="8"/>
+<path d="M290 104 L276 150 L300 186 L280 228 L298 262" fill="none" stroke="#ffb050" stroke-width="40" opacity=".4" filter="url(#coffeeBean-blur)"/>
+<path d="M290 104 L276 150 L300 186 L280 228 L298 262" fill="none" stroke="#1f0c06" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M290 104 L276 150 L300 186 L280 228 L298 262" fill="none" stroke="url(#coffeeBean-seam)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M216 160 C200 210 200 290 218 350" fill="none" stroke="#ffd0a8" stroke-width="11" stroke-linecap="round" opacity=".55"/>
+<g fill="#3a140a" opacity=".5"><circle cx="330" cy="320" r="8"/><circle cx="250" cy="340" r="7"/><circle cx="300" cy="370" r="6"/></g>
+</g>
+<path d="M440 220 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#fff"/>
+</svg>
