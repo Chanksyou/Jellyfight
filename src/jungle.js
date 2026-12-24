@@ -450,7 +450,8 @@ class Jungle {
       if (near) { W.spot(W.press, P.x, P.z, 0.075, 5 * dt); this.stepped += step; if (this.stepped > 0.24) { this.stepped = 0; W.pulse(P.x, P.z, 0.62); } }
       // it swims up against the wall: a light runs off both ways through the wall's roots
       const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
-      if (edge > PLAY - 0.09 && (this.touch -= dt) <= 0) { this.touch = 0.9; this.touched++; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
+      this.touch -= dt;   // (it runs down away from the wall too, or the next touch would wait out the last one's)
+      if (edge > PLAY - 0.09 && this.touch <= 0) { this.touch = 0.9; this.touched++; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
       // each bug's corruption burns in the air round it
       for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second

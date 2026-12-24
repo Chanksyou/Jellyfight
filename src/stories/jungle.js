@@ -692,7 +692,7 @@ story('jungle/the-edge-is-a-wall', {
     const maps = [J.land, ...Array.from({ length: 6 }, (_, i) => makeLand(700 + i))].map(walls), roots = []; J.root.traverse((o) => { if (o.name === "the wall's roots") roots.push(o); });
     const spot = [0, 0.4, 0.8, 1.2, 1.6, 2, -0.4, -0.8, -1.2, -1.6].find((z) => !J.taken(P - 0.1, z, 0.15) && J.land.slope(P - 0.1, z) < 0.5);
     stand(P - 0.25, spot); step(30); const was = J.touched, before = glow(P + 0.04, spot + 0.5) + glow(P + 0.04, spot - 0.5);
-    tp(P - 0.07, J.land.at(P - 0.07, spot) + 0.01, spot, 0); let after = 0; for (let i = 0; i < 130 && after < 0.2; i++) { step(1); after = Math.max(after, Math.min(glow(P + 0.04, spot + 0.4), glow(P + 0.04, spot - 0.4))); }
+    tp(P - 0.07, J.land.at(P - 0.07, spot) + 0.01, spot, 0); let after = 0; for (let i = 0; i < 60; i++) { step(1); after = Math.max(after, Math.min(glow(P + 0.04, spot + 0.4), glow(P + 0.04, spot - 0.4))); }
     return ok(maps.every((m) => m > 0.3) && roots.length === 4 && J.touched > was && after > 0.15, { maps, roots: roots.length, spot, before, after });
   },
 });
