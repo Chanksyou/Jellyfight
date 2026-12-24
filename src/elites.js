@@ -1580,7 +1580,7 @@ export class Elites {
         e.gems.splice(i, 1); e.spots.splice(i, 1);
         for (const m of e.tele.splice(i * 2, 2)) this.scene.remove(m);
       }
-      if (e.state !== 'idle' && !onIts && (!raining || !e.gems.length) && !(e.brain && to.length() < e.aggro)) e.cancelAttack();   // (a brain's reach is wider than its ground: it finishes what it began while you're still close)
+      if (e.state !== 'idle' && !onIts && (!raining || !e.gems.length)) e.cancelAttack();
       // one that moves itself (the Veilcrane): only when it may attack, and which attack, is decided here
       if (e.brain) {
         e.cool -= dt * CONTENT.elites.pace.recover; e.stateT += dt;
