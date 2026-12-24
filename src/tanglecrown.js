@@ -166,6 +166,7 @@ export class Tanglecrown {
   tailFoot(pivot) {
     const T = this.tail, P = this.model.points, R = this.r_, from = Math.floor(pivot / SEG);
     if (T.k <= 0) T.foot = 0;
+    else if (!T.foot && this.state === 'strike' && this.inSkin() < NB) T.foot = NB;   // (nor does one still in its old skin)
     else if (!T.foot) { T.foot = from; for (let i = NB - 1; i > T.foot; i--) for (let j = 0; j < i - 12; j++) if (hypot(P[i * 3] - P[j * 3], P[i * 3 + 2] - P[j * 3 + 2]) < R[i] + R[j] + 0.06) { T.foot = this.state === 'strike' || i + 3 > NB - 8 ? NB : i + 3; break; } }
     return T.foot || from;
   }
@@ -530,7 +531,8 @@ export class Tanglecrown {
     if (this.sub === 1) {                                   // round it, the ring closing: it ends a body's width inside where it began
       this.orbit(dt, c, R + 0.04 - 0.15 * smooth(0.35, 1, this.st / S.windup), this.side, lap / S.windup);
       this.look += clamp(turn(this.bearingTo(P) - this.look), -5 * dt, 5 * dt);   // (its head on the jelly all the way round)
-      this.ease('neck', 0.5, 5, dt); this.poise(dt, 0.22, 0.85, 9, 0); this.ease('jaw', 0.45, 5, dt); this.ease('flare', 0.85, 5, dt); this.ease('pitch', -0.32, 5, dt);
+      this.ease('neck', 0.5, 5, dt); this.poise(dt, 0.22 + 0.10 * smooth(0.6, 1, this.st / S.windup), 0.85, 9, 0);   // (up over the ring as it closes, so its jaw and crown clear it)
+      this.ease('jaw', 0.45, 5, dt); this.ease('flare', 0.85, 5, dt); this.ease('pitch', -0.32, 5, dt);
       if ((this.puffT = (this.puffT || 0) - dt) <= 0) { this.puffT = 0.06; this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.015), 0.10, 1, 0.12); }
       this.ring.set(this.st / S.windup);
       if (this.st >= S.windup) { this.sub = 2; this.st = 0; this.drawn = 1; this.from = this.trail.gone - this.from; sfx.tangleSqueeze(); }
@@ -538,7 +540,7 @@ export class Tanglecrown {
     }
     if (this.sub === 2) {                                   // squeeze
       const k = smooth(0, 1, this.st / 0.2);
-      this.squeeze(c, k); this.poise(dt, 0.24, 0.8, 9, 0); this.look += clamp(turn(this.bearingTo(c) - this.look), -8 * dt, 8 * dt); this.ease('jaw', 1, 12, dt); this.flare = 1;
+      this.squeeze(c, k); this.poise(dt, 0.36, 0.8, 9, 0); this.look += clamp(turn(this.bearingTo(c) - this.look), -8 * dt, 8 * dt); this.ease('jaw', 1, 12, dt); this.flare = 1;
       if (!this.hitDone && k >= 1) {
         this.hitDone = true; this.unmark(this.ring); this.ring = null;
         if (floorShapeHits('circle', c, R * 0.92, S.height, P, this.body)) this.struck(S.dmg, c, S.knock * 0.3, 'coil', { position: P });
