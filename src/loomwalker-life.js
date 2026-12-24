@@ -12,6 +12,7 @@
 // than keys say.
 import { REST, THREADS } from './loomwalker-model.js';
 import { sfx } from './sfx.js';
+import { spot } from './elite-roam.js';
 
 const { sin, hypot, atan2, cos, PI, abs, min, max, floor } = Math, random = () => Math.random();   // (a story swaps Math.random for a seeded one)
 const roll = (a, b) => a + (b - a) * random(), side = () => (random() < 0.5 ? -1 : 1), wrap = (a) => atan2(sin(a), cos(a)), mix = (a, b, k) => a + (b - a) * k;
@@ -100,26 +101,14 @@ export const ACTS = {
 
 export class Life {
   constructor(brain) { this.c = brain; this.last = []; this.act = null; this.shy = 3; this.apart = true; this.halt = 0; this.wary = 0; this.done = false; this.begin('mend'); }   // (the first thing it does, well again, is mend)
-  // ground it can stand on: level, near its spot
-  level(x, z) {
-    const c = this.c, at = (a, b) => c.jungle.land.at(c.home.x + a, c.home.z + b), y = at(x, z);
+  // ground it can stand on: level, near its spot (its threads' far ends lie past it: it may walk back in from there)
+  level(c, x, z) {
+    const at = (a, b) => c.jungle.land.at(c.home.x + a, c.home.z + b), y = at(x, z);
     return hypot(x, z) < RANGE && abs(y - c.home.y) < 0.04 && abs(at(x + 0.05, z) - y) < 0.012 && abs(at(x, z + 0.05) - y) < 0.012;
   }
-  // is the way there all level, and are you out of it?
-  clear(x, z) {
-    const c = this.c, dx = x - c.x, dz = z - c.z, d = hypot(dx, dz), n = Math.ceil(d / 0.06), from = hypot(c.x, c.z);
-    if (!this.level(x, z)) return false;
-    for (let i = 1; i < n; i++) { const px = c.x + dx * i / n, pz = c.z + dz * i / n; if (!this.level(px, pz) && hypot(px, pz) > from) return false; }   // (off its level ground, as at a thread's far end, any way back in will do)
-    const u = max(0, min(1, ((c.px - c.x) * dx + (c.pz - c.z) * dz) / (d * d || 1)));
-    return hypot(c.x + dx * u - c.px, c.z + dz * u - c.pz) > ROOM;
-  }
-  // somewhere else to be, rather ahead of it than behind; with nowhere to go it does something else where it is
+  // somewhere else to be (elite-roam.js); with nowhere to go it does something else where it is
   stroll() {
-    const c = this.c; let best = null, most = -1;
-    for (let i = 0; i < 24; i++) {
-      const a = roll(-PI, PI), d = roll(0.18, 0.55), x = c.x + sin(a) * d, z = c.z + cos(a) * d; if (!this.clear(x, z)) continue;
-      const v = random() + 0.35 * cos(wrap(a - c.yaw)); if (v > most) { most = v; best = { x, z }; }
-    }
+    const c = this.c, best = spot(c, ROOM, 0.18, 0.55, this.level);
     if (!best) { this.some(); return; }
     this.to = best; this.act = null; this.held = 0; this.halt = 0; c.play('stroll', 9e9, {}); c.fade = 0.5;
   }
