@@ -1060,14 +1060,16 @@
   /* --- the test jungle (?jungle=1, src/jungle.js): it has no lamps, so the sky, the moon, the jelly and the Weave light it --- */
   --jungle-sky-light: #7c99a3;   /* what falls from the canopy's gaps, on everything facing up */
   --jungle-under-light: #36383d; /* and what comes back up from the ground */
-  --jungle-moon: #c3d3df;        /* the patches of moonlight that drift with the wind */
+  --jungle-moon: #95a1aa;        /* the patches of moonlight that drift with the wind */
   --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
-  --jungle-jelly-light: 0.011;           /* how far the jelly lights the leaves and moss round it */
+  --jungle-jelly-light: 0.06;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
+  --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
+  --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
-  --jungle-leaf-through: 1;              /* how much light comes through a leaf lit from behind */
+  --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
-  --jungle-leaf-wax: 1;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
-  --jungle-glow: 1;                      /* everything the jungle lights itself with (0 = a dark jungle) */
+  --jungle-leaf-wax: 2;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
+  --jungle-glow: 1.7;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
   --jungle-corrupt-cracks: 1;  --jungle-corrupt-rim: 1.2;      /* how bright a bug's body burns (six patterns: CORRUPT_LOOK in src/enemies.js), and its edge */

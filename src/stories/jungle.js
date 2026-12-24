@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, cliffs, cut, lost, makeLand } from '../jungle-land.js';
+import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
@@ -742,12 +742,49 @@ story('jungle/the-floor-goes-with-the-jelly', {
       P.set(t[0] + x, t[1], t[2]); camera.position.copy(P); F.update(9, P, camera, 1e6);
       R.setRenderTarget(T); R.setClearAlpha(0); R.clear(); R.render(scene, eye);
       const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(T, 0, 0, n, n, px); return px;
-    }, apart = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) k++; return k / (n * n); }, drawn = (a) => { let k = 0; for (let i = 3; i < a.length; i += 4) if (a[i]) k++; return k / (n * n); };
+    }, apart = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 24) k++; return k / (n * n); }, drawn = (a) => { let k = 0; for (let i = 3; i < a.length; i += 4) if (a[i]) k++; return k / (n * n); };
     scene.add(F.moss, F.things); J.uniforms.uJ.value.set(0, 9, 0);
     let here, gone, back, step;
     try { here = from(0); gone = from(1.5); back = from(0); step = from(0.11); } finally { parent.add(F.moss, F.things); J.uniforms.uJ.value.copy(was); R.setRenderTarget(null); R.setClearAlpha(clear); T.dispose(); }
     const full = F.triangles; F.update(9, P, camera, 0); const least = F.triangles; F.update(9, P, camera, 1e6);
     const seen = { here: drawn(here), gone: drawn(gone), back: apart(here, back), step: apart(here, step), other: apart(here, gone), full, least };
     return ok(seen.here > 0.2 && seen.gone === 0 && seen.back === 0 && seen.step < 0.02 && seen.other > 0.1 && full <= 20000 && least < 14000, seen);
+  },
+});
+
+story('jungle/night-has-pools-of-light', {
+  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is several times brighter than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
+  jungle: true, readback: true,
+  setup() {
+    fresh({ bubbles: false });
+    const J = jungle(), G = J.uniforms.uGlowMap.value.image, glowAt = (x, z) => { const i = Math.round((x / (2 * HALF) + 0.5) * G.width - 0.5), j = Math.round((z / (2 * HALF) + 0.5) * G.height - 0.5), k = (j * G.width + i) * 4; return G.data[k] + G.data[k + 1] + G.data[k + 2]; };
+    this.glowAt = glowAt;
+    // a flat dry spot with nothing glowing within half a metre (the pool is the jelly's own)
+    let spot = null;
+    for (let r = 0; r < 2.4 && !spot; r += 0.2) for (let a = 0; a < 12 && !spot; a++) {
+      const x = Math.cos(a * 0.52) * r, z = Math.sin(a * 0.52) * r;
+      if (J.land.water(x, z) > 0.002 || J.land.slope(x, z) > 0.3) continue;
+      let lit = 0; for (let b = 0; b < 8; b++) for (const d of [0.15, 0.3, 0.5]) lit = Math.max(lit, glowAt(x + Math.cos(b * 0.785) * d, z + Math.sin(b * 0.785) * d));
+      if (lit < 3) spot = [x, z];
+    }
+    this.spot = spot; stand(...spot); step(30);
+  },
+  play() {
+    const { APT } = G(), J = jungle(), R = APT.renderer, n = 160, wide = 5.2, [x0, z0] = this.spot, y0 = J.land.at(x0, z0);
+    const T = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), scene = new THREE.Scene(), ground = J.root.children.filter((o) => o.name === 'jungle ground'), haze = J.uniforms.uHazeK.value;
+    const eye = new THREE.OrthographicCamera(-wide / 2, wide / 2, wide / 2, -wide / 2, 0.01, 4); eye.position.set(x0, y0 + 0.6, z0); eye.up.set(0, 0, -1); eye.lookAt(x0, y0, z0); eye.updateMatrixWorld();
+    const px = new Float32Array(n * n * 4);
+    scene.add(...ground); J.uniforms.uHazeK.value = 0;   // (the light on the ground, not the far haze)
+    try { R.setRenderTarget(T); R.clear(); R.render(scene, eye); R.readRenderTargetPixels(T, 0, 0, n, n, px); } finally { J.root.add(...ground); J.uniforms.uHazeK.value = haze; R.setRenderTarget(null); T.dispose(); }
+    const near = [], far = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const dx = ((i + 0.5) / n - 0.5) * wide, dz = -((j + 0.5) / n - 0.5) * wide, r = Math.hypot(dx, dz), k = (j * n + i) * 4, L = 0.2126 * px[k] + 0.7152 * px[k + 1] + 0.0722 * px[k + 2];
+      if (r > 0.06 && r < 0.22) near.push(L);
+      else if (r > 1.6 && r < 2.5 && this.glowAt(x0 + dx, z0 + dz) < 2 && J.land.water(x0 + dx, z0 + dz) < 0.002) far.push(L);
+    }
+    const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length; far.sort((a, b) => a - b);
+    const seen = { spot: this.spot.map((v) => +v.toFixed(2)), near: +mean(near).toFixed(4), far: +mean(far).toFixed(4), darkest: +far[Math.floor(far.length * 0.05)].toFixed(4), farPixels: far.length };
+    seen.ratio = +(seen.near / seen.far).toFixed(2);
+    return ok(far.length > 2000 && seen.ratio > 3 && seen.darkest > 0.004, seen);
   },
 });

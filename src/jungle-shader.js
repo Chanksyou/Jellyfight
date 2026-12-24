@@ -104,18 +104,20 @@ function skinPicture() {
 export function jungleUniforms(weave) {
   const c = (n, d) => ({ value: lit(n, d) }), v = (n, d) => ({ value: LOOK.num(n, d) });
   return {
-    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.011),
+    uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.06),
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
-    uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#c3d3df'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
+    uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
-    uEmit: v('jungle-glow', 1), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 1), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 1),
+    uEmit: v('jungle-glow', 1.7), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2),
+    uNight: v('jungle-night', 0.3), uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) },
   };
 }
 
 export const SHARED = /* glsl */`
-uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight;
+uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNight: how much of the sky's light reaches the floor
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uHaze, uMist;
+uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
 vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
 // how much moonlight falls through the leaves overhead, drifting with the wind
@@ -125,6 +127,7 @@ float mistAt(vec3 p, float above, float hollow) {
   float drift = texture2D(uNoise, p.xz * 0.21 + uT * vec2(0.006, 0.004)).r * 0.6 + texture2D(uNoise, p.xz * 0.6 - uT * vec2(0.007, -0.003)).a * 0.4;
   return uMistK * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0) * smoothstep(0.05, 0.34, distance(p.xz, uJ.xz));
 }
+vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k); }
 `;
 const OUT = /* glsl */`
@@ -261,8 +264,8 @@ const LIVING_FRAGMENT = /* glsl */`
 uniform sampler2D uNoise;
 uniform sampler2DArray uSkins;
 uniform vec3 uGlow, uHaze, uMist, uMoonDir, uMoon, uSky, uUnder, uJellyColor;
-uniform vec2 uVeins;      // how strong its veins are, and its lit edge
-uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax;
+uniform vec2 uVeins, uMistLit;      // how strong its veins are, and its lit edge; the mist (SHARED)
+uniform float uPairs, uSheen, uEmit, uPosed, uJellyLight, uRelief, uThrough, uAge, uWax, uNight;
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
 centroid varying vec3 vSkin;
@@ -325,8 +328,8 @@ void main() {
   // its light, on the face seen and, through a leaf, from behind
   float d2 = dot(vJ, vJ), m = dot(n, uMoonDir), jn = dot(n, vJ) * inversesqrt(d2 + 1e-6), thin = leafy * uThrough;
   vec3 jelly = uJellyColor * uJellyLight / (d2 + 0.004), moon = uMoon * vLit.y;
-  vec3 lit = mix(uUnder, uSky, n.y * 0.5 + 0.5) * vLit.x + moon * max(0.0, (m + 0.3) / 1.3) + jelly * (0.3 + 0.7 * max(0.0, jn)) + vBelow;
-  vec3 behind = (uSky * vLit.x * 0.45 * max(0.0, -n.y) + moon * max(0.0, (0.2 - m) / 1.2) + jelly * 0.8 * max(0.0, -jn)) * thin;
+  vec3 lit = mix(uUnder, uSky, n.y * 0.5 + 0.5) * vLit.x * uNight + moon * max(0.0, (m + 0.3) / 1.3) + jelly * (0.3 + 0.7 * max(0.0, jn)) + vBelow;
+  vec3 behind = (uSky * vLit.x * 0.45 * uNight * max(0.0, -n.y) + moon * max(0.0, (0.2 - m) / 1.2) + jelly * 0.8 * max(0.0, -jn)) * thin;
   vec3 pure = 0.62 + 0.38 * tint / (max(tint.r, max(tint.g, tint.b)) + 1e-3);
   col = col * lit + col * pure * behind * 1.5 * (1.0 - 0.5 * vein);
   // damp wax catches the moon and the jelly
@@ -341,7 +344,7 @@ void main() {
   // some stand brighter than others, lit from the heart out and at the tips
   float alive = 0.25 + 1.5 * vLife.w * vLife.w, heart = exp(-vUv2.y * 4.5) * 0.35 + smoothstep(0.75, 1.0, vUv2.y) * 0.12;
   col += uGlow * uEmit * ((vein * 0.42 + edge * 0.6 + heart * uVeins.x) * vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z) + vLife.y * cage);
-  col = mix(col, uMist, vAir.y);
+  col = mix(col, uMist * uMistLit.x + vBelow * 1.4 * uMistLit.y, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), solid);
   ${OUT}
 }`;
@@ -455,10 +458,10 @@ void main() {
   vec3 col = mix(moss, soil, bare);
   col *= 1.0 - 0.5 * lip;
   n = normalize(n + bump);
-  vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) + moon * max(0.0, dot(n, uMoonDir));
+  vec3 moon = uMoon * canopy(vAt.xz), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + moon * max(0.0, dot(n, uMoonDir));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt;
   float d2 = dot(j, j);
-  L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
+  L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * (0.2 + 0.8 * max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
   L += ground.rgb * 2.2 * uEmit;
   col *= L * (1.0 - 0.62 * paint.g * (1.0 - vBark));
   // the Weave: its threads light as a pulse runs along them, the moss about them warms with it, and nectar stains it
@@ -474,7 +477,7 @@ void main() {
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
-  col = mix(col, uMist, mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
+  col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;
