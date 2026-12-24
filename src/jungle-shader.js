@@ -29,7 +29,7 @@ function noisePicture() {
 // net of cells puffed up between the veins), a blade (fibres along it: grass, stems, gills), a mushroom's cap and moss (both seen from above).
 // rg: how the surface tilts across and along, b: its tone, a: its veins (or the cap's freckles). Far off they blur away to nothing
 // how a plant's leaves are cut out of their sheets (`cut` in LIVING_FRAGMENT)
-const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4 };
+const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4, star: 5 };
 // a pixel's alpha only smooths its edge: the picture's own stays whole, or High's corner shadows light the edges up
 export const SOFT_EDGE = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation };
 export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3 };
@@ -286,6 +286,12 @@ float cut(inout vec2 uv) {
   #elif CUT == 3      // ivy: five blunt lobes round where the stalk joins it
     vec2 q = vec2(uv.x * 0.56, u - 0.24); float way = abs(atan(q.x, q.y + 1e-5)), d = (0.5 + (0.06 + 0.12 * other) * cos(way * (4.6 + 1.6 * own))) * (1.2 - 0.17 * way) - length(q) * 1.02;
     return clamp(d / max(fwidth(q.x) + fwidth(q.y), 1e-4) + 0.5, 0.0, 1.0);
+  #elif CUT == 5      // a star: uPairs rays round a whole middle, each run out to a soft point (a head of bog moss, a puff of cotton)
+    if (vSkin.z > 0.5 && vSkin.z < 1.5) return 1.0;   // (its stalks are whole)
+    vec2 q = vec2(uv.x, u * 2.0 - 1.0); float l = length(q), s = abs(fract(atan(q.y, q.x + 1e-5) * uPairs * 0.15915494) - 0.5), one = 6.2831853 / uPairs, span = fwidth(q.x) + fwidth(q.y), long_ = 1.0 - 0.3 * fract(sin(floor(atan(q.y, q.x + 1e-5) * uPairs * 0.15915494) * 12.9898) * 437.5);
+    float a = mix(clamp((one * (uPairs > 16.0 ? 0.42 : 0.9) * (long_ - l) - s * one * l) / max(span, 1e-4) + 0.5, 0.0, 1.0), clamp((0.72 - l) / max(span, 1e-4) + 0.5, 0.0, 1.0), smoothstep(0.35, 0.8, span / one));   // (too far off to tell the rays apart: a round patch)
+    uv = vec2(s * 1.6, l);
+    return a;
   #else               // a cushion of moss: its skirt runs out in sprigs
     if (vSkin.z < 2.5) return 1.0;
     float d = vLife.z * 2.5 - 0.62 * texture2D(uNoise, vSkin.xy * 0.21).b;
@@ -306,6 +312,9 @@ void main() {
   vec4 skin = texture(uSkins, vec3(on, floor(vSkin.z + 0.5))), mark = texture2D(uNoise, vLit.zw);
   float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), rib = smoothstep(0.1, 0.0, across), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
   vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  #ifdef CUT
+    if (CUT == 5) n = normalize(vN);   // (a puff is lit the same from every side)
+  #endif
   // which way its skin runs, from how it lies on the screen
   vec3 px = dFdx(vV), py = dFdy(vV); vec2 sx = dFdx(on), sy = dFdy(on);
   if (solid < 0.4) discard;   // (only now: what a pixel compares with its neighbours is worked out above)
@@ -491,16 +500,18 @@ void main() {
   float sick = w.b * w.b, rot = smoothstep(0.06, 0.0, abs(texture2D(uNoise, vAt.xz * 1.6 + 0.2).g - 0.5));
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3) * (1.0 - vBark)) + uCorrupt * uBlight * sick * (0.02 + 0.9 * max(thread, rot) * (0.8 + 0.2 * sin(uT * 5.0)));
   col += uNectar * uEmit * w.g * 0.06;
+  //last
   col = mix(col, uMist, mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, normalize(vN).y), ground.a));   // (it lies on the ground, and doesn't climb a cliff)
   gl_FragColor = vec4(mix(col, uHaze, hazeAt(far)), 1.0);
   ${OUT}
 }`;
 let detail = null;
 export const closeUp = () => detail ||= landDetail();   // the ground's and bark's detail (jungle-textures.js), made once
-export function landMaterial(shared) {
+// also: more for its pixel shader (mire-water.js SOAK): `head` before main, `last` once it has its colour
+export function landMaterial(shared, also = { head: '', last: '' }) {
   const c = (n, d) => ({ value: lit(n, d) });
   return new THREE.ShaderMaterial({
-    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT,
+    name: 'jungle land', vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT.replace('//last', also.last).replace('void main() {', also.head + 'void main() {'),
     uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });

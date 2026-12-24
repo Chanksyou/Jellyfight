@@ -56,10 +56,10 @@ export class Shape {
     return g;
   }
 }
-const mix = (a, b, k) => a + (b - a) * k;
-const turn = (a, x, y, z) => [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)];
-const blade = (u) => Math.sin(Math.PI * Math.pow(0.05 + 0.95 * u, 0.75));   // a leaf's outline
-const zig = (v, m) => Math.abs(v * m % 2 - 1);       // 0..1..0 round something ribbed
+export const mix = (a, b, k) => a + (b - a) * k;
+export const turn = (a, x, y, z) => [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)];
+export const blade = (u) => Math.sin(Math.PI * Math.pow(0.05 + 0.95 * u, 0.75));   // a leaf's outline
+export const zig = (v, m) => Math.abs(v * m % 2 - 1);       // 0..1..0 round something ribbed
 
 // n + 1 rows along an arch (rise and droop), packed where it bends most, so few triangles make a curve
 function bends(n, rise, droop) {
@@ -69,7 +69,7 @@ function bends(n, rise, droop) {
 }
 // a leaf arching out from the middle: rise, droop and fold are [at rest, open]. Each leans a little to its own side.
 // wave: how its edges ripple · teeth: how deep it is notched (once every two rows) · twist: a blade turning over along its length
-function leaf(S, { yaw, len, wid, rise, droop, fold = [0.25, 0.25], nu = 6, nv = 2, stem = 0, outline = blade, base = 0, glow = 0, wave = 0, teeth = 0, twist = 0, aside = 0.08 }) {
+export function leaf(S, { yaw, len, wid, rise, droop, fold = [0.25, 0.25], nu = 6, nv = 2, stem = 0, outline = blade, base = 0, glow = 0, wave = 0, teeth = 0, twist = 0, aside = 0.08 }) {
   const own = Math.sin(yaw * 7.3), rows = stem ? [0, stem * 0.55, ...Array.from({ length: nu + 1 }, (_, i) => stem + (1 - stem) * i / nu)] : bends(nu, rise[0], droop[0]);
   S.sheet(rows, nv, (u, v, k) => {
     const s = stem ? Math.max(0, u - stem) / (1 - stem) : u, stalk = stem && u <= stem;
@@ -80,7 +80,7 @@ function leaf(S, { yaw, len, wid, rise, droop, fold = [0.25, 0.25], nu = 6, nv =
   }, (u) => [0.12 + 0.88 * u, 1, glow * u], (u, v) => [v * 2 - 1, stem ? Math.max(0, (u - stem) / (1 - stem)) : u]);
 }
 // a fern's frond: an arching sheet, its leaflets cut out of it by the pixel (`cut: 'fern'`), folded a little along the rib
-function frond(S, { yaw, len, rise, droop, nu = 6, nv = 2 }) {
+export function frond(S, { yaw, len, rise, droop, nu = 6, nv = 2 }) {
   const own = Math.sin(yaw * 7.3) * 0.1;
   S.sheet(bends(nu, rise[0], droop[0]), nv, (u, v, k) => {
     const a = v * 2 - 1, A = Math.abs(a), w = len * 0.4 * Math.pow(Math.max(0, Math.sin(Math.PI * (0.1 + 0.9 * u))), 0.8);
@@ -101,7 +101,7 @@ export function pod(S, [x, y, z], { r, tall, nu = 5, sides = 7, tinted = 1, glow
 
 const LEAST = 0.8;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
 const WEDGE = 2.1;   // a clover's lobe is cut out of one triangle, this many times as wide at its end as the lobe
-const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) { S.leaf = i + 1; f(i / n * TAU + (random() - 0.5) * wobble, i); } S.leaf = 0; };
+export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) { S.leaf = i + 1; f(i / n * TAU + (random() - 0.5) * wobble, i); } S.leaf = 0; };
 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
@@ -346,11 +346,11 @@ export function livingMesh(kind, shared, most, random) {
 
 export class Meadow {
   // spots: per kind, the 8 numbers of each plant
-  constructor(root, shared, spots, random) {
+  constructor(root, shared, spots, random, kinds = PLANTS) {
     this.kinds = [];
     this.key = ''; this.reach = 1;
     const low = new Float32Array(PATCHES * PATCHES).fill(Infinity), high = new Float32Array(PATCHES * PATCHES).fill(-Infinity);
-    for (const [name, kind] of Object.entries(PLANTS)) {
+    for (const [name, kind] of Object.entries(kinds)) {
       const all = spots[name], n = all.length / 8, count = new Int32Array(PATCHES * PATCHES + 1), own = new Uint32Array(n);
       const patch = (i) => Math.floor((all[i * 8 + 2] + HALF) / PATCH) * PATCHES + Math.floor((all[i * 8] + HALF) / PATCH);
       for (let i = 0; i < n; i++) { const p = patch(i); own[i] = i; count[p + 1]++; low[p] = Math.min(low[p], all[i * 8 + 1]); high[p] = Math.max(high[p], all[i * 8 + 1]); }
@@ -427,9 +427,9 @@ export class Meadow {
 // here(x, z): what a spot is like; taken(x, z, r): a stone, a pool or a Heartroot is in the way
 // crowd: how near a big plant, a stone or a Heartroot a spot is, 0..1 { near(x, z), add(x, z, r) }. The big ones go in first, and the small
 // gather round them, so there is bare moss between
-export function grow(random, here, at, taken, crowd) {
+export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
   const spots = {}, tallOnes = [], big = (k) => k.gap >= 0.07;
-  for (const [name, k] of Object.entries(PLANTS).sort(([, a], [, b]) => big(b) - big(a))) {
+  for (const [name, k] of Object.entries(kinds).sort(([, a], [, b]) => big(b) - big(a))) {
     const likes = (S, x, z) => k.where(S) * S.likes(name) * (big(k) || k.hang ? 1 : 0.8 + crowd.near(x, z));
     const out = [], clumps = k.clump && Array.from({ length: Math.ceil(k.many / 9) }, () => {
       for (let t = 0; t < 40; t++) { const x = (random() * 2 - 1) * (HALF - 0.1), z = (random() * 2 - 1) * (HALF - 0.1); if (random() < likes(here(x, z), x, z)) return [x, z]; }

@@ -78,13 +78,14 @@ const TRAFFIC = windows(air('bandpass', 1500, 0.5, 0.012, 0.043, 0.5));
 const LIVING_ROOM = [FRIDGE, CITY, TRAFFIC];
 const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpass', 900, 0.5, 0.035, 0.03, 0.25)];
 // The test jungle (jungle.js) is no room: its sounds follow what lives there. `hears` is what the stage says reaches the jelly:
-// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by) }
-const heard = (make, how) => (c, out, n) => {
+// { water 0..1 and side -1..1 (the river), calm 0..1 (0: a bug has frightened everything close by) }; the bog's (mire.js) says more.
+// how loud, from what it hears and the audio clock; side: where from, -1..1 (its second argument is the listener, whose rx, rz point to the right)
+const heard = (make, how, side = (h) => h.side) => (c, out, n) => {
   const gain = c.createGain(), pan = c.createStereoPanner?.();
   gain.gain.value = 0;
   if (pan) gain.connect(pan).connect(out); else gain.connect(out);
   const layer = make(c, gain, n);
-  layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears) : 0, t, 0.35); pan?.pan.setTargetAtTime(hears?.side * 0.6 || 0, t, 0.3); };
+  layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears, t) : 0, t, 0.35); pan?.pan.setTargetAtTime((hears ? side(hears, p) * 0.6 : 0) || 0, t, 0.3); };
   return layer;
 };
 // insects: two high notes trembling fast, swelling and sinking slowly
@@ -95,13 +96,54 @@ const crickets = (pitch, shake, swell, level) => (c, out) => {
   for (const s of [o, a, b]) s.start();
   return { stop: (at) => [o, a, b].forEach((s) => s.stop(at)), gain: slow.gain, level };
 };
+const RIVER = [heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
 const JUNGLE = [
   air('lowpass', 520, 0.4, 0.06, 0.09, 0.5),                                                                  // wind in the canopy
-  heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water),   // the river: its body, and its chatter close by
+  ...RIVER,
   heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
+// The bog the jungle's river runs down into (mire.js): wide, still, wet and nearly empty, with something huge asleep in the middle of it.
+// Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, rise (high water), and her: her, herSide, breath, draw, groan.
+//
+// toads far off: each trills in turns (every: s from one to the next; from: where in it they start) and rests between, over where (x, z) points
+const toads = (pitch, shake, level, every, from, x, z) => heard(crickets(pitch, shake, 0.11, level), (h, t) => h.calm * Math.sqrt(Math.max(0, Math.sin((t / every + from) * Math.PI * 2) - 0.2)), (h, p) => p.rx * x + p.rz * z);
+// The Underbell asleep: air drawn into her, thin, and let go, low and full, over a note more felt than heard (its octaves are for a phone's
+// speaker, which has nothing that low). A great breath is the same one many times over: it climbs as she draws it in, then goes out of her in a long sinking groan.
+const UNDERBELL = (c, out, n) => {
+  const pan = c.createStereoPanner?.(), to = pan || out, stops = [], part = () => { const g = c.createGain(); g.gain.value = 0; g.connect(to); return g; };
+  pan?.connect(out);
+  const osc = (type, f, k, into) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.value = k; o.connect(g).connect(into); o.start(); stops.push(o); return o; };
+  const filter = (type, f, q, into) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(into); return b; };
+  const wind = part(), lips = filter('bandpass', 230, 0.8, wind), body = part(), voice = part(), throat = filter('lowpass', 300, 5, voice);
+  const src = c.createBufferSource(); src.buffer = n; src.loop = true; src.connect(lips); src.start(0, 1.3); stops.push(src);
+  osc('sine', 44, 1, body); osc('sine', 88, 0.5, body); osc('sine', 176, 0.16, body);
+  const cords = [osc('sawtooth', 60, 0.6, throat), osc('sawtooth', 60.7, 0.35, throat)];
+  return {
+    stop: (at) => stops.forEach((s) => s.stop(at)),
+    listen(p, t, powered, h) {
+      if (!h) return;
+      const set = (param, v) => param.setTargetAtTime(v, t, 0.35), into = Math.max(0, -h.breath), go = Math.max(0, h.breath);
+      const sigh = Math.min(1, (1 - h.groan) * 6) * h.groan ** 0.7, quiet = 1 - Math.max(h.draw, sigh), near = 0.1 + 0.9 * h.her, far = 0.4 + 0.6 * h.her;   // (a great breath carries right across the bog)
+      set(wind.gain, near * quiet * (0.1 * into + 0.16 * go) + far * (0.3 * h.draw ** 2 + 0.16 * sigh));
+      set(lips.frequency, 200 + 90 * into - 40 * go + 330 * h.draw - 30 * sigh);
+      set(body.gain, near * quiet * (0.008 + 0.02 * go) + far * (0.03 * h.draw + 0.03 * sigh));
+      set(voice.gain, far * 0.13 * sigh); set(throat.frequency, 190 + 330 * h.groan);
+      cords.forEach((o, i) => set(o.frequency, (40 + 24 * h.groan) * (i ? 1.012 : 1)));
+      if (pan) set(pan.pan, h.herSide * 0.5);
+    },
+  };
+};
+const MIRE = [
+  air('bandpass', 170, 0.5, 0.06, 0.043, 0.5),                                                                // open air: lower and thinner than the canopy's, with the very bottom left to her
+  ...RIVER,
+  heard(air('bandpass', 560, 1, 0.08, 0.83, 0.9), (h) => h.wade, () => -0.4), heard(air('bandpass', 840, 1, 0.09, 0.53, 0.9), (h) => h.wade, () => 0.4),   // water lapping round the jelly, one side and the other and never in time
+  heard(air('bandpass', 1000, 0.5, 0.09, 0.21, 0.35), (h) => h.rise, () => 0),                                // the hush of high water, everywhere at once
+  heard(air('bandpass', 5600, 0.8, 0.12, 0.7, 0.2), (h) => Math.max(0, h.sour * 2 - 1) ** 2 * (0.4 + 0.6 * h.gas), (h) => h.sourSide),   // sour water fizzing, only from very near
+  toads(1390, 29, 0.012, 27, 0, -1, 0.2), toads(1455, 27, 0.008, 27, 0.03, -1, -0.1), toads(1120, 33, 0.012, 31, 0.5, 0.8, 0.6), toads(1620, 24, 0.008, 43, 0.3, 0.2, -1),
+  UNDERBELL,
+];
 export const BEDS = {
-  jungle: JUNGLE,
+  jungle: JUNGLE, mire: MIRE,
   1: [...LIVING_ROOM, ...RAIN],
   2: [air('bandpass', 700, 0.6, 0.05, 0.05, 0.3), placed(hum(120, 0.012, [1, 2], 0.2), 1.4, 5.6, 2, 0, (p) => p.x > 1.68), air('lowpass', 300, 0.5, 0.05, 0.03, 0.4)],
   3: [placed(air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), -1.28, 11.03, 2.6, 0, null, 'mist'), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), placed(hum(96, 0.012, [1, 2], 0.1), -1.52, 9.78, 2, 0, null, 'fan')],
@@ -181,8 +223,43 @@ const CALL = { name: 'jungle-call', every: [18, 40], at: null, reach: 1, level: 
   const f = 520 + Math.random() * 160; tone(c, out, t, f, f * 0.62, 0.9, 0.7); tone(c, out, t + 1.1, f * 0.9, f * 0.5, 1.3, 0.5); tone(c, out, t + 1.1, f * 1.8, f, 1.2, 0.12);
 } };
 const LEAF_DRIP = { name: 'leaf-drip', every: [3, 9], at: null, reach: 1, level: 0.03, play(c, out, t) { tone(c, out, t, 1300, 620, 0.07, 0.7); tone(c, out, t + 0.012, 2700, 1400, 0.04, 0.2); } };
+// --- the bog's (mire.js)
+const aside = (c, out, side) => { const p = c.createStereoPanner?.(); if (!p) return out; p.pan.value = side; p.connect(out); return p; }, either = () => Math.random() * 1.6 - 0.8;
+const PEEPER = { name: 'bog-peeper', every: [5, 14], at: null, reach: 1, level: 0.018, when: calm, play(c, out, t) {   // a tiny frog close by, three or four times over
+  const f = 2250 + Math.random() * 500, gap = 0.55 + Math.random() * 0.3, to = aside(c, out, either());
+  for (let i = 0, k = 3 + Math.floor(Math.random() * 2); i < k; i++) tone(c, to, t + i * gap, f, f * 1.09, 0.11, 0.8 - i * 0.12);
+} };
+const CROAK = { name: 'bog-croak', every: [9, 24], at: null, reach: 1, level: 0.075, when: calm, play(c, out, t) {   // a big one a way off, and another answering lower
+  const side = either();
+  for (const [d, f, k, s] of [[0, 92, 0.8, side], [0.34, 88, 0.7, side], [1.3 + Math.random() * 0.8, 71, 0.45, -side]]) {
+    const o = c.createOscillator(), b = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.9, t + d); o.frequency.linearRampToValueAtTime(f, t + d + 0.2);
+    b.type = 'bandpass'; b.frequency.value = f * 7; b.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(k, t + d + 0.07); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.26);
+    o.connect(b).connect(g).connect(aside(c, out, s)); o.start(t + d); o.stop(t + d + 0.28);
+  }
+} };
+const BOOM = { name: 'bog-boom', every: [38, 85], at: null, reach: 1, level: 0.05, when: calm, play(c, out, t) {   // a bird deep in the reeds, like someone blowing across a jug
+  const f = 128 + Math.random() * 22, to = aside(c, out, either());
+  for (let i = 0; i < 3; i++) for (const [m, k] of [[1, 0.7], [2, 0.32], [3, 0.13]]) {
+    const o = c.createOscillator(), g = c.createGain(), at = t + i * 1.9;
+    o.frequency.setValueAtTime(f * m * 1.06, at); o.frequency.exponentialRampToValueAtTime(f * m, at + 0.18);
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(k * (0.7 + 0.15 * i), at + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.75);
+    o.connect(g).connect(to); o.start(at); o.stop(at + 0.78);
+  }
+} };
+const bySour = (s) => s.hears?.sour ?? 0;
+const MUD = { name: 'mud-plop', every: [4, 13], at: null, reach: 1, level: 0.045, when: (s) => 0.4 + 0.6 * bySour(s), play(c, out, t, n) {   // the mud letting one go, and sometimes a second
+  const to = aside(c, out, either());
+  for (let i = 0, k = 1 + Math.round(Math.random()); i < k; i++) { const f = 170 + Math.random() * 130, at = t + i * (0.16 + Math.random() * 0.2); tone(c, to, at, f, f * 2.1, 0.075, 0.8 - i * 0.3); burst(c, to, n, at + 0.05, 480, 0.8, 0.07, 0.5, 'lowpass'); }
+} };
+const GAS = { name: 'gas-bubbles', every: [0.5, 1.9], at: null, reach: 1, level: 0.024, when: (s) => bySour(s) ** 2, play(c, out, t) {   // a string of bubbles up through sour water: more often, and louder, the nearer it is
+  const f = 380 + Math.random() * 420, to = aside(c, out, either() * 0.6);
+  for (let i = 0, k = 3 + Math.floor(Math.random() * 5), at = t; i < k; i++, at += 0.06 + Math.random() * 0.1) { const b = f * (1 + i * 0.07) * (0.9 + Math.random() * 0.2); tone(c, to, at, b, b * 1.6, 0.05, 0.75 - i * 0.07); }
+} };
 export const ONCE = {
   jungle: [PEEP, CALL, LEAF_DRIP],
+  mire: [PEEPER, CROAK, BOOM, MUD, GAS],
   1: [CHIME, FRIDGE_KICK, SIREN, PIPE, THUNDER],
   2: [CLOCK, DRIP, PIPE, CREAK],
   3: [CREAK, { ...SIREN, every: [110, 200], level: 0.02 }],
@@ -263,7 +340,7 @@ export class Ambience {
       this.listenAt = c.currentTime + 0.1;
       for (const layer of this.layers) layer.listen?.(listener, c.currentTime, powered, state.hears);
     }
-    if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5 && state.act !== 'jungle') {   // (its recordings are of rooms)
+    if (c.currentTime >= this.detailAt && !state.boss && !state.paused && this.level > 0.5 && typeof state.act === 'number') {   // (they are of rooms: a bed with a name is out of doors)
       this.detailAt = c.currentTime + 16 + 11 * rnd();
       sfx.roomDetail(this.level);
     }
