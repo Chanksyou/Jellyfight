@@ -63,6 +63,9 @@ export class HalfResDofPass extends Pass {
       cocA: { value: 0 },                // linear focus/z slope for perspective & reversed depth (0 divisions)
       cocB: { value: 0 },                // linear focus/z intercept
       strength: { value: 1.0 },
+      farStart: { value: 0 },            // m past the jelly the blur starts (0: from the jelly back, the apartment's miniature look); GRADE.far
+      farRamp: { value: 1 },             // m over which it grows to farBlur
+      farBlur: { value: 1 },
       nearBlur: { value: LOOK.num('dof-near', 0.35) },   // how much of its blur what's nearer than the jelly takes (1 = as much as behind)
       maxBlur: { value: 9.0 },           // full-res pixels
     };
@@ -80,11 +83,12 @@ export class HalfResDofPass extends Pass {
         cocB: u.cocB,
         strength: u.strength,
         nearBlur: u.nearBlur,
+        farStart: u.farStart, farRamp: u.farRamp, farBlur: u.farBlur,
       },
       vertexShader: QUAD_VERTEX,
       fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse, tDepth;
-        uniform float logFar, focus, cocA, cocB, strength, nearBlur, depthMode, near, far;
+        uniform float logFar, focus, cocA, cocB, strength, nearBlur, depthMode, near, far, farStart, farRamp, farBlur;
         varying vec2 vUv;
         ${FINITE}
         void main() {
@@ -96,6 +100,8 @@ export class HalfResDofPass extends Pass {
           // full-resolution sample there instead of blurring it a second time.
           float coc = fz < focus / 32.0 ? 0.0 : (1.0 - fz) * strength;
           coc = clamp(coc < 0.0 ? coc * nearBlur : coc, -1.0, 1.0);   // (in front of the jelly: the play gym's toys, a chair's arm stay nearly sharp)
+          // a place with a far blur (the jungle): sharp out to farStart past the jelly (every bug and Warning in play), only the distance softens
+          if (farStart > 0.0) coc = fz < focus / 32.0 ? 0.0 : smoothstep(farStart, farStart + farRamp, focus / max(fz, 1e-4) - focus) * farBlur * strength;
           gl_FragColor = vec4(col * max(abs(coc), 0.01), coc);
         }`,
       depthTest: false, depthWrite: false,
@@ -311,22 +317,25 @@ const TONE = {
   [THREE.CineonToneMapping]: 'CineonToneMapping', [THREE.ACESFilmicToneMapping]: 'ACESFilmicToneMapping',
   [THREE.AgXToneMapping]: 'AgXToneMapping', [THREE.NeutralToneMapping]: 'NeutralToneMapping',
 };
-// The act's colour grade (main.js sets it from look.css --grade-*-act<n>): a gain and a lift on the tone-mapped
-// picture, and a saturation. Numbers only: one shader for every act. Low (no output pass) has none.
-export const GRADE = { gain: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), sat: 1 };
+// The act's colour grade (main.js sets it from look.css --grade-*-act<n>, --grade-*-jungle): a gain and a lift on the tone-mapped
+// picture, and a saturation; a split tone (darks toward `shadow`, lights toward `highlight`, by `split`; strong colours,
+// the bugs' corruption and Warnings, are left their hue) and a fine moving film grain (`grain`, of full white); and where
+// High's focus blur starts (`far` m past the jelly, 0: the apartment's from the jelly back; `farRamp`, `farBlur`: --dof-far-*).
+// Numbers only: one shader for every act. Low (no output pass) has none.
+export const GRADE = { gain: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), sat: 1, shadow: new THREE.Color(1, 1, 1), highlight: new THREE.Color(1, 1, 1), split: 0, grain: 0, far: 0, farRamp: 1, farBlur: 1 };
 export class BloomOutputPass extends Pass {
   constructor(bloom) {
     super();
     this.bloom = bloom;
     this.dof = null;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, part: { value: new THREE.Vector2(1, 1) }, last: { value: new THREE.Vector2(1, 1) }, bloomPart: { value: new THREE.Vector2(1, 1) }, bloomLast: { value: new THREE.Vector2(1, 1) }, bloomStrength: { value: 0 }, toneMappingExposure: { value: 1 }, grey: { value: 0 }, gradeGain: { value: GRADE.gain }, gradeLift: { value: GRADE.lift }, gradeSat: { value: 1 }, tShimmer: { value: null }, shimmer: { value: new THREE.Vector2() }, tDof: { value: null }, vignette: { value: 0.25 }, lowVignette: { value: 0 }, lowVignetteColor: { value: new THREE.Color(LOOK.color('low-vignette-color', '#3a0b06')) } },
+      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, part: { value: new THREE.Vector2(1, 1) }, last: { value: new THREE.Vector2(1, 1) }, bloomPart: { value: new THREE.Vector2(1, 1) }, bloomLast: { value: new THREE.Vector2(1, 1) }, bloomStrength: { value: 0 }, toneMappingExposure: { value: 1 }, grey: { value: 0 }, gradeGain: { value: GRADE.gain }, gradeLift: { value: GRADE.lift }, gradeSat: { value: 1 }, splitShadow: { value: GRADE.shadow }, splitHigh: { value: GRADE.highlight }, split: { value: 0 }, grain: { value: 0 }, grainSeed: { value: 0 }, tShimmer: { value: null }, shimmer: { value: new THREE.Vector2() }, tDof: { value: null }, vignette: { value: 0.25 }, lowVignette: { value: 0 }, lowVignetteColor: { value: new THREE.Color(LOOK.color('low-vignette-color', '#3a0b06')) } },
       vertexShader: QUAD_VERTEX,
       fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse, tBloom, tShimmer, tDof;
         uniform vec2 shimmer, part, last, bloomPart, bloomLast;
-        uniform float bloomStrength, grey, gradeSat, vignette, lowVignette;
-        uniform vec3 gradeGain, gradeLift, lowVignetteColor;
+        uniform float bloomStrength, grey, gradeSat, vignette, lowVignette, split, grain, grainSeed;
+        uniform vec3 gradeGain, gradeLift, lowVignetteColor, splitShadow, splitHigh;
         #include <tonemapping_pars_fragment>
         varying vec2 vUv;
         ${FINITE}
@@ -354,9 +363,16 @@ export class BloomOutputPass extends Pass {
           vec3 cl = clamp(c.rgb, 0.0, 1.0);
           c.rgb = cl * gradeGain + gradeLift * (1.0 - cl);   // the act's grade
           c.rgb = mix(vec3(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722))), c.rgb, gradeSat * (1.0 - grey));   // grade saturation + colour drain (juice.grey)
+          const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+          float l = dot(c.rgb, LUMA), hi = max(c.r, max(c.g, c.b));
+          float plain = 1.0 - smoothstep(0.5, 0.9, (hi - min(c.r, min(c.g, c.b))) / max(hi, 1e-3));   // a strong colour keeps its hue
+          vec3 tint = mix(splitShadow / max(dot(splitShadow, LUMA), 1e-3), splitHigh / max(dot(splitHigh, LUMA), 1e-3), smoothstep(0.04, 0.45, l));
+          c.rgb *= mix(vec3(1.0), tint, split * plain);   // the split tone, as bright as before
           #ifdef SRGB_TRANSFER
             c = sRGBTransferOETF(c);
           #endif
+          // film grain, mostly to break the bands in a dark sky (interleaved gradient noise, a new pattern each frame)
+          c.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + grainSeed, vec2(0.06711056, 0.00583715)))) - 0.5) * grain;
           gl_FragColor = c;
         }`,
       toneMapped: false, depthTest: false, depthWrite: false,
@@ -375,6 +391,9 @@ export class BloomOutputPass extends Pass {
     u.grey.value = juice.grey;
     u.lowVignette.value = juice.lowVignette();
     u.gradeSat.value = GRADE.sat;
+    u.split.value = GRADE.split;
+    u.grain.value = GRADE.grain;
+    u.grainSeed.value = (u.grainSeed.value + 5.588238) % 357.6;   // (64 frames of the pattern's own step)
     if (this.dof) u.tDof.value = this.dof.texture;
     if (this.shimmer) {
       const m = this.shimmer.map, px = LOOK.num('vent-shimmer', 2.5) * renderer.getPixelRatio();
@@ -647,6 +666,7 @@ export class Graphics {
       const u = this.dof.uniforms, n = this.camera.near, f = this.camera.far, foc = this.focus;
       const caps = this.renderer.capabilities, mode = caps.reversedDepthBuffer ? 2 : caps.logarithmicDepthBuffer ? 1 : 0;
       u.focus.value = foc;
+      u.farStart.value = GRADE.far; u.farRamp.value = GRADE.farRamp; u.farBlur.value = GRADE.farBlur;
       u.logFar.value = Math.log2(f + 1);
       u.depthMode.value = mode;
       u.near.value = n;

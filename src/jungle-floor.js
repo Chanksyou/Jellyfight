@@ -143,7 +143,7 @@ float rough(vec2 p) { vec4 a = texture2D(uNoise, p * 1.7), b = texture2D(uNoise,
 // the moss's colour, as the land's own shader has it
 vec3 mossAt(vec2 p, float g, float broad, vec4 tuft) {
   float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
-  return mix(uMossA, uMossB, g * g * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, texture2D(uNoise, p * 0.37 + 0.6).a)) * texture2D(uCast, onMap(p)).rgb * 2.0;
+  return mix(uMossA, uMossB, g * g * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, texture2D(uNoise, p * 0.37 + 0.6).a)) * texture2D(uCast, onMap(p)).rgb * 2.0 * (1.0 - 0.25 * wetAt(p));
 }
 // how high the moss stands, 0..1, before the trails and the threads (they are finer than this is worked out for)
 float deep(vec2 p, vec3 n, vec4 w, float broad) {
@@ -153,9 +153,9 @@ float deep(vec2 p, vec3 n, vec4 w, float broad) {
 // and how a trail wears it away, or a thread lies bare in it
 float left(vec4 paint, vec4 tuft) { return (1.0 - smoothstep(0.12, 0.42, paint.b + 0.5 * (tuft.g - 0.5) - 0.25 * smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4))) * (1.0 - smoothstep(0.08, 0.4, paint.r)) * (1.0 - 0.6 * paint.g); }
 vec3 lightAt(vec3 at, vec3 n, vec4 w, vec4 ground) {   // as the plants have it (jungle-shader.js)
-  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) + uMoon * canopy(at.xz) * max(0.0, dot(n, uMoonDir)), j = uJ + vec3(0.0, 0.07, 0.0) - at;
+  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(at.xz) * max(0.0, dot(n, uMoonDir)), j = uJ + vec3(0.0, 0.07, 0.0) - at;
   float d2 = dot(j, j);
-  L += uJellyColor * uJellyLight * 1.25 / (d2 + 0.004) * (0.2 + 0.8 * max(0.0, dot(j / sqrt(d2 + 1e-6), n)));
+  L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * (0.2 + 0.8 * max(0.0, dot(j / sqrt(d2 + 1e-6), n)));
   return (L + (ground.rgb * 2.2 + uPulse * w.r * 0.5 + uNectar * w.g * 0.15) * uEmit) * (1.0 - 0.55 * w.b);
 }`;
 
@@ -165,7 +165,7 @@ ${SHARED}
 #include <logdepthbuf_pars_vertex>
 attribute float aLayer;
 ${GROUND}
-varying vec3 vCol, vGold;
+varying vec3 vCol, vGold, vMist;
 varying vec4 vPlace;             // where (x, z), how high the moss stands here, how high this skin is
 varying vec2 vAir;
 void main() {
@@ -181,7 +181,7 @@ void main() {
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
-  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.0, ground.a));
+  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.3 * smoothstep(0.92, 0.6, n.y), ground.a)); vMist = mistLit(ground.rgb * 3.0 * uEmit);
 }`;
 const MOSS_FRAGMENT = /* glsl */`
 ${SHARED}
@@ -189,7 +189,7 @@ ${SHARED}
 #include <logdepthbuf_pars_fragment>
 ${GROUND}
 uniform sampler2D uSprigs;
-varying vec3 vCol, vGold;
+varying vec3 vCol, vGold, vMist;
 varying vec4 vPlace;
 varying vec2 vAir;
 void main() {
@@ -201,7 +201,7 @@ void main() {
   if (a < 0.4) discard;
   float high = clamp(vPlace.w / max(up * 1.25, 0.05), 0.0, 1.0);   // dark down between the sprigs, light at their tips
   vec3 col = mix(vCol, vGold, high * smoothstep(0.45, 0.65, sprig.g)) * (0.42 + 1.25 * high * high) * (0.78 + 0.5 * sprig.g);
-  col = mix(col, uMist, vAir.y);
+  col = mix(col, vMist, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -216,7 +216,7 @@ uniform float uShare;
 uniform vec3 uLeafA, uLeafB, uCap;
 ${GROUND}
 varying vec2 vUv, vAir;
-varying vec3 vOne, vTwo;         // its two colours, lit
+varying vec3 vOne, vTwo, vMist;  // its two colours, lit; the mist over it
 varying vec2 vKind;              // 1: a shadow; 1: a lump
 // numbers 0..1 out of a cell's place in the world
 vec4 dice(ivec2 c, uint salt) {
@@ -302,15 +302,15 @@ void main() {
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = size * s > 0.0 ? projectionMatrix * mvPosition : vec4(0.0, 0.0, -2.0, 1.0);
   #include <logdepthbuf_vertex>
-  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.0, ground.a));
+  vAir = vec2(hazeAt(-mvPosition.z), mistAt(at, 0.3 * smoothstep(0.92, 0.6, n.y), ground.a)); vMist = mistLit(ground.rgb * 3.0 * uEmit);
 }`;
 const THINGS_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uBits, uNoise;
-uniform vec3 uHaze, uMist;
+uniform vec3 uHaze;
 varying vec2 vUv, vAir, vKind;
-varying vec3 vOne, vTwo;
+varying vec3 vOne, vTwo, vMist;
 void main() {
   #include <logdepthbuf_fragment>
   vec4 t = texture2D(uBits, vUv, vKind.x * 3.0); float grain = texture2D(uNoise, vUv).g;
@@ -319,7 +319,7 @@ void main() {
   if (a < 0.06) discard;
   vec2 s = lump ? vec2(0.34 + 0.69 * grain, smoothstep(0.5, 0.75, grain)) : t.rg / max(t.a, 0.02);
   vec3 col = shadow ? vec3(0.0) : mix(vOne, vTwo, s.y) * s.x * 1.45;
-  col = mix(col, uMist, vAir.y);
+  col = mix(col, vMist, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

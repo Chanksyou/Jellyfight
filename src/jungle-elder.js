@@ -146,7 +146,7 @@ export class Elder {
         col = mix(col, mix(uMossA, uMossB, bark.b * broad.g * 1.6) * (0.6 + 0.8 * bark.a), moss * 0.85);
         col = mix(col, col * vec3(0.4, 0.24, 0.22), sick);
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j);
-        col *= mix(uUnder, uSky, n.y * 0.5 + 0.5) + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir)) + uJellyColor * uJellyLight * 1.2 / (d2 + 0.004) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
+        col *= mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir)) + uJellyColor * uJellyLight * 1.2 / (d2 + uJellySoft.x) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
         // the light is inside it: it wells up between the ridges, along a few sap veins that come near the skin and sink away again
         float line = abs(texture2D(uNoise, vec2(a * ${(1 / TAU).toFixed(5)} + wind.y * 0.25, s * 0.55 + vOwn.x)).r - 0.5), up = smoothstep(0.3, 0.62, texture2D(uNoise, vec2(vOwn.x * 0.37, s * 0.8)).g + 0.25 * broad.r);
         float sap = smoothstep(0.17, 0.0, line), crack = smoothstep(0.35, 0.85, deep + 0.35 * sap), rim = 1.0 - max(0.0, dot(normalize(vN), eye / far));
