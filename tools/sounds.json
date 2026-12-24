@@ -1,5 +1,5 @@
 {
-  "about": "Sound packs (docs/agents/sound.md): node tools/sounds.mjs <sources folder> builds assets/audio/<pack>.mp3 and assets/audio/packs.json from this. A pack loads for any of its `for` tags: 'unlock' (once sound is on), 'act N', 'jelly <type>'. A role's `cue` is the sfx call that plays it, recorded or synthesized; `vol` is its loudness; `mode` replace plays it instead of the synthesized sound, layer on top of it; `cap` cuts each take to that many seconds.",
+  "about": "Sound packs (docs/agents/sound.md): node tools/sounds.mjs <sources folder> builds assets/audio/<pack>.mp3 and assets/audio/packs.json from this. A pack loads for any of its `for` tags: 'unlock' (once sound is on), 'act N', 'jelly <type>', 'elite <kind>' (an Elite of the jungle's own: jungle.js). A role's `cue` is the sfx call that plays it, recorded or synthesized; `vol` is its loudness; `mode` replace plays it instead of the synthesized sound, layer on top of it; `cap` cuts each take to that many seconds.",
   "packs": {
     "elite-controller": {
       "for": ["act 1"],
@@ -58,6 +58,30 @@
         "cream-spray": { "cue": ["creamSpray"], "vol": 0.2, "mode": "layer", "cap": 0.5, "takes": ["elite-whipper/aerosol-can-14.wav"] },
         "cream-splat": { "cue": ["creamSplat"], "vol": 0.25, "mode": "layer", "cap": 0.36, "takes": ["elite-whipper/mud-splat.wav"] },
         "whipper-down": { "cue": ["whipperDown"], "vol": 0.2, "mode": "layer", "cap": 0.8, "takes": ["elite-whipper/torch-gas-flow.wav"] }
+      }
+    },
+    "elite-veilcrane": {
+      "for": ["elite veilcrane"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "crane-call": { "cue": ["craneCall", "hope"], "vol": 0.25, "mode": "layer", "takes": ["elite-veilcrane/call-1.wav", "elite-veilcrane/call-2.wav"] },
+        "crane-cry": { "cue": ["craneCall", "heartbreak"], "vol": 0.28, "mode": "layer", "takes": ["elite-veilcrane/cry-1.wav"] },
+        "crane-well": { "cue": ["craneCall", "well"], "vol": 0.16, "mode": "layer", "takes": ["elite-veilcrane/well-1.wav"] },
+        "crane-step": { "cue": ["craneStep", 1], "vol": 0.28, "mode": "replace", "takes": ["elite-veilcrane/step-1.wav", "elite-veilcrane/step-2.wav", "elite-veilcrane/step-3.wav", "elite-veilcrane/step-4.wav"] },
+        "crane-coil": { "cue": ["craneCoil", 0.65], "vol": 0.25, "mode": "layer", "takes": ["elite-veilcrane/coil-1.wav"] },
+        "crane-strike": { "cue": ["craneStrike"], "vol": 0.53, "mode": "layer", "takes": ["elite-veilcrane/strike-1.wav", "elite-veilcrane/strike-2.wav"] },
+        "crane-tug": { "cue": ["craneTug"], "vol": 0.14, "mode": "replace", "takes": ["elite-veilcrane/tug-1.wav", "elite-veilcrane/tug-2.wav"] },
+        "crane-free": { "cue": ["craneFree"], "vol": 0.18, "mode": "replace", "takes": ["elite-veilcrane/free-1.wav"] },
+        "crane-spin": { "cue": ["craneSpin", 2.6], "vol": 0.36, "mode": "layer", "takes": ["elite-veilcrane/spin-1.wav"] },
+        "crane-leap": { "cue": ["craneLeap"], "vol": 0.36, "mode": "layer", "takes": ["elite-veilcrane/leap-1.wav"] },
+        "crane-float": { "cue": ["craneFloat", 1.5], "vol": 0.1, "mode": "layer", "takes": ["elite-veilcrane/float-1.wav"] },
+        "crane-land": { "cue": ["craneLand"], "vol": 0.56, "mode": "layer", "takes": ["elite-veilcrane/land-1.wav"] },
+        "crane-bow": { "cue": ["craneBow"], "vol": 0.1, "mode": "replace", "takes": ["elite-veilcrane/bow-1.wav"] },
+        "crane-ruffle": { "cue": ["craneRuffle"], "vol": 0.11, "mode": "replace", "takes": ["elite-veilcrane/ruffle-1.wav", "elite-veilcrane/ruffle-2.wav"] },
+        "crane-hurt": { "cue": ["craneHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-veilcrane/hurt-1.wav", "elite-veilcrane/hurt-2.wav"] }
       }
     },
     "jelly-normal": {

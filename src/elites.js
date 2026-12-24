@@ -166,6 +166,7 @@ import { buildCoffer, COFFER } from './coffer-model.js';
 import { buildBowl } from './bowl-model.js';
 import { buildPillow } from './pillow-model.js';
 import { buildHeadphones } from './headphones-model.js';
+import { Veilcrane } from './veilcrane.js';
 import { BAKED_LAYOUT } from './layout-baked.js';
 import { movables } from './layout.js';
 import { markMoved } from './static-batch.js';
@@ -177,6 +178,7 @@ export const ATTACKS = {
   soap: ['bubble-trap', 'bubble-ring'], clock: ['sweep', 'wreath', 'hour'], whipper: ['balloon', 'piping'],
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
+  veilcrane: ['steps', 'reach', 'turn', 'leap'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -653,6 +655,12 @@ function headphonesModel() {
   return { ...buildHeadphones(), muzzle: new THREE.Vector3(0, 0.12, 0.02), r: 0.1, barY: 0.24, hitAt: new THREE.Vector3(0, 0.06, 0) };   // (barY and hitAt: in the elite's frame, unscaled)
 }
 
+// the Veilcrane (the jungle; veilcrane-model.js): it moves itself (`brain`: veilcrane.js), and is drawn from the world's own points (`skin`)
+function veilcraneModel(spec) {
+  const brain = new Veilcrane(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.075, barY: 0.56, hitAt: new THREE.Vector3(0, 0.23, 0) };
+}
+
 const BALLOON = 0.15;      // the Cream Whipper's balloons: scale of the model (about 18 cm tall, 15 cm across)
 export const BALLOON_MID = 0.6;   // the middle of a balloon's body above its knot, in its model's units (whipper-model.js: the body is 1.2 tall)
 
@@ -675,6 +683,7 @@ const KINDS = {
   bowl: { beatBound: true, name: 'The Singing Bowl', scale: 1.4, build: bowlModel },
   pillow: { beatBound: true, name: 'The Mushroom Pillow', scale: 0.6, build: pillowModel },   // smaller than the 44 cm prop: life size, its cap filled the game camera
   headphones: { beatBound: true, name: 'The Headphones', build: headphonesModel },
+  veilcrane: { name: 'The Veilcrane', build: veilcraneModel, down: 'craneHeal' },
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this
@@ -713,11 +722,12 @@ class Elite {
     else {
       const real = Math.random; let n = 0;
       Math.random = () => (n++, real());
-      try { b = this.body(K); } finally { Math.random = real; }
+      try { b = this.body(K, spec); } finally { Math.random = real; }
       b.rolls = n; owner.bodies.set(spec, b);
     }
     const m = this.model = b.model;
-    Object.assign(this, { holder: b.holder, bar: b.bar, fill: b.fill, r: m.r });
+    Object.assign(this, { holder: b.holder, bar: b.bar, fill: b.fill, r: m.r, brain: m.brain });
+    this.brain?.meet(owner, this);
     this.holder.position.copy(this.base);
     this.holder.rotation.set(0, spec.face ?? 0, 0);   // how it rests while it sleeps
     if (K.wall) {
@@ -754,13 +764,14 @@ class Elite {
   }
 
   // what it is drawn with (kept: Elites.bodies), and reset() to put every part back as built
-  body(K) {
-    const m = K.build();
+  body(K, spec) {
+    const m = K.build(spec);
     batchElite(m);
     m.r *= this.size;
     m.muzzle.multiplyScalar(this.size);
     const holder = new THREE.Group();
     holder.add(m.group);
+    if (m.skin) holder.add(m.skin);
     standOut(m.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });   // readable in the dark room
     // its health bar over it, facing the camera: big, outlined and drawn over everything, going
     // green -> yellow -> red as it loses health (the HUD shows it too while it fights you)
@@ -881,6 +892,7 @@ class Elite {
       const M = this.model;
       M.head.position.y = M.headY; M.stem.scale.y = 1; M.stem.position.y = M.headY - 0.012;
     }
+    this.brain?.cancel();
     this.model.group.rotation.set(0,0,0);
     this.state = 'idle'; this.stateT = 0; this.locked = false; this.cool = 0;
   }
@@ -888,6 +900,7 @@ class Elite {
   // defeated: the piece it stood in for isn't shown again here (Elites.giveBack puts it back)
   remove(defeated = false) {
     this.clearTele();
+    this.brain?.clearPrints();
     this.owner.fx.free(this.ball);   // the Kettle's steam ball, still charging
     if (this.kind === 'whipper' && this.owner.stream) this.owner.stream.visible = false;
     this.dropSpores();               // the Mushroom Pillow's, still drifting
@@ -980,7 +993,7 @@ export class Elites {
     this._camEuler = new THREE.Euler(); this._right = new THREE.Vector3(); this._from = new THREE.Vector3(); this._to = new THREE.Vector3(); this._mid = new THREE.Vector3(); this._mid2 = new THREE.Vector3();   // scratch for the Bull
     // the pull on the jelly this frame (m/s, flat), or null: the Coffer's tongue. The run adds it
     // to the jelly's movement next frame, as it does a Boss's `push`
-    this.pull = null;
+    this.pull = null; this.view = null;   // (view: a fight view for the camera, camera.js `fight`; the run hands it over)
     this._pull = new THREE.Vector3(); this._home = new THREE.Vector3(); this._mouth = new THREE.Vector3(); this._tip = new THREE.Vector3();   // scratch for the Coffer
     // the song's time, as the run keeps it (run.js keepTime): its beat now and its tempo (the Singing Bowl)
     this.beat = 0; this.bpm = 120;
@@ -1074,7 +1087,7 @@ export class Elites {
     this.returns = [];
     for (const p of this.controllerPulses) this.scene.remove(p.m);
     this.controllerPulses = [];
-    this.pull = null;
+    this.pull = null; this.view = null;
     this.list.forEach((e) => { e.remove(); if (e.entry) e.entry.dead = true; });
     this.list = [];
     this.decor.forEach((e) => e.remove());
@@ -1497,12 +1510,13 @@ export class Elites {
     const sameLevel = (y) => Math.abs(P.y - y) < 0.1;
     const hit = (amount, source, at) => bus.emit('damage_taken', { targetId: PLAYER, amount, source, at });   // at: where it struck from (the red arc on the jelly)
     const knock = (from, force) => { const dir = P.clone().sub(from).setY(0); bus.emit('knockback', { targetId: PLAYER, dir: dir.lengthSq() > 1e-8 ? dir.normalize() : dir.set(1, 0, 0), force, launch: 0.25 }); };   // (right under it: any way out)
-    this.pull = null;
+    this.pull = null; this.view = null;
     if (this.returns.length) this.returnTick(dt, player, cfg);
     if (this.washT > 0) { this.washT -= dt; this.pull = this.washDir; }   // washed along by the Mug's spill, or shoved by a Headphones wave
 
     // things that only hang there: a hanging elite goes back up its wall; clock hands keep time
     for (const d of this.decor) {
+      if (d.brain) { d.brain.after(dt, P); if (d.brain.move === 'heal' && d.brain.near) this.view = d.brain.camera; continue; }                // healed, not beaten: it dances on
       if (d.wall) d.holder.position.y += (d.hangY - d.holder.position.y) * (1 - Math.exp(-2.5 * dt));
       d.model.group.scale.setScalar(1);
       d.model.group.position.set(0, 0, 0);
@@ -1517,6 +1531,7 @@ export class Elites {
         if (!e.done) {
           e.done = true;
           const c = e.center();
+          if (e.brain) { e.retire(); e.brain.beaten(); this.decor.push(e); bus.emit('elite_defeated', { elite: e }); continue; }
           this.fx.puff(c, 0xffd23a, e.r * 2.5, 0.6);
           this.fx.ring(e.base.clone().setY(e.base.y + 0.004), 0xffd23a, e.r * 3, 0.6);
           if (e.kind === 'mug') this.fx.burst(c, ['#f1e7d3', '#7e8f74', '#3a2214'], 12, 0.004, 0.35, e.base.y);
@@ -1563,6 +1578,20 @@ export class Elites {
         for (const m of e.tele.splice(i * 2, 2)) this.scene.remove(m);
       }
       if (e.state !== 'idle' && !onIts && (!raining || !e.gems.length)) e.cancelAttack();
+      // one that moves itself (the Veilcrane): only when it may attack, and which attack, is decided here
+      if (e.brain) {
+        e.cool -= dt * CONTENT.elites.pace.recover; e.stateT += dt;
+        e.brain.update(dt, P, cfg, awake, hit, knock, quiet);
+        if (awake) this.view = e.brain.camera;
+        e.base.set(e.brain.home.x + e.brain.x, 0, e.brain.home.z + e.brain.z); e.base.y = e.brain.jungle.land.at(e.base.x, e.base.z);
+        e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
+        e.model.hitAt.set(0, e.brain.model.chest.y - e.base.y, 0); e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.24);
+        if (e.state === 'idle' && awake && e.cool <= 0 && this.canSee(e, pc, cfg.radius)) {
+          e.attack = e.next++ % ATTACKS[e.kind].length; e.state = 'windup'; e.stateT = 0;
+          e.brain.begin(ATTACKS[e.kind][e.attack]);
+        }
+        continue;
+      }
       // a hanging elite comes down its wall while you're close (and fights only once it's down)
       if (e.wall) {
         if (awake || e.state !== 'idle') e.downT = 1.5; else e.downT = Math.max(0, (e.downT || 0) - dt);

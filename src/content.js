@@ -337,7 +337,7 @@ const needProps = (node, keys, where, label) => { for (const k of keys) if (type
 // the elites' numbers, in the bosses' shape. The models, radii and phase timings stay in
 // elites.js (KINDS there keeps name/build/scale); a fighting elite holds its compiled
 // object (this.def) and the update loop reads it fresh, so editor edits land mid-fight.
-const ELITE_KINDS = ['controller', 'mug', 'kettle', 'soap', 'clock', 'whipper', 'croc', 'bull', 'coffer', 'bowl', 'pillow', 'headphones'];
+const ELITE_KINDS = ['controller', 'mug', 'kettle', 'soap', 'clock', 'whipper', 'croc', 'bull', 'coffer', 'bowl', 'pillow', 'headphones', 'veilcrane'];
 export function compileElites(nodes, file = 'content/elites.kdl') {
   const out = { pace: null };
   for (const n of nodes) {
@@ -356,6 +356,7 @@ export function compileElites(nodes, file = 'content/elites.kdl') {
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
     if (n.props.angry !== undefined && typeof n.props.angry !== 'number') throw new Error(`${where}: "${id}" angry= must be a number`);
     if (n.props.step !== undefined && typeof n.props.step !== 'number') throw new Error(`${where}: "${id}" step= must be a number`);
+    if (n.props.test !== undefined && typeof n.props.test !== 'boolean') throw new Error(`${where}: "${id}" test= must be #true or #false`);
     if (n.props.sight !== undefined && typeof n.props.sight !== 'boolean') throw new Error(`${where}: "${id}" sight= must be #true or #false`);
     const skills = {};
     let night = null;
@@ -366,7 +367,7 @@ export function compileElites(nodes, file = 'content/elites.kdl') {
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, aggro: n.props.aggro, angry: n.props.angry ?? null, step: n.props.step ?? null, sight: n.props.sight ?? true, ...tipOf(n, where), skills };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, aggro: n.props.aggro, angry: n.props.angry ?? null, step: n.props.step ?? null, sight: n.props.sight ?? true, test: n.props.test ?? false, ...tipOf(n, where), skills };
   }
   if (!out.pace) throw new Error(`${file}: no pace block (recover= and tempo= for every elite)`);
   for (const k of ELITE_KINDS) if (!out[k]) throw new Error(`${file}: no elite called "${k}"`);

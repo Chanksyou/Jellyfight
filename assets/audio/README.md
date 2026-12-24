@@ -38,6 +38,12 @@ Chan picked each from an audition board; the Vacuum's Shield keeps its synthesiz
 Three takes (one each for the bubble's hit, its small pop and a small bug dying) are AI-made variations of the library sound beside them, from Soundza's `vary_sound`.
 Every take's Soundza id is in `credits.json`.
 
+## elite-veilcrane.mp3
+
+The Veilcrane's takes, cut from 26 real Soundza recordings (none AI-made): geese, a heron and a hen for its voice, pigeon wings and cloth for its veil, wet soil, roots, leather and a blade for its feet, neck and beak.
+Each take joins and slows several recordings, so the cutting is a script: `python3 make-takes.py` beside the originals (`sound-plan/sources/elite-veilcrane/` in the project's files) writes the takes that `tools/sounds.mjs` joins.
+Its healing (`craneHeal`) and the old footprints' pop (`craneSour`) are synthesized only.
+
 # The act beds
 
 `act1-deep-house.mp3`, `act2-liquid-breaks.mp3`, `act3-liquid-breaks.mp3` and `act4-liquid-breaks.mp3` are the beds acts 1 to 4 explore over (`TRACKS` in `src/song-track.js`), with the game's own kick and hats on their beat (`kit` in `src/music.js`).
