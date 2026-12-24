@@ -22,7 +22,7 @@ import { mapKey, mapCode } from './nav-store.js';
 export const CELL = 0.05;                 // a square's side (m)
 export const SIZES = [0.035, 0.069];      // body radii the map is marked for (a bug takes the first that fits it)
 const LIFT = 0.012;                       // the body is swept this far off the floor: a rug's edge doesn't stop it
-const CLIMB = 0.025, CLIMB_HILL = 0.036;  // the most two neighbouring squares' floors may differ (a bug walks up a rug, not onto a shelf; on open hills, up a slope of 36 degrees)
+const CLIMB = 0.025;  // the most two neighbouring squares' floors may differ (a bug walks up a rug, not onto a shelf; on open hills, up anything: bug-crawl.js)
 const COVER = 0.12;                       // something lower than this over a square makes it cover
 const EDGE = 1;                           // squares: a spawn spot this close to cover is at its edge (spot)
 const PROBE = 0.004;                      // the small ball that finds the floor and what is over it
@@ -47,13 +47,16 @@ const edgeGap = (x, z, [ax, az], [bx, bz]) => {   // distance from (x, z) to the
   const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(x - ax - dx * t, z - az - dz * t);
 };
+const under = (L, k, x, z) => (L.ground ? L.ground(x, z) : L.floor[k]);   // the floor at (x, z), in square k (on a slope its middle is well off the ground elsewhere in it)
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _hit = { normal: new THREE.Vector3(), point: new THREE.Vector3(), distance: 0 };
 
 export class BugNav {
   // rooms: the act's floor plan ([name, polygon] pairs: run.rooms); stage: its boss arena, if it stands off the floor
-  constructor(world, rooms, stage) {
+  // crawl: how bugs hold on to open hills (bug-crawl.js), where there are any
+  constructor(world, rooms, stage, crawl = null) {
     this.world = world;
+    this.crawl = crawl;
     this.levels = [];
     this.ready = false;
     this.floods = 0;            // (stories) how many floods have run
@@ -141,8 +144,9 @@ export class BugNav {
     if (!L.region[k]) return;
     const x = L.x0 + (k % L.nx + 0.5) * CELL, z = L.z0 + (((k / L.nx) | 0) + 0.5) * CELL, W = this.world;
     const y = L.ground ? L.ground(x, z) : L.y;
+    if (this.crawl?.rise(x, z) > 0.02) return;   // a stone: they go round it, though they can climb it
     if (!W.sweepSphere(_c.set(x, y + 0.06, z), _d.set(0, -0.09, 0), PROBE, _hit)) return;
-    const fy = y + 0.06 - _hit.distance - PROBE;
+    const fy = L.ground ? y : y + 0.06 - _hit.distance - PROBE;   // (on a steep slope the ball touches it to the side)
     L.floor[k] = fy;
     L.cover[k] = W.sweepSphere(_c.set(x, fy + 0.01 + PROBE, z), _d.set(0, COVER - 0.01 - 2 * PROBE, 0), PROBE, _hit) ? 1 : 0;
   }
@@ -158,14 +162,14 @@ export class BugNav {
 
   markEdge(L, a, b, dx, dz, bit) {
     const fa = L.floor[a], fb = L.floor[b];
-    if (Number.isNaN(fb) || Math.abs(fa - fb) > (L.ground ? CLIMB_HILL : CLIMB)) return;
+    if (Number.isNaN(fb) || (!this.crawl && Math.abs(fa - fb) > CLIMB)) return;
     const x = L.x0 + (a % L.nx + 0.5) * CELL, z = L.z0 + (((a / L.nx) | 0) + 0.5) * CELL;
     // narrowest first, each size swept for itself: a body wider than one that is stopped is stopped too, but "the wide one
     // passed so the narrow one does" doesn't always hold (under a range's toe-kick a wide ball can start behind a one-sided
     // surface that stops a narrow one)
     for (let s = 0; s < SIZES.length; s++) {
       const r = SIZES[s];
-      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT + (L.ground ? r * 0.35 : 0), z), _d.set(dx, fb - fa, dz), r, _hit)) return;   // (a ball on a slope touches it to the side, so it rides higher over the square's middle)
+      if (this.world.sweepSphere(_c.set(x, fa + r + LIFT, z), _d.set(dx, fb - fa, dz), r, _hit, !!this.crawl)) return;
       L.pass[s][a] |= bit;
     }
   }
@@ -217,7 +221,7 @@ export class BugNav {
     const l = this.levelAt(x, y, z);
     if (l < 0) return false;
     const L = this.levels[l], k = this.cellOf(L, x, z);
-    if (!L.flooded || k < 0 || !(Math.abs(y - L.floor[k]) <= 0.03)) return false;
+    if (!L.flooded || k < 0 || !(Math.abs(y - under(L, k, x, z)) <= 0.03)) return false;
     return L.dist[this.sizeOf(r)][k] === NONE;
   }
 
@@ -225,7 +229,7 @@ export class BugNav {
     const l = this.levelAt(x, y, z);
     if (l < 0) return Infinity;
     const L = this.levels[l], k = this.cellOf(L, x, z);
-    if (!L.flooded || k < 0 || Math.abs(y - L.floor[k]) > 0.03) return Infinity;
+    if (!L.flooded || k < 0 || Math.abs(y - under(L, k, x, z)) > 0.03) return Infinity;
     const d = L.dist[this.sizeOf(r)][k];
     return d === NONE ? Infinity : d / STRAIGHT * CELL;
   }
@@ -252,7 +256,7 @@ export class BugNav {
     const p = e.pos, l = this.ready ? this.levelAt(p.x, p.y, p.z) : -1;
     if (l < 0) return false;
     const L = this.levels[l], k = this.cellOf(L, p.x, p.z);
-    if (!L.flooded || k < 0 || !(Math.abs(p.y - (L.ground ? L.ground(p.x, p.z) : L.floor[k])) <= 0.03)) return false;   // (on a steep bank a square's middle is well off the ground under the bug)
+    if (!L.flooded || k < 0 || !(Math.abs(p.y - under(L, k, p.x, p.z)) <= 0.03)) return false;
     const s = this.sizeOf(e.r), D = L.dist[s], here = D[k];
     if (here === NONE) return this.backOn(L, D, k, p, out);
     const near = here <= NEAR || this.close(L, p);
@@ -370,7 +374,7 @@ export class BugNav {
     if ((l === this.jl && k === this.jk && !this.dirty) || this.since < FLOOD_EVERY) return;
     this.since = 0; this.jl = l; this.jk = k; this.dirty = false;
     if (l < 0) { for (const L of this.levels) L.flooded = false; return; }
-    J.x = P.x; J.z = P.z; J.up = P.y > (this.levels[l].ground?.(P.x, P.z) ?? this.levels[l].y) + 0.1;
+    J.x = P.x; J.z = P.z; J.up = !this.crawl && P.y > this.levels[l].y + 0.1;   // (on open hills they come up after it, whatever it stands on)
     this.floodStart(this.levels[l], 0);
     this.floodOn(FLOOD_WORK);
   }

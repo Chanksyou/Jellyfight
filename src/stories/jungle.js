@@ -310,7 +310,7 @@ story('jungle/a-fallen-bug-blooms', {
 });
 
 story('jungle/bugs-find-you-over-the-hills', {
-  about: "The bugs' floor map covers the hills, and Cockroaches from all round a hilltop walk up to the jelly, round the cliffs where they must.",
+  about: "The bugs' floor map covers the hills, and Cockroaches from all round a hilltop walk up to the jelly, up the cliffs where they must.",
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false }); },
   play() {

@@ -542,8 +542,9 @@ if (lightSlots) APT.lights.rescan();
 const air = BUILT ? null : new AirLight(scene, stage, { low: () => gfx.quality === 'low', calm: () => juice.calm });   // lamp halos and dust in the light (air-light.js)
 window.air = air;
 const enemies = new Enemies(scene, world, fx);
+if (JUNGLE) enemies.crawl = JUNGLE.crawl;   // on its hills every walking bug holds on to any slope (bug-crawl.js)
 if (!ARENA) {
-  enemies.nav = new BugNav(world, plan, stage);   // the bugs' floor map (bug-nav.js): built during the warm-up below
+  enemies.nav = new BugNav(world, plan, stage, enemies.crawl);   // the bugs' floor map (bug-nav.js): built during the warm-up below
   // kept in the browser between visits (nav-store.js), but not by stories and the bench (each starts from a built map), a dev tab or the layout editor
   if (!JUNGLE && !['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
 }

@@ -125,9 +125,9 @@ export const ENEMY_WORDS = {
           c.speed *= on ? 1 / p.go : 0; e.resting = !on;
         }
         if (p.rush && far) c.speed *= c.flat < p.rush ? p.rushx : p.stalk;
-        if (!p.stop || c.flat > p.stop) return;
+        if (!p.stop || c.flat > p.stop || (en.crawl && !c.lured && !en.sees(c.pc, e))) return;   // (on open hills it keeps coming till it has you in sight: no use standing under a cliff)
         if (c.flat < p.stop * 0.75) e.holdT = 0;
-        if (c.flat < p.stop * 0.75) { c.dir.negate(); c.speed *= p.back; e.backing = true; }   // too close: back off (and still faces you)
+        if (c.flat < p.stop * 0.75) { c.dir.negate(); c.speed *= en.crawl?.drops(e, c.dir) ? 0 : p.back; e.backing = true; }   // too close: back off (and still faces you), though not over a cliff's edge
         else {                                                                  // in range: hold, or side-step slowly once it has held a while
           c.speed = 0; e.resting = false; e.holdT = (e.holdT || 0) + c.dt;
           if (p.fan) {   // a neighbour of its own kind too close: slide along the ring round you, away from it
@@ -155,7 +155,7 @@ export const ENEMY_WORDS = {
       dropShare: p.drop,   // the share of its arrivals that lower on a thread (run.js arriveFrom)
       wallShare: p.wall,   // the share of its arrivals that come down a wall (run.js arriveFrom)
       tick(e, c, en) {
-        const K = e.climb, C = en.nav?.climb;
+        const K = e.climb, C = en.crawl ? null : en.nav?.climb;   // (on open hills it just walks up things: bug-crawl.js)
         if (K) {
           c.wait = true; c.gapped = false; c.speed = 0;   // no attack starts on a side (and it holds no place in the attack gap)
           const off = Math.hypot(e.pos.x - K.x, e.pos.z - K.z) > 0.012;   // knocked off the side
