@@ -264,7 +264,7 @@ void main() {
     B.p += B.dir * ((z * c + y * s) - z); o.y = aFx.z + y * c - z * s; nn = vec3(nn.x, nn.y * c - nn.z * s, nn.z * c + nn.y * s);
   }
   vec3 here = B.p + B.side * o.x + B.up * o.y, n = normalize(B.side * nn.x + B.up * nn.y + B.dir * nn.z);
-  float near = uHit.w * exp(-dot(here - uHit.xyz, here - uHit.xyz) * 26.0);
+  float near = uHit.w * exp(-dot(here - uHit.xyz, here - uHit.xyz) * 70.0);
   float lift = (B.lift + near * 0.9 + uHusk * 0.25) * aFx.w;
   if (kind < ${KIND.scale + 0.5}) here += normalize(B.side * o.x + B.up * o.y + 1e-6) * lift;                 // scales on end
   if (aTo.x > 0.5) {                                     // skin stretched from this row to another
@@ -307,7 +307,7 @@ vec3 shine(vec3 n, vec3 v, float tight, float k) { vec3 r = normalize(uRoot - vA
 vec3 edge(vec3 n, vec3 v, float k) { float f = pow(max(0.0, 1.0 - abs(dot(n, v))), 3.0); vec3 r = normalize(uRoot - vAt); return (uRootGlow * (0.15 + 0.85 * max(0.0, dot(n, r))) + uMoon * 0.7 * max(0.0, n.y)) * f * k; }
 `;
 const END = /* glsl */`
-  col += own + (uSap * 0.7 + uGold * 0.5) * vHit * 0.9 + uGold * uFlash * pow(max(0.0, 1.0 - abs(dot(n, v))), 2.0) * 0.35;
+  col += own + (uSap * 0.7 + uGold * 0.5) * vHit * 0.42 + uGold * uFlash * pow(max(0.0, 1.0 - abs(dot(n, v))), 2.0) * 0.35;
   gl_FragColor = vec4(mix(clamp(col, 0.0, 6.0), uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

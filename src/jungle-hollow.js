@@ -26,7 +26,7 @@ export const RAD = 1.7;            // m, the floor's radius inside the roots
 const TALL = 2.4;                  // m, how high the walls rise before they close in over the hole
 const BEYOND = 1.5;                // m, how far past the walls the deep jungle's glow is
 export const FLOOR_ROOTS = 3;      // the Elderbell's roots across the floor (the Tanglecrown floods them)
-const ROOT_R = 0.034;              // their radius (half buried: they stand ~1.5 cm proud)
+export const ROOT_R = 0.034;              // their radius (half buried: they stand ~1.5 cm proud)
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _b = new THREE.Vector3();
 
 // one root: a tube along a curve through `pts`, r0 thick at its foot and r1 at its end, knotted. aOwn: what it is (0 a wall, 1 a wall with sap in it, 2 the taproot, 3 a root across the floor, 4 one of those that grab the jelly), and m along it
@@ -120,7 +120,7 @@ export class Hollow {
     // the taproot: down from the Elderbell through the hole, strands of it wound together, flaring into the floor, the three roots leaving it
     const tap = [root([V(C.x, C.y - 0.04, C.z), V(C.x + 0.01, C.y + 0.6, C.z - 0.01), V(C.x - 0.02, C.y + 1.4, C.z + 0.02), V(C.x, C.y + TALL + 1.2, C.z)], 0.125, 0.07, 14, 2, 0.1)];
     for (let q = 0; q < 5; q++) { const pts = []; for (let k = 0; k <= 14; k++) { const u = k / 14, w = q / 5 * TAU + u * 5.2, d = 0.118 - 0.04 * u; pts.push(V(C.x + cos(w) * d, C.y - 0.03 + u * (TALL + 0.8), C.z + sin(w) * d)); } tap.push(root(pts, 0.040, 0.022, 8, 2)); }
-    for (const a of this.roots) { const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10, d = 0.08 + u * (RAD + 0.1); pts.push(V(C.x + sin(a + 0.08 * sin(u * 6)) * d, C.y + ROOT_R * 0.1 + (1 - u) ** 6 * 0.10, C.z + cos(a + 0.08 * sin(u * 6)) * d)); } tap.push(root(pts, ROOT_R * 1.55, ROOT_R * 1.0, 10, 3, 0.1)); }
+    for (const a of this.roots) { const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10, d = 0.08 + u * (RAD + 0.1); pts.push(V(C.x + sin(a + 0.02 * sin(u * 6)) * d, C.y + ROOT_R * 0.1 + (1 - u) ** 6 * 0.10, C.z + cos(a + 0.02 * sin(u * 6)) * d)); } tap.push(root(pts, ROOT_R * 1.55, ROOT_R * 1.0, 10, 3, 0.1)); }
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.4, far = 0.2 + R() * 0.16, pts = []; for (let k = 0; k <= 5; k++) { const u = k / 5, b = a + 0.5 * (R() - 0.5) * u; pts.push(V(C.x + sin(b) * (0.09 + u * far), C.y + 0.26 * (1 - u) ** 2.2 - 0.012, C.z + cos(b) * (0.09 + u * far))); } tap.push(root(pts, 0.040, 0.007, 8, 2)); }   // (its flare)
     put(mergeGeometries(tap), 'the taproot', bark);
     // beyond the cage: the drowned glow of the deep jungle, trunk behind trunk
@@ -256,7 +256,7 @@ vec3 hollowLight(vec3 p, vec3 n) {
 void clear(vec3 p) {
   vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(p - j, e) / (l * l), 0.0, 1.0);
   float show = mix(1.0, smoothstep(0.12 + 0.60 * k, 0.28 + 1.0 * k, distance(p, j + e * k)), smoothstep(0.02, 0.12, k)) * smoothstep(0.55, 1.0, distance(p, cameraPosition));
-  show = smoothstep(0.25, 0.85, show);   // (gone rather than a scatter of dots)
+  show = smoothstep(0.50, 0.85, show);   // (gone rather than a scatter of dots)
   if (show < 0.99) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h > show * 0.98) discard; }
 }`;
 const END = /* glsl */`

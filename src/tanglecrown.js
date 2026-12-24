@@ -22,7 +22,7 @@
 //   soldiers' lights caught in it fly home.
 import * as THREE from 'three';
 import { TanglecrownModel, NB, SEG, LONG, HEAD, girth, smooth } from './tanglecrown-model.js';
-import { RAD } from './jungle-hollow.js';
+import { RAD, ROOT_R } from './jungle-hollow.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
@@ -46,7 +46,7 @@ const G_ = (i) => girth(i / (NB - 1));                     // its radius at body
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _m = V(), _push = V(), _dir = V(), _base = V(), _way = V(), _in = V(), _to = V();
 const CURVE = new Float32Array((CN + 1) * 4);              // the raised neck: x, y, z and m along it from its foot
-let FLAT = null, STRIP = null;                             // the Warnings' floor shapes (unit, shared)
+let FLAT = null, HALF = null, STRIP = null, ARCH = null;                             // the Warnings' floor shapes (unit, shared)
 
 export class Tanglecrown {
   static bugs = ['roach'];                                 // what comes out of the walls (run.js stageBugs warms them)
@@ -59,8 +59,9 @@ export class Tanglecrown {
     this.color = hostile('tanglecrown');
     this.model = new TanglecrownModel(B.jungle.uniforms, H);   // (`model`, not `look`: nothing else reads it; its shadow is its own, in the Hollow's light)
     scene.add(this.model.holder);
-    FLAT ||= new THREE.CircleGeometry(1, 48).rotateX(-PI / 2);
+    FLAT ||= new THREE.CircleGeometry(1, 48).rotateX(-PI / 2); HALF ||= new THREE.CircleGeometry(1, 32, -PI / 2, PI).rotateX(-PI / 2);
     STRIP ||= new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, 0.5);
+    if (!ARCH) { ARCH = new THREE.PlaneGeometry(1, 1, 8, 1).rotateX(-PI / 2).translate(0, 0, 0.5); const p = ARCH.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, sqrt(max(0, 1 - (p.getX(i) * 2) ** 2))); }   // (a strip laid over a round root)
     // the trail: a ring of points STEP apart, newest at `head`; the lead (the back of its head, on the floor) runs ahead of it
     this.trail = new Float32Array(KEEP * 3); this.n = 0; this.head = 0;
     this.lead = V(); this.G = V();                          // the lead, and the steady point it weaves about
@@ -242,7 +243,7 @@ export class Tanglecrown {
   // ---------------------------------------------------------------- Warnings
   // a floor shape and the volume over it, in its colour, filling together (vfx.js), removed together
   mark(shape, at, size, yaw, kind, vsize, half) {
-    const m = new THREE.Mesh(shape === 'strip' ? STRIP : FLAT, new TeleMaterial(this.color, shape, half));
+    const m = new THREE.Mesh(kind === 'lane' && size.y !== 1 ? ARCH : shape === 'strip' ? STRIP : shape === 'wedge' ? HALF : FLAT, new TeleMaterial(this.color, shape, half));
     m.position.copy(at).setY(this.floor + 0.003); m.scale.copy(size); m.rotation.y = yaw; m.renderOrder = 3; m.name = 'tanglecrown warning'; m.userData.noCollide = true;
     this.scene.add(m);
     const v = this.fx.volume(this.color, kind, _m.copy(at).setY(this.floor), vsize); v.rotation.y = shape === 'wedge' ? yaw + PI / 2 : yaw;
@@ -297,7 +298,7 @@ export class Tanglecrown {
     this.tongueFlick(dt);
     this.pose(dt);
     this.nearest(P);
-    if (!this.dead) bus.emit('boss_health', { name: this.B.name, hp: this.hp, maxHp: this.maxHp, shielded: this.state === 'shed', shieldText: 'SHEDDING' });
+    if (!this.dead || this.st < 0.5) bus.emit('boss_health', { name: this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.state === 'shed', shieldText: 'SHEDDING' });
     return { push: this.solid(player) };
   }
   go(state) {
@@ -577,7 +578,7 @@ export class Tanglecrown {
     if (this.sub === 0) {
       if (this.st < dt * 1.5) {
         sfx.tangleHiss(1); sfx.tangleFlood(S.windup + S.time);
-        this.lanes = H.roots.map((a) => { const at = _a.set(this.C.x + sin(a) * (TAP + 0.04), this.floor, this.C.z + cos(a) * (TAP + 0.04)); const len = RAD - TAP - 0.06; return { a, at: at.clone(), len, w: this.mark('strip', at, _b.set(S.width, 1, len), a, 'lane', _d.set(S.width, S.height, len)) }; });
+        this.lanes = H.roots.map((a) => { const at = _a.set(this.C.x + sin(a) * (TAP + 0.04), this.floor, this.C.z + cos(a) * (TAP + 0.04)); const len = RAD - TAP - 0.06; return { a, at: at.clone(), len, w: this.mark('strip', at, _b.set(S.width, ROOT_R * 1.8, len), a, 'lane', _d.set(S.width, S.height, len)) }; });
       }
       const k = this.st / S.windup, L = this.lead, a = this.look, up = smooth(0, 0.6, k), top = smooth(0.82, 1, k);
       this.look_(dt, 1.18, -0.16, 0.1);                     // (back and low: it towers)

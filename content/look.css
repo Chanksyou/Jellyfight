@@ -1115,8 +1115,8 @@
   --tanglecrown-bits: #6b5a44, #2b241c, #ff3a12;  --tanglecrown-pod-bits: #a48c66, #6b5a44;  --tanglecrown-husk-bits: #b7a684, #6b5a44;   /* what flies up when it strikes, when a pod bursts, when it sheds */
   --tanglecrown-dust: #6a5742;   --tanglecrown-scar: #1a120c;   /* the soil thrown up, and the mark it leaves */
   --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-flood-shake: 0.22;  --tanglecrown-shed-shake: 0.15;  --tanglecrown-grab-shake: 0.16;
-  --tanglecrown-camera-distance: 1.4;  --tanglecrown-camera-tilt: 0.60;  --tanglecrown-camera-ahead: 0.35;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;  --tanglecrown-camera-blur: 0.25;  --tanglecrown-outro: 5200;   /* its fight view: back and up, to keep a 4 m snake in frame, with only this much of High's focus blur; how long (ms) its ending holds the run's */
-  --tanglecrown-camera-distance-phone: 1.2;  --tanglecrown-camera-tilt-phone: 0.60;
+  --tanglecrown-camera-distance: 1.4;  --tanglecrown-camera-tilt: 0.54;  --tanglecrown-camera-ahead: 0.35;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;  --tanglecrown-camera-blur: 0.25;  --tanglecrown-outro: 5200;   /* its fight view: back and up, to keep a 4 m snake in frame, with only this much of High's focus blur; how long (ms) its ending holds the run's */
+  --tanglecrown-camera-distance-phone: 1.2;  --tanglecrown-camera-tilt-phone: 0.46;
   /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the Boss's sap in the walls and floor, the glow of the deep jungle beyond the cage; soil, moss, bark; its own haze */
   --hollow-taproot: #5fd9c6;     --hollow-sap: #ff3a12;          --hollow-deep: #3f8f8c;
   --hollow-loam: #4a3a2c;        --hollow-moss-a: #2c4030;       --hollow-moss-b: #7d9058;     --hollow-bark: #8a7660;       --hollow-bark-dark: #2b241c;

@@ -194,7 +194,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     stalk   time=1.6 angryTime=1.0 speed=0.32 dash=0.75 near=0.75
     // rears and draws back over `windup` s (`angryWindup` raw), aiming till `lock` s before it shoots `reach` m down a lane `width` m wide
     // and `height` m high; its fangs stick for `stuck` s (`angryStuck`; raw, it strikes twice, the first barely stuck)
-    strike  windup=1.0 angryWindup=0.7 lock=0.25 reach=0.95 width=0.2 height=0.18 dmg=5 stuck=2.0 angryStuck=1.5 knock=1.4
+    strike  windup=1.0 angryWindup=0.7 lock=0.35 reach=0.95 width=0.2 height=0.18 dmg=5 stuck=2.0 angryStuck=1.5 knock=1.4
     // races round a ring `radius` m round the jelly in `windup` s, then squeezes it shut for `squeeze` s; its body `height` m high is jumpable
     coil    windup=1.7 radius=0.44 squeeze=0.45 dmg=5 height=0.13 knock=1.2
     // the jelly behind it: the tail rattles `windup` s, then lashes a half circle `reach` m round; `pods` pods fly from it, each
