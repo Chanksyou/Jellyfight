@@ -8,17 +8,38 @@ import * as THREE from 'three';
 import { SHARED } from './jungle-shader.js';
 import { smooth } from './jungle-land.js';
 
-const ACROSS = 22, DOWN = 14, BACK = 0.12, ROWS = 4;   // squares across and down, and how far back on the river it starts to gather (m, in so many rows)
+const ACROSS = 22, DOWN = 18, BACK = 0.12, ROWS = 4;   // squares across and down, and how far back on the river it starts to gather (m, in so many rows)
+const LEDGE = 0.25, OUTWARD = 0.42, PULL = 5.5;       // m: a ledge shorter than this it only slides over · m/s it leaves the lip · m/s2 it falls
 
-// each fall of a river: where it leaves the lip, which way, how far out and down
+// each fall of a river: where it leaves the lip, which way, how far out and down, and its `path`: the middle of the water every step of
+// the way down, thrown out over the lip in an arc and sliding on over any ledge it meets
 export function fallsOf(R) {
   const out = [];
   for (let i = 1; i < R.length - 1; i++) {
     if (!(R[i].fall > 1) || R[i - 1].fall > 1) continue;
-    let e = i; while (e < R.length - 2 && R[e].fall > 1) e++;
-    const a = R[i - 1], b = R[e], d = Math.hypot(b.x - a.x, b.z - a.z) || 1, high = a.y - b.y;
-    let room = 0, pool = b.half; while (e < R.length - 1 && room < 0.25 && !(R[e + 1].fall > 1)) { room = R[++e].s - b.s; pool = Math.max(pool, R[e].half); }   // (before it falls again)
-    if (high > 0.05) out.push({ room, pool, i: i - 1, x: a.x, z: a.z, y: a.y, foot: b.y, high, half: a.half * 0.6 + b.half * 0.25, dir: [(b.x - a.x) / d, (b.z - a.z) / d], reach: d + 0.03 + 0.1 * high });
+    let e = i, room = 0, pool = 0;
+    for (;;) {
+      while (e < R.length - 2 && R[e].fall > 1) e++;
+      room = 0; pool = R[e].half;
+      let k = e; while (k < R.length - 2 && room < LEDGE && !(R[k + 1].fall > 1)) { room = R[++k].s - R[e].s; pool = Math.max(pool, R[k].half); }
+      if (room >= LEDGE || k >= R.length - 2) break;
+      e = k + 1;
+    }
+    const a = R[i - 1], b = R[e], high = a.y - b.y;
+    if (high > 0.05) {
+      const on = (s) => { let k = i - 1; while (k < R.length - 2 && R[k + 1].s < s) k++; const u = Math.min(1, (s - R[k].s) / (R[k + 1].s - R[k].s)), p = R[Math.max(0, k - 3)], q = R[Math.min(R.length - 1, k + 4)], l = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+        return { x: R[k].x + (R[k + 1].x - R[k].x) * u, z: R[k].z + (R[k + 1].z - R[k].z) * u, low: R[k].y + (R[k + 1].y - R[k].y) * u, dx: (q.x - p.x) / l, dz: (q.z - p.z) / l }; };
+      const line = []; let along = 0, y = a.y, down = 0, long = 0, t = 0;
+      for (; t < 4; t += 0.01) {
+        const o = on(a.s + along); line.push({ ...o, y, along, t, long });
+        if (y <= b.y + 0.012 && along >= b.s - a.s) break;
+        down += PULL * 0.01; let next = y - down * 0.01; if (next < o.low + 0.01) { next = Math.max(b.y, Math.min(y, o.low + 0.01)); down = Math.min(down, 0.6); }
+        long += Math.hypot(OUTWARD * 0.01, y - next); along += OUTWARD * 0.01; y = next;
+      }
+      const path = Array.from({ length: DOWN + 1 }, (_, n) => line.find((p) => p.long >= long * n / DOWN - 1e-6) || line[line.length - 1]), end = path[DOWN];
+      out.push({ room, pool, i: i - 1, e, x: a.x, z: a.z, y: a.y, foot: b.y, high, half: a.half * 0.6 + b.half * 0.25, dir: [path[0].dx, path[0].dz], reach: end.along, path, end });
+    }
+    i = e;
   }
   return out;
 }
@@ -27,19 +48,25 @@ export function buildFalls(root, uniforms, land, random) {
   const at = [], out = [], flow = [], kind = [], ix = [];
   const grid = (nu, nv, f) => { const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const q = f(i / nu, j / nv * 2 - 1); at.push(...q.p); out.push(...q.o); flow.push(...q.w); kind.push(...q.k); if (i && j) { const k = from + i * (nv + 1) + j; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); } } };
   for (const F of fallsOf(land.river)) {
-    const [dx, dz] = F.dir, sec = 0.16 + F.high * 0.55, own = random() * 7, lobe = random() * 6, R = land.river;
-    const put = (along, across, y) => [F.x + dx * along - dz * across, y, F.z + dz * along + dx * across];
-    for (let c = 0; c < 3; c++) grid(ROWS + DOWN, ACROSS, (u, v) => {
-      const row = u * (ROWS + DOWN), t = Math.max(0, (row - ROWS) / DOWN), up = Math.max(0, 1 - row / ROWS) * BACK;
-      // the river above, up to the lip
-      let y = F.y; if (up) { let k = F.i; while (k > 0 && !(R[k - 1].fall > 1) && R[F.i].s - R[k].s < up) k--; y = R[k].y; }
-      const wide = F.half * (1 - 0.1 * smooth(0, 0.35, t) + 0.14 * t * t) * (1 + (c - 1) * 0.05), across = v * wide;
-      // it bulges in ropes and bends back to the rock at its sides; the curtains stand further apart the further they fall
-      const rope = 0.5 + 0.5 * Math.sin(v * 7 + lobe + 1.4 * Math.sin(v * 3.1 + lobe)), round = 1 - v ** 4;
-      const along = -up + F.reach * t + smooth(0, 0.3, t) * ((c - 1) * (0.016 + 0.03 * t) + 0.045 * rope * round - (1 - round) * (0.03 + 0.3 * F.reach * t));
-      const p = put(along, across, y - (F.high + 0.012) * t * t + 0.003 * (c + 1) * round + 0.004);
-      return { p, o: [dx, dz], w: [across + own, t * sec - up * 0.9, t, v], k: [c, F.foot] };
-    });
+    const own = random() * 7, lobe = random() * 6, R = land.river, { dx, dz } = F.end;
+    const from = (o, along, across, y) => [o.x + o.dx * along - o.dz * across, y, o.z + o.dz * along + o.dx * across], put = (along, across, y) => from(F.end, along - F.reach, across, y);
+    for (let c = 0; c < 3; c++) {
+      const low = [];   // (how low each of its strands has come: water never climbs)
+      grid(ROWS + DOWN, ACROSS, (u, v) => {
+        const row = Math.round(u * (ROWS + DOWN)), t = Math.max(0, (row - ROWS) / DOWN), up = Math.max(0, 1 - row / ROWS) * BACK, j = Math.round((v + 1) / 2 * ACROSS);
+        // the river above, up to the lip
+        let o = F.path[Math.max(0, row - ROWS)], y = o.y; if (up) { let k = F.i; while (k > 0 && !(R[k - 1].fall > 1) && R[F.i].s - R[k].s < up) k--; y = R[k].y; }
+        const wide = F.half * (1 - 0.1 * smooth(0, 0.35, t) + 0.14 * t * t) * (1 + (c - 1) * 0.05), across = v * wide;
+        // it bulges in ropes and bends back to the rock at its sides; the curtains stand further apart the further they fall
+        const rope = 0.5 + 0.5 * Math.sin(v * 7 + lobe + 1.4 * Math.sin(v * 3.1 + lobe)), round = 1 - v ** 4;
+        const along = -up + smooth(0, 0.3, t) * ((c - 1) * (0.016 + 0.03 * t) + 0.045 * rope * round - (1 - round) * (0.03 + 0.3 * F.reach * t)), p = from(o, along, across, y + 0.004 + 0.003 * (c + 1) * round);
+        // over whatever stands in its way
+        if (row > ROWS) p[1] = Math.max(p[1], Math.min(low[j], land.at(p[0], p[2]) + 0.008 + 0.005 * c));
+        if (t === 1) p[1] = Math.min(p[1], F.foot - 0.008);
+        low[j] = p[1];
+        return { p, o: [o.dx, o.dz], w: [across + own, o.t - up * 0.9, t, v], k: [c, F.foot] };
+      });
+    }
     // the mound where it lands, and the mist that stands round it
     const land0 = put(F.reach, 0, F.foot), wide = Math.max(0.03, Math.min(0.09 + 0.1 * F.high, F.room * 0.8, F.pool - F.half * 0.8));   // (no wider than the pool)
     grid(5, 20, (u, v) => { const a = v * Math.PI, r = u * wide, ax = Math.cos(a) * (r + 0.01), az = Math.sin(a) * (F.half * 0.8 * Math.min(1, u * 2.5) + r); return { p: [land0[0] + dx * ax - dz * az, F.foot + 0.004 + 0.035 * (1 - u) ** 1.5 + 0.02 * (1 - u), land0[2] + dz * ax + dx * az], o: [dx, dz], w: [a * 0.2 + own, u * 0.5, u, 0], k: [3, F.foot] }; });

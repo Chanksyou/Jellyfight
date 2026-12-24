@@ -35,6 +35,7 @@
 //   land            { pos, drop, mesh }              the jelly landed after a fall of `drop` m on `mesh` (run.js); presentation only: soft things dent (ambient.js)
 //   stir            { kind, name, pos, k }           a gust stirred a joint (ambient.js): a door leaf's shiver ('hinge'), an ornament's swing ('hang'); presentation only: the rattle, the wind chime's notes
 //   xp_collected    { amount, chain }                grouped pickup feedback, at most once per XP feedback gap
+//   elder_touched   { pos, much }                    the jelly sprang off the Elderbell's bell (jungle-elder.js); much 0..1, how hard; presentation only: its sound
 //   vent_ride       { vent }                         a vent caught the jelly and a ride began (run.js): its gust, sound and lift
 //   moment          name                             something heavy may have just begun: 'elite' (one woke) | 'boss' (its intro, its arrival, its fall) | 'chest' (it pops, its pick opens) | 'fade' (the cat scene cuts behind black) | 'jump'; measurement only (field-perf.js names a long frame's cause)
 export const PLAYER = 'player';
