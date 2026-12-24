@@ -46,7 +46,7 @@ export class GaitRig {
   //         raiseFn(L, idx) -> 0..1 override (e.g. spider rearing front legs) }
   update(dt, e, opts = {}) {
     const r = e.r || 0.035;
-    const pos = e.pos;
+    const pos = e.tread || e.pos;   // (on open hills, its way along the slope laid out flat: bug-crawl.js)
     const ry = e.root ? e.root.rotation.y : 0;
     const sinY = Math.sin(ry), cosY = Math.cos(ry);
     const bodyY = opts.bodyY || 0;

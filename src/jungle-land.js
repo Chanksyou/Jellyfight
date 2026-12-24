@@ -18,8 +18,8 @@ const SHELF = 0.15;                 // a bank's height: the jelly jumps 20 cm
 const CLIFF = 0.42;                 // a cliff's: twice what the jelly jumps, so it has to find the way round
 const BROW = 1.95, LEVEL = 1.6;     // a high ground's edge wanders about this far from its corner (m), and never nearer than this
 const ROAD = 0.34;                  // the steepest a road to one gets
-const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 39 degrees: config.js maxSlope)
-const BROAD = 0.033;                // the most a square of open ground differs from the four beside it: a slope a bug can walk (bug-nav.js CLIMB_HILL)
+const WALK = Math.tan(25 * Math.PI / 180);   // the steepest slope counted as walkable (the jelly really climbs 50 degrees: config.js maxSlope)
+const BROAD = 0.033;                // the most a square of open ground differs from the four beside it: ground broad and gentle enough for a crowd (a bug can climb any of it: bug-crawl.js)
 export const FOOTING = 0.7;                // and the steepest it may lie in any direction: under what the jelly can climb (config.js maxSlope)
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 

@@ -29,6 +29,7 @@ import { AFTERBLOOM, Meadow, PLANTS, REGIONS, grow, livingMesh } from './jungle-
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { upload } from './batch.js';
+import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
@@ -272,9 +273,10 @@ export function buildJungle(scene, seed) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(ix);
-    shell(g, 'jungle ground');
+    shell(g, 'jungle ground').userData.crawl = true;   // (a bug crawls over it: bug-crawl.js)
   }
-  if (parts.length) shell(mergeGeometries(parts), 'Heartroots and stones');
+  const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(at, over, HALF);
+  for (const m of over) m.userData.crawl = true;
   const bits = [[], [], [], []], put = (g, x, z) => bits[(x > 0) + 2 * (z > 0)].push(g);   // (a mesh a quarter, so what's behind you isn't drawn)
   litter(trails, random, seed, (x, z, r) => {
     const g = (r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU);
@@ -307,7 +309,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, here, share, taken, elder, ripples, start, floor });
+  return new Jungle({ scene, root, seed, land, weave, random, uniforms, spots, hearts, stones, pools, threads, trails, solid, solids, crawl, here, share, taken, elder, ripples, start, floor });
 }
 
 class Jungle {

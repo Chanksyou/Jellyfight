@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1138';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1139';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -542,8 +542,9 @@ if (lightSlots) APT.lights.rescan();
 const air = BUILT ? null : new AirLight(scene, stage, { low: () => gfx.quality === 'low', calm: () => juice.calm });   // lamp halos and dust in the light (air-light.js)
 window.air = air;
 const enemies = new Enemies(scene, world, fx);
+if (JUNGLE) enemies.crawl = JUNGLE.crawl;   // on its hills every walking bug holds on to any slope (bug-crawl.js)
 if (!ARENA) {
-  enemies.nav = new BugNav(world, plan, stage);   // the bugs' floor map (bug-nav.js): built during the warm-up below
+  enemies.nav = new BugNav(world, plan, stage, enemies.crawl);   // the bugs' floor map (bug-nav.js): built during the warm-up below
   // kept in the browser between visits (nav-store.js), but not by stories and the bench (each starts from a built map), a dev tab or the layout editor
   if (!JUNGLE && !['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k)) && !devSession() && !peekAction()?.layout) enemies.nav.store = navStore(stage.id);
 }
