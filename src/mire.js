@@ -239,6 +239,7 @@ class Mire {
       name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
+      downstream: () => 0,                 // still water carries nobody (run.js)
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       openEnd: true, ground: at,
       tick: (run, dt) => this.hazards.tick(run, dt), shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
