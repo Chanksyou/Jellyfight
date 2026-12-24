@@ -1099,6 +1099,12 @@
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
   --veilcrane-camera-tilt: 0.6;
   --veilcrane-camera-ahead: 0.3;     /* m it aims past the jelly */
+  /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
+  --barrowback-hide: #3a3a2c;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
+  --barrowback-moss: #3d5a22;    --barrowback-sedge: #7a7a3a;   --barrowback-flesh: #c97a80;
+  --barrowback-lure-sick: #c8f03a; --barrowback-lure-well: #63cdb9; --barrowback-eye: #a08a3a; --barrowback-eye-sick: #c8f03a; --barrowback-mote: #e8ffd0;
+  --barrowback-flash: 0.14;        /* (how white it goes when hit) */
+  --barrowback-bits: #3d5a22, #6a6a30, #4a3a24; --barrowback-mud: #2a2418, #3d3a22, #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810; --barrowback-gob: #3a4a18;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
@@ -1428,6 +1434,7 @@
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
+  --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose, apart from the bog's sour greens and oranges, which stay on bodies */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */

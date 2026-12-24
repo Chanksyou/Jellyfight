@@ -651,10 +651,12 @@ export function startHeadphones(atk, { x = 4.57, z = 2.65, angry = false, hold =
 // the Clog (clog.js): straight into the boss fight in the tub
 // the Veilcrane on its high ground (jungle.js): `at` is where the jelly stands, [across, toward the middle] in metres from its spot
 export const crane = () => G().run.elites.list.find((e) => e.kind === 'veilcrane');
-export function craneSpot(x, z) {
-  const J = G().APT.jungle, T = J.land.tops[0], a = Math.atan2(-T.x, -T.z), X = T.x + Math.cos(a) * x + Math.sin(a) * z, Z = T.z - Math.sin(a) * x + Math.cos(a) * z;
+// a spot on high ground `i` (jungle.js land.tops), [across, toward the middle] in metres from its middle
+export function topSpot(i, x, z) {
+  const J = G().APT.jungle, T = J.land.tops[i], a = Math.atan2(-T.x, -T.z), X = T.x + Math.cos(a) * x + Math.sin(a) * z, Z = T.z - Math.sin(a) * x + Math.cos(a) * z;
   return V(X, J.land.at(X, Z) + 0.01, Z);
 }
+export const craneSpot = (x, z) => topSpot(0, x, z);
 export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bubbles = false } = {}) {
   fresh({ bubbles, lash: false });
   const e = crane(), P = craneSpot(...at);
@@ -663,6 +665,19 @@ export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bu
   e.cool = 1e9; step(100);                                             // it has seen you
   if (angry) { e.hp = e.maxHp * 0.6; step(160); }
   e.next = ELITE_ATTACKS.veilcrane.indexOf(atk); e.cool = atk ? 0 : 1e9;
+  return e;
+}
+// the Barrowback on the Sourmere's steepest high ground (mire.js, barrowback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const barrow = () => G().run.elites.list.find((e) => e.kind === 'barrowback');
+export const barrowSpot = (x, z) => topSpot(barrow().spec.top, x, z);
+export function startBarrow(atk, { at = [0, 0.3], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = barrow(), P = barrowSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(200);                                             // it has seen you, and got up out of the mound
+  if (angry) { e.hp = e.maxHp * 0.6; step(200); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
 export const clogFight = () => {
@@ -775,6 +790,8 @@ export const EVERY_ATTACK = {
 };
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])) };
+// the Sourmere's own (src/mire.js; checked by mire/barrowback-every-attack-warns)
+EVERY_ATTACK.mire = { barrowback: Object.fromEntries(ELITE_ATTACKS.barrowback.map((name) => [name, { is: 'volume', start: () => startBarrow(name) }])) };
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
 const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
