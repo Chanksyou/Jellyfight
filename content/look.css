@@ -1068,7 +1068,7 @@
   --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
   --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
-  --jungle-beams: 5;  --jungle-beam-light: 0.6;  --jungle-beam-width: 0.04;   /* faint beams of moonlight down to the brightest patches near the jelly, with dust in them: how many (0 none; Medium and High only), how bright, how wide (m) */
+  --jungle-beams: 2;  --jungle-beam-light: 0.24;  --jungle-beam-width: 0.34;   /* broad, faint shafts of moonlight from above the view down to the brightest patches near the jelly, with dust in them: how many at most (0 none; Medium and High only), how bright, half their width (m) */
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
   --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */

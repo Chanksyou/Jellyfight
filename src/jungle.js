@@ -505,7 +505,7 @@ class Jungle {
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, ROOM - this.meadow.triangles);
-    this.beams.update(dt, P, camera, bugs, low);
+    this.beams.update(dt, P, camera, low);
   }
 
   // whatever moves in the water near the jelly pushes it about
