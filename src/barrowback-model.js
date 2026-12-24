@@ -52,7 +52,7 @@ void main() {
 const FHEAD = `#include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uHaze, uMoon, uMoonDir, uPulse, uRot, uRotEdge, uHide, uBelly, uHorn, uMoss, uSedge, uFlesh;
-uniform float uT, uSick, uLine, uHope, uFlash, uRage, uMossLeft, uWet;
+uniform float uT, uSick, uLine, uHope, uFlash, uRage, uMossLeft, uWet, uRimK;
 varying vec3 vN, vV, vL; varying vec3 vFx; varying vec2 vUv2; varying float vHaze;
 // how sick here: healed from its tail to its nose as uLine climbs (vFx.y: 0 at the tail, 1 at the beak)
 float sickHere() { return uSick * smoothstep(uLine - 0.1, uLine + 0.02, vFx.y); }
@@ -89,14 +89,14 @@ void main() {
   vec3 belly = uBelly * (0.75 + 0.35 * g2) * (0.85 + 0.15 * sin(p.y * 40.0));
   vec3 base = mix(horn, belly, under);
   vec3 burnt = vec3(dot(base, vec3(0.33))) * vec3(0.4, 0.44, 0.34);
-  vec3 col = mix(base, burnt, s * 0.5) * vL * 1.15;
+  vec3 col = mix(base, burnt, s * 0.4) * vL * 1.5;
   float gloss = (0.25 + 0.75 * uWet) * (1.0 - seam) * (0.4 + 0.6 * g3);
   col += uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 40.0) * 0.5 * gloss;
   col += (1.0 - s) * uPulse * (rim * 0.1 + vFx.x * 0.4) * (0.4 + 0.6 * uHope);
   // the mark runs in its seams and up its keels, and glows from inside once its moss is torn off
   float crack = smoothstep(0.03, 0.0, abs(texture2D(uNoise, p * vec2(0.5, 0.42) + 0.17).g - 0.5)) * smoothstep(0.5, 0.7, g3) * (1.0 - under);   // a few cracks, where the plate is worn
-  float hot = s * (seam * (0.1 + 0.7 * uRage) * smoothstep(0.35, 0.7, g1) + crack * 0.3 + vFx.x * (0.04 + 1.1 * uRage)) * (0.75 + 0.25 * sin(uT * 3.3 + p.y * 6.0));
-  col += mark(clamp(hot, 0.0, 1.0), s * rim * 0.06);
+  float hot = s * (seam * (0.22 + 0.6 * uRage) * smoothstep(0.3, 0.65, g1) + crack * 0.6 + vFx.x * (0.04 + 1.1 * uRage)) * (0.75 + 0.25 * sin(uT * 3.3 + p.y * 6.0));
+  col += mark(clamp(hot, 0.0, 1.0), s * rim * uRimK);
   col += edgeOf() * (uPulse + 0.25) * 0.8;
 ${TAIL}`;
 // its skin: rough and tuberculate, darker on top, pale and soft under; fleshy tags round its jaws; its mouth dark inside;
@@ -110,7 +110,8 @@ void main() {
   float g1 = texture2D(uNoise, vUv2 * vec2(0.9, 1.4)).g, g2 = texture2D(uNoise, vUv2 * vec2(3.7, 5.1)).b, g3 = texture2D(uNoise, vUv2 * vec2(0.4, 0.6)).r;
   vec2 pc = vUv2 * vec2(14.0, 30.0); vec2 cell = fract(pc) - 0.5; float bump = smoothstep(0.5, 0.15, length(cell + 0.2 * (texture2D(uNoise, floor(pc) * 0.071).rg - 0.5)));
   float underK = smoothstep(-0.2, -0.8, kind) * smoothstep(-2.2, -1.6, kind) * smoothstep(0.92, 0.75, vFx.y) * 0.8;   // pale under its neck and limbs, not round its jaws
-  vec3 hide = uHide * (0.62 + 0.55 * g2) * (0.82 + 0.26 * bump * g1 * 2.0) * mix(1.0, 1.25, g3);
+  vec3 hide = uHide * (0.62 + 0.55 * g2) * (0.8 + (0.26 + 0.4 * smoothstep(0.7, 0.95, vFx.y)) * bump * (0.6 + 0.8 * g1)) * mix(1.0, 1.25, g3);   // knobblier toward its head
+  hide = mix(hide, hide * vec3(1.35, 1.25, 0.9), smoothstep(0.55, 0.8, g1) * 0.6);   // mottled paler
   hide = mix(hide, uMoss * (0.5 + 0.6 * g2), smoothstep(0.62, 0.8, g1) * max(0.0, n.y) * 0.5);
   vec3 base = mix(hide, uBelly * (0.8 + 0.3 * g2), underK);
   base = mix(base, uHorn * (0.7 + 0.5 * g1), smoothstep(0.5, 1.0, kind) * step(kind, 1.5));
@@ -118,12 +119,12 @@ void main() {
   float lure = step(1.5, kind) * step(kind, 2.5);
   base = mix(base, uFlesh * (0.8 + 0.4 * g2), lure);
   vec3 burnt = vec3(dot(base, vec3(0.33))) * vec3(0.4, 0.44, 0.34);
-  vec3 col = mix(base, burnt, s * 0.45 * (1.0 - lure)) * vL * 1.15;
+  vec3 col = mix(base, burnt, s * 0.35 * (1.0 - lure)) * vL * 1.6;
   col += uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 26.0) * (0.12 + 0.3 * uWet) * (0.6 + 0.3 * bump);
   col += (1.0 - s) * uPulse * (rim * 0.12 + vFx.x * 0.6) * (0.4 + 0.6 * uHope);
   col = mix(col, uLure * (0.45 + 0.35 * vFx.x) * (0.7 + 0.3 * sin(uT * 7.0 + vUv2.y * 9.0)), lure * 0.85);   // its own light, keeping its colour
   float crack = smoothstep(0.03, 0.0, abs(texture2D(uNoise, vUv2 * vec2(0.22, 0.3) + 0.3).g - 0.5)) * smoothstep(0.45, 0.7, g3 + 0.1);   // a few long cracks, not a net
-  col += (1.0 - lure) * mark(clamp(s * (crack * 0.35 + uRage * crack * 0.45) * (0.75 + 0.3 * sin(uT * 4.0 + vUv2.y * 5.0)), 0.0, 1.0), s * rim * 0.06);
+  col += (1.0 - lure) * mark(clamp(s * (crack * 0.7 + uRage * crack * 0.45) * (0.75 + 0.3 * sin(uT * 4.0 + vUv2.y * 5.0)), 0.0, 1.0), s * rim * uRimK);
   col += edgeOf() * (uPulse + 0.25) * 0.8;
 ${TAIL}`;
 // the bog on its back: deep sphagnum in cushions (vFx.x 0), sedge and rush (1), the pitcher's tube and lip (2). vFx.y: how
@@ -143,10 +144,17 @@ void main() {
   moss = mix(moss, vec3(0.36, 0.14, 0.07) * (0.6 + 0.6 * c3), smoothstep(0.6, 0.78, c2) * smoothstep(0.3, 0.6, c1) * 0.6);   // its red-brown patches
   vec3 sedge = mix(uSedge * 0.55, uSedge * vec3(1.25, 1.1, 0.7), vUv2.y) * (0.8 + 0.35 * g2);
   vec3 pitch = mix(uSedge * vec3(0.9, 0.6, 0.35), vec3(0.55, 0.12, 0.1), smoothstep(0.4, 1.0, vUv2.y)) * (0.75 + 0.4 * g2);
-  vec3 base = kind < 0.5 ? moss : kind < 1.5 ? sedge : pitch;
+  // a sphagnum head: green at its heart going to ochre, some of them red-brown (vUv2: 0 heart .. 1 arm's tip, how red)
+  vec3 head = mix(uMoss * vec3(0.7, 0.85, 0.55), mix(uSedge * vec3(1.2, 1.15, 0.65), vec3(0.6, 0.22, 0.12), step(0.72, vUv2.y)), smoothstep(0.0, 1.0, vUv2.x)) * (0.85 + 0.3 * vUv2.y);
+  vec3 strand = mix(uMoss * 0.9, uMoss * vec3(0.75, 0.6, 0.35), vUv2.y) * (0.8 + 0.4 * g2);     // dark and dripping toward its end
+  float dew = smoothstep(0.82, 1.0, vUv2.y) * step(0.5, fract(vUv2.x * 2.0 + 0.25));
+  vec3 sundew = mix(vec3(0.38, 0.2, 0.08), vec3(0.75, 0.12, 0.08), vUv2.y) * (0.8 + 0.3 * g2);
+  vec3 base = kind < 0.5 ? moss : kind < 1.5 ? sedge : kind < 2.5 ? pitch : kind < 3.5 ? head : kind < 4.5 ? strand : sundew;
   vec3 col = mix(base, base * vec3(0.8, 0.85, 0.45), s * 0.45) * vL * 1.1;
   col += uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 12.0) * 0.1 * (kind < 0.5 ? tips + 0.2 * cushion : 1.0);
   col += (1.0 - s) * uPulse * rim * 0.1 * uHope;
+  col += step(4.5, kind) * dew * (uMoon * 0.6 + vec3(0.25, 0.22, 0.18));                    // the dew catches the light
+  col += step(3.5, kind) * step(kind, 4.5) * uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 30.0) * 0.35 * uWet;   // wet strands shine
   col += mark(clamp(s * 0.25 * smoothstep(0.7, 0.95, g1) * (0.6 + 0.4 * sin(uT * 2.0 + vFx.z * 9.0)), 0.0, 1.0), 0.0);
 ${TAIL}`;
 
@@ -199,9 +207,9 @@ export class BarrowbackModel {
     this.jelly = V(); this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.moss = 1; this.wet = 0.3;
     this.g0 = 0; this.gx = 0; this.gz = 0;
     const c = (n, d) => ({ value: lit(n, d) }), U0 = world.uniforms;
-    const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uMossLeft: { value: 1 }, uWet: { value: 0.3 },
+    const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uMossLeft: { value: 1 }, uWet: { value: 0.3 }, uRimK: { value: LOOK.num('barrowback-rim', 0.7) },
       uRot: U0.uCorruptEdge ? U0.uCorrupt : c('mire-corrupt', '#5cc400'), uRotEdge: U0.uCorruptEdge || c('mire-corrupt-edge', '#ff4e0a'),   // the bog's own mark (mire.js) once it has one of two colours; till then its sour green and orange
-      uHide: c('barrowback-hide', '#3a3a2c'), uBelly: c('barrowback-belly', '#6a604a'), uHorn: c('barrowback-horn', '#2c2620'), uMoss: c('barrowback-moss', '#3d5a22'),
+      uHide: c('barrowback-hide', '#4a4636'), uBelly: c('barrowback-belly', '#6a604a'), uHorn: c('barrowback-horn', '#2c2620'), uMoss: c('barrowback-moss', '#3d5a22'),
       uSedge: c('barrowback-sedge', '#7a7a3a'), uFlesh: c('barrowback-flesh', '#c97a80'), uLure: c('barrowback-lure-sick', '#c8f03a') };
     this.lureSick = new THREE.Color(LOOK.color('barrowback-lure-sick', '#c8f03a')); this.lureWell = new THREE.Color(LOOK.color('barrowback-lure-well', '#63cdb9'));
     this.holder = new THREE.Group(); this.holder.name = 'barrowback';
@@ -296,6 +304,40 @@ export class BarrowbackModel {
       for (let i = 0; i <= N; i++) { const u = i / N, r = 0.008 + 0.004 * sin(PI * u * 0.8) + (u > 0.85 ? 0.004 : 0), cx = px + 0.012 * u * u, h = y0 + 0.045 * u;
         for (let j = 0; j <= S; j++) { const a = j / S * TAU; vert(cx + cos(a) * r, h + (u > 0.85 ? -0.003 * (1 + cos(a)) : 0), pz + sin(a) * r, [2, 0.7, 0.3], [j / S, u], [px, 0.4 + 0.4 * u, pz]); } }
       for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const k = k0 + i * (S + 1) + j; ix.push(k, k + 1, k + S + 1, k + 1, k + S + 2, k + S + 1); } }
+    // how high the cap stands at (x, z), as the rings above lay it, and which patch tears off with it
+    const capY = (x, z) => { const rr = Math.hypot(x / (W * 0.86), z / (L * 0.82)), lump = 0.024 * vnoise(x * 34 + 3, z * 34) + 0.012 * vnoise(x * 80, z * 80 + 5); return shellTop(x, z) + (0.006 + lump) * smooth(1, 0.55, rr) + 0.0005; };
+    const tearAt = (x, z) => { const patch = floor(vnoise(x * 18 + 11, z * 18 + 4) * 6), rr = Math.hypot(x / W, z / L); return [rr < 0.35 ? 0.95 : [0.25, 0.4, 0.55, 0.7, 0.85, 0.92][patch], 0.3 + hash(patch) * 0.7]; };
+    // sphagnum: the cushions are made of little star-shaped heads, packed close where the moss is thick (kind 3)
+    for (let n = 0, tries = 0; n < 330 && tries < 4000; tries++) {
+      const a = hash(tries * 3.1) * TAU, rr = Math.sqrt(hash(tries * 7.7 + 1)) * 0.8, x = sin(a) * W * rr, z = cos(a) * L * rr * 0.96 - 0.01;
+      if (vnoise(x * 34 + 3, z * 34) < 0.42 + 0.25 * rr) continue;          // on the cushions, thinning toward the edge
+      const [tear, sl] = tearAt(x, z), y = capY(x, z), size = 0.0045 + 0.004 * hash(tries + 0.5), turn = hash(tries + 0.9) * TAU, red = hash(tries * 1.3 + 4), k0 = P.length / 3;
+      vert(x, y + size * 0.55, z, [3, tear, red], [0, red], [x, sl, z]);
+      for (let m = 0; m < 6; m++) { const b = turn + m / 6 * TAU, l = size * (0.75 + 0.5 * hash(tries * 11 + m)); vert(x + cos(b) * l, y + size * 0.1, z + sin(b) * l, [3, tear, red], [1, red], [x, sl, z]); }
+      for (let m = 0; m < 6; m++) ix.push(k0, k0 + 1 + m, k0 + 1 + (m + 1) % 6);
+      n++;
+    }
+    // wet strands of moss hanging over the shell's edge, each a strip of 2 x 4 (kind 4)
+    for (let m = 0; m < 16; m++) {
+      const a = (m + 0.7 * hash(m * 5.3)) / 16 * TAU, k0 = P.length / 3, wide = 0.004 + 0.005 * hash(m * 2.1), long = 0.006 + 0.012 * hash(m * 3.7), e = 0.8 + 0.06 * hash(m), curl = (hash(m * 4.4) - 0.5) * 0.5;
+      if (Math.abs(cos(a)) > 0.93 && cos(a) > 0) continue;                // (not over its neck)
+      const [tear, sl] = tearAt(sin(a) * W * 0.8, cos(a) * L * 0.8);
+      for (let i = 0; i <= 3; i++) {
+        const u = i / 3, r = e + 0.2 * u, b = a + curl * u, x = sin(b) * W * r, z = cos(b) * L * r * 0.96 - 0.01, y = (u < 0.5 ? capY(sin(a) * W * e, cos(a) * L * e * 0.96 - 0.01) : shellTop(x, z)) - long * smooth(0.3, 1, u) + 0.002;
+        for (const sd of [-1, 1]) vert(x + cos(a) * sd * wide * (1 - 0.6 * u), y, z - sin(a) * sd * wide * (1 - 0.6 * u), [4, tear, hash(m * 9.1)], [0.5 + 0.5 * sd, u], [x, sl, z]);
+      }
+      for (let i = 0; i < 3; i++) { const k = k0 + i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    // three sundews, red rosettes of spoon-leaves with a drop of dew on each hair (kind 5): the bog's own plants
+    for (const [sx, sz, nl] of [[-0.06, 0.06, 9], [0.08, -0.04, 7], [-0.02, -0.11, 8]]) {
+      const cx = sx * W / 0.15, cz = sz * L / 0.19, y0 = capY(cx, cz), [tear, sl] = tearAt(cx, cz);
+      for (let m = 0; m < nl; m++) {
+        const b = m / nl * TAU + hash(m + sx * 50), len = 0.011 + 0.005 * hash(m * 3 + sz * 40), k0 = P.length / 3;
+        for (let i = 0; i <= 3; i++) { const u = i / 3, w = 0.0012 + 0.0022 * smooth(0.3, 0.85, u) * (u < 0.98 ? 1 : 0.6), r = len * u, x = cx + cos(b) * r, z = cz + sin(b) * r, y = y0 + 0.004 * sin(PI * u * 0.8);
+          for (const sd of [-1, 1]) vert(x - sin(b) * sd * w, y, z + cos(b) * sd * w, [5, tear, hash(m)], [0.5 + 0.5 * sd, u], [x, sl, z]); }
+        for (let i = 0; i < 3; i++) { const k = k0 + i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+      }
+    }
     this.mantleL = new Float32Array(P); this.mantleN = new Float32Array(P.length); this.mantleS = new Float32Array(slide);
     this.mantle = this.mesh(P.length / 3, ix, MANTLEF, 'barrowback mantle');
     this.mantle.geometry.attributes.aFx.array.set(F); this.mantle.geometry.attributes.aUv.array.set(UV);

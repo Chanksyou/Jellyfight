@@ -1102,10 +1102,11 @@
   --veilcrane-camera-tilt: 0.6;
   --veilcrane-camera-ahead: 0.3;     /* m it aims past the jelly */
   /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
-  --barrowback-hide: #3a3a2c;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
+  --barrowback-hide: #4a4636;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
   --barrowback-moss: #3d5a22;    --barrowback-sedge: #7a7a3a;   --barrowback-flesh: #c97a80;
   --barrowback-lure-sick: #c8f03a; --barrowback-lure-well: #63cdb9; --barrowback-eye: #a08a3a; --barrowback-eye-sick: #c8f03a; --barrowback-mote: #e8ffd0;
   --barrowback-flash: 0.14;        /* (how white it goes when hit) */
+  --barrowback-rim: 0.7;           /* how brightly its outline burns the bog's orange while it is sick, so it reads from the game camera */
   --barrowback-bits: #3d5a22, #6a6a30, #4a3a24; --barrowback-mud: #2a2418, #3d3a22, #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810; --barrowback-gob: #3a4a18;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
