@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1149 gives the healed Veilcrane in the test jungle (`?jungle=1`) a life of its own in place of one dance on one spot: it strolls about its high ground and pokes its beak in the moss, looks about, preens, stretches a leg, dozes on one foot or greets you when you come up to it, never the same thing twice running, and every few stops it dances to the Elderbell's beat, now in two different dances. Its beak in the moss is a recorded sound. While you're on its ground the flatter view of the fight stays, so you see it head to feet; leave and the view is your own again.
+
 v1148 draws every Elite and Boss attack Warning as its flat floor shape only: the hex-grid shell over it is gone (hidden, `--warning-volume-show: 0`), and what each attack hits is unchanged.
 
 v1147 **The test jungle's river has real banks** (`?jungle=1` only). The river lies down in its bed instead of level with the moss. It cuts in under the turf on the outside of its bends, where roots hang bare, and lays down gravel on the inside. The ground is dark and soaked at the waterline, the shallows are clearer, and the pale rim round the water is gone. Rillrush grows on the gravel, and Siltlings live there in mud chimneys: they carry what the river washes up home, which sends a pulse through the roots. The Siltlings climb out of their holes nose first, look round, work along the water's edge and climb back in with what they found. They stop and rear up at a jelly near by, and run for the hole only when touched. The jungle's other small animals grow in and out at the edge of sight.
