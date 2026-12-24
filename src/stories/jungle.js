@@ -300,6 +300,27 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
   },
 });
 
+story('jungle/the-elderbell-lets-the-jelly-go', {
+  about: "A run opens with the jelly hanging in the Elderbell's heart. After the opening pick the bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. A key hurries it. Every run opens so.",
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { run, player, menus, hud, APT, GAME } = G(), J = jungle(), B = J.birth, C = APT.camera, was = new THREE.Vector3(), P = player.position;
+    const open = (hurry) => {
+      menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
+      const pick = menus.open && B.on, high = P.y - J.land.at(0, 0); step(30); const waits = B.t < 0.05;
+      menus.close(); GAME.step(1 / 60); was.copy(C.position);
+      const clock = run.t; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
+      for (; n < 600 && B.on; n++) { if (hurry && n === 20) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) hidden &&= hud.el.hidden; rose = Math.max(rose, P.y - last); last = P.y; }
+      const held = run.t - clock, at = [P.x, P.z], off = Math.hypot(P.x - run.stage.start[0], P.z - run.stage.start[2]), low = Math.abs(P.y - J.land.at(P.x, P.z));
+      step(30); jump = Math.max(jump, 0);
+      return { pick, waits, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
+    };
+    const slow = open(false), fast = open(true), good = (r) => r.pick && r.waits && r.high > 0.25 && r.hidden && r.jump < 0.09 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
+    return ok(good(slow) && good(fast) && slow.jump < 0.03 && slow.took > 3 && slow.took < 6 && fast.took < 1.6, { slow, fast });
+  },
+});
+
 story('jungle/the-river-slows-the-jelly', {
   about: 'Wading across the river or up it the jelly swims a quarter slower; down it, the current carries it a little faster than it swims on land. What lives in the water lights where it has been. Out of it, or over it in the air, it swims as ever.',
   jungle: true,
