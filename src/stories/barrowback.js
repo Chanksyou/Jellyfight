@@ -74,11 +74,12 @@ bbStory('lure-sticks-its-jaws', "The lure: it goes still with its mouth open whi
   for (const dodge of [false, true]) {
     const e = startBarrow('lure', { at: [0, 0.5] }), B = e.brain, log = record('damage_taken'), x0 = B.x, z0 = B.z; let moved = false, n = 0;
     for (let i = 0; i < 600 && B.move !== 'stuck'; i++) { if (dodge && B.aim && !moved) { moved = true; around(e, 0.5, 0.9); } step(1); }
-    const went = Math.hypot(B.x - x0, B.z - z0), hp = e.hp; step(10); e.damage(10); const took = hp - e.hp;
+    const went = Math.hypot(B.x - x0, B.z - z0), hp = e.hp, swept = B.swept, end = B.aim.len + 0.1; step(10);   // (swept: how far its mouth and body reached, never past the Warning's end)
+    e.damage(10); const took = hp - e.hp;
     for (; n < 400 && B.move === 'stuck'; n++) { step(1); if (shownWarnings().floor.length) break; }
-    out.push({ caught: hits(log).length, went, secs: (n + 10) / 60, took, after: B.move });
+    out.push({ caught: hits(log).length, went, swept, end, secs: (n + 10) / 60, took, after: B.move });
   }
-  return ok(out[0].caught === 1 && !out[1].caught && out.every((o) => Math.abs(o.secs - S.stuck) < 0.08 && o.took === 10 && o.went > 0.2), say(out));
+  return ok(out[0].caught === 1 && !out[1].caught && out.every((o) => Math.abs(o.secs - S.stuck) < 0.08 && o.took === 10 && o.went > 0.2 && o.swept <= o.end + 1e-6), say(out));
 });
 
 bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off its back and its ridges glow; then it snaps twice, and its lure hardly waits.", () => {

@@ -355,7 +355,7 @@ export class Barrowback {
     const m = s.mark, S = s.S, at = this.spot(m.x, m.z), O = this.owner;
     m.done = true; this.drop(m.w); m.w = null;
     sfx.barrowSplat(); juice.feel('impact'); this.quake(m.x, m.z, 1); this.foul(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 5);
-    O.fx.impact(_c.copy(at).setY(at.y + 0.012), this.color, 0.028, 12); O.fx.splat(at, LOOK.color('barrowback-gob', '#3a4a18'), S.radius * 0.75, 'splash');
+    O.fx.impact(_c.copy(at).setY(at.y + 0.012), this.color, 0.028, 12); O.fx.splat(at, LOOK.color('mire-corrupt-stain', '#6c7c14'), S.radius * 0.75, 'splash');
     if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
   }
 
@@ -363,7 +363,7 @@ export class Barrowback {
   // bunches up and lunges its whole body down the lane. It can't stop: its jaws bury in the mud (rest: stuck)
   lureStart(S) {
     const still = this.e.angry ? S.angryStill : S.still, w = still + S.tell;
-    this.when = { still, w }; this.lane = null; this.aim = null; this.caught = false; this.dist = 0;
+    this.when = { still, w }; this.lane = null; this.aim = null; this.caught = false; this.dist = 0; this.swept = 0;
     this.play('lure', 9e9, { look: [[0, 1], [still * 0.3, 0.2]],
       y: [[0, STANDING], [min(0.5, still * 0.5), STANDING - 0.02], [still, STANDING - 0.02], [w, STANDING - 0.006, 'out'], [w + 0.15, STANDING + 0.008]], squash: [[still, 0], [w - 0.05, 0.35], [w + 0.05, -0.3, 'out'], [w + 0.25, -0.1]],
       neck: [[0, 0.4], [min(0.5, still * 0.5), 0.3], [still, 0.32], [w - 0.03, 0.12, 'in'], [w + 0.12, 1, 'out']], nlift: [[0, 0], [min(0.5, still * 0.5), -0.06], [w, -0.04], [w + 0.15, -0.1]],
@@ -395,7 +395,10 @@ export class Barrowback {
     if (Math.random() < 40 * dt) { const b = this.spot(this.x - A.dx * 0.15, this.z - A.dz * 0.15, _b, 0.01); this.owner.fx.burst(b, LOOK.list('barrowback-mud', ['#2a2418', '#3d3a22', '#4a3a24']), 1, 0.004, 0.45, b.y - 0.01); }
     if (this.near) { const W = this.jungle.weave; W.spot(W.press, this.home.x + this.x, this.home.z + this.z, 0.1, 5 * dt); }
     const head = this.model.mouth;
-    if (!this.caught && (blastHits(head, 0.06, this.P, this.jelly) || laneHits(this.spot(this.x, this.z, _c), _dir.set(A.dx, 0, A.dz), FRONT + 0.1, S.width, S.height, this.P, this.jelly))) { this.caught = true; this.struck(S.dmg, _c.copy(head), S.knock); juice.feel('impact-big'); }
+    // what it sweeps: its body, and the lane behind its mouth, never past the end of the Warning (A.len + 0.1 from where it stood)
+    const reach = min(A.len + 0.1, (head.x - this.home.x - A.fx) * A.dx + (head.z - this.home.z - A.fz) * A.dz + 0.06);
+    _dir.set(A.dx, 0, A.dz); this.swept = max(this.swept || 0, reach, this.dist + 0.1);   // (how far past where it stood it has reached: stories check it stays inside the Warning)
+    if (!this.caught && ((reach > 0 && laneHits(this.spot(A.fx, A.fz, _b), _dir, reach, S.width, S.height, this.P, this.jelly)) || laneHits(this.spot(this.x, this.z, _c), _dir, FRONT + 0.1, S.width, S.height, this.P, this.jelly))) { this.caught = true; this.struck(S.dmg, _c.copy(head), S.knock); juice.feel('impact-big'); }
     if (this.dist < A.len) return false;
     // the end: its jaws slam into the mud and bury there
     const m = this.front(1.7), O = this.owner;

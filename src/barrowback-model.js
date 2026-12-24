@@ -58,7 +58,7 @@ varying vec3 vN, vV, vL; varying vec3 vFx; varying vec2 vUv2; varying float vHaz
 float sickHere() { return uSick * smoothstep(uLine - 0.1, uLine + 0.02, vFx.y); }
 float edgeOf() { return uSick * smoothstep(0.08, 0.0, abs(vFx.y - uLine)) * step(0.01, uLine); }
 // the bog's mark: dark and charred, acid green only where it burns hottest, burnt orange where it fades and round the rim
-vec3 mark(float k, float rim) { return mix(uRotEdge * 0.45, uRot, smoothstep(0.04, 0.22, k)) * k + uRotEdge * rim * 0.4; }   // acid green where it burns, burnt orange only at its fading edges and rims
+vec3 mark(float k, float rim) { return mix(uRotEdge * 0.45, uRot, smoothstep(0.04, 0.22, k)) * k + uRotEdge * rim * 0.4; }   // the bog's mark: its hot colour where it burns, its edge colour at the fading edges and rims
 `;
 const TAIL = `
   col += uFlash * vec3(1.0);
@@ -210,15 +210,15 @@ export class BarrowbackModel {
     const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uMossLeft: { value: 1 }, uWet: { value: 0.3 }, uRimK: { value: LOOK.num('barrowback-rim', 0.7) },
       uRot: U0.uCorruptEdge ? U0.uCorrupt : c('mire-corrupt', '#5cc400'), uRotEdge: U0.uCorruptEdge || c('mire-corrupt-edge', '#ff4e0a'),   // the bog's own mark (mire.js) once it has one of two colours; till then its sour green and orange
       uHide: c('barrowback-hide', '#4a4636'), uBelly: c('barrowback-belly', '#6a604a'), uHorn: c('barrowback-horn', '#2c2620'), uMoss: c('barrowback-moss', '#3d5a22'),
-      uSedge: c('barrowback-sedge', '#7a7a3a'), uFlesh: c('barrowback-flesh', '#c97a80'), uLure: c('barrowback-lure-sick', '#c8f03a') };
-    this.lureSick = new THREE.Color(LOOK.color('barrowback-lure-sick', '#c8f03a')); this.lureWell = new THREE.Color(LOOK.color('barrowback-lure-well', '#63cdb9'));
+      uSedge: c('barrowback-sedge', '#7a7a3a'), uFlesh: c('barrowback-flesh', '#c97a80'), uLure: c('mire-corrupt', '#5cc400') };   // the lure and the sick eye glow in the bog's own mark
+    this.lureSick = new THREE.Color(LOOK.color('mire-corrupt', '#5cc400')); this.lureWell = new THREE.Color(LOOK.color('barrowback-lure-well', '#63cdb9'));
     this.holder = new THREE.Group(); this.holder.name = 'barrowback';
     this.buildShell(); this.buildMantle(); this.buildSkin();
     const ball = new THREE.SphereGeometry(1, 12, 9);
     this.lights = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff }), 6 + 1 + MOTES);
     const L = this.lights; L.name = 'barrowback lights'; L.boundingSphere = new THREE.Sphere(V(), 0.8); L.userData.noCollide = L.userData.noCameraFade = true; L.instanceMatrix.setUsage(THREE.DynamicDrawUsage); L.matrixAutoUpdate = L.matrixWorldAutoUpdate = false; L.setColorAt(0, _col.set(0)); this.holder.add(L);
     const C = (n, d) => new THREE.Color(LOOK.color(n, d));
-    this.colors = { eye: C('barrowback-eye', '#a08a3a'), eyeSick: C('barrowback-eye-sick', '#c8f03a'), mote: C('barrowback-mote', '#e8ffd0') };
+    this.colors = { eye: C('barrowback-eye', '#a08a3a'), eyeSick: C('mire-corrupt', '#5cc400'), mote: C('barrowback-mote', '#e8ffd0') };
     this.headAt = V(); this.chest = V(); this.backAt = V(); this.mouth = V(); this.snout = V(); this.lureAt = V();   // where those are in the world (its fight aims with them)
     this.reset();
   }
