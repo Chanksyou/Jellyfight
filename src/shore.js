@@ -55,7 +55,7 @@ const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reef
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
 //   soften(run, amount) a hit is landing on the jelly: gives back what is left of it
-//   solids              colliders no one sees (main.js adds them to the collision world)
+//   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildAir, buildSound];
 
 // Its own Elites, a row each: { kind, brain, make }, `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
@@ -156,7 +156,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
+  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, solids.filter((m) => m.userData.crawl), HALF) });
 }
 
 // which step of a channel a square lies in, if any
