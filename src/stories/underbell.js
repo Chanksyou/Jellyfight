@@ -1,7 +1,7 @@
 // Stories: the Underbell's fight (src/underbell.js), the Sourmere's Boss, on bog number 7. How the night comes to it is in ./mire-hush.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
-import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, shownWarnings, startUnder, step, story, tp, underFight, underHold } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, tp, underFight, underHold } from './kit.js';
 
 const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
@@ -148,6 +148,11 @@ ubStory('fits-a-phone', 'On a phone she never fills the screen: through each par
     if (!(r.x[0] > 0.3 && r.x[1] < 0.7 && r.y[0] > 0.3 && r.y[1] < 0.85 && (part === 3 || r.her > 0.3))) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('in-the-boss-picker', 'The dev tools\' Fight boss list offers her in the bog, in the place of act 1\'s Boss, and picking her starts a fresh run at her arrival, with no wait for 5:00.', () => {
+  fresh(); const { run } = G(), picks = run.bossChoices(), hers = picks.filter((p) => p.act === run.stage.id); run.startBossFight(hers[0]); const intro = run.phase === 'intro', secs = step(60 * 12, () => run.phase === 'boss') / 60;
+  return ok(hers.length === 1 && hers[0].name.startsWith('The Underbell') && intro && run.phase === 'boss' && !!run.boss, { hers: hers.map((p) => p.name), intro, phase: run.phase, secs });
 });
 
 function at_() { return G().player.position.clone(); }

@@ -122,7 +122,7 @@ uniform vec3 uAshB, uMauve, uPink, uLamp, uPale, uDeep, uSick, uHot, uMudA, uMud
 void lights(vec3 at, vec3 n, vec3 eye, float open, out vec3 lit_, out vec3 shine, out vec3 through) {
   vec3 moon = uMoon * canopy(at.xz) * open, j = uJ + vec3(0.0, 0.05, 0.0) - at; float d2 = dot(j, j); vec3 to = j * inversesqrt(d2 + 1e-6), jelly = uJellyColor * uJellyLight * 1.15 / (d2 + 0.008); float m = dot(n, uMoonDir);
   lit_ = mix(uUnder, uSky, n.y * 0.5 + 0.5) * open + moon * max(0.0, (m + 0.35) / 1.35) + jelly * (0.2 + 0.8 * max(0.0, dot(n, to))); lit_ /= 1.0 + 0.55 * max(0.0, lit_.g - 0.75);      // (a moonbeam on her pale skin stays skin, never white)
-  shine = moon * pow(max(0.0, dot(n, normalize(uMoonDir + eye))), 46.0) + jelly * 0.4 * pow(max(0.0, dot(n, normalize(to + eye))), 34.0); shine /= 1.0 + 0.5 * max(0.0, shine.g - 0.6);
+  shine = moon * mix(vec3(1.0), uMauve * 3.0, 0.45) * 0.42 * pow(max(0.0, dot(n, normalize(uMoonDir + eye))), 80.0) + jelly * 0.4 * pow(max(0.0, dot(n, normalize(to + eye))), 34.0); shine /= 1.0 + 0.5 * max(0.0, shine.g - 0.6);      // (looking toward the moon her whole bell would catch it: a quiet sheen in her own colour, not chalk)
   through = moon * (0.25 + 0.75 * smoothstep(0.35, -0.8, m)) * (0.35 + 0.65 * pow(max(0.0, dot(-eye, uMoonDir) * 0.5 + 0.5), 3.0)); through /= 1.0 + 0.8 * max(0.0, through.g - 0.5);
 }
 // her flesh: deep (0 thin, 1 thick), tone (0..1), and how well she is there
