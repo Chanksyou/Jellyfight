@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1204 adds the new world to the dev tools: a New world button starts the Living Jungle, the Sourmere or the Paleshore directly (and leads back to the apartment), and Fight boss offers the Tanglecrown and the Underbell.
+
 v1203 keeps the jungle's healed Elites, and the shore's Saltwright, on the level ground of their high ground: standing a hair off it, they could pick a way that ran down through a dip up to 0.29 m deep and up again. On the Paleshore a shrimp cloud no longer sticks to the bank when a spit of salt lies between it and the jelly's light: it goes to a place it can swim to.
 
 v1202 draws the Wrackhound, its reflection and the dead it keeps in salt more lightly the further off they are, and not at all when they are out of the picture: about 187,000 triangles from anywhere becomes about 146,000 right beside it, 37,000 from 3 m and none behind you. It should look the same.
