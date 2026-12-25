@@ -207,7 +207,7 @@ export class Barrowback {
     this.rage = smooth(0.3, 2.0, this.t);
     if (this.now(RIP.cry)) { this.say('angry'); juice.feel('impact'); }
     if (this.now(RIP.slam)) { sfx.barrowLand(); juice.feel('impact-big'); this.quake(this.x, this.z, 1.8); this.dust(this.x, this.z, 12, 0.005, 0.5); this.bounce(4); }
-    M.moss = this.moss; M.buried = this.move === 'stuck';
+    M.moss = this.moss;
   }
   // pieces of the bog off its back: moss, sedge, mud
   mossBits(n, speed = 0.35) { const p = _b.copy(this.model.backAt); this.owner?.fx.burst(p, LOOK.list('barrowback-bits', ['#3d5a22', '#6a6a30', '#4a3a24']), n, 0.005, speed, p.y - 0.08); }
@@ -457,7 +457,7 @@ export class Barrowback {
     // a shell sits on the ground: never below it, whatever its legs are doing
     O.y = max(O.y, MOUND * 0.5);
     Object.assign(M.pose, O);
-    M.jelly.copy(this.P || this.home); M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.2 : 0.1; M.rage = this.healed ? 0 : this.rage; M.moss = this.moss;
+    M.jelly.copy(this.P || this.home); M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.2 : 0.1; M.rage = this.healed ? 0 : this.rage; M.moss = this.moss; M.buried = this.move === 'stuck';
     M.uniforms.uFlash.value = pop * LOOK.num('barrowback-flash', 0.14); M.uniforms.uGround.value = this.home.y;
     this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;

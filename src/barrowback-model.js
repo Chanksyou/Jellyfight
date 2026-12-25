@@ -246,7 +246,7 @@ export class BarrowbackModel {
     this.g0 = 0; this.gx = 0; this.gz = 0; this.lift = 0; this.buried = false;
     const c = (n, d) => ({ value: lit(n, d) }), U0 = world.uniforms;
     const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uMossLeft: { value: 1 }, uWet: { value: 0.3 }, uRimK: { value: LOOK.num('barrowback-rim', 0.7) },
-      uRot: U0.uCorruptEdge ? U0.uCorrupt : c('mire-corrupt', '#a020ff'), uRotEdge: U0.uCorruptEdge || c('mire-corrupt-edge', '#6a18ff'),   // the bog's own mark (mire.js) once it has one of two colours
+      uRot: U0.uCorruptEdge ? U0.uCorrupt : c('mire-corrupt', '#a020ff'), uRotEdge: U0.uCorruptEdge || c('mire-corrupt-edge', '#b030ff'),   // the bog's own mark (mire.js) once it has one of two colours
       uHide: c('barrowback-hide', '#4a4636'), uBelly: c('barrowback-belly', '#6a604a'), uHorn: c('barrowback-horn', '#2c2620'), uMoss: c('barrowback-moss', '#3d5a22'),
       uSedge: c('barrowback-sedge', '#7a7a3a'), uFlesh: c('barrowback-flesh', '#c97a80'), uLure: c('mire-corrupt', '#a020ff'), uEye: c('barrowback-eye', '#c8922e'), uLid: { value: 1 }, uScales: { value: scales() }, uBody: { value: new THREE.Matrix4() }, uSquash: { value: 1 }, uShed: { value: 0 }, uBones: { value: Array.from({ length: BONES.count }, () => new THREE.Matrix4()) } };   // the lure and the sick eye glow in the bog's own mark
     this.lureSick = new THREE.Color(LOOK.color('mire-corrupt', '#a020ff')); this.lureWell = new THREE.Color(LOOK.color('barrowback-lure-well', '#63cdb9'));
