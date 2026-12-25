@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1210 lets the Barrowback, the Gloamwing and the Wickmother be heard when hit: their hurt sounds waited for a flash that never got bright enough at 60 frames a second. At most about twice a second, however fast you hit.
+
+v1209 makes the Shellwarden (the Paleshore's octopus Elite) move softly from end to end. Its head bends on a soft neck, its mantle trails and wobbles, and no two parts of it stop at once. It crawls in surges as each arm takes hold, and when you go round it its eyes find you first, then its head turns, then the rest. In each attack it winds up and throws its whole weight: it swings round with the slams, rocks back and lashes a shell at you, hauls it home, and shifts from side to side before it leaps. It squints, winces, blinks and glances about, and a hit knocks its head back. The slams' first round now comes down on where you are, not beside it.
+
 v1208 The Saltwright no longer moves like a plank. Its back bends, sways with its steps and follows its turns, and its heavy hammers hang back and swing on. Each attack is wound up from its tail and thrown back off what it hits: its jabs flow one into the next, a hump runs down its back when it pounds the salt, and the first blow of the double strike throws it up into the second. A hit rocks it, its eyes pull in when it's hurt and stand up when it's angry, and it heaves at its stuck hammer a different way each time. When it's beaten its legs give way one side at a time, and once it's well it shakes itself out from head to tail. Its attacks, their timings and their damage are the same.
 
 v1207 the Dragonfly throws one helicopter rotor each attack, not three in a row, everywhere it appears. The rotor hits for 3 as before.
