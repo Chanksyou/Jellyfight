@@ -290,10 +290,10 @@ function shape(random, tops, home, plates, places, own) {
 
   // and on the pan a few pockets of brine that a skin of clear salt has grown over: each knee deep and gently sided, its rim level so the skin lies on it all
   // the way round, and clear of a road's shoulders, the start, whatever is wet and any sheer edge
-  const thins = [], many = own ? 5 + Math.floor(own() * 3) : 0;
-  for (let t = 0; t < 12000 && thins.length < many; t++) {
-    const x = (own() * 2 - 1) * PLAY, z = (own() * 2 - 1) * PLAY, r = 0.125 + 0.1 * (t < 2500 ? own() : 0.3 * own()), a1 = own() * TAU, a2 = own() * TAU, long = 0.08 + 0.12 * own();
-    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - r * 1.4 - 0.12 || terrace[cell(x, z)] > 0.1 || Math.hypot(home.sx * 2.78 - x, home.sz * 2.78 - z) < 1 + r || thins.some((p) => Math.hypot(p.x - x, p.z - z) < (t < 6000 ? 0.8 : 0.5)) || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.4 + r + 0.16) || Math.hypot(x, z) < 1.15 + r || tops.some((q) => Math.hypot(q.x - x, q.z - z) < (q.make === 'mirror' ? 1.05 : 0.6) + r * 1.4) || channels.some((c) => c.line.some((p, i) => !(i % 4) && Math.hypot(p.x - x, p.z - z) < r * 1.3 + p.half + 0.2)) || toRoad(x, z) < r + 0.28
+  const thins = [], many = own ? 7 + Math.floor(own() * 3) : 0;      // (from 12000 on, what is still missing may lie a little closer to the rest)
+  for (let t = 0; t < 24000 && thins.length < many; t++) {
+    const near = t < 12000 ? 0 : 0.1, x = (own() * 2 - 1) * PLAY, z = (own() * 2 - 1) * PLAY, r = 0.125 + 0.1 * (t < 2500 ? own() : 0.3 * own()), a1 = own() * TAU, a2 = own() * TAU, long = 0.08 + 0.12 * own();
+    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - r * 1.4 - 0.12 || terrace[cell(x, z)] > 0.1 + near * 2.5 || Math.hypot(home.sx * 2.78 - x, home.sz * 2.78 - z) < 1 + r || thins.some((p) => Math.hypot(p.x - x, p.z - z) < (t < 6000 ? 0.8 : 0.5)) || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.4 + r + 0.16 - near) || Math.hypot(x, z) < 1.15 + r || tops.some((q) => Math.hypot(q.x - x, q.z - z) < (q.make === 'mirror' ? 1.05 : 0.6) + r * 1.4) || channels.some((c) => c.line.some((p, i) => !(i % 4) && Math.hypot(p.x - x, p.z - z) < r * 1.3 + p.half + 0.2 - near)) || toRoad(x, z) < r + 0.28 - near * 0.5
       || springs.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r * 1.4) || soft[cell(x, z)] > 0.05 || heap && Math.hypot(heap.x - x, heap.z - z) < heap.r + r * 1.4 + 0.2) continue;
     // (the flattest spots first; the ground round each is then drawn level with its rim)
     let low = 9, high = -9; round(x, z, r + 0.2, (k) => { low = Math.min(low, H[k]); high = Math.max(high, H[k]); }); if (high - low > (t < 3000 ? 0.09 : t < 8000 ? 0.14 : 0.18)) continue;

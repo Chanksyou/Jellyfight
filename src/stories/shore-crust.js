@@ -6,8 +6,10 @@ import { corruption } from '../vfx.js';
 import { shut } from './shore.js';
 import { makeShore } from '../shore-land.js';
 import { CRUST, THIN } from '../shore-crust.js';
+import { TIDE } from '../shore-tide.js';
 
-const shore = () => G().APT.jungle, part = () => shore().parts.find((p) => p.crust), crust = () => part().crust, thins = () => part().thins;
+const shore = () => G().APT.jungle, part = () => shore().parts.find((p) => p.crust), crust = () => part().crust, thins = () => part().thins, tide = () => part().tide;
+const still = () => { shore().t = 24 * 30 + 4; shore().uniforms.uT.value = shore().t; tide().clear(); };      // 23 s till the next swell
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
 const open = () => { const r = shore().land.roads[0]; stand(...r[Math.floor(r.length * 0.42)]); };      // out on the pan, on a road: nothing thin near
 const quiet = (opts = {}) => fresh({ bubbles: false, lash: false, elites: false, ...opts });
@@ -104,31 +106,78 @@ story('shore/crust-on-bugs', {
   },
 });
 
-story('shore/thin-salt-carries-the-quick', {
-  about: 'Thin salt carries a jelly that crosses it at a run. Under one that stands on it, it ticks as it cracks and breaks in about a second: the jelly drops in to the knees and comes out crusted, unhurt.',
+story('shore/thin-salt-carries-the-careful', {
+  about: 'Thin salt carries a jelly that swims on to it or stands there, and a light bug, for as long as they like. Coming down on it from a jump breaks it: a sting, once, and slow going until it is out of the brine.',
   shore: true,
   setup() { quiet({ hurt: true }); },
   play() {
-    const { player, run } = G(), log = record('shore_sound'), hurt = record('damage_taken'), s = [...thins().list].sort((a, b) => b.r - a.r)[0]; let most = 0;
-    // over the middle of the biggest, at full speed
-    const yaw = Math.atan2(-s.x, -s.z), away = s.r + 0.16; tp(s.x - Math.sin(yaw) * away, shore().land.at(s.x - Math.sin(yaw) * away, s.z - Math.cos(yaw) * away) + 0.01, s.z - Math.cos(yaw) * away, yaw + Math.PI); step(2);
-    G().input.keys = new Set(['KeyW']); let low = 9, inside = 0; step(60 * 2.5, () => { if (thins().holds(s, player.position)) { inside++; low = Math.min(low, player.position.y - s.top); } most = Math.max(most, s.load); return inside > 5 && !thins().holds(s, player.position); }); G().input.keys = new Set();
-    const crossed = s.whole && inside > 10 && low > -0.01;
-    thins().sleep(); crust().clear(); onto(s); const hp = run.health, from = log.length, took = step(60 * 3, () => !s.whole) / 60, cracks = heard(log.slice(from), 'thin-crack').length, whole = crust().whole; step(40);
-    const sunk = s.top - player.position.y, broke = heard(log, 'thin-break').length; done();
-    return ok(crossed && took > 0.6 && took < 1.4 && cracks >= 3 && broke === 1 && whole && sunk > 0.02 && run.health === hp && !hurt.length, { crossed, inside, low, most, took, cracks, broke, whole, sunk, hurt: hurt.length });
+    const { player, input, run } = G(), log = record('shore_sound'), hurt = record('damage_taken'), slow = record('status_applied'), s = [...thins().list].sort((a, b) => b.r - a.r)[0]; still(); tp(s.x + s.r * 1.6, s.top + 0.02, s.z, Math.PI / 2); step(5);
+    const over = thins().holds(s, player.position), bug = spawn('roach', V(s.x - 0.04, s.top + 0.02, s.z), { still: true, hp: 100 }); onto(s); step(60 * 5);
+    const held = { whole: s.whole, low: player.position.y - s.top, bug: bug.pos.y - s.top, creaks: heard(log, 'thin-crack').length, hits: hurt.filter((d) => d.source === 'thin-salt').length }; G().enemies.clear(); hurt.length = 0; run.health = 100; input.jumpQueued = true; step(90);
+    const mine = hurt.filter((d) => d.targetId === 'player'), slowed = slow.some((d) => d.targetId === 'player' && d.status === 'slow'), deep = s.top - player.position.y, whole = s.whole; onto(s, s.r * 2); step(20); slow.length = 0; step(20); const free = !slow.some((d) => d.targetId === 'player'); done();
+    return ok(!over && held.whole && Math.abs(held.low) < 0.02 && held.bug > -0.03 && held.creaks > 0 && !held.hits && !whole && mine.length === 1 && mine[0].source === 'thin-salt' && slowed && deep > 0.01 && free, { over, held, whole, hits: mine.length, slowed, deep, free });
   },
 });
 
-story('shore/thin-salt-breaks-under-bugs', {
-  about: 'Thin salt breaks under a bug that is on it, sooner under a heavy one; the bug falls in and comes out crusted, and takes no damage from it. Bugs walk on it as on the ground till then.',
+story('shore/thin-salt-drops-the-heavy', {
+  about: 'A heavy bug falls through thin salt by itself and wades there, slow; a light one crosses it.',
   shore: true,
   setup() { quiet(); },
   play() {
-    const s = [...thins().list].sort((a, b) => b.r - a.r)[0]; tp(s.x + s.r + 0.5, 0.5, s.z, 0); step(2);
-    const under = (type) => { thins().sleep(); step(2); const e = spawn(type, V(s.x, s.top + 0.02, s.z), { still: true, hp: 100 }); step(12); const high = e.pos.y - s.top, took = step(60 * 5, () => !s.whole) / 60, crusted = !!e.crust; step(40); const r = { took: +took.toFixed(2), high: +high.toFixed(3), sunk: +(s.top - e.pos.y).toFixed(3), crusted, hp: e.hp }; G().enemies.clear(); return r; };
-    const roach = under('roach'), beetle = under('beetle'); done();
-    return ok([roach, beetle].every((q) => Math.abs(q.high) < 0.012 && q.sunk > 0.015 && q.crusted && q.hp === 100) && beetle.took < roach.took && roach.took < 1.6, { roach, beetle });
+    const slow = record('status_applied'), s = [...thins().list].sort((a, b) => b.r - a.r)[0], r = {}; still(); tp(s.x + 1, 0.5, s.z, 0);
+    for (const type of ['spider', 'beetle']) { G().enemies.clear(); thins().sleep(); slow.length = 0; step(2); const e = spawn(type, V(s.x, s.top + 0.02, s.z), { still: true, hp: 1000 }); step(40); r[type] = { whole: s.whole, wades: slow.some((d) => d.targetId === e.id && d.status === 'wade') }; } done();
+    return ok(r.spider.whole && !r.spider.wades && !r.beetle.whole && r.beetle.wades, r);
+  },
+});
+
+story('shore/tide-runs-out-from-the-hill', {
+  about: 'Every second breath of the hill a swell runs out under the salt, about 5 s to the edge. Each patch it comes to bulges for a second and bursts, the nearest to the hill first, each once; in 24 s they are whole again. It lights the cracks, and is gone at the edge.',
+  shore: true,
+  setup() { quiet(); },
+  play() {
+    const T = tide(), log = [], { run } = G(); open(); still(); const away = record('shore_sound'), list = [...thins().list].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)), swells = [];
+    T.uT.value = TIDE.at + TIDE.every * 40 - 0.05; shore().t = T.uT.value; T.was = T.turn; let lit = 0, took = 0; const was = new Set();
+    for (let i = 0; i < 60 * 12; i++) { step(1); lit = Math.max(lit, T.uSwell.value.y); if (T.front >= 0) took += 1 / 60; for (const s of list) if (!s.whole && !was.has(s)) { was.add(s); log.push([Math.hypot(s.x, s.z), took]); } }
+    const right = log.every(([d, t]) => Math.abs(t - ((d - TIDE.from) / TIDE.pace + TIDE.bulge)) < 0.12), rises = heard(away, 'tide-rise').length, bursts = heard(away, 'tide-burst').length, off = T.front < 0 && T.uSwell.value.y === 0 && !T.columns.length;
+    for (let i = 0; i < 170; i++) part().tick(run, 0.1); const back = list.every((s) => s.whole); done();
+    return ok(list.length > 3 && log.length === list.length && right && rises === list.length && bursts === list.length && lit === 1 && off && back, { patches: list.length, burst: log.length, right, rises, bursts, lit, off, back, log: log.slice(0, 4) });
+  },
+});
+
+story('shore/tide-throws-whoever-is-there', {
+  about: 'The tide bursting up takes a jelly on the patch, or jumping over it, for its Health once and throws it higher than a full jump; bugs on it are hurt more and thrown too. A jelly or a bug beside the patch is left alone.',
+  shore: true,
+  setup() { quiet({ hurt: true }); },
+  play() {
+    const { player, run } = G(), s = [...thins().list].sort((a, b) => b.r - a.r)[0], hurt = record('damage_taken'), r = {}; still();
+    const mine = () => hurt.filter((d) => d.source === 'tide' && d.targetId === 'player').length;
+    const go = (name, dx, up) => { thins().sleep(); tide().clear(); hurt.length = 0; run.health = 100; step(60); tp(s.x + dx, s.top + 0.01 + up, s.z, 0); player.velocity.set(0, 0, 0); step(up ? 1 : 3); const hp = run.health; tide().burst(s, run); let top = 0; step(80, () => { top = Math.max(top, player.position.y - s.top); }); r[name] = { hits: mine(), lost: +(hp - run.health).toFixed(2), top: +top.toFixed(2) }; };
+    go('on', 0.03, 0); go('over', 0.03, 0.18); go('beside', s.r * 1.4 + 0.12, 0);
+    thins().sleep(); tide().clear(); tp(s.x + 1, 0.5, s.z, 0); step(2); const a = spawn('roach', V(s.x, s.top + 0.01, s.z), { still: true, hp: 100 }), b = spawn('roach', V(s.x + s.r * 1.4 + 0.12, shore().land.at(s.x + s.r * 1.4 + 0.12, s.z) + 0.01, s.z), { still: true, hp: 100 }); step(5); tide().burst(s, run); let high = 0; step(50, () => { high = Math.max(high, a.pos.y - s.top); }); const bugs = { on: 100 - a.hp, beside: 100 - b.hp, high }; done();
+    return ok(r.on.hits === 1 && r.on.lost > 0 && r.on.top > 0.3 && r.over.hits === 1 && r.over.lost > 0 && !r.beside.hits && r.beside.top < 0.05 && bugs.on === TIDE.bug && bugs.on > r.on.lost && !bugs.beside && high > 0.15, { ...r, bugs });
+  },
+});
+
+story('shore/tide-is-drawn', {
+  about: 'The column of water is one draw while it stands and none after, its shader builds on the graphics card, and every patch on the shore can have one at once.',
+  shore: true,
+  setup() { quiet(); },
+  play() {
+    const { APT, GAME, run } = G(), T = tide(); open(); still(); GAME.render(); const none = T.mesh.geometry.instanceCount;
+    for (const s of thins().list) T.burst(s, run); step(8); GAME.render(); const up = T.mesh.geometry.instanceCount, built = APT.renderer.info.programs.filter((p) => p.name === 'shore tide'), broken = built.map((p) => p.diagnostics?.fragmentShader.log || p.diagnostics?.programLog).filter(Boolean);
+    step(60 * (TIDE.gone + 0.2)); GAME.render(); const after = T.mesh.geometry.instanceCount; done();
+    return ok(!none && up === thins().list.length && built.length > 0 && !broken.length && !after, { none, up, built: built.length, broken, after });
+  },
+});
+
+story('shore/tide-stops', {
+  about: 'Where a river has been let go the thin salt melts away with no burst, and the swell passes. Once the Boss is up there is no tide at all.',
+  shore: true,
+  setup() { quiet({ hurt: true }); },
+  play() {
+    const { run } = G(), T = tide(), log = record('shore_sound'); open(); still(); for (let i = 0; i < 3; i++) shore().wake(i, 1); step(3); const asleep = thins().list.every((s) => !s.whole); T.start(); step(60 * 8); const awake = heard(log, 'tide-burst').length;
+    shore().sleep(); step(2); const whole = thins().list.every((s) => s.whole), phase = run.phase; T.start(); T.front = 1.5; part().tick(run, 0.02); run.phase = 'boss'; part().tick(run, 0.02); const boss = T.front < 0 && thins().list.every((s) => !s.load); run.phase = phase; done();
+    return ok(asleep && !awake && whole && boss, { asleep, awake, whole, boss });
   },
 });
 
@@ -137,7 +186,7 @@ story('shore/thin-salt-grows-back-asleep', {
   shore: true,
   setup() { quiet(); },
   play() {
-    const s = thins().list[0], T = thins(), { run } = G(); open();
+    const s = thins().list[0], T = thins(), { run } = G(); open(); still();
     const smash = () => { T.break(s, run, V(s.x, s.top, s.z)); }, wait = (secs) => { for (let i = 0; i < secs * 10; i++) part().tick(run, 0.1); };      // (its part alone: 20 s of the whole game is slow)
     step(2); smash(); wait(THIN.back * 0.6); const part_ = s.back > 0.2 && !s.whole; wait(THIN.back * 0.45); const back = s.whole && s.solid.visible;
     smash(); tp(s.x, shore().land.at(s.x, s.z) + 0.01, s.z, 0); step(2); wait(THIN.back * 1.2); const kept = !s.whole; open();
@@ -147,7 +196,7 @@ story('shore/thin-salt-grows-back-asleep', {
 });
 
 story('shore/thin-salt-lies-out-of-the-way', {
-  about: 'On other shores too: 1 to 7 thin places, 25 to 45 cm across, off the roads, the start, the high grounds, the channels, the springs, the pools and the four places; and with their pockets dug, every spot can still be got to and got away from.',
+  about: 'On other shores too: 5 to 9 thin places, 25 to 45 cm across, off the roads, the start, the high grounds, the channels, the springs, the pools and the four places; and with their pockets dug, every spot can still be got to and got away from.',
   shore: true,
   setup() { quiet(); },
   play() {
@@ -155,7 +204,7 @@ story('shore/thin-salt-lies-out-of-the-way', {
     for (const seed of [7, 11, 12, 13]) {
       const L = makeShore(seed), closed = shut(L.H) + shut(L.H, true);
       if (L.thins.some((p) => L.springs.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + p.r) || L.soft(p.x, p.z) > 0.2)) bad.push([seed, 'in a spring or a place']);
-      many.push(L.thins.length); if (L.thins.length < 1 || L.thins.length > 7) bad.push([seed, 'count', L.thins.length]);
+      many.push(L.thins.length); if (L.thins.length < 5 || L.thins.length > 9) bad.push([seed, 'count', L.thins.length]);
       if (closed) bad.push([seed, 'shut in', closed]);
       for (const p of L.thins) {
         const off = Math.min(...L.roads.flatMap((r) => r.map(([x, z]) => Math.hypot(x - p.x, z - p.z)))) - p.r, home = Math.hypot(p.x - L.home.sx * 2.78, p.z - L.home.sz * 2.78);

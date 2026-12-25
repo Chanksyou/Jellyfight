@@ -1,0 +1,3 @@
+Short: On the salt shore, watch the clear salt: the sea is under it.
+
+gives the Paleshore two natural hazards, both on its patches of clear, thin salt. The held tide: every second breath of the hill, cold white light runs outward through the cracks, and each patch it reaches fills with bubbles, bulges for a second and bursts into a column of water that takes 3 Health and throws you high, even in mid-jump. Thin salt: it carries you if you swim on to it or stand there, but breaks if you land on it, and the brine below stings for 2 Health and slows you. Heavy bugs fall through by themselves, and the tide hurts bugs more than you. There are more patches, and beating an Elite quiets its third of the shore.

@@ -1286,6 +1286,8 @@
   --shore-mark-look: 1.5 0.009 2 0.5;   /* that corruption on the shore's own Elites (src/shore-mark.js): how bright, how wide a streak (m), how fine its grain (more is finer), how bright the outline */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
   --shore-crust-look: 1.9 0.8 0.2 0.55;   /* the salt on a jelly that stands still (shore-crust.js): how bright; the jelly's light in its gaps, and through its plates; how milky the bell goes under it */
+  --shore-tide: #dcecff;         --shore-tide-light: 2.6;        /* the sea under the salt: its cold light in the cracks and the water it throws up; how bright that light is */
+  --shore-tide-drops: #f4faff #cfe4f4 #8fb6d0;
   --shore-thin: 0.88 0.8 0.45 0.6;   /* thin salt over a pocket of brine: how solid, how much of the sky is in it, how plain its bubbles are; how solid over living brine */
   --shore-bird-ash: #363d4a;     --shore-bird-down: #727d8e;     /* the Rosewades asleep: their grey, and the pale edge of each feather */
   --shore-bird-pale: #e5bf98;    --shore-bird-rich: #d0906c;     --shore-bird-ink: #16161c;     /* fed: the sand-gold apricot of its body, the touch of salmon at its wings' edge and legs, and the black under the wings (soft: never pink, the corruption's, nor a hot orange, a Warning's) */
