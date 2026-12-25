@@ -130,7 +130,7 @@ const GROUND = /* glsl */`
 uniform sampler2D uPaint, uSpots;    // uSpots: r damp ground, g under water, b where fallen things gather
 uniform highp sampler2D uLand;
 uniform vec2 uMid;
-uniform float uPile;
+uniform float uPile, uPileLight;
 uniform vec3 uMossA, uMossB, uSoilA, uSoilB;
 const float REACH = ${(REACH * CELL).toFixed(3)};
 // the ground as it is drawn, two triangles a square: its height, and how it falls
@@ -148,7 +148,7 @@ vec3 mossAt(vec2 p, float g, float broad, vec4 tuft) {
 // how high the moss stands, 0..1, before the trails and the threads (they are finer than this is worked out for)
 float deep(vec2 p, vec3 n, vec4 w, float broad) {
   float bare = 1.0 - smoothstep(0.62, 0.86, n.y) + 0.55 * smoothstep(0.6, 0.72, texture2D(uNoise, p * 0.9 + 0.3).g);
-  return clamp(1.0 - bare, 0.0, 1.0) * (0.6 + 0.9 * smoothstep(0.3, 0.65, broad)) * (1.0 - 0.65 * w.a) * (1.0 - 0.75 * w.b) * (1.0 - smoothstep(0.1, 0.5, texture2D(uSpots, onMap(p)).g)) * smoothstep(1.0, 0.72, distance(p, uMid) / REACH);
+  return clamp(1.0 - bare, 0.0, 1.0) * (0.6 + 0.9 * smoothstep(0.3, 0.65, broad)) * (1.0 - 0.65 * w.a) * (1.0 - 0.75 * w.b) * (1.0 - smoothstep(0.1, 0.5, texture2D(uSpots, onMap(p)).g)) * smoothstep(1.0, 0.72, distance(p, uMid) / REACH + 0.3 * smoothstep(0.35, 0.65, texture2D(uNoise, p * 0.8 + 0.1).g));   // (its edge is ragged: no ring round the jelly)
 }
 // and how a trail wears it away, or a thread lies bare in it
 float left(vec4 paint, vec4 tuft) { return (1.0 - smoothstep(0.12, 0.42, paint.b + 0.5 * (tuft.g - 0.5) - 0.25 * smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4))) * (1.0 - smoothstep(0.08, 0.4, paint.r)) * (1.0 - 0.6 * paint.g); }
@@ -200,7 +200,7 @@ void main() {
   float a = clamp((stands - vPlace.w) / max(fwidth(stands), 1e-4) + 0.5, 0.0, 1.0);
   if (a < 0.4) discard;
   float high = clamp(vPlace.w / max(up * 1.25, 0.05), 0.0, 1.0);   // dark down between the sprigs, light at their tips
-  vec3 col = mix(vCol, vGold, high * smoothstep(0.45, 0.65, sprig.g)) * (0.42 + 1.25 * high * high) * (0.78 + 0.5 * sprig.g);
+  vec3 col = mix(vCol, vGold, high * smoothstep(0.45, 0.65, sprig.g)) * (0.42 + 1.25 * high * high) * (0.78 + 0.5 * sprig.g) * uPileLight;
   col = mix(col, vMist, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), a);
   #include <tonemapping_fragment>
@@ -352,7 +352,7 @@ export class Floor {
   constructor(root, shared, { here, wet, land }) {
     const c = (n, d) => ({ value: lit(n, d) });
     this.mid = new THREE.Vector2(); this.share = { value: 1.05 };
-    const uniforms = { ...shared, uMid: { value: this.mid }, uShare: this.share, uPile: { value: LOOK.num('jungle-moss-pile', 0.006) }, uLand: { value: land }, uBits: { value: picture() }, uSprigs: { value: sprigs() }, uSpots: { value: spots(here, wet) },
+    const uniforms = { ...shared, uMid: { value: this.mid }, uShare: this.share, uPile: { value: LOOK.num('jungle-moss-pile', 0.006) }, uPileLight: { value: LOOK.num('jungle-moss-pile-light', 1) }, uLand: { value: land }, uBits: { value: picture() }, uSprigs: { value: sprigs() }, uSpots: { value: spots(here, wet) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'),
       uLeafA: c('jungle-litter-a', '#4a3524'), uLeafB: c('jungle-litter-b', '#a5814c'), uCap: c('jungle-litter-cup', '#a87a55') };
     const mesh = (name, g, renderOrder, m) => { const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: `jungle ${name}`, uniforms, ...m })); o.name = name; o.renderOrder = renderOrder; o.frustumCulled = false; o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); return o; };

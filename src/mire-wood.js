@@ -1,8 +1,10 @@
 // The Sourmere's dead wood: the drowned roots that hold its bank (bankRoots), and its snags, trees the water took long ago, still standing.
 // They mark the edge of the bog, and a few stand out in its pools.
 //
-// Each snag is a bare trunk with roots like stilts and a few crooked arms, drawn with the ground's bark, and hung with beardlichen (mire-plants.js,
-// which grows on them where `beards` says). Their picture in the black water is their own shape again, upside down, put where the water is.
+// No two are alike. There are four builds (WAYS), each with its own range of height, thickness, lean and twist: a tall spire, a fork whose stems wind
+// round each other, one bowed right over the water, and a broad hollow stump. All have roots like stilts, and most a few crooked arms, drawn with the
+// ground's bark and hung with beardlichen (mire-plants.js, which grows on them where `beards` says). Their picture in the black water is their
+// own shape again, upside down, put where the water is.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PLAY, smooth } from './jungle-land.js';
@@ -12,21 +14,39 @@ import { SKY } from './mire-horizon.js';
 
 const TAU = Math.PI * 2;
 
-// Where they stand: [{ x, y, z, r: the ground each needs, tall }]. here, start: mire.js · rooted: what already grows there ([{ x, z, r }])
+// tall, thick: from, to (m) · lean: how far its top stands off its foot, against its height · twist: how wide it winds, against its height, and how often
+const WAYS = {
+  spire: { tall: [0.7, 1.75], thick: [0.022, 0.052], lean: [0.03, 0.3], twist: [0.02, 1.2] },
+  fork: { tall: [0.5, 1.25], thick: [0.045, 0.08], lean: [0.02, 0.25], twist: [0.045, 1.5] },
+  bowed: { tall: [0.34, 0.72], thick: [0.034, 0.066], lean: [0.8, 1.5], twist: [0.03, 0.8] },
+  stump: { tall: [0.17, 0.4], thick: [0.06, 0.115], lean: [0, 0.25], twist: [0.03, 0.5] },
+};
+
+// Where they stand: [{ x, y, z, r: the ground each needs, way, tall, thick, lean, twist, a0: which way it leans }]. here, start: mire.js · rooted: what already grows there ([{ x, z, r }])
 export function placeSnags({ at, here, start, rooted, random }) {
-  const out = [], far = (x, z, d) => out.every((p) => Math.hypot(p.x - x, p.z - z) > d);
-  const put = (x, z, tall, thick) => out.push({ x, y: at(x, z), z, r: thick * 2.6, thick, tall });
+  const out = [], R = ([a, b]) => a + (b - a) * random(), far = (x, z, d) => out.every((p) => Math.hypot(p.x - x, p.z - z) > d);
+  // (dealt from a hand that is only filled again once it is empty, so every bog has all four)
+  let hand = []; const deal = () => { if (!hand.length) hand = ['spire', 'fork', 'bowed', 'stump', 'spire'].map((k) => [random(), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k); return hand.pop(); };
+  const free = (x, z, d) => !rooted.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + d);
+  const put = (x, z, size, a0 = random() * TAU, way = deal()) => { const W = WAYS[way], thick = R(W.thick) * (0.75 + 0.25 * size); out.push({ x, y: at(x, z), z, r: thick * 2.6, way, tall: R(W.tall) * size, thick, lean: R(W.lean), twist: [W.twist[0] * random(), W.twist[1] * (0.5 + random())], a0 }); };
+  // the first of them, one on each side of the way in: where the jungle stops
+  const l = Math.hypot(start.x, start.z), ux = -start.x / l, uz = -start.z / l, first = random() < 0.5 ? ['fork', 'bowed'] : ['bowed', 'fork'];
+  for (const side of [-1, 1]) for (let t = 0, n = out.length; t < 300 && out.length === n; t++) {
+    const u = 0.95 + 0.9 * random(), o = side * (0.42 + 0.5 * random()), x = start.x + ux * u - uz * o, z = start.z + uz * u + ux * o, S = here(x, z);
+    if (S.way < 0.34 || S.slope > 0.7 || S.y > 0.3 || !far(x, z, 0.6) || !free(x, z, 0.12)) continue;
+    put(x, z, 0.9, Math.atan2(z - start.z, x - start.x) + side * 0.8, first[(side + 1) / 2]);
+  }
   // round the edge, on the foot of the bank and just out from it
-  for (let t = 0; t < 900 && out.length < 15; t++) {
-    const l = (random() * 2 - 1) * PLAY, o = PLAY - 0.02 - random() * 0.3, k = random() < 0.5 ? -1 : 1, [x, z] = random() < 0.5 ? [l, k * o] : [k * o, l], S = here(x, z);
-    if (S.way < 0.4 || S.home > 0.45 || S.y > 0.25 || Math.hypot(x - start.x, z - start.z) < 1.3 || !far(x, z, 0.75) || rooted.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.2)) continue;
-    put(x, z, 0.55 + 0.5 * random(), 0.03 + 0.022 * random());
+  for (let t = 0, n = out.length; t < 900 && out.length < n + 15; t++) {
+    const l = (random() * 2 - 1) * PLAY, o = PLAY - 0.02 - random() * 0.45, k = random() < 0.5 ? -1 : 1, [x, z] = random() < 0.5 ? [l, k * o] : [k * o, l], S = here(x, z);
+    if (S.way < 0.4 || S.home > 0.3 || S.sour < 0.1 || S.y > 0.25 || Math.hypot(x - start.x, z - start.z) < 1 || !far(x, z, 0.62) || !free(x, z, 0.2)) continue;
+    put(x, z, 1, Math.atan2(-z, -x) + (random() - 0.5) * 2.4);
   }
   // out in the water
-  for (let t = 0, n = out.length; t < 1500 && out.length < n + 7; t++) {
+  for (let t = 0, n = out.length; t < 1500 && out.length < n + 9; t++) {
     const x = (random() * 2 - 1) * (PLAY - 0.5), z = (random() * 2 - 1) * (PLAY - 0.5), S = here(x, z);
-    if (S.y > -0.012 || S.way < 0.42 || S.her < 1.5 || S.sour < 0.1 || Math.hypot(x - start.x, z - start.z) < 1.4 || !far(x, z, 1.3) || rooted.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.16)) continue;
-    put(x, z, 0.36 + 0.4 * random(), 0.022 + 0.014 * random());
+    if (S.y > -0.012 || S.way < 0.42 || S.her < 1.5 || S.sour < 0.1 || Math.hypot(x - start.x, z - start.z) < 1.2 || !far(x, z, 1.05) || !free(x, z, 0.16)) continue;
+    put(x, z, 0.72);
   }
   return out;
 }
@@ -46,7 +66,7 @@ export class Snags {
     for (const s of snags) {
       const parts = this.tree(s, random);
       quarters[(s.x > 0) + 2 * (s.z > 0)].push(...parts); all.push(...parts.filter((g) => g.big));   // (the water shows no twigs)
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(s.thick * 0.75, s.thick * 1.25, 0.6, 9), solids[0].material); m.name = 'a snag'; m.position.set(s.x, s.y + 0.29, s.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); solids.push(m);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(s.thick * 0.75, s.thick * 1.25, s.way === 'bowed' ? 0.2 : 0.6, 9), solids[0].material); m.name = 'a snag'; m.position.set(s.x, s.y + (s.way === 'bowed' ? 0.09 : 0.29), s.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); solids.push(m);
     }
     for (const some of quarters) if (some.length) { const m = new THREE.Mesh(mergeGeometries(some), material); m.name = 'snags'; m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); }
     // (a Gulper's likeness is only its outline)
@@ -54,26 +74,54 @@ export class Snags {
     this.mirror(root, uniforms, mergeGeometries(all.map((g) => g.rough?.() ?? g)));
   }
 
-  tree({ x, y, z, tall, thick }, random) {
-    const R = (a, b) => a + (b - a) * random(), parts = [], big = (g) => parts.push(Object.assign(g, { big: true })), a0 = R(0, TAU), lean = R(0.04, 0.2) * tall, bend = R(-0.07, 0.07) * tall, own = R(0, 9);
-    const P = (u) => ({ x: x + Math.cos(a0) * lean * u * u + Math.sin(u * 5 + own) * bend * u, y: y - 0.02 + (tall + 0.02) * u, z: z + Math.sin(a0) * lean * u * u + Math.cos(u * 4 + own) * bend * u });
-    const wide = (u) => thick * (1 - 0.66 * u) * (1 + 0.55 * Math.exp(-u * 16)), rows = 9;
-    // the trunk, snapped: it ends in a splinter on one side
-    const line = Array.from({ length: rows + 1 }, (_, i) => ({ ...P(i / rows), r: wide(i / rows) * (1 + 0.1 * Math.sin(i * 2.3 + own)) })), top = line[rows];
-    line.push({ x: top.x + Math.cos(own) * thick * 0.4, y: top.y + thick * 1.1, z: top.z + Math.sin(own) * thick * 0.4, r: top.r * 0.45 }, { x: top.x + Math.cos(own) * thick * 0.6, y: top.y + thick * 2, z: top.z + Math.sin(own) * thick * 0.6, r: 0.0006 });
-    big(tube(line, 15, 8));
-    // roots like stilts, down into the mud
-    for (let i = 0, n = 5 + (random() * 2 | 0); i < n; i++) {
-      const a = own + (i + R(-0.25, 0.25)) / n * TAU, h = R(0.045, 0.12), out = thick * R(1.9, 3.1), s = P(h / tall), c = Math.cos(a), d = Math.sin(a), q = thick * R(0.32, 0.5);
-      big(tube([[0.3, h, 0.9], [0.95, h * 0.72, 1], [0.8 + 0.45, h * 0.34, 0.85], [1.75, 0, 0.7], [2.3, -0.035, 0.45]].map(([o, up, w], j) => ({ x: s.x + c * out * (o / 2.3) + d * 0.004 * j, y: y + up, z: s.z + d * out * (o / 2.3) - c * 0.004 * j, r: q * w })), 6, 5));
-    }
-    // a few arms, crooked, the higher the shorter, and lichen on them
-    for (let i = 0, n = 3 + (random() * 3 | 0); i < n; i++) {
-      const u = R(0.42, 0.94), from = P(u), a = own * 3 + i * 2.4 + R(-0.4, 0.4), long = tall * R(0.16, 0.34) * (1.25 - u * 0.6), up = R(0.15, 0.75), r = wide(u) * R(0.32, 0.5), c = Math.cos(a), d = Math.sin(a), jog = R(-0.35, 0.35);
-      const B = (t) => ({ x: from.x + (c * t - d * jog * Math.sin(t * 3)) * long, y: from.y + long * (up * t - 0.35 * t * t + 0.07 * Math.sin(t * 7 + own)), z: from.z + (d * t + c * jog * Math.sin(t * 3)) * long, r: Math.max(0.0008, r * (1 - 0.88 * t)) });
+  tree({ x, y, z, way, tall, thick, lean, twist: [wind, turns], a0 }, random) {
+    const R = (a, b) => a + (b - a) * random(), parts = [], big = (g) => parts.push(Object.assign(g, { big: true })), own = R(0, 9), way_ = [Math.cos(a0), Math.sin(a0)];
+    // the way a trunk goes, u: 0 foot to 1 top. A bowed one rises, goes over, and hangs its head
+    const over = way === 'bowed', P = (u) => {
+      const o = lean * tall * (over ? 0.22 * u + 0.78 * u * u : u * u), h = over ? Math.sin(u * 2.05) / Math.sin(1.5707) : u, w = wind * tall * Math.min(1, u * 3), b = own + turns * TAU * u;
+      return { x: x + way_[0] * o + Math.cos(b) * w - Math.cos(own) * w * 0.2, y: y - 0.02 + (tall + 0.02) * h, z: z + way_[1] * o + Math.sin(b) * w - Math.sin(own) * w * 0.2 };
+    };
+    // how thick: wide at the foot, with knots in it
+    const knot = [R(0.2, 0.5), R(0.55, 0.85)], wide = (u) => thick * (1 - (over ? 0.8 : 0.66) * u) * (1 + 0.55 * Math.exp(-u * 16) + 0.22 * Math.exp(-(((u - knot[0]) / 0.05) ** 2)) + 0.16 * Math.exp(-(((u - knot[1]) / 0.04) ** 2)));
+    // a trunk along P from u0 to 1, off to the side by `aside(u)`, snapped: it ends in a splinter on one side
+    const trunk = (u0, k, aside, rows = 9, sides = 8) => {
+      const spot = (u) => { const p = P(u), [ox, oz] = aside(u); return { x: p.x + ox, y: p.y, z: p.z + oz, r: wide(u) * k * (1 + 0.1 * Math.sin(u * 21 + own)) }; };
+      const line = Array.from({ length: rows + 1 }, (_, i) => spot(u0 + (1 - u0) * i / rows)), top = line[rows], was = line[rows - 1], l = Math.hypot(top.x - was.x, top.y - was.y, top.z - was.z), on = (d, s) => ({ x: top.x + (top.x - was.x) / l * d + Math.cos(own) * s, y: top.y + (top.y - was.y) / l * d, z: top.z + (top.z - was.z) / l * d + Math.sin(own) * s });
+      line.push({ ...on(thick * 1.1, thick * 0.4 * k), r: top.r * 0.45 }, { ...on(thick * 2, thick * 0.6 * k), r: 0.0006 });
+      big(tube(line, Math.round(rows * 1.7), sides));
+      return spot;
+    };
+    // a crooked arm from `from` on a trunk, long m, the way `a`, lifting by `up`; twigs and lichen on it
+    const arm = (from, a, long, up, r) => {
+      const c = Math.cos(a), d = Math.sin(a), jog = R(-0.35, 0.35), B = (t) => ({ x: from.x + (c * t - d * jog * Math.sin(t * 3)) * long, y: from.y + long * (up * t - 0.35 * t * t + 0.07 * Math.sin(t * 7 + own)), z: from.z + (d * t + c * jog * Math.sin(t * 3)) * long, r: Math.max(0.0008, r * (1 - 0.88 * t)) });
       big(tube([0, 0.25, 0.5, 0.75, 1].map(B), 7, 4));
       for (let k = 0; k < 2; k++) { const t = R(0.4, 0.85), q = B(t), e = a + R(0.5, 1.2) * (k ? 1 : -1), l = long * R(0.25, 0.45); parts.push(tube([q, { x: q.x + Math.cos(e) * l * 0.5, y: q.y + l * R(0, 0.4), z: q.z + Math.sin(e) * l * 0.5, r: q.r * 0.6 }, { x: q.x + Math.cos(e) * l, y: q.y + l * R(-0.2, 0.6), z: q.z + Math.sin(e) * l, r: 0.0007 }], 3, 3)); }
-      for (let k = 0, m = 2 + (random() * 2 | 0); k < m; k++) { const t = R(0.25, 0.95), q = B(t); this.beards.push(q.x, q.y - q.r * 0.6, q.z, R(0.6, 1.25), a + R(-0.3, 0.3), 0, 0, random()); }
+      for (let k = 0, m = 2 + (random() * 2 | 0); k < m; k++) { const q = B(R(0.25, 0.95)); this.beards.push(q.x, q.y - q.r * 0.6, q.z, R(0.6, 1.25), a + R(-0.3, 0.3), 0, 0, random()); }
+    };
+    const arms = (spot, n, from, long) => { for (let i = 0; i < n; i++) { const u = R(from, 0.95), q = spot(u); arm(q, own * 3 + i * 2.4 + R(-0.4, 0.4), long * R(0.16, 0.34) * (1.25 - u * 0.6), R(0.15, 0.75), q.r * R(0.32, 0.5)); } }, none = () => [0, 0];
+
+    if (way === 'spire') arms(trunk(0, 1, none), 3 + (random() * 3 | 0), 0.42, tall);
+    if (way === 'fork') {   // one foot, two or three stems winding round one another and then apart
+      const split = R(0.16, 0.36), n = random() < 0.4 ? 3 : 2, foot = P(split), spread = R(0.1, 0.24) * tall;
+      big(tube([0, 0.33, 0.66, 1, 1.12].map((k) => { const p = P(split * k); return { ...p, r: wide(split * k) * (k > 1 ? 0.5 : 1) }; }), 6, 9));
+      for (let k = 0; k < n; k++) { const b = own + k / n * TAU, w = [0.78, 0.62, 0.48][k]; arms(trunk(split * 0.7, w, (u) => { const v = Math.max(0, u - split * 0.8) / (1 - split * 0.8), a = b + v * turns * 2.4, o = thick * 0.42 * Math.min(1, v * 9) + spread * v ** 1.6; return [Math.cos(a) * o, Math.sin(a) * o]; }, k ? 6 : 8, 6), 2, 0.5, (tall - foot.y + y) * 0.9); }
+    }
+    if (way === 'bowed') {   // its arms stood straight up once it had fallen, and what hangs, hangs from under it
+      const spot = trunk(0, 1, none, 10);
+      for (let i = 0, n = 3 + (random() * 3 | 0); i < n; i++) { const u = R(0.35, 0.92), q = spot(u); arm(q, a0 + R(-0.9, 0.9), tall * R(0.28, 0.6) * (1.2 - 0.5 * u), R(1.1, 1.9), q.r * R(0.35, 0.55)); }
+      for (let i = 0; i < 5; i++) { const q = spot(R(0.45, 0.98)); this.beards.push(q.x, q.y - q.r * 0.8, q.z, R(0.8, 1.4), a0 + R(-0.4, 0.4), 0, 0, random()); }
+    }
+    if (way === 'stump') {   // hollow, its rim all splinters
+      const teeth = 3 + (random() * 3 | 0), jag = (a) => 0.72 + 0.2 * Math.sin(a * 2 + own) + 0.2 * Math.abs(Math.sin(a * teeth * 0.5 + own * 2)) ** 3;
+      const wall = (nu, nv) => { const g = new THREE.PlaneGeometry(1, 1, nv, nu), A = g.attributes.position; for (let i = 0; i < A.count; i++) { const u = 1.4 * (0.5 + A.getY(i)), a = -(A.getX(i) + 0.5) * TAU, h = u < 1 ? u : 1 - (u - 1) * 1.6, p = P(h * jag(a)), r = thick * (1 + 0.5 * Math.exp(-h * 7) - 0.16 * h) * (1 + 0.09 * Math.sin(a * 3 + own + h * 2) + 0.05 * Math.sin(a * 7 + own)) * (u > 1 ? 0.8 - (u - 1) * 0.5 : 1); A.setXYZ(i, p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r); g.attributes.uv.setXY(i, u / 1.4, (i % (nv + 1)) / nv); } return Object.assign(bark(g, 1, tall * 1.4, 0.12 * Math.max(1, Math.round(TAU * thick / 0.12))), { rough: () => wall(5, 9) }); };   // (the grain runs up it)
+      big(wall(14, 16));
+      if (random() < 0.7) arm({ ...P(0.5), r: thick }, own * 2, R(0.12, 0.24), R(0.2, 0.9), thick * R(0.16, 0.28));
+      for (let i = 0; i < 4; i++) { const a = own + i * 1.7, p = P(0.8 * jag(-a)); this.beards.push(p.x + Math.cos(a) * thick * 0.95, p.y, p.z + Math.sin(a) * thick * 0.95, R(0.5, 0.9), a + 1.57, 0, 0, random()); }
+    }
+    // roots like stilts, down into the mud
+    for (let i = 0, n = 5 + (random() * 2 | 0); i < n; i++) {
+      const a = own + (i + R(-0.25, 0.25)) / n * TAU, h = Math.min(tall * 0.4, R(0.045, 0.12)), out = Math.min(0.17, thick * R(1.9, 3.1)), s = P(h / tall * 0.8), c = Math.cos(a), d = Math.sin(a), q = thick * R(0.32, 0.5);
+      big(tube([[0.3, h, 0.9], [0.95, h * 0.72, 1], [0.8 + 0.45, h * 0.34, 0.85], [1.75, 0, 0.7], [2.3, -0.035, 0.45]].map(([o, up, w], j) => ({ x: s.x + c * out * (o / 2.3) + d * 0.004 * j, y: y + up, z: s.z + d * out * (o / 2.3) - c * 0.004 * j, r: q * w })), 6, 5));
     }
     return parts;
   }
