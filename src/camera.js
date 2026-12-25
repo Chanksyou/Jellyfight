@@ -424,7 +424,7 @@ export class ThirdPersonCamera {
     this.lift += ((this.fixtureHit && !this.fight ? 1 : 0) - this.lift) * (1 - Math.exp(-c.fixtureRate * dt));
     if (this.lift < 5e-3) this.lift = 0;
     if (this.lift) {
-      this.viewPitch = Math.max(this.viewPitch, Math.min(c.maxPitch, this.viewPitch + c.fixtureLift * this.lift));
+      this.viewPitch = Math.max(this.hills ? this.viewPitch : 0, Math.min(c.maxPitch, this.viewPitch + c.fixtureLift * this.lift));
       this.dirAt(this.viewPitch, this._dir);
       const hit = this.fixtureHit;
       need = this.currentDistance - this.clearTo(this._dir, this.currentDistance);
