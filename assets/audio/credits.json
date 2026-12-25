@@ -474,6 +474,101 @@
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  },
+ "elite-gloamwing.mp3": {
+  "from": [
+   {
+    "role": "gloam-call",
+    "soundza": "Creature Chitter (cmvr7ot6o49forjpwo7snu4tg, https://soundza.com/sound/creature-chitter)",
+    "date": "2026-12-24",
+    "edits": "the chitter played twice, the second higher and quieter over the end of the first; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-angry",
+    "soundza": "Creature 8 (cmv5myxln00pw06l4e0oc526g, https://soundza.com/sound/creature-8); Creature Chitter (cmvr7ot6o49forjpwo7snu4tg, https://soundza.com/sound/creature-chitter)",
+    "date": "2026-12-24",
+    "edits": "the creature cry slowed to 0.78 and 0.66 one after the other, the chitter slowed under it; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-well",
+    "soundza": "Cute 7 (cmv0i8j9i01g906l8yinwi6h0, https://soundza.com/sound/cute-7)",
+    "date": "2026-12-24",
+    "edits": "the call played twice at two pitches, low-passed at 5 kHz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-flap",
+    "soundza": "Pigeon Flapping Wings 23 (cmv5syuto02s906l6usjea75z, https://soundza.com/sound/pigeon-flapping-wings-23); Pigeon Flapping Wings 4 (cmv5syuto02rq06l6w4ufird8, https://soundza.com/sound/pigeon-flapping-wings-4); Pigeon Flapping Wings 9 (cmv5syuto02ru06l64veftu6d, https://soundza.com/sound/pigeon-flapping-wings-9)",
+    "date": "2026-12-24",
+    "edits": "one or two wingbeats cut from each, high-passed at 350 Hz; three takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-open",
+    "soundza": "Fast Cloth Flap (cmujfhap2aiejj9o2z1c1h9ty, https://soundza.com/sound/fast-cloth-flap); Blanket Rustle Swish (cmujfi1lxbakyxhtch0q6p442, https://soundza.com/sound/blanket-rustle-swish)",
+    "date": "2026-12-24",
+    "edits": "the cloth flap alone, and sped up 1.12 over the blanket swish; high-passed at 320 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-dust",
+    "soundza": "Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-24",
+    "edits": "two stretches of the falling sand faded in and out, 900 Hz to 7.5 kHz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-puff",
+    "soundza": "Dry Puff (cmx5kpiuatol345hnzmikuu9v, https://soundza.com/sound/dry-puff); Puff Of Smoke (cmvjpdj9kji3alfhzya3mkp48, https://soundza.com/sound/puff-of-smoke)",
+    "date": "2026-12-24",
+    "edits": "the dry puff at three speeds, one of them over the puff of smoke; high-passed at 300 Hz; three takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-rise",
+    "soundza": "Layered Bird Wing Flaps (cmw7t9db0kiy92f6qnijztgrd, https://soundza.com/sound/layered-bird-wing-flaps); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-24",
+    "edits": "a second of beating wings that swells to its end, a little falling sand under it; 400 Hz to 9 kHz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-dive",
+    "soundza": "Bamboo Swoosh 35 (cmv0fsgzb002e06lb2qsw4yqm, https://soundza.com/sound/bamboo-swoosh-35); Fast Cloth Flap (cmujfhap2aiejj9o2z1c1h9ty, https://soundza.com/sound/fast-cloth-flap); Wing Flap Whoosh Long (cmw7n8zqkyirzytyv89il54vi, https://soundza.com/sound/wing-flap-whoosh-long)",
+    "date": "2026-12-24",
+    "edits": "the swoosh with a quieter cloth flap in it, the second take sped up 1.12 with a wing whoosh; high-passed at 500 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-land",
+    "soundza": "Heavy Body Fall on Dirt (cmukcyxhoiokay0h72tcs8yav, https://soundza.com/sound/heavy-body-fall-on-dirt); Puff Of Smoke (cmvjpdj9kji3alfhzya3mkp48, https://soundza.com/sound/puff-of-smoke); Dry Puff (cmx5kpiuatol345hnzmikuu9v, https://soundza.com/sound/dry-puff); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-24",
+    "edits": "the fall cut to its thud, a puff on it and quiet falling sand after; high-passed at 240 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-clap",
+    "soundza": "Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Fast Cloth Flap (cmujfhap2aiejj9o2z1c1h9ty, https://soundza.com/sound/fast-cloth-flap); Wing Flap Whoosh Long (cmw7n8zqkyirzytyv89il54vi, https://soundza.com/sound/wing-flap-whoosh-long); Dry Puff (cmx5kpiuatol345hnzmikuu9v, https://soundza.com/sound/dry-puff); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-24",
+    "edits": "the two cloth snaps on one moment, a whoosh or a puff off them and quiet falling sand after; high-passed at 330 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-rip",
+    "soundza": "Paper Tear 8 (cmv5swsdk00ys06l6m9h7w4k2, https://soundza.com/sound/paper-tear-8)",
+    "date": "2026-12-24",
+    "edits": "the tear slowed to 0.85, then again sped up 1.05; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-twitch",
+    "soundza": "Blanket Rustle Swish (cmujfi1lxbakyxhtch0q6p442, https://soundza.com/sound/blanket-rustle-swish); Layered Bird Wing Flaps (cmw7t9db0kiy92f6qnijztgrd, https://soundza.com/sound/layered-bird-wing-flaps)",
+    "date": "2026-12-24",
+    "edits": "a short stretch of beating wings sped up, one take with the blanket over it; high-passed at 400 Hz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-hurt",
+    "soundza": "Bug 4 (cmv0i8j9i01fv06l8vbkk51vm, https://soundza.com/sound/bug-4)",
+    "date": "2026-12-24",
+    "edits": "the chirp cut to 0.26 s at two speeds, 500 Hz to 8 kHz; two takes; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "gloam-heal",
+    "soundza": "Seashell Wind Chime (cmukeej4w3eqxwn54h554nnq1, https://soundza.com/sound/seashell-wind-chime)",
+    "date": "2026-12-24",
+    "edits": "3.2 s of the chime slowed to 0.9 with a long fade, 500 Hz to 7 kHz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
  "act1-deep-house.mp3": {
   "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated), made for this game on 2026-11-30 and picked by the owner for act 1: a melodic deep house bed without drums, 112 BPM, 20 bars. Turned round to start on a downbeat, levelled to -16 LUFS, encoded to MP3. The WAV master stays out of git, in the project's files (act-soundtracks/act1/wav/a1-deephouse-bed.wav).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"

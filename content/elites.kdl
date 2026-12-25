@@ -213,6 +213,24 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
     lure dmg=6 still=1.6 angryStill=0.5 tell=0.35 lock=0.5 speed=2.4 length=0.6 width=0.2 height=0.1 knock=1.3 stuck=2.0 angryStuck=1.3
 }
 
+// the Sourmere's second: the Gloamwing, a pale moth, and you are its lamp (src/gloamwing.js; s are real s, m). test=#true: only
+// in the test bog. It circles you, then dives; close in front of it, it claps instead (never twice running):
+//   circle: round and round you for secs= (angry: angrySecs=), from from= out in to to= (angryTo=), at up to pace= m/s
+//           (angryPace=), its middle following you follow= a second. It goes in darts: dart= s of flying, then hang= s of
+//           hanging in the air, when Bubbles catch it. From first= s into a dart, every every= s of it, it sheds a patch of dust
+//           radius= wide behind it, that bursts fuse= s later
+//   dive:   it climbs to high=, back= behind the spot, for windup= s (angry: angryWindup=), dives= times running (angryDives=, each next one again= s after),
+//           a circle radius= on you until lock= of that; then it drops on it in strike= s. Miss: it lies dazed for daze= s
+//           (angryDaze=), hit it. Hit: it tumbles for tumble= s
+//   clap:   within near= in front. It rears for windup= s (angryWindup=), turning to you until lock= of it, and claps over the
+//           half circle before it, radius= out and height= high
+// settle= is how long it takes to come to rest, rest= the breath before the next
+elite "gloamwing" name="The Gloamwing" icon="🦋" hp=300 aggro=1.25 angry=0.65 test=#true tip="When the Gloamwing's circle stops following you, leave it. Hit it while it lies dazed." proof="mire/gloamwing-a-missed-dive-dazes-it" {
+    circle dmg=2 secs=3.3 angrySecs=2.8 from=0.46 to=0.32 angryTo=0.28 pace=1.75 angryPace=2.05 dart=0.38 hang=0.5 follow=1.8 first=0.06 every=0.1 fuse=0.7 radius=0.1 knock=0.4
+    dive dmg=6 dives=1 angryDives=3 windup=0.95 angryWindup=0.8 again=0.75 lock=0.5 strike=0.18 high=0.35 back=0.2 radius=0.16 knock=1.2 daze=2.1 angryDaze=1.6 tumble=0.8 rest=0.2
+    clap dmg=4 near=0.34 windup=0.62 angryWindup=0.5 lock=0.65 strike=0.1 radius=0.37 height=0.12 settle=0.5 knock=1.4 rest=0.25
+}
+
 // the Sourmere's second: the Wickmother, a great salamander who carries its cold flames on her back as eggs
 // (src/wickmother.js; s are real s, m). test=#true like the Barrowback. Her tail lays a line of marsh gas wherever she walks,
 // and what she has laid, she lights. She picks by where you are, and every third attack is her vigil:
@@ -226,10 +244,10 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
 //           everything inside goes up. It takes all her flames: she lies spent for spent= s (angry: angrySpent=): hit her
 // settle= is how long each takes to come to rest, rest= the breath before the next
 elite "wickmother" name="The Wickmother" icon="🕯️" hp=310 aggro=1.2 angry=0.65 test=#true tip="Leave the Wickmother's ring before she closes it. Hit her while her flames are out." proof="mire/wickmother-vigil-leaves-her-spent" {
-    wick dmg=4 gather=0.4 walk=1.6 angryWalk=2.0 speed=0.58 angrySpeed=1.2 turn=2.6 pass=0.1 width=0.2 height=0.1 run=0.4 burn=0.35 settle=0.3 knock=0.8 rest=0.35
-    breath dmg=5 windup=0.75 angryWindup=0.6 lock=0.7 reach=0.42 half=0.5 burn=0.4 settle=0.3 knock=1.1 rest=0.35
-    toss dmg=3 throws=1 angryThrows=2 windup=0.85 every=0.7 lock=0.7 flight=0.6 radius=0.11 reach=1.0 settle=0.2 knock=0.7 rest=0.35
-    vigil dmg=6 gather=0.45 lap=1.9 angryLap=1.55 speed=1.45 angrySpeed=1.15 radius=0.3 burn=0.45 spent=2.0 angrySpent=1.5 knock=1.4 rest=0
+    wick dmg=4 gather=0.35 walk=1.5 angryWalk=1.9 speed=0.68 angrySpeed=1.2 turn=3 pass=0.1 width=0.25 height=0.1 run=0.3 burn=0.45 settle=0.25 knock=0.8 rest=0.2
+    breath dmg=5 windup=0.87 angryWindup=0.65 lock=0.4 reach=0.5 half=0.56 burn=0.4 settle=0.25 knock=1.1 rest=0.2
+    toss dmg=3 throws=2 angryThrows=3 windup=0.8 every=0.6 lock=0.7 flight=0.55 radius=0.13 reach=1.0 settle=0.2 knock=0.7 rest=0.2
+    vigil dmg=6 gather=0.4 lap=1.9 angryLap=1.6 speed=1.7 angrySpeed=1.15 radius=0.36 burn=0.45 spent=2.0 angrySpent=1.5 knock=1.4 rest=0
 }
 
 // the jungle's second: the Lampback, a gardener whose Lantern buds the sickness won't let ripen (src/lampback.js; s are real s, m).

@@ -5088,6 +5088,298 @@
    }
   }
  },
+ "elite-gloamwing": {
+  "file": "elite-gloamwing.mp3",
+  "for": [
+   "elite gloamwing"
+  ],
+  "bytes": 176445,
+  "native24": true,
+  "seconds": 17.58,
+  "roles": {
+   "gloam-call": {
+    "cue": [
+     "gloamCall",
+     "wake"
+    ],
+    "vol": 0.24,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.6725,
+      "peak": 0.153
+     },
+     {
+      "start": 0.7825,
+      "length": 0.5948,
+      "peak": 0.1377
+     }
+    ]
+   },
+   "gloam-angry": {
+    "cue": [
+     "gloamCall",
+     "angry"
+    ],
+    "vol": 0.28,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 1.4323,
+      "length": 0.6838,
+      "peak": 0.0336
+     }
+    ]
+   },
+   "gloam-well": {
+    "cue": [
+     "gloamCall",
+     "well"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.1711,
+      "length": 0.4078,
+      "peak": 0.0358
+     },
+     {
+      "start": 2.6338,
+      "length": 0.459,
+      "peak": 0.0324
+     }
+    ]
+   },
+   "gloam-flap": {
+    "cue": [
+     "gloamFlap",
+     1
+    ],
+    "vol": 0.17,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.1478,
+      "length": 0.3534,
+      "peak": 0.1264
+     },
+     {
+      "start": 3.5562,
+      "length": 0.3812,
+      "peak": 0.0435
+     },
+     {
+      "start": 3.9924,
+      "length": 0.3925,
+      "peak": 0.1059
+     }
+    ]
+   },
+   "gloam-open": {
+    "cue": [
+     "gloamOpen"
+    ],
+    "vol": 0.3,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.4399,
+      "length": 0.515,
+      "peak": 0.1653
+     },
+     {
+      "start": 5.01,
+      "length": 0.5376,
+      "peak": 0.2244
+     }
+    ]
+   },
+   "gloam-dust": {
+    "cue": [
+     "gloamDust"
+    ],
+    "vol": 0.07,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.6026,
+      "length": 0.406,
+      "peak": 0.0757
+     },
+     {
+      "start": 6.0636,
+      "length": 0.4465,
+      "peak": 0.054
+     }
+    ]
+   },
+   "gloam-puff": {
+    "cue": [
+     "gloamPuff"
+    ],
+    "vol": 0.2,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.5651,
+      "length": 0.4156,
+      "peak": 0.2416
+     },
+     {
+      "start": 7.0357,
+      "length": 0.2948,
+      "peak": 0.07
+     },
+     {
+      "start": 7.3855,
+      "length": 0.4709,
+      "peak": 0.2745
+     }
+    ]
+   },
+   "gloam-rise": {
+    "cue": [
+     "gloamRise",
+     0.9
+    ],
+    "vol": 0.26,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.9114,
+      "length": 1.0535,
+      "peak": 0.8654
+     }
+    ]
+   },
+   "gloam-dive": {
+    "cue": [
+     "gloamDive",
+     0.2
+    ],
+    "vol": 0.3,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.0199,
+      "length": 0.3663,
+      "peak": 0.1288
+     },
+     {
+      "start": 9.4412,
+      "length": 0.3354,
+      "peak": 0.1255
+     }
+    ]
+   },
+   "gloam-land": {
+    "cue": [
+     "gloamLand"
+    ],
+    "vol": 0.54,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.8316,
+      "length": 0.5992,
+      "peak": 0.09
+     },
+     {
+      "start": 10.4858,
+      "length": 0.6637,
+      "peak": 0.111
+     }
+    ]
+   },
+   "gloam-clap": {
+    "cue": [
+     "gloamClap"
+    ],
+    "vol": 0.56,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.2045,
+      "length": 0.4648,
+      "peak": 0.0701
+     },
+     {
+      "start": 11.7243,
+      "length": 0.522,
+      "peak": 0.0797
+     }
+    ]
+   },
+   "gloam-rip": {
+    "cue": [
+     "gloamRip"
+    ],
+    "vol": 0.18,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 12.3013,
+      "length": 0.5051,
+      "peak": 0.0904
+     }
+    ]
+   },
+   "gloam-twitch": {
+    "cue": [
+     "gloamTwitch"
+    ],
+    "vol": 0.12,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 12.8614,
+      "length": 0.2737,
+      "peak": 0.1055
+     },
+     {
+      "start": 13.1902,
+      "length": 0.2668,
+      "peak": 0.1566
+     }
+    ]
+   },
+   "gloam-hurt": {
+    "cue": [
+     "gloamHurt"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 13.512,
+      "length": 0.2679,
+      "peak": 0.119
+     },
+     {
+      "start": 13.8348,
+      "length": 0.2334,
+      "peak": 0.1033
+     }
+    ]
+   },
+   "gloam-heal": {
+    "cue": [
+     "gloamHeal"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 14.1232,
+      "length": 3.3976,
+      "peak": 1.0808
+     }
+    ]
+   }
+  }
+ },
  "elite-lampback": {
   "file": "elite-lampback.mp3",
   "for": [
