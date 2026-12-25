@@ -48,7 +48,7 @@ const COMING = 15;                                   // s the river takes to com
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
 const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
-// what is in `ctx.rooted` ([{ x, z, r }]), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
+// what is in `ctx.rooted` ([{ x, z, r, tall? }]: `tall` for what is low, m), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
 //   light(map, n)       adds the light that lies about it to the glow map: n x n squares, four bytes each (rgb light, a mist)
 //   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, elites, camera, color, low, high, glow, renderer }
@@ -118,7 +118,7 @@ export function buildShore(scene, seed) {
   }
   Object.assign(Spot.prototype, { low: 0, home: 0, sour: 9 });
   const here = (x, z) => new Spot(x, z);
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25 })); if (land.heap) rooted.push(land.heap);   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
   const spots = settled(grow(random, here, at, (x, z, r) => land.shore(x, z) < -0.05 || taken(x, z, r), crowd, placed(here, random)), land, here);

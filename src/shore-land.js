@@ -129,7 +129,7 @@ function saddlesOf(knolls) {
   return out;
 }
 
-// The stacked pools' basins, from the spring's own on top down: { x, z, r, y (how high its lip stands), deep, edge(a) (how far out its lip runs this way) }. Each hangs on the
+// The stacked pools' basins, from the spring's own on top down: { x, z, r, y (how high its lip stands), deep, edge(a) (how far out its lip runs this way), own: [[square, how far out past its lip], ...] (what no higher one covers) }. Each hangs on the
 // flank of higher ones and reaches out past them, at a height of its own: there are no tiers to count
 function basinsOf(random, p) {
   const out = [], put = (d, a, r, y) => {
@@ -139,7 +139,12 @@ function basinsOf(random, p) {
   };
   put(0, 0, 0.19, PAN + p.tall);
   for (const [many, d, r] of [[4, 0.26, 0.185], [6, 0.45, 0.17], [8, 0.63, 0.165], [8, 0.79, 0.14]]) { const from = random() * TAU; for (let i = 0; i < many; i++) { const at = d + 0.13 * (random() - 0.5), a = from + (i + 0.7 * (random() - 0.5)) / many * TAU; put(at, a, r * (0.72 + 0.6 * random()), PAN + p.tall * (1 - (at + 0.05) / p.r) + 0.03 * (random() - 0.35)); } }
-  return out.sort((a, b) => b.y - a.y);
+  // (one that higher ones all but cover is none: its rim would only run across theirs)
+  const taken = new Set();
+  return out.sort((a, b) => b.y - a.y).filter((b) => {
+    b.own = []; round(b.x, b.z, b.r * 1.35 + 0.05, (k, d, x, z) => { const e = outOf(b, x, z); if (e < 0.004 && !taken.has(k)) b.own.push([k, e]); });
+    if (b.own.length < 12) return false; for (const [k] of b.own) taken.add(k); return true;
+  });
 }
 // how far out past a basin's lip a point lies (m; below 0 inside)
 export const outOf = (b, x, z) => { const d = Math.hypot(x - b.x, z - b.z); return d > b.r * 1.35 + 0.1 ? 9 : d - b.edge(Math.atan2(z - b.z, x - b.x)); };
@@ -183,7 +188,14 @@ function shape(random, tops, home, plates, places, own) {
     const flat = h + (Math.min(h, PAN) - h) * smooth(p.r + 0.12, p.r - 0.15, d); let y = Math.max(flat, PAN + p.tall * (1 - Math.max(0, w - 0.15) / (p.r - 0.19)) - 0.06), on = smooth(p.r + 0.2, p.r - 0.12, w);
     for (const b of p.basins) { const e = outOf(b, x, z); if (e < 0.004) { y = b.y - 0.012 - (b.deep - 0.012 + 0.006 * n4(x / 0.1, z / 0.1)) * smooth(-0.03, -0.1, e); on = stand[k] = 1; break; } }
     terrace[k] = Math.max(terrace[k], on); return y;
-  }); }
+  });
+    // (from the lowest up, none stands further over the best foothold beside it than half a jump: `within` would wear its rim to pieces)
+    for (const b of [...p.basins].reverse()) {
+      const own = new Set(b.own.map(([k]) => k)), SIDE = [1, -1, N, -N], up = (k) => SIDE.some((d) => !own.has(k + d) && H[k + d] < b.y && Math.abs(H[k] - H[k + d]) < 0.078); let foot = -9;   // (up: whether there is a way on to it)
+      for (const k of own) for (const d of SIDE) if (!own.has(k + d) && H[k + d] < b.y && H[k + d] > foot && up(k + d)) foot = H[k + d];
+      const over = b.y - 0.012 - foot - 0.078; if (over > 0 && foot > 0) { b.y -= over; for (const k of own) H[k] -= over; }
+    }
+  }
   // the reef: a lagoon, a broken wall round it, and what stood up in it when it was sea
   { const p = place.reef; each((h, x, z, k) => {
     const d = Math.hypot(x - p.x, z - p.z) + 0.2 * n3(x / 0.5 + 70, z / 0.5) + 0.05 * n4(x / 0.15, z / 0.15 + 70), inn = smooth(p.r, p.r - 0.2, d); if (d > p.r + 0.3) return h;
@@ -400,15 +412,14 @@ function fill(H, not, firm, springs) {
 // The stacked pools are fed all the time, so each basin stands full to its lip, and a dry lip lies between any two (as `fill` has it: no two pools touch at different heights). One whose lip has been worn through (by a road, a river's bed) is left as `fill` found it, and is no basin
 export const BRIM = 0.004;                  // how far below its lip its water lies (m)
 function brimful(W, H, not, p) {
-  const taken = new Uint8Array(N * N), beside = (k, y) => [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N].filter((d) => W[k + d] > -1 && W[k + d] !== y).map((d) => k + d); let kept = 0;
+  const beside = (k, y) => [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N].filter((d) => W[k + d] > -1 && W[k + d] !== y).map((d) => k + d); let kept = 0;
   p.basins = p.basins.filter((b) => {
-    const own = []; let worn = 0, seen = 0;
-    round(b.x, b.z, b.r * 1.35 + 0.05, (k, d, x, z) => { const e = outOf(b, x, z); if (taken[k] || e > 0.004) return; own.push(k, e); if (e > -0.035) { seen++; if (not[k] || H[k] < b.y - 0.03) worn++; } });
-    if (worn > 0.1 * seen || own.length < 24 || kept++ >= 20) return false;      // (and no more than its lips and curtains can be drawn for: shore-pools.js)
-    for (let i = 0; i < own.length; i += 2) { const k = own[i]; taken[k] = 1; W[k] = own[i + 1] < -0.036 && H[k] < b.y - BRIM ? b.y - BRIM : -9; }
+    const rim = b.own.filter(([, e]) => e > -0.035), worn = rim.filter(([k]) => not[k] || H[k] < b.y - 0.045);
+    if (worn.length > 0.1 * rim.length || kept++ >= 20) return false;      // (and no more than its lips and curtains can be drawn for: shore-pools.js)
+    for (const [k, e] of b.own) W[k] = e < -0.036 && H[k] < b.y - BRIM ? b.y - BRIM : -9;
     return true;
   });
-  for (const b of p.basins) round(b.x, b.z, b.r * 1.35 + 0.05, (k) => { if (taken[k] && W[k] > -1) for (const q of beside(k, W[k])) W[Math.min(W[q], W[k]) === W[q] ? q : k] = -9; });
+  for (const b of p.basins) for (const [k] of b.own) if (W[k] > -1) for (const q of beside(k, W[k])) W[W[q] < W[k] ? q : k] = -9;
   return W;
 }
 

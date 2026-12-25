@@ -207,7 +207,7 @@ class Air {
   // how hard it is for it to go there: up, into water, or into what stands there
   against(x, z, y) {
     if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.15 || this.land.level(x, z) > -1) return 1; let k = smooth(0.03, 0.1, this.land.at(x, z) - y);
-    for (const p of this.rooted) { const a = p.x - x, b = p.z - z, r = p.r + 0.09; if (a * a + b * b < r * r) k += 0.7; }
+    for (const p of this.rooted) if (!(p.tall < 0.07)) { const a = p.x - x, b = p.z - z, r = p.r + 0.06; if (a * a + b * b < r * r) k += 0.7; }
     return Math.min(1, k);
   }
   // it gets up: somewhere flat and dry, with room down the wind, off to a side in sight of the jelly but not on it

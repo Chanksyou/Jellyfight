@@ -481,7 +481,7 @@ class Reef {
     this.posts = all.filter((i) => i.kind in POSTS || i.kind === 'head').map((i) => ({ x: i.x, z: i.z, r: i.kind === 'head' ? i.wide : i.wide * POSTS[i.kind][0], top: i.y + i.tall }));
     this.shoal(); this.last = new THREE.Vector3(9, 0, 9); this.still = 0; this.walked = 0; this.slow = 0; this.next = 2; this.calm = 9; this.inside = false;
     ctx.perches.push(...all.filter((i) => ['staghorn', 'table', 'elkhorn'].includes(i.kind) && i.tall > 0.13).sort((a, b) => b.y + b.tall - a.y - a.tall).slice(0, 5).map((i) => ({ x: i.x, y: i.y + i.tall, z: i.z })));
-    for (const i of all) if (i.kind !== 'treeworms' && i.kind !== 'starfish' && i.kind !== 'crust') ctx.rooted.push({ x: i.x, z: i.z, r: Math.min(i.r, 0.16) });
+    for (const i of all) if (i.kind !== 'treeworms' && i.kind !== 'starfish' && i.kind !== 'crust') ctx.rooted.push({ x: i.x, z: i.z, r: Math.min(i.r, 0.16), tall: i.tall });
     bus.on('land', ({ pos, drop }) => { if (this.far(pos) > p.r + 0.6) return; const hard = drop > 0.08; this.wave(pos.x, pos.z, hard ? 3.2 : 0.32, hard ? 1 : 1.4, hard ? 1.9 : 0.8); this.scare(pos.x, pos.z, hard ? 1.4 : 0.35); });
     bus.on('impact', ({ pos }) => { if (this.far(pos) < p.r + 0.3) { this.wave(pos.x, pos.z, 0.4, 1.4, 1); this.scare(pos.x, pos.z, 0.6); } });
     this.sleep();
@@ -595,7 +595,7 @@ class Reef {
   }
   swim(dt, P, speed) {
     const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look' || f.state === 'follow') out++;
-    if (here && !this.inside) this.scare(P.x, P.z, 0.8); this.inside = here;      // (it has waded in)
+    if (here && !this.inside) this.scare(P.x, P.z, 1.1); this.inside = here;      // (it has waded in)
     for (const f of fish) {
       const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1e-3; f.t -= dt; let quick = 0.13, look = false;
       if (speed > 0.3 && d < 0.34) this.hide(f, P.x, P.z);

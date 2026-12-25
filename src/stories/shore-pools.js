@@ -44,8 +44,9 @@ story('shore/a-basin-waded-in-spills-on-to-the-next', {
     const Q = part(), dry = (b) => Array.from({ length: 24 }, (_, k) => ({ x: b.x + Math.cos(k * 0.262) * (b.r + 0.12), z: b.z + Math.sin(k * 0.262) * (b.r + 0.12) })).find((q) => Q.basins.every((c) => outOf(c, q.x, q.z) > 0.02));
     const i = Q.flow.findIndex((f, k) => k && f.some((c) => Q.flow[c].length) && dry(Q.basins[k])), b = Q.basins[i], from = dry(b), next = Q.flow[i].find((c) => Q.flow[c].length), last = Q.flow[next][0], when = {};
     stand(from.x, from.z); step(30); const before = Math.max(...Q.pool.map((p) => p.x));
-    let n = 0; const look = () => { n++; for (const k of [i, next, last]) if (Q.pool[k].x > 0.3) when[k] ??= n; }; walk(b.x, b.z, 30, look); while (n < 120) { step(1); look(); }
-    const most = Q.pool[i].x; step(360); const after = Q.pool[i].x;
+    // (watched from its first step: it is over the lip well before it is in the middle)
+    let n = 0, most = 0; const look = () => { n++; most = Math.max(most, Q.pool[i].x); for (const k of [i, next, last]) if (Q.pool[k].x > 0.3) when[k] ??= n; };
+    walk(b.x, b.z, 30, look); for (let k = 0; k < 90; k++) { step(1); look(); } step(360); const after = Q.pool[i].x;
     return ok(before < 0.35 && when[i] < when[next] && when[next] < when[last] && after < 0.05, { basins: [i, next, last], before: r3(before), when, most: r3(most), after: r3(after) });
   },
 });
@@ -67,11 +68,12 @@ story('shore/what-sits-on-the-lips-minds-the-jelly', {
   about: 'Limpets clamp down when the jelly lands near them and open again after a few seconds; skippers hop off to other lips before it and one at a time come home.',
   shore: true, setup,
   play() {
-    const Q = part(), { rimlings, skips } = Q.life, s = skips[0], b = Q.basins[s.home.i];
-    stand(b.x + 0.75, b.z); step(120); const P = G().player, open = rimlings.filter((r) => r.k > 0.9).length;
-    walk(s.home.x, s.home.z, 50); step(40); const off = r3(Math.hypot(s.x - P.position.x, s.z - P.position.z));
+    // (from out on the pan, where none of them minds it, and back there)
+    const Q = part(), { rimlings, skips } = Q.life, s = skips[0], p = place(), to = 1 - 1.75 / Math.hypot(p.x, p.z);
+    stand(p.x * to, p.z * to); step(120); const P = G().player, open = rimlings.filter((r) => r.k > 0.9).length;
+    walk(s.home.x, s.home.z, 160); step(40); const off = r3(Math.hypot(s.x - P.position.x, s.z - P.position.z));
     bus.emit('land', { pos: P.position, drop: 0.2 }); step(20); const near = rimlings.filter((r) => Math.hypot(r.x - P.position.x, r.z - P.position.z) < 0.85), shut = near.filter((r) => r.k < 0.1).length;
-    const p = place(), l = Math.hypot(p.x, p.z), to = 1 - 1.75 / l; walk(p.x * to, p.z * to, 160); step(60 * 25); const home = skips.filter((q) => q.seat === q.home).length, again = near.filter((r) => r.k > 0.9).length;
+    walk(p.x * to, p.z * to, 160); step(60 * 25); const home = skips.filter((q) => q.seat === q.home).length, again = near.filter((r) => r.k > 0.9).length;
     return ok(open === rimlings.length && off > 0.12 && near.length > 0 && shut === near.length && home >= skips.length - 1 && again === near.length, { open, off, near: near.length, shut, home, of: skips.length, again });
   },
 });
