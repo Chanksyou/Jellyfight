@@ -1,3 +1,0 @@
-Short: The Loomwalker looks and moves like a real harvestman.
-
-rebuilds the Loomwalker's body and walk from the real animal: its eyes sit in a low mound that is part of its shell, its jaws tuck in under its brow, and each leg comes out of a socket at the body's edge through a fat hip and a small joint; its shell has overlapping plates, a dark saddle with a pale edge and speckles, and its legs are banded and spined. Walking, its body dips and rocks with every step, its legs ripple from back to front, its feelers reach out and tap from place to place, and it runs in short bursts. Its attacks are unchanged. Well again, it no longer leaves a thread hanging in the air when you interrupt it plucking one.
