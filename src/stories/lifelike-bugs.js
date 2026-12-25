@@ -415,7 +415,7 @@ story('enemies/wasp-sentries-nest-hit', {
 });
 
 story('words/perch', {
-  about: 'In act 3, a Dragonfly that has just thrown its three rotors beside the edge of a bed or desk flies to that edge, sits on it (within 12 cm of the top, its feet on it, tail and wings up) for about 1.5 s starting no attack, then takes off and flies on; a hit while it sits makes it take off at once. Where there is nothing near to land on it carries on without perching.',
+  about: 'In act 3, a Dragonfly that has just thrown its rotor beside the edge of a bed or desk flies to that edge, sits on it (within 12 cm of the top, its feet on it, tail and wings up) for about 1.5 s starting no attack, then takes off and flies on; a hit while it sits makes it take off at once. Where there is nothing near to land on it carries on without perching.',
   act: 3,
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
