@@ -132,7 +132,7 @@ export class Tanglecrown {
         if (i > up) s += SEG * sqrt(1 - min(0.6, ((soft[i] - soft[i - 1]) / SEG) ** 2)); else s = u;
         this.along(s, _a); x = _a.x; y = _a.y + g * 0.92; z = _a.z; air = _a.y < this.floor - 0.02 || abs(_a.y - py) > SEG * 0.5 ? 1 : 0; py = _a.y;
       }
-      if (i === foot) { hx = x - P[i * 3 - 3]; hz = z - P[i * 3 - 1]; tx = x; ty = y; tz = z; T.at.set(x, y, z); T.own = atan2(hx, hz); }
+      if (i === foot) { hx = x - P[i * 3 - 3]; hz = z - P[i * 3 - 1]; tx = x; ty = y; tz = z; T.at.set(x, y, z); T.s = s; T.own = atan2(hx, hz); }
       if (i > foot && T.k > 0) {                           // the tail raised: each bit of it turned up and round from the way it lay (all the same way round: `by`), and trailing the swing
         const j = (i - foot) / (NB - foot), whole = min(1, (NB - foot) * SEG / T.long), most = 2.6 * whole, own = atan2(hx, hz), lies = atan2(x - lx_, z - lz_);
         const up = T.up * 1.5 * smooth(0, 0.55, j) + T.shake * 0.05 * sin(t * 74 + j * 4) * j, sway = 0.10 * sin(t * 2.3 + j * 3) * j * T.up;
@@ -356,6 +356,7 @@ export class Tanglecrown {
     return { push: this.solid(player) };
   }
   go(state) {
+    this.layTail();
     for (const w of this.signs) this.unmark(w); this.signs.length = 0;   // (an attack cut short takes its Warnings with it)
     this.lane = this.ring = this.ring2 = this.half = null; this.nth = 0; this.deep = 0;
     this.swell = null;

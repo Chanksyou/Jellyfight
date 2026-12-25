@@ -121,12 +121,13 @@ tcStory('coil-squeezes-who-stays', "Coil: it races round the jelly and squeezes 
   return ok(stayed === S.times && escaped === 0 && jumped === 0, { stayed, escaped, jumped });
 });
 
-tcStory('its-tail-falls-like-a-tree', "Treefall: its tail stands up tall and comes down along a lane, `times` in a row, turning after the jelly; held still, the jelly is hit by each, and fig pods burst round it. Out of the lane, it misses.", () => {
+tcStory('its-tail-falls-like-a-tree', "Treefall: its tail stands up tall and comes down along a lane, `times` in a row, turning after the jelly; held still, the jelly is hit by each, and fig pods burst round it. Out of the lane, it misses. When it is done the tail stays where it fell, and never swings back.", () => {
   const S = SK().fell, B = tangleFight(), a = record('damage_taken'); startTangle('fell', B);
-  let pods = 0, tall = 0; through(B, 60 * 12, () => { pods = Math.max(pods, B.pods.length); tall = Math.max(tall, B.model.points[125 * 3 + 1] - B.floor); }); step(60 * 2);
+  let pods = 0, tall = 0, lay = null, moved = 0; const tip = () => { const p = B.model.points; return [p[110 * 3], p[110 * 3 + 2]]; };
+  through(B, 60 * 12, () => { pods = Math.max(pods, B.pods.length); tall = Math.max(tall, B.model.points[125 * 3 + 1] - B.floor); if (B.sub === 3) { const [x, z] = tip(); lay ||= [x, z]; moved = Math.max(moved, Math.hypot(x - lay[0], z - lay[1])); } }); step(60 * 2);
   const felled = hits(a, 'fell').length, burst = hits(a, 'pod').length;
   const b = record('damage_taken'); startTangle('fell', B); const dodged = sidestep(B, () => B.lane, 0.17), aside = hits(b, 'fell').length;
-  return ok(felled >= S.times - 1 && pods >= S.pods && burst >= 1 && tall > 0.7 && dodged >= 1 && aside === 0 && !B.pods.some((q) => q.t > S.podDelay + 1), { felled, pods, burst, tall: r3(tall), dodged, aside });
+  return ok(felled >= S.times - 1 && pods >= S.pods && burst >= 1 && tall > 0.7 && lay && moved < 0.1 && dodged >= 1 && aside === 0 && !B.pods.some((q) => q.t > S.podDelay + 1), { felled, pods, burst, tall: r3(tall), moved: r3(moved), dodged, aside });
 });
 
 tcStory('its-tail-sweeps-low', "Sweep: the tail goes low across the wedge it marked behind it: the jelly on the floor in it is hit as the tail gets to it, one up in a jump over it isn't; once it has shed, the tail comes back again, marked as long. A hand past either edge of the wedge nothing is hit.", () => {
