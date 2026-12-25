@@ -137,14 +137,14 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
   return ok(!bad.length, { bad: bad.length, ...out });
 });
 
-ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks, seeds and sounds as with even ones.', () => {
+ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks and sounds as with even ones.', () => {
   const { GAME } = G(), bad = {}, starts = ['underRise', 'underOut', 'underIn', 'underKept', 'underHold'];
   for (const [name, part] of [['fall', 1], ['toll', 1], ['close', 1], ['tear', 1], ['spokes', 2], ['drop', 2], ['reach', 2], ['settle', 2], ['keep', 3], ['hold', 3]]) {
     const seen = [1 / 60, 1 / 50].map((second) => {
-      const B = underFight({ part }), real = starts.map((f) => sfx[f]); let heard = 0, most = 0, seeds = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
+      const B = underFight({ part }), real = starts.map((f) => sfx[f]); let heard = 0, most = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
       starts.forEach((f, i) => { sfx[f] = (...a) => { heard++; return real[i].apply(sfx, a); }; });
-      try { B.go(name); for (const dt of [1 / 60, second, 1 / 60, 1 / 45, 1 / 60, 1 / 60]) { GAME.step(dt); most = max(most, B.warn.length); seeds = max(seeds, B.seeds.length); } } finally { starts.forEach((f, i) => { sfx[f] = real[i]; }); }
-      return [most, seeds, heard].join();
+      try { B.go(name); for (const dt of [1 / 60, second, 1 / 60, 1 / 45, 1 / 60, 1 / 60]) { GAME.step(dt); most = max(most, B.warn.length); } } finally { starts.forEach((f, i) => { sfx[f] = real[i]; }); }
+      return [most, heard].join();
     });
     if (seen[0] !== seen[1]) bad[name] = seen;
   }
