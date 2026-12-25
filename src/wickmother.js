@@ -176,7 +176,7 @@ export class Wickmother {
     const dx = this.px - this.x, dz = this.pz - this.z, toward = atan2(dx, dz), yaw0 = this.yaw;
     this.far = hypot(dx, dz); this.near = this.far < 2;
     if (e.state === 'windup') { if (this[this.move](S[this.move])) this.rest(S); }
-    else if (!awake) this.alone(dt);
+    else if (!awake) { if (this.owner?.asleep) this.doze(dt); else this.alone(dt); }
     else {
       if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys); this.fade = 0.3; e.cool = max(e.cool, WAKE.secs - 0.2); sfx.wickFlare(); }
       else if (this.move === 'asleep' || this.move === 'settle') this.play('stand', 9e9, {});
@@ -214,6 +214,8 @@ export class Wickmother {
   }
   cancel() { this.clearPrints(); this.gas = this.cone = this.disc = null; this.marks = []; this.laid = 0; this.play('stand', 9e9, {}); }   // you left her ground (her Warnings are gone with e.tele)
 
+  // everything falls asleep (elites.js lull): she curls up where she is
+  doze(dt) { if (this.move !== 'asleep') { this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.fade = 1.2; } this.alone(dt); }
   // asleep on her spot, or on her way back to it
   alone(dt) {
     const d = hypot(this.x, this.z);
@@ -508,7 +510,8 @@ export class Wickmother {
     this.dt = dt; this.t += dt; this.clock += dt; this.quiet = quiet; this.P = P; this.jelly ||= { height: 0.1 };
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
     const you = atan2(this.px - this.x, this.pz - this.z), E = this.model.eggs;
-    if (this.move === 'heal') {
+    if (this.owner?.asleep) this.doze(dt);
+    else if (this.move === 'heal') {
       const t = this.t; this.halt(dt);
       this.line = t < HEAL.rise[0] ? -1 : mix(-0.02, 1.15, clamp((t - HEAL.rise[0]) / (HEAL.rise[1] - HEAL.rise[0]), 0, 1));
       for (let i = 0; i < EGGS; i++) { const j = EGGS - 1 - i, on = HEAL.light + j * 0.14, off = HEAL.out + i * 0.07; E[i].out = max(E[i].out, smooth(0, 1, t / 3)); E[i].back = 0; E[i].lit = t < HEAL.light - 0.1 ? smooth(off + 0.1, off, t) : smooth(on, on + 0.25, t) * (1 + 1.2 * bump(t, on + 0.22, 0.12)); if (this.now(on)) sfx.wickHatch(); }

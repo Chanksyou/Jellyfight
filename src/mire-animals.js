@@ -610,13 +610,14 @@ export class MireAnimals {
     // a light low over the water draws the Skaters near it in under it, and along with it
     for (const s of this.shoals) for (const w of this.mire.hazards.wisps) if (!w.out && w.k > 0.5 && Math.hypot(w.x - s.x, w.z - s.z) < 0.7 && this.wet(w.x, w.z) > WET * 2) { s.x += (w.x - s.x) * ease(1.5, dt); s.z += (w.z - s.z) * ease(1.5, dt); break; }
     for (const s of this.trees) s.up = Math.max(0, s.up - dt);
-    this.lull(dt, P, ctx);
+    this.lull(dt, P, ctx); const away = this.mire.hush.on;
     for (const h of this.herds) {
       const step = this[h.name], far = KINDS[h.name].far, arr = h.data.array, more = h.more.array; let n = h.name === 'lull' && this.eel.shown > 0.05 ? 1 : 0;
       if (h.name === 'lull') { const p = this.spine[0]; arr[0] = p.x; arr[1] = p.y; arr[2] = p.z; arr[3] = 1; arr[4] = arr[5] = arr[6] = 0; arr[7] = 0.4; more[1] = this.eel.lit; }
       else for (let i = 0; i < h.list.length; i++) {
-        const a = h.list[i], left = a.gone || (a.x - P.x) ** 2 + (a.z - P.z) ** 2 > far * far;
+        const a = h.list[i], left = away || a.gone || (a.x - P.x) ** 2 + (a.z - P.z) ** 2 > far * far;
         a.show = clamp(a.show + (left ? -2.5 : 1.4) * dt, 0, 1);
+        if (away && a.show <= 0) continue;      // (gone to ground till she lets the bog go)
         if (left && a.show <= 0) { a.gone = false; this.settle(a, P.x, P.z); }
         this.look(a, dt, ctx.bugs); step.call(this, a, dt, P, ctx);
         _ball.center.set(a.x, a.y, a.z);
@@ -646,7 +647,7 @@ export class MireAnimals {
     g.hx = g.x = p.x + Math.cos(b) * d; g.hz = g.z = p.z + Math.sin(b) * d; g.hy = 0.025 + 0.085 * this.random() ** 1.6; g.y = this.mire.level(g.x, g.z) + g.hy; g.on = 0;
   }
   lights(dt, P) {
-    const M = this.mire, W = M.weave, G = this.glimmers, arr = this.lightAt.array, n = G.length;
+    const M = this.mire, W = M.weave, G = this.glimmers, arr = this.lightAt.array, n = G.length, to = M.hush.lean, out = 1 - M.hush.k;      // (late in the night they are drawn to her; and into her)
     // she breathes in as the water falls (mire-land.js `tide`)
     const gather = 0.5 - 0.5 * Math.cos((M.t / BREATH - 0.25) * TAU);
     for (let i = 0; i < n; i++) {
@@ -654,14 +655,14 @@ export class MireAnimals {
       if ((g.hx - P.x) ** 2 + (g.hz - P.z) ** 2 > 5.8) this.roost(g, P.x, P.z);
       for (let q = 1; q <= 2; q++) { const o = G[(i + q * 7 + (this.t * 10 | 0)) % n]; if ((o.x - g.x) ** 2 + (o.z - g.z) ** 2 < 0.35) pull += Math.sin(o.phase - g.phase); }
       g.phase = (g.phase + (g.rate + pull * 1.3) * dt) % TAU;
-      const w = this.t * (0.35 + 0.6 * g.seed) + g.seed * 90, far = Math.hypot(g.hx, g.hz), hers = gather * smooth(1.9, 1.2, far), b = Math.atan2(g.hz, g.hx) + 0.35 * Math.sin(w * 0.5), r = 0.74 + 0.1 * g.seed;
+      const w = this.t * (0.35 + 0.6 * g.seed) + g.seed * 90, far = Math.hypot(g.hx, g.hz), hers = Math.max(gather * smooth(1.9, 1.2, far), Math.min(1, to * 0.7)), b = Math.atan2(g.hz, g.hx) + 0.35 * Math.sin(w * 0.5), r = 0.74 + 0.1 * g.seed;
       const blow = M.sigh.at(g.x, g.z); let tx = g.hx + Math.sin(w) * 0.07 + (Math.cos(b) * r - g.hx) * hers, tz = g.hz + Math.cos(w * 0.9) * 0.07 + (Math.sin(b) * r - g.hz) * hers, ty = Math.max(M.level(g.x, g.z), this.floorAt(g.x, g.z)) + (g.hy + Math.sin(w * 1.7) * 0.014) * (1 - 0.55 * hers);
       if (blow > 0) { tx += g.hx / (far + 1e-4) * 0.22 * blow; tz += g.hz / (far + 1e-4) * 0.22 * blow; ty += 0.05 * blow; }
       const dx = g.x - P.x, dy = g.y - P.y - 0.04, dz = g.z - P.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-4; if (d < 0.17) { const k = (0.17 - d) / d; tx += dx * k; ty += Math.max(0, dy) * k; tz += dz * k; }
-      const k = ease(1.5, dt); g.x += (tx - g.x) * k; g.y += (ty - g.y) * k; g.z += (tz - g.z) * k;
+      const k = ease(1.5 + 1.5 * Math.max(0, to - 1), dt); g.x += (tx - g.x) * k; g.y += (ty - g.y) * k; g.z += (tz - g.z) * k;
       const sap = W.read(W.nectar, g.x, g.z), was = g.fed; g.fed += (Math.min(1, sap * 2) - g.fed) * ease(0.8, dt); if (was < 0.5 && g.fed >= 0.5) this.fed++;
       const blink = Math.max(0, Math.cos(g.phase)), on = (0.12 + 0.88 * blink ** 3 + 0.5 * g.fed + 0.2 * hers + 0.5 * blow) * (1 - 0.85 * M.sour(g.x, g.z)) * (1 - 0.9 * Math.min(1, 2 * W.read(W.fear, g.x, g.z)));
-      g.on += (on - g.on) * ease(12, dt);
+      g.on += (on * out - g.on) * ease(12, dt);
       for (let o = i * 4; o < n * 8; o += n * 4) { arr[o] = g.x; arr[o + 1] = g.y; arr[o + 2] = g.z; arr[o + 3] = g.on; }
     }
     let o = n * 8;

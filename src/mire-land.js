@@ -22,6 +22,10 @@ const mid = (i) => (i + 0.5) * CELL - HALF, inPlay = (i, j) => Math.abs(mid(i)) 
 
 // how high the water stands d metres from her, t s into the night
 export const tide = (d, t) => SWELL * Math.sin((t - d * SPREAD) / BREATH * TAU);
+// and how far it has fallen there (m), k of the way through the Underbell's drink (0 full..1 dry: mire-hush.js): the far pools go first, her own last. The
+// same sum is in mire-water.js's shader
+export const FALL = 0.13, REACH = 4.2, LATER = 0.6;
+export const fallen = (d, k) => (k > 0 ? FALL * smooth(0, 1, k * (1 + LATER) - LATER * Math.max(0, 1 - d / REACH)) : 0);
 
 // Which way a square is folded into its two triangles: true from its own corner to the far one, false across. Whichever is the more level, so the
 // edge of a hag runs along the folds; one way everywhere would cut it into teeth
