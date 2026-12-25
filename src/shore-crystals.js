@@ -452,6 +452,7 @@ export class Crater {
 export function buildCrystals(ctx) {
   const place = ctx.land.places.find((p) => p.kind === 'crystals'), C = new Crater(ctx, place);
   for (const k of C.list) if (k.great) ctx.rooted.push({ x: k.x, z: k.z, r: k.rx + 0.01, tall: k.d[1] * k.long }); for (const s of C.nodules) ctx.rooted.push({ x: s.x, z: s.z, r: s.r, tall: s.r });
+  for (const k of C.list) for (let u = 0; u <= k.long; u += 0.03) ctx.spikes.push({ x: k.x + k.d[0] * u, y: k.y + k.d[1] * u, z: k.z + k.d[2] * u, r: k.rx });
   bus.on('land', ({ pos, drop }) => { if (C.near(pos.x, pos.z, 0.1) && drop > 0.03) C.wave(pos.x, pos.z, min(1, 0.55 + drop * 3)); });
   bus.on('impact', ({ pos }) => { if (C.near(pos.x, pos.z, 0)) C.wave(pos.x, pos.z, 0.4); });
   return { solids: C.solids, shade: (...a) => C.shade(...a), update: (dt, view) => C.update(dt, view), reset: () => C.reset(), crater: C };
