@@ -27,10 +27,12 @@ story('shore/a-landing-puffs-salt', {
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
     const A = air(), L = shore().land, at = pan(), { player } = G(); blow(0); stand(...at); step(60); A.live = 0;
-    player.spawn(V(at[0], L.at(...at) + 0.25, at[1])); step(60, () => A.live > 0); step(12); const many = A.live, side = [0, 0]; let up = 0;
+    let up = 0, many = 99, left = 0; const sides = [];      // (five landings: now and then two gouts are as big as each other, across from each other; and no twist of dust gets up meanwhile)
+    for (let q = 0; q < 5; q++) { A.devil.state = 'gone'; A.devil.wait = 99; A.live = 0; player.spawn(V(at[0], L.at(...at) + 0.25, at[1])); step(60, () => A.live > 0); step(12); many = Math.min(many, A.live); const side = [0, 0];
     for (let i = 0; i < A.live; i++) { const p = A.P[i]; side[0] += (p.x - at[0]) / A.live; side[1] += (p.z - at[1]) / A.live; up = Math.max(up, p.y - L.at(p.x, p.z)); }
-    step(60 * 2); const left = A.live, sink = L.sinks.find((s) => L.water(s.x, s.z) > 0.01) || L.springs.find((s) => L.water(s.x, s.z) > 0.01), wet = sink ? A.burst(sink.x, L.at(sink.x, sink.z), sink.z, 1) : 0;
-    return ok(many >= 5 && Math.hypot(...side) > 0.004 && up > 0.02 && left === 0 && wet === 0, { many, side: side.map(r3), up: r3(up), left, wet });
+      sides.push(Math.hypot(...side)); step(60 * 2); left = Math.max(left, A.live); }
+    const sink = L.sinks.find((s) => L.water(s.x, s.z) > 0.01) || L.springs.find((s) => L.water(s.x, s.z) > 0.01), wet = sink ? A.burst(sink.x, L.at(sink.x, sink.z), sink.z, 1) : 0;
+    return ok(many >= 5 && sides.filter((s) => s > 0.004).length > 2 && up > 0.02 && left === 0 && wet === 0, { many, sides: sides.map(r3), up: r3(up), left, wet });
   },
 });
 
