@@ -38,10 +38,18 @@ export const SOUNDS = {
   'crab-click': { level: 0.03, reach: 2.4, gap: 0.12, takes: 3, play(c, out, t, n, hard, take) { const f = [1150, 1420, 1700][take] * rnd(0.93, 1.07); for (let i = 0; i < 1 + take; i++) knock(c, out, n, t + i * rnd(0.06, 0.1), f * (1 + 0.08 * i), 0.7 - 0.15 * i); } },
   // eight feet over damp sand, quick, and stopped
   'crab-scuttle': { level: 0.026, reach: 2.2, gap: 0.2, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, k = 7 + 2 * take + Math.round(5 * hard), at = t; i < k; i++, at += rnd(0.018, 0.034)) hiss(c, out, n, at, rnd(2600, 3900), 2100, 2.4, 0.012, 0.8 * Math.sin(Math.PI * (i + 1) / (k + 1))); } },
+  // a hatchling hauls itself over the sand: one small flipper, then the other
+  'hatchling-scrape': { level: 0.018, reach: 1.6, gap: 0.3, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0; i < 2 + take; i++) hiss(c, aside(c, out, i % 2 ? 0.2 : -0.2), n, t + i * rnd(0.13, 0.17), 1500, 1050, 1, 0.09, 0.6, 0.03); } },
   // the flock keeping together: a thin double note, and one or two others answering from beside it
   'runners-pipe': { level: 0.022, reach: 5, gap: 0.5, long: 0.8, takes: 3, play(c, out, t, n, hard, take) {
     const f = rnd(2300, 2700); for (let i = 0; i < 2 + take + Math.round(2 * hard); i++) { const at = t + i * rnd(0.07, 0.15), to = i ? aside(c, out, rnd(-0.6, 0.6)) : out, g = f * rnd(0.92, 1.1), k = 0.6 / (1 + 0.35 * i); pipe(c, to, at, [g, g * 1.16, g * 0.94], 0.075, k); if (i % 2 === 0) pipe(c, to, at + 0.095, [g * 0.96, g * 1.1, g * 0.9], 0.06, k * 0.8); }
   } },
+  // a turn of the shoal at the top of the water: a small wet flick or two
+  'fish-flick': { level: 0.024, reach: 2.6, gap: 0.2, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0; i < 1 + take; i++) { const f = rnd(700, 980), at = t + i * rnd(0.05, 0.11); tone(c, out, at, f, f * 1.7, 0.035, 0.5); hiss(c, out, n, at, 3200, 1800, 1, 0.05, 0.5, 0.005); } } },
+  // a ray goes up out of the sand it lay in: soft, wide and low, and the sand coming off it
+  'ray-lift': { level: 0.04, reach: 3, gap: 0.6, takes: 2, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 240, 620, 0.8, 0.5, 0.9, 0.16, 'lowpass'); hiss(c, out, n, t + 0.08, 2100, 1300, 0.7, 0.45, 0.22, 0.1); tone(c, out, t, 92 + 12 * take, 64, 0.35, 0.5); } },
+  // something very large breathes, far out: the air first, and what falls back after it
+  'far-blow': { level: 0.05, reach: 60, gap: 6, long: 3.2, takes: 2, sure: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 620, 330, 0.7, 1.5, 0.9, 0.12); hiss(c, out, n, t + 0.1, 1500, 700, 0.6, 1.9, 0.3, 0.35); tone(c, out, t + 0.05, 74 - 8 * take, 52, 1.3, 0.35); } },
   // the sand under the jelly: dry and loose (a hush), or damp and packed (a small firm press); and water
   'sand-step': { level: 0.024, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, rnd(1900, 2500), 1300, 0.6, 0.08 + 0.02 * take, 0.55, 0.022); hiss(c, out, n, t + 0.03, 4800, 3600, 0.8, 0.07, 0.18, 0.02); } },
   'damp-step': { level: 0.02, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [300, 350, 410][take] * rnd(0.94, 1.06); tone(c, out, t, f, f * 0.7, 0.03, 0.3); hiss(c, out, n, t, 1500, 800, 0.8, 0.045, 0.7, 0.006); } },
