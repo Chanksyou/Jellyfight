@@ -163,6 +163,7 @@ import './stories/shore.js';
 import './stories/shore-plants.js';
 import './stories/shore-salts.js';
 import './stories/shore-trees.js';
+import './stories/shore-mirror.js';
 import './stories/shore-birds.js';
 import './stories/shore-shells.js';
 import './stories/shore-crust.js';

@@ -78,8 +78,10 @@ export function buildShore(scene, seed) {
   const root = new THREE.Group(); root.name = 'The Paleshore'; scene.add(root);
   const ways = [...roads, deepRoot], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
 
-  // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js)
-  hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
+  // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js); and how high the brine by it stands, a square past its edge too (shore-mirror.js)
+  const rise = new Uint16Array(N * N * 2).fill(THREE.DataUtils.toHalfFloat(-9)), stands = (k) => [k, k + 1, k - 1, k + N, k - N, k + N + 1, k + N - 1, k - N + 1, k - N - 1].map((q) => land.W[q]).find((y) => y > -1) ?? -9;
+  land.H.forEach((y, k) => { rise[k * 2] = THREE.DataUtils.toHalfFloat(y); rise[k * 2 + 1] = THREE.DataUtils.toHalfFloat(stands(k)); });
+  hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
