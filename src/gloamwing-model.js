@@ -265,7 +265,7 @@ export class GloamwingModel {
     if (dt > 0 || this.past[this.head].t < t) { if (t - this.past[this.head].t > 0.008) this.head = (this.head + 1) % HIST; const p = this.past[this.head]; p.t = t; for (let q = 0; q < CH.length; q++) p[CH[q]] = o[CH[q]]; }
     U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uGlare.value = this.glare; U.uFray.value = this.fray || 0;
     // the ground under it, smoothed: it doesn't bounce over every tussock, but it never goes under one
-    const X = this.home.x + o.x, Z = this.home.z + o.z, here = Ld.at(X, Z) - this.home.y, down = smooth(0.12, 0.05, o.y) * (1 - o.grip);
+    const X = this.home.x + o.x, Z = this.home.z + o.z, down = smooth(0.12, 0.05, o.y) * (1 - o.grip), under = Ld.at(X, Z) - this.home.y, here = max(under, mix(-0.06, under, down));   // (in the air it flies on level past the brink of its high ground)
     this.g0 = this.g0 === null ? here : max(here - max(0, o.y - 0.03), mix(this.g0 + (here - this.g0) * (1 - Math.exp(-7 * dt)), here, down));
     this.gx = down * (Ld.at(X + 0.08, Z) - Ld.at(X - 0.08, Z)) / 0.16; this.gz = down * (Ld.at(X, Z + 0.08) - Ld.at(X, Z - 0.08)) / 0.16;
     const shake = o.shake * 0.05 * sin(t * 53), roll = o.roll, pitch = o.pitch; o.roll += shake; o.pitch += shake * 0.4; const A = frame(o, _F); o.roll = roll; o.pitch = pitch;

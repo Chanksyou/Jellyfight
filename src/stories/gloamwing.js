@@ -73,10 +73,32 @@ gwStory('clap-hits-the-half-in-front', "Close in front it rears up and claps a g
   return ok(out.front === 1 && out.side === 1 && !out.behind && !out.past, out);
 });
 
-gwStory('angry-its-wings-tear', 'Under 65% Health its wings tear along their edges; it circles faster and closer, and dives twice before it rests.', () => {
+gwStory('you-can-swim-out-of-it', "A new jelly, swimming at its own pace a moment after each Warning stops following it, gets out of the dive, torn or not, and out of the clap.", () => {
+  const S = SK(), pace = G().player.cfg?.walkSpeed ?? 0.42, out = {}, body = G().player.cfg?.radius ?? 0.02;
+  for (const angry of [false, true]) for (const atk of ['dive', 'clap']) {
+    const e = startGloam(atk, { at: [0, 0.3], angry }), B = e.brain, log = record('damage_taken'); let from = null, n = 0;
+    whole(e, () => { if (B.move !== atk) return; const go = atk === 'dive' ? !!B.aim : B.t > 0.12; if (!go) { from = null; n = 0; return; } from ||= { x: B.px, z: B.pz, a: atk === 'dive' ? 1.2 : Math.atan2(B.px - B.x, B.pz - B.z) }; if (B.when && B.t < B.when.h + 0.03) { n++; const d = Math.max(0, n / 60 - 0.08) * pace; put(e, from.x + Math.sin(from.a) * d, from.z + Math.cos(from.a) * d); } });
+    out[atk + (angry ? ' torn' : '')] = hits(log).length;
+  }
+  return ok(Object.values(out).every((h) => h === 0), { pace, body, ...out });
+});
+
+gwStory('angry-its-wings-tear', 'Under 65% Health its wings tear along their edges; it circles faster and closer, and dives three times before it rests.', () => {
   const S = SK(), e = startGloam(null), B = e.brain; e.hp = e.maxHp * 0.6; let torn = false; step(60 * 4, () => (torn ||= B.move === 'torn') && B.move !== 'torn'); const fray = B.fray;
   const f = startGloam('circle', { angry: true }), secs = whole(f) / 60; const g = startGloam('dive', { angry: true }); let dives = 0, was = 9; whole(g, () => { if (g.brain.move === 'dive' && g.brain.t < was) dives++; was = g.brain.t; });
-  return ok(torn && fray > 0.9 && Math.abs(secs - S.circle.angrySecs) < 0.1 && dives === 2, say({ torn, fray, secs, dives }));
+  return ok(torn && fray > 0.9 && Math.abs(secs - S.circle.angrySecs) < 0.1 && dives === S.dive.angryDives, say({ torn, fray, secs, dives }));
+});
+
+gwStory('its-ground-has-an-edge', "At the brink of its high ground no Warning hangs down the side, it flies on level, and it comes down on top: and you, standing there, are still hit.", () => {
+  const J = G().APT.jungle, L = J.land, out = [], e0 = startGloam(null), H = e0.brain.home, gy = (x, z) => L.at(H.x + x, H.z + z) - H.y, brinks = [];
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); for (let r = 0.4; r < 0.95; r += 0.01) if (gy(s * (r + 0.05), c * (r + 0.05)) < gy(s * r, c * r) - 0.06) { brinks.push([s * (r - 0.02), c * (r - 0.02), Math.hypot(s, c) * r]); break; } }
+  const drop = (w) => { const p = w.position, r = w.scale.x; let lo = 9, hi = -9; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, y = L.at(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } return hi - lo; };
+  for (const b of [brinks[0], brinks[brinks.length >> 1], brinks[brinks.length - 1]]) for (const atk of ['circle', 'dive']) {
+    const e = startGloam(null), B = e.brain, log = record('damage_taken'); put(e, b[0], b[1]); step(60); put(e, b[0], b[1]); B.force = atk; e.cool = 0; let worst = 0, low = 9;
+    whole(e, () => { for (const w of shownWarnings().floor) worst = Math.max(worst, drop(w)); low = Math.min(low, B.model.chest.y - H.y); }); step(20); for (const w of shownWarnings().floor) worst = Math.max(worst, drop(w));
+    out.push({ atk, worst, low, hit: hits(log).length, warned: worst > 0 });
+  }
+  return ok(brinks.length > 0 && out.every((o) => o.worst < 0.1 && o.low > -0.08 && (o.atk === 'circle' || o.hit === 1)), say({ brinks: brinks.length, out }));
 });
 
 // the shortest Range a jelly starts with, in m (content/jellies.kdl): what it must always come back into

@@ -87,6 +87,14 @@ export class Gloamwing {
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
   // the nearest place to (x, z) it may be: near its spot, and inside the bog's wall
   inside(x, z, to, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1, E = PLAY - 0.2; to.x = clamp(x * k, -E - this.home.x, E - this.home.x); to.z = clamp(z * k, -E - this.home.z, E - this.home.z); return to; }
+  // is a circle r wide at (x, z) all on its high ground? No Warning hangs down the side of it, and it never comes down there
+  level(x, z, r) { let lo = 9, hi = -9; for (let i = 0; i < 9; i++) { const a = i * TAU / 8, d = i < 8 ? r : 0, y = this.model.ground(x + sin(a) * d, z + cos(a) * d); lo = min(lo, y); hi = max(hi, y); } return hi - lo < 0.045 + 0.15 * r; }
+  // you at (to.x, to.z) on the brink: the nearest place a circle r wide lies whole on top, still over you (homeward first)
+  landing(to, r) {
+    if (this.level(to.x, to.z, r)) return; const { x, z } = to, a = atan2(-x, -z);
+    for (let d = 0.04; d < r; d += 0.035) for (let i = 0; i < 8; i++) { const b = a + (i & 1 ? 1 : -1) * ((i + 1) >> 1) * TAU / 8; to.x = x + sin(b) * d; to.z = z + cos(b) * d; if (this.level(to.x, to.z, r)) return; }
+    to.x = x + sin(a) * r * 0.9; to.z = z + cos(a) * r * 0.9;
+  }
   turnTo(yaw, rate, dt, most = 9) { this.yaw += clamp(wrap(yaw - this.yaw) * (1 - exp(-rate * dt)), -most * dt, most * dt); }
   // flying to (x, z): it speeds up and slows down, never stops dead or turns on the spot
   steer(x, z, most, dt, rate = 3.5) {
@@ -112,7 +120,7 @@ export class Gloamwing {
       if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move === 'hover' && !this.flow) { e.angry = true; e.cool = max(e.cool, TORN.secs); this.play('torn', TORN.secs, TORN.keys); }
       if (this.move === 'wake') { if (this.now(WAKE.open)) { this.say('wake'); sfx.gloamOpen(); } if (this.now(WAKE.off)) { sfx.gloamFlap(1); this.scales(this.model.chest, 14, 0.3); } }
       if (this.move === 'torn') this.tear();
-      if (this.move === 'daze') { const k = exp(-7 * this.t); this.inside(this.x + this.vx * k * dt, this.z + this.vz * k * dt, _a, ROAM + 0.1); this.x = _a.x; this.z = _a.z; this.reel(); }
+      if (this.move === 'daze') { const k = exp(-7 * this.t); this.inside(this.x + this.vx * k * dt, this.z + this.vz * k * dt, _a, ROAM + 0.1); if (this.level(_a.x, _a.z, 0.08)) { this.x = _a.x; this.z = _a.z; } this.reel(); }
       if (this.t > this.secs) { this.vx = this.vz = 0; this.hover(); }
       // it hangs in the air before you, drifting round, no further off than the shortest Range reaches
       if (this.move === 'hover' || this.move === 'torn' || this.move === 'tumble' || (this.move === 'wake' && this.t > WAKE.off + 0.15)) {
@@ -128,7 +136,7 @@ export class Gloamwing {
     if (this.force) { const f = this.force; this.force = null; return f; }
     if (this.flow) return 'dive';
     const S = this.e.def.skills, a = abs(wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw));
-    return this.far < S.clap.near && a < 1.1 && this.did !== 'clap' ? 'clap' : 'circle';
+    return this.far < S.clap.near && a < 1.1 && this.did !== 'clap' && this.level(this.x, this.z, S.clap.radius) ? 'clap' : 'circle';
   }
   begin(name) { this.round = 0; this.did = name; this.flow = false; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
@@ -203,7 +211,8 @@ export class Gloamwing {
     // the dust: a trail of patches off every dart, falling where it was
     if (beat < this.beat) this.shed = 0; this.beat = beat;
     if (beat > S.first + this.shed * S.every && beat < S.dart && this.t < this.secs - 0.12) {
-      this.shed++; const p = { x: this.x, z: this.z, t: 0, fuse: S.fuse, w: null, S }; this.puffs.push(p); p.w = this.round_(p.x, p.z, S.radius); sfx.gloamDust();
+      this.shed++; if (!this.level(this.x, this.z, S.radius)) return false;
+      const p = { x: this.x, z: this.z, t: 0, fuse: S.fuse, w: null, S }; this.puffs.push(p); p.w = this.round_(p.x, p.z, S.radius); sfx.gloamDust();
       for (const T of this.model.tails) this.scales(T, 3, 0.12);
     }
     return this.t >= this.secs;
@@ -235,7 +244,8 @@ export class Gloamwing {
   dive(S) {
     const t = this.t, dt = this.dt, { w, h, lock, up } = this.when;
     if (!this.aim) {
-      const T = this.inside(this.px, this.pz, _c, ROAM + 0.05); this.tx = T.x; this.tz = T.z;
+      const T = this.inside(this.px, this.pz, _c, ROAM + 0.05); this.landing(T, S.radius);
+      this.tx = T.x; this.tz = T.z;
       this.dome ||= this.round_(T.x, T.z, S.radius); this.place(this.dome, T.x, T.z);
       if (t >= lock) { this.aim = { x: T.x, z: T.z }; if (this.near) sfx.gloamLock(); }
     }
@@ -253,7 +263,7 @@ export class Gloamwing {
     O.fx.impact(_c.copy(at).setY(at.y + 0.02), this.color, 0.045, 18); this.cloud(at, S.radius * 1.1, 9, 0.4); this.scales(_c, 26, 0.7);
     for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; this.streak(this.spot(A.x + sin(a) * S.radius * 0.5, A.z + cos(a) * S.radius * 0.5, _b, 0.014), sin(a) * 0.9, 0.16, cos(a) * 0.9, 0.024, 0.28); }
     this.vx = sin(this.yaw) * 0.55; this.vz = cos(this.yaw) * 0.55;
-    if (this.e.angry && !this.round) { this.round = 1; this.diveStart(S); return false; }   // torn: straight back up for a second one
+    if (this.round < (this.e.angry ? S.angryDives : S.dives) - 1) { this.round++; this.diveStart(S); return false; }   // torn: straight back up for another
     return true;
   }
 

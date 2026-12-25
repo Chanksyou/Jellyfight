@@ -219,16 +219,16 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
 //           (angryPace=), its middle following you follow= a second. It goes in darts: dart= s of flying, then hang= s of
 //           hanging in the air, when Bubbles catch it. From first= s into a dart, every every= s of it, it sheds a patch of dust
 //           radius= wide behind it, that bursts fuse= s later
-//   dive:   it climbs to high=, back= behind the spot, for windup= s (angry: angryWindup=, then a second one after again=),
+//   dive:   it climbs to high=, back= behind the spot, for windup= s (angry: angryWindup=), dives= times running (angryDives=, each next one again= s after),
 //           a circle radius= on you until lock= of that; then it drops on it in strike= s. Miss: it lies dazed for daze= s
 //           (angryDaze=), hit it. Hit: it tumbles for tumble= s
 //   clap:   within near= in front. It rears for windup= s (angryWindup=), turning to you until lock= of it, and claps over the
 //           half circle before it, radius= out and height= high
 // settle= is how long it takes to come to rest, rest= the breath before the next
-elite "gloamwing" name="The Gloamwing" icon="🦋" hp=300 aggro=1.25 angry=0.65 test=#true tip="When the Gloamwing folds its wings above you, leave the circle. Hit it while it lies dazed." proof="mire/gloamwing-a-missed-dive-dazes-it" {
-    circle dmg=2 secs=3.5 angrySecs=2.9 from=0.46 to=0.32 angryTo=0.28 pace=1.6 angryPace=1.9 dart=0.38 hang=0.5 follow=1.8 first=0.06 every=0.15 fuse=0.8 radius=0.08 knock=0.4
-    dive dmg=6 windup=1.0 angryWindup=0.8 again=0.62 lock=0.72 strike=0.2 high=0.35 back=0.2 radius=0.13 knock=1.2 daze=2.2 angryDaze=1.6 tumble=0.9 rest=0.3
-    clap dmg=4 near=0.31 windup=0.62 angryWindup=0.48 lock=0.65 strike=0.1 radius=0.32 height=0.12 settle=0.5 knock=1.4 rest=0.35
+elite "gloamwing" name="The Gloamwing" icon="🦋" hp=300 aggro=1.25 angry=0.65 test=#true tip="When the Gloamwing's circle stops following you, leave it. Hit it while it lies dazed." proof="mire/gloamwing-a-missed-dive-dazes-it" {
+    circle dmg=2 secs=3.3 angrySecs=2.8 from=0.46 to=0.32 angryTo=0.28 pace=1.75 angryPace=2.05 dart=0.38 hang=0.5 follow=1.8 first=0.06 every=0.1 fuse=0.7 radius=0.1 knock=0.4
+    dive dmg=6 dives=1 angryDives=3 windup=0.95 angryWindup=0.8 again=0.75 lock=0.5 strike=0.18 high=0.35 back=0.2 radius=0.16 knock=1.2 daze=2.1 angryDaze=1.6 tumble=0.8 rest=0.2
+    clap dmg=4 near=0.34 windup=0.62 angryWindup=0.5 lock=0.65 strike=0.1 radius=0.37 height=0.12 settle=0.5 knock=1.4 rest=0.25
 }
 
 // the jungle's second: the Lampback, a gardener whose Lantern buds the sickness won't let ripen (src/lampback.js; s are real s, m).
