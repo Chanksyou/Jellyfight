@@ -119,8 +119,9 @@ export function growCrystals(land, place, random) {
   return { list, bells, nodules };
 }
 
-// its point leans its own way, and one in four has broken off low
+// its point leans its own way, and one in four has broken off low. Said twice: as it is drawn, and as it stops the jelly
 const TOP = 'vec3 topOf(float own, float shoulder, float cube) { return cube > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3((fract(own * 7.31) - 0.5) * 1.1, 1.0 - (1.0 - shoulder) * 0.62 * step(0.75, fract(own * 23.1)), (fract(own * 13.7) - 0.5) * 1.1); }';
+const part = (v) => v - Math.floor(v), topOf = (k) => (k.kind ? [0, 1, 0] : [(part(k.own * 7.31) - 0.5) * 1.1, 1 - (1 - k.tip) * 0.62 * (part(k.own * 23.1) >= 0.75 ? 1 : 0), (part(k.own * 13.7) - 0.5) * 1.1]);
 
 // --- drawing them --------------------------------------------------------------------
 const VERTEX = /* glsl */`
@@ -396,7 +397,7 @@ export class Crater {
     const P = [], v = [];
     for (const k of this.list) {
       if (!k.great || k.rx < 0.012 || k.rz < 0.01) continue;
-      _q.setFromUnitVectors(UP, _v.set(...k.d)).multiply(_p.setFromAxisAngle(UP, k.turn)); const n = k.kind ? 4 : 6, ring = (h, w) => Array.from({ length: n }, (_, i) => { const a = (i + (k.kind ? 0.5 : 0)) / n * TAU, m = k.kind ? Math.SQRT2 : 1; _v.set(cos(a) * k.rx * m * w, h * k.long, sin(a) * k.rz * m * w).applyQuaternion(_q); return [k.x + _v.x, k.y + _v.y, k.z + _v.z]; }), a = ring(0, 1), b = ring(k.tip, 1), t = ring(1, 0)[0];
+      _q.setFromUnitVectors(UP, _v.set(...k.d)).multiply(_p.setFromAxisAngle(UP, k.turn)); const n = k.kind ? 4 : 6, ring = (h) => Array.from({ length: n }, (_, i) => { const a = (i + (k.kind ? 0.5 : 0)) / n * TAU, m = k.kind ? Math.SQRT2 : 1; _v.set(cos(a) * k.rx * m, h * k.long, sin(a) * k.rz * m).applyQuaternion(_q); return [k.x + _v.x, k.y + _v.y, k.z + _v.z]; }), a = ring(0), b = ring(k.tip), [u, h, w] = topOf(k); _v.set(u * k.rx, h * k.long, w * k.rz).applyQuaternion(_q); const t = [k.x + _v.x, k.y + _v.y, k.z + _v.z];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; P.push(...a[i], ...b[j], ...a[j], ...a[i], ...b[i], ...b[j], ...b[i], ...t, ...b[j]); }
     }
     for (const s of this.nodules) { const g = new THREE.SphereGeometry(s.r * 0.95, 8, 6).toNonIndexed().attributes.position; for (let i = 0; i < g.count; i++) { v[0] = g.getX(i); v[1] = g.getY(i); v[2] = g.getZ(i); P.push(s.x - s.d[0] * s.r * 0.35 + v[0], s.y - s.d[1] * s.r * 0.35 + v[1], s.z - s.d[2] * s.r * 0.35 + v[2]); } }
@@ -405,10 +406,10 @@ export class Crater {
     return m;
   }
 
-  // where a Glasswing may sit: on the upper side of a great prism, its head toward the point: [{ x, y, z, yaw, nose, bell }]
+  // where a Glasswing may sit: on the upper side of a great prism, below its point, its head toward the point: [{ x, y, z, yaw, nose, bell }]
   seatsOf() {
     const out = [];
-    for (const k of this.list) if (k.great && !k.kind && k.long > 0.14 && k.rz > 0.008) for (const f of [0.62, 0.86]) {
+    for (const k of this.list) if (k.great && !k.kind && k.long > 0.14 && k.rz > 0.008) for (const f of [0.62, min(0.86, k.tip)]) {
       const [a, b, c] = k.d, up = hypot(a, c) || 1e-3, o = max(k.rx, k.rz) * 0.86, x = k.x + a * k.long * f, y = k.y + b * k.long * f, z = k.z + c * k.long * f;
       out.push({ x: x - a * b / up * o, y: y + up * o + 0.001, z: z - c * b / up * o, yaw: Math.atan2(a, c), nose: Math.asin(b), bell: k.bell, taken: null });
     }
