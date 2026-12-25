@@ -22,7 +22,7 @@ story('coast/crabs-bolt-and-come-up-again', {
     const M = coast(), w = walkers(), { crabs } = w, out = () => crabs.all.filter((c) => c.v[0] < 0.1), one = out().find((c) => out().filter((o) => far(o, c) < 0.45).length > 1) || out()[0], near = () => crabs.all.filter((c) => far(c, G().player.position) < 0.45 && c.v[0] < HIDDEN).length;
     stand(one.x + 0.2, one.z); let froze = 0, ran = 0; const gone = step(60 * 4, () => { if (one.mode === 'freeze' && Math.hypot(one.vx, one.vz) < 0.2) froze++; if (one.mode === 'bolt') ran++; return !near(); }) / 60;
     let peeped = 0; step(60 * 9, () => { peeped += near(); });
-    stand(M.stage.start[0], M.stage.start[2]); let eyes = false, first = 0; const back = pass(60, (t) => { if (one.mode === 'peek' && one.v[2] > 0.5 && one.v[0] > 0.3) { eyes = true; first ||= t; } return one.v[0] < 0.05 && one.mode !== 'in'; });
+    stand(M.stage.start[0], M.stage.start[2]); let eyes = false, first = 0; const back = pass(60, (t) => { if (one.mode === 'peek' && one.v[2] > 0.9 && one.v[0] < 0.3 && one.v[0] > 0.24) { eyes = true; first ||= t; } return one.v[0] < 0.05 && one.mode !== 'in'; });
     // and a bug
     const two = out().find((c) => crabs.all.every((o) => o === c || far(o, c) > 0)), e = two && spawn('firefly', V(two.x + 0.3, M.land.at(two.x, two.z) + 0.08, two.z), { still: true, hp: 1e5 }), bug = two && step(60 * 4, () => two.v[0] > HIDDEN) / 60; if (e) G().enemies.clear();
     return ok(gone < 2 && froze > 3 && ran > 3 && !peeped && eyes && first > 3 && back < 60 && bug < 2.5, { gone: r3(gone), froze, ran, peeped, eyes, first: r3(first), back: r3(back), bug });
@@ -30,14 +30,14 @@ story('coast/crabs-bolt-and-come-up-again', {
 });
 
 story('coast/crabs-feed-behind-the-wave', {
-  about: 'Left alone, the crabs come out in ones and twos, never all at once; they go down after a wave to feed where it has just been, wave at each other and square up; they are never in more than a film of water; and each always has its own hole on dry sand.',
+  about: 'Left alone, the crabs come out in ones and twos, never all at once; they go down after a wave to feed where it has just been, wave at each other and square up; they are never in more than a film of water; and each always has its own hole on dry sand, where the ground is flat enough for it to lie whole.',
   coast: true,
   setup() { start(); },
   play() {
     const w = walkers(), G_ = w.ground, { all, holes } = w.crabs; let deepest = 0, fed = 0, waved = 0, most = 0;
     pass(120, () => { let up = 0; for (const c of all) { if (c.v[0] > 0.5) continue; up++; deepest = Math.max(deepest, G_.deep(c.x, c.z)); if (c.mode === 'hem' && G_.at(c.x, c.z) < G_.swell.tall(c.x, c.z)) fed++; if (c.mode === 'greet') waved++; } most = Math.max(most, up); });
-    const dry = holes.every((h) => G_.at(h.x, h.z) > G_.swell.tall(h.x, h.z) && G_.may(h.x, h.z) === 2), apart = Math.min(...holes.map((h, i) => Math.min(...holes.map((o, j) => (i === j ? 9 : far(h, o))))));
-    return ok(holes.length >= 10 && dry && apart > 0.1 && w.crabs.trips > 5 && fed > 200 && waved > 60 && w.crabs.squared > 0 && deepest < DEPTH && most < all.length, { holes: holes.length, dry, apart: r3(apart), trips: w.crabs.trips, fed, waved, squared: w.crabs.squared, deepest: r3(deepest), most });
+    const dry = holes.every((h) => G_.at(h.x, h.z) > G_.swell.tall(h.x, h.z) && G_.may(h.x, h.z) === 2), bent = Math.max(...holes.map((h) => w.crabs.bent(h.x, h.z, h.yaw))), apart = Math.min(...holes.map((h, i) => Math.min(...holes.map((o, j) => (i === j ? 9 : far(h, o))))));
+    return ok(holes.length >= 10 && dry && bent < 0.0115 && apart > 0.1 && w.crabs.trips > 5 && fed > 200 && waved > 60 && w.crabs.squared > 0 && deepest < DEPTH && most < all.length, { holes: holes.length, dry, bent: r3(bent), apart: r3(apart), trips: w.crabs.trips, fed, waved, squared: w.crabs.squared, deepest: r3(deepest), most });
   },
 });
 

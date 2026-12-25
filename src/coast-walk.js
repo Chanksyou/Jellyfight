@@ -138,11 +138,9 @@ varying vec3 vAt; varying vec2 vQ; flat varying vec4 vHow, vOwn; varying float v
 void main() {
   vec2 d = vec2(sin(aAt.z), cos(aAt.z)); vQ = vec2(mix(aHow.x, aHow.y, position.x), position.z * aHow.z); vec2 p = aAt.xy + d * vQ.x + vec2(d.y, -d.x) * vQ.y;
   vAt = vec3(p.x, texture2D(uLand, onMap(p)).r + 0.0012, p.y); vHow = vec4(aAt.w, aHow.w, d); vOwn = aOwn; vDark = texture2D(uPaint, onMap(p)).g;
-  vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;
+  // (it lies on the sand, though that is a little bent: each corner comes a little nearer along the line it is seen on, which moves nothing in the picture and serves every kind of depth buffer)
+  vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); mvPosition.xyz *= 1.0 - min(0.3, 0.018 / length(mvPosition.xyz)); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
-  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
-  vFragDepth -= 0.012;      // (it lies on the sand, however that is bent)
-  #endif
 }`;
 const MARK_FRAGMENT = /* glsl */`
 #include <common>
@@ -156,7 +154,7 @@ vec3 lit_(vec3 n) { vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d = dot(j, j
 void pellets(vec2 q, float size, float seed, vec2 sun, inout vec3 ball, inout float under) {
   vec2 c = floor(q / size); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 o = c + vec2(float(i), float(j)), at = (o + 0.5 + 0.7 * (vec2(dice(o + seed), dice(o + seed + 9.0)) - 0.5)) * size; float own = dice(o + seed + 31.0), r = size * (0.2 + 0.24 * own * own);
-    float way = abs(atan(at.y, at.x + 0.006)), much = smoothstep(1.1, 0.15, way + 0.25 * own) * smoothstep(0.085, 0.018, at.x) * smoothstep(0.008, 0.018, length(at)) * smoothstep(0.3, 0.62, texture2D(uNoise, at * 9.0 + seed).g + 0.12); if (dice(o + seed + 3.0) > much * 0.8) continue;
+    float way = abs(atan(at.y, at.x + 0.006)), much = smoothstep(1.1, 0.15, way + 0.25 * own) * smoothstep(0.053, 0.044, abs(at.y)) * smoothstep(0.08, 0.018, at.x) * smoothstep(0.008, 0.018, length(at)) * smoothstep(0.3, 0.62, texture2D(uNoise, at * 9.0 + seed).g + 0.12); if (dice(o + seed + 3.0) > much * 0.8) continue;
     vec2 e = (q - at) / r; float l = dot(e, e); if (l < 1.0) ball = vec3(e.x, 1.0, e.y); e = (q - at + sun * r * 1.1) / (r * 1.15); under = max(under, smoothstep(1.0, 0.3, dot(e, e)));
   }
 }
@@ -174,7 +172,7 @@ void main() {
     vec3 deep = uSandA * 0.17 * lit_(vec3(0.0, 1.0, 0.0)) * (1.0 + 2.5 * smoothstep(0.2, 1.0, -side) * smoothstep(R * 0.4, R, r)); c = mix(c, deep, mouth); a = mix(a, mix(0.62, 0.9, fine), mouth);
   } else if (vHow.x < 1.5) {                   // a shade: the dark right under a thing, and the long soft one the low light throws off it
     float up = vOwn.y * length(uMoonDir.xz) / uMoonDir.y, soft = 1.0 + up * 5.0; vec2 e = vec2(q.x - up, q.y) / (vOwn.zw * vec2(1.5, 1.0) * soft); float body = exp(-dot(e, e) * 1.5) / soft, stalk = exp(-pow(q.y / 0.0022, 2.0)) * smoothstep(-0.002, 0.004, q.x) * smoothstep(up, up * 0.6, q.x) * 0.4 * step(0.012, vOwn.y);
-    vec2 u = q / (vOwn.zw * 1.15 + 0.002); a = max(max(body, stalk) * 0.62 * (1.0 - 0.9 * vDark), 0.5 * exp(-dot(u, u) * 1.6) * smoothstep(0.03, 0.004, vOwn.y - vOwn.w));
+    vec2 u = q / (vOwn.zw * 1.15 + 0.002); a = max(max(body, stalk) * 0.8 * (1.0 - 0.9 * vDark), 0.62 * exp(-dot(u, u) * 1.6) * smoothstep(0.03, 0.004, vOwn.y - vOwn.w));
   } else if (vHow.x < 2.5) {                   // a hatchling's track: the commas its flippers left, turn about, and its shell's drag between them
     vec2 s = normalize(uMoonDir.xz), sun = vec2(dot(s, d), dot(s, vec2(d.y, -d.x))); float to = 0.0; for (int k = 0; k < 2; k++) { vec2 p = q + (k == 0 ? vec2(0.0) : sun * 0.0016); float side = p.y > 0.0 ? 0.5 : 0.0, w = abs(p.y), x = (p.x + 0.35 * (w - 0.006)) / 0.0125 + side, m = smoothstep(0.42, 0.12, abs(fract(x) - 0.5) + 0.35 * (h.g - 0.5)) * smoothstep(0.0035, 0.006, w) * smoothstep(0.0155, 0.011, w + 0.004 * (h.r - 0.5)); m = max(m, 0.55 * smoothstep(0.003, 0.001, w)); to = k == 0 ? m : to; if (k == 1) a = to * 0.3 + max(0.0, m - to) * -0.12; }
     float shows = smoothstep(0.004, 0.0018, px); a = mix(0.05 * smoothstep(0.016, 0.008, abs(q.y)), a, shows); if (a < 0.0) { c = uSandB * 1.25 * lit_(vec3(0.0, 1.0, 0.0)); a = -a * 2.0; } a *= smoothstep(vOwn.y, vOwn.y - 0.006, abs(q.x)) * (0.6 + 0.8 * g.g);

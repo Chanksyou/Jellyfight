@@ -90,7 +90,7 @@ export class Runners {
     this.beaches = G.spots.filter((s) => { const roost = s.roost = []; for (let t = 0; t < 500 && roost.length < 14; t++) { const a = random() * TAU, d = 0.24 * Math.sqrt(random()), x = s.dry.x + Math.cos(a) * d, z = s.dry.z + Math.sin(a) * d; if (this.dry(x, z) && G.clear(s.dry.x, s.dry.z, x, z, 2) && !roost.some((p) => Math.hypot(p.x - x, p.z - z) < 0.034)) roost.push({ x, z }); } return roost.length > 6 && s.wet.length > 15; });
     // (one flock, or two smaller ones where there are two good beaches far apart)
     const [one] = this.beaches, two = one && this.beaches.find((s) => s.wet.length > 27 && Math.hypot(s.x - one.x, s.z - one.z) > 2.4); this.homes = !one ? [] : two ? [[one, 7], [two, 7]] : [[one, Math.min(one.roost.length, 9 + (random() * 4 | 0))]];
-    const own = { ...ctx.uniforms, uBack: { value: lit('coast-runner', '#8d8780') }, uBelly: { value: lit('coast-runner-under', '#cfd0d2') }, uInk: { value: lit('coast-runner-legs', '#1d1f26') } };
+    const own = { ...ctx.uniforms, uBack: { value: lit('coast-runner', '#7d7873') }, uBelly: { value: lit('coast-runner-under', '#a0a4ac') }, uInk: { value: lit('coast-runner-legs', '#1b1d24') } };
     this.of = many(ctx.root, 'runners', birdShape(), ['aAt', 'aRot', 'aGo', 'aDo', 'aOwn', 'aMore'], 14, own, VERTEX, FRAGMENT, -1, { side: 2, forceSinglePass: true });
     this.sleep(); bus.on('land', ({ pos, drop }) => { if (drop > 0.12) for (const f of this.flocks) if (f.mode !== 'air' && f.birds.some((b) => Math.hypot(b.x - pos.x, b.z - pos.z) < 0.6 + drop)) this.lift(f, pos); });
   }

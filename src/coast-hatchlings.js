@@ -78,7 +78,7 @@ export class Hatchlings {
     // the nests: at the foot of the Long Dune, where the way down is not long, on the side of the Mirror Flats, and clear of the crabs' holes
     const dune = land.tops.find((t) => t.make === 'dune'), flats = land.places.find((p) => p.kind === 'flats'), some = []; for (let k = 0; k < N * N; k++) { const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, far = this.way.D[k]; if (far > 1e8 || G.may(x, z) !== 2) continue; const o = dune.out(x, z), h = G.at(x, z), steep = land.slope(x, z, 0.1); if (o < 0.55 || o > 1.5 || h > 0.2 || h < swell.tall(x, z) + 0.006 || steep > 0.42) continue; some.push({ x, z, far, s: Math.max(0, far - 26) + 10 * o + 30 * steep + 14 * Math.max(0, Math.hypot(flats.x - x, flats.z - z) - flats.r) + 60 * Math.max(0, 0.4 - Math.min(9, ...holes.map((q) => Math.hypot(q.x - x, q.z - z)))) }); }
     some.sort((a, b) => a.s - b.s); this.nests = []; for (const p of some) if (this.nests.length < 5 && !this.nests.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.35)) this.nests.push(p);
-    const own = { ...ctx.uniforms, uShell: { value: lit('coast-hatchling', '#3b3f45') }, uEdge: { value: lit('coast-hatchling-edge', '#8f9296') } };
+    const own = { ...ctx.uniforms, uShell: { value: lit('coast-hatchling', '#3b4048') }, uEdge: { value: lit('coast-hatchling-edge', '#8d9196') } };
     this.of = many(ctx.root, 'hatchlings', turtleShape(), ['aAt', 'aRot', 'aGo', 'aMore'], MOST, own, VERTEX, FRAGMENT, -1, { side: 2, forceSinglePass: true });
     this.prints = Array.from({ length: PRINTS }, () => ({ x: 0, z: 0, yaw: 0, own: 0, left: 0, wash: 1, born: 0 })); this.sleep();
   }

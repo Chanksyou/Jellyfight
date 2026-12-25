@@ -12,6 +12,7 @@ import { rng, smooth } from './jungle-land.js';
 import { lit } from './jungle-shader.js';
 import { FOOT, HEAD, HOLE, LIGHT, Shape, TAU, clamp, ease, many, springs, wrap } from './coast-walk.js';
 
+const FAN = [-0.028, 0.09, 0.056];                   // m: a hole and what is thrown out of it: from, to, and half as wide
 const COLONIES = [6, 4, 4], SIZE = 0.039;           // how many live in each; how wide one stands (m): less than the smallest bug
 const NEAR = 0.5, BUG = 0.6;                         // m: the jelly, or a bug, this close and they bolt
 const SPRINT = 0.62, TROT = 0.16, STEP = 0.045;      // m/s
@@ -87,7 +88,7 @@ export class Crabs {
   constructor(ctx, ground, marks, say) {
     Object.assign(this, { ground, marks, say, seed: ctx.seed }); this.uniforms = ctx.uniforms; this.holes = this.dig(rng(ctx.seed * 61 + 13));
     for (const h of this.holes) ctx.rooted.push({ x: h.x, z: h.z, r: 0.035, tall: 0 });
-    const own = { ...ctx.uniforms, uShell: { value: lit('coast-crab', '#b0a493') }, uLimb: { value: lit('coast-crab-limb', '#c2b7a6') } };
+    const own = { ...ctx.uniforms, uShell: { value: lit('coast-crab', '#aea392') }, uLimb: { value: lit('coast-crab-limb', '#c0b6a6') } };
     this.of = many(ctx.root, 'ghost crabs', crabShape(), ['aAt', 'aRot', 'aGo', 'aDo', 'aOwn', 'aMore'], this.holes.length, own, VERTEX, FRAGMENT, -1, { side: THREE.DoubleSide, forceSinglePass: true });
     this.sleep();
     bus.on('land', ({ pos, drop }) => { if (drop > 0.12) for (const c of this.all) if (Math.hypot(c.x - pos.x, c.z - pos.z) < 0.55 + drop && c.v[DEEP] < 0.5) this.scare(c, pos.x, pos.z); });
@@ -104,11 +105,14 @@ export class Crabs {
         if (up < 0.006 || up > 0.16 || land.slope(x, z, 0.05) > 0.36 || holes.some((h) => Math.hypot(h.x - x, h.z - z) < (t < 500 ? 0.17 : 0.11))) continue;
         let room = true; for (let k = 0; k < 8 && room; k++) room = G.may(x + 0.055 * Math.cos(k * TAU / 8), z + 0.055 * Math.sin(k * TAU / 8)) === 2; if (!room) continue;
         const low = s.wet.filter((p) => Math.hypot(p.x - x, p.z - z) < 0.85 && G.clear(x, z, p.x, p.z)).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).filter((_, k) => k % 3 === 0).slice(0, 8); if (!low.length) continue;
-        const e = 0.03, gx = G.at(x + e, z) - G.at(x - e, z), gz = G.at(x, z + e) - G.at(x, z - e); holes.push({ x, z, low, home: i, own: random(), yaw: Math.atan2(-gx, -gz) + (random() - 0.5) * 1.2, size: SIZE * (0.8 + 0.2 * random()) }); n++;      // (it throws the sand downhill)
+        const e = 0.03, gx = G.at(x + e, z) - G.at(x - e, z), gz = G.at(x, z + e) - G.at(x, z - e), yaw = Math.atan2(-gx, -gz) + (random() - 0.5) * 1.2; if (this.bent(x, z, yaw) > (t < 600 ? 0.006 : 0.011)) continue; holes.push({ x, z, low, home: i, own: random(), yaw, size: SIZE * (0.8 + 0.2 * random()) }); n++;      // (it throws the sand downhill)
       }
     });
     return holes;
   }
+
+  // how far the ground there comes up through a flat sheet laid on it by its corners, as a hole and its fan are drawn (m)
+  bent(x, z, yaw) { const G = this.ground, s = Math.sin(yaw), c = Math.cos(yaw), [a, b, w] = FAN, at = (u, v) => { const p = a + (b - a) * u, q = w * (2 * v - 1); return G.at(x + s * p + c * q, z + c * p - s * q); }, A = at(0, 0), B = at(1, 0), C = at(0, 1), D = at(1, 1); let most = 0; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) { const u = i / 4, v = j / 4; most = Math.max(most, at(u, v) - (u + v < 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v))); } return most; }
 
   // a new night: about half of them out, by their holes
   sleep() {
@@ -153,7 +157,7 @@ export class Crabs {
     const r = this.random, { to } = c, G = this.ground, h = c.hole; c.t -= dt; c.quiet -= dt; to.fill(0); to[TALL] = 0.85; to[EYES] = 1; to[LOOK] = c.look || 0;
     if (c.mode === 'in') { to[DEEP] = 1; to[EYES] = 0; to[TALL] = 0.2; this.still(c, dt); if (c.t <= 0) { if (this.up >= this.all.length * (OUT + 0.3 * dawn)) c.t = 2 + 5 * r(); else { this.up++; c.mode = 'peek'; c.t = 1.4 + 1.8 * r(); c.look = (r() - 0.5) * 1.6; } } return; }
     // its eyes come up first, and look about; then the rest of it
-    if (c.mode === 'peek') { to[DEEP] = 0.42; to[TALL] = 0.2; if (c.t < 0.7 && c.near < 0.85) { c.mode = 'in'; c.t = 5 + 6 * r(); } else if (c.t <= 0) { if (this.wet(c, 0.6)) c.t = 1; else if (this.near(c, 0.03)) { c.mode = 'walk'; c.next = 'pick'; c.fast = STEP; c.stay = (18 + 28 * r()) * (1 + dawn); } else c.t = 1; } return; }
+    if (c.mode === 'peek') { to[DEEP] = 0.27; to[TALL] = 0.2; if (c.t < 0.7 && c.near < 0.85) { c.mode = 'in'; c.t = 5 + 6 * r(); } else if (c.t <= 0) { if (this.wet(c, 0.6)) c.t = 1; else if (this.near(c, 0.03)) { c.mode = 'walk'; c.next = 'pick'; c.fast = STEP; c.stay = (18 + 28 * r()) * (1 + dawn); } else c.t = 1; } return; }
     if (c.mode === 'freeze') { to[TALL] = 0.5; this.still(c, dt); if (c.t <= 0) { const q = this.refuge(c); c.goal = q; c.mode = 'bolt'; c.t = 3; c.stuck = 0; this.bolted++; this.say('crab-scuttle', c, 0.5 + 0.3 * c.own); } return; }
     if (c.mode === 'bolt') { to[TALL] = 0.62; to[EYES] = 0.35; const d = this.go(c, c.goal.x, c.goal.z, SPRINT, dt); to[DEEP] = 0.6 * smooth(0.05, 0, d); if (d < 0.009 || c.t <= 0) { c.x = c.goal.x; c.z = c.goal.z; c.vx *= 0.2; c.vz *= 0.2; c.mode = 'in'; c.t = (13 + 12 * r()) / (1 + 0.5 * dawn); } return; }
     if (c.mode !== 'back' && c.mode !== 'hem' && this.wet(c, 0.45)) this.back(c);
@@ -222,7 +226,7 @@ export class Crabs {
   }
   draw(seen, dawn) {
     const E = this.of.rows, w = this.of.wide; let n = 0;
-    for (const h of this.holes) if (seen(h.x, this.ground.at(h.x, h.z), h.z, 0.1)) this.marks.put(HOLE, h.x, h.z, h.yaw, -0.03, 0.095, 0.075, 1, h.own);
+    for (const h of this.holes) if (seen(h.x, this.ground.at(h.x, h.z), h.z, 0.1)) this.marks.put(HOLE, h.x, h.z, h.yaw, FAN[0], FAN[1], FAN[2], 1, h.own);
     for (const c of this.all) {
       const { v } = c; if (v[DEEP] > 0.97 || !seen(c.x, c.y, c.z, 0.05)) continue; const o = n++ * w, S = c.S;
       E[o] = c.x; E[o + 1] = c.y - v[DEEP] * 0.95 * S; E[o + 2] = c.z; E[o + 3] = S; laid(c.gx, c.gz, c.yaw, v[ROLL]).toArray(E, o + 4); E[o + 8] = c.go % 64; E[o + 9] = c.step; E[o + 10] = c.dx; E[o + 11] = c.dz;
