@@ -1240,6 +1240,10 @@
   --shore-shell-a: #17283a;      --shore-shell-b: #4f7288;      --shore-deep-light: #3f86b8;   /* the Stillclaw asleep under the hill: its shell where the salt has come off, dark to light; and the light down in its seams as it breathes */
   --shore-weed: #4d8a63;         --shore-flesh: #d9b48c;       /* once awake: the weed in those seams, and what is soft (barnacles, the Shy in the holes of the towers): straw and apricot, never pink (the corruption is) */
   --shore-ice: #7fa6cf;          --shore-stopped-pale: 0.7;     --shore-stopped-light: 0.4 0.2;   /* the Stopped: their clear salt, how much of a jelly's colour is gone (1: all), and how bright one answers, and stays once its third is awake */
+  /* the stacked pools (src/shore-pools.js): how wet their stone shines, how much light comes through where it is thin; the light every living spring has, at its edge and at its heart */
+  --shore-pools-shine: 1;       --shore-pools-thin: 0.3;       --shore-pools-spring: #4fc9ae;    --shore-pools-spring-warm: #d8c98a;
+  /* what lives in them: from this colour to this one, their soft or dark parts, their light. Limpets on the lips, glass fry, skippers */
+  --shore-pools-rimling: #a8a08c #8fa39a #5d6a6c #9fd8c4;      --shore-pools-glassfry: #a9c9c4 #c9c3a4 #26323c #e6d79a;      --shore-pools-saltskip: #b9b29a #93a8a0 #1d262e #d9e6b8;
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile

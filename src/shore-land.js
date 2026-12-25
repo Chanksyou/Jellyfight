@@ -69,7 +69,7 @@ export function makeShore(seed, thin = true) {
   const { H, roads, deepRoot, channels, sinks, thins, fingers, terrace, soft, springs, firm, heap } = made, { at, slope, read } = surface(H);
 
   // the water that stands
-  const bed = channels.near, W = fill(H, bed, firm, springs), shoreMap = shoreline(W), shore = read(shoreMap);
+  const bed = channels.near, W = brimful(fill(H, bed, firm, springs), H, bed, places.find((p) => p.kind === 'pools')), shoreMap = shoreline(W), shore = read(shoreMap);
   const levelAt = (x, z) => W[cell(x, z)];
   // thirds: how much of a spot is each high ground's to wake, by whose channel is nearest (they run into one another along a wandering line, and never across a
   // channel: it would leave a gap in the river), and when the river's coming reaches it, 0..1
@@ -98,7 +98,7 @@ export function makeShore(seed, thin = true) {
   };
 }
 
-// The four places: { kind, x, z, r (how far out it reaches), a (which way it faces: in toward the middle), knolls (the reef's: what coral stands on) }
+// The four places: { kind, x, z, r (how far out it reaches), a (which way it faces: in toward the middle), knolls (the reef's: what coral stands on), basins (the stacked pools': basinsOf) }
 // Each high ground's river comes down past one of them (`side`), and that one lies a little way off from it. None goes by the reef
 function placesOf(random, home, tops) {
   const near = [[home.sx, 0], [0, home.sz]], swap = (l) => (random() < 0.5 ? l : l.reverse()), kinds = [...swap(['pools', 'reef']), ...swap(['crystals', 'bones'])];
@@ -106,10 +106,26 @@ function placesOf(random, home, tops) {
   past[i0] = i0 ? corner(-1, 1) : corner(1, -1); past[i0 ? 3 : 2] = i0 ? corner(1, -1) : corner(-1, 1); past[i0 ? 2 : 3] = corner(-1, -1);
   return [...near, ...near.map(([a, b]) => [-a, -b])].map(([sx, sz], i) => {
     const kind = kinds[i], t = past[i], off = t ? -Math.sign(sx * t.sz - sz * t.sx) : 0, out = 2.42 + 0.12 * random(), by = 0.42 * off + 0.16 * (random() - 0.5); if (t) t.side = Math.abs(sx * (t.sz + t.sx * 0.5) - sz * (t.sx - t.sz * 0.5)) < 1 ? 1 : -1; const r = { pools: 1.0, reef: 0.9, crystals: 0.84, bones: 1.05 }[kind], p = { kind, x: sx * out - sz * by, z: sz * out + sx * by, r, a: Math.atan2(-sz, -sx) };
+    if (kind === 'pools') { p.tall = 0.36; p.basins = basinsOf(rng(Math.round(1e4 * out)), p); }
     if (kind === 'reef') { p.knolls = []; for (let t = 0; t < 400 && p.knolls.length < 9; t++) { const a = random() * TAU, d = Math.sqrt(random()) * (r - 0.14), q = { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, r: 0.085 + 0.1 * random() ** 1.5, tall: 0 }; q.tall = 0.05 + q.r * (0.5 + 0.5 * random()); if (Math.max(Math.abs(q.x), Math.abs(q.z)) < PLAY - q.r - 0.05 && p.knolls.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > o.r + q.r + 0.12)) p.knolls.push(q); } }
     return p;
   });
 }
+
+// The stacked pools' basins, from the spring's own on top down: { x, z, r, y (how high its lip stands), deep, edge(a) (how far out its lip runs this way) }. Each hangs on the
+// flank of higher ones and reaches out past them, at a height of its own: there are no tiers to count
+function basinsOf(random, p) {
+  const out = [], put = (d, a, r, y) => {
+    const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, a1 = random() * TAU, a2 = random() * TAU, long = 0.06 + 0.12 * random(); if (d + r > p.r || Math.max(Math.abs(x), Math.abs(z)) > PLAY - r * 1.25 - 0.06) return;
+    for (let t = 0; t < 9; t++) for (const b of out) if (Math.abs(b.y - y) < 0.024 && Math.hypot(b.x - x, b.z - z) < b.r + r + 0.06) y = b.y - 0.024;      // (none runs on level into the next)
+    out.push({ x, z, r, y, deep: 0.036 + 0.016 * random(), edge: (b) => r * (1 + long * Math.cos(2 * (b - a1)) + 0.07 * Math.sin(3 * b + a2) + 0.05 * Math.sin(5 * b - a1)) });
+  };
+  put(0, 0, 0.19, PAN + p.tall);
+  for (const [many, d, r] of [[4, 0.26, 0.185], [6, 0.45, 0.17], [8, 0.63, 0.165], [8, 0.79, 0.14]]) { const from = random() * TAU; for (let i = 0; i < many; i++) { const at = d + 0.13 * (random() - 0.5), a = from + (i + 0.7 * (random() - 0.5)) / many * TAU; put(at, a, r * (0.72 + 0.6 * random()), PAN + p.tall * (1 - (at + 0.05) / p.r) + 0.03 * (random() - 0.35)); } }
+  return out.sort((a, b) => b.y - a.y);
+}
+// how far out past a basin's lip a point lies (m; below 0 inside)
+export const outOf = (b, x, z) => { const d = Math.hypot(x - b.x, z - b.z); return d > b.r * 1.35 + 0.1 ? 9 : d - b.edge(Math.atan2(z - b.z, x - b.x)); };
 
 function shape(random, tops, home, plates, places, own) {
   const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), H = new Float32Array(N * N), terrace = new Float32Array(N * N), soft = new Float32Array(N * N), stand = new Uint8Array(N * N);   // (soft: no plates lie here, 0..1; stand: what stands up for jumping on, and needn't be walked to)
@@ -143,11 +159,13 @@ function shape(random, tops, home, plates, places, own) {
     return drift + (stair - drift) * step;
   });
   // --- the four places
-  // stacked pools: a mound a spring has built round itself, basin under basin, with the spring in the top of it
-  { const p = place.pools, steps = 3, rise = 0.098, long = Math.cos(p.a + 0.6), wide = Math.sin(p.a + 0.6); each((h, x, z, k) => {
-    const u = (x - p.x) * long + (z - p.z) * wide, v = (z - p.z) * long - (x - p.x) * wide, d = Math.hypot(u * 0.86, v * 1.12) + 0.34 * n2(x / 0.75 + 21, z / 0.75), q = (1 - d / p.r) * (steps + 0.9) + 0.65 - 0.95 * Math.abs(n4(x / 0.42 + 40, z / 0.42)) - 0.25 * Math.abs(n3(x / 0.2, z / 0.2 + 60)); if (q <= 0) return h;
-    const s = Math.min(steps, Math.floor(q)), f = s === steps ? Math.min(0.9, q - s) : q - s; terrace[k] = Math.max(terrace[k], smooth(0, 0.6, q)); if (s) stand[k] = 1;
-    return s ? Math.max(h, PAN + 0.02 + rise * (s - 1 + smooth(0, 0.12, f)) + 0.05 * (smooth(0, 0.1, f) * smooth(0.66, 0.44, f) - 0.5 + 0.7 * smooth(0.075, 0.02, Math.abs(n2(x / 0.5 + 5, z / 0.5 + 31))) * smooth(0.5, 0.7, f))) : h;   // (a rim thick enough to hold, a basin behind it, and a dam across that here and there)
+  // stacked pools: a mound of flowstone a spring has built round itself, hung all over with basins (`basinsOf`), a higher one always over the lower. (Their lips, and
+  // the curtains of stone below them, are shore-pools.js's: this is what is stood on)
+  { const p = place.pools; each((h, x, z, k) => {
+    const d = Math.hypot(x - p.x, z - p.z), w = d + 0.2 * n3(x / 0.5 + 21, z / 0.5) + 0.05 * Math.abs(n4(x / 0.16 + 40, z / 0.16)); if (d > p.r + 0.35) return h;
+    const flat = h + (Math.min(h, PAN) - h) * smooth(p.r + 0.12, p.r - 0.15, d); let y = Math.max(flat, PAN + p.tall * (1 - Math.max(0, w - 0.15) / (p.r - 0.19)) - 0.06), on = smooth(p.r + 0.2, p.r - 0.12, w);
+    for (const b of p.basins) { const e = outOf(b, x, z); if (e < 0.004) { y = b.y - 0.012 - (b.deep - 0.012 + 0.006 * n4(x / 0.1, z / 0.1)) * smooth(-0.03, -0.1, e); on = stand[k] = 1; break; } }
+    terrace[k] = Math.max(terrace[k], on); return y;
   }); }
   // the reef: a lagoon, a broken wall round it, and what stood up in it when it was sea
   { const p = place.reef; each((h, x, z, k) => {
@@ -355,6 +373,21 @@ function fill(H, not, firm, springs) {
       }
     }
   }
+  return W;
+}
+
+// The stacked pools are fed all the time, so each basin stands full to its lip, and a dry lip lies between any two (as `fill` has it: no two pools touch at different heights). One whose lip has been worn through (by a road, a river's bed) is left as `fill` found it, and is no basin
+export const BRIM = 0.004;                  // how far below its lip its water lies (m)
+function brimful(W, H, not, p) {
+  const taken = new Uint8Array(N * N), beside = (k, y) => [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N].filter((d) => W[k + d] > -1 && W[k + d] !== y).map((d) => k + d); let kept = 0;
+  p.basins = p.basins.filter((b) => {
+    const own = []; let worn = 0, seen = 0;
+    round(b.x, b.z, b.r * 1.35 + 0.05, (k, d, x, z) => { const e = outOf(b, x, z); if (taken[k] || e > 0.004) return; own.push(k, e); if (e > -0.035) { seen++; if (not[k] || H[k] < b.y - 0.03) worn++; } });
+    if (worn > 0.1 * seen || own.length < 24 || kept++ >= 20) return false;      // (and no more than its lips and curtains can be drawn for: shore-pools.js)
+    for (let i = 0; i < own.length; i += 2) { const k = own[i]; taken[k] = 1; W[k] = own[i + 1] < -0.036 && H[k] < b.y - BRIM ? b.y - BRIM : -9; }
+    return true;
+  });
+  for (const b of p.basins) round(b.x, b.z, b.r * 1.35 + 0.05, (k) => { if (taken[k] && W[k] > -1) for (const q of beside(k, W[k])) W[Math.min(W[q], W[k]) === W[q] ? q : k] = -9; });
   return W;
 }
 
