@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1202 draws the Wrackhound, its reflection and the dead it keeps in salt more lightly the further off they are, and not at all when they are out of the picture: about 187,000 triangles from anywhere becomes about 146,000 right beside it, 37,000 from 3 m and none behind you. It should look the same.
+
 v1201 draws the Shellwarden (the hidden shore's octopus Elite) and its shells in fewer triangles the smaller they are on screen: about 33,700 from the play camera on a phone, down from 76,600, and about 13,800 from a little over two metres off.
 
 v1200 The Saltwright's body is drawn in fewer triangles the smaller it is on the screen: on a phone 26,000 or 13,000 in its fight and 7,000 from across the shore, where it was always 52,600.
