@@ -1354,7 +1354,7 @@
   --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
   --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
-  --coast-basalt: #23262d;       --coast-stone: #8a6655;         --coast-stone-pale: #b3947c;  --coast-salt: #97a1b3;   /* the rocks: the black columns, the sandstone's beds, the last of the salt */
+  --coast-salt: #97a1b3;         /* the last of the salt: a few broken plates, and a crust on the end of the old cliff */
   --coast-sea-shoal: #4f8f96;    --coast-sea-deep: #0d2238;      --coast-sea-foam: #d0d8e2;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
   --coast-sea-look: 9 0.9 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
   --coast-river-shoal: #4f8f96;  --coast-river-deep: #0d2238;    --coast-river-foam: #d0d8e2;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
@@ -1363,6 +1363,8 @@
   --coast-actor-sky: #a8b8e0;    --coast-actor-under: #45424e;   --coast-actor-fill: 1.5;  --coast-actor-moon: #f0cdbc;  --coast-actor-key: 1.7;
 
   /* the coast: its rocks (coast-rocks.js, coast-sand.js) */
+  --coast-basalt: #474d59;       --coast-basalt-worn: #7f8999;   /* the black columns, and their rubbed edges */
+  --coast-stone: #6e625a;        --coast-stone-pale: #a0958a;    --coast-salt-pale: #b6becc;   /* the sandstone's darkest and palest bed, and the salt where it stands up */
 
 
   /* the coast: its plants (coast-plants.js) */
