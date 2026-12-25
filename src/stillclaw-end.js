@@ -82,9 +82,9 @@ export class End {
       W.tall = mix(0.2, 1, smooth(SHOWS + 0.5, SHOWS + 1.1, t)) * (1 - 0.6 * smooth(0, 0.3, u)); W.look = t < 3.9 ? _b.set(P.x, P.y + 0.05, P.z) : _b.set(sin(this.tide) * 6, 0.8, cos(this.tide) * 6); return;
     }
     // to the tide, round whatever is in its way; once it stops, and looks back
-    const stops = smooth(7.4, 7.6, t) * smooth(8.6, 8.4, t), at = s.at; let x = sin(this.tide), z = cos(this.tide); const round = (X, Z, r) => { const dx = at.x - X, dz = at.z - Z, l = hypot(dx, dz) || 1, k = smooth(r + 0.16, r, l) * 1.6, side = dx * z - dz * x > 0 ? 1 : -1; x += (dx / l + dz / l * side * 0.8) * k; z += (dz / l - dx / l * side * 0.8) * k; };
-    round(M.at.x, M.at.z, 0.62); round(P.x, P.z, 0.16); this.pace += ((0.24 * (1 - stops)) - this.pace) * (1 - exp(-5 * dt)); this.head += max(-2.6 * dt, min(2.6 * dt, wrap(atan2(x, z) - this.head)));
-    at.x += sin(this.head) * this.pace * dt; at.z += cos(this.head) * this.pace * dt; at.y += (land.at(at.x, at.z) - at.y) * (1 - exp(-14 * dt)); s.face = this.head; W.tall = 0.45 + 0.4 * stops; W.look = stops > 0.3 ? _b.set(P.x, P.y + 0.05, P.z) : _b.set(at.x + sin(this.head), at.y + 0.1, at.z + cos(this.head));
+    const stops = smooth(7.4, 7.6, t) * smooth(8.6, 8.4, t), at = s.at; let x = sin(this.tide), z = cos(this.tide); const round = (X, Z, r) => { const dx = at.x - X, dz = at.z - Z, l = hypot(dx, dz) || 1, k = smooth(r + 0.16, r, l) * 1.6, side = dx * z - dz * x > 0 ? -1 : 1; x += (dx / l + dz / l * side * 0.8) * k; z += (dz / l - dx / l * side * 0.8) * k; };
+    round(M.at.x, M.at.z, 0.62); round(P.x, P.z, 0.16); this.pace += ((0.28 * (1 - stops)) - this.pace) * (1 - exp(-5 * dt)); this.head += max(-2.6 * dt, min(2.6 * dt, wrap(atan2(x, z) - this.head)));
+    at.x += sin(this.head) * this.pace * dt; at.z += cos(this.head) * this.pace * dt; const d = hypot(at.x - M.at.x, at.z - M.at.z); if (d < 0.6) { at.x += (at.x - M.at.x) / d * (0.6 - d); at.z += (at.z - M.at.z) / d * (0.6 - d); } at.y += (land.at(at.x, at.z) - at.y) * (1 - exp(-14 * dt)); s.face = this.head; W.tall = 0.45 + 0.4 * stops; W.look = stops > 0.3 ? _b.set(P.x, P.y + 0.05, P.z) : _b.set(at.x + sin(this.head), at.y + 0.1, at.z + cos(this.head));
     if ((this.out += dt) > 0.22) { this.out = 0; rise.shore.ripples?.push(at.x, at.z, 0.03, 0.5); }
   }
 

@@ -30,7 +30,7 @@ export class Rise {
   constructor(shore) {
     this.shore = shore; this.pan = new Pan(shore); this.crab = new StillclawModel(shore); this.on = this.there = false; this.t = this.was = 0; this.long = LOOK.num('stillclaw-rise', 3.4); this.last = LOOK.num('stillclaw-rise-last', 60);
     const part = (key) => shore.parts.find((p) => p[key]); this.salts = part('sleeper'); this.wood = part('trees'); this.air = part('puff'); this.birds = part('birds');
-    this.end = new End(this); this.ride = new Ride(shore, [0.4, this.long - 0.12]); this.breath = this.near = 0; this.falls = []; this.wet = LOOK.list('stillclaw-rise-brine', ['#a9ccd4', '#6f97a2', '#46574a', '#dfe9ee']); this.bits = LOOK.list('stillclaw-bits', ['#d5dee8', '#9fb0c2', '#f2f6fa']);
+    this.end = new End(this); this.ride = new Ride(shore, [0.4, this.long - 0.12]); this.own = this.near = 0; this.falls = []; this.wet = LOOK.list('stillclaw-rise-brine', ['#a9ccd4', '#6f97a2', '#46574a', '#dfe9ee']); this.bits = LOOK.list('stillclaw-bits', ['#d5dee8', '#9fb0c2', '#f2f6fa']);
     this.u = { value: new THREE.Vector4(0, 0, 0, 0) };                      // for the hill: x its breath (s), y drawn in beyond any breath of the night's (0..1), z s since it began to come apart
     const { list } = this.salts.sleeper; this.salts.sleeper.body.updateMatrixWorld(true); this.limbs = { value: Array.from({ length: 24 }, (_, i) => { list[i]?.getWorldPosition(_p) ?? _p.set(0, 0, 0); return new THREE.Vector2(_p.x || 0.01, _p.z); }) };      // (where each of its limbs turns)
     this.hill = shore.root.children.filter((m) => m.name === 'the Stillclaw' || m.name === 'the Stillclaw in the brine'); for (const m of this.hill) this.loosen(m.material);
@@ -80,11 +80,13 @@ export class Rise {
     a.points = n; a.u = 0; a.gone = up ? 0 : a.gone; a.end = 1e3; if (up === 1) Object.assign(a, { wait: 0.3 + 0.4 * a.own, step: 0, phase: 0, speed: 0 }); a.mode = 'fly'; a.goal = { x, y, z };
   }
 
+  // where it is in its breath (s, of BREATH): the whole shore's clock, till the last minute, when it is its own
+  get breath() { return this.near || this.on ? this.own : this.shore.t; }
   // once a frame, after everything else of the shore's has moved (shore.js)
   update(dt) {
-    const { shore, u } = this, was = this.breath; if (!this.near && !this.on) this.breath = shore.t; else if (!this.on) {
-      this.breath += dt * (1 + 5 * this.near);
-      const n = floor(this.breath / BREATH + 0.25); if (dt > 0 && n !== floor(was / BREATH + 0.25)) this.stir(this.near);      // (it begins to draw in)
+    const { shore, u } = this, was = this.own; if (!this.near && !this.on) this.own = shore.t; else if (!this.on) {
+      this.own += dt * (1 + 5 * this.near);
+      const n = floor(this.own / BREATH + 0.25); if (dt > 0 && n !== floor(was / BREATH + 0.25)) this.stir(this.near);      // (it begins to draw in)
     }
     u.value.x = this.breath; for (const m of this.hill) if (this.on && this.t > GONE) m.visible = false;      // (its own part puts it back in the picture whenever the camera comes nearer: shore-salts.js `look`)
     if (this.end.t) this.end.paint();

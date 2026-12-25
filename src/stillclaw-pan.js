@@ -94,6 +94,8 @@ export class Pan {
       const m = o.material; if (!m?.vertexShader || done.has(m) || STAY.test(o.name) || !m.vertexShader.includes(PUT)) return; done.add(m); own(m); this.dressed.push(o.name);
       m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader.replace(PUT, () => CLEAR)}`;
     });
+    // (what stood there has no likeness in its brine either: shore-mirror.js)
+    shore.root.traverse((o) => { const m = o.material, a = 'if (vUnder.y > y) return 0.0;'; if (!m?.fragmentShader?.includes(a)) return; own(m); if (!m.vertexShader.includes('uniform vec4 uPan;')) m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader}`; m.fragmentShader = m.fragmentShader.replace('float mirrored() {', 'uniform vec4 uPan;\nfloat mirrored() {').replace(a, `if (vUnder.y > y || length(vGlass.xz) < uPan.x) return 0.0;`); });
     // (and what the wind draws out over the ground lies down: it holds its breath)
     for (const name of ['shore streamers', 'shore devil']) { const m = shore.root.children.find((o) => o.name === name).material; own(m); m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader.replace(PUT, () => `vOn.w *= smoothstep(0.9, 0.2, uPan.x); ${PUT}`)}`; }
     // the trees: those near it are out of it by the time they are down
