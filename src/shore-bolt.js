@@ -40,6 +40,12 @@ void main() {
   vOf = vec3(aHow.xy, dot_ ? 1.0 : 0.0); vBright = aHow.w * (dot_ ? 1.0 : aHow.z / wide);
   vec4 mvPosition = viewMatrix * vec4(at, 1.0); vBright *= 1.0 - hazeAt(-mvPosition.z); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
+  if (dot_) {       // a glow is judged by a point 3 cm nearer to you: a pool's low bank would cut a hard edge into its light
+    vec4 near_ = projectionMatrix * viewMatrix * vec4(at + eye / far * min(0.03, far * 0.5), 1.0); gl_Position.z = near_.z / near_.w * gl_Position.w;
+    #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+      vFragDepth = 1.0 + near_.w;
+    #endif
+  }
 }`;
 const FRAGMENT = /* glsl */`
 #include <common>
@@ -89,7 +95,7 @@ export class Bolt {
   }
   // the water the charge will run through: spots on it, no two nearer than 6 cm
   water({ foot: f }) {
-    const { land } = this, out = []; for (let x = -BOLT.runs; x <= BOLT.runs; x += 0.06) for (let z = -BOLT.runs; z <= BOLT.runs; z += 0.06) if (Math.hypot(x, z) < BOLT.runs) { const y = land.level(f.x + x, f.z + z); if (y - land.at(f.x + x, f.z + z) > 0.006) out.push(V(f.x + x, y + 0.004, f.z + z)); }
+    const { land } = this, out = []; for (let x = -BOLT.runs; x <= BOLT.runs; x += 0.06) for (let z = -BOLT.runs; z <= BOLT.runs; z += 0.06) if (Math.hypot(x, z) < BOLT.runs) { const y = land.level(f.x + x, f.z + z), deep = y - land.at(f.x + x, f.z + z); if (deep > 0.006) out.push(Object.assign(V(f.x + x, y + 0.004, f.z + z), { deep })); }
     return out;
   }
   pick(P) {
@@ -133,7 +139,7 @@ export class Bolt {
   crawl(x, z, a, long, wide, bright) { const { land } = this, l = jag(V(x, 0, z), V(x + Math.cos(a) * long, 0, z + Math.sin(a) * long), 0.3, 4); for (const p of l) p.y = Math.max(land.at(p.x, p.z), land.level(p.x, p.z)) + 0.005; this.line(l, wide, bright, 0.2); this.fork(l, long * 0.45, wide, bright); }
   // what it throws off to the side on the way: one or two thinner ones, along the same ground
   fork(l, long, wide, bright) { for (let i = 0; i < 2; i++) { const p = l[Math.floor(rnd(0.2, 0.8) * l.length)], a = Math.random() * TAU, far = long * rnd(0.4, 1), end = V(p.x + Math.cos(a) * far, p.y, p.z + Math.sin(a) * far); this.line(jag(p, end, 0.3, 3).map((q) => q.setY(p.y)), wide * 0.6, bright * 0.6, 0.1); } }
-  hop(o, long, wide, bright) { const w = o.wet[(Math.random() * o.wet.length) | 0], near = o.wet.filter((q) => { const d = flat(q.x, q.z, w.x, w.z); return d > 0.03 && d < long; }); if (!near.length) return; const l = jag(w, near[(Math.random() * near.length) | 0], 0.3, 4); for (const p of l) p.y = w.y; this.line(l, wide, bright, 0.5); this.fork(l, long * 0.4, wide, bright); if (Math.random() < 0.5) this.glow(w, long * 0.8, bright * 0.3, 1); }      // (and the water round it is lit)
+  hop(o, long, wide, bright) { const w = o.wet[(Math.random() * o.wet.length) | 0], near = o.wet.filter((q) => { const d = flat(q.x, q.z, w.x, w.z); return d > 0.03 && d < long; }); if (!near.length) return; const l = jag(w, near[(Math.random() * near.length) | 0], 0.3, 4); for (const p of l) p.y = w.y; this.line(l, wide, bright, 0.5); this.fork(l, long * 0.4, wide, bright); if (Math.random() < 0.5) this.glow(w, long * 0.8, bright * 0.3 * THREE.MathUtils.smoothstep(w.deep, 0.015, 0.04), 1); }      // (and the water round it is lit, not the bank)
 
   spark(o) {
     this.n = 0; const { foot, tip, t } = o;
@@ -158,7 +164,7 @@ export class Bolt {
   show() { this.g.setDrawRange(0, this.n * 6); this.mesh.visible = this.n > 0; if (this.n) for (const [name, n] of [['position', 3], ['aTo', 3], ['aHow', 4]]) { const a = this.g.attributes[name]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4 * n); a.needsUpdate = true; } }
   update(dt, { shore, glow }) {
     this.shore = shore; const o = this.on; if (!o || !glow) return;      // (and its light lies on everything round about)
-    const k = o.t < 0 ? (0.25 + 0.4 * (1 + o.t / BOLT.glows)) * rnd(0.7, 1) : 2.2 * Math.max(0, 1 - o.t / 0.45); if (k > 0) glow.hold(_c.copy(o.foot).setY(o.foot.y + 0.08), this.color, o.t < 0 ? BOLT.near : 1.1, k);
+    const k = o.t < 0 ? (0.25 + 0.4 * (1 + o.t / BOLT.glows)) * rnd(0.7, 1) : 1.1 * Math.max(0, 1 - o.t / 0.45); if (k > 0) glow.hold(_c.copy(o.foot).setY(o.foot.y + 0.08), this.color, o.t < 0 ? BOLT.near : 1.1, k);
   }
 }
 export function buildBolt(ctx) { const bolt = new Bolt(ctx); return { bolt, tick: (run, dt) => bolt.tick(run, dt), update: (dt, view) => bolt.update(dt, view), sleep: () => bolt.clear() }; }
