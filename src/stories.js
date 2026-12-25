@@ -177,6 +177,7 @@ import './stories/shore-reef.js';
 import './stories/shore-crystals.js';
 import './stories/shore-bones.js';
 import './stories/shore-pools.js';
+import './stories/shore-river.js';
 import './stories/shore-air.js';
 import './stories/shore-sound.js';
 import './stories/coast.js';

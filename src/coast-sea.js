@@ -23,7 +23,7 @@ const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF, REACH = 0.1
 const SURFACE = /* glsl */`
 uniform vec3 uShoal, uDeepSea, uFoam, uFire; uniform vec4 uSeaLook;    // uSeaLook: how clear it is, how much foam, how much sea-fire, how rough
 // a net of foam: lines where two drifting noises cross, wider the more there is (much: 0..1)
-float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1); return smoothstep(0.02 + 0.2 * much, 0.004 + 0.1 * much, web * (1.0 + 0.9 * b.b)) * smoothstep(0.0, 0.14, much); }
+float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1) * (1.0 + 0.9 * b.b), soft = fwidth(web); return smoothstep(0.02 + 0.2 * much + soft, 0.004 + 0.1 * much - soft, web) * smoothstep(0.0, 0.14, much) / (1.0 + 5.0 * soft); }
 // p: where; deep: m of water; w: the swell there; g: how the swell tilts it; still: 1 for a rock pool. Gives the colour, and how much of the bed it hides
 vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec2 p = at.xz; vec3 eye = cameraPosition - at, v = normalize(eye); float near = distance(at, uJ), look = max(0.2, abs(v.y));
@@ -38,7 +38,7 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec2 s1 = texture2D(uNoise, p * 0.83 + uT * vec2(0.021, 0.013)).ga - 0.5, s2 = texture2D(uNoise, p * 2.7 - uT * vec2(0.031, -0.024)).gb - 0.5, s3 = texture2D(uNoise, p * 0.17 + uT * vec2(0.006, 0.004)).ra - 0.5;
   vec2 rough = (s1 * 0.42 + s2 * 0.34 * calm + s3 * 0.3) * uSeaLook.w * (0.16 + 0.84 * open_) * smoothstep(0.0, 0.03, deep);
   vec3 n = normalize(vec3(rough.x - wave.x * 0.42 - g.x, 1.0, rough.y - wave.y * 0.42 - g.y)), r = reflect(-v, n); r.y = abs(r.y);
-  float facing = max(0.0, dot(n, v)), glance = 0.03 + 0.97 * pow(max(0.0, 1.0 - facing), 4.6);
+  float facing = clamp(dot(n, v), 0.0, 1.0), glance = 0.03 + 0.97 * pow(1.0 - facing, 4.6);
   // what it takes of the light: red first, so the shallows are glass, then sea green, then the dark
   vec3 take = 1.0 - exp(-deep / look * uSeaLook.x * vec3(2.1, 1.0, 0.82)); float hide = dot(take, vec3(0.3, 0.4, 0.3));
   vec3 light = uSky * 0.62 + uMoon * 0.42 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002);
@@ -55,11 +55,14 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   col += uJellyColor * pow(max(0.0, dot(n, normalize(v + normalize(to)))), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-near * 3.5) * 0.5;
   // foam: on the crest as it goes over, torn into lace behind it, and along the edge of the wash
   float f_ = (uSea - w.r) / ${f(PERIOD)}, x = fract(f_), strong = ownWave(floor(f_)), age = x * ${f(PERIOD)}; vec2 drift = p + 0.02 * vec2(sin(uT * 0.4 + p.y * 5.0), cos(uT * 0.33 + p.x * 5.0)) - normalize(g + 1e-5) * age * 0.012;
-  float crest = w.b * strong * (exp(-age * 2.6) + 0.9 * exp((x - 1.0) * 34.0)), behind = w.b * strong * exp(-age * 0.55) * (1.0 - still), edge = smoothstep(0.013, 0.002, deep) * open_ * smoothstep(-0.5, -0.1, w.a);
-  // (the long wave's front is white water all through, torn along both sides, and what it leaves is long in going)
-  float blaze = 0.0; if (uLong.y > 0.0) { vec2 l = longAt(w); float s = l.x + 0.3 * (texture2D(uNoise, p * 1.7).r - 0.5) + 0.12 * (s2.y + 0.5), c = (s - 0.05) / (s < 0.05 ? 0.13 : 0.34); l.y *= 1.0 - still; crest = crest * (1.0 - hushAt(w)) + 1.15 * l.y * exp(-c * c); blaze = l.y * smoothstep(-0.5, -0.05, s) * exp(-max(0.0, s) * 1.6); behind = max(behind * (1.0 - hushAt(w)), l.y * smoothstep(0.0, 0.25, s) * exp(-max(0.0, s) * 0.8) * 0.85); edge = max(edge, smoothstep(0.013, 0.002, deep) * l.y * smoothstep(-0.2, 0.1, s) * smoothstep(5.0, 3.0, s)); }
+  float sand = smoothstep(-0.14, 0.0, w.a), crest = w.b * strong * (exp(-age * 2.6) + 0.9 * exp((x - 1.0) * 34.0)) * (1.0 - sand * smoothstep(0.0035, 0.009, deep)),      // (up the sand only its lip is white)
+    behind = w.b * strong * exp(-age * 0.55) * (1.0 - still), edge = smoothstep(0.013, 0.002, deep) * open_ * smoothstep(-0.5, -0.1, w.a), blaze = 0.0;
+  // (the long wave's front, where the bed is near enough to break it: white water all through, torn along both sides, and blue with sea-fire)
+  if (uLong.y > 0.0) { vec2 l = longAt(); float s = l.x + 0.3 * (texture2D(uNoise, p * 1.7).r - 0.5) + 0.12 * (s2.y + 0.5), c = (s - 0.05) / (s < 0.05 ? 0.13 : 0.26), quiet = 1.0 - hushAt(); l.y *= (1.0 - still) * smoothstep(0.34, 0.12, deep);
+    crest = crest * quiet + l.y * exp(-c * c) * (0.62 + 0.8 * texture2D(uNoise, p * 3.1 + 0.2).g); blaze = l.y * smoothstep(-0.5, -0.05, s) * exp(-max(0.0, s) * 1.6);
+    behind = max(behind * quiet, l.y * smoothstep(0.0, 0.25, s) * exp(-max(0.0, s) * 0.8) * 0.85); edge = max(edge, smoothstep(0.013, 0.002, deep) * l.y * smoothstep(-0.2, 0.1, s) * smoothstep(5.0, 3.0, s)); }
   float much = clamp(uSeaLook.y * (behind * 0.95 + edge * 0.55), 0.0, 1.0), froth = texture2D(uNoise, p * 13.0 + uT * 0.03).b * 0.6 + texture2D(uNoise, p * 31.0).g * 0.4;
-  float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * 0.95) * smoothstep(0.0, 0.0022, deep);
+  float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * mix(0.95, 0.15 + 0.8 * laceAt(drift * 1.7, 0.55), sand)) * smoothstep(0.0, 0.0022, deep);
   col = mix(col, uFoam * (light * 0.8 + 0.02) * (0.72 + 0.5 * froth), foam);
   // the sea-fire: where it is torn. A bug fouls it, and it goes out
   vec4 c = texture2D(uNoise, p * 8.7 + uT * vec2(0.006, -0.004)), c2 = texture2D(uNoise, p * 21.0); float specks = smoothstep(0.56, 0.74, c.b * 0.6 + c2.g * 0.4), lit_ = 1.0 - 0.85 * weave.b;
@@ -87,7 +90,7 @@ void main() {
   vec2 p = vW.xz; vec4 w = swellAt(p); float still = step(-0.5, vStill), far = distance(cameraPosition, vW), bed = texture2D(uLand, onMap(p)).r;
   float level = still > 0.5 ? vStill : seaAt(w); vec2 g = vec2(0.0);
   if (still < 0.5) { const float e = 0.022; g = vec2(seaAt(swellAt(p + vec2(e, 0.0))), seaAt(swellAt(p + vec2(0.0, e)))) - level; g = g / e * smoothstep(0.02, -0.12, w.a); }
-  float deep = level - bed + (0.002 + 0.014 * hushAt(w) * smoothstep(0.02, 0.04, bed)) * (texture2D(uNoise, p * 6.1).g - 0.5); if (deep < 0.0) discard;
+  float deep = level - bed + (0.002 + 0.014 * hushAt() * smoothstep(0.02, 0.04, bed)) * (texture2D(uNoise, p * 6.1).g - 0.5); if (deep < 0.0) discard;
   vec4 c = sea(vec3(p.x, level, p.y), deep, w, g, still, far);
   c.a *= smoothstep(0.0, 0.0035, deep); float fog = clamp(mistAt(vW, 0.0, texture2D(uGlowMap, onMap(p)).a), 0.0, 1.0); c.rgb = mix(c.rgb, uMist * 0.8, fog * 0.6); c.a = max(c.a, fog * smoothstep(0.0, 0.004, deep) * 0.6);
   float air = hazeAt(far); gl_FragColor = vec4(mix(c.rgb, hazeOf(vW - cameraPosition), air), 1.0);
@@ -105,7 +108,7 @@ void main() {
   vec2 p = vW.xz; float far = distance(cameraPosition, vW), T = (dot(p, uWay) + uFrom) / ${f(SPEED)}, up = dot(p, uSide.xy), along = dot(p, uSide.zw);
   vec4 big = texture2D(uNoise, p * 0.043), small = texture2D(uNoise, p * 0.31);
   float inland = up - mix(4.6, 1.5, smoothstep(-1.0, 4.4, along)) + 2.2 * (big.r - 0.5) + 0.5 * (small.g - 0.5), off = max(0.0, -inland);
-  T += 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5); float beach = exp(-off * 1.1); vec4 w = vec4(T, ${f(TALL)} * (1.0 + 0.4 * (big.g - 0.5)), beach * 0.8, -1.0 - off);
+  T += 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5); float beach = exp(-off * 1.1); vec4 w = vec4(T, ${f(TALL)} * (1.0 + 0.4 * (big.g - 0.5)), beach * 0.8, -1.0 - off); surge = vec2(T * ${f(LONG.pace)}, 1.0);
   const float e = 0.05; vec2 g = uWay * (seaAt(w + vec4(e / ${f(SPEED)}, 0.0, 0.0, 0.0)) - seaAt(w)) / e * smoothstep(26.0, 4.0, far);
   vec3 col = sea(vW, 0.3 + off, w, g, 0.0, far).rgb;
   if (inland > -0.3) {
@@ -150,7 +153,7 @@ export class Sea {
         varying vec3 vW; varying float vStill; uniform vec2 uWay; uniform float uFrom;
         ${SHARED}
         ${SWELL}
-        void main() { vStill = -1.0; vec2 p = position.xz; float out_ = max(abs(p.x), abs(p.y)), T = (dot(p, uWay) + uFrom) / ${f(SPEED)} + 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5) * smoothstep(4.4, 5.4, out_); vW = vec3(p.x, seaAt(vec4(T, ${f(TALL)}, 0.0, -1.0)) * smoothstep(9.0, 5.0, out_) - 0.004, p.y); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
+        void main() { vStill = -1.0; vec2 p = position.xz; float out_ = max(abs(p.x), abs(p.y)), T = (dot(p, uWay) + uFrom) / ${f(SPEED)} + 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5) * smoothstep(4.4, 5.4, out_); surge = vec2(T * ${f(LONG.pace)}, 1.0); vW = vec3(p.x, seaAt(vec4(T, ${f(TALL)}, 0.0, -1.0)) * smoothstep(9.0, 5.0, out_) - 0.004, p.y); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <logdepthbuf_vertex>
         }` }));
   }

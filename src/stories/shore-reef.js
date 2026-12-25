@@ -5,7 +5,7 @@ import { bus } from '../events.js';
 const shore = () => G().APT.jungle, reef = () => shore().parts.find((p) => p.name === 'reef'), r2 = (v) => +v.toFixed(2);
 // put the jelly `d` m from the lagoon's middle, `side` round from the way in, facing that middle
 const stand = (d, side = 0, n = 2) => { const { p } = reef(), a = p.a + side, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; tp(x, shore().land.at(x, z) + 0.01, z, Math.atan2(p.x - x, p.z - z) + Math.PI); step(n); };
-const setup = () => fresh({ elites: false, bubbles: false, lash: false });
+const setup = () => { fresh({ elites: false, bubbles: false, lash: false }); reef().reset(); };   // (a landing in the story before may still hold it shut)
 
 story('shore/reef-shuts-and-trusts', {
   about: 'The reef is open when the jelly comes to it. What it walks by shuts, and the far side does not; a few seconds after it stands still, what is round it has opened again.',
@@ -33,14 +33,17 @@ story('shore/reef-landing-goes-through-it-all', {
 });
 
 story('shore/reef-fish-hide-and-come-to-look', {
-  about: 'When the jelly wades in, the fish near it dive into the coral. When it stands still they come out a few at a time to look at it, never more than four. None of them ever jumps, and none leaves the lagoon.',
+  about: 'When the jelly wades in, the fish near it dive into the coral. When it stands still they come out a few at a time and look at it from a way off, never more than four. None of them ever jumps, and none leaves the lagoon.',
   shore: true, setup,
   play() {
-    const R = reef(), P = G().player.position, was = R.fish.map((f) => [f.x, f.y, f.z]); let jump = 0, off = 0, most = 0, near = 9; stand(R.p.r + 0.55, 0, 60);
+    const R = reef(), P = G().player.position, { p } = R; let jump = 0, off = 0, most = 0, near = 9; stand(p.r + 0.55, 0, 60);
+    // (four of them are on this side of the lagoon, wherever the rest have got to)
+    R.fish.slice(0, 4).forEach((f, i) => { f.x = f.gx = p.x + Math.cos(p.a + (i - 1.5) * 0.3) * p.r * 0.6; f.z = f.gz = p.z + Math.sin(p.a + (i - 1.5) * 0.3) * p.r * 0.6; f.y = f.gy = Math.max(shore().land.at(f.x, f.z), R.tide) + 0.15; f.vx = f.vy = f.vz = 0; f.state = 'roam'; f.t = 4; });
+    const was = R.fish.map((f) => [f.x, f.y, f.z]);
     const watch = () => R.fish.forEach((f, i) => { const w = was[i]; jump = Math.max(jump, Math.hypot(f.x - w[0], f.y - w[1], f.z - w[2])); w[0] = f.x; w[1] = f.y; w[2] = f.z; off = Math.max(off, R.far(f)); }); watch(); jump = 0;
     let hid = 0; for (let i = 0; i < 240 && R.far(P) > R.p.r - 0.35; i++) { sim(1 / 60, ['KeyW']); watch(); hid = Math.max(hid, R.fish.filter((f) => f.state === 'hide').length); }
     step(600, () => { watch(); const out = R.fish.filter((f) => f.state === 'look'); most = Math.max(most, out.length); for (const f of out) near = Math.min(near, Math.hypot(f.x - P.x, f.z - P.z)); });
-    return ok(hid >= 3 && most >= 1 && most <= 4 && near < 0.36 && near > 0.1 && jump < 0.04 && off < R.p.r + 0.3, { hid, most, near: r2(near), jump: +jump.toFixed(3), off: r2(off) });
+    return ok(hid >= 3 && most >= 1 && most <= 4 && near < 0.62 && near > 0.25 && jump < 0.04 && off < R.p.r + 0.3, { hid, most, near: r2(near), jump: +jump.toFixed(3), off: r2(off) });
   },
 });
 
