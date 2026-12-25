@@ -146,6 +146,14 @@ function basinsOf(random, p) {
     if (b.own.length < 12) return false; for (const [k] of b.own) taken.add(k); return true;
   });
 }
+// Which way a small thing at `p` goes to get that way (radians): round what is in it, on the same side of that until it is past. `may(x, z)`: whether it can be there.
+// `o` keeps what it is doing: `side`, and `round`: s it is still going round, which whoever asks counts down
+const open = (p, a, may) => { const s = Math.sin(a), c = Math.cos(a); return may(p.x + s * 0.015, p.z + c * 0.015) && may(p.x + s * 0.04, p.z + c * 0.04) && may(p.x + s * 0.07, p.z + c * 0.07); };
+export function past(o, p, way, may) {
+  if (open(p, way, may)) return way;
+  if (o.round < 0) for (let a = 0.35; a < 3; a += 0.35) { if (open(p, way + a, may)) { o.side = 1; break; } if (open(p, way - a, may)) { o.side = -1; break; } }
+  o.round = 0.8; let a = 0.35; while (a < 3 && !open(p, way + o.side * a, may)) a += 0.35; return way + o.side * a;
+}
 // how far out past a basin's lip a point lies (m; below 0 inside)
 export const outOf = (b, x, z) => { const d = Math.hypot(x - b.x, z - b.z); return d > b.r * 1.35 + 0.1 ? 9 : d - b.edge(Math.atan2(z - b.z, x - b.x)); };
 

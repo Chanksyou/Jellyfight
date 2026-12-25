@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { PLAY, rng, smooth } from './jungle-land.js';
+import { past } from './shore-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { livingMesh, ring, stem } from './jungle-plants.js';
 import { upload } from './batch.js';
@@ -370,12 +371,6 @@ export class Bones {
     h.hops = 0; if (h.t > 3 + 5 * h.own) { h.t = 0; if (this.random() < 0.35) this.hop(h, { x: h.x + this.random() - 0.5, z: h.z + this.random() - 0.5 }, false); else h.turn = h.yaw + (this.random() - 0.5) * 2.4; } if (h.turn !== undefined) { h.yaw = toward(h.yaw, h.turn, ease(6, dt)); this.lies(h); } h.k = 0.06 + 0.06 * sin(this.t * 2.4 + h.own * 40);
   }
   lies(h) { const { at } = this.land, s = sin(h.yaw) * 0.012, c = cos(h.yaw) * 0.012; h.nose = Math.atan2(at(h.x + s, h.z + c) - at(h.x - s, h.z - c), 0.024); }
-  // which way the eel goes to get that way: round what it can't dig in, on the same side of it until it is past
-  past(way) {
-    const e = this.eel, free = (a, d) => this.fit(e.x + sin(a) * d, e.z + cos(a) * d), open = (a) => free(a, 0.015) && free(a, 0.04) && free(a, 0.07); if (open(way)) return way;
-    if (e.round < 0) for (let a = 0.35; a < 3; a += 0.35) { if (open(way + a)) { e.side = 1; break; } if (open(way - a)) { e.side = -1; break; } }
-    e.round = 0.8; let a = 0.35; while (a < 3 && !open(way + e.side * a)) a += 0.35; return way + e.side * a;
-  }
   // it keeps behind the jelly, and looks when that has stopped; when the jelly comes at it, it dives and goes round
   dig(dt, P, facing) {
     const e = this.eel, dx = P.x - e.x, dz = P.z - e.z, d = hypot(dx, dz), here = this.near(P.x, P.z, -0.05); e.shy -= dt; e.t -= dt; e.round -= dt;
@@ -383,7 +378,7 @@ export class Bones {
     let gx, gz; if (here && e.shy < 0) { gx = P.x - sin(facing) * 0.4; gz = P.z - cos(facing) * 0.4; if (!this.fit(gx, gz)) { gx = P.x + (e.x - P.x) / (d || 1) * 0.4; gz = P.z + (e.z - P.z) / (d || 1) * 0.4; } } else { if (!e.goal || e.t < 0 || hypot(e.goal.x - e.x, e.goal.z - e.z) < 0.08) { e.t = 5; for (let t = 0; t < 20; t++) { const a = this.random() * TAU, q = between(this.random, 0.3, 1), x = this.place.x + cos(a) * q, z = this.place.z + sin(a) * q; if (this.fit(x, z) && hypot(x - P.x, z - P.z) > 0.45) { e.goal = { x, z }; break; } } } ({ x: gx, z: gz } = e.goal || e); }
     const off = hypot(gx - e.x, gz - e.z), there = here && e.shy < 0 && this.slow > 0.5 && off < 0.16; e.still = there || (!here && e.t > 3.2) ? e.still + dt : 0; const look = e.still > 0.5;
     e.up += ((look ? 1 : 0) - e.up) * ease(look ? 5 : 13, dt); const want = look || e.up > 0.25 ? 0 : min(e.shy > 0 ? 0.42 : 0.3, off * 2.2);
-    e.speed += (want - e.speed) * ease(5, dt); if (look) e.yaw = toward(e.yaw, Math.atan2(dx, dz), ease(3, dt)); else if (off > 0.02) { const way = this.past(Math.atan2(gx - e.x, gz - e.z)), going = e.round > 0; e.yaw = toward(e.yaw, way + (going ? 0 : 0.5 * sin(this.t * 3.1)), ease(going ? 12 : 5, dt)); }
+    e.speed += (want - e.speed) * ease(5, dt); if (look) e.yaw = toward(e.yaw, Math.atan2(dx, dz), ease(3, dt)); else if (off > 0.02) { const way = past(e, e, Math.atan2(gx - e.x, gz - e.z), this.may ||= (x, z) => this.fit(x, z)), going = e.round > 0; e.yaw = toward(e.yaw, way + (going ? 0 : 0.5 * sin(this.t * 3.1)), ease(going ? 12 : 5, dt)); }
     let x = e.x + sin(e.yaw) * e.speed * dt, z = e.z + cos(e.yaw) * e.speed * dt; if (!this.fit(x, z) && this.fit(e.x, e.z)) { e.speed *= 0.8; x = e.x; z = e.z; if (!here || e.shy > 0) e.goal = null; } this.gone += hypot(x - e.x, z - e.z); e.x = x; e.z = z;
     const T = this.u.uTrail.value; if (this.gone > 0.016) { this.gone = 0; for (let i = TRAIL - 1; i > 1; i--) T[i].copy(T[i - 1]); T[1].set(e.x, e.z, 1); }
     T[0].set(e.x + sin(e.yaw) * 0.012, e.z + cos(e.yaw) * 0.012, 0.5); for (let i = 1; i < TRAIL; i++) T[i].z = min(T[i].z * (1 - ease(0.75, dt)), 1 - (i / TRAIL) ** 3);
