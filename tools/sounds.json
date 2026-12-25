@@ -239,6 +239,32 @@
         "wick-heal": { "cue": ["wickHeal"], "vol": 0.15, "mode": "layer", "takes": ["elite-wickmother/heal-1.wav"] }
       }
     },
+    "elite-wrackhound": {
+      "for": ["elite wrackhound"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "wrack-call": { "cue": ["wrackCall", "wake"], "vol": 0.26, "mode": "layer", "takes": ["elite-wrackhound/wake-1.wav", "elite-wrackhound/wake-2.wav"] },
+        "wrack-angry": { "cue": ["wrackCall", "angry"], "vol": 0.3, "mode": "layer", "takes": ["elite-wrackhound/angry-1.wav"] },
+        "wrack-well": { "cue": ["wrackCall", "well"], "vol": 0.14, "mode": "layer", "takes": ["elite-wrackhound/well-1.wav"] },
+        "wrack-step": { "cue": ["wrackStep", 1], "vol": 0.16, "mode": "replace", "takes": ["elite-wrackhound/step-1.wav", "elite-wrackhound/step-2.wav", "elite-wrackhound/step-3.wav"] },
+        "wrack-run": { "cue": ["wrackRun"], "vol": 0.24, "mode": "replace", "takes": ["elite-wrackhound/run-1.wav", "elite-wrackhound/run-2.wav", "elite-wrackhound/run-3.wav"] },
+        "wrack-loose": { "cue": ["wrackLoose"], "vol": 0.32, "mode": "layer", "takes": ["elite-wrackhound/loose-1.wav", "elite-wrackhound/loose-2.wav"] },
+        "wrack-rush": { "cue": ["wrackRush", 0.8], "vol": 0.36, "mode": "layer", "takes": ["elite-wrackhound/rush-1.wav", "elite-wrackhound/rush-2.wav"] },
+        "wrack-bite": { "cue": ["wrackBite"], "vol": 0.5, "mode": "layer", "takes": ["elite-wrackhound/bite-1.wav", "elite-wrackhound/bite-2.wav"] },
+        "wrack-growl": { "cue": ["wrackGrowl"], "vol": 0.28, "mode": "layer", "takes": ["elite-wrackhound/growl-1.wav"] },
+        "wrack-shake": { "cue": ["wrackShake", 1.2], "vol": 0.28, "mode": "layer", "takes": ["elite-wrackhound/shake-1.wav"] },
+        "wrack-bead": { "cue": ["wrackBead"], "vol": 0.08, "mode": "replace", "takes": ["elite-wrackhound/bead-1.wav", "elite-wrackhound/bead-2.wav", "elite-wrackhound/bead-3.wav"] },
+        "wrack-skid": { "cue": ["wrackSkid"], "vol": 0.46, "mode": "layer", "takes": ["elite-wrackhound/skid-1.wav"] },
+        "wrack-scrabble": { "cue": ["wrackScrabble"], "vol": 0.18, "mode": "replace", "takes": ["elite-wrackhound/scrabble-1.wav"] },
+        "wrack-chime": { "cue": ["wrackChime", 1], "vol": 0.07, "mode": "replace", "takes": ["elite-wrackhound/chime-1.wav", "elite-wrackhound/chime-2.wav", "elite-wrackhound/chime-3.wav"] },
+        "wrack-hurt": { "cue": ["wrackHurt"], "vol": 0.14, "mode": "layer", "takes": ["elite-wrackhound/hurt-1.wav", "elite-wrackhound/hurt-2.wav"] },
+        "wrack-heal": { "cue": ["wrackHeal"], "vol": 0.15, "mode": "layer", "takes": ["elite-wrackhound/heal-1.wav"] },
+        "wrack-set": { "cue": ["wrackSet"], "vol": 0.13, "mode": "replace", "takes": ["elite-wrackhound/set-1.wav"] }
+      }
+    },
     "elite-saltwright": {
       "for": ["elite saltwright"],
       "native24": true,

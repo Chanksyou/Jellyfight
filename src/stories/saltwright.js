@@ -212,7 +212,8 @@ swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-saltwright'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  whole(startSalty('jabs', { at: [0, 0.4] })); whole(startSalty('lift', { at: [0, 0.5] })); whole(startSalty('twice', { at: [0, 0.5] }));
+  // (the steps run far faster than the audio clock, so no take would ever end: each step's voices are let go, else they fill up and the plate's fall goes unheard)
+  whole(startSalty('jabs', { at: [0, 0.4] }), freeVoices); whole(startSalty('lift', { at: [0, 0.5] }), freeVoices); whole(startSalty('twice', { at: [0, 0.5] }), freeVoices);
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });

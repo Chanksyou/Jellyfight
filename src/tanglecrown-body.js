@@ -28,6 +28,15 @@ export class Trail {
   push(x, y, z) { this.head = (this.head + 1) % this.keep; this.n = min(this.keep, this.n + 1); this.gone += STEP; const k = this.head * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; }
   // the newest `s` m of it taken up again
   cut(s) { const i = Math.ceil(this.index(s)); this.gone -= s; this.head = this.at(i) / 3; this.n -= i; }
+  // from `s` m back on it runs along `q` instead (x, y, z of each point)
+  relay(s, q) {
+    const p = this.p; this.n = Math.ceil(this.index(s));
+    for (let i = 0; i < q.length; i += 3) for (; this.n < this.keep;) {
+      const a = this.at(this.n - 1), dx = q[i] - p[a], dy = q[i + 1] - p[a + 1], dz = q[i + 2] - p[a + 2], d = sqrt(dx * dx + dy * dy + dz * dz); if (d < STEP) break;
+      const k = this.at(this.n++); p[k] = p[a] + dx / d * STEP; p[k + 1] = p[a + 1] + dy / d * STEP; p[k + 2] = p[a + 2] + dz / d * STEP;
+    }
+    this.lay(this.lead);
+  }
   // begun anew somewhere else (all of the body is out of sight)
   restart() { this.n = 0; this.arc[0] = 0; }
   // its front has moved to L: points are laid up to it, and the whole path measured

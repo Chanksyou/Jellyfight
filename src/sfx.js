@@ -665,6 +665,7 @@ export const sfx = {
     if (kind === 'lampback') return sfx.lampCall('fear');
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
     if (kind === 'wickmother') return sfx.wickCall('wake');
+    if (kind === 'wrackhound') return sfx.wrackCall('wake');
     if (kind === 'saltwright') return sfx.saltCall('wake');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
@@ -3675,6 +3676,142 @@ export const sfx = {
       swell('noise', [1000, 2200, 3600], 1.5, 0.025, { peak: 0.5, q: 1.3 });
       [2, 3, 5, 6, 8].forEach((m, i) => swell('sine', [f * m * 0.98, f * m], 1.9 - i * 0.15, 0.045 - i * 0.007, { delay: i * 0.18, peak: 0.45 }));
     });
+  },
+  // the Wrackhound (elites.js): a brown hyena on a cracked salt shore with a film of water on it, dried salt beaded through its mane.
+  // Its takes are real dogs and a wolf, paws and nails, splashes, ice, bone, beads and sand (pack elite-wrackhound); its voice,
+  // telegraphs and big hits keep these synthesized sounds as a light top (under), the rest play recorded alone.
+  // its voice: wake is a low whoop rising till it breaks off, angry a harsh growl torn into a yell, well a soft contented groan
+  wrackCall(mood) {
+    if (!ready() || !gap('wrackCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('wrack-well')) return; } else if (mood === 'angry') { if (sample('wrack-angry', { urgent: true })) return; } else if (sample('wrack-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      swell('triangle', [410 * j, 480 * j, 560 * j, 430 * j], 1.1, 0.05, { peak: 0.45 });
+      swell('noise', [900 * j, 1300 * j, 700 * j], 1.1, 0.025, { peak: 0.6, q: 1.4 });
+    } else if (mood === 'angry') {
+      const rasp = tremolo(now(), now() + 0.95, 34, 0.75); rasp.out.connect(sfxBus);
+      swell('sawtooth', [440 * j, 820 * j, 480 * j], 0.9, 0.05, { peak: 0.35, out: rasp.out });
+      swell('noise', [1700 * j, 3000 * j, 1500 * j], 0.9, 0.1, { peak: 0.2, q: 0.9, out: rasp.out });
+    } else {
+      swell('triangle', [420 * j, 430 * j, 520 * j, 900 * j], 1.3, 0.07, { peak: 0.85 }); swell('sawtooth', [420 * j, 430 * j, 520 * j, 900 * j], 1.3, 0.015, { peak: 0.85 });
+      swell('noise', [1100 * j, 1500 * j, 2400 * j], 1.3, 0.03, { peak: 0.8, q: 1.5 });
+    } });
+  },
+  // a padded paw with claws on wet salt (k: how hard)
+  wrackStep(k = 1) {
+    if (!ready() || !gap('wrackStep', 60)) return; const j = jitter(0.12);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('wrack-step', { soft: true, max: 2 })) return;
+      tone('sine', 200 * j, 90, 0.06, 0.06); noise(4200 * j, 3, 0.02, 0.05, 'bandpass', 0.008); noise(2600 * j, 1.2, 0.09, 0.04, 'bandpass', 0.01, 1500 * j);
+    });
+  },
+  // one beat of its gallop: two paws down hard and the wet flung up
+  wrackRun() {
+    if (!ready() || !gap('wrackRun', 80)) return; if (sample('wrack-run', { soft: true, max: 2 })) return; const j = jitter(0.1);
+    tone('sine', 170 * j, 70, 0.09, 0.12); noise(2200 * j, 1, 0.14, 0.12, 'bandpass', 0, 1200 * j); noise(4600 * j, 2.5, 0.02, 0.07, 'bandpass', 0.05); noise(5200 * j, 0.8, 0.12, 0.04, 'highpass', 0.04);
+  },
+  // its reflection tears loose from under it: a wet suck into a crack like ice, then something thin and glassy bending away
+  wrackLoose() {
+    if (!ready() || !gap('wrackLoose', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('wrack-loose', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 1500 * j, 3200 * j], 0.34, 0.12, { peak: 0.9, q: 1.8 }); noise(4800 * j, 1.5, 0.04, 0.16, 'bandpass', 0.33);
+      const shiver = tremolo(now() + 0.2, now() + 0.85, 17, 0.6); shiver.out.connect(sfxBus);
+      [1, 1.51].forEach((m, i) => swell('sine', [1180 * m * j, 1300 * m * j, 880 * m * j], 0.6, 0.05 - i * 0.02, { delay: 0.22, peak: 0.25, out: shiver.out }));
+    });
+  },
+  // the reflection running under the floor for secs: a muffled rush of water with its stride in it, silent again at secs
+  wrackGhost(secs = 0.8) {
+    if (!ready() || !gap('wrackGhost', 200)) return; const j = jitter(0.05), d = Math.max(0.2, secs), stride = tremolo(now(), now() + d + 0.02, 7, 0.55); stride.out.connect(sfxBus);
+    swell('noise', [420 * j, 760 * j, 560 * j], d, 0.16, { peak: 0.55, q: 1.1, out: stride.out }); swell('noise', [900 * j, 1250 * j, 800 * j], d, 0.05, { peak: 0.6, q: 3, out: stride.out });
+    swell('sine', [620 * j, 700 * j, 540 * j], d, 0.02, { peak: 0.5, out: stride.out });
+  },
+  // the body following it for secs, fast: paws and spray in one rush, silent again at secs
+  wrackRush(secs = 0.8) {
+    if (!ready() || !gap('wrackRush', 150)) return; const j = jitter(0.06), d = Math.max(0.2, secs), before = taken;
+    if (sample('wrack-rush', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const stride = tremolo(now(), now() + d + 0.02, 11, 0.5); stride.out.connect(sfxBus);
+      swell('noise', [1100 * j, 2600 * j, 1600 * j], d, 0.16, { peak: 0.7, q: 0.8, out: stride.out }); swell('noise', [3800 * j, 5600 * j, 3600 * j], d, 0.05, { peak: 0.7, q: 1 });
+    });
+  },
+  // its jaws clapping shut on bone, `ahead` s from now: called that long before the hit, so the breath into it is heard and the clap lands on it
+  wrackBite(ahead = 0) {
+    if (!ready() || !gap('wrackBite', 100)) return; const j = jitter(0.07), before = taken;
+    if (sample('wrack-bite', { urgent: true, peakAt: now() + ahead })) return;
+    under(before, () => {
+      if (ahead > 0.03) swell('noise', [900 * j, 2600 * j], ahead, 0.07, { peak: 0.9, q: 1.2 });
+      noise(3600 * j, 1.2, 0.03, 0.24, 'bandpass', ahead); tone('triangle', 1500 * j, 700 * j, 0.035, 0.13, ahead);
+      tone('sine', 210 * j, 80, 0.09, 0.12, ahead); noise(1900 * j, 1.6, 0.09, 0.09, 'bandpass', ahead + 0.02, 900 * j);
+    });
+  },
+  // the wind-up before the bites: a growl swelling through its teeth (about 1 s)
+  wrackGrowl() {
+    if (!ready() || !gap('wrackGrowl', 250)) return; const j = jitter(0.05), before = taken;
+    if (sample('wrack-growl', { urgent: true })) return;
+    under(before, () => {
+      const rattle = tremolo(now(), now() + 0.97, 29, 0.8); rattle.out.connect(sfxBus);
+      swell('sawtooth', [430 * j, 460 * j, 540 * j], 0.95, 0.045, { peak: 0.75, out: rattle.out }); swell('noise', [1200 * j, 1500 * j, 2100 * j], 0.95, 0.08, { peak: 0.75, q: 1.2, out: rattle.out });
+    });
+  },
+  // shaking its coat for secs: wet fur flapping, water flying, the salt in its mane rattling
+  wrackShake(secs = 1.2) {
+    if (!ready() || !gap('wrackShake', 300)) return; const j = jitter(0.05), d = Math.max(0.3, secs), before = taken;
+    if (sample('wrack-shake', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const flap = tremolo(now(), now() + d + 0.02, 13, 0.8); flap.out.connect(sfxBus);
+      swell('noise', [1100 * j, 1700 * j, 1000 * j], d, 0.17, { peak: 0.3, q: 0.8, out: flap.out }); swell('noise', [4600 * j, 6000 * j, 4200 * j], d, 0.05, { peak: 0.4, q: 1, out: flap.out });
+      patter(6, 0.05, d - 0.15, 0.04);
+    });
+  },
+  // one salt crystal cracking on the floor (they come in swarms)
+  wrackBead() {
+    if (!ready() || !gap('wrackBead', 30)) return; if (sample('wrack-bead', { soft: true, max: 2 })) return; const j = jitter(0.15);
+    noise(4600 * j, 3, 0.02, 0.09, 'bandpass'); tone('triangle', 2500 * j, 2100 * j, 0.025, 0.03);
+  },
+  // its feet go from under it: claws skating, a wet slide, and the whole of it down hard 0.6 s in
+  wrackSkid() {
+    if (!ready() || !gap('wrackSkid', 300)) return; const j = jitter(0.06), before = taken;
+    if (sample('wrack-skid', { urgent: true })) return;
+    under(before, () => {
+      patter(6, 0, 0.35, 0.06); swell('noise', [3200 * j, 1800 * j, 1100 * j], 0.75, 0.1, { peak: 0.5, q: 0.9 });
+      tone('sine', 130 * j, 48, 0.28, 0.2, 0.62); noise(1100 * j, 1, 0.18, 0.18, 'bandpass', 0.62, 500 * j); noise(4200 * j, 0.8, 0.25, 0.06, 'highpass', 0.63);
+    });
+  },
+  // claws scrabbling for a hold as it gets up
+  wrackScrabble() {
+    if (!ready() || !gap('wrackScrabble', 200)) return; if (sample('wrack-scrabble')) return; const j = jitter(0.08);
+    for (let i = 0; i < 6; i++) noise((3400 + 500 * (i % 3)) * j, 3, 0.03, 0.08, 'bandpass', i * 0.095 + Math.random() * 0.03);
+    swell('noise', [2200 * j, 3000 * j, 1600 * j], 0.6, 0.04, { peak: 0.4, q: 1.2 });
+  },
+  // the beads of salt in its mane: a small dry tinkle as it moves (k: how much)
+  wrackChime(k = 1) {
+    if (!ready() || !gap('wrackChime', 110)) return;
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('wrack-chime', { soft: true, max: 1 })) return;
+      [2093, 2794, 3520].forEach((f, i) => tone('triangle', f * jitter(0.05), f * 0.98, 0.05, 0.022 - i * 0.004, i * 0.05 + Math.random() * 0.02));
+    });
+  },
+  // a hit on it: a bitten-off yelp
+  wrackHurt() {
+    if (!ready() || !gap('wrackHurt', 80)) return; const j = jitter(0.09), before = taken;
+    if (sample('wrack-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { tone('triangle', 900 * j, 500 * j, 0.12, 0.1); tone('sawtooth', 640 * j, 420 * j, 0.09, 0.02); noise(1500 * j, 1.6, 0.07, 0.07, 'bandpass'); });
+  },
+  // beaten and well again (played in place of boom): one long breath out, the salt running off it
+  wrackHeal() {
+    if (!ready() || !gap('wrackHeal', 500)) return; const j = jitter(0.02), before = taken;
+    if (sample('wrack-heal')) return;
+    under(before, () => {
+      swell('noise', [1500 * j, 1000 * j, 650 * j], 1.5, 0.09, { peak: 0.2, q: 1.3 }); swell('noise', [5200, 4200, 5000], 1.8, 0.03, { delay: 0.35, peak: 0.35, q: 0.9 });
+      [2, 3, 4].forEach((m, i) => swell('sine', [220 * m * j * 0.98, 220 * m * j], 1.8 - i * 0.2, 0.035 - i * 0.008, { delay: 0.3 + i * 0.2, peak: 0.4 }));
+    });
+  },
+  // setting a block of salt down gently: a small knock and a scrape
+  wrackSet() {
+    if (!ready() || !gap('wrackSet', 150)) return; if (sample('wrack-set')) return; const j = jitter(0.07);
+    tone('triangle', 420 * j, 250 * j, 0.05, 0.08); noise(2400 * j, 2, 0.025, 0.06, 'bandpass'); swell('noise', [1300 * j, 1900 * j, 1200 * j], 0.28, 0.06, { delay: 0.05, peak: 0.6, q: 1.4 });
   },
   // the Saltwright (elites.js): a mantis shrimp that hammers the salt flat, the shore's mason. Stone, shell and salt: dry clicks, hammer
   // cracks (each a hard snap, then its bubble falling in, a second lower thud), crystals splitting, grains running, never a roar. Its takes are
