@@ -207,7 +207,7 @@ void main() {
   // toward a lip it is drawn out in lines, and those go on over it (FALL_FRAGMENT)
   float h = ropes(vec2(vFlow.x, s)), hx = ropes(vec2(vFlow.x + 0.006, s)) - h, lift = smoothstep(0.32, 0.68, h);
   vec3 wave = rippleAt(p) * (1.0 - steep), light = lightOn(vW), v = normalize(cameraPosition - vW), n = normalize(vec3((a.g - b.g) * 0.07 - wave.x * 0.42 + hx * 3.0 * pull, 1.0, (a.r - b.r) * 0.07 - wave.y * 0.42 - hx * 3.0 * pull));
-  vec2 bends = (wide.rg - 0.5) * 0.03; float streak = smoothstep(0.36, 0.68, texture2D(uNoise, (way + bends) * vec2(3.6, 0.5) + 0.15).r * 0.42 + texture2D(uNoise, (slow + bends) * vec2(1.9, 0.45) + 0.6).r * 0.28 + texture2D(uNoise, (slow + bends) * vec2(2.6, 0.32) + 0.3).g * 0.3) * mix(0.5, 1.15, smoothstep(0.35, 0.62, b.r)), calm = calmAt(vW), cover; vec2 low = v.xz / max(0.22, abs(v.y)) * deep * 0.7;
+  vec2 bends = (wide.rg - 0.5) * 0.03; float streak = min(1.0, smoothstep(0.34, 0.65, texture2D(uNoise, (way + bends) * vec2(3.6, 0.5) + 0.15).r * 0.42 + texture2D(uNoise, (slow + bends) * vec2(1.9, 0.45) + 0.6).r * 0.28 + texture2D(uNoise, (slow + bends) * vec2(2.6, 0.32) + 0.3).g * 0.3) * mix(0.65, 1.3, smoothstep(0.35, 0.62, b.r))), calm = calmAt(vW), cover; vec2 low = v.xz / max(0.22, abs(v.y)) * deep * 0.7;
   float net = smoothstep(0.085, 0.0, abs(texture2D(uNoise, (way - low) * 2.6).r - texture2D(uNoise, (slow - low) * 2.6 + 0.37).g)) * smoothstep(0.0, 0.012, deep) * calm * (1.0 - pull);
   vec3 col = bodyAt(vW, v, n, deep, mix(0.8 + 0.4 * a.b, 0.4 + 0.95 * lift, pull), net, mix(streak, 0.3 * lift, pull), pull, light, cover);
   col += uAirLow * 0.4 * smoothstep(0.0, 0.0012, over) * smoothstep(0.0055, 0.002, over) * (0.3 + 0.7 * c.g) * (1.0 - thin);
