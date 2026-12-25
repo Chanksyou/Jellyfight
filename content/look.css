@@ -1110,6 +1110,7 @@
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
   --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #8f8370;   /* the Elderbell: its light, its heart and arms, its roots' skin */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
+  --jungle-river-caustics: 1;  /* the net of light the waves bend on to the bed of the river and the pools (0 none) */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
   --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
   /* the Veilcrane (veilcrane-model.js): down on its breast and throat, its back, the darkest tips; its veil from root to tip; its heart; and the sickness in it */

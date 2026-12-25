@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1178 makes the jungle's water caustics about three times as strong (`?jungle=1`), so a moving net of light shows on the bed of the river and the pools from the play camera, and on the bit of river at the start of the Sourmere (`--jungle-river-caustics`, 0 = none).
+
 v1177 makes the Sourmere test world (`?mire=1`) answer itself: every few breaths the Underbell lets a deep one go, a slow wave of mist that bends the reeds, sets the Sourpools bubbling and puts the flames low; thin vapour curls off sour water and nowhere else; pale Marsh lights lean away and lead you over the dark water; ash drifts up round the dead trees; a fallen bug's light runs to the nearest plant that eats; Sootwings go up off a dead tree as you come near.
 
 v1176 makes the Wickmother (`?mire=1`) more of an act 2 fight: her line is wider and she runs it faster, her breath reaches further, she tosses two flames (three when angry) with bigger circles, her ring is a fifth bigger, and she waits less between attacks. Each can still be walked out of without a dash, and the breath stops following you sooner. She no longer runs down the bank or jams at the edge of her ground: she swings round in front of you and runs back, and her ring closes there too.
