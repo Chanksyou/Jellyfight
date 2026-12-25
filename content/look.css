@@ -1153,7 +1153,7 @@
   --saltwright-soft: #6e5146;      --saltwright-bone: #b9ab96;       --saltwright-salt: #d9e2ea;      --saltwright-shade: #05080d;    /* (the dark under it) */
   --saltwright-teal: #0c6474;      --saltwright-green: #2a8a5a;      --saltwright-orange: #cf6a22;    --saltwright-pale: #f2dcae;     --saltwright-soft-well: #d9a27a;  --saltwright-bone-well: #d2c8b4;
   --saltwright-eye: #343a2a;       --saltwright-eye-well: #2f9a8c;   --saltwright-eye-band: #ffb63a;  --saltwright-spot: #c0168c;
-  --saltwright-mark: #ff2f9e;      --saltwright-rim: 1.0;            /* the shore's mark on it, and how brightly its outline burns in it while it is sick */
+  --saltwright-rim: 1.0;           /* how brightly its outline burns in the shore's mark (--shore-corrupt-edge) while it is sick */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;

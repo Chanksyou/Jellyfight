@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
 import { LOOK } from './look.js';
+import { MARK, markUniforms } from './shore-mark.js';
 import { ARM, BONES, EYE, FAN, FEELERS, HEAD, JOINTS, KIND, LEG, PADDLE, RINGS, SHIELD, SMALL, SPOT, TAIL, crust, sculpt } from './saltwright-sculpt.js';
 
 const TAU = Math.PI * 2, { sin, cos, exp, sqrt, abs, min, max, floor, PI, atan2, asin, hypot } = Math;
@@ -26,12 +27,12 @@ export const REST = {
   cl: 0, cr: 0, wide: 0,                                               // each big arm: -1 drawn back, 0 folded, 1 its hammer on `hits`; both thrown wide to show the eyes painted on them
   fuss: 0.2, scan: 0.6, feel: 0.3, hot: 0,                             // small arms busy; its eyes wandering (0 both on `look`); its feelers reaching; its hammers glowing
 };
-export const STANDING = REST.y, FRONT = 0.16, REACH = 0.3;
+export const STANDING = REST.y, FRONT = 0.17, REACH = 0.3;
 export const STANCE = [[0.118, 0.066], [-0.118, 0.066], [0.130, 0.008], [-0.130, 0.008], [0.118, -0.054], [-0.118, -0.054]];   // where each foot stands, [aside, ahead] of its middle: front, middle, back pairs
 
 // ------------------------------------------------------------------ shaders
 const N3 = BONES.count * 3;
-const VARY = 'varying vec3 vN, vV, vL, vP, vA; varying vec4 vFx, vSick, vWell; varying vec2 vUv2; varying float vHaze, vMoon;';
+const VARY = 'varying vec3 vN, vV, vL, vP, vA; varying vec4 vFx, vSick, vWell; varying vec2 vUv2; varying float vHaze, vMoon, vOwn;';
 const LIGHT = `vec4 w = texture2D(uWeave, onMap(at.xz)), g = texture2D(uGlowMap, onMap(at.xz));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at; float d2 = dot(j, j);
   vL = uJellyColor * uJellyLight * 1.5 / (d2 + 0.006) * (0.3 + 0.7 * max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + (g.rgb * 1.6 + uPulse * w.r * 1.2) * exp(-max(0.0, at.y - uGround) * 7.0);
@@ -51,7 +52,7 @@ void main() {
   vec3 at = vec3(dot(r0, p), dot(r1, p), dot(r2, p)), n = normalize(vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)));
   // a grain of salt breaks off its back once less salt is left than it needs: it flies out and drops
   if (abs(kind - ${KIND.grain}.0) < 0.1) { float off = max(0.0, aFx.w - uSalt) * 7.0, t = fract(aFx.w * 91.7) * 6.2832; at += (vec3(cos(t), 0.0, sin(t)) * 0.12 + vec3(0.0, 0.16 - 0.30 * off, 0.0)) * off; if (off > 1.0) at = vec3(dot(r0, vec4(0.0, 0.0, position.z, 1.0)), dot(r1, vec4(0.0, 0.0, position.z, 1.0)), dot(r2, vec4(0.0, 0.0, position.z, 1.0))); }
-  vA = vec3(r0.y, r1.y, r2.y); vP = position; vFx = aFx; vUv2 = aUv; vSick = vec4(aSick.rgb * aSick.rgb, aSick.a); vWell = vec4(aWell.rgb * aWell.rgb, aWell.a);
+  vA = vec3(r0.y, r1.y, r2.y); vP = position; vFx = aFx; vUv2 = aUv; vOwn = floor(max(0.0, aBone.x - ${BONES.arm(0, 0) - 1}.5) * 0.5) * 1.7; vSick = vec4(aSick.rgb * aSick.rgb, aSick.a); vWell = vec4(aWell.rgb * aWell.rgb, aWell.a);
   ${LIGHT}
   #include <logdepthbuf_vertex>
 }`;
@@ -67,27 +68,21 @@ void main() {
   vec3 z = normalize((B - A) * v * v + (C - B) * 2.0 * v * u + (D - C) * u * u + 1e-6), x = normalize(cross(z, vec3(0.13, 0.31, 0.94))), y = cross(z, x), n = x * cos(position.y) + y * sin(position.y);
   float knot = fract(u * 26.0);
   vec3 at = c + n * (0.0017 * (1.0 - u) + 0.0005) * (0.84 + 0.3 * smoothstep(0.0, 0.75, knot) * smoothstep(1.0, 0.88, knot));
-  vA = z; vP = position; vFx = vec4(0.6 + 0.4 * u, 1.0, 10.0, u); vUv2 = vec2(position.y * 0.05, u * 3.0); float band = smoothstep(0.35, 0.65, abs(fract(u * 6.5) - 0.5) * 2.0);
+  vA = z; vP = vec3(u * 0.22, 0.0, position.z * 0.07); vOwn = 4.3; vFx = vec4(0.6 + 0.4 * u, 1.0, 10.0, u); vUv2 = vec2(position.y * 0.05, u * 3.0); float band = smoothstep(0.35, 0.65, abs(fract(u * 6.5) - 0.5) * 2.0);
   vSick = vec4(uRust * (0.45 + 0.9 * band), 0.7); vWell = vec4(uOrange * (0.4 + 0.8 * band), 0.3);
   ${LIGHT}
   #include <logdepthbuf_vertex>
 }`;
 const BODYF = `#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D uNoise, uCrust; uniform vec3 uHaze, uMoon, uMoonDir, uSky, uUnder, uPulse, uRot, uRotEdge, uHot, uSaltC, uGold, uSpot; uniform float uT, uSick, uLine, uHope, uFlash, uRage, uRimK, uSalt, uHeat;
+uniform sampler2D uNoise, uCrust; uniform vec3 uHaze, uMoon, uMoonDir, uSky, uUnder, uPulse, uHot, uSaltC, uGold, uSpot; uniform float uT, uSick, uLine, uHope, uFlash, uRage, uRimK, uSalt, uHeat;
 ${VARY}
 bool is(float k) { return abs(vFx.z - k) < 0.1; }
-// The shore's mark: long streaks over its own colours, broken into grains that caught light, a few loose ones beside them (off: seen from as far as play is, 0..1: broader there, or it is lost)
-float mark(vec2 q, float rage, float off) {
-  vec2 w = texture2D(uNoise, q * 0.11 + 0.4).rg - 0.5; float n = texture2D(uNoise, q * vec2(0.115, 0.045) + w * 0.09 + 0.21).g, patchy = smoothstep(0.565, 0.675, texture2D(uNoise, q * vec2(0.06, 0.045) + vec2(0.31, uT * 0.004)).r + 0.05 * rage);
-  float d = abs(n - 0.5), core = smoothstep(0.034 + 0.022 * off, 0.004, d), halo = smoothstep(0.10, 0.02, d); vec2 p = q + w * 0.4; float a = texture2D(uNoise, p * 0.83).b, b = texture2D(uNoise, p.yx * 0.41 + 0.3).b;
-  float grit = smoothstep(0.50, 0.66, a) * (0.7 + 0.5 * sin(uT * 2.3 + b * 40.0)) + 0.7 * smoothstep(0.54, 0.70, b);      // grains, small and larger
-  return patchy * (1.0 + 0.7 * off) * (core * (0.16 + 1.25 * grit) + halo * 0.45 * grit * grit);
-}
+${MARK}
 void main() {
   #include <logdepthbuf_fragment>
   vec3 n = vN / max(length(vN), 1e-4), v = normalize(vV); if (!gl_FrontFacing) n = -n;
-  float s = uSick * smoothstep(uLine - 0.10, uLine + 0.02, vFx.y), healing = uSick * smoothstep(0.08, 0.0, abs(vFx.y - uLine)) * step(0.01, uLine), open = vFx.x, turned = clamp(1.0 - abs(dot(n, v)), 0.0, 1.0);
+  float s = uSick * smoothstep(uLine - 0.10, uLine + 0.02, vFx.y), healing = uSick * smoothstep(0.05, 0.0, abs(vFx.y - uLine)) * step(0.01, uLine), open = vFx.x, turned = clamp(1.0 - abs(dot(n, v)), 0.0, 1.0);
   float open0 = open; vec3 base = mix(vWell.rgb, vSick.rgb, s); float shine = vSick.a, rough = vWell.a, glow = 0.0; vec3 own = vec3(0.0), smoothN = n;
   bool eye = is(${KIND.eye}.0), grain = is(${KIND.grain}.0), hair = is(${KIND.bristle}.0), bone = is(${KIND.bone}.0);
   vec2 q = vUv2; vec4 big = texture2D(uCrust, q * 0.62), small = texture2D(uCrust, q * 1.9 + 0.37); vec3 far = texture2D(uNoise, q * 0.35).rgb;
@@ -108,7 +103,7 @@ void main() {
     base = mix(base, vec3(0.62, 0.58, 0.50) * (0.7 + 0.5 * small.b), on * smoothstep(1.0, 0.93, r)); base = mix(base, uSpot * (0.75 + 0.5 * big.b), on * smoothstep(0.74, 0.67, r)); base = mix(base, vec3(0.012, 0.006, 0.016), on * smoothstep(0.34, 0.28, r));
     float ring = on * smoothstep(1.0, 0.9, r); own += uSpot * 0.10 * ring * smoothstep(0.76, 0.66, r) * smoothstep(0.28, 0.36, r); glow -= ring;
   }
-  if (bone) { vec2 bent = q + (far.rg - 0.5) * 0.25; float split = smoothstep(0.020, 0.002, abs(texture2D(uNoise, bent * 0.23 + 0.1).g - 0.5)) * smoothstep(0.48, 0.62, texture2D(uNoise, q * 0.17 + 0.6).r), hole = smoothstep(0.62, 0.74, texture2D(uNoise, q * 0.52 + 0.7).g); base *= mix(vec3(1.0), vec3(0.42, 0.33, 0.27), hole * (0.5 + 0.5 * small.b)); float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.55 + 2.4 * split + 1.0 * smoothstep(0.35, 0.1, big.a)) * (0.85 + 0.15 * sin(uT * 23.0)); base = mix(base, uHot * 0.5, 0.45 * heat); }
+  if (bone) { vec2 bent = q + (far.rg - 0.5) * 0.25; float split = smoothstep(0.020, 0.002, abs(texture2D(uNoise, bent * 0.23 + 0.1).g - 0.5)) * smoothstep(0.48, 0.62, texture2D(uNoise, q * 0.17 + 0.6).r), hole = smoothstep(0.62, 0.74, texture2D(uNoise, q * 0.52 + 0.7).g); base *= mix(vec3(1.0), vec3(0.42, 0.33, 0.27), hole * (0.5 + 0.5 * small.b)); float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.50 + 1.1 * split + 0.5 * smoothstep(0.35, 0.1, big.a)) * (0.88 + 0.12 * sin(uT * 23.0)); base = mix(base, uHot * 0.16, 0.9 * heat); shine *= 1.0 - 0.6 * heat; }
   if (is(${KIND.blade}.0)) { float x = abs(fract(q.x * 26.0) - 0.5) * 2.0; base *= 0.70 + 0.5 * smoothstep(0.1, 0.8, x); own += base * uMoon * 0.9 * max(0.0, dot(-smoothN, uMoonDir)); }   // (thin: the moon comes through)
   if (grain) { base = uSaltC; shine = 1.0; }
   // the light: the sky and what comes back off the salt, the moon, the jelly
@@ -122,16 +117,17 @@ void main() {
     // an egg of facets with a bright band about its middle, six rows deep; and three dark false pupils, over, on and under the band, that point at whoever looks at it
     vec3 A = normalize(vA), e = normalize(vN); float up = dot(e, A), vu = clamp(dot(v, A), -0.7, 0.7); vec3 e1 = normalize(e - A * up), v1 = normalize(v - A * vu); float side = acos(clamp(dot(e1, v1), -1.0, 1.0)) * sqrt(max(1e-5, 1.0 - up * up)), y0 = up - vu * 0.55;
     float band = smoothstep(0.155, 0.135, abs(up)), rows = 0.72 + 0.28 * cos(up * 125.0), fine = smoothstep(0.9, 0.3, fwidth(q.x * 74.0)); vec2 f = vec2(q.x * 74.0, q.y * 34.0); f.x += 0.5 * floor(mod(f.y, 2.0)); float cell = mix(0.75, smoothstep(0.62, 0.25, length(fract(f) - 0.5)), fine);
-    vec3 dome = mix(vWell.rgb, vSick.rgb, s) * (0.55 + 0.7 * cell) * (0.8 + 0.5 * far.r); dome += mix(uPulse, uRotEdge, s) * 0.05 * pow(turned, 2.0);
-    vec3 belt = mix(uGold * 0.9, uRot * 1.25, s) * rows * (0.75 + 0.5 * cell);
+    vec3 dome = mix(vWell.rgb, vSick.rgb, s) * (0.55 + 0.7 * cell) * (0.8 + 0.5 * far.r); dome += mix(uPulse, uMarkEdge, s) * 0.05 * pow(turned, 2.0);
+    vec3 belt = mix(uGold * 0.9, uMark * 1.25, s) * rows * (0.75 + 0.5 * cell);
     float pupil = max(smoothstep(0.17, 0.12, length(vec2(side, (y0 - 0.46) * 0.72))), max(smoothstep(0.17, 0.12, length(vec2(side, (y0 + 0.46) * 0.72))), smoothstep(0.15, 0.10, side) * smoothstep(0.24, 0.2, abs(up))));
     col = mix(dome * light * 2.2, belt * (0.40 + dot(light, vec3(0.45)) + s * (0.55 + 0.8 * uRage)), band); col = mix(col, vec3(0.004, 0.004, 0.006), pupil * 0.96);
     col += sky * fres * 1.3 + uSky * smoothstep(0.86, 0.93, dot(e, normalize(v * 0.6 + vec3(0.10, 0.85, 0.0)))) * 0.55 + uMoon * pow(max(0.0, dot(e, h)), 420.0) * 3.0; glow = -1.0;
   }
-  // the mark, and an outline of it that shows from far off
-  float off = smoothstep(0.45, 0.85, length(vV)), rim = smoothstep(0.70 - 0.20 * off, 0.97 - 0.10 * off, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage, off) * (0.8 + 0.35 * uRage) * (bone ? 0.3 : is(9.0) ? 0.0 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.55 : 1.0);
-  col = mix(col, col * 0.35, clamp(k * 1.5, 0.0, 0.8)); col += mix(uRotEdge * 0.7, uRot, smoothstep(0.1, 0.8, k)) * k * 1.25 + uRotEdge * s * rim * uRimK * (0.55 + 0.75 * small.b) * (eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
-  col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse + 0.25) * 0.8 + uFlash * vec3(1.0);
+  // the shore's mark, and its outline: wider from as far off as play is, or it is lost; not on a ring's own back edge, or it would be striped with it
+  float off = smoothstep(0.45, 0.85, length(vV)), rim = smoothstep(0.70 - 0.20 * off, 0.97 - 0.10 * off, turned) * smoothstep(0.35, 0.8, open0) * uRimK * (0.55 + 0.75 * small.b) * (hair ? 0.25 : eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
+  float much = grain || hair || eye || is(9.0) ? 0.0 : (1.0 + glow) * (bone ? 0.35 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.6 : 1.0);
+  if (!grain && s > 0.0) col = mix(col, shoreMark(col, vP, vOwn, s, 0.0), clamp(much * (1.0 + 0.3 * uRage), 0.0, 1.3)) + uMarkEdge * rim * s;
+  col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse * 1.3 + 0.06) + uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -175,9 +171,8 @@ export class SaltwrightModel {
     this.past = Array.from({ length: HIST }, () => ({ t: -1, x: 0, z: 0, yaw: 0, bend: 0, roll: 0, curl: 0, fan: 0 })); this.head = 0; this.turned = 0; this.lastYaw = 0;
     this.F = Array.from({ length: BONES.count }, frame);               // each bone this frame: where it begins and its axes, from its spot (y: over `home`)
     const c = (n, d) => ({ value: lit('saltwright-' + n, d) }), U0 = world.uniforms;
-    const mark = (n, d) => ({ value: lit(LOOK.has(n) ? n : 'saltwright-mark', d) });
-    const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uSalt: { value: 1 }, uHeat: { value: 0 }, uSwim: { value: 0.5 }, uRimK: { value: LOOK.num('saltwright-rim', 0.7) },
-      uRot: mark('saltwright-mark', '#ff2f9e'), uRotEdge: mark('saltwright-mark', '#ff2f9e'), uHot: { value: lit('hostile-saltwright', '#ff6a10') }, uSaltC: c('salt', '#d9e2ea'), uGold: c('eye-band', '#ffb63a'), uSpot: c('spot', '#c0168c'), uRust: c('rust', '#a8431c'), uOrange: c('orange', '#e07a24'),
+    const U = this.uniforms = { ...U0, ...markUniforms(U0), uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uSalt: { value: 1 }, uHeat: { value: 0 }, uSwim: { value: 0.5 }, uRimK: { value: LOOK.num('saltwright-rim', 0.7) },
+      uHot: { value: lit('hostile-saltwright', '#ff6a10') }, uSaltC: c('salt', '#d9e2ea'), uGold: c('eye-band', '#ffb63a'), uSpot: c('spot', '#c0168c'), uRust: c('rust', '#a8431c'), uOrange: c('orange', '#e07a24'),
       uCrust: { value: crust() }, uBones: { value: new Float32Array(N3 * 4) }, uFeel: { value: Array.from({ length: 24 }, V) }, uShade: { value: lit('saltwright-shade', '#05080d') } };
     const P = (n, d) => { const k = lit('saltwright-' + n, d); return [k.r, k.g, k.b]; };
     const paints = { ink: P('ink', '#1c2226'), shell: P('shell', '#46513c'), rust: P('rust', '#a8431c'), limb: P('limb', '#7c3a22'), cream: P('cream', '#b8a486'), soft: P('soft', '#6e5146'), bone: P('bone', '#ded2bd'), salt: P('salt', '#d9e2ea'), eye: P('eye', '#4c5236'),
