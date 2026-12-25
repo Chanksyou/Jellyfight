@@ -100,11 +100,11 @@ export class Stillclaw {
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: 'CHANGING' });
     return { push: this.carry(player, dt) };
   }
-  // where it stands between the eye and the jelly, the eye goes up and out over it; and back, slower, once it is out of the way
+  // the eye stays low, and it towers. Only when its body itself (never a claw in the air, or a blow coming down) has hidden the jelly for more than a moment does the eye go up over it, no higher than `over`, and quickly back
   lookOver(dt, P) {
     const C = this.camera, V_ = this.view, a = this.shore.yaw || 0, x = sin(a), z = cos(a); let up = 0;
-    for (const { p, r } of this.model.points) { const dx = p.x - P.x, dz = p.z - P.z, s = dx * x + dz * z; if (s > 0.06 && s < V_.distance && abs(dx * z - dz * x) < r + 0.07) up = max(up, atan2(p.y + r + 0.03 - P.y, s)); }
-    const pitch = min(1.05, max(V_.pitch, up)), k = 1 - exp(-(pitch > C.pitch ? 5 : 1.2) * dt); C.pitch += (pitch - C.pitch) * k; C.distance += (V_.distance * (1 + pitch - V_.pitch) - C.distance) * k;
+    for (let i = 0; i < 5; i++) { const { p, r } = this.model.points[i], dx = p.x - P.x, dz = p.z - P.z, s = dx * x + dz * z, sees = P.y + 0.05 + s * Math.tan(V_.pitch); if (s > 0.08 && s < V_.distance && abs(dx * z - dz * x) < r + 0.03 && sees < p.y + r && sees > p.y - r) up = max(up, atan2(p.y + r + 0.03 - P.y, s)); }
+    this.hid = up ? min(0.6, (this.hid || 0) + dt) : max(0, (this.hid || 0) - 2 * dt); const pitch = this.hid > 0.25 ? min(LOOK.num('stillclaw-camera-over', 0.7), max(V_.pitch, up || C.pitch)) : V_.pitch, k = 1 - exp(-(pitch > C.pitch ? 5 : 3.5) * dt); C.pitch += (pitch - C.pitch) * k; C.distance += (V_.distance * (1 + pitch - V_.pitch) - C.distance) * k;
   }
   now(t) { return this.st >= t && this.was < t; }                  // (`was` is 0 on a state's first frame, and only there: frames are never all as long as each other)
   go(state) { for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.salt.spikes(0); for (const l of this.model.legs) { l.to = null; l.hot = 0; } for (const q of this.salt.list.slice()) if (!q.on) this.salt.crumble(q); else { q.crack = 0; q.fast = false; } this.A = {}; this.state = state; this.st = this.was = 0; }
