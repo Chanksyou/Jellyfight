@@ -29,7 +29,7 @@ import { Life } from './wickmother-life.js';
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, asin, abs, PI, max, min, exp, floor, ceil } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a)), bump = (x, at, wide) => exp(-(((x - at) / wide) ** 2)), hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
 export const STAND = { ...REST, look: 1, wide: 1 }, CH = Object.keys(STAND);   // look: how much her head follows you; wide: how far out her feet stand
-const ROAM = 0.44, RUN = 0.52, NEST = 0.13, STROLL = 0.1, TURN = 1.5;               // how far from her spot she goes, and running; how far the middle of a ring may be; how fast she walks (m/s) and turns on the spot (rad/s)
+const ROAM = 0.44, RUN = 0.62, STROLL = 0.1, TURN = 1.5, WAYS = 72, EDGE = 0.08;               // how far from her spot she goes, and running; how fast she walks (m/s) and turns on the spot (rad/s); her ground is measured this many ways round, and she keeps this far inside its edge (m)
 const PIECE = 0.03, MOST = 72;                                          // a line of gas is laid in pieces this long, at most this many
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3();
 
@@ -81,6 +81,8 @@ export class Wickmother {
   constructor(spec) {
     this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
     this.model = new WickmotherModel(this.jungle, this.home);
+    this.room = this.survey();
+    this.plate = new THREE.RingGeometry(0, 1, 48, 8).rotateX(-PI / 2);        // her round Warnings (ringed, so they lie on the bumps)
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
     this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, mx: 0, mz: 0, nx: 0, nz: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, the smoothed line that is drawn (mx, mz) and the way across it (nx, nz), and when each piece of it catches
@@ -109,23 +111,35 @@ export class Wickmother {
   now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
   // ground she can walk on: near enough to her spot, and not falling away
-  fits(x, z, roam = ROAM) { const M = this.model, g = M.ground(x, z); return hypot(x, z) < roam && abs(g) < 0.07 && abs(M.ground(x + 0.04, z) - g) < 0.032 && abs(M.ground(x, z + 0.04) - g) < 0.032; }
+  // how far from her spot her ground is good, each way round: to EDGE short of where a bank falls or rises, so her sides and feet stay on it
+  survey() {
+    const M = this.model, level = (x, z) => { for (let i = 0; i < 8; i++) if (abs(M.ground(x + sin(i * PI / 4) * EDGE, z + cos(i * PI / 4) * EDGE)) > 0.05) return false; return true; };
+    return Array.from({ length: WAYS }, (_, i) => { const a = i / WAYS * TAU; let r = 0.1; while (r < 0.7 && level(sin(a) * r, cos(a) * r)) r += 0.015; return r; });
+  }
+  reach(x, z) { const k = (atan2(x, z) / TAU + 1) * WAYS, i = floor(k); return mix(this.room[i % WAYS], this.room[(i + 1) % WAYS], k - i); }
+  fits(x, z, roam = ROAM) { return hypot(x, z) < min(roam, this.reach(x, z)); }
+  // on to there, or along the edge of her ground if that is past it
+  slide(x, z, roam) {
+    const r = hypot(x, z), most = min(roam, this.reach(x, z)); if (r > most && r > hypot(this.x, this.z) - 1e-6) { x *= most / r; z *= most / r; if (hypot(x - this.x, z - this.z) > 0.03) return; }
+    this.x = x; this.z = z;
+  }
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.35 : 1)) { const d = wrap(yaw - this.yaw); this.yaw += clamp(d * (1 - exp(-rate * dt)), -most * dt, most * dt); }
   // walk the way she faces, coming round toward `yaw` (turn: rad/s at most); at the edge of her ground she bears off along it
   go(yaw, speed, turn, dt, roam = ROAM) {
     const ahead = 0.07 + 0.8 * this.speed / turn, free = (a) => this.fits(this.x + sin(a) * ahead, this.z + cos(a) * ahead, roam) && this.fits(this.x + sin(a) * 0.07, this.z + cos(a) * 0.07, roam);
     if (!free(yaw)) { let best = atan2(-this.x, -this.z); for (let i = 1; i < 9; i++) { const l = yaw + i * 0.3, r = yaw - i * 0.3, s = abs(wrap(l - this.yaw)) < abs(wrap(r - this.yaw)); if (free(s ? l : r)) { best = s ? l : r; break; } if (free(s ? r : l)) { best = s ? r : l; break; } } yaw = best; }
-    this.turnTo(yaw, 14, dt, turn); this.speed += (speed - this.speed) * (1 - exp(-9 * dt));
-    const x = this.x + sin(this.yaw) * this.speed * dt, z = this.z + cos(this.yaw) * this.speed * dt;
-    if (this.fits(x, z, roam + 0.05) || hypot(x, z) < hypot(this.x, this.z)) { this.x = x; this.z = z; }
+    const open = free(this.yaw), on = open || this.fits(this.x + sin(this.yaw) * 0.05, this.z + cos(this.yaw) * 0.05, roam); this.turnTo(yaw, 14, dt, open ? turn : turn * 1.3); this.speed += ((open ? speed : min(speed, on ? 0.32 : 0.06)) - this.speed) * (1 - exp(-9 * dt));   // (she slows to turn at the edge)
+    this.slide(this.x + sin(this.yaw) * this.speed * dt, this.z + cos(this.yaw) * this.speed * dt, roam + 0.05);
   }
-  halt(dt, rate = 10) { this.speed *= exp(-rate * dt); if (this.speed < 0.004) this.speed = 0; else { const x = this.x + sin(this.yaw) * this.speed * dt, z = this.z + cos(this.yaw) * this.speed * dt; if (this.fits(x, z, ROAM + 0.03)) { this.x = x; this.z = z; } } }
+  halt(dt, rate = 10) { this.speed *= exp(-rate * dt); if (this.speed < 0.004) this.speed = 0; else this.slide(this.x + sin(this.yaw) * this.speed * dt, this.z + cos(this.yaw) * this.speed * dt, RUN + 0.05); }
   say(mood) { this.voice = 0; if (this.near) sfx.wickCall(mood); }
 
   // ---- her four feet: each stays where it was put until it steps, two at a time across from each other
   wants(i, to) {
     const [a, f] = STANCE[i], H = this.model.hip, front = i < 2, y = front ? this.yaw : H.yaw, w = a * this.base.wide, d = f + max(min(0.07, this.speed * 0.06), 0.03 * smooth(0, 0.06, this.speed));   // (she reaches ahead of where a foot would stand)
-    return to.set((front ? this.x : H.x) + cos(y) * w + sin(y) * d, 0, (front ? this.z : H.z) - sin(y) * w + cos(y) * d);
+    const bx = front ? this.x : H.x, bz = front ? this.z : H.z; to.set(bx + cos(y) * w + sin(y) * d, 0, bz - sin(y) * w + cos(y) * d);
+    for (let n = 0; n < 4 && abs(this.model.ground(to.x, to.z)) > 0.05; n++) { to.x = mix(to.x, bx, 0.3); to.z = mix(to.z, bz, 0.3); }   // (nearer in, where that is over the edge)
+    return to;
   }
   step(i, x, z, long, high) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, t: 0, long, high }); }
   walk(dt, free) {
@@ -269,7 +283,7 @@ export class Wickmother {
   // ---- Wick. She comes at you, brushes past and curls round; her tail draws the line. She stops, kindles, and it goes up
   wickStart(S) {
     const g = S.gather, w = g + (this.e.angry ? S.angryWalk : S.walk), h = w + KINDLE + 0.12, end = h + S.run + S.settle;
-    this.when = { g, w, h }; this.laid = 0; this.caught = false; this.gas = null;
+    this.when = { g, w, h }; this.laid = 0; this.caught = false; this.gas = null; this.back = false;
     // the side of you with more room for her
     const d = this.far || 1, nx = (this.pz - this.z) / d, nz = -(this.px - this.x) / d; this.side = hypot(this.px + nx * 0.2, this.pz + nz * 0.2) < hypot(this.px - nx * 0.2, this.pz - nz * 0.2) ? 1 : -1;
     this.play('wick', end, this.kindling({ look: [[0, 1], [g, 0.7]], y: [[0, 0.034], [g * 0.7, 0.024], [g + 0.1, 0.034, 'out'], [w, 0.034]], hy: [[0, 0.006], [g, -0.002], [w, 0.002]], squash: [[0, 0], [g * 0.7, 0.45], [g + 0.08, -0.2, 'out'], [g + 0.3, 0]], gill: [[0, 0.4], [g * 0.7, 1.1], [g + 0.2, 0.15]],
@@ -282,7 +296,8 @@ export class Wickmother {
     if (t < g) { this.halt(dt); this.turnTo(atan2(this.px - this.x, this.pz - this.z), 8, dt, 3); }
     else if (t < w) {
       const a = atan2(this.px - this.x, this.pz - this.z), rel = wrap(a - this.yaw), off = this.far < 0.6 && abs(rel) < 1.4 ? asin(min(0.95, S.pass / max(S.pass, this.far))) * this.side : 0;
-      this.go(a + off, v, S.turn, dt, RUN); this.lay(t);
+      if (this.far < 0.32 && !this.fits(this.px, this.pz, RUN)) this.back = true;   // you're out past the edge: she swings round in front of you and runs back
+      this.go(this.back ? atan2(-this.x, -this.z) + 0.4 * this.side : a + off, v, S.turn, dt, RUN); this.lay(t);
     } else { this.halt(dt, 14); if (t < h - 0.1) this.lay(t); }
     this.kindle(h); this.line_(S, t, h, S.run);
     if (this.now(h)) { sfx.wickRun(S.run); juice.feel('impact'); const T = this.trail[this.laid - 1]; if (T) { this.quake(T.x, T.z, 1.4); this.owner.fx.impact(this.spot(T.x, T.z, _c, 0.02), this.color, 0.045, 16); } this.bounce(3); }
@@ -400,13 +415,13 @@ export class Wickmother {
   toss(S) {
     const M = this.marks, E = this.model.eggs; this.halt(this.dt);
     if (M.length < this.throws && this.t >= M.length * S.every) {       // the next one's Warning comes up as her tail does
-      const at = S.windup + M.length * S.every; M.push({ at, born: this.t, w: null, x: 0, z: 0, egg: E[M.length ? 5 : 7], scoop: at - min(S.windup, S.every) * 0.49, lock: at - S.windup * (1 - S.lock) });
+      const at = S.windup + M.length * S.every; M.push({ at, born: this.t, w: null, x: 0, z: 0, egg: E[7 - M.length * 2], scoop: at - min(S.windup, S.every) * 0.49, lock: at - S.windup * (1 - S.lock) });
     }
     for (const m of M) {
       if (m.done) continue;
       if (this.t < m.lock || !m.w) {
         const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
-        m.w ||= this.warn('dome', m.x, m.z, this.owner.flat, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius)); this.place(m.w, m.x, m.z, 0);
+        m.w ||= this.warn('dome', m.x, m.z, this.plate, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius)); this.place(m.w, m.x, m.z, 0);
       }
       this.fill(m.w, (this.t - m.born) / (m.at + S.flight - m.born));
       if (this.now(m.scoop)) {                                          // the flame goes from the egg onto the tip of her tail
@@ -442,7 +457,14 @@ export class Wickmother {
   // ---- Vigil: she runs a ring right round you, closes it, kindles, and everything inside it goes up. Then she is spent
   vigilStart(S) {
     const g = S.gather, w = g + (this.e.angry ? S.angryLap : S.lap), h = w + KINDLE, end = h + S.burn;
-    let cx = this.px, cz = this.pz; { const d = hypot(cx, cz); if (d > NEST) { cx *= NEST / d; cz *= NEST / d; } }
+    // round you, or as near as there is room for all of the ring on her ground
+    const run = S.radius + 0.05; let cx = this.px, cz = this.pz;
+    for (let n = 0; n < 40; n++) {
+      let over = 0.004, ox = 0, oz = 0;
+      for (let i = 0; i < 24; i++) { const s = sin(i / 24 * TAU), c = cos(i / 24 * TAU), x = cx + s * run, z = cz + c * run, past = hypot(x, z) - min(RUN, this.reach(x, z)); if (past > over) { over = past; ox = s; oz = c; } }
+      if (over <= 0.004) break; cx -= ox * over * 0.6; cz -= oz * over * 0.6;
+    }
+    { const d = hypot(cx - this.px, cz - this.pz), most = S.radius * 0.75; if (d > most) { cx = this.px + (cx - this.px) * most / d; cz = this.pz + (cz - this.pz) * most / d; } }   // (never so far that you stand outside it)
     this.when = { g, w, h }; this.ring = { x: cx, z: cz }; this.disc = null; this.swept = 0; this.laid = 0;
     const a = atan2(this.x - cx, this.z - cz), tan = wrap(a + PI / 2 - this.yaw); this.way = abs(tan) < PI / 2 ? 1 : -1; this.angle = a;   // whichever way round she already faces
     this.play('vigil', end, this.kindling({ look: [[0, 0.5], [g, 0]], y: [[0, 0.034], [g * 0.8, 0.023], [g + 0.12, 0.036, 'out'], [w, 0.034]], squash: [[0, 0], [g * 0.8, 0.55], [g + 0.1, -0.25, 'out'], [g + 0.35, 0]], roll: [[g, 0], [g + 0.3, 0.16 * this.way], [w - 0.1, 0.16 * this.way], [w + 0.1, 0]],
@@ -452,7 +474,7 @@ export class Wickmother {
   vigil(S) {
     const { g, w, h } = this.when, t = this.t + 1e-7, dt = this.dt, C = this.ring, R = S.radius, O = this.owner, run = R + 0.05;
     if (t < h) {
-      this.disc ||= this.warn('dome', C.x, C.z, this.plate ||= new THREE.RingGeometry(0, 1, 48, 8).rotateX(-PI / 2), this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
+      this.disc ||= this.warn('dome', C.x, C.z, this.plate, this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
       this.fill(this.disc, t / h);
     }
     const a = atan2(this.x - C.x, this.z - C.z), far = hypot(this.x - C.x, this.z - C.z);
@@ -462,7 +484,7 @@ export class Wickmother {
     else if (t < w) {
       const lead = 0.55 * this.way, tx = C.x + sin(a + lead) * run, tz = C.z + cos(a + lead) * run, left = max(0.15, w - t);   // toward the ring a little ahead of her, as fast as closing it in time takes
       const v = clamp((TAU + 0.45 - this.swept) * max(far, run * 0.7) / left, 0.35, S.speed * (this.e.angry ? S.angrySpeed : 1));
-      this.go(atan2(tx - this.x, tz - this.z), v, 6.5, dt, RUN); this.lay(t);
+      this.go(atan2(tx - this.x, tz - this.z), v, 6.5, dt, RUN + 0.1); this.lay(t);
     } else this.halt(dt, 14);
     this.kindle(h);
     if (this.now(h)) {

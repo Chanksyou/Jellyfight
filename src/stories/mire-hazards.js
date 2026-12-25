@@ -110,9 +110,14 @@ story('mire/bugs-keep-out-of-sourpools', {
   setup() { fresh({ bubbles: false, lash: false, elites: false }); calm(); },
   play() {
     const { run } = G(), L = mire().land, inside = L.sours.map((p) => run.stage.shun(p.x, p.z)), dry = L.roads.flat().filter(([x, z]) => run.stage.shun(x, z)).length;
-    const p = L.sours.reduce((a, b) => (b.r > a.r ? b : a)), R = p.r + 0.16, ways = Array.from({ length: 24 }, (_, i) => i / 24 * Math.PI).filter((a) => [0, Math.PI].every((o) => { const x = p.x + Math.cos(a + o) * R, z = p.z + Math.sin(a + o) * R; return L.at(x, z) > 0.005 && !run.stage.shun(x, z); })), a = ways[0];
-    stand(p.x - Math.cos(a) * R, p.z - Math.sin(a) * R); const e = spawn('roach', V(p.x + Math.cos(a) * R, L.at(p.x + Math.cos(a) * R, p.z + Math.sin(a) * R) + 0.01, p.z + Math.sin(a) * R), { hp: 500 }); let wet = 0, near = 9;
-    step(720, () => { if (mire().sour(e.pos.x, e.pos.z) > 0.5) wet++; near = Math.min(near, far(e.pos, G().player.position)); return near < 0.09; });
+    const p = L.sours.reduce((a, b) => (b.r > a.r ? b : a)), R = p.r + 0.16, ways = Array.from({ length: 24 }, (_, i) => i / 24 * Math.PI).filter((a) => [0, Math.PI].every((o) => { const x = p.x + Math.cos(a + o) * R, z = p.z + Math.sin(a + o) * R; return L.at(x, z) > 0.005 && !run.stage.shun(x, z); }));
+    let wet = 0, near = 0;
+    for (const a of [0, 0.35, 0.7].map((u) => ways[Math.floor(u * ways.length)])) {   // (from more than one side: the way round is hardly longer than the line through)
+      stand(p.x - Math.cos(a) * R, p.z - Math.sin(a) * R); step(1); step(120, () => G().enemies.nav.levels[0].flooded);   // (the map has to know where you are: half a second after a fresh start)
+      const e = spawn('roach', V(p.x + Math.cos(a) * R, L.at(p.x + Math.cos(a) * R, p.z + Math.sin(a) * R) + 0.01, p.z + Math.sin(a) * R), { hp: 500 }); let last = 9;
+      step(720, () => { if (mire().sour(e.pos.x, e.pos.z) > 0.5) wet++; last = Math.min(last, far(e.pos, G().player.position)); return last < 0.09; });
+      near = Math.max(near, last); G().enemies.clear();
+    }
     return done(ok(inside.every(Boolean) && dry === 0 && ways.length && wet < 12 && near < 0.12, { pools: inside.length, dry, ways: ways.length, wet, near: r2(near) }));
   },
 });

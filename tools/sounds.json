@@ -134,6 +134,30 @@
         "barrow-heal": { "cue": ["barrowHeal"], "vol": 0.14, "mode": "layer", "takes": ["elite-barrowback/heal-1.wav"] }
       }
     },
+    "elite-gloamwing": {
+      "for": ["elite gloamwing"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "gloam-call": { "cue": ["gloamCall", "wake"], "vol": 0.24, "mode": "layer", "takes": ["elite-gloamwing/wake-1.wav", "elite-gloamwing/wake-2.wav"] },
+        "gloam-angry": { "cue": ["gloamCall", "angry"], "vol": 0.28, "mode": "layer", "takes": ["elite-gloamwing/angry-1.wav"] },
+        "gloam-well": { "cue": ["gloamCall", "well"], "vol": 0.13, "mode": "layer", "takes": ["elite-gloamwing/well-1.wav", "elite-gloamwing/well-2.wav"] },
+        "gloam-flap": { "cue": ["gloamFlap", 1], "vol": 0.17, "mode": "replace", "takes": ["elite-gloamwing/flap-1.wav", "elite-gloamwing/flap-2.wav", "elite-gloamwing/flap-3.wav"] },
+        "gloam-open": { "cue": ["gloamOpen"], "vol": 0.3, "mode": "layer", "takes": ["elite-gloamwing/open-1.wav", "elite-gloamwing/open-2.wav"] },
+        "gloam-dust": { "cue": ["gloamDust"], "vol": 0.07, "mode": "replace", "takes": ["elite-gloamwing/dust-1.wav", "elite-gloamwing/dust-2.wav"] },
+        "gloam-puff": { "cue": ["gloamPuff"], "vol": 0.2, "mode": "replace", "takes": ["elite-gloamwing/puff-1.wav", "elite-gloamwing/puff-2.wav", "elite-gloamwing/puff-3.wav"] },
+        "gloam-rise": { "cue": ["gloamRise", 0.9], "vol": 0.26, "mode": "layer", "takes": ["elite-gloamwing/rise-1.wav"] },
+        "gloam-dive": { "cue": ["gloamDive", 0.2], "vol": 0.3, "mode": "layer", "takes": ["elite-gloamwing/dive-1.wav", "elite-gloamwing/dive-2.wav"] },
+        "gloam-land": { "cue": ["gloamLand"], "vol": 0.54, "mode": "layer", "takes": ["elite-gloamwing/land-1.wav", "elite-gloamwing/land-2.wav"] },
+        "gloam-clap": { "cue": ["gloamClap"], "vol": 0.56, "mode": "layer", "takes": ["elite-gloamwing/clap-1.wav", "elite-gloamwing/clap-2.wav"] },
+        "gloam-rip": { "cue": ["gloamRip"], "vol": 0.18, "mode": "replace", "takes": ["elite-gloamwing/rip-1.wav"] },
+        "gloam-twitch": { "cue": ["gloamTwitch"], "vol": 0.12, "mode": "replace", "takes": ["elite-gloamwing/twitch-1.wav", "elite-gloamwing/twitch-2.wav"] },
+        "gloam-hurt": { "cue": ["gloamHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-gloamwing/hurt-1.wav", "elite-gloamwing/hurt-2.wav"] },
+        "gloam-heal": { "cue": ["gloamHeal"], "vol": 0.14, "mode": "layer", "takes": ["elite-gloamwing/heal-1.wav"] }
+      }
+    },
     "elite-lampback": {
       "for": ["elite lampback"],
       "native24": true,

@@ -72,7 +72,7 @@ wmStory('breath-burns-in-front-only', "Her breath burns the cone before her: in 
   return ok(hits(a).length === 1 && hits(a)[0].amount === S.dmg && !hits(b).length, say({ stood: hits(a).map((d) => d.amount), behind: hits(b).length }));
 });
 
-wmStory('toss-lands-where-you-were', 'Her tail takes a flame from an egg and flings it where you are while its circle follows you: stand still and it hits, keep swimming and it misses. The egg grows its flame back. Angry, she tosses two.', () => {
+wmStory('toss-lands-where-you-were', 'Her tail takes a flame from an egg and flings it where you are while its circle follows you: stand still and it hits, keep swimming and it misses. The egg grows its flame back. Angry, she tosses three.', () => {
   const S = SK().toss, still = startWick('toss', { at: [0, 0.75] }), a = record('damage_taken'); let least = 9; whole(still, () => { least = Math.min(least, ...still.brain.model.eggs.map((g) => g.out)); });
   const stood = hits(a).length; step(200); const back = Math.min(...still.brain.model.eggs.map((g) => g.out)), e = startWick('toss', { at: [0, 0.75] }), b = record('damage_taken'); let way = 0;
   whole(e, () => { way += 0.4 / 60; put(e, way > 0.5 ? 1 - way : way, 0.72); });
@@ -159,4 +159,31 @@ wmStory('she-stays-in-one-piece', 'A whole fight and her healing build no shader
   for (let k = 0; k < 60 * 20; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); look(); } G().GAME.render();
   return ok(!bad && far < 0.52 && !under && slid < 1e-6 && stretch < 0.17 && APT.renderer.info.programs.length === built, say({ bad, far, slid, stretch, under, built, now: APT.renderer.info.programs.length, parts: M.holder.children.length }));
+});
+
+wmStory('keeps-to-her-ground', "On one side of her high ground the bank drops away. Wherever you stand along the edge, calm or angry, her runs stay up on it: her body never dips over, no foot hangs in the air, she never runs on the spot, and her ring still comes round you.", () => {
+  const out = [];
+  for (const atk of ['wick', 'vigil']) for (const angry of [false, true]) for (const at of [[0.175, 0.41], [0.41, -0.175]]) {   // (the drop, and the open side)
+    const e = startWick(atk, { at, angry }), B = e.brain, M = B.model; let low = 0, foot = 0, stuck = 0, x = B.x, z = B.z;
+    whole(e, () => { low = Math.min(low, M.ground(B.x, B.z)); for (const f of B.feet) foot = Math.min(foot, M.ground(f.x, f.z)); if (B.move === atk && B.speed > 0.15 && Math.hypot(B.x - x, B.z - z) < 5e-4) stuck++; x = B.x; z = B.z; });
+    out.push({ atk, angry, low, foot, stuck, off: atk === 'vigil' ? Math.hypot(B.ring.x - B.px, B.ring.z - B.pz) : 0 });
+  }
+  return ok(out.every((o) => o.low > -0.03 && o.foot > -0.08 && o.stuck < 10 && o.off < SK().vigil.radius), say(out));
+});
+
+wmStory('can-be-walked-out-of', 'A jelly swimming at four fifths of its ordinary speed, with no dash and a third of a second to react, gets clear of every one of her attacks, calm and angry.', () => {
+  const v = G().player.cfg.walkSpeed * 0.8 / 60, bad = [];
+  for (const atk of ['wick', 'breath', 'toss', 'vigil']) for (const angry of [false, true]) {
+    const e = startWick(atk, { at: [0, atk === 'toss' ? 0.55 : 0.3], angry }), B = e.brain, log = record('damage_taken'); let n = 0, x = B.px, z = B.pz;
+    whole(e, () => {
+      if (B.move === 'spent') e.cool = 1e9;                                    // (this attack alone, not the one after her rest)
+      if (B.move !== atk || ++n < 20) return;
+      let dx = z - B.z, dz = B.x - x;                                       // round her; out of the ring; away from the line
+      if (atk === 'vigil') { dx = x - B.ring.x; dz = z - B.ring.z; if (Math.hypot(dx, dz) > SK().vigil.radius + 0.06) return; if (Math.hypot(dx, dz) < 0.02) { dx = 0; dz = 1; } }
+      if (atk === 'wick') { let near = 0.2; dx = dz = 0; for (const t of B.trail.slice(0, B.laid)) { const d = Math.hypot(x - t.x, z - t.z); if (d < near) { near = d; dx = x - t.x; dz = z - t.z; } } }
+      const d = Math.hypot(dx, dz); if (d < 1e-6) return; x += dx / d * v; z += dz / d * v; tp(B.home.x + x, B.home.y + B.model.ground(x, z) + 0.002, B.home.z + z, 0);
+    });
+    if (hits(log).length) bad.push(atk + (angry ? ' angry' : ''));
+  }
+  return ok(!bad.length, { bad });
 });

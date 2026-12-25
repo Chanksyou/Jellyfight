@@ -647,6 +647,7 @@ export const sfx = {
     if (kind === 'headphones') { if (sample('wake-headphones')) return; }
     if (kind === 'veilcrane') return sfx.craneCall('hope');
     if (kind === 'barrowback') return sfx.barrowCall('wake');
+    if (kind === 'gloamwing') return sfx.gloamTwitch(0.7);
     if (kind === 'lampback') return sfx.lampCall('fear');
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
     if (kind === 'wickmother') return sfx.wickCall('wake');
@@ -2986,6 +2987,75 @@ export const sfx = {
       swell('noise', [900, 1800, 3200], 1.6, 0.03, { peak: 0.5, q: 1.4 });
       [2, 3, 4, 6].forEach((m, i) => swell('sine', [f * m * 0.97, f * m * 1.06], 1.8 - i * 0.2, 0.05 - i * 0.008, { delay: 0.1 + i * 0.2, peak: 0.4 }));
     });
+  },
+  // the Gloamwing (elites.js): a big pale moth, all soft wings and dust. Its takes are real wingbeats, cloth, sand, breath and a
+  // small creature's voice (pack elite-gloamwing); its voice, telegraphs and big hits keep these synthesized sounds as a light
+  // top (under), the rest play recorded alone.
+  // its voice: wake is a thin rising chitter as it sees your light, angry a shriek as its wings tear, well a soft trill
+  gloamCall(mood) {
+    if (!ready() || !gap('gloamCall', 300)) return; const before = taken, j = jitter(0.05);
+    if (mood === 'well') { if (sample('gloam-well')) return; } else if (mood === 'angry') { if (sample('gloam-angry', { urgent: true })) return; } else if (sample('gloam-call')) return;
+    under(before, () => {
+      const wing = tremolo(now(), now() + 0.9, mood === 'well' ? 17 : 31, 0.8); wing.out.connect(sfxBus);
+      if (mood === 'well') swell('sine', [880 * j, 1175 * j, 1046 * j], 0.7, 0.045, { peak: 0.3, out: wing.out });
+      else if (mood === 'angry') { swell('sawtooth', [1400 * j, 2300 * j, 1500 * j], 0.8, 0.04, { peak: 0.2, out: wing.out }); swell('noise', [3200 * j, 6200 * j, 3600 * j], 0.75, 0.08, { peak: 0.2, q: 1 }); }
+      else swell('triangle', [980 * j, 1500 * j, 1960 * j], 0.7, 0.04, { peak: 0.7, out: wing.out });
+    });
+  },
+  // one beat of its wings (k: how hard): a soft breath of air with a papery edge
+  gloamFlap(k = 1) {
+    if (!ready() || !gap('gloamFlap', 110)) return; const j = jitter(0.1);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => { if (sample('gloam-flap', { soft: true, max: 2 })) return; swell('noise', [420 * j, 900 * j, 380 * j], 0.17, 0.1, { peak: 0.4, q: 0.8 }); noise(3000 * j, 1.4, 0.05, 0.02, 'bandpass', 0.05); });
+  },
+  // its wings thrown wide: a long soft snap of cloth
+  gloamOpen() {
+    if (!ready() || !gap('gloamOpen', 200)) return; const j = jitter(0.06), before = taken; if (sample('gloam-open', { urgent: true })) return;
+    under(before, () => { swell('noise', [500 * j, 1700 * j, 800 * j], 0.32, 0.13, { peak: 0.5, q: 0.8 }); tone('triangle', 340 * j, 510 * j, 0.3, 0.04); });
+  },
+  // setting off round you for secs: a low flutter that climbs all the way to the dive
+  gloamCircle(secs = 3.5) {
+    if (!ready() || !gap('gloamCircle', 500)) return; const j = jitter(0.03), wing = tremolo(now(), now() + secs, 11, 0.7); wing.out.connect(sfxBus);
+    swell('triangle', [196 * j, 262 * j, 392 * j], secs, 0.035, { peak: 0.9, out: wing.out }); swell('noise', [700 * j, 1300 * j, 2200 * j], secs, 0.022, { peak: 0.9, q: 1.4, out: wing.out });
+  },
+  // a patch of dust shaken off, sifting down
+  gloamDust() { if (!ready() || !gap('gloamDust', 120)) return; if (sample('gloam-dust', { soft: true, max: 2 })) return; const j = jitter(0.12); swell('noise', [5200 * j, 3800 * j], 0.3, 0.03, { peak: 0.2, q: 0.9 }); },
+  // and bursting: a dry soft pop
+  gloamPuff() { if (!ready() || !gap('gloamPuff', 70)) return; if (sample('gloam-puff', { max: 3 })) return; const j = jitter(0.12); noise(1500 * j, 0.9, 0.11, 0.12, 'bandpass', 0, 600 * j); tone('sine', 210 * j, 90, 0.09, 0.09); },
+  // climbing over you, its eyespots lighting: a rising shimmer that stops dead as its wings fold, w s later
+  gloamRise(w = 1) {
+    if (!ready() || !gap('gloamRise', 200)) return; const j = jitter(0.03), before = taken; if (sample('gloam-rise', { urgent: true, steady: true, secs: w })) return;
+    under(before, () => { const wing = tremolo(now(), now() + w, 26, 0.75); wing.out.connect(sfxBus); swell('triangle', [330 * j, 520 * j, 880 * j], w, 0.06, { peak: 0.92, out: wing.out }); swell('noise', [900 * j, 1900 * j, 3600 * j], w, 0.05, { peak: 0.92, q: 1.2, out: wing.out }); });
+  },
+  // its aim is taken: a small glassy tick, the moment to go
+  gloamLock() { if (!ready() || !gap('gloamLock', 100)) return; tone('sine', 1760, 1740, 0.09, 0.05); tone('sine', 2637, 2620, 0.06, 0.02, 0.01); },
+  // folded, falling: air tearing past for secs, loudest as it lands
+  gloamDive(secs = 0.2) {
+    if (!ready() || !gap('gloamDive', 100)) return; const j = jitter(0.06), before = taken; if (sample('gloam-dive', { urgent: true, peakAt: now() + secs })) return;
+    under(before, () => swell('noise', [700 * j, 2400 * j, 5200 * j], secs + 0.03, 0.2, { peak: 0.92, q: 0.8 }));
+  },
+  // the whole of it hitting the ground: a deep soft thud and a burst of dust
+  gloamLand() {
+    if (!ready() || !gap('gloamLand', 100)) return; const j = jitter(0.07), before = taken; if (sample('gloam-land', { urgent: true })) return;
+    under(before, () => { tone('sine', 125 * j, 42, 0.32, 0.24); tone('triangle', 260 * j, 95 * j, 0.14, 0.13); noise(1900 * j, 0.8, 0.09, 0.14, 'bandpass', 0, 700 * j); swell('noise', [3400 * j, 1500 * j], 0.45, 0.07, { delay: 0.02, peak: 0.06, q: 0.7 }); });
+  },
+  // the clap, its loudest sound: two great wings meeting, and the gust off them
+  gloamClap() {
+    if (!ready() || !gap('gloamClap', 150)) return; const j = jitter(0.05), before = taken; if (sample('gloam-clap', { urgent: true })) return;
+    under(before, () => { noise(1500 * j, 0.8, 0.05, 0.3, 'bandpass', 0, 700 * j); tone('sine', 170 * j, 52, 0.22, 0.22); swell('noise', [2600 * j, 1200 * j, 500 * j], 0.5, 0.15, { delay: 0.02, peak: 0.1, q: 0.7 }); });
+  },
+  // its wings tearing along their edges
+  gloamRip() { if (!ready() || !gap('gloamRip', 300)) return; if (sample('gloam-rip', { urgent: true })) return; const j = jitter(0.08), tear = tremolo(now(), now() + 0.6, 42, 0.9); tear.out.connect(sfxBus); swell('noise', [2200 * j, 4800 * j, 3000 * j], 0.6, 0.12, { peak: 0.3, q: 1.1, out: tear.out }); },
+  // a dry scrabble: legs and wings on moss (k: how loud)
+  gloamTwitch(k = 1) { if (!ready() || !gap('gloamTwitch', 150)) return; quieter(k, () => { if (sample('gloam-twitch', { soft: true })) return; const j = jitter(0.1), wing = tremolo(now(), now() + 0.3, 24, 0.9); wing.out.connect(sfxBus); swell('noise', [1400 * j, 2600 * j, 1800 * j], 0.28, 0.07, { peak: 0.3, q: 1.3, out: wing.out }); }); },
+  // hit: a small chirp and a puff off its fur
+  gloamHurt() {
+    if (!ready() || !gap('gloamHurt', 90)) return; const j = jitter(0.1), before = taken; if (sample('gloam-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { tone('triangle', 1500 * j, 980 * j, 0.09, 0.07); noise(2400 * j, 1.2, 0.05, 0.06, 'bandpass'); });
+  },
+  // beaten, it heals (played in place of boom): a soft chord opening as the violet drains out of it
+  gloamHeal() {
+    if (!ready() || !gap('gloamHeal', 500)) return; const f = 293.7 * jitter(0.01), before = taken; if (sample('gloam-heal')) return;
+    under(before, () => { swell('noise', [1200, 2600, 4200], 2, 0.025, { peak: 0.5, q: 1.3 }); [1, 1.5, 2, 3].forEach((m, i) => swell('sine', [f * m * 0.98, f * m], 2.4 - i * 0.25, 0.05 - i * 0.008, { delay: 0.1 + i * 0.22, peak: 0.35 })); });
   },
   // the Lampback (elites.js): a low, heavy leaf-scaled gardener, afraid rather than angry, on soft moss and earth. Its takes are real
   // squeaks, snorts, purrs, dry leaves, earth, wood and whips (pack elite-lampback); its voice, telegraphs and big hits keep these
