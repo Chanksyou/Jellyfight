@@ -1,6 +1,7 @@
 // Stories: the camera. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
+import { view } from '../camera.js';
 import { G, V, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, jumpAtCabinets, kitchenSinkTap, toeKick, tp } from './kit.js';
 
 story('camera/desktop-starts-15-percent-closer', {
@@ -409,3 +410,27 @@ story('camera/sees-past-a-door-it-is-behind', cameraBehindDoors(['front', 'bedro
 story('camera/sees-the-jelly-in-a-corner', cameraInCorners([[0.03, 1.17, -2.2]]));
 // the start, beside the walls and furniture round it, and the entry with its doors
 story('camera/glides-in-before-a-wall', cameraGlide(() => [...cameraSpots().filter((_, i) => i % 3 === 0), [4.1, 0.05, 1.2], [4.1, 0.05, 3.4]]));
+
+story('camera/a-false-mouse-jump-turns-nothing', {
+  about: 'While a browser holds the mouse it now and then reports one huge move nobody made. It turns nothing and leaves a pick\'s cursor where it is, also as the first move after the mouse is captured. A hard real flick (half a turn in 60 ms, or a whole one in 80 ms with a high-DPI mouse) turns the camera all the way, and so does one that a stutter delivers in one piece.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { input, tpc } = G(), cursor = document.querySelector('.menu-cursor'), smooth = (t) => (t = Math.min(1, Math.max(0, t)), t * t * t * (10 - 15 * t + 6 * t * t));
+    let now = 1000; stub(performance, 'now', () => now);
+    const move = (x, y = 0) => dispatchEvent(new MouseEvent('mousemove', { movementX: x, movementY: y }));
+    // the camera's turn, in px of mouse, for these moves, each on a frame `ms` long
+    const turned = (moves, ms = 1000 / 60) => { input.consumeMouse(); const yaw = tpc.yaw; for (const [x, y] of moves.map((m) => [].concat(m))) { now += ms; move(x, y); step(1); } return Math.round((yaw - tpc.yaw) / (tpc.cfg.sensitivity * view.speed)); };
+    const flick = (px, secs, frame, off) => { const out = []; let at = 0; for (let t = off * frame; t < secs + frame; t += frame) { const to = Math.round(px * smooth(t / secs)); out.push(to - at); at = to; } return out; };
+    try {
+      input.locked = true;
+      const jumps = [683, 960, 1280, -1280].map((x) => turned([20, x, 20])), back = turned([20, 1280, -1280, 20]), down = turned([20, [0, 900], 20]);
+      document.dispatchEvent(new Event('pointerlockchange')); input.locked = true; document.getElementById('g-over').hidden = true;   // (no lock really held: the pause menu opened)
+      const first = turned([1280, 5]);
+      let short = 0;
+      for (const [px, secs] of [[1257, 0.06], [2513, 0.08], [5026, 0.15]]) for (const hz of [60, 144, 240]) for (let off = 0; off < 1; off += 0.1) if (turned(flick(px, secs, 1 / hz, off), 1000 / hz) !== px) short++;
+      const stutter = turned([20, 1257, 20], 120);
+      input.pointing = true; const was = cursor.style.transform; turned([1280]); const held = cursor.style.transform === was; turned([30]); const moves = cursor.style.transform !== was;
+      return ok(jumps.every((x) => x === 40) && back === 40 && down === 40 && first === 5 && short === 0 && stutter === 1297 && held && moves, { jumps, back, down, first, short, stutter, held, moves });
+    } finally { input.pointing = input.locked = false; delete performance.now; }
+  },
+});
