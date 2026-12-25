@@ -234,9 +234,9 @@ void main() {
   vec3 light = uSky * 0.5 + uMoon * 0.5 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002); vec4 w = texture2D(uWeave, onMap(vW.xz)); vec3 alive = mix(uAlive, uAlive * uCopper * 1.2, 0.4) * uEmit * (1.0 - 0.8 * max(w.b, dull));
   vec3 body = mix(uShoal, uShoal * uCopper * 1.3, 0.55);
   if (kind < 1.5) {
-    float down = vOf.y, thread = kind, fast = vFlow.y - uT * (0.7 + 0.35 * min(1.0, more)); vec2 q = vec2(vFlow.x, fast); float h = ropes(q), hx = ropes(q + vec2(0.004, 0.0)) - h, hy = ropes(q + vec2(0.0, 0.02)) - h;
+    float down = vOf.y, thread = kind, fast = vFlow.y - uT * 0.85; vec2 q = vec2(vFlow.x, fast); float h = ropes(q), hx = ropes(q + vec2(0.004, 0.0)) - h, hy = ropes(q + vec2(0.0, 0.02)) - h;
     vec2 along = normalize(cross(vec3(0.0, 1.0, 0.0), v).xz + 1e-5); vec3 across = vec3(along.x, 0.0, along.y), n = normalize(v * 0.8 + vec3(0.0, 0.5 * (1.0 - down), 0.0) - across * (hx * 22.0 + vFlow.z * 0.6) + vec3(0.0, hy * 9.0, 0.0));
-    // (at rest the middle of it runs; when its basin is stirred it runs out to its edges)
+    // (at rest the middle of it runs; when its basin is stirred it runs out to its edges, and no faster: uT times a speed that changes would run it backward as that drops)
     float wide = mix(0.62, 1.0, min(1.0, more)), edge = smoothstep(wide, wide - 0.32, side + 0.55 * (h - 0.5) * (1.0 - 0.5 * thread)), rope = smoothstep(0.4 - 0.16 * min(1.0, more), 0.64 - 0.16 * min(1.0, more), h), glance = 0.04 + 0.96 * pow(1.0 - max(0.0, dot(n, v)), 3.0);
     float air = smoothstep(0.02, 0.8, down) * smoothstep(0.5 - 0.14 * down, 0.7 - 0.14 * down, h);
     c = body * light * (0.55 + 0.9 * rope) + mix(uAirLow, uAirHigh, 0.3) * glance * 0.8; c = mix(c, uFoam * light * 1.15, air * 0.85);

@@ -16,7 +16,7 @@
 //                   touch: only the bug's body brushed the jelly (run.js contactDamage), not its attack
 //   status_applied  { targetId, status, duration? }  status: 'slow' | 'mark' | 'stun' | 'pin' (a stun that stops it dead) | 'trap' (held still in a bubble, with no sparks: trap-on-hit) | 'chill' | 'freeze' | 'thaw' | 'crust' (salt over a bug on the Paleshore: `slow` of its speed lost until the next hit, which does `more`) | 'bleed' (the jelly: `strength` Health a second for `duration` s, each one stacking)
 //   knockback       { targetId, dir, force, launch?, tumble?, collisionDamage? } dir: unit Vector3. launch: minimum upward speed; tumble: seconds the jelly has almost no grip (the stick can't cancel the throw); collisionDamage: extra damage if the push hits scenery (never another enemy); pushHits: damage to each other bug it slides through (pushed-hits)
-//   crust_cracked   { targetId, pos, r }            a hit cracked the salt over a bug open (enemies.js; shore-crust.js shows it)
+//   crust_cracked   { targetId, pos, r }            a hit cracked the salt over a bug open (enemies.js; for the Stillclaw's fight)
 //   enemy_spawned   { targetId, type }               a bug came out (enemies.js spawn; never an Elite or a boss)
 //   damage_dealt    { source, amount }               Health a hit really took off a bug, Elite or Boss (after bonuses, not the overkill); run.dealt adds it up by source
 //   enemy_hit       { targetId, amount, color, pos, feedback?, shell? }  after an enemy's HP went down; shell: it has a hard shell (the hard-shell word), presentation only
