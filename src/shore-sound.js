@@ -104,6 +104,17 @@ export const SOUNDS = {
     hiss(c, out, n, t, 3800, 700, 0.6, 0.12, 0.9); tone(c, out, t, rnd(210, 250), 62, 0.3, 0.9); hiss(c, out, n, t + 0.02, 900, 2400, 0.6, 0.7, 0.6, 0.06);
     for (let i = 0, k = 9 + take * 3; i < k; i++) { const f = rnd(700, 1700), at = t + 0.55 + rnd(0, 0.85); tone(c, aside(c, out, rnd(-0.8, 0.8)), at, f, f * 1.5, 0.04, 0.2); hiss(c, out, n, at, 5200, 3400, 1, 0.03, 0.16); }
   } },
+  // something tall has begun to spit: dry ticks, ever closer together, and a thin hum climbing under them
+  'bolt-hum': { level: 0.06, reach: 4.5, gap: 1, long: 3, takes: 2, own: true, play(c, out, t, n, hard, take) {
+    for (let at = t, u = 0; u < 1; u = (at - t) / 2.95) { hiss(c, aside(c, out, rnd(-0.4, 0.4)), n, at, rnd(3800, 7500), rnd(2600, 4200), 1.4, 0.012 + 0.02 * u, 0.25 + 0.6 * u); at += rnd(0.5, 1.4) * (0.13 - 0.095 * u); }
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(94 + 6 * take, t); o.frequency.linearRampToValueAtTime(118 + 6 * take, t + 2.95); f.type = 'bandpass'; f.Q.value = 2.5; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2600, t + 2.95);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 2.9); g.gain.linearRampToValueAtTime(0.0001, t + 2.98); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + 3);
+  } },
+  // it is struck: a crack with no body to it, the tear of it, and the thunder rolling off over the flats
+  'bolt-strike': { level: 0.13, reach: 9, gap: 0.5, long: 2.6, takes: 3, own: true, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 6500, 1800, 0.5, 0.07, 1.1, 0.001); for (const [d, k] of [[0.03, 0.7], [0.09, 0.5], [0.17 + 0.03 * take, 0.6], [0.26, 0.35]]) hiss(c, out, n, t + d, rnd(3000, 5200), rnd(700, 1300), 0.7, 0.06, k, 0.001);
+    tone(c, out, t, 170, 48, 0.35, 1); hiss(c, out, n, t + 0.05, 420, 70, 0.5, 1.1, 0.9, 0.04, 'lowpass'); for (let i = 0; i < 2 + take; i++) hiss(c, aside(c, out, rnd(-0.7, 0.7)), n, t + 0.45 + 0.4 * i + rnd(0, 0.15), rnd(180, 260), 60, 0.5, 0.9, 0.5 / (i + 1), 0.15, 'lowpass');
+  } },
   // low, soft and through the nose: two notes. Down; or up, as if asking; or down, with another answering from beside it
   'bird-call': { level: 0.05, reach: 9, gap: 0.5, long: 1, takes: 3, play(c, out, t, n, hard, take) {
     const say = (to, at, hz, end, dur, k) => {

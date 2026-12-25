@@ -3,7 +3,7 @@ import { G, fresh, ok, step, story, stub, tp } from './kit.js';
 import { bus } from '../events.js';
 import * as THREE from 'three';
 import { buildShore } from '../shore.js';
-import { STEEP } from '../shore-plants.js';
+import { STEEP, stoneOver } from '../shore-plants.js';
 import { corruption, hills } from '../vfx.js';
 
 const shore = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
@@ -17,17 +17,43 @@ const picture = () => { const { APT, GAME } = G(), gl = APT.renderer.getContext(
 // how many pixels of a hundred differ between two pictures, and how much brighter (0..255) those are in the second
 const between = (a, b) => { let n = 0, up = 0; for (let i = 0; i < a.length; i += 4) { const d = [0, 1, 2].map((c) => b[i + c] - a[i + c]); if (Math.max(...d.map(Math.abs)) > 14) { n++; up += (d[0] + d[1] + d[2]) / 3; } } return [r3(n / a.length * 400), r3(up / Math.max(1, n))]; };
 
-story('shore/something-grows-in-every-view', {
-  about: 'From the four places, the roads and the high grounds, the camera always has at least 400 plants of eight kinds or more in it; and each of those seven grounds has a mix of plants of its own.',
+// f(shore) on number 7, which is up, and on two more. (Those are built out of sight: they hear nothing, and what they take from this one is given back)
+const onThree = (f) => { stub(bus, 'on', () => () => {}); const kept = [{ ...hills }, { ...corruption }], out = { 7: f(shore()) }; for (const seed of [3, 12]) out[seed] = f(buildShore(new THREE.Scene(), seed)); Object.assign(hills, kept[0]); Object.assign(corruption, kept[1]); return out; };
+// all that is rooted: [x, z, size, kind], and who is within a hand's breadth of whom
+const rootedOn = (M) => { const all = [], map = new Map(), key = (x, z) => Math.floor(x * 10) * 1000 + Math.floor(z * 10); plants(M, (K, x, z, size) => { if (K.kind.wades || K.kind.hang) return; const p = [x, z, size, K.name], k = key(x, z); all.push(p); if (!map.has(k)) map.set(k, []); map.get(k).push(p); });
+  return { all, by: (p) => [-1, 0, 1].flatMap((a) => [-1, 0, 1].flatMap((b) => map.get(key(p[0], p[1]) + a * 1000 + b) || [])).filter((q) => q !== p && Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.1) }; };
+
+story('shore/every-place-has-its-own-garden', {
+  about: 'Each of the four places, the three high grounds and the bog\'s end has a garden of its own, on three shores: one kind leads it, four at the most are nearly all of it, and no two of them have the same leader. (The moss lies under all of them, and what hangs or floats is not counted.)',
   shore: true,
   setup() { fresh({ elites: false, bubbles: false }); },
   play() {
-    const M = shore(), L = M.land, seen = views(L).map((v) => { facing(...v); step(20); return [M.meadow.drawn, M.meadow.kinds.filter((K) => K.mesh.visible).length]; });
-    const grounds = [...L.places.map((p) => [p.kind, p.x, p.z, p.r]), ...L.tops.map((t) => [t.make, t.x, t.z, 1.35])], mix = Object.fromEntries(grounds.map(([n]) => [n, {}]));
-    plants(M, (K, x, z) => { for (const [n, a, b, r] of grounds) if (Math.hypot(x - a, z - b) < r) mix[n][K.name] = (mix[n][K.name] || 0) + 1; });
-    const share = Object.values(mix).map((m) => { const all = Object.values(m).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(m).map(([k, n]) => [k, n / all])); });
-    let alike = 0; share.forEach((a, i) => share.slice(i + 1).forEach((b) => { let s = 0; for (const k in a) s += Math.min(a[k], b[k] || 0); alike = Math.max(alike, s); }));   // (1: the same plants, in the same parts)
-    return ok(seen.every(([n, kinds]) => n > 400 && kinds >= 8) && alike < 0.8, { seen, alike: r3(alike), mix });
+    const seen = onThree((M) => { const L = M.land, { all } = rootedOn(M);
+      return [...L.places.map((p) => [p.kind, p.x, p.z, p.r]), ...L.tops.map((t) => [t.make, t.x, t.z, 1.35]), ['bog', L.home.sx * 2.8, L.home.sz * 2.8, 1.2]].map(([place, x, z, r]) => {
+        const n = {}; let sum = 0; for (const [a, b, , name] of all) if (name !== 'cushion' && Math.hypot(a - x, b - z) < r) { n[name] = (n[name] || 0) + 1; sum++; }
+        const kinds = Object.entries(n).sort((a, b) => b[1] - a[1]); return { place, sum, leads: kinds[0]?.[0], share: r3((kinds[0]?.[1] || 0) / sum), four: r3(kinds.slice(0, 4).reduce((a, [, v]) => a + v, 0) / sum) };
+      });
+    });
+    return ok(Object.values(seen).every((places) => places.every((p) => p.sum > 15 && p.share > 0.35 && p.four > 0.9) && new Set(places.map((p) => p.leads)).size === places.length), seen);
+  },
+});
+
+story('shore/the-garden-draws-the-land', {
+  about: 'What grows lies in drifts along the edges of the land, on three shores: the foot of a cliff or a rock, a pool\'s rim, a brink, a river\'s bank, a road\'s shoulder. They stand over three times as thick within 6 cm of one as they do a hand (18 cm) and more from it; none stands by itself; most have their own kind close by; and those that do are nearly of a size, so a drift swells and thins instead of being dotted. From the places, the roads and the high grounds there is always some in sight.',
+  shore: true,
+  setup() { fresh({ elites: false, bubbles: false }); },
+  play() {
+    const seen = onThree((M) => {
+      const L = M.land, { at } = L, stone = stoneOver(L, M.solids.filter((m) => m.name !== 'shore edge')), { all, by } = rootedOn(M), middle = (a) => r3(a.sort((p, q) => p - q)[a.length >> 1]), steep = (x, z) => Math.hypot(at(x + 0.06, z) - at(x - 0.06, z), at(x, z + 0.06) - at(x, z - 0.06)) > 0.1;
+      const inPlay = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < 3.4 && L.tops.every((t) => Math.hypot(t.x - x, t.z - z) > 1);   // (where an Elite fights there are no edges)
+      const edge = (x, z) => { const S = M.here(x, z), d = Math.min(Math.abs(S.pool), Math.max(0, S.road - 0.2)); for (let q = 0; q < d; q += 0.03) for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * Math.PI / 6) * q, Z = z + Math.sin(i * Math.PI / 6) * q; if (steep(X, Z) || M.here(X, Z).bed > 0.5 || stone.inside(X, Z)) return q; } return d; };
+      const mine = all.filter((p, i) => i % 4 === 0 && inPlay(p[0], p[1])).map((p) => edge(p[0], p[1])), open = []; for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) { const x = (i + 0.5) / 60 * 6.8 - 3.4, z = (j + 0.5) / 60 * 6.8 - 3.4, S = M.here(x, z); if (inPlay(x, z) && S.worn < 0.9 && S.pool > 0.015 && S.slope < 0.7 && !stone.inside(x, z)) open.push(edge(x, z)); }
+      const thick = (near) => mine.filter(near).length / mine.length / (open.filter(near).length / open.length), atEdge = thick((d) => d < 0.06), off = thick((d) => d >= 0.18);   // (1: as on ground sown evenly)
+      let alone = 0, kin = 0, leaves = 0; const uneven = []; for (const p of all) { const near = by(p); if (near.length < 4) alone++; if (p[3] === 'cushion') continue; leaves++; const own = near.filter((q) => q[3] === p[3]); if (own.length > 1) { kin++; const mean = own.reduce((s, q) => s + q[2], 0) / own.length; uneven.push(Math.abs(p[2] / mean - 1)); } }
+      return { n: all.length, atEdge: r3(atEdge), off: r3(off), alone: r3(alone / all.length), kin: r3(kin / leaves), uneven: middle(uneven) };
+    });
+    const views_ = views(shore().land).map((v) => { facing(...v); step(20); return shore().meadow.drawn; });
+    return ok(Object.values(seen).every((s) => s.atEdge > 3 * s.off && s.alone < 0.05 && s.kin > 0.7 && s.uneven < 0.15) && views_.every((n) => n > 200), { ...seen, views: views_ });
   },
 });
 
@@ -77,8 +103,7 @@ story('shore/plants-stand-on-the-ground', {
       }
       return { n, ...bad };
     };
-    // (another shore is built out of sight: it hears nothing, and what it takes from this one is given back)
-    stub(bus, 'on', () => () => {}); const kept = [{ ...hills }, { ...corruption }], seen = { 7: stood(shore()) }; for (const seed of [3, 12]) seen[seed] = stood(buildShore(new THREE.Scene(), seed)); Object.assign(hills, kept[0]); Object.assign(corruption, kept[1]);
+    const seen = onThree(stood);
     return ok(Object.values(seen).every((v) => v.n > 4000 && v.steep === 0 && v.floats + v.buried + v.inside < v.n * 0.002), seen);
   },
 });
@@ -120,12 +145,12 @@ story('shore/plants-wake-with-the-land', {
 });
 
 story('shore/a-phone-can-draw-its-plants', {
-  about: 'All the plants together take 16 draws and 120,000 triangles at the most, wherever on the shore a phone looks, asleep or awake.',
+  about: 'All the plants together take 16 draws and 120,000 triangles at the most, wherever on the shore a phone looks, level or down on them, asleep or awake.',
   shore: true,
   setup() { fresh({ elites: false, bubbles: false }); },
   play() {
-    const M = shore(), seen = []; for (const wake of [false, true]) { if (wake) for (let i = 0; i < 3; i++) M.wake(i, 1); for (const v of views(M.land)) { facing(...v); step(40); seen.push([M.meadow.kinds.filter((K) => K.mesh.visible).length, M.meadow.triangles, r3(M.meadow.reach)]); } }
-    M.sleep();
+    const M = shore(), { tpc } = G(), pitch = tpc.pitch, seen = []; for (const wake of [false, true]) for (const down of [pitch, 0.6]) { tpc.pitch = down; if (wake) for (let i = 0; i < 3; i++) M.wake(i, 1); for (const v of views(M.land)) { facing(...v); step(40); seen.push([M.meadow.kinds.filter((K) => K.mesh.visible).length, M.meadow.triangles, r3(M.meadow.reach)]); } }
+    tpc.pitch = pitch; M.sleep();
     return ok(seen.every(([d, t]) => d <= 16 && t <= 120000), { seen });
   },
 });

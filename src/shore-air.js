@@ -7,7 +7,7 @@
 //               the jelly or a bug walks into it: then it comes apart round whoever did. It hurts no one
 //   Drift       pale seeds and threads of gossamer that sail over in ones and twos, come down, and lie until a gust or a landing lifts them again; and over the five
 //               springs, glimmers going slowly up
-//   Moths       dust-blue, about the springs' glimmers. In the quiet a few leave them for the jelly's light, and at the first bug they are gone
+//   Moths       dust-blue, about the springs' glimmers. They keep to them, and drift off to the other side as the jelly comes up
 //
 // Dust has the colour of the salt it came from, and is lit by the moon, the jelly, and whatever light goes by in the cracks under it. All of it thins out before the
 // jelly (`clearOf`), so none of it hides a fight. Costs: five draws, and one upload each.
@@ -74,7 +74,7 @@ class Air {
   constructor({ root, land, uniforms, seed, stain, awakeAt, rooted }) {
     Object.assign(this, { land, U: uniforms, stain, awakeAt, rooted, random: rng(seed + 901) }); this.sky = new Heavens(uniforms, rng(seed + 902)); this.t = 0; this.glass = uniforms.uMirror.value;
     const own = this.own = { ...uniforms, uDust: { value: lit('shore-air-dust', '#b4bac6') }, uStir: { value: Array.from({ length: STIRS }, () => new THREE.Vector4(0, 0, 0.01, 0)) } };
-    this.stirs = Array.from({ length: STIRS }, () => ({ who: null, x: 0, z: 0, run: 0, hand: 1 })); this.slow = 0; this.quiet = 0; this.at = new THREE.Vector3();
+    this.stirs = Array.from({ length: STIRS }, () => ({ who: null, x: 0, z: 0, run: 0, hand: 1 })); this.slow = 0; this.at = new THREE.Vector3();
     this.makeStreamers(root, own); this.makePuffs(root, own); this.makeDevil(root, own); this.makeDrift(root, own); this.makeMoths(root, own);
     bus.on('land', ({ pos, drop }) => { if (drop > 0.03) this.burst(pos.x, pos.y, pos.z, Math.min(1, 0.25 + drop * 3.2)); });
     this.sleep();
@@ -132,8 +132,8 @@ class Air {
   stir(dt, P, bugs) {
     const S = this.stirs, V = this.own.uStir.value;
     if ((this.slow -= dt) <= 0) {
-      this.slow = 0.15; S[0].who = P; let k = 1; this.fright = false;
-      for (const e of bugs) { if (e.dead || e.proxy) continue; const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (d < 1.1) this.fright = true; if (k < STIRS && d < 1.8 && !e.T.fly) S[k++].who = e; }
+      this.slow = 0.15; S[0].who = P; let k = 1;
+      for (const e of bugs) { if (e.dead || e.proxy) continue; if (k < STIRS && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.8 && !e.T.fly) S[k++].who = e; }
       for (; k < STIRS; k++) S[k].who = null;
     }
     for (let i = 0; i < STIRS; i++) {
@@ -316,28 +316,25 @@ class Air {
         vLight = mix(uWingA, uWingB, clamp(position.y * 1.1 - 0.15 + 0.4 * fract(aHow.z * 7.0) - 0.2, 0.0, 1.0)) * (uSky * 0.7 + uMoon * 0.6 + uJellyColor * min(1.4, uJellyLight / (dot(to, to) + 0.012)) * 0.7); put(at);
       }`, /* glsl */`
       float a = vOn.w * (1.0 - vAir), spot = smoothstep(0.17, 0.1, distance(abs(vOn.xy), vec2(0.6, 0.3))); vec3 col = vLight * (1.0 - 0.5 * spot) * (0.8 + 0.4 * smoothstep(0.0, 0.5, vOn.z));`), 0.3);
-    this.moths = Array.from({ length: MOTHS }, (_, i) => ({ home: this.land.springs[i % this.land.springs.length], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, seed: this.random(), sit: 0, beat: this.random() * 9, face: 0, up: 0, near: false }));
+    this.moths = Array.from({ length: MOTHS }, (_, i) => ({ home: this.land.springs[i % this.land.springs.length], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, seed: this.random(), sit: 0, beat: this.random() * 9, face: 0, up: 0 }));
   }
   flutter(dt, P) {
-    const { land, random, t } = this, A = this.mothAt.array, B = this.mothHow.array; let with_ = 0;
-    this.quiet = this.fright ? 0 : this.quiet + dt; const calm = this.quiet > 2.5;
+    const { land, random, t } = this, A = this.mothAt.array, B = this.mothHow.array;
     for (let i = 0; i < MOTHS; i++) {
-      const m = this.moths[i], q = m.seed * 40, dj = Math.hypot(P.x - m.x, P.z - m.z), was = m.near;
-      m.near = calm && with_ < 3 && dj < (was ? 2.4 : 1.7); if (m.near) with_++;
-      if (was && !m.near) { m.vx += (m.x - P.x) / (dj + 0.05) * 0.5; m.vz += (m.z - P.z) / (dj + 0.05) * 0.5; m.vy += 0.3; }      // (off, all ways at once)
+      const m = this.moths[i], q = m.seed * 40, dj = Math.hypot(P.x - m.x, P.z - m.z), off = 0.6 * smooth(0.55, 0.25, dj) / (dj + 0.05);      // (off: how far it keeps to the side away from the jelly)
       // about the light it wants: in loops of its own that never close, nearer and then further
-      const c = m.near ? P : m.home, r = m.near ? 0.12 + 0.09 * Math.sin(t * 0.9 + q) : m.home.r * (0.35 + 0.25 * Math.sin(t * 0.21 + q)), a = t * (m.near ? 1.7 + 0.5 * m.seed : 0.35) * (i % 2 ? 1 : -1) + q + 0.8 * Math.sin(t * 1.3 + q), x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
-      const y = m.near ? P.y + 0.13 + 0.07 * Math.sin(t * 1.9 + q * 2) : land.at(m.x, m.z) + 0.1 + 0.07 * Math.sin(t * 0.8 + q), floor = Math.max(land.at(m.x, m.z), land.level(m.x, m.z)) + 0.006;
-      if (m.sit > 0) { m.sit -= dt; if (m.near !== was || (dj < 0.16 && !m.near) || this.fright && dj < 1) m.sit = 0; m.vx = m.vy = m.vz = 0; m.y = floor; m.up += (1.35 - m.up) * Math.min(1, dt * 5); }
+      const c = m.home, r = c.r * (0.35 + 0.25 * Math.sin(t * 0.21 + q)), a = t * 0.35 * (i % 2 ? 1 : -1) + q + 0.8 * Math.sin(t * 1.3 + q), x = c.x + Math.cos(a) * r + (m.x - P.x) * off, z = c.z + Math.sin(a) * r + (m.z - P.z) * off;
+      const y = land.at(m.x, m.z) + 0.1 + 0.07 * Math.sin(t * 0.8 + q), floor = Math.max(land.at(m.x, m.z), land.level(m.x, m.z)) + 0.006;
+      if (m.sit > 0) { m.sit -= dt; if (dj < 0.35) m.sit = 0; m.vx = m.vy = m.vz = 0; m.y = floor; m.up += (1.35 - m.up) * Math.min(1, dt * 5); }
       else {
         const k = Math.min(1, dt * 3), dx = x - m.x, dy = y - m.y, dz = z - m.z, d = Math.hypot(dx, dy, dz) + 1e-4, v = Math.min(0.42, 0.08 + d * 1.3); m.vx += (dx / d * v + 0.13 * Math.sin(t * 9 + q) - m.vx) * k; m.vy += (dy / d * v + 0.16 * Math.sin(t * 7.3 + q * 3) - m.vy) * k; m.vz += (dz / d * v + 0.13 * Math.cos(t * 8.1 + q) - m.vz) * k;
         m.x += m.vx * dt; m.y = Math.max(floor, m.y + m.vy * dt); m.z += m.vz * dt; m.beat += dt * (17 + 5 * m.seed); m.up = 0.35 + 0.85 * Math.sin(m.beat);
         const f = Math.atan2(m.vx, m.vz) - m.face; m.face += Math.atan2(Math.sin(f), Math.cos(f)) * Math.min(1, dt * 6);
-        if (!m.near && m.y - floor < 0.03 && land.level(m.x, m.z) < -1 && random() < dt * 0.6) m.sit = 3 + 6 * random();
+        if (m.y - floor < 0.03 && land.level(m.x, m.z) < -1 && random() < dt * 0.6) m.sit = 3 + 6 * random();
       }
       const o = i * 4; A[o] = m.x; A[o + 1] = m.y; A[o + 2] = m.z; A[o + 3] = 0.0125 + 0.004 * m.seed; B[o] = m.face; B[o + 1] = m.up; B[o + 2] = m.seed; B[o + 3] = m.sit > 0 ? 0 : -0.35;
     }
-    this.round = with_; upload(this.mothAt, MOTHS * 4); upload(this.mothHow, MOTHS * 4);
+    upload(this.mothAt, MOTHS * 4); upload(this.mothHow, MOTHS * 4);
   }
 
   update(dt, { shore, player, bugs, camera, low }) {
@@ -347,6 +344,6 @@ class Air {
     const flat = 0.35 + 0.65 * smooth(-0.95, -0.5, -Math.abs(camera.matrixWorld.elements[9])); at.set(P.x + Math.sin(yaw) * 0.9 * flat, P.y, P.z + Math.cos(yaw) * 0.9 * flat);
     this.sky.update(dt, shore.t, yaw); this.stir(dt, P, bugs); this.blow(dt, at, low); this.whirl(dt, at, P, bugs); this.drive(dt); this.sail(dt, at); this.flutter(dt, P);
   }
-  reset() { for (const s of this.ropes) s.live = false; for (const s of this.seeds) s.out = true; for (const s of this.stirs) s.last = null; this.live = 0; this.come = 0.5; this.devil.state = 'gone'; this.devil.wait = 6 + 10 * this.random(); this.quiet = 0; }
-  sleep() { this.reset(); this.sky.still(); for (const m of this.moths) { const a = this.random() * TAU, r = m.home.r * 0.4; m.x = m.home.x + Math.cos(a) * r; m.z = m.home.z + Math.sin(a) * r; m.y = this.land.at(m.x, m.z) + 0.1; m.near = false; m.sit = 0; } }
+  reset() { for (const s of this.ropes) s.live = false; for (const s of this.seeds) s.out = true; for (const s of this.stirs) s.last = null; this.live = 0; this.come = 0.5; this.devil.state = 'gone'; this.devil.wait = 6 + 10 * this.random(); }
+  sleep() { this.reset(); this.sky.still(); for (const m of this.moths) { const a = this.random() * TAU, r = m.home.r * 0.4; m.x = m.home.x + Math.cos(a) * r; m.z = m.home.z + Math.sin(a) * r; m.y = this.land.at(m.x, m.z) + 0.1; m.sit = 0; } }
 }

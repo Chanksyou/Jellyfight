@@ -1,4 +1,5 @@
 // Stories: the Paleshore itself (src/shore.js, its land, salt, brine and the river's coming), played on shore number 7. Its parts have files of their own (./shore-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import * as THREE from 'three';
 import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { LOOK } from '../look.js';
@@ -186,6 +187,22 @@ story('shore/a-phone-can-draw-it-with-its-elites', {
   },
 });
 story('shore/the-camera-stays-out-of-the-ground', cameraOnHills('shore'));
+story('shore/harmless-life-is-small', {
+  about: 'Nothing harmless can be taken for an enemy: every small creature of the shore is 5 cm long at most, shorter than the smallest bugs. Only two kinds are bigger, and both stand off: the Rosewades, 25 cm high at most, half a metre and more from every road and well off the high grounds; and the Stopped in their blocks, that never move and are on no road.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = shore(), L = M.land, P = G().player.position, part = (k) => M.parts.find((q) => q[k]), box = new THREE.Box3(), size = new THREE.Vector3(), cm = (v) => +(v * 100).toFixed(1), out = {};
+    // the longest side of its shape, whichever way it is posed, by the biggest of them
+    const C = part('crater').crater, B = part('bones').bones, Q = M.parts.find((q) => q.basins && q.life).life, R = M.parts.find((q) => q.name === 'reef'), A = M.parts.find((q) => q.moths), S = M.parts.find((q) => q.folk), K = part('kin').kin.kin;
+    const long = (name, mesh, sizes) => { const g = mesh.geometry; out[name] = cm(Math.max(...sizes) * Math.max(...['position', 'aOpen'].filter((n) => g.attributes[n]).map((n) => { box.setFromBufferAttribute(g.attributes[n]).getSize(size); return Math.max(size.x, size.y, size.z); }))); };
+    const by = (list) => list.map((m) => m.size); long('Glasswing', C.wings.mesh, by(C.flock)); long('Lapidary', C.slow.mesh, by(C.herd)); long('Sandhopper', B.hoppers.mesh, by(B.troop)); long('Mole-eel', B.eyes.mesh, [B.eel.size]); for (const [k, list] of [['rimling', Q.rimlings], ['glassfry', Q.fry], ['saltskip', Q.skips]]) long(k, Q.M[k].mesh, by(list));
+    long('reef fish', R.fishMesh, R.fish.map((f) => f.long)); long('moth', A.mothMesh, A.moths.map((m) => 0.0125 + 0.004 * m.seed)); long('Shy', S.folk.mesh, by(S.folk.homes)); out.Shellkin = cm(1.06 * Math.max(...K.map((c) => c.S)));      // (1.06: from claw to shell, its legs out)
+    const bugs = {}; for (const t of ['roach', 'ants', 'mosquito']) { const e = spawn(t, V(P.x + 0.4, P.y + 0.1, P.z), { still: true }); step(20); box.setFromObject(e.mesh || e.model || e.group || e.root).getSize(size); bugs[t] = cm(Math.max(size.x, size.y, size.z)); G().enemies.clear(); }
+    const far = (p, list) => Math.min(...list.flatMap((l) => l.map((q) => Math.hypot(q[0] - p.x, q[1] - p.z)))), F = part('flocks').birds, roads = [...L.roads, L.deepRoot], birds = { many: F.length, high: cm(0.485 * Math.max(...by(F))), road: r3(Math.min(...F.map((a) => far(a.home, roads)))), top: r3(Math.min(...F.map((a) => far(a.home, [L.tops.map((t) => [t.x, t.z])])))) }, blocks = r3(Math.min(...S.stopped.map((b) => far(b, roads) - b.r)));
+    const most = Math.max(...Object.values(out)), least = Math.min(...Object.values(bugs)); return ok(Object.keys(out).length === 11 && Object.values(out).every((v) => v > 0.5) && most <= 5 && most < least && birds.many >= 6 && birds.high <= 25 && birds.road > 0.45 && birds.top > 1.1 && blocks > 0.1, { out, bugs, birds, blocks });
+  },
+});
 story('shore/what-stands-there-does-not-pull-the-camera-in', {
   about: 'With a dead tree, coral or a crystal between the jelly and the camera, the camera stays as far off as it was: what is in the way thins out instead.',
   shore: true,

@@ -51,7 +51,7 @@ story('shore/crystals-budget', {
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const C = crater(), { gfx } = G(), mine = [C.crystals, C.likeness, C.stones, C.wings.mesh, C.slow.mesh], cost = () => { gfx.render(); const a = { ...gfx.frameInfo }, was = mine.map((m) => m.visible); mine.forEach((m) => { m.visible = false; }); gfx.render(); const b = { ...gfx.frameInfo }; mine.forEach((m, i) => { m.visible = was[i]; }); return [a.calls - b.calls, a.triangles - b.triangles]; };
+    const C = crater(), { gfx } = G(), mine = [C.crystals, C.likeness, C.stones, C.wings.mesh, C.slow.mesh], cost = () => { gfx.render(); gfx.render(); const a = { ...gfx.frameInfo }, was = mine.map((m) => m.visible); mine.forEach((m) => { m.visible = false; }); gfx.render(); const b = { ...gfx.frameInfo }; mine.forEach((m, i) => { m.visible = was[i]; }); return [a.calls - b.calls, a.triangles - b.triangles]; };
     const p = C.place, l = Math.hypot(p.x, p.z), at = (k) => { stand(p.x * k, p.z * k, Math.atan2(p.x, p.z) + Math.PI); step(10); return cost(); }, seen = [at(1 - 0.12 / l), at(1 - 0.6 / l), at(1 - 1.25 / l)]; const off = at(-(1 + (GONE - l) / l));
     // into a great one that stands nearly upright, from all round: it can't be walked through
     const k = C.list.find((c) => c.great && !c.kind && c.rx > 0.022 && c.d[1] > 0.9), P = G().player.position; let least = 9; for (let i = 0; i < 6; i++) { const a = i * 1.05, x = k.x + Math.cos(a) * 0.2, z = k.z + Math.sin(a) * 0.2; stand(x, z, Math.atan2(k.x - x, k.z - z) + Math.PI); for (let q = 0; q < 8; q++) { sim(0.1, ['KeyW']); least = Math.min(least, Math.hypot(P.x - k.x, P.z - k.z)); } }
