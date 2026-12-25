@@ -2,12 +2,13 @@
 //
 // None of them is a Warning: nothing here has an outline, fills up or glows in a hot colour. Each shows itself for a while before it hurts, each hurts the bugs as well, and
 // none ever reaches a trail, the start or a high ground.
+import { Slip } from './coast-slip.js';
 import { LongWave } from './coast-wave.js';
 
 export function buildHazards(ctx) {
-  const wave = new LongWave(ctx), all = [wave]; let held = false;
+  const wave = new LongWave(ctx), slip = new Slip(ctx), all = [wave, slip]; let held = false;
   return {
-    wave, all,
+    wave, slip, all,
     tick(run, dt) { if (held) return; if (run.phase !== 'explore') { for (const h of all) h.end(); return; } for (const h of all) h.tick(run, dt); },      // (once the Boss is up they are over)
     update(dt, view) { for (const h of all) h.update?.(dt, view); },
     sleep() { for (const h of all) h.sleep(); },

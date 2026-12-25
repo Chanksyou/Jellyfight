@@ -22,7 +22,7 @@ export const WAVE = {
   from: -0.1, till: 0.36,          // s round the moment its front is there in which it hits
   deep: 0.02,                      // m of water over the ground under which it only wets the feet
   hurt: 3, push: 0.8, lift: 0.3, slide: 0.75,          // Health (before the stage's `power`), m/s along with it and up, and s without grip, that the jelly gets
-  bug: 36, carry: 0.9, step: 0.05, drag: 0.03,           // a bug's Health; then for `carry` s, every `step` s, `drag` m along with it (more at once would throw it off its feet: bug-crawl.js GRIP)
+  bug: 36, carry: 0.9, step: 0.05, drag: 0.03,           // a bug's Health; then for `carry` s, every `step` s, `drag` m along with it
   hears: 3.5,                      // m from the jelly that it is still heard
 };
 const BITS = { mist: 80, lip: 640, drop: 560, hopper: 90 }, KINDS = Object.keys(BITS), _d = new THREE.Vector3(), _a = new THREE.Vector3();
@@ -90,9 +90,30 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// What the wave and the slip (coast-slip.js) do to whoever they catch: each once, hurt, and carried along. `n`: their table's numbers
+export class Grip {
+  constructor(n, source, color) { this.n = n; this.source = source; this.color = new THREE.Color(color); this.hit = new Set(); this.carried = []; bus.on('player_hurt', () => { this.landed = true; }); }
+  has(id) { return this.hit.has(id); }
+  clear() { this.hit.clear(); this.carried.length = 0; }
+  // from: where it comes from; dir: which way it goes
+  jelly(from, dir, launch) {
+    const { n, source } = this; this.hit.add(PLAYER); this.landed = false; bus.emit('damage_taken', { targetId: PLAYER, amount: n.hurt, source, knock: true, at: from.clone() });
+    if (this.landed) bus.emit('knockback', { targetId: PLAYER, dir: dir.clone(), force: n.push, launch, slide: n.slide });
+  }
+  // way(p, out): which way it goes at p, or null. More at once than `drag` would throw a bug off its feet (bug-crawl.js GRIP)
+  bug(e, way) { this.hit.add(e.id); bus.emit('damage_taken', { targetId: e.id, amount: this.n.bug, color: this.color, source: this.source }); if (!e.dead && !e.proxy) this.carried.push({ e, way, t: 0, next: 0 }); }
+  tick(dt) {
+    const { n, carried } = this;
+    for (let i = carried.length - 1; i >= 0; i--) {
+      const c = carried[i], { e } = c; if (e.dead || (c.t += dt) > n.carry) { carried.splice(i, 1); continue; }
+      if (c.t >= c.next && c.way(e.pos, _d)) { c.next += n.step; bus.emit('knockback', { targetId: e.id, dir: _d, force: n.drag * (1 - 0.5 * c.t / n.carry) }); }
+    }
+  }
+}
+
 export class LongWave {
   constructor({ root, uniforms, swell, land, seed }) {
-    this.swell = swell; this.land = land; this.long = swell.uniforms.uLong.value; this.color = new THREE.Color(LOOK.color('coast-wave', '#cfe0f2')); this.hit = new Set(); this.carried = [];
+    this.swell = swell; this.land = land; this.long = swell.uniforms.uLong.value; this.grip = new Grip(WAVE, 'long-wave', LOOK.color('coast-wave', '#cfe0f2')); this.along = (p, out) => this.way(p.x, p.z, out);
     // where its front is thrown up: everywhere it comes, more of it by the water's edge
     const random = rng(seed + 401), spots = [], at = [], bit = [];
     for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0), h = land.H[k], edge = land.shoreMap[k]; if (Math.max(Math.abs(x), Math.abs(z)) < PLAY + 0.1 && h > -0.16 && land.W[k] < 0.001 && LONG.high * swell.longShare(x, z) > h + 0.008) spots.push([x, z, Math.abs(edge) < 0.3 ? 1 : 0.3, h]); }
@@ -105,14 +126,13 @@ export class LongWave {
     g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aBit', new THREE.InstancedBufferAttribute(new Float32Array(bit), 4));
     const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast wave', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHopper: { value: lit('coast-hopper', '#8f8a80') } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'the long wave'; m.visible = false; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
-    bus.on('player_hurt', () => { this.landed = true; });
     this.sleep();
   }
   // which way it goes here: to where it gets later; and how fast (m/s, `fast`). null where it goes nowhere
   way(x, z, out) { const e = 0.07, { swell } = this, a = swell.longTime(x + e, z) - swell.longTime(x - e, z), b = swell.longTime(x, z + e) - swell.longTime(x, z - e), l = Math.hypot(a, b); this.fast = Math.min(0.75, Math.max(0.2, 2 * e / l)); return l < 1e-4 ? null : out.set(a / l, 0, b / l); }
   get running() { return this.long.y > 0; }
   sleep() { this.end(); this.wait = WAVE.first; this.told = false; }
-  end() { this.long.set(-1e3, 0); this.hit.clear(); this.carried.length = 0; this.heard = 0; this.mesh.visible = false; }
+  end() { this.long.set(-1e3, 0); this.grip.clear(); this.heard = 0; this.mesh.visible = false; }
   start() { this.end(); this.long.set(LONG.begins, 1); this.wait = WAVE.every[0] + (WAVE.every[1] - WAVE.every[0]) * Math.random(); this.mesh.visible = true; this.listen = 0; }
 
   tick(run, dt) {
@@ -120,20 +140,10 @@ export class LongWave {
     if (!this.running) return;
     if ((this.long.x += dt) > LONG.ends) { this.end(); return; }
     this.hear(run, dt);
-    const { player } = run;
-    if (!(run.polypT > 0) && !this.hit.has(PLAYER) && this.reaches(player.position)) {
-      const P = player.position; this.hit.add(PLAYER); this.landed = false;
-      bus.emit('damage_taken', { targetId: PLAYER, amount: WAVE.hurt, source: 'long-wave', knock: true, at: _a.copy(P).addScaledVector(this.way(P.x, P.z, _d) || _d.set(0, 0, 0), -0.1).clone() });
-      if (this.landed && this.way(P.x, P.z, _d)) bus.emit('knockback', { targetId: PLAYER, dir: _d.clone(), force: WAVE.push, launch: WAVE.lift, slide: WAVE.slide });
-    }
-    for (const e of run.enemies.list) if (!e.dead && !e.under && !this.hit.has(e.id) && this.reaches(e.pos)) {
-      this.hit.add(e.id); bus.emit('damage_taken', { targetId: e.id, amount: WAVE.bug, color: this.color, source: 'long-wave' });
-      if (!e.dead && !e.proxy) this.carried.push({ e, t: 0, next: 0 });
-    }
-    for (let i = this.carried.length - 1; i >= 0; i--) {
-      const c = this.carried[i], { e } = c; if (e.dead || (c.t += dt) > WAVE.carry) { this.carried.splice(i, 1); continue; }
-      if (c.t >= c.next && this.way(e.pos.x, e.pos.z, _d)) { c.next += WAVE.step; bus.emit('knockback', { targetId: e.id, dir: _d, force: WAVE.drag * (1 - 0.5 * c.t / WAVE.carry) }); }
-    }
+    const { grip } = this, P = run.player.position;
+    if (!(run.polypT > 0) && !grip.has(PLAYER) && this.reaches(P) && this.way(P.x, P.z, _d)) grip.jelly(_a.copy(P).addScaledVector(_d, -0.1), _d, WAVE.lift);
+    for (const e of run.enemies.list) if (!e.dead && !e.under && !grip.has(e.id) && this.reaches(e.pos)) grip.bug(e, this.along);
+    grip.tick(dt);
   }
   // whether its front has whoever is at p: it is going by here, deep enough to take hold, and they are not over it
   reaches(p) {
