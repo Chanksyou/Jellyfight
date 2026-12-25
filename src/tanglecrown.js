@@ -439,6 +439,7 @@ export class Tanglecrown {
     const S = this.skill('shed'), U = this.model.uniforms, k = this.st / S.time;
     if (this.st < dt * 1.5) { this.clearWarnings(); sfx.tangleShed(); this.swell = this.bulge ||= new Float32Array(NB); }
     for (let i = 0; i < NB; i++) { this.swell[i] = 1 + 0.12 * sin(this.t * 9 - i * 0.35) * (1 - smooth(0.55, 0.65, k)); this.model.sap[i] = 0.5 + 0.5 * sin(this.t * 6 - i * 0.2); }
+    this.tail.k = max(0, this.tail.k - dt * 3);             // (a tail it had raised comes down)
     // it writhes, head thrown from side to side; lays its neck down, and so its skin lies flat; then out of the old skin in one long pull, and rears up raw over the jelly
     const w = 1 - smooth(0.5, 0.62, k), down = smooth(0.4, 0.55, k) * smooth(0.72, 0.62, k);
     this.look_(dt, 0.95, -0.1, 0.2); this.ease('neck', 1, 4, dt); this.ease('jaw', k > 0.75 ? 1 : 0.6 + 0.3 * sin(this.t * 7), 8, dt); this.ease('pitch', k > 0.75 ? 0.15 : 0.25 * sin(this.t * 5) * w, 8, dt); this.ease('flare', k > 0.72 ? 1 : 0.35 + 0.3 * sin(this.t * 11), 9, dt);

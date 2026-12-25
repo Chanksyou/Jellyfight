@@ -301,8 +301,8 @@ export const ATTACKS = {
     this.overShoulder(dt, P); this.tailUp(dt, this.tail.at ? this.tailTo(P) : 0);
     if (this.sub === 0) {
       if (this.st < dt * 1.5) { sfx.tangleRattle(wind); if (!this.nth) sfx.tangleRise(); this.hitDone = false; }
-      const k = this.st / wind; T.k = min(1, T.k + dt * 5); T.up = mix(T.up, 1.06, 1 - exp(-dt * (this.nth ? 11 : 6))); T.shake = 1.4; this.heat(k);
-      if (this.st < wind - S.lock || this.fallWay(T.at, T.dir, T.long) !== T.dir) { const w = this.treeWay(this.st < wind - S.lock ? this.tailTo(P, this.lane ? this.lane.from : T.at) : T.dir), by = this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.own) - turn(T.dir - T.own), -by, by); }   // (still swinging round past the taproot when it sets: it goes on till it is clear of it)
+      const k = this.st / wind; T.k = this.nth || this.st > dt * 3.5 ? min(1, T.k + dt * 5) : max(T.k, 1e-3); T.up = mix(T.up, 1.06, 1 - exp(-dt * (this.nth ? 11 : 6))); T.shake = 1.4; this.heat(k);
+      if (this.st < wind - S.lock || this.fallWay(T.at, T.dir, T.long) !== T.dir) { const w = this.treeWay(this.st < wind - S.lock ? this.tailTo(P, this.lane ? this.lane.from : T.at) : T.dir), by = !this.nth && this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.own) - turn(T.dir - T.own), -by, by); }   // (still swinging round past the taproot when it sets: it goes on till it is clear of it)
       T.sweep = 0; T.lag = 0; this.ease('flare', 0.55, 6, dt); this.ease('jaw', 0.3, 6, dt); this.look_(dt, 1.15, 0.06, 0);
       if (T.k < 1) return;
       this.tailLies(T.bends, 0, _a); this.tailLies(1, 0, _b); this.lay(_a.x, _a.z, atan2(_b.x - _a.x, _b.z - _a.z), S.width, hypot(_b.x - _a.x, _b.z - _a.z), S.height).set(k);
