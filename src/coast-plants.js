@@ -43,12 +43,12 @@ export const COAST_PLANTS = {
       const yaw = (i - 1.5) * 0.42 + (r() - 0.5) * 0.4, out = 0.012 + 0.03 * r(), long = 0.16 + 0.14 * r(), own = r() * 6, UP = 0.4;
       // up to the surface, over, and away along it
       const P = (u, k) => { const a = Math.min(1, u / UP), b = Math.max(0, (u - UP) / (1 - UP)); return turn(yaw, 0.004 + out * a * a + long * b, 0.15 * (1 - (1 - a) ** 1.7) - 0.0015 + 0.004 * b * b, 0.034 * Math.sin(b * 4.2 + own) * b * mix(0.7, 1.1, k)); };
-      const hub = (u, k) => { const p = P(u, k); S.petal = [-4, p[0], p[2]]; return p; };      // (what is joined on here parts from the jelly as one: suitCoast)
+      const hub = (u, k, a = yaw) => { const p = P(u, k); S.petal = [-4 - ((a / TAU) % 1 + 1) % 1, p[0], p[2]]; return p; };      // (where it is joined on and which way it lies: it parts from the jelly whole, suitCoast)
       ribbon(S, hub, (u) => 0.0017 * (1.15 - 0.6 * u), yaw, 9, (u) => [u, 0, 0]);
       for (let q = 0; q < 11; q++) {
         const u = q < 2 ? 0.16 + 0.13 * q : UP + 0.02 + (1 - UP) * (q - 2) / 8.2, s = q % 2 ? 1 : -1, l = (0.07 + 0.036 * r()) * (1.12 - 0.42 * u), w = 0.0058 + 0.0028 * r(), lift = 0.0012 + 0.0016 * r(), wave = r() * 6, drop = q < 2, last = q === 10;
         const way = (k) => yaw + s * (drop ? 0.8 : mix(0.22, 0.6, k) * (1.2 - 0.7 * u)) + (last ? 0 : 0.2 * Math.sin(wave));
-        S.sheet([0, 0.28, 0.62, 1], 2, (t, v, k) => { const [x, y, z] = hub(u, k), a = way(k), b = v * 2 - 1, g = l * t, e = b * w * Math.sin(Math.PI * Math.min(1, 0.1 + 0.9 * t ** 0.8)) ** 0.8 * (1 + 0.25 * Math.sin(t * 13 + wave + b)) + 0.011 * Math.sin(t * 3.4 + wave) * t; return [x + Math.cos(a) * g - Math.sin(a) * e, y + (drop ? -0.03 * t * t : lift + 0.0026 * Math.sin(t * 7 + wave) * t) + 0.0016 * Math.abs(b) * Math.sin(t * 11 + wave * b), z + Math.sin(a) * g + Math.cos(a) * e]; }, (t) => [Math.min(1, u + 0.3 * t), 1, 0.05 * t]);
+        S.sheet([0, 0.28, 0.62, 1], 2, (t, v, k) => { const [x, y, z] = hub(u, k, way(0.5)), a = way(k), b = v * 2 - 1, g = l * t, e = b * w * Math.sin(Math.PI * Math.min(1, 0.03 + 0.97 * t ** 0.8)) ** 0.8 * (1 + 0.25 * Math.sin(t * 13 + wave + b)) + 0.011 * Math.sin(t * 3.4 + wave) * t; return [x + Math.cos(a) * g - Math.sin(a) * e, y + (drop ? -0.03 * t * t : lift + 0.0026 * Math.sin(t * 7 + wave) * t) + 0.0016 * Math.abs(b) * Math.sin(t * 11 + wave * b), z + Math.sin(a) * g + Math.cos(a) * e]; }, (t) => [Math.min(1, u + 0.3 * t), 1, 0.05 * t]);
         if (!drop && q % 2) { const p = P(u, 0.7), a = way(0.7); pod(S, [p[0] + Math.cos(a) * 0.005, p[1] - 0.002, p[2] + Math.sin(a) * 0.005], { r: (t) => 0.0031 * Math.sin(Math.PI * Math.min(1, 0.02 + 0.96 * t)), tall: () => 0.0058, nu: 2, sides: 4, tinted: 0, bend: u }); }
       }
       S.petal = [0, 0, 0];
@@ -306,6 +306,8 @@ export function suitCoast(material, kind, name) {
   cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall)) * smoothstep(0.22, 0.5, distance(aRoot.xyz, cameraPosition));');   // (one right against the camera isn't there)
   // the wind here has always come the one way; and under water there is none, but the swell
   cut('gust = wind(aRoot.xz)', 'gust = wind(aRoot.xz) * (1.0 - uLives.z)'); cut('b * (uWind.xy *', 'b * (uWindWay * (1.0 - uLives.z) *');
+  // (the jelly is seen lower down here than in the jungle, and past thinner things: what is right before it lies down too, and flatter)
+  cut('smoothstep(0.05, 0.22, along)', 'smoothstep(0.015, 0.08, along)'); cut('p.y *= 1.0 - 0.8 * hides;', 'p.y *= 1.0 - 0.94 * hides;');
   cut('// it answers the jelly beside it', `#ifdef WADES
       p.xz += b * to * surge * 0.02;
     #endif
@@ -324,14 +326,15 @@ export function suitCoast(material, kind, name) {
       // it stands as tall as the water is deep, and the rest lies along the top of it, up and down with every wave
       float top = seaAt(swellAt(at.xz)), rises = up / max(1e-5, uRest * size * grown); at.y = aRoot.y + (top - aRoot.y) * min(1.0, rises) + size * uRest * max(0.0, rises - 1.0);
       // The jelly is never under it: it parts round it, along the line from it to the eye, and where it has just been, closing behind it. A blade goes whole, with where it
-      // is joined on (hub: drawn aside point by point it would stretch), and is turned to lie away from the jelly; no two fronds go quite as far, so the opening has no edge
-      vec2 hub = aPart.xy * grown; turnBy((dice(seed + 0.67, leaf) - 0.5) * 0.7, hub); hub *= size * (1.0 + 0.22 * sin(vec2(seed * 41.0, seed * 67.0 + 1.0))); hub = aRoot.xz + mat2(c, -s, s, c) * hub;
+      // is joined on (hub: drawn aside point by point it would stretch), and swings round to lie away from the jelly; no two fronds go quite as far, so the opening has no edge
+      float on_ = (dice(seed + 0.67, leaf) - 0.5) * 0.7, a_ = -6.2831853 * (aPart.w + 4.0); vec2 hub = aPart.xy * grown, lies_ = vec2(cos(a_), sin(a_)); turnBy(on_, hub); turnBy(on_, lies_); lies_ = mat2(c, -s, s, c) * lies_; hub *= size * (1.0 + 0.22 * sin(vec2(seed * 41.0, seed * 67.0 + 1.0))); hub = aRoot.xz + mat2(c, -s, s, c) * hub;
       vec3 see = cameraPosition - uJ; vec2 line_ = see.xz * clamp((top - uJ.y) / max(see.y, 0.05), 0.0, 0.6), tail = uWake - uJ.xz; tail *= min(1.0, 0.35 / (length(tail) + 1e-4));
       vec2 off_ = hub - uJ.xz, then = off_ - tail * clamp(dot(off_, tail) / (dot(tail, tail) + 1e-5), 0.0, 1.0); off_ -= line_ * clamp(dot(off_, line_) / (dot(line_, line_) + 1e-5), 0.0, 1.0);
       if (dot(then, then) < dot(off_, off_)) off_ = then;
       float d_ = length(off_), clear = mix(0.13, 0.21, dice(seed + 0.53, leaf)) * smoothstep(0.5, 0.2, uJ.y - top), stands_ = smoothstep(0.02, 0.05, at.y - aRoot.y); off_ /= d_ + 1e-4;
-      float in_ = dot(at.xz - hub, off_); at.xz += off_ * stands_ * (pow(d_ * d_ * d_ + clear * clear * clear, 0.3333) - d_ + (abs(in_) - in_) * smoothstep(clear * 2.0, clear, d_));
-      at.y = mix(at.y, aRoot.y + 0.006, stands_ * smoothstep(0.1, 0.035, d_));      // (what lay right over it goes down to the floor: a stem pushed to both sides of it would run straight across it)
+      float round_ = atan(off_.y * lies_.x - off_.x * lies_.y, dot(lies_, off_) + 1e-5); round_ *= 0.8 * smoothstep(clear * 2.2, clear * 0.8, d_) * smoothstep(3.14, 2.6, abs(round_));      // (one that points straight at it stays: it would not know which way to go round)
+      at.xz = hub + mat2(cos(round_), sin(round_), -sin(round_), cos(round_)) * (at.xz - hub) + off_ * stands_ * (pow(d_ * d_ * d_ + clear * clear * clear, 0.3333) - d_);
+      at.y = mix(at.y, aRoot.y + 0.006, stands_ * smoothstep(0.12, 0.03, d_));      // (what lay right over it goes down to the floor: a stem pushed to both sides of it would run straight across it)
     #endif
     #ifdef LAID
       float over = max(0.0, at.y - seaAt(swellAt(at.xz)) - 0.0012); at.y -= over; at.xz += to * (0.75 + 0.25 * surge) * over * 0.92;
