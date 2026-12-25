@@ -5,3 +5,4 @@ Short: Test world: the Paleshore has its reef, crystals and dead trees.
 - Dead trees stand over the shore. When a river comes back the ones beside it creak, fall and turn green, and they never land on you.
 - A bug sets the crystals ringing in the corruption's colour and shuts the reef, so you can see it coming.
 - There is wind: ropes of blown salt that you cut as you run, now and then a small salt devil, moths, seeds, thin cloud over the moon and shooting stars.
+- On the Paleshore, the hidden test world (`?shore=1`), only the dead trees you can see are drawn, and the far ones with fewer sides, so a phone has less to do.
