@@ -95,10 +95,10 @@ export function buildShore(scene, seed) {
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
-  // the light things throw on what is round them (rgb), and where the mist lies (alpha): off the bog, and thin in the channels
+  // the light things throw on what is round them (rgb: the springs a little warmth), and where the mist lies (alpha): off the bog, and thin in the channels
   function glowMap() {
-    const n = N, out = new Uint8Array(n * n * 4), drift = noise(rng(seed + 15));
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF; out[(j * n + i) * 4 + 3] = 255 * Math.min(1, 0.9 * smooth(0.25, 0.8, stain(x, z)) + 0.35 * smooth(0.03, -0.01, at(x, z)) + 0.3 * bedAt(x, z)) * (0.35 + 0.65 * smooth(-0.25, 0.25, drift(x / 0.9, z / 0.9))); }
+    const n = N, out = new Uint8Array(n * n * 4), drift = noise(rng(seed + 15)), warm = LOOK.nums('shore-air-spring-light', [20, 15, 7]);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF; const o = (j * n + i) * 4, dry = land.level(x, z) > -1 ? 0 : land.springAt(x, z); for (let k = 0; k < 3; k++) out[o + k] = warm[k] * dry; out[o + 3] = 255 * Math.min(1, 0.9 * smooth(0.25, 0.8, stain(x, z)) + 0.35 * smooth(0.03, -0.01, at(x, z)) + 0.3 * bedAt(x, z)) * (0.35 + 0.65 * smooth(-0.25, 0.25, drift(x / 0.9, z / 0.9))); }
     const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   }
