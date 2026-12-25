@@ -138,7 +138,7 @@ story('shore/the-scenery-sits-back-from-a-fight', {
   setup() { fresh({ bubbles: false, lash: false }); },
   play() {
     const { APT, gfx, tpc, player, enemies, batcher, run } = G(), M = shore(), L = M.land, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, dial = new Set(), seen = [];
-    M.root.traverse((o) => { for (const m of [o.material].flat()) if (m?.uniforms?.uQuiet?.value) dial.add(m.uniforms.uQuiet); });
+    M.root.traverse((o) => { for (const m of [o.material].flat()) if (m?.uniforms?.uHush?.value) dial.add(m.uniforms.uHush); });
     const [quiet] = dial, set = quiet?.value ?? 0, shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     if (!quiet) return ok(false, { dial: dial.size });
     for (let i = 0; i < 3; i++) M.wake(i, 1);
@@ -153,7 +153,7 @@ story('shore/the-scenery-sits-back-from-a-fight', {
     };
     const diff = (a, k, q) => Math.abs(a[k] - a[q]) + Math.abs(a[k + 1] - a[q + 1]) + Math.abs(a[k + 2] - a[q + 2]);
     // the Elites draw with the shore's own shaders, so each has the dial, and has it at nothing
-    const elites = run.elites.alive.map((e) => [e.kind, e.brain.model.uniforms.uQuiet?.value]);   // (the plates the Saltwright breaks out of the ground are ground, and look it)
+    const elites = run.elites.alive.map((e) => [e.kind, e.brain.model.uniforms.uHush?.value]);   // (the plates the Saltwright breaks out of the ground are ground, and look it)
     for (const kind of ['crystals', 'reef']) { const p = L.places.find((q) => q.kind === kind); look(p.x * 0.72, p.z * 0.72, Math.atan2(p.x, p.z)); }
     return ok(dial.size === 1 && elites.length === 3 && elites.every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land / 2), { set, seen, elites });
   },

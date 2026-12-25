@@ -1274,7 +1274,7 @@
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
-  --shore-quiet: 0.2;            /* how far all the shore's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it */
+  --shore-quiet: 0.2;            /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it */
   --haze-shore: 0.2;             --haze-color-shore: #41526a;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
   --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
   --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #4a5138;        /* down in a crack; and what the bog has left on it */

@@ -125,7 +125,7 @@ export function wake(U, P, dt) {
   if (d > 0.45) { const far = d > 2 ? 0 : 0.45 / d; W.set(P.x + (W.x - P.x) * far, P.z + (W.y - P.z) * far); }   // (beyond 2 m it was put there, not swum)
 }
 export const SHARED = /* glsl */`
-uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight, uQuiet;   // uNight: how much of the sky's light reaches the floor; uQuiet: how much of the haze lies over what is near, too (the Paleshore's scenery: shore.js)
+uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight, uHush;   // uNight: how much of the sky's light reaches the floor; uHush: how much of the haze lies over what is near, too (the Paleshore's scenery: shore.js)
 uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uCorruptEdge, uHaze, uMist;
 uniform vec2 uWake;      // where the jelly was a moment ago: it draws an opening through the mist behind it (wake)
@@ -150,7 +150,7 @@ float mistAt(vec3 p, float above, float hollow) {
   return min(0.9, uMistK * (1.0 + 0.2 * wetAt(p.xz))) * max(hollow, 0.85 * s) * smoothstep(0.38, 0.68, drift + 0.14 * s) * exp(-above * (14.0 - 11.0 * s));   // (it thickens after rain)
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
-float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k) * (1.0 - uQuiet * smoothstep(0.15, 0.7, d)); }
+float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k) * (1.0 - uHush * smoothstep(0.15, 0.7, d)); }
 `;
 const OUT = /* glsl */`
   #include <tonemapping_fragment>

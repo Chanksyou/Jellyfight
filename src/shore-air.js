@@ -87,9 +87,9 @@ class Air {
 
   // --- Streamers. Each is a strip with its head going downwind; its body lies where its head has been, for how far it swings to a side is the ground's to say
   makeStreamers(root, own) {
-    const [n, thick] = LOOK.nums('shore-air-streamers', [44, 1.35]), g = sheet(2, LONG); this.ropes = Array.from({ length: n }, () => ({ x: 0, z: 0, on: 0, go: 0, long: 1, wide: 0.03, seed: 0, wx: 1, wz: 0, live: false, run: 0 }));
+    const [n, thick] = LOOK.nums('shore-air-streamers', [44, 1.35]), g = sheet(2, LONG); this.calm = 1; this.most = thick; this.ropes = Array.from({ length: n }, () => ({ x: 0, z: 0, on: 0, go: 0, long: 1, wide: 0.03, seed: 0, wx: 1, wz: 0, live: false, run: 0 }));
     this.head = each(g, 'aHead', n); this.how = each(g, 'aHow', n); this.ran = each(g, 'aRun', n, 1); g.instanceCount = 0;
-    this.streamers = mesh(root, 'shore streamers', g, thin('shore streamers', { ...own, uThick: { value: thick } }, /* glsl */`
+    this.streamers = mesh(root, 'shore streamers', g, thin('shore streamers', { ...own, uThick: this.thick = { value: thick } }, /* glsl */`
       attribute vec4 aHead, aHow; attribute float aRun;      // where its head is, how long it is, how thick; how wide, its number, which way it goes; how far it has come
       void main() {
         vec2 w = aHow.zw, n = vec2(-w.y, w.x); float t = position.y, back = (1.0 - t) * aHead.z; vec2 p = aHead.xy - w * back;
@@ -112,6 +112,8 @@ class Air {
   // eye: the middle of what the camera sees
   blow(dt, eye, low) {
     const { ropes, random, wind } = this, H = this.head.array, W = this.how.array, D = this.ran.array, many = low ? ropes.length >> 1 : ropes.length; let n = 0, tries = 3;
+    // (they thin out by the same dial as the rest of the scenery, --shore-quiet; and to half of that while a bug is close, so that what moves is the bug)
+    this.calm += ((this.fright ? 0.5 : 1) - this.calm) * Math.min(1, dt * 1.2); this.thick.value = this.most * Math.max(0, 1 - 2 * this.U.uHush.value) * this.calm;
     for (let i = 0; i < many; i++) {
       const s = ropes[i];
       if (!s.live) {

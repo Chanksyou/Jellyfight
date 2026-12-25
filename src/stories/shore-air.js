@@ -9,15 +9,16 @@ const blow = (hard) => stub(shore().wind, 'at', () => hard);
 const pan = () => { const { land: L } = shore(), A = air(); for (const q of [0.4, 0.3, 0.2, 0.12]) for (let r = 1; r < 3; r += 0.1) for (let a = 0; a < 6.28; a += 0.2) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([[0, 0], [q, 0], [-q, 0], [0, q], [0, -q]].every(([u, v]) => A.loose(x + u, z + v) > 0.4 && L.slope(x + u, z + v) < 0.3 && !A.against(x + u, z + v, L.at(x, z)))) return [x, z]; } return null; };
 
 story('shore/a-gust-brings-streamers', {
-  about: 'In still air no salt blows; in a gust ropes of it run along the ground downwind, and none where water stands or the bog lies. The jelly running through them leaves curls behind it.',
+  about: 'In still air no salt blows; in a gust ropes of it run along the ground downwind, and none where water stands or the bog lies. The jelly running through them leaves curls behind it; and while a bug is close they thin to half.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const M = shore(), A = air(), at = pan(), { player } = G(); blow(0); stand(...at); step(60 * 5); const still = A.blown;
+    const M = shore(), A = air(), L = M.land, at = pan(), { player, enemies } = G(); blow(0); stand(...at); step(60 * 5); const still = A.blown;
     blow(1); step(60 * 2); const many = A.blown, s = A.ropes.find((q) => q.live && q.on > 0.3), was = s && [s.x, s.z]; step(10); const went = s ? (s.x - was[0]) * M.wind.x + (s.z - was[1]) * M.wind.z : 0;
     const wet = M.land.springs[0], stain = A.loose(M.stage.start[0], M.stage.start[2]), water = M.level(wet.x, wet.z) > -1 ? A.loose(wet.x, wet.z) : 0;
     A.live = 0; for (let i = 0; i < 40; i++) { player.velocity.x = 0.5; step(1); } let curls = 0; for (let i = 0; i < A.live; i++) curls += Math.abs(A.P[i].kind);
-    return ok(still === 0 && many > 20 && went > 0.03 && stain < 0.2 && water === 0 && curls >= 1, { still, many, went: r3(went), stain: r3(stain), water, curls });
+    const P = player.position, thick = A.thick.value; spawn('roach', V(P.x + 0.3, L.at(P.x + 0.3, P.z) + 0.01, P.z), { still: true, hp: 9999 }); step(60 * 4); const fight = A.thick.value / thick; enemies.clear(); step(60 * 5); const after = A.thick.value / thick;
+    return ok(fight < 0.55 && after > 0.95 && still === 0 && many > 20 && went > 0.03 && stain < 0.2 && water === 0 && curls >= 1, { still, many, fight: r3(fight), after: r3(after), went: r3(went), stain: r3(stain), water, curls });
   },
 });
 
