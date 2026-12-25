@@ -35,9 +35,11 @@ import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
 import { buildShells } from './shore-shells.js';
 import { buildCrust } from './shore-crust.js';
+import { buildSound } from './shore-sound.js';
 
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
+const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
 const EMBER = new THREE.Vector3();
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
 // what is in `ctx.rooted` ([{ x, z, r }]), adding its own there. What it gives back may have, all of them optional:
@@ -46,7 +48,7 @@ const EMBER = new THREE.Vector3();
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
-const PARTS = [buildSalts, buildTrees, buildBirds, buildShells, buildCrust];
+const PARTS = [buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildSound];
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
@@ -114,7 +116,8 @@ export function buildShore(scene, seed) {
   const bed = channelMap(land), glass = land.tops.find((t) => t.make === 'mirror'), awake = uniforms.uAwake.value;
   // (rings run wherever water stands, and that is on the plates too, on the mirror and where the river has been)
   const ripples = new Ripples((x, z) => land.water(x, z) > 0.001 || bed.at(x, z) !== null || (slope(x, z) < 0.12 && (Math.hypot(x - glass.x, z - glass.z) < MIRROR || awakeAt(land, awake, x, z) > 0.5)));
-  const salt = saltMaterial(uniforms, ripples), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  const salt = saltMaterial(uniforms, ripples); salt.userData.sound = 'salt';   // (no knock of wood under a landing: shore-sound.js)
+  const H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
   for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
     const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], v = new THREE.Vector3();
     for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
@@ -194,7 +197,7 @@ class Shore {
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
-      bed: 'mire', hears: (p) => this.hears(p),
+      bed: 'shore', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       night: 3,                            // act 3's bugs come out here, at this stage's own `toughness` (run.js nightOf)
       openEnd: true, ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
@@ -204,8 +207,40 @@ class Shore {
     };
   }
 
-  // What of the shore reaches the jelly, for its sound (ambience.js)
-  hears() { return this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, her: 0, herSide: 0, breath: 0, deep: 0, sigh: 0 }; }
+  // What of the shore reaches the jelly, for its sound (ambience.js): 0..1, but the sides (-1 left..1 right) and `breath`.
+  //   bog, bogSide          what is left of the bog: 1 where it ends, gone 1.5 m out       calm    0 with a bug close by
+  //   gust                  the wind here
+  //   tree, tower (+ Side)  the high ground dead trees stand on, and the one of salt towers: each gives the wind a note
+  //   her, herSide          how near the sleeper under the hill is                         breath  1 breathing in .. -1 out
+  //   lap, lapSide          standing water: the brine, or what lies on woken plates
+  //   awake, woke           how far this spot has woken, and the whole shore
+  //   water, side           the nearest river that has come, as far as it has got
+  //   rush, rushSide        a river on its way: it grows for 12 s, from its high ground in toward the middle      held   the breath held before it
+  hears(p) {
+    const H = this.heard ||= { bog: 0, bogSide: 0, calm: 1, gust: 0, tree: 0, treeSide: 0, tower: 0, towerSide: 0, her: 0, herSide: 0, breath: 0, lap: 0, lapSide: 0, awake: 0, woke: 0, water: 0, side: 0, rush: 0, rushSide: 0, held: 0, t: this.t }, { land, weave: W, awake, t } = this, { x, z } = p;
+    const bx = land.home.sx * 3.3 - x, bz = land.home.sz * 3.3 - z, off = Math.hypot(bx, bz);
+    H.bog = off < 2.15 ? smooth(2.15, 1.2, off) * (0.4 + 0.6 * this.stain(x, z)) : 0; H.bogSide = this.aside(bx, bz);
+    H.gust = this.wind.at(x, z);
+    for (const q of land.tops) if (q.make !== 'steps') { const u = q.x - x, v = q.z - z, near = 1 / (1 + 0.5 * (u * u + v * v)), side = this.aside(u, v); if (q.make === 'towers') { H.tower = near; H.towerSide = side; } else { H.tree = near; H.treeSide = side; } }
+    H.her = smooth(1.9, 0.5, Math.hypot(x, z)) ** 1.5; H.herSide = this.aside(-x, -z); H.breath = Math.cos(t / SLEEP * TAU);
+    const e = 0.06, by = smooth(0.42, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
+    H.awake = this.awakeAt(x, z); H.woke = (awake.x + awake.y + awake.z) / 3;
+    H.lap = Math.max(by, 0.5 * H.awake); H.lapSide = by * this.aside(u / l, v / l);
+    H.water = H.side = H.rush = H.rushSide = H.held = 0;
+    for (let i = 0; i < 3; i++) {
+      const a = awake.getComponent(i); if (a <= 0) continue;
+      const line = land.channels[i].line, front = Math.min(line.length - 1, Math.floor(a * 1.07 / 0.62 * (line.length - 1))); let near = 1e9, at = null;   // (as shore-land.js `when` has it come down)
+      for (let k = 0; k <= front; k += 4) { const d = (line[k].x - x) ** 2 + (line[k].z - z) ** 2; if (d < near) { near = d; at = line[k]; } }
+      const run = 0.8 * smooth(0.1, 0.3, a) / (1 + near * 4); if (run > H.water) { H.water = run; H.side = this.aside(at.x - x, at.z - z); }
+      const q = line[front], far = (q.x - x) ** 2 + (q.z - z) ** 2, rush = smooth(0.08, 0.8, a) * smooth(1, 0.82, a) * (0.35 + 0.65 / (1 + 0.5 * far)); if (rush > H.rush) { H.rush = rush; H.rushSide = this.aside(q.x - x, q.z - z); }
+      H.held = Math.max(H.held, smooth(0, 0.015, a) * smooth(0.13, 0.075, a));
+    }
+    let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, x + Math.cos(k) * 0.3, z + Math.sin(k) * 0.3));
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
+    return H;
+  }
+  // which side of the picture (x, z) m from the jelly is on: -1 left..1 right, 0 right under it
+  aside(x, z) { const yaw = this.yaw || 0; return (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(Math.hypot(x, z), 0.5); }
 
   // Once a frame, after the camera has moved (the jungle's `update`, and called as it is: main.js)
   update(dt, view) {
