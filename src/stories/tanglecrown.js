@@ -219,16 +219,17 @@ tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes 
   return ok(inSide > 0.3 && above === 0, { inSide: r3(inSide), above });
 });
 
-tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the taproot, every attack, the shed and the climb home, no part of its body is inside another part of it or the taproot, and it keeps its own length: it lies over itself where it crosses.", () => {
+tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the taproot, every attack, the shed and the climb home, no part of its body is inside another part of it or the taproot, and it keeps its own length: it lies over itself where it crosses. Its tail swings round to each lane it falls down, and never snaps there.", () => {
   fresh({ bubbles: false, lash: false, elites: false, hurt: false });
   const { run, player } = G(); run.startBossIntro(); step(60 * 4, () => run.phase === 'boss' && run.boss);
-  const B = run.boss, M = B.model, p = M.points, n = p.length / 3, r = new Float32Array(n), C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0, high: 0 }, bad = {};
+  const B = run.boss, M = B.model, p = M.points, n = p.length / 3, r = new Float32Array(n), C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0, high: 0, snap: 0 }, bad = {}, tip = [0, 0];
   let frames = 0, deep = 0, a = B.look;
   step(60 * 90, (f) => {
     // the jelly swims round it, now nearer, now further
     a += 0.006 + 0.012 * Math.sin(f * 0.004); const d = 0.95 + 0.4 * Math.sin(f * 0.0062); tp(C.x + Math.sin(a) * d, B.floor + 0.05, C.z + Math.cos(a) * d);
     if (!B.immune) { B.hp -= B.maxHp / (60 * 55); if (B.hp <= 0) B.damage(1); }
     seen[B.state] = (seen[B.state] || 0) + 1;
+    const tx = p[n * 3 - 3], tz = p[n * 3 - 1]; if (B.state === 'fell' && B.sub === 0) worst.snap = Math.max(worst.snap, Math.hypot(tx - tip[0], tz - tip[1])); tip[0] = tx; tip[1] = tz;   // (m its tip goes in a frame)
     if (f % 3) return B.dead && B.st > 4;
     let self = 0, tree = 0, long = 0; frames++;
     for (let i = 0; i < n; i++) r[i] = girth(i / (n - 1)) * M.fat[i];
@@ -245,7 +246,7 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
     return B.dead && B.st > 4;
   });
   const all = ['rise', 'stalk', 'shed', 'death'].every((s) => seen[s]) && Object.keys(seen).length >= 9;
-  return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25 && worst.high < 0.65, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), highWorst: r3(worst.high), seen });
+  return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25 && worst.high < 0.65 && worst.snap < 0.6, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), highWorst: r3(worst.high), snapWorst: r3(worst.snap), seen });
 });
 
 tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", async () => {
