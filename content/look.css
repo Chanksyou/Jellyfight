@@ -1122,6 +1122,18 @@
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
   --veilcrane-camera-tilt: 0.6;
   --veilcrane-camera-ahead: 0.3;     /* m it aims past the jelly */
+  /* the Gloamwing (gloamwing-model.js): its wings, fur, the plum of its margins and collar, the gold of its fringes and feathers; the reeds it sits on */
+  --gloamwing-wing: #dfeccf;     --gloamwing-fur: #f6eedd;      --gloamwing-margin: #6b3350; --gloamwing-gold: #e6c884; --gloamwing-reed: #8a9150; --gloamwing-reed-head: #6a4428;
+  --gloamwing-rim: 0.68;         /* how brightly its outline burns in the bog's mark while it is sick */
+  --gloamwing-self: 0.1;         /* how much light it gives of its own, so a pale moth stands out of the mist */
+  --gloamwing-camera-distance: 0.94; /* the fight view: back and a little ahead of you, so its whole circle and the top of its dive are in it */
+  --gloamwing-camera-tilt: 0.82;
+  --gloamwing-camera-ahead: 0.22;
+  --gloamwing-camera-distance-phone: 1.08;
+  --gloamwing-camera-tilt-phone: 0.86;
+  --gloamwing-camera-ahead-phone: 0.32;
+  --gloamwing-flash: 0.12;       /* (how white it goes when hit) */
+  --gloamwing-dust: #efe6d2, #cfc0dc, #b08ad0;   /* the dust off its wings */
   /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
   --barrowback-hide: #54483a;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
   --barrowback-moss: #3d5a22;    --barrowback-sedge: #7a7a3a;   --barrowback-flesh: #c97a80;
@@ -1481,6 +1493,7 @@
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
+  --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and clap: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */

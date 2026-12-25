@@ -38,6 +38,7 @@ import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Barrowback } from './barrowback.js';
+import { Gloamwing } from './gloamwing.js';
 import { Wickmother } from './wickmother.js';
 
 const TAU = Math.PI * 2, TILE = 22;
@@ -260,14 +261,14 @@ class Mire {
   }
 
   // Its own Elites, each on a high ground (land.tops): the Barrowback lies on the steepest, where the mound falls away
-  // fastest on every side (its lure and its lunge want a hill to come down). Of the two left, the wider is kept for the
-  // Gloamwing (still to come) and the Wickmother has the last.
+  // fastest on every side (its lure and its lunge want a hill to come down). Of the two left, the Gloamwing flies
+  // over the wider (its circles want the room; `stands`: where its reeds are) and the Wickmother has the last.
   elites() {
     const { at, tops } = this.land, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - at(t.x + Math.cos(i * TAU / 12) * 0.7, t.z + Math.sin(i * TAU / 12) * 0.7); return d; };
-    const [steep, ...rest] = [...tops].sort((a, b) => drop(b) - drop(a)), [, last] = rest.sort((a, b) => b.wide - a.wide), near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
-    return [['barrowback', Barrowback, steep], ['wickmother', Wickmother, last]].map(([kind, brain, t]) => {
+    const [steep, ...rest] = [...tops].sort((a, b) => drop(b) - drop(a)), [wide, last] = rest.sort((a, b) => b.wide - a.wide), near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
+    return [['barrowback', Barrowback, steep], ['gloamwing', Gloamwing, wide], ['wickmother', Wickmother, last]].map(([kind, brain, t]) => {
       const [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
-      return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } };
+      return { kind, brain, jungle: this, stands: [[0, 0], [0.5 * t.sx, 0.12 * t.sz], [-0.1 * t.sx, 0.52 * t.sz]], top: tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } };
     });
   }
 
