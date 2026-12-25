@@ -210,12 +210,16 @@ class Air {
     for (const p of this.rooted) if (!(p.tall < 0.07)) { const a = p.x - x, b = p.z - z, r = p.r + 0.06; if (a * a + b * b < r * r) k += 0.7; }
     return Math.min(1, k);
   }
-  // it gets up: somewhere flat and dry, with room down the wind, off to a side in sight of the jelly but not on it
+  // it gets up: somewhere flat and dry, off to a side in sight of the jelly but not on it; of such places, the one with the most room to go down the wind
   raise(eye, P) {
-    const { random, land, wind } = this, d = this.devil;
-    for (let i = 0; i < 24; i++) {
-      const a = random() * TAU, r = 0.6 + 1.1 * random(), x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r; if (Math.hypot(x - P.x, z - P.z) < 0.55 || Math.hypot(x, z) < 0.8 || this.loose(x, z) < 0.4 || land.slope(x, z) > 0.3 || this.against(x, z, land.at(x, z)) || this.against(x + wind.x * 0.35, z + wind.z * 0.35, land.at(x, z))) continue;
-      Object.assign(d, { state: 'up', t: 0, last: 14 + 10 * random(), x, z, tx: 0, tz: 0, way: Math.atan2(this.wind.z, this.wind.x), stuck: 0, on: 0, foot: 0, tall: 0.75 + 0.5 * random() }); return true;
+    const { random, land, wind } = this, d = this.devil; let best = null, most = 0;
+    for (let i = 0; i < 40; i++) {
+      const a = random() * TAU, r = 0.6 + 1.1 * random(), x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r; if (Math.hypot(x - P.x, z - P.z) < 0.55 || Math.hypot(x, z) < 0.8 || this.loose(x, z) < 0.4 || land.slope(x, z) > 0.3 || this.against(x, z, land.at(x, z))) continue;
+      let room = 0; for (let k = 1; k < 8; k++) for (const s of [-0.5, 0, 0.5]) { const X = x + (wind.x - wind.z * s) * k * 0.11, Z = z + (wind.z + wind.x * s) * k * 0.11; room += 1 - this.against(X, Z, land.at(x, z)); }
+      if (room > most) { most = room; best = [x, z]; }
+    }
+    if (most > 9) {
+      const [x, z] = best; Object.assign(d, { state: 'up', t: 0, last: 14 + 10 * random(), x, z, tx: 0, tz: 0, way: Math.atan2(this.wind.z, this.wind.x), stuck: 0, on: 0, foot: 0, tall: 0.75 + 0.5 * random() }); return true;
     }
     return false;
   }

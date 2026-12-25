@@ -23,6 +23,7 @@ const HOLD = 0.4;
 const MIN_FADE = 0.08925 * 2;  // fallback cutoff (2x jelly height at scale 1) if cfg.minFadeSize isn't set
 const FLAT_FLOOR = 0.05;       // m above y=0: thin items lying flat on the floor never hide the jelly
 const BODY = 0.05;             // m round the jelly's middle that nothing of the shell may hide (clearBacks)
+const OVERHEAD = 1.5;          // rad: the steepest it tilts to stay out of open land (just short of straight down)
 const LAYERS = 5;              // how many things one ray may look through
 const UP = new THREE.Vector3(0, 1, 0);
 const NONE = [];
@@ -126,7 +127,7 @@ export class ThirdPersonCamera {
     this._hold = 0;            // s left before the camera starts easing back out
     this.fixtureHit = false;   // the last clearTo stopped at a fixture that never fades (the kitchen) or a door leaf, not a wall
     this.lift = 0;             // 0..1: how far the view has tilted steeper to look over such a fixture
-    this.hills = null;         // on open land (the Sourmere): how high the ground is at (x, z). What rises behind the jelly is looked over, not backed into
+    this.hills = null;         // on open land (the jungle and the Sourmere): how high the ground is at (x, z). What rises behind the jelly is looked over, not backed into
     this.steep = 0;            // rad steeper it looks for that
     this._rayEnd = new THREE.Vector3();
     this._hit = hitSpot();
@@ -356,11 +357,12 @@ export class ThirdPersonCamera {
     return out.set(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp);
   }
 
-  // the least tilt, from `pitch` up, at which nothing of the land stands between the jelly and the lens
-  overHills(pitch) {
-    const c = this.cfg, far = this.currentDistance + c.clearMargin, d = this._ray;
-    for (;; pitch += 0.05) {
-      if (pitch >= c.maxPitch) return c.maxPitch;
+  // the least tilt, from `pitch` up to `max`, at which nothing of the land stands between the jelly and a lens this far off
+  overHills(pitch, distance, max, step) {
+    const c = this.cfg, far = distance + c.clearMargin, d = this._ray;
+    if (this.hills(this.focus.x, this.focus.z) > this.focus.y) return pitch;   // (in under a root: no tilt looks over that)
+    for (;; pitch += step) {
+      if (pitch >= max) return max;
       this.dirAt(pitch, d);
       let k = 0.2; while (k <= 1 && this.focus.y + d.y * far * k > this.hills(this.focus.x + d.x * far * k, this.focus.z + d.z * far * k) + c.clearMargin) k += 0.1;
       if (k > 1) return pitch;
@@ -404,9 +406,14 @@ export class ThirdPersonCamera {
     this.cut = false; this._yaw = this.yaw; this._was.copy(this.focus);
 
     if (this.hills) {
-      const want = k ? 0 : Math.max(0, this.overHills(this.viewPitch) - this.viewPitch);
+      const yaw = this.yaw, own = k ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);
+      this.yaw += THREE.MathUtils.clamp(this.turn * 0.2, -1, 1);   // and what the turn is about to bring round
+      const want = Math.max(own, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.05)) - this.viewPitch;
+      this.yaw = yaw;
       this.steep = cut ? want : this.steep + (want - this.steep) * (1 - Math.exp(-c.fixtureRate * dt));
-      this.viewPitch += this.steep;
+      // the land isn't drawn from beneath, so a lens in it sees out through the whole map: it is steep enough at once
+      // (in a fight's view too) for the closest the lens comes, and clearTo keeps it in front of the land from there out
+      this.viewPitch = Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));
     }
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
@@ -418,7 +425,7 @@ export class ThirdPersonCamera {
     this.lift += ((this.fixtureHit && !this.fight ? 1 : 0) - this.lift) * (1 - Math.exp(-c.fixtureRate * dt));
     if (this.lift < 5e-3) this.lift = 0;
     if (this.lift) {
-      this.viewPitch = Math.min(c.maxPitch, this.viewPitch + c.fixtureLift * this.lift);
+      this.viewPitch = Math.max(this.hills ? this.viewPitch : 0, Math.min(c.maxPitch, this.viewPitch + c.fixtureLift * this.lift));
       this.dirAt(this.viewPitch, this._dir);
       const hit = this.fixtureHit;
       need = this.currentDistance - this.clearTo(this._dir, this.currentDistance);
@@ -433,7 +440,7 @@ export class ThirdPersonCamera {
     } else if ((this._hold -= dt) <= 0) this.pull = Math.max(rest + (this.pull - rest) * Math.exp(-c.clearRecover * dt), this.pull - c.clearSpeedOut * dt);
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
-    this.clearBacks(dist < c.clearMin + 1e-3);
+    this.clearBacks(!this.hills && dist < c.clearMin + 1e-3);   // (open land is never between them, and a piece of it not drawn is a hole in the map)
     const aim = k ? (F.ahead || 0) * k : 0, squeezed = k * this.pull / this.currentDistance;
     this.wide = k ? (F.wide || 0) * squeezed : 0;
     if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + (F.rise || 0) * squeezed));
