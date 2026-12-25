@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests, hurtCues } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
 const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER);
@@ -155,6 +155,10 @@ gwStory('well-it-turns-back-at-the-rim', 'Greet it from the rim of its high grou
 gwStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it flies back to its reeds and folds up on them.', () => {
   const e = startGloam('circle'); step(60); const shown = shownWarnings().floor.length, P = gloamSpot(0, 2.4); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 10); const H = e.brain.model.perches[0];
   return ok(shown >= 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'perch' && Math.hypot(e.brain.x - H.x, e.brain.z - H.z) < 0.01, say({ shown, left: w.floor.length, move: e.brain.move }));
+});
+
+gwStory('cries-out-when-hit', "It cries out when a hit lands, at 60 and at 30 frames a second and in a second fight, but under a hit every few frames at most about twice a second, never one long noise.", () => {
+  const r = hurtCues(startGloam, 'gloamHurt'); return ok(r.good, r);
 });
 
 gwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its flap, open, dust, puff, rise, dive, landing and clap.', async () => {

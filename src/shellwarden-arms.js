@@ -54,6 +54,8 @@ function lift(to, x, y, z, c) { if (!(c > 1e-4)) { to[0] = x; to[1] = y; to[2] =
 // how much of her body's moving each node of a planted arm goes along with, and how far it bows
 const GIVE = Array.from({ length: HOLD }, (_, n) => 1 - S((n - 0.6) / (HOLD - 0.6))), DROP = GIVE.map((_, n) => 1 - S((n - 0.6) / 6)), BOW = GIVE.map((_, n) => sin(PI * n / HOLD));
 
+const late = (k, a) => clamp(k * 1.4 - 0.4 * ((a * 3) % 8) / 7);
+
 export class Arms {
   constructor(model) {
     this.model = model; this.rate = 1; this.steps = [];
@@ -77,8 +79,9 @@ export class Arms {
   slam(a, yaw, reach, k, o) { const A = this.order(a, 'slam', k, o, true); A.yaw = yaw; A.reach = reach; }
   grab(a, point, k, o) { const A = this.order(a, 'grab', k, o); if (!A) return; A.point = point; A.r = o?.r ?? 0.03; A.high = o?.high ?? 0; }
   touch(a, point, k, o) { const A = this.order(a, 'touch', k, o); if (!A) return; A.point = point; A.r = 0.035; A.high = o?.high ?? 0.08; }
-  tuck(k, o) { for (let a = 0; a < ARMS; a++) this.order(a, 'tuck', k, o); }
-  spread(k, droop = 0, o) { for (let a = 0; a < ARMS; a++) { const A = this.order(a, 'spread', k, o); if (A) A.droop = droop; } }
+  // all eight at once, but each a little after the one before it (`late`, in no order round her)
+  tuck(k, o) { for (let a = 0; a < ARMS; a++) this.order(a, 'tuck', late(k, a), o); }
+  spread(k, droop = 0, o) { for (let a = 0; a < ARMS; a++) { const A = this.order(a, 'spread', late(k, a), o); if (A) A.droop = droop * (0.8 + 0.4 * ((a * 5) % 8) / 7); } }
   stuck(k, o) { for (let a = 0; a < ARMS; a++) this.order(a, 'stuck', k, o); }
   loose(a) { if (a === undefined) { for (let i = 0; i < ARMS; i++) this.loose(i); return; } const A = this.arms[a]; A.hot = 0; if (A.mode) { this.hold(A, 0.42); A.mode = ''; A.w = A.k = 0; } }
   heat(a, h) { this.arms[a].hot = clamp(h); }
@@ -213,7 +216,7 @@ export class Arms {
     } else if (A.mode === 'grab' || A.mode === 'touch') this.reachFor(A);
     else if (A.mode === 'stuck') { this.held(A, A.H, O, false); }
     else if (A.mode === 'tuck') { const hi = A.ry - m.ground(A.rx, A.rz); for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1); edge(O, n, A.way + 0.5 + 5.2 * u ** 1.15 + 0.05 * sin(t * 9 + A.a), n < 5 ? -clamp(hi * 7, 0, 0.75) * sin(PI * n / 6) : 0.05, SEG * 0.93); } }
-    else if (A.mode === 'spread') for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1); edge(O, n, A.way + 0.10 * sin(t * 3.1 - u * 3 + A.a * 2) * u + wrap(A.slow - A.way) * u, 0.12 - (0.35 + 1.1 * A.droop) * u * u + this.lift * u * (0.4 + u) + 0.10 * sin(t * 5.3 - u * 5 + A.a) * u, SEG * 1.1); }
+    else if (A.mode === 'spread') for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1); edge(O, n, A.way + 0.16 * sin(t * 3.1 - u * 3 + A.a * 2) * u + wrap(A.slow - A.way) * u, 0.12 - (0.35 + 1.1 * A.droop) * u * u + this.lift * u * (0.4 + u) + 0.24 * sin(t * 7 - u * 4.5 + A.a * PI / 4) * u, SEG * 1.1); }
     else if (A.mode === 'feel') { const q = 0.5; for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1), e = clamp((u - 0.5) / 0.5); edge(O, n, A.way + 0.45 * u * sin(t * 1.1 - u * 1.8) + A.own.side * e * e * (1.5 + 1.2 * sin(t * 1.7 - e * 1.5)), 0.05 + 0.75 * S(u * 2.5) - 1.0 * S((u - 0.35) * 2.2) + q * e * sin(t * 1.4 - e * 2), SEG); } }
   }
   // out to a point, its end laid round (or, touching, over) what is there
