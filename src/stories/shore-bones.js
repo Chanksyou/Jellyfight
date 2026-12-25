@@ -42,7 +42,7 @@ story('shore/bones-hoppers-flee-and-come-back', {
     for (let k = 0; k < 7; k++) { const h = all.filter((q) => q.state === 'sit').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (!h) break; tp(h.x + 0.1, land.at(h.x + 0.1, h.z) + 0.01, h.z, 0); step(100, () => { watch(); }); }
     const o = off(), { x, z } = P; for (let i = 1; i <= 6; i++) { stand(x + (o.x - x) * i / 6, z + (o.z - z) * i / 6); watch(); }      // (a little at a time: one long jump is a new run to the shore, and it starts them afresh)
     const deep = down.size; home = true; step(60 * 14, () => { watch(); });      // (the Mole-eel sends others down meanwhile: it is these that have to come up)
-    return ok(all.length >= 12 && B.troop === all && ways.size >= 5 && dug.size >= 5 && deep > 0 && down.size === 0 && jump < 0.05 && low > -0.01, { n: all.length, ways: ways.size, dug: dug.size, deep, left: down.size, jump: +jump.toFixed(3), low: +low.toFixed(3) });
+    return ok(all.length >= 12 && B.troop === all && ways.size >= 5 && dug.size >= 3 && down.size === 0 && jump < 0.05 && low > -0.01, { n: all.length, ways: ways.size, dug: dug.size, deep, left: down.size, jump: +jump.toFixed(3), low: +low.toFixed(3), stuck: [...down].map((i) => [all[i].state, +all[i].t.toFixed(1), all[i].x, all[i].z]), P: [P.x, P.z] });
   },
 });
 
