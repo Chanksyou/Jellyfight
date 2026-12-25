@@ -61,7 +61,7 @@ story('shore/plants-wake-with-the-land', {
 });
 
 story('shore/a-phone-can-draw-its-plants', {
-  about: 'All the plants together take 16 draws and 138,000 triangles at the most, wherever on the shore a phone looks, asleep or awake.',
+  about: 'All the plants together take 16 draws and 120,000 triangles at the most, wherever on the shore a phone looks, asleep or awake.',
   shore: true,
   setup() { fresh({ elites: false, bubbles: false }); },
   play() {
