@@ -51,6 +51,12 @@ Nine of the recordings are the Veilcrane's.
 Each take joins and slows several recordings, so the cutting is a script: `python3 -I make-takes.py` beside the originals (`sound-plan/sources/boss-tanglecrown/` in the project's files) writes the takes that `tools/sounds.mjs` joins.
 It cuts each take's low end until at least 85% of its energy is above 400 Hz (hostile).
 
+## boss-stillclaw.mp3
+
+The Stillclaw's takes, cut from 16 real Soundza recordings (none AI-made): a lion, a crab, a crocodile, an alligator and a hissing reptile for its voice, stone, tiles and boulders for its claws, ice, bones and rock for salt and shell breaking, shells and a dog's claws for its feet, a submarine's hull for its joints.
+Each take joins and slows several recordings, so the cutting is a script: `python3 -I make-takes.py` beside the originals (`jungle/stillclaw-boss/sound-sources/` in the project's files) writes the takes that `tools/sounds.mjs` joins.
+The deep end under the blows is not in the pack: `src/sfx.js` makes it (`boom`, `depth`).
+
 # The act beds
 
 `act1-deep-house.mp3`, `act2-liquid-breaks.mp3`, `act3-liquid-breaks.mp3` and `act4-liquid-breaks.mp3` are the beds acts 1 to 4 explore over (`TRACKS` in `src/song-track.js`), with the game's own kick and hats on their beat (`kit` in `src/music.js`).

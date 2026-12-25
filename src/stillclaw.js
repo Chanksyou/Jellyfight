@@ -34,7 +34,7 @@ export class Stillclaw {
   static bugs = ['roach', 'mantis'];                               // what climbs in over the edge, in shells of salt (run.js stageBugs warms them; how many of each: bosses.kdl swarm)
   constructor(scene, enemies, fx, B, world) {
     this.scene = scene; this.enemies = enemies; this.fx = fx; this.B = B; this.world = world; this.shore = B.shore; this.rise = B.rise;
-    this.kind = 'stillclaw'; this.def = CONTENT.bosses.stillclaw; this.hp = this.maxHp = this.def.hp; this.color = hostile('stillclaw'); this.y0 = B.rise.pan.y;
+    this.kind = 'stillclaw'; this.music = 'stillclaw'; this.def = CONTENT.bosses.stillclaw; this.hp = this.maxHp = this.def.hp; this.color = hostile('stillclaw'); this.y0 = B.rise.pan.y;
     this.model = B.rise.crab; this.model.at.y = this.y0; this.model.awake(); this.pos = V(); this.r = 0.1; this.t = this.st = this.was = this.dt = 0; this.state = 'first'; this.part = 1; this.lately = []; this.since = {}; this.hurtT = this.swarms = this.pinned = 0; this.A = {}; this.queue = []; this.open = this.belly = this.face_ = this.thrown = false;
     this.warn = []; this.signs = []; this.last = {}; this.salt = new Salt(scene, B.shore, this, this.def.skills.salt.most); this.crust = new Crust(scene, B.shore, this); this.worn = new Worn(scene, B.shore, this); this.dread = new Dread(scene, B.shore, this);
     this.camera = { ...B.view }; this.view = { ...B.view }; this.outro = LOOK.num('stillclaw-outro', 9500); this.model.onStep = (i, foot) => this.stepped(i, foot); this.P = V(); this.before = V();

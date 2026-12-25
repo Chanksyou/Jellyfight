@@ -1924,5 +1924,58 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "boss-stillclaw.mp3": {
+  "from": [
+   {
+    "role": "still-roar",
+    "soundza": "Lion Roar (cmvr6rwttlobey27ej7ywz51n, https://soundza.com/sound/lion-roar); Underwater Crab Monster Growl (cmvr6fwwbzrri20lpw35co7bn, https://soundza.com/sound/underwater-crab-monster-growl); Crocodilian Growl (cmvr7y7orwqc0wfz2h3jiko64, https://soundza.com/sound/crocodilian-growl); Dragon Roar with Hiss (cmv8yidxoyf8anml2jt4sjz34, https://soundza.com/sound/dragon-roar-with-hiss); Alligator Growls (cmvr6i43h8beltn0837q1u4sh, https://soundza.com/sound/alligator-growls-02)",
+    "date": "2026-12-25",
+    "edits": "two takes: the lion slowed to 0.7 under the crab's throat (or the alligator's), the crocodile's rattle through it and the dragon's hiss over it; mono 48 kHz, levelled to one loudness, at least 60% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-slam",
+    "soundza": "Stone Crash Impact (cmvl88ntheitfaspdk5m1akni, https://soundza.com/sound/stone-crash-impact); Stone Dropping Impact (cmvl7xyfvwg0a3hnxek9v03mn, https://soundza.com/sound/stone-dropping-impact); Tile and Stone Debris Crash (cmvl7y7c5uabemw3y5nid14jx, https://soundza.com/sound/tile-and-stone-debris-crash); Rock Breaking 3 (cmv5o3mqs02nf06l4n98rkf77, https://soundza.com/sound/rock-breaking-3); Heavy Boulder Impact (cmtnwdo7ublwi79ry4rz1kh5g, https://soundza.com/sound/heavy-boulder-impact); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking)",
+    "date": "2026-12-25",
+    "edits": "three takes: rock on rock slowed, a boulder or a dropped stone with their peaks lined up, tiles or ice going under it; mono 48 kHz, levelled to one loudness, at least 62% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-crack",
+    "soundza": "Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Bone Crunch Impact (cmviaq07tj5koouxvku5mlb71, https://soundza.com/sound/bone-crunch-impact); Rock Breaking 3 (cmv5o3mqs02nf06l4n98rkf77, https://soundza.com/sound/rock-breaking-3)",
+    "date": "2026-12-25",
+    "edits": "three takes: the ice's crack slowed to 0.8, bones or rock snapping in it; mono 48 kHz, levelled to one loudness, at least 87% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-scuttle",
+    "soundza": "Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Rock Breaking 3 (cmv5o3mqs02nf06l4n98rkf77, https://soundza.com/sound/rock-breaking-3); Stone Dropping Impact (cmvl7xyfvwg0a3hnxek9v03mn, https://soundza.com/sound/stone-dropping-impact); Bone Crunch Impact (cmviaq07tj5koouxvku5mlb71, https://soundza.com/sound/bone-crunch-impact); Dog Skittering on Concrete (cmv0g6p0awbe04w1pi9xea0zn, https://soundza.com/sound/dog-skittering-on-concrete)",
+    "date": "2026-12-25",
+    "edits": "two takes: single knocks of shell, stone and bone set one after another, never evenly, the dog's claws under them; mono 48 kHz, levelled to one loudness, at least 87% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-creak",
+    "soundza": "Bone Crunch Impact (cmviaq07tj5koouxvku5mlb71, https://soundza.com/sound/bone-crunch-impact); Submarine Hull Settling (cmx5k1w4ydcw3aya5bwesujq9, https://soundza.com/sound/submarine-hull-settling)",
+    "date": "2026-12-25",
+    "edits": "the bones slowed to half and quicker toward the end, the hull's groan under them; mono 48 kHz, levelled to one loudness, at least 75% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-drag",
+    "soundza": "Stone Drag on Concrete (cmvl82qdsfpmphmpq14ablvbb, https://soundza.com/sound/stone-drag-on-concrete); Rock Breaking 3 (cmv5o3mqs02nf06l4n98rkf77, https://soundza.com/sound/rock-breaking-3); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking)",
+    "date": "2026-12-25",
+    "edits": "the stone's drag slowed to 0.9, splinters of rock and ice off it; mono 48 kHz, levelled to one loudness, at least 75% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-hurt",
+    "soundza": "Lion Roar (cmvr6rwttlobey27ej7ywz51n, https://soundza.com/sound/lion-roar); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Crocodilian Growl (cmvr7y7orwqc0wfz2h3jiko64, https://soundza.com/sound/crocodilian-growl); Dragon Roar with Hiss (cmv8yidxoyf8anml2jt4sjz34, https://soundza.com/sound/dragon-roar-with-hiss); Bone Crunch Impact (cmviaq07tj5koouxvku5mlb71, https://soundza.com/sound/bone-crunch-impact); Underwater Crab Monster Growl (cmvr6fwwbzrri20lpw35co7bn, https://soundza.com/sound/underwater-crab-monster-growl)",
+    "date": "2026-12-25",
+    "edits": "two takes: the first bark of a roar slowed to 0.7, ice or bone cracking on it; mono 48 kHz, levelled to one loudness, at least 70% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "still-hush",
+    "soundza": "Dragon Roar with Hiss (cmv8yidxoyf8anml2jt4sjz34, https://soundza.com/sound/dragon-roar-with-hiss); Crocodilian Growl (cmvr7y7orwqc0wfz2h3jiko64, https://soundza.com/sound/crocodilian-growl)",
+    "date": "2026-12-25",
+    "edits": "their breath backwards, swelling, stopped dead; mono 48 kHz, levelled to one loudness, at least 80% of its energy above 400 Hz, nothing above 11 kHz, 48 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }
