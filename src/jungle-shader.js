@@ -146,7 +146,8 @@ float mistAt(vec3 p, float above, float hollow) {
     off += 0.16 * along + 0.9 * (drift - 0.5) + 0.35 * curl.x + 0.25 * curl.y * (1.0 - along * 0.5);
     drift *= mix(uWade.y, 1.0, smoothstep(-0.05, uWade.x, off) * smoothstep(0.02, 0.16, length(q)));   // (it thins the wisps rather than wiping them out, so what is left keeps their shapes)
   }
-  return min(0.9, uMistK * (1.0 + 0.2 * wetAt(p.xz))) * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0);   // (it thickens after rain)
+  float s = sighAt(p.xz);      // (a breath going by carries its own mist, over high ground too, and stands it up)
+  return min(0.9, uMistK * (1.0 + 0.2 * wetAt(p.xz))) * max(hollow, 0.85 * s) * smoothstep(0.38, 0.68, drift + 0.14 * s) * exp(-above * (14.0 - 11.0 * s));   // (it thickens after rain)
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k); }
@@ -214,6 +215,7 @@ void main() {
     // at its own kind's pace (uRing), and each leaf shivers on its own, harder in a gust
     float b = aMat.x * aMat.x * uBend * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w)), gust = wind(aRoot.xz), pace = 1.1 + 0.16 * uRing.x, swing = sin(uT * uRing.x * 0.45 + seed * 40.0);
     p.xz += b * (uWind.xy * (0.003 * uWind.z + 0.022 * gust + 0.005 * gust * swing) + (1.0 + 1.5 * gust) * 0.006 * vec2(sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0), cos(uT * pace * 0.8 + aRoot.z * 8.0)));
+    p.xz += b * sighAt(aRoot.xz) * normalize(aRoot.xz + 1e-4) * (0.045 + 0.012 * sin(uT * 6.0 + seed * 40.0));   // (a breath going by bows it outward)
     p.y -= b * 0.035 * rainAt(aRoot.xz) * pow(max(0.0, sin(uT * (5.0 + 3.0 * own) + own * 40.0 + seed * 90.0)), 12.0);   // (a drop knocks a leaf down now and then)
     // it answers the jelly beside it, where the jelly has just been, and a bug that has scared it, in the way of its own kind (uSway, uRing).
     // No two of a kind do it quite alike: the bigger the stiffer, each to its own side, some sooner than others

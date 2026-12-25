@@ -8,6 +8,10 @@
 //   Dewhands     hold on: slow, never a hurt for the jelly. Its arms come over to what is near
 //   Gulpers      stand there. A lid claps when something small flies by, a lump goes down, and sap runs out
 //   Wisps        harmless: they drift where the gas is, back off from the jelly, and come round behind it
+//   Marsh lights harmless too: a pale flame alone out over clean black water. It leans away from whoever comes, and goes on ahead of them, from
+//                one dark water to the next, and then it goes under
+//
+// They feed one another, too: the light of a bug that falls near something that eats runs to it through the ground (`takes`).
 //
 // `update` (once a frame, mire.js) is how they look; `tick` (each step of play, run.js by `stage.tick`) is their rules. What they do goes out as
 // events (damage_taken, knockback, status_applied), so a bug they finish off is worth its XP. Only what is near the jelly is worked out or drawn.
@@ -25,7 +29,7 @@ const SOUR = { grace: 1, drain: 3, bug: 10, beat: 0.5 };                    // s
 const CLASP = { again: 6, stay: 0.8, bugStay: 0.3, tense: 0.17, snap: 0.12, hurt: 4, spit: 0.55, bug: 15, chew: 18, hold: 2.4, empty: 0.9, open: 5 };   // s it stays lit; s stood in it that count as a second touch; s it tenses, takes to shut; Health; m/s it spits the jelly out at; a bug's Health at once and a second; s it keeps a bug, or nothing; s to open
 const SWELL = { blast: BLAST, hurt: 3, bug: 30, throw: 0.62, lift: 0.34, bugThrow: 0.09, back: 12, knit: 3.5 };   // m, Health, m/s and m/s up it throws the jelly, m it throws a bug, s torn, s to fill again
 const DEW = { slow: 0.35, hold: 0.25, reach: 0.27, touch: 0.15, bug: 6 };    // the share of its speed the jelly loses, s that lasts, m it reaches for and holds (times its size), a bug's Health a second
-const WISPS = 7, FAR = 2.5, NEAR = 1.9;                                      // how many; m from the jelly: past FAR nothing is drawn or worked out, by NEAR it stands at its full size
+const WISPS = 7, MARSH = 2, FAR = 2.5, NEAR = 1.9;                                      // how many Wisps, and Marsh lights; m from the jelly: past FAR nothing is drawn or worked out, by NEAR it stands at its full size
 
 const TAU = Math.PI * 2, _p = new THREE.Vector3(), _q = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _view = new THREE.Frustum(), _ball = new THREE.Sphere(), flat = (ax, az, bx, bz) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2);
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -34,7 +38,7 @@ export class Hazards {
   constructor(mire) {
     this.mire = mire;
     const { root, uniforms, beds, random, land } = mire, own = () => random();
-    this.sour = LOOK.color('mire-sour', '#c9f227'); this.honey = LOOK.color('mire-honey', '#ffae3d'); this.cold = new THREE.Color(LOOK.color('mire-wisp', '#a8f0e0')); this.sourC = new THREE.Color(this.sour); this.scraps = LOOK.list('mire-swell-scraps', ['#a39a5c', '#6f6a3c', '#d6e07a']);
+    this.sour = LOOK.color('mire-sour', '#c9f227'); this.honey = LOOK.color('mire-honey', '#ffae3d'); this.cold = new THREE.Color(LOOK.color('mire-wisp', '#a8f0e0')); this.alive = new THREE.Color(LOOK.color('jungle-pulse', '#63cdb9')); this.sourC = new THREE.Color(this.sour); this.scraps = LOOK.list('mire-swell-scraps', ['#a39a5c', '#6f6a3c', '#d6e07a']);
     // (a Clasp lies as the ground does: turned to the way it rises, and leaning by as much)
     this.clasps = beds.clasps.map((p) => { const e = 0.07, gx = (land.at(p.x + e, p.z) - land.at(p.x - e, p.z)) / (2 * e), gz = (land.at(p.x, p.z + e) - land.at(p.x, p.z - e)) / (2 * e), up = Math.hypot(gx, gz); return { ...p, seed: own(), yaw: up > 0.06 ? Math.atan2(gz, gx) : p.yaw, lean: Math.atan(up) }; });
     this.swells = beds.swells.map((p) => ({ ...p, seed: own(), pool: this.poolBy(p.x, p.z) }));
@@ -46,14 +50,15 @@ export class Hazards {
     const kind = (name, most) => new Herd(root, uniforms, name, Math.max(1, most), random);
     this.herds = { clasp: kind('clasp', this.clasps.length), dewhand: kind('dewhand', this.dews.reduce((n, d) => n + d.arms.length, 0)), gulper: kind('gulper', this.gulpers.length) };
     this.skins = new Skins(root, uniforms, Math.max(1, this.swells.length * 2), random); this.clouds = [];
-    this.drops = dropsOf(root, uniforms, this.herds.dewhand, mire.scale); this.threads = new Threads(root, uniforms, 14); this.flames = new Flames(root, uniforms, WISPS);
+    this.drops = dropsOf(root, uniforms, this.herds.dewhand, mire.scale); this.threads = new Threads(root, uniforms, 14); this.flames = new Flames(root, uniforms, WISPS + MARSH);
     this.pulls = Array.from({ length: 10 }, () => ({ arm: null, on: false, side: 0, up: 0, t: 0, snap: 0, x: 0, y: 0, z: 0 }));
-    this.wisps = Array.from({ length: WISPS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, k: 0, life: 0, pool: null, seed: own(), flare: 0, follow: 0, tx: 0, tz: 0 }));
+    this.wisps = Array.from({ length: WISPS + MARSH }, (_, i) => ({ marsh: i >= WISPS, x: 0, y: 0, z: 0, vx: 0, vz: 0, k: 0, life: 0, pool: null, seed: own(), flare: 0, follow: 0, tx: 0, tz: 0, steps: 0, low: 1 }));
+    this.runs = Array.from({ length: 3 }, () => ({ to: null, kind: '', x: 0, z: 0, at: 0, long: 1, bow: 0, next: 0 }));
     // Gulpers are solid (main.js adds `solids` to the collision world)
     for (const g of this.gulpers) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * g.size, 0.034 * g.size, 0.3 * g.size, 10), mire.solids[0].material); m.name = 'a Gulper'; m.position.set(g.x, g.y + 0.13 * g.size, g.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); mire.solids.push(m); }
     bus.on('land', ({ pos, drop }) => { if (drop > 0.03) this.shake(pos.x, pos.z, 0.34, drop); this.knock(pos.x, pos.y, pos.z, 0.012, 'landed on'); });
     bus.on('impact', ({ pos, size }) => { this.shake(pos.x, pos.z, 0.3, 0.1); if (this.busy !== true) this.knock(pos.x, pos.y, pos.z, size, 'hit'); });
-    bus.on('enemy_killed', ({ pos, r }) => { if (!this.busy) this.knock(pos.x, pos.y, pos.z, r, 'hit'); for (const c of this.clasps) if (c.prey && c.prey.dead) c.fed = 1; });
+    bus.on('enemy_killed', ({ pos, r }) => { if (!this.busy) this.knock(pos.x, pos.y, pos.z, r, 'hit'); for (const c of this.clasps) if (c.prey && c.prey.dead) c.fed = 1; this.takes(pos.x, pos.z); });
     bus.on('player_hurt', () => { this.landed = true; });
     this.reset();
   }
@@ -65,7 +70,8 @@ export class Hazards {
     for (const g of this.gulpers) Object.assign(g, { pose: 0.9, v: 0, clap: 0, gulp: 0, wait: 2 + 6 * g.seed, glow: 1 });
     for (const p of this.pulls) { p.arm = null; p.snap = 0; }
     for (const w of this.wisps) { w.life = w.k = 0; w.out = true; }
-    this.t = 0; this.burn = 0; this.slowT = 0; this.sting = 0; this.dryK = 0; this.wispT = 1; this.told = {}; this.beat = 0; this.runT = 0; this.busy = false; this.popped = 0; this.shutTimes = 0;
+    for (const r of this.runs) r.to = null;
+    this.t = 0; this.burn = 0; this.slowT = 0; this.sting = 0; this.dryK = 0; this.wispT = 1; this.marshT = 2; this.runWait = 0; this.led = 0; this.fedBy = 0; this.told = {}; this.beat = 0; this.runT = 0; this.busy = false; this.popped = 0; this.shutTimes = 0;
   }
 
   poolBy(x, z) { let best = null, d = 1e9; for (const p of this.mire.land.sours) { const q = flat(p.x, p.z, x, z) - p.r; if (q < d) { d = q; best = p; } } return best; }
@@ -78,6 +84,29 @@ export class Hazards {
 
   // something small has flown into one of them at (x, z): a Gulper swallows it, a Dewhand folds over it (mire-animals.js)
   feed(x, z) { for (const g of this.gulpers) if (flat(g.x, g.z, x, z) < 0.12) return this.swallow(g); for (const d of this.dews) if (flat(d.x, d.z, x, z) < 0.12) { d.fed = 1; this.sap(d.x, d.z, 0.4); return; } }
+
+  // A bug has fallen here: what light it had runs through the ground to the nearest thing that eats, and that takes it in
+  takes(x, z) {
+    if (this.runWait > 0) return;
+    let best = 1.5, to = null, kind = '';
+    for (const k of ['gulpers', 'dews', 'clasps']) for (const p of this[k]) { const d = flat(p.x, p.z, x, z); if (d < best && d > 0.1 && !p.shut && !(p.gulp > 0)) { best = d; to = p; kind = k; } }
+    const r = to && this.runs.find((o) => !o.to); if (!r) return;
+    this.runWait = 2; Object.assign(r, { to, kind, x, z, at: 0, long: best, bow: (Math.random() - 0.5) * 0.5 * best, next: 0 });
+  }
+  pass(dt, glow) {
+    const M = this.mire, W = M.weave; this.runWait -= dt;
+    for (const r of this.runs) {
+      if (!r.to) continue;
+      r.at += dt * 1.15; const u = Math.min(1, r.at / r.long), b = r.bow * Math.sin(Math.PI * u), dx = r.to.x - r.x, dz = r.to.z - r.z, x = r.x + dx * u - dz / r.long * b, z = r.z + dz * u + dx / r.long * b;
+      W.spot(W.lit, x, z, 0.06, 1);
+      const y = Math.max(M.land.at(x, z), M.level(x, z)) + 0.012; glow.hold(_p.set(x, y, z), this.alive, 0.07, 0.75); glow.hold(_p, this.alive, 0.022, 1.2);
+      if (r.at > r.next) { r.next += 0.03; M.spark(x, y, z, 0.006, 3); }
+      if (u < 1) continue;
+      const p = r.to; r.to = null; this.fedBy++;
+      if (r.kind === 'gulpers') this.swallow(p); else { p.fed = 1; if (r.kind === 'clasps') p.twitch = 0.45; this.sap(p.x, p.z, 0.4); }
+      W.pulse(p.x, p.z, 0.45);
+    }
+  }
 
   // --- the rules ------------------------------------------------------------------------
   tick(run, dt) {
@@ -221,7 +250,7 @@ export class Hazards {
   // --- how they look ----------------------------------------------------------------------
   update(dt, ctx) {
     const { P, camera } = ctx; this.t += dt; this.eye = camera.position; this.jelly = P; _view.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    this.drawClasps(dt); this.drawSwells(dt); this.drawDews(dt, ctx); this.drawGulpers(dt, ctx); this.drawWisps(dt, ctx);
+    this.pass(dt, ctx.glow); this.drawClasps(dt); this.drawSwells(dt); this.drawDews(dt, ctx); this.drawGulpers(dt, ctx); this.drawWisps(dt, ctx);
   }
 
   // how grown a plant with reach r is drawn: 0 past FAR of the camera, and wherever it can't be seen (0.12: the camera has moved since)
@@ -231,6 +260,7 @@ export class Hazards {
     const H = this.herds.clasp, t = this.t;
     for (const c of this.clasps) {
       const k = this.fade(c, 0.16);
+      if (!c.shut && c.half < 0.2 && this.mire.sigh.at(c.x, c.z) > 0.5) c.half = 0.6;      // (her deep breath goes over it: it flinches)
       let want = 1 + 0.03 * Math.sin(t * 0.9 + c.seed * 30), fast = 5;
       if (c.shut > 0) { fast = 0; const s = c.shut; c.pose = s < CLASP.snap ? 1.14 * (1 - (s / CLASP.snap) ** 1.7) : 0.055 * Math.exp(-(s - CLASP.snap) * 7) * Math.sin((s - CLASP.snap) * 46) - (c.prey ? 0.02 + 0.03 * Math.sin(t * 9) : 0.012); }
       else if (c.tense > 0) { want = 1.14; fast = 26; }
@@ -251,7 +281,7 @@ export class Hazards {
       const k = this.fade(s, 0.12);
       const base = Math.max(s.y, M.level(s.x, s.z) - 0.004), gas = s.pool ? s.pool.gas : 0.6, her = Math.sin(M.t / 7.5 * TAU - flat(s.x, s.z, 0, 0)), slow = Math.sin(t * 0.55 + s.seed * 40);
       s.base = base; s.burst = Math.max(0, s.burst - dt);
-      const swollen = s.torn > 0 ? (s.burst > 0.12 ? 1.16 : smooth(0, 0.12, s.burst)) : s.full * (0.8 + 0.16 * gas + 0.05 * her + 0.05 * slow) + 0.12 * s.press * (1 + 0.5 * Math.sin(t * 24 + s.seed * 9)) + (s.fuse > 0 ? 0.25 : 0);
+      const swollen = s.torn > 0 ? (s.burst > 0.12 ? 1.16 : smooth(0, 0.12, s.burst)) : s.full * (0.8 + 0.16 * gas + 0.05 * her + 0.05 * slow + 0.16 * M.sigh.at(s.x, s.z)) + 0.12 * s.press * (1 + 0.5 * Math.sin(t * 24 + s.seed * 9)) + (s.fuse > 0 ? 0.25 : 0);
       const want = s.torn > 0 ? 0 : s.fuse > 0 ? 2.4 : 0.6 + 0.5 * gas + 0.2 * her + 1.2 * s.press; s.light += (want - s.light) * (1 - Math.exp(-dt * (s.fuse > 0 ? 40 : 5)));
       if (k <= 0) { s.cloud = 0; continue; }
       this.skins.put(s.x, base - 0.002, s.z, s.size * k, s.yaw, swollen, s.light, s.seed);
@@ -325,34 +355,60 @@ export class Hazards {
 
   // --- Wisps ------------------------------------------------------------------------------
   light(x, y, z, pool) {
-    let w = this.wisps.find((o) => o.life <= 0); if (!w) { w = this.wisps.reduce((a, b) => (a.life < b.life ? a : b)); if (w.life > 25) return; }
+    const own = this.wisps.slice(0, WISPS); let w = own.find((o) => o.life <= 0); if (!w) { w = own.reduce((a, b) => (a.life < b.life ? a : b)); if (w.life > 25) return; }
     Object.assign(w, { x, y, z, vx: 0, vz: 0, k: 0, life: 30 + 25 * Math.random(), out: false, pool, flare: 1, follow: 0, tx: x, tz: z, wait: 1.5 });
+  }
+  // a Marsh light: one more, out on clean water some way ahead of the jelly
+  marsh(P, camera) {
+    const w = this.wisps.find((o) => o.marsh && o.life <= 0), A = this.mire.animals, e = camera.matrixWorld.elements, W = this.mire.weave; if (!w || !A) return;
+    let best = -9, at = null;
+    for (let i = 0; i < 12; i++) {
+      const p = A.pick(A.deeps, P.x, P.z, 1, 1.9); if (!p) return; const d = flat(p.x, p.z, P.x, P.z), s = -((p.x - P.x) * e[8] + (p.z - P.z) * e[10]) / d + 0.4 * Math.random();
+      if (d > 0.9 && d < 2.2 && s > best && W.read(W.fear, p.x, p.z) < 0.1 && !this.wisps.some((o) => o.life > 0 && flat(o.x, o.z, p.x, p.z) < 0.9)) { best = s; at = p; }
+    }
+    if (at) Object.assign(w, { x: at.x, y: 0.02, z: at.z, vx: 0, vz: 0, k: 0, life: 50 + 30 * Math.random(), out: false, pool: null, flare: 0, follow: 0, tx: at.x, tz: at.z, wait: 0, steps: 0 });
+  }
+  // on to the next dark water, away from the jelly; false when there is nowhere left to lead
+  onward(w, P) {
+    const j = flat(w.x, w.z, P.x, P.z), ax = (w.x - P.x) / j, az = (w.z - P.z) / j; let best = -9, at = null;
+    for (const p of this.mire.animals.deeps) {
+      const dx = p.x - w.x, dz = p.z - w.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 0.28 || d > 1.1 || p.x * p.x + p.z * p.z < 0.9) continue;
+      const s = (dx * ax + dz * az) / d - 0.35 * d + 0.3 * Math.random(); if (s > 0.1 && s > best) { best = s; at = p; }
+    }
+    if (at) { w.tx = at.x; w.tz = at.z; w.steps++; this.led++; }
+    return !!at;
   }
   drawWisps(dt, ctx) {
     const { P, player, glow } = ctx, M = this.mire, t = this.t;
     if ((this.wispT -= dt) <= 0) {              // a full pool near the jelly lights one by itself
       this.wispT = 2.5 + 3 * Math.random();
       const p = M.land.sours[Math.floor(Math.random() * M.land.sours.length)], d = p ? flat(p.x, p.z, P.x, P.z) : 9;
-      if (d > 0.5 && d < 2.4 && p.gas > 0.45 && this.wisps.filter((w) => w.life > 0).length < 4) { const a = Math.random() * TAU, r = p.r * 0.6 * Math.random(); this.light(p.x + Math.cos(a) * r, 0.05, p.z + Math.sin(a) * r, p); p.gas -= 0.1; }
+      if (d > 0.5 && d < 2.4 && p.gas > 0.45 && this.wisps.filter((w) => w.life > 0 && !w.marsh).length < 4) { const a = Math.random() * TAU, r = p.r * 0.6 * Math.random(); this.light(p.x + Math.cos(a) * r, 0.05, p.z + Math.sin(a) * r, p); p.gas -= 0.1; }
     }
+    if ((this.marshT -= dt) <= 0) { this.marshT = 3 + 5 * Math.random(); this.marsh(P, ctx.camera); }
     for (const w of this.wisps) {
       if (w.life <= 0) { w.out = true; continue; }
       w.life -= dt; w.wait -= dt; const jx = w.x - P.x, jz = w.z - P.z, j = Math.hypot(jx, jz) + 1e-5;
       if (j > 3.6) w.life = 0;
-      if (j < 0.34) w.follow = 5 + 3 * w.seed;     // come too near and it backs off, then falls in behind
+      if (w.marsh) {      // near it, it goes on ahead; caught up with, led to its end, or with a bug about, it goes under
+        const over = j < 0.2 || M.weave.read(M.weave.fear, w.x, w.z) > 0.3 || (j < 0.75 && w.wait <= 0 && flat(w.x, w.z, w.tx, w.tz) < 0.12 && (w.steps > 5 || !this.onward(w, P)));
+        if (over && w.life > 1.2) { w.life = 1.2; M.ripples.push(w.x, w.z, 0.03, 0.7); for (let i = 0; i < 4; i++) M.spark(w.x, w.y, w.z, 0.015, 3); }
+      } else if (j < 0.34) w.follow = 5 + 3 * w.seed;     // come too near and it backs off, then falls in behind
       w.follow = Math.max(0, w.follow - dt);
       let gx, gz;
       if (w.follow > 0) { const f = player.facing || 0, a = f + (w.seed - 0.5) * 1.6 + 0.5 * Math.sin(t * 0.6 + w.seed * 9); gx = P.x - Math.sin(a) * 0.42 - w.x; gz = P.z - Math.cos(a) * 0.42 - w.z; }
-      else { if (w.wait <= 0) { w.wait = 2 + 3 * Math.random(); const p = w.pool; if (p) { const a = Math.random() * TAU, r = p.r * 0.9 * Math.sqrt(Math.random()); w.tx = p.x + Math.cos(a) * r; w.tz = p.z + Math.sin(a) * r; } } gx = w.tx - w.x; gz = w.tz - w.z; }
-      const l = Math.hypot(gx, gz) + 1e-5, go = Math.min(1, l * 4) * (w.follow > 0 ? 0.3 : 0.075), shy = smooth(0.42, 0.14, j) * 0.5, round = shy * 0.8 * (w.seed > 0.5 ? 1 : -1), k = 1 - Math.exp(-2.6 * dt);
-      w.vx += (gx / l * go + jx / j * shy - jz / j * round + 0.03 * Math.sin(t * 1.3 + w.seed * 50) - w.vx) * k; w.vz += (gz / l * go + jz / j * shy + jx / j * round + 0.03 * Math.cos(t * 1.1 + w.seed * 37) - w.vz) * k;
+      else { if (w.wait <= 0 && !w.marsh) { w.wait = 2 + 3 * Math.random(); const p = w.pool; if (p) { const a = Math.random() * TAU, r = p.r * 0.9 * Math.sqrt(Math.random()); w.tx = p.x + Math.cos(a) * r; w.tz = p.z + Math.sin(a) * r; } } gx = w.tx - w.x; gz = w.tz - w.z; }
+      const l = Math.hypot(gx, gz) + 1e-5, go = Math.min(1, l * 4) * (w.follow > 0 || w.steps ? 0.3 : 0.075), shy = smooth(0.42, 0.14, j) * 0.5, round = shy * 0.8 * (w.seed > 0.5 ? 1 : -1), k = 1 - Math.exp(-2.6 * dt), far = Math.hypot(w.x, w.z) + 1e-5, blow = M.sigh.at(w.x, w.z);
+      const bows = w.marsh ? 1.5 * smooth(0.95, 0.35, j) : 0, bx = jx / j * bows + w.x / far * blow * 1.6, bz = jz / j * bows + w.z / far * blow * 1.6;      // (it leans away from the jelly, and before her deep breath)
+      w.vx += (gx / l * go + jx / j * shy - jz / j * round + w.x / far * blow * 0.12 + 0.03 * Math.sin(t * 1.3 + w.seed * 50) - w.vx) * k; w.vz += (gz / l * go + jz / j * shy + jx / j * round + w.z / far * blow * 0.12 + 0.03 * Math.cos(t * 1.1 + w.seed * 37) - w.vz) * k;
       w.x = Math.max(-PLAY, Math.min(PLAY, w.x + w.vx * dt)); w.z = Math.max(-PLAY, Math.min(PLAY, w.z + w.vz * dt));
       const low = Math.max(M.land.at(w.x, w.z), M.level(w.x, w.z)); w.y += (low + 0.055 + 0.016 * Math.sin(t * 1.7 + w.seed * 20) - w.y) * (1 - Math.exp(-3 * dt));
       // over a pool that is full of gas it flares
       if (w.flare < 0.05 && w.pool && w.pool.gas > 0.8 && flat(w.x, w.z, w.pool.x, w.pool.z) < w.pool.r) { w.flare = 1; w.pool.gas *= 0.55; for (let i = 0; i < 8; i++) M.spark(w.x, low + 0.01, w.z, 0.05, 1); M.ripples.push(w.x, w.z, 0.05, 0.8); }
       w.flare *= Math.exp(-1.6 * dt); w.k += ((w.life > 1.2 ? 1 : 0) - w.k) * (1 - Math.exp(-2.5 * dt));
-      const s = w.k * (0.0155 + 0.004 * w.seed) * (1 + 0.7 * w.flare), on = w.k * (1 + 0.8 * w.flare) * (0.92 + 0.08 * Math.sin(t * 11 + w.seed * 60));
-      this.flames.put(w.x, w.y, w.z, s, on, w.seed, -w.vx * 4, -w.vz * 4, low);
+      w.low += ((M.animals?.hush(w.x, w.z) ? 0.12 : 1 - 0.55 * blow) - w.low) * (1 - Math.exp(-4 * dt));      // (they go down low as the Lull goes by under them)
+      const s = w.k * ((w.marsh ? 0.021 : 0.0155) + 0.004 * w.seed) * (1 + 0.7 * w.flare) * (0.5 + 0.5 * w.low), on = w.k * w.low * (1 + 0.8 * w.flare) * (0.92 + 0.08 * Math.sin(t * 11 + w.seed * 60));
+      this.flames.put(w.x, w.y, w.z, s, on, w.seed, bx - w.vx * 4 * (1 - 0.7 * Math.min(1, bows)), bz - w.vz * 4 * (1 - 0.7 * Math.min(1, bows)), low);
       glow.hold(_p.set(w.x, w.y, w.z), this.cold, 0.13 * w.k * (1 + 0.8 * w.flare), 0.2 * on);
       if ((w.lamp = (w.lamp || 0) - dt) <= 0) { w.lamp = 0.12; const W = M.weave; W.spot(W.lit, w.x, w.z, 0.13, 0.1, 0.4); }   // (what grows under it wakes a little)
     }
