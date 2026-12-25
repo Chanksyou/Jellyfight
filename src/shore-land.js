@@ -17,6 +17,7 @@ import { openUp, surface } from './mire-land.js';
 
 const TAU = Math.PI * 2, PAN = 0.075;       // how high the pan lies (m)
 const ROAD = 0.33;                          // the steepest a road climbs
+const LIP = 0.05, RISES = 0.42;              // m past the end of the way: where a channel's water goes over the edge of the rim, and where it rises
 const SUNK = 0.03;                          // how far below its banks a channel's water will run (m)
 const DEEP = 0.034;                         // and how deep it will be: enough to wade in
 const DRIED = 0.006, DEEPEST = 0.062;       // how far a pool has sunk below where it would spill (m), and the deepest any stands: the great ones have dried back to their lowest parts
@@ -332,6 +333,9 @@ function shape(random, tops, home, plates, places, own) {
     return foot[square(x, z)] + Math.max(0.21, slabs + (peat - slabs) * bog) * smooth(0, 0.1, out) - 0.1 * smooth(0.45, 0.8, out);
   });
 
+  // (and where a channel comes in, its water has worn a cleft: it rises in a hollow the slabs close behind, and runs out over their edge)
+  for (const c of channels) notch(H, c.line, n1);
+
   // what is shut off on foot is worn open where that takes little. (What is left is for jumping: nothing here is taller than one, the roads lead
   // up to every top, and bugs climb anything)
   const keep = Uint8Array.from(firm, (v, k) => (v || stand[k] ? 1 : 0));   // (nor is a basin's rim, or a knoll)
@@ -370,11 +374,11 @@ function carve(H, t, top, n, wet, toRoad, random) {
   }
   if (line.some((p, i) => i > 10 && i < line.length - 16 && toRoad(p.x, p.z) < 0.27)) return null;
   for (let g = 0; g < 2; g++) for (let i = 1; i < line.length - 1; i++) line[i].y = (line[i - 1].y + 2 * line[i].y + line[i + 1].y) / 4;
-  // it comes in over the rim, and ends in the brine
-  for (const p of line) if (Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03) p.y += 0.26; else break;
+  // it rises among the slabs of the rim (`notch`; further out there is none of it), comes in over their edge, and ends by the hill
+  for (const p of line) { const out = Math.max(Math.abs(p.x), Math.abs(p.z)) - PLAY; if (out <= LIP) break; p.y += 0.26; p.gone = out > RISES; p.half *= smooth(RISES + 0.22, 0.2, out); }
   const out = { top, line }; settle(H, line);
   const nearest = new Map();
-  for (const p of line) { const over = Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03; round(p.x, p.z, p.half + 0.27, (k, r) => { if (over && inPlay(k % N, (k / N) | 0)) return; const was = nearest.get(k); if (!was || r < was[0]) nearest.set(k, [r, p]); }); }
+  for (const p of line) { const over = Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + LIP; round(p.x, p.z, p.half + 0.27, (k, r) => { if (over && inPlay(k % N, (k / N) | 0)) return; const was = nearest.get(k); if (!was || r < was[0]) nearest.set(k, [r, p]); }); }
   for (const [k, [far, best]] of nearest) {
     const x = mid(k % N), z = mid((k / N) | 0), r = far + 0.06 * (0.5 + 0.35 * n(x / 0.17, z / 0.17 + 40) + 0.3 * n(x / 0.075 + 9, z / 0.075));      // (its banks go in and out: broken plates, not a ditch)
     const dry = inPlay(k % N, (k / N) | 0), d = r - best.half, by = best.y + 0.014;
@@ -385,6 +389,18 @@ function carve(H, t, top, n, wet, toRoad, random) {
 }
 // how steeply it falls, step by step
 function settle(H, line) { for (let i = 1; i < line.length - 1; i++) line[i].fall = Math.max(0, (line[i - 1].y - line[i + 1].y) / (2 * (line[i].s - line[i - 1].s))); }
+
+// the cleft in the rim that a channel's water comes out of: a bed for it, sides that stand over it, and slabs behind
+function notch(H, line, n) {
+  const over = line.filter((p) => !p.gone && Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + LIP), was = H.slice();
+  for (let k = 0; k < N * N; k++) {
+    const x = mid(k % N), z = mid((k / N) | 0), out = Math.max(Math.abs(x), Math.abs(z)) - PLAY; if (out <= 0) continue;
+    let d = 9, p = null; for (const q of over) { const l = Math.hypot(q.x - x, q.z - z); if (l < d) { d = l; p = q; } }
+    if (!p || d > p.half + 0.4) continue;
+    const e = d - p.half + 0.03 * n(x / 0.13 + 7, z / 0.13), bank = p.y + 0.03 + 0.1 * smooth(0.25, 0.5, out) + 0.03 * n(x / 0.2, z / 0.2 + 5);
+    if (e < 0) H[k] = Math.min(was[k], p.y - DEEP * smooth(0, -0.05, e) * smooth(RISES + 0.04, 0.2, out) + 0.004); else if (out > 0.05) H[k] = was[k] < bank ? bank + (was[k] - bank) * smooth(0.16, 0.34, e) : bank + (was[k] - bank) * smooth(0, 0.13, e);
+  }
+}
 
 // How high water stands over each square, -9 where none does. It is let in from wherever it could run out (past the edge, or into a square of `not`),
 // always over the lowest ground next, so every hollow is found full to where it would spill, however uneven its bed. None stands on `firm` squares

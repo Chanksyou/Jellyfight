@@ -66,15 +66,15 @@ story('shore/a-basin-waded-in-spills-on-to-the-next', {
 });
 
 story('shore/the-fry-slip-away-and-come-back', {
-  about: 'Glass fry leave a basin the jelly wades into, over the lip and down with the water; when it has gone they climb back up. A jelly that keeps still among them they come to look at.',
+  about: 'Glass fry leave a basin the jelly wades into, over the lip and down with the water; when it has gone they climb back up. While a jelly keeps still in their basin they come back, and keep together on the far side of it.',
   shore: true, setup,
   play() {
     const Q = part(), { fry } = Q.life, i = fry[0].home, b = Q.basins[i], own = fry.filter((f) => f.home === i), here = () => own.filter((f) => f.b === i && !f.mode).length;
     stand(b.x + 0.7, b.z); step(30); const before = here(); let climbing = 0, apart = 0;
     walk(b.x, b.z, 40); for (let n = 0; n < 12; n++) { walk(b.x + 0.05 * Math.cos(n), b.z + 0.05 * Math.sin(n), 10); } const gone = own.length - here(), lower = own.every((f) => f.b === i || Q.basins[f.b].y < b.y);
     walk(b.x + 0.75, b.z + 0.2, 60); for (let n = 0; n < 200; n++) { step(6); const up = own.filter((f) => f.mode === 2).length; climbing = Math.max(climbing, up); apart += up > 0; if (here() === own.length) break; } const back = here();
-    walk(b.x, b.z, 40); step(60 * 24); const P = G().player.position, round = fry.filter((f) => f.b === i && Math.hypot(f.x - P.x, f.z - P.z) < 0.16).length;
-    return ok(before === own.length && gone === own.length && lower && back === own.length && apart > 3 && round >= 2, { shoal: own.length, before, gone, lower, back, climbing, apart, round });
+    walk(b.x + 0.4 * b.r, b.z, 40); step(60 * 24); const P = G().player.position, back2 = fry.filter((f) => f.b === i && !f.mode), beside = back2.filter((f) => Math.hypot(f.x - P.x, f.z - P.z) < 0.07).length;
+    return ok(before === own.length && gone === own.length && lower && back === own.length && apart > 3 && back2.length >= 2 && beside === 0, { shoal: own.length, before, gone, lower, back, climbing, apart, with: back2.length, beside });
   },
 });
 

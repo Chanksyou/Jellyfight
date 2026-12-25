@@ -5,7 +5,7 @@
 //   the shy     anemones, feather worms, tree worms and daisy coral. They snap shut where the jelly goes, one after another outward, and open again one by one. Where it
 //               stands still they come to trust it. A heavy landing sends it through the whole reef; a bug shuts them, and leaves them pale
 //   clams       breathe with a light inside; stepped by, they shut with a puff. Three starfish creep about; one goes from clam to clam, and they shut for it too
-//   fish        hide in the branching coral when the jelly wades in, come out again in ones and twos to look at it, and go along with it if it is slow. They eat the spawn
+//   fish        hide in the branching coral when the jelly wades in, come out again in ones and twos to look at it from a way off. They eat the spawn
 //   spawn       beads the coral lets go, a string at a time, that rise and drift off
 // Round the lagoon stands more of it, dead. When the river reaches it, it takes its colour back and opens (ctx.awakeAt), and all of it spawns at once.
 //
@@ -19,7 +19,7 @@ import { CELL, HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 import { SALT } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
-import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostly } from './shore-mirror.js';
+import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostlyBy } from './shore-mirror.js';
 import { CLEAR } from './mire-wood.js';
 import { upload } from './batch.js';
 
@@ -289,24 +289,21 @@ function skins() {
 const STAND = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-uniform sampler2D uPaint; uniform float uTide;       // how high the brine stands in the lagoon
+uniform sampler2D uPaint;
 centroid varying vec3 vAt, vN;
 ${SHARED}
-#ifdef LIKE
-${LIKENESS_VERTEX}
-#endif
 void stand(vec3 at) {
   vAt = at; vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
-  #ifdef LIKE
-  likeness(at, uTide);
-  #endif
 }`;
 const VERTEX = /* glsl */`
 uniform sampler2D uItems, uMood, uLand; uniform vec4 uBay;       // the lagoon's middle, how wide the map of moods is (one over), and how far off the last of it is gone
 attribute vec4 aShut, aOut, aSkin, aUv;
 centroid varying vec3 vUv3; centroid varying vec4 vFlesh, vTip, vLit;
 ${STAND}
+#ifdef LIKE
+${LIKENESS_VERTEX}
+#endif
 void main() {
   int i = int(aUv.z + 0.5); vec4 root = texelFetch(uItems, ivec2(i, 0), 0), flesh = texelFetch(uItems, ivec2(i, 1), 0), tip = texelFetch(uItems, ivec2(i, 2), 0), pose = texelFetch(uItems, ivec2(i, 3), 0);
   float awake = tip.a, seed = root.w; vec3 open = position * ${f(REACH)}, shut = aShut.xyz * ${f(REACH)};
@@ -325,6 +322,9 @@ void main() {
   vTip = vec4(tip.rgb, awake * (1.0 - sick) * pose.w * (0.3 + 0.9 * exp(-light * light * 12.0) + 1.1 * mood.g)); vTip.rgb *= aSkin.g * (1.0 - 0.75 * k);
   vLit = vec4(aSkin.b, texture2D(uPaint, onMap(root.xz)).g * smoothstep(0.24, 0.02, p.y), clamp(mistAt(w, max(0.0, p.y), texture2D(uGlowMap, onMap(root.xz)).a), 0.0, 1.0), sick);
   vUv3 = vec3(aUv.xy / 1024.0, aOut.w); vN = n; stand(w);
+  #ifdef LIKE
+  likeness(w, flesh.a);      // (how high the brine about it stands)
+  #endif
 }`;
 const LIGHT = /* glsl */`
 #include <common>
@@ -471,8 +471,8 @@ const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.
 class Reef {
   constructor(ctx, p) {
     const R = this.random = rng(ctx.seed * 131 + 409), { land, root } = ctx; Object.assign(this, { name: 'reef', ctx, p, land, B: between(R) });
-    const spots = []; for (let x = -p.r; x <= p.r; x += CELL) for (let z = -p.r; z <= p.r; z += CELL) if (Math.hypot(x, z) < p.r) spots.push([p.x + x, p.z + z]); this.tide = mostly(land, spots);
-    const all = this.items = plant(ctx, R, p);
+    const tide = this.tide = mostlyBy(land, p.x, p.z, p.r), all = this.items = plant(ctx, R, p);
+    for (const it of all) { const own = mostlyBy(land, it.x, it.z, 0.25); it.tide = own > -1 ? own : tide; }      // (each stands in the water about it: a pool of the reef's may lie higher than the lagoon)
     this.draw(); this.stand();
     this.shut = new Float32Array(MOOD * MOOD); this.hold = new Float32Array(MOOD * MOOD); this.front = new Float32Array(MOOD * MOOD); this.sick = new Float32Array(MOOD * MOOD); this.own = Float32Array.from({ length: MOOD * MOOD }, R);
     this.waves = Array.from({ length: WAVES }, () => ({ x: 0, z: 0, r: 0, reach: 0, speed: 1, hold: 0, on: false }));
@@ -494,9 +494,9 @@ class Reef {
     for (const q of [2, 1, 0]) items.forEach((it, i) => { S.piece = i; S.lean = it.lean; const from = S.m; it.make(S, q); it.grades[q] = { from, count: S.m - from }; });
     this.corners = S.n; this.all = S.ix.slice(0, S.m); const n = S.n;
     this.table = new Float32Array(items.length * 16); const T = this.table, t = this.rows = new THREE.DataTexture(T, items.length, 4, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter;
-    items.forEach((it, i) => { const o = i * 4, w = items.length * 4; T.set([it.x, it.y, it.z, it.own], o); T.set([it.flesh.r, it.flesh.g, it.flesh.b, 0], w + o); T.set([it.tip.r, it.tip.g, it.tip.b, 1], 2 * w + o); T.set([it.yaw, it.shut, it.lies, it.shine], 3 * w + o); }); t.needsUpdate = true;
+    items.forEach((it, i) => { const o = i * 4, w = items.length * 4; T.set([it.x, it.y, it.z, it.own], o); T.set([it.flesh.r, it.flesh.g, it.flesh.b, it.tide], w + o); T.set([it.tip.r, it.tip.g, it.tip.b, 1], 2 * w + o); T.set([it.yaw, it.shut, it.lies, it.shine], 3 * w + o); }); t.needsUpdate = true;
     this.mood = new Uint8Array(MOOD * MOOD * 4); const m = this.moodMap = new THREE.DataTexture(this.mood, MOOD, MOOD, THREE.RGBAFormat); m.minFilter = m.magFilter = THREE.LinearFilter; m.needsUpdate = true;
-    const own = { ...uniforms, uItems: { value: t }, uMood: { value: m }, uCoral: { value: skins() }, uTide: { value: this.tide }, uBay: { value: new THREE.Vector4(p.x, p.z, 0.5 / WIDE, FAR) }, uBoneA: { value: lit('shore-reef-bone-dark', '#6b665f') }, uBoneB: { value: lit('shore-reef-bone', '#d8cfbd') }, uLook: { value: new THREE.Vector2(...LOOK.nums('shore-reef-look', [0.8, 1.4])) } };
+    const own = { ...uniforms, uItems: { value: t }, uMood: { value: m }, uCoral: { value: skins() }, uBay: { value: new THREE.Vector4(p.x, p.z, 0.5 / WIDE, FAR) }, uBoneA: { value: lit('shore-reef-bone-dark', '#6b665f') }, uBoneB: { value: lit('shore-reef-bone', '#d8cfbd') }, uLook: { value: new THREE.Vector2(...LOOK.nums('shore-reef-look', [0.8, 1.4])) } };
     // (uPaint, uGlowMap and uLand get their pictures later, so the shaders share the shore's own holders of them)
     const put = { position: new THREE.BufferAttribute(S.at.slice(0, n * 4), 4, true), aShut: new THREE.BufferAttribute(S.shut.slice(0, n * 4), 4, true), aOut: new THREE.BufferAttribute(S.out.slice(0, n * 4), 4), aSkin: new THREE.BufferAttribute(S.skin.slice(0, n * 4), 4, true), aUv: new THREE.BufferAttribute(S.uv.slice(0, n * 4), 4) };
     const make = (name, most, more) => {
@@ -506,7 +506,7 @@ class Reef {
     };
     const { renderOrder, ...clearly } = LIKENESS; this.mesh = make('reef', MOST, SOFT_EDGE); this.like = make('reef in the brine', 6000, { ...clearly, forceSinglePass: true, defines: { LIKE: '' } }); this.like.renderOrder = renderOrder;
     this.seen = new Int8Array(items.length * 2).fill(-2); this.now = new Int8Array(items.length * 2); this.dist = new Float32Array(items.length);
-    for (const it of items) it.wet = this.far(it) < p.r + 0.05 && it.kind !== 'rubble' && it.kind !== 'crust' && it.kind !== 'starfish' && it.y + it.tall > this.tide + 0.02;
+    for (const it of items) it.wet = this.far(it) < p.r + 0.05 && it.kind !== 'rubble' && it.kind !== 'crust' && it.kind !== 'starfish' && it.y + it.tall > it.tide + 0.02;
     const live = (names, n) => { const o = {}; for (const k of names) { o[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); } return o; }, small = (name, g, atts, vertexShader, fragmentShader, more) => { for (const [k, a] of Object.entries(atts)) g.setAttribute(k, a); g.instanceCount = 0; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: { ...own, ...more.uniforms }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...more.look })); m.name = name; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; }, four = (k, d) => ({ value: LOOK.list('shore-reef-fish-' + k, d).map((c) => new THREE.Color(c).convertSRGBToLinear()) });
     this.fishAt = live(['aAt', 'aGo', 'aTint'], FISH); this.fishMesh = small('reef fish', fishShape(), this.fishAt, FISH_VERTEX, FISH_FRAGMENT, { uniforms: { uBack: four('back', ['#2f6f78', '#46618f', '#8a7a5a', '#3f7d63']), uBelly: four('belly', ['#d8cf9f', '#cfd3cf', '#e6cfab', '#d9d7b8']), uMark: four('mark', ['#e3cf8c', '#1f2c4a', '#48658f', '#e0c98f']) } });
     const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); quad.setIndex([0, 1, 2, 2, 1, 3]);
@@ -585,7 +585,7 @@ class Reef {
   loose(x, y, z, vx, vy, vz, life, size, dust = 0) { const b = this.beads[this.bead = (this.bead + 1) % BEADS]; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.t = 0; b.life = life; b.size = size; b.dust = dust; }
   spawn(it, n) { const { B } = this; for (let i = 0; i < n; i++) { const a = B(0, TAU), d = it.wide * 0.8 * Math.sqrt(this.random()); this.loose(it.x + Math.cos(a) * d, it.y + it.tall * B(0.7, 1.02), it.z + Math.sin(a) * d, B(-0.008, 0.008), B(0.02, 0.05), B(-0.008, 0.008), B(4, 8.5), B(0.0019, 0.0032)); } }
   shoal() {
-    const { B, p } = this; this.fish = Array.from({ length: FISH }, (_, i) => { const a = B(0, TAU), d = p.r * Math.sqrt(this.random()) * 0.8, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = Math.max(this.land.at(x, z), this.tide) + B(0.1, 0.3); return { x, y, z, vx: 0, vy: 0, vz: 0, yaw: a, pitch: 0, beat: B(0, 9), bend: 0, long: [0.052, 0.04, 0.046, 0.036][i % 4] * B(0.88, 1.15), tint: i % 4, own: this.random(), state: 'roam', t: B(0, 3), gx: x, gy: y, gz: z, den: null, sick: 0 }; });
+    const { B, p } = this; this.fish = Array.from({ length: FISH }, (_, i) => { const a = B(0, TAU), d = p.r * Math.sqrt(this.random()) * 0.8, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = Math.max(this.land.at(x, z), this.tide) + B(0.1, 0.3); return { x, y, z, vx: 0, vy: 0, vz: 0, yaw: a, pitch: 0, beat: B(0, 9), bend: 0, long: [0.04, 0.031, 0.036, 0.029][i % 4] * B(0.88, 1.15), tint: i % 4, own: this.random(), state: 'roam', t: B(0, 3), gx: x, gy: y, gz: z, den: null, sick: 0 }; });
   }
   // what is near dives into the coral, each into the best place away from it
   scare(x, z, r) { for (const f of this.fish) if (Math.hypot(f.x - x, f.z - z) < r) this.hide(f, x, z); }
@@ -595,21 +595,19 @@ class Reef {
     if (!best) return; const a = Math.atan2(best.z - z, best.x - x) + this.B(-0.7, 0.7), w = best.wide * 0.5; Object.assign(f, { state: 'hide', den: best, t: this.B(1.6, 4.5), gx: best.x + Math.cos(a) * w, gz: best.z + Math.sin(a) * w }); f.gy = Math.max(this.land.at(f.gx, f.gz), this.tide) + Math.min(0.06, best.tall * 0.4);
   }
   swim(dt, P, speed) {
-    const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look' || f.state === 'follow') out++;
+    const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look') out++;
     if (here && !this.inside) this.scare(P.x, P.z, 1.1); this.inside = here;      // (it has waded in)
     for (const f of fish) {
       const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1e-3; f.t -= dt; let quick = 0.13, look = false;
       if (speed > 0.3 && d < 0.34) this.hide(f, P.x, P.z);
       if (f.state === 'hide') {
-        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
+        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && d > 0.3 && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
       } else if (f.state === 'look') {
-        const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.2 + 0.1 * f.own; f.gx = P.x + Math.cos(a) * r; f.gz = P.z + Math.sin(a) * r; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
-        if (f.t <= 0 || !here) { f.state = here && f.own < 0.7 ? 'follow' : 'roam'; f.t = B(4, 9); }
-      } else if (f.state === 'follow') {
-        const a = Math.atan2(-Math.sin(this.heading), -Math.cos(this.heading)) + (f.own * 2 - 0.7) * 1.5, r = 0.27 + 0.16 * f.own; f.gx = P.x + Math.cos(a) * r; f.gz = P.z + Math.sin(a) * r; f.gy = P.y + 0.06 + 0.12 * ((f.own * 5) % 1); quick = 0.24; look = speed < 0.03 && d < r + 0.1; if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }
+        const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.42 + 0.12 * f.own, X = P.x + Math.cos(a) * r, Z = P.z + Math.sin(a) * r, k = Math.min(1, p.r / Math.hypot(X - p.x, Z - p.z)); f.gx = p.x + (X - p.x) * k; f.gz = p.z + (Z - p.z) * k; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
+        if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }
       } else if (f.t <= 0) {      // about its own business: from coral to coral, or to a bead that has been let go
         f.t = B(2.5, 6); const b = this.beads[Math.floor(this.random() * BEADS)], i = this.dens[Math.floor(this.random() * this.dens.length)], a = B(0, TAU), w = (i?.wide ?? 0.1) + B(0.03, 0.1); if (b.t < b.life * 0.6 && !b.dust && Math.hypot(b.x - f.x, b.z - f.z) < 0.6) { f.gx = b.x; f.gy = b.y + 0.04; f.gz = b.z; } else if (i) { f.gx = i.x + Math.cos(a) * w; f.gz = i.z + Math.sin(a) * w; f.gy = i.y + i.tall * B(0.5, 1.3) + 0.02; }
-        if (here && D < p.r && this.calm > 1.2 && f.own > 0.35 && out < 4 && d < 0.9) { f.state = 'look'; f.t = B(3, 6); out++; }
+        if (here && D < p.r && this.calm > 1.2 && f.own > 0.35 && out < 4 && d < 0.9 && d > 0.3) { f.state = 'look'; f.t = B(3, 6); out++; }
       }
       // toward where it is going, round the coral and each other
       let wx = f.gx - f.x, wy = f.gy - f.y, wz = f.gz - f.z; const l = Math.hypot(wx, wy, wz) || 1e-4, want = Math.min(quick * (0.8 + 0.4 * f.own), l * (f.state === 'hide' ? 7 : 1.6)); wx *= want / l; wy *= want / l; wz *= want / l;
@@ -648,9 +646,9 @@ class Reef {
     this.pick(camera, low); this.show(view, dt, smooth(p.r + 3.4, p.r + 2.8, off));
   }
   live(dt, view, P, away) {
-    const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), speed = step > 0.4 ? 0 : step / dt, here = this.far(P) < this.p.r + 0.25; if (step > 0.002 && step < 0.4) this.heading = Math.atan2(P.z - this.last.z, P.x - this.last.x); this.last.copy(P);
+    const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), speed = step > 0.4 ? 0 : step / dt, here = this.far(P) < this.p.r + 0.25; this.last.copy(P);
     if ((this.slow -= dt) <= 0) {
-      this.slow = 0.1; for (const e of view.bugs) if (!e.dead && !e.proxy && this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
+      this.slow = 0.1; for (const e of view.bugs) if (!e.dead && !e.proxy && this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); this.calm = 0; for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
       if (this.woken) for (const it of this.items) if (it.awake < 1) { const a = this.ctx.awakeAt(it.x, it.z); if (it.awake < 0.5 && a >= 0.5) this.spawn(it, 7); it.awake = a; }
     }
     if (away) return;
