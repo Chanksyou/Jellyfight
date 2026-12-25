@@ -45,8 +45,10 @@ const LOGF_PARS = '#include <logdepthbuf_pars_fragment>';
 // A warning shape on a surface. shape: 'circle' (a CircleGeometry: fills from the middle out),
 // 'wedge' (a sector of one: half = its half-angle; fills from the apex out) or 'strip' (a plane
 // along +z, uv.y 0 -> 1: fills from the near end). progress 0..1 is how close the hit is.
+// 'plate': a cracked plate of ground, any outline (saltwright-plates.js `cover`): uv.x runs from its middle (0) to its edge (1), uv.y is how far inside that edge (m).
 export const ARC_IN = 0.4;   // a ring's or a sweep's safe middle, as a share of its radius
-const SHAPE = { circle: 0, annulus: 0.3, wedge: 1, strip: 2, square: 3, triangle: 4, x: 5 };
+const PLATE_EDGE = '0.009';   // m: how wide a 'plate' Warning's outline is
+const SHAPE = { circle: 0, annulus: 0.3, wedge: 1, strip: 2, square: 3, triangle: 4, x: 5, plate: 6 };
 // Open hills (jungle.js): the ground's height as a picture, so a floor Warning lies on the slope. Set before any
 // Warning is made; null (every room) leaves the shader as it was.
 export const hills = { map: null, scale: 0, offset: 0 };
@@ -96,7 +98,10 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         void main() {
           #include <logdepthbuf_fragment>
           float r, edge, inner = 0.0;
-          if (uShape < 1.5) {
+          if (uShape > 5.5) {
+            r = vUv.x; float aa = fwidth(vUv.y);              // its outline is as wide all the way round, however near its middle the edge comes
+            edge = (1.0 - smoothstep(${PLATE_EDGE}, ${PLATE_EDGE} + aa * 1.5, vUv.y)) * smoothstep(-0.5 * aa, 0.5 * aa, vUv.y);
+          } else if (uShape < 1.5) {
             vec2 p = vUv * 2.0 - 1.0;
             r = length(p);
             float aa = fwidth(r) * 1.5;

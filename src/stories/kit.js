@@ -743,6 +743,19 @@ export function startWick(atk, { at = [0, 0.3], angry = false, hold = true, bubb
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Saltwright on the Paleshore's high ground of dry plates (saltwright.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const salty = () => G().run.elites.list.find((e) => e.kind === 'saltwright');
+export const saltSpot = (x, z) => topSpot(salty().spec.top, x, z);
+export function startSalty(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = salty(), P = saltSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(150);                                             // it has seen you, and got up off the salt
+  if (angry) { e.hp = e.maxHp * 0.6; step(180); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 // the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
@@ -899,6 +912,10 @@ export function startUnder(name, { d, a = 0.4, ...more } = {}) {
   underHold(B, d ?? [0.62, 0.9, 0.5][part - 1], a); B.go(name); return B;
 }
 export function underHold(B, d, a = 0) { const x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return holdJelly(); }
+// the Paleshore's own (src/shore.js; checked by shore/<kind>-every-attack-warns)
+EVERY_ATTACK.shore = {
+  saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
+};
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),

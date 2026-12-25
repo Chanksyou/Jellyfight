@@ -173,6 +173,7 @@ import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/gloamwing.js';
 import './stories/wickmother.js';
+import './stories/saltwright.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
 
 // Headless: play one story, return { name, ok, info, ms } (errors fail the story). A story's play()
