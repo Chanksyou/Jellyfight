@@ -82,7 +82,7 @@ export function buildShore(scene, seed) {
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
+  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uQuiet: { value: LOOK.num('shore-quiet', 0.2) } }), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
@@ -207,6 +207,7 @@ class Shore {
     const { root, uniforms, spots, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), SHORE_PLANTS);
     for (const K of this.meadow.kinds) suitShore(K.mesh.material, K.kind);
+    this.uniforms = { ...uniforms, uQuiet: { value: 0 } };      // (what fights here takes these: only the scenery is quieter)
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
