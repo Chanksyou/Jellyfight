@@ -21,7 +21,7 @@ export function rockPicture(land) {
   // (along the old cliff one rock goes over into the next in bays and tongues: the land has it change on a line)
   for (let k = 0; k < N * N; k++) {
     const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, up = Math.max(Math.abs(x), Math.abs(z)) > PLAY ? land.wall(x, z) : 0; if (up <= 0) continue;
-    const v = x * b[0] + z * b[1] + 0.8 * wander(x / 0.7, z / 0.7) + 0.3 * wander(x / 0.21 + 9, z / 0.21), salty = smooth(1.7, 2.5, v), black = smooth(-1.6, -2, v); d[k * 4] = 255 * up * black; d[k * 4 + 1] = 255 * up * (1 - salty) * (1 - black); d[k * 4 + 2] = 255 * up * salty;
+    const v = x * b[0] + z * b[1] + 0.8 * wander(x / 0.7, z / 0.7) + 0.3 * wander(x / 0.21 + 9, z / 0.21), salty = smooth(1.7, 2.5, v), black = smooth(-1.6, -2, v); d[k * 4] = 255 * up * black; d[k * 4 + 1] = 255 * up * (1 - black); d[k * 4 + 2] = 255 * up * salty;
   }
   return Object.assign(new THREE.DataTexture(d, N, N, THREE.RGBAFormat), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
 }
@@ -67,6 +67,7 @@ vec3 stoneAt(vec3 p, inout vec3 n, vec3 w, float eat, float px, out float cave) 
   n = normalize(n + along * lean.x + vec3(0.0, lean.y + 0.5 * sheer * (smoothstep(0.012, 0.0, bed.b * 0.03) * (bed.g - 0.4)), 0.0) + (b.gbr - 0.5) * 0.3 + (c.gbr - 0.5) * 0.5 * fine);
   return col;
 }
+vec3 bleached(vec3 stone, float much) { return mix(stone, uSaltA * (0.35 + 1.3 * dot(stone, vec3(0.4)) / dot(uStoneB, vec3(0.4))), 0.6 * smoothstep(0.0, 0.7, much)); }      // (where the salt has got into it)
 // Salt grown over a face: knobs and grains of it, a little thicker where it has run
 vec3 crustAt(vec3 p, inout vec3 n, vec3 w, float px) {
   vec4 a = grainAt(p * 1.1, w), b = grainAt(p * 5.3, w), c = grainAt(p * 23.0, w); float fine = smoothstep(0.006, 0.0016, px);
@@ -138,7 +139,7 @@ void main() {
   // the three rocks, where they lie bare: what stands up of them is coast-rocks.js
   vec3 rn = n0, w3 = facesOf(n0); float hole = 0.0;
   if (salt > 0.01) {
-    float flat_ = smoothstep(0.75, 0.93, n0.y), dusty = smoothstep(0.42, 0.7, b.a * 0.6 + c.g * 0.4 + 0.4 * (0.75 - rock.b)); flat_ *= 1.0 - smoothstep(0.02, 0.1, max(abs(p.x), abs(p.y)) - ${f(PLAY)}); vec4 plate = platesAt(p, (a.ra - 0.5) * 0.9 + (b.ra - 0.5) * 0.17, rock.b - 0.5 * max(0.0, c.r - 0.5) - 0.7 * max(0.0, 0.46 - b.g)); vec3 tn = n0, crust = crustAt(vAt, tn, w3, px) * (0.8 + 0.3 * plate.y);
+    float flat_ = smoothstep(0.75, 0.93, n0.y), dusty = smoothstep(0.42, 0.7, b.a * 0.6 + c.g * 0.4 + 0.4 * (0.75 - rock.b)); vec4 plate = platesAt(p, (a.ra - 0.5) * 0.9 + (b.ra - 0.5) * 0.17, rock.b - 0.5 * max(0.0, c.r - 0.5) - 0.7 * max(0.0, 0.46 - b.g)); vec3 tn = n0, crust = crustAt(vAt, tn, w3, px) * (0.8 + 0.3 * plate.y);
     float on = mix(1.0, plate.x, flat_); crust = mix(crust, uSaltB * 1.05, 0.5 * clamp(length(plate.zw), 0.0, 1.0) * flat_); rn = mix(rn, normalize(tn + (vec3(plate.z, 0.0, plate.w) * 0.6 + vec3(plate.y - 0.5, 0.0, fract(plate.y * 7.0) - 0.5) * 0.12) * flat_), salt * on);
     col = mix(col, mix(crust, col * 0.92, 0.65 * dusty * flat_), salt * on); col *= 1.0 - 0.6 * salt * flat_ * (1.0 - on) * smoothstep(0.3, 0.8, rock.b); gloss = max(gloss, salt * on * 0.25);
   }
@@ -146,7 +147,7 @@ void main() {
     vec3 tn = n0, dark = basaltAt(vAt, tn, w3, 0.5, 0.0, 0.0, px); dark = mix(dark, vec3(0.022, 0.03, 0.014) * (0.6 + 1.2 * c.r), 0.75 * smoothstep(0.075, 0.02, h + 0.05 * (b.r - 0.5)));      // (weed, as high as the tide keeps it wet)
     col = mix(col, dark, black); rn = mix(rn, tn, black); gloss = max(gloss, black * (0.3 + 0.7 * wet));
   }
-  if (stone > 0.01) { vec3 tn = n0, warm = stoneAt(vAt, tn, w3, 0.0, px, hole); warm = mix(warm, uSandB * (0.75 + 0.5 * b.g), 0.6 * level * smoothstep(0.4, 0.68, a.a * 0.7 + b.a * 0.2 + c.g * 0.1)); hole *= stone; col = mix(col, warm, stone) * (1.0 - 0.6 * hole); rn = mix(rn, tn, stone); }
+  if (stone > 0.01) { vec3 tn = n0, warm = bleached(stoneAt(vAt, tn, w3, 0.0, px, hole), rock.b); warm = mix(warm, uSandB * (0.75 + 0.5 * b.g), 0.6 * level * smoothstep(0.4, 0.68, a.a * 0.7 + b.a * 0.2 + c.g * 0.1)); hole *= stone; col = mix(col, warm, stone) * (1.0 - 0.6 * hole); rn = mix(rn, tn, stone); }
   vec3 n = normalize(mix(rn, n0 - vec3(bump.x, 0.0, bump.y) * (1.0 - 0.75 * full), sand));
   // --- the light: the sky's, and what comes low from the side of the dawn
   float dark = paint.g; vec3 v = eye / far; col *= mix(1.0, mix(1.0, 0.46, wet), uSandLook.y * (1.0 - 0.4 * black)); col = mix(col, col * 1.55, pressed * wet * 0.8);
