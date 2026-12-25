@@ -47,7 +47,7 @@ function waysIn({ land, bell, beds, snags }) {
   return { next, root, square, mid, things };
 }
 // a line of points { x, z } again as M of them, evenly spaced
-function even(X, Z, n) {
+export function even(X, Z, n) {
   const x = new Float32Array(M), z = new Float32Array(M), s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]));
   for (let i = 0, k = 1; i < M; i++) { const d = s[n - 1] * i / (M - 1); while (k < n - 1 && s[k] < d) k++; const u = clamp((d - s[k - 1]) / max(1e-9, s[k] - s[k - 1])); x[i] = mix(X[k - 1], X[k], u); z[i] = mix(Z[k - 1], Z[k], u); }
   return { x, z, long: s[n - 1] };
