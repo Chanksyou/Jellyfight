@@ -64,6 +64,7 @@ export class BugNav {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [, poly] of rooms) for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     const y = stage.start?.[1] || 0;
+    this.shun = !!stage.shun;             // it has ground bugs keep out of that no body stops them at (a Sourpool)
     this.ground = stage.ground || null;   // hills: the floor's height under a point (jungle.js); else every level is flat
     // in a room, or in the doorway between two (the plan's rooms stop at the wall's faces): the walls themselves stop the body
     const inRoom = (x, z) => rooms.some(([, poly]) => inPoly(x, z, poly)) ? 2 : rooms.some(([, poly]) => poly.some((p, i) => edgeGap(x, z, p, poly[(i + 1) % poly.length]) < DOORWAY)) ? 1 : 0;
@@ -276,7 +277,7 @@ export class BugNav {
     const ways = L.steps[s][k], cx = L.x0 + (k % L.nx + 0.5) * CELL, cz = L.z0 + (((k / L.nx) | 0) + 0.5) * CELL;
     // alone, with nothing much in the way (the flood's way is about as long as the straight line), the jelly not up on furniture: the straight line, exactly as before the map
     const edging = hug > 0 && !near && here * CELL / STRAIGHT > HUG_FAR;   // far off, a bug that hugs keeps to the edges of furniture and walls
-    if (!edging && sx === 0 && sz === 0 && !L.up && (here / STRAIGHT * CELL <= Math.sqrt((p.x - L.sx) ** 2 + (p.z - L.sz) ** 2) * OPEN + 2 * CELL)) return false;
+    if (!edging && sx === 0 && sz === 0 && !L.up && !(this.shun && this.shunAhead(L, D, p, toward)) && (here / STRAIGHT * CELL <= Math.sqrt((p.x - L.sx) ** 2 + (p.z - L.sz) ** 2) * OPEN + 2 * CELL)) return false;
     let bx = 0, bz = 0;
     for (let m = 0; m < 8; m++) {
       if (!(ways & (1 << m))) continue;
@@ -299,6 +300,12 @@ export class BugNav {
     if (out.lengthSq() < 1e-8 || !(ways & (1 << m))) out.set(bx, 0, bz);
     out.normalize();
     return true;
+  }
+
+  // does the straight line run into closed ground within the next 40 cm? (a chair's leg pushes a bug aside; a pool wouldn't)
+  shunAhead(L, D, p, toward) {
+    for (let d = CELL; d <= CELL * 8; d += CELL) { const k = this.cellOf(L, p.x + toward.x * d, p.z + toward.z * d); if (k >= 0 && D[k] === NONE) return true; }
+    return false;
   }
 
   // A spawn spot for a ground bug of radius r (run.js arriveFrom): a square the flood reaches, a walk
