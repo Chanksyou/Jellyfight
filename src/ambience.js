@@ -460,11 +460,11 @@ export class Ambience {
     this.next = (ONCE[act] || []).map((e) => t + 1 + e.every[0] * (0.3 + 0.7 * rnd()));
   }
 
-  // each frame. state: { act, dawn (0..1), off, boss, intensity, paused }; listener: { x, z, rx, rz }
+  // each frame. state: { act, dawn (0..1), off, hush (off all at once), boss, intensity, paused }; listener: { x, z, rx, rz }
   // (where the jelly is, and the camera's right in the floor plane, for left/right).
   update(dt, state, listener, muted = false, powered = null) {
     const c = this.ctx;
-    const fade = LOOK.num('ambience-fade', 1.5), on = !!state && !state.off && !muted;
+    const fade = state?.hush ? LOOK.num('ambience-hush', 0.6) : LOOK.num('ambience-fade', 1.5), on = !!state && !state.off && !muted;
     this.level = on ? ambienceLevel(state) * LOOK.num('ambience-level', 1) : 0;
     this.bus.gain.setTargetAtTime(this.level, c.currentTime, fade / 3);
     if (!on) {   // faded out: put the layers away (a room with no sound costs no audio work)

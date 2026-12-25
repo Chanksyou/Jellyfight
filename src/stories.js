@@ -154,6 +154,9 @@ import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
 import './stories/mire-air.js';
 import './stories/mire-sound.js';
+import './stories/mire-hush.js';
+import './stories/underbell.js';
+import './stories/underbell-sounds.js';
 import './stories/shore.js';
 import './stories/shore-plants.js';
 import './stories/shore-salts.js';
@@ -171,6 +174,7 @@ import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/gloamwing.js';
 import './stories/wickmother.js';
+import './stories/saltwright.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
 
 // Headless: play one story, return { name, ok, info, ms } (errors fail the story). A story's play()

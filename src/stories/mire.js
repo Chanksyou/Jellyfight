@@ -11,14 +11,14 @@ const mire = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, mire().land.at(x, z) + 0.01, z, yaw); step(2); };
 
 story('mire/off-unless-asked', {
-  about: 'The Sourmere is there only when the address asks for it, and a run in it is a dev run: Treasure spots to find, its own three Elites, no Boss when the clock runs out, and no kept run left behind.',
+  about: 'The Sourmere is there only when the address asks for it, and a run in it is a dev run: Treasure spots to find, its own three Elites, its own Boss when the clock runs out, and no kept run left behind.',
   mire: true,
   setup() { fresh(); },
   play() {
     const { run } = G(), read = ['', '?mire=1', '?mire=x', '?jungle=1'].map((q) => readExperiments(q).mire);
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
-    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'explore' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
+    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'intro' && run.stage.boss.kind === 'underbell' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
   },
 });
 
@@ -97,7 +97,7 @@ story('mire/its-plants-answer-light', {
     let first, again;
     try { M.t += 20; M.weave.pulse(...at, 1); step(40); first = thrown.length; M.weave.pulse(...at, 1); step(40); again = thrown.length; } finally { M.spark = spark; }
     const kinds = M.meadow.kinds, pad = kinds.find((K) => K.name === 'floatpad').mesh.material.vertexShader, rush = kinds.find((K) => K.name === 'rush').mesh.material.vertexShader, moss = kinds.find((K) => K.name === 'starmoss').mesh.material.vertexShader;
-    return ok(first > 0 && again === first && /root\.y = tide/.test(pad) && /cameraPosition\)\);/.test(rush.split('vec4 root')[1].slice(0, 200)) && !/vec4 root/.test(moss), { first, again });
+    return ok(first > 0 && again === first && /root\.y = max\(tide/.test(pad) && /cameraPosition\)\);/.test(rush.split('vec4 root')[1].slice(0, 300)) && !/cameraPosition\)\);/.test(moss.split('vec4 root')[1].slice(0, 300)), { first, again });
   },
 });
 

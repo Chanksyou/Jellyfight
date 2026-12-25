@@ -1102,7 +1102,7 @@ export class Run {
   // no treasures) straight to its intro. Another act's boss reloads into that act first,
   // like a duel pick.
   bossChoices() {
-    return STAGES.filter((st) => st.boss?.kind).map((st) => ({ name: `${st.boss.name} (boss, act ${st.id})`, act: st.id }));
+    return STAGES.map((st) => (this.stage.test && st.id === this.stage.id ? this.stage : st)).filter((st) => st.boss?.kind).map((st) => ({ name: `${st.boss.name} (boss, act ${st.id})`, act: st.id }));
   }
 
   startBossFight(pick) {
@@ -2716,19 +2716,28 @@ export class Run {
     this.fadeLook ??= this.fade.style.background;
     this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
     bus.emit('moment', 'boss');
-    if (this.duration) this.hud.toast(`Time's up! ${this.stage.boss.name} is coming…`, 2400, 'clock');
-    for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
+    const B = this.stage.boss;
+    if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
+    if (B.sleeps) { this.enemies.lull(B.sleeps); this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // everything falls asleep where it is, and lies there as you go by
+    else for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
     this.endNightXp();
   }
 
   updateBossIntro(dt) {
     this.liftT += dt;
-    const P = this.player, pull = this.stage.boss.pull;
-    if (pull && this.liftT < this.stage.boss.pullSecs) {   // its own way of taking you to its arena (the jungle's: roots grab the jelly and drag it under, jungle-hollow.js Grab)
-      pull(P.position, this.liftT, dt);
+    const P = this.player, B = this.stage.boss, pull = B.pull;
+    if (B.sleeps) {   // the sleepers breathe, and what was already in the air goes on its way
+      this.elites.update(dt, P, this.cfg); this.enemies.update(dt, { position: P.position, height: this.cfg.height, radius: this.cfg.radius, grounded: false, velocity: P.velocity }, this.t);
+      this.bubbles.update(dt, this._mouth.copy(P.position).setY(P.position.y + this.cfg.height * 0.75), this.S, this.mods, true, this.attack); this.lash.animate(dt, this._origin);
+    }
+    if (pull && this.liftT < B.pullSecs) {   // its own way of taking you to its arena (the jungle's: roots grab the jelly and drag it under, jungle-hollow.js Grab; the bog's: its water carries it, mire-hush.js)
+      const swims = pull(P.position, this.liftT, dt, P);   // (how the jelly holds itself on the way, if it says: character.js update)
       P.syncMesh();
-      P.avatar?.update(dt, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
-      this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
+      P.avatar?.update(dt, swims || { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle
+        const turn = Math.atan2(P.position.x - (B.arenaMin[0] + B.arenaMax[0]) / 2, P.position.z - (B.arenaMin[2] + B.arenaMax[2]) / 2) - this.tpc.yaw;
+        this.tpc.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-LOOK.num('boss-carry-turn', 2.4) * dt));
+      } else this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
     } else if (!pull && this.liftT < 1.4) {
       P.position.y += dt * 0.1;
       P.syncMesh();
@@ -2738,23 +2747,25 @@ export class Run {
       this.bossStarted = true;
       this.later(() => { this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); }, 150);   // set first: if anything below throws, the fade still comes down
       this.bossDoor = { level: this.level, ...Object.fromEntries(Object.keys(BASE_STATS).map((k) => [k, Math.round(this.S[k] * 100) / 100])) };
-      const B = this.stage.boss;
+      const here = !!B.carried?.();   // (its ride has put the jelly where the fight begins: it stays as it is, and so does the camera)
       B.enter?.();   // a stage whose arena is a place of its own shows it now (the jungle's Hollow)
       this.enemies.clear();
       this.traversal.bossMode = true;
       this.bossSet.apply(true);
       // what stands round the arena and would hide the fight (the Clog's shower curtain and door) goes faint
       this.tpc.keepFaint((B.seeThrough || []).flatMap((n) => meshesNamed(this.scene, n)), LOOK.num('boss-see-through', 0.15));
-      this.elites.clear();
+      if (!B.sleeps) this.elites.clear();   // (else they sleep on, out where they lie)
       this.roomTreasures.forEach((t) => t.hide());
       this.bossWalls.forEach((m) => { m.visible = true; if (m.userData.field) showForceField(m.userData.field, true, CONTENT.bosses[B.kind]?.skills.arrival?.barrier||0); });
-      const p = new THREE.Vector3(...B.playerStart);
+      const p = here ? P.position : new THREE.Vector3(...B.playerStart);
       this.world.focus(p, 1);
-      P.spawn(p);
-      P.snapToGround();
-      P.facing = -Math.PI / 2;
-      this.tpc.snapTo(P.position);
-      this.tpc.yaw = -Math.PI / 2 + Math.PI;
+      if (!here) {
+        P.spawn(p);
+        P.snapToGround();
+        P.facing = -Math.PI / 2;
+        this.tpc.snapTo(P.position);
+        this.tpc.yaw = -Math.PI / 2 + Math.PI;
+      }
       this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly });
       if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
         this.boss.def = withBadNight(this.boss.def);
@@ -2766,8 +2777,7 @@ export class Run {
       // eases into it for the fight
       if (this.boss.camera || B.faceBoss) {
         const bp = this.boss.position;
-        this.tpc.yaw = Math.atan2(P.position.x - bp.x, P.position.z - bp.z);
-        P.facing = this.tpc.yaw - Math.PI;
+        if (!here) { this.tpc.yaw = Math.atan2(P.position.x - bp.x, P.position.z - bp.z); P.facing = this.tpc.yaw - Math.PI; }
         if (this.boss.camera) this.tpc.fight = this.boss.camera;
       }
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
@@ -3415,8 +3425,10 @@ export class Run {
     if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
     // under the death and win screens: the act's bed, very quiet and muffled (Music Off keeps it silent, main.js); the Encore's arena plays only its recording
     if ((this.phase === 'dead' || this.phase === 'won') && this.stage.track && !this.stage.arena) return { song: this.stage.music || 'drift', track: this.stage.track, intensity: 0, hush: 1, muffle: 1 };
-    return { song: null, intensity: 0 };
+    return { song: null, intensity: 0, fade: this.hushed ? LOOK.num('ambience-hush', 0.6) : undefined };
   }
+  // a Boss that comes in silence (its block's `silent`): not a sound until its fight begins
+  get hushed() { return this.phase === 'intro' && !!this.stage.boss.silent; }
 
   // What the room tone (ambience.js) should do: which act's bed, how far the sun is up (act 4's birds), and
   // whether to step back (a Boss, bugs close in, paused) or fall silent (the Encore's arena plays only its recording)
@@ -3424,7 +3436,8 @@ export class Run {
     const S = this._amb ||= { act: 1, dawn: 0, off: false, boss: false, intensity: 0, paused: false };
     S.act = this.stage.bed ?? this.stage.id;      // (a test world is silent unless it has a bed of its own)
     S.hears = this.stage.hears?.(this.player.position) ?? null;
-    S.off = !!this.stage.arena || (!!this.stage.test && !this.stage.bed) || this.phase === 'dead' || this.phase === 'won';
+    S.hush = this.hushed;
+    S.off = S.hush || !!this.stage.arena || (!!this.stage.test && !this.stage.bed) || this.phase === 'dead' || this.phase === 'won';
     S.boss = this.phase === 'boss' || this.phase === 'intro';
     S.intensity = this.phase === 'explore' ? this.musicState().intensity : 0;
     S.dawn = this.stage.sun ? this.night : 0;

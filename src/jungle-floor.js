@@ -132,6 +132,8 @@ uniform highp sampler2D uLand;
 uniform vec2 uMid;
 uniform float uPile, uPileLight;
 uniform vec3 uMossA, uMossB, uSoilA, uSoilB;
+uniform float uHer;            // (the Sourmere: m from the middle that lies bare, mire-water.js; 0 everywhere else)
+float ours(vec2 p) { return uHer > 0.0 ? smoothstep(uHer - 0.08, uHer + 0.12, length(p)) : 1.0; }
 const float REACH = ${(REACH * CELL).toFixed(3)};
 // the ground as it is drawn, two triangles a square: its height, and how it falls
 vec3 land(vec2 p) {
@@ -148,7 +150,7 @@ vec3 mossAt(vec2 p, float g, float broad, vec4 tuft) {
 // how high the moss stands, 0..1, before the trails and the threads (they are finer than this is worked out for)
 float deep(vec2 p, vec3 n, vec4 w, float broad) {
   float bare = 1.0 - smoothstep(0.62, 0.86, n.y) + 0.55 * smoothstep(0.6, 0.72, texture2D(uNoise, p * 0.9 + 0.3).g);
-  return clamp(1.0 - bare, 0.0, 1.0) * (0.6 + 0.9 * smoothstep(0.3, 0.65, broad)) * (1.0 - 0.65 * w.a) * (1.0 - 0.75 * w.b) * (1.0 - smoothstep(0.1, 0.5, texture2D(uSpots, onMap(p)).g)) * smoothstep(1.0, 0.72, distance(p, uMid) / REACH + 0.3 * smoothstep(0.35, 0.65, texture2D(uNoise, p * 0.8 + 0.1).g));   // (its edge is ragged: no ring round the jelly)
+  return ours(p) * clamp(1.0 - bare, 0.0, 1.0) * (0.6 + 0.9 * smoothstep(0.3, 0.65, broad)) * (1.0 - 0.65 * w.a) * (1.0 - 0.75 * w.b) * (1.0 - smoothstep(0.1, 0.5, texture2D(uSpots, onMap(p)).g)) * smoothstep(1.0, 0.72, distance(p, uMid) / REACH + 0.3 * smoothstep(0.35, 0.65, texture2D(uNoise, p * 0.8 + 0.1).g));   // (its edge is ragged: no ring round the jelly)
 }
 // and how a trail wears it away, or a thread lies bare in it
 float left(vec4 paint, vec4 tuft) { return (1.0 - smoothstep(0.12, 0.42, paint.b + 0.5 * (tuft.g - 0.5) - 0.25 * smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4))) * (1.0 - smoothstep(0.08, 0.4, paint.r)) * (1.0 - 0.6 * paint.g); }
@@ -235,7 +237,7 @@ void main() {
   vec4 w = texture2D(uWeave, onMap(root)), paint = texture2D(uPaint, onMap(root)), spot = texture2D(uSpots, onMap(root)), ground = texture2D(uGlowMap, onMap(root)), tuft = texture2D(uNoise, root * 2.7);
   float g = rough(root), broad = texture2D(uNoise, root * 0.55).r, pile = deep(root, n, w, broad) * left(paint, tuft), bare = 1.0 - smoothstep(0.03, 0.25, pile), packed = smoothstep(0.5, 0.95, paint.b), steep = 1.0 - smoothstep(0.5, 0.86, n.y);
   float lift = uPile * pile * (0.35 + 0.65 * smoothstep(0.3, 0.7, tuft.g));   // it lies on the moss, not under it
-  size *= (1.0 - smoothstep(0.1, 0.5, spot.g)) * step(0.3, n.y);
+  size *= (1.0 - smoothstep(0.1, 0.5, spot.g)) * step(0.3, n.y) * ours(root);
   vec3 moss = mossAt(root, g, broad, tuft), soil = mix(uSoilA, uSoilB, 0.35 + 0.5 * g), p = vec3(0.0), face = n;
   // the jelly beside it, or here a moment ago, pushes it over
   vec2 away = root - uJ.xz; float off = length(away); away /= off + 1e-3;

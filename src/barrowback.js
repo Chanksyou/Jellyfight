@@ -155,7 +155,7 @@ export class Barrowback {
     let free = true;
     this.speed = 0;
     if (e.state === 'windup') { free = this.feetFree(S[this.move]); if (this.move === 'spit') this.back(dt); if (this[this.move](S[this.move])) this.rest(S); }
-    else if (!awake) this.alone(dt);
+    else if (!awake) { if (this.owner?.asleep) this.doze(); else this.alone(dt); }
     else {
       if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys); e.cool = max(e.cool, WAKE.secs - 0.3); free = false; this.mote = null; }
       else if (this.move === 'alone') this.play('stand', 9e9, {});
@@ -198,6 +198,8 @@ export class Barrowback {
   cancel() { this.clearPrints(); this.lane = this.cone = this.ring = this.aim = null; this.marks = []; for (const f of this.feet) f.lands = null; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
   feetFree(S) { const m = this.move; return (m === 'snap' && this.t < this.when.w * S.lock) || m === 'spit' || (m === 'lure' && this.t < this.when.still * 0.8); }
 
+  // everything falls asleep (elites.js lull): it lies down where it is, its lure dark
+  doze() { if (this.move !== 'alone') this.play('alone', ALONE.secs, ALONE.keys); this.mote = null; for (const m of this.model.motes) m.on = false; }
   // a mound: it goes back to its spot and lies down; a little light drifts in to its lure now and then and is eaten
   alone(dt) {
     const d = hypot(this.x, this.z);
@@ -435,7 +437,8 @@ export class Barrowback {
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2;
     const you = atan2(this.px - this.x, this.pz - this.z);
     let free = true;
-    if (this.move === 'heal') {
+    if (this.owner?.asleep) { free = false; this.doze(); }
+    else if (this.move === 'heal') {
       free = this.t > HEAL.up + 0.3;
       this.line = this.t < HEAL.rise[0] ? -1 : mix(-0.02, 1.15, clamp((this.t - HEAL.rise[0]) / (HEAL.rise[1] - HEAL.rise[0]), 0, 1));
       if (this.now(HEAL.rise[0] + 0.1)) sfx.barrowHeal();

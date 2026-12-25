@@ -152,6 +152,8 @@
 //               dives; it claps if you're close in front. A dive that misses leaves it on the ground: the opening.
 //   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
 //               where you are, and every third is its vigil.
+//   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it jabs close, lifts
+//               the plate under you further off, and every third is its double strike (its hammer sticks: the opening).
 //   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
@@ -192,6 +194,7 @@ export const ATTACKS = {
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
+  saltwright: ['jabs', 'lift', 'twice'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -684,6 +687,11 @@ function wickmotherModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.05, 0), r: 0.13, barY: 0.2, hitAt: new THREE.Vector3(0, 0.04, 0) };
 }
+// the Saltwright (saltwright-model.js): the same, low and long
+function saltwrightModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.13, barY: 0.24, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 // the Lampback (lampback-model.js): the same, low to the ground
 function lampbackModel(spec) {
   const brain = new spec.brain(spec);
@@ -725,6 +733,7 @@ const KINDS = {
   barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
   gloamwing: { name: 'The Gloamwing', build: gloamwingModel, down: 'gloamHeal' },
   wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
+  saltwright: { name: 'The Saltwright', build: saltwrightModel, down: 'saltHeal' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
 };
@@ -1126,7 +1135,12 @@ export class Elites {
     }
   }
 
+  // They fall asleep where they are (a Boss whose arrival asks for it: run.js startBossIntro) until the next `start`: nothing wakes them, what they were
+  // doing is off, and what they threw no longer hurts. One with a `brain` lies down its own way (`doze`)
+  lull() { this.asleep = true; for (const e of this.alive) if (e.state !== 'idle') e.cancelAttack(); }
+
   clear() {
+    this.asleep = false;
     for (const r of this.returns) { r.node.position.copy(r.from); r.node.quaternion.copy(r.fromQ); r.node.scale.setScalar(1); r.node.visible = r.was; markMoved(r.node); }
     this.returns = [];
     for (const p of this.controllerPulses) this.scene.remove(p.m);
@@ -1552,8 +1566,8 @@ export class Elites {
     const P = player.position, pc = P.clone().setY(P.y + cfg.height * 0.5);
     const camQ = this.camera.quaternion;
     const sameLevel = (y) => Math.abs(P.y - y) < 0.1;
-    const hit = (amount, source, at) => bus.emit('damage_taken', { targetId: PLAYER, amount, source, at });   // at: where it struck from (the red arc on the jelly)
-    const knock = (from, force) => { const dir = P.clone().sub(from).setY(0); bus.emit('knockback', { targetId: PLAYER, dir: dir.lengthSq() > 1e-8 ? dir.normalize() : dir.set(1, 0, 0), force, launch: 0.25 }); };   // (right under it: any way out)
+    const hit = this.asleep ? () => {} : (amount, source, at) => bus.emit('damage_taken', { targetId: PLAYER, amount, source, at });   // at: where it struck from (the red arc on the jelly)
+    const knock = this.asleep ? () => {} : (from, force) => { const dir = P.clone().sub(from).setY(0); bus.emit('knockback', { targetId: PLAYER, dir: dir.lengthSq() > 1e-8 ? dir.normalize() : dir.set(1, 0, 0), force, launch: 0.25 }); };   // (right under it: any way out)
     this.pull = null; this.view = null;
     if (this.returns.length) this.returnTick(dt, player, cfg);
     if (this.washT > 0) { this.washT -= dt; this.pull = this.washDir; }   // washed along by the Mug's spill, or shoved by a Headphones wave
@@ -1608,7 +1622,7 @@ export class Elites {
       const to = pc.clone().sub(e.base);
       // awake: you're within aggro of it, and on its ground if it has one (spec.wake: a box; one with a brain roams,
       // so once it's awake a step over that box's edge doesn't end the fight, only its aggro or the cliff does)
-      const onIts = this.onPlatform(e, P) || !!e.brain && e.wasAwake && P.y > e.spec.wake.min[1], awake = onIts && !player.flight && to.length() < e.aggro;   // (not while a vent still carries you: you cannot dodge from the air)
+      const onIts = this.onPlatform(e, P) || !!e.brain && e.wasAwake && P.y > e.spec.wake.min[1], awake = !this.asleep && onIts && !player.flight && to.length() < e.aggro;   // (not while a vent still carries you: you cannot dodge from the air)
       const act1 = e.kind === 'mug' || e.kind === 'kettle' || e.kind === 'controller';
       if (awake && !e.wasAwake && act1 && !quiet) {
         e.wakeHop = 1; e.eyePop = 1; e.springYV += 2.6;

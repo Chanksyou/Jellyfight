@@ -1148,6 +1148,16 @@
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
+  /* the Saltwright (saltwright-model.js): its shell, sick and well; the bone of its hammers; the salt on its back; its eyes and the eye painted on each arm */
+  --saltwright-ink: #181d22;       --saltwright-shell: #3c4636;      --saltwright-rust: #8a4016;      --saltwright-limb: #4e3728;     --saltwright-cream: #b8a486;
+  --saltwright-soft: #6e5146;      --saltwright-bone: #c4b3a6;       --saltwright-salt: #d9e2ea;      --saltwright-shade: #05080d;    /* (the dark under it) */
+  --saltwright-teal: #0c6474;      --saltwright-green: #2a8a5a;      --saltwright-orange: #cf6a22;    --saltwright-pale: #f2dcae;     --saltwright-soft-well: #d9a27a;  --saltwright-bone-well: #beb4a0;
+  --saltwright-eye: #343a2a;       --saltwright-eye-well: #2f9a8c;   --saltwright-eye-band: #ffb63a;  --saltwright-spot: #c0168c;
+  --saltwright-camera-distance: 0.92; --saltwright-camera-tilt: 0.95; --saltwright-camera-ahead: 0.05;   /* the fight view: back a little and ahead of you, so it is in it when it lifts the salt from further off */
+  --saltwright-camera-distance-phone: 0.94; --saltwright-camera-tilt-phone: 0.9; --saltwright-camera-ahead-phone: 0.12;
+  --saltwright-flash: 0.14;        /* (how white it goes when hit) */
+  --saltwright-chips: #d9e2ea #9fb0c0 #5f6e80; --saltwright-dust: #5f6b78; --saltwright-scar: #141a24;   /* the salt its hammers throw up, its dust, and the dint they leave */
+  --saltwright-rim: 1.0;           /* how brightly its outline burns in the shore's mark (--shore-corrupt-edge) while it is sick */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
@@ -1208,6 +1218,27 @@
   --mire-corrupt-size: 1;        --mire-corrupt-halo: 0.15;   /* (the jungle's bigger bugs, 1.25, are not asked for here yet) */
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
+  /* the hush (src/mire-hush.js): how its night ends. Seconds are from 5:00 on */
+  --mire-hush-near: 60;          /* s before 5:00 her deep breaths start coming closer together and the marsh lights to lean to her */
+  --mire-hush-drink: 0.1 2.6;    --mire-hush-ride: 0.3 3.3;    /* s: she drinks the pools from, to; the last of the water carries the jelly from, to */
+  --mire-hush-clear: 1;          --mire-hush-wake: 1.05;       /* s before the ride ends: the ground starts to clear for her; she starts to get up */
+  --mire-hush-sway: 0.035 0.022 0.32;   /* the ride: how far it swings to the sides (m), how high it rides (m), how far it tips (rad) */
+  --mire-hush-mud: #1d1a17;      --mire-hush-shine: 1.7 1.5;       /* what the water leaves, and the ground that is hers: bare mud; how brightly the sky lies in it, and the moon and the jelly */
+  --mire-hush-foam: #cfd8d0;     --mire-hush-glow: #7fe0d0;    --mire-hush-light: 0.5;   /* the stream that carries the jelly: its foam, the light in it, and how much */
+  --mire-hush-mist: #eef4f0;     --mire-hush-splash: #2a2520 #3d362e #5a5145;   /* the burst as she gets up: mist, and flecks of mud */
+  /* the Underbell awake, the bog's Boss (src/underbell*.js). Her body: ash, and what is deeper in; the sickness in her veins; the mud she comes up in */
+  --underbell-ash: #7d7389;      --underbell-mauve: #7e4a7c;   --underbell-pale: #b7a3c6;    --underbell-deep: #2b1636;     --underbell-sick: #8a2be2;
+  --underbell-mud-a: #14100d;    --underbell-mud-b: #4a3a2c;   --underbell-mud-bits: #2a211a #4a3a2c #14100d;   --underbell-bits: #b9a3c9 #5d3d6b #7fe0d0;   /* mud, dark to light; what flies up as she tears loose, and where she strikes */
+  --underbell-mist: #8d7a9c;     --underbell-mote: #a9e4dc;    /* the mist she throws up; the motes on the water she breathes, which show the way it goes */
+  --underbell-kept: #c9d6f2;     --underbell-kept-glow: 1.7;   /* the pale jellies she keeps */
+  --underbell-dark: 0.62;        /* how much of the sky goes out under her bell (0 none, 1 all) */
+  --underbell-camera-distance-1: 0.95;  --underbell-camera-tilt-1: 0.75;  --underbell-camera-ahead-1: 0.25;   /* the camera in each part: on her, under her, inside her */
+  --underbell-camera-distance-2: 1.3;   --underbell-camera-tilt-2: 0.42;  --underbell-camera-ahead-2: 0.42;
+  --underbell-camera-distance-3: 0.98;  --underbell-camera-tilt-3: 0.62;  --underbell-camera-ahead-3: 0.12;
+  --underbell-camera-distance-1-phone: 0.95;  --underbell-camera-distance-2-phone: 1.3;  --underbell-camera-distance-3-phone: 0.98;
+  --underbell-camera-wide: 4;    --underbell-camera-blur: 0.25;
+  --underbell-fall-shake: 0.16;  --underbell-close-shake: 0.3;  --underbell-drop-shake: 0.34;
+  --underbell-outro: 9500;       /* ms from her last blow to the end of the night: she comes back to life */
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
@@ -1569,9 +1600,11 @@
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
+  --hostile-underbell: #ff4e12;  /* everything of the Underbell's: her lamps' light turned sour, a hot peach orange that stands off her violet and the bog's greens (apart from the Barrowback's rose and the Wickmother's ember) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
   --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and clap: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
+  --hostile-saltwright: #ff4000; /* the Saltwright's lanes, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
@@ -1657,6 +1690,7 @@
   --encore-muffle-open: 0.3;      /* s: how fast it sweeps open as the field shatters */
   --encore-seek-fade: 0.12;       /* s: the crossfade as the recording jumps to its breakdown (the reboot) or its drop (the last song) */
   --encore-card-ms: 2600;         /* ms a stage's title card shows */
+  --boss-carry-turn: 2.4;         /* how fast the camera comes round (a share of what is left, a second) as a Boss's arrival carries the jelly to its arena in full view */
   --boss-card-ms: 2200;           /* ms the Vacuum, Clog and Great White One name card shows */
   --encore-dawn: #ffb877 0.5;     /* the last song: dawn's colour creeping into the arena's lights, and how far they lean to it at 0 Health */
   --encore-confetti: #ff4fa3 #ffd23a #4fd2ff #9dff6a #ffffff;   /* the finish's confetti (the booth's spark pool, recoloured) */
@@ -1810,6 +1844,7 @@
   /* Room tone (src/ambience.js): the sound a room makes by itself, under the music */
   --ambience-level: 1;           /* the whole bed's loudness, 1 = as written in ambience.js (the Sound setting still scales it) */
   --ambience-once: 1;            /* the one-shots (a clock's tick, a chime, a drip) */
+  --ambience-hush: 0.6;          /* s: to fall silent all at once (a Boss that comes in a hush), the music with it */
   --ambience-fade: 1.5;          /* s: to fade in or out */
   --ambience-duck: 0.45;         /* how much of the bed is left with bugs all round you */
   --ambience-boss: 0.25;         /* ... and during a Boss fight */
