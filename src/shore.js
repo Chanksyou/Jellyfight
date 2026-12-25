@@ -45,6 +45,7 @@ import { buildSound } from './shore-sound.js';
 import { Wrackhound } from './wrackhound.js';
 import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
+import { Shellwarden } from './shellwarden.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 90000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
@@ -65,6 +66,7 @@ const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, bui
 const ELITES = [
   { kind: 'wrackhound', brain: Wrackhound, make: 'mirror', load: loadWrackhound, near: 1.6 },
   { kind: 'saltwright', brain: Saltwright, make: 'towers' },
+  { kind: 'shellwarden', brain: Shellwarden, make: 'steps' },
 ];
 export const loadShore = () => Promise.all(ELITES.map((e) => e.load?.()));
 

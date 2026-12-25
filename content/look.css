@@ -1200,6 +1200,18 @@
   --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
   --loomwalker-thread: #8ff8e6;  --loomwalker-thread-sick: #a8241c;
   --loomwalker-litter: #2c4a3a, #4a3a2c, #5a6b3a; --loomwalker-dust: #55604e; --loomwalker-scar: #221a14; --loomwalker-bits: #3a2e2a, #ff4d6d;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
+  /* the Shellwarden's own colours (shellwarden-model.js): the dark clouds in her skin, the skin itself, the tops of her warts, her underside; the same (-well) once she is healed; suckers, eyes; what she turns to hide against the salt; and how bright her outline is */
+  --shellwarden-dark: #37202e;        --shellwarden-skin: #74403c;       --shellwarden-wart: #b59d91;       --shellwarden-under: #9d7b7e;  --shellwarden-sucker: #d0a8a4;
+  --shellwarden-dark-well: #734741;   --shellwarden-skin-well: #bc7c6a;  --shellwarden-wart-well: #cebcac;  --shellwarden-eye: #f9bc59;    --shellwarden-eye-well: #e0cd9a;
+  --shellwarden-salt-a: #454449;      --shellwarden-salt-b: #98949a;     --shellwarden-rim: 0.8;
+  /* the Shellwarden's shells (shellwarden-shells.js): the grounds and stripes they are dyed in, the pearl of their mouths and the dark down them, the salt crusted on them; and her small hermit crabs: legs, bands, soft belly, eyes */
+  --shellwarden-shell-cream: #e4c8b0; --shellwarden-shell-sand: #bb8c69; --shellwarden-shell-rust: #7a3a20; --shellwarden-shell-slate: #57536a; --shellwarden-shell-violet: #75688a;
+  --shellwarden-shell-pearl: #e2c9c8; --shellwarden-shell-throat: #3a1c18;  --shellwarden-shell-salt: #a9b0bc;
+  --shellwarden-crab-leg: #cc7238;    --shellwarden-crab-band: #74301a;    --shellwarden-crab-belly: #dba08c; --shellwarden-crab-eye: #0c0a0e;
+  /* the Shellwarden's fight (shellwarden.js): the salt that flies up where she strikes, the jet she throws with, the mark a hit leaves, how white she goes when hit; and its view: back and a little ahead of you, so her head and the lanes round you are both in it (m, rad, m it aims past the jelly) */
+  --shellwarden-grit: #a9b0bc #6d7686 #4a515f; --shellwarden-jet: #7f8a9c; --shellwarden-scar: #3a4150; --shellwarden-flash: 0.14;
+  --shellwarden-camera-distance: 1;          --shellwarden-camera-tilt: 0.72;       --shellwarden-camera-ahead: 0.2;
+  --shellwarden-camera-distance-phone: 1.04; --shellwarden-camera-tilt-phone: 0.74; --shellwarden-camera-ahead-phone: 0.3;
 
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
@@ -1596,6 +1608,7 @@
   --hostile-saltwright: #ff4000; /* the Saltwright's lanes, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
+  --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */
