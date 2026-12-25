@@ -50,7 +50,7 @@ const SHAPE = { circle: 0, annulus: 0.3, wedge: 1, strip: 2, square: 3, triangle
 // Open hills (jungle.js): the ground's height as a picture, so a floor Warning lies on the slope. Set before any
 // Warning is made; null (every room) leaves the shader as it was.
 export const hills = { map: null, scale: 0, offset: 0 };
-// The jungle's bugs are corrupted (jungle.js). on: their materials are built charred and cracked (critters.js); uT: the clock they throb by
+// The jungle's bugs are corrupted (jungle.js). on: their materials are built with its glowing streaks (critters.js); uT: the clock they throb by
 export const corruption = { on: false, uT: null };
 
 export class TeleMaterial extends THREE.ShaderMaterial {
